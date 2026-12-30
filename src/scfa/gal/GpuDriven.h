@@ -59,6 +59,14 @@ namespace scfa::gal
     /** `GetTexture2D` may run on any thread: it decodes through the image codec, not the device (added in our engine
      *  implementation, ui_TexturePrefetch). */
     kGpuFeatureThreadedImageDecode = 1U << 7U,
+    /// Added in our engine implementation: `SetShadingRates`, `SetCoarseShading` (a picture of how many pixels each
+    /// tile of the target shades at once).
+    kGpuFeatureShadingRates = 1U << 8U,
+    /// The same with one colour for a block of 4x4 pixels; else 2x2 is the largest.
+    kGpuFeatureLargeShadingRates = 1U << 9U,
+    /** `Device::SetEffectTextureList`: an effect's shaders pick their textures from a list by number (added in our
+     *  engine implementation, ren_ParticleMerge). */
+    kGpuFeatureEffectTextureList = 1U << 10U,
   };
 
   /**
@@ -151,6 +159,8 @@ namespace scfa::gal
     /// Added in our engine implementation: src * (1 - dst) + dst in colour, so src fills the room between dst and
     /// white and a target of 0..1 never passes it; mask alpha off, it takes src.
     Screen,
+    /// Added in our engine implementation: src + dst in colour and alpha.
+    Sum,
   };
 
   enum class GpuCompare : std::uint8_t
@@ -261,7 +271,8 @@ namespace scfa::gal
     GpuBuffer* writeBuffers[kGpuMaxWriteBuffers]{}; ///< u0..u1, compute only
     /// t6 (Vulkan binding 10): the depth target bound when the call runs, as `Texture2D<float>`.
     /// Direct3D 12 and Vulkan create their head depth targets readable; anywhere else t6 reads 0.
-    /// For dispatches: a draw would read the target it also writes.
+    /// For dispatches, and for a draw that leaves the depth as it is where Device::SamplesBoundDepth: any other draw
+    /// would read the target it also writes.
     bool readBoundDepth = false;
     /// t6 (Vulkan binding 10) read from this depth target, created sampled (`DepthStencilTargetContext::field0x10_`),
     /// instead of the bound one; wins over `readBoundDepth`. The call must not bind it for drawing: a pass that reads a

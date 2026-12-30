@@ -298,7 +298,7 @@ set_tests_properties(ray_points PROPERTIES LABELS "Render")
 # Added in our engine implementation (ren_LightLayer): which call of a view draws the light layer, and the real HLSL that
 # packs its points and puts them on the frame, on a software Direct3D 11 device (WARP) against the separate passes
 # (src/moho/render/LightLayerPlan.h, LightLayerShader.h), and the points read once for four pixels against every pixel
-# reading them (ren_LightLayerQuads, QuadShare.h).
+# reading them (ren_LightLayerQuads, QuadShare.h), and one draw with the clouds' shadows in it against two (ren_LightFuse).
 # LightFieldHistoryTests.cpp: how the light field averages what its random shadow rays find (LightFieldHistory.h).
 add_executable(scfa_light_layer_tests EXCLUDE_FROM_ALL render/LightLayerPlanTests.cpp render/LightLayerTests.cpp
                render/LightFieldHistoryTests.cpp)
@@ -314,12 +314,14 @@ set_tests_properties(light_layer PROPERTIES LABELS "Render")
 # src/moho/render/ScreenCover.h), and the real HLSL of the sky, the height fog, the interface's mark in an HDR frame, the
 # anti-aliasing and the sharpening on a software Direct3D 11 device (WARP), each drawn the old way and the new one
 # (ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_HdrUiCut, ren_HdrUiRect, ren_TaaTiles, ren_OutputDirect,
-# ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies).
+# ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_LightFuse,
+# ren_FxaaQuads), and what ren_AoProbe reads. LeanBloomTests.cpp: frame.fx's bloom against the
+# engine's (ren_BloomLean); SCFA_STOCK_FX_DIR (a folder with FAF's effect files) runs the game's own frame.fx as well.
 add_executable(scfa_frame_chain_tests EXCLUDE_FROM_ALL render/SkyRowsTests.cpp render/ScreenCoverTests.cpp
-  render/FrameChainShaderTests.cpp)
+  render/FrameChainShaderTests.cpp render/LeanBloomTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/render/EffectCoverPatch.cpp)
 target_include_directories(scfa_frame_chain_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_frame_chain_tests PRIVATE cxx_std_20)
-target_link_libraries(scfa_frame_chain_tests PRIVATE gtest_main d3d11 d3dcompiler)
+target_link_libraries(scfa_frame_chain_tests PRIVATE gtest_main d3d11 d3dcompiler dxguid)
 set_target_properties(scfa_frame_chain_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME frame_chain COMMAND scfa_frame_chain_tests)
 set_tests_properties(frame_chain PROPERTIES LABELS "Render")
@@ -1062,7 +1064,7 @@ add_subdirectory(vulkan)
 #
 #   cmake --build --preset clang-x64-release --target scfa_water_tests
 add_executable(scfa_water_tests EXCLUDE_FROM_ALL water/WaterEffectPatchTests.cpp
-               water/BedHeightsTests.cpp water/UnderWaterTests.cpp
+               water/BedHeightsTests.cpp water/UnderWaterTests.cpp water/WaterInViewTests.cpp
                water/WaterNoiseTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterEffectPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/water/WaterReflectionPatch.cpp)
@@ -1732,6 +1734,33 @@ target_link_libraries(scfa_particle_tests PRIVATE gtest_main)
 set_target_properties(scfa_particle_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME particle_effect_patch COMMAND scfa_particle_tests)
 set_tests_properties(particle_effect_patch PROPERTIES LABELS "Render")
+
+# Added in our engine implementation: particle buckets that share a draw (ren_ParticleMerge,
+# src/moho/particles/ParticleMerge.h): which ones join and in what order, the shaders made for them, and one picture
+# drawn bucket by bucket and merged on a software Direct3D 11 device (WARP). SCFA_STOCK_FX_DIR (a folder with FAF's
+# particle.fx) runs them on the real file too.
+add_executable(scfa_particle_merge_tests EXCLUDE_FROM_ALL particles/ParticleMergeTests.cpp
+               particles/ParticleMergeShaderTests.cpp)
+target_link_libraries(scfa_particle_merge_tests PRIVATE scfa_engine gtest_main) # Direct3D 11 comes with the engine
+set_target_properties(scfa_particle_merge_tests PROPERTIES FOLDER "Tests/Render")
+add_custom_command(TARGET scfa_particle_merge_tests POST_BUILD
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+          "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxcompiler.dll"
+          "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${SCFA_TARGET_ARCH}/dxil.dll"
+          "$<TARGET_FILE_DIR:scfa_particle_merge_tests>"
+  VERBATIM)
+add_test(NAME particle_merge COMMAND scfa_particle_merge_tests)
+set_tests_properties(particle_merge PROPERTIES LABELS "Render")
+
+# Added in our engine implementation: particles drawn as polygons round what shows of their texture (ren_ParticleTrim,
+# src/moho/particles/ParticleTrim.h): that nothing of a texture is cut off, which techniques take part, and one picture
+# drawn as squares and as polygons on WARP. SCFA_STOCK_FX_DIR as above.
+add_executable(scfa_particle_trim_tests EXCLUDE_FROM_ALL particles/ParticleTrimTests.cpp
+               particles/ParticleTrimShaderTests.cpp)
+target_link_libraries(scfa_particle_trim_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_particle_trim_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME particle_trim COMMAND scfa_particle_trim_tests)
+set_tests_properties(particle_trim PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: new particles on their way into the pooled buffers and to the card, by the
 # engine's own functions on a graphics device in main memory (tests/gal/RecordingDevice.h).

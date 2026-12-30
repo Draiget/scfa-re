@@ -1011,6 +1011,40 @@ namespace scfa::diag
     WriteModulesSection(sink);
   }
 
+  namespace
+  {
+    /** Holds what else uses DbgHelp (gCrashReportHook) while a report names functions; after a fatal one, for good. */
+    class SymbolsAlone
+    {
+    public:
+      SymbolsAlone(
+        const bool holds,
+        const bool gameGoesOn
+      )
+        : mHook(holds ? gCrashReportHook.load() : nullptr)
+        , mGameGoesOn(gameGoesOn)
+      {
+        if (mHook != nullptr) {
+          mHook(true);
+        }
+      }
+
+      ~SymbolsAlone()
+      {
+        if (mHook != nullptr && mGameGoesOn) {
+          mHook(false);
+        }
+      }
+
+      SymbolsAlone(const SymbolsAlone&) = delete;
+      SymbolsAlone& operator=(const SymbolsAlone&) = delete;
+
+    private:
+      const CrashReportHook mHook;
+      const bool mGameGoesOn;
+    };
+  } // namespace
+
   bool WriteCrashReport(
     const CrashReportContext& context
   )
@@ -1042,6 +1076,7 @@ namespace scfa::diag
         (void)::InterlockedExchange(&sReportState, next);
       }
     } const stateOnExit{assertion ? kReportIdle : kReportFatalWritten};
+    const SymbolsAlone alone(true, assertion);
     const char* const reportPath = gReportNames
                                      .Name([assertion](ReportNames<kPathBytes>::Names& names) {
       WriteReportNames(names, assertion);
@@ -1212,6 +1247,7 @@ namespace scfa::diag
     const bool first = look == FreezeLook::First;
     ReportLine(part.Sink(), "--- Threads, %s ---", first ? "first look, without function names" : "2 s later");
     const StackNames names = first ? StackNames::WithoutLoader : StackNames::Symbols;
+    const SymbolsAlone alone(!first, true);
     WriteOtherThread(part.Sink(), "window", windowThread, true, names);
     WriteOtherThreads(part.Sink(), windowThread, true, names);
   }

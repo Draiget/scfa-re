@@ -20,6 +20,7 @@
 // Selected with /d3d12; any failure in `Setup` throws a gal Error and
 // CScApp::CreateDevice falls back to Direct3D 9.
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -185,15 +186,20 @@ namespace scfa::gal
     std::shared_ptr<GpuProgram> CreateGpuProgram(const GpuProgramDesc& desc) override;
     void DrawGpuProgram(const GpuDrawCall& call) override;
     void DispatchGpuProgram(const GpuDispatch& dispatch) override;
+    [[nodiscard]] std::uint32_t GetShadingRateTile() const override;
+    void SetShadingRates(GpuBuffer* rates, std::uint32_t tilesX, std::uint32_t tilesY, std::uint32_t rowBytes) override;
+    void SetCoarseShading(bool on) override;
     void BeginProfileRegion(std::uint32_t region) override;
     void EndProfileRegion(std::uint32_t region) override;
     bool ReadGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, void* out) override;
     void ReleaseBufferCopy(VertexBuffer& buffer) override;
     void ReleaseBufferCopy(IndexBuffer& buffer) override;
     void CopyWrittenOnly(VertexBuffer& buffer) override;
+    void SetEffectTextureList(const std::shared_ptr<Texture>* textures, std::uint32_t count) override;
     void CopyLockedRangeOnly(VertexBuffer& buffer) override;
     void CopyLockedRangeOnly(IndexBuffer& buffer) override;
     bool CopyDepthStencil(DepthStencilTarget& destination, DepthStencilTarget& source) override;
+    bool SamplesBoundDepth() const noexcept override;
     bool CopyVertexBufferRegion(
       VertexBuffer& destination,
       std::uint32_t destinationOffset,
@@ -299,7 +305,8 @@ namespace scfa::gal
       std::uint64_t tableEpoch = 0;
       D3D12_GPU_DESCRIPTOR_HANDLE samplers{};
       const std::vector<effects::TextureBinding>* sampled =
-        nullptr; // what the texture table holds, in the effect's state
+        nullptr;              // what the texture table holds, in the effect's state
+      bool readsList = false; // its shaders read the effect's texture array (SetEffectTextureList)
       std::uint32_t techniqueIndex = 0;
       std::uint32_t passIndex = 0;
       const char* technique = ""; // diagnostics
@@ -345,10 +352,16 @@ namespace scfa::gal
     [[nodiscard]] ProgramState& StateFor(effects::EffectProgram& program);
     [[nodiscard]] ID3D12PipelineState* PipelineFor(const BoundPass& pass, D3D12_PRIMITIVE_TOPOLOGY_TYPE topologyType);
     [[nodiscard]] bool PrepareDraw(std::uint32_t topologyToken);
-    void BindTargets();
+    /** Whether a draw with this state can change the depth-stencil target. */
+    [[nodiscard]] static bool WritesDepth(const effects::DepthStencilDesc& state) noexcept;
+    /** The state a depth target takes for shaders to read it. */
+    [[nodiscard]] static D3D12_RESOURCE_STATES DepthReadState(const DepthStencilTargetD3D12& depth) noexcept;
+    void BindTargets(bool writesDepth = true);
     [[nodiscard]] D3D12_GPU_DESCRIPTOR_HANDLE AllocateTable(std::uint32_t count, D3D12_CPU_DESCRIPTOR_HANDLE& cpu);
     [[nodiscard]] D3D12_GPU_DESCRIPTOR_HANDLE SamplerTable(const std::vector<effects::SamplerDesc>& samplers);
     void TransitionSampled(const std::vector<effects::TextureBinding>& bindings);
+    /** Writes the registers from `written` on of the table at `cpu`: null views, and the texture list where asked. */
+    void WriteTableRest(D3D12_CPU_DESCRIPTOR_HANDLE cpu, std::uint32_t written, bool list);
     void ResetState();
     void Trace(const char* format, ...);
     void LogDebugMessages();
@@ -368,6 +381,8 @@ namespace scfa::gal
 
     // ---- ray tracing (RayTracingD3D12.cpp) -------------------------------------
     /** Checks for DXR 1.1 and shader model 6.5 (before the root signature, which then gains the scene). */
+    void CreateShadingRates();
+    void ReleaseShadingRates() noexcept;
     void CreateRayTracing();
     void ReleaseRayTracing() noexcept;
     [[nodiscard]] bool EnsureRayScratch(std::uint64_t bytes);
@@ -527,6 +542,9 @@ namespace scfa::gal
     bool mWireframe = false;
     D3DVIEWPORT9 mViewport{};
     std::uint32_t mBoundFormat = 0xFFFFFFFFU;
+    std::array<std::shared_ptr<Texture>, effects::kTextureListSize> mTextureList; // SetEffectTextureList
+    std::uint32_t mTextureListCount = 0U;
+    std::uint64_t mTextureListVersion = 0U; // of its last call
     struct StreamBinding
     {
       std::shared_ptr<VertexBuffer> buffer;
@@ -588,6 +606,16 @@ namespace scfa::gal
       std::uint64_t serial = 0U;
       RayRange range;
     };
+    // Added in our engine implementation: how coarsely the tiles of the target shade (SetShadingRates).
+    Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList5> mRealList5;
+    d3d12::TrackedResource mRateImage;
+    std::uint32_t mRateImageX = 0U;
+    std::uint32_t mRateImageY = 0U;
+    std::uint32_t mRateTile = 0U;
+    bool mLargeRates = false; ///< blocks of 4x4 too
+    bool mRatesReady = false;
+    bool mCoarseShading = false;
+
     bool mRayQuery = false;
     Microsoft::WRL::ComPtr<ID3D12Device5> mDevice5;
     Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList4> mRealList4;

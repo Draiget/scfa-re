@@ -156,6 +156,14 @@ namespace moho
     "each, as before. The picture is the same.",
     &ren_AoReadOnce
   );
+  int ren_AoProbe = 0;
+  TConVar<int> gTConVar_ren_AoProbe(
+    "ren_AoProbe",
+    "For measuring only, as the picture is wrong with it: what the standard ambient occlusion's kernel (AoKernel in "
+    "the render profile) waits for. 1 its samples lie next to their point, as many as ever; 2 it reads one depth and "
+    "ends; 0 (the default) off.",
+    &ren_AoProbe
+  );
 
   float ren_TerrainShadows = 0.0f;
   TConVar<float> gTConVar_ren_TerrainShadows(
@@ -278,6 +286,25 @@ namespace moho
       mGtaoPossible = (device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureVertexPulling) != 0U;
     }
     return mSupported || mGtaoPossible;
+  }
+
+  scfa::gal::GpuProgram* AmbientOcclusionRenderer::Probe()
+  {
+    if (ren_AoProbe != 1 && ren_AoProbe != 2) {
+      return nullptr;
+    }
+    const int probe = ren_AoProbe - 1;
+    if (!mProbeTried[probe]) {
+      mProbeTried[probe] = true;
+      const std::string source = "#define SCFA_AO_PROBE " + std::to_string(probe + 1) + "\n" + mRaySource;
+      scfa::gal::GpuProgramDesc compute{};
+      compute.name = probe == 0 ? "AmbientOcclusionProbe1" : "AmbientOcclusionProbe2";
+      compute.source = source.c_str();
+      compute.sourceBytes = source.size();
+      compute.computeEntry = "AoCS";
+      mProbes[probe] = mDevice->CreateGpuProgram(compute);
+    }
+    return mProbes[probe].get();
   }
 
   bool AmbientOcclusionRenderer::PrepareTerrainShadows(
@@ -527,6 +554,9 @@ namespace moho
         kernel = kernelFor(RayKernelPoints::EverySecond);
       }
       mPointLog.Note("ambient light", grid, width, height);
+    }
+    if (kernel == nullptr && !rayAo) {
+      kernel = Probe();
     }
     if (kernel == nullptr) {
       kernel = mCompute.get();

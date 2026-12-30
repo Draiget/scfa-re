@@ -58,6 +58,7 @@
 #include "moho/terrain/water/WaterFactory.h"
 #include "moho/terrain/water/WaterShaderVars.h"
 #include "moho/terrain/water/WaterSurface.h"
+#include "moho/render/ShadingRate.h"
 #include "moho/render/Shadow.h"
 #include "moho/render/lights/LightField.h"
 
@@ -773,6 +774,12 @@ namespace moho
                 &minRectIndex,
                 &maxRectIndex
               );
+              addedIndexCount = mTesselator->DropTrianglesOutsideDecal(
+                baselineIndexCount, decal->mTexMatrix, decal->mType == WldTerrainDecalType_WaterAlbedo
+              );
+              if (addedIndexCount == 0U) {
+                continue;
+              }
 
               if (TerrainIndexRangeFits(baselineIndexCount, static_cast<std::int32_t>(addedIndexCount))) {
                 command.startIndex = baselineIndexCount;
@@ -1244,6 +1251,7 @@ namespace moho
     LoadShaderVars(terrainNormalTexture);
     {
       const scfa::gal::RenderProfileScope profileStrata("TerrainStrata"); // render profile: the stratum layers
+      const ShadingRateScope coarse;
       DrawTriangles();
     }
 
@@ -1259,6 +1267,7 @@ namespace moho
     }
     {
       const scfa::gal::RenderProfileScope profileDecals("TerrainDecals"); // render profile: albedo decals
+      const ShadingRateScope coarse;
       DrawDecalPass(gameTick, deltaSeconds, WldTerrainDecalType_GlowMask, "TDecalGlowMask");
       DrawDecalPass(gameTick, deltaSeconds, WldTerrainDecalType_Albedo, "TDecals");
       DrawDecalPass(gameTick, deltaSeconds, WldTerrainDecalType_AlbedoXp, "TDecalsXP");

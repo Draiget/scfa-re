@@ -4245,6 +4245,19 @@
   },
   {
    "names": [
+    "ren_ShadingRate"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "4",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates (variable-rate shading tier 2: GeForce RTX 20 and GTX 16 on, Radeon RX 6000 on; the log says \"coarser shading by tiles\"; tried on a TITAN RTX only): ground that lies whole under snow, which hides all but a seventh of it, works out its layers, shadows and decals once for a block of pixels: 4 for blocks of 4x4 (2x2 where the card has no larger), 2 for 2x2, 0 for every pixel. A compute pass finds the tiles of 16x16 pixels (8x8 on some cards) that show such ground alone, from the map's heights: not on steep land, not in the strip at the water that stays bare, and only once the snow is nearly complete. The ground's normals, which give the snow its relief, the snow itself, edges, depth and everything that stands on the ground stay as fine as before. `ren_ShadingRateReport` logs how many tiles shade how",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_OutputDirect"
    ],
    "kind": "console variable",
@@ -4255,6 +4268,19 @@
    "applies": "live",
    "text": "1: with `ren_Taa` the tone curve of `ren_Hdr` writes into the frame copy the anti-aliasing reads, and with `ren_Sharpen` or `ren_Grade` on the anti-aliasing's result goes back into that copy, where they read it, so the window's picture is never copied and is written once. Without `ren_Taa` the same goes for FXAA (`ren_Fxaa` 1) with `ren_Sharpen` or `ren_Grade` on: its result goes into the copy and is read there. 0 copies the window's picture before each pass. The picture is the same, but for the row or column of pixels at the edge of a view that does not fill the window, whose sharpening no longer reads the pixels beside the view",
    "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_FxaaQuads"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1 (0 on Android)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "FXAA (`ren_Fxaa` 1): a pixel is compared with the four beside it, and most lie at no edge and are done. 1: each pixel of a block of 2x2 reads itself and the two outside the block, and has the other two from its neighbours; 0 each reads all five. Pixels at an edge read those two after all. The picture is the same; a view that starts at an odd pixel takes the old way",
+   "group": "Sharpness and frame rate"
   },
   {
    "names": [
@@ -4650,6 +4676,19 @@
   },
   {
    "names": [
+    "ren_DecalTrim"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "when the view moves",
+   "text": "Ground decals are drawn with the ground's own triangles, in whole tiles of up to 16 units that touch the decal's bounding box. 1 leaves out the triangles that lie wholly outside the decal's turned square, where it shows nothing; on three of the game's maps tiles of 4 to 16 units cover about 2 to 9 times the area of the squares. The picture is the same. 0 draws them all, as shipped. Counters `decal.triangles`, `decal.dropped` under `SCFA_GPU_PROFILE`",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_TerrainStrataSkip"
    ],
    "kind": "console variable",
@@ -4796,6 +4835,19 @@
   },
   {
    "names": [
+    "ren_LightFuse"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The passes that put `ren_LightLayer`'s light, the clouds' shadows and the fog on the frame. 1: the light's pass also puts the shadows of `ren_CloudShadows` on the frame, which spares them a full-size blend of their own, and the fog's blur (`ren_AtmosphereQuads` with `ren_AtmospherePack`) trades whole rows between the pixels of a 2x2 block, three trades in place of six. 2: also, a small compute pass marks where none of the 4x4 points around a pixel takes or gives light (open ground), and the light's pass skips those pixels. The picture is the same but for the rounding of the sums. An 8-bit frame gets no such marks: its rounding would leave the skipped ground up to 4 steps of 255 brighter. The clouds keep their own blend where the light's pass doesn't draw, where the lamps draw after it, and in an 8-bit frame without lamps in view, where the light would stop at white before the shadows. 0: as before",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_RayRoofs"
    ],
    "kind": "console variable",
@@ -4831,6 +4883,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_RayAo`: 1 reads the depths around a point once for its normal and its roughness, 0 once for each, as before. The picture is the same",
+   "group": "Ambient occlusion"
+  },
+  {
+   "names": [
+    "ren_AoProbe"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "For measuring only: with it the picture is wrong. It tells what the standard kernel of `ren_Ao` (`AoKernel` in the render profile) waits for. 1: its samples lie one pixel from their point instead of up to `ren_AoRadius` away, as many reads as ever; a clearly shorter `AoKernel` means reads far apart are slow. 2: it reads one depth a point and ends, so what is left is the pass itself. Neither changes the ray-traced occlusion (`ren_RayAo`), and 1 changes nothing where GTAO replaces the kernel",
    "group": "Ambient occlusion"
   },
   {
@@ -5390,10 +5455,36 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A view that can't show water draws neither the water nor its reflections. 2 asks where the ground is under the water, and lets the water show past it as far as the drawn ground, the grid of the surface and the waves can carry it. 1 is the wider check: any ground lower than 8 units over the water counts (more on wide maps, 1 % of the distance to the map's far corner); 2 falls back to it with `ren_WaterOcean`, without `ren_ShoreTessCell` and while the terrain's mesh runs out of room. The picture is the same; the first 8 views of a map, a map with water bodies and the map editor always draw them. 0 draws them in every view",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterSimRest"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "A view in which no ground is lower than 8 units over the water (more on wide maps, 1 % of the distance to the map's far corner) draws neither the water nor its reflections. The picture is the same; the first 8 views of a map, a map with water bodies and the map editor always draw them. 0 draws them in every view",
+   "text": "The waves of `ren_WaterSim` rest while no view shows water (`ren_WaterSkipUnseen`): they run on for 2 seconds of game time, then for 8 more without new wakes and splashes so the foam fades, then stand still; in a paused game they stand at once. The first frame that shows water again goes on from there; a ship under way starts its wake anew. Of two big views the one that shows water has the waves around it. 0 runs them all the time, around the first view",
+   "group": "Water"
+  },
+  {
+   "names": [
+    "ren_WaterDepthShared"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The water reads the depth of the ground from the depth target itself where the renderer can keep it bound while shaders read it (Direct3D 12, `d3d_DepthShared` 2), as no pass of the water writes depth. The picture is the same. 0 copies the depth every frame, as Vulkan and Direct3D 11 do",
    "group": "Water"
   },
   {
@@ -6471,6 +6562,19 @@
   },
   {
    "names": [
+    "ren_HitMarksLean"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "How `ren_HitMarks` draws, with less work for the graphics card. 1: the colour of the ground under the marks is read from the frame itself, so the frame is copied for neither layer (ground, lying snow) and the ground's normals, which the copy used to overwrite, need not be made a second time under snow. Where a draw can read the depth it is bound with (Direct3D 12, `d3d_DepthShared` 2) the marks do so, and the pass before them only takes one colour for each 8x8 pixels; Vulkan still copies the depth into a buffer. A pixel that lies far deeper in another crater is given up before any noise is worked out. The picture is the same. 0: as before",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
     "ren_ShieldRipples"
    ],
    "kind": "console variable",
@@ -6863,6 +6967,19 @@
    "startup": "`/con` (read at map load)",
    "applies": "next map",
    "text": "#512: the map's environment cubes pre-filtered on the CPU at load for FAF's `mesh.fx` `PBR()`, which reads mip roughness × 10 + log2(size / 256) for reflections and the mip of lod 5 for diffuse sky light. Each level under the top is the GGX-filtered sky for the roughness it stands for (96 importance samples per texel from a box pyramid, the source level picked by each sample's footprint), and the diffuse level holds the cosine-filtered irradiance; the shader is unchanged. One thread per face; a 256×256 cube takes about 0.5 s (SCMP_009: three cubes, 489-520 ms each). The result is a texture of its own (the file's cached resource is untouched). `SCFA_ENVPREFILTER_DUMP=<folder>` also writes each result there",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_BloomLean"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: the bloom (`ren_Bloom`) with less work for the same picture. 1: the glowing parts are taken from the window's picture itself, not from a copy of half its size, and each of the four blurs reads 4 texels a pixel in place of 7, two pixels beside each other sharing theirs. 2: with `ren_BloomWide` on (Direct3D 12 and Vulkan) the bloom and the wide glow also go onto the picture in one pass. 0 draws `frame.fx`'s own passes; so does a mod's `frame.fx` with another bloom. The picture is at most 1 step of 255 apart on a software device; a card that takes the middle of two steps down where it copies the window can show up to 4 in the brightest glow. On Direct3D 11 small glows do change: its copy of half the size takes one pixel of every four, where Direct3D 9, 12 and Vulkan take their mean, and so do 1 and 2 on all of them (a battle on a GTX 1060: 0.9 of 255 on average, up to 50 round a small bright spot, the whole no lighter or darker)",
    "group": "Light, HDR and colour"
   },
   {
@@ -7366,6 +7483,32 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "The gathered particles (`ren_ParticleBatch`) drawn as plain triangles instead of one instance each: the same particles in the same order, 0 pixels different. A tile-based GPU has a price for each instance, and a particle is an instance of one quad. The particles lie 96 bytes apart in the buffer and the vertex format steps 24 bytes, so each of a quad's four vertices reads its particle around itself and tells by its number which corner it is. On a Mali-G77 with 600 units on the move and their dust the effects cost 5.0 ms a frame instead of 12.8. A desktop card gains nothing: 93,000 particles take a Radeon RX 9070 XT 0.19 ms either way. particle.fx gets a second technique for each of its 53 that draw particles, built with it where the switch is on; turning it on in a game builds the effect anew. Those that cover bright ground with `ren_Hdr` (`ren_HdrEffectCover`) have one for plain vertices too, so the picture is the same there as well. A mod's own particle.fx gets them where its vertex shaders take the same parameters. 1 turns it on with Direct3D 11, 12 and Vulkan anywhere, 0 off",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleMerge"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12: gathered particle buckets (`ren_ParticleBatch`) that follow one another and have the same blend, depth and raster state are drawn with one instanced draw instead of one each. The shaders find each particle's bucket by its number in the draw, and with it the bucket's two textures in a list of up to 48, its drag flag and its technique, so the same particles are blended in the same order; one draw takes up to 64 buckets. particle.fx gets a merged technique for each such state, written from its own shaders as it is built; until these are compiled the buckets are drawn one by one. Lights (`TLight...`), refracting particles, the buckets the two-resolution path (`ren_ParticleLowRes`) may take, and techniques of a mod whose shaders take other parameters keep their own draws. Without gathered particles, with `ren_ParticleVertices` and with the other backends nothing changes. Turning it on in a game builds the effect anew. 0 draws bucket by bucket. 2 is as 1, with the number of buckets and draws in the log now and then (`ParticleMerge:`)",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleTrim"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1 (0 on Android)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: gathered particles (`ren_ParticleBatch`) are drawn as polygons of up to eight corners round the part of their texture that shows, in place of whole squares, so the card shades fewer empty pixels. What is cut off is what adds exactly nothing, in every frame and strip the shader can show and in each mip level it reads. Inside the polygon a pixel may differ by a step or two of 255, as the card's filter rounds a little differently in other triangles. Each texture has two polygons: a close one for particles at least 1.25 times as large on the screen as a frame of their texture, and a wider one down to a quarter of that; smaller ones stay squares. Over FAF's own effects the first leaves 69% of the square and the second 77%, on average. A thread works them out as the textures come up, and the square is drawn until then. The square also stays with textures that fill it, animated ones whose particles don't all have the same frames, refracting particles, lights (`TLight...`), the buckets the two-resolution path (`ren_ParticleLowRes`) may take, `ren_ParticleVertices`, and techniques of a mod whose shaders are written another way. In a large fight on a GTX 1060 at 1920x1080 the particles take 1.05 ms of the card in place of 1.7. Works with the merged draws of `ren_ParticleMerge` and adds no draw. Turning it on in a game builds the effect anew. The log says how much of the squares is drawn, after every 32 textures (`ParticleTrim:`)",
    "group": "Particles and effects"
   },
   {
@@ -8614,6 +8757,19 @@
    "startup": "`/con`",
    "applies": "between frames",
    "text": "Direct3D 12: a state call that repeats what the command list already holds (the same pipeline, vertex and index buffers, root signature and arguments, topology, blend factor, stencil reference, viewport or scissor) is left out; the device sets all of them for every draw. What the list holds is forgotten at every reset of the list and after an indirect draw or a ray-tracing build. 0 sends every call. Player's height over a base, GTX 1060 at High: 6000 → 2780 command-list calls a frame, frame thread's work 9.4-9.7 → 9.0 ms",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "d3d_DepthShared"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12: 1 a draw that doesn't write depth (light, haze, cloud shadows, particles, snow on units) uses a read-only view of the depth target once a shader has read it, so the card doesn't change the target's layout back and forth between such passes; 2 soft particles also read it directly instead of a copy; 0 every draw takes it back for writing. The picture is the same",
    "group": "Renderer and graphics card"
   },
   {

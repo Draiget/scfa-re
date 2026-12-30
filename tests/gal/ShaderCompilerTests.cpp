@@ -22,6 +22,7 @@
 #include <fstream>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <utility>
 #include <vector>
@@ -35,6 +36,7 @@
 #include "scfa/gal/effects/ShadowCascades.h"
 #include "scfa/gal/effects/ShaderCompiler.h"
 #include "scfa/gal/effects/SpirvReflect.h"
+#include "moho/render/HitMarksShader.h"
 #include "moho/render/StrategicIconClassifyShader.h"
 
 using namespace scfa::gal::effects;
@@ -584,6 +586,60 @@ TEST(
     EXPECT_EQ(size[2], 1U);
   }
   EXPECT_LE(moho::kIconCompactFewerThreads, 128U) << "beyond what Vulkan promises";
+}
+
+// Added in our engine implementation (ren_HitMarksLean): the craters' shaders compile for Direct3D 12 and Vulkan each
+// way they are built. The draw reads the depth target only where it is built to.
+TEST(
+  GalShaderCompiler,
+  TheHitMarksCompileEachWay
+)
+{
+  if (Compiler() == nullptr) {
+    GTEST_SKIP() << Unavailable();
+  }
+  const ShaderCompiler& compiler = *Compiler();
+  // the registers as the Vulkan backend moves them to its bindings (GpuDriven.h)
+  const std::vector<std::wstring> vulkan = {
+    L"-HV",
+    L"2018",
+    L"-spirv",
+    L"-fvk-use-dx-layout",
+    L"-fspv-target-env=vulkan1.1",
+    L"-fvk-b-shift",
+    L"0",
+    L"0",
+    L"-fvk-t-shift",
+    L"1",
+    L"0",
+    L"-fvk-u-shift",
+    L"7",
+    L"0",
+    L"-fvk-s-shift",
+    L"9",
+    L"0"
+  };
+  for (const auto shaders :
+       {moho::HitMarkShaders::Plain, moho::HitMarkShaders::OwnerFirst, moho::HitMarkShaders::DepthInTheDraw}) {
+    const std::string source = moho::HitMarksSource(shaders);
+    for (const auto& [entry, profile] :
+         {std::pair<const char*, const wchar_t*>{"MarkVS", L"vs_6_0"},
+          std::pair<const char*, const wchar_t*>{"MarkPS", L"ps_6_0"},
+          std::pair<const char*, const wchar_t*>{moho::HitMarksFillEntry(shaders), L"cs_6_0"}}) {
+      SCOPED_TRACE(std::string(entry) + " " + std::to_string(static_cast<int>(shaders)));
+      const CompiledShader dxil = compiler.CompileRaw(source, entry, profile, {L"-HV", L"2018"});
+      ASSERT_TRUE(dxil.succeeded) << dxil.messages;
+      EXPECT_TRUE(IsDxil(dxil.code));
+      const CompiledShader spirv = compiler.CompileRaw(source, entry, profile, vulkan);
+      ASSERT_TRUE(spirv.succeeded) << spirv.messages;
+      EXPECT_TRUE(IsSpirv(spirv.code));
+      if (std::string_view(entry) != "MarkVS") {
+        const bool inTheDraw = shaders == moho::HitMarkShaders::DepthInTheDraw;
+        const bool reads = (compiler.ReflectTextureSlots(dxil.code) & (1ULL << 6U)) != 0U;
+        EXPECT_EQ(reads, (std::string_view(entry) == "MarkPS") == inTheDraw) << "the depth target, t6";
+      }
+    }
+  }
 }
 
 TEST(

@@ -23,7 +23,6 @@
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/CDecalTypes.h"
 #include "moho/render/GroundHeights.h"
-#include "moho/render/GroundPatchShader.h"
 #include "moho/render/HitMarkOverlaps.h"
 #include "moho/render/HitMarksShader.h"
 #include "moho/render/WRenViewport.h"
@@ -60,6 +59,13 @@ namespace moho
       "ren_HitMarksDepth",
       "ren_HitMarks: how deep a crater's bowl looks as the view moves over it, 0 (flat) to 1; 0.5 the default",
       &ren_HitMarksDepth
+    );
+    int ren_HitMarksLean = 1;
+    TConVar<int> gTConVar_ren_HitMarksLean(
+      "ren_HitMarksLean",
+      "ren_HitMarks with less work: 1 (default) the frame and the depth are read in place, not from copies, and a "
+      "pixel of a deeper crater is given up first, with the same picture; 0 as before",
+      &ren_HitMarksLean
     );
     TConVar<int> gTConVar_ren_HitMarksGrass(
       "ren_HitMarksGrass",
@@ -182,16 +188,42 @@ namespace moho
     if (device == nullptr) {
       return false;
     }
-    if (device != mDevice) {
+    const bool isNew = device != mDevice;
+    if (isNew) {
       mDevice = device;
       mMarks.reset();
       mDepth.reset();
       mDepthCapacity = 0U;
-      mProgram.reset();
-      mDepthProgram.reset();
+      mPrograms = {};
       constexpr std::uint32_t kNeeded = scfa::gal::kGpuFeatureVertexPulling | scfa::gal::kGpuFeatureCompute;
-      if (BackendReadsBoundDepth(*device) && (device->GetGpuDrivenFeatures() & kNeeded) == kNeeded) {
-        const std::string source = std::string(kGroundPatchShaderSource) + kHitMarksShaderSource;
+      mSupported = BackendReadsBoundDepth(*device) && (device->GetGpuDrivenFeatures() & kNeeded) == kNeeded;
+    }
+    const bool drawn = mSupported && ChoosePrograms();
+    if (isNew) {
+      scfa::Logf("Hit marks: %s on this renderer", drawn ? "drawn" : "not");
+    }
+    return drawn;
+  }
+
+  bool HitMarks::ReadsFrame()
+  {
+    return ren_HitMarksLean > 0;
+  }
+
+  bool HitMarks::ChoosePrograms()
+  {
+    std::size_t index = static_cast<std::size_t>(HitMarkShaders::Plain);
+    if (ren_HitMarksLean > 0) {
+      index = static_cast<std::size_t>(
+        mDevice->SamplesBoundDepth() ? HitMarkShaders::DepthInTheDraw : HitMarkShaders::OwnerFirst
+      );
+    }
+    for (;; --index) {
+      const auto shaders = static_cast<HitMarkShaders>(index);
+      Programs& programs = mPrograms[index];
+      if (!programs.tried) {
+        programs.tried = true;
+        const std::string source = HitMarksSource(shaders);
         scfa::gal::GpuProgramDesc draw{};
         draw.source = source.c_str();
         draw.sourceBytes = source.size();
@@ -202,18 +234,22 @@ namespace moho
         draw.blend = scfa::gal::GpuBlend::MultiplyDouble;
         // Like the scraps, the first impact can arrive with a whole wave of wrecks.
         draw.prepareForBoundTargets = true;
-        mProgram = device->CreateGpuProgram(draw);
-        scfa::gal::GpuProgramDesc copy{};
-        copy.source = source.c_str();
-        copy.sourceBytes = source.size();
-        copy.name = "HitMarksDepth";
-        copy.computeEntry = "MarkDepthCS";
-        mDepthProgram = device->CreateGpuProgram(copy);
+        programs.draw = mDevice->CreateGpuProgram(draw);
+        scfa::gal::GpuProgramDesc fill{};
+        fill.source = source.c_str();
+        fill.sourceBytes = source.size();
+        fill.name = "HitMarksDepth";
+        fill.computeEntry = HitMarksFillEntry(shaders);
+        programs.fill = mDevice->CreateGpuProgram(fill);
       }
-      mSupported = mProgram != nullptr && mDepthProgram != nullptr;
-      scfa::Logf("Hit marks: %s on this renderer", mSupported ? "drawn" : "not");
+      if (programs.draw != nullptr && programs.fill != nullptr) {
+        mShaders = shaders;
+        return true;
+      }
+      if (index == 0U) {
+        return false;
+      }
     }
-    return mSupported;
   }
 
   void HitMarks::Tidy()
@@ -649,34 +685,38 @@ namespace moho
     constants.late[2] = std::clamp(ren_HitMarksDepth, 0.0f, 1.0f);
     constants.late[3] = 1.0f;
 
-    // The view's depth as a buffer, a value per pixel, and after those the colour of the ground per block of pixels:
-    // a draw can read neither the depth nor the colour target it is bound with.
+    // The view's depth as a buffer, a value per pixel, unless the draw can read the bound depth target; after those the
+    // colour of the ground per block of pixels, as no draw can read the colour target it is bound with.
+    const bool depthInDraw = mShaders == HitMarkShaders::DepthInTheDraw;
+    const Programs& programs = mPrograms[static_cast<std::size_t>(mShaders)];
     const auto across = static_cast<std::uint32_t>(width);
     const auto down = static_cast<std::uint32_t>(height);
-    const std::uint32_t pixels =
-      across * down + ((across + kGroundBlock - 1U) / kGroundBlock) * ((down + kGroundBlock - 1U) / kGroundBlock);
-    if (mDepth == nullptr || pixels > mDepthCapacity) {
+    const std::uint32_t blocksAcross = (across + kGroundBlock - 1U) / kGroundBlock;
+    const std::uint32_t blocksDown = (down + kGroundBlock - 1U) / kGroundBlock;
+    const std::uint32_t values = (depthInDraw ? 0U : across * down) + blocksAcross * blocksDown;
+    if (mDepth == nullptr || values > mDepthCapacity) {
       scfa::gal::GpuBufferDesc desc{};
       desc.name = "HitMarksDepth";
       desc.stride = sizeof(float);
-      desc.capacity = pixels;
+      desc.capacity = values;
       desc.shaderWrite = true;
       mDepth = mDevice->CreateGpuBuffer(desc);
-      mDepthCapacity = mDepth != nullptr ? pixels : 0U;
+      mDepthCapacity = mDepth != nullptr ? values : 0U;
       if (mDepth == nullptr) {
         return;
       }
     }
-    scfa::gal::GpuDispatch copy{};
-    copy.program = mDepthProgram.get();
-    copy.bindings.constants = &constants;
-    copy.bindings.constantBytes = sizeof(constants);
-    copy.bindings.writeBuffers[0] = mDepth.get();
-    copy.bindings.targets[0] = &frame;
-    copy.bindings.readBoundDepth = true;
-    copy.groupsX = (across + 7U) / 8U;
-    copy.groupsY = (down + 7U) / 8U;
-    mDevice->DispatchGpuProgram(copy);
+    scfa::gal::GpuDispatch fill{};
+    fill.program = programs.fill.get();
+    fill.bindings.constants = &constants;
+    fill.bindings.constantBytes = sizeof(constants);
+    fill.bindings.writeBuffers[0] = mDepth.get();
+    fill.bindings.targets[0] = &frame;
+    fill.bindings.readBoundDepth = !depthInDraw;
+    // groups of 8x8 threads: one a pixel, or one a block
+    fill.groupsX = ((depthInDraw ? blocksAcross : across) + 7U) / 8U;
+    fill.groupsY = ((depthInDraw ? blocksDown : down) + 7U) / 8U;
+    mDevice->DispatchGpuProgram(fill);
 
     scfa::gal::GpuDrawCall draw{};
     draw.bindings.constants = &constants;
@@ -685,7 +725,8 @@ namespace moho
     draw.bindings.readBuffers[1] = heights.Buffer();
     draw.bindings.readBuffers[2] = mMarks.get();
     draw.bindings.readBuffers[3] = sunOnGround != nullptr ? sunOnGround : heights.Buffer();
-    draw.program = mProgram.get();
+    draw.bindings.readBoundDepth = depthInDraw;
+    draw.program = programs.draw.get();
     draw.vertexCountPerInstance = 36U; // the six sides of a mark's box
     draw.instanceCount = static_cast<std::uint32_t>(mInView);
     mDevice->DrawGpuProgram(draw);

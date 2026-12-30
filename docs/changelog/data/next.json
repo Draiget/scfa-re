@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "ae61235b6b5e101364e59bbeaea74ab68879d185",
+  "commit": "115a273dbe600bfe456445a45f62769448e87d69",
   "areas": [
     {
       "name": "Speed",
@@ -256,6 +256,51 @@
           ],
           "pulls": [
             1181
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large armies on the move no longer make the game stutter as their tread marks fade, and \"Fewer piled-up scorch marks\" no longer costs frames in a large battle",
+          "commits": [
+            "cf182ab1e"
+          ],
+          "pulls": [
+            1369
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "With ray tracing on, each frame needs a little less processor time.",
+          "commits": [
+            "2643ecca7"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles with much smoke and fire need less processor time to draw with DirectX 12.",
+          "commits": [
+            "56759451d"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Views without water in them no longer spend time on the water and its waves",
+          "commits": [
+            "e73b22cb0"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Craters and burnt ground from weapon hits cost the graphics card less to draw.",
+          "commits": [
+            "29224c4c6"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Explosions and smoke take less graphics card time, so large battles run faster.",
+          "commits": [
+            "e21808dbd"
           ]
         }
       ]
@@ -587,6 +632,16 @@
           "commits": [
             "e64f3e33a"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a game on a server you can create or join the next one, or play a skirmish, at once. Before, the launcher waited up to a minute for the server that was gone.",
+          "commits": [
+            "b88007ee4"
+          ],
+          "pulls": [
+            1372
+          ]
         }
       ]
     },
@@ -882,6 +937,21 @@
       ]
     },
     {
+      "name": "Crash and desync reports",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "On Windows, when the simulation crashes, the game closes its window and the crash report comes to the front. It could be hidden behind a game that seemed to hang.",
+          "commits": [
+            "1e7be21bd"
+          ],
+          "pulls": [
+            1376
+          ]
+        }
+      ]
+    },
+    {
       "name": "Linux, macOS and Android",
       "entries": [
         {
@@ -1063,6 +1133,26 @@
           "commits": [
             "1e0b00aad"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Typing path_FlowField 1 into the console now says that it counts from the next lobby or skirmish you open, not in the running game",
+          "commits": [
+            "fe1977ba5"
+          ],
+          "pulls": [
+            1371
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In another language than English, the search in the options also finds an option by its English name, and tab names of the options in a match no longer overlap.",
+          "commits": [
+            "643acd89d"
+          ],
+          "pulls": [
+            1373
+          ]
         }
       ]
     }
@@ -1095,6 +1185,7 @@
     "b2c8ac497",
     "c1bd02a33",
     "79989acf3",
-    "b518c4289"
+    "b518c4289",
+    "115a273db"
   ]
 }

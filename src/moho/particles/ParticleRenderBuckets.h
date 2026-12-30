@@ -6,7 +6,9 @@
 #include "legacy/containers/Vector.h"
 #include <cstddef>
 #include <cstdint>
+#include <string>
 
+#include "moho/particles/ParticleTrim.h"
 #include "moho/resource/CParticleTexture.h"
 
 namespace moho
@@ -55,6 +57,29 @@ namespace moho
   };
 
   /**
+   * Added in our engine implementation (`ren_ParticleTrim`): the frames of an animated texture that a bucket's
+   * particles show. Their shape holds for all of them only while they have the same.
+   */
+  struct ParticleFrames
+  {
+    enum class State : std::uint8_t
+    {
+      None, // no particle yet
+      Alike,
+      Unlike, // or cut in a way the shape doesn't know
+    };
+
+    /** Takes in one more particle of the bucket. */
+    void Note(const SWorldParticle& particle) noexcept;
+
+    float width = 0.0F;  // SWorldParticle::mValue1
+    float height = 0.0F; // SWorldParticle::mValue3
+    float strip = 0.0F;  // SWorldParticle::mTextureSelection, of the last one looked at
+    particletrim::Frames frames;
+    State state = State::None;
+  };
+
+  /**
    * One world-particle render bucket: everything that decides how a particle is
    * drawn (drag, both textures, technique tag, blend and z modes), the particles
    * waiting to be uploaded, and the work items currently drawing them.
@@ -67,6 +92,9 @@ namespace moho
      */
     bool SelectTechnique(ParticleTechnique version) const;
 
+    /** Added in our engine implementation: the name of the technique the above selects. */
+    [[nodiscard]] std::string TechniqueName(ParticleTechnique version) const;
+
     bool dragEnabled = false; // SWorldParticle::mDragEnabled
     CParticleTexture::TextureResourceHandle texture0;
     CParticleTexture::TextureResourceHandle texture1;
@@ -76,6 +104,7 @@ namespace moho
     fa::vector<SWorldParticle> pendingParticles;
     fa::vector<SParticleRenderWorkItem*> activeWorkItems;
     CWorldParticles* owner = nullptr;
+    ParticleFrames frames; // added in our engine implementation: those of its particles since it last had none
   };
 
   /**
@@ -182,10 +211,27 @@ namespace moho
   [[nodiscard]] bool ParticleVerticesWanted();
 
   /**
-   * Added in our engine implementation (`ren_ParticleBatch`): `PrepareParticleBucket`, for a bucket about to be drawn;
-   * `GatherParticleBucketsAhead` then writes the gathered runs of all of them at once, before their draws.
+   * Added in our engine implementation: whether neighbouring gathered buckets of one kind are drawn together
+   * (`ren_ParticleMerge`), as far as the effect has the techniques for it (ParticleMerge.h).
    */
-  void PrepareParticleBucketAhead(SParticleRenderBucket& bucket, float frameValue);
+  [[nodiscard]] bool ParticleMergeWanted();
+
+  /**
+   * Added in our engine implementation: whether gathered particles are drawn as polygons round what shows of them
+   * (`ren_ParticleTrim`), as far as the effect has the shaders for it (ParticleTrim.h).
+   */
+  [[nodiscard]] bool ParticleTrimWanted();
+
+  /** Before the buckets of one pass are drawn: the size of what it draws into, for the above. */
+  void BindParticleTrimView();
+
+  /**
+   * Added in our engine implementation (`ren_ParticleBatch`): `PrepareParticleBucket`, for a bucket about to be drawn;
+   * `GatherParticleBucketsAhead` then writes the gathered runs of all of them at once, before their draws. `joins` is
+   * false where something else may be drawn between the last one and this (`ren_ParticleMerge`). False: nothing to
+   * draw.
+   */
+  bool PrepareParticleBucketAhead(SParticleRenderBucket& bucket, float frameValue, bool joins = true);
   void GatherParticleBucketsAhead();
 
   /**

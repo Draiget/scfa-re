@@ -19,6 +19,7 @@
 #include "moho/render/Backdrop.h"
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/DynamicResolution.h"
+#include "moho/render/ShadingRate.h"
 #include "moho/render/TemporalAAShader.h"
 
 namespace moho
@@ -218,6 +219,7 @@ namespace moho
     if (!allowScale || !EnsureHistory(static_cast<int>(fullWidth), static_cast<int>(fullHeight))) {
       mPending = false;
       mHistoryValid = false;
+      ShadingRate::Get().Drop();
       return &mJittered;
     }
     // ren_RenderScale: the world is drawn into the top-left share of the view; the resolve rebuilds the rest (only
@@ -272,7 +274,30 @@ namespace moho
     mEye[1] = camera.inverseView.r[3].y;
     mEye[2] = camera.inverseView.r[3].z;
     mPending = true;
+    UpdateShadingRate();
     return &mJittered;
+  }
+
+  void TemporalAA::UpdateShadingRate()
+  {
+    if (!mHistoryValid || mHistoryWidth != mFullRect[2] || mHistoryHeight != mFullRect[3]) {
+      ShadingRate::Get().Drop();
+      return;
+    }
+    ShadingRateFrame frame{};
+    frame.historyDistance = mHistoryDistance[mCurrent].get();
+    frame.inverseViewProjection = &mInverseViewProjection;
+    for (int row = 0; row < 4; ++row) {
+      frame.viewW[row] = mViewProjection.r[row].w;
+    }
+    std::copy(mEye, mEye + 3, frame.eye);
+    frame.viewWidth = mFullRect[2];
+    frame.viewHeight = mFullRect[3];
+    frame.drawnX = mFullRect[0];
+    frame.drawnY = mFullRect[1];
+    frame.drawnWidth = mLowWidth;
+    frame.drawnHeight = mLowHeight;
+    ShadingRate::Get().Update(*mDevice, frame);
   }
 
   bool TemporalAA::EnsureHistory(

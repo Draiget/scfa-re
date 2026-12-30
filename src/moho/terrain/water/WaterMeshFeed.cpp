@@ -767,7 +767,8 @@ namespace moho::water
     for (auto& item : Flows())
       item.second.seen = false;
     float seaLevel = 0.0f;
-    if (!SimWaterLevel(seaLevel)) {
+    // Water that comes to rest forgets the hulls too: back in view, they are taken as they stand then.
+    if (!SimWaterLevel(seaLevel) || !SimTakesPushes()) {
       Bodies().Clear();
       gHulls.clear();
       Flows().clear();

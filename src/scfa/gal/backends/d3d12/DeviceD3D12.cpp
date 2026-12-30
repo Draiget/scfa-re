@@ -502,9 +502,12 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     std::uint64_t tableFrame = ~0ULL;
     std::uint64_t tableEpoch = ~0ULL;
     std::uint64_t textureVersion = 0;
+    std::uint64_t tableList = 0;                // the texture list the table holds (mTextureListVersion); 0 for none
     const RenderTarget* tableSurface = nullptr; // the colour target bound when the table was built
     const DepthStencilTarget* tableDepth =
-      nullptr; // and the depth target (a sampled depth is a null view while it is the output)
+      nullptr;                    // and the depth target (a sampled depth is a null view while a pass writes it)
+    bool tableOwnDepth = false;   // a binding is that depth target itself, so whether the pass may read it counts
+    bool tableReadsDepth = false; // and whether the pass the table was built for could
     D3D12_GPU_DESCRIPTOR_HANDLE table{};
     std::vector<effects::TextureBinding> tableBindings;
   };
@@ -566,6 +569,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
     mIndexBuffer.reset();
     mSwapChains.clear();
+    ReleaseShadingRates();
     ReleaseRayTracing();
     mReleaser.Stop();
     mGarbage.clear();
@@ -575,6 +579,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     mPipelines.clear();
     mBlitPipelines.clear();
     mPipelineState.reset();
+    SetEffectTextureList(nullptr, 0U);
     mCursor.Destroy();
     mUpload.Release();
     mPlacedTextures.Release();
@@ -1148,6 +1153,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
     CreateDevice();
     CreateQueueAndFrames();
+    CreateShadingRates();
     CreateRayTracing();
     CreateRootSignature();
     mPipelineCache.Open(mDevice.Get(), effects::ShaderCacheDirectory());
@@ -1155,6 +1161,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     CreateSwapChains(*context);
     CreateBuiltInPipelines();
     CreateGpuDrivenObjects();
+    if (mRateTile != 0U && (mGpuFeatures & kGpuFeatureCompute) != 0U) {
+      mGpuFeatures |= kGpuFeatureShadingRates | (mLargeRates ? kGpuFeatureLargeShadingRates : 0U);
+    }
     if (mRayQuery) {
       // An empty scene, so every effect draw has one to bind until the renderer hands its own.
       mGpuFeatures |= kGpuFeatureRayQuery;
@@ -1305,6 +1314,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     mList->SetGraphicsRootSignature(mRootSignature.Get());
     mTargetsDirty = true;
     mFrameStateDirty = true;
+    if (mCoarseShading) {
+      mList->RSSetShadingRateImage(mRateImage.resource.Get()); // a new list shades every pixel until told
+    }
   }
 
   void DeviceD3D12::CheckDeviceHresult(
@@ -1745,6 +1757,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     ) {
       return;
     }
+    if (((resource.state | state) & D3D12_RESOURCE_STATE_DEPTH_WRITE) != 0) {
+      SCFA_PROFILE_COUNT("d3d12.depth.layouts", 1);
+    }
     D3D12_RESOURCE_BARRIER barrier{};
     barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
     barrier.Transition.pResource = resource.resource.Get();
@@ -1801,6 +1816,20 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     static_cast<VertexBufferD3D12&>(buffer).Storage().MarkWrittenOnly();
   }
 
+  void DeviceD3D12::SetEffectTextureList(
+    const std::shared_ptr<Texture>* const textures,
+    const std::uint32_t count
+  )
+  {
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    const std::uint32_t kept = std::min(count, effects::kTextureListSize);
+    for (std::uint32_t index = 0U; index < std::max(kept, mTextureListCount); ++index) {
+      mTextureList[index] = index < kept ? textures[index] : nullptr;
+    }
+    mTextureListCount = kept;
+    ++mTextureListVersion;
+  }
+
   void DeviceD3D12::CopyLockedRangeOnly(
     VertexBuffer& buffer
   )
@@ -1813,6 +1842,11 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   )
   {
     static_cast<IndexBufferD3D12&>(buffer).Storage().CopyLockedRangeOnly();
+  }
+
+  bool DeviceD3D12::SamplesBoundDepth() const noexcept
+  {
+    return gD3D12DepthShared > 1;
   }
 
   bool DeviceD3D12::CopyDepthStencil(
@@ -2619,8 +2653,15 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     depthDesc.ViewDimension = D3D12_DSV_DIMENSION_TEXTURE2D;
     const D3D12_CPU_DESCRIPTOR_HANDLE depthView = mDsvPool.Allocate();
     mDevice->CreateDepthStencilView(resource.resource.Get(), &depthDesc, depthView);
+    D3D12_CPU_DESCRIPTOR_HANDLE readOnlyView{};
     D3D12_CPU_DESCRIPTOR_HANDLE shaderView{};
     if (sampled) {
+      depthDesc.Flags = D3D12_DSV_FLAG_READ_ONLY_DEPTH;
+      if (formats.depthView == DXGI_FORMAT_D24_UNORM_S8_UINT) {
+        depthDesc.Flags |= D3D12_DSV_FLAG_READ_ONLY_STENCIL;
+      }
+      readOnlyView = mDsvPool.Allocate();
+      mDevice->CreateDepthStencilView(resource.resource.Get(), &depthDesc, readOnlyView);
       D3D12_SHADER_RESOURCE_VIEW_DESC view{};
       view.Format = formats.shaderView;
       view.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D;
@@ -2630,7 +2671,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       mDevice->CreateShaderResourceView(resource.resource.Get(), &view, shaderView);
     }
     return std::shared_ptr<DepthStencilTarget>(
-      new DepthStencilTargetD3D12(*context, std::move(resource), depthView, shaderView, formats.depthView)
+      new DepthStencilTargetD3D12(*context, std::move(resource), depthView, readOnlyView, shaderView, formats.depthView)
     );
   }
 
@@ -3585,7 +3626,24 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
   }
 
-  void DeviceD3D12::BindTargets()
+  bool DeviceD3D12::WritesDepth(
+    const effects::DepthStencilDesc& state
+  ) noexcept
+  {
+    return (state.depthEnable && state.depthWrite) || state.stencilEnable;
+  }
+
+  D3D12_RESOURCE_STATES DeviceD3D12::DepthReadState(
+    const DepthStencilTargetD3D12& depth
+  ) noexcept
+  {
+    return gD3D12DepthShared > 0 && depth.ReadOnlyView().ptr != 0U ? kShaderRead | D3D12_RESOURCE_STATE_DEPTH_READ
+                                                                   : kShaderRead;
+  }
+
+  void DeviceD3D12::BindTargets(
+    const bool writesDepth
+  )
   {
     D3D12_CPU_DESCRIPTOR_HANDLE renderTarget{};
     D3D12_CPU_DESCRIPTOR_HANDLE depthStencil{};
@@ -3601,8 +3659,14 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
     if (outputContext_.depthStencil != nullptr) {
       auto* const depth = static_cast<DepthStencilTargetD3D12*>(outputContext_.depthStencil.get());
-      Transition(depth->Resource(), D3D12_RESOURCE_STATE_DEPTH_WRITE);
-      depthStencil = depth->DepthView();
+      // Moving the depth between drawing and reading costs the card time over the whole target, so a draw that leaves
+      // it as it is draws with it as the last reader left it (gD3D12DepthShared).
+      if (!writesDepth && (depth->Resource().state & D3D12_RESOURCE_STATE_DEPTH_READ) != 0) {
+        depthStencil = depth->ReadOnlyView();
+      } else {
+        Transition(depth->Resource(), D3D12_RESOURCE_STATE_DEPTH_WRITE);
+        depthStencil = depth->DepthView();
+      }
       if (width == 0U) {
         width = depth->GetContext()->width_;
         height = depth->GetContext()->height_;
@@ -3911,10 +3975,17 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     // don't read keeps the table. The version is left as it is, so every later pass checks its own registers
     // against the table again.
     bool keepTable = false;
+    const bool readsDepth = SamplesBoundDepth() && !WritesDepth(bound.state.depthStencil);
+    const bool sameDepthUse = !state.tableOwnDepth || state.tableReadsDepth == readsDepth;
+    // Added in our engine implementation: a pass that reads the effect's texture array needs the latest list in it.
+    const bool readsList = program.Modern().textureList != 0U &&
+      (PassTextureSlots(bound.vertexShader, bound.pixelShader, bound.hullShader, bound.domainShader) >>
+       effects::kTextureListSlot) != 0U;
+    const bool staleList = readsList && state.tableList != mTextureListVersion;
     if (
-      gUsedTextureTable && state.tableFrame == mFrameCount && state.tableEpoch == mArenaEpoch &&
-      state.tableSurface == outputContext_.surface.get() && state.tableDepth == outputContext_.depthStencil.get() &&
-      state.textureVersion != parameters.TextureVersion()
+      gUsedTextureTable && !staleList && sameDepthUse && state.tableFrame == mFrameCount &&
+      state.tableEpoch == mArenaEpoch && state.tableSurface == outputContext_.surface.get() &&
+      state.tableDepth == outputContext_.depthStencil.get() && state.textureVersion != parameters.TextureVersion()
     ) {
       keepTable = UsedTextureBindingsKept(
         program,
@@ -3926,9 +3997,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     // The texture table: rebuilt when a binding changed or the frame moved on.
     if (
       !keepTable &&
-      (state.tableFrame != mFrameCount || state.tableEpoch != mArenaEpoch ||
+      (staleList || state.tableFrame != mFrameCount || state.tableEpoch != mArenaEpoch ||
        state.textureVersion != parameters.TextureVersion() || state.tableSurface != outputContext_.surface.get() ||
-       state.tableDepth != outputContext_.depthStencil.get())
+       state.tableDepth != outputContext_.depthStencil.get() || !sameDepthUse)
     ) {
       const auto& slots = program.Modern().textures;
       const auto& slotParameters = program.TextureSlotParameters();
@@ -3938,6 +4009,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       const D3D12_GPU_DESCRIPTOR_HANDLE table = AllocateTable(effects::kMaxTextureSlots, cpu);
       const UINT increment = mFrames[mFrameIndex].views.Increment();
       std::uint32_t written = 0U;
+      state.tableOwnDepth = false;
+      state.tableReadsDepth = readsDepth;
       for (std::size_t index = 0U; index < slots.size() && index < effects::kMaxTextureSlots; ++index) {
         const effects::TextureSlot& slot = slots[index];
         const std::int32_t parameter = slotParameters[index];
@@ -3970,10 +4043,14 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
           }
           view = static_cast<RenderTargetD3D12*>(binding.renderTarget.get())->Current().shaderResourceView;
         } else if (binding.depthStencil != nullptr && slot.dimension == effects::TextureDimension::Texture2D) {
-          // A sampled depth target (EffectVariable::SetDepthStencil). Never the one bound as the depth output.
-          const D3D12_CPU_DESCRIPTOR_HANDLE depthView =
-            static_cast<DepthStencilTargetD3D12*>(binding.depthStencil.get())->ShaderView();
-          if (binding.depthStencil.get() != outputContext_.depthStencil.get() && depthView.ptr != 0U) {
+          // A sampled depth target (EffectVariable::SetDepthStencil). The one bound as the depth output only for a pass
+          // that leaves it as it is (SamplesBoundDepth).
+          const auto* const depth = static_cast<DepthStencilTargetD3D12*>(binding.depthStencil.get());
+          const D3D12_CPU_DESCRIPTOR_HANDLE depthView = depth->ShaderView();
+          const bool own = binding.depthStencil.get() == outputContext_.depthStencil.get();
+          state.tableOwnDepth = state.tableOwnDepth || own;
+          const bool apart = !own || (readsDepth && depth->ReadOnlyView().ptr != 0U);
+          if (apart && depthView.ptr != 0U) {
             view = depthView;
           } else {
             KeepBinding(bindings[index], kNoTextureBinding);
@@ -3990,14 +4067,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
         KeepBinding(bindings[index], binding);
         written = static_cast<std::uint32_t>(index + 1U);
       }
-      if (written < effects::kMaxTextureSlots) {
-        D3D12_CPU_DESCRIPTOR_HANDLE rest = cpu;
-        rest.ptr += static_cast<SIZE_T>(written) * increment;
-        mDevice->CopyDescriptorsSimple(
-          effects::kMaxTextureSlots - written, rest, mNullViewRun, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
-        );
-      }
+      WriteTableRest(cpu, written, readsList);
       state.table = table;
+      state.tableList = readsList ? mTextureListVersion : 0U;
       state.tableFrame = mFrameCount;
       state.tableEpoch = mArenaEpoch;
       state.textureVersion = parameters.TextureVersion();
@@ -4032,6 +4104,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     bound.tableFrame = state.tableFrame;
     bound.tableEpoch = state.tableEpoch;
     bound.sampled = &state.tableBindings;
+    bound.readsList = readsList;
     bound.samplers = state.samplers;
     bound.techniqueIndex = technique;
     bound.passIndex = pass;
@@ -4052,6 +4125,39 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   }
 
   void DeviceD3D12::UnbindPass() {}
+
+  void DeviceD3D12::WriteTableRest(
+    const D3D12_CPU_DESCRIPTOR_HANDLE cpu,
+    std::uint32_t written,
+    const bool list
+  )
+  {
+    const UINT increment = mFrames[mFrameIndex].views.Increment();
+    const auto nulls = [&](const std::uint32_t until) {
+      if (written < until) {
+        D3D12_CPU_DESCRIPTOR_HANDLE rest = cpu;
+        rest.ptr += static_cast<SIZE_T>(written) * increment;
+        mDevice->CopyDescriptorsSimple(until - written, rest, mNullViewRun, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+        written = until;
+      }
+    };
+    if (list) {
+      nulls(effects::kTextureListSlot);
+      for (std::uint32_t index = 0U; index < mTextureListCount; ++index, ++written) {
+        const auto* const texture = static_cast<const TextureD3D12*>(mTextureList[index].get());
+        const bool flat = texture != nullptr && !texture->IsCube() && !texture->IsVolume();
+        D3D12_CPU_DESCRIPTOR_HANDLE to = cpu;
+        to.ptr += static_cast<SIZE_T>(written) * increment;
+        mDevice->CopyDescriptorsSimple(
+          1U,
+          to,
+          flat ? texture->View() : mNullViews[static_cast<int>(effects::TextureDimension::Texture2D)],
+          D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV
+        );
+      }
+    }
+    nulls(effects::kMaxTextureSlots);
+  }
 
   void DeviceD3D12::TransitionSampled(
     const std::vector<effects::TextureBinding>& bindings
@@ -4077,7 +4183,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       } else if (binding.depthStencil != nullptr) {
         auto* const depth = static_cast<DepthStencilTargetD3D12*>(binding.depthStencil.get());
         if (depth->ShaderView().ptr != 0U && depth->DepthView().ptr != mBoundDepthStencil.ptr) {
-          Transition(depth->Resource(), kShaderRead);
+          Transition(depth->Resource(), DepthReadState(*depth));
         }
       }
     }
@@ -4570,9 +4676,28 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
         mViewport.MaxZ
       );
     }
-    BindTargets();
+    const bool writesDepth = WritesDepth(mPass.state.depthStencil);
+    if (!writesDepth && mPass.sampled != nullptr && SamplesBoundDepth()) {
+      // Before the bind, which draws with the depth as the last reader left it.
+      for (const effects::TextureBinding& binding : *mPass.sampled) {
+        if (binding.depthStencil != nullptr && binding.depthStencil == outputContext_.depthStencil) {
+          auto* const depth = static_cast<DepthStencilTargetD3D12*>(binding.depthStencil.get());
+          if (depth->ReadOnlyView().ptr != 0U) {
+            Transition(depth->Resource(), DepthReadState(*depth));
+          }
+        }
+      }
+    }
+    BindTargets(writesDepth);
     if (mPass.sampled != nullptr) {
       TransitionSampled(*mPass.sampled);
+    }
+    if (mPass.readsList) {
+      for (std::uint32_t index = 0U; index < mTextureListCount; ++index) {
+        if (mTextureList[index] != nullptr) {
+          Transition(static_cast<TextureD3D12*>(mTextureList[index].get())->Resource(), kShaderRead);
+        }
+      }
     }
     mPipelineDeferred = false;
     ID3D12PipelineState* const pipeline = PipelineFor(mPass, topologyType);

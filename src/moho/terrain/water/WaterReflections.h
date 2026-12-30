@@ -42,15 +42,18 @@ namespace moho::water
   // which is in every view and stands beside its water, never in it.
   void NoteMeshesUnderWater(const MeshRenderer& renderer, std::span<MeshInstance* const> border);
 
-  // Once per frame right before the water is drawn, with the world's colour and depth targets bound: copies the scene
-  // depth, binds it and the parameters to the water effect. `ground`: the map's heights, for the units under deep
-  // water.
+  // Once per frame right before the water is drawn, with the world's colour and depth targets bound: binds the scene
+  // depth (a copy where a draw can't read the depth it tests against) and the parameters to the water effect. `ground`:
+  // the map's heights, for the units under deep water.
   void BindWaterReflections(
     scfa::gal::Device* device,
     const moho::GeomCamera3& camera,
     const moho::Shadow* shadow,
     moho::CHeightField* ground
   );
+
+  // After the water is drawn: lets go of the scene depth where the water read the depth target itself.
+  void UnbindSceneDepth();
 
   // Frees the GPU resources (a device reset, shutdown).
   void ReleaseWaterReflections();

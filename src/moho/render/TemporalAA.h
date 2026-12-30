@@ -89,6 +89,8 @@ namespace moho
   private:
     /** Both history buffers hold `width` x `height`; false when they can't. */
     [[nodiscard]] bool EnsureHistory(int width, int height);
+    /** This frame's tiles for ren_ShadingRate, from the distances the last frame showed. */
+    void UpdateShadingRate();
 
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;

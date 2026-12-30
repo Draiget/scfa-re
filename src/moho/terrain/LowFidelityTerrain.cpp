@@ -904,6 +904,12 @@ namespace moho
               &minRectIndex,
               &maxRectIndex
             );
+            addedIndexCount = mTesselator->DropTrianglesOutsideDecal(
+              baselineIndexCount, decal->mTexMatrix, decal->mType == WldTerrainDecalType_WaterAlbedo
+            );
+            if (addedIndexCount == 0U) {
+              continue;
+            }
 
             if (TerrainIndexRangeFits(baselineIndexCount, static_cast<std::int32_t>(addedIndexCount))) {
               command.startIndex = baselineIndexCount;

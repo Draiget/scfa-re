@@ -407,6 +407,24 @@ namespace scfa::gal
   )
   {}
 
+  std::uint32_t Device::GetShadingRateTile() const
+  {
+    return 0U;
+  }
+
+  void Device::SetShadingRates(
+    GpuBuffer*,
+    std::uint32_t,
+    std::uint32_t,
+    std::uint32_t
+  )
+  {}
+
+  void Device::SetCoarseShading(
+    bool
+  )
+  {}
+
   void Device::BeginProfileRegion(
     std::uint32_t
   )
@@ -451,6 +469,11 @@ namespace scfa::gal
     VertexBuffer&
   )
   {}
+  void Device::SetEffectTextureList(
+    const std::shared_ptr<Texture>*,
+    std::uint32_t
+  )
+  {}
   void Device::PrepareToRead(
     RenderTarget&
   )
@@ -464,6 +487,12 @@ namespace scfa::gal
   )
   {
     return false;
+  }
+  bool Device::SamplesDepth(
+    const std::shared_ptr<DepthStencilTarget>& depth
+  ) const
+  {
+    return SamplesBoundDepth() && depth != nullptr && depth->GetContext()->field0x10_;
   }
   bool Device::CopyDepthStencil(
     DepthStencilTarget&,

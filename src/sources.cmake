@@ -836,6 +836,11 @@ set(SCFA_ENGINE_SOURCES
   moho/particles/CParticleTextureCountedPtr.cpp
   moho/particles/ParticleEffectPatch.cpp
   moho/particles/ParticleLowRes.cpp
+  moho/particles/ParticleMerge.cpp
+  moho/particles/ParticleMergePatch.cpp
+  moho/particles/ParticleTrim.cpp
+  moho/particles/ParticleTrimCache.cpp
+  moho/particles/ParticleTrimPatch.cpp
   moho/particles/SWorldBeam.cpp
   moho/render/EmitterTypeTypeInfo.cpp
   moho/effects/rendering/IEffect.cpp
@@ -1038,6 +1043,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/GroundInterface.cpp
   moho/render/HiddenUnits.cpp
   moho/render/DynamicLights.cpp
+  moho/render/ShadingRate.cpp
   moho/render/TemporalAA.cpp
   moho/render/FrameLimiter.cpp
   moho/render/Backdrop.cpp
@@ -1069,6 +1075,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/environment/LowGround.cpp
   moho/render/lightning/Lightning.cpp
   moho/render/lightning/LightningModel.cpp
+  moho/render/LeanBloom.cpp
   moho/render/WideBloomRenderer.cpp
   moho/render/UiBackdrop.cpp
   moho/render/BoxRenderer.cpp

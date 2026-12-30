@@ -800,7 +800,8 @@ namespace moho
     // into its layer when a copy of the frame is there to put them over.
     if (LightLayer& layer = LightLayer::Get(); layer.HoldsAmbient()) {
       const bool inLayer = frameCopy != nullptr && RenderInLayer(camera, x, y, width, height);
-      layer.Draw(camera, x, y, width, height, inLayer ? frameCopy : nullptr);
+      const bool lampsFollow = !inLayer && InView(camera, width, height);
+      layer.Draw(camera, x, y, width, height, inLayer ? frameCopy : nullptr, lampsFollow);
       if (inLayer) {
         return;
       }

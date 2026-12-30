@@ -23,6 +23,7 @@
 #include "moho/render/environment/Environment.h"
 #include "moho/render/BoundDepthSupport.h"
 #include "moho/render/DynamicLights.h"
+#include "moho/render/LightLayer.h"
 #include "moho/render/HdrRenderer.h"
 #include "moho/render/QuadShare.h"
 #include "moho/render/camera/GeomCamera3.h"
@@ -285,6 +286,9 @@ namespace moho
         shared.name = "AtmosphereCompositePackedInQuads";
         shared.pixelEntry = "AtmosphereCompositePackedInQuadsPS";
         mPackedCompositeInQuads = device->CreateGpuProgram(shared);
+        shared.name = "AtmosphereCompositePackedByRows";
+        shared.pixelEntry = "AtmosphereCompositePackedByRowsPS";
+        mPackedCompositeByRows = device->CreateGpuProgram(shared);
 
         scfa::gal::GpuProgramDesc volume = compute;
         volume.name = "AtmosphereFroxels";
@@ -725,6 +729,9 @@ namespace moho
     const std::shared_ptr<scfa::gal::GpuProgram>& shared = packed ? mPackedCompositeInQuads : mCompositeInQuads;
     const bool inQuads = ren_AtmosphereQuads > 0 && shared != nullptr && QuadsShareSamples(x, y, 2, 0, 0);
     draw.program = (inQuads ? shared : alone).get();
+    if (inQuads && packed && ren_LightFuse > 0 && mPackedCompositeByRows != nullptr) {
+      draw.program = mPackedCompositeByRows.get();
+    }
     draw.bindings.constants = &constants;
     draw.bindings.constantBytes = sizeof(constants);
     draw.bindings.readBuffers[0] = mTerms.get();

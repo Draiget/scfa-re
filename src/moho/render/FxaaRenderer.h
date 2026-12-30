@@ -14,6 +14,7 @@ namespace scfa::gal
 namespace moho
 {
   extern int ren_Fxaa;
+  extern int ren_FxaaQuads;
 
   /**
    * Added in our engine implementation (`ren_Fxaa`): anti-aliasing of the finished world views on Direct3D 11, 12 and
@@ -48,7 +49,12 @@ namespace moho
     bool mSupported = false;
     std::shared_ptr<scfa::gal::GpuProgram> mProgram;
     std::shared_ptr<scfa::gal::GpuProgram> mWholeProgram;
+    std::shared_ptr<scfa::gal::GpuProgram> mQuadPrograms[2]; // ren_FxaaQuads, for Render and RenderWhole, on first use
+    bool mQuadsTried[2] = {};
 
-    void Draw(scfa::gal::GpuProgram* program, scfa::gal::RenderTarget& picture, int width, int height);
+    /** ren_FxaaQuads: the program that shares a block's reads, or null where the view or the switch rules it out. */
+    [[nodiscard]] scfa::gal::GpuProgram* QuadProgram(bool whole);
+
+    void Draw(bool whole, scfa::gal::RenderTarget& picture, int width, int height);
   };
 } // namespace moho

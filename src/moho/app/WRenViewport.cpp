@@ -20,6 +20,7 @@
 #include "moho/render/PostRenderer.h"
 #include "moho/render/EffectCover.h"
 #include "moho/render/HdrRenderer.h"
+#include "moho/render/ShadingRate.h"
 #include "moho/render/ScreenCover.h"
 #include "moho/render/RenderScale.h"
 #include "moho/render/SmaaRenderer.h"
@@ -1874,6 +1875,7 @@ void moho::WRenViewport::RenderWorldView(
   // Added in our engine implementation (ren_Taa): the world passes of the first view draw with the camera
   // moved by this frame's sub-pixel offset; the view's overlay below draws with the unmoved one.
   moho::GeomCamera3* const unjitteredCamera = mCam;
+  moho::ShadingRate::Get().Drop(); // ren_ShadingRate: another view's tiles aren't this one's
   if (
     moho::TemporalAA& taa = moho::TemporalAA::Get();
     worldView == begin && !RenderAdditionsDisabled() && !taa.PreviewRender() && taa.IsActive()
@@ -2113,7 +2115,11 @@ void moho::WRenViewport::RenderWorldView(
   }
   // FAF: the wave simulation of the water, before RenderWater reads it: the hulls and bodies of the batch push it first
   // once a frame, for the first world view of it (split screen and a second monitor draw more than one)
-  if (moho::water::ClaimWaterFrame(*mCam)) {
+  // Added in our engine implementation (ren_WaterSkipUnseen, ren_WaterSimRest): the waves, the reflections and the
+  // water are for a view that can show some of it.
+  const moho::IWldTerrainRes* const waterRes = moho::REN_GetTerrainRes();
+  const bool waterSeen = moho::water::WaterInView(*mCam, waterRes != nullptr ? waterRes->mMap : nullptr);
+  if (moho::water::ClaimWaterFrame(*mCam, waterSeen)) {
     {
       const scfa::gal::RenderProfileScope profileWaterFeed(
         "WaterFeed"
@@ -2136,10 +2142,6 @@ void moho::WRenViewport::RenderWorldView(
     }
   }
 
-  // Added in our engine implementation (ren_WaterSkipUnseen): the reflections and the water are for a view that can
-  // show some of it.
-  const moho::IWldTerrainRes* const waterRes = moho::REN_GetTerrainRes();
-  const bool waterSeen = moho::water::WaterInView(*mCam, waterRes != nullptr ? waterRes->mMap : nullptr);
   if (waterSeen) {
     const scfa::gal::RenderProfileScope profileReflections("Reflections");
     RenderReflections();
@@ -2192,6 +2194,16 @@ void moho::WRenViewport::RenderWorldView(
       shadowReach,
       shadowReach > 0.0f ? &mShadowRenderer : nullptr
     );
+  }
+  // Added in our engine implementation (ren_LightFuse): the clouds' shadows are worked out before the light layer is
+  // drawn, which puts them on the frame along with its light; without it they are drawn after the lights, below.
+  const moho::Shadow* const cloudShadowMap =
+    (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
+                                                                                            : nullptr;
+  const bool sunKept =
+    terrain != nullptr && (grassActive || moho::WreckGround::Get().IsActive() || moho::HitMarks::Get().IsActive());
+  if (terrain != nullptr && moho::ren_LightFuse > 0 && moho::LightLayer::Get().WillDraw()) {
+    moho::SkySim::Get().PrepareCloudShadows(*mCam, cloudShadowMap, sunKept);
   }
   // Added in our engine implementation (ren_DynamicLights): light from explosions, weapons and engines on the
   // ground and the opaque meshes, from the same depth, before effects and water draw over it.
@@ -2263,12 +2275,7 @@ void moho::WRenViewport::RenderWorldView(
   // Added in our engine implementation (ren_Clouds): the clouds' shadows on the opaque scene, before effects and water,
   // and before the grass, whose colour is the shaded ground's and whose stones' own shadows are fainter under a cloud.
   if (terrain != nullptr) {
-    moho::SkySim::Get().RenderCloudShadows(
-      *mCam,
-      (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
-                                                                                              : nullptr,
-      grassActive || moho::WreckGround::Get().IsActive() || moho::HitMarks::Get().IsActive()
-    );
+    moho::SkySim::Get().RenderCloudShadows(*mCam, cloudShadowMap, sunKept);
   }
   // Added in our engine implementation (ren_HitMarks): the craters and burnt ground of hits on lying snow, under the
   // wrecks'. Those on the ground are drawn with it (RenderCompositeTerrain).
@@ -2810,20 +2817,21 @@ void moho::WRenViewport::Render(
   if (!moho::ren_Oblivion && moho::ren_Bloom && !moho::ren_ShowNormals && gWorldDrawnThisFrame) {
     moho::IWldTerrainRes* const bloomTerrainRes = moho::REN_GetTerrainRes();
     const float bloomAmount = bloomTerrainRes != nullptr ? bloomTerrainRes->GetBloom() : 0.0f;
-    {
-      const scfa::gal::RenderProfileScope profileBloom("Bloom");
-      mBloomRenderers[mHead].DoBloom(bloomAmount, bloomRoom);
-    }
+    moho::CBloomRenderer& bloom = mBloomRenderers[mHead];
+    const int glowWidth = static_cast<int>(bloom.mWidth);
+    const int glowHeight = static_cast<int>(bloom.mHeight);
     // Added in our engine implementation (ren_BloomWide): a wide, soft glow from the
     // bloom's own result, on Direct3D 12 and Vulkan.
-    if (
-      moho::WideBloomRenderer& wide = moho::WideBloomRenderer::Get(mHead); !RenderAdditionsDisabled() && wide.IsActive()
-    ) {
+    moho::WideBloomRenderer& wide = moho::WideBloomRenderer::Get(mHead);
+    const bool drawsWide = !RenderAdditionsDisabled() && wide.IsActive();
+    const bool joined = drawsWide && wide.Joins(glowWidth, glowHeight, bloomRoom);
+    {
+      const scfa::gal::RenderProfileScope profileBloom("Bloom");
+      bloom.DoBloom(bloomAmount, bloomRoom, joined);
+    }
+    if (drawsWide) {
       const scfa::gal::RenderProfileScope profileBloomWide("BloomWide");
-      const moho::CBloomRenderer& bloom = mBloomRenderers[mHead];
-      wide.Render(
-        mHead, bloom.mRenderTargets[0], static_cast<int>(bloom.mWidth), static_cast<int>(bloom.mHeight), bloomRoom
-      );
+      wide.Render(mHead, bloom.mRenderTargets[0], glowWidth, glowHeight, bloomRoom, joined);
     }
   }
 
@@ -2949,7 +2957,7 @@ void moho::WRenViewport::RenderCompositeTerrain(
 
 /**
  * Added in our engine implementation (ren_HitMarks): draws the craters and burnt ground of weapon hits, those on lying
- * snow or those on the ground under it, from a copy of the head for the colour of the ground under them.
+ * snow or those on the ground under it. The colour of the ground under them comes from the head, or a copy of it.
  */
 void moho::WRenViewport::RenderHitMarks(
   const bool onSnow
@@ -2978,12 +2986,24 @@ void moho::WRenViewport::RenderHitMarks(
     }
     SetViewportToLocalScreen();
   };
-  // the frame as it is, for the colour of the ground under the marks: the head copied into the view's spare target
+  // The frame as it is, for the colour of the ground under the marks: the head itself (ren_HitMarksLean), or the head
+  // copied into the view's spare target, also where that rounds the head's colours.
   moho::ID3DRenderTarget::SurfaceHandle frame{};
   std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
   device->GetWriterLock1(headTarget, mHead);
-  device->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
-  (void)mPrimaryTargetLocks[mHead]->GetSurface(frame);
+  moho::ID3DRenderTarget::SurfaceHandle spare{};
+  (void)mPrimaryTargetLocks[mHead]->GetSurface(spare);
+  if (moho::HitMarks::ReadsFrame() && headTarget) {
+    (void)headTarget->GetSurface(frame);
+    if (frame && spare && frame->GetContext()->format_ != spare->GetContext()->format_) {
+      frame.reset();
+    }
+  }
+  const bool copied = !frame;
+  if (copied) {
+    device->SetViewRect(headTarget.get(), mPrimaryTargetLocks[mHead].get(), nullptr, nullptr);
+    frame = spare;
+  }
   drawIntoHead();
   if (frame) {
     // the clouds' shadows are the frame before's for marks on the ground: this frame's come after the meshes
@@ -2998,7 +3018,7 @@ void moho::WRenViewport::RenderHitMarks(
       mScreenSize.y
     );
   }
-  if (!onSnow && moho::Weather::Get().SnowCover() > 0.0f) {
+  if (copied && !onSnow && moho::Weather::Get().SnowCover() > 0.0f) {
     // The spare target held the ground's normals, which the snow is laid and lit by: they are made again. That draws
     // with the frame effect, while the terrain's skirt, drawn after the marks, expects the terrain's to be chosen.
     TransformTerrainNormals();
@@ -3221,6 +3241,7 @@ void moho::WRenViewport::RenderWater(
     mPrimaryTargetLocks[head],
     scaledReflection.color ? scaledReflection.color : mSecondaryTargetLocks[head]
   );
+  moho::water::UnbindSceneDepth();
 }
 
 /**

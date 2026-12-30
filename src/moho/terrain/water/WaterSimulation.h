@@ -29,10 +29,14 @@ namespace moho::water
   // happens, in the fog too: a dying unit takes its own vision with it). False for an enemy, a neutral or no army (-1).
   bool SimIsOwnSide(int armyIndex);
 
-  // The feeds and the step run once a frame, for the first world view of it (split screen and a second monitor draw
-  // more than one, which would re-centre the simulation window on each camera in turn and feed every hull twice).
+  // The feeds and the step run once a frame, for one world view, the first that shows water (split screen and a second
+  // monitor draw more than one, which would re-centre the simulation window on each camera in turn and feed every hull
+  // twice).
   void BeginWaterFrame();
-  bool ClaimWaterFrame(const GeomCamera3& camera);
+  // `shows`: the view can show water (WaterInView). Without any view that does, the waves come to rest (WaterRest.h).
+  bool ClaimWaterFrame(const GeomCamera3& camera, bool shows);
+  // Whether anything may push the water in this frame: not while it comes to rest.
+  bool SimTakesPushes();
 
   // 1 (the default): the simulation runs and the water shader reads it; 0: the shipped water.
   extern int ren_WaterSim;
@@ -82,6 +86,15 @@ namespace moho::water
   // The water level at world (x, z): the one level of a map without water bodies, the level of the lake, the polder or
   // the sea that owns the place (STIMap::GetWaterElevationAt) with them.
   bool SimLevelAt(float x, float z, float& level);
+
+  // How far the waves lift the surface that is drawn over the water's level, or pull it under; `ashore` how much of
+  // that ground out of the water gets too. 0 where the surface is drawn flat.
+  struct WaveLift
+  {
+    float water = 0.0f;
+    float ashore = 0.0f;
+  };
+  WaveLift SimWaveLift();
 
   // Once per frame before the water is drawn: steps the simulation, makes the texture and binds it to the water effect.
   void StepWaterSimulation(const GeomCamera3& camera);

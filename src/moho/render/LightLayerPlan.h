@@ -88,4 +88,53 @@ namespace moho
     LightLayerOwner mOwner = LightLayerOwner::None;
     bool mAmbient = false;
   };
+
+  /**
+   * Which draw of a view puts the clouds' shadows on the frame (ren_LightFuse): the light layer's, when they were
+   * worked out ahead of it and it asks for them, or their own after all light.
+   */
+  class CloudShadowPass
+  {
+  public:
+    /** The view's shadows are worked out, `ahead` of the call that draws them; `any`: there are some to draw. */
+    void Write(
+      const bool any,
+      const bool ahead
+    ) noexcept
+    {
+      mWait = any;
+      mAhead = ahead;
+    }
+
+    /** They were worked out ahead, so their own call needn't. */
+    [[nodiscard]] bool WrittenAhead() const noexcept
+    {
+      return mAhead;
+    }
+
+    /** Another draw can take them along. */
+    [[nodiscard]] bool CanTake() const noexcept
+    {
+      return mAhead && mWait;
+    }
+
+    /** That draw puts them on the frame. */
+    void Take() noexcept
+    {
+      mWait = false;
+    }
+
+    /** Their own call came, the last of the view. True when it has them to draw. */
+    [[nodiscard]] bool Finish() noexcept
+    {
+      const bool draw = mWait;
+      mWait = false;
+      mAhead = false;
+      return draw;
+    }
+
+  private:
+    bool mWait = false;
+    bool mAhead = false;
+  };
 } // namespace moho

@@ -22,6 +22,17 @@ In the console: `ren_PerformancePanelLarge`, `ren_PerformancePanelTab` and `ren_
 
 The panel speaks the language that the game is set to. This page and the JSON of `ren_PerformanceDump` use the English words. All words stand in `src/moho/render/PerformanceWords.cpp`, each beside its English.
 
+## When the game stutters
+
+The panel shows that a frame took long, the game log can say why. On Windows:
+
+1. Turn on **Options > Video > Log the cause of stutter**, also during a game.
+2. Play until it has stuttered for a while.
+3. Turn it off again, as it costs a little speed.
+4. Send the log with **Report a bug** in the launcher.
+
+The log then lists the functions of the game that the processor was in during the frames longer than 25 ms, for the longest one and every 30 seconds for all of them. In the console: `dbg_FrameSampler 25`, and `dbg_FrameSampler 0`.
+
 ## For scripts and agents
 
 During a game, `ren_PerformanceDump <file>` writes one JSON reading. Relative paths start at the game's working

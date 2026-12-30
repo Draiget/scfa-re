@@ -1250,6 +1250,7 @@ namespace moho
         // that fall in its box.
         {
           const scfa::gal::RenderProfileScope profileBatch("ShadowBatch");
+          const scfa::gal::RenderProfileScope profileTile(tile == 0 ? "ShadowBatchWhole" : "ShadowBatchFiner");
           if (tile > 0 && ren_ShadowTileReuse) {
             meshRenderer->BatchFromSaved(REN_GetGameTick(), REN_GetSimDeltaSeconds(), camera, sWholeTileBatch);
           } else {

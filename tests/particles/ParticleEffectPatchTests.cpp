@@ -397,6 +397,20 @@ TEST(
   EXPECT_EQ(two[1], (EffectAdditions{false, false, true}));
   EXPECT_FALSE(two[2].Any());
 
+  // The merged techniques go first: they are made from the others.
+  const std::vector<EffectAdditions> merged = moho::EffectAdditionFallbacks({true, true, true, true});
+  ASSERT_EQ(merged.size(), 15U);
+  EXPECT_EQ(merged[0], (EffectAdditions{true, true, true, false}));
+  EXPECT_EQ(merged[1], (EffectAdditions{true, true, false, true}));
+  EXPECT_FALSE(merged.back().Any());
+
+  // And the polygons before them.
+  const std::vector<EffectAdditions> trimmed = moho::EffectAdditionFallbacks({true, true, true, true, true});
+  ASSERT_EQ(trimmed.size(), 31U);
+  EXPECT_EQ(trimmed[0], (EffectAdditions{true, true, true, true, false}));
+  EXPECT_EQ(trimmed[1], (EffectAdditions{true, true, true, false, true}));
+  EXPECT_FALSE(trimmed.back().Any());
+
   EXPECT_EQ(moho::EffectAdditionFallbacks({false, false, true}).size(), 1U);
   EXPECT_TRUE(moho::EffectAdditionFallbacks({}).empty());
 }

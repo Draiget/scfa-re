@@ -30,6 +30,9 @@
 // `SCFA_AO_QUADS` (`ren_AoQuads`) adds `AoCompositeInQuadsPS`, the composite with a quarter of the reads a pixel;
 // QuadShare.h's helpers go in front of it.
 //
+// `SCFA_AO_PROBE` (`ren_AoProbe`), to measure what `AoCS` waits for: 1 takes the kernel's samples from the pixels next
+// to the point, as many depths as ever but all near it; 2 reads one depth, writes "no occlusion" and is done.
+//
 // Positions are rebuilt in world space from the camera's inverse view-projection.
 // The scene depth is the depth target bound when the dispatch runs
 // (`GpuBindings::readBoundDepth`), at t6; on Vulkan that is binding 10.
@@ -494,6 +497,16 @@ void AoCS(uint3 id : SV_DispatchThreadID)
     const int2 pixel = int2(ViewRect.xy) + int2(id.xy) * 2;
     // The distances of the 2x2 pixels this sample stands for, after the terms: the composite weighs by the pixel's own.
     const uint count = (uint)BufferSize.x * (uint)BufferSize.y;
+#if SCFA_AO_PROBE == 2
+    const float away = PixelDistance(pixel);
+    AoTerms[count + index * 2] = away;
+    AoTerms[count + index * 2 + 1] = away;
+    if (ShadowParams.y > 0.0) {
+        AoTerms[count * 3 + index] = float2(0.0, -1.0);
+    }
+    AoTerms[index] = float2(1.0, away);
+    return;
+#endif
     AoTerms[count + index * 2] = float2(PixelDistance(pixel), PixelDistance(pixel + int2(1, 0)));
     AoTerms[count + index * 2 + 1] = float2(PixelDistance(pixel + int2(0, 1)), PixelDistance(pixel + int2(1, 1)));
     const float depth = SceneDepth.Load(int3(pixel, 0));
@@ -609,7 +622,11 @@ void AoCS(uint3 id : SV_DispatchThreadID)
         }
         const float along = (i + 0.5) / AO_SAMPLES;
         const float angle = along * AO_TURNS * 6.2831853 + spin;
+#if SCFA_AO_PROBE == 1
+        const int2 tap = pixel + int2(round(float2(cos(angle), sin(angle))));
+#else
         const int2 tap = pixel + int2(round(float2(cos(angle), sin(angle)) * (along * sampleRadius * 2.0)));
+#endif
         // Off the view there is nothing to read: clamping would make the edge an occluder.
         if (any(tap < low) || any(tap > high)) {
             continue;

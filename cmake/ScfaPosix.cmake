@@ -1127,6 +1127,20 @@ foreach(_scfa_source WaterEffectPatchTests RiverFlowTests WaterBankTests)
 endforeach()
 _scfa_linux_portable_test(scfa_particle_tests particle_effect_patch tests/particles/ParticleEffectPatchTests.cpp
   src/moho/particles/ParticleEffectPatch.cpp)
+_scfa_linux_portable_test(scfa_particle_merge_tests particle_merge tests/particles/ParticleMergeTests.cpp
+  src/moho/particles/ParticleMerge.cpp src/moho/particles/ParticleMergePatch.cpp
+  src/moho/particles/ParticleEffectPatch.cpp src/moho/render/EffectCoverPatch.cpp src/scfa/gal/effects/EffectText.cpp)
+target_include_directories(scfa_particle_merge_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
+target_compile_options(scfa_particle_merge_tests PRIVATE "SHELL:-include platform/PlatformDefines.h"
+  "SHELL:-include Windows.h")
+_scfa_linux_portable_test(scfa_particle_trim_tests particle_trim tests/particles/ParticleTrimTests.cpp
+  src/moho/particles/ParticleTrim.cpp src/moho/particles/ParticleTrimPatch.cpp
+  src/moho/particles/ParticleMerge.cpp src/moho/particles/ParticleMergePatch.cpp
+  src/moho/particles/ParticleEffectPatch.cpp src/moho/render/EffectCoverPatch.cpp
+  src/moho/render/lights/LightTexture.cpp src/scfa/gal/effects/EffectText.cpp)
+target_include_directories(scfa_particle_trim_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
+target_compile_options(scfa_particle_trim_tests PRIVATE "SHELL:-include platform/PlatformDefines.h"
+  "SHELL:-include Windows.h")
 target_include_directories(scfa_particle_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
 target_compile_options(scfa_particle_tests PRIVATE "SHELL:-include platform/PlatformDefines.h" "SHELL:-include Windows.h")
 # These two count their checks themselves (scfa_add_tests_target in cmake/ScfaTests.cmake), so they are no GoogleTest programs.
@@ -1155,10 +1169,10 @@ _scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightL
 # world (ren_HdrUiRect); the passes' shaders run on Windows.
 _scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRowsTests.cpp
   tests/render/ScreenCoverTests.cpp)
-# The kept heights of the sea bed and which units reach under water (ren_WaterUnitShapes); the water's shaders run on
+# The kept heights of the sea bed, which units reach under water (ren_WaterUnitShapes) and which views show any; the water's shaders run on
 # Windows.
 _scfa_linux_portable_test(scfa_water_shapes_tests water_shapes tests/water/BedHeightsTests.cpp
-  tests/water/UnderWaterTests.cpp)
+  tests/water/UnderWaterTests.cpp tests/water/WaterInViewTests.cpp)
 # The circles of vision the fog of war leaves out (ren_FogCover).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).

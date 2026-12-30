@@ -48,6 +48,7 @@ namespace scfa::gal::d3d12
     /** The list's newer interfaces, when the device has them: WriteBufferImmediate and the ray builds need them. */
     void SetList2(ID3D12GraphicsCommandList2* list2) noexcept;
     void SetList4(ID3D12GraphicsCommandList4* list4) noexcept;
+    void SetList5(ID3D12GraphicsCommandList5* list5) noexcept;
     /** Replays what is left, stops the draw thread and lets go of the list. */
     void Shutdown() noexcept;
 
@@ -133,6 +134,8 @@ namespace scfa::gal::d3d12
     );
     void RSSetViewports(UINT count, const D3D12_VIEWPORT* viewports);
     void RSSetScissorRects(UINT count, const D3D12_RECT* rects);
+    /** The tiles' rates from `image`, or every pixel shaded with null. Needs SetList5. */
+    void RSSetShadingRateImage(ID3D12Resource* image);
     void SetPipelineState(ID3D12PipelineState* state);
     void SetGraphicsRootConstantBufferView(UINT index, D3D12_GPU_VIRTUAL_ADDRESS address);
     void SetGraphicsRootDescriptorTable(UINT index, D3D12_GPU_DESCRIPTOR_HANDLE table);
@@ -206,6 +209,7 @@ namespace scfa::gal::d3d12
     ID3D12GraphicsCommandList* mList = nullptr;
     ID3D12GraphicsCommandList2* mList2 = nullptr;
     ID3D12GraphicsCommandList4* mList4 = nullptr;
+    ID3D12GraphicsCommandList5* mList5 = nullptr;
     ID3D12CommandQueue* mQueue = nullptr;
     ID3D12Fence* mFence = nullptr;
 

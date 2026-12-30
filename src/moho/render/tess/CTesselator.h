@@ -195,6 +195,13 @@ namespace moho
     ) override;
 
     /**
+     * Added in our engine implementation (ren_DecalTrim): takes the triangles that lie wholly outside a decal's square
+     * out of the index lane from `firstIndex` on, and returns how many indices are left there. `raised`: the decal's
+     * shader lifts its vertices onto the water, so a tilted one keeps them all.
+     */
+    std::uint32_t DropTrianglesOutsideDecal(std::int32_t firstIndex, const VMatrix4& toDecal, bool raised);
+
+    /**
      * Returns the fixed terrain height quantization scale (1/128) bound into the
      * terrain effect's `HeightScale` shader var by the terrain renderers.
      */
