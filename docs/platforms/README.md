@@ -22,7 +22,7 @@ All players compute the whole game, and one other bit on one computer ends it fo
 | Math | [Conversions](math/conversions.md) | 2 | 0 |
 | Math | [SIMD](math/simd.md) | 2 | 0 |
 | Data | [Types and layout](data/types-and-layout.md) | 4 | 0 |
-| Data | [Text and numbers](data/text-and-numbers.md) | 3 | 0 |
+| Data | [Text and numbers](data/text-and-numbers.md) | 4 | 0 |
 | Order | [Containers and sorting](order/containers-and-sorting.md) | 5 | 0 |
 | Order | [Threads and memory](order/threads-and-memory.md) | 3 | 0 |
 | System | [Files and paths](system/files-and-paths.md) | 5 | 0 |
@@ -34,17 +34,17 @@ All players compute the whole game, and one other bit on one computer ends it fo
 
 ## Where GitHub runs the tests
 
-The marks name 67 tests.
+The marks name 70 tests.
 
 | System | Tests |
 |---|---:|
-| Linux x64 | 65 |
-| Android x64 | 30 |
-| ARM64 with Android's C library | 26 |
-| Windows x64 | 60 |
+| Linux x64 | 68 |
+| Android x64 | 33 |
+| ARM64 with Android's C library | 29 |
+| Windows x64 | 63 |
 | Windows x64 on demand | 3 |
 | Windows x86 on demand | 3 |
-| macOS ARM64 | 56 |
+| macOS ARM64 | 59 |
 
 ## Branches without a mark
 

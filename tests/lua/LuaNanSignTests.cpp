@@ -166,6 +166,28 @@ namespace
     )");
   }
 
+  // FAF's scripts have such forms, "v%02s" for the version of a mod.
+  TEST_P(
+    LuaNanSign,
+    ATextIsFilledUpWithZeros
+  )
+  {
+    Run(R"(
+      local function Same(form, value, text)
+        local got = string.format(form, value)
+        assert(got == text, form .. ' gave ' .. got)
+      end
+      Same('v%02s', 7, 'v07')
+      Same('%05s|', 'ab', '000ab|')
+      Same('%-05s|', 'ab', 'ab   |')
+      Same('%5s|', 'ab', '   ab|')
+      Same('%05.1s|', 'ab', '0000a|')
+      Same('%03c', 65, '00A')
+      Same('%#.0f', 1 / 0, 'i.nf')
+      assert(tonumber('0x', 16) == nil and tonumber('0x1f', 16) == 31)
+    )");
+  }
+
   TEST_P(
     LuaNanSign,
     TheEngineHandsOverTheBitsOfAPc
