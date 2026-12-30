@@ -597,7 +597,7 @@ int str_format_helper(
     case 'u':
     case 'x':
     case 'X':
-      std::snprintf(
+      (void)platform::WriteUnsigned(
         item, sizeof(item), form, static_cast<unsigned int>(fa::TruncateToInt64(luaL_checknumber(state, argumentIndex)))
       );
       break;
