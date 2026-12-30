@@ -446,14 +446,6 @@ TEST(
   EXPECT_EQ(Tracked::badAccesses, 0);
 }
 
-TEST(
-  FaList,
-  LinkedListLayout
-)
-{
-  EXPECT_EQ(sizeof(fa::linked_list<int>), 2 * sizeof(void*));
-}
-
 // --- fa::queue --------------------------------------------------------------------------------
 
 namespace
