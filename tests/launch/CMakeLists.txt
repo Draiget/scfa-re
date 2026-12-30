@@ -137,6 +137,12 @@ set(_scfa_native
   CompileProgram.TheEndsOfTheLinesCount
   CompileProgram.TheConfigurationFilesCount
   CompileProgram.OneAtATimeWritesAnObject
+  CompileProgram.KeepsASourceWithAPrecompiledHeader
+  CompileProgram.KeepsNothingWithAHeaderOfOtherFiles
+  CompileProgram.KeepsNothingWhenTheHeaderChangedForAMoment
+  CompileProgram.KeepsASourceWhileOthersOfItsFolderAreMade
+  CompileProgram.NotesNoHeaderWhoseFilesChanged
+  CompileProgram.OnlyTheWordEmbedNamesAFile
   MathGate.LooksAtNothingTwice
   MathGate.LooksAtTheChangedObjectAloneAndRefusesItsCall
   MathGate.SeesOtherBytesOfTheSameSize

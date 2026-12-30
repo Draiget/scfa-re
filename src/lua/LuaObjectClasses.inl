@@ -1973,12 +1973,31 @@ LuaObject LuaObject::Lookup(
   return tryParseIndex(segment, &numericIndex) ? current[numericIndex] : current[segment];
 }
 
+namespace
+{
+  /**
+   * Added in our engine implementation: a length read walks the value as a table, so anything else is a Lua error
+   * here instead of a read through a pointer that isn't one.
+   */
+  void RequireTableForLength(
+    lua_State* const lstate,
+    const TObject& value
+  )
+  {
+    if (value.tt != LUA_TTABLE) {
+      luaG_typeerror(lstate, &value, "get length of");
+    }
+  }
+} // namespace
+
 int32_t LuaObject::GetN() const
 {
   Ensure(m_state != nullptr, "m_state");
 
   lua_State* lstate = GetActiveCState();
   Ensure(lstate != nullptr, "active lua state");
+
+  RequireTableForLength(lstate, m_object);
 
   const int oldTop = lua_gettop(lstate);
   const_cast<LuaObject*>(this)->PushStack(lstate);
@@ -1996,6 +2015,8 @@ int32_t LuaObject::GetN() const
 /**
  * Pushes this object to the active Lua stack, reads Lua table length via
  * `lua_getn`, then restores stack top and returns that element count.
+ * Changed in our engine implementation: an `n` that is no length (negative, infinite) is 0, because callers size
+ * arrays.
  */
 int32_t LuaObject::GetCount() const
 {
@@ -2004,11 +2025,12 @@ int32_t LuaObject::GetCount() const
   LuaState* const activeState = GetActiveState();
   Ensure(activeState != nullptr, "active state");
   Ensure(activeState->m_state != nullptr, "active lua state");
+  RequireTableForLength(activeState->m_state, m_object);
 
   const int oldTop = lua_gettop(activeState->m_state);
   const_cast<LuaObject*>(this)->PushStack(activeState);
   const int stackIndex = lua_gettop(activeState->m_state);
-  const int32_t count = static_cast<int32_t>(lua_getn(activeState->m_state, stackIndex));
+  const int32_t count = std::max(static_cast<int32_t>(lua_getn(activeState->m_state, stackIndex)), 0);
   lua_settop(activeState->m_state, oldTop);
   return count;
 }

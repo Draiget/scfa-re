@@ -92,6 +92,10 @@ namespace
     if (!UnitHasBuilderSubsystem(builder) || blueprint == nullptr) {
       return false;
     }
+    if (count > kMaxBuildOrdersPerCall) {
+      scfa::Warnf("BuildUnit: %d is too many to build", count);
+      return false;
+    }
 
     EntitySetTemplate<Unit> selectedUnits{};
     (void)selectedUnits.Add(builder);

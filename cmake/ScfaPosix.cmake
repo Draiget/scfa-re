@@ -250,6 +250,8 @@ endif()
 if(SCFA_PLATFORM_MACOS) # the Trash
   target_link_libraries(scfa_sim PUBLIC "$<LINK_LIBRARY:FRAMEWORK,Foundation,CoreFoundation>" objc)
 endif()
+# The programs this one watches without owning them (src/platform/ProgramWatch.h).
+target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/ProgramWatchPosix.cpp")
 # platform::net (src/platform/Net.h) on BSD sockets, for moho/net's lockstep transport (issue #259).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/NetPosix.cpp")
 # Android's stack walks for the diagnostics below: bionic declares backtrace(3) from API level 33
@@ -346,6 +348,8 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/HostedGameTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/SimulatingProgramTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/LiveOptionsTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/LiveOptions.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/GameWindowTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/GameWindow.cpp"
+    "${PROJECT_SOURCE_DIR}/src/platform/posix/ProgramWatchPosix.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ReplayFileTests.cpp" "${PROJECT_SOURCE_DIR}/src/headless/ReplayFile.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/HostReachTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/MasterRoomsTests.cpp"
@@ -538,6 +542,7 @@ add_executable(server
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpRouter.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpRecorder.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/RecoveryFeed.cpp"
+  "${PROJECT_SOURCE_DIR}/src/headless/GameWindow.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/SessionLoad.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/ReplayLuaState.cpp"
   "${PROJECT_SOURCE_DIR}/src/headless/StateDigest.cpp"
@@ -1032,9 +1037,10 @@ set_target_properties(scfa_build_reach_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME build_reach COMMAND scfa_build_reach_tests)
 set_tests_properties(build_reach PROPERTIES TIMEOUT 60 LABELS "Sim")
 
-# Added in our engine implementation: the walk along a chain of assisting units, and which orders have a real place.
+# Added in our engine implementation: the walk along a chain of assisting units, and which orders have a real place,
+# and numbers only a faulty script gives.
 add_executable(scfa_unit_rule_fix_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/OrderPlacesTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/sim/UnitRuleFixTests.cpp")
+  "${PROJECT_SOURCE_DIR}/tests/sim/UnitRuleFixTests.cpp" "${PROJECT_SOURCE_DIR}/tests/sim/BadValueTests.cpp")
 target_link_libraries(scfa_unit_rule_fix_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_unit_rule_fix_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME unit_rule_fixes COMMAND scfa_unit_rule_fix_tests)

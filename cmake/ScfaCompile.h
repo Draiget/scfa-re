@@ -11,7 +11,8 @@
  * GUARDED(sim-parity): an object is kept only when the compiler read the very files whose digest names it.
  *   Why: in the simulation an object of other code is a desync. A second digest alone is not enough: a file that was
  *     changed for a moment (`git stash`, `git stash pop`) has its old text again when it is read the second time. So
- * the state of each file is compared too, and the compiler must have found the same files. Evidence:
+ * the state of each file is compared too, and the compiler must have found the same files. A precompiled header holds
+ * the text of its files from the day when it was made, so their bytes are compared with those of that day. Evidence:
  * https://github.com/Draiget/scfa-re/blob/master/docs/reference/SWITCHES.md#a-file-that-is-saved-during-a-compile
  * Guard: https://github.com/Draiget/scfa-re/blob/master/tests/launch/CompileProgramTests.cpp To change it: every case
  * of tests/launch/compile-cases.txt must end as it says, here and in ScfaCompile.sh.
@@ -31,6 +32,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdlib>
+#include <format>
 #include <functional>
 #include <iterator>
 #include <map>
@@ -118,8 +120,13 @@ namespace scfa::compile
   {
     const std::size_t hash = line.find_first_not_of(" \t");
     if (hash != std::string_view::npos && line[hash] == '#') {
-      if (line.contains("embed")) { // a comment may stand between the two
-        return true;
+      // A comment may stand between the two, and hold the letters in another word: "it is embedded".
+      constexpr std::string_view kWord = "embed";
+      for (std::size_t at = line.find(kWord); at != std::string_view::npos; at = line.find(kWord, at + 1)) {
+        const bool begins = at == 0 || !IsWord(line[at - 1]) || line.substr(0, at).ends_with("__has_");
+        if (begins && (at + kWord.size() == line.size() || !IsWord(line[at + kWord.size()]))) {
+          return true;
+        }
       }
     }
     for (const std::string_view name : {"__DATE__", "__TIME__", "__TIMESTAMP__"}) {
@@ -292,6 +299,7 @@ namespace scfa::compile
         count(std::string_view("\0", 1)); // where the one ends and the other begins
       }
       count(system.Variable("SCFA_COMPILE_CONFIGURED") + '\0');
+      count(system.Variable("SCFA_COMPILE_HEADER_DIGEST") + '\0');
       std::string begun; // a line that the next piece ends
       text.status = system.Run(command, false, [&](std::string_view piece) {
         count(piece);
@@ -450,11 +458,13 @@ namespace scfa::compile
   }
 
   /** The files in the list that <command> made the compiler write for <source>, each once. Nothing when there is no
-   * list or not the whole one: Ninja would build with what is left of it. */
+   * list or not the whole one: Ninja would build with what is left of it. <buildFolder> gets the build folder's name
+   * when files stand there from the drive on. */
   inline std::optional<std::set<std::string>> Listed(
     System& system,
     const Words& command,
-    const std::string& source
+    const std::string& source,
+    std::string* buildFolder = nullptr
   )
   {
     std::string all = system.Load(ListOf(command, system.IsWindows()).value_or(""));
@@ -463,6 +473,25 @@ namespace scfa::compile
     if (colon == std::string::npos || !all.ends_with('\n') || all.ends_with("\\\n")) {
       return {};
     }
+    // The files of a precompiled header stand there from the drive on: the build folder, and behind it the name from
+    // the build folder on, which they have everywhere else.
+    std::map<std::string, bool> isBuild;
+    const auto fromBuild = [&](std::string name) {
+      const std::size_t up = name.find("\\..\\");
+      if (up == std::string::npos || !system.IsWindows() || name.starts_with("..")) {
+        return name;
+      }
+      const std::string folder = name.substr(0, up);
+      const auto [known, fresh] = isBuild.try_emplace(folder);
+      if (fresh) {
+        const FileState build = system.FolderStateOf(".");
+        known->second = build != FileState{} && system.FolderStateOf(folder).file == build.file;
+      }
+      if (known->second && buildFolder != nullptr) {
+        *buildFolder = folder;
+      }
+      return known->second ? name.substr(up + 1) : name;
+    };
     std::set<std::string> files;
     std::string file;
     for (std::size_t at = colon + 1; at <= all.size(); ++at) {
@@ -473,7 +502,7 @@ namespace scfa::compile
         ++at;
       } else if (letter == ' ' || letter == '\n' || (letter == '\\' && next == '\n')) {
         if (!file.empty()) {
-          files.insert(std::exchange(file, ""));
+          files.insert(fromBuild(std::exchange(file, "")));
         }
       } else {
         file += letter;
@@ -483,6 +512,131 @@ namespace scfa::compile
       return {};
     }
     return files;
+  }
+
+  // ---- The precompiled header of clang-cl ----
+
+  /** Whether <word> is the option <name> of clang-cl, which takes either sign before it. */
+  inline bool IsClOption(
+    std::string_view word,
+    std::string_view name
+  )
+  {
+    return (word.starts_with('-') || word.starts_with('/')) && word.substr(1).starts_with(name);
+  }
+
+  /** What stands behind the option <name> of clang-cl in <command>, or "". */
+  inline std::string ValueOf(
+    const Words& command,
+    std::string_view name
+  )
+  {
+    const auto word = std::ranges::find_if(command, [&](const std::string& one) {
+      return IsClOption(one, name);
+    });
+    return word == command.end() ? "" : word->substr(1 + name.size());
+  }
+
+  /** What <file>.text says of a precompiled header, so that a source that is compiled with it can come from the cache:
+   * the text of the source has all that is in the header, and this proves that the header was made of the same. */
+  struct Header
+  {
+    std::string digest; ///< of the text that it was made of, and of the command
+    std::string bytes;  ///< the digest of its files as they are on the drive
+    std::string state;  ///< that of <file> itself
+    std::string source; ///< the empty source that the build makes it with
+    std::string folder; ///< the build folder as clang names the files in it from the drive on, or ""
+    Words list;         ///< the files that clang listed for it, <source> with them
+  };
+
+  inline bool SaveHeader(
+    System& system,
+    const std::string& file,
+    const Header& header
+  )
+  {
+    std::string bytes;
+    for (const std::string* const word :
+         {&header.digest, &header.bytes, &header.state, &header.source, &header.folder}) {
+      bytes += *word + '\0';
+    }
+    for (const std::string& name : header.list) {
+      bytes += name + '\0';
+    }
+    return system.Save(file + ".text", bytes + std::to_string(header.list.size()));
+  }
+
+  /** Nothing when there is none or not the whole one. */
+  inline std::optional<Header> LoadHeader(
+    System& system,
+    const std::string& file
+  )
+  {
+    const std::string bytes = system.Load(file + ".text");
+    Words words;
+    std::size_t from = 0;
+    for (std::size_t end = 0; (end = bytes.find('\0', from)) != std::string::npos; from = end + 1) {
+      words.push_back(bytes.substr(from, end - from));
+    }
+    if (words.size() < 6 || bytes.substr(from) != std::to_string(words.size() - 5) || !IsDigest(words[0])) {
+      return {};
+    }
+    return Header{
+      .digest = words[0],
+      .bytes = words[1],
+      .state = words[2],
+      .source = words[3],
+      .folder = words[4],
+      .list = Words(words.begin() + 5, words.end()),
+    };
+  }
+
+  /** <command>, whose object names the files of the precompiled header from the checkout on, as all others: clang takes
+   * their names from the header, where they begin at the drive. The option names a folder, so it counts nowhere. */
+  inline Words WithoutFolder(
+    System& system,
+    Words command,
+    const Header& header
+  )
+  {
+    if (!header.folder.empty()) {
+      std::string checkout = system.Variable("SCFA_COMPILE_CHECKOUT");
+      std::ranges::replace(checkout, '/', '\\');
+      command.insert(command.begin() + 1, "/clang:-ffile-prefix-map=" + header.folder + '\\' + checkout + "\\=");
+    }
+    return command;
+  }
+
+  /** <state> as a word, "" when it cannot be told. */
+  inline std::string AsWord(
+    const FileState& state
+  )
+  {
+    if (state == FileState{}) {
+      return "";
+    }
+    std::string word = std::format("{} {} {}", state.file.first, state.file.second[0], state.file.second[1]);
+    for (const std::int64_t number : state.written) {
+      word += std::format(" {}", number);
+    }
+    return word;
+  }
+
+  /** A digest of <files> as they are on the drive, or "". Their times would not do: a header lives for days, and one
+   * that a program writes through a view of it in memory keeps its times. */
+  inline std::string BytesOf(
+    System& system,
+    const Words& files
+  )
+  {
+    const std::string digest = system.DigestOf([&](const Take& count) {
+      for (const std::string& file : files) {
+        const std::string bytes = system.Load(file);
+        count(file + '\0' + std::to_string(bytes.size()) + '\0');
+        count(bytes);
+      }
+    });
+    return IsDigest(digest) ? digest : "";
   }
 
   /** Takes the lines of /showIncludes out of <messages>. */
@@ -509,6 +663,11 @@ namespace scfa::compile
     Words command
   )
   {
+    // clang-cl prints the whole text also for a command with a precompiled header. Should it ever read that instead,
+    // the text would lack what is in it: so it does not hear of one.
+    std::erase_if(command, [&](const std::string& word) {
+      return system.IsWindows() && (IsClOption(word, "Yu") || IsClOption(word, "Fp"));
+    });
     // The text keeps every comment and line, and the names of all files. clang-cl has this option for clang alone.
     command.insert(command.begin() + 1, system.IsWindows() ? "/clang:-frewrite-includes" : "-frewrite-includes");
     std::optional<Note> note = LoadNote(system);
@@ -542,7 +701,12 @@ namespace scfa::compile
 
   /** The folders on the way from the checkout or the build folder to <names>, each with its state. A name leads there
    * also by its whole path or in a roundabout way, so the two are known by their number and not by their name. Nothing
-   * when a look fails: then nobody can say where a name leads. */
+   * when a look fails: then nobody can say where a name leads.
+   *
+   * The source of a precompiled header stands in the folder of the object or in one above it. These change all the
+   * time: this compile writes there, and Ninja makes the folders of the next ones. The file that Launch keeps open
+   * beside the object holds them in their place, as Windows renames no folder with an open file in it or below it. So
+   * the number of these is enough. */
   inline std::optional<std::map<std::string, FileState>> FoldersOf(
     System& system,
     const Words& names
@@ -552,6 +716,19 @@ namespace scfa::compile
     const FileState checkout = system.FolderStateOf(system.Variable("SCFA_COMPILE_CHECKOUT"));
     if (build == FileState{} || checkout == FileState{}) {
       return {};
+    }
+    std::set<decltype(FileState::file)> held;
+    std::string holds = system.Variable("SCFA_COMPILE_TEXT");
+    for (std::size_t end = 0; (end = holds.find_last_of("/\\")) != std::string::npos;) {
+      holds.erase(end);
+      const FileState state = system.FolderStateOf(holds);
+      if (state == FileState{}) {
+        return {};
+      }
+      if (state.file == build.file || state.file == checkout.file) {
+        break;
+      }
+      held.insert(state.file);
     }
     std::map<std::string, FileState> inside;
     std::set<std::string> outside; // folders of the system, which change at any time
@@ -583,7 +760,7 @@ namespace scfa::compile
           isInside = true;
           break;
         }
-        above.emplace(folder, state);
+        above.emplace(folder, held.contains(state.file) ? FileState{.file = state.file, .written = {}} : state);
       }
       for (auto& [path, state] : above) {
         if (isInside) {
@@ -596,6 +773,41 @@ namespace scfa::compile
     return inside;
   }
 
+  /** What tells that a file or a folder on the way to one was written since. */
+  struct States
+  {
+    std::map<std::string, FileState> files;
+    std::map<std::string, FileState> folders;
+
+    bool operator==(const States&) const = default;
+  };
+
+  /** Those of <opened> and of the folders on the way to <listed>: a folder that was swapped for another one and put
+   * back brings its files back as they were, and only its own times have moved. Nothing when nobody can tell: some
+   * volumes have no number for a file, and without its state one of <listed> may have been another one for a moment. */
+  inline std::optional<States> StatesOf(
+    System& system,
+    const Words& listed,
+    const Words& opened
+  )
+  {
+    std::optional<std::map<std::string, FileState>> folders = FoldersOf(system, listed);
+    States states;
+    for (const std::string& name : opened) {
+      if (!states.files.contains(name)) {
+        states.files.emplace(name, system.StateOf(name));
+      }
+    }
+    const bool withoutState = std::ranges::any_of(listed, [&](const std::string& name) {
+      return states.files.at(name) == FileState{};
+    });
+    if (!folders || withoutState) {
+      return {};
+    }
+    states.folders = std::move(*folders);
+    return states;
+  }
+
   inline int Compile(
     System& system,
     const Words& command
@@ -605,38 +817,38 @@ namespace scfa::compile
     if (!note || note->digest.empty()) {
       return 1;
     }
-    // The files that the text names and those that clang listed for it, which are nearly the same, and the folders on
-    // the way to them: a folder that was swapped for another one and put back brings its files back as they were, and
-    // only its own times have moved.
-    const std::optional<std::map<std::string, FileState>> folders = FoldersOf(system, note->list);
-    std::map<std::string, FileState> files;
-    for (const Words* const names : {&note->files, &note->list}) {
-      for (const std::string& name : *names) {
-        if (!files.contains(name)) {
-          files.emplace(name, system.StateOf(name));
-        }
+    // The compiler takes the text of a precompiled header from that. It has to be the one that was made when somebody
+    // looked, and its files have to be the same as then. What changes from now on is seen as with the other files.
+    const std::string headerFile = system.Variable("SCFA_COMPILE_HEADER");
+    std::optional<Header> header;
+    if (!headerFile.empty()) {
+      header = LoadHeader(system, headerFile);
+      if (
+        !header || header->digest != system.Variable("SCFA_COMPILE_HEADER_DIGEST") ||
+        AsWord(system.StateOf(headerFile)) != header->state || BytesOf(system, header->list) != header->bytes
+      ) {
+        return 1;
+      }
+      // The text has all of them. When another file hides one now, that is known before the compile.
+      const bool inTheText = std::ranges::all_of(header->list, [&](const std::string& name) {
+        return name == header->source || std::ranges::binary_search(note->list, name);
+      });
+      if (!inTheText) {
+        return 1;
       }
     }
-    // Some volumes have no number for a file. Without its state nobody can tell that it was another one for a moment.
-    const bool withoutState = std::ranges::any_of(note->list, [&](const std::string& name) {
-      return files.at(name) == FileState{};
-    });
-    if (!folders || withoutState) {
+    // The files that the text names and those that clang listed for it, which are nearly the same.
+    Words opened = note->files;
+    opened.insert(opened.end(), note->list.begin(), note->list.end());
+    if (header) {
+      opened.push_back(headerFile);
+    }
+    const std::optional<States> before = StatesOf(system, note->list, opened);
+    if (!before) {
       return 1;
     }
-    const auto areAsBefore = [&] {
-      return std::ranges::all_of(
-               files,
-               [&](const auto& file) {
-        return system.StateOf(file.first) == file.second;
-      }
-             ) &&
-        std::ranges::all_of(*folders, [&](const auto& folder) {
-        return system.FolderStateOf(folder.first) == folder.second;
-      });
-    };
 
-    const Words withList = WithList(system, command);
+    const Words withList = WithList(system, header ? WithoutFolder(system, command, *header) : command);
     if (!EmptyList(system, withList)) {
       return 1;
     }
@@ -648,18 +860,23 @@ namespace scfa::compile
       return status; // without a word: the compiler runs once more, past the cache, and says what is wrong
     }
     // It found the same files as the reading did: no other one, and none less. So does the last reading, whose list is
-    // the one that Ninja gets.
-    const auto isTheSame = [&](const Words& run) {
-      const std::optional<std::set<std::string>> list = Listed(system, run, note->given.back());
+    // the one that Ninja gets. With a precompiled header clang lists the files in that and its source, but not those
+    // that it only asked for (__has_include): these stand in the list of the header itself.
+    const auto isTheSame = [&](const Words& run, const std::optional<Header>& with) {
+      std::optional<std::set<std::string>> list = Listed(system, run, note->given.back());
+      if (list && with) {
+        list->insert(with->list.begin(), with->list.end());
+        list->erase(with->source);
+      }
       return list && std::ranges::equal(*list, note->list);
     };
-    if (!isTheSame(withList) || !EmptyList(system, note->reading)) {
+    if (!isTheSame(withList, header) || !EmptyList(system, note->reading)) {
       return 1;
     }
     const Text again = ReadText(system, note->given, note->reading);
     if (
-      again.status != 0 || again.digest != note->digest || !isTheSame(note->reading) || !areAsBefore() ||
-      Configured(system) != system.Variable("SCFA_COMPILE_CONFIGURED")
+      again.status != 0 || again.digest != note->digest || !isTheSame(note->reading, {}) ||
+      StatesOf(system, note->list, opened) != before || Configured(system) != system.Variable("SCFA_COMPILE_CONFIGURED")
     ) {
       return 1;
     }
@@ -716,6 +933,12 @@ namespace scfa::compile
           "/external:I",
           "-FI",
           "/FI",
+          "-Fp",
+          "/Fp",
+          "-Yc",
+          "/Yc",
+          "-Yu",
+          "/Yu",
           "/clang:-idirafter",
           "-fprofile-use=",
           "-fprofile-remapping-file="}) {
@@ -733,15 +956,6 @@ namespace scfa::compile
       return std::string(option) + path;
     }
     return word;
-  }
-
-  /** Whether <word> is the option <name> of clang-cl, which takes either sign before it. */
-  inline bool IsClOption(
-    std::string_view word,
-    std::string_view name
-  )
-  {
-    return (word.starts_with('-') || word.starts_with('/')) && word.substr(1).starts_with(name);
   }
 
   /** What ccache gets for <command>, or nothing when this is no compile for the cache. */
@@ -769,6 +983,7 @@ namespace scfa::compile
     bool compile = false;
     bool shows = false;
     const std::optional<std::string> list = ListOf(command, windows);
+    const bool withHeader = windows && !ValueOf(command, "Yu").empty();
     for (const std::string& word : command) {
       if (word.starts_with('@')) { // ccache and the compiler may take such a file apart in two ways
         return {};
@@ -809,6 +1024,8 @@ namespace scfa::compile
           return {};
         }
         words.emplace_back("--ccache-skip");
+      } else if (withHeader && (IsClOption(word, "Yu") || IsClOption(word, "Fp") || IsClOption(word, "FI"))) {
+        words.emplace_back("--ccache-skip"); // it takes no command with a precompiled header; Compile looks at that
       } else if (word.starts_with("--config-")) { // ccache refuses it, and Configured reads what is in the folder
         words.emplace_back("--ccache-skip");
       }
@@ -831,6 +1048,76 @@ namespace scfa::compile
       }
     }
     return "";
+  }
+
+  /** Makes the precompiled header <file> with <command>. When all its files were the same before and after, and gave
+   * the same text, that is noted for the sources that are compiled with it; else they are compiled without the cache.
+   * The header itself is never kept: it is large, and every one of the same text gives the same objects. */
+  inline int MakeHeader(
+    System& system,
+    const Words& command,
+    const std::string& file
+  )
+  {
+    const auto plainly = [&] {
+      return system.Run(command);
+    };
+    Words reading;
+    std::ranges::copy_if(command, std::back_inserter(reading), [](const std::string& word) {
+      return word != "-c" && word != "/c" && !IsClOption(word, "Yc") && !IsClOption(word, "Fp") &&
+        !IsClOption(word, "Fo") && !IsClOption(word, "Fd") && !IsClOption(word, "showIncludes");
+    });
+    reading.insert(reading.begin() + 1, {"-E", "/clang:-frewrite-includes"});
+    reading = WithList(system, std::move(reading));
+    std::set<std::string> inTheText;
+    const auto read = [&]() -> std::pair<std::string, std::set<std::string>> {
+      if (!EmptyList(system, reading)) {
+        return {};
+      }
+      const Text text = ReadText(system, command, reading);
+      const std::optional<std::set<std::string>> list = Listed(system, reading, command.back());
+      for (const std::string& name : text.files) {
+        inTheText.insert(AsListed(system, name));
+      }
+      return text.status == 0 && list ? std::pair(text.digest, *list) : std::pair<std::string, std::set<std::string>>{};
+    };
+    const auto [digest, list] = read();
+    if (digest.empty()) {
+      return plainly();
+    }
+    Header header{
+      .digest = digest, .bytes = {}, .state = {}, .source = AsListed(system, command.back()), .folder = {}, .list = {}
+    };
+    header.list.assign(list.begin(), list.end());
+    const std::optional<States> before = StatesOf(system, header.list, header.list);
+    header.bytes = BytesOf(system, header.list);
+    const Words withList = WithList(system, command);
+    if (!before || header.bytes.empty() || !EmptyList(system, withList)) {
+      return plainly();
+    }
+    std::string messages;
+    const int status = system.Run(withList, true, [&](std::string_view piece) {
+      messages += piece;
+    });
+    // It found the files that the text has, and no other one than the reading did. Those that it only asked for it does
+    // not list; that they are the same is known by their states.
+    const std::optional<std::set<std::string>> found = Listed(system, withList, command.back(), &header.folder);
+    const bool isTheSame =
+      found && std::ranges::includes(list, *found) && std::ranges::all_of(list, [&](const std::string& name) {
+      return found->contains(name) || !inTheText.contains(name);
+    });
+    if (status != 0 || !isTheSame || read() != std::pair(digest, list)) {
+      return plainly();
+    }
+    header.state = AsWord(system.StateOf(file));
+    if (
+      !header.state.empty() && StatesOf(system, header.list, header.list) == before &&
+      Configured(system) == system.Variable("SCFA_COMPILE_CONFIGURED")
+    ) {
+      SaveHeader(system, file, header);
+    }
+    const std::string shown = TakeShown(messages);
+    return system.Print(false, shown) && system.Print(true, messages) ? 0 : 1;
   }
 
   inline int Launch(
@@ -864,10 +1151,30 @@ namespace scfa::compile
     const std::string object = ObjectOf(command, system.IsWindows());
     const bool alone = !object.empty() && system.Lock(object + ".lock");
     const std::optional<std::string> configured = Configured(system);
-    if (const std::optional<Words> cached = ForTheCache(system, command); cached && alone && configured) {
-      system.SetVariable("SCFA_COMPILE_TEXT", object + ".text");
-      system.SetVariable("SCFA_COMPILE_CONFIGURED", *configured);
-      system.SetVariable("SCFA_COMPILE_CHECKOUT", folders.checkoutFromBuild);
+    system.SetVariable("SCFA_COMPILE_TEXT", object + ".text");
+    system.SetVariable("SCFA_COMPILE_CONFIGURED", configured.value_or(""));
+    system.SetVariable("SCFA_COMPILE_CHECKOUT", folders.checkoutFromBuild);
+    const std::string header = system.IsWindows() ? ValueOf(command, "Fp") : "";
+    system.SetVariable("SCFA_COMPILE_HEADER_DIGEST", ""); // that of the header itself counts none
+    if (!header.empty() && !ValueOf(command, "Yc").empty()) {
+      const bool noted = system.Save(header + ".text", "") && ForTheCache(system, command) && alone && configured;
+      const int status = noted ? MakeHeader(system, command, header) : system.Run(command);
+      // Once, here, and not for each of its sources: the build is right, but slow, and nothing else would say why.
+      if (status == 0 && !LoadHeader(system, header)) {
+        system.Print(
+          false,
+          "scfa-compile: the sources with " + header +
+            " are compiled without the cache, as its files may have changed " +
+            "while it was made. Delete it and build again.\n"
+        );
+      }
+      return status;
+    }
+    const std::optional<Header> known = header.empty() ? std::nullopt : LoadHeader(system, header);
+    system.SetVariable("SCFA_COMPILE_HEADER", header);
+    system.SetVariable("SCFA_COMPILE_HEADER_DIGEST", known ? known->digest : "");
+    const bool proved = header.empty() || known;
+    if (const std::optional<Words> cached = ForTheCache(system, command); cached && alone && configured && proved) {
       // ccache cuts these commands at each space, so it looks for the program in `path`.
       const std::string own = system.OwnPath();
       const std::size_t name = own.find_last_of(system.IsWindows() ? "/\\" : "/") + 1;
@@ -889,7 +1196,7 @@ namespace scfa::compile
       }
     }
     // The compiler itself has the last word, on a source with a mistake too: it reads the files as they are now.
-    return system.Run(command);
+    return system.Run(known ? WithoutFolder(system, command, *known) : command);
   }
 
   /** The words of a command line as a program of Windows takes them:

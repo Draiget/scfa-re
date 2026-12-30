@@ -803,6 +803,12 @@ namespace scfa::diag
     std::fprintf(stderr, "FAF crashed; report: %s\n", reportPath != nullptr ? reportPath : "(none)");
   }
 
+  void LeaveCrashDialogOut(
+    unsigned long,
+    double
+  )
+  {}
+
   bool ParseWatchSpec(
     const char* const spec
   )

@@ -313,6 +313,7 @@ int moho::cfunc_SpecFootprintsL(
 
     lua_rawgeti(rawState, 1, luaIndex);
     const LuaPlus::LuaObject footprintObject(LuaPlus::LuaStackObject(state, lua_gettop(rawState)));
+    lua_settop(rawState, -2); // a long list would run past the end of the Lua stack
 
     const LuaPlus::LuaObject nameObject = footprintObject.GetByName("Name");
     const char* const nameText = nameObject.GetString();

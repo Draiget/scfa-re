@@ -851,6 +851,9 @@ int moho::cfunc_CAiBrainCreateUnitNearSpotL(
   fa::string blueprintName;
   scfa::STR_InitFilename(&blueprintName, unitName);
   RUnitBlueprint* const blueprint = sim->mRules->GetUnitBlueprint(RResId(blueprintName));
+  if (blueprint == nullptr) {
+    LuaPlus::LuaState::Error(state, "Unit name passed is invalid");
+  }
 
   COGrid* const grid = sim->mOGrid;
 

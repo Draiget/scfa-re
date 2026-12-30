@@ -22,7 +22,7 @@ All players compute the whole game, and one other bit on one computer ends it fo
 | Math | [Conversions](math/conversions.md) | 2 | 0 |
 | Math | [SIMD](math/simd.md) | 2 | 0 |
 | Data | [Types and layout](data/types-and-layout.md) | 4 | 0 |
-| Data | [Text and numbers](data/text-and-numbers.md) | 4 | 0 |
+| Data | [Text and numbers](data/text-and-numbers.md) | 5 | 0 |
 | Order | [Containers and sorting](order/containers-and-sorting.md) | 5 | 0 |
 | Order | [Threads and memory](order/threads-and-memory.md) | 3 | 0 |
 | System | [Files and paths](system/files-and-paths.md) | 5 | 0 |

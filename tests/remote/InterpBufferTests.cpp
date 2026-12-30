@@ -844,6 +844,35 @@ namespace
 
   TEST(
     InterpBuffer,
+    ForgetsTheDelaysOfTheLoad
+  )
+  {
+    // A window that joins a running game: while it loads, each view comes 100 ms later than the one before.
+    const auto arrivals = Schedule(400, [](const int beat) {
+      return beat < 30 ? beat * 0.1 : 3.0;
+    });
+    CInterpBuffer buffer;
+    buffer.Configure(Adaptive());
+    std::int32_t most = 0;
+    std::int32_t mostLoaded = 0;
+    for (const SViewArrival& arrival : arrivals) {
+      (void)buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
+      if (arrival.beat < 30) {
+        most = std::max(most, buffer.TargetDepth());
+      } else {
+        mostLoaded = std::max(mostLoaded, buffer.TargetDepth());
+      }
+      if (arrival.beat == 29) {
+        buffer.OnLoaded();
+        EXPECT_EQ(buffer.TargetDepth(), 1);
+      }
+    }
+    EXPECT_GE(most, 6);
+    EXPECT_EQ(mostLoaded, 1);
+  }
+
+  TEST(
+    InterpBuffer,
     FollowsAServerSlowerThanItsRate
   )
   {

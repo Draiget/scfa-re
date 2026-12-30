@@ -20,8 +20,7 @@
 include("${CMAKE_CURRENT_LIST_DIR}/ScfaPolicy.cmake" NO_POLICY_SCOPE)
 
 function(scfa_check_handler_sizes program)
-  # Android counts as Linux here.
-  if(NOT SCFA_PLATFORM_LINUX OR NOT "PROFILE" IN_LIST SCFA_SWITCHES_ON)
+  if(NOT SCFA_PLATFORM_LINUX OR NOT "PROFILE" IN_LIST SCFA_SWITCHES_ON) # Android too
     return()
   endif()
   set(script "${PROJECT_SOURCE_DIR}/cmake/ScfaHandlerSizes.cmake")

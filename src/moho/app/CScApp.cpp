@@ -39,6 +39,7 @@
 #include "scfa/gal/backends/d3d12/DeviceD3D12.h"
 #endif
 #include "moho/audio/AudioEngine.h"
+#include "lua/LuaScriptWatch.h"
 #include "moho/lua/ScriptChunkCache.h"
 #include "moho/render/d3d/CD3DFont.h"
 #include "moho/console/CConCommand.h"
@@ -1559,6 +1560,9 @@ bool CScApp::Init()
   // with the real Lua one. Run it any later and those early imports get the
   // stub: SCR_Import hands back a boolean and the callers fail with
   // "index expected but got boolean".
+  // Added in our engine implementation (ui_ScriptSeconds): an interface script that never comes back is ended.
+  lua::script_watch::WatchThisThread();
+  lua::script_watch::Watch(moho::USER_GetLuaState()->m_state);
   (void)moho::SCR_LuaDoScript(moho::USER_GetLuaState(), "/lua/userInit.lua", nullptr);
 
   moho::USER_EnsureDocumentDirectories();

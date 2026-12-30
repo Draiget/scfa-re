@@ -33,9 +33,17 @@ namespace scfa::online
     /// This PC's game as address:port, when it carries the programs' datagrams over the lobby's links; empty: the
     /// programs link each other themselves.
     std::string tunnel;
-    std::string folder; ///< its log, output and recording
+    /// With `tunnel`: the programs link each other as well, and a player's datagrams take that link once it is up.
+    bool ownLinks = false;
+    std::string iceServersFile; ///< for links of the program's own: the launcher's ICE servers; empty: none
+    bool forceRelay = false;    ///< for them: relayed candidates only
+    std::string folder;         ///< its log, output and recording
     /// Where the recording goes instead: a file, or a launcher's replay stream; empty: game.scfareplay in `folder`.
     std::string recording;
+    /// net_KeepSimulating: this game's process, whose crash the program outlives, and the file that says how to start
+    /// a new window for it (`WindowStartText`). 0: the program ends with this game's process, however that ends.
+    unsigned long window = 0;
+    std::string windowStartFile;
     std::vector<std::string> engineArgs; ///< the game's data switches, e.g. "/init", "init_faf.lua"
     /// A simulating program that has held the game up this long is put out by the others; its player goes on as a
     /// carried one.
@@ -47,6 +55,26 @@ namespace scfa::online
   /** The program's arguments for `spec`: the match, this player, its addresses and folders, then the engine switches.
    */
   [[nodiscard]] std::vector<std::string> SimulatingProgramArgs(const SimulatingProgramSpec& spec);
+  /** Where a new window joins the simulation, as its first one did. */
+  struct WindowSeat
+  {
+    std::string address;
+    std::string token;
+    std::int32_t uid = 0;
+    std::string fallback; ///< a second simulating PC's address; empty: none
+  };
+
+  /** `args` with `init` as the init file: the files a game is on can have changed since its start. */
+  [[nodiscard]] std::vector<std::string> WithInitFile(std::vector<std::string> args, const std::string& init);
+
+  /**
+   * net_KeepSimulating: how to start a window in place of one that crashed, one word a line: `program`, then the
+   * arguments of the crashed one (`current`) without what began its session, then the seat it joins. Its log goes to a
+   * file of its own beside the crashed one's.
+   */
+  [[nodiscard]] std::string
+  WindowStartText(const std::string& program, const std::vector<std::string>& current, const WindowSeat& seat);
+
   /** The file the program writes its own log to, under the spec's folder. */
   [[nodiscard]] std::string SimulatingProgramLog(const SimulatingProgramSpec& spec);
   /** Whether `output` (what the program printed so far) says that it takes its players now. */
@@ -85,6 +113,11 @@ namespace scfa::online
     ~SimulatingProgram() override;
 
     [[nodiscard]] bool Running() override;
+    /** The system's number for it. */
+    [[nodiscard]] unsigned long ProgramId() const
+    {
+      return static_cast<unsigned long>(mProgram->Id());
+    }
     /** As the program's output says. */
     [[nodiscard]] bool Serving() override;
     [[nodiscard]] std::string OutputFile() const override;

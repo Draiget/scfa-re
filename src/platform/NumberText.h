@@ -12,7 +12,7 @@
 //   - Writing: the x87 indefinite (0xFFF8000000000000) is "-nan(ind)" ("-NAN(IND)" for the upper-case conversions) on
 //     Windows and "-nan" on Linux, and macOS writes each NaN without its sign. "%#.0f" and "%#.0e" put the point of the
 //     number into the word on Windows: "n.an", "-.inf". "%05s" and "%05c" fill up with zeros there, on Linux with
-//     spaces.
+//     spaces. "%#.0o" of 0 is empty on Android and "0" elsewhere.
 //   - Reading: Windows reads "nan" (any case, optional sign) as 0x7FFFFFFFFFFFFFFF with the sign, "nan(ind)" as the
 //     indefinite whatever the sign, "nan(snan)" as 0x7FF0000000000001 with the sign, and "nan(other n-chars)" as plain
 //     "nan"; Linux gives its default quiet NaN.
@@ -208,6 +208,35 @@ namespace platform
     }
 #endif
     return std::snprintf(out, capacity, form, character);
+  }
+
+  /**
+   * GUARDED(sim-parity): the octal form of 0 that a script asks for is the same on every system.
+   * - **Place:**
+   * https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#octal-zero-in-a-text
+   * - **Differs:** a script's %#.0o of 0 is 0 on Windows, Linux and macOS, and an empty text on Android.
+   * - **Right:** Windows' 0.
+   * - **Use:** platform::WriteUnsigned for a form that a script gives
+   * - **Never:** snprintf with such a form.
+   * - **Test:** NumberText.EveryFormGivesTheTextOfWindows
+   */
+  /// snprintf(out, capacity, form, number) for one %o, %u, %x or %X.
+  inline int WriteUnsigned(
+    char* const out,
+    const std::size_t capacity,
+    const char* const form,
+    const unsigned int number
+  )
+  {
+#if !SCFA_PLATFORM_WINDOWS
+    if (
+      const SForm parts = ReadForm(form);
+      number == 0u && parts.conversion == 'o' && parts.alternate && parts.precision == 0
+    ) {
+      return std::snprintf(out, capacity, "%*s%s", parts.leftAlign ? -parts.width : parts.width, "0", parts.rest);
+    }
+#endif
+    return std::snprintf(out, capacity, form, number);
   }
 
   /// The text of one of the engine's own numbers: `form` holds one floating conversion and nothing else.
