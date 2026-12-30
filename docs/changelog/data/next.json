@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "ecbb4d797e24116c591d28e3b660ca6cd10ae525",
+  "commit": "408d9a90088c25f95fd9d9832b9affd9701375fb",
   "areas": [
     {
       "name": "Speed",
@@ -671,6 +671,16 @@
           "pulls": [
             1393
           ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher is calmer to look at, its background battle is easier to see, and changing the menu size keeps that battle running.",
+          "commits": [
+            "408d9a900"
+          ],
+          "pulls": [
+            1391
+          ]
         }
       ]
     },
@@ -811,6 +821,16 @@
           "text": "The sim-speed forecast in FAF's lobby screen updates right after the host adds or removes an AI.",
           "commits": [
             "700c63e3f"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "You can leave the FAF lobby and come back without signing out, from the account menu or the server menu.",
+          "commits": [
+            "e449a45a7"
+          ],
+          "pulls": [
+            1392
           ]
         }
       ]
@@ -955,6 +975,16 @@
           "text": "3D resolution offers 33%; Adaptive goes that low at 4K and starts each game at a size your card can hold.",
           "commits": [
             "ec15f0c2f"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Turn on Movement Dust in Video options to see tracks, wheels and hovercraft raise dust that matches the ground.",
+          "commits": [
+            "6f602876b"
+          ],
+          "pulls": [
+            1390
           ]
         }
       ]
@@ -1347,7 +1377,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**22 new Lua functions** for mods and interface scripts: `CLobby:SetOwnPrograms`, `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_CanSteamInvite`, `FafOnline_GiveUpRunningMatch`, `FafOnline_MakeRoom`, `FafOnline_PutRunningMatch`, `FafOnline_ReturnToMatch` and 14 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**23 new Lua functions** for mods and interface scripts: `CLobby:SetOwnPrograms`, `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_CanSteamInvite`, `FafOnline_DisconnectLobby`, `FafOnline_GiveUpRunningMatch`, `FafOnline_MakeRoom`, `FafOnline_PutRunningMatch` and 15 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
