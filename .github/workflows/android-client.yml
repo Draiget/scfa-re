@@ -51,6 +51,8 @@ jobs:
           filter: tree:0
       - id: needs
         uses: $/.github/actions/android-build
+        with:
+          more: ccache
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dependencies/.downloads
@@ -64,16 +66,44 @@ jobs:
           script: |-
             const { reaches } = require('./.github/scripts/shipped-form.js');
             await reaches({ github, context, core });
+      - id: scfa-cache
+        uses: $/.github/actions/android-build-cache
+        with:
+          ndk: ${{ steps.needs.outputs.android-ndk }}
+          shipped: ${{ steps.form.outputs.shipped }}
       - if: steps.form.outputs.shipped == 'true'
-        run: cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON
-      - if: steps.form.outputs.shipped == 'false'
-        run: cmake --preset android-arm64-release-plain -B build/android-arm64-release -DSCFA_POSIX_CLIENT=ON # the folder that the next steps read
+        uses: $/.github/actions/compiled-code
+        with:
+          job: android
+      - name: Configure (shipped)
+        if: steps.form.outputs.shipped == 'true'
+        shell: bash
+        env:
+          SCFA_LINKER_CACHE_SIZE: 950m
+        run: |
+          mkdir -p build/android-arm64-release/red
+          cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON -DSCFA_COMPILER_CACHE=ON -DSCFA_LINKER_CACHE=ON |& tee build/android-arm64-release/red/configure.txt
+      - name: Configure (plain)
+        if: steps.form.outputs.shipped == 'false'
+        shell: bash
+        run: |
+          mkdir -p build/android-arm64-release/red
+          cmake --preset android-arm64-release-plain -B build/android-arm64-release -DSCFA_POSIX_CLIENT=ON |& tee build/android-arm64-release/red/configure.txt # the folder that the next steps read
       # libscfa_client.so, libdxcompiler.so, the scfa folder, scfa-lua.nx2 and scfa-ui.nx2: what the app packages.
       - name: Build
         shell: bash # stops at a command that fails before a pipe, too
         run: |
           mkdir -p build/android-arm64-release/red
           cmake --build --preset android-arm64-release --target scfa_client |& tee build/android-arm64-release/red/build.txt
+      - uses: $/.github/actions/keep-android-build-cache
+        with:
+          ndk: ${{ steps.needs.outputs.android-ndk }}
+          shipped: ${{ steps.form.outputs.shipped }}
+          scfa-matched: ${{ steps.scfa-cache.outputs.scfa-matched }}
+      - if: steps.form.outputs.shipped == 'true'
+        uses: $/.github/actions/keep-compiled-code
+        with:
+          job: android
       # Gradle's downloads (the wrapper's Gradle, the plugins and libraries): without them every run asks Maven Central
       # for all of them, which answers 429 Too Many Requests often enough to fail the job. Master pushes save them.
       # Gradle itself has an entry of its own, and never one of another gradle-wrapper.properties: the wrapper compares the
