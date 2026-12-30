@@ -133,7 +133,9 @@ function(_scfa_add_test_end)
   add_test(NAME test_end COMMAND scfa_test_end_tests)
   add_test(NAME test_ends COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}"
     "-DWORK=${CMAKE_BINARY_DIR}/test-ends-test" -P "${PROJECT_SOURCE_DIR}/tests/launch/test-ends.cmake")
-  set_tests_properties(test_end test_ends PROPERTIES LABELS "Platform")
+  add_test(NAME test_each_has_a_part COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}"
+    -P "${PROJECT_SOURCE_DIR}/tests/launch/test-parts.cmake")
+  set_tests_properties(test_end test_ends test_each_has_a_part PROPERTIES LABELS "Platform")
 endfunction()
 
 # Makes scfa_tests_<part> of <targets> for each part of cmake/settings/parts.cmake that has some, and writes the file
