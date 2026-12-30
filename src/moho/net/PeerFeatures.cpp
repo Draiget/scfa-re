@@ -245,7 +245,9 @@ void CPeerFeatures::SendAwayTotals(
   stream.Write(std::to_underlying(EPeerMessageKind::RejoinAway));
   for (std::size_t index = 0; index < mPeers.size(); ++index) {
     stream.Write(static_cast<std::uint8_t>(index));
-    stream.Write(AwayTotal(static_cast<int>(index), now));
+    // An absence that still runs is counted by each game itself. The one of the client that plays again just ended.
+    const bool ended = static_cast<int>(index) == peer.GetIndex();
+    stream.Write(ended ? AwayTotal(static_cast<int>(index), now) : FinishedAway(mPeers[index]));
   }
   peer.Process(message);
 }
@@ -661,8 +663,14 @@ float CPeerFeatures::NoteAway(
     peer.awaySince.reset();
     peer.restarted = false;
   }
-  const Clock::duration total = peer.awayBefore + (peer.awaySince ? now - *peer.awaySince : Clock::duration{});
-  return std::chrono::duration<float>(total).count();
+  return FinishedAway(peer) + (peer.awaySince ? std::chrono::duration<float>(now - *peer.awaySince).count() : 0.0f);
+}
+
+float CPeerFeatures::FinishedAway(
+  const SPeer& peer
+)
+{
+  return std::chrono::duration<float>(peer.awayBefore + peer.awayTold.value_or(Clock::duration{})).count();
 }
 
 float CPeerFeatures::AwayTotal(
@@ -675,14 +683,14 @@ float CPeerFeatures::AwayTotal(
   }
   const SPeer& peer = mPeers[static_cast<std::size_t>(clientIndex)];
   const bool counts = peer.awaySince && peer.restarted && now > *peer.awaySince;
-  const Clock::duration total = peer.awayBefore + (counts ? now - *peer.awaySince : Clock::duration{});
-  return std::chrono::duration<float>(total).count();
+  return FinishedAway(peer) + (counts ? std::chrono::duration<float>(now - *peer.awaySince).count() : 0.0f);
 }
 
 void CPeerFeatures::ExpectAwayTotals()
 {
   for (SPeer& peer : mPeers) {
     peer.owesAwayTotals = true;
+    peer.awayTold.reset();
   }
 }
 
@@ -691,14 +699,13 @@ void CPeerFeatures::TakeAwayTotal(
   const float seconds
 )
 {
-  if (clientIndex < 0 || static_cast<std::size_t>(clientIndex) >= mPeers.size() || !(seconds > 0.0f)) {
+  if (clientIndex < 0 || static_cast<std::size_t>(clientIndex) >= mPeers.size() || !(seconds >= 0.0f)) {
     return;
   }
   SPeer& peer = mPeers[static_cast<std::size_t>(clientIndex)];
-  peer.awayBefore = std::max(
-    peer.awayBefore,
-    std::chrono::duration_cast<Clock::duration>(std::chrono::duration<float>(std::min(seconds, kLongestAway)))
-  );
+  const auto told =
+    std::chrono::duration_cast<Clock::duration>(std::chrono::duration<float>(std::min(seconds, kLongestAway)));
+  peer.awayTold = peer.awayTold ? std::min(*peer.awayTold, told) : told;
 }
 
 const char* moho::RejoinStageName(

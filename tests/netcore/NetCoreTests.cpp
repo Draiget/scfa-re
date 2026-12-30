@@ -602,7 +602,7 @@ TEST(
 }
 
 // Two players who crash in turn: a game that was started again has counted nothing, so the one that stayed tells it how
-// long everybody was away, itself included. The longer count wins, and no number from outside breaks the count.
+// long everybody was away, itself included. The shortest count wins, and no number from outside breaks the count.
 TEST(
   NetCore,
   AReturnedPlayerLearnsHowLongTheOthersWereAway
@@ -624,13 +624,15 @@ TEST(
   second.TakeAwayTotal(1, returned.AwayTotal(1, start + 300s));
   EXPECT_FLOAT_EQ(second.NoteAway(1, true, 5.0f, start + 400s), 55.0f); // not from 0 again
 
-  second.TakeAwayTotal(1, 20.0f);
+  second.TakeAwayTotal(1, 5000.0f); // from a player who wants player 1 out
   second.TakeAwayTotal(1, -1.0f);
   second.TakeAwayTotal(1, std::numeric_limits<float>::quiet_NaN());
   second.TakeAwayTotal(2, 90.0f); // no such player
   EXPECT_FLOAT_EQ(second.NoteAway(1, true, 5.0f, start + 400s), 55.0f);
   second.TakeAwayTotal(0, std::numeric_limits<float>::infinity());
   EXPECT_FLOAT_EQ(second.AwayTotal(0, start), 86400.0f);
+  second.TakeAwayTotal(0, 12.0f); // player 0's own word
+  EXPECT_FLOAT_EQ(second.AwayTotal(0, start), 12.0f);
 }
 
 // What a client knows of its peers before any announcement: no features, the seats it ejected found by address,

@@ -1842,6 +1842,9 @@ namespace
     plays(1);
     EXPECT_FLOAT_EQ(back.AwayTotal(0, start), 0.0f) << "a game that never went away takes nobody's counts";
 
+    // Player 2 is on the way back again. That absence still runs: player 1 sees it too, and would count it twice.
+    (void)stayed.NoteAway(2, true, 0.0f, start + 100s);
+    stayed.NoteRejoinStarted(2);
     stayed.NoteRejoinStarted(1);
     back.ExpectAwayTotals();
     plays(1);

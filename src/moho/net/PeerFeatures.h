@@ -305,10 +305,10 @@ namespace moho
     float NoteAway(int clientIndex, bool away, float quietSeconds, Clock::time_point now);
     /// What `NoteAway` has counted for the client up to `now`, a pause in its link that may still end left out.
     [[nodiscard]] float AwayTotal(int clientIndex, Clock::time_point now) const;
-    /// Another player's count for that client, which counts here when it is the longer one.
+    /// A player's count for that client, from before this game was started again. The shortest one is used.
     void TakeAwayTotal(int clientIndex, float seconds);
-    /// This game plays again on its seat: from now on it takes each player's counts, once. Any other game takes none,
-    /// so no player can use up somebody else's time.
+    /// This game plays again on its seat: from now on it takes each player's counts, once. Any other game takes none.
+    /// Every player also tells their own total, and the shortest counts, so no player can use up somebody else's time.
     void ExpectAwayTotals();
 
     /**
@@ -332,8 +332,9 @@ namespace moho
       std::int64_t readyUs{0};
       SRejoinStatus rejoin;
       Clock::time_point rejoinNoted{};
-      Clock::duration awayBefore{}; ///< all earlier absences that ended with a rejoin
-      bool owesAwayTotals{false};   ///< its `RejoinAway` counts, once
+      Clock::duration awayBefore{};            ///< all earlier absences that ended with a rejoin
+      std::optional<Clock::duration> awayTold; ///< absences before this game was started again, from `RejoinAway`
+      bool owesAwayTotals{false};              ///< its `RejoinAway` counts, once
       std::optional<Clock::time_point> awaySince;
       bool restarted{false}; ///< came back on a new link in this absence
       SRejoinPublicKey key{};
@@ -350,6 +351,8 @@ namespace moho
     void SendKeyTo(CClientManagerImpl& manager, CNetClient& peer);
     /// `RejoinAway` to a client that plays again.
     void SendAwayTotals(CNetClient& peer) const;
+    /// Seconds of all absences that are over.
+    [[nodiscard]] static float FinishedAway(const SPeer& peer);
 
     std::vector<SPeer> mPeers;
     /// The features `Announce` has told the peers; none with net_PeerFeatures off.
