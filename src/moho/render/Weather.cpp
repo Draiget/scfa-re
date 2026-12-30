@@ -754,6 +754,12 @@ namespace moho
     return under;
   }
 
+  bool SnowInBlocks()
+  {
+    return gSnowGroundBuilt && gSnowQuadsBuilt && ren_WeatherSnowQuads > 0 && Variables().snowPlace.Exists() &&
+      ShadingRate::Get().SnowBlocks();
+  }
+
   void Weather::RenderGroundSnow(
     const GeomCamera3& camera,
     TerrainCommon& terrainMesh
@@ -794,7 +800,8 @@ namespace moho
     // Added in our engine implementation (ren_WeatherSnowRate): blocks of 2x2 pixels with the colour of one of them.
     // Edges stay fine, as the ground's triangles give them.
     std::optional<ShadingRateScope> coarse;
-    if (ShadingRate& rates = ShadingRate::Get(); quads && vars.snowPlace.Exists() && rates.SnowBlocks()) {
+    if (SnowInBlocks()) {
+      ShadingRate& rates = ShadingRate::Get();
       const snowblocks::Place place = rates.SnowPlace();
       const float from[] = {snowblocks::FromMiddle(place.x), snowblocks::FromMiddle(place.y), 0.0f, 0.0f};
       vars.snowPlace.mEffectVariable->SetFloatArray(4U, from);

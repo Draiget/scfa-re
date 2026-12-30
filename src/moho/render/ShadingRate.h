@@ -8,8 +8,8 @@
 // much as on a summer's day. A card that shades by a picture of rates can work out one colour there for a block of
 // pixels. Each frame a compute pass says for each tile of the target whether it shows such ground alone, and the passes
 // of the ground's colour and its decals shade by that. Edges, depth and everything that stands on the ground stay fine.
-// So do the ground's normals, which give the snow its relief. The snow itself works out one pixel of a block of 2x2
-// there, another one each frame (ren_WeatherSnowRate, SnowBlocks.h).
+// The snow and the ground's normals, which give it its relief, work out one pixel of a block of 2x2 there, another one
+// each frame (ren_WeatherSnowRate, ren_WeatherSnowRateNormals, SnowBlocks.h).
 
 #include <cstdint>
 #include <memory>

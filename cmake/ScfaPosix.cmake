@@ -1132,7 +1132,8 @@ _scfa_linux_portable_test(scfa_ray_points_tests ray_points tests/render/RayPoint
   tests/render/RaySceneRefitTests.cpp)
 # The ground's shaders read only the layers that show (ren_TerrainStrataSkip): the patch of terrain.fx, text in, text out.
 _scfa_linux_portable_test(scfa_terrain_strata_tests terrain_strata_patch
-  tests/terrain/TerrainStrataPatchTests.cpp src/moho/terrain/TerrainStrataPatch.cpp
+  tests/terrain/TerrainStrataPatchTests.cpp tests/terrain/TerrainNormalsBlocksTests.cpp
+  src/moho/terrain/TerrainStrataPatch.cpp
   src/moho/terrain/TerrainDecalPatch.cpp src/moho/render/lighting/ModernLightingPatch.cpp
   src/moho/render/lights/LightTexture.cpp src/moho/render/shadow/ShadowEffectPatch.cpp
   src/moho/render/lights/LightEffectPatch.cpp src/moho/terrain/water/TerrainWaterLevelPatch.cpp

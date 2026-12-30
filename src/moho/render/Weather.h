@@ -45,6 +45,8 @@ namespace moho
    */
   void SetSnowGroundBuilt(bool built, bool quads);
   [[nodiscard]] bool SnowGroundBuilt();
+  /** The lying snow of this view is drawn in blocks of 2x2 pixels where only it shows (ren_WeatherSnowRate). */
+  [[nodiscard]] bool SnowInBlocks();
 
   class Weather
   {

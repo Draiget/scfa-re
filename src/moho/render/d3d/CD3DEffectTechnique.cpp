@@ -64,6 +64,7 @@
 #include "moho/terrain/TerrainDecalEarlyOut.h"
 #include "moho/terrain/TerrainTessellation.h"
 #include "moho/terrain/TerrainDecalPatch.h"
+#include "moho/terrain/TerrainNormalsBlocks.h"
 #include "moho/terrain/TerrainStrataPatch.h"
 #include "moho/terrain/TerrainStrataSkip.h"
 #include "moho/terrain/water/TerrainWaterLevelPatch.h"
@@ -1818,6 +1819,17 @@ technique EditorMeshFill
           } else {
             snowAppend = false; // a patch took a name the pass reads; the compute pass snows the ground
             scfa::Warnf("Weather: the patched %s lacks what the snow pass reads; no ground snow pass", effectFilePath);
+          }
+        }
+        // Added in our engine implementation (ren_WeatherSnowRateNormals): the ground's normals under the snow in the
+        // same blocks as the snow. On the text as it is built, whose hash names the cache.
+        if (snowAppend && snowQuads && deviceContext->mDeviceType == scfa::gal::DeviceApi::Direct3D12) {
+          std::string text(source.data(), source.Size());
+          if (terrain::PatchNormalsInBlocks(text)) {
+            source = scfa::AllocMemBuffer(text.size());
+            std::memcpy(source.data(), text.data(), text.size());
+          } else {
+            scfa::Warnf("Weather: %s's normals can't be drawn in blocks under snow", effectFilePath);
           }
         }
         // the snow pass's text is ours, not a file whose date the cache checks: its hash names its cache

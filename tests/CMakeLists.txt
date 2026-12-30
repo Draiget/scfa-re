@@ -1285,10 +1285,12 @@ add_test(NAME terrain_decal_patch COMMAND scfa_terrain_decal_tests)
 
 # Patch of terrain.fx that reads only the ground's layers that show (src/moho/terrain/TerrainStrataPatch,
 # ren_TerrainStrataSkip): pure text in, text out. With SCFA_STOCK_FX_DIR set it patches FAF's stock terrain.fx and checks
-# that the patches after it in the chain still apply.
+# that the patches after it in the chain still apply. TerrainNormalsBlocksTests.cpp: the patch that works out the
+# ground's normals in blocks under snow (src/moho/terrain/TerrainNormalsBlocks.h, ren_WeatherSnowRateNormals).
 #
 #   cmake --build --preset clang-x64-release --target scfa_terrain_strata_tests
 add_executable(scfa_terrain_strata_tests EXCLUDE_FROM_ALL terrain/TerrainStrataPatchTests.cpp
+               terrain/TerrainNormalsBlocksTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/TerrainStrataPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/TerrainDecalPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lighting/ModernLightingPatch.cpp
