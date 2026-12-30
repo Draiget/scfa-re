@@ -252,23 +252,6 @@ namespace fa
       return *ptr_at(n);
     }
 
-    reference at(
-      size_type n
-    )
-    {
-      if (n >= _Mysize)
-        throw std::out_of_range("deque::at");
-      return (*this)[n];
-    }
-    const_reference at(
-      size_type n
-    ) const
-    {
-      if (n >= _Mysize)
-        throw std::out_of_range("deque::at");
-      return (*this)[n];
-    }
-
     reference front()
     {
       assert(!empty());
@@ -394,11 +377,6 @@ namespace fa
       std::swap(_Mapsize, other._Mapsize);
       std::swap(_Myoff, other._Myoff);
       std::swap(_Mysize, other._Mysize);
-    }
-
-    allocator_type get_allocator() const
-    {
-      return allocator_type();
     }
 
     /** Destroys every element, then frees the blocks and the map. */

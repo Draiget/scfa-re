@@ -11,18 +11,6 @@
 
 namespace fa
 {
-  /**
-   * Dinkumware's shared (non-templated) "requested string length is not representable" helper - throws
-   * std::length_error("string too long") and never returns.
-   */
-  [[noreturn]] void ThrowStringTooLong();
-
-  /**
-   * Dinkumware's shared (non-templated) "position/offset argument out of range" helper - throws
-   * std::out_of_range("invalid string position") and never returns.
-   */
-  [[noreturn]] void ThrowInvalidStringPosition();
-
 #pragma pack(push, 4)
   struct string
   {
@@ -301,12 +289,6 @@ namespace fa
     }
 
     /**
-     * VC8 xstring-style end-of-string helper (`_Eos` equivalent).
-     * Writes terminal NUL at `newSize` and updates `mySize`.
-     */
-    void eos(uint32_t newSize = 0U) noexcept;
-
-    /**
      * VC8 xstring-style storage reset helper (`_Tidy` equivalent).
      * If `built` is true and the string is in heap mode, releases the heap buffer.
      */
@@ -337,12 +319,6 @@ namespace fa
      */
     void assign_owned_strong(std::string_view value);
     void assign_owned_strong(const char* value);
-
-    /**
-     * Grows capacity to hold at least `need` characters, reallocating when the current buffer is too small. Mirrors
-     * MSVC8's `basic_string::_Copy`: the request is rounded up with `| 15`.
-     */
-    bool ensure_capacity(std::size_t need) noexcept;
 
     /**
      * resize(newSize, ch) - grows the buffer when needed.
@@ -405,11 +381,6 @@ namespace fa
     {
       return append(1uz, ch);
     }
-
-    /**
-     * reverse() - in-place characters reversal, keeps trailing NUL intact
-     */
-    void reverse() noexcept;
 
     /**
      * reserve(newCap) - grows the buffer to hold at least `newCap`
@@ -477,11 +448,6 @@ namespace fa
      * exceed capacity.
      */
     bool replace(std::size_t pos, std::size_t count, std::string_view repl) noexcept;
-
-    /**
-     * assign_inplace(src) - overwrite with src if it fits; returns false otherwise
-     */
-    bool assign_inplace(std::string_view src) noexcept;
 
     /**
      * operator[] - unchecked access (like MSVC of that era in Release)
@@ -787,6 +753,12 @@ namespace fa
       InitHeap(p, n);
     }
 
+    /**
+     * Grows the capacity to at least `need` characters as MSVC8's string does: the request is rounded up with `| 15`,
+     * and a growth by less than half becomes a growth by half.
+     */
+    bool ensure_capacity(std::size_t need) noexcept;
+
     void InitHeap(const char* p, std::size_t n) noexcept;
     void TidyHeap(uint32_t newSize) noexcept;
     void CopySlow(const string& other) noexcept;
@@ -839,32 +811,5 @@ namespace fa
     ~scoped_string();
   };
 #pragma pack(pop)
-
-  /** std::string_view + fa::string */
-  [[nodiscard]] inline string operator+(std::string_view lhs, const string& rhs) noexcept;
-
-  /** const char* + fa::string */
-  [[nodiscard]] inline string operator+(const char* lhs, const string& rhs) noexcept;
-
-  namespace detail
-  {
-
-    /**
-     * Core concatenation. The result owns its bytes. The long path used to hand back a string pointing into a
-     * thread-local arena with myRes set to the arena capacity.
-     */
-    inline string concat_impl(
-      const std::string_view a,
-      const std::string_view b
-    ) noexcept
-    {
-      string out;
-      out.reserve(a.size() + b.size());
-      (void)out.append(a.data(), a.size());
-      (void)out.append(b.data(), b.size());
-      return out;
-    }
-
-  } // namespace detail
 
 } // namespace fa

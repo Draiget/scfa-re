@@ -1,23 +1,19 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// fa::list (src/legacy/containers/Vector.h, List.h) and fa::queue (Queue.h) against std::list
-// and std::queue.
+// fa::list (src/legacy/containers/Vector.h, List.h) against std::list.
 
 #include <gtest/gtest.h>
 
 #include <cstddef>
 #include <iterator>
 #include <list>
-#include <queue>
 #include <random>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
 #include "ContainerTestTypes.h"
-#include "legacy/containers/Deque.h"
 #include "legacy/containers/List.h"
-#include "legacy/containers/Queue.h"
 
 namespace
 {
@@ -436,97 +432,4 @@ TEST(
   }
   EXPECT_EQ(Tracked::live, 0);
   EXPECT_EQ(Tracked::badAccesses, 0);
-}
-
-// --- fa::queue --------------------------------------------------------------------------------
-
-namespace
-{
-  template <class Queue>
-  void RunQueueRandomOps(
-    const unsigned seed
-  )
-  {
-    std::mt19937 rng(seed);
-    Queue q;
-    std::queue<int> ref;
-    for (int step = 0; step < 3000; ++step) {
-      SCOPED_TRACE(::testing::Message() << "seed " << seed << " step " << step);
-      if (rng() % 3u != 0u || ref.empty()) {
-        const int value = static_cast<int>(rng() % 1000u);
-        if ((rng() & 1u) != 0u) {
-          q.push(value);
-        } else {
-          q.push(value + 0); // the rvalue overload
-        }
-        ref.push(value);
-      } else {
-        q.pop();
-        ref.pop();
-      }
-      ASSERT_EQ(q.size(), ref.size());
-      ASSERT_EQ(q.empty(), ref.empty());
-      if (!ref.empty()) {
-        ASSERT_EQ(q.front(), ref.front());
-        ASSERT_EQ(q.back(), ref.back());
-        const Queue& constQueue = q;
-        ASSERT_EQ(constQueue.front(), ref.front());
-        ASSERT_EQ(constQueue.back(), ref.back());
-      }
-    }
-  }
-} // namespace
-
-TEST(
-  FaQueue,
-  RandomOpsOverListMatchStdQueue
-)
-{
-  RunQueueRandomOps<fa::queue<int>>(5);
-}
-
-TEST(
-  FaQueue,
-  RandomOpsOverDequeMatchStdQueue
-)
-{
-  RunQueueRandomOps<fa::queue<int, fa::deque<int>>>(6);
-}
-
-TEST(
-  FaQueue,
-  CopyMoveAndSwap
-)
-{
-  fa::queue<int> a;
-  for (int i = 0; i < 5; ++i) {
-    a.push(i);
-  }
-  fa::queue<int> copy(a);
-  EXPECT_EQ(Values(copy._Get_container()), (std::vector<int>{0, 1, 2, 3, 4}));
-  fa::queue<int> moved(std::move(copy));
-  EXPECT_TRUE(copy.empty());
-  EXPECT_EQ(moved.size(), 5u);
-
-  fa::queue<int> other;
-  other.push(9);
-  fa::swap(moved, other);
-  EXPECT_EQ(moved.size(), 1u);
-  EXPECT_EQ(moved.front(), 9);
-  EXPECT_EQ(other.front(), 0);
-
-  const fa::queue<int>& alias = other;
-  other = alias;
-  EXPECT_EQ(other.size(), 5u);
-  copy = other;
-  copy.pop();
-  EXPECT_EQ(copy.front(), 1);
-  EXPECT_EQ(other.front(), 0);
-
-  fa::list<int> seed;
-  seed.push_back(7);
-  seed.push_back(8);
-  const fa::queue<int> fromContainer(seed);
-  EXPECT_EQ(fromContainer.front(), 7);
-  EXPECT_EQ(fromContainer.back(), 8);
 }

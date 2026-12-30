@@ -294,8 +294,8 @@ TEST(
         ref = piece;
         break;
       case 15:
-        s.reverse();
-        std::reverse(ref.begin(), ref.end());
+        s.assign(ref.size(), 'r');
+        ref.assign(ref.size(), 'r');
         break;
       case 16: {
         const std::size_t from = Pick(rng, ref.size() + 2);
@@ -466,18 +466,6 @@ TEST(
 
 TEST(
   FaString,
-  AssignInplaceOnlyWithinTheCapacity
-)
-{
-  fa::string s("abc");
-  EXPECT_TRUE(s.assign_inplace("0123456789ABCDE"));
-  EXPECT_EQ(s.view(), "0123456789ABCDE");
-  EXPECT_FALSE(s.assign_inplace("0123456789ABCDEF"));
-  EXPECT_EQ(s.view(), "0123456789ABCDE");
-}
-
-TEST(
-  FaString,
   OwnedAssignmentsGiveExactCapacities
 )
 {
@@ -639,10 +627,6 @@ TEST(
         fa::string viaStrong(text.c_str());
         viaStrong.assign_owned_strong(viaStrong.view().substr(from, count));
         EXPECT_EQ(viaStrong.view(), text.substr(from, count));
-
-        fa::string viaInplace(text.c_str());
-        EXPECT_TRUE(viaInplace.assign_inplace(viaInplace.view().substr(from, count)));
-        EXPECT_EQ(viaInplace.view(), text.substr(from, count));
       }
       SCOPED_TRACE(::testing::Message() << "length " << length << " tail from " << from);
       const std::string text = Text(length);
@@ -694,10 +678,6 @@ TEST(
   s.tidy(true, 5u);
   EXPECT_EQ(s.view(), Text(5));
   EXPECT_TRUE(s.is_sso());
-  s.eos(2u);
-  EXPECT_EQ(s.view(), Text(2));
-  s.eos(100u);
-  EXPECT_EQ(s.size(), 15u);
 }
 
 TEST(

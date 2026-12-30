@@ -10,18 +10,6 @@
 #include <stdexcept>
 #include <utility>
 
-/** Throws std::length_error("string overlong"); never returns. */
-[[noreturn]] void fa::ThrowStringTooLong()
-{
-  throw std::length_error("string overlong");
-}
-
-/** Throws std::out_of_range("string offset not valid"); never returns. */
-[[noreturn]] void fa::ThrowInvalidStringPosition()
-{
-  throw std::out_of_range("string offset not valid");
-}
-
 // All three converting constructors copy, which is what MSVC8's `std::basic_string` does: short input goes in the
 // inline buffer, anything longer gets a heap block of its own.
 void fa::string::InitHeap(
@@ -75,19 +63,6 @@ fa::string& fa::string::AssignSlow(
   return assign(other.raw_data_unsafe(), other.mySize);
 }
 
-void fa::string::eos(
-  const uint32_t newSize
-) noexcept
-{
-  const uint32_t boundedSize = (newSize <= myRes) ? newSize : myRes;
-  mySize = boundedSize;
-
-  char* const out = raw_data_mut_unsafe();
-  if (out != nullptr) {
-    out[boundedSize] = '\0';
-  }
-}
-
 /**
  * Resets string storage to SSO lane and optionally preserves `newSize` bytes from the old heap buffer before freeing
  * it.
@@ -112,6 +87,29 @@ void fa::string::TidyHeap(
 
 namespace
 {
+  [[noreturn]] void ThrowStringTooLong()
+  {
+    throw std::length_error("string overlong");
+  }
+
+  [[noreturn]] void ThrowInvalidStringPosition()
+  {
+    throw std::out_of_range("string offset not valid");
+  }
+
+  /** `a` followed by `b`; the room for both is taken at once. */
+  [[nodiscard]] fa::string Concat(
+    const std::string_view a,
+    const std::string_view b
+  ) noexcept
+  {
+    fa::string out;
+    out.reserve(a.size() + b.size());
+    (void)out.append(a.data(), a.size());
+    (void)out.append(b.data(), b.size());
+    return out;
+  }
+
   /** Whether `p` points into `[first, last]`. */
   [[nodiscard]] bool PointsInto(
     const char* const p,
@@ -149,7 +147,8 @@ void fa::string::assign_owned(
       std::copy_n(value.data(), boundedSize, bx.buf);
     }
     myRes = 15U;
-    eos(static_cast<uint32_t>(boundedSize));
+    mySize = static_cast<uint32_t>(boundedSize);
+    bx.buf[boundedSize] = '\0';
     return;
   }
 
@@ -416,23 +415,6 @@ bool fa::string::AppendSlow(
   return true;
 }
 
-void fa::string::reverse() noexcept
-{
-  if (!basic_sanity() || mySize <= 1) {
-    return;
-  }
-  char* p = raw_data_mut_unsafe();
-  std::size_t i = 0, j = mySize - 1;
-  while (i < j) {
-    const char tmp = p[i];
-    p[i] = p[j];
-    p[j] = tmp;
-    ++i;
-    --j;
-  }
-  // p[mySize] remains '\0'
-}
-
 void fa::string::reserve(
   const std::size_t newCap
 ) noexcept
@@ -541,25 +523,6 @@ bool fa::string::replace(
     std::copy_n(repl.data(), repl.size(), p + pos);
   }
   mySize = static_cast<uint32_t>(newSize);
-  p[mySize] = '\0';
-  return true;
-}
-
-bool fa::string::assign_inplace(
-  const std::string_view src
-) noexcept
-{
-  if (!basic_sanity()) {
-    return false;
-  }
-  if (src.size() > myRes) {
-    return false;
-  }
-  char* p = raw_data_mut_unsafe();
-  if (!src.empty()) {
-    std::memmove(p, src.data(), src.size()); // the source may be a piece of this string
-  }
-  mySize = src.size();
   p[mySize] = '\0';
   return true;
 }
@@ -726,35 +689,19 @@ fa::string fa::string::operator+(
   const string& rhs
 ) const noexcept
 {
-  return detail::concat_impl(view(), rhs.view());
+  return Concat(view(), rhs.view());
 }
 
 fa::string fa::string::operator+(
   const std::string_view rhs
 ) const noexcept
 {
-  return detail::concat_impl(view(), rhs);
+  return Concat(view(), rhs);
 }
 
 fa::string fa::string::operator+(
   const char* rhs
 ) const noexcept
 {
-  return detail::concat_impl(view(), std::string_view(rhs ? rhs : ""));
-}
-
-fa::string fa::operator+(
-  const std::string_view lhs,
-  const string& rhs
-) noexcept
-{
-  return detail::concat_impl(lhs, rhs.view());
-}
-
-fa::string fa::operator+(
-  const char* lhs,
-  const string& rhs
-) noexcept
-{
-  return detail::concat_impl(std::string_view(lhs ? lhs : ""), rhs.view());
+  return Concat(view(), std::string_view(rhs ? rhs : ""));
 }
