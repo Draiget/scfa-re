@@ -310,8 +310,11 @@ local function ScoreScreenTakesOver(stopped)
     if data and data.interval and data.current and data.history then
         local army = GetArmiesTable().armiesTable[GetFocusArmy()]
         LOG('Server game: the server has gone quiet after sending the score; opening the score screen')
+        local result = import('/lua/ui/game/gameresult.lua').ScfaResultOf(GetFocusArmy())
         local victory = army ~= nil and not army.outOfGame
-        if stopped and not (army and army.outOfGame) then
+        if result == 'victory' or result == 'defeat' then
+            victory = result == 'victory'
+        elseif result == 'draw' or (stopped and not (army and army.outOfGame)) then
             victory = nil
         end
         score.CreateDialog(victory)

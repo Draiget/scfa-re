@@ -38,7 +38,9 @@ namespace
         hotstats = {}
         score = {scoreScreenActive = false, opened = 0}
         function score.CreateDialog(victory) score.opened = score.opened + 1 score.victory = victory end
+        results = {}
         modules = {
+          ['/lua/ui/game/gameresult.lua'] = { ScfaResultOf = function(army) return results[army] end },
           ['/lua/ui/dialogs/hotstats.lua'] = hotstats,
           ['/lua/ui/dialogs/score.lua'] = score,
           ['/lua/ui/dialogs/disconnect.lua'] = {
@@ -121,6 +123,23 @@ TEST_F(
   Run("score.scoreScreenActive = true OnServerGameLost('the game is done', false)");
   EXPECT_EQ(Num("return score.opened"), 1.0);
   EXPECT_EQ(Num("return table.getn(dialogs)"), 0.0);
+}
+
+TEST_F(
+  LuaServerGameLost,
+  TheScoreScreenGoesByTheSimsResult
+)
+{
+  // Everybody is out of the game at its end, the winner as well.
+  Run(R"(
+    function GetArmiesTable() return {armiesTable = {{outOfGame = true}}} end
+    hotstats.scoreData = {interval = 10, current = {}, history = {}}
+    function Ends(result, why) results[1] = result OnServerGameLost(why, false) return tostring(score.victory) end
+  )");
+  EXPECT_EQ(Str("return Ends('victory', 'the game is done')"), "true");
+  EXPECT_EQ(Str("return Ends('defeat', 'the game is done')"), "false");
+  EXPECT_EQ(Str("return Ends('draw', 'the game is done')"), "nil");
+  EXPECT_EQ(Str("return Ends('victory', 'stopped by the organiser')"), "true") << "won before it was stopped";
 }
 
 TEST_F(
