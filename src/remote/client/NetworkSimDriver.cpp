@@ -1828,8 +1828,11 @@ namespace scfa::remote::client
         ++mViewsBad;
         return;
       }
-      // While this game loads the server may send everything from the launch again (the link broke): held already.
-      if (!mClientManager.HasLoaded() && mNewestView && view.beat <= *mNewestView) {
+      // While this game loads the server may send everything from the launch again (the link broke), and a carried
+      // player's host the start alone, also once the game has loaded: held already.
+      const bool again = !mStart.TakesView(view.beat);
+      if (again || (!mClientManager.HasLoaded() && mNewestView && view.beat <= *mNewestView)) {
+        scfa::Logf("server driver: the game's start came again; its view (beat %u) is held already", view.beat);
         return;
       }
       mNewestView = view.beat;
@@ -1853,6 +1856,9 @@ namespace scfa::remote::client
       const std::uint8_t* const bytes = reader.Bytes(static_cast<std::size_t>(size));
       if (!reader.Ok()) {
         ++mLuaLanesBad;
+        return;
+      }
+      if (!mStart.TakesLua(beat)) {
         return;
       }
       std::vector<std::uint8_t> lane(bytes, bytes + size);

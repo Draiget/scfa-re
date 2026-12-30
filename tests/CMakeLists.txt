@@ -603,6 +603,7 @@ if(SCFA_SERVER_MODE)
   add_executable(scfa_seat_tests EXCLUDE_FROM_ALL server/SeatTests.cpp server/ControlChannelTests.cpp
     server/ReplayLogTests.cpp server/ArmyBoardTests.cpp server/ListenerLimitTests.cpp server/SaveVoteTests.cpp server/RecoveryTests.cpp
     server/HostedLaunchTests.cpp server/ServerViewsTests.cpp server/StandingGameTests.cpp
+    server/FirstBeatWaitTests.cpp
     ${CMAKE_SOURCE_DIR}/src/server/SeatIntake.cpp ${CMAKE_SOURCE_DIR}/src/server/ArmyBoard.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ObserverListener.cpp ${CMAKE_SOURCE_DIR}/src/server/ControlChannel.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ControlListener.cpp ${CMAKE_SOURCE_DIR}/src/server/RestListener.cpp

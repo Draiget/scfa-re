@@ -33,6 +33,7 @@
 #include "remote/ContentCheck.h"
 #include "remote/SecondHostRule.h"
 #include "remote/client/NetworkSimDriver.h"
+#include "remote/client/SaidToHost.h"
 #include "remote/client/ServerRelayConnector.h"
 #include "remote/net/GameLinks.h"
 #include "remote/net/Datagram.h"
@@ -316,6 +317,7 @@ namespace scfa::remote
       )
       {
         const std::scoped_lock lock(mLock);
+        mSaid.Note(message);
         (void)mLink.SendReliable(message.data(), message.size());
       }
 
@@ -516,6 +518,9 @@ namespace scfa::remote
         }
         if (mReconnecting && state == net::CClientLink::EState::Connected) {
           mReconnecting = false;
+          for (const std::vector<std::uint8_t>& said : mSaid.Messages()) {
+            (void)mLink.SendReliable(said.data(), said.size());
+          }
           scfa::Logf(
             "Server session: back with the server after %.1f s; the next view comes whole",
             static_cast<double>(now - mReconnectFromUs) / 1e6
@@ -569,6 +574,7 @@ namespace scfa::remote
       bool mLinkThread = false;
       bool mReconnecting = false;
       std::uint64_t mReconnectFromUs = 0;
+      client::CSaidToHost mSaid; // issue #720
       // Issue #721.
       net::SEndpoint mHost;
       net::SEndpoint mSecondHost;

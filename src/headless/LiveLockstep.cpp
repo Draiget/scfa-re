@@ -38,6 +38,7 @@
 #include <vector>
 
 #include "scfa/core/utils/Logging.h"
+#include "headless/FirstBeatWait.h"
 #include "headless/ReplayLuaState.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
@@ -1307,13 +1308,6 @@ namespace scfa::headless
     // Every seat starts as a player who was in the game and is away: whoever comes gets the start messages and a
     // whole view then, whether it is this player's from the first beat or another host's that lost its host.
     hosting->net->PrepareRecovery();
-    if (live.options.waitPlayersSeconds > 0.0) {
-      for (const SCarried* const player : served) {
-        if (player == &own || (player->hostUid != player->uid && player->hostClient == live.clientIndex)) {
-          hosting->net->AwaitLoad(player->uid); // LIVE_PlayersLoaded
-        }
-      }
-    }
     if (auto started = hosting->net->Start(); !started) {
       return std::unexpected("--live-host-listen " + live.options.hostListen + ": " + started.error());
     }
@@ -1633,6 +1627,9 @@ namespace scfa::headless
     )
     {
       const std::vector<server::CServerNet::SSeatState> seats = live.hosting->net->Seats();
+      // The players of a running game that this player takes its seat in have loaded long ago.
+      const bool waitOver =
+        live.takesSeat || SecondsSince(live.hosting->since) >= std::max(live.options.waitPlayersSeconds, 0.0);
       for (SCarried& carried : live.carried) {
         if (carried.left) {
           continue;
@@ -1657,10 +1654,12 @@ namespace scfa::headless
         }
         bool playsHere = false;
         bool linked = false;
+        bool absenceCounts = true;
         for (const server::CServerNet::SSeatState& seat : seats) {
           if (seat.uid == carried.uid) {
             playsHere = seat.playsHere;
             linked = seat.joined && !seat.lost && !seat.gone;
+            absenceCounts = AbsenceCounts(seat, live.shownBeat, waitOver);
           }
         }
         // Only on arriving: a link that went quiet still counts as playing here until it times out, and by then the
@@ -1682,7 +1681,9 @@ namespace scfa::headless
           continue;
         }
         // Issue #725: a player on its way to its own seat is not gone.
-        if (linked || live.manager->TakeoverPending(static_cast<moho::CommandSourceId>(carried.source))) {
+        if (
+          linked || !absenceCounts || live.manager->TakeoverPending(static_cast<moho::CommandSourceId>(carried.source))
+        ) {
           carried.lastLinkAt = now;
           continue;
         }
@@ -2047,7 +2048,8 @@ namespace scfa::headless
 
   bool LIVE_PlayersLoaded()
   {
-    if (!sLive || !sLive->hosting || sLive->options.waitPlayersSeconds <= 0.0) {
+    // A player that takes its seat in a running game has no first beat to hold.
+    if (!sLive || !sLive->hosting || sLive->takesSeat || sLive->options.waitPlayersSeconds <= 0.0) {
       return true;
     }
     SLive& live = *sLive;
@@ -2062,9 +2064,9 @@ namespace scfa::headless
     for (const server::CServerNet::SSeatState& seat : seats) {
       bool mine = hosting.ownSeat && seat.uid == live.options.uid;
       for (const SCarried& carried : live.carried) {
-        mine = mine || (carried.uid == seat.uid && carried.hostClient == live.clientIndex);
+        mine = mine || (carried.uid == seat.uid && carried.hostClient == live.clientIndex && !carried.left);
       }
-      if (mine && !seat.loaded && !seat.gone) {
+      if (mine && FirstBeatWaitsFor(seat)) {
         missing += (missing.empty() ? "" : ", ") + std::to_string(seat.uid);
       }
     }
@@ -2075,7 +2077,6 @@ namespace scfa::headless
     }
     if (waited >= live.options.waitPlayersSeconds) {
       Say("LIVE: ready for the first beat without player(s) {}: waited {:.0f} s for them", missing, waited);
-      hosting.net->EndLoadWait();
       std::fflush(stdout);
       return true;
     }

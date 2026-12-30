@@ -33,6 +33,7 @@
 #include "remote/client/ServerLaneMeter.h"
 #include "remote/client/ServerViewClient.h"
 #include "remote/client/ShotLead.h"
+#include "remote/client/StartOnce.h"
 #include "remote/wire/OrdinalTable.h"
 
 // Added in our engine implementation, server mode (plan WP2.8, WP11; research/WP11-network-client-map.md "Session
@@ -351,6 +352,7 @@ namespace scfa::remote::client
     std::deque<SPendingView> mPendingViews;
     std::optional<std::uint32_t> mNewestView;                     // the beat of the last view taken
     std::map<std::uint32_t, std::vector<std::uint8_t>> mEarlyLua; // a `LuaSync` before its view (the pipeline)
+    CStartOnce mStart;
     std::uint64_t mLuaMissing = 0;
     HANDLE mAvailable = nullptr;
     // Plan WP11.5 (#178): the server's beats as they arrive and as the session shows them, for the log's rates; the

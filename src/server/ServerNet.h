@@ -168,16 +168,6 @@ namespace scfa::server
      * map long ago: each seat counts as lost from the start (the reconnect window applies).
      */
     void PrepareRecovery();
-    /**
-     * After `PrepareRecovery`: the game stands at its first beat until this player has loaded it, so it gets everything
-     * from the launch on, as often as it joins before that. Before `Start`.
-     */
-    void AwaitLoad(std::int32_t uid);
-    /** The game begins without those who have not loaded yet: they get a whole view like anyone who comes back. */
-    void EndLoadWait() noexcept
-    {
-      mEndLoadWait.store(true, std::memory_order_relaxed);
-    }
     [[nodiscard]] std::expected<void, std::string> Start();
     /** Stops the thread; no seat is touched after this returns. */
     void Stop();
@@ -271,7 +261,9 @@ namespace scfa::server
       // Issue #720, on a host of carried players: it has a link here and plays from this host's views (not only
       // taking its checks, issue #721).
       bool playsHere = false;
-      bool away = false; // quiet in the lobby
+      bool saysLoaded = false; // issue #720: its game said here that it has loaded (`loaded` also counts a recovery's)
+      bool checksOnly = false; // issue #721: it plays from another host's views and takes only this host's checks
+      bool away = false;       // quiet in the lobby
       std::uint32_t pingMs = 0;
       // Plan WP17.2, WP17.8: the server's verdicts on what the player's game reported ("" until judged): content
       // "same", "differs" or "missing"; UI mods "allowed", "outside" or "missing"; and the UI mods it reported.
@@ -429,17 +421,20 @@ namespace scfa::server
       remote::ISeat* seat = nullptr;
       bool joinedEver = false;
       bool loaded = false;
+      bool saysLoaded = false; // as SSeatState's, on its link now
       bool lost = false;
       bool gone = false;
       // A returning player has lost the frames the next one is encoded against, so it waits for a fresh one (WP14.1).
       bool viewBroken = false;
-      // All that was queued to it until its game has loaded, for a new window after a crash. With `resumeBeats` only
-      // while the game waits for it (`AwaitLoad`): afterwards such a host's game gives a beat for it.
+      // All that was queued to it until its game has loaded, for a new window after a crash (not with `resumeBeats`:
+      // such a host keeps the game's `beginning`, and its game gives a beat for a player who comes later).
       std::vector<std::vector<std::uint8_t>> untilLoaded;
-      bool loadAwaited = false;
       // Issue #721 (`resumeBeats`): the view messages nobody took; a player that just joined and may yet say what it
       // holds (`ResumeViews`); one that wants only the checks (`WatchViews`).
       CViewTail tail;
+      // Issue #720 (`resumeBeats`): every view message until the first beat is played. The game waits for a player who
+      // comes then, so no later beat brings it a whole view: it gets these.
+      CViewTail beginning;
       bool resumeWait = false;
       std::uint64_t resumeWaitSinceUs = 0;
       bool checksOnly = false;
@@ -489,6 +484,14 @@ namespace scfa::server
     void Reopen(std::int32_t uid, SSeat& seat, const std::string& why);
     /** The player's next view goes whole (`TakeReturned`), at a beat that is asked for if the game stands. */
     void SendWholeView(std::int32_t uid);
+    /** Issue #720: whether the first beat has been played (`NoteBeat`); until then the game may wait for players. */
+    [[nodiscard]] bool GameRuns() const noexcept
+    {
+      return mBeat.load(std::memory_order_relaxed) >= 1;
+    }
+    /** Issue #720: a player who came before the first beat gets the game from its start; false until it is built. */
+    [[nodiscard]] bool
+    SendBeginning(std::int32_t uid, SSeat& seat, const std::vector<std::vector<std::uint8_t>>& startMessages);
     void LogLinkStats(std::uint64_t nowUs);
     void Say(std::string line);
     void SendViews();
@@ -509,7 +512,6 @@ namespace scfa::server
     std::map<std::int32_t, SSeat> mSeats;
     std::thread mThread;
     std::atomic<bool> mStop{false};
-    std::atomic<bool> mEndLoadWait{false};
     std::atomic<bool> mNobodyCame{false};
     std::atomic<bool> mEveryoneGone{false};
     std::atomic<std::int32_t> mBeat{-1};

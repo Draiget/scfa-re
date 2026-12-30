@@ -118,7 +118,7 @@ The simulating program writes the game's replay where the game would have writte
 
 Every game also knows a second simulating PC and goes on with it when its own has been silent for `net_ServerFallbackSeconds`.
 
-A simulating program says that it is ready for the first beat once its own game and the players it carries have loaded, or after 180 seconds. The lockstep game starts when every simulating program is ready, so the first beat waits for every player as a P2P game does.
+A simulating program says that it is ready for the first beat once its own game and every player it carries have come to it and said that they have loaded, or after 180 seconds. A player that comes while the game waits gets it from its start. The lockstep game starts when every simulating program is ready, so the first beat waits for every player as a P2P game does.
 
 ## When something ends
 
@@ -127,7 +127,7 @@ A simulating program says that it is ready for the first beat once its own game 
 - A simulating PC's game closes, or crashes where no new window is started: its program ends with the game's process. The game stands for about 10 seconds, until the other simulating PCs put the lost one out (`--live-eject-seconds`, which every game sets to 10 for its simulating program). Then it goes on as when a player quits a P2P game, and the players the lost PC carried go on through another simulating PC. An order given in that gap can be lost.
 - A simulating PC's player leaves the game for the menu, also while it loads: that PC's part ends too, and the players it carried go on through another simulating PC after a short gap (`net_ServerFallbackSeconds`, 3 by default).
 - A simulating PC's game window is minimised or stops answering: its program goes on simulating, so the other players notice nothing. A minimised window keeps taking its views and is up to date when it is shown again.
-- A carried PC's game closes or stays silent for 30 seconds (`--live-carried-gone-seconds`): its army is ended, as a P2P player's is.
+- A carried PC's game closes or stays silent for 30 seconds (`--live-carried-gone-seconds`): its army is ended, as a P2P player's is. Until the first beat no silence counts, as a PC that loads may be slow to come or to answer. When the simulating PC that carried it goes away while it still loads, the game may start without it, and it keeps its army for up to 180 seconds after the start of the program that carries it now.
 
 ### When the window crashes
 
