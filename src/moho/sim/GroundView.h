@@ -3,6 +3,7 @@
 #pragma once
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -264,6 +265,31 @@ namespace moho
 
       return !(static_cast<float>(playableRect.x0) > minX) && !(static_cast<float>(playableRect.z0) > minZ) &&
         !(maxX > static_cast<float>(playableRect.x1)) && !(maxZ > static_cast<float>(playableRect.z1));
+    }
+
+    /// The highest ground around `position` within `distance`, from the coarsest table that covers it.
+    [[nodiscard]] inline float HighestAround(
+      const CHeightField& field,
+      const moho::math::Vector3f& position,
+      const float distance
+    )
+    {
+      if (distance < 1.0f) {
+        return field.GetElevation(position.x, position.z);
+      }
+
+      // Unsigned compare and bit width: 0 for 0, 32 for a negative number.
+      const unsigned int mapTierInput =
+        std::min(static_cast<unsigned int>(field.height - 1), static_cast<unsigned int>(field.width - 1)) - 1u;
+      const int maxMapTier = static_cast<int>(std::bit_width(mapTierInput));
+      const int distanceTierInput = static_cast<int>(std::lrintf(distance * 0.5f));
+      const int distanceTier = static_cast<int>(std::bit_width(static_cast<unsigned int>(distanceTierInput)));
+      const int tier = std::max(std::min(maxMapTier, distanceTier), 1);
+
+      const int sampleX = static_cast<int>(std::lrintf(position.x));
+      const int sampleZ = static_cast<int>(std::lrintf(position.z));
+      return static_cast<float>(field.GetTierBoundsUWord(tier, sampleX >> tier, sampleZ >> tier).max) *
+        kHeightWordScale;
     }
 
     /// The terrain type under a footprint centred on `position`; 1 off the map.

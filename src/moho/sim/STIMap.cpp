@@ -3084,47 +3084,14 @@ namespace moho
     const float lookahead
   ) const
   {
-    const CHeightField* const field = mHeightField.get();
-    if (lookahead < 1.0f) {
-      const float terrainElevation = field->GetElevation(position.x, position.z);
-      if (flyInWater) {
-        return terrainElevation;
-      }
-
-      // Added in our engine implementation: the water level at the position;
-      // -10000 without water.
-      const float waterElevation = GetWaterElevationAt(position.x, position.z);
-      return (waterElevation > terrainElevation) ? waterElevation : terrainElevation;
-    }
-
-    // The smaller extent is picked with an unsigned compare, and each tier is
-    // `bsr + 1` with the destination preset to -1, i.e. the bit width of the
-    // raw 32-bit value (0 for 0, 32 for a negative).
-    const unsigned int mapTierInput =
-      std::min(static_cast<unsigned int>(field->height - 1), static_cast<unsigned int>(field->width - 1)) - 1u;
-    const int maxMapTier = static_cast<int>(std::bit_width(mapTierInput));
-
-    const int lookaheadTierInput = static_cast<int>(std::lrintf(lookahead * 0.5f));
-    const int lookaheadTier = static_cast<int>(std::bit_width(static_cast<unsigned int>(lookaheadTierInput)));
-
-    int sampleTier = std::min(maxMapTier, lookaheadTier);
-    if (sampleTier < 1) {
-      sampleTier = 1;
-    }
-
-    const int sampleX = static_cast<int>(std::lrintf(position.x));
-    const int sampleZ = static_cast<int>(std::lrintf(position.z));
-    const SMinMax<std::uint16_t> tierBounds =
-      field->GetTierBoundsUWord(sampleTier, sampleX >> sampleTier, sampleZ >> sampleTier);
-    const float terrainTierMax = static_cast<float>(tierBounds.max) * kHeightWordScale;
-
+    const float terrain = ground::HighestAround(*mHeightField, position, lookahead);
     if (flyInWater) {
-      return terrainTierMax;
+      return terrain;
     }
 
-    const float waterElevation =
-      GetWaterElevationAt(position.x, position.z); // Added in our engine implementation: per position
-    return (waterElevation > terrainTierMax) ? waterElevation : terrainTierMax;
+    // Added in our engine implementation: the water level at the position; -10000 without water.
+    const float waterElevation = GetWaterElevationAt(position.x, position.z);
+    return (waterElevation > terrain) ? waterElevation : terrain;
   }
 
   /**
