@@ -16,6 +16,7 @@ add_executable(scfa_core_tests EXCLUDE_FROM_ALL
   ProbeWatchTests.cpp
   DiskWatchTests.cpp
   ResourceManagerTests.cpp
+  FreezeWatchTests.cpp # before the crash report's: after a fatal report the writer refuses every other
   CrashReportTests.cpp
   CommandLineRedactTests.cpp
   CrashUploadTests.cpp

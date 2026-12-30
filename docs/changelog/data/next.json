@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "bb5af257363447b1d6b34788dea2178619aec501",
+  "commit": "1ac747d442a1a8c4da395706ba0088969907976a",
   "areas": [
     {
       "name": "Speed",
@@ -918,6 +918,13 @@
           "text": "`IssueBlueprintCommand` gives an error for more than 10,000 orders in one call instead of freezing the game.",
           "commits": [
             "27c362109"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "`dbg_FreezeReportSeconds` sets after how many seconds a frozen window gets a report, 10 by default, 0 for none.",
+          "commits": [
+            "1ac747d44"
           ]
         }
       ]
