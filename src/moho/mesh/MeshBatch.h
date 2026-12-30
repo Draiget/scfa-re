@@ -16,6 +16,7 @@ namespace scfa::gal
   class IndexBuffer;
   class VertexBuffer;
   class VertexFormat;
+  struct MeshVertex;
 } // namespace scfa::gal
 
 namespace moho
@@ -23,6 +24,7 @@ namespace moho
   class MeshInstance;
   class MeshLOD;
   class RScmResource;
+  struct SkinPaletteEntry;
 
   /**
    * Base mesh batch interface/state shared by software/hardware batch implementations.
@@ -174,6 +176,13 @@ namespace moho
     /** Empties the texture down to its identity block, for a new batch map. */
     static void BeginBonePalettes();
 
+    /** ren_MeshParallelRecords: whether `PrepareBonePalettes` wants every bucket, not only the skinned ones. */
+    [[nodiscard]] static bool PreparesRecords();
+
+    /** One instance's part of that, on a worker: its bones, and its vertex record where `boneBase` says they are. */
+    void WriteBones(const MeshInstance& instance, SkinPaletteEntry* texels) const;
+    void FormatPlaced(const MeshInstance& instance, std::uint8_t dissolve, std::uint8_t* record) const;
+
     /** Writes the bones of every posed instance of one skinned bucket. */
     void PrepareBonePalettes(const fa::vector<MeshInstance*>& instances);
 
@@ -200,6 +209,10 @@ namespace moho
      * for a skinned batch reading the bone palette texture, the device's primitive cap.
      */
     [[nodiscard]] std::int32_t InstanceCap(bool boneTexture) const;
+
+    /** The parts of an instance's vertex record that don't depend on its bones, and an unskinned one's transform. */
+    void StageLook(const MeshInstance& instance, std::uint8_t dissolve, scfa::gal::MeshVertex& staging) const;
+    static void StagePlace(const MeshInstance& instance, scfa::gal::MeshVertex& staging);
 
     /**
      * Releases every GPU-resource handle this batch owns - the base batch's index buffer and vertex declaration
