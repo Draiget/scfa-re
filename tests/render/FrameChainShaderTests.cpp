@@ -5,8 +5,8 @@
 // compared. ren_SkySimRows, ren_CloudsSkipEmpty, ren_CloudsQuads, ren_AtmospherePack, ren_AtmosphereQuads,
 // ren_AtmosphereSunTiles, ren_AtmosphereLean, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles,
 // ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies,
-// ren_GrassFrameDirect, ren_GrassBladeIndices, ren_ShadingRate, ren_FxaaQuads, ren_AoEveryOther, ren_AoOpenTiles, and
-// what ren_AoProbe measures with.
+// ren_GrassFrameDirect, ren_GrassBladeIndices, ren_GrassCarpetTiles, ren_ShadingRate, ren_FxaaQuads, ren_AoEveryOther,
+// ren_AoOpenTiles, and what ren_AoProbe measures with.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -3740,6 +3740,90 @@ TEST(
     }
   }
   EXPECT_GE(cut, 4);
+}
+
+// Drawn in the tiles that hold some carpet, the meadow past the tufts is the one drawn over the whole of its part: with
+// the ground's colour kept and read, over the map's layers, over ground white with snow, and without layers.
+TEST(
+  GrassCarpetTiles,
+  SamePicture
+)
+{
+  Gpu& gpu = TheGpu();
+  const std::vector<Colour> lit = Filled({0.5f, 0.5f, 0.5f, 0.0f});
+  const std::size_t blocks = static_cast<std::size_t>((kWidth + 1) / 2) * ((kHeight + 1) / 2);
+  const int across = (kWidth + 15) / 16;
+  // what an earlier frame left: carpet everywhere and every tile marked
+  const std::vector<std::uint32_t> old(
+    blocks * 2U + static_cast<std::size_t>(across * ((kHeight + 15) / 16)), 0x3F20C0FFU
+  );
+  std::vector<Colour> snowy = GroundPicture();
+  for (int y = 0; y < kTargetHeight; ++y) {
+    for (int x = 0; x < kTargetWidth; ++x) {
+      if ((x / 41 + y / 37) % 3 != 0) {
+        snowy[static_cast<std::size_t>(y * kTargetWidth + x)] = {0.9f, 0.91f, 0.92f, 0.0f};
+      }
+    }
+  }
+  std::size_t empty = 0;
+  std::size_t shown = 0;
+  for (const std::vector<Colour>& picture : {GroundPicture(), snowy}) {
+    const ComPtr<ID3D11ShaderResourceView> frame = gpu.MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, 16U, picture.data());
+    for (const int kind : {0, 1, 2}) { // layers with the colour kept, layers with it read, no layers
+      for (const GrassScene& scene : kGrassScenes) {
+        const GrassView view(scene, kind != 2);
+        const GrassInputs inputs(view);
+        const float lowest = static_cast<float>(std::ranges::min(FieldHeights())) / 128.0f;
+        const moho::GrassCarpetCut part = moho::GrassCarpetFarPart(
+          &view.fromClip.m[0][0], scene.eye[1], std::max(lowest, kFieldWater), view.carpetFrom, kWidth, kHeight
+        );
+        if (part.last == 0) {
+          continue;
+        }
+        const int down = moho::GrassCarpetBlockRows(part.last, kHeight);
+        const auto run = [&](const bool tiles) {
+          const Buffer carpet = gpu.MakeBuffer(4U, old.size(), old.data());
+          Bindings bindings;
+          bindings.constants = view.constants;
+          bindings.constants[GrassView::kLook + 1U] = 0.7f;
+          bindings.constants[GrassView::kGrid] = kind == 0 ? 1.0f : 0.0f;
+          bindings.constants[GrassView::kGrid + 1U] = static_cast<float>(part.rows);
+          bindings.constants.insert(bindings.constants.end(), &part.without[0][0], &part.without[0][0] + 64);
+          bindings.writes[0] = carpet.write.Get();
+          inputs.Bind(bindings, frame.Get());
+          if (kind == 0) {
+            gpu.Dispatch(kGrass, "GrassCarpetGroundCS", bindings, (kWidth + 1) / 2, down);
+          }
+          gpu.Dispatch(kGrass, tiles ? "GrassCarpetTilesCS" : "GrassCarpetCS", bindings, (kWidth + 1) / 2, down);
+          const int rows = (down + 7) / 8;
+          if (tiles) {
+            const std::vector<std::uint32_t> made = gpu.Read<std::uint32_t>(carpet);
+            const auto marks = made.begin() + static_cast<std::ptrdiff_t>(blocks * 2U);
+            empty += static_cast<std::size_t>(std::count(marks, marks + across * rows, 0U));
+          }
+          Bindings draw;
+          draw.constants = bindings.constants;
+          draw.reads[0] = carpet.read.Get();
+          draw.vertices = tiles ? static_cast<UINT>(across * rows) * 6U : moho::GrassCarpetCut::kBands * 12U;
+          return gpu.Draw(
+            kGrass, tiles ? "GrassCarpetTilesVS" : "GrassCarpetVS", "GrassCarpetPS", draw, lit, Blend::Multiply
+          );
+        };
+        const std::vector<Colour> before = run(false);
+        const std::vector<Colour> after = run(true);
+        ASSERT_EQ(before.size(), after.size());
+        float worst = 0.0f;
+        for (std::size_t i = 0; i < before.size(); ++i) {
+          worst = std::max(worst, Difference(before[i], after[i]));
+          shown += Difference(before[i], lit[i]) > 0.0f ? 1U : 0U;
+        }
+        EXPECT_LE(worst * 255.0f, 0.5f) << "eye " << scene.eye[1] << ", pitch " << scene.pitch << ", kind " << kind;
+      }
+    }
+  }
+  std::printf("%zu tiles without carpet, %zu pixels of meadow\n", empty, shown);
+  EXPECT_GT(empty, 100U);
+  EXPECT_GT(shown, 1000U);
 }
 
 // The marks of the decals are the same from the target itself, whatever light it holds, as from its copy in 8 bits.

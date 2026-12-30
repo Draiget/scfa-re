@@ -7035,6 +7035,19 @@
   },
   {
    "names": [
+    "ren_GrassCarpetTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_GrassCarpet` is drawn only in the tiles of 16x16 pixels that hold some of it, and ground white with snow is told by its colour before its height and the map's layers are read; 0 draws every pixel far enough and reads the ground under all of them. The picture is the same",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_GrassCullView"
    ],
    "kind": "console variable",

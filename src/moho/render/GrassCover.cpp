@@ -69,6 +69,7 @@ namespace moho
   int ren_GrassCarpetFar = 1;
   int ren_GrassCullView = 1;
   int ren_GrassBladeIndices = 1;
+  int ren_GrassCarpetTiles = 1;
 
   namespace
   {
@@ -162,6 +163,12 @@ namespace moho
       "ren_Grass: each corner of a blade of grass is worked out once (1, the default); 0 once for every triangle that "
       "meets there. The same picture.",
       &ren_GrassBladeIndices
+    );
+    TConVar<int> gTConVar_ren_GrassCarpetTiles(
+      "ren_GrassCarpetTiles",
+      "ren_GrassCarpet: only the tiles of 16x16 pixels with some carpet in them are drawn, and ground white with snow "
+      "is told by its colour before the map is read (1, the default); 0 every pixel far enough. The same picture.",
+      &ren_GrassCarpetTiles
     );
 
     constexpr std::uint32_t kMaxRings = 8U;
@@ -332,6 +339,9 @@ namespace moho
         compute.name = "GrassCarpetGround";
         compute.computeEntry = "GrassCarpetGroundCS";
         mCarpetGround = device->CreateGpuProgram(compute);
+        compute.name = "GrassCarpetTiles";
+        compute.computeEntry = "GrassCarpetTilesCS";
+        mCarpetTiles = device->CreateGpuProgram(compute);
 
         scfa::gal::GpuProgramDesc draw{};
         draw.name = "Grass";
@@ -396,6 +406,9 @@ namespace moho
         carpet.depthWrite = false;
         carpet.cullBackFaces = false;
         mCarpetDraw = device->CreateGpuProgram(carpet);
+        carpet.name = "GrassCarpetTilesDraw";
+        carpet.vertexEntry = "GrassCarpetTilesVS";
+        mCarpetTilesDraw = device->CreateGpuProgram(carpet);
 
         scfa::gal::GpuBufferDesc args{};
         args.name = "GrassDrawArgs";
@@ -987,9 +1000,11 @@ namespace moho
       carpetCut = GrassCarpetFarPart(&constants.inverseViewProjection.r[0].x, eyeY, lowest, from, width, height);
       carpetHere = carpetCut.last > 0;
     }
-    // a tint and a depth per 2x2 pixels
+    const bool carpetTiles = ren_GrassCarpetTiles > 0 && mCarpetTiles != nullptr && mCarpetTilesDraw != nullptr;
+    // a tint and a depth per 2x2 pixels, then a mark per 16x16
     const std::uint32_t carpetBlocks =
-      ((static_cast<std::uint32_t>(width) + 1U) / 2U) * ((static_cast<std::uint32_t>(height) + 1U) / 2U) * 2U;
+      ((static_cast<std::uint32_t>(width) + 1U) / 2U) * ((static_cast<std::uint32_t>(height) + 1U) / 2U) * 2U +
+      ((static_cast<std::uint32_t>(width) + 15U) / 16U) * ((static_cast<std::uint32_t>(height) + 15U) / 16U);
     if (carpetHere && (mCarpet == nullptr || mCarpetCapacity < carpetBlocks)) {
       scfa::gal::GpuBufferDesc desc{};
       desc.name = "GrassCarpet";
@@ -1002,7 +1017,7 @@ namespace moho
     }
     scfa::gal::GpuDispatch carpet{};
     if (carpetHere) {
-      carpet.program = mCarpetProgram.get();
+      carpet.program = carpetTiles ? mCarpetTiles.get() : mCarpetProgram.get();
       carpet.bindings.constants = &constants;
       carpet.bindings.constantBytes = sizeof(constants);
       carpet.bindings.writeBuffers[0] = mCarpet.get();
@@ -1162,11 +1177,11 @@ namespace moho
     mDevice->DispatchGpuProgram(carpet);
 
     scfa::gal::GpuDrawCall apply{};
-    apply.program = mCarpetDraw.get();
+    apply.program = carpetTiles ? mCarpetTilesDraw.get() : mCarpetDraw.get();
     apply.bindings.constants = &constants;
     apply.bindings.constantBytes = sizeof(constants);
     apply.bindings.readBuffers[0] = mCarpet.get();
-    apply.vertexCountPerInstance = GrassCarpetCut::kBands * 12U;
+    apply.vertexCountPerInstance = carpetTiles ? carpet.groupsX * carpet.groupsY * 6U : GrassCarpetCut::kBands * 12U;
     apply.instanceCount = 1U;
     mDevice->DrawGpuProgram(apply);
   }

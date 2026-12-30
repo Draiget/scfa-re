@@ -121,6 +121,8 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mCarpetProgram; // the meadow past the tufts: a factor per pixel
     std::shared_ptr<scfa::gal::GpuProgram> mCarpetGround;  // what it needs of the ground under the tufts
     std::shared_ptr<scfa::gal::GpuProgram> mCarpetDraw;    // multiplies the frame by it
+    std::shared_ptr<scfa::gal::GpuProgram> mCarpetTiles;   // both again for ren_GrassCarpetTiles
+    std::shared_ptr<scfa::gal::GpuProgram> mCarpetTilesDraw;
     std::shared_ptr<scfa::gal::GpuBuffer> mCarpet;
     std::uint32_t mCarpetCapacity = 0U;
     std::shared_ptr<scfa::gal::GpuBuffer> mMask;
