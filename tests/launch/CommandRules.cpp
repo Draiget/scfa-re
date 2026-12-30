@@ -2093,8 +2093,8 @@ namespace
     plant(client, "", "\nscfa_build_once(scfa_mesa_build NAME mesa)\n", "no row for `scfa_mesa_build`");
     plant(
       client,
+      "if(SCFA_PLATFORM_MACOS OR SCFA_PLATFORM_ANDROID)\n  set(_scfa_ffmpeg_prefix",
       "if(SCFA_PLATFORM_MACOS)\n  set(_scfa_ffmpeg_prefix",
-      "if(TRUE)\n  set(_scfa_ffmpeg_prefix",
       "FFmpeg on Android ARM64"
     );
     plant(client, "  scfa_launcher_for_make(_scfa_ffmpeg", "  scfa_no_launcher(_scfa_ffmpeg", "FFmpeg on Linux x64");
