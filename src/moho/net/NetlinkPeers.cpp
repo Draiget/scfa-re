@@ -171,6 +171,15 @@ namespace moho
         NETTRAY_Start(); // issue #321
       }
 
+      [[nodiscard]] std::optional<SNativeNetSetup> Setup()
+      {
+        std::lock_guard lock(mMutex);
+        if (!mNative) {
+          return std::nullopt;
+        }
+        return SNativeNetSetup{mIceServersText, mBindAddress, mForceRelay};
+      }
+
       [[nodiscard]] bool IsNative()
       {
         std::lock_guard lock(mMutex);
@@ -325,19 +334,14 @@ namespace moho
           scfa::Logf("NETLINK: bad IceServers (%s)", parsed.error().c_str());
           return;
         }
-        const nl::JsonValue* list = &*parsed;
-        if (parsed->IsObject()) {
-          list = parsed->Find("servers");
-          if (list == nullptr) {
-            list = parsed->Find("iceServers");
-          }
-        }
-        if (list == nullptr || !list->IsArray()) {
+        const nl::JsonValue* const list = nl::IceServerList(*parsed);
+        if (list == nullptr) {
           scfa::Logf("NETLINK: IceServers holds no server list");
           return;
         }
         std::lock_guard lock(mMutex);
         mIceServers = nl::ParseIceServers(*list);
+        mIceServersText = json;
         scfa::Logf("NETLINK: %d ICE server addresses for new links", static_cast<int>(mIceServers.size()));
       }
 
@@ -623,6 +627,7 @@ namespace moho
       std::weak_ptr<CLauncherLink> mLauncherLink;
       std::int64_t mLocalId = 0;
       std::vector<nl::IceServer> mIceServers;
+      std::string mIceServersText; // as the launcher sent them
       bool mForceRelay = false;
       std::string mBindAddress;
       int mDuplicateGapMs = -1;
@@ -724,6 +729,11 @@ namespace moho
   )
   {
     Links().HostOnSteam(steam);
+  }
+
+  std::optional<SNativeNetSetup> NATIVENET_GetSetup()
+  {
+    return Links().Setup();
   }
 
   void NATIVENET_Start()

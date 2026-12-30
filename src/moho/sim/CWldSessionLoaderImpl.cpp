@@ -17,6 +17,7 @@
 #include "scfa/core/utils/Global.h"
 #include "lua/LuaGcIncremental.h"
 #include "lua/LuaObject.h"
+#include "lua/LuaScriptWatch.h"
 #include "moho/console/CConCommand.h"
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
@@ -316,6 +317,7 @@ namespace moho
           AdvanceLoadingProgress(loadControl); // the abort point, for a game that quits while it waits
           std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
+        const lua::script_watch::LoadingScope watched(scenario->mState->m_state); // ui_ScriptSeconds
         (void)SCR_LuaDoScript(scenario->mState, "/lua/SessionInit.lua", nullptr);
       }
       AdvanceLoadingProgress(loadControl);

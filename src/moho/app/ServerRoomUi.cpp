@@ -156,6 +156,11 @@ namespace
 
     void PullTask();
 
+    [[nodiscard]] bool Launched() const noexcept
+    {
+      return mLaunched;
+    }
+
   private:
     /** SCFA_SERVER_TEST_LOBBY (a test hook, unset for players): the lobby and the game played unattended. */
     void TestLobby();
@@ -580,6 +585,11 @@ bool moho::SERVERROOM_StartForLauncher()
 {
   sInGameLauncherOwns = true;
   return SERVERROOM_Start();
+}
+
+bool moho::SERVERROOM_Launched()
+{
+  return sLobbyTask != nullptr && sLobbyTask->Launched();
 }
 
 void moho::SERVERROOM_End()

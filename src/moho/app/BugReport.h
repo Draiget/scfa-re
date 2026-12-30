@@ -42,8 +42,9 @@ namespace moho
   };
 
   /**
-   * @brief The files to attach, the most useful first: the newest crash reports with their dumps (two weeks), this
-   * run's log file and the ones beside it that share its first name (three days), and the diagnostics log.
+   * @brief The files to attach, the most useful first: the newest crash reports with their dumps and the
+   * newest reports of a frozen window (two weeks), this run's log file and the ones beside it that share its first name
+   * (three days), and the diagnostics log.
    *
    * @param programFolder where crash reports and scfa_diag.log are
    * @param logFile this run's /log file, or empty

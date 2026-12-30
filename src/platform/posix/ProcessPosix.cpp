@@ -323,7 +323,8 @@ namespace platform::process
     const std::string& program,
     const std::vector<std::string>& args,
     const std::string& workingFolder,
-    const std::string& logFile
+    const std::string& logFile,
+    const bool // it ends with this program in any case (kMayOutlive)
   )
   {
 #if SCFA_PLATFORM_ANDROID // an app starts no programs (Launch)

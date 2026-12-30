@@ -1767,7 +1767,12 @@ namespace moho
     LuaPlus::LuaStackObject newCurveLengthArg(state, 3);
     const float newCurveLength = newCurveLengthArg.GetNumber();
 
-    SEfxCurve curve = *effect->GetCurveParam(curveParamIndex);
+    const SEfxCurve* const current = effect->GetCurveParam(curveParamIndex);
+    if (current == nullptr) { // a beam or a trail has no curves
+      effect->mLuaObj.PushStack(state);
+      return 1;
+    }
+    SEfxCurve curve = *current;
     const float oldCurveLength = curve.mBoundsMax.x - curve.mBoundsMin.x;
     const float xScale = (newCurveLength - 0.0f) / oldCurveLength;
     for (moho::math::Vector3f* key = curve.mKeys.begin(); key != curve.mKeys.end(); ++key) {

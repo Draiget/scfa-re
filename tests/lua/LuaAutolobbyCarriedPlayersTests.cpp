@@ -33,7 +33,7 @@ namespace
     void SetUp() override
     {
       // The engine's lobby methods are C functions, which this Lua's `type` names 'cfunction': the stand-ins are too.
-      for (const char* const name : {"GetCarryPlan", "SetCarriedPlayers"}) {
+      for (const char* const name : {"GetCarryPlan", "SetCarriedPlayers", "SetOwnPrograms"}) {
         lua_pushstring(L(), (std::string("Fake") + name).c_str());
         lua_pushcclosure(L(), &Forward, 1);
         lua_setglobal(L(), (std::string("Native") + name).c_str());
@@ -52,12 +52,15 @@ namespace
           table.insert(calls, 'choice')
           table.insert(told, on)
         end
+        toldOwn = {}
+        function FakeSetOwnPrograms(self, on) table.insert(toldOwn, on) end
         AutolobbyCommunications = {
           LaunchFailed = function(self, reason) fafTold = reason end,
           CreateLaunchStatus = function() return 'Ready' end,
           Hosting = function() table.insert(calls, 'hosting') end,
           GetCarryPlan = NativeGetCarryPlan,
           SetCarriedPlayers = NativeSetCarriedPlayers,
+          SetOwnPrograms = NativeSetOwnPrograms,
         }
         AutolobbyEngineStrings = {}
         screen = { ConnectionMatrix = {} }
@@ -114,6 +117,18 @@ namespace
     Run("Lobby({ ScfaCarriedPlayers = 'Off' }):Hosting()");
     EXPECT_TRUE(Bool("return told[3] == false"));
     EXPECT_EQ(Num("return table.getn(told)"), 3.0);
+  }
+
+  TEST_F(
+    LuaAutolobbyCarriedPlayers,
+    TheMatchsOptionTurnsCrashProtectionOn
+  )
+  {
+    Run("Lobby({ ScfaOwnPrograms = 'On' }):Hosting()");
+    EXPECT_TRUE(Bool("return toldOwn[1] == true and told[1] == false"));
+    Run("Lobby({ ScfaOwnPrograms = 'Off' }):Hosting()");
+    Run("Lobby({}):Hosting()");
+    EXPECT_TRUE(Bool("return toldOwn[2] == false and toldOwn[3] == false"));
   }
 
   TEST_F(

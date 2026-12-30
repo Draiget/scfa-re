@@ -27,7 +27,7 @@ function(scfa_checkout_digest out)
   endif()
   # A name as it is, not quoted.
   set(files -c core.quotePath=off ls-files)
-  set(untracked ${files} --others --exclude-standard --exclude=.DS_Store --exclude=/scfa_crash_*)
+  set(untracked ${files} --others --exclude-standard --exclude=.DS_Store --exclude=/scfa_crash_* --exclude=/scfa_freeze_*)
   scfa_ask_git(status1 tracked ${files})
   scfa_ask_git(status2 new ${untracked})
   scfa_ask_git(status3 deleted ${files} -d)

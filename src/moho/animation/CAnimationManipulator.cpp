@@ -1051,8 +1051,9 @@ namespace moho
       // A directional animation runs backwards while the goal unit moves
       // against its own facing.
       float rate = manipulator.mRate;
-      if (manipulator.mDirectionalAnim) {
-        Unit* const unit = manipulator.mGoal.GetObjectPtr();
+      if (
+        Unit* const unit = manipulator.mDirectionalAnim ? manipulator.mGoal.GetObjectPtr() : nullptr; unit != nullptr
+      ) {
         // Added in our engine implementation (sim_ParallelPose): inside a queued pose job, the inputs
         // copied at queue time.
         const SPoseJobInputs* const jobInputs = POSE_JobInputsFor(unit);

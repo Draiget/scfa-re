@@ -30,6 +30,7 @@
 
 #include "scfa/core/containers/String.h"
 #include "scfa/core/diagnostics/FrameSampler.h"
+#include "scfa/core/diagnostics/FreezeWatch.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
@@ -39,6 +40,7 @@
 #include "scfa/gal/backends/d3d12/DeviceD3D12.h"
 #endif
 #include "moho/audio/AudioEngine.h"
+#include "lua/LuaScriptWatch.h"
 #include "moho/lua/ScriptChunkCache.h"
 #include "moho/render/d3d/CD3DFont.h"
 #include "moho/console/CConCommand.h"
@@ -1502,6 +1504,14 @@ namespace
     "stack and written to <dump>.<phase>.folded when it changes.",
     &scfa::diag::dbg_FrameSamplerPhase
   );
+
+  // Added in our engine implementation (FreezeWatch.h).
+  moho::TConVar<int> gTConVar_dbg_FreezeReportSeconds(
+    "dbg_FreezeReportSeconds",
+    "Windows: when the window doesn't respond for so many seconds in a match, what every thread does is written to "
+    "scfa_freeze_<time>.txt beside the exe; 0 turns it off.",
+    &scfa::diag::dbg_FreezeReportSeconds
+  );
 } // namespace
 
 /**
@@ -1589,6 +1599,9 @@ bool CScApp::Init()
   // with the real Lua one. Run it any later and those early imports get the
   // stub: SCR_Import hands back a boolean and the callers fail with
   // "index expected but got boolean".
+  // Added in our engine implementation (ui_ScriptSeconds): an interface script that never comes back is ended.
+  lua::script_watch::WatchThisThread();
+  lua::script_watch::Watch(moho::USER_GetLuaState()->m_state);
   (void)moho::SCR_LuaDoScript(moho::USER_GetLuaState(), "/lua/userInit.lua", nullptr);
 
   moho::USER_EnsureDocumentDirectories();
@@ -1769,6 +1782,12 @@ void CScApp::Main()
   PublishAllocatorHeapStats();
   UpdateAddressSpaceMonitor();
   moho::WIN_SetMainWindow(supcomFrame);
+  // Added in our engine implementation (dbg_FreezeReportSeconds)
+  scfa::diag::StartFreezeWatch();
+  scfa::diag::FreezeWatchFrame(
+    supcomFrame != nullptr ? reinterpret_cast<void*>(static_cast<std::uintptr_t>(supcomFrame->GetHandle())) : nullptr,
+    moho::WLD_GetActiveSession() != nullptr
+  );
 
   moho::ISTIDriver* const simDriver = moho::WLD_GetDriver();
   if (simDriver != nullptr) {
@@ -2010,6 +2029,7 @@ void CScApp::Destroy()
     scfa::Warnf("could not restore the screensaver");
   }
   SpeedKeeper().Stop(std::chrono::milliseconds(250)); // Added in our engine implementation (issue #931)
+  scfa::diag::StopFreezeWatch();                      // Added in our engine implementation (dbg_FreezeReportSeconds)
 
   // Added in our engine implementation (issue #779): the sim-speed probe's sim uses the loader, the sim's worker pool
   // and the preferences, which go below or with the statics after this.
