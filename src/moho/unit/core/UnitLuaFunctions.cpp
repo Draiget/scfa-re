@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/sim/FafGameVersion.h"
 #include "moho/unit/core/UnitLuaPrivate.h"
+#include "legacy/math/X87Math.h"
 #include "moho/effects/rendering/EffectOps.h"
 #include <utility>
 #include "moho/sim/SimSharedField.h"
@@ -346,7 +347,7 @@ int moho::cfunc_UnitKillManipulatorsL(
       boneIndexArg.TypeError("integer");
     }
 
-    const int boneIndex = static_cast<int>(lua_tonumber(rawState, 2));
+    const int boneIndex = fa::TruncateToInt(lua_tonumber(rawState, 2));
     unit->AniActor->KillManipulatorByBoneIndex(boneIndex);
     return 0;
   }
@@ -1573,7 +1574,7 @@ namespace moho
     if (lua_type(rawState, 2) != LUA_TNUMBER) {
       armyArg.TypeError("integer");
     }
-    const int armyIndex = static_cast<int>(lua_tonumber(rawState, 2));
+    const int armyIndex = fa::TruncateToInt(lua_tonumber(rawState, 2));
     const int armyCount = static_cast<int>(sim->mArmiesList.size());
     if (armyIndex < 1 || armyIndex > armyCount) {
       LuaPlus::LuaState::Error(state, "Bad army index; needs to be >= 1 and < %d but got %d.", armyCount, armyIndex);
@@ -1693,7 +1694,7 @@ namespace moho
     if (lua_type(rawState, 2) != LUA_TNUMBER) {
       armyArg.TypeError("integer");
     }
-    const int armyIndex = static_cast<int>(lua_tonumber(rawState, 2));
+    const int armyIndex = fa::TruncateToInt(lua_tonumber(rawState, 2));
     const int armyCount = static_cast<int>(sim->mArmiesList.size());
     if (armyIndex < 1 || armyIndex > armyCount) {
       LuaPlus::LuaState::Error(state, "Bad army index; needs to be >= 1 and < %d but got %d.", armyCount, armyIndex);

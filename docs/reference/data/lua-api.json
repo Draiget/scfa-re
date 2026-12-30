@@ -19942,6 +19942,25 @@
   {
    "state": "user",
    "class": null,
+   "name": "Griff_Attack",
+   "help": "Griff_Attack(line, targets) - what a route along these world places (x and z of each, from where it began to its end under the cursor) attacks: how many of its waypoints are walked, how many targets, whose x, y, z come into targets, and whether an attack-move to its end follows; nothing where it goes as drawn",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "line"
+    },
+    {
+     "name": "targets"
+    }
+   ],
+   "returns": [],
+   "signature": "help",
+   "file": "src/moho/ui/Griff.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "Griff_Box",
    "help": "Griff_Box(count, middleX, middleY, left, top, right, bottom, viewLeft, viewTop, viewRight, viewBottom) - the selection's units on the screen, for Griff's handle, and the map's view; count 0: nothing is selected",
    "origin": "scfa-re",

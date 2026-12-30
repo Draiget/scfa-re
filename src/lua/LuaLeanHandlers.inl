@@ -136,8 +136,7 @@ SCFA_LEAN_OP(
     ReportMissingUpvalue(*cl, pc - 1, true);
     SCFA_LEAN_NEXT();
   }
-  *cl->upvals[upIndex]->v = *ra;
-  LuaGcBarrierValue(L, valtogco(cl->upvals[upIndex]), *ra); // Added in our engine implementation
+  LuaSetUpvalue(L, cl->upvals[upIndex], *ra);
 }
 SCFA_LEAN_NEXT();
 SCFA_LEAN_END
@@ -802,7 +801,8 @@ SCFA_LEAN_OP(
   for (int up = 0; up < nups; ++up, ++pc) {
     const int index = LuaGetArgB(*pc);
     closure->l.upvals[up] = (LuaGetOpcode(*pc) == kOpGetUpval) ? cl->upvals[index] : luaF_findupval(L, base + index);
-    LuaGcBarrierObject(L, valtogco(closure), valtogco(closure->l.upvals[up])); // Added in our engine implementation
+    // Added in our engine implementation
+    LuaGcBarrierNewFunction(L, valtogco(closure), valtogco(closure->l.upvals[up]));
   }
 
   ra->tt = static_cast<int>(closure->l.tt);

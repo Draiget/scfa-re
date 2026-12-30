@@ -1012,6 +1012,39 @@ namespace
 
   TEST(
     ScfaTextArchive,
+    NumbersThatEachLibraryReadsInItsOwnWay
+  )
+  {
+    ReadText("5000000000 7", [](scfa::ReadArchive& archive) {
+      long value = 0;
+      archive.ReadLong(&value);
+      EXPECT_EQ(value, (std::numeric_limits<std::int32_t>::max)()); // a long has 32 bits here (issue #1087)
+    });
+    ReadText("5000000000", [](scfa::ReadArchive& archive) {
+      unsigned long value = 0;
+      archive.ReadULong(&value);
+      EXPECT_EQ(value, (std::numeric_limits<std::uint32_t>::max)());
+    });
+    ReadText("1.#INF inf -inf nothing 2.5", [](scfa::ReadArchive& archive) {
+      const float infinity = std::numeric_limits<float>::infinity();
+      for (const float right : {infinity, infinity, -infinity, 0.0f, 2.5f, 2.5f}) { // the last: the archive has ended
+        static float value = 0.0f;
+        archive.ReadFloat(&value);
+        EXPECT_EQ(value, right);
+      }
+    });
+    EXPECT_EQ(
+      WriteText([](scfa::WriteArchive& archive) {
+      archive.WriteFloat(-std::numeric_limits<float>::infinity());
+      archive.WriteFloat(1234567.0f);
+      archive.WriteFloat(-0.0f);
+    }),
+      "-inf 1.23457e+06 -0 "
+    );
+  }
+
+  TEST(
+    ScfaTextArchive,
     StringsAreQuotedAndEscaped
   )
   {

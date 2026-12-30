@@ -44,17 +44,17 @@ namespace fa
    * over their hash; integral keys reach it through `hash_compare` after the `_HASH_SEED` XOR.
    */
   [[nodiscard]] inline std::size_t hash_value(
-    long key
+    const std::int32_t key
   ) noexcept
   {
     // `ldiv`'s quotient and remainder are by definition `key / 127773` and `key % 127773` (both
     // truncating, C99 section 7.20.6.2); written out, the compiler turns the constant division into a
     // multiply instead of a library call on every hash.
-    const long quot = key / 127773L;
-    const long rem = key % 127773L;
-    long scrambled = 16807L * rem - 2836L * quot;
+    const std::int32_t quot = key / 127773;
+    const std::int32_t rem = key % 127773;
+    std::int32_t scrambled = 16807 * rem - 2836 * quot;
     if (scrambled < 0) {
-      scrambled += 2147483647L;
+      scrambled += 2147483647;
     }
     return static_cast<std::size_t>(scrambled);
   }
@@ -101,12 +101,12 @@ namespace fa
      * GUARDED(sim-parity): a key gets the hash of a 32-bit long.
      * - **Place:**
      *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/types-and-layout.md#hash-of-a-whole-number
-     * - **Differs:** long has 64 bits on Linux, macOS and Android, so a whole number gets another hash there, and a
-     *   walk another order.
+     * - **Differs:** long has 64 bits on Linux, macOS and Android, so a whole number would get another hash there, and
+     * a walk another order.
      * - **Right:** the hash of 32 bits.
-     * - **Use:** a key whose own hash_value goes through std::int32_t, as SOCellPos.
-     * - **Never:** a whole number as the key of a map that the simulation walks.
-     * - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
+     * - **Use:** fa::hash_value, which takes a std::int32_t.
+     * - **Never:** a hash of a long or of std::size_t.
+     * - **Test:** FaHashValue.AWholeNumberHasTheHashOf32Bits
      */
     /**
      * Hashes one key.
@@ -118,9 +118,9 @@ namespace fa
       if constexpr (std::is_pointer_v<Key>) {
         // VC8 hashes the low address bits, while std::less<Key>
         // compares the complete pointer. Collisions are valid on x64.
-        return hash_value(static_cast<long>(reinterpret_cast<std::uintptr_t>(key) ^ hash_seed));
+        return hash_value(static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(key) ^ hash_seed));
       } else if constexpr (std::is_integral_v<Key>) {
-        return hash_value(static_cast<long>(static_cast<std::size_t>(key) ^ hash_seed));
+        return hash_value(static_cast<std::int32_t>(static_cast<std::size_t>(key) ^ hash_seed));
       } else {
         return hash_value(key);
       }

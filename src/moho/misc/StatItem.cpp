@@ -41,6 +41,7 @@
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "legacy/thread/Mutex.h"
 #include "platform/NanSign.h"
+#include "platform/NumberText.h"
 
 namespace
 {
@@ -1787,7 +1788,7 @@ namespace moho
   )
   {
     if (mType == EStatType::kFloat) {
-      *outValue = scfa::STR_Printf("%.2f", AsFloatBits(ReadNumericSlot(this, useRealtimeValue)));
+      *outValue = platform::NumberText("%.2f", AsFloatBits(ReadNumericSlot(this, useRealtimeValue))).c_str();
       return outValue;
     }
 
@@ -1814,7 +1815,7 @@ namespace moho
 
     fa::string value;
     SetValueCopy(&value);
-    return std::atoi(value.c_str());
+    return platform::ReadInt(value.c_str());
   }
 
   float StatItem::GetFloat(
@@ -1831,9 +1832,7 @@ namespace moho
 
     fa::string value;
     SetValueCopy(&value);
-    // GUARDED(sim-parity):
-    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
-    return platform::NanFromPc(static_cast<float>(std::atof(value.c_str())));
+    return platform::ReadFloat(value.c_str());
   }
 
   /**

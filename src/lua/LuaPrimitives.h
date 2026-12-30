@@ -208,7 +208,7 @@ namespace LuaPlus
 
   // Keep 4-byte alignment to mirror MSVC x86-era binary layout.
 #pragma pack(push, 4)
-#if INTPTR_MAX == INT32_MAX
+#if INTPTR_MAX == INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
   using ValuePointer = void*;
 #else
   // It reads and assigns as the pointer it holds.
@@ -283,7 +283,7 @@ namespace LuaPlus
   };
 #endif
 
-#if INTPTR_MAX == INT32_MAX
+#if INTPTR_MAX == INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
   template <class T>
   using ObjectPointer = T*;
 #else
@@ -376,7 +376,7 @@ namespace LuaPlus
     const Value& value
   ) noexcept
   {
-#if INTPTR_MAX == INT32_MAX
+#if INTPTR_MAX == INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(value.p));
 #else
     return value.p.Bits();
@@ -389,7 +389,7 @@ namespace LuaPlus
     void* const pointer
   ) noexcept
   {
-#if INTPTR_MAX == INT32_MAX
+#if INTPTR_MAX == INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
     value.p = pointer;
 #else
     value.p = const_cast<void**>(lua::ArenaLightCell(pointer));
@@ -399,7 +399,7 @@ namespace LuaPlus
     const Value& value
   ) noexcept
   {
-#if INTPTR_MAX == INT32_MAX
+#if INTPTR_MAX == INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
     return value.p;
 #else
     return *static_cast<void**>(value.p);

@@ -300,6 +300,21 @@ namespace moho
     [[nodiscard]] bool CanAttackTarget(const UserEntity* targetEntity, bool rangeCheck) const;
 
     /**
+     * Added in our engine implementation (issue #480): from how far this unit can fire at the target, with the weapons
+     * that fire without the player's own order for them; 0 where none can.
+     */
+    [[nodiscard]] float RangeOn(const UserEntity& target) const;
+
+    /**
+     * Added in our engine implementation (issue #480): whether the player knows what this is: not of a radar contact
+     * that nobody has seen yet.
+     */
+    [[nodiscard]] bool IsIdentified() const noexcept
+    {
+      return (mIntelStateFlags & 0x10u) != 0u;
+    }
+
+    /**
      * Samples this unit's current world XZ position and writes the resolved
      * blueprint skirt rectangle into `outSkirtRect`.
      */

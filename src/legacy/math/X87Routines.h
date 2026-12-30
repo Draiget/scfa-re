@@ -15,7 +15,7 @@
  *
  * `noexcept`, or a caller that is needs a landing pad and a stack frame around each call.
  */
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // math/math-library#sine-power-and-the-like
 extern "C" float __cdecl msvc8_x87_sinf(float x) noexcept;
 extern "C" float __cdecl msvc8_x87_cosf(float x) noexcept;
 extern "C" float __cdecl msvc8_x87_tanf(float x) noexcept;

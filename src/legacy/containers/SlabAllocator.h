@@ -253,6 +253,7 @@ namespace fa
     bool slabsOn_ = true;
   };
 
+  // GUARDED(sim-parity): equal results, shown by FaMap.RandomOpsMatchStdMap.
 #if SCFA_ARCH_64BIT
   /** 64-bit trees use per-tree slabs (switch: `TreeSlabsEnabled`). */
   template <class T>

@@ -30,7 +30,7 @@
 #include "scfa/core/utils/Global.h"
 #include "moho/lua/ScriptChunkCache.h"
 #include "moho/misc/CZipFile.h"
-#include "platform/X87Precision.h"
+#include "platform/SimulationThread.h"
 #include "scfa/core/algorithms/MD5.h"
 #include "legacy/containers/Vector.h"
 #include "scfa/core/containers/String.h"
@@ -1018,7 +1018,7 @@ namespace moho
       CheckWorkerStartLimit(0u);
       state.prepareThread = std::thread([gameMods] {
         scfa::SetThreadName(0xFFFFFFFFu, "Rules ahead");
-        platform::SetX87PrecisionControl(_PC_24); // as the loader thread that builds them otherwise
+        platform::SetUpSimulationThread(); // as the loader thread that builds them otherwise
         const auto start = std::chrono::steady_clock::now();
         RRuleGameRules* built = nullptr;
         try {

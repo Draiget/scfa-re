@@ -11,7 +11,7 @@ int str_rep(
 {
   size_t textLength = 0u;
   const char* const text = luaL_checklstring(state, 1, &textLength);
-  const int repeatCount = static_cast<int>(luaL_checknumber(state, 2));
+  const int repeatCount = fa::TruncateToInt(luaL_checknumber(state, 2));
 
   luaL_Buffer buffer{};
   luaL_buffinit(state, &buffer);
@@ -49,7 +49,7 @@ int str_byte(
   size_t textLength = 0u;
   const char* const text = luaL_checklstring(state, 1, &textLength);
 
-  int position = static_cast<int>(luaL_optnumber(state, 2, 1.0f));
+  int position = fa::TruncateToInt(luaL_optnumber(state, 2, 1.0f));
   if (position < 0) {
     position += static_cast<int>(textLength) + 1;
   }
@@ -75,7 +75,7 @@ int str_find(
   size_t patternLength = 0u;
   const char* pattern = luaL_checklstring(state, 2, &patternLength);
 
-  int startIndex = static_cast<int>(luaL_optnumber(state, 3, 1.0f));
+  int startIndex = fa::TruncateToInt(luaL_optnumber(state, 3, 1.0f));
   if (startIndex < 0) {
     startIndex += static_cast<int>(sourceLength) + 1;
   }
@@ -261,7 +261,7 @@ int str_gsub(
   const char* sourceCursor = luaL_checklstring(state, 1, &sourceLength);
   const char* pattern = luaL_checklstring(state, 2, nullptr);
 
-  const int maxSubstitutions = static_cast<int>(luaL_optnumber(state, 4, static_cast<lua_Number>(sourceLength + 1u)));
+  const int maxSubstitutions = fa::TruncateToInt(luaL_optnumber(state, 4, static_cast<lua_Number>(sourceLength + 1u)));
 
   int anchor = 0;
   if (*pattern == '^') {
@@ -329,7 +329,7 @@ int str_char(
   luaL_buffinit(state, &buffer);
 
   for (int argumentIndex = 1; argumentIndex <= argumentCount; ++argumentIndex) {
-    const int value = static_cast<int>(luaL_checknumber(state, argumentIndex));
+    const int value = fa::TruncateToInt(luaL_checknumber(state, argumentIndex));
     if (static_cast<int>(static_cast<unsigned char>(value)) != value) {
       luaL_argerror(state, argumentIndex, "invalid value");
     }
@@ -572,9 +572,14 @@ int str_format_helper(
     const char conversion = *specifier++;
     switch (conversion) {
     case 'c':
+      (void)platform::WriteCharacter(
+        item, sizeof(item), form, fa::TruncateToInt(luaL_checknumber(state, argumentIndex))
+      );
+      break;
+
     case 'd':
     case 'i':
-      std::snprintf(item, sizeof(item), form, static_cast<int>(luaL_checknumber(state, argumentIndex)));
+      std::snprintf(item, sizeof(item), form, fa::TruncateToInt(luaL_checknumber(state, argumentIndex)));
       break;
 
     case 'o':
@@ -582,10 +587,7 @@ int str_format_helper(
     case 'x':
     case 'X':
       std::snprintf(
-        item,
-        sizeof(item),
-        form,
-        static_cast<unsigned int>(static_cast<std::int64_t>(luaL_checknumber(state, argumentIndex)))
+        item, sizeof(item), form, static_cast<unsigned int>(fa::TruncateToInt64(luaL_checknumber(state, argumentIndex)))
       );
       break;
 
@@ -594,10 +596,8 @@ int str_format_helper(
     case 'f':
     case 'g':
     case 'G':
-      // Plan WPL.17: the Windows CRT's NaN text (LuaNumberText.h).
-      (void)lua::FormatNumberLikeWindowsCrt(
-        item, sizeof(item), form, static_cast<double>(ScriptNumber(state, argumentIndex))
-      );
+      // The NaN text of Windows (platform/NumberText.h).
+      (void)platform::WriteNumber(item, sizeof(item), form, static_cast<double>(ScriptNumber(state, argumentIndex)));
       break;
 
     case 'q':
@@ -636,7 +636,7 @@ int str_format_helper(
 
       case 'd': {
         const std::int32_t packed =
-          static_cast<std::int32_t>(static_cast<std::int64_t>(luaL_checknumber(state, argumentIndex)));
+          static_cast<std::int32_t>(fa::TruncateToInt64(luaL_checknumber(state, argumentIndex)));
         // Pack lane: scalar bits written into the byte scratch item for luaL_addlstring.
         std::memcpy(item, &packed, sizeof(packed));
         luaL_addlstring(buffer, item, sizeof(packed));
@@ -644,7 +644,8 @@ int str_format_helper(
       }
 
       case 'w': {
-        const std::int16_t packed = static_cast<std::int16_t>(static_cast<int>(luaL_checknumber(state, argumentIndex)));
+        const std::int16_t packed =
+          static_cast<std::int16_t>(fa::TruncateToInt(luaL_checknumber(state, argumentIndex)));
         // Pack lane: scalar bits written into the byte scratch item for luaL_addlstring.
         std::memcpy(item, &packed, sizeof(packed));
         luaL_addlstring(buffer, item, sizeof(packed));
@@ -652,7 +653,7 @@ int str_format_helper(
       }
 
       case 'b': {
-        const char packed = static_cast<char>(static_cast<int>(luaL_checknumber(state, argumentIndex)));
+        const char packed = static_cast<char>(fa::TruncateToInt(luaL_checknumber(state, argumentIndex)));
         item[0] = packed;
         luaL_addlstring(buffer, item, 1u);
         break;
@@ -678,7 +679,7 @@ int str_format_helper(
         continue;
       }
 
-      std::snprintf(item, sizeof(item), form, text);
+      (void)platform::WriteText(item, sizeof(item), form, text);
       break;
     }
 
@@ -916,7 +917,7 @@ int LuaTableSetN(
 )
 {
   luaL_checktype(state, 1, LUA_TTABLE);
-  const auto count = static_cast<int>(luaL_checknumber(state, 2));
+  const auto count = fa::TruncateToInt(luaL_checknumber(state, 2));
   luaL_setn(state, 1, count);
   return 0;
 }
@@ -974,7 +975,7 @@ const TObject* LuaRecordedLengthSlot(
   }
   Table* const sizes = static_cast<Table*>(sizesObject->value.p);
   const TObject* const recordedObject = luaH_get(sizes, state->base);
-  if (recordedObject->tt != LUA_TNUMBER || static_cast<int>(recordedObject->value.n) < 0) {
+  if (recordedObject->tt != LUA_TNUMBER || fa::TruncateToInt(recordedObject->value.n) < 0) {
     return nullptr;
   }
   *sizesOut = sizes;
@@ -1017,7 +1018,7 @@ int LuaGetnAfterCheck(
 {
   LuaPushNAfterCheck(state);
   lua_rawget(state, 1);
-  int recorded = static_cast<int>(lua_tonumber(state, -1));
+  int recorded = fa::TruncateToInt(lua_tonumber(state, -1));
   if (recorded == 0 && lua_isnumber(state, -1) == 0) {
     recorded = -1;
   }
@@ -1029,7 +1030,7 @@ int LuaGetnAfterCheck(
   getsizes(state);
   lua_pushvalue(state, 1);
   lua_rawget(state, -2);
-  recorded = static_cast<int>(lua_tonumber(state, -1));
+  recorded = fa::TruncateToInt(lua_tonumber(state, -1));
   if (recorded == 0 && lua_isnumber(state, -1) == 0) {
     recorded = -1;
   }
@@ -1058,7 +1059,7 @@ void LuaSetnAfterCheck(
 {
   LuaPushNAfterCheck(state);
   lua_rawget(state, 1);
-  int recorded = static_cast<int>(lua_tonumber(state, -1));
+  int recorded = fa::TruncateToInt(lua_tonumber(state, -1));
   if (recorded == 0 && lua_isnumber(state, -1) == 0) {
     recorded = -1;
   }
@@ -1076,6 +1077,18 @@ void LuaSetnAfterCheck(
   lua_pushlstring(state, "n", 1u);
   lua_pushnumber(state, static_cast<lua_Number>(n));
   lua_rawset(state, 1);
+}
+
+/**
+ * The position table.insert and table.remove move entries from. Not fa::TruncateToInt as elsewhere: from its 0x80000000
+ * for NaN or a number past the int range the move goes through 2^31 slots, and the game hangs, as the original does.
+ * Here NaN is position 0, and a larger number the largest int.
+ */
+[[nodiscard]] int LuaTablePosition(
+  const lua_Number position
+) noexcept
+{
+  return static_cast<int>(position);
 }
 
 /**
@@ -1104,7 +1117,7 @@ bool LuaTableInsertFast(
   }
   int currentCount = 0;
   if (recordedObject != nullptr) {
-    currentCount = static_cast<int>(recordedObject->value.n);
+    currentCount = fa::TruncateToInt(recordedObject->value.n);
     // The slots above the top as luaL_getn leaves them: the caller's frame may later mark them.
     LuaSetTableObject(state->top, sizes);
     state->top[1] = *recordedObject;
@@ -1117,7 +1130,7 @@ bool LuaTableInsertFast(
   if (valueIndex == 2) {
     position = currentCount + 1;
   } else {
-    position = static_cast<int>(luaL_checknumber(state, 2));
+    position = LuaTablePosition(luaL_checknumber(state, 2));
     if (position > newCount) {
       newCount = position;
     }
@@ -1181,7 +1194,7 @@ int LuaTableInsert(
   if (valueIndex == 2) {
     position = currentCount + 1;
   } else {
-    position = static_cast<int>(luaL_checknumber(state, 2));
+    position = LuaTablePosition(luaL_checknumber(state, 2));
     if (position > newCount) {
       newCount = position;
     }
@@ -1210,7 +1223,7 @@ int LuaTableRemove(
   luaL_checktype(state, 1, LUA_TTABLE);
 
   const int count = luaL_getn(state, 1);
-  const auto position = static_cast<int>(luaL_optnumber(state, 2, static_cast<lua_Number>(count)));
+  const int position = LuaTablePosition(luaL_optnumber(state, 2, static_cast<lua_Number>(count)));
   if (count <= 0) {
     return 0;
   }

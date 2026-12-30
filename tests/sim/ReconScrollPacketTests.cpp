@@ -293,3 +293,50 @@ TEST(
     EXPECT_EQ(byte, 0xA5u);
   }
 }
+
+#if SCFA_ARCH_64BIT
+// A blip keeps its records inside itself on 64 bits, in a vector on 32: both give the same records in the same order
+// and let go of the meshes at the same moment, below and above the count that fits.
+TEST(
+  ReconRecords,
+  HoldTheRecordsOfTheVector
+)
+{
+  using moho::CReconRecords;
+  using moho::SPerArmyReconInfo;
+  for (const std::size_t count :
+       {std::size_t{0}, std::size_t{1}, CReconRecords::kInline, CReconRecords::kInline + 1u}) {
+    const auto pose = std::make_shared<int>(0);
+    SPerArmyReconInfo empty{};
+    empty.mHealth = 5.0f;
+    empty.mMesh = std::shared_ptr<moho::RScmResource>(pose, nullptr);
+    fa::vector<SPerArmyReconInfo> vector;
+    vector.resize(count, empty);
+    CReconRecords records;
+    records.resize(count, empty);
+    ASSERT_EQ(records.size(), vector.size());
+    EXPECT_EQ(pose.use_count(), static_cast<long>(2u + 2u * count));
+    for (std::size_t army = 0; army < count; ++army) {
+      vector[army].mReconFlags = records[army].mReconFlags = static_cast<std::uint32_t>(army * 3u + 1u);
+      vector[army].mMaxHealth = records[army].mMaxHealth = static_cast<float>(army);
+    }
+
+    const fa::vector<SPerArmyReconInfo> saved = records.ToVector();
+    CReconRecords loaded;
+    loaded.AssignFrom(saved);
+    ASSERT_EQ(saved.size(), vector.size());
+    ASSERT_EQ(loaded.size(), vector.size());
+    for (std::size_t army = 0; army < count; ++army) {
+      EXPECT_EQ(saved[army].mReconFlags, vector[army].mReconFlags);
+      EXPECT_EQ(loaded[army].mReconFlags, vector[army].mReconFlags);
+      EXPECT_EQ(loaded[army].mHealth, vector[army].mHealth);
+      EXPECT_EQ(loaded[army].mMaxHealth, vector[army].mMaxHealth);
+    }
+    EXPECT_EQ(pose.use_count(), static_cast<long>(2u + 4u * count));
+    records.clear();
+    loaded.clear();
+    EXPECT_EQ(loaded.size(), 0u);
+    EXPECT_EQ(pose.use_count(), static_cast<long>(2u + 2u * count));
+  }
+}
+#endif

@@ -172,9 +172,9 @@ namespace platform::touch
       /// Griff: the lift of a handle's rest that the game said distributes: FAF's Distribute orders, its key action
       /// G.
       virtual void Distribute() = 0;
-      /// Griff: a route from the handle, `count` waypoints, each FAF's right click there, the last on what is there;
-      /// all but the first with Shift, the first too with kRailQueue; with FAF's attack-move armed attack-moves.
-      /// One beyond the view's edges, over which the map went on (StrokeOnMap), is an order for the ground there.
+      /// Griff: a route from the handle, `count` waypoints, each an order for the ground there, also beyond the view's
+      /// edges, over which the map went on (StrokeOnMap), and the last FAF's right click on what is there; all but the
+      /// first with Shift, the first too with kRailQueue; with FAF's attack-move armed attack-moves.
       virtual void Route(const float* xs, const float* ys, int count, int rail, bool patrol) = 0;
       /// Griff: the stroke as far as it goes, for the screen: its points (count 0: none, and the handle is free again).
       virtual void StrokeShown(

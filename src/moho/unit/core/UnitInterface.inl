@@ -57,7 +57,7 @@ void Unit::SyncInterface(
     AiBuilder->BuilderSetFactoryQueueDirty(false);
     varData.mDidRefresh = true;
   }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_QueueHint
   if ((queueHint & 3u) != 0u) {
     ClearQueueSyncHint(); // both flags are clear now
   }

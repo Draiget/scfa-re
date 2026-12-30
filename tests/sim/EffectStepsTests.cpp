@@ -5,12 +5,14 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <memory>
 #include <random>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include "moho/effects/rendering/CEffectImpl.h"
 #include "moho/effects/rendering/EffectSteps.h"
 #include "moho/effects/rendering/IEffect.h"
 
@@ -116,5 +118,86 @@ namespace
     EXPECT_EQ(steps.IndexOf(&other), 0u);
     steps.Append(&old);
     EXPECT_EQ(steps.IndexOf(&old), 1u);
+  }
+
+  /// An address no entity is at: a step that reads it ends the test program.
+  moho::Entity* NoEntity(
+    const std::uintptr_t place
+  )
+  {
+    return reinterpret_cast<moho::Entity*>(0x1000u + place * 16u);
+  }
+
+  /// The record of an emitter that is on the entity at `target` and does not end by itself; the effect's own link is
+  /// empty, as it is once the entity is gone.
+  CEffectSteps::SStep& OnEntity(
+    CEffectSteps& steps,
+    IEffect& effect,
+    moho::Entity* const target
+  )
+  {
+    steps.Append(&effect);
+    CEffectSteps::SStep& step = steps.At(steps.IndexOf(&effect));
+    step.mKind = CEffectSteps::kEmitterAttached;
+    step.mLifetime = -1.0f;
+    step.mTarget = target;
+    return step;
+  }
+
+  TEST(
+    EffectSteps,
+    AnEntityGoneBetweenTwoWalksIsNotRead
+  )
+  {
+    moho::CEffectImpl effect;
+    CEffectSteps steps;
+    CEffectSteps::SStep& step = OnEntity(steps, effect, NoEntity(1));
+    steps.BeginWalk();
+    constexpr std::uintptr_t kSpared = 259;
+    for (std::uintptr_t i = 0; i < 500; ++i) {
+      if (const std::uintptr_t place = (i * 37) % 500; place != kSpared) { // each once, in no order
+        steps.NoteGone(NoEntity(place));
+      }
+    }
+    EXPECT_FALSE(steps.IsGone(NoEntity(1))) << "known from the next walk on";
+    steps.BeginWalk();
+    for (std::uintptr_t place = 0; place < 1000; ++place) {
+      EXPECT_EQ(steps.IsGone(NoEntity(place)), place < 500 && place != kSpared) << place;
+    }
+    EXPECT_FALSE(steps.StepOnRecord(step, true, true, 1u)) << "the effect's own step ends it";
+    EXPECT_EQ(step.mLife, 0u);
+  }
+
+  TEST(
+    EffectSteps,
+    AnEntityGoneDuringAWalkIsNotRead
+  )
+  {
+    moho::CEffectImpl effect;
+    CEffectSteps steps;
+    CEffectSteps::SStep& step = OnEntity(steps, effect, NoEntity(1));
+    steps.BeginWalk();
+    steps.mWalking = true;
+    steps.NoteGone(NoEntity(2));
+    steps.NoteGone(NoEntity(1)); // in the step of an effect before this one
+    EXPECT_TRUE(steps.IsGone(NoEntity(1)));
+    EXPECT_FALSE(steps.StepOnRecord(step, true, true, 1u));
+    steps.mWalking = false;
+    steps.BeginWalk(); // the same for a record that had its step before the entity went
+    EXPECT_TRUE(steps.IsGone(NoEntity(1)));
+    EXPECT_FALSE(steps.StepOnRecord(step, true, true, 2u));
+  }
+
+  TEST(
+    EffectSteps,
+    ANewEntityAtAFreedAddressIsReadAgainAfterOneWalk
+  )
+  {
+    CEffectSteps steps;
+    steps.NoteGone(NoEntity(1));
+    steps.BeginWalk();
+    EXPECT_TRUE(steps.IsGone(NoEntity(1))) << "for one walk its effects take their full steps";
+    steps.BeginWalk();
+    EXPECT_FALSE(steps.IsGone(NoEntity(1)));
   }
 } // namespace

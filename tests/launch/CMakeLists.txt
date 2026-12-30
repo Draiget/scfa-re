@@ -14,6 +14,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/ActionsCacheRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CheckRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CleanRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/ClockRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CommandRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CompileProgramTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/CompilerCacheRules.cpp"

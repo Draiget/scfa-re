@@ -544,7 +544,7 @@ namespace moho
         return (dx * dx + dy * dy + dz * dz) * weight;
       }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PatrolCandidates
       /// The armies whose units `Accepts` always refuses, for a gather that leaves out cells holding nothing else.
       [[nodiscard]] std::uint64_t RefusedArmies() const noexcept
       {
@@ -639,7 +639,7 @@ namespace moho
       }
     }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PatrolCandidates
     if (answered) {
       COGrid::CheckPatrolProps(*kept, collisions, keptAnswer == bestCandidate);
     }

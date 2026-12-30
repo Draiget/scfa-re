@@ -59,6 +59,7 @@
 #include "online/LanFiles.h"
 #include "online/Zip.h"
 #include "platform/Http.h"
+#include "platform/LocalTime.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
 #if SCFA_PLATFORM_WINDOWS
@@ -495,15 +496,9 @@ namespace
       lua_pushstring(L, "");
       return 1;
     }
-    std::tm local{};
-#if SCFA_PLATFORM_WINDOWS
-    const bool converted = localtime_s(&local, &when) == 0;
-#else
-    const bool converted = localtime_r(&when, &local) != nullptr;
-#endif
     char text[32] = {};
-    if (converted) {
-      std::strftime(text, sizeof(text), "%Y-%m-%d %H:%M", &local);
+    if (const std::optional<std::tm> local = platform::LocalTime(when)) {
+      std::strftime(text, sizeof(text), "%Y-%m-%d %H:%M", &*local);
     }
     lua_pushstring(L, text);
     return 1;

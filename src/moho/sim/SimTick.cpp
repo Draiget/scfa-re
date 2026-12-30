@@ -719,7 +719,7 @@ void Sim::Sync(
     }
   }
 #endif
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SyncWalkChunks
   {
     bool chunksAllowed = !focusArmyChanged && unitUpdateFills.Active();
 #if SCFA_SERVER_MODE
@@ -796,7 +796,7 @@ void Sim::Sync(
 #endif
       }
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SyncWalkChunks
   } else if (walkInChunks) {
     syncedEntityCount = PlaceSyncChunks(*outSyncData, unitUpdateFills);
 #endif
@@ -838,7 +838,7 @@ void Sim::Sync(
         }
 #endif
         if (QueueSyncWalkRecords(outSyncData, item.mResult)) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SyncEntityDelta
           if (SyncEntityDeltaForPacket()) {
             item.mEntity->mEntityColdSent = 1u;
             CheckSyncEntityDelta(item.mResult.mEntityId, *item.mResult.mEntityData, true);
@@ -878,7 +878,7 @@ void Sim::Sync(
     }
   }
   unitUpdateFills.Finish();
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SyncWalkChunks
   if (walkInChunks) {
     FinishSyncChunks(*outSyncData);
   }
@@ -1937,7 +1937,7 @@ void Sim::AdvanceBeat(
 
     {
       SCFA_PROFILE_ZONE_NAMED("Sim::KillCleanup");
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_UnitFlagLists
       if (flagLists) {
         RunKillCleanupList();
       } else
@@ -2044,7 +2044,7 @@ void Sim::AdvanceBeat(
   mDidProcess = true;
 }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_UnitFlagLists
 void Sim::RunKillCleanupList()
 {
   // The full pass walks units in id order and cleans each flagged one; a cleanup may flag more units. Ids flagged

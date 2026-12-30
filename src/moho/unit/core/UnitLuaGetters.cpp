@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "legacy/math/X87Math.h"
 #include "moho/unit/core/UnitLuaPrivate.h"
 #include <utility>
 
@@ -463,7 +464,7 @@ int moho::cfunc_UnitGetWeaponL(
     weaponIndexArg.TypeError("integer");
   }
 
-  const int weaponIndex = static_cast<int>(lua_tonumber(rawState, 2)) - 1;
+  const int weaponIndex = fa::TruncateToInt(lua_tonumber(rawState, 2)) - 1;
   CAiAttackerImpl* attacker = unit->AiAttacker;
   const int attackerWeaponCount = attacker ? attacker->GetWeaponCount() : 0;
   if (weaponIndex >= attackerWeaponCount) {
@@ -1559,7 +1560,7 @@ int moho::cfunc_GetScriptBitL(
   if (lua_type(rawState, 2) != LUA_TNUMBER) {
     bitArg.TypeError("integer");
   }
-  const int bitIndex = static_cast<int>(lua_tonumber(rawState, 2));
+  const int bitIndex = fa::TruncateToInt(lua_tonumber(rawState, 2));
 
   bool hasBitSet = false;
   if (unitsObject.IsTable()) {

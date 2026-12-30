@@ -408,7 +408,7 @@ void Sim::ProcessInfoPair(
   if (scfa::STR_EqualsNoCase(key, "ToggleScriptBit")) {
     Unit* const unit = entity->IsUnit();
     if (unit) {
-      unit->ToggleScriptBit(std::atoi(val));
+      unit->ToggleScriptBit(platform::ReadInt(val));
     }
 
     return;
@@ -537,10 +537,10 @@ int Sim::SetArmyColor(
     return 0;
   }
 
-  const int armyIndex = std::atoi((*commandArgs)[1].c_str());
-  const int red = std::atoi((*commandArgs)[2].c_str());
-  const int green = std::atoi((*commandArgs)[3].c_str());
-  const int blue = std::atoi((*commandArgs)[4].c_str());
+  const int armyIndex = platform::ReadInt((*commandArgs)[1].c_str());
+  const int red = platform::ReadInt((*commandArgs)[2].c_str());
+  const int green = platform::ReadInt((*commandArgs)[3].c_str());
+  const int blue = platform::ReadInt((*commandArgs)[4].c_str());
   const std::uint32_t packedColor = PackOpaqueArmyColor(red, green, blue);
 
   if (armyIndex < 0 || static_cast<std::size_t>(armyIndex) >= sim->mArmiesList.size()) {
@@ -581,9 +581,7 @@ int Sim::DamageUnit(
 
   CDamage damage(sim);
   damage.mMethod = CDamage_SINGLE_TARGET;
-  // GUARDED(sim-parity):
-  // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
-  damage.mAmount = platform::NanFromPc(static_cast<float>(std::atof(commandArgs->at(1).c_str())));
+  damage.mAmount = platform::ReadFloat(commandArgs->at(1).c_str());
 
   // The instigator the CDamage constructor installed is unlinked again, so
   // debug damage is attributed to nobody.
@@ -986,7 +984,7 @@ int Sim::DebugDumpArmyStats(
     return 0;
   }
 
-  const auto armyIndex = static_cast<std::size_t>(std::atoi((*commandArgs)[1].c_str()));
+  const auto armyIndex = static_cast<std::size_t>(platform::ReadInt((*commandArgs)[1].c_str()));
   if (armyIndex >= sim->mArmiesList.size()) {
     return 0;
   }

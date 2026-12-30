@@ -30,7 +30,7 @@ namespace moho
   namespace
   {
     std::vector<SSimFlatten> sFlattenLog;
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     std::vector<SimBlockLane::HeldNumber> sRestoredHeld;
 #endif
     std::unique_ptr<SSimKeyframeHeader> sRestore;
@@ -141,7 +141,7 @@ namespace moho
       delete sRestoredUiData.exchange(data.release());
     }
 
-#if !SCFA_ARCH_64BIT
+#if !SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     constexpr std::size_t kUnheldBlockBytes = 2048u;
 #endif
   } // namespace
@@ -186,7 +186,7 @@ namespace moho
     header.laneNumbers.clear();
     header.heldNumbers.clear();
     header.heldSizes.clear();
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     header.laneNumbers = SimBlockLane::FreeNumbers();
     for (const SimBlockLane::HeldNumber& held : SimBlockLane::HeldNumbers()) {
       header.heldNumbers.push_back(held.number);
@@ -203,7 +203,7 @@ namespace moho
 
     sRestoredBlocks.clear();
     sRestoredFormationPointers.clear();
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     SimBlockLane::SetFreeNumbers(std::move(header.laneNumbers));
     sRestoredHeld.clear();
     if (header.heldSizes.size() == header.heldNumbers.size()) {
@@ -247,7 +247,7 @@ namespace moho
         *pointer.slot = nullptr;
         continue;
       }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
       // Null when the formation was gone in the saved game: the unit remembers only its number (SInfoCache).
       const auto found = sRestoredBlocks.find(pointer.saved);
       *pointer.slot = found != sRestoredBlocks.end() ? found->second : nullptr;
@@ -264,7 +264,7 @@ namespace moho
     }
     sRestoredFormationPointers.clear();
     sRestoredBlocks.clear();
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     SimBlockLane::AdoptHeldNumbers(std::move(sRestoredHeld));
     sRestoredHeld.clear();
 #endif

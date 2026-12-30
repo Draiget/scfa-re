@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "headless/LiveOptions.h"
+#include "platform/NumberText.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -118,7 +119,7 @@ namespace scfa::headless
     (void)ReadTextOption(args, "--live-host-digests", live.hostDigests);
     live.hostBeatClock = args("--live-host-beat-clock", 0, nullptr);
     if (std::vector<std::string> leave; args("--live-carried-leave", 2, &leave) && leave.size() == 2) {
-      live.carriedLeaveUid = std::atoi(leave[0].c_str());
+      live.carriedLeaveUid = platform::ReadInt(leave[0].c_str());
       live.carriedLeaveBeat = std::atoi(leave[1].c_str());
     }
     ReadSeconds(args, "--live-carried-gone-seconds", live.carriedGoneSeconds);

@@ -19,6 +19,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/DesyncTelemetry.h"
+#include "platform/NumberText.h"
 
 namespace moho
 {
@@ -119,7 +120,7 @@ namespace moho
         if (digits == at || digits - at > 6) {
           return false;
         }
-        const std::size_t length = static_cast<std::size_t>(std::stoul(std::string(symbol.substr(at, digits - at))));
+        const std::size_t length = platform::ReadUnsigned(std::string(symbol.substr(at, digits - at)).c_str());
         if (length == 0 || digits + length > symbol.size()) {
           return false;
         }
@@ -479,14 +480,14 @@ namespace moho
       std::string text = ReadText(report);
       const SCrashSummary summary = CRASH_Summarize(text);
       TELEMETRY_Scrub(text);
-      const std::string name = CRASH_UploadName(summary.gameId, report.filename().string(), random());
+      const std::string name = CRASH_UploadName(summary.gameId, DISK_PathText(report.filename()), random());
       std::string packed;
       if (name.empty() || !CRASH_Gzip(text, packed)) {
         continue;
       }
       const std::filesystem::path upload = folder / name;
       WriteText(upload, packed);
-      TELEMETRY_SendFileConsented(upload.string());
+      TELEMETRY_SendFileConsented(DISK_PathText(upload));
 
       CTelemetryAttributes record;
       record.Add("faf.game.id", summary.gameId);
@@ -497,7 +498,7 @@ namespace moho
       record.Add("faf.crash.reason", summary.reason);
       record.Add("faf.crash.signature", summary.signature);
       record.Add("faf.crash.map", summary.map);
-      record.Add("faf.crash.stamp", report.stem().string().substr(kReportPrefix.size()));
+      record.Add("faf.crash.stamp", DISK_PathText(report.stem()).substr(kReportPrefix.size()));
       record.Add("faf.crash.file", name);
       record.Add("faf.crash.url", std::string(telemetry_DumpEndpoint.c_str()) + "/" + summary.gameId + "/" + name);
       record.Add("faf.crash.bytes", static_cast<std::int64_t>(packed.size()));
@@ -506,7 +507,7 @@ namespace moho
       WriteText(WithSuffix(report, kSentMarker), name + "\n");
       std::error_code error;
       std::filesystem::remove(WithSuffix(report, kSendMarker), error);
-      scfa::Logf("Crash reports: %s queued as %s", report.filename().string().c_str(), name.c_str());
+      scfa::Logf("Crash reports: %s queued as %s", DISK_PathText(report.filename()).c_str(), name.c_str());
     }
   }
 
