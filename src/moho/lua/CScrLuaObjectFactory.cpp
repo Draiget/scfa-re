@@ -39,8 +39,9 @@
 // table walk.
 extern "C" {
 Table* luaH_new(lua_State* L, int narray, int lnhash);
-LuaPlus::TObject* luaH_set(lua_State* L, Table* t, const LuaPlus::TObject* key);
 TString* luaS_newlstr(lua_State* L, const char* str, size_t len);
+int luaO_log2(unsigned int x);
+void luaV_settable(lua_State* L, const LuaPlus::TObject* t, LuaPlus::TObject* key, LuaPlus::TObject* val);
 }
 
 namespace
@@ -897,13 +898,12 @@ namespace moho
       LuaPlus::LuaState* const targetState
     )
     {
-      Table* const targetTable = static_cast<Table*>(target.value.p);
       // `holder` keeps a value copied through SCR_Copy alive until it is in the table.
       const auto copy = [&](const LuaPlus::TObject& value, LuaPlus::LuaObject& holder) {
         LuaPlus::TObject out = value; // a boolean or number is the same value in either universe
         if (value.tt == LUA_TSTRING) {
-          const auto* const str = static_cast<const TString*>(value.value.p);
-          TString* const interned = luaS_newlstr(L, str->str, str->len);
+          const auto* const text = static_cast<const TString*>(value.value.p);
+          TString* const interned = luaS_newlstr(L, text->str, text->len);
           out.tt = interned->tt;
           out.value.p = interned;
         } else if (value.tt != LUA_TBOOLEAN && value.tt != LUA_TNUMBER) {
@@ -920,30 +920,30 @@ namespace moho
         if (value.tt == LUA_TTABLE) {
           // lua_SessionSharedBlueprints: inside an SCR_CopySharedTablesScope a table reached twice is
           // copied once, as SCR_Copy's own table case does (keyed, as there, by lua_topointer's answer).
-          const auto* const childSrc = static_cast<const Table*>(value.value.p);
-          const void* const sharedKey = static_cast<const void*>(childSrc);
+          const void* const sharedKey = static_cast<const void*>(value.value.p);
           if (tCopiedTables != nullptr) {
             if (const auto found = tCopiedTables->find(sharedKey); found != tCopiedTables->end()) {
-              *luaH_set(L, targetTable, &keyCopy) = found->second.m_object;
+              LuaPlus::TObject shared = found->second.m_object;
+              luaV_settable(L, &target, &keyCopy, &shared);
               return;
             }
           }
-          Table* const childTable = luaH_new(L, childSrc->sizearray, childSrc->lsizenode);
+          Table* const childTable = luaH_new(L, 0, luaO_log2(0u) + 1);
           LuaPlus::TObject child{};
           child.tt = childTable->tt;
           child.value.p = childTable;
-          *luaH_set(L, targetTable, &keyCopy) = child;
+          luaV_settable(L, &target, &keyCopy, &child);
           if (tCopiedTables != nullptr) {
             LuaPlus::LuaObject held{};
             held.AssignTObject(targetState, &child);
             tCopiedTables->emplace(sharedKey, held);
           }
-          CopyTableEntries(L, childSrc, child, sourceState, targetState);
+          CopyTableEntries(L, static_cast<const Table*>(value.value.p), child, sourceState, targetState);
           return;
         }
         LuaPlus::LuaObject valueHolder{};
         LuaPlus::TObject valueCopy = copy(value, valueHolder);
-        *luaH_set(L, targetTable, &keyCopy) = valueCopy;
+        luaV_settable(L, &target, &keyCopy, &valueCopy);
       };
 
       for (int index = 0; index < source->sizearray; ++index) {
@@ -1020,26 +1020,18 @@ namespace moho
           return found->second;
         }
       }
+      out.AssignNewTable(state, 0, 0);
+      if (sharedKey != nullptr) {
+        tCopiedTables->emplace(sharedKey, out);
+      }
       // Added in our engine implementation (sim_BlueprintCopyDirect): across universes - the
       // rules' blueprints into a session or sim state - the entries are copied directly
       // (CopyTableEntries), which builds the same tables.
       if (sim_BlueprintCopyDirect && source.m_state != state->m_rootState) {
-        const auto* const sourceTable = static_cast<const Table*>(source.m_object.value.p);
-        lua_State* const targetL = state->GetActiveCState();
-        Table* const newTable = luaH_new(targetL, sourceTable->sizearray, sourceTable->lsizenode);
-        LuaPlus::TObject targetObj{};
-        targetObj.tt = newTable->tt;
-        targetObj.value.p = newTable;
-        out.AssignTObject(state, &targetObj);
-        if (sharedKey != nullptr) {
-          tCopiedTables->emplace(sharedKey, out);
-        }
-        CopyTableEntries(targetL, sourceTable, out.m_object, source.m_state, state);
+        CopyTableEntries(
+          out.GetActiveCState(), static_cast<const Table*>(source.m_object.value.p), out.m_object, source.m_state, state
+        );
         return out;
-      }
-      out.AssignNewTable(state, 0, 0);
-      if (sharedKey != nullptr) {
-        tCopiedTables->emplace(sharedKey, out);
       }
       LuaPlus::LuaObject mutableSource(source);
       for (LuaPlus::LuaTableIterator iter(mutableSource, 1); !iter.m_isDone; iter.Next()) {
