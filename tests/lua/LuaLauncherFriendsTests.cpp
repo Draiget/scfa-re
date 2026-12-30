@@ -295,29 +295,26 @@ namespace
       assert(players.Ann.row.games.shown == '321')
 
       local function Seats(want)
-        local seats, tiles = 0, 0
-        for _, line in panel:RosterLines() do
-          if line.seatTiles then
-            seats, tiles = seats + 1, line.seatTiles
+        local found, headerIndex = 0, nil
+        local label = want == 1 and launcherLang.Upper('1 open slot') or launcherLang.Upper(want .. ' open slots')
+        for i, line in panel:RosterLines() do
+          if string.find(line[1], 'OPEN SLOT') then
+            found, headerIndex = found + 1, i
+            assert(line[1] == label, line[1] .. ' ~= ' .. label)
           end
         end
-        assert(want == 0 and seats == 0 or (want > 0 and seats == 1 and tiles == want),
-          seats .. ' seat bars, ' .. tiles .. ' tiles')
-        return tiles
+        assert((want == 0 and found == 0) or (want > 0 and found == 1), found .. ' open-slot headers')
+        return headerIndex
       end
-      assert(Seats(1) == 1)
-      local index -- the rows stand in the order of the lines
-      for i, line in panel:RosterLines() do
-        if line.seatTiles then index = i end
-      end
-      local row = panel.RowAt(index)
+      local headerIndex = Seats(1)
+      local barRow = panel.RowAt(headerIndex + 1)
       -- Open slots are shown as a compact non-clickable indicator row (clicking Join takes the first free seat).
-      assert(not row.seat.visible and not players.Ann.row.seat.visible)
+      assert(barRow.seatBar and barRow.seatBar.visible and not barRow.seat.visible and not players.Ann.row.seat.visible)
 
       -- A game on other files that aren't here: the open-slot indicator still shows, non-clickable.
       game.featuredMod = 'nomads'
       panel:ShowGame(game, { loadedMod = 'faf' })
-      assert(Seats(1) == 1 and not panel.RowAt(index).seat.visible)
+      assert(Seats(1) == headerIndex and not panel.RowAt(headerIndex + 1).seat.visible)
       -- No seat left, and one that started.
       game.featuredMod, game.maxPlayers = 'faf', 3
       panel:ShowGame(game, { loadedMod = 'faf' })
