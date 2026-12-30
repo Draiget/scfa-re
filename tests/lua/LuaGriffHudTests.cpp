@@ -135,6 +135,9 @@ namespace
       end)");
     LoadHud();
     Run("Create(import('parent')) key = buttons.groups");
+    StandInsForFrame();
+    Run("Frame({}, 0.1, anchors, false, false)");
+    EXPECT_TRUE(Bool("return key.lit == false")) << "the order's edge would cover the symbol";
     EXPECT_TRUE(Bool("return GroupsShown() and key.icon.passesTaps and key.icon.texture == 'groups'"));
     Run("key:HandleEvent({Type = 'ButtonPress'}) key:HandleEvent({Type = 'ButtonRelease'})");
     EXPECT_TRUE(Bool("return not GroupsShown() and key.icon.texture == 'groupsHidden'"));

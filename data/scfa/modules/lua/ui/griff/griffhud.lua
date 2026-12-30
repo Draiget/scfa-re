@@ -661,7 +661,8 @@ function Frame(opened, delta, anchors, hidden, queues, windows)
     pieces.looks = looks
     Look(pieces.box, boxLook == HELD, boxLook == LIT, delta)
     Look(pieces.plus, plusLook == HELD, plusLook == LIT, delta)
-    Look(pieces.groups, false, groupsShown, delta)
+    -- The symbol already shows the state. The selected order's edge puts a black tab over its lower corner.
+    Look(pieces.groups, false, false, delta)
     Look(pieces.undo, Bit(UNDO_HELD), false, delta)
     Look(pieces.tick, Bit(TICK_HELD), false, delta)
     Look(pieces.cross, Bit(CROSS_HELD), false, delta)
