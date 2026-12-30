@@ -847,7 +847,6 @@ function Start(parent)
     -- Whether the plans the tick with Plus queues get built (PlansCanFollow), asked every QUEUES_EVERY seconds while
     -- the draft is open (each GetCommandQueue makes a table of the unit's orders).
     local queuing, queues, queuesAge = true, false, QUEUES_EVERY
-    local colour = false
     -- Griff's pieces in FAF's UI, on the map's group as FAF's own panels: in the game Griff plays only.
     if Griff_Wanted() then
         local made, failure = pcall(Hud.Create, import('/lua/ui/game/borders.lua').GetMapGroup())
@@ -923,7 +922,7 @@ function Start(parent)
             end
         end
         if showing then
-            local ok, problem = pcall(Hud.Frame, openedSaid, delta, anchors, hidden, colour, queues, openedWindows)
+            local ok, problem = pcall(Hud.Frame, openedSaid, delta, anchors, hidden, queues, openedWindows)
             if not ok then
                 WARN('Griff: hud: ' .. tostring(problem))
                 showing = false
@@ -931,9 +930,7 @@ function Start(parent)
         end
         if grouping then
             local ok, problem = pcall(Groups.Frame, hidden)
-            if ok then
-                colour = problem
-            else
+            if not ok then
                 WARN('Griff: groups: ' .. tostring(problem))
                 -- No icon is left for a tap.
                 pcall(Griff_Groups)

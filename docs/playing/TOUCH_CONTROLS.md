@@ -153,6 +153,8 @@ The undo uses FAF's own inputs: each of the gesture's orders is taken out of its
 
 ### The groups
 
+The button beside **Plus** shows three arrowheads in brackets. Cyan means group counts are visible. A grey slash means they are hidden. Tap the button to switch between the two. The groups stay together in either state, and their counts on the map keep your army colour.
+
 Supreme Commander 2's groups, as on a console (`src/moho/ui/GriffGroups.h`): the units one gesture ordered together, and the units a factory makes of one order, are a group. While the game draws strategic icons, one round icon in FAF's strategic icon art stands at the group's middle with its count, and a tap on it selects the group; a second tap (the ladder) selects it again and takes the camera to it. A unit stays in the group of the gesture that ordered it last; a group of fewer than two units shows no icon.
 
 Griff has no Ctrl to make a control group with, so groups 1, 2 and 3 always show in FAF's own column of control groups, an empty one dimmed (the `controlgroups.lua` hook). A tap on a slot is FAF's click on it, two its double click; a rest stores the selection there, as Ctrl and the number do, and with Plus adds the selection to the group. FAF's other groups stay FAF's.

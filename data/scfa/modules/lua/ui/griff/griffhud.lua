@@ -77,13 +77,6 @@ local ICON_WIDTH = 38
 local SELECT_ICON = '/game/construction-tab_btn/units-select_icon_bmp.dds'
 local SELECT_GLYPH = {11, 8, 46, 24}
 local ICON_SIZE = {56, 32}
---- Groups shows the icons it shows and hides: the group icon's art (griffgroups.lua), FAF's strategic icon in one's own
---- colour, three of them together at the size the game draws a selected unit's (one alone in red would read as a stop
---- sign).
-local GROUP_ICON = '/textures/ui/common/game/strategicicons/icon_experimental_generic_selected.dds'
-local GROUP_ICON_SIDE = 16
---- Where each of the three stands from the button's middle, in FAF's pixels.
-local GROUP_ICONS = {{-8, 6}, {8, 6}, {0, -7}}
 --- Time keeps the replay bar's events view open or lets it go, as its Events button does (replay_timeline.lua
 --- TogglePinned; Toggle on a bar without it), and nothing else opens the view: at the screen's bottom, where the mouse
 --- rests to open it, a finger only moves the map. Its icon FAF's clock
@@ -397,7 +390,7 @@ end
 
 --- The row (the user's decision of 2026-11-13: at the top left, where FAF's panels leave the map's edge free): Box,
 --- with FAF's own icon for selecting (the construction panel's selection tab, FAF's Select of its mouse tooltips);
---- Plus, Shift's +; Groups, with the group icon it shows; in a replay Time, with FAF's clock; and after a gap the
+--- Plus, Shift's +; Groups, with three units in brackets; in a replay Time, with FAF's clock; and after a gap the
 --- undo's button, with FAF's avatar bar of the time it has left at its bottom, as the commander's avatar has its
 --- health. The draft's tick and cross, placed each frame by the panels.
 function Create(parent)
@@ -417,15 +410,23 @@ function Create(parent)
 
     local groups = OrderButton(row, 'groups')
     LayoutHelpers.RightOf(groups, plus, GAP)
-    groups.icons = {}
-    for _, offset in GROUP_ICONS do
-        local icon = Bitmap(groups, GROUP_ICON)
-        LayoutHelpers.SetDimensions(icon, GROUP_ICON_SIDE, GROUP_ICON_SIDE)
-        LayoutHelpers.AtCenterIn(icon, groups, offset[2], offset[1])
-        icon:DisableHitTest()
-        table.insert(groups.icons, icon)
+    -- The map keeps the player's colour. The key shows whether the counts are visible, even without colour.
+    local signs = import('/scfa/modules/lua/ui/remaster/signs.lua')
+    local shown = signs.Symbol('groups', '72ebff', 72)
+    local hidden = signs.Symbol('groupsHidden', 'b4c6cf', 72)
+    if shown and hidden then
+        groups.icon = WholeIcon(groups, groupsShown and shown or hidden, 36)
+    else
+        groups.label = Label(groups, groupsShown and T('On') or T('Off'), 14)
     end
-    OnPress(groups, function() groupsShown = not groupsShown end)
+    OnPress(groups, function()
+        groupsShown = not groupsShown
+        if shown and hidden then
+            groups.icon:SetTexture(groupsShown and shown or hidden)
+        else
+            groups.label:SetText(groupsShown and T('On') or T('Off'))
+        end
+    end)
 
     -- A failure costs Time alone, not the rail.
     local made, timeline = pcall(TimelineButton, row)
@@ -485,7 +486,7 @@ function Create(parent)
     mark:Hide()
 
     pieces = {parent = parent, row = row, box = box, plus = plus, groups = groups, timeline = timeline, undo = undo, keys = keys,
-        tick = tick, cross = cross, tickplus = tickPlus, mark = mark, said = {}, looks = 0, colour = false}
+        tick = tick, cross = cross, tickplus = tickPlus, mark = mark, said = {}, looks = 0}
 end
 
 --- Whether a box and one of the boxes the player opened (left, top, right and bottom of each) share more than an edge.
@@ -639,10 +640,10 @@ end
 --- (`anchors`: where the construction panel and the column at the right begin, griff.lua DraftAnchors) and the tick
 --- with Plus's + while the plans it queues after the builders' orders get built (`queues`, griff.lua PlansCanFollow),
 --- each stepping aside from what the player opened (`opened`, opened.lua's boxes; the rail moves beside the windows among
---- them, `windows`) and all of them while FAF's UI is hidden (`hidden`); Groups' icon in one's own icons' colour (`colour`, griffgroups.lua's); where Box, Plus, the
+--- them, `windows`) and all of them while FAF's UI is hidden (`hidden`); where Box, Plus, the
 --- undo's button, the tick, the cross and the tick with Plus's + are, for the touch layer's fingers, where that
 --- changed; the marked waypoint. `delta`: the frame's seconds, for the glow's pulse.
-function Frame(opened, delta, anchors, hidden, colour, queues, windows)
+function Frame(opened, delta, anchors, hidden, queues, windows)
     if not pieces then
         return
     end
@@ -660,17 +661,12 @@ function Frame(opened, delta, anchors, hidden, colour, queues, windows)
     pieces.looks = looks
     Look(pieces.box, boxLook == HELD, boxLook == LIT, delta)
     Look(pieces.plus, plusLook == HELD, plusLook == LIT, delta)
-    Look(pieces.groups, false, groupsShown, delta)
+    -- The symbol already shows the state. The selected order's edge puts a black tab over its lower corner.
+    Look(pieces.groups, false, false, delta)
     Look(pieces.undo, Bit(UNDO_HELD), false, delta)
     Look(pieces.tick, Bit(TICK_HELD), false, delta)
     Look(pieces.cross, Bit(CROSS_HELD), false, delta)
     Look(pieces.tickplus, Bit(TICK_PLUS_HELD), false, delta)
-    if colour and colour ~= '' and pieces.colour ~= colour then
-        for _, icon in pieces.groups.icons do
-            icon:SetColorMask(colour)
-        end
-        pieces.colour = colour
-    end
     local undo = pieces.undo
     undo.label:SetText(undoShown == UNDO_WAITING and T('Undo...') or T('Undo'))
     undo.bar:SetValue(undoShown == UNDO_WAITING and 0 or undoLeft)
