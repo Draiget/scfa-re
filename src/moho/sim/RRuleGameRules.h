@@ -364,19 +364,6 @@ namespace moho
     SRuleFootprintsBlueprint mFootprints;
     RRuleGameRulesBlueprintMap mEmitterBlueprints;
     RRuleGameRulesBlueprintMap mTrailBlueprints;
-    /**
-     * Blueprint registry indexed by ordinal (the order `RegisterUnitBlueprint`
-     * and friends first saw each blueprint).
-     */
-    /**
-     * Real ground-truth object is `moho::EntityCategorySet`/`EntityCategory`
-     * (see the address block on `EntityCategoryLookupTable` in
-     * RRuleGameRules.cpp for why). Field keeps its established source-level
-     * name: `EntityCategorySet` and `EntityCategory` are both already taken in
-     * this codebase by unrelated types, and this exact field name is referenced
-     * by name from RUnitBlueprint.cpp and Sim.cpp, so only the type changes
-     * here - `void*` to the real pointee - not the identifier.
-     */
     /// Blueprint files that changed on disk, each reloaded once its deadline
     /// passes (`UpdateLuaState`).
     TDatList<LuaReloadRequestNode, void> mPendingBlueprintReloads;

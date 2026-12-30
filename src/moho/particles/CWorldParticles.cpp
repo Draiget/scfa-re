@@ -1057,10 +1057,6 @@ namespace moho
   }
 
   /**
-   * Releases beam-bucket map resources and destroys the retained beam vertex
-   * sheet lane.
-   */
-  /**
    * Clears the runtime particle, refracting-particle, and trail bucket lanes
    * owned by one world-particles instance.
    */

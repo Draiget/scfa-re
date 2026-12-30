@@ -766,15 +766,6 @@ namespace
   }
 
   /**
-   * An order, in the bytes `CMarshaller::IssueCommand` writes: a unit, its command id, and either a target
-   * entity (`targetId`) or the ground at `x`, `z`.
-   */
-  /**
-   * `SimCallback({Func = 'BreakAlliance', Args = {From = army, To = other}})` as `CMarshaller::LuaSimCallback` writes
-   * it: the name, the arguments in the Lua byte stream's tags (`LuaObject::ToByteStream`), no entities. Armies count
-   * from 1 there.
-   */
-  /**
    * Issue #795: `SimCallback({Func = 'CheatSpawnUnit', Args = {army = army, pos = {x, y, z}, bpId = blueprint,
    * count = count, yaw = 0}})`, in the byte stream BreakAlliancePayload writes. FAF refuses it unless cheats are on.
    */
@@ -840,6 +831,11 @@ namespace
     return out;
   }
 
+  /**
+   * `SimCallback({Func = 'BreakAlliance', Args = {From = army, To = other}})` as `CMarshaller::LuaSimCallback` writes
+   * it: the name, the arguments in the Lua byte stream's tags (`LuaObject::ToByteStream`), no entities. Armies count
+   * from 1 there.
+   */
   [[nodiscard]] std::vector<std::uint8_t> BreakAlliancePayload(
     const std::int32_t army,
     const std::int32_t other
@@ -868,6 +864,10 @@ namespace
     return out;
   }
 
+  /**
+   * An order, in the bytes `CMarshaller::IssueCommand` writes: a unit, its command id, and either a target
+   * entity (`targetId`) or the ground at `x`, `z`.
+   */
   [[nodiscard]] std::vector<std::uint8_t> OrderPayload(
     const std::vector<std::uint32_t>& units,
     const std::uint32_t commandId,

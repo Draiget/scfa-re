@@ -44,10 +44,6 @@ namespace moho
     float distanceFromLineStart;
   };
 
-  /**
-   * The 4x4-cell collision bucket grid every entity's `CollisionShape<Entity>`
-   * links into.
-   */
   /// Added in our engine implementation (`sim_ParallelTargetGather`): counts what could change which units a gather
   /// finds: a unit entering or leaving a grid cell, and an entity's position advancing. Sim thread only.
   extern std::uint64_t gUnitPlacesVersion;
@@ -249,6 +245,10 @@ namespace moho
     );
   };
 
+  /**
+   * The 4x4-cell collision bucket grid every entity's `CollisionShape<Entity>`
+   * links into.
+   */
   class COGrid
   {
   public:

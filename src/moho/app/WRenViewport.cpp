@@ -1695,10 +1695,6 @@ namespace
 } // namespace
 
 /**
- * Added in our engine implementation: one world view of `Render`'s per-view
- * loop. A view it skips returns.
- */
-/**
  * Added in our engine implementation (ren_Fxaa, ren_Sharpen, ren_Grade): anti-aliasing, sharpening and grading for a
  * world view on Direct3D 11, 12 and Vulkan, which have no multisampled back buffer.
  */
@@ -1854,6 +1850,10 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
   }
 }
 
+/**
+ * Added in our engine implementation: one world view of `Render`'s per-view
+ * loop. A view it skips returns.
+ */
 void moho::WRenViewport::RenderWorldView(
   SWorldViewInfo* const worldView,
   const int head,

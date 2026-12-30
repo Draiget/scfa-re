@@ -35,15 +35,7 @@ namespace moho
     std::uint64_t writeGeneration = 0U; // Bumped on every upload into cpuVertices (prevents ABA cache hits)
   };
 
-  /**
-   * One owner-pool RB-tree node lane for trail segment buffers, preserving the
-   * original `left/parent/right + key + color/is-nil` shape.
-   */
-  /**
-   * The trail-segment owner pool is `std::set<STrailSegmentBuffer*>`.
-   * Ordering is by raw pointer, so the default `std::less` is the right
-   * predicate.
-   */
+  /** The trail segment buffers of an owner, ordered by pointer. */
   using TrailSegmentPool = fa::set<STrailSegmentBuffer*>;
 
   /**

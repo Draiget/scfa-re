@@ -102,8 +102,10 @@ namespace
       return false;
     }
 
-    /** What the games came to, as <id> <verdict>. */
-    // In the order of their numbers: games that play at the same time end in any order.
+    /**
+     * What the games came to, as <id> <verdict>. In the order of their numbers: games that play at the same time end in
+     * any order.
+     */
     std::string Results()
     {
       home.Refresh();

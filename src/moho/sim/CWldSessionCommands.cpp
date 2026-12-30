@@ -988,16 +988,12 @@ namespace moho
   // ---------------------------------------------------------------------
 
   /**
-   * in Sim.cpp as a file-scope helper (no header declaration, so it cannot be
-   * called from this translation unit as written - same cross-TU gap as
-   * `func_OnCommandDragEnd`/moho/ui/CommandDragger.cpp). Declared here to
-   * document the real call `ISSUE_FactoryCommand` makes. Allocates one next
-   * command low-id from the manager's id-pool (released set first, then
-   * sequential cursor), packs the active source byte into the high byte, and
-   * writes the result to `outCommandId` (also returned).
+   * Allocates the next command's low id from the manager's pool (released ids first, then the next one never used),
+   * packs the active source into the high byte, and writes the result to `outCommandId` (also returned).
+   *
+   * Sim.cpp defines it and no header declares it. The top-level `const` on both parameters is part of its name with
+   * MSVC (`QA...`, where a plain `T*` gives `PA...`): a declaration that drops it doesn't name that definition.
    */
-  // The top-level `const` on both parameters is load-bearing, not style: MSVC decorates a `T* const` parameter as
-  // `QA...` and a plain `T*` as `PA...`, so a declaration that drops it does not name the definition in Sim.cpp.
   [[nodiscard]] std::uint32_t*
   AllocatePackedCommandIdFromManager(CommandManager* const commandManager, std::uint32_t* const outCommandId) noexcept;
 

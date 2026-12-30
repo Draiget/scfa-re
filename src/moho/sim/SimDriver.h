@@ -74,19 +74,8 @@ namespace moho
   struct SExtraUnitData;
 
   /**
-   * One replicated pose hand-off: `CWldSession::DoBeat` looks the entity up and
-   * passes the shared pose to `UserEntity::SetPose`. The 12-byte stride comes
-   * from the drain loop.
-   */
-  /**
-   * One pending pose-copy request: the destination entity id plus a retained
-   * handle on the source pose to apply.
-   *
-   * This is the single owning definition. `Sim.h` queues these into
-   * `Sim::mPendingPoseCopies` from `cfunc_TryCopyPoseL` and aliases
-   * this type as `SPendingPoseCopy`; the two were separate byte-identical
-   * declarations until `Sim::Sync`'s swap proved they are one struct -- a
-   * three-pointer vector swap is only well-formed between identical types.
+   * One pose copy: the destination entity's id and a retained handle on the pose to apply. `cfunc_TryCopyPoseL` queues
+   * it in `Sim::mPendingPoseCopies`, and `CWldSession::DoBeat` passes the pose to `UserEntity::SetPose`.
    */
   struct SEntityPoseUpdateEntry
   {
@@ -321,9 +310,6 @@ namespace moho
    */
   void SetUnitUpdateReconFlags(SUnitVariableUpdateEntry* entry, std::int32_t reconFlags) noexcept;
 
-  /**
-   * 8-byte lock cell used by CSimDriver.
-   */
   /**
    * Paged deque of pending sync-data payload pointers, matching a
    * `boost::ptr_deque<SSyncData>` binding over `std::deque<SSyncData*>`.

@@ -66,27 +66,27 @@ namespace moho
   };
 
   /**
-   * Added in our engine implementation: `OpenLinkStreamURI` (ReplaySessionSetup.cpp) for the
-   * client's session startup, which writes the replay it records through the same function.
-   */
-  /**
    * Added in our engine implementation: the header of a replay, for what records one (`VCR_CreateReplay`, the
    * dedicated server).
    */
   void VCR_WriteReplayHeader(scfa::Stream& stream, const SWldSessionInfo& sessionInfo);
 
+  /**
+   * Added in our engine implementation: `OpenLinkStreamURI` (ReplaySessionSetup.cpp) for the
+   * client's session startup, which writes the replay it records through the same function.
+   */
   [[nodiscard]] std::unique_ptr<scfa::Stream> VCR_OpenLinkStreamURI(scfa::StrArg uri, ELinkStreamMode mode);
 
-  /**
-   * Opens the replay sink for one session, writes the replay header, and hands the stream back for `SIM_CreateDriver`
-   * to record into.
-   */
   /**
    * Added in our engine implementation: where a session's replay goes: `/savereplay`'s target, or `name` in the
    * profile's replay folder, which is made when missing (throws when it can't be).
    */
   [[nodiscard]] fa::string VCR_ReplayTarget(scfa::StrArg name);
 
+  /**
+   * Opens the replay sink for one session, writes the replay header, and hands the stream back for `SIM_CreateDriver`
+   * to record into.
+   */
   [[nodiscard]] fa::auto_ptr<scfa::Stream> VCR_CreateReplay(const SWldSessionInfo* sessionInfo, scfa::StrArg name);
 
   /**

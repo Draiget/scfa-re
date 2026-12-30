@@ -196,12 +196,6 @@ namespace moho
     constexpr std::uint64_t kVerticalMotionStateMask = (1ull << static_cast<std::uint32_t>(UNITSTATE_MovingDown)) |
       (1ull << static_cast<std::uint32_t>(UNITSTATE_MovingUp));
 
-    // The candidate slots hold weak references to the *entities* the collision
-    // grid returned, not to units: `ProcessSurfaceCollisionFromLastMove` builds
-    // each node straight from `CollisionResult::sourceEntity` (Entity's
-    // `WeakObject` base). A candidate may therefore be a Prop as
-    // easily as a Unit, which is why the consumer dispatches `Entity::IsUnit()`
-    // rather than casting.
     /**
      * Builds one oriented bounding box centred on `transform.pos_`, whose axes are the orthonormal basis expanded from
      * `transform.orient_` and whose per-axis extents are `halfExtents`.
@@ -2083,6 +2077,12 @@ namespace moho
   {
     mRaisedPlatformUnit.ResetFromObject(nullptr);
 
+    // The candidate slots hold weak references to the *entities* the collision
+    // grid returned, not to units: `ProcessSurfaceCollisionFromLastMove` builds
+    // each node straight from `CollisionResult::sourceEntity` (Entity's
+    // `WeakObject` base). A candidate may therefore be a Prop as
+    // easily as a Unit, which is why the consumer dispatches `Entity::IsUnit()`
+    // rather than casting.
     auto& candidates = mRaisedPlatformCandidates;
     if (
       candidates.start_ == nullptr || candidates.end_ == nullptr || candidates.end_ < candidates.start_ ||

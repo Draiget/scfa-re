@@ -1219,12 +1219,8 @@ namespace moho
   }
 
   /**
-   * Initializes Entity base state for derived runtime lanes, applies caller
-   * collision bucket flags, and finalizes ownership through `StandardInit`.
-   */
-  /**
-   * `Entity` does derive from `CTask`, and `CTask`'s ctor pushes onto a thread only when it is
-   * given one.
+   * Initializes the entity's base state, applies the caller's collision bucket flags, and finalizes ownership through
+   * `StandardInit`. `CTask`'s constructor pushes onto a thread only when it is given one.
    */
   Entity::Entity(
     Sim* sim,

@@ -127,11 +127,6 @@ namespace scfa::editor
   bool SetMarkerLink(std::vector<SaveEntry>& markers, const std::string& a, const std::string& b, bool linked);
 
   /**
-   * An N x N grid of air path nodes over the rectangle (x0, z0)-(x1, z1), each a cell's middle and linked to its 8
-   * neighbours, as FAForeverMapEditor's air presets lay them (16 x 16 over the map, a sixteenth apart, half a step in).
-   * Named after `existing` (AirPN<nn> not yet taken); heights from `height`. Returned in rows, the links set.
-   */
-  /**
    * A grid of path nodes of `typeName` (Land Path Node, Water Path Node) over the rectangle, as AirNodeGrid lays them,
    * but only where `stands(x, z)` holds.
    */
@@ -148,6 +143,11 @@ namespace scfa::editor
     const std::function<bool(float, float, float, float)>& reaches
   );
 
+  /**
+   * An N x N grid of air path nodes over the rectangle (x0, z0)-(x1, z1), each a cell's middle and linked to its 8
+   * neighbours, as FAForeverMapEditor's air presets lay them (16 x 16 over the map, a sixteenth apart, half a step in).
+   * Named after `existing` (AirPN<nn> not yet taken); heights from `height`. Returned in rows, the links set.
+   */
   std::vector<SaveEntry> AirNodeGrid(
     const std::vector<SaveEntry>& existing,
     int count,

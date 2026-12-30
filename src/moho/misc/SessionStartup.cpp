@@ -204,12 +204,6 @@ namespace moho
 {
   namespace
   {
-    /// Header magic the replay reader checks; written verbatim, without the terminator the
-    /// string overloads would add. The build in the replay header is the FAF game version (0xEFB
-    /// / 3835 in the target binary, stamped there by the FAF client). The writer now records the
-    /// version the session runs as, and the reader accepts every version `FafGameVersion.h`
-    /// models -- see `SCFA_SetReplayGameVersion`. Terminates one army's unit-source list; no
-    /// source index can reach it.
     /** Added in our engine implementation (issue #275): where a recording goes that has no file. */
     class CNoReplayFile final : public scfa::Stream
     {

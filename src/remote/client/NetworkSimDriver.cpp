@@ -364,7 +364,6 @@ namespace scfa::remote::client
     SCarried& operator=(const SCarried&) = delete;
   };
 
-  /** docs/servers/CLIENT_SERVER.md "Own units on the client": each led unit's data as the session was last given it. */
   // A blueprint's walk clip (`Display.AnimationWalk`, `AnimationWalkRate`), bound to the skeleton last used.
   struct CNetworkSimDriver::SWalkClip
   {
@@ -375,6 +374,7 @@ namespace scfa::remote::client
     SAnimBinding binding;
   };
 
+  /** docs/servers/CLIENT_SERVER.md "Own units on the client": each led unit's data as the session was last given it. */
   struct CNetworkSimDriver::SOwnDelivered
   {
     // Issue #793: the unit ids the session holds, from the beats handed to it. The predictor knows ids from the

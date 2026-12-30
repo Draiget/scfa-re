@@ -228,16 +228,16 @@ namespace
     moho::ClearAllGatheredTrails();
   }
 
+  // Seconds spent inside the backend's Present since the last stats line
+  // (FAF instrumentation, see DrawStatisticsLog).
+  double sPresentSeconds = 0.0;
+
   /**
    * With SCFA_DRAW_STATS_LOG=<frames> in the environment, logs the draw calls,
    * primitives and vertices submitted per frame, averaged over every <frames>
    * frames: figures to compare renderer changes by without driving the UI.
    * An instanced draw counts once, with one instance's primitives.
    */
-  // Seconds spent inside the backend's Present since the last stats line
-  // (FAF instrumentation, see DrawStatisticsLog).
-  double sPresentSeconds = 0.0;
-
   class DrawStatisticsLog
   {
   public:

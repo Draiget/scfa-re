@@ -1415,10 +1415,6 @@ namespace moho
     return moho::AxisAlignedBoundsFromBox(box);
   }
 
-  /**
-   * AABB overlap as CollectEntitiesInBox. Written as `!(a > b)`, not `a <= b`,
-   * so that a NaN bound compares unordered and passes, as the `ja` lets it.
-   */
   /// Added in our engine implementation: a collect loop loads ahead what it reads per
   /// candidate: the bounds four candidates on, the collision primitive two on (same results,
   /// same order).
@@ -1447,6 +1443,10 @@ namespace moho
     }
   }
 
+  /**
+   * AABB overlap as CollectEntitiesInBox. Written as `!(a > b)`, not `a <= b`,
+   * so that a NaN bound compares unordered and passes, as the `ja` lets it.
+   */
   [[nodiscard]] static bool AxisAlignedBoundsOverlapEntityBounds(
     const moho::math::AxisAlignedBox3f& bounds,
     const Entity& entity

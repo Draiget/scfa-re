@@ -216,7 +216,6 @@ namespace platform::http
     gDefaultAgent = std::move(agent);
   }
 
-  /** One request to one server; `redirect` (when given) hears where its answer sends it on to, without the body. */
   /** The rest of a request whose headers are out: `call.body` in pieces, until `call.stop`. */
   static bool SendInPieces(
     const HINTERNET request,
@@ -239,6 +238,7 @@ namespace platform::http
     return true;
   }
 
+  /** One request to one server; `redirect` (when given) hears where its answer sends it on to, without the body. */
   static std::expected<void, std::string> RequestOnce(
     const Call& call,
     Target& target,

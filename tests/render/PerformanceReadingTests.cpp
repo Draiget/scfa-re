@@ -412,7 +412,6 @@ namespace
     EXPECT_EQ(free.target, 0.0) << "nobody has set a line";
   }
 
-  // A game at 1.5 times its speed, with a step of 20 ms every tenth of a second, until `now`; a pause makes no steps.
   /** A second of equal frames, and a card that worked for `gpuMs` in each. */
   Reading ReadFrames(
     const Frame& like,
@@ -502,6 +501,7 @@ namespace
     EXPECT_NEAR(reading.longestMs, 10.0, 1e-3);
   }
 
+  // A game at 1.5 times its speed, with a step of 20 ms every tenth of a second, until `now`; a pause makes no steps.
   struct TestGame
   {
     History history;

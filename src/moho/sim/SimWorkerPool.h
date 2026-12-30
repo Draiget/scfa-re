@@ -69,6 +69,7 @@ namespace moho
    * line, otherwise `gSimDefaultWorkers`. 0 runs every job inline on the caller, the original serial path.
    * A changed value takes effect at the next dispatch. Threads are created on first use.
    */
+
   /**
    * Added in our engine implementation: `sim_Workers`, a user-side (process-local) console
    * variable. It is never sent to the sim, so clients may differ; parallel phases produce the

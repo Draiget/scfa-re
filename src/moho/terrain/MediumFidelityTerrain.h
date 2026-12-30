@@ -156,11 +156,6 @@ namespace moho
     void DrawTerrainNormal(std::int32_t gameTick, float deltaSeconds) override;
 
     /**
-     * Issues one terrain-skirt triangle-list draw for the medium-fidelity
-     * terrain path when skirt rendering is enabled and index-lane constraints
-     * are valid.
-     */
-    /**
      * Composites the water-albedo decals over the water surface.
      */
     void DrawWaterAlbedoDecals(std::int32_t gameTick, float deltaSeconds);
@@ -183,6 +178,11 @@ namespace moho
      */
     void DrawTerrainDepth(const GeomCamera3& camera) override;
 
+    /**
+     * Issues one terrain-skirt triangle-list draw for the medium-fidelity
+     * terrain path when skirt rendering is enabled and index-lane constraints
+     * are valid.
+     */
     void DrawTerrainSkirt() override;
 
     /**

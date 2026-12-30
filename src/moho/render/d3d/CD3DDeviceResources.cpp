@@ -79,10 +79,6 @@ namespace moho
     }
 
     /**
-     * Loads one `RD3DTextureResource` handle for a path through the active
-     * texture factory lane.
-     */
-    /**
      * Resolves one texture resource by path through the resource manager, caching the `RD3DTextureResource` RType on
      * first use.
      */

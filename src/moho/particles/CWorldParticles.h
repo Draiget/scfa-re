@@ -61,10 +61,6 @@ namespace moho
   /** The render-bucket map. */
   using ParticleBucketMap = fa::map<SParticleBucketKey, SParticleRenderBucket*, ParticleBucketKeyLess>;
 
-  /**
-   * Legacy tree-map header lane (`proxy + head + size`) used by world-trail
-   * bucket maps.
-   */
   /** Same ordering for the trail buckets. */
   struct TrailBucketKeyLess
   {

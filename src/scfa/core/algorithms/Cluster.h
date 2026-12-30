@@ -355,10 +355,6 @@ namespace scfa::HaStar
   [[nodiscard]] Cluster ClusterBuild(const SubclusterData& subclusterData);
 
   /**
-   * Computes one cluster-aligned world rectangle for `(x,z)` and clamps it
-   * against per-axis cluster bounds.
-   */
-  /**
    * Cell extent of one cluster at each hierarchy level.
    */
   inline constexpr std::uint8_t sClusterSize[4] = {1u, 8u, 32u, 128u};
@@ -369,6 +365,10 @@ namespace scfa::HaStar
    */
   inline constexpr std::uint8_t sClusterSizeLog2[4] = {0u, 3u, 5u, 7u};
 
+  /**
+   * Computes one cluster-aligned world rectangle for `(x,z)` and clamps it
+   * against per-axis cluster bounds.
+   */
   [[nodiscard]] inline scfa::Rect2i
   ClusterRect(int worldX, int worldZ, std::uint8_t level, int maxClusterX, int maxClusterZ);
 

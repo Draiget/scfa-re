@@ -380,9 +380,9 @@ namespace scfa::gal
     void LogMemoryIfDue();
 
     // ---- ray tracing (RayTracingD3D12.cpp) -------------------------------------
-    /** Checks for DXR 1.1 and shader model 6.5 (before the root signature, which then gains the scene). */
     void CreateShadingRates();
     void ReleaseShadingRates() noexcept;
+    /** Checks for DXR 1.1 and shader model 6.5 (before the root signature, which then gains the scene). */
     void CreateRayTracing();
     void ReleaseRayTracing() noexcept;
     [[nodiscard]] bool EnsureRayScratch(std::uint64_t bytes);

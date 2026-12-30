@@ -415,8 +415,6 @@ namespace
     return out;
   }
 
-  /** string|nil, why = ScfaUi_Svg(widthPixels, heightPixels, layers[, layoutWidth, layoutHeight]): each layer an SVG
-   *  document, or a table { svg = document, blur = pixels, opacity = 0..1 }, the first at the bottom. */
   // Added in our engine implementation: `picture` alone in a pack, for the CPU rasterizer; null when it won't pack.
   std::shared_ptr<const moho::UiVecPack> OnePicturePack(
     const moho::UiVecCompiled& picture
@@ -471,6 +469,8 @@ namespace
     return 0;
   }
 
+  /** string|nil, why = ScfaUi_Svg(widthPixels, heightPixels, layers[, layoutWidth, layoutHeight]): each layer an SVG
+   *  document, or a table { svg = document, blur = pixels, opacity = 0..1 }, the first at the bottom. */
   int SvgBody(
     lua_State* const L
   )
@@ -1041,7 +1041,6 @@ namespace
     return 3;
   }
 
-  /** bool = ScfaUi_ShapesActive(): Bitmap:SetShapes layers are drawn by the GPU on this renderer. */
   // Added in our engine implementation: Bitmap:SetBars bars as one GPU shape list per lane
   bool ui_GraphBars = true;
 
@@ -1094,6 +1093,7 @@ namespace
     return 1;
   }
 
+  /** bool = ScfaUi_ShapesActive(): Bitmap:SetShapes layers are drawn by the GPU on this renderer. */
   int ShapesActiveBody(
     lua_State* const L
   )

@@ -2153,12 +2153,9 @@ extern "C" size_t __cdecl msize(
 }
 
 #if defined(_DLL)
-// Only with the DLL runtime (/MD, `_DLL`). A statically linked CRT (/MT)
-// brings its own `_msize` (msize.obj, beside `_msize_base`), which this would
-// collide with. Nothing in the engine calls `_msize` by name, so with /MD the
-// definition is unreferenced too.
 /**
- * CRT thunk wrapper for `msize`.
+ * The C runtime's `_msize`. Only with the DLL runtime (/MD, `_DLL`): a statically linked CRT (/MT) brings its own
+ * (msize.obj, beside `_msize_base`), which this would collide with. Nothing in the engine calls `_msize` by name.
  */
 extern "C" size_t __cdecl _msize(
   void* memblock
@@ -2215,12 +2212,10 @@ extern "C" void* __cdecl realloc_0(
 }
 
 #if defined(_DLL)
-// Only with the DLL runtime (/MD, `_DLL`). A statically linked CRT (/MT) calls
-// `_expand` from its own `_aligned_realloc` (align.obj) on blocks of its own
-// heap; this definition would take those calls over. Nothing in the engine
-// calls `_expand` by name, so with /MD the definition is unreferenced too.
 /**
- * Returns `pblock` only when it already satisfies `newsize` in place.
+ * Returns `pblock` only when it already satisfies `newsize` in place. Only with the DLL runtime (/MD, `_DLL`): a
+ * statically linked CRT (/MT) calls `_expand` from its own `_aligned_realloc` (align.obj) on blocks of its own heap,
+ * and this would take those calls over. Nothing in the engine calls `_expand` by name.
  */
 extern "C" void* __cdecl _expand(
   void* pblock,

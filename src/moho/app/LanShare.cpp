@@ -73,11 +73,11 @@ namespace
   /** Fixed ports, so that a player can open them in a firewall that asks for numbers. */
   constexpr std::uint16_t kFirstPort = scfa::online::kPhoneSharePort + 1;
 
-  /** The map's and the mods'. The game's thread alone reads and changes them. */
-  // Stopped before the end by `LANSHARE_Shutdown`.
+  // The map's and the mods'. The game's thread alone reads and changes them. Stopped before the end by
+  // `LANSHARE_Shutdown`.
   std::array<std::unique_ptr<Offer>, kKinds.size()> gOffers;
-  /** Given no more, but still packing: the game doesn't wait for a large archive to end. */
-  // Stopped before the end by `LANSHARE_Shutdown`.
+  // Given no more, but still packing: the game doesn't wait for a large archive to end. Stopped before the end by
+  // `LANSHARE_Shutdown`.
   std::vector<std::unique_ptr<Offer>> gLeaving;
   int gArchives = 0; ///< numbers the archives, as one that is leaving still has its name
 

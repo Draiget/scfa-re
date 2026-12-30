@@ -400,7 +400,6 @@ namespace
     return init;
   }
 
-  /** The service: made on the first FafOnline_* call, ended by ONLINE_Shutdown. */
   /**
    * The FAF init file a start without /init ran. The game then runs its default data-path script, SupComDataPath.lua;
    * FAF's copy of it only runs init_faf.lua from its own folder.
@@ -509,11 +508,8 @@ namespace
   constexpr const char* kStunServers[] = {"stun.l.google.com:19302", "stun.cloudflare.com:3478"};
   std::chrono::steady_clock::time_point gHostedJoinSince;
 
-  /**
-   * Issue #802: the meeting with the server of a player's game this one is joining. Its thread calls the control
-   * service, so it goes before that one does (`DropSeatMeeting`).
-   */
-  // Stopped before the end by `ONLINE_Shutdown`.
+  // Issue #802: the meeting with the server of a player's game this one is joining. Its thread calls the control
+  // service, so it goes before that one does (`DropSeatMeeting`). Stopped before the end by `ONLINE_Shutdown`.
   std::unique_ptr<scfa::online::SeatMeeting> gSeatMeeting;
   std::string gSeatMeetingSaid; // the last line about it in the log
 
@@ -3764,7 +3760,6 @@ namespace
 #endif
   }
 
-  /** Why the player can't join `lobby` now, or empty. */
   /**
    * Issue #352: a player's own lobby on our servers ("hosted") still in its lobby with a human seat nobody has: any
    * signed-in player may claim that seat as they join (ControlServiceClient::ClaimLobbySeat).
@@ -3784,6 +3779,7 @@ namespace
     return false;
   }
 
+  /** Why the player can't join `lobby` now, or empty. */
   std::string WhyNotJoinable(
     const ServerRoom& lobby
   )

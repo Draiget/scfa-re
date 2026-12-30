@@ -414,12 +414,10 @@ CUnitCommand::CUnitCommand(
 {}
 
 /**
- * Initializes one command from issue payload lanes, updates sim command
- * digest/counter state, and links coordinating-order relationships, using the
- * resolved command id passed by command-db allocation paths.
+ * Initializes one command from issue payload lanes, updates sim command digest/counter state, and links
+ * coordinating-order relationships, using the resolved command id passed by command-db allocation paths. A command is a
+ * script object with its own Lua self, and that is what every `IssueXxx` binding hands back to Lua.
  */
-// A command is a script object with its own Lua self, and that is what every
-// `IssueXxx` binding hands back to Lua.
 CUnitCommand::CUnitCommand(
   Sim* const sim,
   const SSTICommandIssueData& issueData,
@@ -1197,10 +1195,6 @@ void CUnitCommand::RefreshPublishedCommandEvent(
 }
 
 /**
- * Adds a one-way coordinating-order link from this command to `other` when
- * command types are compatible.
- */
-/**
  * see the declaration. The construction payload comes from the layer-0 `SUnitConstructionParams` constructor, which
  * yields identity orientation, the caller position, no link source, `mComplete = 1` and `mFixElevation = 0`.
  */
@@ -1222,6 +1216,10 @@ Unit* CUnitCommand::CreateFerryBeacon(
   return command.mUnit.GetObjectPtr();
 }
 
+/**
+ * Adds a one-way coordinating-order link from this command to `other` when
+ * command types are compatible.
+ */
 void CUnitCommand::CoordinateWith(
   CUnitCommand* const other
 )

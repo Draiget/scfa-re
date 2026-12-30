@@ -531,11 +531,6 @@ namespace moho
   namespace
   {
 
-    /**
-     * Not a distinct binary function - every caller inlines the same
-     * `mCursorInfo.mUnitHover` weak-link decode. Promoted to a public accessor
-     * so callers outside this TU don't need their own copy.
-     */
     // Engine test hook (`ui_TestHover`): an entity that stands in for the one under the cursor,
     // so the hovered-unit paths can be exercised without moving the mouse.
     WeakPtr<UserEntity> sTestHoveredEntity;

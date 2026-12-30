@@ -2383,17 +2383,13 @@ int lua_minimumnumstrings = 0x1F;
 int lua_minimumauxspace = 0;
 
 /**
- * The VM's single allocation choke point. A zero `size` frees, anything else resizes
- * through the global_State's realloc hook, and either way the allocated-byte counter
- * is adjusted by the same delta. Note the counter update runs even on the error
- * paths, not an oversight here.
- *
- * x64 port: the counter moves by `accountedOldSize`/`accountedSize`, the
- * sizes the x86 binary allocated, so collections run at the same points on
- * every build (LuaMemAccounting.h); on x86 they equal `oldsize`/`size`.
+ * The VM's single allocation choke point. A zero `size` frees, anything else resizes through the global_State's realloc
+ * hook, and either way the allocated-byte counter is adjusted by the same delta. Note the counter update runs even on
+ * the error paths, not an oversight here. x64 port: the counter moves by `accountedOldSize`/`accountedSize`, the sizes
+ * the x86 binary allocated, so collections run at the same points on every build (LuaMemAccounting.h); on x86 they
+ * equal `oldsize`/`size`. noexcept(false) is load-bearing: /EHc makes the compiler assume an extern "C" function cannot
+ * throw, and this one does.
  */
-// noexcept(false) is load-bearing: /EHc makes the compiler assume an extern "C"
-// function cannot throw, and this one does.
 void* luaM_realloc(
   lua_State* const state,
   void* const block,

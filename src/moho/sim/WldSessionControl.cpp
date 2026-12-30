@@ -787,13 +787,6 @@ namespace moho
     }
 
     /**
-     * Waits for the sim to publish its first sync data, then performs the whole
-     * loading-to-playing handover: starts the game Lua UI, takes down the
-     * loading dialog, builds the in-game interface, drops the now-consumed
-     * session info, runs the loader's teardown callbacks, and finally tells the
-     * client manager that this client has finished loading.
-     */
-    /**
      * Added in our engine implementation (the launcher's background battle): whether the user interface asks the load
      * to wait before it switches to the game's interface.
      */
@@ -851,6 +844,13 @@ namespace moho
       return false;
     }
 
+    /**
+     * Waits for the sim to publish its first sync data, then performs the whole
+     * loading-to-playing handover: starts the game Lua UI, takes down the
+     * loading dialog, builds the in-game interface, drops the now-consumed
+     * session info, runs the loader's teardown callbacks, and finally tells the
+     * client manager that this client has finished loading.
+     */
     void WLD_DoInitializing(
       bool* const outContinue
     )

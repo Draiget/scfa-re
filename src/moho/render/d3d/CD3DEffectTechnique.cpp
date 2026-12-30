@@ -988,15 +988,6 @@ technique EditorMeshFill
       return lane.mName.mySize != 0U;
     }
 
-    /**
-     * Performs one left rotation around the provided tree node.
-     */
-    /**
-     * Performs one right rotation around the provided tree node.
-     */
-    /**
-     * Restores red-black invariants after linking one freshly allocated node.
-     */
     [[nodiscard]] std::int32_t ResolveGraphicsFidelityIndex()
     {
       return graphics_Fidelity;
