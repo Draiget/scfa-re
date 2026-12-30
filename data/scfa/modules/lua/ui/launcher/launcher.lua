@@ -1372,6 +1372,8 @@ local function BuildOnlinePage(launcher, page)
             launcher:Join({ source = 'server', uid = view.footerRejoin })
         elseif view.footerAction == 'room' then
             RoomBox.Open(launcher)
+        elseif view.footerAction == 'reconnect' then
+            launcher:ReconnectLobby()
         else
             launcher:JoinSelected()
         end
@@ -1716,9 +1718,24 @@ local function RefreshOnline(launcher)
     elseif loading then
         footer = T('Connecting to the FAF lobby. Host game unlocks once it answers.')
         footerColor = C.accent
-    elseif status.lobbyPaused then
-        footer = T('Disconnected from the FAF lobby.')
-        footerColor = C.warn
+    elseif status.lobbyPaused or (status.lobby == 'failed' and table.getn(items) > 0) then
+        if status.lobbyPaused then
+            footer = T('Disconnected from the FAF lobby.')
+            footerColor = C.warn
+        elseif status.lobbyKicked then
+            local why = EngineSays((string.gsub(status.lobbyMessage or '', '^the lobby: ', '')))
+            footer = T('%s. Try again takes this game back online.', (string.gsub(why, '%.$', '')))
+            footerColor = C.bad
+        else
+            local why = EngineSays((string.gsub(status.lobbyMessage or '', '^the lobby: ', '')))
+            local server = Servers.IsTest(status.server) and T("the FAF test server's lobby") or T('the FAF lobby')
+            footer = why ~= '' and T('No connection to %s: %s.', server, why) or T('No connection to %s.', server)
+            footerColor = C.bad
+        end
+        if table.getn(items) > 0 and rawget(_G, 'FafOnline_RetryLobby') ~= nil and
+            not (launcher.hosted or status.match == 'preparing' or status.match == 'running') then
+            view.footerAction = 'reconnect'
+        end
     elseif selected and not wide then
         local why = WhyNotJoinable(selected, status)
         footer = why or T('%s on %s, hosted by %s', selected.title, MapTitle(selected.map), selected.host)
@@ -1737,6 +1754,7 @@ local function RefreshOnline(launcher)
     view:ShowFooterJoin(view.footerAction ~= nil or not wide)
     view.footerJoin:SetLabel((view.footerAction == 'cancel' and T('Cancel')) or
         (view.footerAction == 'rejoin' and T('Rejoin')) or (view.footerAction == 'room' and T('Open')) or
+        (view.footerAction == 'reconnect' and T('Reconnect now')) or
         (selected and selected.left and T('Return')) or T('Join'))
     if view.footerAction then
         view.footerJoin:SetEnabled(not request.cancelling and status.match ~= 'preparing' and status.match ~= 'running')
@@ -4543,7 +4561,7 @@ local function LobbyConnectionItems(status, hosted, startWithLine)
         line = false
     end
     if idle and rawget(_G, 'FafOnline_DisconnectLobby') and not status.lobbyPaused and
-        (status.lobby == 'signedin' or status.lobby == 'connecting' or status.lobby == 'failed') then
+        (status.lobby == 'signedin' or status.lobby == 'connecting') then
         table.insert(items, { T('Disconnect from FAF lobby'), glyph = 'power', key = 'lobby:disconnect',
             color = C.warn, line = line })
     end

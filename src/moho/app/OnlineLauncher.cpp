@@ -2176,9 +2176,7 @@ namespace
     // "connecting".
     const bool lobbyKeptByFafClient = s.SignedIn() && !s.lobbyStarted && moho::CFG_FafClientMayBeSignedIn();
     SetField(
-      L,
-      "lobby",
-      s.lobbyPaused ? "off" : (lobbyKeptByFafClient ? "failed" : LobbyStateName(s.lobby.GetState()))
+      L, "lobby", s.lobbyPaused ? "off" : (lobbyKeptByFafClient ? "failed" : LobbyStateName(s.lobby.GetState()))
     );
     SetBool(L, "lobbyPaused", s.lobbyPaused);
     SetField(

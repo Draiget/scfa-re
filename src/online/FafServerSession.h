@@ -226,13 +226,13 @@ namespace scfa::online
 
     void Run(const std::shared_ptr<RunState>& run, TokenSource tokens);
     void Handle(const std::shared_ptr<RunState>& run, const JsonNode& message, const std::string& token);
-    void Fail(const std::shared_ptr<RunState>& run, std::string why);
+    void Fail(const std::shared_ptr<RunState>& run, std::string why, bool preserveFailed = false);
     void Log(const std::string& line) const;
     void SetMessage(const std::shared_ptr<RunState>& run, std::string text);
     [[nodiscard]] bool IsActive(const std::shared_ptr<RunState>& run) const;
     [[nodiscard]] std::shared_ptr<RunState> CurrentRun() const;
     void ClearStateLocked();
-    void RetireRun(std::shared_ptr<RunState> run);
+    void RetireRun(std::shared_ptr<RunState> run, std::thread thread);
     void PruneRetiring(bool waitAll);
 
     FafServerSessionSettings mSettings;
@@ -242,6 +242,7 @@ namespace scfa::online
     std::mutex mRetireLock;
     std::vector<std::shared_ptr<RunState>> mRetiring;
     std::shared_ptr<RunState> mRun; ///< protected by mLock
+    std::thread mThread;            ///< active run's thread, moved to RunState on retire
     std::atomic<State> mState{State::Disconnected};
     std::atomic<bool> mKicked{false};
     std::atomic<bool> mGameListReady{false};

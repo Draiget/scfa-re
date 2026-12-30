@@ -254,11 +254,15 @@ namespace scfa::online
 
   void FafServerSession::Fail(
     const std::shared_ptr<RunState>& run,
-    std::string why
+    std::string why,
+    const bool preserveFailed
   )
   {
     std::lock_guard<std::mutex> lock(mLock);
     if (run && (run->stop.load() || mRun != run)) {
+      return;
+    }
+    if (preserveFailed && mState.load() == State::Failed) {
       return;
     }
     Log(why);
@@ -301,14 +305,22 @@ namespace scfa::online
   }
 
   void FafServerSession::RetireRun(
-    std::shared_ptr<RunState> run
+    std::shared_ptr<RunState> run,
+    std::thread thread
   )
   {
     if (!run) {
+      if (thread.joinable()) {
+        thread.join();
+      }
       return;
     }
     run->stop = true;
-    run->socket.Close();
+    run->thread = std::move(thread);
+    {
+      std::lock_guard<std::mutex> sendLock(mSendLock);
+      run->socket.Close();
+    }
     PruneRetiring(false);
     std::lock_guard<std::mutex> lock(mRetireLock);
     mRetiring.push_back(std::move(run));
@@ -446,16 +458,18 @@ namespace scfa::online
   )
   {
     std::shared_ptr<RunState> old;
+    std::thread oldThread;
     auto next = std::make_shared<RunState>();
     {
       std::lock_guard<std::mutex> lock(mLock);
       old = std::move(mRun);
+      oldThread = std::move(mThread);
       mRun = next;
       ClearStateLocked();
       mState = State::Connecting;
     }
-    RetireRun(std::move(old));
-    next->thread = std::thread([this, next, tokens = std::move(tokens)] {
+    RetireRun(std::move(old), std::move(oldThread));
+    mThread = std::thread([this, next, tokens = std::move(tokens)] {
       Run(next, tokens);
     });
   }
@@ -463,18 +477,24 @@ namespace scfa::online
   void FafServerSession::Disconnect()
   {
     std::shared_ptr<RunState> old;
+    std::thread oldThread;
     {
       std::lock_guard<std::mutex> lock(mLock);
       old = std::move(mRun);
+      oldThread = std::move(mThread);
     }
     if (old) {
       old->stop = true;
-      old->socket.Close();
-      if (old->thread.joinable()) {
-        old->thread.join();
+      {
+        std::lock_guard<std::mutex> sendLock(mSendLock);
+        old->socket.Close();
       }
     }
+    if (oldThread.joinable()) {
+      oldThread.join();
+    }
     PruneRetiring(true);
+    std::lock_guard<std::mutex> lock(mLock);
     const State current = mState.load();
     if (current == State::SignedIn || current == State::Connecting) {
       mState = State::Disconnected;
@@ -484,13 +504,15 @@ namespace scfa::online
   void FafServerSession::DisconnectAndClear()
   {
     std::shared_ptr<RunState> old;
+    std::thread oldThread;
     {
       std::lock_guard<std::mutex> lock(mLock);
       old = std::move(mRun);
+      oldThread = std::move(mThread);
       ClearStateLocked();
       mState = State::Disconnected;
     }
-    RetireRun(std::move(old));
+    RetireRun(std::move(old), std::move(oldThread));
   }
 
   std::expected<void, std::string> FafServerSession::Send(
@@ -765,9 +787,7 @@ namespace scfa::online
           why += " (" + notice + ")";
         }
         // A refused sign-in already said why (the lobby closes right after it): that reason stays.
-        if (mState.load() != State::Failed) {
-          Fail(run, why);
-        }
+        Fail(run, why, /*preserveFailed=*/true);
         break;
       }
       buffer += text;
@@ -805,7 +825,13 @@ namespace scfa::online
       ++mCounts[command];
     }
     if (message.String("target") == "game") {
+      if (!IsActive(run)) {
+        return;
+      }
       std::lock_guard<std::mutex> lock(mGameHandlerLock);
+      if (run->stop.load()) {
+        return;
+      }
       if (mGameHandler) {
         mGameHandler(message);
         return;
@@ -836,8 +862,7 @@ namespace scfa::online
         }
         if (!uid || uid->exitCode != 0) {
           Fail(
-            run,
-            "faf-uid failed: " + (uid ? "exit " + std::to_string(uid->exitCode) + " " + uid->err : uid.error())
+            run, "faf-uid failed: " + (uid ? "exit " + std::to_string(uid->exitCode) + " " + uid->err : uid.error())
           );
           return;
         }
