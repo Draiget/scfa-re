@@ -196,7 +196,7 @@ namespace scfa::gal
     bool ReadGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, void* out) override;
     void ReleaseBufferCopy(VertexBuffer& buffer) override;
     void ReleaseBufferCopy(IndexBuffer& buffer) override;
-    void CopyWrittenOnly(VertexBuffer& buffer) override;
+    void CopyWrittenOnly(VertexBuffer& buffer, bool writtenOnly) override;
     void SetEffectTextureList(const std::shared_ptr<Texture>* textures, std::uint32_t count) override;
     void CopyLockedRangeOnly(VertexBuffer& buffer) override;
     void CopyLockedRangeOnly(IndexBuffer& buffer) override;

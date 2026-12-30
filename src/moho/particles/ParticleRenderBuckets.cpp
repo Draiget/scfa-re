@@ -71,6 +71,15 @@ namespace
     return segmentBuffer.maxSegments;
   }
 
+  bool ren_TrailCopyWritten = true;
+
+  moho::TConVar<bool> gTConVar_ren_TrailCopyWritten(
+    "ren_TrailCopyWritten",
+    "Direct3D 12 / Vulkan: a buffer of trails has only its filled part copied for each frame that draws it (1, the "
+    "default), or all of it (0). Taken up as a buffer is filled anew. The picture is the same.",
+    &ren_TrailCopyWritten
+  );
+
   /**
    * Locks one trail-segment vertex-stream range from start vertex `0` and
    * stores the mapped pointer on the pooled segment buffer lane.
@@ -81,6 +90,14 @@ namespace
   )
   {
     moho::ID3DVertexStream* const vertexStream = segmentBuffer.vertexSheet->GetVertStream(0U);
+    // Added in our engine implementation: the segments go in one behind the other, and a draw reads only those.
+    moho::ID3DVertexStream::BufferHandle buffer;
+    if (
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+      device != nullptr && vertexStream->GetBuffer(buffer).get() != nullptr
+    ) {
+      device->CopyWrittenOnly(*buffer, ren_TrailCopyWritten);
+    }
     void* const mappedRange = vertexStream->Lock(0, 4 * segmentCount, false, true);
     segmentBuffer.mappedVertexData = mappedRange;
     return mappedRange;

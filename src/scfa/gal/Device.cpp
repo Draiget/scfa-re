@@ -466,7 +466,8 @@ namespace scfa::gal
   )
   {}
   void Device::CopyWrittenOnly(
-    VertexBuffer&
+    VertexBuffer&,
+    bool
   )
   {}
   void Device::SetEffectTextureList(

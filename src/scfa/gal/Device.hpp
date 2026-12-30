@@ -459,9 +459,9 @@ namespace scfa::gal
 
     /**
      * Added in our engine implementation (ren_CopyWrittenOnly): draws of this dynamic buffer only read bytes written
-     * since its last discard lock, which may be several frames old.
+     * since its last discard lock, which may be several frames old. `writtenOnly` false takes that back.
      */
-    virtual void CopyWrittenOnly(VertexBuffer& buffer);
+    virtual void CopyWrittenOnly(VertexBuffer& buffer, bool writtenOnly = true);
 
     /**
      * Added in our engine implementation (ren_ParticleMerge; GpuDrivenFeature::kGpuFeatureEffectTextureList): the 2D

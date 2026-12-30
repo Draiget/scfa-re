@@ -8336,6 +8336,19 @@
   },
   {
    "names": [
+    "ren_TrailCopyWritten"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "as a buffer is filled anew",
+   "text": "Direct3D 12 and Vulkan: a pooled buffer of 100 trail pieces (20.8 KB) is copied into upload memory for every frame that draws it. Its pieces are written one behind the other and a draw reads only written ones, so only the filled part is copied. 0 copies the whole buffer. Has no effect with `ren_CopyWrittenOnly` 0",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_TrailBatch"
    ],
    "kind": "console variable",
