@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "b4a186d18898fb3a6ff67cc24033ac24f5052899",
+  "commit": "c8c9b1d8ede754cd0753f4e2179146f4db92b810",
   "areas": [
     {
       "name": "Speed",
@@ -332,6 +332,13 @@
           "text": "The game's scripts run a little faster on Macs and Android devices.",
           "commits": [
             "be5b3d564"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Standard ambient occlusion takes the graphics card less time, with the same picture while nothing moves.",
+          "commits": [
+            "c8c9b1d8e"
           ]
         }
       ]

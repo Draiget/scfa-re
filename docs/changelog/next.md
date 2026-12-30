@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`b4a186d`](https://github.com/Draiget/scfa-re/commit/b4a186d18898fb3a6ff67cc24033ac24f5052899) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`c8c9b1d`](https://github.com/Draiget/scfa-re/commit/c8c9b1d8ede754cd0753f4e2179146f4db92b810) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 47 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 44 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 79
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 47 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 45 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 79
 
 ## Speed
 
@@ -50,6 +50,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`b4a186d`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With DirectX 12, battles run smoother, most of all zoomed out. <a href="https://github.com/Draiget/scfa-re/commit/ac0afc642" title="Commit ac0afc6"><img src="badges/commit.svg" alt="commit ac0afc6" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Battles run a little faster when shadow filtering is on. <a href="https://github.com/Draiget/scfa-re/commit/bc3542bc7" title="Commit bc3542b"><img src="badges/commit.svg" alt="commit bc3542b" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The game's scripts run a little faster on Macs and Android devices. <a href="https://github.com/Draiget/scfa-re/commit/be5b3d564" title="Commit be5b3d5"><img src="badges/commit.svg" alt="commit be5b3d5" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Standard ambient occlusion takes the graphics card less time, with the same picture while nothing moves. <a href="https://github.com/Draiget/scfa-re/commit/c8c9b1d8e" title="Commit c8c9b1d"><img src="badges/commit.svg" alt="commit c8c9b1d" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
