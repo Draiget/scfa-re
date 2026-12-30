@@ -515,6 +515,8 @@ namespace
       "water_sim",
       "water_sim_foam",
       "water_sim_wakes",
+      "water_sim_bow",
+      "water_sim_wash",
       "water_particle_wakes",
       "windowed_menu",
     };

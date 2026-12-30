@@ -59,6 +59,8 @@ namespace moho::water
   int ren_WaterSim = 1;
   static int ren_WaterSimShowFoam = 1;
   static int ren_WaterSimHullWaves = 1;
+  static int ren_WaterSimBow = 2;
+  static int ren_WaterSimWash = 2;
   static int ren_WaterParticleWakes = 0;
   static int ren_WaterSimStrength = 100;
   static int ren_WaterGrid = 1;
@@ -115,6 +117,16 @@ namespace moho::water
     "1 (the default) the wave simulation comes to rest while no view shows water: it runs on for ten seconds of game "
     "time, the last eight without new waves, then stands still until water is seen again. 0 it always runs.",
     &ren_WaterSimRest
+  );
+  static TConVar<int> gTConVar_ren_WaterSimBow(
+    "ren_WaterSimBow",
+    "Close waterline detail. 0 off, 1 on, 2 (default) follows hull displacement.",
+    &ren_WaterSimBow
+  );
+  static TConVar<int> gTConVar_ren_WaterSimWash(
+    "ren_WaterSimWash",
+    "Propeller wash. 0 off, 1 on, 2 (default) follows hull displacement.",
+    &ren_WaterSimWash
   );
   static TConVar<int> gTConVar_ren_WaterParticleWakes(
     "ren_WaterParticleWakes",
@@ -1499,23 +1511,20 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
     // Direct3D 9 can draw the particles without a wave simulation. On the other APIs a failed
     // simulation must still leave the stock wakes alone.
     const bool particlesOnly = render::ActiveApiKnown() && render::ActiveApi() == render::Api::D3D9;
-    const bool enable = particlesOnly
-      ? ren_WaterParticleWakes != 0 && ActiveMapWater(RenderMap(), s.waterElevation)
-      : ren_WaterSim != 0 && ren_WaterSimHullWaves != 0 && s.waterEnabled && !s.loggedRefusal && !s.failed;
-    if (enable) {
-      s.bows.fade = CentreWaterWindow(s, camera);
+    const bool simulated = !particlesOnly && s.waterEnabled && !s.loggedRefusal && !s.failed;
+    // Old profiles have just the hull switch. Explicit choices override it independently.
+    const auto selected = [](int mode) {
+      return mode == 2 ? SimHullWaves() : mode == 1;
+    };
+    const bool wash = particlesOnly ? ren_WaterParticleWakes != 0 && ActiveMapWater(map, s.waterElevation)
+                                    : simulated && selected(ren_WaterSimWash);
+    const float fade = simulated || wash ? CentreWaterWindow(s, camera) : 0.f;
+    if (simulated && selected(ren_WaterSimBow)) {
+      s.bows.fade = fade;
       s.bows.x = s.centreX;
       s.bows.z = s.centreZ;
-    } else if (s.waterEnabled && !s.loggedRefusal && !s.failed) {
-      CentreWaterWindow(s, camera); // waves still follow the camera with hull waves switched off
     }
-
-    // The emitter has its own visibility test. It never reads the renderer's
-    // camera, hull collection or settings from a worker.
-    gWakeParticleFade.store(enable ? s.bows.fade : -1.f, std::memory_order_relaxed);
-    if (particlesOnly) {
-      s.bows.fade = 0.f; // The mesh feed has no bow waves to collect on this API.
-    }
+    gWakeParticleFade.store(wash ? fade : -1.f, std::memory_order_relaxed);
     return true;
   }
 
@@ -2437,10 +2446,7 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       if (s.vars.bowParams.Exists()) {
         auto& view = s.bows;
         float bounds[4] = {0.f, 0.f, 0.f, s.time};
-        if (
-          !view.boats.empty() && s.vars.bowBins.Exists() && s.vars.bowRows.Exists() && SimHullWaves() && !wide &&
-          view.fade > 0.f
-        ) {
+        if (!view.boats.empty() && s.vars.bowBins.Exists() && s.vars.bowRows.Exists() && !wide && view.fade > 0.f) {
           WaterlineGrid grid;
           grid.Build(view.boats, view.x, view.z);
           if (grid.used) {

@@ -2,7 +2,7 @@
 
 # Graphics features
 
-What this engine adds to the picture of the 2007 game, as the 54 rows it adds to Options > Video. Nearly every row turns one feature on or off or sets its level. All of it is drawing only: none changes what happens in a game, so players with different settings play together and replays stay the same.
+What this engine adds to the picture of the 2007 game, as the 56 rows it adds to Options > Video. Nearly every row turns one feature on or off or sets its level. All of it is drawing only: none changes what happens in a game, so players with different settings play together and replays stay the same.
 
 - **Graphics preset** sets every row at once: Low is the picture of the original game, Ultra turns every addition on. [What each preset sets](#what-each-preset-sets) is the table at the end.
 - A row exists only on the renderers that can draw it (Direct3D 11, Direct3D 12, Vulkan; Direct3D 9 keeps the original picture with a few additions). The default in **bold** is the one a new profile starts with on a strong graphics card; the engine sorts cards into four classes and a weaker one can start lower. Without a driver for the card the processor draws the picture, and the game starts lower still.
@@ -85,7 +85,9 @@ What this engine adds to the picture of the 2007 game, as the 54 rows it adds to
 | Water Caustics<br>`water_caustics` | Moving light patterns on the sea bed seen through shallow water. They follow the wave simulation. Changes apply at once.<br><sub>Choices: Off, Low, **Medium**, High · Switch: `ren_WaterCaustics` · On: Direct3D 11, Direct3D 12, Vulkan · More: [WATER_REFLECTIONS.md](../graphics/WATER_REFLECTIONS.md)</sub> |
 | Water Simulation<br>`water_sim` | Wind and shore waves, with splashes from shells and wrecks. Runs on the graphics card every frame. Off also turns off simulated foam and ship wakes. Fully applies at the next map load.<br><sub>Choices: **On**, Off · Switch: `ren_WaterSim` · On: Direct3D 11, Direct3D 12, Vulkan · More: [WATER_SIMULATION.md](../graphics/WATER_SIMULATION.md)</sub> |
 | Simulated foam<br>`water_sim_foam` | Whitecaps and foam on breaking waves, wakes and splashes. Requires Water Simulation.<br><sub>Choices: **On**, Off · Switch: `ren_WaterSimShowFoam` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
-| Ship wakes<br>`water_sim_wakes` | Waves at the bow and behind units moving through water. Off keeps the original unit effects. Existing waves fade away. Requires Water Simulation.<br><sub>Choices: **On**, Off · Switch: `ren_WaterSimHullWaves` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
+| Hull displacement<br>`water_sim_wakes` | Moving hulls push waves through the water. Off lets existing waves fade. Requires Water Simulation.<br><sub>Choices: **On**, Off · Switch: `ren_WaterSimHullWaves` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
+| Bow detail<br>`water_sim_bow` | Follow the outline of a ship at the waterline. Auto follows Hull displacement. Requires Water Simulation.<br><sub>Choices: **Auto**, On, Off · Switch: `ren_WaterSimBow` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
+| Propeller wash<br>`water_sim_wash` | Start the white wake at the stern. Off keeps the original trail. Auto follows Hull displacement. Requires Water Simulation.<br><sub>Choices: **Auto**, On, Off · Switch: `ren_WaterSimWash` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
 | Propeller wash<br>`water_particle_wakes` | Start the white wake at the stern of moving ships. Off keeps the original wakes.<br><sub>Choices: On, **Off** · Switch: `ren_WaterParticleWakes` · On: Direct3D 9</sub> |
 
 ## Sky, grass and weather
@@ -140,7 +142,7 @@ What this engine adds to the picture of the 2007 game, as the 54 rows it adds to
 | Water Caustics | Off | Off | Medium | High |
 | Water Simulation | Off | Off | On | On |
 | Simulated foam | On | On | On | On |
-| Ship wakes | On | On | On | On |
+| Hull displacement | On | On | On | On |
 | Sky | Classic | Classic | Classic | With clouds |
 | Grass | Off | Off | Off | On |
 | Post-process anti-aliasing | Off | FXAA | FXAA | Off |

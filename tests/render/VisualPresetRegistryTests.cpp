@@ -209,6 +209,39 @@ namespace
 
   TEST(
     VisualPresetRegistry,
+    BowAndWashCanOverrideHullDisplacementSeparately
+  )
+  {
+    const auto* const bow = FindFeature("water_sim_bow");
+    const auto* const wash = FindFeature("water_sim_wash");
+    const auto* const sim = FindFeature("water_sim");
+    ASSERT_NE(bow, nullptr);
+    ASSERT_NE(wash, nullptr);
+    ASSERT_NE(sim, nullptr);
+    EXPECT_EQ(bow->after, "water_sim_wakes");
+    EXPECT_EQ(wash->after, bow->key);
+    EXPECT_EQ(bow->console, "ren_WaterSimBow");
+    EXPECT_EQ(wash->console, "ren_WaterSimWash");
+    for (const auto* feature : {bow, wash}) {
+      EXPECT_TRUE(feature->numericKeys);
+      EXPECT_FALSE(feature->needsRestart);
+      ASSERT_EQ(feature->states.size(), 3U);
+      EXPECT_EQ(feature->states[0].key, "2");
+      EXPECT_EQ(feature->states[0].value, "2");
+      EXPECT_EQ(feature->states[1].value, "1");
+      EXPECT_EQ(feature->states[2].value, "0");
+      for (const auto api : {Api::D3D9, Api::D3D10, Api::D3D11, Api::D3D12, Api::Vulkan}) {
+        EXPECT_EQ(Supported(*feature, api), Supported(*sim, api));
+        if (Supported(*sim, api)) {
+          EXPECT_EQ(FeaturePresetLevel(*feature, api, VisualPreset::High), 0);
+          EXPECT_EQ(PresetStateKey(feature->key, VisualPreset::High), nullptr);
+        }
+      }
+    }
+  }
+
+  TEST(
+    VisualPresetRegistry,
     FoamAndWakesFollowWaterSimulationAndKeepTheOldLook
   )
   {

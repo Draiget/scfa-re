@@ -146,12 +146,39 @@ namespace moho::render
       );
       RegisterWaterSwitch(
         "water_sim_wakes",
-        "Ship wakes",
-        "Waves at the bow and behind units moving through water. Off keeps the original unit effects. "
-        "Existing waves fade away. Requires Water Simulation.",
+        "Hull displacement",
+        "Moving hulls push waves through the water. Off lets existing waves fade. Requires Water Simulation.",
         "ren_WaterSimHullWaves",
         "water_sim_foam"
       );
+      {
+        Feature feature;
+        feature.key = "water_sim_bow";
+        feature.title = "Bow detail";
+        feature.tip =
+          "Follow the outline of a ship at the waterline. Auto follows Hull displacement. Requires Water Simulation.";
+        feature.console = "ren_WaterSimBow";
+        feature.after = "water_sim_wakes";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC GAMECREATE_0002>Auto", "2", "2"}, {"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 0;
+        SupportOn(feature, false, true, true, true, "Direct3D 9 draws the shipped water");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
+        feature.key = "water_sim_wash";
+        feature.title = "Propeller wash";
+        feature.tip = "Start the white wake at the stern. Off keeps the original trail. Auto follows Hull "
+                      "displacement. Requires Water Simulation.";
+        feature.console = "ren_WaterSimWash";
+        feature.after = "water_sim_bow";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC GAMECREATE_0002>Auto", "2", "2"}, {"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 0;
+        SupportOn(feature, false, true, true, true, "Direct3D 9 draws the shipped water");
+        RegisterFeature(feature);
+      }
       {
         Feature feature;
         feature.key = "modern_lighting";
@@ -294,7 +321,7 @@ namespace moho::render
         feature.numericKeys = true;
         feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
         feature.defaultLevel = 1;
-        SupportOn(feature, true, false, false, false, "other renderers use Ship wakes under Water Simulation");
+        SupportOn(feature, true, false, false, false, "other renderers use Propeller wash under Water Simulation");
         RegisterFeature(feature);
       }
       {
