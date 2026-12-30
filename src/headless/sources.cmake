@@ -20,6 +20,7 @@ set(SCFA_HEADLESS_SOURCES
   headless/ReplayInboundCheck.cpp
   headless/ReplayKeyframes.cpp
   headless/ReplayLaunchCheck.cpp
+  headless/ReplayLuaBadCalls.cpp
   headless/ReplayLuaState.cpp
   headless/ReplayModCheck.cpp
   headless/ReplayMoments.cpp
@@ -45,6 +46,7 @@ set(SCFA_HEADLESS_SOURCES
   headless/ReplayViewFrameStats.cpp
   headless/HeadlessEntry.cpp
   headless/HeadlessMain.cpp
+  headless/GameWindow.cpp
   headless/LiveLockstep.cpp
   headless/LiveOptions.cpp
   headless/ReplayRunner.cpp

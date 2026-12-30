@@ -37,6 +37,7 @@ namespace moho
     // A lobby whose links run through a relay: 0 plays a plain P2P game; 1 plays with carried players and sends the
     // game's datagrams over the lobby's links; 2 sends them that way in every lobby (tests).
     int tunnel = 0;
+    bool ownPrograms = false; // a game that carries nobody: each PC simulates in a program beside its window
   };
 
   /** Added in our engine implementation (issue #722): why the choice came out as it did, for the lobby to show. */
@@ -50,6 +51,7 @@ namespace moho
     TooLittleUpload,    // the simulating players' upload can't carry everyone who would be carried
     TooFewCanSimulate,  // a PC that would have to simulate can't (its game has no simulating part)
     LinksRelayed,       // a player's lobby links run through a relay, so no PC can join it by its address
+    OwnPrograms,        // nobody is carried: every PC simulates, in a program of its own (net_OwnPrograms)
   };
 
   /** One carried player and the simulating player whose game sends its orders and builds its view. */

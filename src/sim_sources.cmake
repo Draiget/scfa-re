@@ -101,7 +101,7 @@ set(_scfa_sim_patterns
   "^moho/app/IWinApp\\.cpp$"
   # The emitter curve, parameter and type enums' reflection (the effect emitters the sim
   # creates take them by name from Lua; a saved sim writes each emitter's EmitterType).
-  "^moho/render/(EEmitterCurveTypeInfo|EEmitterParamTypeInfo|EmitterTypeTypeInfo)\\.cpp$"
+  "^moho/render/(EBeamParamTypeInfo|EEmitterCurveTypeInfo|EEmitterParamTypeInfo|EmitterTypeTypeInfo)\\.cpp$"
   # The texture scroll enum's reflection (an entity's CTextureScroller is sim state; a saved
   # sim writes each scroller's EScrollType).
   "^moho/ui/EScrollTypeTypeInfo\\.cpp$"

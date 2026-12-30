@@ -89,6 +89,7 @@ namespace scfa::headless
     (void)ReadTextOption(args, "--live-signal-dir", live.signalDir);
     (void)ReadTextOption(args, "--live-bind", live.bindAddress);
     (void)ReadTextOption(args, "--live-tunnel", live.tunnel);
+    live.ownLinks = args("--live-own-links", 0, nullptr);
     (void)ReadTextOption(args, "--live-ice-servers", live.iceServersPath);
     live.forceRelay = args("--live-relay", 0, nullptr);
     ReadSeconds(args, "--live-connect-seconds", live.connectSeconds);
@@ -105,6 +106,11 @@ namespace scfa::headless
     (void)ReadNumberOption(args, "--live-alter-state-beat", live.alterStateBeat, bad);
     (void)ReadTextOption(args, "--live-host-listen", live.hostListen);
     live.ownSeat = args("--live-own-seat", 0, nullptr);
+    (void)ReadNumberOption(args, "--live-window", live.window, bad);
+    (void)ReadTextOption(args, "--live-window-start", live.windowStart);
+    if (live.window != 0 && (!live.ownSeat || live.windowStart.empty())) {
+      return std::unexpected("--live-window needs --live-own-seat and --live-window-start");
+    }
     ReadSeconds(args, "--live-wait-players", live.waitPlayersSeconds);
     // The own seat's player is a game window that joins at --live-host-listen and gives the orders itself.
     if (live.ownSeat && live.hostListen.empty()) {
