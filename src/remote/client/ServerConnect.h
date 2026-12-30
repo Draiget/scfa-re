@@ -44,7 +44,7 @@ namespace scfa::remote
     // Issue #721: the players whose PCs `endpoint` and `fallback` are, for messages. Empty: their addresses.
     std::string hostName;
     std::string fallbackName;
-    // Issue #720: the server is a simulating PC of a game without a game server.
+    // Issue #720: another player's PC simulates for this one, which has no simulating program of its own.
     bool carried = false;
   };
 

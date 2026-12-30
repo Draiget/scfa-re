@@ -4437,6 +4437,38 @@ TEST(
   EXPECT_EQ(loud.Differing(), 0u);
 }
 
+// A carried player's game that starts again in the middle of the game: a whole view, then what follows it, against the
+// checks of a second host that is ahead of it or behind.
+TEST(
+  Host_Checks,
+  AGameThatComesBackAgreesWithTheSecondHostFromItsFirstView
+)
+{
+  using scfa::remote::client::CHostComparison;
+  constexpr std::uint32_t kCameBack = 101;
+  for (const std::uint32_t watchedFrom : {kCameBack - 40u, kCameBack + 20u}) {
+    SCOPED_TRACE(watchedFrom);
+    CTestViewHost host;
+    CTestViewHost second;
+    scfa::remote::client::CViewFrameMerger held;
+    held.SetArmy(5);
+    CHostComparison comparison;
+    for (std::uint32_t beat = 1; beat <= kCameBack + 60u; ++beat) {
+      const SSentView sent = host.Beat(beat, beat == kCameBack);
+      const scfa::remote::SViewCheck other = CheckOf(second.Beat(beat));
+      if (beat >= watchedFrom) {
+        EXPECT_NE(comparison.TakeOther(beat, other.held), CHostComparison::EResult::Differ) << beat;
+      }
+      if (beat >= kCameBack) {
+        ASSERT_TRUE(TakeView(held, sent)) << beat;
+        EXPECT_NE(comparison.TakeOwn(beat, held.HeldHashes()), CHostComparison::EResult::Differ) << beat;
+      }
+    }
+    EXPECT_EQ(comparison.Compared(), std::min(61u, kCameBack + 61u - watchedFrom));
+    EXPECT_EQ(comparison.Differing(), 0u);
+  }
+}
+
 TEST(
   Host_Checks,
   ChecksWhoseOtherSideNeverComesStayBounded

@@ -776,7 +776,6 @@ moho::ESimulateStart moho::SIMULATE_StartFromCommandLine()
   if (auto made = scfa::remote::MakeServerConnectRequest(listen, token, spec.uid, state->request); !made) {
     return refuse("/simulatelisten: " + made.error());
   }
-  state->request.carried = true;
   (void)ReadArg("/fallbackserver", state->request.fallback);
   auto program = StartSimulatingPart(spec, state->request);
   if (!program) {
@@ -828,7 +827,7 @@ bool moho::SIMULATE_StartFromLobby(
     error = made.error();
     return false;
   }
-  state->request.carried = true;
+  state->request.carried = !launch.simulating;
   state->request.fallback = launch.fallback;
   state->request.hostName = launch.hostName;
   state->request.fallbackName = launch.secondName;

@@ -124,6 +124,45 @@ namespace
     EXPECT_EQ(player.keeper.Next(), 7u) << "and they keep their numbers";
   }
 
+  // A new window after a crash, in a game that has 40 orders of its player already. Its own go at once, each once, and
+  // the count of the old window's takes none of them away, whether it comes before the first of them or after.
+  TEST(
+    OrderKeeper,
+    ANewWindowsOrdersGoOnWhereTheOldOnesEnded
+  )
+  {
+    for (const bool toldFirst : {true, false}) {
+      SCOPED_TRACE(::testing::Message() << "told first " << toldFirst);
+      SPlayer window;
+      window.beat = 900;
+      window.Views(1);
+      if (toldFirst) {
+        window.OrdersIn(40);
+      }
+      window.Give(3);
+      EXPECT_EQ(window.sent, (Orders{1, 2, 3}));
+      if (!toldFirst) {
+        window.OrdersIn(40);
+      }
+      EXPECT_EQ(window.sent, (Orders{1, 2, 3})) << "none goes twice";
+      EXPECT_EQ(window.keeper.Unanswered(), 3u) << "and none counts as one of the old window's";
+      window.Answer(3);
+      window.Give(1);
+      EXPECT_EQ(window.sent, (Orders{1, 2, 3, 4}));
+    }
+    // Its host dies with the last order: told first, the window knows which of its own are in.
+    SPlayer window;
+    window.beat = 900;
+    window.Views(1);
+    window.OrdersIn(40);
+    window.Give(4);
+    window.Answer(2);
+    window.Session(1);
+    EXPECT_TRUE(window.sent.empty());
+    window.OrdersIn(43);
+    EXPECT_EQ(window.sent, (Orders{4}));
+  }
+
   TEST(
     OrderKeeper,
     AnOrderThatWentInWithoutAnAnswerDoesNotGoAgain

@@ -132,6 +132,8 @@ namespace scfa::remote
         error = "/fallbackserver needs the second host's address and port (a.b.c.d:port or [address]:port).";
         return EServerConnectArgs::Invalid;
       }
+      // A window that its simulating program started after a crash (headless/GameWindow.cpp) has a second host, too.
+      request.carried = !moho::CFG_GetArgOption("/keptby", 0, nullptr);
     }
     return EServerConnectArgs::Valid;
   }
@@ -212,6 +214,9 @@ namespace scfa::remote
       net::SEndpoint second; // serves this player too
       std::string hostName;
       std::string secondName;
+      // A carried player's game takes the second host's checks. A simulating player's has none to take: the others
+      // build no views for it while its own program plays.
+      bool watchSecond = false;
       std::int32_t uid = 0;
       net::Token token{};
       net::ChannelConfig config;
@@ -621,7 +626,8 @@ namespace scfa::remote
       // Issue #721: whether the second host's checks are taken. One address for both hosts has one link for a player.
       [[nodiscard]] bool WatchWanted() const
       {
-        return mHasSecondHost && !mClosed && moho::net_CarryWatchOtherHost != 0 && !(mHosts.host == mHosts.second);
+        return mHasSecondHost && mHosts.watchSecond && !mClosed && moho::net_CarryWatchOtherHost != 0 &&
+          !(mHosts.host == mHosts.second);
       }
 
       // Issue #721: the second host's link, on this side's pumps: the checks need no thread of their own.
@@ -976,6 +982,7 @@ namespace scfa::remote
             .second = second,
             .hostName = request.hostName,
             .secondName = request.fallbackName,
+            .watchSecond = request.carried,
             .uid = request.uid,
             .token = net::MakeToken(request.token),
             .config = SServerSession::LinkChannelConfig(),

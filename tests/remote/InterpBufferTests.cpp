@@ -11,6 +11,7 @@
 #include <functional>
 #include <map>
 #include <print>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -873,6 +874,53 @@ namespace
     }
     EXPECT_GE(most, 6);
     EXPECT_EQ(mostLoaded, 1);
+  }
+
+  // The views held before the first beat size nothing, and the load's are forgotten. A link whose views come up to 0.4
+  // s late still gets the depth it needs, which is the one of a display that saw them all: four seconds after the load
+  // at the latest, and for good.
+  TEST(
+    InterpBuffer,
+    ASlowLinkHasItsDepthSoonAfterTheLoad
+  )
+  {
+    constexpr int kLoaded = 60;
+    constexpr int kSized = kLoaded + 40;
+    CNoise noise(29u);
+    const auto arrivals = Schedule(660, [&noise](int) {
+      return noise.Next() * 0.4;
+    });
+    CInterpBuffer loads;
+    CInterpBuffer sawAll;
+    loads.Configure(Adaptive());
+    sawAll.Configure(Adaptive());
+    std::vector<scfa::remote::client::SBeatStamp> held;
+    std::int32_t least = 100;
+    std::int32_t leastOfAll = 100;
+    std::int32_t most = 0;
+    for (const SViewArrival& arrival : arrivals) {
+      const double now = arrival.localSeconds;
+      sawAll.OnTaken(sawAll.OnView(arrival.beat, arrival.serverSeconds, now), now);
+      held.push_back(loads.OnView(arrival.beat, arrival.serverSeconds, now));
+      if (arrival.beat < kLoaded) {
+        EXPECT_EQ(loads.TargetDepth(), 1) << "beat " << arrival.beat;
+        continue;
+      }
+      if (arrival.beat == kLoaded) {
+        loads.OnLoaded();
+      }
+      for (const auto& stamp : std::exchange(held, {})) {
+        loads.OnTaken(stamp, now);
+      }
+      if (arrival.beat >= kSized) {
+        least = std::min(least, loads.TargetDepth());
+        leastOfAll = std::min(leastOfAll, sawAll.TargetDepth());
+        most = std::max(most, loads.TargetDepth());
+      }
+    }
+    EXPECT_GE(leastOfAll, 2);
+    EXPECT_GE(least, leastOfAll);
+    EXPECT_LE(most, 5);
   }
 
   TEST(
