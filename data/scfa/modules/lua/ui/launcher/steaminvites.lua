@@ -27,12 +27,13 @@ function Open(anchor, say, nobody, friendsOnly)
     end
     return Widgets.Dropdown(anchor, items, function(item)
         local person = item.person
-        local ok, why, withPassword = FafOnline_SteamInvite(person.id)
+        local ok, why, withPassword, asksPassword = FafOnline_SteamInvite(person.id)
         if not ok then
             say(Lang.EngineSays(why), C.warn)
             return
         end
         say(withPassword and T('Invited %s over Steam. The invite brings the password along.', person.name) or
+            asksPassword and T('Invited %s over Steam. The game will ask them for the password.', person.name) or
             T('Invited %s over Steam.', person.name))
         -- Steam says only that a friend plays Forged Alliance, and the original game is that too.
         say(T('%s needs scfa-re running to accept it: the original game ignores the invite.', person.name))

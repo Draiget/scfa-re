@@ -139,7 +139,7 @@ namespace
       possible = true
       function FafOnline_CanSteamInvite() return possible end
       function FafOnline_SteamFriends() return friends end
-      function FafOnline_SteamInvite(id) invited = id return not refuse, refuse, secret end
+      function FafOnline_SteamInvite(id) invited = id return not refuse, refuse, secret, asks end
       view:RefreshSteamInvite()
     )");
     EXPECT_EQ(Str("return tostring(view.steamNote.visible)"), "true");
@@ -166,6 +166,9 @@ namespace
     Run("lines, server, secret = {}, true, false choose(shown[2])");
     EXPECT_EQ(Num("return table.getn(lines)"), 2.0);
     EXPECT_EQ(Str("return lines[1]"), "Invited Adam over Steam.");
+    // A password this game doesn't know any more: the friend is asked for it, and the player hears so.
+    Run("lines, asks = {}, true choose(shown[2])");
+    EXPECT_EQ(Str("return lines[1]"), "Invited Adam over Steam. The game will ask them for the password.");
     Run("lines, refuse = {}, \"Steam didn't send the invite.\" choose(shown[1])");
     EXPECT_EQ(Str("return table.concat(lines)"), "Steam didn't send the invite.");
   }

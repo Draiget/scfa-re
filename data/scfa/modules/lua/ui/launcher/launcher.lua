@@ -3909,6 +3909,10 @@ function NextSteamJoin()
         end
         asked = kept
     end
+    if asked.late then
+        SetFrontEndData('scfaSteamJoin', false)
+        return asked
+    end
     local game = FindListedGame(asked.uid, asked.server)
     if not game and now - asked.at < (asked.server and ReachingServers() and kInviteServerSeconds or kInviteListSeconds) then
         return nil
@@ -3923,16 +3927,73 @@ end
 -- How long a switch chosen in a room waits for the room to close and the launcher to take it, in seconds.
 local kPendingJoinSeconds = 60
 
+-- Which invite the player was told about that waits for the sign-in, and since when it does.
+local inviteWaits = {}
+
+--- An invite accepted in Steam stays with the engine until the player is signed in to FAF: says so, once for each, after
+--- a few seconds in which the game may sign in by itself.
+function Launcher:SayInviteWaits(status)
+    local take = rawget(_G, 'FafOnline_TakeSteamJoin')
+    local asked = take and take(true)
+    if not asked or status.signIn == 'working' or status.signIn == 'signedin' and status.lobby ~= 'failed' then
+        inviteWaits.since = nil
+        return
+    end
+    local now = GetSystemTimeSeconds()
+    inviteWaits.since = inviteWaits.since or now
+    if not asked.late and inviteWaits.told ~= asked.uid and now - inviteWaits.since >= 3 and self.notify then
+        inviteWaits.told = asked.uid
+        self.notify:Add('game', T('An invite from Steam waits'), T('It is joined once you are signed in to FAF.'))
+    end
+end
+
+--- Asks before the player's room is left for the game of an invite; true when there is a room to ask about.
+function Launcher:AskToLeaveRoom(game, password)
+    local room = RoomBox.Now()
+    if not room or not room.id or room.state ~= 'open' then
+        return false
+    end
+    if game.uid == 'room/' .. room.id then
+        return true -- the one the player is in
+    end
+    local launcher = self
+    UI.Dialog(self.root, { width = 540, height = 186, children = {
+        { 'title', text = T('Leave this lobby and switch games?'), size = 16, at = { left = 24, top = 20 } },
+        { 'text', text = T('Join %s hosted by %s', game.title or '', game.host or ''), size = 13, color = C.text,
+            at = { left = 24, top = 58, right = 24 } },
+        { 'button', id = 'cancel', label = T('Cancel'), kind = 'ghost', width = 110, at = { left = 24, bottom = 20 },
+            onClick = function(dialog) dialog:Close() end },
+        { 'button', id = 'leave', label = T('Leave and join'), kind = 'danger', width = 165, at = { right = 24, bottom = 20 },
+            onClick = function(dialog)
+                dialog:Close()
+                -- The list may have changed while the question was open.
+                local now = FindListedGame(game.uid, game.source == 'server')
+                local why = not now and T('The game is no longer open.') or
+                    WhyNotJoinable(now, launcher.lastStatus or FafOnline_Status())
+                if why then
+                    Message(launcher.root, T('Could not join from %s', 'Steam'), why)
+                else
+                    launcher:JoinGame(now, nil, password)
+                end
+            end },
+    } })
+    return true
+end
+
 --- A confirmed switch from our room, a Discord click (#561) or an invite accepted in Steam. Recheck the game and use
 --- the list's normal Join for passwords, game files and featured mods. An invite brings the lobby's password.
 function Launcher:TakePendingJoin()
     local status = self.lastStatus
-    if self.takingJoin or not status or status.lobby ~= 'signedin' then
+    if self.takingJoin or not status then
+        return
+    end
+    if status.lobby ~= 'signedin' then
+        self:SayInviteWaits(status)
         return
     end
     -- Kept in the front end's data until taken: a launcher built again while the room closes finds it too.
     local ok, pending = pcall(GetFrontEndData, 'scfaHostedRoomJoin')
-    local uid, server, source, password
+    local uid, server, source, password, late
     if ok and type(pending) == 'table' and pending.uid then
         if status.match == 'running' or status.match == 'ending' then return end
         SetFrontEndData('scfaHostedRoomJoin', false)
@@ -3954,7 +4015,7 @@ function Launcher:TakePendingJoin()
     if not uid then
         local asked = NextSteamJoin()
         if asked then
-            uid, server, source = asked.uid, asked.server, 'Steam'
+            uid, server, source, late = asked.uid, asked.server, 'Steam', asked.late
             password = asked.password ~= '' and asked.password or nil
         end
     end
@@ -3964,7 +4025,9 @@ function Launcher:TakePendingJoin()
     self.takingJoin = true
     local found = FindListedGame(uid, server)
     local why = false
-    if not found then
+    if late then
+        why = T('The invite is too old. Ask your friend for a new one.')
+    elseif not found then
         why = T('The game is no longer open.')
     else
         why = WhyNotJoinable(found, status)
@@ -3979,7 +4042,9 @@ function Launcher:TakePendingJoin()
         end
     else
         LOG('LAUNCHER: joining game ' .. uid .. ' from ' .. source)
-        self:JoinGame(found, nil, password)
+        if source ~= 'Steam' or not self:AskToLeaveRoom(found, password) then
+            self:JoinGame(found, nil, password)
+        end
     end
     self.takingJoin = false
 end

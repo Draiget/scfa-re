@@ -32,6 +32,9 @@ namespace scfa::online
     bool server = false; ///< a game in the launcher's list of server games, by its key; else FAF's, by its number
     std::string game;
     std::string password; ///< empty: none, or the friend is asked for it
+    /** Not in the text: the game has a password, known here or not, and FAF lets only the host's friends in. */
+    bool locked = false;
+    bool friendsOnly = false;
   };
 
   /** The invite as Steam's text; without the password when it doesn't fit, empty when even that doesn't. */
@@ -39,7 +42,9 @@ namespace scfa::online
   /** A text as SteamInviteText writes it. Anything else, which any Steam friend could send, is refused. */
   [[nodiscard]] std::optional<SteamInvite> ReadSteamInvite(std::string_view text);
 
-  /** The invite Steam started the game with, if it did. */
+  /** Whether Steam started the game with an invite, one of ours or not. */
+  [[nodiscard]] bool HasInvite(const std::vector<std::string>& args);
+  /** The invite Steam started the game with, if it did; its text is two arguments, or one when it came in quotes. */
   [[nodiscard]] std::optional<SteamInvite> InviteInArgs(const std::vector<std::string>& args);
   /** A command line for another start of the game, without the invite: that one is for this start alone. */
   [[nodiscard]] std::vector<std::string> WithoutInvite(std::vector<std::string> args);

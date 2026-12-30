@@ -2,7 +2,7 @@
 
 # Lua: `FafOnline_` functions
 
-60 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+64 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## FafOnline_Avatar
 
@@ -81,7 +81,7 @@ bool FafOnline_CanSteamInvite()
 
 *Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
 
-Whether Steam friends can be invited to the lobby this player is in now.
+Whether Steam friends can be invited to the lobby or room this player is in now.
 
 **Returns**
 
@@ -936,12 +936,12 @@ The player's Steam friends who are online, {{id, name, playing}, ...}, those in 
 ## FafOnline_SteamInvite
 
 ```lua
-bool, string, bool FafOnline_SteamInvite( string id )
+bool, string, bool, bool FafOnline_SteamInvite( string id )
 ```
 
 *Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
 
-Invites that Steam friend to the lobby this player is in, or says why not; the last is whether the lobby's password went along.
+Invites that Steam friend to the lobby or room this player is in, or says why not; then whether its password went along, and whether the friend is asked for it.
 
 **Arguments**
 
@@ -952,6 +952,7 @@ Invites that Steam friend to the lobby this player is in, or says why not; the l
 1. `bool`
 2. `string`
 3. `bool`
+4. `bool`
 
 ## FafOnline_SteamState
 
@@ -1027,12 +1028,16 @@ What to do after a restart on another featured mod (once), or nil.
 ## FafOnline_TakeSteamJoin
 
 ```lua
-table|nil FafOnline_TakeSteamJoin()
+table|nil FafOnline_TakeSteamJoin( [bool look] )
 ```
 
 *Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
 
-The game of an invite the player accepted in Steam, once: {uid, server, password, friend}.
+The game of the invite the player accepted in Steam last, once (with look it stays): {uid, server, password, friend, late}, late when it waited too long to be joined.
+
+**Arguments**
+
+1. `bool` **look** (optional)
 
 **Returns**
 

@@ -121,6 +121,13 @@ namespace
     EXPECT_EQ(WithoutInvite(args), (std::vector<std::string>{"/init", "init_faf.lua", "/log", "a.log"}));
     EXPECT_FALSE(InviteInArgs(WithoutInvite(args)).has_value());
     EXPECT_FALSE(InviteInArgs({"+scfa_join"}).has_value());
+    // The whole text as one argument, as a start through quotes brings it.
+    const std::vector<std::string> quoted{"/init", "init_faf.lua", "+scfa_join faf:7:YWJj", "faf:9"};
+    EXPECT_TRUE(scfa::online::HasInvite(quoted));
+    ASSERT_TRUE(InviteInArgs(quoted).has_value());
+    EXPECT_EQ(InviteInArgs(quoted)->password, "abc");
+    EXPECT_EQ(WithoutInvite(quoted), (std::vector<std::string>{"/init", "init_faf.lua", "faf:9"}));
+    EXPECT_FALSE(scfa::online::HasInvite({"+scfa_joined", "faf:7"}));
     // A switch after a bare one isn't its value.
     EXPECT_EQ(WithoutInvite({"+scfa_join", "/log", "a.log"}), (std::vector<std::string>{"/log", "a.log"}));
     EXPECT_EQ(WithoutInvite({"/log", "a.log"}), (std::vector<std::string>{"/log", "a.log"}));

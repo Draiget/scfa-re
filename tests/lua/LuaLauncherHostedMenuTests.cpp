@@ -343,7 +343,8 @@ namespace
           end
           return { Low = function() return false end, Message = function() end, Clear = function() end,
                    Request = function() end, Uid = function() end, Colors = {},
-                   Dialog = function(_, spec) question = spec.children[1].text end }
+                   Now = function() return room end,
+                   Dialog = function(_, spec) question, dialog = spec.children[1].text, spec end }
       end
       frontEnd = {}
       function GetFrontEndData(key) return frontEnd[key] end
@@ -353,7 +354,11 @@ namespace
       function FafOnline_ServerGames() return {} end
       function FafOnline_Status() return { lobby = 'signedin', match = 'idle' } end
       function GetSystemTimeSeconds() return now end
-      function FafOnline_TakeSteamJoin() local asked = invite invite = nil return asked end
+      function FafOnline_TakeSteamJoin(look)
+          local asked = invite
+          if not look then invite = nil end
+          return asked
+      end
       function LOG(text) logged = (logged or '') .. text end
     )LUA");
     Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
@@ -412,6 +417,40 @@ namespace
       invite = { uid = '7', server = false, password = '' }
       menu:TakePendingJoin()
       assert(table.getn(joined) == 2 and question == 'Password', joined[3])
+      -- In a room the player is asked first; the room they are in already is nothing to join.
+      question, room = nil, { id = 'ab12', state = 'open' }
+      invite = { uid = '7', server = false, password = 'pw' }
+      menu:TakePendingJoin()
+      assert(table.getn(joined) == 2 and question == 'Leave this lobby and switch games?', question)
+      local leave = dialog.children[4]
+      leave.onClick({ Close = function() end })
+      assert(table.getn(joined) == 3 and joined[3] == '7/pw', joined[3])
+      question = nil
+      function FafOnline_ServerGames() return { { key = 'room/ab12', uid = 'room/ab12' } } end
+      invite = { uid = 'room/ab12', server = true, password = '' }
+      menu:TakePendingJoin()
+      assert(table.getn(joined) == 3 and not question, question)
+      room = nil
+      -- One that waited too long joins nothing and says so.
+      told, invite = nil, { uid = '7', server = false, password = '', late = true }
+      menu:TakePendingJoin()
+      assert(table.getn(joined) == 3 and told == 'Could not join from Steam', told)
+      -- Signed out: the player hears once that the invite waits for the sign-in, but not while the game signs in.
+      told, invite = nil, { uid = '7', server = false, password = 'pw' }
+      menu.lastStatus = { lobby = 'offline', signIn = 'working', match = 'idle' }
+      menu:TakePendingJoin()
+      now = now + 10
+      menu:TakePendingJoin()
+      assert(not told, told)
+      menu.lastStatus.signIn = 'signedout'
+      menu:TakePendingJoin()
+      assert(not told, told)
+      now = now + 5
+      menu:TakePendingJoin()
+      assert(told == 'An invite from Steam waits' and invite, told)
+      told, now = nil, now + 5
+      menu:TakePendingJoin()
+      assert(not told, told)
     )LUA");
   }
 

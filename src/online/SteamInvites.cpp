@@ -80,6 +80,15 @@ namespace scfa::online
       });
     }
 
+    /** The switch, or the whole text of an invite as one argument. */
+    bool IsInviteArg(
+      const std::string_view arg
+    )
+    {
+      const std::string_view name = kSteamJoinSwitch;
+      return arg.starts_with(name) && (arg.size() == name.size() || arg[name.size()] == ' ');
+    }
+
     bool IsText(
       const std::string_view text
     )
@@ -140,25 +149,36 @@ namespace scfa::online
     return invite;
   }
 
+  bool HasInvite(
+    const std::vector<std::string>& args
+  )
+  {
+    return std::any_of(args.begin(), args.end(), IsInviteArg);
+  }
+
   std::optional<SteamInvite> InviteInArgs(
     const std::vector<std::string>& args
   )
   {
-    const auto at = std::find(args.begin(), args.end(), kSteamJoinSwitch);
-    if (at == args.end() || std::next(at) == args.end()) {
+    const auto at = std::find_if(args.begin(), args.end(), IsInviteArg);
+    if (at == args.end()) {
       return std::nullopt;
     }
-    return ReadSteamInvite(*at + " " + *std::next(at));
+    if (*at != kSteamJoinSwitch) {
+      return ReadSteamInvite(*at);
+    }
+    return std::next(at) == args.end() ? std::nullopt : ReadSteamInvite(*at + " " + *std::next(at));
   }
 
   std::vector<std::string> WithoutInvite(
     std::vector<std::string> args
   )
   {
-    for (auto at = std::find(args.begin(), args.end(), kSteamJoinSwitch); at != args.end();
-         at = std::find(args.begin(), args.end(), kSteamJoinSwitch)) {
+    for (auto at = std::find_if(args.begin(), args.end(), IsInviteArg); at != args.end();
+         at = std::find_if(args.begin(), args.end(), IsInviteArg)) {
+      const bool alone = *at == kSteamJoinSwitch;
       at = args.erase(at);
-      if (at != args.end() && (at->starts_with("faf:") || at->starts_with("server:"))) {
+      if (alone && at != args.end() && (at->starts_with("faf:") || at->starts_with("server:"))) {
         args.erase(at);
       }
     }

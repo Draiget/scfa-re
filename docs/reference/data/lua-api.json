@@ -17276,7 +17276,7 @@
    "state": "user",
    "class": null,
    "name": "FafOnline_CanSteamInvite",
-   "help": "bool FafOnline_CanSteamInvite() - whether Steam friends can be invited to the lobby this player is in now.",
+   "help": "bool FafOnline_CanSteamInvite() - whether Steam friends can be invited to the lobby or room this player is in now.",
    "origin": "scfa-re",
    "since": "next release",
    "arguments": [],
@@ -18514,7 +18514,7 @@
    "state": "user",
    "class": null,
    "name": "FafOnline_SteamInvite",
-   "help": "bool, string, bool FafOnline_SteamInvite(id) - invites that Steam friend to the lobby this player is in, or says why not; the last is whether the lobby's password went along.",
+   "help": "bool, string, bool, bool FafOnline_SteamInvite(id: string) - invites that Steam friend to the lobby or room this player is in, or says why not; then whether its password went along, and whether the friend is asked for it.",
    "origin": "scfa-re",
    "since": "next release",
    "arguments": [
@@ -18529,6 +18529,9 @@
     },
     {
      "type": "string"
+    },
+    {
+     "type": "bool"
     },
     {
      "type": "bool"
@@ -18632,10 +18635,16 @@
    "state": "user",
    "class": null,
    "name": "FafOnline_TakeSteamJoin",
-   "help": "table|nil FafOnline_TakeSteamJoin() - the game of an invite the player accepted in Steam, once: {uid, server, password, friend}.",
+   "help": "table|nil FafOnline_TakeSteamJoin([look: bool]) - the game of the invite the player accepted in Steam last, once (with look it stays): {uid, server, password, friend, late}, late when it waited too long to be joined.",
    "origin": "scfa-re",
    "since": "next release",
-   "arguments": [],
+   "arguments": [
+    {
+     "name": "look",
+     "type": "bool",
+     "optional": true
+    }
+   ],
    "returns": [
     {
      "type": "table|nil"

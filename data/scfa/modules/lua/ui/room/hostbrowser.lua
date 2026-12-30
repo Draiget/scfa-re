@@ -216,7 +216,8 @@ function TakeSteamInvite(view)
         return -- this lobby's own
     end
     -- A lobby another program runs (FAF's client) isn't ours to leave for a game.
-    local why = status.match ~= 'running' and T('Leave the lobby before starting another session or changing accounts.') or
+    local why = asked.late and T('The invite is too old. Ask your friend for a new one.') or
+        status.match ~= 'running' and T('Leave the lobby before starting another session or changing accounts.') or
         CheckSwitch({ uid = asked.uid, server = asked.server })
     if why then
         LOG('LOBBY: an invite from Steam to game ' .. asked.uid .. ' refused: ' .. why)
