@@ -69,8 +69,7 @@ namespace fa
    * - **Never:** std::unordered_map where the simulation walks it.
    * - **Test:** FaHashValue.IsTheParkMillerStep, FaHashValue.CompareHashesIntegersAndPointersWithTheSeed
    */
-  /** VC8's `_HASH_SEED`. */
-  inline constexpr std::size_t hash_seed = 0xDEADBEEFu;
+  inline constexpr std::size_t hash_seed = 0xDEADBEEFu; // the seed of the original game's library
 
   /**
    * MSVC8 `stdext::hash_compare`: bundles the hash function and the strict
@@ -107,9 +106,6 @@ namespace fa
      * - **Use:** fa::hash_value, which takes a std::int32_t.
      * - **Never:** a hash of a long or of std::size_t.
      * - **Test:** FaHashValue.AWholeNumberHasTheHashOf32Bits
-     */
-    /**
-     * Hashes one key.
      */
     [[nodiscard]] std::size_t operator()(
       const Key& key
@@ -391,10 +387,7 @@ namespace fa
         return KeyOf{}(value);
       }
 
-      /**
-       * for the `OccupationCacheMap` instantiation (`scfa::HaStar::ClusterInternalCache<scfa::HaStar::OccupationData>`,
-       * `scfa/core/algorithms/Cluster.cpp`).
-       */
+      /** Fills the bucket array with the list's end: every bucket empty. */
       void _Init()
       {
         mVec.assign(Traits::min_buckets + 1, mList.end());
