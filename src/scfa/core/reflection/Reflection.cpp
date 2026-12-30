@@ -234,26 +234,6 @@ namespace scfa
   }
 
   /**
-   * What they do: The preregistered-map insert two members above compiles to
-   * these two out-of-line Dinkumware `std::_Tree` bodies for this specific
-   * `TypeInfoMap` instantiation. `_Insert` performs the `TypeInfoLess`
-   * red-black descent (mirroring the `lower_bound` find member above) and
-   * rebalance -- allocate the node, then `_Left`/`_Right`/`_Parent`
-   * pointers, the `pair<const std::type_info*, RType*>` value, and the
-   * `_Color`/`_Isnil` byte pair.
-   *
-   * Both are generic Dinkumware `std::_Tree` internals for this map's real
-   * `std::map` instantiation (this map deliberately uses `std::map`, not
-   * `fa::map` -- there is no project-owned ABI-compat template to cite these
-   * against, which this map does not use).
-   *
-   * Both then call the same `_Insert` to splice in the new node. Same generic
-   * Dinkumware `std::_Tree` internals, same real (not `fa::`) `std::map`
-   * instantiation, same reasoning as `_Insert`/`_Buynode` above --
-   * `external_dependency`, no project-owned template to cite them against.
-   */
-
-  /**
    * Adds `{type_info*, RType*}` to the preregistration map used by lazy
    * reflection type finalization.
    */

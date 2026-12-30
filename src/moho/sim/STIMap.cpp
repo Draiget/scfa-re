@@ -170,24 +170,6 @@ namespace
     }
   }
 
-  /*
-   * No-op helper reached from shared-pointer setup path.
-   *
-   * The empty `sp_enable_shared_from_this` overload; nothing calls it now.
-   */
-
-  /*
-   * Creates a shared ownership control block for `CHeightField*`.
-   *
-   * `STIMap` calls `mHeightField.reset(field)`.
-   */
-
-  /*
-   * Assigns `CHeightField` shared pointer into STIMap with prior-reference release.
-   *
-   * `STIMap` calls `mHeightField.reset(field)`.
-   */
-
   /**
    * Initializes one `SMinMax<uint16_t>` entry to {0,0}.
    */

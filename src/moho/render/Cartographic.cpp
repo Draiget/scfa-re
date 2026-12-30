@@ -603,20 +603,6 @@ namespace
 namespace moho
 {
   /**
-   * The active world session (`moho::sWldSession`). `Cartographic::Render`
-   * caches it and gates the range-ring, fog-of-war, boundary and UI passes on
-   * it being non-null.
-   *
-   * This storage is `gActiveWldSession` in CWldSession.cpp - a `moho`-scoped
-   * anonymous-namespace static, so it has internal linkage and no other TU
-   * can name it directly. `WLD_GetActiveSession()` is the real cross-TU
-   * accessor for the same slot; a plain `extern CWldSession* sWldSession;`
-   * here compiles but can never link (no external symbol of that name is
-   * ever defined), and only surfaces as an unresolved external because
-   * `/FORCE` lets the build finish anyway.
-   */
-
-  /**
    * Defined in `moho/app/WxRuntimeTypes.cpp`, which declares it locally too -
    * there is no owning header for it yet.
    */

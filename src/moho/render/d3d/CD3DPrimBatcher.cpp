@@ -311,27 +311,6 @@ namespace moho
     runtime->mResetComposite = 1;
   }
 
-  /*
-   * Empties one `shared_ptr<CD3DBatchTexture>` lane in place and drops one strong owner reference from the detached
-   * control block.
-   *
-   * It is `reset()`, not `~shared_ptr()`: it *stores* null into `px` and `pn.pi_`
-   * before touching the counters, which is boost 1.34.1's
-   * `this_type().swap(*this)`. The release path is `sp_counted_base::release()`
-   * with `weak_release()` inlined into it.
-   *
-   * Callers call `handle.reset()`.
-   */
-
-  /*
-   * Empties one `shared_ptr<CD3DDynamicTextureSheet>` lane in place and drops one strong owner reference from the
-   * detached control block.
-   *
-   * The same as the batch-texture reset above, one per lane. Both are `handle.reset()` here.
-   *
-   * Callers call `handle.reset()`.
-   */
-
   bool CD3DPrimBatcher::UseRgbaAtlas(
     const std::shared_ptr<CD3DBatchTexture>& texture
   )

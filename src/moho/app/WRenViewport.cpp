@@ -68,15 +68,6 @@
 
 namespace
 {
-  /*
-   * Rebinds one `shared_ptr<TerrainCommon>` from a raw pointer and releases
-   * prior ownership. The real `boost::shared_ptr<TerrainCommon>::reset(T*)`
-   * this delegates to internally constructs a fresh `shared_count(T*)` control
-   * block before releasing the old one; this single call covers both.
-   *
-   * Callers call `mTerrain.reset(IRenTerrain::Create())`.
-   */
-
   // Added in our engine implementation: whether a world view drew on the head this frame; without one (the menus)
   // the glass panels have nothing behind them to blur.
   bool gWorldDrawnThisFrame = false;

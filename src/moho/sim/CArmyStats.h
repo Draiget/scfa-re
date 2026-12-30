@@ -252,16 +252,6 @@ namespace moho
    */
   [[nodiscard]] CArmyStatItem* ResolveArmyStatItemCachedCreate(CArmyStats* armyStats, const char* statPath);
 
-  /*
-   * Per-T named helper binding the engine-instantiated
-   * `boost::shared_ptr<moho::STrigger>::shared_ptr(STrigger*)` ctor body.
-   * Allocates the `sp_counted_impl_p<STrigger>` reference-count block (size
-   * 0x10) with use_count=1 / weak_count=1, sets the
-   * `sp_counted_impl_p<STrigger>` vtable, and binds the owned raw pointer.
-   *
-   * The caller calls `created.reset(new STrigger())`.
-   */
-
   /**
    * Added in our engine implementation (dedicated-server plan WPL.4): the
    * folder prompt CArmyStats::DumpStats shows on its first call, given the
