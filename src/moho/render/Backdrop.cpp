@@ -46,7 +46,7 @@ namespace moho
     TConVar<float> gTConVar_ren_BackdropScale(
       "ren_BackdropScale",
       "Render scale while the launcher covers the battle behind it (ren_Backdrop), 0.5 to 1; 1 = the player's own "
-      "Render resolution. Default 0.5. Also /backdropscale N (percent) on the command line.",
+      "3D resolution. Default 0.5. Also /backdropscale N (percent) on the command line.",
       &ren_BackdropScale
     );
 

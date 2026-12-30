@@ -89,7 +89,7 @@ namespace
     }
   }
 
-  // Render resolution's Default is stored and set as -1, which RenderScale.h draws at DefaultRenderShare.
+  // 3D resolution's Default is stored and set as -1, which RenderScale.h draws at DefaultRenderShare.
   TEST(
     VisualPresetRegistry,
     ANewProfileOnAComputerSetsTheDefaultRenderResolution
@@ -104,6 +104,33 @@ namespace
 #if !SCFA_PLATFORM_ANDROID // a phone's screen is its own size, 100 %
     EXPECT_STREQ(StartingStateKey("render_scale", DeviceClass::High, false), "-1");
 #endif
+  }
+
+  // Issue #1113: "resolution", "size" and "frame rate" each stand for one thing, and no title says "scale".
+  TEST(
+    OptionNames,
+    EveryFeatureSaysWhatItChanges
+  )
+  {
+    using moho::render::Quantity;
+    using moho::render::TitleFault;
+    EXPECT_GT(moho::render::Features().size(), 30U);
+    for (const moho::render::Feature& feature : moho::render::Features()) {
+      EXPECT_EQ(TitleFault(feature.title, feature.quantity), "") << feature.key << ": " << feature.title;
+    }
+    EXPECT_EQ(FindFeature("render_scale")->quantity, Quantity::Resolution);
+    EXPECT_EQ(FindFeature("render_scale_fps")->quantity, Quantity::FrameRate);
+    EXPECT_EQ(FindFeature("fps_limit")->quantity, Quantity::FrameRate);
+
+    EXPECT_NE(TitleFault("UI scale", Quantity::Size), "");
+    EXPECT_NE(TitleFault("Fast scaling", Quantity::Other), "");
+    EXPECT_NE(TitleFault("Render scale", Quantity::Resolution), "");
+    EXPECT_NE(TitleFault("3D resolution", Quantity::Size), "");
+    EXPECT_NE(TitleFault("3D resolution", Quantity::Other), "");
+    EXPECT_NE(TitleFault("Interface size", Quantity::Resolution), "");
+    EXPECT_NE(TitleFault("Interface resolution and size", Quantity::Resolution), "") << "two settings in one";
+    EXPECT_NE(TitleFault("Smoothness", Quantity::FrameRate), "");
+    EXPECT_EQ(TitleFault("Grayscale", Quantity::Other), "") << "another word";
   }
 
   // A key no state has would quietly leave the registered default, on a Low device the unlimited one.
@@ -253,8 +280,8 @@ namespace
     EXPECT_TRUE(Supported(*waterSim, Api::Vulkan));
   }
 
-  // Medium, what a phone starts on, may use Fast scaling: a pass of the preset that rules it out costs a phone much of
-  // its frame rate, as the colour grade did for a while.
+  // Medium, what a phone starts on, may use Fast enlarging: a pass of the preset that rules it out costs a phone much
+  // of its frame rate, as the colour grade did for a while.
   TEST(
     VisualPresetRegistry,
     MediumLeavesFastScalingOn

@@ -30,7 +30,7 @@ No option is called "scale": that word has meant both.
 - **Above 100 % is only a higher 3D resolution.** No option is called "super resolution": the [product of that name](https://github.com/GPUOpen-Effects/FidelityFX-FSR2) does the opposite, it enlarges a picture of fewer pixels.
 - **Resolution is the picture in all three display modes,** with the same list. Borderless window and Full screen look alike; they differ in what happens [when another program takes the keyboard](#states-and-events).
 - **Display and Graphics card stay as they are.**
-- **This table is the source of the terms until [part 3](#the-way-in-parts) lands.** From then on it is the option registry, [`Feature`](../../src/moho/render/RenderFeatures.h), and this table links there.
+- **The code holds the terms:** [`TitleFault`](../../src/moho/render/OptionNames.h) says what is wrong with a title, and a row names what it changes, in the registry ([`Feature::quantity`](../../src/moho/render/RenderFeatures.h)) or in [`options.lua`](../../data/scfa/lua/options/options.lua) (`quantity`). FAF's own rows keep the titles of the game's translations.
 
 ## How it works
 
@@ -228,7 +228,7 @@ It works with every kind of anti-aliasing. With an unlimited frame rate it never
 | Window, area and picture of a frame | [`ScreenSpaces`](../../src/scfa/view/ScreenSpaces.h), asked by mouse, touch, text entry, the cursor and its lock: [`FrameSpaces`](../../src/moho/app/FrameSpaces.h) | - |
 | Alt+Tab in Full screen | minimized with one display, in sight with a second one: [`APP_GiveWayToOtherPrograms`](../../src/moho/app/ResolutionCommands.cpp) | - |
 | Another program changes the display's mode, or puts the game on another display | borderless full screen covers its display again, and the picture is fitted anew: [`FollowDisplay`](../../src/moho/app/WSupComFrame.cpp) | - |
-| 3D resolution | Render resolution: 50 to 100 %, or Automatic; Hold frame rate follows a target on Direct3D 12 and Vulkan: [`DynamicResolution`](../../src/scfa/gal/backends/common/DynamicResolution.h) | [#949](https://github.com/Draiget/scfa-re/pull/949): starts at 75 % above Full HD |
+| 3D resolution | 50 to 100 %, or Automatic; starts at 75 % above Full HD; Target frame rate holds one on Direct3D 12 and Vulkan: [`DynamicResolution`](../../src/scfa/gal/backends/common/DynamicResolution.h) | - |
 | Interface size | in Lua, 80 to 200 %, on touch screens to 400 %; sizes set through FAF's layout helpers follow, sizes that a mod writes into a control itself do not: [`uiscale.lua`](../../data/scfa/modules/lua/ui/uiscale.lua) | - |
 | Interface size at Auto | the system's scale of the display the window is on, also when it changes, less what the picture is enlarged by: [`UI_NoteDisplayScale`](../../src/moho/ui/UiDisplayScale.cpp) | - |
 | Frame rate limit | the display's rate and its parts, fixed numbers, Unlimited; any other number with `/maxfps`. A profile without one starts at the display's rate: [`FrameLimitRule.h`](../../src/moho/render/FrameLimitRule.h) | - |
@@ -298,8 +298,8 @@ Each part is useful alone. "On `master`" names what is merged, "open" the pull r
 | Part | State | Needs | Issues |
 |---|---|---|---|
 | 1. Full screen covers its display again after another program changed the mode | on `master` | - | [#879](https://github.com/Draiget/scfa-re/issues/879) |
-| 2. macOS keeps its mode; Adaptive with a target; the display's real rates | in part on `master`: [#947](https://github.com/Draiget/scfa-re/pull/947); open: [#949](https://github.com/Draiget/scfa-re/pull/949) | - | [#876](https://github.com/Draiget/scfa-re/issues/876), [#877](https://github.com/Draiget/scfa-re/issues/877), [#962](https://github.com/Draiget/scfa-re/issues/962) |
-| 3. The names: registry, titles, texts, tests | not begun | - | [#1074](https://github.com/Draiget/scfa-re/issues/1074) |
+| 2. macOS keeps its mode; Adaptive with a target; the display's real rates | on `master`, except that Adaptive is still two rows, 3D resolution and Target frame rate, and starts off | - | [#876](https://github.com/Draiget/scfa-re/issues/876), [#877](https://github.com/Draiget/scfa-re/issues/877), [#962](https://github.com/Draiget/scfa-re/issues/962) |
+| 3. The names: registry, titles, texts, tests | on `master`; Resolution and Display mode are one row, Primary Adapter, until part 4 | - | [#1074](https://github.com/Draiget/scfa-re/issues/1074) |
 | 4. One holder of the sizes: display record, `ResolveScreen`, `ScreenSpaces` with fit, mouse and cursor | in part on `master`: `ScreenSpaces` with fit, mouse and cursor | - | [#880](https://github.com/Draiget/scfa-re/issues/880), [#1043](https://github.com/Draiget/scfa-re/issues/1043) |
 | 5. The picture at Resolution on Windows and Linux: the display keeps its mode, the layout stays as it is | on `master` | 4 | [#879](https://github.com/Draiget/scfa-re/issues/879) |
 | 6. Interface size in the engine, its start by the kind of display | not begun | 4, and its trial | [#455](https://github.com/Draiget/scfa-re/issues/455), [#667](https://github.com/Draiget/scfa-re/issues/667) |
@@ -319,7 +319,7 @@ Each part is useful alone. "On `master`" names what is merged, "open" the pull r
 
 | Check | Turns red when |
 |---|---|
-| Names, over all options | a title disagrees with its row's quantity, or says "scale" |
+| Names, over all rows of ours, in every language: `OptionNames` in [`VisualPresetRegistryTests.cpp`](../../tests/render/VisualPresetRegistryTests.cpp), `EveryRowBuiltInLuaSaysWhatItChanges`, `NoTitleSaysScaleInAnyLanguage` | a title disagrees with its row's quantity, or says "scale" |
 | Independence: each setting through all its values, the others fixed, on every real case | the plan changes in more than that one quantity |
 | Real effect: a panel and a line of text drawn unseen and read back | another Resolution moves an edge on the display, or another Interface size changes the 3D image |
 | There and back: each pair of spaces | a unit comes back as another |

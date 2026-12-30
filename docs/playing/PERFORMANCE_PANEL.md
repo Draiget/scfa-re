@@ -157,7 +157,7 @@ On a small screen the bars are left out, then what stands behind the slash.
 | **Frame rate limit** | Set to 100 FPS | nothing needed; or a higher limit in Options > Video |
 | **Vertical sync** | Waiting 8.0 of 16.7 ms | nothing needed |
 | **The display** | Waiting 8.0 of 16.7 ms | the same without vertical sync: the display has no room yet for another picture; nothing needed |
-| **GPU** | Busy 9.8 of 10.0 ms | a lower Render resolution, fewer effects |
+| **GPU** | Busy 9.8 of 10.0 ms | a lower 3D resolution, fewer effects |
 | **Unknown** | Vulkan and Direct3D 12 tell it | Direct3D 9 and 11 do not say how long the game waits; the other numbers are right there too |
 | **CPU, main thread** | Busy 9.0 of 10.0 ms, or: Other programs use all cores | fewer units on the screen, a smaller interface; or closing other programs. A better graphics card does not help |
 
