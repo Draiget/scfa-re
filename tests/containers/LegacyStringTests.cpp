@@ -497,6 +497,80 @@ TEST(
   EXPECT_TRUE(IsWellFormed(s));
 }
 
+TEST(
+  FaString,
+  CopiesOfEveryLengthPairMatchStdString
+)
+{
+  // Both sides inline, in a block, and a short text left in a block.
+  for (std::size_t from = 0; from <= 40; ++from) {
+    for (std::size_t to = 0; to <= 40; ++to) {
+      for (int shrunk = 0; shrunk < 2; ++shrunk) {
+        const std::string sourceText = Text(to, 'k');
+        fa::string source(Text(shrunk != 0 ? 60 : to, 'k').c_str());
+        if (shrunk != 0) {
+          source.erase(to); // the text is short, the block stays
+        }
+        ASSERT_EQ(source.view(), sourceText);
+
+        fa::string target(Text(from).c_str());
+        const std::size_t capacityBefore = target.capacity();
+        const char* const storageBefore = target.c_str();
+        target = source;
+        ASSERT_EQ(target.view(), sourceText) << from << " <- " << to;
+        ASSERT_TRUE(IsWellFormed(target));
+        if (to <= capacityBefore && to != 0) {
+          // What fits stays in the storage the string had.
+          ASSERT_EQ(target.c_str(), storageBefore) << from << " <- " << to;
+          ASSERT_EQ(target.capacity(), capacityBefore);
+        }
+        ASSERT_NE(target.c_str(), source.c_str());
+
+        const fa::string copied(source);
+        ASSERT_EQ(copied.view(), sourceText);
+        ASSERT_TRUE(IsWellFormed(copied));
+        ASSERT_EQ(copied.capacity(), to <= 15 ? 15u : to); // a copy takes no more than the text needs
+        ASSERT_TRUE(copied == source);
+        ASSERT_FALSE(copied < source);
+      }
+    }
+  }
+}
+
+TEST(
+  FaString,
+  ZeroedStorageReadsAsEmpty
+)
+{
+  // Engine structs are cleared as raw memory before their strings are built; such a string reads as empty.
+  alignas(fa::string) unsigned char raw[sizeof(fa::string)] = {};
+  const fa::string& zeroed = *reinterpret_cast<const fa::string*>(raw);
+  const fa::string empty;
+  EXPECT_FALSE(zeroed.basic_sanity());
+  EXPECT_TRUE(zeroed.empty());
+  EXPECT_STREQ(zeroed.data(), "");
+  EXPECT_STREQ(zeroed.c_str(), "");
+  EXPECT_EQ(zeroed.view(), std::string_view{});
+  EXPECT_TRUE(zeroed == empty);
+  EXPECT_TRUE(empty == zeroed);
+  EXPECT_TRUE(zeroed == "");
+  EXPECT_TRUE(zeroed == std::string_view{});
+  EXPECT_FALSE(zeroed == "a");
+  EXPECT_EQ(zeroed.compare(""), 0);
+  EXPECT_LT(zeroed.compare("a"), 0);
+  EXPECT_FALSE(zeroed < empty);
+  EXPECT_TRUE(zeroed < fa::string("a"));
+  EXPECT_TRUE(zeroed.to_std().empty());
+
+  const fa::string copied(zeroed);
+  EXPECT_TRUE(copied.empty());
+  EXPECT_TRUE(IsWellFormed(copied));
+  fa::string assigned("text that is longer than fifteen");
+  assigned = zeroed;
+  EXPECT_TRUE(assigned.empty());
+  EXPECT_TRUE(IsWellFormed(assigned));
+}
+
 namespace
 {
   /** The bytes the engine's allocator counts as taken; exact for large blocks. */

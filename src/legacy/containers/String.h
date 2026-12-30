@@ -253,7 +253,7 @@ namespace fa
     [[nodiscard]]
     const char* data() const noexcept
     {
-      return basic_sanity() ? raw_data_unsafe() : "";
+      return raw_data_unsafe();
     }
 
     [[nodiscard]]
@@ -268,7 +268,7 @@ namespace fa
     [[nodiscard]]
     std::string_view view() const noexcept
     {
-      return {data(), size()};
+      return {raw_data_unsafe(), mySize};
     }
 
     /**
@@ -310,7 +310,19 @@ namespace fa
      * VC8 xstring-style storage reset helper (`_Tidy` equivalent).
      * If `built` is true and the string is in heap mode, releases the heap buffer.
      */
-    void tidy(bool built = true, uint32_t newSize = 0U) noexcept;
+    void tidy(
+      const bool built = true,
+      const uint32_t newSize = 0U
+    ) noexcept
+    {
+      if (built && myRes >= 0x10U) {
+        TidyHeap(newSize);
+        return;
+      }
+      mySize = newSize;
+      myRes = 15U;
+      bx.buf[newSize] = '\0';
+    }
 
     /**
      * Owning assignment helper for paths that require VC8-like "copy into owned
@@ -604,13 +616,7 @@ namespace fa
       const string& b
     ) noexcept
     {
-      const bool as = a.basic_sanity();
-      const bool bs = b.basic_sanity();
-      const char* ad = as ? a.raw_data_unsafe() : "";
-      const char* bd = bs ? b.raw_data_unsafe() : "";
-      const std::size_t an = as ? a.mySize : 0u;
-      const std::size_t bn = bs ? b.mySize : 0u;
-      return eq_buf_(ad, an, bd, bn);
+      return eq_buf_(a.raw_data_unsafe(), a.mySize, b.raw_data_unsafe(), b.mySize);
     }
 
     /** Compare with std::string_view (RHS). */
@@ -619,10 +625,7 @@ namespace fa
       const std::string_view b
     ) noexcept
     {
-      const bool as = a.basic_sanity();
-      const char* ad = as ? a.raw_data_unsafe() : "";
-      const std::size_t an = as ? a.mySize : 0u;
-      return eq_buf_(ad, an, b.data(), b.size());
+      return eq_buf_(a.raw_data_unsafe(), a.mySize, b.data(), b.size());
     }
 
     /** Compare with std::string_view (LHS). */
@@ -642,11 +645,7 @@ namespace fa
     {
       if (!b)
         return a.empty();
-      const bool as = a.basic_sanity();
-      const char* ad = as ? a.raw_data_unsafe() : "";
-      const std::size_t an = as ? a.mySize : 0u;
-      const std::size_t bn = std::char_traits<char>::length(b);
-      return eq_buf_(ad, an, b, bn);
+      return eq_buf_(a.raw_data_unsafe(), a.mySize, b, std::char_traits<char>::length(b));
     }
 
     /** Compare with C-string (LHS). */
@@ -789,6 +788,7 @@ namespace fa
     }
 
     void InitHeap(const char* p, std::size_t n) noexcept;
+    void TidyHeap(uint32_t newSize) noexcept;
     void CopySlow(const string& other) noexcept;
     string& AssignSlow(const string& other) noexcept;
     bool AppendSlow(const char* s, std::size_t n) noexcept;

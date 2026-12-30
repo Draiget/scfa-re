@@ -29,22 +29,31 @@ void fa::string::InitHeap(
   const std::size_t n
 ) noexcept
 {
-  bx.buf[0] = '\0';
-  mySize = 0;
-  myRes = 15;
-  assign_owned(std::string_view(p, n));
+  const std::size_t size = std::min<std::size_t>(n, std::numeric_limits<uint32_t>::max());
+  auto* const block = static_cast<char*>(::operator new(size + 1U));
+  std::memcpy(block, p, size);
+  block[size] = '\0';
+  bx.ptr = block;
+  mySize = static_cast<uint32_t>(size);
+  myRes = static_cast<uint32_t>(size);
 }
 
 void fa::string::CopySlow(
   const string& other
 ) noexcept
 {
-  bx.buf[0] = '\0';
-  mySize = 0;
-  myRes = 15;
-  if (other.basic_sanity() && other.mySize != 0U) {
-    assign_owned(std::string_view(other.raw_data_unsafe(), other.mySize));
+  if (other.basic_sanity() && other.mySize > 15U) {
+    InitHeap(other.bx.ptr, other.mySize);
+    return;
   }
+  // A short text in a block, or storage that is no string (it reads as empty).
+  const std::size_t size = other.basic_sanity() ? other.mySize : 0U;
+  if (size != 0U) {
+    std::memcpy(bx.buf, other.bx.ptr, size);
+  }
+  bx.buf[size] = '\0';
+  mySize = static_cast<uint32_t>(size);
+  myRes = 15U;
 }
 
 fa::string& fa::string::AssignSlow(
@@ -62,11 +71,8 @@ fa::string& fa::string::AssignSlow(
     return *this;
   }
 
-  // Build the copy before releasing anything, because `other` may alias this
-  // string's own buffer, then take ownership of it through the move
-  // assignment. Lifting the fields out of `copied` by hand instead would hand
-  // this string a block that `copied`'s destructor then frees.
-  return *this = string(other);
+  // What fits goes into the storage this string has, as MSVC8's assign does; a longer text gets a block of its size.
+  return assign(other.raw_data_unsafe(), other.mySize);
 }
 
 void fa::string::eos(
@@ -86,21 +92,16 @@ void fa::string::eos(
  * Resets string storage to SSO lane and optionally preserves `newSize` bytes from the old heap buffer before freeing
  * it.
  */
-void fa::string::tidy(
-  const bool built,
+void fa::string::TidyHeap(
   const uint32_t newSize
 ) noexcept
 {
-  // Preserve legacy lane shape:
-  // if (built && large) { optional memcpy to SSO; delete(oldHeap); }
-  if (built && myRes >= 0x10U) {
-    char* const oldHeap = bx.ptr;
-    if (oldHeap != nullptr) {
-      if (newSize != 0U) {
-        (void)memcpy_s(&bx, 0x10U, oldHeap, newSize);
-      }
-      ::operator delete(oldHeap);
+  char* const oldHeap = bx.ptr;
+  if (oldHeap != nullptr) {
+    if (newSize != 0U) {
+      (void)memcpy_s(&bx, 0x10U, oldHeap, newSize);
     }
+    ::operator delete(oldHeap);
   }
 
   mySize = newSize;
