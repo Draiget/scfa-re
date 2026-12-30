@@ -661,6 +661,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafOnline_CancelServerRequest`](lua/FafOnline.md#fafonline_cancelserverrequest) | Cancels the player's request for a game on our servers.<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_CancelSignIn`](lua/FafOnline.md#fafonline_cancelsignin) | Stops waiting for the browser's approval. | 2026.11.016 |
 | [`FafOnline_CanHostServerGame`](lua/FafOnline.md#fafonline_canhostservergame) | Whether this game can start a server on this computer, or why not.<br><sub>Returns: `bool`, `string`</sub> | next release |
+| [`FafOnline_CanSteamInvite`](lua/FafOnline.md#fafonline_cansteaminvite) | Whether Steam friends can be invited to the lobby this player is in now.<br><sub>Returns: `bool`</sub> | next release |
 | [`FafOnline_Contacts`](lua/FafOnline.md#fafonline_contacts) | Friends and foes: online ones with login, country, clan and rating, others by id.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_DesktopNotice`](lua/FafOnline.md#fafonline_desktopnotice) | Show a launcher notification while another application has focus.<br><sub>Arguments: `title: string`, `text: string`</sub> | 2026.12.004 |
 | [`FafOnline_FeaturedModFiles`](lua/FafOnline.md#fafonline_featuredmodfiles) | Whether the game can play on that featured mod (with a restart).<br><sub>Arguments: `mod: string` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
@@ -711,11 +712,14 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`FafOnline_SignOut`](lua/FafOnline.md#fafonline_signout) | Forgets the kept sign-in and leaves FAF's lobby; with forgetBrowser also opens FAF's sign-out page in the browser. Returns ok, why.<br><sub>Arguments: `forgetBrowser: boolean` (optional) · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_Social`](lua/FafOnline.md#fafonline_social) | The player's FAF friends and foes: {friends = {[id] = true}, foes = {...}}.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_Status`](lua/FafOnline.md#fafonline_status) | The in-game launcher's FAF sign-in, lobby and match state. Absent on the original executable.<br><sub>Returns: `table`</sub> | 2026.11.016 |
+| [`FafOnline_SteamFriends`](lua/FafOnline.md#fafonline_steamfriends) | The player's Steam friends who are online, {{id, name, playing}, ...}, those in the game first; nil while Steam isn't connected.<br><sub>Returns: `table\|nil`</sub> | next release |
+| [`FafOnline_SteamInvite`](lua/FafOnline.md#fafonline_steaminvite) | Invites that Steam friend to the lobby this player is in, or says why not; the last is whether the lobby's password went along.<br><sub>Arguments: `id: string` · Returns: `bool`, `string`, `bool`</sub> | next release |
 | [`FafOnline_SteamState`](lua/FafOnline.md#fafonline_steamstate) | 'ready', 'starting', 'failed' or 'off': whether a game can run over Steam now.<br><sub>Returns: `string`</sub> | next release |
 | [`FafOnline_StopHostedGame`](lua/FafOnline.md#fafonline_stophostedgame) | Takes the hosted game off the list and ends its server. | 2026.12.004 |
 | [`FafOnline_SwitchTo`](lua/FafOnline.md#fafonline_switchto) | Mounts that featured mod's game files in place of the current ones, with no new start; the menus' Lua has to be built anew after.<br><sub>Arguments: `mod: string` · Returns: `ok: boolean`, `why: string`</sub> | 2026.12.005 |
 | [`FafOnline_TakeDiscordJoin`](lua/FafOnline.md#fafonline_takediscordjoin) | The FAF game (uid) a friend's Join click in Discord asked for, once.<br><sub>Returns: `string \| nil`</sub> | 2026.12.004 |
 | [`FafOnline_TakeResume`](lua/FafOnline.md#fafonline_takeresume) | What to do after a restart on another featured mod (once), or nil.<br><sub>Returns: `table`</sub> | 2026.11.016 |
+| [`FafOnline_TakeSteamJoin`](lua/FafOnline.md#fafonline_takesteamjoin) | The game of an invite the player accepted in Steam, once: {uid, server, password, friend}.<br><sub>Returns: `table\|nil`</sub> | next release |
 
 ## `Griff_` functions
 

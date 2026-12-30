@@ -17275,6 +17275,22 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_CanSteamInvite",
+   "help": "bool FafOnline_CanSteamInvite() - whether Steam friends can be invited to the lobby this player is in now.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "bool"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_CancelServerRequest",
    "help": "bool, string FafOnline_CancelServerRequest() - cancels the player's request for a game on our servers.",
    "origin": "scfa-re",
@@ -18481,6 +18497,49 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_SteamFriends",
+   "help": "table|nil FafOnline_SteamFriends() - the player's Steam friends who are online, {{id, name, playing}, ...}, those in the game first; nil while Steam isn't connected.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "table|nil"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafOnline_SteamInvite",
+   "help": "bool, string, bool FafOnline_SteamInvite(id) - invites that Steam friend to the lobby this player is in, or says why not; the last is whether the lobby's password went along.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "id",
+     "type": "string"
+    }
+   ],
+   "returns": [
+    {
+     "type": "bool"
+    },
+    {
+     "type": "string"
+    },
+    {
+     "type": "bool"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_SteamState",
    "help": "string FafOnline_SteamState() - 'ready', 'starting', 'failed' or 'off': whether a game can run over Steam now.",
    "origin": "scfa-re",
@@ -18567,6 +18626,22 @@
     }
    ],
    "signature": "notes",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafOnline_TakeSteamJoin",
+   "help": "table|nil FafOnline_TakeSteamJoin() - the game of an invite the player accepted in Steam, once: {uid, server, password, friend}.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "table|nil"
+    }
+   ],
+   "signature": "help",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {

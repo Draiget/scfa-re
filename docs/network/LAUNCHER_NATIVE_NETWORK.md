@@ -100,6 +100,17 @@ A player who hosts on FAF with **P2P (Steam)** in the host dialog runs the game'
 
 `net_Steam` (default 1): 1 uses Steam in games hosted so, 2 (or `/steamlinks`) in every game, with the players who have 2 as well and with those who joined a game this player hosts, 0 never, which also keeps this player's Steam account from the others.
 
+## Steam invites
+
+A player in a FAF game's lobby, or in the lobby of a player's game on a server, invites Steam friends with **Invite from Steam** in the players' heading or from an empty seat's menu. The list holds the friends who are online, those in Forged Alliance first. It works for every way of hosting (P2P, Steam, Client-Server), in passworded games too, and shows while the game is connected to Steam (`steam_Status`), the lobby is listed, and the game hasn't started. Matchmaker games and games with given-out seats have no invites.
+
+- **The invite** (`InviteUserToGame`) is the text `+scfa_join faf:<game>[:<password>]` or `+scfa_join server:<game>[:<password>]`, the password in Base64. Steam delivers it to the chosen friend alone, and their game joins with the password without asking for it. The password isn't encrypted: whoever is invited has it, as if the host had told them.
+- **Join Game in Steam's friends list** comes from the rich presence key `connect`, which every Steam friend of the player can read. It names the game and never carries the password, so joining a passworded game that way asks for it. Steam's own **Invite to Game** (friends list, overlay) sends this text as well, so its invites bring no password either; the game's own list does.
+- **Accepting** goes the launcher's usual way into the game: map, mods and game files are fetched, and FAF's own checks still count (a friends-only game takes only the host's FAF friends). An invite waits up to 10 minutes for the sign-in to FAF. Inside another lobby the player is asked before leaving it; on FAF's own lobby screen, which doesn't ask, it waits until they leave (10 minutes at most). During a game an invite is dropped after a minute.
+- **The lobby has to be scfa-re's own.** A lobby that FAF's client started has no invites, and neither has FAF's own lobby screen.
+- **The friend's scfa-re has to be running.** Steam hands the invite to the running game. Steam's list says only that a friend plays Forged Alliance, not whether it is the original game, which ignores the invite. Without a running game, Steam starts app 9420 with the text on its command line, and that is the original game, unless the friend's launch options in Steam start scfa-re. scfa-re reads the invite from its command line, once.
+- A text that isn't exactly of this form does nothing: friends' games write it, so it is read as a stranger's.
+
 ## Inside the game
 
 `src/moho/net/NetlinkPeers.cpp` (`NATIVENET_*`), on the game's own peer links (#233):

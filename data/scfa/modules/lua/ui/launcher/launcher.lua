@@ -3871,11 +3871,47 @@ function FindListedGame(uid, server)
     end
 end
 
+-- How long the game of an invite accepted in Steam may take to come into the list (a game just started reads it first).
+local kInviteListSeconds = 15
+-- One older than this is dropped: a game was played meanwhile, say.
+local kInviteKeptSeconds = 60
+
+--- The invite the player accepted in Steam last ({uid, server, password}) and its game, once that is in the list or was
+--- waited for long enough (then without a game). Kept in the front end's data until then, as the launcher may be built
+--- again meanwhile. For the launcher and for a lobby's screen.
+function NextSteamJoin()
+    local take = rawget(_G, 'FafOnline_TakeSteamJoin')
+    if not take then
+        return nil
+    end
+    local now = GetSystemTimeSeconds()
+    local asked = take()
+    if asked then
+        asked.at = now
+        SetFrontEndData('scfaSteamJoin', asked)
+    else
+        local ok, kept = pcall(GetFrontEndData, 'scfaSteamJoin')
+        if not ok or type(kept) ~= 'table' or not kept.uid then
+            return nil
+        end
+        asked = kept
+    end
+    local game = FindListedGame(asked.uid, asked.server)
+    if not game and now - asked.at < kInviteListSeconds then
+        return nil
+    end
+    SetFrontEndData('scfaSteamJoin', false)
+    if now - asked.at > kInviteKeptSeconds then
+        return nil
+    end
+    return asked, game
+end
+
 -- How long a switch chosen in a room waits for the room to close and the launcher to take it, in seconds.
 local kPendingJoinSeconds = 60
 
---- A confirmed switch from our room or a Discord click (#561). Recheck the game and use the
---- list's normal Join for passwords, game files and featured mods.
+--- A confirmed switch from our room, a Discord click (#561) or an invite accepted in Steam. Recheck the game and use
+--- the list's normal Join for passwords, game files and featured mods. An invite brings the lobby's password.
 function Launcher:TakePendingJoin()
     local status = self.lastStatus
     if self.takingJoin or not status or status.lobby ~= 'signedin' then
@@ -3883,7 +3919,7 @@ function Launcher:TakePendingJoin()
     end
     -- Kept in the front end's data until taken: a launcher built again while the room closes finds it too.
     local ok, pending = pcall(GetFrontEndData, 'scfaHostedRoomJoin')
-    local uid, server, source
+    local uid, server, source, password
     if ok and type(pending) == 'table' and pending.uid then
         if status.match == 'running' or status.match == 'ending' then return end
         SetFrontEndData('scfaHostedRoomJoin', false)
@@ -3896,9 +3932,18 @@ function Launcher:TakePendingJoin()
             end
             return
         end
-        uid, server, source = pending.uid, pending.server, 'lobby'
+        uid, server, source, password = pending.uid, pending.server, 'lobby', pending.password
+    elseif PendingGameList(status) then
+        return
     elseif rawget(_G, 'FafOnline_TakeDiscordJoin') then
         uid, source = FafOnline_TakeDiscordJoin(), 'Discord'
+    end
+    if not uid then
+        local asked = NextSteamJoin()
+        if asked then
+            uid, server, source = asked.uid, asked.server, 'Steam'
+            password = asked.password ~= '' and asked.password or nil
+        end
     end
     if not uid then
         return
@@ -3921,14 +3966,15 @@ function Launcher:TakePendingJoin()
         end
     else
         LOG('LAUNCHER: joining game ' .. uid .. ' from ' .. source)
-        self:JoinGame(found)
+        self:JoinGame(found, nil, password)
     end
     self.takingJoin = false
 end
 
 --- Joins a game of the list, asking for its password first; nothing for one that can't be joined now. `asObserver`
---- (issue #753): the room view moves the player to the lobby's observers once seated (joinobserve.lua).
-function Launcher:JoinGame(game, asObserver)
+--- (issue #753): the room view moves the player to the lobby's observers once seated (joinobserve.lua). `password`:
+--- known already, from an invite.
+function Launcher:JoinGame(game, asObserver, password)
     if WhyNotJoinable(game, self.lastStatus or FafOnline_Status(), asObserver) then
         return
     end
@@ -3937,10 +3983,10 @@ function Launcher:JoinGame(game, asObserver)
     elseif JoinObserve.Uid() ~= game.uid then
         JoinObserve.Clear() -- a join elsewhere; the hosted menu's own Observe joins this game again (TakePendingJoin)
     end
-    if game.password then
+    if game.password and not password then
         AskPassword(self, game)
     else
-        self:Join(game, nil)
+        self:Join(game, game.password and password or nil)
     end
 end
 

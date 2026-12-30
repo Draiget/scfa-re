@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -88,6 +89,7 @@
 #include "online/ReplayRelay.h"
 #include "online/RunningMatch.h"
 #include "online/ServerReturn.h"
+#include "online/SteamInvites.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
 #include "platform/SecretStore.h"
@@ -798,6 +800,24 @@ namespace
     /// featured mod.
     std::vector<std::pair<std::string, std::chrono::steady_clock::time_point>> discordJoinGames;
 
+    /// Invites through Steam (UpdateSteam): once a second.
+    std::chrono::steady_clock::time_point steamCheckAt{};
+    bool steamArgsRead = false; ///< the invite Steam may have started the game with
+    /// The password of the game this player last asked to host or join, for the invites to it; for FAF's games and for
+    /// server games by themselves, as one can be asked for while the other still ends.
+    std::string fafPassword;
+    std::string serverPassword;
+    /// Invites the player accepted in Steam, for the launcher's Lua to join (FafOnline_TakeSteamJoin).
+    struct SteamJoinAsked
+    {
+      scfa::online::SteamInvite invite;
+      std::string friendName;
+      std::chrono::steady_clock::time_point came;
+      std::chrono::steady_clock::time_point since; ///< waiting, not counting the time until the sign-in to FAF
+    };
+    std::vector<SteamJoinAsked> steamJoins;
+    bool steamCanInvite = false; ///< friends can be invited to the lobby now, as of the last look
+
     // SCFA_ONLINE_AUTOTEST (a test hook): host on <map> (host:<map>:<seconds>[:game]), or join the first open game the
     // launcher lists through its Join (join:<seconds>); leave after <seconds> in the lobby or the game, quit after.
     std::string autotestMap;       ///< the map to host; "join" for the join test, "map" for the map test
@@ -1378,6 +1398,7 @@ namespace
     moho::NETLINK_HostOnSteam(steam);
     auto sent = s.lobby.HostGame(request);
     s.hostedMap = sent ? request.mapname : std::string();
+    s.fafPassword = request.password;
     return sent;
   }
 
@@ -1391,6 +1412,7 @@ namespace
     ForgetLastAnswer(s);
     moho::NETLINK_HostOnSteam(false);
     s.hostedMap.clear();
+    s.fafPassword = password;
     return s.lobby.JoinGame(uid, password);
   }
 
@@ -3495,7 +3517,7 @@ namespace
       return std::unexpected(program.error());
     }
     std::vector<std::string> args;
-    const std::vector<std::string> current = platform::process::CurrentArgs();
+    const std::vector<std::string> current = scfa::online::WithoutInvite(platform::process::CurrentArgs());
     for (std::size_t i = 0; i < current.size(); ++i) {
       const std::string name = Lower(current[i]);
       // /scfa_watch_test: the launcher's test of a replay on its own files, once (launcher.lua).
@@ -4042,6 +4064,7 @@ namespace
         return std::unexpected(seat.error());
       }
       auto begun = BeginServerJoin(s, key, seat->join);
+      s.serverPassword = code;
       DropSeatMeeting(); // an earlier join's
       if (begun && net_ServerPunch) {
         gSeatMeeting = scfa::online::SeatMeeting::Start(
@@ -5151,6 +5174,7 @@ namespace
     spec.mapId = TableString(L, 1, "map");
     spec.scenarioFile = TableString(L, 1, "scenario");
     spec.code = TableString(L, 1, "code");
+    s.serverPassword = spec.code;
     spec.seats = static_cast<int>(TableNumber(L, 1, "seats").value_or(2.0));
     const double port = TableNumber(L, 1, "port").value_or(27300.0);
     if (port < 1024.0 || port > 65535.0) {
@@ -5460,6 +5484,10 @@ namespace
   }
 
   int TakeDiscordJoinBody(lua_State* L); // with the Discord status, after ONLINE_Frame's helpers
+  int CanSteamInviteBody(lua_State* L);
+  int SteamFriendsBody(lua_State* L);
+  int SteamInviteBody(lua_State* L);
+  int TakeSteamJoinBody(lua_State* L);
 
   void RegisterOnlineBindings()
   {
@@ -6028,6 +6056,43 @@ namespace
       "<global>",
       "string|nil FafOnline_TakeDiscordJoin() - the FAF game (uid) a friend's Join click in Discord asked for, once."
     );
+    static CScrLuaBinder canSteamInvite(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_CanSteamInvite",
+      &Binding<&CanSteamInviteBody>,
+      nullptr,
+      "<global>",
+      "bool FafOnline_CanSteamInvite() - whether Steam friends can be invited to the lobby this player is in now."
+    );
+    static CScrLuaBinder steamFriends(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_SteamFriends",
+      &Binding<&SteamFriendsBody>,
+      nullptr,
+      "<global>",
+      "table|nil FafOnline_SteamFriends() - the player's Steam friends who are online, {{id, name, playing}, ...}, "
+      "those "
+      "in the game first; nil while Steam isn't connected."
+    );
+    static CScrLuaBinder steamInvite(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_SteamInvite",
+      &Binding<&SteamInviteBody>,
+      nullptr,
+      "<global>",
+      "bool, string, bool FafOnline_SteamInvite(id) - invites that Steam friend to the lobby this player is in, or "
+      "says why "
+      "not; the last is whether the lobby's password went along."
+    );
+    static CScrLuaBinder takeSteamJoin(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_TakeSteamJoin",
+      &Binding<&TakeSteamJoinBody>,
+      nullptr,
+      "<global>",
+      "table|nil FafOnline_TakeSteamJoin() - the game of an invite the player accepted in Steam, once: {uid, server, "
+      "password, friend}."
+    );
   }
 
   struct OnlineLuaFuncDefBootstrap
@@ -6347,6 +6412,188 @@ namespace
       lua_pushstring(L, s.discordJoinGames.front().first.c_str());
       s.discordJoinGames.erase(s.discordJoinGames.begin());
     }
+    return 1;
+  }
+
+  /**
+   * The lobby this player is in and others can still join, as an invite names it, with its password; nothing in a
+   * matchmaker's game, once the game has started, and while FAF or the master server doesn't list it (yet).
+   */
+  std::optional<scfa::online::SteamInvite> LobbyToInviteTo(
+    Service& s
+  )
+  {
+    if (s.match != MatchState::Running || moho::WLD_GetActiveSession() != nullptr) {
+      return std::nullopt;
+    }
+    if (s.serverGame) {
+#if SCFA_SERVER_MODE
+      std::string key = s.serverGameKey;
+      if (key == kOwnGameKey) {
+        const std::string listing = gHostedGame ? gHostedGame->ListingId() : std::string();
+        key = listing.empty() ? std::string() : kPlayerGameKey + listing;
+      }
+      // A game with seats given out beforehand has none for a friend.
+      if (key.starts_with(kPlayerGameKey) && !moho::SERVERROOM_Launched()) {
+        return scfa::online::SteamInvite{true, key, s.serverPassword};
+      }
+#endif
+      return std::nullopt;
+    }
+    // Signed out, FAF has closed the lobby to others, and the list is an old one.
+    if (s.launch.gameType == "matchmaker" || s.lobby.GetState() != FafServerSession::State::SignedIn) {
+      return std::nullopt;
+    }
+    for (const FafGame& game : s.lobby.Games()) {
+      if (game.uid == s.launch.uid && game.state == "open" && game.gameType != "matchmaker") {
+        return scfa::online::SteamInvite{false, game.uid, game.passwordProtected ? s.fafPassword : std::string()};
+      }
+    }
+    return std::nullopt;
+  }
+
+  void KeepSteamJoin(
+    Service& s,
+    const std::optional<scfa::online::SteamInvite>& invite,
+    const std::string& friendName
+  )
+  {
+    if (!invite) {
+      LogLine("steam: an invite that isn't one of ours"); // its text is another player's: not into the log
+      return;
+    }
+    LogLine(("steam: asked to join " + std::string(invite->server ? "server game " : "FAF game ") + invite->game +
+             (invite->password.empty() ? "" : " (with its password)"))
+              .c_str());
+    if (s.steamJoins.size() < 8) {
+      const auto now = std::chrono::steady_clock::now();
+      s.steamJoins.push_back({*invite, friendName, now, now});
+    }
+  }
+
+  /**
+   * Steam's step, once a second from ONLINE_Frame: the lobby as Steam's friends list shows it, where Join Game leads
+   * to it (without the password, which every friend could read there), and the invites the player accepted.
+   */
+  void UpdateSteam(
+    Service& s
+  )
+  {
+    const auto now = std::chrono::steady_clock::now();
+    if (now < s.steamCheckAt) {
+      return;
+    }
+    s.steamCheckAt = now + std::chrono::seconds(1);
+    std::map<std::string, std::string> shown;
+    auto lobby = LobbyToInviteTo(s);
+    s.steamCanInvite = lobby.has_value() && moho::STEAM_Connected();
+    if (lobby) {
+      lobby->password.clear();
+      if (std::string text = scfa::online::SteamInviteText(*lobby); !text.empty()) {
+        shown["connect"] = std::move(text);
+        shown["status"] = "In a lobby";
+        // Friends in the same lobby stand together in Steam's list.
+        shown["steam_player_group"] = (lobby->server ? "server:" : "faf:") + lobby->game;
+      }
+    }
+    moho::STEAM_ShowGame(shown);
+
+    if (!std::exchange(s.steamArgsRead, true)) {
+      const std::vector<std::string> args = platform::process::CurrentArgs();
+      if (std::find(args.begin(), args.end(), scfa::online::kSteamJoinSwitch) != args.end()) {
+        KeepSteamJoin(s, scfa::online::InviteInArgs(args), {});
+      }
+    }
+    for (const moho::SteamJoin& join : moho::STEAM_TakeJoins()) {
+      KeepSteamJoin(s, scfa::online::ReadSteamInvite(join.text), join.friendName);
+    }
+    // Before the sign-in, and in a lobby whose screen doesn't ask about it (FAF's own), one waits, up to 10 minutes
+    // in all; otherwise the launcher has a minute, as for Discord's.
+    const bool signedIn = s.lobby.GetState() == FafServerSession::State::SignedIn;
+    const bool inLobby = s.match == MatchState::Running && moho::WLD_GetActiveSession() == nullptr;
+    for (auto& asked : s.steamJoins) {
+      asked.since = signedIn && !inLobby ? asked.since : now;
+    }
+    std::erase_if(s.steamJoins, [&](const auto& asked) {
+      return now - asked.since > std::chrono::seconds(60) || now - asked.came > std::chrono::minutes(10);
+    });
+  }
+
+  /** bool FafOnline_CanSteamInvite(). */
+  int CanSteamInviteBody(
+    lua_State* const L
+  )
+  {
+    lua_pushboolean(L, TheService().steamCanInvite ? 1 : 0);
+    return 1;
+  }
+
+  /** table|nil FafOnline_SteamFriends(). */
+  int SteamFriendsBody(
+    lua_State* const L
+  )
+  {
+    const auto friends = moho::STEAM_Friends();
+    if (!friends) {
+      lua_pushnil(L);
+      return 1;
+    }
+    lua_newtable(L);
+    int index = 1;
+    for (const scfa::online::SteamFriend& person : *friends) {
+      lua_newtable(L);
+      SetField(L, "id", std::to_string(person.id)); // as text: a number here holds only 24 bits
+      SetField(L, "name", person.name);
+      SetBool(L, "playing", person.playing);
+      lua_rawseti(L, -2, index++);
+    }
+    return 1;
+  }
+
+  /** ok, why, withPassword = FafOnline_SteamInvite(id). */
+  int SteamInviteBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    const std::string person = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
+    std::uint64_t id = 0;
+    const auto read = std::from_chars(person.data(), person.data() + person.size(), id);
+    const auto lobby = LobbyToInviteTo(s);
+    if (read.ec != std::errc{} || read.ptr != person.data() + person.size() || id == 0) {
+      PushResult(L, std::unexpected(std::string("FafOnline_SteamInvite needs a friend's id")));
+    } else if (!lobby) {
+      PushResult(L, std::unexpected(std::string("Nobody can be invited to this lobby now.")));
+    } else if (
+      const std::string text = scfa::online::SteamInviteText(*lobby);
+      text.empty() || !moho::STEAM_InviteFriend(id, text)
+    ) {
+      PushResult(L, std::unexpected(std::string("Steam didn't send the invite.")));
+    } else {
+      LogLine("steam: invited a friend to the lobby");
+      PushResult(L, {});
+    }
+    lua_pushboolean(L, lobby && !lobby->password.empty() ? 1 : 0);
+    return 3;
+  }
+
+  /** table|nil FafOnline_TakeSteamJoin(). */
+  int TakeSteamJoinBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    if (s.steamJoins.empty()) {
+      lua_pushnil(L);
+      return 1;
+    }
+    const Service::SteamJoinAsked asked = s.steamJoins.front();
+    s.steamJoins.erase(s.steamJoins.begin());
+    lua_newtable(L);
+    SetField(L, "uid", asked.invite.game);
+    SetBool(L, "server", asked.invite.server);
+    SetField(L, "password", asked.invite.password);
+    SetField(L, "friend", asked.friendName);
     return 1;
   }
 
@@ -6866,6 +7113,7 @@ void moho::ONLINE_Frame()
     }
   }
   UpdateDiscord(s);
+  UpdateSteam(s);
   // Never waited for here, in a frame, nor told to hurry: a relay ends by itself when nothing moves any more.
   std::erase_if(s.finishingRelays, [](const std::unique_ptr<ReplayRelay>& relay) {
     return relay->Ended();

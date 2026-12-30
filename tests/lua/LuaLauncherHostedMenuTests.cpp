@@ -68,7 +68,15 @@ namespace
           -- Under /gpgnet the room closes through the engine's ExitApplication, which calls ReturnToMenu itself.
           SafeQuit = function() exits = exits + 1 end,
           ReturnToMenu = function() returns = returns + 1 end,
-          FindListedGame = function(uid) return { uid = uid, seated = uid == 'own' } end,
+          FindListedGame = function(uid)
+              return uid ~= 'gone' and { uid = uid, title = 'Next', host = 'Other', seated = uid == 'own' } or nil
+          end,
+          Message = function(_, title, why) refused = title .. ': ' .. why end,
+          NextSteamJoin = function()
+              local asked = invite
+              invite = nil
+              if asked then return asked, asked.uid ~= 'gone' and { uid = asked.uid, title = 'Next', host = 'Other' } or nil end
+          end,
           SetText = function(_, text) lastText = text end,
       }, { __index = function() return noop end })
       function import(path)
@@ -150,6 +158,46 @@ namespace
           assert(returns == 2 and not pending and view.browser, game.uid)
           view.browser.Back()
       end
+      -- An invite accepted in Steam while in this lobby: asked before leaving it, and its password goes along.
+      function LOG() end
+      function FafOnline_Status() return { lobby = 'signedin', match = 'running', matchGame = '1' } end
+      escapes, pending, buttons, refused = 1, nil, {}, nil
+      TakeSteamInvite(view)
+      assert(not view.browser)
+      invite = { uid = '2', server = false, password = 'pw' }
+      TakeSteamInvite(view)
+      assert(view.browser and not pending and not invite)
+      -- A second one waits until the first is answered.
+      invite = { uid = '3', server = false, password = '' }
+      TakeSteamInvite(view)
+      assert(invite and invite.uid == '3')
+      buttons.Cancel()
+      TakeSteamInvite(view)
+      buttons['Leave and join']()
+      assert(pending.uid == '3' and pending.password == nil and not invite)
+      invite, escapes, pending = { uid = '2', server = false, password = 'pw' }, 1, nil
+      TakeSteamInvite(view)
+      buttons['Leave and join']()
+      assert(pending.uid == '2' and pending.password == 'pw' and pending.at == 100)
+      -- This lobby's own invite does nothing; a game that is gone says so and the lobby stays.
+      invite, pending = { uid = '1', server = false, password = '' }, nil
+      TakeSteamInvite(view)
+      assert(not view.browser and not refused)
+      invite = { uid = 'gone', server = false, password = '' }
+      TakeSteamInvite(view)
+      assert(not view.browser and not pending and refused and string.find(refused, 'Steam', 1, true), refused)
+      -- In a server's lobby, the FAF game this player was in before is another game.
+      function FafOnline_Status() return { lobby = 'signedin', match = 'running', matchGame = '1', serverGame = true } end
+      invite = { uid = '1', server = false, password = '' }
+      TakeSteamInvite(view)
+      assert(view.browser)
+      buttons['Leave and join']()
+      assert(pending.uid == '1')
+      -- A lobby FAF's client started: it says what to do and stays.
+      function FafOnline_Status() return { lobby = 'offline', match = 'idle' } end
+      invite, pending, refused = { uid = '2', server = false, password = '' }, nil, nil
+      TakeSteamInvite(view)
+      assert(not view.browser and not pending and string.find(refused, 'Leave the lobby', 1, true), refused)
     )LUA");
   }
 
@@ -278,6 +326,80 @@ namespace
       frontEnd.scfaHostedRoomJoin = { uid = '2', server = false, at = 1000 - 5 }
       NewLauncher('idle'):TakePendingJoin()
       assert(table.getn(joined) == 2 and not frontEnd.scfaHostedRoomJoin)
+    )LUA");
+  }
+
+  TEST_F(
+    LuaLauncherHostedMenu,
+    AnInviteFromSteamJoinsWithItsPasswordOnceTheGameIsListed
+  )
+  {
+    LoadLauncherLang();
+    Run(R"LUA(
+      function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+          if string.find(path, 'gamecards.lua', 1, true) then
+              return { WhyNotJoinable = function() end, JoinAsObserver = function() end }
+          end
+          return { Low = function() return false end, Message = function() end, Clear = function() end,
+                   Request = function() end, Uid = function() end, Colors = {},
+                   Dialog = function(_, spec) question = spec.children[1].text end }
+      end
+      frontEnd = {}
+      function GetFrontEndData(key) return frontEnd[key] end
+      function SetFrontEndData(key, value) frontEnd[key] = value end
+      games, now = {}, 100
+      function FafOnline_Games() return games end
+      function FafOnline_ServerGames() return {} end
+      function FafOnline_Status() return { lobby = 'signedin', match = 'idle' } end
+      function GetSystemTimeSeconds() return now end
+      function FafOnline_TakeSteamJoin() local asked = invite invite = nil return asked end
+      function LOG(text) logged = (logged or '') .. text end
+    )LUA");
+    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+      local joined = {}
+      local menu = setmetatable({ lastStatus = { lobby = 'offline', match = 'idle' } }, Launcher)
+      menu.Join = function(self, game, password) table.insert(joined, game.uid .. '/' .. tostring(password)) end
+      menu.notify = { Add = function(_, kind, title, why) told = title end }
+      invite = { uid = '7', server = false, password = 'se cret' }
+      menu:TakePendingJoin() -- not signed in to FAF yet: left with the engine
+      assert(invite)
+      menu.lastStatus.lobby = 'signedin'
+      menu:TakePendingJoin() -- FAF's list doesn't have the game yet
+      now = 105
+      menu:TakePendingJoin()
+      assert(table.getn(joined) == 0 and not told and not invite)
+      games = { { uid = '7', password = true } }
+      -- The launcher was built again meanwhile (the check of the game files does that): the invite is still there.
+      menu = setmetatable({ lastStatus = menu.lastStatus, Join = menu.Join, notify = menu.notify }, Launcher)
+      menu:TakePendingJoin()
+      menu:TakePendingJoin()
+      assert(table.getn(joined) == 1 and joined[1] == '7/se cret', joined[1])
+      assert(not string.find(logged, 'cret', 1, true), 'the password is in the log')
+      -- A game without a password takes none along, whatever the invite says.
+      games = { { uid = '8', password = false } }
+      invite = { uid = '8', server = false, password = 'old' }
+      menu:TakePendingJoin()
+      assert(table.getn(joined) == 2 and joined[2] == '8/nil', joined[2])
+      -- One that never comes into the list is given up, and says so.
+      invite = { uid = '9', server = false, password = '' }
+      menu:TakePendingJoin()
+      now = 130
+      menu:TakePendingJoin()
+      assert(table.getn(joined) == 2 and told == 'Could not join from Steam', told)
+      -- One left over from before a game that was played meanwhile isn't joined unasked.
+      invite, told = { uid = '7', server = false, password = 'x' }, nil
+      games = {}
+      menu:TakePendingJoin()
+      now, games = now + 300, { { uid = '7', password = true } }
+      menu:TakePendingJoin()
+      assert(table.getn(joined) == 2 and not told)
+      -- Join Game in Steam's friends list brings no password: it is asked for, not sent empty.
+      assert(not question)
+      games = { { uid = '7', title = 'Friends', password = true } }
+      invite = { uid = '7', server = false, password = '' }
+      menu:TakePendingJoin()
+      assert(table.getn(joined) == 2 and question == 'Password', joined[3])
     )LUA");
   }
 

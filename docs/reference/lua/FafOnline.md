@@ -73,6 +73,20 @@ Whether this game can start a server on this computer, or why not.
 1. `bool`
 2. `string`
 
+## FafOnline_CanSteamInvite
+
+```lua
+bool FafOnline_CanSteamInvite()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+Whether Steam friends can be invited to the lobby this player is in now.
+
+**Returns**
+
+1. `bool`
+
 ## FafOnline_Contacts
 
 ```lua
@@ -905,6 +919,40 @@ The in-game launcher's FAF sign-in, lobby and match state. Absent on the origina
 
 1. `table`: `signIn`, `login`, `lobby`, `server`, `match`, `matchGame`, `matchMessage`, `notice`, `loadedMod` and more
 
+## FafOnline_SteamFriends
+
+```lua
+table|nil FafOnline_SteamFriends()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+The player's Steam friends who are online, {{id, name, playing}, ...}, those in the game first; nil while Steam isn't connected.
+
+**Returns**
+
+1. `table|nil`
+
+## FafOnline_SteamInvite
+
+```lua
+bool, string, bool FafOnline_SteamInvite( string id )
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+Invites that Steam friend to the lobby this player is in, or says why not; the last is whether the lobby's password went along.
+
+**Arguments**
+
+1. `string` **id**
+
+**Returns**
+
+1. `bool`
+2. `string`
+3. `bool`
+
 ## FafOnline_SteamState
 
 ```lua
@@ -975,3 +1023,17 @@ What to do after a restart on another featured mod (once), or nil.
 **Returns**
 
 1. `table`: the action `FafOnline_RestartOn` was given, once; nil without one
+
+## FafOnline_TakeSteamJoin
+
+```lua
+table|nil FafOnline_TakeSteamJoin()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+The game of an invite the player accepted in Steam, once: {uid, server, password, friend}.
+
+**Returns**
+
+1. `table|nil`
