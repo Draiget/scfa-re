@@ -149,7 +149,7 @@ namespace scfa::online
     if (!match.CanReturn()) {
       return {
         ReturnStage::Refused,
-        "You can't come back to this match: a player has the original game or an older version, or the match hadn't "
+        "You can't come back to this match: a player has the original game or another version, or the match hadn't "
         "started for everyone yet."
       };
     }

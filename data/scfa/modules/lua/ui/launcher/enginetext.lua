@@ -192,7 +192,7 @@ for _, text in {
     Mark("This isn't a match of the signed-in player."),
     Mark("The game is already on its way back to this match."),
     Mark("The match is over."),
-    Mark("You can't come back to this match: a player has the original game or an older version, or the match hadn't started for everyone yet."),
+    Mark("You can't come back to this match: a player has the original game or another version, or the match hadn't started for everyone yet."),
     Mark("You can't come back to this match: the key to your seat is gone from this computer."),
     Mark("The game isn't connected to FAF yet."),
     Mark("Another match runs in this game."),
