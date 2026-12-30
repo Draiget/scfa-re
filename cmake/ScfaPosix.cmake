@@ -640,6 +640,7 @@ add_executable(scfa_remote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/r
   "${PROJECT_SOURCE_DIR}/tests/remote/ContentNamesTests.cpp"
   # What a view's client gets of a contact its army never saw.
   "${PROJECT_SOURCE_DIR}/tests/remote/UnknownContactsTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/remote/SpyHeldPropsTests.cpp"
   # What engineers go for first on an attack-move or a patrol.
   "${PROJECT_SOURCE_DIR}/tests/remote/FirstTargetsTests.cpp"
   # Where the client says an own unit has room.
