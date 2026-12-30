@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "a02e6d9eb1092895f91711eab51796026296072c",
+  "commit": "b4a186d18898fb3a6ff67cc24033ac24f5052899",
   "areas": [
     {
       "name": "Speed",
@@ -611,6 +611,13 @@
           "text": "Unit groups on the number keys are kept when you load a saved single-player game.",
           "commits": [
             "6d1ba885b"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The lobby, the host dialog and the network window now say whether a game between players runs as P2P (ICE) or P2P (Steam).",
+          "commits": [
+            "a4712d5a9"
           ]
         }
       ]
