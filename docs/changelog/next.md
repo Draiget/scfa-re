@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`b49a59f`](https://github.com/Draiget/scfa-re/commit/b49a59f2ef85842b67d08e1de165b033acc14cc8) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`30b1313`](https://github.com/Draiget/scfa-re/commit/30b13139feae386b94c2a267e692b6e2a110807c) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 21 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 34 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 37
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 21 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 34 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 38
 
 ## Speed
 
@@ -49,6 +49,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`b49a59f`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Games on a game server no longer stop a mod's script half way when it asks for pictures. <a href="https://github.com/Draiget/scfa-re/commit/45ceb110a" title="Commit 45ceb11"><img src="badges/commit.svg" alt="commit 45ceb11" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Players on Windows, Linux, macOS and Android stay in sync when a mod reads odd or very large numbers from text. <a href="https://github.com/Draiget/scfa-re/commit/4886850a7" title="Commit 4886850"><img src="badges/commit.svg" alt="commit 4886850" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Mac and Linux players stay in sync with Windows players when a mod pads a text with zeros. [#1367](https://github.com/Draiget/scfa-re/pull/1367) <a href="https://github.com/Draiget/scfa-re/commit/07e9226de" title="Commit 07e9226"><img src="badges/commit.svg" alt="commit 07e9226" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 64-bit game: units no longer count in the wrong formation for one player or after a load, which could desync. <a href="https://github.com/Draiget/scfa-re/commit/30b13139f" title="Commit 30b1313"><img src="badges/commit.svg" alt="commit 30b1313" height="14" align="absmiddle"></a>
 
 ## Interface
 

@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "b49a59f2ef85842b67d08e1de165b033acc14cc8",
+  "commit": "30b13139feae386b94c2a267e692b6e2a110807c",
   "areas": [
     {
       "name": "Speed",
@@ -315,6 +315,13 @@
           ],
           "pulls": [
             1367
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "64-bit game: units no longer count in the wrong formation for one player or after a load, which could desync.",
+          "commits": [
+            "30b13139f"
           ]
         }
       ]
