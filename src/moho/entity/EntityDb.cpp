@@ -23,7 +23,6 @@
 #include "scfa/core/reflection/Reflection.h"
 #include "Entity.h"
 #include "moho/entity/EntityId.h"
-#include "legacy/containers/Tree.h"
 #include "moho/console/CConCommand.h"
 #include "moho/containers/BVIntSet.h"
 #include "moho/entity/Prop.h"
@@ -241,66 +240,6 @@ namespace
     const scfa::RRef owner{};
     archive->ReadPointer(&entitySet, &owner);
     return entitySet;
-  }
-
-  [[nodiscard]] moho::CEntityDbAllUnitsNode* TreeLowerBound(
-    moho::CEntityDbAllUnitsNode* const head,
-    const std::uint32_t lowerBoundKey
-  ) noexcept
-  {
-    return fa::lower_bound_node<moho::CEntityDbAllUnitsNode, &moho::CEntityDbAllUnitsNode::isNil>(
-      head, lowerBoundKey, [](const auto& node, const std::uint32_t key) {
-      return node.key < key;
-    }
-    );
-  }
-
-  [[nodiscard]] moho::CEntityDbAllUnitsNode* FindExactEntityNodeOrHead(
-    moho::CEntityDbAllUnitsNode* const head,
-    const std::uint32_t entityId
-  ) noexcept
-  {
-    if (head == nullptr) {
-      return nullptr;
-    }
-
-    moho::CEntityDbAllUnitsNode* const node = TreeLowerBound(head, entityId);
-    if (node == nullptr || node == head || node->key != entityId) {
-      return head;
-    }
-    return node;
-  }
-
-  [[nodiscard]] moho::CEntityDbAllUnitsNode* NextNodeInAllUnitsTree(
-    moho::CEntityDbAllUnitsNode* node
-  ) noexcept
-  {
-    if (node == nullptr || node->isNil != 0u) {
-      return node;
-    }
-
-    moho::CEntityDbAllUnitsNode* childOrParent = node->right;
-    if (childOrParent == nullptr) {
-      return nullptr;
-    }
-
-    if (childOrParent->isNil != 0u) {
-      for (moho::CEntityDbAllUnitsNode* next = node->parent; next != nullptr && next->isNil == 0u;
-           next = next->parent) {
-        if (node != next->right) {
-          return next;
-        }
-        node = next;
-      }
-      return (node != nullptr) ? node->parent : nullptr;
-    }
-
-    moho::CEntityDbAllUnitsNode* next = childOrParent->left;
-    while (next != nullptr && next->isNil == 0u) {
-      childOrParent = next;
-      next = next->left;
-    }
-    return childOrParent;
   }
 
   void PurgeRegisteredEntitySets(
@@ -674,16 +613,7 @@ namespace moho
     }
 
     EntityDB* const entityDb = sim->mEntityDB;
-    CEntityDbAllUnitsNode* leftMost = entityDb->AllUnitsHead();
-    if (leftMost == nullptr) {
-      return;
-    }
-
-    for (CEntityDbAllUnitsNode* node = leftMost->parent; node != nullptr && node->isNil == 0u; node = node->left) {
-      leftMost = node;
-    }
-
-    mItr = leftMost;
+    mItr = entityDb->mAllUnits.begin().node();
     mEnd = entityDb->AllUnitsEnd();
     if (mItr != mEnd) {
       mCur = EntityDB::UnitFromAllUnitsNode(mItr);
@@ -712,7 +642,7 @@ namespace moho
     const std::uint32_t sourceIndex
   ) const
   {
-    return TreeLowerBound(AllUnitsHead(), sourceIndex << kEntityIdSourceShift);
+    return mAllUnits.lower_bound(sourceIndex << kEntityIdSourceShift).node();
   }
 
   /**
@@ -721,7 +651,7 @@ namespace moho
    */
   CEntityDbAllUnitsNode* EntityDB::AllUnitsEnd() const
   {
-    return TreeLowerBound(AllUnitsHead(), kAllUnitsUnitTypeBoundaryKey);
+    return mAllUnits.lower_bound(kAllUnitsUnitTypeBoundaryKey).node();
   }
 
   /**
@@ -731,24 +661,21 @@ namespace moho
     CEntityDbAllUnitsNode* node
   ) noexcept
   {
-    return NextNodeInAllUnitsTree(node);
+    if (node == nullptr) {
+      return nullptr;
+    }
+    return (++fa::map<std::uint32_t, Entity*>::const_iterator(node)).node();
   }
 
   Unit* EntityDB::UnitFromAllUnitsNode(
     const CEntityDbAllUnitsNode* const node
   ) noexcept
   {
-    if (node == nullptr || node->unitListNode == nullptr) {
+    if (node == nullptr || node->value.second == nullptr) {
       return nullptr;
     }
 
-    auto* const entitySubobject = static_cast<Entity*>(node->unitListNode);
-    return static_cast<Unit*>(entitySubobject);
-  }
-
-  CEntityDbAllUnitsNode* EntityDB::AllUnitsHead() const noexcept
-  {
-    return static_cast<CEntityDbAllUnitsNode*>(const_cast<void*>(mAllUnits.header_ptr()));
+    return static_cast<Unit*>(node->value.second);
   }
 
   /**
@@ -758,11 +685,8 @@ namespace moho
     const std::uint32_t entityId
   ) const noexcept
   {
-    CEntityDbAllUnitsNode* const node = FindExactEntityNodeOrHead(AllUnitsHead(), entityId);
-    if (node == nullptr || node == AllUnitsHead()) {
-      return nullptr;
-    }
-    return static_cast<Entity*>(node->unitListNode);
+    Entity* const* const entity = mAllUnits.try_get(entityId);
+    return entity != nullptr ? *entity : nullptr;
   }
 
   /**
