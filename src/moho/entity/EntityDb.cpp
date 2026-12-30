@@ -678,12 +678,23 @@ namespace moho
   }
 
   /**
-   * Resolves one entity id against the all-units tree.
+   * The entity stored under an id, or null. Added in our engine implementation (`sim_EntityFlatLists`): the id of a
+   * unit or of a recon blip is searched in its flat list, which holds what the tree holds for that family.
    */
   Entity* EntityDB::FindEntityById(
     const std::uint32_t entityId
   ) const noexcept
   {
+    if (sim_EntityFlatLists) {
+      switch (entityId >> 28) {
+      case 0x0u:
+        return mFlatUnits.Find(entityId);
+      case 0x3u:
+        return mFlatBlips.Find(entityId);
+      default:
+        break;
+      }
+    }
     Entity* const* const entity = mAllUnits.try_get(entityId);
     return entity != nullptr ? *entity : nullptr;
   }
@@ -720,7 +731,8 @@ namespace moho
   bool sim_EntityFlatLists = true;
   TConVar<bool> gTConVar_sim_EntityFlatLists(
     "sim_EntityFlatLists",
-    "Walks over all units and recon blips read flat lists instead of the entity-id tree (same order).",
+    "Walks over all units and recon blips, and the search for one of them by its id, read flat lists instead of the "
+    "entity-id tree (same order, same answers).",
     &sim_EntityFlatLists
   );
 

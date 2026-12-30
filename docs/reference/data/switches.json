@@ -1103,7 +1103,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Per-tick walks over all units and recon blips read flat lists instead of the entity-id tree (same order)"
+   "text": "Per-tick walks over all units and recon blips, and the search for one of them by its id, read flat lists instead of the entity-id tree (same order, same answers)"
   },
   {
    "names": [
