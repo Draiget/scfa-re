@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "907c60535ce987ad76245a7c4e5a3cafd4b2d7d4",
+  "commit": "e2cb135c9bc83da678af2317849af37b38289bb5",
   "areas": [
     {
       "name": "Speed",
@@ -1330,7 +1330,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**18 new Lua functions** for mods and interface scripts: `CLobby:SetOwnPrograms`, `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_GiveUpRunningMatch`, `FafOnline_MakeRoom`, `FafOnline_PutRunningMatch`, `FafOnline_ReturnToMatch`, `FafOnline_Room` and 10 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**22 new Lua functions** for mods and interface scripts: `CLobby:SetOwnPrograms`, `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_CanSteamInvite`, `FafOnline_GiveUpRunningMatch`, `FafOnline_MakeRoom`, `FafOnline_PutRunningMatch`, `FafOnline_ReturnToMatch` and 14 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -1523,6 +1523,20 @@
           "text": "Jumping to another time in a replay no longer crashes the game now and then while its window is minimized.",
           "commits": [
             "bd4199ef2"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "You can invite Steam friends into your lobby, and they join without typing its password.",
+          "commits": [
+            "255a7d838"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "You can invite Steam friends into rooms and client-server lobbies as well, with the join code sent along.",
+          "commits": [
+            "0d570b770"
           ]
         }
       ]
