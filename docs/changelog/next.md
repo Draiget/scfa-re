@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`876d57f`](https://github.com/Draiget/scfa-re/commit/876d57fe7f5c06f6aa6a830e094fc3c0cabe6ee8) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`bd4199e`](https://github.com/Draiget/scfa-re/commit/bd4199ef279b622eb5b2e3824f19504d92dbc7da) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 47 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 45 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 79
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 47 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 45 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 85
 
 ## Speed
 
@@ -64,6 +64,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`876d57f`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Mac and Linux players stay in sync with Windows players when a mod pads a text with zeros. [#1367](https://github.com/Draiget/scfa-re/pull/1367) <a href="https://github.com/Draiget/scfa-re/commit/07e9226de" title="Commit 07e9226"><img src="badges/commit.svg" alt="commit 07e9226" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 64-bit game: units no longer count in the wrong formation for one player or after a load, which could desync. <a href="https://github.com/Draiget/scfa-re/commit/30b13139f" title="Commit 30b1313"><img src="badges/commit.svg" alt="commit 30b1313" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A faulty mod script that gives a game function a wrong value now gets an error in the log instead of crashing or freezing the game. <a href="https://github.com/Draiget/scfa-re/commit/676aa1718" title="Commit 676aa17"><img src="badges/commit.svg" alt="commit 676aa17" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A game that can't start or stops loading now returns to the menu and says why, and Escape leaves the loading screen. <a href="https://github.com/Draiget/scfa-re/commit/021ca7f31" title="Commit 021ca7f"><img src="badges/commit.svg" alt="commit 021ca7f" height="14" align="absmiddle"></a>
 
 ## Interface
 
@@ -107,10 +108,13 @@ On master, in no release yet. Last change 2026-12-30 · up to [`876d57f`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The CPU score in FAF's own lobby is on FAF's scale again after playing with this engine, so it can be roughly compared with other players' scores. <a href="https://github.com/Draiget/scfa-re/commit/cf46c0d61" title="Commit cf46c0d"><img src="badges/commit.svg" alt="commit cf46c0d" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The lobby's slowdown forecast now says "first slowdown in minute 12 to 20": the two minutes are when it may start, not when it starts and ends. [#779](https://github.com/Draiget/scfa-re/pull/779) <a href="https://github.com/Draiget/scfa-re/commit/87f8d13dc" title="Commit 87f8d13"><img src="badges/commit.svg" alt="commit 87f8d13" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After a game on a server you can create or join the next one, or play a skirmish, at once. Before, the launcher waited up to a minute for the server that was gone. [#1372](https://github.com/Draiget/scfa-re/pull/1372) <a href="https://github.com/Draiget/scfa-re/commit/b88007ee4" title="Commit b88007e"><img src="badges/commit.svg" alt="commit b88007e" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The lobby's sim-speed forecast tries again by itself when the PC could not start it, instead of showing a question mark. <a href="https://github.com/Draiget/scfa-re/commit/d26e4eb0f" title="Commit d26e4eb"><img src="badges/commit.svg" alt="commit d26e4eb" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The sim-speed forecast in FAF's lobby screen updates right after the host adds or removes an AI. <a href="https://github.com/Draiget/scfa-re/commit/700c63e3f" title="Commit 700c63e"><img src="badges/commit.svg" alt="commit 700c63e" height="14" align="absmiddle"></a>
 
 ## Replays
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> At the end of a replay a panel says that it has ended and lets you watch it again or leave. [#897](https://github.com/Draiget/scfa-re/pull/897) <a href="https://github.com/Draiget/scfa-re/commit/0522eb3f8" title="Commit 0522eb3"><img src="badges/commit.svg" alt="commit 0522eb3" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Watching a live replay no longer crashes the game when the system can't give it another thread; the replay ends there instead. <a href="https://github.com/Draiget/scfa-re/commit/a3c321552" title="Commit a3c3215"><img src="badges/commit.svg" alt="commit a3c3215" height="14" align="absmiddle"></a>
 
 ## Graphics
 
@@ -210,5 +214,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`876d57f`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> In another language than English, the search in the options also finds an option by its English name, and tab names of the options in a match no longer overlap. [#1373](https://github.com/Draiget/scfa-re/pull/1373) <a href="https://github.com/Draiget/scfa-re/commit/643acd89d" title="Commit 643acd8"><img src="badges/commit.svg" alt="commit 643acd8" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After a return to a server game, factory queues and your units' orders show again at once. <a href="https://github.com/Draiget/scfa-re/commit/9df20a26b" title="Commit 9df20a2"><img src="badges/commit.svg" alt="commit 9df20a2" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game no longer closes by itself now and then when Steam is open in another Windows account. <a href="https://github.com/Draiget/scfa-re/commit/6825aef67" title="Commit 6825aef"><img src="badges/commit.svg" alt="commit 6825aef" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A minimized game whose simulation could not start goes back to the menu at once. <a href="https://github.com/Draiget/scfa-re/commit/354c32fbf" title="Commit 354c32f"><img src="badges/commit.svg" alt="commit 354c32f" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Jumping to another time in a replay no longer crashes the game now and then while its window is minimized. <a href="https://github.com/Draiget/scfa-re/commit/bd4199ef2" title="Commit bd4199e"><img src="badges/commit.svg" alt="commit bd4199e" height="14" align="absmiddle"></a>
 
 [All versions](README.md)

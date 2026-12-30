@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "876d57fe7f5c06f6aa6a830e094fc3c0cabe6ee8",
+  "commit": "bd4199ef279b622eb5b2e3824f19504d92dbc7da",
   "areas": [
     {
       "name": "Speed",
@@ -427,6 +427,13 @@
           "commits": [
             "ebda6c8d8"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "A game that can't start or stops loading now returns to the menu and says why, and Escape leaves the loading screen.",
+          "commits": [
+            "021ca7f31"
+          ]
         }
       ]
     },
@@ -753,6 +760,20 @@
           "commits": [
             "0c8a6d78e"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The lobby's sim-speed forecast tries again by itself when the PC could not start it, instead of showing a question mark.",
+          "commits": [
+            "d26e4eb0f"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The sim-speed forecast in FAF's lobby screen updates right after the host adds or removes an AI.",
+          "commits": [
+            "700c63e3f"
+          ]
         }
       ]
     },
@@ -767,6 +788,13 @@
           ],
           "pulls": [
             897
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Watching a live replay no longer crashes the game when the system can't give it another thread; the replay ends there instead.",
+          "commits": [
+            "a3c321552"
           ]
         }
       ]
@@ -1446,6 +1474,20 @@
           "text": "3D resolution has Adaptive: it holds your target frame rate and draws sharper when there is time to spare.",
           "commits": [
             "cf2678b78"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A minimized game whose simulation could not start goes back to the menu at once.",
+          "commits": [
+            "354c32fbf"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Jumping to another time in a replay no longer crashes the game now and then while its window is minimized.",
+          "commits": [
+            "bd4199ef2"
           ]
         }
       ]
