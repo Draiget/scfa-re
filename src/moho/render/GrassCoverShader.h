@@ -1122,17 +1122,25 @@ void GrassCarpetTilesCS(uint3 id : SV_DispatchThreadID, uint3 tile : SV_GroupID,
     }
 }
 
-// Six vertices for each tile, off the screen for the tiles without a mark.
+// Six vertices for each tile: marked ones side by side are one rectangle, drawn by the first of them, so a meadow that
+// fills the view is not cut into thousands. Off the screen for the others.
 float4 GrassCarpetTilesVS(uint vertex : SV_VertexID) : SV_Position
 {
     static const uint2 kCorners[6] = {uint2(0, 0), uint2(1, 0), uint2(0, 1), uint2(0, 1), uint2(1, 0), uint2(1, 1)};
     const uint2 size = GrassCarpetSize();
     const uint across = GrassCarpetTiles().x;
+    const uint marks = size.x * size.y * 2;
     const uint place = vertex / 6;
-    if (Carpet[size.x * size.y * 2 + place] == 0u) {
+    const uint2 tile = uint2(place % across, place / across);
+    if (Carpet[marks + place] == 0u || (tile.x > 0u && Carpet[marks + place - 1u] != 0u)) {
         return float4(2.0, 2.0, 2.0, 1.0);
     }
-    const uint2 corner = uint2(place % across, place / across) + kCorners[vertex % 6];
+    uint past = tile.x + 1u;
+    [loop] while (past < across && Carpet[marks + tile.y * across + past] != 0u) {
+        ++past;
+    }
+    const uint2 side = kCorners[vertex % 6];
+    const uint2 corner = uint2(side.x == 0u ? tile.x : past, tile.y + side.y);
     const float2 at = min(float2(corner * 16), ViewRect.zw) / ViewRect.zw;
     return float4(at * float2(2.0, -2.0) + float2(-1.0, 1.0), 0.0, 1.0);
 }
