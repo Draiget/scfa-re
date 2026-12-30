@@ -7,7 +7,7 @@
 -- CreateUI then makes the bar, so this doesn't.
 
 -- Issue #1186: at the start of a match FAF set the shortest frame from its Frametime option, or to 100 frames a second,
--- whatever the display could do. Frame Rate Limit alone decides now, before a match and in it.
+-- whatever the display could do. Frame rate limit alone decides now, before a match and in it.
 function AdjustFrameRate()
 end
 

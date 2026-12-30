@@ -10,7 +10,7 @@
 -- layouthelpers.lua and text.lua make fixed sizes and font sizes computed values, so they follow too, and that of
 -- grid.lua keeps the size a grid's items were given.
 --
--- "Match in-game UI to display scale" (ui_scale_auto): ui_scale follows the nearest step for the display the game
+-- "Interface size follows the display" (ui_scale_auto): ui_scale follows the nearest step for the display the game
 -- window is on (Windows' Scale setting: 150 % gives 1.5), at startup and whenever it changes (the engine calls
 -- uimain.lua's OnDisplayScaleChanged). It starts on for players whose `ui_scale` is unset or 100 %, and goes off when
 -- the player picks another scale by hand. On a touch screen it follows at two thirds (MatchScale).

@@ -195,6 +195,10 @@ CRejoinFeed::CRejoinFeed(
   mPeerStreamDispatched.resize(clientCount);
   mBacklog.resize(clientCount);
   mPeerBytes.resize(clientCount, 0u);
+  // Issue #721: a recording doesn't hold the carried players' orders that didn't go in. Who sends the save says.
+  for (std::atomic<std::int64_t>& orders : mManager.mCarriedOrdersIn) {
+    orders.store(-1, std::memory_order_relaxed);
+  }
   if (mLive) {
     for (auto& fromPeer : mBacklog) {
       for (std::size_t index = 0; index < clientCount; ++index) {

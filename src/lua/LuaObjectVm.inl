@@ -2850,6 +2850,13 @@ void luaC_collectgarbage(
     lua::igc::ThresholdReached(state);
     return;
   }
+  // Added in our engine implementation (lua_GcSweepAfter): with the last sweep finished the limit may be out of reach.
+  if (lua::gSweepAfterOf.load(std::memory_order_relaxed) == state->l_G) {
+    lua::FinishTheSweepAfter();
+    if (!LuaGcThresholdReached(state->l_G)) {
+      return;
+    }
+  }
   RunLuaCallGate(nullptr); // Added in our engine implementation, LuaCallGate.h: finalizers may reach the engine
   SCFA_PROFILE_ZONE_TRANSIENT(moho::IsSimThread() ? "Sim::LuaGC" : "UI::LuaGC");
 
@@ -2882,18 +2889,21 @@ void luaC_collectgarbage(
 
   if (gc_update::sActive) { // Added in our engine implementation: lua_GcUpdate
     gc_update::Sweep(state);
-    if (moho::lua_GcCheck) {
+    if (moho::lua_GcCheck && !gc_update::SweepsAfter(state->l_G)) {
       gc_update::CheckArrays(state->l_G);
     }
   } else {
     SweepForCollection(state); // Changed in our engine implementation: lua_ParallelSweep, see there
     gc_update::AfterShipped(); // Added in our engine implementation: lua_GcUpdate
   }
-  gc_reference::AfterSweep(state); // Added in our engine implementation: lua_GcCheck
-  side_marks::End();               // Added in our engine implementation: lua_GcSideMarks
+  if (!gc_update::SweepsAfter(state->l_G)) {
+    gc_reference::AfterSweep(state); // Added in our engine implementation: lua_GcCheck
+  }
+  side_marks::End(); // Added in our engine implementation: lua_GcSideMarks
   timer.Lap(lua::GcTimer::kSweep);
 
   checkSizes(state, deadmem);
+  gc_update::LimitAfter(state->l_G, deadmem); // Added in our engine implementation: lua_GcSweepAfter
   luaC_callGCTM(state);
   timer.Lap(lua::GcTimer::kFinalize);
 }
@@ -2936,6 +2946,7 @@ extern "C" void lua_collectkeepingweaktables(
   lua_State* const state
 )
 {
+  lua::FinishSweepAfter(state->l_G); // Added in our engine implementation: lua_GcSweepAfter
   const std::vector<TString*> pinned = PinRemovedKeys(state->l_G);
   sKeepWeakTablesOf.store(state->l_G, std::memory_order_relaxed);
   luaC_collectgarbage(state);
@@ -3571,6 +3582,7 @@ void lua_close(
   // Added in our engine implementation: a cycle under way is dropped and the teardown runs as the shipped one.
   lua::IncrementalGcDisable(mainThread);
 
+  lua::FinishSweepAfter(mainThread->l_G); // Added in our engine implementation: lua_GcSweepAfter
   luaF_close(mainThread, mainThread->stack);
   sweep_boundaries::Forget(mainThread->l_G);   // Added in our engine implementation: a finalizer below may collect
   gc_update::ObjectsGoUnseen(mainThread->l_G); // the same

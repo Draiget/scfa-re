@@ -571,6 +571,7 @@ add_executable(scfa_seat_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ser
   "${PROJECT_SOURCE_DIR}/tests/server/HostedLaunchTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/ServerViewsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/server/StandingGameTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/server/FirstBeatWaitTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerNet.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/ServerViews.cpp"
   "${PROJECT_SOURCE_DIR}/src/server/EffectOpEncoder.cpp"
@@ -1181,7 +1182,8 @@ _scfa_linux_portable_test(scfa_effect_op_encoder_tests effect_op_encoder
   src/server/EffectOpEncoder.cpp src/server/EffectOpRouter.cpp src/remote/wire/EffectLane.cpp
   src/remote/client/EffectLaneApplier.cpp)
 _scfa_linux_portable_test(scfa_interp_buffer_tests interp_buffer
-  tests/remote/InterpBufferTests.cpp src/remote/client/InterpBuffer.cpp src/remote/client/BeatSynthesis.cpp
+  tests/remote/InterpBufferTests.cpp tests/remote/OrderKeeperTests.cpp
+  src/remote/client/InterpBuffer.cpp src/remote/client/BeatSynthesis.cpp
   src/remote/client/DisplayModel.cpp src/remote/client/BeatClock.cpp)
 _scfa_linux_portable_test(scfa_own_unit_predictor_tests own_unit_predictor
   tests/remote/OwnUnitPredictorTests.cpp tests/remote/WalkPhaseTests.cpp tests/remote/PredictRouteTests.cpp

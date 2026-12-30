@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <chrono>
@@ -22,17 +23,22 @@
 #include "moho/render/camera/VTransform.h"
 #include "moho/sim/ISTIDriver.h"
 #include "remote/SpeedLimit.h"
+#include "remote/ViewCheck.h"
 #include "remote/client/BeatClock.h"
 #include "remote/client/BeatSynthesis.h"
 #include "remote/client/CommandCookies.h"
 #include "remote/client/GameTick.h"
 #include "remote/client/InterpBuffer.h"
 #include "remote/client/GuessRoute.h"
+#include "remote/client/HostChecks.h"
+#include "remote/client/OrderKeeper.h"
 #include "remote/client/OwnUnitPredictor.h"
 #include "remote/client/RemoteClientManager.h"
+#include "remote/client/ServerConnect.h"
 #include "remote/client/ServerLaneMeter.h"
 #include "remote/client/ServerViewClient.h"
 #include "remote/client/ShotLead.h"
+#include "remote/client/StartOnce.h"
 #include "remote/wire/OrdinalTable.h"
 
 // Added in our engine implementation, server mode (plan WP2.8, WP11; research/WP11-network-client-map.md "Session
@@ -161,20 +167,27 @@ namespace scfa::remote::client
     }
 
   private:
-    /** One message from the server for the session. */
-    void Take(const std::vector<std::uint8_t>& message);
+    /** One message from the server for the session, read from the link at `arrival`. */
+    void Take(const std::vector<std::uint8_t>& message, const SMessageArrival& arrival);
     /** Issue #190: the server's silence as the other players' quiet time, and the UI told once past 3 s. */
     void NoteServerQuiet();
     /**
-     * The packet for one view: its entity lanes rebuilt, the beat's fields and its Lua `Sync` table (`lua`). `readyAt`:
-     * when all of the view was here, which the clocks go by (the decode thread's time is no lateness of the link).
+     * The packet for one view: its entity lanes rebuilt, the beat's fields and its Lua `Sync` table (`lua`). `arrival`:
+     * of the message that completed it, which the clocks go by (the decode thread's time is no lateness of the link).
      */
-    void QueueView(const SViewMessage& view, std::span<const std::uint8_t> lua, double readyAt);
+    void QueueView(const SViewMessage& view, std::span<const std::uint8_t> lua, const SMessageArrival& arrival);
     /**
      * Views whose beat's `LuaSync` has come, or that the next beat's view proves won't come, become packets. The first
      * `waitFor` of them wait for the decode thread; after those, one that it still has stays for the next call.
      */
     void ReleaseViews(std::size_t waitFor = 0u);
+    /**
+     * Added in our engine implementation (issue #721): the server's check of the beat just applied against the frames
+     * held; frames that differ are asked for whole.
+     */
+    void CompareWithCheck(const SViewCheck& check);
+    /** Added in our engine implementation (issue #721): the player is told when two hosts of this game differ. */
+    void NoteHostsDiffer();
     /** The server's tables by name (`ContentNames`) into the views; said once when they differ from the client's. */
     void UseServerContent(const wire::SContentTables& tables);
     /** Sends one command message (`CMarshaller` built it) as a `Command` frame. */
@@ -184,13 +197,21 @@ namespace scfa::remote::client
      * units that hold it off what was predicted for them, so none is driven on to a place it isn't sent to any more.
      */
     void TakeOffPrediction(moho::CmdId id, std::optional<std::uint32_t> only = std::nullopt);
+    /** Issue #721: the orders `mOrders` has to go, as far as the link takes them. */
+    void SendOrders();
+    /** Issue #721: the link has this session now (a message came over it). */
+    void NoteOrderSession(std::uint32_t session);
+    /** Issue #721: the orders that get no answer, or a second one, leave or join the pairing. */
+    void TakeOrderChange(const COrderKeeper::SChange& change);
     /** Plan WP10.9: the view buffer's switches (`net_ClientInterp*`, `net_ClientExtrapolateBeats`), read live. */
     void ConfigureBuffer();
+    /** Tells the session how many waiting beats to take at once: none unless the display fell far behind them. */
+    void UpdateCatchUp();
     /**
      * Plan WP10.9: a view's packet as the buffer stamps it: a catch-up beat gets no display time, and the first beat
      * with display time after made-up ones starts each entity from where the screen showed it.
      */
-    void StampView(const SViewMessage& view, moho::SSyncData& packet, double readyAt);
+    void StampView(const SViewMessage& view, moho::SSyncData& packet, const SMessageArrival& arrival);
     /** Added in our engine implementation: keeps a view's beams for the beats made up after it. */
     void KeepBeams(moho::SSyncData& packet);
     /** Plan WP10.9: a made-up beat at `stamp`'s display tick, from what the client holds (BeatSynthesis.h). */
@@ -346,6 +367,9 @@ namespace scfa::remote::client
     std::uint64_t mTargetChangesLogged = 0;
     SInterpConfig mBufferSwitches; // the switches as last read
     bool mBufferConfigured = false;
+    // Added in our engine implementation: the display is taking a backlog of views at once (`UpdateCatchUp`).
+    bool mCatchingUp = false;
+    std::uint64_t mCatchUps = 0;
     // Views waiting for their beat's Lua lane (`LuaSync`, sent once the server's `Sync` for the beat is routed).
     struct SPendingView
     {
@@ -353,11 +377,26 @@ namespace scfa::remote::client
       std::uint32_t beat = 0;
       bool haveLua = false;
       std::vector<std::uint8_t> lua;
-      double readyAt = -1.0; // when nothing more was to come for it; negative: not yet
+      std::optional<SViewCheck> check; // issue #721: the server's of this beat, which comes ahead of its `LuaSync`
+      double readGap = 0.0;            // `SMessageArrival::readGap` of the view itself
+      std::optional<SMessageArrival> complete; // when nothing more was to come for it; none: not yet
+
+      /** All of the beat was here with the message read at `arrival`; a later one changes nothing. */
+      void CompleteAt(
+        const SMessageArrival& arrival
+      )
+      {
+        if (!complete) {
+          complete = arrival;
+          complete->readGap = std::max(arrival.readGap, readGap);
+        }
+      }
     };
     std::deque<SPendingView> mPendingViews;
-    std::optional<std::uint32_t> mNewestView;                     // the beat of the last view taken
+    std::optional<std::uint32_t> mNewestView; // the beat of the last view taken
+    CHeldViewCheck mHeldCheck;                // issue #721: the frames held against the server's checks
     std::map<std::uint32_t, std::vector<std::uint8_t>> mEarlyLua; // a `LuaSync` before its view (the pipeline)
+    CStartOnce mStart;
     std::uint64_t mLuaMissing = 0;
     HANDLE mAvailable = nullptr;
     // Plan WP11.5 (#178): the server's beats as they arrive and as the session shows them, for the log's rates; the
@@ -378,8 +417,7 @@ namespace scfa::remote::client
     // gives how far ahead of it the command went in (the predictor's lead, `PredictLead`).
     CCommandCookies mCookies;
     std::deque<std::int32_t> mSentAtShown; // per command sent, unanswered: the beat shown when it went
-    std::uint32_t mReconnectsSeen = 0;     // issue #529: the server link's reconnects when last looked
-    std::deque<std::uint64_t> mSentAtSend; // issue #529: per entry of mSentAtShown, the link's send count after it
+    COrderKeeper mOrders;                  // issue #721: the orders not surely in the game yet
     std::deque<std::int32_t> mRecentLeads; // the last answers' beat minus beat shown at sending
     std::int32_t mLargestLead = 0;
     static constexpr std::size_t kLeadWindow = 32;

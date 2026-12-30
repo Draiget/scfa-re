@@ -269,6 +269,8 @@ namespace scfa::remote::client
     [[nodiscard]] bool ActsOn(std::uint32_t id, std::int32_t order, bool firstInViews) const;
     /** The server's answer for the oldest command not yet answered: the beat it went in, or none (refused, dropped). */
     void OnCommandAnswered(std::optional<std::int32_t> beat);
+    /** Issue #721: `count` answered commands went to another host: their answers come again, before all others. */
+    void OnCommandsSentAgain(std::size_t count);
 
     /**
      * The session shows the beat `displayBeat` at a new display tick (`advanced`), with own units `leadBeats` ahead.

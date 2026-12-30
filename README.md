@@ -133,15 +133,15 @@ The game starts into its own launcher. It signs in to FAF, lists FAF's games nex
 
 #### Sizing the menus and the game interface
 
-In the launcher's **Options**, **Menu Settings** holds the two pre-game sizes and **Interface** the in-game UI scale (FAF's classic options dialog keeps all three under **Interface**). To make player names and chat easier to read, increase **Pre-game text size** and click **Apply**. Choose **Match menu scale** to make text follow the size of the controls again.
+In the launcher's **Options**, **Menu Settings** holds the two pre-game sizes and **Interface** the size in matches, **Interface size** (FAF's classic options dialog keeps all three under **Interface**). To make player names and chat easier to read, increase **Pre-game text size** and click **Apply**. Choose **Match menu size** to make text follow the size of the controls again.
 
 | Setting | What it changes |
 |---|---|
-| **Pre-game menu scale** | The game browser, lobby and other menus. Existing profiles start with their saved UI scale. |
-| **Pre-game text size** | Text in those menus. Percentages use the original font size. To fit the rows, text is capped at 1.5 times the active menu scale. |
-| **In-game UI scale** | The HUD in matches and replays. **Match in-game UI to display scale** lets this setting follow the monitor. |
+| **Pre-game menu size** | The game browser, lobby and other menus. Existing profiles start with their saved interface size. |
+| **Pre-game text size** | Text in those menus. Percentages use the original font size. To fit the rows, text is capped at 1.5 times the active menu size. |
+| **Interface size** | The HUD in matches and replays. **Interface size follows the display** takes it from the monitor. |
 
-For example, set the menu to **125%**, text to **150%** and the in-game UI to **100%**. A 14-point label then uses 21 points in the lobby and 14 points in a match. Applying a menu size change during a background battle ends that battle and returns you to Options.
+For example, set the menu to **125%**, text to **150%** and the interface to **100%**. A 14-point label then uses 21 points in the lobby and 14 points in a match. Applying a menu size change during a background battle ends that battle and returns you to Options.
 
 ### Map editor
 
@@ -235,7 +235,7 @@ Each package carries an `INSTALL.txt` with the steps.
 
 </details>
 
-If the game crashes, it writes `scfa_crash_<date>.txt` next to the exe, beside the log from `/log`.
+If the game crashes, it writes `scfa_crash_<date>.txt` next to the exe, beside the log from `/log`. If its window stops responding for 10 seconds in a match on Windows, it writes `scfa_freeze_<date>.txt` there, with what every thread was doing.
 
 To report a problem in a FAF Develop game, fill in the [FAF Develop report](https://github.com/Draiget/scfa-re/issues/new?template=faf-develop.yml).
 

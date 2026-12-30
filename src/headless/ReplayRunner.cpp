@@ -36,6 +36,7 @@
 #include <utility>
 #include <vector>
 
+#include "platform/OpenFile.h"
 #include "scfa/core/algorithms/MD5.h"
 #include "scfa/core/containers/ReadArchive.h"
 #include "scfa/core/streams/BinaryReader.h"
@@ -105,7 +106,6 @@
 #include "headless/ReplayViewFrameStats.h"
 #include "headless/ReplayViewPacketCheck.h"
 #include "headless/ReplayWireStats.h"
-#include "platform/OpenFile.h"
 #include "remote/ContentTables.h"
 #endif
 
@@ -1034,6 +1034,9 @@ namespace scfa::headless
           return result;
         }
         viewBench->EnableTeamViews();
+      }
+      if (options.viewArmies != 0u) {
+        viewBench->SetViewArmies(options.viewArmies);
       }
       if (options.viewPoses) {
         viewBench->EnablePoses();

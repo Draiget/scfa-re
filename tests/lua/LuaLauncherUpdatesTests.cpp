@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "moho/render/OptionNames.h"
 
 namespace
 {
@@ -1032,14 +1033,14 @@ namespace
         iceSizes[size.key] = size.text
       end
     )");
-    EXPECT_EQ(Str("return iceSizes[0]"), "Match in-game UI scale");
+    EXPECT_EQ(Str("return iceSizes[0]"), "Match interface size");
     EXPECT_EQ(Str("return iceSizes[50]"), "50%");
     EXPECT_EQ(Str("return iceSizes[100]"), "100%");
     EXPECT_EQ(Str("return iceSizes[300]"), "300%");
     EXPECT_TRUE(Bool("return menu.scfa_menu_toasts.default and menu.scfa_menu_desktop.default"));
     EXPECT_TRUE(Bool("return menu.scfa_discord_status.default and menu.scfa_discord_join.default"));
     EXPECT_TRUE(Bool("return menu.scfa_steam_status ~= nil and menu.scfa_steam_overlay ~= nil"));
-    // The pre-game sizes go to Menu Settings, the in-game UI scale stays under Interface.
+    // The pre-game sizes go to Menu Settings, the interface's size stays under Interface.
     EXPECT_TRUE(Bool("return menu.menu_scale ~= nil and menu.menu_text_scale ~= nil and menu.ui_scale == nil"));
     // Each has the steps a touch screen adds to the 200 % it ends at, once.
     Run(R"(
@@ -1053,6 +1054,59 @@ namespace
     EXPECT_EQ(Str("return Largest(menu.menu_text_scale)"), "2 250%");
     EXPECT_TRUE(Bool("return view.menu.items[1].type == 'header' and view.menu.items[2].key == 'menu_scale'"));
     EXPECT_TRUE(Bool("return menu.scfa_menu_battle and menu.scfa_auto_update and menu.scfa_reduce_motion ~= nil"));
+  }
+
+  // Issue #1113: a row that options.lua builds or names says with its title what it changes. The registry's rows are
+  // asked in tests/render/VisualPresetRegistryTests.cpp; FAF's own rows have the titles of the game's translations.
+  TEST_F(
+    LuaLauncherFiles,
+    EveryRowBuiltInLuaSaysWhatItChanges
+  )
+  {
+    std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../../../../lua/options/options.lua", std::ios::binary);
+    ASSERT_TRUE(in.good());
+    const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    Run(R"(
+      function GetDisplayScale() return 1 end
+      function Touch_Screen() return true end
+      function ScfaUpdate_System() return {} end
+      function FafOnline_DesktopNotice() end
+      function ConTextMatches(command) return { command } end
+      function WARN() end
+      function import()
+        local function no() return false end
+        local function yes() return true end
+        return { Steps = { 1, 2 }, Default = no, Choosable = yes, Supported = yes }
+      end
+      local function Tab(key) return { items = { { key = key, custom = { states = { { key = 2 } } } } } } end
+      options = { ui = Tab('ui_scale'), video = Tab('graphics_api'), gameplay = Tab('repeatbuild'),
+                  sound = Tab('fx_volume') }
+      options.video.items[2] = { key = 'primary_adapter', custom = { states = {} } }
+    )");
+    Run(source);
+    Run(R"(
+      rows = {}
+      for _, tab in options do
+        for _, item in tab.items do
+          if item.title and item.type ~= 'header' then table.insert(rows, item) end
+        end
+      end
+    )");
+    const int count = static_cast<int>(Num("return table.getn(rows)"));
+    EXPECT_GT(count, 45) << "the blocks of options.lua did not run";
+    int sizes = 0;
+    for (int row = 1; row <= count; ++row) {
+      const std::string item = "rows[" + std::to_string(row) + "]";
+      const std::string title = Str("return " + item + ".title");
+      const std::string quantity = Str("return " + item + ".quantity or ''");
+      EXPECT_TRUE(quantity.empty() || quantity == "size") << title << ": unknown quantity " << quantity;
+      sizes += quantity == "size" ? 1 : 0;
+      const std::string_view fault = moho::render::TitleFault(
+        title, quantity == "size" ? moho::render::Quantity::Size : moho::render::Quantity::Other
+      );
+      EXPECT_EQ(fault, "") << title;
+    }
+    EXPECT_EQ(sizes, 5); // the interface's, whether it follows the display, the menus', their text's, the ICE panel's
   }
 
   // A phone's browser gets the releases: "Update automatically" would do nothing there.
@@ -1468,7 +1522,7 @@ namespace
     Run("low.hidden_units = 'silhouette'");
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(low) == false and low.hidden_units == 'silhouette'"));
 
-    // Frametime is gone (issue #1186): with vertical sync off it was the limit while Frame Rate Limit was Off.
+    // Frametime is gone (issue #1186): with vertical sync off it was the limit while Frame rate limit was Off.
     const auto limit = [&](const std::string& options) {
       Run("frames = { " + options + " } MigrateSavedDefaults(frames)");
       return Str("return tostring(frames.fps_limit)");

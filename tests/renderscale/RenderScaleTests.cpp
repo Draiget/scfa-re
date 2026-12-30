@@ -720,7 +720,7 @@ TEST(
   EXPECT_FLOAT_EQ(RenderScaleFactorFor(REN_BackdropScaleFor(true, 1.0f, 0.5f)), 0.5f);
 }
 
-// Fast scaling stands in only for the light settings it replaces: FXAA or none, Sharpening Low or off, no TAA, and
+// Fast enlarging stands in only for the light settings it replaces: FXAA or none, Sharpening Low or off, no TAA, and
 // not the diagnostic sharpness. The pass grades the colours itself, so the grade doesn't matter. Any scale below 1 may
 // use it: a player who picks a small one wants speed.
 TEST(

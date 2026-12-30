@@ -11,6 +11,7 @@
 #include <functional>
 #include <map>
 #include <print>
+#include <utility>
 #include <vector>
 
 #include <gtest/gtest.h>
@@ -32,6 +33,7 @@ namespace
   using scfa::remote::client::RunDisplayModel;
   using scfa::remote::client::SDisplayRun;
   using scfa::remote::client::SInterpConfig;
+  using scfa::remote::client::SLongFrame;
   using scfa::remote::client::SSynthTransform;
   using scfa::remote::client::SSynthUpdate;
   using scfa::remote::client::SViewArrival;
@@ -360,9 +362,11 @@ namespace
     cappedConfig.maxBeats = 3;
     capped.Configure(cappedConfig);
     for (const SViewArrival& arrival : arrivals) {
-      (void)off.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
-      (void)fixed.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
-      (void)capped.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
+      for (CInterpBuffer* const buffer : {&off, &fixed, &capped}) {
+        buffer->OnTaken(
+          buffer->OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds), arrival.localSeconds
+        );
+      }
       EXPECT_EQ(off.TargetDepth(), 0);
       EXPECT_EQ(fixed.TargetDepth(), 2);
       EXPECT_LE(capped.TargetDepth(), 3);
@@ -795,7 +799,7 @@ namespace
     std::vector<double> lowered; // when each step down happened
     std::int32_t previous = 1;
     for (const SViewArrival& arrival : arrivals) {
-      (void)buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
+      buffer.OnTaken(buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds), arrival.localSeconds);
       most = std::max(most, buffer.TargetDepth());
       if (buffer.TargetDepth() < previous) {
         lowered.push_back(arrival.localSeconds);
@@ -827,7 +831,7 @@ namespace
     double atMost = 0.0;
     double atTwo = -1.0;
     for (const SViewArrival& arrival : arrivals) {
-      (void)buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
+      buffer.OnTaken(buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds), arrival.localSeconds);
       if (buffer.TargetDepth() > most) {
         most = buffer.TargetDepth();
         atMost = arrival.localSeconds;
@@ -856,8 +860,9 @@ namespace
     std::int32_t most = 0;
     std::int32_t mostLoaded = 0;
     for (const SViewArrival& arrival : arrivals) {
-      (void)buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
+      const auto stamp = buffer.OnView(arrival.beat, arrival.serverSeconds, arrival.localSeconds);
       if (arrival.beat < 30) {
+        buffer.OnTaken(stamp, arrival.localSeconds); // views a display takes size its depth, those it holds don't
         most = std::max(most, buffer.TargetDepth());
       } else {
         mostLoaded = std::max(mostLoaded, buffer.TargetDepth());
@@ -869,6 +874,53 @@ namespace
     }
     EXPECT_GE(most, 6);
     EXPECT_EQ(mostLoaded, 1);
+  }
+
+  // The views held before the first beat size nothing, and the load's are forgotten. A link whose views come up to 0.4
+  // s late still gets the depth it needs, which is the one of a display that saw them all: four seconds after the load
+  // at the latest, and for good.
+  TEST(
+    InterpBuffer,
+    ASlowLinkHasItsDepthSoonAfterTheLoad
+  )
+  {
+    constexpr int kLoaded = 60;
+    constexpr int kSized = kLoaded + 40;
+    CNoise noise(29u);
+    const auto arrivals = Schedule(660, [&noise](int) {
+      return noise.Next() * 0.4;
+    });
+    CInterpBuffer loads;
+    CInterpBuffer sawAll;
+    loads.Configure(Adaptive());
+    sawAll.Configure(Adaptive());
+    std::vector<scfa::remote::client::SBeatStamp> held;
+    std::int32_t least = 100;
+    std::int32_t leastOfAll = 100;
+    std::int32_t most = 0;
+    for (const SViewArrival& arrival : arrivals) {
+      const double now = arrival.localSeconds;
+      sawAll.OnTaken(sawAll.OnView(arrival.beat, arrival.serverSeconds, now), now);
+      held.push_back(loads.OnView(arrival.beat, arrival.serverSeconds, now));
+      if (arrival.beat < kLoaded) {
+        EXPECT_EQ(loads.TargetDepth(), 1) << "beat " << arrival.beat;
+        continue;
+      }
+      if (arrival.beat == kLoaded) {
+        loads.OnLoaded();
+      }
+      for (const auto& stamp : std::exchange(held, {})) {
+        loads.OnTaken(stamp, now);
+      }
+      if (arrival.beat >= kSized) {
+        least = std::min(least, loads.TargetDepth());
+        leastOfAll = std::min(leastOfAll, sawAll.TargetDepth());
+        most = std::max(most, loads.TargetDepth());
+      }
+    }
+    EXPECT_GE(leastOfAll, 2);
+    EXPECT_GE(least, leastOfAll);
+    EXPECT_LE(most, 5);
   }
 
   TEST(
@@ -898,6 +950,188 @@ namespace
     EXPECT_LT(paced.synthesized, static_cast<std::uint64_t>(kBeats / 50));
     EXPECT_LT(paced.stallSeconds, 1.0);
     EXPECT_LT(paced.meanDelayMs, 250.0);
+  }
+
+  // ---- a busy game thread, and the game's start (issue #717) -------------------------------------------------------
+
+  /** Every 5 s a frame of `seconds`: a game thread that gets to several beats' views at once. */
+  std::vector<SLongFrame> FrameEvery(
+    const double seconds,
+    const int count
+  )
+  {
+    std::vector<SLongFrame> out;
+    for (int i = 1; i <= count; ++i) {
+      out.push_back(SLongFrame{100.0 + 5.0 * i, seconds});
+    }
+    return out;
+  }
+
+  SDisplayRun PlayBusy(
+    const std::vector<SViewArrival>& arrivals,
+    const std::vector<SLongFrame>& longFrames,
+    const bool linkThread,
+    const char* label
+  )
+  {
+    const SDisplayRun run =
+      RunDisplayModel(arrivals, EDisplayPolicy::Buffered, Adaptive(), 1.0 / 60.0, true, longFrames, linkThread);
+    std::println("MODEL {}", DescribeDisplayRun(label, run));
+    return run;
+  }
+
+  TEST(
+    InterpBuffer,
+    LongFramesAreNoLateViews
+  )
+  {
+    // Every view comes within 10 ms of its time; every 5 s the game thread takes 450 ms over a frame and then gets
+    // to four or five views at once. The link is as good as with short frames, so one beat is held.
+    CNoise noise(11u);
+    const auto arrivals = Schedule(900, [&noise](int) {
+      return noise.Next() * 0.01;
+    });
+    const std::vector<SLongFrame> longFrames = FrameEvery(0.45, 17);
+    const SDisplayRun thread = PlayBusy(arrivals, longFrames, true, "long frames, the link read on its thread");
+    EXPECT_EQ(thread.mostTarget, 1);
+    EXPECT_EQ(thread.buffer.raised, 0u);
+    EXPECT_LT(thread.buffer.lateness95Ms, 15.0);
+    // Read by the game thread alone, those views have no arrival time: they size nothing, the others do.
+    const SDisplayRun frames = PlayBusy(arrivals, longFrames, false, "long frames, the link read by them");
+    EXPECT_EQ(frames.mostTarget, 1);
+    EXPECT_EQ(frames.buffer.raised, 0u);
+    EXPECT_GT(frames.buffer.lateness95Ms, 0.0);
+  }
+
+  TEST(
+    InterpBuffer,
+    LateViewsRaiseTheDepthByTheirOwnLatenessAlone
+  )
+  {
+    // Views up to 150 ms late need two or three beats, and get them with long frames as without; the frames add none.
+    CNoise noise(12u);
+    const auto arrivals = Schedule(900, [&noise](int) {
+      return noise.Next() * 0.15;
+    });
+    const std::vector<SLongFrame> longFrames = FrameEvery(0.45, 17);
+    const SDisplayRun calm = PlayBusy(arrivals, {}, true, "late views, short frames");
+    EXPECT_GE(calm.mostTarget, 2);
+    EXPECT_GE(calm.buffer.raised, 1u);
+    const SDisplayRun thread = PlayBusy(arrivals, longFrames, true, "late views, long frames, the link's thread");
+    EXPECT_EQ(thread.mostTarget, calm.mostTarget);
+    EXPECT_NEAR(thread.buffer.lateness95Ms, calm.buffer.lateness95Ms, 1.0);
+    const SDisplayRun frames = PlayBusy(arrivals, longFrames, false, "late views, long frames, no thread");
+    EXPECT_GE(frames.mostTarget, 2);
+    EXPECT_LE(frames.mostTarget, calm.mostTarget + 1);
+  }
+
+  TEST(
+    InterpBuffer,
+    FrequentLongFramesDontRunTheDisplayPastTheViews
+  )
+  {
+    // A loaded game: a frame of 450 ms every 1.5 s, the views on time. The session's clock makes up for each within ten
+    // frames; hurried by its depth as well, the display gained on the views with each and made most beats up.
+    CNoise noise(14u);
+    const auto arrivals = Schedule(1800, [&noise](int) {
+      return noise.Next() * 0.01;
+    });
+    std::vector<SLongFrame> longFrames;
+    for (int i = 1; i <= 115; ++i) {
+      longFrames.push_back(SLongFrame{100.0 + 1.5 * i, 0.45});
+    }
+    const SDisplayRun run = PlayBusy(arrivals, longFrames, true, "a long frame every 1.5 s");
+    EXPECT_EQ(run.mostTarget, 1);
+    EXPECT_LE(run.synthesized, 5u);
+    EXPECT_LT(run.meanDelayMs, 250.0);
+  }
+
+  TEST(
+    InterpBuffer,
+    ACatchUpOverAPauseKeepsTheDepth
+  )
+  {
+    // A frame of 2.5 s with a pause of 1.2 s inside it: the backlog is taken at once, and half its beats are no tick.
+    // Counted in ticks the display took every view it held and made beats up past them.
+    CNoise noise(15u);
+    auto arrivals = Schedule(400, [&noise](int) {
+      return noise.Next() * 0.01;
+    });
+    for (int beat = 102; beat < 114; ++beat) {
+      arrivals[static_cast<std::size_t>(beat)].ticked = false;
+    }
+    const std::vector<SLongFrame> longFrames{SLongFrame{arrivals[100].localSeconds, 2.5}};
+    const SDisplayRun run = PlayBusy(arrivals, longFrames, true, "a long frame over a pause");
+    EXPECT_EQ(run.synthesized, 0u);
+    EXPECT_EQ(run.stallEvents, 0u);
+    EXPECT_LT(run.meanDelayMs, 250.0);
+  }
+
+  TEST(
+    InterpBuffer,
+    ADisplayThatStaysBehindIsHurried
+  )
+  {
+    // Six beats too many held, and nothing but the depth's own steering to close them: gently for the first second,
+    // then at full strength until the display is back.
+    CInterpBuffer buffer;
+    buffer.Configure(Adaptive());
+    double now = 100.0;
+    for (int beat = 0; beat <= 7; ++beat) {
+      const auto stamp = buffer.OnView(beat, beat * kBeat, now + 0.001 * beat);
+      if (beat == 0) {
+        buffer.OnTaken(stamp, now);
+      }
+    }
+    now += 0.01;
+    EXPECT_NEAR(buffer.Skew(now), -CInterpBuffer::kRepayBeats, 1e-9);
+    scfa::remote::client::SBeatStamp stamp;
+    for (int beat = 1; beat <= 12; ++beat) {
+      now += kBeat;
+      (void)buffer.OnView(beat + 7, (beat + 7) * kBeat, now);
+      stamp.beat = beat;
+      stamp.tick = beat;
+      buffer.OnTaken(stamp, now);
+      if (beat != 11) { // a second after the first of them, to the last bit
+        EXPECT_NEAR(buffer.Skew(now), beat < 11 ? -CInterpBuffer::kRepayBeats : -CInterpBuffer::kMaxSkew, 1e-9)
+          << "beat " << beat;
+      }
+    }
+  }
+
+  TEST(
+    InterpBuffer,
+    TheStartsBurstSizesNothing
+  )
+  {
+    // While this side loads, 30 views come, each less late than the one before (the simulating side is still loading
+    // too); the display then takes its first beat and every view is on time.
+    CInterpBuffer buffer;
+    buffer.Configure(Adaptive());
+    std::vector<scfa::remote::client::SBeatStamp> held;
+    double now = 100.0;
+    for (int beat = 0; beat < 30; ++beat) {
+      now = 100.0 + beat * kBeat + 0.05 * (30 - beat);
+      held.push_back(buffer.OnView(beat, beat * kBeat, now));
+      EXPECT_EQ(buffer.TargetDepth(), 1) << "beat " << beat;
+    }
+    EXPECT_FALSE(buffer.HoldStart());
+    for (const auto& stamp : held) {
+      buffer.OnTaken(stamp, now);
+    }
+    for (int beat = 30; beat < 330; ++beat) {
+      now = 100.0 + beat * kBeat;
+      buffer.OnTaken(buffer.OnView(beat, beat * kBeat, now), now);
+      EXPECT_EQ(buffer.TargetDepth(), 1) << "beat " << beat;
+    }
+    EXPECT_EQ(buffer.Stats().raised, 0u);
+    // From then on the views size the depth again.
+    CNoise noise(13u);
+    for (int beat = 330; beat < 400; ++beat) {
+      now = std::max(now, 100.0 + beat * kBeat + 0.3 * noise.Next());
+      buffer.OnTaken(buffer.OnView(beat, beat * kBeat, now), now);
+    }
+    EXPECT_GE(buffer.TargetDepth(), 3);
   }
 
   // ---- loss: made-up beats -----------------------------------------------------------
@@ -936,8 +1170,9 @@ namespace
     EXPECT_LE(adaptive.synthesized, 2u);
     EXPECT_GE(adaptive.stallSeconds, 1.5);
     EXPECT_LE(adaptive.longestStall, 2.0);
-    EXPECT_EQ(adaptive.jumpFrames, 0u);
-    // The display then catches up with the views faster than before (15 % against 6 %).
+    // The display then takes the views it is behind by at once, where it once ran 6 % faster until it had them.
+    EXPECT_EQ(adaptive.jumpFrames, 1u);
+    EXPECT_EQ(master.jumpFrames, 0u);
     EXPECT_LT(adaptive.meanDelayMs, master.meanDelayMs);
     EXPECT_EQ(adaptive.mostTarget, 1); // a cut is no jitter: the depth stays
   }
@@ -1144,3 +1379,44 @@ namespace
     EXPECT_EQ(synth.Shown(), 0u);
   }
 } // namespace
+
+// Added in our engine implementation: a display that fell far behind the views it holds takes them at once.
+TEST(
+  Server_InterpBuffer,
+  ABacklogPastTheDepthIsTakenAtOnceOnlyWhenTheClockCouldNotCloseIt
+)
+{
+  using scfa::remote::client::CatchUpBeats;
+  // Within ten beats of the depth the clock's steering closes the gap: nothing is taken at once.
+  EXPECT_EQ(CatchUpBeats(1, 1, 10, false), 0);
+  EXPECT_EQ(CatchUpBeats(11, 1, 10, false), 0);
+  // A long frame left 96 beats waiting with a depth of 2: all but the depth go at once.
+  EXPECT_EQ(CatchUpBeats(98, 2, 10, false), 96);
+  // Once it has started it goes on until only the depth waits, also below the threshold.
+  EXPECT_EQ(CatchUpBeats(8, 2, 10, true), 6);
+  EXPECT_EQ(CatchUpBeats(2, 2, 10, true), 0);
+  EXPECT_EQ(CatchUpBeats(1, 2, 10, true), 0);
+  // The switch at 0 leaves it to the clock, and a buffer that is off has no depth.
+  EXPECT_EQ(CatchUpBeats(500, 2, 0, false), 0);
+  EXPECT_EQ(CatchUpBeats(30, 0, 10, false), 30);
+}
+
+TEST(
+  Server_InterpBuffer,
+  TheSessionsCatchUpStartsAtNoneAndKeepsWhatTheDriverSet
+)
+{
+  using scfa::remote::client::SessionCatchUpBeats;
+  using scfa::remote::client::SetSessionCatchUpBeats;
+  EXPECT_EQ(SessionCatchUpBeats(), 0);
+  SetSessionCatchUpBeats(96);
+  EXPECT_EQ(SessionCatchUpBeats(), 96);
+  SetSessionCatchUpBeats(0);
+  EXPECT_EQ(SessionCatchUpBeats(), 0);
+
+  scfa::remote::client::SInterpConfig config;
+  config.catchUpBeats = -4;
+  CInterpBuffer buffer;
+  buffer.Configure(config);
+  EXPECT_EQ(buffer.Config().catchUpBeats, 0);
+}

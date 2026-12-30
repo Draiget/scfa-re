@@ -1636,6 +1636,18 @@ namespace moho
     &lua_GcSetFinalizers
   );
 
+  /// Added in our engine implementation: `lua_GcSweepAfter`, see LuaGcSwitches.h. Live (next collection).
+  int lua_GcSweepAfter = 2;
+  std::atomic<std::size_t> gLuaGcSweepsAfter{0};
+  std::atomic<int> gLuaGcSweepAfterFails{0};
+
+  TConVar<int> gTConVar_lua_GcSweepAfter(
+    "lua_GcSweepAfter",
+    "With lua_GcUpdate: a thread frees what a sim Lua collection found dead after the step that collects, and the "
+    "memory goes back at the end of the so many-th step after it. 0: in the step that collects.",
+    &lua_GcSweepAfter
+  );
+
   /**
    * Added in our engine implementation: `lua_GcSideMarks`, see LuaGcSwitches.h and
    * LuaGcSideMarks.inl. Live (next collection).

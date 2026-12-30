@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// The network panel's own scale (Menu Settings' "ICE debug panel scale", src/moho/app/NetworkPanel.h): a percent
+// The network panel's own scale (Menu Settings' "ICE debug panel size", src/moho/app/NetworkPanel.h): a percent
 // picks the scale, 0 or no choice follows the profile's UI scale, and both stay in the range their options offer.
 
 #include "moho/app/NetworkPanel.h"

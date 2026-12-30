@@ -23,6 +23,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <shellapi.h>
@@ -220,11 +221,41 @@ namespace
     return 0;
   }
 
+  /// `scfa_crashtest freeze [loop|loader]`: the window stands still for 25 s and goes on (FreezeWatch.h). It waits, or
+  /// loops, or waits with the lock under which Windows loads libraries.
+  void FreezeWindow(
+    const std::string_view how
+  )
+  {
+    constexpr DWORD kMilliseconds = 25000;
+    if (how == "loop") {
+      const ULONGLONG end = ::GetTickCount64() + kMilliseconds;
+      while (::GetTickCount64() < end) {}
+      return;
+    }
+    using LockLoader = LONG(NTAPI*)(ULONG flags, ULONG * state, ULONG_PTR * cookie);
+    using UnlockLoader = LONG(NTAPI*)(ULONG flags, ULONG_PTR cookie);
+    const HMODULE ntdll = ::GetModuleHandleW(L"ntdll.dll");
+    const auto lock = reinterpret_cast<LockLoader>(::GetProcAddress(ntdll, "LdrLockLoaderLock"));
+    const auto unlock = reinterpret_cast<UnlockLoader>(::GetProcAddress(ntdll, "LdrUnlockLoaderLock"));
+    ULONG_PTR cookie = 0;
+    const bool locked = how == "loader" && lock != nullptr && unlock != nullptr && lock(0, nullptr, &cookie) >= 0;
+    ::Sleep(kMilliseconds);
+    if (locked) {
+      (void)unlock(0, cookie);
+    }
+  }
+
   void SC_ScfaCrashTest(
     const fa::vector<fa::string>& args
   )
   {
     const fa::string* const kindToken = moho::ConCommandArg(args, 1u);
+    if (kindToken != nullptr && *kindToken == "freeze") {
+      const fa::string* const how = moho::ConCommandArg(args, 2u);
+      FreezeWindow(how != nullptr ? how->c_str() : "");
+      return;
+    }
     RunCrashTest((kindToken != nullptr) ? kindToken->c_str() : "nullread");
   }
 

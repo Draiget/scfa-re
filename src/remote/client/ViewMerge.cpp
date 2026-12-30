@@ -94,4 +94,23 @@ namespace scfa::remote::client
     }
     return true;
   }
+
+  std::size_t CViewFrameMerger::HeldRecords() const noexcept
+  {
+    const wire::SViewFrame* const own = mOwn.NewestFrame();
+    const wire::SViewFrame* const team = mHasTeam ? mTeam.NewestFrame() : nullptr;
+    return (own != nullptr ? own->entities.size() : 0u) + (team != nullptr ? team->entities.size() : 0u);
+  }
+
+  SFrameHashes CViewFrameMerger::HeldHashes() const noexcept
+  {
+    SFrameHashes hashes;
+    if (const wire::SViewFrame* const own = mOwn.NewestFrame(); own != nullptr) {
+      hashes.own = HashOfFrame(*own);
+    }
+    if (const wire::SViewFrame* const team = mHasTeam ? mTeam.NewestFrame() : nullptr; team != nullptr) {
+      hashes.team = HashOfFrame(*team);
+    }
+    return hashes;
+  }
 } // namespace scfa::remote::client

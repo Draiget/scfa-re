@@ -14,6 +14,7 @@ namespace scfa::remote::client
   namespace
   {
     std::atomic<double> sSessionDisplayPace{1.0};
+    std::atomic<std::int32_t> sSessionCatchUpBeats{0};
   } // namespace
 
   double SessionDisplayPace() noexcept
@@ -28,6 +29,18 @@ namespace scfa::remote::client
     sSessionDisplayPace.store(pace, std::memory_order_relaxed);
   }
 
+  std::int32_t SessionCatchUpBeats() noexcept
+  {
+    return sSessionCatchUpBeats.load(std::memory_order_relaxed);
+  }
+
+  void SetSessionCatchUpBeats(
+    const std::int32_t beats
+  ) noexcept
+  {
+    sSessionCatchUpBeats.store(beats, std::memory_order_relaxed);
+  }
+
   void CInterpBuffer::Configure(
     const SInterpConfig& config
   ) noexcept
@@ -36,6 +49,7 @@ namespace scfa::remote::client
     mConfig.floorBeats = std::max<std::int32_t>(mConfig.floorBeats, 0);
     mConfig.maxBeats = std::max(mConfig.maxBeats, mConfig.floorBeats);
     mConfig.synthBeats = std::max<std::int32_t>(mConfig.synthBeats, 0);
+    mConfig.catchUpBeats = std::max<std::int32_t>(mConfig.catchUpBeats, 0);
     if (!mConfig.enabled) {
       mTarget = 0;
     } else if (!mConfig.adaptive) {
@@ -64,11 +78,13 @@ namespace scfa::remote::client
   SBeatStamp CInterpBuffer::OnView(
     const std::int32_t beat,
     const double serverSeconds,
-    const double now,
-    const bool stamped
+    const double arrived,
+    const bool stamped,
+    const double readGap
   )
   {
     ++mStats.views;
+    const double now = mStats.views > 1u ? std::max(arrived, mLastViewAt) : arrived;
     if (beat <= mWantedTick) {
       ++mStats.lateViews; // the display asked for this tick before it came
     }
@@ -93,10 +109,13 @@ namespace scfa::remote::client
     // An outage (no view at all for longer than `kOutageSeconds`: a cut, the server's own pause in sending) isn't
     // jitter: no depth would have covered it, so neither its first view nor those that come in the burst behind it size
     // it. The burst lasts while views come faster than half a beat apart (the held-back views, as fast as the link
-    // delivers them); the first view after a normal gap is a sample again.
+    // delivers them); the first view after a normal gap is a sample again. A gap in reading the link is the same: the
+    // views found after it came at some time within it.
     const double gap = now - mLastViewAt;
     if (mStats.views > 1u && gap > kOutageSeconds) {
       ++mStats.outages;
+      mInOutageBurst = true;
+    } else if (readGap > kReadGapBeats * mBeatSeconds) {
       mInOutageBurst = true;
     } else if (mInOutageBurst && gap >= kBurstGapBeats * mBeatSeconds) {
       mInOutageBurst = false;
@@ -128,7 +147,9 @@ namespace scfa::remote::client
     mPaceBeat = stamped ? beat : -1;
     mPaceServerSeconds = stamped ? serverSeconds : 0.0;
     mStats.serverPace = ServerPace();
-    if (!mInOutageBurst) {
+    // Nor do the views held before the display took its first beat: they came while the game loaded on both sides, and
+    // the display starts from what is held then.
+    if (!mInOutageBurst && mShownTick >= 0) {
       mTransits.push_back(now - serverSeconds);
       while (mTransits.size() > kWindow) {
         mTransits.pop_front();
@@ -248,6 +269,11 @@ namespace scfa::remote::client
     }
     mShownTick = stamp.tick;
     mShownAt = now;
+    if (Depth(now) - static_cast<double>(mTarget) <= kRepayBeats) {
+      mBehindSince = -1.0;
+    } else if (mBehindSince < 0.0) {
+      mBehindSince = now;
+    }
     if (mStalled) {
       mStalled = false;
       const double stalled = now - mStallStart;
@@ -277,7 +303,10 @@ namespace scfa::remote::client
     if (mLastRealBeat < 0 || mShownTick < 0) {
       return 0.0;
     }
-    const double off = static_cast<double>(mTarget) - Depth(now);
+    double off = static_cast<double>(mTarget) - Depth(now);
+    if (off < -kRepayBeats && (mBehindSince < 0.0 || now - mBehindSince < kRepaySeconds)) {
+      off = -kRepayBeats; // a long frame's time is still being made up for by the session's clock
+    }
     // The depth's error alone: the server's pace reaches the display as a rate of its own (`ServerPace`). Steered by
     // the error only, the display kept a server 7 % under the game speed by standing over two beats ahead of it (3 %
     // a beat of error): past the newest view at any target under three, every beat on the screen made up.

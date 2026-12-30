@@ -34,12 +34,14 @@ namespace moho
     constexpr std::uintmax_t kMaxCrashBytes = 4u << 20;
     constexpr std::uintmax_t kMaxDumpBytes = 8u << 20;
     constexpr std::size_t kMaxCrashes = 3;
+    constexpr std::size_t kMaxFreezes = 2;
     constexpr std::size_t kMaxOtherLogs = 2;
     constexpr auto kCrashAge = std::chrono::hours(24 * 14);
     constexpr auto kOfferAge = std::chrono::hours(24 * 7);
     constexpr auto kLogAge = std::chrono::hours(24 * 3);
     constexpr std::size_t kKeptLogBytes = 1u << 20;
     constexpr std::string_view kCrashPrefix = "scfa_crash_";
+    constexpr std::string_view kFreezePrefix = "scfa_freeze_"; // FreezeWatch.h
     constexpr std::string_view kAssertTag = "_assert";
 
     struct SFound
@@ -254,6 +256,17 @@ namespace moho
       if (const auto found = Look(dump); found && found->bytes <= kMaxDumpBytes) {
         files.push_back({"crash/" + PathToUtf8(dump.filename()), dump, found->bytes, false});
       }
+    }
+
+    // Not under crash/: only a crash report is marked as sent.
+    std::vector<SFound> freezes = Newest(programFolder, kCrashAge, [](const std::string& name) {
+      return name.starts_with(kFreezePrefix) && name.ends_with(".txt");
+    });
+    freezes.resize(std::min(freezes.size(), kMaxFreezes));
+    for (const SFound& freeze : freezes) {
+      files.push_back(
+        {"freeze/" + PathToUtf8(freeze.path.filename()), freeze.path, std::min(freeze.bytes, kMaxCrashBytes), true}
+      );
     }
 
     const auto addLog = [&files](const SFound& log, const std::uintmax_t limit) {

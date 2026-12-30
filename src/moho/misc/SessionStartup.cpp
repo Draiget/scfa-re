@@ -16,6 +16,7 @@
 #include <cstring>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <typeinfo>
@@ -55,6 +56,10 @@
 #include "moho/ui/UiRuntimeTypes.h"
 #include "lua/LuaTableIterator.h"
 #include "platform/EnvNames.h"
+
+#if SCFA_SERVER_MODE
+#include "remote/client/RemoteClientManager.h"
+#endif
 
 // Added in our engine implementation: helpers shared with the file these
 // functions came from.
@@ -845,8 +850,16 @@ namespace moho
       clientEntry.SetNumber("ping", client->GetStatusMetricA());
       clientEntry.SetNumber("quiet", client->GetStatusMetricB());
       clientEntry.SetBoolean("local", static_cast<IClient*>(client) == localClient);
-      // Added in our engine implementation: whether this player's game has loaded, for the wait before the start.
-      clientEntry.SetBoolean("ready", client->IsReady());
+      // Added in our engine implementation: whether this player's game has loaded, for the wait before the start. Nil
+      // where that isn't known: a game that plays from views isn't told it of the others.
+#if SCFA_SERVER_MODE
+      const std::optional<bool> ready = scfa::remote::client::KnownReady(*client);
+#else
+      const std::optional<bool> ready = client->IsReady();
+#endif
+      if (ready) {
+        clientEntry.SetBoolean("ready", *ready);
+      }
 
       // Added in our engine implementation (issue #275): only while this client
       // takes its seat back. Once it is on its way back it isn't reported as quiet,

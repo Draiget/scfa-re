@@ -32,7 +32,7 @@ What measures, waits or draws asks this clock, and nothing of the game follows f
 
 | | |
 |---|---|
-| **Place** | [`Timer.h`](../../../src/scfa/core/time/Timer.h), [`LuaScriptWatch.cpp`](../../../src/lua/LuaScriptWatch.cpp) |
+| **Place** | [`Timer.h`](../../../src/scfa/core/time/Timer.h), [`LuaScriptWatch.cpp`](../../../src/lua/LuaScriptWatch.cpp), [`CWldSessionCore.cpp`](../../../src/moho/sim/CWldSessionCore.cpp) |
 | **Simulation** | it cannot reach it |
 | **Differs** | each system has clocks of its own, with other steps, and some go back when the time is set. |
 | **Right** | a clock that only goes forward. |

@@ -212,16 +212,6 @@ namespace scfa::server
     mLobby.Close();
   }
 
-  void CServerNet::AwaitLoad(
-    const std::int32_t uid
-  )
-  {
-    if (const auto found = mSeats.find(uid); found != mSeats.end()) {
-      found->second.loaded = false;
-      found->second.loadAwaited = true;
-    }
-  }
-
   std::expected<void, std::string> CServerNet::Start()
   {
     if (auto opened = mLinks.Open(mConfig.listen); !opened) {
@@ -299,6 +289,7 @@ namespace scfa::server
       }
       SendLobby();
       SendViews();
+      SendForSessions();
       Tick(mNowUs);
       mLinks.Wait(kWaitMilliseconds);
     }
@@ -345,17 +336,36 @@ namespace scfa::server
     mViewQueue[uid].push_back(SQueuedMessage{std::move(message), fresh});
   }
 
+  void CServerNet::QueueForSession(
+    const std::int32_t uid,
+    const std::uint32_t session,
+    std::vector<std::uint8_t> message
+  )
+  {
+    const std::scoped_lock lock(mViewLock);
+    mForSessions.push_back(SForSession{uid, session, std::move(message)});
+  }
+
+  void CServerNet::SendForSessions()
+  {
+    std::vector<SForSession> sending;
+    {
+      const std::scoped_lock lock(mViewLock);
+      sending.swap(mForSessions);
+    }
+    for (const SForSession& queued : sending) {
+      const auto found = mSeats.find(queued.uid);
+      if (
+        found != mSeats.end() && found->second.sessions == queued.session && !found->second.lost && !found->second.gone
+      ) {
+        (void)mLinks.SendReliable(queued.uid, queued.message.data(), queued.message.size());
+      }
+    }
+  }
+
   void CServerNet::SendViews()
   {
-    const bool endLoadWait = mEndLoadWait.load(std::memory_order_relaxed);
     for (auto& [uid, seat] : mSeats) {
-      if (endLoadWait && std::exchange(seat.loadAwaited, false) && !seat.loaded) {
-        seat.loaded = true;
-        seat.untilLoaded = {};
-        if (seat.viewBroken && !seat.lost) {
-          SendWholeView(uid); // it is back, and nothing was sent to it yet
-        }
-      }
       if (const remote::net::ChannelStats* const stats = mLinks.StatsOf(uid); stats != nullptr) {
         seat.bytesSeen = stats->bytesSent < seat.bytesSeen ? 0u : seat.bytesSeen;
         mBytesSent.fetch_add(stats->bytesSent - seat.bytesSeen, std::memory_order_relaxed);
@@ -383,12 +393,25 @@ namespace scfa::server
           }
         }
       }
-      if (!seat.loaded && !seat.gone && (mConfig.resumeBeats == 0u || seat.loadAwaited)) {
+      if (!seat.loaded && !seat.gone && mConfig.resumeBeats == 0u) {
         for (const SQueuedMessage& queued : mViewSending) {
           seat.untilLoaded.push_back(queued.bytes);
         }
       }
-      if (seat.resumeWait && mNowUs - seat.resumeWaitSinceUs > kResumeWaitUs) {
+      if (mConfig.resumeBeats != 0u && !GameRuns()) {
+        for (const SQueuedMessage& queued : mViewSending) {
+          seat.beginning.Keep(queued.bytes, mConfig.resumeBeats);
+        }
+        if (seat.resumeWait && mNowUs - seat.resumeWaitSinceUs > kResumeWaitUs && !seat.gone && !seat.lost) {
+          if (SendBeginning(uid, seat, startMessages)) {
+            continue; // what was queued now is part of it
+          }
+          seat.resumeWaitSinceUs = 0; // its first view isn't built yet
+        }
+      } else {
+        seat.beginning.Clear();
+      }
+      if (GameRuns() && seat.resumeWait && mNowUs - seat.resumeWaitSinceUs > kResumeWaitUs) {
         // It said nothing about what it holds: a whole view, as a returning player gets.
         seat.resumeWait = false;
         seat.tail.Clear();
@@ -867,6 +890,9 @@ namespace scfa::server
       state.lost = seat.lost;
       state.gone = seat.gone;
       state.playsHere = seat.joinedEver && !seat.lost && !seat.gone && !seat.checksOnly && !seat.resumeWait;
+      state.sessions = seat.sessions;
+      state.saysLoaded = seat.saysLoaded;
+      state.checksOnly = seat.checksOnly && !seat.lost;
       state.away = seat.lobbyAway;
       state.content = seat.contentVerdict;
       if (const std::optional<bool> ready = mLobby.ReadyOf(uid); ready) {
@@ -1314,10 +1340,50 @@ namespace scfa::server
     return lines;
   }
 
+  bool CServerNet::SendBeginning(
+    const std::int32_t uid,
+    SSeat& seat,
+    const std::vector<std::vector<std::uint8_t>>& startMessages
+  )
+  {
+    if (!seat.beginning.HoldsAView()) {
+      return false;
+    }
+    for (const std::vector<std::uint8_t>& message : startMessages) {
+      (void)mLinks.SendReliable(uid, message.data(), message.size());
+    }
+    // The table records follow from the first: one that got them on an earlier link forgets those.
+    const std::uint8_t reset[] = {static_cast<std::uint8_t>(remote::net::ESeatMessage::SessionTables), 0u, 1u};
+    (void)mLinks.SendReliable(uid, reset, sizeof(reset));
+    for (const std::vector<std::uint8_t>& message : seat.beginning.Messages()) {
+      (void)mLinks.SendReliable(uid, message.data(), message.size());
+    }
+    seat.tail.Clear();
+    seat.resumeWait = false;
+    seat.viewBroken = false;
+    seat.startSent = true;
+    seat.rosterOwed = true;
+    seat.viewBytesQueued = 0;
+    seat.viewEnds.clear();
+    Say(
+      seat.name + " gets the game from its start (" + std::to_string(startMessages.size()) + " start messages, " +
+      std::to_string(seat.beginning.Kept()) + " of the views)"
+    );
+    return true;
+  }
+
   void CServerNet::SendWholeView(
     const std::int32_t uid
   )
   {
+    if (mConfig.resumeBeats != 0u && !GameRuns()) {
+      // Issue #720: no beat brings a view before the first one: `SendViews` gives the game's start at its next pass.
+      if (const auto found = mSeats.find(uid); found != mSeats.end()) {
+        found->second.resumeWait = true;
+        found->second.resumeWaitSinceUs = 0;
+      }
+      return;
+    }
     {
       const std::scoped_lock lock(mNewsLock);
       mReturned.push_back(uid);
@@ -1417,6 +1483,7 @@ namespace scfa::server
     // Plan WP15.4: a substitute's first join is the seat's return (the links see a new player: its record is new).
     const bool returning = linkReturning || std::exchange(seat.substituted, false);
     mAnyoneJoined = true;
+    ++seat.sessions;
     if (!std::exchange(seat.joinedEver, true) && mLobby.Open()) {
       mLobby.AddParticipant(uid); // again, after `Reopen`
       const std::scoped_lock lock(mNewsLock);
@@ -1426,9 +1493,9 @@ namespace scfa::server
     if (returning && seat.lobbyAway && mLobby.Open()) {
       NoteLobbyPresence(uid, seat, false);
     }
-    const bool fromLaunch = seat.loadAwaited && !seat.loaded; // all that was queued to it, not a view of its own
-    const bool mayResume = returning && mConfig.resumeBeats != 0u && !fromLaunch;
+    const bool mayResume = returning && mConfig.resumeBeats != 0u;
     seat.checksOnly = false;
+    seat.saysLoaded = false; // the game says it again on each link, and a new window after a crash once it has loaded
     seat.tail.StopSkipping();
     if (mayResume) {
       seat.speedLimit.reset(); // what it reported on an earlier link may be old: its game says it again on this one
@@ -1437,9 +1504,7 @@ namespace scfa::server
       seat.viewBroken = true;
       seat.resumeWait = mayResume;
       seat.resumeWaitSinceUs = mNowUs;
-      if (fromLaunch) {
-        seat.tail.Clear();
-      } else if (!mayResume) {
+      if (!mayResume) {
         SendWholeView(uid);
       }
       if (wasLost) {
@@ -1450,9 +1515,9 @@ namespace scfa::server
     seat.address = from.Text();
     Say(
       seat.name + (returning ? " is back, from " : " joined, from ") + from.Text() +
-      (mayResume || fromLaunch ? ""
-         : returning           ? "; their view comes whole with the next beat"
-                               : "")
+      (mayResume     ? ""
+         : returning ? "; their view comes whole with the next beat"
+                     : "")
     );
   }
 
@@ -1512,6 +1577,7 @@ namespace scfa::server
       return;
     }
     case remote::net::ESeatMessage::Loaded:
+      seat.saysLoaded = true;
       if (!seat.loaded) {
         seat.loaded = true;
         seat.untilLoaded = {};
@@ -1551,6 +1617,9 @@ namespace scfa::server
         seat.resumeWait = false;
         Say(seat.name + " plays from another host's views and takes this host's checks");
       }
+      return;
+    case remote::net::ESeatMessage::OrdersIn: // a host says it, no player
+      ++mBadMessages;
       return;
     case remote::net::ESeatMessage::ResumeViews: {
       if (mConfig.resumeBeats == 0u || !seat.viewBroken || !(seat.resumeWait || seat.checksOnly)) {

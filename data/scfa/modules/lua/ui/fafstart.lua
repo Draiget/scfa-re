@@ -35,10 +35,10 @@ local PresetRows = {
     { 'scfa_far_trees_in_original', 'far_trees', 0, 'original' },
 }
 
---- The limits that Frame Rate Limit has as numbers.
+--- The limits that Frame rate limit has as numbers.
 local FixedLimits = { 60, 90, 100, 120, 144, 165, 200, 240 }
 
---- The state of Frame Rate Limit nearest to a shortest frame of so many milliseconds (FAF's Frametime, 2 to 16).
+--- The state of Frame rate limit nearest to a shortest frame of so many milliseconds (FAF's Frametime, 2 to 16).
 local function LimitOfFrametime(milliseconds)
     local fps = 1000 / milliseconds
     if fps >= 300 then
@@ -82,8 +82,8 @@ function MigrateSavedDefaults(options)
         options.scfa_defaults_android_remaster = true
         changed = true
     end
-    -- Issue #1186: FAF's Frametime is gone. With vertical sync off it was the limit in a match while Frame Rate Limit
-    -- was Off, its default 8 too, so Off becomes that limit once. A profile without a Frame Rate Limit starts at the
+    -- Issue #1186: FAF's Frametime is gone. With vertical sync off it was the limit in a match while Frame rate limit
+    -- was Off, its default 8 too, so Off becomes that limit once. A profile without a Frame rate limit starts at the
     -- display's rate, unless its Frametime was changed.
     if not options.scfa_defaults_1186 then
         local milliseconds = tonumber(options.frametime)

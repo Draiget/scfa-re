@@ -141,6 +141,17 @@ inline constexpr lu_mem kLuaX86LClosureHeader = 0x1Cu;
   return static_cast<std::uint32_t>(globalState->nblocks) >= static_cast<std::uint32_t>(globalState->GCthreshold);
 }
 
+/// The next `GCthreshold` when a sweep leaves `blocks` bytes, `deadUserdata` of them for finalizers.
+[[nodiscard]] constexpr lu_mem LuaGcThresholdAfter(
+  const lu_mem blocks,
+  const std::size_t deadUserdata
+) noexcept
+{
+  const std::uint32_t nblocks = static_cast<std::uint32_t>(blocks);
+  const std::uint32_t base = static_cast<std::int32_t>(nblocks) >= 0 ? nblocks + nblocks : nblocks + 0x10000000u;
+  return static_cast<lu_mem>(base - static_cast<std::uint32_t>(deadUserdata));
+}
+
 /// One block's real size and the size the x86 binary allocated for it.
 struct LuaBlockSize
 {

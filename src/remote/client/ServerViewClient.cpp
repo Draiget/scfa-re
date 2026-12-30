@@ -170,6 +170,7 @@ namespace scfa::remote::client
       wire::SViewFrame merged;
       std::uint64_t blipsLeftOut = 0;
       double decodeMs = 0.0;
+      std::optional<SFrameHashes> held; // after a view that a server checks
     };
 
     std::mutex mutex;
@@ -328,10 +329,18 @@ namespace scfa::remote::client
           const std::uint64_t blips = mMerger.BlipsLeftOut();
           const double decodeMs =
             std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+          // Also after a view that didn't decode: the frames held then differ from the server's.
+          std::optional<SFrameHashes> held;
+          if (
+            wire::PeekFrameBaseline(job.own) == wire::kNoBaseline ||
+            ChecksBeat(job.beat, kCarriedCheckEveryBeats, mMerger.HeldRecords())
+          ) {
+            held = mMerger.HeldHashes();
+          }
           {
             const std::lock_guard<std::mutex> lock(decoder->mutex);
             decoder->busy = false;
-            decoder->results.push_back(SAsyncDecoder::SResult{job.beat, ok, std::move(target), blips, decodeMs});
+            decoder->results.push_back(SAsyncDecoder::SResult{job.beat, ok, std::move(target), blips, decodeMs, held});
           }
           decoder->resultReady.notify_one();
         }
@@ -450,6 +459,7 @@ namespace scfa::remote::client
     bool mergedOk = false;
     bool recycledMerged = false;
     mDecodeMs = 0.0;
+    mAsyncHeld.reset();
     if (mDecoder) {
       SCFA_PROFILE_ZONE_NAMED("Apply::WaitDecode");
       std::unique_lock<std::mutex> lock(mDecoder->mutex);
@@ -473,6 +483,7 @@ namespace scfa::remote::client
           mergedOk = result.ok;
           recycledMerged = true;
           mDecodeMs = result.decodeMs;
+          mAsyncHeld = result.held;
           break;
         }
         recycle(std::move(result.merged));

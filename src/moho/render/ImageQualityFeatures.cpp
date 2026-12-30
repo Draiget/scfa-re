@@ -121,7 +121,8 @@ namespace moho::render
       {
         Feature feature;
         feature.key = "render_scale";
-        feature.title = "Render resolution";
+        feature.title = "3D resolution";
+        feature.quantity = Quantity::Resolution;
         feature.tip =
           "Draws the 3D world at a fraction of the window size and scales it up before the interface is drawn, "
           "so the interface and text stay sharp. With temporal anti-aliasing on, the picture is rebuilt from the "
@@ -153,15 +154,16 @@ namespace moho::render
       }
       {
         // Added in our engine implementation: the frame rate the render resolution is chosen to hold
-        // (DynamicResolution.cpp), listed right under the Render resolution row it works within.
+        // (DynamicResolution.cpp), listed right under the 3D resolution row it works within.
         Feature feature;
         feature.key = "render_scale_fps";
-        feature.title = "Hold frame rate";
+        feature.title = "Target frame rate";
+        feature.quantity = Quantity::FrameRate;
         feature.tip =
           "Holds this frame rate by drawing the 3D world at a lower resolution while the graphics card is too slow "
-          "for it, and at the Render resolution chosen above again when it has time to spare. It never goes below "
+          "for it, and at the 3D resolution chosen above again when it has time to spare. It never goes below "
           "half the window's width and height, and the interface and text stay sharp. Works with Temporal "
-          "anti-aliasing on, or with a Render resolution below 100%. Render only, never affects the game. Takes effect "
+          "anti-aliasing on, or with a 3D resolution below 100%. Render only, never affects the game. Takes effect "
           "at once.";
         feature.console = "ren_RenderScaleFps";
         feature.numericKeys = true;
@@ -176,7 +178,7 @@ namespace moho::render
         feature.defaultLevel = 0;
 #if SCFA_PLATFORM_ANDROID // the default there: -1, the frame rate limit
         feature.states.insert(feature.states.begin(), {"Automatic", "-1", "-1"});
-        feature.tip += " Automatic holds the frame rate limit while Render resolution is Automatic too.";
+        feature.tip += " Automatic holds the frame rate limit while 3D resolution is Automatic too.";
 #endif
         SupportOn(feature, false, true, true, "needs Direct3D 12 or Vulkan");
         RegisterFeature(feature);

@@ -33,7 +33,7 @@ On Direct3D 11, 12 and Vulkan, on Windows and Linux, the resolution in Primary A
 
 - The game draws everything at that resolution, the interface too, and fits it into the window that covers the display: as large as its shape allows, in the middle, with **black bars** where the shapes differ. A resolution above the display's is made smaller.
 - The picture is enlarged with a Catmull-Rom filter, which keeps text sharper than the linear one. It is still softer than the display's own resolution.
-- **The interface** is a part of the picture and grows with it. Matching the display's scale (UI Scale) takes that off: at 150 % and with a picture that is enlarged 1.5 times, UI Scale is 100 %, and panels are as large as at the display's own resolution. A picture that is enlarged by more than the scale has larger ones.
+- **The interface** is a part of the picture and grows with it. Interface size follows the display takes that off: at 150 % and with a picture that is enlarged 1.5 times, the interface's size is 100 %, and panels are as large as at the display's own resolution. A picture that is enlarged by more than the scale has larger ones.
 - **The mouse** counts the picture's pixels. On a bar it scrolls the map as at the nearest edge, and a click does nothing. Lock Fullscreen Cursor To Window keeps it on the picture.
 - **Alt+Tab** with one display minimizes the game, or it would go on hiding the desktop. With a second display it stays in sight, and so does Borderless window. A minimized lobby goes on: its countdown runs, and the other players hear from it.
 - **Screenshots** by the console command `dump_Frame` have the picture's pixels, without the bars.
@@ -56,9 +56,9 @@ The game sets no resolution and no refresh rate on macOS. A mode there belongs t
 - Full screen on one display is a space of its own (two heads, `/dualhead`, stay borderless windows), at the display's size and rate. Cmd+Tab, Mission Control and the other spaces work as beside any program. When the player gives the display another size, or moves the space to another display, the picture follows. A mode or display chosen while the space opens or closes applies once it has.
 - The green button, Ctrl+Cmd+F and the Window menu work as Option+Enter: the game's mode follows the window (`src/moho/app/FrameFollow.h`). The window comes back at the size and place it had, or after a start in full screen at the saved ones. Earlier versions could save a window larger than the display after such a full screen; that size is cut to the display's. The frame keeps its border and size box in full screen, as the system refuses Ctrl+Cmd+F to a window without them.
 - A resolution in Primary Adapter or `/fullscreen` is the size of the **3D picture**. One factor for both sides keeps the display's shape: the picture has about as many pixels as the size chosen, at least half of each side of the display. `/fullscreen 1024 768` and the key `1024,768,0` give 1920x1080 on a 3840x2160 display.
-- **Render resolution** applies to that picture: 75 % of a 2560x1440 picture. On Automatic the smaller of the two is drawn.
-- **HDR lighting** is drawn at the picture's size, as with a Render resolution below 100 %.
-- The interface is drawn at the display's size, sharp, and so smaller than on a display switched to a low resolution. UI Scale, or matching the display's scale, sets its size.
+- **3D resolution** applies to that picture: 75 % of a 2560x1440 picture. On Automatic the smaller of the two is drawn.
+- **HDR lighting** is drawn at the picture's size, as with a 3D resolution below 100 %.
+- The interface is drawn at the display's size, sharp, and so smaller than on a display switched to a low resolution. Options > Interface > Interface size sets its size, by hand or after the display.
 - The list has each size once, without a refresh rate: frames follow the display's present one.
 - The size the display has now is always in the list, also when macOS lists no such mode, as with one that BetterDisplay or a virtual display makes. The list is made anew when a display or its mode changes while the game runs, and, with Display on Automatic, when the window moves to another display. The resolution the profile holds stays in it on every system, except on Direct3D 9 and 10. No list has a size below 1024x768.
 

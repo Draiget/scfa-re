@@ -71,6 +71,8 @@ set(_scfa_client_only_patterns
   "^scfa/core/diagnostics/CrashReportDialog\\.cpp$"
   # The frame-stall sampler (SCFA_FRAME_SAMPLER; the client's frame loop marks it).
   "^scfa/core/diagnostics/FrameSampler\\.cpp$"
+  # The report of a window that stops responding (the client's frame loop marks it).
+  "^scfa/core/diagnostics/FreezeWatch\\.cpp$"
   # The application shell, its windows and the developer windows on SDL3 (issues #407, #412).
   "^platform/(shell|sdl)/"
   # The touch controls' gestures (issue #480).

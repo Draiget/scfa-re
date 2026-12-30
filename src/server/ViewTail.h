@@ -75,6 +75,19 @@ namespace scfa::server
       mSkipHeld = false;
     }
 
+    [[nodiscard]] bool HoldsAView() const
+    {
+      return std::ranges::any_of(mKept, [](const std::vector<std::uint8_t>& kept) {
+        return kept[0] == static_cast<std::uint8_t>(remote::net::ESeatMessage::View);
+      });
+    }
+
+    /** What is kept, oldest first. */
+    [[nodiscard]] const std::deque<std::vector<std::uint8_t>>& Messages() const noexcept
+    {
+      return mKept;
+    }
+
     [[nodiscard]] std::size_t Kept() const noexcept
     {
       return mKept.size();

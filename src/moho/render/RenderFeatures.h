@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "scfa/gal/DeviceContext.hpp"
+#include "moho/render/OptionNames.h"
 #include "moho/render/VisualPreset.h"
 
 // Added in our engine implementation: the registry of renderer features (docs/graphics/RENDERER_BACKENDS.md, "Render
@@ -64,6 +65,7 @@ namespace moho::render
   {
     std::string key; // the Options entry key and profile option, e.g. "dynlights_quality"
     std::string title;
+    Quantity quantity = Quantity::Other; // what the title has to say that it changes (OptionNames.h)
     std::string tip;
     std::string console;              // console variable that takes the level live ("ren_DynLights"); empty = none
     std::string after;                // key of the entry this one is listed after; empty or absent = after Graphics API

@@ -37,7 +37,7 @@ namespace moho
     constexpr int kColorFormat = 2;
     constexpr int kDepthFormat = 3;
 
-#if SCFA_PLATFORM_ANDROID // Fast scaling: one pass in place of the upscale, sharpening, FXAA and Post passes
+#if SCFA_PLATFORM_ANDROID // Fast enlarging: one pass in place of the upscale, sharpening, FXAA and Post passes
     bool ren_RenderScaleFast = true;
     TConVar<bool> gTConVar_ren_RenderScaleFast(
       "ren_RenderScaleFast",
@@ -268,7 +268,7 @@ namespace moho
       lastFast = static_cast<int>(frame.fast);
       scfa::Logf(
         "Render scale: %s, world %dx%d, screen %dx%d",
-        frame.fast ? "one pass (Fast scaling)" : "the usual passes",
+        frame.fast ? "one pass (Fast enlarging)" : "the usual passes",
         width,
         height,
         windowWidth,

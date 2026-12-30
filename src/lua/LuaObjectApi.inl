@@ -391,6 +391,7 @@ int lua_getgcthreshold(
   lua_State* const state
 )
 {
+  lua::FinishSweepAfter(state->l_G); // Added in our engine implementation: lua_GcSweepAfter
   return static_cast<int>(static_cast<std::uint32_t>(state->l_G->GCthreshold) >> 10);
 }
 
@@ -401,6 +402,7 @@ int lua_getgccount(
   lua_State* const state
 )
 {
+  lua::FinishSweepAfter(state->l_G); // Added in our engine implementation: lua_GcSweepAfter
   return static_cast<int>(static_cast<std::uint32_t>(state->l_G->nblocks) >> 10);
 }
 
@@ -424,6 +426,7 @@ void lua_setgcthreshold(
     }
     return;
   }
+  lua::FinishSweepAfter(globalState); // Added in our engine implementation: lua_GcSweepAfter
   if (static_cast<std::uint32_t>(newThreshold) <= 0x3FFFFFu) {
     globalState->GCthreshold = static_cast<std::uint32_t>(newThreshold) << 10;
   } else {

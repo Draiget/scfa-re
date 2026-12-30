@@ -46,6 +46,7 @@
 #include "moho/sim/SimWorkerOrder.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "platform/FpControl.h"
+#include "platform/NumberText.h"
 #include "platform/X87Precision.h"
 #include "headless/ReplayLaunchCheck.h"
 #include "headless/HeadlessMain.h"
@@ -297,7 +298,10 @@ namespace
       "whole\n  --lua-routing             with --view-bench: the Lua lane too: each player's Sync routed "
       "(remote/SyncRouting.h)\n  --view-pipeline <n>       with --view-bench: n threads finish the views while the sim "
       "goes on (default 0: it waits)\n  --view-teams              with --view-pipeline: one view per team and each "
-      "player's own units\n  --view-tables             with --view-bench: the session tables as a server keeps them "
+      "player's own units\n  --view-armies <n,n,...>   with --view-bench: views for these army indices only, as a "
+      "host of those players\n                            builds them: two hosts of one player must send it the same\n "
+      " "
+      "--view-tables             with --view-bench: the session tables as a server keeps them "
       "(sounds, names, unit\n                            stats, deposits and terrain edits), each beat's record "
       "written\n  --stats-every <beats>     with --view-tables: each unit's stats read every <beats> beats (default "
       "4)\n  --view-poses              with --view-bench: each view's pose lane (the units' bones) as a server sends "
@@ -630,6 +634,18 @@ int HEADLESS_Main(
   options.luaRouting = moho::CFG_GetArgOption("--lua-routing", 0, nullptr);
   options.parallelViews = moho::CFG_GetArgOption("--parallel-views", 0, nullptr);
   options.viewTeams = moho::CFG_GetArgOption("--view-teams", 0, nullptr);
+  if (std::string armies; ReadOption("--view-armies", armies)) {
+    std::istringstream list(armies);
+    for (std::string army; std::getline(list, army, ',');) {
+      const int index = platform::ReadInt(army.c_str());
+      if (army.empty() || army.find_first_not_of("0123456789") != std::string::npos || index > 31) {
+        bad = true;
+      } else {
+        options.viewArmies |= std::uint32_t{1} << index;
+      }
+    }
+    bad = bad || options.viewArmies == 0u;
+  }
   options.viewTables = moho::CFG_GetArgOption("--view-tables", 0, nullptr);
   options.viewPoses = moho::CFG_GetArgOption("--view-poses", 0, nullptr);
   options.viewEffects = moho::CFG_GetArgOption("--view-effects", 0, nullptr);

@@ -1196,7 +1196,7 @@ function Build(launcher, page)
     return view
 end
 
---- The window has another size: what an option says of it (Render resolution's Default) is read again.
+--- The window has another size: what an option says of it (3D resolution's Default) is read again.
 function OnWindowResized()
     local isDestroyed = rawget(_G, 'IsDestroyed')
     local shown = {}

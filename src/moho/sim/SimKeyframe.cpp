@@ -16,6 +16,7 @@
 #include "scfa/core/streams/BinaryReader.h"
 #include "scfa/core/streams/MemBufferStream.h"
 #include "scfa/core/utils/Logging.h"
+#include "lua/LuaGcSweepAfter.h"
 #include "lua/LuaObject.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/entity/EntityDb.h"
@@ -180,6 +181,7 @@ namespace moho
     header.flattens = sFlattenLog;
 
     const global_State* const lua = sim.mLuaState->m_state->l_G;
+    lua::FinishSweepAfter(lua);
     header.luaBlocks = lua->nblocks;
     header.luaThreshold = lua->GCthreshold;
 

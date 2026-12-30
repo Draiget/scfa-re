@@ -2358,6 +2358,61 @@ TEST(
 
 TEST(
   ServerViewClient,
+  SaysWhatIsHeldAfterTheViewAppliedWhileLaterOnesAreDecoded
+)
+{
+  // Issue #721: a server's check is of the view applied last; the decode thread holds later frames by then.
+  using scfa::remote::wire::BitWriter;
+  using scfa::remote::wire::SViewFrame;
+
+  CStubRules rules;
+  scfa::remote::client::SServerGameInfo info;
+  info.mapSizeX = 1024.0f;
+  info.mapSizeZ = 1024.0f;
+  scfa::remote::client::CServerViewClient views(rules, info);
+  scfa::remote::wire::SFrameCodec codec;
+  codec.position = scfa::remote::wire::SPositionQuantizer::ForMap(info.mapSizeX, info.mapSizeZ);
+
+  constexpr std::uint32_t kViews = 6;
+  std::vector<std::vector<std::uint8_t>> sent;
+  SViewFrame frame;
+  SViewFrame shown;
+  for (std::uint32_t beat = 1; beat <= kViews; ++beat) {
+    frame.entities.emplace_back().id = 0x00500000u + beat; // each beat's frame is another
+    frame.frameId = beat;
+    frame.beat = beat;
+    BitWriter writer;
+    ASSERT_TRUE(scfa::remote::wire::EncodeFrame(frame, beat > 1 ? &shown : nullptr, codec, writer));
+    shown = frame;
+    sent.emplace_back(writer.Bytes().begin(), writer.Bytes().end());
+    views.QueueDecode(beat, sent.back(), {});
+  }
+  const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+  while (!views.IsDecodeReady(kViews) && std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::yield();
+  }
+  ASSERT_TRUE(views.IsDecodeReady(kViews));
+
+  scfa::remote::client::CViewFrameMerger inStep;
+  SViewFrame merged;
+  for (std::uint32_t beat = 1; beat <= kViews; ++beat) {
+    scfa::remote::client::SViewMessage view;
+    view.beat = beat;
+    view.own = sent[beat - 1u];
+    moho::SSyncData packet;
+    ASSERT_TRUE(views.Apply(view, packet)) << "beat " << beat;
+    ASSERT_TRUE(inStep.Decode(view.own, {}, codec, merged)) << "beat " << beat;
+    const auto held = views.HeldHashes();
+    // The first view came whole; after it a server checks every second beat at the most.
+    ASSERT_EQ(held.has_value(), beat == 1u || beat % 2u == 0u) << "beat " << beat;
+    if (held) {
+      EXPECT_EQ(*held, inStep.HeldHashes()) << "beat " << beat;
+    }
+  }
+}
+
+TEST(
+  ServerViewClient,
   DecodesTheViewsItselfWhenTheSystemGivesNoThread
 )
 {

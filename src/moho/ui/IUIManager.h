@@ -177,6 +177,10 @@ namespace moho
   /// numbered from 1: the game server kept the player on `kept` when they asked to watch `asked`.
   void UI_NoteServerFocusRefused(int askedArmy, int keptArmy);
 
+  /// Added in our engine implementation (issue #721): `/lua/ui/uimain.lua:OnServerHostsDiffer(host, other)`, names: the
+  /// host this player plays from shows another game than the second host holds.
+  void UI_NoteServerHostsDiffer(const char* host, const char* other);
+
   /// Added in our engine implementation (issue #275): the screen of a client started with /rejoin,
   /// before it has a session.
   [[nodiscard]] bool UI_StartRejoinScreen();

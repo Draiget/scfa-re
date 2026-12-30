@@ -3,7 +3,9 @@
 #pragma once
 #include <array>
 #include <atomic>
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <vector>
 
 #include "legacy/thread/Mutex.h"
@@ -435,6 +437,45 @@ namespace moho
     // merged some beats later, and until then nothing more is sent for them from here.
     BVIntSet mCarriedEndedHere;
 
+    // Added in our engine implementation (issue #721): how many of a carried player's orders are in the game at the
+    // last dispatched beat, the same on every simulating player; -1 when this one doesn't know. Outside the sim's own
+    // state: a player that starts to simulate later gets it with the roster. Read from any thread.
+    std::array<std::atomic<std::int64_t>, 256> mCarriedOrdersIn;
+
+    // Added in our engine implementation (issue #721), with `mLock` held: the carried sources whose player has come to
+    // another simulating player last. What it had sent here before is that player's to send again.
+    BVIntSet mCarriedElsewhere;
+
+    // Added in our engine implementation (issue #721), with `mLock` held: how many times this player has said in the
+    // stream that a carried player came to it, and hasn't played that yet. An earlier player's word is no news then.
+    std::array<std::int32_t, 256> mCarriedArriving{};
+
+    /** Issue #721, with `mLock` held: `client`'s stream had an empty turn under carried `source`. */
+    void NoteCarriedArrival(const CClientBase& client, CommandSourceId source);
+
+    /** Issue #721: one more of carried `source`'s orders is in the game, or never will be. */
+    void CountCarriedOrder(CommandSourceId source);
+
+    /** Issue #721: what `CarriedOrdersSettled` waits for: this player's beat, then each other player's. */
+    struct SOrdersSettling
+    {
+      std::int32_t ownBeat = 0;
+      std::vector<std::int32_t> peerBeats; // per client, -1 until it has played this player's beat
+    };
+
+    /** Issue #721: the game's stream has carried player `source` at another simulating player. Takes `mLock`. */
+    [[nodiscard]] bool CarriedElsewhere(CommandSourceId source);
+
+    /** Issue #721, once this player has said in the stream that a carried player came to it. Takes `mLock`. */
+    [[nodiscard]] SOrdersSettling BeginOrdersSettling();
+
+    /**
+     * Issue #721: how many of carried player `source`'s orders are in the game, once no other simulating player can
+     * put one in any more. Nothing before that, and a beat is asked for; -1 when this player doesn't know. Takes
+     * `mLock`.
+     */
+    [[nodiscard]] std::optional<std::int64_t> CarriedOrdersSettled(CommandSourceId source, SOrdersSettling& settling);
+
     /** Added in our engine implementation (issue #719): sets `mCarriedSources`, before the game starts. Takes `mLock`.
      */
     void SetCarriedSources(const BVIntSet& sources);
@@ -498,7 +539,14 @@ namespace moho
     class CarriedOrders
     {
     public:
-      CarriedOrders(CClientManagerImpl& manager, CommandSourceId source);
+      enum class EPurpose
+      {
+        Orders,
+        /** The player came to this simulating player: an empty turn, which tells the others. */
+        Arrival,
+      };
+
+      CarriedOrders(CClientManagerImpl& manager, CommandSourceId source, EPurpose purpose = EPurpose::Orders);
       ~CarriedOrders();
       CarriedOrders(const CarriedOrders&) = delete;
       CarriedOrders& operator=(const CarriedOrders&) = delete;
@@ -511,6 +559,9 @@ namespace moho
       {
         return mActive;
       }
+
+      /** Issue #721: one order of the player's that doesn't go into the game; it counts all the same. */
+      void Skip();
 
       /** The carried player has left the game: ends its source, as an ejected client's own source is ended. */
       void Terminate();

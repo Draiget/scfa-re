@@ -63,7 +63,7 @@ do
     end
 end
 
--- Issue #1186: FAF's Frametime set the shortest frame too, beside Frame Rate Limit (moho/render/FrameLimiter.cpp), and
+-- Issue #1186: FAF's Frametime set the shortest frame too, beside Frame rate limit (moho/render/FrameLimiter.cpp), and
 -- nobody could tell which one counted. That one is the only one now; what a profile had set is taken over once
 -- (MigrateSavedDefaults in modules/lua/ui/fafstart.lua).
 do
@@ -816,7 +816,7 @@ do
     end
 end
 
--- Fast scaling (ren_RenderScaleFast), on Android: with Render resolution on Automatic or below 100 %, one pass brings the
+-- Fast enlarging (ren_RenderScaleFast), on Android: with 3D resolution on Automatic or below 100 %, one pass brings the
 -- world to the screen in place of the upscale, sharpening, FXAA and Post passes. On until the player turns it off.
 do
     local function Supported(command)
@@ -840,12 +840,12 @@ do
     local video = options and options.video
     if video and video.items and Supported('ren_RenderScaleFast') then
         table.insert(video.items, {
-            title = 'Fast scaling',
+            title = 'Fast enlarging',
             key = 'render_scale_fast',
             follows = 'render_scale',
             type = 'toggle',
             default = 1,
-            tip = 'With Render resolution on Automatic or below 100 %: one pass brings the world to the screen in '
+            tip = 'With 3D resolution on Automatic or below 100 %: one pass brings the world to the screen in '
                 .. 'place of the upscale, its sharpening, the colour grading\'s and FXAA, much faster on a large screen '
                 .. 'such as a tablet\'s. '
                 .. 'The picture is a little softer and FXAA is left out; the interface stays sharp. SMAA, temporal '
@@ -1081,7 +1081,7 @@ do
         end
         item.default = 2
         item.tip = 'MSDF fonts is a modern scalable font renderer built on multi-channel signed distance fields: text '
-            .. 'stays sharp at any size and interface scale. Original draws text with the Windows glyphs, as the original '
+            .. 'stays sharp at any size of the interface. Original draws text with the Windows glyphs, as the original '
             .. 'game does. The remastered UI look always uses MSDF fonts.'
         -- Original first: the game's options window draws two choices as a switch, the second one lit.
         item.custom = {
@@ -1117,7 +1117,8 @@ do
             if items then
                 for index, item in items do
                     if item.key == 'ui_scale' then
-                        item.title = "In-game UI scale"
+                        item.title = "Interface size"
+                        item.quantity = 'size'
                         item.default = UiScale.DefaultGameScale and UiScale.DefaultGameScale() or item.default
                         item.restart = nil
                         AddTouchSteps(item.custom.states)
@@ -1128,7 +1129,8 @@ do
                         end
                         if not HasOptionKey(items, 'ui_scale_auto') then
                             table.insert(items, index + 1, {
-                                title = "Match in-game UI to display scale",
+                                title = "Interface size follows the display",
+                                quantity = 'size',
                                 key = 'ui_scale_auto',
                                 type = 'toggle',
                                 -- Reset to defaults follows the display; a profile without the setting yet gets
@@ -1148,13 +1150,14 @@ do
                             })
                         end
                         if not HasOptionKey(items, 'menu_scale') then
-                            local textSizes = { { text = "Match menu scale", key = 0 } }
+                            local textSizes = { { text = "Match menu size", key = 0 } }
                             for _, percent in ipairs({80, 90, 100, 110, 125, 150, 175, 200}) do
                                 table.insert(textSizes, { text = percent .. "%", key = percent / 100 })
                             end
                             AddTouchSteps(textSizes)
                             table.insert(items, index, {
-                                title = "Pre-game menu scale",
+                                title = "Pre-game menu size",
+                                quantity = 'size',
                                 key = 'menu_scale',
                                 type = 'toggle',
                                 default = UiScale.DefaultMenuScale and UiScale.DefaultMenuScale() or 1,
@@ -1163,6 +1166,7 @@ do
                             })
                             table.insert(items, index + 1, {
                                 title = "Pre-game text size",
+                                quantity = 'size',
                                 key = 'menu_text_scale',
                                 type = 'toggle',
                                 default = 0,
@@ -1670,13 +1674,14 @@ do
     Toggle('scfa_menu_ice_debug', 'Auto-open ICE debug panel',
         'Show network connections and the log when a multiplayer lobby opens. Press Ctrl+Shift+F11 to toggle the panel.', false)
     if items and not HasOptionKey(items, 'scfa_menu_ice_scale') then
-        local sizes = { { text = 'Match in-game UI scale', key = 0 } }
+        local sizes = { { text = 'Match interface size', key = 0 } }
         for _, percent in ipairs({50, 75, 90, 100, 110, 125, 150, 175, 200, 250, 300}) do
             table.insert(sizes, { text = percent .. '%', key = percent })
         end
         table.insert(items, {
             key = 'scfa_menu_ice_scale',
-            title = 'ICE debug panel scale',
+            title = 'ICE debug panel size',
+            quantity = 'size',
             tip = 'Resize the network panel, including text and buttons. The panel shrinks if needed to fit the window.',
             type = 'toggle',
             default = 0,

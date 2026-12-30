@@ -1307,68 +1307,165 @@ namespace
   }
 
 #if SCFA_SERVER_MODE
+  // A game server on this machine with one seat, and this program's session with it.
+  class ServerWithOneSeat final : public scfa::remote::net::CServerLinks::IEvents
+  {
+  public:
+    ServerWithOneSeat()
+    {
+      EXPECT_EQ(::_putenv_s("SCFA_SERVER_LOCAL_ADDRESS", "127.0.0.1"), 0);
+      EXPECT_TRUE(mLinks.Open(scfa::remote::net::SEndpoint{0x7F000001u, 0u}).has_value());
+      mLinks.AddPlayer(kLocalUid, scfa::remote::net::MakeToken("seat"));
+    }
+
+    ~ServerWithOneSeat() override
+    {
+      scfa::remote::EndServerSession(0);
+      EXPECT_EQ(::_putenv_s("SCFA_SERVER_LOCAL_ADDRESS", ""), 0);
+    }
+
+    ServerWithOneSeat(const ServerWithOneSeat&) = delete;
+    ServerWithOneSeat& operator=(const ServerWithOneSeat&) = delete;
+
+    // Moves both ends until `done()`, for `limit` at most.
+    template <class Done>
+    bool Pump(
+      const Done& done,
+      const std::chrono::milliseconds limit = std::chrono::seconds(10)
+    )
+    {
+      const auto until = std::chrono::steady_clock::now() + limit;
+      while (!done() && std::chrono::steady_clock::now() < until) {
+        const auto now = std::chrono::steady_clock::now() - mStarted;
+        mLinks.Pump(
+          1u + static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(now).count()), *this
+        );
+        scfa::remote::KeepServerSessionAlive();
+        mLinks.Wait(1);
+      }
+      return done();
+    }
+
+    void Join(
+      const bool carried = false,
+      const ServerWithOneSeat* const second = nullptr
+    )
+    {
+      using scfa::remote::EServerSessionStart;
+      scfa::remote::SServerConnectRequest request;
+      ASSERT_TRUE(scfa::remote::MakeServerConnectRequest(Address(), "seat", kLocalUid, request));
+      request.carried = carried;
+      request.fallback = second != nullptr ? second->Address() : std::string();
+      std::string error;
+      ASSERT_TRUE(scfa::remote::BeginServerSession(request, error)) << error;
+      auto session = EServerSessionStart::NotRequested;
+      ASSERT_TRUE(Pump([&] {
+        if (session == EServerSessionStart::NotRequested) {
+          session = scfa::remote::PollServerSession(+[] {
+            return true;
+          }, error);
+        }
+        return session != EServerSessionStart::NotRequested;
+      }));
+      ASSERT_EQ(session, EServerSessionStart::Started) << error;
+    }
+
+    [[nodiscard]] std::string Address() const
+    {
+      return "127.0.0.1:" + std::to_string(mLinks.Local().port);
+    }
+
+    std::vector<std::vector<std::uint8_t>> messages; // what came from the player
+    int joined = 0;
+
+  private:
+    void OnJoined(
+      std::int32_t,
+      const scfa::remote::net::SEndpoint&,
+      bool
+    ) override
+    {
+      ++joined;
+    }
+    void OnMessage(
+      std::int32_t,
+      const std::vector<std::uint8_t>& message
+    ) override
+    {
+      messages.push_back(message);
+    }
+    void OnLost(
+      std::int32_t
+    ) override
+    {}
+
+    scfa::remote::net::CServerLinks mLinks;
+    const std::chrono::steady_clock::time_point mStarted = std::chrono::steady_clock::now();
+  };
+
+  // A carried game that ends before its session ran (closed while the map loads) has no driver that says the player
+  // leaves: its host hears it from the program's end, once only when the driver did say it. A game server isn't told.
+  void TestACarriedGameThatEndsSaysThatThePlayerLeaves()
+  {
+    const std::vector<std::uint8_t> leaving{std::to_underlying(scfa::remote::net::ESeatMessage::Leaving)};
+    struct SCase
+    {
+      bool carried;
+      bool driverSaidIt;
+      std::size_t heard;
+    };
+    for (const SCase& c : {SCase{true, false, 1u}, SCase{true, true, 1u}, SCase{false, false, 0u}}) {
+      SCOPED_TRACE(::testing::Message() << "carried " << c.carried << ", the driver said it " << c.driverSaidIt);
+      ServerWithOneSeat server;
+      ASSERT_NO_FATAL_FAILURE(server.Join(c.carried));
+      EXPECT_FALSE(
+        server.Pump([&] {
+        return !server.messages.empty();
+      }, std::chrono::milliseconds(300))
+      ) << "a game that crashes gets no further than this: its seat stays for the next window";
+      if (c.driverSaidIt) {
+        EXPECT_TRUE(scfa::remote::SendServerGameMessage(leaving));
+      }
+      scfa::remote::StopServerSessionThreads();
+      EXPECT_FALSE(server.Pump([&] {
+        return server.messages.size() > c.heard;
+      }, std::chrono::milliseconds(500)));
+      EXPECT_EQ(server.messages, std::vector<std::vector<std::uint8_t>>(c.heard, leaving));
+    }
+  }
+
+  // A carried player's game takes the checks of its second host. A simulating player's knows that host for the end of
+  // its own program, also in a game that carries nobody, and leaves it alone until then.
+  void TestOnlyACarriedGameWatchesItsSecondHost()
+  {
+    for (const bool carried : {true, false}) {
+      SCOPED_TRACE(::testing::Message() << "carried " << carried);
+      ServerWithOneSeat second;
+      ServerWithOneSeat host;
+      ASSERT_NO_FATAL_FAILURE(host.Join(carried, &second));
+      const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(carried ? 10'000 : 700);
+      while (second.messages.empty() && std::chrono::steady_clock::now() < until) {
+        (void)host.Pump([] {
+          return false;
+        }, std::chrono::milliseconds(5));
+        (void)second.Pump([] {
+          return false;
+        }, std::chrono::milliseconds(5));
+      }
+      const std::vector<std::uint8_t> watch{std::to_underlying(scfa::remote::net::ESeatMessage::WatchViews)};
+      EXPECT_EQ(second.joined, carried ? 1 : 0);
+      EXPECT_EQ(second.messages, std::vector<std::vector<std::uint8_t>>(carried ? 1u : 0u, watch));
+      EXPECT_TRUE(host.messages.empty());
+    }
+  }
+
   // The lobby's host on a game server: each map its lobby changes to goes to the server, which says at once whether it
   // can play it. Nothing else the lobby broadcasts does.
   void TestLobbyHostTellsTheServerItsMap()
   {
     namespace net = scfa::remote::net;
-    class Received final : public net::CServerLinks::IEvents
-    {
-    public:
-      std::vector<std::vector<std::uint8_t>> messages;
-      void OnJoined(
-        std::int32_t,
-        const net::SEndpoint&,
-        bool
-      ) override
-      {}
-      void OnMessage(
-        std::int32_t,
-        const std::vector<std::uint8_t>& message
-      ) override
-      {
-        messages.push_back(message);
-      }
-      void OnLost(
-        std::int32_t
-      ) override
-      {}
-    } received;
-    ASSERT_EQ(::_putenv_s("SCFA_SERVER_LOCAL_ADDRESS", "127.0.0.1"), 0);
-    net::CServerLinks server;
-    ASSERT_TRUE(server.Open(net::SEndpoint{0x7F000001u, 0u}).has_value());
-    server.AddPlayer(kLocalUid, net::MakeToken("seat"));
-    const auto started = std::chrono::steady_clock::now();
-    const auto pump = [&](const auto& done) {
-      const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(10);
-      while (!done() && std::chrono::steady_clock::now() < until) {
-        const auto now = std::chrono::steady_clock::now() - started;
-        server.Pump(
-          1u + static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(now).count()), received
-        );
-        scfa::remote::KeepServerSessionAlive();
-        server.Wait(1);
-      }
-      return done();
-    };
-    scfa::remote::SServerConnectRequest request;
-    ASSERT_TRUE(
-      scfa::remote::MakeServerConnectRequest(
-        "127.0.0.1:" + std::to_string(server.Local().port), "seat", kLocalUid, request
-      )
-    );
-    std::string error;
-    ASSERT_TRUE(scfa::remote::BeginServerSession(request, error)) << error;
-    auto session = scfa::remote::EServerSessionStart::NotRequested;
-    ASSERT_TRUE(pump([&] {
-      if (session == scfa::remote::EServerSessionStart::NotRequested) {
-        session = scfa::remote::PollServerSession(+[] {
-          return true;
-        }, error);
-      }
-      return session != scfa::remote::EServerSessionStart::NotRequested;
-    }));
-    ASSERT_EQ(session, scfa::remote::EServerSessionStart::Started) << error;
+    ServerWithOneSeat server;
+    ASSERT_NO_FATAL_FAILURE(server.Join());
 
     LuaPlus::LuaState& state = TestLuaState();
     LuaPlus::LuaObject lobbyClass;
@@ -1389,11 +1486,11 @@ namespace
     broadcast("GameOptions", "Victory", "domination");
     broadcast("PlayerOptions", "ScenarioFile", "/maps/no/no_scenario.lua");
     broadcast("GameOptions", "ScenarioFile", "/maps/duel/duel_scenario.lua");
-    EXPECT_TRUE(pump([&] {
-      return !received.messages.empty();
+    EXPECT_TRUE(server.Pump([&] {
+      return !server.messages.empty();
     }));
-    ASSERT_EQ(received.messages.size(), 1u);
-    const std::vector<std::uint8_t>& frame = received.messages.front();
+    ASSERT_EQ(server.messages.size(), 1u);
+    const std::vector<std::uint8_t>& frame = server.messages.front();
     ASSERT_GT(frame.size(), 2u);
     EXPECT_EQ(frame[0], std::to_underlying(net::ESeatMessage::Lobby));
     EXPECT_EQ(frame[1], 0u); // to the server itself
@@ -1402,8 +1499,6 @@ namespace
     EXPECT_EQ(picked, "/maps/duel/duel_scenario.lua");
 
     delete lobby;
-    scfa::remote::EndServerSession(0);
-    ASSERT_EQ(::_putenv_s("SCFA_SERVER_LOCAL_ADDRESS", ""), 0);
   }
 #endif
 
@@ -2655,6 +2750,20 @@ TEST(
   TestLobbyCanEndInItsOwnPull();
 }
 #if SCFA_SERVER_MODE
+TEST(
+  ServerSession,
+  ACarriedGameThatEndsSaysThatThePlayerLeaves
+)
+{
+  TestACarriedGameThatEndsSaysThatThePlayerLeaves();
+}
+TEST(
+  ServerSession,
+  OnlyACarriedGameWatchesItsSecondHost
+)
+{
+  TestOnlyACarriedGameWatchesItsSecondHost();
+}
 TEST(
   Lobby,
   TheHostTellsTheServerItsMap

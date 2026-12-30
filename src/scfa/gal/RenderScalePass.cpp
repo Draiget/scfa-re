@@ -120,7 +120,7 @@ namespace scfa::gal
       desc.colorWriteMask = 0x0FU; // as above
       mFast = device.CreateGpuProgram(desc);
       if (!mFast) {
-        scfa::Warnf("Render scale: no program for Fast scaling, the usual passes stay");
+        scfa::Warnf("Render scale: no program for Fast enlarging, the usual passes stay");
       }
     }
     return mFast != nullptr;

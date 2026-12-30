@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <unordered_map>
 #include <utility>
 #include <span>
@@ -230,6 +231,15 @@ namespace scfa::remote::client
       return mDecoder != nullptr ? mAsyncBlipsLeftOut : mMerger.BlipsLeftOut();
     }
     /**
+     * Issue #721: the hashes of the frames held after the view last applied, for the server's `ViewCheck`. The decode
+     * thread, which may hold later frames by now, works them out on the beats that a server checks (`ChecksBeat`) and
+     * for a whole view; none for another beat.
+     */
+    [[nodiscard]] std::optional<SFrameHashes> HeldHashes() const noexcept
+    {
+      return mDecoder != nullptr ? mAsyncHeld : std::optional<SFrameHashes>(mMerger.HeldHashes());
+    }
+    /**
      * Plan WP9.3: each view's effects lane, applied after its frames: entities checked against the frame shown (or the
      * one before, for an emitter placed at an entity the view removed), blueprints against the client's rules.
      */
@@ -310,8 +320,9 @@ namespace scfa::remote::client
     std::vector<std::pair<std::uint32_t, moho::HSound*>> mStoppedLoops; // freed some beats after their stop
     struct SAsyncDecoder;
     std::unique_ptr<SAsyncDecoder> mDecoder;
-    bool mDecoderRefused = false;         // the system gave no thread for it: not asked for again
-    std::uint64_t mAsyncBlipsLeftOut = 0; // cached from the decode thread on the main thread
-    double mDecodeMs = 0.0;               // `DecodeMs`
+    bool mDecoderRefused = false;           // the system gave no thread for it: not asked for again
+    std::uint64_t mAsyncBlipsLeftOut = 0;   // cached from the decode thread on the main thread
+    double mDecodeMs = 0.0;                 // `DecodeMs`
+    std::optional<SFrameHashes> mAsyncHeld; // `HeldHashes`, from the decode thread
   };
 } // namespace scfa::remote::client

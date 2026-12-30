@@ -67,7 +67,8 @@ namespace moho
   static bool ui_GlassFromWorld = true;
   static TConVar<bool> gTConVar_ui_GlassFromWorld(
     "ui_GlassFromWorld",
-    "Remastered UI look on Android with Fast scaling: 1 (default) makes the glass's blur from the world's own picture, "
+    "Remastered UI look on Android with Fast enlarging: 1 (default) makes the glass's blur from the world's own "
+    "picture, "
     "before that is scaled up to the screen, so the screen is drawn in one go. 0 makes it from the screen, with the "
     "unit icons and rings behind the glass.",
     &ui_GlassFromWorld

@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <utility>
@@ -16,6 +17,7 @@
 #include "remote/CommandRecords.h"
 #include "remote/SyncRouting.h"
 #include "remote/ViewAudit.h"
+#include "remote/ViewCheck.h"
 #include "remote/ViewFrames.h"
 #include "remote/wire/ArmyLane.h"
 #include "remote/wire/BitStream.h"
@@ -47,6 +49,14 @@ namespace scfa::remote
   public:
     CViewLanes(const wire::SContentTables& tables, float mapSizeX, float mapSizeZ);
     ~CViewLanes() override;
+
+    /** Before the first beat: how often a client's frames are checked (`ChecksBeat`), `kCheckEveryBeats` otherwise. */
+    void CheckEvery(
+      const std::uint32_t beats
+    ) noexcept
+    {
+      mCheckEvery = beats != 0u ? beats : 1u;
+    }
 
     /**
      * Plan WP5.14, before the first beat: each army's view gets its command-records lane (remote/wire/CommandLane.h,
@@ -130,15 +140,12 @@ namespace scfa::remote
       const wire::SCommandLane* commandLane = nullptr;
       std::size_t teamEntities = 0;
       bool fresh = false; // `RequestFresh`: every lane but Lua's is whole, for a client that holds nothing
-      // Plan WPR.30, every `kCheckEveryBeats`: what the client should hold after this beat, by
+      // Plan WPR.30, every `CheckEvery` beats: what the client should hold after this beat, by
       // `CViewFrames::HeldFrameHash`.
       bool check = false;
       std::uint64_t frameHash = 0;
       std::uint64_t teamHash = 0; // with `team`
     };
-
-    /** How often a client's frames are checked: the most a damaged one goes unnoticed (WPR.31: under a second). */
-    static constexpr std::uint32_t kCheckEveryBeats = 8;
 
     /**
      * Plan WP14.1, on the sim thread between beats: `army`'s client holds nothing any more (it reconnected), so its
@@ -288,7 +295,7 @@ namespace scfa::remote
       std::uint32_t poseBeat = 0;                     // its pose lanes so far, the owed units' clock
       std::unordered_map<std::uint32_t, std::vector<wire::SPoseBone>> poseCopy; // `EnablePoseCheck`: what it holds
       std::unordered_map<std::uint32_t, std::vector<std::uint8_t>> coveredCopy; // plan WP8.5: the bones it plays
-      std::uint64_t teamHash = 0;                                               // and on a check's beat its hash
+      std::optional<std::uint64_t> teamHash;                                    // and its hash, if it made one
       bool fresh = false;                                                       // `RequestFresh`
       std::uint32_t bytes = 0;                                                  // this beat
       std::uint64_t failures = 0;                                               // since `TakeClientFailures`
@@ -328,6 +335,7 @@ namespace scfa::remote
     const wire::SContentTables& mTables;
     std::vector<SClient> mClients;
     std::vector<std::size_t> mFreshBeforeViews; // `RequestFresh` before `mClients` exist
+    std::uint32_t mCheckEvery = kCheckEveryBeats;
     // Plan WP5.14 (`EnableCommandRecords`). The book is written on the sim thread in `OnCommandsPublished`, read by the
     // views' work after `mCommandBeat` names their beat (under `mCommandLock`).
     std::unique_ptr<CCommandBook> mCommandBook;

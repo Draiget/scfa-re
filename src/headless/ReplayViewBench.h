@@ -10,6 +10,7 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include "headless/ReplayCommandDump.h"
@@ -279,17 +280,19 @@ namespace scfa::headless
     std::vector<std::vector<std::uint32_t>> mPoseLaneBytes;
     // Issue #718, `EnableLaneDigests`: by army, one entry per beat (each written by its view's own job only). The
     // lanes in order: frame, armies, grids, Lua (the Sync table), team, poses, commands, effects, the Lua lane's log
-    // lines.
+    // lines, the view's check, the client's session table record.
     struct SLaneDigest
     {
       std::uint32_t beat = 0;
-      std::array<std::uint32_t, 9> bytes{};
-      std::array<std::uint64_t, 9> hash{};
+      std::array<std::uint32_t, 11> bytes{};
+      std::array<std::uint64_t, 11> hash{};
     };
     std::string mLaneDigestPath;
     std::FILE* mLaneText = nullptr; // left open: the sim may run on past the run's end
     std::uint32_t mLaneTextFrom = 0;
     std::vector<std::vector<SLaneDigest>> mLaneDigests;
+    // By army, for its next entry: the size and hash of its table record, which is written before its lanes are noted.
+    std::vector<std::pair<std::uint32_t, std::uint64_t>> mTableDigests;
     float mMapSizeX = 0.0f;
     float mMapSizeZ = 0.0f;
     std::unique_ptr<server::CEffectRoutes> mEffectRoutes;

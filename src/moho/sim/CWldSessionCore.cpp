@@ -22,6 +22,7 @@
 #include "scfa/gal/LongFrameLog.h"
 #include "scfa/gal/RenderProfiler.h"
 #include "platform/NumberText.h"
+#include "remote/client/InterpBuffer.h"
 
 namespace moho
 {
@@ -2102,6 +2103,13 @@ namespace moho
 
     const std::int32_t tickAtFrameStart = mGameTick;
     const std::int32_t targetTick = mGameTick + fa::FloorToIntX87(mTimeSinceLastTick);
+    // Added in our engine implementation: a game that plays from views and fell far behind the ones it holds (a long
+    // frame, a burst after a cut) takes those beats now, for a part of each frame, instead of staying that far behind.
+    // The driver counts what is left after each beat: a beat of a pause is one of them and no tick.
+    constexpr std::chrono::milliseconds kCatchUpFrameBudget{20};
+    // GUARDED(sim-parity):
+    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
+    const auto drainStart = std::chrono::steady_clock::now();
 
     // Added in our engine implementation (issue #275): a client catching up
     // shows nothing worth waiting for, and its driver needs the queue to have
@@ -2129,15 +2137,30 @@ namespace moho
       REPLAY_AfterFastForwardFrame(*this, beatsApplied);
     } else
       for (; beatsApplied < 100 && !WLD_IsReplaySimSwapping(); ++beatsApplied) {
+#if SCFA_SERVER_MODE
+        const bool catchingUp = scfa::remote::client::SessionCatchUpBeats() > 0;
+#else
+        constexpr bool catchingUp = false;
+#endif
         if (mReplayIsPaused) {
           // A paused replay still applies beats until it lands on a tick.
           if (mLastBeatWasTick != 0) {
             break;
           }
-        } else if (mGameTick >= targetTick && !wld_RunWithTheWind && !rejoinCatchingUp) {
+        } else if (mGameTick >= targetTick && !catchingUp && !wld_RunWithTheWind && !rejoinCatchingUp) {
           break;
         }
 
+        if (catchingUp) {
+          // Issue #717: those beats are the long frame's time, so the clock doesn't make up for it again in the next
+          // frames, whose mean frame it would still be in. Both together ran past the newest view.
+          gFrameClockResetPending = true;
+          // GUARDED(sim-parity):
+          // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
+          if (beatsApplied > 0 && std::chrono::steady_clock::now() - drainStart >= kCatchUpFrameBudget) {
+            break;
+          }
+        }
         if (!simDriver->HasSyncData()) {
           break;
         }

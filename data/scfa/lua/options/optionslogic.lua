@@ -355,7 +355,7 @@ do
                 end
             end
             if info.api ~= '' and info.api == syncedApi then
-                -- A state can say what it gives in the window as it is now (Render resolution's Default).
+                -- A state can say what it gives in the window as it is now (3D resolution's Default).
                 for _, feature in info.features do
                     local item = optionItemMap[feature.key]
                     if item and item.renderFeature and item.custom and item.custom.states then
@@ -588,7 +588,7 @@ do
                 return
             end
         end
-        -- FAF's Vertical Sync moves its Frametime row, which Frame Rate Limit replaced (options.lua)
+        -- FAF's Vertical Sync moves its Frametime row, which Frame rate limit replaced (options.lua)
         if optionKey == 'frametime' then
             return
         end

@@ -1108,6 +1108,16 @@ namespace scfa::remote::client
     }
   }
 
+  void COwnUnitPredictor::OnCommandsSentAgain(
+    const std::size_t count
+  )
+  {
+    // What they do to the units is known already: only their answers are to pair up.
+    for (std::size_t index = 0; index < count; ++index) {
+      mPending.push_front(SPending{});
+    }
+  }
+
   void COwnUnitPredictor::BeginDisplay(
     const std::int32_t displayBeat,
     const std::int32_t leadBeats,
