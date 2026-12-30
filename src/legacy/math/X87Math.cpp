@@ -395,17 +395,21 @@ namespace fa
     const double y
   ) noexcept
   {
-#if SCFA_X87_KERNELS // sim_FmaMath
-    // A remainder is exact, so one fused operation gives the C library's bits. It leaves out the operands below.
-    if (double remainder; FmaMathOn() && x87::fma::SmallRemainder(x, y, remainder)) [[likely]] {
-      return remainder;
-    }
-#endif
     // _CIfmod answers a zero dividend with +0; the host CRT returns the
     // dividend's -0.
     if (x == 0.0 && y != 0.0 && std::isfinite(y)) {
       return 0.0;
     }
+#if SCFA_X87_KERNELS // sim_FmaMath
+    // Most angles of a game are in range already: the dividend is the remainder, and nothing is divided.
+    if (FmaMathOn() && std::fabs(x) < std::fabs(y)) {
+      return x;
+    }
+    // A remainder is exact, so one fused operation gives the C library's bits. It leaves out the operands below.
+    if (double remainder; FmaMathOn() && x87::fma::SmallRemainder(x, y, remainder)) [[likely]] {
+      return remainder;
+    }
+#endif
     // Added in our engine implementation (plan WPL.11): the domain errors as the Windows
     // x64 CRT answers them (probed: an infinite dividend gives the quiet NaN with its sign,
     // a zero divisor the positive one); glibc gives the negative NaN for both. NaN operands

@@ -252,8 +252,8 @@ TEST(
         << "double function " << i << " of 0x" << std::hex << bits;
     }
   }
-  // Three of them decide what a game sends most before their kernels: a zero ahead, a vector without a direction,
-  // equal operands. Every combination of the values where such a rule changes, with the unit.
+  // Four of them decide what a game sends most before their kernels: a zero ahead, a vector without a direction,
+  // equal operands, an angle in range. Every combination of the values where such a rule changes, with the unit.
   constexpr float kMagnitudes[] = {
     0.0f,
     0x1p-149f,
@@ -277,15 +277,20 @@ TEST(
   const auto bitsOf = [](const float value) noexcept {
     return std::bit_cast<std::uint32_t>(value);
   };
+  const auto both = [](const auto& call) {
+    const ScopedSwitch off(fa::gFmaMath.wanted, false);
+    const auto unit = call();
+    fa::gFmaMath.wanted = true;
+    return std::pair{unit, call()};
+  };
   for (const float a : values) {
     for (const float b : values) {
+      const auto remainder = both([&] {
+        return fa::fmod(a, b);
+      });
+      ASSERT_EQ(std::bit_cast<std::uint64_t>(remainder.first), std::bit_cast<std::uint64_t>(remainder.second))
+        << std::hexfloat << "fmod " << a << ", " << b;
       for (const float c : values) {
-        const auto both = [](const auto& call) {
-          const ScopedSwitch off(fa::gFmaMath.wanted, false);
-          const float unit = call();
-          fa::gFmaMath.wanted = true;
-          return std::pair{unit, call()};
-        };
         const auto plus = both([&] {
           return fa::Atan2Plus(a, b, c);
         });
