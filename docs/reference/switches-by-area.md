@@ -12,7 +12,7 @@ A switch is a setting of the engine that has no row in the Options window, or th
 | [Server](switches-server.md) | `/connectserver host:port`, `/fallbackserver address:port`, `/gpgnet 127.0.0.1:port`, `/loopback` ... |
 | [Interface](switches-interface.md) | `ui_AssistConstructionOrders`, `ui_BatcherWho`, `ui_BulkReplay`, `ui_BusyIndicator` ... |
 | [Lua](switches-lua.md) | `/nofaflua`, `lua_AllowPrecompiledChunks`, `lua_ArenaHugePages`, `lua_ArenaPrefetch` ... |
-| [Frame clock and world](switches-frame-clock-and-world.md) | `wld_EarlyCommandLineSession`, `wld_FrameClock`, `wld_FrameClockNetwork`, `wld_FrameClockOpening` ... |
+| [Frame clock and world](switches-frame-clock-and-world.md) | `wld_BeatAhead`, `wld_EarlyCommandLineSession`, `wld_FrameClock`, `wld_FrameClockNetwork` ... |
 | [Loading and memory](switches-loading-and-memory.md) | `map_FieldRevisions`, `map_HeightErrorWide`, `mem_InlineTransformCopy`, `mem_SmallBlockIndexTable` ... |
 | [Sound](switches-sound.md) | `snd_CreateEarly`, `snd_DistantSounds`, `snd_ReadAhead`, `snd_RetailSpatial` |
 | [Replays and saves](switches-replays-and-saves.md) | `replay_KeyframeEvery`, `replay_KeyframeMaxMB`, `replay_KeyframeQuietDisk`, `replay_PrepareKeyframes` ... |

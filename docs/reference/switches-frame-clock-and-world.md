@@ -6,6 +6,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 
 | Switch | What it does |
 |---|---|
+| `wld_BeatAhead` | The particles that a game tick brings are sorted by texture and packed for the graphics card by a thread of their own, as soon as the simulation has made the tick, and freed there after the frame took it<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `wld_EarlyCommandLineSession` | A `/map` (or `/scenario`) or `/replay` launch begins its session, and the session's load, right after `userInit.lua` and the profile (`CScApp::Init`) instead of after the app's first frame, so the rules and the map load ...<br><sub>Default: 1 · At start: `/noearlysession` sets 0 (as does `wld_EarlyCommandLineSession=0` in `/con`) · Applies: startup</sub> |
 | `wld_FrameClock` | Replays and single player: game clock from the mean frame time (0: the original median, 2: each frame's own time)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `wld_FrameClockNetwork` | Network sessions: 1 applies `wld_FrameClock`, 0 keeps the original median frame time<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |

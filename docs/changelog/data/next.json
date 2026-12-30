@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "0a5e5ec3d6849010c2824c0d40a65812b95dc2ab",
+  "commit": "54d7a38c3f555e836d4092536b8d735f66b85b34",
   "areas": [
     {
       "name": "Speed",
@@ -339,6 +339,13 @@
           "text": "Standard ambient occlusion takes the graphics card less time, with the same picture while nothing moves.",
           "commits": [
             "c8c9b1d8e"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Fights run a little smoother: new explosions and smoke no longer hold up a frame.",
+          "commits": [
+            "5f4839b3c"
           ]
         }
       ]
@@ -917,6 +924,13 @@
           "text": "Target frame rate reacts at once when a battle comes into view, not after two seconds",
           "commits": [
             "352313880"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "With temporal anti-aliasing, a 3D resolution below 100 % looks nearly as sharp as full size.",
+          "commits": [
+            "54d7a38c3"
           ]
         }
       ]
