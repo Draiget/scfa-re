@@ -116,6 +116,21 @@ namespace moho
     return mMaxParticles;
   }
 
+  std::unique_ptr<ParticleBuffer> ParticleBuffer::MakeSibling() const
+  {
+    auto buffer = std::make_unique<ParticleBuffer>();
+    buffer->mMaxParticles = mMaxParticles;
+    // Allocate before adding the buffer to the pool. Keep both CPU and GPU instance data private.
+    buffer->mInstances = std::make_unique_for_overwrite<Instanced[]>(static_cast<std::size_t>(mMaxParticles));
+    if (mInitialized) {
+      buffer->mVertexFormat = mVertexFormat;
+      buffer->mQuadVertexBuffer = mQuadVertexBuffer;
+      buffer->mQuadIndexBuffer = mQuadIndexBuffer;
+      buffer->mInitialized = true;
+    }
+    return buffer;
+  }
+
   /**
    * Ensures particle GPU resources exist, then returns the memory of `count` instances from the start: a new fill.
    */

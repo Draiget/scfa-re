@@ -84,8 +84,9 @@ namespace moho
   class CWorldParticles
   {
   public:
-    // The gather buffer can cover at most one copy of the large particle pool.
+    // The default starts at FAF's size. Bound both its growth and one gathered copy of the live instances.
     static constexpr int kLargePooledParticleBufferCount = 4096;
+    static constexpr int kMaxPooledParticleBufferCount = 4 * kLargePooledParticleBufferCount;
     static constexpr int kParticleBufferCapacity = 200;
 
     /**
@@ -107,8 +108,8 @@ namespace moho
     void Init();
 
     /**
-     * Pops the next free particle buffer from `mAvailableParticleBuffers`, or
-     * returns `nullptr` when the pool is empty.
+     * Takes a free buffer, growing an exhausted default pool one buffer at a time.
+     * Returns nullptr at the limit or if growth fails.
      */
     [[nodiscard]] ParticleBuffer* AcquireParticleBuffer();
 

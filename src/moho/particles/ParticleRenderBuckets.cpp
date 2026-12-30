@@ -815,7 +815,7 @@ namespace moho
       static constexpr std::uint32_t kSmallest = 0x10000U;
       static constexpr std::uint32_t kNormal = 0x40000U;
       static constexpr std::uint32_t kLargest =
-        CWorldParticles::kLargePooledParticleBufferCount * CWorldParticles::kParticleBufferCapacity;
+        CWorldParticles::kMaxPooledParticleBufferCount * CWorldParticles::kParticleBufferCapacity;
       static constexpr std::uint32_t kStride = sizeof(ParticleBuffer::Instanced);
       static constexpr std::uint32_t kFirstPause = 64U;     // gathers between a failure and the next try
       static constexpr std::uint32_t kLongestPause = 4096U; // where the pause stops doubling
