@@ -403,7 +403,7 @@ namespace fa
     }
     // sim_KnownMathAnswers: most angles of a game are in range already. The dividend is the remainder, and nothing is
     // divided.
-    if (gKnownMathAnswers && std::fabs(x) < std::fabs(y)) {
+    if (gKnownMathAnswers && platform::Abs(x) < platform::Abs(y)) {
       return x;
     }
 #if SCFA_X87_KERNELS // sim_FmaMath
@@ -1113,7 +1113,7 @@ namespace fa
     // sim_KnownMathAnswers: equal operands have the quotient 1, whose logarithm fyl2x gives as +0, and the product is
     // a zero with the scale's sign.
     if (gKnownMathAnswers && x87::known::LogarithmIsZero(numerator, denominator, scale)) {
-      return std::copysign(0.0f, scale);
+      return platform::CopySign(0.0f, scale);
     }
 #if SCFA_ARCH_X86
     float result;

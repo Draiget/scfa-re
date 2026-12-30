@@ -5,6 +5,7 @@
 #pragma once
 
 #include "legacy/math/X87Soft.h"
+#include "platform/NanSign.h"
 
 // GUARDED(speed): a caller of these helpers calls the software routine itself.
 //   Why: X87Math.cpp and the C names of X87Routines.h would put two calls between them, for code the
@@ -36,7 +37,7 @@ namespace fa
   {
     // sim_KnownMathAnswers: most angles of a game are in range already. The dividend is the remainder, and nothing is
     // divided. A zero dividend has answers of its own.
-    if (gKnownMathAnswers && std::fabs(x) < std::fabs(y) && x != 0.0) {
+    if (gKnownMathAnswers && platform::Abs(x) < platform::Abs(y) && x != 0.0) {
       return x;
     }
     double remainder;
