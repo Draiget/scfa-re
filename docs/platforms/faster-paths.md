@@ -28,7 +28,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_AnimRestCache` | [`CAniSkel.cpp`](../../src/moho/animation/CAniSkel.cpp) 1, [`CAnimationManipulator.cpp`](../../src/moho/animation/CAnimationManipulator.cpp) 1 | games only |
 | `sim_AnimRestCacheCheck` | [`CAnimationManipulator.cpp`](../../src/moho/animation/CAnimationManipulator.cpp) 1 | games only |
 | `sim_BlipBusyHint` | [`ReconBlip.cpp`](../../src/moho/sim/ReconBlip.cpp) 2, [`ReconBlip.h`](../../src/moho/sim/ReconBlip.h) 1 | games only |
-| `sim_BlipHotFlags` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 1, [`ReconBlip.cpp`](../../src/moho/sim/ReconBlip.cpp) 4, [`ReconBlip.h`](../../src/moho/sim/ReconBlip.h) 1 | games only |
+| `sim_BlipHotFlags` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 2, [`ReconBlip.cpp`](../../src/moho/sim/ReconBlip.cpp) 5, [`ReconBlip.h`](../../src/moho/sim/ReconBlip.h) 1, [`UnitStats.inl`](../../src/moho/unit/core/UnitStats.inl) 1 | games only |
 | `sim_BlipPoseHint` | [`ReconBlip.cpp`](../../src/moho/sim/ReconBlip.cpp) 1, [`ReconBlip.h`](../../src/moho/sim/ReconBlip.h) 4 | games only |
 | `sim_BlipRefreshShadow` | [`ReconBlip.cpp`](../../src/moho/sim/ReconBlip.cpp) 2, [`ReconBlip.h`](../../src/moho/sim/ReconBlip.h) 1 | games only |
 | `sim_BusyAttachHint` | [`UnitMotionTick.cpp`](../../src/moho/unit/core/UnitMotionTick.cpp) 2 | games only |

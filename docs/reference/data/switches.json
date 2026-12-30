@@ -1667,7 +1667,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: a recon blip keeps its fake flag and whether its unit name is empty next to its source link, so the recon checks read no other line for them; the refresh skips the server's underlay path copy (two ids) when there are no paths"
+   "text": "64-bit: a recon blip keeps its fake flag and whether it holds its unit's name as it is now next to its source link, so the recon checks read no other line for them; the refresh skips the server's underlay path copy (two ids) when there are no paths"
   },
   {
    "names": [
