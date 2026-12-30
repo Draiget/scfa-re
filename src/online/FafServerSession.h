@@ -142,6 +142,11 @@ namespace scfa::online
     /** Signs in on a thread of its own; GetState says how it goes. */
     void Connect(TokenSource tokens);
     void Disconnect();
+    /**
+     * Stops the active connection without blocking on DNS/handshake, clears all cached lobby state and queued
+     * messages, and resets state to Disconnected. Any superseded worker thread is joined at shutdown.
+     */
+    void DisconnectAndClear();
 
     [[nodiscard]] State GetState() const noexcept
     {
@@ -210,18 +215,33 @@ namespace scfa::online
     void EndGame();
 
   private:
-    void Run(TokenSource tokens);
-    void Handle(const JsonNode& message, const std::string& token);
-    void Fail(std::string why);
+    struct RunState
+    {
+      std::atomic<bool> stop{false};
+      std::atomic<bool> done{false};
+      bool authSent = false; ///< the reader thread's own
+      platform::http::WebSocket socket;
+      std::thread thread;
+    };
+
+    void Run(const std::shared_ptr<RunState>& run, TokenSource tokens);
+    void Handle(const std::shared_ptr<RunState>& run, const JsonNode& message, const std::string& token);
+    void Fail(const std::shared_ptr<RunState>& run, std::string why);
     void Log(const std::string& line) const;
-    void SetMessage(std::string text);
+    void SetMessage(const std::shared_ptr<RunState>& run, std::string text);
+    [[nodiscard]] bool IsActive(const std::shared_ptr<RunState>& run) const;
+    [[nodiscard]] std::shared_ptr<RunState> CurrentRun() const;
+    void ClearStateLocked();
+    void RetireRun(std::shared_ptr<RunState> run);
+    void PruneRetiring(bool waitAll);
 
     FafServerSessionSettings mSettings;
     std::function<void(const char*)> mLog;
     std::mutex mGameHandlerLock;
     std::function<void(const JsonNode&)> mGameHandler;
-    platform::http::WebSocket mSocket;
-    std::thread mThread;
+    std::mutex mRetireLock;
+    std::vector<std::shared_ptr<RunState>> mRetiring;
+    std::shared_ptr<RunState> mRun; ///< protected by mLock
     std::atomic<State> mState{State::Disconnected};
     std::atomic<bool> mKicked{false};
     std::atomic<bool> mGameListReady{false};
@@ -229,8 +249,6 @@ namespace scfa::online
     std::atomic<double> mListAt{0.0}; ///< when the last list of games came, on the steady clock
     std::string mRestored;            ///< RestoredGame (mLock)
     std::string mLastNotice; ///< the text of the lobby's last notice, the reason it gives before it closes (mLock)
-    std::atomic<bool> mStop{false};
-    bool mAuthSent = false; ///< the reader thread's own
     /** One send at a time: the reader thread answers ping while the caller hosts or joins. */
     std::mutex mSendLock;
     mutable std::mutex mLock;

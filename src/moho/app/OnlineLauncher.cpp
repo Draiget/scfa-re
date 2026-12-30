@@ -606,6 +606,7 @@ namespace
     std::string partyNote;     ///< the last thing that happened to the party, for the player ("You were removed ...")
     bool battleEnding = false; ///< a match waits for the launcher's background battle to end (asked once)
     bool lobbyStarted = false;
+    bool lobbyPaused = false; ///< disconnected from FAF's lobby by the player, keeping the sign-in token
     /// A failed lobby connection is tried again at this time (unset: no try planned).
     std::chrono::steady_clock::time_point lobbyRetryAt{};
     /// Failed tries in a row; the wait before the next doubles with each, from 5 s to 80 s.
@@ -2174,16 +2175,22 @@ namespace
     // Beside a signed-in FAF client the game never opens FAF's lobby (ONLINE_Frame): a sign-in by hand says why, not
     // "connecting".
     const bool lobbyKeptByFafClient = s.SignedIn() && !s.lobbyStarted && moho::CFG_FafClientMayBeSignedIn();
-    SetField(L, "lobby", lobbyKeptByFafClient ? "failed" : LobbyStateName(s.lobby.GetState()));
+    SetField(
+      L,
+      "lobby",
+      s.lobbyPaused ? "off" : (lobbyKeptByFafClient ? "failed" : LobbyStateName(s.lobby.GetState()))
+    );
+    SetBool(L, "lobbyPaused", s.lobbyPaused);
     SetField(
       L,
       "lobbyMessage",
-      lobbyKeptByFafClient ? std::string("FAF's client started this game and keeps its lobby session")
-                           : s.lobby.Message()
+      s.lobbyPaused ? std::string()
+                    : (lobbyKeptByFafClient ? std::string("FAF's client started this game and keeps its lobby session")
+                                            : s.lobby.Message())
     );
     SetField(L, "server", CurrentServer().name);
     SetField(L, "serverTitle", CurrentServer().title);
-    SetBool(L, "lobbyKicked", s.lobby.Kicked());
+    SetBool(L, "lobbyKicked", !s.lobbyPaused && s.lobby.Kicked());
     double retryIn = 0;
     if (s.lobbyRetryAt != std::chrono::steady_clock::time_point{}) {
       retryIn = std::max(0.0, std::chrono::duration<double>(s.lobbyRetryAt - std::chrono::steady_clock::now()).count());
@@ -2321,11 +2328,12 @@ namespace
     return 2;
   }
 
-  /** Connects to FAF's lobby again after it failed (its last message stays until the new try reports). */
+  /** Connects to FAF's lobby again after it failed or was paused (its last message stays until the new try reports). */
   void RetryLobby(
     Service& s
   )
   {
+    s.lobbyPaused = false;
     s.lobbyRetryAt = {};
     LogLine("trying FAF's lobby again");
     s.lobby.Connect(s.Tokens());
@@ -2564,12 +2572,61 @@ namespace
   )
   {
     Service& s = TheService();
-    const bool retry = s.lobbyStarted && s.lobby.GetState() == FafServerSession::State::Failed;
+    const bool idle = s.match == MatchState::Idle || s.match == MatchState::Failed;
+    if (!idle || !s.SignedIn() || moho::CFG_FafClientMayBeSignedIn()) {
+      lua_pushboolean(L, 0);
+      return 1;
+    }
+    if (s.lobbyPaused && !s.lobbyStarted) {
+      // Let ONLINE_Frame bring up the lobby and control/room services together.
+      s.lobbyPaused = false;
+      s.lobbyFailures = 0;
+      s.lobbyRetryAt = {};
+      lua_pushboolean(L, 1);
+      return 1;
+    }
+    const auto state = s.lobby.GetState();
+    const bool retry = s.lobbyStarted &&
+      (s.lobbyPaused || state == FafServerSession::State::Failed || state == FafServerSession::State::Disconnected);
     if (retry) {
+      s.lobbyFailures = 0;
       RetryLobby(s);
     }
     lua_pushboolean(L, retry ? 1 : 0);
     return 1;
+  }
+
+  /** ok, why = FafOnline_DisconnectLobby(): closes FAF's lobby socket while keeping the sign-in token. */
+  int DisconnectLobbyBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    if (!s.SignedIn()) {
+      lua_pushboolean(L, 0);
+      lua_pushstring(L, "not signed in");
+      return 2;
+    }
+    if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
+      lua_pushboolean(L, 0);
+      lua_pushstring(L, "a match is running");
+      return 2;
+    }
+    s.lobbyPaused = true;
+    s.lobbyRetryAt = {};
+    s.lobbyFailures = 0;
+    s.lobby.DisconnectAndClear();
+    s.askedQueues = false;
+    s.ClearPlayers();
+    s.searching.clear();
+    s.matchmaking = "idle";
+    s.partyOwner.clear();
+    s.partyMembers.clear();
+    s.partyInvites.clear();
+    LogLine("disconnected from FAF's lobby by the player (token kept)");
+    lua_pushboolean(L, 1);
+    lua_pushnil(L);
+    return 2;
   }
 
   /**
@@ -3179,7 +3236,8 @@ namespace
     lua_State* const L
   )
   {
-    lua_pushboolean(L, TheService().lobby.GameListReady() ? 1 : 0);
+    const auto& service = TheService();
+    lua_pushboolean(L, !service.lobbyPaused && service.lobby.GameListReady() ? 1 : 0);
     return 1;
   }
 
@@ -3192,6 +3250,20 @@ namespace
   {
     auto& service = TheService();
     const bool openOnly = lua_gettop(L) >= 1 && lua_isstring(L, 1) && std::string_view(lua_tostring(L, 1)) == "open";
+    if (service.lobbyPaused) {
+      if (openOnly) {
+        if (lua_gettop(L) >= 2 && lua_isstring(L, 2) && std::string_view(lua_tostring(L, 2)) == "paused") {
+          lua_pushnil(L);
+          lua_pushstring(L, "paused");
+          return 2;
+        }
+        lua_newtable(L);
+        lua_pushstring(L, "paused");
+        return 2;
+      }
+      lua_newtable(L);
+      return 1;
+    }
     std::string revision;
     if (openOnly) {
       revision = std::to_string(service.lobby.OpenGamesRevision()) + "/" + std::to_string(service.openPlayerRevision) +
@@ -5848,7 +5920,15 @@ namespace
       &Binding<&RetryLobbyBody>,
       nullptr,
       "<global>",
-      "bool FafOnline_RetryLobby() - connects to FAF's lobby again now, when the connection failed."
+      "bool FafOnline_RetryLobby() - connects to FAF's lobby again now, when the connection failed or was disconnected."
+    );
+    static CScrLuaBinder disconnectLobby(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_DisconnectLobby",
+      &Binding<&DisconnectLobbyBody>,
+      nullptr,
+      "<global>",
+      "bool, string FafOnline_DisconnectLobby() - disconnects from FAF's lobby while keeping the sign-in token."
     );
     static CScrLuaBinder matchProblem(
       moho::SCR_UserLuaInitSet(),
@@ -6766,7 +6846,7 @@ void moho::ONLINE_Frame()
   }
   // Signed in: into FAF's lobby and our control services' event streams; signed out: out of them.
   // Not beside a signed-in FAF client: its lobby session is on the same account, and a second one would end it.
-  if (s.SignedIn() && !s.lobbyStarted && !moho::CFG_FafClientMayBeSignedIn()) {
+  if (s.SignedIn() && !s.lobbyStarted && !s.lobbyPaused && !moho::CFG_FafClientMayBeSignedIn()) {
     s.lobby.Connect(s.Tokens());
     s.lobbyStarted = true;
     // Our master server by the name that suits the way to FAF's server. Until it answers once it stays out of sight.
@@ -6789,9 +6869,10 @@ void moho::ONLINE_Frame()
       LogLine(("room server " + address + ": following its rooms").c_str());
     }
 #endif
-  } else if (!s.SignedIn() && s.auth.GetState() == FafAuth::State::LoggedOut && s.lobbyStarted) {
+  } else if (!s.SignedIn() && s.auth.GetState() == FafAuth::State::LoggedOut && (s.lobbyStarted || s.lobbyPaused)) {
     s.lobby.Disconnect();
     s.lobbyStarted = false;
+    s.lobbyPaused = false;
     s.lobbyRetryAt = {};
     s.lobbyFailures = 0;
 #if SCFA_SERVER_MODE
@@ -6810,7 +6891,7 @@ void moho::ONLINE_Frame()
   if (
     // A kick (the same account signed in elsewhere) waits for the player's Try again: connecting at once would sign
     // the other session out in turn.
-    s.lobbyStarted && s.lobby.GetState() == FafServerSession::State::Failed && !s.lobby.Kicked() &&
+    s.lobbyStarted && !s.lobbyPaused && s.lobby.GetState() == FafServerSession::State::Failed && !s.lobby.Kicked() &&
     (s.match == MatchState::Idle || s.match == MatchState::Failed)
   ) {
     const auto now = std::chrono::steady_clock::now();

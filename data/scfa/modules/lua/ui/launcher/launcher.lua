@@ -1427,7 +1427,7 @@ end
 -- native ready flag. A received list can be empty, or every game can be filtered out.
 local function PendingGameList(status)
     local ready = rawget(_G, 'FafOnline_GameListReady')
-    if ready and (status.signIn == 'working' or
+    if ready and not status.lobbyPaused and (status.signIn == 'working' or
         (status.signIn == 'signedin' and status.lobby ~= 'failed' and not ready())) then
         return ready
     end
@@ -1544,8 +1544,8 @@ local function RefreshOnline(launcher)
     launcher.me = Widgets.PlayerFacts(status.login)
     launcher.me.login = status.login
 
-    if showStarted then launcher.openGames = nil end
-    local listed = showStarted and FafOnline_Games() or GameCards.OpenGames(launcher)
+    if showStarted or status.lobbyPaused then launcher.openGames = nil end
+    local listed = status.lobbyPaused and {} or (showStarted and FafOnline_Games() or GameCards.OpenGames(launcher))
     local all = {}
     for _, game in listed do
         game.source = 'faf'
@@ -1638,8 +1638,11 @@ local function RefreshOnline(launcher)
     local empty = ''
     local filteredOut = false
     -- FAF's lobby not there yet: the games are still on their way, whatever the filters say.
-    local loading = status.lobby == 'connecting' or status.lobby == 'off' or launcher.gameListPoll ~= nil
-    if loading and table.getn(items) == 0 then
+    local loading = not status.lobbyPaused and
+        (status.lobby == 'connecting' or status.lobby == 'off' or launcher.gameListPoll ~= nil)
+    if status.lobbyPaused and table.getn(items) == 0 then
+        empty = T('Disconnected from the FAF lobby. Press Reconnect to go back online.')
+    elseif loading and table.getn(items) == 0 then
         empty = status.lobby == 'off' and T('Connecting to the FAF lobby...') or T('Loading games from the FAF lobby...')
     elseif status.lobby == 'failed' and table.getn(items) == 0 then
         -- The engine's message starts with its own "the lobby: ".
@@ -1670,7 +1673,8 @@ local function RefreshOnline(launcher)
     Theme.SetVisible(view.clearFilters, filteredOut)
     Theme.SetVisible(view.emptyBox, filteredOut)
     Theme.SetVisible(view.loader, loading and table.getn(items) == 0)
-    Theme.SetVisible(view.retryLobby, status.lobby == 'failed' and table.getn(items) == 0 and
+    view.retryLobby:SetLabel(status.lobbyPaused and T('Reconnect now') or T('Try again'))
+    Theme.SetVisible(view.retryLobby, (status.lobby == 'failed' or status.lobbyPaused) and table.getn(items) == 0 and
         rawget(_G, 'FafOnline_RetryLobby') ~= nil)
 
     local footer
@@ -1712,6 +1716,9 @@ local function RefreshOnline(launcher)
     elseif loading then
         footer = T('Connecting to the FAF lobby. Host game unlocks once it answers.')
         footerColor = C.accent
+    elseif status.lobbyPaused then
+        footer = T('Disconnected from the FAF lobby.')
+        footerColor = C.warn
     elseif selected and not wide then
         local why = WhyNotJoinable(selected, status)
         footer = why or T('%s on %s, hosted by %s', selected.title, MapTitle(selected.map), selected.host)
@@ -4491,9 +4498,61 @@ function Launcher:ShowProfile(login)
     end
 end
 
+--- Disconnects from FAF's lobby without signing out (keeps the OAuth token for quick reconnect).
+function Launcher:DisconnectLobby()
+    if not rawget(_G, 'FafOnline_DisconnectLobby') then
+        return
+    end
+    local ok, why = FafOnline_DisconnectLobby()
+    if not ok then
+        Message(self.root, T('Disconnect from FAF lobby'), T('Could not disconnect: %s.', EngineSays(why)))
+        return
+    end
+    self.openGames = nil
+    self.lastStatus = FafOnline_Status()
+    self:Refresh()
+end
+
+--- Reconnects to FAF's lobby using the saved sign-in token.
+function Launcher:ReconnectLobby()
+    if not rawget(_G, 'FafOnline_RetryLobby') then
+        return
+    end
+    local ok = FafOnline_RetryLobby()
+    if not ok then
+        Message(self.root, T('Reconnect to FAF lobby'), T('Could not reconnect right now.'))
+        return
+    end
+    self.openGames = nil
+    self.lastStatus = FafOnline_Status()
+    self:Refresh()
+end
+
+--- Lobby connection actions shared by the profile menu and the bottom-right FAF status menu.
+local function LobbyConnectionItems(status, hosted, startWithLine)
+    local items = {}
+    if not status or status.signIn ~= 'signedin' then
+        return items
+    end
+    local idle = not hosted and (status.match == 'idle' or status.match == 'failed')
+    local line = startWithLine
+    if idle and rawget(_G, 'FafOnline_RetryLobby') and
+        (status.lobby == 'failed' or status.lobby == 'off' or status.lobbyPaused) then
+        table.insert(items, { T('Reconnect to FAF lobby'), glyph = 'refresh', key = 'lobby:reconnect',
+            color = C.accent, line = line })
+        line = false
+    end
+    if idle and rawget(_G, 'FafOnline_DisconnectLobby') and not status.lobbyPaused and
+        (status.lobby == 'signedin' or status.lobby == 'connecting' or status.lobby == 'failed') then
+        table.insert(items, { T('Disconnect from FAF lobby'), glyph = 'power', key = 'lobby:disconnect',
+            color = C.warn, line = line })
+    end
+    return items
+end
+
 --- The account menu's items: the player's own FAF profile, FAF's servers and the ways to the one played on, each game
---- profile to switch to (what is in use ticked), FAF's profile manager, and signing out. Also the index of the profile
---- in use.
+--- profile to switch to (what is in use ticked), FAF's profile manager, lobby connect/disconnect, and signing out.
+--- Also the index of the profile in use.
 function Launcher:ProfileMenuItems()
     local items = {}
     local status = self.lastStatus or {}
@@ -4511,11 +4570,16 @@ function Launcher:ProfileMenuItems()
             chosen = index == current, line = index == 1 })
     end
     table.insert(items, { T('Manage profiles...'), glyph = 'settings', key = 'manage' })
+    local needLine = true
+    for _, item in LobbyConnectionItems(status, self.hosted, needLine) do
+        table.insert(items, item)
+        needLine = false
+    end
     -- Signing out (#596): "another account" also signs the browser out of FAF, else FAF's page approves the account
     -- the browser still remembers. Offered while a sign-in is under way too (a refresh, a browser approval left open),
     -- so a player stuck on the wrong account can leave it; FafOnline_SignOut forgets the sign-in in any state.
     if status.signIn and status.signIn ~= 'signedout' and rawget(_G, 'FafOnline_SignOut') then
-        table.insert(items, { T('Switch account'), glyph = 'refresh', key = 'switchAccount', line = true })
+        table.insert(items, { T('Switch account'), glyph = 'refresh', key = 'switchAccount', line = needLine })
         table.insert(items, { T('Sign out'), glyph = 'logout', key = 'signOut', color = C.warn })
     end
     return items, current
@@ -4529,6 +4593,10 @@ function Launcher:ProfileMenu(anchor)
     return Widgets.Dropdown(anchor, items, function(item)
         if item.key == 'faf' then
             launcher:ShowProfile(status.login)
+        elseif item.key == 'lobby:reconnect' then
+            launcher:ReconnectLobby()
+        elseif item.key == 'lobby:disconnect' then
+            launcher:DisconnectLobby()
         elseif item.key == 'signOut' or item.key == 'switchAccount' then
             launcher:SignOut(item.key == 'switchAccount')
         elseif type(item.key) == 'string' and string.sub(item.key, 1, 7) == 'server:' then
@@ -6254,10 +6322,20 @@ local function BuildStatusBar(launcher, body)
         status.serverArea = area
         status.OpenServers = function(self)
             local current = launcher:ServerName()
-            return Widgets.Dropdown(area, ServerItems(current), function(item)
-                local name = string.sub(item.key, 8) -- after 'server:'
-                if name ~= current then
-                    launcher:SetServer(name)
+            local items = ServerItems(current)
+            for _, entry in LobbyConnectionItems(launcher.lastStatus, launcher.hosted, true) do
+                table.insert(items, entry)
+            end
+            return Widgets.Dropdown(area, items, function(item)
+                if item.key == 'lobby:reconnect' then
+                    launcher:ReconnectLobby()
+                elseif item.key == 'lobby:disconnect' then
+                    launcher:DisconnectLobby()
+                else
+                    local name = string.sub(item.key, 8) -- after 'server:'
+                    if name ~= current then
+                        launcher:SetServer(name)
+                    end
                 end
             end, { width = 280 })
         end
