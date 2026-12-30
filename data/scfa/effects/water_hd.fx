@@ -398,6 +398,12 @@ float4 WaterHdPS( VS_OUTPUT inV,
         const float excess = max(sunIntensity - knee, 0.0);
         sunIntensity -= excess * excess / (knee + excess);
     }
+#ifdef SCFA_WATER_LIGHTS
+    // Where a ridge or a shore wall stands before the sun there is no glint, as on FAF's own water.
+    WATER_HD_BRANCH if (sunIntensity > 0.0) {
+        sunIntensity *= DynFieldSun(worldPos);
+    }
+#endif
     water += SunColor * (sunIntensity * sunVisible * shoreReflection * lerp(WaterHdShoreSun, 1.0, openWater));
 
     // FAF's crest foam.
