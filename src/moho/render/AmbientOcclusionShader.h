@@ -36,6 +36,9 @@
 // `SCFA_AO_EVERY_OTHER` (`ren_AoEveryOther`, AoEveryOther.h) adds `AoEveryOtherCS`, `AoCS` for two points at a time: it
 // works out one, and takes the other from the last frame where that one shows the same surface.
 //
+// `SCFA_AO_OPEN_TILES` (`ren_AoOpenTiles`, AoOpenTiles.h): `AoCS` and `AoEveryOtherCS` also mark the parts of the view
+// that a point with less than all of the light reaches, and `AoTilesVS` draws those alone, with either composite.
+//
 // Positions are rebuilt in world space from the camera's inverse view-projection.
 // The scene depth is the depth target bound when the dispatch runs
 // (`GpuBindings::readBoundDepth`), at t6; on Vulkan that is binding 10.
@@ -48,7 +51,7 @@ cbuffer AoConstants : register(b0)
     row_major float4x4 InverseViewProjection; // without the camera's position: world = p.xyz / p.w + Eye.xyz (EyeRelative.h)
     float4 ViewRect;   // origin and size of the view, in target pixels
     float4 BufferSize; // samples across and down, then their reciprocals
-    float4 Eye;        // camera position (w unused)
+    float4 Eye;        // camera position, then the number this draw's marks have (AoOpenTiles.h), 0 without marks
     float Radius;      // world units
     float Intensity;
     float ProjScale;   // samples per world unit at distance 1
@@ -451,11 +454,47 @@ float TerrainShadowFactor(float3 world, float distance)
 static int gKeepAt = -1; // where in KeptPoints the point being worked out goes, -1 nowhere
 #endif
 
+#ifdef SCFA_AO_OPEN_TILES
+static uint2 gPoint = uint2(0u, 0u); // the point being worked out
+
+// Marks across and down: one for 4x4 points, which are 8x8 pixels.
+uint2 AoMarks()
+{
+    return (uint2(BufferSize.xy) + 3u) >> 2;
+}
+
+// Where a mark lies: behind the points and the distances of their pixels.
+uint MarkPlace(uint2 mark)
+{
+    return (uint)BufferSize.x * (uint)BufferSize.y * 3u + mark.y * AoMarks().x + mark.x;
+}
+
+// Marks what the point `id` darkens. All sixteen terms of any other pixel are 1, and so is what it would be multiplied
+// with. Threads that write the same mark write the same number, and one that is left from an earlier draw has another.
+void MarkReached(uint2 id, float light)
+{
+    [branch]
+    if (asuint(light) != 0x3F800000u) { // anything but 1
+        // A block of 2x2 pixels takes the points from the one before its own to the second one after it.
+        const uint2 low = uint2(max(int2(id) - 2, 0)) >> 2;
+        const uint2 high = min(id + 1u, uint2(BufferSize.xy) - 1u) >> 2;
+        const float2 mark = float2(Eye.w, 0.0);
+        AoTerms[MarkPlace(low)] = mark;
+        AoTerms[MarkPlace(uint2(high.x, low.y))] = mark;
+        AoTerms[MarkPlace(uint2(low.x, high.y))] = mark;
+        AoTerms[MarkPlace(high)] = mark;
+    }
+}
+#endif
+
 #ifndef SCFA_RAY_POINTS
 // Every value the kernel works out passes here: what the next frame takes over is this frame's own work.
 void StorePoint(uint index, float2 term)
 {
     AoTerms[index] = term;
+#ifdef SCFA_AO_OPEN_TILES
+    MarkReached(gPoint, term.x);
+#endif
 #ifdef SCFA_AO_EVERY_OTHER
     if (gKeepAt >= 0) {
         KeptPoints[gKeepAt] = term;
@@ -518,6 +557,9 @@ void AoCS(uint3 id : SV_DispatchThreadID)
         return;
     }
     const uint index = id.y * (uint)BufferSize.x + id.x;
+#ifdef SCFA_AO_OPEN_TILES
+    gPoint = id.xy;
+#endif
 #ifdef SCFA_RAY_POINTS
     const int2 pixel = int2(ViewRect.xy) + RayPointPixel(int2(id.xy), RayGrid, int2(ViewRect.zw));
     StoreDepths(id.xy, index);
@@ -791,6 +833,9 @@ bool TakeOver(uint2 id)
         return false;
     }
     AoTerms[index] = float2(light, around.x); // not into KeptPoints: nothing is taken over twice
+#ifdef SCFA_AO_OPEN_TILES
+    MarkReached(id, light);
+#endif
     return true;
 }
 
@@ -849,6 +894,41 @@ float4 AoCompositeVS(uint vertexId : SV_VertexID) : SV_Position
     const float2 corner = float2((vertexId << 1) & 2, vertexId & 2);
     return float4(corner * float2(2.0, -2.0) + float2(-1.0, 1.0), 0.0, 1.0);
 }
+
+#ifdef SCFA_AO_OPEN_TILES
+// Six vertices for each tile of 2x2 marks: the rectangle round its marked parts, or off the screen without one. Its
+// edges lie on whole marks, so the tiles share no pixel and cut no block of 2x2 pixels.
+float4 AoTilesVS(uint vertexId : SV_VertexID) : SV_Position
+{
+    static const uint2 kCorners[6] = {uint2(0, 0), uint2(1, 0), uint2(0, 1), uint2(0, 1), uint2(1, 0), uint2(1, 1)};
+    const uint2 marks = AoMarks();
+    const uint across = (marks.x + 1u) >> 1;
+    const uint tile = vertexId / 6u;
+    const uint2 first = uint2(tile % across, tile / across) * 2u;
+    uint2 low = uint2(2u, 2u);
+    uint2 high = uint2(0u, 0u);
+    [unroll]
+    for (uint i = 0; i < 4; ++i) {
+        const uint2 part = uint2(i & 1u, i >> 1);
+        if (all(first + part < marks)) {
+            if (AoInput[MarkPlace(first + part)].x == Eye.w) {
+                low = min(low, part);
+                high = max(high, part + 1u);
+            }
+        }
+    }
+    float4 position = float4(2.0, 2.0, 2.0, 1.0);
+    if (high.x != 0u) {
+        const uint2 corner = kCorners[vertexId % 6u];
+        const float2 edge = float2((first + low + corner * (high - low)) * 8u);
+        // A quarter of a pixel before the pixels that begin there: clear of their centres with the viewport where it is
+        // and half a pixel further, as the engine has it.
+        const float2 at = (min(edge, ViewRect.zw) - 0.25) / ViewRect.zw;
+        position = float4(at * float2(2.0, -2.0) + float2(-1.0, 1.0), 0.0, 1.0);
+    }
+    return position;
+}
+#endif
 
 #ifdef SCFA_RAY_POINTS
 // The points around the pixel, those on its own surface alone where there are any (RayPointWeight).

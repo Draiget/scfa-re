@@ -5,7 +5,7 @@
 // compared. ren_SkySimRows, ren_CloudsSkipEmpty, ren_CloudsQuads, ren_AtmospherePack, ren_AtmosphereQuads,
 // ren_AtmosphereSunTiles, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles, ren_WeatherSurfaceTiles,
 // ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_GrassFrameDirect,
-// ren_ShadingRate, ren_FxaaQuads, ren_AoEveryOther, and what ren_AoProbe measures with.
+// ren_ShadingRate, ren_FxaaQuads, ren_AoEveryOther, ren_AoOpenTiles, and what ren_AoProbe measures with.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -35,6 +35,7 @@
 
 #include "moho/render/AmbientOcclusionShader.h"
 #include "moho/render/AoEveryOther.h"
+#include "moho/render/AoOpenTiles.h"
 #include "moho/render/AtmosphereShader.h"
 #include "moho/render/GrassCoverBounds.h"
 #include "moho/render/GrassCoverShader.h"
@@ -93,6 +94,7 @@ namespace
     int left = kLeft; // the view's place in the target
     int top = kTop;
     UINT vertices = 3U; // of a draw
+    float shift = 0.0f; // of its viewport to the right and down: half a pixel in the engine
   };
 
   class Gpu
@@ -266,8 +268,8 @@ namespace
       context->OMSetRenderTargets(1, targetWrite.GetAddressOf(), nullptr);
       context->OMSetBlendState(blendState.Get(), nullptr, 0xFFFFFFFFU);
       const D3D11_VIEWPORT viewport{
-        static_cast<float>(bindings.left + firstColumn),
-        static_cast<float>(bindings.top + firstRow),
+        static_cast<float>(bindings.left + firstColumn) + bindings.shift,
+        static_cast<float>(bindings.top + firstRow) + bindings.shift,
         static_cast<float>(endColumn - firstColumn),
         static_cast<float>(endRow - firstRow),
         0.0f,
@@ -3757,11 +3759,39 @@ namespace
     moho::AoView view;
     std::vector<float> depth;
     std::vector<float> constants; // AoConstants of AmbientOcclusionRenderer.cpp
+    int across = kPointsAcross;
+    int down = kPointsDown;
+
+    [[nodiscard]] std::size_t Points() const
+    {
+      return static_cast<std::size_t>(across) * static_cast<std::size_t>(down);
+    }
+
+    /** The constants of a draw whose marks have this number (ren_AoOpenTiles), 0 for none. */
+    [[nodiscard]] std::vector<float> Marked(
+      const float mark
+    ) const
+    {
+      std::vector<float> marked = constants;
+      marked[27] = mark;
+      return marked;
+    }
+
+    /** The elements the terms take, with the marks where there are any. */
+    [[nodiscard]] std::size_t Elements(
+      const float mark
+    ) const
+    {
+      const std::uint32_t marks =
+        moho::AoMarkElements(static_cast<std::uint32_t>(across), static_cast<std::uint32_t>(down));
+      return Points() * 3U + (mark > 0.0f ? marks : 0U);
+    }
   };
 
   [[nodiscard]] OcclusionScene MakeOcclusionScene(
     const float eyeX,
-    const float boxX
+    const float boxX,
+    const PostView& place = {kLeft, kTop, kWidth, kHeight}
   )
   {
     using namespace DirectX;
@@ -3769,19 +3799,24 @@ namespace
     const std::array<float, 3> eye{eyeX, 30.0f, 470.0f};
     const XMVECTOR forward = XMVector3Normalize(XMVectorSet(0.0f, -0.45f, 1.0f, 0.0f));
     const XMVECTOR up = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
-    const XMMATRIX projection = XMMatrixPerspectiveFovLH(0.9f, static_cast<float>(kWidth) / kHeight, 1.0f, 2000.0f);
+    const XMMATRIX projection =
+      XMMatrixPerspectiveFovLH(0.9f, static_cast<float>(place.width) / static_cast<float>(place.height), 1.0f, 2000.0f);
     const XMMATRIX turned = XMMatrixLookToLH(XMVectorZero(), forward, up) * projection;
     const XMMATRIX inverse = XMMatrixInverse(nullptr, turned);
     const XMMATRIX whole = XMMatrixLookToLH(XMVectorSet(eye[0], eye[1], eye[2], 1.0f), forward, up) * projection;
 
+    const auto width = static_cast<float>(place.width);
+    const auto height = static_cast<float>(place.height);
     OcclusionScene scene;
+    scene.across = (place.width + 1) / 2;
+    scene.down = (place.height + 1) / 2;
     scene.depth.assign(static_cast<std::size_t>(kTargetWidth * kTargetHeight), 1.0f);
     const float low[3] = {boxX, 0.0f, 505.0f};
     const float high[3] = {boxX + 6.0f, 4.0f, 511.0f};
-    for (int y = 0; y < kHeight; ++y) {
-      for (int x = 0; x < kWidth; ++x) {
-        const float ndcX = (static_cast<float>(x) + 0.5f) / kWidth * 2.0f - 1.0f;
-        const float ndcY = 1.0f - (static_cast<float>(y) + 0.5f) / kHeight * 2.0f;
+    for (int y = 0; y < place.height; ++y) {
+      for (int x = 0; x < place.width; ++x) {
+        const float ndcX = (static_cast<float>(x) + 0.5f) / width * 2.0f - 1.0f;
+        const float ndcY = 1.0f - (static_cast<float>(y) + 0.5f) / height * 2.0f;
         XMFLOAT3 ray{};
         XMStoreFloat3(&ray, XMVector3TransformCoord(XMVectorSet(ndcX, ndcY, 1.0f, 1.0f), inverse));
         const float way[3] = {ray.x, ray.y, ray.z};
@@ -3799,13 +3834,13 @@ namespace
           continue; // the sky
         }
         const XMVECTOR at = XMVectorSet(way[0] * along, way[1] * along, way[2] * along, 1.0f);
-        scene.depth[static_cast<std::size_t>((y + kTop) * kTargetWidth + x + kLeft)] =
+        scene.depth[static_cast<std::size_t>((y + place.top) * kTargetWidth + x + place.left)] =
           XMVectorGetZ(XMVector3TransformCoord(at, turned));
       }
     }
 
     scene.view.camera = &sCamera;
-    scene.view.rect = {kLeft, kTop, kWidth, kHeight};
+    scene.view.rect = {place.left, place.top, place.width, place.height};
     scene.view.eye = eye;
     XMStoreFloat3(reinterpret_cast<XMFLOAT3*>(scene.view.forward.data()), forward);
     XMStoreFloat4x4(reinterpret_cast<XMFLOAT4X4*>(scene.view.viewProjection.data()), whole);
@@ -3814,26 +3849,35 @@ namespace
       std::ranges::copy(values, scene.constants.begin() + static_cast<std::ptrdiff_t>(first));
     };
     XMStoreFloat4x4(reinterpret_cast<XMFLOAT4X4*>(scene.constants.data()), inverse);
-    set(16U, {kLeft, kTop, kWidth, kHeight, kPointsAcross, kPointsDown, 1.0f / kPointsAcross, 1.0f / kPointsDown});
-    set(24U, {eye[0], eye[1], eye[2], 0.0f, 2.0f, 1.0f, XMVectorGetY(projection.r[1]) * kHeight * 0.25f, 0.25f});
+    const auto across = static_cast<float>(scene.across);
+    const auto down = static_cast<float>(scene.down);
+    set(16U, {static_cast<float>(place.left), static_cast<float>(place.top), width, height});
+    set(20U, {across, down, 1.0f / across, 1.0f / down});
+    set(24U, {eye[0], eye[1], eye[2], 0.0f, 2.0f, 1.0f, XMVectorGetY(projection.r[1]) * height * 0.25f, 0.25f});
     set(32U, {120.0f, 260.0f, 0.0f, 0.75f});
     std::ranges::copy(scene.view.viewProjection, scene.constants.begin() + 36);
     set(52U, {0.4f, 0.75f, 0.53f, 0.35f, 1.5f, 0.25f, 0.75f, 0.0f}); // the sun, the contact shadow, foliage
     return scene;
   }
 
+  /** The terms of all points. With `mark` the marks too (ren_AoOpenTiles), over what `left` holds. */
   [[nodiscard]] Points EveryPoint(
-    const OcclusionScene& scene
+    const OcclusionScene& scene,
+    const float mark = 0.0f,
+    const Points& left = {}
   )
   {
+    const std::string source =
+      std::string(mark > 0.0f ? "#define SCFA_AO_OPEN_TILES 1\n" : "") + moho::kAmbientOcclusionShaderSource;
     const ComPtr<ID3D11ShaderResourceView> depth =
       TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), scene.depth.data());
-    const Buffer terms = TheGpu().MakeBuffer(8U, kAllPoints * 3U);
+    const Buffer terms =
+      left.empty() ? TheGpu().MakeBuffer(8U, scene.Elements(mark)) : TheGpu().MakeBuffer(8U, left.size(), left.data());
     Bindings bindings;
-    bindings.constants = scene.constants;
+    bindings.constants = scene.Marked(mark);
     bindings.reads[6] = depth.Get();
     bindings.writes[0] = terms.write.Get();
-    TheGpu().Dispatch(moho::kAmbientOcclusionShaderSource, "AoCS", bindings, kPointsAcross, kPointsDown);
+    TheGpu().Dispatch(source, "AoCS", bindings, scene.across, scene.down);
     return TheGpu().Read<DirectX::XMFLOAT2>(terms);
   }
 
@@ -3841,16 +3885,19 @@ namespace
   class EveryOtherFrames
   {
   public:
-    /** The next frame. With `mark`, the light of every point the last one left is kMark. */
+    /** The next frame. With `mark`, the light of every point the last one left is kMark; with `number`, the frame's
+     *  marks have that one (ren_AoOpenTiles). */
     [[nodiscard]] Points Draw(
       const OcclusionScene& scene,
-      const bool mark = false
+      const bool mark = false,
+      const float number = 0.0f
     )
     {
-      const std::string source = std::string("#define SCFA_AO_EVERY_OTHER 1\n") + moho::kAmbientOcclusionShaderSource;
-      const std::uint32_t half = moho::AoHalfAcross(kPointsAcross);
+      const std::string source = std::string(number > 0.0f ? "#define SCFA_AO_OPEN_TILES 1\n" : "") +
+        "#define SCFA_AO_EVERY_OTHER 1\n" + moho::kAmbientOcclusionShaderSource;
+      const std::uint32_t half = moho::AoHalfAcross(static_cast<std::uint32_t>(scene.across));
       mLast = mHistory.Next(scene.view, ++mFrame);
-      const std::size_t kept = static_cast<std::size_t>(half) * kPointsDown;
+      const std::size_t kept = static_cast<std::size_t>(half) * static_cast<std::size_t>(scene.down);
       Points left = mKept[mLast.writes ^ 1U];
       left.resize(kept, {std::numeric_limits<float>::quiet_NaN(), 0.0f});
       if (mark) {
@@ -3860,11 +3907,11 @@ namespace
       }
       const Buffer last = TheGpu().MakeBuffer(8U, kept, left.data());
       const Buffer keep = TheGpu().MakeBuffer(8U, kept);
-      const Buffer terms = TheGpu().MakeBuffer(8U, kAllPoints * 3U);
+      const Buffer terms = TheGpu().MakeBuffer(8U, scene.Elements(number));
       const ComPtr<ID3D11ShaderResourceView> depth =
         TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), scene.depth.data());
       Bindings bindings;
-      bindings.constants = scene.constants;
+      bindings.constants = scene.Marked(number);
       std::ranges::copy(mLast.lastFromHere, bindings.constants.begin() + 148);
       std::ranges::copy(mLast.step, bindings.constants.begin() + 164);
       bindings.constants[167] = mLast.takesOver ? 1.0f : 0.0f;
@@ -3873,7 +3920,7 @@ namespace
       bindings.reads[6] = depth.Get();
       bindings.writes[0] = terms.write.Get();
       bindings.writes[1] = keep.write.Get();
-      TheGpu().Dispatch(source, "AoEveryOtherCS", bindings, static_cast<int>(half), kPointsDown);
+      TheGpu().Dispatch(source, "AoEveryOtherCS", bindings, static_cast<int>(half), scene.down);
       mKept[mLast.writes] = TheGpu().Read<DirectX::XMFLOAT2>(keep);
       return TheGpu().Read<DirectX::XMFLOAT2>(terms);
     }
@@ -4053,6 +4100,185 @@ TEST(
       );
       EXPECT_GT(taken * 100U, others * 85U);
       EXPECT_LT(apart / static_cast<double>(others), 0.01);
+    }
+  }
+}
+
+// ren_AoOpenTiles: the occlusion's blur over the parts of the view that the kernel marked, against the same blur over
+// all of it.
+namespace
+{
+  /** The picture's numbers as a half-float target holds them. */
+  [[nodiscard]] std::vector<std::array<DirectX::PackedVector::HALF, 4>> Halves(
+    const std::vector<Colour>& picture
+  )
+  {
+    std::vector<std::array<DirectX::PackedVector::HALF, 4>> halves;
+    halves.reserve(picture.size());
+    for (const Colour& c : picture) {
+      using DirectX::PackedVector::XMConvertFloatToHalf;
+      halves.push_back(
+        {XMConvertFloatToHalf(c.r), XMConvertFloatToHalf(c.g), XMConvertFloatToHalf(c.b), XMConvertFloatToHalf(c.a)}
+      );
+    }
+    return halves;
+  }
+
+  /** `terms` put on `frame`: over the whole view, or with `mark` over the parts whose mark has that number. */
+  [[nodiscard]] std::vector<Colour> Occluded(
+    const OcclusionScene& scene,
+    const Points& terms,
+    const std::vector<Colour>& frame,
+    const float mark,
+    const float shift
+  )
+  {
+    const std::array<int, 4>& place = scene.view.rect;
+    const bool inQuads = moho::QuadsShareSamples(place[0], place[1], 2, 0, 0);
+    const std::string source = std::string(mark > 0.0f ? "#define SCFA_AO_OPEN_TILES 1\n" : "") +
+      (inQuads ? std::string("#define SCFA_AO_QUADS 1\n") + moho::kQuadShareShaderHelpers : std::string()) +
+      moho::kAmbientOcclusionShaderSource;
+    const Buffer input = TheGpu().MakeBuffer(8U, terms.size(), terms.data());
+    Bindings bindings;
+    bindings.constants = scene.Marked(mark);
+    bindings.reads[0] = input.read.Get();
+    bindings.left = place[0];
+    bindings.top = place[1];
+    bindings.shift = shift;
+    if (mark > 0.0f) {
+      bindings.vertices =
+        moho::AoTileVertices(static_cast<std::uint32_t>(scene.across), static_cast<std::uint32_t>(scene.down));
+    }
+    return TheGpu().Draw(
+      source,
+      mark > 0.0f ? "AoTilesVS" : "AoCompositeVS",
+      inQuads ? "AoCompositeInQuadsPS" : "AoCompositePS",
+      bindings,
+      frame,
+      Blend::Multiply,
+      0,
+      place[3],
+      0,
+      place[2]
+    );
+  }
+
+  /** The marks that the terms call for: each 8x8 pixels with one that reads a point with less than all of the light. */
+  [[nodiscard]] std::vector<bool> MarksFor(
+    const OcclusionScene& scene,
+    const Points& terms
+  )
+  {
+    const auto across = static_cast<int>(moho::AoMarks(static_cast<std::uint32_t>(scene.across)));
+    std::vector<bool> marks(scene.Elements(1.0f) - scene.Elements(0.0f), false);
+    for (int y = 0; y < scene.down; ++y) {
+      for (int x = 0; x < scene.across; ++x) {
+        for (int read = 0; read < 16; ++read) {
+          const int column = std::clamp(x + read % 4 - 1, 0, scene.across - 1);
+          const int row = std::clamp(y + read / 4 - 1, 0, scene.down - 1);
+          if (terms[static_cast<std::size_t>(row * scene.across + column)].x != 1.0f) {
+            marks[static_cast<std::size_t>(y / 4 * across + x / 4)] = true;
+          }
+        }
+      }
+    }
+    return marks;
+  }
+
+  /** The checks for one view: the marks are the ones the terms call for, and the picture is that of the whole draw. */
+  void ExpectSameInTiles(
+    const OcclusionScene& scene,
+    const Points& terms,
+    const float mark
+  )
+  {
+    const std::vector<bool> wanted = MarksFor(scene, terms);
+    ASSERT_EQ(terms.size(), scene.Points() * 3U + wanted.size());
+    std::size_t marked = 0U;
+    for (std::size_t i = 0; i < wanted.size(); ++i) {
+      const bool set = terms[scene.Points() * 3U + i].x == mark;
+      ASSERT_EQ(set, wanted[i]) << "mark " << i;
+      marked += set ? 1U : 0U;
+    }
+    EXPECT_GT(marked, 4U);
+    EXPECT_LT(marked * 2U, wanted.size()); // most of the scene is open ground and sky
+
+    // The frame's own numbers are half floats, so a factor that is 1 but for its last bit leaves them as they are.
+    std::vector<Colour> frame = MakePicture(8U);
+    for (Colour& c : frame) {
+      for (float* const channel : {&c.r, &c.g, &c.b, &c.a}) {
+        using namespace DirectX::PackedVector;
+        *channel = XMConvertHalfToFloat(XMConvertFloatToHalf(*channel));
+      }
+    }
+    const std::array<int, 4>& place = scene.view.rect;
+    const auto before = Halves(frame);
+    for (const float shift : {0.0f, 0.5f}) {
+      const auto whole = Halves(Occluded(scene, terms, frame, 0.0f, shift));
+      const auto tiles = Halves(Occluded(scene, terms, frame, mark, shift));
+      ASSERT_EQ(whole.size(), before.size());
+      ASSERT_EQ(tiles.size(), before.size());
+      std::size_t darkened = 0U;
+      for (int y = 0; y < kTargetHeight; ++y) {
+        for (int x = 0; x < kTargetWidth; ++x) {
+          const auto at = static_cast<std::size_t>(y * kTargetWidth + x);
+          const bool inside = x >= place[0] && y >= place[1] && x < place[0] + place[2] && y < place[1] + place[3];
+          ASSERT_EQ(tiles[at], inside ? whole[at] : before[at]) << x << ' ' << y << " shifted by " << shift;
+          darkened += tiles[at] != before[at] ? 1U : 0U;
+        }
+      }
+      EXPECT_GT(darkened, 100U);
+    }
+  }
+
+  // A view at an odd place, whose pixels blur one by one, two at even places, whose blocks share their reads, and two
+  // beside each other; no size is a multiple of a tile.
+  constexpr PostView kOcclusionViews[] =
+    {{kLeft, kTop, kWidth, kHeight}, {6, 4, 201, 97}, {2, 8, 211, 118}, {0, 0, 110, 125}, {110, 0, 109, 125}};
+} // namespace
+
+// Every point worked out, in a buffer where each mark of the draw before is still set.
+TEST(
+  OcclusionOpenTiles,
+  MarkedPartsGiveThePictureOfTheWholeView
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  moho::AoMarkCount count(6U);
+  for (const PostView& view : kOcclusionViews) {
+    SCOPED_TRACE(testing::Message() << "view at " << view.left << ' ' << view.top);
+    const OcclusionScene scene = MakeOcclusionScene(500.0f, 497.0f, view);
+    const Points left(scene.Elements(1.0f), {count.Next(), 0.0f});
+    const float mark = count.Next();
+    const Points terms = EveryPoint(scene, mark, left);
+    const Points plain = EveryPoint(scene);
+    EXPECT_EQ(Unlike(Points(terms.begin(), terms.begin() + static_cast<std::ptrdiff_t>(plain.size())), plain), 0U);
+    ASSERT_NO_FATAL_FAILURE(ExpectSameInTiles(scene, terms, mark));
+  }
+}
+
+// ren_AoEveryOther: what a frame takes over from the one before sets its marks too.
+TEST(
+  OcclusionOpenTiles,
+  PointsTakenOverAreMarked
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  for (const PostView& view : kOcclusionViews) {
+    SCOPED_TRACE(testing::Message() << "view at " << view.left << ' ' << view.top);
+    const OcclusionScene scene = MakeOcclusionScene(500.0f, 497.0f, view);
+    EveryOtherFrames plain;
+    EveryOtherFrames marking;
+    moho::AoMarkCount count;
+    for (int frame = 0; frame < 3; ++frame) {
+      const float mark = count.Next();
+      const Points terms = marking.Draw(scene, false, mark);
+      const Points without = plain.Draw(scene);
+      EXPECT_EQ(marking.TakesOver(), frame > 0);
+      EXPECT_EQ(
+        Unlike(Points(terms.begin(), terms.begin() + static_cast<std::ptrdiff_t>(without.size())), without), 0U
+      );
+      ASSERT_NO_FATAL_FAILURE(ExpectSameInTiles(scene, terms, mark));
     }
   }
 }

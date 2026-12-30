@@ -147,6 +147,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_AoFoliage` | Ambient occlusion (`ren_Ao`, GTAO and ray-traced): how much less occlusion rough depth takes, as cut-out foliage gives (needles read as deep creases)<br><sub>Default: 0.75 · At start: `/con` · Applies: live</sub> |
 | `ren_AOHalfRes` | GTAO: -1 the level's choice (half resolution at every level), 0 full, 1 half resolution<br><sub>Default: -1 · At start: `/con` · Applies: live</sub> |
 | `ren_AoIntensity` | Ambient occlusion strength<br><sub>Default: 1.0 · At start: `/con` · Applies: live</sub> |
+| `ren_AoOpenTiles` | The blur that puts the standard occlusion of `ren_Ao` on the frame (`AoComposite` in the render profile)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_AOPlaneTolerance` | GTAO: how much the surface may bend (change of its slope) inside the smoothing's reach before the wide taps stop counting<br><sub>Default: 0.35 · At start: `/con` · Applies: live</sub> |
 | `ren_AoProbe` | For measuring only: with it the picture is wrong<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_AoQuads` | `ren_Ao`: the blur that puts the half-size occlusion on the frame reads 4x4 samples, the same for a block of 2x2 pixels<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |

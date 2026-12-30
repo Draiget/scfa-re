@@ -5094,6 +5094,19 @@
   },
   {
    "names": [
+    "ren_AoOpenTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The blur that puts the standard occlusion of `ren_Ao` on the frame (`AoComposite` in the render profile). 1: the kernel marks which parts of the view, 8x8 pixels each, one of its points darkens, and the blur is drawn as a rectangle for each 16x16 pixels, round the marked parts in them. Where all points around keep all of the light, as on open ground, nothing is drawn: the pixel would be multiplied with 1. The picture is the same. 0: one draw over the whole view, as before. The marks lie behind the points in the same buffer (253 KB for a 1920x1080 view, 1 MB for 3840x2160). GTAO (Low to High), the ray-traced occlusion (`ren_RayAo`) and `ren_AoProbe` draw the whole view with both values, and so do a map's preview and a third view on the screen while `ren_AoEveryOther` is on",
+   "group": "Ambient occlusion"
+  },
+  {
+   "names": [
     "ren_AoReadOnce"
    ],
    "kind": "console variable",
