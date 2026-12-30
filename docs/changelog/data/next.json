@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "1e0b00aad003b00b8789e8d7ec2819ba2e403eb2",
+  "commit": "ae61235b6b5e101364e59bbeaea74ab68879d185",
   "areas": [
     {
       "name": "Speed",
@@ -787,6 +787,96 @@
           "text": "With Carried Players, the match waits until everyone has loaded the map instead of beginning without the slower PCs.",
           "commits": [
             "7b40de744"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In a game with carried players, a PC that loads slowly no longer misses the start or loses its army: the others wait for it, up to 3 minutes.",
+          "commits": [
+            "4222881de"
+          ],
+          "pulls": [
+            720
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "While a game with carried players or on a server waits for a slower PC to load, the players who are ready see that the game waits for other players.",
+          "commits": [
+            "3f002b545"
+          ],
+          "pulls": [
+            720
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In a game on a dedicated server or with carried players, the picture no longer stays seconds behind after a long stutter: it jumps back to the present.",
+          "commits": [
+            "0ba5b02f9"
+          ],
+          "pulls": [
+            721
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In a game with carried players, a carried player's game checks its picture against a second simulating PC, says when the two disagree, and keeps playing without a reload when its simulating PC leaves.",
+          "commits": [
+            "466d614c6"
+          ],
+          "pulls": [
+            721
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In server and carried-player games, the picture no longer lags half a minute after the start or a stutter.",
+          "commits": [
+            "885c2fce9"
+          ],
+          "pulls": [
+            721
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In server and carried-player games, units run ahead and jump back less often after a stutter.",
+          "commits": [
+            "9d3f2fbbc"
+          ],
+          "pulls": [
+            721
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In a game with carried players, orders given while the host's PC drops out are carried out once the next PC takes over.",
+          "commits": [
+            "e9512b0e7"
+          ],
+          "pulls": [
+            721
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A player who plays from another player's PC no longer drops out, in a rare case, when that PC goes away while their own game is still loading.",
+          "commits": [
+            "b17f024ec"
+          ],
+          "pulls": [
+            721
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In a carried-player game, someone who closes their game while it loads no longer keeps the others waiting for minutes.",
+          "commits": [
+            "b571ce9f2"
+          ],
+          "pulls": [
+            720
           ]
         }
       ]
