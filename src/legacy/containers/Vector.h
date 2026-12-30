@@ -1845,7 +1845,8 @@ namespace fa
       _Nodeptr firstNode = first._Ptr;
       _Nodeptr lastNode = last._Ptr;
 
-      if (firstNode == lastNode || whereNode == firstNode) {
+      // An empty range, and a range of this list that already stands in front of `where`.
+      if (firstNode == lastNode || whereNode == firstNode || whereNode == lastNode) {
         return;
       }
 

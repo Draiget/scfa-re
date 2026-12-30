@@ -162,19 +162,13 @@ namespace
         break;
       }
       case 9: {
-        // Move a range of a within a, to a position outside it (and not its end; see
-        // DISABLED_SpliceBeforeTheRangeEndIsANoOp).
+        // Move a range of a within a, to a position in front of it or from its end on.
         if (refA.size() < 3) {
           break;
         }
         const std::size_t first = 1 + Pick(rng, refA.size() - 2);
         const std::size_t last = first + 1 + Pick(rng, refA.size() - first - 1);
-        const std::size_t where = (rng() & 1u) != 0u || last == refA.size()
-          ? Pick(rng, first - 1)
-          : last + 1 + Pick(rng, refA.size() - last - 1);
-        if (where == last) {
-          break;
-        }
+        const std::size_t where = (rng() & 1u) != 0u ? Pick(rng, first - 1) : last + Pick(rng, refA.size() - last);
         a.splice(At(a, where), a, At(a, first), At(a, last));
         refA.splice(At(refA, where), refA, At(refA, first), At(refA, last));
         break;
@@ -330,14 +324,12 @@ TEST(
   EXPECT_EQ(b.size(), 2u);
 }
 
-// Bug: splice(where, *this, first, last) with where == last links the range into a cycle that
-// is no longer reachable from the head; std::list (and MSVC8's, which skips the splice when
-// `_Where == _Last`) leave the list as it is. The guard in fa::list::splice tests
-// `whereNode == firstNode` instead. Minimal input: {1, 2, 3}, splice(it(3), self, it(1), it(3))
-// leaves begin..end = {3} with size() 3.
+// splice(where, *this, first, last) with where == last used to link the range into a cycle that
+// was no longer reachable from the head: {1, 2, 3}, splice(it(3), self, it(1), it(3)) left
+// begin..end = {3} with size() 3. std::list and MSVC8's leave the list as it is.
 TEST(
   FaList,
-  DISABLED_SpliceBeforeTheRangeEndIsANoOp
+  SpliceBeforeTheRangeEndIsANoOp
 )
 {
   fa::list<int> list;
