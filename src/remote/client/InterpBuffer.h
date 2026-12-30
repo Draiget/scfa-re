@@ -258,7 +258,14 @@ namespace scfa::remote::client
     double mStallStart = 0.0;
     double mShorterSince = -1.0;  // since when a shorter target would do (-1: not)
     bool mInOutageBurst = false;  // the views coming now are an outage's burst, or a gap's in reading the link
-    std::deque<double> mTransits; // the window's views: arrival minus the server's stamp, seconds
+    /** A view's way here: its arrival minus the server's stamp, and the stretch between two silences it came in. */
+    struct STransit
+    {
+      double seconds = 0.0;
+      std::uint32_t stretch = 0;
+    };
+    std::deque<STransit> mTransits; // the window's views
+    std::uint32_t mStretch = 0;     // one more after each silence: the views may be another host's from there on
     /** One gap between two views: the beats it holds and the seconds of the server's clock it took. */
     struct SPaceGap
     {
