@@ -85,9 +85,13 @@ namespace moho
 
     /**
      * Added in our engine implementation (`ren_HdrBeginClear`): the head's colour target was just cleared to 0. While
-     * nothing is drawn after it, `BeginView` clears the float frame instead of copying the head into it.
+     * nothing is drawn after it, `BeginView` clears the float frame instead of copying the head into it. Until
+     * `EndHeadFrames` the draws say where they are, so that it needs only their part (`ren_HdrBeginRect`).
      */
     void NoteHeadCleared(int head);
+
+    /** The interface frames under the world views are drawn. */
+    void EndHeadFrames() noexcept;
 
     /**
      * Starts the float frame for one world view on `head`, whose frame copy is `frameCopy`: the float frame starts as a

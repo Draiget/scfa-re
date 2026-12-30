@@ -6431,6 +6431,19 @@
   },
   {
    "names": [
+    "ren_HdrBeginRect"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HdrBeginClear` on Direct3D 12 and Vulkan, in frames where the interface drew something under the world (the minimap's window in a game). 1: the float frame starts cleared and takes only the rectangle of the head those pictures can cover. 0: the whole head is copied into it, as before. The whole head is copied also when something else than the interface's own pictures was drawn there (text, for one), or with `ren_RenderScale` under 1. The picture is the same",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
     "ren_RefractionCopyRect"
    ],
    "kind": "console variable",

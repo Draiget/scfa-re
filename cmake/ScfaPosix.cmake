@@ -1199,10 +1199,10 @@ add_test(NAME shadow_filter_stock COMMAND scfa_shadow_tests --stock)
 set_tests_properties(dynamic_lights_stock shadow_filter_stock PROPERTIES SKIP_RETURN_CODE 77)
 # Which call of a view draws the light layer (ren_LightLayer); its shaders run on Windows.
 _scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightLayerPlanTests.cpp)
-# Which rows of a view the computed sky shows in (ren_SkySimRows) and the rectangle that holds the interface drawn in the
-# world (ren_HdrUiRect); the passes' shaders run on Windows.
+# Which rows of a view the computed sky shows in (ren_SkySimRows) and the rectangles that hold the interface drawn in the
+# world (ren_HdrUiRect) and under it (ren_HdrBeginRect); the passes' shaders run on Windows.
 _scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRowsTests.cpp
-  tests/render/ScreenCoverTests.cpp)
+  tests/render/ScreenCoverTests.cpp tests/render/HeadDrawsTests.cpp)
 # The kept heights of the sea bed, which units reach under water (ren_WaterUnitShapes) and which views show any; the water's shaders run on
 # Windows.
 _scfa_linux_portable_test(scfa_water_shapes_tests water_shapes tests/water/BedHeightsTests.cpp

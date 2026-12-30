@@ -2703,6 +2703,7 @@ void moho::WRenViewport::Render(
     const scfa::gal::RenderProfileScope profileUiFrames("UiFrames");
     uiManager->RenderFrames(mHead, mPrimBatcher.get());
   }
+  moho::HdrRenderer::Get().EndHeadFrames(); // Added in our engine implementation (ren_HdrBeginRect)
 
   // Range-ring category filter, refreshed from the session's overlay filters
   // before any world view draws.
