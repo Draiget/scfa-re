@@ -68,6 +68,7 @@
 #include "moho/net/INetConnector.h"
 #include "moho/net/SPeer.h"
 #include "moho/render/camera/VTransform.h"
+#include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/SOCellPos.h"
 #include "moho/sim/WldSessionInfo.h"
 #if SCFA_SERVER_MODE
@@ -1022,6 +1023,40 @@ namespace
       EXPECT_EQ(replay->mQueuedBeat, 3u);
       EXPECT_TRUE(replay->mEjectPending);
     }
+  }
+
+  // A live replay waits for more on a thread of its own. When the system refuses that thread the replay ends at the
+  // last beat that came, as a recording does; the refusal left the program.
+  void TestLiveReplayEndsWithoutItsThread()
+  {
+    const CMessage beat = MakeMessage(ECmdStreamOp::CMDST_Advance, Bytes{}.I32(1).data);
+    QuietUi ui;
+    const std::unique_ptr<CClientManagerImpl> manager(CLIENT_CreateClientManager(2, nullptr, 0, true));
+    manager->mInterface = &ui;
+    auto* const live = new scfa::PipeStream(); // still open: more may come
+    live->Write(beat.mBuff.data(), beat.mBuff.size());
+    live->VirtFlush();
+    scfa::Stream* stream = live;
+    BVIntSet sources{};
+    (void)sources.Add(0u);
+    auto* const replay = static_cast<CReplayClient*>(manager->CreateReplayClient(&stream, &sources));
+    manager->CreateLocalClient("viewer", 1, 1, 0xFFu);
+
+    CommandSourceId lastEmitted = 0u;
+    scfa::PipeStream merged;
+    replay->Start();
+    ASSERT_EQ(replay->mQueuedBeat, 1u);
+    replay->UpdateState(1, &lastEmitted, &merged);
+
+    moho::sim_RefuseNeededThread = static_cast<int>(moho::ENeededThread::LiveReplay);
+    EXPECT_NO_THROW(replay->Start());
+    moho::sim_RefuseNeededThread = 0;
+    EXPECT_EQ(replay->mQueuedBeat, 2u); // one last empty beat, then the client goes
+    EXPECT_TRUE(replay->mEjectPending);
+    EXPECT_EQ(replay->mReplayStream, nullptr);
+    replay->UpdateState(2, &lastEmitted, &merged);
+    EXPECT_NO_THROW(replay->Start()); // nothing is left to ask for
+    EXPECT_EQ(replay->mQueuedBeat, 2u);
   }
 
   // A rejoin candidate holds its manager, the seat it asks for and a link of the manager's connector. It goes with the
@@ -2836,6 +2871,13 @@ TEST(
 )
 {
   TestDamagedReplayEnds();
+}
+TEST(
+  Replay,
+  LiveReplayEndsWithoutItsThread
+)
+{
+  TestLiveReplayEndsWithoutItsThread();
 }
 TEST(
   Rejoin,

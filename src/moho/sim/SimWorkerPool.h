@@ -137,6 +137,7 @@ namespace moho
     MapLoad = 4,     // loads the map while the rules are built
     Recorder = 5,    // writes what a desync report needs
     ReplayFiles = 6, // packs and deletes a replay's keyframe files
+    LiveReplay = 7,  // waits for more of a live replay
   };
 
   /**

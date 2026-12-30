@@ -148,7 +148,7 @@ namespace moho
     "sim_RefuseNeededThread",
     "Debug: acts as if the system refused a thread that a game needs, each time it is started: 1 the simulation's, 2 "
     "the one that issues its beats, 3 the map reader, 4 the map's own load, 5 the desync recorder's, 6 the one for a "
-    "replay's keyframe files (0 = none).",
+    "replay's keyframe files, 7 the one that waits for more of a live replay (0 = none).",
     &sim_RefuseNeededThread
   );
 

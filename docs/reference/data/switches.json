@@ -575,7 +575,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "when the thread is started",
-   "text": "Debug only: acts as if the system refused a thread that a game needs, each time the game starts it, also after the worker pools gave up theirs: 1 the simulation's, 2 the one that issues its beats, 3 the one that loads the rules and the map, 4 the map's own load, 5 the desync recorder's, 6 the one for a replay's keyframe files. With 1, 2, 3 and 5 the game is left for the menu, which says why, and headless and a game server end with an error; with 4 the map loads after the rules; with 6 the keyframe files wait"
+   "text": "Debug only: acts as if the system refused a thread that a game needs, each time the game starts it, also after the worker pools gave up theirs: 1 the simulation's, 2 the one that issues its beats, 3 the one that loads the rules and the map, 4 the map's own load, 5 the desync recorder's, 6 the one for a replay's keyframe files, 7 the one that waits for more of a live replay. With 1, 2, 3 and 5 the game is left for the menu, which says why, and headless and a game server end with an error; with 4 the map loads after the rules; with 6 the keyframe files wait; with 7 a live replay ends at the last beat that came"
   },
   {
    "names": [
