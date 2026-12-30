@@ -50,6 +50,14 @@ function IsOver(client, away, force)
     return away > force
 end
 
+--- Whether the player `me` of the match only watches: defeated, or an observer, who has no army among `armies` at all.
+function OnlyWatches(me, armies)
+    if not me or not next(armies) then
+        return false -- nobody's army is known
+    end
+    return not armies[me] or armies[me].outOfGame == true
+end
+
 --- Whether the game of somebody who only watches votes against `client`, the entry `index` of `clients`; `away` and
 --- `unlock` are Times' first two, `armies` each client's army. FAF lets a watching player's game vote by itself once it
 --- can, so that nobody has to ask them. Where players come back one vote takes the seat away for good: there it only

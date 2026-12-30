@@ -466,7 +466,7 @@ function Update(clients, test)
             local away, unlock, force = Waiting.Times(client, dialog.options, dialog.time)
             if Waiting.IsOver(client, away, force) then
                 EjectSessionClient(index) -- the match has waited long enough
-            elseif client.quiet > 5000 and me and armies[me] and armies[me].outOfGame and
+            elseif client.quiet > 5000 and Waiting.OnlyWatches(me, armies) and
                 Waiting.WatcherVotes(client, index, clients, armies, away, unlock) then
                 EjectSessionClient(index)
             end

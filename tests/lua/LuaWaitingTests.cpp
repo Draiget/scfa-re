@@ -157,6 +157,8 @@ namespace
       -- A game nobody can come back to keeps FAF's rule.
       clients[3].awaySeconds = nil
       assert(Votes({}) and not Votes({}, 80))
+      assert(OnlyWatches(1, armies) and OnlyWatches(6, armies) and not OnlyWatches(2, armies))
+      assert(not OnlyWatches(1, {}) and not OnlyWatches(nil, armies), 'nothing is known')
     )");
   }
 } // namespace
