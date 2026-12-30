@@ -1078,7 +1078,7 @@ namespace
     AFullPoolFitsAndAnExtraBufferStillDraws
   )
   {
-    constexpr int kBuffers = CWorldParticles::kLargePooledParticleBufferCount;
+    constexpr int kBuffers = CWorldParticles::kMaxPooledParticleBufferCount;
     Pool pool(kBuffers + 1);
     SParticleRenderBucket& bucket = pool.Bucket();
     // Fill in pieces to keep the pending list small even on x86.
@@ -1086,20 +1086,42 @@ namespace
       AddPending(bucket, 128 * kBufferSize, first * kBufferSize + 1);
       ASSERT_TRUE(PrepareParticleBucket(bucket, 0.0f));
     }
+    // A whole draw now spans hundreds of MiB. Compare it to the source a buffer at a time so this also
+    // fits on x86 without keeping two more copies of the pool.
+    const auto check = [&](const int batch, const std::size_t draws) {
+      // The newest work item draws first, with the instances inside it in upload order.
+      std::size_t remaining = bucket.activeWorkItems.size();
+      std::size_t calls = 0U;
+      device->onDraw = [&](const IndexedDraw& draw) {
+        ++calls;
+        const InstanceBytes bytes = DrawnParticles(draw);
+        std::size_t offset = 0U;
+        while (offset < bytes.size()) {
+          ASSERT_GT(remaining, 0U);
+          const auto& item = *bucket.activeWorkItems[--remaining];
+          const std::size_t size = item.mRenderStartIndex * kInstance;
+          ASSERT_EQ(item.mRenderStartIndex, remaining < kBuffers ? kBufferSize : 1);
+          ASSERT_LE(offset + size, bytes.size());
+          ASSERT_EQ(std::memcmp(bytes.data() + offset, BufferOf(item).Instances(), size), 0);
+          offset += size;
+        }
+      };
+      (void)Draw({&bucket}, batch);
+      device->onDraw = {};
+      EXPECT_EQ(calls, draws);
+      EXPECT_EQ(remaining, 0U);
+    };
+
     Prepare({&bucket}, 1, 0.0f);
-    {
-      const InstanceBytes gathered = Draw({&bucket}, 1);
-      EXPECT_EQ(techniques.size(), 1U);
-      EXPECT_EQ(gathered.size(), kBuffers * kBufferSize * kInstance);
-      EXPECT_TRUE(gathered == Draw({&bucket}, 0));
-    }
+    ASSERT_EQ(bucket.activeWorkItems.size(), kBuffers);
+    check(1, 1U);
+    check(0, kBuffers);
 
     AddPending(bucket, 1, kBuffers * kBufferSize + 1);
     Prepare({&bucket}, 1, 1.0f);
-    const InstanceBytes drawn = Draw({&bucket}, 1);
-    EXPECT_EQ(techniques.size(), bucket.activeWorkItems.size()) << "buffer by buffer";
-    EXPECT_EQ(drawn.size(), (kBuffers * kBufferSize + 1) * kInstance);
-    EXPECT_TRUE(drawn == Draw({&bucket}, 0));
+    ASSERT_EQ(bucket.activeWorkItems.size(), kBuffers + 1);
+    check(1, kBuffers + 1);
+    check(0, kBuffers + 1);
   }
 
   TEST_F(
@@ -1678,6 +1700,68 @@ namespace
     for (const ParticleBuffer* const buffer : sWorldParticles.PooledBuffers()) {
       ASSERT_EQ(buffer->Size(), kBufferSize);
     }
+  }
+
+  TEST_F(
+    WorldParticles,
+    TheOriginalPoolStaysFixedEvenIfTheSettingChanges
+  )
+  {
+    sWorldParticles.Init();
+    ren_LargeParticlePools = true;
+    ASSERT_EQ(sWorldParticles.PooledBuffers().size(), 400U);
+    for (int index = 0; index < 400; ++index) {
+      ASSERT_NE(sWorldParticles.AcquireParticleBuffer(), nullptr);
+    }
+    EXPECT_EQ(sWorldParticles.AcquireParticleBuffer(), nullptr);
+  }
+
+  TEST_F(
+    WorldParticles,
+    TheLargePoolGrowsOnlyWhenEmptyAndReusesItsExtraBuffers
+  )
+  {
+    ren_LargeParticlePools = true;
+    sWorldParticles.Init();
+    ren_LargeParticlePools = false;
+    const auto& owned = sWorldParticles.PooledBuffers();
+    constexpr int initial = CWorldParticles::kLargePooledParticleBufferCount;
+    ASSERT_EQ(owned.size(), initial);
+    ParticleBuffer* const first = sWorldParticles.AcquireParticleBuffer();
+    ASSERT_NE(first, nullptr);
+    ASSERT_NE(first->Lock(1), nullptr);
+    first->UnlockInstanceBuffer();
+    for (int index = 1; index < initial; ++index) {
+      ASSERT_NE(sWorldParticles.AcquireParticleBuffer(), nullptr);
+    }
+    ASSERT_EQ(owned.size(), initial);
+
+    ParticleBuffer* const extra = sWorldParticles.AcquireParticleBuffer();
+    ASSERT_NE(extra, nullptr);
+    EXPECT_EQ(owned.size(), initial + 1);
+    EXPECT_EQ(owned.back(), extra);
+    EXPECT_EQ(extra->Size(), kBufferSize);
+    ASSERT_NE(extra->Lock(1), nullptr);
+    extra->UnlockInstanceBuffer();
+    EXPECT_NE(first->Instances(), extra->Instances());
+    EXPECT_EQ(first->mQuadVertexBuffer, extra->mQuadVertexBuffer);
+    EXPECT_EQ(first->mQuadIndexBuffer, extra->mQuadIndexBuffer);
+    sWorldParticles.ReleaseParticleBuffer(extra);
+    EXPECT_EQ(sWorldParticles.AcquireParticleBuffer(), extra);
+    EXPECT_EQ(owned.size(), initial + 1);
+
+    constexpr int limit = CWorldParticles::kMaxPooledParticleBufferCount;
+    for (int index = initial + 1; index < limit; ++index) {
+      ASSERT_NE(sWorldParticles.AcquireParticleBuffer(), nullptr);
+    }
+    EXPECT_EQ(sWorldParticles.AcquireParticleBuffer(), nullptr);
+    EXPECT_EQ(owned.size(), limit);
+    extra->Reset();
+    ASSERT_NE(extra->Lock(1), nullptr);
+    extra->UnlockInstanceBuffer();
+    EXPECT_NE(first->Instances(), extra->Instances());
+    sWorldParticles.ReleaseParticleBuffer(extra);
+    EXPECT_EQ(sWorldParticles.AcquireParticleBuffer(), extra);
   }
 
   /** The game's trails, on its own buffers of a hundred segments each: `ren_TrailBatch` and what the card gets. */

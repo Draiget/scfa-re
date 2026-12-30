@@ -357,8 +357,8 @@ namespace moho
   bool ren_LargeParticlePools = true;
   TConVar<bool> gTConVar_ren_LargeParticlePools(
     "ren_LargeParticlePools",
-    "Pool 4096 particle buffers and 400 trail-segment buffers (the default), so big fights stop running out "
-    "and dropping particles and trail segments. 0 keeps the original 400 and 100. Read once, when the first "
+    "Start with 4096 particle buffers (up to 16384 on demand) and 400 trail-segment buffers. "
+    "0 keeps the original fixed 400 and 100. Read once, when the first "
     "world particle is drawn, so set it at startup (/con ren_LargeParticlePools=0).",
     &ren_LargeParticlePools
   );
@@ -569,7 +569,20 @@ namespace moho
   ParticleBuffer* CWorldParticles::AcquireParticleBuffer()
   {
     if (mAvailableParticleBuffers.empty()) {
-      return nullptr;
+      // Init chose the pool size. A later console change must not grow the original 400-buffer pool.
+      const auto count = mParticleBuffers.size();
+      if (count < kLargePooledParticleBufferCount || count >= kMaxPooledParticleBufferCount) {
+        return nullptr;
+      }
+
+      try {
+        auto buffer = mParticleBuffers.back()->MakeSibling();
+        mParticleBuffers.push_back(buffer.get());
+        return buffer.release();
+      } catch (const std::bad_alloc&) {
+        // Keep the existing overflow path: discard only the outstanding tail of this bucket.
+        return nullptr;
+      }
     }
 
     // Changed in our engine implementation: the buffer released last. A buffer makes its GPU buffers on first use

@@ -57,6 +57,9 @@ namespace moho
      */
     [[nodiscard]] int Size() const;
 
+    /** Another buffer of the same capacity. Only the immutable quad geometry and format are shared. */
+    [[nodiscard]] std::unique_ptr<ParticleBuffer> MakeSibling() const;
+
     /**
      * Ensures particle GPU resources exist, then returns the memory of `count` instances from the start: a new fill.
      */
