@@ -752,10 +752,16 @@ namespace
       );
       return;
     }
-    scfa::Logf(
-      "GPGNET: legacy launch, the FAF client's ICE adapter at %s runs the lobby; the game's own network is off",
-      endpoint.c_str()
-    );
+    if (moho::NATIVENET_Enabled()) {
+      scfa::Logf(
+        "GPGNET: legacy launch, the FAF client at %s runs the lobby; the game links every peer itself", endpoint.c_str()
+      );
+    } else {
+      scfa::Logf(
+        "GPGNET: legacy launch, the FAF client's ICE adapter at %s runs the lobby; the game's own network is off",
+        endpoint.c_str()
+      );
+    }
 
     LuaPlus::LuaState* const state = moho::USER_GetLuaState();
     moho::IUIManager* const uiManager = moho::UI_GetManager();

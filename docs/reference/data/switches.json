@@ -11030,7 +11030,7 @@
    "default": "—",
    "startup": "command line",
    "applies": "startup only",
-   "text": "The legacy launch: FAF's Java client and its ICE adapter run the lobby over GPGNet, as for the original game ([LEGACY_GPGNET.md](../network/LEGACY_GPGNET.md)). Taken for any featured mod from any build, never with `/scfahandoff`, `/nativenet`, `/rejoin` or `/connectserver`"
+   "text": "The legacy launch: FAF's Java client and its ICE adapter run the lobby over GPGNet, as for the original game ([LEGACY_GPGNET.md](../network/LEGACY_GPGNET.md)). With `/nativenet` the client runs no adapter and the game links every peer itself. Taken for any featured mod from any build, never with `/scfahandoff` or `/connectserver`, and with `/rejoin` only when `/nativenet` is there too"
   },
   {
    "names": [
