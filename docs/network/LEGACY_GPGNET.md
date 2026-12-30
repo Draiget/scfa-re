@@ -28,6 +28,24 @@ By hand: in FAF's client, Settings, Forged Alliance, set **Command Line Format f
 
 To undo it, clear the setting, or run setup with `--no-faf-client`. `--uninstall` clears it too. Clear it before deleting the engine's folder by hand, or the client can't start any game. Setup never changes a command of the player's own in that setting: it says so and shows the line above.
 
+### Linux
+
+The Linux download's `scfa-launch` takes the client's start itself. In FAF's client, Settings, Forged Alliance, set **Command Line Format for Executable** to the line below, with the folder the engine is in (setup puts it into `~/.local/share/faf-re/engine`), and choose **Java ICE Adapter**. Write the folder out: the client knows no `~`. Keep a copy of what stood there, usually the command that starts Wine.
+
+```
+"/home/<you>/.local/share/faf-re/engine/scfa-launch" %s
+```
+
+FAF, FAF Beta and FAF Develop games and replays then run in this engine, without Wine. For all others (co-op, other featured mods, a game version that this engine doesn't play yet or any more) a window says why the game doesn't start. To play those with the original game as before, name the previous command with `--else`, without its `%s`:
+
+```
+"/home/<you>/.local/share/faf-re/engine/scfa-launch" --else "env WINEPREFIX=/home/<you>/.wine wine" %s
+```
+
+`scfa-launch` splits that command at spaces, so none of its parts may hold one. The client's **Relative Game Paths** can stay as Wine needs it: `scfa-launch` takes the paths back. It never changes FAF's files. The reasons are also in the client's log.
+
+To undo it, put the previous command back into the setting. Do that before you remove the engine: on Linux neither setup nor `--uninstall` changes this setting, and with a command that is gone the client can't start any game.
+
 ### Why a wrapper
 
 Before each game FAF's client copies the featured mod's files into its `bin` folder, `ForgedAlliance.exe` included, replacing any file that differs from FAF's list, and then writes the game version into that exe. An exe of ours put in its place is gone at the next game, and the version stamp would break it. So the engine stays in its own folder, and `scfa-faf-wrap.exe` beside it (`tools/setup/FafWrap.h`) picks the exe for each start.
@@ -61,7 +79,7 @@ The engine sets the Lua global `ScfaLegacyAdapterLink` for this start. The lobby
 ## Limits
 
 - Co-op, Nomads and the other featured mods start FAF's exe (`ScfaLegacyGpgNet` decides).
-- Setup changes FAF's client on Windows x64 only. On Linux the same setting usually holds the command that starts Wine.
+- Setup changes FAF's client on Windows x64 only. On Linux and macOS the setting is changed by hand.
 - FAF's client looks for the game's window under the program it started, which is the wrapper. So its "game is full" notice shows, but doesn't flash the game's taskbar button or bring the window to the front, with either exe.
 - The client's option to run the game with FAF's debugger attaches that to the wrapper and not to the game. The engine writes crash reports of its own.
 - The setting belongs to one Windows account. Setup sets and clears it for the account that runs it: another account that uses the same engine folder clears it by hand before the engine is removed.

@@ -39,6 +39,8 @@ on:
       - "src/online/FafReplay.*"
       - "src/online/Json.*"
       - "tests/platform/**"
+      - "tests/launch/faf-client-linux.cmake"
+      - "tools/release/linux/scfa-launch" # `scfa run` starts the game with it on a Mac, too
       - ".github/workflows/macos-vulkan.yml"
   push:
     branches: [master]
@@ -78,5 +80,5 @@ jobs:
       - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R ^vulkan_library
       - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R ^mac_quit
       - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R ^test_end
-      - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R "^commit_reach$|^plan_paths$|^sanitizers_start$"
+      - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R "^commit_reach$|^plan_paths$|^sanitizers_start$|^macos_launcher$|^faf_client_linux$"
       - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R "^sim_math$|^math_types$|^x87_soft$|^x87_fast$|^x87_visible$|^x87_thinlto$|^nan_sign$|^sim_block_lane$|^jobstream$|^collector_pool$|^containers$|^win32_shim_handles$|^core$|^lua$|^linux_toolchain$"

@@ -142,6 +142,6 @@ scfa_tests_of(tools FOLDERS launch netmodel plan release setup)
 # Tests that ctest runs and that are scripts, by the name of the test.
 scfa_tests_of(server NAMES sync_policy_gen)
 scfa_tests_of(server headless NAMES x87_codegen_shape x87_codegen_shape_thinlto x87_compile_commands x87_includes x87_layers)
-scfa_tests_of(tools NAMES bring_tools cache_entries clean_cache commit_reach compiler_cache configured data_folder engine_objects kept_edits
-  lost_files macos_launcher plan_paths red_job release_files release_notes replays_tool sanitizers_start test_each_has_a_part
+scfa_tests_of(tools NAMES bring_tools cache_entries clean_cache commit_reach compiler_cache configured data_folder engine_objects faf_client_linux
+  kept_edits lost_files macos_launcher plan_paths red_job release_files release_notes replays_tool sanitizers_start test_each_has_a_part
   test_ends tool_updates with_pull_requests)
