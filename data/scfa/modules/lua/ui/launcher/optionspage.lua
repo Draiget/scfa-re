@@ -68,11 +68,22 @@ function Holds(text, query)
     return string.find(Capitals(text), Lang.Upper(query), 1, true) ~= nil
 end
 
+-- The names that options had before (#1113), by their keys: guides and older videos still call them so.
+local formerNames = {
+    ui_scale = 'In-game UI scale',
+    ui_scale_auto = 'Match in-game UI to display scale',
+    menu_scale = 'Pre-game menu scale',
+    scfa_menu_ice_scale = 'ICE debug panel scale',
+    render_scale = 'Render resolution',
+    render_scale_fps = 'Hold frame rate',
+    render_scale_fast = 'Fast scaling',
+}
+
 --- Whether the title of `item` holds what the player searches for: the one it shows, or the English one, by which the
---- changelog and other players name it.
+--- changelog and other players name it, or the English one it had before.
 function TitleHolds(item, query)
     local english = string.gsub(item.scfaOwnTitle or item.title or '', '^<LOC [^>]*>', '')
-    return Holds(Text(item.title), query) or Holds(english, query)
+    return Holds(Text(item.title), query) or Holds(english, query) or Holds(formerNames[item.key] or '', query)
 end
 
 --- An option's help in the player's language: FAF's tooltip (options_<key>, translated by the game's own LOC), else

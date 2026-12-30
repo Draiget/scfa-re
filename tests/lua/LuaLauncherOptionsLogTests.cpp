@@ -110,6 +110,15 @@ namespace
     EXPECT_FALSE(Bool("return TitleHolds(engines, 'minimap')"));
     EXPECT_FALSE(Bool("return TitleHolds(games, 'OPTIONS_0107')")) << "the tag is no name";
 
+    // An option that got another name is found by the one it had, too.
+    for (const char* query : {"UI scale", "In-game ui", "Interface size"}) {
+      EXPECT_TRUE(
+        Bool(std::string("return TitleHolds({ key = 'ui_scale', title = 'Interface size' }, '") + query + "')")
+      ) << query;
+    }
+    EXPECT_FALSE(Bool("return TitleHolds({ key = 'ui_scale', title = 'Interface size' }, 'render')"));
+    EXPECT_FALSE(Bool("return TitleHolds(engines, 'scale')"));
+
     // The game's window lists what the search holds of every tab, and looks into the help too.
     Run(R"LUA(
       local page, fromHere = { TitleHolds = TitleHolds, Holds = Holds, Help = Help }, import
