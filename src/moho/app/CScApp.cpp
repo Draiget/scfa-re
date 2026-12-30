@@ -2007,9 +2007,11 @@ void CScApp::Main()
       const float delayToNextBeatSeconds = activeSession->GetDelayToNextBeat();
       if (delayToNextBeatSeconds > 0.0f) {
         moho::WIN_SetWakeupTimer(delayToNextBeatSeconds * 1000.0f);
-      } else if (simDriver != nullptr) {
+      } else if (moho::ISTIDriver* const driverNow = moho::WLD_GetDriver(); driverNow != nullptr) {
+        // Fixed in our engine implementation: a jump in a replay replaces the driver within the frame, and the one from
+        // its start was used here after it was deleted.
         if (moho::CWaitHandleSet* const waitHandleSet = moho::WIN_GetWaitHandleSet()) {
-          waitHandleSet->AddHandle(simDriver->GetSyncDataAvailableEvent());
+          waitHandleSet->AddHandle(driverNow->GetSyncDataAvailableEvent());
         }
         // Added in our engine implementation: no beat comes from a simulation that failed or hangs, and leaving for the
         // menu and the limits of a load (wld_LoadLimit) need frames.
