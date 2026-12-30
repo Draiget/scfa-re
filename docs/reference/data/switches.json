@@ -8752,10 +8752,10 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "0",
+   "default": "1",
    "startup": "`/con`",
    "applies": "between frames",
-   "text": "Direct3D 12: 1 writes the device's commands (draws, state, copies, barriers, ray-tracing builds) into a stream that a second thread replays into the command list, in the same order, while the frame thread prepares the next ones; the frame is still presented from the frame thread, after the replay. Frame thread's work a frame at player's height over a base: GTX 1060 at High 8.2-8.3 → 6.1 ms, TITAN RTX with all effects 9.9-10.7 → 7.0 ms. Off by default until frame pacing with it is measured on a card nothing else uses. `SCFA_D3D12_LIST_TIME=1` (environment) logs every 600 frames the calls and the time the command list takes, on which thread, and the calls of each kind",
+   "text": "Direct3D 12: writes the device's commands (draws, state, copies, barriers, ray-tracing builds) into a stream that a second thread replays into the command list, in the same order, while the frame thread prepares the next ones; the frame is still presented from the frame thread, after the replay. 1 does so when the game may use four CPUs or more, 2 always, 0 records them on the frame thread. GTX 1060 at High, 1080p, a battle on a busy computer, off and on: 171 and 186 frames a second from above, 156 and 178 zoomed out; the frame thread's work 5.2 and 3.9 ms a frame. Held to four CPUs 173 and 190, the slowest 1 % of frames 12.9 and 9.8 ms. Tried on NVIDIA cards only. A test draws the same frames both ways and compares every byte. `SCFA_D3D12_LIST_TIME=1` (environment) logs every 600 frames the calls and the time the command list takes, on which thread, and the calls of each kind",
    "group": "Renderer and graphics card"
   },
   {

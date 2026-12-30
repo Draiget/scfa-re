@@ -309,6 +309,19 @@ set_target_properties(scfa_light_layer_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME light_layer COMMAND scfa_light_layer_tests)
 set_tests_properties(light_layer PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: d3d_DrawThread (src/scfa/gal/backends/d3d12/CommandRecorderD3D12.h). The same
+# frames recorded on the frame thread and through the second one, on the software Direct3D 12 device, byte for byte.
+add_executable(scfa_draw_thread_tests EXCLUDE_FROM_ALL render/DrawThreadTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/scfa/gal/backends/d3d12/CommandRecorderD3D12.cpp)
+target_include_directories(scfa_draw_thread_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_draw_thread_tests PRIVATE cxx_std_23)
+target_compile_definitions(scfa_draw_thread_tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+target_compile_options(scfa_draw_thread_tests PRIVATE /EHsc)
+target_link_libraries(scfa_draw_thread_tests PRIVATE gtest_main d3d12 dxgi dxguid d3dcompiler)
+set_target_properties(scfa_draw_thread_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME draw_thread COMMAND scfa_draw_thread_tests)
+set_tests_properties(draw_thread PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: the cheaper forms of the full-view passes. Which rows of a view the computed sky
 # shows in (ren_SkySimRows, src/moho/render/SkyRows.h), which pixels of it shapes in the world cover (ren_HdrUiRect,
 # src/moho/render/ScreenCover.h), and the real HLSL of the sky, the height fog, the interface's mark in an HDR frame, the

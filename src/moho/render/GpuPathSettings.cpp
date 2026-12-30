@@ -87,8 +87,9 @@ namespace moho
     /** Added in our engine implementation: `d3d_DrawThread` (see scfa/gal/PlacedResources.h). */
     TConVar<int> gTConVar_d3d_DrawThread(
       "d3d_DrawThread",
-      "Direct3D 12: 1 replays the frame's draw commands into the command list on a second thread while the frame "
-      "thread prepares the next ones, 0 (default) records them on the frame thread. Taken up between frames.",
+      "Direct3D 12: 1 (default) replays the frame's draw commands into the command list on a second thread while the "
+      "frame thread prepares the next ones, when the game may use four CPUs or more; 2 does so always; 0 records them "
+      "on the frame thread. Taken up between frames.",
       &scfa::gal::gD3D12DrawThread
     );
 
