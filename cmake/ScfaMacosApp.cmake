@@ -60,7 +60,10 @@ if(CMAKE_SCRIPT_MODE_FILE)
       message(FATAL_ERROR "No ${_data} beside ${CLIENT}")
     endif()
   endforeach()
-  file(COPY_FILE "${SOURCE_DIR}/tools/release/macos/launcher.sh" "${_macos}/ForgedAlliance")
+  # FAF's client can update its game files independently of the app. Use the same list the engine reports.
+  file(STRINGS "${BUILD_INFO}" _tested_line REGEX "^#define SCFA_TESTED_GAME_VERSIONS ")
+  string(REGEX MATCH "[0-9,]+" SCFA_APP_GAME_VERSIONS "${_tested_line}")
+  configure_file("${SOURCE_DIR}/tools/release/macos/launcher.sh" "${_macos}/ForgedAlliance" @ONLY)
   file(CHMOD "${_macos}/ForgedAlliance" PERMISSIONS OWNER_READ OWNER_WRITE OWNER_EXECUTE GROUP_READ GROUP_EXECUTE
        WORLD_READ WORLD_EXECUTE)
 

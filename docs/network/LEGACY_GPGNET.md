@@ -14,6 +14,10 @@ A build says in its version resource what the wrapper below hands to it: `ScfaLe
 
 ## Getting FAF's client to start this engine
 
+On Apple silicon, follow [Start a game from FAF Client](../playing/MACOS.md#start-a-game-from-faf-client). The Mac app handles the command itself.
+
+### Windows
+
 On Windows x64, setup does it: it asks "Play with this engine from FAF's own client too", and `--faf-client` does it without asking. FAF's client has to have been started once, and has to be closed while setup changes its settings, as it writes them again when it closes.
 
 By hand: in FAF's client, Settings, Forged Alliance, set **Command Line Format for Executable** to the line below, with the folder the engine is in. The client replaces `%s` with the path of its own `ForgedAlliance.exe` and adds the game's arguments. A percent sign in the folder's name is written twice.

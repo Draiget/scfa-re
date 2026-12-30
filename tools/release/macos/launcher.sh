@@ -17,6 +17,34 @@
 set -u
 
 here="$(cd "$(dirname "$0")" && pwd -P)"
+
+# The first matching Lua `name = "value"` line in FAF's fa_path.lua, if the file exists.
+lua_value() {
+  local values
+  values="$(sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"\\(.*\\)\"[[:space:]]*\$/\\1/p" "$2" 2> /dev/null)"
+  printf '%s\n' "${values%%$'\n'*}"
+}
+
+# FAF's Java client puts its managed exe first. It has already prepared the game and chosen the log and ICE port.
+# The engine resolves a relative /init beside itself, so give it the full path to FAF's copy.
+if [[ ${1-} == /*/ForgedAlliance.exe ]]; then
+  bin="${1%/*}"
+  if [[ ${2-} != /init || ${3-} != init.lua || ! -r "$bin/init.lua" || ! -r "$bin/../fa_path.lua" ]]; then
+    echo "error: expected FAF's /init init.lua and its game files beside $bin" >&2
+    exit 1
+  fi
+  mod="$(lua_value GameType "$bin/../fa_path.lua")"
+  version="$(lua_value GameVersion "$bin/../fa_path.lua")"
+  if [[ $mod != faf || ! $version =~ ^[0-9]+$ ||
+    ",@SCFA_APP_GAME_VERSIONS@," != *",$version,"* ]]; then
+    echo "error: this app needs standard FAF on a tested game version (got ${mod:-unknown} ${version:-unknown})" >&2
+    exit 1
+  fi
+  shift 3
+  cd "$bin" || exit 1
+  exec "$here/scfa_client" /init "$bin/init.lua" "$@"
+fi
+
 title="Forged Alliance (scfa-re)"
 support="$HOME/Library/Application Support/scfa-re"
 conf="$support/app.conf"
@@ -81,8 +109,6 @@ fail() {
 
 # --- Small readers ------------------------------------------------------------------------------------------------
 conf_value() { [ -f "$conf" ] && sed -n "s/^$1=//p" "$conf" | head -n 1; }
-# A value from a Lua `name = "value"` line (FAF's fa_path.lua).
-lua_value() { sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*\"\\(.*\\)\"[[:space:]]*\$/\\1/p" "$2" 2>/dev/null | head -n 1; }
 lua_string() { printf '"%s"' "$(printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
 fa_ok() { [ -n "$1" ] && [ -f "$1/gamedata/units.scd" ]; }
 faf_ok() {
