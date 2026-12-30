@@ -108,14 +108,14 @@ namespace
       view.sortBy.Width = Fixed(157)
       assert(ToolbarRows(view, true) == 3)
 
-      -- Regular window: 12 between the controls. All in one row, then the kinds and the filters under the search, then
+      -- Regular window: 8 between the controls. All in one row, then the kinds and the filters under the search, then
       -- the sort too, each a pixel before it would stand on its neighbour.
       view.sortBy.Width = Fixed(200)
-      view.listButton.Left = Fixed(350 + 12 + 300 + 12 + 114 + 12 + 200 + 4 + 34 + 12)
+      view.listButton.Left = Fixed(350 + 8 + 300 + 8 + 114 + 8 + 200 + 4 + 34 + 8)
       assert(ToolbarRows(view, false) == 1)
       view.kinds.Width = Fixed(301)
       assert(ToolbarRows(view, false) == 2)
-      view.listButton.Left = Fixed(350 + 12 + 200 + 4 + 34 + 12)
+      view.listButton.Left = Fixed(350 + 8 + 200 + 4 + 34 + 8)
       assert(ToolbarRows(view, false) == 2)
       view.sortBy.Width = Fixed(201)
       assert(ToolbarRows(view, false) == 3)

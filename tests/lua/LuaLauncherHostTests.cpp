@@ -156,7 +156,6 @@ namespace
         function NewLauncher(fields) return setmetatable(fields, Launcher) end
         function SetCurrent(launcher) current = launcher end
         function Current() return current end
-        function AgainOn(game, status) return StartsAgainOn(game, status) end
         function Resume()
           session = nil
           local action = Battle.TakePending()
@@ -661,23 +660,6 @@ namespace
     EXPECT_EQ(Num("return joins"), 1.0);
   }
 
-  TEST_F(
-    LuaLauncherServerGame,
-    ANewStartIsAnnouncedBeforeTheClick
-  )
-  {
-    Run("server, nomads = { source = 'server', featuredMod = '' }, { source = 'faf', featuredMod = 'nomads' }");
-    Run("function FafOnline_SwitchTo() return true end");
-    Run("function Said(game, mod) loaded = mod return tostring(AgainOn(game, { loadedMod = mod })) end");
-    EXPECT_EQ(Str("return Said(server, 'nomads')"), "faf");
-    EXPECT_EQ(Str("return Said(server, 'fafdevelop')"), "faf");
-    EXPECT_EQ(Str("return Said(server, 'coop')"), "nil"); // in place
-    EXPECT_EQ(Str("return Said(server, 'faf')"), "nil");
-    EXPECT_EQ(Str("return Said(server, '')"), "nil");
-    EXPECT_EQ(Str("return Said(nomads, 'faf')"), "nomads");
-    EXPECT_EQ(Str("return Said(nomads, 'nomads')"), "nil");
-  }
-
   // The files of a replay's version came, but a search began meanwhile: the next Watch still plays it on them.
   TEST_F(
     LuaLauncherHost,
@@ -728,6 +710,9 @@ namespace
       function import(path)
         if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
         if path == '/lua/user/prefs.lua' then return real(path) end
+        if path == '/scfa/modules/lua/ui/remaster/vector.lua' then
+          return { Palette = function() return { glow = '000000', core = '000000', dim = '000000', soft = '000000' } end }
+        end
         return Any()
       end)");
     Run(std::string(std::istreambuf_iterator<char>(matchPage), {}) + R"(

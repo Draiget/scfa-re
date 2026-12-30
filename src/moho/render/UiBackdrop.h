@@ -26,7 +26,16 @@ namespace moho
     float right = 0.0f;
     float bottom = 0.0f;
     float cut[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    bool gentle = false; ///< a weaker blur, through which a battle stays recognizable (the launcher over its own)
   };
+
+  /** All the glass is cut from one blurred picture: one area that asks for the weaker blur gives it to every one. */
+  [[nodiscard]] inline bool UI_GentleBackdrop(
+    const std::vector<UiBackdropArea>& areas
+  )
+  {
+    return std::ranges::any_of(areas, &UiBackdropArea::gentle);
+  }
 
   struct UiBackdropRect
   {

@@ -146,7 +146,7 @@ namespace
             return { Create = Var }
           elseif path == '/lua/maui/layouthelpers.lua' then
             return { SetHeight = Noop, AtLeftIn = Noop, AtVerticalCenterIn = Noop, FillParent = Noop, AtCenterIn = Noop,
-                     InvScaleNumber = function(n) return n end,
+                     ScaleNumber = function(n) return n end, InvScaleNumber = function(n) return n end,
                      SetWidth = function(control, width) control.Width:Set(width) end,
                      SetDimensions = function(control, width, height)
                        if control.Width then control.Width:Set(width) control.Height:Set(height) end
