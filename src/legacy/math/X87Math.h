@@ -11,13 +11,17 @@
 #include <limits>
 #include <type_traits>
 
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64
+#include <xmmintrin.h>
+#endif
+
 namespace fa
 {
   /**
-   * Added in our engine implementation (sim_SseIntRounding, x86/x64): `RoundToInt`, `FloorToIntX87` and
-   * `CeilToIntX87` convert with SSE's `cvtss2si` (round to nearest even under the sim's MXCSR, the integer
-   * indefinite 0x80000000 for NaN and out of range, as `fistp` gives) instead of an x87 routine and a libm
-   * `nearbyint` call. Same value for every float.
+   * Added in our engine implementation (sim_SseIntRounding, x86/x64): `RoundToInt` converts with SSE's `cvtss2si`
+   * (nearest even under the sim's MXCSR), `FloorToIntX87`, `CeilToIntX87` and `TruncateToInt` with `cvttss2si`
+   * (toward zero, then the step down or up). Both store the integer indefinite 0x80000000 for a NaN and outside
+   * the range, as `fistp` does, so no x87 routine, libm call or range compare is left. Same value for every float.
    */
   extern bool gSseIntRounding;
 
@@ -58,6 +62,57 @@ namespace fa
     }
     return std::numeric_limits<std::int32_t>::min();
   }
+#elif SCFA_ARCH_X86 || SCFA_ARCH_X64 // sim_SseIntRounding
+  namespace detail
+  {
+    /// What sim_SseIntRounding 0 selects: the conversions on the x87 unit, or on its software.
+    [[nodiscard]] std::int32_t RoundToIntOnX87(float value) noexcept;
+    [[nodiscard]] std::int32_t FloorToIntOnX87(float value) noexcept;
+    [[nodiscard]] std::int32_t CeilToIntOnX87(float value) noexcept;
+  } // namespace detail
+
+  // GUARDED(sim-parity): equal results, shown by SimKernels.SseIntRoundingMatchesX87.
+  // Inline for the same reason as on ARM64. cvtss2si rounds as `fistp` does under the sim's MXCSR.
+  [[nodiscard]] inline std::int32_t RoundToInt(
+    const float value
+  ) noexcept
+  {
+    if (gSseIntRounding) [[likely]] {
+      return _mm_cvtss_si32(_mm_set_ss(value));
+    }
+    return detail::RoundToIntOnX87(value);
+  }
+  // GUARDED(sim-parity): equal results, shown by SimKernels.SseIntRoundingMatchesX87.
+  // Toward zero, then one down for a negative fraction: the floor inside the int range, under any rounding mode.
+  [[nodiscard]] inline std::int32_t FloorToIntX87(
+    const float value
+  ) noexcept
+  {
+    if (gSseIntRounding) [[likely]] {
+      const std::int32_t whole = _mm_cvttss_si32(_mm_set_ss(value));
+      if (whole == std::numeric_limits<std::int32_t>::min()) [[unlikely]] {
+        // -2^31 itself, outside the range, or a NaN, which takes the borrow of its unordered compare.
+        return value != value ? 0x7FFFFFFF : whole;
+      }
+      return whole - (value < static_cast<float>(whole) ? 1 : 0);
+    }
+    return detail::FloorToIntOnX87(value);
+  }
+  // GUARDED(sim-parity): equal results, shown by SimKernels.SseIntRoundingMatchesX87.
+  // The same with one up for a positive fraction; a NaN and what lies outside the range keep 0x80000000.
+  [[nodiscard]] inline std::int32_t CeilToIntX87(
+    const float value
+  ) noexcept
+  {
+    if (gSseIntRounding) [[likely]] {
+      const std::int32_t whole = _mm_cvttss_si32(_mm_set_ss(value));
+      if (whole == std::numeric_limits<std::int32_t>::min()) [[unlikely]] {
+        return whole;
+      }
+      return whole + (value > static_cast<float>(whole) ? 1 : 0);
+    }
+    return detail::CeilToIntOnX87(value);
+  }
 #else
   [[nodiscard]] std::int32_t FloorToIntX87(float value) noexcept;
   [[nodiscard]] std::int32_t CeilToIntX87(float value) noexcept;
@@ -78,6 +133,13 @@ namespace fa
     const float value
   ) noexcept
   {
+    // GUARDED(sim-parity): equal results, shown by SimKernels.SseIntRoundingMatchesX87.
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64 // sim_SseIntRounding
+    // cvttss2si stores 0x80000000 itself for a NaN and outside the range: the compares below add nothing to it.
+    if (gSseIntRounding) [[likely]] {
+      return _mm_cvttss_si32(_mm_set_ss(value));
+    }
+#endif
     constexpr float kInt32Bound = 2147483648.0f;
     if (!(value > -kInt32Bound - 1.0f && value < kInt32Bound)) {
       return static_cast<std::int32_t>(0x80000000u);

@@ -1775,7 +1775,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "x86/x64: the float-to-int conversions the sim takes from the x87 (`RoundToInt`, `FloorToIntX87`, `CeilToIntX87`: map cells, grid positions, tick counts) use SSE's `cvtss2si` instead of an x87 routine with its control-word loads and, for floor and ceil, a libm `nearbyint` call. Under the sim's MXCSR (0x1F80) both round to nearest even and both give 0x80000000 for NaN and out of range; floor of a NaN stays 0x7FFFFFFF. `scfa_sim_math_tests` compares the two on every 251st float (all 2^32 with `SCFA_SSEINT_STRIDE=1`)"
+   "text": "x86/x64: the float-to-int conversions the sim takes from the x87 (`RoundToInt`, `FloorToIntX87`, `CeilToIntX87`, `TruncateToInt`: map cells, grid positions, tick counts) are a few SSE instructions in the caller instead of a call to an x87 routine with its control-word loads and, for floor and ceil, a libm `nearbyint` call. `RoundToInt` is `cvtss2si`, which under the sim's MXCSR (0x1F80) rounds to nearest even as `fistp` does; floor, ceil and the cast are `cvttss2si`, with one step down or up for a fraction. Both instructions give 0x80000000 for NaN and out of range, so the cast needs no range compare; floor of a NaN stays 0x7FFFFFFF. `scfa_sim_math_tests` compares the two on every 251st float (all 2^32 with `SCFA_SSEINT_STRIDE=1`, in parts side by side with `SCFA_SSEINT_PART=<k>/<n>`)"
   },
   {
    "names": [

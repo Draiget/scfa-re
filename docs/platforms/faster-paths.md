@@ -72,7 +72,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_ReconRefreshByBlip` | [`ReconBlip.h`](../../src/moho/sim/ReconBlip.h) 1 | games only |
 | `sim_ReconRefreshSkip` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 4, [`ReconBlip.cpp`](../../src/moho/sim/ReconBlip.cpp) 1, [`ReconBlip.h`](../../src/moho/sim/ReconBlip.h) 2, [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 1 | games only |
 | `sim_ReconUnitFlatWalk` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 3 | games only |
-| `sim_SseIntRounding` | [`X87Math.cpp`](../../src/legacy/math/X87Math.cpp) 4 | [`SimKernelTests.cpp`](../../tests/sim_math/SimKernelTests.cpp) |
+| `sim_SseIntRounding` | [`X87Math.cpp`](../../src/legacy/math/X87Math.cpp) 1, [`X87Math.h`](../../src/legacy/math/X87Math.h) 1 | [`SimKernelTests.cpp`](../../tests/sim_math/SimKernelTests.cpp) |
 | `sim_SteeringSleep` | [`CAiSteeringImpl.cpp`](../../src/moho/ai/CAiSteeringImpl.cpp) 1 | [`SteeringSleepTests.cpp`](../../tests/sim/SteeringSleepTests.cpp) |
 | `sim_SubsetTimedWaits` | [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 2, [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 2 | [`TaskStageTests.cpp`](../../tests/sim/TaskStageTests.cpp) |
 | `sim_SubsetUnitCap` | [`EntityDb.cpp`](../../src/moho/entity/EntityDb.cpp) 6, [`EntityDb.h`](../../src/moho/entity/EntityDb.h) 3, [`CArmyImpl.cpp`](../../src/moho/sim/CArmyImpl.cpp) 2, [`UnitDeath.inl`](../../src/moho/unit/core/UnitDeath.inl) 1, [`UnitLuaSetters.cpp`](../../src/moho/unit/core/UnitLuaSetters.cpp) 1, [`CUnitUpgradeTask.cpp`](../../src/moho/unit/tasks/CUnitUpgradeTask.cpp) 2 | games only |

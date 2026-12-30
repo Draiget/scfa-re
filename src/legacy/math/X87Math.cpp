@@ -10,10 +10,6 @@
 #include <cmath>
 #include <limits>
 
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
-#include <xmmintrin.h>
-#endif
-
 // GUARDED(sim-parity): all of this file:
 // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/rounding.md#x87-in-software
 
@@ -94,80 +90,97 @@ namespace fa
 
   bool gSseIntRounding = true;
 
-#if !SCFA_SOFT_X87 || SCFA_ARCH_X86 || SCFA_ARCH_X64
+#if !SCFA_ARCH_ARM64 // X87Math.h holds the ARM64 conversions
+  namespace
+  {
+    /** `fistp` under the x87 default rounding (nearest even): on the unit, or on its software. */
+    [[nodiscard]] std::int32_t RoundOnX87(
+      const float value
+    ) noexcept
+    {
+#if SCFA_ARCH_X86
+      std::int32_t result;
+      SCFA_X87(
+        "flds %[value]\n"
+        "fistpl %[result]\n",
+        ([result] "=m"(result)),
+        [value] "m"(value)
+      );
+      return result;
+#elif SCFA_SOFT_X87
+      return x87::RoundToInt(value);
+#else
+      return msvc8_x87_round_to_int(value);
+#endif
+    }
+
+    /** The nearest whole number, less one below it; a NaN borrows too, its compare being unordered. */
+    [[nodiscard]] std::int32_t FloorOnX87(
+      const float value
+    ) noexcept
+    {
+      const float nearest = std::nearbyint(value);
+      const auto whole = static_cast<std::uint32_t>(RoundOnX87(nearest));
+      const std::uint32_t borrow = (value < nearest || std::isunordered(value, nearest)) ? 1u : 0u;
+      return static_cast<std::int32_t>(whole - borrow);
+    }
+
+    [[nodiscard]] std::int32_t CeilOnX87(
+      const float value
+    ) noexcept
+    {
+      const float nearest = std::nearbyint(value);
+      const auto whole = static_cast<std::uint32_t>(RoundOnX87(nearest));
+      const std::uint32_t carry = value > nearest ? 1u : 0u;
+      return static_cast<std::int32_t>(whole + carry);
+    }
+  } // namespace
+
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64 // sim_SseIntRounding: X87Math.h converts with SSE, these are what 0 selects
+  std::int32_t detail::RoundToIntOnX87(
+    const float value
+  ) noexcept
+  {
+    return RoundOnX87(value);
+  }
+
+  std::int32_t detail::FloorToIntOnX87(
+    const float value
+  ) noexcept
+  {
+    return FloorOnX87(value);
+  }
+
+  std::int32_t detail::CeilToIntOnX87(
+    const float value
+  ) noexcept
+  {
+    return CeilOnX87(value);
+  }
+#else
+#if !SCFA_SOFT_X87
   std::int32_t RoundToInt(
     const float value
   ) noexcept
   {
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
-    // sim_SseIntRounding: `fistp` under the x87 default rounding (nearest even) and `cvtss2si` under the sim's MXCSR
-    // (0x1F80, nearest even) round a float alike, and both store 0x80000000 for NaN and out of range.
-    if (gSseIntRounding) {
-      return _mm_cvtss_si32(_mm_set_ss(value));
-    }
-#endif
-#if SCFA_ARCH_X86
-    std::int32_t result;
-    SCFA_X87(
-      "flds %[value]\n"
-      "fistpl %[result]\n",
-      ([result] "=m"(result)),
-      [value] "m"(value)
-    );
-    return result;
-#elif SCFA_SOFT_X87
-    return x87::RoundToInt(value);
-#else
-    return msvc8_x87_round_to_int(value);
-#endif
+    return RoundOnX87(value);
   }
 #endif
 
-#if !SCFA_ARCH_ARM64 // X87Math.h holds the ARM64 ones
   std::int32_t FloorToIntX87(
     const float value
   ) noexcept
   {
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
-    // sim_SseIntRounding: the nearest integer as an int (exact below 2^31, so `(float)whole` is `nearbyint(value)`),
-    // less one below it. A NaN gives 0x80000000 - 1 below; out of range `nearbyint` returns the value itself (no
-    // borrow), so the indefinite stays.
-    if (gSseIntRounding) {
-      if (value != value) {
-        return 0x7FFFFFFF;
-      }
-      const std::int32_t whole = _mm_cvtss_si32(_mm_set_ss(value));
-      if (whole == std::numeric_limits<std::int32_t>::min()) {
-        return whole;
-      }
-      return whole - (value < static_cast<float>(whole) ? 1 : 0);
-    }
-#endif
-    const float nearest = std::nearbyint(value);
-    const auto whole = static_cast<std::uint32_t>(RoundToInt(nearest));
-    const std::uint32_t borrow = (value < nearest || std::isunordered(value, nearest)) ? 1u : 0u;
-    return static_cast<std::int32_t>(whole - borrow);
+    return FloorOnX87(value);
   }
 
   std::int32_t CeilToIntX87(
     const float value
   ) noexcept
   {
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
-    // sim_SseIntRounding: as FloorToIntX87, plus one above the nearest integer; NaN and out of range keep 0x80000000.
-    if (gSseIntRounding) {
-      const std::int32_t whole = _mm_cvtss_si32(_mm_set_ss(value));
-      if (whole == std::numeric_limits<std::int32_t>::min()) {
-        return whole;
-      }
-      return whole + (value > static_cast<float>(whole) ? 1 : 0);
-    }
-#endif
-    const float nearest = std::nearbyint(value);
-    const auto whole = static_cast<std::uint32_t>(RoundToInt(nearest));
-    const std::uint32_t carry = value > nearest ? 1u : 0u;
-    return static_cast<std::int32_t>(whole + carry);
+    return CeilOnX87(value);
   }
+#endif
 #endif
 
 #if !SCFA_SOFT_X87 // X87MathSoft.h has the software ones, visible to their callers
