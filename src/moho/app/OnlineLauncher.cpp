@@ -7109,7 +7109,8 @@ void moho::ONLINE_Shutdown()
     CloseServerMatch(*gService); // the player closed the game: they left, unless the server was gone before
     gService->lobby.SetGameHandler({});
     moho::CFG_ClearLaunchArgs();
-    if (!gService->returning || moho::WLD_GetActiveSession() != nullptr) {
+    // On the way back the match stays on file. The session is gone by now and can't say whether the player was in it.
+    if (!gService->returning || gService->playing) {
       ForgetMatch(*gService); // the player closed the game in the match, and left it with that
     }
     CloseWayBack(*gService);
