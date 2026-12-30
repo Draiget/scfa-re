@@ -7,6 +7,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <Windows.h>
 
 #include <gtest/gtest.h>
 
@@ -35,7 +36,7 @@ TEST(
     std::filesystem::temp_directory_path() / ("scfa-prefs-save-" + std::to_string(stamp));
   std::filesystem::create_directories(folder);
   const std::filesystem::path file = folder / "Game.prefs";
-  const std::filesystem::path written = folder / "Game.prefs.new";
+  const std::filesystem::path written = folder / ("Game.prefs." + std::to_string(::GetCurrentProcessId()) + ".new");
   const std::string old = "-- the good file\n";
   std::ofstream(file, std::ios::binary) << old;
 

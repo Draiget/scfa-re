@@ -3480,9 +3480,6 @@ function Launcher:RestartOn(mod, action, installed)
         return false, T("Can't switch to %s: %s", ModName(mod), EngineSays(why))
     end
     LOG('LAUNCHER: starting again on ' .. mod .. ' to ' .. tostring(action.kind))
-    if rawget(_G, 'SavePreferences') then
-        SavePreferences()
-    end
     -- In the next frame: the dialog or page that asked still goes on and repaints its controls.
     ForkThread(function()
         self:StopSounds()
@@ -3518,6 +3515,7 @@ function Launcher:LeaveForSearch(queue)
         elseif go == 'later' then
             return true
         end
+    -- RestartOnInit in C++ flushes preferences before spawning the next process and suppresses further saves here.
     end
     return self:RestartOn('faf', { kind = 'search', queue = queue, party = InParty(), mod = 'faf' })
 end

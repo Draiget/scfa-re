@@ -89,6 +89,7 @@ namespace
    * into it and `USER_GetPreferences` `reset`s it with defaults.
    */
   fa::auto_ptr<moho::IUserPrefs> sPreferences;
+  std::atomic<bool> sSuppressPreferenceSaves{false};
 
   constexpr const char* kOptionPrefixes[] = {"/", "-", "+", "\\"};
   constexpr const char* kAdapterAliases[] = {"adapter"};
@@ -128,15 +129,65 @@ namespace
    * Replaces destination with source when destination already exists; otherwise
    * moves source to destination, logging Win32 error codes on failure.
    */
-  void CopyOrReplacePreferenceFile(
+  bool CopyOrReplacePreferenceFile(
     const wchar_t* const sourcePath,
     const wchar_t* const destinationPath
   )
   {
     if (sourcePath == nullptr || destinationPath == nullptr) {
-      return;
+      return false;
     }
 
+#if SCFA_PLATFORM_WINDOWS
+    constexpr int kReplaceAttempts = 6;
+    for (int attempt = 0; attempt < kReplaceAttempts; ++attempt) {
+      if (::PathFileExistsW(destinationPath) != FALSE) {
+        if (::ReplaceFileW(destinationPath, sourcePath, nullptr, 0u, nullptr, nullptr) != FALSE) {
+          return true;
+        }
+        const DWORD errorCode = ::GetLastError();
+        // Per Win32 ReplaceFileW docs, ERROR_UNABLE_TO_REMOVE_REPLACED may occur after the replacement
+        // already took effect and sourcePath has been moved.
+        if (errorCode == ERROR_UNABLE_TO_REMOVE_REPLACED && ::PathFileExistsW(sourcePath) == FALSE) {
+          return true;
+        }
+        const bool transient = errorCode == ERROR_SHARING_VIOLATION || errorCode == ERROR_LOCK_VIOLATION ||
+          errorCode == ERROR_ACCESS_DENIED || errorCode == ERROR_UNABLE_TO_REMOVE_REPLACED;
+        if (transient && attempt + 1 < kReplaceAttempts) {
+          ::Sleep(20u);
+          continue;
+        }
+        if (errorCode != ERROR_FILE_NOT_FOUND) {
+          scfa::Warnf(
+            "could not replace file %s with %s [error %x]",
+            scfa::STR_WideToUtf8(destinationPath).c_str(),
+            scfa::STR_WideToUtf8(sourcePath).c_str(),
+            errorCode
+          );
+          return false;
+        }
+      }
+
+      if (::MoveFileW(sourcePath, destinationPath) != FALSE) {
+        return true;
+      }
+      const DWORD errorCode = ::GetLastError();
+      const bool transient = errorCode == ERROR_SHARING_VIOLATION || errorCode == ERROR_LOCK_VIOLATION ||
+        errorCode == ERROR_ACCESS_DENIED || errorCode == ERROR_ALREADY_EXISTS;
+      if (transient && attempt + 1 < kReplaceAttempts) {
+        ::Sleep(20u);
+        continue;
+      }
+      scfa::Warnf(
+        "could not move file to %s from %s [error %x]",
+        scfa::STR_WideToUtf8(destinationPath).c_str(),
+        scfa::STR_WideToUtf8(sourcePath).c_str(),
+        errorCode
+      );
+      return false;
+    }
+    return false;
+#else
     if (::PathFileExistsW(destinationPath) != FALSE) {
       if (::ReplaceFileW(destinationPath, sourcePath, nullptr, 0u, nullptr, nullptr) == FALSE) {
         const DWORD errorCode = ::GetLastError();
@@ -146,8 +197,9 @@ namespace
           scfa::STR_WideToUtf8(sourcePath).c_str(),
           errorCode
         );
+        return false;
       }
-      return;
+      return true;
     }
 
     if (::MoveFileW(sourcePath, destinationPath) == FALSE) {
@@ -158,7 +210,30 @@ namespace
         scfa::STR_WideToUtf8(sourcePath).c_str(),
         errorCode
       );
+      return false;
     }
+    return true;
+#endif
+  }
+
+  /**
+   * Returns true when `value` can be serialized into valid preferences Lua text;
+   * logs a warning and returns false for unsupported types so callers omit the
+   * entry instead of writing an incomplete assignment.
+   */
+  [[nodiscard]] bool IsSupportedPreferenceValue(
+    const LuaPlus::LuaObject& value
+  )
+  {
+    const int type = value.Type();
+    if (type == LUA_TBOOLEAN || type == LUA_TNUMBER || type == LUA_TSTRING || type == LUA_TTABLE) {
+      return true;
+    }
+    LuaPlus::LuaState* const activeState = value.GetActiveState();
+    lua_State* const rawState = activeState != nullptr ? activeState->m_state : nullptr;
+    const char* const typeName = rawState != nullptr ? lua_typename(rawState, type) : "<unknown>";
+    scfa::Warnf("Tried to store an unsupported type into prefs: %s", typeName != nullptr ? typeName : "<unknown>");
+    return false;
   }
 
   /**
@@ -208,12 +283,15 @@ namespace
 
       int entryIndex = 0;
       for (LuaPlus::LuaTableIterator iter(&valueObject, 1); !iter.m_isDone; iter.Next()) {
+        LuaPlus::LuaObject nestedValue(iter.GetValue());
+        if (!IsSupportedPreferenceValue(nestedValue)) {
+          continue;
+        }
         if (entryIndex > 0) {
           output << ',';
         }
 
         output << '\n' << nestedIndent.c_str();
-        LuaPlus::LuaObject nestedValue(iter.GetValue());
         LuaPlus::LuaObject nestedKey(iter.GetKey());
         SerializePreferenceLuaEntry(output, nestedIndent, nestedKey, nestedValue);
         ++entryIndex;
@@ -227,13 +305,8 @@ namespace
       break;
     }
 
-    default: {
-      LuaPlus::LuaState* const activeState = valueObject.GetActiveState();
-      lua_State* const rawState = activeState != nullptr ? activeState->m_state : nullptr;
-      const char* const typeName = rawState != nullptr ? lua_typename(rawState, valueObject.Type()) : "<unknown>";
-      scfa::Warnf("Tried to store an unsupported type into prefs: %s", typeName != nullptr ? typeName : "<unknown>");
+    default:
       break;
-    }
     }
   }
 
@@ -251,8 +324,10 @@ namespace
       fa::string indent;
       LuaPlus::LuaObject valueObject(iter.GetValue());
       LuaPlus::LuaObject keyObject(iter.GetKey());
-      SerializePreferenceLuaEntry(output, indent, keyObject, valueObject);
-      output << '\n';
+      if (IsSupportedPreferenceValue(valueObject)) {
+        SerializePreferenceLuaEntry(output, indent, keyObject, valueObject);
+        output << '\n';
+      }
       iter.Next();
     }
   }
@@ -4132,8 +4207,18 @@ moho::IUserPrefs* moho::USER_GetPreferences()
  * Serializes the current preferences table into `<prefs>.new`, closes the
  * stream, and atomically replaces the persisted preferences file.
  */
+void moho::USER_SuppressPreferenceSaves(
+  const bool suppress
+) noexcept
+{
+  sSuppressPreferenceSaves.store(suppress, std::memory_order_release);
+}
+
 void moho::USER_SavePreferences()
 {
+  if (sSuppressPreferenceSaves.load(std::memory_order_acquire)) {
+    return;
+  }
   IUserPrefs* const preferences = sPreferences.get();
   if (preferences == nullptr) {
     scfa::Warnf("preferences were not loaded before first save, nothing stored");
@@ -4144,7 +4229,9 @@ void moho::USER_SavePreferences()
   const char* const preferencesPathText = preferencesPathUtf8 != nullptr ? preferencesPathUtf8->c_str() : "";
   const std::wstring preferencesPathWide =
     scfa::STR_Utf8ToWide(preferencesPathText != nullptr ? preferencesPathText : "");
-  const std::wstring temporaryPathWide = preferencesPathWide + L".new";
+  // Include our PID so two overlapping processes (for example across a restart) never share the same temp file.
+  const std::wstring temporaryPathWide =
+    preferencesPathWide + L"." + std::to_wstring(::GetCurrentProcessId()) + L".new";
 
   std::ofstream outputStream{std::filesystem::path(temporaryPathWide)};
   if (!outputStream.is_open()) {
@@ -4166,7 +4253,9 @@ void moho::USER_SavePreferences()
     return;
   }
 
-  CopyOrReplacePreferenceFile(temporaryPathWide.c_str(), preferencesPathWide.c_str());
+  if (!CopyOrReplacePreferenceFile(temporaryPathWide.c_str(), preferencesPathWide.c_str())) {
+    ::DeleteFileW(temporaryPathWide.c_str());
+  }
 }
 
 /**
