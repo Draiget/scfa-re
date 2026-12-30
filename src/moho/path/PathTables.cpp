@@ -3871,6 +3871,10 @@ namespace moho
       Sim& sim
     )
     {
+      // CAiPathFinder::GetPathcap reads this setting on the workers: a sim makes a setting when it is first read, in a
+      // list every thread reads. Made with the switches off too, or a save would tell them apart.
+      std::int32_t unreachableSteps = 0;
+      (void)ReadSimConVarValue<int>(&sim, "path_UnreachableTimeoutSearchSteps", unreachableSteps);
       SPhase& phase = Phase();
       phase.mActive = false;
       phase.mUsed = 0;
