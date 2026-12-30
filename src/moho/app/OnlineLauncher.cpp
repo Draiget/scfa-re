@@ -4169,7 +4169,6 @@ namespace
       Fail(s, joined.error());
     }
   }
-#endif
 
   /**
    * Each frame of a server game's session: the match is on file from its first one, so that a start after a crash can
@@ -4180,7 +4179,6 @@ namespace
     const moho::CWldSession& session
   )
   {
-#if SCFA_SERVER_MODE
     Service::MatchMemory& memory = s.memory;
     if (!memory.seen) {
       memory.seen = true;
@@ -4225,11 +4223,8 @@ namespace
       ForgetRunningMatch(moho::PEERRETURN_MatchFile());
     }
     memory.linkLost = !scfa::remote::ServerSessionUp() || scfa::remote::ServerSessionQuietUs() > 3'000'000u;
-#else
-    (void)s;
-    (void)session;
-#endif
   }
+#endif
 
   void PollServerGame(
     Service& s
