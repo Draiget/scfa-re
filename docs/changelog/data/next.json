@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "ec15f0c2fd6f2b1a37aac7ab565196e9155224d7",
+  "commit": "ecbb4d797e24116c591d28e3b660ca6cd10ae525",
   "areas": [
     {
       "name": "Speed",
@@ -660,6 +660,16 @@
           "text": "The launcher's music can be turned off in the options (Launcher music), and the music in games plays on.",
           "commits": [
             "0a5e5ec3d"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The Groups button beside Plus shows three arrows. A slash means the group counts are hidden.",
+          "commits": [
+            "afc767832"
+          ],
+          "pulls": [
+            1393
           ]
         }
       ]
@@ -1544,6 +1554,16 @@
           "text": "You can invite Steam friends into rooms and client-server lobbies as well, with the join code sent along.",
           "commits": [
             "0d570b770"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux, tiling the game or leaving full screen from the desktop keeps the picture in proportion and clicks on target, and the game no longer minimizes itself when you switch to another program.",
+          "commits": [
+            "ecbb4d797"
+          ],
+          "pulls": [
+            1388
           ]
         }
       ]
