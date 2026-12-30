@@ -5,6 +5,7 @@
 
 #include "platform/posix/Win32WindowPosix.h"
 #include "platform/sdl/SetFocusRaise.h"
+#include "platform/sdl/WindowSdlPlatform.h"
 
 #include <Windows.h>
 #include <gtest/gtest.h>
@@ -17,6 +18,19 @@ namespace
   int gGameWindow = 0;
   int gLogWindow = 0;
 } // namespace
+
+TEST(
+  FullscreenFocus,
+  LosingTheKeyboardLeavesVisibilityToWayland
+)
+{
+  using platform::window::sdl::MinimizeFullscreenOnFocusLoss;
+  EXPECT_FALSE(MinimizeFullscreenOnFocusLoss("wayland", true));
+  EXPECT_FALSE(MinimizeFullscreenOnFocusLoss("wayland", false));
+  EXPECT_FALSE(MinimizeFullscreenOnFocusLoss("x11", true));
+  EXPECT_TRUE(MinimizeFullscreenOnFocusLoss("x11", false));
+  EXPECT_TRUE(MinimizeFullscreenOnFocusLoss("windows", false));
+}
 
 // The cursor enters the viewport while the player works in another application: none of the game's windows holds the
 // keyboard focus, so the game stays behind, as Windows' SetFocus leaves it.

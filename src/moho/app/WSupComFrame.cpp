@@ -145,9 +145,9 @@ namespace
    * @brief Whether the game's mode follows a full screen that the player opens and closes by the system's own ways
    * (moho/app/FrameFollow.h). Never in the map editor, whose device follows its window's size in full screen too.
    */
-  [[nodiscard]] bool FullscreenIsSpace()
+  [[nodiscard]] bool FollowsSystemFullscreen()
   {
-    return !platform::window::ChangesDisplayMode() && !moho::gAppWindowed;
+    return platform::window::kFollowsSystemFullscreen && !moho::gAppWindowed;
   }
 
   /** @brief Whether the system shows the main window full screen, whoever asked for it; false without one. */
@@ -171,7 +171,7 @@ namespace
     return activeContext != nullptr && activeContext->GetHeadCount() > 0;
 #else
     return activeContext != nullptr && activeContext->GetHeadCount() > 0 && !activeContext->GetHead(0).mWindowed &&
-      !(FullscreenIsSpace() && FrameIsFullscreen());
+      !(FollowsSystemFullscreen() && FrameIsFullscreen());
 #endif
   }
 
@@ -179,7 +179,7 @@ namespace
   /** @brief FollowFrame for the frame and the device as they are now; Window without a device or with two heads. */
   [[nodiscard]] moho::FrameFollow FollowNow()
   {
-    if (!FullscreenIsSpace() || moho::ren_Viewport == nullptr || !scfa::gal::Device::IsReady()) {
+    if (!FollowsSystemFullscreen() || moho::ren_Viewport == nullptr || !scfa::gal::Device::IsReady()) {
       return moho::FrameFollow::Window;
     }
     const scfa::gal::DeviceContext* const context = scfa::gal::Device::GetInstance()->GetDeviceContext();
@@ -437,6 +437,11 @@ void WSupComFrame::ApplyPendingResize()
     followed = !moho::APP_ModeWaits() && !moho::APP_DeviceUnbound();
     break;
   case moho::FollowStep::FollowFrame:
+    if (platform::window::kWindowManagerSizesFrame) {
+      // The compositor already placed the window. Keep the requested fullscreen resolution for its return.
+      followed = moho::APP_FitFullscreenHeadToFrame(follow);
+      break;
+    }
     moho::APP_AskForFullscreen(platform::window::IsFullscreen(frame->GetPlatformWindow()));
     followed = moho::FollowIsDone(follow, FollowNow(), moho::APP_DeviceUnbound());
     break;
@@ -507,7 +512,7 @@ bool WSupComFrame::FollowClientSize()
   const ShellSize clientSize = GetClientSize();
   const bool maximized = IsMaximized();
   // A device that lost its targets at a change of mode has the size already, and nothing to draw into.
-  const bool unbound = FullscreenIsSpace() && moho::APP_DeviceUnbound();
+  const bool unbound = FollowsSystemFullscreen() && moho::APP_DeviceUnbound();
   const bool sizeChanged = unbound || clientSize.x != headWidth || clientSize.y != headHeight;
   if (!sizeChanged && (maximized ? 1 : 0) == mPersistedMaximizeSync) {
     return true;

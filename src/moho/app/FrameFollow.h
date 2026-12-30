@@ -2,22 +2,24 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "moho/app/DefaultSize.h"
+
 namespace moho
 {
-  /** @brief What the game does after its frame got another size where full screen is a space (macOS). */
+  /** @brief What the game does when the system changes its frame size or fullscreen state. */
   enum class FrameFollow
   {
     Window,          ///< a window was resized: the picture takes its size, and the size is saved
     Picture,         ///< the display changed under full screen: the picture takes its size, nothing is saved
     EnterFullscreen, ///< the window went full screen by the system's own way: the game's mode follows
-    LeaveFullscreen, ///< it left full screen so: the game's mode follows, and the window gets its saved place back
+    LeaveFullscreen, ///< the system left full screen: the game follows the window
   };
 
   /**
    * @brief Compares the frame with the game's display mode.
    *
-   * The green button, Ctrl+Cmd+F and the Window menu change the frame alone. Without this the game took the full screen
-   * for a very large window, and saved its size and place for the next start.
+   * Tiling a fullscreen window or using the green button on macOS changes the frame independently of the
+   * game's options. A fullscreen frame can even have the same size as a tile.
    * @param frameFullscreen The window system shows the frame full screen.
    * @param gameFullscreen The game's display mode is full screen (`Head::mWindowed`).
    */
@@ -32,13 +34,23 @@ namespace moho
     return frameFullscreen ? FrameFollow::EnterFullscreen : FrameFollow::LeaveFullscreen;
   }
 
+  /** @brief A tile uses its own pixels for both drawing and input. Only fullscreen fits a chosen resolution. */
+  [[nodiscard]] constexpr ScreenExtent FramePictureSize(
+    const bool fullscreen,
+    const ScreenExtent window,
+    const ScreenExtent resolution
+  ) noexcept
+  {
+    return fullscreen && resolution.Known() ? resolution : window;
+  }
+
   /** @brief What the game does about its frame once a change of it has settled. */
   enum class FollowStep
   {
     FitWindow,     ///< give the picture the window's size, and save the size
     FitFullscreen, ///< give the picture the display's size
     TakeUpMode,    ///< ask again for the mode that waited for the space
-    FollowFrame,   ///< take the frame's mode as the player's choice: the player used the system's own way
+    FollowFrame,   ///< the system changed the frame's mode independently of the game
     Wait,          ///< the space still opens or closes, so neither side can be compared
   };
 

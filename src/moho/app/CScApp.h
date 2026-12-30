@@ -11,6 +11,7 @@
 #include "moho/app/IWinApp.h"
 #include "moho/app/AppRuntimeTypes.h"
 #include "moho/app/DefaultSize.h"
+#include "moho/app/FrameFollow.h"
 
 class ShellPoint;
 
@@ -74,7 +75,7 @@ namespace moho
    * the desktop. Beside a second display it stays in sight, and so does Borderless window. A dialog of the game's own
    * is no other program.
    *
-   * Where the display is in a mode of the game's own, the window system does it.
+   * Wayland and XWayland manage visibility themselves, as does the window system in a mode of the game's own.
    */
   void APP_GiveWayToOtherPrograms();
 
@@ -82,9 +83,10 @@ namespace moho
    * Added in our engine implementation (issue #566): after the main frame went borderless full screen, or its display
    * changed, gives the viewport the frame's client size (the display's), and the device's head 0 too, or the resolution
    * that is fitted into it (APP_TakeResolution).
+   * @param follow On a window manager toggle, take the new mode too, without changing the saved options.
    * @return False when the device did not take the size: the caller may try again.
    */
-  bool APP_FitFullscreenHeadToFrame();
+  bool APP_FitFullscreenHeadToFrame(FrameFollow follow = FrameFollow::Picture);
 
   /**
    * @brief Binds the device to a context: the one way for a change of the window, its mode or its size.

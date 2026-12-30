@@ -127,6 +127,8 @@ namespace platform::window
   void Maximize(Handle window);
   void Minimize(Handle window);
   void Restore(Handle window);
+  // On focus loss, leave fullscreen visibility to the compositor on Wayland and XWayland.
+  [[nodiscard]] bool ShouldMinimizeFullscreenOnFocusLoss();
   /** @brief What became of a window that goes in or out of full screen. */
   enum class FullscreenChange : std::uint8_t
   {
@@ -172,6 +174,10 @@ namespace platform::window
     return true;
 #endif
   }
+
+  // The window manager can toggle fullscreen independently of the game's display option, even without a resize.
+  inline constexpr bool kWindowManagerSizesFrame = SCFA_PLATFORM_LINUX && !SCFA_PLATFORM_ANDROID;
+  inline constexpr bool kFollowsSystemFullscreen = SCFA_PLATFORM_MACOS || kWindowManagerSizesFrame;
 
   // Full screen at a resolution other than the display's own, the display switches to it and the window covers it. The
   // desktop mode comes back when the window leaves it (SetFullscreen false, or this call with the desktop's size).

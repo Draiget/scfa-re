@@ -82,8 +82,7 @@ namespace platform::tools
       ) {
         return false;
       }
-      const std::string_view driver = SDL_GetCurrentVideoDriver();
-      return driver != "wayland" && (driver != "x11" || SDL_getenv("WAYLAND_DISPLAY") == nullptr);
+      return window::ShouldMinimizeFullscreenOnFocusLoss();
     }
 
     // The SDL backend's capture choice for the current context, rebuilt from public state because it

@@ -11,6 +11,7 @@ Where the game window goes, how it fills the screen, and which graphics card dra
 | **Graphics card** (`graphics_adapter`) | Automatic, or a card by name | after a restart |
 
 - **Alt+Enter** switches between a window and full screen on every renderer. Leaving full screen remembers its mode; going back takes it, or Borderless window the first time. While the menus are in a window by Windowed Menu & Lobby, it goes to the profile's own mode. The choice is saved in the profile.
+- **On desktop Linux**, tiling a fullscreen game makes it use the window’s pixel size for both drawing and mouse input. Returning to fullscreen through the window manager restores the chosen picture size. This works with one game window and leaves the profile’s display mode alone.
 - **A new profile** starts in a borderless window at the display's own resolution. FAF and the original game start a new profile in 1024x768 full screen. A profile that already holds a mode keeps it. On macOS the old default counts as Borderless window (next entry). The original game's exe does not know the value Borderless window: started with a profile that holds it, it falls back to its own full-screen default.
 - **The old default on macOS**, the key `1024,768,60`, means Borderless window at the display's own size when the game runs on one head.
   - It holds wherever the key comes from: the profile, the options screen, Alt+Enter, Windowed Menu & Lobby, or the console command `SC_PrimaryAdapter`.
@@ -35,7 +36,7 @@ On Direct3D 11, 12 and Vulkan, on Windows and Linux, the resolution in Primary A
 - The picture is enlarged with a Catmull-Rom filter, which keeps text sharper than the linear one. It is still softer than the display's own resolution.
 - **The interface** is a part of the picture and grows with it. Interface size follows the display takes that off: at 150 % and with a picture that is enlarged 1.5 times, the interface's size is 100 %, and panels are as large as at the display's own resolution. A picture that is enlarged by more than the scale has larger ones.
 - **The mouse** counts the picture's pixels. On a bar it scrolls the map as at the nearest edge, and a click does nothing. Lock Fullscreen Cursor To Window keeps it on the picture.
-- **Alt+Tab** with one display minimizes the game, or it would go on hiding the desktop. With a second display it stays in sight, and so does Borderless window. A minimized lobby goes on: its countdown runs, and the other players hear from it.
+- **Alt+Tab** with one display minimizes the game, except on Wayland and XWayland where the compositor manages visibility. With a second display it stays in sight, and so does Borderless window. A minimized lobby goes on: its countdown runs, and the other players hear from it.
 - **Screenshots** by the console command `dump_Frame` have the picture's pixels, without the bars.
 - **The refresh rate** is the display's own. A profile may hold a resolution with a higher rate, from the time when the display switched to it: the resolution stays, the rate no longer counts, and the display runs at the rate set in the system.
 

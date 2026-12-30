@@ -102,22 +102,22 @@ namespace
     &wnd_SwitchDisplayMode
   );
 
-  // The resolution of the picture that the device fits into the window (APP_TakeResolution); none for Borderless
-  // window, for a window, and where the display switches to the resolution.
+  // The requested fullscreen picture (APP_TakeResolution). Keep it while tiled so the window manager can
+  // restore fullscreen without reading or writing the profile.
   moho::ScreenExtent sResolution;
 
   // The size of the window that the device's images were made for (APP_BindDevice); none while it has no area
   // (minimized). A fitted head doesn't tell it: its size is the picture's.
   moho::ScreenExtent sBoundWindow;
 
-  // Head 0 in full screen without a mode of its own: a picture of that resolution, or of the window's own pixels.
-  void SizeFullscreenHead(
+  // Head 0 without a display mode of its own.
+  void SizeHeadForFrame(
     scfa::gal::Head& head,
     const moho::ScreenExtent window
   )
   {
-    head.mFitted = sResolution.Known() && sResolution != window;
-    const moho::ScreenExtent picture = head.mFitted ? sResolution : window;
+    const moho::ScreenExtent picture = moho::FramePictureSize(head.mWindowed, window, sResolution);
+    head.mFitted = picture != window;
     head.mWidth = static_cast<std::uint32_t>(picture.width);
     head.mHeight = static_cast<std::uint32_t>(picture.height);
   }
@@ -276,7 +276,7 @@ namespace moho
       if (!wasFullscreen) {
         sWindowBeforeFullscreen = true;
       }
-      head.mFitted = false; // unless SizeFullscreenHead says so
+      head.mFitted = false; // unless SizeHeadForFrame says so
       ScreenExtent viewport;
       sResolution = {};
       head.mWidth = static_cast<std::uint32_t>(wnd_DefaultCreateWidth);
@@ -327,8 +327,10 @@ namespace moho
       }
 
       if (head.mWindowed) {
-        // A full-screen space keeps the window's border and size box (CScApp::CreateAppFrame).
-        mainWindow->SetWindowStyleFlag(fullscreenIsSpace ? kBorderedAdapterStyle : kBorderlessAdapterStyle);
+        // Keep the underlying window resizable when the system can tile it (CScApp::CreateAppFrame).
+        mainWindow->SetWindowStyleFlag(
+          singleHead && platform::window::kFollowsSystemFullscreen ? kBorderedAdapterStyle : kBorderlessAdapterStyle
+        );
         // The player opened the space by the system's own way (moho/app/FrameFollow.h): it stays where it is, and a
         // zoomed window comes back zoomed.
         const bool frameIsAhead = fullscreenIsSpace && !wasFullscreen && platform::window::IsFullscreen(platformWindow);
@@ -407,7 +409,7 @@ namespace moho
           if (desktopFullscreen && clientWidth > 0 && clientHeight > 0) {
             mainWindow->SetClientArea(screenX, screenY, clientWidth, clientHeight);
             viewport = {clientWidth, clientHeight};
-            SizeFullscreenHead(head, viewport);
+            SizeHeadForFrame(head, viewport);
           }
         }
 
@@ -728,18 +730,28 @@ namespace moho
       return;
     }
 #endif
-    if (platform::window::ListDisplays().size() == 1) {
+    if (
+      platform::window::kWindowManagerSizesFrame && !platform::window::IsFullscreen(sMainWindow->GetPlatformWindow())
+    ) {
+      return; // the chosen resolution is only remembered while tiled
+    }
+    if (platform::window::ShouldMinimizeFullscreenOnFocusLoss() && platform::window::ListDisplays().size() == 1) {
       platform::window::Minimize(sMainWindow->GetPlatformWindow());
     }
   }
 
-  bool APP_FitFullscreenHeadToFrame()
+  bool APP_FitFullscreenHeadToFrame(
+    const FrameFollow follow
+  )
   {
     if (sMainWindow == nullptr || !scfa::gal::Device::IsReady()) {
       return true;
     }
     scfa::gal::DeviceContext* const active = scfa::gal::Device::GetInstance()->GetDeviceContext();
-    if (active == nullptr || active->GetHeadCount() != 1 || !active->GetHead(0).mWindowed) {
+    if (
+      active == nullptr || active->GetHeadCount() != 1 ||
+      (!active->GetHead(0).mWindowed && follow != FrameFollow::EnterFullscreen)
+    ) {
       return true;
     }
     // The window's own size: the cached client area isn't updated until the full-screen switch's events arrive.
@@ -757,9 +769,11 @@ namespace moho
     }
     scfa::gal::DeviceContext context(*active);
     scfa::gal::Head& head = context.GetHead(0);
-    SizeFullscreenHead(head, {width, height});
+    head.mWindowed = follow != FrameFollow::LeaveFullscreen; // mWindowed means fullscreen
+    SizeHeadForFrame(head, {width, height});
     const auto isTaken = [&head](const scfa::gal::Head& taken) {
-      return taken.mFitted == head.mFitted && taken.mWidth == head.mWidth && taken.mHeight == head.mHeight;
+      return taken.mWindowed == head.mWindowed && taken.mFitted == head.mFitted && taken.mWidth == head.mWidth &&
+        taken.mHeight == head.mHeight;
     };
     const bool fitsWindow = !head.mFitted || sBoundWindow == ScreenExtent{width, height};
     if (!sBindFailed && fitsWindow && isTaken(active->GetHead(0))) {
@@ -780,7 +794,7 @@ namespace moho
     if (!bound || taken == nullptr || taken->GetHeadCount() < 1 || !isTaken(taken->GetHead(0))) {
       return false;
     }
-    scfa::Logf("display: full-screen head follows the frame, %dx%d", width, height);
+    scfa::Logf("display: %s head follows the frame, %dx%d", head.mWindowed ? "full-screen" : "windowed", width, height);
     return true;
   }
 
