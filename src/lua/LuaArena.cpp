@@ -4,7 +4,7 @@
 #include "platform/EnvNames.h"
 #include "platform/PlatformDefines.h"
 
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
 
 #include <atomic>
 #include <cstdio>
@@ -898,6 +898,7 @@ namespace lua
   bool gArenaPrefetch = true;
   bool gArenaHugePages = true;
 
+// GUARDED(sim-parity): equal results, shown by LuaArenaBuffer.ComesZeroedInEverySizeAlsoWhenItIsTakenAgain.
 #if SCFA_PLATFORM_LINUX // the mapped path below
   namespace
   {
@@ -910,6 +911,7 @@ namespace lua
     const std::size_t bytes
   ) noexcept
   {
+// GUARDED(sim-parity): equal results, shown by LuaArenaBuffer.ComesZeroedInEverySizeAlsoWhenItIsTakenAgain.
 #if SCFA_PLATFORM_LINUX // transparent huge pages are a Linux feature
     if (bytes >= kLargeBufferMin) {
       const std::size_t mapped = (bytes + kLargeBufferStep - 1u) / kLargeBufferStep * kLargeBufferStep;
@@ -935,6 +937,7 @@ namespace lua
       return;
     }
     (void)bytes;
+// GUARDED(sim-parity): equal results, shown by LuaArenaBuffer.ComesZeroedInEverySizeAlsoWhenItIsTakenAgain.
 #if SCFA_PLATFORM_LINUX // pairs with the mapping above
     if (bytes >= kLargeBufferMin) {
       (void)::munmap(block, (bytes + kLargeBufferStep - 1u) / kLargeBufferStep * kLargeBufferStep);

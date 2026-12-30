@@ -20,7 +20,9 @@
 
 #include "legacy/math/X87Block.h"
 #include "platform/FpControl.h"
+#include "platform/SimulationThread.h"
 #include "platform/SpinPause.h"
+#include "platform/NumberText.h"
 
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
@@ -51,7 +53,7 @@ namespace moho
     {
       fa::vector<fa::string> args;
       if (CFG_GetArgOption("/simworkers", 1u, &args) && !args.empty()) {
-        return static_cast<int>(std::max(0L, std::strtol(args[0].c_str(), nullptr, 10)));
+        return std::max(0, platform::ReadInt(args[0].c_str()));
       }
       // Kept in `sim_Workers` until it is set again, so from the OS now; the clamp then sees the same count.
       const unsigned int cpus = ProcessCpusNow();
@@ -124,8 +126,10 @@ namespace moho
 
   TConVar<int> gTConVar_sim_WorkerStartLimit(
     "sim_WorkerStartLimit",
-    "Debug: every worker pool acts as if the system refused each thread past this many (-1 = no limit). Set it "
-    "before the pools start; results are identical with any value.",
+    "Debug: every worker pool acts as if the system refused each thread past this many (-1 = no limit), and with 0 the "
+    "threads that read ahead, encode the normal map, move keyframe files, send the live replay and serve observers are "
+    "refused too. "
+    "Set it before they start; results are identical with any value.",
     &sim_WorkerStartLimit
   );
 
@@ -148,15 +152,15 @@ namespace moho
   SFpuControlState SFpuControlState::Capture() noexcept
   {
     SFpuControlState state{};
-#if SCFA_ARCH_X86
+#if SCFA_ARCH_X86 // math/rounding#control-registers
     std::uint16_t controlWord = 0;
     SCFA_X87("fnstcw %[controlWord]\n", ([controlWord] "=m"(controlWord)));
     state.mX87ControlWord = controlWord;
 #endif
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64 // math/rounding#control-registers
     state.mMxcsr = platform::ReadMxcsr() & platform::kMxcsrControlMask;
 #endif
-#if SCFA_ARCH_ARM64
+#if SCFA_ARCH_ARM64 // math/rounding#control-registers
     state.mFpcr = platform::ReadFpcr();
 #endif
     return state;
@@ -164,16 +168,16 @@ namespace moho
 
   void SFpuControlState::Apply() const noexcept
   {
-#if SCFA_ARCH_X86
+#if SCFA_ARCH_X86 // math/rounding#control-registers
     std::uint16_t controlWord = static_cast<std::uint16_t>(mX87ControlWord);
     SCFA_X87("fldcw %[controlWord]\n", (), [controlWord] "m"(controlWord));
 #endif
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64 // math/rounding#control-registers
     platform::WriteMxcsr(
       (platform::ReadMxcsr() & ~platform::kMxcsrControlMask) | (mMxcsr & platform::kMxcsrControlMask)
     );
 #endif
-#if SCFA_ARCH_ARM64
+#if SCFA_ARCH_ARM64 // math/rounding#control-registers
     platform::WriteFpcr(mFpcr);
 #endif
   }
@@ -349,6 +353,7 @@ namespace moho
       std::snprintf(name, sizeof(name), collector ? "SimGcWorker %u" : "SimWorker %u", index);
       scfa::SetThreadName(0xFFFFFFFFu, name);
       PlaceCurrentThread(placement);
+      platform::SetUpSimulationThread(); // each job sets the rounding of its own dispatcher besides
 
       // `seenGeneration` is the generation current when this thread was started, so a pool that
       // was resized wakes it only for jobs dispatched after that.

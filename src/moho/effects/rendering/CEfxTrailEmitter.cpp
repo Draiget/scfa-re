@@ -144,22 +144,24 @@ namespace moho
     , mLastUpdate(0u)
   {
     mFidelities = EFFECT_Fidelities(blueprint);
-    // Size the effect parameter lanes: params -> 6 floats, textures -> 2 null
-    // slots, strings -> 2 empty.
-    mParams.resize(TRAIL_LASTPARAM, 0.0f);
-    mParticleTextures.resize(2, nullptr);
-    {
-      const fa::string emptyString;
-      mStrings.resize(2, emptyString);
-    }
+    mParams.resize(TRAIL_LASTPARAM, 0.0f); // 6 floats
 
     // Seed the emit position and blueprint-derived trail parameters.
     SetNParam(TRAIL_POSITION, position, 3);
     SetFloatParam(TRAIL_SCALE, 1.0f);
     SetFloatParam(TRAIL_LIFETIME, blueprint->Lifetime);
     SetFloatParam(TRAIL_LENGTH, blueprint->TrailLength);
-    OnInit(0, blueprint->RepeatTexture.c_str());
-    OnInit(1, blueprint->RampTexture.c_str());
+    LeaveInputs(); // the textures and names (MakeInputs)
+  }
+
+  void CEfxTrailEmitter::MakeInputs()
+  {
+    CEffectImpl::MakeInputs();
+    mParticleTextures.resize(2, nullptr);
+    const fa::string emptyString;
+    mStrings.resize(2, emptyString);
+    OnInit(0, mTrailBlueprint->RepeatTexture.c_str());
+    OnInit(1, mTrailBlueprint->RampTexture.c_str());
   }
 
   /**
@@ -378,6 +380,7 @@ namespace moho
 
     SWorldTrail trail{};
     trail.mSortOrder = mTrailBlueprint->SortOrder;
+    NeedInputs(); // sim_EffectInputsOnDemand: the first time a camera sees it
 
     // Retain the repeat texture (mParticleTextures[0]) and the ramp texture
     // (mParticleTextures[1]): the counted handles' release-old / retain-new

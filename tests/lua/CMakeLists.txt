@@ -18,6 +18,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaRendererOptionTests.cpp
   LuaSpecialGridTests.cpp
   LuaParserTests.cpp
+  LuaArenaBufferTests.cpp
   LuaBaseLibTests.cpp
   LuaEmptyMethodTests.cpp
   LuaStringLibTests.cpp
@@ -39,6 +40,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaBattleWindowsTests.cpp
   LuaBenchmarkTests.cpp
   LuaWindowMotionTests.cpp
+  LuaPrefetchSetTests.cpp
   LuaSerializeTests.cpp
   LuaKeyframeTests.cpp
   LuaGcTests.cpp
@@ -121,6 +123,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyWeatherTests.cpp
   LuaMarkerPlateTests.cpp
   LuaSignsTests.cpp
+  LuaChromeTests.cpp
   LuaLobbyLanFilesTests.cpp
   LuaLanModTests.cpp
   LanPackTests.cpp

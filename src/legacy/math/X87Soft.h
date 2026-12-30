@@ -8,6 +8,15 @@
 #endif
 
 /**
+ * GUARDED(sim-parity): a processor without x87 gives the bits of Intel's, wrong last bits included.
+ * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/rounding.md#x87-in-software
+ * - **Differs:** ARM64 has no such unit, and AMD's rounds some results in another way than Intel's.
+ * - **Right:** what an Intel processor stores.
+ * - **Use:** the functions of legacy/math/X87Math.h, which choose.
+ * - **Never:** a correctly rounded function in their place.
+ * - **Test:** X87Soft.InstructionsGiveIntelsRegisters, X87HardCases.SoftwareGivesIntelsBits
+ */
+/**
  * Added in our engine implementation (#262): the x87 instruction sequences of
  * legacy/math/X87Routines.h in software, bit for bit what the x87 unit stores, for targets without
  * one (ARM64). The functions here have the routines' signatures. legacy/math/x87 holds their code, in

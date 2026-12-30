@@ -21,6 +21,16 @@ namespace fa
    */
   extern bool gSseIntRounding;
 
+  /**
+   * GUARDED(sim-parity): a float outside the range of int becomes the number that x87 stores.
+   * - **Place:**
+   *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/conversions.md#floor-ceiling-and-nearest
+   * - **Differs:** x86 stores 0x80000000, ARM64 the nearest int and 0 for a NaN; in C++ it is undefined.
+   * - **Right:** 0x80000000, and 0x7FFFFFFF for the floor of a NaN.
+   * - **Use:** fa::RoundToInt, fa::FloorToIntX87, fa::CeilToIntX87
+   * - **Never:** static_cast<int>(std::floor(x)), where x may leave the range.
+   * - **Test:** X87Integer.NaNs, X87Integer.WholeNumbersHalvesAndTheRangesEnds, SimKernels.SseIntRoundingMatchesX87
+   */
   [[nodiscard]] std::int32_t RoundToInt(float value) noexcept;
   /**
    * Outside the int range the `fistp` stores the integer indefinite 0x80000000, and a NaN floors to 0x7FFFFFFF.
@@ -52,6 +62,15 @@ namespace fa
   [[nodiscard]] std::int32_t FloorToIntX87(float value) noexcept;
   [[nodiscard]] std::int32_t CeilToIntX87(float value) noexcept;
 #endif
+  /**
+   * GUARDED(sim-parity): the same for a cast, which cuts the fraction off.
+   * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/conversions.md#truncation
+   * - **Differs:** as with the floor: another number for the same float on each processor.
+   * - **Right:** 0x80000000, and 0x8000000000000000 for 64 bits.
+   * - **Use:** fa::TruncateToInt, fa::TruncateToInt64
+   * - **Never:** static_cast<int>(x), where x may leave the range.
+   * - **Test:** X87Truncation.TheRangesEndsAndNaNs
+   */
   /**
    * The MSVC8 CRT's `__ftol2_sse`: truncation toward zero, and the integer indefinite 0x80000000 for
    * NaN or a value outside the int32 range.
@@ -111,7 +130,7 @@ namespace fa
    * `(|axis.A2|*e2 + |axis.A1|*e1) + |axis.A0|*e0`, each dot summed (y, z) then x.
    */
   [[nodiscard]] float BoxRadiusOnAxisX87(const float* boxLanes, const float* axisLanes) noexcept;
-#if SCFA_SOFT_X87
+#if SCFA_SOFT_X87 // math/rounding#x87-in-software
   /// As many axes as BoxRadiiOnAxesX87() takes at once: the software projects four in the time of one.
   using AxisLanes = x87::FloatLanes;
   [[nodiscard]] inline AxisLanes BoxRadiiOnAxesX87(
@@ -138,6 +157,15 @@ namespace fa
   }
 #endif
 
+  /**
+   * GUARDED(sim-parity): fmod and frexp of a zero give +0.
+   * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/nan-and-zero.md#remainder-of-zero
+   * - **Differs:** today's C libraries keep the sign of the zero.
+   * - **Right:** +0, as the original game's library.
+   * - **Use:** fa::fmod, fa::frexp
+   * - **Never:** std::fmod or std::frexp in the simulation.
+   * - **Test:** Existing_SimMath.GoldenParity
+   */
   /**
    * The MSVC8 CRT's `fmod` (`_CIfmod`, x87 table dispatch): a zero dividend returns +0 for a finite non-zero divisor,
    * where the modern CRT keeps the dividend's sign (`fmod(-0, y) == -0`).
@@ -181,6 +209,16 @@ namespace fa
   [[nodiscard]] float
   SubtractBilinearHeight(float top, float h00, float h01, float h10, float h11, float fracX, float fracZ) noexcept;
 
+  /**
+   * GUARDED(sim-parity): the simulation computes sine, power, logarithm and the like itself.
+   * - **Place:**
+   *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/math-library.md#sine-power-and-the-like
+   * - **Differs:** each system's library, and each version of it, rounds them in its own way.
+   * - **Right:** the bits of Intel's x87 unit.
+   * - **Use:** fa::sinf, fa::atan2f, fa::pow and their neighbours here.
+   * - **Never:** std::sin and the like in the simulation.
+   * - **Test:** X87HardCases.SoftwareGivesIntelsBits, Existing_SimMath.GoldenParity
+   */
   /**
    * With intrinsics on, MSVC8 expanded the engine's float trig to the x87 transcendental instructions: `sinf` is
    * `fld; fsin`, `cosf` is `fld; fcos`, the float `atan2` is `fld; fld; fpatan`.

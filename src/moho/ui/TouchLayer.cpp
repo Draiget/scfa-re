@@ -89,6 +89,8 @@ namespace
   constexpr double kAimLiftMm = 12;
   constexpr double kPullMm = 3.5;
   constexpr double kCrowdMm = kNearMm;
+  /// Griff Enhanced: how far beside an enemy's building a route's line still attacks it.
+  constexpr double kAttackMm = 1.5;
   /// Griff Enhanced: how wide a lasso is at least; a narrower loop of the finger is a box's drag.
   constexpr double kLassoMm = 6;
   /// How near the view's edge a finger that draws or takes something along moves the map on: its half, from
@@ -913,6 +915,7 @@ namespace
       if (mEnhanced) {
         sizes.aimLift = static_cast<float>(kAimLiftMm * pixels);
         sizes.pull = static_cast<float>(kPullMm * pixels);
+        sizes.attackReach = static_cast<float>(kAttackMm * pixels);
         sizes.lasso = static_cast<float>(kLassoMm * pixels);
         sizes.dragsWaypoints = true;
         sizes.drawsFromGroups = true;
@@ -2409,7 +2412,7 @@ namespace
       return event.button.which == SDL_TOUCH_MOUSEID && LayerWanted();
     case SDL_EVENT_MOUSE_WHEEL:
       return event.wheel.which == SDL_TOUCH_MOUSEID && LayerWanted();
-    // Android's, which the app's watcher puts into the queue (src/platform/posix/WindowSdlPosix.cpp, OnLeaving).
+    // Android's, by host::PlayerLeft: a finger that came down before the player left is let go of, too.
     case SDL_EVENT_DID_ENTER_BACKGROUND:
       if (gLayer != nullptr) {
         gLayer->Release();

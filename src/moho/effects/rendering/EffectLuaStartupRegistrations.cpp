@@ -30,6 +30,7 @@
 #include "moho/sim/Sim.h"
 
 #include "scfa/core/utils/Global.h"
+#include "platform/NumberText.h"
 
 #include <cmath>
 #include <cstdint>
@@ -2465,11 +2466,11 @@ namespace moho
         }
 
         if (key == "width") {
-          width = static_cast<float>(std::atof(value->c_str()));
+          width = platform::ReadFloat(value->c_str());
         } else if (key == "texture") {
           texture = *value;
         } else if (key == "lifetime") {
-          lifetime = static_cast<float>(std::atof(value->c_str()));
+          lifetime = platform::ReadFloat(value->c_str());
         }
       }
     }

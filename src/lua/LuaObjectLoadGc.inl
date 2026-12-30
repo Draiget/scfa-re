@@ -940,7 +940,7 @@ int LuaDebugGetInfo(
   ::lua_Debug activationRecord{};
 
   if (lua_isnumber(state, 1) != 0) {
-    const int level = static_cast<int>(lua_tonumber(state, 1));
+    const int level = fa::TruncateToInt(lua_tonumber(state, 1));
     if (lua_getstack(state, level, &activationRecord) == 0) {
       lua_pushnil(state);
       return 1;

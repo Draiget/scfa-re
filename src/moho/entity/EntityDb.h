@@ -9,6 +9,7 @@
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Tree.h"
 #include "legacy/containers/Vector.h"
+#include "moho/containers/BVIntSet.h"
 #include "moho/containers/TDatList.h"
 #include "moho/sim/IdPool.h"
 
@@ -192,6 +193,39 @@ namespace moho
     /// The entity with id `id`, or null; reads only, so sim workers may call it while nothing inserts or erases.
     [[nodiscard]] Entity* Find(std::uint32_t id) const;
 
+    [[nodiscard]] std::size_t Size() const noexcept
+    {
+      return mEntries.size();
+    }
+
+    /**
+     * Added in our engine implementation (`sim_AroundPointUnitList`): `visit(id, entity)` in id order for each entry
+     * whose blueprint is in `ordinals`, until it returns false. No entity is read once its blueprint is known. The
+     * visits must not add or remove entities.
+     */
+    template <class TVisit>
+    void WalkBlueprints(
+      const BVIntSet& ordinals,
+      TVisit&& visit
+    ) const
+    {
+      const unsigned int* const words = ordinals.mWords.start_;
+      const auto wordCount = static_cast<std::size_t>(ordinals.mWords.end_ - words);
+      for (const SEntry& entry : mEntries) {
+        if (entry.mOrdinal == kOrdinalUnread) {
+          entry.mOrdinal = ReadOrdinal(entry.mEntity);
+        }
+        const std::size_t word = (entry.mOrdinal >> 5u) - ordinals.mFirstWordIndex;
+        if (
+          word < wordCount && ((words[word] >> (entry.mOrdinal & 31u)) & 1u) != 0u && entry.mOrdinal != kOrdinalUnread
+        ) {
+          if (!visit(entry.mId, entry.mEntity)) {
+            return;
+          }
+        }
+      }
+    }
+
     /// Appends the entries behind id `id`, in id order.
     void CollectAfter(
       const std::uint32_t id,
@@ -207,8 +241,15 @@ namespace moho
     struct SEntry
     {
       std::uint32_t mId;
+      // The blueprint's ordinal, read at the first WalkBlueprints after the entity is stored: an entity keeps the
+      // blueprint it is made or loaded with. Only the sim thread reads or writes it.
+      mutable std::uint32_t mOrdinal;
       Entity* mEntity;
     };
+
+    static constexpr std::uint32_t kOrdinalUnread = 0xFFFFFFFFu;
+    /// kOrdinalUnread for no entity and for one without a blueprint (yet).
+    [[nodiscard]] static std::uint32_t ReadOrdinal(const Entity* entity) noexcept;
 
     [[nodiscard]] std::size_t PlaceOf(std::uint32_t id) const;
     [[nodiscard]] std::size_t PlaceAfter(std::uint32_t id) const;

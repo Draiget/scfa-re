@@ -51,6 +51,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "Sim.h"
 #include "SSTIArmyConstantData.h"
+#include "platform/NumberText.h"
 
 namespace
 {
@@ -780,7 +781,7 @@ namespace
       return 500;
     }
 
-    const int parsed = std::atoi(unitCap.GetString());
+    const int parsed = platform::ReadInt(unitCap.GetString());
     return parsed != 0 ? parsed : 500;
   }
 
@@ -2335,7 +2336,7 @@ namespace moho
     const float seconds
   )
   {
-    mVarDat.mNoRushTimer = static_cast<std::int32_t>(seconds * 600.0f);
+    mVarDat.mNoRushTimer = fa::TruncateToInt(seconds * 600.0f);
   }
 
   void CArmyImpl::SetNoRushRadius(

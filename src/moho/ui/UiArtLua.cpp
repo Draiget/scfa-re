@@ -37,6 +37,7 @@
 #include "moho/ui/UiShownList.h"
 #include "moho/ui/UiTransition.h"
 #include "moho/ui/UiArt.h"
+#include "moho/ui/UiDrawings.h"
 #include "moho/ui/UiVecLuaPictures.h"
 #include "moho/ui/UiVecRaster.h"
 #include "moho/ui/UiVecSvg.h"
@@ -258,7 +259,8 @@ namespace
     return std::string(bytes.mBegin, bytes.mEnd);
   }
 
-  // A game texture (a mounted path) as a PNG data URL, decoded once; empty when it can't be read.
+  // A game texture (a mounted path) as a PNG data URL, decoded once; empty when it can't be read. `path#64` is scaled
+  // to 64 x 64 pixels first, as the drawing itself would only pick texels out of a larger one.
   std::string TextureDataUrl(
     const std::string& path
   )
@@ -272,11 +274,16 @@ namespace
       }
     }
     std::string url;
-    if (const std::optional<std::string> bytes = ReadMountedText(path)) {
+    const std::size_t mark = path.find('#');
+    if (const std::optional<std::string> bytes = ReadMountedText(path.substr(0, mark))) {
       scfa::gal::imaging::DecodeOptions options{};
       options.format = DXGI_FORMAT_R8G8B8A8_UNORM;
       options.mipLevels = 1;
       options.filter = scfa::gal::imaging::ResizeFilter::None;
+      if (mark != std::string::npos) {
+        options.width = options.height = std::clamp(std::atoi(path.c_str() + mark + 1), 1, 4096);
+        options.filter = scfa::gal::imaging::ResizeFilter::Default;
+      }
       scfa::gal::imaging::Image decoded;
       scfa::gal::imaging::ImageCodec* const codec = scfa::gal::imaging::ImageCodec::Instance();
       if (
@@ -425,6 +432,45 @@ namespace
     return pack->Load(std::move(*bytes), why) && pack->Pictures().size() == 1u ? pack : nullptr;
   }
 
+  /** A layer of ScfaUi_Svg that is a mounted file. */
+  struct SvgFile
+  {
+    std::size_t layer = 0;
+    std::string path;
+    std::string faction; ///< "" for a file that names no colour
+
+    [[nodiscard]] std::expected<std::string, std::string> Read() const
+    {
+      std::optional<std::string> text = ReadMountedText(path);
+      if (!text) {
+        return std::unexpected("no such SVG file: " + path);
+      }
+      return faction.empty() ? std::expected<std::string, std::string>(std::move(*text))
+                             : moho::UiDrawingInColors(*text, faction);
+    }
+  };
+
+  /** nil = ScfaUi_SetIcons({ name = svgElements, ... }): the launcher's icons, which Bitmap:SetPicture then draws by
+   *  the name icon_<name>. */
+  int SetIconsBody(
+    lua_State* const L
+  )
+  {
+    std::vector<std::pair<std::string, std::string>> icons;
+    if (lua_istable(L, 1)) {
+      lua_pushnil(L);
+      while (lua_next(L, 1) != 0) {
+        if (lua_type(L, -2) == LUA_TSTRING && lua_type(L, -1) == LUA_TSTRING) {
+          icons.emplace_back(lua_tostring(L, -2), lua_tostring(L, -1));
+        }
+        lua_pop(L, 1);
+      }
+    }
+    std::ranges::sort(icons);
+    moho::UI_SetPackIcons(icons);
+    return 0;
+  }
+
   int SvgBody(
     lua_State* const L
   )
@@ -442,7 +488,7 @@ namespace
       return 2;
     }
     std::vector<SvgLayer> layers;
-    std::vector<std::pair<std::size_t, std::string>> files;
+    std::vector<SvgFile> files;
     std::string request = std::to_string(width) + "x" + std::to_string(height);
     if (layoutWidth > 0) {
       request += "@" + std::to_string(layoutWidth) + "x" + std::to_string(layoutHeight);
@@ -464,8 +510,9 @@ namespace
         // a document in a mounted file (/scfa/...): its path stands in the request, the text is read once drawn
         if (const std::string file = FieldText(L, "file"); !file.empty()) {
           layer.document.clear();
-          request += "|file:" + file;
-          files.push_back({layers.size(), file});
+          const std::string faction = FieldText(L, "faction"); // whose colours the drawing's names stand for
+          request += "|file:" + file + "|" + faction;
+          files.push_back({layers.size(), file, faction});
         }
       }
       lua_pop(L, 1);
@@ -483,26 +530,33 @@ namespace
       layers.size() == 1u && files.size() == 1u && layers[0].blur == 0.0f && layers[0].opacity == 1.0f &&
       layers[0].inset == 1
     ) {
-      std::string name = files[0].second;
+      std::string name = files[0].path;
       std::transform(name.begin(), name.end(), name.begin(), [](const unsigned char c) {
         return c == '\\' ? '/' : static_cast<char>(std::tolower(c));
       });
-      constexpr std::string_view kMount = "/scfa/";
-      if (name.starts_with(kMount)) {
-        RegisterVecSource(path, name.substr(kMount.size()));
+      constexpr std::string_view kDrawings = "/scfa/svg/";
+      if (name.starts_with(kDrawings) && !files[0].faction.empty()) {
+        const std::string drawing = "svg/" + files[0].faction + "/" + name.substr(kDrawings.size());
+        moho::UI_AddFactionDrawings(files[0].faction);
+        if (moho::UI_DrawingFailed(drawing)) { // the log says why; the control keeps the game's picture
+          lua_pushnil(L);
+          lua_pushstring(L, (drawing + " cannot be drawn").c_str());
+          return 2;
+        }
+        RegisterVecSource(path, drawing);
       }
     } else if (moho::ren_UiSvgPictures && FindVecSource(path).empty()) {
       // Added in our engine implementation: any other picture of SVG the vector format holds is compiled for the GPU
       // too, which draws it in place of the texture (a Lua-made picture, named by its serial)
       std::vector<SvgLayer> documents = layers;
       bool read = true;
-      for (const auto& [index, file] : files) {
-        std::optional<std::string> text = ReadMountedText(file);
+      for (const SvgFile& file : files) {
+        std::expected<std::string, std::string> text = file.Read();
         if (!text) {
           read = false;
           break;
         }
-        documents[index].document = std::move(*text);
+        documents[file.layer].document = std::move(*text);
       }
       if (std::optional<moho::UiVecCompiled> picture = read ? CompileLayers(width, height, documents) : std::nullopt) {
         raster = OnePicturePack(*picture);
@@ -515,14 +569,14 @@ namespace
     // its texels are read (a tinted or tiled bitmap, the GPU route off); its files are read and linked now.
     if (moho::ren_UiSvgPictures && !FindVecSource(path).empty()) {
       if (FindImage(path) == nullptr && FindDeferred(path) == nullptr) {
-        for (const auto& [index, file] : files) {
-          std::optional<std::string> text = ReadMountedText(file);
+        for (const SvgFile& file : files) {
+          std::expected<std::string, std::string> text = file.Read();
           if (!text) {
             lua_pushnil(L);
-            lua_pushstring(L, ("no such SVG file: " + file).c_str());
+            lua_pushstring(L, text.error().c_str());
             return 2;
           }
-          layers[index].document = std::move(*text);
+          layers[file.layer].document = std::move(*text);
         }
         auto picture = std::make_shared<DeferredPicture>();
         picture->width = width;
@@ -571,12 +625,12 @@ namespace
       return 1;
     }
     return PushPicture(L, path, [&]() -> std::expected<Image, std::string> {
-      for (const auto& [index, file] : files) {
-        std::optional<std::string> text = ReadMountedText(file);
+      for (const SvgFile& file : files) {
+        std::expected<std::string, std::string> text = file.Read();
         if (!text) {
-          return std::unexpected("no such SVG file: " + file);
+          return std::unexpected(text.error());
         }
-        layers[index].document = std::move(*text);
+        layers[file.layer].document = std::move(*text);
       }
       for (SvgLayer& layer : layers) {
         layer.document = LinkTextures(std::move(layer.document));
@@ -1098,6 +1152,14 @@ namespace
       "<global>",
       "string ScfaUi_Svg(widthPixels, heightPixels, layers) - SVG documents drawn at that size, each blurred and faded "
       "on its own and laid over each other, as a texture path."
+    );
+    static CScrLuaBinder icons(
+      moho::SCR_UserLuaInitSet(),
+      "ScfaUi_SetIcons",
+      &Binding<&SetIconsBody>,
+      nullptr,
+      "<global>",
+      "ScfaUi_SetIcons(icons) - the launcher's icons, SVG elements by name, for Bitmap:SetPicture('icon_<name>')."
     );
     static CScrLuaBinder box(
       moho::SCR_UserLuaInitSet(),

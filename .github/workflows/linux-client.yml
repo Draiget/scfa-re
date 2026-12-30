@@ -26,15 +26,13 @@ on:
       - "tools/replays/**" # and this one
       - "tools/fa-lua/**" # the archive packer the client's scfa-lua.nx2 is made with
       - "tools/sync-routing/**" # the sync policy scfa_remote_tests reads, and its generator's test
-      - "tools/ui-textures/**" # the interface textures the client packs (cmake/ScfaUiTextures.cmake)
       - "tools/predict-replay/**" # scfa_predict_replay_tests
       - "tools/x87-oracle/**" # scfa_x87_files_tests
       - "tools/x87-registers/**"
-      - "tools/ui-vec/**"
       - "tools/meeting-test/**" # scfa_meeting_test, two games that meet through simulated routers
       - "docs/reference/SWITCHES.md" # the switch names every build generates a header from
       - "docs/playing/KEYBOARD.md" # scfa_lua_tests holds its table of keys to the game's
-      - "docs/images/logo.png" # the launcher's logo, packed with the interface textures
+      - "docs/images/logo.png" # the launcher's logo, in scfa-ui.nx2 (cmake/ScfaUiArchive.cmake)
       - "cmake/**"
       - "dependencies/**"
       - ".gitmodules"

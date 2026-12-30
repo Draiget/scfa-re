@@ -31,7 +31,7 @@ namespace
 {
   using TypeInfo = moho::SInfoCacheTypeInfo;
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
   /// In a keyframe, with the number of a unit's formation: that formation was freed, so the unit points to none.
   constexpr std::uint64_t kFormationGone = std::uint64_t{1} << 63u;
 #endif
@@ -207,7 +207,7 @@ namespace moho
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
       std::uint64_t saved = 0;
       archive->ReadUInt64(&saved);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
       mFormationNumber = saved & ~kFormationGone;
       SimBlockLane::NoteUsed(mFormationNumber);
       saved = (saved & kFormationGone) != 0u ? 0u : saved;
@@ -216,7 +216,7 @@ namespace moho
     } else {
       mFormationLayer =
         static_cast<moho::CFormationInstance*>(ReadTrackedPointer<moho::IFormationInstance>(archive, ownerRef));
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
       mFormationNumber = mFormationLayer != nullptr ? SimBlockLane::NumberOf(mFormationLayer) : SimBlockLane::kNone;
 #endif
     }
@@ -248,7 +248,7 @@ namespace moho
     // freed, so there may be no formation to follow. Only its number counts (SimBlockLane; on x86 its address): a new
     // formation that got it compares equal.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
       archive->WriteUInt64(mFormationNumber | (mFormationNumber == 0u || FormationIsAlive() ? 0u : kFormationGone));
 #else
       archive->WriteUInt64(reinterpret_cast<std::uintptr_t>(mFormationLayer));
@@ -256,7 +256,7 @@ namespace moho
     } else {
       WriteTrackedPointer(
         archive,
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
         static_cast<const moho::IFormationInstance*>(FormationIsAlive() ? mFormationLayer : nullptr),
 #else
         static_cast<const moho::IFormationInstance*>(mFormationLayer),

@@ -352,6 +352,24 @@ TEST(
   EXPECT_FALSE(OneOutsideAddress({Answered("203.0.113.7", 50000)})) << "one answer says nothing about the next";
   EXPECT_FALSE(OneOutsideAddress({}));
 
+  // The spare server counts when it is needed for the second answer, and only then.
+  using scfa::online::WithoutUnneededSpare;
+  const auto from = [](const char* const server, SStunAnswer answer) {
+    answer.server = server;
+    return answer;
+  };
+  const SStunAnswer a = from("a:1", Answered("203.0.113.7", 50000));
+  const SStunAnswer b = from("b:1", Answered("203.0.113.7", 50000));
+  const SStunAnswer spare = from("spare:1", Answered("203.0.113.7", 50000));
+  const SStunAnswer around = from("spare:1", Answered("198.51.100.4", 50000));
+  SStunAnswer silent;
+  silent.server = "b:1";
+  silent.error = "no answer";
+  EXPECT_TRUE(OneOutsideAddress(WithoutUnneededSpare({a, silent, spare}, "spare:1")));
+  EXPECT_FALSE(OneOutsideAddress({a, b, around}));
+  EXPECT_TRUE(OneOutsideAddress(WithoutUnneededSpare({a, b, around}, "spare:1"))) << "seen around the VPN";
+  EXPECT_EQ(WithoutUnneededSpare({a, b, spare}, "").size(), 3u) << "no spare named";
+
   SHostReach reach = WithMeeting(DecideHostReach(27300, "", true, failed, same), same);
   EXPECT_EQ(reach.reach, EHostReach::Through);
   EXPECT_EQ(reach.cause, EReachCause::Meeting);
@@ -599,8 +617,9 @@ TEST(
   if (std::getenv("SCFA_TEST_NETWORK") == nullptr) {
     GTEST_SKIP() << "SCFA_TEST_NETWORK isn't set";
   }
-  const auto answers =
-    RunStunCheck({"stun.l.google.com:19302", "stun.cloudflare.com:3478"}, std::chrono::milliseconds(2500));
+  const auto answers = RunStunCheck(
+    {"stun.l.google.com:19302", "stun.cloudflare.com:3478", "faf-ru1.draiget.dev:3478"}, std::chrono::milliseconds(2500)
+  );
   int answered = 0;
   for (const SStunAnswer& answer : answers) {
     std::printf(

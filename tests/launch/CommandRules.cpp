@@ -6,6 +6,8 @@
 #include "Rules.h"
 
 #include <array>
+#include <iterator>
+#include <sstream>
 
 namespace
 {
@@ -1168,7 +1170,31 @@ namespace
     ExpectFound(ReferenceThatIsNotTheHelp, texts, kReference, "it is gone");
   }
 
-  /** Options that a command takes and its help does not name, and those that it names and nothing reads. */
+  /** The flags of a command in cmake/settings/flags.cmake. The reader of the line refuses each other option of ours. */
+  std::set<std::string> FlagsOf(
+    const std::string& command,
+    const std::string& table
+  )
+  {
+    static const std::regex row(R"(\nscfa_flags\(([^)]*?)\s+FLAGS\s([^)]*)\))");
+    std::set<std::string> flags;
+    for (std::sregex_iterator it(table.begin(), table.end(), row), end; it != end; ++it) {
+      std::istringstream commands((*it)[1].str());
+      const std::vector<std::string> named{std::istream_iterator<std::string>(commands), {}};
+      if (std::ranges::find(named, command) != named.end()) {
+        std::istringstream words((*it)[2].str());
+        for (std::string word; words >> word;) {
+          flags.insert(word.substr(0, word.find('=')));
+        }
+      }
+    }
+    return flags;
+  }
+
+  /**
+   * Options that a command takes and its help does not name, those that it names and nothing reads, and those that the
+   * reader of the line refuses before the command sees them.
+   */
   Breaches OptionsThatHelpDoesNotName(
     const Texts& texts
   )
@@ -1245,6 +1271,8 @@ namespace
           );
         }
       }
+      const std::string command = name.substr(0, name.find(' '));
+      const std::set<std::string> flags = FlagsOf(command, texts.at("cmake/settings/flags.cmake"));
       for (const std::string& option : named) {
         if (!accepted.contains(option) && !general.contains(option) && !others.contains(option)) {
           breaches.push_back(
@@ -1253,6 +1281,15 @@ namespace
              "its help names " + option + ", and nothing reads it",
              "who types it gets an error, or thinks that it did something",
              "Take it out of the help, or let the command read it"}
+          );
+        }
+        if (!general.contains(option) && !flags.contains(option)) {
+          breaches.push_back(
+            {file,
+             1,
+             "its help names " + option + ", which is no flag of " + command,
+             "the line is refused before the command sees it",
+             "Add it to the flags of the command in cmake/settings/flags.cmake"}
           );
         }
       }
@@ -1317,6 +1354,12 @@ namespace
       Planted(Checkout(), path, "# Arguments: ", "# Arguments: --undo, "),
       path,
       "names --undo"
+    );
+    ExpectFound(
+      OptionsThatHelpDoesNotName,
+      Planted(Checkout(), "cmake/settings/flags.cmake", "scfa_flags(path FLAGS --remove)", ""),
+      path,
+      "--remove, which is no flag of path"
     );
     ExpectFound(
       ProfilesThatHelpDoesNotName,
@@ -1704,9 +1747,7 @@ namespace
     }
 
     // What the shared cache holds besides. A step that somebody adds has no name here and is asked for by its target's.
-    const std::map<std::string, std::string> names{
-      {"scfa_ffmpeg_build", "FFmpeg"}, {"scfa_dxc_build", "DXC"}, {"scfa_ui_archive", "interface pictures"}
-    };
+    const std::map<std::string, std::string> names{{"scfa_ffmpeg_build", "FFmpeg"}, {"scfa_dxc_build", "DXC"}};
     for (const auto& [target, where] : SystemsOfCalls(texts, systems, "scfa_build_once")) {
       const auto name = names.find(target);
       std::vector<std::string>& row = has[name == names.end() ? "`" + target + "`" : name->second];
@@ -2003,8 +2044,6 @@ namespace
     plant(fast, "  LINUX -fprofile-generate -fcov", "  LINUX -fprofile-generate -fold", "`profile` on Linux x64");
     plant(fast, "  MACOS -fprofile-generate -fcov", "  MACOS -fprofile-generate -fold", "`profile` on macOS ARM64");
     // The shared step for some systems only, and something in the cache that nobody has written down.
-    const char* const pictures = "cmake/ScfaUiTextures.cmake";
-    plant(pictures, "  scfa_build_once(", "  if(NOT WIN32)\n  scfa_build_once(", "interface pictures on Windows x64");
     const char* const points = "cmake/launch/stretch.cmake";
     const std::string start = "function(scfa_store_points folder)\n";
     plant(points, start, start + "  if(CMAKE_HOST_WIN32)\n    return()\n  endif()\n", "saved points on Windows x64");

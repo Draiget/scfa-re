@@ -50,6 +50,15 @@ namespace platform
   template <typename Real>
   concept FloatOrDouble = std::is_same_v<Real, float> || std::is_same_v<Real, double>;
 
+  /**
+   * GUARDED(sim-parity): a NaN that leaves the engine has the sign that a PC gives it.
+   * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/nan-and-zero.md#the-sign-of-a-nan
+   * - **Differs:** an invalid operation gives a negative NaN on x86 and x86-64, a positive one on ARM64.
+   * - **Right:** the PC's sign, in checksums, files, messages and scripts.
+   * - **Use:** platform::NanToPc and NanFromPc at the edge; platform::Abs, SignBit, CopySign and kPositiveNaN inside.
+   * - **Never:** std::fabs, std::signbit, std::copysign or quiet_NaN in the simulation.
+   * - **Test:** NanSign.EachOperationOfTheEngineLeavesWithTheBitsOfAPc, NanSignSource.TheSimulationTakesNoSignByItself
+   */
   /// A number of the engine, as a PC holds it.
   template <FloatOrDouble Real>
   [[nodiscard]] constexpr Real NanToPc(
@@ -127,6 +136,15 @@ namespace platform
     return NansToPc(value);
   }
 
+  /**
+   * GUARDED(sim-parity): a minus beside a product keeps the sign of a NaN.
+   * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/nan-and-zero.md#minus
+   * - **Differs:** ARM64 joins both into one instruction that turns the sign of the product, x86 does not.
+   * - **Right:** a NaN keeps its sign.
+   * - **Use:** platform::Minus(a) * b
+   * - **Never:** -a * b, or -(a * b)
+   * - **Test:** NanSign.MinusTurnsEveryNumber, and cmake/ScfaCheckNanSign.cmake at each link
+   */
   /**
    * `-value` as the original game has it: `-0.0 - value`. A number gets the other sign, a NaN keeps its own.
    *

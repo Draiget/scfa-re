@@ -2,10 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Added in our engine implementation: the SVG compiler of tools/ui-vec/vecpack.py in C++, for pictures the interface
-// builds while it runs (Lua-made SVG text). It understands the same SVG subset and makes the same layers, paints and
-// segments, so a runtime picture draws on the GPU exactly as a compiled one; anything outside the subset is refused
-// with a reason and the caller draws the picture as a texture instead.
+// Added in our engine implementation: compiles the interface's SVG pictures into layers, paints and segments that the
+// GPU draws at any size: the drawings of data/scfa/svg, the launcher's icons (UiDrawings.h) and what Lua writes while
+// the interface runs. It takes a part of SVG; anything else is refused with a reason, and the caller draws the picture
+// as a texture instead.
 
 #include <cstdint>
 #include <expected>
@@ -72,7 +72,7 @@ namespace moho
     const double* target = nullptr
   );
 
-  /** A pack (UiVecFormat.h) of `pictures`, sorted by name as the converter writes it; or why not (a point too far
+  /** A pack (UiVecFormat.h) of `pictures`, sorted by name; or why not (a point too far
    *  outside its viewBox). */
   [[nodiscard]] std::expected<std::vector<std::uint8_t>, std::string>
   UiVecBuildPack(std::span<const std::pair<std::string, UiVecCompiled>> pictures);

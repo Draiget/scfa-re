@@ -9,6 +9,7 @@
 #include <span>
 #include <vector>
 
+#include "legacy/math/X87Math.h"
 #include "moho/sim/SOCellPos.h"
 #include "scfa/core/containers/Rect2.h"
 
@@ -66,9 +67,9 @@ namespace moho::buildreach
     const float halfZ = static_cast<float>(sizeZ) * 0.5f;
     const Site& first = sites.front();
     const auto low = [&first](const float centre, const float half) {
-      return static_cast<std::int32_t>(std::floor(centre - first.reach - half));
+      return fa::TruncateToInt(std::floor(centre - first.reach - half));
     };
-    const std::int32_t cells = static_cast<std::int32_t>(std::ceil(first.reach * 2.0f)) + 1;
+    const std::int32_t cells = fa::TruncateToInt(std::ceil(first.reach * 2.0f)) + 1;
     const std::int32_t lowX = low(first.x, halfX);
     const std::int32_t lowZ = low(first.z, halfZ);
     for (std::int32_t cellX = lowX; cellX <= lowX + cells; ++cellX) {

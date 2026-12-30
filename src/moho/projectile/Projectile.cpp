@@ -527,7 +527,7 @@ namespace moho
     }
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
   void* Projectile::operator new(
     const std::size_t size
   )
@@ -1706,7 +1706,7 @@ namespace moho
 
       std::uint64_t saved = 0;
       archive->ReadUInt64(&saved);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
       SimBlockLane::SetNumber(this, saved);
       SimBlockLane::NoteUsed(saved);
 #else
@@ -1780,7 +1780,7 @@ namespace moho
     // MemberDeserialize.
     if (gSimExactArchive.load(std::memory_order_relaxed)) {
       archive->WriteInt(static_cast<int>(mImpactType));
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
       archive->WriteUInt64(SimBlockLane::NumberOf(this));
 #else
       archive->WriteUInt64(reinterpret_cast<std::uintptr_t>(this)); // see SIM_NoteKeyframeBlock

@@ -2,10 +2,9 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Added in our engine implementation: the vector picture pack (scfa-vec.bin). The interface's SVG pictures are
-// compiled at build time (tools/ui-vec/vecpack.py) into quadratic Bezier segments with their layers and paints, so
-// the game never parses SVG: the pack goes to the GPU as it is, once, and a picture on screen is one small record
-// naming it. The converter writes exactly these structures; this header is the format's reference.
+// Added in our engine implementation: the vector picture pack. The interface's SVG pictures are compiled
+// (UiVecSvg.h) into quadratic Bezier segments with their layers and paints, once: the pack goes to the GPU as it is,
+// and a picture on screen is one small record naming it. This header is the format's reference.
 //
 // Layout, little-endian, every table 4-byte aligned and in this order after the header:
 //   UiVecHeader, UiVecPicture[pictureCount], UiVecLayer[layerCount], UiVecPaint[paintCount],

@@ -36,6 +36,7 @@ namespace moho
       PVOID*
     ) noexcept
     {
+      // GUARDED(sim-parity): equal results, shown by FixedSlabPool.BasicAllocation.
 #if SCFA_PLATFORM_WINDOWS
       void* const base = ::VirtualAlloc(nullptr, kReserveBytes, MEM_RESERVE, PAGE_NOACCESS);
       gBase = reinterpret_cast<std::uintptr_t>(base);

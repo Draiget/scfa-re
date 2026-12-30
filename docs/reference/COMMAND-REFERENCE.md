@@ -56,8 +56,7 @@ Group:     Set up this computer
 For:       A new machine, and a build that stopped in its first step.
 Runs:      Nothing that builds or changes anything. It looks for the programs,
            counts the hardware threads and the memory, measures the caches,
-           asks the toolchain file of the profile play about the compiler and
-           tools/ui-textures about what draws the interface's textures, and
+           asks the toolchain file of the profile play about the compiler, and
            looks for the game's files.
 Arguments: None.
 Example:   scfa health
@@ -675,7 +674,7 @@ Exit:      The game's own status, or that of the step that failed; 1 when the
 Systems: Linux, macOS, Windows
 
 ```text
-profile [--store]: records what the game runs on this computer, and optimizes for it
+profile [--compare|--store [--released]]: records what the game runs on this computer, and optimizes for it
 
 Group:     Make it faster
 For:       A faster game on this computer. The compiler makes fast what
@@ -687,14 +686,22 @@ Runs:      The build of headless, the game without a window, with counters in
            which stays in the shared cache for every checkout. From then on
            `build`, `play`, `perf` and `test replays` take it by themselves, as
            long as it fits the code: `health` says which profile they use.
-Arguments: --store     records nothing: puts the profile of this computer into
-                       cmake/pgo, for a pull request
+Arguments: --compare   records nothing: builds headless as people get the game,
+                       once with the stored profile and once with the one of
+                       this computer, and plays games that were not recorded
+                       with both, in turns
+           --store     records nothing: puts the profile of this computer into
+                       cmake/pgo, for a pull request: only the same kind of
+                       processor and the same compiler take it
+           --released  behind --store: under the name that releases and every
+                       computer without a profile of its own take it by
 Example:   scfa profile
 Time:      The build, then one to several hours: the games run slower with the
            counters, one at a time. The first run also downloads.
 Results:   In the shared cache. The counts take at most 200 MB on the way, and
            are deleted after each game. The games' reports are in
-           tmp/replays/profile.
+           tmp/replays/profile. What --compare measured is printed and is in
+           tmp/replays/compare/compare.md.
 Exit:      0 when every game was compared and the profile is stored, else the
            status of the step that failed.
 ```

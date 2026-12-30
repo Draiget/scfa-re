@@ -53,6 +53,19 @@ namespace
     return SDL_PushEvent(&event);
   }
 
+  // The player left, and SDL's queue has no room for it yet (touch::PlayerLeft). Main thread.
+  bool gLeftOwed = false;
+
+  // Into SDL's queue past its watchers, one of which this comes from; false while the queue is full. As no task: a
+  // watcher runs under SDL's lock of the watchers, which a wake takes under the tasks' lock (HostQueue.h).
+  [[nodiscard]] bool GiveLeft()
+  {
+    SDL_Event event;
+    SDL_zero(event);
+    event.type = SDL_EVENT_DID_ENTER_BACKGROUND;
+    return SDL_PeepEvents(&event, 1, SDL_ADDEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) == 1;
+  }
+
   // The system marks its moves (touch::MarkMoveDone). Any thread.
   std::atomic<bool> gMovesMarked{false};
 
@@ -339,6 +352,9 @@ namespace platform::window::touch
   {
     const SDL_Event& event = *static_cast<const SDL_Event*>(sdlEvent);
     gQueue.GiveOwedWakes(&Wake);
+    if (gLeftOwed) {
+      gLeftOwed = !GiveLeft();
+    }
     if (event.type == WakeType()) {
       platform::touch::host_queue::Entry entry;
       if (gQueue.Take(entry, &Wake)) {
@@ -358,6 +374,11 @@ namespace platform::window::touch
       gPress = Press::kSystem; // a mouse's own, which SDL translates
     }
     return false;
+  }
+
+  void PlayerLeft()
+  {
+    gLeftOwed = !GiveLeft();
   }
 
   void MarkMoveDone()

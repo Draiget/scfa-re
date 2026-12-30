@@ -238,7 +238,7 @@ int Unit::MotionTick()
     HandleResourceManagement();
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_QueueHint
   const bool queueEmpty = CommandQueue == nullptr || !QueueMayHaveCommands() || CommandQueue->mCommandVec.empty();
 #else
   const bool queueEmpty = CommandQueue == nullptr || CommandQueue->mCommandVec.empty();
@@ -566,7 +566,10 @@ bool Unit::CanBuildFromCell(
   }
   const float dx = toX - from.x;
   const float dz = toZ - from.z;
-  const int steps = static_cast<int>(std::ceil(std::max(platform::Abs(dx), platform::Abs(dz))));
+  const int steps = fa::CeilToIntX87(std::max(platform::Abs(dx), platform::Abs(dz)));
+  if (steps < 0) { // further than an int counts, so the way leaves the map
+    return false;
+  }
   for (int step = 1; step <= steps; ++step) {
     const float along = static_cast<float>(step) / static_cast<float>(steps);
     const SOCellPos on{

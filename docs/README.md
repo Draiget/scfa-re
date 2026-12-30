@@ -15,6 +15,7 @@ The documentation of scfa-re. Each subject has its folder, and each page is list
 | [Multiplayer network](#multiplayer-network) | [`network/`](network/) | How players' games connect to each other and to FAF. |
 | [Game servers](#game-servers) | [`servers/`](servers/) | Games where one server runs the simulation, and the services around it. |
 | [Development](#development) | [`development/`](development/) | Getting a build, how the engine is put together, the commands, and the replay checks a change has to pass. |
+| [Platforms](#platforms) | [`platforms/`](platforms/) | Where the system, the processor, the compiler or a library could change a result of the simulation, and the one way to write each such place. |
 | [Project rules](#project-rules) | [`rules/`](rules/) | The rules the build, the commands and the checks follow, one page for each. |
 | [Measurements and studies](#measurements-and-studies) | [`measurements/`](measurements/) | Numbers taken at a date, and experiments with their results. A report says what was true when it was measured. |
 
@@ -148,6 +149,15 @@ Folder: [`development/`](development/). Getting a build, how the engine is put t
 | [PR replay check](development/PR_REPLAY_CHECK.md) | `PR_REPLAY_CHECK.md` | The replays to play before a pull request that can change the simulation, and how to read the result. <sub>guide</sub> |
 | [Retail replay parity](development/RETAIL_REPLAY_PARITY.md) | `RETAIL_REPLAY_PARITY.md` | How replays are checked bit for bit against the original game, and the latest results. <sub>report</sub> |
 | [x87 math](development/X87_MATH.md) | `X87_MATH.md` | How the simulation gets an Intel x87 unit's exact results on every processor, and how that is proved. <sub>design</sub> |
+
+## Platforms
+
+Folder: [`platforms/`](platforms/). Where the system, the processor, the compiler or a library could change a result of the simulation, and the one way to write each such place.
+
+| Page | File | What it covers |
+|---|---|---|
+| [What differs between platforms](platforms/README.md) | `README.md` | Each difference by class, with its owner in the code, the right result, its test, and the gaps. <sub>reference</sub> |
+| [The faster paths of the 64-bit builds](platforms/faster-paths.md) | `faster-paths.md` | What only a 64-bit build does, by the switch that turns it off, with its files and tests. <sub>reference</sub> |
 
 ## Project rules
 

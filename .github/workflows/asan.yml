@@ -32,8 +32,6 @@ on:
       - 'tools/netmodel/**' # scfa_netmodel_tests
       - 'tools/fa-lua/**'
       - 'tools/sync-routing/**'
-      - 'tools/ui-textures/**'
-      - 'tools/ui-vec/**'
       - 'launch/windows/test-memory.cmd'
       - 'launch/double-click.cmd'
       - 'scfa.cmd'
@@ -55,7 +53,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: asan-${{ inputs.ref || github.ref }}
+  # The run of the night has a group of its own: a push would end it.
+  group: asan-${{ inputs.ref || github.ref }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
   cancel-in-progress: true
 
 cache-mode: read

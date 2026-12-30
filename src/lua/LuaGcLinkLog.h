@@ -21,7 +21,7 @@
  */
 namespace lua::gc_log
 {
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX // lua_GcUpdate
   enum EKind : std::size_t
   {
     kUserdata = 0, // as in sweep_boundaries::EList

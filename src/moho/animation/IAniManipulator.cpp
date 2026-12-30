@@ -12,6 +12,7 @@
 #include <new>
 #include <typeinfo>
 
+#include "legacy/math/X87Math.h"
 #include "scfa/core/containers/ArchiveSerialization.h"
 #include "scfa/core/containers/FastVector.h"
 #include "scfa/core/reflection/Reflection.h"
@@ -939,7 +940,7 @@ namespace moho
     if (kind == kPoseWriteNone) {
       outSteady = true;
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseSteadySkip
     if (kind == kPoseWriteLegs && mSteadyValid) {
       const float ground = SampleFootPlantGround(*mGoalUnit.GetObjectPtr(), mSteadyFootPos);
       outSteady = std::memcmp(&ground, &mSteadyGround, sizeof(float)) == 0;
@@ -1157,7 +1158,7 @@ namespace moho
       precedenceArg.TypeError("integer");
     }
 
-    const int precedence = static_cast<int>(lua_tonumber(rawState, 2));
+    const int precedence = fa::TruncateToInt(lua_tonumber(rawState, 2));
 
     (void)ReinsertManipulatorAtPrecedence(manipulator, precedence);
 

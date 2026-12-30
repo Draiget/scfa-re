@@ -76,6 +76,10 @@ namespace platform::window::touch
   // what they queued comes next. Main thread.
   [[nodiscard]] bool OnEvent(const void* sdlEvent);
 
+  // The player left for another app, which SDL tells only its event watchers: the layer's handler gets SDL's event for
+  // it (SDL_EVENT_DID_ENTER_BACKGROUND) behind the touches that wait in SDL's queue. Main thread, in a watcher too.
+  void PlayerLeft();
+
   // --- The system's marks among SDL's finger events, from any thread (a phone's activity) ----------------------------
   // They come to the layer's handler in SDL's queue, as SDL user events of MarkType: `user.code` is the mark, and a
   // palm's `user.data1` the SDL finger.

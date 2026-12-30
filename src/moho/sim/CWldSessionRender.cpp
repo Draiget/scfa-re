@@ -6,6 +6,7 @@
 #include "moho/ui/UnitBars.h"
 #include "moho/render/camera/StrategicIconGroup.h"
 #include "platform/NanSign.h"
+#include "platform/NumberText.h"
 #include <ranges>
 
 /**
@@ -1848,7 +1849,7 @@ namespace moho
         if (::getenv_s(&length, value, sizeof(value), SCFA_ENV("ICON_GPU_CHECK")) != 0 || length == 0u) {
           return 0u;
         }
-        return static_cast<std::uint32_t>(std::max(0, std::atoi(value)));
+        return static_cast<std::uint32_t>(std::max(0, platform::ReadInt(value)));
       }();
       return sInterval;
     }

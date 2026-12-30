@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "1b61c118d1aaf33d36f3fd08f59b39f90685585f",
+  "commit": "30b13139feae386b94c2a267e692b6e2a110807c",
   "areas": [
     {
       "name": "Speed",
@@ -240,6 +240,23 @@
           "pulls": [
             1349
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with LOUD's AI and many units simulate a little faster.",
+          "commits": [
+            "f68aa033d"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Macs and Android devices run the game's scripts with the same faster interpreter that PCs already have.",
+          "commits": [
+            "1185ebf54"
+          ],
+          "pulls": [
+            1181
+          ]
         }
       ]
     },
@@ -264,6 +281,47 @@
           ],
           "pulls": [
             1358
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Mod scripts that compute numbers far out of range get the same results as in the original game, so such games no longer desync between the two.",
+          "commits": [
+            "5888fa291"
+          ],
+          "pulls": [
+            1361
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Games on a game server no longer stop a mod's script half way when it asks for pictures.",
+          "commits": [
+            "45ceb110a"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Players on Windows, Linux, macOS and Android stay in sync when a mod reads odd or very large numbers from text.",
+          "commits": [
+            "4886850a7"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Mac and Linux players stay in sync with Windows players when a mod pads a text with zeros.",
+          "commits": [
+            "07e9226de"
+          ],
+          "pulls": [
+            1367
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "64-bit game: units no longer count in the wrong formation for one player or after a load, which could desync.",
+          "commits": [
+            "30b13139f"
           ]
         }
       ]
@@ -354,6 +412,63 @@
           "text": "The launcher's Custom games page has a new look, more filters and sort orders, seats you can click to join, and each team's chance to win when you hover over a game.",
           "commits": [
             "4aac1a691"
+          ]
+        },
+        {
+          "type": "changed",
+          "text": "Updated UI visuals: the Pause and Repeat buttons of the build queue are in your faction's colour",
+          "commits": [
+            "ed5583108"
+          ],
+          "pulls": [
+            960
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Touch controls, Griff Enhanced: tap a build icon several times quickly to go through its building's tech levels, for example from the tech 3 power generator to tech 2 and tech 1.",
+          "commits": [
+            "1e182ab69"
+          ],
+          "pulls": [
+            1362
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Co-op missions and Maps page games can be hosted over Steam, and the lobby shows who is linked over Steam.",
+          "commits": [
+            "cdc77f5fc"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Touch controls: a route no longer orders the units to guard or assist a unit that one of its waypoints lies on.",
+          "commits": [
+            "8e64bfb2f"
+          ],
+          "pulls": [
+            1363
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Options: the options window stays on the screen when you change UI Scale.",
+          "commits": [
+            "7df043cef"
+          ],
+          "pulls": [
+            1364
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Touch controls, Griff Enhanced: a route drawn to the enemy attacks the buildings on its way from your units' own range, and a finger on a wall means the unit behind it.",
+          "commits": [
+            "42cffede2"
+          ],
+          "pulls": [
+            1366
           ]
         }
       ]
@@ -575,6 +690,13 @@
           "commits": [
             "f664366e2"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Players in Russia can host a game on their own PC even when their router does not open the port by itself, as elsewhere.",
+          "commits": [
+            "8031c4dfb"
+          ]
         }
       ]
     },
@@ -624,6 +746,16 @@
           "pulls": [
             931
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Jumping back in a replay and rejoining a game work from a folder with letters of any language, too.",
+          "commits": [
+            "a56fc9839"
+          ],
+          "pulls": [
+            1087
+          ]
         }
       ]
     },
@@ -632,7 +764,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**11 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `FafOnline_SteamState`, `ScfaAndroid_SetAppLanguage`, `ScfaAndroid_StartupLanguage` and 3 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**13 new Lua functions** for mods and interface scripts: `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `FafOnline_SteamState`, `Griff_Attack`, `ScfaAndroid_SetAppLanguage` and 5 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -653,6 +785,13 @@
           ],
           "pulls": [
             1349
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "New console variable `sim_AroundPointUnitList` (1): `GetUnitsAroundPoint` and `GetNumUnitsAroundPoint` with a very large radius walk the unit list instead of the grid. The results are the same.",
+          "commits": [
+            "f68aa033d"
           ]
         }
       ]
@@ -718,6 +857,10 @@
     "3b1666688",
     "ed4384619",
     "6ee9c793c",
-    "6fdee97a3"
+    "6fdee97a3",
+    "e806e2cd9",
+    "98471f933",
+    "6ba103005",
+    "2a5be8a0a"
   ]
 }

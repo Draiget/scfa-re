@@ -718,8 +718,7 @@ void moho::SIM_PrepareLuaState(
   prepared.rules = rules;
   try {
     prepared.builder = std::thread([rules, &prepared] {
-      // The precision the sim thread builds it under.
-      platform::SetX87PrecisionControl(_PC_24);
+      platform::SetUpSimulationThread(); // as the sim's own thread, which builds it otherwise
       scfa::SetThreadName(0xFFFFFFFFu, "Sim Lua prep");
       try {
         prepared.state = BuildSimLuaState(rules);
@@ -794,7 +793,7 @@ Sim::Sim(
   , mSyncArmy(-1)
   , mDidSync(false)
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
   // Every game starts with an empty list, whatever this process played before. A keyframe being loaded has set it.
   if (!gSimKeyframeRestoring.load()) {
     SimBlockLane::SetFreeNumbers({});

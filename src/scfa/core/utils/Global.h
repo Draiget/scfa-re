@@ -77,13 +77,11 @@ namespace scfa
 
   extern bool mem_SmallBlockIndexTable;
 
-#if SCFA_ARCH_64BIT
   /**
    * x64 port: logs the image base (and whether it is below 4 GB), then what `SCFA_HIGHMEM=1` reserved below 4 GB before
-   * the CRT started, or why it was skipped.
+   * the CRT started, or why it was skipped. A 32-bit program has nothing to say here.
    */
   void LogHighMemoryReservation();
-#endif
 
   /**
    * Parses one signed integer from `[start,end)` using legacy base autodetect
