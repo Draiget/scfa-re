@@ -114,13 +114,9 @@ else()
   scfa_write_licences(linux)
 endif()
 
-# SDL3, static. Its X11, Wayland, audio and input backends load their system libraries at run time.
-set(SDL_SHARED OFF CACHE BOOL "" FORCE)
-set(SDL_STATIC ON CACHE BOOL "" FORCE)
-set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
-set(SDL_TESTS OFF CACHE BOOL "" FORCE)
-set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
+# SDL3, static. Its X11, Wayland and audio backends load their system libraries at run time.
+include(ScfaSdl)
+scfa_choose_sdl_parts()
 include(ScfaKnownChecks) # its checks are most of the time of a first configure
 if(SCFA_PLATFORM_MACOS)
   enable_language(OBJC) # SDL3 does the same, but the compiler of its checks has to be known before
@@ -128,6 +124,7 @@ endif()
 scfa_load_checks("${SCFA_DEPENDENCIES_DIR}/SDL3")
 add_subdirectory("${SCFA_DEPENDENCIES_DIR}/SDL3" "${CMAKE_BINARY_DIR}/deps/SDL3" EXCLUDE_FROM_ALL SYSTEM)
 scfa_keep_checks("${SCFA_DEPENDENCIES_DIR}/SDL3")
+scfa_check_sdl_parts("${SCFA_DEPENDENCIES_DIR}/SDL3")
 
 # Dear ImGui with its SDL3 backends, for the developer windows (src/platform/sdl/ToolWindow.cpp).
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/imgui" "${CMAKE_BINARY_DIR}/deps/imgui")
@@ -452,7 +449,7 @@ list(JOIN _scfa_options " " _scfa_ffmpeg_cflags)
 if(SCFA_PLATFORM_MACOS)
   # The compiler's driver finds the SDK only through -isysroot (CMake passes CMAKE_OSX_SYSROOT to
   # its own targets, not to FFmpeg's configure); the same architecture and oldest macOS as the engine.
-  set(_scfa_ffmpeg_target_flags "${SCFA_MACOS_COMPILER_OPTION} -isysroot ${_scfa_macos_sdk} -arch ${CMAKE_OSX_ARCHITECTURES} -mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
+  set(_scfa_ffmpeg_target_flags "${SCFA_MACOS_COMPILER_OPTION} ${SCFA_MACOS_LINKER_OPTION} -isysroot ${_scfa_macos_sdk} -arch ${CMAKE_OSX_ARCHITECTURES} -mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
   # The library keeps these options and the names of its sources. Neither may name this checkout, which others share the
   # library with: a debugger finds the sources from the checkout's folder.
   string(APPEND _scfa_ffmpeg_cflags " ${_scfa_ffmpeg_target_flags}")
@@ -912,7 +909,7 @@ endif()
 if(SCFA_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for macOS
   # DXC for this architecture and oldest macOS, which DxcGlue.cpp loads from beside the executable. Its messages hold
   # the names of its sources, which may not name this checkout either.
-  set(_scfa_dxc_flags "${SCFA_MACOS_COMPILER_OPTION} -w \"-ffile-prefix-map=${SCFA_DEPENDENCIES_DIR}/=dependencies/\" \"-ffile-prefix-map=<WORK>/=\"")
+  set(_scfa_dxc_flags "${SCFA_MACOS_COMPILER_OPTION} ${SCFA_MACOS_LINKER_OPTION} -w \"-ffile-prefix-map=${SCFA_DEPENDENCIES_DIR}/=dependencies/\" \"-ffile-prefix-map=<WORK>/=\"")
   string(REPLACE " Multi-Config" "" _scfa_dxc_generator "${CMAKE_GENERATOR}") # one configuration, and one place for it
   scfa_build_once(scfa_dxc_build
     NAME dxc

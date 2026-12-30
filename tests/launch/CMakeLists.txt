@@ -303,6 +303,11 @@ add_test(NAME commit_reach COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DI
   -P "${CMAKE_CURRENT_LIST_DIR}/commit-reach.cmake")
 set_tests_properties(commit_reach PROPERTIES LABELS "Launch")
 
+# A build plan that takes something of this computer alone is refused: cmake/ScfaCheckPlanPaths.cmake.
+add_test(NAME plan_paths COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/plan-paths-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/plan-paths.cmake")
+set_tests_properties(plan_paths PROPERTIES LABELS "Launch")
+
 # A changed, added or removed file of data/scfa reaches the built game, with the real Ninja. It writes a few kB.
 add_test(NAME data_folder COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}"
   "-DWORK=${CMAKE_BINARY_DIR}/data-folder-test" -P "${CMAKE_CURRENT_LIST_DIR}/data-folder.cmake")

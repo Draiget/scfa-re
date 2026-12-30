@@ -60,6 +60,12 @@ if(SCFA_PLATFORM_MACOS AND NOT CMAKE_CXX_COMPILER STREQUAL SCFA_MACOS_CLANGXX)
   message(FATAL_ERROR "${CMAKE_BINARY_DIR} was configured for another compiler, ${CMAKE_CXX_COMPILER}, and the build now "
     "takes ${SCFA_MACOS_CLANGXX}. Configure it with --fresh; a command of scfa does that by itself.")
 endif()
+if(SCFA_PLATFORM_MACOS) # asked anew at each configure, as the Xcode in use can be another one by now
+  scfa_xcode_linker(SCFA_MACOS_LINKER_OPTION)
+  foreach(kind EXE SHARED MODULE) # not add_link_options, which the trial links of a configure do not get
+    string(APPEND CMAKE_${kind}_LINKER_FLAGS " \"${SCFA_MACOS_LINKER_OPTION}\"")
+  endforeach()
+endif()
 # Every option of the compiler and the linker, before the first target: cmake/settings has them.
 include(ScfaApplySettings)
 include(ScfaCompilerCache) # after them: it lets the compiler open the profile that they chose
