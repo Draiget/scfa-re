@@ -78,29 +78,11 @@ namespace fa
     }
 
     /**
-     * Releases the heap buffer, exactly as MSVC8's `~basic_string` does via
-     * `_Tidy(true)`.
+     * Releases the heap buffer, as MSVC8's `~basic_string` does with `_Tidy(true)`, and leaves a valid empty inline
+     * string: `scoped_string`'s destructor has done the same just before, and a second run frees nothing.
      *
-     * This was deliberately absent for a long time, on the reasoning that
-     * nothing in the reconstruction freed a string on scope exit yet and that
-     * adding it was a separate, wider change. Two separate runs died that way,
-     * in unrelated places -- `_Alloc_proxy` and `luaH_getstr` -- both reading a
-     * `MEM_RESERVE`/`PAGE_NOACCESS` page inside the allocator's own
-     * reservation.
-     *
-     * The large multiplier comes from the containers rather than from
-     * scattered locals: `fa::vector<T>` guards its element teardown with
-     * `if constexpr (!std::is_trivially_destructible_v<T>)`, so while this
-     * type stayed trivially destructible every `fa::vector<fa::string>`
-     * released its own block and leaked every element's.
-     *
-     * `tidy(true, 0)` is the already-lane and leaves the object a valid empty
-     * inline string, so running it again -- `scoped_string`'s destructor does,
-     * before this base destructor -- is a no-op rather than a double free.
-     */
-    /**
-     * The dangling source this used to hit was `substr` adopting a pointer into another string's buffer; see its
-     * comment.
+     * A string must not become trivially destructible: `fa::vector` skips the teardown of such elements, so every
+     * `fa::vector<fa::string>` would leak its elements' buffers.
      */
     ~string() noexcept
     {

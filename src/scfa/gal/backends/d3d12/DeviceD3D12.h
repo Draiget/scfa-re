@@ -570,6 +570,7 @@ namespace scfa::gal
     bool mTargetsDirty = true;
 
     // ---- ray tracing ------------------------------------------------------------
+
     /** Where one bottom-level structure lives inside the arena's buffers. */
     struct RayRange
     {

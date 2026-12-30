@@ -122,6 +122,7 @@ namespace moho::math
     }
 
     // -------------------------------------------------------- comparison
+
     /** Bitwise, as memcmp. */
     [[nodiscard]] bool operator==(
       const Quaternion& q
@@ -318,6 +319,7 @@ namespace moho::math
     }
 
     // --------------------------------------------------------- rotation
+
     /**
      * The rotation matrix, row-major (m[row][column])
      * ToRotationMatrix: the doubled components first, then their products.

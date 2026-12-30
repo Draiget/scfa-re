@@ -505,6 +505,8 @@ moho::CScrLuaInitForm* moho::func_GetSystemTimeSecondsOnlyForProfileUse_LuaFuncD
 }
 
 /**
+ * Validates no Lua args and returns system timer elapsed seconds.
+ *
  * GUARDED(sim-parity): a script of the simulation can read the clock, to measure.
  * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-in-a-script
  * - **Differs:** every computer, at every run.
@@ -512,9 +514,6 @@ moho::CScrLuaInitForm* moho::func_GetSystemTimeSecondsOnlyForProfileUse_LuaFuncD
  * - **Use:** it to print how long something took.
  * - **Never:** a decision by it: GetGameTick has the time of the game.
  * - **Test:** ClockRules.NoScriptOfOursReadsTheClockInTheSimulation
- */
-/**
- * Validates no Lua args and returns system timer elapsed seconds.
  */
 int moho::cfunc_GetSystemTimeSecondsOnlyForProfileUseL(
   LuaPlus::LuaState* const state

@@ -572,8 +572,8 @@ CScrLuaInitForm* moho::func_ReconBlipIsKnownFake_LuaFuncDef()
 /**
  * Constructs serializer-load baseline state for `ReconBlip`.
  */
-// Every initialiser is empty, zero or reads the source unit, so the order changes nothing.
 #pragma clang diagnostic push
+// Every initialiser is empty, zero or reads the source unit, so the order changes nothing.
 #pragma clang diagnostic ignored "-Wreorder-ctor"
 ReconBlip::ReconBlip(
   Sim* const sim

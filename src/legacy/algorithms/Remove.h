@@ -3,11 +3,8 @@
 #pragma once
 
 /**
- * MSVC8-era `std::remove` / `std::remove_if`, from the Forged Alliance binary.
- *
- * Everything before the first match is left untouched rather than self-assigned
- * -- a find pass and a shift pass -- and why the shift pass is entered with
- * `first` already pointing at the hole.
+ * MSVC8's `std::remove` and `std::remove_if`: a pass that finds the first match, then a pass that shifts what follows.
+ * Nothing in front of the first match is assigned to itself.
  */
 
 #include <cstddef>
@@ -35,10 +32,7 @@ namespace fa
     return hole;
   }
 
-  /**
-   * from `RCamManager::ForgetCamera`, which is the erase-remove idiom over that vector; formerly
-   * `RemoveCameraPointerFromRange` in moho/render/RCamManager.cpp Finds the first element equal to `value`.
-   */
+  /** Shifts the elements that do not equal `value` to the front, in order, and returns the new logical end. */
   template <class ForwardIt, class T>
   ForwardIt remove(
     ForwardIt first,

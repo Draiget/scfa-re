@@ -10,19 +10,13 @@
 #include <stdexcept>
 #include <utility>
 
-/**
- * Throws std::length_error("string overlong"); never returns. See the
- * declaration in String.h for the full call-site evidence.
- */
+/** Throws std::length_error("string overlong"); never returns. */
 [[noreturn]] void fa::ThrowStringTooLong()
 {
   throw std::length_error("string overlong");
 }
 
-/**
- * Throws std::out_of_range("string offset not valid"); never returns. See
- * the declaration in String.h for the full call-site evidence.
- */
+/** Throws std::out_of_range("string offset not valid"); never returns. */
 [[noreturn]] void fa::ThrowInvalidStringPosition()
 {
   throw std::out_of_range("string offset not valid");

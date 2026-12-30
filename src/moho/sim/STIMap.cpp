@@ -642,6 +642,9 @@ namespace
 
 #if SCFA_ARCH_X64 // math/simd#intrinsics-beside-the-owner
   /**
+   * The largest plane distance of the samples `x0..x1` of a row, at least `best`: four at a time, each with
+   * PlaneDistanceAbs's operations in its order, so the result has the same bits.
+   *
    * GUARDED(sim-parity): intrinsics of one processor stand beside moho::math::simd.
    * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/simd.md#intrinsics-beside-the-owner
    * - **Differs:** SSE2 on x86-64, the scalar loop elsewhere.
@@ -650,10 +653,6 @@ namespace
    * - **Never:** _mm_ functions in one more place.
    * - **Test:** MathTypes.TheTerrainsErrorHasOneResult, MathTypes.AMatrixProductIsItsSumsInOrder,
    *   MathTypes.FourBonesMoveAsEachAlone
-   */
-  /**
-   * The largest plane distance of the samples `x0..x1` of a row, at least `best`: four at a time, each with
-   * PlaneDistanceAbs's operations in its order, so the result has the same bits.
    */
   [[nodiscard]] float MaxPlaneDistance(
     const std::uint16_t* const samples,

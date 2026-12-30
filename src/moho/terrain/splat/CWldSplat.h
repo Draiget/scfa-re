@@ -212,6 +212,7 @@ namespace moho
      * three call sites had to downcast to `CDecalManager` instead -- a
      * workaround that only held because there is a single implementing class.
      */
+
     /// Slot 1.
     [[nodiscard]] virtual float GetLodThreshold(std::int32_t lodIndex) const = 0;
 

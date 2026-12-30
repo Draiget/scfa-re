@@ -15,6 +15,7 @@ namespace
 
   // Added in our engine implementation: helpers shared with the file these
   // functions came from.
+
   /**
    * Finds one command-issue helper by command id in the session command-manager
    * map and returns the mapped helper pointer, or `nullptr` when absent.

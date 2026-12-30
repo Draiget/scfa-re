@@ -157,6 +157,7 @@ namespace fa
     }
 
     // -------- lookup --------
+
     /** Cursor on `k`, or `end()` when the key is absent. */
     [[nodiscard]] iterator find(
       const key_type& k
