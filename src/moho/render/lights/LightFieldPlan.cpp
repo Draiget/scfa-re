@@ -504,12 +504,18 @@ namespace moho::lights
 
     mWords.assign(kFieldWorkItems, 0U);
     constexpr std::uint32_t kEvenLayers = 0b10101U;
-    for (std::uint32_t z = 0; z < mTilesPerSide; ++z) {
-      for (std::uint32_t x = 0; x < mTilesPerSide; ++x) {
+    std::uint32_t homeZ = mHomeZ;
+    for (std::uint32_t z = 0; z < mTilesPerSide; ++z, homeZ = homeZ + 1U == mTilesPerSide ? 0U : homeZ + 1U) {
+      Tile* const homeRow = mTiles.data() + static_cast<std::size_t>(homeZ) * kFieldMaxTiles;
+      std::uint32_t homeX = mHomeX;
+      for (std::uint32_t x = 0; x < mTilesPerSide; ++x, homeX = homeX + 1U == mTilesPerSide ? 0U : homeX + 1U) {
+        Tile& tile = homeRow[homeX];
+        const bool wanted = (mWanted[z] >> x & 1U) != 0U;
+        if (!wanted && in.sun == SunWork::Keep && tile.away >= kFieldRunsAway && tile.history == 0U) {
+          continue; // most of the window: nothing to run and nothing to forget, whichever tile it holds
+        }
         const std::int32_t worldX = firstX + static_cast<std::int32_t>(x);
         const std::int32_t worldZ = firstZ + static_cast<std::int32_t>(z);
-        Tile& tile = mTiles
-          [static_cast<std::size_t>((mHomeZ + z) % mTilesPerSide) * kFieldMaxTiles + (mHomeX + x) % mTilesPerSide];
         if (!tile.owned || tile.x != worldX || tile.z != worldZ) {
           tile = Tile{.x = worldX, .z = worldZ, .owned = true};
         }
@@ -528,7 +534,7 @@ namespace moho::lights
         std::uint8_t& dark = mDark[z * kFieldMaxTiles + x];
         std::uint32_t run = 0U;
         std::uint32_t turn = 0U; // layers that test their lights: every other frame
-        if ((mWanted[z] >> x & 1U) != 0U) {
+        if (wanted) {
           // Two views take turns with the runs, so a tile only one of them is near would always meet the same half.
           turn = tile.away != 0U                     ? kAllLayers
             : ((along + down + in.frame) & 1U) == 0U ? kEvenLayers
