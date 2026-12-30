@@ -91,7 +91,7 @@ namespace scfa::gal
     static constexpr std::uint32_t kIdleRaise = 30U;      ///< the same while the card is not the limit
     static constexpr std::uint32_t kLongestBackoff = 16U; ///< a try that did not fit doubles the rest, up to this
     static constexpr float kLate = 1.02f;                 ///< a frame this many targets long is late
-    static constexpr std::uint32_t kLateFrames = 3U;      ///< late frames in a row before the share goes down
+    static constexpr std::uint32_t kLateFrames = 5U;      ///< late frames in a row before the share goes down
     static constexpr float kSpare = 0.88f;                ///< under this many targets the card has time to spare
     /// The same for the steady pace of the last kRecentFrames: uneven frames around a display's refresh are not late.
     static constexpr float kSteadyLate = 1.03f;
@@ -210,7 +210,7 @@ namespace scfa::gal
           }
           mJudge = Judge::Smaller;
           mAnchorShare = mShare;
-          mAnchorMs = steadyMs;
+          mAnchorMs = PaceOfNow(steadyMs);
           mJudgeAll = false;
           Set(std::max(floor, mShare * factor), false);
         }
@@ -233,7 +233,7 @@ namespace scfa::gal
         if (!mLargerCosts) {
           mJudge = Judge::Larger;
           mAnchorShare = mShare;
-          mAnchorMs = steadyMs;
+          mAnchorMs = PaceOfNow(steadyMs);
           mJudgeAll = false;
           Set(std::min(ceiling, mShare * 1.1f), false);
         }
@@ -334,6 +334,19 @@ namespace scfa::gal
         sum += sorted[index];
       }
       return sum / static_cast<float>(kRecentFrames - 2U * kLeftOut);
+    }
+
+    // The pace that a change is measured against. The mean still holds the frames of before a sudden load: once each of
+    // the last few is longer than it, they are the pace, or the gain of the smaller share would look like none.
+    [[nodiscard]] float PaceOfNow(
+      const float steadyMs
+    ) const noexcept
+    {
+      float shortest = mRecent[(mRecentAt - 1U) % kRecentFrames];
+      for (std::uint32_t back = 2U; back <= kJudgedFrames; ++back) {
+        shortest = std::min(shortest, mRecent[(mRecentAt - back) % kRecentFrames]);
+      }
+      return shortest > steadyMs ? TypicalRecent(kJudgedFrames) : steadyMs;
     }
 
     // How far the judged frames lie apart, without the shortest and the longest.

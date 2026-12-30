@@ -88,6 +88,26 @@ namespace
   }
 } // namespace
 
+// A battle comes into view from one frame to the next: the smaller share is judged by the battle's frames.
+TEST(
+  GalDynamicResolution,
+  ASuddenLoadIsAnsweredAtOnce
+)
+{
+  for (const float fps : {60.0f, 120.0f}) {
+    const float target = 1000.0f / fps;
+    for (const float load : {1.3f, 1.6f, 2.0f, 3.0f, 5.0f}) {
+      DynamicResolution controller;
+      (void)PlayFrames(controller, Machine{0.1f * target, 0.4f * target, 0.3f * target, target}, fps, 600);
+      const Machine battle{0.1f * target, load * target, 0.3f * target, target};
+      const Outcome second = PlayFrames(controller, battle, fps, static_cast<int>(fps));
+      const Outcome settled = PlayFrames(controller, battle, fps, 300);
+      EXPECT_LT(second.frameMs, target * std::max(1.06f, 1.06f * (0.1f + 0.25f * load))) << fps << ' ' << load;
+      EXPECT_GE(settled.share, 0.5f);
+    }
+  }
+}
+
 // 3D resolution above 100 % and a frame rate to hold: the world is drawn larger only as far as the card keeps up.
 TEST(
   GalDynamicResolution,
