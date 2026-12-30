@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "platform/PlatformDefines.h"
+
 #if SCFA_SOFT_X87 || SCFA_X87_KERNELS
 #include "legacy/math/X87Soft.h"
 #endif
