@@ -1718,7 +1718,7 @@ local function RefreshOnline(launcher)
     elseif loading then
         footer = T('Connecting to the FAF lobby. Host game unlocks once it answers.')
         footerColor = C.accent
-    elseif status.lobbyPaused or (status.lobby == 'failed' and table.getn(items) > 0) then
+    elseif (status.lobbyPaused or (status.lobby == 'failed' and table.getn(items) > 0)) and (wide or not selected) then
         if status.lobbyPaused then
             footer = T('Disconnected from the FAF lobby.')
             footerColor = C.warn
@@ -1757,7 +1757,8 @@ local function RefreshOnline(launcher)
         (view.footerAction == 'reconnect' and T('Reconnect now')) or
         (selected and selected.left and T('Return')) or T('Join'))
     if view.footerAction then
-        view.footerJoin:SetEnabled(not request.cancelling and status.match ~= 'preparing' and status.match ~= 'running')
+        view.footerJoin:SetEnabled(not (request and request.cancelling) and
+            status.match ~= 'preparing' and status.match ~= 'running')
     else
         view.footerJoin:SetEnabled(selected ~= nil and WhyNotJoinable(selected, status) == nil and
             status.match ~= 'preparing' and (launcher.hosted or status.match ~= 'running'))
@@ -3960,6 +3961,12 @@ local inviteWaits = {}
 function Launcher:SayInviteWaits(status)
     local take = rawget(_G, 'FafOnline_TakeSteamJoin')
     local asked = take and take(true)
+    -- The player left FAF's lobby by hand, and now accepted an invite that needs it.
+    if asked and not asked.late and status.lobbyPaused and rawget(_G, 'FafOnline_RetryLobby') and
+        FafOnline_RetryLobby() then
+        inviteWaits.since = nil
+        return
+    end
     if not asked or status.signIn == 'working' or status.signIn == 'signedin' and status.lobby ~= 'failed' then
         inviteWaits.since = nil
         return

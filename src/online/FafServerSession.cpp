@@ -244,12 +244,14 @@ namespace scfa::online
     std::string text
   )
   {
-    std::lock_guard<std::mutex> lock(mLock);
-    if (run && (run->stop.load() || mRun != run)) {
-      return;
+    {
+      std::lock_guard<std::mutex> lock(mLock);
+      if (run && (run->stop.load() || mRun != run)) {
+        return;
+      }
+      mMessage = text;
     }
-    Log(text);
-    mMessage = std::move(text);
+    Log(text); // the caller's sink may ask this session something: not under its lock
   }
 
   void FafServerSession::Fail(
@@ -258,16 +260,18 @@ namespace scfa::online
     const bool preserveFailed
   )
   {
-    std::lock_guard<std::mutex> lock(mLock);
-    if (run && (run->stop.load() || mRun != run)) {
-      return;
-    }
-    if (preserveFailed && mState.load() == State::Failed) {
-      return;
+    {
+      std::lock_guard<std::mutex> lock(mLock);
+      if (run && (run->stop.load() || mRun != run)) {
+        return;
+      }
+      if (preserveFailed && mState.load() == State::Failed) {
+        return;
+      }
+      mMessage = why;
+      mState = State::Failed;
     }
     Log(why);
-    mMessage = std::move(why);
-    mState = State::Failed;
   }
 
   bool FafServerSession::IsActive(
@@ -317,10 +321,7 @@ namespace scfa::online
     }
     run->stop = true;
     run->thread = std::move(thread);
-    {
-      std::lock_guard<std::mutex> sendLock(mSendLock);
-      run->socket.Close();
-    }
+    run->socket.Close(); // without mSendLock: this is what ends a send that is stuck
     PruneRetiring(false);
     std::lock_guard<std::mutex> lock(mRetireLock);
     mRetiring.push_back(std::move(run));
@@ -485,10 +486,7 @@ namespace scfa::online
     }
     if (old) {
       old->stop = true;
-      {
-        std::lock_guard<std::mutex> sendLock(mSendLock);
-        old->socket.Close();
-      }
+      old->socket.Close(); // as in RetireRun
     }
     if (oldThread.joinable()) {
       oldThread.join();
@@ -519,8 +517,15 @@ namespace scfa::online
     const JsonNode& message
   )
   {
+    return SendOn(CurrentRun(), message);
+  }
+
+  std::expected<void, std::string> FafServerSession::SendOn(
+    const std::shared_ptr<RunState>& run,
+    const JsonNode& message
+  )
+  {
     std::lock_guard<std::mutex> lock(mSendLock);
-    const std::shared_ptr<RunState> run = CurrentRun();
     if (!run || run->stop.load()) {
       return std::unexpected(std::string("not connected to FAF's lobby"));
     }
@@ -755,11 +760,14 @@ namespace scfa::online
       mLobbyEpoch = LobbyTime(serverDate) - SteadySeconds();
     }
     if (
-      const auto sent = Send(JsonObject({
-        {"command", JsonString("ask_session")},
-        {"version", JsonString(mSettings.version)},
-        {"user_agent", JsonString(mSettings.userAgent)},
-      }));
+      const auto sent = SendOn(
+        run,
+        JsonObject({
+          {"command", JsonString("ask_session")},
+          {"version", JsonString(mSettings.version)},
+          {"user_agent", JsonString(mSettings.userAgent)},
+        })
+      );
       !sent
     ) {
       Fail(run, "the lobby: " + sent.error());
@@ -877,12 +885,15 @@ namespace scfa::online
       run->authSent = true;
       Log("session received; signing in");
       if (
-        const auto sent = Send(JsonObject({
-          {"command", JsonString("auth")},
-          {"token", JsonString(token)},
-          {"unique_id", JsonString(uniqueId)},
-          {"session", JsonDigits(digits)},
-        }));
+        const auto sent = SendOn(
+          run,
+          JsonObject({
+            {"command", JsonString("auth")},
+            {"token", JsonString(token)},
+            {"unique_id", JsonString(uniqueId)},
+            {"session", JsonDigits(digits)},
+          })
+        );
         !sent
       ) {
         Fail(run, "the lobby: " + sent.error());
@@ -894,7 +905,7 @@ namespace scfa::online
       if (const JsonNode* const id = message.Get("request_id")) {
         pong.emplace_back("request_id", *id);
       }
-      (void)Send(JsonObject(std::move(pong)));
+      (void)SendOn(run, JsonObject(std::move(pong)));
       return;
     }
     if (command == "game_info") {

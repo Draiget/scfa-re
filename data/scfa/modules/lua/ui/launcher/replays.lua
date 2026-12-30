@@ -1542,6 +1542,8 @@ function Build(launcher, page)
             local items = {}
             if not rawget(_G, 'FafOnline_Games') or status.signIn ~= 'signedin' then
                 empty = T('Sign in to FAF to see live replays.')
+            elseif status.lobbyPaused then
+                empty = T('Disconnected from the FAF lobby. Press Reconnect to go back online.')
             elseif status.lobby ~= 'signedin' then
                 empty = T('Waiting for the FAF lobby connection.')
             else

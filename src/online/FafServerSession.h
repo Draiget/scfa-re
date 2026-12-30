@@ -227,6 +227,9 @@ namespace scfa::online
     void Run(const std::shared_ptr<RunState>& run, TokenSource tokens);
     void Handle(const std::shared_ptr<RunState>& run, const JsonNode& message, const std::string& token);
     void Fail(const std::shared_ptr<RunState>& run, std::string why, bool preserveFailed = false);
+    /** Sends on `run`'s own connection: a retired one's thread never writes to its successor's. */
+    [[nodiscard]] std::expected<void, std::string>
+    SendOn(const std::shared_ptr<RunState>& run, const JsonNode& message);
     void Log(const std::string& line) const;
     void SetMessage(const std::shared_ptr<RunState>& run, std::string text);
     [[nodiscard]] bool IsActive(const std::shared_ptr<RunState>& run) const;

@@ -2565,23 +2565,17 @@ namespace
     return 2;
   }
 
-  int RetryLobbyBody(
-    lua_State* const L
+  /** Takes FAF's lobby up again at once, after the player left it by hand too; false while it is there or coming. */
+  bool ReconnectLobby(
+    Service& s
   )
   {
-    Service& s = TheService();
-    const bool idle = s.match == MatchState::Idle || s.match == MatchState::Failed;
-    if (!idle || !s.SignedIn() || moho::CFG_FafClientMayBeSignedIn()) {
-      lua_pushboolean(L, 0);
-      return 1;
-    }
     if (s.lobbyPaused && !s.lobbyStarted) {
       // Let ONLINE_Frame bring up the lobby and control/room services together.
       s.lobbyPaused = false;
       s.lobbyFailures = 0;
       s.lobbyRetryAt = {};
-      lua_pushboolean(L, 1);
-      return 1;
+      return true;
     }
     const auto state = s.lobby.GetState();
     const bool retry = s.lobbyStarted &&
@@ -2590,7 +2584,20 @@ namespace
       s.lobbyFailures = 0;
       RetryLobby(s);
     }
-    lua_pushboolean(L, retry ? 1 : 0);
+    return retry;
+  }
+
+  int RetryLobbyBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    // A lobby that failed during a match is only tried again when the player asks for it here.
+    if (!s.SignedIn() || moho::CFG_FafClientMayBeSignedIn()) {
+      lua_pushboolean(L, 0);
+      return 1;
+    }
+    lua_pushboolean(L, ReconnectLobby(s) ? 1 : 0);
     return 1;
   }
 
@@ -6468,6 +6475,10 @@ namespace
         LogLine(("discord: a Join click for FAF game " + *uid).c_str());
         if (s.discordJoinGames.size() < 8) {
           s.discordJoinGames.emplace_back(*uid, now);
+        }
+        // The game is one of FAF's lobby, which the player may have left by hand.
+        if (s.lobbyPaused && s.SignedIn() && !moho::CFG_FafClientMayBeSignedIn()) {
+          ReconnectLobby(s);
         }
       } else {
         LogLine(("discord: a Join click with a secret of another form: " + secret).c_str());
