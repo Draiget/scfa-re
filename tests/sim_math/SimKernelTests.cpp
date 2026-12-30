@@ -4,6 +4,7 @@
 // bit for bit, on every 251st float bit pattern and on edge values. SCFA_SSEINT_STRIDE=1 walks all 2^32 patterns,
 // and SCFA_SSEINT_PART=<k>/<n> the k-th of n equal parts of them, for n runs side by side.
 // And sim_FmaMath: the functions it turns give the same bits with it on and off, on an Intel processor.
+// And sim_SseBoxRadius: four axes at once against one axis in each call of the x87 unit.
 
 #include "legacy/math/X87Math.h"
 
@@ -250,3 +251,90 @@ TEST(
     }
   }
 }
+
+#if SCFA_X87_KERNELS // sim_SseBoxRadius
+namespace
+{
+  /// A float of the given kind from the next random bits: usual sizes, the ends of the range, and what is no number.
+  [[nodiscard]] float BoxOperand(
+    std::uint64_t& state,
+    const unsigned kind
+  ) noexcept
+  {
+    state = state * 6364136223846793005ull + 1442695040888963407ull;
+    const auto bits = static_cast<std::uint32_t>(state >> 32);
+    const float unit = static_cast<float>(bits & 0xFFFFFFu) * 0x1p-23f - 1.0f; // [-1, 1)
+    switch (kind) {
+    case 0:
+      return unit;
+    case 1:
+      return unit * 64.0f;
+    case 2:
+      return std::bit_cast<float>(bits); // any pattern: NaNs, infinities, denormals
+    case 3:
+      return unit * 0x1p-70f;
+    case 4:
+      return unit * 0x1p-120f;
+    case 5:
+      return unit * 0x1p100f;
+    case 6:
+      return (bits & 1u) != 0u ? 0.0f : -0.0f;
+    default:
+      return std::bit_cast<float>((bits & 0x807FFFFFu) | ((bits >> 8 & 1u) != 0u ? 0x00800000u : 0u));
+    }
+  }
+} // namespace
+
+TEST(
+  SimKernels,
+  SseBoxRadiusMatchesX87
+)
+{
+  ASSERT_TRUE(fa::gSseBoxRadius) << "sim_SseBoxRadius is on by default";
+  std::uint64_t state = 0x9E3779B97F4A7C15ull;
+  std::uint64_t unusual = 0u;
+  for (int i = 0; i < 1'000'000; ++i) {
+    // Three boxes of four are of usual size throughout. The fourth has a kind of its own for each of its lanes:
+    // any of them, or in every second such box the small ones alone, whose products leave the float range unseen.
+    const bool mixed = i % 4 == 3;
+    const bool smallAlone = i % 8 == 7;
+    const auto kind = [&]() noexcept {
+      if (!mixed) {
+        return static_cast<unsigned>(i % 2);
+      }
+      state = state * 6364136223846793005ull + 1442695040888963407ull;
+      constexpr unsigned kSmall[8] = {0u, 3u, 4u, 6u, 7u, 3u, 4u, 0u};
+      const auto any = static_cast<unsigned>(state >> 61);
+      return smallAlone ? kSmall[any] : any;
+    };
+    float box[15];
+    for (float& lane : box) {
+      lane = BoxOperand(state, kind());
+    }
+    float axes[3][4];
+    for (auto& component : axes) {
+      for (float& lane : component) {
+        lane = BoxOperand(state, kind());
+      }
+    }
+    const fa::AxisLanes x = {axes[0][0], axes[0][1], axes[0][2], axes[0][3]};
+    const fa::AxisLanes y = {axes[1][0], axes[1][1], axes[1][2], axes[1][3]};
+    const fa::AxisLanes z = {axes[2][0], axes[2][1], axes[2][2], axes[2][3]};
+    fa::AxisLanes unit;
+    {
+      const ScopedSwitch off(fa::gSseBoxRadius, false);
+      unit = fa::BoxRadiiOnAxesX87(box, x, y, z);
+    }
+    const fa::AxisLanes sse = fa::BoxRadiiOnAxesX87(box, x, y, z);
+    for (int lane = 0; lane < 4; ++lane) {
+      const float unitLane = unit[lane];
+      const float sseLane = sse[lane];
+      ASSERT_EQ(std::bit_cast<std::uint32_t>(unitLane), std::bit_cast<std::uint32_t>(sseLane))
+        << "box " << i << " lane " << lane;
+      unusual += !(std::fabs(unitLane) >= 0x1p-100f && std::fabs(unitLane) <= 0x1p100f) ? 1u : 0u;
+    }
+  }
+  // The walk reaches zeros, denormal results, infinities and NaNs, not the usual sizes alone.
+  EXPECT_GT(unusual, 100'000u);
+}
+#endif

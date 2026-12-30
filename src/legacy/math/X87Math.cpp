@@ -367,6 +367,25 @@ namespace fa
   }
 #endif
 
+#if SCFA_X87_KERNELS // sim_SseBoxRadius
+  bool gSseBoxRadius = true;
+
+  AxisLanes detail::BoxRadiiOnX87(
+    const float* const boxLanes,
+    const AxisLanes axesX,
+    const AxisLanes axesY,
+    const AxisLanes axesZ
+  ) noexcept
+  {
+    AxisLanes radii;
+    for (int lane = 0; lane < 4; ++lane) {
+      const float axis[3] = {axesX[lane], axesY[lane], axesZ[lane]};
+      radii[lane] = BoxRadiusOnAxisX87(boxLanes, axis);
+    }
+    return radii;
+  }
+#endif
+
 #if SCFA_SOFT_X87 // X87MathSoft.h asks the software for most of them first
   double FmodOfCrt(
 #else

@@ -310,6 +310,8 @@ An x86-64 engine computes on the x87 unit, whose routines with a transcendental 
 
 Nanoseconds a call in a loop of 4,096 calls with operands of usual size, independent of each other but in the last row: the least of six runs, and their range in brackets. The three programs ran in turn on one core of a Xeon Gold 6144 that other work shared. "x87 unit" is the engine before the change, "Switch off" the unit's routine behind the compare.
 
+**Four box axes at once.** The collision of two boxes projects both on 15 axes. `BoxRadiiOnAxes` takes four of them in SSE arithmetic, which every x86-64 processor has, where the unit's routine takes one a call and loads the control word twice: 13.2 ns an axis (13.2-13.7 in six runs) against 5.0 (5.0-5.9), measured as the table above. The fifteenth axis is projected twice to fill the last four. `sim_SseBoxRadius` turns it off, and each of the four then takes the unit's routine: 10.9 ns an axis (10.9-12.6).
+
 **Checks.**
 
 | Check | What it compares | Result |
@@ -319,6 +321,7 @@ Nanoseconds a call in a loop of 4,096 calls with operands of usual size, indepen
 | `scfa_x87_fma_check --own` | `SinCosf` with `Sinf` and `Cosf`, `Acosf` and `Asinf` with the `double` routines rounded, on every float; `SmallRemainder` with the C library's `fmod` on 201,326,592 pairs | no difference |
 | [`scfa_x87_fma_tests`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_soft/X87FmaTests.cpp) | [`hard-cases.txt`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_reference/hard-cases.txt) with Intel's bits, 20,000 cases of each set with the model, the pairs above on a sample | passes; with the simulation's other tests, on a processor with FMA |
 | `SimKernels.FmaMathMatchesAnIntelX87Unit` | 32 functions of `X87Math.h` with the switch on and off, on every 4,099th float | passes; with the simulation's other tests, on an Intel processor with FMA |
+| `SimKernels.SseBoxRadiusMatchesX87` | The four radii with the unit's on a million boxes: of usual size, at the ends of the float range, with zeros, infinities and NaNs | passes; with the simulation's other tests |
 | `x87_layers` | No other file of `legacy/math` names a processor's feature, every header of `fast` is included inside the marks, and `X87Math.cpp` asks the processor before each call | passes; with those tests, and when the engine is built |
 
 ## Speed of the exact model

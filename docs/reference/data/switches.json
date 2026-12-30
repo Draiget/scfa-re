@@ -1791,6 +1791,18 @@
   },
   {
    "names": [
+    "sim_SseBoxRadius"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Linux and Android x64: the collision of two oriented boxes projects them on four axes at once in SSE arithmetic (the software x87's `BoxRadiiOnAxes`) instead of one axis in each call of an x87 routine, which loads the control word twice. A lane whose products may have left the float range goes to the exact model, so each radius has the x87 unit's bits; `scfa_sim_math_tests` compares the two on a million boxes, the ends of the float range, zeros and NaNs among them. Off: each axis on the x87 unit ([x87 math](../development/X87_MATH.md#x86-64-with-fma))"
+  },
+  {
+   "names": [
     "sim_TaskTickHint"
    ],
    "kind": "console variable",

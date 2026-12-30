@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-#if SCFA_SOFT_X87
+#if SCFA_SOFT_X87 || SCFA_X87_KERNELS
 #include "legacy/math/X87Soft.h"
 #endif
 
@@ -214,6 +214,28 @@ namespace fa
   ) noexcept
   {
     return x87::BoxRadiiOnAxes(boxLanes, axesX, axesY, axesZ);
+  }
+#elif SCFA_X87_KERNELS // sim_SseBoxRadius
+  /// Added in our engine implementation: four axes in the SSE arithmetic of legacy/math/x87, which gives the x87
+  /// unit's bits for each or leaves it to the exact routine. Off: every axis in its own call of the x87 unit.
+  using AxisLanes = x87::FloatLanes;
+  extern bool gSseBoxRadius;
+  namespace detail
+  {
+    [[nodiscard]] AxisLanes
+    BoxRadiiOnX87(const float* boxLanes, AxisLanes axesX, AxisLanes axesY, AxisLanes axesZ) noexcept;
+  }
+  [[nodiscard]] inline AxisLanes BoxRadiiOnAxesX87(
+    const float* const boxLanes,
+    const AxisLanes axesX,
+    const AxisLanes axesY,
+    const AxisLanes axesZ
+  ) noexcept
+  {
+    if (gSseBoxRadius) [[likely]] {
+      return x87::BoxRadiiOnAxes(boxLanes, axesX, axesY, axesZ);
+    }
+    return detail::BoxRadiiOnX87(boxLanes, axesX, axesY, axesZ);
   }
 #else
   /// The x87 unit projects one axis at a time.

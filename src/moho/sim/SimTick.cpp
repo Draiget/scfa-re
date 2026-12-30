@@ -53,6 +53,14 @@ namespace moho
     "fast paths instead of the x87 unit's instructions (an Intel x87 unit's bits, in a fraction of the time).",
     &fa::gFmaMath.wanted
   );
+#if SCFA_X87_KERNELS // sim_SseBoxRadius
+  TConVar<bool> gTConVar_sim_SseBoxRadius(
+    "sim_SseBoxRadius",
+    "x64: the collision of two boxes projects them on four axes at once in SSE arithmetic instead of one axis in "
+    "each call of the x87 unit (the same bits for every box).",
+    &fa::gSseBoxRadius
+  );
+#endif
 
   bool sim_ParallelIntel = true;
   TConVar<bool> gTConVar_sim_ParallelIntel(
