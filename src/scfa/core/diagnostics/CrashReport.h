@@ -177,8 +177,9 @@ namespace scfa::diag
 
   /**
    * Called on the reporting thread with true before a report reads the stacks and their symbols, and with false after
-   * one that the game goes on from (a failed assertion's). Between them nothing else may use DbgHelp, which takes one
-   * call at a time. The frame sampler (FrameSampler.cpp, left out of headless) sets it when it starts.
+   * one that the game goes on from (a failed assertion's, a frozen window's). Between them nothing else may use
+   * DbgHelp, which takes one call at a time. The frame sampler (FrameSampler.cpp, left out of headless) sets it when it
+   * starts.
    */
   using CrashReportHook = void (*)(bool writing) noexcept;
   inline constinit std::atomic<CrashReportHook> gCrashReportHook{nullptr};
