@@ -286,6 +286,12 @@ namespace moho
   };
 
   /**
+   * Added in our engine implementation (`wld_BeatAhead`): hears of every beat on the sim's thread, before the beat is
+   * queued. Null where nothing draws.
+   */
+  extern std::atomic<void (*)(const SSyncData&)> gOnBeatSynced;
+
+  /**
    * Appends one unit-create sync packet to `syncData->mNewUnits` and returns
    * a pointer to the stored element.
    */

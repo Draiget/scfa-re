@@ -47,6 +47,7 @@ namespace moho
   class CWldSession;
   struct SPauseEvent;
   struct SSelectionEvent;
+  struct PackedParticles;
   struct SSyncData;
   struct SExtraUnitData;
   struct UserCommandIssueHelper;
@@ -605,7 +606,9 @@ namespace moho
      */
     [[nodiscard]] bool ValidateFocusArmyRequest(int index);
 
-    void ApplyBeatEffects(const SSyncData& beat, CameraImpl* worldCamera, IWldTerrainRes* terrainRes);
+    /// The beat's particles as they were packed, or null when they were not.
+    std::shared_ptr<const PackedParticles>
+    ApplyBeatEffects(const SSyncData& beat, CameraImpl* worldCamera, IWldTerrainRes* terrainRes);
     void ApplyBeatArmies(const SSyncData& beat);
     void CreateBeatEntities(const SSyncData& beat);
     void PublishBeatCommandDescriptors(const SSyncData& beat);

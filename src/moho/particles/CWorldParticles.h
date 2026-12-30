@@ -174,6 +174,12 @@ namespace moho
     void AddWaitingParticles(bool all);
 
     /**
+     * Added in our engine implementation (`wld_BeatAhead`): AddParticles for a batch whose particles are packed
+     * already. Each group goes to its bucket as one run, so its number of particles costs this thread nothing.
+     */
+    void AddPackedParticles(const SParticleBuffer& batch, const std::shared_ptr<const PackedParticles>& packed);
+
+    /**
      * Sets particle camera shader variables, optionally renders beams, then
      * renders particle buckets on the correct side of the water-surface gate.
      */
@@ -213,6 +219,12 @@ namespace moho
 
   private:
     friend void DestroyWorldParticlesSingleton();
+
+    /** The render bucket of `particle`, made when there is none. */
+    [[nodiscard]] SParticleRenderBucket& BucketOf(const SWorldParticle& particle);
+
+    /** Lets each group wait in its bucket, as one run. */
+    void AddPackedGroups(const std::shared_ptr<const PackedParticles>& packed);
 
     /**
      * Every pooled particle buffer and the subset not bound to a render work

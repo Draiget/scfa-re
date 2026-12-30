@@ -3,6 +3,8 @@
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/sim/EmbeddedSim.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/sim/BeatAhead.h"
+#include "moho/particles/PackedParticles.h"
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/SimSpeedTrace.h"
 #include "moho/sim/CWldSessionPrivate.h"
@@ -366,10 +368,13 @@ namespace moho
     }
 
     gActiveWldSession = this;
+    gOnBeatSynced = &beat_ahead::Queued; // Added in our engine implementation (wld_BeatAhead)
   }
 
   CWldSession::~CWldSession()
   {
+    gOnBeatSynced = nullptr; // Added in our engine implementation (wld_BeatAhead)
+    beat_ahead::Clear();
     unit_read_ahead::Clear();   // Added in our engine implementation (ren_UnitReadAhead)
     SIMSPEEDTRACE_SessionEnd(); // Added in our engine implementation (/simspeedtrace, issue #779)
     // Added in our engine implementation (`ui_FactoryPreOrders`): the planned factories' units sit in this
@@ -1503,6 +1508,7 @@ namespace moho
     USER_GetSound()->StopAllSounds();
     USER_GetSound()->SetListenerArmy(nullptr);
     sWorldParticles.ClearRenderBuckets();
+    beat_ahead::Clear(); // Added in our engine implementation (wld_BeatAhead)
     gFormationPreviews.clear();
 
     DeleteEntitiesAndOrders();
@@ -1560,9 +1566,10 @@ namespace moho
       SetSelection(WeakSet<UserEntity>());
     }
 
+    std::shared_ptr<const PackedParticles> packed;
     {
       const scfa::gal::CpuProfileScope profileEffects("BeatEffects");
-      ApplyBeatEffects(beat, worldCamera, terrainRes);
+      packed = ApplyBeatEffects(beat, worldCamera, terrainRes);
     }
 
     ApplyBeatArmies(beat);
@@ -1701,11 +1708,15 @@ namespace moho
     if (dbg_Metronome && USER_GetSound() != nullptr) {
       USER_GetSound()->Play(fa::string("Tick", 4u), fa::string("TestBank", 8u));
     }
+
+    if (wld_BeatAhead) { // Added in our engine implementation
+      beat_ahead::GiveBack(std::unique_ptr<SSyncData>(syncData.release()), std::move(packed));
+    }
   }
 
   // Part of DoBeat. Sounds, particles, decals, camera shakes, waves and
   // playable-area changes.
-  void CWldSession::ApplyBeatEffects(
+  std::shared_ptr<const PackedParticles> CWldSession::ApplyBeatEffects(
     const SSyncData& beat,
     CameraImpl* const worldCamera,
     IWldTerrainRes* const terrainRes
@@ -1716,20 +1727,29 @@ namespace moho
     if (beat.mAdvanced) {
       sWorldParticles.AdvancementBeat();
     }
+    std::shared_ptr<const PackedParticles> packed;
     if (beat.mParticleBuffer) {
+      const auto batch = std::static_pointer_cast<const SParticleBuffer>(beat.mParticleBuffer);
+      // Added in our engine implementation (wld_BeatAhead): sorted and packed by its own thread.
+      if (wld_BeatAhead) {
+        packed = beat_ahead::Take(batch);
+      } else {
+        beat_ahead::Clear();
+      }
       // Added in our engine implementation (ren_DynamicLights): the beat's light sources, stamped with the beat's game
       // tick (the clock the particle shader and DynamicLights::Render age by; the beat count runs on through pauses).
-      DynamicLights::Get().AddParticles(
-        *static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get()), beat.mCurTick
-      );
-      sWorldParticles.AddParticlesOverFrames(std::static_pointer_cast<const SParticleBuffer>(beat.mParticleBuffer));
+      DynamicLights::Get().AddParticles(*batch, beat.mCurTick, packed.get());
+      if (packed != nullptr) {
+        sWorldParticles.AddPackedParticles(*batch, packed);
+      } else {
+        sWorldParticles.AddParticlesOverFrames(batch);
+      }
       // Dynamic Lights (docs/graphics/DYNAMIC_LIGHTS.md), render only: the irradiance field's own feed of the same
       // beat. While it is on, the screen-space effect lights above neither collect nor draw (DynamicLights::IsActive),
       // so the two never run together.
-      lights::FeedParticleBuffer(*static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get()), beat.mCurTick);
+      lights::FeedParticleBuffer(*batch, beat.mCurTick, packed.get());
       // The map environment (docs/modding/MAP_ENVIRONMENT.md), render only: what the sim's scripts ask as of this beat.
-      const auto& effects = *static_cast<const SParticleBuffer*>(beat.mParticleBuffer.get());
-      for (const SWorldEnvironment& asked : effects.mEnvironment) {
+      for (const SWorldEnvironment& asked : batch->mEnvironment) {
         Environment::Get().TakeSimSpec(asked.spec, asked.serial);
       }
     }
@@ -1763,6 +1783,7 @@ namespace moho
     // `NotifyMapChange` for each in order (IWldTerrainRes::NotifyMapChanges); SCMP_021's first beat
     // carries 3584.
     terrainRes->NotifyMapChanges(beat.mPlayableRectUpdates.begin(), beat.mPlayableRectUpdates.size());
+    return packed;
   }
 
   // Part of DoBeat. A new army grid means new armies; each lands in its own index slot, and the listener is re-seated

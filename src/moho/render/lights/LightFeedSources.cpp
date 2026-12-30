@@ -1,9 +1,13 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
+#include <functional>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -12,6 +16,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/particles/BeamRenderHelpers.h"
+#include "moho/particles/PackedParticles.h"
 #include "moho/particles/SParticleBuffer.h"
 #include "moho/particles/SWorldBeam.h"
 #include "moho/particles/SWorldLight.h"
@@ -137,6 +142,57 @@ namespace moho::lights
       if (hotOut != nullptr) {
         *hotOut = hot;
       }
+    }
+
+    /** What the particles of one look share as lights. */
+    struct SpriteLook
+    {
+      const TexEntry* texture = nullptr;
+      const TexEntry* ramp = nullptr;
+      std::size_t pathHash = 0U; // the texture's
+      bool pending = false;      // one of the two is still being read
+
+      // The colour that FillColour gave last, which only the place on the ramp changes.
+      Emission colour;
+      std::uint32_t colourAt = 0U; // the bits of that place
+      bool hasColour = false;
+      bool hot = false;
+    };
+
+    [[nodiscard]] SpriteLook LookOf(
+      const SWorldParticle& particle,
+      const bool asksForRamp
+    )
+    {
+      SpriteLook look;
+      const std::string texturePath = PathOf(particle.mTexture);
+      look.pathHash = std::hash<std::string>{}(texturePath);
+      look.pending = FindTexture(texturePath, look.texture) == TextureState::Pending;
+      if (asksForRamp) {
+        look.pending = FindTexture(PathOf(particle.mRampTexture), look.ramp) == TextureState::Pending || look.pending;
+      }
+      return look;
+    }
+
+    /** FillColour for a particle of `look`; true when its ramp is hot. */
+    bool FillColour(
+      Emission& e,
+      SpriteLook& look,
+      const float rampV
+    )
+    {
+      const auto at = std::bit_cast<std::uint32_t>(rampV);
+      if (!look.hasColour || look.colourAt != at) {
+        look.colour = {};
+        FillColour(look.colour, look.texture, look.ramp, rampV, &look.hot);
+        look.colourAt = at;
+        look.hasColour = true;
+      }
+      std::copy(std::begin(look.colour.rgb), std::end(look.colour.rgb), std::begin(e.rgb));
+      static_assert(sizeof(e.curve) == sizeof(look.colour.curve));
+      std::memcpy(e.curve, look.colour.curve, sizeof(e.curve));
+      e.hasCurve = look.colour.hasCurve;
+      return look.hot;
     }
 
     float BirthFraction(
@@ -310,7 +366,8 @@ namespace moho::lights
 
   void FeedParticleBuffer(
     const SParticleBuffer& batch,
-    const int beatTick
+    const int beatTick,
+    const PackedParticles* const packed
   )
   {
     SyncQuality();
@@ -322,7 +379,9 @@ namespace moho::lights
 
     // ---- particles: explosion light particles ("TLight"), and glow sprites merged per cell
     std::unordered_map<std::uint64_t, GlowCell> glow;
-    for (const SWorldParticle& particle : batch.mParticles) {
+    std::vector<std::optional<SpriteLook>> looks(packed != nullptr ? packed->groups.size() : 0U);
+    for (std::size_t index = 0; index < batch.mParticles.size(); ++index) {
+      const SWorldParticle& particle = batch.mParticles[index];
       const bool isLight = particle.mTypeTag.view() == std::string_view("TLight");
       const int blend = static_cast<int>(particle.mBlendMode);
       const bool census = CensusEnabled();
@@ -335,12 +394,10 @@ namespace moho::lights
         continue; // modulate and refraction sprites do not glow
       }
       const float peakSize = std::max(particle.mBeginSize, particle.mEndSize);
-      const std::string texturePath = PathOf(particle.mTexture);
-      const std::string rampPath = PathOf(particle.mRampTexture);
       std::string censusKey;
       if (census) {
-        censusKey = std::string(particle.mTypeTag.view()) + " blend=" + std::to_string(blend) + " tex=" + texturePath +
-          " ramp=" + rampPath;
+        censusKey = std::string(particle.mTypeTag.view()) + " blend=" + std::to_string(blend) +
+          " tex=" + PathOf(particle.mTexture) + " ramp=" + PathOf(particle.mRampTexture);
       }
       if (!(peakSize > 0.0f) || !std::isfinite(peakSize)) {
         if (census) {
@@ -352,18 +409,17 @@ namespace moho::lights
       // The textures are read on a worker thread the first time one is seen. A light made while one is still pending
       // would have its colour for the whole of its life, so the emitter gives none now; its next beat finds the
       // texture.
-      const TexEntry* texture = nullptr;
-      const TexEntry* ramp = nullptr;
-      bool pending = false;
-      if (isLight || additive || alphaBlend || census) {
-        pending = FindTexture(texturePath, texture) == TextureState::Pending;
+      std::optional<SpriteLook> own;
+      std::optional<SpriteLook>& known = packed != nullptr ? looks[packed->groupOf[index]] : own;
+      if (!known) {
+        known = LookOf(particle, isLight || additive || alphaBlend);
       }
-      if (isLight || additive || alphaBlend) {
-        pending = FindTexture(rampPath, ramp) == TextureState::Pending || pending;
-      }
-      if (pending) {
+      SpriteLook& look = *known;
+      if (look.pending) {
         continue;
       }
+      const TexEntry* const texture = look.texture;
+      const TexEntry* const ramp = look.ramp;
       const TextureColour* censusColour = texture != nullptr ? &texture->colour : nullptr;
 
       if (isLight) {
@@ -382,7 +438,7 @@ namespace moho::lights
         e.life = particle.mLifetime;
         e.size0 = particle.mBeginSize;
         e.size1 = particle.mEndSize;
-        FillColour(e, texture, ramp, particle.mRampSelection);
+        (void)FillColour(e, look, particle.mRampSelection);
         const bool stored = collector.Add(e);
         if (census) {
           CensusNote(
@@ -446,8 +502,7 @@ namespace moho::lights
       e.life = particle.mLifetime;
       e.size0 = particle.mBeginSize;
       e.size1 = particle.mEndSize;
-      bool hotRamp = false;
-      FillColour(e, texture, ramp, particle.mRampSelection, &hotRamp);
+      const bool hotRamp = FillColour(e, look, particle.mRampSelection);
       if (alphaBlend && !hotRamp) {
         if (census) {
           CensusNote(
@@ -479,9 +534,8 @@ namespace moho::lights
           "particle", censusKey, alphaBlend ? "ok:hot alpha sprite" : "ok:glow sprite", peakSize, censusColour
         );
       }
-      std::uint64_t cellKey = Mix(
-        CellKey(particle.mPos.x, particle.mPos.y, particle.mPos.z, kMergeCell), std::hash<std::string>{}(texturePath)
-      );
+      std::uint64_t cellKey =
+        Mix(CellKey(particle.mPos.x, particle.mPos.y, particle.mPos.z, kMergeCell), look.pathHash);
       cellKey = Mix(cellKey, static_cast<std::uint64_t>(static_cast<int>(particle.mLifetime / 6.0f)));
       GlowCell& cell = glow[cellKey];
       if (energy > cell.strongest) {

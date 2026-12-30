@@ -20,6 +20,7 @@
 #include <new>
 #include <numeric>
 #include <random>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -30,6 +31,7 @@
 #include "ParticleTrimTexture.h"
 #include "moho/particles/CWorldParticles.h"
 #include "moho/particles/BeamRenderHelpers.h"
+#include "moho/particles/PackedParticles.h"
 #include "moho/particles/ParticleEffectPatch.h"
 #include "moho/particles/ParticleMerge.h"
 #include "scfa/gal/PipelineDefer.h"
@@ -608,6 +610,82 @@ namespace
     EXPECT_EQ(UploadedIds(bucket), Sequence(1, 401));
     std::sort(deleted.begin(), deleted.end());
     EXPECT_EQ(deleted, Sequence(0, 802));
+  }
+
+  /** Lets the waiting particles of the bucket wait as packed runs of `each` instead (`wld_BeatAhead`). */
+  void PackPending(
+    SParticleRenderBucket& bucket,
+    const std::size_t each
+  )
+  {
+    const std::vector<SWorldParticle> particles(bucket.pendingParticles.begin(), bucket.pendingParticles.end());
+    bucket.pendingParticles.clear();
+    for (std::size_t first = 0; first < particles.size(); first += each) {
+      bucket.pendingRuns.push_back(
+        PackOneRun(std::span(particles).subspan(first, std::min(each, particles.size() - first)))
+      );
+    }
+  }
+
+  TEST_P(
+    ParticleUpload,
+    PackedRunsGiveTheSameBuffersAndGoInFirst
+  )
+  {
+    Pool pool(4);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 401);
+    PackPending(bucket, 150);
+    AddPending(bucket, 100, 402);
+    ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 7.0f));
+    EXPECT_TRUE(bucket.pendingRuns.empty());
+    EXPECT_TRUE(bucket.pendingParticles.empty());
+    ASSERT_EQ(bucket.activeWorkItems.size(), 3U);
+    EXPECT_EQ(UploadedIds(bucket), Sequence(1, 501));
+    int id = 1;
+    for (const SParticleRenderWorkItem* const item : bucket.activeWorkItems) {
+      EXPECT_FALSE(item->mIntervals.empty());
+      for (std::uint32_t index = 0; index < item->mRenderStartIndex; ++index, ++id) {
+        const std::uint8_t* const bytes = BufferOf(*item).Instances()[index].data;
+        ASSERT_EQ(InstanceBytes(bytes, bytes + kInstance), Expected(id, 7.0f)) << id;
+      }
+    }
+  }
+
+  TEST_P(
+    ParticleUpload,
+    AfterAnErrorOnlyThePackedParticlesThatAreNotUploadedWait
+  )
+  {
+    Pool pool(3);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 401);
+    PackPending(bucket, 150);
+    OnNewBuffer([](const int buffersBefore) {
+      if (buffersBefore == 1) {
+        throw std::runtime_error("no memory on the card");
+      }
+    });
+    EXPECT_THROW((void)EnsureAndFillParticleBucketWorkItems(bucket, 7.0f), std::runtime_error);
+    EXPECT_EQ(bucket.pendingRuns.size(), 2U);
+    ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 8.0f));
+    EXPECT_EQ(UploadedIds(bucket), Sequence(1, 401));
+  }
+
+  TEST_P(
+    ParticleUpload,
+    WithoutAFreeBufferThePackedParticlesAreDroppedToo
+  )
+  {
+    Pool pool(1);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 401);
+    PackPending(bucket, 150);
+    AddPending(bucket, 5, 402);
+    EXPECT_FALSE(EnsureAndFillParticleBucketWorkItems(bucket, 7.0f));
+    EXPECT_EQ(UploadedIds(bucket), Sequence(1, 200));
+    EXPECT_TRUE(bucket.pendingRuns.empty());
+    EXPECT_TRUE(bucket.pendingParticles.empty());
   }
 
   /** The particles of one draw, one behind the other, whichever way it hands them to the card. */

@@ -7,7 +7,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <vector>
 
+#include "moho/particles/PackedParticles.h"
 #include "moho/particles/ParticleTrim.h"
 #include "moho/resource/CParticleTexture.h"
 
@@ -18,7 +20,6 @@ namespace moho
   class ParticleBuffer;
   class ScreenCover;
   struct SParticleRenderWorkItem;
-  struct SWorldParticle;
   struct SWorldBeam;
   struct SWorldTrail;
 
@@ -63,6 +64,7 @@ namespace moho
 
     /** Takes in one more particle of the bucket. */
     void Note(const SWorldParticle& particle) noexcept;
+    void Note(float particleWidth, float particleHeight, float particleStrip) noexcept;
 
     float width = 0.0F;  // SWorldParticle::mValue1
     float height = 0.0F; // SWorldParticle::mValue3
@@ -93,6 +95,7 @@ namespace moho
     fa::string tag;
     std::int32_t blendMode = 0;
     std::int32_t zMode = 0;
+    std::vector<PackedParticleRun> pendingRuns; // added in our engine implementation: go in before pendingParticles
     fa::vector<SWorldParticle> pendingParticles;
     fa::vector<SParticleRenderWorkItem*> activeWorkItems;
     CWorldParticles* owner = nullptr;

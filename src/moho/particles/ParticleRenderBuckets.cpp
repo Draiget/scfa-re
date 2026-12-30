@@ -22,6 +22,7 @@
 #include "moho/particles/BeamRenderHelpers.h"
 #include "moho/particles/CParticleTextureCountedPtr.h"
 #include "moho/particles/CWorldParticles.h"
+#include "moho/particles/PackedParticles.h"
 #include "moho/particles/ParticleEffectPatch.h"
 #include "moho/particles/ParticleLowRes.h"
 #include "moho/particles/ParticleMerge.h"
@@ -58,35 +59,6 @@ namespace
   constexpr std::int32_t kTrailIndicesPerSegment = 6;
   constexpr std::int32_t kSharedTrailQuadCapacity = 0x4000;
   constexpr std::int32_t kTriangleListPrimitiveType = 4;
-
-  struct SParticleInstance
-  {
-    float posX = 0.0f;
-    float posY = 0.0f;
-    float posZ = 0.0f;
-    float angle = 0.0f;
-    float beginSize = 0.0f;
-    float sizeDeltaPerFrame = 0.0f;
-    float dirX = 0.0f;
-    float dirY = 0.0f;
-    float dirZ = 0.0f;
-    float rotationCurve = 0.0f;
-    float accelX = 0.0f;
-    float accelY = 0.0f;
-    float accelZ = 0.0f;
-    float interop = 0.0f;
-    float lifetime = 0.0f;
-    float framerate = 0.0f;
-    float value1 = 0.0f;
-    float textureSelection = 0.0f;
-    float rampSelection = 0.0f;
-    float value3 = 0.0f;
-    float resistance = 0.0f;
-    float inverseResistance = 0.0f;
-    float inverseResistanceSq = 0.0f;
-  };
-
-  static_assert(sizeof(SParticleInstance) == 0x5C, "SParticleInstance size must be 0x5C");
 
   /**
    * Returns the max trail-segment capacity lane from one pooled trail-segment
@@ -358,35 +330,36 @@ namespace moho
 
     void StoreShadow(
       ParticleBufferShadow& shadow,
-      const std::size_t instance,
-      const SWorldParticle& particle
+      const std::size_t at,
+      const SParticleInstance& particle
     )
     {
-      if (shadow.particles.size() <= instance) {
-        shadow.particles.resize(instance + 1U);
+      if (shadow.particles.size() <= at) {
+        shadow.particles.resize(at + 1U);
       }
-      ShadowParticle& out = shadow.particles[instance];
-      out.position[0] = particle.mPos.x;
-      out.position[1] = particle.mPos.y;
-      out.position[2] = particle.mPos.z;
-      out.velocity[0] = particle.mDir.x;
-      out.velocity[1] = particle.mDir.y;
-      out.velocity[2] = particle.mDir.z;
-      out.acceleration[0] = particle.mAccel.x;
-      out.acceleration[1] = particle.mAccel.y;
-      out.acceleration[2] = particle.mAccel.z;
-      out.drag[0] = particle.mResistance;
-      out.drag[1] = particle.mResistance != 0.0f ? 1.0f / particle.mResistance : 0.0f;
-      out.drag[2] = out.drag[1] * out.drag[1];
-      out.start = particle.mInterop;
-      out.lifetime = particle.mLifetime;
-      out.size = particle.mBeginSize;
-      out.sizeDelta = (particle.mEndSize - particle.mBeginSize) * (1.0f / particle.mLifetime);
-      out.largestHalf = std::max(std::fabs(particle.mBeginSize), std::fabs(particle.mEndSize));
+      ShadowParticle& out = shadow.particles[at];
+      out.position[0] = particle.posX;
+      out.position[1] = particle.posY;
+      out.position[2] = particle.posZ;
+      out.velocity[0] = particle.dirX;
+      out.velocity[1] = particle.dirY;
+      out.velocity[2] = particle.dirZ;
+      out.acceleration[0] = particle.accelX;
+      out.acceleration[1] = particle.accelY;
+      out.acceleration[2] = particle.accelZ;
+      out.drag[0] = particle.resistance;
+      out.drag[1] = particle.inverseResistance;
+      out.drag[2] = particle.inverseResistanceSq;
+      out.start = particle.interop;
+      out.lifetime = particle.lifetime;
+      out.size = particle.beginSize;
+      out.sizeDelta = particle.sizeDeltaPerFrame;
+      const float endSize = particle.beginSize + particle.sizeDeltaPerFrame * particle.lifetime;
+      out.largestHalf = std::max(std::fabs(particle.beginSize), std::fabs(endSize));
       // Without drag; drag only shortens the way.
-      const float speed = std::hypot(particle.mDir.x, particle.mDir.y, particle.mDir.z);
-      const float acceleration = std::hypot(particle.mAccel.x, particle.mAccel.y, particle.mAccel.z);
-      out.reach = (speed + 0.5f * acceleration * particle.mLifetime) * particle.mLifetime;
+      const float speed = std::hypot(particle.dirX, particle.dirY, particle.dirZ);
+      const float acceleration = std::hypot(particle.accelX, particle.accelY, particle.accelZ);
+      out.reach = (speed + 0.5f * acceleration * particle.lifetime) * particle.lifetime;
     }
 
     /** Where the vertex shader puts the particle's middle, `t` after its start (particle.fx WorldVS). */
@@ -415,10 +388,18 @@ namespace moho
     const SWorldParticle& particle
   ) noexcept
   {
+    Note(particle.mValue1, particle.mValue3, particle.mTextureSelection);
+  }
+
+  void ParticleFrames::Note(
+    const float particleWidth,
+    const float particleHeight,
+    const float particleStrip
+  ) noexcept
+  {
     if (
       state == State::Unlike ||
-      (state == State::Alike && particle.mValue1 == width && particle.mValue3 == height &&
-       particle.mTextureSelection == strip)
+      (state == State::Alike && particleWidth == width && particleHeight == height && particleStrip == strip)
     ) {
       return;
     }
@@ -429,17 +410,17 @@ namespace moho
         std::fabs(count * size - 1.0F) < 1.0e-4F;
       return static_cast<std::uint16_t>(whole ? count : 0.0F);
     };
-    const particletrim::Frames these{countOf(particle.mValue1), countOf(particle.mValue3)};
-    const float place = particle.mTextureSelection * static_cast<float>(these.down);
+    const particletrim::Frames these{countOf(particleWidth), countOf(particleHeight)};
+    const float place = particleStrip * static_cast<float>(these.down);
     const bool known = these.across != 0U && these.down != 0U && std::fabs(place - std::round(place)) < 1.0e-3F &&
       place > -0.5F && place < static_cast<float>(these.down) - 0.5F;
     if (!known || (state == State::Alike && these != frames)) {
       state = State::Unlike;
       return;
     }
-    width = particle.mValue1;
-    height = particle.mValue3;
-    strip = particle.mTextureSelection;
+    width = particleWidth;
+    height = particleHeight;
+    strip = particleStrip;
     frames = these;
     state = State::Alike;
   }
@@ -491,6 +472,19 @@ namespace moho
         }
       }
 
+      [[nodiscard]] std::size_t Left() const noexcept
+      {
+        return particles.size() - consumed;
+      }
+
+      void Read(
+        const std::size_t index,
+        SParticleInstance& instance
+      ) const noexcept
+      {
+        PackParticle(particles[consumed + index], instance);
+      }
+
       void Consume(
         const std::size_t count
       ) noexcept
@@ -523,16 +517,58 @@ namespace moho
       }
     };
 
+    /** Added in our engine implementation (`wld_BeatAhead`): the same for the packed runs, one of them at a time. */
+    struct PackedRunCursor
+    {
+      std::vector<PackedParticleRun>& runs;
+      std::size_t done = 0U; // how many of them are through
+
+      ~PackedRunCursor()
+      {
+        runs.erase(runs.begin(), runs.begin() + static_cast<std::ptrdiff_t>(done));
+      }
+
+      [[nodiscard]] std::size_t Left() const noexcept
+      {
+        return done < runs.size() ? runs[done].count : 0U;
+      }
+
+      void Read(
+        const std::size_t index,
+        SParticleInstance& instance
+      ) const noexcept
+      {
+        instance = runs[done].packed->instances[runs[done].first + index];
+      }
+
+      void Consume(
+        const std::size_t count
+      ) noexcept
+      {
+        PackedParticleRun& run = runs[done];
+        run.first += static_cast<std::uint32_t>(count);
+        run.count -= static_cast<std::uint32_t>(count);
+        if (run.count == 0U) {
+          ++done;
+        }
+      }
+
+      void Discard() noexcept
+      {
+        done = runs.size();
+      }
+    };
+
+    template <class Source>
     void UploadPendingParticleRangeIntoWorkItem(
       SParticleRenderWorkItem& workItem,
       const float frameDelta,
-      ParticlePendingCursor& pending,
+      Source& pending,
       const bool refracting,
       ParticleFrames& frames
     )
     {
-      auto& pendingParticles = pending.particles;
-      const std::size_t pendingCount = pendingParticles.size() - pending.consumed;
+      const std::size_t pendingCount = pending.Left();
       if (pendingCount == 0U) {
         return;
       }
@@ -583,47 +619,20 @@ namespace moho
       ParticleBufferShadow* const refractingShadow = refracting ? &sRefractingParticles[particleBuffer] : nullptr;
       const std::size_t firstInstance = workItem.mRenderStartIndex;
       for (std::size_t index = 0U; index < maxUploadCount; ++index) {
-        SWorldParticle& particle = pendingParticles[pending.consumed + index];
-        particle.mInterop += frameDelta;
-        frames.Note(particle);
+        // Worked out beside the card's memory, which may be slow to read back.
+        SParticleInstance instance;
+        pending.Read(index, instance);
+        instance.interop += frameDelta;
+        frames.Note(instance.value1, instance.value3, instance.textureSelection);
         if (bufferShadow != nullptr) {
-          StoreShadow(*bufferShadow, firstInstance + index, particle);
+          StoreShadow(*bufferShadow, firstInstance + index, instance);
         }
         if (refractingShadow != nullptr) {
-          StoreShadow(*refractingShadow, firstInstance + index, particle);
+          StoreShadow(*refractingShadow, firstInstance + index, instance);
         }
-        (void)AppendInterval(workItem, particle.mInterop, particle.mLifetime);
-
-        auto* const instance = reinterpret_cast<SParticleInstance*>(
-          reinterpret_cast<std::uint8_t*>(lockedInstances) + (index * sizeof(ParticleBuffer::Instanced))
-        );
-
-        instance->posX = particle.mPos.x;
-        instance->posY = particle.mPos.y;
-        instance->posZ = particle.mPos.z;
-        instance->angle = particle.mAngle;
-        instance->beginSize = particle.mBeginSize;
-        instance->sizeDeltaPerFrame = (particle.mEndSize - particle.mBeginSize) * (1.0f / particle.mLifetime);
-        instance->dirX = particle.mDir.x;
-        instance->dirY = particle.mDir.y;
-        instance->dirZ = particle.mDir.z;
-        instance->rotationCurve = particle.mRotationCurve;
-        instance->accelX = particle.mAccel.x;
-        instance->accelY = particle.mAccel.y;
-        instance->accelZ = particle.mAccel.z;
-        instance->interop = particle.mInterop;
-        instance->lifetime = particle.mLifetime;
-        instance->framerate = particle.mFramerate;
-        instance->value1 = particle.mValue1;
-        instance->textureSelection = particle.mTextureSelection;
-        instance->rampSelection = particle.mRampSelection;
-        instance->value3 = particle.mValue3;
-        instance->resistance = particle.mResistance;
-        // A drag emitter with resistance 0 (seraphim_airmoveexhaust_01_emit) then hands the shader an
-        // infinity, and Direct3D 12 and Vulkan turn its particles' positions into NaN and draw nothing;
-        // with 0 they stay where they were born.
-        instance->inverseResistance = particle.mResistance != 0.0f ? 1.0f / particle.mResistance : 0.0f;
-        instance->inverseResistanceSq = instance->inverseResistance * instance->inverseResistance;
+        (void)AppendInterval(workItem, instance.interop, instance.lifetime);
+        static_assert(sizeof(instance) == sizeof(ParticleBuffer::Instanced));
+        std::memcpy(lockedInstances + index, &instance, sizeof(instance));
       }
 
       workItem.mRenderStartIndex += static_cast<std::uint32_t>(maxUploadCount);
@@ -665,6 +674,7 @@ namespace moho
     ForgetGatheredParticles(bucket); // Added in our engine implementation
     // The two vectors' `_Tidy`.
     bucket.activeWorkItems.tidy();
+    std::vector<PackedParticleRun>().swap(bucket.pendingRuns); // as tidy() below: no destructor runs
     bucket.pendingParticles.tidy();
 
     bucket.tag.tidy(true, 0U);
@@ -751,6 +761,39 @@ namespace moho
     (void)bucket.activeWorkItems.erase(writeIt, bucket.activeWorkItems.end());
   }
 
+  namespace
+  {
+    /** Uploads all that `pending` has, into the bucket's last work item and new ones; false without a free buffer. */
+    template <class Source>
+    bool FillParticleBucketFrom(
+      SParticleRenderBucket& bucket,
+      const float frameDelta,
+      Source& pending
+    )
+    {
+      const bool refracting = bucket.blendMode == kRefractingBlendMode;
+      while (pending.Left() != 0U) {
+        SParticleRenderWorkItem* workItem = bucket.activeWorkItems.empty() ? nullptr : bucket.activeWorkItems.back();
+        if (workItem == nullptr || workItem->mIntervals.size() >= workItem->mIntervalCapacityHint) {
+          ParticleBuffer* const pooledBuffer = bucket.owner->AcquireParticleBuffer();
+          if (pooledBuffer == nullptr) {
+            // FAF hot-patch (FA-Binary-Patches CameraPerf): the "Particle cap exceeded" log call
+            // is NOPed out; the excess is still discarded.
+            pending.Discard();
+            return false;
+          }
+          workItem = static_cast<SParticleRenderWorkItem*>(::operator new(sizeof(SParticleRenderWorkItem)));
+          (void)InitializeParticleRenderWorkItem(
+            *workItem, static_cast<std::uint32_t>(pooledBuffer->mMaxParticles), pooledBuffer
+          );
+          bucket.activeWorkItems.push_back(workItem);
+        }
+        UploadPendingParticleRangeIntoWorkItem(*workItem, frameDelta, pending, refracting, bucket.frames);
+      }
+      return true;
+    }
+  } // namespace
+
   /**
    * Ensures active work items exist for pending particle payload and uploads
    * data batches until payload is consumed or pool capacity is exhausted.
@@ -760,42 +803,19 @@ namespace moho
     const float frameDelta
   )
   {
-    if (!bucket.pendingParticles.empty()) {
+    if (!bucket.pendingParticles.empty() || !bucket.pendingRuns.empty()) {
       GatheredParticlesChanged(bucket); // Added in our engine implementation
     }
     if (bucket.activeWorkItems.empty()) {
       bucket.frames = {};
     }
+    PackedRunCursor runs{bucket.pendingRuns};
     ParticlePendingCursor pending{bucket.pendingParticles, ren_ParticleLinearUpload > 0};
-    const bool refracting = bucket.blendMode == kRefractingBlendMode;
-    const std::size_t workItemCount = bucket.activeWorkItems.size();
-    if (workItemCount != 0U) {
-      SParticleRenderWorkItem* const tailWorkItem = bucket.activeWorkItems.back();
-      if (tailWorkItem != nullptr) {
-        UploadPendingParticleRangeIntoWorkItem(*tailWorkItem, frameDelta, pending, refracting, bucket.frames);
-      }
+    if (!FillParticleBucketFrom(bucket, frameDelta, runs)) {
+      pending.Discard();
+      return false;
     }
-
-    while (pending.consumed < bucket.pendingParticles.size()) {
-      ParticleBuffer* const pooledBuffer = bucket.owner->AcquireParticleBuffer();
-      if (pooledBuffer == nullptr) {
-        // FAF hot-patch (FA-Binary-Patches CameraPerf): the "Particle cap exceeded" log call
-        // is NOPed out; the excess is still discarded.
-        pending.Discard();
-        return false;
-      }
-
-      auto* const newWorkItem = static_cast<SParticleRenderWorkItem*>(::operator new(sizeof(SParticleRenderWorkItem)));
-      (void)InitializeParticleRenderWorkItem(
-        *newWorkItem, static_cast<std::uint32_t>(pooledBuffer->mMaxParticles), pooledBuffer
-      );
-
-      bucket.activeWorkItems.push_back(newWorkItem);
-
-      UploadPendingParticleRangeIntoWorkItem(*newWorkItem, frameDelta, pending, refracting, bucket.frames);
-    }
-
-    return true;
+    return FillParticleBucketFrom(bucket, frameDelta, pending);
   }
 
   int ren_ParticleBatch = -1;

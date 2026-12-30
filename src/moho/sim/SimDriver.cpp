@@ -1092,6 +1092,10 @@ void CSimDriver::FinalizeSyncDispatchLocked(
     SIM_FinishKeyframeRestore(*mSim);
   }
 
+  if (const auto tell = gOnBeatSynced.load(); tell != nullptr) { // Added in our engine implementation (wld_BeatAhead)
+    tell(*syncData);
+  }
+
   lock.lock();
 
   const int32_t currentBeat = static_cast<int32_t>(mSim->mCurBeat);
@@ -2412,6 +2416,7 @@ ISTIDriver* moho::SIM_CreateDriver(
 
 int moho::sim_ReplayLead = 10;
 int moho::sim_LocalLead = 2;
+std::atomic<void (*)(const moho::SSyncData&)> moho::gOnBeatSynced{nullptr};
 int moho::sim_LeadOnSchedule = 1;
 int moho::wld_SkewCorrection = 0;
 float moho::wld_SkewMaxLag = 2.0f;

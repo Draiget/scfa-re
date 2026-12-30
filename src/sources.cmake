@@ -290,6 +290,7 @@ set(SCFA_ENGINE_SOURCES
   moho/serialization/typeinfo/SWorldParticleTypeInfo.cpp
   moho/serialization/serializers/SWorldParticleSerializer.cpp
   moho/particles/BeamRenderHelpers.cpp
+  moho/particles/PackedParticles.cpp
   moho/particles/ParticleRenderBuckets.cpp
   moho/particles/ParticleRenderWorkItem.cpp
   moho/particles/SParticleBuffer.cpp
@@ -1266,6 +1267,7 @@ set(SCFA_ENGINE_SOURCES
   moho/sim/CWldSessionRender.cpp
   moho/sim/UICommandGraph.cpp
   moho/sim/CWldSessionTypes.cpp
+  moho/sim/BeatAhead.cpp
   moho/sim/CWldSessionCore.cpp
   moho/sim/SimSpeedTrace.cpp
   moho/sim/CWldSessionCommands.cpp

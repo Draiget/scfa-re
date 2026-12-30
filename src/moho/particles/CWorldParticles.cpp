@@ -14,7 +14,9 @@
 #include <new>
 #include <stdexcept>
 #include <string>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/SharedPtrUtils.h"
@@ -660,6 +662,17 @@ namespace moho
       return;
     }
 
+    SParticleRenderBucket& bucket = BucketOf(particle);
+    bucket.pendingParticles.push_back(particle);
+    if (bucketCacheSlot != nullptr && &bucket == mCachedParticleBucket) {
+      *bucketCacheSlot = &bucket;
+    }
+  }
+
+  SParticleRenderBucket& CWorldParticles::BucketOf(
+    const SWorldParticle& particle
+  )
+  {
     // Added in our engine implementation: the cached bucket's key matches without
     // building a new key (see ParticleMatchesBucketKey); the path below would land in
     // the same bucket.
@@ -667,8 +680,7 @@ namespace moho
       ren_ParticleKeyShortcut && std::to_underlying(particle.mBlendMode) != 5 && mCachedParticleBucket != nullptr &&
       ParticleMatchesBucketKey(mParticleBucketLookupKey, particle)
     ) {
-      mCachedParticleBucket->pendingParticles.push_back(particle);
-      return;
+      return *mCachedParticleBucket;
     }
 
     SParticleBucketKey lookupKey{};
@@ -686,15 +698,13 @@ namespace moho
         bucketEntry = mRefractingParticleBuckets.insert({lookupKey, newBucket}).first;
       }
 
-      bucketEntry->second->pendingParticles.push_back(particle);
       ResetParticleBucketKeyResources(lookupKey);
-      return;
+      return *bucketEntry->second;
     }
 
     if (mCachedParticleBucket != nullptr && AreParticleBucketKeysEquivalent(mParticleBucketLookupKey, lookupKey)) {
-      mCachedParticleBucket->pendingParticles.push_back(particle);
       ResetParticleBucketKeyResources(lookupKey);
-      return;
+      return *mCachedParticleBucket;
     }
 
     auto bucketEntry = mParticleBuckets.find(lookupKey);
@@ -704,16 +714,10 @@ namespace moho
       bucketEntry = mParticleBuckets.insert({lookupKey, newBucket}).first;
     }
 
-    SParticleRenderBucket* const bucket = bucketEntry->second;
-    bucket->pendingParticles.push_back(particle);
     (void)CopyParticleBucketKey(&mParticleBucketLookupKey, &lookupKey);
-    mCachedParticleBucket = bucket;
-
-    if (bucketCacheSlot != nullptr) {
-      *bucketCacheSlot = bucket;
-    }
-
+    mCachedParticleBucket = bucketEntry->second;
     ResetParticleBucketKeyResources(lookupKey);
+    return *mCachedParticleBucket;
   }
 
   /**
@@ -806,6 +810,53 @@ namespace moho
     }
     // At least a quarter of the rest per frame, so a very large batch is in within four frames.
     sWaitingParticles = {std::move(batch), limit, std::max(limit, (count - limit + 3U) / 4U)};
+  }
+
+  void CWorldParticles::AddPackedParticles(
+    const SParticleBuffer& batch,
+    const std::shared_ptr<const PackedParticles>& packed
+  )
+  {
+    AddWaitingParticles(true); // from a beat with the switch off
+    if (mBeatsSincePause <= 5) {
+      Init();
+      AddPackedGroups(packed);
+    }
+    for (const SWorldTrail& trail : batch.mTrails) {
+      AddTrail(trail, nullptr);
+    }
+    for (const SWorldBeam& beam : batch.mBeams) {
+      AddBeam(beam);
+    }
+  }
+
+  void CWorldParticles::AddPackedGroups(
+    const std::shared_ptr<const PackedParticles>& packed
+  )
+  {
+    // Groups with other paths can still share a bucket, so what a bucket gets is put together before it goes in.
+    std::vector<std::pair<SParticleRenderBucket*, PackedParticleRun>> runs;
+    std::unordered_map<const SParticleRenderBucket*, std::size_t> runOf;
+    runs.reserve(packed->groups.size());
+    for (const PackedParticles::Group& group : packed->groups) {
+      SParticleRenderBucket* const bucket = &BucketOf(group.like);
+      PackedParticleRun run{.packed = packed, .first = group.first, .count = group.count};
+      const auto [known, isNew] = runOf.try_emplace(bucket, runs.size());
+      if (isNew) {
+        runs.emplace_back(bucket, std::move(run));
+      } else {
+        PackedParticleRun& same = runs[known->second].second;
+        same = MergePackedRuns(same, run);
+      }
+    }
+    for (auto& [bucket, run] : runs) {
+      // Runs go in before single particles, so those that wait already become a run too.
+      if (!bucket->pendingParticles.empty()) {
+        bucket->pendingRuns.push_back(PackOneRun({bucket->pendingParticles.begin(), bucket->pendingParticles.end()}));
+        bucket->pendingParticles.clear();
+      }
+      bucket->pendingRuns.push_back(std::move(run));
+    }
   }
 
   void CWorldParticles::AddWaitingParticles(
