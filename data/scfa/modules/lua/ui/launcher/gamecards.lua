@@ -1930,15 +1930,28 @@ function HoverCard(parent, launcher, clicks, bounds)
         elseif aboveTop >= area.Top() then
             top = aboveTop
         else
-            -- Too tall for above or below: place beside the hovered card inside `area` so the cursor stays clear.
+            -- Too tall for above or below inside `area`: place beside the hovered card inside `area` when it fits,
+            -- otherwise allow extending into `parent` above/below (or to the wider side) so we never cover the cursor.
             local rightSpace = area.Right() - (cell.Right() + gapEdge)
             local leftSpace = (cell.Left() - gapEdge) - area.Left()
             if rightSpace >= width then
                 left = cell.Right() + gapEdge
+                top = math.max(area.Top(), math.min(cell.Top(), area.Bottom() - height))
             elseif leftSpace >= width then
                 left = cell.Left() - gapEdge - width
+                top = math.max(area.Top(), math.min(cell.Top(), area.Bottom() - height))
+            elseif belowTop + height <= parent.Bottom() - gapEdge then
+                top = belowTop
+            elseif aboveTop >= parent.Top() + gapEdge then
+                top = aboveTop
+            else
+                if rightSpace >= leftSpace then
+                    left = math.min(cell.Right() + gapEdge, parent.Right() - width)
+                else
+                    left = math.max(parent.Left(), cell.Left() - gapEdge - width)
+                end
+                top = math.max(parent.Top(), math.min(cell.Top(), parent.Bottom() - height))
             end
-            top = math.max(area.Top(), math.min(cell.Top(), area.Bottom() - height))
         end
         self.Left:Set(left)
         self.Top:Set(top)
