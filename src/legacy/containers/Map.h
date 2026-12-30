@@ -136,23 +136,6 @@ namespace fa
       return tree_.empty();
     }
 
-    /** Header sentinel pointer (for low-level diagnostics). */
-    [[nodiscard]] const void* header_ptr() const noexcept
-    {
-      return tree_.header();
-    }
-
-    /** Checks the header self-link invariants (non-exhaustive). */
-    [[nodiscard]] bool basic_sanity() const noexcept
-    {
-      const node_type* const head = tree_.header();
-      if (head == nullptr || head->isNil == 0) {
-        return false;
-      }
-      const bool emptyTree = head->parent == head && head->left == head && head->right == head;
-      return emptyTree ? tree_.size() == 0 : tree_.size() != 0;
-    }
-
     // ---- iteration --------------------------------------------------------
 
     [[nodiscard]] iterator begin() noexcept

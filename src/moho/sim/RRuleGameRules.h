@@ -10,7 +10,6 @@
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Set.h"
 #include "legacy/containers/String.h"
-#include "legacy/containers/Tree.h"
 #include "legacy/containers/Vector.h"
 #include "moho/containers/TDatList.h"
 #include "moho/entity/EntityCategoryReflection.h"
@@ -123,14 +122,6 @@ namespace moho
      */
     EntityCategoryLookupTable(const EntityCategoryLookupTable&) = delete;
     EntityCategoryLookupTable& operator=(const EntityCategoryLookupTable&) = delete;
-  };
-
-  struct RRuleGameRulesBlueprintNode : fa::Tree<RRuleGameRulesBlueprintNode>
-  {
-    fa::string mBlueprintId;
-    void* mBlueprint;
-    std::uint8_t mColor;
-    std::uint8_t mIsSentinel;
   };
 
   /**

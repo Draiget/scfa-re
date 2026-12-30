@@ -1,8 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // fa::set, fa::multiset, fa::map, fa::multimap (src/legacy/containers/Set.h, Map.h, RbTree.h)
-// against their std:: counterparts, with the red-black invariants checked after every step,
-// and the sentinel-tree helpers of Tree.h.
+// against their std:: counterparts, with the red-black invariants checked after every step.
 
 #include <gtest/gtest.h>
 
@@ -24,7 +23,6 @@
 #include "ContainerTestTypes.h"
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Set.h"
-#include "legacy/containers/Tree.h"
 
 namespace
 {
@@ -733,7 +731,6 @@ TEST(
       ASSERT_EQ(Pairs(m), Pairs(ref));
       ASSERT_EQ(Pairs(other), Pairs(otherRef));
       ASSERT_EQ(m.size(), ref.size());
-      ASSERT_TRUE(m.basic_sanity());
       ASSERT_TRUE(IsValidRbTree(m.end().node(), m.size(), MapKey{}));
       ASSERT_TRUE(IsValidRbTree(other.end().node(), other.size(), MapKey{}));
     }
@@ -751,7 +748,6 @@ TEST(
   m[5] = 9;
   EXPECT_EQ(m[5], 9);
   EXPECT_EQ(m.size(), 1u);
-  EXPECT_NE(m.header_ptr(), nullptr);
 }
 
 TEST(
@@ -1304,279 +1300,6 @@ TEST(
       ASSERT_TRUE(IsValidRbTree(m.end().node(), m.size(), MapKey{}));
     }
   }
-}
-
-// --- Tree.h ------------------------------------------------------------------------------------
-
-namespace
-{
-  struct KeyNode : fa::NodeBase
-  {
-    int key = 0;
-  };
-
-  /** An unbalanced search tree on `head` in the layout Tree.h walks: null children. */
-  void BuildSearchTree(
-    fa::Head& head,
-    const std::vector<int>& keys
-  )
-  {
-    fa::reset_empty(&head);
-    for (const int key : keys) {
-      auto* const node = new KeyNode();
-      node->key = key;
-      node->left = nullptr;
-      node->right = nullptr;
-      if (head.parent == &head) {
-        node->parent = &head;
-        head.parent = node;
-        head.left = node;
-        head.right = node;
-        continue;
-      }
-      fa::NodeBase* cur = head.parent;
-      for (;;) {
-        fa::NodeBase*& child = key < static_cast<KeyNode*>(cur)->key ? cur->left : cur->right;
-        if (child == nullptr) {
-          child = node;
-          node->parent = cur;
-          break;
-        }
-        cur = child;
-      }
-      if (key < static_cast<KeyNode*>(head.left)->key) {
-        head.left = node;
-      }
-      if (key >= static_cast<KeyNode*>(head.right)->key) {
-        head.right = node;
-      }
-    }
-  }
-
-  [[nodiscard]] std::vector<int> WalkKeys(
-    fa::Head& head
-  )
-  {
-    std::vector<int> keys;
-    for (fa::NodeBase* n = fa::leftmost(&head); n != fa::end(&head); n = fa::next(n, &head)) {
-      keys.push_back(static_cast<KeyNode*>(n)->key);
-    }
-    return keys;
-  }
-
-  /** Frees a tree built by BuildSearchTree, children first. */
-  void FreeSubtree(
-    fa::NodeBase* const n
-  )
-  {
-    if (n == nullptr) {
-      return;
-    }
-    FreeSubtree(n->left);
-    FreeSubtree(n->right);
-    delete static_cast<KeyNode*>(n);
-  }
-
-  void FreeSearchTree(
-    fa::Head& head
-  )
-  {
-    if (head.parent != &head) {
-      FreeSubtree(head.parent);
-    }
-    fa::reset_empty(&head);
-  }
-
-  /** Records the nodes it is handed and frees them only when it is told to. */
-  struct RecordingDeleter
-  {
-    static inline std::vector<fa::NodeBase*> handed;
-    static void operator()(
-      fa::NodeBase* const n
-    )
-    {
-      handed.push_back(n);
-    }
-    static void FreeAll()
-    {
-      for (fa::NodeBase* const n : handed) {
-        delete static_cast<KeyNode*>(n);
-      }
-      handed.clear();
-    }
-  };
-
-  struct FreeingDeleter
-  {
-    static void operator()(
-      fa::NodeBase* const n
-    ) noexcept
-    {
-      delete static_cast<KeyNode*>(n);
-    }
-  };
-} // namespace
-
-TEST(
-  FaTree,
-  NextWalksASearchTreeInOrder
-)
-{
-  std::mt19937 rng(3);
-  for (int round = 0; round < 300; ++round) {
-    std::vector<int> keys;
-    for (std::size_t i = Pick(rng, 40); i > 0; --i) {
-      keys.push_back(static_cast<int>(rng() % 100u));
-    }
-    fa::Head head{};
-    BuildSearchTree(head, keys);
-    std::vector<int> sorted = keys;
-    std::stable_sort(sorted.begin(), sorted.end());
-    ASSERT_EQ(WalkKeys(head), sorted) << "round " << round;
-
-    // clear_all hands every node over once and empties the head. The nodes are freed after the
-    // walk (see DISABLED_ClearAllWithAFreeingDeleter).
-    std::vector<int> visited;
-    std::vector<fa::NodeBase*> nodes;
-    fa::clear_all(&head, [&visited, &nodes](fa::NodeBase* const n) {
-      visited.push_back(static_cast<KeyNode*>(n)->key);
-      nodes.push_back(n);
-    });
-    ASSERT_EQ(visited, sorted);
-    ASSERT_EQ(fa::root(&head), &head);
-    ASSERT_EQ(fa::leftmost(&head), &head);
-    ASSERT_EQ(fa::rightmost(&head), &head);
-    for (fa::NodeBase* const n : nodes) {
-      delete static_cast<KeyNode*>(n);
-    }
-  }
-}
-
-TEST(
-  FaTree,
-  EraseRangeVisitsEachNodeOfTheRange
-)
-{
-  fa::Head head{};
-  BuildSearchTree(head, {50, 20, 70, 10, 30, 60, 80});
-  fa::NodeBase* first = fa::leftmost(&head);
-  first = fa::next(first, &head); // 20
-  fa::NodeBase* last = first;
-  for (int i = 0; i < 3; ++i) {
-    last = fa::next(last, &head); // 30, 50, 60
-  }
-  std::vector<int> visited;
-  fa::erase_range(&head, first, last, [&visited](fa::NodeBase* const n) {
-    visited.push_back(static_cast<KeyNode*>(n)->key);
-  });
-  EXPECT_EQ(visited, (std::vector<int>{20, 30, 50}));
-  FreeSearchTree(head);
-  fa::clear_all(static_cast<fa::Head*>(nullptr), [](fa::NodeBase*) {});
-}
-
-TEST(
-  FaTree,
-  EmbeddedTreeHandsEveryNodeToItsDeleter
-)
-{
-  RecordingDeleter::handed.clear();
-  {
-    fa::EmbeddedTree<RecordingDeleter> tree;
-    EXPECT_EQ(fa::leftmost(tree.head()), tree.head());
-    BuildSearchTree(*tree.head(), {5, 2, 8, 1, 9, 3});
-    EXPECT_EQ(WalkKeys(*tree.head()), (std::vector<int>{1, 2, 3, 5, 8, 9}));
-    tree.clear();
-    EXPECT_EQ(RecordingDeleter::handed.size(), 6u);
-    EXPECT_EQ(fa::root(tree.head()), tree.head());
-    BuildSearchTree(*tree.head(), {4, 6});
-  }
-  EXPECT_EQ(RecordingDeleter::handed.size(), 8u);
-  RecordingDeleter::FreeAll();
-}
-
-// Bug (no callers in src/): erase_range, clear_all and EmbeddedTree::clear walk the tree in order
-// and destroy each node right after taking its successor, but next() climbs through the parents
-// of a node without a right child, and in order those parents were destroyed already. With a
-// deleter that frees, the walk reads freed nodes. Minimal input: root 50 with right child 70;
-// after 50 is freed, next(70) reads 50->right. MSVC8's _Erase frees children first.
-TEST(
-  FaTree,
-  DISABLED_ClearAllWithAFreeingDeleter
-)
-{
-  fa::EmbeddedTree<FreeingDeleter> tree;
-  BuildSearchTree(*tree.head(), {50, 70, 60, 80, 20});
-  tree.clear();
-  EXPECT_EQ(fa::root(tree.head()), tree.head());
-}
-
-TEST(
-  FaTree,
-  SentinelLowerBoundMatchesTheSet
-)
-{
-  using Node = RbNode<int>;
-  std::mt19937 rng(23);
-  for (int round = 0; round < 50; ++round) {
-    fa::set<int> s;
-    for (std::size_t i = Pick(rng, 60); i > 0; --i) {
-      s.insert(static_cast<int>(rng() % 200u));
-    }
-    Node* const head = s.end().node();
-    const auto nodeLess = [](const Node& n, const int key) {
-      return n.value < key;
-    };
-    for (int key = -1; key <= 201; ++key) {
-      ASSERT_EQ((fa::lower_bound_node<Node, &Node::isNil>(head, key, nodeLess)), s.lower_bound(key).node()) << key;
-      // With only a node-less-than-key test it cannot reject a greater node: it is lower_bound
-      // (see DISABLED_FindEqualOrHeadGivesTheHeadForAnAbsentKey).
-      ASSERT_EQ((fa::find_equal_or_head_node<Node, &Node::isNil>(head, key, nodeLess)), s.lower_bound(key).node())
-        << key;
-      ASSERT_EQ(
-        (fa::lower_bound_node<Node, &Node::parent, &Node::left, &Node::right, &Node::isNil>(head, key, nodeLess)),
-        s.lower_bound(key).node()
-      );
-    }
-  }
-  const fa::MemberSentinelTree<Node, &Node::parent, &Node::left, &Node::right, &Node::isNil> none{nullptr};
-  EXPECT_FALSE(none.valid());
-  EXPECT_EQ(
-    none.lower_bound(
-      1,
-      [](const Node&, int) {
-    return false;
-  }
-    ),
-    nullptr
-  );
-  EXPECT_EQ(
-    none.find_equal_or_head(
-      1,
-      [](const Node&, int) {
-    return false;
-  }
-    ),
-    nullptr
-  );
-}
-
-// Bug (no callers in src/): find_equal_or_head returns the lower bound even when its key is
-// greater than the one searched, because the only test it has is node < key, and its final
-// `nodeLessThanKey(*candidate, key)` is always false for a lower bound. Minimal input: a set {5}
-// and key 3: it returns the node of 5, not the head.
-TEST(
-  FaTree,
-  DISABLED_FindEqualOrHeadGivesTheHeadForAnAbsentKey
-)
-{
-  using Node = RbNode<int>;
-  fa::set<int> s;
-  s.insert(5);
-  Node* const head = s.end().node();
-  const auto nodeLess = [](const Node& n, const int key) {
-    return n.value < key;
-  };
-  EXPECT_EQ((fa::find_equal_or_head_node<Node, &Node::isNil>(head, 3, nodeLess)), head);
 }
 
 // -----------------------------------------------------------------------------

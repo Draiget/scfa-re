@@ -41,7 +41,6 @@
 #include "lua/LuaObject.h"
 #include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Map.h"
-#include "legacy/containers/Tree.h"
 #include "legacy/containers/Vector.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/ID3DDeviceResources.h"

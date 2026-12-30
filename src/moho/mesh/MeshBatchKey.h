@@ -95,15 +95,6 @@ namespace moho
   using MeshBatchBucket = MeshBatchBucketTree::value_type;
 
   /**
-   * One MSVC8 `_Tree::_Node` for the batch-bucket map.
-   *
-   * Retained as a named alias so those size/offset guarantees stay asserted
-   * here; behaviour code reaches elements through the container's iterators,
-   * never through this type.
-   */
-  using MeshBatchBucketNode = fa::detail::rb_node<MeshBatchBucket>;
-
-  /**
    * Returns the instance vector bucketed under `key`, default-constructing an empty one at the located gap when the key
    * is absent.
    */

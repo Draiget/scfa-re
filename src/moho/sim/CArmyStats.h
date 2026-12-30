@@ -35,21 +35,6 @@ namespace moho
    * `mDescription` and `mBlueprintOrdinal`; callers pass unit blueprints.
    */
   using ArmyBlueprintStatTree = fa::map<const RUnitBlueprint*, float>;
-  // The 0x18 node is not nameable from here -- `fa::map` keeps `node_type`
-  // private -- but it is pinned by construction: links at 0/4/8, an 8-byte
-  // `pair<const RUnitBlueprint*, float>`, colour and
-  // nil, which the RbTree node template lays out exactly.
-
-  struct ArmyNameIndexNode
-  {
-    ArmyNameIndexNode* left;
-    ArmyNameIndexNode* parent;
-    ArmyNameIndexNode* right;
-    fa::string key;
-    CArmyStatItem* value;
-    std::uint8_t color;
-    std::uint8_t isNil;
-  };
 
   /**
    * The by-name item index.
