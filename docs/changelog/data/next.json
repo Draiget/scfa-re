@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "62eb4a0cfaad78119f4dd2ab3de667aa53f6eb04",
+  "commit": "dee831f9af65421bd3dd2679dddc5f397de6355f",
   "areas": [
     {
       "name": "Speed",
@@ -754,6 +754,13 @@
           "pulls": [
             1380
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Target frame rate now keeps its rate and its sharpness when frame times vary",
+          "commits": [
+            "0ec41ce67"
+          ]
         }
       ]
     },
@@ -1182,6 +1189,20 @@
           ],
           "pulls": [
             1373
+          ]
+        },
+        {
+          "type": "new",
+          "text": "3D resolution goes up to 200 %: a sharper, calmer picture for a graphics card with time to spare",
+          "commits": [
+            "1aaac793d"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The search in the options also finds renamed options by their old names, such as \"UI scale\"",
+          "commits": [
+            "dee831f9a"
           ]
         }
       ]
