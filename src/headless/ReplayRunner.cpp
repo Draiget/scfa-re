@@ -3,6 +3,7 @@
 #include "headless/ReplayRunner.h"
 #include "headless/BotObservation.h"
 #include "headless/SessionLoad.h"
+#include "headless/ReplayLuaBadCalls.h"
 #include "headless/ReplayLuaState.h"
 #include "headless/ReplayModCheck.h"
 #include "headless/ReplaySyncWriters.h"
@@ -871,6 +872,12 @@ namespace scfa::headless
     const bool attributeSyncWrites = !options.syncWritersPath.empty();
     if (attributeSyncWrites) {
       syncWriters.Enable();
+    }
+    if (!options.luaBadCallsPath.empty()) {
+      if (auto planned = LUABAD_Start(options.luaBadCallsPath); !planned) {
+        result.error = "--lua-bad-calls: " + planned.error();
+        return result;
+      }
     }
 
 #if SCFA_SERVER_MODE

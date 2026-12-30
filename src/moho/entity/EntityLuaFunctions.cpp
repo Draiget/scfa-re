@@ -813,7 +813,7 @@ namespace moho
         } else {
           const LuaPlus::LuaObject ownerLuaObject(ownerObject);
           Entity* const owner = SCR_FromLua_EntityOpt(ownerLuaObject);
-          armyIndex = (owner != nullptr) ? owner->ArmyRef->mConstDat.mArmyIndex : 255;
+          armyIndex = (owner != nullptr && owner->ArmyRef != nullptr) ? owner->ArmyRef->mConstDat.mArmyIndex : 255;
         }
       } else if (lua_type(rawState, armyObject.m_stackIndex) != LUA_TNIL) {
         armyIndex = armyObject.GetInteger() - 1;
@@ -2329,8 +2329,9 @@ namespace moho
     const LuaPlus::LuaObject entityObject(LuaPlus::LuaStackObject(state, 1));
     Entity* const entity = SCR_FromLua_Entity(entityObject, state);
 
-    const int desiredShooterCap = entity->BluePrint->mDesiredShooterCap;
-    const bool reached = static_cast<int>(entity->mShooters.Size()) >= desiredShooterCap;
+    // An entity a script made has no blueprint, so no cap either.
+    const bool reached = entity->BluePrint != nullptr &&
+      static_cast<int>(entity->mShooters.Size()) >= entity->BluePrint->mDesiredShooterCap;
     lua_pushboolean(rawState, reached ? 1 : 0);
     return 1;
   }

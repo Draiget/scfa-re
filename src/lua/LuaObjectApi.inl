@@ -476,6 +476,10 @@ const char* aux_upvalue(
   const int upvalueIndex
 )
 {
+  if (upvalueIndex < 1) {
+    return nullptr; // the first upvalue is 1
+  }
+
   TObject* functionObject = nullptr;
   if (functionIndex <= 0) {
     functionObject = negindex(state, functionIndex);
@@ -893,7 +897,8 @@ int lua_checkstack(
 {
   constexpr int kMaxApiStackSlots = 0x800;
 
-  if (size + (state->top - state->base) > kMaxApiStackSlots) {
+  // In 64 bits: a huge size must not wrap round to one that fits.
+  if (static_cast<std::int64_t>(size) + (state->top - state->base) > kMaxApiStackSlots) {
     return 0;
   }
 

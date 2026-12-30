@@ -438,13 +438,13 @@ function(_scfa_with_folder_work out master)
   set(${out} "" PARENT_SCOPE)
   if("NEW_FILES" IN_LIST ARGN)
     scfa_ask_git_there(status new -c core.quotePath=off ls-files --others --exclude-standard --exclude=.DS_Store
-      "--exclude=/scfa_crash_[0-9]*.*" --exclude=/scfa_crash_latest.txt) # scfa_keep_crash_reports takes these along
+      "--exclude=/scfa_crash_[0-9]*.*" --exclude=/scfa_crash_latest.txt "--exclude=/scfa_freeze_[0-9]*.*") # scfa_keep_crash_reports takes these along
     if(status EQUAL 0 AND new STREQUAL "") # one that .gitignore names can be a person's too, such as CMakeUserPresets.json
       scfa_ask_git_there(status new -c core.quotePath=off ls-files --others --ignored --exclude-standard --directory)
       # What builds and commands make. Not as patterns of git, which names a folder in spite of them.
       scfa_pack(new "${new}")
       string(REPLACE "\n" ";" new "${new}")
-      list(FILTER new EXCLUDE REGEX "^((build|tmp|dependencies)/|scfa_crash_([0-9]|latest\\.txt$))|(^|/)(__pycache__/|\\.DS_Store)$")
+      list(FILTER new EXCLUDE REGEX "^((build|tmp|dependencies)/|scfa_crash_([0-9]|latest\\.txt$)|scfa_freeze_[0-9])|(^|/)(__pycache__/|\\.DS_Store)$")
       list(JOIN new "\n" new)
       scfa_unpack(new "${new}")
     endif()
@@ -836,8 +836,8 @@ function(scfa_confirm_list)
   endif()
 endfunction()
 
-# Moves the crash reports in the listed folders to the checkout's folder: nobody can make one again, and an issue needs
-# it. scfa_crash_latest.txt is a second copy of one.
+# Moves the crash and freeze reports in the listed folders to the checkout's folder: nobody can make one again, and an
+# issue needs it. scfa_crash_latest.txt is a second copy of one.
 function(scfa_keep_crash_reports)
   scfa_lock("the checkout") # another `clean` may be giving out the same names
   get_property(folders GLOBAL PROPERTY SCFA_LISTED_FILES)
@@ -860,7 +860,8 @@ function(scfa_keep_crash_reports)
     endif()
     cmake_path(ABSOLUTE_PATH place BASE_DIRECTORY "${SCFA_ROOT}" NORMALIZE OUTPUT_VARIABLE in_place)
     scfa_glob_pattern(in_place "${in_place}") # a pattern does not go up with ..
-    file(GLOB files RELATIVE "${SCFA_ROOT}/${place}" "${in_place}/scfa_crash_[0-9]*.*")
+    file(GLOB files RELATIVE "${SCFA_ROOT}/${place}" "${in_place}/scfa_crash_[0-9]*.*"
+      "${in_place}/scfa_freeze_[0-9]*.*")
     foreach(file IN LISTS files)
       string(REGEX MATCH "^(.*)(\\.[^.]*)$" file "${file}")
       set(type "${CMAKE_MATCH_2}")

@@ -567,13 +567,25 @@ SCFA_LEAN_ALSO(
     if (const LuaCFunctionCallHook hook = gLuaCFunctionCallHook; hook != nullptr) {
       hook(closure->c.f);
     }
+    if constexpr (kWatched) {
+      lua::script_watch::InEngineFunction(true);
+    }
     const int produced = closure->c.f(L);
+    if constexpr (kWatched) {
+      lua::script_watch::InEngineFunction(false);
+    }
     firstResult = L->top - produced;
   }
 #endif
   else {
     SCFA_LEAN_SAVEPC();
+    if constexpr (kWatched) {
+      lua::script_watch::InEngineFunction(ra->tt == LUA_CFUNCTION);
+    }
     firstResult = luaD_precall(L, ra);
+    if constexpr (kWatched) {
+      lua::script_watch::InEngineFunction(false);
+    }
   }
   if (firstResult == nullptr) { // a Lua function: run it here
     if (LuaGetOpcode(i) == kOpCall) {

@@ -117,6 +117,30 @@ namespace scfa::diag
    */
   bool WriteCrashMinidump(_EXCEPTION_POINTERS* exceptionInfo);
 
+  /**
+   * Added in our engine implementation (FreezeWatch.h): starts `<exe dir>\scfa_freeze_YYYYMMDD_HHMMSS.txt` with the
+   * build and the system. `path` gets its name; false when it can't be written. Windows only, as the next.
+   */
+  bool BeginFreezeReport(char* path, std::size_t bytes, int silentSeconds);
+
+  /** Added in our engine implementation. The first look names modules and offsets alone, and so waits for no lock that
+   * a frozen thread may hold for good; the second names the functions. */
+  enum class FreezeLook
+  {
+    First,
+    Second,
+  };
+
+  /** Added in our engine implementation: adds each thread's stack and processor time, the window's thread first. */
+  void AddFreezeStacks(const char* path, unsigned long windowThread, FreezeLook look);
+
+  /** Added in our engine implementation: adds the loaded modules. Last, as it may wait for a lock of a frozen thread.
+   */
+  void AddFreezeModules(const char* path);
+
+  /** Added in our engine implementation: adds that the window responds again. */
+  void EndFreezeReport(const char* path, int silentSeconds);
+
   /** Added in our engine implementation, debugging aid (default off): a sim Lua script error was just logged. */
   void NoteSimLuaError(const char* message);
 
@@ -131,6 +155,14 @@ namespace scfa::diag
    * folder / Close. Falls back to a message box when even that fails. Client only (CrashReportDialog.cpp).
    */
   void ShowCrashReportDialog(const char* reportPath);
+
+  /**
+   * Added in our engine implementation (net_KeepSimulating): from `seconds` on, while the program with this process id
+   * runs, a crash ends the game without the dialog: that program starts a new window as soon as this process is gone.
+   * The dialog still comes when that program would end as well (WatchedProgram::EndsWithWatched). The report is written
+   * all the same. 0 for the id: the dialog comes again.
+   */
+  void LeaveCrashDialogOut(unsigned long programId, double seconds = 0.0);
 
   /**
    * Added in our engine implementation (dedicated-server plan WPR.12): the

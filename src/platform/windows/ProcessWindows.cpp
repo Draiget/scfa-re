@@ -239,7 +239,8 @@ namespace platform::process
     const std::string& program,
     const std::vector<std::string>& args,
     const std::string& workingFolder,
-    const std::string& logFile
+    const std::string& logFile,
+    const bool outlives
   )
   {
     SECURITY_ATTRIBUTES inherit{sizeof(SECURITY_ATTRIBUTES), nullptr, TRUE};
@@ -263,7 +264,7 @@ namespace platform::process
     startup.hStdOutput = log;
     startup.hStdError = log;
     // The job ends the server with this program, however this one ends (closing its last handle ends what's in it).
-    HANDLE job = ::CreateJobObjectW(nullptr, nullptr);
+    HANDLE job = outlives ? nullptr : ::CreateJobObjectW(nullptr, nullptr);
     if (job != nullptr) {
       JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
       limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;

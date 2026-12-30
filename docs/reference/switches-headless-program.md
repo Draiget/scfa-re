@@ -34,6 +34,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--lead n` | Beats the sim may compute ahead (`sim_ReplayLead`)<br><sub>Default: 10</sub> |
 | `--load-trace file` | With `--tick-times`'s beat order: `L index beat tick units entities lua_kb` every 10 beats, `C index beat tick` for each 70-tick Lua collection and `D index beat dispatch_us`, the driver's time for each dispatched beat ... |
 | `--loopback` | Server-mode build. Every packet, after the switches above have seen it, goes through the wire format and the client's rebuild as with the game's `/loopback` (no UI applies it here)<br><sub>Default: off</sub> |
+| `--lua-bad-calls plan` | Plays to the plan's beat, then calls every engine function a simulation script can reach with bad values and writes the calls that crash, never end or take all the memory |
 | `--lua-move-view <beat:view:army>` | With `--lua-routing`: at that beat the view moves to that army, as when sim Lua calls `SetFocusArmy` or a merge moves its command source |
 | `--lua-pairs file` | Writes the sim Lua state's `pairs()` order just before `BeginSession`: one `key type` line per global, and per entry of the tables under `moho` and of the tables in those (`moho.unit_methods.GetBlueprint function`) |
 | `--lua-resync <beat:view>` | With `--lua-routing`: at that beat the view gets what a client needs after reconnecting, under its focus: the `OnPostLoad` parts that write only `Sync`, and `NoteFocusArmyChanged` for its units' data, allies' ... |

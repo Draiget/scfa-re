@@ -49,6 +49,7 @@ namespace
   using moho::AdvanceGridTraversalEdge;
   using moho::GetGridTraversalCell;
   using moho::GridTraversalLine;
+  using moho::GridTraversalReaches;
   using moho::InitGridTraversalLine;
   using moho::IsGridTraversalBeyondEnd;
 
@@ -251,6 +252,19 @@ namespace
   }
 
   /**
+   * Added in our engine implementation: whether the step to come is along an axis whose end is out of reach. The choice
+   * of axis then never changes again, and neither edge ever passes its end.
+   */
+  [[nodiscard]] bool GridTraversalNeverEnds(
+    const GridTraversalLine& line
+  ) noexcept
+  {
+    GridTraversalLine next = line;
+    AdvanceGridTraversalEdge(next);
+    return !GridTraversalReaches(next.xEdge != line.xEdge ? line.x1 : line.z1);
+  }
+
+  /**
    * Walks the occupancy grid along a 2-D line between (lineEnd.x, lineStart.z) and (lineStart.x, lineEnd.z), gathering
    * each unmarked `CollisionShapeBase*` it visits into `outSpans`.
    */
@@ -282,6 +296,8 @@ namespace
       tGatherVisits.Begin();
     }
 
+    // An entity a script sent to infinity: the walk goes only as far as it can end.
+    const bool bothEndsInReach = GridTraversalReaches(line.x1) && GridTraversalReaches(line.z1);
     while (!IsGridTraversalBeyondEnd(line)) {
       std::int32_t cellX = 0;
       std::int32_t cellZ = 0;
@@ -310,6 +326,9 @@ namespace
         }
       }
 
+      if (!bothEndsInReach && GridTraversalNeverEnds(line)) {
+        break;
+      }
       AdvanceGridTraversalEdge(line);
     }
 
@@ -823,19 +842,52 @@ namespace moho
     }
   }
 
+  namespace
+  {
+    struct CellSpan
+    {
+      int width;
+      int height;
+    };
+
+    /**
+     * Added in our engine implementation: the cells a shape is linked into. Cells past the grid wrap round to the same
+     * buckets, so a shape of more cells than the grid goes into each bucket once: a gather takes it once anyway.
+     */
+    [[nodiscard]] CellSpan LinkedCells(
+      const CollisionDBRect& rect,
+      const EntityOccupationManager& grid
+    ) noexcept
+    {
+      const CellSpan cells{static_cast<int>(rect.mWidth), static_cast<int>(rect.mHeight)};
+      const std::int64_t buckets = static_cast<std::int64_t>(grid.mLastIndex) + 1;
+      if (static_cast<std::int64_t>(cells.width) * cells.height <= buckets) {
+        return cells;
+      }
+
+      const std::int64_t period = std::bit_ceil(static_cast<std::uint64_t>(buckets));
+      const std::int64_t rowCells = std::max(grid.mWidth, 1);
+      if (cells.width >= rowCells) { // the rows join into one run of cells
+        const std::int64_t run = ((cells.height - 1) * rowCells) + cells.width;
+        return {.width = static_cast<int>(std::min(run, period)), .height = 1};
+      }
+      const std::int64_t rows = period >> std::countr_zero(static_cast<std::uint64_t>(rowCells));
+      return {.width = cells.width, .height = static_cast<int>(std::min<std::int64_t>(cells.height, rows))};
+    }
+  } // namespace
+
   /**
    * Adds current shape membership into collision buckets for all covered cells.
    */
   void CollisionShapeBase::Add()
   {
     EntityOccupationManager& grid = *mSpatialGrid;
-    const std::int32_t requiredNodes =
-      static_cast<std::int32_t>(static_cast<std::uint32_t>(mWidth) * static_cast<std::uint32_t>(mHeight));
-    grid.EnsureSize(requiredNodes);
+    const CellSpan cells = LinkedCells(*this, grid);
+    grid.EnsureSize(cells.width * cells.height);
 
     int rowBase = static_cast<int>(mStartX) + (static_cast<int>(mStartZ) << grid.mGridWidthShift);
-    for (int row = 0; row < static_cast<int>(mHeight); ++row) {
-      for (int col = 0; col < static_cast<int>(mWidth); ++col) {
+    for (int row = 0; row < cells.height; ++row) {
+      for (int col = 0; col < cells.width; ++col) {
         grid.AddColShapeAt(this, (rowBase + col) & static_cast<int>(grid.mLastIndex));
       }
       rowBase += grid.mWidth;
@@ -848,9 +900,10 @@ namespace moho
   void CollisionShapeBase::Remove()
   {
     EntityOccupationManager& grid = *mSpatialGrid;
+    const CellSpan cells = LinkedCells(*this, grid);
     int rowBase = static_cast<int>(mStartX) + (static_cast<int>(mStartZ) << grid.mGridWidthShift);
-    for (int row = 0; row < static_cast<int>(mHeight); ++row) {
-      for (int col = 0; col < static_cast<int>(mWidth); ++col) {
+    for (int row = 0; row < cells.height; ++row) {
+      for (int col = 0; col < cells.width; ++col) {
         grid.RemoveColShapeAt((rowBase + col) & static_cast<int>(grid.mLastIndex), this);
       }
       rowBase += grid.mWidth;
@@ -889,9 +942,10 @@ namespace moho
       mSpatialGrid != nullptr && !mSpatialGrid->mPropBlockStamps.empty() && (mBucketFlags & 0x100u) == 0u &&
       (mBucketFlags & 0x200u) != 0u
     ) {
+      const CellSpan cells = LinkedCells(*this, *mSpatialGrid);
       int rowBase = static_cast<int>(mStartX) + (static_cast<int>(mStartZ) << mSpatialGrid->mGridWidthShift);
-      for (int row = 0; row < static_cast<int>(mHeight); ++row) {
-        for (int col = 0; col < static_cast<int>(mWidth); ++col) {
+      for (int row = 0; row < cells.height; ++row) {
+        for (int col = 0; col < cells.width; ++col) {
           mSpatialGrid->StampPropCell((rowBase + col) & static_cast<int>(mSpatialGrid->mLastIndex));
         }
         rowBase += mSpatialGrid->mWidth;

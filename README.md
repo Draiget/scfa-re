@@ -235,7 +235,7 @@ Each package carries an `INSTALL.txt` with the steps.
 
 </details>
 
-If the game crashes, it writes `scfa_crash_<date>.txt` next to the exe, beside the log from `/log`.
+If the game crashes, it writes `scfa_crash_<date>.txt` next to the exe, beside the log from `/log`. If its window stops responding for 10 seconds in a match on Windows, it writes `scfa_freeze_<date>.txt` there, with what every thread was doing.
 
 To report a problem in a FAF Develop game, fill in the [FAF Develop report](https://github.com/Draiget/scfa-re/issues/new?template=faf-develop.yml).
 

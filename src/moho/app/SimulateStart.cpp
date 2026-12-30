@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <set>
 #include <span>
 #include <system_error>
@@ -35,6 +36,7 @@
 #include "moho/net/INetConnector.h"
 #include "moho/net/MatchLobbyMsg.h"
 #include "moho/net/NetConVars.h"
+#include "moho/net/NetlinkPeers.h"
 #include "moho/sim/CWldSession.h"
 #include "online/SimulatingProgram.h"
 #include "platform/EnvNames.h"
@@ -44,6 +46,7 @@
 #include "remote/client/ServerConnect.h"
 #include "remote/net/CarryTunnel.h"
 #include "scfa/core/containers/String.h"
+#include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/utils/Logging.h"
 #include "update/Utf8Path.h"
 
@@ -92,6 +95,7 @@ namespace
   // within their own limit after that; a carried PC's host is no sooner there than its own program would be.
   constexpr double kJoinSeconds = 300.0;
   constexpr double kRetrySeconds = 1.0;
+  constexpr const char* kIceServersFile = "ice.json";
   constexpr auto kSignalScan = std::chrono::milliseconds(100);
   // Issue #720, a game over the lobby's links: what a link may send a second (views are more than a lockstep game's
   // orders), how much it may hold unsent before the tunnel drops instead of queueing, and how often it says its counts.
@@ -397,14 +401,24 @@ namespace
     bool played = false; // the game began to load
     // Issue #720: the links' send limits as they were before a game over the lobby's links raised them.
     bool rateRaised = false;
+    std::filesystem::path iceServers; // kIceServersFile for the program, until it has read it; empty: none
     std::int32_t savedSendRate = 0;
     std::int32_t savedBacklog = 0;
 
     SState() = default;
     SState(const SState&) = delete;
     SState& operator=(const SState&) = delete;
+    void ForgetIceServers()
+    {
+      if (!iceServers.empty()) { // it holds the relays' credentials
+        std::error_code ignored;
+        std::filesystem::remove(iceServers, ignored);
+        iceServers.clear();
+      }
+    }
     ~SState()
     {
+      ForgetIceServers();
       if (rateRaised) {
         moho::net_MaxSendRate = savedSendRate;
         moho::net_MaxBacklog = savedBacklog;
@@ -519,12 +533,78 @@ namespace
     return root / std::to_string(uid);
   }
 
+  /** `text` as the whole of `file`; false, with a warning, when it can't be written. */
+  [[nodiscard]] bool WriteFileFor(
+    const std::filesystem::path& file,
+    const std::string& text
+  )
+  {
+    std::error_code ignored;
+    std::filesystem::create_directories(file.parent_path(), ignored);
+    std::ofstream out(file, std::ios::binary | std::ios::trunc);
+    out << text;
+    out.close();
+    if (!out) {
+      scfa::Warnf("SIMULATE: %s is unwritable; the simulation ends with this window.", moho::PathToUtf8(file).c_str());
+      return false;
+    }
+    return true;
+  }
+
+  /**
+   * net_KeepSimulating: the simulating program outlives this game's window and starts another. The lobby's links end
+   * with this process, so over a tunnel the program needs links of its own, made as this game makes its own.
+   */
+  void KeepSimulating(
+    scfa::online::SimulatingProgramSpec& spec,
+    const scfa::remote::SServerConnectRequest& seat
+  )
+  {
+    const bool tunnelled = !spec.tunnel.empty();
+    const auto links = tunnelled ? moho::NATIVENET_GetSetup() : std::nullopt;
+    if (moho::net_KeepSimulating == 0 || !platform::process::Child::kMayOutlive || (tunnelled && !links)) {
+      return;
+    }
+    const auto own = platform::process::CurrentProgram();
+    if (!own) {
+      return;
+    }
+    const std::filesystem::path file = moho::PathFromUtf8(spec.folder) / "window.txt";
+    // The files mounted now, as the program gets them (EngineArgs).
+    std::vector<std::string> args = platform::process::CurrentArgs();
+    if (const std::vector<std::string> mounted = EngineArgs(); mounted.size() == 2) {
+      args = scfa::online::WithInitFile(std::move(args), mounted.back());
+    }
+    // Over a tunnel the second host is reached through this process, which the new window comes after.
+    const std::string start = scfa::online::WindowStartText(
+      *own, args, {seat.endpoint, seat.token, seat.uid, tunnelled ? std::string() : seat.fallback}
+    );
+    if (!WriteFileFor(file, start)) {
+      return;
+    }
+    if (links) {
+      if (!links->iceServers.empty()) {
+        const std::filesystem::path servers = moho::PathFromUtf8(spec.folder) / kIceServersFile;
+        if (!WriteFileFor(servers, links->iceServers)) {
+          return;
+        }
+        spec.iceServersFile = moho::PathToUtf8(servers);
+      }
+      spec.ownLinks = true;
+      spec.forceRelay = links->forceRelay;
+      spec.bindAddress = links->bindAddress;
+    }
+    spec.window = platform::process::CurrentProcessId();
+    spec.windowStartFile = moho::PathToUtf8(file);
+  }
+
   /**
    * Added in our engine implementation (issue #720): starts this PC's simulating part, on threads of this process with
    * net_CarryInProcess 1 or `/simulateinprocess`, else as a program.
    */
   [[nodiscard]] std::expected<std::unique_ptr<scfa::online::ISimulatingPart>, std::string> StartSimulatingPart(
-    const scfa::online::SimulatingProgramSpec& spec
+    scfa::online::SimulatingProgramSpec spec,
+    const scfa::remote::SServerConnectRequest& seat
   )
   {
     if (moho::net_CarryInProcess != 0 || moho::CFG_GetArgOption("/simulateinprocess", 0, nullptr)) {
@@ -551,6 +631,7 @@ namespace
       }
       scfa::Warnf("SIMULATE: can't simulate on threads of this game (%s); starting a program for it.", why.c_str());
     }
+    KeepSimulating(spec, seat);
     auto program = scfa::online::SimulatingProgram::Start(spec);
     if (!program) {
       return std::unexpected(program.error());
@@ -558,6 +639,9 @@ namespace
     scfa::Logf(
       "SIMULATE: started %s for player %d; it serves at %s.", spec.program.c_str(), spec.uid, spec.listen.c_str()
     );
+    if (spec.window != 0) {
+      scfa::diag::LeaveCrashDialogOut(static_cast<unsigned long>((*program)->ProgramId()));
+    }
     return std::unique_ptr<scfa::online::ISimulatingPart>(std::move(*program));
   }
 
@@ -635,6 +719,10 @@ std::string moho::SIMULATE_OwnEndpoint(
 
 moho::ESimulateStart moho::SIMULATE_StartFromCommandLine()
 {
+  // A window that a program started after a crash (headless/GameWindow.cpp): `/keptby <process id> <seconds>`.
+  if (fa::vector<fa::string> kept; moho::CFG_GetArgOption("/keptby", 2, &kept) && kept.size() == 2) {
+    scfa::diag::LeaveCrashDialogOut(platform::ReadUnsigned(kept[0].c_str()), platform::ReadFloat(kept[1].c_str()));
+  }
   std::string match;
   if (!ReadArg("/simulate", match)) {
     return ESimulateStart::NotRequested;
@@ -689,7 +777,7 @@ moho::ESimulateStart moho::SIMULATE_StartFromCommandLine()
     return refuse("/simulatelisten: " + made.error());
   }
   (void)ReadArg("/fallbackserver", state->request.fallback);
-  auto program = StartSimulatingPart(spec);
+  auto program = StartSimulatingPart(spec, state->request);
   if (!program) {
     return refuse("The simulating program didn't start: " + program.error());
   }
@@ -751,6 +839,7 @@ bool moho::SIMULATE_StartFromLobby(
     spec.recording = ReplayTarget();
     spec.tunnel = tunnelAt;
     spec.engineArgs = EngineArgs();
+    state->iceServers = folder / kIceServersFile;
     {
       std::ofstream file(folder / "match.lua", std::ios::binary | std::ios::trunc);
       file << launch.matchText;
@@ -769,7 +858,7 @@ bool moho::SIMULATE_StartFromLobby(
         state->relay->Take(from, offer.data(), offer.size());
       }
     }
-    auto program = StartSimulatingPart(spec);
+    auto program = StartSimulatingPart(spec, state->request);
     if (!program) {
       error = "the simulating program didn't start: " + program.error();
       return false;
@@ -815,6 +904,7 @@ moho::ESimulateStart moho::SIMULATE_Frame()
     }
     if (state.program->Serving()) {
       scfa::Logf("SIMULATE: the simulating program serves after %.1f s; joining it.", SecondsSince(state.startedAt));
+      state.ForgetIceServers();
       state.stage = EStage::Joining;
     } else if (SecondsSince(state.startedAt) > kJoinSeconds) {
       return Fail("This PC's simulating program takes too long to begin: " + state.program->LastOutputLine());

@@ -54,6 +54,7 @@ namespace scfa::headless
     std::string syncKeysPath;      // when set: every top-level Lua `Sync` key seen, with beat counts
     std::string wireStatsPath;     // when set: the entities lane of the wire format, per beat (CSV)
     std::string syncWritersPath;   // when set: every Sync write's Lua call site (ReplaySyncWriters.h)
+    std::string luaBadCallsPath;   // when set: the engine's Lua functions with bad arguments (ReplayLuaBadCalls.h)
     bool loopback = false;         // every packet through the wire and the client's rebuild (CLoopbackLink)
     int loopbackDeadReckoning = 0; // with `loopback`: dead-reckoning tolerance in 1/64-unit steps
     int loopbackTurnTolerance = 0; // with dead reckoning: orientation tolerance in 1/65536 turns (0: off)

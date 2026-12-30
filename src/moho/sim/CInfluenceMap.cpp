@@ -1333,23 +1333,18 @@ namespace moho
     }
 
     float totalThreat = 0.0f;
-    const int zStart = z - radius;
-    const int zEnd = z + radius;
+    // Only the ring's cells on the map: a script's huge radius would walk billions of cells outside it.
+    const int zStart = std::max(z - radius, 0);
+    const int zEnd = std::min(z + radius, mHeight - 1);
+    const int xStart = std::max(x - radius, 0);
+    const int xEnd = std::min(x + radius, mWidth - 1);
 
     for (int curZ = zStart; curZ <= zEnd; ++curZ) {
-      if (curZ < 0 || curZ >= mHeight) {
-        continue;
-      }
       if (onMap && (curZ < mapZ0 || curZ > mapZ1)) {
         continue;
       }
 
-      const int xStart = x - radius;
-      const int xEnd = x + radius;
       for (int curX = xStart; curX <= xEnd; ++curX) {
-        if (curX < 0 || curX >= mWidth) {
-          continue;
-        }
         if (onMap && (curX < mapX0 || curX > mapX1)) {
           continue;
         }
@@ -1449,18 +1444,16 @@ namespace moho
       mapZ1 = sim->mMapData->mPlayableRect.z1 / mGridSize;
     }
 
-    for (int z = centerZ - ring; z <= centerZ + ring; ++z) {
-      if (z < 0 || z >= mHeight) {
-        continue;
-      }
+    // Only the ring's cells on the map: a script's huge ring would walk billions of cells outside it.
+    const int zEnd = std::min(centerZ + ring, mHeight - 1);
+    const int xStart = std::max(centerX - ring, 0);
+    const int xEnd = std::min(centerX + ring, mWidth - 1);
+    for (int z = std::max(centerZ - ring, 0); z <= zEnd; ++z) {
       if (restrictToPlayable && (z < mapZ0 || z > mapZ1)) {
         continue;
       }
 
-      for (int x = centerX - ring; x <= centerX + ring; ++x) {
-        if (x < 0 || x >= mWidth) {
-          continue;
-        }
+      for (int x = xStart; x <= xEnd; ++x) {
         if (restrictToPlayable && (x < mapX0 || x > mapX1)) {
           continue;
         }

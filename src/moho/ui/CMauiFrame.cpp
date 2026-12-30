@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "lua/LuaMemAccounting.h"
+#include "lua/LuaScriptWatch.h"
 #include "moho/render/d3d/CD3DPrimBatcher.h"
 #include "moho/render/font/MsdfTextGpuRenderer.h"
 #include "scfa/gal/RenderProfiler.h"
@@ -1407,6 +1408,7 @@ void moho::CMauiFrame::Frame(
       return;
     }
     ++ticked;
+    const std::uint32_t stopsBefore = lua::script_watch::Stops();
     if (profiling) {
       const std::int64_t before = scfa::gal::RenderProfiler::NowTicks();
       const std::int64_t took = ProfiledControlFrame(control, seconds);
@@ -1414,6 +1416,11 @@ void moho::CMauiFrame::Frame(
       probeTicks += scfa::gal::RenderProfiler::NowTicks() - before - took;
     } else {
       control->Frame(seconds);
+    }
+    // Added in our engine implementation (ui_ScriptSeconds): it would hold up every frame from here on.
+    if (lua::script_watch::Stops() != stopsBefore) {
+      control->SetNeedsFrameUpdate(false);
+      scfa::Warnf("The control whose OnFrame was stopped gets no more frames.");
     }
   };
 

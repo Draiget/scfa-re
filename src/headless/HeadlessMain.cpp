@@ -218,7 +218,9 @@ namespace
       "p50/p95/p99\n  --load-trace <file>       with the beat order of --tick-times: units, entities and Lua heap "
       "every 10 beats, "
       "the 70-tick collections and the driver's dispatch time per beat (issue #779)\n  --sync-keys <file>        write "
-      "every top-level Lua Sync key seen, with beat counts\n  "
+      "every top-level Lua Sync key seen, with beat counts\n"
+      "  --lua-bad-calls <plan>   call every engine function of the sim's Lua with bad values, report crashes and\n"
+      "                            endless calls (tools/lua-badcalls)\n  "
       "--sync-dump <file>        write each beat's Lua Sync bytes (tools/sync-routing/compare.py)\n  --sync-allies "
       "<file>      write each army's allies on the first beat and when they change\n                            "
       "(tools/sync-routing/policy_gen.py)\n  --lua-routing-dump <pre>  with --lua-routing: each view's Sync bytes, to "
@@ -348,6 +350,7 @@ namespace
       "                            --live-signal-dir <dir> (shared ICE signalling), --live-bind <addr>,\n"
       "                            --live-ice-servers <json>, --live-relay, --live-connect-seconds <s>,\n"
       "                            --live-tunnel <address:port> (the links go through this PC's game),\n"
+      "                            --live-own-links (with it: links of its own too, used once they are up),\n"
       "                            --orders <schedule>, --order-log <csv>, --beat-log <csv>, --link-log <csv>,\n"
       "                            --stop-beat <n> (issue #529, tools/netcompare), --record <replay> (issue #608)\n"
       "                            --live-carried-orders <schedule>: the orders of the players the match's\n"
@@ -513,6 +516,7 @@ int HEADLESS_Main(
     bad = true;
   }
   (void)ReadOption("--sync-writers", options.syncWritersPath);
+  (void)ReadOption("--lua-bad-calls", options.luaBadCallsPath);
   (void)ReadOption("--wire-stats", options.wireStatsPath);
   (void)ReadOption("--state-digests", options.stateDigestPath);
   (void)ReadOption("--bot-obs", options.botObsPath);

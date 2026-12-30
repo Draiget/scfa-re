@@ -46,6 +46,7 @@
 #include "LuaGcLinkLog.h"
 #include "LuaMemAccounting.h"
 #include "LuaObjectLinks.h"
+#include "LuaScriptWatch.h"
 #include "platform/NanSign.h"
 #include "platform/NumberText.h"
 #include "platform/ProcessUsage.h"

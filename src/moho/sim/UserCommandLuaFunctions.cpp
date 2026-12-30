@@ -29,6 +29,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "legacy/algorithms/Sort.h"
 #include "legacy/containers/Set.h"
+#include "legacy/math/X87Math.h"
 #include "lua/LuaTableIterator.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiFormationDBImpl.h"
@@ -1103,6 +1104,27 @@ namespace moho
   }
 
   /**
+   * Added in our engine implementation: how many build orders an interface script asks for, at most ten thousand a
+   * call. Each is a message to every player, and an endless count would never come back.
+   */
+  [[nodiscard]] int BuildOrdersToGive(
+    LuaPlus::LuaState* const state,
+    const int argument,
+    const char* const name
+  )
+  {
+    constexpr int kMostPerCall = 10'000;
+    if (lua_type(state->m_state, argument) != LUA_TNUMBER) {
+      LuaPlus::LuaStackObject(state, argument).TypeError("integer");
+    }
+    const int count = fa::TruncateToInt(lua_tonumber(state->m_state, argument));
+    if (count > kMostPerCall) {
+      LuaPlus::LuaState::Error(state, "Invalid count in %s; %d is too many", name, count);
+    }
+    return count;
+  }
+
+  /**
    * Orders `units` to build `blueprint` `repeatCount` times: factories, missile launchers, and everything else.
    */
   void IssueBlueprintOrders(
@@ -1225,12 +1247,7 @@ namespace moho
     REntityBlueprint* const blueprint = session->mRules->GetEntityBlueprint(blueprintResId);
 
     // Arg 3: repeat count (integer).
-    const LuaPlus::LuaStackObject countArg(state, 3);
-    if (lua_type(rawState, 3) != LUA_TNUMBER) {
-      countArg.TypeError("integer");
-      return 0;
-    }
-    const int repeatCount = static_cast<int>(lua_tonumber(rawState, 3));
+    const int repeatCount = BuildOrdersToGive(state, 3, kIssueBlueprintCommandHelpText);
 
     // Arg 4 (optional): clear-queue flag; defaults to false when absent.
     bool clearQueue = false;
@@ -1271,6 +1288,7 @@ namespace moho
     if (focusArmy == nullptr) {
       return 0;
     }
+    const int repeatCount = BuildOrdersToGive(state, 4, kIssueBlueprintCommandToUnitsHelpText);
     WeakSet<UserEntity> units = ReadOwnUnits(state, 1, focusArmy);
 
     EUnitCommandType commandType = EUnitCommandType::UNITCOMMAND_None;
@@ -1278,7 +1296,6 @@ namespace moho
     RResId blueprintId{};
     scfa::STR_InitFilename(&blueprintId.name, LuaPlus::LuaStackObject(state, 3).GetString());
     REntityBlueprint* const blueprint = session->mRules->GetEntityBlueprint(blueprintId);
-    const int repeatCount = LuaPlus::LuaStackObject(state, 4).GetInteger();
     const bool clearQueue = argumentCount >= 5 && LuaPlus::LuaStackObject(state, 5).GetBoolean();
     if (blueprint != nullptr && commandType != EUnitCommandType::UNITCOMMAND_None && !units.Empty()) {
       IssueBlueprintOrders(units, commandType, *blueprint, repeatCount, clearQueue);

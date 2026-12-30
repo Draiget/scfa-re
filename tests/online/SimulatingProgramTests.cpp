@@ -124,6 +124,26 @@ TEST(
 
 TEST(
   SimulatingProgram,
+  ItMakesLinksOfItsOwnBesideTheGamesWhenTold
+)
+{
+  SimulatingProgramSpec spec = Spec();
+  spec.tunnel = "127.0.0.1:50123";
+  const std::vector<std::string> without = scfa::online::SimulatingProgramArgs(spec);
+  for (const char* const option : {"--live-own-links", "--live-ice-servers", "--live-relay"}) {
+    EXPECT_EQ(std::ranges::find(without, std::string(option)), without.end()) << option;
+  }
+  spec.ownLinks = true;
+  spec.iceServersFile = "out/ice.json";
+  spec.forceRelay = true;
+  const std::vector<std::string> args = scfa::online::SimulatingProgramArgs(spec);
+  EXPECT_NE(std::ranges::find(args, std::string("--live-own-links")), args.end());
+  EXPECT_NE(std::ranges::find(args, std::string("--live-relay")), args.end());
+  EXPECT_EQ(After(args, "--live-ice-servers"), "out/ice.json");
+}
+
+TEST(
+  SimulatingProgram,
   ItServesOnceItSaysSo
 )
 {

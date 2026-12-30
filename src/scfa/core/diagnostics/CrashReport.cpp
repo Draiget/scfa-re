@@ -586,11 +586,72 @@ namespace scfa::diag
       return ok;
     }
 
+    // How a stack is read and its addresses are named. WithoutLoader takes neither dbghelp's symbols nor the loader
+    // lock, which a frozen thread may hold for good: "module+0x<offset>", for the build's symbols.
+    enum class StackNames : std::uint8_t
+    {
+      Symbols,
+      WithoutLoader,
+    };
+
+    DWORD64 CALLBACK MappedBase(
+      const HANDLE,
+      const DWORD64 address
+    )
+    {
+      MEMORY_BASIC_INFORMATION region{};
+      const auto* const at = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(address));
+      if (::VirtualQuery(at, &region, sizeof(region)) == 0 || region.Type != MEM_IMAGE) {
+        return 0;
+      }
+      return reinterpret_cast<std::uintptr_t>(region.AllocationBase);
+    }
+
+    void* CALLBACK MappedFunctionEntry(
+      const HANDLE,
+      [[maybe_unused]] const DWORD64 address
+    )
+    {
+#if SCFA_ARCH_X64
+      DWORD64 imageBase = 0;
+      return ::RtlLookupFunctionEntry(address, &imageBase, nullptr);
+#else
+      return nullptr;
+#endif
+    }
+
+    void DescribeWithoutLoader(
+      const std::uintptr_t address,
+      char* const out,
+      const std::size_t bytes
+    )
+    {
+      const auto base = static_cast<std::uintptr_t>(MappedBase(nullptr, address));
+      char path[MAX_PATH] = {};
+      if (
+        base == 0 ||
+        ::K32GetMappedFileNameA(::GetCurrentProcess(), reinterpret_cast<void*>(base), path, sizeof(path)) == 0u
+      ) {
+        (void)::strcpy_s(path, "?");
+      }
+      const char* const slash = std::strrchr(path, '\\');
+      (void)::_snprintf_s(
+        out,
+        bytes,
+        _TRUNCATE,
+        "%08llX %s+0x%llX",
+        static_cast<unsigned long long>(address),
+        slash != nullptr ? slash + 1 : path,
+        static_cast<unsigned long long>(base != 0 ? address - base : 0)
+      );
+    }
+
     std::uint32_t CaptureThreadFrames(
       HANDLE thread,
       CONTEXT& context,
       std::uintptr_t* frames,
-      const PREAD_PROCESS_MEMORY_ROUTINE64 readMemory
+      const PREAD_PROCESS_MEMORY_ROUTINE64 readMemory,
+      const StackNames names = StackNames::Symbols
     )
     {
       std::uint32_t count = 0;
@@ -623,8 +684,8 @@ namespace scfa::diag
             &frame,
             &context,
             readMemory,
-            ::SymFunctionTableAccess64,
-            ::SymGetModuleBase64,
+            names == StackNames::Symbols ? &::SymFunctionTableAccess64 : &MappedFunctionEntry,
+            names == StackNames::Symbols ? &::SymGetModuleBase64 : &MappedBase,
             nullptr
           ) == FALSE
         ) {
@@ -644,13 +705,18 @@ namespace scfa::diag
       const char* const tag,
       const std::uint32_t threadId,
       const std::uintptr_t* frames,
-      const std::uint32_t frameCount
+      const std::uint32_t frameCount,
+      const StackNames names = StackNames::Symbols
     )
     {
       ReportLine(sink, "[%s] tid=%u frames=%u", tag, threadId, frameCount);
       for (std::uint32_t i = 0; i < frameCount; ++i) {
         char described[420] = {};
-        DiagDescribeAddress(reinterpret_cast<void*>(frames[i]), described, sizeof(described));
+        if (names == StackNames::Symbols) {
+          DiagDescribeAddress(reinterpret_cast<void*>(frames[i]), described, sizeof(described));
+        } else {
+          DescribeWithoutLoader(frames[i], described, sizeof(described));
+        }
         ReportLine(sink, "[%s]   #%02u %s", tag, i, described);
       }
     }
@@ -675,13 +741,62 @@ namespace scfa::diag
       }
     }
 
-    void WriteThreadsSection(
+    // The stack of a thread that is not the calling one, with the processor time it has used on request.
+    void WriteOtherThread(
       std::FILE* const sink,
-      const CrashReportContext& context
+      const char* const tag,
+      const DWORD threadId,
+      const bool cpuTime,
+      const StackNames names
     )
     {
-      WriteFaultingThreadStack(sink, context);
+      const HANDLE thread =
+        ::OpenThread(THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, threadId);
+      if (thread == nullptr) {
+        return;
+      }
+      // Until ResumeThread, only system calls: the stopped thread may hold the heap lock, the loader lock or ntdll's
+      // function table lock, and whatever then takes it (dbghelp, any allocation) waits for ever.
+      if (::SuspendThread(thread) == static_cast<DWORD>(-1)) {
+        (void)::CloseHandle(thread);
+        return;
+      }
 
+      CONTEXT context{};
+      context.ContextFlags = CONTEXT_FULL;
+      const bool stopped = ::GetThreadContext(thread, &context) != FALSE;
+      if (stopped) {
+        CopyStack(context);
+      }
+      (void)::ResumeThread(thread);
+      FILETIME created{};
+      FILETIME ended{};
+      FILETIME kernel{};
+      FILETIME user{};
+      const bool timed = cpuTime && ::GetThreadTimes(thread, &created, &ended, &kernel, &user) != FALSE;
+      std::uintptr_t frames[kMaxFramesPerThread];
+      const std::uint32_t frameCount =
+        stopped ? CaptureThreadFrames(thread, context, frames, &ReadStackCopy, names) : 0;
+      (void)::CloseHandle(thread);
+
+      if (timed) {
+        const auto seconds = [](const FILETIME& time) {
+          return static_cast<double>((static_cast<std::uint64_t>(time.dwHighDateTime) << 32U) | time.dwLowDateTime) *
+            1e-7;
+        };
+        ReportLine(sink, "[%s] tid=%lu processor time %.3f s", tag, threadId, seconds(kernel) + seconds(user));
+      }
+      WriteThreadStackLines(sink, tag, threadId, frames, frameCount, names);
+    }
+
+    // Every thread but the calling one and `exceptTid`.
+    void WriteOtherThreads(
+      std::FILE* const sink,
+      const DWORD exceptTid,
+      const bool cpuTime,
+      const StackNames names
+    )
+    {
       const HANDLE snapshot = ::CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
       if (snapshot == INVALID_HANDLE_VALUE) {
         ReportLine(sink, "snapshot failed: %lu", ::GetLastError());
@@ -702,38 +817,22 @@ namespace scfa::diag
         if (entry.th32OwnerProcessID != pid) {
           continue;
         }
-        if (entry.th32ThreadID == currentTid) {
+        if (entry.th32ThreadID == currentTid || entry.th32ThreadID == exceptTid) {
           continue;
         }
-
-        HANDLE thread = ::OpenThread(
-          THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION, FALSE, entry.th32ThreadID
-        );
-        if (thread == nullptr) {
-          continue;
-        }
-        // Until ResumeThread, only system calls: the stopped thread may hold the heap lock, the loader lock or ntdll's
-        // function table lock, and whatever then takes it (dbghelp, any allocation) waits for ever.
-        if (::SuspendThread(thread) == static_cast<DWORD>(-1)) {
-          (void)::CloseHandle(thread);
-          continue;
-        }
-
-        CONTEXT context{};
-        context.ContextFlags = CONTEXT_FULL;
-        const bool stopped = ::GetThreadContext(thread, &context) != FALSE;
-        if (stopped) {
-          CopyStack(context);
-        }
-        (void)::ResumeThread(thread);
-        std::uintptr_t frames[kMaxFramesPerThread];
-        const std::uint32_t frameCount = stopped ? CaptureThreadFrames(thread, context, frames, &ReadStackCopy) : 0;
-        (void)::CloseHandle(thread);
-
-        WriteThreadStackLines(sink, "thread", entry.th32ThreadID, frames, frameCount);
+        WriteOtherThread(sink, "thread", entry.th32ThreadID, cpuTime, names);
       } while (::Thread32Next(snapshot, &entry) != FALSE);
 
       (void)::CloseHandle(snapshot);
+    }
+
+    void WriteThreadsSection(
+      std::FILE* const sink,
+      const CrashReportContext& context
+    )
+    {
+      WriteFaultingThreadStack(sink, context);
+      WriteOtherThreads(sink, 0, false, StackNames::Symbols);
     }
 
     // ------------------------------------------------------------------
@@ -813,14 +912,16 @@ namespace scfa::diag
 
     // Keep the newest kKeepReports timestamped reports (and their .dmp siblings); delete older ones so a long-lived
     // install does not accumulate crash files. Names sort lexicographically by timestamp.
-    void PruneOldReports()
+    void PruneOldReports(
+      const char* const reportNames
+    )
     {
       constexpr int kKeepReports = 5;
 
       char exeDir[MAX_PATH * 2] = {};
       ResolveExeDir(exeDir, sizeof(exeDir));
       char pattern[MAX_PATH * 2] = {};
-      (void)::sprintf_s(pattern, sizeof(pattern), "%sscfa_crash_*.txt", exeDir);
+      (void)::sprintf_s(pattern, sizeof(pattern), "%s%s", exeDir, reportNames);
 
       // Fixed buffers: a pathological directory listing beyond this is cut.
       const char* names[64] = {};
@@ -1016,8 +1117,128 @@ namespace scfa::diag
     (void)std::fclose(sink);
 
     MirrorReportToLatest();
-    PruneOldReports();
+    PruneOldReports("scfa_crash_*.txt");
     return true;
+  }
+
+  namespace
+  {
+    // Holds the writer, whose buffers are static, for one part of a freeze report. A crash meanwhile waits for it.
+    class FreezeReportPart
+    {
+    public:
+      FreezeReportPart(
+        const char* const path,
+        const char* const mode
+      )
+        : mOwned(::InterlockedCompareExchange(&sReportState, kReportWriting, kReportIdle) == kReportIdle)
+      {
+        if (mOwned) {
+          tWritingReport = true;
+          mSink = std::fopen(path, mode);
+        }
+      }
+
+      ~FreezeReportPart()
+      {
+        if (mSink != nullptr) {
+          (void)std::fclose(mSink);
+        }
+        if (mOwned) {
+          tWritingReport = false;
+          (void)::InterlockedExchange(&sReportState, kReportIdle);
+        }
+      }
+
+      FreezeReportPart(const FreezeReportPart&) = delete;
+      FreezeReportPart& operator=(const FreezeReportPart&) = delete;
+
+      [[nodiscard]] std::FILE* Sink() const noexcept
+      {
+        return mSink;
+      }
+
+    private:
+      const bool mOwned;
+      std::FILE* mSink = nullptr;
+    };
+  } // namespace
+
+  bool BeginFreezeReport(
+    char* const path,
+    const std::size_t bytes,
+    const int silentSeconds
+  )
+  {
+    char exeDir[MAX_PATH * 2] = {};
+    ResolveExeDir(exeDir, sizeof(exeDir));
+    SYSTEMTIME now{};
+    ::GetLocalTime(&now);
+    (void)::_snprintf_s(
+      path,
+      bytes,
+      _TRUNCATE,
+      "%sscfa_freeze_%04u%02u%02u_%02u%02u%02u.txt",
+      exeDir,
+      now.wYear,
+      now.wMonth,
+      now.wDay,
+      now.wHour,
+      now.wMinute,
+      now.wSecond
+    );
+    const FreezeReportPart part(path, "w");
+    if (part.Sink() == nullptr) {
+      return false;
+    }
+    ReportLine(part.Sink(), "=== FAF freeze report ===");
+    ReportLine(part.Sink(), "The game's window has not responded for %d s. The game was not ended.", silentSeconds);
+    WriteEnvironmentReport(part.Sink());
+    PruneOldReports("scfa_freeze_*.txt");
+    return true;
+  }
+
+  void AddFreezeStacks(
+    const char* const path,
+    const unsigned long windowThread,
+    const FreezeLook look
+  )
+  {
+    const FreezeReportPart part(path, "a");
+    if (part.Sink() == nullptr) {
+      return;
+    }
+    ReportLine(part.Sink(), "");
+    const bool first = look == FreezeLook::First;
+    ReportLine(part.Sink(), "--- Threads, %s ---", first ? "first look, without function names" : "2 s later");
+    const StackNames names = first ? StackNames::WithoutLoader : StackNames::Symbols;
+    WriteOtherThread(part.Sink(), "window", windowThread, true, names);
+    WriteOtherThreads(part.Sink(), windowThread, true, names);
+  }
+
+  void AddFreezeModules(
+    const char* const path
+  )
+  {
+    const FreezeReportPart part(path, "a");
+    if (part.Sink() != nullptr) {
+      WriteModulesSection(part.Sink());
+    }
+  }
+
+  void EndFreezeReport(
+    const char* const path,
+    const int silentSeconds
+  )
+  {
+    if (path[0] == '\0') {
+      return;
+    }
+    const FreezeReportPart part(path, "a");
+    if (part.Sink() != nullptr) {
+      ReportLine(part.Sink(), "");
+      ReportLine(part.Sink(), "The window responded again after about %d s.", silentSeconds);
+    }
   }
 
   void HandleFatalPath(
