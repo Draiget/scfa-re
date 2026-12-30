@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`6825aef`](https://github.com/Draiget/scfa-re/commit/6825aef67200fac2674cafb00f7c5938f944bbed) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`6d1ba88`](https://github.com/Draiget/scfa-re/commit/6d1ba885b159de97b67fe653171db513c8ce4bdb) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 45 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 43 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 75
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 46 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 44 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 78
 
 ## Speed
 
@@ -49,6 +49,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`6825aef`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Games on a server run smoother with many units on the map, as a second processor core takes part of the work. [#1370](https://github.com/Draiget/scfa-re/pull/1370) <a href="https://github.com/Draiget/scfa-re/commit/77f9d2c30" title="Commit 77f9d2c"><img src="badges/commit.svg" alt="commit 77f9d2c" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With DirectX 12, battles run smoother, most of all zoomed out. <a href="https://github.com/Draiget/scfa-re/commit/ac0afc642" title="Commit ac0afc6"><img src="badges/commit.svg" alt="commit ac0afc6" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Battles run a little faster when shadow filtering is on. <a href="https://github.com/Draiget/scfa-re/commit/bc3542bc7" title="Commit bc3542b"><img src="badges/commit.svg" alt="commit bc3542b" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The game's scripts run a little faster on Macs and Android devices. <a href="https://github.com/Draiget/scfa-re/commit/be5b3d564" title="Commit be5b3d5"><img src="badges/commit.svg" alt="commit be5b3d5" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -86,6 +87,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`6825aef`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> When an organiser stops a match, everyone reads who stopped it and why, and nobody is shown as the winner. <a href="https://github.com/Draiget/scfa-re/commit/19849917d" title="Commit 1984991"><img src="badges/commit.svg" alt="commit 1984991" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The score screen now shows who won: the winner reads Victory, no longer Defeat. <a href="https://github.com/Draiget/scfa-re/commit/38346cd5b" title="Commit 38346cd"><img src="badges/commit.svg" alt="commit 38346cd" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A lost player keeps the lobby's full time to come back when defeated players are watching the match. <a href="https://github.com/Draiget/scfa-re/commit/8a9ea22ac" title="Commit 8a9ea22"><img src="badges/commit.svg" alt="commit 8a9ea22" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Unit groups on the number keys are kept when you load a saved single-player game. <a href="https://github.com/Draiget/scfa-re/commit/6d1ba885b" title="Commit 6d1ba88"><img src="badges/commit.svg" alt="commit 6d1ba88" height="14" align="absmiddle"></a>
 
 ## Launcher
 
@@ -121,6 +123,8 @@ On master, in no release yet. Last change 2026-12-30 · up to [`6825aef`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Closing the game in its first seconds after a new installation no longer crashes now and then. [#913](https://github.com/Draiget/scfa-re/pull/913) <a href="https://github.com/Draiget/scfa-re/commit/6b5514cd2" title="Commit 6b5514c"><img src="badges/commit.svg" alt="commit 6b5514c" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Smoke, impacts and other particles are less likely to disappear during very large battles. [#1380](https://github.com/Draiget/scfa-re/pull/1380) <a href="https://github.com/Draiget/scfa-re/commit/b89fb7968" title="Commit b89fb79"><img src="badges/commit.svg" alt="commit b89fb79" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Target frame rate now keeps its rate and its sharpness when frame times vary <a href="https://github.com/Draiget/scfa-re/commit/0ec41ce67" title="Commit 0ec41ce"><img src="badges/commit.svg" alt="commit 0ec41ce" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 3D resolution above 100 % with a Target frame rate no longer costs a slower graphics card extra time <a href="https://github.com/Draiget/scfa-re/commit/0531a3c26" title="Commit 0531a3c"><img src="badges/commit.svg" alt="commit 0531a3c" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Target frame rate reacts at once when a battle comes into view, not after two seconds <a href="https://github.com/Draiget/scfa-re/commit/352313880" title="Commit 3523138"><img src="badges/commit.svg" alt="commit 3523138" height="14" align="absmiddle"></a>
 
 ## Network
 
@@ -196,6 +200,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`6825aef`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Typing path_FlowField 1 into the console now says that it counts from the next lobby or skirmish you open, not in the running game [#1371](https://github.com/Draiget/scfa-re/pull/1371) <a href="https://github.com/Draiget/scfa-re/commit/fe1977ba5" title="Commit fe1977b"><img src="badges/commit.svg" alt="commit fe1977b" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3D resolution goes up to 200 %: a sharper, calmer picture for a graphics card with time to spare <a href="https://github.com/Draiget/scfa-re/commit/1aaac793d" title="Commit 1aaac79"><img src="badges/commit.svg" alt="commit 1aaac79" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The search in the options also finds renamed options by their old names, such as "UI scale" <a href="https://github.com/Draiget/scfa-re/commit/dee831f9a" title="Commit dee831f"><img src="badges/commit.svg" alt="commit dee831f" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3D resolution has Adaptive: it holds your target frame rate and draws sharper when there is time to spare. <a href="https://github.com/Draiget/scfa-re/commit/cf2678b78" title="Commit cf2678b"><img src="badges/commit.svg" alt="commit cf2678b" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a Mac, the window can no longer be dragged too small, and the mouse lock works on Retina displays. <a href="https://github.com/Draiget/scfa-re/commit/f5f9a1fa0" title="Commit f5f9a1f"><img src="badges/commit.svg" alt="commit f5f9a1f" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game's process no longer stays behind now and then after you quit. <a href="https://github.com/Draiget/scfa-re/commit/896a15aab" title="Commit 896a15a"><img src="badges/commit.svg" alt="commit 896a15a" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The installer no longer stops with "HTTP 403" when GitHub limits your network: it gets the release another way, and if that fails too it says what to do. <a href="https://github.com/Draiget/scfa-re/commit/282a5695e" title="Commit 282a569"><img src="badges/commit.svg" alt="commit 282a569" height="14" align="absmiddle"></a>

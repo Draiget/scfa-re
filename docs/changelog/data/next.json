@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "6825aef67200fac2674cafb00f7c5938f944bbed",
+  "commit": "6d1ba885b159de97b67fe653171db513c8ce4bdb",
   "areas": [
     {
       "name": "Speed",
@@ -326,6 +326,13 @@
           "commits": [
             "bc3542bc7"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "The game's scripts run a little faster on Macs and Android devices.",
+          "commits": [
+            "be5b3d564"
+          ]
         }
       ]
     },
@@ -598,6 +605,13 @@
           "commits": [
             "8a9ea22ac"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Unit groups on the number keys are kept when you load a saved single-player game.",
+          "commits": [
+            "6d1ba885b"
+          ]
         }
       ]
     },
@@ -833,6 +847,20 @@
           "text": "Target frame rate now keeps its rate and its sharpness when frame times vary",
           "commits": [
             "0ec41ce67"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "3D resolution above 100 % with a Target frame rate no longer costs a slower graphics card extra time",
+          "commits": [
+            "0531a3c26"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Target frame rate reacts at once when a battle comes into view, not after two seconds",
+          "commits": [
+            "352313880"
           ]
         }
       ]
@@ -1387,6 +1415,13 @@
           "text": "The game no longer closes by itself now and then when Steam is open in another Windows account.",
           "commits": [
             "6825aef67"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "3D resolution has Adaptive: it holds your target frame rate and draws sharper when there is time to spare.",
+          "commits": [
+            "cf2678b78"
           ]
         }
       ]
