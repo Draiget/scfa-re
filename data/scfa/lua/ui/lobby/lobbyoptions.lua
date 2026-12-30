@@ -274,14 +274,14 @@ table.insert(globalOpts, {
 -- the connections, never the sim, so a player whose game doesn't have it plays along.
 local rejoinWait = {
     default = 5,
-    label = "<LOC scfa_lobopt_0064>Wait for a Lost Player",
-    help = "<LOC scfa_lobopt_0065>How long the match waits for a player who lost the connection or whose game crashed, so that they can come back. All absences of a player count together. It counts when every player's game can take a player back; otherwise the disconnection delay decides.",
+    label = "<LOC scfa_lobopt_0068>Wait for a Lost Player",
+    help = "<LOC scfa_lobopt_0069>How long the match waits for a player who lost the connection or whose game crashed, so that they can come back. All absences of a player count together. It counts when every player's game can take a player back; otherwise the disconnection delay decides.",
     key = 'ScfaRejoinWait',
     mponly = true,
     values = {
         {
             text = "<LOC scfa_lobopt_0003>Off",
-            help = "<LOC scfa_lobopt_0066>The disconnection delay decides, as in the original game.",
+            help = "<LOC scfa_lobopt_0070>The disconnection delay decides, as in the original game.",
             key = '0',
         },
     },

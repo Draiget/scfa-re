@@ -125,7 +125,27 @@ namespace
           end
         end
       end
-      return table.getn(globalOpts) == 9
+      return table.getn(globalOpts) == 10
+    )"));
+    // A key stands for one text: FAF's own table of strings goes by the key alone.
+    EXPECT_TRUE(Bool(R"(
+      local texts, one = {}, true
+      local function Note(text)
+        local _, _, key, english = string.find(text, '^<LOC ([%w_]+)>(.*)$')
+        if key then
+          one = one and (texts[key] or english) == english
+          texts[key] = english
+        end
+      end
+      for _, option in globalOpts do
+        Note(option.label)
+        Note(option.help)
+        for _, value in option.values do
+          Note(value.text)
+          Note(value.help)
+        end
+      end
+      return one
     )"));
     // The minutes are named again for every lobby.
     Run("ScfaSpectatorDelayOption(true) value = globalOpts[OptionAt()].values[2]");
