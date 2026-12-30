@@ -59,6 +59,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_RayPointsMax` | `ren_RayPoints`: about how many points each of the two passes traces at most<br><sub>Default: 518400 · At start: `/con` · Applies: live</sub> |
 | `ren_RayRefit` | Everything that traces rays (`ren_RayAo`, `ren_RayBounce`, `ren_RayWaterReflections`): what happens to the ray-traced scene in a frame in which the same pieces only moved, none of them more than 2 units along an axis<br><sub>Default: 15 · At start: `/con` · Applies: live</sub> |
 | `ren_RayRoofs` | `ren_RayAo` and `ren_RayBounce`: which rays are traced<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_RayRoofsAhead` | `ren_RayRoofs`: a worker of the main thread's pool (`user_Workers`) lays the frame's meshes out in the map of heights while the main thread draws the shadow map<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_RayRoofsCloser` | `ren_RayRoofs`: a second look at the rays that the cells of the map don't rule out<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_RayTerrainStep` | The traced ground takes one height sample every this many cells<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_RayTracing` | Direct3D 12 and Vulkan on GPUs with inline ray queries (DXR 1.1 / `VK_KHR_ray_query`): whether the device sets ray tracing up<br><sub>Default: 0 (a phone or tablet, `ren_DeviceClass`: -1) · At start: `/con` · Applies: at device creation</sub> |

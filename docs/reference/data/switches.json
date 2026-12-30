@@ -5133,6 +5133,19 @@
   },
   {
    "names": [
+    "ren_RayRoofsAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayRoofs`: a worker of the main thread's pool (`user_Workers`) lays the frame's meshes out in the map of heights while the main thread draws the shadow map; the first kernel that reads the map waits for it and writes it to the card. 0: the main thread does it as soon as it has gathered the scene. The map is the same. The work timed alone, 1300 pieces over 125 units: 0.02 ms for their boxes, 0.07-0.09 ms for the cells, 0.015 ms to compare and keep them",
+   "group": "Shadows"
+  },
+  {
+   "names": [
     "ren_AoQuads"
    ],
    "kind": "console variable",
