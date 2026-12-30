@@ -3,6 +3,7 @@
 #include "remote/client/ServerViewClient.h"
 
 #include <algorithm>
+#include <chrono>
 #include <condition_variable>
 #include <cstring>
 #include <deque>
@@ -168,6 +169,7 @@ namespace scfa::remote::client
       bool ok = false;
       wire::SViewFrame merged;
       std::uint64_t blipsLeftOut = 0;
+      double decodeMs = 0.0;
     };
 
     std::mutex mutex;
@@ -318,15 +320,18 @@ namespace scfa::remote::client
             }
           }
           bool ok = false;
+          const auto start = std::chrono::steady_clock::now();
           {
             SCFA_PROFILE_ZONE_NAMED("AsyncDecode::MergeDecode");
             ok = mMerger.Decode(job.own, job.team, mCodec, target);
           }
           const std::uint64_t blips = mMerger.BlipsLeftOut();
+          const double decodeMs =
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
           {
             const std::lock_guard<std::mutex> lock(decoder->mutex);
             decoder->busy = false;
-            decoder->results.push_back(SAsyncDecoder::SResult{job.beat, ok, std::move(target), blips});
+            decoder->results.push_back(SAsyncDecoder::SResult{job.beat, ok, std::move(target), blips, decodeMs});
           }
           decoder->resultReady.notify_one();
         }
@@ -444,8 +449,10 @@ namespace scfa::remote::client
     };
     bool mergedOk = false;
     bool recycledMerged = false;
+    mDecodeAheadMs = 0.0;
     if (mDecoder) {
       SCFA_PROFILE_ZONE_NAMED("Apply::WaitDecode");
+      const auto waitStart = std::chrono::steady_clock::now();
       std::unique_lock<std::mutex> lock(mDecoder->mutex);
       for (;;) {
         mDecoder->resultReady.wait(lock, [this] {
@@ -466,6 +473,9 @@ namespace scfa::remote::client
           mMerged = std::move(result.merged);
           mergedOk = result.ok;
           recycledMerged = true;
+          const double waitedMs =
+            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - waitStart).count();
+          mDecodeAheadMs = std::max(0.0, result.decodeMs - waitedMs);
           break;
         }
         recycle(std::move(result.merged));

@@ -38,6 +38,7 @@
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/sim/SimWorkerPool.h"
+#include "moho/unit/core/Unit.h"
 #include "remote/client/EffectHosting.h"
 #include "remote/client/ServerViewClient.h"
 #include "remote/client/SyncRebuilder.h"
@@ -2393,6 +2394,167 @@ TEST(
     view.own = writer.Bytes();
     moho::SSyncData packet;
     EXPECT_TRUE(views.Apply(view, packet)) << "beat " << beat;
+  }
+}
+
+// A beat gives a unit only the sections that changed: its data then has to be what a client that got the whole unit in
+// that beat holds, whichever section it was.
+TEST(
+  ServerViewClient,
+  AUnitUpdatedBySectionIsAsOneReadWhole
+)
+{
+  using scfa::remote::client::CSyncRebuilder;
+
+  CStubRules rules;
+  moho::RResId blueprintId{};
+  scfa::STR_InitFilename(&blueprintId.name, "/units/uel0201/uel0201_unit.bp");
+  moho::RUnitBlueprint blueprint(&rules, blueprintId);
+  const scfa::remote::wire::SFrameCodec codec;
+  CSyncRebuilder kept(codec, {&blueprint}, {});
+  kept.SetRules(&rules);
+
+  scfa::remote::wire::SEntityRecord unit;
+  unit.id = 0x00100001u;
+  unit.isUnit = true;
+  unit.blueprint = 0u;
+  unit.yawOnly = true;
+  unit.unit.stats.Edit().push_back({.name = 1u, .type = scfa::remote::wire::SUnitStat::kFloat, .bits = 7u});
+  using Record = scfa::remote::wire::SEntityRecord;
+  const std::vector<void (*)(Record&)> changes = {
+    [](Record&) {}, // the beat that makes it
+    [](Record& r) {
+    r.unit.detail.Edit().fireState = 2;
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().guardedUnit = 0x00100005u;
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().economy = {1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f};
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().commands = {11, 12, 13};
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().buildQueue = {21};
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().weapons.emplace_back().maxRadius = 30.0f;
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().attributes.scalars[1] = 1.5f;
+  },
+    [](Record& r) {
+    r.unit.fuelRatio = 0.25f;
+  },
+    [](Record& r) {
+    r.unit.unitStates = 0x21u;
+  },
+    [](Record& r) {
+    r.unit.stats.Edit()[0].bits = 8u;
+  },
+    [](Record& r) {
+    r.position[0] += 40u;
+  },
+    [](Record& r) {
+    r.unit.detail.Edit().commands.clear();
+  },
+    [](Record& r) {
+    r.unit.detail.Edit() = {};
+  },
+  };
+  for (std::uint32_t beat = 1u; beat <= changes.size(); ++beat) {
+    changes[beat - 1u](unit);
+    scfa::remote::wire::SViewFrame frame;
+    frame.frameId = beat;
+    frame.beat = beat;
+    frame.entities.push_back(unit);
+    moho::SSyncData packet;
+    ASSERT_TRUE(kept.ApplyFrame(frame, 0u, packet));
+    if (packet.mUnitUpdates.empty()) {
+      EXPECT_EQ(beat, 12u) << "only the beat that moves it changes nothing of the unit's own";
+      continue;
+    }
+    // A packet that brings the unit's data is compared, field by field, with what the frame alone gives.
+    CSyncRebuilder whole(codec, {&blueprint}, {});
+    whole.SetRules(&rules);
+    ASSERT_TRUE(whole.ApplyFrame(frame, 0u, packet));
+    EXPECT_EQ(whole.Stats().unitDataMismatches, 0u) << "beat " << beat;
+    packet.mUnitUpdates[0].mVariableData.mBuildQueue.push_back(99);
+    CSyncRebuilder other(codec, {&blueprint}, {});
+    other.SetRules(&rules);
+    ASSERT_TRUE(other.ApplyFrame(frame, 0u, packet));
+    EXPECT_EQ(other.Stats().unitDataMismatches, 1u) << "a difference is seen";
+  }
+}
+
+// The decode thread reads the next views while the one before is applied: frames share a unit's stats and details until
+// they change.
+TEST(
+  ServerViewClient,
+  UnitsAreReadAheadWhileTheViewsBeforeAreApplied
+)
+{
+  using scfa::remote::wire::BitWriter;
+  using scfa::remote::wire::SViewFrame;
+
+  constexpr std::uint32_t kUnits = 20u;
+  constexpr std::uint32_t kBeats = 60u;
+  CStubRules rules;
+  moho::RResId blueprintId{};
+  scfa::STR_InitFilename(&blueprintId.name, "/units/uel0201/uel0201_unit.bp");
+  moho::RUnitBlueprint blueprint(&rules, blueprintId);
+  rules.AddUnitBlueprint("/units/uel0201/uel0201_unit.bp", &blueprint);
+  scfa::remote::client::SServerGameInfo info;
+  info.mapSizeX = 1024.0f;
+  info.mapSizeZ = 1024.0f;
+  scfa::remote::client::CServerViewClient views(rules, info);
+  scfa::remote::wire::SContentTables tables;
+  tables.blueprints =
+    scfa::remote::wire::COrdinalTable::Build(std::vector<std::string>{"/units/uel0201/uel0201_unit.bp"});
+  ASSERT_TRUE(views.UseServerContent(rules, tables));
+  scfa::remote::wire::SFrameCodec codec;
+  codec.position = scfa::remote::wire::SPositionQuantizer::ForMap(info.mapSizeX, info.mapSizeZ);
+
+  SViewFrame frame;
+  for (std::uint32_t i = 0u; i < kUnits; ++i) {
+    scfa::remote::wire::SEntityRecord& unit = frame.entities.emplace_back();
+    unit.id = 0x00100001u + i;
+    unit.isUnit = true;
+    unit.blueprint = 0u;
+    unit.yawOnly = true;
+    unit.unit.stats.Edit().push_back({.name = 1u, .type = scfa::remote::wire::SUnitStat::kFloat});
+  }
+  std::vector<std::vector<std::uint8_t>> sent;
+  SViewFrame before;
+  for (std::uint32_t beat = 1u; beat <= kBeats; ++beat) {
+    frame.frameId = beat;
+    frame.beat = beat;
+    for (std::uint32_t i = beat % 2u; i < kUnits; i += 2u) {
+      frame.entities[i].unit.detail.Edit().economy[0] = static_cast<float>(beat);
+      frame.entities[i].unit.stats.Edit()[0].bits = beat;
+    }
+    BitWriter writer;
+    ASSERT_TRUE(scfa::remote::wire::EncodeFrame(frame, beat > 1u ? &before : nullptr, codec, writer));
+    sent.emplace_back(writer.Bytes().begin(), writer.Bytes().end());
+    before = frame;
+  }
+  for (std::uint32_t beat = 1u; beat <= kBeats; ++beat) {
+    views.QueueDecode(beat, sent[beat - 1u], {});
+  }
+  ASSERT_TRUE(views.DecodesAhead());
+  for (std::uint32_t beat = 1u; beat <= kBeats; ++beat) {
+    scfa::remote::client::SViewMessage view;
+    view.beat = beat;
+    view.own = sent[beat - 1u];
+    moho::SSyncData packet;
+    ASSERT_TRUE(views.Apply(view, packet)) << "beat " << beat;
+    EXPECT_GE(views.DecodeAheadMs(), 0.0);
+    std::uint32_t changed = 0u;
+    for (const moho::SUnitVariableUpdateEntry& update : packet.mUnitUpdates) {
+      changed += update.mVariableData.mProduced.ENERGY == static_cast<float>(beat) ? 1u : 0u;
+    }
+    EXPECT_EQ(changed, kUnits / 2u) << "beat " << beat;
   }
 }
 

@@ -165,10 +165,16 @@ namespace scfa::remote::client
     void Take(const std::vector<std::uint8_t>& message);
     /** Issue #190: the server's silence as the other players' quiet time, and the UI told once past 3 s. */
     void NoteServerQuiet();
-    /** The packet for one view: its entity lanes rebuilt, the beat's fields and its Lua `Sync` table (`lua`). */
-    void QueueView(const SViewMessage& view, std::span<const std::uint8_t> lua);
-    /** Views whose beat's `LuaSync` has come, or that the next beat's view proves won't come, become packets. */
-    void ReleaseViews();
+    /**
+     * The packet for one view: its entity lanes rebuilt, the beat's fields and its Lua `Sync` table (`lua`). `readyAt`:
+     * when all of the view was here, which the clocks go by (the decode thread's time is no lateness of the link).
+     */
+    void QueueView(const SViewMessage& view, std::span<const std::uint8_t> lua, double readyAt);
+    /**
+     * Views whose beat's `LuaSync` has come, or that the next beat's view proves won't come, become packets. One that
+     * the decode thread still has stays for the next call, or `waitForDecode` waits for it.
+     */
+    void ReleaseViews(bool waitForDecode = false);
     /** The server's tables by name (`ContentNames`) into the views; said once when they differ from the client's. */
     void UseServerContent(const wire::SContentTables& tables);
     /** Sends one command message (`CMarshaller` built it) as a `Command` frame. */
@@ -184,7 +190,7 @@ namespace scfa::remote::client
      * Plan WP10.9: a view's packet as the buffer stamps it: a catch-up beat gets no display time, and the first beat
      * with display time after made-up ones starts each entity from where the screen showed it.
      */
-    void StampView(const SViewMessage& view, moho::SSyncData& packet);
+    void StampView(const SViewMessage& view, moho::SSyncData& packet, double readyAt);
     /** Added in our engine implementation: keeps a view's beams for the beats made up after it. */
     void KeepBeams(moho::SSyncData& packet);
     /** Plan WP10.9: a made-up beat at `stamp`'s display tick, from what the client holds (BeatSynthesis.h). */
@@ -347,6 +353,7 @@ namespace scfa::remote::client
       std::uint32_t beat = 0;
       bool haveLua = false;
       std::vector<std::uint8_t> lua;
+      double readyAt = -1.0; // when nothing more was to come for it; negative: not yet
     };
     std::deque<SPendingView> mPendingViews;
     std::map<std::uint32_t, std::vector<std::uint8_t>> mEarlyLua; // a `LuaSync` before its view (the pipeline)

@@ -1491,19 +1491,20 @@ namespace scfa::remote::client
 
   void CNetworkSimDriver::StampView(
     const SViewMessage& view,
-    moho::SSyncData& packet
+    moho::SSyncData& packet,
+    const double readyAt
   )
   {
-    const double now = NowSeconds();
     ConfigureBuffer();
     mInterp.SetBeatSeconds(1.0 / mClock.ExpectedBeatsPerSecond());
     const wire::SViewFrame* const shown = mViews->Shown();
     // The server's clock when it built the beat; without a frame, where the beat would be at speed 0.
     const double serverSeconds =
       shown != nullptr ? static_cast<double>(shown->serverMs) / 1000.0 : static_cast<double>(view.beat) * 0.1;
-    const SBeatStamp stamp = mInterp.OnView(static_cast<std::int32_t>(view.beat), serverSeconds, now, shown != nullptr);
+    const SBeatStamp stamp =
+      mInterp.OnView(static_cast<std::int32_t>(view.beat), serverSeconds, readyAt, shown != nullptr);
     SetSessionDisplayPace(mInterp.ServerPace()); // the session's display runs at the server's pace
-    mFirstViewAt = mFirstViewAt < 0.0 ? now : mFirstViewAt;
+    mFirstViewAt = mFirstViewAt < 0.0 ? readyAt : mFirstViewAt;
     const CGameTick::SStamp game = mGameTick.Stamp(stamp.tick, stamp.advanced);
     packet.mCurTick = game.tick;
     packet.mAdvanced = game.advanced;
@@ -1553,7 +1554,7 @@ namespace scfa::remote::client
       );
       mTargetLogged = target;
     }
-    RecordBuffer(now);
+    RecordBuffer(NowSeconds());
   }
 
   void CNetworkSimDriver::KeepBeams(
@@ -1818,6 +1819,7 @@ namespace scfa::remote::client
         scfa::Warnf("server driver: a malformed ContentNames");
         return;
       }
+      ReleaseViews(true); // the views before it name what the tables held until now
       if (mViews) {
         UseServerContent(tables);
       } else {
@@ -1832,12 +1834,17 @@ namespace scfa::remote::client
         return;
       }
       mViews->QueueDecode(view.beat, view.own, view.team);
+      const double now = NowSeconds();
+      if (!mPendingViews.empty() && mPendingViews.back().readyAt < 0.0) {
+        mPendingViews.back().readyAt = now; // no `LuaSync` of its beat comes any more
+      }
       SPendingView pending;
       pending.message = message;
       pending.beat = view.beat;
       if (const auto early = mEarlyLua.find(view.beat); early != mEarlyLua.end()) {
         pending.lua = std::move(early->second);
         pending.haveLua = true;
+        pending.readyAt = now;
         mEarlyLua.erase(early);
       }
       mPendingViews.push_back(std::move(pending));
@@ -1861,6 +1868,7 @@ namespace scfa::remote::client
       if (pending != mPendingViews.end()) {
         pending->lua = std::move(lane);
         pending->haveLua = true;
+        pending->readyAt = pending->readyAt < 0.0 ? NowSeconds() : pending->readyAt;
         ReleaseViews();
       } else if (mEarlyLua.size() < 64u) {
         mEarlyLua[beat] = std::move(lane);
@@ -1868,7 +1876,9 @@ namespace scfa::remote::client
       return;
     }
     case net::ESeatMessage::SessionTables: {
-      // Plan WP11 step 4: before the views that name its entries (or a reset, then every record again).
+      // Plan WP11 step 4: before the views that name its entries (or a reset, then every record again), after those
+      // that came before it.
+      ReleaseViews(true);
       STablesMessage tables;
       if (!mViews || !ReadTablesMessage(message, tables) || !mViews->ApplyTables(tables)) {
         ++mTablesBad;
@@ -1971,6 +1981,7 @@ namespace scfa::remote::client
     }
     case net::ESeatMessage::FocusArmy: {
       // Plan WP11.1: the army the server grants; the client shows it from the next view on.
+      ReleaseViews(true);
       if (const std::optional<int> granted = DecodeFocusArmy(message); granted) {
         mFocusGranted.store(*granted, std::memory_order_relaxed);
         scfa::Logf("server driver: the server grants focus on army %d", *granted);
@@ -2007,11 +2018,13 @@ namespace scfa::remote::client
     );
   }
 
-  void CNetworkSimDriver::ReleaseViews()
+  void CNetworkSimDriver::ReleaseViews(
+    const bool waitForDecode
+  )
   {
     // In order: a view waits for its beat's `LuaSync`, unless the next beat's view is here (none is coming then).
     while (!mPendingViews.empty() && (mPendingViews.front().haveLua || mPendingViews.size() > 1u)) {
-      if (mViews && !mViews->IsDecodeReady(mPendingViews.front().beat)) {
+      if (!waitForDecode && mViews && !mViews->IsDecodeReady(mPendingViews.front().beat)) {
         break;
       }
       SPendingView pending = std::move(mPendingViews.front());
@@ -2024,13 +2037,14 @@ namespace scfa::remote::client
       if (!pending.haveLua) {
         ++mLuaMissing;
       }
-      QueueView(view, pending.haveLua ? std::span<const std::uint8_t>(pending.lua) : view.lua);
+      QueueView(view, pending.haveLua ? std::span<const std::uint8_t>(pending.lua) : view.lua, pending.readyAt);
     }
   }
 
   void CNetworkSimDriver::QueueView(
     const SViewMessage& view,
-    const std::span<const std::uint8_t> lua
+    const std::span<const std::uint8_t> lua,
+    const double readyAt
   )
   {
     ++mViewsTaken;
@@ -2104,7 +2118,11 @@ namespace scfa::remote::client
     }
     // Plan WP10.7: what applying a view costs this machine is its share of a beat, as a lockstep client's sim beat is;
     // the speed step it allows goes to the server whenever it changes (lockstep's `CLIMSG_IntParam`).
-    mSpeedMeter.Add(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - applyStart).count());
+    // The decode thread's part counts too: a machine whose decode alone outlasts a beat doesn't keep up either.
+    mSpeedMeter.Add(
+      std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - applyStart).count() +
+      mViews->DecodeAheadMs()
+    );
     if (const std::optional<int> limit = mSpeedMeter.Settled(); limit) {
       const bool sent = SendServerGameMessage(EncodeSpeedLimit(*limit));
       scfa::Logf(
@@ -2113,8 +2131,7 @@ namespace scfa::remote::client
     }
     // #178: the frame's header carries the server's sim rate and clock; the session paces by them.
     if (const wire::SViewFrame* const shown = mViews->Shown(); shown != nullptr) {
-      const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
-      mClock.OnFrame(view.beat, shown->simRate, shown->serverMs, now);
+      mClock.OnFrame(view.beat, shown->simRate, shown->serverMs, readyAt);
       mClientManager.SetServerSimRate(shown->simRate);
     }
     if (packet->mSimResources.get() == nullptr) {
@@ -2155,7 +2172,7 @@ namespace scfa::remote::client
     auto* const stream = new scfa::MemBufferStream(static_cast<unsigned int>(sync.size() + 16u));
     stream->Write(sync.data(), sync.size());
     packet->mStream = stream;
-    StampView(view, *packet); // plan WP10.9: its display tick, with its stamp queued beside it
+    StampView(view, *packet, readyAt); // plan WP10.9: its display tick, with its stamp queued beside it
     KeepBeams(*packet);
     mLastBeat = packet->mCurBeat;
     mPackets.push_back(std::move(packet));
@@ -2282,6 +2299,9 @@ namespace scfa::remote::client
   {
     SCFA_PROFILE_ZONE_NAMED("NetworkSimDriver::HasSyncData");
     // Plan WP10.9: the session asks when its clock reached its next tick (`CWldSession::SessionFrame`).
+    if (mPackets.empty()) {
+      ReleaseViews(true); // a view that is here is shown, not made up for
+    }
     if (!mPackets.empty()) {
       if (mStanding) {
         return !mInterp.HoldStanding(mStamps.front().tick, NowSeconds());
