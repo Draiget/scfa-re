@@ -520,7 +520,8 @@ set_tests_properties(texture_quality PROPERTIES LABELS "Existing")
 # it: a change that moves one result of the simulation's parity-sensitive
 # arithmetic fails the build. `scfa_sim_math_tests --generate <file>` rewrites
 # the golden file (only on Windows x64, see the source).
-add_executable(scfa_sim_math_tests sim_math/SimMathTests.cpp sim_math/SimKernelTests.cpp sim_math/CrtMathPathTests.cpp)
+add_executable(scfa_sim_math_tests sim_math/SimMathTests.cpp sim_math/SimKernelTests.cpp sim_math/KnownAnswerTests.cpp
+  sim_math/CrtMathPathTests.cpp)
 target_link_libraries(scfa_sim_math_tests PRIVATE scfa_engine gtest)
 set_target_properties(scfa_sim_math_tests PROPERTIES FOLDER "Tests/Existing")
 set(_scfa_sim_math_golden "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/golden.txt")
@@ -553,8 +554,8 @@ endif()
 # (.github/workflows/windows-commands.yml). A processor passes the tests in any case; the look at the finished program
 # (cmake/ScfaX87Registers.cmake) is what finds a block that lets a value live on, on every computer.
 if(SCFA_ARCH_X86)
-  add_executable(scfa_x87_block_tests sim_math/X87BlockTests.cpp "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math.cpp"
-    "${PROJECT_SOURCE_DIR}/src/legacy/math/Libm.cpp")
+  add_executable(scfa_x87_block_tests sim_math/X87BlockTests.cpp sim_math/KnownAnswerTests.cpp
+    "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math.cpp" "${PROJECT_SOURCE_DIR}/src/legacy/math/Libm.cpp")
   target_include_directories(scfa_x87_block_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_x87_block_tests PRIVATE gtest_main)
   set_target_properties(scfa_x87_block_tests PROPERTIES FOLDER "Tests/Existing")

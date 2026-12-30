@@ -80,6 +80,7 @@ namespace
   )
   {
     const ScopedSwitch scoped(fa::gFmaMath.wanted, fused);
+    const ScopedSwitch known(fa::gKnownMathAnswers, fused); // the unit by itself is the reference
     const fa::SineCosine both = fa::SinCosX87(x);
     const auto wide = static_cast<double>(x);
     float blend[4] = {};
@@ -279,8 +280,10 @@ TEST(
   };
   const auto both = [](const auto& call) {
     const ScopedSwitch off(fa::gFmaMath.wanted, false);
+    const ScopedSwitch pure(fa::gKnownMathAnswers, false); // the unit by itself is the reference
     const auto unit = call();
     fa::gFmaMath.wanted = true;
+    fa::gKnownMathAnswers = true;
     return std::pair{unit, call()};
   };
   for (const float a : values) {

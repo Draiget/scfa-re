@@ -53,6 +53,13 @@ namespace moho
     "fast paths instead of the x87 unit's instructions (an Intel x87 unit's bits, in a fraction of the time).",
     &fa::gFmaMath.wanted
   );
+  TConVar<bool> gTConVar_sim_KnownMathAnswers(
+    "sim_KnownMathAnswers",
+    "An angle plus an offset, the difference of two angles, the scaled logarithm of a quotient and the remainder "
+    "answer a zero angle, equal operands and a dividend below its divisor by the x87 instruction's rule, in front of "
+    "the x87 unit or its software (the same bits).",
+    &fa::gKnownMathAnswers
+  );
 #if SCFA_X87_KERNELS // sim_SseBoxRadius
   TConVar<bool> gTConVar_sim_SseBoxRadius(
     "sim_SseBoxRadius",

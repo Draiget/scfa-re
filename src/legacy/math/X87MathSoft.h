@@ -34,6 +34,11 @@ namespace fa
     const double y
   ) noexcept
   {
+    // sim_KnownMathAnswers: most angles of a game are in range already. The dividend is the remainder, and nothing is
+    // divided. A zero dividend has answers of its own.
+    if (gKnownMathAnswers && std::fabs(x) < std::fabs(y) && x != 0.0) {
+      return x;
+    }
     double remainder;
     return x87::SmallRemainder(x, y, remainder) ? remainder : FmodOfCrt(x, y);
   }
@@ -183,6 +188,13 @@ namespace fa
     const float secondX
   ) noexcept
   {
+    // sim_KnownMathAnswers: without a second direction its angle is its y's zero, which leaves the first angle as it
+    // is stored, or the difference of two zeros. A NaN among the first operands stays with the routine.
+    if (gKnownMathAnswers && x87::known::AngleIsItsZero(secondY, secondX)) {
+      if (const float first = x87::Atan2f(firstY, firstX); first == first) [[likely]] {
+        return first - secondY;
+      }
+    }
     return x87::Atan2Difference(firstY, firstX, secondY, secondX);
   }
 
@@ -192,6 +204,11 @@ namespace fa
     const float addend
   ) noexcept
   {
+    // sim_KnownMathAnswers: straight ahead the angle is y's zero, and the sum the addend's own bits or the sum of two
+    // zeros.
+    if (gKnownMathAnswers && x87::known::AngleIsItsZero(y, x) && x87::known::IsFinite(addend)) {
+      return y + addend;
+    }
     return x87::Atan2Plus(y, x, addend);
   }
 
@@ -274,6 +291,11 @@ namespace fa
     const float scale
   ) noexcept
   {
+    // sim_KnownMathAnswers: the quotient of equal operands is 1, whose logarithm is +0, and the product a zero with
+    // the scale's sign.
+    if (gKnownMathAnswers && x87::known::LogarithmIsZero(numerator, denominator, scale)) {
+      return __builtin_copysignf(0.0f, scale);
+    }
     return x87::ScaledLnQuotient(numerator, denominator, scale);
   }
 } // namespace fa

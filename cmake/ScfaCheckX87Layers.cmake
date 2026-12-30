@@ -61,6 +61,8 @@ endif()
 # X87Math.cpp has the domain's bounds before the inverse angles and the power.
 set(_dispatched Acos Asin Pow Acosf Asinf)
 string(REGEX REPLACE "namespace testing.*" "" _public "${_public}")
+# The rules of namespace known are no routines: each way to a routine asks them itself.
+string(REGEX REPLACE "namespace known.*// namespace known" "" _public "${_public}")
 string(REGEX MATCHALL "[A-Z][A-Za-z0-9]+\\([^()]*\\) noexcept" _routines "${_public}")
 foreach(_routine IN LISTS _routines)
   string(REGEX REPLACE "\\(.*" "" _routine "${_routine}")

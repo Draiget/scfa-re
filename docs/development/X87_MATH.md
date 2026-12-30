@@ -326,6 +326,24 @@ Nanoseconds a call in a loop of 4,096 calls with operands of usual size, indepen
 
 Nanoseconds a call, measured as the table above; the machine was busier, so the ranges are wider. With the rules, 6,326 of the 37.9 million calls that the routines of `X87Fma.h` got in that game reached the exact model: 4,776 calls of `Atan2Difference` with a NaN operand, 894 others of it, 246 of `Atan2f`, 217 of `Atan2Plus`, 175 of `Acosf` and 18 of the rest. A NaN keeps the model: the unit's rules for it are not worth a copy for one call in a hundred.
 
+**The same rules in front of the unit.** The rules are the instructions' own, so they hold for the unit and for its software as well. [`X87Math.cpp`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Math.cpp) asks them before it runs the unit's routine (the 32-bit engine, an x86-64 processor without FMA3, `sim_FmaMath` 0), and [`X87MathSoft.h`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87MathSoft.h) before it calls the software's (ARM64). `fmod` has a rule too: a dividend smaller than its divisor is the remainder, which is the case of an angle that is within a turn already. `sim_KnownMathAnswers` turns the four off.
+
+| Operands, on the x87 unit | Before | Switch off | On |
+|---|---:|---:|---:|
+| `Atan2Plus`, zero `y` ahead, no offset | 35.2 (35.2-37.7) | 36.1 (36.1-40.4) | 4.1 (4.1-5.2) |
+| `Atan2Plus`, 95 of 100 such | 35.0 (35.0-39.9) | 32.2 (32.2-38.3) | 5.5 (5.5-7.7) |
+| `Atan2Plus`, usual operands | 45.2 (45.2-48.7) | 44.9 (44.9-48.8) | 44.6 (44.6-52.5) |
+| `Atan2Difference`, second vector zero | 74.6 (74.6-80.7) | 72.2 (72.2-81.5) | 44.6 (44.6-50.3) |
+| `Atan2Difference`, 27 of 100 such | 82.1 (82.1-89.8) | 79.8 (79.8-88.2) | 74.1 (74.1-82.0) |
+| `Atan2Difference`, usual operands | 83.1 (83.1-90.0) | 81.8 (81.8-90.3) | 81.0 (81.0-90.6) |
+| `ScaledLnQuotient`, equal operands | 33.4 (33.4-38.4) | 33.5 (33.5-39.7) | 3.8 (3.8-5.9) |
+| `ScaledLnQuotient`, 51 of 100 such | 30.3 (30.3-33.9) | 30.5 (30.5-32.6) | 17.1 (17.1-21.1) |
+| `ScaledLnQuotient`, usual operands | 25.1 (25.1-28.3) | 25.2 (25.2-27.9) | 26.8 (26.8-30.2) |
+| `fmod`, an angle within a turn by a turn | 7.1 (7.1-13.0) | 8.4 (8.4-13.9) | 3.7 (3.7-6.5) |
+| `fmod`, a number up to 1000 by a turn | 34.5 (34.5-49.4) | 38.4 (38.4-46.4) | 36.7 (36.7-44.8) |
+
+Nanoseconds a call with `sim_FmaMath` 0 on a Xeon Gold 6144, measured as the tables above; other work had every core of the machine, so the ranges are wide. "Before" is the engine without the rules. `Atan2Difference` without a second direction still computes the first angle on the unit. With usual operands the rules cost their compares, which only `ScaledLnQuotient` shows: 1.6 ns, where the operands of a game save 13. On x86-64 the remainder never was the unit's: without a fast path it is the C library's `fmod`.
+
 **Four box axes at once.** The collision of two boxes projects both on 15 axes. `BoxRadiiOnAxes` takes four of them in SSE arithmetic, which every x86-64 processor has, where the unit's routine takes one a call and loads the control word twice: 13.2 ns an axis (13.2-13.7 in six runs) against 5.0 (5.0-5.9), measured as the table above. The fifteenth axis is projected twice to fill the last four. `sim_SseBoxRadius` turns it off, and each of the four then takes the unit's routine: 10.9 ns an axis (10.9-12.6).
 
 **Windows.** The Windows x64 engine is one set of objects, so [`src/CMakeLists.txt`](https://github.com/Draiget/scfa-re/blob/master/src/CMakeLists.txt) adds the software's five files to it. They are compiled with the engine's options (`/fp:precise` without contraction, ThinLTO, the recorded profile) and not with the software's own rows of `cmake/settings`, which stay for the systems that compute on the software alone. The exact model's 128-bit division and conversion come from the compiler's runtime, `clang_rt.builtins-x86_64.lib`, which the Windows linker is not given by itself. Link-time optimization does not move a function with `target("fma")` into a caller without it: in the linked `headless_x64.exe` each of the 500 fused instructions lies in a routine of `fa::x87::fma`, in `RetryAtan2Difference`, which only they call, or in the C runtime's own FMA3 routines.
@@ -362,6 +380,8 @@ Nanoseconds a call with operands of usual size, on one core of a Core i9-10980XE
 | `scfa_x87_fma_check --own` | `SinCosf` with `Sinf` and `Cosf`, `Acosf` and `Asinf` with the `double` routines rounded, on every float; `SmallRemainder` with the C library's `fmod` on 201,326,592 pairs | no difference |
 | [`scfa_x87_fma_tests`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_soft/X87FmaTests.cpp) | [`hard-cases.txt`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_reference/hard-cases.txt) with Intel's bits, 20,000 cases of each set with the model, the pairs above on a sample, and 6.1 million operands of the three routines above with the model: zeros, vectors without a direction and equal operands in every place | passes; with the simulation's other tests, on a processor with FMA |
 | `SimKernels.FmaMathMatchesAnIntelX87Unit` | 32 functions of `X87Math.h` with the switch on and off, on every 4,099th float; `Atan2Plus`, `Atan2Difference` and `ScaledLnQuotient` on every combination of 26 values with zeros, infinities and NaNs | passes; with the simulation's other tests, on an Intel processor with FMA |
+| `KnownMathAnswers.AreTheUnits` | `Atan2Plus`, `Atan2Difference`, `ScaledLnQuotient` and `fmod` with `sim_KnownMathAnswers` on and off: every combination of 32 values with zeros, denormals, infinities and NaNs, 200,000 random rounds, and each float of a sample in the 19 places that a rule reads | passes; with the simulation's other tests, on the unit and on the software. By hand on all 2^32 floats in each place (`SCFA_KNOWN_PART`, eight parts): no difference on the unit of a Xeon Gold 6144 as an x86-64 program, nor on that of a Xeon E5-2690 v2 as the 32-bit `scfa_x87_block_tests` |
+| `KnownMathAnswers.ARemainderInRangeIsTheLibrarys` | `fmod` of a dividend smaller than its divisor with the dividend and with the C library's `fmod`, on two million pairs, in both positions of `sim_FmaMath` | passes; with the simulation's other tests |
 | `SimKernels.SseBoxRadiusMatchesX87` | The four radii with the unit's on a million boxes: of usual size, at the ends of the float range, with zeros, infinities and NaNs | passes; with the simulation's other tests |
 | `x87_layers` | No other file of `legacy/math` names a processor's feature, every header of `fast` is included inside the marks, and `X87Math.cpp` asks the processor before each call | passes; with those tests, and when the engine is built |
 

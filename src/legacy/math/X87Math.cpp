@@ -104,6 +104,7 @@ namespace fa
   } // namespace
 
   bool gSseIntRounding = true;
+  bool gKnownMathAnswers = true;
 
 #if SCFA_X87_KERNELS // sim_FmaMath
   FmaMath gFmaMath = {.wanted = true, .usable = x87::fma::Usable()};
@@ -400,11 +401,12 @@ namespace fa
     if (x == 0.0 && y != 0.0 && std::isfinite(y)) {
       return 0.0;
     }
-#if SCFA_X87_KERNELS // sim_FmaMath
-    // Most angles of a game are in range already: the dividend is the remainder, and nothing is divided.
-    if (FmaMathOn() && std::fabs(x) < std::fabs(y)) {
+    // sim_KnownMathAnswers: most angles of a game are in range already. The dividend is the remainder, and nothing is
+    // divided.
+    if (gKnownMathAnswers && std::fabs(x) < std::fabs(y)) {
       return x;
     }
+#if SCFA_X87_KERNELS // sim_FmaMath
     // A remainder is exact, so one fused operation gives the C library's bits. It leaves out the operands below.
     if (double remainder; FmaMathOn() && x87::fma::SmallRemainder(x, y, remainder)) [[likely]] {
       return remainder;
@@ -799,6 +801,18 @@ namespace fa
     const float secondX
   ) noexcept
   {
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      return x87::fma::Atan2Difference(firstY, firstX, secondY, secondX);
+    }
+#endif
+    // sim_KnownMathAnswers: without a second direction its angle is its y's zero, which leaves the first angle as it
+    // is stored, or the difference of two zeros. A NaN among the first operands stays with the unit.
+    if (gKnownMathAnswers && x87::known::AngleIsItsZero(secondY, secondX)) {
+      if (const float first = atan2f(firstY, firstX); first == first) [[likely]] {
+        return first - secondY;
+      }
+    }
 #if SCFA_ARCH_X86
     const float firstAngle = atan2f(firstY, firstX);
     float result;
@@ -816,9 +830,6 @@ namespace fa
       [firstAngle] "m"(firstAngle)
     );
     return result;
-#elif SCFA_X87_KERNELS // sim_FmaMath
-    return FmaMathOn() ? x87::fma::Atan2Difference(firstY, firstX, secondY, secondX)
-                       : msvc8_x87_atan2_difference(firstY, firstX, secondY, secondX);
 #else
     return msvc8_x87_atan2_difference(firstY, firstX, secondY, secondX);
 #endif
@@ -830,6 +841,16 @@ namespace fa
     const float addend
   ) noexcept
   {
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      return x87::fma::Atan2Plus(y, x, addend);
+    }
+#endif
+    // sim_KnownMathAnswers: straight ahead the angle is y's zero, and the sum the addend's own bits or the sum of two
+    // zeros.
+    if (gKnownMathAnswers && x87::known::AngleIsItsZero(y, x) && x87::known::IsFinite(addend)) {
+      return y + addend;
+    }
 #if SCFA_ARCH_X86
     float result;
     SCFA_X87(
@@ -844,8 +865,6 @@ namespace fa
       [addend] "m"(addend)
     );
     return result;
-#elif SCFA_X87_KERNELS // sim_FmaMath
-    return FmaMathOn() ? x87::fma::Atan2Plus(y, x, addend) : msvc8_x87_atan2_plus(y, x, addend);
 #else
     return msvc8_x87_atan2_plus(y, x, addend);
 #endif
@@ -1086,6 +1105,16 @@ namespace fa
     const float scale
   ) noexcept
   {
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      return x87::fma::ScaledLnQuotient(numerator, denominator, scale);
+    }
+#endif
+    // sim_KnownMathAnswers: equal operands have the quotient 1, whose logarithm fyl2x gives as +0, and the product is
+    // a zero with the scale's sign.
+    if (gKnownMathAnswers && x87::known::LogarithmIsZero(numerator, denominator, scale)) {
+      return std::copysign(0.0f, scale);
+    }
 #if SCFA_ARCH_X86
     float result;
     SCFA_X87(
@@ -1102,9 +1131,6 @@ namespace fa
       [scale] "m"(scale)
     );
     return result;
-#elif SCFA_X87_KERNELS // sim_FmaMath
-    return FmaMathOn() ? x87::fma::ScaledLnQuotient(numerator, denominator, scale)
-                       : msvc8_x87_scaled_ln_quotient(numerator, denominator, scale);
 #else
     return msvc8_x87_scaled_ln_quotient(numerator, denominator, scale);
 #endif

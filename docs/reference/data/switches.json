@@ -1803,6 +1803,18 @@
   },
   {
    "names": [
+    "sim_KnownMathAnswers"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Four functions of `X87Math.h` answer the operands that a rule of their x87 instruction decides, in front of the x87 unit's routine (the 32-bit engine, an x64 processor without FMA3, `sim_FmaMath` 0) or the software's (ARM64): `Atan2Plus` with a zero `y` and an `x` that is not negative gives that zero plus the offset, `Atan2Difference` without a second direction the first angle, `ScaledLnQuotient` of equal operands a zero with the scale's sign, and `fmod` of a dividend smaller than its divisor the dividend. A game sends such operands in 95 of 100 calls of the first, 27 of the second and 51 of the third; on the unit the first and the third then take 4 ns in place of 33 to 36, the second 45 in place of 75. The fast paths of `sim_FmaMath` have the same rules without this switch. `scfa_sim_math_tests` compares the functions with the switch on and off on a sample of the floats in each operand that a rule reads (all 2^32 with `SCFA_KNOWN_PART=<k>/<n>`), the 32-bit engine in `scfa_x87_block_tests` ([x87 math](../development/X87_MATH.md#x86-64-with-fma))"
+  },
+  {
+   "names": [
     "sim_TaskTickHint"
    ],
    "kind": "console variable",
@@ -2135,7 +2147,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Unit pathfinding calls the unit's edge tests (bounds, rect filter, distance estimate, goal) directly instead of through the vtable and tests bounds before working out an edge's cost, walks a cluster's edges without taking a counted handle, and moves open-list entries once instead of swapping them at every heap step. Same paths; 0 runs the search the original way"
+   "text": "Unit pathfinding calls the unit's edge tests (bounds, rect filter, distance estimate, goal) directly instead of through the vtable and tests bounds before working out an edge's cost, walks a cluster's edges without taking a counted handle, and moves open-list entries once instead of swapping them at every heap step. On 64-bit builds the search that joins sixteen path clusters into the one above them keeps its records and their index inside itself, up to 128 cells without an allocation, instead of in a `hash_map` (a list head, a bucket array and a node per cell for every cluster built); it only finds and inserts, so the clusters are the same. Same paths; 0 runs the searches the original way"
   },
   {
    "names": [

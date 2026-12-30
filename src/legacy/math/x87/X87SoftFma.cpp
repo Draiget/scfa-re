@@ -59,21 +59,6 @@ namespace fa::x87::fma
   // What a fast path leaves undecided, from the entry's own operands: see GUARDED(speed) in X87SoftTrig.cpp.
   namespace
   {
-    /// Whether fpatan gives a zero y back as the angle: for every x that is neither negative nor a NaN, a zero too.
-    [[nodiscard]] bool IsAheadOfZero(
-      const float x
-    ) noexcept
-    {
-      return std::bit_cast<std::uint32_t>(x) < 0x7F800000u;
-    }
-
-    [[nodiscard]] bool IsFinite(
-      const float x
-    ) noexcept
-    {
-      return detail::Abs(x) < __builtin_inff();
-    }
-
     [[gnu::cold, gnu::noinline]] float SinfRare(
       const float x
     ) noexcept
@@ -286,7 +271,7 @@ namespace fa::x87::fma
     float out;
     // No second direction, a quarter of a game's calls: its angle is its y's zero, which leaves the first angle as
     // it is stored, or the difference of two zeros.
-    if (secondY == 0.0f && IsAheadOfZero(secondX)) {
+    if (known::AngleIsItsZero(secondY, secondX)) {
       if (fast::Atan2f(firstY, firstX, out)) [[likely]] {
         return out - secondY;
       }
@@ -304,7 +289,7 @@ namespace fa::x87::fma
   {
     // Straight ahead, most of a game's calls: the angle is y's zero, and the sum the addend's own bits or the sum of
     // two zeros.
-    if (y == 0.0f && IsAheadOfZero(x) && IsFinite(addend)) {
+    if (known::AngleIsItsZero(y, x) && known::IsFinite(addend)) {
       return y + addend;
     }
     float out;
@@ -407,7 +392,7 @@ namespace fa::x87::fma
   {
     // Equal operands, half of a game's calls: the quotient is 1, whose logarithm fyl2x gives as +0, and the product
     // a zero with the scale's sign.
-    if (numerator == denominator && numerator != 0.0f && IsFinite(numerator) && IsFinite(scale)) {
+    if (known::LogarithmIsZero(numerator, denominator, scale)) {
       return __builtin_copysignf(0.0f, scale);
     }
     float out;

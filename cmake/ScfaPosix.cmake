@@ -397,6 +397,7 @@ endif()
 # them on scfa_engine: every golden case, the pathfinder's and the random stream's too.
 add_executable(scfa_sim_math_tests "${PROJECT_SOURCE_DIR}/tests/sim_math/SimMathTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim_math/SimKernelTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim_math/KnownAnswerTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim_math/CrtMathPathTests.cpp")
 target_link_libraries(scfa_sim_math_tests PRIVATE scfa_sim gtest)
 set_property(SOURCE "${PROJECT_SOURCE_DIR}/tests/sim_math/SimMathTests.cpp" APPEND PROPERTY COMPILE_DEFINITIONS

@@ -2,11 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-#include "platform/PlatformDefines.h"
-
-#if SCFA_SOFT_X87 || SCFA_X87_KERNELS
 #include "legacy/math/X87Soft.h"
-#endif
+#include "platform/PlatformDefines.h"
 
 #include <cmath>
 #include <cstdint>
@@ -38,6 +35,13 @@ namespace fa
     bool usable; ///< Set once at the start: the build has the fast paths, and the processor their instructions.
   };
   extern FmaMath gFmaMath;
+
+  /**
+   * Added in our engine implementation (sim_KnownMathAnswers): Atan2Plus, Atan2Difference, ScaledLnQuotient and fmod
+   * answer the operands that a rule of their instructions decides (x87::known, a dividend below its divisor) in front
+   * of the x87 unit or the software's routine. The fast paths of sim_FmaMath have the same rules themselves.
+   */
+  extern bool gKnownMathAnswers;
 
   /**
    * GUARDED(sim-parity): a float outside the range of int becomes the number that x87 stores.
