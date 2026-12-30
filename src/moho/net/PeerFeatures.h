@@ -267,6 +267,9 @@ namespace moho
     /// A client came back on a new link.
     void NoteRejoinStarted(int clientIndex);
 
+    /// This client's public key for its seat to `peer`, once per link of that peer.
+    void SendKeyTo(CClientManagerImpl& manager, CNetClient& peer);
+
     /// The player here voted to eject the client on that seat, on the link it had.
     void NoteRejoinEjected(int clientIndex, std::uint32_t address, std::uint16_t port);
 
@@ -348,7 +351,6 @@ namespace moho
       std::uint16_t ejectedPort{0};
     };
 
-    void SendKeyTo(CClientManagerImpl& manager, CNetClient& peer);
     /// `RejoinAway` to a client that plays again.
     void SendAwayTotals(CNetClient& peer) const;
     /// Seconds of all absences that are over.

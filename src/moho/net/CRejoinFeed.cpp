@@ -1650,8 +1650,10 @@ namespace
     CNetClient& peer
   )
   {
-    // A restarted peer has forgotten what this client supports.
+    // A restarted peer has forgotten what this client supports and the key of this client's seat. The key goes before
+    // the report: should this client crash while the peer still loads, it has to prove its seat to the peer.
     manager.mPeerFeatures->AnnounceTo(manager, peer);
+    manager.mPeerFeatures->SendKeyTo(manager, peer);
 
     // A dead client's unfinished beat is dropped: nobody can have run it, and it
     // starts that beat again. Other clients' unfinished beats stay here and are
