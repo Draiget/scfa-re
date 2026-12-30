@@ -167,10 +167,10 @@ namespace scfa::remote::client
       return mDecoder != nullptr;
     }
 
-    /** What the decode thread spent on the view last applied, without what `Apply` waited for it; 0 with no thread. */
-    [[nodiscard]] double DecodeAheadMs() const noexcept
+    /** What the decode thread spent on the view last applied; 0 when `Apply` decoded it itself. */
+    [[nodiscard]] double DecodeMs() const noexcept
     {
-      return mDecodeAheadMs;
+      return mDecodeMs;
     }
 
     /** Joins the background decode thread if running. */
@@ -312,6 +312,6 @@ namespace scfa::remote::client
     std::unique_ptr<SAsyncDecoder> mDecoder;
     bool mDecoderRefused = false;         // the system gave no thread for it: not asked for again
     std::uint64_t mAsyncBlipsLeftOut = 0; // cached from the decode thread on the main thread
-    double mDecodeAheadMs = 0.0;          // `DecodeAheadMs`
+    double mDecodeMs = 0.0;               // `DecodeMs`
   };
 } // namespace scfa::remote::client

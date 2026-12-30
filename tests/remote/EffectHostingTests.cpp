@@ -2387,6 +2387,7 @@ TEST(
     views.QueueDecode(beat, writer.Bytes(), {});
     moho::sim_WorkerStartLimit = -1;
     EXPECT_FALSE(views.DecodesAhead());
+    EXPECT_EQ(views.DecodeMs(), 0.0);
     EXPECT_TRUE(views.IsDecodeReady(beat));
 
     scfa::remote::client::SViewMessage view;
@@ -2549,7 +2550,7 @@ TEST(
     view.own = sent[beat - 1u];
     moho::SSyncData packet;
     ASSERT_TRUE(views.Apply(view, packet)) << "beat " << beat;
-    EXPECT_GE(views.DecodeAheadMs(), 0.0);
+    EXPECT_GT(views.DecodeMs(), 0.0);
     std::uint32_t changed = 0u;
     for (const moho::SUnitVariableUpdateEntry& update : packet.mUnitUpdates) {
       changed += update.mVariableData.mProduced.ENERGY == static_cast<float>(beat) ? 1u : 0u;

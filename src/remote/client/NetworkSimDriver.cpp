@@ -1819,7 +1819,7 @@ namespace scfa::remote::client
         scfa::Warnf("server driver: a malformed ContentNames");
         return;
       }
-      ReleaseViews(true); // the views before it name what the tables held until now
+      ReleaseViews(mPendingViews.size()); // the views before it name what the tables held until now
       if (mViews) {
         UseServerContent(tables);
       } else {
@@ -1878,7 +1878,7 @@ namespace scfa::remote::client
     case net::ESeatMessage::SessionTables: {
       // Plan WP11 step 4: before the views that name its entries (or a reset, then every record again), after those
       // that came before it.
-      ReleaseViews(true);
+      ReleaseViews(mPendingViews.size());
       STablesMessage tables;
       if (!mViews || !ReadTablesMessage(message, tables) || !mViews->ApplyTables(tables)) {
         ++mTablesBad;
@@ -1981,7 +1981,7 @@ namespace scfa::remote::client
     }
     case net::ESeatMessage::FocusArmy: {
       // Plan WP11.1: the army the server grants; the client shows it from the next view on.
-      ReleaseViews(true);
+      ReleaseViews(mPendingViews.size());
       if (const std::optional<int> granted = DecodeFocusArmy(message); granted) {
         mFocusGranted.store(*granted, std::memory_order_relaxed);
         scfa::Logf("server driver: the server grants focus on army %d", *granted);
@@ -2019,14 +2019,15 @@ namespace scfa::remote::client
   }
 
   void CNetworkSimDriver::ReleaseViews(
-    const bool waitForDecode
+    std::size_t waitFor
   )
   {
     // In order: a view waits for its beat's `LuaSync`, unless the next beat's view is here (none is coming then).
     while (!mPendingViews.empty() && (mPendingViews.front().haveLua || mPendingViews.size() > 1u)) {
-      if (!waitForDecode && mViews && !mViews->IsDecodeReady(mPendingViews.front().beat)) {
+      if (waitFor == 0u && mViews && !mViews->IsDecodeReady(mPendingViews.front().beat)) {
         break;
       }
+      waitFor -= waitFor != 0u ? 1u : 0u;
       SPendingView pending = std::move(mPendingViews.front());
       mPendingViews.pop_front();
       SViewMessage view;
@@ -2118,10 +2119,12 @@ namespace scfa::remote::client
     }
     // Plan WP10.7: what applying a view costs this machine is its share of a beat, as a lockstep client's sim beat is;
     // the speed step it allows goes to the server whenever it changes (lockstep's `CLIMSG_IntParam`).
-    // The decode thread's part counts too: a machine whose decode alone outlasts a beat doesn't keep up either.
+    // The decode thread works on the next view meanwhile, so the slower of the two says how many views a second fit.
     mSpeedMeter.Add(
-      std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - applyStart).count() +
-      mViews->DecodeAheadMs()
+      std::max(
+        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - applyStart).count(),
+        mViews->DecodeMs()
+      )
     );
     if (const std::optional<int> limit = mSpeedMeter.Settled(); limit) {
       const bool sent = SendServerGameMessage(EncodeSpeedLimit(*limit));
@@ -2299,8 +2302,8 @@ namespace scfa::remote::client
   {
     SCFA_PROFILE_ZONE_NAMED("NetworkSimDriver::HasSyncData");
     // Plan WP10.9: the session asks when its clock reached its next tick (`CWldSession::SessionFrame`).
-    if (mPackets.empty()) {
-      ReleaseViews(true); // a view that is here is shown, not made up for
+    if (mPackets.empty() && !mShutDown) {
+      ReleaseViews(1u); // a view that is here is shown, not made up for
     }
     if (!mPackets.empty()) {
       if (mStanding) {

@@ -449,10 +449,9 @@ namespace scfa::remote::client
     };
     bool mergedOk = false;
     bool recycledMerged = false;
-    mDecodeAheadMs = 0.0;
+    mDecodeMs = 0.0;
     if (mDecoder) {
       SCFA_PROFILE_ZONE_NAMED("Apply::WaitDecode");
-      const auto waitStart = std::chrono::steady_clock::now();
       std::unique_lock<std::mutex> lock(mDecoder->mutex);
       for (;;) {
         mDecoder->resultReady.wait(lock, [this] {
@@ -473,9 +472,7 @@ namespace scfa::remote::client
           mMerged = std::move(result.merged);
           mergedOk = result.ok;
           recycledMerged = true;
-          const double waitedMs =
-            std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - waitStart).count();
-          mDecodeAheadMs = std::max(0.0, result.decodeMs - waitedMs);
+          mDecodeMs = result.decodeMs;
           break;
         }
         recycle(std::move(result.merged));

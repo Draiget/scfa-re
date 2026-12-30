@@ -171,10 +171,10 @@ namespace scfa::remote::client
      */
     void QueueView(const SViewMessage& view, std::span<const std::uint8_t> lua, double readyAt);
     /**
-     * Views whose beat's `LuaSync` has come, or that the next beat's view proves won't come, become packets. One that
-     * the decode thread still has stays for the next call, or `waitForDecode` waits for it.
+     * Views whose beat's `LuaSync` has come, or that the next beat's view proves won't come, become packets. The first
+     * `waitFor` of them wait for the decode thread; after those, one that it still has stays for the next call.
      */
-    void ReleaseViews(bool waitForDecode = false);
+    void ReleaseViews(std::size_t waitFor = 0u);
     /** The server's tables by name (`ContentNames`) into the views; said once when they differ from the client's. */
     void UseServerContent(const wire::SContentTables& tables);
     /** Sends one command message (`CMarshaller` built it) as a `Command` frame. */
