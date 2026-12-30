@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "27ca43f2aa2e4143afb0737a30b987682e8db989",
+  "commit": "e3367ef563dc326eb328f09eaf3ae1c55a78e5b6",
   "areas": [
     {
       "name": "Speed",
@@ -1024,6 +1024,13 @@
           "commits": [
             "aeb188e34"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "With Ambient Occlusion on, open slopes and the picture's edges are no longer too dark.",
+          "commits": [
+            "87d539b22"
+          ]
         }
       ]
     },
@@ -1417,6 +1424,13 @@
           "pulls": [
             1400
           ]
+        },
+        {
+          "type": "new",
+          "text": "On Linux, FAF's own client can now start FAF, FAF Beta and FAF Develop games in this engine, without Wine.",
+          "commits": [
+            "dc0e22b89"
+          ]
         }
       ]
     },
@@ -1704,6 +1718,13 @@
     "cc4864ff1",
     "abd6a4a8b",
     "c516dcb01",
-    "27ca43f2a"
+    "27ca43f2a",
+    "e3367ef56",
+    "80cd47562",
+    "cf6ed4475",
+    "af2c95591",
+    "cafa9d65a",
+    "a811839dd",
+    "1d4d2e1e8"
   ]
 }

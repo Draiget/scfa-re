@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-31 · up to [`27ca43f`](https://github.com/Draiget/scfa-re/commit/27ca43f2aa2e4143afb0737a30b987682e8db989) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-31 · up to [`e3367ef`](https://github.com/Draiget/scfa-re/commit/e3367ef563dc326eb328f09eaf3ae1c55a78e5b6) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 60 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 48 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 89
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 61 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 48 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 90
 
 ## Speed
 
@@ -146,6 +146,7 @@ On master, in no release yet. Last change 2026-12-31 · up to [`27ca43f`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Target frame rate now keeps its rate and its sharpness when frame times vary <a href="https://github.com/Draiget/scfa-re/commit/0ec41ce67" title="Commit 0ec41ce"><img src="badges/commit.svg" alt="commit 0ec41ce" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 3D resolution above 100 % with a Target frame rate no longer costs a slower graphics card extra time <a href="https://github.com/Draiget/scfa-re/commit/0531a3c26" title="Commit 0531a3c"><img src="badges/commit.svg" alt="commit 0531a3c" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Target frame rate reacts at once when a battle comes into view, not after two seconds <a href="https://github.com/Draiget/scfa-re/commit/352313880" title="Commit 3523138"><img src="badges/commit.svg" alt="commit 3523138" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With Ambient Occlusion on, open slopes and the picture's edges are no longer too dark. <a href="https://github.com/Draiget/scfa-re/commit/87d539b22" title="Commit 87d539b"><img src="badges/commit.svg" alt="commit 87d539b" height="14" align="absmiddle"></a>
 
 ## Network
 
@@ -197,6 +198,7 @@ On master, in no release yet. Last change 2026-12-31 · up to [`27ca43f`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> On Android you can now download Forged Alliance's files straight from Steam with your own account, without a computer. <a href="https://github.com/Draiget/scfa-re/commit/653ad6f1d" title="Commit 653ad6f"><img src="badges/commit.svg" alt="commit 653ad6f" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> While a match runs, the game asks Windows, Linux or Android for full speed, also when you switch to another window. [#931](https://github.com/Draiget/scfa-re/pull/931) <a href="https://github.com/Draiget/scfa-re/commit/b50b95d41" title="Commit b50b95d"><img src="badges/commit.svg" alt="commit b50b95d" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> On Apple silicon, you can start a custom game in the native Mac app from FAF Client. [#1400](https://github.com/Draiget/scfa-re/pull/1400) <a href="https://github.com/Draiget/scfa-re/commit/480dffb2a" title="Commit 480dffb"><img src="badges/commit.svg" alt="commit 480dffb" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> On Linux, FAF's own client can now start FAF, FAF Beta and FAF Develop games in this engine, without Wine. <a href="https://github.com/Draiget/scfa-re/commit/dc0e22b89" title="Commit dc0e22b"><img src="badges/commit.svg" alt="commit dc0e22b" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Generated maps now show up on Android phones with 16 KB memory pages. <a href="https://github.com/Draiget/scfa-re/commit/71fbd832e" title="Commit 71fbd83"><img src="badges/commit.svg" alt="commit 71fbd83" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, the download now has the pictures of the Remastered UI look, so the option changes the interface. [#898](https://github.com/Draiget/scfa-re/pull/898) <a href="https://github.com/Draiget/scfa-re/commit/139e31e23" title="Commit 139e31e"><img src="badges/commit.svg" alt="commit 139e31e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Jumping back in a replay and rejoining a game work from a folder with letters of any language, too. [#1087](https://github.com/Draiget/scfa-re/pull/1087) <a href="https://github.com/Draiget/scfa-re/commit/a56fc9839" title="Commit a56fc98"><img src="badges/commit.svg" alt="commit a56fc98" height="14" align="absmiddle"></a>
