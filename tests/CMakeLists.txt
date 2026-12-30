@@ -570,6 +570,28 @@ else()
   set_target_properties(scfa_x87_integer_tests PROPERTIES FOLDER "Tests/Existing")
   add_test(NAME x87_integer COMMAND scfa_x87_integer_tests)
   set_tests_properties(x87_integer PROPERTIES LABELS "Existing")
+
+  # sim_FmaMath: the fast paths that X87Math.cpp takes on a processor with a fused multiply-add, with Intel's bits of
+  # the hard cases and with the model on a sample of every set (cmake/ScfaX87.cmake has the same test for the other
+  # systems). The hard cases go into the program, as there.
+  file(READ "${PROJECT_SOURCE_DIR}/tests/x87_reference/hard-cases.txt" _scfa_x87_hard_cases)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/tests/x87_reference/hard-cases.txt")
+  file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/x87-generated/x87-hard-cases.inc"
+    CONTENT "R\"x87(${_scfa_x87_hard_cases})x87\"\n" @ONLY)
+  add_executable(scfa_x87_fma_tests EXCLUDE_FROM_ALL x87_soft/X87FmaTests.cpp x87_soft/X87SoftTesting.cpp
+    "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87Cases.cpp")
+  target_include_directories(scfa_x87_fma_tests PRIVATE "${PROJECT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/tools/x87-oracle"
+    "${CMAKE_BINARY_DIR}/x87-generated")
+  target_link_libraries(scfa_x87_fma_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_x87_fma_tests PROPERTIES FOLDER "Tests/Existing")
+  add_test(NAME x87_fma COMMAND scfa_x87_fma_tests)
+  set_tests_properties(x87_fma PROPERTIES LABELS "Existing")
+  # A tool, run by hand: every case of every set against Intel's digests, or against this processor's x87 unit.
+  add_executable(scfa_x87_fma_check EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87FmaCheck.cpp"
+    x87_soft/X87SoftTesting.cpp "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87Cases.cpp")
+  target_include_directories(scfa_x87_fma_check PRIVATE "${PROJECT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/tools/x87-oracle")
+  target_link_libraries(scfa_x87_fma_check PRIVATE scfa_engine)
+  set_target_properties(scfa_x87_fma_check PROPERTIES FOLDER "Tests/Existing")
 endif()
 
 # Golden tests of the engine's geometry types (tests/math_types): every vector,

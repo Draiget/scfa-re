@@ -328,6 +328,31 @@ Nanoseconds a call, measured as the table above; the machine was busier, so the 
 
 **Four box axes at once.** The collision of two boxes projects both on 15 axes. `BoxRadiiOnAxes` takes four of them in SSE arithmetic, which every x86-64 processor has, where the unit's routine takes one a call and loads the control word twice: 13.2 ns an axis (13.2-13.7 in six runs) against 5.0 (5.0-5.9), measured as the table above. The fifteenth axis is projected twice to fill the last four. `sim_SseBoxRadius` turns it off, and each of the four then takes the unit's routine: 10.9 ns an axis (10.9-12.6).
 
+**Windows.** The Windows x64 engine is one set of objects, so [`src/CMakeLists.txt`](https://github.com/Draiget/scfa-re/blob/master/src/CMakeLists.txt) adds the software's five files to it. They are compiled with the engine's options (`/fp:precise` without contraction, ThinLTO, the recorded profile) and not with the software's own rows of `cmake/settings`, which stay for the systems that compute on the software alone. The exact model's 128-bit division and conversion come from the compiler's runtime, `clang_rt.builtins-x86_64.lib`, which the Windows linker is not given by itself. Link-time optimization does not move a function with `target("fma")` into a caller without it: in the linked `headless_x64.exe` each of the 500 fused instructions lies in a routine of `fa::x87::fma`, in `RetryAtan2Difference`, which only they call, or in the C runtime's own FMA3 routines.
+
+The Windows programs ran on two processors. On a Core i9-10980XE, which has FMA3, `scfa_x87_fma_tests` passes and so does `scfa_sim_math_tests`, whose `FmaMathMatchesAnIntelX87Unit` compares the fast paths with that processor's own unit and whose golden file has no differing case of 25,233. On a Xeon E5-2690 v2, which has none, the tests of the fast paths skip, `scfa_x87_fma_check` refuses to run, and the engine computes on the unit as before.
+
+| Function of `X87Math.h`, Windows | Switch off | Fast path |
+|---|---:|---:|
+| `sinf` | 32.7 (32.7-36.2) | 5.4 (5.4-8.6) |
+| `cosf` | 32.6 (32.6-38.0) | 5.4 (5.4-8.4) |
+| `SinCosX87` | 67.3 (67.3-77.0) | 8.2 (8.2-12.5) |
+| `tanf` | 41.2 (41.2-43.8) | 6.3 (6.3-10.8) |
+| `atan2f` | 41.2 (41.2-44.1) | 8.3 (8.3-8.4) |
+| `acosf` | 51.3 (51.3-54.3) | 9.1 (9.1-14.7) |
+| `acos`, a `double` | 51.1 (51.1-53.8) | 36.4 (36.4-41.4) |
+| `Atan2Difference` | 83.3 (83.3-85.2) | 21.7 (21.7-23.4) |
+| `Atan2Plus` | 43.8 (43.8-44.0) | 13.4 (13.4-20.6) |
+| `pow` | 49.7 (49.7-59.3) | 19.7 (19.7-28.8) |
+| `IntrinsicExp` | 28.7 (28.7-30.4) | 5.7 (5.7-8.4) |
+| `IntrinsicLn` | 19.7 (19.7-21.3) | 4.4 (4.4-6.6) |
+| `fmod` | 6.9 (6.9-9.5) | 5.0 (5.0-7.7) |
+| `SinTimesCos` | 66.3 (66.3-69.0) | 9.2 (9.2-14.9) |
+| `sinf`, each call waiting for the one before | 36.0 (36.0-37.1) | 14.5 (14.5-14.8) |
+| a box axis, four at once | 6.0 (6.0-10.5) | 3.6 (3.6-6.5) |
+
+Nanoseconds a call with operands of usual size, on one core of a Core i9-10980XE in the engine's own release build: the least of six runs with the switches off and on in turn, and their range. "Switch off" is the unit's routine behind the compare. One box axis in its own call of the unit, as before, takes 6.6 ns there.
+
 **Checks.**
 
 | Check | What it compares | Result |
@@ -372,11 +397,10 @@ The rows `FOR x87` in [`cmake/settings`](https://github.com/Draiget/scfa-re/blob
 |---|---|
 | macOS and Android on ARM64 | The software, with its fast paths |
 | Windows, Linux and Android on x86 | The processor's x87 unit |
-| Linux and Android on x86-64 | The x87 unit, and the software's fast paths on a processor with a fused multiply-add: [x86-64 with FMA](#x86-64-with-fma) |
-| Windows on x86-64 | The x87 unit |
+| Windows, Linux and Android on x86-64 | The x87 unit, and the software's fast paths on a processor with a fused multiply-add: [x86-64 with FMA](#x86-64-with-fma) |
 | Linux and Android on x86-64 with `SCFA_SOFT_X87=ON` ([`ScfaX87.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaX87.cmake)) | The software without its fast paths, because baseline x86-64 has no fused multiply-add. For comparisons, not for play |
 
-The Windows build has no software x87, so it refuses `SCFA_SOFT_X87` and has no fast paths yet. Options that change floating-point results stop the configuration of every other build: [`ScfaCodegen.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCodegen.cmake).
+The Windows build never computes on the software alone, so it refuses `SCFA_SOFT_X87`. On x86-64 it compiles the software's files into the engine, beside the unit's routines, for the fast paths. Options that change floating-point results stop the configuration of every other build: [`ScfaCodegen.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCodegen.cmake).
 
 Measured on an Apple M4 with the best of repeated, interleaved runs, on the fast paths of [`43069fd`](https://github.com/Draiget/scfa-re/commit/43069fdbb9536a6ea7d38a00575184da957fb011). The kernels that replaced those take about half the time, so the share a setting saves can differ now. "None" means that the machine code is the same or the time differs by less than the noise of about 2 %.
 

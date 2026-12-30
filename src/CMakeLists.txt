@@ -105,8 +105,26 @@ set_source_files_properties("${_scfa_embed_dir}/EmbeddedFiles.rc" PROPERTIES
   OBJECT_DEPENDS "${_scfa_embed_dir}/dxc.tar.zst;${_scfa_data_tar}")
 
 # The x64 half of legacy/math/X87Math.cpp: x64 has no inline assembly.
+set(_scfa_x87_runtime "")
 if(SCFA_TARGET_ARCH STREQUAL "x64")
   target_sources(scfa_engine PRIVATE legacy/math/X87Math64.asm)
+  # sim_FmaMath, sim_SseBoxRadius: the software x87 beside the unit's routines, as cmake/ScfaX87.cmake has it for the
+  # other systems. X87Math.cpp takes its fast paths where the processor has a fused multiply-add, and its four box
+  # axes at once everywhere. The files include what they need themselves, in an order that X87SoftFma.cpp depends on.
+  set(_scfa_x87_soft
+    legacy/math/x87/X87SoftAngles.cpp
+    legacy/math/x87/X87SoftArithmetic.cpp
+    legacy/math/x87/X87SoftLogExp.cpp
+    legacy/math/x87/X87SoftTrig.cpp
+    legacy/math/x87/X87SoftFma.cpp)
+  target_sources(scfa_engine PRIVATE ${_scfa_x87_soft})
+  set_property(SOURCE ${_scfa_x87_soft} PROPERTY SKIP_PRECOMPILE_HEADERS ON)
+  target_compile_definitions(scfa_engine PUBLIC SCFA_X87_KERNELS=1)
+  # Their 128-bit integers divide and become doubles in the compiler's runtime, which the linker is not given by
+  # itself.
+  scfa_compiler_library(_scfa_x87_runtime "clang_rt.builtins-x86_64.lib"
+    "The software x87 (src/legacy/math/x87) needs its 128-bit division.")
+  target_link_libraries(scfa_engine PUBLIC "${_scfa_x87_runtime}")
 endif()
 
 # --- FFmpeg ---------------------------------------------------------------------------
@@ -418,6 +436,7 @@ target_link_libraries(scfa_sim INTERFACE
   ws2_32 legacy_stdio_definitions legacy_stdio_wide_specifiers
   dbghelp winmm version shlwapi faultrep
   ${_scfa_zlib}
+  ${_scfa_x87_runtime}
   "${_scfa_ucrt_dir}/libucrt$<$<CONFIG:Debug>:d>.lib")
 target_link_options(scfa_sim INTERFACE $<TARGET_PROPERTY:scfa_engine,INTERFACE_LINK_OPTIONS>)
 # The Profile presets' Tracy client: scfa_engine's objects call it, as scfa_main's do.

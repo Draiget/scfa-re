@@ -17,8 +17,6 @@
 #include "X87FmaTable.h"
 #include "X87Parts.h"
 
-#include <cpuid.h>
-
 #include <atomic>
 #include <bit>
 #include <cmath>
@@ -64,9 +62,13 @@ namespace
 
   [[nodiscard]] bool IsIntel() noexcept
   {
-    unsigned highest = 0;
-    unsigned vendor[3] = {};
-    __get_cpuid(0, &highest, &vendor[0], &vendor[2], &vendor[1]);
+    // The instruction itself, as fa::x87::fma::Usable(): the header that wraps it is not the same on every system.
+    std::uint32_t eax = 0;
+    std::uint32_t ebx = 0;
+    std::uint32_t ecx = 0;
+    std::uint32_t edx = 0;
+    __asm__("cpuid" : "+a"(eax), "=b"(ebx), "+c"(ecx), "=d"(edx));
+    const std::uint32_t vendor[3] = {ebx, edx, ecx};
     return std::memcmp(vendor, "GenuineIntel", 12) == 0;
   }
 
