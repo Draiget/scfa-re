@@ -1,7 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-#include "moho/particles/MovementDust.h"
 #include "remote/client/NetworkSimDriver.h"
+#include "moho/particles/MovementDust.h"
 #include "remote/ContentCheck.h"
 #include "remote/FocusAndCameras.h"
 #include "remote/SaveVoteMessages.h"

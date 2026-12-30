@@ -495,6 +495,7 @@ namespace
       "dynlights_quality",
       "particle_quality",
       "soft_particles",
+      "movement_dust",
       "splat_stack",
       "wreck_glow",
       "hit_marks",

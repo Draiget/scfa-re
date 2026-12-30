@@ -1137,6 +1137,7 @@ foreach(_scfa_source WaterEffectPatchTests RiverFlowTests WaterBankTests)
     SCFA_WATER_HD_FX="${PROJECT_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
 endforeach()
 _scfa_linux_portable_test(scfa_particle_tests particle_effect_patch tests/particles/ParticleEffectPatchTests.cpp
+  tests/particles/MovementDustTests.cpp
   src/moho/particles/ParticleEffectPatch.cpp)
 _scfa_linux_portable_test(scfa_particle_merge_tests particle_merge tests/particles/ParticleMergeTests.cpp
   src/moho/particles/ParticleMerge.cpp src/moho/particles/ParticleMergePatch.cpp
