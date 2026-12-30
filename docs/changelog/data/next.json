@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "3391ca4b1085407acc42303e5953c6236820e479",
+  "commit": "480dffb2a514c6062194b8f3490b949e61eae091",
   "areas": [
     {
       "name": "Speed",
@@ -702,6 +702,16 @@
           "commits": [
             "8887b39c7"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Move every part of the match's interface to its own place and make it larger or smaller, under Options > Interface > Arrange the interface. It works during a match, with the mouse and with fingers.",
+          "commits": [
+            "d081cbc7d"
+          ],
+          "pulls": [
+            1397
+          ]
         }
       ]
     },
@@ -1397,6 +1407,16 @@
           "pulls": [
             1087
           ]
+        },
+        {
+          "type": "new",
+          "text": "On Apple silicon, you can start a custom game in the native Mac app from FAF Client.",
+          "commits": [
+            "480dffb2a"
+          ],
+          "pulls": [
+            1400
+          ]
         }
       ]
     },
@@ -1405,7 +1425,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**23 new Lua functions** for mods and interface scripts: `CLobby:SetOwnPrograms`, `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_CanSteamInvite`, `FafOnline_DisconnectLobby`, `FafOnline_GiveUpRunningMatch`, `FafOnline_MakeRoom`, `FafOnline_PutRunningMatch` and 15 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**25 new Lua functions** for mods and interface scripts: `CLobby:SetOwnPrograms`, `CMauiControl:GetScreenRect`, `CMauiControl:SetPlacement`, `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_CanSteamInvite`, `FafOnline_DisconnectLobby`, `FafOnline_GiveUpRunningMatch` and 17 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -1482,6 +1502,16 @@
           "text": "New functions FafOnline_RunningMatch, FafOnline_ReturnToMatch, FafOnline_PutRunningMatch and FafOnline_GiveUpRunningMatch tell the launcher about the match a crash took the player out of.",
           "commits": [
             "f2265d615"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Control:SetPlacement(scale, x, y) draws a control and its children elsewhere and at another size without changing their layout, and Control:GetScreenRect() says where a control is on the screen.",
+          "commits": [
+            "d081cbc7d"
+          ],
+          "pulls": [
+            1397
           ]
         }
       ]
