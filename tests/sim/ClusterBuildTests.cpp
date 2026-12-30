@@ -4,8 +4,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
 #include <map>
 #include <random>
 #include <utility>
@@ -426,6 +428,35 @@ TEST(
     CheckSmallTableAgainstAMap(40u, 2u);
     CheckSmallTableAgainstAMap(700u, 3u);
     CheckSmallTableAgainstAMap(60000u, 4u);
+  }
+}
+
+// Added in our engine implementation (sim_PathFastSearch): a key that differs from a stored one in a single bit is
+// another cell, also where the search for it walks past the stored one.
+TEST(
+  AStarSmallNodeTable,
+  TellsKeysApartByEachBit
+)
+{
+  const FastSearchScope scope(true);
+  std::mt19937 random(5u);
+  for (int round = 0; round < 4000; ++round) {
+    SmallTable table; // four keys in its eight slots: the chains are as long as they get
+    std::uint16_t keys[4];
+    for (std::uint16_t& key : keys) {
+      key = static_cast<std::uint16_t>(random());
+      SmallCell cell{};
+      cell.mKey = key;
+      (void)table.FindOrCreate(cell);
+    }
+    for (const std::uint16_t key : keys) {
+      for (unsigned bit = 0u; bit < 16u; ++bit) {
+        SmallCell neighbour{};
+        neighbour.mKey = static_cast<std::uint16_t>(key ^ (1u << bit));
+        const bool stored = std::find(std::begin(keys), std::end(keys), neighbour.mKey) != std::end(keys);
+        ASSERT_EQ(table.Find(neighbour) != nullptr, stored) << "key " << key << " bit " << bit;
+      }
+    }
   }
 }
 
