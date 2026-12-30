@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`408d9a9`](https://github.com/Draiget/scfa-re/commit/408d9a90088c25f95fd9d9832b9affd9701375fb) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`aeb188e`](https://github.com/Draiget/scfa-re/commit/aeb188e34034ec5c2fa709ccf70ef3f4a43d388a) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 56 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 47 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 87
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 57 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 47 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 87
 
 ## Speed
 
@@ -132,6 +132,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`408d9a9`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> With temporal anti-aliasing, a 3D resolution below 100 % looks nearly as sharp as full size. <a href="https://github.com/Draiget/scfa-re/commit/54d7a38c3" title="Commit 54d7a38"><img src="badges/commit.svg" alt="commit 54d7a38" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3D resolution offers 33%; Adaptive goes that low at 4K and starts each game at a size your card can hold. <a href="https://github.com/Draiget/scfa-re/commit/ec15f0c2f" title="Commit ec15f0c"><img src="badges/commit.svg" alt="commit ec15f0c" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Turn on Movement Dust in Video options to see tracks, wheels and hovercraft raise dust that matches the ground. [#1390](https://github.com/Draiget/scfa-re/pull/1390) <a href="https://github.com/Draiget/scfa-re/commit/6f602876b" title="Commit 6f60287"><img src="badges/commit.svg" alt="commit 6f60287" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Temporal anti-aliasing keeps moving units as sharp as the ground, also at a smaller 3D resolution. <a href="https://github.com/Draiget/scfa-re/commit/aeb188e34" title="Commit aeb188e"><img src="badges/commit.svg" alt="commit aeb188e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Dynamic Lights: Aeon disruptor and quantum shots and more Seraphim cannons now light the ground around them. <a href="https://github.com/Draiget/scfa-re/commit/cad40bc3e" title="Commit cad40bc"><img src="badges/commit.svg" alt="commit cad40bc" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Ground depth: hillsides and rock faces show their cracks and ripples instead of looking smeared. <a href="https://github.com/Draiget/scfa-re/commit/7008bc2f5" title="Commit 7008bc2"><img src="badges/commit.svg" alt="commit 7008bc2" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Snow: trees, rocks and grass turn white with the ground, and units keep their shape and team colours. <a href="https://github.com/Draiget/scfa-re/commit/e07feef1f" title="Commit e07feef"><img src="badges/commit.svg" alt="commit e07feef" height="14" align="absmiddle"></a>

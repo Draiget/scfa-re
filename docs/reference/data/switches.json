@@ -4367,6 +4367,19 @@
   },
   {
    "names": [
+    "ren_TaaMotion"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Taa`: 1 a unit that moves reads the last frames where it was a frame ago. Before, everything read them where the ground was, so the lines on a driving or turning unit were lost and its edges went jagged, the more the smaller the world is drawn (`ren_RenderScale`). In the test's scene (`ADrivingUnitKeepsItsLines`) a driving unit is about half as far from the ideal picture as before, and the ground behind it no worse. The units that moved, by a hundredth of a pixel or more and at least three pixels across, are listed by squares of 16x16 pixels, up to 24 a square, each as the box round its mesh with the height of the ground or water under it, which stands still; what turns or walks within the box follows the body, and what reaches out of the box, projectiles, trees and effects follow the camera. A frame in which no unit in view moved asks nothing. 0 is as before",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
     "ren_ShadingRate"
    ],
    "kind": "console variable",

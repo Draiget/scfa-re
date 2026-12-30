@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "408d9a90088c25f95fd9d9832b9affd9701375fb",
+  "commit": "aeb188e34034ec5c2fa709ccf70ef3f4a43d388a",
   "areas": [
     {
       "name": "Speed",
@@ -985,6 +985,13 @@
           ],
           "pulls": [
             1390
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Temporal anti-aliasing keeps moving units as sharp as the ground, also at a smaller 3D resolution.",
+          "commits": [
+            "aeb188e34"
           ]
         }
       ]
