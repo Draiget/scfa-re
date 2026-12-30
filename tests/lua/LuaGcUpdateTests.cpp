@@ -249,6 +249,13 @@ namespace
       }
     }
 
+    /// The collectors' pool ends its threads, and starts new ones when it is asked for some.
+    static void EndCollectors()
+    {
+      moho::lua_GcWorkers = 0;
+      moho::CSimWorkerPool::GetCollector().ParallelFor(1u, 1u, [](std::size_t, std::size_t) {});
+    }
+
     void SetUp() override
     {
 #if INTPTR_MAX == INT32_MAX
@@ -267,8 +274,10 @@ namespace
     void TearDown() override
     {
       moho::sim_Workers = mWorkers;
+      if (std::exchange(moho::sim_WorkerStartLimit, -1) >= 0) {
+        EndCollectors(); // the next test's start in full
+      }
       moho::lua_GcWorkers = mCollectors;
-      moho::sim_WorkerStartLimit = -1;
       moho::lua_GcCheck = mCheck;
       moho::lua_GcUpdate = mUpdate;
       moho::lua_GcSetFinalizers = mSets;
@@ -2310,6 +2319,8 @@ namespace
           Mode{4, 8, true, true},
           Mode{2, 7, false, true, 3},
           Mode{2, 7, true, true, 3}}) {
+      // A pool that is asked for the same number again keeps its threads, and 7 and 8 are the same on 4 CPUs.
+      EndCollectors();
       moho::sim_WorkerStartLimit = mode.startLimit;
       moho::sim_Workers = mode.workers;
       moho::lua_GcWorkers = mode.collectors;

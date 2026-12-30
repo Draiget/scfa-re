@@ -11,6 +11,7 @@
 #include <format>
 #include <limits>
 #include <string>
+#include <string_view>
 #include <thread>
 
 #include <gtest/gtest.h>
@@ -62,6 +63,14 @@ namespace
     {"101", 2, 5, 5u, 3, false, false},
     {"0b101", 2, 0, 0u, 1, false, false}, // newer C libraries read 5
     {" -0B1", 2, 0, 0u, 3, false, false},
+    {"0b1", 0, 0, 0u, 1, false, false},
+    {"0x", 16, 0, 0u, 0, false, false}, // others read the 0
+    {" -0Xg", 16, 0, 0u, 0, false, false},
+    {"0x", 0, 0, 0u, 0, false, false},
+    {"0x", 10, 0, 0u, 1, false, false},
+    {"0x", 36, 33, 33u, 2, false, false},
+    {"-0x1F", 0, -31, 4294967265u, 5, false, false},
+    {"017", 0, 15, 15u, 3, false, false},
     {"0b1", 16, 177, 177u, 3, false, false},
     {"12unit", 10, 12, 12u, 2, false, false},
     {"3.9", 10, 3, 3u, 1, false, false},
@@ -184,6 +193,21 @@ namespace
     {"%G", 0xFFC00000u, "-NAN(IND)"},
     {"%f", 0x7FC00000u, "nan"},
     {"%f", 0xFFFFFFFFu, "-nan"},
+    {"%E", 0xFFFFFFFFu, "-NAN"},
+    {"%08.3f", 0xFFFFFFFFu, "    -nan"},
+    {"%-6g|", 0xFFFFFFFFu, "-nan  |"},
+    {"%+f", 0x7FC00000u, "+nan"},
+    {"% f", 0x7FC00000u, " nan"},
+    {"% +G", 0x7FFFFFFFu, "+NAN"},
+    {"%+g", 0xFFC00000u, "-nan(ind)"},
+    {"%+-6g|", 0x7F800000u, "+inf  |"},
+    {"%#.0f", 0x7FC00000u, "n.an"},
+    {"%#.0e", 0xFFFFFFFFu, "-.nan"},
+    {"%#.0f", 0xFFC00000u, "-.nan(ind)"},
+    {"%#07.0f", 0xFFFFFFFFu, "-00.nan"},
+    {"%#07.0f", 0x7FFFFFFFu, "   n.an"},
+    {"%#+.0E", 0x7F800000u, "+I.NF"},
+    {"%#.0g", 0x7F800000u, "inf"},
     {"%.2f", 0xFF800000u, "-inf"},
     {"%.14g", 0x3DCCCCCDu, "0.10000000149012"},
     {"%.2f", 0x7F7FFFFFu, "340282346638528859811704183484516925440.00"},
@@ -207,6 +231,140 @@ namespace
       EXPECT_EQ(std::string(text), row.text) << row.form << std::format(" of {:08X}", row.bits);
       EXPECT_EQ(length, static_cast<int>(std::string(row.text).size()));
     }
+  }
+
+  /// FNV-1a over texts, a zero behind each.
+  class CTextHash
+  {
+  public:
+    void Add(
+      const std::string_view text
+    )
+    {
+      for (const char c : text) {
+        mHash = (mHash ^ static_cast<unsigned char>(c)) * 1099511628211ull;
+      }
+      mHash *= 1099511628211ull;
+    }
+
+    [[nodiscard]] std::uint64_t Value() const
+    {
+      return mHash;
+    }
+
+  private:
+    std::uint64_t mHash = 14695981039346656037ull;
+  };
+
+  constexpr const char* kFlags[] = {"", "#", "0", "+", " ", "-", "#0", "-0", "+0", "# ", "#+"};
+
+  // Thousands of forms, so a hash for each conversion stands for its texts: the ones that Windows' own library gives.
+  TEST(
+    NumberText,
+    EveryFormGivesTheTextOfWindows
+  )
+  {
+    constexpr std::uint64_t kValues[] = {
+      0x7FF8000000000000ull,
+      0xFFFFFFFFFFFFFFFFull,
+      0xFFF8000000000000ull,
+      0x7FF0000000000000ull,
+      0xFFF0000000000000ull,
+      0x0000000000000000ull,
+      0x8000000000000000ull,
+      0x3FF8000000000000ull,
+      0xC05EDD2F1A9FBE77ull,
+      0x44B52D02C7E14AF6ull,
+      0x0000000000000001ull,
+    };
+    struct SConversion
+    {
+      char letter;
+      std::uint64_t hash;
+    };
+    char text[512];
+    const auto sweep = [&text](const char letter, const auto& write) {
+      CTextHash hash;
+      for (const char* const flags : kFlags) {
+        for (const char* const width : {"", "7", "12"}) {
+          for (const char* const precision : {"", ".", ".0", ".1", ".3", ".14", ".50"}) {
+            const std::string form = std::format("%{}{}{}{}", flags, width, precision, letter);
+            write(form.c_str(), hash);
+          }
+        }
+      }
+      return hash.Value();
+    };
+    constexpr SConversion kNumbers[] = {
+      {'e', 0xE0391F2292884729ull},
+      {'E', 0x7B2FE63A1710B069ull},
+      {'f', 0x5AC4AA87AD420344ull},
+      {'g', 0xAF017782BC3A86EDull},
+      {'G', 0x49A633AC52F0E7EDull},
+    };
+    for (const auto& [letter, expected] : kNumbers) {
+      const std::uint64_t hash = sweep(letter, [&](const char* const form, CTextHash& into) {
+        for (const std::uint64_t bits : kValues) {
+          const int length = platform::WriteNumber(text, sizeof(text), form, std::bit_cast<double>(bits));
+          EXPECT_EQ(length, static_cast<int>(std::string_view(text).size())) << form;
+          into.Add(text);
+        }
+      });
+      EXPECT_EQ(hash, expected) << std::format("%{} gave 0x{:016X}", letter, hash);
+    }
+    const std::uint64_t texts = sweep('s', [&](const char* const form, CTextHash& into) {
+      for (const char* const value : {"", "ab", "-ab", "1234567890"}) {
+        (void)platform::WriteText(text, sizeof(text), form, value);
+        into.Add(text);
+      }
+    });
+    EXPECT_EQ(texts, 0x4829C7A906937A7Full) << std::format("%s gave 0x{:016X}", texts);
+    const std::uint64_t characters = sweep('c', [&](const char* const form, CTextHash& into) {
+      (void)platform::WriteCharacter(text, sizeof(text), form, 'x');
+      into.Add(text);
+    });
+    EXPECT_EQ(characters, 0xA5083BAEEDA6734Full) << std::format("%c gave 0x{:016X}", characters);
+    constexpr SConversion kWhole[] = {
+      {'d', 0x696A9CF266836DEBull},
+      {'i', 0x696A9CF266836DEBull},
+      {'o', 0xFC81458A919817C0ull},
+      {'u', 0x8660A62EDCFC54AAull},
+      {'x', 0x6102196060AD515Dull},
+      {'X', 0x78D1F067DD68C4FDull},
+    };
+    for (const auto& [letter, expected] : kWhole) { // a script's go to the C library, as they are alike
+      const std::uint64_t hash = sweep(letter, [&](const char* const form, CTextHash& into) {
+        for (const std::int32_t value : {0, 5, -5, kMost, kLeast}) {
+          (void)std::snprintf(text, sizeof(text), form, value);
+          into.Add(text);
+        }
+      });
+      EXPECT_EQ(hash, expected) << std::format("%{} gave 0x{:016X}", letter, hash);
+    }
+  }
+
+  // One float of 43,000 with each sign and size, in the two forms that scripts and the engine write most.
+  TEST(
+    NumberText,
+    FloatsAreWrittenAndReadAsOnWindows
+  )
+  {
+    CTextHash written;
+    char text[64];
+    for (std::uint64_t bits = 0; bits <= kAll; bits += 42'943) {
+      const auto value = std::bit_cast<float>(static_cast<std::uint32_t>(bits));
+      if (!std::isfinite(value)) {
+        continue; // above
+      }
+      for (const char* const form : {"%.14g", "%.9g"}) {
+        (void)platform::WriteNumber(text, sizeof(text), form, static_cast<double>(value));
+        written.Add(text);
+        char* end = nullptr;
+        ASSERT_EQ(static_cast<float>(platform::ReadNumber(text, &end)), value) << text;
+        ASSERT_EQ(*end, '\0') << text;
+      }
+    }
+    EXPECT_EQ(written.Value(), 0xE7554C99E61522CCull) << std::format("gave 0x{:016X}", written.Value());
   }
 
 #if SCFA_PLATFORM_LINUX // where a library changes the locale of the program

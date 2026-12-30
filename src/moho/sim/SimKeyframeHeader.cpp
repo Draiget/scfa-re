@@ -15,7 +15,9 @@ namespace moho
   namespace
   {
     constexpr std::uint32_t kHeaderMagic = 0x4B465246u; // "FRFK"
-    constexpr std::uint32_t kHeaderVersion = 9u;
+    constexpr std::uint32_t kHeaderVersion = 10u;
+    // Without `SSimKeyframeHeader::hasLaneState`. Version 8 is the same but for what follows.
+    constexpr std::uint32_t kHeaderVersionWithoutLaneState = 9u;
     // It also has what the blocks behind the numbers of SimBlockLane held, and their addresses for numbers. An address
     // names one block, so it serves as a number.
     constexpr std::uint32_t kHeaderVersionWithBlocks = 8u;
@@ -138,7 +140,7 @@ namespace moho
     };
     if (
       !ReadValue(file, magic) || magic != kHeaderMagic || !ReadValue(file, version) ||
-      (version != kHeaderVersion && version != kHeaderVersionWithBlocks) || !ReadValue(file, header.beat) ||
+      version < kHeaderVersionWithBlocks || version > kHeaderVersion || !ReadValue(file, header.beat) ||
       !ReadValue(file, header.tick) || !ReadValue(file, header.pausedBy) || !ReadValue(file, header.commandSource) ||
       !ReadValue(file, flags) || !ReadValue(file, header.context) || !ReadValue(file, header.hashes) ||
       !ReadList(file, header.timeouts) || !ReadList(file, header.flattens) || !ReadValue(file, header.luaBlocks) ||
@@ -147,6 +149,7 @@ namespace moho
     ) {
       return false;
     }
+    header.hasLaneState = version > kHeaderVersionWithoutLaneState;
     header.singleStep = flags[0] != 0u;
     header.gameEnded = flags[1] != 0u;
     header.gameOver = flags[2] != 0u;

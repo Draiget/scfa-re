@@ -32,27 +32,6 @@ scfa::RType* CDecalBuffer::sType = nullptr;
 
 namespace
 {
-  /**
-   * Appends one visible decal payload into the pending publish vector.
-   */
-  void AppendVisibleDecal(
-    fa::vector<SDecalInfo>& visibleDecals,
-    const SDecalInfo& decalInfo
-  )
-  {
-#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
-    const void* const oldStorage = visibleDecals.begin();
-    visibleDecals.push_back(decalInfo);
-    const void* const newStorage = visibleDecals.begin();
-    if (newStorage != oldStorage) {
-      SimBlockLane::NoteStorageAllocated(newStorage, visibleDecals.capacity() * 0x90u);
-      SimBlockLane::NoteStorageFreed(oldStorage);
-    }
-#else
-    visibleDecals.push_back(decalInfo);
-#endif
-  }
-
   [[nodiscard]]
   std::uint32_t AllocateDecalObjectId(
     IdPool& pool
@@ -432,6 +411,7 @@ void CDecalBuffer::CleanupTick()
       static CWalkMemo sMemo; // Added in our engine implementation (sim_WalkMemo): the decals' order of the last walk
       sMemo.Begin();
       static constexpr std::size_t kLines[] = {64u, 128u, 192u};
+      [[maybe_unused]] std::size_t newDecals = 0u;
       // One visit; returns whether `shouldBeVisible` is true and whether future visits may still set army flags.
       struct VisitResult
       {
@@ -439,6 +419,8 @@ void CDecalBuffer::CleanupTick()
         bool canGainBits;
       };
       const auto visit = [&](CDecalHandle* const handle) -> VisitResult {
+        newDecals += handle->mWalked ? 0u : 1u;
+        handle->mWalked = true;
         const bool bypassRecon = handle->mInfo.mIsSplat == 0u;
         const bool graceWindow = handle->mInfo.mStartTick != 0u && (handle->mCreatedAtTick + 10u > curTick);
         const bool canGainBits = bypassRecon || graceWindow;
@@ -474,7 +456,7 @@ void CDecalBuffer::CleanupTick()
 
         if (shouldBeVisible) {
           if (handle->mVisibleInFocus == 0u) {
-            AppendVisibleDecal(mVisibleDecals, handle->mInfo);
+            mVisibleDecals.push_back(handle->mInfo);
             handle->mVisibleInFocus = 1u;
           }
         } else if (handle->mVisibleInFocus != 0u) {
@@ -547,6 +529,9 @@ void CDecalBuffer::CleanupTick()
           (void)visit(handle);
         }
       }
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+      SimBlockLane::NoteNewDecals(newDecals);
+#endif
     }
   }
 
