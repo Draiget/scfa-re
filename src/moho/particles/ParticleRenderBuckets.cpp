@@ -1003,7 +1003,10 @@ namespace moho
         scfa::Warnf("particle batch: out of memory gathering %u particles, drawing per buffer", size);
       }
 
-      /** D3D11 can reject a buffer beyond its resource size guarantee with a device error other than OOM. */
+      /**
+       * Direct3D 10 and 11 can reject a buffer beyond the resource size they guarantee with a device error other than
+       * OOM. Direct3D 10 guarantees the minimum and no more, whatever the card has.
+       */
       [[nodiscard]] std::uint32_t LimitGrowth(
         const std::uint32_t wanted
       )
@@ -1015,7 +1018,10 @@ namespace moho
         }
         if (byteLimit == 0U) {
           const auto* const context = device->GetDeviceContext();
-          if (context != nullptr && context->mDeviceType == scfa::gal::DeviceApi::Direct3D11) {
+          const auto api = context != nullptr ? context->mDeviceType : scfa::gal::DeviceApi::Unset;
+          if (api == scfa::gal::DeviceApi::Direct3D10) {
+            byteLimit = kMinimum;
+          } else if (api == scfa::gal::DeviceApi::Direct3D11) {
             scfa::gal::DeviceRuntimeInfo info{};
             const auto quarter = device->GetRuntimeInfo(info) ? info.dedicatedVideoMemory / 4U : 0U;
             byteLimit = static_cast<std::uint32_t>(std::clamp<std::uint64_t>(quarter, kMinimum, 2048U << 20U));

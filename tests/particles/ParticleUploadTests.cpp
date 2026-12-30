@@ -998,6 +998,39 @@ namespace
     EXPECT_EQ(draws, vertices ? (static_cast<std::size_t>(limit) + 0x3FFFU) / 0x4000U : 1U);
   }
 
+  TEST_P(
+    GatheredDraw,
+    D3D10DrawsAPassPastItsBufferLimitPerBuffer
+  )
+  {
+    const auto [batch, vertices] = GetParam();
+    ren_ParticleVertices = vertices;
+    SetParticleVerticesReady(true);
+    device->GetDeviceContext()->mDeviceType = scfa::gal::DeviceApi::Direct3D10;
+    constexpr std::size_t kBytes = 128U << 20U;
+    const auto stride = vertices ? ParticleVertices::kStride : kInstance;
+    device->allowVertexBuffer = [&](const std::uint32_t count) {
+      if (count * static_cast<std::size_t>(stride) > kBytes) {
+        throw scfa::gal::Error{};
+      }
+      return true;
+    };
+    const int count = static_cast<int>(kBytes / (vertices ? ParticleVertices::kRecord : kInstance)) + 1;
+    Pool pool(count / kBufferSize + 2);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    for (int begin = 0; begin < count; begin += 128 * kBufferSize) {
+      AddPending(bucket, std::min(128 * kBufferSize, count - begin), begin + 1);
+      ASSERT_TRUE(PrepareParticleBucket(bucket, 0.0f));
+    }
+    ASSERT_NO_THROW(Prepare({&bucket}, batch, 0.0f));
+    std::size_t draws = 0U;
+    device->onDraw = [&](const IndexedDraw&) {
+      ++draws;
+    };
+    (void)Draw({&bucket}, batch);
+    EXPECT_GE(draws, static_cast<std::size_t>(count / kBufferSize)) << "each pooled buffer draws its own";
+  }
+
   TEST_F(
     ParticleDraw,
     FailedGrowthLeavesTheEarlierPassUsable
