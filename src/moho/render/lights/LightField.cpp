@@ -83,7 +83,8 @@ namespace moho::lights
     "Which parts of the light field a frame works out: 4 (the default) what the view shows, where a light reaches or "
     "something changed; 0 all of it, every frame. In steps: 1 only the tiles that hold light or changed, 2 also "
     "lists of the lights and units near each block of tiles, 3 also no light for heights out of its reach, 4 also "
-    "only tiles in view or close to it. The picture is the same.",
+    "only tiles in view or close to it. The field is the same but for the rounding of the sums; among many lights a "
+    "shadow ray may pick another one.",
     &ren_LightFieldLean
   );
 
@@ -548,6 +549,7 @@ namespace moho::lights
       s.heightBuffer == nullptr || (terrain.revision != s.heightRevision && s.heightAge >= 90U) ||
       terrain.width != s.heightWidth || terrain.height != s.heightHeight
     ) {
+      const RenderProfileScope profile("LightFieldHeights");
       s.heightAge = 0U;
       s.sunRefresh.left = kSunRefreshFrames;
       const std::size_t samples = static_cast<std::size_t>(terrain.width) * terrain.height;

@@ -177,29 +177,36 @@ namespace moho::lights
     first.height = (height - 2U) / 8U + 1U;
     first.low.assign(static_cast<std::size_t>(first.width) * first.height, 0xFFFFU);
     first.high.assign(first.low.size(), 0U);
+    // First down the columns, whole rows at a time, which the compiler makes vector instructions of: a map has millions
+    // of samples.
     std::vector<std::uint16_t> samples(width); // a row, as it lies in the words
-    for (std::uint32_t z = 0; z < height; ++z) {
-      const std::size_t start = static_cast<std::size_t>(z) * width * sizeof(std::uint16_t);
-      std::memcpy(samples.data(), std::as_bytes(words).data() + start, samples.size() * sizeof(std::uint16_t));
-      const std::uint32_t row = std::min(z / 8U, first.height - 1U);
-      const bool both = z % 8U == 0U && z != 0U && row == z / 8U;
+    std::vector<std::uint16_t> lowest(width);
+    std::vector<std::uint16_t> highest(width);
+    for (std::uint32_t row = 0; row < first.height; ++row) {
+      std::ranges::fill(lowest, std::uint16_t{0xFFFFU});
+      std::ranges::fill(highest, std::uint16_t{0U});
+      const std::uint32_t last = std::min(row * 8U + 8U, height - 1U);
+      for (std::uint32_t z = row * 8U; z <= last; ++z) {
+        const std::size_t start = static_cast<std::size_t>(z) * width * sizeof(std::uint16_t);
+        std::memcpy(samples.data(), std::as_bytes(words).data() + start, samples.size() * sizeof(std::uint16_t));
+        for (std::uint32_t x = 0; x < width; ++x) {
+          lowest[x] = std::min(lowest[x], samples[x]);
+        }
+        for (std::uint32_t x = 0; x < width; ++x) {
+          highest[x] = std::max(highest[x], samples[x]);
+        }
+      }
       for (std::uint32_t x = 0; x < first.width; ++x) {
+        const std::uint32_t end = std::min(x * 8U + 9U, width);
         std::uint16_t low = 0xFFFFU;
         std::uint16_t high = 0U;
-        const std::uint32_t end = std::min(x * 8U + 9U, width);
         for (std::uint32_t sample = x * 8U; sample < end; ++sample) {
-          low = std::min(low, samples[sample]);
-          high = std::max(high, samples[sample]);
+          low = std::min(low, lowest[sample]);
+          high = std::max(high, highest[sample]);
         }
-        const auto put = [&](const std::uint32_t into) {
-          const std::size_t at = static_cast<std::size_t>(into) * first.width + x;
-          first.low[at] = std::min(first.low[at], low);
-          first.high[at] = std::max(first.high[at], high);
-        };
-        put(row);
-        if (both) {
-          put(row - 1U);
-        }
+        const std::size_t at = static_cast<std::size_t>(row) * first.width + x;
+        first.low[at] = low;
+        first.high[at] = high;
       }
     }
     mLevels.push_back(std::move(first));
@@ -504,7 +511,7 @@ namespace moho::lights
         Tile& tile = mTiles
           [static_cast<std::size_t>((mHomeZ + z) % mTilesPerSide) * kFieldMaxTiles + (mHomeX + x) % mTilesPerSide];
         if (!tile.owned || tile.x != worldX || tile.z != worldZ) {
-          tile = Tile{worldX, worldZ, true, 0U, 0U};
+          tile = Tile{.x = worldX, .z = worldZ, .owned = true};
         }
         const std::uint32_t along = static_cast<std::uint32_t>(worldX);
         const std::uint32_t down = static_cast<std::uint32_t>(worldZ);
@@ -520,14 +527,22 @@ namespace moho::lights
         }
         std::uint8_t& dark = mDark[z * kFieldMaxTiles + x];
         std::uint32_t run = 0U;
+        std::uint32_t turn = 0U; // layers that test their lights: every other frame
         if ((mWanted[z] >> x & 1U) != 0U) {
+          // Two views take turns with the runs, so a tile only one of them is near would always meet the same half.
+          turn = tile.away != 0U                     ? kAllLayers
+            : ((along + down + in.frame) & 1U) == 0U ? kEvenLayers
+                                                     : kAllLayers & ~kEvenLayers;
           run = lit | march | (~std::uint32_t{dark} & kAllLayers);
-          if ((shown[z] >> x & 1U) == 0U) {
-            // round the view: in the frames in which the tile tests its lights
-            run &= ((along + down + in.frame) & 1U) == 0U ? kEvenLayers : kAllLayers & ~kEvenLayers;
+          if (!moved && (shown[z] >> x & 1U) == 0U) {
+            // Round the view a lit tile runs on its turn. In a moved window its place holds another tile's light.
+            run &= turn | ~lit;
           }
           // An old shadow is forgotten with its light.
           tile.history = static_cast<std::uint8_t>(in.shadows ? tile.history & lit : 0U);
+          tile.away = 0U;
+        } else if (tile.away < kFieldRunsAway) {
+          ++tile.away;
         } else {
           tile.history = 0U;
         }
@@ -538,7 +553,10 @@ namespace moho::lights
           const auto bit = [&](const std::uint32_t mask) {
             return mask >> layer & 1U;
           };
-          mWords.push_back(x | z << 6U | layer << 12U | bit(tile.history) << 15U | bit(march) << 16U | bit(lit) << 17U);
+          mWords.push_back(
+            x | z << 6U | layer << 12U | bit(tile.history) << 15U | bit(march) << 16U | bit(lit) << 17U |
+            bit(turn) << 18U
+          );
         }
         dark = static_cast<std::uint8_t>((dark & ~run) | (run & ~lit));
         tile.sun = static_cast<std::uint8_t>(tile.sun | (in.sunOn ? run & 3U : 0U));

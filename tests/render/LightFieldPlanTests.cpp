@@ -5,10 +5,13 @@
 // already.
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstdlib>
+#include <iterator>
 #include <random>
 #include <vector>
 
@@ -28,7 +31,7 @@ namespace
   struct Item
   {
     std::uint32_t x, z, layer;
-    bool known, march, lit;
+    bool known, march, lit, turn;
   };
 
   [[nodiscard]] Item Read(
@@ -43,7 +46,8 @@ namespace
       word >> 12U & 7U,
       (word >> 15U & 1U) != 0U,
       (word >> 16U & 1U) != 0U,
-      (word >> 17U & 1U) != 0U
+      (word >> 17U & 1U) != 0U,
+      (word >> 18U & 1U) != 0U
     };
   }
 
@@ -95,6 +99,24 @@ namespace
     lights.insert(lights.end(), {x, y, z, radius, 1.0f, 1.0f, 1.0f, 0.0f, x, y, z, 0.0f});
   }
 
+  // Whether a light of the data gives a cell at (x, y, z) anything (not: a cell at the very edge of its reach).
+  [[nodiscard]] bool Reaches(
+    const float* const a,
+    const float x,
+    const float y,
+    const float z
+  )
+  {
+    const float to[3] = {a[8] - a[0], a[9] - a[1], a[10] - a[2]};
+    const float square = to[0] * to[0] + to[1] * to[1] + to[2] * to[2];
+    const float t = std::clamp(
+      ((x - a[0]) * to[0] + (y - a[1]) * to[1] + (z - a[2]) * to[2]) / std::max(square, 0.0001f), 0.0f, 1.0f
+    );
+    const float d[3] = {a[0] + to[0] * t - x, a[1] + to[1] * t - y, a[2] + to[2] * t - z};
+    const float reach = std::max(a[3], 1.5f);
+    return d[0] * d[0] + d[1] * d[1] + d[2] * d[2] < reach * reach * 0.999f;
+  }
+
   [[nodiscard]] FieldPlanInput Still()
   {
     FieldPlanInput in;
@@ -105,12 +127,13 @@ namespace
     return in;
   }
 
-  // A camera over (x, z) that looks down along z, `pitch` radians below the horizon.
+  // A camera over (x, z) that looks `pitch` radians below the horizon, along z when `yaw` is 0.
   [[nodiscard]] FieldView Camera(
     const float x,
     const float y,
     const float z,
-    const float pitch
+    const float pitch,
+    const float yaw = 0.0f
   )
   {
     constexpr float kAcross = 0.6f;
@@ -120,7 +143,12 @@ namespace
     for (int ray = 0; ray < 4; ++ray) {
       const float right = corners[ray][0];
       const float up = corners[ray][1];
-      const float dir[3] = {right, -std::sin(pitch) + up * std::cos(pitch), std::cos(pitch) + up * std::sin(pitch)};
+      const float ahead = std::cos(pitch) + up * std::sin(pitch);
+      const float dir[3] = {
+        right * std::cos(yaw) + ahead * std::sin(yaw),
+        -std::sin(pitch) + up * std::cos(pitch),
+        ahead * std::cos(yaw) - right * std::sin(yaw)
+      };
       const float length = std::sqrt(dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2]);
       const float pos[3] = {x, y, z};
       for (int axis = 0; axis < 3; ++axis) {
@@ -202,15 +230,7 @@ namespace
           const float ground = Ground(words, x, z);
           const float y = (item.layer == 0U ? ground : std::max(ground, 28.0f)) + kFieldLayerHeights[item.layer];
           for (std::uint32_t light = 0; light < lights.size() / 12U; ++light) {
-            const float* const a = &lights[light * 12U];
-            const float to[3] = {a[8] - a[0], a[9] - a[1], a[10] - a[2]};
-            const float square = to[0] * to[0] + to[1] * to[1] + to[2] * to[2];
-            const float t = std::clamp(
-              ((x - a[0]) * to[0] + (y - a[1]) * to[1] + (z - a[2]) * to[2]) / std::max(square, 0.0001f), 0.0f, 1.0f
-            );
-            const float d[3] = {a[0] + to[0] * t - x, a[1] + to[1] * t - y, a[2] + to[2] * t - z};
-            const float reach = std::max(a[3], 1.5f);
-            if (d[0] * d[0] + d[1] * d[1] + d[2] * d[2] >= reach * reach * 0.999f) {
+            if (!Reaches(&lights[light * 12U], x, y, z)) {
               continue;
             }
             ASSERT_TRUE(item.lit);
@@ -498,5 +518,368 @@ namespace
         }
       }
     }
+  }
+
+  // The sizes of the field by quality level: 48 tiles a side is no power of two.
+  constexpr std::uint32_t kSizes[] = {256U, 384U, 512U};
+
+  TEST(
+    LightFieldPlan,
+    EverySizeFindsATileWhereItLeftIt
+  )
+  {
+    struct Place
+    {
+      std::int32_t x = 0;
+      std::int32_t z = 0;
+      [[nodiscard]] bool operator==(const Place&) const = default;
+    };
+    for (const std::uint32_t cells : kSizes) {
+      SCOPED_TRACE(cells);
+      const auto tiles = static_cast<std::int32_t>(cells / kFieldTileCells);
+      const std::size_t count = static_cast<std::size_t>(tiles) * tiles;
+      // where the window's first tile is; the last ones lie far off any map
+      const Place path[] = {
+        {0, 0},
+        {-1, 2},
+        {-5, -3},
+        {-tiles, 1},
+        {-tiles - 1, -2 * tiles - 1},
+        {3, -7},
+        {2, -7},
+        {99999, -100000},
+        {100001, -99997},
+        {100001 - tiles, -99997}
+      };
+      FieldPlanInput in = Still();
+      in.window = {0.0f, 0.0f, 0.5f, cells};
+      in.lean = kFieldLeanTiles;
+      FieldPlan plan;
+      std::vector<Place> memory(count * 2U); // whose sun each place of the memory holds
+      for (std::size_t step = 0; step < std::size(path); ++step) {
+        SCOPED_TRACE(step);
+        const Place at = path[step];
+        in.window.originX = static_cast<float>(at.x) * 4.0f;
+        in.window.originZ = static_cast<float>(at.z) * 4.0f;
+        ++in.frame;
+        const std::uint32_t groups = plan.Make(in);
+        ASSERT_LT(plan.HomeX(), cells);
+        ASSERT_LT(plan.HomeZ(), cells);
+        std::vector<int> seen(count * kFieldLayers, 0);
+        std::size_t marched = 0;
+        for (std::uint32_t group = 0; group < groups; ++group) {
+          const Item item = Read(plan, group);
+          ASSERT_LT(item.x, cells / kFieldTileCells);
+          ASSERT_LT(item.z, cells / kFieldTileCells);
+          ASSERT_LT(item.layer, kFieldLayers);
+          ++seen[(static_cast<std::size_t>(item.layer) * tiles + item.z) * tiles + item.x];
+          if (item.layer >= 2U) {
+            continue;
+          }
+          // the place as the shader finds it, for the tile's first cell and its last
+          const std::uint32_t homeX = (item.x * 8U + plan.HomeX()) % cells;
+          const std::uint32_t homeZ = (item.z * 8U + plan.HomeZ()) % cells;
+          ASSERT_EQ((item.x * 8U + 7U + plan.HomeX()) % cells, homeX + 7U);
+          ASSERT_EQ((item.z * 8U + 7U + plan.HomeZ()) % cells, homeZ + 7U);
+          Place& held = memory[(static_cast<std::size_t>(item.layer) * tiles + homeZ / 8U) * tiles + homeX / 8U];
+          const Place tile{at.x + static_cast<std::int32_t>(item.x), at.z + static_cast<std::int32_t>(item.z)};
+          if (item.march) {
+            held = tile;
+            ++marched;
+          } else {
+            ASSERT_EQ(held, tile);
+          }
+        }
+        for (std::size_t tile = 0; tile < seen.size(); ++tile) {
+          ASSERT_EQ(seen[tile], tile < count * 2U || step == 0U ? 1 : 0) << "tile " << tile;
+        }
+        std::size_t kept = 0;
+        if (step != 0U) {
+          const std::int32_t alongX = std::max(tiles - std::abs(at.x - path[step - 1U].x), 0);
+          const std::int32_t alongZ = std::max(tiles - std::abs(at.z - path[step - 1U].z), 0);
+          kept = static_cast<std::size_t>(alongX) * alongZ;
+        }
+        EXPECT_EQ(marched, (count - kept) * 2U);
+      }
+    }
+  }
+
+  TEST(
+    LightFieldPlan,
+    EverySizeHasItsBlocks
+  )
+  {
+    for (const std::uint32_t cells : kSizes) {
+      SCOPED_TRACE(cells);
+      const std::uint32_t tiles = cells / kFieldTileCells;
+      FieldPlanInput in = Still();
+      in.window = {-200.0f, 40.0f, 0.5f, cells};
+      in.lean = kFieldLeanLists;
+      // a light in the middle of a tile that reaches none of the next: tiles all over the window, and its last one
+      std::vector<float> lights;
+      std::vector<std::uint32_t> lightOf(static_cast<std::size_t>(tiles) * tiles, ~0U);
+      std::uint32_t placed = 0;
+      for (std::uint32_t index = 0; index < 32U; ++index) {
+        const std::uint32_t x = index == 31U ? tiles - 1U : index * 7U % tiles;
+        const std::uint32_t z = index == 31U ? tiles - 1U : (index * 11U + 3U) % tiles;
+        std::uint32_t& light = lightOf[static_cast<std::size_t>(z) * tiles + x];
+        if (light == ~0U) {
+          light = placed++;
+          AddLight(
+            lights,
+            in.window.originX + static_cast<float>(x) * 4.0f + 2.0f,
+            1.0f,
+            in.window.originZ + static_cast<float>(z) * 4.0f + 2.0f,
+            1.0f
+          );
+        }
+      }
+      in.lights = lights;
+      FieldPlan plan;
+      const std::uint32_t groups = plan.Make(in);
+      ASSERT_EQ(groups, tiles * tiles * kFieldLayers);
+      std::uint32_t lit = 0;
+      for (std::uint32_t group = 0; group < groups; ++group) {
+        const Item item = Read(plan, group);
+        const std::uint32_t light = lightOf[static_cast<std::size_t>(item.z) * tiles + item.x];
+        ASSERT_EQ(item.lit, light != ~0U) << item.x << ", " << item.z;
+        if (!item.lit) {
+          continue;
+        }
+        ++lit;
+        const std::size_t block = (static_cast<std::size_t>(item.z / 4U) * kFieldMaxBlocks + item.x / 4U) * 4U;
+        ASSERT_LE(plan.Words()[block] + plan.Words()[block + 1U], plan.Words().size());
+        const auto list = plan.Words().subspan(plan.Words()[block], plan.Words()[block + 1U]);
+        ASSERT_TRUE(std::ranges::any_of(list, [&](const std::uint32_t entry) {
+          return (entry & 0xFFFFU) == light;
+        }));
+      }
+      EXPECT_EQ(lit, placed * kFieldLayers);
+    }
+  }
+
+  TEST(
+    LightFieldPlan,
+    TwoViewsKeepWhatIsRoundEachUpToDate
+  )
+  {
+    const std::vector<std::uint32_t> flat((static_cast<std::size_t>(kSamples) * kSamples + 1U) / 2U, 0U);
+    HeightBounds bounds;
+    bounds.Build(flat, kSamples, kSamples);
+    std::vector<float> lights;
+    AddLight(lights, 128.0f, 2.0f, 128.0f, 900.0f); // everything
+    const std::vector<float> caster{
+      100.0f, 0.0f, 100.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f
+    };
+    const FieldView views[2] = {Camera(100.0f, 40.0f, 80.0f, 1.2f), Camera(170.0f, 40.0f, 130.0f, 1.2f)};
+    // how far the second view's window lies from the first's: none, a part of it, all of it
+    for (const float apart : {0.0f, 64.0f, 128.0f}) {
+      SCOPED_TRACE(apart);
+      FieldPlanInput in = Still();
+      in.lights = lights;
+      in.casters = caster;
+      in.shadows = true;
+      in.heights = &bounds;
+      in.lean = kFieldLeanView;
+      const FieldWindow windows[2] = {{64.0f, 64.0f, 1.0f, kCells}, {64.0f + apart, 64.0f, 1.0f, kCells}};
+      FieldPlan plan;
+      std::size_t shared = 0;
+      for (int frame = 0; frame < 6; ++frame) {
+        SCOPED_TRACE(frame);
+        // the tiles of the first view that tested their lights, in its run or in the other view's
+        std::vector<bool> tested(kAllGroups, false);
+        FieldTileRows first{};
+        for (int number = 0; number < 2; ++number) {
+          in.window = windows[number];
+          in.view = &views[number];
+          ++in.frame;
+          const FieldTileRows shown = FieldTilesInView(views[number], in.window, 0.0f, 1.0f);
+          const FieldTileRows wide = FieldTilesInView(views[number], in.window, 0.0f, 1.0f + kFieldViewMargin);
+          first = number == 0 ? wide : first;
+          std::vector<bool> ran(kAllGroups, false);
+          const std::uint32_t groups = plan.Make(in);
+          for (std::uint32_t group = 0; group < groups; ++group) {
+            const Item item = Read(plan, group);
+            const std::size_t at = static_cast<std::size_t>(item.layer * kTiles + item.z) * kTiles + item.x;
+            ran[at] = true;
+            const float x = in.window.originX + static_cast<float>(item.x) * 8.0f;
+            const std::int64_t inFirst = std::lround((x - windows[0].originX) / 8.0f);
+            if (item.turn && inFirst >= 0 && inFirst < static_cast<std::int64_t>(kTiles)) {
+              const std::size_t tile = static_cast<std::size_t>(item.layer * kTiles + item.z) * kTiles;
+              tested[tile + static_cast<std::size_t>(inFirst)] = true;
+            }
+            // a tile of both windows keeps its shadow whatever the other view shows
+            if (frame > 0 && x >= windows[1].originX && x < windows[0].originX + static_cast<float>(kCells)) {
+              EXPECT_TRUE(item.known) << item.x << ", " << item.z << ", layer " << item.layer;
+              ++shared;
+            }
+          }
+          for (std::size_t at = 0; at < ran.size(); ++at) {
+            const std::uint64_t column = std::uint64_t{1} << (at % kTiles);
+            const std::size_t row = at / kTiles % kTiles;
+            // each window moved since the last run, so all of what is round the view ran
+            if ((shown[row] & column) != 0U || (apart > 0.0f && (wide[row] & column) != 0U)) {
+              EXPECT_TRUE(ran[at]) << "view " << number << ", tile " << at;
+            }
+          }
+        }
+        for (std::size_t at = 0; at < tested.size(); ++at) {
+          if ((first[at / kTiles % kTiles] >> (at % kTiles) & 1U) != 0U) {
+            EXPECT_TRUE(tested[at]) << "tile " << at << " of the first view never has its turn";
+          }
+        }
+      }
+      EXPECT_EQ(shared != 0U, apart < 128.0f);
+    }
+  }
+
+  TEST(
+    LightFieldPlan,
+    ALowCameraThatPansAndTurnsReadsNothingOld
+  )
+  {
+    constexpr std::uint32_t kWide = 256U;
+    constexpr std::uint32_t kWideTiles = kWide / kFieldTileCells;
+    constexpr std::size_t kWideGroups = static_cast<std::size_t>(kWideTiles) * kWideTiles * kFieldLayers;
+    const std::vector<std::uint32_t> words = Hills();
+    HeightBounds bounds;
+    bounds.Build(words, kSamples, kSamples);
+    struct Held // by a tile of the atlas: whose values, of which frame
+    {
+      std::int32_t x = 0;
+      std::int32_t z = 0;
+      int frame = -1;
+      bool dark = false;
+    };
+    std::vector<Held> atlas(kWideGroups);
+    std::vector<Held> suns(static_cast<std::size_t>(kWideTiles) * kWideTiles * 2U);
+    std::mt19937 random(31U);
+    std::uniform_real_distribution<float> share(0.0f, 1.0f);
+    std::vector<std::array<float, 4>> sources;
+    for (int light = 0; light < 24; ++light) {
+      const float x = 20.0f + 216.0f * share(random);
+      const float z = 20.0f + 216.0f * share(random);
+      sources.push_back({x, Ground(words, x, z) + 12.0f * share(random), z, 3.0f + 12.0f * share(random)});
+    }
+    FieldPlanInput in = Still();
+    in.heights = &bounds;
+    in.lean = kFieldLeanView;
+    FieldPlan plan;
+    std::size_t ran = 0;
+    std::size_t kept = 0;
+    int changed = 0;
+    int sunChanged = 0;
+    for (int frame = 0; frame < 60; ++frame) {
+      SCOPED_TRACE(frame);
+      const auto now = static_cast<float>(frame);
+      // round the map, turning a little faster, with a jump to its other side
+      const float round = 0.07f * now + (frame >= 20 ? 3.0f : 0.0f);
+      const float yaw = 0.11f * now;
+      const float pitch = 0.32f + 0.08f * std::sin(now * 0.2f);
+      const float x = 128.0f + 60.0f * std::cos(round);
+      const float z = 128.0f + 60.0f * std::sin(round);
+      const float y = 72.0f;
+      const FieldView view = Camera(x, y, z, pitch, yaw);
+      std::vector<float> lights; // they drift, and some are out for a while
+      for (std::size_t light = 0; light < sources.size(); ++light) {
+        if ((static_cast<std::size_t>(frame) / 7U + light) % 3U != 0U) {
+          const std::array<float, 4>& source = sources[light];
+          AddLight(lights, source[0] + 0.4f * now, source[1], source[2], source[3]);
+        }
+      }
+      in.lights = lights;
+      in.view = &view;
+      in.window = {
+        std::floor((x + 80.0f * std::sin(yaw) - 128.0f) / 8.0f) * 8.0f,
+        std::floor((z + 80.0f * std::cos(yaw) - 128.0f) / 8.0f) * 8.0f,
+        1.0f,
+        kWide
+      };
+      const float span = static_cast<float>(kWide);
+      const float left = in.window.originX;
+      const float top = in.window.originZ;
+      in.viewLow = bounds.Over(left, top, left + span, top + span).low;
+      in.sun = frame == 0 || frame == 30 ? SunWork::March : SunWork::Keep;
+      in.groundChanged = frame == 45;
+      changed = frame == 30 || frame == 45 ? frame : changed;
+      sunChanged = frame == 30 ? frame : sunChanged;
+      ++in.frame;
+      const std::uint32_t groups = plan.Make(in);
+      ran += groups;
+      const auto firstX = static_cast<std::int32_t>(std::lround(left / 8.0f));
+      const auto firstZ = static_cast<std::int32_t>(std::lround(top / 8.0f));
+      for (std::uint32_t group = 0; group < groups; ++group) {
+        const Item item = Read(plan, group);
+        const Held tile{
+          firstX + static_cast<std::int32_t>(item.x), firstZ + static_cast<std::int32_t>(item.z), frame, !item.lit
+        };
+        atlas[static_cast<std::size_t>(item.layer * kWideTiles + item.z) * kWideTiles + item.x] = tile;
+        if (item.layer < 2U) {
+          const std::uint32_t homeX = (item.x * 8U + plan.HomeX()) % kWide / 8U;
+          const std::uint32_t homeZ = (item.z * 8U + plan.HomeZ()) % kWide / 8U;
+          Held& sun = suns[static_cast<std::size_t>(item.layer * kWideTiles + homeZ) * kWideTiles + homeX];
+          if (item.march) {
+            sun = tile;
+          }
+          ASSERT_TRUE(sun.x == tile.x && sun.z == tile.z && sun.frame >= sunChanged) << "the sun of another tile";
+        }
+      }
+
+      // the tiles that points of the view read, half a cell to each side of them
+      std::vector<bool> reads(static_cast<std::size_t>(kWideTiles) * kWideTiles, false);
+      for (int point = 0; point < 6000; ++point) {
+        const float u = share(random);
+        const float v = share(random);
+        const float along = share(random) * 330.0f;
+        float at[3];
+        for (int axis = 0; axis < 3; ++axis) {
+          const float upper = std::lerp(view.dir[0][axis], view.dir[1][axis], u);
+          const float lower = std::lerp(view.dir[3][axis], view.dir[2][axis], u);
+          at[axis] = view.pos[0][axis] + std::lerp(upper, lower, v) * along;
+        }
+        if (at[1] < Ground(words, at[0], at[2])) {
+          continue;
+        }
+        for (const float side : {-0.5f, 0.5f}) {
+          for (const float down : {-0.5f, 0.5f}) {
+            const float tileX = std::floor((at[0] + side - left) / 8.0f);
+            const float tileZ = std::floor((at[2] + down - top) / 8.0f);
+            if (std::min(tileX, tileZ) >= 0.0f && std::max(tileX, tileZ) < static_cast<float>(kWideTiles)) {
+              reads[static_cast<std::size_t>(tileZ) * kWideTiles + static_cast<std::size_t>(tileX)] = true;
+            }
+          }
+        }
+      }
+      for (std::uint32_t index = 0; index < reads.size() * kFieldLayers; ++index) {
+        const std::uint32_t tileX = index % kWideTiles;
+        const std::uint32_t tileZ = index / kWideTiles % kWideTiles;
+        const std::uint32_t layer = index / (kWideTiles * kWideTiles);
+        if (!reads[static_cast<std::size_t>(tileZ) * kWideTiles + tileX]) {
+          continue;
+        }
+        const Held& held = atlas[index];
+        ASSERT_GE(held.frame, 0) << "never worked out: " << tileX << ", " << tileZ << ", layer " << layer;
+        if (held.frame != frame) {
+          ++kept;
+          ASSERT_TRUE(held.dark) << "old light in " << tileX << ", " << tileZ << ", layer " << layer;
+          if (layer < 2U) { // the upper layers hold zeroes at any place
+            ASSERT_EQ(held.x, firstX + static_cast<std::int32_t>(tileX));
+            ASSERT_EQ(held.z, firstZ + static_cast<std::int32_t>(tileZ));
+            ASSERT_GE(held.frame, changed) << "old ground or sun";
+          }
+        }
+        for (std::uint32_t cell = 0; held.dark && cell < 64U; cell += 5U) {
+          const float cellX = left + static_cast<float>(tileX * 8U + cell % 8U) + 0.5f;
+          const float cellZ = top + static_cast<float>(tileZ * 8U + cell / 8U) + 0.5f;
+          const float cellY = Ground(words, cellX, cellZ) + kFieldLayerHeights[layer];
+          for (std::size_t light = 0; light < lights.size(); light += 12U) {
+            ASSERT_FALSE(Reaches(&lights[light], cellX, cellY, cellZ))
+              << "no light in " << tileX << ", " << tileZ << ", layer " << layer;
+          }
+        }
+      }
+    }
+    EXPECT_GT(kept, 0U);
+    EXPECT_LT(ran, kWideGroups * 60U / 2U);
   }
 } // namespace

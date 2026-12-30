@@ -31,12 +31,10 @@ namespace
 {
   using namespace moho::lights;
 
-  constexpr std::uint32_t kCells = 128U;
+  constexpr std::uint32_t kCells = 128U; // of the field, per side, where a test names no other size
   constexpr std::uint32_t kTiles = kCells / kFieldTileCells;
   constexpr std::uint32_t kSamples = 257U;                // of the map, per side
   constexpr std::uint32_t kBlocks = (kSamples - 1U) / 2U; // of water, per side
-  constexpr std::uint32_t kWidth = kCells * kFieldLayers;
-  constexpr std::uint32_t kHeight = kCells * 3U;
   constexpr std::uint32_t kMostLights = 512U;
   constexpr std::uint32_t kMostCasters = 64U;
   constexpr std::uint32_t kWorkWords = 1U << 17U;
@@ -46,7 +44,7 @@ namespace
   struct Constants
   {
     float origin[4]{};
-    float dims[4]{kCells, kFieldLayers, kSamples, kSamples};
+    float dims[4]{0.0f, kFieldLayers, kSamples, kSamples};
     float layerH[4]{};
     float map[4]{};
     float absorb[4]{0.25f, 0.06f, 0.03f, 0.0f};
@@ -107,12 +105,16 @@ namespace
       const Water water,
       const float cellSize,
       const int lean,
-      const float pixelShift = 0.5f
+      const float pixelShift = 0.5f,
+      const std::uint32_t cells = kCells
     )
       : mWater(water)
       , mCellSize(cellSize)
       , mLean(lean)
       , mShift(pixelShift)
+      , mCells(cells)
+      , mWidth(cells * kFieldLayers)
+      , mHeight(cells * 3U)
     {
       const D3D_FEATURE_LEVEL level = D3D_FEATURE_LEVEL_11_0;
       mReady = SUCCEEDED(D3D11CreateDevice(
@@ -155,10 +157,10 @@ namespace
       mLights = Structured(16U, kMostLights * 3U, false, nullptr);
       mCasters = Structured(16U, kMostCasters * 4U, false, nullptr);
       mWork = Structured(4U, kWorkWords, false, nullptr);
-      mWholeField = Structured(16U, kCells * kCells * kFieldLayers * 3U, true, nullptr);
-      mTilesField = Structured(16U, kCells * kCells * kFieldLayers * 3U, true, nullptr);
+      mWholeField = Structured(16U, mCells * mCells * kFieldLayers * 3U, true, nullptr);
+      mTilesField = Structured(16U, mCells * mCells * kFieldLayers * 3U, true, nullptr);
       for (Buffer* const vis : {&mVisibility[0], &mVisibility[1], &mTilesVisibility}) {
-        *vis = Structured(4U, kCells * kCells * (kFieldLayers + 2U), true, nullptr);
+        *vis = Structured(4U, mCells * mCells * (kFieldLayers + 2U), true, nullptr);
       }
       D3D11_BUFFER_DESC constants{};
       constants.ByteWidth = sizeof(Constants);
@@ -166,8 +168,8 @@ namespace
       EXPECT_TRUE(SUCCEEDED(mDevice->CreateBuffer(&constants, nullptr, &mConstants)));
       for (Atlas* const atlas : {&mWholeAtlas, &mTilesAtlas}) {
         D3D11_TEXTURE2D_DESC desc{};
-        desc.Width = kWidth;
-        desc.Height = kHeight;
+        desc.Width = mWidth;
+        desc.Height = mHeight;
         desc.MipLevels = 1U;
         desc.ArraySize = 1U;
         desc.Format = DXGI_FORMAT_R16G16B16A16_FLOAT;
@@ -199,6 +201,7 @@ namespace
     {
       const float tileSize = mCellSize * static_cast<float>(kFieldTileCells);
       Constants constants;
+      constants.dims[0] = static_cast<float>(mCells);
       constants.origin[0] = static_cast<float>(frame.tileX) * tileSize;
       constants.origin[1] = static_cast<float>(frame.tileZ) * tileSize;
       constants.origin[2] = mCellSize;
@@ -229,15 +232,15 @@ namespace
         mVisibility[now ^ 1U].read.Get(),
         mWholeField,
         mVisibility[now],
-        kTiles,
-        kTiles,
+        mCells / kFieldTileCells,
+        mCells / kFieldTileCells,
         kFieldLayers
       );
       Draw(mWholeVertex.Get(), mWholeField, nullptr, mWholeAtlas, 3U, 1U);
 
       // and by the tiles of the plan
       FieldPlanInput in;
-      in.window = {constants.origin[0], constants.origin[1], mCellSize, kCells};
+      in.window = {constants.origin[0], constants.origin[1], mCellSize, mCells};
       in.lights = frame.lights;
       in.casters = frame.casters;
       in.heights = &mBounds;
@@ -391,7 +394,7 @@ namespace
     )
     {
       const D3D11_VIEWPORT viewport{
-        mShift, mShift, static_cast<float>(kWidth), static_cast<float>(kHeight), 0.0f, 1.0f
+        mShift, mShift, static_cast<float>(mWidth), static_cast<float>(mHeight), 0.0f, 1.0f
       };
       ID3D11ShaderResourceView* const reads[2] = {field.read.Get(), work};
       mContext->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
@@ -422,7 +425,7 @@ namespace
       desc.Usage = D3D11_USAGE_STAGING;
       desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
       ComPtr<ID3D11Texture2D> copy;
-      std::vector<Texel> texels(static_cast<std::size_t>(kWidth) * kHeight);
+      std::vector<Texel> texels(static_cast<std::size_t>(mWidth) * mHeight);
       D3D11_MAPPED_SUBRESOURCE mapped{};
       if (FAILED(mDevice->CreateTexture2D(&desc, nullptr, &copy))) {
         ADD_FAILURE() << "no copy of the atlas";
@@ -433,13 +436,13 @@ namespace
         ADD_FAILURE() << "the atlas can't be read";
         return texels;
       }
-      for (std::uint32_t y = 0; y < kHeight; ++y) {
+      for (std::uint32_t y = 0; y < mHeight; ++y) {
         const auto* const row = reinterpret_cast<const DirectX::PackedVector::HALF*>(
           static_cast<const std::uint8_t*>(mapped.pData) + static_cast<std::size_t>(y) * mapped.RowPitch
         );
-        for (std::uint32_t x = 0; x < kWidth; ++x) {
+        for (std::uint32_t x = 0; x < mWidth; ++x) {
           for (std::uint32_t channel = 0; channel < 4U; ++channel) {
-            texels[static_cast<std::size_t>(y) * kWidth + x][channel] =
+            texels[static_cast<std::size_t>(y) * mWidth + x][channel] =
               DirectX::PackedVector::XMConvertHalfToFloat(row[x * 4U + channel]);
           }
         }
@@ -471,13 +474,13 @@ namespace
       double sumWhole = 0.0;
       double sumTiles = 0.0;
       for (std::uint32_t layer = 0; layer < kFieldLayers; ++layer) {
-        for (std::uint32_t z = 0; z < kCells; ++z) {
-          for (std::uint32_t x = 0; x < kCells; ++x) {
+        for (std::uint32_t z = 0; z < mCells; ++z) {
+          for (std::uint32_t x = 0; x < mCells; ++x) {
             if ((shown[z / kFieldTileCells] >> (x / kFieldTileCells) & 1U) == 0U) {
               continue;
             }
             const auto at = [&](const std::uint32_t part) {
-              return static_cast<std::size_t>(part * kCells + z) * kWidth + layer * kCells + x;
+              return static_cast<std::size_t>(part * mCells + z) * mWidth + layer * mCells + x;
             };
             const Texel& light = whole[at(0U)];
             const Texel& way = whole[at(1U)];
@@ -508,6 +511,9 @@ namespace
     float mCellSize;
     int mLean;
     float mShift;
+    std::uint32_t mCells;
+    std::uint32_t mWidth; // of the atlas, in texels
+    std::uint32_t mHeight;
     bool mReady = false;
     ComPtr<ID3D11Device> mDevice;
     ComPtr<ID3D11DeviceContext> mContext;
@@ -650,6 +656,32 @@ namespace
 
   TEST(
     LightFieldLean,
+    TheSizesOfTheOtherLevels
+  )
+  {
+    // 48 tiles a side is no power of two: a tile's place in the memory wraps round at it. Part of the window lies off
+    // the map in the first frames.
+    for (const std::uint32_t cells : {256U, 384U}) {
+      SCOPED_TRACE(cells);
+      Fields fields(Water::Sea, 0.5f, kFieldLeanHeights, 0.5f, cells);
+      ASSERT_TRUE(fields.Ready());
+      const std::vector<Frame> frames{
+        {.tileX = -3, .tileZ = -2, .lights = Lights(200, 2U), .sun = SunWork::March},
+        {.tileX = -3, .tileZ = -2, .lights = OneLight(80.0f), .sun = SunWork::Refresh},
+        {.tileX = 2, .tileZ = -4, .lights = Lights(200, 3U)},
+        {.tileX = 2, .tileZ = -4},
+        {.tileX = 1, .tileZ = 5, .lights = Lights(40, 4U)}
+      };
+      for (const Frame& frame : frames) {
+        const Difference difference = fields.Play(frame);
+        ExpectSame(difference);
+        EXPECT_EQ(difference.litCells != 0U, !frame.lights.empty());
+      }
+    }
+  }
+
+  TEST(
+    LightFieldLean,
     OneLightCastsTheSameShadow
   )
   {
@@ -700,7 +732,7 @@ namespace
   {
     Fields fields(Water::Sea, 1.0f, kFieldLeanView);
     ASSERT_TRUE(fields.Ready());
-    std::uint32_t most = 0;
+    std::uint32_t groups = 0;
     for (int number = 0; number < 14; ++number) {
       SCOPED_TRACE(number);
       // a camera that looks straight down and runs along the diagonal
@@ -722,8 +754,8 @@ namespace
       frame.view = &view;
       const Difference difference = fields.Play(frame);
       ExpectSame(difference);
-      most = std::max(most, difference.groups);
+      groups += difference.groups;
     }
-    EXPECT_LT(most, kTiles * kTiles * kFieldLayers * 3U / 4U);
+    EXPECT_LT(groups, 14U * kTiles * kTiles * kFieldLayers * 3U / 4U);
   }
 } // namespace

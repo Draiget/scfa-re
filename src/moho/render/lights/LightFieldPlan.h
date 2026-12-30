@@ -27,9 +27,11 @@ namespace moho::lights
   inline constexpr std::uint32_t kFieldWorkItems = kFieldMaxBlocks * kFieldMaxBlocks * 4U;
   // Heights of the layers over the ground (the first) and over the surface: kLH of the field's HLSL.
   inline constexpr float kFieldLayerHeights[kFieldLayers] = {0.5f, 0.3f, 3.0f, 10.0f, 30.0f};
-  // World units round the view in which tiles are kept up to date, every other frame: the least the window has round
-  // it. What enters the view has a shadow that came to rest, and a mirrored unit beside the view finds its light.
+  // World units round the view in which lit tiles are kept up to date, every other frame: the least the window has
+  // round it. What enters the view has a shadow that came to rest, and a mirrored unit beside the view finds its light.
   inline constexpr float kFieldViewMargin = 24.0f;
+  // The field runs once for each large view of a frame. A shadow outlives this many runs for views that don't show it.
+  inline constexpr std::uint8_t kFieldRunsAway = 3U;
 
   // How much of ren_LightFieldLean a frame does.
   enum FieldLean : int
@@ -140,8 +142,9 @@ namespace moho::lights
       std::int32_t x = 0;
       std::int32_t z = 0;
       bool owned = false;
-      std::uint8_t history = 0; // a bit a layer: its visibility was found in one of the last two frames
-      std::uint8_t sun = 0;     // a bit for each of the two lowest layers: its sun is the present one
+      std::uint8_t history = 0;           // a bit a layer: its visibility was found lately
+      std::uint8_t sun = 0;               // a bit for each of the two lowest layers: its sun is the present one
+      std::uint8_t away = kFieldRunsAway; // how many runs, the last ones, were for views it isn't near
     };
 
     void PutLights(const FieldPlanInput& in);

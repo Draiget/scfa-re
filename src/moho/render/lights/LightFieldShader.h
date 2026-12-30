@@ -510,6 +510,8 @@ void FieldTilesCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint ind
     bool known = ((word >> 15) & 1u) != 0u;
     bool march = ((word >> 16) & 1u) != 0u;
     bool lit = ((word >> 17) & 1u) != 0u;
+    // Every other tile tests its lights in a frame, the rest keep what they found unless their light changed (FieldTestsNow).
+    bool turn = ((word >> 18) & 1u) != 0u;
     uint block = ((place.y >> 2) * 16u + (place.x >> 2)) * 4u;
 
     uint cells = (uint)gDims.x;
@@ -533,12 +535,9 @@ void FieldTilesCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint ind
     uint cellId = (layer * cells + cell.y) * cells + cell.x;
     bool shadows = gMisc.w > 0.5 && lit;
     uint frame = (uint)gMisc.x;
-    uint2 tile = (uint2)((int2)round(tileMin / (8.0 * cs)));
     uint2 home = (cell + (uint2)gHist.xy) % cells;
     uint visAt = (layer * cells + home.y) * cells + home.x;
     uint before = known && shadows ? Vis[visAt] : 0u;
-    // Every other tile tests its lights in a frame, the rest keep what they found unless their light changed (FieldTestsNow).
-    bool turn = ((tile.x + tile.y + layer + frame) & 1u) == 0u;
     if (index == 0)
     {
         sAnyRay = 0;
