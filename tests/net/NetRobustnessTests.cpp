@@ -1837,13 +1837,20 @@ namespace
       game->Pump();
       net_RejoinAccept = before;
     };
-    const CPeerFeatures& back = *game->managers[1]->mPeerFeatures;
+    CPeerFeatures& back = *game->managers[1]->mPeerFeatures;
+    stayed.TakeAwayTotal(0, 7.0f);
+    plays(1);
+    EXPECT_FLOAT_EQ(back.AwayTotal(0, start), 0.0f) << "a game that never went away takes nobody's counts";
+
+    stayed.NoteRejoinStarted(1);
+    back.ExpectAwayTotals();
     plays(1);
     EXPECT_FLOAT_EQ(back.AwayTotal(2, start), 45.0f);
     EXPECT_FLOAT_EQ(game->managers[2]->mPeerFeatures->AwayTotal(2, start), 0.0f) << "only the one who is back hears it";
 
-    // Later reports of the same return send nothing more.
+    // Counted once for each return.
     stayed.TakeAwayTotal(2, 90.0f);
+    stayed.NoteRejoinStarted(1);
     plays(1);
     EXPECT_FLOAT_EQ(back.AwayTotal(2, start), 45.0f);
   }

@@ -648,6 +648,7 @@ void CRejoinFeed::FinishCatchUp()
   mCatchingUp = false;
   mHandoverPending = true;
   mBackAt = std::chrono::steady_clock::now();
+  mManager.mPeerFeatures->ExpectAwayTotals(); // each player's answer to the report below
   ReportStatus();
   scfa::Logf(
     "REJOIN: caught up: recording to beat %d, local client queued to beat %u (cut at %d)",

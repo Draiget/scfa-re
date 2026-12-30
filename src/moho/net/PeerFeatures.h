@@ -307,6 +307,9 @@ namespace moho
     [[nodiscard]] float AwayTotal(int clientIndex, Clock::time_point now) const;
     /// Another player's count for that client, which counts here when it is the longer one.
     void TakeAwayTotal(int clientIndex, float seconds);
+    /// This game plays again on its seat: from now on it takes each player's counts, once. Any other game takes none,
+    /// so no player can use up somebody else's time.
+    void ExpectAwayTotals();
 
     /**
      * Once every player has announced rejoin: tells a launcher that asked (`/rejoinoffer`) who plays on which seat, and
@@ -330,6 +333,7 @@ namespace moho
       SRejoinStatus rejoin;
       Clock::time_point rejoinNoted{};
       Clock::duration awayBefore{}; ///< all earlier absences that ended with a rejoin
+      bool owesAwayTotals{false};   ///< its `RejoinAway` counts, once
       std::optional<Clock::time_point> awaySince;
       bool restarted{false}; ///< came back on a new link in this absence
       SRejoinPublicKey key{};

@@ -35,6 +35,8 @@ namespace
   constexpr std::chrono::seconds kRejoinSilenceSeconds{60};
   // The other stages report every second.
   constexpr std::chrono::seconds kRejoinReportingSilenceSeconds{20};
+  // The longest absence taken from another player's count, which can be any number.
+  constexpr float kLongestAway = 86400.0f;
 
   /// Another player who is still in the game.
   [[nodiscard]] bool IsOtherPlayer(
@@ -369,12 +371,25 @@ void CPeerFeatures::Receive(
     }
     return;
   }
-  if (kind == EPeerMessageKind::RejoinAway) {
+  if (kind == EPeerMessageKind::RejoinAway && index < mPeers.size()) {
+    if (!std::exchange(mPeers[index].owesAwayTotals, false)) {
+      return;
+    }
     constexpr std::size_t kEntryBytes = 1u + sizeof(float);
     for (std::size_t at = 1u; at + kEntryBytes <= size; at += kEntryBytes) {
       float seconds = 0.0f;
       std::memcpy(&seconds, payload + at + 1u, sizeof(seconds));
-      TakeAwayTotal(static_cast<std::uint8_t>(payload[at]), seconds);
+      const int seat = static_cast<std::uint8_t>(payload[at]);
+      TakeAwayTotal(seat, seconds);
+      if (seconds > 0.0f) {
+        scfa::Logf(
+          "REJOIN: client %d has been away for %.0f s in all, says client %d:%s",
+          seat,
+          std::min(seconds, kLongestAway),
+          client.GetIndex(),
+          client.GetNickname().c_str()
+        );
+      }
     }
     return;
   }
@@ -663,20 +678,25 @@ float CPeerFeatures::AwayTotal(
   return std::chrono::duration<float>(total).count();
 }
 
+void CPeerFeatures::ExpectAwayTotals()
+{
+  for (SPeer& peer : mPeers) {
+    peer.owesAwayTotals = true;
+  }
+}
+
 void CPeerFeatures::TakeAwayTotal(
   const int clientIndex,
   const float seconds
 )
 {
-  // No match waits this long; a sender may write any number.
-  constexpr float kLongest = 86400.0f;
   if (clientIndex < 0 || static_cast<std::size_t>(clientIndex) >= mPeers.size() || !(seconds > 0.0f)) {
     return;
   }
   SPeer& peer = mPeers[static_cast<std::size_t>(clientIndex)];
   peer.awayBefore = std::max(
     peer.awayBefore,
-    std::chrono::duration_cast<Clock::duration>(std::chrono::duration<float>(std::min(seconds, kLongest)))
+    std::chrono::duration_cast<Clock::duration>(std::chrono::duration<float>(std::min(seconds, kLongestAway)))
   );
 }
 
