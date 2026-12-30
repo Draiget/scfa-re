@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "ac0afc642a4ca796395b57f7725e57ef5fedbc48",
+  "commit": "c8e1d67dc6f096f58c77943903361f9d4118e294",
   "areas": [
     {
       "name": "Speed",
@@ -1244,6 +1244,8 @@
     "c1bd02a33",
     "79989acf3",
     "b518c4289",
-    "115a273db"
+    "115a273db",
+    "c20a9bb0f",
+    "c8e1d67dc"
   ]
 }
