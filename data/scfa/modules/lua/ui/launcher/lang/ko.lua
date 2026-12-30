@@ -6,6 +6,20 @@ function Ordinal(n)
 end
 
 Strings = {
+    -- Arranging the interface (/scfa/modules/lua/ui/hud)
+    ['Arrange the interface'] = '인터페이스 배치',
+    ['Arrange'] = '배치',
+    ['Drag a part. Pull its corner to change its size.'] = '요소를 끌어 옮기세요. 모서리를 당기면 크기가 바뀝니다.',
+    ['Reset all'] = '모두 초기화',
+    ['Map buttons'] = '지도 버튼',
+    ['Menu'] = '메뉴',
+    ['Commander and idle units'] = '사령관과 유휴 유닛',
+    ['Control groups'] = '부대 지정',
+    ['Construction'] = '건설',
+    ['Unit view'] = '유닛 정보',
+    ['Objectives'] = '목표',
+    ['Touch buttons'] = '터치 버튼',
+    ['Tick and cross'] = '확인과 취소',
     -- The benchmark (/scfa/modules/lua/ui/game/benchmark.lua)
     ['Benchmark'] = '성능 테스트',
     ['Measure the frame rate'] = '프레임 속도 측정',

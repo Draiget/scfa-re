@@ -66,6 +66,41 @@ namespace
     EXPECT_EQ(Str("return logged[3]"), "LAUNCHER: options applied (0 changed)");
   }
 
+  // A button among the options opens something in the options window's place, so changes that wait for Apply come
+  // first.
+  TEST_F(
+    LuaLauncherOptionsLog,
+    AButtonWaitsForTheChangesToBeApplied
+  )
+  {
+    LoadLauncherLang();
+    Run(R"LUA(
+      function noop() end
+      saved = { vsync = 'on', arrange = false }
+      logic = { GetCurrent = function() return saved end }
+      function import(path)
+          if path == '/lua/options/optionsLogic.lua' then return logic end
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+          return setmetatable({}, { __index = function() return noop end })
+      end
+      presses = 0
+      button = { key = 'arrange', type = 'button', default = false, custom = { text = 'Arrange' },
+                 update = function(control, value) if value == 0 then presses = presses + 1 end end }
+    )LUA");
+    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/optionspage.lua") + R"LUA(
+      window = { data = { ui = { items = { button } } }, tab = 'ui', Paint = noop }
+      Model(window)
+      window:Load()
+    )LUA");
+    EXPECT_TRUE(Bool("return window:Press(button)"));
+    EXPECT_EQ(Num("return presses"), 1);
+    Run("window.pending.vsync = 'off'");
+    EXPECT_FALSE(Bool("return window:Press(button)"));
+    Run("window:Revert() window:Defaults()");
+    EXPECT_EQ(Num("return presses"), 1) << "a reset of the options is no press";
+    EXPECT_EQ(Num("return window:Changed()"), 0);
+  }
+
   // The changelog and other players name an option in English, so a player with another language searches for that too.
   TEST_F(
     LuaLauncherOptionsLog,

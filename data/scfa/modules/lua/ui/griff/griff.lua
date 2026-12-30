@@ -16,6 +16,7 @@ local WorldView = import('/lua/ui/game/worldview.lua')
 local CommandMode = import('/lua/ui/game/commandmode.lua')
 local Selection = import('/lua/ui/game/selection.lua')
 local Opened = import('/scfa/modules/lua/ui/griff/opened.lua')
+local Places = import('/scfa/modules/lua/ui/hud/places.lua')
 local Hud = import('/scfa/modules/lua/ui/griff/griffhud.lua')
 local Groups = import('/scfa/modules/lua/ui/griff/griffgroups.lua')
 local Map = import('/scfa/modules/lua/ui/griff/griffmap.lua')
@@ -656,14 +657,17 @@ local function DraftAnchors()
         error('this FAF has no controls.constructionGroup in construction.lua')
     end
     if not construction:IsHidden() then
-        top = construction.Top()
+        -- One that the player put into the upper half (hud/places.lua) is no anchor.
+        local _, at = Opened.OnScreen(construction)
+        top = (not Places.PlaceOf('construction') or at > GetFrame(0).Height() / 2) and at or -1
     end
     local left = -1
     local avatars = import('/lua/ui/game/avatars.lua').controls
     local function Column(control)
         if control and not control:IsHidden() then
-            local at = control.Left()
-            if left < 0 or at < left then
+            local at = Opened.OnScreen(control)
+            local own = Places.PlaceOf('avatars')
+            if (not own or at > GetFrame(0).Width() / 2) and (left < 0 or at < left) then
                 left = at
             end
         end

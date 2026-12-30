@@ -124,6 +124,79 @@ namespace
     }
   }
 
+  // Two boxes that touch in the layout are one plate, whoever they belong to. Once the player gave one of them a place
+  // of its own (hud/places.lua) they are drawn apart: each gets its frame, and the moved one's hangs in it and goes
+  // with it.
+  TEST_F(
+    LuaChrome,
+    APartWithAPlaceOfItsOwnHasItsOwnFrame
+  )
+  {
+    Run(R"(
+      -- Controls with edges; the frames made for them are those with `drawing`.
+      cells = {}
+      local function Control(parent, left, top, right, bottom)
+        local control = { parent = parent }
+        for name, value in { Left = left or 0, Top = top or 0, Right = right or 0, Bottom = bottom or 0, Width = 0, Height = 0,
+            Depth = 1 } do
+          local at = value
+          control[name] = setmetatable({ Set = function(_, to) at = to end }, { __call = function() return at end })
+        end
+        function control:IsHidden() return false end
+        function control:GetAlpha() return 1 end
+        function control:SetAlpha() end
+        function control:GetParent() return self.parent end
+        function control:DisableHitTest() end
+        function control:SetNeedsFrameUpdate() end
+        function control:SetTexture() end
+        function control:Show() end
+        function control:Hide() end
+        function control:Destroy() self.gone = true end
+        return control
+      end
+      function IsDestroyed(control) return control.gone == true end
+      function GetFrame() end
+      screen = Control()
+      local plain = import
+      local drawing = {
+        Palette = function() return {} end, Has = function() return true end, HasShapes = function() return false end,
+        Pad = function() return 0, 0, 0, 0 end, Draw = function() return 'drawn' end,
+      }
+      function import(name)
+        if name == '/lua/maui/group.lua' then return { Group = function() driver = Control() return driver end } end
+        if name == '/lua/maui/bitmap.lua' then
+          return { Bitmap = function(parent) local cell = Control(parent) table.insert(cells, cell) return cell end }
+        end
+        if name == '/scfa/modules/lua/ui/remaster/vector.lua' then return drawing end
+        if name == '/scfa/modules/lua/ui/remaster/backdrop.lua' then return { AddFrame = function() end } end
+        if name == '/scfa/modules/lua/ui/remaster/glasslevel.lua' then return { Version = function() return 1 end } end
+        return plain(name)
+      end
+      function Control_(...) return Control(unpack(arg)) end
+    )");
+    LoadModule("Chrome", SCFA_LAUNCHER_LUA_DIR "/../remaster/chrome.lua");
+    Run(R"(
+      list, abilities = Control_(screen, 0, 0, 100, 50), Control_(screen, 100, 0, 250, 50)
+      for _, control in { list, abilities } do
+        Chrome.Swap(control, '/textures/ui/uef/game/filter-ping-list-panel/panel_brd_m.dds')
+      end
+      function Widths()
+        driver:OnFrame(1)
+        local text = ''
+        for _, cell in cells do
+          if not cell.gone then
+            text = text .. cell.Left() .. '+' .. cell.Width() .. (cell.parent == list and ' in the list' or '') .. ';'
+          end
+        end
+        return text
+      end)");
+    EXPECT_EQ(Str("return Widths()"), "0+250;");
+    Run("Chrome.Follow(list, 'filters')");
+    const std::string apart = Str("return Widths()");
+    EXPECT_NE(apart.find("0+100 in the list;"), std::string::npos) << apart;
+    EXPECT_NE(apart.find("100+150;"), std::string::npos) << apart;
+  }
+
   // Every picture of the game that the look had a texture for finds a drawing: a file of data/scfa/svg, a frame of
   // chrome.lua's Parts or a sign of pingart.lua.
   TEST_F(

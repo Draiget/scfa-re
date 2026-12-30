@@ -17,6 +17,20 @@ function Ordinal(n)
 end
 
 Strings = {
+    -- Arranging the interface (/scfa/modules/lua/ui/hud)
+    ['Arrange the interface'] = 'Uspořádat rozhraní',
+    ['Arrange'] = 'Uspořádat',
+    ['Drag a part. Pull its corner to change its size.'] = 'Přetáhněte část. Tažením za roh změníte velikost.',
+    ['Reset all'] = 'Obnovit vše',
+    ['Map buttons'] = 'Tlačítka mapy',
+    ['Menu'] = 'Nabídka',
+    ['Commander and idle units'] = 'Velitel a nečinné jednotky',
+    ['Control groups'] = 'Kontrolní skupiny',
+    ['Construction'] = 'Stavba',
+    ['Unit view'] = 'Přehled jednotky',
+    ['Objectives'] = 'Cíle',
+    ['Touch buttons'] = 'Dotyková tlačítka',
+    ['Tick and cross'] = 'Fajfka a křížek',
     -- The benchmark (/scfa/modules/lua/ui/game/benchmark.lua)
     ['Benchmark'] = 'Test výkonu',
     ['Measure the frame rate'] = 'Změřit snímkovou frekvenci',

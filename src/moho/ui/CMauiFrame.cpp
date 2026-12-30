@@ -1516,7 +1516,7 @@ void moho::CMauiFrame::DumpControlsUnder(
 )
 {
   for (CMauiControl* control = frame; control != nullptr; control = control->DepthFirstSuccessor(frame)) {
-    if (control->HitTest(x, y)) {
+    if (UI_HitsOnScreen(control, x, y)) {
       control->Dump();
     }
   }

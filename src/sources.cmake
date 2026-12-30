@@ -1116,6 +1116,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiKeptBlocks.cpp
   moho/ui/UiQuietFrames.cpp
   moho/ui/UiRasterCache.cpp
+  moho/ui/UiPlacement.cpp
   moho/ui/UiTransition.cpp
   moho/ui/UiTransitionSpec.cpp
   moho/ui/UiTransitionLua.cpp
