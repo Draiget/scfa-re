@@ -123,6 +123,30 @@ TEST(
 
 TEST(
   HeadDraws,
+  QuadsTakeTheRectangleRoundAllOfThem
+)
+{
+  struct UiQuad
+  {
+    float mX[4], mY[4], mZ;
+  };
+  // the second is turned, so its corners are not the rectangle's
+  const UiQuad quads[3] = {
+    {{100.0f, 420.0f, 420.0f, 100.0f}, {200.0f, 200.0f, 500.0f, 500.0f}, 0.0f},
+    {{700.0f, 800.0f, 700.0f, 600.0f}, {300.0f, 400.0f, 500.0f, 400.0f}, 0.0f},
+    {{-90.0f, -50.0f, -50.0f, -90.0f}, {10.0f, 10.0f, 50.0f, 50.0f}, 0.0f}, // beside the view
+  };
+  EXPECT_TRUE(moho::QuadsCover(kPixels, quads, 0U, kView).Empty());
+  EXPECT_EQ(moho::QuadsCover(kPixels, quads, 1U, kView), Quad(100.0f, 200.0f, 420.0f, 500.0f));
+  EXPECT_EQ(moho::QuadsCover(kPixels, quads, 3U, kView), Quad(100.0f, 200.0f, 800.0f, 500.0f));
+  const UiQuad broken{
+    {100.0f, std::numeric_limits<float>::quiet_NaN(), 420.0f, 100.0f}, {200.0f, 200.0f, 500.0f, 500.0f}, 0.0f
+  };
+  EXPECT_EQ(moho::QuadsCover(kPixels, &broken, 1U, kView), kView);
+}
+
+TEST(
+  HeadDraws,
   EveryDrawMustSayItsPlace
 )
 {

@@ -6465,7 +6465,20 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_HdrBeginClear` on Direct3D 12 and Vulkan, in frames where the interface drew something under the world (the minimap's window in a game). 1: the float frame starts cleared and takes only the rectangle of the head those pictures can cover. 0: the whole head is copied into it, as before. The whole head is copied also when something else than the interface's own pictures was drawn there (text, for one), or with `ren_RenderScale` under 1. The picture is the same",
+   "text": "`ren_HdrBeginClear` on Direct3D 12 and Vulkan, in frames where the interface drew something under the world (the minimap's window in a game). 1: the float frame starts cleared and takes only the rectangle of the head those pictures can cover. 0: the whole head is copied into it, as before. The whole head is copied also when something else than the interface's own pictures was drawn there (without `ren_HdrBeginUi` also a shape or text), or with `ren_RenderScale` under 1. The picture is the same",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_HdrBeginUi"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HdrBeginRect`: the interface's shapes, text and pictures come from a drawing path of their own (`ren_GpuText`), which did not say where on the screen it drew, so a single shape under the world, the minimap's window for one, made the float frame take the whole head. 1: it says so too, and the frame still takes only the rectangle; what it draws into the store of ready-made shapes is known to touch nothing of the head. 0: the whole head, as before. The picture is the same",
    "group": "Light, HDR and colour"
   },
   {

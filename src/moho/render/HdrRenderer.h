@@ -28,6 +28,7 @@ namespace moho
   extern float ren_HdrExposure;
   extern float ren_HdrKnee;
   extern int ren_HdrDebug;
+  extern int ren_HdrBeginUi;
   extern int ren_HdrUiExact;
   extern int ren_HdrAutoExposure;
   extern float ren_HdrAutoKey;

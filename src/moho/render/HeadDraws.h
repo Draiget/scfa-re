@@ -4,7 +4,8 @@
 
 // Added in our engine implementation (ren_HdrBeginRect): where the head was drawn into since its clear, as far as every
 // draw said so. The interface frames under the world view are a picture or two, so the float frame needs only their
-// part of the head (HdrRenderer::BeginView). Header only: tests/render/HeadDrawsTests.cpp.
+// part of the head (HdrRenderer::BeginView). The prim batcher's draws and, with ren_HdrBeginUi, those of
+// MsdfTextGpuRenderer say it. Header only: tests/render/HeadDrawsTests.cpp.
 
 #include <algorithm>
 #include <cmath>
@@ -64,6 +65,33 @@ namespace moho
       view.left + pixel(std::ceil(high[0]) + kRoom, width),
       view.top + pixel(std::ceil(high[1]) + kRoom, height),
     };
+  }
+
+  /** PointsCover of quads that hold their corners as `mX[4]`, `mY[4]` and one `mZ` (MsdfUiQuad); ren_HdrBeginUi. */
+  template <class Quad>
+  [[nodiscard]] ScreenRect QuadsCover(
+    const float* const toClip,
+    const Quad* const quads,
+    const std::size_t count,
+    const ScreenRect& view
+  ) noexcept
+  {
+    struct Corner
+    {
+      float mX, mY, mZ;
+    };
+    ScreenRect rect{};
+    for (std::size_t index = 0; index < count && rect != view; ++index) {
+      const Quad& quad = quads[index];
+      const Corner corners[4] = {
+        {quad.mX[0], quad.mY[0], quad.mZ},
+        {quad.mX[1], quad.mY[1], quad.mZ},
+        {quad.mX[2], quad.mY[2], quad.mZ},
+        {quad.mX[3], quad.mY[3], quad.mZ},
+      };
+      rect = rect.With(PointsCover(toClip, corners, 4U, view));
+    }
+    return rect;
   }
 
   /** Counts the draws after the head's clear against those that said where they are. */

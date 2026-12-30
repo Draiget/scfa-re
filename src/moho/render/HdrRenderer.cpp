@@ -105,6 +105,16 @@ namespace moho
     &ren_HdrBeginRect
   );
 
+  int ren_HdrBeginUi = 1;
+
+  TConVar<int> gTConVar_ren_HdrBeginUi(
+    "ren_HdrBeginUi",
+    "ren_HdrBeginRect: 1 (the default) the interface's shapes, text and pictures drawn under the world say where they "
+    "are too, so with them the float frame still takes only their part of the head; 0 they make it take the whole "
+    "head, as before. The picture is the same.",
+    &ren_HdrBeginUi
+  );
+
   int ren_HdrUiRect = 1;
 
   TConVar<int> gTConVar_ren_HdrUiRect(
