@@ -31,6 +31,7 @@
 #include <vector>
 
 #include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
 #include "moho/app/AppRuntimeTypes.h"
@@ -50,6 +51,7 @@
 #include "moho/net/LauncherLink.h"
 #include "moho/net/NetlinkPeers.h"
 #include "moho/net/Common.h"
+#include "moho/net/NetConVars.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/CWldSessionLoaderImpl.h"
 #include "moho/sim/FafGameVersion.h"
@@ -464,6 +466,7 @@ namespace
   // Stopped before the end by `ONLINE_Shutdown`.
   std::unique_ptr<scfa::online::HostedGame> gHostedGame;
   bool gHostedJoinPending = false;
+  bool gHostedLaunched = false; ///< its server launched the game here
 
   // Issue #802: how other players reach a game hosted here.
   bool net_PortMapping = true;
@@ -542,6 +545,9 @@ namespace
       gHostedGame.reset();
     }
     gHostedJoinPending = false;
+    if (std::exchange(gHostedLaunched, false)) {
+      scfa::diag::LeaveCrashDialogOut(0);
+    }
   }
 #endif
   /// A player-hosted game's lobby key in the games list: this, then the master server's id for it.
@@ -3667,6 +3673,11 @@ namespace
       return;
     }
     if (!gHostedJoinPending) {
+      // From the launch on, also while the map loads, a new window comes in place of the crash dialog.
+      if (const bool launched = s.serverGame && moho::SERVERROOM_Launched(); launched != gHostedLaunched) {
+        gHostedLaunched = launched;
+        scfa::diag::LeaveCrashDialogOut(launched ? gHostedGame->ServerThatGoesOn() : 0);
+      }
       gHostedGame->SetPlaying(s.serverGame && moho::WLD_GetActiveSession() != nullptr);
       return;
     }
@@ -4404,6 +4415,9 @@ namespace
       spec.spareStun = kSpareStunServer;
     }
     spec.meeting = net_ServerPunch;
+    if (moho::net_KeepSimulating != 0) {
+      scfa::online::OutliveThisWindow(spec, s.realInit); // on the files this game is on by now, as the server
+    }
     spec.log = [](const char* const line) {
       LogLine((std::string("hosted game: ") + line).c_str());
     };

@@ -14,6 +14,7 @@
 #include "netlink/PathChoice.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -93,6 +94,17 @@ namespace moho
   // Issue #274, native mode (net_NativeNet, or /nativenet): no ICE adapter; the launcher talks to the game directly and
   // the game links every peer itself (docs/network/LAUNCHER_NATIVE_NETWORK.md).
   [[nodiscard]] bool NATIVENET_Enabled();
+
+  /** What this game's own links are made with, for a program that makes links to the same players. */
+  struct SNativeNetSetup
+  {
+    std::string iceServers;  // JSON as the launcher sent it, credentials included; empty: none
+    std::string bindAddress; // empty: every interface
+    bool forceRelay = false;
+  };
+
+  /** Nothing when this game has no links of its own: a LAN game, or a launcher's adapter runs them. Any thread. */
+  [[nodiscard]] std::optional<SNativeNetSetup> NATIVENET_GetSetup();
 
   // After GameState Idle (CLauncherLink::Connected). Main thread.
   void NATIVENET_Start();

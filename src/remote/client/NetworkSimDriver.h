@@ -349,6 +349,7 @@ namespace scfa::remote::client
       std::vector<std::uint8_t> lua;
     };
     std::deque<SPendingView> mPendingViews;
+    std::optional<std::uint32_t> mNewestView;                     // the beat of the last view taken
     std::map<std::uint32_t, std::vector<std::uint8_t>> mEarlyLua; // a `LuaSync` before its view (the pipeline)
     std::uint64_t mLuaMissing = 0;
     HANDLE mAvailable = nullptr;

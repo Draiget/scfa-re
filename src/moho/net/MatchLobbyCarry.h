@@ -70,6 +70,15 @@ namespace moho
       mHostChoice = on;
     }
 
+    /** The host's game option Crash Protection: every PC simulates in a program of its own, also when nobody is
+     * carried. */
+    void SetHostChoiceOwnPrograms(
+      const bool on
+    ) noexcept
+    {
+      mHostChoiceOwnPrograms = on;
+    }
+
     /// The plan as the lobby's script reads it (`CLobby:GetCarryPlan`): `on`, `active`, `text`, `reason`, `overLinks`
     /// and `players`, by player id: `simulates` with the ids it `carries`, or `carriedBy`.
     [[nodiscard]] LuaPlus::LuaObject PlanToLua(LuaPlus::LuaState* state) const;
@@ -82,6 +91,7 @@ namespace moho
     [[nodiscard]] std::string AddressOf(std::int32_t uid) const;
     [[nodiscard]] bool LinksRelayed() const;
     void RefreshOwnOffer();
+    void TellWithoutProgram();
 
     CMatchLobby& mLobby;
     bool mOff = false; // a game server's lobby
@@ -89,8 +99,14 @@ namespace moho
     std::map<std::int32_t, SCarryOffer> mOffers; // by player, as each one's game told this game
     std::vector<SCarryLobbyPlayer> mPlannedFor;  // the host: what the last plan was made from
     bool mPlannedEnabled = false;
-    bool mHostChoice = false; // the host: the lobby's game option turned the mode on
+    bool mPlannedOwnPrograms = false;
+    bool mHostChoice = false;            // the host: the lobby's game option turned the mode on
+    bool mHostChoiceOwnPrograms = false; // the host: the game option Crash Protection, as net_OwnPrograms
     bool mPlanned = false;
+    /// The host: players whose games can't run the Crash Protection it asked for, since when, and whom it told of.
+    std::vector<std::int32_t> mWithoutProgram;
+    std::chrono::steady_clock::time_point mWithoutProgramSince{};
+    std::vector<std::int32_t> mToldWithoutProgram;
     SCarryPlan mPlan;
     /// Link offers of other PCs' simulating programs that came while this game was still in its lobby: (from,
     /// number and text). The game takes them over at its own launch.

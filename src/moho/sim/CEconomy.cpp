@@ -15,6 +15,7 @@
 #include "scfa/core/reflection/Reflection.h"
 #include "scfa/core/utils/Global.h"
 #include "legacy/containers/Vector.h"
+#include "moho/ai/EEconResourceTypeInfo.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/CArmyStats.h"
 #include "moho/console/CConCommand.h"
@@ -828,8 +829,8 @@ namespace moho
     const EEconResource resource
   ) const noexcept
   {
-    const std::uint64_t* const maxStorageLanes = &mMaxStorage.ENERGY;
-    return static_cast<double>(maxStorageLanes[static_cast<std::uint32_t>(resource)]);
+    // Anything but mass reads energy, as the stored amounts do: a script can name the resource by any number.
+    return static_cast<double>(resource == ECON_MASS ? mMaxStorage.MASS : mMaxStorage.ENERGY);
   }
 } // namespace moho
 

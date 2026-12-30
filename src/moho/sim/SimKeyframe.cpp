@@ -188,10 +188,6 @@ namespace moho
     header.heldSizes.clear();
 #if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     header.laneNumbers = SimBlockLane::FreeNumbers();
-    for (const SimBlockLane::HeldNumber& held : SimBlockLane::HeldNumbers()) {
-      header.heldNumbers.push_back(held.number);
-      header.heldSizes.push_back(held.bytes);
-    }
 #endif
   }
 
@@ -219,6 +215,7 @@ namespace moho
     header.heldNumbers.clear();
     header.heldSizes.clear();
 
+    gSimArchiveHasLaneState.store(header.hasLaneState);
     sRestore = std::make_unique<SSimKeyframeHeader>(std::move(header));
     gSimExactArchive.store(true);
     gSimKeyframeRestoring.store(true);

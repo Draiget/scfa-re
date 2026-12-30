@@ -280,7 +280,9 @@ int LuaTableUnpack(
     return 0;
   }
 
-  const int count = last - index + 1;
+  // The span of two ints: a wrapped count would pass the stack check below and write past the stack.
+  const std::int64_t span = static_cast<std::int64_t>(last) - index + 1;
+  const int count = static_cast<int>(std::min<std::int64_t>(span, std::numeric_limits<int>::max() / 2));
   luaL_checkstack(state, count, "too many results to unpack");
   for (; index <= last; ++index) {
     lua_rawgeti(state, 1, index);

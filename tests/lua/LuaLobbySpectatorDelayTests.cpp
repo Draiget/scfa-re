@@ -122,7 +122,7 @@ namespace
           end
         end
       end
-      return table.getn(globalOpts) == 8
+      return table.getn(globalOpts) == 9
     )"));
     // The minutes are named again for every lobby.
     Run("ScfaSpectatorDelayOption(true) value = globalOpts[OptionAt()].values[2]");

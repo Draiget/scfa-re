@@ -537,10 +537,8 @@ namespace
       std::uint32_t key = 0;
       archive->ReadUInt(&key);
 
-      moho::IdPool pool{};
-      archive->Read(idPoolType, &pool, owner);
-
-      (void)map->insert(fa::map<std::uint32_t, moho::IdPool>::value_type(key, std::move(pool)));
+      // Read in its place, as a copy would lose the room of its sets' words.
+      archive->Read(idPoolType, &(*map)[key], owner);
     }
   }
 

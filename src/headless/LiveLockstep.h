@@ -53,8 +53,11 @@ namespace scfa::headless
     // --live-tunnel address:port (issue #720): this PC's game, which carries the datagrams for the other simulating
     // players over the links its lobby had, in place of links of this program's own.
     std::string tunnel;
+    // --live-own-links: with --live-tunnel this program links to the others as well, and a player's datagrams take that
+    // link once it is up, so the game goes on without this PC's window. A player whose program makes none stays on it.
+    bool ownLinks = false;
     std::string bindAddress;    // --live-bind: host candidates bind here (empty: every interface)
-    std::string iceServersPath; // --live-ice-servers: a JSON list of {urls, username, credential}
+    std::string iceServersPath; // --live-ice-servers: JSON, {urls, username, credential} each, as a launcher sends
     bool forceRelay = false;    // --live-relay: relayed candidates only
     double connectSeconds = 90; // --live-connect-seconds: give up if a link isn't up by then
     std::string ordersPath;     // --orders: the order schedule (tools/netcompare/schedule.py)
@@ -77,6 +80,10 @@ namespace scfa::headless
     // --live-own-seat: with --live-host-listen, this player's own army is served there too. Its player is a game
     // window beside this program, which joins as this player's uid and gives the orders; this program gives none.
     bool ownSeat = false;
+    // --live-window <process id>, --live-window-start <file>: that game window's process and how to start another. This
+    // program outlives a crash of the window and starts a new one (headless/GameWindow.h). 0: it ends with the game.
+    int window = 0;
+    std::string windowStart;
     // --live-wait-players <seconds>: with --live-host-listen, this player says it is ready for the first beat only
     // once the players the match gives it (its own game among them) have loaded, or after this long. 0: at once.
     double waitPlayersSeconds = 0.0;

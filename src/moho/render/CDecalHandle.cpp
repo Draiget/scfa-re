@@ -12,6 +12,7 @@
 #include "moho/misc/InstanceCounter.h"
 #include "moho/misc/StatItem.h"
 #include "moho/misc/Stats.h"
+#include "moho/sim/SimArchiveMode.h"
 
 namespace moho
 {
@@ -117,6 +118,12 @@ namespace moho
     int createdAtTick = 0;
     archive->ReadInt(&createdAtTick);
     mCreatedAtTick = static_cast<std::uint32_t>(createdAtTick);
+
+    // Added in our engine implementation: see MemberSerialize. An older save's decals count as walked over.
+    mWalked = true;
+    if (gSimExactArchive.load(std::memory_order_relaxed) && gSimArchiveHasLaneState.load()) {
+      archive->ReadBool(&mWalked);
+    }
   }
 
   /**
@@ -135,6 +142,10 @@ namespace moho
 
     archive->WriteUInt(mArmyVisibilityFlags);
     archive->WriteInt(static_cast<int>(mCreatedAtTick));
+    // Added in our engine implementation: a decal that no walk has seen counts as new in the loaded game's next one.
+    if (gSimExactArchive.load(std::memory_order_relaxed)) {
+      archive->WriteBool(mWalked);
+    }
   }
 
   scfa::RType* CDecalHandle::GetClass() const
