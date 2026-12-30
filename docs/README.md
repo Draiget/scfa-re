@@ -37,6 +37,7 @@ Folder: [`changelog/`](changelog/). Every release: what is new, changed, faster,
 | Page | File | What it covers |
 |---|---|---|
 | [Changelog](changelog/README.md) | `README.md` | Every release: what is new, changed, faster, fixed and removed, each entry with its commit. <sub>reference</sub> |
+| [What scfa-re changes compared with FAF's game](changelog/COMPARED_WITH_FAF.md) | `COMPARED_WITH_FAF.md` | Everything that differs from FAF's own exe, the biggest changes first, written to be posted as an announcement. <sub>report</sub> |
 
 ## Reference
 
