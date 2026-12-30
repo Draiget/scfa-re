@@ -2785,6 +2785,10 @@ function Launcher:ResumeAfterBattle(kept)
         return
     end
     local ok, why = method(self, unpack(kept.args or {}))
+    -- Built-in launcher pages (Options / ShowPage) never call ShowHome(), so restart the battle from here if idle.
+    if not self.screen and (kept.method == 'Options' or kept.method == 'ShowPage') then
+        self:MaybeStartBattle()
+    end
     -- The page or dialog that asked went with the battle, so nothing else says why it doesn't go on.
     if ok == false and why then
         WARN('LAUNCHER: ' .. kept.method .. ' after the battle: ' .. tostring(why))
