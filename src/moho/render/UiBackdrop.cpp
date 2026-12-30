@@ -96,8 +96,9 @@ namespace moho
 
     // The bloom targets' format (CBloomRenderer::Init).
     constexpr int kTargetFormat = 2;
-    // Horizontal and vertical passes of frame.fx's 7-tap blur on the quarter-size copy: about the design's blur.
-    constexpr int kBlurPasses = 2;
+    // Horizontal and vertical passes of frame.fx's 7-tap blur on the quarter-size copy: gentler than two full passes
+    // so a live battle behind the launcher stays recognizable while floating text softens into the background.
+    constexpr int kBlurPasses = 1;
     // Height of the bands along a cut corner, in pixels.
     constexpr int kCornerStep = 2;
 
@@ -316,8 +317,11 @@ namespace moho
         );
       }
       const scfa::gal::RenderProfileScope profileBlur("GlassBlur");
-      draw(*state.blurProgram, quarter[0], quarter[1], 1.0f / static_cast<float>(width), 0, kBlurOffsets);
-      draw(*state.blurProgram, quarter[1], quarter[0], 0, 1.0f / static_cast<float>(height), kBlurOffsets);
+      // Slightly tighter blur stride (0.55x) keeps terrain, bases and explosions readable behind glass panels
+      // while still softening sharp edges and in-game floating text.
+      constexpr float kBlurScale = 0.55f;
+      draw(*state.blurProgram, quarter[0], quarter[1], kBlurScale / static_cast<float>(width), 0, kBlurOffsets);
+      draw(*state.blurProgram, quarter[1], quarter[0], 0, kBlurScale / static_cast<float>(height), kBlurOffsets);
       return true;
     }
 
