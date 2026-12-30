@@ -49,6 +49,7 @@ namespace moho::lights
   static int ren_DynLightsGain = 100;
   int ren_DynLightsTest = 0;
   int ren_LightsAhead = 1;
+  int ren_LightFieldAhead = 1;
 
   static TConVar<int> gTConVar_ren_DynLights(
     "ren_DynLights",
@@ -74,6 +75,13 @@ namespace moho::lights
     "the main thread draws the shadows; 0 does it on the main thread before the ground is drawn. The picture is the "
     "same.",
     &ren_LightsAhead
+  );
+
+  static TConVar<int> gTConVar_ren_LightFieldAhead(
+    "ren_LightFieldAhead",
+    "Dynamic lights with ren_LightsAhead: 1 (the default) lets the worker go on with the plan of the light field, "
+    "which cells to work out and the lights near each; 0 makes the plan on the main thread. The picture is the same.",
+    &ren_LightFieldAhead
   );
 
   static TConVar<int> gTConVar_ren_DynLightsTest(
@@ -192,6 +200,7 @@ namespace moho::lights
       float mapZ = 0.0f;
       bool cells = false;                             // the cell table and lists too
       const std::vector<Occluder>* casters = nullptr; // of the view drawn last
+      bool planField = false;                         // the light field too, which PrepareField made ready
     };
     FrameWork gWork;
     CUserSideTask gWorkTask;
@@ -251,6 +260,62 @@ namespace moho::lights
 
   namespace
   {
+    // Only the big world view builds a light field: the minimap and the other small views render too, and each would
+    // move the field to its own camera.
+    bool BuildsField(
+      const GeomCamera3& camera
+    )
+    {
+      return camera.viewport.r[3].z * camera.viewport.r[3].w >= 200000.0f;
+    }
+
+    // The map's ground, waters and sun, as the field asks for them.
+    FieldTerrain GroundOfMap()
+    {
+      CWldSession* const session = WLD_GetActiveSession();
+      const STIMap* const map = session != nullptr ? session->GetSTIMap() : nullptr;
+      const CHeightField* const heightField = map != nullptr ? map->GetHeightField() : nullptr;
+      FieldTerrain terrain;
+      if (heightField != nullptr) {
+        terrain.context = heightField;
+        terrain.elevation = [](const void* context, const float x, const float z) {
+          const auto* const field = static_cast<const CHeightField*>(context);
+          const float cx = std::min(std::max(x, 0.0f), static_cast<float>(field->Width() - 1));
+          const float cz = std::min(std::max(z, 0.0f), static_cast<float>(field->Height() - 1));
+          return field->GetElevation(cx, cz);
+        };
+        terrain.sample = [](const void* context, const std::int32_t x, const std::int32_t z) {
+          return static_cast<const CHeightField*>(context)->GetHeightAt(x, z);
+        };
+        terrain.samples = heightField->data;
+        terrain.width = static_cast<std::uint32_t>(heightField->Width());
+        terrain.height = static_cast<std::uint32_t>(heightField->Height());
+        terrain.revision = HeightFieldRevision(heightField);
+        terrain.waterEnabled = map->IsWaterEnabled();
+        terrain.waterElevation = map->GetWaterElevation();
+        // A map with water bodies has a level per water: the field reads the level of each block (the same blocks the
+        // water is drawn from, WaterOfBlock). Without bodies the generation is 0 and the one sea level above stands.
+        terrain.waterGeneration = ren_DynLightsWaterLevels != 0 ? WaterBodiesGeneration(*map) : 0U;
+        if (terrain.waterGeneration != 0U) {
+          terrain.waterContext = map;
+          terrain.waterLevel = [](const void* context, const std::int32_t x, const std::int32_t z) {
+            return WaterOfBlock(*static_cast<const STIMap*>(context), x, z).level;
+          };
+        }
+        if (const IWldTerrainRes* const terrainRes = REN_GetTerrainRes()) {
+          const moho::math::Vector3f sun = terrainRes->GetSunDirection();
+          const float length = std::sqrt(sun.x * sun.x + sun.y * sun.y + sun.z * sun.z);
+          if (length > 0.0001f) {
+            terrain.sunDirection[0] = sun.x / length;
+            terrain.sunDirection[1] = sun.y / length;
+            terrain.sunDirection[2] = sun.z / length;
+            terrain.sunValid = true;
+          }
+        }
+      }
+      return terrain;
+    }
+
     // The pool of the frame, strongest first.
     void CollectLights()
     {
@@ -319,17 +384,26 @@ namespace moho::lights
 
   void StartFrame(
     const int tick,
-    const float frameAlpha
+    const float frameAlpha,
+    const GeomCamera3& camera
   )
   {
     gFrameStarted = ren_LightsAhead != 0 && ren_DynLights != model::kOff && PrepareFrame(tick, frameAlpha);
     if (gFrameStarted) {
+      if (ren_LightFieldAhead != 0 && BuildsField(camera)) {
+        // Whether there are lights isn't known yet, so only a field that runs without them can be prepared.
+        const FieldTerrain ground = GroundOfMap();
+        gWork.planField = FieldRunsWithoutLights(ground) && PrepareField(camera, ground);
+      }
       // Nothing writes what it reads until then: the pool changes with the effects of a beat, the beams above and the
       // meshes of a view, the casters with those meshes, and each of them asks Collector, which waits for the worker.
       // No army or vision grid is exchanged while a view is drawn.
       CUserWorkerPool::Get().Start(gWorkTask, [](void*) {
         CollectLights();
         LayOutLights();
+        if (gWork.planField) {
+          PlanField(gFrameImage);
+        }
       }, nullptr);
     }
   }
@@ -538,51 +612,13 @@ namespace moho::lights
     SetCameraPosition(eye.x, eye.y, eye.z);
 
     // The irradiance field (docs/graphics/LIGHTING_V2.md): lit once for the view; the shaders fall back to the grid
-    // when it is off or has no lights. Only the big world view builds it: the minimap and the other small views render
-    // too, and each would move the field to its own camera.
-    if (camera.viewport.r[3].z * camera.viewport.r[3].w >= 200000.0f) {
-      CWldSession* const session = WLD_GetActiveSession();
-      const STIMap* const map = session != nullptr ? session->GetSTIMap() : nullptr;
-      const CHeightField* const heightField = map != nullptr ? map->GetHeightField() : nullptr;
-      FieldTerrain terrain;
-      if (heightField != nullptr) {
-        terrain.context = heightField;
-        terrain.elevation = [](const void* context, const float x, const float z) {
-          const auto* const field = static_cast<const CHeightField*>(context);
-          const float cx = std::min(std::max(x, 0.0f), static_cast<float>(field->Width() - 1));
-          const float cz = std::min(std::max(z, 0.0f), static_cast<float>(field->Height() - 1));
-          return field->GetElevation(cx, cz);
-        };
-        terrain.sample = [](const void* context, const std::int32_t x, const std::int32_t z) {
-          return static_cast<const CHeightField*>(context)->GetHeightAt(x, z);
-        };
-        terrain.samples = heightField->data;
-        terrain.width = static_cast<std::uint32_t>(heightField->Width());
-        terrain.height = static_cast<std::uint32_t>(heightField->Height());
-        terrain.revision = HeightFieldRevision(heightField);
-        terrain.waterEnabled = map->IsWaterEnabled();
-        terrain.waterElevation = map->GetWaterElevation();
-        // A map with water bodies has a level per water: the field reads the level of each block (the same blocks the
-        // water is drawn from, WaterOfBlock). Without bodies the generation is 0 and the one sea level above stands.
-        terrain.waterGeneration = ren_DynLightsWaterLevels != 0 ? WaterBodiesGeneration(*map) : 0U;
-        if (terrain.waterGeneration != 0U) {
-          terrain.waterContext = map;
-          terrain.waterLevel = [](const void* context, const std::int32_t x, const std::int32_t z) {
-            return WaterOfBlock(*static_cast<const STIMap*>(context), x, z).level;
-          };
-        }
-        if (const IWldTerrainRes* const terrainRes = REN_GetTerrainRes()) {
-          const moho::math::Vector3f sun = terrainRes->GetSunDirection();
-          const float length = std::sqrt(sun.x * sun.x + sun.y * sun.y + sun.z * sun.z);
-          if (length > 0.0001f) {
-            terrain.sunDirection[0] = sun.x / length;
-            terrain.sunDirection[1] = sun.y / length;
-            terrain.sunDirection[2] = sun.z / length;
-            terrain.sunValid = true;
-          }
-        }
+    // when it is off or has no lights.
+    if (BuildsField(camera)) {
+      if (std::exchange(gWork.planField, false) && FieldPrepared()) {
+        (void)RunField(gFrameImage);
+      } else {
+        (void)UpdateField(camera, gFrameImage, GroundOfMap());
       }
-      (void)UpdateField(camera, gFrameImage, terrain);
       BindField(CurrentField());
       gFieldBound = CurrentField().valid;
     } else {

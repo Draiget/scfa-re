@@ -81,9 +81,12 @@ namespace moho::lights
   // so the light sits where the beam is drawn). Called by BeginFrame.
   void FeedBeamsForFrame(int tick, float frameAlpha);
 
-  // Added in our engine implementation (ren_LightsAhead): lets a worker begin what BeginFrame does for the same clock.
-  // Called early in a view that will call BeginFrame.
-  void StartFrame(int tick, float frameAlpha);
+  // 1 (the default): with ren_LightsAhead the plan of the light field too.
+  extern int ren_LightFieldAhead;
+
+  // Added in our engine implementation (ren_LightsAhead): lets a worker begin what BeginFrame does for the same clock,
+  // and SetView for the same camera. Called early in a view that will call both.
+  void StartFrame(int tick, float frameAlpha, const GeomCamera3& camera);
 
   // Waits for the worker StartFrame gave work to, if it did: before anything else touches the pool, the casters or the
   // lights of the frame.

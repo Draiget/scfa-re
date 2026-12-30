@@ -97,8 +97,25 @@ namespace moho::lights
   };
 
   // Fits the field to the camera's view of the ground, uploads the lights of `image` and runs the compute and the copy
-  // into the atlas.
+  // into the atlas: the three steps below.
   bool UpdateField(const GeomCamera3& camera, const LightGridImage& image, const FieldTerrain& terrain);
+
+  // Whether the field runs whatever the lights are: it carries the sun's shadow.
+  [[nodiscard]] bool FieldRunsWithoutLights(const FieldTerrain& terrain);
+
+  // The window of the view and the ground in it, and all the field needs of the device before it knows the lights;
+  // false: no field this frame. The field of the frame before stays the current one until RunField.
+  bool PrepareField(const GeomCamera3& camera, const FieldTerrain& terrain);
+
+  // Which cells the lights of `image` need worked out. Touches no device, so a worker may do it: between PrepareField
+  // and RunField this is the only one to use the field's state.
+  void PlanField(const LightGridImage& image);
+
+  // Whether a field is prepared and hasn't run.
+  [[nodiscard]] bool FieldPrepared();
+
+  // Uploads the lights and the plan and runs them; the field is the current one from here on. False: there is none.
+  bool RunField(const LightGridImage& image);
 
   // A view without a field of its own is drawn and may read any part of this one: for some frames the field is worked
   // out outside its own view as well (ren_LightFieldLean 4).

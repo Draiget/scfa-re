@@ -1953,7 +1953,7 @@ void moho::WRenViewport::RenderWorldView(
   const moho::lights::FrameWorkScope lightsScope;
   if (worldView->mTerrain) {
     const scfa::gal::RenderProfileScope profileLights("LightsStart");
-    moho::lights::StartFrame(moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds());
+    moho::lights::StartFrame(moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), *unjitteredCamera);
   }
 
   // Render the atmosphere/cloud sky dome for this world view before the terrain

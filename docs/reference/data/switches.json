@@ -4803,6 +4803,19 @@
   },
   {
    "names": [
+    "ren_LightFieldAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_LightsAhead`, the worker that chose the lights goes on with the plan of the light field (`ren_LightFieldLean`): which tiles the frame works out, and the lights and shadow casters near each. The main thread fits the field to the view and uploads changed heights before it gives the work away, and uploads the lights and the plan and starts the passes after it. The field is the same. Only while the field also carries the sun's shadow (`ren_DynLightsSunShadows`), as it then runs whether there are lights or not. 0 makes the plan on the main thread",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_DynLightsShadows",
     "ren_DynLightsFieldShadows",
     "ren_DynLightsSunShadows"

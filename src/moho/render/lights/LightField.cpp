@@ -9,6 +9,7 @@
 #include <cstring>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "scfa/core/utils/Logging.h"
@@ -134,8 +135,33 @@ namespace moho::lights
       bool levelsFailed = false;
     };
 
+    // A frame between its three steps: PrepareField, which knows the view, the ground and the device; PlanField, which
+    // has the lights and touches neither; and RunField. A step reads what the ones before it filled.
+    struct Preparation
+    {
+      bool ready = false; // PrepareField ran and RunField has not yet
+      FieldTerrain terrain;
+      FieldView view;
+      bool viewOnly = false; // no other view reads the field
+      bool sunShadows = false;
+      bool casterShadows = false;
+      bool levelsOn = false;
+      bool newHeights = false;
+      int lean = 0;
+      std::uint32_t cells = 0U;
+      float cellSize = 0.0f;
+      float originX = 0.0f;
+      float originZ = 0.0f;
+      // PlanField's
+      std::uint32_t lightCount = 0U;
+      std::uint32_t casterCount = 0U;
+      std::uint32_t groups = 0U; // to run; 0 when the atlas holds all of it already
+      FieldConstants constants{};
+    };
+
     struct State
     {
+      Preparation next;
       FieldFrame frame;
       FieldStats stats;
       std::shared_ptr<GpuBuffer> lightBuffer;
@@ -420,21 +446,46 @@ namespace moho::lights
     }
   } // namespace
 
+  bool FieldRunsWithoutLights(
+    const FieldTerrain& terrain
+  )
+  {
+    return ren_DynLightsMode == 1 && ren_DynLightsSunShadows != 0 && shadowfilter::ren_ShadowHills != 0 &&
+      terrain.sunValid;
+  }
+
   bool UpdateField(
     const GeomCamera3& camera,
     const LightGridImage& image,
     const FieldTerrain& terrain
   )
   {
+    if (ren_DynLightsMode != 1 || (image.lightCount == 0 && !FieldRunsWithoutLights(terrain))) {
+      State& s = GetState();
+      s.next.ready = false;
+      s.frame.params2[0] = 0.0f;
+      s.frame.valid = false;
+      s.historyValid = false; // the visibility buffers go stale while the field is not run
+      return false;
+    }
+    if (PrepareField(camera, terrain)) {
+      PlanField(image);
+    }
+    return RunField(image);
+  }
+
+  bool PrepareField(
+    const GeomCamera3& camera,
+    const FieldTerrain& terrain
+  )
+  {
     State& s = GetState();
-    s.frame.params2[0] = 0.0f;
-    s.frame.valid = false;
-    const bool sunShadows = ren_DynLightsSunShadows != 0 && shadowfilter::ren_ShadowHills != 0;
-    // no light: the field still carries the sun's shadow
-    const bool sunOnly = image.lightCount == 0 && sunShadows && terrain.sunValid;
+    if (std::exchange(s.next.ready, false)) {
+      s.historyValid = false; // planned and never run: the plan takes tiles for written that aren't
+    }
     if (
-      ren_DynLightsMode != 1 || (image.lightCount == 0 && !sunOnly) || terrain.context == nullptr ||
-      terrain.elevation == nullptr || terrain.sample == nullptr || terrain.width < 2U || terrain.height < 2U
+      terrain.context == nullptr || terrain.elevation == nullptr || terrain.sample == nullptr || terrain.width < 2U ||
+      terrain.height < 2U
     ) {
       s.historyValid = false; // the visibility buffers go stale while the field is not run
       return false;
@@ -608,23 +659,49 @@ namespace moho::lights
       );
     }
 
+    Preparation& next = s.next;
+    next.terrain = terrain;
+    next.sunShadows = ren_DynLightsSunShadows != 0 && shadowfilter::ren_ShadowHills != 0;
+    next.casterShadows = ren_DynLightsFieldShadows != 0;
+    next.levelsOn = !s.levelWords.empty() && ensureLevelsProgram();
+    next.newHeights = newHeights;
+    next.lean = std::min(ren_LightFieldLean, static_cast<int>(kFieldLeanView));
+    next.cells = kCells;
+    next.cellSize = cellSize;
+    next.originX = originX;
+    next.originZ = originZ;
+    if (s.lean) {
+      next.view = CornerRays(camera);
+      next.viewOnly = s.otherViews <= 0; // another view that reads this field may show any of it
+      s.otherViews = std::max(s.otherViews - 1, 0);
+    }
+    next.ready = true;
+    return true;
+  }
+
+  void PlanField(
+    const LightGridImage& image
+  )
+  {
+    State& s = GetState();
+    Preparation& next = s.next;
+    if (!next.ready) {
+      return;
+    }
+    const FieldTerrain& terrain = next.terrain;
+    const bool levelsOn = next.levelsOn;
+    const std::uint32_t kCells = next.cells;
+    const float cellSize = next.cellSize;
+    const float originX = next.originX;
+    const float originZ = next.originZ;
+
     const std::uint32_t lightCount =
       std::min<std::uint32_t>(image.lightCount, static_cast<std::uint32_t>(kMaxGridLights));
-    if (lightCount > 0U) {
-      device->UpdateGpuBuffer(
-        *s.lightBuffer, 0U, lightCount * static_cast<std::uint32_t>(kTexelsPerLight), image.data.data()
-      );
-    }
-
     // the casters of the frame (the box of each unit and building in view)
-    const std::uint32_t casterCount = ren_DynLightsFieldShadows != 0
-      ? std::min<std::uint32_t>(image.occluderCount, static_cast<std::uint32_t>(kMaxOccluders))
-      : 0U;
-    if (casterCount > 0U) {
-      device->UpdateGpuBuffer(
-        *s.casterBuffer, 0U, casterCount * static_cast<std::uint32_t>(kOccluderTexels), image.occluders.data()
-      );
-    }
+    const std::uint32_t casterCount =
+      next.casterShadows ? std::min<std::uint32_t>(image.occluderCount, static_cast<std::uint32_t>(kMaxOccluders)) : 0U;
+    next.lightCount = lightCount;
+    next.casterCount = casterCount;
     // the visibility history: the window moves in whole thread groups, so a cell of this frame is a cell of the last
     // frame (shifted)
     const bool sameScale = s.historyValid && cellSize == s.lastCellSize;
@@ -643,7 +720,8 @@ namespace moho::lights
     } else if (s.settling > 0) {
       --s.settling;
     }
-    FieldConstants constants{};
+    FieldConstants& constants = next.constants;
+    constants = {};
     constants.misc[1] = static_cast<float>(casterCount);
     constants.misc[2] = s.settling > 0 ? kFieldFramesMoving : kFieldFramesStill;
     constants.misc[3] = casterCount > 0U ? 1.0f : 0.0f;
@@ -658,7 +736,6 @@ namespace moho::lights
     constants.dims[1] = static_cast<float>(kLayers);
     constants.dims[2] = static_cast<float>(terrain.width);
     constants.dims[3] = static_cast<float>(terrain.height);
-    const bool levelsOn = !s.levelWords.empty() && ensureLevelsProgram();
     constants.map[2] = terrain.waterElevation;
     constants.map[3] = (terrain.waterEnabled || levelsOn) ? 1.0f : 0.0f;
     constants.water[0] = static_cast<float>(s.levelOffset);
@@ -670,7 +747,7 @@ namespace moho::lights
     constants.sun[0] = terrain.sunDirection[0];
     constants.sun[1] = terrain.sunDirection[1];
     constants.sun[2] = terrain.sunDirection[2];
-    constants.sun[3] = (sunShadows && terrain.sunValid && terrain.sunDirection[1] > 0.02f)
+    constants.sun[3] = (next.sunShadows && terrain.sunValid && terrain.sunDirection[1] > 0.02f)
       ? (ren_DynLightsSunShadows >= 2 ? static_cast<float>(ren_DynLightsSunShadows) : 1.0f)
       : 0.0f; // 2: a checker, to see that the sun term reaches the shaders
 
@@ -690,18 +767,15 @@ namespace moho::lights
     if (!unchanged) {
       ++s.frameIndex;
     }
-    const std::uint32_t cur = s.frameIndex & 1U;
     constants.misc[0] = static_cast<float>(s.frameIndex);
     s.last = constants;
     s.lastLights = lightCount;
 
-    // The groups to run, 0 when the atlas holds all of it already; for the whole field any number but 0.
-    std::uint32_t groups = unchanged ? 0U : 1U;
+    next.groups = unchanged ? 0U : 1U; // for the whole field any number but 0
     if (s.lean) {
       if (!s.historyValid) {
         s.plan.Forget();
       }
-      const FieldView view = CornerRays(camera);
       FieldPlanInput plan;
       plan.window = {originX, originZ, cellSize, kCells};
       plan.lights = std::span<const float>(image.data)
@@ -714,9 +788,7 @@ namespace moho::lights
         plan.waterLow = terrain.waterElevation;
         plan.waterHigh = terrain.waterElevation;
       }
-      // Another view that reads this field may show any of it.
-      plan.view = s.otherViews > 0 ? nullptr : &view;
-      s.otherViews = std::max(s.otherViews - 1, 0);
+      plan.view = next.viewOnly ? &next.view : nullptr;
       const float span = static_cast<float>(kCells) * cellSize;
       // A mirrored unit stands as far under the water as the unit over it.
       constexpr float kMirrored = 16.0f;
@@ -726,16 +798,55 @@ namespace moho::lights
       plan.sun = sunWork;
       plan.sunOn = constants.sun[3] > 0.5f;
       plan.shadows = constants.misc[3] > 0.5f;
-      plan.groundChanged = newHeights || !sameGround;
-      plan.lean = std::min(ren_LightFieldLean, static_cast<int>(kFieldLeanView));
-      groups = s.plan.Make(plan);
+      plan.groundChanged = next.newHeights || !sameGround;
+      plan.lean = next.lean;
+      next.groups = s.plan.Make(plan);
       constants.hist[0] = static_cast<float>(s.plan.HomeX());
       constants.hist[1] = static_cast<float>(s.plan.HomeZ());
-      if (groups != 0U && !UploadWork(s, *device)) {
-        s.tilesFailed = true; // the next frame works out the whole field
-        s.historyValid = false;
-        return refuse("no GPU buffer for its work list");
+    }
+  }
+
+  bool FieldPrepared()
+  {
+    return GetState().next.ready;
+  }
+
+  bool RunField(
+    const LightGridImage& image
+  )
+  {
+    State& s = GetState();
+    s.frame.params2[0] = 0.0f;
+    s.frame.valid = false;
+    Preparation& next = s.next;
+    Device* const device = Device::GetInstance();
+    if (!std::exchange(next.ready, false) || device == nullptr) {
+      return false;
+    }
+    const std::uint32_t kCells = next.cells;
+    const std::uint32_t lightCount = next.lightCount;
+    const std::uint32_t groups = next.groups;
+    const bool levelsOn = next.levelsOn;
+    const FieldConstants& constants = next.constants;
+    const Programs& programs = s.lean ? s.tiles : s.whole;
+    const std::uint32_t cur = s.frameIndex & 1U;
+    if (lightCount > 0U) {
+      device->UpdateGpuBuffer(
+        *s.lightBuffer, 0U, lightCount * static_cast<std::uint32_t>(kTexelsPerLight), image.data.data()
+      );
+    }
+    if (next.casterCount > 0U) {
+      device->UpdateGpuBuffer(
+        *s.casterBuffer, 0U, next.casterCount * static_cast<std::uint32_t>(kOccluderTexels), image.occluders.data()
+      );
+    }
+    if (s.lean && groups != 0U && !UploadWork(s, *device)) {
+      s.tilesFailed = true; // the next frame works out the whole field
+      s.historyValid = false;
+      if (!std::exchange(s.loggedRefusal, true)) {
+        scfa::Warnf("Light field is not available: no GPU buffer for its work list; the light grid is used");
       }
+      return false;
     }
 
     OutputContext saved;
@@ -791,14 +902,14 @@ namespace moho::lights
     device->ClearTarget(&saved);
     device->SetViewport(&savedViewport);
 
-    s.lastOriginX = originX;
-    s.lastOriginZ = originZ;
-    s.lastCellSize = cellSize;
+    s.lastOriginX = next.originX;
+    s.lastOriginZ = next.originZ;
+    s.lastCellSize = next.cellSize;
     s.historyValid = true;
     FieldFrame& f = s.frame;
-    f.params[0] = originX;
-    f.params[1] = originZ;
-    f.params[2] = 1.0f / cellSize;
+    f.params[0] = next.originX;
+    f.params[1] = next.originZ;
+    f.params[2] = 1.0f / next.cellSize;
     f.params[3] = static_cast<float>(kCells);
     f.params2[0] = 1.0f;
     f.params2[1] = static_cast<float>(kLayers);
@@ -809,7 +920,7 @@ namespace moho::lights
     f.valid = true;
     s.sunActive = constants.sun[3] > 0.5f;
     ++s.stats.frames;
-    s.stats.cellSize = cellSize;
+    s.stats.cellSize = next.cellSize;
     s.stats.cells = kCells;
     s.stats.lights = lightCount;
     s.stats.tiles = s.lean || groups == 0U ? groups : kCells / kTile * (kCells / kTile) * kLayers;
