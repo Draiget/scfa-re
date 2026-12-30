@@ -1446,7 +1446,9 @@ function DetailsPanel(parent, launcher, opts)
             self.rosterKey = game.key
             roster.top = 1
             roster.paintedTop = nil
-            rowScroller:SyncTo(1)
+            if rowScroller.SyncTo then
+                rowScroller:SyncTo(1)
+            end
         end
         rosterLines = lines
         roster:Paint()

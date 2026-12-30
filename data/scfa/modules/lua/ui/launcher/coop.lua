@@ -1087,16 +1087,16 @@ function Build(launcher, page)
         end
         local tipButton, tipText = nil, nil
         for _, button in self.countButtons do
-            if button.count then
+            if type(button.count) == 'number' then
                 Light(button, self.playersShown == button.count)
-                if button.over then
+                if button.over == true then
                     tipButton = button
                     tipText = button.count == 0 and T('Show runs of any team size.') or
                         N(button.count, 'Show solo (%d player) runs.', 'Show %d-player runs.')
                 end
             else
                 Light(button, self.allObjectives)
-                if button.over then
+                if button.over == true then
                     tipButton = button
                     tipText = T('Only runs that completed every objective.')
                 end

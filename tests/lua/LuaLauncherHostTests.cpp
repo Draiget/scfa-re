@@ -728,6 +728,9 @@ namespace
       function import(path)
         if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
         if path == '/lua/user/prefs.lua' then return real(path) end
+        if path == '/scfa/modules/lua/ui/remaster/vector.lua' then
+          return { Palette = function() return { glow = '000000', core = '000000', dim = '000000', soft = '000000' } end }
+        end
         return Any()
       end)");
     Run(std::string(std::istreambuf_iterator<char>(matchPage), {}) + R"(

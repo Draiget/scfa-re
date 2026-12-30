@@ -295,27 +295,29 @@ namespace
       assert(players.Ann.row.games.shown == '321')
 
       local function Seats(want)
-        local seats, clicks = 0, nil
+        local seats, tiles = 0, 0
         for _, line in panel:RosterLines() do
-          if line[1] == 'Open seat' then seats, clicks = seats + 1, line[2] end
+          if line.seatTiles then
+            seats, tiles = seats + 1, line.seatTiles
+          end
         end
-        assert(seats == want, seats .. ' seats')
-        return clicks
+        assert(want == 0 and seats == 0 or (want > 0 and seats == 1 and tiles == want),
+          seats .. ' seat bars, ' .. tiles .. ' tiles')
+        return tiles
       end
-      assert(Seats(1) == 'click to sit here')
+      assert(Seats(1) == 1)
       local index -- the rows stand in the order of the lines
       for i, line in panel:RosterLines() do
-        if line[1] == 'Open seat' then index = i end
+        if line.seatTiles then index = i end
       end
       local row = panel.RowAt(index)
-      assert(row.seat.visible and row.plus.visible and not players.Ann.row.seat.visible)
-      row.seat.HandleEvent(row.seat, { Type = 'ButtonPress', Modifiers = { Left = true } })
-      assert(joined == 1)
+      -- Open slots are shown as a compact non-clickable indicator row (clicking Join takes the first free seat).
+      assert(not row.seat.visible and not players.Ann.row.seat.visible)
 
-      -- A game on other files that aren't here: its open seat is named and takes no click.
+      -- A game on other files that aren't here: the open-slot indicator still shows, non-clickable.
       game.featuredMod = 'nomads'
       panel:ShowGame(game, { loadedMod = 'faf' })
-      assert(Seats(1) == '' and not panel.RowAt(index).seat.visible)
+      assert(Seats(1) == 1 and not panel.RowAt(index).seat.visible)
       -- No seat left, and one that started.
       game.featuredMod, game.maxPlayers = 'faf', 3
       panel:ShowGame(game, { loadedMod = 'faf' })

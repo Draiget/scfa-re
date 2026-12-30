@@ -81,7 +81,7 @@ function RowScroller(owner, content, opts)
     local function MaxOffset()
         local raw = (opts.total() or 0) - (opts.exactShown() or 1)
         -- Suppress phantom 1-8 px scrollbars caused by fractional row rounding.
-        return raw * PitchPx() > Scale(8) and raw or 0
+        return raw * PitchPx() > 8 and raw or 0
     end
     owner.PixelsPerRow = PitchPx -- for a finger on it (FollowFinger)
 
