@@ -296,12 +296,10 @@ endif()
 # (dxcompiler.dll, dxil.dll), which Direct3D 12 and Vulkan load to compile
 # their shaders.
 set(_scfa_dxc_bin "${SCFA_DEPENDENCIES_DIR}/dxc/bin/${_scfa_sdk_arch}")
-# The folder is replaced, not copied over: a file moved or removed in data/scfa must not
-# stay behind, where the engine would still take it as a hook of the FAF file of that path.
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaDataFolder.cmake")
+scfa_stage_data_folder(scfa_main "${CMAKE_CURRENT_BINARY_DIR}")
+# Also embedded in the exe (dxc.tar.zst), so it links again, and copies them, when they change.
 add_custom_command(TARGET scfa_main POST_BUILD
-  COMMAND "${CMAKE_COMMAND}" -E rm -rf "$<TARGET_FILE_DIR:scfa_main>/scfa"
-  COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/scfa"
-          "$<TARGET_FILE_DIR:scfa_main>/scfa"
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${_scfa_dxc_bin}/dxcompiler.dll"
           "${_scfa_dxc_bin}/dxil.dll" "$<TARGET_FILE_DIR:scfa_main>"
   VERBATIM)

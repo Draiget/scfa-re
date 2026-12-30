@@ -298,6 +298,11 @@ add_test(NAME lost_files COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}
   "-DWORK=${CMAKE_BINARY_DIR}/lost-files-test" -P "${CMAKE_CURRENT_LIST_DIR}/lost-files.cmake")
 set_tests_properties(lost_files PROPERTIES LABELS "Launch")
 
+# A changed, added or removed file of data/scfa reaches the built game, with the real Ninja. It writes a few kB.
+add_test(NAME data_folder COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}"
+  "-DWORK=${CMAKE_BINARY_DIR}/data-folder-test" -P "${CMAKE_CURRENT_LIST_DIR}/data-folder.cmake")
+set_tests_properties(data_folder PROPERTIES LABELS "Launch")
+
 # Edits in the folder of a library outlive a new patch or release of it. A library of a few bytes, no download.
 add_test(NAME kept_edits COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/kept-edits-test"
   -P "${CMAKE_CURRENT_LIST_DIR}/kept-edits.cmake")
