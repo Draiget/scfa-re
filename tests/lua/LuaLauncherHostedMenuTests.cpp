@@ -453,6 +453,98 @@ namespace
       told, now = nil, now + 5
       menu:TakePendingJoin()
       assert(not told, told)
+      -- The player left FAF's lobby by hand: the accepted invite brings them back into it, and stays for then.
+      local retries, answers = 0, true
+      function FafOnline_RetryLobby() retries = retries + 1 return answers end
+      menu.lastStatus = { lobby = 'off', signIn = 'signedin', match = 'idle', lobbyPaused = true }
+      menu:TakePendingJoin()
+      assert(retries == 1 and invite and not told, retries)
+      -- One that waited too long doesn't, and without an invite nothing reconnects by itself.
+      invite.late = true
+      menu:TakePendingJoin()
+      invite = nil
+      menu:TakePendingJoin()
+      assert(retries == 1, retries)
+    )LUA");
+  }
+
+  // The page's footer while FAF's lobby is left or lost: our servers' games stay listed, and the button reconnects.
+  TEST_F(
+    LuaLauncherHostedMenu,
+    TheFooterReconnectsWhileOtherGamesAreListed
+  )
+  {
+    LoadLauncherLang();
+    Run(R"LUA(
+      local function noop() end
+      function Anything()
+          return setmetatable({}, { __index = function(self, key)
+              if key == 'footerAction' then return nil end -- none is a state of its own
+              local made = Anything()
+              rawset(self, key, made)
+              return made
+          end, __call = function() return nil end })
+      end
+      texts = {}
+      theme = setmetatable({ Colors = { bad = 'bad', warn = 'warn', subtle = 'subtle', text = 'text', accent = 'accent' },
+          Low = function() return false end, Clicks = function(text) return text end,
+          SetText = function(control, text) texts[control] = text end }, { __index = function() return noop end })
+      function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+          if string.find(path, 'theme.lua', 1, true) then return theme end
+          if string.find(path, 'gamecards.lua', 1, true) then
+              return { WhyNotJoinable = noop, StartsAgainOn = noop, OpenGames = function() return {} end }
+          end
+          if string.find(path, 'gamefilters.lua', 1, true) then
+              return { Passes = function() return true end, Active = function() return {} end }
+          end
+          return setmetatable({ PlayerFacts = function() return {} end, IsTest = function() return false end,
+              Base = noop, Region = noop, Possible = function() return true end,
+              MapTitle = function(map) return map end }, { __index = function() return noop end })
+      end
+      function GetFrontEndData() end
+      function SetFrontEndData() end
+      function GetSystemTimeSeconds() return 100 end
+      function FafOnline_Games() return {} end
+      function FafOnline_ServerGames() return listed end
+      function FafOnline_RetryLobby() return true end
+      function LOG() end
+      WARN = LOG
+    )LUA");
+    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+      local room = { key = 'room/ab12', name = 'A room', state = 'lobby', kind = 'room', humans = 1, humanSeats = 4,
+          joinable = true, map = '', host = 'h' }
+      local function Footer(status, games, width, selected)
+          listed = games
+          local label, enabled = nil, nil
+          local view = Anything()
+          view.unavailable, view.serverChoices, view.regionChoices, view.kinds, view.filterBox = false, false, false, false, false
+          view.games = { IsHidden = function() return false end }
+          view.search = { edit = { GetText = function() return '' end }, Refresh = function() end }
+          view.filters = { kind = 'all' }
+          view.grid = setmetatable({ sort = {}, selectedKey = selected and 'server:room/ab12' or false, mode = 'list' },
+              { __index = function() return function() end end })
+          view.wide = function() return width >= 940 end
+          view.footer = {}
+          view.footerJoin = { SetLabel = function(_, text) label = text end, SetEnabled = function(_, on) enabled = on end }
+          local launcher = setmetatable({ online = view, lastStatus = status, pages = {}, profileLogin = 'Me',
+              roomFooter = false, resume = false, hosted = false }, Launcher)
+          launcher.FollowServerRequest = function() end
+          launcher.Resume = function() end
+          launcher.SetOpenGames = function() end
+          RefreshOnline(launcher)
+          return view.footerAction, label, enabled
+      end
+      local paused = { signIn = 'signedin', lobby = 'off', match = 'idle', login = 'Me', lobbyPaused = true, server = '' }
+      local failed = { signIn = 'signedin', lobby = 'failed', match = 'idle', login = 'Me', lobbyMessage = 'gone', server = '' }
+      for _, status in { paused, failed } do
+          local action, label, enabled = Footer(status, { room }, 1200)
+          assert(action == 'reconnect' and label == 'Reconnect now' and enabled == true, tostring(label))
+          -- A narrow window has no other Join than this one: it stays the selected game's.
+          action, label, enabled = Footer(status, { room }, 600, true)
+          assert(not action and label == 'Join' and enabled == true, tostring(label))
+          assert(not Footer(status, {}, 1200)) -- the empty list has its own button
+      end
     )LUA");
   }
 

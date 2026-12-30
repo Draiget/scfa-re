@@ -17366,6 +17366,25 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_DisconnectLobby",
+   "help": "bool, string FafOnline_DisconnectLobby() - disconnects from FAF's lobby while keeping the sign-in token.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "bool"
+    },
+    {
+     "type": "string"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_FeaturedModFiles",
    "help": "bool, string FafOnline_FeaturedModFiles(mod) - whether the game can play on that featured mod (with a restart).",
    "origin": "scfa-re",
@@ -18086,7 +18105,7 @@
    "state": "user",
    "class": null,
    "name": "FafOnline_RetryLobby",
-   "help": "bool FafOnline_RetryLobby() - connects to FAF's lobby again now, when the connection failed.",
+   "help": "bool FafOnline_RetryLobby() - connects to FAF's lobby again now, when the connection failed or was disconnected.",
    "origin": "scfa-re",
    "since": "2026.11.016",
    "arguments": [],

@@ -32,6 +32,10 @@ local kOtherMods = { coop = Mark('Co-op'), tutorials = Mark('Tutorials') }
 -- Reuse only the server snapshot. The list's order, selection, joinability and non-FAF
 -- lobbies are local to each refresh. Older engines always return a fresh list.
 function OpenGames(launcher)
+    if launcher.lastStatus and launcher.lastStatus.lobbyPaused then
+        launcher.openGames = nil
+        return {}
+    end
     local cache = launcher.openGames
     local games, revision = FafOnline_Games('open', cache and cache.revision)
     local now = GetSystemTimeSeconds()

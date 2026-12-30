@@ -2,7 +2,7 @@
 
 # Lua: `FafOnline_` functions
 
-64 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+65 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## FafOnline_Avatar
 
@@ -115,6 +115,21 @@ Show a launcher notification while another application has focus.
 
 1. `string` **title**: the notice's title
 2. `string` **text**: its text
+
+## FafOnline_DisconnectLobby
+
+```lua
+bool, string FafOnline_DisconnectLobby()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+Disconnects from FAF's lobby while keeping the sign-in token.
+
+**Returns**
+
+1. `bool`
+2. `string`
 
 ## FafOnline_FeaturedModFiles
 
@@ -630,7 +645,7 @@ boolean FafOnline_RetryLobby()
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
 
-Connects to FAF's lobby again now, when the connection failed.
+Connects to FAF's lobby again now, when the connection failed or was disconnected.
 
 **Returns**
 

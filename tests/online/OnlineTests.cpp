@@ -4061,6 +4061,159 @@ TEST(
   net::CloseSocket(silent);
 }
 
+// The player leaves FAF's lobby and comes back while the first connection still makes its unique_id: leaving doesn't
+// wait for it, nothing of the first session is left, and the new connection gets only its own messages.
+TEST(
+  OnlineFafLobby,
+  LeavingAndComingBackKeepsTheConnectionsApart
+)
+{
+  std::promise<void> release;
+  const std::shared_future<void> released = release.get_future().share();
+  std::atomic<bool> firstWaits{false};
+  std::atomic<bool> firstDone{false};
+  std::mutex receivedLock;
+  std::vector<std::string> received;
+  const auto command = [](const std::string& text) {
+    const auto message = scfa::online::ParseJson(text.substr(0, text.find('\n')));
+    return message ? message->String("command") : std::string();
+  };
+  EchoServer first(false, [&](const std::string& text) -> std::vector<std::string> {
+    if (command(text) == "ask_session") {
+      return {"{\"command\":\"session\",\"session\":1}\n"};
+    }
+    return {};
+  });
+  EchoServer second(false, [&](const std::string& text) -> std::vector<std::string> {
+    {
+      const std::lock_guard<std::mutex> guard(receivedLock);
+      received.push_back(text);
+    }
+    if (command(text) == "ask_session") {
+      release.set_value(); // the first one's unique_id is ready while this one waits for its session
+      (void)WaitUntil([&] {
+        return firstDone.load();
+      });
+      std::this_thread::sleep_for(std::chrono::milliseconds(200));
+      return {"{\"command\":\"session\",\"session\":2}\n"};
+    }
+    if (command(text) == "auth") {
+      return {"{\"command\":\"welcome\",\"me\":{\"id\":2,\"login\":\"Second\"}}\n"};
+    }
+    return {};
+  });
+  UserServiceStub userService(AddressAnswer(1));
+  std::atomic<bool> toSecond{false};
+  scfa::online::FafServerSessionSettings settings;
+  settings.userServiceUrl = userService.Url();
+  settings.reachAt = [&](const std::string&) {
+    return toSecond.load() ? second.Url() : first.Url();
+  };
+  settings.makeUniqueId = [&](const std::string& session) -> std::expected<std::string, std::string> {
+    if (session == "1") {
+      firstWaits = true;
+      (void)released.wait_for(std::chrono::seconds(10));
+      firstDone = true;
+    }
+    return "uid-of-" + session;
+  };
+  scfa::online::FafServerSession lobby(settings);
+  const auto token = [] {
+    return std::expected<std::string, std::string>("ACCESS");
+  };
+  lobby.Connect(token);
+  ASSERT_TRUE(WaitUntil([&] {
+    return firstWaits.load();
+  }));
+  const auto started = std::chrono::steady_clock::now();
+  lobby.DisconnectAndClear();
+  EXPECT_LT(std::chrono::steady_clock::now() - started, std::chrono::seconds(5));
+  EXPECT_EQ(lobby.GetState(), scfa::online::FafServerSession::State::Disconnected);
+  EXPECT_TRUE(lobby.Message().empty()) << lobby.Message();
+  EXPECT_FALSE(lobby.Send(scfa::online::JsonObject({{"command", scfa::online::JsonString("late")}})).has_value());
+  toSecond = true;
+  lobby.Connect(token);
+  ASSERT_TRUE(
+    WaitUntil([&] {
+    return lobby.GetState() == scfa::online::FafServerSession::State::SignedIn;
+  })
+  ) << lobby.Message();
+  EXPECT_EQ(lobby.Login(), "Second");
+  lobby.Disconnect();
+  const std::lock_guard<std::mutex> guard(receivedLock);
+  ASSERT_EQ(received.size(), 2u);
+  EXPECT_NE(received[1].find("uid-of-2"), std::string::npos) << received[1];
+}
+
+// A message that FAF's server doesn't take keeps the sending thread waiting; leaving the lobby ends that send, and
+// waits for nothing.
+TEST(
+  OnlineFafLobby,
+  LeavingEndsASendThatIsStuck
+)
+{
+  std::atomic<bool> asked{false};
+  EchoServer server(false, [&](const std::string&) -> std::vector<std::string> {
+    asked = true;
+    return {};
+  });
+  server.KeepLittle();
+  scfa::online::FafServerSessionSettings settings;
+  settings.webSocketUrl = server.Url();
+  settings.testUniqueId = "test-uid";
+  scfa::online::FafServerSession lobby(settings);
+  lobby.Connect([] {
+    return std::expected<std::string, std::string>("ACCESS");
+  });
+  ASSERT_TRUE(WaitUntil([&] {
+    return asked.load();
+  }));
+  server.mayRead = 0;
+  auto sent = std::async(std::launch::async, [&] {
+    return lobby.Send(scfa::online::JsonObject({{"command", scfa::online::JsonString(std::string(64000000, 'r'))}}));
+  });
+  ASSERT_EQ(sent.wait_for(std::chrono::seconds(1)), std::future_status::timeout) << "the send isn't stuck";
+  auto left = std::async(std::launch::async, [&] {
+    lobby.DisconnectAndClear();
+  });
+  EXPECT_EQ(left.wait_for(std::chrono::seconds(5)), std::future_status::ready);
+  EXPECT_EQ(sent.wait_for(std::chrono::seconds(5)), std::future_status::ready);
+  server.mayRead = -1; // lets go of what waits after all, so that the test ends
+  left.get();
+  EXPECT_FALSE(sent.get().has_value());
+}
+
+// The game's log sink may read the session's state (what the launcher shows comes from there).
+TEST(
+  OnlineFafLobby,
+  TheLogSinkMayAskTheSession
+)
+{
+  // Outlives the test: where the session logs under its own lock, its thread never ends.
+  struct Shared
+  {
+    std::unique_ptr<scfa::online::FafServerSession> lobby;
+    std::atomic<int> lines{0};
+  };
+  auto* const shared = new Shared;
+  scfa::online::FafServerSessionSettings settings;
+  settings.webSocketUrl = "ws://127.0.0.1:1/";
+  settings.testUniqueId = "test-uid";
+  shared->lobby = std::make_unique<scfa::online::FafServerSession>(settings);
+  shared->lobby->SetLog([shared](const char*) {
+    (void)shared->lobby->Message();
+    ++shared->lines;
+  });
+  shared->lobby->Connect([] {
+    return std::expected<std::string, std::string>(std::unexpected(std::string("signed out")));
+  });
+  ASSERT_TRUE(WaitUntil([&] {
+    return shared->lines.load() > 0;
+  }));
+  EXPECT_EQ(shared->lobby->GetState(), scfa::online::FafServerSession::State::Failed);
+  delete shared;
+}
+
 TEST(
   OnlineReplayRelay,
   StopDuringTheAddressRequestIsNotFollowedByAConnect
