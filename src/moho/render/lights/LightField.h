@@ -63,7 +63,8 @@ namespace moho::lights
     const void* context = nullptr;
     ElevationFunction elevation = nullptr;
     HeightSampleFunction sample = nullptr;
-    std::uint32_t width = 0; // height samples (the map is width - 1 units wide)
+    const std::uint16_t* samples = nullptr; // all of them, row by row; null: asked for one by one
+    std::uint32_t width = 0;                // height samples (the map is width - 1 units wide)
     std::uint32_t height = 0;
     std::uint64_t revision = 0;  // changes when the heights do (HeightFieldRevision)
     float waterElevation = 0.0f; // the sea

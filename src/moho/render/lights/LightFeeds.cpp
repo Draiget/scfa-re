@@ -461,6 +461,7 @@ namespace moho::lights
         terrain.sample = [](const void* context, const std::int32_t x, const std::int32_t z) {
           return static_cast<const CHeightField*>(context)->GetHeightAt(x, z);
         };
+        terrain.samples = heightField->data;
         terrain.width = static_cast<std::uint32_t>(heightField->Width());
         terrain.height = static_cast<std::uint32_t>(heightField->Height());
         terrain.revision = HeightFieldRevision(heightField);

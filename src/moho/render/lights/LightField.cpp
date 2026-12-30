@@ -569,7 +569,11 @@ namespace moho::lights
       }
       std::vector<std::uint32_t> packed(words, 0U);
       std::copy(s.levelWords.begin(), s.levelWords.end(), packed.begin() + heightWords);
-      for (std::uint32_t z = 0; z < terrain.height; ++z) {
+      if (terrain.samples != nullptr) {
+        // Two to a word with the first in the low half: how they lie in memory. A large map has millions of them.
+        std::memcpy(packed.data(), terrain.samples, samples * sizeof(std::uint16_t));
+      }
+      for (std::uint32_t z = 0; z < terrain.height && terrain.samples == nullptr; ++z) {
         for (std::uint32_t x = 0; x < terrain.width; ++x) {
           const std::size_t index = static_cast<std::size_t>(z) * terrain.width + x;
           packed[index >> 1U] |=
