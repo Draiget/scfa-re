@@ -1035,6 +1035,13 @@ set_target_properties(scfa_unit_ticks_ahead_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME unit_ticks_ahead COMMAND scfa_unit_ticks_ahead_tests)
 set_tests_properties(unit_ticks_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# An army's recon tick with its units compared beforehand (sim_ReconTickAhead), and what drops that.
+add_executable(scfa_recon_tick_ahead_tests EXCLUDE_FROM_ALL sim/ReconTickAheadTests.cpp)
+target_link_libraries(scfa_recon_tick_ahead_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_recon_tick_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME recon_tick_ahead COMMAND scfa_recon_tick_ahead_tests)
+set_tests_properties(recon_tick_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # A scenario whose map didn't load is loaded again on the next request; what a session's end leaves behind: nothing.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp
   sim/MapFileLimitsTests.cpp sim/SimDriverStateTests.cpp sim/WldSessionEndTests.cpp

@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-86 switches, 30 of them named by a test.
+90 switches, 33 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -71,8 +71,12 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_PoseSteadySkip` | [`CAniActor.cpp`](../../src/moho/animation/CAniActor.cpp) 9, [`CAniActor.h`](../../src/moho/animation/CAniActor.h) 2, [`CAniPose.cpp`](../../src/moho/animation/CAniPose.cpp) 3, [`CAniPose.h`](../../src/moho/animation/CAniPose.h) 2, [`CAnimationManipulator.cpp`](../../src/moho/animation/CAnimationManipulator.cpp) 2, [`CAnimationManipulator.h`](../../src/moho/animation/CAnimationManipulator.h) 1, [`CThrustManipulator.cpp`](../../src/moho/animation/CThrustManipulator.cpp) 3, [`CThrustManipulator.h`](../../src/moho/animation/CThrustManipulator.h) 1, [`IAniManipulator.cpp`](../../src/moho/animation/IAniManipulator.cpp) 3, [`IAniManipulator.h`](../../src/moho/animation/IAniManipulator.h) 4, [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 2, [`CCollisionManipulator.cpp`](../../src/moho/collision/CCollisionManipulator.cpp) 9, [`CCollisionManipulator.h`](../../src/moho/collision/CCollisionManipulator.h) 1 | games only |
 | `sim_PoseVisibilityToken` | [`CAniPose.cpp`](../../src/moho/animation/CAniPose.cpp) 2, [`CAniPose.h`](../../src/moho/animation/CAniPose.h) 2 | games only |
 | `sim_QueueHint` | [`CAiBuilderImpl.cpp`](../../src/moho/ai/CAiBuilderImpl.cpp) 1, [`IAiCommandDispatchImpl.cpp`](../../src/moho/ai/IAiCommandDispatchImpl.cpp) 1, [`CUnitCommandQueue.cpp`](../../src/moho/unit/CUnitCommandQueue.cpp) 1, [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 1, [`Unit.h`](../../src/moho/unit/core/Unit.h) 3, [`UnitFormationOccupy.inl`](../../src/moho/unit/core/UnitFormationOccupy.inl) 1, [`UnitInterface.inl`](../../src/moho/unit/core/UnitInterface.inl) 3, [`UnitMotionTick.cpp`](../../src/moho/unit/core/UnitMotionTick.cpp) 1, [`UnitSave.cpp`](../../src/moho/unit/core/UnitSave.cpp) 1 | games only |
+| `sim_ReconOverlap` | [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 1 | games only |
 | `sim_ReconRefreshByBlip` | [`ReconBlip.h`](../../src/moho/sim/ReconBlip.h) 1 | games only |
 | `sim_ReconRefreshSkip` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 4, [`ReconBlip.cpp`](../../src/moho/sim/ReconBlip.cpp) 1, [`ReconBlip.h`](../../src/moho/sim/ReconBlip.h) 2, [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 1 | games only |
+| `sim_ReconTickAhead` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 3, [`ReconTickAhead.cpp`](../../src/moho/ai/ReconTickAhead.cpp) 1, [`ReconTickAhead.h`](../../src/moho/ai/ReconTickAhead.h) 1, [`CInfluenceMap.cpp`](../../src/moho/sim/CInfluenceMap.cpp) 1, [`CInfluenceMap.h`](../../src/moho/sim/CInfluenceMap.h) 1, [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 3 | [`ReconTickAheadTests.cpp`](../../tests/sim/ReconTickAheadTests.cpp) |
+| `sim_ReconTickAheadCheck` | [`ReconTickAhead.h`](../../src/moho/ai/ReconTickAhead.h) 1 | [`ReconTickAheadTests.cpp`](../../tests/sim/ReconTickAheadTests.cpp) |
+| `sim_ReconTickAheadMin` | [`ReconTickAhead.h`](../../src/moho/ai/ReconTickAhead.h) 1 | [`ReconTickAheadTests.cpp`](../../tests/sim/ReconTickAheadTests.cpp) |
 | `sim_ReconUnitFlatWalk` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 3 | games only |
 | `sim_SseIntRounding` | [`X87Math.cpp`](../../src/legacy/math/X87Math.cpp) 1, [`X87Math.h`](../../src/legacy/math/X87Math.h) 1 | [`SimKernelTests.cpp`](../../tests/sim_math/SimKernelTests.cpp) |
 | `sim_SteeringSleep` | [`CAiSteeringImpl.cpp`](../../src/moho/ai/CAiSteeringImpl.cpp) 1 | [`SteeringSleepTests.cpp`](../../tests/sim/SteeringSleepTests.cpp) |

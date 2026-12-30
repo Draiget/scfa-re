@@ -27,6 +27,42 @@
   },
   {
    "names": [
+    "sim_ReconTickAhead"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_ReconOverlap` (and instead of `sim_ReconQueryCache`): while an army's `ReconTick` runs, sim workers compare each unit with what the army's blip of it holds. Where nothing changed the sim thread only writes the checksum words, in the ordinary order; a unit with a change gets its ordinary turn (same recon). Before the tick's Lua calls an engine function or collects garbage, everything prepared is dropped and the rest of the walk is the ordinary one. The log counts the units of each kind every 5000 ticks"
+  },
+  {
+   "names": [
+    "sim_ReconTickAheadCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit check mode for `sim_ReconTickAhead`: every unit also gets its ordinary turn, and what was prepared is compared with what it did (`RECONAHEAD wrong` lines name the beat, army and unit); the log counts every 500 ticks"
+  },
+  {
+   "names": [
+    "sim_ReconTickAheadMin"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "256",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: `sim_ReconTickAhead` is only used from this many units on"
+  },
+  {
+   "names": [
     "sim_ReconOverlap"
    ],
    "kind": "console variable",
@@ -35,7 +71,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `sim_ParallelRecon`, the blip refreshes of the armies before the beat's `ReconTick` army run on sim workers while that `ReconTick` runs on the sim thread, instead of before it. Its C++ writes nothing the refreshes read; before its Lua calls any engine function (the Lua libraries and `ReconBlip:GetSource` excepted) or collects garbage, the refreshes are finished and their handle releases applied. The log counts overlaps and early finishes every 5000 overlaps"
+   "text": "With `sim_ParallelRecon`, the blip refreshes of the armies before the beat's `ReconTick` army run on sim workers while that `ReconTick` runs on the sim thread, instead of before it. Its C++ writes nothing the refreshes read; before its Lua calls any engine function (the Lua libraries and the reads that scripts answer an intel event with excepted: `GetSource`, `GetPosition`, `GetBlueprint`, `GetAIBrain`) or collects garbage, the refreshes are finished and their handle releases applied. The log counts overlaps and early finishes every 5000 overlaps"
   },
   {
    "names": [

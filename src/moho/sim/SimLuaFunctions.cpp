@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "legacy/math/X87Math.h"
+#include "lua/LuaCallGate.h"
 #include "moho/sim/SimLuaPrivate.h"
 #include "moho/unit/UnitTickStamps.h"
 #include <utility>
@@ -2348,6 +2349,7 @@ int moho::cfunc_EntityGetPositionL(
   }
 
   if (lua_gettop(rawState) > 1) {
+    LUA_RunCallGate(); // a unit's bone may bring its pose up to date, which jobs beside Lua read
     LuaPlus::LuaStackObject boneArg(state, 2);
     const int boneIndex = ENTSCR_ResolveBoneIndex(entity, boneArg, false);
     const moho::math::Vector3f position = entity->GetBoneWorldTransform(boneIndex).pos_;

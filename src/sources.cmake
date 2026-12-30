@@ -646,6 +646,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ai/CAiPersonalitySerializer.cpp
   moho/ai/CAiPersonalityTypeInfo.cpp
   moho/ai/CAiReconDBImpl.cpp
+  moho/ai/ReconTickAhead.cpp
   moho/ai/CAiPersonality.cpp
   moho/ai/CAiPersonalityLuaFunctionThunks.cpp
   moho/sim/ReconBlipTypeInfo.cpp

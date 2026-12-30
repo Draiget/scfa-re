@@ -3680,6 +3680,11 @@ void moho::LUA_SetCallGate(
   }
 }
 
+void moho::LUA_RunCallGate()
+{
+  RunLuaCallGate(nullptr);
+}
+
 bool moho::LUA_IsLibraryCFunction(
   const LuaCFunctionPtr function
 ) noexcept

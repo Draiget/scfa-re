@@ -3,6 +3,7 @@
 #include "moho/unit/MotionPrepass.h"
 #include "moho/unit/core/TargetGathers.h"
 #include "moho/path/PathAhead.h"
+#include "moho/ai/ReconTickAhead.h"
 #include "moho/sim/SimPrivate2.h"
 #include "moho/sim/SimEditorHook.h"
 #include "moho/sim/SimStateVote.h"
@@ -88,6 +89,7 @@ namespace
     Sim* mSim = nullptr;
     std::size_t mEnd = 0;                                     // armies [0, mEnd) are being refreshed
     std::span<const CAiReconDBImpl::SRefreshTarget> mTargets; // those armies, when refreshed blip by blip
+    std::size_t mAheadParts = 0;                              // the job's first parts: sim_ReconTickAhead
     std::size_t mRefreshParts = 0;                            // the job's parts that refresh: blip chunks or armies
     bool mPending = false;
     std::uint64_t mStarted = 0;
@@ -1552,17 +1554,25 @@ namespace
     sReconOverlap.mPending = false;
     LUA_SetCallGate(nullptr);
     RECON_StopQueryCache();
+#if SCFA_ARCH_64BIT
+    gReconTickAhead.Stop(); // sim_ReconTickAhead
+#endif
     CSimWorkerPool::Get().FinishAsync();
     ApplyReconFixups(*sReconOverlap.mSim, 0u, sReconOverlap.mEnd);
   }
 
   /// The heavy tick's Lua is about to call `function` (null: collect garbage). The Lua libraries touch only Lua values
-  /// and ReconBlip:GetSource only reads the blip, so those calls keep the overlap.
+  /// and the calls that scripts answer an intel event with only read the blip or unit: those keep the overlap.
   void ReconOverlapGate(
     const LuaCFunctionPtr function
   )
   {
-    if (function != nullptr && (function == &cfunc_ReconBlipGetSource || LUA_IsLibraryCFunction(function))) {
+    if (
+      function != nullptr &&
+      (function == &cfunc_ReconBlipGetSource || function == &cfunc_EntityGetPosition ||
+       function == &cfunc_ReconBlipGetBlueprint || function == &cfunc_EntityGetBlueprint ||
+       function == &cfunc_EntityGetAIBrain || LUA_IsLibraryCFunction(function))
+    ) {
       return;
     }
     ++sReconOverlap.mEndedEarly;
@@ -1579,18 +1589,33 @@ namespace
     CAiReconDBImpl* const heavyDb =
       sim.mArmiesList[reconTickIndex] != nullptr ? sim.mArmiesList[reconTickIndex]->GetReconDB() : nullptr;
 
-    const std::size_t queryChunks = (sim_ReconOverlap && heavyDb != nullptr) ? RECON_StartQueryCache(heavyDb) : 0u;
-    if (sim_ReconOverlap && reconTickIndex + queryChunks > 0u && heavyDb != nullptr) {
+#if SCFA_ARCH_64BIT // sim_ReconTickAhead
+    // Its parts come first: the sim thread needs them now, and the refreshes only at the end.
+    const std::size_t aheadParts = (sim_ReconOverlap && heavyDb != nullptr) ? gReconTickAhead.Start(*heavyDb) : 0u;
+#else
+    constexpr std::size_t aheadParts = 0u;
+#endif
+    const std::size_t queryChunks =
+      (sim_ReconOverlap && heavyDb != nullptr && aheadParts == 0u) ? RECON_StartQueryCache(heavyDb) : 0u;
+    if (sim_ReconOverlap && reconTickIndex + queryChunks + aheadParts > 0u && heavyDb != nullptr) {
+      sReconOverlap.mAheadParts = aheadParts;
       sReconOverlap.mSim = &sim;
       sReconOverlap.mEnd = reconTickIndex;
       sReconOverlap.mTargets = ReconWalkTargets(sim, 0u, reconTickIndex);
       sReconOverlap.mRefreshParts = sReconOverlap.mTargets.empty() ? reconTickIndex : ReconWalkChunks();
       const bool running = CSimWorkerPool::Get().StartAsync(
-        sReconOverlap.mRefreshParts + queryChunks,
+        aheadParts + sReconOverlap.mRefreshParts + queryChunks,
         1u,
         [](void* const context, const std::size_t first, const std::size_t last) {
         Sim& owner = *static_cast<Sim*>(context);
-        for (std::size_t i = first; i < last; ++i) {
+        for (std::size_t part = first; part < last; ++part) {
+#if SCFA_ARCH_64BIT // sim_ReconTickAhead
+          if (part < sReconOverlap.mAheadParts) {
+            gReconTickAhead.Prepare(part);
+            continue;
+          }
+#endif
+          const std::size_t i = part - sReconOverlap.mAheadParts;
           if (i >= sReconOverlap.mRefreshParts) {
             RECON_FillQueryCache(i - sReconOverlap.mRefreshParts, i - sReconOverlap.mRefreshParts + 1u);
             continue;
