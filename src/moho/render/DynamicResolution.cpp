@@ -16,6 +16,8 @@
 #include "moho/render/Benchmark.h"
 #include "moho/render/FrameLimiter.h"
 #include "moho/render/TemporalAA.h"
+#include "moho/render/WRenViewport.h"
+#include "moho/render/d3d/CD3DDevice.h"
 
 namespace moho
 {
@@ -70,6 +72,14 @@ namespace moho
     constexpr std::uint32_t kStaleCalls = 16U;
 
     scfa::gal::DynamicResolution gController;
+    // For a 3D resolution above 100 %: whether its targets are worth their time, and the settings that is about.
+    scfa::gal::LargerWorld gLargerWorld;
+    float gLargerScale = 0.0f;
+    float gLargerFps = 0.0f;
+    bool gLargerWorthIt = true;       // for every display of a frame, as of its start
+    const void* gLargerMap = nullptr; // another game starts anew
+    int gLargerTick = 0;
+    bool gHolds = false; // a share was asked for with a frame rate to hold
     std::uint32_t gLastFrame = 0U;
     std::uint32_t gCallsSinceFrame = 0U;
     float gShare = 1.0f;
@@ -91,9 +101,23 @@ namespace moho
     return gShare;
   }
 
+  bool REN_LargerWorldWorthIt() noexcept
+  {
+    if (scfa::gal::gFramePacing.frame != gLastFrame) {
+      gLargerWorthIt = gLargerWorld.WorthIt();
+    }
+    return gLargerWorthIt;
+  }
+
   void REN_NoteWholeWorld() noexcept
   {
+    // Another display asked for a share, in this frame or the last one: what was measured is about that.
+    if (gHolds && scfa::gal::gFramePacing.frame - gLastFrame <= 1U) {
+      return;
+    }
+    gHolds = false;
     gController.Reset();
+    gLargerWorld.Reset();
     gShare = 1.0f;
     gCeiling = 1.0f;
   }
@@ -107,7 +131,9 @@ namespace moho
     const float targetFps =
       scfa::gal::DynamicResolutionTargetFps(ren_RenderScaleFps, ren_RenderScale == 0.0f, FrameLimitFps());
     if (!(targetFps > 0.0f) || pacing.gpuWaitMs < 0.0f || REN_BenchmarkRuns()) {
+      gHolds = false;
       gController.Reset();
+      gLargerWorld.Reset();
       gShare = ceiling;
       gCeiling = ceiling;
       return ceiling;
@@ -123,6 +149,19 @@ namespace moho
       settings.ceiling = ceiling;
       gShare = gController.Frame(settings, pacing.frameMs, pacing.gpuWaitMs);
       gCeiling = ceiling;
+      gHolds = true;
+      const void* const map = REN_GetTerrainRes();
+      const int tick = REN_GetGameTick();
+      if (ren_RenderScale != gLargerScale || targetFps != gLargerFps || map != gLargerMap || tick < gLargerTick) {
+        gLargerScale = ren_RenderScale;
+        gLargerFps = targetFps;
+        gLargerMap = map;
+        gLargerWorld.Reset();
+      }
+      gLargerTick = tick;
+      if (ceiling > 1.0f || !gLargerWorld.WorthIt()) {
+        gLargerWorld.Frame(gShare, ceiling, gController.CardPace(), pacing.frameMs);
+      }
       if (!REN_BackdropActive()) { // the log is about the games played
         gShares.sum += gShare;
         ++gShares.frames;
@@ -132,6 +171,7 @@ namespace moho
     } else if (++gCallsSinceFrame > kStaleCalls) {
       gCallsSinceFrame = kStaleCalls;
       gController.Reset();
+      gLargerWorld.Reset();
       gShare = ceiling;
       gCeiling = ceiling;
       return ceiling;

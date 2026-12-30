@@ -23,6 +23,9 @@ namespace moho
   // first display that asks in a frame decides how far below its ceiling the picture goes, the others go as far below
   // theirs.
   [[nodiscard]] float REN_DynamicRenderScale(float ceiling);
+  /// Whether a 3D resolution above 100 % is worth its larger targets with the frame rate to hold: false while the card
+  /// holds it only at the view's size or below, whose drawing is faster without them.
+  [[nodiscard]] bool REN_LargerWorldWorthIt() noexcept;
   /// A world was drawn at the window's size without asking for a share: that is the one in use.
   void REN_NoteWholeWorld() noexcept;
   /// The share the world was last drawn at, for what tells the player of it.

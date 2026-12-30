@@ -709,3 +709,181 @@ TEST(
   settings.targetFps = 90.0f;
   EXPECT_FLOAT_EQ(controller.Frame(settings, 9.0f, 0.3f), 1.0f);
 }
+
+namespace
+{
+  using scfa::gal::LargerWorld;
+
+  struct LargerOutcome
+  {
+    float share = 0.0f;
+    bool worthIt = true;
+    int givenUp = 0;         // times
+    float triedMs = -1.0f;   // until the first try after it was given up
+    float largerPart = 0.0f; // of the frames, those drawn into the larger targets
+    float latePart = 0.0f;
+  };
+
+  // `seconds` of frames on a card that needs `targetsMs` more for each frame while the targets are the larger ones, as
+  // the 3D resolution of 200 % is drawn (REN_DynamicRenderScale).
+  LargerOutcome PlayLarger(
+    DynamicResolution& controller,
+    LargerWorld& larger,
+    const Machine& machine,
+    const float targetsMs,
+    const float fps,
+    const float seconds,
+    const float ceiling = 2.0f
+  )
+  {
+    LargerOutcome outcome;
+    float share = controller.Share();
+    int frames = 0;
+    int large = 0;
+    int late = 0;
+    for (float ms = 0.0f; ms < seconds * 1000.0f; ++frames) {
+      const bool wasWorthIt = larger.WorthIt();
+      Machine card = machine;
+      card.fixedMs += wasWorthIt ? targetsMs : 0.0f;
+      const Frame frame = FrameAt(card, share);
+      DynamicResolution::Settings settings;
+      settings.targetFps = fps;
+      settings.ceiling = wasWorthIt ? ceiling : 1.0f;
+      share = controller.Frame(settings, frame.ms, frame.waitMs);
+      larger.Frame(share, settings.ceiling, controller.CardPace(), frame.ms);
+      ms += frame.ms;
+      large += wasWorthIt ? 1 : 0;
+      late += frame.ms > 1000.0f / fps * DynamicResolution::kSteadyLate ? 1 : 0;
+      outcome.givenUp += wasWorthIt && !larger.WorthIt() ? 1 : 0;
+      if (outcome.triedMs < 0.0f && !wasWorthIt && larger.WorthIt()) {
+        outcome.triedMs = ms;
+      }
+    }
+    outcome.share = share;
+    outcome.worthIt = larger.WorthIt();
+    outcome.largerPart = static_cast<float>(large) / static_cast<float>(frames);
+    outcome.latePart = static_cast<float>(late) / static_cast<float>(frames);
+    return outcome;
+  }
+} // namespace
+
+// Issue #1113: with 200 % chosen, a card that holds the rate only below 100 % is spared the larger targets.
+TEST(
+  GalLargerWorld,
+  ACardThatIsTooSlowForItLetsItGo
+)
+{
+  // 1.5 ms and 10 ms a view of pixels for 120 frames a second: room for 83 % of the view, or 74 % beside the 1.3 ms
+  // that the larger targets take.
+  const Machine machine{1.5f, 10.0f, 3.0f, 0.0f};
+  DynamicResolution controller;
+  LargerWorld larger;
+  const LargerOutcome first = PlayLarger(controller, larger, machine, 1.3f, 120.0f, 10.0f);
+  EXPECT_FALSE(first.worthIt);
+  EXPECT_EQ(first.givenUp, 1);
+  EXPECT_GT(first.share, 0.77f);
+  const LargerOutcome later = PlayLarger(controller, larger, machine, 1.3f, 120.0f, 600.0f);
+  EXPECT_EQ(later.givenUp, 0) << "tried again while the card can't even draw the whole view in time";
+  EXPECT_FLOAT_EQ(later.largerPart, 0.0f);
+  EXPECT_LT(later.latePart, 0.05f);
+}
+
+TEST(
+  GalLargerWorld,
+  ACardWithTimeToSpareKeepsIt
+)
+{
+  DynamicResolution controller;
+  LargerWorld larger;
+  const LargerOutcome fast = PlayLarger(controller, larger, Machine{1.0f, 1.0f, 3.0f, 0.0f}, 1.3f, 120.0f, 120.0f);
+  EXPECT_EQ(fast.givenUp, 0);
+  EXPECT_FLOAT_EQ(fast.share, 2.0f);
+  // Room for about 130 % of the view: larger than it, so worth it.
+  DynamicResolution between;
+  LargerWorld some;
+  const LargerOutcome part = PlayLarger(between, some, Machine{1.0f, 3.5f, 3.0f, 0.0f}, 1.3f, 120.0f, 120.0f);
+  EXPECT_EQ(part.givenUp, 0);
+  EXPECT_GT(part.share, 1.1f);
+}
+
+// The graphics memory can allow no more than 104 % of a 4K window: that little is what the player gets.
+TEST(
+  GalLargerWorld,
+  ACeilingJustAboveTheViewCounts
+)
+{
+  for (const float ceiling : {1.02f, 1.04f, 1.05f, 1.06f, 1.1f}) {
+    DynamicResolution controller;
+    LargerWorld larger;
+    const LargerOutcome fast =
+      PlayLarger(controller, larger, Machine{1.0f, 1.0f, 3.0f, 0.0f}, 1.3f, 60.0f, 600.0f, ceiling);
+    EXPECT_EQ(fast.givenUp, 0) << ceiling;
+    EXPECT_FLOAT_EQ(fast.share, ceiling);
+  }
+}
+
+TEST(
+  GalLargerWorld,
+  ItComesBackWhenTheLoadIsGone
+)
+{
+  DynamicResolution controller;
+  LargerWorld larger;
+  const LargerOutcome heavy = PlayLarger(controller, larger, Machine{1.5f, 20.0f, 3.0f, 0.0f}, 1.3f, 120.0f, 20.0f);
+  ASSERT_FALSE(heavy.worthIt);
+  // As without a frame rate limit, and with one at the rate to hold, where the card's spare time shows as no wait.
+  for (const float limitMs : {0.0f, 1000.0f / 120.0f}) {
+    DynamicResolution again = controller;
+    LargerWorld eased = larger;
+    const LargerOutcome light = PlayLarger(again, eased, Machine{1.0f, 1.0f, 3.0f, limitMs}, 1.3f, 120.0f, 25.0f);
+    EXPECT_TRUE(light.worthIt) << limitMs;
+    EXPECT_GT(light.share, 1.9f) << limitMs;
+    EXPECT_LT(light.triedMs, 16000.0f) << limitMs; // the size comes back to 100 % first
+  }
+  // A display at the rate to hold hides the spare time: it takes longer there, but it comes back too.
+  for (const float fps : {60.0f, 90.0f, 144.0f}) {
+    DynamicResolution paced;
+    LargerWorld display;
+    ASSERT_FALSE(PlayLarger(paced, display, Machine{1.5f, 40.0f, 3.0f, 0.0f}, 1.3f, fps, 20.0f).worthIt) << fps;
+    const LargerOutcome light =
+      PlayLarger(paced, display, Machine{1.0f, 0.5f, 3.0f, 0.0f, 1000.0f / fps}, 0.5f, fps, 120.0f);
+    EXPECT_TRUE(light.worthIt) << fps;
+    EXPECT_LT(light.triedMs, 100000.0f) << fps;
+    EXPECT_GT(light.share, 1.5f) << fps;
+  }
+}
+
+TEST(
+  GalLargerWorld,
+  TriesThatFailBecomeRare
+)
+{
+  // The whole view fits, a larger one doesn't beside the time its targets take.
+  for (const float displayMs : {0.0f, 1000.0f / 120.0f}) {
+    DynamicResolution controller;
+    LargerWorld larger;
+    const Machine machine{1.0f, 6.2f, 3.0f, 1000.0f / 120.0f, displayMs};
+    const LargerOutcome outcome = PlayLarger(controller, larger, machine, 1.3f, 120.0f, 1800.0f);
+    EXPECT_LT(outcome.givenUp, 12) << displayMs;
+    EXPECT_LT(outcome.largerPart, 0.05f) << displayMs;
+    EXPECT_LT(outcome.latePart, 0.03f) << displayMs;
+  }
+}
+
+TEST(
+  GalLargerWorld,
+  AStallIsNoReason
+)
+{
+  LargerWorld larger;
+  for (int index = 0; index < 40; ++index) {
+    larger.Frame(1.0f, 2.0f, DynamicResolution::Card::Late, 2000.0f); // a map that loads
+  }
+  EXPECT_TRUE(larger.WorthIt());
+  for (int index = 0; index < 20; ++index) {
+    larger.Frame(1.0f, 2.0f, DynamicResolution::Card::Late, 2000.0f);
+  }
+  EXPECT_FALSE(larger.WorthIt());
+  larger.Reset();
+  EXPECT_TRUE(larger.WorthIt());
+}

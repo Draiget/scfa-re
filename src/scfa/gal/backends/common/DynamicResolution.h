@@ -195,6 +195,7 @@ namespace scfa::gal
         steadyMs > target * (SpreadOfJudged() > kEven * mFrameMs ? kSteadyLate : kLate);
       const bool late = lateInARow || mSteadyLateRun >= kSteadyLateFrames;
       const bool cardIsLimit = mWaitMs > std::max(0.5f, 0.12f * mFrameMs);
+      mCard = !cardIsLimit || mFrameMs < target * kSpare ? Card::Room : (late ? Card::Late : Card::Full);
       if (late && cardIsLimit && mNoGainRest == 0U) {
         if (mShare > floor) {
           // The card's work follows the pixel count, the square of the share; aim a little under the target.
@@ -257,10 +258,23 @@ namespace scfa::gal
       return mFrameMs;
     }
 
+    /** How the card did with the last frames, as of the last one that was judged. */
+    enum class Card : std::uint8_t
+    {
+      Late, // it held the frames up, over the time they have
+      Full, // in time, and the frame thread still waited for it: no room to be seen
+      Room, // in time with room for more
+    };
+    [[nodiscard]] Card CardPace() const noexcept
+    {
+      return mCard;
+    }
+
     /** Forgets what was measured: the next Frame starts at the ceiling. */
     void Reset() noexcept
     {
       mRunning = false;
+      mCard = Card::Full;
       mShare = 1.0f;
       mFrameMs = 0.0f;
       mWaitMs = 0.0f;
@@ -345,6 +359,7 @@ namespace scfa::gal
     }
 
     bool mRunning = false;
+    Card mCard = Card::Full;
     float mShare = 1.0f;
     float mFrameMs = 0.0f; // smoothed
     float mWaitMs = 0.0f;  // smoothed
@@ -364,5 +379,76 @@ namespace scfa::gal
     std::uint32_t mNoGainRest = 0U; // frames in which the share is not lowered
     std::uint32_t mNoGainBackoff = 1U;
     bool mLargerCosts = false; // in that rest: a larger share made the frame longer
+  };
+
+  /**
+   * Whether a world larger than the view is worth its targets while a frame rate is held. They cost time at any share
+   * (passes over the whole of them), so a card that has to go to about the view's size or below is faster, and
+   * sharper, without them. Then the ceiling is the view's size, until that has held the rate for a while.
+   */
+  class LargerWorld
+  {
+  public:
+    /// A tenth more pixels: less is not seen. Under a ceiling that allows less than twice that, half the way to it.
+    static constexpr float kWorthShare = 1.05f;
+    static constexpr float kGiveUpMs = 5000.0f;           ///< at that share or below for this long: not worth it
+    static constexpr float kTryMs = 10000.0f;             ///< the view's size held for this long: tried again
+    static constexpr float kKeptMs = 10000.0f;            ///< above that share for this long: the try succeeded
+    static constexpr std::uint32_t kLongestBackoff = 32U; ///< a try that failed doubles the wait, up to this
+    static constexpr float kLongestFrameMs = 100.0f;      ///< a stall counts as this much time
+
+    /** One presented frame of `frameMs`, after which the world is drawn at `share`, at most `ceiling`. */
+    void Frame(
+      const float share,
+      const float ceiling,
+      const DynamicResolution::Card card,
+      const float frameMs
+    ) noexcept
+    {
+      const float ms = std::clamp(frameMs, 0.0f, kLongestFrameMs);
+      const bool larger = share > std::min(kWorthShare, 0.5f * (1.0f + ceiling));
+      if (mWorthIt) {
+        mSmallMs = larger ? 0.0f : mSmallMs + ms;
+        mLargeMs = larger ? mLargeMs + ms : 0.0f;
+        if (mLargeMs >= kKeptMs) {
+          mWait = 1U;
+        }
+        if (mSmallMs >= kGiveUpMs) {
+          mWorthIt = false;
+          mHeldMs = 0.0f;
+        }
+        return;
+      }
+      if (share < 1.0f || card == DynamicResolution::Card::Late) {
+        mHeldMs = 0.0f;
+        return;
+      }
+      // A display that paces the frames hides the room there is, so a card that shows none is asked too, later.
+      mHeldMs += card == DynamicResolution::Card::Room ? ms : 0.25f * ms;
+      if (mHeldMs >= kTryMs * static_cast<float>(mWait)) {
+        mWait = std::min(mWait * 2U, kLongestBackoff);
+        mWorthIt = true;
+        mSmallMs = 0.0f;
+        mLargeMs = 0.0f;
+      }
+    }
+
+    [[nodiscard]] bool WorthIt() const noexcept
+    {
+      return mWorthIt;
+    }
+
+    /** Another setting, or no frame rate to hold: what was learned is forgotten. */
+    void Reset() noexcept
+    {
+      *this = LargerWorld{};
+    }
+
+  private:
+    bool mWorthIt = true;
+    float mSmallMs = 0.0f; // at kWorthShare or below, in one go
+    float mLargeMs = 0.0f; // above it, in one go
+    float mHeldMs = 0.0f;  // since it was given up: the view's size in time, in one go
+    std::uint32_t mWait = 1U;
   };
 } // namespace scfa::gal

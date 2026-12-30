@@ -173,6 +173,9 @@ namespace moho
     if (share <= 1.0f) {
       return share;
     }
+    if (!REN_LargerWorldWorthIt()) {
+      return 1.0f;
+    }
     return std::min(share, scfa::gal::LargestRenderShareFor(windowWidth, windowHeight, GraphicsMemory()));
   }
 
@@ -267,7 +270,10 @@ namespace moho
       }
       return false;
     };
-    if (scfa::gal::DrawsAtWindowSize(ceiling) || windowWidth < 16 || windowHeight < 16) {
+    // A larger world that is not worth its targets gives way to targets of the window's size, or without temporal
+    // anti-aliasing nothing would hold the frame rate any more.
+    const bool holdsRate = !temporal && !REN_LargerWorldWorthIt();
+    if ((scfa::gal::DrawsAtWindowSize(ceiling) && !holdsRate) || windowWidth < 16 || windowHeight < 16) {
       // Nothing asks for targets of another size any more: those of twice the size can hold more than 1 GB.
       if (gHeads[head].galColor) {
         gHeads[head] = HeadState();
@@ -344,6 +350,7 @@ namespace moho
     // of the same targets, as each view of a split screen has its part, so a changed share makes no new targets. That
     // holds below 1 too for a ceiling above it, where temporal anti-aliasing could draw the smaller world itself: a
     // share that goes back and forth over 1 would make the HDR frame and the other targets of that size anew each time.
+    // Only a share that stays there lets them go (REN_LargerWorldWorthIt).
     frame.active = true;
     frame.factor = REN_DynamicRenderScale(ceiling);
     frame.head = head;
