@@ -1533,7 +1533,10 @@ set_tests_properties(display_rules PROPERTIES LABELS "Shell")
 # desktop of their own that is never shown and with a stand-in for the display: no test changes the monitor's mode.
 # Windows only: the desktop and the calls it replaces are Windows'.
 if(SCFA_PLATFORM_WINDOWS)
-  add_executable(scfa_fullscreen_window_tests EXCLUDE_FROM_ALL shell/FullscreenWindowTests.cpp)
+  add_executable(scfa_fullscreen_window_tests EXCLUDE_FROM_ALL
+    shell/FullscreenWindowTests.cpp
+    shell/CrashMessageTests.cpp
+  )
   target_link_libraries(scfa_fullscreen_window_tests PRIVATE scfa_engine gtest_main)
   set_target_properties(scfa_fullscreen_window_tests PROPERTIES FOLDER "Tests/Shell")
   add_test(NAME fullscreen_window COMMAND scfa_fullscreen_window_tests)

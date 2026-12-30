@@ -99,6 +99,8 @@ namespace scfa::diag
     constexpr int kSendButtonId = 1069;
     constexpr int kButtonIds[] = {kSendButtonId, kCopyButtonId, kOpenFolderButtonId, kCloseButtonId};
     constexpr const wchar_t* kButtonLabels[] = {L"Send report", L"Copy report", L"Open report folder", L"Close"};
+    /// Above all, as the dialog is.
+    constexpr UINT kMessageBoxStyle = MB_ICONERROR | MB_OK | MB_TOPMOST;
 
     /// Added in our engine implementation: consent to send this run's report (not the "latest" copy the dialog shows),
     /// as `<report>.send` beside it; the next start sends it (moho/sim/CrashUpload.h). No CRT heap while crashing.
@@ -281,6 +283,8 @@ namespace scfa::diag
             wchar_t* lastSlash = std::wcsrchr(widePath, L'\\');
             if (lastSlash != nullptr) {
               *(lastSlash + 1) = L'\0';
+              // The folder's window comes in front of this one.
+              (void)::SetWindowPos(dialog, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
               (void)::ShellExecuteW(nullptr, L"open", widePath, nullptr, nullptr, SW_SHOWNORMAL);
             }
           }
@@ -326,7 +330,8 @@ namespace scfa::diag
 
       // DLGTEMPLATE
       putDword(WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_CENTER | DS_MODALFRAME | WS_SIZEBOX | WS_MINIMIZEBOX);
-      putDword(0);    // dwExtendedStyle
+      // Changed in our engine implementation: above all, as the game's window may still be there and fill the screen.
+      putDword(WS_EX_TOPMOST);
       putWord(0);     // cdit (children created manually)
       putWord(10);    // x
       putWord(10);    // y
@@ -357,7 +362,7 @@ namespace scfa::diag
     // Read the report text (bounded) into a wide buffer for the edit control.
     std::FILE* const source = std::fopen(path, "rb");
     if (source == nullptr) {
-      ::MessageBoxW(nullptr, L"FAF crashed. The report file could not be read.", L"FAF crash", MB_ICONERROR | MB_OK);
+      ::MessageBoxW(nullptr, L"FAF crashed. The report file could not be read.", L"FAF crash", kMessageBoxStyle);
       return;
     }
     (void)std::fseek(source, 0, SEEK_END);
@@ -394,7 +399,7 @@ namespace scfa::diag
         nullptr,
         L"FAF crashed. The report file is too large or unreadable; find scfa_crash_latest.txt beside the game exe.",
         L"FAF crash",
-        MB_ICONERROR | MB_OK
+        kMessageBoxStyle
       );
       return;
     }
