@@ -121,8 +121,8 @@ function Add-BuildToolPath {
     $script:cmake = (Get-Command cmake -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
 }
 
-# Visual Studio's own CMake and Ninja are on no PATH. scfa.cmd uses them where PATH has none, or a CMake that is too old,
-# and `scfa fetch` names no folder for a tool that is new enough, so this looks where scfa.cmd does.
+# Visual Studio's own CMake and Ninja are on no PATH. scfa.cmd uses them where PATH has none, or a CMake that is too
+# old, and `scfa fetch` names no folder for a tool that is new enough, so this looks where scfa.cmd does.
 function Add-VisualStudioToolPath {
     $ErrorActionPreference = 'Continue' # as in Invoke-CMake
     $cmakeIsGood = $false
