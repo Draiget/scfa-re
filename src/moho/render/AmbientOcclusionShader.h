@@ -88,6 +88,13 @@ cbuffer AoConstants : register(b0)
     float4 MeshRoofs;
     float4 MeshRoofsSize;
 #endif
+#ifdef SCFA_RAY_ROOFS_CLOSER
+    float4 EveryOtherOnly[6]; // what only that program declares
+    float4 GroundRoofsCloser; // the same with cells half as wide, for a second look
+    float4 GroundRoofsCloserSize;
+    float4 MeshRoofsCloser;
+    float4 MeshRoofsCloserSize;
+#endif
 };
 
 #define CONTACT_STEPS 8
@@ -228,11 +235,11 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
     for (int ray = 0; ray < count; ++ray) {
         const float3 way = TracedDirection(ray, count, tangent, bitangent, normal, spin);
         const float past = (under > 0.0) ? under / max(way.y, 0.2) : 0.01;
-        if (!RayMissesRoofs(center + normal * lift, way, 0.01, Radius, MeshRoofs, MeshRoofsSize)) {
+        if (!RAY_MISSES_ROOFS(center + normal * lift, way, 0.01, Radius, Mesh)) {
             toMeshes |= 1u << ray;
         }
         if (past < Radius) {
-            if (!RayMissesRoofs(center + normal * lift, way, past, Radius, GroundRoofs, GroundRoofsSize)) {
+            if (!RAY_MISSES_ROOFS(center + normal * lift, way, past, Radius, Ground)) {
                 toGround |= 1u << ray;
             }
         }

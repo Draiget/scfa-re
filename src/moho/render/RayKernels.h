@@ -32,6 +32,7 @@ namespace moho
   {
     kRayCutRoofs = 1U << 0U,    // ren_RayRoofs: rays that can meet nothing
     kRayCutReadOnce = 1U << 1U, // ren_AoReadOnce: a second read of the depths around a point
+    kRayCutCloser = 1U << 2U,   // ren_RayRoofsCloser, with kRayCutRoofs: more of those rays, by a second look
   };
 
   class RayKernels

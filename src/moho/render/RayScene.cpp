@@ -16,6 +16,7 @@
 #include "moho/render/AmbientOcclusion.h"
 #include "moho/render/AmbientOcclusionRenderer.h"
 #include "moho/render/BounceLight.h"
+#include "moho/render/RayKernels.h"
 #include "moho/console/CConCommand.h"
 #include "moho/mesh/Mesh.h"
 #include "moho/mesh/MeshBatch.h"
@@ -42,6 +43,7 @@ namespace moho
   int ren_RayViewBatch = 1;
   // Ambient and bounce light leave out the rays that stay above everything in the scene (RayRoofs.h).
   int ren_RayRoofs = 1;
+  int ren_RayRoofsCloser = 1;
 
   namespace
   {
@@ -75,6 +77,13 @@ namespace moho
       "Ray-traced scene in a frame without a shadow map (shadows off, or zoomed out past them): 1 (default) builds it "
       "from the meshes the view gathers for its own drawing, 0 gathers the view a second time for it.",
       &ren_RayViewBatch
+    );
+    TConVar<int> gTConVar_ren_RayRoofsCloser(
+      "ren_RayRoofsCloser",
+      "ren_RayRoofs: 1 (default) a ray that the map of heights doesn't rule out is looked at again in cells half as "
+      "wide, down to half a unit for units and buildings, before it is traced; 0 one look, as before. The picture is "
+      "the same.",
+      &ren_RayRoofsCloser
     );
     TConVar<int> gTConVar_ren_RayRoofs(
       "ren_RayRoofs",
@@ -513,9 +522,14 @@ namespace moho
     }
   }
 
+  std::uint32_t RayScene::RoofCuts() noexcept
+  {
+    return ren_RayRoofsCloser > 0 ? kRayCutRoofs | kRayCutCloser : kRayCutRoofs;
+  }
+
   bool RayScene::UploadRoofs()
   {
-    mRoofs.FinishMeshes();
+    mRoofs.FinishMeshes(ren_RayRoofsCloser > 0 ? 0.5f : 1.0f);
     const std::uint32_t elements = mRoofs.Capacity();
     const bool fresh = mRoofBuffer == nullptr || elements != mRoofElements;
     if (fresh) {

@@ -33,6 +33,8 @@ An effect that is on alone, and ambient light from the screen's depth (Standard,
 
 Most points lie on open ground, where every ray of ray AO and bounce light ends in the air. `RayRoofs` (`src/moho/render/RayRoofs.h`) keeps how high the scene reaches in cells over the map: the ground from the same samples its tiles are built from, written when a tile is rebuilt, and the meshes from the boxes around their placed pieces, written every frame they change. Heights are rounded up. The kernels (`RayRoofsShader.h`) cut a ray into parts no wider than a cell and leave it out when each part stays above its cells; the rest are traced as before. Where the map knows nothing (a tile not built yet, a traced ground finer than its 1280 cells) every ray is traced. `tests/render/RayRoofsTests.cpp` follows each ray it leaves out through every triangle of a scene.
 
+A cell as wide as a unit is still too coarse at the foot of a slope or beside a building, where most of the rays that are traced meet nothing after all. `ren_RayRoofsCloser` looks at such a ray again in cells half as wide, and only a ray that both looks let through is traced. For bounce light, whose first look takes cells of two squares, those are the single squares of the traced ground and cells of one unit for the meshes; for ambient light they are half a unit for the meshes, kept while the scene's meshes lie within 128 units each way, and the ground has none finer.
+
 A smaller cut belongs to it. `ren_AoReadOnce`: the four depths around a point serve its normal and its roughness. `RayKernels` (`src/moho/render/RayKernels.h`) builds a kernel for each choice of the two when it is first needed.
 
 ## The scene fitted to moved pieces (`ren_RayRefit`)

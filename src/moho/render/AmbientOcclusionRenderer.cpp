@@ -234,8 +234,9 @@ namespace moho
       float lastFromHere[16]; // ren_AoEveryOther: only its program declares these three
       float lastStep[4];
       float turn[4];
+      RayRoofGrids closerRoofs; // ren_RayRoofsCloser: only its programs declare them
     };
-    static_assert(sizeof(AoConstants) == 688, "AoConstants matches the shader's cbuffer");
+    static_assert(sizeof(AoConstants) == 752, "AoConstants matches the shader's cbuffer");
 
     /** Terrain-shadow cells across the larger side of the map at most. */
     constexpr std::int32_t kTerrainShadowCells = 1024;
@@ -691,7 +692,7 @@ namespace moho
     // Added in our engine implementation: what the traced kernel leaves out without a change to the picture.
     scfa::gal::GpuBuffer* const roofs = rayAo ? RayScene::Instance().RoofBuffer() : nullptr;
     const std::uint32_t cuts =
-      (roofs != nullptr ? kRayCutRoofs : 0U) | (rayAo && ren_AoReadOnce > 0 ? kRayCutReadOnce : 0U);
+      (roofs != nullptr ? RayScene::RoofCuts() : 0U) | (rayAo && ren_AoReadOnce > 0 ? kRayCutReadOnce : 0U);
     const auto kernelFor = [this, cuts](const RayKernelPoints points) {
       return mKernels.For(*mDevice, "AmbientOcclusion", kAmbientOcclusionShaderSource, "AoCS", points, cuts);
     };
@@ -836,6 +837,7 @@ namespace moho
       }
       if (roofs != nullptr) {
         constants.roofs = RayScene::Instance().Roofs().For(ren_AoRadius);
+        constants.closerRoofs = RayScene::Instance().Roofs().Closer(ren_AoRadius);
       }
     }
 

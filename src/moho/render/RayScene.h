@@ -45,6 +45,8 @@ namespace moho
   extern int ren_RayViewBatch;
   // 1: the kernels of ambient and bounce light leave out rays that stay above all that is traced (RayRoofs.h).
   extern int ren_RayRoofs;
+  // 1: they look a second time, in narrower cells, at the rays that the first look doesn't rule out.
+  extern int ren_RayRoofsCloser;
 
   /** The height field the ray scene traces now: null when the terrain isn't drawn (ren_Terrain or its surface off). */
   [[nodiscard]] const CHeightField* RaySceneHeightField();
@@ -81,6 +83,9 @@ namespace moho
     {
       return mRoofsReady ? mRoofBuffer.get() : nullptr;
     }
+    /** Which rays a kernel leaves out by that buffer, as bits of RayKernelCut. */
+    [[nodiscard]] static std::uint32_t RoofCuts() noexcept;
+
     [[nodiscard]] const RayRoofs& Roofs() const noexcept
     {
       return mRoofs;
