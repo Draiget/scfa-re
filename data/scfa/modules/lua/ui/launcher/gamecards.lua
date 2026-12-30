@@ -1483,7 +1483,7 @@ function DetailsPanel(parent, launcher, opts)
     function roster:Paint(fromScroller)
         rowScroller:SyncPaint(fromScroller)
         -- Avoid painting a half-clipped button at rest; include extra rows only while scrolled.
-        local slotCount = math.max(1, RosterFit() + (rowScroller:Scrolled() and 2 or 0))
+        local slotCount = math.max(1, RosterFit() + ((rowScroller.Scrolled and rowScroller:Scrolled()) and 2 or 0))
         for i = 1, math.max(slotCount, table.getn(rosterRows)) do
             local line = rosterLines[self.top + i - 1]
             if i <= slotCount then
