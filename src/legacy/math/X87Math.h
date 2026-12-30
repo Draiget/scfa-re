@@ -26,6 +26,18 @@ namespace fa
   extern bool gSseIntRounding;
 
   /**
+   * Added in our engine implementation (sim_FmaMath, x86-64 processors with a fused multiply-add): sinf, atan2f, pow
+   * and their neighbours below run legacy/math/x87's fast paths instead of the x87 unit's instructions, in a fraction
+   * of their time. The fast paths give an Intel x87 unit's bits on every processor.
+   */
+  struct FmaMath
+  {
+    bool wanted; ///< sim_FmaMath
+    bool usable; ///< Set once at the start: the build has the fast paths, and the processor their instructions.
+  };
+  extern FmaMath gFmaMath;
+
+  /**
    * GUARDED(sim-parity): a float outside the range of int becomes the number that x87 stores.
    * - **Place:**
    *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/conversions.md#floor-ceiling-and-nearest

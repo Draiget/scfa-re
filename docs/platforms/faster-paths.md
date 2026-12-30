@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-80 switches, 24 of them named by a test.
+81 switches, 25 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -38,6 +38,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_EffectSteps` | [`CEffectManagerImpl.cpp`](../../src/moho/effects/rendering/CEffectManagerImpl.cpp) 1 | [`EffectStepsTests.cpp`](../../tests/sim/EffectStepsTests.cpp) |
 | `sim_EntitySubsets` | [`CArmyImpl.cpp`](../../src/moho/sim/CArmyImpl.cpp) 2, [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 1, [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 1 | games only |
 | `sim_EntitySubsetsCheck` | [`CArmyImpl.cpp`](../../src/moho/sim/CArmyImpl.cpp) 2, [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 2, [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 2 | games only |
+| `sim_FmaMath` | [`X87SoftFma.cpp`](../../src/legacy/math/x87/X87SoftFma.cpp) 1 | [`SimKernelTests.cpp`](../../tests/sim_math/SimKernelTests.cpp), [`X87FmaTests.cpp`](../../tests/x87_soft/X87FmaTests.cpp) |
 | `sim_FormationAhead` | [`CAiFormationInstance.cpp`](../../src/moho/ai/CAiFormationInstance.cpp) 6 | games only |
 | `sim_FormationIndex` | [`CAiFormationInstance.cpp`](../../src/moho/ai/CAiFormationInstance.cpp) 13, [`CAiFormationInstance.h`](../../src/moho/ai/CAiFormationInstance.h) 2 | [`FormationInstanceIUnitTests.cpp`](../../tests/ai/FormationInstanceIUnitTests.cpp) |
 | `sim_FormationIndexCheck` | [`CAiFormationInstance.cpp`](../../src/moho/ai/CAiFormationInstance.cpp) 2, [`CAiFormationInstance.h`](../../src/moho/ai/CAiFormationInstance.h) 1 | games only |

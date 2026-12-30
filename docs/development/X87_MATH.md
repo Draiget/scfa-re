@@ -1,6 +1,6 @@
 # x87 math
 
-The 2007 game computed parts of its simulation on the x87 floating-point unit, and those results decide what every player's machine computes. This page describes how the engine gives the same bits on a processor without that unit.
+The 2007 game computed parts of its simulation on the x87 floating-point unit, and those results decide what every player's machine computes. This page describes how the engine gives the same bits on a processor without that unit, and in less time on one that has it.
 
 - [Layers](#layers)
 - [Reference: Intel](#reference-intel)
@@ -19,6 +19,7 @@ The 2007 game computed parts of its simulation on the x87 floating-point unit, a
 | Hardware routines | The retail instruction sequences on an x87 unit | [`X87Math64.S`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Math64.S), and [`X87Math64.asm`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Math64.asm) on Windows |
 | Software routines | The same sequences, instruction by instruction, without the unit | [`x87`](https://github.com/Draiget/scfa-re/tree/master/src/legacy/math/x87), behind [`X87Soft.h`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Soft.h) |
 | Selection | One of the two per build: software where the target has no x87 unit, or with `SCFA_SOFT_X87` | [`ScfaX87.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaX87.cmake) |
+| Both, on x86-64 | The software's fast paths where the processor has a fused multiply-add, the unit elsewhere: [x86-64 with FMA](#x86-64-with-fma) | [`X87Fma.h`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Fma.h), [`X87SoftFma.cpp`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/x87/X87SoftFma.cpp) |
 | Entry points | The conditions around the routines: domain errors, signs, conversions to integers | [`X87Math.cpp`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Math.cpp) |
 
 Inside the software routines:
@@ -33,6 +34,7 @@ Inside the software routines:
 | | The errors and margins of the approximations, and whether one settles the stored result | `ErrorBound.h`, `Decide.h`, `Round24.h` |
 | | The routines in a few operations of the processor. Each gives the model's bits or declines | `TrigAttempt.h`, `AnglesAttempt.h`, `LogExpAttempt.h`, `ArithmeticAttempt.h` |
 | [`x87`](https://github.com/Draiget/scfa-re/tree/master/src/legacy/math/x87) | The entry points: the fast routine first, then the model | `X87SoftTrig.cpp`, `X87SoftAngles.cpp`, `X87SoftLogExp.cpp`, `X87SoftArithmetic.cpp` |
+| | The fast routines once more, for an x86-64 processor with a fused multiply-add | `X87SoftFma.cpp` |
 
 `fast` and the two folders of the model never include each other, so an error in one side cannot hide in the other, which it is compared with. [`X87Includes.h`](https://github.com/Draiget/scfa-re/blob/master/cmake/gates/X87Includes.h) checks it, and that each file is included only where it belongs. The tests also compile each header alone.
 
@@ -137,7 +139,7 @@ This is [Ziv's strategy](https://doi.org/10.1145/114697.116813). A routine with 
 
 The bound covers three errors: the kernel's own, the roundings after it, and 2^-62 per instruction for the distance between `Q` and the true function.
 
-The fast paths need a fused multiply-add instruction, because the bounds assume one rounding. A build for a processor without it, such as baseline x86-64, runs the exact routines only.
+The fast paths need a fused multiply-add instruction, because the bounds assume one rounding. A build for a processor without it, such as baseline x86-64, runs the exact routines only. The x86-64 engine has the fast paths a second time, for the processors that have the instruction: [x86-64 with FMA](#x86-64-with-fma).
 
 ### The kernels
 
@@ -268,6 +270,57 @@ Operands a game repeats, one million per row. Cycles are the average of a whole 
 - **Guard:** `X87Fast.KernelsStayWithinTheirMargins` measures the errors of the arctangent and the logarithm on operands of every size: a kernel beyond its margin gives a wrong bit only near a midpoint, which 20 million random operands can miss. `X87Fast.HardCasesKeepTheExactBits` holds inputs that each routine must decline. Most give a wrong result without the margin. The others lie close to a midpoint and still have to be declined. `X87Fast.UndecidedCallsStayWithinBudget` holds the number of calls that decline, so a margin that grows is seen too.
 - **To change it:** derive the new bound, run the whole proof, then update the margin, this table and the guards together.
 
+### x86-64 with FMA
+
+An x86-64 engine computes on the x87 unit, whose routines with a transcendental instruction take 24 to 94 ns a call on a Xeon Gold 6144. The fast paths above take 8 to 32 ns there, the `double` arccosine 50, and give the same bits. They need a fused multiply-add, which the build may not assume of every processor. So the x86-64 engine carries the fast paths beside the unit's routines, and takes them where the processor it runs on has the instruction. `sim_FmaMath` turns them off.
+
+| Decision | Why | Refused |
+|---|---|---|
+| The instruction belongs to the functions of one file, [`X87SoftFma.cpp`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/x87/X87SoftFma.cpp): `target("fma")` on them, by `#pragma clang attribute` around the includes of `fast` and around the entry points | No option of the build names a processor, so the settings and their checks stay as they are, and every other function runs on every x86-64 processor | `-mfma` for the file: [`never.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/settings/never.cmake) refuses it, and it would also reach the functions of the C++ library that the file shares with others |
+| The same marks give those functions internal linkage | The linker keeps one copy of an inline function for the whole program. Without the mark that is the copy with the instruction, in the routines for every processor, or the copy that calls the C library's `fma`, here | a second namespace for the headers of `fast` |
+| What a fast path leaves undecided goes to the exact model | The model gives Intel's bits on every processor, as it does without an x87 unit | the unit's routine, which would make a result depend on whether the fast path declined |
+| An entry point of [`X87Math.cpp`](https://github.com/Draiget/scfa-re/blob/master/src/legacy/math/X87Math.cpp) compares two bytes, the switch and the processor's answer, and jumps to the fast routine or to the unit's | A predicted branch costs under half a nanosecond: a sine takes 9.1 ns called directly and 9.5 ns through the entry point, and the switch needs no second mechanism | a pointer for each routine, which is an indirect call on each use; the callers compiled twice, which are hundreds of functions |
+| A processor without FMA3 or AVX, or a system that does not save the YMM registers, keeps the unit's routines | `cpuid` and `xgetbv` say so once, at the start | - |
+| An AMD processor with the instruction takes the fast paths too | It then stores Intel's bits, as an ARM64 processor does, where its own unit rounds some last bits in another way ([Reference: Intel](#reference-intel)). Players on AMD and on Intel processors then compute the same | the unit on AMD, which keeps today's difference between the two |
+
+**The switch and AMD.** On an Intel processor `sim_FmaMath` changes no result. On an AMD processor it chooses between Intel's bits and that processor's own, so it is the one switch that can change a result there, and a game against the 2007 program on another AMD processor is the case for turning it off.
+
+**Which routines.** All that the fast paths have, and `fmod`, whose remainder is one fused operation. Each is faster than the unit:
+
+| Function of `X87Math.h` | x87 unit | Fast path | Switch off |
+|---|---:|---:|---:|
+| `sinf` | 39.0 (39.0-40.4) | 9.5 (9.5-9.7) | 38.0 (38.0-39.9) |
+| `cosf` | 38.3 (38.3-40.4) | 9.3 (9.3-9.5) | 39.1 (39.1-40.6) |
+| `SinCosX87` | 78.9 (78.9-80.5) | 11.0 (11.0-11.2) | 78.1 (78.1-80.4) |
+| `tanf` | 47.8 (47.8-49.5) | 11.4 (11.4-11.8) | 46.4 (46.4-48.9) |
+| `atan2f` | 47.2 (47.2-49.8) | 15.5 (15.5-16.2) | 45.8 (45.8-48.5) |
+| `acosf` | 57.0 (57.0-58.7) | 16.5 (16.5-17.2) | 58.3 (58.3-61.2) |
+| `AsinfX87` | 57.4 (57.4-59.6) | 15.8 (15.8-16.2) | 59.1 (59.1-61.0) |
+| `acos`, a `double` | 56.9 (56.9-58.3) | 49.5 (49.5-50.8) | 55.0 (55.0-58.3) |
+| `Atan2Difference` | 93.5 (93.5-95.2) | 31.8 (31.8-32.2) | 91.3 (91.3-96.5) |
+| `Atan2Plus` | 50.1 (50.1-51.1) | 19.6 (19.6-20.2) | 48.5 (48.5-50.3) |
+| `pow` | 59.5 (59.5-60.9) | 25.4 (25.4-26.6) | 60.1 (60.1-61.1) |
+| `pow` to 2 | 64.9 (64.9-66.7) | 32.0 (32.0-33.2) | 66.4 (66.4-68.3) |
+| `IntrinsicExp` | 35.9 (35.9-37.1) | 9.4 (9.4-11.5) | 36.1 (36.1-37.1) |
+| `IntrinsicLn` | 23.7 (23.7-24.5) | 8.0 (8.0-8.7) | 23.6 (23.6-24.5) |
+| `fmod` | 44.1 (44.1-45.3) | 9.8 (9.8-10.6) | 45.0 (45.0-47.4) |
+| `SinTimesCos` | 76.2 (76.2-78.5) | 16.2 (16.2-17.1) | 76.5 (76.5-79.4) |
+| `CosTimesCos` | 77.9 (77.9-79.9) | 15.3 (15.3-16.6) | 76.8 (76.8-79.1) |
+| `sinf`, each call waiting for the one before | 39.8 (39.8-41.3) | 15.3 (15.3-15.9) | 40.2 (40.2-41.7) |
+
+Nanoseconds a call in a loop of 4,096 calls with operands of usual size, independent of each other but in the last row: the least of six runs, and their range in brackets. The three programs ran in turn on one core of a Xeon Gold 6144 that other work shared. "x87 unit" is the engine before the change, "Switch off" the unit's routine behind the compare.
+
+**Checks.**
+
+| Check | What it compares | Result |
+|---|---|---|
+| `scfa_x87_fma_check --stored tests/x87_reference/digests.txt` | The routines of `X87Fma.h` on every case of the 27 sets that hold them, with Intel's stored digests | 56,716,508,982 cases, no block differs |
+| `scfa_x87_fma_check --unit` | The same cases with the x87 unit of the machine, which must be Intel's | by hand, on an Intel processor |
+| `scfa_x87_fma_check --own` | `SinCosf` with `Sinf` and `Cosf`, `Acosf` and `Asinf` with the `double` routines rounded, on every float; `SmallRemainder` with the C library's `fmod` on 201,326,592 pairs | no difference |
+| [`scfa_x87_fma_tests`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_soft/X87FmaTests.cpp) | [`hard-cases.txt`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_reference/hard-cases.txt) with Intel's bits, 20,000 cases of each set with the model, the pairs above on a sample | passes; with the simulation's other tests, on a processor with FMA |
+| `SimKernels.FmaMathMatchesAnIntelX87Unit` | 32 functions of `X87Math.h` with the switch on and off, on every 4,099th float | passes; with the simulation's other tests, on an Intel processor with FMA |
+| `x87_layers` | No other file of `legacy/math` names a processor's feature, every header of `fast` is included inside the marks, and `X87Math.cpp` asks the processor before each call | passes; with those tests, and when the engine is built |
+
 ## Speed of the exact model
 
 The exact model decides what a fast path cannot, so its time matters for those calls and for processors without a fused multiply-add.
@@ -300,9 +353,11 @@ The rows `FOR x87` in [`cmake/settings`](https://github.com/Draiget/scfa-re/blob
 |---|---|
 | macOS and Android on ARM64 | The software, with its fast paths |
 | Windows, Linux and Android on x86 | The processor's x87 unit |
+| Linux and Android on x86-64 | The x87 unit, and the software's fast paths on a processor with a fused multiply-add: [x86-64 with FMA](#x86-64-with-fma) |
+| Windows on x86-64 | The x87 unit |
 | Linux and Android on x86-64 with `SCFA_SOFT_X87=ON` ([`ScfaX87.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaX87.cmake)) | The software without its fast paths, because baseline x86-64 has no fused multiply-add. For comparisons, not for play |
 
-The Windows build has no software x87, so it refuses `SCFA_SOFT_X87`. Options that change floating-point results stop the configuration of every other build: [`ScfaCodegen.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCodegen.cmake).
+The Windows build has no software x87, so it refuses `SCFA_SOFT_X87` and has no fast paths yet. Options that change floating-point results stop the configuration of every other build: [`ScfaCodegen.cmake`](https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaCodegen.cmake).
 
 Measured on an Apple M4 with the best of repeated, interleaved runs, on the fast paths of [`43069fd`](https://github.com/Draiget/scfa-re/commit/43069fdbb9536a6ea7d38a00575184da957fb011). The kernels that replaced those take about half the time, so the share a setting saves can differ now. "None" means that the machine code is the same or the time differs by less than the noise of about 2 %.
 
@@ -349,7 +404,7 @@ The guards run with the other tests. **commands** and **layers** also run before
 
 | Setting | Reason |
 |---|---|
-| `-march=native`, `-mfma`, a newer `-march` for Android | The build would stop on a supported processor. For Android the code is also the same |
+| `-march=native`, `-mfma`, a newer `-march` for Android | The build would stop on a supported processor. For Android the code is also the same. The fast paths for x86-64 get the instruction as an attribute of their functions instead: [x86-64 with FMA](#x86-64-with-fma) |
 | `-Xclang -target-feature -Xclang -fuse-literals`, `-mcpu=generic` on macOS | They cure the constants as well, but by a name inside the compiler or another CPU's instruction order. With the tables the first adds nothing |
 | Fast-math options, `-ffp-contract=fast` | They change stored bits |
 | `-ffp-exception-behavior=strict` for the whole file | Nothing reads the flags |
@@ -404,6 +459,8 @@ The checks compare the software with stored results of an Intel processor, so th
 | `scfa_sim_libm_gate` ([`MathCalls.h`](https://github.com/Draiget/scfa-re/blob/master/cmake/gates/MathCalls.h)) | The simulation's object files call no `sin`, `cos`, `pow` and the like of the system, neither in a function, in code that runs at start-up, nor by an address in data. Reviewed calls stand in [`libm_allowlist.txt`](../../tests/linux/libm_allowlist.txt), one list for every system: the names of Windows are translated. It first has to refuse the calls of [`LibmGatePlanted.cpp`](../../tests/linux/LibmGatePlanted.cpp), so a check that sees nothing stops the build too | before each program with the simulation is linked, but in a debug build, one that records a profile and, for `headless` on Windows, one that hashes calls |
 | `scfa_x87_fast_proof` | Fast paths against exact routines: all 2^32 floats for one-argument routines; for the rest random operands and operands close to a rounding midpoint | by hand, after a change of a fast path or a margin |
 | `scfa_x87_helper_sweep` | The helpers of `scfa_x87_fast_tests` over their whole domain | by hand, after a change of one |
+| [`scfa_x87_fma_tests`](https://github.com/Draiget/scfa-re/blob/master/tests/x87_soft/X87FmaTests.cpp) | The fast paths for x86-64 with Intel's bits of `hard-cases.txt`, and with the model on a sample of every set | with the simulation's other tests, on an x86-64 processor with FMA |
+| `scfa_x87_fma_check` | Those fast paths with Intel's digests (`--stored`), with the x87 unit of an Intel processor (`--unit`), and with each other (`--own`): [x86-64 with FMA](#x86-64-with-fma) | by hand, after a change of a fast path, a margin or `X87SoftFma.cpp` |
 | `scfa_math_dump --check tests/math_dump/golden.txt` | Block hashes of the simulation's math against retail's | with `ctest`, where it is built; a shorter check with each build of `scfa_math_dump` |
 
 ### How the gates run
@@ -547,4 +604,5 @@ In the workflow the rule that the files of `scfa_x87_soft` are compiled once rea
 - **All inputs.** `fpatan` and `fyl2x` take two 64-bit significands, too many to enumerate. "Every input" above names the operands compared in full. For the others the procedures are supported by the measurements and samples, not by a proof.
 - **Other Intel processors.** All 58 sets come from one model, a Core i7-8700B. A Core Ultra 7 265KF gave the same digests for 14 of them, 59,408,121,856 cases, and the same results for 6,783 hard cases of the bare instructions, [measured by M3RT1N99](https://github.com/Draiget/scfa-re/pull/928#issuecomment-8022503747) with a program of his own. The other 44 sets ran on the first model alone. `golden.txt` also passes on the Intel processors named in [`cpu_variants.txt`](https://github.com/Draiget/scfa-re/blob/master/tests/math_dump/cpu_variants.txt).
 - **Fast paths with several operands.** `Pow`, `Acos`, `Asin`, the `Atan2` routines and the products have too many operands to enumerate. They rest on the error bounds, checked on random operands and on operands close to a midpoint.
+- **The fast paths on other x86-64 processors.** They ran on one, a Xeon Gold 6144. Their arithmetic is IEEE's, which every processor rounds alike, but no AMD processor and none without FMA3 has run the engine with them.
 - **Arithmetic routines.** `BilinearHeight`, `BoxRadiusOnAxis`, the vector scalings and lengths rest on the argument about the `float` range, checked on operands at the edges of that range.

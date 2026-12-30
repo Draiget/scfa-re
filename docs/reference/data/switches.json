@@ -1779,6 +1779,18 @@
   },
   {
    "names": [
+    "sim_FmaMath"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Linux and Android x64, on a processor with FMA3 and AVX: sine, cosine, tangent, arctangent, arccosine, arcsine, power, exponential, logarithm, their products and the remainder (`fa::sinf`, `atan2f`, `pow`, `fmod` and their neighbours in `X87Math.h`) come from the software x87's fast paths, compiled for the fused multiply-add, instead of the x87 unit's instructions, in a fraction of their time. A fast path gives the bits of an Intel x87 unit or leaves the call to the exact model of that unit, so on an Intel processor the switch changes no result. An AMD processor's own unit rounds a few last bits in another way, so there the switch chooses between Intel's bits (on) and that processor's own (off): the one switch that can change a result, and only there. A processor without FMA3 keeps the unit. `scfa_x87_fma_check` compares the fast paths with Intel's stored results on every case of the sets in `tests/x87_reference/digests.txt`, and `scfa_sim_math_tests` the functions with the switch on and off ([x87 math](../development/X87_MATH.md#x86-64-with-fma))"
+  },
+  {
+   "names": [
     "sim_TaskTickHint"
    ],
    "kind": "console variable",

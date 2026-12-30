@@ -47,6 +47,12 @@ namespace moho
     "of an x87 routine and a libm call (the same value for every float).",
     &fa::gSseIntRounding
   );
+  TConVar<bool> gTConVar_sim_FmaMath(
+    "sim_FmaMath",
+    "x64 processors with FMA: sine, cosine, arctangent, power, logarithm and remainder come from the software x87's "
+    "fast paths instead of the x87 unit's instructions (an Intel x87 unit's bits, in a fraction of the time).",
+    &fa::gFmaMath.wanted
+  );
 
   bool sim_ParallelIntel = true;
   TConVar<bool> gTConVar_sim_ParallelIntel(

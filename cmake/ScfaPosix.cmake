@@ -824,7 +824,9 @@ target_compile_definitions(scfa_netbench PRIVATE SCFA_SERVER_MODE=1)
 include(ScfaGates)
 include(ScfaMathCheck)
 set(_scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_sim>")
-if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87) # the software x87 where the simulation runs it
+# The software x87 where the simulation runs it: all of it without an x87 unit, and its fast paths on x86-64
+# (sim_FmaMath).
+if(NOT SCFA_ARCH_X86 OR SCFA_SOFT_X87)
   list(APPEND _scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_x87_soft>")
 endif()
 scfa_math_check(scfa_sim_libm_gate "${CMAKE_NM}" "${CMAKE_OBJDUMP}" "${CMAKE_CXX_COMPILER}" _scfa_libm_gate_inputs)
@@ -839,9 +841,13 @@ scfa_need_math_check(scfa_sim_libm_gate ${_scfa_programs})
 # The software x87's objects (legacy/math/x87) call nothing but the compiler's own support: a
 # host math library's results differ between hosts, and a call in a fast path costs more than the path.
 # - __udivti3 and the like: 128-bit integers, in the compiler's runtime.
-if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87)
+if(NOT SCFA_ARCH_X86 OR SCFA_SOFT_X87)
   set(_scfa_x87_soft_calls "__float(un)?tidf|__u?(div|mod)ti3|bzero|mem(cpy|set|move)")
   string(APPEND _scfa_x87_soft_calls "|_GLOBAL_OFFSET_TABLE_|__stack_chk_(fail|guard)|__(asan|tsan|ubsan|llvm)_.*")
+  if(SCFA_ARCH_X64)
+    # sim_FmaMath: what a fast path of X87SoftFma.cpp leaves undecided goes to a routine of fa::x87 in another object.
+    string(APPEND _scfa_x87_soft_calls "|_ZN2fa3x87[0-9]+[A-Za-z0-9]+E[A-Za-z0-9_]*")
+  endif()
   # Unoptimized code still refers to the exception runtime, though nothing in the files throws, and macOS probes the stack
   # for its larger frames.
   string(APPEND _scfa_x87_soft_calls

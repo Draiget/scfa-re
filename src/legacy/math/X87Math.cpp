@@ -5,9 +5,13 @@
 #include "legacy/math/X87Block.h"
 #include "legacy/math/X87Routines.h"
 #include "platform/NanSign.h"
+#if SCFA_X87_KERNELS // sim_FmaMath
+#include "legacy/math/X87Fma.h"
+#endif
 
 #include <bit>
 #include <cmath>
+#include <cstring>
 #include <limits>
 
 // GUARDED(sim-parity): all of this file:
@@ -33,6 +37,17 @@ namespace fa
       unsigned short hardwareControlWord;
       SCFA_X87("fnstcw %[hardwareControlWord]\n", ([hardwareControlWord] "=m"(hardwareControlWord)));
       return hardwareControlWord;
+    }
+#endif
+
+#if SCFA_X87_KERNELS // sim_FmaMath
+    /** Whether the routines of X87Fma.h are taken: the switch and the processor's answer, in one compare. */
+    [[nodiscard]] bool FmaMathOn() noexcept
+    {
+      static_assert(sizeof(FmaMath) == sizeof(std::uint16_t));
+      std::uint16_t both;
+      std::memcpy(&both, &gFmaMath, sizeof(both));
+      return both == 0x0101u;
     }
 #endif
 
@@ -89,6 +104,12 @@ namespace fa
   } // namespace
 
   bool gSseIntRounding = true;
+
+#if SCFA_X87_KERNELS // sim_FmaMath
+  FmaMath gFmaMath = {.wanted = true, .usable = x87::fma::Usable()};
+#else
+  FmaMath gFmaMath = {.wanted = true, .usable = false};
+#endif
 
 #if !SCFA_ARCH_ARM64 // X87Math.h holds the ARM64 conversions
   namespace
@@ -355,6 +376,12 @@ namespace fa
     const double y
   ) noexcept
   {
+#if SCFA_X87_KERNELS // sim_FmaMath
+    // A remainder is exact, so one fused operation gives the C library's bits. It leaves out the operands below.
+    if (double remainder; FmaMathOn() && x87::fma::SmallRemainder(x, y, remainder)) [[likely]] {
+      return remainder;
+    }
+#endif
     // _CIfmod answers a zero dividend with +0; the host CRT returns the
     // dividend's -0.
     if (x == 0.0 && y != 0.0 && std::isfinite(y)) {
@@ -648,6 +675,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::Sinf(x) : msvc8_x87_sinf(x);
 #else
     return msvc8_x87_sinf(x);
 #endif
@@ -667,6 +696,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::Cosf(x) : msvc8_x87_cosf(x);
 #else
     return msvc8_x87_cosf(x);
 #endif
@@ -676,6 +707,12 @@ namespace fa
     const float x
   ) noexcept
   {
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      const auto both = x87::fma::SinCosf(x); // the angle is reduced once for both
+      return {both.sine, both.cosine};
+    }
+#endif
     return {sinf(x), cosf(x)};
   }
 
@@ -694,6 +731,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::Tanf(x) : msvc8_x87_tanf(x);
 #else
     return msvc8_x87_tanf(x);
 #endif
@@ -716,6 +755,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::Atan2f(y, x) : msvc8_x87_atan2f(y, x);
 #else
     return msvc8_x87_atan2f(y, x);
 #endif
@@ -752,6 +793,9 @@ namespace fa
       [firstAngle] "m"(firstAngle)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::Atan2Difference(firstY, firstX, secondY, secondX)
+                       : msvc8_x87_atan2_difference(firstY, firstX, secondY, secondX);
 #else
     return msvc8_x87_atan2_difference(firstY, firstX, secondY, secondX);
 #endif
@@ -777,6 +821,8 @@ namespace fa
       [addend] "m"(addend)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::Atan2Plus(y, x, addend) : msvc8_x87_atan2_plus(y, x, addend);
 #else
     return msvc8_x87_atan2_plus(y, x, addend);
 #endif
@@ -803,6 +849,8 @@ namespace fa
       [sinArg] "m"(sinArg)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::SinTimesCos(sinArg, cosArg) : msvc8_x87_sin_times_cos(sinArg, cosArg);
 #else
     return msvc8_x87_sin_times_cos(sinArg, cosArg);
 #endif
@@ -828,6 +876,8 @@ namespace fa
       [factor] "m"(factor)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::SinOfProductTimes(a, b, factor) : msvc8_x87_sin_of_product_times(a, b, factor);
 #else
     return msvc8_x87_sin_of_product_times(a, b, factor);
 #endif
@@ -890,6 +940,12 @@ namespace fa
       [t] "m"(t)
     );
 #else
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      x87::fma::SlerpSphericalBlend(outLanes, q1Lanes, rhsLanes, angle, oneMinusT, t);
+      return;
+    }
+#endif
     msvc8_x87_slerp_spherical_blend(outLanes, q1Lanes, rhsLanes, angle, oneMinusT, t);
 #endif
   }
@@ -918,6 +974,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::IntrinsicExp(x) : msvc8_x87_intrinsic_exp(x);
 #else
     return msvc8_x87_intrinsic_exp(x);
 #endif
@@ -939,6 +997,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::IntrinsicLn(x) : msvc8_x87_intrinsic_ln(x);
 #else
     return msvc8_x87_intrinsic_ln(x);
 #endif
@@ -960,6 +1020,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::IntrinsicLog10(x) : msvc8_x87_intrinsic_log10(x);
 #else
     return msvc8_x87_intrinsic_log10(x);
 #endif
@@ -988,6 +1050,8 @@ namespace fa
       [base] "m"(base)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::IntrinsicLnQuotient(x, base) : msvc8_x87_intrinsic_ln_quotient(x, base);
 #else
     return msvc8_x87_intrinsic_ln_quotient(x, base);
 #endif
@@ -1015,6 +1079,9 @@ namespace fa
       [scale] "m"(scale)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::ScaledLnQuotient(numerator, denominator, scale)
+                       : msvc8_x87_scaled_ln_quotient(numerator, denominator, scale);
 #else
     return msvc8_x87_scaled_ln_quotient(numerator, denominator, scale);
 #endif
@@ -1039,6 +1106,8 @@ namespace fa
       [firstArg] "m"(firstArg)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::CosTimesCos(firstArg, secondArg) : msvc8_x87_cos_times_cos(firstArg, secondArg);
 #else
     return msvc8_x87_cos_times_cos(firstArg, secondArg);
 #endif
@@ -1065,6 +1134,10 @@ namespace fa
     if (x >= -1.0f && x <= 1.0f) {
       return msvc8_x87_acosf(x);
     }
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn() && x >= -1.0f && x <= 1.0f) {
+      return x87::fma::Acosf(x);
+    }
 #endif
     return static_cast<float>(acos(static_cast<double>(x)));
   }
@@ -1076,6 +1149,10 @@ namespace fa
 #if SCFA_SOFT_X87
     if (x >= -1.0f && x <= 1.0f) {
       return msvc8_x87_asinf(x);
+    }
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn() && x >= -1.0f && x <= 1.0f) {
+      return x87::fma::Asinf(x);
     }
 #endif
     return static_cast<float>(asin(static_cast<double>(x)));
@@ -1115,6 +1192,11 @@ namespace fa
     );
     return result;
 #else
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      return x87::fma::Acos(x);
+    }
+#endif
     return msvc8_x87_acos(x);
 #endif
   }
@@ -1162,6 +1244,11 @@ namespace fa
     );
     return result;
 #else
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      return x87::fma::Asin(x);
+    }
+#endif
     return msvc8_x87_asin(x);
 #endif
   }
@@ -1227,6 +1314,11 @@ namespace fa
     );
     return result;
 #else
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      return x87::fma::Pow(x, y);
+    }
+#endif
     return msvc8_x87_pow(x, y);
 #endif
   }
