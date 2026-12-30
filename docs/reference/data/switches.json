@@ -7470,6 +7470,19 @@
   },
   {
    "names": [
+    "ren_UiRasterCacheMoved"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Interface: a part that the player gave a place and a size of its own (`Control:SetPlacement`, Options > Interface > Arrange the interface) reads its shapes and pictures from the raster cache, drawn once at the size it has on the screen. A part that is being pulled larger has another size each frame, so its pieces are kept once the size has stayed for 0.2 s. 0: they are worked out per pixel in every frame, as under a running transition. An Android tablet (Mali, Vulkan, 2560x1536) with all eleven parts moved and at 115 %, paused: 16.0 to 16.4 instead of 27.9 to 28.5 ms on the graphics card, 59 to 60 instead of 35 FPS, as with none moved. The two pictures differ by at most 5 of 255 (Direct3D 12, over a plain ground).",
+   "group": "Interface drawing"
+  },
+  {
+   "names": [
     "ren_UiRasterCacheRestPlaces"
    ],
    "kind": "console variable",

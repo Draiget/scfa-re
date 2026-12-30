@@ -74,7 +74,8 @@ namespace moho
     bool mHasHide = false;
     UiTransitionSpec mShow{};
     UiTransitionSpec mHide{};
-    UiPlacement mPlacement{}; // for good, after what the transition does
+    UiPlacement mPlacement{};   // for good, after what the transition does
+    double mResizedAt = -1.0e9; // UI_AdvanceTransitions' clock when its size changed last
   };
 
   /** A control's draw transform and alpha from its own and its ancestors' transitions. */
@@ -85,6 +86,7 @@ namespace moho
     float mScaleY = 1.0f;
     float mX = 0.0f;
     float mY = 0.0f;
+    bool mRests = true; // moved and scaled by placements alone (UiPlacement.h), of a size that stays
     [[nodiscard]] bool IsIdentity() const
     {
       return mAlpha == 1.0f && mScaleX == 1.0f && mScaleY == 1.0f && mX == 0.0f && mY == 0.0f;
