@@ -298,6 +298,11 @@ add_test(NAME lost_files COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}
   "-DWORK=${CMAKE_BINARY_DIR}/lost-files-test" -P "${CMAKE_CURRENT_LIST_DIR}/lost-files.cmake")
 set_tests_properties(lost_files PROPERTIES LABELS "Launch")
 
+# A new commit links only the programs that people get again. It asks Ninja, and writes nothing.
+add_test(NAME commit_reach COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}"
+  -P "${CMAKE_CURRENT_LIST_DIR}/commit-reach.cmake")
+set_tests_properties(commit_reach PROPERTIES LABELS "Launch")
+
 # A changed, added or removed file of data/scfa reaches the built game, with the real Ninja. It writes a few kB.
 add_test(NAME data_folder COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}"
   "-DWORK=${CMAKE_BINARY_DIR}/data-folder-test" -P "${CMAKE_CURRENT_LIST_DIR}/data-folder.cmake")

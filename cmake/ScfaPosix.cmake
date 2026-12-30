@@ -221,15 +221,16 @@ add_library(scfa_sim OBJECT ${_scfa_sim_files})
 add_library(scfa_sim_settings INTERFACE)
 target_link_libraries(scfa_sim PUBLIC scfa_sim_settings)
 
-# The git commit for scfa/core/diagnostics/BuildInfo.cpp, read on every build.
+# What this build is (scfa/core/diagnostics/BuildInfo.h); the programs that people get have the git commit.
 include(ScfaBuildInfo)
 if(SCFA_PLATFORM_MACOS)
-  scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-macos)
+  set(_scfa_build_arch ${SCFA_TARGET_ARCH}-macos)
 elseif(SCFA_PLATFORM_ANDROID)
-  scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-android)
+  set(_scfa_build_arch ${SCFA_TARGET_ARCH}-android)
 else()
-  scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-linux)
+  set(_scfa_build_arch ${SCFA_TARGET_ARCH}-linux)
 endif()
+scfa_build_info(scfa_sim ${_scfa_build_arch})
 
 # The x87 math: its implementation and its checks.
 include(ScfaX87)
@@ -478,6 +479,7 @@ add_executable(headless ${_scfa_headless_files}
 target_compile_definitions(headless PRIVATE SCFA_HEADLESS_NET=1)
 target_link_libraries(headless PRIVATE scfa_netchannel scfa_monocypher)
 target_link_libraries(headless PRIVATE scfa_sim)
+scfa_carry_commit(headless ${_scfa_build_arch})
 scfa_check_start_order(headless)
 scfa_check_memory_functions(headless)
 scfa_check_handler_sizes(headless)
@@ -556,6 +558,7 @@ add_executable(server
   "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp"
 )
 target_link_libraries(server PRIVATE scfa_sim scfa_netchannel scfa_monocypher)
+scfa_carry_commit(server ${_scfa_build_arch})
 scfa_check_nan_sign(server)
 scfa_check_start_order(server)
 scfa_check_memory_functions(server)

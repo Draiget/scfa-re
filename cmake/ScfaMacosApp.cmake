@@ -126,7 +126,7 @@ add_custom_target(scfa_macos_app
     "-DSETUP=$<TARGET_FILE:scfa_re_setup>"
     "-DSERVER=${_scfa_macos_app_server}"
     "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}"
-    "-DBUILD_INFO=${CMAKE_BINARY_DIR}/generated/faf/BuildInfoGenerated.h"
+    "-DBUILD_INFO=${CMAKE_BINARY_DIR}/generated/commit/faf/BuildInfoGenerated.h"
     "-DMIN_MACOS=${CMAKE_OSX_DEPLOYMENT_TARGET}"
     "-DIDENTITY=${SCFA_MACOS_SIGN_IDENTITY}"
     -P "${CMAKE_CURRENT_LIST_FILE}"
