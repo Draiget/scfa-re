@@ -340,6 +340,13 @@ namespace scfa::gal
       __LINE__,
       mDevice->CreateCommandSignature(&signature, nullptr, IID_PPV_ARGS(&mDrawIndirectSignature))
     );
+    draw.Type = D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED;
+    signature.ByteStride = sizeof(D3D12_DRAW_INDEXED_ARGUMENTS);
+    CheckHresult(
+      "GpuDrivenD3D12.cpp",
+      __LINE__,
+      mDevice->CreateCommandSignature(&signature, nullptr, IID_PPV_ARGS(&mDrawIndexedIndirectSignature))
+    );
 
     // Null views for unbound buffer slots (a texture-typed null view is not a buffer).
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
@@ -409,6 +416,7 @@ namespace scfa::gal
       signature.Reset();
     }
     mDrawIndirectSignature.Reset();
+    mDrawIndexedIndirectSignature.Reset();
     mGpuNullHeap.Reset();
     mTimestampHeap.Reset();
     mTimestampReadback.Reset();
@@ -873,13 +881,10 @@ namespace scfa::gal
     if (indices != nullptr) {
       const D3D12_INDEX_BUFFER_VIEW indexView{indexAddress, indices->Storage().ViewBytes(), indices->IndexFormat()};
       mList->IASetIndexBuffer(&indexView);
-      mList->DrawIndexedInstanced(call.vertexCountPerInstance, call.instanceCount, 0U, 0, call.firstInstance);
-      RecordDraw(
-        (call.vertexCountPerInstance / 3U) * call.instanceCount, call.vertexCountPerInstance * call.instanceCount
-      );
-    } else if (call.indirectArgs != nullptr) {
+    }
+    if (call.indirectArgs != nullptr) {
       mList->ExecuteIndirect(
-        mDrawIndirectSignature.Get(),
+        indices != nullptr ? mDrawIndexedIndirectSignature.Get() : mDrawIndirectSignature.Get(),
         1U,
         static_cast<GpuBufferD3D12*>(call.indirectArgs)->Resource().resource.Get(),
         call.indirectArgsOffset,
@@ -887,6 +892,11 @@ namespace scfa::gal
         0U
       );
       RecordDraw(0U, 0U);
+    } else if (indices != nullptr) {
+      mList->DrawIndexedInstanced(call.vertexCountPerInstance, call.instanceCount, 0U, 0, call.firstInstance);
+      RecordDraw(
+        (call.vertexCountPerInstance / 3U) * call.instanceCount, call.vertexCountPerInstance * call.instanceCount
+      );
     } else {
       mList->DrawInstanced(call.vertexCountPerInstance, call.instanceCount, 0U, call.firstInstance);
       RecordDraw(

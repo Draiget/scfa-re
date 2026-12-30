@@ -5,8 +5,8 @@
 // compared. ren_SkySimRows, ren_CloudsSkipEmpty, ren_CloudsQuads, ren_AtmospherePack, ren_AtmosphereQuads,
 // ren_AtmosphereSunTiles, ren_AtmosphereLean, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles,
 // ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies,
-// ren_GrassFrameDirect, ren_ShadingRate, ren_FxaaQuads, ren_AoEveryOther, ren_AoOpenTiles, and what ren_AoProbe
-// measures with.
+// ren_GrassFrameDirect, ren_GrassBladeIndices, ren_ShadingRate, ren_FxaaQuads, ren_AoEveryOther, ren_AoOpenTiles, and
+// what ren_AoProbe measures with.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -38,6 +38,7 @@
 #include "moho/render/AoEveryOther.h"
 #include "moho/render/AoOpenTiles.h"
 #include "moho/render/AtmosphereShader.h"
+#include "moho/render/GrassBlades.h"
 #include "moho/render/GrassCoverBounds.h"
 #include "moho/render/GrassCoverShader.h"
 #include "moho/render/HdrShader.h"
@@ -3504,7 +3505,7 @@ namespace
     Gpu& gpu = TheGpu();
     const Buffer tufts = gpu.MakeBuffer(32U, kGrassTufts + kGrassBehind);
     D3D11_BUFFER_DESC desc{};
-    desc.ByteWidth = 9U * 16U;
+    desc.ByteWidth = 11U * 16U;
     desc.BindFlags = D3D11_BIND_UNORDERED_ACCESS;
     desc.MiscFlags = D3D11_RESOURCE_MISC_BUFFER_ALLOW_RAW_VIEWS;
     Buffer args;
@@ -3512,7 +3513,7 @@ namespace
     D3D11_UNORDERED_ACCESS_VIEW_DESC raw{};
     raw.Format = DXGI_FORMAT_R32_TYPELESS;
     raw.ViewDimension = D3D11_UAV_DIMENSION_BUFFER;
-    raw.Buffer.NumElements = 9U * 4U;
+    raw.Buffer.NumElements = 11U * 4U;
     raw.Buffer.Flags = D3D11_BUFFER_UAV_FLAG_RAW;
     gpu.device->CreateUnorderedAccessView(args.buffer.Get(), &raw, &args.write);
 
@@ -3566,7 +3567,7 @@ namespace
       kGrassTufts + 65536U + 16384U,
       kGrassTufts + kGrassBehind,
     };
-    const std::size_t countAt[5] = {1U, 5U, 13U, 21U, 29U};
+    const std::size_t countAt[5] = {37U, 5U, 13U, 21U, 29U};
     for (std::size_t k = 0; k < 5U; ++k) {
       const std::size_t count = counts[countAt[k]];
       EXPECT_LE(starts[k] + count, starts[k + 1U]) << "the list ran over, so what is in it depends on the order";
@@ -3610,6 +3611,58 @@ TEST(
       EXPECT_TRUE(whole.lists[k] == part.lists[k])
         << "list " << k << " at eye " << scene.eye[1] << ", pitch " << scene.pitch;
     }
+  }
+}
+
+// A tuft drawn by its indices, which name each corner of a blade once, is the tuft drawn vertex by vertex.
+TEST(
+  GrassBladeIndices,
+  SamePicture
+)
+{
+  constexpr auto kIndices = moho::GrassTuftIndices();
+  EXPECT_NE(kGrass.find("#define GRASS_BLADES " + std::to_string(moho::kGrassBlades) + "\n"), std::string::npos);
+  EXPECT_NE(
+    kGrass.find("#define GRASS_BLADE_VERTS " + std::to_string(moho::kGrassBladeVertices) + "\n"), std::string::npos
+  );
+  std::vector<std::uint16_t> once(kIndices.begin(), kIndices.end());
+  std::sort(once.begin(), once.end());
+  once.erase(std::unique(once.begin(), once.end()), once.end());
+  EXPECT_EQ(once.size(), moho::kGrassBlades * 7U);
+
+  // the vertex shader as a draw of one instance a tuft calls it, with the number itself and with the index
+  std::string source = kGrass + "\nstatic const uint kIndices[90] = {";
+  for (const std::uint16_t index : kIndices) {
+    source += std::to_string(index) + ", ";
+  }
+  source += "};\nGrassVertex PlainVS(uint v : SV_VertexID) { return GrassVS(v % 90, v / 90); }"
+            "\nGrassVertex IndexedVS(uint v : SV_VertexID) { return GrassVS(kIndices[v % 90], v / 90); }";
+  Gpu& gpu = TheGpu();
+  const std::vector<Colour> picture = GroundPicture();
+  const ComPtr<ID3D11ShaderResourceView> frame = gpu.MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, 16U, picture.data());
+  for (const int place : {2, 8, 9}) {
+    const GrassScene& scene = kGrassScenes[place];
+    const GrassView view(scene, true);
+    const GrassInputs inputs(view);
+    const std::vector<GrassTuft> tufts = ListGrass(scene, view, inputs, frame.Get(), true).lists[0];
+    ASSERT_GT(tufts.size(), 100U);
+    const Buffer list = gpu.MakeBuffer(32U, tufts.size(), tufts.data());
+    Bindings bindings;
+    bindings.constants = view.constants;
+    bindings.reads[0] = list.read.Get();
+    bindings.vertices = 90U * static_cast<UINT>(std::min<std::size_t>(tufts.size(), 3000U));
+    const std::vector<Colour> plain = gpu.Draw(source, "PlainVS", "GrassPS", bindings, picture);
+    const std::vector<Colour> indexed = gpu.Draw(source, "IndexedVS", "GrassPS", bindings, picture);
+    ASSERT_EQ(plain.size(), picture.size());
+    ASSERT_EQ(indexed.size(), picture.size());
+    float worst = 0.0f;
+    std::size_t drawn = 0;
+    for (std::size_t i = 0; i < plain.size(); ++i) {
+      worst = std::max(worst, Difference(plain[i], indexed[i]));
+      drawn += Difference(plain[i], picture[i]) > 0.0f ? 1U : 0U;
+    }
+    EXPECT_GT(drawn, 100U);
+    EXPECT_EQ(worst, 0.0f) << "eye " << scene.eye[1];
   }
 }
 

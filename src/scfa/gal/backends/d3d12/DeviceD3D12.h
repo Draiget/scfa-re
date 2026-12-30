@@ -677,6 +677,7 @@ namespace scfa::gal
     bool mIntegratedGpu = false;                                       // memory shared with the processor (UMA)
     Microsoft::WRL::ComPtr<ID3D12RootSignature> mGpuRootSignatures[3]; // by GpuSampler
     Microsoft::WRL::ComPtr<ID3D12CommandSignature> mDrawIndirectSignature;
+    Microsoft::WRL::ComPtr<ID3D12CommandSignature> mDrawIndexedIndirectSignature;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mGpuNullHeap;
     D3D12_CPU_DESCRIPTOR_HANDLE mNullBufferView{}; // unbound t0..t3
     D3D12_CPU_DESCRIPTOR_HANDLE mNullWriteView{};  // unbound u0..u1

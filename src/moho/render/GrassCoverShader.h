@@ -101,6 +101,8 @@ Texture2D<float> SceneDepth : register(t6);
 // The blades of one tuft, the triangles of one blade (a lower quad, an upper quad, the tip), and its vertices.
 #define GRASS_BLADES 6
 #define GRASS_BLADE_VERTS 15
+// Where the tufts' draw arguments lie, in bytes, behind the others: an indexed draw reads five numbers.
+#define GRASS_TUFT_ARGS 144
 // The stones' room in the list, behind the tufts' (Field.w): first those small on screen, then the near ones, with the
 // rows of triangles a face of each is cut in (GroundStonesShader.h).
 #define STONE_FAR_CAPACITY 57344
@@ -425,7 +427,8 @@ bool GrassRemember(float2 cell, inout GrassMemory here)
 [numthreads(1, 1, 1)]
 void GrassClearCS()
 {
-    GrassArgs.Store4(0, uint4(GRASS_BLADES * GRASS_BLADE_VERTS, 0u, 0u, 0u));
+    GrassArgs.Store4(GRASS_TUFT_ARGS, uint4(GRASS_BLADES * GRASS_BLADE_VERTS, 0u, 0u, 0u));
+    GrassArgs.Store(GRASS_TUFT_ARGS + 16, 0u);
     // the stones and their shadows, small on screen, then near
     GrassArgs.Store4(16, uint4(STONE_FAR_VERTS, 0u, 0u, 0u));
     GrassArgs.Store4(32, uint4(6u, 0u, 0u, 0u));
@@ -688,7 +691,7 @@ void GrassCullCS(uint3 id : SV_DispatchThreadID)
         }
         slot += (uint)Field.w + (near ? STONE_FAR_CAPACITY : 0);
     } else {
-        GrassArgs.InterlockedAdd(4, 1u, slot);
+        GrassArgs.InterlockedAdd(GRASS_TUFT_ARGS + 4, 1u, slot);
         if (slot >= (uint)Field.w) {
             return;
         }
@@ -729,7 +732,8 @@ GrassVertex GrassVS(uint vertex : SV_VertexID, uint instance : SV_InstanceID)
     const uint blade = vertex / GRASS_BLADE_VERTS;
     const uint corner = vertex % GRASS_BLADE_VERTS;
 
-    // Triangle list: lower quad (0-5), upper quad (6-11), tip (12-14). Each corner is a height step and a side.
+    // Triangle list: lower quad (0-5), upper quad (6-11), tip (12-14). Each corner is a height step and a side; an
+    // indexed draw asks for the first corner of each such pair alone (GrassBlades.h).
     static const uint kStep[GRASS_BLADE_VERTS] = {0, 0, 1, 1, 0, 1, 1, 1, 2, 2, 1, 2, 2, 2, 3};
     static const float kSide[GRASS_BLADE_VERTS] = {-1, 1, -1, -1, 1, 1, -1, 1, -1, -1, 1, 1, -1, 1, 0};
     const uint step = kStep[corner];

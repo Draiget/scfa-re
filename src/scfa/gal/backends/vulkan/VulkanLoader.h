@@ -122,6 +122,7 @@
   X(vkCreateComputePipelines)                                                                                          \
   X(vkCmdDispatch)                                                                                                     \
   X(vkCmdDrawIndirect)                                                                                                 \
+  X(vkCmdDrawIndexedIndirect)                                                                                          \
   X(vkCreateQueryPool)                                                                                                 \
   X(vkDestroyQueryPool)                                                                                                \
   X(vkCmdResetQueryPool)                                                                                               \

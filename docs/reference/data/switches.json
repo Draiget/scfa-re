@@ -7048,6 +7048,19 @@
   },
   {
    "names": [
+    "ren_GrassBladeIndices"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Grass`'s tufts are drawn by a list of indices, so each corner of a blade is worked out once and not once per triangle that meets there: 7 vertices a blade and not 15; 0 every triangle's own. The picture is the same",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_CloudShadows"
    ],
    "kind": "console variable",
