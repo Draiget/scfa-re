@@ -1139,6 +1139,23 @@ namespace
     return x != kNoPlace && y != kNoPlace ? platform::window::DisplayAtPoint(x, y) : 0;
   }
 
+  /** @brief The client size of the game's window as the profile saved it, in pixels, or that of a first start. */
+  [[nodiscard]] moho::ScreenExtent SizeOfNewWindow(
+    moho::IUserPrefs* const preferences
+  )
+  {
+    const int display = DisplayOfNewWindow(preferences);
+    const moho::ScreenExtent first = moho::APP_FirstWindowSize(display);
+    if (preferences == nullptr) {
+      return first;
+    }
+    return moho::APP_SavedWindowSize(
+      display,
+      {preferences->GetInteger(fa::string("Windows.Main.width"), first.width),
+       preferences->GetInteger(fa::string("Windows.Main.height"), first.height)}
+    );
+  }
+
   /**
    * @brief Full screen at a size the player chose (`primary_adapter`, `/fullscreen`).
    *
@@ -2457,15 +2474,7 @@ namespace
         }
       } else {
         primaryHead->mWindowed = false;
-        const fa::string widthKey("Windows.Main.width");
-        const fa::string heightKey("Windows.Main.height");
-        const int display = DisplayOfNewWindow(preferences);
-        moho::ScreenExtent size = moho::APP_FirstWindowSize(display);
-        if (preferences != nullptr) {
-          size = moho::APP_SavedWindowSize(
-            display, {preferences->GetInteger(widthKey, size.width), preferences->GetInteger(heightKey, size.height)}
-          );
-        }
+        const moho::ScreenExtent size = SizeOfNewWindow(preferences);
         primaryHead->mWidth = static_cast<std::uint32_t>(size.width);
         primaryHead->mHeight = static_cast<std::uint32_t>(size.height);
       }
@@ -2704,9 +2713,9 @@ bool CScApp::CreateAppFrame(
 
   try {
     scfa::gal::Head& primaryHead = context.GetHead(0);
-    // Where full screen is a space, the frame stays a window with a border that can be resized: without one the
-    // system refuses its own ways out (Ctrl+Cmd+F).
-    const bool plainFrame = platform::window::ChangesDisplayMode() || context.GetHeadCount() > 1;
+    // SDL hides the border in fullscreen. Keep the underlying window resizable so it accepts the compositor's
+    // first tiled size on exit and macOS allows Ctrl+Cmd+F.
+    const bool plainFrame = !platform::window::kFollowsSystemFullscreen || context.GetHeadCount() > 1;
     const std::int32_t frameStyle = primaryHead.mWindowed && plainFrame ? kFullscreenFrameStyle : kWindowedFrameStyle;
 
     const ShellSize primarySize{
@@ -2715,15 +2724,28 @@ bool CScApp::CreateAppFrame(
     };
 
     frame = nullptr;
-    supcomFrame = new WSupComFrame(title.c_str(), position, primarySize, frameStyle);
+    // Give the compositor a surface at the output size from the first frame. The requested picture can be
+    // smaller, in which case APP_FitFullscreenHeadToFrame fits it after SDL has entered fullscreen.
+    ShellSize frameSize = primarySize;
+    if (platform::window::kWindowManagerSizesFrame && primaryHead.mWindowed && !plainFrame) {
+      platform::window::DisplayInfo display;
+      if (ChosenDisplayInfo(&display) && display.width > 0 && display.height > 0) {
+        frameSize = {display.width, display.height};
+      }
+    }
+    supcomFrame = new WSupComFrame(title.c_str(), position, frameSize, frameStyle);
 
     if (primaryHead.mWindowed) {
       supcomFrame->Show(false);
-      if (!plainFrame) {
+      if (!plainFrame && !platform::window::ChangesDisplayMode()) {
         // The space opens from the window once it is shown, so it is a window that fits on the display.
         const moho::ScreenExtent first =
           moho::APP_FirstWindowSize(platform::window::DisplayAtPoint(position.x, position.y));
         supcomFrame->SetClientSize(first.width, first.height);
+      } else if (!plainFrame && platform::window::CompositorPlacesWindows()) {
+        // The size the window has outside its tile. Asked for after full screen, it would replace the tile's.
+        const moho::ScreenExtent window = SizeOfNewWindow(moho::USER_GetPreferences());
+        supcomFrame->SetClientSize(window.width, window.height);
       } else if (!platform::window::ChangesDisplayMode()) {
         supcomFrame->SetClientSize(
           primarySize.x, primarySize.y
