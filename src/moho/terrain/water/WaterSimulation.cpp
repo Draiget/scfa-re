@@ -2902,25 +2902,108 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
         float4 flow = waterBowRows[j+2];
         if (abs(level-flow.w) > 0.15) continue;
         float weight = waterBowParams.z*cover;
-        uint f=uint(form.y), r=uint(form.z);
-        form.yz=float2(f & 4095u,f >> 12u)*(beam/4095.0);
+        uint f=uint(form.y), r=uint(form.z), turn=uint(flow.y), gaps=uint(flow.z);
+        form.yz=float2(f & 255u,(f >> 8u) & 255u)*(beam/255.0);
+        float nose=float(f >> 16u)*(beam/255.0);
+        float3 channel=float3(gaps & 255u,(gaps >> 8u) & 255u,gaps >> 16u)*(beam/255.0);
+        flow.yz=(float2(turn & 4095u,turn >> 12u)-2048.0)/1024.0;
         float3 stern=float3(r & 255u,(r>>8u) & 255u,r>>16u)*(beam/255.0);
         // Separate the contact from movement. Incident water still runs up
         // the side of an anchored vessel. Do not turn it into a bow wake.
         float along = saturate(back / form.x);
-        float section = lerp(0.04*beam,form.y,saturate(along/0.12));
+        // Measure the water between the bows, too. The inner face of each
+        // stem meets water on the opposite side from the outer face.
+        float fromTip=saturate((along-0.015625)/(0.12-0.015625));
+        float shoulderAt=saturate((along-0.12)/0.18);
+        float slotWidth=lerp(channel.x,channel.y,fromTip);
+        slotWidth=lerp(slotWidth,channel.z,shoulderAt)*(1.0-smoothstep(0.30,0.53,along));
+        float section = lerp(nose,form.y,fromTip);
         section = lerp(section,form.z,saturate((along-0.12)/0.18));
         section = lerp(section,stern.x,saturate((along-0.30)/0.25));
         section = lerp(section,stern.y,saturate((along-0.55)/0.25));
         section = lerp(section,stern.z,saturate((along-0.8)/0.18));
-        float across = abs(side)-section;
+        float roundness=gaps!=0u ? 0.0 : smoothstep(0.66,0.92,2.0*beam/form.x)*smoothstep(0.50,0.70,form.y/beam);
+        float arc=beam*sqrt(saturate(4.0*along*(1.0-along)));
+        section=lerp(section,arc,roundness);
+        float rim=abs(side)-section;
+        float inward=slotWidth-abs(side);
+        bool inner=slotWidth>0.001 && inward>rim;
+        float across=inner ? inward : rim;
+        float facing=inner ? -1.0 : 1.0;
         float away=max(-back,back-form.x);
         float2 reach=float2(across,away);
         float dist=length(max(reach,float2(0,0)))+min(0.0,max(across,away));
         float broad = 0.85+0.66*min(1.7,beam);
         float damp = 1.0-smoothstep(0.08,broad,dist);
         outWave.wet=max(outWave.wet,weight*damp);
-        float2 sideDir = float2(-tip.w,tip.z)*sign(side);
+        float2 sideDir = float2(-tip.w,tip.z)*sign(side)*facing;
+        // The waterline is a contact mask, not the path of the wave. Start
+        // one disturbance at each stem. Its width and direction at release
+        // come from the forebody, then it travels freely into open water.
+        [branch] if (flow.x>0.001 && back>-1.4 && u<0.66) {
+            float offset=gaps!=0u ? 0.5*(nose+channel.x) : 0.0;
+            float rel=abs(side)-offset;
+            float flank=sign(side)*sign(rel);
+            float lean=clamp(flow.y-flow.z*u,-0.68,0.68)*flank;
+            float power=saturate(flow.x*(1.0+0.56*lean));
+            float halfStem=max(0.0,nose-offset);
+            float shoulder=max(0.0,form.z-offset);
+            float angle=clamp((0.63*shoulder+0.37*max(0.0,form.y-offset))/(0.29*form.x),0.05,0.58);
+            float spread=0.067+0.81*angle+0.095*power;
+            float radius=lerp(0.014+0.57*halfStem,0.97*beam,roundness);
+            float width=0.069+0.090*min(beam,3.2);
+            float age=max(0.0,back);
+            float lag=clamp(flow.z,-1.0,1.0)*flank*age*saturate(u)*0.31;
+            // A rounded front opens into two diverging arms. Its slope
+            // approaches spread independently of the sections further aft.
+            float bend=radius/spread;
+            float reach=sqrt(rel*rel+bend*bend);
+            float advance=max(0.0,back)+width*(0.29+0.44*power);
+            float path=reach-bend-spread*(advance+lag)-min(0.0,back);
+            float breadth=width*(0.87+1.18*saturate(u*3.0))+0.039*age;
+            float q=path/breadth;
+            [branch] if (abs(q)<3.9) {
+                float travel=waterBowParams.w;
+                float2 crossFlow=float2(age,side);
+                // A long incident wave bends the whole face. Smaller
+                // patches are shed along it and fade into the trough.
+                float2 ripple=p/(0.44+1.85*width)+float2(-0.46,0.29)*travel;
+                float swell=ScfaBowGrain(ripple);
+                float2 eddy=(crossFlow+float2(-0.83,0.18)*travel)/(0.32+0.86*width);
+                float tear=ScfaBowGrain(eddy+0.47*swell);
+                float detail=1.0-smoothstep(0.018,0.075,pixel);
+                float fines=0.0;
+                [branch] if (detail>0.0) {
+                    fines=detail*ScfaBowGrain(ripple*5.34+float2(0.79,-0.82)*travel+0.75*tear);
+                }
+                float push=clamp(dot(sea.xy,tip.zw)*sea.w*1.5+sea.z*sea.w,-0.7,0.7);
+                q+=0.54*swell+0.24*tear-0.38*push+0.17*fines;
+                float2 outward=float2(-tip.w,tip.z)*(sign(side)*rel/reach)+tip.zw*spread;
+                outward*=rsqrt(max(0.001,dot(outward,outward)));
+                float cap=1.0-smoothstep(0.08,lerp(0.53,0.27,roundness),u+0.058*tear);
+                float rise=smoothstep(-1.36*width,0.70*width,back);
+                // Opposing inward waves lose coherence in a narrow channel.
+                float room=rel<0.0 ? 0.66*smoothstep(0.08,0.70,abs(side)/max(offset,0.01)) : 1.0;
+                float visible=1.0-smoothstep(0.38,1.34,pixel/breadth);
+                float a=weight*visible*room*cap*rise*smoothstep(0.025,0.89,power);
+                float broken=smoothstep(-0.23,0.55,0.13+0.49*swell+0.60*tear+0.44*fines+0.7*push);
+                float peak=exp2(-1.36*q*q);
+                float drop=exp2(-1.4*(q-1.63)*(q-1.63));
+                float hollow=exp2(-1.28*(q+1.28)*(q+1.28));
+                float face=1.94*q*peak-0.58*(q-1.63)*drop-0.40*(q+1.28)*hollow;
+                float lift=a*(0.30+0.70*broken);
+                outWave.high+=lift*(0.074+0.021*min(beam,4.0))*(peak-0.28*drop-0.19*hollow);
+                outWave.slope-=lift*0.176*face*outward;
+                outWave.face+=lift*(face+0.19*peak);
+                outWave.shade+=lift*(0.56*drop+0.83*hollow);
+                float foam=a*exp2(-0.86*q*q)*broken*saturate(0.84+0.47*fines);
+                if (foam>outWave.braid) outWave.sprayAt=float2(0.92*back-travel*0.61,side*1.64);
+                outWave.braid=max(outWave.braid,foam);
+                outWave.sprayWeight=max(outWave.sprayWeight,a*peak);
+                outWave.crest=max(outWave.crest,foam*broken);
+            }
+        }
+
         // At a distance, are the two faces of the breaking wave still
         // resolvable? Keep the silhouette, drop subpixel spray and curl.
         [branch] if(fineHull<1.0) {
@@ -2928,17 +3011,6 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
             float stripe=1.0-smoothstep(0.01,0.18+0.23*beam,abs(dist));
             outWave.touch=max(outWave.touch,soft*stripe);
             outWave.shade+=soft*stripe*0.35;
-            [branch] if (u > -0.02 && u < 0.66 && flow.x > 0.0) {
-                float runWidth=0.156+0.10*beam+0.055*max(0.0,back);
-                float fall=(across-0.035-max(0.0,back)*(0.10+0.10*saturate(u*2.8)))/runWidth;
-                float pop=exp2(-1.5*fall*fall)*soft*flow.x*smoothstep(-0.02,0.055,u)*(1.0-smoothstep(0.16,0.66,u));
-                float2 cant=sideDir+tip.zw*(0.1+0.37*(1.0-saturate(3.3*u)));
-                outWave.slope-=0.248*pop*fall*cant;
-                outWave.face+=pop*(1.46*fall+0.16);
-                if (pop*0.71>outWave.braid) outWave.sprayAt=float2(0.92*back-waterBowParams.w*0.61,side*1.64);
-                outWave.braid=max(outWave.braid,pop*0.71);
-                outWave.sprayWeight=max(outWave.sprayWeight,pop*0.8);
-            }
             if(fineHull<=0.0) continue;
             weight*=fineHull;
         }
@@ -2951,8 +3023,7 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
         float touching = 1.0-smoothstep(0.0,band*2.55,dist);
         outWave.touch=max(outWave.touch,contact*touching);
         outWave.nearby=max(outWave.nearby,contact*(1.0-smoothstep(0.63,2.05+beam,dist)));
-        bool bow = flow.x >= 0.001 && u >= -0.04 && u < 0.69 && abs(side)<=beam*1.8+0.22*form.x+0.5;
-        [branch] if (!bow && (dd < -5.0 || dd > 6.0)) continue;
+        [branch] if (dd < -5.0 || dd > 6.0) continue;
         float2 normal = sideDir + tip.zw*(0.68*(1.0-smoothstep(0.0,0.24,along))-0.55*smoothstep(0.74,1.0,along));
         normal *= rsqrt(max(dot(normal,normal),0.1));
 
@@ -2979,7 +3050,6 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
 
         outWave.touch=max(outWave.touch,contact*(1.0-smoothstep(0.09,0.47,dist)));
 
-        float swirl=0.0, froth=0.0;
         [branch] if(dd > -2.45 && dd < 4.85) {
             // The long ripples arrive in world space. The finer part follows
             // the hull during a turn and breaks into islands along the edge.
@@ -2989,7 +3059,7 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
             float n3 = 0.62*acrossSea+0.38*n2;
             float n4 = incoming;
             float fine = 1.0-smoothstep(0.014,0.051,pixel);
-            swirl=0.55*n1+0.48*n2+0.30*n3+0.17*n4*fine;
+            float swirl=0.55*n1+0.48*n2+0.30*n3+0.17*n4*fine;
             float frothing = 0.53*breath+0.89*swirl+0.31*n3+0.19*n4*fine;
             float hit=smoothstep(0.16,0.75,frothing);
             float rise=dd-(0.34+0.74*breath+0.17*flow.x)+swirl*0.93;
@@ -2999,65 +3069,7 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
 
             outWave.face += 0.19*wetLace*hit;
 
-            froth=smoothstep(0.21,0.94,0.51+0.76*n1+0.74*n2+0.6*n3+0.38*n4*fine);
         }
-        if (!bow) continue;
-        float lean = clamp(flow.y-flow.z*u,-0.68,0.68)*sign(side);
-        float urge = saturate(flow.x*(1.0+0.62*lean));
-        float strength = smoothstep(0.012,0.91,urge)*weight;
-        float width = 0.084+0.057*min(beam,1.6);
-        float visible = 1.0 - smoothstep(width*0.32,width*1.35,pixel);
-        // The forward stations control where water peels away from the sides.
-        // A fan based on the velocity vector alone turns before the ship.
-        float longitudinal = max(0.0,back+opening);
-        float joinWidth = max(form.y,0.14*beam);
-        float shoulder = max(form.z,joinWidth);
-        float forward = (back + opening*0.71)/form.x;
-        float t = saturate(forward/0.12);
-        float rise = joinWidth*t*(1.33-0.33*t);
-        float after = saturate((forward-0.12)/0.18);
-        rise += (shoulder-joinWidth)*after*(1.48-0.48*after);
-        float freeRun = max(0.0,u-0.30);
-        rise += max(0.0,beam-shoulder)*saturate(3.25*freeRun);
-        float slope0 = (joinWidth*(1.33-0.66*t))/0.12;
-        float slope1 = ((shoulder-joinWidth)*(1.48-0.96*after))/0.18;
-        float slope2 = max(0.0,beam-shoulder)*3.25;
-        float tangent = lerp(lerp(slope0,slope1,smoothstep(0.075,0.16,u)),slope2,smoothstep(0.24,0.38,u))/form.x;
-        float fan = (0.012+0.079*flow.x+0.031*lean);
-        float lead = width*(0.08+0.20*flow.x);
-        float peel = smoothstep(0.075,0.56,u);
-        float cut = saturate((beam-0.30)*2.5);
-        float release = saturate((back-0.15*form.x)/form.x);
-        float lag = clamp(flow.z,-1.0,1.0) * sign(side)*form.x*release*release*0.28;
-        float shoulderGain = (0.90 + 0.077*smoothstep(0.10,0.38,u)) + (1.0-cut)*0.08;
-        float s = rise*shoulderGain + lead + longitudinal*(fan+0.158*peel) + lag;
-        float w = width*(1.27+1.95*saturate(u))+longitudinal*0.041;
-        float seaPush=clamp(1.4*dot(sea.xy,tip.zw)*sea.w+0.32*swell,-0.80,0.80);
-        float localSea=0.70*incoming+0.48*acrossSea;
-        float q = (abs(side)-s)/w-0.30*seaPush-0.28*localSea;
-        if (q < -2.5 || q > 3.7) continue;
-        float drift=waterBowParams.w;
-        float2 x=float2(2.53*p.x+0.64*p.y-drift*0.21+0.56*localSea, p.y*2.37-0.63*p.x+drift*0.37);
-        float n=ScfaBowGrain(x*float2(0.68,0.92));
-        float h=0.63*incoming+0.37*acrossSea;
-        q+=0.135*n+0.060*h+0.08*swirl;
-        float2 outward = float2(-tip.w,tip.z)*clamp(side/width,-1.0,1.0)+tip.zw*(tangent+fan);
-        outward *= rsqrt(max(dot(outward,outward),0.001));
-        float ramp = smoothstep(-0.024,0.061,u)*(1.0-smoothstep(0.126,0.69,u));
-        float a = strength*visible*ramp*saturate(0.80+0.22*n+0.08*h+0.27*seaPush+0.29*localSea);
-        float peak = exp2(-1.32*q*q);
-        float keel = a*exp2(-0.84*q*q);
-        if(keel>outWave.braid) outWave.sprayAt=float2(0.92*back-drift*0.61,side*1.64);
-        outWave.braid=max(outWave.braid,keel);
-        outWave.sprayWeight=max(outWave.sprayWeight,a*(peak+0.3*exp2(-0.23*q*q)));
-        float drop = exp2(-1.35*(q-1.64)*(q-1.64));
-        float hollow = exp2(-1.34*(q+1.35)*(q+1.35));
-        float face = 1.94*q*peak - 0.57*(q-1.64)*drop - 0.42*(q+1.35)*hollow;
-        outWave.high += a*(0.069+0.021*beam)*(peak-0.28*drop-0.19*hollow);
-        outWave.slope -= a*0.168*face*outward;
-        outWave.face += a*(face + 0.23*peak)*(1.04+0.28*h);
-        outWave.shade += a*(0.56*drop+0.83*hollow);
-        outWave.crest = max(outWave.crest,a*exp2(-0.89*(q+0.16)*(q+0.16))*(1.0-smoothstep(0.10,0.396+lean*0.127,u))*saturate(0.15+0.54*localSea+0.55*seaPush+0.17*froth));
     }
     return outWave;
 }
@@ -3104,6 +3116,8 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       "\n      float localLight=dot(shade,float3(0.2126,0.7152,0.0722));"
       "\n      float wash=saturate(0.35*scfaLip.braid+0.15*abs(scfaLip.face)+0.12*scfaLip.waterline);"
       "\n      float3 wetTone=lerp(shade,(localLight*1.24+0.018).xxx,wash);"
+      // Keep the reflection on the raised rim when optional foam is disabled.
+      "\n      wetTone+=scfaLip.braid*(0.074+0.11*saturate(localLight))*saturate(0.72+0.51*scfaLip.face);"
       "\n      [branch] if(scfaLip.braid>0.002 && filterWidth<0.032 && waterSimParams2.z>0.0){"
       "\n          float2 foamAt=ScfaTurn(hullUv)+float2(-0.22,0.31)*waterBowParams.w;"
       "\n          float2 tearAt=ScfaTurn(scfaLip.sprayAt);"

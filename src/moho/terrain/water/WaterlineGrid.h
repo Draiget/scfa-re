@@ -17,6 +17,7 @@ namespace moho::water
     float length, fore, shoulder, beam;
     float run, slip, yaw, level;
     float mid, aft, end, contact;
+    float nose = 0, gap = 0, gapFore = 0, gapShoulder = 0;
   };
 
   // Sub-grid waves exist in a close view only. They consume neither displacement
@@ -113,18 +114,26 @@ namespace moho::water
       float coverage
     )
     {
-      // Use one reference half-width and normalized cross sections. The two
-      // forward widths get 12 bits each and the three aft widths get 8 each.
-      const float beam = std::max({b.beam, b.mid, b.aft, b.end, 0.01f});
+      // Three bytes per section word, and two signed 12-bit steering values.
+      // All four integers are exact as floats. The grid still uses three vectors per ship.
+      const float beam = std::max({b.beam, b.nose, b.mid, b.aft, b.end, 0.01f});
       if (!Index(b, used, beam))
         return;
-      const auto ratio = [beam](float v, float levels) {
-        return std::floor(std::clamp(v / beam, 0.f, 1.f) * levels + 0.5f);
+      const auto section = [beam](float a, float b, float c) {
+        const auto byte = [beam](float v) {
+          return std::floor(std::clamp(v / beam, 0.f, 1.f) * 255.f + 0.5f);
+        };
+        return byte(a) + 256.f * byte(b) + 65536.f * byte(c);
       };
-      const float fore = ratio(b.fore, 4095.f) + 4096.f * ratio(b.shoulder, 4095.f);
-      const float aft = ratio(b.mid, 255.f) + 256.f * ratio(b.aft, 255.f) + 65536.f * ratio(b.end, 255.f);
+      const float fore = section(b.fore, b.shoulder, b.nose);
+      const float aft = section(b.mid, b.aft, b.end);
+      const float channel = section(b.gap, b.gapFore, b.gapShoulder);
+      const auto steer = [](float v) {
+        return std::floor(std::clamp(v * 1024.f + 2048.f, 0.f, 4095.f) + 0.5f);
+      };
+      const float turn = steer(b.slip) + 4096.f * steer(b.yaw);
       const float data[] = {
-        b.x, b.z, b.hx * coverage, b.hz * coverage, b.length, fore, aft, beam, b.run, b.slip, b.yaw, b.level
+        b.x, b.z, b.hx * coverage, b.hz * coverage, b.length, fore, aft, beam, b.run, turn, channel, b.level
       };
       static_assert(sizeof(data) == 4 * kVectors * sizeof(float));
       std::copy_n(data, 4 * kVectors, rows.data() + 4 * kVectors * used);

@@ -13,6 +13,8 @@
 #include "moho/terrain/water/HullDisplacement.h"
 #include "moho/terrain/water/HullFoot.h"
 #include "moho/terrain/water/WaterlineGrid.h"
+#include "moho/terrain/water/PropellerWash.h"
+#include "moho/terrain/water/ShipWaterline.h"
 
 TEST(
   WaterBodyTracker,
@@ -682,4 +684,68 @@ TEST(
   EXPECT_FLOAT_EQ(grid.cells[slot + 1], 2.f);
   EXPECT_FLOAT_EQ(grid.cells[slot + 2], 1.f);
   EXPECT_FLOAT_EQ(grid.cells[slot + 3], WaterlineGrid::kSplit + 2.f);
+}
+
+TEST(
+  WaterlineGrid,
+  KeepsTheWaterBetweenSeparateStems
+)
+{
+  using namespace moho::water;
+  WaterlineCut cut;
+  cut.Cross(-3.12f);
+  cut.Cross(3.12f);
+  cut.Cross(-3.12f);
+  EXPECT_FLOAT_EQ(cut.Opening(), 0.f);
+  cut.Cross(2.54f);
+  EXPECT_FLOAT_EQ(cut.Opening(), 0.f);
+  cut.Cross(-2.54f);
+  EXPECT_FLOAT_EQ(cut.Opening(), 2.54f);
+
+  WetBow b{0.f, 0.f, 0.f, 1.f, 29.f, 4.f, 7.f, 10.f, 0.5f, -0.66f, 1.32f, 17.5f, 9.f, 6.f, 5.f, 1.f};
+  b.nose = 3.12f;
+  b.gap = cut.Opening();
+  b.gapFore = 1.6f;
+  b.gapShoulder = 0.38f;
+  WaterlineGrid grid;
+  std::vector<WetBow> ships{b};
+  grid.Build(ships, 0.f, 0.f);
+  ASSERT_EQ(grid.used, 1U);
+  const auto packed = static_cast<unsigned>(grid.rows[10]);
+  EXPECT_NEAR((packed & 255U) * b.beam / 255.f, b.gap, 0.02f);
+  EXPECT_NEAR(((packed >> 8U) & 255U) * b.beam / 255.f, b.gapFore, 0.02f);
+  EXPECT_NEAR((packed >> 16U) * b.beam / 255.f, b.gapShoulder, 0.02f);
+  const auto turn = static_cast<unsigned>(grid.rows[9]);
+  EXPECT_NEAR((turn & 4095U) / 1024.f - 2.f, b.slip, 0.0005f);
+  EXPECT_NEAR((turn >> 12U) / 1024.f - 2.f, b.yaw, 0.0005f);
+}
+
+TEST(
+  WaterlineGrid,
+  AcceptsRoundAndHighDetailHulls
+)
+{
+  using namespace moho::water;
+  EXPECT_TRUE(WaterlineMesh(65195U, 3000U));
+  EXPECT_FALSE(WaterlineMesh(65537U, 3000U));
+  EXPECT_FALSE(WaterlineMesh(3U, 6U));
+  EXPECT_TRUE(WaterlineFits(22.58f, 11.29f));
+  EXPECT_TRUE(WaterlineFits(1.12f, 0.56f));
+  EXPECT_FALSE(WaterlineFits(2.f, 8.f));
+}
+
+TEST(
+  PropellerWash,
+  LeavesBowEmittersAndCloseSpacedPuffsAlone
+)
+{
+  using namespace moho::water;
+  EXPECT_TRUE(SternTrail("/effects/emitters/water_move_trail_back_02_emit.bp"));
+  EXPECT_TRUE(SternTrail("water_move_trail_back_03_emit"));
+  EXPECT_FALSE(SternTrail("water_move_wake_front_l_01_emit"));
+  EXPECT_FALSE(SternTrail("/effects/emitters/water_move_wake_front_r_01_emit.bp"));
+  EXPECT_FLOAT_EQ(WashSpacing(0.60f, 0.5f), 1.f);
+  EXPECT_LT(WashSpacing(0.275f, 1.5f), 0.05f);
+  EXPECT_LT(WashSpacing(0.31f, 2.f), WashSpacing(0.31f, 0.5f));
+  EXPECT_FLOAT_EQ(WashSpacing(0.f, 0.f), 0.f);
 }

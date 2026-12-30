@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/terrain/water/WaterMeshFeed.h"
+#include "moho/terrain/water/ShipWaterline.h"
 
 #include <algorithm>
 #include <cctype>
@@ -149,6 +150,7 @@ namespace moho::water
       float lo = 0.f;
       float hi = 0.f;
       float half[32]{};
+      float gap[32]{};
     };
 
     // Intersect the model triangles once, including the span between their two
@@ -163,7 +165,9 @@ namespace moho::water
       const auto* ix = scm_file::GetIndices(mesh);
       if (!v || !ix)
         return result;
-      result.alongZ = foot.nz * foot.cellZ >= foot.nx * foot.cellX;
+      // On a near-circular model an outrigger can be wider than the ship is long.
+      // In that case keep the usual forward axis rather than turning the waterline sideways.
+      result.alongZ = foot.nz * foot.cellZ >= 0.8f * foot.nx * foot.cellX;
       const auto edges = [&](auto visit) {
         for (std::size_t k = 0; k + 2 < mesh.mIndexCount; k += 3) {
           float a[2]{}, b[2]{};
@@ -198,6 +202,7 @@ namespace moho::water
         return result;
       result.lo = lo;
       result.hi = hi;
+      WaterlineCut cuts[32]{};
       edges([&](float a, float p, float b, float q) {
         if (a > b) {
           std::swap(a, b);
@@ -209,9 +214,18 @@ namespace moho::water
         for (int i = cell(a), end = cell(b); i <= end; ++i) {
           const float x = lo + (i + 0.5f) * (hi - lo) / 32.f;
           const float f = std::clamp((x - a) / std::max(b - a, 0.00001f), 0.f, 1.f);
-          result.half[i] = std::max(result.half[i], std::fabs(p + (q - p) * f));
+          const float side = p + (q - p) * f;
+          result.half[i] = std::max(result.half[i], std::fabs(side));
+          // A short edge which ends inside a bin contributes to its outline, but
+          // only an actual crossing of the section is evidence of a second hull.
+          if (x >= a && x < b) {
+            cuts[i].Cross(side);
+          }
         }
       });
+      for (int i = 0; i < 32; ++i) {
+        result.gap[i] = cuts[i].Opening();
+      }
       return result;
     }
 
@@ -235,7 +249,7 @@ namespace moho::water
     )
     {
       const SScmFile* const file = lod.res ? lod.res->mFile.get() : nullptr;
-      if (file == nullptr || file->mVertexCount < 4U || file->mVertexCount > 60000U || file->mIndexCount < 6U) {
+      if (file == nullptr || !WaterlineMesh(file->mVertexCount, file->mIndexCount)) {
         return nullptr;
       }
       return file;
@@ -382,7 +396,7 @@ namespace moho::water
       }
       const auto& shape = entry.waterline;
       const float length = (shape.hi - shape.lo) * (shape.alongZ ? q[9] : q[7]);
-      if (!(length > 1.2f && length < 46.f))
+      if (!(length > 0.f))
         return;
       const moho::math::Vector3f axis = shape.alongZ ? moho::math::Vector3f{0, 0, 1} : moho::math::Vector3f{1, 0, 0};
       moho::math::Vector3f heading{}, now{}, was{};
@@ -417,8 +431,14 @@ namespace moho::water
       float beam = 0.f;
       for (int i = 0; i < 19; ++i)
         beam = std::max(beam, width(i));
-      if (!(lead > 0.f && beam > 0.09f && beam < length * 0.40f))
+      if (!(lead > 0.f && WaterlineFits(length, beam)))
         return;
+      const auto gap = [&](int i) {
+        return shape.gap[flow.sign > 0.f ? 31 - i : i] * (shape.alongZ ? q[7] : q[9]);
+      };
+      // Require a channel at successive forward stations. A cut through a
+      // deck fitting further back must not split an ordinary bow.
+      const bool fork = gap(0) > 0.24f * width(0) && gap(1) > 0.14f * width(1);
       const float fore = (width(2) + 2.f * width(3) + width(4)) * 0.25f;
       const float shoulder = (width(8) + 2.f * width(9) + width(10)) * 0.25f;
       const float turn = 10.f * (was.x * now.z - was.z * now.x);
@@ -426,7 +446,7 @@ namespace moho::water
       const float lateral = -hz * move.vx + hx * move.vz;
       if (!std::isfinite(turn + lateral))
         return;
-      const float run = (axial * axial) / (speed2 + 0.76f * length);
+      const float run = (axial * axial) / (speed2 + 0.76f * std::min(length, 9.f));
       const float slip = std::clamp((lateral + turn * lead) / speed, -0.82f, 0.82f);
       const float yaw = std::clamp(turn * length / speed, -1.5f, 1.5f);
       const auto follow = [dt](float& v, float goal, float interval) {
@@ -457,7 +477,11 @@ namespace moho::water
           mid,
           aft,
           end,
-          flow.contact
+          flow.contact,
+          width(0),
+          fork ? gap(0) : 0.f,
+          fork ? (gap(2) + 2.f * gap(3) + gap(4)) * 0.25f : 0.f,
+          fork ? (gap(8) + 2.f * gap(9) + gap(10)) * 0.25f : 0.f
         }
       );
     }
