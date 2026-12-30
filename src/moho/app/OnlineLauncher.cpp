@@ -59,6 +59,7 @@
 #include "moho/ui/IUIManager.h"
 #if SCFA_SERVER_MODE
 #include "moho/app/ServerRoomUi.h"
+#include "remote/client/NetworkSimDriver.h"
 #include "remote/client/ServerConnect.h"
 #include "remote/net/RoomSignals.h"
 #endif
@@ -3756,9 +3757,21 @@ namespace
         return;
       }
     }
-    if (s.match == MatchState::Running && moho::WLD_GetActiveSession() == nullptr && !scfa::remote::ServerSessionUp()) {
-      // The channel is gone before a game began (in the lobby or while it waited): back to the launcher, saying so. A
-      // game's own end goes through the session's (ONLINE_ReturnToLauncherInsteadOfQuitting).
+    if (s.match != MatchState::Running) {
+      return;
+    }
+    if (moho::WLD_GetActiveSession() != nullptr || moho::WLD_GetFrameAction() != moho::EWldFrameAction::Inactive) {
+      return;
+    }
+    if (scfa::remote::client::HasServerLaunch()) {
+      // The server launched the game, and it neither loads nor runs any more. `ExitGame` ends the session alone, and
+      // FAF's Lua calls it wherever the game has no `/gpgnet`, as on the score screen; a map that can't be loaded ends
+      // before there is a session. The other way out goes through ONLINE_ReturnToLauncherInsteadOfQuitting.
+      FinishMatch(s);
+      return;
+    }
+    if (!scfa::remote::ServerSessionUp()) {
+      // The channel is gone before a game began (in the lobby or while it waited): back to the launcher, saying so.
       LogLine(("server game " + s.serverGameKey + ": the connection to the game server was lost").c_str());
       s.endedFromLobby = true;
       FinishMatch(s);

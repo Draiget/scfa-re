@@ -6,6 +6,8 @@
 #include <cstdint>
 
 #include <memory>
+#include <unordered_map>
+#include <vector>
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Vector.h"
 #include "moho/mesh/SpatialDb.h"
@@ -115,6 +117,23 @@ namespace moho
     SplatVertex mSplatVertices[4];
     std::shared_ptr<CD3DBatchTexture> mTex;
 
+    /** Added in our engine implementation: the cells of the SplatStackGrid it is in, the last ones included. */
+    struct StackCells
+    {
+      enum class In : std::uint8_t
+      {
+        Nowhere,
+        Cells,
+        Wide
+      };
+      std::int16_t x0 = 0;
+      std::int16_t z0 = 0;
+      std::int16_t x1 = 0;
+      std::int16_t z1 = 0;
+      In in = In::Nowhere;
+    };
+    StackCells mStackCells;
+
   private:
     /** Added in our engine implementation: what the corners in mSplatVertices were made from, bit for bit. */
     struct CornerSource
@@ -128,6 +147,45 @@ namespace moho
       [[nodiscard]] bool operator==(const CornerSource&) const = default;
     };
     CornerSource mCornerSource;
+  };
+
+  /**
+   * Added in our engine implementation (`ren_SplatStack`): the splats by small cells of the map, each in those that the
+   * inner half of its box lies over. A new splat is held against the ones there (SplatBudget.h, FindSplatStackKeeper).
+   * The decals' SpatialDB is made for a view: one of its cells holds thousands of an army's tread marks, and a search
+   * for one place there goes through all of them.
+   */
+  class SplatStackGrid
+  {
+  public:
+    /** By its box as it is now; one that is in already stays where it is. */
+    void Add(CWldSplat& splat);
+
+    /** Nothing for one that is not in. */
+    void Remove(CWldSplat& splat);
+
+    /** Appends every splat whose inner half holds this place, and those it lies a hair beside. */
+    void Collect(float x, float z, std::vector<CWldSplat*>& under) const;
+
+    /** Takes all of them out, `splats` being those that may be in. */
+    void Clear(const fa::vector<CWldSplat*>& splats);
+
+  private:
+    /** The inner half of a splat's box. A crowded cell has hundreds, and a look into each splat costs far more. */
+    struct Spot
+    {
+      float x;
+      float z;
+      float halfX;
+      float halfZ;
+      CWldSplat* splat;
+    };
+
+    static void TakeOut(std::vector<Spot>& spots, const CWldSplat* splat);
+
+    std::unordered_map<std::uint32_t, std::vector<Spot>> mCells;
+    /** The ones over too many cells to be in each. */
+    std::vector<Spot> mWide;
   };
 
   /**
@@ -488,5 +546,12 @@ namespace moho
     IWldTerrainRes* mWldTerrain;
     float mLodThresholds[10]; // decal-area decile LOD histogram
     std::uint8_t mDidSomething;
+
+  private:
+    /** Added in our engine implementation: the splats are in mStackGrid while `ren_SplatStack` is on. */
+    void UpdateStackGrid();
+
+    SplatStackGrid mStackGrid;
+    bool mStackGridOn = false;
   };
 } // namespace moho
