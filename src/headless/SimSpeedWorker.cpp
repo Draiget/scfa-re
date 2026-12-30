@@ -71,8 +71,9 @@ std::optional<scfa::headless::SSimSpeedAnswer> scfa::headless::SimSpeedWorker::A
       try {
         QueueLocked({std::move(key), question}); // another question came before it was finished
       } catch (const std::exception& e) {
-        found->second.finishing = false;
-        mMakers.warn(std::string("the prediction keeps its estimates: ") + e.what());
+        SSimSpeedAnswer answer = found->second;
+        answer.refused = e.what();
+        return answer;
       }
     }
     return found->second;
@@ -98,6 +99,9 @@ void scfa::headless::SimSpeedWorker::QueueLocked(
     mThread.join(); // the last run has ended: mRunning is cleared only as it returns
   }
   try {
+    if (mMakers.beforeStart) {
+      mMakers.beforeStart();
+    }
     mThread = std::thread([this] {
       Run();
     });

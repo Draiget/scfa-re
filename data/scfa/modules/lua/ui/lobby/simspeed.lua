@@ -155,7 +155,8 @@ end
 --- while `throughput` and `p99` are only near the truth. The answer's `finishing` is true while the exact ones are
 --- still to come. `known` is false for a player without a curve, and
 --- the game's has `missing`, the players it leaves out. While the engine works it out on its own thread, the answer is
---- { pending = true, bySlot = {} }: ask again once Busy() is false.
+--- { pending = true, bySlot = {} }: ask again once Busy() is false. `refused` is true when the system gave no thread
+--- for what is still to come: ask again a little later.
 function Predict(gameInfo, maxSlots)
     if not Available() or not gameInfo or not gameInfo.PlayerOptions then
         return nil

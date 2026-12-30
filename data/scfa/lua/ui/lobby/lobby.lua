@@ -1907,8 +1907,12 @@ do
                 -- ready, and once more when figures that were estimates at first are exact.
                 if prediction and (prediction.pending or prediction.finishing) and not watching then
                     watching = true
-                    local finishing = prediction.finishing
+                    local finishing, refused = prediction.finishing, prediction.refused
                     ForkThread(function()
+                        -- The system gave no thread for it: ask again later, not at once.
+                        if refused then
+                            WaitSeconds(2)
+                        end
                         while SimSpeed.Busy(finishing) do
                             WaitSeconds(0.2)
                         end
