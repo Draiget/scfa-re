@@ -53,6 +53,7 @@
 #include "moho/misc/DiagnosticBudget.h"
 #include "moho/console/CConCommand.h"
 #include "moho/sim/SimSharedField.h"
+#include "moho/unit/UnitTickAhead.h"
 #include "moho/unit/UnitTickStamps.h"
 #include "platform/NanSign.h"
 
@@ -2981,6 +2982,9 @@ namespace moho
     Sim* const sim = unit->SimulationRef;
     STIMap* const mapData = sim->mMapData;
     SPhysBody* const physBody = unit->GetPhysBody();
+#if SCFA_ARCH_64BIT // sim_UnitTicksAheadAir
+    gUnitsMoved += sim_UnitTicksAheadAir && unit->mVarDat.mLayerMask == LAYER_Air ? 1u : 0u;
+#endif
     const bool useWholeMap = unit->ArmyRef->UseWholeMap();
 
     // Horizontal (Y=0) forward heading extracted from the incoming

@@ -1295,7 +1295,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit check mode for the formulas behind `sim_UnitTicksAhead`: each ground unit's tick is computed first, then runs as before, and everything it left is compared bit by bit (`UNITCOMPUTE difference` lines name the unit, beat and field); every 500 beats and at the end the log counts the ticks that could be split, and why the others could not. It needs every tick as before, so `sim_UnitTicksAhead` is off while it is on, and `sim_UnitTicksAheadCheck` then checks nothing (the log warns)"
+   "text": "64-bit check mode for the formulas behind `sim_UnitTicksAhead`: each ground unit's and aircraft's tick is computed first, then runs as before, and everything it left is compared bit by bit (`UNITCOMPUTE difference` lines name the unit, beat and field); every 500 beats and at the end the log counts the ticks that could be split, and why the others could not. It needs every tick as before, so `sim_UnitTicksAhead` is off while it is on, and `sim_UnitTicksAheadCheck` then checks nothing (the log warns)"
   },
   {
    "names": [
@@ -1307,7 +1307,19 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: right before the units' turns, sim workers compute the ticks of the ground units from copied inputs (when `sim_Workers` > 1: with one worker a step gained nothing). In its turn a unit writes its result back when nothing it was computed from has changed since; otherwise, and for a tick that calls a script or takes a rare path, the ordinary tick runs (same results)"
+   "text": "64-bit: right before the units' turns, sim workers compute the ticks of the ground units, and of aircraft in the air (`sim_UnitTicksAheadAir`), from copied inputs (when `sim_Workers` > 1: with one worker a step gained nothing). In its turn a unit writes its result back when nothing it was computed from has changed since; otherwise, and for a tick that calls a script or takes a rare path, the ordinary tick runs (same results)"
+  },
+  {
+   "names": [
+    "sim_UnitTicksAheadAir"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_UnitTicksAhead`: the ticks of aircraft in the air are computed ahead, too, and count toward `sim_UnitTicksAheadMin`. An aircraft with a target, one that lands or starts, or one that comes from or goes to a carrier ticks as before (same results)"
   },
   {
    "names": [
@@ -1331,7 +1343,7 @@
    "default": "384",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: `sim_UnitTicksAhead` only starts its workers when at least this many ground units moved in each of the last two ticks. Up to 768 no gain could be measured (-0.2 +- 0.5 ms of a step), above that steps got 4 to 6 ms shorter with 4 workers; units that stand save next to nothing"
+   "text": "64-bit: `sim_UnitTicksAhead` only starts its workers when at least this many ground units and aircraft moved in each of the last two ticks. With ground units alone, up to 768 no gain could be measured (-0.2 +- 0.5 ms of a step), above that steps got 4 to 6 ms shorter with 4 workers; units that stand save next to nothing"
   },
   {
    "names": [

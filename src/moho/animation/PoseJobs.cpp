@@ -681,22 +681,21 @@ namespace moho
     /// The unit's sleep inputs as they are once its tick is written back.
     void CapturePlannedSleepInputs(
       const Unit& unit,
-      const moho::math::Vector3f& velocity,
-      const bool stunned,
+      const SPosePlanMotion& after,
       SPoseSleepInputs& inputs
     )
     {
       CaptureSleepInputs(unit, inputs);
-      inputs.mVelocity = velocity;
-      inputs.mUnitBits = POSE_SleepUnitBits(unit.IsDead(), stunned, unit.IsBeingBuilt());
+      inputs.mVelocity = after.mVelocity;
+      inputs.mMotionForce = after.mForce;
+      inputs.mMotionYawTorque = after.mYawTorque;
+      inputs.mUnitBits = POSE_SleepUnitBits(unit.IsDead(), after.mStunned, unit.IsBeingBuilt());
     }
   } // namespace
 
   EPosePlan POSE_PlanUpdate(
     const Unit& unit,
-    const VTransform& world,
-    const moho::math::Vector3f& velocity,
-    const bool stunned,
+    const SPosePlanMotion& after,
     void* const memory
   )
   {
@@ -704,16 +703,17 @@ namespace moho
     // A stun that ends or starts this tick changes what the aim manipulators do in the walk below.
     if (
       !sim_ParallelPose || !sim_PoseSleep || sim_PoseSleepCheck || actor->mPoseInBinaryLane ||
-      gAniBoneWriteHook != nullptr || gAniPoseUpdatedHook != nullptr || stunned != (unit.mUnitVarDat.mStunTicks != 0)
+      gAniBoneWriteHook != nullptr || gAniPoseUpdatedHook != nullptr ||
+      after.mStunned != (unit.mUnitVarDat.mStunTicks != 0)
     ) {
       return EPosePlan::None;
     }
     SPoseSleepInputs inputs{};
-    CapturePlannedSleepInputs(unit, velocity, stunned, inputs);
+    CapturePlannedSleepInputs(unit, after, inputs);
     if (
       actor->mPoseAsleep && actor->mPoseWatched && actor->mPoseEdited == 0u &&
       SameSleepInputs(inputs, actor->mPoseSleepInputs) &&
-      std::memcmp(&actor->mSteadyWorld, &world, sizeof(VTransform)) == 0
+      std::memcmp(&actor->mSteadyWorld, &after.mWorld, sizeof(VTransform)) == 0
     ) {
       return EPosePlan::Asleep;
     }
@@ -724,10 +724,10 @@ namespace moho
     plan.mSleepInputs = inputs;
     plan.mKept = sKept;
     plan.mJob.mActor = actor;
-    plan.mJob.mTransform = world;
+    plan.mJob.mTransform = after.mWorld;
     CaptureInputs(unit, plan.mJob.mInputs);
-    plan.mJob.mInputs.mVelocity = velocity;
-    plan.mJob.mInputs.mStunned = stunned;
+    plan.mJob.mInputs.mVelocity = after.mVelocity;
+    plan.mJob.mInputs.mStunned = after.mStunned;
     return EPosePlan::Job;
   }
 
@@ -754,9 +754,7 @@ namespace moho
   const char* POSE_PlanDiffers(
     const Unit& unit,
     const EPosePlan kind,
-    const VTransform& world,
-    const moho::math::Vector3f& velocity,
-    const bool stunned,
+    const SPosePlanMotion& after,
     const void* const memory
   )
   {
@@ -764,7 +762,7 @@ namespace moho
       return nullptr; // the ordinary update runs in the unit's turn and decides for itself
     }
     alignas(std::max_align_t) std::byte now[kPosePlanBytes];
-    if (POSE_PlanUpdate(unit, world, velocity, stunned, now) != kind) {
+    if (POSE_PlanUpdate(unit, after, now) != kind) {
       return kind == EPosePlan::Asleep ? "pose at rest" : "pose update for a worker";
     }
     if (kind == EPosePlan::Asleep) {

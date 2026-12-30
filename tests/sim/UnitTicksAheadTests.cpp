@@ -1,8 +1,9 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// Ground ticks computed on the workers before the units' turns (sim_UnitTicksAhead, src/moho/unit/UnitTickAhead.h): a
-// tick written back in its turn leaves what the ordinary one leaves, and one that read something changed since is
-// dropped. Each such change is also made with its note left out, as if someone forgot it: the check mode has to see it.
+// Ticks of ground units and aircraft computed on the workers before the units' turns (sim_UnitTicksAhead,
+// src/moho/unit/UnitTickAhead.h): a tick written back in its turn leaves what the ordinary one leaves, and one that
+// read something changed since is dropped. Each such change is also made with its note left out, as if someone forgot
+// it: the check mode has to see it.
 
 #include "scfa/core/reflection/Reflection.h"
 
@@ -1012,6 +1013,148 @@ TEST_F(
   Ready(world);
   EXPECT_TRUE(Stage(world));
   EXPECT_EQ(actor.mPoseQueueKept, moho::CAniActor::kPoseQueueYes);
+}
+
+TEST_F(
+  UnitTicksAhead,
+  AFlightWrittenBackIsTheOrdinaryOne
+)
+{
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  for (const bool winged : {true, false}) {
+    for (const bool check : {false, true}) {
+      SCOPED_TRACE(::testing::Message() << "winged " << winged << ", check " << check);
+      moho::sim_UnitTicksAheadCheck = check;
+      World whole(mBlueprint, kApart);
+      World ahead(mBlueprint, kApart);
+      Flight expected(whole, winged);
+      Flight got(ahead, winged);
+      const std::uint64_t flights = counts.mFlights;
+      const std::uint64_t stale = counts.mStale;
+      for (int tick = 0; tick < 6; ++tick) {
+        SCOPED_TRACE(tick);
+        ++whole.sim->mCurTick;
+        (void)expected.unit.TaskTick();
+        moho::POSE_FinishStage();
+        ++ahead.sim->mCurTick;
+        {
+          const moho::CUnitTicksAhead stage(*ahead.sim);
+          if (int result = 0; !moho::UNIT_TickAhead(got.unit, result)) {
+            (void)got.unit.Unit::MotionTick();
+          }
+          moho::POSE_FinishStage();
+        }
+        EXPECT_EQ(BytesOf(expected.unit.mPendingTransform), BytesOf(got.unit.mPendingTransform));
+        EXPECT_EQ(BytesOf(expected.unit.mUnitVarDat.mFuelRatio), BytesOf(got.unit.mUnitVarDat.mFuelRatio));
+        EXPECT_EQ(expected.unit.mUnitVarDat.mUnitStates, got.unit.mUnitVarDat.mUnitStates);
+        EXPECT_EQ(BytesOf(expected.body.mVelocity), BytesOf(got.body.mVelocity));
+        EXPECT_EQ(BytesOf(expected.body.mWorldImpulse), BytesOf(got.body.mWorldImpulse));
+        EXPECT_EQ(BytesOf(expected.body.mOrientation), BytesOf(got.body.mOrientation));
+        EXPECT_EQ(BytesOf(expected.motion.mForce), BytesOf(got.motion.mForce));
+        EXPECT_EQ(BytesOf(expected.motion.mTorque), BytesOf(got.motion.mTorque));
+        EXPECT_EQ(BytesOf(expected.motion.mPreviousVelocity), BytesOf(got.motion.mPreviousVelocity));
+        EXPECT_EQ(BytesOf(expected.motion.mTargetElevation), BytesOf(got.motion.mTargetElevation));
+        EXPECT_EQ(BytesOf(expected.motion.mCurElevation), BytesOf(got.motion.mCurElevation));
+        EXPECT_EQ(BytesOf(expected.motion.mNewElevation), BytesOf(got.motion.mNewElevation));
+        expected.Advance();
+        got.Advance();
+      }
+      EXPECT_GE(counts.mFlights, flights + 4u) << "too few were written back to mean anything";
+      EXPECT_EQ(counts.mStale, stale);
+    }
+  }
+}
+
+TEST_F(
+  UnitTicksAhead,
+  AFlightThatReadSomethingChangedSinceIsDropped
+)
+{
+  mOrdinaryTicks = false; // one that has a target needs a whole game
+  moho::CAiAttackerImpl attacker;
+  const struct
+  {
+    const char* mName;
+    bool mHidden; // changed behind the back of what is compared, as if someone forgot to say so
+    std::function<void(Flight&)> mChange;
+  } cases[] = {
+    {"nothing", false, {}},
+    {"a speed from outside",
+     false,
+     [](Flight& f) {
+    f.body.mVelocity.x += 0.5f;
+  }},
+    {"fuel",
+     false,
+     [](Flight& f) {
+    f.unit.mUnitVarDat.mFuelRatio = 0.25f;
+  }},
+    {"a goal",
+     false,
+     [](Flight& f) {
+    f.motion.mTargetPosition.z += 4.0f;
+  }},
+    {"a state",
+     false,
+     [](Flight& f) {
+    f.unit.mUnitVarDat.mUnitStates |= std::uint64_t{1} << moho::UNITSTATE_Guarding;
+  }},
+    {"the height it flies at",
+     false,
+     [](Flight& f) {
+    f.unit.mUnitVarDat.mAttributes.spawnElevationOffset = 9.0f;
+  }},
+    {"a target",
+     false,
+     [&](Flight& f) {
+    attacker.mDesiredTarget.targetType = moho::EAiTargetType::AITARGET_Ground;
+    f.unit.AiAttacker = &attacker;
+  }},
+    {"ground far ahead",
+     false,
+     [](Flight& f) {
+    const std::array<std::uint16_t, 4> hill{4000u, 4000u, 4000u, 4000u};
+    f.world.map.mHeightField->SetElevationRectRaw(scfa::Rect2i{24, 15, 25, 16}, hill.data(), 2);
+  }},
+    {"ground, and nothing says so", true, [](Flight& f) {
+    std::fill_n(
+      f.world.map.mHeightField->data, f.world.map.mHeightField->width * f.world.map.mHeightField->height, 1000u
+    );
+  }},
+  };
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  for (const auto& change : cases) {
+    SCOPED_TRACE(change.mName);
+    World world(mBlueprint, kApart);
+    Flight flight(world);
+    (void)Stage(world);
+    const std::uint64_t dropped = counts.mOutOfDate;
+    const std::uint64_t stale = counts.mStale;
+    const bool ahead = Stage(world, [&] {
+      if (change.mChange) {
+        change.mChange(flight);
+      }
+    });
+    EXPECT_EQ(ahead, !change.mChange);
+    EXPECT_EQ(counts.mOutOfDate, dropped + (change.mChange ? 1u : 0u)) << "the tick was computed ahead at all";
+    EXPECT_EQ(counts.mStale, stale + (change.mHidden ? 1u : 0u)) << "what the check says";
+    flight.unit.AiAttacker = nullptr;
+  }
+}
+
+TEST_F(
+  UnitTicksAhead,
+  WithTheirSwitchOffAircraftTickAsBefore
+)
+{
+  World world(mBlueprint, kApart);
+  const Flight flight(world);
+  moho::sim_UnitTicksAheadAir = false;
+  (void)Stage(world);
+  EXPECT_FALSE(Stage(world));
+  moho::sim_UnitTicksAheadAir = true;
+  (void)Stage(world);
+  EXPECT_TRUE(Stage(world));
 }
 
 TEST_F(

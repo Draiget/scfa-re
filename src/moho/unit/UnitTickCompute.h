@@ -6,16 +6,19 @@
 #include <cstdint>
 
 #include "moho/ai/CAiPathSpline.h"
+#include "moho/ai/EAirCombatState.h"
 #include "moho/entity/CTextureScroller.h"
 #include "moho/entity/EntityAttributes.h"
 #include "moho/math/Vector3.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/GroundView.h"
+#include "moho/sim/SPhysBody.h"
 #include "moho/unit/EUnitMotionEnums.h"
 
 /**
- * Added in our engine implementation (sim_UnitTicksAhead, 64-bit): the tick of a ground unit split in three.
+ * Added in our engine implementation (sim_UnitTicksAhead, 64-bit): the tick of a ground unit, or of an aircraft in
+ * the air (sim_UnitTicksAheadAir), split in three.
  *
  * Capture (`UnitTickCapture.cpp`) copies what the tick reads into `SUnitTickInput`: values, and const pointers to
  * plain data that doesn't change while the units tick. Compute (`UnitTickCompute.cpp`) works the whole tick out from
@@ -61,6 +64,12 @@ namespace moho
     HealthStep,
     BadPosition,
     MovingTarget,
+    AirTarget,
+    Landing,
+    Carrier,
+    Circling,
+    VertEvent,
+    FuelEmpty,
     Count
   };
 
@@ -138,6 +147,30 @@ namespace moho
     bool mTurningToSlavedTarget;
   };
 
+  /// What an aircraft's step reads besides what every unit's tick does.
+  struct SUnitFlightInput
+  {
+    SPhysBody mBody;
+    moho::math::Vector3f mPreviousVelocity;
+    moho::math::Vector3f mVelocity; // from its last two places, `Unit::GetVelocity`
+    std::uint64_t mStates;
+    float mTargetElevation; // of the ground it keeps its height above
+    float mOwnElevation;    // the height it keeps
+    float mFuelRatio;
+    float mFuelUseTime;
+    float mLookAheadMult;
+    EAirCombatState mCombatState;
+    std::uint32_t mCombatStateTimeoutTick;
+    std::int32_t mSustainedTurnTicks;
+    float mCurElevation;
+    float mNewElevation;
+    moho::math::Vector3f mForce;
+    moho::math::Vector3f mTorque;
+    EUnitMotionVertEvent mVertEvent;
+    bool mAlwaysUseTopSpeed;
+    bool mTargetChaser;
+  };
+
   struct SUnitTickInput
   {
     static constexpr std::size_t kMaxContacts = 24u;
@@ -211,6 +244,9 @@ namespace moho
     float mBankedScale; // the player's income bonus, 1 for units without it
     SResourcePair mSpent;
     SResourcePair mProduced;
+
+    bool mFlies;
+    SUnitFlightInput mFlight; // set for an aircraft
   };
 
   /// A push the unit gives another one.
@@ -218,6 +254,24 @@ namespace moho
   {
     SOpaqueHandle mUnit;
     moho::math::Vector3f mImpulse;
+  };
+
+  /// The state an aircraft's step leaves.
+  struct SUnitFlightRecord
+  {
+    SPhysBody mBody;
+    moho::math::Vector3f mPreviousVelocity;
+    moho::math::Vector3f mForce;
+    moho::math::Vector3f mTorque;
+    moho::math::Vector3f mFormationVec;
+    std::uint64_t mStates;
+    float mCurElevation;
+    float mTargetElevation;
+    float mNewElevation;
+    float mFuelRatio;
+    EAirCombatState mCombatState;
+    std::uint32_t mCombatStateTimeoutTick;
+    std::int32_t mSustainedTurnTicks;
   };
 
   struct SUnitTickRecord
@@ -258,6 +312,7 @@ namespace moho
     moho::math::Vector3f mTried; // where the step led, also when the ground there turned it back
     bool mMoves;                 // hands `mPending` over as the next transform
     VTransform mPending;
+    SUnitFlightRecord mFlight; // set for an aircraft
     // Here the unit's animation runs, from the transform just handed over.
     bool mHealthChanges;
     float mHealth;

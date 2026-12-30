@@ -78,8 +78,11 @@ namespace moho
     }
   };
 
-  /// Whether the split tick is for this kind of unit at all: it moves, and on the ground.
-  [[nodiscard]] bool UNIT_IsOnGround(const Unit& unit) noexcept;
+  /// Whether the split tick is for this kind of unit at all: it moves on the ground, or flies.
+  [[nodiscard]] bool UNIT_MayTickSplit(const Unit& unit) noexcept;
+
+  /// Whether `unit` has a target its flight would follow. One without can only get one from a script or its attacker.
+  [[nodiscard]] bool UNIT_FliesAtTarget(const Unit& unit);
 
   /// Fills `input` from a unit that has a motion, without changing anything, or says why its tick can't be split.
   /// `ahead`: its turn has not come, so what others change without a trace until then can't be read.

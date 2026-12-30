@@ -96,28 +96,26 @@ namespace moho
   };
   inline constexpr std::size_t kPosePlanBytes = 640u;
 
-  /// Plans the update that follows the unit's tick, which leaves it at `world` with `velocity` and `stunned`. Writes a
-  /// `Job` into `memory` (`kPosePlanBytes`, aligned for any type) and changes nothing else.
-  [[nodiscard]] EPosePlan POSE_PlanUpdate(
-    const Unit& unit,
-    const VTransform& world,
-    const moho::math::Vector3f& velocity,
-    bool stunned,
-    void* memory
-  );
+  /// How a unit's tick leaves it, as far as its animation follows that.
+  struct SPosePlanMotion
+  {
+    VTransform mWorld;
+    moho::math::Vector3f mVelocity;
+    moho::math::Vector3f mForce;
+    float mYawTorque;
+    bool mStunned;
+  };
+
+  /// Plans the update that follows the unit's tick, which leaves it at `after`. Writes a `Job` into `memory`
+  /// (`kPosePlanBytes`, aligned for any type) and changes nothing else.
+  [[nodiscard]] EPosePlan POSE_PlanUpdate(const Unit& unit, const SPosePlanMotion& after, void* memory);
 
   /// Queues a planned `Job`, whose memory has to last until the stage is finished.
   void POSE_RunPlan(void* memory);
 
   /// Names what a plan made now would do otherwise, or gives null.
-  [[nodiscard]] const char* POSE_PlanDiffers(
-    const Unit& unit,
-    EPosePlan kind,
-    const VTransform& world,
-    const moho::math::Vector3f& velocity,
-    bool stunned,
-    const void* memory
-  );
+  [[nodiscard]] const char*
+  POSE_PlanDiffers(const Unit& unit, EPosePlan kind, const SPosePlanMotion& after, const void* memory);
 #endif
 
   /**

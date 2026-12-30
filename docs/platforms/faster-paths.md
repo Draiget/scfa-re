@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-90 switches, 33 of them named by a test.
+91 switches, 34 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -100,6 +100,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_UnitLineAlign` | [`Unit.cpp`](../../src/moho/unit/core/Unit.cpp) 1, [`Unit.h`](../../src/moho/unit/core/Unit.h) 1 | [`HeapTests.cpp`](../../tests/core/HeapTests.cpp) |
 | `sim_UnitParts` | [`PartSlab.h`](../../src/moho/core/PartSlab.h) 1, [`Unit.h`](../../src/moho/unit/core/Unit.h) 2, [`UnitGuard.inl`](../../src/moho/unit/core/UnitGuard.inl) 1 | games only |
 | `sim_UnitTicksAhead` | [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 1, [`PoseJobs.h`](../../src/moho/animation/PoseJobs.h) 1, [`SimSetup.inl`](../../src/moho/sim/SimSetup.inl) 1, [`SimSharedField.h`](../../src/moho/sim/SimSharedField.h) 1, [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 1, [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 1, [`UnitTickAhead.cpp`](../../src/moho/unit/UnitTickAhead.cpp) 1, [`UnitTickAhead.h`](../../src/moho/unit/UnitTickAhead.h) 1, [`UnitTickStamps.h`](../../src/moho/unit/UnitTickStamps.h) 1 | [`UnitTicksAheadTests.cpp`](../../tests/sim/UnitTicksAheadTests.cpp) |
+| `sim_UnitTicksAheadAir` | [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 1, [`UnitTickAhead.h`](../../src/moho/unit/UnitTickAhead.h) 1 | [`UnitTicksAheadTests.cpp`](../../tests/sim/UnitTicksAheadTests.cpp) |
 | `sim_UnitTicksAheadCheck` | [`UnitTickAhead.h`](../../src/moho/unit/UnitTickAhead.h) 1 | [`UnitTicksAheadTests.cpp`](../../tests/sim/UnitTicksAheadTests.cpp) |
 | `sim_UnitTicksAheadMin` | [`UnitTickAhead.h`](../../src/moho/unit/UnitTickAhead.h) 1 | [`UnitTicksAheadTests.cpp`](../../tests/sim/UnitTicksAheadTests.cpp) |
 | `task_WalkAhead` | [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 3 | games only |

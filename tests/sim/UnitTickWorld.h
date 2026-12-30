@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Two ground units on a small map without a game, for the tests of their ticks.
+// Two ground units on a small map without a game, for the tests of their ticks. `Flight` puts the first in the air.
 
 #include "scfa/core/reflection/Reflection.h"
 
@@ -22,9 +22,12 @@
 #include "moho/entity/EntityDb.h"
 #include "moho/path/PathTables.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
+#include "moho/sim/CArmyImpl.h"
 #include "moho/sim/COGrid.h"
 #include "moho/sim/CRandomStream.h"
 #include "moho/sim/CSimConVarInstanceBase.h"
+#include "moho/sim/SPhysBody.h"
+#include "moho/sim/SPhysConstants.h"
 #include "moho/sim/STIMap.h"
 #include "moho/sim/Sim.h"
 #include "moho/unit/CUnitCommandQueue.h"
@@ -215,6 +218,101 @@ namespace unit_tick_world
     std::unique_ptr<moho::COGrid> grid;
     std::unique_ptr<GroundUnit> first;
     std::unique_ptr<GroundUnit> second;
+  };
+
+  /// An aircraft's blueprint. Not winged, it hovers.
+  inline void SetUpAirBlueprint(
+    moho::RUnitBlueprint& blueprint,
+    const bool winged
+  )
+  {
+    SetUpGroundBlueprint(blueprint);
+    blueprint.Physics.MotionType = moho::RULEUMT_Air;
+    blueprint.Physics.Elevation = 6.0f;
+    blueprint.mFootprint.mOccupancyCaps = moho::EOccupancyCaps::OC_AIR;
+    moho::RUnitBlueprintAir& air = blueprint.Air;
+    air.CanFly = 1u;
+    air.Winged = winged ? 1u : 0u;
+    air.MaxAirspeed = 12.0f;
+    air.TurnSpeed = 1.5f;
+    air.StartTurnDistance = 5.0f;
+    air.LiftFactor = 7.0f;
+    air.BankFactor = 2.0f;
+    air.KMove = 1.0f;
+    air.KMoveDamping = 1.0f;
+    air.KLift = 3.0f;
+    air.KLiftDamping = 2.5f;
+    air.KTurn = 2.0f;
+    air.KTurnDamping = 2.5f;
+    air.KRoll = 5.0f;
+    air.KRollDamping = 2.5f;
+    air.AutoLandTime = 1.0f;
+  }
+
+  /// The first unit of `world` in the air on its way to `goal` along x, with what an aircraft's step reads. It is
+  /// 6 above the ground, and its fuel lasts for 100 seconds.
+  struct Flight
+  {
+    explicit Flight(
+      World& flownWorld,
+      const bool winged = true,
+      const float distance = 12.0f
+    )
+      : world(flownWorld)
+      , unit(*world.first->unit)
+      , motion(world.first->motion)
+      , ground(unit.BluePrint)
+    {
+      SetUpAirBlueprint(blueprint, winged);
+      unit.BluePrint = &blueprint;
+      world.sim->mPhysConstants = &constants;
+      body.mConstants = &constants;
+      body.mMass = 1.0f;
+      body.mInvInertiaTensor = Vector3f{2.0f, 1.5f, 3.0f};
+      body.mOrientation = unit.GetTransform().orient_;
+      body.mVelocity = Vector3f{0.2f, 0.0f, 1.0f};
+      unit.mPhysBody = &body;
+      unit.ArmyRef = &army;
+      unit.mIsAir = true;
+      unit.mVarDat.mLayerMask = moho::LAYER_Air;
+      unit.mVarDat.mCurTransform.pos_.y = 16.0f;
+      unit.mVarDat.mLastTransform.pos_ = unit.mVarDat.mCurTransform.pos_;
+      unit.mVarDat.mLastTransform.pos_.x -= 0.25f; // so it cruises
+      unit.mUnitVarDat.mAttributes.spawnElevationOffset = 6.0f;
+      unit.mUnitVarDat.mFuelRatio = 0.5f;
+      unit.mInfoCache.mFormationTopSpeed = 12.0f;
+      motion.mPos = unit.GetPosition();
+      motion.mTargetPosition = unit.GetPosition();
+      motion.mTargetPosition.x += distance;
+      motion.mTargetElevation = 10.0f;
+      motion.mFuelUseTime = 100.0f;
+      motion.mLayer = moho::LAYER_None;
+      motion.mHorzEvent = distance > 5.0f ? kCruising : kStopping;
+      motion.mVertEvent = moho::UMVE_Top;
+    }
+    ~Flight()
+    {
+      unit.BluePrint = ground;
+      unit.mPhysBody = nullptr;
+      unit.ArmyRef = nullptr;
+      world.sim->mPhysConstants = nullptr;
+    }
+
+    /// Takes over the transform its tick handed over, as the sim does after all turns.
+    void Advance()
+    {
+      unit.mVarDat.mLastTransform = unit.mVarDat.mCurTransform;
+      unit.mVarDat.mCurTransform = unit.mPendingTransform;
+    }
+
+    World& world;
+    moho::Unit& unit;
+    moho::CUnitMotion& motion;
+    decltype(moho::Unit::BluePrint) ground;
+    moho::RUnitBlueprint blueprint{nullptr, moho::RResId{}};
+    moho::SPhysConstants constants;
+    moho::SPhysBody body;
+    moho::CArmyImpl army;
   };
 
   /// `object`'s bytes, to see that nothing wrote into it.
