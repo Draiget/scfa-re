@@ -29,6 +29,7 @@
 #include "NetConVars.h"
 #include "SPeer.h"
 #include "SessionSave.h"
+#include "platform/NumberText.h"
 
 using namespace moho;
 using namespace scfa::remote::net;
@@ -297,7 +298,7 @@ namespace
     }
     PushField(state, 2, "OwnerID");
     const char* const owner = lua_tostring(state, -1);
-    const std::string style = owner != nullptr ? sSlotStyles->StyleOf(std::atoi(owner)) : std::string{};
+    const std::string style = owner != nullptr ? sSlotStyles->StyleOf(platform::ReadInt(owner)) : std::string{};
     lua_pop(state, 1);
     if (!style.empty()) {
       PaintSlot(state, lua_upvalueindex(1), lua_tonumber(state, 1), style);

@@ -19,6 +19,7 @@
 #include "moho/sim/CWldSession.h"
 #include "remote/net/RoomSignals.h"
 #include "update/Utf8Path.h"
+#include "platform/NumberText.h"
 
 // Added in our engine implementation, dedicated server: see HostedLaunch.h.
 
@@ -71,7 +72,7 @@ namespace scfa::server
     )
     {
       const LuaPlus::LuaObject owner = entry["OwnerID"];
-      return owner.IsString() ? std::atoi(owner.GetString())
+      return owner.IsString() ? platform::ReadInt(owner.GetString())
                               : (owner.IsNumber() ? static_cast<std::int32_t>(owner.GetNumber()) : -1);
     }
   } // namespace

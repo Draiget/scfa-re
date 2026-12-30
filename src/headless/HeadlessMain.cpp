@@ -533,7 +533,7 @@ int HEADLESS_Main(
   options.fpuReport = moho::CFG_GetArgOption("--fpu-report", 0, nullptr);
   (void)ReadIntOption("--keyframe-every", options.keyframeEvery, bad);
   (void)ReadIntOption("--keyframe-first", options.keyframeFirst, bad);
-  if (!ReadOption("--keyframe-dir", options.keyframeDir)) {
+  if (!ReadPathOption("--keyframe-dir", options.keyframeDir)) {
     options.keyframeDir = "keyframes";
   }
   options.keyframeKeep = moho::CFG_GetArgOption("--keyframe-keep", 0, nullptr);
@@ -563,7 +563,7 @@ int HEADLESS_Main(
     platform::posix::ExitWithParent(parent);
   }
 #endif
-  (void)ReadOption("--resume-from", options.resumeFrom);
+  (void)ReadPathOption("--resume-from", options.resumeFrom);
   std::vector<int> seekPlan;
   {
     std::string seekText;

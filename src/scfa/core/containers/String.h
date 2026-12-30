@@ -62,6 +62,16 @@ namespace scfa
    * the terminating NUL.
    */
   std::wstring STR_Utf8ToWide(StrArg str);
+  /**
+   * GUARDED(sim-parity): the text of a path is UTF-8 on every system.
+   * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/files-and-paths.md#text-of-a-path
+   * - **Differs:** Windows takes a path in 16-bit letters, or as text in its code page, which lacks most letters.
+   * Linux, macOS and Android take the bytes.
+   * - **Right:** a file of any name is found.
+   * - **Use:** moho::DISK_PathText and moho::DISK_PathFromText. scfa::STR_PathTextToWide for a function of Windows.
+   * - **Never:** path.string(), or a function of Windows whose name ends in A.
+   * - **Test:** ScfaString.PathTextReadsUtf8ElseTheCodePage, LuaBaseLibOsio.Utf8PathsOutsideTheCodePage
+   */
 #if SCFA_PLATFORM_WINDOWS
   /**
    * Added in our engine implementation (issue #833): a path's text for the wide Windows calls. Paths are UTF-8; text

@@ -54,6 +54,44 @@ namespace
     EXPECT_EQ(Num("return (1/0) | 1"), 1.0);
   }
 
+  // Texts are ordered by their bytes, and only the letters of ASCII are letters.
+  TEST_F(
+    LuaStringLib,
+    ABytesClassAndOrderAreThoseOfTheCLocale
+  )
+  {
+    EXPECT_EQ(
+      Str("return ('B' < 'a' and 'a' < 'b' and 'z' < '\\195\\164' and '\\127' < '\\128') and 'yes' or 'no'"), "yes"
+    );
+    const char* const all = R"(
+      local text = ''
+      for byte = 1, 255 do
+        local one = string.char(byte)
+        if string.%s then text = text .. byte .. ' ' end
+      end
+      return text)";
+    const auto which = [&](const char* const asked) {
+      std::string script = all;
+      script.replace(script.find("string.%s"), 9, asked);
+      return Str(script.c_str());
+    };
+    const auto range = [](const int first, const int last) {
+      std::string text;
+      for (int byte = first; byte <= last; ++byte) {
+        text += std::to_string(byte) + ' ';
+      }
+      return text;
+    };
+    EXPECT_EQ(which("string.upper(one) ~= one"), range('a', 'z'));
+    EXPECT_EQ(which("string.lower(one) ~= one"), range('A', 'Z'));
+    EXPECT_EQ(which("string.find(one, '%a')"), range('A', 'Z') + range('a', 'z'));
+    EXPECT_EQ(which("string.find(one, '%s')"), range('\t', '\r') + range(' ', ' '));
+    EXPECT_EQ(which("string.find(one, '%c')"), range(1, 31) + range(127, 127));
+    EXPECT_EQ(which("string.find(one, '%p')"), range('!', '/') + range(':', '@') + range('[', '`') + range('{', '~'));
+    EXPECT_EQ(which("string.find(one, '%w')"), range('0', '9') + range('A', 'Z') + range('a', 'z'));
+    EXPECT_EQ(which("string.find(one, '%x')"), range('0', '9') + range('A', 'F') + range('a', 'f'));
+  }
+
   TEST_F(
     LuaStringLib,
     ByteAndChar

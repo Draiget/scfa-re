@@ -9,6 +9,7 @@
 #include <stdexcept>
 #include <typeinfo>
 
+#include "legacy/math/X87Math.h"
 #include "scfa/core/containers/ArchiveSerialization.h"
 #include "scfa/core/containers/String.h"
 #include "scfa/core/reflection/Reflection.h"
@@ -32,21 +33,6 @@ namespace moho
 namespace
 {
   constexpr std::int32_t kHoldFireState = 1;
-
-  /**
-   * x87 `fld`/`fistp` conversion under the default control word: round to nearest-even, and the integer-indefinite
-   * value 0x80000000 for NaN or any value outside the int32 range (+inf included).
-   */
-  [[nodiscard]] std::int32_t RoundToFireClockTicks(
-    const float ticks
-  ) noexcept
-  {
-    constexpr float kInt32Bound = 2147483648.0f;
-    if (!(ticks >= -kInt32Bound && ticks < kInt32Bound)) {
-      return static_cast<std::int32_t>(0x80000000u);
-    }
-    return static_cast<std::int32_t>(std::nearbyint(ticks));
-  }
 
   template <class T>
   scfa::RRef MakeTrackedRef(
@@ -270,7 +256,7 @@ namespace moho
           // owner's mShotsAtTarget past AttackGroundTries and letting
           // CAcquireTargetTask report AAS_OverShotCount, which ends the attack
           // order before the Bomb weapon (slot 1) gets its run.
-          mFireClock = RoundToFireClockTicks(10.0f / rateOfFire);
+          mFireClock = fa::RoundToInt(10.0f / rateOfFire);
         }
       }
     }

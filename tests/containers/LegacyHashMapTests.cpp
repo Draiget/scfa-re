@@ -159,11 +159,11 @@ TEST(
 )
 {
   // Schrage's method for 16807 * key mod (2^31 - 1).
-  EXPECT_EQ(fa::hash_value(0L), 0u);
-  EXPECT_EQ(fa::hash_value(1L), 16807u);
+  EXPECT_EQ(fa::hash_value(0), 0u);
+  EXPECT_EQ(fa::hash_value(1), 16807u);
   std::mt19937 rng(1);
   for (int i = 0; i < 10000; ++i) {
-    const long key = static_cast<long>(rng() % 2147483647u);
+    const auto key = static_cast<std::int32_t>(rng() % 2147483647u);
     const auto expected = static_cast<std::size_t>((16807LL * key) % 2147483647LL);
     ASSERT_EQ(fa::hash_value(key), expected) << key;
   }
@@ -175,16 +175,29 @@ TEST(
 )
 {
   const fa::hash_compare<unsigned int> ints;
-  EXPECT_EQ(ints(5u), fa::hash_value(static_cast<long>(5uz ^ fa::hash_seed)));
+  EXPECT_EQ(ints(5u), fa::hash_value(static_cast<std::int32_t>(5uz ^ fa::hash_seed)));
   int object = 0;
   const fa::hash_compare<int*> pointers;
   EXPECT_EQ(
-    pointers(&object), fa::hash_value(static_cast<long>(reinterpret_cast<std::uintptr_t>(&object) ^ fa::hash_seed))
+    pointers(&object),
+    fa::hash_value(static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(&object) ^ fa::hash_seed))
   );
   EXPECT_TRUE(ints(1u, 2u));
   EXPECT_FALSE(ints(2u, 1u));
   EXPECT_EQ(fa::hash_compare<int>::bucket_size, 4u);
   EXPECT_EQ(fa::hash_compare<int>::min_buckets, 8u);
+}
+
+TEST(
+  FaHashValue,
+  AWholeNumberHasTheHashOf32Bits
+)
+{
+  // Of a long with 64 bits these are other numbers.
+  EXPECT_EQ(fa::hash_compare<int>()(5), 1624302478u);
+  EXPECT_EQ(fa::hash_compare<int>()(-5), 523147555u);
+  EXPECT_EQ(fa::hash_compare<unsigned int>()(0x80000000u), 1624403320u);
+  EXPECT_EQ(fa::hash_compare<std::uint64_t>()(0x700000005u), 1624302478u);
 }
 
 TEST(

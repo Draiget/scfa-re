@@ -69,7 +69,7 @@ namespace fa::libm
       const double value
     ) noexcept
     {
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64 // math/math-library#exponential-logarithm-arcsine
       return _mm_cvtsd_f64(_mm_sqrt_sd(_mm_setzero_pd(), _mm_set_sd(value)));
 #else
       return __builtin_sqrt(value);

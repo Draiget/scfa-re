@@ -63,7 +63,7 @@
 extern "C++" {
 namespace gc_update
 {
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX   // lua_GcUpdate
   using Bits = std::uint32_t; // an object's address (lua::PointerBits); in an edge the low three bits are flags
   using Ref = std::uint32_t;  // an edge list: segment << 16 | word
 
@@ -5239,7 +5239,7 @@ namespace gc_update
 
 moho::SLuaGcUpdateStats moho::LuaGcUpdateGetStats() noexcept
 {
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX // lua_GcUpdate
   return {
     gc_update::sCollections.load(),
     gc_update::sFullMarks.load(),

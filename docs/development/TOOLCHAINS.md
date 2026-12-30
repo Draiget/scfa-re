@@ -139,7 +139,7 @@ Four parts of the simulation have no version, as they are our own code, and stan
 | Part | Why it is as it is | What would allow another |
 |---|---|---|
 | [math as on the x87](X87_MATH.md) | the original computes with it, and a library's `sin` or `pow` gives other last bits | equal results over all inputs, or [this sweep](../../tools/mathsweep) and the recorded games |
-| [Lua](../../src/lua) and [its numbers as text](../../src/lua/LuaNumberText.h) | mods see its order of tables and its text of numbers | the same results from the game's and the mods' scripts, in recorded games |
+| [Lua](../../src/lua) and [its numbers as text](../../src/platform/NumberText.h) | mods see its order of tables and its text of numbers | the same results from the game's and the mods' scripts, in recorded games |
 | [random numbers](../../src/moho/sim/CMersenneTwister.h) and [the checksum](../../src/scfa/core/algorithms/MD5.h) | the original's players compare them on each beat | none while they do: both sides have to change together |
 | the format of recorded and saved games | the original wrote those that people have | reading the old ones stays |
 

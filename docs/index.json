@@ -134,7 +134,8 @@
    "folder": "platforms",
    "about": "Where the system, the processor, the compiler or a library could change a result of the simulation, and the one way to write each such place.",
    "pages": [
-    {"file": "platforms/README.md", "title": "What differs between platforms", "kind": "reference", "about": "Each difference by class, with its owner in the code, the right result, its test, and the gaps."}
+    {"file": "platforms/README.md", "title": "What differs between platforms", "kind": "reference", "about": "Each difference by class, with its owner in the code, the right result, its test, and the gaps."},
+    {"file": "platforms/faster-paths.md", "title": "The faster paths of the 64-bit builds", "kind": "reference", "about": "What only a 64-bit build does, by the switch that turns it off, with its files and tests."}
    ]
   },
   {

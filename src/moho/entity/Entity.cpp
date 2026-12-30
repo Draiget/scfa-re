@@ -1783,7 +1783,7 @@ namespace moho
       if (CTextureScroller* const scroller = mScroller; scroller != nullptr) {
         scroller->Tick();
       } else if (taskHints) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskTickHint
         ClearTaskHint(kHintScroller);
 #endif
       }
@@ -1798,7 +1798,7 @@ namespace moho
         const VTransform attachedTransform = CalculateAttachedTransform();
         SetPendingTransform(attachedTransform, 1.0f);
       } else if (taskHints) {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskTickHint
         std::atomic_ref<std::uint8_t>(mShootersHint)
           .fetch_and(static_cast<std::uint8_t>(~kHintAttached), std::memory_order_seq_cst);
         if (mAttachInfo.GetAttachTargetEntity() != nullptr) {
@@ -3038,7 +3038,7 @@ namespace moho
   )
   {
     TDatListItem<Entity, EntityDirtyList>::ListLinkBefore(&sim.mCoordEntities);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_DirtyEntityOrder
     sim.mDirtyOrder.Append(this, mDirtyPlace);
 #endif
   }
@@ -3046,7 +3046,7 @@ namespace moho
   void Entity::UnlinkDirty() noexcept
   {
     TDatListItem<Entity, EntityDirtyList>::ListUnlink();
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_DirtyEntityOrder
     if (mDirtyPlace != 0u && SimulationRef != nullptr) {
       SimulationRef->mDirtyOrder.Remove(mDirtyPlace);
     }

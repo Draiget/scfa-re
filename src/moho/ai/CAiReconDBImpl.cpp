@@ -1158,7 +1158,7 @@ namespace
     const Unit& unit // its AniActor is not null
   ) noexcept
   {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     (void)unit;
     return false;
 #else
@@ -1430,7 +1430,7 @@ namespace
     const std::shared_ptr<CAniPose>& pose
   ) noexcept
   {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     (void)pose;
     return false;
 #else
@@ -1545,7 +1545,7 @@ void CAiReconDBImpl::RefreshByBlip(
       if (target.mArmyIndex < 32 && (knownBy >> target.mArmyIndex & 1u) == 0u) {
         continue;
       }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ReconRefreshSkip
       if (skipFree && target.mArmyIndex < 32 && (synced >> target.mArmyIndex & 1u) != 0u) {
         continue;
       }
@@ -1580,13 +1580,13 @@ void CAiReconDBImpl::RefreshByBlip(
       if ((flags & static_cast<std::uint32_t>(RECON_AnySense)) != 0u && perArmy->mMaybeDead != maybeDead) {
         perArmy->mMaybeDead = maybeDead;
       }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ReconRefreshSkip
       if (skipOn && target.mArmyIndex < 32 && !RecordHoldsPose(*blip, target.mArmyIndex, *perArmy)) {
         nowSynced |= 1u << target.mArmyIndex;
       }
 #endif
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ReconRefreshSkip
     if (nowSynced != 0u) {
       std::atomic_ref(blip->mReconSynced).fetch_or(nowSynced, std::memory_order_relaxed);
     }

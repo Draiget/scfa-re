@@ -163,11 +163,7 @@ namespace
       return;
     }
 
-#if SCFA_PLATFORM_WINDOWS
-    statItem->AddPrimaryBits(delta);
-#else
-    statItem->mPrimaryValueBits += static_cast<std::int32_t>(delta);
-#endif
+    statItem->AddPrimaryBits(static_cast<std::int32_t>(delta));
   }
 
   /**
@@ -541,10 +537,8 @@ namespace
       std::uint32_t key = 0;
       archive->ReadUInt(&key);
 
-      moho::IdPool pool{};
-      archive->Read(idPoolType, &pool, owner);
-
-      (void)map->insert(fa::map<std::uint32_t, moho::IdPool>::value_type(key, std::move(pool)));
+      // Read in its place, as a copy would lose the room of its sets' words.
+      archive->Read(idPoolType, &(*map)[key], owner);
     }
   }
 
@@ -794,7 +788,7 @@ namespace moho
     if (CEntityFlatList* const flat = FlatListOf(entityId); flat != nullptr) {
       flat->Insert(entityId, nullptr);
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SubsetUnitCap
     mUnitCaps.Insert(entityId, nullptr);
 #endif
     return entityId;
@@ -870,7 +864,7 @@ namespace moho
     }
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SubsetUnitCap
   CUnitCapLists::SArmy* CUnitCapLists::ArmyOf(
     const std::uint32_t id
   ) noexcept
@@ -974,7 +968,7 @@ namespace moho
   }
 #endif
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SubsetUnitCap
   void SIM_NoteUnitCostState(
     Entity* const unit
   ) noexcept
@@ -1008,7 +1002,7 @@ namespace moho
     if (CEntityFlatList* const flat = FlatListOf(id); flat != nullptr) {
       flat->Assign(id, entity);
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SubsetUnitCap
     mUnitCaps.Assign(id, entity);
 #endif
   }
@@ -1027,7 +1021,7 @@ namespace moho
     if (CEntityFlatList* const flat = FlatListOf(releasedId); flat != nullptr) {
       flat->Erase(releasedId);
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SubsetUnitCap
     mUnitCaps.Erase(releasedId);
 #endif
 
@@ -1246,7 +1240,7 @@ namespace moho
       if (CEntityFlatList* const flat = FlatListOf(entityId); flat != nullptr) {
         flat->Insert(entityId, entity);
       }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SubsetUnitCap
       mUnitCaps.Insert(entityId, entity);
 #endif
     }

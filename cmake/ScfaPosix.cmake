@@ -661,8 +661,10 @@ endif()
 add_executable(scfa_command_line_quote_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/platform/CommandLineQuoteTests.cpp")
 target_link_libraries(scfa_command_line_quote_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME command_line_quote COMMAND scfa_command_line_quote_tests "two words" "a\"b")
-# The bits of a NaN are a PC's on every machine (src/platform/NanSign.h, issue #978).
-add_executable(scfa_nan_sign_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/platform/NanSignTests.cpp")
+# The bits of a NaN are a PC's on every machine (src/platform/NanSign.h, issue #978), and so are numbers in texts
+# (src/platform/NumberText.h). A file is opened by any name (src/platform/OpenFile.h).
+add_executable(scfa_nan_sign_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/platform/NanSignTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/platform/NumberTextTests.cpp" "${PROJECT_SOURCE_DIR}/tests/platform/OpenFileTests.cpp")
 target_include_directories(scfa_nan_sign_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_nan_sign_tests PRIVATE gtest_main)
 target_compile_definitions(scfa_nan_sign_tests PRIVATE "SCFA_NAN_SIGN_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
@@ -977,10 +979,12 @@ set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 300 LABELS "Sim")
 # Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672). Sleeping
 # tasks, and what wakes an idle steering (sim_SteeringSleep).
 add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/ArmyStatsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/EffectInputsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/EffectStepsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/EndedOrderTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/ShieldDamageTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/SimConVarTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SteeringSleepTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/TaskStageTests.cpp"
 )

@@ -1217,7 +1217,7 @@ namespace moho
 
   CInfluenceMap::~CInfluenceMap()
   {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ThreatBlipIndex
     mBlipIndexValid = false;
 #endif
     mMapEntries.clear();
@@ -1595,7 +1595,7 @@ namespace moho
           entry.sourceBlueprint != nullptr
         ) {
           SThreat& armyThreat = cell->threats[static_cast<std::size_t>(sourceArmyIndex)];
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ThreatZeroCells
           if (rowsZero != nullptr) {
             *rowsZero = 0u; // this row gets a value
           }
@@ -1658,7 +1658,7 @@ namespace moho
       }
     }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ThreatZeroCells
     if (!zeroCells) {
       mCellThreatsZero.clear(); // rows were written untracked
     }
@@ -1715,7 +1715,7 @@ namespace moho
     mBlipCells[blipId] = cellIndex;
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ThreatBlipIndex
   const CInfluenceMap::SBlipIndexValue* CInfluenceMap::LookupBlipIndex(
     const std::uint32_t blipId
   )
@@ -1754,7 +1754,7 @@ namespace moho
     if (it != mBlipCells.end()) {
       mBlipCells.erase(it);
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ThreatBlipIndex
     if (mBlipIndexValid) {
       mBlipIndex.Erase(blipId);
     }
@@ -1792,7 +1792,7 @@ namespace moho
     stored = entry;
 
     UpsertBlipCell(blipId, cellIndex);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ThreatBlipIndex
     IndexBlip(blipId, cellIndex);
 #endif
   }
@@ -2027,6 +2027,7 @@ namespace moho
     if (!entryMapType) {
       return;
     }
+    // GUARDED(sim-parity): equal results, shown by SortedVectorMap.HoldsThePairsOfTheTreeInItsOrder.
 #if SCFA_ARCH_64BIT
     {
       // The stream holds the tree form; the cell keeps the same pairs, in the same key order, in its array.
@@ -2079,6 +2080,7 @@ namespace moho
     if (!entryMapType) {
       return;
     }
+    // GUARDED(sim-parity): equal results, shown by SortedVectorMap.HoldsThePairsOfTheTreeInItsOrder.
 #if SCFA_ARCH_64BIT
     {
       // Written in the tree form, so the stream is the one the tree wrote.

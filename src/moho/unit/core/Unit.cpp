@@ -365,11 +365,7 @@ namespace
     if (!statItem) {
       return;
     }
-#if SCFA_PLATFORM_WINDOWS
-    statItem->AddPrimaryBits(delta);
-#else
-    statItem->mPrimaryValueBits += static_cast<std::int32_t>(delta);
-#endif
+    statItem->AddPrimaryBits(static_cast<std::int32_t>(delta));
   }
 
   /**
@@ -744,7 +740,7 @@ bool Unit::NeedsKillCleanup() const noexcept
 
 void Unit::NoteBeatAccumulated() noexcept
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_UnitFlagLists
   if (!mInBeatAccumulated && SimulationRef != nullptr) {
     mInBeatAccumulated = true;
     SimulationRef->mBeatAccumulated.push_back(this);
@@ -754,7 +750,7 @@ void Unit::NoteBeatAccumulated() noexcept
 
 void Unit::NoteKillCleanup() noexcept
 {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_UnitFlagLists
   if (SimulationRef != nullptr) {
     SimulationRef->mKillCleanupIds.push_back(static_cast<std::uint32_t>(id_));
   }
@@ -863,4 +859,5 @@ namespace moho
 
 #include "UnitInterface.inl"
 #include "platform/NanSign.h"
+#include "platform/NumberText.h"
 #include <utility>

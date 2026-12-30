@@ -225,7 +225,7 @@ namespace moho
     const std::int32_t tick
   )
   {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_IntelSettledSkip
     DropSettled();
 #endif
 
@@ -260,7 +260,7 @@ namespace moho
   )
   {
     const scfa::RRef ownerRef{};
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_IntelSettledSkip
     DropSettled();
 #endif
     for (std::size_t i = 0; i < kHandleCount; ++i) {
@@ -310,7 +310,7 @@ namespace moho
     Sim* const sim
   )
   {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_IntelSettledSkip
     DropSettled();
 #endif
     switch (intelType) {

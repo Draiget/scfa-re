@@ -63,6 +63,7 @@
 #include "moho/task/CTaskThread.h"
 #include "lua/LuaCrashDump.h"
 #include "platform/CacheFolder.h"
+#include "platform/NumberText.h"
 
 extern int __argc;
 extern char** __argv;
@@ -1828,9 +1829,9 @@ bool moho::CFG_ParseResolutionTriple(
     return false;
   }
 
-  outResolution->width = std::atoi(tokens[0].c_str());
-  outResolution->height = std::atoi(tokens[1].c_str());
-  outResolution->framesPerSecond = std::atoi(tokens[2].c_str());
+  outResolution->width = platform::ReadInt(tokens[0].c_str());
+  outResolution->height = platform::ReadInt(tokens[1].c_str());
+  outResolution->framesPerSecond = platform::ReadInt(tokens[2].c_str());
   return true;
 }
 
@@ -2137,7 +2138,7 @@ std::filesystem::path moho::DISK_PathFromText(
   const scfa::StrArg text
 )
 {
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
   return std::filesystem::path(scfa::STR_PathTextToWide(text != nullptr ? text : ""));
 #else
   return std::filesystem::path(text != nullptr ? text : "");
@@ -2148,7 +2149,7 @@ std::string moho::DISK_PathText(
   const std::filesystem::path& path
 )
 {
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
   return std::string(scfa::STR_WideToUtf8(path.c_str()).c_str());
 #else
   return path.string();
@@ -2166,7 +2167,7 @@ std::filesystem::path moho::CFG_GetArgPath(
   if (FindLaunchArgOption(option, 1, nullptr)) {
     return DISK_PathFromText(args[0].c_str()); // the launcher's switches are UTF-8
   }
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
   // `__argv` holds the command line in the code page: the same option read from the wide one keeps every letter.
   int count = 0;
   LPWSTR* const wide = ::CommandLineToArgvW(::GetCommandLineW(), &count);
@@ -3216,7 +3217,7 @@ fa::string moho::FILE_Dir(
   if (filename == nullptr || filename[0] == '\0') {
     ThrowStartupFileError("Moho::FILE_Dir", "Void argument.");
   }
-#if SCFA_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX // system/files-and-paths#text-of-a-path
   // Added in our engine implementation: a system path here starts with '/' and has no drive. The check below
   // would refuse every one, InternalSaveGame's save path among them, and the end of this function would put the
   // current drive, which POSIX does not have (_getdrive() is 0), before it. The Linux client, issue #255.
@@ -3592,7 +3593,7 @@ namespace
  */
 std::filesystem::path moho::DISK_GetLaunchDir()
 {
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
   // Added in our engine implementation (issue #833): argv[0] read wide, as `__argv` loses letters the code page lacks.
   int count = 0;
   if (LPWSTR* const wide = ::CommandLineToArgvW(::GetCommandLineW(), &count); wide != nullptr) {
@@ -4007,7 +4008,7 @@ std::filesystem::path moho::DISK_GetDataPathScriptFile()
 
 namespace
 {
-#if SCFA_PLATFORM_WINDOWS
+#if SCFA_PLATFORM_WINDOWS // system/files-and-paths#text-of-a-path
   constexpr wchar_t kPreferencePathSeparator = L'\\';
 #else
   constexpr wchar_t kPreferencePathSeparator = L'/';

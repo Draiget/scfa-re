@@ -14,6 +14,7 @@
 #include "moho/math/GridPos.h"
 #include "moho/sim/SSTIArmyVariableData.h"
 #include "moho/sim/SimDriver.h"
+#include "platform/NumberText.h"
 
 // Added in our engine implementation, server mode: see BotTeamView.h.
 
@@ -189,7 +190,7 @@ namespace scfa::headless
       const LuaPlus::LuaObject& key = it.GetKey();
       std::uint32_t id = 0;
       if (key.IsString()) {
-        id = static_cast<std::uint32_t>(std::strtoul(key.GetString(), nullptr, 10));
+        id = platform::ReadUnsigned(key.GetString());
       } else if (key.IsNumber()) {
         id = static_cast<std::uint32_t>(key.GetNumber());
       }

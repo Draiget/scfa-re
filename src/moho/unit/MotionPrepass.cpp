@@ -34,7 +34,7 @@ namespace moho
 
   std::uint64_t gCollidePlacesVersion = 0u;
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_MotionPrepass
   namespace
   {
     struct SSlot

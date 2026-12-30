@@ -8,6 +8,7 @@
 
 // The setup holds a unique_ptr to it, destroyed in both builds (with and without SCFA_HEADLESS_LIVE).
 #include "moho/sim/WldSessionInfo.h"
+#include "platform/NumberText.h"
 
 #if SCFA_HEADLESS_LIVE
 
@@ -365,11 +366,11 @@ namespace scfa::headless
         if (xs != ys) {
           return xs < ys;
         }
-        return std::atoi(x.c_str() + xn + 1) < std::atoi(y.c_str() + yn + 1);
+        return platform::ReadInt(x.c_str() + xn + 1) < platform::ReadInt(y.c_str() + yn + 1);
       });
       for (const auto& path : fresh) {
         const std::string name = path.filename().string();
-        const std::int32_t from = std::atoi(name.c_str() + 4);
+        const std::int32_t from = platform::ReadInt(name.c_str() + 4);
         auto text = ReadText(path.string());
         if (!text) {
           continue;
@@ -604,7 +605,7 @@ namespace scfa::headless
         if (at == std::string::npos) {
           return std::unexpected("--live-takeover-from is written uid@ip:port,...");
         }
-        from.emplace_back(std::atoi(entry.substr(0, at).c_str()), entry.substr(at + 1));
+        from.emplace_back(platform::ReadInt(entry.substr(0, at).c_str()), entry.substr(at + 1));
         begin = end + 1;
       }
       if (from.empty()) {
@@ -765,7 +766,7 @@ namespace scfa::headless
         const LuaPlus::LuaObject key = it.GetKey();
         const LuaPlus::LuaObject value = it.GetValue();
         if (key.IsString() && value.IsString()) {
-          live->tokens[std::atoi(key.GetString())] = value.GetString();
+          live->tokens[platform::ReadInt(key.GetString())] = value.GetString();
         }
       }
     }
@@ -817,7 +818,8 @@ namespace scfa::headless
       const LuaPlus::LuaObject owner = player["OwnerID"];
       const LuaPlus::LuaObject name = player["PlayerName"];
       SHuman human;
-      human.uid = owner.IsString() ? std::atoi(owner.GetString()) : static_cast<std::int32_t>(owner.GetNumber());
+      human.uid =
+        owner.IsString() ? platform::ReadInt(owner.GetString()) : static_cast<std::int32_t>(owner.GetNumber());
       human.name = name.IsString() ? name.GetString() : std::to_string(human.uid);
       if (human.uid == options.uid) {
         ownName = human.name;

@@ -22,6 +22,18 @@
 
 #include "platform/PlatformDefines.h"
 
+/**
+ * GUARDED(platform): another program is started, watched and ended.
+ * - **Place:**
+ * https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/threads-and-programs.md#another-program
+ * - **Differs:** Windows gives a handle that keeps the number of the program, elsewhere the number is free once its end
+ *   was read. An app on Android starts no program of its own.
+ * - **Right:** the program ends with the game, and no other one is hit by its number.
+ * - **Use:** platform::process::Run, Child and Start.
+ * - **Never:** CreateProcess, fork or a shell elsewhere.
+ * - **Test:** ThreadWork.AProgramStartedBehindTellsHowItEnded,
+ * ExitWithParent.AProgramEndsWhenTheOneThatStartedItIsKilled
+ */
 namespace platform::process
 {
   struct Output

@@ -30,6 +30,7 @@
 #include "moho/sim/Sim.h"
 
 #include "scfa/core/utils/Global.h"
+#include "platform/NumberText.h"
 
 #include <cmath>
 #include <cstdint>
@@ -2464,14 +2465,12 @@ namespace moho
           continue;
         }
 
-        // GUARDED(sim-parity):
-        // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
         if (key == "width") {
-          width = static_cast<float>(std::atof(value->c_str()));
+          width = platform::ReadFloat(value->c_str());
         } else if (key == "texture") {
           texture = *value;
         } else if (key == "lifetime") {
-          lifetime = static_cast<float>(std::atof(value->c_str()));
+          lifetime = platform::ReadFloat(value->c_str());
         }
       }
     }
