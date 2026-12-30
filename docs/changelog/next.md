@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-30 · up to [`1ac747d`](https://github.com/Draiget/scfa-re/commit/1ac747d442a1a8c4da395706ba0088969907976a) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-30 · up to [`1e0b00a`](https://github.com/Draiget/scfa-re/commit/1e0b00aad003b00b8789e8d7ec2819ba2e403eb2) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 29 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 34 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 49
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 30 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 34 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 49
 
 ## Speed
 
@@ -145,6 +145,7 @@ On master, in no release yet. Last change 2026-12-30 · up to [`1ac747d`](https:
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The Frametime slider is gone; the frame rate limit alone sets the frame rate, following your display by default. <a href="https://github.com/Draiget/scfa-re/commit/1839c7c1a" title="Commit 1839c7c"><img src="badges/commit.svg" alt="commit 1839c7c" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> If you own Forged Alliance on Steam but don't have it installed, setup can now download it for you, also on Linux and a Mac. <a href="https://github.com/Draiget/scfa-re/commit/cde8cffa5" title="Commit cde8cff"><img src="badges/commit.svg" alt="commit cde8cff" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Options: "3D resolution", "Interface size" and "Target frame rate" replace names that said "scale". <a href="https://github.com/Draiget/scfa-re/commit/1e0b00aad" title="Commit 1e0b00a"><img src="badges/commit.svg" alt="commit 1e0b00a" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a Mac, the window can no longer be dragged too small, and the mouse lock works on Retina displays. <a href="https://github.com/Draiget/scfa-re/commit/f5f9a1fa0" title="Commit f5f9a1f"><img src="badges/commit.svg" alt="commit f5f9a1f" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game's process no longer stays behind now and then after you quit. <a href="https://github.com/Draiget/scfa-re/commit/896a15aab" title="Commit 896a15a"><img src="badges/commit.svg" alt="commit 896a15a" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The installer no longer stops with "HTTP 403" when GitHub limits your network: it gets the release another way, and if that fails too it says what to do. <a href="https://github.com/Draiget/scfa-re/commit/282a5695e" title="Commit 282a569"><img src="badges/commit.svg" alt="commit 282a569" height="14" align="absmiddle"></a>

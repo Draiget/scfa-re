@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-30",
   "previous": "2026.12.006",
-  "commit": "1ac747d442a1a8c4da395706ba0088969907976a",
+  "commit": "1e0b00aad003b00b8789e8d7ec2819ba2e403eb2",
   "areas": [
     {
       "name": "Speed",
@@ -965,6 +965,13 @@
           "text": "If you own Forged Alliance on Steam but don't have it installed, setup can now download it for you, also on Linux and a Mac.",
           "commits": [
             "cde8cffa5"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Options: \"3D resolution\", \"Interface size\" and \"Target frame rate\" replace names that said \"scale\".",
+          "commits": [
+            "1e0b00aad"
           ]
         }
       ]
