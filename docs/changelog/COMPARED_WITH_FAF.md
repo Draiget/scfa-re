@@ -19,9 +19,15 @@ scfa-re is a rebuilt engine for *Supreme Commander: Forged Alliance*. It does th
 7. **Bad connections freeze the game far less.** In lab games with 5 % packet loss, the original's network settings froze the picture for 12.7 seconds of every minute. This engine's own links did not freeze at all. [Measurements](https://github.com/Draiget/scfa-re/blob/master/docs/measurements/NETWORK_COMPARISON.md)
 8. **The game has its own launcher.** Custom games, matchmaking, co-op, replays, maps, mods, chat and leaderboards are inside the game. FAF's client is optional, and it can start this engine too.
 9. **One setup program does everything.** It installs the engine, brings FAF's game files and keeps both up to date. It can also download Forged Alliance from Steam if your account owns it **[next]**.
-10. **A server can run the game.** Each player gets only what their army may see, so a joining player's changed client can't reveal the map. One slow PC or one bad connection no longer slows everybody. You can host such a game on your own PC. The host's PC then holds the whole game, so for serious matches a separate server is the fair choice.
-11. **Multiplayer games can be saved and continued later** from a new lobby, when every player agrees. For now each player has to [switch it on first](#not-finished-or-experimental).
-12. **There is a map editor built on the same engine**, with terrain, textures, a mission compiler and test plays inside its own window.
+10. **A server can run the game, which suits tournaments and slow PCs.**
+    - **Against cheating:** the server works out the game and sends each player only what their army may see. A changed client can't uncover the rest of the map, because units the army can't see are not sent to it. It can't change the game's rules either, because only the server applies them.
+    - **For slow PCs:** your PC doesn't simulate the battle, it draws it and sends your orders. One slow PC or one bad connection no longer slows everybody.
+    - **On your own PC:** you can host such a game yourself. The host's PC then holds the whole game, so a tournament should use a separate server.
+11. **Slow PCs can also be carried without a server.** Only the fastest PCs in the lobby simulate the game, and the other players get their picture from them.
+    - **Against cheating:** the simulating PCs compare checksums, so a changed simulation on one of them is noticed. A carried player's PC gets only what its army may see, and checks that against a second simulating PC **[next]**.
+    - **What stays as today:** a simulating PC holds the whole game, as every PC does in a normal FAF game. Only a separate server keeps hidden units from every player's PC.
+12. **Multiplayer games can be saved and continued later** from a new lobby, when every player agrees. For now each player has to [switch it on first](#not-finished-or-experimental).
+13. **There is a map editor built on the same engine**, with terrain, textures, a mission compiler and test plays inside its own window.
 
 ## Large features
 
@@ -61,7 +67,7 @@ One Graphics preset, Low to Ultra, sets everything. Each effect also has its own
 - **The game can connect players by itself,** without the ICE adapter. Between two players on this engine the link is encrypted and repeats lost data quickly.
 - **Changed clients can do less harm.** Broken or hostile packets, lobby messages, orders and script data are dropped instead of crashing or splitting the game. When a player sends you other orders than everyone else, the game tells you who.
 - **Maps and mods can't write files to your disk** or read files outside the game's folders.
-- **Carried Players.** The host can let only the fastest PCs simulate the game. The slower ones get their picture from them, so they no longer slow the match.
+- **Carried Players** is a lobby option, off by default. Every player needs this engine.
 - **A network panel** (Ctrl+Shift+F11) shows each player's link, ping, loss and resends, and can reconnect one player.
 - **Desync reports.** After a desync the game writes down the last steps, and a tool finds the first value that differed. Nothing is sent without your consent.
 
@@ -189,6 +195,7 @@ They change what the simulation works out, so they stay off in a game with FAF's
 ## Not finished, or experimental
 
 - **Our public game servers** are still being tested.
+- **Carried Players** can be played, and work on it goes on.
 - **Saving a game with others** needs `net_PeerFeatures 1` in every player's console before the match. On its own it is off.
 - **Hosting over Steam** **[next]** has been tested only in the lab so far.
 - **Flow-field pathfinding** for crowds is off. Turned on, it changes the paths units take, so every player needs it.
