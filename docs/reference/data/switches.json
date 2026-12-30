@@ -135,6 +135,18 @@
   },
   {
    "names": [
+    "lua_GcSweepAfter"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live (next collection)",
+   "text": "With `lua_GcUpdate`: a sim collection leaves the list of tables, functions and upvalues, the longest of the heap, to be swept after its step. The thread between two collections finds the dead ones and frees them while the next steps run; at the end of the so many-th step the sim thread links what stays and takes the free memory over, always at the same step, whether the thread has finished or not. Strings, coroutines and userdata with their finalizers stay in the collection. Until then no script or save can tell: a call that asks for the count or the limit of the memory, the next collection, a keyframe or a saved game, `debug.allobjects` and the end of the game finish it first. The same objects are freed and the same bytes counted; new objects may get other addresses. 0: in the collection, as without it"
+  },
+  {
+   "names": [
     "lua_GcVerify"
    ],
    "kind": "console variable",

@@ -12,6 +12,7 @@
 #include <memory>
 #include <mutex>
 #include <numeric>
+#include <optional>
 #include <semaphore>
 #include <string>
 #include <string_view>
@@ -22,6 +23,8 @@
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
+#include "lua/LuaArena.h"
+#include "lua/LuaGcSweepAfter.h"
 #include "lua/LuaGcSwitches.h"
 #include "lua/LuaRuntimeTypes.h"
 #include "moho/entity/EntityCategoryReflection.h"
@@ -281,6 +284,8 @@ namespace
       moho::lua_GcCheck = mCheck;
       moho::lua_GcUpdate = mUpdate;
       moho::lua_GcSetFinalizers = mSets;
+      moho::lua_GcSweepAfter = mAfter;
+      moho::gLuaGcSweepAfterFails = 0;
       moho::lua_GcSideMarks = mSideMarks;
       moho::gLuaGcUpdateListSegments = mSegments;
       moho::gLuaGcUpdateBytes = 0;
@@ -316,6 +321,7 @@ namespace
     const bool mCheck = moho::lua_GcCheck;
     const bool mUpdate = moho::lua_GcUpdate;
     const bool mSets = moho::lua_GcSetFinalizers;
+    const int mAfter = moho::lua_GcSweepAfter;
     const bool mSideMarks = moho::lua_GcSideMarks;
     const unsigned mSegments = moho::gLuaGcUpdateListSegments;
     moho::SLuaGcUpdateStats mStart{};
@@ -748,6 +754,449 @@ namespace
     EXPECT_GT(moho::gLuaGcSetsFinalized.load() - before, 30000u);
   }
 #endif
+
+  /// A step of the sim that runs `state` ends.
+  void StepEnds(
+    LuaState& state
+  )
+  {
+    lua::SimStepEnded(&state);
+  }
+
+  /// Whether the last collection left its object list to be swept later.
+  [[nodiscard]] bool SweepWaits(
+    LuaState& state
+  )
+  {
+    return lua::gSweepAfterOf.load() == state.GetCState()->l_G;
+  }
+
+  void AddCounts(
+    LuaState& state,
+    std::vector<int>& to
+  )
+  {
+    lua::FinishSweepAfter(state.GetCState()->l_G);
+    to.push_back(static_cast<int>(state.GetCState()->l_G->nblocks));
+    to.push_back(static_cast<int>(state.GetCState()->l_G->GCthreshold));
+  }
+
+  /// How a test of `lua_GcSweepAfter` runs: the first way is what the others are compared with. With lua_GcCheck every
+  /// other sweep ends in its collection, so that the other checks see what it left.
+  struct SweepWay
+  {
+    int after = 0;
+    int collectors = 0;
+    bool check = true;
+  };
+  constexpr SweepWay kSweepWays[] = {{0}, {1}, {2}, {2, 8}, {2, 0, false}, {5, 8, false}, {20}};
+
+  // The same objects die and the same bytes are counted, whether the list is swept in the step, some steps later, by
+  // the next collection, or because a script asks for the count or the limit.
+  TEST_F(
+    LuaGcUpdate,
+    ASweepAfterTheStepLeavesTheSameHeap
+  )
+  {
+    std::vector<int> heap[std::size(kSweepWays)];
+    for (std::size_t way = 0; way < std::size(kSweepWays); ++way) {
+      moho::lua_GcSweepAfter = kSweepWays[way].after;
+      moho::lua_GcWorkers = kSweepWays[way].collectors;
+      moho::lua_GcCheck = kSweepWays[way].check;
+      const std::size_t before = moho::gLuaGcSweepsAfter.load();
+      int waiting = 0;
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        Run(state, kSizedProgram);
+        StepEnds(state);
+        for (int turn = 0; turn < 240; ++turn) {
+          Run(state, "round(200)");
+          waiting += SweepWaits(state) ? 1 : 0;
+          switch (turn % 6) {
+          case 0: // the next collection ends it
+            break;
+          case 1:
+            heap[way].push_back(lua_getgcthreshold(state.GetCState()));
+            break;
+          case 2:
+            Run(state, "counted, limit = gcinfo()");
+            heap[way].push_back(static_cast<int>(lua_getgccount(state.GetCState())));
+            heap[way].push_back(state.GetGlobal("counted").GetInteger());
+            heap[way].push_back(state.GetGlobal("limit").GetInteger());
+            break;
+          case 3:
+            Run(state, "collectgarbage(20000)"); // KB; and that limit stays
+            StepEnds(state);
+            StepEnds(state);
+            heap[way].push_back(lua_getgcthreshold(state.GetCState()));
+            break;
+          default:
+            for (int step = 0; step < turn % 7; ++step) {
+              Run(state, "slots[1] = { { 1 }, { 2 } } slots[2] = function() return slots end");
+              StepEnds(state);
+            }
+            AddCounts(state, heap[way]);
+          }
+        }
+      }),
+        0
+      ) << first;
+      EXPECT_EQ(lua::gSweepAfterOf.load(), nullptr);
+      if (kSweepWays[way].after == 0) {
+        EXPECT_EQ(waiting, 0);
+      } else {
+        EXPECT_GE(waiting, kSweepWays[way].check ? 90 : 230) << way;
+        EXPECT_GE(moho::gLuaGcSweepsAfter.load() - before, static_cast<std::size_t>(waiting)) << way;
+      }
+      EXPECT_TRUE(Same(heap[0], heap[way])) << way;
+    }
+  }
+
+  // Until the sweep is over the heap's limit is lower than the true one. A collection comes neither at it nor later
+  // than at the true one.
+  TEST_F(
+    LuaGcUpdate,
+    TheNextCollectionComesWhenItWouldWithoutASweepLeft
+  )
+  {
+    std::vector<int> made[std::size(kSweepWays)];
+    for (std::size_t way = 0; way < std::size(kSweepWays); ++way) {
+      moho::lua_GcSweepAfter = kSweepWays[way].after;
+      moho::lua_GcWorkers = kSweepWays[way].collectors;
+      moho::lua_GcCheck = kSweepWays[way].check;
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        Run(state, R"(
+          ballast = {} for i = 1, 20000 do ballast[i] = { i } end
+          watch = setmetatable({}, { __mode = 'k' })
+          function litter(count) for i = 1, count do local gone = { { i } } end end
+          function fill() -- how many tables until the next collection
+            watch[{}] = true
+            local n = 0
+            while next(watch) do n = n + 1 local gone = { n } end
+            return n
+          end
+        )");
+        StepEnds(state);
+        for (int turn = 0; turn < 24; ++turn) {
+          Run(state, "collectgarbage(1000000) litter(" + std::to_string(turn * 700) + ") collectgarbage()");
+          for (int step = 0; step < turn % 4; ++step) {
+            StepEnds(state);
+          }
+          Run(state, "made = fill()");
+          made[way].push_back(state.GetGlobal("made").GetInteger());
+          AddCounts(state, made[way]);
+        }
+      }),
+        0
+      ) << first;
+      EXPECT_GT(made[way].front(), 1000);
+      EXPECT_TRUE(Same(made[0], made[way])) << way;
+    }
+  }
+
+  // debug.allobjects gives a script every object, dead ones that wait for their sweep must not be among them; and the
+  // collection that ends a restored keyframe looks through every table for removed keys.
+  TEST_F(
+    LuaGcUpdate,
+    WhoWalksTheObjectListsEndsTheSweep
+  )
+  {
+    std::vector<int> seen[2];
+    for (const int after : {0, 2}) {
+      moho::lua_GcSweepAfter = after;
+      moho::lua_GcCheck = false;
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        std::vector<int>& to = seen[after != 0 ? 1 : 0];
+        Run(state, kSizedProgram);
+        // debug.profiledata lists the functions with a count here (`LuaProfileRecord`).
+        static_cast<std::uint32_t*>(state.GetGlobal("print").m_object.value.p)[6] = 1u;
+        Run(state, "round(100) round(100)"); // a heap's first collection is the shipped one
+        for (int turn = 0; turn < 10; ++turn) {
+          const auto count = [&](const std::string& objects) {
+            Run(state, "count = 0 for _ in " + objects + " do count = count + 1 end");
+            to.push_back(state.GetGlobal("count").GetInteger());
+          };
+          StepEnds(state);
+          Run(state, "for i = 1, 3 do round(100) end");
+          EXPECT_EQ(SweepWaits(state), after != 0) << turn;
+          count("debug.profiledata()");
+          EXPECT_GE(to.back(), 7);
+          Run(state, R"(
+            removed = {} for i = 1, 300 do removed['gone' .. i] = { i } end
+            collectgarbage()
+            for i = 1, 300 do removed['gone' .. i] = nil end
+          )");
+          EXPECT_EQ(SweepWaits(state), after != 0) << turn;
+          lua_collectkeepingweaktables(state.GetCState());
+          AddCounts(state, to);                  // the names of the removed keys are still there
+          for (int step = 0; step < 3; ++step) { // the shipped collector ran, and may run once more
+            StepEnds(state);
+            Run(state, "round(100)");
+          }
+          EXPECT_EQ(SweepWaits(state), after != 0) << turn;
+          count("debug.allobjects()");
+          EXPECT_GT(to.back(), 500);
+          Run(state, "for i = 1, 3 do round(100) end"); // its table has names of functions' parts, which are no values
+          AddCounts(state, to);
+        }
+      }),
+        0
+      ) << first;
+    }
+    EXPECT_TRUE(Same(seen[0], seen[1]));
+  }
+
+#if SCFA_ARCH_64BIT
+  // A state closed with a sweep left gives every block back, those the other thread holds too.
+  TEST_F(
+    LuaGcUpdate,
+    AStateClosesWithASweepLeft
+  )
+  {
+    moho::lua_GcCheck = false;
+    std::size_t largest[2] = {};
+    for (const int after : {0, 2}) {
+      moho::lua_GcSweepAfter = after;
+      for (int game = 0; game < 14; ++game) {
+        EXPECT_EQ(
+          Compared([&](LuaState& state) {
+          Run(state, "all = {} for i = 1, 40000 do all[i] = { { i } } end collectgarbage()");
+          StepEnds(state);
+          Run(state, "for i = 1, 40000 do if math.mod(i, 8) ~= 0 then all[i] = nil end end collectgarbage()");
+          EXPECT_EQ(SweepWaits(state), after != 0);
+        }),
+          0
+        ) << first;
+        EXPECT_EQ(lua::gSweepAfterOf.load(), nullptr);
+        if (game == 4) { // by then each thread's own free blocks are there
+          largest[after != 0 ? 1 : 0] = lua::ArenaReadUsage().spanBytes;
+        }
+      }
+      EXPECT_LE(lua::ArenaReadUsage().spanBytes, largest[after != 0 ? 1 : 0] + (std::size_t{1} << 20)) << after;
+    }
+  }
+#endif
+
+  // Another heap collects while one has a sweep left: on a thread of its own, as a second sim and as the interface's
+  // state, and on the same thread.
+  TEST_F(
+    LuaGcUpdate,
+    AnotherHeapCollectsWhileASweepIsLeft
+  )
+  {
+    moho::lua_GcSweepAfter = 1000;
+    std::vector<int> heap[2];
+    for (const bool others : {false, true}) {
+      moho::lua_GcCheck = !others; // else every other sweep ends in its collection
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        LuaState second(LuaState::LIB_BASE);
+        Run(state, kSizedProgram);
+        Run(second, kSizedProgram);
+        Run(state, "round(100) round(100)"); // a heap's first collection is the shipped one
+        std::counting_semaphore<> go(0);
+        std::counting_semaphore<> done(0);
+        const auto other = [&](const bool asSim) {
+          moho::tIsSimThread = asSim;
+          std::optional<LuaState> mine;
+          for (int turn = 0; turn < 30; ++turn) {
+            go.acquire(); // two sims never collect at the same time
+            if (turn % 10 == 0) {
+              mine.emplace(LuaState::LIB_BASE);
+              Run(*mine, kSizedProgram);
+              StepEnds(*mine);
+            }
+            Run(*mine, "for i = 1, 5 do round(100) end");
+            StepEnds(*mine);
+            if (turn % 10 == 9) {
+              mine.reset();
+            }
+            done.release();
+          }
+        };
+        std::thread sim;
+        std::thread windows;
+        if (others) {
+          sim = std::thread(other, true);
+          windows = std::thread(other, false);
+        }
+        for (int turn = 0; turn < 30; ++turn) {
+          for (int step = 0; step < 10; ++step) { // after another heap's the first ones are the shipped collector's
+            StepEnds(state);
+            Run(state, "round(30)");
+          }
+          if (others) {
+            EXPECT_TRUE(SweepWaits(state));
+            go.release(2);
+            done.acquire();
+            done.acquire();
+            EXPECT_TRUE(SweepWaits(state));
+            if (turn % 3 == 0) {
+              Run(second, "round(100)"); // it ends the sweep first
+              EXPECT_FALSE(SweepWaits(state));
+            }
+          }
+          AddCounts(state, heap[others ? 1 : 0]);
+        }
+        if (others) {
+          sim.join();
+          windows.join();
+        }
+      }),
+        0
+      ) << first;
+    }
+    EXPECT_TRUE(Same(heap[0], heap[1]));
+  }
+
+  // The other thread gets no core before the step that takes the sweep over: the heap's own thread sweeps.
+  TEST_F(
+    LuaGcUpdate,
+    ASweepThatNoOtherThreadRan
+  )
+  {
+    std::vector<int> heap[2];
+    for (const int after : {0, 1}) {
+      moho::lua_GcSweepAfter = after;
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        Run(state, kSizedProgram);
+        StepEnds(state);
+        moho::gLuaGcUpdateHoldUs = after != 0 ? 20000 : 0;
+        for (int turn = 0; turn < 30; ++turn) {
+          Run(state, "round(300)");
+          StepEnds(state);
+          AddCounts(state, heap[after]);
+        }
+        moho::gLuaGcUpdateHoldUs = 0;
+      }),
+        0
+      ) << first;
+    }
+    EXPECT_TRUE(Same(heap[0], heap[1]));
+  }
+
+  // Out of memory on the other thread: the error comes on the heap's own thread, the heap is whole, and what was dead
+  // goes with the next collection.
+  TEST_F(
+    LuaGcUpdate,
+    ASweepAfterTheStepThatFails
+  )
+  {
+    std::vector<int> heap[2];
+    for (const int after : {0, 2}) {
+      moho::lua_GcSweepAfter = after;
+      moho::lua_GcCheck = false;
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        Run(state, kSizedProgram);
+        StepEnds(state);
+        for (int turn = 0; turn < 12; ++turn) {
+          Run(state, "collectgarbage(1000000)"); // else a collection on the way
+          Run(state, "slots[4] = { { 1 }, { 2 } } for i = 1, 5000 do local gone = { i } end");
+          moho::gLuaGcSweepAfterFails = after != 0 && turn % 3 == 1 ? 1 : 0;
+          Run(state, "collectgarbage()");
+          if (after != 0 && turn % 3 == 1) {
+            Run(state, "slots[3] = { { 1 }, { 2 } }");
+            StepEnds(state);
+            StepEnds(state);
+            EXPECT_EQ(moho::gLuaGcSweepAfterFails.load(), 0);
+            EXPECT_FALSE(SweepWaits(state));
+          } else {
+            Run(state, "slots[3] = { { 1 }, { 2 } }");
+          }
+          Run(state, "collectgarbage()");
+          AddCounts(state, heap[after != 0 ? 1 : 0]);
+        }
+      }),
+        0
+      ) << first;
+    }
+    EXPECT_TRUE(Same(heap[0], heap[1]));
+  }
+
+  // No memory for a sweep that a closing state, a count or the end of a step finishes: nothing is thrown, and a state
+  // whose list was lost with half of it freed still runs and closes.
+  TEST_F(
+    LuaGcUpdate,
+    ASweepThatFailsNeverThrows
+  )
+  {
+    moho::lua_GcCheck = false;
+    for (int game = 0; game < 16; ++game) {
+      SCOPED_TRACE(game);
+      EXPECT_EQ(
+        Compared([game](LuaState& state) {
+        Run(state, kSizedProgram);
+        Run(state, "all = {} for i = 1, 40000 do all[i] = { { i } } end collectgarbage()");
+        StepEnds(state);
+        Run(state, "for i = 1, 40000 do if math.mod(i, 8) ~= 0 then all[i] = nil end end");
+        moho::gLuaGcSweepAfterFails = game % 2 + 1;
+        Run(state, "collectgarbage()");
+        EXPECT_TRUE(SweepWaits(state));
+        Run(state, "for i = 1, 100 do local gone = { i } end");
+        switch (game / 2 % 4) {
+        case 0:
+          return; // the state closes
+        case 1:
+          Run(state, "gcinfo()");
+          break;
+        case 2:
+          StepEnds(state);
+          StepEnds(state);
+          break;
+        default:
+          Run(state, "collectgarbage()");
+          break;
+        }
+        EXPECT_EQ(moho::gLuaGcSweepAfterFails.load(), 0);
+        for (int turn = 0; turn < 4; ++turn) {
+          Run(state, "for i = 8, 40000, 8 do assert(all[i][1][1] == i) all[i] = { { i } } end collectgarbage()");
+          StepEnds(state);
+          StepEnds(state);
+        }
+      }),
+        0
+      ) << first;
+      EXPECT_EQ(lua::gSweepAfterOf.load(), nullptr);
+      EXPECT_EQ(moho::gLuaGcSweepAfterFails.load(), 0);
+    }
+  }
+
+  // The switches change between a collection and the steps that end its sweep.
+  TEST_F(
+    LuaGcUpdate,
+    SwitchesTurnedWhileASweepIsLeft
+  )
+  {
+    std::vector<int> heap[2];
+    for (const bool turned : {false, true}) {
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        Run(state, kSizedProgram);
+        StepEnds(state);
+        for (int turn = 0; turn < 60; ++turn) {
+          moho::lua_GcSweepAfter = turned ? 1 + turn % 5 : 0;
+          moho::lua_GcUpdate = true;
+          Run(state, "round(200)");
+          if (turned) {
+            moho::lua_GcUpdate = turn % 3 != 0;
+            moho::lua_GcSweepAfter = turn % 4 < 2 ? 0 : 3;
+            if (turn % 5 != 0) {
+              StepEnds(state);
+            }
+          }
+          Run(state, "round(50)");
+          AddCounts(state, heap[turned ? 1 : 0]);
+        }
+      }),
+        0
+      ) << first;
+    }
+    EXPECT_TRUE(Same(heap[0], heap[1]));
+  }
 
   // A finalizer that changes the heap and collects while others still wait for theirs.
   TEST_F(
@@ -1924,6 +2373,38 @@ namespace
           Run(state, "step(" + std::to_string(turn % 7 * 5 + 1) + ")");
           found.push_back(static_cast<int>(state.GetCState()->l_G->nblocks));
           found.push_back(static_cast<int>(state.GetGlobal("sum").GetNumber()));
+        }
+      }),
+        0
+      ) << first;
+      plain = plain.empty() ? found : plain;
+      EXPECT_TRUE(Same(plain, found));
+    }
+  }
+
+  // Their locals go on the object list in the step, in front of what a sweep after it leaves.
+  TEST_F(
+    LuaGcDroppedCoroutines,
+    TheirLocalsStayWithTheSweepAfterTheStep
+  )
+  {
+    std::vector<int> plain;
+    for (const SweepWay& way : kSweepWays) {
+      moho::sim_Workers = 3;
+      moho::lua_GcSweepAfter = way.after;
+      moho::lua_GcWorkers = way.collectors;
+      moho::lua_GcCheck = way.check;
+      std::vector<int> found;
+      EXPECT_EQ(
+        Compared([&found](LuaState& state) {
+        Run(state, kDroppedAtRandom);
+        for (int turn = 0; turn < 400; ++turn) {
+          StepEnds(state);
+          Run(state, "step(" + std::to_string(turn % 7 * 5 + 1) + ")");
+          if (turn % 3 == 0) {
+            AddCounts(state, found);
+            found.push_back(static_cast<int>(state.GetGlobal("sum").GetNumber()));
+          }
         }
       }),
         0

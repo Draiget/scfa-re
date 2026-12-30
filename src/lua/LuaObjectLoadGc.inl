@@ -801,12 +801,7 @@ void checkSizes(
     globalState->buff.buffsize = newBufferSize;
   }
 
-  const std::uint32_t nblocks = static_cast<std::uint32_t>(globalState->nblocks);
-  const std::uint32_t thresholdBase =
-    static_cast<std::int32_t>(nblocks) >= 0 ? nblocks + nblocks : nblocks + 0x10000000u;
-
-  const std::uint32_t adjustedThreshold = thresholdBase - static_cast<std::uint32_t>(deadmem);
-  globalState->GCthreshold = static_cast<lu_mem>(adjustedThreshold);
+  globalState->GCthreshold = LuaGcThresholdAfter(globalState->nblocks, deadmem);
 }
 
 /**

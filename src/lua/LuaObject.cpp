@@ -41,6 +41,7 @@
 #include "LuaCrashDump.h"
 #include "LuaError.h"
 #include "LuaGcEventLog.h"
+#include "LuaGcSweepAfter.h"
 #include "LuaGcIncremental.h"
 #include "LuaGcSwitches.h"
 #include "LuaGcLinkLog.h"

@@ -57,6 +57,14 @@ namespace moho
   extern bool lua_GcSetFinalizers;
   /// For tests: how many finalizers ran that way.
   extern std::atomic<std::size_t> gLuaGcSetsFinalized;
+  /// Added in our engine implementation (`lua_GcSweepAfter`, with `lua_GcUpdate`): a sim collection leaves the dead
+  /// tables, functions and upvalues to a thread of its own, and their memory goes back at the end of the so many-th
+  /// step after it (0: in the collection). The same objects freed; new ones may get other addresses.
+  extern int lua_GcSweepAfter;
+  /// For tests: how many sweeps were finished after their collection.
+  extern std::atomic<std::size_t> gLuaGcSweepsAfter;
+  /// For tests: the next one runs out of memory, before it has freed anything (1) or after (2).
+  extern std::atomic<int> gLuaGcSweepAfterFails;
   /// For tests: how many 256 KB pieces its edge lists may take; past it a collection marks the shipped way.
   extern unsigned int gLuaGcUpdateListSegments;
   /// What its tables and lists may take together on a computer with `memory` bytes (0: unknown): half on an 8 GB phone.
