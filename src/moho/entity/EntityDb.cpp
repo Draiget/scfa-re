@@ -524,8 +524,7 @@ namespace
 namespace moho
 {
   /**
-   * `mIdPoolTree`'s sentinel-head allocate/self-link/isNil=1 sequence, is now `fa::map<std::uint32_t, IdPool>`'s own
-   * default constructor -- see the `buy_head()` citation on that member in RbTree.h.
+   * `mIdPoolTree` gets its header from the default constructor of `fa::map<std::uint32_t, IdPool>`.
    */
   EntityDB::EntityDB()
   {

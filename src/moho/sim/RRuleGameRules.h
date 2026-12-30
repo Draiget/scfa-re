@@ -69,8 +69,7 @@ namespace moho
    * The category-lookup map's value type is 8-aligned, and the alignment
    * belongs to `EntityCategorySet` itself: it lives on `moho::BVSet` (BVSet.h),
    * which is what `EntityCategorySet` is, not on the `BVIntSet` it embeds.
-   * `rb_node<V>` and `rb_tree<Traits>` lay the node out with no template
-   * change once `V` is 8-aligned.
+   * A tree node (`rb_node<V>`) takes the alignment of its value.
    *
    * `CategoryLookupValue` is a plain alias; `Sim.cpp` still spells it.
    */
