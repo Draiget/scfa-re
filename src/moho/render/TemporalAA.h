@@ -29,6 +29,7 @@ namespace moho
 
   extern int ren_Taa;
   extern float ren_RenderScale;
+  extern int ren_TaaSharp;
 
   class TemporalAA
   {
@@ -66,6 +67,7 @@ namespace moho
         mPending = false;
         mHistoryValid = false;
       }
+      EndWorldTextures();
     }
 
     /** A preview picture is being drawn (WRenViewport::RenderPreviewImage): no offset, no history. */
@@ -100,6 +102,9 @@ namespace moho
     void DrawResult(int x, int y, int width, int height);
 
   private:
+    /** Textures are read as their effects ask again: the interface and other views aren't rebuilt from several frames.
+     */
+    static void EndWorldTextures() noexcept;
     /** Both history buffers hold `width` x `height`; false when they can't. */
     [[nodiscard]] bool EnsureHistory(int width, int height);
     /** This frame's tiles for ren_ShadingRate, from the distances the last frame showed. */
@@ -117,6 +122,7 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
     // The history holds 16 bits a channel (ren_TaaPack).
     bool mPacked = false;
+    bool mSharp = false; // ren_TaaSharp
     std::shared_ptr<scfa::gal::GpuBuffer> mHistory[2];
     std::shared_ptr<scfa::gal::GpuBuffer> mHistoryDistance[2]; // each pixel's distance along the view (ren_TaaReject)
     std::uint32_t mHistoryCapacity = 0U;

@@ -5,7 +5,7 @@
 // Added in our engine implementation.
 //
 // Added in our engine implementation (`ren_Taa`, TemporalAA.h): temporal anti-aliasing. The world is drawn with its
-// projection moved by a sub-pixel offset that changes every frame (8 steps of a Halton (2, 3) sequence); `TaaCS`
+// projection moved by a sub-pixel offset that changes every frame (a Halton (2, 3) sequence, `JitterPlaces`); `TaaCS`
 // rebuilds each pixel's world point from the depth and this frame's camera, finds where it was in the last frame's
 // (unshifted) view, reads the history there (bilinear), clips it to the colour range of the pixel's 3x3 neighbourhood
 // this frame (mean +- 1.25 standard deviations, in YCoCg) so a unit that moved doesn't leave a trail, and blends it
@@ -28,11 +28,35 @@
 // and the depth its neighbourhoods cover into group memory, about 1.6 a pixel where every pixel reading its own nine
 // is 9. Only where the world is drawn at the view's size, so a pixel's sample is its own.
 //
+// `ren_TaaSharp` (after a `#define TAA_SHARP 1` line): the last frames are read with a Catmull-Rom filter where the
+// point lies between their pixels, as bilinear reads blur a little more each frame the camera moves. A world drawn
+// smaller than the view gives each pixel a colour from the nine drawn samples round it by their distance (Lanczos, held
+// within their range) instead of the nearest one's, whose square blocks showed wherever no history helps. A pixel that
+// stands still keeps a history a little outside its neighbourhood's colours, as fine lines are.
+//
 // With `ren_RenderScale` above 1 (after a `#define TAA_DEPTH_APART 1` line) the frame is the larger world shrunk to the
 // view, while the depth is still the larger one's: a pixel takes the depth at its middle.
 
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+
 namespace moho
 {
+  /**
+   * How many offsets a world drawn at `share` of the view's size takes in turn (`ren_TaaSharp`): 8 at full size, and as
+   * many for each output pixel when fewer pixels are drawn, up to 32.
+   */
+  [[nodiscard]] inline std::uint32_t JitterPlaces(
+    const float share
+  ) noexcept
+  {
+    if (!(share < 1.0f)) {
+      return 8U;
+    }
+    return static_cast<std::uint32_t>(std::clamp(std::lround(8.0f / std::max(share * share, 0.01f)), 8L, 32L));
+  }
+
   inline constexpr char kTemporalAAShaderSource[] = R"hlsl(
 cbuffer TaaConstants : register(b0)
 {
@@ -108,6 +132,50 @@ float4 HistoryAt(int2 cell)
     return TaaLoad(HistoryIn[cell.y * size.x + cell.x]);
 }
 
+#ifdef TAA_SHARP
+// The weights of a Catmull-Rom filter for the four pixels along one side, `f` behind the second.
+float4 CatmullRom(float f)
+{
+    return float4(f * (-0.5 + f * (1.0 - 0.5 * f)), 1.0 + f * f * (-2.5 + 1.5 * f), f * (0.5 + f * (2.0 - 1.5 * f)), f * f * (-0.5 + 0.5 * f));
+}
+
+// The history at `at`, in pixels from the first one's middle. A still camera asks for a pixel's own middle.
+float4 HistoryBetween(float2 at)
+{
+    const float2 whole = round(at);
+    if (all(abs(at - whole) < 1.0 / 32.0)) {
+        return HistoryAt(int2(whole));
+    }
+    const float2 base = floor(at);
+    const float4 across = CatmullRom(at.x - base.x);
+    const float4 down = CatmullRom(at.y - base.y);
+    float4 sum = 0.0;
+    float weights = 0.0;
+    [unroll]
+    for (int y = 0; y < 4; ++y) {
+        [unroll]
+        for (int x = 0; x < 4; ++x) {
+            // The four corners weigh next to nothing.
+            if ((x == 1 || x == 2) || (y == 1 || y == 2)) {
+                const float weight = across[x] * down[y];
+                sum += HistoryAt(int2(base) + int2(x - 1, y - 1)) * weight;
+                weights += weight;
+            }
+        }
+    }
+    return max(sum / weights, 0.0);
+}
+
+// The Lanczos kernel with two lobes, for the squared distance in drawn pixels.
+float Lanczos2(float squared)
+{
+    const float x2 = min(squared, 4.0);
+    const float window = 0.25 * x2 - 1.0;
+    const float base = 0.4 * x2 - 1.0;
+    return ((25.0 / 16.0) * base * base - 9.0 / 16.0) * (window * window);
+}
+#endif
+
 // How far the last frame's distance at `cell` lies outside [`nearest`, `farthest`], relative to it.
 float OutsideRange(int2 cell, float nearest, float farthest)
 {
@@ -167,7 +235,7 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
     // At full scale (Params.z 0) the pixel's own sample with full weight: the plain TAA blend.
     const bool upscaling = Params.z > 0.0;
     const int2 nearest = upscaling ? clamp(int2(floor(centre + Jitter.xy)), int2(0, 0), lowSize - 1) : int2(id.xy);
-    const float4 drawn = Frame.Load(int3(lowOrigin + nearest, 0));
+    float4 drawn = Frame.Load(int3(lowOrigin + nearest, 0));
     const float2 offset = (float2(nearest) + 0.5 - Jitter.xy - centre) / scale; // in output pixels
     const float closeness = upscaling ? exp(-dot(offset, offset) / (2.0 * 0.5 * 0.5)) : 1.0;
 
@@ -178,6 +246,12 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
     // the unit one frame and on the ground behind it the next, keeps a history at either distance.
     float nearestBefore = 1.0e30;
     float farthestBefore = 0.0;
+#ifdef TAA_SHARP
+    float4 around = 0.0;
+    float aroundWeight = 0.0;
+    float3 lowest = 1.0e30;
+    float3 highest = -1.0e30;
+#endif
     [unroll]
     for (int y = -1; y <= 1; ++y) {
         [unroll]
@@ -196,6 +270,16 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
             m2 += s * s;
             nearestBefore = min(nearestBefore, before);
             farthestBefore = max(farthestBefore, before);
+#ifdef TAA_SHARP
+            if (upscaling) {
+                const float2 away = float2(nearest + int2(x, y)) + 0.5 - Jitter.xy - centre;
+                const float kernel = Lanczos2(dot(away, away));
+                around += sampled * kernel;
+                aroundWeight += kernel;
+                lowest = min(lowest, s);
+                highest = max(highest, s);
+            }
+#endif
         }
     }
     const float3 mean = m1 / 9.0;
@@ -203,6 +287,13 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
     const float3 boxMin = mean - 1.25 * sigma;
     const float3 boxMax = mean + 1.25 * sigma;
 
+#ifdef TAA_SHARP
+    const float4 single = drawn;
+    if (upscaling && aroundWeight > 0.05) {
+        const float4 blended = around / aroundWeight;
+        drawn = float4(FromYCoCg(clamp(blended.rgb, lowest, highest)), clamp(blended.a, glowRange.x, glowRange.y));
+    }
+#endif
     float4 result = drawn;
     const float depth = SceneDepth.Load(DepthAt(nearest));
     // This pixel's point in the world, and its distance along this frame's view (kept for the next frame).
@@ -220,16 +311,34 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
                 const float2 base = floor(at);
                 const float2 f = at - base;
                 const int2 c = int2(base);
+#ifdef TAA_SHARP
+                const float4 history = HistoryBetween(at);
+#else
                 const float4 history = lerp(lerp(HistoryAt(c), HistoryAt(c + int2(1, 0)), f.x),
                                             lerp(HistoryAt(c + int2(0, 1)), HistoryAt(c + int2(1, 1)), f.x), f.y);
+#endif
+                float3 kept = ToYCoCg(history.rgb);
+#ifdef TAA_SHARP
+                // Fine lines reach a little beyond the box: a pixel that stands still keeps them. What lies further out
+                // belongs to something that left, and goes to the box as ever.
+                const bool still = all(abs(at - round(at)) < 1.0 / 32.0);
+                if (!still || any(abs(kept - mean) > 2.0 * sigma))
+#endif
+                {
+                    kept = clamp(kept, boxMin, boxMax);
+                }
                 const float4 clipped = float4(
-                    FromYCoCg(clamp(ToYCoCg(history.rgb), boxMin, boxMax)), clamp(history.a, glowRange.x, glowRange.y));
+                    FromYCoCg(kept), clamp(history.a, glowRange.x, glowRange.y));
                 // The history there showed a point at a distance none of the neighbourhood has (a unit that moved
                 // away, or one that arrived): none of it. The closest of the four samples decides; 3 % covers the
                 // sub-pixel offset and the bilinear step.
                 const float mismatch = min(min(OutsideRange(c, nearestBefore, farthestBefore), OutsideRange(c + int2(1, 0), nearestBefore, farthestBefore)),
                                            min(OutsideRange(c + int2(0, 1), nearestBefore, farthestBefore), OutsideRange(c + int2(1, 1), nearestBefore, farthestBefore)));
                 const float keep = (Jitter.z > 0.0) ? saturate(1.0 - (mismatch - 0.03) / 0.03) : 1.0;
+#ifdef TAA_SHARP
+                // The history gathers single samples: the smoothed colour would blur it.
+                drawn = lerp(drawn, single, keep);
+#endif
                 const float weight = Params.x * keep;
                 const float current = (1.0 - Params.x) * closeness;
                 // No history kept and a far sample: the drawn colour as it is.

@@ -25,6 +25,7 @@ namespace scfa::gal::effects
 
   ShadowCascadeConstants gShadowCascades{};
   int gTextureAnisotropy = 8;
+  int gTextureDetail = 0;
   std::atomic<bool> gShadowCascadesBlocked{false};
   RayShadowConstants gRayShadows{};
   bool gRayQueryShaders = false;

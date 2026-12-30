@@ -471,6 +471,8 @@ namespace scfa::gal
   {
     std::vector<VkSampler> samplers;
     int samplerAnisotropy = -1; // effects::gTextureAnisotropy the samplers were made for (ren_TextureAnisotropy)
+    int samplerDetail = -1;     // effects::gTextureDetail `samplers` is of (ren_TaaSharp)
+    std::array<std::vector<VkSampler>, effects::kTextureDetails> samplersByDetail;
     std::int32_t viewportParameter = -1;
     float lastViewport[4]{-1.0f, -1.0f, -1.0f, -1.0f};
     std::int32_t shadowCascadeParameter = -1; // scfa_ShadowCascades (ren_ShadowCascades)
@@ -4635,10 +4637,19 @@ namespace scfa::gal
     // descriptor table holding the old ones is rebuilt on the next bind.
     if (state.samplerAnisotropy != effects::gTextureAnisotropy) {
       state.samplerAnisotropy = effects::gTextureAnisotropy;
-      state.samplers.clear();
-      for (const effects::SamplerDesc& sampler : program.Description().samplers) {
-        state.samplers.push_back(SamplerFor(effects::WithTextureAnisotropy(sampler)));
+      state.samplerDetail = -1;
+      state.samplersByDetail = {};
+    }
+    const int detail = std::clamp(effects::gTextureDetail, 0, effects::kTextureDetails - 1);
+    if (state.samplerDetail != detail) {
+      state.samplerDetail = detail;
+      std::vector<VkSampler>& known = state.samplersByDetail[static_cast<std::size_t>(detail)];
+      if (known.empty()) {
+        for (const effects::SamplerDesc& sampler : program.Description().samplers) {
+          known.push_back(SamplerFor(effects::WithTextureFiltering(sampler)));
+        }
       }
+      state.samplers = known;
       state.tableFrame = ~0ULL;
     }
     return state;

@@ -14,6 +14,7 @@
 #include "scfa/gal/GpuDriven.h"
 #include "scfa/gal/RenderProfiler.h"
 #include "scfa/gal/backends/common/RenderScale.h"
+#include "scfa/gal/effects/TextureFiltering.h"
 #include "moho/console/CConCommand.h"
 #include "moho/math/VMatrix4.h"
 #include "moho/render/Backdrop.h"
@@ -38,6 +39,7 @@ namespace moho
   // Added in our engine implementation: the size of the history. See TemporalAAShader.h.
   int ren_TaaPack = 1;
   int ren_TaaTiles = 1;
+  int ren_TaaSharp = 1;
 
   namespace
   {
@@ -53,6 +55,14 @@ namespace moho
       "ren_Taa: 1 (the default) the resolve reads the pixels round a group of 8x8 once for the group; 0 every pixel "
       "reads its own neighbours. The same picture; not while the world is drawn smaller than the view.",
       &ren_TaaTiles
+    );
+
+    TConVar<int> gTConVar_ren_TaaSharp(
+      "ren_TaaSharp",
+      "ren_Taa: 1 (the default) the last frames are read with a sharp filter, and a world drawn smaller than the view "
+      "reads its textures finer, takes more sub-pixel offsets in turn and is enlarged by the samples round each pixel; "
+      "0 as before: bilinear, 8 offsets, the nearest sample. 1 costs a few reads a pixel more.",
+      &ren_TaaSharp
     );
 
     TConVar<int> gTConVar_ren_Taa(
@@ -121,6 +131,11 @@ namespace moho
 
   } // namespace
 
+  void TemporalAA::EndWorldTextures() noexcept
+  {
+    scfa::gal::effects::gTextureDetail = 0;
+  }
+
   TemporalAA& TemporalAA::Get()
   {
     static TemporalAA sTemporalAA;
@@ -139,9 +154,11 @@ namespace moho
       return false;
     }
     const bool packed = ren_TaaPack != 0;
-    if (device != mDevice || packed != mPacked) {
+    const bool sharp = ren_TaaSharp != 0;
+    if (device != mDevice || packed != mPacked || sharp != mSharp) {
       mDevice = device;
       mPacked = packed;
+      mSharp = sharp;
       mSupported = false;
       mCompute.reset();
       mTilesCompute.reset();
@@ -156,7 +173,8 @@ namespace moho
       mHistoryValid = false;
       constexpr std::uint32_t kNeeded = scfa::gal::kGpuFeatureVertexPulling | scfa::gal::kGpuFeatureCompute;
       if (BackendReadsBoundDepth(*device) && (device->GetGpuDrivenFeatures() & kNeeded) == kNeeded) {
-        const std::string source = std::string(packed ? "#define TAA_PACKED 1\n" : "") + kTemporalAAShaderSource;
+        const std::string source = std::string(packed ? "#define TAA_PACKED 1\n" : "") +
+          (sharp ? "#define TAA_SHARP 1\n" : "") + kTemporalAAShaderSource;
         scfa::gal::GpuProgramDesc compute{};
         compute.name = packed ? "TemporalAAPacked" : "TemporalAA";
         compute.source = source.c_str();
@@ -248,8 +266,8 @@ namespace moho
     };
     const float width = side(fullWidth);
     const float height = side(fullHeight);
-    // 8 offsets of the Halton (2, 3) sequence, within the pixel; in clip space x grows right and y up.
-    const std::uint32_t step = (mFrame++ % 8U) + 1U;
+    // Offsets of the Halton (2, 3) sequence, within the pixel; in clip space x grows right and y up.
+    const std::uint32_t step = (mFrame++ % (mSharp ? JitterPlaces(mScale) : 8U)) + 1U;
     mJitterPixels[0] = Halton(step, 2U) - 0.5f;
     mJitterPixels[1] = Halton(step, 3U) - 0.5f;
     const float jitterX = mJitterPixels[0] * 2.0f / width;
@@ -287,6 +305,9 @@ namespace moho
       ShadingRate::Get().Drop(); // its tiles are the view's; and a larger world is asked for its detail
     } else {
       UpdateShadingRate();
+    }
+    if (mSharp) {
+      scfa::gal::effects::gTextureDetail = scfa::gal::effects::TextureDetailOf(mScale);
     }
     return &mJittered;
   }
@@ -350,7 +371,7 @@ namespace moho
     if (!mApartTried && mDevice != nullptr) {
       mApartTried = true;
       const std::string source = std::string("#define TAA_DEPTH_APART 1\n") +
-        (mPacked ? "#define TAA_PACKED 1\n" : "") + kTemporalAAShaderSource;
+        (mPacked ? "#define TAA_PACKED 1\n" : "") + (mSharp ? "#define TAA_SHARP 1\n" : "") + kTemporalAAShaderSource;
       scfa::gal::GpuProgramDesc compute{};
       compute.name = mPacked ? "TemporalAADepthApartPacked" : "TemporalAADepthApart";
       compute.source = source.c_str();
@@ -371,6 +392,7 @@ namespace moho
     const bool composite
   )
   {
+    EndWorldTextures();
     if (!mPending) {
       return false;
     }

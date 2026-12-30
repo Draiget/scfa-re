@@ -6,6 +6,7 @@
 #include "platform/EnvNames.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <bit>
 #include <cctype>
@@ -486,7 +487,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   struct DeviceD3D12::ProgramState
   {
     D3D12_GPU_DESCRIPTOR_HANDLE samplers{};
-    int samplerAnisotropy = -1; // effects::gTextureAnisotropy the table was made for (ren_TextureAnisotropy)
+    int samplerAnisotropy = -1; // effects::gTextureAnisotropy the tables were made for (ren_TextureAnisotropy)
+    int samplerDetail = -1;     // effects::gTextureDetail `samplers` is of (ren_TaaSharp)
+    std::array<D3D12_GPU_DESCRIPTOR_HANDLE, effects::kTextureDetails> samplersByDetail{};
     std::int32_t viewportParameter = -1;
     float lastViewport[4]{-1.0f, -1.0f, -1.0f, -1.0f};
     std::int32_t shadowCascadeParameter = -1; // scfa_ShadowCascades (ren_ShadowCascades)
@@ -3875,11 +3878,23 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     // cached by content).
     if (state.samplerAnisotropy != effects::gTextureAnisotropy) {
       state.samplerAnisotropy = effects::gTextureAnisotropy;
-      std::vector<effects::SamplerDesc> samplers = program.Description().samplers;
-      for (effects::SamplerDesc& sampler : samplers) {
-        sampler = effects::WithTextureAnisotropy(sampler);
+      state.samplerDetail = -1;
+      state.samplersByDetail = {};
+    }
+    const int detail = std::clamp(effects::gTextureDetail, 0, effects::kTextureDetails - 1);
+    if (state.samplerDetail != detail) {
+      state.samplerDetail = detail;
+      D3D12_GPU_DESCRIPTOR_HANDLE& known = state.samplersByDetail[static_cast<std::size_t>(detail)];
+      if (known.ptr == 0U) {
+        // A heap that is nearly full keeps its room for the tables no pass can do without.
+        const bool full = detail > 0 && mSamplerHeap.Remaining() < 4U * effects::kMaxSamplerSlots;
+        std::vector<effects::SamplerDesc> samplers = program.Description().samplers;
+        for (effects::SamplerDesc& sampler : samplers) {
+          sampler = full ? effects::WithTextureAnisotropy(sampler) : effects::WithTextureFiltering(sampler);
+        }
+        known = SamplerTable(samplers);
       }
-      state.samplers = SamplerTable(samplers);
+      state.samplers = known;
     }
     return state;
   }

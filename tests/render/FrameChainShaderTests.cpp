@@ -1157,6 +1157,9 @@ TEST(
 )
 {
   ASSERT_NE(TheGpu().device, nullptr);
+  EXPECT_EQ(moho::JitterPlaces(1.0f), 8U);
+  EXPECT_EQ(moho::JitterPlaces(2.0f / 3.0f), 18U);
+  EXPECT_EQ(moho::JitterPlaces(0.3f), 32U);
   struct Case
   {
     const char* name;
@@ -1796,7 +1799,8 @@ TEST(
     bindings.reads[6] = depthRead.Get();
     for (const bool words16 : {false, true}) {
       bindings.reads[0] = (words16 ? packed : wide).read.Get();
-      const std::string source = std::string(words16 ? "#define TAA_PACKED 1\n" : "") + moho::kTemporalAAShaderSource;
+      const std::string source =
+        std::string(words16 ? "#define TAA_PACKED 1\n#define TAA_SHARP 1\n" : "") + moho::kTemporalAAShaderSource;
       const auto resolve = [&](const std::string& text, std::vector<float>& distance) {
         const Buffer out = TheGpu().MakeBuffer(words16 ? 8U : 16U, history.size());
         const Buffer outDistance = TheGpu().MakeBuffer(4U, history.size());
@@ -1837,6 +1841,187 @@ TEST(
       } else {
         EXPECT_EQ(changed, 0);
       }
+    }
+  }
+}
+
+namespace
+{
+  /** What a world of fine lines shows at a place, in pixels of the view. */
+  [[nodiscard]] float FineLines(
+    const float x,
+    const float y
+  )
+  {
+    return 0.5f + 0.16f * std::sin(x * 2.05f + y * 0.31f) + 0.16f * std::sin(y * 1.85f - x * 0.45f) +
+      0.14f * (std::fmod(x * 0.12f + y * 0.03f + 100.0f, 1.0f) < 0.5f ? 1.0f : -1.0f);
+  }
+
+  constexpr int kResolveFrames = 60;
+
+  /** How far a picture is from the wanted one, and how much a pixel changes from one frame to the next, in 255ths. */
+  struct ResolveResult
+  {
+    double error;
+    double step;
+  };
+
+  /**
+   * How far the resolve's picture is from the world at the view's own size after 60 frames in which the camera moves by
+   * `pan` pixels each: the root of the mean square, in 255ths. The world is drawn at `share` of the size.
+   * `uncovered`: something bright covered the whole view and left that many frames ago. `contrast`: of the lines.
+   */
+  [[nodiscard]] ResolveResult ResolveError(
+    const std::string& defines,
+    const float share,
+    const std::uint32_t places,
+    const float pan,
+    const int uncovered = kResolveFrames,
+    const float contrast = 1.0f
+  )
+  {
+    using namespace DirectX;
+    constexpr int kFrames = kResolveFrames;
+    const auto world = [contrast](const float x, const float y) {
+      return 0.4f + (FineLines(x, y) - 0.5f) * contrast;
+    };
+    const auto halton = [](std::uint32_t index, const std::uint32_t base) {
+      float fraction = 1.0f;
+      float result = 0.0f;
+      for (; index > 0U; index /= base) {
+        fraction /= static_cast<float>(base);
+        result += fraction * static_cast<float>(index % base);
+      }
+      return result;
+    };
+    const float lowWidth = std::floor(static_cast<float>(kWidth) * share);
+    const float lowHeight = std::floor(static_cast<float>(kHeight) * share);
+    // A flat world, one unit a pixel, seen without perspective: x to the right, y up.
+    const XMMATRIX inverse = XMMatrixScaling(0.5f * kWidth, 0.5f * kHeight, 1.0f);
+    const std::vector<float> depth(static_cast<std::size_t>(kTargetWidth * kTargetHeight), 0.5f);
+    const ComPtr<ID3D11ShaderResourceView> depthRead =
+      TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), depth.data());
+    constexpr std::size_t kPixels = static_cast<std::size_t>(kWidth) * kHeight;
+    Buffer history = TheGpu().MakeBuffer(16U, kPixels);
+    Buffer distance = TheGpu().MakeBuffer(4U, kPixels);
+    std::vector<Colour> before;
+    for (int frame = 0; frame < kFrames; ++frame) {
+      const float jitterX = halton(static_cast<std::uint32_t>(frame) % places + 1U, 2U) - 0.5f;
+      const float jitterY = halton(static_cast<std::uint32_t>(frame) % places + 1U, 3U) - 0.5f;
+      const float eye = pan * static_cast<float>(frame);
+      std::vector<Colour> drawn(static_cast<std::size_t>(kTargetWidth * kTargetHeight));
+      for (int y = 0; y < static_cast<int>(lowHeight); ++y) {
+        for (int x = 0; x < static_cast<int>(lowWidth); ++x) {
+          const float shown = world(
+            eye + (static_cast<float>(x) + 0.5f - jitterX) * kWidth / lowWidth,
+            (static_cast<float>(y) + 0.5f - jitterY) * kHeight / lowHeight
+          );
+          const float value = frame < kFrames - uncovered ? 0.8f : shown;
+          drawn[Place(x, y)] = {value, value, value, 0.0f};
+        }
+      }
+      const ComPtr<ID3D11ShaderResourceView> drawnRead =
+        TheGpu().MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, sizeof(Colour), drawn.data());
+      const Buffer out = TheGpu().MakeBuffer(16U, kPixels);
+      const Buffer outDistance = TheGpu().MakeBuffer(4U, kPixels);
+      Bindings bindings;
+      std::vector<float>& c = bindings.constants;
+      Append(c, inverse);
+      Append(c, XMMatrixMultiply(XMMatrixTranslation(pan - eye, 0.0f, 0.0f), XMMatrixInverse(nullptr, inverse)));
+      Append(c, {kLeft, kTop, kWidth, kHeight});
+      Append(c, {0.9f, frame > 0 ? 1.0f : 0.0f, share < 1.0f ? 1.0f : 0.0f, 0.0f});
+      Append(c, {kLeft, kTop, lowWidth, lowHeight});
+      Append(c, {jitterX, jitterY, 1.0f, 0.0f});
+      Append(c, {0.0f, 0.0f, 0.0f, 1.0f});
+      Append(c, {eye, 0.0f, 0.0f, 0.0f});
+      Append(c, {0.0f, 0.0f, 0.0f, 0.0f});
+      bindings.reads[0] = history.read.Get();
+      bindings.reads[1] = distance.read.Get();
+      bindings.reads[4] = drawnRead.Get();
+      bindings.reads[6] = depthRead.Get();
+      bindings.writes[0] = out.write.Get();
+      bindings.writes[1] = outDistance.write.Get();
+      TheGpu().Dispatch(defines + moho::kTemporalAAShaderSource, "TaaCS", bindings, kWidth, kHeight);
+      if (frame == kFrames - 1) {
+        before = TheGpu().Read<Colour>(history);
+      }
+      history = out;
+      distance = outDistance;
+    }
+    const std::vector<Colour> result = TheGpu().Read<Colour>(history);
+    double sum = 0.0;
+    double steps = 0.0;
+    int count = 0;
+    for (int y = 12; y < kHeight - 12; ++y) {
+      for (int x = 12; x < kWidth - 12; ++x) {
+        // What a pixel of the full size holds: the mean over its square.
+        float want = 0.0f;
+        for (int part = 0; part < 64; ++part) {
+          want += world(
+                    pan * static_cast<float>(kFrames - 1) + static_cast<float>(x) +
+                      (static_cast<float>(part % 8) + 0.5f) / 8.0f,
+                    static_cast<float>(y) + (static_cast<float>(part / 8) + 0.5f) / 8.0f
+                  ) /
+            64.0f;
+        }
+        const std::size_t at = static_cast<std::size_t>(y * kWidth + x);
+        const double apart = result[at].r - want;
+        sum += apart * apart;
+        const double step = result[at].r - before[at].r;
+        steps += step * step;
+        ++count;
+      }
+    }
+    return {255.0 * std::sqrt(sum / count), 255.0 * std::sqrt(steps / count)};
+  }
+} // namespace
+
+// ren_TaaSharp: what the resolve makes of a world of fine lines is nearer to the world at the view's own size than it
+// was, drawn at two thirds and at a half, while the camera stands and while it moves by a part of a pixel a frame.
+TEST(
+  FrameChainShaderTests,
+  TheSharpResolveIsNearerToTheFullSize
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  EXPECT_EQ(moho::JitterPlaces(1.0f), 8U);
+  EXPECT_EQ(moho::JitterPlaces(2.0f / 3.0f), 18U);
+  EXPECT_EQ(moho::JitterPlaces(0.3f), 32U);
+  struct Case
+  {
+    float share;
+    float pan;
+    double most; // of the error the plain resolve leaves
+    int uncovered = kResolveFrames;
+  };
+  for (const Case& each :
+       {Case{2.0f / 3.0f, 0.0f, 0.7},
+        Case{2.0f / 3.0f, 0.37f, 0.8},
+        Case{0.5f, 0.0f, 0.8},
+        Case{0.5f, 0.37f, 0.8},
+        Case{1.0f, 0.0f, 0.9},
+        Case{1.0f, 0.37f, 0.8},
+        // what a unit that left leaves behind may grow by a tenth
+        Case{2.0f / 3.0f, 0.0f, 1.1, 3},
+        Case{1.0f, 0.0f, 1.1, 3},
+        Case{2.0f / 3.0f, 0.0f, 1.1, 12},
+        Case{1.0f, 0.0f, 1.1, 12}}) {
+    const float contrast = each.uncovered < kResolveFrames ? 0.3f : 1.0f;
+    const ResolveResult plain = ResolveError("", each.share, 8U, each.pan, each.uncovered, contrast);
+    const ResolveResult sharp = ResolveError(
+      "#define TAA_SHARP 1\n", each.share, moho::JitterPlaces(each.share), each.pan, each.uncovered, contrast
+    );
+    std::printf(
+      "share %.2f, %.2f pixels a frame, uncovered for %d: %.1f of 255 plain, %.1f sharp\n",
+      each.share,
+      each.pan,
+      each.uncovered,
+      plain.error,
+      sharp.error
+    );
+    EXPECT_LT(sharp.error, plain.error * each.most) << "share " << each.share << " pan " << each.pan;
+    if (each.pan == 0.0f && each.uncovered == kResolveFrames) {
+      EXPECT_LT(sharp.step, plain.step * 1.05) << "it flickers more at share " << each.share;
     }
   }
 }
