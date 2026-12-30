@@ -63,7 +63,7 @@
 extern "C++" {
 namespace gc_update
 {
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX   // lua_GcUpdate
   using Bits = std::uint32_t; // an object's address (lua::PointerBits); in an edge the low three bits are flags
   using Ref = std::uint32_t;  // an edge list: segment << 16 | word
 
@@ -340,6 +340,7 @@ namespace gc_update
   [[clang::no_destroy]] Vector<lua_State*> sDropped; // threads without a mark that have open upvalues
   [[clang::no_destroy]] Vector<Bits> sKeptOfDropped; // their upvalues and values marked by this collection
   [[clang::no_destroy]] Vector<Bits> sAside; // the userdata this collection finalizes, in order; for AskAhead only
+  bool sSetsAside = false;                   // all of `sAside` are sets of unit types, not finalized yet
   [[clang::no_destroy]] Vector<Bits> sHeld;
   [[clang::no_destroy]] Vector<WeakTable> sWeak;
   [[clang::no_destroy]] Vector<WeakTable> sModes;
@@ -4194,9 +4195,13 @@ namespace gc_update
       aside.insert(aside.end(), sSweepParts[at].dead.begin(), sSweepParts[at].dead.end());
     }
     const std::size_t count = aside.size();
+    sSetsAside = false;
     if (count != 0u) {
       g->tmudata = ObjectOf(aside.front()); // `Mark` found it empty
+      sSetsAside = ObjectOf(aside.front())->u.type->dtrFunc_ == &moho::EntityCategoryTypeInfo::Destruct;
     }
+    const scfa::RType* const sets = sSetsAside ? ObjectOf(aside.front())->u.type : nullptr;
+    std::atomic<bool> others{false};
     now.Lap("separate");
 
     std::atomic<std::size_t> bytes{0};
@@ -4215,6 +4220,9 @@ namespace gc_update
         GCObject* const object = ObjectOf(aside[index]);
         // The payload's x86 size: deadmem is charged against nblocks (LuaMemAccounting.h).
         sum += static_cast<std::size_t>(LuaX86PayloadSize(object->u.type));
+        if (object->u.type != sets) [[unlikely]] {
+          others.store(true, std::memory_order_relaxed);
+        }
         object->gch.next = index + 1u < count ? ObjectOf(aside[index + 1u]) : nullptr;
         object->gch.marked |= 1u; // the header's mark, until its finalizer runs: one of the others may collect
         if (Claim(p, aside[index], kParentHeld)) {
@@ -4224,6 +4232,7 @@ namespace gc_update
       (void)bytes.fetch_add(sum, std::memory_order_relaxed);
       return true;
     });
+    sSetsAside = sSetsAside && !others.load(std::memory_order_relaxed);
     return bytes.load(std::memory_order_relaxed);
   }
 
@@ -4537,6 +4546,215 @@ namespace gc_update
       __builtin_prefetch(object, 1);
       __builtin_prefetch(object + 64, 1);
     }
+  }
+
+  /// The words of a dead set of unit types, null when they lie inside it.
+  [[nodiscard]] unsigned int* WordsOutside(
+    GCObject* const object
+  ) noexcept
+  {
+    scfa::core::FastVectorN<unsigned int, 2>& words =
+      static_cast<moho::EntityCategorySet*>(object->u.Payload())->mBits.mWords;
+    return words.UsingInlineStorage() ? nullptr : words.start_;
+  }
+
+  /// lua_GcCheck: what the finalizers one by one would leave: the userdata list, its boundaries, the sets themselves (a
+  /// script can still find one as a key of a weak table), and the order in which the storages that may hold a number
+  /// go.
+  struct FinalizersOneByOne
+  {
+    std::vector<const GCObject*> list; // the new head first
+    std::vector<const unsigned int*> noted;
+    std::vector<GCObject*> boundaries;
+    std::vector<std::array<std::byte, sizeof(moho::EntityCategorySet)>> payloads; // in the order of the finalizers
+    std::size_t countdown = 0;
+    std::size_t made = 0;
+
+    explicit FinalizersOneByOne(
+      const global_State* const g
+    )
+    {
+      list.push_back(g->rootudata);
+      const sweep_boundaries::HeapBoundaries* const b = sweep_boundaries::FindBoundaries(g);
+      if (b != nullptr) {
+        boundaries = b->linked[sweep_boundaries::kListUserdata];
+        countdown = b->countdown[sweep_boundaries::kListUserdata];
+      }
+      made = lua::gc_log::Current().made[lua::gc_log::kUserdata].size();
+      for (GCObject* object = g->tmudata; object != nullptr; object = object->gch.next) {
+        list.insert(list.begin() + (list.size() - 1u), object);
+        // A finalized set is empty: no storage, the rest as it was.
+        auto* const set = static_cast<moho::EntityCategorySet*>(object->u.Payload());
+        auto& payload = payloads.emplace_back();
+        std::memcpy(payload.data(), set, sizeof(*set));
+        const auto* const words = reinterpret_cast<const std::byte*>(&set->mBits.mWords.start_);
+        std::memset(payload.data() + (words - reinterpret_cast<const std::byte*>(set)), 0, 3u * sizeof(void*));
+        if (
+          const unsigned int* const outside = WordsOutside(object);
+          outside != nullptr && moho::SimBlockLane::MayHoldNumber(outside)
+        ) {
+          noted.push_back(outside);
+        }
+        if (b != nullptr && --countdown == 0u) {
+          countdown = sweep_boundaries::kObjectsPerBoundary;
+          boundaries.push_back(object);
+        }
+      }
+      std::reverse(list.begin(), list.end() - 1);
+    }
+
+    void Compare(
+      const global_State* const g,
+      const std::vector<const unsigned int*>& went
+    ) const
+    {
+      const GCObject* object = g->rootudata;
+      std::size_t wrong = 0;
+      bool emptied = true;
+      for (std::size_t index = 0; index < list.size(); ++index) {
+        if (object != list[index] || (index + 1u < list.size() && (object->gch.marked & 0x3u) != 0u)) {
+          ++wrong;
+          break;
+        }
+        if (index + 1u < list.size()) {
+          const auto& payload = payloads[payloads.size() - 1u - index];
+          emptied = emptied && std::memcmp(payload.data(), &object->u + 1, payload.size()) == 0;
+        }
+        object = object != nullptr ? object->gch.next : nullptr;
+      }
+      const std::vector<Bits>& log = lua::gc_log::Current().made[lua::gc_log::kUserdata];
+      bool logged = log.size() == made + list.size() - 1u;
+      for (std::size_t index = 0; logged && index + 1u < list.size(); ++index) {
+        logged = log[log.size() - 1u - index] == lua::PointerBits(list[index]);
+      }
+      const sweep_boundaries::HeapBoundaries* const b = sweep_boundaries::FindBoundaries(g);
+      const bool bounds = b == nullptr ||
+        (b->countdown[sweep_boundaries::kListUserdata] == countdown &&
+         b->linked[sweep_boundaries::kListUserdata] == boundaries);
+      if (wrong != 0u || !emptied || !logged || !bounds || went != noted) {
+        scfa::Warnf(
+          "[GCCHECK] lua_GcSetFinalizers: %zu sets finalized together: list %s, sets %s, log %s, boundaries %s, order "
+          "of "
+          "the numbered storages %s",
+          list.size() - 1u,
+          wrong != 0u ? "different" : "same",
+          emptied ? "same" : "different",
+          logged ? "same" : "different",
+          bounds ? "same" : "different",
+          went != noted ? "different" : "same"
+        );
+      }
+    }
+  };
+
+  /// `luaC_callGCTM` when all that wait are sets of unit types: their finalizer runs no script and only gives a block
+  /// of memory back, so the collection's threads share them. False: nothing is done.
+  [[nodiscard]] bool FinalizeSets(
+    lua_State* const state
+  )
+  {
+    constexpr std::size_t kFew = 512u; // below it the threads take longer to wake
+    constexpr std::size_t kPerPart = 512u;
+    global_State* const g = state->l_G;
+    // Every Lua state comes here, on its own thread; what follows is the sim's.
+    if (!moho::IsSimThread() || sHeap.load(std::memory_order_relaxed) != g || !std::exchange(sSetsAside, false)) {
+      return false;
+    }
+    const std::size_t count = sAside.size();
+    lua::gc_log::Log& log = lua::gc_log::Current();
+    if (
+      !moho::lua_GcSetFinalizers || count < kFew || g->tmudata != ObjectOf(sAside.front()) || log.g != g ||
+      lua::gc_log::gLog.load(std::memory_order_relaxed) != &log
+    ) {
+      return false;
+    }
+    // Everything that needs memory comes first.
+    static std::vector<GCObject*> sNoted; // the sets whose storage may hold a number, each part's from its own start
+    static std::vector<std::size_t> sNotedOf;
+    const std::size_t parts = (count + kPerPart - 1u) / kPerPart;
+    std::vector<Bits>& made = log.made[lua::gc_log::kUserdata];
+    sweep_boundaries::HeapBoundaries* const b = sweep_boundaries::FindBoundaries(g);
+    std::optional<FinalizersOneByOne> expected;
+    try {
+      sNoted.resize(std::max(sNoted.size(), count));
+      sNotedOf.assign(parts, 0u);
+      made.reserve(made.size() + count);
+      if (b != nullptr) {
+        std::vector<GCObject*>& linked = b->linked[sweep_boundaries::kListUserdata];
+        linked.reserve(linked.size() + count / sweep_boundaries::kObjectsPerBoundary + 1u);
+      }
+      if (moho::lua_GcCheck) {
+        expected.emplace(g);
+      }
+    } catch (const std::bad_alloc&) {
+      return false;
+    }
+
+    GCObject* const before = g->rootudata;
+    const auto part = [count, before](const std::size_t at) {
+      const std::size_t start = at * kPerPart;
+      const std::size_t stop = std::min(count, start + kPerPart);
+      std::size_t noted = start;
+      for (std::size_t index = start; index < stop; ++index) {
+        if (index + 12u < stop) {
+          const char* const ahead = reinterpret_cast<const char*>(ObjectOf(sAside[index + 12u]));
+          __builtin_prefetch(ahead, 1);
+          __builtin_prefetch(ahead + 64);
+        }
+        if (index + 6u < stop) {
+          if (const unsigned int* const words = WordsOutside(ObjectOf(sAside[index + 6u])); words != nullptr) {
+            __builtin_prefetch(words, 1);
+          }
+        }
+        GCObject* const object = ObjectOf(sAside[index]);
+        object->gch.next = index != 0u ? ObjectOf(sAside[index - 1u]) : before; // each goes in front of the list
+        object->gch.marked &= 0xFCu;
+        if (
+          const unsigned int* const words = WordsOutside(object);
+          words != nullptr && moho::SimBlockLane::MayHoldNumber(words)
+        ) {
+          sNoted[noted++] = object;
+        } else {
+          moho::EntityCategoryTypeInfo::Destruct(object->u.Payload());
+        }
+      }
+      sNotedOf[at] = noted - start;
+    };
+    sNow.pool.ParallelFor(parts, 1u, [&part](const std::size_t begin, const std::size_t end) {
+      for (std::size_t at = begin; at < end; ++at) {
+        part(at);
+      }
+    });
+
+    // The numbers go back in the order of the finalizers, as the last one returned is the next one taken.
+    std::vector<const unsigned int*> went;
+    for (std::size_t at = 0; at < parts; ++at) {
+      for (std::size_t index = 0; index < sNotedOf[at]; ++index) {
+        GCObject* const object = sNoted[at * kPerPart + index];
+        if (expected.has_value()) {
+          went.push_back(WordsOutside(object));
+        }
+        moho::EntityCategoryTypeInfo::Destruct(object->u.Payload());
+      }
+    }
+    g->tmudata = nullptr;
+    g->rootudata = ObjectOf(sAside.back());
+    state->top->value.p = g->rootudata; // the slot that held each while its finalizer ran
+    state->top->tt = LUA_TUSERDATA;
+    made.insert(made.end(), sAside.begin(), sAside.end());
+    if (b != nullptr) { // NoteLinked for each
+      std::size_t& countdown = b->countdown[sweep_boundaries::kListUserdata];
+      std::size_t at = countdown - 1u;
+      for (; at < count; at += sweep_boundaries::kObjectsPerBoundary) {
+        b->linked[sweep_boundaries::kListUserdata].push_back(ObjectOf(sAside[at]));
+      }
+      countdown = at - count + 1u;
+    }
+    (void)moho::gLuaGcSetsFinalized.fetch_add(count, std::memory_order_relaxed);
+    if (expected.has_value()) {
+      expected->Compare(g, went);
+    }
+    return true;
   }
 
   void FreeParts(
@@ -4997,6 +5215,12 @@ namespace gc_update
     std::size_t
   ) noexcept
   {}
+  [[nodiscard]] inline bool FinalizeSets(
+    lua_State*
+  )
+  {
+    return false;
+  }
   inline void CheckArrays(
     const global_State*
   ) noexcept
@@ -5015,7 +5239,7 @@ namespace gc_update
 
 moho::SLuaGcUpdateStats moho::LuaGcUpdateGetStats() noexcept
 {
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX // lua_GcUpdate
   return {
     gc_update::sCollections.load(),
     gc_update::sFullMarks.load(),

@@ -4,20 +4,30 @@
 // Whether a new formation counts as the one a unit still remembers: only when the sim's own order says so, never
 // because of the memory it got or of the thread that freed something else.
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
+#include <map>
 #include <memory>
 #include <sstream>
 #include <thread>
+#include <typeinfo>
 #include <vector>
 
 #include <gtest/gtest.h>
 
 #include "LoneUnit.h"
+#include "legacy/containers/Map.h"
 #include "moho/ai/CAiFormationDBImpl.h"
 #include "moho/ai/CAiFormationInstance.h"
 #include "moho/ai/IAiCommandDispatchImpl.h"
 #include "moho/animation/CAniPose.h"
+#include "moho/containers/BVIntSet.h"
+#include "moho/render/CDecalBuffer.h"
+#include "moho/render/CDecalHandle.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
+#include "moho/sim/CArmyImpl.h"
+#include "moho/sim/IdPool.h"
+#include "moho/sim/Sim.h"
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimKeyframe.h"
@@ -26,8 +36,22 @@
 #include "moho/unit/CUnitCommand.h"
 #include "moho/unit/CUnitCommandQueue.h"
 #include "platform/PlatformDefines.h"
+#include "scfa/core/containers/FastVector.h"
+#include "scfa/core/containers/FastVectorEntIdReflection.h"
 #include "scfa/core/containers/ReadArchive.h"
 #include "scfa/core/containers/WriteArchive.h"
+
+namespace
+{
+  std::shared_ptr<std::FILE> TemporaryFile()
+  {
+    return std::shared_ptr<std::FILE>(std::tmpfile(), [](std::FILE* const f) {
+      if (f != nullptr) {
+        std::fclose(f);
+      }
+    });
+  }
+} // namespace
 
 #if SCFA_ARCH_64BIT
 namespace
@@ -286,6 +310,186 @@ TEST_F(
   EXPECT_EQ(SimBlockLane::Take(), 6u);
 }
 
+// A load leaves numbers without storage, and empty lists free null: the running game has nothing for that.
+TEST_F(
+  BlockLane,
+  AnEmptyListGivesBackNoNumberAfterALoad
+)
+{
+  SimBlockLane::SetFreeNumbers({7u, 8u});
+  SimBlockLane::AdoptHeldNumbers({SimBlockLane::HeldNumber{nullptr, 864u, 9u}});
+  {
+    scfa::core::FastVector<unsigned int> ids;
+  }
+  EXPECT_EQ(SimBlockLane::FreeNumbers(), (std::vector<SimBlockLane::Number>{7u, 8u}));
+}
+
+// A pool of ids gives numbers back and takes them when a set of its ring or of its free ids grows or goes. A save
+// changes none of that, and the loaded pool does it in the same steps with the same numbers.
+TEST_F(
+  BlockLane,
+  IdSetsKeepTheirRoomAndNumbersThroughASave
+)
+{
+  SimBlockLane::SetFreeNumbers({1u, 2u, 3u, 4u, 5u, 6u, 7u, 8u, 9u});
+  // Words of a set whose highest id is `words * 32 - 1`; 193 to 224 words hold a number.
+  const auto release = [](moho::IdPool& pool, const unsigned int words) {
+    (void)pool.QueueReleasedLowId(0u);
+    (void)pool.QueueReleasedLowId(words * 32u - 1u);
+  };
+  // As the entity database keeps them, one for each kind and army.
+  fa::map<std::uint32_t, moho::IdPool> pools;
+  scfa::RType* const poolsType = scfa::LookupRType(typeid(std::map<unsigned int, moho::IdPool>));
+  moho::IdPool& pool = pools[3u];
+  pool.mNextLowId = 100'000;
+  release(pool, 200u);
+  pool.Update();
+  release(pool, 210u);
+  pool.Update();
+  release(pool, 100u);
+  // The free ids: room for 215 words, and 195 of them used.
+  pool.mReleasedLows.mWords.Resize(215u, ~0u);
+  pool.mReleasedLows.mWords.Resize(195u, ~0u);
+  const std::vector<SimBlockLane::Number> list = SimBlockLane::FreeNumbers();
+  ASSERT_EQ(list.size(), 6u);
+
+  const std::shared_ptr<std::FILE> file = TemporaryFile();
+  ASSERT_NE(file, nullptr);
+  moho::gSimExactArchive.store(true);
+  {
+    const std::unique_ptr<scfa::WriteArchive> archive(scfa::CreateBinaryWriteArchive(file));
+    archive->Write(poolsType, &pools, scfa::RRef{});
+    archive->Close();
+  }
+  moho::gSimExactArchive.store(false);
+  EXPECT_EQ(SimBlockLane::FreeNumbers(), list) << "the save changed the running game";
+
+  // 120 steps with what each does to the list; the sets grow, move to the free ids and go.
+  const auto play = [&](moho::IdPool& played) {
+    std::vector<std::vector<SimBlockLane::Number>> lists;
+    for (unsigned int step = 0; step < 120u; ++step) {
+      release(played, step % 7u == 0u ? 205u : 20u);
+      if (step == 3u) {
+        played.mReleasedLows.mWords.Resize(212u, ~0u); // within the room it had
+      } else if (step == 5u) {
+        played.mReleasedLows.mWords.Resize(220u, ~0u);
+      }
+      played.Update();
+      lists.push_back(SimBlockLane::FreeNumbers());
+    }
+    return lists;
+  };
+  const auto running = play(pool);
+
+  SimBlockLane::SetFreeNumbers(list);
+  fa::map<std::uint32_t, moho::IdPool> loaded;
+  std::rewind(file.get());
+  moho::gSimExactArchive.store(true);
+  moho::gSimKeyframeRestoring.store(true);
+  {
+    const std::unique_ptr<scfa::ReadArchive> archive(scfa::CreateBinaryReadArchive(file));
+    archive->Read(poolsType, &loaded, scfa::RRef{});
+  }
+  moho::gSimKeyframeRestoring.store(false);
+  moho::gSimExactArchive.store(false);
+  SimBlockLane::AdoptHeldNumbers({});
+  EXPECT_EQ(SimBlockLane::HeldNumbers().size(), 3u);
+  const auto continued = play(loaded[3u]);
+  for (std::size_t step = 0; step < running.size(); ++step) {
+    // A number that was never used before can have another name in the loaded game.
+    ASSERT_EQ(continued[step].size(), running[step].size()) << "step " << step;
+    for (std::size_t i = 0; i < running[step].size(); ++i) {
+      if (running[step][i] <= 9u || continued[step][i] <= 9u) {
+        EXPECT_EQ(continued[step][i], running[step][i]) << "step " << step << ", place " << i;
+      }
+    }
+  }
+}
+
+// The decals of a step take the same number in every player's game, whatever that player sees, and in a loaded game,
+// which sends its client every decal again.
+TEST_F(
+  BlockLane,
+  NewDecalsTakeTheSameNumbersForEveryPlayerAndAfterALoad
+)
+{
+  const auto storage = std::make_unique<scfa::tests::SimStorage>();
+  auto* const sim = reinterpret_cast<moho::Sim*>(storage->bytes);
+  moho::CArmyImpl player;
+  moho::CArmyImpl civilian;
+  civilian.mConstDat.mIsCivilian = 1u;
+  sim->mArmiesList.push_back(&player);
+  sim->mArmiesList.push_back(&civilian);
+
+  const auto saveAndLoad = [](std::unique_ptr<moho::CDecalHandle>& decal) {
+    const std::shared_ptr<std::FILE> file = TemporaryFile();
+    ASSERT_NE(file, nullptr);
+    const std::unique_ptr<scfa::WriteArchive> out(scfa::CreateBinaryWriteArchive(file));
+    decal->MemberSerialize(out.get());
+    out->Close();
+    std::rewind(file.get());
+    decal->mListNode.ListUnlink();
+    decal = std::make_unique<moho::CDecalHandle>();
+    const std::unique_ptr<scfa::ReadArchive> in(scfa::CreateBinaryReadArchive(file));
+    decal->MemberDeserialize(in.get());
+  };
+
+  // `counts[i]` decals are made in tick 10 + i, and every other one before the tick moves on from the last. The walk
+  // skips the odd ticks. The game is saved and loaded before the walk of `loaded`, after some of the decals are made.
+  const auto play = [&](const std::vector<std::size_t>& counts, const std::int32_t focus, const std::size_t loaded) {
+    SimBlockLane::SetFreeNumbers({1u, 2u, 3u, 4u, 5u});
+    sim->mSyncFilter.focusArmy = focus;
+    std::vector<std::unique_ptr<moho::CDecalHandle>> decals;
+    moho::CDecalBuffer buffer(sim);
+    std::vector<std::vector<SimBlockLane::Number>> lists;
+    for (std::size_t i = 0; i < counts.size(); ++i) {
+      for (std::size_t n = 0; n < counts[i]; ++n) {
+        sim->mCurTick = static_cast<std::uint32_t>(n % 2u == 0u ? 9u + i : 10u + i);
+        decals.push_back(std::make_unique<moho::CDecalHandle>());
+        moho::CDecalHandle& decal = *decals.back();
+        decal.mCreatedAtTick = sim->mCurTick;
+        decal.mArmyVisibilityFlags = 1u;
+        decal.mListNode.ListLinkBefore(&buffer.mHandleListHead);
+        decal.mActiveNode.ListLinkBefore(&buffer.mActiveHead);
+      }
+      if (i == loaded) {
+        moho::gSimExactArchive.store(true);
+        for (std::unique_ptr<moho::CDecalHandle>& decal : decals) {
+          saveAndLoad(decal);
+          decal->mListNode.ListLinkBefore(&buffer.mHandleListHead);
+        }
+        moho::gSimExactArchive.store(false);
+        buffer.mActiveValid = false;
+      }
+      sim->mCurTick = static_cast<std::uint32_t>(10u + i);
+      buffer.CleanupTick();
+      buffer.CleanupTick(); // a paused beat: the tick stands still
+      fa::vector<moho::SDecalInfo> shown;
+      fa::vector<std::uint32_t> hidden;
+      buffer.SwapVectors(&shown, &hidden);
+      lists.push_back(SimBlockLane::FreeNumbers());
+    }
+    for (const std::unique_ptr<moho::CDecalHandle>& decal : decals) {
+      decal->mListNode.ListUnlink();
+    }
+    return lists;
+  };
+
+  const std::vector<std::size_t> counts{8u, 0u, 5u, 2u, 1u, 3u, 3u, 0u, 4u, 0u, 7u};
+  const auto running = play(counts, -1, counts.size());
+  // 5 decals in tick 12, and 6 in the walk of tick 16, take one each; 8 and 7 give it back; 4 and 3 take none.
+  const std::vector<std::size_t> left{5u, 5u, 4u, 4u, 4u, 4u, 3u, 3u, 3u, 3u, 3u};
+  for (std::size_t i = 0; i < counts.size(); ++i) {
+    EXPECT_EQ(running[i].size(), left[i]) << "tick " << 10u + i;
+  }
+  for (std::size_t loaded = 1u; loaded < counts.size(); ++loaded) {
+    EXPECT_EQ(play(counts, -1, loaded), running) << "loaded in tick " << 10u + loaded;
+  }
+  EXPECT_EQ(play(counts, 0, counts.size()), running) << "the player's own view";
+  EXPECT_EQ(play(counts, 1, counts.size()), running) << "a view that shows none of them";
+  sim->mArmiesList = {};
+}
+
 // The tasks keep no reference to the formation: the unit's queue must end them before the order frees it.
 TEST_F(
   BlockLane,
@@ -350,4 +554,114 @@ TEST_F(
   }
   mEarlier->BluePrint = nullptr;
 }
+// The unit ids of an order are no set of ids: their storage takes no number in the running game, nor in a loaded one.
+TEST_F(
+  BlockLane,
+  TheUnitsOfAnOrderHoldNoNumberAfterALoad
+)
+{
+  SimBlockLane::SetFreeNumbers({1u, 2u, 3u});
+  scfa::core::FastVectorN<moho::EntId, 2> units;
+  units.resize(200u, 7);
+  scfa::RType* const type = scfa::RTypeOf<scfa::fastvector<moho::EntId>>();
+  const auto file = TemporaryFile();
+  ASSERT_NE(file, nullptr);
+  {
+    const std::unique_ptr<scfa::WriteArchive> archive(scfa::CreateBinaryWriteArchive(file));
+    archive->Write(type, &units, scfa::RRef{});
+    archive->Close();
+  }
+  std::rewind(file.get());
+  const std::size_t held = SimBlockLane::HeldNumbers().size();
+  scfa::core::FastVectorN<moho::EntId, 2> loaded;
+  {
+    const std::unique_ptr<scfa::ReadArchive> archive(scfa::CreateBinaryReadArchive(file));
+    archive->Read(type, &loaded, scfa::RRef{});
+  }
+  ASSERT_EQ(loaded.size(), 200u);
+  EXPECT_EQ(loaded[199], 7);
+  EXPECT_EQ(SimBlockLane::HeldNumbers().size(), held);
+  EXPECT_EQ(SimBlockLane::FreeNumbers(), (std::vector<SimBlockLane::Number>{1u, 2u, 3u}));
+}
 #endif
+
+// A 32-bit player can load what a 64-bit one saved: both write the room and the number, and the words follow.
+TEST(
+  IdSetArchive,
+  HasTheSameBytesInEveryBuild
+)
+{
+  const auto write = [](const std::shared_ptr<std::FILE>& to, const moho::BVIntSet& set, const bool exact) {
+    moho::gSimExactArchive.store(exact);
+    const std::unique_ptr<scfa::WriteArchive> archive(scfa::CreateBinaryWriteArchive(to));
+    set.MemberSerialize(archive.get());
+    archive->Close();
+    moho::gSimExactArchive.store(false);
+    return std::ftell(to.get());
+  };
+  moho::BVIntSet set;
+  set.mWords.Resize(200u, 0u);
+  set.mWords.Resize(150u, 0u);
+  set.mWords.start_[149] = 5u;
+
+  const auto plain = TemporaryFile();
+  const auto exact = TemporaryFile();
+  ASSERT_TRUE(plain != nullptr && exact != nullptr);
+  constexpr long kRoomAndNumber = 4 + 8;
+  EXPECT_EQ(write(exact, set, true), write(plain, set, false) + kRoomAndNumber);
+  std::uint32_t room = 0u;
+  std::uint64_t number = 1u;
+  constexpr long kRoomAt = 4; // behind the first word's index
+  std::fseek(exact.get(), kRoomAt, SEEK_SET);
+  ASSERT_EQ(std::fread(&room, sizeof(room), 1u, exact.get()), 1u);
+  ASSERT_EQ(std::fread(&number, sizeof(number), 1u, exact.get()), 1u);
+  EXPECT_EQ(room, set.mWords.Capacity());
+  EXPECT_EQ(number, 0u) << "storage of another thread than the sim's has none";
+
+  // As a 64-bit game writes it when the storage holds a number.
+  number = 7u;
+  std::fseek(exact.get(), kRoomAt + 4, SEEK_SET);
+  ASSERT_EQ(std::fwrite(&number, sizeof(number), 1u, exact.get()), 1u);
+  std::rewind(exact.get());
+  moho::BVIntSet loaded;
+  moho::gSimExactArchive.store(true);
+  {
+    const std::unique_ptr<scfa::ReadArchive> archive(scfa::CreateBinaryReadArchive(exact));
+    loaded.MemberDeserialize(archive.get());
+  }
+  moho::gSimExactArchive.store(false);
+  EXPECT_EQ(loaded.mWords.Capacity(), set.mWords.Capacity());
+  ASSERT_EQ(loaded.mWords.size(), 150u);
+  EXPECT_EQ(loaded.mWords.start_[149], 5u);
+}
+
+TEST(
+  DecalArchive,
+  KeepsWhetherADecalWasWalkedOver
+)
+{
+  for (const bool exact : {false, true}) {
+    for (const bool walked : {false, true}) {
+      moho::CDecalHandle saved;
+      saved.mWalked = walked;
+      saved.mCreatedAtTick = 77u;
+      const auto file = TemporaryFile();
+      ASSERT_NE(file, nullptr);
+      moho::gSimExactArchive.store(exact);
+      {
+        const std::unique_ptr<scfa::WriteArchive> archive(scfa::CreateBinaryWriteArchive(file));
+        saved.MemberSerialize(archive.get());
+        archive->Close();
+      }
+      std::rewind(file.get());
+      moho::CDecalHandle loaded;
+      {
+        const std::unique_ptr<scfa::ReadArchive> archive(scfa::CreateBinaryReadArchive(file));
+        loaded.MemberDeserialize(archive.get());
+      }
+      moho::gSimExactArchive.store(false);
+      EXPECT_EQ(loaded.mCreatedAtTick, 77u);
+      EXPECT_EQ(loaded.mWalked, walked || !exact) << "an older save's decals count as walked over";
+    }
+  }
+}

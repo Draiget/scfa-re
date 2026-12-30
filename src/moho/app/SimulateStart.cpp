@@ -40,6 +40,7 @@
 #include "platform/EnvNames.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
+#include "platform/NumberText.h"
 #include "remote/client/ServerConnect.h"
 #include "remote/net/CarryTunnel.h"
 #include "scfa/core/containers/String.h"
@@ -335,7 +336,9 @@ namespace
         if (toEnd == std::string::npos) {
           continue;
         }
-        fresh.push_back({std::atoi(name.c_str() + prefix.size()), std::atoi(name.c_str() + toEnd + 1), entry.path()});
+        fresh.push_back(
+          {platform::ReadInt(name.c_str() + prefix.size()), platform::ReadInt(name.c_str() + toEnd + 1), entry.path()}
+        );
       }
       std::ranges::sort(fresh, [](const SFresh& a, const SFresh& b) {
         return a.to != b.to ? a.to < b.to : a.number < b.number;
@@ -651,7 +654,7 @@ moho::ESimulateStart moho::SIMULATE_StartFromCommandLine()
   std::string listen;
   std::string signal;
   if (
-    !ReadArg("/serveruid", uidText) || std::atoi(uidText.c_str()) <= 0 || !ReadArg("/servertoken", token) ||
+    !ReadArg("/serveruid", uidText) || platform::ReadInt(uidText.c_str()) <= 0 || !ReadArg("/servertoken", token) ||
     !ReadArg("/simulatelisten", listen) || !ReadArg("/simulatesignal", signal)
   ) {
     return refuse(
@@ -668,7 +671,7 @@ moho::ESimulateStart moho::SIMULATE_StartFromCommandLine()
     );
   }
   spec.matchFile = match;
-  spec.uid = std::atoi(uidText.c_str());
+  spec.uid = platform::ReadInt(uidText.c_str());
   spec.listen = listen;
   spec.signalFolder = signal;
   (void)ReadArg("/simulatebind", spec.bindAddress);

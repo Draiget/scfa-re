@@ -188,7 +188,7 @@ namespace moho
     /// pointer does not tell: a game that was loaded has none for a formation freed since (SimBlockLane).
     [[nodiscard]] auto FormationKey() const noexcept
     {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
       return mFormationNumber;
 #else
       return mFormationLayer;
@@ -201,7 +201,7 @@ namespace moho
       return FormationKey() != decltype(FormationKey()){};
     }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     /// Whether `mFormationLayer` can be read: a formation can be freed before the unit's next refresh.
     [[nodiscard]] bool FormationIsAlive() const noexcept
     {
@@ -210,7 +210,7 @@ namespace moho
 #endif
 
     CFormationInstance* mFormationLayer;
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     /// Added in our engine implementation: `mFormationLayer`'s number in SimBlockLane, 0 without a formation.
     std::uint64_t mFormationNumber = 0u;
 #endif
@@ -1434,7 +1434,7 @@ namespace moho
     /// mEconomyEventListHead.
     void NoteEconomyEvent() noexcept
     {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_QueueHint
       std::atomic_ref<std::uint8_t>(mQueueHint).fetch_or(8u, std::memory_order_relaxed);
 #endif
     }

@@ -375,7 +375,7 @@ namespace moho
     if (ownerThread == nullptr) {
       return;
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
     TaskSleepWake(ownerThread);
 #endif
 
@@ -389,7 +389,7 @@ namespace moho
     const int frames
   )
   {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_TaskSleep
     TaskSleepWake(this);
 #endif
     mPendingFrames = frames;

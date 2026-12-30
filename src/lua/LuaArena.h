@@ -18,7 +18,7 @@
  * GB, so its pointer fits 32 bits and reads back with a zero extend. `nblocks` keeps counting x86
  * sizes (LuaMemAccounting.h), so the layout doesn't change how often Lua collects.
  */
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
 namespace lua
 {
   /**
@@ -45,7 +45,7 @@ namespace lua
    * - **Right:** the bits of the other systems.
    * - **Use:** lua::PointerBits, lua::PointerFromBits
    * - **Never:** a cast of the pointer.
-   * - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
+   * - **Test:** LuaGc.APointerIsTheSame32BitsBothWays
    */
   [[nodiscard]] inline std::uint32_t PointerBits(
     const void* const pointer

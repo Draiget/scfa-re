@@ -57,7 +57,7 @@ int luaB_tonumber(
     }
 
     char* end = nullptr;
-    const unsigned long value = std::strtoul(text, &end, base);
+    const std::uint32_t value = platform::ReadUnsigned(text, &end, base);
     if (text != end) {
       while (std::isspace(static_cast<unsigned char>(*end)) != 0) {
         ++end;

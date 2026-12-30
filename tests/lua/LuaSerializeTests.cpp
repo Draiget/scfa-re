@@ -200,6 +200,16 @@ namespace
     EXPECT_TRUE(
       Bool("local s = serialize.tostring(1.5, 'two', true) return type(s) == 'string' and string.len(s) > 0")
     );
+    // The numbers that each library writes and reads in its own way (src/platform/NumberText.h).
+    EXPECT_TRUE(Bool("return string.find(serialize.tostring(-(0/0)), 'nan') ~= nil"));
+    EXPECT_TRUE(Bool(
+      "local huge = 1e30 * 1e30 return serialize.fromstring(serialize.tostring(huge)) == huge "
+      "and serialize.fromstring(serialize.tostring(-huge)) == -huge"
+    ));
+    EXPECT_TRUE(Bool(
+      "local none = 1e30 * 1e30 * 0 local back = serialize.fromstring(serialize.tostring(none)) "
+      "return string.format('%f', back) == string.format('%f', none) and back ~= back"
+    ));
     EXPECT_TRUE(Bool(
       "local a, b, c = serialize.fromstring(serialize.tostring(1.5, 'two', true)) return a == 1.5 and b == 'two' and c "
       "== true"

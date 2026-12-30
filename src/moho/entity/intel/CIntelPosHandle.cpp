@@ -199,15 +199,11 @@ namespace moho
       return curTick;
     }
 
-    // Changed in our engine implementation (64-bit): a disabled handle of an entity that did not move keeps its line
-    // clean (bit-equal value).
-#if SCFA_ARCH_64BIT
+    // Changed in our engine implementation: a disabled handle of an entity that did not move keeps its line clean
+    // (bit-equal value).
     if (std::memcmp(&mLastPos, &newPos, sizeof(newPos)) != 0) {
       mLastPos = newPos;
     }
-#else
-    mLastPos = newPos;
-#endif
     return curTick;
   }
 

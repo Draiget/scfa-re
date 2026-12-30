@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstdint>
+#include <filesystem>
 #include <string>
 
 #include "legacy/containers/String.h"
@@ -96,12 +97,16 @@ namespace moho
   /// Removes what an earlier game wrote to `/simspeedreport <file>`, so a client never uploads it for another game.
   void TELEMETRY_RemoveSimSpeedFile();
 
+  /// Where desync dumps and the outbox of records go: the folder of `/log <file>`, else the working folder.
+  [[nodiscard]] std::filesystem::path TELEMETRY_ReportFolder();
+
   /// Whether dumps are uploaded: records are sent and `telemetry_DumpEndpoint` is set.
   [[nodiscard]] bool TELEMETRY_DumpUploadOn();
 
   /**
-   * Queues the file at `path` (a packed dump) for upload to `telemetry_DumpEndpoint`, through
-   * the same outbox and attempts as a record. The file is deleted once it is sent or dropped.
+   * Queues the file at `path` (a packed dump; UTF-8 text, as DISK_PathText gives it) for upload to
+   * `telemetry_DumpEndpoint`, through the same outbox and attempts as a record. The file is deleted once it is sent or
+   * dropped.
    */
   void TELEMETRY_SendFile(const std::string& path);
 

@@ -118,7 +118,7 @@ namespace moho
       const VMatrix4& M
     )
     {
-#if MOHO_USE_SSE2
+#if MOHO_USE_SSE2 // math/simd#intrinsics-beside-the-owner
       const __m128 a = _mm_loadu_ps(&vRow.x);
       const __m128 m0 = _mm_loadu_ps(&M.r[0].x);
       const __m128 m1 = _mm_loadu_ps(&M.r[1].x);
@@ -152,7 +152,7 @@ namespace moho
     )
     {
       VMatrix4 r{};
-#if MOHO_USE_SSE2
+#if MOHO_USE_SSE2 // math/simd#intrinsics-beside-the-owner
       const __m128 b0 = _mm_loadu_ps(&B.r[0].x);
       const __m128 b1 = _mm_loadu_ps(&B.r[1].x);
       const __m128 b2 = _mm_loadu_ps(&B.r[2].x);
@@ -186,7 +186,7 @@ namespace moho
     )
     {
       VMatrix4 T{};
-#if MOHO_USE_SSE2
+#if MOHO_USE_SSE2 // math/simd#intrinsics-beside-the-owner
       __m128 row0 = _mm_loadu_ps(&M.r[0].x);
       __m128 row1 = _mm_loadu_ps(&M.r[1].x);
       __m128 row2 = _mm_loadu_ps(&M.r[2].x);

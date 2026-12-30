@@ -483,7 +483,7 @@ namespace moho
 #endif
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseSpare
   bool CAniActor::TakeSparePose() noexcept
   {
     const CAniPose* const spare = mSparePose.get();
@@ -508,7 +508,7 @@ namespace moho
   }
 #endif
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseSpareCheck
   const char* CAniActor::ReusedPoseDifference(
     const VTransform& worldTransform,
     std::size_t* const bone
@@ -594,7 +594,7 @@ namespace moho
 
   void CAniActor::UnwatchPoses() noexcept
   {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseEditWatch
     for (CAniPose* const pose : {mPose.get(), mPriorPose.get()}) {
       if (pose != nullptr && pose->mEditWatch == &mPoseEdited) {
         pose->mEditWatch = nullptr;
@@ -607,7 +607,7 @@ namespace moho
 
   void CAniActor::RememberPoseLane() noexcept
   {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_ParallelPoseBinaryLane
     mPoseInBinaryLane = mPose.get() != nullptr && mPose->mBones.size() == CAniPoseBoneArray::kBinaryLaneBones;
 #endif
   }
@@ -679,7 +679,7 @@ namespace moho
 #if SCFA_ARCH_64BIT
     bool reused = false; // Added in our engine implementation (sim_PoseSpareCheck)
 #endif
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     const bool recyclable = true;
 #else
     // The memory of an 11-bone pose's array decides the address of a later formation.
@@ -784,7 +784,7 @@ namespace moho
         // Result discarded at the call site.
         (void)manipulator->ManipulatorUpdate();
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseSteadySkip
         if (writesKnownAfter) {
           manipulator->mPoseWriteKind = POSE_PoseWriteKindAfter(*manipulator);
         }
@@ -877,7 +877,7 @@ namespace moho
   }
 #endif
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseSteadySkip
   const char* CAniActor::WhyNotSteady(
     const VTransform& worldTransform
   ) const
@@ -964,7 +964,7 @@ namespace moho
     const CAniActor& actor
   ) noexcept
   {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     (void)actor;
     return gKeepClientPoseHandles;
 #else

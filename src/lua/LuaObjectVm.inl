@@ -196,7 +196,7 @@ void luaF_freeproto(
 }
 
 /**
- * Orders two Lua strings by locale. They may contain embedded NULs, so a single strcoll is not enough: when the
+ * Orders two Lua strings by their bytes. They may contain embedded NULs, so a single strcmp is not enough: when the
  * compared runs tie, whichever string ends at that NUL sorts first, and if neither does the comparison resumes past it.
  */
 static int luaV_strcmp(
@@ -210,16 +210,7 @@ static int luaV_strcmp(
   size_t rightRemaining = rs->len;
 
   for (;;) {
-    // GUARDED(sim-parity): scripts compare texts by the C locale.
-    // - **Place:**
-    //   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#order-of-two-texts
-    // - **Differs:** strcoll follows the locale of the process, and each system has its own. Nothing in src sets one,
-    //   but a script could with os.setlocale.
-    // - **Right:** the order of the bytes, as in the C locale.
-    // - **Use:** the locale in which every program starts.
-    // - **Never:** setlocale, in the engine or in a script.
-    // - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
-    const int ordering = std::strcoll(left, right);
+    const int ordering = std::strcmp(left, right);
     if (ordering != 0) {
       return ordering;
     }
@@ -606,8 +597,8 @@ int luaV_tostring(
   }
 
   char rendered[32];
-  // Plan WPL.17: the Windows CRT's NaN text (LuaNumberText.h).
-  (void)lua::FormatNumberLikeWindowsCrt(rendered, sizeof(rendered), "%.14g", static_cast<double>(object->value.n));
+  // The NaN text of Windows (platform/NumberText.h).
+  (void)platform::WriteNumber(rendered, sizeof(rendered), "%.14g", static_cast<double>(object->value.n));
 
   TString* const interned = luaS_newlstr(state, rendered, std::strlen(rendered));
   object->value.p = interned;
@@ -1996,8 +1987,7 @@ int luaO_str2d(
 )
 {
   char* end = nullptr;
-  // Plan WPL.17: the Windows CRT's NaN spellings (LuaNumberText.h).
-  const float value = static_cast<float>(lua::ParseNumberLikeWindowsCrt(s, &end));
+  const float value = static_cast<float>(platform::ReadNumber(s, &end));
   if (end == s) {
     return 0; // nothing converted
   }
@@ -2437,6 +2427,7 @@ static size_t luaC_separateudata(
 extern "C++" namespace gc_update
 {
   void AskAhead(const global_State* g, std::size_t index) noexcept; // LuaGcUpdate.inl
+  bool FinalizeSets(lua_State * state);
 }
 
 /**
@@ -2448,6 +2439,10 @@ static void luaC_callGCTM(
 )
 {
   constexpr lu_byte kClearFinaliserBits = 0xFC;
+
+  if (gc_update::FinalizeSets(state)) { // Added in our engine implementation: lua_GcSetFinalizers
+    return;
+  }
 
   global_State* const globalState = state->l_G;
   const lu_byte savedAllowHook = globalState->allowhook;

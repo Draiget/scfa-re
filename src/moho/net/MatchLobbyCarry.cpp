@@ -26,6 +26,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/script/CScriptEvent.h"
 #include "scfa/core/utils/Logging.h"
+#include "platform/NumberText.h"
 #if SCFA_SERVER_MODE
 #include "remote/client/ServerConnect.h"
 #endif
@@ -82,7 +83,7 @@ namespace moho
       if (owner.IsNumber()) {
         return static_cast<std::int32_t>(owner.GetNumber());
       }
-      return owner.IsString() ? std::atoi(owner.GetString()) : 0;
+      return owner.IsString() ? platform::ReadInt(owner.GetString()) : 0;
     }
 
     /** The human players of a lobby's game config; `observers` says whether it has any observer. */

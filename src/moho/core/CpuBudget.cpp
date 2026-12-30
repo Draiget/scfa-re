@@ -11,7 +11,7 @@
 
 #include "moho/misc/StartupHelpers.h"
 #include "platform/PlatformDefines.h"
-#if SCFA_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX // system/threads-and-programs#urgency-of-a-thread
 #include "platform/posix/SystemPosix.h"
 #endif
 
@@ -21,7 +21,7 @@ namespace moho
   {
     [[nodiscard]] unsigned int ReadProcessCpus() noexcept
     {
-#if SCFA_PLATFORM_POSIX
+#if SCFA_PLATFORM_POSIX // system/threads-and-programs#urgency-of-a-thread
       // The affinity mask holds CPUs 0-63 only, a Linux process can have more.
       if (const unsigned int count = platform::posix::ProcessCpuCount(); count != 0) {
         return count;

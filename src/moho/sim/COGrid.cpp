@@ -451,7 +451,7 @@ namespace moho
     std::memset(mPropBuckets, 0, bucketBytes);
     std::memset(mEntityBuckets, 0, bucketBytes);
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_GatherOccupiedCells
     for (std::vector<std::uint64_t>& bits : mOccupiedBits) {
       bits.assign((bucketCount + 63u) / 64u, 0u);
     }
@@ -459,7 +459,7 @@ namespace moho
 #endif
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_GatherOccupiedCells
   int EntityOccupationManager::OccupiedFamily(
     const EntityCollisionCellNode* const* const bucketHeads
   ) const noexcept
@@ -754,7 +754,7 @@ namespace moho
         }
       }
     }
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT        // sim_GatherOccupiedCells
     RebuildOccupiedBits(); // every bucket was cleared and relinked above
     RebuildUnitArmyBits();
 #endif

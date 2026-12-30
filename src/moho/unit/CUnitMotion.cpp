@@ -4070,7 +4070,7 @@ namespace moho
     }
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_MotionSleep
   /**
    * Every input MotionTick's default land/water path reads, as a guard; the number returned names the first that fails
    * (design: tmp/claude/sim2/motion-sleep/design.md).

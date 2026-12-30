@@ -83,6 +83,7 @@ namespace moho
     archive->Read(scfa::RTypeOf<moho::math::Vector3f>(), &mJamOffset, ownerRef);
     LoadReconBlipConstData(archive, mUnitConstDat);
     archive->Read(scfa::RTypeOf<moho::SSTIUnitVariableData>(), &mUnitVarDat, ownerRef);
+// GUARDED(sim-parity): equal results, shown by ReconRecords.HoldTheRecordsOfTheVector.
 #if SCFA_ARCH_64BIT
     {
       fa::vector<moho::SPerArmyReconInfo> records;
@@ -110,6 +111,7 @@ namespace moho
     archive->Write(scfa::RTypeOf<moho::math::Vector3f>(), &mJamOffset, ownerRef);
     SaveReconBlipConstData(archive, mUnitConstDat);
     archive->Write(scfa::RTypeOf<moho::SSTIUnitVariableData>(), &mUnitVarDat, ownerRef);
+// GUARDED(sim-parity): equal results, shown by ReconRecords.HoldTheRecordsOfTheVector.
 #if SCFA_ARCH_64BIT
     {
       const fa::vector<moho::SPerArmyReconInfo> records = mReconDat.ToVector();

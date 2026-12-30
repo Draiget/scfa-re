@@ -23,6 +23,7 @@
 #include "moho/net/LaunchInfoBuilder.h"
 #include "moho/sim/SSTICommandSource.h"
 #include "moho/sim/WldSessionInfo.h"
+#include "platform/NumberText.h"
 
 // Added in our engine implementation, server mode: see ReplayLaunchCheck.h.
 
@@ -183,7 +184,7 @@ namespace scfa::headless
         }
         if (option["Human"].GetBoolean()) {
           const char* const ownerText = option["OwnerID"].GetString();
-          const std::int32_t owner = std::atoi(ownerText != nullptr ? ownerText : "");
+          const std::int32_t owner = platform::ReadInt(ownerText != nullptr ? ownerText : "");
           for (const std::uint32_t source : Sources(recorded.mArmyLaunchInfo[army].mUnitSources)) {
             sourceOwner.emplace(source, owner);
           }

@@ -1242,7 +1242,7 @@ void moho::ApplyAlliedBlipUnitOverrides(
   }
 }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SyncUnitDelta
 bool moho::UpdateAlliedBlipDeltaSync(
   const std::optional<SAlliedBlipOverrides>& allied,
   SAllyDeltaSyncState& state,

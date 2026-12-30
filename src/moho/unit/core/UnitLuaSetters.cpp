@@ -6,6 +6,7 @@
 #include "moho/ai/CAiSteeringImpl.h"
 #include "moho/entity/EntityDb.h"
 #include "moho/sim/SimSharedField.h"
+#include "platform/NumberText.h"
 
 namespace
 {
@@ -190,7 +191,7 @@ namespace
     }
 
     char* end = nullptr;
-    const long value = std::strtol(lexical, &end, 10);
+    const int value = platform::ReadInt(lexical, &end);
     if (end != lexical && end != nullptr && *end == '\0' && value >= 0 && value <= 2) {
       outFireState = static_cast<std::int32_t>(value);
       return true;

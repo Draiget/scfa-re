@@ -6,6 +6,17 @@
 
 #include "platform/PlatformDefines.h"
 
+/**
+ * GUARDED(platform): all of this file: the threads of the frame and of the simulation come first.
+ * - **Place:**
+ * https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/threads-and-programs.md#urgency-of-a-thread
+ * - **Differs:** Windows has priorities and groups of processors, Linux and Android a nice value and a set of
+ * processors, macOS classes of work.
+ * - **Right:** the frame and the simulation run first, and no result follows from it.
+ * - **Use:** moho::PlaceCurrentThread and moho::PlaceNetworkThread.
+ * - **Never:** SetThreadPriority, nice or an affinity in the code of a thread.
+ * - **Test:** ThreadWork.EachWorkHasItsUrgency, ThreadWork.TheSchedulerPutsFrameAndSimFirstAndLiftsAWaitedForLoader
+ */
 namespace moho
 {
   /**

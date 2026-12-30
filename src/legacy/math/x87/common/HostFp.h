@@ -28,7 +28,7 @@ namespace fa::x87::detail
    * (Android's does not below the normal range). Only the fast paths use Fma(), and they are then not
    * taken. The x86-64 baseline has none; ARM64 always does.
    */
-#if defined(__ARM_FEATURE_FMA) || defined(__FMA__)
+#if defined(__ARM_FEATURE_FMA) || defined(__FMA__) // math/rounding#x87-in-software
   inline constexpr bool kHardwareFma = true;
 #else
   inline constexpr bool kHardwareFma = false;

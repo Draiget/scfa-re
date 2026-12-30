@@ -21,6 +21,8 @@ on:
       - "src/legacy/**"
       - "src/lua/**"
       - "src/moho/math/**"
+      - "src/moho/animation/**"
+      - "src/moho/sim/STIMap.*"
       - "src/scfa/gal/backends/vulkan/**"
       - "tests/containers/**"
       - "tests/core/**"

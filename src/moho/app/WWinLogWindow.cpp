@@ -8,6 +8,7 @@
 #include <cmath>
 #include <ctime>
 #include <filesystem>
+#include <optional>
 #include <format>
 #include <fstream>
 #include <iterator>
@@ -20,6 +21,7 @@
 #include "imgui.h"
 #include "moho/app/WindowPlace.h"
 #include "moho/ui/UiRuntimeTypes.h"
+#include "platform/LocalTime.h"
 #include "platform/Window.h"
 #include "update/Utf8Path.h"
 
@@ -120,21 +122,14 @@ namespace
 
   [[nodiscard]] moho::LogTimestamp CurrentLocalTimestamp() noexcept
   {
-    const std::time_t now = std::time(nullptr);
-    std::tm localTm{};
-#if SCFA_PLATFORM_WINDOWS
-    if (localtime_s(&localTm, &now) != 0) {
+    const std::optional<std::tm> local = platform::LocalTime(std::time(nullptr));
+    if (!local) {
       return {};
     }
-#else
-    if (localtime_r(&now, &localTm) == nullptr) {
-      return {};
-    }
-#endif
     return moho::LogTimestamp{
-      static_cast<std::uint8_t>(localTm.tm_hour),
-      static_cast<std::uint8_t>(localTm.tm_min),
-      static_cast<std::uint8_t>(localTm.tm_sec),
+      static_cast<std::uint8_t>(local->tm_hour),
+      static_cast<std::uint8_t>(local->tm_min),
+      static_cast<std::uint8_t>(local->tm_sec),
       true,
     };
   }

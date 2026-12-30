@@ -1262,7 +1262,7 @@ void UserUnit::UpdateUnitData(
   FinishUnitDataLinks();
 }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SyncUnitDelta
 void UserUnit::UpdateUnitHotData(
   const SSTIUnitHotData& payload,
   const std::uint32_t intelStateFlags

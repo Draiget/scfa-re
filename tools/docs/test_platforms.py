@@ -128,6 +128,57 @@ class Branches(unittest.TestCase):
         for name in ("src/moho/task/Window.cpp", "src/moho/task/Bar.h", "src/platform/Any.cpp", "src/server/Room.cpp"):
             self.assertEqual(self.found(**{name: branch}), [], name)
 
+    def test_a_raw_form_is_refused_in_the_simulation_alone(self):
+        for line, word in (
+            ("  const int cap = std::atoi(text);", "atoi"),
+            ("  return static_cast<float>(::atof (text));", "atof"),
+            ('  if (::sscanf_s(text, "%f", &value) == 1) {', "sscanf_s"),
+            ("  std::setlocale(LC_ALL, name);", "setlocale"),
+            ("  const unsigned long pid = std::strtoul(text, nullptr, 10);", "strtoul"),
+        ):
+            code = "int a;\n%s\n" % line
+            (fault,) = platforms.problems(tree(more=code))
+            self.assertIn("src/moho/unit/B.cpp:2: `%s` gives another result" % word, fault)
+            self.assertIn("docs/platforms/data/text-and-numbers.md", fault)
+            self.assertEqual(platforms.problems(tree(**{"src/moho/render/Window.cpp": code})), [])
+
+    def test_the_simulation_asks_for_no_window_and_no_key(self):
+        for word in ("SDL_GetWindowSize", "GetAsyncKeyState", "GetCursorPos", "GetSystemMetrics"):
+            code = "int a = %s(b);\n" % word
+            (fault,) = platforms.problems(tree(more=code))
+            self.assertIn("src/moho/unit/B.cpp:1: `%s`" % word, fault)
+            self.assertIn("docs/platforms/system/window-and-input.md", fault)
+            self.assertEqual(platforms.problems(tree(**{"src/moho/render/Window.cpp": code})), [])
+
+    def test_what_only_looks_like_a_raw_form_stays(self):
+        code = (
+            "// atoi(text) has a long\n/**\n * strtod(text, end) of Windows\n */\n"
+            "int a = 1; // as atoi(text)\nauto b = std::strtoll(text, &end, 10);\nint c = platform::ReadInt(text);\n"
+            "list.atoi(text);\nMyatoi(text);\nint atoi = 1;\n"
+        )
+        self.assertEqual(platforms.problems(tree(more=code)), [])
+
+    def test_a_file_that_may_have_it_has_it(self):
+        name = "src/lua/LuaObjectIoLib.inl"
+        self.assertEqual(platforms.problems(tree(**{name: 'std::fscanf(file, "%lf", &value);\n'})), [])
+        (fault,) = platforms.problems(tree(**{name: "int a;\n"}))
+        self.assertIn("Take it out of RAW", fault)
+        (fault,) = platforms.problems(
+            tree(**{name: 'std::fscanf(file, "%lf", &value);\nstd::setlocale(LC_ALL, name);\n'})
+        )
+        self.assertIn(":2: `setlocale`", fault)
+
+    def test_random_numbers_of_the_system_are_refused(self):
+        for line in ("int a = std::rand();\n", "srand(7);\n"):
+            (fault,) = platforms.problems(tree(**{"src/moho/sim/A.cpp": line}))
+            self.assertIn("CRandomStream", fault)
+        self.assertEqual(platforms.problems(tree(**{"src/moho/sim/A.cpp": "int a = Brand(1) + math_rand(2);\n"})), [])
+
+    def test_what_reads_the_same_texts_is_looked_at_too(self):
+        for name in ("src/moho/net/Lobby.cpp", "src/scfa/core/reflection/Types.cpp"):
+            (fault,) = platforms.problems(tree(**{name: "int uid = std::atoi(text);\n"}))
+            self.assertIn(name + ":1: `atoi`", fault)
+
     def test_one_more_in_a_file_that_has_some_is_refused(self):
         (text,) = self.found(sim="#if SCFA_ARCH_X64\n#elif SCFA_ARCH_ARM64\n#endif\n#if SCFA_PLATFORM_LINUX\n#endif\n")
         self.assertIn("3 branches", text)
@@ -137,6 +188,73 @@ class Branches(unittest.TestCase):
         for mark in (PLACE, "equal results, shown by Sign.FastIsEqual"):
             self.assertEqual(self.found(more="// GUARDED(sim-parity): " + mark + "\n" + branch), [])
         self.assertEqual(len(self.found(more="// GUARDED(speed): fast.\n" + branch)), 1)
+
+    def test_the_address_behind_an_if_is_a_mark(self):
+        branch = "#if SCFA_PLATFORM_WINDOWS // %s\nint a;\n#endif\n"
+        taking_part = tree(more=branch % "math/nan-and-zero#minus")
+        self.assertEqual(platforms.problems(taking_part), [])
+        page = platforms.pages(taking_part)[platforms.FOLDER + "math/nan-and-zero.md"]
+        self.assertIn("[`B.cpp`]", page)
+        self.assertIn("no mark owns", " ".join(platforms.problems(tree(more=branch % "math/nan-and-zero#plus"))))
+
+    def test_one_mark_can_stand_for_a_whole_file(self):
+        mark = "// GUARDED(sim-parity): all of this file:\n// %s\n" % PLACE
+        branches = "#if SCFA_ARCH_X86\nint a;\n#endif\n"
+        self.assertEqual(platforms.problems(tree(more=branches + mark + branches)), [])
+        self.assertNotEqual(platforms.problems(tree(more=branches + mark.replace("minus", "plus") + branches)), [])
+
+    def test_a_branch_that_computes_nothing_needs_no_mark(self):
+        for inside in (
+            "#include <a.h>\n\n#pragma warning(push) // why",
+            "/**\n * Why.\n */\nstatic_assert(\n  sizeof(A) == 8,\n  \"why\"\n);",
+            "#include <a.h>\n#else\n#if B\n#include <b.h>\n#endif",
+        ):
+            self.assertEqual(platforms.unmarked("#if SCFA_ARCH_X86\n%s\n#endif\nint a;\n" % inside, []), [], inside)
+        for inside in (
+            "#include <a.h>\nint a;",
+            "#include <a.h>\n#else\nint a;",
+            "#define NAME 1",
+            "static_assert(true);\nint a;",
+            "*place = 1;",
+            "/* why */ int a;",
+        ):
+            self.assertEqual(platforms.unmarked("#if SCFA_ARCH_X86\n%s\n#endif\n" % inside, []), [1], inside)
+
+    def test_a_faster_path_that_names_its_switch_needs_no_mark(self):
+        defined = """TConVar<bool> gVariable(
+  "sim_Fast",
+  "Skips what " "is known.",
+  &sim_Fast
+);
+TConVar<bool> gOther("ui_Fast", "Draws.", &ui_Fast);
+"""
+        self.assertEqual(platforms.switches({"src/a.cpp": defined}), {"sim_Fast": "Skips what is known."})
+
+        def left(text):
+            return platforms.counted(tree(more=text, **{"src/a.cpp": defined}), {})[platforms.BRANCHES].get(
+                "src/moho/unit/B.cpp"
+            )
+
+        self.assertIsNone(left("#if SCFA_ARCH_64BIT // sim_Fast\nint a;\n#endif\n"))
+        self.assertIsNone(left("#if INTPTR_MAX == INT32_MAX\nint a;\n// sim_Fast: why\n#endif\n"))
+        self.assertEqual(left("#if SCFA_ARCH_64BIT // sim_Slow\nint a;\n#endif\n"), [1])
+        self.assertEqual(left("#if SCFA_ARCH_64BIT // ui_Fast\nint a;\n#endif\n"), [1])
+        self.assertEqual(left("#if SCFA_PLATFORM_WINDOWS // sim_Fast\nint a;\n#endif\n"), [1])
+        self.assertEqual(left("#if SCFA_ARCH_64BIT\nint a;\n#else\nint sim_Fast;\n#endif\n"), [1])
+        self.assertEqual(left("#if SCFA_ARCH_64BIT\nint a;\n%sint sim_Fast;\n#endif\n" % ("\n" * 9)), [1])
+
+    def test_the_page_of_the_faster_paths_has_each_switch_with_its_tests(self):
+        texts = tree(
+            more="#if SCFA_ARCH_64BIT // sim_Fast\nint a;\n#endif\n#if SCFA_ARCH_64BIT // sim_Quick\nint b;\n#endif\n",
+            **{
+                "src/a.cpp": 'TConVar<bool> a("sim_Fast", "", &a);\nTConVar<int> b("sim_Quick", "", &b);\n',
+                "tests/fast/FastTests.cpp": "moho::sim_Fast = false;",
+            },
+        )
+        page = platforms.pages(texts)[platforms.FASTER]
+        self.assertIn("2 switches, 1 of them named by a test.", page)
+        self.assertRegex(page, r"\| `sim_Fast` \| \[`B\.cpp`\]\([^)]*\) 1 \| \[`FastTests\.cpp`\]")
+        self.assertRegex(page, r"\| `sim_Quick` \| \[`B\.cpp`\]\([^)]*\) 1 \| games only \|")
 
     def test_a_mark_stands_for_what_begins_behind_it_and_no_more(self):
         mark, branch = "// GUARDED(sim-parity): " + PLACE + "\n", "#if SCFA_ARCH_X64\n#endif\n"
@@ -187,6 +305,68 @@ class Branches(unittest.TestCase):
         self.assertEqual(platforms.raised(before, before.get), [])
         self.assertEqual(platforms.raised(tree(), {}.get), [])
 
+    def test_a_new_raw_form_needs_a_mark(self):
+        clock = "auto now = std::chrono::steady_clock::now();\n"
+        place = platforms.ADDRESS + "system/time.md#minus"
+        kind = "system/time"
+        # Without a count of its kind each file has what it has; the commit before then says what is new.
+        first = tree(sim=clock)
+        self.assertEqual(platforms.problems(first), [])
+        self.assertEqual(json.loads(platforms.pages(first)[platforms.COUNTS])["raw"][kind], {"src/moho/sim/A.cpp": 1})
+        known = {platforms.COUNTS: json.dumps({"branches": {}, "raw": {kind: {"src/moho/sim/A.cpp": 1}}})}
+        (text,) = platforms.problems(tree(sim=clock + clock, **known))
+        self.assertIn("src/moho/sim/A.cpp: 2 raw forms of system/time have no mark, and 1 are known. Lines 1, 2.", text)
+        self.assertIn("Write the number of the tick, or give the new one a mark", text)
+        for good in ("// " + clock, "// GUARDED(sim-parity): " + place + "\n" + clock, "f(); // steady_clock\n"):
+            self.assertEqual(platforms.counted(tree(sim=clock + good, **known), {})["math/simd"], {})
+            texts = tree(sim=clock + good, **known)
+            found = platforms.counted(texts, platforms.owners(texts))[kind]
+            self.assertEqual(found, {"src/moho/sim/A.cpp": [1]}, good)
+        other = tree(sim=clock + "// GUARDED(sim-parity): " + PLACE + "\n" + clock, **known)
+        self.assertEqual(len(platforms.counted(other, platforms.owners(other))[kind]["src/moho/sim/A.cpp"]), 2)
+
+    def test_a_raised_count_of_a_raw_form_is_found_in_the_commit_before(self):
+        clock = "auto now = std::chrono::steady_clock::now();\n"
+        before, after = tree(sim=clock), tree(sim=clock + clock)
+        (text,) = platforms.raised(after, before.get)
+        self.assertIn("2 raw forms of system/time have no mark, and the commit before has 1", text)
+        self.assertEqual(platforms.raised(before, before.get), [])
+
+    def test_the_programs_around_the_simulation_are_counted_for_their_texts(self):
+        line = "const int uid = std::atoi(text.c_str());\n"
+        texts = tree(sim=line, **{"src/server/S.cpp": line + "platform::ReadInt(text);\n", "src/editor/E.cpp": line})
+        self.assertEqual(platforms.counted(texts, {})["data/text-and-numbers"], {"src/server/S.cpp": [1]})
+        self.assertIn("src/moho/sim/A.cpp:1: `atoi`", platforms.raw_forms(texts)[0])
+        time = tree(**{"src/server/S.cpp": "auto now = std::chrono::steady_clock::now();\n"})
+        self.assertEqual(platforms.counted(time, {})["system/time"], {})
+
+    def test_each_raw_form_that_is_counted(self):
+        for kind, line in (
+            ("data/types-and-layout", "long count = 1;"),
+            ("data/types-and-layout", "auto a = static_cast<unsigned long>(b);"),
+            ("math/conversions", "int a = static_cast<int>(std::floor(b));"),
+            ("math/conversions", "a = static_cast<std::int32_t>(std::ceil(b * 0.5f));"),
+            ("math/simd", "a = _mm_add_ps(a, b);"),
+            ("system/network", "const int fd = ::socket(AF_INET, SOCK_DGRAM, 0);"),
+            ("system/network", "WSARecvFrom(a, &b, 1, &c, &d, e, f, g, nullptr);"),
+            ("math/simd", "a = vaddq_f32(a, b);"),
+            ("math/simd", "a = vld1q_f32(p);"),
+            ("math/math-library", "std::random_device device;"),
+            ("math/math-library", "std::uniform_int_distribution<int> any(1, 6);"),
+            ("order/containers-and-sorting", "std::sort(a.begin(), a.end());"),
+            ("order/containers-and-sorting", "std::nth_element(a, b, c);"),
+            ("system/files-and-paths", "for (auto& f : std::filesystem::directory_iterator(p))"),
+            ("system/files-and-paths", "FindFirstFileW(a, &b);"),
+            ("system/time", "const auto t = GetTickCount64();"),
+            ("system/time", "t = std::time(nullptr);"),
+            ("system/time", "scfa::time::Timer timer;"),
+            (None, "long long a; unsigned long long b; long double c; bool long_ago; round(a);"),
+            (None, "int a = fa::FloorToIntX87(b); int c = static_cast<int>(d); link.socket(); mSocket(a);"),
+            (None, "std::stable_sort(a, b); fa::sort(a, b); value_f32 = visit_all(s32);"),
+        ):
+            found = platforms.counted(tree(sim=line + "\n"), {})
+            self.assertEqual([name for name in platforms.COUNTED if found[name]], [kind] if kind else [], line)
+
     def test_a_file_that_moved_keeps_its_count(self):
         texts = tree(**{"src/moho/unit/A.cpp": tree()["src/moho/sim/A.cpp"]})
         del texts["src/moho/sim/A.cpp"]
@@ -227,6 +407,12 @@ class Pages(unittest.TestCase):
             "on macOS ARM64; `Lost.IsNowhere` on no system |",
             page,
         )
+
+    def test_a_filter_leaves_a_test_out(self):
+        for chosen, runs in (("Other.*:Sign.Minus*", True), ("Other.*", False)):
+            android = "run: bin/scfa_sign_tests --gtest_filter='%s'\n" % chosen
+            tests = platforms.Tests(tree(**{".github/workflows/android-sim.yml": android}))
+            self.assertEqual("ARM64 with Android's C library" in tests.systems("Sign.MinusKeepsIt"), runs)
 
     def test_code_in_a_comment_is_shown_as_it_stands(self):
         page = self.page()

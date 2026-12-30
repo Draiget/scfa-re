@@ -36,7 +36,7 @@ namespace scfa
  * - **Right:** the 32-bit sizes.
  * - **Use:** the luaM_ functions, with both sizes.
  * - **Never:** an allocation of the scripts that is counted by its real size.
- * - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
+ * - **Test:** LuaGc.MemoryIsCountedInTheSizesOf32Bits
  */
 namespace lua
 {

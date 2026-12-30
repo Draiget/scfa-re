@@ -46,7 +46,7 @@ namespace moho
     &sim_SyncWalkCheck
   );
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SyncWalkChunks
   namespace
   {
     constexpr std::size_t kGrain = 64u;

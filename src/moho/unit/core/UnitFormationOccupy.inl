@@ -22,7 +22,7 @@ moho::math::Vector3f Unit::GetFormationVector() const
   }
 
   const auto* const formationLayer = static_cast<const CAiFormationInstance*>(mInfoCache.mFormationLayer);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
   if (!mInfoCache.FormationIsAlive()) {
     return result;
   }
@@ -84,7 +84,7 @@ void Unit::UpdateInfoCache()
   if (formation != nullptr && formation->CommandIsForm() && formation->Contains(this, false)) {
     offsetInfo = formation->GetOffsetInfo(this);
     mInfoCache.mFormationLayer = static_cast<CFormationInstance*>(formation);
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     mInfoCache.mFormationNumber = SimBlockLane::NumberOf(formation);
 #endif
     mInfoCache.mFormationPriorityOrder = formation->GetPriority(this, offsetInfo);
@@ -102,7 +102,7 @@ void Unit::UpdateInfoCache()
     // Layer = null, priority = 1, lead link cleared, heading = own position,
     // distance = 0, flag = false.
     mInfoCache.mFormationLayer = nullptr;
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     mInfoCache.mFormationNumber = 0u;
 #endif
     mInfoCache.mFormationPriorityOrder = 1;
