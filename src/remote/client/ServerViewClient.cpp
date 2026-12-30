@@ -7,6 +7,7 @@
 #include <cstring>
 #include <deque>
 #include <mutex>
+#include <system_error>
 #include <thread>
 #include <utility>
 
@@ -16,6 +17,7 @@
 #include "moho/render/CDecalTypes.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/sim/SimWorkerPool.h"
 #include "remote/ContentTables.h"
 #include "remote/ViewLanes.h"
 #include "remote/net/Datagram.h"
@@ -24,6 +26,7 @@
 #include "remote/wire/BitStream.h"
 #include "platform/NanSign.h"
 #include "scfa/core/profiling/Profiler.h"
+#include "scfa/core/utils/Logging.h"
 
 // Added in our engine implementation, server mode: see ServerViewClient.h.
 
@@ -286,10 +289,13 @@ namespace scfa::remote::client
     const std::span<const std::uint8_t> team
   )
   {
+    if (mDecoderRefused) {
+      return; // `Apply` decodes the view
+    }
     if (!mDecoder) {
-      mDecoder = std::make_unique<SAsyncDecoder>();
-      SAsyncDecoder* const decoder = mDecoder.get();
-      decoder->thread = std::thread([this, decoder] {
+      auto started = std::make_unique<SAsyncDecoder>();
+      SAsyncDecoder* const decoder = started.get();
+      const auto decode = [this, decoder] {
         SCFA_PROFILE_SET_THREAD_NAME("ViewDecode");
         moho::PlaceNetworkThread();
         for (;;) {
@@ -324,7 +330,16 @@ namespace scfa::remote::client
           }
           decoder->resultReady.notify_one();
         }
-      });
+      };
+      try {
+        moho::CheckWorkerStartLimit(0u);
+        decoder->thread = std::thread(decode);
+      } catch (const std::system_error& error) {
+        scfa::Warnf("server views: no thread to decode them (%s); the main thread does it", error.what());
+        mDecoderRefused = true;
+        return;
+      }
+      mDecoder = std::move(started);
     }
     SAsyncDecoder::SJob job;
     job.beat = beat;

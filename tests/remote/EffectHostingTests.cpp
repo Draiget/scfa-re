@@ -37,6 +37,7 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/RRuleGameRules.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/sim/SimWorkerPool.h"
 #include "remote/client/EffectHosting.h"
 #include "remote/client/ServerViewClient.h"
 #include "remote/client/SyncRebuilder.h"
@@ -2352,6 +2353,47 @@ TEST(
   EXPECT_TRUE(views.Apply(view4, packet4));
 
   views.StopDecoder();
+}
+
+TEST(
+  ServerViewClient,
+  DecodesTheViewsItselfWhenTheSystemGivesNoThread
+)
+{
+  using scfa::remote::wire::BitWriter;
+  using scfa::remote::wire::SViewFrame;
+
+  CStubRules rules;
+  scfa::remote::client::SServerGameInfo info;
+  info.mapSizeX = 1024.0f;
+  info.mapSizeZ = 1024.0f;
+  scfa::remote::client::CServerViewClient views(rules, info);
+  scfa::remote::wire::SFrameCodec codec;
+  codec.position = scfa::remote::wire::SPositionQuantizer::ForMap(info.mapSizeX, info.mapSizeZ);
+
+  SViewFrame frame;
+  frame.entities.emplace_back().id = 0x00500001u;
+  SViewFrame shown;
+  for (std::uint32_t beat = 1; beat <= 3; ++beat) {
+    frame.frameId = beat;
+    frame.beat = beat;
+    BitWriter writer;
+    ASSERT_TRUE(scfa::remote::wire::EncodeFrame(frame, beat > 1 ? &shown : nullptr, codec, writer));
+    shown = frame;
+
+    // Refused at the first view only: with threads to be had again, a decoder would know none of the frames before.
+    moho::sim_WorkerStartLimit = beat == 1 ? 0 : -1;
+    views.QueueDecode(beat, writer.Bytes(), {});
+    moho::sim_WorkerStartLimit = -1;
+    EXPECT_FALSE(views.DecodesAhead());
+    EXPECT_TRUE(views.IsDecodeReady(beat));
+
+    scfa::remote::client::SViewMessage view;
+    view.beat = beat;
+    view.own = writer.Bytes();
+    moho::SSyncData packet;
+    EXPECT_TRUE(views.Apply(view, packet)) << "beat " << beat;
+  }
 }
 
 TEST(

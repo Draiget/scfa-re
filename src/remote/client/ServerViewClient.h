@@ -161,6 +161,12 @@ namespace scfa::remote::client
      */
     [[nodiscard]] bool IsDecodeReady(std::uint32_t beat) const noexcept;
 
+    /** False when the system refused the decode thread: `Apply` decodes each view itself then. */
+    [[nodiscard]] bool DecodesAhead() const noexcept
+    {
+      return mDecoder != nullptr;
+    }
+
     /** Joins the background decode thread if running. */
     void StopDecoder() noexcept;
     /**
@@ -298,6 +304,7 @@ namespace scfa::remote::client
     std::vector<std::pair<std::uint32_t, moho::HSound*>> mStoppedLoops; // freed some beats after their stop
     struct SAsyncDecoder;
     std::unique_ptr<SAsyncDecoder> mDecoder;
+    bool mDecoderRefused = false;         // the system gave no thread for it: not asked for again
     std::uint64_t mAsyncBlipsLeftOut = 0; // cached from the decode thread on the main thread
   };
 } // namespace scfa::remote::client
