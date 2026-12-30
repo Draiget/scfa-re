@@ -21,6 +21,8 @@
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/particles/ParticleLowRes.h"
+#include "moho/particles/MovementDust.h"
+#include "moho/particles/MovementDustProfile.h"
 #include "legacy/containers/AutoPtr.h"
 #include "scfa/gal/EffectVariable.hpp"
 #include "moho/misc/ID3DDeviceResources.h"
@@ -573,18 +575,18 @@ namespace moho
     if (mAvailableParticleBuffers.empty()) {
       // Init chose the pool size. A later console change must not grow the original 400-buffer pool.
       const auto count = mParticleBuffers.size();
-      if (count < kLargePooledParticleBufferCount || count >= kMaxPooledParticleBufferCount) {
-        return nullptr;
+      if (count >= kLargePooledParticleBufferCount && count < kMaxPooledParticleBufferCount) {
+        try {
+          auto buffer = mParticleBuffers.back()->MakeSibling();
+          mParticleBuffers.push_back(buffer.get());
+          return buffer.release();
+        } catch (const std::bad_alloc&) {
+          // A cosmetic work item can still give up its buffer.
+        }
       }
-
-      try {
-        auto buffer = mParticleBuffers.back()->MakeSibling();
-        mParticleBuffers.push_back(buffer.get());
-        return buffer.release();
-      } catch (const std::bad_alloc&) {
-        // Keep the existing overflow path: discard only the outstanding tail of this bucket.
+      // Prioritise ordinary effects even if the shortage occurs between dust updates.
+      if (!movementdust::FreeDustBuffers() || mAvailableParticleBuffers.empty())
         return nullptr;
-      }
     }
 
     // Changed in our engine implementation: the buffer released last. A buffer makes its GPU buffers on first use
@@ -775,9 +777,7 @@ namespace moho
     const SParticleBuffer& batch
   )
   {
-    for (const SWorldParticle& particle : batch.mParticles) {
-      AddWorldParticle(particle, nullptr);
-    }
+    movementdust::Submit(*this, batch, 0, batch.mParticles.size());
 
     for (const SWorldTrail& trail : batch.mTrails) {
       AddTrail(trail, nullptr);
@@ -799,9 +799,7 @@ namespace moho
       AddParticles(*batch);
       return;
     }
-    for (std::size_t index = 0; index < limit; ++index) {
-      AddWorldParticle(batch->mParticles[index], nullptr);
-    }
+    movementdust::Submit(*this, *batch, 0, limit);
     for (const SWorldTrail& trail : batch->mTrails) {
       AddTrail(trail, nullptr);
     }
@@ -821,6 +819,35 @@ namespace moho
     if (mBeatsSincePause <= 5) {
       Init();
       AddPackedGroups(packed);
+      // Each bucket received one run for this beat. Preserve the worker's
+      // immutable copy (also read by lights) and any earlier runs in the bucket.
+      // Only mixed runs need a new array of instances.
+      const auto hidden = movementdust::ReplacedIndices(batch);
+      if (!hidden.empty()) {
+        std::unordered_map<SParticleRenderBucket*, std::vector<std::uint32_t>> omit;
+        std::vector<SParticleRenderBucket*> buckets(packed->groups.size());
+        for (const auto index : hidden) {
+          const auto group = packed->groupOf[index];
+          auto*& bucket = buckets[group];
+          if (!bucket)
+            bucket = &BucketOf(packed->groups[group].like);
+          omit[bucket].push_back(index);
+        }
+        for (const auto& [bucket, skip] : omit) {
+          auto& run = bucket->pendingRuns.back();
+          if (run.count == skip.size()) {
+            bucket->pendingRuns.pop_back();
+            continue;
+          }
+          auto kept = std::make_shared<PackedParticles>();
+          kept->instances.reserve(run.count - skip.size());
+          const auto order = std::span(run.packed->order).subspan(run.first, run.count);
+          movementdust::KeepPackedParticles(order, skip, [&](std::size_t i) {
+            kept->instances.push_back(run.packed->instances[run.first + i]);
+          });
+          run = {.packed = std::move(kept), .first = 0U, .count = run.count - static_cast<std::uint32_t>(skip.size())};
+        }
+      }
     }
     for (const SWorldTrail& trail : batch.mTrails) {
       AddTrail(trail, nullptr);
@@ -869,9 +896,7 @@ namespace moho
     const fa::vector<SWorldParticle>& particles = sWaitingParticles.batch->mParticles;
     const std::size_t left = particles.size() - sWaitingParticles.next;
     const std::size_t end = sWaitingParticles.next + (all ? left : std::min(left, sWaitingParticles.share));
-    for (std::size_t index = sWaitingParticles.next; index < end; ++index) {
-      AddWorldParticle(particles[index], nullptr);
-    }
+    movementdust::Submit(*this, *sWaitingParticles.batch, sWaitingParticles.next, end);
     sWaitingParticles.next = end;
     if (end == particles.size()) {
       sWaitingParticles = {};
@@ -977,6 +1002,13 @@ namespace moho
           renderBucket(*bucket);
         }
       }
+    }
+    if (renderAboveSurface && camera && !suppressTLight) {
+      const auto held = mParticleBuffers.size();
+      const auto limit =
+        held < kLargePooledParticleBufferCount ? held : static_cast<std::size_t>(kMaxPooledParticleBufferCount);
+      const auto headroom = mAvailableParticleBuffers.size() + (limit - held);
+      movementdust::Draw(*camera, tick, headroom, limit);
     }
     if (particlePass) {
       moho::particlelowres::End();
@@ -1114,6 +1146,7 @@ namespace moho
   void CWorldParticles::ClearRenderBuckets()
   {
     CWorldParticles& worldParticles = *this;
+    movementdust::Clear();
     sWaitingParticles = {}; // Added in our engine implementation (ren_ParticlesPerFrame)
 
     // Each entry owns its bucket, so the payload goes before the node.

@@ -838,6 +838,9 @@ namespace scfa::remote::client
         effect = op.op == EEffectOp::CreateAttachedEmitter
           ? mManager->HostAttachedEmitter(std::move(target), op.bone, bp, op.army)
           : mManager->HostEmitterOnEntity(std::move(target), bp, op.army);
+        if (effect && op.landMovement && op.op == EEffectOp::CreateAttachedEmitter) {
+          static_cast<moho::CEfxEmitter*>(effect)->NoteAttachment(op.entity, op.bone);
+        }
       }
       break;
     }

@@ -95,6 +95,7 @@ namespace scfa::remote::client
     out.ticked = -1;
     out.stood = -1;
     out.paths = {};
+    out.movement = {};
     out.lanesSkipped = 0;
     for (std::size_t lane = 0; !reader.AtEnd(); ++lane) {
       const std::uint64_t size = reader.Varint();
@@ -125,6 +126,8 @@ namespace scfa::remote::client
         out.stood = state.stood;
       } else if (lane == 6u) {
         out.paths = span;
+      } else if (lane == 7u) {
+        out.movement = span;
       } else {
         ++out.lanesSkipped;
       }
@@ -523,7 +526,7 @@ namespace scfa::remote::client
     }
     {
       SCFA_PROFILE_ZONE_NAMED("Apply::EffectsApply");
-      if (!mEffects->Apply(view.effects, whole)) {
+      if (!mEffects->Apply(view.effects, whole, view.movement)) {
         ++mStats.effectFailures;
       }
     }

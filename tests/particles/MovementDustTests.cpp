@@ -1,0 +1,194 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include <gtest/gtest.h>
+
+#include "moho/particles/MovementDust.h"
+#include "moho/particles/MovementDustProfile.h"
+
+namespace moho::movementdust
+{
+  TEST(
+    MovementDust,
+    PackedRunKeepsManualParticlesAndOtherSourcesInOrder
+  )
+  {
+    // Index 7 shares the same emitter and bone as stock particles 4 and 12.
+    // An alias has merged the effects into a run starting partway through the buffer.
+    const std::uint32_t order[] = {0, 1, 4, 7, 8, 12, 14, 2, 3};
+    const std::uint32_t hide[] = {4, 12};
+    const auto run = std::span(order).subspan(2, 5);
+    std::vector<std::uint32_t> kept;
+    KeepPackedParticles(run, hide, [&](std::size_t i) {
+      kept.push_back(run[i]);
+    });
+    EXPECT_EQ(kept, (std::vector<std::uint32_t>{7, 8, 14}));
+    kept.clear();
+    KeepPackedParticles(run, {}, [&](std::size_t i) {
+      kept.push_back(run[i]);
+    });
+    EXPECT_EQ(kept, (std::vector<std::uint32_t>{4, 7, 8, 12, 14}));
+    KeepPackedParticles(run, run, [&](std::size_t) {
+      FAIL();
+    });
+  }
+
+  TEST(
+    MovementDust,
+    SlowFramesCanStartAndContinueAContactWithoutCatchingUp
+  )
+  {
+    for (int elapsed : {4, 6, 7, 10}) {
+      EXPECT_FALSE(StartOver(elapsed, 1.2f, 2.f));
+      EXPECT_EQ(ContactTicks(elapsed), 1);
+    }
+    EXPECT_EQ(ContactTicks(2), 2);
+    EXPECT_EQ(ContactTicks(3), 3);
+    EXPECT_TRUE(StartOver(7, 200.f, 2.f));
+    EXPECT_TRUE(StartOver(50, 1.2f, 2.f));
+  }
+
+  TEST(
+    MovementDust,
+    FollowsOnlyContinuousVisibleTravel
+  )
+  {
+    EXPECT_FALSE(ContinuesTravel(.3f, .01f, 0.f, 0.f));
+    EXPECT_FALSE(ContinuesTravel(0.f, 0.f, .3f, .01f));
+    EXPECT_FALSE(ContinuesTravel(-.2f, 0.f, .3f, .01f));
+    EXPECT_TRUE(ContinuesTravel(.3f, .01f, .31f, .02f));
+    EXPECT_TRUE(ContinuesTravel(.01f, -.26f, .16f, -.18f));
+  }
+
+  TEST(
+    MovementDust,
+    KeepsOtherEmitters
+  )
+  {
+    EXPECT_TRUE(GroundGroup("/effects/emitters/tt_snowy01_groundkickup02_01_emit.bp"));
+    EXPECT_FALSE(GroundGroup("tt_vegetation03_footfall01_02"));
+    EXPECT_FALSE(GroundGroup("/mods/other/tt_snowy01_groundkickup02_01_emit.bp"));
+    EXPECT_FALSE(GroundGroup("tt_snowy01_shoreline01_01"));
+    EXPECT_FALSE(GroundGroup("tt_dirt02_impact_01"));
+    EXPECT_FALSE(GroundGroup("water_move_churn_01"));
+    EXPECT_FALSE(GroundGroup(""));
+  }
+
+  TEST(
+    MovementDust,
+    ModelAttachmentsAreBounded
+  )
+  {
+    std::string_view previous;
+    for (const auto& layout : kLayouts) {
+      EXPECT_LT(previous, layout.mesh);
+      EXPECT_EQ(Tune(layout.mesh), &layout);
+      EXPECT_GT(layout.scale, 0.f);
+      ASSERT_GT(layout.count, 0U);
+      ASSERT_LE(layout.count, static_cast<unsigned>(kMaxContacts));
+      ASSERT_LE(layout.first + layout.count, std::size(kOutlets));
+      for (unsigned i = 0; i < layout.count; ++i) {
+        EXPECT_GT(kOutlets[i + layout.first].radius, 0.f);
+      }
+      previous = layout.mesh;
+    }
+    EXPECT_EQ(Tune("/units/UEL0201/UEL0201_mesh.bp"), Tune("uel0201"));
+    EXPECT_EQ(Tune("new_vehicle_mesh"), nullptr);
+  }
+
+  TEST(
+    MovementDust,
+    ReusedColoursKeepTheirOwnTiming
+  )
+  {
+    EXPECT_EQ(&ForTerrain(154), &ForTerrain(5));
+    EXPECT_EQ(&ForTerrain(158), &ForTerrain(81));
+    EXPECT_EQ(ForTerrain(401).row, 202);
+    EXPECT_EQ(ForTerrain(401).duration, ForTerrain(1).duration);
+    EXPECT_NE(ForTerrain(401).duration, ForTerrain(202).duration);
+    EXPECT_EQ(ForTerrain(-1).code, 1);
+    EXPECT_EQ(ForTerrain(0).code, 1);
+    EXPECT_EQ(ForTerrain(4096).code, 1);
+  }
+
+  TEST(
+    MovementDust,
+    RatesAndLifetimes
+  )
+  {
+    for (const auto& surface : kSoil) {
+      EXPECT_EQ(&ForTerrain(surface.code), &surface);
+      ASSERT_LT(surface.row, 512);
+      for (const auto& model : kLayouts) {
+        const auto p = Adjust(surface, model.timing, Cloud);
+        ASSERT_GT(p.life - .5f * p.spread, 0.f);
+        ASSERT_GT(p.rate, 0.f);
+        ASSERT_LT(p.rate, 20.f);
+      }
+    }
+  }
+  TEST(
+    MovementDust,
+    BudgetUsesGrowthBeforeReducingCoverage
+  )
+  {
+    // At 4,096 live buffers the growable world pool still has 12,288 left.
+    EXPECT_EQ(Budget(16384, 16384, 0), Budget(12288, 16384, 100));
+    EXPECT_GT(Budget(1100, 16384, 100), 0);
+    EXPECT_LT(Budget(1100, 16384, 100), Budget(12288, 16384, 100));
+    EXPECT_EQ(Budget(1040, 16384, 100), 0);
+    EXPECT_EQ(Budget(350, 400, 100), 0);
+    EXPECT_EQ(Budget(32, 400, 0), 0);
+    EXPECT_EQ(Budget(16384, 16384, 2048), 0);
+    EXPECT_EQ(Budget(0, 0, 0), 0);
+    for (const auto capacity : {400u, 16384u}) {
+      int previous = 0;
+      for (unsigned available = 0; available <= capacity; ++available) {
+        const int quota = Budget(available, capacity, 12);
+        ASSERT_GE(quota, previous);
+        ASSERT_LE(quota, static_cast<int>(64 * kSlots));
+        if (quota > 0)
+          ASSERT_LT(quota / static_cast<int>(kSlots) + static_cast<int>(kLanes), static_cast<int>(available));
+        previous = quota;
+      }
+    }
+  }
+
+  TEST(
+    MovementDust,
+    IgnoreCorrectionsAndNeverBridgeLostSight
+  )
+  {
+    EXPECT_TRUE(StartOver(1, 144.f, 4.f));
+    EXPECT_TRUE(StartOver(11, .01f, 4.f));
+    EXPECT_TRUE(StartOver(0, .01f, 4.f));
+    EXPECT_FALSE(StartOver(1, .16f, 4.f));
+    EXPECT_FALSE(StartOver(1, 0.f, 4.f));
+  }
+
+  TEST(
+    MovementDust,
+    IconFadeBelongsToTheViewingCamera
+  )
+  {
+    EXPECT_FALSE(AtIcons(89, 130, 240));
+    EXPECT_TRUE(AtIcons(130, 130, 240));
+    EXPECT_TRUE(AtIcons(95, 130, 90));
+    EXPECT_TRUE(AtIcons(100, 0, 90));
+  }
+
+  TEST(
+    MovementDust,
+    OnlyListedLandKickupGroups
+  )
+  {
+    EXPECT_EQ(GroundGroup("tt_dirt02_groundkickup01_01_emit.bp"), 1);
+    EXPECT_EQ(GroundGroup("tt_dirt05_groundkickup04_01"), 4);
+    EXPECT_EQ(GroundGroup("tt_dirt05_groundkickup04_01_emit"), 4);
+    EXPECT_EQ(GroundGroup("tt_dirt05_groundkickup04_01_emit.bp.other"), 0);
+    EXPECT_EQ(GroundGroup("tt_dirt05_groundkickup04_00_emit.bp"), 0);
+    EXPECT_EQ(GroundGroup("tt_dirt05_groundkickup01_01_impact"), 0);
+    EXPECT_EQ(GroundGroup("tt_dirt05_footfall01_01_emit.bp"), 0);
+    EXPECT_EQ(GroundGroup("tt_other/tt_dirt05_groundkickup01_01_emit.bp"), 0);
+  }
+
+} // namespace moho::movementdust

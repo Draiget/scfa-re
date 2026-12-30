@@ -614,6 +614,12 @@ namespace moho
     mLightning.Advance(mClock.Step(), Environment::Get().GameSeconds());
   }
 
+  bool Weather::Raining() const
+  {
+    const int kind = ActiveKind();
+    return mSupported && (kind == kRain || kind == kStorm);
+  }
+
   void Weather::FollowStorm(
     const GeomCamera3& camera,
     const float zoom

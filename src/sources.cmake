@@ -836,6 +836,7 @@ set(SCFA_ENGINE_SOURCES
   moho/effects/rendering/CEffectImplSerializer.cpp
   moho/particles/CParticleTextureCountedPtr.cpp
   moho/particles/ParticleEffectPatch.cpp
+  moho/particles/MovementDust.cpp
   moho/particles/ParticleLowRes.cpp
   moho/particles/ParticleMerge.cpp
   moho/particles/ParticleMergePatch.cpp

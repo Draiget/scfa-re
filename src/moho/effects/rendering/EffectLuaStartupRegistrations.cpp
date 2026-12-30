@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/console/CConAlias.h"
 #include "moho/effects/rendering/EffectOps.h"
+#include "moho/particles/MovementDust.h"
 #include "moho/console/CConCommand.h"
 #include "moho/ai/CAiReconDBImpl.h"
 #include "moho/effects/rendering/CEffectManagerImpl.h"
@@ -910,6 +911,28 @@ namespace moho
     return &binder;
   }
 
+  // Two calls can have identical entity, bone, army and blueprint. Only the
+  // terrain dispatcher knows which effect block it is instantiating. Inspect
+  // the two arguments on the immediate Lua caller, without running script.
+  // Missing debug data or a different dispatcher leaves the effect alone.
+  bool IsLandMovementEffect(
+    lua_State* const state
+  )
+  {
+    lua_Debug caller{};
+    if (!lua_getstack(state, 1, &caller))
+      return false;
+    const auto argument = [&](int slot, std::string_view name, std::string_view expected) {
+      const char* local = lua_getlocal(state, &caller, slot);
+      if (!local)
+        return false;
+      const bool match = local == name && lua_type(state, -1) == LUA_TSTRING && lua_tostring(state, -1) == expected;
+      lua_pop(state, 1);
+      return match;
+    };
+    return argument(3, "fxBlockType", "FXMovement") && argument(4, "layer", "Land");
+  }
+
   /**
    * Reads `(entity, boneIndexOrName, army, emitterBlueprint)`, resolves the effect manager lane, creates one attached
    * emitter effect, and pushes the resulting Lua object.
@@ -941,7 +964,9 @@ namespace moho
     }
 
     Sim* const sim = ResolveGlobalSim(rawState);
-    IEffect* const effect = sim->mEffectManager->CreateAttachedEmitter(entity, boneIndex, blueprintName, armyIndex);
+    const bool movement = moho::movementdust::GroundGroup(blueprintName) && IsLandMovementEffect(rawState);
+    IEffect* const effect =
+      sim->mEffectManager->CreateAttachedEmitter(entity, boneIndex, blueprintName, armyIndex, movement);
     if (!effect) {
       return 0;
     }

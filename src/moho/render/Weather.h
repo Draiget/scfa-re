@@ -53,6 +53,8 @@ namespace moho
 
     /** `ren_Weather` is on, or wetness or snow from earlier weather is still fading; and the renderer can draw it. */
     [[nodiscard]] bool IsActive();
+    /** Whether rain or a thunderstorm is active locally. */
+    [[nodiscard]] bool Raining() const;
     /** Before a view's passes: the strikes due in what it shows begin, and their light on it is worked out. */
     void FollowStorm(const GeomCamera3& camera, float zoom);
     // How much snow lies, 0 to 1 (it builds up and melts over ren_WeatherRampSeconds).

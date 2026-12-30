@@ -118,6 +118,7 @@ namespace scfa::server
     pending.floatOffset = static_cast<std::uint32_t>(mFloats.size());
     pending.floatCount = args.values != nullptr ? args.valueCount : 0u;
     pending.armies = args.armies;
+    pending.landMovement = args.landMovement && op == EEffectOp::CreateAttachedEmitter;
     mFloats.insert(mFloats.end(), args.values, args.values + pending.floatCount);
 
     if (op == EEffectOp::SetFloat) {
@@ -203,6 +204,7 @@ namespace scfa::server
       entry.id = pending.id;
       entry.param = pending.param;
       entry.armies = pending.armies;
+      entry.landMovement = pending.landMovement;
       out.push_back(std::to_underlying(pending.op));
       if (pending.op != EEffectOp::CreateLightParticle) {
         AppendVarint(out, pending.id);
