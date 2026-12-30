@@ -45,7 +45,8 @@ if META.get("sim_vtable"):
 SIM_BEAT, SIM_TICK, SIM_ENTITY_DB, ENTITY_DB_UNITS = 0x8F8, 0x900, 0x984, 0
 if META.get("sim_offsets"):
     SIM_BEAT, SIM_TICK, SIM_ENTITY_DB, ENTITY_DB_UNITS = (
-        META["sim_offsets"][k] for k in ("beat", "tick", "entity_db", "units"))
+        META["sim_offsets"][k] for k in ("beat", "tick", "entity_db", "units")
+    )
 SIM_READ = max(SIM_BEAT, SIM_TICK, SIM_ENTITY_DB) + 4
 
 k32 = ctypes.WinDLL("kernel32", use_last_error=True)
@@ -344,9 +345,9 @@ def sim_state(hp, sim):
     blob = rpm(hp, sim, SIM_READ)
     if not blob or len(blob) < SIM_READ:
         return None
-    beat, = struct.unpack_from("<I", blob, SIM_BEAT)
-    tick, = struct.unpack_from("<I", blob, SIM_TICK)
-    edb, = struct.unpack_from("<I", blob, SIM_ENTITY_DB)
+    (beat,) = struct.unpack_from("<I", blob, SIM_BEAT)
+    (tick,) = struct.unpack_from("<I", blob, SIM_TICK)
+    (edb,) = struct.unpack_from("<I", blob, SIM_ENTITY_DB)
     count = None
     families = {}
     if edb:

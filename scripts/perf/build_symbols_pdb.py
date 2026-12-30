@@ -207,19 +207,26 @@ def main():
     if sim_vtable is None:
         # Without that symbol: the Sim's vtable is the one place that holds its first two virtual functions side
         # by side.
-        slots = [sorted(by_name.get(name, ()))
-                 for name in ("moho::Sim::SetCommandSource", "moho::Sim::OnCommandSourceTerminated")]
+        slots = [
+            sorted(by_name.get(name, ()))
+            for name in ("moho::Sim::SetCommandSource", "moho::Sim::OnCommandSourceTerminated")
+        ]
         if all(len(s) == 1 for s in slots):
             needle = struct.pack("<2I", slots[0][0], slots[1][0])
-            places = [at for at in range(0, len(rdata) - 7, 4) if rdata[at:at + 8] == needle]
+            places = [at for at in range(0, len(rdata) - 7, 4) if rdata[at : at + 8] == needle]
             if len(places) == 1:
                 sim_vtable = rdata_va + places[0]
     meta = {"image_base": image_base, "sim_vtable": sim_vtable}
     sim, entity_db = members("moho::Sim"), members("moho::EntityDB")
     if all(k in sim for k in ("mCurBeat", "mCurTick", "mEntityDB")) and "mAllUnits" in entity_db:
-        meta["sim_offsets"] = {"beat": sim["mCurBeat"], "tick": sim["mCurTick"], "entity_db": sim["mEntityDB"],
-                               "units": entity_db["mAllUnits"]}
-    json.dump(meta, open(os.path.join(out, "meta.json"), "w"))
+        meta["sim_offsets"] = {
+            "beat": sim["mCurBeat"],
+            "tick": sim["mCurTick"],
+            "entity_db": sim["mEntityDB"],
+            "units": entity_db["mAllUnits"],
+        }
+    with open(os.path.join(out, "meta.json"), "w") as fh:
+        json.dump(meta, fh)
     print("Sim vtable:", hex(sim_vtable) if sim_vtable else None, "offsets:", meta.get("sim_offsets"))
 
     dumpbin = sorted(glob.glob(r"C:\Program Files\Microsoft Visual Studio\2022\*\VC\Tools\MSVC\*\bin\Hostx64\x86\dumpbin.exe"))[-1]
