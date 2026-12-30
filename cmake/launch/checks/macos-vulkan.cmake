@@ -12,5 +12,6 @@ scfa_check_build(macos-arm64-test --target scfa_vulkan_library_tests scfa_mac_qu
 scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error -R ^vulkan_library)
 scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error -R ^mac_quit)
 scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error -R ^test_end)
+scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error -R "^commit_reach$|^plan_paths$|^sanitizers_start$")
 scfa_check_run(ctest --test-dir "${SCFA_CHECK_BUILD}" --output-on-failure --no-tests=error -R
   "^sim_math$|^math_types$|^x87_soft$|^x87_fast$|^x87_visible$|^x87_thinlto$|^nan_sign$|^sim_block_lane$|^jobstream$|^collector_pool$|^containers$|^win32_shim_handles$|^core$|^lua$|^linux_toolchain$")

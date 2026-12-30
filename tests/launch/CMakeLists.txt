@@ -313,6 +313,13 @@ add_test(NAME data_folder COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR
   "-DWORK=${CMAKE_BINARY_DIR}/data-folder-test" -P "${CMAKE_CURRENT_LIST_DIR}/data-folder.cmake")
 set_tests_properties(data_folder PROPERTIES LABELS "Launch")
 
+# The sanitizers of the LLVM that the build has fetched. Elsewhere the build of `scfa test memory` itself shows it.
+if(SCFA_PLATFORM_MACOS)
+  add_test(NAME sanitizers_start COMMAND "${CMAKE_COMMAND}" "-DCOMPILER=${CMAKE_C_COMPILER}" "-DSDK=${CMAKE_OSX_SYSROOT}"
+    "-DWORK=${CMAKE_BINARY_DIR}/sanitizers-test" -P "${CMAKE_CURRENT_LIST_DIR}/sanitizers.cmake")
+  set_tests_properties(sanitizers_start PROPERTIES LABELS "Launch")
+endif()
+
 # Edits in the folder of a library outlive a new patch or release of it. A library of a few bytes, no download.
 add_test(NAME kept_edits COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/kept-edits-test"
   -P "${CMAKE_CURRENT_LIST_DIR}/kept-edits.cmake")

@@ -78,4 +78,5 @@ jobs:
       - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R ^vulkan_library
       - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R ^mac_quit
       - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R ^test_end
+      - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R "^commit_reach$|^plan_paths$|^sanitizers_start$"
       - run: ctest --test-dir build/macos-arm64-test --output-on-failure --no-tests=error -R "^sim_math$|^math_types$|^x87_soft$|^x87_fast$|^x87_visible$|^x87_thinlto$|^nan_sign$|^sim_block_lane$|^jobstream$|^collector_pool$|^containers$|^win32_shim_handles$|^core$|^lua$|^linux_toolchain$"
