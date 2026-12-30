@@ -102,7 +102,8 @@ local function Follow(job)
                 result, detail = Result(job)
             end
             local launcher = result and import('/scfa/modules/lua/ui/launcher/launcher.lua').Current()
-            if launcher and launcher.notify then
+            -- A match that loads meanwhile takes the launcher off the screen: the log alone says how it went then.
+            if launcher and launcher.notify and not IsDestroyed(launcher.root) then
                 if result == 'failed' then
                     launcher.notify:Add('crash', T('The bug report wasn\'t sent'), T('Click to try again.'), function()
                         Open(launcher)

@@ -27,6 +27,7 @@ namespace
         function WARN() end
         prefs, saved, shown, copied = {}, 0, 0, false
         function CopyToClipboard(text) copied = text return true end
+        function IsDestroyed(control) return control.gone == true end
         -- A control: any edge is a lazy variable, any other method does nothing.
         local function Edge()
           return setmetatable({ Set = function() end }, { __call = function() return 0 end })
@@ -237,6 +238,26 @@ namespace
       job = { state = 'done', path = 'x.zip', data = { number = '0A1B2C3D', sent = true } } Step()
       assert(notice.title == 'The bug report is sent' and prefs.scfa_bug_crash_offered == '20261229_101112')
       assert(CrashToOffer() == nil and not OfferCrash(launcher), 'told once')
+    )");
+  }
+
+  TEST_F(
+    LuaLauncherBugReport,
+    AReportThatIsThroughOnceTheMatchLoadsPutsUpNoNotice
+  )
+  {
+    Run(R"(
+      logged = ''
+      function LOG(text) logged = logged .. text end
+      info.crash, info.offer = '20261230_084319', true
+      assert(SendCrash(launcher, CrashToOffer()))
+      Step()
+      launcher.root.gone = true -- the match loads: the launcher is off the screen
+      job = { state = 'done', path = 'x.zip', data = { number = '0A1B2C3D', sent = true } } Step()
+      assert(not notice, 'nothing is left to show it on')
+      assert(string.find(logged, 'sent, number 0A1B2C3D', 1, true), logged)
+      assert(prefs.scfa_bug_crash_offered == '20261230_084319')
+      Step() assert(coroutine.status(thread) == 'dead')
     )");
   }
 } // namespace
