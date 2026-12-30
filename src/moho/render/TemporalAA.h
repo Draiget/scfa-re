@@ -13,6 +13,7 @@
 #include <cstdint>
 
 #include <memory>
+#include "moho/render/UnitMotion.h"
 #include "moho/render/camera/GeomCamera3.h"
 
 namespace scfa::gal
@@ -25,6 +26,7 @@ namespace scfa::gal
 
 namespace moho
 {
+  class MeshRenderer;
   struct ScaledWorldDepth;
 
   extern int ren_Taa;
@@ -59,6 +61,9 @@ namespace moho
     {
       return mPending;
     }
+
+    /** The units of the view that moved since the last frame (ren_TaaMotion), once `meshes` holds its batch. */
+    void NoteUnits(const MeshRenderer& meshes);
 
     /** The end of a world view: a frame the resolve didn't take is dropped (its history isn't trusted). */
     void EndView() noexcept
@@ -126,6 +131,7 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuBuffer> mHistory[2];
     std::shared_ptr<scfa::gal::GpuBuffer> mHistoryDistance[2]; // each pixel's distance along the view (ren_TaaReject)
     std::uint32_t mHistoryCapacity = 0U;
+    UnitMotion mUnitMotion; // ren_TaaMotion
     int mHistoryWidth = 0;
     int mHistoryHeight = 0;
     int mCurrent = 0; // the history buffer the last resolve wrote

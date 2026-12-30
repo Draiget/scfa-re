@@ -15,9 +15,13 @@
 // `ren_RenderScale` under 1 the world is drawn into a smaller area and this pass rebuilds the full view from it
 // (temporal upscaling).
 //
-// The history follows the camera only (no per-unit motion), so it also keeps each pixel's distance along the view
-// (clip w). Where the point a pixel shows now was at another distance in the last frame - a unit moved away from it,
-// or onto it - the history there belongs to something else and is dropped (`ren_TaaReject`), so units leave no trail.
+// A pixel on a unit that moves reads its history where that point of the unit was (`ren_TaaMotion`): `Units` has each
+// moving unit's box with its place now and a frame ago, `UnitTiles` which of them each square of the view may show
+// (UnitMotion.h). What moves within a unit (turrets, legs) follows its body.
+//
+// The history also keeps each pixel's distance along the view (clip w). Where the point a pixel shows now was at
+// another distance in the last frame - a unit moved away from it, or onto it - the history there belongs to something
+// else and is dropped (`ren_TaaReject`), so units leave no trail.
 //
 // The copy of the frame is read at t4, the scene depth at t6 (Vulkan binding 10).
 //
@@ -71,6 +75,8 @@ cbuffer TaaConstants : register(b0)
     float4 ViewW;     // this frame's view-projection w column (unshifted): a world point's distance along the view
     float4 Eye;       // this frame's camera position, unused
     float4 DepthRect; // TAA_DEPTH_APART: origin and size of the view in the depth, which has another size
+    float4 UnitGrid;  // ren_TaaMotion: side of a square of UnitTiles in pixels of the view, squares in a row, 1 when any
+                      // unit moved, unused
 };
 
 #ifdef TAA_PACKED
@@ -100,6 +106,14 @@ RWStructuredBuffer<TaaStored> HistoryOut : register(u0);
 RWStructuredBuffer<float> HistoryDistanceOut : register(u1);
 StructuredBuffer<TaaStored> HistoryIn : register(t0);
 StructuredBuffer<float> HistoryDistanceIn : register(t1);
+struct MovingUnit
+{
+    float4 ToBox[3];  // a point relative to the camera, in the unit's box: -1 to 1 along each side
+    float4 Before[3]; // where that point was a frame ago, relative to this frame's camera
+    float4 Ground;    // how high the ground lies in the box at its corners (-x -z, +x -z, -x +z, +x +z); it stands still
+};
+StructuredBuffer<MovingUnit> Units : register(t2);
+StructuredBuffer<uint> UnitTiles : register(t3); // a square's first entry << 8 | its number of them; then the entries
 Texture2D<float4> Frame : register(t4);
 #ifdef __spirv__
 [[vk::binding(10, 0)]]
@@ -198,6 +212,29 @@ float4 ReadSample(int2 cell, out float before)
     return float4(ToYCoCg(sampled.rgb), sampled.a);
 }
 
+// Where the point `seen`, in the pixel `at` of the view, was a frame ago, both relative to this frame's camera; false
+// when it is on no unit that moved.
+bool WasOnUnit(float3 seen, uint2 at, out float3 before)
+{
+    const float4 p = float4(seen, 1.0);
+    before = seen;
+    const uint tile = UnitTiles[(at.y / (uint)UnitGrid.x) * (uint)UnitGrid.y + at.x / (uint)UnitGrid.x];
+    const uint first = tile >> 8;
+    const uint end = first + (tile & 0xFFu);
+    [loop]
+    for (uint index = first; index < end; ++index) {
+        const MovingUnit unit = Units[UnitTiles[index]];
+        const float3 own = float3(dot(unit.ToBox[0], p), dot(unit.ToBox[1], p), dot(unit.ToBox[2], p));
+        const float2 along = own.xz * 0.5 + 0.5;
+        const float ground = lerp(lerp(unit.Ground.x, unit.Ground.y, along.x), lerp(unit.Ground.z, unit.Ground.w, along.x), along.y);
+        if (all(abs(own) <= 1.0) && own.y > ground) {
+            before = float3(dot(unit.Before[0], p), dot(unit.Before[1], p), dot(unit.Before[2], p));
+            return true;
+        }
+    }
+    return false;
+}
+
 #ifdef TAA_TILES
 static const int kTile = 10; // a group's pixels and one more all round
 groupshared float4 TileColour[kTile * kTile];
@@ -247,6 +284,7 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
     // the unit one frame and on the ground behind it the next, keeps a history at either distance.
     float nearestBefore = 1.0e30;
     float farthestBefore = 0.0;
+    int2 front = 0; // which of them is the nearest
 #ifdef TAA_SHARP
     float4 around = 0.0;
     float aroundWeight = 0.0;
@@ -269,6 +307,7 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
             glowRange = float2(min(glowRange.x, sampled.a), max(glowRange.y, sampled.a));
             m1 += s;
             m2 += s * s;
+            front = before < nearestBefore ? int2(x, y) : front;
             nearestBefore = min(nearestBefore, before);
             farthestBefore = max(farthestBefore, before);
 #ifdef TAA_SHARP
@@ -307,7 +346,25 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
         const float4 previous = mul(float4(seen, 1.0), PrevViewProjection);
         if (previous.w > 0.0) {
             const float2 ndc = previous.xy / previous.w;
-            const float2 at = float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5) * ViewRect.zw - 0.5;
+            float2 at = float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5) * ViewRect.zw - 0.5;
+            if (UnitGrid.z > 0.0) {
+                // The nearest of the neighbourhood decides, so a unit's edge moves with the unit.
+                const int2 cell = clamp(nearest + front, int2(0, 0), lowSize - 1);
+                const float2 place = (float2(cell) + 0.5) / LowRect.zw;
+                const float4 onFront = mul(float4(place.x * 2.0 - 1.0, 1.0 - place.y * 2.0, saturate(SceneDepth.Load(DepthAt(cell))), 1.0), InverseViewProjection);
+                const float3 shown = onFront.xyz / onFront.w;
+                float3 before;
+                [branch]
+                if (WasOnUnit(shown, id.xy, before)) {
+                    const float4 there = mul(float4(shown + Eye.xyz, 1.0), PrevViewProjection);
+                    const float4 then = mul(float4(before + Eye.xyz, 1.0), PrevViewProjection);
+                    if (there.w > 0.0 && then.w > 0.0) {
+                        at += (then.xy / then.w - there.xy / there.w) * float2(0.5, -0.5) * ViewRect.zw;
+                        nearestBefore = min(nearestBefore, then.w);
+                        farthestBefore = max(farthestBefore, then.w);
+                    }
+                }
+            }
             if (all(at >= -0.5) && all(at <= ViewRect.zw - 0.5)) {
                 const float2 base = floor(at);
                 const float2 f = at - base;

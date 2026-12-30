@@ -166,7 +166,7 @@ public:
 | [XeSS](https://github.com/intel/xess/blob/main/doc/xess_sr_developer_guide_english.md) | Windows x64; Direct3D 11, 12, Vulkan, cards differ by interface | + motion | [Intel's binaries, unmodified](https://github.com/intel/xess/blob/main/LICENSE.txt) | terms first |
 | [MetalFX](https://developer.apple.com/documentation/metalfx/mtlfxtemporalscaler) | macOS on cards that it supports, with Metal | + motion | part of the system | with Metal |
 
-**All that come from outside ask for colour, depth, motion and jitter.** So one port serves them, and the work that opens the door to every one of them is the same: **a motion picture.** Today the history follows the camera only; a unit's own movement is not recorded.
+**All that come from outside ask for colour, depth, motion and jitter.** So one port serves them, and the work that opens the door to every one of them is the same: **a motion picture.** The own temporal upscaler has the movement of units as a list of boxes (`ren_TaaMotion`, [`UnitMotionGrid.h`](../../src/moho/render/UnitMotionGrid.h)): its shader works out from them, pixel by pixel, what a motion picture would hold. Writing that down as a picture is what is left for the others.
 
 **Windows, with cards of three makers:** the own upscalers run on all of them and stay the start. A maker's upscaler is offered where its adapter says that the card can do it. The choice is `ChooseUpscaler`, a pure function, tested over cards that do not have to be there.
 
@@ -208,7 +208,7 @@ public:
 
 | Hole | What could happen | Meanwhile |
 |---|---|---|
-| No motion of units | FSR, DLSS, XeSS and MetalFX would smear moving units | not offered before the motion picture stands |
+| The movement of units is not yet a picture, and within a unit (turrets, legs) not known | FSR, DLSS, XeSS and MetalFX would smear moving units | not offered before the motion picture stands |
 | Particles and water have no depth or motion | trails behind smoke | the makers' masks for such pixels, tried with the first adapter |
 | `Device` speaks Direct3D 9 in places | Metal would have to translate it | cleaned call by call, before Metal |
 | Microsoft's [DirectSR](https://devblogs.microsoft.com/directx/directsr-preview/) promised one interface for all makers | could replace three adapters on Direct3D 12 | known to us only as a preview of 2024; looked up again before the first maker's adapter |
@@ -221,7 +221,7 @@ Each part leaves the game drawing as before, and can go out alone.
 1. **The rule on includes,** with each of today's exceptions named in a list that only gets shorter.
 2. **The core:** `scfa/view`, begun with `ScreenSpaces`, with `DynamicResolution` moved in. The same as part 4 of [Resolution and size](RESOLUTION_AND_SIZE.md#the-way-in-parts).
 3. **The port `Upscaler`** with today's two behind it. Both also work before the world is drawn, so three pieces are cut apart first: the targets of the drawn size, the jitter before drawing, the enlarging after it. The same pictures, byte for byte.
-4. **The motion picture:** first the camera, then units. The own temporal upscaler can use it at once.
+4. **The motion picture:** the camera and units. The own temporal upscaler has both already, without the picture.
 5. **FSR 3.1 from source,** as the first upscaler from outside, compared with the own one in picture and time.
 6. **`Device` without Direct3D types.**
 7. **Metal,** then MetalFX.
