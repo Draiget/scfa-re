@@ -13,12 +13,14 @@
 #include <cmath>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DynLightPass.h"
 #include "scfa/gal/RenderProfiler.h"
+#include "moho/app/UserWorkerPool.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/ID3DDeviceResources.h"
 #include "moho/misc/StartupHelpers.h"
@@ -46,6 +48,7 @@ namespace moho::lights
   static int ren_DynLightsLog = 0;
   static int ren_DynLightsGain = 100;
   int ren_DynLightsTest = 0;
+  int ren_LightsAhead = 1;
 
   static TConVar<int> gTConVar_ren_DynLights(
     "ren_DynLights",
@@ -63,6 +66,14 @@ namespace moho::lights
     "of the frame: weaker lights show more at 200 or 300. "
     "Needs ren_DynLights.",
     &ren_DynLightsGain
+  );
+
+  static TConVar<int> gTConVar_ren_LightsAhead(
+    "ren_LightsAhead",
+    "Dynamic lights: 1 (the default) lets a worker thread choose the lights of the frame and lay out their data while "
+    "the main thread draws the shadows; 0 does it on the main thread before the ground is drawn. The picture is the "
+    "same.",
+    &ren_LightsAhead
   );
 
   static TConVar<int> gTConVar_ren_DynLightsTest(
@@ -170,6 +181,22 @@ namespace moho::lights
     int gLogCounter = 0;
     int gLastTick = -1; // tick of the last BeginFrame
 
+    // What the lights of a frame are worked out from. The main thread fills it; a worker may do the work.
+    struct FrameWork
+    {
+      float now = 0.0f; // tick + frame alpha
+      const UserArmy* focusArmy = nullptr;
+      float gain = 1.0f;
+      bool hasMap = false;
+      float mapX = 0.0f;
+      float mapZ = 0.0f;
+      bool cells = false;                             // the cell table and lists too
+      const std::vector<Occluder>* casters = nullptr; // of the view drawn last
+    };
+    FrameWork gWork;
+    CUserSideTask gWorkTask;
+    bool gFrameStarted = false; // gWork is this frame's (StartFrame)
+
     // Width and depth of the active map in world units; false when there is no map (front end, loading).
     bool ActiveMapSize(
       float& sizeX,
@@ -195,13 +222,115 @@ namespace moho::lights
 
   LightCollector& Collector()
   {
+    FinishFrameWork();
     return gCollector;
+  }
+
+  void FinishFrameWork()
+  {
+    if (gWorkTask.Started()) {
+      CUserWorkerPool::Get().Finish(gWorkTask);
+    }
+  }
+
+  FrameWorkScope::~FrameWorkScope()
+  {
+    try {
+      FinishFrameWork();
+    } catch (...) { // out of memory: the next frame starts over
+    }
   }
 
   void SyncQuality()
   {
+    FinishFrameWork();
     if (gCollector.Quality() != ren_DynLights) {
       gCollector.SetQuality(ren_DynLights);
+    }
+  }
+
+  namespace
+  {
+    // The pool of the frame, strongest first.
+    void CollectLights()
+    {
+      // A light in the fog of war would show a fight it hides (LightPlaceVisible). A beam or trail counts as seen when
+      // either end is.
+      gCollector.Update(gWork.now, kMaxFrameLights, gFrameLights, [](const Light& light) {
+        return LightPlaceVisible(gWork.focusArmy, light.pos) || LightPlaceVisible(gWork.focusArmy, light.end);
+      });
+      if (gWork.gain != 1.0f) {
+        for (Light& l : gFrameLights) {
+          l.rgb[0] *= gWork.gain;
+          l.rgb[1] *= gWork.gain;
+          l.rgb[2] *= gWork.gain;
+        }
+      }
+    }
+
+    // The light data and casters of the frame, and with `cells` the light grid.
+    void LayOutLights()
+    {
+      if (gWork.hasMap) {
+        BuildLightGrid(
+          gFrameLights, GridLayout::ForMap(gWork.mapX, gWork.mapZ), gFrameImage, gWork.casters, gWork.cells
+        );
+      }
+    }
+
+    // The main thread's part before the lights of a frame are worked out; false while the lights are off.
+    bool PrepareFrame(
+      const int tick,
+      const float frameAlpha
+    )
+    {
+      FinishFrameWork();
+      TrimTextureCache(); // between frames: no feed holds a texture of the cache now
+      // A clock that jumped back is a new game: the lights of the old one must not wake up when the new one reaches
+      // their birth tick.
+      if (gLastTick >= 0 && tick + 20 < gLastTick) {
+        gCollector.Clear();
+      }
+      gLastTick = tick;
+      SyncQuality();
+      if (gCollector.Quality() == model::kOff) {
+        return false;
+      }
+      {
+        const scfa::gal::RenderProfileScope profile("LightsFeed"); // render profile: the beams and trails of the frame
+        FeedBeamsForFrame(tick, frameAlpha);
+      }
+      gWork = {};
+      gWork.now = static_cast<float>(tick) + frameAlpha;
+      const CWldSession* const session = WLD_GetActiveSession();
+      gWork.focusArmy = session != nullptr ? session->GetFocusArmy() : nullptr;
+      if (ren_DynLightsGain != 100) {
+        gWork.gain = 0.01f * static_cast<float>(std::min(std::max(ren_DynLightsGain, 0), 1000));
+      }
+      gWork.hasMap = ActiveMapSize(gWork.mapX, gWork.mapZ);
+      // The irradiance field (ren_DynLightsMode 1) reads the light data and the casters only; the cell table and lists
+      // of the grid, the greater part of the CPU work here and the whole of the grid texture's upload, are for the
+      // shaders' grid path. They are made in SetView when the field is not run this frame (see EnsureGrid).
+      gWork.cells = ren_DynLightsMode != 1 || ren_DynLightsView != 0; // the debug view draws the grid
+      gWork.casters = ren_DynLightsShadows != 0 ? &FrameOccluders() : nullptr;
+      return true;
+    }
+  } // namespace
+
+  void StartFrame(
+    const int tick,
+    const float frameAlpha
+  )
+  {
+    gFrameStarted = ren_LightsAhead != 0 && ren_DynLights != model::kOff && PrepareFrame(tick, frameAlpha);
+    if (gFrameStarted) {
+      // Nothing writes what it reads until then: the pool changes with the effects of a beat, the beams above and the
+      // meshes of a view, the casters with those meshes, and each of them asks Collector, which waits for the worker.
+      // No army or vision grid is exchanged while a view is drawn.
+      CUserWorkerPool::Get().Start(gWorkTask, [](void*) {
+        CollectLights();
+        LayOutLights();
+      }, nullptr);
     }
   }
 
@@ -210,15 +339,11 @@ namespace moho::lights
     const float frameAlpha
   )
   {
-    TrimTextureCache(); // between frames: no feed holds a texture of the cache now
-    // A clock that jumped back is a new game: the lights of the old one must not wake up when the new one reaches their
-    // birth tick.
-    if (gLastTick >= 0 && tick + 20 < gLastTick) {
-      gCollector.Clear();
-    }
-    gLastTick = tick;
-    SyncQuality();
-    if (gCollector.Quality() == model::kOff) {
+    const bool ahead = std::exchange(gFrameStarted, false) && gWork.now == static_cast<float>(tick) + frameAlpha;
+    if (ahead) {
+      const scfa::gal::RenderProfileScope profile("LightsWait"); // render profile: for the worker
+      FinishFrameWork();
+    } else if (!PrepareFrame(tick, frameAlpha)) {
       scfa::gal::gDynLightPassActive.store(false, std::memory_order_relaxed);
       if (!gFrameLights.empty() || gFrameImage.lightCount != 0) {
         gFrameLights.clear();
@@ -234,50 +359,20 @@ namespace moho::lights
       return;
     }
 
-    {
-      const scfa::gal::RenderProfileScope profile("LightsFeed"); // render profile: the beams and trails of the frame
-      FeedBeamsForFrame(tick, frameAlpha);
-    }
-    {
-      const scfa::gal::RenderProfileScope profile("LightsCollect"); // the pool of the frame, strongest first
-      // A light in the fog of war would show a fight it hides (LightPlaceVisible). A beam or trail counts as seen when
-      // either end is.
-      static const UserArmy* sFocusArmy = nullptr;
-      const CWldSession* const session = WLD_GetActiveSession();
-      sFocusArmy = session != nullptr ? session->GetFocusArmy() : nullptr;
-      gCollector.Update(static_cast<float>(tick) + frameAlpha, kMaxFrameLights, gFrameLights, [](const Light& light) {
-        return LightPlaceVisible(sFocusArmy, light.pos) || LightPlaceVisible(sFocusArmy, light.end);
-      });
-    }
-    if (ren_DynLightsGain != 100) {
-      const float gain = 0.01f * static_cast<float>(std::min(std::max(ren_DynLightsGain, 0), 1000));
-      for (Light& l : gFrameLights) {
-        l.rgb[0] *= gain;
-        l.rgb[1] *= gain;
-        l.rgb[2] *= gain;
+    if (!ahead) {
+      {
+        const scfa::gal::RenderProfileScope profile("LightsCollect");
+        CollectLights();
       }
+      const scfa::gal::RenderProfileScope profile("LightsGrid");
+      LayOutLights();
     }
 
-    float mapX = 0.0f, mapZ = 0.0f;
     gGridMissing = false;
-    if (ActiveMapSize(mapX, mapZ)) {
-      // The irradiance field (ren_DynLightsMode 1) reads the light data and the casters only; the cell table and lists
-      // of the grid, the greater part of the CPU work here and the whole of the grid texture's upload, are for the
-      // shaders' grid path. They are made in SetView when the field is not run this frame (see EnsureGrid).
-      const bool cells = ren_DynLightsMode != 1 || ren_DynLightsView != 0; // the debug view draws the grid
-      gGridMissing = !cells;
-      {
-        const scfa::gal::RenderProfileScope profile("LightsGrid"); // the light grid and the light data of the frame
-        BuildLightGrid(
-          gFrameLights,
-          GridLayout::ForMap(mapX, mapZ),
-          gFrameImage,
-          ren_DynLightsShadows != 0 ? &FrameOccluders() : nullptr,
-          cells
-        );
-      }
-      const scfa::gal::RenderProfileScope profile("LightsUpload"); // their textures
-      UpdateBinding(gFrameImage, cells);
+    if (gWork.hasMap) {
+      gGridMissing = !gWork.cells;
+      const scfa::gal::RenderProfileScope profile("LightsUpload"); // the textures of the data and the grid
+      UpdateBinding(gFrameImage, gWork.cells);
     }
     scfa::gal::gDynLightPassActive.store(gFrameImage.lightCount > 0, std::memory_order_relaxed);
     CensusFrame();

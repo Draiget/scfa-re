@@ -1949,6 +1949,13 @@ void moho::WRenViewport::RenderWorldView(
   }
   UpdateRenderViewportCoordinates();
 
+  // Added in our engine implementation (ren_LightsAhead): a worker chooses the frame's lights until BeginFrame below.
+  const moho::lights::FrameWorkScope lightsScope;
+  if (worldView->mTerrain) {
+    const scfa::gal::RenderProfileScope profileLights("LightsStart");
+    moho::lights::StartFrame(moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds());
+  }
+
   // Render the atmosphere/cloud sky dome for this world view before the terrain
   // composite pass (guarded by the ren_SkyDome tuning flag).
   if (moho::ren_SkyDome) {

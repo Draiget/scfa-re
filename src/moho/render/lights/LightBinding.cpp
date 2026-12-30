@@ -18,6 +18,7 @@
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/render/environment/Environment.h"
 #include "moho/render/lighting/ModernLighting.h"
+#include "moho/render/lights/LightFeeds.h"
 #include "moho/render/lights/LightField.h"
 
 namespace moho::lights
@@ -472,6 +473,7 @@ namespace moho::lights
 
   void ReleaseBinding()
   {
+    FinishFrameWork();
     State& s = GetState();
     // The effects hold references of their own: unbind first.
     const std::shared_ptr<scfa::gal::Texture> none;

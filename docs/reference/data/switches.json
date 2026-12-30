@@ -4790,6 +4790,19 @@
   },
   {
    "names": [
+    "ren_LightsAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A worker thread of `user_Workers` chooses the lights of the frame from the pool and lays out their data and the shadow casters, while the main thread draws the sky, the ground's normals and the shadows; the main thread takes the result just before the ground is drawn, or does the work itself when no worker has begun it. The lights are the same. 0 does it on the main thread at that point. In `SCFA_GPU_PROFILE`'s table `LightsCollect` and `LightsGrid` then have no time, and `LightsWait` is what the main thread still waited. Needs `ren_DynLights`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_DynLightsShadows",
     "ren_DynLightsFieldShadows",
     "ren_DynLightsSunShadows"
