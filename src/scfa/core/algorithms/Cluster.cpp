@@ -166,7 +166,7 @@ namespace scfa::HaStar
   )
   {
     const std::uint32_t keyHash = scfa::HashBytes(&key, sizeof(OccupationData), kOccupationKeySalt);
-    return fa::hash_value(static_cast<long>(static_cast<std::int32_t>(keyHash)));
+    return fa::hash_value(static_cast<std::int32_t>(keyHash));
   }
 
   /**
@@ -186,7 +186,7 @@ namespace scfa::HaStar
       mixed = kMul * (hash ^ hash_value(cluster));
       hash = mixed ^ (mixed >> 13);
     }
-    return fa::hash_value(static_cast<long>(static_cast<std::int32_t>(hash)));
+    return fa::hash_value(static_cast<std::int32_t>(hash));
   }
 
   /**
@@ -886,7 +886,7 @@ namespace scfa::HaStar
       const SubclusterCell& cell
     )
     {
-      return fa::hash_value(static_cast<long>(PackedSubclusterNodeKey(cell.mNode)));
+      return fa::hash_value(PackedSubclusterNodeKey(cell.mNode));
     }
 
     struct SubclusterCellLess

@@ -471,7 +471,7 @@ namespace moho
     return sSyncEntityDeltaForPacket;
   }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SyncUnitDeltaCheck
   namespace
   {
     template <class TSet>

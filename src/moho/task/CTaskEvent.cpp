@@ -439,7 +439,7 @@ CTaskEvent::~CTaskEvent()
   }
 }
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseSleep
 void (*moho::gTaskEventWaitAdded)(moho::CTaskEvent* event) = nullptr;
 #endif
 

@@ -77,7 +77,7 @@
 #include "moho/terrain/water/CWaterShaderProperties.h"
 #include "moho/terrain/water/WaterBodySurfaces.h"
 #include "moho/terrain/water/WaveSystem.h"
-#include "platform/X87Precision.h"
+#include "platform/SimulationThread.h"
 
 // Added in our engine implementation: helpers shared with the file these
 // functions came from.
@@ -1269,7 +1269,7 @@ namespace
         moho::CheckWorkerStartLimit(helpers.threads.size());
         helpers.threads.emplace_back([&encodeRows] {
           // As the loader and render threads run, so the texture comes out the same.
-          platform::SetX87PrecisionControl(_PC_24);
+          platform::SetUpSimulationThread();
           encodeRows(false);
         });
       }

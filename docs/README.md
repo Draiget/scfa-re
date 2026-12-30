@@ -157,6 +157,7 @@ Folder: [`platforms/`](platforms/). Where the system, the processor, the compile
 | Page | File | What it covers |
 |---|---|---|
 | [What differs between platforms](platforms/README.md) | `README.md` | Each difference by class, with its owner in the code, the right result, its test, and the gaps. <sub>reference</sub> |
+| [The faster paths of the 64-bit builds](platforms/faster-paths.md) | `faster-paths.md` | What only a 64-bit build does, by the switch that turns it off, with its files and tests. <sub>reference</sub> |
 
 ## Project rules
 

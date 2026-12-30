@@ -6,6 +6,7 @@
 #include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/ui/QueueReorderPlan.h"
 #include "moho/ui/UiRuntimeTypes.h"
+#include "platform/NumberText.h"
 #include <utility>
 
 using EntId = std::int32_t;
@@ -2434,7 +2435,7 @@ int moho::cfunc_GetUnitByIdUserL(
     entityIdText = "";
   }
 
-  const std::int32_t entityId = std::atoi(entityIdText);
+  const std::int32_t entityId = platform::ReadInt(entityIdText);
   UserEntity* const entity = FindUserSessionEntityById(session, entityId);
   UserUnit* const userUnit = entity ? entity->IsUserUnit() : nullptr;
   if (userUnit == nullptr) {

@@ -93,51 +93,6 @@ const LuaObject* LuaState::GetThreadObject() const
   return &m_threadObj;
 }
 
-// The two bridges below are x86 register/stack adapters written in inline
-// assembly; x64 has neither inline asm nor those conventions.
-#if SCFA_ARCH_X86
-__declspec(naked) void __stdcall LuaStateSlotCallBridge(
-  const int /*nargs*/,
-  const int /*nresults*/
-)
-{
-  __asm
-    {
-		mov     eax, [esp+8]
-		mov     edx, [esp+4]
-		push    eax
-		mov     eax, [ecx]
-		push    edx
-		push    eax
-		call    lua_call
-		add     esp, 0Ch
-		retn    8
-    }
-}
-
-/**
- * Bridges register/stack lanes into `luaL_loadbuffer(*slot, buff, size, name)`
- * using the original stdcall adapter sequence.
- */
-__declspec(naked) void __stdcall LuaStateSlotLoadBufferBridge(
-  lua_State** /*stateSlot*/
-)
-{
-  __asm
-    {
-		push    eax
-		mov     eax, [esp+8]
-		push    ecx
-		mov     ecx, [eax]
-		push    edx
-		push    ecx
-		call    luaL_loadbuffer
-		add     esp, 10h
-		retn    4
-    }
-}
-#endif // _M_IX86
-
 /**
  * Pushes nil to this state's Lua stack and returns a stack-object view for
  * the pushed value.
@@ -1974,9 +1929,7 @@ LuaObject LuaObject::Lookup(
     }
 
     char* parseEnd = nullptr;
-    // GUARDED(sim-parity):
-    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
-    const double parsedValue = std::strtod(text, &parseEnd);
+    const double parsedValue = platform::ReadNumber(text, &parseEnd);
     if (parseEnd == text || parseEnd == nullptr || *parseEnd != '\0') {
       return false;
     }

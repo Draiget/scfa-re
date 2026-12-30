@@ -5,6 +5,8 @@
 
 #include <cmath>
 #include <string>
+#include <cstdlib>
+
 #include <gtest/gtest.h>
 
 #include "LuaTestSupport.h"
@@ -136,6 +138,22 @@ namespace
     EXPECT_TRUE(Contains(ErrorOf("return math.random(0)"), "interval is empty"));
     EXPECT_TRUE(Contains(ErrorOf("return math.random(3, 1)"), "interval is empty"));
     EXPECT_TRUE(Contains(ErrorOf("return math.random(1, 2, 3)"), "wrong number of arguments"));
+  }
+
+  TEST_F(
+    LuaMathLib,
+    RandomHasTheSequenceOfWindows
+  )
+  {
+    Run("math.randomseed(1)");
+    for (const int next : {41, 18467, 6334, 26500, 19169, 15724, 11478, 29358, 26962, 24464}) {
+      EXPECT_EQ(Num("return math.random()"), static_cast<float>(next) * 3.0518509447574615e-05f) << next;
+    }
+#if SCFA_PLATFORM_WINDOWS // where the numbers above can be asked for
+    std::srand(1u);
+    EXPECT_EQ(std::rand(), 41);
+    EXPECT_EQ(std::rand(), 18467);
+#endif
   }
 
   // luaopen_math puts __pow into the globals, not into math; nothing in the VM calls it here

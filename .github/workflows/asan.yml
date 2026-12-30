@@ -53,7 +53,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: asan-${{ inputs.ref || github.ref }}
+  # The run of the night has a group of its own: a push would end it.
+  group: asan-${{ inputs.ref || github.ref }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
   cancel-in-progress: true
 
 cache-mode: read

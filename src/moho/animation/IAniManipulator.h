@@ -117,7 +117,7 @@ namespace moho
     /// writes into the pose.
     void ForgetPoseWrites() noexcept
     {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseSteadySkip
       mPoseWriteKind = kPoseWriteUnknown;
 #endif
     }

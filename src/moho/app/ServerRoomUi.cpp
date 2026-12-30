@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/app/ServerRoomUi.h"
 #include "platform/EnvNames.h"
+#include "platform/NumberText.h"
 
 #if SCFA_SERVER_MODE
 
@@ -387,7 +388,7 @@ namespace
         LuaPlus::LuaObject player = it.GetValue();
         const LuaPlus::LuaObject owner = player.IsTable() ? player["OwnerID"] : LuaPlus::LuaObject{};
         const LuaPlus::LuaObject playerName = player.IsTable() ? player["PlayerName"] : LuaPlus::LuaObject{};
-        if (owner.IsString() && std::atoi(owner.GetString()) == uid && playerName.IsString()) {
+        if (owner.IsString() && platform::ReadInt(owner.GetString()) == uid && playerName.IsString()) {
           name = playerName.GetString();
         }
       }

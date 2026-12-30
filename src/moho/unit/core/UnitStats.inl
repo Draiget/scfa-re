@@ -78,7 +78,7 @@ void Unit::SetCustomName(
 )
 {
   mUnitVarDat.mCustomName = name.c_str();
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_SyncUnitDelta
   NoteSyncColdChanged();
 #endif
 }

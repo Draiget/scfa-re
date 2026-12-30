@@ -149,7 +149,7 @@ namespace side_marks
     lua_State* const state
   )
   {
-#if INTPTR_MAX == INT32_MAX
+#if INTPTR_MAX == INT32_MAX // lua_GcSideMarks
     (void)state;
     return false;
 #else
@@ -272,7 +272,7 @@ namespace side_marks
    */
   namespace leaf
   {
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX // lua_GcLeafSkip
     constexpr std::size_t kBits = (std::size_t{2} << 30) >> 4;
     // kBits / 64 words, taken once; another thread's first write to a table may come at that moment.
     inline std::atomic<std::uint64_t*> sWords{nullptr};
@@ -483,7 +483,7 @@ namespace side_marks
    */
   namespace lists
   {
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX // lua_GcCleanLists
     constexpr std::uint32_t kInvalid = 0xFFFFFFu;
     constexpr std::uint32_t kEmpty = 0xFFFFFEu;
     constexpr std::uint32_t kMaxOffset = 0xFFFFFDu;

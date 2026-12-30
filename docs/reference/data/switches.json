@@ -123,6 +123,18 @@
   },
   {
    "names": [
+    "lua_GcSetFinalizers"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next collection)",
+   "text": "With `lua_GcUpdate`: a script's unit category sets (`categories.LAND * categories.MOBILE`) are the only userdata that die in great numbers, 20,900 per collection in a game against AIs, and their finalizer runs no script and only gives a block of memory back. When a collection finalizes nothing else, and 512 or more, its threads share that work. The same blocks are freed; those that may hold a number of `SimBlockLane` are freed on the sim thread, in the order of the finalizers. With any other userdata among them they go one by one as before"
+  },
+  {
+   "names": [
     "lua_GcVerify"
    ],
    "kind": "console variable",
@@ -224,7 +236,7 @@
    "kind": "console variable",
    "area": "Lua",
    "section": "Switches",
-   "default": "x64, x86: 1; ARM64: 0",
+   "default": "1",
    "startup": "`/con`",
    "applies": "live (next Lua call)",
    "text": "With `lua_LeanInterpreter`: a call of the built-in `type`, `next`, `math.floor` or `math.abs` runs in the interpreter without a call frame. The same results, invocation counts and stack slots; an unusual argument, a call or return hook or a full stack takes the call. 0: calls them"
@@ -236,7 +248,7 @@
    "kind": "console variable",
    "area": "Lua",
    "section": "Switches",
-   "default": "x64, x86: 1; ARM64: 0",
+   "default": "1",
    "startup": "`/con`",
    "applies": "live (next Lua call)",
    "text": "With `lua_LeanInterpreter`: a `for ... in next` or `pairs` loop takes the next pair from the table in the interpreter instead of calling the C function `next`. The same order, keys and errors. 0: calls it"
@@ -248,7 +260,7 @@
    "kind": "console variable",
    "area": "Lua",
    "section": "Switches",
-   "default": "x64: 1; ARM64: 0; x86: never used",
+   "default": "1; x86: never used",
    "startup": "`/con`",
    "applies": "live (next Lua call)",
    "text": "With `lua_LeanInterpreter`, in builds whose compiler has `musttail` and `preserve_none` (x64 and ARM64, not x86): each instruction's handler is a function of its own that jumps to the next one's, instead of a part of one large function. The same steps and results. `lua_LeanInterpreterCheck` turns it off"

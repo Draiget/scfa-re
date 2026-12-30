@@ -750,9 +750,19 @@ int math_max(
   return 1;
 }
 
+/// Where math.random is on this thread. Windows' rand starts each thread from 1.
+thread_local std::uint32_t sRandomState = 1u;
+
+/// The next number of Windows' rand, on every system: 0 to 0x7FFF.
+[[nodiscard]] int NextRandom() noexcept
+{
+  sRandomState = sRandomState * 214013u + 2531011u;
+  return static_cast<int>((sRandomState >> 16u) & 0x7FFFu);
+}
+
 /**
  * Reads one numeric seed argument, truncates it to integer seed lane, and
- * re-seeds the C runtime RNG.
+ * starts the numbers of math.random from it.
  */
 int math_randomseed(
   lua_State* const state
@@ -763,7 +773,7 @@ int math_randomseed(
   // undefined for them, and NaN, infinities and values beyond int64 seed 0 (the
   // integer indefinite's low dword).
   const auto seed = static_cast<unsigned int>(fa::TruncateToInt64(luaL_checknumber(state, 1)));
-  std::srand(seed);
+  sRandomState = seed;
   return 0;
 }
 
@@ -782,7 +792,7 @@ int math_asin(
 }
 
 /**
- * The scale the engine applies to `rand()` to reach [0,1).
+ * The scale the engine applies to NextRandom() to reach [0,1).
  *
  * This is 0x38000100, which is NOT 1/32768 (that would be 0x38000000) - the
  * fork's constant is a hair larger. Kept bit-exact rather than "corrected",
@@ -793,11 +803,13 @@ constexpr float kLuaRandomScale = 3.0518509447574615e-05f;
 /**
  * GUARDED(sim-parity): the simulation draws from its own random numbers.
  * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/math-library.md#random-numbers
- * - **Differs:** each system's rand has its own sequence, and this function uses it.
+ * - **Differs:** each system's rand has its own sequence, so this function has that of Windows. It starts anew on each
+ *   thread and is in no saved game.
  * - **Right:** the simulation's stream, which is saved and compared.
- * - **Use:** Random in a script. The game's own lua/system/config.lua puts it in the place of math.random.
- * - **Never:** math.random in a state of the simulation that did not load that file.
- * - **Gap:** https://github.com/Draiget/scfa-re/issues/1087
+ * - **Use:** Random in a script. The game's own lua/system/config.lua puts it in the place of math.random. In the
+ *   engine CRandomStream.
+ * - **Never:** std::rand, std::random_device; math.random in a state of the simulation that did not load that file.
+ * - **Test:** LuaMathLib.RandomHasTheSequenceOfWindows
  */
 /**
  * Lua's three-form `math.random`: no argument yields the raw [0,1) sample, one argument `u` yields an integer in [1,u],
@@ -807,7 +819,7 @@ int math_random(
   lua_State* const state
 )
 {
-  const float sample = static_cast<float>(std::rand() % 0x7FFF) * kLuaRandomScale;
+  const float sample = static_cast<float>(NextRandom() % 0x7FFF) * kLuaRandomScale;
 
   const int argumentCount = lua_gettop(state);
   if (argumentCount == 0) {

@@ -572,6 +572,11 @@ int str_format_helper(
     const char conversion = *specifier++;
     switch (conversion) {
     case 'c':
+      (void)platform::WriteCharacter(
+        item, sizeof(item), form, fa::TruncateToInt(luaL_checknumber(state, argumentIndex))
+      );
+      break;
+
     case 'd':
     case 'i':
       std::snprintf(item, sizeof(item), form, fa::TruncateToInt(luaL_checknumber(state, argumentIndex)));
@@ -591,10 +596,8 @@ int str_format_helper(
     case 'f':
     case 'g':
     case 'G':
-      // Plan WPL.17: the Windows CRT's NaN text (LuaNumberText.h).
-      (void)lua::FormatNumberLikeWindowsCrt(
-        item, sizeof(item), form, static_cast<double>(ScriptNumber(state, argumentIndex))
-      );
+      // The NaN text of Windows (platform/NumberText.h).
+      (void)platform::WriteNumber(item, sizeof(item), form, static_cast<double>(ScriptNumber(state, argumentIndex)));
       break;
 
     case 'q':
@@ -676,7 +679,7 @@ int str_format_helper(
         continue;
       }
 
-      std::snprintf(item, sizeof(item), form, text);
+      (void)platform::WriteText(item, sizeof(item), form, text);
       break;
     }
 

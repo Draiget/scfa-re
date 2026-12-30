@@ -7,7 +7,7 @@
 
 #if (SCFA_ARCH_X64 || SCFA_ARCH_ARM64) && __has_cpp_attribute(clang::preserve_none) &&                                 \
   __has_cpp_attribute(clang::musttail)
-#define SCFA_LUA_TAIL_DISPATCH 1
+#define SCFA_LUA_TAIL_DISPATCH 1 // lua_TailDispatch
 
 extern "C++" {
 #define SCFA_LEAN_PARAMS                                                                                               \

@@ -51,6 +51,12 @@ namespace moho
   /// last collection's marks up to date instead of marking the heap again (LuaGcUpdate.inl). The same objects kept and
   /// freed in the same order.
   extern bool lua_GcUpdate;
+  /// Added in our engine implementation (`lua_GcSetFinalizers`, with `lua_GcUpdate`): when all the userdata that a
+  /// collection finalizes are sets of unit types, the collection's threads run their finalizers together. The same
+  /// blocks freed, and those with a number of `SimBlockLane` in the same order.
+  extern bool lua_GcSetFinalizers;
+  /// For tests: how many finalizers ran that way.
+  extern std::atomic<std::size_t> gLuaGcSetsFinalized;
   /// For tests: how many 256 KB pieces its edge lists may take; past it a collection marks the shipped way.
   extern unsigned int gLuaGcUpdateListSegments;
   /// What its tables and lists may take together on a computer with `memory` bytes (0: unknown): half on an 8 GB phone.

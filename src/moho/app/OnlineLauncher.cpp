@@ -78,6 +78,7 @@
 #include "platform/Process.h"
 #include "platform/SecretStore.h"
 #include "platform/Window.h"
+#include "platform/NumberText.h"
 #include "update/FafServers.h"
 #include "update/UpdateRules.h"
 
@@ -1293,7 +1294,7 @@ namespace
     s.link->SetLog(LogLine);
     GameLinkSettings link;
     link.login = s.haveMe ? s.me.login : s.auth.UserName();
-    link.playerId = s.haveMe ? std::atoi(s.me.id.c_str()) : 0;
+    link.playerId = s.haveMe ? platform::ReadInt(s.me.id.c_str()) : 0;
     link.initMode = s.launch.initMode;
     link.iceServersJson = s.iceJson;
     s.link->Start(link, [&s](const JsonNode& message) {
@@ -4365,7 +4366,7 @@ namespace
     if (spec.name.empty()) {
       spec.name = s.me.login + "'s game";
     }
-    spec.hostUid = std::atoi(s.me.id.c_str());
+    spec.hostUid = platform::ReadInt(s.me.id.c_str());
     spec.hostName = s.me.login;
     const auto program = scfa::online::ServerProgramPath();
     if (!program) {

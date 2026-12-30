@@ -519,7 +519,7 @@ namespace moho
 
   namespace
   {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseSteadySkip
     /// A type whose `EvaluatePoseStep` reports both: steady, and the same writes as the last full update.
     template <class TManipulator>
     [[nodiscard]] bool EvaluatesSteady(
@@ -546,7 +546,7 @@ namespace moho
     const IAniManipulator& manipulator
   )
   {
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // sim_PoseSteadySkip
     // Descriptor addresses, as in IsOwnPoseManipulator.
     const std::type_info* const type = &typeid(manipulator);
     if (type == &typeid(CAimManipulator)) {

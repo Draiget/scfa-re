@@ -53,6 +53,7 @@
 #include "moho/sim/SSTICommandSource.h"
 #include "moho/sim/WldSessionInfo.h"
 #include "moho/ui/UiRuntimeTypes.h"
+#include "platform/NumberText.h"
 #if SCFA_SERVER_MODE
 #include <span>
 
@@ -1461,7 +1462,7 @@ int moho::cfunc_InternalCreateLobbyL(
     if (uidText == nullptr) {
       LuaPlus::LuaStackObject::TypeError(&uidArg, "string");
     }
-    uid = std::atoi(uidText ? uidText : "");
+    uid = platform::ReadInt(uidText ? uidText : "");
   }
 
   std::weak_ptr<INetNATTraversalProvider> natTraversalProvider{};
@@ -1689,7 +1690,7 @@ int moho::cfunc_CMatchLobbyMakeValidPlayerNameL(
   if (uidText == nullptr) {
     LuaPlus::LuaStackObject::TypeError(&uidArg, "string");
   }
-  const int32_t uid = std::atoi(uidText ? uidText : "");
+  const int32_t uid = platform::ReadInt(uidText ? uidText : "");
 
   LuaPlus::LuaStackObject nameArg(state, 3);
   const char* const nameText = lua_tostring(state->m_state, 3);
@@ -1801,7 +1802,7 @@ int moho::cfunc_CMatchLobbyJoinGameL(
     if (remoteUidText == nullptr) {
       LuaPlus::LuaStackObject::TypeError(&remoteUidArg, "string");
     }
-    remotePlayerUid = std::atoi(remoteUidText ? remoteUidText : "");
+    remotePlayerUid = platform::ReadInt(remoteUidText ? remoteUidText : "");
   }
 
   LuaPlus::LuaStackObject addressArg(state, 2);
@@ -1914,7 +1915,7 @@ int moho::cfunc_CMatchLobbySendDataL(
   if (targetIdText == nullptr) {
     LuaPlus::LuaStackObject::TypeError(&targetIdArg, "string");
   }
-  const int32_t targetId = std::atoi(targetIdText ? targetIdText : "");
+  const int32_t targetId = platform::ReadInt(targetIdText ? targetIdText : "");
 
   lobby->SendScriptData(targetId, scriptDataObject);
   return 0;
@@ -2077,7 +2078,7 @@ int moho::cfunc_CMatchLobbyGetPeerL(
   if (uidText == nullptr) {
     LuaPlus::LuaStackObject::TypeError(&uidArg, "string");
   }
-  const int32_t uid = std::atoi(uidText ? uidText : "");
+  const int32_t uid = platform::ReadInt(uidText ? uidText : "");
 
   LuaPlus::LuaObject peerObject = LookupPeerByUidAsLua(uid, lobby, state);
   peerObject.PushStack(state);
@@ -2307,7 +2308,7 @@ int moho::cfunc_CMatchLobbyEjectPeerL(
   if (targetIdText == nullptr) {
     LuaPlus::LuaStackObject::TypeError(&targetIdArg, "string");
   }
-  const int32_t targetId = std::atoi(targetIdText ? targetIdText : "");
+  const int32_t targetId = platform::ReadInt(targetIdText ? targetIdText : "");
 
   lobby->EjectPeer(targetId, reasonText ? reasonText : "");
   return 0;
@@ -2392,7 +2393,7 @@ int moho::cfunc_CMatchLobbyConnectToPeerL(
   if (uidText == nullptr) {
     LuaPlus::LuaStackObject::TypeError(&uidArg, "string");
   }
-  const int32_t uid = std::atoi(uidText ? uidText : "");
+  const int32_t uid = platform::ReadInt(uidText ? uidText : "");
 
   lobby->ConnectToPeer(address, port, fa::string(nameText ? nameText : ""), uid);
   return 0;
@@ -2426,7 +2427,7 @@ int moho::cfunc_CMatchLobbyDisconnectFromPeerL(
   if (peerUidText == nullptr) {
     LuaPlus::LuaStackObject::TypeError(&peerUidArg, "string");
   }
-  const int32_t peerUid = std::atoi(peerUidText ? peerUidText : "");
+  const int32_t peerUid = platform::ReadInt(peerUidText ? peerUidText : "");
 
   lobby->DisconnectFromPeer(peerUid);
   return 0;

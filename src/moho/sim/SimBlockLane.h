@@ -2,7 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
 
 #include <atomic>
 #include <cstddef>
@@ -31,7 +31,7 @@ namespace moho
   /**
    * x64 only: which formation is "the same" as one a unit remembers. Each formation and projectile has a number, from a
    * list on the sim thread that hands out the last returned number first. 11-bone pose arrays, `unsigned int` storage
-   * and visible decal storage take numbers from it too.
+   * and the list of a step's new decals take numbers from it too.
    *
    * A unit keeps its formation's number until its next motion tick (`SInfoCache::mFormationNumber`), and
    * `IsSameFormationLayerWith` compares numbers. So a unit whose formation is gone counts as in the formation that got
@@ -45,8 +45,8 @@ namespace moho
    * Other threads never touch the list; a number they take is new, and one they return is dropped.
    *
    * The sim thread frees no pose array there (27064121, ticks 7378 to 7381), so pose arrays take numbers and don't
-   * return them. `IdPool`'s `BVIntSet` words and `mVisibleDecals` take numbers as well (26992801, tick 4139), and hold
-   * them while they live.
+   * return them. `IdPool`'s `BVIntSet` words take numbers as well and hold them while they live, and so does the list
+   * of a step's new decals, which leaves the sim with its number (26992801, tick 4139).
    */
   class SimBlockLane
   {
@@ -117,6 +117,23 @@ namespace moho
       }
     }
 
+    /**
+     * `count` decals are new in this step. As in the 32-bit game's list of them, the sixth place takes a number, and
+     * the seventh decal gives it back. The count is that of the sim, not of what this player sees or a load sends
+     * again.
+     */
+    static void NoteNewDecals(
+      const std::size_t count
+    ) noexcept
+    {
+      if (count > 4u) {
+        const Number number = Take();
+        if (count > 6u) {
+          Return(number);
+        }
+      }
+    }
+
     /// Memory for an object with room for its number in front (`NumberOf`). Null when there is none.
     [[nodiscard]] static void* AllocateObject(
       const std::size_t size
@@ -169,12 +186,23 @@ namespace moho
       } catch (...) {}
     }
 
+    /// Whether `NoteStorageFreed` has anything to do for `storage`: it may hold a number. Any thread, while the sim's
+    /// thread neither takes nor returns one.
+    [[nodiscard]] static bool MayHoldNumber(
+      const void* const storage
+    ) noexcept
+    {
+      return HeldFilterSlot(storage) != 0u;
+    }
+
+    /// An empty list frees null: it must not find a number that a load left without storage (`AdoptHeldNumbers`), as
+    /// the running game has no such entry.
     static void NoteStorageFreed(
       const void* const storage
     ) noexcept
     {
       // This runs for every free of `unsigned int` storage, and nearly none of it holds a number.
-      if (!IsSimThread() || HeldFilterSlot(storage) == 0u) {
+      if (storage == nullptr || !IsSimThread() || HeldFilterSlot(storage) == 0u) {
         return;
       }
       std::vector<HeldNumber>& held = Held();
@@ -230,6 +258,39 @@ namespace moho
       while (next <= number && !NextNumber().compare_exchange_weak(next, number + 1u, std::memory_order_relaxed)) {}
     }
 
+    /// For an exact save: the number that a live storage holds.
+    [[nodiscard]] static Number HeldBy(
+      const void* const storage
+    ) noexcept
+    {
+      const std::vector<HeldNumber>& held = Held();
+      for (std::size_t i = held.size(); storage != nullptr && i != 0u; --i) {
+        if (held[i - 1u].storage == storage) {
+          return held[i - 1u].number;
+        }
+      }
+      return kNone;
+    }
+
+    /// In an exact load: storage that was just made holds the number it had in the saved game, or none.
+    static void SetHeldBy(
+      const void* const storage,
+      const Number number
+    ) noexcept
+    {
+      std::vector<HeldNumber>& held = Held();
+      if (held.empty() || held.back().storage != storage) {
+        return;
+      }
+      if (number != kNone) {
+        held.back().number = number;
+        NoteUsed(number);
+      } else {
+        --HeldFilterSlot(storage);
+        held.pop_back();
+      }
+    }
+
     struct HeldNumber
     {
       const void* storage;
@@ -243,8 +304,9 @@ namespace moho
     }
 
     /**
-     * After a keyframe's load: each storage it noted gets a saved number of its size. Which one is by order, as the
-     * storage has no name in the save. Saved numbers left over stay held, as a unit can remember them.
+     * After the load of a save without `gSimArchiveHasLaneState`: each storage it noted gets a saved number of its
+     * size. Which one is by order, as the storage has no name in the save. Saved numbers left over stay held, as a unit
+     * can remember them.
      */
     static void AdoptHeldNumbers(
       std::vector<HeldNumber> saved

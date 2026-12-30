@@ -62,6 +62,7 @@
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/UnitAttributes.h"
 #include "moho/unit/core/UserUnit.h"
+#include "platform/NumberText.h"
 
 using namespace moho;
 
@@ -156,7 +157,7 @@ namespace
     const fa::string* token
   ) noexcept
   {
-    return std::atoi(TokenDataOrEmpty(token));
+    return platform::ReadInt(TokenDataOrEmpty(token));
   }
 
   [[nodiscard]]
@@ -172,9 +173,7 @@ namespace
     const fa::string* token
   ) noexcept
   {
-    // GUARDED(sim-parity):
-    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#text-that-becomes-a-number
-    return static_cast<float>(std::atof(TokenDataOrEmpty(token)));
+    return platform::ReadFloat(TokenDataOrEmpty(token));
   }
 
   [[nodiscard]]
@@ -1263,20 +1262,14 @@ void moho::CON_Debug_Crash(
 }
 
 /**
- * Throws `std::exception` with fixed debug text.
+ * Throws an exception with fixed debug text.
  */
 void moho::CON_Debug_Throw(
   const fa::vector<fa::string>& args
 )
 {
   (void)args;
-#if SCFA_PLATFORM_WINDOWS
-  throw std::exception("Hope you really wanted to do that...");
-#else
-  // Added in our engine implementation (dedicated-server plan WPL.5):
-  // std::exception has no message constructor outside MSVC's library.
   throw std::runtime_error("Hope you really wanted to do that...");
-#endif
 }
 
 /**
