@@ -57,6 +57,7 @@
 #include "moho/ui/IUIManager.h"
 #if SCFA_SERVER_MODE
 #include "moho/app/ServerRoomUi.h"
+#include "remote/client/NetworkSimDriver.h"
 #include "remote/client/ServerConnect.h"
 #include "remote/net/RoomSignals.h"
 #endif
@@ -714,7 +715,6 @@ namespace
     /// FAF.
     bool serverGame = false;
     std::string serverGameKey; ///< its lobby, <host>/<id>
-    bool serverGamePlayed = false; ///< its game has begun: once no session runs any more, the player has left it
     std::string fixedToken;    ///< SCFA_ONLINE_ACCESS_TOKEN_FILE's, a test hook
     /**
      * A launcher's handoff (`/scfahandoff`, online/LauncherHandoff.h): the player's FAF sign-in comes from it, and the
@@ -3460,7 +3460,6 @@ namespace
     }
     s.serverGame = true;
     s.serverGameKey = key;
-    s.serverGamePlayed = false;
     // The player's own switches, as a FAF match gets them: FAF's lobby script puts the country (the flag), clan and
     // rating into the player's slot, which every other player's lobby shows and the server reads.
     moho::CFG_SetLaunchArgs(scfa::online::BuildPlayerArgs(s.haveMe ? &s.me : nullptr, "global"));
@@ -3750,16 +3749,14 @@ namespace
     if (s.match != MatchState::Running) {
       return;
     }
-    if (moho::WLD_GetActiveSession() != nullptr) {
-      s.serverGamePlayed = true;
+    if (moho::WLD_GetActiveSession() != nullptr || moho::WLD_GetFrameAction() != moho::EWldFrameAction::Inactive) {
       return;
     }
-    if (s.serverGamePlayed) {
-      // `ExitGame` ends the session alone, and FAF's Lua calls it wherever the game has no `/gpgnet`, as on the score
-      // screen. The other way out goes through ONLINE_ReturnToLauncherInsteadOfQuitting.
-      if (moho::WLD_GetFrameAction() == moho::EWldFrameAction::Inactive) {
-        FinishMatch(s);
-      }
+    if (scfa::remote::client::HasServerLaunch()) {
+      // The server launched the game, and it neither loads nor runs any more. `ExitGame` ends the session alone, and
+      // FAF's Lua calls it wherever the game has no `/gpgnet`, as on the score screen; a map that can't be loaded ends
+      // before there is a session. The other way out goes through ONLINE_ReturnToLauncherInsteadOfQuitting.
+      FinishMatch(s);
       return;
     }
     if (!scfa::remote::ServerSessionUp()) {
