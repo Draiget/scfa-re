@@ -50,6 +50,7 @@ namespace moho::lights
   int ren_DynLightsTest = 0;
   int ren_LightsAhead = 1;
   int ren_LightFieldAhead = 1;
+  static int ren_LightDataLean = 1;
 
   static TConVar<int> gTConVar_ren_DynLights(
     "ren_DynLights",
@@ -82,6 +83,13 @@ namespace moho::lights
     "Dynamic lights with ren_LightsAhead: 1 (the default) lets the worker go on with the plan of the light field, "
     "which cells to work out and the lights near each; 0 makes the plan on the main thread. The picture is the same.",
     &ren_LightFieldAhead
+  );
+
+  static TConVar<int> gTConVar_ren_LightDataLean(
+    "ren_LightDataLean",
+    "Dynamic lights: 1 (the default) uploads the texture with the lights and shadow casters only when the light field "
+    "is not there and the shaders read it; 0 uploads it every frame. The picture is the same.",
+    &ren_LightDataLean
   );
 
   static TConVar<int> gTConVar_ren_DynLightsTest(
@@ -446,7 +454,8 @@ namespace moho::lights
     if (gWork.hasMap) {
       gGridMissing = !gWork.cells;
       const scfa::gal::RenderProfileScope profile("LightsUpload"); // the textures of the data and the grid
-      UpdateBinding(gFrameImage, gWork.cells);
+      // Without the cells SetView makes them, and uploads all of it, when there is no field (EnsureGrid).
+      UpdateBinding(gFrameImage, gWork.cells, gWork.cells || ren_LightDataLean == 0);
     }
     scfa::gal::gDynLightPassActive.store(gFrameImage.lightCount > 0, std::memory_order_relaxed);
     CensusFrame();

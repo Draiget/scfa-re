@@ -289,7 +289,8 @@ namespace moho::lights
 
   void UpdateBinding(
     const LightGridImage& image,
-    const bool uploadGrid
+    const bool uploadGrid,
+    const bool uploadData
   )
   {
     State& s = GetState();
@@ -326,7 +327,7 @@ namespace moho::lights
 
       // The data texture is a fixed size (room for kMaxGridLights); the image carries only the rows it needs, the rest
       // stays as it was (never read: the shader indexes below lightCount).
-      const bool dataOk = UploadData(*s.dataTexture, image);
+      const bool dataOk = (!uploadData && s.everUploaded) || UploadData(*s.dataTexture, image);
       const bool gridOk =
         !uploadGrid || Upload(*s.gridTexture, image.grid, gridWidth, std::min(image.GridRows(), gridHeight));
       if (!dataOk || !gridOk) {

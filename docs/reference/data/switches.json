@@ -4816,6 +4816,19 @@
   },
   {
    "names": [
+    "ren_LightDataLean"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The texture with the lights and shadow casters of the frame (256 KB) is uploaded only in a frame without the light field. The ground's, units' and water's shaders read it where they go through a cell's list of lights, and with a field they don't; the field's own pass reads the lights from a buffer. 0 uploads it every frame",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_DynLightsShadows",
     "ren_DynLightsFieldShadows",
     "ren_DynLightsSunShadows"
