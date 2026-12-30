@@ -722,6 +722,23 @@ TEST(
 
 TEST(
   WaterlineGrid,
+  BowRespondsToSweepButNotToASpinningDisc
+)
+{
+  using namespace moho::water;
+  EXPECT_FLOAT_EQ(BowDrive(0.f, 0.f, 0.f, 18.f, 10.f, 36.f), 0.f);
+  EXPECT_FLOAT_EQ(BowDrive(0.f, 0.f, 0.38f, 14.f, 14.f, 28.f), 0.f);
+  const float sweep = BowDrive(0.f, 0.f, 0.38f, 18.f, 10.f, 36.f);
+  EXPECT_GT(sweep, 0.f);
+  EXPECT_FLOAT_EQ(sweep, BowDrive(0.f, 0.f, -0.38f, 18.f, 10.f, 36.f));
+  const float run = BowDrive(3.f, 9.f, 0.f, 18.f, 10.f, 36.f);
+  EXPECT_FLOAT_EQ(run, 9.f / (9.f + 0.76f * 9.f));
+  EXPECT_LT(sweep, run);
+  EXPECT_LT(BowDrive(3.f, 9.f, 0.38f, 18.f, 10.f, 36.f), 1.f);
+}
+
+TEST(
+  WaterlineGrid,
   AcceptsRoundAndHighDetailHulls
 )
 {

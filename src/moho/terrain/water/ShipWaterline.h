@@ -45,6 +45,24 @@ namespace moho::water
     }
   };
 
+  // A long bow sweeps water sideways during a turn even if its centre
+  // briefly stops. A spinning disc only moves tangentially at the rim.
+  inline float BowDrive(
+    float axial,
+    float speed2,
+    float turn,
+    float lead,
+    float halfBeam,
+    float length
+  )
+  {
+    const float scale = 0.76f * std::min(length, 9.f);
+    const float run = (axial * axial) / (speed2 + scale);
+    const float sweep = turn * std::max(0.f, lead - halfBeam);
+    const float sweep2 = sweep * sweep;
+    return run + (1.f - run) * 0.62f * sweep2 / (sweep2 + scale);
+  }
+
   // The lift at the bow follows a local waterline. Do not discard a circular
   // hull simply because its beam is close to its length.
   inline bool WaterlineFits(

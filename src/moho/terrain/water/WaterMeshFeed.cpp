@@ -446,7 +446,7 @@ namespace moho::water
       const float lateral = -hz * move.vx + hx * move.vz;
       if (!std::isfinite(turn + lateral))
         return;
-      const float run = (axial * axial) / (speed2 + 0.76f * std::min(length, 9.f));
+      const float run = BowDrive(axial, speed2, turn, lead, beam, length);
       const float slip = std::clamp((lateral + turn * lead) / speed, -0.82f, 0.82f);
       const float yaw = std::clamp(turn * length / speed, -1.5f, 1.5f);
       const auto follow = [dt](float& v, float goal, float interval) {
