@@ -25,6 +25,7 @@ namespace
     int answers = 1000;     ///< closes the connection after this many, without a word before
     bool chunked = false;   ///< sends the body in chunks, without its length
     int cutConnection = -1; ///< on this connection the first body breaks off halfway
+    bool deaf = false;      ///< closes the connection only when the request after the last answer is there
   };
 
   /** Answers each request with its own path, over as many requests a connection as the client sends. */
@@ -55,7 +56,13 @@ namespace
             }
           }
           const int number = connections++;
-          for (int i = 0; i < mHabit.answers && Answer(client, number == mHabit.cutConnection); ++i) {}
+          bool stays = true;
+          for (int i = 0; i < mHabit.answers && stays; ++i) {
+            stays = Answer(client, number == mHabit.cutConnection);
+          }
+          if (mHabit.deaf && stays) {
+            (void)Request(client);
+          }
           const std::lock_guard<std::mutex> guard(mLock);
           mClient = net::kInvalidSocket;
           net::CloseSocket(client);
@@ -93,19 +100,31 @@ namespace
     std::atomic<int> connections{0};
 
   private:
+    /** The next request up to its empty line; empty when the client closed. */
+    [[nodiscard]] static std::string Request(
+      const net::SocketHandle client
+    )
+    {
+      std::string head;
+      char c = 0;
+      while (!head.ends_with("\r\n\r\n")) {
+        if (::recv(client, &c, 1, 0) != 1) {
+          return {};
+        }
+        head += c;
+      }
+      return head;
+    }
+
     /** Whether the connection stays for another request. */
     [[nodiscard]] bool Answer(
       const net::SocketHandle client,
       const bool cut
     ) const
     {
-      std::string head;
-      char c = 0;
-      while (!head.ends_with("\r\n\r\n")) {
-        if (::recv(client, &c, 1, 0) != 1) {
-          return false;
-        }
-        head += c;
+      const std::string head = Request(client);
+      if (head.empty()) {
+        return false;
       }
       const std::size_t from = head.find(' ') + 1;
       const std::string path = head.substr(from, head.find(' ', from) - from);
@@ -203,6 +222,34 @@ TEST(
     EXPECT_EQ(*body, path);
   }
   EXPECT_EQ(server.connections.load(), 3);
+}
+
+// The server's goodbye and the next request cross on the way: the request got no answer, and goes out again.
+TEST(
+  HttpKeep,
+  ARequestThatMetAClosingConnectionGoesOutAgain
+)
+{
+  KeepingServer server({.answers = 2, .deaf = true});
+  platform::http::Stream stream;
+  for (const char* const path : {"/one", "/two", "/three", "/four", "/five"}) {
+    const auto body = Get(stream, server.Url() + path);
+    ASSERT_TRUE(body) << path << ": " << body.error();
+    EXPECT_EQ(*body, path);
+  }
+  EXPECT_EQ(server.connections.load(), 3);
+}
+
+// Once: a server that never answers is an error, not a loop.
+TEST(
+  HttpKeep,
+  AServerThatNeverAnswersIsAnError
+)
+{
+  KeepingServer server({.answers = 0, .deaf = true});
+  platform::http::Stream stream;
+  EXPECT_FALSE(Get(stream, server.Url() + "/one"));
+  EXPECT_LE(server.connections.load(), 4); // Windows itself tries a request again too
 }
 
 // The rest of an answer that broke off, or was left unread, never ends up in the next one.
