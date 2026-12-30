@@ -5,7 +5,7 @@
 // compared. ren_SkySimRows, ren_CloudsSkipEmpty, ren_CloudsQuads, ren_AtmospherePack, ren_AtmosphereQuads,
 // ren_AtmosphereSunTiles, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles, ren_WeatherSurfaceTiles,
 // ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_GrassFrameDirect,
-// ren_ShadingRate, ren_FxaaQuads, and what ren_AoProbe measures with.
+// ren_ShadingRate, ren_FxaaQuads, ren_AoEveryOther, and what ren_AoProbe measures with.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -16,8 +16,10 @@
 #include <DirectXPackedVector.h>
 
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <limits>
@@ -32,6 +34,7 @@
 #include <gtest/gtest.h>
 
 #include "moho/render/AmbientOcclusionShader.h"
+#include "moho/render/AoEveryOther.h"
 #include "moho/render/AtmosphereShader.h"
 #include "moho/render/GrassCoverBounds.h"
 #include "moho/render/GrassCoverShader.h"
@@ -3254,6 +3257,324 @@ TEST(
     ASSERT_NEAR(single[i].y, kernel[i].y, 1.0e-3f) << i;
     ASSERT_NEAR(single[kPoints + 2U * i].x, kernel[kPoints + 2U * i].x, 1.0e-3f) << i;
     ASSERT_EQ(single[kPoints + 2U * i + 1U].y, single[i].y) << i;
+  }
+}
+
+// ren_AoEveryOther: a frame of the standard occlusion that works out half of its points and takes the others from the
+// frame before.
+namespace
+{
+  constexpr int kPointsAcross = (kWidth + 1) / 2;
+  constexpr int kPointsDown = (kHeight + 1) / 2;
+  constexpr std::size_t kAllPoints = static_cast<std::size_t>(kPointsAcross) * kPointsDown;
+  constexpr float kMark = 0.125f; // a light no point has: it shows what was taken over
+  constexpr float kNoSky = 1.0e9f;
+
+  using Points = std::vector<DirectX::XMFLOAT2>; // light and distance
+
+  /** Open ground with a box on it, sky behind, from a camera at `eye`. */
+  struct OcclusionScene
+  {
+    moho::AoView view;
+    std::vector<float> depth;
+    std::vector<float> constants; // AoConstants of AmbientOcclusionRenderer.cpp
+  };
+
+  [[nodiscard]] OcclusionScene MakeOcclusionScene(
+    const float eyeX,
+    const float boxX
+  )
+  {
+    using namespace DirectX;
+    static const int sCamera = 0;
+    const std::array<float, 3> eye{eyeX, 30.0f, 470.0f};
+    const XMVECTOR forward = XMVector3Normalize(XMVectorSet(0.0f, -0.45f, 1.0f, 0.0f));
+    const XMVECTOR up = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
+    const XMMATRIX projection = XMMatrixPerspectiveFovLH(0.9f, static_cast<float>(kWidth) / kHeight, 1.0f, 2000.0f);
+    const XMMATRIX turned = XMMatrixLookToLH(XMVectorZero(), forward, up) * projection;
+    const XMMATRIX inverse = XMMatrixInverse(nullptr, turned);
+    const XMMATRIX whole = XMMatrixLookToLH(XMVectorSet(eye[0], eye[1], eye[2], 1.0f), forward, up) * projection;
+
+    OcclusionScene scene;
+    scene.depth.assign(static_cast<std::size_t>(kTargetWidth * kTargetHeight), 1.0f);
+    const float low[3] = {boxX, 0.0f, 505.0f};
+    const float high[3] = {boxX + 6.0f, 4.0f, 511.0f};
+    for (int y = 0; y < kHeight; ++y) {
+      for (int x = 0; x < kWidth; ++x) {
+        const float ndcX = (static_cast<float>(x) + 0.5f) / kWidth * 2.0f - 1.0f;
+        const float ndcY = 1.0f - (static_cast<float>(y) + 0.5f) / kHeight * 2.0f;
+        XMFLOAT3 ray{};
+        XMStoreFloat3(&ray, XMVector3TransformCoord(XMVectorSet(ndcX, ndcY, 1.0f, 1.0f), inverse));
+        const float way[3] = {ray.x, ray.y, ray.z};
+        float along = way[1] < 0.0f ? -eye[1] / way[1] : 2.0f;
+        float in = 0.0f;
+        float out = 2.0f;
+        for (int axis = 0; axis < 3; ++axis) {
+          const float a = (low[axis] - eye[static_cast<std::size_t>(axis)]) / way[axis];
+          const float b = (high[axis] - eye[static_cast<std::size_t>(axis)]) / way[axis];
+          in = std::max(in, std::min(a, b));
+          out = std::min(out, std::max(a, b));
+        }
+        along = in < out ? std::min(along, in) : along;
+        if (along >= 1.0f) {
+          continue; // the sky
+        }
+        const XMVECTOR at = XMVectorSet(way[0] * along, way[1] * along, way[2] * along, 1.0f);
+        scene.depth[static_cast<std::size_t>((y + kTop) * kTargetWidth + x + kLeft)] =
+          XMVectorGetZ(XMVector3TransformCoord(at, turned));
+      }
+    }
+
+    scene.view.camera = &sCamera;
+    scene.view.rect = {kLeft, kTop, kWidth, kHeight};
+    scene.view.eye = eye;
+    XMStoreFloat3(reinterpret_cast<XMFLOAT3*>(scene.view.forward.data()), forward);
+    XMStoreFloat4x4(reinterpret_cast<XMFLOAT4X4*>(scene.view.viewProjection.data()), whole);
+    scene.constants.assign(172U, 0.0f);
+    const auto set = [&scene](const std::size_t first, const std::initializer_list<float> values) {
+      std::ranges::copy(values, scene.constants.begin() + static_cast<std::ptrdiff_t>(first));
+    };
+    XMStoreFloat4x4(reinterpret_cast<XMFLOAT4X4*>(scene.constants.data()), inverse);
+    set(16U, {kLeft, kTop, kWidth, kHeight, kPointsAcross, kPointsDown, 1.0f / kPointsAcross, 1.0f / kPointsDown});
+    set(24U, {eye[0], eye[1], eye[2], 0.0f, 2.0f, 1.0f, XMVectorGetY(projection.r[1]) * kHeight * 0.25f, 0.25f});
+    set(32U, {120.0f, 260.0f, 0.0f, 0.75f});
+    std::ranges::copy(scene.view.viewProjection, scene.constants.begin() + 36);
+    set(52U, {0.4f, 0.75f, 0.53f, 0.35f, 1.5f, 0.25f, 0.75f, 0.0f}); // the sun, the contact shadow, foliage
+    return scene;
+  }
+
+  [[nodiscard]] Points EveryPoint(
+    const OcclusionScene& scene
+  )
+  {
+    const ComPtr<ID3D11ShaderResourceView> depth =
+      TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), scene.depth.data());
+    const Buffer terms = TheGpu().MakeBuffer(8U, kAllPoints * 3U);
+    Bindings bindings;
+    bindings.constants = scene.constants;
+    bindings.reads[6] = depth.Get();
+    bindings.writes[0] = terms.write.Get();
+    TheGpu().Dispatch(moho::kAmbientOcclusionShaderSource, "AoCS", bindings, kPointsAcross, kPointsDown);
+    return TheGpu().Read<DirectX::XMFLOAT2>(terms);
+  }
+
+  /** The frames of one view with ren_AoEveryOther 1, as AmbientOcclusionRenderer draws them. */
+  class EveryOtherFrames
+  {
+  public:
+    /** The next frame. With `mark`, the light of every point the last one left is kMark. */
+    [[nodiscard]] Points Draw(
+      const OcclusionScene& scene,
+      const bool mark = false
+    )
+    {
+      const std::string source = std::string("#define SCFA_AO_EVERY_OTHER 1\n") + moho::kAmbientOcclusionShaderSource;
+      const std::uint32_t half = moho::AoHalfAcross(kPointsAcross);
+      mLast = mHistory.Next(scene.view, ++mFrame);
+      const std::size_t kept = static_cast<std::size_t>(half) * kPointsDown;
+      Points left = mKept[mLast.writes ^ 1U];
+      left.resize(kept, {std::numeric_limits<float>::quiet_NaN(), 0.0f});
+      if (mark) {
+        for (DirectX::XMFLOAT2& point : left) {
+          point.x = kMark;
+        }
+      }
+      const Buffer last = TheGpu().MakeBuffer(8U, kept, left.data());
+      const Buffer keep = TheGpu().MakeBuffer(8U, kept);
+      const Buffer terms = TheGpu().MakeBuffer(8U, kAllPoints * 3U);
+      const ComPtr<ID3D11ShaderResourceView> depth =
+        TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), scene.depth.data());
+      Bindings bindings;
+      bindings.constants = scene.constants;
+      std::ranges::copy(mLast.lastFromHere, bindings.constants.begin() + 148);
+      std::ranges::copy(mLast.step, bindings.constants.begin() + 164);
+      bindings.constants[167] = mLast.takesOver ? 1.0f : 0.0f;
+      bindings.constants[168] = static_cast<float>(mLast.turn);
+      bindings.reads[3] = last.read.Get();
+      bindings.reads[6] = depth.Get();
+      bindings.writes[0] = terms.write.Get();
+      bindings.writes[1] = keep.write.Get();
+      TheGpu().Dispatch(source, "AoEveryOtherCS", bindings, static_cast<int>(half), kPointsDown);
+      mKept[mLast.writes] = TheGpu().Read<DirectX::XMFLOAT2>(keep);
+      return TheGpu().Read<DirectX::XMFLOAT2>(terms);
+    }
+
+    /** Whether the last frame worked out the point in any case. */
+    [[nodiscard]] bool Fresh(
+      const std::size_t point
+    ) const
+    {
+      return moho::AoPointIsFresh(
+        static_cast<std::uint32_t>(point % kPointsAcross), static_cast<std::uint32_t>(point / kPointsAcross), mLast.turn
+      );
+    }
+
+    /** What the last frame left of a point it worked out, for the next one. */
+    [[nodiscard]] DirectX::XMFLOAT2 Kept(
+      const std::size_t point
+    ) const
+    {
+      const std::size_t row = point / kPointsAcross;
+      return mKept[mLast.writes][row * moho::AoHalfAcross(kPointsAcross) + point % kPointsAcross / 2U];
+    }
+
+    [[nodiscard]] bool TakesOver() const
+    {
+      return mLast.takesOver;
+    }
+
+  private:
+    moho::AoHistory mHistory;
+    moho::AoTurn mLast;
+    std::uint64_t mFrame = 0U;
+    Points mKept[2];
+  };
+
+  /** How many numbers of the two differ in any bit. */
+  [[nodiscard]] std::size_t Unlike(
+    const Points& a,
+    const Points& b
+  )
+  {
+    std::size_t unlike = a.size() == b.size() ? 0U : 1U;
+    for (std::size_t i = 0; i < std::min(a.size(), b.size()); ++i) {
+      unlike += std::bit_cast<std::uint64_t>(a[i]) != std::bit_cast<std::uint64_t>(b[i]) ? 1U : 0U;
+    }
+    return unlike;
+  }
+} // namespace
+
+// Camera and scene at rest: the buffer the blur reads holds the same bits, whichever half a frame works out.
+TEST(
+  OcclusionEveryOther,
+  AStillSceneIsTheSame
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const OcclusionScene scene = MakeOcclusionScene(500.0f, 497.0f);
+  const Points every = EveryPoint(scene);
+  std::size_t dark = 0U;
+  std::size_t sky = 0U;
+  for (std::size_t i = 0; i < kAllPoints; ++i) {
+    dark += every[i].x < 0.98f ? 1U : 0U;
+    sky += every[i].y >= kNoSky ? 1U : 0U;
+  }
+  EXPECT_GT(dark, 30U);
+  EXPECT_GT(sky, 30U);
+  EveryOtherFrames frames;
+  for (int frame = 0; frame < 4; ++frame) {
+    EXPECT_EQ(Unlike(frames.Draw(scene), every), 0U) << frame;
+    EXPECT_EQ(frames.TakesOver(), frame > 0);
+  }
+}
+
+// What a frame took over is not there for the next one: marked light is gone a frame later, and only points between
+// the fresh ones ever have it.
+TEST(
+  OcclusionEveryOther,
+  NothingIsTakenOverTwice
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const OcclusionScene scene = MakeOcclusionScene(500.0f, 497.0f);
+  const Points every = EveryPoint(scene);
+  EveryOtherFrames frames;
+  (void)frames.Draw(scene);
+  for (int turn = 0; turn < 2; ++turn) {
+    const Points marked = frames.Draw(scene, true);
+    std::size_t others = 0U;
+    std::size_t taken = 0U;
+    for (std::size_t i = 0; i < kAllPoints; ++i) {
+      if (frames.Fresh(i)) { // the sky too, or an older frame's value would lie there
+        ASSERT_EQ(frames.Kept(i).x, every[i].x) << i;
+        ASSERT_EQ(frames.Kept(i).y, every[i].y) << i;
+      }
+      if (marked[i].y >= kNoSky) {
+        continue;
+      }
+      if (frames.Fresh(i)) {
+        ASSERT_NE(marked[i].x, kMark) << i;
+      } else {
+        ++others;
+        taken += marked[i].x == kMark ? 1U : 0U;
+      }
+    }
+    EXPECT_GT(others, kAllPoints / 4U);
+    EXPECT_GT(taken * 100U, others * 95U);            // half of the work is spared,
+    EXPECT_EQ(Unlike(frames.Draw(scene), every), 0U); // and what was taken over ends with its frame
+  }
+}
+
+// Where a box came or went, the points are worked out: none has the light of what was there before.
+TEST(
+  OcclusionEveryOther,
+  WhatCameIntoViewIsWorkedOut
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const OcclusionScene before = MakeOcclusionScene(500.0f, 497.0f);
+  const OcclusionScene after = MakeOcclusionScene(500.0f, 504.0f);
+  const Points was = EveryPoint(before);
+  const Points every = EveryPoint(after);
+  EveryOtherFrames frames;
+  (void)frames.Draw(before);
+  const Points marked = frames.Draw(after, true);
+  ASSERT_TRUE(frames.TakesOver());
+  std::size_t uncovered = 0U;
+  for (int y = 1; y + 1 < kPointsDown; ++y) {
+    for (int x = 1; x + 1 < kPointsAcross; ++x) {
+      const std::size_t i = static_cast<std::size_t>(y * kPointsAcross + x);
+      // Another surface there and at all points around it.
+      bool other = true;
+      for (int beside = 0; beside < 9; ++beside) {
+        const auto at = static_cast<std::size_t>((y + beside / 3 - 1) * kPointsAcross + x + beside % 3 - 1);
+        other = other && std::abs(was[at].y - every[at].y) > 0.02f * every[at].y;
+      }
+      if (other) {
+        ++uncovered;
+        ASSERT_EQ(marked[i].x, every[i].x) << x << ' ' << y;
+      }
+    }
+  }
+  EXPECT_GT(uncovered, 50U);
+}
+
+// A camera that moves: most points are still taken over, each keeps its own distance, and their light is close to what
+// the kernel gives there.
+TEST(
+  OcclusionEveryOther,
+  AMovingCameraFindsTheSameSurfaces
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  EveryOtherFrames plain;
+  EveryOtherFrames marking;
+  float eye = 500.0f;
+  for (int frame = 0; frame < 4; ++frame, eye += 0.37f) {
+    const OcclusionScene scene = MakeOcclusionScene(eye, 497.0f);
+    const Points every = EveryPoint(scene);
+    const Points points = plain.Draw(scene);
+    const Points marked = marking.Draw(scene, frame > 0);
+    std::size_t others = 0U;
+    std::size_t taken = 0U;
+    double apart = 0.0;
+    for (std::size_t i = 0; i < kAllPoints; ++i) {
+      ASSERT_EQ(points[i].y, every[i].y) << i;
+      if (plain.Fresh(i)) {
+        ASSERT_EQ(points[i].x, every[i].x) << i;
+      } else if (every[i].y < kNoSky) {
+        ++others;
+        taken += marked[i].x == kMark ? 1U : 0U;
+        apart += std::abs(points[i].x - every[i].x);
+      }
+    }
+    if (frame > 0) {
+      std::printf(
+        "%zu of %zu taken over, their light %.4f off on average\n", taken, others, apart / static_cast<double>(others)
+      );
+      EXPECT_GT(taken * 100U, others * 85U);
+      EXPECT_LT(apart / static_cast<double>(others), 0.01);
+    }
   }
 }
 

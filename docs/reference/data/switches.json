@@ -4898,6 +4898,19 @@
   },
   {
    "names": [
+    "ren_AoEveryOther"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The standard kernel of `ren_Ao` (`AoKernel` in the render profile). 1: a frame works out every other point, in the pattern of a chessboard, and takes those between them from the frame before, which worked them out. A point is found where it was in the last frame, and its value is taken only when a surface lay there at the distance it should have; otherwise it is worked out too. No value is older than one frame. A frame works out all points when its view doesn't go on from the last one: the first frame, another size or 3D resolution, a changed setting, a jump of the camera or of the game's time, a frame without the view. With the camera and the scene at rest the picture is the same. 0: every point in every frame, as before. GTAO (Low to High), the ray-traced occlusion (`ren_RayAo`) and `ren_AoProbe` work out all points with both values, and so does a third view on the screen. The last frame's points take 4.1 MB for a 1920x1080 view and 16.6 MB for 3840x2160; as much is no longer kept for GTAO where it doesn't run",
+   "group": "Ambient occlusion"
+  },
+  {
+   "names": [
     "ren_AoReadOnce"
    ],
    "kind": "console variable",

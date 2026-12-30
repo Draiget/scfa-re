@@ -1272,6 +1272,7 @@ void moho::WRenViewport::D3DWindowOnDeviceExit(
   } else {
     meshRenderer->Reset();
   }
+  moho::AmbientOcclusionRenderer::Get().ForgetFrames();
   ReleaseWaterBodyReflections();
   moho::water::ReleaseReflectionTargets(); // FAF: the Water Quality reflection targets are device resources too
   moho::water::ReleaseWaterReflections();  // and so is the copy of the scene depth the water reads
@@ -1388,6 +1389,7 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   moho::water::BeginWaterFrame(); // FAF: the water's feeds and step run once a frame (WaterSimulation.h)
   // Added in our engine implementation: this frame's hour, light, weather, fog and exposure (Environment.h).
   moho::Environment::Get().BeginFrame();
+  moho::AmbientOcclusionRenderer::Get().BeginFrame(); // Added in our engine implementation (ren_AoEveryOther)
 
   // Added in our engine implementation (moho::gViewportOnlyView): only that view drawn, the others kept
   // registered (the map editor's own view in front of a play's session).
@@ -1413,6 +1415,7 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
     }
   }
 
+  moho::AmbientOcclusionRenderer::Get().EndFrame();
   ++moho::snd_index;
 }
 

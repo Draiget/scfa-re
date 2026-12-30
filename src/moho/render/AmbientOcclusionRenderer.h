@@ -8,6 +8,7 @@
 
 #include <memory>
 
+#include "moho/render/AoEveryOther.h"
 #include "moho/render/RayKernels.h"
 #include "moho/render/RayPoints.h"
 
@@ -25,6 +26,7 @@ namespace moho
 
   extern int ren_Ao;
   extern int ren_RayAo;
+  extern int ren_AoEveryOther;
 
   /**
    * Added in our engine implementation (`ren_AmbientOcclusion`, `ren_Ao`): ambient occlusion, the darkening in
@@ -45,6 +47,16 @@ namespace moho
     /** The option is not Off and the device has an occlusion kernel (the compute one, or GTAO's GPU programs). */
     [[nodiscard]] bool IsActive();
 
+    /** The first and the last thing of a drawn frame: a view's points last until the frame after (ren_AoEveryOther). */
+    void BeginFrame();
+    void EndFrame() noexcept
+    {
+      mFrames.End();
+    }
+
+    /** What the views' last frames left is gone, as the device is. */
+    void ForgetFrames() noexcept;
+
     /**
      * Darkens the bound colour target over the view at (`x`, `y`), `width` by `height` pixels, by the occlusion the
      * bound depth shows.
@@ -58,6 +70,19 @@ namespace moho
 
     /** `ren_AoProbe`: the standard kernel as the measurement wants it, made when first asked for; null: as ever. */
     [[nodiscard]] scfa::gal::GpuProgram* Probe();
+
+    /** A view's last frame (ren_AoEveryOther) and the two buffers its points take turns in. */
+    struct View
+    {
+      AoHistory history;
+      RayPointBuffer points[2];
+    };
+
+    /** The place `camera`'s view has, or one no view used last; null when others hold them all. */
+    [[nodiscard]] View* ViewOf(const void* camera) noexcept;
+
+    /** The kernel that works out every other point, made when first asked for; null when it can't be. */
+    [[nodiscard]] scfa::gal::GpuProgram* EveryOther();
 
     /** The pass that brings a coarser grid's points (ren_RayPoints) to the frame, made when a view first needs it. */
     [[nodiscard]] bool PreparePointComposite();
@@ -84,6 +109,10 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
     std::shared_ptr<scfa::gal::GpuProgram> mQuadComposite; // the same with a quarter of the reads (ren_AoQuads)
     RayPointBuffer mTerms;
+    std::shared_ptr<scfa::gal::GpuProgram> mEveryOther;
+    bool mEveryOtherTried = false;
+    AoFrameCount mFrames;
+    View mViews[2];      // a screen split in two; a third view works out all its points
     RayKernels mKernels; // the traced occlusion's
     std::shared_ptr<scfa::gal::GpuProgram> mPointComposite;
     bool mPointCompositeTried = false;

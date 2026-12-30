@@ -33,6 +33,9 @@
 // `SCFA_AO_PROBE` (`ren_AoProbe`), to measure what `AoCS` waits for: 1 takes the kernel's samples from the pixels next
 // to the point, as many depths as ever but all near it; 2 reads one depth, writes "no occlusion" and is done.
 //
+// `SCFA_AO_EVERY_OTHER` (`ren_AoEveryOther`, AoEveryOther.h) adds `AoEveryOtherCS`, `AoCS` for two points at a time: it
+// works out one, and takes the other from the last frame where that one shows the same surface.
+//
 // Positions are rebuilt in world space from the camera's inverse view-projection.
 // The scene depth is the depth target bound when the dispatch runs
 // (`GpuBindings::readBoundDepth`), at t6; on Vulkan that is binding 10.
@@ -70,6 +73,12 @@ cbuffer AoConstants : register(b0)
     float4 RayGrid;       // the coarser grid (RayPoints.h): pixels between two points, a point's place in its block of
                           // pixels (x, y), world units between two points at camera distance 1
 #endif
+#ifdef SCFA_AO_EVERY_OTHER
+    float4 OthersOnly[5]; // what only the programs above and below declare
+    row_major float4x4 LastFromHere; // from a place relative to the camera to the last frame's clip space
+    float4 LastStep;      // how far the camera moved since the last frame, then 1 when its points may be taken over
+    float4 Turn;          // which half of the board this frame works out (x: 0 or 1), the last frame the other one
+#endif
 #ifdef SCFA_RAY_ROOFS
     float4 GroundRoofs;     // RayRoofs.h's maps for rays of Radius: the ground's place and size, then the meshes'
     float4 GroundRoofsSize;
@@ -92,7 +101,13 @@ StructuredBuffer<uint4> AoInput : register(t0);
 RWStructuredBuffer<float2> AoTerms : register(u0);
 StructuredBuffer<float2> AoInput : register(t0);
 #endif
+#ifdef SCFA_AO_EVERY_OTHER
+// The points a frame worked out itself, for the next one, and those of the last frame: half a row of the grid a row.
+RWStructuredBuffer<float2> KeptPoints : register(u1);
+StructuredBuffer<float2> LastPoints : register(t3);
+#else
 RWStructuredBuffer<float> TerrainShadowOut : register(u1);
+#endif
 StructuredBuffer<uint> TerrainHeights : register(t1); // two 16-bit samples per element, row by row
 StructuredBuffer<float> TerrainShadow : register(t2);
 #ifdef __spirv__
@@ -377,6 +392,7 @@ float FieldHeightAt(float2 xz)
     return lerp(lerp(FieldHeight(c), FieldHeight(c + int2(1, 0)), f.x), lerp(FieldHeight(c + int2(0, 1)), FieldHeight(c + int2(1, 1)), f.x), f.y);
 }
 
+#ifndef SCFA_AO_EVERY_OTHER
 // Bakes sun visibility over the heightfield once per map: each cell marches towards the sun in growing
 // steps and keeps how far the ray clears the ground, softened with distance into a penumbra.
 [numthreads(8, 8, 1)]
@@ -401,6 +417,7 @@ void TerrainShadowCS(uint3 id : SV_DispatchThreadID)
     }
     TerrainShadowOut[id.y * (uint)TerrainShadowSize.x + id.x] = visibility;
 }
+#endif
 
 // How much of the sun's direct light the heightfield's shadow takes from this point, beyond the reach
 // of the shadow map. Lighting falls with the heightfield's own normal, so far terrain stays smooth.
@@ -430,6 +447,23 @@ float TerrainShadowFactor(float3 world, float distance)
     return 1.0 - TerrainGrid.w * (1.0 - v) * lit * fadeIn;
 }
 
+#ifdef SCFA_AO_EVERY_OTHER
+static int gKeepAt = -1; // where in KeptPoints the point being worked out goes, -1 nowhere
+#endif
+
+#ifndef SCFA_RAY_POINTS
+// Every value the kernel works out passes here: what the next frame takes over is this frame's own work.
+void StorePoint(uint index, float2 term)
+{
+    AoTerms[index] = term;
+#ifdef SCFA_AO_EVERY_OTHER
+    if (gKeepAt >= 0) {
+        KeptPoints[gKeepAt] = term;
+    }
+#endif
+}
+#endif
+
 // A sample's result: the light it leaves and its camera distance (1e9 for the sky). The coarser grid also keeps the
 // surface at `center`, facing `normal`, its depth `rough` around it.
 void StoreTerm(uint index, float light, float distance, float3 center, float3 normal, float rough)
@@ -442,7 +476,7 @@ void StoreTerm(uint index, float light, float distance, float3 center, float3 no
     const uint surface = RaySurface(normal, rough);
     AoTerms[index] = uint4(asuint(light), asuint(distance), surface, asuint(dot(RaySurfaceNormal(surface), center - Eye.xyz)));
 #else
-    AoTerms[index] = float2(light, distance);
+    StorePoint(index, float2(light, distance));
 #endif
 }
 
@@ -473,8 +507,12 @@ void StoreDepths(uint2 id, uint index)
 }
 #endif
 
+#ifdef SCFA_AO_EVERY_OTHER
+void WorkOut(uint2 id)
+#else
 [numthreads(8, 8, 1)]
 void AoCS(uint3 id : SV_DispatchThreadID)
+#endif
 {
     if (id.x >= (uint)BufferSize.x || id.y >= (uint)BufferSize.y) {
         return;
@@ -517,7 +555,7 @@ void AoCS(uint3 id : SV_DispatchThreadID)
         AoTerms[count * 3 + index] = float2(0.0, -1.0);
     }
     if (depth <= 0.0 || depth >= 1.0) {
-        AoTerms[index] = float2(1.0, 1.0e9);
+        StorePoint(index, float2(1.0, 1.0e9));
         return;
     }
 #endif
@@ -677,6 +715,106 @@ void AoCS(uint3 id : SV_DispatchThreadID)
     }
 #endif
 }
+
+#ifdef SCFA_AO_EVERY_OTHER
+// The point the last frame worked out at `cell`: its light and its distance from the camera then, -1 off the view.
+float2 LastPoint(int2 cell)
+{
+    const int2 size = int2(BufferSize.xy);
+    if (any(cell < 0) || any(cell >= size)) {
+        return float2(1.0, -1.0);
+    }
+    return LastPoints[cell.y * ((size.x + 1) / 2) + cell.x / 2];
+}
+
+// Whether a point `stored` away from the last frame's camera, `off` points beside the place looked for, lies on the
+// surface that should be `expected` away there and whose distance changes by `slope` a pixel.
+bool SameSurface(float stored, float expected, float2 off, float2 slope)
+{
+    // A step larger than this from one pixel to the next is an edge, not a slope.
+    const float2 believed = min(slope, expected * 0.004);
+    return abs(stored - expected) <= expected * 0.002 + 0.01 + 2.0 * dot(abs(off), believed);
+}
+
+// Takes the point `id` over from the last frame, which worked out the points beside this frame's; false where that one
+// saw something else at its place, and it has to be worked out.
+bool TakeOver(uint2 id)
+{
+    const uint2 size = uint2(BufferSize.xy);
+    if (LastStep.w <= 0.0 || any(id >= size)) {
+        return false;
+    }
+    const uint index = id.y * size.x + id.x;
+    const uint count = size.x * size.y;
+    const int2 pixel = int2(ViewRect.xy) + int2(id) * 2;
+    const float4 around = float4(PixelDistance(pixel), PixelDistance(pixel + int2(1, 0)),
+                                 PixelDistance(pixel + int2(0, 1)), PixelDistance(pixel + int2(1, 1)));
+    AoTerms[count + index * 2] = around.xy;
+    AoTerms[count + index * 2 + 1] = around.zw;
+    if (around.x >= 1.0e9) {
+        AoTerms[index] = float2(1.0, 1.0e9); // the sky
+        return true;
+    }
+
+    // Where it was in the last frame, in points of the grid.
+    const float3 seen = WorldPosition(pixel, SceneDepth.Load(int3(pixel, 0))) - Eye.xyz;
+    const float4 clip = mul(float4(seen, 1.0), LastFromHere);
+    if (clip.w <= 0.0) {
+        return false;
+    }
+    const float2 ndc = clip.xy / clip.w;
+    const float2 at = (float2(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5) * ViewRect.zw - 0.5) * 0.5;
+    if (!all(at > -1.0) || !all(at < BufferSize.xy)) {
+        return false;
+    }
+    // Of the four points around that place the last frame worked out two, across from each other. The nearer one first.
+    const int2 corner = int2(floor(at));
+    const int odd = (corner.x + corner.y + (int)Turn.x + 1) & 1;
+    int2 first = corner + int2(odd, 0);
+    int2 second = corner + int2(1 - odd, 1);
+    if (dot(float2(second) - at, float2(second) - at) < dot(float2(first) - at, float2(first) - at)) {
+        const int2 other = first;
+        first = second;
+        second = other;
+    }
+    const float expected = length(seen + LastStep.xyz);
+    const float2 slope = abs(around.yz - around.x);
+    const float2 near = LastPoint(first);
+    const float2 far = LastPoint(second);
+    float light = -1.0;
+    if (SameSurface(near.y, expected, float2(first) - at, slope)) {
+        light = near.x;
+    } else if (SameSurface(far.y, expected, float2(second) - at, slope)) {
+        light = far.x;
+    }
+    if (light < 0.0) {
+        return false;
+    }
+    AoTerms[index] = float2(light, around.x); // not into KeptPoints: nothing is taken over twice
+    return true;
+}
+
+[numthreads(8, 8, 1)]
+void AoEveryOtherCS(uint3 id : SV_DispatchThreadID)
+{
+    const uint2 size = uint2(BufferSize.xy);
+    if (id.x * 2 >= size.x || id.y >= size.y) {
+        return;
+    }
+    const uint odd = (id.y + (uint)Turn.x) & 1u;
+    const uint2 fresh = uint2(id.x * 2 + odd, id.y);
+    const uint2 other = uint2(id.x * 2 + 1u - odd, id.y);
+    // A loop, not two calls: threads that work out both do so together, and the others leave after one round.
+    uint left = TakeOver(other) ? 1u : 3u;
+    [loop]
+    while (left != 0u) {
+        const bool own = (left & 1u) != 0u;
+        gKeepAt = own ? (int)(id.y * ((size.x + 1) / 2) + id.x) : -1;
+        WorkOut(own ? fresh : other); // leaves a point past the view's edge alone
+        left &= left - 1u;
+    }
+}
+#endif
 
 // GTAO's share of a term at its stored value `stored` (GtaoResult), as AoCS put it in: 1 - (1 - G) * sky.
 float GtaoShare(float stored, float sky, float porous)

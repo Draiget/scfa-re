@@ -141,6 +141,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_AoContact` | Contact shadows, part of `ren_Ao`: a short ray from each sunlit surface towards the sun darkens it by this much where nearby depth blocks the ray, which keeps units and props attached to the ground where the shadow map ...<br><sub>Default: 0.35 · At start: `/con` · Applies: live</sub> |
 | `ren_AoContactLength` | Contact shadow ray length, world units<br><sub>Default: 1.5 · At start: `/con` · Applies: live</sub> |
 | `ren_AoContactThickness` | Contact shadow blocker thickness, world units: how far behind the visible surface a ray step may lie and still count as blocked (at least one ray step, length / 8)<br><sub>Default: 0.25 · At start: `/con` · Applies: live</sub> |
+| `ren_AoEveryOther` | The standard kernel of `ren_Ao` (`AoKernel` in the render profile)<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_AoFadeStart`<br>`ren_AoFadeEnd` | Camera distance where ambient occlusion starts to fade out, and where it is gone<br><sub>Default: 120 / 260 · At start: `/con` · Applies: live</sub> |
 | `ren_AoFoliage` | Ambient occlusion (`ren_Ao`, GTAO and ray-traced): how much less occlusion rough depth takes, as cut-out foliage gives (needles read as deep creases)<br><sub>Default: 0.75 · At start: `/con` · Applies: live</sub> |
 | `ren_AOHalfRes` | GTAO: -1 the level's choice (half resolution at every level), 0 full, 1 half resolution<br><sub>Default: -1 · At start: `/con` · Applies: live</sub> |
