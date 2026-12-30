@@ -144,6 +144,9 @@ namespace moho
      */
     CEfxEmitter();
 
+    /// Only the CreateAttachedEmitter operation, both locally and when hosted.
+    void NoteAttachment(std::int32_t entity, int bone);
+
     /**
      * Blueprint-driven emitter ctor. Chains the manager-bound `CEffectImpl` base ctor and seeds the param lane; the
      * curves, textures and strings are made by MakeInputs.
@@ -162,6 +165,9 @@ namespace moho
   private:
     friend class CEffectSteps; // Added in our engine implementation (sim_EffectSteps): reads and writes mLife
 
+    std::int32_t mAttachedTo = -1;
+    int mAttachedBone = -1;
+    int mGroundGroup = 0;
     float mTotalEmissions;
     std::uint32_t mLife;
     EmitterType mEmitterType;

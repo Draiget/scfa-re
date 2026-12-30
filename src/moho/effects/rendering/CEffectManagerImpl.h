@@ -106,7 +106,13 @@ namespace moho
      * Spawns one emitter-style effect attached to an entity bone and links it
      * into the active manager list.
      */
-    IEffect* CreateAttachedEmitter(Entity* entity, int boneIndex, const char* blueprintName, int armyIndex) override;
+    IEffect* CreateAttachedEmitter(
+      Entity* entity,
+      int boneIndex,
+      const char* blueprintName,
+      int armyIndex,
+      bool movement = false
+    ) override;
 
     /**
      * Spawns one emitter-style effect at one entity bone world transform and

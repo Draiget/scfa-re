@@ -971,6 +971,51 @@
      "more": "graphics/RENDERER_BACKENDS.md#soft-particles"
     },
     {
+     "key": "movement_dust",
+     "from": "registry",
+     "title": "Movement Dust",
+     "tip": "Dust behind tracked, wheeled and hovering units on dry ground. Higher settings make the same trail denser. Off keeps the ordinary movement effects.",
+     "console": "ren_MovementDust",
+     "states": [
+      {
+       "text": "Off",
+       "key": "off"
+      },
+      {
+       "text": "50%",
+       "key": "dust50"
+      },
+      {
+       "text": "75%",
+       "key": "dust75"
+      },
+      {
+       "text": "100%",
+       "key": "dust100"
+      },
+      {
+       "text": "125%",
+       "key": "dust125"
+      },
+      {
+       "text": "150%",
+       "key": "dust150"
+      },
+      {
+       "text": "200%",
+       "key": "dust200"
+      }
+     ],
+     "default": "off",
+     "renderers": [
+      "D3D11",
+      "D3D12",
+      "Vulkan"
+     ],
+     "file": "src/moho/particles/MovementDust.cpp",
+     "help": "Dust in the colour of the ground behind tracked, wheeled and hovering units on dry land. A higher value makes the same trail denser. Off keeps the game's own dust. No dust in rain, and snow where snow lies. Render only, never affects the game."
+    },
+    {
      "key": "splat_stack",
      "from": "registry",
      "title": "Fewer piled-up scorch marks",

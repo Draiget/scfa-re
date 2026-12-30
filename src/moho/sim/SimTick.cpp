@@ -11,6 +11,7 @@
 #include "lua/LuaGcEventLog.h"
 #include "lua/LuaGcSweepAfter.h"
 #include "moho/sim/SimBeatTimes.h"
+#include "moho/particles/MovementDust.h"
 #include "moho/sim/SyncWalkChunks.h"
 #include <vector>
 #include <algorithm>
@@ -596,6 +597,26 @@ void Sim::Sync(
   // The particle buffer is *handed over*, not shared: the packet takes the
   // pointer and the sim is left with none, so the next beat starts a fresh
   // buffer.
+  // Added in our engine implementation (`ren_MovementDust`): with an army in focus another army's unit is drawn as its
+  // marker in that army's intel, under the marker's own id.
+  if (
+    const std::int32_t focus = mSyncFilter.focusArmy; mParticleBuffer != nullptr &&
+    !mParticleBuffer->mGroundAttachments.empty() && focus >= 0 && static_cast<std::size_t>(focus) < mArmiesList.size()
+  ) {
+    movementdust::NameAsDrawn(mParticleBuffer->mGroundAttachments, [this, focus](const std::int32_t id) {
+      Entity* const entity = mEntityDB->FindEntityById(static_cast<std::uint32_t>(id));
+      Unit* const unit = entity != nullptr ? entity->IsUnit() : nullptr;
+      if (unit == nullptr || unit->ArmyRef == nullptr) {
+        return -1;
+      }
+      if (unit->ArmyRef->mConstDat.mArmyIndex == focus) {
+        return id;
+      }
+      CAiReconDBImpl* const intel = mArmiesList[static_cast<std::size_t>(focus)]->GetReconDB();
+      const ReconBlip* const marker = intel != nullptr ? intel->ReconGetBlip(unit) : nullptr;
+      return marker != nullptr ? static_cast<std::int32_t>(marker->id_) : -1;
+    });
+  }
   outSyncData->mParticleBuffer = mParticleBuffer;
   mParticleBuffer.reset();
 

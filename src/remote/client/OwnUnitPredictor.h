@@ -279,6 +279,11 @@ namespace scfa::remote::client
     void BeginDisplay(std::int32_t displayBeat, std::int32_t leadBeats, bool advanced);
     /** What to show for `id` at this tick: the session draws it from `last` to `cur`. False: not one of ours. */
     [[nodiscard]] bool Display(std::uint32_t id, SSynthTransform& last, SSynthTransform& cur);
+    /** True if the last Display call broke the unit's drawn trail (including a return to the server pose). */
+    [[nodiscard]] bool LastDisplayWasCorrection() const
+    {
+      return mDisplayCorrection;
+    }
     /** Every unit `Display` has a transform for. */
     void ForEachUnit(const std::function<void(std::uint32_t)>& visit) const;
     /**
@@ -689,6 +694,7 @@ namespace scfa::remote::client
     std::int32_t mStoodBefore = 0;
     std::int32_t mNewestReal = -1; // the newest real beat
     std::int32_t mNewest = -1;     // the same in game time
+    bool mDisplayCorrection = false;
     std::int32_t mLedReal = 0;     // this tick's display beat, lead included, as a real beat
     std::int32_t mLowestReal = 0;  // and without the lead
     std::int32_t mDisplayBeat = 0; // `mLedReal` in game time

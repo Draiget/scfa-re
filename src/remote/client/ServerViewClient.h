@@ -74,6 +74,7 @@ namespace scfa::remote::client
     std::int32_t pausedBy = -1;             // the eleventh: who paused the game (`SSyncData::mPausedBy`), or -1
     std::int8_t ticked = -1;                // and whether the sim ticked in the beat (wire/BeatState.h); -1: not said
     std::int32_t stood = -1;                // and the beats the game has stood so far; -1: not said
+    std::span<const std::uint8_t> movement; // lane 13: land movement attachments by effect op index
     std::span<const std::uint8_t> paths;    // #795, the twelfth: own units' paths (wire/PathLane.h); empty: no change
     std::uint32_t lanesSkipped = 0;         // lanes after those this build knows, skipped
   };

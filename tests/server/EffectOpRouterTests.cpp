@@ -69,6 +69,7 @@ namespace
     std::map<std::int32_t, std::int32_t> clientIds[2];
     bool fresh[2]{};
     Bytes lanes[2];
+    Bytes movement[2];
 
     /** Ends the beat; returns each view's ops as its client reads them. */
     std::array<std::vector<SOp>, 2> Beat(
@@ -106,7 +107,8 @@ namespace
           clientId = found != clientIds[view].end() ? found->second : entity;
           return true;
         })
-                    : CEffectViewRoute::ClientId{}
+                    : CEffectViewRoute::ClientId{},
+          &movement[view]
         );
         left[view].clear();
         std::vector<SEffectLaneOp> ops;
@@ -134,6 +136,42 @@ namespace
   const float kTwo = 2.0f;
   const float kXyz[3] = {1.0f, 2.0f, 3.0f};
 } // namespace
+
+TEST(
+  EffectOpRouter,
+  MovementUsesOnlyThisViewsOpsIncludingResends
+)
+{
+  SGame game;
+  game.holds[0] = {100, 101};
+  game.holds[1] = {100};
+  game.translate = true;
+  game.clientIds[1][100] = 201;
+  game.encoder.Record(
+    EEffectOp::CreateAttachedEmitter,
+    {.effect = Effect(1), .entity = 101, .bone = 3, .blueprint = "/a.bp", .landMovement = true}
+  );
+  game.encoder.Record(
+    EEffectOp::CreateAttachedEmitter, {.effect = Effect(2), .entity = 100, .bone = 3, .blueprint = "/a.bp"}
+  );
+  game.encoder.Record(
+    EEffectOp::CreateAttachedEmitter,
+    {.effect = Effect(3), .entity = 100, .bone = 3, .blueprint = "/a.bp", .landMovement = true}
+  );
+  auto beat = game.Beat();
+  ASSERT_EQ(beat[1].size(), 2u);
+  EXPECT_EQ(game.movement[0], Bytes{5});
+  EXPECT_EQ(game.movement[1], Bytes{2});
+  game.holds[1].clear();
+  game.Beat();
+  EXPECT_TRUE(game.movement[1].empty());
+  game.holds[1].insert(101);
+  game.Beat();
+  EXPECT_EQ(game.movement[1], Bytes{1});
+  game.fresh[1] = true;
+  game.Beat();
+  EXPECT_EQ(game.movement[1], Bytes{1});
+}
 
 TEST(
   EffectRoutes,

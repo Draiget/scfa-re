@@ -1755,6 +1755,7 @@ set_tests_properties(user_command_queue PROPERTIES LABELS "Sim")
 # (src/moho/particles/ParticleEffectPatch): pure text, no engine objects. SCFA_STOCK_FX_DIR (a folder with FAF's
 # particle.fx) switches on the check of the real file.
 add_executable(scfa_particle_tests EXCLUDE_FROM_ALL particles/ParticleEffectPatchTests.cpp
+  particles/MovementDustTests.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/particles/ParticleEffectPatch.cpp)
 target_include_directories(scfa_particle_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_particle_tests PRIVATE cxx_std_20)
