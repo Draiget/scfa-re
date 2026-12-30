@@ -16,6 +16,7 @@
 namespace scfa::gal
 {
   int gD3D12DrawThread = 1;
+  int gD3D12ShowAhead = 0;
   int gD3D12StateFilter = 1;
   int gD3D12DepthShared = 2;
 } // namespace scfa::gal
@@ -70,6 +71,7 @@ namespace scfa::gal::d3d12
       ClearDepthStencilView,
       BuildRaytracingAccelerationStructure,
       RSSetShadingRateImage,
+      Call,
     };
 
     struct RecordHeader
@@ -104,6 +106,11 @@ namespace scfa::gal::d3d12
     struct SignalRecord
     {
       std::uint64_t serial;
+    };
+    struct CallRecord
+    {
+      CommandRecorder::QueueCall function;
+      void* context;
     };
     struct HeapsRecord
     {
@@ -575,6 +582,7 @@ namespace scfa::gal::d3d12
       "ClearDepthStencilView",
       "BuildRaytracingAccelerationStructure",
       "RSSetShadingRateImage",
+      "Call",
     };
     return index < std::size(kNames) ? kNames[index] : "?";
   }
@@ -702,6 +710,19 @@ namespace scfa::gal::d3d12
       return;
     }
     static_cast<void>(Append(static_cast<std::uint32_t>(Op::Execute), 0U));
+    Written();
+  }
+
+  void CommandRecorder::Call(
+    const QueueCall function,
+    void* const context
+  )
+  {
+    if (!mThreaded) {
+      function(context, true);
+      return;
+    }
+    Store(Append(static_cast<std::uint32_t>(Op::Call), sizeof(CallRecord)), CallRecord{function, context});
     Written();
   }
 
@@ -1522,6 +1543,11 @@ namespace scfa::gal::d3d12
       case Op::Signal:
         NoteFailure(mQueue->Signal(mFence, As<SignalRecord>(payload).serial));
         break;
+      case Op::Call: {
+        const auto& record = As<CallRecord>(payload);
+        record.function(record.context, mListClosed);
+        break;
+      }
       case Op::SetDescriptorHeaps: {
         const auto& record = As<HeapsRecord>(payload);
         mList->SetDescriptorHeaps(record.count, record.heaps);

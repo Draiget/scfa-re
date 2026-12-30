@@ -9183,7 +9183,20 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "between frames",
-   "text": "Direct3D 12: writes the device's commands (draws, state, copies, barriers, ray-tracing builds) into a stream that a second thread replays into the command list, in the same order, while the frame thread prepares the next ones; the frame is still presented from the frame thread, after the replay. 1 does so when the game may use four CPUs or more, 2 always, 0 records them on the frame thread. GTX 1060 at High, 1080p, a battle on a busy computer, off and on: 171 and 186 frames a second from above, 156 and 178 zoomed out; the frame thread's work 5.2 and 3.9 ms a frame. Held to four CPUs 173 and 190, the slowest 1 % of frames 12.9 and 9.8 ms. Tried on NVIDIA cards only. A test draws the same frames both ways and compares every byte. `SCFA_D3D12_LIST_TIME=1` (environment) logs every 600 frames the calls and the time the command list takes, on which thread, and the calls of each kind",
+   "text": "Direct3D 12: writes the device's commands (draws, state, copies, barriers, ray-tracing builds) into a stream that a second thread replays into the command list, in the same order, while the frame thread prepares the next ones; `d3d_ShowAhead` says which thread presents the frame. 1 does so when the game may use four CPUs or more, 2 always, 0 records them on the frame thread. GTX 1060 at High, 1080p, a battle on a busy computer, off and on: 171 and 186 frames a second from above, 156 and 178 zoomed out; the frame thread's work 5.2 and 3.9 ms a frame. Held to four CPUs 173 and 190, the slowest 1 % of frames 12.9 and 9.8 ms. Tried on NVIDIA cards only. A test draws the same frames both ways and compares every byte. `SCFA_D3D12_LIST_TIME=1` (environment) logs every 600 frames the calls and the time the command list takes, on which thread, and the calls of each kind",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "d3d_ShowAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "at each frame's end",
+   "text": "Direct3D 12, with `d3d_DrawThread` on: a frame is finished and presented by the draw thread right after its last draw, while the frame thread goes on with the interface, the camera and the simulation's news; the frame thread waits for it before it draws again. 0: the frame thread waits for the replay and presents when the next frame starts, so a finished frame lies through all of that first. The picture is the same and reaches the screen earlier. Presented from the frame thread as before with vertical sync, a frame limit (the limiter's even spacing stays), exclusive full screen, the performance panel or `d3d_SlowFrameLog`. In a battle at 1080p on a TITAN RTX the present took 0.37 ms of the frame thread and the wait for the replay 0.24 ms a frame. A test checks that the present comes behind its list and before its signal; the presents themselves are not tested",
    "group": "Renderer and graphics card"
   },
   {

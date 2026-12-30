@@ -3,6 +3,7 @@
 // Added in our engine implementation: the Direct3D 12 gal device.
 
 #include "DeviceD3D12.h"
+#include "ShowAhead.h"
 #include "platform/EnvNames.h"
 
 #include <algorithm>
@@ -554,6 +555,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   {
     if (mQueue != nullptr && mFence != nullptr && mRealList != nullptr) {
       try {
+        try {
+          WaitUntilShown();
+        } catch (...) {}
         static_cast<void>(mList->Close());
         mRecorder.Drain();
         // Let the GPU finish everything recorded and submitted.
@@ -611,6 +615,11 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       ::CloseHandle(mFenceEvent);
       mFenceEvent = nullptr;
     }
+    if (mShowEvent != nullptr) {
+      ::CloseHandle(mShowEvent);
+      mShowEvent = nullptr;
+    }
+    mShownAhead = false;
     mInfoQueue.Reset();
     mDevice.Reset();
     mFactory.Release();
@@ -993,6 +1002,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   void DeviceD3D12::DrainGpu() noexcept
   {
     try {
+      WaitUntilShown();
       // Twice: the targets just released retire with the recording serial,
       // and the second submission collects what the first one retired.
       Submit(true);
@@ -1643,6 +1653,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   {
     if (serial == 0U || mFence->GetCompletedValue() >= serial) {
       return;
+    }
+    if (mShowPending && serial >= mShownSerial) {
+      WaitUntilShown(); // the signal stands behind the present, whose thread may need this one's window
     }
     CheckDeviceHresult(__LINE__, mFence->SetEventOnCompletion(serial, mFenceEvent), "fence wait");
     // A removed device signals every fence (the completed value reads as
@@ -2716,6 +2729,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       ThrowError("DeviceD3D12.cpp", __LINE__, "Dest   texture is missing");
     }
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    WaitUntilShown();
     auto* const target = static_cast<TextureD3D12*>(destination.get());
     RenderTargetD3D12::Buffer& buffer = static_cast<RenderTargetD3D12*>(source.get())->Current();
     Transition(buffer.resource, D3D12_RESOURCE_STATE_COPY_SOURCE);
@@ -2739,6 +2753,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       ThrowError("DeviceD3D12.cpp", __LINE__, "Dest   texture is missing");
     }
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    WaitUntilShown();
     auto* const sourceTarget = static_cast<RenderTargetD3D12*>(source.get());
     auto* const destinationTarget = static_cast<RenderTargetD3D12*>(destination.get());
     const RenderTargetContext* const sourceContext = sourceTarget->GetContext();
@@ -3013,6 +3028,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   )
   {
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    WaitUntilShown();
     imaging::Image image;
     ReadTexture(static_cast<RenderTargetD3D12*>(renderTarget.get())->Current().resource, image);
     CheckHresult(
@@ -3111,6 +3127,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       return;
     }
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    WaitUntilShown();
     const bool force = mRecoverRequested;
     mRecoverRequested = false;
     // Only the heads whose chain refused to present are made again by force.
@@ -3198,7 +3215,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
     ResetState();
     CreateRenderTargets();
-    mChainsUndrawn = force; // asked for by TestCooperativeLevel, so Present comes before the next frame is drawn
+    // Asked for by TestCooperativeLevel, so Present comes before the next frame is drawn: it has nothing to show then,
+    // unless the last frame was shown ahead.
+    mChainsUndrawn = force && !mShownAhead;
   }
 
   void DeviceD3D12::Reset()
@@ -3210,6 +3229,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   {
     // 1 = "needs a Reset": CD3DDevice::Paint then rebinds the context, which
     // builds the swap chains again (see PresentSwapChains).
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    WaitUntilShown();
     return mRecoverRequested ? 1 : 0;
   }
 
@@ -3367,6 +3388,93 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   void DeviceD3D12::Present()
   {
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    if (mShownAhead) {
+      WaitUntilShown();
+      mShownAhead = false;
+      TakeUpRecorderSettings();
+      FollowSwapImages();
+      return;
+    }
+    FinishFrame(false);
+  }
+
+  bool DeviceD3D12::EndFrame(
+    const bool paced
+  )
+  {
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    if (mShownAhead || mChainsUndrawn || mSwapChains.empty()) {
+      return false;
+    }
+    d3d12::ShowAheadState state;
+    state.setting = gD3D12ShowAhead;
+    state.threaded = mRecorder.Threaded();
+    state.paced = paced;
+    state.vsync = mDeviceContext.mVSync;
+    for (const std::unique_ptr<dxgi::SwapChain>& swapChain : mSwapChains) {
+      state.fullscreen = state.fullscreen || swapChain->State().fullscreen;
+    }
+    state.measured = gFrameCounters.on || mFramePacingLog.Enabled();
+    if (!d3d12::ShowsAhead(state)) {
+      return false;
+    }
+    if (mShowEvent == nullptr) {
+      mShowEvent = ::CreateEventA(nullptr, FALSE, FALSE, nullptr);
+      if (mShowEvent == nullptr) {
+        return false;
+      }
+    }
+    FinishFrame(true);
+    return true;
+  }
+
+  void DeviceD3D12::ShowOnDrawThread(
+    void* const device,
+    const bool executed
+  ) noexcept
+  {
+    auto& self = *static_cast<DeviceD3D12*>(device);
+    for (std::size_t headIndex = 0U; headIndex < self.mShowResults.size(); ++headIndex) {
+      self.mShowResults[headIndex] = executed ? self.mSwapChains[headIndex]->Present(false)
+                                              : dxgi::PresentResult{S_OK, dxgi::PresentStatus::Skipped};
+    }
+    self.mShowDone.store(true, std::memory_order_release);
+    static_cast<void>(::SetEvent(self.mShowEvent));
+  }
+
+  void DeviceD3D12::WaitUntilShown()
+  {
+    if (!mShowPending) {
+      return;
+    }
+    {
+      const CpuProfileScope profileDrain("DrawThreadWait"); // render profile: waiting for the draw thread's replay
+      const FramePartScope partDrain(FramePart::DrawThread);
+      mRecorder.Publish();
+      while (!mShowDone.load(std::memory_order_acquire)) {
+        const DWORD woken = ::MsgWaitForMultipleObjectsEx(1U, &mShowEvent, 100U, QS_SENDMESSAGE, MWMO_INPUTAVAILABLE);
+        if (woken != WAIT_OBJECT_0) {
+          // Should the present be asking this thread's window something, the question is answered here.
+          MSG message;
+          static_cast<void>(::PeekMessageA(&message, nullptr, 0U, 0U, PM_NOREMOVE | PM_QS_SENDMESSAGE));
+        }
+      }
+    }
+    if (!std::exchange(mShowPending, false)) {
+      return; // a message answered above came here as well and saw it through
+    }
+    CheckDeviceHresult(__LINE__, mRecorder.TakeError(), "command list replay");
+    mRecoverHeads.resize(mSwapChains.size(), false);
+    mHeadRecoveries.resize(mSwapChains.size(), 0U);
+    for (std::size_t headIndex = 0U; headIndex < mShowResults.size(); ++headIndex) {
+      NotePresented(headIndex, mShowResults[headIndex]);
+    }
+  }
+
+  void DeviceD3D12::FinishFrame(
+    const bool ahead
+  )
+  {
     ++mFrameNumber;
     mPipelineCache.OnFrame();
     {
@@ -3408,7 +3516,66 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
     CheckDeviceHresult(__LINE__, mList->Close(), "command list close");
     mList->Execute();
-    // The frame is shown from this thread, after everything recorded for it has reached the queue.
+    if (ahead) {
+      // Shown by the draw thread, behind the list it has just executed.
+      mShowResults.assign(mSwapChains.size(), dxgi::PresentResult{});
+      mShowDone.store(false, std::memory_order_relaxed);
+      mList->Call(&DeviceD3D12::ShowOnDrawThread, this);
+      mShownSerial = mSubmittedSerial + 1U;
+      mShowPending = true;
+      mShownAhead = true;
+    } else {
+      ShowFromFrameThread();
+    }
+    const std::uint64_t serial = ++mSubmittedSerial;
+    CheckDeviceHresult(__LINE__, mList->Signal(serial), "queue signal");
+    mFrames[mFrameIndex].serial = serial;
+    static_cast<void>(CarryBoundPass());
+    if (!ahead) {
+      // gD3D12DrawThread, taken up between frames: nothing is recorded and waiting here.
+      mRecorder.Drain();
+      TakeUpRecorderSettings();
+    }
+
+    // The next frame slot: wait for the GPU to finish what it last recorded.
+    mFrameIndex = (mFrameIndex + 1U) % d3d12::kFramesInFlight;
+    ++mFrameCount;
+    {
+      const CpuProfileScope profileWait("GpuFrameWait"); // render profile: waiting for the GPU to free a frame slot
+      const FramePartScope partWait(FramePart::CardWait);
+      // The time the frame thread stands still for the card (ren_RenderScaleFps reads it); a wait for the display in
+      // Present is not part of it.
+      mFramePacingLog.NoteWaitBegin(serial, mFrames[mFrameIndex].serial, mFence->GetCompletedValue());
+      const std::chrono::steady_clock::time_point waitStart = std::chrono::steady_clock::now();
+      WaitForSerial(mFrames[mFrameIndex].serial);
+      NoteFramePresented(waitStart);
+      mFramePacingLog.NoteWaitEnd(mFence->GetCompletedValue());
+    }
+    if (!ahead) {
+      FollowSwapImages(); // else by the next Present
+    }
+    CollectCompleted();
+    CheckHresult("DeviceD3D12.cpp", __LINE__, mFrames[mFrameIndex].allocator->Reset());
+    mFrames[mFrameIndex].views.Reset();
+    BeginRecording();
+    if (mFramePacingLog.Enable(mDevice.Get(), mQueue.Get(), static_cast<float>(gD3D12SlowFrameLog))) {
+      mFramePacingLog.BeginCard(*mList);
+    }
+    EndPipelineSettleFrame();
+    BuildListedPipelines();
+    gPipelineListBuilding = gPipelineList && (mPipelineList.Next() != nullptr || !mListedPipelines.empty());
+    if (mSkippedDraws != 0U) {
+      static int logged = 0;
+      if (logged++ < 10) {
+        scfa::Warnf("D3D12: %u draw(s) skipped in frame %u (pass without shaders)", mSkippedDraws, mFrameNumber);
+      }
+      mSkippedDraws = 0U;
+    }
+  }
+
+  void DeviceD3D12::ShowFromFrameThread()
+  {
+    // After everything recorded for the frame has reached the queue.
     {
       const CpuProfileScope profileDrain("DrawThreadWait"); // render profile: waiting for the draw thread's replay
       const FramePartScope partDrain(FramePart::DrawThread);
@@ -3436,12 +3603,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       gFrameCounters.displayed += step.count;
       gFrameCounters.displayedKnown = step.baseline.Valid();
     }
-    const std::uint64_t serial = ++mSubmittedSerial;
-    CheckDeviceHresult(__LINE__, mList->Signal(serial), "queue signal");
-    mFrames[mFrameIndex].serial = serial;
-    static_cast<void>(CarryBoundPass());
-    // gD3D12DrawThread, taken up between frames: nothing is recorded and waiting here.
-    mRecorder.Drain();
+  }
+
+  void DeviceD3D12::TakeUpRecorderSettings()
+  {
     mRecorder.SetThreaded(d3d12::DrawThreadWanted(gD3D12DrawThread, d3d12::UsableCpus()));
     mRecorder.SetFiltering(gD3D12StateFilter > 0);
     if (mRecorder.Timed() && (mFrameNumber % 600U) == 0U) {
@@ -3482,39 +3647,6 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
         scfa::Logf("D3D12 command list calls a frame by kind: %s", kinds.c_str());
       }
     }
-
-    // The next frame slot: wait for the GPU to finish what it last recorded.
-    mFrameIndex = (mFrameIndex + 1U) % d3d12::kFramesInFlight;
-    ++mFrameCount;
-    {
-      const CpuProfileScope profileWait("GpuFrameWait"); // render profile: waiting for the GPU to free a frame slot
-      const FramePartScope partWait(FramePart::CardWait);
-      // The time the frame thread stands still for the card (ren_RenderScaleFps reads it); a wait for the display in
-      // Present is not part of it.
-      mFramePacingLog.NoteWaitBegin(serial, mFrames[mFrameIndex].serial, mFence->GetCompletedValue());
-      const std::chrono::steady_clock::time_point waitStart = std::chrono::steady_clock::now();
-      WaitForSerial(mFrames[mFrameIndex].serial);
-      NoteFramePresented(waitStart);
-      mFramePacingLog.NoteWaitEnd(mFence->GetCompletedValue());
-    }
-    FollowSwapImages();
-    CollectCompleted();
-    CheckHresult("DeviceD3D12.cpp", __LINE__, mFrames[mFrameIndex].allocator->Reset());
-    mFrames[mFrameIndex].views.Reset();
-    BeginRecording();
-    if (mFramePacingLog.Enable(mDevice.Get(), mQueue.Get(), static_cast<float>(gD3D12SlowFrameLog))) {
-      mFramePacingLog.BeginCard(*mList);
-    }
-    EndPipelineSettleFrame();
-    BuildListedPipelines();
-    gPipelineListBuilding = gPipelineList && (mPipelineList.Next() != nullptr || !mListedPipelines.empty());
-    if (mSkippedDraws != 0U) {
-      static int logged = 0;
-      if (logged++ < 10) {
-        scfa::Warnf("D3D12: %u draw(s) skipped in frame %u (pass without shaders)", mSkippedDraws, mFrameNumber);
-      }
-      mSkippedDraws = 0U;
-    }
   }
 
   RenderTargetD3D12& DeviceD3D12::ShownImages(
@@ -3536,34 +3668,41 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     mHeadRecoveries.resize(mSwapChains.size(), 0U);
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
       const std::unique_ptr<dxgi::SwapChain>& swapChain = mSwapChains[headIndex];
-      const dxgi::PresentResult present = swapChain->Present(vsync);
-      switch (present.status) {
-      case dxgi::PresentStatus::Presented:
-      case dxgi::PresentStatus::Occluded: // success: nothing is shown and Present did not wait
-        mHeadRecoveries[headIndex] = 0U;
-        break;
-      case dxgi::PresentStatus::Skipped:
-        break; // the frame is dropped, the next one goes through
-      case dxgi::PresentStatus::InvalidCall:
-        // The chain refuses even a plain present: build it again through the
-        // engine's own Reset (TestCooperativeLevel), a few times at most.
-        if (++mHeadRecoveries[headIndex] <= 3U) {
-          scfa::Warnf(
-            "D3D12: head %u's swap chain refuses to present (0x%08lX); it is rebuilt",
-            static_cast<unsigned>(headIndex),
-            static_cast<unsigned long>(present.result)
-          );
-          mRecoverHeads[headIndex] = true;
-          mRecoverRequested = true;
-        } else {
-          CheckDeviceHresult(__LINE__, present.result, "present");
-        }
-        break;
-      case dxgi::PresentStatus::DeviceLost:
-      case dxgi::PresentStatus::Failed:
+      NotePresented(headIndex, swapChain->Present(vsync));
+    }
+  }
+
+  void DeviceD3D12::NotePresented(
+    const std::size_t headIndex,
+    const dxgi::PresentResult& present
+  )
+  {
+    switch (present.status) {
+    case dxgi::PresentStatus::Presented:
+    case dxgi::PresentStatus::Occluded: // success: nothing is shown and Present did not wait
+      mHeadRecoveries[headIndex] = 0U;
+      break;
+    case dxgi::PresentStatus::Skipped:
+      break; // the frame is dropped, the next one goes through
+    case dxgi::PresentStatus::InvalidCall:
+      // The chain refuses even a plain present: build it again through the
+      // engine's own Reset (TestCooperativeLevel), a few times at most.
+      if (++mHeadRecoveries[headIndex] <= 3U) {
+        scfa::Warnf(
+          "D3D12: head %u's swap chain refuses to present (0x%08lX); it is rebuilt",
+          static_cast<unsigned>(headIndex),
+          static_cast<unsigned long>(present.result)
+        );
+        mRecoverHeads[headIndex] = true;
+        mRecoverRequested = true;
+      } else {
         CheckDeviceHresult(__LINE__, present.result, "present");
-        break;
       }
+      break;
+    case dxgi::PresentStatus::DeviceLost:
+    case dxgi::PresentStatus::Failed:
+      CheckDeviceHresult(__LINE__, present.result, "present");
+      break;
     }
   }
 
@@ -3653,6 +3792,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     std::uint32_t width = 0U;
     std::uint32_t height = 0U;
     if (outputContext_.surface != nullptr) {
+      WaitUntilShown();
       auto* const target = static_cast<RenderTargetD3D12*>(outputContext_.surface.get());
       RenderTargetD3D12::Buffer& buffer = target->Current();
       Transition(buffer.resource, D3D12_RESOURCE_STATE_RENDER_TARGET);

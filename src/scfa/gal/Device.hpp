@@ -274,6 +274,17 @@ namespace scfa::gal
      */
     virtual void Present() = 0;
     /**
+     * Added in our engine implementation: called when a frame is drawn. True when the device finishes and shows it now
+     * (Direct3D 12's `d3d_ShowAhead`): the next Present then only takes the outcome. `paced`: a frame limit is set.
+     */
+    virtual bool EndFrame(
+      const bool paced
+    )
+    {
+      static_cast<void>(paced);
+      return false;
+    }
+    /**
      * Uploads the hardware cursor image.
      */
     virtual void SetCursor(const CursorContext* context) = 0;

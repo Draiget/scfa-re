@@ -144,6 +144,7 @@ namespace scfa::gal
     void BeginScene() override;
     void EndScene() override;
     void Present() override;
+    bool EndFrame(bool paced) override;
     void SetCursor(const CursorContext* context) override;
     void InitCursor() override;
     int ShowCursor(bool show) override;
@@ -332,6 +333,18 @@ namespace scfa::gal
     /** The images of a head's swap chain: what its window shows. */
     [[nodiscard]] RenderTargetD3D12& ShownImages(std::size_t headIndex) const;
     void PresentSwapChains();
+    /** What a head's present came to: a chain that refuses is asked to be made again, a lost device ends here. */
+    void NotePresented(std::size_t headIndex, const dxgi::PresentResult& present);
+    /** Ends the list, has it executed and shown (`ahead`: by the draw thread, without waiting), starts the next one. */
+    void FinishFrame(bool ahead);
+    /** d3d_DrawThread and d3d_StateFilter for the next commands, and the log of SCFA_D3D12_LIST_TIME. */
+    void TakeUpRecorderSettings();
+    /** Waits for the draw thread and presents, on this thread. */
+    void ShowFromFrameThread();
+    /** The draw thread's part of `d3d_ShowAhead`: it touches the swap chains, the results and the event, no more. */
+    static void ShowOnDrawThread(void* device, bool executed) noexcept;
+    /** Returns once the draw thread has shown the frame given to it, and acts on what came of it. */
+    void WaitUntilShown();
     void CheckAvailableFormats(DeviceContext* context);
     void CreateBuiltInPipelines();
     void Shutdown() noexcept;
@@ -442,6 +455,14 @@ namespace scfa::gal
     void ExecuteRecorded(std::uint64_t serial, const char* during);
     Microsoft::WRL::ComPtr<ID3D12Fence> mFence;
     HANDLE mFenceEvent = nullptr;
+
+    // d3d_ShowAhead. Between the record and WaitUntilShown the swap chains belong to the draw thread.
+    bool mShownAhead = false;       // the last frame went to the draw thread: the next Present has nothing to show
+    bool mShowPending = false;      // and WaitUntilShown has not seen it through yet
+    std::uint64_t mShownSerial = 0; // signalled behind that present
+    std::atomic<bool> mShowDone{true};
+    HANDLE mShowEvent = nullptr;
+    std::vector<dxgi::PresentResult> mShowResults; // per head
     std::uint64_t mSubmittedSerial = 0;
     std::recursive_mutex mMutex;
 
