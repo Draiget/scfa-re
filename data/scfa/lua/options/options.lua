@@ -1585,6 +1585,45 @@ do
     end
 end
 
+-- The launcher's own music (launcher.lua, Launcher:SetMusic): the music volume is one for the launcher and for games, so
+-- without this nobody could have a quiet launcher and music in a game. Right under that volume.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_menu_music') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'music_volume' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Launcher music",
+                    key = 'scfa_menu_music',
+                    type = 'toggle',
+                    default = true,
+                    set = function(key, value, startup)
+                        -- At the start there is no launcher yet, and it reads the option itself.
+                        local launcher = not startup and
+                            import('/scfa/modules/lua/ui/launcher/launcher.lua').Current()
+                        if launcher then
+                            launcher:SetMusic(value)
+                        end
+                    end,
+                    custom = {
+                        states = {
+                            { text = "<LOC _On>", key = true },
+                            { text = "<LOC _Off>", key = false },
+                        },
+                    },
+                })
+                break
+            end
+        end
+    end
+end
+
 -- FAF's "Scale strategic icons" sets only ui_StrategicIconScale, so a missile in flight (nukes, anti-nukes,
 -- tactical missiles) kept its small icon beside the enlarged unit icons (issue #798). The option now sizes
 -- projectile icons too, at start and on Apply; the console can still set ui_ProjectileIconScale in between.

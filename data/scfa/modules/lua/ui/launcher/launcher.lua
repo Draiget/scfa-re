@@ -190,11 +190,19 @@ local function EnsureProfile()
     end
 end
 
+--- Whether the launcher plays its music and its movie's sound: Options > Launcher music, on unless turned off.
+local function MusicWanted()
+    return Prefs.GetOption('scfa_menu_music') ~= false
+end
+
 --- Switches to profile `index` and writes the preferences.
 local function UseProfile(index)
     SetPreference('profile.current', index)
     SavePreferences()
     LOG('LAUNCHER: profile ' .. tostring(Profiles()[index] and Profiles()[index].Name) .. ' in use')
+    if current then
+        current:SetMusic(MusicWanted()) -- each profile has its own options
+    end
 end
 
 --- After FAF's sign-in: the profile named after the login in use. One named so already: switched to. Else the profile
@@ -3989,7 +3997,7 @@ function Launcher:ShowHome()
             item:Paint(false)
         end
     end
-    self:StartSounds()
+    self:SetMusic(MusicWanted())
     self:SetHomeEscape()
     import('/scfa/modules/lua/ui/uiscale.lua').SetMainMenuVisible(true)
     self:Refresh()
@@ -4024,6 +4032,16 @@ function Launcher:StopSounds()
     if self.ambient then
         StopSound(self.ambient)
         self.ambient = false
+    end
+end
+
+--- Options > Launcher music, `on` or off, at once. A screen over the launcher may have stopped the music for its own
+--- sounds, so there it starts only when the player is back (ShowHome).
+function Launcher:SetMusic(on)
+    if not on then
+        self:StopSounds()
+    elseif not self.screen and not IsDestroyed(self.root) and not self.root:IsHidden() then
+        self:StartSounds()
     end
 end
 

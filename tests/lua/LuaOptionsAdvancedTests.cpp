@@ -522,6 +522,7 @@ namespace
       "water_sim_wakes",
       "water_particle_wakes",
       "windowed_menu",
+      "scfa_menu_music", // on the Sound tab
     };
     for (const char* language : {"ru", "de", "fr", "pl", "es", "it", "cz", "cn", "tw", "ko", "kk"}) {
       Run(std::string("__language = '") + language + "'");

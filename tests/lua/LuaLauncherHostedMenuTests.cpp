@@ -322,4 +322,60 @@ namespace
       end
     )LUA");
   }
+
+  // Options > Launcher music: the launcher has its music and its movie's sound only when they are wanted, whatever the
+  // music volume, which is the games' too.
+  TEST_F(
+    LuaLauncherHostedMenu,
+    TheLaunchersMusicFollowsItsOption
+  )
+  {
+    LoadLauncherLang();
+    Run(R"LUA(
+      function noop() end
+      options, playing = {}, {}
+      function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
+          if path == '/lua/user/prefs.lua' then return { GetOption = function(key) return options[key] end } end
+          return setmetatable({}, { __index = function() return noop end })
+      end
+      function LOG() end
+      function HasCommandLineArg() return false end
+      function Sound(params) return params.Cue end
+      function PlaySound(cue) assert(not playing[cue], cue .. ' twice') playing[cue] = true return cue end
+      function StopSound(cue) assert(playing[cue], cue) playing[cue] = nil end
+      function IsDestroyed(control) return control.destroyed == true end
+    )LUA");
+    Run(ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/launcher.lua") + R"LUA(
+      local function Sounds() return (playing.Main_Menu and 'music ' or '') .. (playing.AMB_Menu_Loop and 'movie' or '') end
+      local hidden = false
+      local menu = setmetatable({ movie = {}, pages = {}, screen = false,
+          root = { IsHidden = function() return hidden end }, body = { Show = noop } }, Launcher)
+      menu.PlaceContent, menu.SetHomeEscape, menu.Refresh = noop, noop, noop
+      menu:ShowHome() -- never set: on
+      assert(Sounds() == 'music movie', Sounds())
+      menu:SetMusic(true) -- on already: once is enough
+      menu:SetMusic(false)
+      assert(Sounds() == '', Sounds())
+      options.scfa_menu_music = false
+      menu:ShowHome() -- back from a screen, and a new start: quiet
+      assert(Sounds() == '', Sounds())
+      menu:SetMusic(true)
+      assert(Sounds() == 'music movie', Sounds())
+      menu:ShowHome() -- FAF's profile screen left a profile without it
+      assert(Sounds() == '', Sounds())
+      -- Turned on where the launcher isn't on screen, it waits for the way back.
+      options.scfa_menu_music = true
+      menu.screen = {}
+      menu:SetMusic(true)
+      menu.screen, hidden = false, true
+      menu:SetMusic(true)
+      hidden, menu.root.destroyed = false, true
+      menu:SetMusic(true)
+      assert(Sounds() == '', Sounds())
+      menu.root.destroyed = false
+      menu:ShowHome()
+      assert(Sounds() == 'music movie', Sounds())
+    )LUA");
+  }
 } // namespace
