@@ -166,6 +166,14 @@ function Test-OldToolset([string]$cache) {
     return $false
 }
 
+# Whether the last setup of the build folder stopped before Ninja's files were written. CMake keeps its cache then, so
+# the folder looks ready, and Ninja stops at a build.ninja of an earlier setup or at none.
+function Test-UnfinishedSetup([string]$cache) {
+    if (Test-Path -LiteralPath (Join-Path (Split-Path $cache) 'CMakeFiles\rules.ninja')) { return $false }
+    Write-Host '   the last setup of this build folder did not finish, so it is set up anew' -ForegroundColor Yellow
+    return $true
+}
+
 function Invoke-CMake([string[]]$cmakeArgs) {
   # CMake prints warnings on stderr; with 'Stop', Windows PowerShell would turn the first
   # one into a terminating error when output is redirected. Only the exit code counts.
@@ -195,7 +203,7 @@ function Invoke-Build([hashtable]$t) {
                 'turning it on') -ForegroundColor Yellow
             $serverArgs = @('-UFAF_SERVER_MODE', '-DSCFA_SERVER_MODE=ON')
         }
-        if ($Rebuild -or ((Test-Path $cache) -and (Test-OldToolset $cache))) {
+        if ($Rebuild -or ((Test-Path $cache) -and ((Test-UnfinishedSetup $cache) -or (Test-OldToolset $cache)))) {
             Invoke-CMake @('--preset', $t.Preset, '--fresh', $linkArg)
         } elseif (-not (Test-Path $cache)) { Invoke-CMake @('--preset', $t.Preset, $linkArg) }
         elseif ($serverArgs.Count -gt 0 -or
