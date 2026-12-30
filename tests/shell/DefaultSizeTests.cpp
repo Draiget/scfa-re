@@ -235,21 +235,6 @@ namespace
   }
 
   TEST(
-    FrameFollow,
-    TilingSuspendsTheFullscreenPictureEvenWithoutAResize
-  )
-  {
-    using moho::FramePictureSize;
-    constexpr ScreenExtent display{5120, 1440};
-    constexpr ScreenExtent tile{1450, 900};
-    constexpr ScreenExtent resolution{1280, 960};
-    EXPECT_EQ(FramePictureSize(true, display, resolution), resolution);
-    EXPECT_EQ(FramePictureSize(false, display, resolution), display);
-    EXPECT_EQ(FramePictureSize(false, tile, resolution), tile);
-    EXPECT_EQ(FramePictureSize(true, display, {}), display);
-  }
-
-  TEST(
     PictureSize,
     IsAShareOfTheWindowsPixels
   )

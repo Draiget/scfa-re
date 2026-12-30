@@ -437,11 +437,6 @@ void WSupComFrame::ApplyPendingResize()
     followed = !moho::APP_ModeWaits() && !moho::APP_DeviceUnbound();
     break;
   case moho::FollowStep::FollowFrame:
-    if (platform::window::kWindowManagerSizesFrame) {
-      // The compositor already placed the window. Keep the requested fullscreen resolution for its return.
-      followed = moho::APP_FitFullscreenHeadToFrame(follow);
-      break;
-    }
     moho::APP_AskForFullscreen(platform::window::IsFullscreen(frame->GetPlatformWindow()));
     followed = moho::FollowIsDone(follow, FollowNow(), moho::APP_DeviceUnbound());
     break;

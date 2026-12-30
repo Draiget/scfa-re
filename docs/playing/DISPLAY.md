@@ -11,7 +11,7 @@ Where the game window goes, how it fills the screen, and which graphics card dra
 | **Graphics card** (`graphics_adapter`) | Automatic, or a card by name | after a restart |
 
 - **Alt+Enter** switches between a window and full screen on every renderer. Leaving full screen remembers its mode; going back takes it, or Borderless window the first time. While the menus are in a window by Windowed Menu & Lobby, it goes to the profile's own mode. The choice is saved in the profile.
-- **On desktop Linux**, tiling a fullscreen game makes it use the window’s pixel size for both drawing and mouse input. Returning to fullscreen through the window manager restores the chosen picture size. This works with one game window and leaves the profile’s display mode alone.
+- **On desktop Linux** with one game window, the window manager's fullscreen toggle works like Alt+Enter. Tiling the game sets Primary Adapter to Windowed. Going fullscreen again restores the previous mode. A mode set on the command line changes only for the session.
 - **A new profile** starts in a borderless window at the display's own resolution. FAF and the original game start a new profile in 1024x768 full screen. A profile that already holds a mode keeps it. On macOS the old default counts as Borderless window (next entry). The original game's exe does not know the value Borderless window: started with a profile that holds it, it falls back to its own full-screen default.
 - **The old default on macOS**, the key `1024,768,60`, means Borderless window at the display's own size when the game runs on one head.
   - It holds wherever the key comes from: the profile, the options screen, Alt+Enter, Windowed Menu & Lobby, or the console command `SC_PrimaryAdapter`.
