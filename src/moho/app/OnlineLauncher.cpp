@@ -3800,6 +3800,9 @@ namespace
     if (lobby.state != "starting" && lobby.state != "lobby" && lobby.state != "game") {
       return "This game is over.";
     }
+    if (lobby.seatGone) {
+      return "You left this game: the server took you out of it."; // also before this start of the program
+    }
     if (gServerRequest && gServerRequest->left.load()) {
       const std::lock_guard<std::mutex> lock(gServerRequest->lock);
       if (gServerRequest->lobbyKey == lobby.key) {
