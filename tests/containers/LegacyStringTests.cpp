@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstring>
+#include <functional>
 #include <random>
 #include <stdexcept>
 #include <string>
@@ -549,14 +550,94 @@ TEST(
   EXPECT_FALSE(zeroed < empty);
   EXPECT_TRUE(zeroed < fa::string("a"));
   EXPECT_TRUE(zeroed.to_std().empty());
+  EXPECT_EQ(zeroed[0], '\0');
+  EXPECT_EQ(zeroed.size(), 0u);
+  EXPECT_FALSE(empty < zeroed);
+  EXPECT_TRUE(zeroed.equals_no_case(""));
+  EXPECT_FALSE(zeroed.equals_no_case("a"));
+  EXPECT_EQ(zeroed.find('a'), fa::string::npos);
+  EXPECT_EQ(zeroed.find(std::string_view{"a"}), fa::string::npos);
+  EXPECT_FALSE(zeroed.contains('a'));
+  EXPECT_TRUE(zeroed.starts_with(std::string_view{}));
+  EXPECT_FALSE(zeroed.ends_with('a'));
+  EXPECT_TRUE(zeroed.substr(0, 4).empty());
+  // The engine hashes a string through its view.
+  EXPECT_EQ(std::hash<std::string_view>{}(zeroed.view()), std::hash<std::string_view>{}(empty.view()));
 
   const fa::string copied(zeroed);
   EXPECT_TRUE(copied.empty());
   EXPECT_TRUE(IsWellFormed(copied));
-  fa::string assigned("text that is longer than fifteen");
-  assigned = zeroed;
-  EXPECT_TRUE(assigned.empty());
-  EXPECT_TRUE(IsWellFormed(assigned));
+  const fa::scoped_string scopedCopy(zeroed);
+  EXPECT_TRUE(scopedCopy.empty());
+  EXPECT_TRUE(IsWellFormed(scopedCopy));
+  for (const char* const before : {"", "short", "text that is longer than fifteen"}) {
+    SCOPED_TRACE(before);
+    fa::string assigned(before);
+    assigned = zeroed;
+    EXPECT_TRUE(assigned.empty());
+    EXPECT_TRUE(IsWellFormed(assigned));
+
+    fa::string piece(before);
+    piece.assign(zeroed, 0);
+    EXPECT_TRUE(piece.empty());
+    EXPECT_TRUE(IsWellFormed(piece));
+
+    fa::string reset(before);
+    reset.reset_and_assign(zeroed);
+    EXPECT_TRUE(reset.empty());
+    EXPECT_TRUE(IsWellFormed(reset));
+
+    fa::string owned(before);
+    owned.assign_owned(zeroed.view());
+    EXPECT_TRUE(owned.empty());
+    EXPECT_TRUE(IsWellFormed(owned));
+
+    fa::string appended(before);
+    appended += zeroed;
+    EXPECT_EQ(appended.view(), std::string_view{before});
+    EXPECT_TRUE(IsWellFormed(appended));
+    EXPECT_EQ((appended + zeroed).view(), std::string_view{before});
+    EXPECT_EQ((zeroed + appended).view(), std::string_view{before});
+  }
+}
+
+TEST(
+  FaString,
+  ZeroedStorageTakesAText
+)
+{
+  // The other direction: a text assigned into storage that was cleared and never built.
+  for (const std::size_t n : {0u, 1u, 15u, 16u, 100u}) {
+    SCOPED_TRACE(n);
+    const std::string text = Text(n);
+    const fa::string source(text.data(), n);
+    {
+      alignas(fa::string) unsigned char raw[sizeof(fa::string)] = {};
+      fa::string& target = *reinterpret_cast<fa::string*>(raw);
+      target = source;
+      EXPECT_EQ(target.view(), text);
+      EXPECT_TRUE(IsWellFormed(target));
+      target.~string();
+    }
+    {
+      alignas(fa::string) unsigned char raw[sizeof(fa::string)] = {};
+      fa::string& target = *reinterpret_cast<fa::string*>(raw);
+      target.assign(text.data(), n);
+      EXPECT_EQ(target.view(), text);
+      // An empty text leaves cleared storage as it is.
+      EXPECT_TRUE(n == 0u || IsWellFormed(target));
+      target.~string();
+    }
+    {
+      alignas(fa::string) unsigned char raw[sizeof(fa::string)] = {};
+      fa::string& target = *reinterpret_cast<fa::string*>(raw);
+      target = text.c_str();
+      EXPECT_EQ(target.view(), text);
+      // An empty text leaves cleared storage as it is.
+      EXPECT_TRUE(n == 0u || IsWellFormed(target));
+      target.~string();
+    }
+  }
 }
 
 namespace

@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <cassert>
 #include <cstdint>
 #include <cstring>
 #include <ios>
@@ -170,6 +171,8 @@ namespace fa
     [[nodiscard]]
     const char* raw_data_unsafe() const noexcept
     {
+      // Every reader comes through here. What it reads is a string, or storage that is all zero (it reads as empty).
+      assert((basic_sanity() || is_zeroed_()) && "fa::string read before it was built");
       // In MSVC8, SSO is indicated by myRes <= 15.
       return (myRes <= 15) ? bx.buf : bx.ptr;
     }
@@ -773,6 +776,12 @@ namespace fa
       return (ch >= static_cast<unsigned char>('A') && ch <= static_cast<unsigned char>('Z'))
         ? static_cast<unsigned char>(ch - static_cast<unsigned char>('A') + static_cast<unsigned char>('a'))
         : ch;
+    }
+
+    /** Storage cleared as raw memory and never built: no size, no capacity, no first character. */
+    [[nodiscard]] bool is_zeroed_() const noexcept
+    {
+      return mySize == 0U && myRes == 0U && bx.buf[0] == '\0';
     }
 
     static bool eq_buf_(
