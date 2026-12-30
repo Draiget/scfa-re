@@ -109,10 +109,35 @@ void fa::string::tidy(
   bx.buf[newSize] = '\0';
 }
 
+namespace
+{
+  /** Whether `p` points into `[first, last]`. */
+  [[nodiscard]] bool PointsInto(
+    const char* const p,
+    const char* const first,
+    const char* const last
+  ) noexcept
+  {
+    return !std::less<const char*>{}(p, first) && !std::less<const char*>{}(last, p);
+  }
+} // namespace
+
 void fa::string::assign_owned(
   const std::string_view value
 )
 {
+  // A piece of this string: it moves to the front of the block it stands in. Releasing the block first, as below,
+  // would leave nothing to copy from.
+  if (basic_sanity() && value.size() <= mySize) {
+    char* const current = raw_data_mut_unsafe();
+    if (PointsInto(value.data(), current, current + (mySize - value.size()))) {
+      std::memmove(current, value.data(), value.size());
+      mySize = static_cast<uint32_t>(value.size());
+      current[mySize] = '\0';
+      return;
+    }
+  }
+
   tidy(true, 0U);
 
   const std::size_t boundedSize =
@@ -502,6 +527,11 @@ bool fa::string::replace(
     return false;
   }
   char* p = raw_data_mut_unsafe();
+  if (!repl.empty() && PointsInto(repl.data(), p, p + mySize)) {
+    // A piece of this string: the tail's move below would shift it before it is read.
+    const string copy(repl.data(), repl.size());
+    return replace(pos, count, copy.view());
+  }
   if (repl.size() != count) {
     // Move tail to its new position (use memmove for overlap)
     std::memmove(p + pos + repl.size(), p + pos + count, tail);
@@ -526,7 +556,7 @@ bool fa::string::assign_inplace(
   }
   char* p = raw_data_mut_unsafe();
   if (!src.empty()) {
-    std::copy_n(src.data(), src.size(), p);
+    std::memmove(p, src.data(), src.size()); // the source may be a piece of this string
   }
   mySize = src.size();
   p[mySize] = '\0';
@@ -554,7 +584,7 @@ fa::string& fa::string::operator=(
 
     char* p = raw_data_mut_unsafe();
     if (n)
-      std::copy_n(s, n, p);
+      std::memmove(p, s, n); // the source may be a piece of this string
     mySize = static_cast<uint32_t>(n);
     p[mySize] = '\0';
     return *this;
@@ -667,18 +697,26 @@ fa::string& fa::string::assign(
     return *this;
   }
 
-  // Small-String Optimization (≤15): copy into inline buffer and NUL-terminate.
-  if (size <= 15) {
+  if (basic_sanity()) {
+    // What fits goes into the storage the string has, inline or its block, as MSVC8's assign does. The source may be
+    // a piece of this string. Writing the inline buffer of a string that holds a block would lose the block.
+    if (size <= myRes) {
+      char* const p = raw_data_mut_unsafe();
+      std::memmove(p, data, size);
+      p[size] = '\0';
+      mySize = static_cast<uint32_t>(size);
+      return *this;
+    }
+  } else if (size <= 15) {
+    // Storage that was never a string: nothing of it can be released.
     std::copy_n(data, size, bx.buf);
     bx.buf[size] = '\0';
-    mySize = size;
+    mySize = static_cast<uint32_t>(size);
     myRes = 15;
     return *this;
   }
 
-  // Long data: copy into owned storage. Adopting here marked the string
-  // heap-backed while it pointed at the caller's buffer, so tidy() freed
-  // memory this string never allocated.
+  // Longer than the capacity, so no piece of this string: a block of its own.
   assign_owned(std::string_view(data, size));
   return *this;
 }

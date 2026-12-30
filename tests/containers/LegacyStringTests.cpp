@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "legacy/containers/String.h"
+#include "scfa/core/utils/Global.h"
 
 namespace
 {
@@ -494,6 +495,120 @@ TEST(
   s.assign_owned_strong(static_cast<const char*>(nullptr));
   EXPECT_TRUE(s.empty());
   EXPECT_TRUE(IsWellFormed(s));
+}
+
+namespace
+{
+  /** The bytes the engine's allocator counts as taken; exact for large blocks. */
+  [[nodiscard]] std::size_t LiveHeapBytes()
+  {
+    scfa::HeapStats stats{};
+    scfa::GetHeapInfo(&stats);
+    return stats.inUse + stats.inSmallBlocks;
+  }
+} // namespace
+
+// A short assign onto a long string used to write the characters over the pointer to its block,
+// which nothing freed afterwards.
+TEST(
+  FaString,
+  ShortAssignOverALongStringLosesNoBlock
+)
+{
+#if __has_feature(thread_sanitizer)
+  GTEST_SKIP() << "cannot work here: ThreadSanitizer brings its own new and delete (src/scfa/core/utils/Global.cpp)";
+#endif
+  constexpr std::size_t kLong = 4u << 20;
+  const std::string longText(kLong, 'x');
+  const std::size_t before = LiveHeapBytes();
+  {
+    fa::string s(longText.data(), longText.size());
+    EXPECT_GE(LiveHeapBytes(), before + kLong / 2);
+    s.assign("short", 5);
+    EXPECT_EQ(s.view(), "short");
+    EXPECT_TRUE(IsWellFormed(s));
+  }
+  EXPECT_LT(LiveHeapBytes(), before + kLong / 2) << "the long block is still taken";
+  {
+    fa::string s(longText.data(), longText.size());
+    s.assign(s.c_str() + 7, 3); // a short piece of itself
+    EXPECT_EQ(s.view(), "xxx");
+  }
+  EXPECT_LT(LiveHeapBytes(), before + kLong / 2);
+}
+
+// assign_owned released the old text before it copied the new one, so a piece of the string
+// itself was read after the free (a heap string) or after its first byte was cleared (inline).
+TEST(
+  FaString,
+  OwnedAssignOfAPieceOfItself
+)
+{
+  for (const std::size_t length : {8u, 15u, 40u, 200u}) {
+    for (const std::size_t from : {0u, 1u, 5u}) {
+      for (const std::size_t count : {0u, 1u, 3u, 15u, 16u, 30u, 190u}) {
+        if (from + count > length) {
+          continue;
+        }
+        SCOPED_TRACE(::testing::Message() << "length " << length << " from " << from << " count " << count);
+        const std::string text = Text(length);
+        fa::string s(text.c_str());
+        s.assign_owned(s.view().substr(from, count));
+        EXPECT_EQ(s.view(), text.substr(from, count));
+        EXPECT_TRUE(IsWellFormed(s));
+
+        fa::string viaAssign(text.c_str());
+        viaAssign.assign(viaAssign.c_str() + from, count);
+        EXPECT_EQ(viaAssign.view(), text.substr(from, count));
+        EXPECT_TRUE(IsWellFormed(viaAssign));
+
+        fa::string viaStrong(text.c_str());
+        viaStrong.assign_owned_strong(viaStrong.view().substr(from, count));
+        EXPECT_EQ(viaStrong.view(), text.substr(from, count));
+
+        fa::string viaInplace(text.c_str());
+        EXPECT_TRUE(viaInplace.assign_inplace(viaInplace.view().substr(from, count)));
+        EXPECT_EQ(viaInplace.view(), text.substr(from, count));
+      }
+      SCOPED_TRACE(::testing::Message() << "length " << length << " tail from " << from);
+      const std::string text = Text(length);
+      fa::string viaChars(text.c_str());
+      viaChars = viaChars.c_str() + from;
+      EXPECT_EQ(viaChars.view(), text.substr(from));
+    }
+  }
+}
+
+// replace moved the tail before it read the replacement, so a replacement taken from the string
+// itself was read from where it no longer stood.
+TEST(
+  FaString,
+  ReplaceWithAPieceOfItself
+)
+{
+  std::mt19937 rng(91);
+  for (int step = 0; step < 4000; ++step) {
+    const std::string text = Text(Pick(rng, 40), static_cast<char>('a' + rng() % 20u));
+    fa::string s(text.c_str());
+    s.reserve(text.size() + Pick(rng, 40));
+    const std::size_t pos = Pick(rng, text.size());
+    const std::size_t count = Pick(rng, 10);
+    const std::size_t from = Pick(rng, text.size());
+    const std::size_t length = Pick(rng, text.size() - from);
+    SCOPED_TRACE(
+      ::testing::Message() << "step " << step << " '" << text << "' replace(" << pos << ", " << count << ") with ["
+                           << from << ", +" << length << ")"
+    );
+    std::string ref = text;
+    const std::size_t removed = std::min(count, ref.size() - pos);
+    const bool fits = ref.size() - removed + length <= s.capacity();
+    ASSERT_EQ(s.replace(pos, count, s.view().substr(from, length)), fits);
+    if (fits) {
+      ref.replace(pos, count, text.substr(from, length));
+    }
+    ASSERT_EQ(s.view(), ref);
+    ASSERT_TRUE(IsWellFormed(s));
+  }
 }
 
 TEST(
