@@ -17,6 +17,13 @@
 #include "moho/math/QuaternionMath.h"
 #include "moho/mesh/Mesh.h"
 #include "moho/mesh/MeshBatchKey.h"
+#include "moho/particles/CWorldParticles.h"
+#include "moho/particles/SWorldParticle.h"
+#include "moho/render/d3d/CD3DDevice.h"
+#include "moho/resource/CParticleTexture.h"
+#include "moho/resource/blueprints/REmitterBlueprint.h"
+#include "moho/sim/CWldSession.h"
+#include "moho/sim/RRuleGameRules.h"
 #include "moho/resource/blueprints/RMeshBlueprint.h"
 #include "moho/resource/RScmResource.h"
 #include "moho/resource/SScmFile.h"
@@ -30,6 +37,10 @@
 
 // What the meshes of the frame do to the water (docs/graphics/WATER_SIMULATION.md, "Sources"): the hulls under way
 // leave wakes, every body with a volume pushes the water by it. Render only: nothing here reads or changes game state.
+namespace moho
+{
+  extern float efx_WaterOffset;
+}
 namespace moho::water
 {
   static int ren_WaterBodyHold = 5;
@@ -146,6 +157,7 @@ namespace moho::water
 
     struct Waterline
     {
+      bool mounted = false;
       bool alongZ = true;
       float lo = 0.f;
       float hi = 0.f;
@@ -161,6 +173,14 @@ namespace moho::water
     )
     {
       Waterline result;
+      fa::vector<const char*> bones;
+      scm_file::FillBoneNamePointers(mesh, bones);
+      for (const char* name : bones) {
+        if (FrontWakeBone(name)) {
+          result.mounted = true;
+          break;
+        }
+      }
       const auto* v = scm_file::GetVertices(mesh);
       const auto* ix = scm_file::GetIndices(mesh);
       if (!v || !ix)
@@ -360,8 +380,34 @@ namespace moho::water
 
     // Keep water touching a visible hull even at a standstill. The stern
     // responds to an earlier, slower history of pressure than the bow.
+    const REmitterBlueprint* FrontWake(
+      bool right
+    )
+    {
+      const auto* session = WLD_GetActiveSession();
+      if (!session || !session->mRules)
+        return nullptr;
+      return RULE_FindEmitterBlueprintByName(
+        session->mRules,
+        right ? "/effects/emitters/water_move_wake_front_r_01_emit.bp"
+              : "/effects/emitters/water_move_wake_front_l_01_emit.bp"
+      );
+    }
+
+    float FrontKey(
+      const REmitterBlueprintCurve& curve,
+      float seed
+    )
+    {
+      if (curve.Keys.empty())
+        return 0.f;
+      const auto& k = curve.Keys.front();
+      return k.Y + (seed - std::floor(seed) - 0.5f) * k.Z;
+    }
+
     struct Flow
     {
+      float phase = 0.f, sequence = 0.f;
       const SScmFile* file = nullptr;
       float last = 0, x = 0, z = 0, sign = 1;
       float pressure = 0, bow = 0, slip = 0, yaw = 0, contact = 0;
@@ -412,6 +458,10 @@ namespace moho::water
       const float dx = flow.x - q[0], dz = flow.z - q[2];
       if (flow.file != file || flow.last > time || time - flow.last > 0.55f || dx * dx + dz * dz > 9.f) {
         flow = Flow{};
+        // A different starting phase for neighbours, without simulation RNG.
+        const float seed = std::fabs(q[0] * 0.387f + q[2] * 0.168f);
+        flow.phase = seed - std::floor(seed);
+        flow.sequence = std::fmod(seed, 97.f);
         flow.last = time;
         flow.file = file;
       }
@@ -460,30 +510,38 @@ namespace moho::water
       const float mid = (width(15) + width(17) + width(19)) / 3.f;
       const float aft = (width(24) + width(25) + width(26)) / 3.f;
       const float end = (width(29) + width(30) + width(31)) / 3.f;
-      NoteWetBow(
-        WetBow{
-          q[0] + lead * hx,
-          q[2] + lead * hz,
-          hx,
-          hz,
-          length,
-          fore,
-          shoulder,
-          beam,
-          flow.bow,
-          flow.slip,
-          flow.yaw,
-          q[10],
-          mid,
-          aft,
-          end,
-          flow.contact,
-          width(0),
-          fork ? gap(0) : 0.f,
-          fork ? (gap(2) + 2.f * gap(3) + gap(4)) * 0.25f : 0.f,
-          fork ? (gap(8) + 2.f * gap(9) + gap(10)) * 0.25f : 0.f
+      WetBow bow{
+        q[0] + lead * hx,
+        q[2] + lead * hz,
+        hx,
+        hz,
+        length,
+        fore,
+        shoulder,
+        beam,
+        flow.bow,
+        flow.slip,
+        flow.yaw,
+        q[10],
+        mid,
+        aft,
+        end,
+        flow.contact,
+        width(0),
+        fork ? gap(0) : 0.f,
+        fork ? (gap(2) + 2.f * gap(3) + gap(4)) * 0.25f : 0.f,
+        fork ? (gap(8) + 2.f * gap(9) + gap(10)) * 0.25f : 0.f
+      };
+      if (NeedsFrontWake(shape.mounted, fork, beam, length) && speed2 > 0.0025f && dt > 0.f) {
+        const auto* bp = FrontWake(false);
+        if (bp && ReleaseBow(flow.phase, dt, flow.bow, FrontKey(bp->EmitRateCurve, flow.sequence * 0.618034f))) {
+          flow.sequence = std::fmod(flow.sequence + 1.f, 1024.f);
+          bow.outerMount = width(1);
+          bow.innerMount = fork ? gap(1) : 0.f;
+          bow.sample = flow.sequence;
         }
-      );
+      }
+      NoteWetBow(bow);
     }
 
     bool Displace(const water::BodyMove& move, std::size_t room);
@@ -782,6 +840,65 @@ namespace moho::water
       gHulls[&instance].Move(state, water::SimTime(), weight, water::SimWakeScale(), FeedSource);
     }
   } // namespace
+
+  // Stock LeftFrontWake / RightFrontWake. On models without those mounts
+  // sample their flat, single-key curves at virtual attachments. Use the
+  // game's own ramp, spread and lifetime, and never consume sim RNG.
+  void EmitBowRipples(
+    const WetBow& b,
+    float visibility
+  )
+  {
+    if (b.sample < 0.f || visibility < 0.025f)
+      return;
+    const auto* left = FrontWake(false);
+    const auto* right = FrontWake(true);
+    if (!left || !right)
+      return;
+    const float alpha = std::clamp(REN_GetSimDeltaSeconds(), 0.f, 1.f);
+    const float heading = std::atan2(-b.hx, b.hz);
+    const float back = b.length * (1.5f / 32.f);
+    static SWorldParticle templates[2];
+    for (int i = 0; i < (b.innerMount > 0.f ? 4 : 2); ++i) {
+      const bool inside = i >= 2;
+      const float side = i % 2 ? 1.f : -1.f;
+      const float outward = inside ? -side : side;
+      const auto& bp = outward > 0.f ? *right : *left;
+      if (!bp.Flat || !bp.AlignToBone || bp.TextureName.empty() || bp.RampTextureName.empty())
+        continue;
+      const float drive = std::clamp(b.run * (1.f + outward * 0.55f * b.slip), 0.f, 1.f);
+      const float scale = FrontWakeScale(b.length, b.outerMount, b.innerMount, inside) * visibility * std::sqrt(drive);
+      if (scale < 0.06f)
+        continue;
+      auto& source = templates[outward > 0.f];
+      const auto bind = [](CountedPtr_CParticleTexture& slot, const fa::string& name) {
+        const auto* texture = GetCountedParticleTextureRawPointer(slot);
+        if (!texture || texture->mTexturePath != name)
+          (void)AssignCountedParticleTexturePtr(&slot, new CParticleTexture(name.c_str()));
+      };
+      bind(source.mTexture, bp.TextureName);
+      bind(source.mRampTexture, bp.RampTextureName);
+      SWorldParticle drop = source;
+      drop.mTypeTag = "TRampFlat";
+      drop.mValue1 = drop.mValue3 = drop.mFramerate = 1.f;
+      drop.mSortOrder = bp.SortOrder;
+      drop.mBlendMode = static_cast<SWorldParticle::BlendMode>(bp.BlendMode);
+      const float u = b.sample + float(i) * 0.31f;
+      const float across = side * (inside ? b.innerMount : b.outerMount);
+      drop.mPos = {b.x - back * b.hx - across * b.hz, b.level + efx_WaterOffset, b.z - back * b.hz + across * b.hx};
+      const float speed = scale * FrontKey(bp.ZDirectionCurve, u) * FrontKey(bp.VelocityCurve, u);
+      const float accel = scale * FrontKey(bp.ZAccelCurve, u);
+      drop.mDir = {speed * b.hx, 0.f, speed * b.hz};
+      drop.mAccel = {accel * b.hx, 0.f, accel * b.hz};
+      drop.mAngle = heading;
+      drop.mBeginSize = scale * FrontKey(bp.StartSizeCurve, u * 0.75487767f);
+      drop.mEndSize = scale * FrontKey(bp.EndSizeCurve, u);
+      drop.mLifetime = FrontKey(bp.LifetimeCurve, u * 0.56984029f);
+      drop.mInterop = alpha;
+      if (drop.mLifetime > 0.f)
+        sWorldParticles.AddWorldParticle(drop, nullptr);
+    }
+  }
 
   void FeedWaterFromMeshes(
     MeshRenderer& renderer

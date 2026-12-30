@@ -21,10 +21,10 @@ namespace moho::water
   // Apply the visible bodies' change in volume once, just before the solver consumes the sources.
   void FeedWaterBodyStep();
 
-  // In a close view, sample a fine pressure wave from the mesh's waterline. This does
-  // not enter the queue of volume changes or displace the hull a second time.
+  // Local contact and front ripples never feed the displacement solver.
   bool InBowView(float x, float z);
   void NoteWetBow(const WetBow& bow);
+  void EmitBowRipples(const WetBow& bow, float visibility);
 
   // Effects may tick on workers. Read only the last published detail fade.
   // Negative means the simulated ship effects are disabled.

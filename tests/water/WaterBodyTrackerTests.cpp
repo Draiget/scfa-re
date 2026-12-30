@@ -739,6 +739,48 @@ TEST(
 
 TEST(
   WaterlineGrid,
+  LeavesAuthoredMovementEffectsAlone
+)
+{
+  using namespace moho::water;
+  EXPECT_TRUE(FrontWakeBone("Front_Left_Wake"));
+  EXPECT_TRUE(FrontWakeBone("front_wake02"));
+  EXPECT_TRUE(FrontWakeBone("Wake_Right"));
+  EXPECT_FALSE(FrontWakeBone("BackWake"));
+  EXPECT_FALSE(FrontWakeBone("Back_Wake_Left"));
+  EXPECT_FALSE(FrontWakeBone("Bow_Gun"));
+  EXPECT_FALSE(NeedsFrontWake(true, true, 10.f, 36.f));
+  EXPECT_FALSE(NeedsFrontWake(true, false, 14.f, 28.f));
+  EXPECT_FALSE(NeedsFrontWake(false, false, 1.f, 9.f));
+  EXPECT_TRUE(NeedsFrontWake(false, false, 14.f, 28.f));
+  EXPECT_TRUE(NeedsFrontWake(false, true, 10.f, 36.f));
+  EXPECT_LT(FrontWakeScale(36.f, 4.f, 3.f, true) * 1.375f, 3.f);
+  EXPECT_LT(FrontWakeScale(36.f, 4.f, 3.f, true), FrontWakeScale(36.f, 4.f, 3.f, false));
+}
+
+TEST(
+  WaterlineGrid,
+  PausesAndFrameRateDoNotMultiplyFrontRipples
+)
+{
+  using namespace moho::water;
+  float phase = 0.3f;
+  EXPECT_FALSE(ReleaseBow(phase, 0.f, 1.f, 6.f));
+  EXPECT_FALSE(ReleaseBow(phase, 0.1f, 0.f, 0.f));
+  EXPECT_FLOAT_EQ(phase, 0.3f);
+  auto count = [](int rate) {
+    float clock = 0.25f;
+    int births = 0;
+    for (int i = 0; i < rate * 3; i++)
+      births += ReleaseBow(clock, 1.f / rate, 0.6f, 0.5f);
+    return births;
+  };
+  EXPECT_EQ(count(30), count(120));
+  EXPECT_EQ(count(30), 15);
+}
+
+TEST(
+  WaterlineGrid,
   AcceptsRoundAndHighDetailHulls
 )
 {

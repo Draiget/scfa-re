@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cctype>
+#include <string_view>
 
 namespace moho::water
 {
@@ -44,6 +46,64 @@ namespace moho::water
       return channel;
     }
   };
+
+  // Mesh rendering has no Lua MovementEffects table. Leave the conventional
+  // FA front attachments to their own emitters, including asymmetric mounts.
+  inline bool FrontWakeBone(
+    std::string_view name
+  )
+  {
+    const auto has = [name](std::string_view word) {
+      return std::search(name.begin(), name.end(), word.begin(), word.end(), [](unsigned char a, char b) {
+        return std::tolower(a) == b;
+      }) != name.end();
+    };
+    return has("wake") &&
+      (has("front") || has("bow") ||
+       (!has("back") && !has("rear") && !has("stern") && (has("wake_left") || has("wake_right"))));
+  }
+
+  // Only fill in missing mounts on broad or split bows. The attachment is
+  // the second measured section, just behind the tip, fixed in hull space.
+  inline bool NeedsFrontWake(
+    bool mounted,
+    bool fork,
+    float beam,
+    float length
+  )
+  {
+    return !mounted && (fork || 2.f * beam >= 0.70f * length);
+  }
+
+  inline float FrontWakeScale(
+    float length,
+    float outer,
+    float inner,
+    bool inside
+  )
+  {
+    const float width = std::min(3.2f, 0.17f + 0.072f * length + 0.32f * std::max(0.f, outer - inner));
+    // The inner pair opens into a channel of finite width.
+    return inside ? std::min(width * 0.56f, 0.48f * inner) : width;
+  }
+
+  // The effect clock is in game seconds. Never replay missed births after
+  // a pause or when a hull comes back into view.
+  inline bool ReleaseBow(
+    float& phase,
+    float dt,
+    float drive,
+    float perTick
+  )
+  {
+    if (!(dt > 0.f && drive > 0.015f && perTick > 0.f))
+      return false;
+    phase += dt * 10.f * std::min(perTick, 1.f) * std::min(1.f, 2.3f * drive);
+    if (phase < 1.f)
+      return false;
+    phase -= std::floor(phase);
+    return true;
+  }
 
   // A long bow sweeps water sideways during a turn even if its centre
   // briefly stops. A spinning disc only moves tangentially at the rim.

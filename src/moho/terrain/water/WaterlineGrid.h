@@ -18,6 +18,10 @@ namespace moho::water
     float run, slip, yaw, level;
     float mid, aft, end, contact;
     float nose = 0, gap = 0, gapFore = 0, gapShoulder = 0;
+    // CPU only. A negative sample means no ripple was shed this frame.
+    float outerMount = 0.f, innerMount = 0.f;
+    float sample = -1.f;
+    float visibility = 0.f;
   };
 
   // Sub-grid waves exist in a close view only. They consume neither displacement
@@ -165,11 +169,13 @@ namespace moho::water
       if (boats.size() > count)
         limit = std::min(limit, distance(boats[count]));
       for (std::size_t i = 0; i < count; ++i) {
-        const auto& boat = boats[i];
+        auto& boat = boats[i];
         const float a = std::clamp((limit - distance(boat)) / std::max(0.32f * limit, 1.f), 0.f, 1.f);
         const float cover = boat.contact * a * a * (3.f - 2.f * a);
+        const auto before = used;
         if (cover > 0.002f)
           Add(boat, cover);
+        boat.visibility = (used > before) ? cover : 0.f;
       }
       for (unsigned slot = 0; slot < kBuckets; slot += kLists) {
         if (cells[slot] == 0.f || quarters[slot] >= kSplit)
