@@ -165,6 +165,7 @@ namespace moho::water
       float half[32]{};
       float gap[32]{};
       BowSection end[2]{};
+      RimProfile rim{};
     };
 
     // Intersect the model triangles once, including the span between their two
@@ -216,7 +217,9 @@ namespace moho::water
         }
       };
       float lo = 1.e25f, hi = -1.e25f;
-      edges([&](float a, float, float b, float) {
+      float halfBeam = 0.f;
+      edges([&](float a, float p, float b, float q) {
+        halfBeam = std::max({halfBeam, std::fabs(p), std::fabs(q)});
         lo = std::min(lo, std::min(a, b));
         hi = std::max(hi, std::max(a, b));
       });
@@ -226,7 +229,16 @@ namespace moho::water
       result.hi = hi;
       WaterlineCut cuts[32]{};
       BowCuts contacts[2];
+      std::vector<float> tips[2];
+      const float radius = (hi - lo) * 0.5f;
+      const float centre = (hi + lo) * 0.5f;
+      const bool round = std::fabs(halfBeam - radius) < 0.10f * radius;
+      RimCuts rim;
       edges([&](float a, float p, float b, float q) {
+        // Positive side in the shader is (-hz,hx). The rays use the
+        // same frame as the ordinary sections, centred between the ends.
+        if (round)
+          rim.Cross(a - centre, result.alongZ ? -p : p, b - centre, result.alongZ ? -q : q);
         if (a > b) {
           std::swap(a, b);
           std::swap(p, q);
@@ -244,11 +256,24 @@ namespace moho::water
           if (x >= a && x < b) {
             cuts[i].Cross(side);
             const int depth = std::min(i, 31 - i);
+            if (round && result.mounted && depth == 0)
+              tips[i > 15].push_back(side);
             if (!result.mounted && depth >= 1 && depth <= 5)
               contacts[i > 15][depth - 1].push_back(side);
           }
         }
       });
+      if (round)
+        result.rim = rim.Profile(radius);
+      // Only separate outer floats can leave an extra track ahead of
+      // the authored shoulder wakes. Use the first actual section.
+      if (result.mounted && (result.rim[0] || result.rim[1])) {
+        for (unsigned i = 0; i < 2; ++i) {
+          std::sort(tips[i].begin(), tips[i].end());
+          for (unsigned j = 0; j < 2; ++j)
+            result.end[i].side[j] = BowStrip(tips[i], j ? 1.f : -1.f, (hi - lo) / 32.f);
+        }
+      }
       if (!result.mounted) {
         for (unsigned i = 0; i < 2; ++i) {
           for (auto& cut : contacts[i])
@@ -420,10 +445,10 @@ namespace moho::water
 
     struct Flow
     {
-      float phase = 0.f, sequence = 0.f;
+      float phase = 0.f, sequence = 0.f, distance = 0.f;
       const SScmFile* file = nullptr;
       float last = 0, x = 0, z = 0, sign = 1;
-      float pressure = 0, bow = 0, slip = 0, yaw = 0, contact = 0;
+      float pressure = 0, bow = 0, sweep = 0, slip = 0, yaw = 0, contact = 0;
       bool seen = false;
     };
 
@@ -474,6 +499,7 @@ namespace moho::water
         // A different starting phase for neighbours, without simulation RNG.
         const float seed = std::fabs(q[0] * 0.387f + q[2] * 0.168f);
         flow.phase = seed - std::floor(seed);
+        flow.distance = 7.f * flow.phase;
         flow.sequence = std::fmod(seed, 97.f);
         flow.last = time;
         flow.file = file;
@@ -545,10 +571,26 @@ namespace moho::water
         fork ? (gap(2) + 2.f * gap(3) + gap(4)) * 0.25f : 0.f,
         fork ? (gap(8) + 2.f * gap(9) + gap(10)) * 0.25f : 0.f
       };
+      if (!fork && std::fabs(q[7] - q[9]) < 0.02f * q[7]) {
+        bow.rim = shape.rim;
+        flow.distance += std::abs(axial) * dt;
+        bow.distance = flow.distance;
+        if (flow.sign < 0.f)
+          std::swap(bow.rim[0], bow.rim[1]);
+      }
       const auto& section = shape.end[flow.sign > 0.f];
-      if (section.station && NeedsFrontWake(shape.mounted, fork, beam, length) && speed2 > 0.0025f && dt > 0.f) {
+      if (
+        shape.mounted && (bow.rim[0] || bow.rim[1]) && section.side[0].Width() > 0.f && section.side[1].Width() > 0.f
+      ) {
+        const float sweep = FloatSweep(turn, lead);
+        follow(flow.sweep, sweep, sweep > flow.sweep ? 0.14f : 0.32f);
+        bow.release = flow.sweep;
+      } else if (section.station && NeedsFrontWake(shape.mounted, fork, beam, length) && speed2 > 0.0025f) {
+        bow.release = flow.bow;
+      }
+      if (bow.release > 0.015f && dt > 0.f) {
         const auto* bp = FrontWake(false);
-        if (bp && ReleaseBow(flow.phase, dt, flow.bow, FrontKey(bp->EmitRateCurve, flow.sequence * 0.618034f))) {
+        if (bp && ReleaseBow(flow.phase, dt, bow.release, FrontKey(bp->EmitRateCurve, flow.sequence * 0.618034f))) {
           flow.sequence = std::fmod(flow.sequence + 1.f, 1024.f);
           const float across = shape.alongZ ? q[7] : q[9];
           const float aspect = across / (shape.alongZ ? q[9] : q[7]);
@@ -562,7 +604,7 @@ namespace moho::water
             strip.flare *= aspect;
             strip.closing *= aspect;
           }
-          bow.advance = std::abs(axial) * 0.1f;
+          bow.advance = shape.mounted ? 0.f : std::abs(axial) * 0.1f;
           bow.sample = flow.sequence;
         }
       }
@@ -866,8 +908,8 @@ namespace moho::water
     }
   } // namespace
 
-  // Stock LeftFrontWake / RightFrontWake. On models without those mounts
-  // sample their flat, single-key curves at virtual attachments. Use the
+  // Stock LeftFrontWake / RightFrontWake. Sample the flat, single-key
+  // curves at missing mounts and at the ends of turning floats. Use the
   // game's own ramp, spread and lifetime, and never consume sim RNG.
   void EmitBowRipples(
     const WetBow& b,
@@ -893,7 +935,7 @@ namespace moho::water
       const auto& bp = outward > 0.f ? *right : *left;
       if (!bp.Flat || !bp.AlignToBone || bp.TextureName.empty() || bp.RampTextureName.empty())
         continue;
-      const float drive = std::clamp(b.run * (1.f + outward * 0.55f * b.slip), 0.f, 1.f);
+      const float drive = std::clamp(b.release * (1.f + outward * 0.42f * b.slip), 0.f, 1.f);
       const float scale =
         FrontWakeScale(b.length, strip.outer, split ? strip.inner : 0.f, inside) * visibility * std::sqrt(drive);
       if (scale < 0.06f)
@@ -928,7 +970,8 @@ namespace moho::water
       drop.mPos = {b.x - back * b.hx - across * b.hz, b.level + efx_WaterOffset, b.z - back * b.hz + across * b.hx};
       if (drop.mLifetime <= 1.f)
         continue;
-      const auto v = ShedBow(b.advance, inside ? strip.closing : strip.flare, gain, spread.drift);
+      const float carry = BowCarry(b.yaw);
+      const auto v = ShedBow(b.advance, inside ? strip.closing : strip.flare, gain * carry, spread.drift * carry);
       const float towards = inside ? std::min(v.across, 1.5f * strip.inner / drop.mLifetime) : v.across;
       const float dx = b.hx * v.forward - b.hz * outward * towards;
       const float dz = b.hz * v.forward + b.hx * outward * towards;

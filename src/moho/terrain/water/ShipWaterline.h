@@ -49,6 +49,69 @@ namespace moho::water
     }
   };
 
+  // Transverse widths can bridge separate floats on a circular waterline.
+  // Keep the outermost crossing on each of 32 rays while slicing the mesh.
+  // The two words exchange places when the direction of travel reverses.
+  using RimProfile = std::array<std::uint32_t, 2>;
+  struct RimCuts
+  {
+    float reach[32]{};
+
+    void Cross(
+      float a,
+      float p,
+      float b,
+      float q
+    )
+    {
+      struct Axis
+      {
+        float u, v;
+      };
+      static const auto axes = [] {
+        std::array<Axis, 16> dirs{};
+        for (unsigned i = 0; i < dirs.size(); ++i) {
+          const float angle = static_cast<float>(i) * (3.14159265f / 16.f);
+          dirs[i] = {std::cos(angle), std::sin(angle)};
+        }
+        return dirs;
+      }();
+      for (unsigned i = 0; i < axes.size(); ++i) {
+        const auto [u, v] = axes[i];
+        const float d = p * u - a * v, e = q * u - b * v;
+        if ((d < 0.f) == (e < 0.f))
+          continue;
+        const float t = d / (d - e);
+        const float r = (a + (b - a) * t) * u + (p + (q - p) * t) * v;
+        auto& hit = reach[i + (r < 0.f ? 16 : 0)];
+        hit = std::max(hit, std::fabs(r));
+      }
+    }
+
+    RimProfile Profile(
+      float radius
+    ) const
+    {
+      // Require several separate groups of outer crossings. A solid
+      // disc, a single notch or two stems keep the regular sections.
+      unsigned spans = 0, occupied = 0;
+      RimProfile words{};
+      bool previous = reach[31] >= 0.88f * radius;
+      for (unsigned i = 0; i < 32; ++i) {
+        const bool hit = reach[i] >= 0.88f * radius;
+        if (hit) {
+          spans += !previous;
+          ++occupied;
+          // Zero is an opening. Codes 1..3 approximate 0.90, 0.94, 0.98 of the radius.
+          const unsigned code = 1u + (reach[i] >= 0.92f * radius) + (reach[i] >= 0.96f * radius);
+          words[i / 16] |= code << (2 * (i % 16));
+        }
+        previous = hit;
+      }
+      return spans >= 3 && occupied >= 16 ? words : RimProfile{};
+    }
+  };
+
   // Mesh rendering has no Lua MovementEffects table. Leave the conventional
   // FA front attachments to their own emitters, including asymmetric mounts.
   inline bool FrontWakeBone(
@@ -191,6 +254,27 @@ namespace moho::water
       return false;
     phase -= std::floor(phase);
     return true;
+  }
+
+  // On a segmented rim it is the ends of the floats which sweep
+  // through the water. A solid disc gets no such contribution.
+  inline float FloatSweep(
+    float turn,
+    float lead
+  )
+  {
+    const float speed = turn * lead;
+    return 0.82f * speed * speed / (speed * speed + 5.f);
+  }
+
+  // Leave successive ripples at the positions passed by the bow in
+  // a turn. Fade out the extra straight-line drift as the bow swings.
+  inline float BowCarry(
+    float yaw
+  )
+  {
+    const float t = std::clamp(std::fabs(yaw), 0.f, 1.f);
+    return 1.f - t * t * (3.f - 2.f * t);
   }
 
   // A long bow sweeps water sideways during a turn even if its centre

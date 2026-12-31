@@ -50,14 +50,13 @@ namespace moho::water
     if (!(strength > 0.f && diameter > 0.f && life > 1.f))
       return {};
     const float a = std::min(strength, 1.f);
-    const float speed = 0.78f * a * diameter / life;
+    const float speed = 0.46f * a * diameter / life;
     return {1.f + 0.38f * a, 1.f + 0.16f * a, speed, 1.f / life};
   }
 
-  // Resolve the incident velocity onto the local waterline normal.
-  // Seen from the moving hull the remainder runs down its side. A
-  // small outward drift then separates the ripple from the shoulder.
-  // This is a launch velocity only. Never steer an old ripple with a turn.
+  // The hull overtakes a released ripple. A flared section carries a little
+  // of the ship's velocity, but must not turn a steep bow into a sideways
+  // jet. Keep the transverse speed small relative to the water passing aft.
   struct BowVelocity
   {
     float forward, across;
@@ -70,9 +69,11 @@ namespace moho::water
     float drift
   )
   {
-    const float k = std::clamp(slope, 0.f, 2.6f);
-    const float normal = speed * std::clamp(gain, 0.f, 1.f) * k / (1.f + k * k);
-    return {normal * k, normal + 0.65f * drift};
+    const float k = std::max(slope, 0.f);
+    const float shoulder = std::clamp(gain, 0.f, 1.f) * k / (0.5f + k);
+    const float carry = 0.18f * shoulder * speed;
+    const float aft = speed - carry;
+    return {carry, 0.24f * shoulder * aft + std::min(0.08f * aft, 0.46f * drift)};
   }
 
   // The near wash and spacing adjustments belong to the stern.

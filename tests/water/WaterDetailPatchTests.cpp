@@ -184,6 +184,17 @@ returnPixels.a = 1 - mask;
   EXPECT_EQ(Count(base, "keys & 255u"), 1U);
   EXPECT_EQ(Count(base, "keys >>= 8u"), 1U);
   EXPECT_EQ(Count(base, "float4 waterBowRows[765]"), 1U);
+  // Both shaders use this declaration in WaterVS. Decode the signed
+  // tag before the ordinary sections and leave the open water alone.
+  const auto rim = base.find("if (flow.z < 0.0)");
+  const auto section = base.find("gaps=uint(flow.z)");
+  ASSERT_NE(section, std::string::npos);
+  ASSERT_LT(rim, section);
+  const auto floats = base.substr(rim, section - rim);
+  EXPECT_EQ(floats.find("outWave.shade"), std::string::npos);
+  EXPECT_EQ(floats.find("outWave.touch"), std::string::npos);
+  EXPECT_NE(floats.find("outWave.slope"), std::string::npos);
+  EXPECT_EQ(Count(text, "ScfaAtHull(hullUv,"), 1U);
   const auto mask = base.find("outWave.nearby=");
   ASSERT_NE(mask, std::string::npos);
   EXPECT_LT(base.find("float nearby;"), mask);

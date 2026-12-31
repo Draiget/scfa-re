@@ -19,9 +19,11 @@ namespace moho::water
     float run, slip, yaw, level;
     float mid, aft, end, contact;
     float nose = 0, gap = 0, gapFore = 0, gapShoulder = 0;
+    RimProfile rim{};
+    float distance = 0.f;
     // CPU only. A negative sample means no ripple was shed this frame.
     BowSection mount{};
-    float advance = 0.f;
+    float advance = 0.f, release = 0.f;
     float sample = -1.f;
     float visibility = 0.f;
   };
@@ -138,15 +140,27 @@ namespace moho::water
         };
         return byte(a) + 256.f * byte(b) + 65536.f * byte(c);
       };
-      const float fore = section(b.fore, b.shoulder, b.nose);
-      const float aft = section(b.mid, b.aft, b.end);
-      const float channel = section(b.gap, b.gapFore, b.gapShoulder);
+      float fore, aft, channel;
+      if (b.rim[0] || b.rim[1]) {
+        // Reuse the three section words. Two low 24-bit fields and a
+        // tagged pair of high bytes fit exactly, including a zero pair.
+        fore = static_cast<float>(b.rim[0] & 0xffffffu);
+        aft = static_cast<float>(b.rim[1] & 0xffffffu);
+        channel = -1.f - static_cast<float>((b.rim[0] >> 24) | ((b.rim[1] >> 24) << 8));
+      } else {
+        fore = section(b.fore, b.shoulder, b.nose);
+        aft = section(b.mid, b.aft, b.end);
+        channel = section(b.gap, b.gapFore, b.gapShoulder);
+      }
       const auto steer = [](float v) {
         return std::floor(std::clamp(v * 1024.f + 2048.f, 0.f, 4095.f) + 0.5f);
       };
       const float turn = steer(b.slip) + 4096.f * steer(b.yaw);
+      // The radius follows from length. Pass the distance travelled in
+      // place of beam so changing speed never jumps the wave phase.
+      const float width = channel < 0.f ? b.distance : beam;
       const float data[] = {
-        b.x, b.z, b.hx * coverage, b.hz * coverage, b.length, fore, aft, beam, b.run, turn, channel, b.level
+        b.x, b.z, b.hx * coverage, b.hz * coverage, b.length, fore, aft, width, b.run, turn, channel, b.level
       };
       static_assert(sizeof(data) == 4 * kVectors * sizeof(float));
       std::copy_n(data, 4 * kVectors, rows.data() + 4 * kVectors * used);

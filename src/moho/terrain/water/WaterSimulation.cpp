@@ -2848,6 +2848,7 @@ struct ScfaLift
     float2 slope;
     float high;
     float face;
+    float facet;
     float shade;
     float wet;
     float nearby;
@@ -2905,12 +2906,78 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
         float2 off = p - tip.xy;
         float back = -dot(off,tip.zw);
         float side = dot(off,float2(-tip.w,tip.z));
-        float beam = form.w;
+        float4 flow = waterBowRows[j+2];
+        float beam = flow.z < 0.0 ? 0.5*form.x : form.w;
         // Cull before decoding the widths or evaluating the water normals.
         [branch] if(back < -1.48 || back>form.x+1.48 || abs(side)>beam+1.42+0.12*form.x) continue;
-        float4 flow = waterBowRows[j+2];
         if (abs(level-flow.w) > 0.15) continue;
         float weight = waterBowParams.z*cover;
+        // Broken circular waterlines cannot be represented by one half-width.
+        // The sign tags the radial profile. An empty ray contributes no
+        // radius, contact shadow or flattening across a gap between floats.
+        [branch] if (flow.z < 0.0)
+        {
+            float radius = 0.5*form.x;
+            float forward = radius-back;
+            float span = length(float2(forward,side));
+            if (span < radius*0.72 || span > radius+1.44 || pixel >= 0.055) continue;
+            float sector = atan2(side,forward)*5.09295818+32.0;
+            uint sector0 = uint(sector)&31u, sector1 = (sector0+1u)&31u;
+            uint high = uint(-1.0-flow.z);
+            uint2 rimData = uint2(form.yz) | (uint2(high&255u,high>>8u)<<24u);
+            float2 samples = float2((rimData[sector0>>4u]>>((sector0&15u)*2u))&3u,
+                                    (rimData[sector1>>4u]>>((sector1&15u)*2u))&3u);
+            float t = smoothstep(0.0,1.0,frac(sector));
+            float2 taps = float2(1.0-t,t)*saturate(samples);
+            float hull = taps.x+taps.y;
+            if (hull < 0.001) continue;
+            // Start inside the immersed part. Let the moving wave reach a
+            // little farther around either end than the stationary contact.
+            float offset = span-radius*(0.86+0.041*dot(taps,samples)/hull)+min(0.32,0.045*radius);
+            if (offset < -0.72 || offset > 1.44) continue;
+            float2 unitDir = (off+radius*tip.zw)/span;
+            float time = waterBowParams.w;
+            // Subtract rotation at the tip: spinning in place does not
+            // drive a radial wave. Sideways motion loads one side in a turn.
+            uint steer = uint(flow.y);
+            float lateral = (float(steer&4095u)-0.5*float(steer>>12u)-1024.0)/1024.0;
+            float front = smoothstep(-0.48,0.80,(forward+side*lateral)/span);
+            // During a turn let the world-space particles describe the
+            // arc. Keep the short waves on the moving floats quieter.
+            float swing = abs(float(steer>>12u)-2048.0)/1024.0;
+            float drive = saturate(1.94*flow.x)*front*(1.0-0.66*smoothstep(0.18,1.3,swing));
+            float shelter = smoothstep(0.34,0.94,hull)*(1.0-smoothstep(0.08,0.46,abs(offset)));
+            outWave.wet=max(outWave.wet,weight*shelter*0.32);
+            // The water travels aft in the ship's frame. The lane bends out
+            // a little near the stem, straightens at the beam and turns in
+            // behind it. Only the envelope uses the measured radii.
+            float drift = back*(0.30-0.14*back/radius);
+            float lane = side-drift*side*rsqrt(0.64+side*side);
+            float downstream = back-0.74*form.w;
+            float2 current = float2(lane,downstream-0.38*sqrt(lane*lane+0.7));
+            float group = ScfaBowGrain(current*float2(0.71,0.53));
+            float grain = ScfaBowGrain(current*float2(1.52,1.20)+float2(0.19,0.16)*time);
+            float shear = ScfaBowGrain(current*float2(2.78,4.35));
+            float facets = ScfaBowGrain(current*float2(6.4,7.7));
+            float amount = smoothstep(0.17,0.94,hull+0.18*max(offset,0.0))*weight;
+            float incoming = sea.w*clamp(3.8*sea.z+2.0*dot(unitDir,sea.xy),-1.0,1.0);
+            float pulse = saturate(0.52+0.98*group+0.42*grain+0.40*incoming);
+            // Almost head-on the swell is still tucked under the lip. It
+            // spreads into the open water where the hull turns away.
+            float facing = saturate(forward/span);
+            float spread = 1.43-0.48*facing*facing*facing*facing;
+            float feather = smoothstep(-0.59,-0.15,offset)*(1.0-smoothstep(0.26,spread,offset));
+            float energy = amount*feather*(1.0-smoothstep(0.022,0.055,pixel))
+                         *(0.18*saturate(0.4+incoming)+drive*(0.17+0.99*pulse));
+            float phase = 7.35*current.y+2.95*group+1.12*grain+0.82*shear+0.29*facets;
+            float wave = cos(phase);
+            float peak = saturate(0.50+0.50*wave);
+            outWave.slope -= unitDir*(energy*(0.047+0.12*peak)*sin(phase));
+            outWave.high += energy*0.014*wave;
+            outWave.face += energy*(0.55+wave);
+            outWave.facet += energy*peak*peak*peak*saturate(0.40+1.71*facets+0.70*shear+0.40*grain);
+            continue;
+        }
         uint f=uint(form.y), r=uint(form.z), turn=uint(flow.y), gaps=uint(flow.z);
         form.yz=float2(f & 255u,(f >> 8u) & 255u)*(beam/255.0);
         float nose=float(f >> 16u)*(beam/255.0);
@@ -3004,10 +3071,14 @@ ScfaLift ScfaAtHull(float2 p, float level, float pixel, float4 sea)
     }
     return outWave;
 }
-float3 ScfaWaveLight(float3 c, ScfaLift wave, float2 sun)
+float3 ScfaWaveLight(float3 c, ScfaLift wave, float2 sun, float3 sunColor)
 {
     float lit=clamp(0.46*wave.face-1.82*dot(sun,wave.slope), -0.64,0.72);
-    return c*(1.0+0.21*lit-0.16*saturate(wave.shade));
+    float3 light = c*(1.0+0.21*lit-0.16*saturate(wave.shade));
+    float sunward = saturate(0.66-2.3*dot(sun,wave.slope));
+    float3 tint = saturate(sunColor);
+    tint = lerp(dot(tint,float3(0.27,0.57,0.16)),tint,0.36);
+    return light + saturate(wave.facet)*sunward*0.83*max(0.0,tint-c);
 }
 
 float3 ScfaWaterGridPosition(float2 uv, float elevation)
@@ -3151,7 +3222,7 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
       const std::size_t at = text.find(crestMix) + crestMix.size();
       text.insert(
         at,
-        "\n    water = ScfaWaveLight(water, scfaLip, (SunDirection.y<0.0?-SunDirection:SunDirection).xz);"
+        "\n    water = ScfaWaveLight(water, scfaLip, (SunDirection.y<0.0?-SunDirection:SunDirection).xz, SunColor);"
         "\n    if (waterSimParams2.z > 0.0) {"
         "\n        float scfaFoam = ScfaWaterFoam(ViewPosition.xz - inV.mViewVec.xz);"
         "\n        float aerated=ScfaFoamAmount(scfaFoam, scfaRippleAt, sum.a);"
@@ -3260,7 +3331,7 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
     // the foam of the simulation over the colour of the water
     text.insert(
       text.find(crestMix) + crestMix.size(),
-      "\n    water = ScfaWaveLight(water, scfaLip, (SunDirection.y<0.0?-SunDirection:SunDirection).xz);"
+      "\n    water = ScfaWaveLight(water, scfaLip, (SunDirection.y<0.0?-SunDirection:SunDirection).xz, SunColor);"
       "\n    if (waterSimParams2.z > 0.0) {"
       "\n        float scfaFoam = ScfaWaterFoam(worldPos.xz);"
       "\n        float aerated=ScfaFoamAmount(scfaFoam, worldPos.xz, W0.a + W1.a + W2.a + W3.a);"

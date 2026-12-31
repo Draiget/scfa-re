@@ -668,11 +668,21 @@ TEST(
 )
 {
   using namespace moho::water;
+  float previous = 0.f;
   for (float slope : {0.3f, 1.5f, 2.5f}) {
     const auto v = ShedBow(.30f, slope, 1.f, .08f);
-    EXPECT_LT(v.forward, .30f);
-    EXPECT_NEAR(v.across - slope * (.30f - v.forward), .052f, 1.e-5f);
+    EXPECT_LE(v.forward, 0.18f * .30f);
+    EXPECT_GT(v.across, previous);
+    previous = v.across;
+    // Both velocity components decay after launch. The ship continues
+    // at full speed, so the most sideways motion is at birth.
+    for (float age : {0.f, 0.25f, 0.75f, 1.f}) {
+      const float aft = .30f - (1.f - age) * v.forward;
+      EXPECT_LE((1.f - age) * v.across, 0.32f * aft);
+    }
   }
+  EXPECT_LE(ShedBow(.02f, 16.f, 1.f, .08f).across, 0.32f * .02f);
+  EXPECT_EQ(ShedBow(0.f, 1.f, 1.f, .08f).across, 0.f);
   const auto off = ShedBow(.30f, 1.f, 0.f, 0.f);
   EXPECT_EQ(off.forward, 0.f);
   EXPECT_EQ(off.across, 0.f);
@@ -880,6 +890,70 @@ TEST(
   };
   EXPECT_EQ(count(30), count(120));
   EXPECT_EQ(count(30), 15);
+}
+
+TEST(
+  WaterlineGrid,
+  TurningFloatsTraceTheBowWithoutDraggingOlderRipples
+)
+{
+  using namespace moho::water;
+  EXPECT_EQ(FloatSweep(0.f, 8.f), 0.f);
+  EXPECT_EQ(FloatSweep(0.6f, 0.f), 0.f);
+  EXPECT_EQ(FloatSweep(-0.6f, 8.f), FloatSweep(0.6f, 8.f));
+  EXPECT_GT(FloatSweep(0.6f, 8.f), FloatSweep(0.6f, 2.f));
+  EXPECT_EQ(BowCarry(0.f), 1.f);
+  EXPECT_EQ(BowCarry(0.5f), 0.5f);
+  EXPECT_EQ(BowCarry(1.5f), 0.f);
+  EXPECT_EQ(BowCarry(-1.f), 0.f);
+}
+
+TEST(
+  WaterlineGrid,
+  OpenWaterBetweenFloatsIsNotACircularHull
+)
+{
+  using namespace moho::water;
+  RimCuts cuts;
+  // Eight shallow chords with a real gap between their tips. An inner
+  // ring crosses every ray but never reaches the floats.
+  for (unsigned i = 0; i < 8; ++i) {
+    const float angle = float(i) * 0.7853981634f;
+    const float u = std::cos(angle), v = std::sin(angle);
+    cuts.Cross(0.97f * u + 0.23f * v, 0.97f * v - 0.23f * u, 0.97f * u - 0.23f * v, 0.97f * v + 0.23f * u);
+    cuts.Cross(0.5f * u, 0.5f * v, 0.35f * (u - v), 0.35f * (u + v));
+  }
+  const auto rim = cuts.Profile(1.f);
+  EXPECT_EQ(rim[0], 0xcfcfcfcfu);
+  EXPECT_EQ(rim[1], rim[0]);
+  std::fill_n(cuts.reach, 32, 1.f);
+  EXPECT_EQ(cuts.Profile(1.f), RimProfile{});
+  cuts.reach[0] = cuts.reach[16] = 0.f;
+  EXPECT_EQ(cuts.Profile(1.f), RimProfile{});
+}
+
+TEST(
+  WaterlineGrid,
+  RimReusesTheThreeSectionWords
+)
+{
+  using namespace moho::water;
+  WetBow b{};
+  b.z = b.beam = 8.f;
+  b.length = 16.f;
+  b.distance = 37.5f;
+  b.hz = b.contact = 1.f;
+  for (const RimProfile rim : {RimProfile{0xffffffu, 0x123456u}, RimProfile{0xffcfcfcfu, 0x8b8b8b8bu}}) {
+    b.rim = rim;
+    WaterlineGrid grid;
+    grid.Add(b, 1.f);
+    ASSERT_EQ(grid.used, 1u);
+    ASSERT_LT(grid.rows[10], 0.f);
+    EXPECT_FLOAT_EQ(grid.rows[7], b.distance);
+    const auto hi = static_cast<unsigned>(-1.f - grid.rows[10]);
+    EXPECT_EQ(static_cast<unsigned>(grid.rows[5]) | ((hi & 255u) << 24), rim[0]);
+    EXPECT_EQ(static_cast<unsigned>(grid.rows[6]) | ((hi >> 8) << 24), rim[1]);
+  }
 }
 
 TEST(
