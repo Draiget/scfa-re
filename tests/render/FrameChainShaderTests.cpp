@@ -3307,6 +3307,21 @@ TEST(
     }
     // a step of the layers is one display level, one of the added light two
     EXPECT_LT(off.largest, 3.1f);
+
+    // ren_WeatherSurfaceInDraw: the same worked out in the draw, by the program that knows neither rain nor lightning
+    if (now.wet <= 0.0f && now.flash <= 0.0f) {
+      Bindings inDraw = draw;
+      inDraw.reads[0] = nullptr;
+      const std::vector<Colour> atOnce = gpu.Draw(
+        "#define WEATHER_SNOW_ALONE 1\n" + source, "SurfaceTilesVS", "SurfaceDrawnPS", inDraw, frame, Blend::Over
+      );
+      ASSERT_EQ(atOnce.size(), kTexels);
+      const WeatherOff apart = CompareWeather(drawn, atOnce);
+      std::printf("  in the draw: largest difference %.3f of 255, %d over half\n", apart.largest, apart.pixels);
+      EXPECT_LT(apart.largest, 3.1f);
+      EXPECT_LT(apart.pixels, kWidth * kHeight / 100);
+      EXPECT_LT(CompareWeather(expected, atOnce).largest, 3.1f);
+    }
   }
 }
 

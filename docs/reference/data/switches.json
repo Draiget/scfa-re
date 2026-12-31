@@ -7642,6 +7642,19 @@
   },
   {
    "names": [
+    "ren_WeatherSurfaceInDraw"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_WeatherSurfaceTiles` 1 while snow lies, Direct3D 12 with `d3d_DepthShared` 2: where the snow on units, trees and rocks is worked out. 1: in the draw that puts it over the frame, over the tiles that have any. 0: in a compute pass over the view before that draw, which writes two numbers a pixel for the draw to read. Wet ground (rain on lying snow) and lightning always take the compute pass, and so do Vulkan and Direct3D 11. The render profile then counts all of it in `WeatherSurfaceDraw`, and `WeatherSurfaceLook` is gone. The picture is the same",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
     "ren_WeatherSnowDebug"
    ],
    "kind": "console variable",
