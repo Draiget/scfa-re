@@ -71,7 +71,8 @@ namespace
     std::optional<scfa::steam::SignIn> signIn;
     std::optional<scfa::steam::Account> account;
     scfa::steam::Plan plan;
-    std::string detail; ///< why the last call failed, in English
+    std::string plannedLanguage; ///< language `plan` was built for; empty until planned
+    std::string detail;          ///< why the last call failed, in English
     std::atomic<bool> stop = false;
     std::mutex lock;
     scfa::steam::Session* session = nullptr; ///< while MakePlan talks to Steam; under `lock`
@@ -209,14 +210,20 @@ namespace
     const std::string& language
   )
   {
+    const auto stopped = [] {
+      return std::unexpected(Failure{Problem::kStopped, "stopped"});
+    };
+    if (download.stop) {
+      return stopped();
+    }
+    if (!download.plan.files.empty() && download.plannedLanguage == language) {
+      return kDone;
+    }
     if (!download.account) {
       return std::unexpected(Failure{Problem::kExpired, "nobody is signed in"});
     }
     StoppableSession held(download);
     scfa::steam::Session& session = held.Get();
-    const auto stopped = [] {
-      return std::unexpected(Failure{Problem::kStopped, "stopped"});
-    };
     if (download.stop) {
       return stopped();
     }
@@ -238,7 +245,7 @@ namespace
       return std::unexpected(plan.error());
     }
     download.plan = std::move(*plan);
-    download.ForgetAccount(); // the content servers don't ask for it
+    download.plannedLanguage = language;
     return kDone;
   }
 
@@ -298,6 +305,18 @@ extern "C" JNIEXPORT void JNICALL Java_dev_draiget_scfare_SteamDownload_halt(
 )
 {
   Of(handle).Stop();
+}
+
+/**
+ * SteamDownload.resume: clears a previous halt before starting another download or verification on this session.
+ */
+extern "C" JNIEXPORT void JNICALL Java_dev_draiget_scfare_SteamDownload_resume(
+  JNIEnv* /*env*/,
+  jclass /*type*/,
+  const jlong handle
+)
+{
+  Of(handle).stop = false;
 }
 
 /**
@@ -465,7 +484,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_dev_draiget_scfare_SteamDownload_pause(
 }
 
 /**
- * SteamDownload.accountName: the signed-in account's name, UTF-8 (empty after makePlan forgets it).
+ * SteamDownload.accountName: the signed-in account's name, UTF-8 (empty before sign-in).
  */
 extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_draiget_scfare_SteamDownload_accountName(
   JNIEnv* const env,

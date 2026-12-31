@@ -100,6 +100,8 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
     }
 
     private long handle; // 0 once closed
+    private int runId;
+    private volatile Problem lastProblem;
 
     SteamDownload() {
         System.loadLibrary("scfa_import");
@@ -159,17 +161,26 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
     }
 
     /**
-     * The signed-in account's name, empty before sign-in or after plan() forgets it.
+     * The signed-in account's name, empty before sign-in.
      */
     String accountName() {
         return new String(accountName(handle), StandardCharsets.UTF_8);
     }
 
     /**
-     * Finds out what to download, with the texts and speech of `language`; the account is forgotten after it.
+     * Whether the last Steam operation failed because the sign-in expired or the account doesn't own the game.
+     */
+    boolean sessionInvalid() {
+        return lastProblem == Problem.EXPIRED || lastProblem == Problem.NOT_OWNED;
+    }
+
+    /**
+     * Finds out what to download, with the texts and speech of `language`; reuses a cached plan for the same language.
      */
     int plan(String language) {
-        return makePlan(handle, language.getBytes(StandardCharsets.UTF_8));
+        int result = makePlan(handle, language.getBytes(StandardCharsets.UTF_8));
+        lastProblem = result >= 0 ? Problem.of(result) : null;
+        return result;
     }
 
     /**
@@ -183,14 +194,18 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
      * Fills `part` with the plan's files, going on from those that are there.
      */
     int download(File part, long kept, Fetching watch) {
-        return fetch(handle, part.getPath().getBytes(StandardCharsets.UTF_8), kept, watch, true);
+        int result = fetch(handle, part.getPath().getBytes(StandardCharsets.UTF_8), kept, watch, true);
+        lastProblem = result >= 0 ? Problem.of(result) : null;
+        return result;
     }
 
     /**
      * Verifies an already-installed `faFolder` by SHA-1 and repairs only missing or damaged chunks in place.
      */
     int verify(File faFolder, long kept, Fetching watch) {
-        return fetch(handle, faFolder.getPath().getBytes(StandardCharsets.UTF_8), kept, watch, false);
+        int result = fetch(handle, faFolder.getPath().getBytes(StandardCharsets.UTF_8), kept, watch, false);
+        lastProblem = result >= 0 ? Problem.of(result) : null;
+        return result;
     }
 
     /**
@@ -198,6 +213,27 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
      */
     IOException why() {
         return new IOException(new String(whyFailed(handle), StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Starts a new download/verification generation on this session, clearing any prior stop().
+     */
+    synchronized int beginRun() {
+        runId++;
+        lastProblem = null;
+        if (handle != 0) {
+            resume(handle);
+        }
+        return runId;
+    }
+
+    /**
+     * From any thread: ends `expectedRunId` if it is still the active run on this session.
+     */
+    synchronized void stop(int expectedRunId) {
+        if (handle != 0 && runId == expectedRunId) {
+            halt(handle);
+        }
     }
 
     /**
@@ -222,6 +258,8 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
     private static native void free(long handle);
 
     private static native void halt(long handle);
+
+    private static native void resume(long handle);
 
     private static native byte[] whyFailed(long handle);
 

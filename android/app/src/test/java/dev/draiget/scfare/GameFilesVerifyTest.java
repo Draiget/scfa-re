@@ -622,6 +622,12 @@ public class GameFilesVerifyTest {
         GameFiles.LastVerify fafWhole = new GameFiles.LastVerify(5L, 1, 0, java.util.Set.of("fa/gamedata/a.scd"))
             .after(GameFiles.Kind.FA, Collections.emptyList());
         assertEquals("FAF's files are still verified", 0, fafWhole.issues(GameFiles.Kind.FAF));
+
+        GameFiles.LastVerify steamVerified = found.verified(GameFiles.Kind.FA, 99L);
+        assertEquals(99L, steamVerified.timeMs);
+        assertEquals(0, steamVerified.issues(GameFiles.Kind.FA));
+        assertEquals(1, steamVerified.issues(GameFiles.Kind.FAF));
+        assertEquals(java.util.Set.of("faf/gamedata/lua.nx2"), steamVerified.broken);
     }
 
     @Test public void forgetPartsRemovesOnlyTheBrokenFilesDownloads() throws IOException {

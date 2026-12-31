@@ -92,4 +92,18 @@ public class FafFilesTest {
         assertTrue(new File(faf.getPath() + ".whole").mkdirs());
         assertFalse(plan(3839).inPlace);
     }
+
+    @Test public void parsesVersionsAndDetectsUpdates() {
+        assertEquals(3840, FafFiles.parseVersion("3840"));
+        assertEquals(0, FafFiles.parseVersion(""));
+        assertEquals(0, FafFiles.parseVersion(null));
+        assertEquals(0, FafFiles.parseVersion("v1.5.3634"));
+        assertEquals(0, FafFiles.parseVersion("99"));
+
+        assertFalse(FafFiles.isUpdateAvailable(3840, 0));
+        assertFalse(FafFiles.isUpdateAvailable(3840, 3840));
+        assertFalse(FafFiles.isUpdateAvailable(3841, 3840));
+        assertTrue(FafFiles.isUpdateAvailable(3840, 3841));
+        assertTrue(FafFiles.isUpdateAvailable(0, 3841));
+    }
 }

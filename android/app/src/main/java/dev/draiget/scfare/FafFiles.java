@@ -92,6 +92,32 @@ final class FafFiles {
     }
 
     /**
+     * The installed FAF game version recorded in fa_path.lua, or 0 when unavailable.
+     */
+    static int installedVersion(Context context) {
+        if (!GameFiles.storageAccessible(context)) {
+            return 0;
+        }
+        return parseVersion(ReplayRequest.version(
+            GameFiles.readTextOrEmpty(new File(GameFiles.faf(context), "fa_path.lua"))));
+    }
+
+    static int parseVersion(String raw) {
+        if (raw == null || !VERSION.matcher(raw).matches()) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(raw);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    static boolean isUpdateAvailable(int installed, int latest) {
+        return latest > 0 && latest > installed;
+    }
+
+    /**
      * The game version to download: FAF's latest release, or the highest version below it FAF's updater has when the
      * release isn't on it yet.
      */

@@ -393,10 +393,12 @@ namespace scfa::steam
       }
     }
     if (reader.Broken() || mClient == 0 || mRequest.empty()) {
-      return std::unexpected(Failure{
-        Problem::kMalformed,
-        extendedError.empty() ? std::string("Steam sent no sign-in") : "Steam sent no sign-in: " + extendedError
-      });
+      return std::unexpected(
+        Failure{
+          Problem::kMalformed,
+          extendedError.empty() ? std::string("Steam sent no sign-in") : "Steam sent no sign-in: " + extendedError
+        }
+      );
     }
     return {};
   }

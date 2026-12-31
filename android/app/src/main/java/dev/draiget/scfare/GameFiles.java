@@ -893,6 +893,18 @@ final class GameFiles {
             int faf = kind == Kind.FAF ? issues : fafIssues;
             return fa == UNKNOWN && faf == UNKNOWN ? null : new LastVerify(timeMs, fa, faf, still);
         }
+
+        LastVerify verified(Kind kind, long nowMs) {
+            Set<String> still = new HashSet<>();
+            for (String path : broken) {
+                if (!isOf(kind, path)) {
+                    still.add(path);
+                }
+            }
+            int fa = kind == Kind.FA ? 0 : faIssues;
+            int faf = kind == Kind.FAF ? 0 : fafIssues;
+            return new LastVerify(nowMs, fa, faf, still);
+        }
     }
 
     static void saveLastVerify(Context context, VerifyResult result) {
@@ -911,6 +923,22 @@ final class GameFiles {
             .putInt(KEY_VERIFY_FAF_ISSUES, verify.fafIssues)
             .putStringSet(KEY_VERIFY_BROKEN, verify.broken)
             .apply();
+    }
+
+    /**
+     * Records that `kind` was verified with zero issues, keeping the other kind's verification state.
+     */
+    static void verified(Context context, Kind kind) {
+        if (context == null) {
+            return;
+        }
+        LastVerify last = lastVerify(context);
+        long now = System.currentTimeMillis();
+        LastVerify updated = last != null
+            ? last.verified(kind, now)
+            : new LastVerify(now, kind == Kind.FA ? 0 : LastVerify.UNKNOWN,
+                kind == Kind.FAF ? 0 : LastVerify.UNKNOWN, Collections.emptySet());
+        save(context, updated);
     }
 
     /**
@@ -1459,7 +1487,7 @@ final class GameFiles {
                     return !cancelled.get() && !costsNow[0];
                 });
                 if (end == SteamDownload.DONE) {
-                    imported(context, Kind.FA, List.of());
+                    verified(context, Kind.FA);
                     return Result.of(Result.Status.OK);
                 }
                 if (cancelled.get() || !costsNow[0]) {
