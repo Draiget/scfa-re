@@ -762,6 +762,7 @@ namespace
     int writes = 0;
     int destroyRequests = 0;
     std::vector<std::string> sent; // each message written, whole
+    bool peerAcksQuickly = false;
 
     FakeConnection(
       const u_long addr,
@@ -802,6 +803,12 @@ namespace
     void ScheduleDestroy() override
     {
       ++destroyRequests;
+    }
+    void SetPeerAcksQuickly(
+      const bool quickly
+    ) override
+    {
+      peerAcksQuickly = quickly;
     }
   };
 
@@ -1174,6 +1181,36 @@ namespace
     ASSERT_EQ(link->sent[key].size(), 4u + own.size());
     EXPECT_EQ(std::memcmp(link->sent[key].data() + 4, own.data(), own.size()), 0);
     net_RejoinAccept = accepts;
+  }
+
+  /**
+   * Issue #1472: the link hears whether its peer acknowledges quickly from that peer's announcement, and only from one
+   * that says so.
+   */
+  void TestTheLinkHearsHowItsPeerAcknowledges()
+  {
+    // Left alive on purpose, as the client fixture's connection.
+    FakeConnector* const connector = new FakeConnector();
+    INetConnection* const link = connector->Connect(0x0A000002u, 7001);
+    CClientManagerImpl* const manager = CLIENT_CreateClientManager(2, connector, 0, true);
+    manager->CreateLocalClient("local", 0, 1, 0);
+    manager->CreateNetClient("remote", 1, 2, 1, link);
+    const auto announced = [&](const std::uint64_t mask) {
+      CMessage message(EClientMsg::CLIMSG_PeerFeatures);
+      CMessageStream stream(message);
+      WritePeerAnnouncement(stream, mask);
+      (void)link->Dispatch(&message);
+      return connector->Last()->peerAcksQuickly;
+    };
+    EXPECT_FALSE(connector->Last()->peerAcksQuickly);
+    EXPECT_FALSE(announced(PeerFeatureBit(EPeerFeature::OrderStreamCheck)));
+    EXPECT_TRUE(announced(PeerFeatureBit(EPeerFeature::FastAck)));
+
+    // A player who comes back has a new link, which knows it from the start.
+    INetConnection* const next = connector->Connect(0x0A000003u, 7001);
+    ASSERT_FALSE(connector->Last()->peerAcksQuickly);
+    dynamic_cast<CNetClient&>(*manager->mClients[1]).ReplaceConnection(next);
+    EXPECT_TRUE(connector->Last()->peerAcksQuickly);
   }
 
   /**
@@ -2974,6 +3011,13 @@ TEST(
 )
 {
   TestReturningClientHearsTheSeatKeyBeforeTheReport();
+}
+TEST(
+  PeerFeatures,
+  TheLinkHearsHowItsPeerAcknowledges
+)
+{
+  TestTheLinkHearsHowItsPeerAcknowledges();
 }
 TEST(
   Rejoin,

@@ -1,7 +1,10 @@
 ﻿// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include <array>
+#include <atomic>
 #include <cstddef>
+#include <cstdint>
 
 #include <memory>
 #include <string>
@@ -14,6 +17,7 @@
 #include "scfa/core/utils/NonCopyable.h"
 #include "INetConnection.h"
 #include "INetConnector.h"
+#include "LateAnswers.h"
 #include "legacy/containers/String.h"
 #include "SNetPacket.h"
 
@@ -101,12 +105,23 @@ namespace moho
 
     [[nodiscard]] size_t UnsentBytes() override;
 
+    void SetPeerAcksQuickly(bool quickly) override;
+
+    /**
+     * Added in our engine implementation (issue #1472): whether the first resend waits for a peer that keeps its
+     * acknowledgements back, by its announcement or else by its answers so far.
+     */
+    [[nodiscard]] bool PeerAcksLate() const;
+
     bool ProcessKeepAlive(const SNetPacket* packet);
 
     bool ProcessGoodbye(const SNetPacket* packet);
 
     int64_t CalcResendDelay(const SNetPacket* packet) const;
     int64_t CalcResendDelayForCount(int resendCount) const;
+    [[nodiscard]] float QuickResendMs() const;
+    [[nodiscard]] float PatientResendMs() const;
+    [[nodiscard]] int ShippedResendMs(int resendCount) const;
 
     int GetSentTime(int64_t time);
 
@@ -182,6 +197,11 @@ namespace moho
     [[nodiscard]] std::string GameChannelReceiveSummary() const;
 
   private:
+    /**
+     * Issue #1472: the peer has DATA packet `sequence`, which was resent. Its acknowledgement answers our serial
+     * `inResponseTo` (0: none), by which the connection counts a loss or a resend that came too soon.
+     */
+    void JudgeResend(std::uint16_t sequence, std::uint16_t inResponseTo);
     /**
      * Added in our engine implementation, issue #529 (net_DuplicateGapMs): the copy of a DATA packet still waiting for
      * its ack, with its first send's serial and answering nothing, without touching its resend timer or count.
@@ -284,6 +304,28 @@ namespace moho
     NetPacketTime mTimings[128];
     NetSpeeds mPings;
     float mPingTime{0.0f};
+    /**
+     * Issue #1472: `SetPeerAcksQuickly`. Set by the main thread, read by the connector's.
+     */
+    enum class EPeerAcks : std::uint8_t
+    {
+      Unknown, // the peer announced nothing: `mLateAnswers` says
+      Quick,
+      Late,
+    };
+    std::atomic<EPeerAcks> mPeerAcks{EPeerAcks::Unknown};
+    std::atomic<bool> mAnswersLate{false};
+    CLateAnswers mLateAnswers; // under the connector lock, as the sends below
+    /**
+     * Issue #1472: when each of the last DATA packets first left, and as which serial. More than a window (32) holds.
+     */
+    struct SFirstSend
+    {
+      std::int64_t mAtUs = 0;
+      std::uint16_t mSequenceNumber = 0;
+      std::uint16_t mSerialNumber = 0;
+    };
+    std::array<SFirstSend, 64> mFirstSends{};
     TDatList<SNetPacket, void> mEarlyPackets;
     uint32_t mMask{0};
     scfa::PipeStream mInputBuffer;

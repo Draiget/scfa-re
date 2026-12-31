@@ -416,6 +416,9 @@ void CPeerFeatures::Receive(
     return;
   }
   peer.announced = true;
+  if (client.mConnection != nullptr) {
+    client.mConnection->SetPeerAcksQuickly((peer.announcement.mask & PeerFeatureBit(EPeerFeature::FastAck)) != 0u);
+  }
 
   if ((peer.announcement.mask & PeerFeatureBit(EPeerFeature::Rejoin)) != 0u) {
     SendKeyTo(manager, client);

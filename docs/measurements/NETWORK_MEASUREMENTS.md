@@ -138,6 +138,28 @@ The worst network's frozen time (3,011 against 4,488 for beat flush alone) comes
 
 ![3 s with no connection at 30 s](../images/net-measurements/timeline_outage.svg)
 
+### A player of the original game acknowledges later
+
+Our builds acknowledge a packet within 5 ms (`net_FastAckDelay`). The original game waits up to 25 ms (`net_AckDelay`) for something to send along. The first resend after 1.15 round trips overtook that answer, and each such resend counted as a loss, so copies went out for the next 10 s ([issue 1472](https://github.com/Draiget/scfa-re/issues/1472)). Since 1 January 2027:
+
+- A connection watches how long its peer's answers take. When about one in ten comes behind the quick resend and within a round trip plus 25 ms plus 5 ms, the first resend waits that long from then on, but never longer than with `net_FastRetransmit=0`. A peer that announced how it acknowledges is taken at its word.
+- A resend counts as a loss only if the answer doesn't show that the first packet had arrived, and only if it comes later than such a wait.
+
+3 runs of 60 s on each network, both ways added up. All five ran at the same time, "late" against an end that answers after 25 ms, "quick" between two of our builds. "Off" is `net_FastRetransmit=0`.
+
+| Network | KB sent, late: off / before / now | Copies, late: before / now | KB sent, quick: before / now | Copies, quick: before / now | 99 % of beats within, late: off / before / now | The same, quick: before / now |
+|---|---|---|---|---|---|---|
+| lan, no loss | 236 / 267 / 237 | 594 / 0 | 238 / 238 | 0 / 0 | 2.4 / 2.5 / 2.4 ms | 2.5 / 2.6 ms |
+| 30 ms each way, no loss | 237 / 269 / 242 | 594 / 99 | 340 / 238 | 1,563 / 0 | 36 / 36 / 36 ms | 36 / 36 ms |
+| 60 ms each way, no loss | 237 / 280 / 237 | 850 / 0 | 326 / 239 | 1,368 / 0 | 71 / 71 / 71 ms | 71 / 71 ms |
+| typical, 0.5 % lost | 349 / 442 / 365 | 3,594 / 2,168 | 486 / 390 | 3,584 / 2,118 | 62 / 61 / 62 ms | 58 / 62 ms |
+| wifi, 2 % lost | 448 / 494 / 457 | 3,618 / 3,381 | 520 / 459 | 3,612 / 3,280 | 145 / 135 / 160 ms | 108 / 135 ms |
+| bad, 3 % lost | 435 / 449 / 441 | 3,619 / 3,461 | 487 / 467 | 3,606 / 3,345 | 337 / 294 / 324 ms | 274 / 290 ms |
+
+- Without loss the needless copies are gone, and our builds send what the shipped timers send.
+- With loss, copies start with a loss instead of running all the time. On `bad` that costs a late peer something: the slowest 1 % of the beats came 30 ms later than before, and 21 ms in a second round of the same runs, about as with the switch off (337 ms here). On `wifi` one round was better and one worse, by about 25 to 35 ms, towards either peer: that is the spread of these short runs.
+- One match with two players of the original game (32-bit) and two of our builds, before and after, 2,900 beats on one computer, nothing lost: before, 65,873 packets, 2.95 MB, 16,880 resends and 12,339 copies; after, 37,890 packets, 1.59 MB, 292 resends and 832 copies. Everyone stayed in step.
+
 ## Console variable sweeps
 
 Each setting below was moved alone from the setup's default, 3 seeds of 60 s on each network. Lockstep cells give the delay after a click needed (the order delay needed plus 50 ms); client-server cells give the median delay after a click and the time frozen. Every cell is "bench / model". A "-" means no order delay up to 1,500 ms was enough.
@@ -329,7 +351,7 @@ $$F_A(x) = \prod_{j \ge 0} F_D(x + 100\,j)$$
 | Setup | Wait before leaving, $h$ | When the copies leave |
 |---|---|---|
 | FAF retail | `net_SendDelay` (25 ms) | resend $i$ after $R_i = \mathrm{clamp}\bigl(2^{\min(i,3)}(P + 25),\ 100,\ 1000\bigr)$ ms, $P$ the ping: the round trip plus the other side's wait before it acknowledges (`net_AckDelay`, 25 ms) |
-| Our engine + FAF's ICE adapter | 0 (the beat leaves as soon as it is written) | the first resend after $\max(1.15\,P,\ 10)$ ms (`net_FastRetransmit`, `net_FastResendPings`), the rest as above; and once the other side reports 3 later packets in, again on the next acknowledgement a round trip or more after the last send: no later than $\max(t + \mathrm{RTT},\ 300 + \mathrm{RTT} + \alpha) + 25$ ms, $\alpha$ the acknowledgement delay |
+| Our engine + FAF's ICE adapter | 0 (the beat leaves as soon as it is written) | the first resend after $\max(1.15\,P,\ 10)$ ms (`net_FastRetransmit`, `net_FastResendPings`), to a player of the original game at least $P + 30$, the rest as above; and once the other side reports 3 later packets in, again on the next acknowledgement a round trip or more after the last send: no later than $\max(t + \mathrm{RTT},\ 300 + \mathrm{RTT} + \alpha) + 25$ ms, $\alpha$ the acknowledgement delay |
 | Native ICE | 0 | repeats after $g, 3g, 7g, 15g, 31g$ while unacknowledged ($g$ = `net_GameChannelRepeatMs`, 30 ms; `net_GameChannelRepeats`, 5); then the channel's loss rules below |
 | Client-server | 0 | the channel's loss rules below. The bench's client-server cells run with the server's view repeats off (`srepeats=0`), as the server was until 9 December; since then it repeats each new range of a losing player's stream up to 2 times, $g$ and $3g$ after it left ($g$ = 30 ms), until the repeats raise that player's own loss (`--view-repeats`, `--view-repeat-max-loss-rise`, problem 4 below) |
 

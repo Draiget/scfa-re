@@ -1613,7 +1613,9 @@ int main(
     js << (c ? "," : "") << "\"" << JsonEscape(o.convars[c].first) << "\":\"" << JsonEscape(o.convars[c].second)
        << "\"";
   }
-  js << "},\"beats\":" << beats << ",\"payloadBytes\":[";
+  js << "},\"beats\":" << beats << ",\"traffic\":{\"packets\":" << gNetTraffic.packets.load()
+     << ",\"bytes\":" << gNetTraffic.bytes.load() << ",\"resends\":" << gNetTraffic.resends.load()
+     << ",\"copies\":" << gNetTraffic.duplicates.load() << "},\"payloadBytes\":[";
   for (int i = 0; i < n; ++i) {
     js << (i ? "," : "") << beatBytes[i];
   }

@@ -69,6 +69,15 @@ namespace moho
     }
 
     /**
+     * Added in our engine implementation (issue #1472): whether this peer announced that it acknowledges within
+     * net_FastAckDelay (EPeerFeature::FastAck). Until then the connection goes by how long its answers take.
+     */
+    virtual void SetPeerAcksQuickly(
+      bool /*quickly*/
+    )
+    {}
+
+    /**
      * Queues one whole message (3-byte header + payload) through Write(NetDataSpan*).
      */
     void Write(const CMessage& message);

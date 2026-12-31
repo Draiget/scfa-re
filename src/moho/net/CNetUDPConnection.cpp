@@ -4,6 +4,7 @@
 #include "CNetUDPConnection.h"
 #include <utility>
 #include <algorithm>
+#include <array>
 #include <bit>
 #include <cstddef>
 #include <cstdint>
@@ -59,7 +60,7 @@ namespace
 
   /**
    * Added in our engine implementation, issue #529 (net_DuplicateGapMs): per connection, the DATA packets whose
-   * copy is due (oldest first) and when it last resent one. Every use but the destructor's holds the connector
+   * copy is due (oldest first) and what it knows of its losses. Every use but the destructor's holds the connector
    * lock; the destructor may run on another thread, hence the table's own lock.
    */
   struct SDuplicates
@@ -70,7 +71,39 @@ namespace
       std::uint16_t mSequenceNumber;
     };
     std::deque<SDue> mDue;
-    std::int64_t mLastResendUs = std::numeric_limits<std::int64_t>::min() / 2;
+    /**
+     * Issue #1472: a resent packet the peer hasn't acknowledged yet, and the serial of its first resend. An answer to
+     * an earlier serial then says that the packet itself had arrived.
+     */
+    struct SResent
+    {
+      std::uint16_t mSequenceNumber;
+      std::uint16_t mSerialNumber;
+      std::int64_t mAtUs;
+    };
+    std::vector<SResent> mResent;
+    /**
+     * The copies sent last. A copy has an earlier serial than its time: an answer to one says nothing about a resend.
+     */
+    struct SCopy
+    {
+      std::uint16_t mSerialNumber = 0;
+      std::int64_t mAtUs = std::numeric_limits<std::int64_t>::min() / 2;
+    };
+    std::array<SCopy, 32> mCopies{};
+    std::size_t mNextCopy = 0;
+    std::int64_t mLastLossUs = std::numeric_limits<std::int64_t>::min() / 2;
+
+    /**
+     * The link loses packets, or may: a resend counts until the peer's answer says that it wasn't needed.
+     */
+    [[nodiscard]] bool Lossy(
+      const std::int64_t nowUs
+    ) const
+    {
+      return net_DuplicateLossySeconds <= 0 || !mResent.empty() ||
+        nowUs - mLastLossUs < 1'000'000LL * net_DuplicateLossySeconds;
+    }
   };
   struct SDuplicateTable
   {
@@ -795,6 +828,15 @@ bool CNetUDPConnection::ProcessAckInternal(
     }
 
     if (ack && mConnector) {
+      const SFirstSend& first = mFirstSends[p->header.mSequenceNumber % mFirstSends.size()];
+      if (first.mAtUs != 0 && first.mSequenceNumber == p->header.mSequenceNumber && mPingTime > 0.0f) {
+        const float answerMs = static_cast<float>(mConnector->GetTime() - first.mAtUs) * 0.001f;
+        mLateAnswers.Note(answerMs, QuickResendMs(), PatientResendMs());
+        mAnswersLate.store(mLateAnswers.Late(), std::memory_order_relaxed);
+      }
+      if (p->mResendCount > 1) {
+        JudgeResend(p->header.mSequenceNumber, packet->header.mInResponseTo);
+      }
       mConnector->AddPacket(p);
     }
   }
@@ -1055,10 +1097,35 @@ int64_t CNetUDPConnection::CalcResendDelayForCount(
   // before the timer fires, so with the switch the timer itself follows the
   // round trip. Before the first measured round trip it stays as shipped.
   if (rc == 0 && mPingTime > 0.0f && NET_FastRetransmitEnabled()) {
-    constexpr float kLowestFastResendMs = 10.0f;
-    const float delayMs = std::max(mPingTime * net_FastResendPings, kLowestFastResendMs);
-    return static_cast<int64_t>(delayMs * 1000.0f);
+    const float quickMs = QuickResendMs();
+    return static_cast<int64_t>((PeerAcksLate() ? std::max(quickMs, PatientResendMs()) : quickMs) * 1000.0f);
   }
+  return static_cast<int64_t>(ShippedResendMs(rc)) * 1000LL;
+}
+
+/**
+ * Issue #237: the first resend, a little over a round trip after the send.
+ */
+float CNetUDPConnection::QuickResendMs() const
+{
+  constexpr float kLowestFastResendMs = 10.0f;
+  return std::max(mPingTime * net_FastResendPings, kLowestFastResendMs);
+}
+
+/**
+ * Issue #1472: the first resend to a peer that keeps its acknowledgements back longer than our builds do, never later
+ * than the shipped one. The ping has little of that wait in it, as many answers leave at once on a DATA packet.
+ */
+float CNetUDPConnection::PatientResendMs() const
+{
+  constexpr float kMarginMs = 5.0f;
+  return std::min(mPingTime + static_cast<float>(net_AckDelay) + kMarginMs, static_cast<float>(ShippedResendMs(0)));
+}
+
+int CNetUDPConnection::ShippedResendMs(
+  int rc
+) const
+{
 
   const float baseMs = mPingTime * net_ResendPingMultiplier + static_cast<float>(net_ResendDelayBias);
 
@@ -1074,7 +1141,56 @@ int64_t CNetUDPConnection::CalcResendDelayForCount(
     delayMs = net_MinResendDelay;
   }
 
-  return static_cast<int64_t>(delayMs) * 1000LL;
+  return delayMs;
+}
+
+void CNetUDPConnection::SetPeerAcksQuickly(
+  const bool quickly
+)
+{
+  mPeerAcks.store(quickly ? EPeerAcks::Quick : EPeerAcks::Late, std::memory_order_relaxed);
+}
+
+bool CNetUDPConnection::PeerAcksLate() const
+{
+  const EPeerAcks announced = mPeerAcks.load(std::memory_order_relaxed);
+  return announced == EPeerAcks::Late ||
+    (announced == EPeerAcks::Unknown && mAnswersLate.load(std::memory_order_relaxed));
+}
+
+void CNetUDPConnection::JudgeResend(
+  const std::uint16_t sequence,
+  const std::uint16_t inResponseTo
+)
+{
+  SDuplicateTable& t = Duplicates();
+  const std::scoped_lock lock(t.mLock);
+  const auto found = t.mByConnection.find(this);
+  if (found == t.mByConnection.end()) {
+    return;
+  }
+  SDuplicates& d = found->second;
+  const auto resent = std::ranges::find(d.mResent, sequence, &SDuplicates::SResent::mSequenceNumber);
+  if (resent == d.mResent.end()) {
+    return;
+  }
+  const bool answersACopy = std::ranges::any_of(d.mCopies, [&](const SDuplicates::SCopy& copy) {
+    return copy.mSerialNumber == inResponseTo && copy.mAtUs >= resent->mAtUs;
+  });
+  const SFirstSend& first = mFirstSends[sequence % mFirstSends.size()];
+  const bool lost = first.mSequenceNumber != sequence ||
+    ShowsALoss(SResendAnswer{
+      .firstSerial = first.mSerialNumber,
+      .resentSerial = resent->mSerialNumber,
+      .answered = inResponseTo,
+      .answersACopy = answersACopy,
+      .afterMs = static_cast<float>(mConnector->GetTime() - first.mAtUs) * 0.001f,
+      .patientMs = PatientResendMs(),
+    });
+  if (lost) {
+    d.mLastLossUs = std::max(d.mLastLossUs, resent->mAtUs);
+  }
+  d.mResent.erase(resent);
 }
 
 /**
@@ -1504,15 +1620,22 @@ void CNetUDPConnection::SendPacket(
     gNetTraffic.resends.fetch_add(1, std::memory_order_relaxed);
   }
 
+  if (packet->header.mType == PT_Data && packet->header.mPayloadLength != 0 && packet->mResendCount == 0) {
+    mFirstSends[packet->header.mSequenceNumber % mFirstSends.size()] =
+      SFirstSend{nowUs, packet->header.mSequenceNumber, packet->header.mSerialNumber}; // issue #1472
+  }
+
   // Added in our engine implementation, issue #529 (net_DuplicateGapMs): a new DATA packet's copy is due a
-  // gap later while this connection has resent something lately; a resend marks the connection as lossy.
+  // gap later while this connection has lost something lately (`SDuplicates::Lossy`).
   if (packet->header.mType == PT_Data && packet->header.mPayloadLength != 0 && net_DuplicateGapMs > 0) {
     SDuplicateTable& t = Duplicates();
     const std::scoped_lock lock(t.mLock);
     SDuplicates& d = t.mByConnection[this];
     if (packet->mResendCount != 0) {
-      d.mLastResendUs = nowUs;
-    } else if (net_DuplicateLossySeconds <= 0 || nowUs - d.mLastResendUs < 1'000'000LL * net_DuplicateLossySeconds) {
+      if (packet->mResendCount == 1) {
+        d.mResent.push_back(SDuplicates::SResent{packet->header.mSequenceNumber, packet->header.mSerialNumber, nowUs});
+      }
+    } else if (d.Lossy(nowUs)) {
       d.mDue.push_back(SDuplicates::SDue{nowUs + 1000LL * net_DuplicateGapMs, packet->header.mSequenceNumber});
     }
   }
@@ -1577,6 +1700,12 @@ void CNetUDPConnection::SendDuplicate(
 )
 {
   packet->header.mInResponseTo = 0; // a later resend writes its own header (SendPacket)
+  {
+    SDuplicateTable& t = Duplicates();
+    const std::scoped_lock lock(t.mLock);
+    SDuplicates& d = t.mByConnection[this];
+    d.mCopies[d.mNextCopy++ % d.mCopies.size()] = SDuplicates::SCopy{packet->header.mSerialNumber, nowUs};
+  }
 
   sockaddr_in to{};
   to.sin_family = AF_INET;

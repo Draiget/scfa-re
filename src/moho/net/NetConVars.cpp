@@ -100,7 +100,10 @@ namespace moho
    * Issue #237: with net_FastRetransmit, a packet's first resend is due this
    * many round trips after its send, under net_MinResendDelay and
    * net_ResendDelayBias. The game sends too few packets for acknowledgements to
-   * show a loss sooner. Live.
+   * show a loss sooner. A peer that keeps its acknowledgements back gets a round
+   * trip, net_AckDelay and 5 ms, but never more than without the switch: one
+   * whose announcement lacks EPeerFeature::FastAck, or whose answers show it
+   * (LateAnswers.h, issue #1472). Live.
    */
   float net_FastResendPings = 1.15f;
   /**
@@ -151,11 +154,12 @@ namespace moho
   int32_t net_NativeNetAlive = 1;
   /**
    * Issue #529 (B2): on a connection that carries DATA packets itself (through FAF's ICE adapter, or plain UDP), each
-   * new DATA packet goes once more this many ms after its first send while the connection has had to resend
-   * something in the last net_DuplicateLossySeconds (0: always). The copy has the first send's sequence and serial and
-   * answers nothing, so a peer on any build drops it as a repeat and takes no ping sample from it. 0: no copies.
-   * Default 20: in lab games through FAF's ICE adapter at 5 % loss on every home connection the time frozen a minute
-   * fell from 1.8 s to 0.06 s, for 76 % more bytes sent; a link that resends nothing sends no copies.
+   * new DATA packet goes once more this many ms after its first send while the connection has lost
+   * something in the last net_DuplicateLossySeconds (0: always).
+   * A resend whose original turns out to have arrived is no loss (issue #1472). The copy has the first send's sequence
+   * and serial and answers nothing, so a peer on any build drops it as a repeat and takes no ping sample from it. 0: no
+   * copies. Default 20: in lab games through FAF's ICE adapter at 5 % loss on every home connection the time frozen a
+   * minute fell from 1.8 s to 0.06 s, for 76 % more bytes sent; a link that loses nothing sends no copies.
    */
   int32_t net_DuplicateGapMs = 20;
   int32_t net_DuplicateLossySeconds = 10;
