@@ -55,11 +55,12 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
     static final int WAITING = -2;
 
     /**
-     * How Steam wants a sign-in confirmed: by a code, one it sent by e-mail, or a tap in its app.
+     * How Steam wants a sign-in confirmed: by a code, one it sent by e-mail, a tap in its app, or an e-mail link.
      */
     static final int GUARD_CODE = 1;
     static final int GUARD_MAIL = 2;
     static final int GUARD_APPROVAL = 4;
+    static final int GUARD_MAIL_APPROVAL = 8;
 
     /**
      * A download's progress, which says whether it goes on.
@@ -69,6 +70,33 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
          * `checking`: still looking at what an earlier try left. False stops the download.
          */
         boolean fetched(long done, long total, boolean checking);
+    }
+
+    /**
+     * An in-memory handoff from SteamSignInActivity to SetupActivity; never written to disk.
+     */
+    record Pending(SteamDownload download, String account) {}
+
+    private static Pending pending;
+
+    static synchronized void setPending(SteamDownload signedIn, String account) {
+        if (pending != null && pending.download() != signedIn) {
+            pending.download().close();
+        }
+        pending = new Pending(signedIn, account != null ? account : "");
+    }
+
+    static synchronized Pending takePending() {
+        Pending taken = pending;
+        pending = null;
+        return taken;
+    }
+
+    static synchronized void clearPending() {
+        if (pending != null) {
+            pending.download().close();
+            pending = null;
+        }
     }
 
     private long handle; // 0 once closed
@@ -116,8 +144,25 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
     }
 
     @Override
+    public String guardHint() {
+        return new String(guardHint(handle), StandardCharsets.UTF_8);
+    }
+
+    @Override
+    public boolean hadInteraction() {
+        return hadInteraction(handle);
+    }
+
+    @Override
     public long pauseMs() {
         return pause(handle);
+    }
+
+    /**
+     * The signed-in account's name, empty before sign-in or after plan() forgets it.
+     */
+    String accountName() {
+        return new String(accountName(handle), StandardCharsets.UTF_8);
     }
 
     /**
@@ -138,7 +183,14 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
      * Fills `part` with the plan's files, going on from those that are there.
      */
     int download(File part, long kept, Fetching watch) {
-        return fetch(handle, part.getPath().getBytes(StandardCharsets.UTF_8), kept, watch);
+        return fetch(handle, part.getPath().getBytes(StandardCharsets.UTF_8), kept, watch, true);
+    }
+
+    /**
+     * Verifies an already-installed `faFolder` by SHA-1 and repairs only missing or damaged chunks in place.
+     */
+    int verify(File faFolder, long kept, Fetching watch) {
+        return fetch(handle, faFolder.getPath().getBytes(StandardCharsets.UTF_8), kept, watch, false);
     }
 
     /**
@@ -185,11 +237,17 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
 
     private static native int guards(long handle);
 
+    private static native byte[] guardHint(long handle);
+
+    private static native boolean hadInteraction(long handle);
+
     private static native long pause(long handle);
+
+    private static native byte[] accountName(long handle);
 
     private static native int makePlan(long handle, byte[] language);
 
     private static native long planned(long handle);
 
-    private static native int fetch(long handle, byte[] part, long kept, Fetching watch);
+    private static native int fetch(long handle, byte[] part, long kept, Fetching watch, boolean removeOthers);
 }

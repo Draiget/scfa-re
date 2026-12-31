@@ -185,7 +185,29 @@
                                 android:textSize="12sp" />
                         </LinearLayout>
 
-                        <!-- Without a computer, until Forged Alliance's files are there. -->
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="10dp"
+                            android:layout_marginBottom="10dp"
+                            android:background="@color/line" />
+
+                        <TextView
+                            android:id="@+id/steam_heading"
+                            style="@style/Setup.Section"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/steam_heading" />
+
+                        <TextView
+                            android:id="@+id/steam_hint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/steam_hint"
+                            android:textColor="@color/muted"
+                            android:textSize="11sp" />
+
                         <Button
                             android:id="@+id/steam_download"
                             style="@style/Setup.Button"
@@ -196,9 +218,8 @@
                             android:minHeight="38dp"
                             android:paddingStart="10dp"
                             android:paddingEnd="10dp"
-                            android:text="@string/steam_download"
-                            android:textSize="12sp"
-                            android:visibility="gone" />
+                            android:text="@string/steam_login_button"
+                            android:textSize="12sp" />
                     </LinearLayout>
 
                     <FrameLayout

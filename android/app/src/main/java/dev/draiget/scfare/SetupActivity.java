@@ -55,7 +55,7 @@ import java.util.concurrent.atomic.AtomicReference;
  * The app's first page. On the first start it lets the player pick the data folder (app folder or a shared folder that
  * survives reinstalls) and sync Forged Alliance's files, FAF's game files and UI mods over Wi-Fi from a computer running
  * scfa-re (PcShare), chosen here or via its QR code. Without a computer, Forged Alliance's files come from Steam
- * (SteamDialog) and FAF's from FAF.
+ * (SteamSignInActivity) and FAF's from FAF.
  * Every start after that goes on into the game at once. The app icon's menu brings the page back (GameFilesActivity) to
  * verify files, switch storage, or sync again.
  */
@@ -96,13 +96,15 @@ public class SetupActivity extends Activity {
     private Dialog question;
     private boolean pcTransferActive;
     /**
-     * The sign-in to Steam, while it shows, and the download it led to, while that runs.
+     * A Steam sign-in held in memory until the player taps Download, and the download currently using it.
      */
-    private SteamDialog steamSignIn;
+    private SteamDownload signedInSteam;
+    private String signedInAccount = "";
     private SteamDownload steam;
     private boolean verifyingActive;
     private boolean hasCamera;
     private String appliedLocales;
+    private boolean recreatingForLocale;
     private boolean busy;
     private Runnable afterAnswer; // what waits for the answer about the local network
     private boolean askedNotifications;
@@ -796,34 +798,70 @@ public class SetupActivity extends Activity {
         if (busy || !GameFiles.storageAccessible(this)) {
             return;
         }
-        closeSteamSignIn();
-        try {
-            steamSignIn = new SteamDialog(this, this::downloadFromSteam);
-        } catch (UnsatisfiedLinkError e) {
-            tell(getString(R.string.download_failed, String.valueOf(e.getMessage())));
+        if (signedInSteam != null) {
+            boolean verifyOnly = GameFiles.ready(this, GameFiles.Kind.FA);
+            if (metered()) {
+                String size = Formatter.formatShortFileSize(this, 8_500_000_000L);
+                new AlertDialog.Builder(this)
+                    .setTitle(R.string.steam_title)
+                    .setMessage(getString(R.string.steam_size_metered, size))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(verifyOnly ? R.string.verify_start_button : R.string.steam_start,
+                        (dialog, which) -> startSignedInSteamDownload(true, verifyOnly))
+                    .show();
+                return;
+            }
+            startSignedInSteamDownload(false, verifyOnly);
             return;
         }
-        steamSignIn.show();
+        startActivity(new Intent(this, SteamSignInActivity.class));
+    }
+
+    private void startSignedInSteamDownload(boolean meteredAgreed, boolean verifyOnly) {
+        SteamDownload ready = signedInSteam;
+        if (ready == null || busy) {
+            return;
+        }
+        signedInSteam = null;
+        signedInAccount = "";
+        verifyingActive = verifyOnly;
+        refreshStorageAndStatuses();
+        downloadFromSteam(ready, meteredAgreed, verifyOnly);
     }
 
     private void closeSteamSignIn() {
-        if (steamSignIn != null) {
-            steamSignIn.close();
-            steamSignIn = null;
+        if (signedInSteam != null) {
+            signedInSteam.close();
+            signedInSteam = null;
+            signedInAccount = "";
         }
+        SteamDownload.clearPending();
     }
 
-    private void downloadFromSteam(SteamDownload signedIn) {
-        steamSignIn = null;
+    private void downloadFromSteam(SteamDownload signedIn, boolean meteredAlreadyAgreed, boolean verifyOnly) {
         steam = signedIn;
-        boolean faf = wanted(GameFiles.Kind.FAF);
+        boolean faf = !verifyOnly && wanted(GameFiles.Kind.FAF);
         String language = AppLanguage.current(this).steamName;
+        AtomicBoolean meteredAgreed = new AtomicBoolean(meteredAlreadyAgreed);
         GameFiles.Progress checking = throttledProgress(progress(GameFiles.Kind.FA), status(GameFiles.Kind.FA),
             R.string.verifying);
-        run(GameFiles.Kind.FA, R.string.downloading, WHOLE_REASON, progress -> {
+        GameFiles.SteamSize sizeCheck = (bytes, paid) -> {
+            if (!paid || meteredAgreed.get()) {
+                return true;
+            }
+            boolean ok = agreedToSize(bytes, true);
+            if (ok) {
+                meteredAgreed.set(true);
+            }
+            return ok;
+        };
+        run(GameFiles.Kind.FA, verifyOnly ? R.string.verifying : R.string.downloading, WHOLE_REASON, progress -> {
             try (signedIn) {
-                return GameFiles.fromSteam(this, signedIn, language, this::metered, this::agreedToSize, checking,
-                    progress, cancelled);
+                return verifyOnly
+                    ? GameFiles.verifyFromSteam(this, signedIn, language, this::metered, sizeCheck, checking,
+                        progress, cancelled)
+                    : GameFiles.fromSteam(this, signedIn, language, this::metered, sizeCheck, checking,
+                        progress, cancelled);
             }
         }, faf ? this::download : null);
     }
@@ -1147,7 +1185,6 @@ public class SetupActivity extends Activity {
             return;
         }
         setIntent(new Intent()); // once: not again when the page is made anew
-        closeSteamSignIn();
         if (!GameFiles.storageAccessible(this)) {
             tell(getString(R.string.storage_permission_needed));
             return;
@@ -1517,6 +1554,7 @@ public class SetupActivity extends Activity {
         }
         busy = false;
         steam = null; // its job has closed it
+        verifyingActive = false;
         progress(kind).setVisibility(ProgressBar.INVISIBLE);
         switch (result.status) {
             case OK, CANCELLED -> sayState(kind);
@@ -1578,6 +1616,7 @@ public class SetupActivity extends Activity {
         super.onConfigurationChanged(newConfig);
         String locales = newConfig.getLocales().toLanguageTags();
         if (!busy && !Objects.equals(appliedLocales, locales)) {
+            recreatingForLocale = true;
             recreate();
         }
     }
@@ -1615,6 +1654,15 @@ public class SetupActivity extends Activity {
     protected void onResume() {
         super.onResume();
         KeepRunning.entered(this);
+        SteamDownload.Pending taken = SteamDownload.takePending();
+        if (taken != null) {
+            if (signedInSteam != null) {
+                signedInSteam.close();
+            }
+            signedInSteam = taken.download();
+            signedInAccount = taken.account();
+            refreshStorageAndStatuses();
+        }
         if (pendingStoragePick) {
             pendingStoragePick = false;
             if (GameFiles.hasAllFilesAccess()) {
@@ -1640,7 +1688,16 @@ public class SetupActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        closeSteamSignIn();
+        if (recreatingForLocale || isChangingConfigurations()) {
+            // Keep the live Steam sign-in across locale/configuration recreations; onResume() reclaims it.
+            if (signedInSteam != null) {
+                SteamDownload.setPending(signedInSteam, signedInAccount);
+                signedInSteam = null;
+                signedInAccount = "";
+            }
+        } else {
+            closeSteamSignIn();
+        }
         stopImport();
         pages--;
         super.onDestroy();
@@ -1864,6 +1921,16 @@ public class SetupActivity extends Activity {
         button.setTypeface(primary ? Typeface.create("sans-serif-medium", Typeface.NORMAL) : Typeface.DEFAULT);
     }
 
+    private static void styleSteamButton(Button button, boolean ready) {
+        int start = button.getPaddingStart();
+        int top = button.getPaddingTop();
+        int end = button.getPaddingEnd();
+        int bottom = button.getPaddingBottom();
+        button.setBackgroundResource(ready ? R.drawable.button_primary : R.drawable.button);
+        button.setPaddingRelative(start, top, end, bottom);
+        button.setTypeface(ready ? Typeface.create("sans-serif-medium", Typeface.NORMAL) : Typeface.DEFAULT);
+    }
+
     private void update() {
         boolean canUseStorage = !busy && GameFiles.storageAccessible(this);
         boolean isReady = ready();
@@ -1897,9 +1964,26 @@ public class SetupActivity extends Activity {
         Button faf = findViewById(R.id.faf_download);
         faf.setVisibility(!busy && GameFiles.ready(this, GameFiles.Kind.FA) ? View.VISIBLE : View.GONE);
         faf.setText(isReady ? R.string.faf_update : R.string.faf_download);
-        View steamDownload = findViewById(R.id.steam_download);
-        steamDownload.setVisibility(GameFiles.ready(this, GameFiles.Kind.FA) ? View.GONE : View.VISIBLE);
+        boolean faInstalled = GameFiles.ready(this, GameFiles.Kind.FA);
+        TextView steamHeading = findViewById(R.id.steam_heading);
+        if (steamHeading != null) {
+            steamHeading.setText(faInstalled ? R.string.steam_verify_heading : R.string.steam_heading);
+        }
+        TextView steamHint = findViewById(R.id.steam_hint);
+        if (steamHint != null) {
+            steamHint.setText(faInstalled ? R.string.steam_verify_hint : R.string.steam_hint);
+        }
+        Button steamDownload = findViewById(R.id.steam_download);
+        steamDownload.setVisibility(View.VISIBLE);
         steamDownload.setEnabled(canUseStorage);
+        styleSteamButton(steamDownload, signedInSteam != null);
+        if (signedInSteam != null) {
+            String label = signedInAccount.isEmpty() ? getString(R.string.steam_signed_in_title) : signedInAccount;
+            steamDownload.setText(getString(
+                faInstalled ? R.string.steam_verify_ready : R.string.steam_download_ready, label));
+        } else {
+            steamDownload.setText(R.string.steam_login_button);
+        }
         TextView heading = findViewById(R.id.files_heading);
         if (heading != null) {
             if (busy && verifyingActive) {

@@ -50,6 +50,7 @@ namespace
   constexpr jint kGuardCode = 1;
   constexpr jint kGuardMail = 2;
   constexpr jint kGuardApproval = 4;
+  constexpr jint kGuardMailApproval = 8;
 
   /**
    * Overwrites a secret's bytes before they are given back.
@@ -420,7 +421,34 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_guards(
     return 0;
   }
   return (download.signIn->WantsCode() ? kGuardCode : 0) | (download.signIn->CodeByMail() ? kGuardMail : 0) |
-    (download.signIn->WantsApproval() ? kGuardApproval : 0);
+    (download.signIn->WantsApproval() ? kGuardApproval : 0) |
+    (download.signIn->MailApproval() ? kGuardMailApproval : 0);
+}
+
+/**
+ * SteamDownload.guardHint: Steam's hint for the confirmation (such as the masked e-mail domain), UTF-8.
+ */
+extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_draiget_scfare_SteamDownload_guardHint(
+  JNIEnv* const env,
+  jclass /*type*/,
+  const jlong handle
+)
+{
+  const Download& download = Of(handle);
+  return Bytes(env, download.signIn ? std::string_view(download.signIn->GuardHint()) : std::string_view());
+}
+
+/**
+ * SteamDownload.hadInteraction: whether Steam saw the player scan the QR or interact on another device.
+ */
+extern "C" JNIEXPORT jboolean JNICALL Java_dev_draiget_scfare_SteamDownload_hadInteraction(
+  JNIEnv* /*env*/,
+  jclass /*type*/,
+  const jlong handle
+)
+{
+  const Download& download = Of(handle);
+  return download.signIn && download.signIn->HadRemoteInteraction() ? JNI_TRUE : JNI_FALSE;
 }
 
 /**
@@ -434,6 +462,19 @@ extern "C" JNIEXPORT jlong JNICALL Java_dev_draiget_scfare_SteamDownload_pause(
 {
   const Download& download = Of(handle);
   return download.signIn ? static_cast<jlong>(download.signIn->Pause().count()) : 0;
+}
+
+/**
+ * SteamDownload.accountName: the signed-in account's name, UTF-8 (empty after makePlan forgets it).
+ */
+extern "C" JNIEXPORT jbyteArray JNICALL Java_dev_draiget_scfare_SteamDownload_accountName(
+  JNIEnv* const env,
+  jclass /*type*/,
+  const jlong handle
+)
+{
+  const Download& download = Of(handle);
+  return Bytes(env, download.account ? std::string_view(download.account->name) : std::string_view());
 }
 
 /**
@@ -465,7 +506,7 @@ extern "C" JNIEXPORT jlong JNICALL Java_dev_draiget_scfare_SteamDownload_planned
 }
 
 /**
- * SteamDownload.fetch: the plan's files into `part`, with `kept` bytes of the device's room left free.
+ * SteamDownload.fetch: the plan's files into `folder`, removing extra files only when `removeOthers` is true.
  */
 extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_fetch(
   JNIEnv* const env,
@@ -473,7 +514,8 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_fetch(
   const jlong handle,
   const jbyteArray part,
   const jlong kept,
-  const jobject watch
+  const jobject watch,
+  const jboolean removeOthers
 )
 {
   Download& download = Of(handle);
@@ -509,7 +551,9 @@ extern "C" JNIEXPORT jint JNICALL Java_dev_draiget_scfare_SteamDownload_fetch(
     if (const auto done = scfa::steam::DownloadGame(download.plan, folder, how); !done) {
       return std::unexpected(done.error());
     }
-    RemoveOthers(download.plan, folder);
+    if (removeOthers == JNI_TRUE) {
+      RemoveOthers(download.plan, folder);
+    }
     return kDone;
   });
 }

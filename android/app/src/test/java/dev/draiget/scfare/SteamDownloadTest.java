@@ -60,16 +60,16 @@ public class SteamDownloadTest {
         int code = SteamDownload.GUARD_CODE;
         int mail = SteamDownload.GUARD_MAIL;
         int approval = SteamDownload.GUARD_APPROVAL;
-        assertEquals(R.string.steam_confirm_app, SteamDialog.how(approval));
-        assertEquals(R.string.steam_confirm_app_or_code, SteamDialog.how(code | approval));
-        assertEquals(R.string.steam_confirm_code, SteamDialog.how(code));
-        assertEquals(R.string.steam_confirm_mail, SteamDialog.how(code | mail));
-        assertEquals(R.string.steam_confirm_other, SteamDialog.how(0));
+        assertEquals(R.string.steam_confirm_app, SteamSignInActivity.how(approval));
+        assertEquals(R.string.steam_confirm_app_or_code, SteamSignInActivity.how(code | approval));
+        assertEquals(R.string.steam_confirm_code, SteamSignInActivity.how(code));
+        assertEquals(R.string.steam_confirm_mail, SteamSignInActivity.how(code | mail));
+        assertEquals(R.string.steam_confirm_other, SteamSignInActivity.how(0));
     }
 
     @Test public void aPasswordGoesOutAsUtf8() {
         String password = "pä$$ wörd 密 \uD83D\uDE00";
-        assertArrayEquals(password.getBytes(StandardCharsets.UTF_8), SteamDialog.utf8(password));
-        assertArrayEquals(new byte[0], SteamDialog.utf8(""));
+        assertArrayEquals(password.getBytes(StandardCharsets.UTF_8), SteamSignInActivity.utf8(password));
+        assertArrayEquals(new byte[0], SteamSignInActivity.utf8(""));
     }
 }

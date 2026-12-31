@@ -1432,6 +1432,45 @@ final class GameFiles {
         }
     }
 
+    /**
+     * Checks an already-installed Forged Alliance folder directly against Steam's manifest by SHA-1 and downloads only
+     * missing or corrupted chunks in place. Unrelated files (such as bin/ or fa_path.lua) are left untouched.
+     */
+    static Result verifyFromSteam(Context context, SteamDownload steam, String language, BooleanSupplier metered,
+                                  SteamSize size, Progress checking, Progress progress, AtomicBoolean cancelled) {
+        if (!storageAccessible(context)) {
+            return Result.failed(context.getString(R.string.storage_permission_needed));
+        }
+        try {
+            int planned = steam.plan(language);
+            if (planned != SteamDownload.DONE) {
+                return steamFailed(context, steam, planned, cancelled);
+            }
+            File fa = fa(context);
+            while (true) {
+                boolean paid = metered.getAsBoolean();
+                if (!size.agreed(steam.size(), paid)) {
+                    return Result.of(Result.Status.CANCELLED);
+                }
+                boolean[] costsNow = {false};
+                int end = steam.verify(fa, ROOM_KEPT, (done, total, looking) -> {
+                    (looking ? checking : progress).copied(done, total);
+                    costsNow[0] = !paid && metered.getAsBoolean();
+                    return !cancelled.get() && !costsNow[0];
+                });
+                if (end == SteamDownload.DONE) {
+                    imported(context, Kind.FA, List.of());
+                    return Result.of(Result.Status.OK);
+                }
+                if (cancelled.get() || !costsNow[0]) {
+                    return steamFailed(context, steam, end, cancelled);
+                }
+            }
+        } catch (RuntimeException e) {
+            return Result.failed(context.getString(R.string.verify_failed, String.valueOf(e.getMessage())));
+        }
+    }
+
     private static Result steamFailed(Context context, SteamDownload steam, int answer, AtomicBoolean cancelled) {
         SteamDownload.Problem problem = SteamDownload.Problem.of(answer);
         if (cancelled.get() || problem == SteamDownload.Problem.STOPPED) {
