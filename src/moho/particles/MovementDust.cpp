@@ -837,6 +837,11 @@ namespace moho::movementdust
             rig = Infer(bp, *mesh.curPose);
           }
           ReadAttachments(rig, bp, *skel, session, fitted);
+          // A walker whose feet aren't known (a mod's) keeps its own dust: a vehicle's trail doesn't fit it.
+          if (
+            !fitted && !rig.walking && motion != RULEUMT_Hover && (motion == RULEUMT_Biped || unit.IsInCategory("BOT"))
+          )
+            rig.count = 0;
         }
       }
       return rig.count == 0 ? nullptr : &rig;
@@ -946,7 +951,9 @@ namespace moho::movementdust
       const bool observed = ContinuesTravel(dx, dz, trail.previousX, trail.previousZ);
       trail.previousX = reset ? 0.f : dx;
       trail.previousZ = reset ? 0.f : dz;
-      const bool moving = unit.IsUnitState(UNITSTATE_Moving) || (observed && unit.mArmy != s.owner->GetFocusArmy());
+      const bool moving = Travels(
+        unit.IsUnitState(UNITSTATE_Moving), unit.mArmy != s.owner->GetFocusArmy(), observed, reset ? 0 : trail.stride
+      );
       // Turning on planted feet and the short return to rest are still
       // part of the stride. A discontinuity or a pure position correction is not.
       const bool turningFeet = rig.walking && turns && step < .0001f;

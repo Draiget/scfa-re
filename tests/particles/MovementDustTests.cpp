@@ -85,6 +85,26 @@ namespace moho::movementdust
 
   TEST(
     MovementDust,
+    AnotherArmysWalkerKeepsItsStrideWhileTheHullHolds
+  )
+  {
+    // One correction of a standing unit starts nothing.
+    EXPECT_FALSE(Travels(false, true, false, 0));
+    // Two steps that agree do, and the hold after them goes on with the stride until it has run out.
+    int stride = StrideTicks(0, 1, Travels(false, true, true, 0), .01f);
+    int held = 0;
+    while (Travels(false, true, false, stride)) {
+      stride = StrideTicks(stride, 1, true, 0.f);
+      ++held;
+    }
+    EXPECT_EQ(held, 9);
+    // The player's own unit goes by its state alone.
+    EXPECT_FALSE(Travels(false, false, true, 9));
+    EXPECT_TRUE(Travels(true, false, false, 0));
+  }
+
+  TEST(
+    MovementDust,
     PackedRunKeepsManualParticlesAndOtherSourcesInOrder
   )
   {
