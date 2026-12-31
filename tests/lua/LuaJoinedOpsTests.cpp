@@ -22,6 +22,9 @@ namespace moho
   extern bool lua_LeanInterpreter;
   extern bool lua_TailDispatch;
   extern bool lua_JoinedOps;
+  extern bool lua_QuickReturns;
+  extern bool lua_TypeTests;
+  extern bool lua_DeepIndex;
 } // namespace moho
 
 namespace
@@ -145,8 +148,9 @@ local odd = setmetatable({}, {
 })
 local behind = setmetatable({ a = 5 }, { __index = base })
 local far = setmetatable({}, { __index = behind })
+local last = setmetatable({}, { __index = setmetatable({}, { __index = odd }) })
 base.t, base.u = { a = base, b = behind, c = far, 1, 2, behind, d = false }, odd
-behind.t = { base, far, odd, 4, a = { a = true, b = 'b', 1, 2, 3 }, c = { false, true } }
+behind.t = { base, far, odd, 4, d = last, a = { a = true, b = 'b', 1, 2, 3 }, c = { false, true } }
 g1, g2, g3, g4 = base, behind, 3, 'a'
 fs, deep = {}, 0
 g5 = { 1, 3, 2, 'a', 'b', a = 2, b = 'c', c = 3 }
@@ -300,7 +304,7 @@ end
 
     std::string Condition()
     {
-      switch (To(7)) {
+      switch (To(8)) {
       case 1:
       case 2:
         return (To(4) == 1 ? "not " : "") + Read();
@@ -312,6 +316,8 @@ end
         return Read() + Of({" and ", " or "}) + Read();
       case 6:
         return Value() + Of({" == ", " ~= "}) + Value();
+      case 7:
+        return "type(" + Argument() + ")" + Of({" == ", " ~= "}) + Of({"'table'", "'number'", "'nil'", "1", "u2"});
       default:
         return Local();
       }
@@ -443,6 +449,9 @@ end
     {
       gTrace.clear();
       moho::lua_JoinedOps = on;
+      moho::lua_QuickReturns = on;
+      moho::lua_TypeTests = on;
+      moho::lua_DeepIndex = on;
       moho::lua_TailDispatch = true;
       moho::lua_LeanInterpreter = true;
       LuaPlus::LuaState fresh{LuaPlus::LuaState::LIB_BASE};
@@ -500,12 +509,18 @@ end
     void TearDown() override
     {
       moho::lua_JoinedOps = joined_;
+      moho::lua_QuickReturns = returns_;
+      moho::lua_TypeTests = types_;
+      moho::lua_DeepIndex = deep_;
       moho::lua_TailDispatch = tail_;
       moho::lua_LeanInterpreter = lean_;
     }
 
   private:
     bool joined_ = moho::lua_JoinedOps;
+    bool returns_ = moho::lua_QuickReturns;
+    bool types_ = moho::lua_TypeTests;
+    bool deep_ = moho::lua_DeepIndex;
     bool tail_ = moho::lua_TailDispatch;
     bool lean_ = moho::lua_LeanInterpreter;
   };

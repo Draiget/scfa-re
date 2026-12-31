@@ -408,6 +408,7 @@ inline void LuaClearSlots(
 #pragma clang loop vectorize(disable) unroll(disable)
     for (; end - slot > 2; slot += 2) {
       std::memset(static_cast<void*>(slot), 0, 2 * sizeof(LuaPlus::TObject));
+      __asm__ volatile("" : : : "memory"); // else the compiler makes the loop a call of memset, which costs more
     }
   } else if (count == 1) {
     std::memset(static_cast<void*>(slot), 0, sizeof(LuaPlus::TObject));

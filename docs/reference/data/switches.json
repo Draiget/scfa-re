@@ -387,6 +387,42 @@
   },
   {
    "names": [
+    "lua_QuickReturns"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next return)",
+   "text": "With `lua_TailDispatch`: a script function returns the short way also while a closure uses a local of a function further out, as in most of a long-running coroutine, because there is nothing to close in its own frame then. The same results and stack slots. 0: any such local on the thread sends every return the long way"
+  },
+  {
+   "names": [
+    "lua_TypeTests"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next call)",
+   "text": "With `lua_JoinedOps`, `lua_QuickCalls` and `lua_FastBuiltins`: a script's `type(x)` and the comparison of its result with a constant (`type(x) == 'table'`) run as one, in three jumps less. The same results and stack slots; another function under that name, a hook or a full stack takes the longer way. 0: the call and the comparison run one after the other"
+  },
+  {
+   "names": [
+    "lua_DeepIndex"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next read)",
+   "text": "With `lua_LeanIndex` and `lua_TailDispatch`: a name that an object and its class both lack is looked for in the up to 16 `__index` tables behind them in place, to a value or to nil at their end. The same values; a function as `__index` and longer chains take `luaV_index` as before. 0: only the first `__index` table is looked at in place"
+  },
+  {
+   "names": [
     "lua_Profile"
    ],
    "kind": "console variable",

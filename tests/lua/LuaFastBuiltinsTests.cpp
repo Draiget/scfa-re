@@ -316,6 +316,10 @@ namespace
       { function(v) for k, w in next, v, 'k' do end end, t },
       { function(v) for k in next, v, 'k' do end end, t },
       { function(v) for k, w in v do break end end, t },
+      { function(v) if type(v) == 'table' then seen(v) end end, t },
+      { function(v) if type(v) == 'table' then seen(v) end end, 1 },
+      { function(v) local a = type(v) ~= 'number' end, 1 },
+      { function(v) return type(v) == v end, 'string' },
     }
   )lua";
 
@@ -398,7 +402,7 @@ namespace
     int run = 0;
     int failed = 0;
     int grown = 0;
-    for (int index = 1; index <= 63; ++index) {
+    for (int index = 1; index <= 67; ++index) {
       const LuaPlus::LuaObject one = cases[index];
       ASSERT_TRUE(one.IsTable()) << index;
       const LuaPlus::LuaObject function = one[1];
@@ -421,7 +425,7 @@ namespace
         grown += called.size > 45 ? 1 : 0;
       }
     }
-    EXPECT_EQ(run, 63 * 43);
+    EXPECT_EQ(run, 67 * 43);
     EXPECT_EQ(failed, 10 * 43); // the cases that raise an error do so both ways
     EXPECT_GT(grown, 0);
   }

@@ -1536,6 +1536,43 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation: `lua_QuickReturns`: a script function also returns by the short way while a
+   * function further out has a local that a closure uses, as most of a long-running coroutine does.
+   */
+  bool lua_QuickReturns = true;
+
+  TConVar<bool> gTConVar_lua_QuickReturns(
+    "lua_QuickReturns",
+    "With lua_TailDispatch, return the short way also while a closure uses a local of a function further out (the same "
+    "results).",
+    &lua_QuickReturns
+  );
+
+  /**
+   * Added in our engine implementation: `lua_TypeTests`: `type(x) == 'text'` is done by one function.
+   */
+  bool lua_TypeTests = true;
+
+  TConVar<bool> gTConVar_lua_TypeTests(
+    "lua_TypeTests",
+    "With lua_JoinedOps and lua_FastBuiltins, make a script's type(x) and its comparison with a text in one go (the "
+    "same results and stack slots).",
+    &lua_TypeTests
+  );
+
+  /**
+   * Added in our engine implementation: `lua_DeepIndex`: a name that an object and its class both lack is looked for in
+   * the tables behind them without the calls of the general way.
+   */
+  bool lua_DeepIndex = true;
+
+  TConVar<bool> gTConVar_lua_DeepIndex(
+    "lua_DeepIndex",
+    "With lua_LeanIndex and lua_TailDispatch, follow a chain of __index tables to its end in place (the same values).",
+    &lua_DeepIndex
+  );
+
+  /**
    * Added in our engine implementation: `lua_Profile`, what `debug.profiledata` does (LuaProfile.h).
    */
   bool lua_Profile = false;
