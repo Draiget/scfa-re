@@ -405,6 +405,21 @@ target_include_directories(scfa_block_compression_tests PRIVATE
 target_link_libraries(scfa_block_compression_tests PRIVATE gtest_main)
 add_test(NAME block_compression COMMAND scfa_block_compression_tests)
 
+# The sharp pictures of maps for the lobby and the launcher (moho/render/mappicture), without a window or a device.
+add_executable(scfa_map_picture_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/ui/MapPictureTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPainter.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPictureFile.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPictureSharpen.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPictureWork.cpp"
+  "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/common/BlockCompression.cpp")
+target_include_directories(scfa_map_picture_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
+target_compile_options(scfa_map_picture_tests PRIVATE -pthread "SHELL:-include platform/PlatformDefines.h")
+target_link_options(scfa_map_picture_tests PRIVATE -pthread)
+target_link_libraries(scfa_map_picture_tests PRIVATE gtest_main)
+add_test(NAME map_picture COMMAND scfa_map_picture_tests)
+
 # Movies (moho/movie/sfd): the FFmpeg and the parts of it that Windows compiles too (cmake/deps/ffmpeg/Options.cmake). Here
 # its own configure and make build them as static libraries, with the pinned compiler and position-independent code for the
 # executable.

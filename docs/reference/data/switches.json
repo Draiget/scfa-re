@@ -3453,6 +3453,18 @@
   },
   {
    "names": [
+    "ui_SharpMapPictures"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The picture of a map in the room and in the map list. A map file stores one of 256x256 pixels, which a large display stretches to 1280 and more. 1 draws the picture anew from the map's own heights and water where it is shown larger than it is stored, with the stored picture's colours, off the main thread: the stored picture shows until the other is ready. It is 2, 3, 4, 6, 8, 12 or 16 times as large as the stored one, by its place on the display. 56 maps on one processor of a server: 0.12 s at 512, 0.23 s at 1024 and 0.58 s at 2048 in the middle; on eight 0.05, 0.07 and 0.15 s. A map whose stored picture shows something else than its ground keeps it. 0 always stretches the stored one"
+  },
+  {
+   "names": [
     "ui_BusyIndicator"
    ],
    "kind": "console variable",

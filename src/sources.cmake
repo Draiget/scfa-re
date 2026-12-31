@@ -1137,6 +1137,10 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/CMauiMovie.cpp
   moho/ui/CMauiText.cpp
   moho/ui/CUIMapPreview.cpp
+  moho/render/mappicture/MapPainter.cpp
+  moho/render/mappicture/MapPictureFile.cpp
+  moho/render/mappicture/MapPictureSharpen.cpp
+  moho/render/mappicture/MapPictureWork.cpp
   moho/ui/CLuaWldUIProvider.cpp
   moho/ui/UiKeyMapping.cpp
   moho/ui/CMauiEventMapper.cpp

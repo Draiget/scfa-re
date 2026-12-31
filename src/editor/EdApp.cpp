@@ -148,6 +148,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/terrain/splat/CWldSplat.h"
 #include "moho/ui/IUIManager.h"
+#include "moho/render/mappicture/MapPainter.h"
 #include <cstring>
 #include <ranges>
 
@@ -14779,7 +14780,7 @@ namespace scfa::editor
         use.ready = true;
       }
       const HeightImage& heights = use.heights;
-      PreviewOptions options;
+      moho::mappicture::PaintOptions options;
       const EdDocument::LookEnvironment look = mDocument.LookEnvironmentNow();
       options.water = look.water.enabled;
       options.waterLevel = look.water.elevation;
@@ -14834,7 +14835,7 @@ namespace scfa::editor
         options.ambient[i] = light.sunAmbience[i];
       }
       options.multiplier = light.multiplier;
-      pixels = PreviewPixels(heights, width, depth, options);
+      pixels = moho::mappicture::Paint({heights.width, heights.height, heights.words}, width, depth, options);
       dotCount = options.dots.size();
       return true;
     }

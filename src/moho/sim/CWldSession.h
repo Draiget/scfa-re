@@ -1016,6 +1016,11 @@ namespace moho
 
   [[nodiscard]] EWldFrameAction WLD_GetFrameAction();
 
+  /**
+   * Whether a game is being loaded.
+   */
+  [[nodiscard]] bool WLD_IsLoading();
+
   void WLD_SetFrameAction(EWldFrameAction action);
 
   /**
