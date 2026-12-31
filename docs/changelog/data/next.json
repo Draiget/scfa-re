@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.007",
-  "commit": "e37e29ca7d8b7839a0133c864b9e786ffec121f9",
+  "commit": "54d55a2248699433fd16348c229441e1ded250a2",
   "areas": [
     {
       "name": "Speed",
@@ -53,6 +53,30 @@
       ]
     },
     {
+      "name": "Launcher",
+      "entries": [
+        {
+          "type": "new",
+          "text": "A room on our servers opens its lobby at once, and the launch takes everyone from it straight into the game.",
+          "commits": [
+            "8b3724600"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Network",
+      "entries": [
+        {
+          "type": "new",
+          "text": "A room's lobby can run on one server and its game on another; the game moves you there by itself.",
+          "commits": [
+            "f41bba00b"
+          ]
+        }
+      ]
+    },
+    {
       "name": "Lua API and mods",
       "entries": [
         {
@@ -66,6 +90,9 @@
   "no_entry": [
     "8d73eb794",
     "f103fa999",
-    "85e39cc93"
+    "85e39cc93",
+    "477de4d5a",
+    "b4018be8d",
+    "a5885d2d4"
   ]
 }

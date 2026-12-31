@@ -25,6 +25,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--listen <ip:port>` | Take players over UDP<br><sub>Default: off</sub> |
 | `--live-replay gpgnet://host[:port]/path` | The game's live replay to a replay service, as a game client sends its own (`'P'`, the path, then the replay; port 15000 without one), each byte the spectators' delay (as `--observe`) after the server wrote it, and the ...<br><sub>Default: off</sub> |
 | `--lobby-away-seconds <n>` | In the lobby: a participant heard nothing from for this long counts as away<br><sub>Default: 6</sub> |
+| `--lobby-only` | This server runs the lobby alone, and the game is played on another one<br><sub>Default: off</sub> |
 | `--lobby-seconds <n>` | With `--listen`: a lobby before the game, open at most this long<br><sub>Default: 0</sub> |
 | `--match <file>` | The match to play<br><sub>Default: required</sub> |
 | `--meeting-folder <dir>` | With `--listen`: the game that started this server leaves STUN servers and the addresses of joining players in this folder, and the server leaves the outside address of its port there<br><sub>Default: off</sub> |

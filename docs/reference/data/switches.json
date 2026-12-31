@@ -13615,6 +13615,18 @@
   },
   {
    "names": [
+    "--lobby-only"
+   ],
+   "kind": "start-up flag",
+   "area": "Server program",
+   "section": "server",
+   "default": "off",
+   "startup": "",
+   "applies": "",
+   "text": "This server runs the lobby alone, and the game is played on another one. Needs `--listen`, `--lobby-seconds`, the control API (`--control` or `--rest`) and a player-hosted match (`MatchLobbyControl = \"player\"`). A launch is checked as usual, then written to `<out>/launch.lua`: `MatchSeed` and `MatchConfig` for a game server's match file, without tokens. The event `handoff_wanted` (`launch`, its number from 1; `players`, their uids; `by`) asks for a game server, and the lobby goes on. The operator answers with the op `handoff` once for each player (`uid`, `count`: the launch's number, `address`: host:port, `token`: the player's on the game server); after the last one every player's game leaves the lobby and joins there, and this server ends (`stoppedBy`: `handed over`). `handoff_failed` (`count`, `reason`) calls the launch off, and so do a player who leaves or comes in, a change to the game's setup, and 10 minutes without an answer (event `handoff_off`): the players read why, and the host can launch again. `set_options` and `set_player` are refused while a launch waits. With `--start-when-ready` a launch that came to nothing isn't tried again before somebody changes something. `status` carries `handoff` (`state`: `none`, `waiting` or `sent`; `launch`, `players`)"
+  },
+  {
+   "names": [
     "--control <ip:port>"
    ],
    "kind": "start-up flag",
