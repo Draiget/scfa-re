@@ -1,6 +1,7 @@
 package dev.draiget.scfare;
 
 import android.content.Context;
+import android.util.Log;
 import android.view.MotionEvent;
 import android.view.Surface;
 import android.view.SurfaceHolder;
@@ -14,7 +15,9 @@ import org.libsdl.app.SDLSurface;
  * palm the system took back, which SDL gives as a plain lift.
  */
 final class GameSurface extends SDLSurface {
-    private float frameRate;
+    private static final String TAG = "scfa";
+    // On the UI thread alone.
+    private static boolean frameRateErrorTold;
 
     GameSurface(Context context) {
         super(context);
@@ -22,20 +25,29 @@ final class GameSurface extends SDLSurface {
 
     /** Tells Android the frame rate the game keeps to, 0 for none. On the UI thread, as all of the surface's changes. */
     void wantFrameRate(float framesPerSecond) {
-        frameRate = framesPerSecond;
-        tellFrameRate(getHolder());
+        tellFrameRate(getHolder(), framesPerSecond);
     }
 
     @Override
     public void surfaceCreated(SurfaceHolder holder) {
         super.surfaceCreated(holder);
-        tellFrameRate(holder); // each time the player comes back the surface is a new one, which knows of no rate
+        // A new surface knows of no rate: tell it the wanted one, 0 once the match is over.
+        float framesPerSecond = getContext() instanceof GameActivity activity ? activity.wantedFrameRate() : 0.0f;
+        tellFrameRate(holder, framesPerSecond);
     }
 
-    private void tellFrameRate(SurfaceHolder holder) {
+    private void tellFrameRate(SurfaceHolder holder, float framesPerSecond) {
         Surface surface = holder.getSurface();
-        if (surface != null && surface.isValid()) {
-            surface.setFrameRate(frameRate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+        if (surface == null || !surface.isValid()) {
+            return;
+        }
+        try {
+            surface.setFrameRate(framesPerSecond, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            if (!frameRateErrorTold) {
+                frameRateErrorTold = true;
+                Log.w(TAG, "couldn't tell Android a frame rate of " + framesPerSecond + " a second", e);
+            }
         }
     }
 

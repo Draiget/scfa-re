@@ -39,10 +39,10 @@ namespace platform::speed
     /** Each frame, from one thread; only a change does anything. `moment.saving` is the keeper's to fill in. */
     void Set(Moment moment);
 
-    /** Whether the last `Set` asked for speed: false as well while the computer saves power. */
-    [[nodiscard]] bool WantsSpeed() const noexcept
+    /** Whether any request takes `Need::frameRate`: no rate is worked out where none does. */
+    [[nodiscard]] bool TakesFrameRate() const noexcept
     {
-      return mNeed.speed;
+      return mTakesFrameRate;
     }
 
     /** Gives everything back and waits for that at most `most`. Nothing is asked afterwards. */
@@ -57,6 +57,7 @@ namespace platform::speed
     std::chrono::milliseconds mSaverWait;
     Clock::time_point mSaverAsked{};
     Need mNeed;
+    bool mTakesFrameRate = false;
     bool mStopped = false;
   };
 } // namespace platform::speed

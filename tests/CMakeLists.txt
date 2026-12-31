@@ -47,9 +47,8 @@ set_tests_properties(nan_sign PROPERTIES LABELS "Platform")
 
 # What the client asks of Windows while a match runs (src/platform/speed, issue #931): the rule, its keeper, and each
 # request read back from Windows.
-add_executable(scfa_speed_tests EXCLUDE_FROM_ALL speed/SpeedKeeperTests.cpp speed/WorkHintTests.cpp speed/SpeedWindowsTests.cpp
-  ${CMAKE_SOURCE_DIR}/src/platform/speed/SpeedKeeper.cpp ${CMAKE_SOURCE_DIR}/src/platform/speed/WorkHint.cpp
-  ${CMAKE_SOURCE_DIR}/src/platform/windows/SpeedWindows.cpp)
+add_executable(scfa_speed_tests EXCLUDE_FROM_ALL speed/SpeedKeeperTests.cpp speed/SpeedWindowsTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/platform/speed/SpeedKeeper.cpp ${CMAKE_SOURCE_DIR}/src/platform/windows/SpeedWindows.cpp)
 target_include_directories(scfa_speed_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(scfa_speed_tests PRIVATE gtest_main)
 target_compile_options(scfa_speed_tests PRIVATE /EHsc) # as the engine, whose thread start can throw

@@ -161,14 +161,6 @@ else()
     "${PROJECT_SOURCE_DIR}/src/platform/linux/SystemBus.cpp")
 endif()
 list(APPEND _scfa_client_files ${_scfa_speed_files})
-# The native code is built for an older Android than the app needs (cmake/toolchains/ndk.cmake), so the calls of
-# Android 13 in this file are weak symbols, looked for at run time. On the command line, as the headers that every file
-# is given with -include read Android's before the file's first line.
-# https://developer.android.com/ndk/guides/using-newer-apis
-if(SCFA_PLATFORM_ANDROID)
-  set_property(SOURCE "${PROJECT_SOURCE_DIR}/src/platform/speed/WorkHint.cpp" APPEND PROPERTY
-    COMPILE_DEFINITIONS __ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__)
-endif()
 # The XACT engine on FAudio's FACT (issue #258).
 list(APPEND _scfa_client_files "${PROJECT_SOURCE_DIR}/src/platform/posix/XactOverFact.cpp")
 # The POSIX half of the SDL3 window layer (src/platform/sdl, platform/Window.h, issues #256 and #407);
@@ -204,8 +196,7 @@ add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/lunasvg" "${CMAKE_BINARY_DIR}
 # with a stand-in for the library of GameMode. With LD_LIBRARY_PATH on the folder of the real one, the same program asks
 # the real daemon.
 add_executable(scfa_speed_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/speed/SpeedKeeperTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/speed/WorkHintTests.cpp" "${PROJECT_SOURCE_DIR}/src/platform/speed/SpeedKeeper.cpp"
-  "${PROJECT_SOURCE_DIR}/src/platform/speed/WorkHint.cpp")
+  "${PROJECT_SOURCE_DIR}/src/platform/speed/SpeedKeeper.cpp")
 target_include_directories(scfa_speed_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_options(scfa_speed_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_speed_tests PRIVATE scfa_codegen gtest_main)

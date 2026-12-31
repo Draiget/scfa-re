@@ -133,6 +133,7 @@ namespace platform::speed
     for (std::unique_ptr<Request>& request : setup.requests) {
       auto worker = std::make_shared<Worker>();
       worker->takesFrameRate = request->TakesFrameRate();
+      mTakesFrameRate = mTakesFrameRate || worker->takesFrameRate;
       worker->request = std::move(request);
       worker->tell = setup.tell;
       worker->look = setup.look;

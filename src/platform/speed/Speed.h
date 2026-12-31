@@ -18,7 +18,7 @@ namespace platform::speed
     bool here = false;    ///< the player is in the window
     bool others = false;  ///< other computers wait for this one
     bool saving = false;  ///< the player's computer saves power
-    float frameRate = 0.0f; ///< the fixed frame rate that the game keeps to; 0 for none, or one taken from the display
+    float frameRate = 0.0f; ///< the fixed frame rate that the game keeps to; 0 for none
   };
 
   /** What a request is asked for. */
