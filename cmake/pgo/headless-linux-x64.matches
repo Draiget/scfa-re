@@ -1,5 +1,5 @@
-# Counted by cmake/ScfaPgoShare.cmake on 2026-12-30, linux x64, LLVM version 23.1.7.
-# Recorded on 2026-12-30 with 3 sim workers, from f59ea76fc, each game as a server and as a player: 26902315 26881085 26930624 26943656 26883423 26989770 26928211 27004084. 26902315 once more as a player with 0 sim workers.
+# Counted by cmake/ScfaPgoShare.cmake on 2026-12-31, linux x64, LLVM version 23.1.7.
+# Recorded on 2026-12-31 with 3 sim workers, from f2f153d68, each game as a server and as a player: 26902315 26881085 26930624 26943656 26883423 26989770 26928211 27004084. 26902315 once more as a player with 0 sim workers.
 0 src/moho/net/INetConnector.cpp
 16 src/moho/task/CWaitForTask.cpp
 50 src/moho/lua/SCR_Math.cpp
