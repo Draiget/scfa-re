@@ -21,6 +21,20 @@ namespace moho
    */
   extern bool sim_SyncWalkCheck;
 
+  /**
+   * Added in our engine implementation (64-bit): a program in which nobody reads the packets' unit, entity and order
+   * records says so with `SYNC_SetRecordsRead(false)`, and the sync then writes none. They are read by default.
+   */
+  extern bool sim_SkipUnreadSync;
+  void SYNC_SetRecordsRead(bool read) noexcept;
+  [[nodiscard]] bool SYNC_RecordsRead() noexcept;
+
+  /**
+   * Added in our engine implementation: whether this step's packet gets the records; also true for a check of them and
+   * while a server watches the sync. Always true on x86, where the memory of the records is part of the simulation.
+   */
+  [[nodiscard]] bool SYNC_WritesRecords();
+
 #if SCFA_ARCH_64BIT // sim_SyncWalkChunks
   /**
    * The sync walk in three steps, all of one packet and only on the sim thread. `PrepareSyncChunks` has the workers do
@@ -44,5 +58,11 @@ namespace moho
    * sim_SyncWalkCheck: logs when `Sim::mDirtyOrder` does not hold the dirty list's entities in its order.
    */
   void CheckDirtyOrder(const Sim& sim, const char* where);
+
+  /**
+   * sim_SkipUnreadSync: the sync walk with no packet to fill: entities leave the dirty list as after their `Sync`.
+   * Returns how many the walk visited.
+   */
+  [[nodiscard]] std::int32_t SettleDirtyEntities(Sim& sim);
 #endif
 } // namespace moho

@@ -978,6 +978,12 @@ namespace moho
      */
     void LinkDirty(Sim& sim);
     void UnlinkDirty() noexcept;
+
+    /**
+     * Added in our engine implementation (`sim_SkipUnreadSync`): what `Sync` does for the simulation, without the
+     * records it writes for a client: the entity leaves the dirty list when `Sync` would take it out.
+     */
+    void SettleUnsynced();
     /**
      * The list's own calls would leave the array behind.
      */

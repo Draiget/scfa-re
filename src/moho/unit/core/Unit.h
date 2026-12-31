@@ -1154,6 +1154,11 @@ namespace moho
     void SetPoses(const std::shared_ptr<CAniPose>& priorSharedPose, const std::shared_ptr<CAniPose>& sharedPose);
 
     /**
+     * Added in our engine implementation (`POSE_SetKeepClientHandles`): lets go of the poses only a client would read.
+     */
+    void DropUnreadPoses();
+
+    /**
      * Tests whether `blueprint` is present in this unit's effective build
      * category set after army and per-unit build restrictions are applied.
      */
