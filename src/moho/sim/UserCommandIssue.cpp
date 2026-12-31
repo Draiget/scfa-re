@@ -164,6 +164,7 @@
 #include "moho/sim/SSTICommandSource.h"
 #include "moho/sim/STIMapReflection.h"
 #include "moho/ui/CUIManager.h"
+#include "moho/ui/UserWaypointFollowers.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/EIntelTypeInfo.h"
 #include "moho/unit/core/SUnitConstructionParams.h"
@@ -458,6 +459,7 @@ namespace moho
         simDriver->SetCommandTarget(helper->mConstantData.cmd, ConvertUserCommandTargetToSSTITarget(target));
     }
     QueueCommandIssueSetTargetEvent(*helper, resultCookie, target);
+    WAYPOINT_OnDragged(*session, *helper, target); // Added in our engine implementation (ui_EngineersFollowWaypoint)
   }
 } // namespace moho
 namespace moho
@@ -626,6 +628,7 @@ namespace moho
     if (session == nullptr) {
       return nullptr;
     }
+    WAYPOINT_OnOrdered(units); // Added in our engine implementation (ui_EngineersFollowWaypoint)
 
     // Added in our engine implementation (`ui_FactoryPreOrders`): a planned factory is a client-only
     // unit. Its part of the order waits on it for the real factory, and the rest of the selection gets

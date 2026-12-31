@@ -3956,7 +3956,9 @@ namespace scfa::gal
       }
       const bool scaled = DrawsIntoImageOfItsOwn(headIndex);
       const VkExtent2D headExtent = vulkan::HeadExtent(scaled, size, extent);
-      rebuild[headIndex] = swapChain.swapchain == VK_NULL_HANDLE || scaled != swapChain.scaled ||
+      const bool hasTargets = headIndex < mHeadOutputContexts.size() && mHeadOutputContexts[headIndex].surface &&
+        mHeadOutputContexts[headIndex].depthStencil; // a Reset that failed let go of them
+      rebuild[headIndex] = !hasTargets || swapChain.swapchain == VK_NULL_HANDLE || scaled != swapChain.scaled ||
         extent.width != swapChain.extent.width || extent.height != swapChain.extent.height ||
         headExtent.width != swapChain.headWidth || headExtent.height != swapChain.headHeight ||
         SelectPresentModes(swapChain).front() != swapChain.presentMode;

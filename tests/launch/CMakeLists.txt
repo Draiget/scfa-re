@@ -40,6 +40,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/ReplayToolTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ScriptRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SharedCacheRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/SignalRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SkipRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ThreadRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SourceGateTests.cpp"

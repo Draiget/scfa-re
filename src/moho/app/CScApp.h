@@ -133,7 +133,7 @@ namespace moho
   void APP_WaitForFullscreenStart(bool refused);
 
   /**
-   * @brief Whether the last APP_BindDevice failed.
+   * @brief Whether the device has nothing to draw into, as its last rebind failed (CD3DDevice::RebindFailed).
    */
   [[nodiscard]] bool APP_DeviceUnbound();
 

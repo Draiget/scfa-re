@@ -209,6 +209,63 @@ namespace
   };
 
   /**
+   * The first unit, an aircraft, and the second, on the ground, move in one formation, each in a group of its own. With
+   * `farGroupFirst` a ground group far from both comes before the second unit's.
+   */
+  struct MixedFormationScene
+  {
+    MixedFormationScene(
+      World& world,
+      const bool overlap,
+      const bool farGroupFirst
+    )
+      : aircraft(*world.first->unit)
+      , ground(*world.second->unit)
+      , formation(new (memory) moho::CAiFormationInstance())
+    {
+      moho::SimBlockLane::SetNumber(formation, 1u);
+      formation->mCommandType = moho::EUnitCommandType::UNITCOMMAND_FormMove;
+      if (farGroupFirst) {
+        moho::SOffsetInfo far;
+        far.mCenter.x = 200.0f;
+        formation->mOffsetInfo[formation->GetLayer(&ground)].push_back(far);
+      }
+      for (moho::Unit* const unit : {&aircraft, &ground}) {
+        formation->mUnits.push_back(moho::WeakPtr<moho::IUnit>(unit));
+        moho::SOffsetInfo group;
+        group.mSpeed = 4.0f;
+        moho::SUnitOffsetInfo& slot = group.mUnitOffsets[unit->GetEntityId()];
+        slot.mUnit.Set(unit);
+        slot.mLeaderPriority = 1;
+        const std::int32_t layer = formation->GetLayer(unit);
+        group.mCenter.x = layer == 0 && !overlap ? 100.0f : 0.0f;
+        formation->mOffsetInfo[layer].push_back(group);
+      }
+      aircraft.AiNavigator = &navigator;
+      aircraft.GuardedUnitRef.Set(&ground); // the shortest way to a formation without an order
+      ground.GuardFormation = formation;
+    }
+    ~MixedFormationScene()
+    {
+      ground.GuardFormation = nullptr;
+      aircraft.GuardedUnitRef.Set(nullptr);
+      aircraft.AiNavigator = nullptr;
+      formation->CFormationInstance::~CFormationInstance(); // the whole one leaves a formation database, too
+      moho::SimBlockLane::FreeObject(memory);
+    }
+
+    moho::Unit& aircraft;
+    moho::Unit& ground;
+    void* memory = std::memset(
+      moho::SimBlockLane::AllocateObject(sizeof(moho::CAiFormationInstance)),
+      0,
+      sizeof(moho::CAiFormationInstance)
+    );
+    moho::CAiFormationInstance* formation;
+    StandingNavigator navigator;
+  };
+
+  /**
    * The first unit with its steering and an order (without one a new goal shows in the unit's own values).
    */
   struct SteeringScene
@@ -1086,6 +1143,45 @@ TEST_F(
         got.Advance();
       }
       EXPECT_GE(counts.mFlights, flights + 4u) << "too few were written back to mean anything";
+      EXPECT_EQ(counts.mStale, stale);
+    }
+  }
+}
+
+/**
+ * Over a ground group of its formation an aircraft follows that group's leader, else its own group's.
+ */
+TEST_F(
+  UnitTicksAhead,
+  AnAircraftFollowsTheLeaderOfTheGroundGroupBelow
+)
+{
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  for (const bool overlap : {true, false}) {
+    for (const bool farGroupFirst : {false, true}) {
+      SCOPED_TRACE(::testing::Message() << "overlap " << overlap << ", far group first " << farGroupFirst);
+      World world(mBlueprint, kApart);
+      const Flight flight(world);
+      const MixedFormationScene scene(world, overlap, farGroupFirst);
+      const moho::Unit* const leader = overlap ? &scene.ground : &scene.aircraft;
+      moho::SOffsetInfo& own = *scene.formation->GetOffsetInfo(&scene.aircraft);
+      moho::SOffsetInfo& below = *scene.formation->GetOffsetInfo(&scene.ground);
+      const std::uint64_t stale = counts.mStale;
+      EXPECT_FALSE(
+        Stage(world, [&] {
+        EXPECT_FALSE(own.mLeader.HasValue()) << "a worker elected the group's leader";
+        EXPECT_FALSE(below.mLeader.HasValue()) << "a worker elected the ground group's leader";
+      })
+      ) << "the unit's own turn elects them";
+      EXPECT_TRUE(own.mLeader.HasValue());
+      EXPECT_EQ(below.mLeader.HasValue(), overlap);
+      EXPECT_EQ(flight.unit.mInfoCache.mFormationLeadRef.GetObjectPtr(), leader);
+      for (int tick = 0; tick < 3; ++tick) {
+        SCOPED_TRACE(tick);
+        const bool ahead = Stage(world);
+        EXPECT_EQ(ahead, !overlap) << "one that follows a ground unit ticks as before";
+        EXPECT_EQ(flight.unit.mInfoCache.mFormationLeadRef.GetObjectPtr(), leader);
+      }
       EXPECT_EQ(counts.mStale, stale);
     }
   }
