@@ -1643,6 +1643,16 @@ namespace
       sReconOverlap.mEnd = reconTickIndex;
       sReconOverlap.mTargets = ReconWalkTargets(sim, 0u, reconTickIndex);
       sReconOverlap.mRefreshParts = sReconOverlap.mTargets.empty() ? reconTickIndex : ReconWalkChunks();
+      sReconOverlap.mPending = true; // before the work: without workers it runs in StartAsync, and may throw there
+      struct SFinishOnExit
+      {
+        ~SFinishOnExit()
+        {
+          try {
+            FinishReconOverlap();
+          } catch (...) {}
+        }
+      } finishOnExit;
       const bool running = CSimWorkerPool::Get().StartAsync(
         aheadParts + sReconOverlap.mRefreshParts + queryChunks,
         1u,
@@ -1673,7 +1683,6 @@ namespace
       },
         &sim
       );
-      sReconOverlap.mPending = true;
       if (running) {
         if ((++sReconOverlap.mStarted % 5000u) == 0u) {
           scfa::Logf(
@@ -1686,16 +1695,6 @@ namespace
       } else {
         FinishReconOverlap(); // ran serially: the fixups go before the heavy tick, as serial
       }
-
-      struct SFinishOnExit
-      {
-        ~SFinishOnExit()
-        {
-          try {
-            FinishReconOverlap();
-          } catch (...) {}
-        }
-      } finishOnExit;
       SIM_BreakAtBeat(static_cast<std::int32_t>(sim.mCurBeat), EBreakPlace::Radar);
       heavyDb->ReconTick(static_cast<int>(armyCount));
       FinishReconOverlap();
