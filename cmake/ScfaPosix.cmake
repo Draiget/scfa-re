@@ -1006,6 +1006,7 @@ set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
 # turn (sim_PathAheadAcrossTicks).
 add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/sim/PathPassAheadTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/OccupancyRowsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/PathQueuePassTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/PathReachedNodesTests.cpp"
 )

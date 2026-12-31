@@ -594,6 +594,20 @@ namespace moho
   OCCUPY_Filter(const SFootprint& footprint, const COGrid& grid, const SOCellPos& pos, EOccupancyCaps occupancyCaps);
 
   /**
+   * Added in our engine implementation (sim_PathOccupancyRows): the cells on which `OCCUPY_Filter` with `OC_ANY`
+   * leaves a footprint no layer, as bits, for `count` cells (at most 32) of each of `rows` rows from (`x`, `z`).
+   */
+  void OCCUPY_ClosedCells(
+    const SFootprint& footprint,
+    const COGrid& grid,
+    int x,
+    int z,
+    std::uint32_t count,
+    std::uint32_t rows,
+    std::uint32_t* closed
+  );
+
+  /**
    * Returns occupancy-fit caps for a footprint at one origin using mobile
    * terrain checks plus terrain/water occupation bit arrays.
    */

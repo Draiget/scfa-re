@@ -17,6 +17,7 @@ namespace scfa
 namespace scfa::HaStar
 {
   class ClusterMap;
+  struct OccupationData;
 } // namespace scfa::HaStar
 
 namespace moho
@@ -24,6 +25,7 @@ namespace moho
   class COGrid;
   class IPathTraveler;
   class PathTables;
+  struct SNamedFootprint;
   struct SRuleFootprintsBlueprint;
 
   /**
@@ -160,4 +162,17 @@ namespace moho
   private:
     Impl* mImpl;
   };
+
+  extern bool sim_PathOccupancyRows;
+
+  /**
+   * Added in our engine implementation: the places of the 9 by 9 from (`worldX`, `worldY`) a footprint can stand on.
+   */
+  void PATH_ReadOccupancy(
+    COGrid& grid,
+    SNamedFootprint& footprint,
+    int worldX,
+    int worldY,
+    scfa::HaStar::OccupationData& outData
+  );
 } // namespace moho

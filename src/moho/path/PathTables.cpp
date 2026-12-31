@@ -4714,6 +4714,14 @@ namespace moho
     &scfa::HaStar::gMergeByIndex
   );
 
+  bool sim_PathOccupancyRows = true;
+  TConVar<bool> gTConVar_sim_PathOccupancyRows(
+    "sim_PathOccupancyRows",
+    "Which cells of a path cluster a footprint can't stand on is read a row of cells at a time; 0 asks cell by cell "
+    "(same path tables).",
+    &sim_PathOccupancyRows
+  );
+
   /**
    * Builds one 9-lane HaStar occupation mask neighborhood for the supplied
    * world cell using footprint occupancy filtering.
@@ -4740,7 +4748,22 @@ namespace moho
     const std::uint32_t widthMask = (1u << footprintWidth) - 1u;
 
     std::array<std::uint32_t, kMaxRowMaskCount> rowMasks{};
-    for (std::uint32_t row = 0; row < activeRowCount && row < rowMasks.size(); ++row) {
+    const std::uint32_t cells = footprintWidth + static_cast<std::uint32_t>(kOccupationResultColumnCount - 1u);
+    const bool asRows =
+      sim_PathOccupancyRows && footprintWidth != 0u && cells <= 32u && activeRowCount <= rowMasks.size();
+    if (asRows) {
+      std::array<std::uint32_t, kMaxRowMaskCount> closed;
+      OCCUPY_ClosedCells(*mFootprint, *mGrid, worldX, worldY, cells, activeRowCount, closed.data());
+      for (std::uint32_t row = 0; row < activeRowCount; ++row) {
+        // A closed cell shuts every place whose footprint would stand on it: itself and the ones before it.
+        std::uint64_t shut = closed[row];
+        for (std::uint32_t width = 1u; width < footprintWidth; ++width) {
+          shut |= std::uint64_t{closed[row]} >> width;
+        }
+        rowMasks[row] = 0x1FFu & ~static_cast<std::uint32_t>(shut);
+      }
+    }
+    for (std::uint32_t row = 0; !asRows && row < activeRowCount && row < rowMasks.size(); ++row) {
       rowMasks[row] = 0x1FFu;
       for (std::uint32_t x = 0; x < (footprintWidth + static_cast<std::uint32_t>(kOccupationResultColumnCount - 1u));
            ++x) {
@@ -4767,6 +4790,17 @@ namespace moho
     for (std::size_t i = 0; i < kOccupationResultColumnCount; ++i) {
       outData.mRows[i] = static_cast<std::uint16_t>(rowMasks[i]);
     }
+  }
+
+  void PATH_ReadOccupancy(
+    COGrid& grid,
+    SNamedFootprint& footprint,
+    const int worldX,
+    const int worldY,
+    scfa::HaStar::OccupationData& outData
+  )
+  {
+    OccupySourceBinding(&grid, &footprint).GetOccupationData(worldX, worldY, outData);
   }
 
   /**

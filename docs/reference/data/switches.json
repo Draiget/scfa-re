@@ -2895,6 +2895,18 @@
   },
   {
    "names": [
+    "sim_PathOccupancyRows"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Which cells of an 8 by 8 path cluster a footprint can stand on is read a row of cells at a time: the four corner heights of each cell against three limits worked out once (where the footprint's water depths and its slope begin to refuse), then the terrain type and the row's structure bits, instead of one question per cell through the whole test. Off: cell by cell. Same path tables"
+  },
+  {
+   "names": [
     "sim_PathMergeByIndex"
    ],
    "kind": "console variable",
