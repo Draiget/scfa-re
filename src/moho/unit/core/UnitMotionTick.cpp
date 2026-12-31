@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include <atomic>
+#include <cstddef>
 #include "moho/unit/core/UnitPrivate2.h"
 #include "moho/task/CTaskThread.h"
 #include "platform/NanSign.h"
@@ -111,6 +112,21 @@ moho::TConVar<bool> gTConVar_sim_EconomyEventHint(
   "list was last seen empty (same results).",
   &sim_EconomyEventHint
 );
+
+/**
+ * Added in our engine implementation (task_WalkAheadUnits): what nearly every tick reads besides the lines of its
+ * notes. Each entry stands for the whole line its member lies in.
+ */
+constinit const STaskWalkUnitLine moho::kTaskWalkUnitLines[8] = {
+  {0u, offsetof(Unit, ResourceConsumed) - offsetof(Unit, UnitMotion)},
+  {0u, offsetof(Unit, mUnitVarDat.mStunTicks) - offsetof(Unit, UnitMotion)},
+  {0u, offsetof(Unit, mUnitVarDat.mProduced) - offsetof(Unit, UnitMotion)},
+  {0u, offsetof(Unit, mUnitVarDat.mAttributes.productionPerSecondEnergy) - offsetof(Unit, UnitMotion)},
+  {0u, offsetof(Unit, GuardedUnitRef) - offsetof(Unit, UnitMotion)},
+  {1u, offsetof(CAniActor, mPoseWatched)},
+  {1u, offsetof(CAniActor, mPoseInBinaryLane)},
+  {1u, offsetof(CAniActor, mPoseSleepInputs) + sizeof(SPoseSleepInputs) - 1u},
+};
 #endif
 
 int Unit::MotionTick()
@@ -131,13 +147,12 @@ int Unit::MotionTick()
     UnitMotion->LoadForStep();
   }
   // Added in our engine implementation (task_WalkAheadUnits): what this tick reads first of its own far lines, its
-  // motion and its actor.
+  // actor and its motion. The walk also asks for the lines at kTaskWalkUnitLines from the first two.
   const void* const notes[] = {
     &UnitMotion,
+    AniActor,
+    UnitMotion,
     UnitMotion != nullptr ? &UnitMotion->mVelocity : nullptr,
-    AniActor != nullptr ? &AniActor->mPoseInBinaryLane : nullptr,
-    AniActor != nullptr ? reinterpret_cast<const char*>(&AniActor->mPoseSleepInputs + 1) - 1 : nullptr,
-    &ResourceConsumed,
   };
   TaskWalkNoteMore(notes);
 #endif
@@ -249,12 +264,15 @@ int Unit::MotionTick()
     HandleResourceManagement();
   }
 
+  // Changed in our engine implementation: the queue's own line is read only for the few units whose answer counts.
+  const auto queueEmpty = [this]() {
 #if SCFA_ARCH_64BIT // sim_QueueHint
-  const bool queueEmpty = CommandQueue == nullptr || !QueueMayHaveCommands() || CommandQueue->mCommandVec.empty();
+    return CommandQueue == nullptr || !QueueMayHaveCommands() || CommandQueue->mCommandVec.empty();
 #else
-  const bool queueEmpty = CommandQueue == nullptr || CommandQueue->mCommandVec.empty();
+    return CommandQueue == nullptr || CommandQueue->mCommandVec.empty();
 #endif
-  if (mIsNotPod && queueEmpty) {
+  };
+  if (mIsNotPod && queueEmpty()) {
     EntitySetTemplate<Unit> selectedUnits{};
     (void)selectedUnits.Add(this);
     SSTICommandIssueData commandData(EUnitCommandType::UNITCOMMAND_AssistCommander);
