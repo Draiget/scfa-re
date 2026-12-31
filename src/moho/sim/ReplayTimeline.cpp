@@ -1215,12 +1215,10 @@ namespace moho
     std::unique_ptr<scfa::Stream> opened
   )
   {
-    gVcrScanReplayLength = true;
-    gVcrReplayBeats = 0;
+    std::int32_t beats = 0;
     fa::auto_ptr<SWldSessionInfo> sessionInfo = opened
-      ? VCR_SetupReplaySessionFromStream(std::move(opened), path, failureReason, nullptr)
-      : VCR_SetupReplaySession(path, failureReason);
-    gVcrScanReplayLength = false;
+      ? VCR_SetupReplaySessionFromStream(std::move(opened), path, failureReason, nullptr, 0, &beats)
+      : VCR_SetupReplaySession(path, failureReason, nullptr, 0, &beats);
     if (sessionInfo.get() == nullptr) {
       return sessionInfo;
     }
@@ -1230,7 +1228,7 @@ namespace moho
     scfa::Logf("Replay timeline: keyframes go in %s", DISK_PathText(KeyframeRoot()).c_str());
     EndSeek();
     sReplayPath = path;
-    sTotalBeats = gVcrReplayBeats;
+    sTotalBeats = beats;
     sLaunchPending = true;
     sPrepareStartDue = true;
     sRestartWanted = false;

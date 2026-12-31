@@ -93,13 +93,15 @@ namespace moho
 
   /**
    * Loads replay file payload, reconstructs `LaunchInfoNew`, and creates one replay `SWldSessionInfo` bootstrap object.
-   * Added in our engine implementation: when the replay is refused.
+   * Added in our engine implementation: `failureReason`, when the replay is refused, and `beats`, the replay's length,
+   * which is read only when asked for.
    */
   [[nodiscard]] fa::auto_ptr<SWldSessionInfo> VCR_SetupReplaySession(
     scfa::StrArg filename,
     fa::string* failureReason = nullptr,
     std::unique_ptr<scfa::Stream>* commandStream = nullptr,
-    int skipBeats = 0
+    int skipBeats = 0,
+    std::int32_t* beats = nullptr
   );
 
   /**
@@ -111,7 +113,8 @@ namespace moho
     scfa::StrArg filename,
     fa::string* failureReason,
     std::unique_ptr<scfa::Stream>* commandStream,
-    int skipBeats = 0
+    int skipBeats = 0,
+    std::int32_t* beats = nullptr
   );
 
   /**
@@ -119,12 +122,6 @@ namespace moho
    */
   [[nodiscard]] bool VCR_LiveStreamReady(scfa::Stream& stream);
 
-  /**
-   * Added in our engine implementation (replay timeline): set, `VCR_SetupReplaySession` also reads the
-   * replay's length into `gVcrReplayBeats`.
-   */
-  extern bool gVcrScanReplayLength;
-  extern std::int32_t gVcrReplayBeats;
   /**
    * Added in our engine implementation (replay timeline): sums the stream's beats from here to its end,
    * and comes back here.

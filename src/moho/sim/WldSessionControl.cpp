@@ -525,7 +525,7 @@ namespace moho
       }
       sEarlySim.language = language;
 
-      SCFA_BeginSession(sessionInfo->mIsReplay, moho::SCFA_SessionScenarioText(*sessionInfo));
+      SCFA_BeginSession(*sessionInfo);
       CMatchStart matchStart;
       fa::auto_ptr<scfa::Stream> replayStream = OpenReplaySink(*sessionInfo, matchStart);
 
@@ -677,7 +677,7 @@ namespace moho
       // it and before the driver creates the sim.
       // Issue #720: an embedded player already set it for this game, and its sim reads it.
       if (!simStartedEarly && !SIM_EmbeddedRuns()) {
-        SCFA_BeginSession(sessionInfo->mIsReplay, moho::SCFA_SessionScenarioText(*sessionInfo));
+        SCFA_BeginSession(*sessionInfo);
       }
 
       fa::auto_ptr<scfa::Stream> replayStream(nullptr);
