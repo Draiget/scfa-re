@@ -59,10 +59,10 @@ local function Links()
     return links
 end
 
--- The link to `client` among `links.peers`: by the player's id, else by name.
-local function PeerOf(links, client)
+--- The link to `client` among `links.peers`, by the player's id alone: the lobby shortens and changes names.
+function PeerOf(links, client)
     for _, p in links.peers or {} do
-        if (client.uid and p.id == client.uid) or (p.login ~= '' and p.login == client.name) then
+        if p.id == client.uid then
             return p
         end
     end

@@ -703,11 +703,12 @@ function LobbyView:RefreshSteamInvite()
 end
 
 --- A player's link as the game's own links (ScfaNet_Links) or the lobby (FAF's peer status) know it: text, colour.
+--- By the player's id alone: the lobby shortens and changes names, so another player's link can carry this one's.
 function LobbyView:LinkOf(player)
     local links = self.links
     if links and links.peers then
         for _, link in links.peers do
-            if link.id == tostring(player.OwnerID) or (link.login ~= '' and link.login == player.PlayerName) then
+            if link.id == tostring(player.OwnerID) then
                 if link.connected then
                     if link.path == 'steam' then
                         return 'steam', C.good, link

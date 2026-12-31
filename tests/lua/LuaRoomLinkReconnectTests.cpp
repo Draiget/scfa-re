@@ -260,6 +260,27 @@ TEST_F(
   )");
 }
 
+/**
+ * The lobby changes names, so another player's link can carry the name that this player has in the room.
+ */
+TEST_F(
+  LuaRoomLinkReconnect,
+  APlayerWithTheNameOfAnotherOnesLinkGetsTheirOwn
+)
+{
+  Run(R"(
+    function ScfaNet_ReconnectPeer(id) requested = id; return true end
+    table.insert(view.links.peers, 1, {id = '7', login = 'Guest', connected = true, path = 'relayed'})
+    assert(view:LinkOf(players[2]) == 'direct')
+    assert(click(100) and menu)
+    menu.pick(menu.items[1])
+    assert(requested == '42')
+    players[2] = {Human = true, OwnerID = 9, PlayerName = 'Guest'} -- no link of their own
+    local _, _, link = view:LinkOf(players[2])
+    assert(link == nil)
+  )");
+}
+
 TEST_F(
   LuaRoomLinkReconnect,
   OnlySuccessfulRequestsStartACooldownForThatPeer

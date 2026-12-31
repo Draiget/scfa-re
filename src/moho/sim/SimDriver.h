@@ -498,7 +498,8 @@ namespace moho
     struct SNetGraphPeer
     {
       int mClient = 0; // 0-based, as the client manager counts
-      std::string mName;
+      std::string mName;     // as the lobby shows it: a long or taken name is changed there
+      std::int32_t mUid = 0; // the player's id, which is also the id of the link to them (SNetlinkPeerInfo::id)
       bool mEjecting = false;
       float mPingMs = 0.0f;
       int mMaxSpeed = 0;

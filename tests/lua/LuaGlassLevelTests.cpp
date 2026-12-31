@@ -53,6 +53,24 @@ namespace
     );
   }
 
+  TEST_F(
+    LuaNetworkWindow,
+    ARenamedPlayersRowShowsTheirOwnLink
+  )
+  {
+    Run("function import() return {} end");
+    Run(LuaFile(SCFA_GAME_UI_LUA_DIR "/netglass.lua"));
+    // The lobby cut the name of the player 42 to 24 bytes, and that is just what the player 7 is called.
+    Run(R"(
+      local cut = 'abcdefghijklmnopqrstuvwx'
+      local links = { peers = { { id = '7', login = cut }, { id = '42', login = cut .. 'y' } } }
+      assert(PeerOf(links, { uid = '42', name = cut }) == links.peers[2])
+      assert(PeerOf(links, { uid = '7', name = 'abcdefghijklmnopqrstuv.1' }) == links.peers[1])
+      assert(PeerOf(links, { uid = '9', name = cut }) == nil)
+      assert(PeerOf({}, { uid = '42', name = cut }) == nil)
+    )");
+  }
+
   class LuaGlassLevel : public scfa_lua_tests::LuaFixture
   {
   protected:

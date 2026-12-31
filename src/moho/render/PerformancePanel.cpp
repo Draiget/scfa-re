@@ -636,13 +636,7 @@ namespace moho::perfpanel
         };
         if (!player.here) {
           player.pingMs = static_cast<double>(peer.mPingMs);
-          const auto link = std::ranges::find(links.peers, peer.mName, &SNetlinkPeerInfo::login);
-          if (link != links.peers.end() && link->connected) {
-            player.lossPercent = link->received > 0 ? link->lossPercent : -1.0;
-            player.resends = link->resends;
-            player.relayed = link->Relayed();
-            player.steam = link->onSteam;
-          }
+          ReadPlayerLink(player, links.peers, peer.mUid);
           player.behind = std::max(0, peer.mBehind);
         }
         scene.players.push_back(std::move(player));
