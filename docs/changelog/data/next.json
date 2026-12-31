@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "4a1528d0986031b87a020ae02f38e1cfa575d527",
+  "commit": "961e007c065ef7d89a0dd0e3aad531c7beaed003",
   "areas": [
     {
       "name": "Speed",
@@ -395,6 +395,13 @@
           "text": "Snowy maps take less work from the graphics card with grass on, and look the same.",
           "commits": [
             "c47941f6a"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Winter maps run faster at 4K on graphics cards that can shade blocks of pixels at once.",
+          "commits": [
+            "52ab91851"
           ]
         }
       ]

@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-31 · up to [`4a1528d`](https://github.com/Draiget/scfa-re/commit/4a1528d0986031b87a020ae02f38e1cfa575d527) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-31 · up to [`961e007`](https://github.com/Draiget/scfa-re/commit/961e007c065ef7d89a0dd0e3aad531c7beaed003) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 62 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 53 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 93
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 62 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 54 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 93
 
 ## Speed
 
@@ -59,6 +59,7 @@ On master, in no release yet. Last change 2026-12-31 · up to [`4a1528d`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The height fog takes less time on the graphics card, with the same picture. <a href="https://github.com/Draiget/scfa-re/commit/1884cf9ee" title="Commit 1884cf9"><img src="badges/commit.svg" alt="commit 1884cf9" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Grass is drawn with less work for the graphics card, and looks the same. <a href="https://github.com/Draiget/scfa-re/commit/1eb1412d2" title="Commit 1eb1412"><img src="badges/commit.svg" alt="commit 1eb1412" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Snowy maps take less work from the graphics card with grass on, and look the same. <a href="https://github.com/Draiget/scfa-re/commit/c47941f6a" title="Commit c47941f"><img src="badges/commit.svg" alt="commit c47941f" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Winter maps run faster at 4K on graphics cards that can shade blocks of pixels at once. <a href="https://github.com/Draiget/scfa-re/commit/52ab91851" title="Commit 52ab918"><img src="badges/commit.svg" alt="commit 52ab918" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
