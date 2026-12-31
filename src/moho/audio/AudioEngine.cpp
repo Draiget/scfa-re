@@ -947,7 +947,9 @@ namespace
     return sKeepAliveRunning;
   }
 
-  /** After this the thread uses no engine any more. It ends by itself; the caller doesn't hold `sAudioWorkLock`. */
+  /**
+   * After this the thread uses no engine any more. It ends by itself; the caller doesn't hold `sAudioWorkLock`.
+   */
   void KeepAliveLeavesTheEngines()
   {
     {
@@ -958,7 +960,9 @@ namespace
     const std::lock_guard<std::mutex> workGuard(sAudioWorkLock); // a DoWork under way comes to its end
   }
 
-  /** Does XACT's work for the launcher's music while the main thread is busy, such as with loading the menu battle. */
+  /**
+   * Does XACT's work for the launcher's music while the main thread is busy, such as with loading the menu battle.
+   */
   void SND_KeepAliveLoop()
   {
     const HRESULT comResult = ::CoInitializeEx(nullptr, COINIT_MULTITHREADED);

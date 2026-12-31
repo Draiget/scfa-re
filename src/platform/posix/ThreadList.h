@@ -21,7 +21,9 @@
 
 namespace platform::posix
 {
-  /** Why giving a process's set to every thread stopped, with the system's own error (`errno`). */
+  /**
+   * Why giving a process's set to every thread stopped, with the system's own error (`errno`).
+   */
   struct AssignmentError
   {
     int error = 0;
@@ -127,7 +129,9 @@ namespace platform::posix
   }
 
 #if SCFA_PLATFORM_LINUX // this process's own threads, as /proc/self/task lists and counts them
-  /** How many threads this process has, as the kernel counts them in /proc/self/task, or the system's errno. */
+  /**
+   * How many threads this process has, as the kernel counts them in /proc/self/task, or the system's errno.
+   */
   [[nodiscard]] inline std::expected<std::size_t, int> ProcessThreadCount() noexcept
   {
     struct stat folder{};

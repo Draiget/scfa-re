@@ -363,7 +363,9 @@ TEST(
   EXPECT_EQ(late, lowest);
 }
 
-/** A count, a list or a set that could not be read ends the loop with its own error, before more is given. */
+/**
+ * A count, a list or a set that could not be read ends the loop with its own error, before more is given.
+ */
 TEST(
   ThreadList,
   EachUnreadableReadingEndsTheLoopWithItsOwnError
@@ -455,7 +457,9 @@ TEST(
   }
 }
 
-/** Giving the process's set, through the same loop the setter runs: a short list first, then whole ones. */
+/**
+ * Giving the process's set, through the same loop the setter runs: a short list first, then whole ones.
+ */
 TEST(
   ThreadList,
   AShortListThenAWholeOneGivesEachThreadTheSet
@@ -487,7 +491,9 @@ TEST(
   EXPECT_EQ(givings, (std::vector<std::pair<int, std::uint64_t>>{{1, kTarget}, {2, kTarget}, {3, kTarget}}));
 }
 
-/** Thread 1 lives and refuses the set: the others are given it all the same, and the loop ends with that error. */
+/**
+ * Thread 1 lives and refuses the set: the others are given it all the same, and the loop ends with that error.
+ */
 TEST(
   ThreadList,
   ALiveThreadThatRefusesTheSetEndsTheLoopAfterTheOthersHaveIt
@@ -527,7 +533,9 @@ TEST(
   EXPECT_EQ(have[3], kTarget);
 }
 
-/** Thread 3 is gone between the list and the giving: ESRCH needs nothing, and the whole next list completes it. */
+/**
+ * Thread 3 is gone between the list and the giving: ESRCH needs nothing, and the whole next list completes it.
+ */
 TEST(
   ThreadList,
   AGoneThreadNeedsNothingAndTheAssignmentCompletes
@@ -743,7 +751,9 @@ TEST(
   );
 }
 
-/** The owner's count and one reading of this process: the count can be read, and the reading sees this thread. */
+/**
+ * The owner's count and one reading of this process: the count can be read, and the reading sees this thread.
+ */
 TEST(
   ThreadList,
   TheProcessThreadListsSeeThisThread
@@ -758,7 +768,9 @@ TEST(
   EXPECT_NE(std::ranges::find(*listed, self), listed->end());
 }
 
-/** A reading that fails after its first entry gives the error, not the short list it had read by then. */
+/**
+ * A reading that fails after its first entry gives the error, not the short list it had read by then.
+ */
 TEST(
   ThreadList,
   AFailureAfterTheFirstEntryGivesTheErrorAndNoShortList

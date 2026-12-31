@@ -136,6 +136,16 @@ scfa format
 
 It fetches that clang-format by its digest, once, and leaves the one of your computer alone. New files are included once `git add` knows them.
 
+A comment above a declaration is a block, also when it is one line long:
+
+```cpp
+/**
+ * How many threads this process has.
+ */
+```
+
+Not `/** ... */` on one line, `///` or `//`. Notes inside a function stay `//`, and a comment beside a member stays `///<`.
+
 ### Language level
 
 The code is C++23. Each system compiles it with the standard library of its own compiler, in the versions of [`tools.cmake`](cmake/settings/tools.cmake): Microsoft's on Windows, libc++ on Linux, macOS and Android, which has less of the C++23 library. Use only what all have; the jobs of the others fail otherwise.

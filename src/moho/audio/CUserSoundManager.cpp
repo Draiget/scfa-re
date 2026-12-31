@@ -646,7 +646,9 @@ namespace moho
 
   namespace
   {
-    /** The launcher's music. It outlives the UI's Lua state, which each start and end of the menu battle makes anew. */
+    /**
+     * The launcher's music. It outlives the UI's Lua state, which each start and end of the menu battle makes anew.
+     */
     struct SLauncherMusicState
     {
       std::mutex lock;
@@ -2659,7 +2661,9 @@ namespace moho
 
 namespace
 {
-  /** ScfaAudio_SetLauncherMusic: starts the music when it isn't playing, or stops it. */
+  /**
+   * ScfaAudio_SetLauncherMusic: starts the music when it isn't playing, or stops it.
+   */
   int cfunc_SetLauncherMusic(
     lua_State* const luaContext
   )
@@ -2721,7 +2725,9 @@ namespace
     return 1;
   }
 
-  /** ScfaAudio_KeepLauncherMusicOnExit: whether the next StopAllSounds leaves the music on. */
+  /**
+   * ScfaAudio_KeepLauncherMusicOnExit: whether the next StopAllSounds leaves the music on.
+   */
   int cfunc_KeepLauncherMusicOnExit(
     lua_State* const luaContext
   )

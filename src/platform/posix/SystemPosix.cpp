@@ -172,7 +172,9 @@ namespace platform::posix
       return ::sched_setaffinity(thread, sizeof(set), &set) == 0;
     }
 
-    /** The set of a thread, or the system's errno when it could not be read (`ESRCH` when it has ended). */
+    /**
+     * The set of a thread, or the system's errno when it could not be read (`ESRCH` when it has ended).
+     */
     [[nodiscard]] std::expected<cpu_set_t, int> ReadSetOfThread(
       const pid_t thread
     ) noexcept
@@ -185,7 +187,9 @@ namespace platform::posix
       return set;
     }
 
-    /** Gives a thread a set, or the system's errno when it refused it (`ESRCH` when it has ended). */
+    /**
+     * Gives a thread a set, or the system's errno when it refused it (`ESRCH` when it has ended).
+     */
     [[nodiscard]] std::expected<void, int> GiveSetToThread(
       const pid_t thread,
       const cpu_set_t& set
@@ -197,7 +201,9 @@ namespace platform::posix
       return {};
     }
 
-    /// Rounds of giving the process's set to every thread in one SetProcessCpuMask call, all rounds together.
+    /**
+     * Rounds of giving the process's set to every thread in one SetProcessCpuMask call, all rounds together.
+     */
     constexpr std::size_t kThreadAssignmentRounds = 1000;
 
     /**
