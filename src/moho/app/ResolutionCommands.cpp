@@ -160,7 +160,6 @@ namespace
   bool sWindowBeforeFullscreen = false;
   bool sMaximizedBeforeFullscreen = false;
 
-
   /**
    * Set while the game takes its full screen up again (the toggle, another display) and nobody names a mode anew.
    */
