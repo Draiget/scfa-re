@@ -2810,6 +2810,7 @@ Strings = {
     ['The map %s was made as %s, and the game still has no %s.'] = '地圖 %s 已產生為 %s，但遊戲中仍沒有 %s。',
     ['The map %s was downloaded as %s, and the game still has no %s.'] = '地圖 %s 已下載為 %s，但遊戲中仍沒有 %s。',
     ['FAF cancelled the match before this game was ready (a player didn\'t get into it in time).'] = 'FAF 在本遊戲準備好之前取消了對戰（有玩家未及時進入）。',
+    ['FAF cancelled the match: not every player got into it.'] = 'FAF 取消了對戰：並非所有玩家都進入了對戰。',
     ['the game\'s launcher link: %s'] = '遊戲與啟動器的連線：%s',
     ['the UI couldn\'t take the lobby'] = '介面無法開啟大廳',
     ['FAF\'s lobby didn\'t start'] = 'FAF 大廳未能啟動',

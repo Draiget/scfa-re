@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-31 · up to [`c2d8f29`](https://github.com/Draiget/scfa-re/commit/c2d8f29bb40935de20fa5ab5ef57eb5ef70e5e79) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-31 · up to [`579f152`](https://github.com/Draiget/scfa-re/commit/579f1529a72a5fd9736ec01057a5c1d8a2ec242c) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 71 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 63 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 105
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 71 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 63 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 107
 
 ## Speed
 
@@ -151,6 +151,7 @@ On master, in no release yet. Last change 2026-12-31 · up to [`c2d8f29`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After a game on a server you can create or join the next one, or play a skirmish, at once. Before, the launcher waited up to a minute for the server that was gone. [#1372](https://github.com/Draiget/scfa-re/pull/1372) <a href="https://github.com/Draiget/scfa-re/commit/b88007ee4" title="Commit b88007e"><img src="badges/commit.svg" alt="commit b88007e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The lobby's sim-speed forecast tries again by itself when the PC could not start it, instead of showing a question mark. <a href="https://github.com/Draiget/scfa-re/commit/d26e4eb0f" title="Commit d26e4eb"><img src="badges/commit.svg" alt="commit d26e4eb" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The sim-speed forecast in FAF's lobby screen updates right after the host adds or removes an AI. <a href="https://github.com/Draiget/scfa-re/commit/700c63e3f" title="Commit 700c63e"><img src="badges/commit.svg" alt="commit 700c63e" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> When FAF cancels a matchmaker match because a player didn't get in, the game returns to the launcher and says so, instead of staying on the connection screen with everyone disconnected. <a href="https://github.com/Draiget/scfa-re/commit/579f1529a" title="Commit 579f152"><img src="badges/commit.svg" alt="commit 579f152" height="14" align="absmiddle"></a>
 
 ## Replays
 
@@ -244,6 +245,7 @@ On master, in no release yet. Last change 2026-12-31 · up to [`c2d8f29`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, the download now has the pictures of the Remastered UI look, so the option changes the interface. [#898](https://github.com/Draiget/scfa-re/pull/898) <a href="https://github.com/Draiget/scfa-re/commit/139e31e23" title="Commit 139e31e"><img src="badges/commit.svg" alt="commit 139e31e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Jumping back in a replay and rejoining a game work from a folder with letters of any language, too. [#1087](https://github.com/Draiget/scfa-re/pull/1087) <a href="https://github.com/Draiget/scfa-re/commit/a56fc9839" title="Commit a56fc98"><img src="badges/commit.svg" alt="commit a56fc98" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux and macOS the game ends with a crash report when its memory is damaged, instead of standing still for ever. <a href="https://github.com/Draiget/scfa-re/commit/0ae2feea3" title="Commit 0ae2fee"><img src="badges/commit.svg" alt="commit 0ae2fee" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On macOS and Android the game writes a crash report for some crashes that ended it without a word. <a href="https://github.com/Draiget/scfa-re/commit/652af459d" title="Commit 652af45"><img src="badges/commit.svg" alt="commit 652af45" height="14" align="absmiddle"></a>
 
 ## Lua API and mods
 

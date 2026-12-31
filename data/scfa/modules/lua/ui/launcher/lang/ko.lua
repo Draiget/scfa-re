@@ -2811,6 +2811,7 @@ Strings = {
     ['The map %s was made as %s, and the game still has no %s.'] = '맵 %s이(가) %s(으)로 생성되었지만 게임에 아직 %s이(가) 없습니다.',
     ['The map %s was downloaded as %s, and the game still has no %s.'] = '맵 %s이(가) %s(으)로 다운로드되었지만 게임에 아직 %s이(가) 없습니다.',
     ['FAF cancelled the match before this game was ready (a player didn\'t get into it in time).'] = '이 게임이 준비되기 전에 FAF가 매치를 취소했습니다(제시간에 들어오지 못한 플레이어가 있음).',
+    ['FAF cancelled the match: not every player got into it.'] = 'FAF가 매치를 취소했습니다: 일부 플레이어가 들어오지 못했습니다.',
     ['the game\'s launcher link: %s'] = '게임과 런처의 연결: %s',
     ['the UI couldn\'t take the lobby'] = '인터페이스가 로비를 열지 못했습니다',
     ['FAF\'s lobby didn\'t start'] = 'FAF 로비가 시작되지 않았습니다',

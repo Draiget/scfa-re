@@ -2822,6 +2822,7 @@ Strings = {
     ['The map %s was made as %s, and the game still has no %s.'] = 'Die Karte %s wurde als %s erstellt, aber dem Spiel fehlt weiterhin %s.',
     ['The map %s was downloaded as %s, and the game still has no %s.'] = 'Die Karte %s wurde als %s heruntergeladen, aber dem Spiel fehlt weiterhin %s.',
     ['FAF cancelled the match before this game was ready (a player didn\'t get into it in time).'] = 'FAF hat das Spiel abgebrochen, bevor es hier bereit war (ein Spieler kam nicht rechtzeitig hinein).',
+    ['FAF cancelled the match: not every player got into it.'] = 'FAF hat das Match abgebrochen: Nicht alle Spieler sind hineingekommen.',
     ['the game\'s launcher link: %s'] = 'Verbindung des Spiels zum Launcher: %s',
     ['the UI couldn\'t take the lobby'] = 'die Oberfläche konnte die Lobby nicht öffnen',
     ['FAF\'s lobby didn\'t start'] = 'die FAF-Lobby ist nicht gestartet',
