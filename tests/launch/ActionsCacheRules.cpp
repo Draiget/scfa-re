@@ -812,13 +812,15 @@ namespace
   }
 
   /**
-   * The build files of the tools, which the other rules do not read.
+   * The build files of the tools and the lists of the engine's sources, which the other rules do not read.
    */
-  const Texts& BuildFilesOfTools()
+  const Texts& OtherBuildFiles()
   {
     static const Texts texts = [] {
       Texts all;
-      Read(all, "tools", std::regex(R"re((.*/)?CMakeLists\.txt|.*\.cmake)re"));
+      for (const char* const part : {"tools", "src"}) {
+        Read(all, part, std::regex(R"re((.*/)?CMakeLists\.txt|.*\.cmake)re"));
+      }
       return all;
     }();
     return texts;
@@ -828,8 +830,9 @@ namespace
    * Some workflows build a few programs and name the files that start them. A test that includes one more file then
    * still passes, and a change of that file starts nothing (issue #1438).
    *
-   * The programs' files come from the CMake files, and what they include from the sources themselves. What a program
-   * links besides is not followed. macos-vulkan.yml is not here: other checks run the same tests for each change.
+   * The programs' files come from the CMake files, and what they include from the sources themselves. Of what a program
+   * links besides, only the engine's parts are followed (cmake/ScfaEngineParts.cmake).
+   * macos-vulkan.yml is not here: other checks run the same tests for each change.
    */
   Breaches CompiledAndNotNamed(
     const Texts& checkout
@@ -843,13 +846,18 @@ namespace
     constexpr const char* kOnlyBuilt = "scfa_difffuzz";
     Variables variables;
     std::map<std::string, std::vector<std::pair<std::string, std::string>>> programs;
+    std::vector<Command> engineParts;
     Texts buildFiles = checkout;
-    buildFiles.insert(BuildFilesOfTools().begin(), BuildFilesOfTools().end());
+    buildFiles.insert(OtherBuildFiles().begin(), OtherBuildFiles().end());
     for (const auto& [file, text] : buildFiles) {
       if (!file.ends_with("CMakeLists.txt") && !file.ends_with(".cmake")) {
         continue;
       }
       for (const Command& command : ReadCMake(file, text)) {
+        if (command.name == "scfa_engine_parts") {
+          engineParts.push_back(command);
+          continue;
+        }
         const bool program = command.name == "add_executable" || command.name == "target_sources";
         const bool list = command.name == "list" && command.At(0) == "APPEND";
         if (!program && !list && command.name != "set" && command.name != "foreach") {
@@ -861,14 +869,40 @@ namespace
         }
       }
     }
+    for (const Command& command : engineParts) {
+      bool folder = false;
+      for (std::size_t at = 1; at < command.words.size(); ++at) {
+        const std::string word = command.At(at);
+        if (word == "FOLDERS" || word == "FILES") {
+          folder = word == "FOLDERS";
+          continue;
+        }
+        for (const auto& [file, engine] : variables["SCFA_ENGINE_SOURCES"]) {
+          if (folder ? engine.starts_with(word + "/") : engine == word) {
+            programs[command.At(0)].emplace_back(file, engine);
+          }
+        }
+      }
+    }
     static const std::regex source(R"re(.*\.(cpp|cc|c|mm|m))re");
-    static const std::regex target(R"re(--target ([^\n|&]+))re");
+    static const std::regex target(R"re(--target ([^\n|&)]+))re");
+    static const std::regex check(R"re(scfa(\.cmd)? check ([\w-]+))re"); // which has the targets in a file of its own
     Breaches breaches;
-    for (const char* const name : {"net-compat.yml", "release-checks.yml", "windows-commands.yml"}) {
+    for (const char* const name :
+         {"graphics-tests.yml", "net-compat.yml", "release-checks.yml", "windows-commands.yml"}) {
       const std::string workflow = std::string(".github/workflows/") + name;
       const std::string& text = checkout.at(workflow);
+      std::string steps = text;
+      for (std::sregex_iterator it(text.begin(), text.end(), check), end; it != end; ++it) {
+        if (
+          const auto found = buildFiles.find("cmake/launch/checks/" + (*it)[2].str() + ".cmake");
+          found != buildFiles.end()
+        ) {
+          steps += found->second;
+        }
+      }
       std::set<std::string> built;
-      for (std::sregex_iterator it(text.begin(), text.end(), target), end; it != end; ++it) {
+      for (std::sregex_iterator it(steps.begin(), steps.end(), target), end; it != end; ++it) {
         std::istringstream words((*it)[1].str());
         std::copy(std::istream_iterator<std::string>(words), {}, std::inserter(built, built.end()));
       }
@@ -1160,6 +1194,7 @@ TEST(
 )
 {
   constexpr const char* kWindows = ".github/workflows/windows-commands.yml";
+  constexpr const char* kGraphics = ".github/workflows/graphics-tests.yml";
   constexpr const char* kAhead = "src/scfa/gal/backends/d3d12/ShowAhead.h";
   constexpr const char* kTests = "tests/CMakeLists.txt";
   const std::string line = std::string("      - \"") + kAhead + "\"\n";
@@ -1187,6 +1222,19 @@ TEST(
   expect(
     Planted(Checkout(), kTests, "render/BlockCoverTests.cpp", "render/BlockCoverTests.cpp render/LightLayerTests.cpp"),
     "leaves out tests/render/LightLayerTests.cpp of scfa_draw_thread_tests"
+  );
+  // A part of the engine, by its folder and by its name.
+  ExpectFound(
+    CompiledAndNotNamed,
+    Planted(Checkout(), kGraphics, "      - \"src/scfa/gal/**\"\n", ""),
+    kGraphics,
+    "leaves out src/scfa/gal/D3DErrorToString.cpp of scfa_gal_tests"
+  );
+  ExpectFound(
+    CompiledAndNotNamed,
+    Planted(Checkout(), kGraphics, "      - \"src/scfa/view/ScreenSpaces.*\"\n", ""),
+    kGraphics,
+    "leaves out src/scfa/view/ScreenSpaces.cpp of scfa_gal_tests"
   );
   // What it can no longer read is no silent success.
   expect(
