@@ -322,6 +322,9 @@ void moho::CUIMapPreview::TakeSharpPicture()
   if (state == State::Waiting) {
     return;
   }
+  if (const CD3DDevice* const device = D3D_GetDevice(); device == nullptr || !device->TakesTextures()) {
+    return; // the picture waits until the device is back
+  }
   const std::shared_ptr<mappicture::Order> order = std::move(mOrder);
   mSharp = state == State::Ready ? MakeSheet(order->pixels, order->side) : nullptr;
   if (mSharp) {

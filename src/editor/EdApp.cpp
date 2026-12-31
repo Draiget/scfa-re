@@ -17539,6 +17539,9 @@ namespace scfa::editor
       if (context->GetHeadCount() <= static_cast<int>(kPanelHead) || ::IsIconic(HandleOf(mGame.supcomFrame)) != FALSE) {
         return;
       }
+      if (moho::D3D_GetDevice()->RebindFailed()) {
+        return; // no window has a picture to draw into until CD3DDevice::Paint has got the device back
+      }
       // The panels' head, drawn now and presented with the game's head at the game's next paint
       // (CD3DDevice::Paint presents every head).
       const scfa::gal::Head& head = context->GetHead(kPanelHead);
