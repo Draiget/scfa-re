@@ -75,6 +75,32 @@ TEST(
 }
 
 /**
+ * The check that failed stays too, with what it found, between the lines that the test printed.
+ */
+TEST(
+  Failures,
+  OfALongTestKeepTheCheckThatFailed
+)
+{
+  const auto drawn = [](const int from, const int to) {
+    std::string text;
+    for (int number = from; number <= to; ++number) {
+      text += std::to_string(number) + " buckets: 100 pixels drawn, 0 differ\n";
+    }
+    return text;
+  };
+  const std::string check =
+    R"(tests\particles\MergeTests.cpp(168): error: Expected: (largest) < (1.0F / 1024.0F), actual: 0.25 vs 0.0009765625)";
+  EXPECT_EQ(
+    Failures("long-test.txt"),
+    "FAILED: test merge (Failed)\n[ RUN      ] Merge.SamePicture\n" + drawn(1, 34) + "(16 lines left out)\n" + check +
+      "\nGoogle Test trace:\ntests\\particles\\MergeTests.cpp(254): soft particles\n" + drawn(51, 55) +
+      "(23 lines left out)\n" + drawn(79, 90) +
+      "[  FAILED  ] Merge.SamePicture (4535 ms)\n[  FAILED  ] 1 test, listed below:\n[  FAILED  ] Merge.SamePicture\n"
+  );
+}
+
+/**
  * Of a program with a failed test only that one, of a crash the test it came in, and everything of a program that
  * failed though its tests passed: there a sanitizer has spoken. A skipped test did not fail.
  */
