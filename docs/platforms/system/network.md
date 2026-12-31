@@ -39,7 +39,7 @@ A request to a web server.
 | **Right** | the same request, over TLS where the program has it. The headless program and the server have none on Linux. |
 | **Use** | platform::http. |
 | **Never** | a wait for an answer on the thread of the frame or of the simulation. |
-| **Test** | [`ResumableDownload.AConnectionThatBreaksOffGoesOnFromWhereItStopped`](../../../tests/online/ResumableDownloadTests.cpp). GitHub runs it on Linux x64, Windows x64 |
+| **Test** | [`ResumableDownload.AConnectionThatBreaksOffGoesOnFromWhereItStopped`](../../../tests/online/ResumableDownloadTests.cpp). GitHub runs it on Linux x64, Windows x64, macOS ARM64 |
 
 ## Gaps
 

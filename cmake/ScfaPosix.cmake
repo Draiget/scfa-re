@@ -266,6 +266,8 @@ target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/NetPos
 if(SCFA_PLATFORM_ANDROID)
   target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Backtrace.cpp")
 endif()
+# The signals of a crash, which the diagnostics below and the replay runner take.
+target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/FatalSignals.cpp")
 # The crash diagnostics' headers on POSIX (plan WPL.5).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/scfa/core/diagnostics/posix/DiagnosticsPosix.cpp")
 # moho/misc/WinPlatform.cpp's platform services (call stacks, error text, message boxes) and
@@ -1119,8 +1121,12 @@ _scfa_linux_portable_test(scfa_adapter_pick_tests adapter_pick tests/gal/Adapter
 _scfa_linux_portable_test(scfa_command_line_words_tests command_line_words tests/startup/CommandLineWordsTests.cpp)
 _scfa_linux_portable_test(scfa_queue_reorder_tests queue_reorder tests/sim/QueueReorderPlanTests.cpp
   src/moho/ui/QueueReorderPlan.cpp)
+# Which engineers go along when a factory's waypoint is dragged.
+_scfa_linux_portable_test(scfa_waypoint_followers_tests waypoint_followers tests/ui/WaypointFollowersTests.cpp
+  src/moho/ui/WaypointFollowers.cpp)
 set_target_properties(scfa_command_line_words_tests PROPERTIES FOLDER "Tests/Startup")
 set_target_properties(scfa_queue_reorder_tests PROPERTIES FOLDER "Tests/Sim")
+set_target_properties(scfa_waypoint_followers_tests PROPERTIES FOLDER "Tests/UI")
 # The share of the window the 3D picture is drawn at.
 _scfa_linux_portable_test(scfa_render_share_tests render_share tests/renderscale/RenderShareTests.cpp)
 set_target_properties(scfa_render_share_tests PROPERTIES FOLDER "Tests/Render")

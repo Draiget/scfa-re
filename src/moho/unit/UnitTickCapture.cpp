@@ -129,10 +129,15 @@ namespace moho
       if (formation->mCommandType == EUnitCommandType::UNITCOMMAND_Guard) {
         leader = unit.GuardedUnitRef.GetObjectPtr();
       } else {
-        if (!group->mLeader.HasValue()) {
+        // An air group over a ground group follows that one's leader, and has one of its own all the same.
+        SOffsetInfo& followed = formation->GetFollowedGroup(formation->GetLayer(self), *group);
+        if (!group->mLeader.HasValue() || !followed.mLeader.HasValue()) {
           return EUnitTickSerial::FormationLeader; // the group elects one, and keeps it
         }
-        leader = group->GetLeader();
+        if (const Unit* const own = group->GetLeader(); own != nullptr) {
+          reads.AddSeen(*own); // once it is gone, the ordinary tick elects another
+        }
+        leader = followed.GetLeader();
       }
 
       if (leader != nullptr) {

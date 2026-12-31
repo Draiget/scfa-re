@@ -199,6 +199,9 @@ namespace scfa::gal::recording
     std::string technique;                                            // the one that is drawing
     std::function<bool(std::uint32_t)> allowVertexBuffer;             // called with the requested vertex count
     std::function<void(std::uint32_t)> beforeVertexFormat;            // called with the format's code
+    std::function<void(DeviceContext&)> onReset;                      // without it a reset throws
+    std::function<void()> onPresent;
+    int cooperativeLevel = 0; // 0 fine, 1 wants a reset, 2 lost
     std::uint32_t verifiedPaths = 0U;
     std::uint32_t features = 0U; // of the kGpuFeature... bits
     bool samplesBoundDepth = false;
@@ -365,10 +368,13 @@ namespace scfa::gal::recording
       NotRecorded();
     }
     void Reset(
-      DeviceContext*
+      DeviceContext* const context
     ) override
     {
-      NotRecorded();
+      if (!onReset) {
+        NotRecorded();
+      }
+      onReset(*context);
     }
     void Reset() override
     {
@@ -376,11 +382,16 @@ namespace scfa::gal::recording
     }
     int TestCooperativeLevel() override
     {
-      return 0;
+      return cooperativeLevel;
     }
     void BeginScene() override {}
     void EndScene() override {}
-    void Present() override {}
+    void Present() override
+    {
+      if (onPresent) {
+        onPresent();
+      }
+    }
     void SetCursor(
       const CursorContext*
     ) override

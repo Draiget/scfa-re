@@ -152,10 +152,10 @@ namespace
       assert(Seat({weak, ai, strong, unrated}) == 'weak ai strong unrated - -')
       assert(click() == 'strong weak unrated ai - -')
       assert(GetPreference('scfa_lobby_rating_order') == 'desc' and RowAt(1).slot == 3)
-      RowAt(1).over = true
+      room.pointedSlot = 3
       weak.PL = 2500
       assert(Shown() == 'strong weak unrated ai - -')
-      RowAt(1).over = false
+      room.pointedSlot = nil
       assert(Shown() == 'weak strong unrated ai - -')
       assert(click() == 'strong weak unrated ai - -')
       assert(GetPreference('scfa_lobby_rating_order') == 'asc')

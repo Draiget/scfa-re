@@ -505,6 +505,8 @@ set(SCFA_ENGINE_SOURCES
   moho/app/WRefEditDialog.cpp
   moho/sim/UserCommandIssue.cpp
   moho/ui/UserQueueReorder.cpp
+  moho/ui/UserWaypointFollowers.cpp
+  moho/ui/WaypointFollowers.cpp
   moho/ui/QueueReorderPlan.cpp
   moho/sim/PlannedFactoryProxy.cpp
   moho/render/CDebugCanvasRender.cpp
@@ -1137,6 +1139,10 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/CMauiMovie.cpp
   moho/ui/CMauiText.cpp
   moho/ui/CUIMapPreview.cpp
+  moho/render/mappicture/MapPainter.cpp
+  moho/render/mappicture/MapPictureFile.cpp
+  moho/render/mappicture/MapPictureSharpen.cpp
+  moho/render/mappicture/MapPictureWork.cpp
   moho/ui/CLuaWldUIProvider.cpp
   moho/ui/UiKeyMapping.cpp
   moho/ui/CMauiEventMapper.cpp
