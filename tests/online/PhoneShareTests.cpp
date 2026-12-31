@@ -7,6 +7,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -149,6 +150,24 @@ namespace
     )
     {
       return mSocket != net::kInvalidSocket && net::SendAll(mSocket, request.data(), request.size());
+    }
+
+    /**
+     * Takes `size` bytes of what comes and drops them.
+     */
+    bool Take(
+      std::size_t size
+    )
+    {
+      std::vector<char> bytes(64u << 10);
+      while (size > 0) {
+        const auto got = ::recv(mSocket, bytes.data(), static_cast<int>(std::min(size, bytes.size())), 0);
+        if (got <= 0) {
+          return false;
+        }
+        size -= static_cast<std::size_t>(got);
+      }
+      return true;
     }
 
     /**
@@ -2039,9 +2058,11 @@ TEST_F(
   const std::string session = Session();
   const std::string post = " HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n";
   {
-    // The other phone has begun and reads nothing yet, so the app stays on its way.
+    // The other phone takes the first pieces and then stops, so the app stays on its way. The share counts whole pieces
+    // of 1 MB: with nothing read, the first one ends only where the system's buffers hold so much.
     Connection other(port, "127.0.0.2");
     ASSERT_TRUE(other.Send(GetRequest("/apk?pin=123456")));
+    ASSERT_TRUE(other.Take(2u << 20));
     for (int i = 0; i < 200 && share.State().apkSent == 0; ++i) {
       std::this_thread::sleep_for(std::chrono::milliseconds(50));
     }
