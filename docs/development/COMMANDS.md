@@ -499,7 +499,7 @@ Each rule prints what breaks without it. `ScriptRules.TheGuidesNameEachRule` fai
 | `Failures.OfABuildAreWhatTheCompilerSaid`, `Failures.OfTestsAreTheOutputOfThoseThatFailed`, `Failures.NameEveryWayInWhichAProgramEnds` | the short output holds what failed: each program that failed, crashed or ran too long, however ctest writes it |
 | `ReplayTool.AKnownDesyncHidesNoOther` | a recorded game with a known desync passes only while it differs at the known beat; another desync of the same game fails the check |
 | `Failures.OfALongFailureKeepTheError` | the line with the error stays in the short output, also when a program says more than the output shows |
-| `ReplayTool.AKnownDesyncHidesNoOther` | a recorded game with a known desync passes only while it differs at the known beat; another desync of the same game fails the check |
+| `Failures.OfALongTestKeepTheCheckThatFailed` | a failed test that prints a lot keeps the check that failed, with what it found, in the short output, also when that stands in the middle |
 | `LogRules.NoMessageIsForTheDebuggerAlone` | what the engine has to say goes through its log: a message for an attached debugger alone is in no player's log |
 | `SkipRules.TheGamesEffectFilesAreNeverMissedInSilence` | a test that needs the game's effect files is skipped without them and never passed, and the Linux workflow has the files |
 | `UploadRules.EachUploadSaysWhomItIsFor`, `ARedJobKeepsWhatItKnew` | GitHub [keeps](#what-a-red-check-keeps) what somebody reads, for as long as they need it, and a job that fails leaves more than its log |
