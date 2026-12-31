@@ -50,6 +50,7 @@ namespace moho
   int ren_AtmosphereSunTiles = 1;
   int ren_AtmosphereLean = 1;
   int ren_AtmosphereSkipEmpty = 1;
+  int ren_AtmosphereRowPad = 5;
   float ren_AtmosphereDrift = 0.5f;
   float ren_AtmosphereLightGlow = 1.0f;
   float ren_AtmosphereHaze = 0.003f;
@@ -160,6 +161,13 @@ namespace moho
       "ren_Atmosphere: 1 (the default) draws nothing where the camera is too high for fog and haze to show; 0 works "
       "them out all the same. The picture is the same.",
       &ren_AtmosphereSkipEmpty
+    );
+    TConVar<int> gTConVar_ren_AtmosphereRowPad(
+      "ren_AtmosphereRowPad",
+      "ren_Atmosphere: the samples left free after each row of the fog's half-size buffer (5 the default). In a view "
+      "3840 pixels across, full rows start where the card reads several rows from the same part of its memory, one "
+      "after the other; 0 for full rows, as before. The picture is the same.",
+      &ren_AtmosphereRowPad
     );
     TConVar<float> gTConVar_ren_AtmosphereDrift(
       "ren_AtmosphereDrift",
@@ -556,7 +564,9 @@ namespace moho
 
     const auto samplesAcross = static_cast<std::uint32_t>(width + 1) / 2U;
     const auto samplesDown = static_cast<std::uint32_t>(height + 1) / 2U;
-    const std::uint32_t needed = samplesAcross * samplesDown;
+    const std::uint32_t rowSamples =
+      samplesAcross + static_cast<std::uint32_t>(std::clamp(ren_AtmosphereRowPad, 0, 256));
+    const std::uint32_t needed = rowSamples * samplesDown;
     const bool useVolume = ren_AtmosphereVolume > 0 && mFroxels != nullptr && mFroxelSum != nullptr &&
       mFroxelApply != nullptr && mVolume != nullptr && mVolumeSum != nullptr;
     // Automatic: a GTX 1060 unpacks 0.07 ms longer than it saves in reads.
@@ -608,8 +618,7 @@ namespace moho
     constants.viewRect[3] = static_cast<float>(height);
     constants.bufferSize[0] = static_cast<float>(samplesAcross);
     constants.bufferSize[1] = static_cast<float>(samplesDown);
-    constants.bufferSize[2] = 1.0f / static_cast<float>(samplesAcross);
-    constants.bufferSize[3] = 1.0f / static_cast<float>(samplesDown);
+    constants.bufferSize[2] = static_cast<float>(rowSamples);
     constants.eye[0] = camera.inverseView.r[3].x;
     constants.eye[1] = camera.inverseView.r[3].y;
     constants.eye[2] = camera.inverseView.r[3].z;

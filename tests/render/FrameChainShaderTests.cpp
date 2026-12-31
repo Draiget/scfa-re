@@ -1005,6 +1005,7 @@ namespace
   {
     static constexpr int kAcross = (kWidth + 1) / 2;
     static constexpr int kDown = (kHeight + 1) / 2;
+    static constexpr std::size_t kRow = 22U; // the constant with the samples from one row to the next
     ComPtr<ID3D11ShaderResourceView> depthRead;
     Buffer field;
     Buffer sun;
@@ -1036,7 +1037,7 @@ namespace
       std::vector<float>& c = bindings.constants;
       Append(c, camera.inverse);
       Append(c, {kLeft, kTop, kWidth, kHeight});
-      Append(c, {kAcross, kDown, 1.0f / kAcross, 1.0f / kDown});
+      Append(c, {kAcross, kDown, kAcross, 0.0f});
       Append(c, {kEye[0], kEye[1], kEye[2], 600.0f});
       Append(c, {0.5f, 0.6f, 0.62f, 1.5f});
       Append(c, {sunlight.r, sunlight.g, sunlight.b, sunlight.a});
@@ -1060,7 +1061,8 @@ namespace
       const int each
     ) const
     {
-      const Buffer terms = TheGpu().MakeBuffer(stride, static_cast<std::size_t>(kAcross * kDown * each));
+      const int row = static_cast<int>(bindings.constants[kRow]);
+      const Buffer terms = TheGpu().MakeBuffer(stride, static_cast<std::size_t>(row * kDown * each));
       Bindings march = bindings;
       march.reads[1] = field.read.Get();
       march.reads[2] = sun.read.Get();
@@ -1125,7 +1127,41 @@ namespace
   }
 } // namespace
 
-// Fog and haze from the packed samples are those from the wide ones, to well under a step of an 8-bit picture.
+/**
+ * ren_AtmosphereRowPad: samples left free after each row change nothing in any of the ways the fog is blended.
+ */
+TEST(
+  FrameChainShaderTests,
+  FogRowsWithRoomAfterThemAreTheSameFog
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const FogScene full;
+  FogScene roomy;
+  roomy.bindings.constants[FogScene::kRow] += 5.0f;
+  constexpr int kEvenLeft = kLeft & ~1;
+  constexpr int kEvenTop = kTop & ~1;
+  for (const auto& [compute, pixel, stride, each] :
+       {std::tuple{"AtmosphereCS", "AtmosphereCompositePS", 16U, 2},
+        std::tuple{"AtmosphereCS", "AtmosphereCompositeInQuadsPS", 16U, 2},
+        std::tuple{"AtmospherePackedCS", "AtmosphereCompositePackedPS", 12U, 1},
+        std::tuple{"AtmospherePackedCS", "AtmosphereCompositePackedInQuadsPS", 12U, 1},
+        std::tuple{"AtmospherePackedLeanCS", "AtmosphereCompositePackedByRowsPS", 12U, 1}}) {
+    const std::vector<Colour> want = full.Blended(full.Terms(compute, stride, each), pixel, kEvenLeft, kEvenTop);
+    const std::vector<Colour> got = roomy.Blended(roomy.Terms(compute, stride, each), pixel, kEvenLeft, kEvenTop);
+    ASSERT_EQ(want.size(), got.size()) << pixel;
+    int foggy = 0;
+    for (std::size_t i = 0; i < want.size(); ++i) {
+      ASSERT_EQ(Difference(want[i], got[i]), 0.0f) << pixel << ", pixel " << i;
+      foggy += want[i].a > 0.05f ? 1 : 0;
+    }
+    EXPECT_GT(foggy, kWidth * kHeight / 4) << pixel;
+  }
+}
+
+/**
+ * Fog and haze from the packed samples are those from the wide ones, to well under a step of an 8-bit picture.
+ */
 TEST(
   FrameChainShaderTests,
   PackedFogIsTheSameFog

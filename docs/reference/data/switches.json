@@ -5196,6 +5196,19 @@
   },
   {
    "names": [
+    "ren_AtmosphereRowPad"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "5",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Atmosphere`: the samples left free after each row of the fog's half-size buffer, 0 to 256. At 3840 pixels across, full rows start where the card reads several rows from the same part of its memory, one after the other. 0: full rows. The picture is the same",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
     "ren_AtmosphereDrift"
    ],
    "kind": "console variable",
