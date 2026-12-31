@@ -3133,6 +3133,7 @@ namespace gc_update
       {
         const std::lock_guard lock(mMutex);
         mStarted = started;
+        mYield = moho::lua_GcBetweenYields;
         mState = EState::Runs;
         ReleaseWithoutThread();
       }
@@ -3178,12 +3179,13 @@ namespace gc_update
      * `lua_GcBetweenYields`, asked before each piece. The sim's thread wakes this one inside its step, and on a full
      * machine the system gives the woken one the processor at once: the step then waits for a whole piece of work.
      */
-    void ChooseClaim() noexcept
+    void ChooseClaim(
+      [[maybe_unused]] const bool yields
+    ) noexcept
     {
 #if SCFA_PLATFORM_LINUX // system/threads-and-programs#urgency-of-a-thread
       // SCHED_BATCH: its share stays equal, only the claim at a wake goes.
       using platform::posix::ThreadWork;
-      const bool yields = moho::lua_GcBetweenYields;
       if (yields != mYields && platform::posix::SetThreadWork(yields ? ThreadWork::Loader : ThreadWork::Sim)) {
         mYields = yields;
       }
@@ -3212,8 +3214,9 @@ namespace gc_update
         mBusy = true;
         const bool release = HasMemoryToRelease();
         const bool sweep = !release && std::exchange(mSweep, false);
+        const bool yields = mYield;
         lock.unlock();
-        ChooseClaim();
+        ChooseClaim(yields);
         if (release) {
           ReleasePiece();
         } else if (sweep) {
@@ -3237,11 +3240,15 @@ namespace gc_update
     std::atomic<bool> mHurry{false}; // a collection waits
     bool mBusy = false;              // with a piece
     bool mStarted = false;
-    bool mSweep = false;  // to be done, before anything else
-    bool mYields = false; // the thread's own: what `ChooseClaim` last asked for
-    int mMissed = 0;      // collections in a row that found the work undone
+    bool mSweep = false; // to be done, before anything else
+    bool mYield = false; // `lua_GcBetweenYields` as the sim's thread last saw it
+    int mMissed = 0;     // collections in a row that found the work undone
     EState mState = EState::Runs;
     std::thread mThread;
+    /**
+     * The thread's own: what `ChooseClaim` last asked for.
+     */
+    [[maybe_unused]] bool mYields = false;
   };
   [[clang::no_destroy]] Background sBackground;
 
