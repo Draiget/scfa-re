@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "0ff0704d00af1403928160e5339d1a0e821866f0",
+  "commit": "09c32a86667982daef6f38e7b05b4feb08558252",
   "areas": [
     {
       "name": "Speed",
@@ -953,6 +953,16 @@
           "commits": [
             "c296341bc"
           ]
+        },
+        {
+          "type": "new",
+          "text": "The touch controls have a new layout with a command wheel: tap the selection card for the orders, and drag from a selected unit to draw a route.",
+          "commits": [
+            "09c32a866"
+          ],
+          "pulls": [
+            1389
+          ]
         }
       ]
     },
@@ -1347,6 +1357,16 @@
           "commits": [
             "473f88b0f"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Movement Dust adds spray in the shallows and fills missing hovercraft wakes.",
+          "commits": [
+            "26b81516b"
+          ],
+          "pulls": [
+            1409
+          ]
         }
       ]
     },
@@ -1660,6 +1680,13 @@
           ],
           "pulls": [
             721
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a Mac, a connection that the other side closes at the wrong moment no longer ends the game.",
+          "commits": [
+            "825966039"
           ]
         }
       ]
