@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`f18d4ad`](https://github.com/Draiget/scfa-re/commit/f18d4adcce9ef99b512060c81e17f9feb0de0010) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`ee244be`](https://github.com/Draiget/scfa-re/commit/ee244bef95980975b48bc4d74fdd74e9d0c6738f) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 6
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 7
 
 ## Speed
 
@@ -40,5 +40,9 @@ On master, in no release yet. Last change 2027-01-01 · up to [`f18d4ad`](https:
 ## Lua API and mods
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> **2 new Lua functions** for mods and interface scripts: `ScfaAudio_KeepLauncherMusicOnExit`, `ScfaAudio_SetLauncherMusic`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).
+
+## Other changes
+
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> When the game ends because the computer has no memory left, its crash report is complete. <a href="https://github.com/Draiget/scfa-re/commit/0ac660d89" title="Commit 0ac660d"><img src="badges/commit.svg" alt="commit 0ac660d" height="14" align="absmiddle"></a>
 
 [All versions](README.md)
