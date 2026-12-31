@@ -93,7 +93,9 @@ UnitWeaponInfo::UnitWeaponInfo(
   mUIMaxRangeVisualId.assign(other.mUIMaxRangeVisualId, 0U, ~0U);
 }
 
-/** Copy-assigns one already-constructed `UnitWeaponInfo` over another. */
+/**
+ * Copy-assigns one already-constructed `UnitWeaponInfo` over another.
+ */
 UnitWeaponInfo& UnitWeaponInfo::operator=(
   const UnitWeaponInfo& other
 )
@@ -252,7 +254,9 @@ namespace
   class DeferredBlipUnlinks
   {
   public:
-    /// Takes over `list`'s heap block, if it has one; the list is left empty either way.
+    /**
+     * Takes over `list`'s heap block, if it has one; the list is left empty either way.
+     */
     void Adopt(
       BlipList& list,
       const std::uint32_t tick
@@ -266,7 +270,9 @@ namespace
       Park(list);
     }
 
-    /// `Adopt` without the flush check, for a dying unit's list.
+    /**
+     * `Adopt` without the flush check, for a dying unit's list.
+     */
     void Park(
       BlipList& list
     )
@@ -283,7 +289,9 @@ namespace
       }
     }
 
-    /// Splices every waiting node out of its chain and frees the blocks.
+    /**
+     * Splices every waiting node out of its chain and frees the blocks.
+     */
     void Flush()
     {
       if (mBlocks.empty()) {

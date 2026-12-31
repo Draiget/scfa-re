@@ -22,7 +22,9 @@ namespace
     return std::ranges::find(list, item) != list.end();
   }
 
-  /** Installs `body` as a package of that tag, with no SHA256SUMS.txt beside it. */
+  /**
+   * Installs `body` as a package of that tag, with no SHA256SUMS.txt beside it.
+   */
   void InstallLocal(
     const System& s,
     const Options& o,

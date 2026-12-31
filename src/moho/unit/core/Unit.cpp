@@ -281,7 +281,9 @@ namespace moho
       ((pushedFlags & kIgnoreStructures) != 0u && (againstFlags & kIgnoreStructures) != 0u);
   }
 
-  /** See the header declaration. */
+  /**
+   * See the header declaration.
+   */
   bool UnitCanShoveAside(
     const Unit& mover,
     const Unit& obstacle

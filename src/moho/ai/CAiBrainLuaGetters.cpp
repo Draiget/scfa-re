@@ -2261,7 +2261,9 @@ CScrLuaInitForm* moho::func_CAiBrainGetThreatsAroundPosition_LuaFuncDef()
   return &binder;
 }
 
-/** Reads `(brain, position, ring, restriction[, threatTypeName, armyIndex])` from the Lua stack. */
+/**
+ * Reads `(brain, position, ring, restriction[, threatTypeName, armyIndex])` from the Lua stack.
+ */
 int moho::cfunc_CAiBrainGetThreatsAroundPositionL(
   LuaPlus::LuaState* const state
 )
@@ -2362,7 +2364,9 @@ CScrLuaInitForm* moho::func_CAiBrainCanBuildStructureAt_LuaFuncDef()
   return &binder;
 }
 
-/** Reads `(brain, blueprintName, location)` from the Lua stack, resolves the unit blueprint by name. */
+/**
+ * Reads `(brain, blueprintName, location)` from the Lua stack, resolves the unit blueprint by name.
+ */
 int moho::cfunc_CAiBrainCanBuildStructureAtL(
   LuaPlus::LuaState* const state
 )
@@ -3034,7 +3038,9 @@ int moho::cfunc_CAiBrainFindClosestArmyWithBaseL(
   return 1;
 }
 
-/** Implements `CAiBrain:GetUnitsAroundPoint(category, position, radius[, allianceState])`. */
+/**
+ * Implements `CAiBrain:GetUnitsAroundPoint(category, position, radius[, allianceState])`.
+ */
 int moho::cfunc_CAiBrainGetUnitsAroundPointL(
   LuaPlus::LuaState* const state
 )
@@ -3159,7 +3165,9 @@ CScrLuaInitForm* moho::func_CAiBrainGetNumUnitsAroundPoint_LuaFuncDef()
   return &binder;
 }
 
-/** Implements `CAiBrain:GetNumUnitsAroundPoint(category, position, radius[, allianceState])`. */
+/**
+ * Implements `CAiBrain:GetNumUnitsAroundPoint(category, position, radius[, allianceState])`.
+ */
 int moho::cfunc_CAiBrainGetNumUnitsAroundPointL(
   LuaPlus::LuaState* const state
 )

@@ -29,7 +29,9 @@ namespace
   constexpr const char* kCollect =
     "for i = 1, 20 do held[i] = {i} held[i].x = {} end for i = 1, 5 do local t = {i} t[2] = t end collectgarbage()";
 
-  /** Registered on construction (LogTarget(true)); keeps the logged comparisons' numbers, counts the differences. */
+  /**
+   * Registered on construction (LogTarget(true)); keeps the logged comparisons' numbers, counts the differences.
+   */
   class CheckLog final : public scfa::LogTarget
   {
   public:
@@ -70,7 +72,9 @@ namespace
     ASSERT_EQ(LuaCallProtected(lua, 0, 0), 0);
   }
 
-  /** `rounds` collections of a state marked as the sim's, while another thread collects its own state all the time. */
+  /**
+   * `rounds` collections of a state marked as the sim's, while another thread collects its own state all the time.
+   */
   void CollectOnTwoThreads(
     const int rounds
   )

@@ -8,7 +8,9 @@
 #include "legacy/math/X87Math.h"
 #include "lua/LuaRuntimeTypes.h"
 
-/// Added in our engine implementation (replay keyframes), see LuaObject.cpp.
+/**
+ * Added in our engine implementation (replay keyframes), see LuaObject.cpp.
+ */
 extern "C" void lua_collectkeepingweaktables(lua_State* state);
 
 extern "C" {
@@ -741,7 +743,9 @@ namespace LuaPlus
      */
     explicit LuaState(LuaState* parentState);
 
-    /// Selects the constructor that leaves the wrapper unbound.
+    /**
+     * Selects the constructor that leaves the wrapper unbound.
+     */
     enum Unbound
     {
       UNBOUND
@@ -807,8 +811,10 @@ namespace LuaPlus
     [[nodiscard]]
     LuaObject GetGlobals();
 
-    /// Added in our engine implementation (lua_FastFactoryLookup): `globals[name][index]` read raw; null when the name
-    /// is not interned, `globals[name]` is no table or the slot is nil.
+    /**
+     * Added in our engine implementation (lua_FastFactoryLookup): `globals[name][index]` read raw; null when the name
+     * is not interned, `globals[name]` is no table or the slot is nil.
+     */
     [[nodiscard]] const TObject* RawGlobalIndexSlot(const char* name, int32_t index) const;
 
     /**

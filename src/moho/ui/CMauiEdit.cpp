@@ -2514,7 +2514,9 @@ void moho::CMauiEdit::HandleClickEvent(
   SetCaretPosition(selectionEnd);
 }
 
-/** IMauiDragger slot 1: maps the current mouse X to the nearest character index in the clipped text. */
+/**
+ * IMauiDragger slot 1: maps the current mouse X to the nearest character index in the clipped text.
+ */
 void moho::CMauiEdit::DragMove(
   const SMauiEventData* const eventData
 )

@@ -61,16 +61,26 @@ namespace moho
   public:
     virtual ~ISyncRouting() = default;
 
-    /** What sim Lua's `GetFocusArmy()` sees: a 0-based army or -1. */
+    /**
+     * What sim Lua's `GetFocusArmy()` sees: a 0-based army or -1.
+     */
     [[nodiscard]] virtual std::int32_t FocusForLua() const noexcept = 0;
-    /** A command source's `SimCallback` or Lua call starts or ends (`mCurCommandSource`). */
+    /**
+     * A command source's `SimCallback` or Lua call starts or ends (`mCurCommandSource`).
+     */
     virtual void EnterCommand(Sim& sim) = 0;
     virtual void LeaveCommand(Sim& sim) = 0;
-    /** Sim Lua's `SetFocusArmy`, which on a server moves the current view and not the sim's filter. */
+    /**
+     * Sim Lua's `SetFocusArmy`, which on a server moves the current view and not the sim's filter.
+     */
     virtual void SetFocusFromLua(std::int32_t army) = 0;
-    /** A print line from sim Lua: true if it went to a player, and stays out of the packet. */
+    /**
+     * A print line from sim Lua: true if it went to a player, and stays out of the packet.
+     */
     virtual bool Print(const fa::string& line) = 0;
-    /** The beat's `Sync` table, written and not yet emptied. */
+    /**
+     * The beat's `Sync` table, written and not yet emptied.
+     */
     virtual void OnSyncTable(Sim& sim, LuaPlus::LuaObject& syncTable, const SSyncData& packet) = 0;
   };
 
@@ -95,7 +105,9 @@ namespace moho
       (void)entity;
     }
 
-    /** An entity the walk just synced (its `Sync` has run): the beat's dirty run, or every entity on a focus change. */
+    /**
+     * An entity the walk just synced (its `Sync` has run): the beat's dirty run, or every entity on a focus change.
+     */
     virtual void OnEntitySynced(
       Entity& entity
     )
@@ -103,7 +115,9 @@ namespace moho
       (void)entity;
     }
 
-    /** The walk is done and the beat's packet holds every entity record it will carry. */
+    /**
+     * The walk is done and the beat's packet holds every entity record it will carry.
+     */
     virtual void OnSyncWalkDone(
       Sim& sim,
       const SSyncData& packet
@@ -137,9 +151,11 @@ namespace moho
 
 namespace moho
 {
-  /// Added in our engine implementation (`sim_LogfGate`): `Sim::Logf` tests whether the sync log
-  /// wants text before the variadic call, so a beat with no log open passes no arguments (same
-  /// log, same sim).
+  /**
+   * Added in our engine implementation (`sim_LogfGate`): `Sim::Logf` tests whether the sync log
+   * wants text before the variadic call, so a beat with no log open passes no arguments (same
+   * log, same sim).
+   */
   extern bool sim_LogfGate;
 
   // Keep local id aliases visible even when transitive Entity typedef visibility
@@ -209,8 +225,10 @@ namespace moho
     const char* functionName
   );
 
-  /// Added in our engine implementation: the most build orders one script call may give. A million take hundreds of
-  /// megabytes, a few million end a 32-bit game, and a script's infinite count is over two billion.
+  /**
+   * Added in our engine implementation: the most build orders one script call may give. A million take hundreds of
+   * megabytes, a few million end a 32-bit game, and a script's infinite count is over two billion.
+   */
   inline constexpr int kMaxBuildOrdersPerCall = 1'000'000;
 
   /**
@@ -765,8 +783,10 @@ namespace moho
 
     void AdvanceBeat(int) override;
 
-    /// Added in our engine implementation (SimBeatTimes.h, headless --load-trace): the load record of the beat that
-    /// just ended, every `kSimLoadTraceEvery` beats while recording. Reads only.
+    /**
+     * Added in our engine implementation (SimBeatTimes.h, headless --load-trace): the load record of the beat that
+     * just ended, every `kSimLoadTraceEvery` beats while recording. Reads only.
+     */
     void NoteLoadTrace() const;
 
     /**
@@ -884,9 +904,13 @@ namespace moho
      * and in lockstep.
      */
     static void SetSyncObserver(CSyncObserver* observer) noexcept;
-    /** The observer set now (null by default); one that replaces it may pass the calls on. */
+    /**
+     * The observer set now (null by default); one that replaces it may pass the calls on.
+     */
     [[nodiscard]] static CSyncObserver* SyncObserver() noexcept;
-    /** Added in our engine implementation, server mode (plan WP6): null by default and in lockstep. */
+    /**
+     * Added in our engine implementation, server mode (plan WP6): null by default and in lockstep.
+     */
     static void SetSyncRouting(ISyncRouting* routing) noexcept;
 #endif
 
@@ -946,7 +970,8 @@ namespace moho
      */
     const char* GetCurrentCommandSourceName() const;
 
-    /** A player's state report for `beat` differs from this game's state: the desync goes to the session and the log.
+    /**
+     * A player's state report for `beat` differs from this game's state: the desync goes to the session and the log.
      */
     void RaiseDesync(int beat, int source, const scfa::MD5Digest& ours, const scfa::MD5Digest& reported);
 
@@ -1069,7 +1094,9 @@ namespace moho
      */
     void Load(LaunchInfoLoad* loadInfo);
 
-    /** Factory entry point. */
+    /**
+     * Factory entry point.
+     */
     [[nodiscard]] static Sim* Create(const std::shared_ptr<LaunchInfoBase>& launchInfo);
 
     /**
@@ -1114,9 +1141,13 @@ namespace moho
     CTaskStage mTaskStageA;
     CTaskStage mDiskWatcherTaskStage;
     CTaskStage mTaskStageB;
-    /// The canvas sim script draws into.
+    /**
+     * The canvas sim script draws into.
+     */
     std::shared_ptr<CDebugCanvas> mDebugCanvas1;
-    /// The finished canvas from the previous beat roll.
+    /**
+     * The finished canvas from the previous beat roll.
+     */
     std::shared_ptr<CDebugCanvas> mDebugCanvas2;
     PathTables* mPathTables;
     CAiFormationDBImpl* mFormationDB;
@@ -1131,20 +1162,26 @@ namespace moho
     std::vector<Unit*> mBeatAccumulated;        // units with Unit::mInBeatAccumulated set
     std::vector<std::uint32_t> mKillCleanupIds; // ids of units that set mNeedsKillCleanup (may repeat or be stale)
     bool mUnitFlagListsValid = false;
-    /// The kill-cleanup pass over mKillCleanupIds, in the full pass's order (unit id order); a unit flagged during the
-    /// pass is reached in it when its id is behind the current one, as the full walk reaches it.
+    /**
+     * The kill-cleanup pass over mKillCleanupIds, in the full pass's order (unit id order); a unit flagged during the
+     * pass is reached in it when its id is behind the current one, as the full walk reaches it.
+     */
     void RunKillCleanupList();
 #endif
     CDecalBuffer* mDecalBuffer;
     scfa::DList<RDebugOverlay> mDebugOverlays;
     fa::vector<CSimConVarInstanceBase*> mSimVars;
-    /// Display.CameraFollowsProjectile` (`moho::Projectile::Projectile`). The element is `moho::SCamFollowParams`
-    /// (`CameraImpl.h`) -- not a pointer, the same wrong-element-shape defect already found and fixed on
-    /// `mSyncSerializeGroup2` below. Each pushed record is `{sourceEntity->id_, this projectile's id_, Display.
+    /**
+     * Display.CameraFollowsProjectile` (`moho::Projectile::Projectile`). The element is `moho::SCamFollowParams`
+     * (`CameraImpl.h`) -- not a pointer, the same wrong-element-shape defect already found and fixed on
+     * `mSyncSerializeGroup2` below. Each pushed record is `{sourceEntity->id_, this projectile's id_, Display.
+     */
     fa::vector<SCamFollowParams> mSyncSerializeGroup0;
-    /// Per-beat camera-shake requests, queued by the `ShakeCamera` Lua binding
-    /// (`Entity.cpp`) and drained into `SSyncData::mCamShakeParams` by
-    /// `Sim::Sync`'s swap.
+    /**
+     * Per-beat camera-shake requests, queued by the `ShakeCamera` Lua binding
+     * (`Entity.cpp`) and drained into `SSyncData::mCamShakeParams` by
+     * `Sim::Sync`'s swap.
+     */
     fa::vector<SCamShakeParams> mSyncCamShake;
     fa::vector<SUpgradeNotifyPair> mAllyUpgradeNotifications;
     fa::vector<SPendingPoseCopy> mPendingPoseCopies;
@@ -1153,8 +1190,10 @@ namespace moho
     fa::vector<scfa::Rect2i> mCachedMapRects;
     fa::vector<scfa::Rect2i> mLoadedMapRects;
     fa::vector<fa::string> mPrintField;
-    /// Per-beat extra-unit-data records packed by `Sim::AdvanceBeat`'s
-    /// sync-filter pass. The element is `SExtraUnitData` (0x20).
+    /**
+     * Per-beat extra-unit-data records packed by `Sim::AdvanceBeat`'s
+     * sync-filter pass. The element is `SExtraUnitData` (0x20).
+     */
     fa::vector<SExtraUnitData> mSyncSerializeGroup2;
     SPhysConstants* mPhysConstants;
     fa::list<Shield*> mShields;
@@ -3421,7 +3460,9 @@ namespace moho
    */
   int cfunc_DecreaseBuildCountInQueueL(LuaPlus::LuaState* state);
 
-  /** Lua worker for `IncreaseBuildCountInQueue(queueIndex, count)`. */
+  /**
+   * Lua worker for `IncreaseBuildCountInQueue(queueIndex, count)`.
+   */
   int cfunc_IncreaseBuildCountInQueueL(LuaPlus::LuaState* state);
 
   /**

@@ -227,7 +227,9 @@ DWORD WaitForSingleObjectEx(HANDLE handle, DWORD milliseconds, BOOL alertable);
 DWORD WaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL waitAll, DWORD milliseconds);
 BOOL CloseHandle(HANDLE handle);
 
-/// A recursive lock, as Windows' critical section.
+/**
+ * A recursive lock, as Windows' critical section.
+ */
 struct CRITICAL_SECTION
 {
   alignas(16) unsigned char storage[64];
@@ -242,7 +244,9 @@ void DeleteCriticalSection(CRITICAL_SECTION* section);
 
 using PVOID = void*;
 
-/// One-time initialisation (InitOnceExecuteOnce's synchronous form).
+/**
+ * One-time initialisation (InitOnceExecuteOnce's synchronous form).
+ */
 struct INIT_ONCE
 {
   int state; // 0 not run, 1 running, 2 done
@@ -252,11 +256,15 @@ using PINIT_ONCE = INIT_ONCE*;
 using PINIT_ONCE_FN = BOOL (*)(PINIT_ONCE initOnce, PVOID parameter, PVOID* context);
 BOOL InitOnceExecuteOnce(PINIT_ONCE initOnce, PINIT_ONCE_FN function, PVOID parameter, PVOID* context);
 
-/// The process's command line (/proc/self/cmdline, arguments joined by spaces).
+/**
+ * The process's command line (/proc/self/cmdline, arguments joined by spaces).
+ */
 const wchar_t* GetCommandLineW();
 const char* GetCommandLineA();
 
-/// A slim reader/writer lock, as a POSIX rwlock (statically initialisable as SRWLOCK_INIT).
+/**
+ * A slim reader/writer lock, as a POSIX rwlock (statically initialisable as SRWLOCK_INIT).
+ */
 struct SRWLOCK
 {
   pthread_rwlock_t lock;
@@ -351,8 +359,10 @@ enum LOGICAL_PROCESSOR_RELATIONSHIP
   RelationAll = 0xFFFF,
 };
 struct SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX;
-/// Physical cores and NUMA nodes from sysfs, as fixed-size records in group 0. With no topology to
-/// report: FALSE with ERROR_NOT_SUPPORTED and a length of 0.
+/**
+ * Physical cores and NUMA nodes from sysfs, as fixed-size records in group 0. With no topology to
+ * report: FALSE with ERROR_NOT_SUPPORTED and a length of 0.
+ */
 BOOL GetLogicalProcessorInformationEx(
   LOGICAL_PROCESSOR_RELATIONSHIP relation,
   SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX* buffer,
@@ -428,8 +438,10 @@ struct MEMORY_BASIC_INFORMATION
   DWORD Protect;
   DWORD Type;
 };
-/// Describes the page holding `address` from /proc/self/maps: committed private
-/// read-write memory, read-only, or free.
+/**
+ * Describes the page holding `address` from /proc/self/maps: committed private
+ * read-write memory, read-only, or free.
+ */
 SIZE_T VirtualQuery(LPCVOID address, MEMORY_BASIC_INFORMATION* info, SIZE_T length);
 
 HLOCAL LocalFree(HLOCAL memory);
@@ -565,10 +577,14 @@ void* HeapAlloc(HANDLE heap, DWORD flags, SIZE_T bytes);
 BOOL HeapFree(HANDLE heap, DWORD flags, void* memory);
 SIZE_T HeapSize(HANDLE heap, DWORD flags, const void* memory);
 BOOL CreateDirectoryA(const char* path, void* attributes);
-/// `_fullpath`: the absolute, lexically normalised form of `path` (which need not exist).
+/**
+ * `_fullpath`: the absolute, lexically normalised form of `path` (which need not exist).
+ */
 char* _fullpath(char* absolutePath, const char* relativePath, std::size_t maxLength);
-/// Plan WPR.23 (headless `--path-spelling`): from now on `file` gets one `requested<TAB>on disk` line
-/// for each path found on disk only by ignoring case, each once.
+/**
+ * Plan WPR.23 (headless `--path-spelling`): from now on `file` gets one `requested<TAB>on disk` line
+ * for each path found on disk only by ignoring case, each once.
+ */
 void SCFA_SetPathSpellingTrace(std::FILE* file);
 
 // Code pages: the ANSI and OEM code pages are UTF-8 here.
@@ -712,8 +728,10 @@ BOOL DosDateTimeToFileTime(WORD fatDate, WORD fatTime, FILETIME* fileTime);
 #define LANG_NEUTRAL 0x00
 #define SUBLANG_DEFAULT 0x01
 #define MAKELANGID(p, s) ((static_cast<WORD>(s) << 10) | static_cast<WORD>(p))
-/// FORMAT_MESSAGE_FROM_SYSTEM: the text of `messageId` read as an errno value (strerror),
-/// the only source the engine formats from.
+/**
+ * FORMAT_MESSAGE_FROM_SYSTEM: the text of `messageId` read as an errno value (strerror),
+ * the only source the engine formats from.
+ */
 DWORD FormatMessageW(
   DWORD flags,
   const void* source,
@@ -851,8 +869,10 @@ inline wint_t _towlower_l(
 #define _MCW_RC 0x00000300u
 #define _RC_NEAR 0x00000000u
 #define _MCW_EM 0x0008001Fu
-/// The x87 and SSE control state in the CRT's encoding; changes the x87 precision and
-/// rounding fields of the calling thread's control word.
+/**
+ * The x87 and SSE control state in the CRT's encoding; changes the x87 precision and
+ * rounding fields of the calling thread's control word.
+ */
 unsigned int _controlfp(unsigned int newValue, unsigned int mask) noexcept;
 
 // --- More of the same, found by the Linux build ----------------------------------------

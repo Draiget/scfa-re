@@ -30,12 +30,16 @@ namespace moho
    * nothing draws runs in the game's own process; the window's own effects (a manager with no sim) go on drawing.
    */
   void EFFECT_SetSimLifetimeOnly(bool lifetimeOnly) noexcept;
-  /** Whether the effects of `manager` only run out their lifetime: the whole program's do, or its sim's. */
+  /**
+   * Whether the effects of `manager` only run out their lifetime: the whole program's do, or its sim's.
+   */
   [[nodiscard]] bool EFFECT_LifetimeOnly(const IEffectManager* manager) noexcept;
 
   struct REffectBlueprint;
 
-  /// The graphics levels (`graphics_Fidelity`) an effect of `blueprint` is drawn at, a bit for each; all without one.
+  /**
+   * The graphics levels (`graphics_Fidelity`) an effect of `blueprint` is drawn at, a bit for each; all without one.
+   */
   [[nodiscard]] std::uint8_t EFFECT_Fidelities(const REffectBlueprint* blueprint) noexcept;
   /**
    * Whether the current graphics level is one of `fidelities`. Changed in our engine implementation: an effect the
@@ -154,8 +158,10 @@ namespace moho
      */
     [[nodiscard]] bool TickParallel();
 
-    /// Added in our engine implementation (sim_EffectSteps, 64-bit): Tick over the dense step
-    /// records (EffectSteps.h).
+    /**
+     * Added in our engine implementation (sim_EffectSteps, 64-bit): Tick over the dense step
+     * records (EffectSteps.h).
+     */
     void TickSteps(CEffectSteps& steps);
 
     /**
@@ -215,7 +221,9 @@ namespace moho
     ) override;
 
   protected:
-    /** Resets the `Render_ActiveEmitters` engine stat to 0 at the start of a tick walk. */
+    /**
+     * Resets the `Render_ActiveEmitters` engine stat to 0 at the start of a tick walk.
+     */
     void ResetActiveEmittersStat();
 
   public:
@@ -226,8 +234,10 @@ namespace moho
 
   struct SParticleBuffer;
 
-  /// Added in our engine implementation: the effect tick on sim workers, and the fewest active
-  /// effects it is used for.
+  /**
+   * Added in our engine implementation: the effect tick on sim workers, and the fewest active
+   * effects it is used for.
+   */
   extern bool sim_ParallelEffects;
   extern int sim_ParallelEffectsMin;
 

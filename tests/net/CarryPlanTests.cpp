@@ -134,7 +134,9 @@ TEST(
 
 namespace
 {
-  /** Two PCs, each fast enough, whose games know a plan that carries nobody. */
+  /**
+   * Two PCs, each fast enough, whose games know a plan that carries nobody.
+   */
   std::vector<SCarryLobbyPlayer> TwoWithPrograms()
   {
     std::vector<SCarryLobbyPlayer> players{Player(11, 1400, 27351), Player(12, 1200, 27352)};

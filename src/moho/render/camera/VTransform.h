@@ -22,8 +22,10 @@ namespace moho
 {
   struct VMatrix4;
 
-  /// Added in our engine implementation: VTransform copies as inline byte copies (true) or the
-  /// moho::math assignments. Live.
+  /**
+   * Added in our engine implementation: VTransform copies as inline byte copies (true) or the
+   * moho::math assignments. Live.
+   */
   extern bool mem_InlineTransformCopy;
 
   class VTransform
@@ -38,8 +40,10 @@ namespace moho
     moho::math::Quaternionf orient_; // w, x, y, z
     moho::math::Vector3f pos_;
 
-    /// Byte copies of both lanes (`moho::math::System::Memcpy` copies bytes
-    /// too, so NaN payloads survive).
+    /**
+     * Byte copies of both lanes (`moho::math::System::Memcpy` copies bytes
+     * too, so NaN payloads survive).
+     */
     void CopyLanesFrom(
       const VTransform& rhs
     ) noexcept
@@ -72,7 +76,9 @@ namespace moho
      */
     explicit VTransform(const VMatrix4& matrix) noexcept;
 
-    /** Copy-constructs transform state (equivalent to plain struct copy). */
+    /**
+     * Copy-constructs transform state (equivalent to plain struct copy).
+     */
     VTransform(
       const VTransform& rhs
     ) noexcept

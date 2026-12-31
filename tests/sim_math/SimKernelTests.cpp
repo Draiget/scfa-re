@@ -47,7 +47,9 @@ namespace
     }
   };
 
-  /// Whether the x87 unit is Intel's: the reference of the simulation's math, which AMD's differs from in last bits.
+  /**
+   * Whether the x87 unit is Intel's: the reference of the simulation's math, which AMD's differs from in last bits.
+   */
   [[nodiscard]] bool IsIntelProcessor()
   {
     char vendor[13] = {};
@@ -67,7 +69,9 @@ namespace
     return std::strcmp(vendor, "GenuineIntel") == 0;
   }
 
-  /// Every function that sim_FmaMath turns, at one float and with the operands the game gives the others.
+  /**
+   * Every function that sim_FmaMath turns, at one float and with the operands the game gives the others.
+   */
   struct MathResults
   {
     float floats[24];
@@ -319,7 +323,9 @@ TEST(
 #if SCFA_X87_KERNELS // sim_SseBoxRadius
 namespace
 {
-  /// A float of the given kind from the next random bits: usual sizes, the ends of the range, and what is no number.
+  /**
+   * A float of the given kind from the next random bits: usual sizes, the ends of the range, and what is no number.
+   */
   [[nodiscard]] float BoxOperand(
     std::uint64_t& state,
     const unsigned kind

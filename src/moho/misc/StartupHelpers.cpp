@@ -72,9 +72,11 @@ namespace
 {
   std::mutex gDiskPathStateLock;
   std::filesystem::path gLaunchDirectory;
-  /// Added in our engine implementation: the mount table the file system was last built from
-  /// (DISK_MountDirectoryNow builds it again with more), and the file systems it replaced, kept for
-  /// threads still reading through them.
+  /**
+   * Added in our engine implementation: the mount table the file system was last built from
+   * (DISK_MountDirectoryNow builds it again with more), and the file systems it replaced, kept for
+   * threads still reading through them.
+   */
   fa::vector<moho::SVFSMountPoint> gMountedPoints;
   std::size_t gStartupMountCount = 0; // gMountedPoints from the data-path script; the rest came later
   std::vector<moho::CVirtualFileSystem*> gRetiredFileSystems;
@@ -1209,8 +1211,10 @@ namespace
 
 namespace moho
 {
-  /// SCFA_PREFS_NOLOCK=1 (test only, tests/prefs) gives each thread a lock of its own, so the threads no longer exclude
-  /// each other and the race the lock prevents comes back.
+  /**
+   * SCFA_PREFS_NOLOCK=1 (test only, tests/prefs) gives each thread a lock of its own, so the threads no longer exclude
+   * each other and the race the lock prevents comes back.
+   */
   std::recursive_mutex& USER_PreferencesLock()
   {
     static const bool sPerThread = [] {
@@ -1952,16 +1956,24 @@ namespace
   constexpr bool kExternalLaunchLink = false;
 #endif
 
-  /// Set by the startup check (moho/app/OutsideLaunch.cpp): the command line's `/scfahandoff` may be used.
+  /**
+   * Set by the startup check (moho/app/OutsideLaunch.cpp): the command line's `/scfahandoff` may be used.
+   */
   std::atomic<bool> gExternalLaunchLinkAllowed{false};
 
-  /// Set by the startup check (moho/app/OutsideLaunch.cpp): the command line's `/gpgnet` may be used (legacy launch).
+  /**
+   * Set by the startup check (moho/app/OutsideLaunch.cpp): the command line's `/gpgnet` may be used (legacy launch).
+   */
   std::atomic<bool> gLegacyGpgNetAllowed{false};
 
-  /// Set by the startup check (moho/app/OutsideLaunch.cpp): FAF's client started this run (issue #712).
+  /**
+   * Set by the startup check (moho/app/OutsideLaunch.cpp): FAF's client started this run (issue #712).
+   */
   std::atomic<bool> gFafClientStart{false};
 
-  /// Set by the startup check (moho/app/OutsideLaunch.cpp): FAF's client can be signed in to FAF beside this run.
+  /**
+   * Set by the startup check (moho/app/OutsideLaunch.cpp): FAF's client can be signed in to FAF beside this run.
+   */
   std::atomic<bool> gFafClientMayBeSignedIn{false};
 
   /**
@@ -1975,7 +1987,9 @@ namespace
     return scfa::STR_CompareNoCase(option, "/gpgnet") == 0;
   }
 
-  /** A launcher's handoff (online/LauncherHandoff.h): from the real command line only when the startup check allows. */
+  /**
+   * A launcher's handoff (online/LauncherHandoff.h): from the real command line only when the startup check allows.
+   */
   bool IsLauncherLinkOption(
     const scfa::StrArg option
   )
@@ -1983,7 +1997,9 @@ namespace
     return scfa::STR_CompareNoCase(option, "/scfahandoff") == 0;
   }
 
-  /** CFG_GetArgOption's search in the launcher match's switches: the same matching as on the command line. */
+  /**
+   * CFG_GetArgOption's search in the launcher match's switches: the same matching as on the command line.
+   */
   bool FindLaunchArgOption(
     const scfa::StrArg option,
     const std::uint32_t requiredArgCount,
@@ -3776,7 +3792,9 @@ namespace
     return changed.size();
   }
 
-  /** A mount point as two are compared: case, the kind of slash and one at the end aside. */
+  /**
+   * A mount point as two are compared: case, the kind of slash and one at the end aside.
+   */
   std::string NormalMountpoint(
     std::string text
   )

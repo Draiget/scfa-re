@@ -60,7 +60,9 @@ namespace
     std::chrono::steady_clock::time_point used;
   };
 
-  /** Never freed: the list is emptied by RES_DropKept, before what the resources need goes. */
+  /**
+   * Never freed: the list is emptied by RES_DropKept, before what the resources need goes.
+   */
   struct KeptResources
   {
     std::mutex lock;

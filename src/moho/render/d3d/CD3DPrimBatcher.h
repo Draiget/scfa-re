@@ -19,7 +19,9 @@
 
 namespace moho
 {
-  /// `ren_UiRgbaAtlas`: small uncompressed pictures share one atlas (mRgbaAtlas).
+  /**
+   * `ren_UiRgbaAtlas`: small uncompressed pictures share one atlas (mRgbaAtlas).
+   */
   extern bool ren_UiRgbaAtlas;
 
   class CHeightField;
@@ -31,7 +33,9 @@ namespace moho
   class CD3DDynamicTextureSheet;
   class ID3DTextureSheet;
 
-  /// Added in our engine implementation: draws every batcher made so far (ui_BatcherWho tells who caused one).
+  /**
+   * Added in our engine implementation: draws every batcher made so far (ui_BatcherWho tells who caused one).
+   */
   extern std::uint32_t gPrimBatcherFlushes;
 
   class CD3DPrimBatcher
@@ -53,7 +57,9 @@ namespace moho
      */
     explicit CD3DPrimBatcher(CD3DTextureBatcher* textureBatcher);
 
-    /** Destroys the three vertex sheets and the index sheet through their virtual `Destroy()` method. */
+    /**
+     * Destroys the three vertex sheets and the index sheet through their virtual `Destroy()` method.
+     */
     ~CD3DPrimBatcher();
 
     /**
@@ -89,7 +95,9 @@ namespace moho
      */
     void SetTexture(std::shared_ptr<ID3DTextureSheet> sheet);
 
-    /** Added in our engine implementation: binds `texture` through the shared 32-bit atlas; false when it can't. */
+    /**
+     * Added in our engine implementation: binds `texture` through the shared 32-bit atlas; false when it can't.
+     */
     bool UseRgbaAtlas(const std::shared_ptr<CD3DBatchTexture>& texture);
 
     /**
@@ -115,7 +123,9 @@ namespace moho
       AlreadyClipped,
     };
 
-    /** Emits one colored/UV quad primitive from four prebuilt vertices. */
+    /**
+     * Emits one colored/UV quad primitive from four prebuilt vertices.
+     */
     void DrawQuad(
       const Vertex& topLeft,
       const Vertex& topRight,
@@ -135,8 +145,10 @@ namespace moho
       std::uint32_t color
     );
 
-    /// Added in our engine implementation: one axis-aligned screen quad for
-    /// `DrawScreenQuads`.
+    /**
+     * Added in our engine implementation: one axis-aligned screen quad for
+     * `DrawScreenQuads`.
+     */
     struct ScreenQuad
     {
       float mLeft;
@@ -204,19 +216,25 @@ namespace moho
       mClipRect = clipRect;
     }
 
-    /** Clears active screen-space clipping on this batcher. */
+    /**
+     * Clears active screen-space clipping on this batcher.
+     */
     void ClearClipRect() noexcept
     {
       mHasClipRect = false;
     }
 
-    /** Returns whether screen-space clipping is active. */
+    /**
+     * Returns whether screen-space clipping is active.
+     */
     [[nodiscard]] bool HasClipRect() const noexcept
     {
       return mHasClipRect;
     }
 
-    /** Returns the active screen-space clip rectangle. */
+    /**
+     * Returns the active screen-space clip rectangle.
+     */
     [[nodiscard]] const scfa::Rect2f& GetClipRect() const noexcept
     {
       return mClipRect;
@@ -266,7 +284,9 @@ namespace moho
   static_assert(offsetof(CD3DPrimBatcher::Vertex, mU) == 0x10, "moho::CD3DPrimBatcher::Vertex::mU offset must be 0x10");
   static_assert(offsetof(CD3DPrimBatcher::Vertex, mV) == 0x14, "moho::CD3DPrimBatcher::Vertex::mV offset must be 0x14");
 
-  /** The two corner rings of a `DRAW_Rect` border, each top-left, top-right, bottom-right, bottom-left. */
+  /**
+   * The two corner rings of a `DRAW_Rect` border, each top-left, top-right, bottom-right, bottom-left.
+   */
   struct DrawRectRing
   {
     std::array<Vector3f, 4> outer;
@@ -308,7 +328,9 @@ namespace moho
     std::uint32_t color
   );
 
-  /// `DRAW_Oval`'s segment count: 48 with FAF FA-Binary-Patches (hooks/HDraw.cpp), 20 as shipped.
+  /**
+   * `DRAW_Oval`'s segment count: 48 with FAF FA-Binary-Patches (hooks/HDraw.cpp), 20 as shipped.
+   */
   inline constexpr std::uint32_t kDrawOvalSegmentCount = 0x30U;
 
   /**
@@ -316,7 +338,9 @@ namespace moho
    */
   [[nodiscard]] float DRAW_OvalSegmentAngle(std::uint32_t segment) noexcept;
 
-  /** The four axes `DRAW_Circle` hands to `DRAW_Oval`. */
+  /**
+   * The four axes `DRAW_Circle` hands to `DRAW_Oval`.
+   */
   struct DrawOvalAxes
   {
     Vector3f innerSin;
@@ -331,7 +355,9 @@ namespace moho
    */
   [[nodiscard]] DrawOvalAxes DRAW_CircleAxes(const Vector3f& normal, float radius, float bandHalfWidth);
 
-  /** Builds rotated inner/outer circle axes from `normal` and delegates to `DRAW_Oval`. */
+  /**
+   * Builds rotated inner/outer circle axes from `normal` and delegates to `DRAW_Oval`.
+   */
   void DRAW_Circle(
     CD3DPrimBatcher* primBatcher,
     [[maybe_unused]] float unusedFloat0,
@@ -345,7 +371,9 @@ namespace moho
     float radius
   );
 
-  /** Draws a ring `2 * bandHalfWidth` wide of `radius` around `center` in the plane whose normal is `normal`. */
+  /**
+   * Draws a ring `2 * bandHalfWidth` wide of `radius` around `center` in the plane whose normal is `normal`.
+   */
   void DRAW_Circle(
     CD3DPrimBatcher* primBatcher,
     const Vector3f& center,
@@ -355,7 +383,9 @@ namespace moho
     std::uint32_t color
   );
 
-  /** Sets the band half width and colour the 10-parameter `DRAW_Circle` uses. */
+  /**
+   * Sets the band half width and colour the 10-parameter `DRAW_Circle` uses.
+   */
   void DRAW_SetCircleStyle(float bandHalfWidth, std::uint32_t color);
 
   /**

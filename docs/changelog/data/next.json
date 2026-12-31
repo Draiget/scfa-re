@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "3542228f6efe17a4177249f3ca3677c368360182",
+  "commit": "d1021e8b70fd00c4a3ca609098dad545d7404be9",
   "areas": [
     {
       "name": "Speed",
@@ -999,6 +999,16 @@
           "pulls": [
             779
           ]
+        },
+        {
+          "type": "new",
+          "text": "Hosting or switching to FAF Beta or FAF Develop downloads its game files automatically before restarting.",
+          "commits": [
+            "a7d836408"
+          ],
+          "pulls": [
+            1417
+          ]
         }
       ]
     },
@@ -1180,6 +1190,21 @@
           "text": "Detailed water no longer glitters in the sun where a hill stands in the way.",
           "commits": [
             "8f920f7d8"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sound",
+      "entries": [
+        {
+          "type": "new",
+          "text": "The sounds of units and battle fade out when a game or replay ends, instead of playing on.",
+          "commits": [
+            "b0e5fcba2"
+          ],
+          "pulls": [
+            1444
           ]
         }
       ]
@@ -1580,6 +1605,16 @@
           "text": "On Linux, FAF's own client can now start FAF, FAF Beta and FAF Develop games in this engine, without Wine.",
           "commits": [
             "dc0e22b89"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "On Android, the game tells the phone its frame rate limit while a match runs.",
+          "commits": [
+            "d0c17cac1"
+          ],
+          "pulls": [
+            1432
           ]
         }
       ]

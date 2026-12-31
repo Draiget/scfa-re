@@ -58,7 +58,9 @@ namespace moho
       sHasKey = true;
     }
 
-    /// What a signature covers: the challenge, the seat and the peer, so it answers nothing else.
+    /**
+     * What a signature covers: the challenge, the seat and the peer, so it answers nothing else.
+     */
     [[nodiscard]] std::array<std::uint8_t, sizeof(kProofLabel) + sizeof(SRejoinNonce) + 8u> ProofMessage(
       const SRejoinNonce& nonce,
       const int source,

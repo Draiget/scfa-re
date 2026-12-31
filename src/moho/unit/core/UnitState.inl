@@ -332,7 +332,9 @@ scfa::core::FastVectorN<WeakPtr<Entity>, 20>& Unit::GetBlipsInRange(
 #if SCFA_ARCH_64BIT
 namespace
 {
-  /// Check mode (sim_TargetSkipAllyCellsCheck): the non-ally units of a full gather against those of the skipping one.
+  /**
+   * Check mode (sim_TargetSkipAllyCellsCheck): the non-ally units of a full gather against those of the skipping one.
+   */
   void CheckTargetSkip(
     const Unit& unit,
     const scfa::core::FastVectorN<CollisionResult, 10>& skipped,

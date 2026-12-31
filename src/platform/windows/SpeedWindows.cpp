@@ -21,7 +21,9 @@ namespace platform::speed
 {
   namespace
   {
-    /// Windows 8 and later have it, and the game starts without it too.
+    /**
+     * Windows 8 and later have it, and the game starts without it too.
+     */
     using SetInformation = decltype(&::SetProcessInformation);
 
     [[nodiscard]] SetInformation FindSetInformation()
@@ -31,7 +33,9 @@ namespace platform::speed
                                : nullptr;
     }
 
-    /** Full speed and the millisecond timer, also behind another window. */
+    /**
+     * Full speed and the millisecond timer, also behind another window.
+     */
     class FullSpeed final : public Request
     {
     public:
@@ -89,7 +93,9 @@ namespace platform::speed
       Answer mHeld;
     };
 
-    /** The computer stays awake, and its display while the player looks at it. Windows holds it for the thread. */
+    /**
+     * The computer stays awake, and its display while the player looks at it. Windows holds it for the thread.
+     */
     class StayAwake final : public Request
     {
     public:
@@ -143,7 +149,9 @@ namespace platform::speed
       return ERROR_SUCCESS;
     }
 
-    /** Windows tells the value at once and every change from then on, until the program ends. */
+    /**
+     * Windows tells the value at once and every change from then on, until the program ends.
+     */
     void HearOfEnergySaver()
     {
       const HMODULE power = ::LoadLibraryExW(L"powrprof.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32); // stays loaded

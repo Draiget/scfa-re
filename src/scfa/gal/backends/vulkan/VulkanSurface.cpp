@@ -109,7 +109,9 @@ namespace scfa::gal::vulkan
   // of its own when the activity's surface goes.
   namespace
   {
-    /// The surface a VkSurfaceKHR was made from, and its size then.
+    /**
+     * The surface a VkSurfaceKHR was made from, and its size then.
+     */
     struct TakenSurface
     {
       SDL_Window* window = nullptr;
@@ -121,7 +123,9 @@ namespace scfa::gal::vulkan
     std::mutex gTakenLock;
     TakenSurface gTaken; // under gTakenLock
 
-    /// The activity's surface `window` is on now, or null while the activity has none.
+    /**
+     * The activity's surface `window` is on now, or null while the activity has none.
+     */
     [[nodiscard]] ANativeWindow* SurfaceOf(
       SDL_Window* const window
     ) noexcept
@@ -220,7 +224,9 @@ namespace scfa::gal::vulkan
   {
     using Clock = std::chrono::steady_clock;
 
-    /** Diagnostics: SCFA_GAL_SURFACE_LOSS=<seconds> lets each surface go after that many seconds. */
+    /**
+     * Diagnostics: SCFA_GAL_SURFACE_LOSS=<seconds> lets each surface go after that many seconds.
+     */
     [[nodiscard]] Clock::duration SurfaceLifetime() noexcept
     {
       static const Clock::duration lifetime = [] {

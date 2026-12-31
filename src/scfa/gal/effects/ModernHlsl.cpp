@@ -468,7 +468,9 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
       }
     }
 
-    /** The dimensions a sampler can be read in. */
+    /**
+     * The dimensions a sampler can be read in.
+     */
     [[nodiscard]] std::vector<TextureDimension> SamplerDimensions(
       const SamplerDesc& sampler,
       const std::string_view source
@@ -506,7 +508,9 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
       return text;
     }
 
-    /** Strips the annotation block, initializer and semantic of a global declaration. */
+    /**
+     * Strips the annotation block, initializer and semantic of a global declaration.
+     */
     [[nodiscard]] std::string GlobalDeclaration(
       const Parameter& parameter
     )
@@ -540,7 +544,9 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
       return Trim(type);
     }
 
-    /** True when `body` writes `name` (assignment, compound assignment, ++/--), through an index or swizzle too. */
+    /**
+     * True when `body` writes `name` (assignment, compound assignment, ++/--), through an index or swizzle too.
+     */
     [[nodiscard]] bool AssignsIdentifier(
       const std::string_view body,
       const std::string_view name
@@ -609,7 +615,9 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
       return false;
     }
 
-    /** True when `body` declares a local named `name` (`float3 name ...`): the global is shadowed. */
+    /**
+     * True when `body` declares a local named `name` (`float3 name ...`): the global is shadowed.
+     */
     [[nodiscard]] bool DeclaresIdentifier(
       const std::string_view body,
       const std::string_view name
@@ -644,7 +652,9 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
       return false;
     }
 
-    /** A function definition: `[modifiers] ReturnType Name ( params ) [: semantic] { body }`. */
+    /**
+     * A function definition: `[modifiers] ReturnType Name ( params ) [: semantic] { body }`.
+     */
     struct Function
     {
       std::string returnType;
@@ -750,7 +760,9 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
       return parts;
     }
 
-    /** "COLOR1" -> ("COLOR", "1"). */
+    /**
+     * "COLOR1" -> ("COLOR", "1").
+     */
     [[nodiscard]] std::pair<std::string, std::string> SplitSemantic(
       const std::string& semantic
     )
@@ -798,7 +810,9 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
       return semantic;
     }
 
-    /** Rewrites the member semantics of a struct body for `role`. */
+    /**
+     * Rewrites the member semantics of a struct body for `role`.
+     */
     [[nodiscard]] std::string RewriteStructSemantics(
       const std::string& body,
       const SemanticRole role
@@ -960,14 +974,18 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
 
   namespace
   {
-    /// What GenerateModernHlsl's body needs from the texture views.
+    /**
+     * What GenerateModernHlsl's body needs from the texture views.
+     */
     struct TextureViews
     {
       std::vector<std::vector<TextureDimension>> samplerDimensions;
       std::string list; // the texture array's name; empty without one
     };
 
-    /// Texture views and sampler registers.
+    /**
+     * Texture views and sampler registers.
+     */
     TextureViews BuildTextureViews(
       const std::string_view source,
       EffectDescription& description,
@@ -1025,7 +1043,9 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
       return views;
     }
 
-    /// The functions in the source, by name; the first definition of a name wins.
+    /**
+     * The functions in the source, by name; the first definition of a name wins.
+     */
     std::map<std::string, Function> CollectFunctions(
       const std::vector<Item>& items
     )
@@ -1043,7 +1063,9 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
       return functions;
     }
 
-    /// The role each struct plays in a stage's signature.
+    /**
+     * The role each struct plays in a stage's signature.
+     */
     std::map<std::string, SemanticRole> AssignStructRoles(
       EffectDescription& description,
       const std::map<std::string, Function>& functions,

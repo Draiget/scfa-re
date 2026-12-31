@@ -274,7 +274,9 @@ namespace scfa::editor
       graph.SetParam(id, param, v);
     }
 
-    /** The curve a node's output makes (`range`: the emitter's repeat time, for nodes without one). */
+    /**
+     * The curve a node's output makes (`range`: the emitter's repeat time, for nodes without one).
+     */
     EmitterCurve EvaluateCurve(
       const NodeGraph& graph,
       const int id,

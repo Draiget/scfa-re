@@ -56,8 +56,10 @@ namespace
     u32 shard = 0;
   };
 
-  /// One of ctest's parts takes every shards-th target of AllTargets (../dump.cmake). The index in AllTargets
-  /// stays, and with it the target's random stream.
+  /**
+   * One of ctest's parts takes every shards-th target of AllTargets (../dump.cmake). The index in AllTargets
+   * stays, and with it the target's random stream.
+   */
   [[nodiscard]] bool InPart(
     const Options& opt,
     const int target
@@ -66,7 +68,9 @@ namespace
     return static_cast<u32>(target) % opt.shards == opt.shard;
   }
 
-  /// GoogleTest's two variables. False when only one is set, one is no number, or the index is not below the total.
+  /**
+   * GoogleTest's two variables. False when only one is set, one is no number, or the index is not below the total.
+   */
   [[nodiscard]] bool ReadPart(
     Options& opt
   )
@@ -143,8 +147,10 @@ namespace
 #endif
   }
 
-  /// The CPU's vendor and brand string from cpuid (leaf 0, leaves 0x80000002-4), e.g. "AuthenticAMD AMD EPYC 7763".
-  /// Only x86 has cpuid.
+  /**
+   * The CPU's vendor and brand string from cpuid (leaf 0, leaves 0x80000002-4), e.g. "AuthenticAMD AMD EPYC 7763".
+   * Only x86 has cpuid.
+   */
   std::string CpuName()
   {
 #if !SCFA_ARCH_X87
@@ -242,7 +248,9 @@ namespace
     }).detach();
   }
 
-  /// Our function's outputs for one input, in the simulation's FP environment.
+  /**
+   * Our function's outputs for one input, in the simulation's FP environment.
+   */
   void RunOurs(
     const Target& tg,
     const u32* in,
@@ -267,9 +275,11 @@ namespace
     }
   }
 
-  /// Every line of the values file whose target matches the filter: our outputs
-  /// for its inputs against retail's. A selected target with no line fails too
-  /// (a new target needs a new values file). Returns the number of failures.
+  /**
+   * Every line of the values file whose target matches the filter: our outputs
+   * for its inputs against retail's. A selected target with no line fails too
+   * (a new target needs a new values file). Returns the number of failures.
+   */
   int CheckValues(
     const Options& opt
   )
@@ -448,7 +458,9 @@ namespace
     }
   }
 
-  /// "target block" -> the rest of the line, for every line of a dump file.
+  /**
+   * "target block" -> the rest of the line, for every line of a dump file.
+   */
   [[nodiscard]] bool ReadDump(
     std::FILE* file,
     std::map<std::string, std::string>& lines
@@ -473,8 +485,10 @@ namespace
     return true;
   }
 
-  /// Every line this run wrote must be in the golden file with the same hashes.
-  /// Returns the number of differing or missing lines.
+  /**
+   * Every line this run wrote must be in the golden file with the same hashes.
+   * Returns the number of differing or missing lines.
+   */
   int Check(
     std::FILE* produced,
     const char* goldenPath

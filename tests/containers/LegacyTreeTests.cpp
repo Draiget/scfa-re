@@ -213,7 +213,9 @@ namespace
     return std::uniform_int_distribution<std::size_t>(0, maxInclusive)(rng);
   }
 
-  /** The position of `it` from `begin`, or -1 for `end`. */
+  /**
+   * The position of `it` from `begin`, or -1 for `end`.
+   */
   template <class It>
   [[nodiscard]] std::ptrdiff_t Offset(
     It begin,
@@ -918,7 +920,9 @@ TEST(
 
 namespace
 {
-  /** An element that writes its key into a log when it is destroyed. */
+  /**
+   * An element that writes its key into a log when it is destroyed.
+   */
   struct Logged
   {
     static inline std::vector<int> destroyed;
@@ -979,7 +983,9 @@ namespace
     }
   }
 
-  /** Where an insert of `key` without a hint lands in the ordered `model`: behind every equal key. */
+  /**
+   * Where an insert of `key` without a hint lands in the ordered `model`: behind every equal key.
+   */
   [[nodiscard]] std::size_t PositionBehindEqualKeys(
     const std::vector<std::pair<int, int>>& model,
     const int key
@@ -1596,7 +1602,9 @@ TEST(
 
 namespace
 {
-  /** Orders like `std::less<int>`, but is not it: trees with it take the general paths. */
+  /**
+   * Orders like `std::less<int>`, but is not it: trees with it take the general paths.
+   */
   struct OtherIntLess
   {
     [[nodiscard]] bool operator()(
@@ -1624,7 +1632,9 @@ namespace
   static_assert(!fa::detail::rb_is_builtin_order<std::less<std::string>, std::string>);
   static_assert(!fa::detail::rb_is_builtin_order<std::greater<int>, int>);
 
-  /** Empty when the trees under `a` and `b` have the same shape, colours and keys; else what differs first. */
+  /**
+   * Empty when the trees under `a` and `b` have the same shape, colours and keys; else what differs first.
+   */
   template <class V, class KeyOf>
   [[nodiscard]] std::string ShapeDifference(
     const rb_links* const a,
@@ -1650,7 +1660,9 @@ namespace
     return below;
   }
 
-  /** Counts how its objects come to be. */
+  /**
+   * Counts how its objects come to be.
+   */
   struct Built
   {
     static inline int byDefault = 0;

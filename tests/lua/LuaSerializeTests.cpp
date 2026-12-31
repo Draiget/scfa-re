@@ -40,7 +40,9 @@ namespace
   class LuaByteStream : public scfa_lua_tests::LuaFixture
   {
   protected:
-    /** The bytes ToByteStream writes for the value `expression` evaluates to, and whether it wrote all of it. */
+    /**
+     * The bytes ToByteStream writes for the value `expression` evaluates to, and whether it wrote all of it.
+     */
     std::string Encode(
       const std::string& expression,
       bool* complete = nullptr
@@ -55,7 +57,9 @@ namespace
       return ContentOf(stream);
     }
 
-    /** Decodes `bytes` with the capped (remote) decoder, or the uncapped local one. */
+    /**
+     * Decodes `bytes` with the capped (remote) decoder, or the uncapped local one.
+     */
     LuaObject Decode(
       const std::string& bytes,
       const bool local = false
@@ -73,7 +77,9 @@ namespace
       return out;
     }
 
-    /** Encodes, decodes into the global `rt`, and runs `check` on it. */
+    /**
+     * Encodes, decodes into the global `rt`, and runs `check` on it.
+     */
     bool RoundTrip(
       const std::string& expression,
       const std::string& check

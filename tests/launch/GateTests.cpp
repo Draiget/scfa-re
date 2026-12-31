@@ -33,7 +33,9 @@ namespace
   constexpr const char* kFacts = "facts.txt";
   constexpr const char* kAllowed = "allowed.txt";
 
-  /** Files in memory. The text of an object is a line "<symbol> <function>" for each call in it. */
+  /**
+   * Files in memory. The text of an object is a line "<symbol> <function>" for each call in it.
+   */
   class MemorySystem final : public scfa::gates::System
   {
   public:
@@ -147,7 +149,9 @@ namespace
     }
   };
 
-  /** A build of three objects that passes: a.o calls nothing, b.o a function that is allowed, c.o nothing of math. */
+  /**
+   * A build of three objects that passes: a.o calls nothing, b.o a function that is allowed, c.o nothing of math.
+   */
   class MathGate : public testing::Test
   {
   protected:
@@ -169,7 +173,9 @@ namespace
     {
       return scfa::gates::math::Check(system, question);
     }
-    /** What a check looks at, sorted, after which nothing is counted yet. */
+    /**
+     * What a check looks at, sorted, after which nothing is counted yet.
+     */
     Words LooksAt()
     {
       system.looked.clear();

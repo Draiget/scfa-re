@@ -30,10 +30,14 @@ namespace moho
    * headless test proves identical, so nothing here decides what the game does.
    */
 
-  /** While set, the driver issues beats as fast as the sim takes them, and the session applies them as they come. */
+  /**
+   * While set, the driver issues beats as fast as the sim takes them, and the session applies them as they come.
+   */
   inline std::atomic<bool> gReplayFastForward{false};
 
-  /** `VCR_SetupReplaySession` for a viewer: remembers the file and its length, for the bar and for restarts. */
+  /**
+   * `VCR_SetupReplaySession` for a viewer: remembers the file and its length, for the bar and for restarts.
+   */
   [[nodiscard]] fa::auto_ptr<SWldSessionInfo> REPLAY_SetupViewerSession(
     const char* path,
     fa::string* failureReason,
@@ -48,13 +52,19 @@ namespace moho
    */
   [[nodiscard]] const std::vector<std::string>& REPLAY_MomentLines();
 
-  /** Whether the hidden process still runs, so more moment lines can come. */
+  /**
+   * Whether the hidden process still runs, so more moment lines can come.
+   */
   [[nodiscard]] bool REPLAY_MomentsComing();
 
-  /** The ticks a move can start from without playing the replay from further back, in order. */
+  /**
+   * The ticks a move can start from without playing the replay from further back, in order.
+   */
   [[nodiscard]] std::vector<std::int32_t> REPLAY_KeyframeTicks();
 
-  /** Moves to `tick`, either way, keeping the session and its view. */
+  /**
+   * Moves to `tick`, either way, keeping the session and its view.
+   */
   void REPLAY_SeekTo(CWldSession& session, std::int32_t tick);
 
   enum class EReplaySeekKind
@@ -64,10 +74,14 @@ namespace moho
     PlayForward,
   };
 
-  /** What `REPLAY_SeekTo` would do for `tick` now, by the same rule, for the bar to show before the click. */
+  /**
+   * What `REPLAY_SeekTo` would do for `tick` now, by the same rule, for the bar to show before the click.
+   */
   [[nodiscard]] EReplaySeekKind REPLAY_SeekKind(const CWldSession& session, std::int32_t tick);
 
-  /** Stops a seek where it is. A restart already under way still finishes loading. */
+  /**
+   * Stops a seek where it is. A restart already under way still finishes loading.
+   */
   void REPLAY_CancelSeek();
 
   [[nodiscard]] bool REPLAY_IsSeeking();
@@ -81,36 +95,58 @@ namespace moho
   };
   [[nodiscard]] SReplaySeekProgress REPLAY_SeekProgress(const CWldSession& session);
 
-  /** Takes a keyframe when one is due, and starts a seek that had to wait. Before the session's frame. */
+  /**
+   * Takes a keyframe when one is due, and starts a seek that had to wait. Before the session's frame.
+   */
   void REPLAY_MainFrame(ISTIDriver& driver, CWldSession& session);
 
-  /** The fast-forward's target tick, or -1. */
+  /**
+   * The fast-forward's target tick, or -1.
+   */
   [[nodiscard]] std::int32_t REPLAY_FastForwardTarget();
 
-  /** After a frame's beats: ends the fast-forward once it reached its target or nothing more can come. */
+  /**
+   * After a frame's beats: ends the fast-forward once it reached its target or nothing more can come.
+   */
   void REPLAY_AfterFastForwardFrame(const CWldSession& session, std::int32_t beatsApplied);
 
-  /** The end of the replay: removes its keyframes. The teardown before its session starts changes nothing. */
+  /**
+   * The end of the replay: removes its keyframes. The teardown before its session starts changes nothing.
+   */
   void REPLAY_OnTeardown();
 
-  /** True when a seek wants a new sim behind the session. */
+  /**
+   * True when a seek wants a new sim behind the session.
+   */
   [[nodiscard]] bool REPLAY_RestartWanted();
 
-  /** What the new sim starts from: the replay, moved to the keyframe's beat when it has one. Null on failure. */
+  /**
+   * What the new sim starts from: the replay, moved to the keyframe's beat when it has one. Null on failure.
+   */
   [[nodiscard]] fa::auto_ptr<SWldSessionInfo> REPLAY_CreateRestartSession();
 
-  /** Before the driver is created: makes this session load the keyframe, or start clean when it has none. */
+  /**
+   * Before the driver is created: makes this session load the keyframe, or start clean when it has none.
+   */
   void REPLAY_PrepareSession(SWldSessionInfo& sessionInfo);
 
-  /** The new sim's beat for this tick is being held until the move's target. */
+  /**
+   * The new sim's beat for this tick is being held until the move's target.
+   */
   void REPLAY_NoteHeldTick(std::int32_t tick);
 
-  /** True when the held beats should be applied: the target is reached, or holding more can't go on. */
+  /**
+   * True when the held beats should be applied: the target is reached, or holding more can't go on.
+   */
   [[nodiscard]] bool REPLAY_HoldIsDone(std::size_t beatsHeld);
 
-  /** The new sim's beats are applied: goes on to what is left of the seek. */
+  /**
+   * The new sim's beats are applied: goes on to what is left of the seek.
+   */
   void REPLAY_SimRestarted(const CWldSession& session);
 
-  /** A copy of the map as it loaded, for a new sim; it owns the copy. */
+  /**
+   * A copy of the map as it loaded, for a new sim; it owns the copy.
+   */
   [[nodiscard]] STIMap* REPLAY_CloneStartMap();
 } // namespace moho

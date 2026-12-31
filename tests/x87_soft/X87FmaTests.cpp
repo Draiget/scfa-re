@@ -37,7 +37,9 @@ namespace
     return value ^ (value >> 31);
   }
 
-  /// Every test needs the instruction: a processor without it takes the x87 unit (legacy/math/X87Math.cpp).
+  /**
+   * Every test needs the instruction: a processor without it takes the x87 unit (legacy/math/X87Math.cpp).
+   */
   class X87Fma : public testing::Test
   {
   protected:

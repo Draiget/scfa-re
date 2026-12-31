@@ -115,17 +115,23 @@ namespace scfa::remote::client
     void
     DrawNetworkStats(moho::CD3DPrimBatcher* batcher, float anchorX, float anchorY, float scaleX, float scaleY) override;
 
-    /** The lockstep driver standing in for the server. */
+    /**
+     * The lockstep driver standing in for the server.
+     */
     [[nodiscard]] moho::ISTIDriver* Server() const noexcept
     {
       return mServer.get();
     }
 
   private:
-    /** One beat through the wire: server encode, client decode and rebuild. */
+    /**
+     * One beat through the wire: server encode, client decode and rebuild.
+     */
     void PassThroughWire(moho::SSyncData& packet);
     void LogSummary(const char* when) const;
-    /** Marshals one command (`send` calls `mMarshaller`) through to the server; its cookie. */
+    /**
+     * Marshals one command (`send` calls `mMarshaller`) through to the server; its cookie.
+     */
     template <class Send>
     moho::CmdId SendCommand(Send&& send);
 
@@ -140,7 +146,9 @@ namespace scfa::remote::client
     moho::CMarshaller mMarshaller;
     std::uint64_t mCommandsSent = 0;
     std::uint64_t mCommandsDropped = 0;
-    /** Sends the cameras held back by the rate limit once their interval has passed. */
+    /**
+     * Sends the cameras held back by the rate limit once their interval has passed.
+     */
     void FlushGeomCams(bool force);
     SLoopbackOptions mOptions;
     // Session requests (WP11.1).

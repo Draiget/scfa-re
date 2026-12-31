@@ -38,7 +38,9 @@ namespace
 {
   constexpr int kThreads = 8;
 
-  /** Registered on construction (LogTarget(true)); counts the messages that carry the text. */
+  /**
+   * Registered on construction (LogTarget(true)); counts the messages that carry the text.
+   */
   class CountingTarget final : public scfa::LogTarget
   {
   public:
@@ -74,7 +76,9 @@ namespace
     int mCount = 0;
   };
 
-  /** Starts `kThreads` threads that wait for each other, then each runs `body(index)`. */
+  /**
+   * Starts `kThreads` threads that wait for each other, then each runs `body(index)`.
+   */
   template <class Body>
   void RunTogether(
     Body body

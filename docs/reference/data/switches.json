@@ -2267,7 +2267,7 @@
    "default": "1",
    "startup": "`/askforspeed 0` or `/con`",
    "applies": "live",
-   "text": "While a match or a replay loads or runs, and the player is in its window or other computers wait for this one, the game asks the system for what it gives a game. Windows: full speed and the 1 ms timer also behind another window, and a computer that stays awake. Linux: GameMode, or without it the performance power profile. Android: the state of the game. Nothing is asked of a computer that saves power, and everything is given back when the match is over. The log lines start with `System:` and name what is held"
+   "text": "While a match or a replay loads or runs, and the player is in its window or other computers wait for this one, the game asks the system for what it gives a game. Windows: full speed and the 1 ms timer also behind another window, and a computer that stays awake. Linux: GameMode, or without it the performance power profile. Android: the state of the game, and the fixed frame rate limit the game keeps to (`ren_FpsLimit` or `ren_MaxFps`), so Android can run the display at a rate that fits it; the frame rate is told from the start of play until the player leaves the match, its results included; a rate taken from the display is not told, and nothing is told while the phone saves power. Nothing is asked of a computer that saves power, and everything is given back when the match is over. The log lines start with `System:` and name what is held"
   },
   {
    "names": [
@@ -3231,6 +3231,18 @@
    "startup": "`/con`; `F10 -> Options -> Sound`, \"Distant 3D Sounds Min Volume\" (percent)",
    "applies": "live",
    "text": "Keeps 3D sounds audible at any distance and zoom, still only where the player's army has explored or sees (`snd_CheckLOS`). Above 0, no sound is culled by the camera's zoom (the sound data's `*_LodCutoff`; unit loops, which the original stops past a camera distance of 200), XACT's `Distance` is set to 0, and one fade on the 3D matrix replaces each sound's own distance fade: full volume up to 50 units from the listener, down to this value (a gain, 0.0 to 1.0) at 300 units and beyond. It applies on every output, including those `snd_RetailSpatial` leaves without a fade. `CameraDistance` keeps following the zoom, so the zoomed-out planet rumble keeps its level. 0: the original culling and fades. Client only; the sim never reads it"
+  },
+  {
+   "names": [
+    "snd_GameOverFade"
+   ],
+   "kind": "console variable",
+   "area": "Sound",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Seconds the world's sounds (units, weapons, explosions, and ambience) take to fade out once a game or replay is over. They then stop, and a beat after the end (a single step, another focus army) starts none. The interface, music, and voices play on. A replay that seeks back has its sounds again. 0: as the original, whose unit loops play on until the session closes. Client only; the sim never reads it"
   },
   {
    "names": [

@@ -13,7 +13,8 @@ namespace moho::perfpanel
 {
   namespace
   {
-    /** The tenth of a second that `at` lies in. Fixed ones, so that a drawn column never changes with a later sample.
+    /**
+     * The tenth of a second that `at` lies in. Fixed ones, so that a drawn column never changes with a later sample.
      */
     [[nodiscard]] std::int64_t TenthOf(
       const double at

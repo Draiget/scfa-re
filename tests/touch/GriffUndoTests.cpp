@@ -29,11 +29,15 @@ namespace
   using moho::griff::undo::Way;
   using moho::griff::undo::WayOf;
 
-  /// The sim's own commands, as the attack-move's AggressiveMove and a factory's first rally point.
+  /**
+   * The sim's own commands, as the attack-move's AggressiveMove and a factory's first rally point.
+   */
   constexpr int kSimId = static_cast<int>(0x80000012u);
   constexpr int kSimOther = static_cast<int>(0x80000061u);
-  /// What FAF's sim callbacks make of an engineer's order: the BuildMobile of a wreck's Rebuild, the storages of an
-  /// extractor's rings.
+  /**
+   * What FAF's sim callbacks make of an engineer's order: the BuildMobile of a wreck's Rebuild, the storages of an
+   * extractor's rings.
+   */
   constexpr int kRebuild = static_cast<int>(0x80000041u);
   constexpr int kRing = static_cast<int>(0x80000031u);
   constexpr int kRingOther = static_cast<int>(0x80000032u);
@@ -80,7 +84,9 @@ namespace
     return entry;
   }
 
-  /// FAF's attack-move button's script at a place.
+  /**
+   * FAF's attack-move button's script at a place.
+   */
   Entry AttackMoveScript(
     const int id,
     const float x,
@@ -90,7 +96,9 @@ namespace
     return Task(Order(id, "Script", x, z), "AttackMove");
   }
 
-  /// An order of the queue as the gesture began that the sim had not taken then, and what the game read of it after.
+  /**
+   * An order of the queue as the gesture began that the sim had not taken then, and what the game read of it after.
+   */
   Entry NotTaken(
     Entry entry,
     const Pending pending
@@ -100,8 +108,10 @@ namespace
     return entry;
   }
 
-  /// A unit's queue as the game gives it where it read no view of the sim's as the replacement landed: `taken` is
-  /// `before`.
+  /**
+   * A unit's queue as the game gives it where it read no view of the sim's as the replacement landed: `taken` is
+   * `before`.
+   */
   Unit Of(
     const int id,
     const bool replaced,
@@ -118,7 +128,9 @@ namespace
     return unit;
   }
 
-  /// What the sim held of the queue when the gesture's replacement landed.
+  /**
+   * What the sim held of the queue when the gesture's replacement landed.
+   */
   Unit Taken(
     Unit unit,
     std::vector<Entry> taken
@@ -145,7 +157,9 @@ namespace
     return unit;
   }
 
-  /// The commands the gesture's orders put into the queue.
+  /**
+   * The commands the gesture's orders put into the queue.
+   */
   Unit Given(
     Unit unit,
     std::vector<Entry> given
@@ -155,7 +169,9 @@ namespace
     return unit;
   }
 
-  /// `taken` is a read the sim may have ticked after before the replacement's beat.
+  /**
+   * `taken` is a read the sim may have ticked after before the replacement's beat.
+   */
   Unit ReadTicksAgo(
     Unit unit
   )
@@ -164,7 +180,9 @@ namespace
     return unit;
   }
 
-  /// Whether one of the plan's clicks gives this way at this place.
+  /**
+   * Whether one of the plan's clicks gives this way at this place.
+   */
   bool ClickAt(
     const Plan& plan,
     const Way way,
@@ -182,7 +200,9 @@ namespace
     return false;
   }
 
-  /// The plan's only group's clicks, or none.
+  /**
+   * The plan's only group's clicks, or none.
+   */
   std::vector<Click> Clicks(
     const Plan& plan
   )
@@ -190,7 +210,9 @@ namespace
     return plan.groups.size() == 1 ? plan.groups[0].clicks : std::vector<Click>{};
   }
 
-  /// The commands the plan takes out, in its order.
+  /**
+   * The commands the plan takes out, in its order.
+   */
   std::vector<int> Removed(
     const Plan& plan
   )

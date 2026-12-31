@@ -426,13 +426,17 @@ namespace moho
         return reclaims != 0;
       }
 
-      /// Whether `Accepts` takes any prop: none for a unit that can't reclaim, or while both stores are near full.
+      /**
+       * Whether `Accepts` takes any prop: none for a unit that can't reclaim, or while both stores are near full.
+       */
       [[nodiscard]] bool CountsProps()
       {
         return (!energyStorageNearFull || !massStorageNearFull) && UnitReclaims();
       }
 
-      /// Every test of a candidate but its distance and the search box.
+      /**
+       * Every test of a candidate but its distance and the search box.
+       */
       [[nodiscard]] bool Accepts(
         Entity* const candidate,
         float& weight
@@ -545,7 +549,9 @@ namespace moho
       }
 
 #if SCFA_ARCH_64BIT // sim_PatrolCandidates
-      /// The armies whose units `Accepts` always refuses, for a gather that leaves out cells holding nothing else.
+      /**
+       * The armies whose units `Accepts` always refuses, for a gather that leaves out cells holding nothing else.
+       */
       [[nodiscard]] std::uint64_t RefusedArmies() const noexcept
       {
         return PATROL_RefusedArmies(*army, energyStorageNearFull && massStorageNearFull);

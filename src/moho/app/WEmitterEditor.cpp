@@ -40,12 +40,16 @@
 
 namespace
 {
-  /** Smallest visible value span the curve editor will zoom down to. */
+  /**
+   * Smallest visible value span the curve editor will zoom down to.
+   */
   constexpr float kMinimumVisibleValueSpan = 0.1f;
 
   constexpr int kCurveKeyHandleSize = 5;
 
-  /** Drag buttons stored in WCurveEditor::mActiveDragButton. */
+  /**
+   * Drag buttons stored in WCurveEditor::mActiveDragButton.
+   */
   constexpr int kCurveDragNone = 0;
   constexpr int kCurveDragKey = 1;
   constexpr int kCurveDragTangent = 2;
@@ -1248,7 +1252,9 @@ void moho::WEmitterEditor::OnMenuCommand(
   }
 }
 
-/** Open Blueprint remembers the directory, file name and path, rejects names that are not *.bp. */
+/**
+ * Open Blueprint remembers the directory, file name and path, rejects names that are not *.bp.
+ */
 void moho::WEmitterEditor::OnFileChosen(
   const FilePick purpose,
   const fa::string& path

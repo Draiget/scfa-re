@@ -49,7 +49,9 @@ the report is the result, and `regressions` in report.json says what is new.)";
     const std::string kExpected = "expected-";
     constexpr std::size_t kPassedShown = 500; ///< GitHub cuts a summary at 1 MiB; report.json has all
 
-    /** What a table shows of a value: nothing when there is none. */
+    /**
+     * What a table shows of a value: nothing when there is none.
+     */
     std::string Shown(
       const JsonNode* node
     )
@@ -107,7 +109,9 @@ the report is the result, and `regressions` in report.json says what is new.)";
       );
     }
 
-    /** Failure when a desync that is expected has no beat: it would hide every other desync of its game. */
+    /**
+     * Failure when a desync that is expected has no beat: it would hide every other desync of its game.
+     */
     void CheckExpected(
       const JsonNode& expected
     )
@@ -128,7 +132,9 @@ the report is the result, and `regressions` in report.json says what is new.)";
       }
     }
 
-    /** Whether the failure <one> is the one that is listed. The notes of a desync at another beat name both. */
+    /**
+     * Whether the failure <one> is the one that is listed. The notes of a desync at another beat name both.
+     */
     bool IsKnown(
       JsonNode& one,
       const JsonNode* listed
@@ -156,7 +162,9 @@ the report is the result, and `regressions` in report.json says what is new.)";
       return false;
     }
 
-    /** By id, as every list of the report is. */
+    /**
+     * By id, as every list of the report is.
+     */
     using Results = std::map<long long, JsonNode*>;
 
     void AddTable(

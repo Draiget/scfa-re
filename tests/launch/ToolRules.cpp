@@ -17,7 +17,9 @@ namespace
   constexpr const char* kCheck = ".github/workflows/net-compat.yml"; // one of the workflows, to plant defects in
   constexpr const char* kReplays = ".github/workflows/replay-check.yml";
 
-  /** What tools.cmake lets a workflow write itself, with the reason. */
+  /**
+   * What tools.cmake lets a workflow write itself, with the reason.
+   */
   bool IsAllowed(
     const Texts& texts,
     const std::string& file,
@@ -32,7 +34,9 @@ namespace
 
   using NumberedLines = std::vector<std::pair<int, std::string>>;
 
-  /** The lines of a file of GitHub's actions, without comments. */
+  /**
+   * The lines of a file of GitHub's actions, without comments.
+   */
   NumberedLines CodeOf(
     const std::string& text
   )
@@ -45,7 +49,9 @@ namespace
     return all;
   }
 
-  /** The lines of the workflows and of the actions that they share, without comments. */
+  /**
+   * The lines of the workflows and of the actions that they share, without comments.
+   */
   void ForEachLineOfWorkflows(
     const Texts& texts,
     const std::function<void(const std::string& file, int number, const std::string& line)>& look
@@ -64,7 +70,9 @@ namespace
     }
   }
 
-  /** Something that a workflow would write by hand. */
+  /**
+   * Something that a workflow would write by hand.
+   */
   struct Kind
   {
     std::string name;
@@ -188,8 +196,10 @@ namespace
     return breaches;
   }
 
-  /** The lines that name a compiler's version, in any form: one that differs from tools.cmake is the one that does
-   * harm. */
+  /**
+   * The lines that name a compiler's version, in any form: one that differs from tools.cmake is the one that does
+   * harm.
+   */
   constexpr auto CompilersNamed = [](const std::string& file, const std::string& text) {
     static const std::regex compilers(
       R"re((^|[^a-z])(((llvm(org)?|clang(-cl|\+\+)?|lld(-link)?|libc\+\+|ndk)([_ -]?version)?[^a-z0-9]{1,6}\d+\.\d)|)re"
@@ -211,7 +221,9 @@ namespace
     return found;
   };
 
-  /** The releases and digests of tools.cmake that also stand in another file. */
+  /**
+   * The releases and digests of tools.cmake that also stand in another file.
+   */
   Breaches SecondPlaces(
     const Texts& texts
   )
@@ -340,7 +352,9 @@ namespace
     return breaches;
   }
 
-  /** What GitHub and CMake read before any file, so that others have a copy of it. */
+  /**
+   * What GitHub and CMake read before any file, so that others have a copy of it.
+   */
   Breaches CopiesThatDiffer(
     const Texts& texts
   )
@@ -501,7 +515,9 @@ namespace
     return breaches;
   }
 
-  /** A comparison that names a version and is no limit, with the reason. */
+  /**
+   * A comparison that names a version and is no limit, with the reason.
+   */
   struct NoLimit
   {
     std::string file;
@@ -532,7 +548,9 @@ namespace
     return all;
   }
 
-  /** Whatever asks for one exact version, or has an upper end. */
+  /**
+   * Whatever asks for one exact version, or has an upper end.
+   */
   Breaches ExactVersions(
     const Texts& texts
   )
@@ -596,7 +614,9 @@ namespace
     return breaches;
   }
 
-  /** Rows that nobody can keep up to date, or whose download nobody can check. */
+  /**
+   * Rows that nobody can keep up to date, or whose download nobody can check.
+   */
   Breaches RowsWithGaps(
     const Texts& texts
   )
@@ -670,7 +690,9 @@ namespace
     return breaches;
   }
 
-  /** The table "What a raise has to prove" and the rows with PROOF are the same rows. */
+  /**
+   * The table "What a raise has to prove" and the rows with PROOF are the same rows.
+   */
   Breaches ProofsWithoutAWord(
     const Texts& texts
   )
@@ -737,7 +759,9 @@ namespace
     return breaches;
   }
 
-  /** The rule finds what is planted behind the last line of `file`. */
+  /**
+   * The rule finds what is planted behind the last line of `file`.
+   */
   void ExpectFoundAtTheEnd(
     const Rule& rule,
     const std::string& file,
@@ -782,7 +806,9 @@ namespace
     ExpectFoundAtTheEnd(VersionsElsewhere, kReplays, other, "another version of actions/checkout");
   }
 
-  /** The programs that a build may start by name, and what for. Its own compiler and CMake come from the toolchain. */
+  /**
+   * The programs that a build may start by name, and what for. Its own compiler and CMake come from the toolchain.
+   */
   const std::map<std::string, std::string> kPrograms{
     {"ccache", "keeps the compiled code"},
     {"chmod", "the shared cache belongs to one user"},
@@ -824,7 +850,9 @@ namespace
     {"zstd", "unpacks a tool that the build brings"},
   };
 
-  /** Programs of the build that kPrograms does not name. */
+  /**
+   * Programs of the build that kPrograms does not name.
+   */
   Breaches ProgramsWithoutAReason(
     const Texts& texts
   )

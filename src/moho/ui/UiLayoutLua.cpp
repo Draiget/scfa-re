@@ -134,7 +134,9 @@ namespace
     return 1;
   }
 
-  /** bool = ScfaUi_NativeLayout(): whether ui.lua solves its builds' layout in the engine (ui_NativeLayout). */
+  /**
+   * bool = ScfaUi_NativeLayout(): whether ui.lua solves its builds' layout in the engine (ui_NativeLayout).
+   */
   int NativeLayoutBinding(
     lua_State* const luaContext
   )

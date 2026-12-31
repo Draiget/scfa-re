@@ -61,8 +61,10 @@ namespace
     return std::bit_cast<std::uint32_t>(value);
   }
 
-  /// A call with the switch off, which is the instruction or its software, and on. False, with the operands told,
-  /// when they differ.
+  /**
+   * A call with the switch off, which is the instruction or its software, and on. False, with the operands told,
+   * when they differ.
+   */
   template <class Call>
   [[nodiscard]] bool SameWithAndWithout(
     const Call& call,
@@ -130,7 +132,9 @@ namespace
     }, "fmod", x, y);
   }
 
-  /// The values where a rule begins or ends, with both signs.
+  /**
+   * The values where a rule begins or ends, with both signs.
+   */
   [[nodiscard]] std::vector<float> Edges()
   {
     constexpr float kMagnitudes[] = {

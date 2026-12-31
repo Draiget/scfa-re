@@ -90,7 +90,9 @@ namespace scfa::release::manifest
       return online::JsonObject(std::move(file));
     }
 
-    /** The version of FAF's game that the report's replays are of, "" without. */
+    /**
+     * The version of FAF's game that the report's replays are of, "" without.
+     */
     std::string TestedVersion(
       const Release& release
     )

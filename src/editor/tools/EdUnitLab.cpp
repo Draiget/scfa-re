@@ -55,7 +55,9 @@ namespace scfa::editor
       {"MuzzleVelocity", "Muzzle velocity", "", 1},
     };
 
-    /** Studio's Range: from 0 to four times the game's value (at least 10), whole tens for whole numbers. */
+    /**
+     * Studio's Range: from 0 to four times the game's value (at least 10), whole tens for whole numbers.
+     */
     void Range(
       UnitLabField& f
     )

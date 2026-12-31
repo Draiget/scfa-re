@@ -91,7 +91,9 @@ float2 ScfaTrimCorner(float number, float pixels)
 		}
 		)HLSL";
 
-    /** `source` without its comments and white space. */
+    /**
+     * `source` without its comments and white space.
+     */
     [[nodiscard]] std::string Bare(
       const std::string_view source
     )
@@ -115,7 +117,9 @@ float2 ScfaTrimCorner(float number, float pixels)
       return count;
     }
 
-    /** Where a function's body lies in the source, braces included; empty when it isn't there once. */
+    /**
+     * Where a function's body lies in the source, braces included; empty when it isn't there once.
+     */
     [[nodiscard]] std::string_view BodyOf(
       const std::string_view source,
       const std::string_view definition
@@ -130,7 +134,9 @@ float2 ScfaTrimCorner(float number, float pixels)
       return close != std::string_view::npos ? source.substr(open, close + 1U - open) : std::string_view{};
     }
 
-    /** Whether the shader's texture coordinates are the corner's place in the frame, and `corners` uses of it all. */
+    /**
+     * Whether the shader's texture coordinates are the corner's place in the frame, and `corners` uses of it all.
+     */
     [[nodiscard]] bool TextureFollowsCorner(
       const std::string_view body,
       const std::size_t corners
@@ -148,7 +154,9 @@ float2 ScfaTrimCorner(float number, float pixels)
         once("Out.mTex0.y+=inTexOffset.x;");
     }
 
-    /** Whether the pixel shader gives the product of the two texels, or what our other patches make of it. */
+    /**
+     * Whether the pixel shader gives the product of the two texels, or what our other patches make of it.
+     */
     [[nodiscard]] bool MultipliesTexels(
       const std::string_view source,
       std::string_view shader
@@ -170,7 +178,9 @@ float2 ScfaTrimCorner(float number, float pixels)
         "returno;}";
     }
 
-    /** What shows in a blend state of the effect. All of them leave the target's alpha alone. */
+    /**
+     * What shows in a blend state of the effect. All of them leave the target's alpha alone.
+     */
     [[nodiscard]] Shown ShownIn(
       const std::string_view state,
       const std::string_view shader
@@ -197,7 +207,9 @@ float2 ScfaTrimCorner(float number, float pixels)
       return Shown::Unknown;
     }
 
-    /** What stands between `from` and `to`, behind `before`, in a pass without white space. */
+    /**
+     * What stands between `from` and `to`, behind `before`, in a pass without white space.
+     */
     [[nodiscard]] std::string_view Between(
       const std::string_view pass,
       const std::string_view from,
@@ -213,7 +225,9 @@ float2 ScfaTrimCorner(float number, float pixels)
       return end != std::string_view::npos ? pass.substr(begin, end - begin) : std::string_view{};
     }
 
-    /** The shader a stage of the pass is compiled from, behind its profile: `WorldVS(false,true)`. */
+    /**
+     * The shader a stage of the pass is compiled from, behind its profile: `WorldVS(false,true)`.
+     */
     [[nodiscard]] std::string_view ShaderOf(
       const std::string_view pass,
       const std::string_view stage

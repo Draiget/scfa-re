@@ -29,9 +29,13 @@ namespace scfa::headless
 {
   namespace
   {
-    /** §7.2 budgets a bone delta at 6 bytes. */
+    /**
+     * §7.2 budgets a bone delta at 6 bytes.
+     */
     constexpr double kBytesPerBoneDelta = 6.0;
-    /** Below this a bone counts as unchanged for the tolerance column (world units / quaternion). */
+    /**
+     * Below this a bone counts as unchanged for the tolerance column (world units / quaternion).
+     */
     constexpr float kPositionTolerance = 1.0e-3f;
     constexpr float kRotationTolerance = 1.0e-4f;
 

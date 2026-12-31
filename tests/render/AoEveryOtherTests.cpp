@@ -15,7 +15,9 @@
 
 namespace
 {
-  /** A camera 100 units up that looks straight down, as wide as it is high. */
+  /**
+   * A camera 100 units up that looks straight down, as wide as it is high.
+   */
   [[nodiscard]] moho::AoView MakeView(
     const void* const camera,
     const std::array<float, 3> eye = {500.0f, 100.0f, 400.0f}

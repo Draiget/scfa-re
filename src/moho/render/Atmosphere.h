@@ -39,7 +39,9 @@ namespace moho
   public:
     [[nodiscard]] static Atmosphere& Get();
 
-    /** `ren_Atmosphere` is on, the renderer is Direct3D 12 or Vulkan with compute, and the programs built. */
+    /**
+     * `ren_Atmosphere` is on, the renderer is Direct3D 12 or Vulkan with compute, and the programs built.
+     */
     [[nodiscard]] bool IsActive();
 
     /**
@@ -50,7 +52,9 @@ namespace moho
     void Render(const GeomCamera3& camera, float focus, float farthest, int x, int y, int width, int height);
 
   private:
-    /** Bakes the sun heights for the map's heightfield and `sun` when either changed; false when it can't. */
+    /**
+     * Bakes the sun heights for the map's heightfield and `sun` when either changed; false when it can't.
+     */
     [[nodiscard]] bool PrepareSunHeights(const float sun[3]);
 
     scfa::gal::Device* mDevice = nullptr;

@@ -58,7 +58,9 @@ namespace
     tCalls[tCount++] = HookCall{op, size, ptr};
   }
 
-  /** Arms the hook for one scope and removes it afterwards, so other tests run without it. */
+  /**
+   * Arms the hook for one scope and removes it afterwards, so other tests run without it.
+   */
   struct ArmedHook
   {
     ArmedHook()
@@ -94,7 +96,9 @@ namespace
     throw std::runtime_error(message);
   }
 
-  /** Reads the byte at <offset>, which the optimizer cannot leave out. */
+  /**
+   * Reads the byte at <offset>, which the optimizer cannot leave out.
+   */
   char ReadAt(
     const char* const block,
     const std::size_t offset
@@ -103,7 +107,9 @@ namespace
     return *const_cast<const volatile char*>(block + offset);
   }
 
-  /** Whether AddressSanitizer looks at each read and write of this program. */
+  /**
+   * Whether AddressSanitizer looks at each read and write of this program.
+   */
 #if defined(__SANITIZE_ADDRESS__)
   constexpr bool kWatched = true;
 #elifdef __has_feature
@@ -120,7 +126,9 @@ namespace
   std::atomic<int> gExitRounds{0};
   std::atomic<int> gSpoiledBlocks{0};
 
-  /** Takes blocks, marks each as its own and gives them back; counts those another thread wrote to meanwhile. */
+  /**
+   * Takes blocks, marks each as its own and gives them back; counts those another thread wrote to meanwhile.
+   */
   void TakeAndGiveBlocks(
     const int rounds,
     const unsigned mark
@@ -142,7 +150,9 @@ namespace
     }
   }
 
-  /** Runs after the engine's own callback (.CRT$XLB), so the ending thread has given its cache of blocks back. */
+  /**
+   * Runs after the engine's own callback (.CRT$XLB), so the ending thread has given its cache of blocks back.
+   */
   void __stdcall AtThreadExit(
     void*,
     const DWORD reason,

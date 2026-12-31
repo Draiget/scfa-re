@@ -19,7 +19,9 @@
 // Pure text in, text out. A source the patch does not recognise is left untouched, and the normals keep every pixel.
 namespace moho::terrain
 {
-  /** Goes before the first shader of the ground's normals. */
+  /**
+   * Goes before the first shader of the ground's normals.
+   */
   inline constexpr std::string_view kNormalsBlocksHelper = R"FX(
 // ren_WeatherSnowRateNormals: where one normal is worked out for a block of 2x2 pixels, how far the pixel it is of lies
 // from the block's middle, in sides of the block.
@@ -42,7 +44,9 @@ float4 ScfaNormalsRead(sampler layer, float2 at)
 
 )FX";
 
-  /** The normals techniques the patch covers; the maps' newer ones keep every pixel. */
+  /**
+   * The normals techniques the patch covers; the maps' newer ones keep every pixel.
+   */
   [[nodiscard]] inline bool NormalsTechniqueTakesBlocks(
     const std::string_view technique
   ) noexcept
@@ -50,7 +54,9 @@ float4 ScfaNormalsRead(sampler layer, float2 at)
     return technique == "TTerrainNormals" || technique == "TTerrainNormalsXP";
   }
 
-  /** Patches `source` in place; false, and nothing changed, when it isn't the text the patch knows. */
+  /**
+   * Patches `source` in place; false, and nothing changed, when it isn't the text the patch knows.
+   */
   [[nodiscard]] inline bool PatchNormalsInBlocks(
     std::string& source
   )

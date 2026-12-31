@@ -67,38 +67,58 @@ namespace moho
     static constexpr std::uint8_t kPosSettled = 2u; // the every-third-step position refresh already gave mPos its value
     static constexpr std::uint8_t kBeamAttached = 4u; // beam mNewAttachment
 
-    /// The table of `manager`, or null: only the sim's manager has one, and only while sim_EffectSteps is on.
+    /**
+     * The table of `manager`, or null: only the sim's manager has one, and only while sim_EffectSteps is on.
+     */
     [[nodiscard]] static CEffectSteps* Of(const IEffectManager* manager) noexcept;
-    /// The table of `manager`, made if it has none.
+    /**
+     * The table of `manager`, made if it has none.
+     */
     [[nodiscard]] static CEffectSteps& Make(const IEffectManager* manager);
     static void Drop(const IEffectManager* manager) noexcept;
-    /// An entity of `sim` is being destroyed: the records on it must not read it any more.
+    /**
+     * An entity of `sim` is being destroyed: the records on it must not read it any more.
+     */
     static void EntityGone(const Sim* sim, const Entity* entity);
 
     void Append(IEffect* effect);
     void Remove(IEffect* effect) noexcept;
     void Touch(const IEffect* effect) noexcept;
     void Clear() noexcept;
-    /// Writes every record back and marks it to be read again (before a save writes the effects).
+    /**
+     * Writes every record back and marks it to be read again (before a save writes the effects).
+     */
     void TouchAll() noexcept;
 
-    /// An entity is gone: from now on (in a walk) or from the next walk on, until the walk after that one.
+    /**
+     * An entity is gone: from now on (in a walk) or from the next walk on, until the walk after that one.
+     */
     void NoteGone(const Entity* entity);
-    /// Whether an entity at this address was destroyed since the records were read. A new entity at the same address
-    /// can be taken for the old one: its effect then takes a full step, which gives the same result.
+    /**
+     * Whether an entity at this address was destroyed since the records were read. A new entity at the same address
+     * can be taken for the old one: its effect then takes a full step, which gives the same result.
+     */
     [[nodiscard]] bool IsGone(const Entity* entity) const noexcept;
-    /// Before a walk: takes over the entities that are gone since the last one.
+    /**
+     * Before a walk: takes over the entities that are gone since the last one.
+     */
     void BeginWalk();
-    /// Steps for one manager tick. `noCameras`: the sim has no sync cameras. `lifetimeOnly`: EFFECT_LifetimeOnly.
-    /// Returns whether the record's step is done; when false, the caller writes back (`TakeBack`).
+    /**
+     * Steps for one manager tick. `noCameras`: the sim has no sync cameras. `lifetimeOnly`: EFFECT_LifetimeOnly.
+     * Returns whether the record's step is done; when false, the caller writes back (`TakeBack`).
+     */
     [[nodiscard]] bool StepOnRecord(SStep& step, bool noCameras, bool lifetimeOnly, std::uint32_t curTick) noexcept;
     void TakeBack(SStep& step) noexcept;
     void Read(SStep& step, std::uint32_t curTick) noexcept;
-    /// Asks for what the step of the record at `index` will read: its entity, or its effect when that takes a full
-    /// step.
+    /**
+     * Asks for what the step of the record at `index` will read: its entity, or its effect when that takes a full
+     * step.
+     */
     void LoadAhead(std::size_t index) const noexcept;
-    /// Drops the empty slots when they are half of the table (between walks only): an empty slot costs the walk
-    /// next to nothing.
+    /**
+     * Drops the empty slots when they are half of the table (between walks only): an empty slot costs the walk
+     * next to nothing.
+     */
     void Compact();
 
     [[nodiscard]] std::size_t Size() const noexcept
@@ -112,15 +132,21 @@ namespace moho
       return mSteps[index];
     }
     static constexpr std::size_t kNoIndex = static_cast<std::size_t>(-1);
-    /// The effect's record, or kNoIndex.
+    /**
+     * The effect's record, or kNoIndex.
+     */
     [[nodiscard]] std::size_t IndexOf(const IEffect* effect) const noexcept;
 
-    /// True while the manager walks this table: touches are ignored then (see the class note).
+    /**
+     * True while the manager walks this table: touches are ignored then (see the class note).
+     */
     bool mWalking = false;
 
   private:
     void ReadKind(SStep& step, std::uint32_t curTick) noexcept;
-    /// The entity a record step tests: the record's own, or the effect's when that one is gone or was not kept.
+    /**
+     * The entity a record step tests: the record's own, or the effect's when that one is gone or was not kept.
+     */
     [[nodiscard]] Entity* StepTarget(const SStep& step) const noexcept;
 
     std::vector<SStep> mSteps;
@@ -135,6 +161,8 @@ namespace moho
     std::array<std::uint64_t, 64> mGoneBits{}; // a bit for each of mGone, by a hash of the address
   };
 
-  /// Writes the effect's record back into it and marks it to be read again; nothing for an effect without one.
+  /**
+   * Writes the effect's record back into it and marks it to be read again; nothing for an effect without one.
+   */
   void EFFECT_StepTouched(const IEffect* effect) noexcept;
 } // namespace moho

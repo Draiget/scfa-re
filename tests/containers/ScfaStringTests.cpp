@@ -29,7 +29,9 @@ namespace
     return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
   }
 
-  /** '*' matches any run, '?' one character. */
+  /**
+   * '*' matches any run, '?' one character.
+   */
   [[nodiscard]] bool ReferenceMatch(
     const char* const t,
     const char* const p,
@@ -84,7 +86,9 @@ namespace
     }
   }
 
-  /** Some continuation of `t` matches `p`. */
+  /**
+   * Some continuation of `t` matches `p`.
+   */
   [[nodiscard]] bool ReferenceValidPrefix(
     const char* const t,
     const char* const p,

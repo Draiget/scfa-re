@@ -477,7 +477,9 @@ void CookFontCS(uint3 id : SV_DispatchThreadID)
       return cooker.mProgram && cooker.mEdges && cooker.mOutput;
     }
 
-    /** One batch: as many glyphs as stay inside the budgets, at least one. */
+    /**
+     * One batch: as many glyphs as stay inside the budgets, at least one.
+     */
     void RunBatch(
       Cooker& cooker,
       scfa::gal::Device& device,

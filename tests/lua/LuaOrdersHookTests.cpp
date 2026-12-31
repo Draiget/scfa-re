@@ -81,11 +81,15 @@ namespace
     EXPECT_FALSE(Bool("return Offered({}, {'destroyed'})"));
   }
 
-  /** FAF's order panel and build menu as we ship them, over controls that only count which of them live. */
+  /**
+   * FAF's order panel and build menu as we ship them, over controls that only count which of them live.
+   */
   class LuaShippedPanels : public scfa_lua_tests::LuaFixture
   {
   protected:
-    /** Every text we ship in place of FAF's file `path`, one for each version of it. */
+    /**
+     * Every text we ship in place of FAF's file `path`, one for each version of it.
+     */
     static std::vector<std::string> Shipped(
       const std::string& path
     )

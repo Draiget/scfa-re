@@ -101,7 +101,9 @@ namespace moho
 
   LuaPlus::LuaObject* func_CreateLuaCStorageManipulator(LuaPlus::LuaObject* object, LuaPlus::LuaState* state);
 
-  /** Reads the cached reflected `CStorageManipulator` descriptor, resolving it through `LookupRType` on first use. */
+  /**
+   * Reads the cached reflected `CStorageManipulator` descriptor, resolving it through `LookupRType` on first use.
+   */
   scfa::RType* CStorageManipulator::StaticGetClass()
   {
     return scfa::RTypeOf<moho::CStorageManipulator>();
@@ -322,7 +324,9 @@ namespace moho
     return blended;
   }
 
-  /** Added in our engine implementation (sim_PoseSteadySkip). */
+  /**
+   * Added in our engine implementation (sim_PoseSteadySkip).
+   */
   std::uint8_t CStorageManipulator::EvaluatePoseStep(
     bool& outSteady
   ) const

@@ -55,7 +55,9 @@ namespace scfa::headless
   class CReplayViewBench final : public remote::CViewLanes
   {
   public:
-    /** `check`: `--view-bench-check`, each held frame is compared with the whole one (slow). */
+    /**
+     * `check`: `--view-bench-check`, each held frame is compared with the whole one (slow).
+     */
     CReplayViewBench(
       const std::string& path,
       const remote::wire::SContentTables& tables,
@@ -71,19 +73,27 @@ namespace scfa::headless
     }
     void Install();
     void Uninstall();
-    /** Plan WP5.14: the run is over (ReplayRunner, before its last `FinishViews`): no command records are to come. */
+    /**
+     * Plan WP5.14: the run is over (ReplayRunner, before its last `FinishViews`): no command records are to come.
+     */
     using remote::CViewLanes::StopCommandWaits;
-    /** `--spy` with `--lua-routing`: every Lua key each view receives is checked (ReplaySyncSpy.h). */
+    /**
+     * `--spy` with `--lua-routing`: every Lua key each view receives is checked (ReplaySyncSpy.h).
+     */
     void EnableLuaSpy() noexcept
     {
       mLuaSpyOn = true;
     }
-    /** `--view-tables`: the session tables as a server keeps them, each beat's record written (and counted). */
+    /**
+     * `--view-tables`: the session tables as a server keeps them, each beat's record written (and counted).
+     */
     void EnableBenchTables() noexcept
     {
       EnableSessionTables(mSessionTables);
     }
-    /** `--lua-move-view` and `--lua-resync`: moves and resyncs at a beat, to test them on replays. */
+    /**
+     * `--lua-move-view` and `--lua-resync`: moves and resyncs at a beat, to test them on replays.
+     */
     void AddLuaMove(
       const std::int32_t beat,
       const std::size_t view,
@@ -104,9 +114,13 @@ namespace scfa::headless
      * `gEffectOpHook`) and each view's effects lane is written both ways.
      */
     void EnableEffects();
-    /** Plan WP9.5, WPR.10. */
+    /**
+     * Plan WP9.5, WPR.10.
+     */
     void EnableEffectDump(const std::string& prefix, std::int32_t army);
-    /** Plan WP8.4. */
+    /**
+     * Plan WP8.4.
+     */
     void EnablePoseDump(const std::string& prefix, std::int32_t army);
     [[nodiscard]] CReplayPoseDump* PoseDump() const noexcept
     {
@@ -117,19 +131,27 @@ namespace scfa::headless
      * (remote/CommandRecords.h), read back as its client does (`CCommandLaneReceiver`), and counted.
      */
     void EnableCommands();
-    /** Plan WP5.14, `--command-dump <file>` (after `EnableCommands`, serial views): per beat and unit. */
+    /**
+     * Plan WP5.14, `--command-dump <file>` (after `EnableCommands`, serial views): per beat and unit.
+     */
     [[nodiscard]] bool EnableCommandDump(const std::string& path, std::int32_t army, bool lockstep);
     /**
      * Added in our engine implementation (issue #718), `--view-bytes <file>`: each lane's size and a hash of its bytes,
      * per beat and view, so two machines' runs of one replay compare line for line. `WriteLaneDigests` writes the file.
      */
     void EnableLaneDigests(const std::string& path);
-    /** Issue #718: for 100 beats from `fromBeat`, every view's effects-lane ops and poses as text (serial views). */
+    /**
+     * Issue #718: for 100 beats from `fromBeat`, every view's effects-lane ops and poses as text (serial views).
+     */
     void EnableLaneText(const std::string& path, int fromBeat);
-    /** After the last `FinishViews`. False: the file could not be written. */
+    /**
+     * After the last `FinishViews`. False: the file could not be written.
+     */
     [[nodiscard]] bool WriteLaneDigests();
     [[nodiscard]] std::string Summary() const;
-    /** Lanes that did not encode, and what the check found (should stay 0). */
+    /**
+     * Lanes that did not encode, and what the check found (should stay 0).
+     */
     [[nodiscard]] std::uint64_t Failures() const noexcept;
 
   protected:
@@ -142,7 +164,9 @@ namespace scfa::headless
     void OnCommandsPublished(moho::Sim& sim, const moho::SSyncData& packet) override;
 
   private:
-    /** Plan WP5.14: the dump army's units' queues this beat (sim thread, after the beat's lanes). */
+    /**
+     * Plan WP5.14: the dump army's units' queues this beat (sim thread, after the beat's lanes).
+     */
     void DumpCommandQueues(moho::Sim& sim);
 
     // Plan WP5.14 (`EnableCommands`): each army's client of the lanes, as it reads them (each by its view's job).
@@ -156,7 +180,9 @@ namespace scfa::headless
     std::vector<SCommandClient> mCommandClients; // by army
     std::unique_ptr<CReplayCommandDump> mCommandDump;
 
-    /** One beat's measurements. */
+    /**
+     * One beat's measurements.
+     */
     struct SBeat
     {
       double buildMs = 0.0;

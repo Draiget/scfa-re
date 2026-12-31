@@ -102,11 +102,15 @@ namespace scfa::diag
     constexpr int kSendButtonId = 1069;
     constexpr int kButtonIds[] = {kSendButtonId, kCopyButtonId, kOpenFolderButtonId, kCloseButtonId};
     constexpr const wchar_t* kButtonLabels[] = {L"Send report", L"Copy report", L"Open report folder", L"Close"};
-    /// Above all, as the dialog is.
+    /**
+     * Above all, as the dialog is.
+     */
     constexpr UINT kMessageBoxStyle = MB_ICONERROR | MB_OK | MB_TOPMOST;
 
-    /// Added in our engine implementation: consent to send this run's report (not the "latest" copy the dialog shows),
-    /// as `<report>.send` beside it; the next start sends it (moho/sim/CrashUpload.h). No CRT heap while crashing.
+    /**
+     * Added in our engine implementation: consent to send this run's report (not the "latest" copy the dialog shows),
+     * as `<report>.send` beside it; the next start sends it (moho/sim/CrashUpload.h). No CRT heap while crashing.
+     */
     [[nodiscard]] bool MarkReportForSending()
     {
       const char* const report = CrashReportPath();

@@ -26,7 +26,9 @@ namespace
       Run("__blueprints = { uab4301 = {}, xeb0204 = {}, xrb0204 = {}, xrb0304 = {}, xsb4301 = {}, ueb4301 = {} }");
     }
 
-    /** Runs `fafFile` with the hook appended, as the engine mounts it. */
+    /**
+     * Runs `fafFile` with the hook appended, as the engine mounts it.
+     */
     void RunWithHook(
       const std::string& fafFile
     )

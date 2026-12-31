@@ -46,8 +46,10 @@ namespace moho
       return static_cast<std::uint32_t>(unit.GetEntityId());
     }
 
-    /// A builder in range that has moved less than this (squared, per tick) for `kStallTicks` ticks in a row is
-    /// blocked by the crowd: it stops where it is and works from there.
+    /**
+     * A builder in range that has moved less than this (squared, per tick) for `kStallTicks` ticks in a row is
+     * blocked by the crowd: it stops where it is and works from there.
+     */
     constexpr float kStallStepSq = 0.05f * 0.05f;
     constexpr std::int32_t kStallTicks = 10;
 
@@ -70,12 +72,16 @@ namespace moho
       float anchorZ{0.0f};
     };
 
-    /// A walk that wanders this far (squared cells) from where it stopped coming closer is going round something, not
-    /// held by a crowd: it starts counting again from there.
+    /**
+     * A walk that wanders this far (squared cells) from where it stopped coming closer is going round something, not
+     * held by a crowd: it starts counting again from there.
+     */
     constexpr float kWanderSq = 1.5f * 1.5f;
 
-    /// A walk that has not come this much closer (in squared cells) for `kStallTicks` ticks is held by the crowd:
-    /// pushed about, maybe, but no nearer its goal.
+    /**
+     * A walk that has not come this much closer (in squared cells) for `kStallTicks` ticks is held by the crowd:
+     * pushed about, maybe, but no nearer its goal.
+     */
     constexpr float kProgressSq = 1.0f;
 
     std::unordered_map<std::uint32_t, SWalk>& Walks()
@@ -111,7 +117,9 @@ namespace moho
       return BlockKey{((goal.minX + goal.maxX) / 2) >> kBlockShift, ((goal.minZ + goal.maxZ) / 2) >> kBlockShift};
     }
 
-    /// Arrivals older than this stop counting: the crowd that made them has moved on.
+    /**
+     * Arrivals older than this stop counting: the crowd that made them has moved on.
+     */
     constexpr std::uint32_t kArrivalTicks = 600;
 
     [[nodiscard]] std::uint32_t TickOf(

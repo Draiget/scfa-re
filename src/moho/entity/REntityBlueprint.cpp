@@ -94,7 +94,9 @@ namespace moho
       return static_cast<std::uint8_t>(fa::CeilToIntX87(extent));
     }
 
-    /** Where a non-absolute `StrategicIconName` is resolved from. */
+    /**
+     * Where a non-absolute `StrategicIconName` is resolved from.
+     */
     constexpr const char* kStrategicIconDirectory = "/textures/ui/common/game/strategicicons/";
 
     /**

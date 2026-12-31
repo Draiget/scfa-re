@@ -43,11 +43,15 @@ namespace moho::lights
     kFieldLeanView = 4,    // and only what the view shows
   };
 
-  /** The lowest and highest ground of any rectangle of the map, from squares of 8 samples and of 2, 4, .. of those. */
+  /**
+   * The lowest and highest ground of any rectangle of the map, from squares of 8 samples and of 2, 4, .. of those.
+   */
   class HeightBounds
   {
   public:
-    /** `words`: raw heights (1 / 128 world unit), two to a word, row by row. */
+    /**
+     * `words`: raw heights (1 / 128 world unit), two to a word, row by row.
+     */
     void Build(std::span<const std::uint32_t> words, std::uint32_t width, std::uint32_t height);
 
     struct Range
@@ -55,7 +59,9 @@ namespace moho::lights
       float low = 0.0f;
       float high = 0.0f;
     };
-    /** Bounds of the ground, bilinear between the samples and held at the map's edges, over a rectangle. */
+    /**
+     * Bounds of the ground, bilinear between the samples and held at the map's edges, over a rectangle.
+     */
     [[nodiscard]] Range Over(float x0, float z0, float x1, float z1) const;
 
   private:
@@ -71,7 +77,9 @@ namespace moho::lights
     std::uint32_t mHeight = 0;
   };
 
-  /** The rays through the view's corners, one corner after the other round the view. */
+  /**
+   * The rays through the view's corners, one corner after the other round the view.
+   */
   struct FieldView
   {
     float pos[4][3] = {};
@@ -116,17 +124,23 @@ namespace moho::lights
   class FieldPlan
   {
   public:
-    /** Everything has to be worked out again: the field didn't run, or what it wrote is gone. */
+    /**
+     * Everything has to be worked out again: the field didn't run, or what it wrote is gone.
+     */
     void Forget() noexcept;
 
-    /** Fills the work list for a frame that will run it; returns the number of groups. */
+    /**
+     * Fills the work list for a frame that will run it; returns the number of groups.
+     */
     std::uint32_t Make(const FieldPlanInput& in);
 
     [[nodiscard]] std::span<const std::uint32_t> Words() const noexcept
     {
       return mWords;
     }
-    /** Where the window's first cell is in the memory of the visibility: a cell keeps its place as the window moves. */
+    /**
+     * Where the window's first cell is in the memory of the visibility: a cell keeps its place as the window moves.
+     */
     [[nodiscard]] std::uint32_t HomeX() const noexcept
     {
       return mHomeX * kFieldTileCells;

@@ -40,6 +40,8 @@ public class GameActivity extends SDLActivity {
     private volatile boolean reopenSetup;
     private final AtomicBoolean restartLaunched = new AtomicBoolean();
     private volatile String saveName;
+    // The wanted frame rate, kept on the UI thread alone: a surface made later is told it.
+    private float frameRate;
 
     /** Whether the game runs: it ends with the process it was started in (onDestroy). */
     static boolean runs() {
@@ -248,6 +250,21 @@ public class GameActivity extends SDLActivity {
     /** What goes on in the game, for Android (SpeedAndroid.cpp): `mode` is one of GameState's MODE_... numbers. */
     public void gameState(boolean loading, int mode) {
         getSystemService(GameManager.class).setGameState(new GameState(loading, mode));
+    }
+
+    /** The frame rate that the game keeps to, 0 for none (SpeedAndroid.cpp, from a thread of its own). */
+    public void wantFrameRate(float framesPerSecond) {
+        runOnUiThread(() -> {
+            frameRate = framesPerSecond;
+            if (mSurface instanceof GameSurface surface) {
+                surface.wantFrameRate(framesPerSecond);
+            }
+        });
+    }
+
+    /** The wanted rate, for GameSurface when its surface is made (UI thread). */
+    float wantedFrameRate() {
+        return frameRate;
     }
 
     /** Whether the phone saves power, all of it or in this game (SpeedAndroid.cpp). */

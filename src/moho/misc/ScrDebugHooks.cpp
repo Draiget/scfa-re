@@ -431,7 +431,9 @@ void moho::SCR_EnableBreakpoint(
   }
 }
 
-/** bool Applies one enabled lane to every global breakpoint and persists preferences. */
+/**
+ * bool Applies one enabled lane to every global breakpoint and persists preferences.
+ */
 void moho::SCR_EnableAllBreakpoints(
   const bool enabled
 )

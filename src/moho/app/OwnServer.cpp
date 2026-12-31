@@ -78,7 +78,9 @@ namespace
   // Stopped before the end by `OWNSERVER_Stop`.
   std::unique_ptr<SState> sState;
 
-  /** Where this game's server has its match, output and recording. Those of games of the days before go. */
+  /**
+   * Where this game's server has its match, output and recording. Those of games of the days before go.
+   */
   [[nodiscard]] std::expected<std::filesystem::path, std::string> ServerFolder()
   {
     std::error_code error;
@@ -108,7 +110,9 @@ namespace
     return root / std::to_string(platform::process::CurrentProcessId());
   }
 
-  /** What `/ownserver` asks for, or what is wrong with it. */
+  /**
+   * What `/ownserver` asks for, or what is wrong with it.
+   */
   [[nodiscard]] std::expected<scfa::online::HostedGameSpec, std::string> ReadSpec(
     const fa::vector<fa::string>& args
   )
@@ -195,7 +199,9 @@ namespace
     return moho::EOwnServer::Failed;
   }
 
-  /** `why`, with what the server said last and where the rest is. */
+  /**
+   * `why`, with what the server said last and where the rest is.
+   */
   [[nodiscard]] std::string WithTheServersWords(
     const std::string& why
   )
@@ -203,7 +209,9 @@ namespace
     return why + "\n\n" + sState->game->LastOutputLine() + "\n\nIts output: " + sState->game->LogFile();
   }
 
-  /** The server listens: opens the channel to it. An error is why it can't. */
+  /**
+   * The server listens: opens the channel to it. An error is why it can't.
+   */
   [[nodiscard]] std::expected<void, std::string> Join()
   {
     // `/connectserver <address> /servertoken <token> /serveruid <uid>`, as other players get it.

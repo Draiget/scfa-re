@@ -121,7 +121,9 @@ namespace scfa::headless
         delete mArchive;
       }
 
-      /** The viewer looks for whole files only, so a file it waits for has another name until its end. */
+      /**
+       * The viewer looks for whole files only, so a file it waits for has another name until its end.
+       */
       [[nodiscard]] std::filesystem::path WritePath() const
       {
         std::filesystem::path path = mPath;
@@ -131,7 +133,9 @@ namespace scfa::headless
         return path;
       }
 
-      /** Packed as it is saved, so only the small file ever reaches the disk. */
+      /**
+       * Packed as it is saved, so only the small file ever reaches the disk.
+       */
       [[nodiscard]] scfa::WriteArchive* PackedArchive(
         const SKeyframeLimits& limits
       )
@@ -151,7 +155,9 @@ namespace scfa::headless
         return mArchive;
       }
 
-      /** Names the file when the sim was saved and every byte of it was written; else nothing is left of it. */
+      /**
+       * Names the file when the sim was saved and every byte of it was written; else nothing is left of it.
+       */
       void SavePacked(
         const moho::SSaveGameDispatchData& data,
         const double seconds

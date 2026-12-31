@@ -215,8 +215,10 @@ namespace
     return 0;
   }
 
-  /// `scfa_crashtest freeze [loop|loader]`: the window stands still for 25 s and goes on (FreezeWatch.h). It waits, or
-  /// loops, or waits with the lock under which Windows loads libraries.
+  /**
+   * `scfa_crashtest freeze [loop|loader]`: the window stands still for 25 s and goes on (FreezeWatch.h). It waits, or
+   * loops, or waits with the lock under which Windows loads libraries.
+   */
   void FreezeWindow(
     const std::string_view how
   )
@@ -270,13 +272,17 @@ namespace
     func_CleanupAllocLoc();
   }
 
-  /// Help text of the `SC_StartMemoryLog` console command.
+  /**
+   * Help text of the `SC_StartMemoryLog` console command.
+   */
   constexpr const char* kConsoleStartupSCStartMemoryLogDescription = "Start up memory logging to filename";
 
   moho::CConFunc
     gCConFunc_SC_StartMemoryLog("SC_StartMemoryLog", kConsoleStartupSCStartMemoryLogDescription, &SC_StartMemoryLog);
 
-  /// Help text of the `SC_StopMemoryLog` console command.
+  /**
+   * Help text of the `SC_StopMemoryLog` console command.
+   */
   constexpr const char* kConsoleStartupSCStopMemoryLogDescription = "Stop memory logging";
 
   moho::CConFunc

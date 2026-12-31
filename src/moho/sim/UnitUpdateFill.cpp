@@ -27,7 +27,9 @@ namespace moho
 
   namespace
   {
-    /// One deferred record: where it is, and what completes it.
+    /**
+     * One deferred record: where it is, and what completes it.
+     */
     struct SUnitUpdateFill
     {
       std::size_t mIndex;                  // into SSyncData::mUnitUpdates
@@ -45,7 +47,9 @@ namespace moho
     std::size_t sUnitUpdateFillCount = 0;
     const CUnitUpdateFills* sActiveUnitUpdateFills = nullptr;
 
-    /// One deferred entity-update record (sim_ParallelEntitySync).
+    /**
+     * One deferred entity-update record (sim_ParallelEntitySync).
+     */
     struct SEntityUpdateFill
     {
       std::size_t mIndex;                    // into SSyncData::mEntityUpdates
@@ -509,7 +513,9 @@ namespace moho
       return std::memcmp(&a, &b, sizeof(T)) == 0;
     }
 
-    /// The first member a short record leaves out that differs between `a` and `b`, or nullptr.
+    /**
+     * The first member a short record leaves out that differs between `a` and `b`, or nullptr.
+     */
     [[nodiscard]] const char* FirstColdDifference(
       const SSTIUnitVariableData& a,
       const SSTIUnitVariableData& b
@@ -652,7 +658,9 @@ namespace moho
       return a.get() == b.get() && !a.owner_before(b) && !b.owner_before(a);
     }
 
-    /// The first member a short entity record leaves out that differs between `a` (last whole) and `b` (now).
+    /**
+     * The first member a short entity record leaves out that differs between `a` (last whole) and `b` (now).
+     */
     [[nodiscard]] const char* FirstEntityColdDifference(
       const SSTIEntityVariableData& a,
       const SSTIEntityVariableData& b

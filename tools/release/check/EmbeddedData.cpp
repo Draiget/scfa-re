@@ -13,7 +13,9 @@ namespace scfa::release::data
     constexpr std::uint16_t kPe32 = 0x10B;      ///< the header of a program for x86
     constexpr std::string_view kFaces = "fonts/";
 
-    /** A program for Windows, as far as its resources need it. */
+    /**
+     * A program for Windows, as far as its resources need it.
+     */
     class Program
     {
     public:
@@ -43,7 +45,9 @@ namespace scfa::release::data
         return NumberAt<Whole>(bytes_, at);
       }
 
-      /** Where the file has what the running program finds at <address>. */
+      /**
+       * Where the file has what the running program finds at <address>.
+       */
       [[nodiscard]] std::uint64_t OffsetOf(
         std::uint32_t address
       ) const
@@ -69,7 +73,9 @@ namespace scfa::release::data
         return bytes_.substr(static_cast<std::size_t>(at), static_cast<std::size_t>(size));
       }
 
-      /** The address of the first directory of the resources, 0 without any. */
+      /**
+       * The address of the first directory of the resources, 0 without any.
+       */
       [[nodiscard]] std::uint32_t Resources() const
       {
         return resources_;
@@ -82,7 +88,9 @@ namespace scfa::release::data
       std::uint32_t resources_ = 0;
     };
 
-    /** Whether the name at <at>, its length and then two bytes for each character, is <name>. */
+    /**
+     * Whether the name at <at>, its length and then two bytes for each character, is <name>.
+     */
     bool HasName(
       const Program& program,
       std::uint64_t at,
@@ -100,7 +108,9 @@ namespace scfa::release::data
       return true;
     }
 
-    /** What the entry of a directory leads to, the first one for which <fits> holds. */
+    /**
+     * What the entry of a directory leads to, the first one for which <fits> holds.
+     */
     template <class Fits>
     std::optional<std::uint32_t> Find(
       const Program& program,
@@ -119,7 +129,9 @@ namespace scfa::release::data
       return std::nullopt;
     }
 
-    /** A text with the line ends of Linux: a checkout on Windows writes those of Windows. */
+    /**
+     * A text with the line ends of Linux: a checkout on Windows writes those of Windows.
+     */
     std::string Plain(
       const std::string& text
     )

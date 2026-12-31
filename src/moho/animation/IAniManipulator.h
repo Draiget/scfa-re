@@ -109,12 +109,16 @@ namespace moho
      */
     [[nodiscard]] static scfa::RType* GetPointerType();
 
-    /// Added in our engine implementation (sim_PoseSteadySkip): `mPoseWriteKind` of a manipulator whose bone
-    /// writes are not known.
+    /**
+     * Added in our engine implementation (sim_PoseSteadySkip): `mPoseWriteKind` of a manipulator whose bone
+     * writes are not known.
+     */
     static constexpr std::uint8_t kPoseWriteUnknown = 0xFFu;
 
-    /// Added in our engine implementation (sim_PoseSteadySkip): a setter changed what the next update
-    /// writes into the pose.
+    /**
+     * Added in our engine implementation (sim_PoseSteadySkip): a setter changed what the next update
+     * writes into the pose.
+     */
     void ForgetPoseWrites() noexcept
     {
 #if SCFA_ARCH_64BIT // sim_PoseSteadySkip
@@ -173,8 +177,10 @@ namespace moho
      */
     bool ManipulatorUpdate() override;
 
-    /// Added in our engine implementation (sim_PoseSteadySkip): `mPoseWriteKind`
-    /// codes of this type.
+    /**
+     * Added in our engine implementation (sim_PoseSteadySkip): `mPoseWriteKind`
+     * codes of this type.
+     */
     static constexpr std::uint8_t kPoseWriteNone = 0u;
     static constexpr std::uint8_t kPoseWriteLegs = 1u;
 
@@ -184,8 +190,10 @@ namespace moho
      */
     [[nodiscard]] std::uint8_t EvaluatePoseStep(bool& outSteady) const;
 
-    /// Added in our engine implementation (sim_PoseSteadySkip): the write code alone (`EvaluatePoseStep`
-    /// without the ground test).
+    /**
+     * Added in our engine implementation (sim_PoseSteadySkip): the write code alone (`EvaluatePoseStep`
+     * without the ground test).
+     */
     [[nodiscard]] std::uint8_t PoseWriteKind() const;
 
     /**
@@ -208,10 +216,12 @@ namespace moho
     std::int32_t mFootBoneIndex;
     std::int32_t mKneeBoneIndex;
 #if SCFA_ARCH_64BIT
-    /// Added in our engine implementation (sim_PoseSteadySkip), never saved: the foot bone's position the last
-    /// update solved from (its composite before this manipulator's writes) and the ground height it sampled
-    /// there (height field plus the raised platform's distance); `mSteadyValid` false until an update with a
-    /// live goal unit ran.
+    /**
+     * Added in our engine implementation (sim_PoseSteadySkip), never saved: the foot bone's position the last
+     * update solved from (its composite before this manipulator's writes) and the ground height it sampled
+     * there (height field plus the raised platform's distance); `mSteadyValid` false until an update with a
+     * live goal unit ran.
+     */
     moho::math::Vector3f mSteadyFootPos{};
     float mSteadyGround = 0.0f;
     bool mSteadyValid = false;

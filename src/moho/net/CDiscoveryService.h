@@ -59,7 +59,9 @@ namespace moho
 
     scfa::RRef GetDerivedObjectRef() override;
 
-    /** Vtable slot: slot 0 of `INetDatagramHandler`. */
+    /**
+     * Vtable slot: slot 0 of `INetDatagramHandler`.
+     */
     void OnDatagram(CMessage* msg, INetDatagramSocket* socket, u_long address, u_short port) override;
 
     /**

@@ -80,7 +80,9 @@ namespace moho
    */
   void
   STAT_VisitItems(Stats<StatItem>& stats, const std::function<void(const fa::string& path, StatItem& item)>& visit);
-  /** Added in our engine implementation, server mode: the items `STAT_VisitItems` visits, in its order. */
+  /**
+   * Added in our engine implementation, server mode: the items `STAT_VisitItems` visits, in its order.
+   */
   void STAT_CollectItems(Stats<StatItem>& stats, std::vector<StatItem*>& out);
 #endif
 

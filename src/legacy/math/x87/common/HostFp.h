@@ -43,7 +43,9 @@ namespace fa::x87::detail
   );
 #endif
 
-  /// a * b + c rounded once. The elementwise builtin has no `errno`, so it is never a guarded call.
+  /**
+   * a * b + c rounded once. The elementwise builtin has no `errno`, so it is never a guarded call.
+   */
   [[nodiscard, gnu::always_inline]] inline double Fma(
     const double a,
     const double b,

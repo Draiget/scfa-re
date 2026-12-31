@@ -76,13 +76,19 @@ namespace scfa::headless
     {
       return mArmy;
     }
-    /** The camera both runtimes draw with: no frustum plane, every point at depth 0 (inside every LOD cutoff). */
+    /**
+     * The camera both runtimes draw with: no frustum plane, every point at depth 0 (inside every LOD cutoff).
+     */
     [[nodiscard]] static fa::vector<moho::GeomCamera3> EverywhereCamera();
 
-    /** The hook the bench sets: the recorder's, then the creates and script destroys noted here (sim thread). */
+    /**
+     * The hook the bench sets: the recorder's, then the creates and script destroys noted here (sim thread).
+     */
     static void Hook(moho::EEffectOp op, const moho::SEffectOpArgs& args);
 
-    /** On the sim thread in each beat's `Sync` (its beat and tick, its rules and map for the client). */
+    /**
+     * On the sim thread in each beat's `Sync` (its beat and tick, its rules and map for the client).
+     */
     void OnSimSynced(moho::Sim& sim);
     /**
      * The army's view of `beat`, as its client gets it (lanes as the server writes them; `effects` the routed lane with
@@ -105,7 +111,9 @@ namespace scfa::headless
      */
     void HostQueued(bool sameBeat);
 
-    /** Writes the files and returns the comparison (once; later calls return it again). */
+    /**
+     * Writes the files and returns the comparison (once; later calls return it again).
+     */
     std::string Finish();
 
     // moho::IEffectTickObserver
@@ -113,7 +121,9 @@ namespace scfa::headless
     void OnEffectEnding(const moho::IEffect& effect, moho::EEffectEnd why) override;
     void OnEffectDestroyed(const moho::IEffect& effect) override;
 
-    /** How an effect ended, in a dump. */
+    /**
+     * How an effect ended, in a dump.
+     */
     enum class EEnd : std::uint8_t
     {
       Alive,      // at the end of the replay
@@ -125,7 +135,9 @@ namespace scfa::headless
       Count
     };
 
-    /** One effect in one runtime. */
+    /**
+     * One effect in one runtime.
+     */
     struct SRecord
     {
       moho::EEffectOp op = moho::EEffectOp::Count;

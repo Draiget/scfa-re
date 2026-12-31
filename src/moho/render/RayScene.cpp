@@ -120,7 +120,9 @@ namespace moho
     // (65 x 65 samples a tile), and keeps an 81 km map's (257 x 257 a tile) to about 8 MB a frame.
     constexpr std::size_t kTerrainTilesPerFrame = 64U;
 
-    /** Hash of `count` height samples, eight bytes at a time. */
+    /**
+     * Hash of `count` height samples, eight bytes at a time.
+     */
     [[nodiscard]] std::uint64_t HashHeights(
       const std::uint16_t* const samples,
       const std::size_t count,

@@ -44,21 +44,31 @@ namespace scfa::online
     SteamNetwork(const SteamNetwork&) = delete;
     SteamNetwork& operator=(const SteamNetwork&) = delete;
 
-    /** `placeThisThread` runs once on the receiving thread. Before the first Attach. */
+    /**
+     * `placeThisThread` runs once on the receiving thread. Before the first Attach.
+     */
     void SetCallbacks(std::function<void(const char*)> log, std::function<void()> placeThisThread);
 
-    /** The connected client's interfaces; false (and Off) when one is missing. */
+    /**
+     * The connected client's interfaces; false (and Off) when one is missing.
+     */
     bool Attach(steamapi::ISteamNetworkingSockets* sockets, steamapi::ISteamNetworkingUtils* utils);
 
-    /** Before the client's pipe goes: every connection fails, and no call into Steam comes after it. */
+    /**
+     * Before the client's pipe goes: every connection fails, and no call into Steam comes after it.
+     */
     void Detach();
 
-    /** Has Steam look for its relays and fetch this account's certificate, which takes a few seconds the first time. */
+    /**
+     * Has Steam look for its relays and fetch this account's certificate, which takes a few seconds the first time.
+     */
     void Start();
 
     [[nodiscard]] State GetState();
 
-    /** The own Steam ID; empty unless Ready. Starts the network at the first call. */
+    /**
+     * The own Steam ID; empty unless Ready. Starts the network at the first call.
+     */
     [[nodiscard]] std::string LocalAddress() override;
 
     [[nodiscard]] bool MayCome() override;

@@ -57,9 +57,11 @@ namespace difffuzz
     }
   };
 
-  /// Global switch: allow signaling NaNs in generated inputs (off by default -
-  /// engine arithmetic never produces one, and x87 `fld` quiets them, which
-  /// is a known, intentional-free divergence class for pure copies).
+  /**
+   * Global switch: allow signaling NaNs in generated inputs (off by default -
+   * engine arithmetic never produces one, and x87 `fld` quiets them, which
+   * is a known, intentional-free divergence class for pure copies).
+   */
   extern bool gAllowSnan;
 
   [[nodiscard]] inline std::uint32_t Bits(
@@ -79,11 +81,13 @@ namespace difffuzz
     return f;
   }
 
-  /// A float the generator computes from other lanes (a pair's second vector,
-  /// matrix rows from a quaternion). A NaN result becomes the default quiet
-  /// NaN: the sign and payload arithmetic leaves on a NaN are the compiler's
-  /// choice (clang folds `x * -1.0` to a negation on some versions), and
-  /// scfa_math_dump needs the same inputs on every platform.
+  /**
+   * A float the generator computes from other lanes (a pair's second vector,
+   * matrix rows from a quaternion). A NaN result becomes the default quiet
+   * NaN: the sign and payload arithmetic leaves on a NaN are the compiler's
+   * choice (clang folds `x * -1.0` to a negation on some versions), and
+   * scfa_math_dump needs the same inputs on every platform.
+   */
   [[nodiscard]] inline float DerivedFloat(
     const double value
   ) noexcept
@@ -91,23 +95,35 @@ namespace difffuzz
     return std::isnan(value) ? FromBits(0x7FC00000u) : static_cast<float>(value);
   }
 
-  /// One float drawn from a mix of classes: small, moderate, unit-range,
-  /// log-uniform across every exponent, raw bit patterns (NaN payloads, inf,
-  /// denormals), and a table of edge values plus their +-k ulp neighbours.
+  /**
+   * One float drawn from a mix of classes: small, moderate, unit-range,
+   * log-uniform across every exponent, raw bit patterns (NaN payloads, inf,
+   * denormals), and a table of edge values plus their +-k ulp neighbours.
+   */
   float GenFloat(Rng& rng);
-  /// A "well-behaved" float: uniform in [-lim, lim].
+  /**
+   * A "well-behaved" float: uniform in [-lim, lim].
+   */
   float GenPlain(Rng& rng, float lim);
-  /// An edge value (zeros, +-inf, NaN, FLT_MIN, denormals, FLT_MAX, +-1, ...).
+  /**
+   * An edge value (zeros, +-inf, NaN, FLT_MIN, denormals, FLT_MAX, +-1, ...).
+   */
   float GenEdge(Rng& rng);
 
   void GenVec3(Rng& rng, float* v);
   void GenUnitVec3(Rng& rng, float* v);
-  /// v2 = +-v1 (+ a tiny perturbation): near-parallel / antiparallel pairs.
+  /**
+   * v2 = +-v1 (+ a tiny perturbation): near-parallel / antiparallel pairs.
+   */
   void GenVecPair(Rng& rng, float* v1, float* v2);
-  /// Scalar-first quaternion lanes (w, x, y, z): unit, near-identity, scaled,
-  /// raw, or edge.
+  /**
+   * Scalar-first quaternion lanes (w, x, y, z): unit, near-identity, scaled,
+   * raw, or edge.
+   */
   void GenQuat(Rng& rng, float* q);
-  /// q2 = +-q1 (+ perturbation) or independent.
+  /**
+   * q2 = +-q1 (+ perturbation) or independent.
+   */
   void GenQuatPair(Rng& rng, float* q1, float* q2);
   float GenAngle(Rng& rng);
   float GenT(Rng& rng);
@@ -133,6 +149,8 @@ namespace difffuzz
   };
 
   const Target* MathTargets(int& count);
-  /// MathTargets, then the sim rows on engine objects (targets_sim.cpp).
+  /**
+   * MathTargets, then the sim rows on engine objects (targets_sim.cpp).
+   */
   const Target* AllTargets(int& count);
 } // namespace difffuzz

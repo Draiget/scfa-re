@@ -366,7 +366,9 @@ namespace LuaPlus
     void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
   };
 
-  /// The 32 bits `luaH_mainposition` hashes for a pointer key.
+  /**
+   * The 32 bits `luaH_mainposition` hashes for a pointer key.
+   */
   [[nodiscard]] inline std::uint32_t ValuePointerBits(
     const Value& value
   ) noexcept
@@ -378,7 +380,9 @@ namespace LuaPlus
 #endif
   }
 
-  /// A light userdata's pointer goes in and out of a value through these: on x64 it can lie above 4 GB.
+  /**
+   * A light userdata's pointer goes in and out of a value through these: on x64 it can lie above 4 GB.
+   */
   inline void SetLightPointer(
     Value& value,
     void* const pointer

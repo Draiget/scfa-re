@@ -93,7 +93,9 @@ namespace platform::window::test::steps
         edge.which == 0 && edge.raw == 0 && !edge.repeat && edge.down && edge.key == key && edge.scancode == scancode;
     }
 
-    /** A permanent refusal must not let the pump deliver a stranded down. Never discard input by key alone. */
+    /**
+     * A permanent refusal must not let the pump deliver a stranded down. Never discard input by key alone.
+     */
     void WithdrawPendingPress(
       const KeyPress& press,
       const SDL_Keycode key,
@@ -120,7 +122,9 @@ namespace platform::window::test::steps
       }
     }
 
-    /** Retry a refused up once. Admission failure stays recorded even when the cleanup succeeds. */
+    /**
+     * Retry a refused up once. Admission failure stays recorded even when the cleanup succeeds.
+     */
     void ReleaseKey(
       InputState& script,
       const KeyPress& press,
@@ -234,7 +238,9 @@ namespace platform::window::test::steps
     }
   }
 
-  /** Hold modifiers across frames. An already pressed physical modifier never becomes script-owned. */
+  /**
+   * Hold modifiers across frames. An already pressed physical modifier never becomes script-owned.
+   */
   void RunHold(
     InputState& script,
     const Arguments words

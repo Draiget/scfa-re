@@ -39,7 +39,9 @@ namespace
 {
   namespace fs = std::filesystem;
 
-  /** A fresh folder for the files, and XDG_DATA_HOME (the trash's home) inside it, restored afterwards. */
+  /**
+   * A fresh folder for the files, and XDG_DATA_HOME (the trash's home) inside it, restored afterwards.
+   */
   class ShellFileOperation : public ::testing::Test
   {
   protected:
@@ -69,8 +71,10 @@ namespace
       fs::remove_all(mRoot, ignored);
     }
 
-    /** Whether the volume itself opens `asked` for a file made as `onDisk` (both under the test folder): ext4
-     * doesn't, APFS and HFS+ fold case and some letters (long s to s) on their own, before the shim looks (#622). */
+    /**
+     * Whether the volume itself opens `asked` for a file made as `onDisk` (both under the test folder): ext4
+     * doesn't, APFS and HFS+ fold case and some letters (long s to s) on their own, before the shim looks (#622).
+     */
     [[nodiscard]] bool VolumeFolds(
       const std::string& onDisk,
       const std::string& asked
@@ -84,7 +88,9 @@ namespace
       return folded;
     }
 
-    /** Whether the volume takes a file name that isn't UTF-8 (Latin-1 "\xE4"); APFS refuses one with EILSEQ. */
+    /**
+     * Whether the volume takes a file name that isn't UTF-8 (Latin-1 "\xE4"); APFS refuses one with EILSEQ.
+     */
     [[nodiscard]] bool KeepsNamesThatAreNotUtf8() const
     {
       const std::string probe = mRoot + "/\xE4-probe";
@@ -94,8 +100,10 @@ namespace
       return made;
     }
 
-    /** Mounts `source` (a bind) or a tmpfs at `target`; false where this run may not mount, and on macOS, which has
-     * no tmpfs or bind mounts. */
+    /**
+     * Mounts `source` (a bind) or a tmpfs at `target`; false where this run may not mount, and on macOS, which has
+     * no tmpfs or bind mounts.
+     */
     bool Mount(
       const std::string& source,
       const std::string& target
@@ -120,7 +128,9 @@ namespace
 #endif
     }
 
-    /** Makes `relative` below the root with `text` in it, and its folders. */
+    /**
+     * Makes `relative` below the root with `text` in it, and its folders.
+     */
     std::string MakeFile(
       const std::string& relative,
       const std::string& text = "x"
@@ -147,7 +157,9 @@ namespace
       return text.str();
     }
 
-    /** SHFileOperationW's FO_DELETE of `paths` (one double-null list) with `flags`. */
+    /**
+     * SHFileOperationW's FO_DELETE of `paths` (one double-null list) with `flags`.
+     */
     static int DeleteW(
       const std::vector<std::wstring>& paths,
       const WORD flags
@@ -176,7 +188,9 @@ namespace
       return std::wstring(text.begin(), text.end());
     }
 
-    /** The wide (UTF-32) form of UTF-8 text, as the engine's STR_Utf8ToWide gives it. */
+    /**
+     * The wide (UTF-32) form of UTF-8 text, as the engine's STR_Utf8ToWide gives it.
+     */
     static std::wstring WideUtf8(
       const std::string& text
     )
@@ -346,7 +360,9 @@ namespace
       ShellFileOperation::TearDown();
     }
 
-    /** Makes `name` in the folder on the other disk. */
+    /**
+     * Makes `name` in the folder on the other disk.
+     */
     std::string MakeDiskFile(
       const std::string& name,
       const std::string& text = "x"
@@ -357,7 +373,9 @@ namespace
       return path;
     }
 
-    /** The entry of the test's folder `name` would get in the trash folder `trash`, and its info. */
+    /**
+     * The entry of the test's folder `name` would get in the trash folder `trash`, and its info.
+     */
     void ExpectInTrash(
       const std::string& trash,
       const std::string& name,
@@ -373,7 +391,9 @@ namespace
       mCleanUp.push_back(trash + "/info/" + name + ".trashinfo");
     }
 
-    /** The other disk's mount point: SCFA_TEST_OTHER_DISK (a USB stick, a second drive), else /dev/shm. */
+    /**
+     * The other disk's mount point: SCFA_TEST_OTHER_DISK (a USB stick, a second drive), else /dev/shm.
+     */
     static const char* Disk()
     {
       const char* const chosen = std::getenv(SCFA_ENV("TEST_OTHER_DISK"));

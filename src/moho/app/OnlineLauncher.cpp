@@ -109,7 +109,9 @@ namespace
     scfa::Logf("ONLINE: %s", line);
   }
 
-  /** Where the launcher keeps its sign-in (scfa::update::GameDataFolder, where scfa-re-setup hands one over too). */
+  /**
+   * Where the launcher keeps its sign-in (scfa::update::GameDataFolder, where scfa-re-setup hands one over too).
+   */
   std::filesystem::path DataFolder()
   {
     return scfa::update::GameDataFolder();
@@ -204,7 +206,9 @@ namespace
     return out;
   }
 
-  /** Our control services (docs/servers/CONTROL_SERVICE.md) whose lobbies the launcher lists beside FAF's games. */
+  /**
+   * Our control services (docs/servers/CONTROL_SERVICE.md) whose lobbies the launcher lists beside FAF's games.
+   */
   std::vector<std::string> ControlServiceAddresses(
     const std::string& builtIn
   )
@@ -272,12 +276,16 @@ namespace
     return value != nullptr ? value : "";
   }
 
-  /** FAF's servers (scfa::update::FafServers, shared with scfa-re-setup). */
+  /**
+   * FAF's servers (scfa::update::FafServers, shared with scfa-re-setup).
+   */
   using scfa::update::FafServer;
 
   std::string gServerName; ///< the chosen server's name, read from server.txt on first use (main thread)
 
-  /** The server the player chose (server.txt in the data folder; the main one when there is none). */
+  /**
+   * The server the player chose (server.txt in the data folder; the main one when there is none).
+   */
   const FafServer& CurrentServer()
   {
     if (gServerName.empty()) {
@@ -297,7 +305,9 @@ namespace
       TestSetting(SCFA_ENV("ONLINE_USER_SERVICE")).empty();
   }
 
-  /** The account a server's kept sign-in is for; empty when it keeps none (never signed in, signed out, refused). */
+  /**
+   * The account a server's kept sign-in is for; empty when it keeps none (never signed in, signed out, refused).
+   */
   std::string KeptAccount(
     const FafServer& server
   )
@@ -360,7 +370,9 @@ namespace
     return settings;
   }
 
-  /** FAF's chat on the chosen server (SCFA_ONLINE_CHAT, a test hook, points it at another one). */
+  /**
+   * FAF's chat on the chosen server (SCFA_ONLINE_CHAT, a test hook, points it at another one).
+   */
   FafChatSettings GameChatSettings()
   {
     FafChatSettings settings;
@@ -377,7 +389,9 @@ namespace
    * started from, which it goes back to once the replay is over.
    */
   constexpr const char* kReturnInitArg = "/scfa_return_init";
-  /** Its name before 2026-12-08: a game an older build restarts into this one after an update still carries it. */
+  /**
+   * Its name before 2026-12-08: a game an older build restarts into this one after an update still carries it.
+   */
   constexpr const char* kLegacyReturnInitArg = "/fafre_return_init";
 
   /**
@@ -386,7 +400,9 @@ namespace
    */
   constexpr float kMatchFoundSoundSeconds = 8.0f;
 
-  /** The init file this game goes back to after a replay on its own game files, or empty (kReturnInitArg). */
+  /**
+   * The init file this game goes back to after a replay on its own game files, or empty (kReturnInitArg).
+   */
   const std::string& ReturnInit()
   {
     // Not CFG_GetArgOption: on Windows it reads the switches in the system's code page, and this is UTF-8 text.
@@ -444,12 +460,16 @@ namespace
   struct ServerRequestJob
   {
     std::mutex lock;
-    /// sending, downloading, queued, starting, lobby, game, ended, refused, cancelled, failed
+    /**
+     * sending, downloading, queued, starting, lobby, game, ended, refused, cancelled, failed
+     */
     std::string state = "sending";
     std::string message;    ///< the service's or host's reason, or why the job failed
     int position = 0;       ///< in the host's queue, 1 is next
     std::string waitingFor; ///< while queued: games, cores, memory, network or ports; empty: it starts next
-    /// While downloading: the host fetches the map from FAF's vault, this many bytes of the archive's (0: not known).
+    /**
+     * While downloading: the host fetches the map from FAF's vault, this many bytes of the archive's (0: not known).
+     */
     double downloadDone = 0.0;
     double downloadTotal = 0.0;
     std::string ref;      ///< <host>/<id>
@@ -459,10 +479,14 @@ namespace
     std::atomic<bool> stop{false};
     std::atomic<bool> cancel{false};
     std::atomic<bool> done{false};
-    /// The launcher joined its lobby once: it isn't joined by itself again (a player who left stays out), only from
-    /// the games list.
+    /**
+     * The launcher joined its lobby once: it isn't joined by itself again (a player who left stays out), only from
+     * the games list.
+     */
     std::atomic<bool> joined{false};
-    /// The player left its game (the launcher's way out): the server takes them out of that match for good.
+    /**
+     * The player left its game (the launcher's way out): the server takes them out of that match for good.
+     */
     std::atomic<bool> left{false};
     std::thread worker;
   };
@@ -521,7 +545,9 @@ namespace
     gSeatMeetingSaid.clear();
   }
 
-  /** What a join that fails can be judged by: where this game is seen from outside and where the host is asked for. */
+  /**
+   * What a join that fails can be judged by: where this game is seen from outside and where the host is asked for.
+   */
   void LogSeatMeeting(
     const std::size_t stunServers,
     const std::vector<scfa::remote::net::SEndpoint>& outside,
@@ -559,11 +585,17 @@ namespace
     }
   }
 #endif
-  /// A player-hosted game's lobby key in the games list: this, then the master server's id for it.
+  /**
+   * A player-hosted game's lobby key in the games list: this, then the master server's id for it.
+   */
   using scfa::online::kPlayerGameKey;
-  /** A room of the master server in the lists of server games: this and the room's id. */
+  /**
+   * A room of the master server in the lists of server games: this and the room's id.
+   */
   [[maybe_unused]] constexpr const char* kRoomKey = "room/";
-  /// The game this player hosts, joined over the loopback address.
+  /**
+   * The game this player hosts, joined over the loopback address.
+   */
   [[maybe_unused]] constexpr const char* kOwnGameKey = "player/own";
 
   // A closing socket can outlive the account that opened it. Keep the one-viewer limit
@@ -576,7 +608,9 @@ namespace
     FafAuth auth{GameEndpoints()};
     FafServerSession lobby{GameLobbySettings()};
     FafChat chat{GameChatSettings()};
-    /// FAF's matchmaker queues as `matchmaker_info` gives them (ladder1v1, tmm2v2, ...), by name.
+    /**
+     * FAF's matchmaker queues as `matchmaker_info` gives them (ladder1v1, tmm2v2, ...), by name.
+     */
     struct MatchQueue
     {
       std::string name;
@@ -588,12 +622,16 @@ namespace
     std::set<std::string> searching;  ///< the queues this player searches in (`search_info`)
     std::string matchmaking = "idle"; ///< idle, searching, found (a match is being made), cancelled
     std::string matchedQueue;
-    /// Every match_found since start: the launcher's notices compare it with the last count they saw, as "found"
-    /// can last less than their half-second poll when game_launch follows at once.
+    /**
+     * Every match_found since start: the launcher's notices compare it with the last count they saw, as "found"
+     * can last less than their half-second poll when game_launch follows at once.
+     */
     int matchesFound = 0;
     bool askedQueues = false; ///< matchmaker_info asked for on this lobby connection
-    /// The matchmaker party this player is in (FAF lobby server party_service.py): its owner's FAF id ("" when the
-    /// player is in none, which the lobby counts as a party of one) and its members with the factions each may get.
+    /**
+     * The matchmaker party this player is in (FAF lobby server party_service.py): its owner's FAF id ("" when the
+     * player is in none, which the lobby counts as a party of one) and its members with the factions each may get.
+     */
     struct PartyMember
     {
       std::string id;
@@ -601,19 +639,27 @@ namespace
     };
     std::string partyOwner;
     std::vector<PartyMember> partyMembers;
-    /// Invitations to other players' parties: the inviter's FAF id and when it came (the lobby keeps one for a day).
+    /**
+     * Invitations to other players' parties: the inviter's FAF id and when it came (the lobby keeps one for a day).
+     */
     std::map<std::string, std::chrono::steady_clock::time_point> partyInvites;
     std::string partyNote;     ///< the last thing that happened to the party, for the player ("You were removed ...")
     bool battleEnding = false; ///< a match waits for the launcher's background battle to end (asked once)
     bool lobbyStarted = false;
     bool lobbyPaused = false; ///< disconnected from FAF's lobby by the player, keeping the sign-in token
-    /// A failed lobby connection is tried again at this time (unset: no try planned).
+    /**
+     * A failed lobby connection is tried again at this time (unset: no try planned).
+     */
     std::chrono::steady_clock::time_point lobbyRetryAt{};
-    /// Failed tries in a row; the wait before the next doubles with each, from 5 s to 80 s.
+    /**
+     * Failed tries in a row; the wait before the next doubles with each, from 5 s to 80 s.
+     */
     int lobbyFailures = 0;
     LaunchPlayer me;
     bool haveMe = false;
-    /// Every player the lobby told us about (player_info), by login: ratings, country and clan for the game list.
+    /**
+     * Every player the lobby told us about (player_info), by login: ratings, country and clan for the game list.
+     */
     std::map<std::string, LaunchPlayer> players;
     // Map nodes keep their address across other inserts and erases. Drop the ID before erasing its player.
     std::map<std::string, const LaunchPlayer*> playersById;
@@ -686,8 +732,10 @@ namespace
     std::string notice;
     std::string refusal; // why FAF refused the last request to host or join; empty with each new one
     FafSocial social;
-    /// The last hand-off of the sign-in page to the browser: "" (none yet), "opening", "opened", or why it failed. A
-    /// thread of its own writes it, as the shell can take a moment.
+    /**
+     * The last hand-off of the sign-in page to the browser: "" (none yet), "opening", "opened", or why it failed. A
+     * thread of its own writes it, as the shell can take a moment.
+     */
     struct PageOpen
     {
       std::mutex lock;
@@ -704,26 +752,38 @@ namespace
     std::atomic<bool> iceReady{false};
     std::string iceJson = "[]";
     bool forceRelay = false;
-    /// The match's map, its folder (empty: not known), and the library job getting it while it isn't on this computer
-    /// (0: none). The game starts once it is here, as FAF's client starts it (GameRunner.startOnlineGame).
+    /**
+     * The match's map, its folder (empty: not known), and the library job getting it while it isn't on this computer
+     * (0: none). The game starts once it is here, as FAF's client starts it (GameRunner.startOnlineGame).
+     */
     std::string matchMap;
     int mapJob = 0;
-    /// The map of the game this player last asked FAF to host, for its game_launch, which may name no map while FAF's
-    /// game list doesn't have the new game yet. Cleared by a join and once a launch takes it.
+    /**
+     * The map of the game this player last asked FAF to host, for its game_launch, which may name no map while FAF's
+     * game list doesn't have the new game yet. Cleared by a join and once a launch takes it.
+     */
     std::string hostedMap;
-    /// Map jobs of earlier matches still running when the next match began: polled until they end, so a map that
-    /// comes is mounted for the games after (and the library forgets the job).
+    /**
+     * Map jobs of earlier matches still running when the next match began: polled until they end, so a map that
+     * comes is mounted for the games after (and the library forgets the job).
+     */
     std::vector<int> oldMapJobs;
-    /// Why the match's game couldn't start, as its lobby said it (FafOnline_MatchProblem): the launcher shows it once
-    /// the match is over, as a failed match.
+    /**
+     * Why the match's game couldn't start, as its lobby said it (FafOnline_MatchProblem): the launcher shows it once
+     * the match is over, as a failed match.
+     */
     std::string matchProblem;
-    /// Shared: the game's launcher link holds it weakly, from the native links' thread too
-    /// (LAUNCHLINK_AttachInProcess).
+    /**
+     * Shared: the game's launcher link holds it weakly, from the native links' thread too
+     * (LAUNCHLINK_AttachInProcess).
+     */
     std::shared_ptr<GameLink> link;
     std::unique_ptr<ReplayRelay> relay;
 
-    /// The match in the file the way back is found by (PeerReturn.h): written once the game runs, gone at its proper
-    /// end. In a match the player came back to, the one they came back with.
+    /**
+     * The match in the file the way back is found by (PeerReturn.h): written once the game runs, gone at its proper
+     * end. In a match the player came back to, the one they came back with.
+     */
     std::optional<scfa::online::RunningMatch> remembered;
     std::uint64_t notesSeen = 0;        ///< the link's notes the file holds
     std::vector<std::string> matchArgs; ///< the match's switches, for the file
@@ -734,11 +794,15 @@ namespace
     bool gameRan = false;               ///< this match's game has loaded or run (GameIsGone)
     std::chrono::steady_clock::time_point aliveNoted;
     std::future<void> matchWrite; ///< the file's last write by KeepMatchAlive, off the game's thread
-    /// Why the last try to come back to a match (FAF's number) failed, and whether another one can't help.
+    /**
+     * Why the last try to come back to a match (FAF's number) failed, and whether another one can't help.
+     */
     std::string returnFailedUid;
     std::string returnFailedWhy;
     bool returnRefused = false;
-    /// The console variables a match with a way back changes, as they were before it.
+    /**
+     * The console variables a match with a way back changes, as they were before it.
+     */
     std::vector<std::pair<std::int32_t*, std::int32_t>> varsBefore;
     bool autotestReturn = false; ///< SCFA_ONLINE_AUTOTEST=return: comes back to the remembered match by itself
     std::string autotestReturnSaid;
@@ -749,11 +813,15 @@ namespace
     bool liveSessionSeen = false;
     std::vector<std::unique_ptr<ReplayRelay>> finishingRelays; ///< earlier matches', sending their last bytes
     bool endedFromLobby = false;
-    /// The match is a game on one of our servers (FafOnline_JoinServer), not a FAF one: no launcher link, nothing to
-    /// FAF.
+    /**
+     * The match is a game on one of our servers (FafOnline_JoinServer), not a FAF one: no launcher link, nothing to
+     * FAF.
+     */
     bool serverGame = false;
     std::string serverGameKey; ///< its lobby, <host>/<id>
-    /** The match the player is in, or fell out of (online/RunningMatch.h). */
+    /**
+     * The match the player is in, or fell out of (online/RunningMatch.h).
+     */
     struct MatchMemory
     {
       // The server game that runs.
@@ -776,39 +844,59 @@ namespace
      */
     std::unique_ptr<LauncherHandoff> handoff;
     HandoffIntent handoffIntent;
-    /// 0: wait for FAF's lobby; 1: the queues or the game list; 2: asked; 3: a match runs; 4: the game runs; 5: done
+    /**
+     * 0: wait for FAF's lobby; 1: the queues or the game list; 2: asked; 3: a match runs; 4: the game runs; 5: done
+     */
     int handoffStep = 0;
     std::chrono::steady_clock::time_point handoffSince;
-    /// When the launcher's last token came, in steady-clock seconds: a token lasts an hour, a fresh one is asked
-    /// for after 45 minutes (Tokens, on any thread).
+    /**
+     * When the launcher's last token came, in steady-clock seconds: a token lasts an hour, a fresh one is asked
+     * for after 45 minutes (Tokens, on any thread).
+     */
     std::atomic<std::int64_t> handoffTokenAt{0};
     std::string accountWritten; ///< the name last written to this server's account file
-    /// Our control services (ControlServiceAddresses), followed while the player is signed in to FAF.
+    /**
+     * Our control services (ControlServiceAddresses), followed while the player is signed in to FAF.
+     */
     std::vector<std::unique_ptr<ControlServiceClient>> controls;
-    /// The master server's rooms (RoomServerAddress), followed as long; null without a room server.
+    /**
+     * The master server's rooms (RoomServerAddress), followed as long; null without a room server.
+     */
     std::unique_ptr<scfa::online::MasterRooms> rooms;
     std::string roomJoined; ///< the room whose game this player was sent to
-    /// The player's Discord status (issue #561, UpdateDiscord): null while the player turned it off.
+    /**
+     * The player's Discord status (issue #561, UpdateDiscord): null while the player turned it off.
+     */
     std::unique_ptr<DiscordPresence> discord;
     std::chrono::steady_clock::time_point discordCheckAt{};
     bool discordShow = true;  ///< options key scfa_discord_status
     bool discordJoins = true; ///< options key scfa_discord_join
-    /// The game the player plays (FAF's uid) and since when, in seconds since 1970: Discord counts the time from it.
+    /**
+     * The game the player plays (FAF's uid) and since when, in seconds since 1970: Discord counts the time from it.
+     */
     std::string discordPlayingUid;
     std::int64_t discordPlayingSince = 0;
-    /// FAF games a friend's Join click in Discord asked for, with when, for the launcher's Lua to join through its own
-    /// Join (FafOnline_TakeDiscordJoin): it asks for a password, puts newer game files in place, restarts on another
-    /// featured mod.
+    /**
+     * FAF games a friend's Join click in Discord asked for, with when, for the launcher's Lua to join through its own
+     * Join (FafOnline_TakeDiscordJoin): it asks for a password, puts newer game files in place, restarts on another
+     * featured mod.
+     */
     std::vector<std::pair<std::string, std::chrono::steady_clock::time_point>> discordJoinGames;
 
-    /// Invites through Steam (UpdateSteam): once a second.
+    /**
+     * Invites through Steam (UpdateSteam): once a second.
+     */
     std::chrono::steady_clock::time_point steamCheckAt{};
     bool steamArgsRead = false; ///< the invite Steam may have started the game with
-    /// The password of the game this player last asked to host or join, for the invites to it; for FAF's games and for
-    /// server games by themselves, as one can be asked for while the other still ends.
+    /**
+     * The password of the game this player last asked to host or join, for the invites to it; for FAF's games and for
+     * server games by themselves, as one can be asked for while the other still ends.
+     */
     std::string fafPassword;
     std::string serverPassword;
-    /// The invite the player accepted in Steam last, for the launcher's Lua to join (FafOnline_TakeSteamJoin).
+    /**
+     * The invite the player accepted in Steam last, for the launcher's Lua to join (FafOnline_TakeSteamJoin).
+     */
     struct SteamJoinAsked
     {
       scfa::online::SteamInvite invite;
@@ -827,13 +915,17 @@ namespace
     std::string autotestShown;     ///< the last match message it logged
     bool autotestJoin = false;
     bool autotestServer = false; ///< server:<map>:<seconds>[:game]: Host game on our server, through the dialog
-    /// The dialog's place for it: "server" (Client-Server), or "own" (pc:<map>:<seconds>[:game], On my PC)
+    /**
+     * The dialog's place for it: "server" (Client-Server), or "own" (pc:<map>:<seconds>[:game], On my PC)
+     */
     std::string autotestPlace = "server";
     bool autotestThenPreview = false; ///< ...:then-preview: a single-player session (the unit preview) after it
     int autotestSeconds = 0;
     bool autotestGame = false; ///< launch the game from FAF's lobby, leave that
-    /// 0: host once in the lobby; 1: wait for the match; 2: in FAF's lobby; 5: launched, waiting for the session;
-    /// 6: in the game; 3: left, waiting to be back; 4: done
+    /**
+     * 0: host once in the lobby; 1: wait for the match; 2: in FAF's lobby; 5: launched, waiting for the session;
+     * 6: in the game; 3: left, waiting to be back; 4: done
+     */
     int autotestStep = 0;
     std::chrono::steady_clock::time_point autotestSince;
 
@@ -914,7 +1006,9 @@ namespace
       }
     }
 
-    /** A launcher's handoff from the command line (allowed by the startup check), once. */
+    /**
+     * A launcher's handoff from the command line (allowed by the startup check), once.
+     */
     void StartHandoff()
     {
       fa::vector<fa::string> args;
@@ -948,7 +1042,9 @@ namespace
         .count();
     }
 
-    /** The token comes from outside the game's own sign-in: a test hook's file or a launcher's handoff. */
+    /**
+     * The token comes from outside the game's own sign-in: a test hook's file or a launcher's handoff.
+     */
     [[nodiscard]] bool OutsideToken() const
     {
       return !fixedToken.empty() || handoff != nullptr;
@@ -1068,7 +1164,9 @@ namespace
     s.lobby.EndGame();
   }
 
-  /** FAF's lobby reads its switches when it loads (lobby.lua's argv), so each game loads it and what holds it again. */
+  /**
+   * FAF's lobby reads its switches when it loads (lobby.lua's argv), so each game loads it and what holds it again.
+   */
   void ForgetLobbyModules(
     LuaPlus::LuaState* const state
   )
@@ -1098,7 +1196,9 @@ namespace
     set(moho::net_RejoinAccept, 1);
   }
 
-  /** The PC's speed test doesn't run while the player comes back: the match waits, and counts the seconds. */
+  /**
+   * The PC's speed test doesn't run while the player comes back: the match waits, and counts the seconds.
+   */
   void HoldSpeedTest(
     const bool hold
   )
@@ -1128,14 +1228,18 @@ namespace
     s.remembered.reset();
   }
 
-  /** Seconds since 1970. */
+  /**
+   * Seconds since 1970.
+   */
   std::int64_t UnixNow()
   {
     return std::chrono::duration_cast<std::chrono::seconds>(std::chrono::system_clock::now().time_since_epoch())
       .count();
   }
 
-  /** The file is not being written any more: a write that ends later would undo what comes next. */
+  /**
+   * The file is not being written any more: a write that ends later would undo what comes next.
+   */
   void WaitForMatchWrite(
     Service& s
   )
@@ -1145,7 +1249,9 @@ namespace
     }
   }
 
-  /** The match ended as matches do: nothing is left to come back to. */
+  /**
+   * The match ended as matches do: nothing is left to come back to.
+   */
   void ForgetMatch(
     Service& s
   )
@@ -1207,7 +1313,9 @@ namespace
     });
   }
 
-  /** Each frame of a match: the file for the way back follows what the game's link has heard, from the start on. */
+  /**
+   * Each frame of a match: the file for the way back follows what the game's link has heard, from the start on.
+   */
   void RememberMatch(
     Service& s
   )
@@ -1311,7 +1419,9 @@ namespace
     }
   }
 
-  /** A start that failed half way: everything it began goes, and FAF hears the game is over for this player. */
+  /**
+   * A start that failed half way: everything it began goes, and FAF hears the game is over for this player.
+   */
   void AbortMatch(
     Service& s,
     std::string why
@@ -1340,7 +1450,9 @@ namespace
     Fail(s, std::move(why));
   }
 
-  /** A size for the player: 820 KB, 12.4 MB. */
+  /**
+   * A size for the player: 820 KB, 12.4 MB.
+   */
   std::string MapBytes(
     const std::uint64_t bytes
   )
@@ -1376,7 +1488,9 @@ namespace
     return true;
   }
 
-  /** What the last game or refusal left is over once FAF is asked again: the next refusal is about this request. */
+  /**
+   * What the last game or refusal left is over once FAF is asked again: the next refusal is about this request.
+   */
   void ForgetLastAnswer(
     Service& s
   )
@@ -1388,7 +1502,9 @@ namespace
     }
   }
 
-  /** Asks FAF to host `request`, keeping its map for the game_launch that follows; `steam`: its links go over Steam. */
+  /**
+   * Asks FAF to host `request`, keeping its map for the game_launch that follows; `steam`: its links go over Steam.
+   */
   std::expected<void, std::string> HostOnFaf(
     Service& s,
     const FafHostRequest& request,
@@ -1403,7 +1519,9 @@ namespace
     return sent;
   }
 
-  /** Asks FAF to join game `uid`: the launch that follows is that game's, not one this player hosted. */
+  /**
+   * Asks FAF to join game `uid`: the launch that follows is that game's, not one this player hosted.
+   */
   std::expected<void, std::string> JoinOnFaf(
     Service& s,
     const std::string& uid,
@@ -1539,7 +1657,9 @@ namespace
     return true;
   }
 
-  /** Gets the match's ICE servers, off this thread: iceReady says when. */
+  /**
+   * Gets the match's ICE servers, off this thread: iceReady says when.
+   */
   void AskIceServers(
     Service& s
   )
@@ -1573,7 +1693,9 @@ namespace
     });
   }
 
-  /** game_launch: the game's files must be the ones this process has mounted; then its ICE servers, off this thread. */
+  /**
+   * game_launch: the game's files must be the ones this process has mounted; then its ICE servers, off this thread.
+   */
   void BeginLaunch(
     Service& s,
     const JsonNode& message
@@ -1606,7 +1728,9 @@ namespace
     AskIceServers(s);
   }
 
-  /** Where the game's messages go: FAF's lobby. */
+  /**
+   * Where the game's messages go: FAF's lobby.
+   */
   GameLink::ToLobby MessagesToLobby(
     Service& s
   )
@@ -1631,7 +1755,9 @@ namespace
     };
   }
 
-  /** The lobby's messages for the game go to the match's link from now on. */
+  /**
+   * The lobby's messages for the game go to the match's link from now on.
+   */
   void TakeLobbyGameMessages(
     Service& s
   )
@@ -1643,7 +1769,9 @@ namespace
     });
   }
 
-  /** The relay of the match's replay to FAF; its port for the game's /savereplay, 0 without one. */
+  /**
+   * The relay of the match's replay to FAF; its port for the game's /savereplay, 0 without one.
+   */
   std::uint16_t StartReplayRelay(
     Service& s
   )
@@ -1678,7 +1806,9 @@ namespace
     return replayPort ? *replayPort : std::uint16_t{0};
   }
 
-  /** The game's launcher link, with this launcher as its other end in this process (no socket). */
+  /**
+   * The game's launcher link, with this launcher as its other end in this process (no socket).
+   */
   std::expected<void, std::string> AttachGameLink(
     Service& s
   )
@@ -1706,7 +1836,8 @@ namespace
     return {};
   }
 
-  /** On the main thread: the match's switches, its launcher link side and replay relay, then FAF's launcher link lobby.
+  /**
+   * On the main thread: the match's switches, its launcher link side and replay relay, then FAF's launcher link lobby.
    */
   void StartMatch(
     Service& s
@@ -1814,7 +1945,9 @@ namespace
     s.memory.readAt = {};
   }
 
-  /** On the main thread, once no session runs: the match's pieces go, and the launcher opens again. */
+  /**
+   * On the main thread, once no session runs: the match's pieces go, and the launcher opens again.
+   */
   void FinishMatch(
     Service& s
   )
@@ -1903,7 +2036,9 @@ namespace
     FinishMatch(s);
   }
 
-  /** SCFA_ONLINE_AUTOTEST=return (a test hook): takes the way back as the launcher's button does, once it is open. */
+  /**
+   * SCFA_ONLINE_AUTOTEST=return (a test hook): takes the way back as the launcher's button does, once it is open.
+   */
   void PollReturnTest(
     Service& s
   )
@@ -2010,8 +2145,10 @@ namespace
     return out;
   }
 
-  /** The featured mod whose files this process has mounted (`/init init_<mod>.lua`); empty when it wasn't started on
-   * one of FAF's init files. */
+  /**
+   * The featured mod whose files this process has mounted (`/init init_<mod>.lua`); empty when it wasn't started on
+   * one of FAF's init files.
+   */
   std::string LoadedFeaturedMod(
     const Service& s
   )
@@ -2024,8 +2161,10 @@ namespace
     return name.substr(5, name.size() - 9);
   }
 
-  /** Host and join only on the featured mod already loaded: another one needs the game's files swapped (WP8), and
-   * until then a game on it would start on the wrong files. */
+  /**
+   * Host and join only on the featured mod already loaded: another one needs the game's files swapped (WP8), and
+   * until then a game on it would start on the wrong files.
+   */
   std::expected<void, std::string> CheckFeaturedMod(
     const Service& s,
     const std::string& featuredMod
@@ -2080,7 +2219,9 @@ namespace
 
   const char* ControlStateName(ControlServiceClient::State state);
 
-  /** The master server's rooms as FafOnline_Status names them: none (no room server), connecting, failed, live. */
+  /**
+   * The master server's rooms as FafOnline_Status names them: none (no room server), connecting, failed, live.
+   */
   const char* RoomsStateName(
     const Service& s
   )
@@ -2099,7 +2240,9 @@ namespace
     return "none";
   }
 
-  /** The control services the player is shown: all but a quiet one that hasn't answered yet. */
+  /**
+   * The control services the player is shown: all but a quiet one that hasn't answered yet.
+   */
   [[nodiscard]] std::vector<ControlServiceClient*> ShownControls(
     const Service& s
   )
@@ -2113,7 +2256,9 @@ namespace
     return shown;
   }
 
-  /** The one a request for a game goes to: the first that is live, else the first shown; null when none is. */
+  /**
+   * The one a request for a game goes to: the first that is live, else the first shown; null when none is.
+   */
   [[nodiscard]] ControlServiceClient* RequestControl(
     const Service& s
   )
@@ -2127,7 +2272,9 @@ namespace
     return shown.empty() ? nullptr : shown.front();
   }
 
-  /** Hands the sign-in page to the browser on a thread of its own and logs how that went (the page holds the code). */
+  /**
+   * Hands the sign-in page to the browser on a thread of its own and logs how that went (the page holds the code).
+   */
   void OpenSignInPage(
     Service& s
   )
@@ -2326,7 +2473,9 @@ namespace
     return 2;
   }
 
-  /** Connects to FAF's lobby again after it failed or was paused (its last message stays until the new try reports). */
+  /**
+   * Connects to FAF's lobby again after it failed or was paused (its last message stays until the new try reports).
+   */
   void RetryLobby(
     Service& s
   )
@@ -2337,10 +2486,14 @@ namespace
     s.lobby.Connect(s.Tokens());
   }
 
-  /** ok = FafOnline_RetryLobby(): connects to FAF's lobby again now, when it failed. */
+  /**
+   * ok = FafOnline_RetryLobby(): connects to FAF's lobby again now, when it failed.
+   */
   void PushResult(lua_State* L, const std::expected<void, std::string>& result);
 
-  /** url, tip = FafOnline_Avatar(login): the picture FAF gave that player and what it is for; nothing without one. */
+  /**
+   * url, tip = FafOnline_Avatar(login): the picture FAF gave that player and what it is for; nothing without one.
+   */
   int AvatarBody(
     lua_State* const L
   )
@@ -2406,7 +2559,9 @@ namespace
     return 1;
   }
 
-  /** table FafOnline_Social(): friends and foes, each a table of FAF ids (text) to true. */
+  /**
+   * table FafOnline_Social(): friends and foes, each a table of FAF ids (text) to true.
+   */
   int SocialBody(
     lua_State* const L
   )
@@ -2424,7 +2579,9 @@ namespace
     return 1;
   }
 
-  /** One online player as the contacts and search show them: id, login, country, clan, global rating, friend, foe. */
+  /**
+   * One online player as the contacts and search show them: id, login, country, clan, global rating, friend, foe.
+   */
   void PushContact(
     lua_State* const L,
     const Service& s,
@@ -2512,7 +2669,9 @@ namespace
     return 1;
   }
 
-  /** ok, why = FafOnline_SetFoe(id, on): adds the player with that FAF id to the foes (on) or removes them. */
+  /**
+   * ok, why = FafOnline_SetFoe(id, on): adds the player with that FAF id to the foes (on) or removes them.
+   */
   int SetFoeBody(
     lua_State* const L
   )
@@ -2538,7 +2697,9 @@ namespace
     return 2;
   }
 
-  /** ok, why = FafOnline_SetFriend(id, on): adds the player with that FAF id to the friends (on) or removes them. */
+  /**
+   * ok, why = FafOnline_SetFriend(id, on): adds the player with that FAF id to the friends (on) or removes them.
+   */
   int SetFriendBody(
     lua_State* const L
   )
@@ -2565,7 +2726,9 @@ namespace
     return 2;
   }
 
-  /** Takes FAF's lobby up again at once, after the player left it by hand too; false while it is there or coming. */
+  /**
+   * Takes FAF's lobby up again at once, after the player left it by hand too; false while it is there or coming.
+   */
   bool ReconnectLobby(
     Service& s
   )
@@ -2601,7 +2764,9 @@ namespace
     return 1;
   }
 
-  /** ok, why = FafOnline_DisconnectLobby(): closes FAF's lobby socket while keeping the sign-in token. */
+  /**
+   * ok, why = FafOnline_DisconnectLobby(): closes FAF's lobby socket while keeping the sign-in token.
+   */
   int DisconnectLobbyBody(
     lua_State* const L
   )
@@ -2672,7 +2837,9 @@ namespace
     return "off";
   }
 
-  /** The chat's token from the server's user service (GET /irc/ergochat/token with the FAF sign-in). */
+  /**
+   * The chat's token from the server's user service (GET /irc/ergochat/token with the FAF sign-in).
+   */
   FafChat::TokenSource ChatTokens(
     Service& s
   )
@@ -2704,7 +2871,9 @@ namespace
     };
   }
 
-  /** ok, why = FafChat_Start(): signs in to the FAF server's chat (once signed in to FAF); again after a failure. */
+  /**
+   * ok, why = FafChat_Start(): signs in to the FAF server's chat (once signed in to FAF); again after a failure.
+   */
   int ChatStartBody(
     lua_State* const L
   )
@@ -2730,7 +2899,9 @@ namespace
     return 2;
   }
 
-  /** table FafChat_Status(): state (off, connecting, joined, failed), message, nick, channels = {name, ...}. */
+  /**
+   * table FafChat_Status(): state (off, connecting, joined, failed), message, nick, channels = {name, ...}.
+   */
   int ChatStatusBody(
     lua_State* const L
   )
@@ -2788,7 +2959,9 @@ namespace
     return 1;
   }
 
-  /** table FafChat_Channel(channel): {topic, users = {nick, ...}} (nicks with their @ or + kept). */
+  /**
+   * table FafChat_Channel(channel): {topic, users = {nick, ...}} (nicks with their @ or + kept).
+   */
   int ChatChannelBody(
     lua_State* const L
   )
@@ -2808,7 +2981,9 @@ namespace
     return 1;
   }
 
-  /** ok, why = FafChat_Say(channel, text): says it ("/me ..." as an action). */
+  /**
+   * ok, why = FafChat_Say(channel, text): says it ("/me ..." as an action).
+   */
   int ChatSayBody(
     lua_State* const L
   )
@@ -2819,7 +2994,9 @@ namespace
     return 2;
   }
 
-  /** ok, why = FafChat_Join(channel) and FafChat_Leave(channel). */
+  /**
+   * ok, why = FafChat_Join(channel) and FafChat_Leave(channel).
+   */
   int ChatJoinBody(
     lua_State* const L
   )
@@ -2850,7 +3027,9 @@ namespace
   }
 #endif
 
-  /** FafOnline_BringToFront(): the game's window comes up and asks for the player, for a match found. */
+  /**
+   * FafOnline_BringToFront(): the game's window comes up and asks for the player, for a match found.
+   */
   int BringToFrontBody(
     lua_State*
   )
@@ -2861,7 +3040,9 @@ namespace
     return 0;
   }
 
-  /** FafChat_Private(nick): a private conversation with that player among the chat's channels (Leave closes it). */
+  /**
+   * FafChat_Private(nick): a private conversation with that player among the chat's channels (Leave closes it).
+   */
   int ChatPrivateBody(
     lua_State* const L
   )
@@ -2903,7 +3084,9 @@ namespace
     return 1;
   }
 
-  /** ok, why = FafOnline_Search(queue, on): starts or stops searching for a match in a matchmaker queue. */
+  /**
+   * ok, why = FafOnline_Search(queue, on): starts or stops searching for a match in a matchmaker queue.
+   */
   int SearchBody(
     lua_State* const L
   )
@@ -2935,7 +3118,9 @@ namespace
     return 2;
   }
 
-  /** A login for a FAF id, from the lobby's player list ("" when the lobby hasn't told us about that player). */
+  /**
+   * A login for a FAF id, from the lobby's player list ("" when the lobby hasn't told us about that player).
+   */
   std::string LoginOf(
     const Service& s,
     const std::string& id
@@ -2994,7 +3179,9 @@ namespace
     return 1;
   }
 
-  /** The party commands' shared checks: a FAF id (when `needsId`), the lobby signed in, no search running. */
+  /**
+   * The party commands' shared checks: a FAF id (when `needsId`), the lobby signed in, no search running.
+   */
   std::expected<void, std::string> PartyReady(
     const Service& s,
     const std::string& id,
@@ -3120,7 +3307,9 @@ namespace
     return 2;
   }
 
-  /** ok, why = FafOnline_SetFactions({'uef', 'aeon', ...}): the factions the matchmaker may give this player. */
+  /**
+   * ok, why = FafOnline_SetFactions({'uef', 'aeon', ...}): the factions the matchmaker may give this player.
+   */
   int SetFactionsBody(
     lua_State* const L
   )
@@ -3226,7 +3415,9 @@ namespace
     return 2;
   }
 
-  /** FafOnline_OpenSignInPage(): hands the sign-in page to the browser again (the engine opens it once by itself). */
+  /**
+   * FafOnline_OpenSignInPage(): hands the sign-in page to the browser again (the engine opens it once by itself).
+   */
   int OpenSignInPageBody(
     lua_State* const L
   )
@@ -3248,7 +3439,9 @@ namespace
 
   constexpr int kLiveDelaySeconds = 300;
 
-  /** table FafOnline_Games(): FAF's open and running games, each a table. */
+  /**
+   * table FafOnline_Games(): FAF's open and running games, each a table.
+   */
   int GamesBody(
     lua_State* const L
   )
@@ -3373,16 +3566,22 @@ namespace
 
   void PushResult(lua_State* L, const std::expected<void, std::string>& result);
 
-  /** The switch a restart on another featured mod adds, so the new start takes up what the launcher was doing. */
+  /**
+   * The switch a restart on another featured mod adds, so the new start takes up what the launcher was doing.
+   */
   constexpr const char* kResumeArg = "/scfa_resume";
 
-  /** What the launcher was doing when it restarted the game (DataFolder, next to the sign-in). */
+  /**
+   * What the launcher was doing when it restarted the game (DataFolder, next to the sign-in).
+   */
   std::filesystem::path ResumeFile()
   {
     return DataFolder() / "resume.json";
   }
 
-  /** The init file of `featuredMod` next to the one this game runs on, where FAF's client keeps them. */
+  /**
+   * The init file of `featuredMod` next to the one this game runs on, where FAF's client keeps them.
+   */
   std::filesystem::path FeaturedModInit(
     const Service& s,
     const std::string& featuredMod
@@ -3441,7 +3640,9 @@ namespace
     return {};
   }
 
-  /** ok, why = FafOnline_FeaturedModFiles(mod): whether the game can play on that featured mod (a restart, or none). */
+  /**
+   * ok, why = FafOnline_FeaturedModFiles(mod): whether the game can play on that featured mod (a restart, or none).
+   */
   int FeaturedModFilesBody(
     lua_State* const L
   )
@@ -3737,9 +3938,13 @@ namespace
     return 2;
   }
 
-  /// This start took a resume of kind "watch" (a replay on its own game files, FafOnline_PlayReplayOn).
+  /**
+   * This start took a resume of kind "watch" (a replay on its own game files, FafOnline_PlayReplayOn).
+   */
   bool gWatchTaken = false;
-  /// A game session has run in this process (ONLINE_Frame): the replay of a "watch" start has begun.
+  /**
+   * A game session has run in this process (ONLINE_Frame): the replay of a "watch" start has begun.
+   */
   bool gSessionSeen = false;
 
   /**
@@ -3756,7 +3961,9 @@ namespace
     return 1;
   }
 
-  /** string|nil FafOnline_ReturnInit(): the init file a game on a replay's own files goes back to, or nil. */
+  /**
+   * string|nil FafOnline_ReturnInit(): the init file a game on a replay's own files goes back to, or nil.
+   */
   int ReturnInitBody(
     lua_State* const L
   )
@@ -3846,7 +4053,9 @@ namespace
     return "off";
   }
 
-  /** Why this build can't join a game on our servers from the launcher, or empty when it can. */
+  /**
+   * Why this build can't join a game on our servers from the launcher, or empty when it can.
+   */
   std::string ServerJoinUnavailable()
   {
 #if SCFA_SERVER_MODE
@@ -3878,7 +4087,9 @@ namespace
     return false;
   }
 
-  /** Why the player can't join `lobby` now, or empty. */
+  /**
+   * Why the player can't join `lobby` now, or empty.
+   */
   std::string WhyNotJoinable(
     const ServerRoom& lobby
   )
@@ -3910,7 +4121,9 @@ namespace
     return {};
   }
 
-  /** Why the player can't go into a room of the master server, or empty. */
+  /**
+   * Why the player can't go into a room of the master server, or empty.
+   */
   std::string WhyNotInRoom(
     const scfa::online::MasterRoom& room
   )
@@ -3975,7 +4188,9 @@ namespace
 #endif
 
 #if SCFA_SERVER_MODE
-  /** Why no server game can start now (one runs or is on its way), or empty. */
+  /**
+   * Why no server game can start now (one runs or is on its way), or empty.
+   */
   std::string ServerGameBusy(
     const Service& s
   )
@@ -4034,7 +4249,9 @@ namespace
     return {};
   }
 
-  /** Goes into room `id`, or, in it and with its game on a server, to that game. The room's window tells the rest. */
+  /**
+   * Goes into room `id`, or, in it and with its game on a server, to that game. The room's window tells the rest.
+   */
   std::expected<void, std::string> JoinRoom(
     Service& s,
     const std::string& id,
@@ -4056,7 +4273,9 @@ namespace
     return BeginServerJoin(s, kRoomKey + id, own->join);
   }
 
-  /** Once a frame: the player goes to their room's game when it stands on a server, and leaves it for another game. */
+  /**
+   * Once a frame: the player goes to their room's game when it stands on a server, and leaves it for another game.
+   */
   void PollRoom(
     Service& s
   )
@@ -4089,7 +4308,9 @@ namespace
     }
   }
 
-  /** The listing of player-hosted game `id` and the control service that lists it, or nulls. */
+  /**
+   * The listing of player-hosted game `id` and the control service that lists it, or nulls.
+   */
   std::pair<ControlServiceClient*, std::optional<PlayerGame>> FindPlayerGame(
     Service& s,
     const std::string& id
@@ -4106,7 +4327,9 @@ namespace
   }
 #endif
 
-  /** Starts the game on our server whose lobby is `key`, with the player's own join line from its control service. */
+  /**
+   * Starts the game on our server whose lobby is `key`, with the player's own join line from its control service.
+   */
   std::expected<void, std::string> JoinServerGame(
     Service& s,
     const std::string& key,
@@ -4211,7 +4434,9 @@ namespace
   }
 
 #if SCFA_SERVER_MODE
-  /** The lobby UI of a launcher's server game: FAF's lobby modules load again (their switches), then the task. */
+  /**
+   * The lobby UI of a launcher's server game: FAF's lobby modules load again (their switches), then the task.
+   */
   bool StartLauncherServerLobby()
   {
     if (LuaPlus::LuaState* const state = moho::USER_GetLuaState()) {
@@ -4221,7 +4446,9 @@ namespace
   }
 #endif
 
-  /** Each frame while a server game starts or runs: the server's answer, and a channel lost outside the game. */
+  /**
+   * Each frame while a server game starts or runs: the server's answer, and a channel lost outside the game.
+   */
 #if SCFA_SERVER_MODE
   /**
    * The hosted game (FafOnline_HostServerGame), once a frame: the host joins its own server once the server's lobby is
@@ -4591,7 +4818,9 @@ namespace
     return 1;
   }
 
-  /** ok, why = FafOnline_MakeRoom{name, map, region, players, code}: a room of the player's on the room server. */
+  /**
+   * ok, why = FafOnline_MakeRoom{name, map, region, players, code}: a room of the player's on the room server.
+   */
   int MakeRoomBody(
     lua_State* const L
   )
@@ -4620,7 +4849,9 @@ namespace
     return 2;
   }
 
-  /** FafOnline_RoomDo(what): 'ready', 'notready', 'start', 'leave', or 'forget' a room that failed or closed. */
+  /**
+   * FafOnline_RoomDo(what): 'ready', 'notready', 'start', 'leave', or 'forget' a room that failed or closed.
+   */
   int RoomDoBody(
     lua_State* const L
   )
@@ -4643,7 +4874,9 @@ namespace
     return 0;
   }
 
-  /** One host request record (`request` in the service's answers) into `job`, under its lock. */
+  /**
+   * One host request record (`request` in the service's answers) into `job`, under its lock.
+   */
   void ReadRequestRecord(
     ServerRequestJob& job,
     const JsonNode& record,
@@ -4902,7 +5135,9 @@ namespace
     return 1;
   }
 
-  /** ok, why = FafOnline_CancelServerRequest(): cancels the player's request; FafOnline_ServerRequest says when. */
+  /**
+   * ok, why = FafOnline_CancelServerRequest(): cancels the player's request; FafOnline_ServerRequest says when.
+   */
   int CancelServerRequestBody(
     lua_State* const L
   )
@@ -4916,7 +5151,9 @@ namespace
     return 2;
   }
 
-  /** FafOnline_ForgetServerRequest(): the launcher has shown a finished request's end; it goes. */
+  /**
+   * FafOnline_ForgetServerRequest(): the launcher has shown a finished request's end; it goes.
+   */
   int ForgetServerRequestBody(
     lua_State* const L
   )
@@ -4945,7 +5182,9 @@ namespace
     return 2;
   }
 
-  /** The match the player fell out of, as the launcher shows it. */
+  /**
+   * The match the player fell out of, as the launcher shows it.
+   */
   struct LeftMatch
   {
     RunningMatch match;
@@ -4955,10 +5194,14 @@ namespace
     std::optional<ServerRoom> room; ///< Server: the match in the servers' list
   };
 
-  /** A match older than this is over on every server, and its file is dropped unseen. */
+  /**
+   * A match older than this is over on every server, and its file is dropped unseen.
+   */
   constexpr std::chrono::hours kMatchKept{12};
 
-  /** The file's match, read again every 2 s: another window that crashed leaves one behind too. */
+  /**
+   * The file's match, read again every 2 s: another window that crashed leaves one behind too.
+   */
   const std::optional<RunningMatch>& LeftOnFile(
     Service& s
   )
@@ -4981,7 +5224,9 @@ namespace
     return memory.left;
   }
 
-  /** The player is done with the match left behind. */
+  /**
+   * The player is done with the match left behind.
+   */
   void DropLeftMatch(
     Service& s
   )
@@ -5138,7 +5383,9 @@ namespace
     return 1;
   }
 
-  /** ok, why = FafOnline_ReturnToMatch(): takes the player's seat in that match again. */
+  /**
+   * ok, why = FafOnline_ReturnToMatch(): takes the player's seat in that match again.
+   */
   int ReturnToMatchBody(
     lua_State* const L
   )
@@ -5162,7 +5409,9 @@ namespace
     return 2;
   }
 
-  /** FafOnline_PutRunningMatch(): "Not now": the match is shown from now on, but not asked about. */
+  /**
+   * FafOnline_PutRunningMatch(): "Not now": the match is shown from now on, but not asked about.
+   */
   int PutRunningMatchBody(
     lua_State* const L
   )
@@ -5175,7 +5424,9 @@ namespace
     return 0;
   }
 
-  /** FafOnline_GiveUpRunningMatch(): the player won't return, or has read that the match is over. */
+  /**
+   * FafOnline_GiveUpRunningMatch(): the player won't return, or has read that the match is over.
+   */
   int GiveUpRunningMatchBody(
     lua_State* const L
   )
@@ -5360,7 +5611,9 @@ namespace
     return 1;
   }
 
-  /** FafOnline_StopHostedGame(): takes the hosted game off the list and ends its server. */
+  /**
+   * FafOnline_StopHostedGame(): takes the hosted game off the list and ends its server.
+   */
   int StopHostedGameBody(
     lua_State* const L
   )
@@ -5440,7 +5693,9 @@ namespace
     return std::unexpected("This game is no longer available to watch live.");
   }
 
-  /** FafOnline_LiveReplay(uid, true) checks, (uid) starts, ("") cancels, () polls for the local viewer URI. */
+  /**
+   * FafOnline_LiveReplay(uid, true) checks, (uid) starts, ("") cancels, () polls for the local viewer URI.
+   */
   int LiveReplayBody(
     lua_State* const L
   )
@@ -5471,7 +5726,9 @@ namespace
     return 2;
   }
 
-  /** ok, why = FafOnline_Join(uid[, password]) */
+  /**
+   * ok, why = FafOnline_Join(uid[, password])
+   */
   int JoinBody(
     lua_State* const L
   )
@@ -5501,7 +5758,9 @@ namespace
     return 2;
   }
 
-  /** state = FafOnline_SteamState(): 'ready', 'starting', 'failed' or 'off', for a game over Steam. */
+  /**
+   * state = FafOnline_SteamState(): 'ready', 'starting', 'failed' or 'off', for a game over Steam.
+   */
   int SteamStateBody(
     lua_State* const L
   )
@@ -5510,7 +5769,9 @@ namespace
     return 1;
   }
 
-  /** ok, why = FafOnline_Host{title=, map=, mod=, password=, visibility=, steam=} */
+  /**
+   * ok, why = FafOnline_Host{title=, map=, mod=, password=, visibility=, steam=}
+   */
   int HostBody(
     lua_State* const L
   )
@@ -6191,7 +6452,9 @@ namespace
 
   OnlineLuaFuncDefBootstrap gOnlineLuaFuncDefBootstrap;
 
-  /** The handoff's end: the launcher hears why, and this game quits (the launcher signs in to FAF again). */
+  /**
+   * The handoff's end: the launcher hears why, and this game quits (the launcher signs in to FAF again).
+   */
   void EndHandoff(
     Service& s,
     const char* const state,
@@ -6490,7 +6753,9 @@ namespace
     });
   }
 
-  /** string|nil FafOnline_TakeDiscordJoin(): the FAF game a friend's Join click in Discord asked for, oldest first. */
+  /**
+   * string|nil FafOnline_TakeDiscordJoin(): the FAF game a friend's Join click in Discord asked for, oldest first.
+   */
   int TakeDiscordJoinBody(
     lua_State* const L
   )
@@ -6506,7 +6771,9 @@ namespace
   }
 
 #if SCFA_SERVER_MODE
-  /** The room this player is in, with its join code, while it has a free place. */
+  /**
+   * The room this player is in, with its join code, while it has a free place.
+   */
   std::optional<scfa::online::SteamInvite> RoomToInviteTo(
     Service& s
   )
@@ -6524,7 +6791,9 @@ namespace
     };
   }
 
-  /** Whether one of our servers lists lobby `key` with a seat any signed-in player may take. */
+  /**
+   * Whether one of our servers lists lobby `key` with a seat any signed-in player may take.
+   */
   bool HasSeatForAFriend(
     Service& s,
     const std::string& key
@@ -6675,7 +6944,9 @@ namespace
     }
   }
 
-  /** bool FafOnline_CanSteamInvite(). */
+  /**
+   * bool FafOnline_CanSteamInvite().
+   */
   int CanSteamInviteBody(
     lua_State* const L
   )
@@ -6684,7 +6955,9 @@ namespace
     return 1;
   }
 
-  /** table|nil FafOnline_SteamFriends(). */
+  /**
+   * table|nil FafOnline_SteamFriends().
+   */
   int SteamFriendsBody(
     lua_State* const L
   )
@@ -6706,7 +6979,9 @@ namespace
     return 1;
   }
 
-  /** ok, why, withPassword, asksPassword = FafOnline_SteamInvite(id). */
+  /**
+   * ok, why, withPassword, asksPassword = FafOnline_SteamInvite(id).
+   */
   int SteamInviteBody(
     lua_State* const L
   )
@@ -6735,7 +7010,9 @@ namespace
     return 4;
   }
 
-  /** table|nil FafOnline_TakeSteamJoin([look]). */
+  /**
+   * table|nil FafOnline_TakeSteamJoin([look]).
+   */
   int TakeSteamJoinBody(
     lua_State* const L
   )

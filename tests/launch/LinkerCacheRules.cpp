@@ -68,7 +68,9 @@ namespace
 
   // ---- Which builds use it ----
 
-  /** On in every preset of the launch commands that links with ThinLTO, off in every other. */
+  /**
+   * On in every preset of the launch commands that links with ThinLTO, off in every other.
+   */
   Breaches PresetsWithTheWrongCache(
     const Texts& texts
   )

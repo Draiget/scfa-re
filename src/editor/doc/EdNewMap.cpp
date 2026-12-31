@@ -22,7 +22,9 @@ namespace scfa::editor
       return std::clamp(settings.players, 1, kNewMapMaxPlayers);
     }
 
-    /** The title for a Lua string in double quotes. */
+    /**
+     * The title for a Lua string in double quotes.
+     */
     [[nodiscard]] std::string Quoted(
       const std::string& text
     )
@@ -50,7 +52,9 @@ namespace scfa::editor
       return text;
     }
 
-    /** One army's entry in the save file, as the game's own maps write it. */
+    /**
+     * One army's entry in the save file, as the game's own maps write it.
+     */
     void AppendArmy(
       std::string& text,
       const std::string& name
@@ -96,7 +100,9 @@ namespace scfa::editor
 
   namespace
   {
-    /** Units for `km` of a side (rounded to 4), and the smallest size of the list that holds them. */
+    /**
+     * Units for `km` of a side (rounded to 4), and the smallest size of the list that holds them.
+     */
     int PlayableUnits(
       const float km
     )

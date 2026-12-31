@@ -16,7 +16,9 @@ namespace scfa::replays
 {
   namespace
   {
-    /** headless, without a window or a console. */
+    /**
+     * headless, without a window or a console.
+     */
     class Hidden : public Program
     {
     public:
@@ -58,7 +60,9 @@ namespace scfa::replays
       std::unique_ptr<platform::process::Child> child_;
     };
 
-    /** Whether the game wrote that it can't go on. FATAL counts as a whole word in capitals: players are named so. */
+    /**
+     * Whether the game wrote that it can't go on. FATAL counts as a whole word in capitals: players are named so.
+     */
     bool IsTrouble(
       std::string_view line
     )

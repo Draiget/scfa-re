@@ -28,7 +28,9 @@ namespace moho
     return (texelCount + static_cast<TUnsigned>(3)) >> static_cast<TUnsigned>(2);
   }
 
-  /** Added in our engine implementation: draws an mRgba picture once, the first time its texels are read. */
+  /**
+   * Added in our engine implementation: draws an mRgba picture once, the first time its texels are read.
+   */
   struct SBatchRgbaSource
   {
     std::once_flag once;

@@ -21,7 +21,9 @@ GetEnvironmentVariableA(const char* lpName, char* lpBuffer, unsigned long nSize)
  */
 namespace platform::env
 {
-  /** True when `name` is set in the process environment, also when it is set to an empty value. */
+  /**
+   * True when `name` is set in the process environment, also when it is set to an empty value.
+   */
   inline bool IsSet(
     const char* const name
   ) noexcept
@@ -36,7 +38,9 @@ namespace platform::env
 #endif
   }
 
-  /** `newName` when it is set in the environment, else `oldName` when that is, else `newName`. */
+  /**
+   * `newName` when it is set in the environment, else `oldName` when that is, else `newName`.
+   */
   inline const char* Name(
     const char* const newName,
     const char* const oldName

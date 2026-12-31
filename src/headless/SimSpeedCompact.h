@@ -34,13 +34,16 @@
 
 namespace scfa::headless
 {
-  /** The file's version; a file of another version isn't read. A change to what is stored or how it is made raises it.
+  /**
+   * The file's version; a file of another version isn't read. A change to what is stored or how it is made raises it.
    */
   inline constexpr std::uint32_t kSimSpeedCompactVersion = 1;
   inline constexpr std::size_t kSimSpeedCompactBeats = 100; // beats in a stretch
   inline constexpr std::size_t kSimSpeedCompactCells = 255; // ranges of units
 
-  /** 100 beats of a reference game. Times are over the typical curve, in ms. */
+  /**
+   * 100 beats of a reference game. Times are over the typical curve, in ms.
+   */
   struct SSimSpeedStretch
   {
     double medianLow = 0.0; // the lowest and highest median of the last 24 beats
@@ -53,7 +56,9 @@ namespace scfa::headless
     std::uint8_t lastCell = 0;
   };
 
-  /** Some of a game's slowest beats, or of its beats with a collection. */
+  /**
+   * Some of a game's slowest beats, or of its beats with a collection.
+   */
   struct SSimSpeedBeatGroup
   {
     std::uint32_t beats = 0;
@@ -79,10 +84,14 @@ namespace scfa::headless
     std::vector<SSimSpeedCompactGame> games;
   };
 
-  /** A checksum (CRC-32) of the reference file's text that line endings don't change. */
+  /**
+   * A checksum (CRC-32) of the reference file's text that line endings don't change.
+   */
   [[nodiscard]] std::uint32_t SIMSPEED_SourceSum(const std::string& text);
 
-  /** The compact file for a reference file's text; empty when it isn't one, or SIMSPEED_ReadCompact would refuse it. */
+  /**
+   * The compact file for a reference file's text; empty when it isn't one, or SIMSPEED_ReadCompact would refuse it.
+   */
   [[nodiscard]] std::string SIMSPEED_MakeCompact(const std::string& referenceText);
 
   /**
@@ -91,15 +100,21 @@ namespace scfa::headless
    */
   [[nodiscard]] bool SIMSPEED_ReadCompact(const std::string& bytes, SSimSpeedCompact& out);
 
-  /** The original beats of the reference games: each game of the file's text is read when it is asked for. */
+  /**
+   * The original beats of the reference games: each game of the file's text is read when it is asked for.
+   */
   class SimSpeedOriginals
   {
   public:
     explicit SimSpeedOriginals(std::string text);
 
-    /** Throws std::runtime_error when the text doesn't hold that game. */
+    /**
+     * Throws std::runtime_error when the text doesn't hold that game.
+     */
     [[nodiscard]] const SSimSpeedReference& Game(std::size_t index);
-    /** Whether `compact` holds the text's games, in its order, by what the text says before each game's beats. */
+    /**
+     * Whether `compact` holds the text's games, in its order, by what the text says before each game's beats.
+     */
     [[nodiscard]] bool SameGames(const SSimSpeedCompact& compact) const;
     [[nodiscard]] const std::string& Text() const
     {
@@ -112,7 +127,9 @@ namespace scfa::headless
     std::vector<SSimSpeedReference> mGames;                  // no beats until asked for
   };
 
-  /** How much of a prediction the compact form left open. */
+  /**
+   * How much of a prediction the compact form left open.
+   */
   struct SSimSpeedCompactWork
   {
     std::size_t answers = 0;   // games times players, and the lobby's
@@ -142,10 +159,14 @@ namespace scfa::headless
   class SimSpeedReferences
   {
   public:
-    /** Each returns its file's bytes, or "" when there is none. */
+    /**
+     * Each returns its file's bytes, or "" when there is none.
+     */
     SimSpeedReferences(std::function<std::string()> readOriginal, std::function<std::string()> readCompact);
 
-    /** How many reference games there are; 0 when none can be read. */
+    /**
+     * How many reference games there are; 0 when none can be read.
+     */
     [[nodiscard]] std::size_t Count(bool compact);
     [[nodiscard]] SSimSpeedGamePrediction Predict(
       bool compact,
@@ -163,9 +184,13 @@ namespace scfa::headless
       const SSimSpeedGame& game,
       const std::function<bool()>& stop
     );
-    /** The played ratios of the games most like `game`, weighted (SIMSPEED_Pick, SIMSPEED_ReferenceRatio). */
+    /**
+     * The played ratios of the games most like `game`, weighted (SIMSPEED_Pick, SIMSPEED_ReferenceRatio).
+     */
     [[nodiscard]] std::vector<SSimSpeedWeighted> PlayedRatios(bool compact, const SSimSpeedGame& game);
-    /** Why the compact form isn't used, or "" while it is or wasn't asked for. */
+    /**
+     * Why the compact form isn't used, or "" while it is or wasn't asked for.
+     */
     [[nodiscard]] std::string CompactProblem() const;
 
   private:
@@ -184,7 +209,9 @@ namespace scfa::headless
     std::optional<SimSpeedOriginals> mOriginals;
   };
 
-  /** The dispatch time a game holds for 100 beats on the slowest of these PCs, in ms: at least, and at most. */
+  /**
+   * The dispatch time a game holds for 100 beats on the slowest of these PCs, in ms: at least, and at most.
+   */
   struct SSimSpeedHeldRange
   {
     double low = 0.0;

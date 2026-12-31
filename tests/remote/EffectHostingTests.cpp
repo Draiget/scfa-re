@@ -50,7 +50,9 @@ namespace
 {
   using moho::VTransform;
 
-  /** A host with no camera, no focus army and no map: what the effect classes read, under the test's control. */
+  /**
+   * A host with no camera, no focus army and no map: what the effect classes read, under the test's control.
+   */
   class CFakeHost final : public moho::IEffectHost
   {
   public:
@@ -99,7 +101,9 @@ namespace
     std::uint32_t tick = 1;
   };
 
-  /** An entity at a fixed place, whose death the test decides. */
+  /**
+   * An entity at a fixed place, whose death the test decides.
+   */
   class CFakeTarget final : public moho::IEffectFollowTarget
   {
   public:
@@ -161,7 +165,9 @@ namespace
     mutable int resets = 0;
   };
 
-  /** An emitter without a blueprint made to emit `rate` particles a tick, for ever. */
+  /**
+   * An emitter without a blueprint made to emit `rate` particles a tick, for ever.
+   */
   void MakeEmit(
     moho::IEffect& effect,
     const float rate
@@ -451,7 +457,9 @@ TEST(
 
 namespace
 {
-  /** Plan WPR.10: what the tick observer is told, effect by effect. */
+  /**
+   * Plan WPR.10: what the tick observer is told, effect by effect.
+   */
   class CRecordingObserver final : public moho::IEffectTickObserver
   {
   public:
@@ -481,7 +489,9 @@ namespace
     std::vector<const moho::IEffect*> destroyed;
   };
 
-  /** Sets the observer for one test, and always takes it away again. */
+  /**
+   * Sets the observer for one test, and always takes it away again.
+   */
   struct SObserving
   {
     explicit SObserving(

@@ -29,7 +29,9 @@ namespace
   constexpr float kLimit = 0.05f;
   constexpr double kLongerThanAnyLimit = 0.05 * 6 + 0.4;
 
-  /** Keeps the thread busy for `arg 1` seconds inside one engine function. */
+  /**
+   * Keeps the thread busy for `arg 1` seconds inside one engine function.
+   */
   int Work(
     lua_State* const state
   )
@@ -68,7 +70,9 @@ namespace
       moho::lua_TailDispatch = mTailDispatch;
     }
 
-    /** `source` ends, with the error, at line `line` of it, in each form of the interpreter. */
+    /**
+     * `source` ends, with the error, at line `line` of it, in each form of the interpreter.
+     */
     void ExpectStopped(
       const std::string& source,
       const int line

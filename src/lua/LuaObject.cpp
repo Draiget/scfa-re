@@ -176,8 +176,10 @@ namespace
       b->g.store(nullptr, std::memory_order_release); // last: from here on another heap may take it
     }
 
-    /// Empty boundaries for `g` after a sweep on this thread; null when both belong to other heaps, or for a heap this
-    /// thread sweeps only once in a while (the rules' one), which would keep them from the sim's or the interface's.
+    /**
+     * Empty boundaries for `g` after a sweep on this thread; null when both belong to other heaps, or for a heap this
+     * thread sweeps only once in a while (the rules' one), which would keep them from the sim's or the interface's.
+     */
     [[nodiscard]] inline HeapBoundaries* ClaimBoundaries(
       const global_State* const g
     ) noexcept
@@ -198,7 +200,9 @@ namespace
       return nullptr;
     }
 
-    /// `object` was just linked at the head of `list`: remember every Nth one.
+    /**
+     * `object` was just linked at the head of `list`: remember every Nth one.
+     */
     void NoteLinked(
       const global_State* const g,
       const EList list,
@@ -248,7 +252,9 @@ namespace
     }
   } // namespace link_log
 
-  /// SCFA_LUAGC_TIMING: charges the time since the previous call to a named sub-phase of the collection.
+  /**
+   * SCFA_LUAGC_TIMING: charges the time since the previous call to a named sub-phase of the collection.
+   */
   class GcDetailLaps
   {
   public:
@@ -346,7 +352,9 @@ namespace
   constexpr LuaOddModulusMagic kLuaOddModulusMagic = MakeLuaOddModulusMagic();
 #endif
 
-  /** `value % LuaHashOddModulus(table)`, the bucket of a number, light userdata or other pointer key. */
+  /**
+   * `value % LuaHashOddModulus(table)`, the bucket of a number, light userdata or other pointer key.
+   */
   [[nodiscard]] inline std::uint32_t LuaHashModOdd(
     const std::uint32_t value,
     const Table* const table

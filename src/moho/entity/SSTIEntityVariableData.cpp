@@ -460,7 +460,9 @@ namespace moho
 
   namespace
   {
-    /// The first FAF game version whose exe carries FA-Binary-Patches #134 (the alt-footprint flags as an int).
+    /**
+     * The first FAF game version whose exe carries FA-Binary-Patches #134 (the alt-footprint flags as an int).
+     */
     constexpr int kFafGameVersionFootprintWord = 3840;
 
     /**

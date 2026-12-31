@@ -25,7 +25,9 @@ namespace
   using scfa::editor::ShapeGrid;
   using scfa::editor::StampMode;
 
-  /** A folder of its own under the temporary folder, removed with the test. */
+  /**
+   * A folder of its own under the temporary folder, removed with the test.
+   */
   struct TempFolder
   {
     std::filesystem::path path;
@@ -44,7 +46,9 @@ namespace
     }
   };
 
-  /** A 16-bit image rising from black on the left to white on the right. */
+  /**
+   * A 16-bit image rising from black on the left to white on the right.
+   */
   scfa::editor::HeightImage RampImage(
     const int size
   )
@@ -142,7 +146,9 @@ namespace
     }
   };
 
-  /** A stamp dab at the middle of a 65 x 65 grid, full strength, a hard edge. */
+  /**
+   * A stamp dab at the middle of a 65 x 65 grid, full strength, a hard edge.
+   */
   Grid Stamped(
     const HeightStamp& stamp,
     const StampMode mode,

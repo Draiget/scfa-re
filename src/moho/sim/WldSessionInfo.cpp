@@ -114,8 +114,10 @@ namespace moho
 
   namespace
   {
-    /// Added in our engine implementation: the first and the last of the refusals of the map reader's thread that
-    /// follow one another. The loader asks in every frame, so a longer pause means that it stopped asking.
+    /**
+     * Added in our engine implementation: the first and the last of the refusals of the map reader's thread that
+     * follow one another. The loader asks in every frame, so a longer pause means that it stopped asking.
+     */
     struct SMapReaderRefusals
     {
       // GUARDED(platform):

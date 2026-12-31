@@ -16,7 +16,9 @@ namespace scfa::gal
 
 namespace moho
 {
-  /** Added in our engine implementation: what each particle is drawn as. */
+  /**
+   * Added in our engine implementation: what each particle is drawn as.
+   */
   enum class ParticleMesh : std::uint8_t
   {
     Square,
@@ -57,7 +59,9 @@ namespace moho
      */
     [[nodiscard]] int Size() const;
 
-    /** Another buffer of the same capacity. Only the immutable quad geometry and format are shared. */
+    /**
+     * Another buffer of the same capacity. Only the immutable quad geometry and format are shared.
+     */
     [[nodiscard]] std::unique_ptr<ParticleBuffer> MakeSibling() const;
 
     /**
@@ -124,7 +128,9 @@ namespace moho
     [[nodiscard]] bool Initialize();
   };
 
-  /** Added in our engine implementation: the gal vertex format of `ParticleVertices`. */
+  /**
+   * Added in our engine implementation: the gal vertex format of `ParticleVertices`.
+   */
   inline constexpr std::uint32_t kParticleVerticesFormat = 25U;
 
   /**
@@ -142,7 +148,9 @@ namespace moho
     static constexpr std::uint32_t kReach = 168U;            // bytes that a vertex reads from its own place on
     static constexpr std::uint32_t kLead = kReach - kRecord; // bytes before the first record: the first vertex's reach
 
-    /** The vertices, in strides, of a buffer for `particles`: the last one reads past the last record. */
+    /**
+     * The vertices, in strides, of a buffer for `particles`: the last one reads past the last record.
+     */
     [[nodiscard]] static constexpr std::uint32_t VertexCount(
       const std::uint32_t particles
     ) noexcept
@@ -150,7 +158,9 @@ namespace moho
       return particles * 4U + (kReach - kStride) / kStride;
     }
 
-    /** Draws `count` particles from `first` on. False without the quads. */
+    /**
+     * Draws `count` particles from `first` on. False without the quads.
+     */
     [[nodiscard]] bool
     Render(const std::shared_ptr<scfa::gal::VertexBuffer>& particles, std::uint32_t first, std::uint32_t count);
 
@@ -161,6 +171,8 @@ namespace moho
     std::shared_ptr<scfa::gal::IndexBuffer> mIndices; // last to be made: there when both are
   };
 
-  /** Added in our engine implementation: lets go of the polygon's mesh, which all particle buffers share. */
+  /**
+   * Added in our engine implementation: lets go of the polygon's mesh, which all particle buffers share.
+   */
   void ReleaseParticlePolygon();
 } // namespace moho

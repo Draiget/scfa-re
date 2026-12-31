@@ -88,7 +88,9 @@ namespace platform::window::test::steps
       return name == "left" ? SDL_BUTTON_LEFT : 0;
     }
 
-    /** Validate each native insertion synchronously, before sending the next sample. */
+    /**
+     * Validate each native insertion synchronously, before sending the next sample.
+     */
     [[nodiscard]] bool PushMotion(
       InputState& script,
       SDL_Window* const window,
@@ -233,7 +235,9 @@ namespace platform::window::test::steps
       receipt.queued = route.queued;
     }
 
-    /** The null target keeps SDL from updating focus. The receipt uses SDL's raw focus and position. */
+    /**
+     * The null target keeps SDL from updating focus. The receipt uses SDL's raw focus and position.
+     */
     void SendUnpositionedMouseRelease(
       InputState& script,
       MouseButtonReceipt& receipt,
@@ -404,7 +408,9 @@ namespace platform::window::test::steps
       CancelPress(held);
     }
 
-    /** SDL queues each enabled focus edge whose window flag changes. */
+    /**
+     * SDL queues each enabled focus edge whose window flag changes.
+     */
     [[nodiscard]] unsigned FocusTransitionEventCount(
       SDL_Window* const previous,
       SDL_Window* const target,

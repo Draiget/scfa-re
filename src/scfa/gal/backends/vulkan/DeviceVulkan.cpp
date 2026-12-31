@@ -138,14 +138,18 @@ namespace scfa::gal
     constexpr std::uint32_t kSamplerBindings = effects::kMaxSamplerSlots; // set 0, bindings 64..127
     constexpr std::uint32_t kZeroBinding = 15U;                           // vertex binding of missing inputs
 
-    /** Diagnostics: SCFA_GAL_VULKAN_11=1 has a device with more than Vulkan 1.1 go the way of one without. */
+    /**
+     * Diagnostics: SCFA_GAL_VULKAN_11=1 has a device with more than Vulkan 1.1 go the way of one without.
+     */
     [[nodiscard]] bool OnlyVulkan11()
     {
       static const char* const asked = std::getenv(SCFA_ENV("GAL_VULKAN_11"));
       return asked != nullptr && asked[0] == '1';
     }
 
-    /** The Vulkan version the backend uses `device` with. */
+    /**
+     * The Vulkan version the backend uses `device` with.
+     */
     [[nodiscard]] std::uint32_t DeviceVersion(
       const VkPhysicalDevice device
     )
@@ -155,7 +159,9 @@ namespace scfa::gal
       return OnlyVulkan11() ? std::min(properties.apiVersion, vulkan::kOldestVulkan) : properties.apiVersion;
     }
 
-    /** Whether a device below Vulkan 1.3 has the two things Vulkan11.h has no stand-in for. */
+    /**
+     * Whether a device below Vulkan 1.3 has the two things Vulkan11.h has no stand-in for.
+     */
     [[nodiscard]] bool ServesBefore13(
       const VkPhysicalDevice device
     )
@@ -199,7 +205,9 @@ namespace scfa::gal
       return format == DXGI_FORMAT_R8G8B8A8_UNORM || format == DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
     }
 
-    /** See DeviceD3D12: plain counts, D3DSTREAMSOURCE_INDEXEDDATA | count, or an instance-data stream. */
+    /**
+     * See DeviceD3D12: plain counts, D3DSTREAMSOURCE_INDEXEDDATA | count, or an instance-data stream.
+     */
     [[nodiscard]] std::uint32_t InstanceCount(
       const std::int32_t token
     ) noexcept
@@ -367,10 +375,14 @@ namespace scfa::gal
       visit(rasterizer.slopeScaledDepthBias);
     }
 
-    /** A listed pipeline's format: the back buffer's or the depth buffer's, which each device picks for itself. */
+    /**
+     * A listed pipeline's format: the back buffer's or the depth buffer's, which each device picks for itself.
+     */
     constexpr VkFormat kOwnFormat = VK_FORMAT_MAX_ENUM;
 
-    /** The stages of a listed pipeline's entry points. */
+    /**
+     * The stages of a listed pipeline's entry points.
+     */
     constexpr effects::ShaderStage kListStages[4] = {
       effects::ShaderStage::Vertex,
       effects::ShaderStage::Pixel,
@@ -5068,7 +5080,9 @@ namespace scfa::gal
     return module;
   }
 
-  /** What the process has in use, in bytes. */
+  /**
+   * What the process has in use, in bytes.
+   */
   static std::size_t ProcessMemory()
   {
     PROCESS_MEMORY_COUNTERS counters{};
@@ -5078,7 +5092,9 @@ namespace scfa::gal
       : 0U;
   }
 
-  /** Everything the create info of a pipeline points at, so that a worker thread can build it. */
+  /**
+   * Everything the create info of a pipeline points at, so that a worker thread can build it.
+   */
   struct DeviceVulkan::PipelineJob
   {
     std::string line;     // PipelineList.h's, for the log

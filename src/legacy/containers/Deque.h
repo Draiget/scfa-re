@@ -58,7 +58,9 @@ namespace fa
      */
     static constexpr size_type kMaxSlots = (static_cast<size_type>(-1) / sizeof(T)) / kBlockSize;
 
-    /** Random-access iterator synthesized from container + logical offset. */
+    /**
+     * Random-access iterator synthesized from container + logical offset.
+     */
     struct iterator
     {
       deque* cont{};
@@ -379,7 +381,9 @@ namespace fa
       std::swap(_Mysize, other._Mysize);
     }
 
-    /** Destroys every element, then frees the blocks and the map. */
+    /**
+     * Destroys every element, then frees the blocks and the map.
+     */
     void clear_and_release()
     {
       clear();

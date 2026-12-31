@@ -10,7 +10,9 @@
 // tests/render/LightLayerPlanTests.cpp.
 namespace moho
 {
-  /** The light that goes into the layer when the call that makes it comes. */
+  /**
+   * The light that goes into the layer when the call that makes it comes.
+   */
   struct LightLayerTerms
   {
     bool ambient = false; // traced ambient light
@@ -18,7 +20,9 @@ namespace moho
     bool bounce = false;
   };
 
-  /** The call that draws the layer: none when a term is alone and draws itself. */
+  /**
+   * The call that draws the layer: none when a term is alone and draws itself.
+   */
   enum class LightLayerOwner : std::uint8_t
   {
     None,
@@ -26,7 +30,9 @@ namespace moho
     Bounce,
   };
 
-  /** The last call of the terms, when there are at least two. */
+  /**
+   * The last call of the terms, when there are at least two.
+   */
   [[nodiscard]] constexpr LightLayerOwner LightLayerOwnerOf(
     const LightLayerTerms& terms
   ) noexcept
@@ -44,7 +50,9 @@ namespace moho
   class LightLayerPass
   {
   public:
-    /** Ambient light waits for `owner`'s call. */
+    /**
+     * Ambient light waits for `owner`'s call.
+     */
     void HoldAmbient(
       const LightLayerOwner owner
     ) noexcept
@@ -53,13 +61,17 @@ namespace moho
       mAmbient = owner != LightLayerOwner::None;
     }
 
-    /** The lamps wait for the bounce call. */
+    /**
+     * The lamps wait for the bounce call.
+     */
     void HoldLamps() noexcept
     {
       mOwner = LightLayerOwner::Bounce;
     }
 
-    /** The bounce call comes next. True when it puts lamps over a copy of the frame; else it only blends onto it. */
+    /**
+     * The bounce call comes next. True when it puts lamps over a copy of the frame; else it only blends onto it.
+     */
     [[nodiscard]] bool BounceNeedsFrameCopy(
       const bool lampsInView
     ) const noexcept
@@ -67,7 +79,9 @@ namespace moho
       return mOwner == LightLayerOwner::Bounce && lampsInView;
     }
 
-    /** The view's light is on the frame. */
+    /**
+     * The view's light is on the frame.
+     */
     void Finish() noexcept
     {
       mOwner = LightLayerOwner::None;
@@ -96,7 +110,9 @@ namespace moho
   class CloudShadowPass
   {
   public:
-    /** The view's shadows are worked out, `ahead` of the call that draws them; `any`: there are some to draw. */
+    /**
+     * The view's shadows are worked out, `ahead` of the call that draws them; `any`: there are some to draw.
+     */
     void Write(
       const bool any,
       const bool ahead
@@ -106,25 +122,33 @@ namespace moho
       mAhead = ahead;
     }
 
-    /** They were worked out ahead, so their own call needn't. */
+    /**
+     * They were worked out ahead, so their own call needn't.
+     */
     [[nodiscard]] bool WrittenAhead() const noexcept
     {
       return mAhead;
     }
 
-    /** Another draw can take them along. */
+    /**
+     * Another draw can take them along.
+     */
     [[nodiscard]] bool CanTake() const noexcept
     {
       return mAhead && mWait;
     }
 
-    /** That draw puts them on the frame. */
+    /**
+     * That draw puts them on the frame.
+     */
     void Take() noexcept
     {
       mWait = false;
     }
 
-    /** Their own call came, the last of the view. True when it has them to draw. */
+    /**
+     * Their own call came, the last of the view. True when it has them to draw.
+     */
     [[nodiscard]] bool Finish() noexcept
     {
       const bool draw = mWait;

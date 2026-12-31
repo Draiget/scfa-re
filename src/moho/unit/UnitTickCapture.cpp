@@ -65,7 +65,9 @@ namespace moho
     constexpr std::uint8_t kEconomyHint = 8u;
     constexpr std::size_t kReasons = static_cast<std::size_t>(EUnitTickSerial::Count);
 
-    /// Counts of one class of units: [0] combat units, [1] engineers, [2] aircraft, [3] hovering units.
+    /**
+     * Counts of one class of units: [0] combat units, [1] engineers, [2] aircraft, [3] hovering units.
+     */
     struct SCoverage
     {
       std::uint64_t mTicks[kReasons]{};
@@ -191,7 +193,9 @@ namespace moho
       contact.mDead = other->IsDead();
     }
 
-    /// What the push of two units on each other reads, as `Sim::DoCollisionsFor` does.
+    /**
+     * What the push of two units on each other reads, as `Sim::DoCollisionsFor` does.
+     */
     void CaptureCollision(
       SUnitContact& contact,
       const Unit& unit,
@@ -261,7 +265,9 @@ namespace moho
       return EUnitTickSerial::None;
     }
 
-    /// `ahead`: the unit's turn has not come. False: only then is it known whether the target still lives, and where.
+    /**
+     * `ahead`: the unit's turn has not come. False: only then is it known whether the target still lives, and where.
+     */
     [[nodiscard]] bool CaptureSlavedWeapon(
       const Unit& unit,
       const bool ahead,
@@ -336,7 +342,9 @@ namespace moho
       return EUnitTickSerial::None;
     }
 
-    /// What an aircraft's step reads of it. The rarer ways to fly stay with the ordinary tick.
+    /**
+     * What an aircraft's step reads of it. The rarer ways to fly stay with the ordinary tick.
+     */
     [[nodiscard]] EUnitTickSerial CaptureFlight(
       const Unit& unit,
       SUnitTickInput& in
@@ -393,7 +401,9 @@ namespace moho
       return EUnitTickSerial::None;
     }
 
-    /// What the unit has around it that only the ordinary tick handles.
+    /**
+     * What the unit has around it that only the ordinary tick handles.
+     */
     [[nodiscard]] EUnitTickSerial CaptureHints(
       const Unit& unit,
       SUnitTickInput& in,
@@ -460,7 +470,9 @@ namespace moho
       return EUnitTickSerial::None;
     }
 
-    /// The motion state a record leaves, through `put(field, value)`.
+    /**
+     * The motion state a record leaves, through `put(field, value)`.
+     */
     template <class Put>
     void WriteMotion(
       CUnitMotion& motion,
@@ -482,7 +494,9 @@ namespace moho
       }
     }
 
-    /// The state an aircraft's record leaves, through `put(field, value)`.
+    /**
+     * The state an aircraft's record leaves, through `put(field, value)`.
+     */
     template <class Put>
     void WriteFlight(
       Unit& unit,
@@ -506,7 +520,9 @@ namespace moho
       put(unit.mUnitVarDat.mFuelRatio, flight.mFuelRatio);
     }
 
-    /// The sway a hovering unit's record leaves, through `put(field, value)`.
+    /**
+     * The sway a hovering unit's record leaves, through `put(field, value)`.
+     */
     template <class Put>
     void WriteSway(
       CUnitMotion& motion,
@@ -519,7 +535,9 @@ namespace moho
       put(motion.mWobbleVelocity, sway.mWobbleVelocity);
     }
 
-    /// The unit's own state up to its animation, without links and hint bits.
+    /**
+     * The unit's own state up to its animation, without links and hint bits.
+     */
     template <class Put>
     void WriteBeforePose(
       Unit& unit,
@@ -552,7 +570,9 @@ namespace moho
       WriteMotion(*unit.UnitMotion, out, put);
     }
 
-    /// The unit's own state after its animation.
+    /**
+     * The unit's own state after its animation.
+     */
     template <class Put>
     void WriteAfterPose(
       Unit& unit,
@@ -577,7 +597,9 @@ namespace moho
       put(unit.mUnitVarDat.mProduced.MASS, out.mProduced.mass);
     }
 
-    /// The bytes of one live object before the ordinary tick, with a record's writes made in the copy.
+    /**
+     * The bytes of one live object before the ordinary tick, with a record's writes made in the copy.
+     */
     struct SImage
     {
       const unsigned char* mLive = nullptr;
@@ -614,14 +636,18 @@ namespace moho
         const std::size_t offset = OffsetOf(&field);
         std::fill_n(mSkipped.begin() + static_cast<std::ptrdiff_t>(offset), sizeof(T), true);
       }
-      /// The forward link of a weak pointer changes when its neighbour in the owner's chain leaves.
+      /**
+       * The forward link of a weak pointer changes when its neighbour in the owner's chain leaves.
+       */
       void SkipLink(
         const WeakPtrNode& node
       )
       {
         Skip(node.nextInOwner);
       }
-      /// The first byte that is not as the record left it, or the size.
+      /**
+       * The first byte that is not as the record left it, or the size.
+       */
       [[nodiscard]] std::size_t FirstDifference() const noexcept
       {
         for (std::size_t i = 0u; i < mBytes.size(); ++i) {
@@ -696,8 +722,10 @@ namespace moho
       return "other bytes";
     }
 
-    /// The fields a tick may change that no record holds, each with its reason. Everything else is compared, so a field
-    /// added to the unit later is as well.
+    /**
+     * The fields a tick may change that no record holds, each with its reason. Everything else is compared, so a field
+     * added to the unit later is as well.
+     */
     void SkipUnitLinks(
       SImage& image,
       const Unit& unit
@@ -735,7 +763,9 @@ namespace moho
       image.Skip(motion.mSlavedWeaponHint);         // which weapon to look at first, changes no result
     }
 
-    /// The motion states of the units a unit touches, with the record's pushes made in the copies.
+    /**
+     * The motion states of the units a unit touches, with the record's pushes made in the copies.
+     */
     struct SNeighbours
     {
       Unit* mUnits[SUnitTickInput::kMaxContacts]{};

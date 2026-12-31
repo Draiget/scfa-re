@@ -1069,7 +1069,9 @@ namespace moho
     }
   }
 
-  /** Orders the platoon to move to an entity target. */
+  /**
+   * Orders the platoon to move to an entity target.
+   */
   fa::vector<WeakPtr<CUnitCommand>> CPlatoon::MoveToTarget(
     Entity* const target,
     const bool useTransports,
@@ -1170,7 +1172,9 @@ namespace moho
     }
   }
 
-  /** Orders the platoon to move to a ground point (first snapped to the map/water surface elevation). */
+  /**
+   * Orders the platoon to move to a ground point (first snapped to the map/water surface elevation).
+   */
   fa::vector<WeakPtr<CUnitCommand>> CPlatoon::MoveToLocation(
     moho::math::Vector3f& pos,
     const bool useTransports,
@@ -1246,7 +1250,9 @@ namespace moho
     return issuedCommands;
   }
 
-  /** Issues one aggressive-move order to a prepared unit set at `pos`. */
+  /**
+   * Issues one aggressive-move order to a prepared unit set at `pos`.
+   */
   static void IssuePlatoonAggressiveMoveCommand(
     Sim* const sim,
     EntitySetTemplate<Unit>& units,

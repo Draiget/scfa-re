@@ -913,8 +913,10 @@ namespace moho
 {
   namespace
   {
-    /// Fetches the first stream of `sheet` through its typed virtual
-    /// `GetVertStream(0)` slot.
+    /**
+     * Fetches the first stream of `sheet` through its typed virtual
+     * `GetVertStream(0)` slot.
+     */
     [[nodiscard]] ID3DVertexStream* FetchPrimaryVertexStream(
       CD3DVertexSheet* const sheet
     )

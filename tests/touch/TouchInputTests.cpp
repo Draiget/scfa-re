@@ -21,7 +21,9 @@ namespace
   using platform::touch::Millis;
   using platform::touch::TouchInput;
 
-  /// A place as the recorder writes it: towards zero, saturating (Numbers.h).
+  /**
+   * A place as the recorder writes it: towards zero, saturating (Numbers.h).
+   */
   std::string I(
     const float value
   )
@@ -29,7 +31,9 @@ namespace
     return std::to_string(platform::touch::ToInt(value));
   }
 
-  /// A distance or a velocity as the recorder writes it: rounded half up (Numbers.h).
+  /**
+   * A distance or a velocity as the recorder writes it: rounded half up (Numbers.h).
+   */
   std::string R(
     const float value
   )
@@ -50,7 +54,9 @@ namespace
     return false;
   }
 
-  /// The event at `at`, or a text no event has where there is none.
+  /**
+   * The event at `at`, or a text no event has where there is none.
+   */
   std::string At(
     const std::vector<std::string>& events,
     const long at
@@ -62,7 +68,9 @@ namespace
     return events[static_cast<std::size_t>(at)];
   }
 
-  /// The event `back` from the last (0: the last).
+  /**
+   * The event `back` from the last (0: the last).
+   */
   std::string FromEnd(
     const std::vector<std::string>& events,
     const long back
@@ -86,15 +94,21 @@ namespace
     return parts;
   }
 
-  /// Writes down what the game gets, and runs the timer when a test says time has passed.
+  /**
+   * Writes down what the game gets, and runs the timer when a test says time has passed.
+   */
   struct Recorder final : TouchInput::Mouse
   {
     std::vector<std::string> events;
     Millis timer = -1;
     bool placing = false;
-    /// Whether the pointer is to leave, by the time this has passed.
+    /**
+     * Whether the pointer is to leave, by the time this has passed.
+     */
     bool leaving = false;
-    /// What had gone to the game by the last Stay.
+    /**
+     * What had gone to the game by the last Stay.
+     */
     long sentBeforeStay = -1;
     int tapped = 0;
 
@@ -199,22 +213,30 @@ namespace
       timer = -1;
     }
 
-    /// Griff: the handle's place, and the rail's buttons that count.
+    /**
+     * Griff: the handle's place, and the rail's buttons that count.
+     */
     float griffX = -1000;
     float griffY = -1000;
     float griffReach = 20;
     int rail = 0;
-    /// Griff Enhanced: a group's circle, with its number (0: there is none).
+    /**
+     * Griff Enhanced: a group's circle, with its number (0: there is none).
+     */
     float circleX = 0;
     float circleY = 0;
     std::uint64_t circle = 0;
-    /// Griff: the first fingers' places, the game's numbers of the taps sent, the ring.
+    /**
+     * Griff: the first fingers' places, the game's numbers of the taps sent, the ring.
+     */
     std::vector<std::string> downs;
     int lastTap = 0;
     bool ringShown = false;
     float ringX = 0;
     float ringY = 0;
-    /// Griff: what the screen last got of the stroke, and where the cursor hovered for it.
+    /**
+     * Griff: what the screen last got of the stroke, and where the cursor hovered for it.
+     */
     int shown = -1;
     int shownMode = -1;
     int shownWaypoints = 0;
@@ -308,7 +330,9 @@ namespace
       events.push_back("griff tap");
     }
 
-    /// Griff: how many of the handle's rests the game was asked about, and the last one's number.
+    /**
+     * Griff: how many of the handle's rests the game was asked about, and the last one's number.
+     */
     int handleRests = 0;
     int lastHandleRest = 0;
 
@@ -356,7 +380,9 @@ namespace
       shownEndX = count > 0 ? xs[count - 1] : 0;
     }
 
-    /// How far the map goes under a stroke with the next frame, and how often the game was asked.
+    /**
+     * How far the map goes under a stroke with the next frame, and how often the game was asked.
+     */
     float mapX = 0;
     int mapAsked = 0;
 
@@ -400,7 +426,9 @@ namespace
       events.push_back("rail used " + std::to_string(used));
     }
 
-    /// Griff: the number of the last drag sent, by which the game says it panned.
+    /**
+     * Griff: the number of the last drag sent, by which the game says it panned.
+     */
     int lastDrag = 0;
 
     void GriffDrag(
@@ -478,12 +506,16 @@ namespace
       events.push_back("pinch end" + Glide(velocityX, velocityY));
     }
 
-    /// Griff's draft: open or not, its building on a deposit, its plans as {number, x, y, on a deposit}, the newest
-    /// last.
+    /**
+     * Griff's draft: open or not, its building on a deposit, its plans as {number, x, y, on a deposit}, the newest
+     * last.
+     */
     bool drafting = false;
     bool picksDeposit = false;
     std::vector<std::array<int, 4>> draftPlans;
-    /// A finger this far from a plan's middle each way is on it.
+    /**
+     * A finger this far from a plan's middle each way is on it.
+     */
     int draftReach = 20;
 
     bool Drafting() override
@@ -583,7 +615,9 @@ namespace
       );
     }
 
-    /// Griff's draft: where its rests asked whether they are on FAF's UI, and the last one's number.
+    /**
+     * Griff's draft: where its rests asked whether they are on FAF's UI, and the last one's number.
+     */
     std::vector<std::string> draftRests;
     int lastDraftRest = 0;
 
@@ -602,7 +636,9 @@ namespace
       events.push_back("draft drop");
     }
 
-    /// Griff: Griff's own clicks run, the tick's or the undo's, and how many runs of them have begun.
+    /**
+     * Griff: Griff's own clicks run, the tick's or the undo's, and how many runs of them have begun.
+     */
     bool clicking = false;
     int clickRuns = 0;
 
@@ -616,14 +652,18 @@ namespace
       return clickRuns;
     }
 
-    /// A run of Griff's own clicks begins, as the tick's or the undo's does (StartClicks).
+    /**
+     * A run of Griff's own clicks begins, as the tick's or the undo's does (StartClicks).
+     */
     void ClicksBegin()
     {
       clicking = true;
       ++clickRuns;
     }
 
-    /// A draft gesture's phase, and where it is unless it is given up.
+    /**
+     * A draft gesture's phase, and where it is unless it is given up.
+     */
     static std::string Phase(
       const int phase,
       const float x,
@@ -691,7 +731,9 @@ namespace
     }
   };
 
-  /// A test's instance: the recorder, the fingers' layer over it, and the fingers' clock.
+  /**
+   * A test's instance: the recorder, the fingers' layer over it, and the fingers' clock.
+   */
   struct TouchFixture : ::testing::Test
   {
     static constexpr float kSlop = 10;
@@ -699,7 +741,9 @@ namespace
     Recorder mouse;
     TouchInput input{mouse, kSlop};
     int fingers = 0;
-    /// The time of the fingers' events: a down's or an up's, and a millisecond on for each move without its own.
+    /**
+     * The time of the fingers' events: a down's or an up's, and a millisecond on for each move without its own.
+     */
     Millis clock = 0;
 
     void Down(
@@ -777,7 +821,9 @@ namespace
       input.SetMillimetre(10);
     }
 
-    /// A stroke from (x0, y0) to (x1, y1) in steps of 5 pixels, as a finger's moves a millisecond apart.
+    /**
+     * A stroke from (x0, y0) to (x1, y1) in steps of 5 pixels, as a finger's moves a millisecond apart.
+     */
     void StrokeFirst(
       const float x0,
       const float y0,
@@ -791,7 +837,9 @@ namespace
       }
     }
 
-    /// The places of a route as the recorder writes it: "route X Y, X Y rail R".
+    /**
+     * The places of a route as the recorder writes it: "route X Y, X Y rail R".
+     */
     static std::vector<std::array<float, 2>> Places(
       const std::string& route
     )
@@ -810,8 +858,10 @@ namespace
       return places;
     }
 
-    /// A Griff tap down at `down` and up when the cursor has settled, its click; the game says what it was (`kind`,
-    /// 0 not yet).
+    /**
+     * A Griff tap down at `down` and up when the cursor has settled, its click; the game says what it was (`kind`,
+     * 0 not yet).
+     */
     void Tap(
       const float x,
       const float y,
@@ -826,7 +876,9 @@ namespace
       }
     }
 
-    /// Griff with its draft open, its plans at these places (number, x, y, on a deposit), the newest last.
+    /**
+     * Griff with its draft open, its plans at these places (number, x, y, on a deposit), the newest last.
+     */
     void OpenDraft(
       const std::vector<std::array<int, 4>>& plans
     )
@@ -838,7 +890,9 @@ namespace
       }
     }
 
-    /// A tap, a rest that lifts, a rest that moves, a drag and a tap of two, the next at least a second after the last.
+    /**
+     * A tap, a rest that lifts, a rest that moves, a drag and a tap of two, the next at least a second after the last.
+     */
     void TapRestDragAndTwo(
       const float x,
       const float y
@@ -867,7 +921,9 @@ namespace
       Up(0, 5110);
     }
 
-    /// A ghost at 500 300, which a tap put there.
+    /**
+     * A ghost at 500 300, which a tap put there.
+     */
     void PutGhost()
     {
       mouse.placing = true;
@@ -876,7 +932,9 @@ namespace
       mouse.events.clear();
     }
 
-    /// A finger that stayed on the ghost at 500 300 draws to 700 300.
+    /**
+     * A finger that stayed on the ghost at 500 300 draws to 700 300.
+     */
     void StartLineTo700()
     {
       PutGhost();
@@ -885,8 +943,10 @@ namespace
       MoveFirst(700, 300);
     }
 
-    /// A tap on one's own unit at 100 50, which raised the handle at 160 50: a finger on the handle within 350 ms may
-    /// climb.
+    /**
+     * A tap on one's own unit at 100 50, which raised the handle at 160 50: a finger on the handle within 350 ms may
+     * climb.
+     */
     void TapRaisingTheHandle(
       const Millis down
     )
@@ -899,9 +959,13 @@ namespace
   };
 } // namespace
 
-/// A test of its own fixture (Check.h).
+/**
+ * A test of its own fixture (Check.h).
+ */
 
-/// What the game got, all of it, in its order.
+/**
+ * What the game got, all of it, in its order.
+ */
 #define EXPECT_EVENTS(...) EXPECT_EQ(mouse.events, (std::vector<std::string>{__VA_ARGS__}))
 
 TEST_F(

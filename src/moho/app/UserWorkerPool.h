@@ -37,7 +37,9 @@ namespace moho
     CUserSideTask(const CUserSideTask&) = delete;
     CUserSideTask& operator=(const CUserSideTask&) = delete;
 
-    /// True from `Start` to the end of `Finish`. The main thread's to ask.
+    /**
+     * True from `Start` to the end of `Finish`. The main thread's to ask.
+     */
     [[nodiscard]] bool Started() const noexcept
     {
       return mFunction != nullptr;
@@ -89,10 +91,14 @@ namespace moho
     CUserWorkerPool& operator=(const CUserWorkerPool&) = delete;
     ~CUserWorkerPool();
 
-    /// Worker threads the next dispatch will use (0 = serial), after resolving `user_Workers`.
+    /**
+     * Worker threads the next dispatch will use (0 = serial), after resolving `user_Workers`.
+     */
     [[nodiscard]] static unsigned int ConfiguredWorkerCount();
 
-    /// True on the main thread, the only thread whose dispatches use the workers.
+    /**
+     * True on the main thread, the only thread whose dispatches use the workers.
+     */
     [[nodiscard]] static bool IsDispatcherThread() noexcept;
 
     /**
@@ -101,7 +107,9 @@ namespace moho
      */
     void Run(std::size_t count, std::size_t grain, RangeFunction fn, void* context);
 
-    /// `Run` over a callable taking `(std::size_t begin, std::size_t end)`.
+    /**
+     * `Run` over a callable taking `(std::size_t begin, std::size_t end)`.
+     */
     template <class Body>
     void ParallelFor(
       const std::size_t count,
@@ -121,7 +129,9 @@ namespace moho
      */
     void Start(CUserSideTask& task, CUserSideTask::Function fn, void* context);
 
-    /// Returns once the work is done, here if no worker took it yet; what it threw is rethrown. Nothing if not started.
+    /**
+     * Returns once the work is done, here if no worker took it yet; what it threw is rethrown. Nothing if not started.
+     */
     void Finish(CUserSideTask& task);
 
   private:

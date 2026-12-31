@@ -23,7 +23,9 @@ namespace
 {
   constexpr const char* kNoGameMode = "macOS will not turn Game Mode on for the player: ";
 
-  /** Releases an object of Core Foundation. */
+  /**
+   * Releases an object of Core Foundation.
+   */
   struct Release
   {
     void operator()(
@@ -33,14 +35,18 @@ namespace
       CFRelease(object);
     }
   };
-  /** Owns a reference from a Create or Copy function. One from a Get function belongs to its container. */
+  /**
+   * Owns a reference from a Create or Copy function. One from a Get function belongs to its container.
+   */
   template <typename Ref>
   using Owned = std::unique_ptr<std::remove_pointer_t<Ref>, Release>;
 
   const std::filesystem::path kBundle = SCFA_TEST_CLIENT_BUNDLE;
   const std::filesystem::path kBuild = SCFA_TEST_BUILD_FOLDER;
 
-  /** The built client as macOS reads it. */
+  /**
+   * The built client as macOS reads it.
+   */
   class MacGameModeBundle : public ::testing::Test
   {
   protected:
@@ -55,7 +61,9 @@ namespace
       ASSERT_NE(mBundle, nullptr) << kNoGameMode << path << " is no app bundle";
     }
 
-    /** The Info.plist's value for `key`; null when it has none. The bundle keeps it. */
+    /**
+     * The Info.plist's value for `key`; null when it has none. The bundle keeps it.
+     */
     [[nodiscard]] CFTypeRef Value(
       const CFStringRef key
     ) const
@@ -63,7 +71,9 @@ namespace
       return CFBundleGetValueForInfoDictionaryKey(mBundle.get(), key);
     }
 
-    /** The Info.plist's text for `key`; empty when it has none. */
+    /**
+     * The Info.plist's text for `key`; empty when it has none.
+     */
     [[nodiscard]] std::string Text(
       const CFStringRef key
     ) const

@@ -26,7 +26,9 @@ namespace
     return to > from ? sum / static_cast<double>(to - from) : 0.0;
   }
 
-  /** The units the load samples inside the step saw, as probe.py takes them: the curves of both must agree. */
+  /**
+   * The units the load samples inside the step saw, as probe.py takes them: the curves of both must agree.
+   */
   [[nodiscard]] int SampledUnits(
     const std::vector<moho::SSimLoadRecord>& records,
     const int begin,

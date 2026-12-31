@@ -27,9 +27,11 @@ namespace moho
    */
   extern float ren_ShorelineCutoff;
 
-  /// Added in our engine implementation (water bodies): vertices
-  /// `[firstVertex, firstVertex + vertexCount)` of the shoreline sheet whose water is at
-  /// `level`.
+  /**
+   * Added in our engine implementation (water bodies): vertices
+   * `[firstVertex, firstVertex + vertexCount)` of the shoreline sheet whose water is at
+   * `level`.
+   */
   struct SShorelineLevelRun
   {
     float level;

@@ -17,7 +17,8 @@ namespace scfa::server
     // A `CMatchLobby` message: its type, then its whole size in 16 bits (moho/net/CMessage.h), then the payload.
     constexpr std::size_t kMessageHeaderBytes = 3u;
 
-    /** A LEB128 uid at the start of `body`: its value and length, or false for none, one past 31 bits, or a long form.
+    /**
+     * A LEB128 uid at the start of `body`: its value and length, or false for none, one past 31 bits, or a long form.
      */
     [[nodiscard]] bool ReadUid(
       const std::span<const std::uint8_t> body,

@@ -14,7 +14,9 @@ namespace moho
 {
   struct SParticleBuffer;
 
-  /** One particle as the vertex shader reads it, in the order of its vertex format. */
+  /**
+   * One particle as the vertex shader reads it, in the order of its vertex format.
+   */
   struct SParticleInstance
   {
     float posX = 0.0f;
@@ -44,7 +46,9 @@ namespace moho
 
   static_assert(sizeof(SParticleInstance) == 0x5C, "SParticleInstance size must be 0x5C");
 
-  /** `particle` as the shader reads it; its birth stays relative to the tick it is put in at. */
+  /**
+   * `particle` as the shader reads it; its birth stays relative to the tick it is put in at.
+   */
   void PackParticle(const SWorldParticle& particle, SParticleInstance& instance) noexcept;
 
   /**
@@ -54,7 +58,9 @@ namespace moho
    */
   struct PackedParticles
   {
-    /** Particles that share a render bucket: `instances` and `order` from `first` on. */
+    /**
+     * Particles that share a render bucket: `instances` and `order` from `first` on.
+     */
     struct Group
     {
       SWorldParticle like; ///< the first of them, for the bucket's key
@@ -69,10 +75,14 @@ namespace moho
     std::vector<CountedPtr_CParticleTexture> textures; ///< all that the batch has, each once
   };
 
-  /** Packs `particles`: two are in one group when their textures' paths, tag, layer, drag, blend and depth agree. */
+  /**
+   * Packs `particles`: two are in one group when their textures' paths, tag, layer, drag, blend and depth agree.
+   */
   [[nodiscard]] std::shared_ptr<const PackedParticles> PackParticles(std::span<const SWorldParticle> particles);
 
-  /** One run of packed particles that waits for its bucket to be drawn. */
+  /**
+   * One run of packed particles that waits for its bucket to be drawn.
+   */
   struct PackedParticleRun
   {
     std::shared_ptr<const PackedParticles> packed;
@@ -80,7 +90,9 @@ namespace moho
     std::uint32_t count = 0U;
   };
 
-  /** `particles`, which share a bucket already, as one run in their order. */
+  /**
+   * `particles`, which share a bucket already, as one run in their order.
+   */
   [[nodiscard]] PackedParticleRun PackOneRun(std::span<const SWorldParticle> particles);
 
   /**

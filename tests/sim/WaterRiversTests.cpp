@@ -99,7 +99,9 @@ namespace
     return point;
   }
 
-  /// A river along z = 100 with a fall at x = 100: 40 above it, a drop to 30 and on down to 26.
+  /**
+   * A river along z = 100 with a fall at x = 100: 40 above it, a drop to 30 and on down to 26.
+   */
   SRiverDesc StraightRiver()
   {
     SRiverDesc river;
@@ -113,7 +115,9 @@ namespace
     return river;
   }
 
-  /// 200 x 160 vertices of ground at 60 with a channel bed at 20 around the river's centreline.
+  /**
+   * 200 x 160 vertices of ground at 60 with a channel bed at 20 around the river's centreline.
+   */
   Terrain Valley()
   {
     Terrain terrain(200, 160, 60.0f);

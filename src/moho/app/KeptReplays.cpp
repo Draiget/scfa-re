@@ -19,10 +19,14 @@ namespace
   using scfa::online::JsonString;
   using Members = std::vector<std::pair<std::string, JsonNode>>;
 
-  /** The largest head of a recording worth reading: the launcher's list reads as much of a file. */
+  /**
+   * The largest head of a recording worth reading: the launcher's list reads as much of a file.
+   */
   constexpr std::size_t kHeadBytes = 4u * 1024u * 1024u;
 
-  /** Whether `text` is a whole number as JSON writes one: digits, and no zero in front. */
+  /**
+   * Whether `text` is a whole number as JSON writes one: digits, and no zero in front.
+   */
   [[nodiscard]] bool IsNumber(
     const std::string& text
   )
@@ -30,7 +34,9 @@ namespace
     return !text.empty() && text.front() != '0' && text.find_first_not_of("0123456789") == std::string::npos;
   }
 
-  /** `login` as a part of a file name. FAF's logins have only these characters; any other could leave the folder. */
+  /**
+   * `login` as a part of a file name. FAF's logins have only these characters; any other could leave the folder.
+   */
   [[nodiscard]] std::string NamePart(
     const std::string& login
   )

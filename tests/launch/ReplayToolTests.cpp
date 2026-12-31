@@ -76,7 +76,9 @@ namespace
 
   const std::string kSomebodys(32, 'b');
 
-  /** The checksums of the players: b and c at beat 500, and what else is given. */
+  /**
+   * The checksums of the players: b and c at beat 500, and what else is given.
+   */
   Checksums Recorded500(
     const Checksums& more = {}
   )
@@ -116,7 +118,9 @@ namespace
     );
   }
 
-  /** The verdict on a game of which headless said <log>. */
+  /**
+   * The verdict on a game of which headless said <log>.
+   */
   std::string Judged(
     const std::string& log,
     const Checksums& recorded = {},
@@ -235,7 +239,9 @@ namespace
     EXPECT_EQ(Span(1000, 1050, recorded).Compare({{1000, "a"}, {1050, "d"}}), 1050);
   }
 
-  /** A run of a stretch from beat 1000 on, whose points may take 10% of a disk with <free> bytes. */
+  /**
+   * A run of a stretch from beat 1000 on, whose points may take 10% of a disk with <free> bytes.
+   */
   struct Points
   {
     Points(
@@ -261,7 +267,9 @@ namespace
       });
     }
 
-    /** Begins a game, and returns headless's options. */
+    /**
+     * Begins a game, and returns headless's options.
+     */
     Words Begin(
       long long id
     )
@@ -271,7 +279,9 @@ namespace
       return stretch->Begin(game, Stream(Beats(1000) + Checksum(0, 'a', 1000)), notes);
     }
 
-    /** What headless is told of the points, or why it saves none. */
+    /**
+     * What headless is told of the points, or why it saves none.
+     */
     std::string Limits(
       long long id
     )
@@ -906,7 +916,9 @@ namespace
 
   // ---- The corpus ----
 
-  /** Answers in FAF's place, and keeps what it was asked. */
+  /**
+   * Answers in FAF's place, and keeps what it was asked.
+   */
   class StandInApi : public Api
   {
   public:

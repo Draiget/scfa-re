@@ -10,7 +10,9 @@
 
 namespace
 {
-  /** A version's blocks at level M: error correction codewords per block, then each group's blocks and their data. */
+  /**
+   * A version's blocks at level M: error correction codewords per block, then each group's blocks and their data.
+   */
   struct Blocks
   {
     int ecPerBlock;
@@ -57,7 +59,9 @@ namespace
   {
     int size;
     std::vector<std::uint8_t> dark;
-    /** The finders, timing, alignment, format and version modules: no data goes there and no mask touches them. */
+    /**
+     * The finders, timing, alignment, format and version modules: no data goes there and no mask touches them.
+     */
     std::vector<std::uint8_t> function;
 
     [[nodiscard]] std::size_t At(
@@ -119,7 +123,9 @@ namespace
     }
   }
 
-  /** Level M (format bits 00) and `mask`, with their BCH code, in both copies; and the module that is always dark. */
+  /**
+   * Level M (format bits 00) and `mask`, with their BCH code, in both copies; and the module that is always dark.
+   */
   void DrawFormat(
     Grid& grid,
     const int mask
@@ -150,7 +156,9 @@ namespace
     grid.Set(8, n - 8, true);
   }
 
-  /** From version 7 on: the version with its BCH code, in both corners beside the finders. */
+  /**
+   * From version 7 on: the version with its BCH code, in both corners beside the finders.
+   */
   void DrawVersion(
     Grid& grid,
     const int version
@@ -201,7 +209,9 @@ namespace
     DrawVersion(grid, version);
   }
 
-  /** In GF(256) with the standard's polynomial x^8 + x^4 + x^3 + x^2 + 1. */
+  /**
+   * In GF(256) with the standard's polynomial x^8 + x^4 + x^3 + x^2 + 1.
+   */
   std::uint8_t Multiply(
     const std::uint8_t x,
     const std::uint8_t y
@@ -215,7 +225,9 @@ namespace
     return static_cast<std::uint8_t>(z);
   }
 
-  /** The Reed-Solomon generator polynomial of `degree`, its leading 1 left out, highest power first. */
+  /**
+   * The Reed-Solomon generator polynomial of `degree`, its leading 1 left out, highest power first.
+   */
   std::vector<std::uint8_t> Divisor(
     const int degree
   )
@@ -235,7 +247,9 @@ namespace
     return result;
   }
 
-  /** The error correction codewords of a block. */
+  /**
+   * The error correction codewords of a block.
+   */
   std::vector<std::uint8_t> Remainder(
     const std::vector<std::uint8_t>& data,
     const std::vector<std::uint8_t>& divisor
@@ -253,7 +267,9 @@ namespace
     return result;
   }
 
-  /** Byte mode's indicator and count, the text, the terminator and the pad codewords up to the version's data. */
+  /**
+   * Byte mode's indicator and count, the text, the terminator and the pad codewords up to the version's data.
+   */
   std::vector<std::uint8_t> DataCodewords(
     const std::string_view text,
     const Blocks& blocks
@@ -284,7 +300,9 @@ namespace
     return bytes;
   }
 
-  /** The data split into the version's blocks, each with its error correction, interleaved as the code holds them. */
+  /**
+   * The data split into the version's blocks, each with its error correction, interleaved as the code holds them.
+   */
   std::vector<std::uint8_t> Interleaved(
     const std::vector<std::uint8_t>& data,
     const Blocks& blocks
@@ -319,7 +337,9 @@ namespace
     return out;
   }
 
-  /** The codewords' bits in the standard's zigzag: two columns at a time from the right, up and down in turn. */
+  /**
+   * The codewords' bits in the standard's zigzag: two columns at a time from the right, up and down in turn.
+   */
   void DrawCodewords(
     Grid& grid,
     const std::vector<std::uint8_t>& codewords
@@ -372,7 +392,9 @@ namespace
     }
   }
 
-  /** Flips the data modules `mask` covers; a second call undoes the first. */
+  /**
+   * Flips the data modules `mask` covers; a second call undoes the first.
+   */
   void ApplyMask(
     Grid& grid,
     const int mask
@@ -387,7 +409,9 @@ namespace
     }
   }
 
-  /** The standard's penalty (section 7.8.3): long runs, 2x2 blocks, finder-like patterns, and dark share. */
+  /**
+   * The standard's penalty (section 7.8.3): long runs, 2x2 blocks, finder-like patterns, and dark share.
+   */
   long Penalty(
     const Grid& grid
   )

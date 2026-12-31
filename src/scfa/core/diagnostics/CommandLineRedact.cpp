@@ -6,7 +6,9 @@ namespace scfa::diag
 {
   namespace
   {
-    /// An option whose values hold a secret: `hidden` has bit N set when value N (from 0) is hidden.
+    /**
+     * An option whose values hold a secret: `hidden` has bit N set when value N (from 0) is hidden.
+     */
     struct SSecretOption
     {
       std::string_view name;
@@ -34,7 +36,9 @@ namespace scfa::diag
       return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
     }
 
-    /// The word without its quotes equals `name`, in any case.
+    /**
+     * The word without its quotes equals `name`, in any case.
+     */
     [[nodiscard]] bool WordIs(
       const std::string_view word,
       const std::string_view name

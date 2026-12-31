@@ -27,7 +27,9 @@ namespace moho
     Circle = 2u,
   };
 
-  /** One shape as the shader reads it (`UiShape` in the HLSL). Lengths in screen pixels, colours ARGB. */
+  /**
+   * One shape as the shader reads it (`UiShape` in the HLSL). Lengths in screen pixels, colours ARGB.
+   */
   struct UiShapeGpu
   {
     float mOriginX = 0.0f; // the box's top left in the quad's local pixels (the quad's u, v)
@@ -133,10 +135,14 @@ namespace moho
     std::vector<Bar> mBars;
   };
 
-  /** The layers of `plot` on a control `width` x `height` design units: its bars, the fill strips, then the line. */
+  /**
+   * The layers of `plot` on a control `width` x `height` design units: its bars, the fill strips, then the line.
+   */
   void UiPlotLayers(const UiPlot& plot, float width, float height, std::vector<UiShapeLayer>& out);
 
-  /** Where one shape's quad goes on screen and what it reads. */
+  /**
+   * Where one shape's quad goes on screen and what it reads.
+   */
   struct UiShapeQuad
   {
     float mLeft = 0.0f;
@@ -167,7 +173,9 @@ namespace moho
    */
   [[nodiscard]] bool UiShapeLayerFromLua(lua_State* L, int index, UiShapeLayer& layer, std::string& why);
 
-  /** The quad and shape for `layer` on a control at left, top, right, bottom, with design units times `scale`. */
+  /**
+   * The quad and shape for `layer` on a control at left, top, right, bottom, with design units times `scale`.
+   */
   [[nodiscard]] bool UiShapeBuild(
     const UiShapeLayer& layer,
     float left,
@@ -185,14 +193,20 @@ namespace moho
   [[nodiscard]] float UiShapeGlobalScale();
   void UiShapeSetGlobalScale(float scale);
 
-  /** Signed distance from the shape's outline at local pixel x, y: negative inside (a line's: from its centre). */
+  /**
+   * Signed distance from the shape's outline at local pixel x, y: negative inside (a line's: from its centre).
+   */
   [[nodiscard]] float UiShapeDistance(const UiShapeGpu& shape, float x, float y);
 
-  /** Straight-alpha RGBA (0..1) of the shape at local pixel x, y, as the shader draws it with one pixel per unit. */
+  /**
+   * Straight-alpha RGBA (0..1) of the shape at local pixel x, y, as the shader draws it with one pixel per unit.
+   */
   void UiShapeShade(const UiShapeGpu& shape, float x, float y, float rgba[4]);
 
-  /** Added in our engine implementation: UiShapeShade inside UiShapeQuad::mInterior, where only the fill, the scan
-   * lines and the shadow under the box are left (the shader's UiShapeInteriorShade). */
+  /**
+   * Added in our engine implementation: UiShapeShade inside UiShapeQuad::mInterior, where only the fill, the scan
+   * lines and the shadow under the box are left (the shader's UiShapeInteriorShade).
+   */
   void UiShapeInteriorShade(const UiShapeGpu& shape, float x, float y, float rgba[4]);
 
   /**
@@ -208,6 +222,8 @@ namespace moho
     float rect[4]
   );
 
-  /** The shader functions `UiShapeDistance` and `UiShapeShade` mirror, for the interface's pixel shader. */
+  /**
+   * The shader functions `UiShapeDistance` and `UiShapeShade` mirror, for the interface's pixel shader.
+   */
   extern const char kUiShapeHlsl[];
 } // namespace moho

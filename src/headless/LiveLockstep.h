@@ -128,10 +128,14 @@ namespace scfa::headless
   };
 
   [[nodiscard]] bool LIVE_Available() noexcept;
-  /** One line of the live player: in the game's log when it runs inside the game, else on the program's output. */
+  /**
+   * One line of the live player: in the game's log when it runs inside the game, else on the program's output.
+   */
   void LIVE_Say(const std::string& line);
 
-  /** Loads the match, links every other player and builds this player's session. Blocks until every link is up. */
+  /**
+   * Loads the match, links every other player and builds this player's session. Blocks until every link is up.
+   */
   [[nodiscard]] std::expected<SLiveSetup, std::string> LIVE_Setup(const SLiveOptions& options);
 
   /**
@@ -150,21 +154,33 @@ namespace scfa::headless
     bool parallelViews
   );
 
-  /** Main thread, every pass of the runner's loop: gives the orders that are due. */
+  /**
+   * Main thread, every pass of the runner's loop: gives the orders that are due.
+   */
   void LIVE_OnFrame(moho::ISTIDriver& driver);
 
-  /** Main thread, each sync packet (a beat this player now shows). */
+  /**
+   * Main thread, each sync packet (a beat this player now shows).
+   */
   void LIVE_OnSync(const moho::SSyncData& packet);
 
-  /** Main thread, before this player says it is ready for the first beat: the players it waits for have loaded. */
+  /**
+   * Main thread, before this player says it is ready for the first beat: the players it waits for have loaded.
+   */
   [[nodiscard]] bool LIVE_PlayersLoaded();
 
-  /** True once `--stop-beat` has been shown. */
+  /**
+   * True once `--stop-beat` has been shown.
+   */
   [[nodiscard]] bool LIVE_Done() noexcept;
 
-  /** Writes the logs' summaries and closes the links; does nothing the second time. */
+  /**
+   * Writes the logs' summaries and closes the links; does nothing the second time.
+   */
   void LIVE_Finish();
 
-  /** Issue #720, a player inside the game, once its driver is gone: drops all it holds, for the process's next one. */
+  /**
+   * Issue #720, a player inside the game, once its driver is gone: drops all it holds, for the process's next one.
+   */
   void LIVE_Forget();
 } // namespace scfa::headless

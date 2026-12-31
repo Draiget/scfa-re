@@ -30,7 +30,9 @@ namespace
     return std::string(context.Digest().ToString().view());
   }
 
-  /** The same input fed in pieces of `piece` bytes. */
+  /**
+   * The same input fed in pieces of `piece` bytes.
+   */
   std::string Md5HexInPieces(
     const std::string& input,
     const std::size_t piece
@@ -61,7 +63,9 @@ namespace
     return ToHex(digest.data(), digest.size());
   }
 
-  /** The bytes `(i * 7 + 3) & 0xFF`, as in the Python that produced the boundary digests below. */
+  /**
+   * The bytes `(i * 7 + 3) & 0xFF`, as in the Python that produced the boundary digests below.
+   */
   std::string BoundaryInput(
     const std::size_t size
   )
@@ -101,7 +105,9 @@ namespace
   // MD5, both ProcessBlock forms (md5_UnrolledBlocks true and false)
   // ---------------------------------------------------------------------------------------------
 
-  /** Runs each test body once per ProcessBlock form and puts the switch back afterwards. */
+  /**
+   * Runs each test body once per ProcessBlock form and puts the switch back afterwards.
+   */
   class ScfaMd5 : public ::testing::Test
   {
   protected:

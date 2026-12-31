@@ -41,7 +41,9 @@ namespace fa
       FreeNode* next;
     };
 
-    /// The header; `capacity` nodes follow it.
+    /**
+     * The header; `capacity` nodes follow it.
+     */
     struct alignas(
       alignof(T) > alignof(void*) ? alignof(T) : alignof(void*)
     ) Slab
@@ -163,7 +165,9 @@ namespace fa
       freeList_ = ::new (static_cast<void*>(p)) FreeNode{freeList_};
     }
 
-    /** Slabs this allocator holds (walks the list; for tests). */
+    /**
+     * Slabs this allocator holds (walks the list; for tests).
+     */
     [[nodiscard]] std::size_t total_slabs() const noexcept
     {
       std::size_t count = 0;
@@ -173,7 +177,9 @@ namespace fa
       return count;
     }
 
-    /** Single objects handed out and not yet freed. */
+    /**
+     * Single objects handed out and not yet freed.
+     */
     [[nodiscard]] std::size_t active_allocations() const noexcept
     {
       return live_;
@@ -226,7 +232,9 @@ namespace fa
     }
 
   private:
-    /** Heap memory aligned for a slab, which is aligned for `T`. */
+    /**
+     * Heap memory aligned for a slab, which is aligned for `T`.
+     */
     [[nodiscard]] static void* raw_new(
       const std::size_t bytes
     )
@@ -263,7 +271,9 @@ namespace fa
 
     Slab* slabs_ = nullptr;
     FreeNode* freeList_ = nullptr;
-    /** The next node of the newest slab that was never handed out, and how many of them are left. */
+    /**
+     * The next node of the newest slab that was never handed out, and how many of them are left.
+     */
     T* fresh_ = nullptr;
     std::uint32_t live_ = 0;
     bool slabsOn_ = true;
@@ -272,7 +282,9 @@ namespace fa
 
   // GUARDED(sim-parity): equal results, shown by FaMap.RandomOpsMatchStdMap.
 #if SCFA_ARCH_64BIT
-  /** 64-bit trees use per-tree slabs (switch: `TreeSlabsEnabled`). */
+  /**
+   * 64-bit trees use per-tree slabs (switch: `TreeSlabsEnabled`).
+   */
   template <class T>
   using default_rb_allocator = local_slab_allocator<T, 32>;
 #else

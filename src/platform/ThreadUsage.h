@@ -12,10 +12,14 @@ namespace platform
   class ThreadClock
   {
   public:
-    /** The clock of the thread that asks. It can be read from any thread while that one runs. */
+    /**
+     * The clock of the thread that asks. It can be read from any thread while that one runs.
+     */
     [[nodiscard]] static ThreadClock OfThisThread() noexcept;
 
-    /** Processor time of the thread since it began, in the system and outside it; the last answer when it is gone. */
+    /**
+     * Processor time of the thread since it began, in the system and outside it; the last answer when it is gone.
+     */
     [[nodiscard]] double Seconds() const noexcept;
 
   private:

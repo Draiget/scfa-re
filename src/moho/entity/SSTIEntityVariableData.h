@@ -77,8 +77,10 @@ namespace moho
      */
     SSTIEntityVariableData();
 
-    /// Added in our engine implementation: asks for a payload whose plain fields are left for an
-    /// assignment to write.
+    /**
+     * Added in our engine implementation: asks for a payload whose plain fields are left for an
+     * assignment to write.
+     */
     struct SUnfilled
     {};
     explicit SSTIEntityVariableData(SUnfilled);
@@ -137,7 +139,9 @@ namespace moho
     std::uint8_t mIsBeingBuilt;
     std::uint8_t mIsDead;
     std::uint8_t mRequestRefreshUI;
-    /** Set by `Entity::Kill` so the client can tell a kill from an ordinary death. */
+    /**
+     * Set by `Entity::Kill` so the client can tell a kill from an ordinary death.
+     */
     std::uint8_t mDestroyedByKill;
     float mFractionComplete;
     float mCurImpactValue;

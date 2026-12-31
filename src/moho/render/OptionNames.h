@@ -12,7 +12,9 @@
  */
 namespace moho::render
 {
-  /** What an option changes, as far as its title has to say so. */
+  /**
+   * What an option changes, as far as its title has to say so.
+   */
   enum class Quantity : int
   {
     Other = 0,  // none of the three below, and the title uses none of their words
@@ -23,7 +25,9 @@ namespace moho::render
 
   namespace names
   {
-    /** `title` in small letters; the words looked for are English. */
+    /**
+     * `title` in small letters; the words looked for are English.
+     */
     [[nodiscard]] constexpr std::string Small(
       const std::string_view title
     )
@@ -35,7 +39,9 @@ namespace moho::render
       return text;
     }
 
-    /** Whether `text` has a word that begins with `start`. */
+    /**
+     * Whether `text` has a word that begins with `start`.
+     */
     [[nodiscard]] constexpr bool HasWordFrom(
       const std::string_view text,
       const std::string_view start

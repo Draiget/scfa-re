@@ -41,7 +41,9 @@ namespace scfa::setup
       return moho::PathToUtf8(std::filesystem::path(text));
     }
 
-    /** A string value from the registry, empty when there is none. */
+    /**
+     * A string value from the registry, empty when there is none.
+     */
     std::wstring RegistryString(
       HKEY root,
       const wchar_t* const path,

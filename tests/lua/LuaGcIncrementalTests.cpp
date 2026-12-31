@@ -30,7 +30,9 @@ namespace
   using LuaPlus::LuaObject;
   using LuaPlus::LuaState;
 
-  /// Runs `source` in `state` and returns its first result (nil when it returns nothing); an error fails the test.
+  /**
+   * Runs `source` in `state` and returns its first result (nil when it returns nothing); an error fails the test.
+   */
   LuaObject RunIn(
     LuaState& state,
     const std::string& source
@@ -49,7 +51,9 @@ namespace
     return result;
   }
 
-  /// Every test runs with `lua_GcPrefetch` on and off: off, marking has no queue and no trail of the C++-held values.
+  /**
+   * Every test runs with `lua_GcPrefetch` on and off: off, marking has no queue and no trail of the C++-held values.
+   */
   class IncrementalGc : public ::testing::TestWithParam<bool>
   {
   protected:
@@ -105,14 +109,18 @@ namespace
       return lua::IncrementalGcGetStats(L());
     }
 
-    /// No allocation step until asked: the cycle is driven by the test alone.
+    /**
+     * No allocation step until asked: the cycle is driven by the test alone.
+     */
     void HoldAllocationSteps()
     {
       lua::IncrementalGcFullCycle(L());
       L()->l_G->GCthreshold = 0xFFFFFFFFu;
     }
 
-    /// Steps of `work` units until the cycle under way ends; the number of steps it took.
+    /**
+     * Steps of `work` units until the cycle under way ends; the number of steps it took.
+     */
     int FinishCycle(
       const std::size_t work
     )
@@ -127,7 +135,9 @@ namespace
       return steps;
     }
 
-    /// Weak tables with collectable and non-collectable entries; `CheckWeak` reads them after a collection.
+    /**
+     * Weak tables with collectable and non-collectable entries; `CheckWeak` reads them after a collection.
+     */
     void BuildWeak()
     {
       Run(R"(
@@ -209,7 +219,9 @@ namespace
   }
 
 #if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
-  /// The range every Lua state shares is 2 GB at most: garbage goes before it is full, not after the game failed.
+  /**
+   * The range every Lua state shares is 2 GB at most: garbage goes before it is full, not after the game failed.
+   */
   TEST_P(
     IncrementalGc,
     AFillingMemoryRangeStartsACollection
@@ -734,7 +746,9 @@ namespace
     EXPECT_EQ(Num("return orphan()"), 42.0);
   }
 
-  /// A C function whose one upvalue it replaces (with its argument) or returns: lua_replace of a table.
+  /**
+   * A C function whose one upvalue it replaces (with its argument) or returns: lua_replace of a table.
+   */
   int SwapUpvalue(
     lua_State* const L
   )
@@ -864,7 +878,9 @@ namespace
     EXPECT_EQ(answers[0], answers[1]);
   }
 
-  /// The table a global of `state` holds.
+  /**
+   * The table a global of `state` holds.
+   */
   Table* GlobalTable(
     LuaState& state,
     const char* const name
@@ -1153,7 +1169,9 @@ namespace
       return true)"));
   }
 
-  /// A userdata payload whose destructor (the finalizer) reports the id it was given.
+  /**
+   * A userdata payload whose destructor (the finalizer) reports the id it was given.
+   */
   struct CountedPayload
   {
     int id = 0;
@@ -1203,7 +1221,9 @@ namespace
     }
   };
 
-  /// A new userdata with a finalizer, stored as `table[id]` when `table` is given; otherwise only `out` holds it.
+  /**
+   * A new userdata with a finalizer, stored as `table[id]` when `table` is given; otherwise only `out` holds it.
+   */
   void NewCounted(
     LuaState& state,
     LuaObject* const table,
@@ -1299,7 +1319,9 @@ namespace
     FinalizedIds().clear();
   }
 
-  /// Black userdata of `g` whose metatable is white.
+  /**
+   * Black userdata of `g` whose metatable is white.
+   */
   int BlackUserdataWithWhiteMetatable(
     const global_State* const g
   )

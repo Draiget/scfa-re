@@ -17,7 +17,9 @@ namespace scfa::online
     constexpr const char* kRooms = "/api/v1/rooms";
     constexpr int kMostPlayers = 16; ///< in one game; the room's window has a row for each place
 
-    /** How long until the next question: soon in a room, seldom while the master doesn't answer. */
+    /**
+     * How long until the next question: soon in a room, seldom while the master doesn't answer.
+     */
     std::chrono::milliseconds PauseAfter(
       const MasterRooms::View& view
     )
@@ -28,7 +30,9 @@ namespace scfa::online
       return view.own ? std::chrono::milliseconds(1500) : std::chrono::seconds(6);
     }
 
-    /** A room id goes into a path: letters, digits and '-' only. */
+    /**
+     * A room id goes into a path: letters, digits and '-' only.
+     */
     bool IsRoomId(
       const std::string& id
     )
@@ -38,7 +42,9 @@ namespace scfa::online
       });
     }
 
-    /** A count from the network, clamped before the cast, which a huge or negative number would make undefined. */
+    /**
+     * A count from the network, clamped before the cast, which a huge or negative number would make undefined.
+     */
     int Count(
       const JsonNode& node,
       const char* const key

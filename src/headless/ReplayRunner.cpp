@@ -150,7 +150,9 @@ namespace scfa::headless
       return files != nullptr && files->mHandle != nullptr;
     }
 
-    /** `<location>/mod_info.lua` from the game's file tree, for `MODCHECK_Differences`. */
+    /**
+     * `<location>/mod_info.lua` from the game's file tree, for `MODCHECK_Differences`.
+     */
     [[nodiscard]] bool ReadModInfo(
       const std::string& location,
       std::string& text
@@ -170,7 +172,9 @@ namespace scfa::headless
       return true;
     }
 
-    /** The sim mods a launch names, from its serialised mod table. */
+    /**
+     * The sim mods a launch names, from its serialised mod table.
+     */
     [[nodiscard]] std::vector<SReplayMod> RecordedMods(
       const fa::string& gameMods
     )
@@ -202,7 +206,9 @@ namespace scfa::headless
       return mods;
     }
 
-    /** This process's private bytes (Linux: resident), in MB. */
+    /**
+     * This process's private bytes (Linux: resident), in MB.
+     */
     [[nodiscard]] double ProcessMegabytes()
     {
 #if SCFA_PLATFORM_WINDOWS
@@ -385,7 +391,9 @@ namespace scfa::headless
       std::fflush(stdout);
     }
 
-    /** When and how often one top-level `Sync` key was present. */
+    /**
+     * When and how often one top-level `Sync` key was present.
+     */
     struct SSyncKeySeen
     {
       int beats = 0;
@@ -431,7 +439,9 @@ namespace scfa::headless
       return !gameEnded.IsNil() && (!gameEnded.IsBoolean() || gameEnded.GetBoolean());
     }
 
-    /** The Lua `Sync` payload's size in bytes, leaving the stream at its start. */
+    /**
+     * The Lua `Sync` payload's size in bytes, leaving the stream at its start.
+     */
     [[nodiscard]] std::uint64_t SyncStreamBytes(
       const moho::SSyncData& packet
     )
@@ -450,7 +460,9 @@ namespace scfa::headless
       "cam_follows,pose_updates,audio_requests,playable_rects,print_lines,extra_unit_data,desyncs,"
       "entity_update_bytes,unit_update_bytes,army_update_bytes,lua_sync_bytes\n";
 
-    /** One CSV row of per-lane element counts and the in-memory bytes of the big lanes (M0.2). */
+    /**
+     * One CSV row of per-lane element counts and the in-memory bytes of the big lanes (M0.2).
+     */
     void WriteLaneSizes(
       std::FILE* const file,
       const moho::SSyncData& packet

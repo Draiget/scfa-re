@@ -131,7 +131,9 @@ namespace moho
      */
     void GetMostExpiredEjectRequest(int& outBeat) const;
 
-    /** Removes all eject requests created by `requester`. Note: Caller is expected to hold `mManager->mLock`. */
+    /**
+     * Removes all eject requests created by `requester`. Note: Caller is expected to hold `mManager->mLock`.
+     */
     void RemoveEjectRequestsByRequester(const CClientBase* requester);
 
     /**

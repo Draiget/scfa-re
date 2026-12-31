@@ -118,7 +118,9 @@ namespace
    */
   struct TraverseCache
   {
-    /// 4096 slots: room for 2048 cells before the first growth; the map keeps what it grew to.
+    /**
+     * 4096 slots: room for 2048 cells before the first growth; the map keeps what it grew to.
+     */
     static constexpr unsigned kCapacityLog2 = 12;
 
     scfa::core::FlatGenerationMap<bool> answers{kCapacityLog2};
@@ -131,14 +133,18 @@ namespace
      */
     const moho::CAiPathFinder* mFinder = nullptr;
 
-    /// Added in our engine implementation (`sim_PathSkipReached`): the cluster nodes the pass has reached.
+    /**
+     * Added in our engine implementation (`sim_PathSkipReached`): the cluster nodes the pass has reached.
+     */
     moho::PathReachedNodes reached;
   };
 
   // Path queues run on the sim thread; thread_local keeps any other caller apart.
   thread_local TraverseCache tTraverseCache;
 
-  /** Brackets one WorkOnce pass for the traverse cache and the direct path-finder calls. */
+  /**
+   * Brackets one WorkOnce pass for the traverse cache and the direct path-finder calls.
+   */
   class TraversePassScope
   {
   public:
@@ -191,7 +197,9 @@ namespace
   thread_local std::vector<std::uint32_t>* tReplayClusters = nullptr;
   thread_local std::vector<moho::SOCellPos>* tReplayCellsOut = nullptr;
 
-  /// A traversability answer: the packed cell (PackCellKey order: x low, z high) and the answer in bit 32.
+  /**
+   * A traversability answer: the packed cell (PackCellKey order: x low, z high) and the answer in bit 32.
+   */
   [[nodiscard]] constexpr std::uint64_t PackProbe(
     const std::uint32_t cellKey,
     const bool traversable
@@ -200,7 +208,9 @@ namespace
     return static_cast<std::uint64_t>(cellKey) | (traversable ? (1ull << 32) : 0ull);
   }
 
-  /// A cluster read: its level in the top byte, `x + z * width` below.
+  /**
+   * A cluster read: its level in the top byte, `x + z * width` below.
+   */
   [[nodiscard]] constexpr std::uint32_t PackClusterRead(
     const int level,
     const int index
@@ -210,7 +220,9 @@ namespace
   }
 #endif
 
-  /** The running pass's `CAiPathFinder`, or null outside a pass or for any other traveler. */
+  /**
+   * The running pass's `CAiPathFinder`, or null outside a pass or for any other traveler.
+   */
   [[nodiscard]] const moho::CAiPathFinder* PassFinder() noexcept
   {
     return tTraverseCache.mFinder;
@@ -222,7 +234,9 @@ namespace
   thread_local moho::IPathTraveler* tAheadTraveler = nullptr;
   thread_local std::vector<std::pair<std::uint32_t, bool>>* tAheadProbes = nullptr;
 #if SCFA_ARCH_64BIT // sim_PathAheadDirtyClusters
-  /// Where the search stood before the expansion it is in.
+  /**
+   * Where the search stood before the expansion it is in.
+   */
   struct SAheadMark
   {
     std::int32_t mBudget = 0;
@@ -278,7 +292,9 @@ namespace moho
    */
   struct PathQueue::ImplBase : scfa::AStarSearch<SOCellPos, PathQueue::ImplBase, PathQueueCellTraits, true>
   {
-    /** How one expansion ends: `ExpandNode`'s answer, which `WorkOnce` returns. */
+    /**
+     * How one expansion ends: `ExpandNode`'s answer, which `WorkOnce` returns.
+     */
     enum class Step : std::int32_t
     {
       Continue = 0,
@@ -306,19 +322,29 @@ namespace moho
      */
     ~ImplBase() = default;
 
-    /** The traveler currently being served, or null when the ring is empty. */
+    /**
+     * The traveler currently being served, or null when the ring is empty.
+     */
     [[nodiscard]] IPathTraveler* CurrentTraveler() const noexcept;
 
-    /** A* traits hook: distance estimate from `cell` to this traveler's goal. */
+    /**
+     * A* traits hook: distance estimate from `cell` to this traveler's goal.
+     */
     [[nodiscard]] float GetHeuristicCost(const SOCellPos& cell) const;
 
-    /** A* traits hook: tracks the closest cell reached, for fallback paths. */
+    /**
+     * A* traits hook: tracks the closest cell reached, for fallback paths.
+     */
     void NoteCandidateCell(const SOCellPos& cell, float estimate) noexcept;
 
-    /** A* traits hook: charges one expansion and offers the edges out of `cell`. */
+    /**
+     * A* traits hook: charges one expansion and offers the edges out of `cell`.
+     */
     [[nodiscard]] Step ExpandNode(const SOCellPos& cell, neighbour_list& outNeighbours);
 
-    /** Starts the query for `traveler` on the cluster map its footprint uses. */
+    /**
+     * Starts the query for `traveler` on the cluster map its footprint uses.
+     */
     void BeginQuery(IPathTraveler& traveler, PathTables& owner);
 
     /**
@@ -327,7 +353,9 @@ namespace moho
      */
     void BeginQueryAhead(IPathTraveler& traveler, PathTables& owner);
 
-    /// Added in our engine implementation (sim_PathAheadAcrossTicks): this search goes on where `serial` stands.
+    /**
+     * Added in our engine implementation (sim_PathAheadAcrossTicks): this search goes on where `serial` stands.
+     */
     void CopySearchFrom(
       const ImplBase& serial
     )
@@ -375,8 +403,10 @@ namespace moho
     [[nodiscard]] bool AddAdjacentCells(const SOCellPos& cell, neighbour_list& outNeighbours);
     [[nodiscard]] bool AddClusterEdges(const SOCellPos& cell, int level, neighbour_list& outNeighbours);
 
-    /// Added in our engine implementation (`sim_PathSkipReached`): the edges of one cluster as `AddClusterEdges` offers
-    /// them to a `CAiPathFinder`, without those `PathReachedNodes` shows the search would ignore.
+    /**
+     * Added in our engine implementation (`sim_PathSkipReached`): the edges of one cluster as `AddClusterEdges` offers
+     * them to a `CAiPathFinder`, without those `PathReachedNodes` shows the search would ignore.
+     */
     void AddUnreachedClusterEdges(
       const CAiPathFinder& finder,
       const CAiPathFinder::SSearchBounds& bounds,
@@ -388,8 +418,10 @@ namespace moho
       neighbour_list& outNeighbours
     );
 
-    /// Added in our engine implementation (`sim_PathSkipReachedCheck`): the edges of the walk above that are not in
-    /// `outNeighbours` from `firstOffer` on must be ones the search ignores.
+    /**
+     * Added in our engine implementation (`sim_PathSkipReachedCheck`): the edges of the walk above that are not in
+     * `outNeighbours` from `firstOffer` on must be ones the search ignores.
+     */
     void CheckEdgesLeftOut(
       const scfa::HaStar::Cluster::Data& data,
       std::uint32_t fromIndex,
@@ -1597,8 +1629,10 @@ namespace moho
   {}
 
 #if SCFA_ARCH_64BIT
-  /// Added in our engine implementation (sim_PathReplay): a queue's search state goes away; what was recorded of its
-  /// search in flight too.
+  /**
+   * Added in our engine implementation (sim_PathReplay): a queue's search state goes away; what was recorded of its
+   * search in flight too.
+   */
   void PATH_ReplayForgetQueue(const void* impl);
 #endif
 
@@ -2005,14 +2039,18 @@ namespace moho
       );
     }
 
-    /// path_ShadowAStar: the in-flight requests whose shadow ran before their own search (looked up only).
+    /**
+     * path_ShadowAStar: the in-flight requests whose shadow ran before their own search (looked up only).
+     */
     std::unordered_set<const IPathTraveler*>& ShadowedFirst()
     {
       static std::unordered_set<const IPathTraveler*> travelers;
       return travelers;
     }
 
-    /** Brackets one A* pass with the field it may join. */
+    /**
+     * Brackets one A* pass with the field it may join.
+     */
     class FlowPassScope
     {
     public:
@@ -2096,10 +2134,14 @@ namespace moho
   {
     constexpr std::size_t kReplayMaxRects = 4;
     constexpr std::size_t kReplaySlots = 4096;
-    /// The records' read lists and paths together stay under this many bytes (oldest records go first).
+    /**
+     * The records' read lists and paths together stay under this many bytes (oldest records go first).
+     */
     constexpr std::size_t kReplayMaxBytes = std::size_t{8} << 20;
 
-    /// Everything a search reads from its finder besides the traversability answers (see above), compared as bytes.
+    /**
+     * Everything a search reads from its finder besides the traversability answers (see above), compared as bytes.
+     */
     struct SReplayInputs
     {
       const void* mClusterMap;
@@ -2130,7 +2172,9 @@ namespace moho
     };
     static_assert(std::is_trivially_copyable_v<SReplayInputs>);
 
-    /// Fills `out` (zeroed first, so equal inputs are equal bytes); false when the search can't be recorded.
+    /**
+     * Fills `out` (zeroed first, so equal inputs are equal bytes); false when the search can't be recorded.
+     */
     [[nodiscard]] bool CaptureReplayInputs(
       const CAiPathFinder& finder,
       PathTables& owner,
@@ -2210,7 +2254,9 @@ namespace moho
       std::vector<scfa::HaStar::Cluster> mHeld;
     };
 
-    /// The search in flight on one queue, while it is recorded.
+    /**
+     * The search in flight on one queue, while it is recorded.
+     */
     struct SReplayRecorder
     {
       bool mActive = false;
@@ -2308,7 +2354,9 @@ namespace moho
       return &record;
     }
 
-    /// Whether everything `record`'s search read is the same now for `finder` (see the block above).
+    /**
+     * Whether everything `record`'s search read is the same now for `finder` (see the block above).
+     */
     [[nodiscard]] bool ReplayRecordHolds(
       const SReplayRecord& record,
       const CAiPathFinder& finder,
@@ -2407,7 +2455,9 @@ namespace moho
       );
     }
 
-    /// Keeps a finished search's record (`recorder` holds its reads).
+    /**
+     * Keeps a finished search's record (`recorder` holds its reads).
+     */
     void StoreReplayRecord(
       SReplayRecorder& recorder,
       const PathQueue::ImplBase& base,
@@ -2539,10 +2589,14 @@ namespace moho
    */
   struct PathQueueReplay
   {
-    /// Before `Work` begins the front traveler's search with nothing in flight: hands over a record when one holds.
-    /// Whether the last TryTake found a record (for the counts of the search that begins next).
+    /**
+     * Before `Work` begins the front traveler's search with nothing in flight: hands over a record when one holds.
+     * Whether the last TryTake found a record (for the counts of the search that begins next).
+     */
     static inline thread_local bool tReplayLookupFound = false;
-    /// Whether the search that begins next is worth recording: a record was found, or its inputs were seen before.
+    /**
+     * Whether the search that begins next is worth recording: a record was found, or its inputs were seen before.
+     */
     static inline thread_local bool tReplayRecordIt = false;
 
     [[nodiscard]] static bool TryTake(
@@ -2611,7 +2665,9 @@ namespace moho
       return true;
     }
 
-    /// `Work` just began the front traveler's search: start recording it.
+    /**
+     * `Work` just began the front traveler's search: start recording it.
+     */
     static void Begin(
       PathQueue::Impl& impl,
       const SReplayRecord* const expected
@@ -2648,7 +2704,9 @@ namespace moho
       }
     }
 
-    /// Before a pass of the search in flight: the recorder (if it records this search) and the read sinks for it.
+    /**
+     * Before a pass of the search in flight: the recorder (if it records this search) and the read sinks for it.
+     */
     [[nodiscard]] static SReplayRecorder* BeginPass(
       PathQueue::Impl& impl,
       const bool usable
@@ -2687,7 +2745,9 @@ namespace moho
       tReplayClusters = nullptr;
     }
 
-    /// The pass ran out of budget: the search goes on next tick.
+    /**
+     * The pass ran out of budget: the search goes on next tick.
+     */
     static void Cut(
       SReplayRecorder* const recorder
     )
@@ -2704,7 +2764,9 @@ namespace moho
       }
     }
 
-    /// Around `FinishQuery` of a search that ended: where the handed-over cells are copied.
+    /**
+     * Around `FinishQuery` of a search that ended: where the handed-over cells are copied.
+     */
     struct SFinishScope
     {
       std::vector<SOCellPos> mCells;
@@ -2722,7 +2784,9 @@ namespace moho
       SFinishScope& operator=(const SFinishScope&) = delete;
     };
 
-    /// The search ended (after `FinishQuery`): compare (check mode) and keep its record.
+    /**
+     * The search ended (after `FinishQuery`): compare (check mode) and keep its record.
+     */
     static void Finish(
       SReplayRecorder* const recorder,
       const PathQueue::ImplBase& base,
@@ -2889,8 +2953,10 @@ namespace moho
    */
   struct PathQueueAhead
   {
-    /// Everything a search reads from its path finder, its unit and the map besides the cluster maps and the
-    /// traversability answers (CAiPathFinderSearch.h, BeginQuery, CanTraverseCell's own fields).
+    /**
+     * Everything a search reads from its path finder, its unit and the map besides the cluster maps and the
+     * traversability answers (CAiPathFinderSearch.h, BeginQuery, CanTraverseCell's own fields).
+     */
     struct SFinderInputs
     {
       std::uint8_t mGoalBoundaryFits = 0;
@@ -2977,7 +3043,9 @@ namespace moho
       }
     };
 
-    /// One search run ahead, to its end.
+    /**
+     * One search run ahead, to its end.
+     */
     struct SQuery
     {
       CAiPathFinder* mFinder = nullptr;
@@ -2992,7 +3060,9 @@ namespace moho
       bool mReachedGoal = false;
     };
 
-    /// One search run ahead: queued when its finder is queued, run by a sim stream worker.
+    /**
+     * One search run ahead: queued when its finder is queued, run by a sim stream worker.
+     */
     struct SJob
     {
       CAiPathFinder* mFinder = nullptr;
@@ -3055,8 +3125,10 @@ namespace moho
       }
     }
 
-    /// Runs one job's search to its end on this thread's own search state (a sim worker, or the sim thread when the
-    /// stream runs it inline).
+    /**
+     * Runs one job's search to its end on this thread's own search state (a sim worker, or the sim thread when the
+     * stream runs it inline).
+     */
     static void RunJob(
       void* const context
     )
@@ -3119,7 +3191,9 @@ namespace moho
       search.ResetSearch();
     }
 
-    /// The newest job of `finder` in this phase, or null.
+    /**
+     * The newest job of `finder` in this phase, or null.
+     */
     [[nodiscard]] static SJob* FindJob(
       const CAiPathFinder* const finder
     )
@@ -3134,7 +3208,9 @@ namespace moho
       return nullptr;
     }
 
-    /// One search of a pass run ahead (sim_PathAheadAcrossTicks): the one in flight, or one a queued finder starts.
+    /**
+     * One search of a pass run ahead (sim_PathAheadAcrossTicks): the one in flight, or one a queued finder starts.
+     */
     struct SPassPiece
     {
       CAiPathFinder* mFinder = nullptr;
@@ -3160,8 +3236,10 @@ namespace moho
       std::vector<SOCellPos> mCells;          // BuildPath's result, of a search that ended
     };
 
-    /// A queue's whole next `Work`, run ahead (sim_PathAheadAcrossTicks): the search in flight in the queue's own
-    /// state, the ones it starts in the pass's.
+    /**
+     * A queue's whole next `Work`, run ahead (sim_PathAheadAcrossTicks): the search in flight in the queue's own
+     * state, the ones it starts in the pass's.
+     */
     struct SPass
     {
       const PathQueue* mQueue = nullptr;
@@ -3198,7 +3276,9 @@ namespace moho
       std::atomic<bool> mCancel{false};
     };
 
-    /// Counts of the sim thread, for the line every 500 armies phases.
+    /**
+     * Counts of the sim thread, for the line every 500 armies phases.
+     */
     struct SPassStats
     {
       std::uint64_t mLaunched = 0, mWaited = 0, mDropped = 0;
@@ -3228,7 +3308,9 @@ namespace moho
       return nullptr;
     }
 
-    /// The job: the pass as `Work` would run it; every read noted.
+    /**
+     * The job: the pass as `Work` would run it; every read noted.
+     */
     static void RunPass(
       void* const context
     )
@@ -3353,7 +3435,9 @@ namespace moho
       pass.mSerial->EndUndo();
     }
 
-    /// The search in flight stands again where the queue left it.
+    /**
+     * The search in flight stands again where the queue left it.
+     */
     static void PutBack(
       SPass& pass
     ) noexcept
@@ -3383,7 +3467,9 @@ namespace moho
       scfa::HaStar::tClusterAheadStopped = false;
     }
 
-    /// Queues one job per queue that has work, in the armies' order.
+    /**
+     * Queues one job per queue that has work, in the armies' order.
+     */
     static void LaunchPasses(
       Sim& sim
     )
@@ -3477,7 +3563,9 @@ namespace moho
       stream.Publish();
     }
 
-    /// The sim thread is about to write `finder`: no job reads it any more, and no search of it is taken.
+    /**
+     * The sim thread is about to write `finder`: no job reads it any more, and no search of it is taken.
+     */
     static void PassFinderWrite(
       const CAiPathFinder& finder
     )
@@ -3503,7 +3591,9 @@ namespace moho
       }
     }
 
-    /// Every launched pass ends now: those no worker has started run here, the last ones first.
+    /**
+     * Every launched pass ends now: those no worker has started run here, the last ones first.
+     */
     static void SettlePasses()
     {
       CSimJobStream& stream = CSimJobStream::Get();
@@ -3521,7 +3611,9 @@ namespace moho
       PassStats().mSettles += any ? 1u : 0u;
     }
 
-    /// The sim thread is about to write what searches read: the running passes end first.
+    /**
+     * The sim thread is about to write what searches read: the running passes end first.
+     */
     static void PassBarrier(
       const EPathAheadWrite cause
     )
@@ -3546,7 +3638,9 @@ namespace moho
       }
     }
 
-    /// Whether everything `piece` read is the same now.
+    /**
+     * Whether everything `piece` read is the same now.
+     */
     [[nodiscard]] static bool PieceHolds(
       const SPass& pass,
       const std::size_t at
@@ -3602,8 +3696,10 @@ namespace moho
       return true;
     }
 
-    /// sim_PathAheadAcrossTicksCheck: runs the piece's `expansions` on the queue's own state and compares; its clusters
-    /// are in the map by now.
+    /**
+     * sim_PathAheadAcrossTicksCheck: runs the piece's `expansions` on the queue's own state and compares; its clusters
+     * are in the map by now.
+     */
     static void CheckPiece(
       const SPass& pass,
       const std::size_t at,
@@ -3897,7 +3993,9 @@ namespace moho
       LaunchPasses(sim);
     }
 
-    /// `finder` was just queued (CAiPathFinder::QueueSearch): its search goes to the workers.
+    /**
+     * `finder` was just queued (CAiPathFinder::QueueSearch): its search goes to the workers.
+     */
     static void Queued(
       CAiPathFinder& finder
     )
@@ -3953,7 +4051,9 @@ namespace moho
       ++phase.mQueued;
     }
 
-    /// The sim thread is about to write `finder`: its job (if any) finishes first and is not taken.
+    /**
+     * The sim thread is about to write `finder`: its job (if any) finishes first and is not taken.
+     */
     static void FinderWrite(
       const CAiPathFinder& finder,
       const bool structural
@@ -3987,8 +4087,10 @@ namespace moho
       }
     }
 
-    /// sim_ParallelPathCancel: jobs whose result will never be taken stop at their next expansion (`all`: the phase
-    /// ends, so every job).
+    /**
+     * sim_ParallelPathCancel: jobs whose result will never be taken stop at their next expansion (`all`: the phase
+     * ends, so every job).
+     */
     static void CancelStale(
       SPhase& phase,
       const bool all
@@ -4095,7 +4197,9 @@ namespace moho
       }
     }
 
-    /// Whether `job`'s search is the one the serial loop would run now, with the same result.
+    /**
+     * Whether `job`'s search is the one the serial loop would run now, with the same result.
+     */
     static bool Valid(
       SPhase& phase,
       const SJob& job
@@ -4811,8 +4915,10 @@ namespace moho
 
   // ---------------------------------------------------------------------
 
-  /// True when `cluster` points at committed, writable private heap memory, which every live `ClusterMap` does
-  /// (`::operator new(sizeof(ClusterMap))` in the `PathTables` constructor).
+  /**
+   * True when `cluster` points at committed, writable private heap memory, which every live `ClusterMap` does
+   * (`::operator new(sizeof(ClusterMap))` in the `PathTables` constructor).
+   */
   [[nodiscard]] bool ClusterMapPointerLooksLive(
     const ClusterMap* const cluster
   ) noexcept
@@ -4837,7 +4943,9 @@ namespace moho
     return (address + sizeof(ClusterMap)) <= regionEnd;
   }
 
-  /// Says once in the log that an entry of the path finder's tables is damaged, with what the memory there looks like.
+  /**
+   * Says once in the log that an entry of the path finder's tables is damaged, with what the memory there looks like.
+   */
   void ReportCorruptClusterMapLane(
     const PathTables::Impl* const impl,
     ClusterMap** const slot,

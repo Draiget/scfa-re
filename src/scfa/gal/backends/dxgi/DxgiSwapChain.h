@@ -27,7 +27,9 @@ namespace scfa::gal::dxgi
 {
   class Factory;
 
-  /** How the swap chain presents, best first. */
+  /**
+   * How the swap chain presents, best first.
+   */
   enum class SwapModel : std::uint8_t
   {
     FlipDiscard,    // DXGI 1.4, Windows 10
@@ -70,10 +72,14 @@ namespace scfa::gal::dxgi
    */
   [[nodiscard]] bool HasTheImageItAsksFor(const Head& head, const SwapChainDesc& chain, RenderTarget* drawn, bool own);
 
-  /** True while the window is minimised (no client area to resize to). */
+  /**
+   * True while the window is minimised (no client area to resize to).
+   */
   [[nodiscard]] bool IsWindowMinimized(HWND window) noexcept;
 
-  /** The result of one Present: the HRESULT and how the frame loop should read it. */
+  /**
+   * The result of one Present: the HRESULT and how the frame loop should read it.
+   */
   struct PresentResult
   {
     HRESULT result = S_OK;
@@ -114,12 +120,16 @@ namespace scfa::gal::dxgi
       ResetAction* outAction = nullptr
     );
 
-    /** Where the chain stands (the requested window mode, not what DXGI granted). */
+    /**
+     * Where the chain stands (the requested window mode, not what DXGI granted).
+     */
     [[nodiscard]] ChainState State() const noexcept
     {
       return ChainState{mDesc.width, mDesc.height, mDesc.fullscreen, mDesc.fullscreen ? mDesc.refreshHz : 0U};
     }
-    /** "full screen", "windowed", or "windowed (full screen refused)" for a log line. */
+    /**
+     * "full screen", "windowed", or "windowed (full screen refused)" for a log line.
+     */
     [[nodiscard]] const char* ModeName() const noexcept
     {
       return mExclusive ? "full screen" : (mDesc.fullscreen ? "windowed (full screen refused)" : "windowed");
@@ -162,7 +172,9 @@ namespace scfa::gal::dxgi
       return mSwapChain->GetBuffer(0U, IID_PPV_ARGS(outBuffer));
     }
 
-    /** Buffer `index` (Direct3D 12 addresses each flip-model buffer itself). */
+    /**
+     * Buffer `index` (Direct3D 12 addresses each flip-model buffer itself).
+     */
     template <class Buffer>
     HRESULT GetBuffer(
       const std::uint32_t index,
@@ -172,16 +184,22 @@ namespace scfa::gal::dxgi
       return mSwapChain->GetBuffer(index, IID_PPV_ARGS(outBuffer));
     }
 
-    /** The buffer the next frame draws into (IDXGISwapChain3); 0 before DXGI 1.4. */
+    /**
+     * The buffer the next frame draws into (IDXGISwapChain3); 0 before DXGI 1.4.
+     */
     [[nodiscard]] std::uint32_t CurrentBufferIndex() const;
 
-    /** The images the chain was asked for; the old model, where flip is refused, has two whatever was asked. */
+    /**
+     * The images the chain was asked for; the old model, where flip is refused, has two whatever was asked.
+     */
     [[nodiscard]] std::uint32_t AskedImages() const noexcept
     {
       return mAskedImages;
     }
 
-    /** How many buffers the chain has. */
+    /**
+     * How many buffers the chain has.
+     */
     [[nodiscard]] std::uint32_t BufferCount() const;
 
   private:

@@ -21,14 +21,18 @@ namespace lua::script_end
 {
   inline constexpr int kJumpTableSize = 64;
 
-  /** Whether the scripts of a thread have to end: owned by who can ask for it, read by that thread. */
+  /**
+   * Whether the scripts of a thread have to end: owned by who can ask for it, read by that thread.
+   */
   struct SWish
   {
     std::atomic<bool> wanted{false};
     std::atomic<unsigned int> ended{0}; // errors raised for it
   };
 
-  /** While it lives, the scripts that this thread runs end when `wish` says so. */
+  /**
+   * While it lives, the scripts that this thread runs end when `wish` says so.
+   */
   class ThreadScope
   {
   public:
@@ -62,13 +66,19 @@ namespace lua::script_end
    * lives, and back to `plain`. The tables stay for the program's time.
    */
   void AddTable(void** live, void* const* plain, void* stop);
-  /** The live table of `plain`, the same at every call: a copy that was added so at the first one. */
+  /**
+   * The live table of `plain`, the same at every call: a copy that was added so at the first one.
+   */
   [[nodiscard]] void* const* LiveTable(void* const* plain, void* stop);
 
-  /** What the interpreter does at `stop`, with the frame's place saved: raises the error when this thread's scripts
-   * have to end, and returns when they don't. */
+  /**
+   * What the interpreter does at `stop`, with the frame's place saved: raises the error when this thread's scripts
+   * have to end, and returns when they don't.
+   */
   void Stop(lua_State* state);
-  /** For an instruction that goes to the line and count hooks: Stop with the frame's place at `pc`, then the count
-   * hook's number of instructions still to go, one fewer. */
+  /**
+   * For an instruction that goes to the line and count hooks: Stop with the frame's place at `pc`, then the count
+   * hook's number of instructions still to go, one fewer.
+   */
   [[nodiscard]] int NextHookCount(lua_State* state, const unsigned int* pc);
 } // namespace lua::script_end

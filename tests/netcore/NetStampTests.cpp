@@ -28,7 +28,9 @@ namespace
     return out.c_str();
   }
 
-  /** The stamp ring is 98 KB, so tests keep it on the heap. */
+  /**
+   * The stamp ring is 98 KB, so tests keep it on the heap.
+   */
   std::unique_ptr<moho::SSendStampBuffer> NewRing()
   {
     return std::make_unique<moho::SSendStampBuffer>();
@@ -47,7 +49,9 @@ namespace
     return stamp;
   }
 
-  /** Little-endian bytes of `value`, as the launcher link socket sends numbers. */
+  /**
+   * Little-endian bytes of `value`, as the launcher link socket sends numbers.
+   */
   std::string Le32(
     const std::uint32_t value
   )

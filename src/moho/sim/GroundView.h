@@ -36,7 +36,9 @@ namespace moho
     float seaLevel; // `kWaterBodyNoWater` without water
   };
 
-  /// Added in our engine implementation (sim_UnitTicksAhead): a rectangle on the map, grown by what it has to hold.
+  /**
+   * Added in our engine implementation (sim_UnitTicksAhead): a rectangle on the map, grown by what it has to hold.
+   */
   struct SMapBox
   {
     float mMinX = std::numeric_limits<float>::infinity();
@@ -92,8 +94,10 @@ namespace moho
         blockingTypes[terrainTypes[static_cast<std::size_t>(z) * static_cast<std::size_t>(terrainTypeWidth) + x]] != 0u;
     }
 
-    /// The layers a footprint at `pos` may stand on, by terrain type, water depth and slope. `depthCaps(caps,
-    /// minHeight, maxHeight, x0, z0, x1, z1)` takes the layers away whose water depth doesn't suit the footprint.
+    /**
+     * The layers a footprint at `pos` may stand on, by terrain type, water depth and slope. `depthCaps(caps,
+     * minHeight, maxHeight, x0, z0, x1, z1)` takes the layers away whose water depth doesn't suit the footprint.
+     */
     template <class DepthCaps>
     [[nodiscard, gnu::always_inline]] inline EOccupancyCaps MobileCheck(
       const SFootprint& footprint,
@@ -185,7 +189,9 @@ namespace moho
       return static_cast<EOccupancyCaps>(capsMask);
     }
 
-    /// The depth part of `MobileCheck` for one water level over the whole footprint.
+    /**
+     * The depth part of `MobileCheck` for one water level over the whole footprint.
+     */
     [[nodiscard]] inline std::uint8_t CapsUnderLevel(
       std::uint8_t capsMask,
       const SFootprint& footprint,
@@ -203,8 +209,10 @@ namespace moho
       return capsMask;
     }
 
-    /// Takes the layers away that structures occupy under the footprint, or in the cell `pos` only with `oneCell`.
-    /// `caps` must not be `OC_ANY`.
+    /**
+     * Takes the layers away that structures occupy under the footprint, or in the cell `pos` only with `oneCell`.
+     * `caps` must not be `OC_ANY`.
+     */
     [[nodiscard]] inline EOccupancyCaps CapsNotOccupied(
       const scfa::BitArray2D& terrainOccupation,
       const scfa::BitArray2D& waterOccupation,
@@ -234,7 +242,9 @@ namespace moho
       return static_cast<EOccupancyCaps>(capsMask);
     }
 
-    /// Whether `position` with `border` around it lies in the playable area, or on the map with `wholeMap`.
+    /**
+     * Whether `position` with `border` around it lies in the playable area, or on the map with `wholeMap`.
+     */
     [[nodiscard]] inline bool IsWithin(
       const CHeightField& field,
       const scfa::Rect2i& playableRect,
@@ -267,7 +277,9 @@ namespace moho
         !(maxX > static_cast<float>(playableRect.x1)) && !(maxZ > static_cast<float>(playableRect.z1));
     }
 
-    /// The highest ground around `position` within `distance`, from the coarsest table that covers it.
+    /**
+     * The highest ground around `position` within `distance`, from the coarsest table that covers it.
+     */
     [[nodiscard]] inline float HighestAround(
       const CHeightField& field,
       const moho::math::Vector3f& position,
@@ -292,7 +304,9 @@ namespace moho
         kHeightWordScale;
     }
 
-    /// The terrain type under a footprint centred on `position`; 1 off the map.
+    /**
+     * The terrain type under a footprint centred on `position`; 1 off the map.
+     */
     [[nodiscard]] inline std::uint8_t TerrainTypeUnder(
       const CHeightField& field,
       const std::uint8_t* const terrainTypes,
@@ -318,8 +332,10 @@ namespace moho
       return 1u;
     }
 
-    /// Whether a unit can't place its footprint at `worldPosition`: off the map, terrain, or structures. `caps` that
-    /// come out as `OC_ANY` are outside what the view answers; no blueprint's footprint has all eight bits.
+    /**
+     * Whether a unit can't place its footprint at `worldPosition`: off the map, terrain, or structures. `caps` that
+     * come out as `OC_ANY` are outside what the view answers; no blueprint's footprint has all eight bits.
+     */
     [[nodiscard]] inline bool WontFitAt(
       const SGroundView& view,
       const SFootprint& footprint,

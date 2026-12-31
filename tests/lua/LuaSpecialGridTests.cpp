@@ -23,7 +23,9 @@ namespace
 {
   const std::filesystem::path kFaLuaDir = SCFA_FA_LUA_DIR;
 
-  /// The replacements of FAF's grid that the manifest lists, relative to data/fa-lua.
+  /**
+   * The replacements of FAF's grid that the manifest lists, relative to data/fa-lua.
+   */
   [[nodiscard]] std::vector<std::string> GridReplacements()
   {
     std::ifstream manifest(kFaLuaDir / "manifest.txt");
@@ -199,7 +201,9 @@ namespace
   class LuaSpecialGrid : public scfa_lua_tests::LuaFixture
   {
   protected:
-    /// Runs `check` with each replacement's grid, laid out as a row and as a column.
+    /**
+     * Runs `check` with each replacement's grid, laid out as a row and as a column.
+     */
     void WithEachGrid(
       const std::function<void()>& check
     )

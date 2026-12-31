@@ -67,7 +67,9 @@ namespace
     return ~crc;
   }
 
-  /** A zip of stored (uncompressed) entries. */
+  /**
+   * A zip of stored (uncompressed) entries.
+   */
   void WriteZip(
     const std::filesystem::path& path,
     const std::vector<std::pair<std::string, std::string>>& entries

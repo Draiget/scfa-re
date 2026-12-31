@@ -50,7 +50,9 @@ namespace scfa::online
       return out;
     }
 
-    /** A Lua string literal: single quotes, with backslashes, quotes and control characters escaped. */
+    /**
+     * A Lua string literal: single quotes, with backslashes, quotes and control characters escaped.
+     */
     [[nodiscard]] std::string LuaString(
       const std::string& text
     )

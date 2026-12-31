@@ -67,7 +67,9 @@ namespace scfa::server
       );
     }
 
-    /** Plan WP10.13: the calling thread's CPU time, user and system; 0 when the system doesn't say. */
+    /**
+     * Plan WP10.13: the calling thread's CPU time, user and system; 0 when the system doesn't say.
+     */
     [[nodiscard]] std::uint64_t ThreadCpuNs() noexcept
     {
 #if SCFA_PLATFORM_WINDOWS
@@ -307,7 +309,9 @@ namespace scfa::server
 
   namespace
   {
-    /** A `View` or `LuaSync` message's beat (the varint after its type); 0 for anything shorter. */
+    /**
+     * A `View` or `LuaSync` message's beat (the varint after its type); 0 for anything shorter.
+     */
     [[nodiscard]] std::uint64_t MessageBeat(
       const std::vector<std::uint8_t>& message
     )
@@ -320,7 +324,9 @@ namespace scfa::server
       return reader.Ok() ? beat : 0u;
     }
 
-    /** Issue #721: how long a player that just joined a host of carried players has to say what it holds. */
+    /**
+     * Issue #721: how long a player that just joined a host of carried players has to say what it holds.
+     */
     constexpr std::uint64_t kResumeWaitUs = 500'000u;
   } // namespace
 

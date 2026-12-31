@@ -381,7 +381,9 @@ namespace scfa
   void LogMessage(LogSeverity level, const fa::string& message);
 
   // ReSharper disable once IdentifierTypo
-  /** Printf-style logging helper (info severity). Builds a formatted string and dispatches it to registered targets. */
+  /**
+   * Printf-style logging helper (info severity). Builds a formatted string and dispatches it to registered targets.
+   */
   void Logf(const char* fmt, ...);
 
   // ReSharper disable once IdentifierTypo

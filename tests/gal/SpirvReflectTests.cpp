@@ -46,7 +46,9 @@ namespace
       mWords.insert(mWords.end(), operands.begin(), operands.end());
     }
 
-    /** An instruction whose operands are `operands` followed by the literal string `text`. */
+    /**
+     * An instruction whose operands are `operands` followed by the literal string `text`.
+     */
     void OpString(
       const std::uint16_t opcode,
       const std::initializer_list<std::uint32_t> operands,
@@ -140,7 +142,9 @@ namespace
     kPrivateVariable,
   };
 
-  /** A vertex-shader-like interface with every variable shape ReflectSpirvInterface reads. */
+  /**
+   * A vertex-shader-like interface with every variable shape ReflectSpirvInterface reads.
+   */
   Module InterfaceModule()
   {
     Module module;

@@ -134,8 +134,10 @@ namespace moho
   {
     SEntityVariableUpdateEntry() = default;
 
-    /// Added in our engine implementation (`sim_SyncBuildOnce`): what a default record holds after
-    /// `mVariableData = data`.
+    /**
+     * Added in our engine implementation (`sim_SyncBuildOnce`): what a default record holds after
+     * `mVariableData = data`.
+     */
     SEntityVariableUpdateEntry(
       const EntId entityId,
       const SSTIEntityVariableData& data
@@ -147,8 +149,10 @@ namespace moho
       SIM_SharedWrite(mVariableData.mUsingAltFootprintSecondary, data.mUsingAltFootprintSecondary);
     }
 
-    /// Added in our engine implementation (`sim_SyncBuildOnce`): the record of `entityId` whose
-    /// payload is assigned later.
+    /**
+     * Added in our engine implementation (`sim_SyncBuildOnce`): the record of `entityId` whose
+     * payload is assigned later.
+     */
     SEntityVariableUpdateEntry(
       const EntId entityId,
       const SSTIEntityVariableData::SUnfilled unfilled
@@ -162,8 +166,10 @@ namespace moho
   };
 
 #if SCFA_ARCH_64BIT
-  /// Added in our engine implementation (sim_SyncEntityDelta, 64-bit): one record of
-  /// `SSyncData::mEntityHotUpdates`, 124 bytes where a whole `SEntityVariableUpdateEntry` is 272.
+  /**
+   * Added in our engine implementation (sim_SyncEntityDelta, 64-bit): one record of
+   * `SSyncData::mEntityHotUpdates`, 124 bytes where a whole `SEntityVariableUpdateEntry` is 272.
+   */
   struct SEntityHotUpdateEntry
   {
     EntId mEntityId = 0;
@@ -197,8 +203,10 @@ namespace moho
     int32_t mCurTick = 0;
     bool mAdvanced = false;
     scfa::Stream* mStream = nullptr;
-    /// Inline audio-request queue handed straight to
-    /// `IUserSoundManager::UpdateSoundRequests`, with eight inline requests.
+    /**
+     * Inline audio-request queue handed straight to
+     * `IUserSoundManager::UpdateSoundRequests`, with eight inline requests.
+     */
     scfa::core::FastVectorN<SAudioRequest, 8> mAudioRequests;
     fa::vector<SSTIArmyConstantData> mNewGrids;
     fa::vector<SSTIArmyVariableData> mArmyUpdates;
@@ -208,28 +216,40 @@ namespace moho
     fa::vector<SUnitVariableUpdateEntry> mUnitUpdates;
     fa::vector<EntId> mDeleteIds;
     fa::vector<EntId> mEraseIds;
-    /// Consumed by `CWldSession::DoBeat` as the new-command run (60-byte records).
+    /**
+     * Consumed by `CWldSession::DoBeat` as the new-command run (60-byte records).
+     */
     fa::vector<SSTICommandConstantData> mPublishedCommandDescriptors;
-    /// Consumed by `CWldSession::DoBeat` as the command-update run (120-byte records).
+    /**
+     * Consumed by `CWldSession::DoBeat` as the command-update run (120-byte records).
+     */
     fa::vector<SSyncPublishedCommandPacket> mPublishedCommandPackets;
-    /// Consumed by `CWldSession::DoBeat` as the delete-command id run.
+    /**
+     * Consumed by `CWldSession::DoBeat` as the delete-command id run.
+     */
     fa::vector<CmdId> mPendingCommandEventRemovals;
-    /// Consumed by `CWldSession::DoBeat` as the erase-command id run.
+    /**
+     * Consumed by `CWldSession::DoBeat` as the erase-command id run.
+     */
     fa::vector<CmdId> mPendingReleasedCommandIds;
     std::shared_ptr<void> mParticleBuffer;
-    /// Handed straight to `CDecalManager::AddDecals` / `RemoveDecals` by
-    /// `CWldSession::DoBeat`; the removal run carries decal handles, not
-    /// entity ids.
+    /**
+     * Handed straight to `CDecalManager::AddDecals` / `RemoveDecals` by
+     * `CWldSession::DoBeat`; the removal run carries decal handles, not
+     * entity ids.
+     */
     fa::vector<SDecalInfo> mAddDecals;
     fa::vector<std::uint32_t> mRemoveDecals;
     fa::vector<SCamShakeParams> mCamShakeParams;
     fa::vector<SCamFollowParams> mFollowCameras;
-    /// Allied-upgrade notifications for this beat. `Sim::Sync` swaps
-    /// `Sim::mAllyUpgradeNotifications` into this lane.
-    /// Previously declared `fa::vector<std::byte> mAuxiliaryVector17` and
-    /// described as "untouched by `CWldSession::DoBeat`"; the element type is
-    /// pinned by the swap's source, which is a
-    /// `fa::vector<SUpgradeNotifyPair>`.
+    /**
+     * Allied-upgrade notifications for this beat. `Sim::Sync` swaps
+     * `Sim::mAllyUpgradeNotifications` into this lane.
+     * Previously declared `fa::vector<std::byte> mAuxiliaryVector17` and
+     * described as "untouched by `CWldSession::DoBeat`"; the element type is
+     * pinned by the swap's source, which is a
+     * `fa::vector<SUpgradeNotifyPair>`.
+     */
     fa::vector<SUpgradeNotifyPair> mAllyUpgradeNotifications;
     fa::vector<SEntityPoseUpdateEntry> mPoseUpdates;
     fa::vector<scfa::Rect2i> mPlayableRectUpdates;
@@ -241,22 +261,28 @@ namespace moho
     std::shared_ptr<CHeightField> mTerrainUpdate;
     std::shared_ptr<CSimResources> mSimResources;
     fa::vector<fa::string> mPrintField;
-    /// Copied wholesale onto `CWldSession::mSyncExtraUnitData` by
-    /// `CWldSession::DoBeat` via `fa::vector<SExtraUnitData>::operator=`
-    /// (`legacy/containers/Vector.h`). Previously mistyped
-    /// `fa::vector<SyncInlineVector>`; see the field-level note on
-    /// `CWldSession::mSyncExtraUnitData` (`CWldSession.h`) for the full
-    /// citation-correction evidence.
+    /**
+     * Copied wholesale onto `CWldSession::mSyncExtraUnitData` by
+     * `CWldSession::DoBeat` via `fa::vector<SExtraUnitData>::operator=`
+     * (`legacy/containers/Vector.h`). Previously mistyped
+     * `fa::vector<SyncInlineVector>`; see the field-level note on
+     * `CWldSession::mSyncExtraUnitData` (`CWldSession.h`) for the full
+     * citation-correction evidence.
+     */
     fa::vector<SExtraUnitData> mSyncExtraUnitData;
     std::shared_ptr<CDebugCanvas> mTickDebugCanvas;
     std::shared_ptr<CDebugCanvas> mBeatDebugCanvas;
 #if SCFA_ARCH_64BIT
-    /// Added in our engine implementation (sim_SyncUnitDelta): unit records that carry only what
-    /// changes from beat to beat (SUnitHotUpdateEntry, Unit.h); the client applies them after
-    /// mUnitUpdates.
+    /**
+     * Added in our engine implementation (sim_SyncUnitDelta): unit records that carry only what
+     * changes from beat to beat (SUnitHotUpdateEntry, Unit.h); the client applies them after
+     * mUnitUpdates.
+     */
     fa::vector<SUnitHotUpdateEntry> mUnitHotUpdates;
-    /// Added in our engine implementation (sim_SyncEntityDelta): entity records that leave out the
-    /// members that change rarely (SEntityHotUpdateEntry); the client applies them after mEntityUpdates.
+    /**
+     * Added in our engine implementation (sim_SyncEntityDelta): entity records that leave out the
+     * members that change rarely (SEntityHotUpdateEntry); the client applies them after mEntityUpdates.
+     */
     fa::vector<SEntityHotUpdateEntry> mEntityHotUpdates;
 #endif
 
@@ -389,8 +415,10 @@ namespace moho
      */
     ~CSimDriver() override;
 
-    /// Added in our engine implementation (issue #575): the launch the driver was made with, kept after the driver
-    /// drops its own once the sim is built.
+    /**
+     * Added in our engine implementation (issue #575): the launch the driver was made with, kept after the driver
+     * drops its own once the sim is built.
+     */
     [[nodiscard]] std::shared_ptr<LaunchInfoBase> GetLaunchInfo() const;
 
     // Slot order matches ISTIDriver; addresses here are CSimDriver override entrypoints.
@@ -462,7 +490,9 @@ namespace moho
      */
     void DrawNetworkStatsPanel(CD3DPrimBatcher* batcher, float anchorX, float anchorY, float scaleX, float scaleY);
 
-    /** Added in our engine implementation: one player's link as the net graph reads it (beats relative to ours). */
+    /**
+     * Added in our engine implementation: one player's link as the net graph reads it (beats relative to ours).
+     */
     struct SNetGraphPeer
     {
       int mClient = 0; // 0-based, as the client manager counts
@@ -475,7 +505,9 @@ namespace moho
       int mAvail = 0;  // beats this player has and has not dispatched
     };
 
-    /** Added in our engine implementation: the lockstep numbers the net graph (net_Graph) samples each beat. */
+    /**
+     * Added in our engine implementation: the lockstep numbers the net graph (net_Graph) samples each beat.
+     */
     struct SNetGraphSample
     {
       int mBeat = 0; // the last beat dispatched
@@ -493,10 +525,14 @@ namespace moho
       std::vector<SNetGraphPeer> mPeers;
     };
 
-    /** Added in our engine implementation: fills `out` with what DrawNetworkStatsPanel shows, as numbers. */
+    /**
+     * Added in our engine implementation: fills `out` with what DrawNetworkStatsPanel shows, as numbers.
+     */
     void TakeNetGraphSample(SNetGraphSample& out);
 
-    /** Added in our engine implementation: `sleepMilliseconds` lets shutdown poll the stopping thread faster. */
+    /**
+     * Added in our engine implementation: `sleepMilliseconds` lets shutdown poll the stopping thread faster.
+     */
     DWORD PerformNextEvent(DWORD sleepMilliseconds = 100);
 
     // ---- diagnostics-only readouts (crash report section; no behaviour) ----
@@ -513,8 +549,10 @@ namespace moho
       return mState;
     }
 
-    /// Added in our engine implementation (headless, plan WPR.12): the sim, read-only. headless reads a beat's checksum
-    /// from `Sim::mSimHashes` after taking that beat's packet off the queue.
+    /**
+     * Added in our engine implementation (headless, plan WPR.12): the sim, read-only. headless reads a beat's checksum
+     * from `Sim::mSimHashes` after taking that beat's packet off the queue.
+     */
     [[nodiscard]] const Sim* GetSimForReplayCheck() const noexcept
     {
       return mSim.get();
@@ -582,8 +620,10 @@ namespace moho
     void SetStateAndNotify(EDriverState state);
     void PreparePendingSaveRequestLocked(fa::mutex::scoped_lock& lock);
 
-    /// Added in our engine implementation (issue #575): queues a `RequestSaveGameAtBeat` request once its beat has
-    /// come. Under `mLock`.
+    /**
+     * Added in our engine implementation (issue #575): queues a `RequestSaveGameAtBeat` request once its beat has
+     * come. Under `mLock`.
+     */
     void PromoteBeatSaveLocked();
 
     /**
@@ -648,7 +688,9 @@ namespace moho
     int32_t mCurrentSimRate = 10;
 
   public:
-    /** Added in our engine implementation (issue #720): no carried player limits the speed this player reports. */
+    /**
+     * Added in our engine implementation (issue #720): no carried player limits the speed this player reports.
+     */
     static constexpr int32_t kNoCarriedSpeedLimit = 0x7FFFFFFF;
 
     /**
@@ -673,7 +715,9 @@ namespace moho
     {
       return mStopSeconds;
     }
-    /** Added in our engine implementation: the network's part of a wait for the sim. */
+    /**
+     * Added in our engine implementation: the network's part of a wait for the sim.
+     */
     void BeatClients();
 
   private:
@@ -691,7 +735,9 @@ namespace moho
    */
   extern void (*gStopBackgroundSim)();
 
-  /** Added in our engine implementation: when set, called at the end of the game to end the speed predictions. */
+  /**
+   * Added in our engine implementation: when set, called at the end of the game to end the speed predictions.
+   */
   extern void (*gStopSpeedPredictions)();
 
   /**
@@ -731,10 +777,14 @@ namespace moho
    */
   void SIM_EndBrokenBeat(Sim& sim) noexcept;
 
-  /** Added in our engine implementation (sim_BreakAtBeat): ends or holds this beat on purpose, when it is the one. */
+  /**
+   * Added in our engine implementation (sim_BreakAtBeat): ends or holds this beat on purpose, when it is the one.
+   */
   void SIM_BreakAtBeat(std::int32_t beat);
 
-  /** Added in our engine implementation: why a driver's sim never gives another beat. */
+  /**
+   * Added in our engine implementation: why a driver's sim never gives another beat.
+   */
   enum class EDriverFailure : std::uint8_t
   {
     None,
@@ -772,11 +822,15 @@ namespace moho
    */
   void SIM_SetIssueWhilePaused(bool issue) noexcept;
 
-  /** Added in our engine implementation: the value `SIM_SetIssueWhilePaused` set last. */
+  /**
+   * Added in our engine implementation: the value `SIM_SetIssueWhilePaused` set last.
+   */
   [[nodiscard]] bool SIM_IssueWhilePaused() noexcept;
 
-  /// Added in our engine implementation: the pacing `SIM_SetSessionPacing` last
-  /// set.
+  /**
+   * Added in our engine implementation: the pacing `SIM_SetSessionPacing` last
+   * set.
+   */
   [[nodiscard]] ESimSessionPacing SIM_GetSessionPacing() noexcept;
 
   /**
@@ -851,7 +905,9 @@ namespace moho
     void (*)(CSimDriver& driver, CD3DPrimBatcher* batcher, float anchorX, float anchorY, float scaleX, float scaleY);
   extern SimDriverNetworkStatsDrawHook sSimDriverNetworkStatsDraw;
 
-  /** Added in our engine implementation (issue #797 follow-up): one line of a text panel and its colour (ARGB). */
+  /**
+   * Added in our engine implementation (issue #797 follow-up): one line of a text panel and its colour (ARGB).
+   */
   struct SNetworkStatsLine
   {
     std::string text;

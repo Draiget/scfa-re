@@ -26,7 +26,9 @@ namespace
   class LuaSelectionHook : public scfa_lua_tests::LuaFixture
   {
   protected:
-    /** FAF's file, its own part after `extra`, with the hook. Each group is a table with its units as keys. */
+    /**
+     * FAF's file, its own part after `extra`, with the hook. Each group is a table with its units as keys.
+     */
     void Load(
       const std::string& extra
     )

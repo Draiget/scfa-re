@@ -81,8 +81,10 @@ namespace moho
     bool BuilderIsFactoryQueueDirty() const override;
 
     void BuilderSetFactoryQueueDirty(bool dirty) override;
-    /// `mFactoryQueueDirty = 1`, and the owner unit's queue hint (added in our engine
-    /// implementation, sim_QueueHint).
+    /**
+     * `mFactoryQueueDirty = 1`, and the owner unit's queue hint (added in our engine
+     * implementation, sim_QueueHint).
+     */
     void MarkFactoryQueueDirty() noexcept;
 
     [[nodiscard]]

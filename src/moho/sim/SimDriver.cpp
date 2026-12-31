@@ -115,8 +115,10 @@ namespace
   std::atomic<ESimSessionPacing> gDriverSessionPacing{ESimSessionPacing::Network};
   std::atomic<bool> gIssueWhilePaused{false};
 
-  /// Added in our engine implementation: the beat lead the issue thread keeps for this session, or
-  /// 0 (original pacing).
+  /**
+   * Added in our engine implementation: the beat lead the issue thread keeps for this session, or
+   * 0 (original pacing).
+   */
   [[nodiscard]] int SessionLeadBeats() noexcept
   {
     switch (gDriverSessionPacing.load(std::memory_order_relaxed)) {
@@ -170,7 +172,9 @@ namespace
   // leave after the first tick is on screen); past them the count stays on this client's own.
   constexpr std::int32_t kSharedStartWaitTicks = 50;
 
-  /// A tick's length in ms at `simRate` (10 ticks a second at 0, x10 per 10 steps).
+  /**
+   * A tick's length in ms at `simRate` (10 ticks a second at 0, x10 per 10 steps).
+   */
   [[nodiscard]] float TickMs(
     const int simRate
   )
@@ -178,7 +182,9 @@ namespace
     return 100.0f / std::pow(10.0f, static_cast<float>(simRate) * 0.1f);
   }
 
-  /// A lag within +/- wld_SkewMaxLag: what the correction acts on.
+  /**
+   * A lag within +/- wld_SkewMaxLag: what the correction acts on.
+   */
   [[nodiscard]] float ClampLag(
     const float lagMs
   )
@@ -187,7 +193,9 @@ namespace
     return std::clamp(lagMs, platform::Minus(maxLagMs), maxLagMs);
   }
 
-  /// The display-clock factor `WLD_GetSimRate` makes of a lag, for the log.
+  /**
+   * The display-clock factor `WLD_GetSimRate` makes of a lag, for the log.
+   */
   [[nodiscard]] float SkewDisplayFactor(
     const float lagMs
   )
@@ -199,7 +207,9 @@ namespace
     return std::max(1.0f / wld_SkewRateAdjustMax, std::min(wld_SkewRateAdjustMax, sample));
   }
 
-  /// Network sessions: once the shared start is known, the tick just shown is measured against it.
+  /**
+   * Network sessions: once the shared start is known, the tick just shown is measured against it.
+   */
   void ApplySharedStart(
     SkewClock& clock,
     const std::int32_t tick,
@@ -559,7 +569,9 @@ namespace
   std::mutex sDriverFailuresLock;
   std::vector<SDriverFailure> sDriverFailures;
 
-  /// Said before the driver's state is Failed.
+  /**
+   * Said before the driver's state is Failed.
+   */
   void NoteDriverFailure(
     const moho::ISTIDriver* const driver,
     const moho::EDriverFailure kind,
@@ -591,7 +603,9 @@ namespace
     &sim_BreakAtBeat
   );
 
-  /// Ends a held request that will never be saved: its `Save` frees it.
+  /**
+   * Ends a held request that will never be saved: its `Save` frees it.
+   */
   void FailBeatSave(
     moho::ISaveRequest* const request,
     const char* const why
@@ -607,7 +621,9 @@ namespace
   }
 } // namespace
 
-/** Builds an empty sync publication packet. */
+/**
+ * Builds an empty sync publication packet.
+ */
 SSyncData::SSyncData() = default;
 
 /**
@@ -753,7 +769,9 @@ void moho::SetUnitUpdateReconFlags(
   }
 }
 
-/** Drains every live sync-data payload via `DrainLiveRingBufferRange` (deleting each queued `SSyncData*`). */
+/**
+ * Drains every live sync-data payload via `DrainLiveRingBufferRange` (deleting each queued `SSyncData*`).
+ */
 SSyncDataQueue::~SSyncDataQueue()
 {
   DrainLiveRingBufferRange();
@@ -820,7 +838,9 @@ SSyncData* moho::PopFrontSSyncDataPtrDeque(
   return queue.PopFront();
 }
 
-/** `boost::scoped_ptr<CMarshaller>` as this constructor instantiates it. `mMarshaller.reset(...)` is inlined. */
+/**
+ * `boost::scoped_ptr<CMarshaller>` as this constructor instantiates it. `mMarshaller.reset(...)` is inlined.
+ */
 CSimDriver::CSimDriver(
   fa::auto_ptr<scfa::Stream> stream,
   fa::auto_ptr<CClientManagerImpl> clientManager,

@@ -5,7 +5,9 @@
 #include <sched.h>
 
 extern "C" {
-/** What the tests set and read. */
+/**
+ * What the tests set and read.
+ */
 struct StandInGameMode
 {
   int status = 0;               ///< what a query answers: 0 off, 1 on for others, 2 on for this program, -1 no daemon

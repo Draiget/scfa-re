@@ -275,7 +275,9 @@ namespace
     }
   }
 
-  /** Stable-sorts the rendered-child lane by each control's resolved depth. */
+  /**
+   * Stable-sorts the rendered-child lane by each control's resolved depth.
+   */
   void SortRenderedChildrenByDepth(
     fa::vector<moho::CMauiControl*>& renderedChildren
   )
@@ -3050,8 +3052,10 @@ namespace moho
 
 namespace
 {
-  /** The fast hit test, or false when the root's list can't stand for its tree (not a frame, or changed since it
-   *  was last sorted: it may then hold a destroyed control). Ties keep the first in depth-first order, as the walk. */
+  /**
+   * The fast hit test, or false when the root's list can't stand for its tree (not a frame, or changed since it
+   * was last sorted: it may then hold a destroyed control). Ties keep the first in depth-first order, as the walk.
+   */
   [[nodiscard]] bool TopmostFromRenderedList(
     moho::CMauiControl* const root,
     const float x,

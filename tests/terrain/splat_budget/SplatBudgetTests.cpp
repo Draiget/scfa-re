@@ -682,7 +682,9 @@ TEST(
 
 namespace
 {
-  /** Sets the limit for piled-up marks for one test. */
+  /**
+   * Sets the limit for piled-up marks for one test.
+   */
   struct StackLimit
   {
     explicit StackLimit(
@@ -697,7 +699,9 @@ namespace
     }
   };
 
-  /** What CDecalManager has to hold, by a look at every mark for each new one. */
+  /**
+   * What CDecalManager has to hold, by a look at every mark for each new one.
+   */
   struct MarksByHand
   {
     struct Mark

@@ -10,9 +10,13 @@ namespace moho::environment
   namespace
   {
     constexpr float kPi = 3.14159265358979f;
-    /** A light is fading out under this height, taken against the sun's height at noon. */
+    /**
+     * A light is fading out under this height, taken against the sun's height at noon.
+     */
     constexpr float kHorizonBand = 0.3f;
-    /** The lowest the light's direction goes, as a sine: lower and shadows run across the whole map. */
+    /**
+     * The lowest the light's direction goes, as a sine: lower and shadows run across the whole map.
+     */
     constexpr float kLowestLight = 0.17f;
     // How bright level ground stays against noon, as the eye sees it: with the sun at the horizon, and with the
     // sun a good way up. The sky makes up what the sun loses down to these.
@@ -60,7 +64,9 @@ namespace moho::environment
       return x;
     }
 
-    /** 0 to 1 from a hash. */
+    /**
+     * 0 to 1 from a hash.
+     */
     [[nodiscard]] float Unit(
       const std::uint32_t x
     ) noexcept

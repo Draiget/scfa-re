@@ -235,7 +235,9 @@ namespace
 
   constexpr SEndpoint kLoopbackAnyPort{0x7F000001u, 0u};
 
-  /** Runs both ends until `done` or `limitUs` of their shared clock has gone by; true when it's done. */
+  /**
+   * Runs both ends until `done` or `limitUs` of their shared clock has gone by; true when it's done.
+   */
   template <class Done>
   [[nodiscard]] bool RunUntil(
     CServerLinks& server,
@@ -567,7 +569,9 @@ namespace
     Check(answers <= static_cast<int>(CServerLinks::kHandshakeBurstPerAddress), "and most get no answer");
   }
 
-  /** A raw Hello from `socket`; whether a Challenge comes back. */
+  /**
+   * A raw Hello from `socket`; whether a Challenge comes back.
+   */
   [[nodiscard]] bool GetsChallenge(
     CServerLinks& server,
     CEvents& events,
@@ -673,7 +677,9 @@ namespace
     );
   }
 
-  /** Plan WP10.13: a message as a view might be, `size` bytes, its content from `seed`. */
+  /**
+   * Plan WP10.13: a message as a view might be, `size` bytes, its content from `seed`.
+   */
   [[nodiscard]] std::vector<std::uint8_t> ViewLike(
     const std::size_t size,
     const std::uint32_t seed
@@ -689,7 +695,9 @@ namespace
     return message;
   }
 
-  /** Takes what has come for `client` into `got`. */
+  /**
+   * Takes what has come for `client` into `got`.
+   */
   void TakeAll(
     CClientLink& client,
     std::vector<std::vector<std::uint8_t>>& got
@@ -1006,7 +1014,9 @@ namespace
     EXPECT_FALSE(jar.Check(cookie, otherPort.Key(), kNow));
   }
 
-  /** Two players join `server`, at `serverAt`, and one message each way goes through; what the server saw. */
+  /**
+   * Two players join `server`, at `serverAt`, and one message each way goes through; what the server saw.
+   */
   void JoinAndTalk(
     CServerLinks& server,
     const SEndpoint& serverAt,
@@ -1047,7 +1057,9 @@ namespace
     seenFrom = events.from[1];
   }
 
-  /** Whether this machine speaks IPv6 on its loopback (a container may have it turned off). */
+  /**
+   * Whether this machine speaks IPv6 on its loopback (a container may have it turned off).
+   */
   [[nodiscard]] bool HasIpv6Loopback()
   {
     CUdpSocket probe;
@@ -1285,7 +1297,9 @@ namespace
     bool cut = false;
   };
 
-  /** Runs the server, the router and the client until `done` or `limitUs` of their shared clock; true when done. */
+  /**
+   * Runs the server, the router and the client until `done` or `limitUs` of their shared clock; true when done.
+   */
   template <class Done>
   [[nodiscard]] bool RunThroughNat(
     CServerLinks& server,

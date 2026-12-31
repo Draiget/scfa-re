@@ -185,7 +185,9 @@ namespace moho
     std::shared_ptr<RD3DTextureResource> mTexture;
   };
 
-  /** The textures of the terrain's normal map. */
+  /**
+   * The textures of the terrain's normal map.
+   */
   using TerrainNormalMapHandleArray = fa::vector<std::shared_ptr<CD3DDynamicTextureSheet>>;
 
   /**
@@ -421,7 +423,9 @@ namespace moho
     bool MapLoad(scfa::StrArg mapName, LuaPlus::LuaState* state, bool previewOnly, CBackgroundTaskControl& loadControl);
 
   private:
-    /** MapLoad's work; throws `BinaryReader::PrematureEOF` for a damaged file. */
+    /**
+     * MapLoad's work; throws `BinaryReader::PrematureEOF` for a damaged file.
+     */
     [[nodiscard]]
     bool
     LoadFile(scfa::StrArg mapName, LuaPlus::LuaState* state, bool previewOnly, CBackgroundTaskControl& loadControl);

@@ -90,7 +90,9 @@ namespace moho
     });
   }
 
-  /// Added in our engine implementation: holds the given fields and allocates no stats root.
+  /**
+   * Added in our engine implementation: holds the given fields and allocates no stats root.
+   */
   SSTIUnitConstantData::SSTIUnitConstantData(
     const std::uint8_t buildStateTag,
     std::shared_ptr<Stats<StatItem>> statsRoot,

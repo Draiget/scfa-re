@@ -437,8 +437,10 @@ namespace
     ExpectSame(expected, read[1], "second thread");
   }
 
-  /// Saves two functions of one prototype after they have remembered, loads them beside the running ones, and returns
-  /// what all of them read while the globals change, over several loads.
+  /**
+   * Saves two functions of one prototype after they have remembered, loads them beside the running ones, and returns
+   * what all of them read while the globals change, over several loads.
+   */
   std::string ReadsAfterLoads(
     const bool cache,
     const bool exact

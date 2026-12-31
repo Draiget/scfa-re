@@ -260,7 +260,9 @@ namespace LuaPlus
 
 namespace scfa
 {
-  /** Byte offset of the `Base` subobject inside `Derived`; defined below. */
+  /**
+   * Byte offset of the `Base` subobject inside `Derived`; defined below.
+   */
   template <class Derived, class Base>
   [[nodiscard]] int BaseSubobjectOffset() noexcept;
 
@@ -1483,9 +1485,11 @@ namespace scfa
     const char* mName;
     RType* mType;
     int mOffset;
-    /// Access flags: the reference editor lets a field be edited when
-    /// `(mFlags & 3) == 3`. Blueprint ids and source paths are registered as 1,
-    /// tunables as 3.
+    /**
+     * Access flags: the reference editor lets a field be edited when
+     * `(mFlags & 3) == 3`. Blueprint ids and source paths are registered as 1,
+     * tunables as 3.
+     */
     int mFlags;
     const char* mDesc;
 
@@ -1822,7 +1826,9 @@ namespace scfa
       type->serSaveFunc_ = mSaveCallback;
     }
 
-    /** Reflection load callback that forwards archive-load flow into `T::MemberDeserialize`. */
+    /**
+     * Reflection load callback that forwards archive-load flow into `T::MemberDeserialize`.
+     */
     static void Deserialize(
       ReadArchive* const archive,
       void* const objectPtr,
@@ -2880,7 +2886,9 @@ namespace scfa
      */
     void SetCount(void* obj, int count) const override;
 
-    /** Records the element byte-size (16 = sizeof(std::vector<SimArmy*>)), version 1. */
+    /**
+     * Records the element byte-size (16 = sizeof(std::vector<SimArmy*>)), version 1.
+     */
     void Init() override;
 
   protected:
@@ -3167,7 +3175,9 @@ namespace scfa
     return static_cast<TObject*>(upcast.mObj);
   }
 
-  /** The object a reflection reference to `object` points at. */
+  /**
+   * The object a reflection reference to `object` points at.
+   */
   template <class TObject>
   [[nodiscard]] void* CompleteObject(
     TObject* const object,

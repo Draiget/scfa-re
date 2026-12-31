@@ -73,7 +73,9 @@ namespace
       moho::tIsSimThread = false;
     }
 
-    /// A formation's memory and number, without the game its constructor needs.
+    /**
+     * A formation's memory and number, without the game its constructor needs.
+     */
     [[nodiscard]] static moho::CFormationInstance* NewFormation()
     {
       void* const memory = moho::CAiFormationInstance::operator new(sizeof(moho::CAiFormationInstance));
@@ -89,7 +91,9 @@ namespace
       );
     }
 
-    /// What `UpdateInfoCache` keeps of the unit's formation.
+    /**
+     * What `UpdateInfoCache` keeps of the unit's formation.
+     */
     static void Remember(
       moho::Unit& unit,
       moho::CFormationInstance* const formation
@@ -99,7 +103,9 @@ namespace
       unit.mInfoCache.mFormationNumber = SimBlockLane::NumberOf(formation);
     }
 
-    /// `from`'s cache as a keyframe holds it, loaded into `to`; the pointers are found afterwards, as in a load.
+    /**
+     * `from`'s cache as a keyframe holds it, loaded into `to`; the pointers are found afterwards, as in a load.
+     */
     static void SaveAndLoad(
       const moho::Unit& from,
       moho::Unit& to
@@ -125,7 +131,9 @@ namespace
       moho::gSimExactArchive.store(false);
     }
 
-    /// An 11-bone pose's array, freed on another thread as a worker or the client does, or on this one.
+    /**
+     * An 11-bone pose's array, freed on another thread as a worker or the client does, or on this one.
+     */
     static void MakeAndFreePoseArray(
       const bool onSimThread
     )
@@ -145,7 +153,9 @@ namespace
     std::unique_ptr<moho::Unit> mLater = scfa::tests::LoneUnit();
   };
 
-  /// An order's running task, which keeps the order's formation as the attack, patrol and formation move tasks do.
+  /**
+   * An order's running task, which keeps the order's formation as the attack, patrol and formation move tasks do.
+   */
   class FormationTask final : public moho::CCommandTask
   {
   public:

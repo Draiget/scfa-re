@@ -134,7 +134,9 @@ namespace moho::lights
         });
       }
 
-      /** Whether the ball of `radius` round `center` touches one of the lights. */
+      /**
+       * Whether the ball of `radius` round `center` touches one of the lights.
+       */
       [[nodiscard]] bool Touch(
         const float (&center)[3],
         const float radius

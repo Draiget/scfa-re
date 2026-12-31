@@ -41,7 +41,9 @@ namespace
     }
   };
 
-  /** @brief The real dummy-driver tool window, recording the modifier state ImGui gives its frame. */
+  /**
+   * @brief The real dummy-driver tool window, recording the modifier state ImGui gives its frame.
+   */
   struct ModifierTool final : platform::tools::ToolWindow
   {
     using ToolWindow::ToolWindow;
@@ -85,7 +87,9 @@ namespace
     }
   };
 
-  /** @brief An explicit physical modifier edge for the tool window, on its own keyboard id. */
+  /**
+   * @brief An explicit physical modifier edge for the tool window, on its own keyboard id.
+   */
   void PushPhysicalModifier(
     SDL_Window* const target,
     const SDL_Keycode key,
@@ -105,7 +109,9 @@ namespace
     ASSERT_TRUE(SDL_PushEvent(&physical));
   }
 
-  /** @brief Drains the window system's events into the tool, then draws one tool frame. */
+  /**
+   * @brief Drains the window system's events into the tool, then draws one tool frame.
+   */
   void DispatchAndShow(
     ModifierTool& tool
   )
@@ -115,7 +121,9 @@ namespace
     tool.Show(true);
   }
 
-  /** @brief Two frames, the count the key path needs for ImGui to apply a delivered edge. */
+  /**
+   * @brief Two frames, the count the key path needs for ImGui to apply a delivered edge.
+   */
   void ShowTwoFrames(
     ModifierTool& tool
   )

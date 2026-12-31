@@ -27,7 +27,9 @@ namespace scfa::server
 {
   namespace
   {
-    /** What `folder` has under `name`, case aside as in the game's file system; empty when there is nothing. */
+    /**
+     * What `folder` has under `name`, case aside as in the game's file system; empty when there is nothing.
+     */
     [[nodiscard]] std::filesystem::path FindIn(
       const std::filesystem::path& folder,
       const std::string& name
@@ -66,7 +68,9 @@ namespace scfa::server
       }
     }
 
-    /** A `PlayerOptions` or `Observers` entry's `OwnerID` as a uid; -1 when it has none. */
+    /**
+     * A `PlayerOptions` or `Observers` entry's `OwnerID` as a uid; -1 when it has none.
+     */
     [[nodiscard]] std::int32_t OwnerUid(
       const LuaPlus::LuaObject& entry
     )
@@ -79,7 +83,9 @@ namespace scfa::server
 
   namespace
   {
-    /** A lobby option of 0 to 86400 seconds, as text or a number; nothing for any other value. */
+    /**
+     * A lobby option of 0 to 86400 seconds, as text or a number; nothing for any other value.
+     */
     [[nodiscard]] std::optional<double> SecondsOption(
       const LuaPlus::LuaObject& gameOptions,
       const char* const key

@@ -61,7 +61,9 @@ namespace moho
   bool ed_EnableHook = true;
   bool ren_Oblivion = false;
   bool ren_ShowNormals = false;
-  /// Gates the terrain dirty-rect debug overlay, read.
+  /**
+   * Gates the terrain dirty-rect debug overlay, read.
+   */
   bool ren_ShowDirtyTerrain = false;
   bool ren_DecalOverDraw = false;
   bool ren_ShowFrameTimes = false;
@@ -83,15 +85,21 @@ namespace moho
   // Session-beat toggles read by `CWldSession::DoBeat` / `SessionFrame`.
   // `ren_FogOfWar` starts true; the other two start false.
   bool ren_FogOfWar = true;
-  /// Added in our engine implementation: the map editor's "Hide the fog". The renderer leaves
-  /// the fog-of-war overlay out while it is set; `ren_FogOfWar` itself is the sim's, rewritten
-  /// from each beat.
+  /**
+   * Added in our engine implementation: the map editor's "Hide the fog". The renderer leaves
+   * the fog-of-war overlay out while it is set; `ren_FogOfWar` itself is the sim's, rewritten
+   * from each beat.
+   */
   bool ren_FogOfWarHidden = false;
-  /// Gates the playable-boundary pass in WRenViewport::Render, read.
+  /**
+   * Gates the playable-boundary pass in WRenViewport::Render, read.
+   */
   bool ren_PlayableBoundary = true;
   bool dbg_Metronome = false;
-  /// Free-runs the beat drain: the frame loop stops waiting for the tick clock
-  /// and consumes every packet the sim has queued.
+  /**
+   * Free-runs the beat drain: the frame loop stops waiting for the tick clock
+   * and consumes every packet the sim has queued.
+   */
   bool wld_RunWithTheWind = false;
 
   int snd_index = 0;
@@ -106,11 +114,15 @@ namespace moho
   float cam_ZoomSpeedSmall = 0.5f;
   float cam_NearFOV = 65.0f;
   float cam_FarFOV = 60.0f;
-  /// 89.9 degrees, i.e. all but straight down. At the 60 this carried, the
-  /// zoomed-out view stayed steeply oblique and the map read as tilted.
+  /**
+   * 89.9 degrees, i.e. all but straight down. At the 60 this carried, the
+   * zoomed-out view stayed steeply oblique and the map read as tilted.
+   */
   float cam_FarPitch = 89.9f;
   float cam_SpinSpeed = 360.0f;
-  /// zero, so a spin cannot drop the camera through the horizon.
+  /**
+   * zero, so a spin cannot drop the camera through the horizon.
+   */
   float cam_MinSpinPitch = 0.1f;
   float cam_ShakeMult = 1.0f;
   float cam_PanSpeed = 1.0f;

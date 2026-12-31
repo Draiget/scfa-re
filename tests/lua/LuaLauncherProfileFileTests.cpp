@@ -25,7 +25,9 @@ namespace
   class LuaProfileText : public scfa_lua_tests::LuaFixture
   {
   protected:
-    /** The JSON text of the table `source` returns. */
+    /**
+     * The JSON text of the table `source` returns.
+     */
     std::string TextOf(
       const std::string& source
     )
@@ -37,7 +39,9 @@ namespace
       return text ? *text : "error: " + text.error();
     }
 
-    /** Reads `text` into the global `read`; the error, or nothing. */
+    /**
+     * Reads `text` into the global `read`; the error, or nothing.
+     */
     std::string ReadText(
       const std::string& text
     )
@@ -138,7 +142,9 @@ namespace
       Run(source);
     }
 
-    /** The engine, FAF's Lua and the player's preferences, for an export or import from its button to its end. */
+    /**
+     * The engine, FAF's Lua and the player's preferences, for an export or import from its button to its end.
+     */
     void StandIns()
     {
       Run(R"(
@@ -426,7 +432,9 @@ namespace
     }
   }
 
-  /** An archive that lists the empty file `name`, which is all a lookup reads of one. */
+  /**
+   * An archive that lists the empty file `name`, which is all a lookup reads of one.
+   */
   void WriteArchive(
     const std::filesystem::path& path,
     const std::string& name

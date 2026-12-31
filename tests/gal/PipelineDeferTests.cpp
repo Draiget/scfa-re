@@ -39,7 +39,9 @@ namespace
     return promise.get_future();
   }
 
-  /** Puts the settle state and the switches back after a test. */
+  /**
+   * Puts the settle state and the switches back after a test.
+   */
   class SettleState
   {
   public:
@@ -217,7 +219,9 @@ TEST(
 
 namespace
 {
-  /** `milliseconds` after the start, in frame `frame`. */
+  /**
+   * `milliseconds` after the start, in frame `frame`.
+   */
   scfa::gal::PipelineWaits::Moment At(
     const int milliseconds,
     const std::uint32_t frame

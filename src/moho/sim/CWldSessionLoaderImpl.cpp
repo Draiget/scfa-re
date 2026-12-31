@@ -60,14 +60,20 @@ namespace moho
       &wld_StartSimEarly
     );
 
-    /// The scenario whose rules and map are ready for its sim (wld_StartSimEarly); one load runs at a time.
+    /**
+     * The scenario whose rules and map are ready for its sim (wld_StartSimEarly); one load runs at a time.
+     */
     std::atomic<const SWldScenarioInfo*> gEarlySimScenario{nullptr};
 
-    /// Set while a load began before the app has its UI frames (WLD_HoldSessionScripts).
+    /**
+     * Set while a load began before the app has its UI frames (WLD_HoldSessionScripts).
+     */
     std::atomic<bool> gSessionScriptsHeld{false};
 
-    /// Set while a load began before the app has its graphics device (WLD_HoldDeviceUse), and the
-    /// thread that holds it, which never waits for itself.
+    /**
+     * Set while a load began before the app has its graphics device (WLD_HoldDeviceUse), and the
+     * thread that holds it, which never waits for itself.
+     */
     std::atomic<bool> gDeviceUseHeld{false};
     std::atomic<std::thread::id> gDeviceUseHolder{};
 
@@ -185,7 +191,9 @@ namespace moho
       EarlyMapLoad(const EarlyMapLoad&) = delete;
       EarlyMapLoad& operator=(const EarlyMapLoad&) = delete;
 
-      /** Waits for the helper; the map when it loaded, else null. */
+      /**
+       * Waits for the helper; the map when it loaded, else null.
+       */
       [[nodiscard]] CWldMap* Finish()
       {
         mThread.join();
@@ -202,7 +210,9 @@ namespace moho
       bool mLoaded = false;
     };
 
-    /// The scenario takes the loaded map, dropping one it had.
+    /**
+     * The scenario takes the loaded map, dropping one it had.
+     */
     void AcceptMap(
       SWldScenarioInfo* const scenario,
       CWldMap* const acceptedMap
@@ -362,7 +372,9 @@ namespace moho
       LoadScenario(scenario, loadControl, false);
     }
 
-    /** Added in our engine implementation (issue #779): the load of a background loader (`mBackground`). */
+    /**
+     * Added in our engine implementation (issue #779): the load of a background loader (`mBackground`).
+     */
     void LoadScenarioInBackground(
       SWldScenarioInfo* const scenario,
       CBackgroundTaskControl* const loadControl

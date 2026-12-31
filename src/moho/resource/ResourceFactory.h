@@ -47,9 +47,13 @@ namespace moho
       const scfa::RType* prefetchType
     ) = 0;
 
-    /** What `Load` produces; the manager's registration key. */
+    /**
+     * What `Load` produces; the manager's registration key.
+     */
     const scfa::RType* mResourceType = nullptr;
-    /** What `Preload` produces and `LoadFrom` consumes. */
+    /**
+     * What `Preload` produces and `LoadFrom` consumes.
+     */
     const scfa::RType* mPrefetchType = nullptr;
 
   protected:
@@ -113,7 +117,9 @@ namespace moho
       return LoadFromImpl(path, std::static_pointer_cast<T>(prefetchData));
     }
 
-    /** Slot 4, pure here; the concrete factory's loader. */
+    /**
+     * Slot 4, pure here; the concrete factory's loader.
+     */
     virtual std::shared_ptr<T> LoadImpl(scfa::StrArg path) = 0;
 
     virtual std::shared_ptr<T> PreloadImpl(

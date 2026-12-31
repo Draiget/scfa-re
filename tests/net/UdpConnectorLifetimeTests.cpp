@@ -60,9 +60,11 @@ namespace
     }
   };
 
-  /// Destroys its connector from a message, inside the connector's own Pull, as a lobby's Lua can destroy the lobby,
-  /// and the connector with it, from a callback. It lets go of its connection first: from Destroy on, the connector's
-  /// thread deletes the connection, and with it the connection's linkage to this receiver.
+  /**
+   * Destroys its connector from a message, inside the connector's own Pull, as a lobby's Lua can destroy the lobby,
+   * and the connector with it, from a callback. It lets go of its connection first: from Destroy on, the connector's
+   * thread deletes the connection, and with it the connection's linkage to this receiver.
+   */
   struct DestroysItsConnector final : IMessageReceiver
   {
     INetConnector* connector = nullptr;
@@ -81,8 +83,10 @@ namespace
     }
   };
 
-  /// The next lobby on `port`: InternalCreateLobby makes its connector there (NET_MakeUDPConnector). That connector is
-  /// destroyed again and gone before the test goes on.
+  /**
+   * The next lobby on `port`: InternalCreateLobby makes its connector there (NET_MakeUDPConnector). That connector is
+   * destroyed again and gone before the test goes on.
+   */
   void ExpectANewConnectorOn(
     const u_short port
   )
@@ -287,7 +291,9 @@ TEST(
 #if SCFA_PLATFORM_WINDOWS
 namespace
 {
-  /// A connector made, destroyed at once and gone (its port bound again).
+  /**
+   * A connector made, destroyed at once and gone (its port bound again).
+   */
   bool MakeAndEndOne()
   {
     INetConnector* const connector = NET_MakeUDPConnector(0, {});
@@ -329,8 +335,10 @@ TEST(
 #if SCFA_PLATFORM_LINUX && defined(__GLIBC__) // pthread_setattr_default_np is glibc's
 namespace
 {
-  /// In the death test's child: a connector whose thread cannot start, as every thread started from then on asks
-  /// for a stack larger than any address space. Exits 0 when the constructor threw what std::thread throws.
+  /**
+   * In the death test's child: a connector whose thread cannot start, as every thread started from then on asks
+   * for a stack larger than any address space. Exits 0 when the constructor threw what std::thread throws.
+   */
   [[noreturn]] void MakeAConnectorWhoseThreadDoesNotStart()
   {
     // A crash's report can wait for ever on a lock the crash left held: the alarm ends the child then.

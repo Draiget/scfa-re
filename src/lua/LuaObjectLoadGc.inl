@@ -308,8 +308,10 @@ extern "C" void reallymarkobject(
   }
 }
 
-/// Fixed in our engine implementation, see `ForgetDeadRemovedKeys`: the nodes this thread's
-/// serial traversals found with a removed collectable key.
+/**
+ * Fixed in our engine implementation, see `ForgetDeadRemovedKeys`: the nodes this thread's
+ * serial traversals found with a removed collectable key.
+ */
 static thread_local std::vector<Node*> tRemovedKeyNodes;
 
 /**

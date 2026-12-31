@@ -31,7 +31,9 @@ namespace
     return count;
   }
 
-  /** The last argument of the technique's vertex shader. */
+  /**
+   * The last argument of the technique's vertex shader.
+   */
   [[nodiscard]] bool Fades(
     const std::string& source,
     const std::string& technique

@@ -27,13 +27,19 @@ namespace scfa::online
   {
     std::string login;
     std::int32_t playerId = 0;
-    /** CreateLobby's first argument: 1 for matchmaker games, else 0. */
+    /**
+     * CreateLobby's first argument: 1 for matchmaker games, else 0.
+     */
     int initMode = 0;
-    /** IceServers' text: the API's ICE session object or a list of {urls, username, credential}. */
+    /**
+     * IceServers' text: the API's ICE session object or a list of {urls, username, credential}.
+     */
     std::string iceServersJson = "[]";
   };
 
-  /** What the link has heard of the match so far. */
+  /**
+   * What the link has heard of the match so far.
+   */
   struct GameLinkNotes
   {
     std::uint64_t revision = 0; ///< changes with every other member
@@ -47,7 +53,9 @@ namespace scfa::online
   {
   public:
     using ToLobby = std::function<void(const JsonNode& message)>;
-    /** Into the game's link, queued for its pull task (moho::LAUNCHLINK_FromLauncher). */
+    /**
+     * Into the game's link, queued for its pull task (moho::LAUNCHLINK_FromLauncher).
+     */
     using ToGame = std::function<void(const link::LinkMessage& message)>;
 
     GameLink() = default;
@@ -56,18 +64,26 @@ namespace scfa::online
     GameLink& operator=(const GameLink&) = delete;
 
     void SetLog(std::function<void(const char*)> log);
-    /** The game's messages go to `toLobby`, the lobby's to `toGame`. */
+    /**
+     * The game's messages go to `toLobby`, the lobby's to `toGame`.
+     */
     void Start(GameLinkSettings settings, ToLobby toLobby, ToGame toGame);
     /**
      * As Start, for a game that comes back to the running match `match`: it has no lobby, so the lobby's messages wait
      * for SendReturn, and the game's own lobby states never reach FAF, which would take the match for a lobby again.
      */
     void StartReturn(GameLinkSettings settings, const RunningMatch& match, ToLobby toLobby, ToGame toGame);
-    /** Tells a returning game its links, once its own end is attached, then what the lobby has sent since. */
+    /**
+     * Tells a returning game its links, once its own end is attached, then what the lobby has sent since.
+     */
     void SendReturn(const RunningMatch& match, const std::string& iceServersJson);
-    /** One command the game's link sends (its GameState, GpgNetSend's messages, ...). */
+    /**
+     * One command the game's link sends (its GameState, GpgNetSend's messages, ...).
+     */
     void FromGame(const link::LinkMessage& message);
-    /** A lobby message for the game ("target": "game"): sent once the game's lobby is up, held until then. */
+    /**
+     * A lobby message for the game ("target": "game"): sent once the game's lobby is up, held until then.
+     */
     void FromLobby(const JsonNode& message);
     void Stop();
 
@@ -77,13 +93,19 @@ namespace scfa::online
     }
     [[nodiscard]] std::string GameState() const;
     [[nodiscard]] GameLinkNotes Notes() const;
-    /** Notes().revision alone, for a check each frame. */
+    /**
+     * Notes().revision alone, for a check each frame.
+     */
     [[nodiscard]] std::uint64_t NotesRevision() const;
 
   private:
-    /** Who the lobby names in `message`; mLock held. */
+    /**
+     * Who the lobby names in `message`; mLock held.
+     */
     void NoteLobbyMessage(const link::LinkMessage& message);
-    /** The match's state and seats from the game's own message; mLock held. */
+    /**
+     * The match's state and seats from the game's own message; mLock held.
+     */
     void NoteGameMessage(const link::LinkMessage& message);
     void Write(const link::LinkMessage& message);
     void Log(const std::string& line) const;
@@ -102,9 +124,13 @@ namespace scfa::online
     std::vector<std::pair<std::int64_t, int>> mPlaces; ///< every player's place, from the game's RejoinOffer
   };
 
-  /** A lobby message for the game as launcher link: its args' numbers as ints, the rest as strings. */
+  /**
+   * A lobby message for the game as launcher link: its args' numbers as ints, the rest as strings.
+   */
   [[nodiscard]] link::LinkMessage LobbyToLink(const JsonNode& message);
-  /** A game's launcher link message as the lobby takes it, the game's "/t" and "/n" as a tab and a newline (the
-   * adapter's). */
+  /**
+   * A game's launcher link message as the lobby takes it, the game's "/t" and "/n" as a tab and a newline (the
+   * adapter's).
+   */
   [[nodiscard]] JsonNode LinkToLobby(const link::LinkMessage& message);
 } // namespace scfa::online

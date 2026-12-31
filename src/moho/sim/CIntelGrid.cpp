@@ -25,8 +25,10 @@
 
 namespace moho
 {
-  /// Added in our engine implementation: CIntelGrid::Raster's row-major pass
-  /// (same grid). Live.
+  /**
+   * Added in our engine implementation: CIntelGrid::Raster's row-major pass
+   * (same grid). Live.
+   */
   bool sim_IntelRasterRows = true;
   TConVar<bool> gTConVar_sim_IntelRasterRows(
     "sim_IntelRasterRows",
@@ -34,17 +36,21 @@ namespace moho
     &sim_IntelRasterRows
   );
 
-  /// Added in our engine implementation: a same-radius intel move across cells writes only the cells the old
-  /// and new circles do not share (CIntelGrid::MoveCircle), instead of the whole old circle and the whole new
-  /// one. Same grid. Live.
+  /**
+   * Added in our engine implementation: a same-radius intel move across cells writes only the cells the old
+   * and new circles do not share (CIntelGrid::MoveCircle), instead of the whole old circle and the whole new
+   * one. Same grid. Live.
+   */
   bool sim_IntelMoveDiff = true;
   TConVar<bool> gTConVar_sim_IntelMoveDiff(
     "sim_IntelMoveDiff",
     "An intel source moving to another cell changes only the cells its old and new circles do not share (same grid).",
     &sim_IntelMoveDiff
   );
-  /// Test mode for sim_IntelMoveDiff: every move also runs the two rasters on the same starting grid and logs
-  /// `INTELMOVE mismatch` when the cells, bits or changed chunks differ (copies the whole grid per move; slow).
+  /**
+   * Test mode for sim_IntelMoveDiff: every move also runs the two rasters on the same starting grid and logs
+   * `INTELMOVE mismatch` when the cells, bits or changed chunks differ (copies the whole grid per move; slow).
+   */
   bool sim_IntelMoveDiffCheck = false;
   TConVar<bool> gTConVar_sim_IntelMoveDiffCheck(
     "sim_IntelMoveDiffCheck",
@@ -465,7 +471,9 @@ namespace moho
     constexpr std::int32_t kRowMajorMaxRadius = 1 << 15;
     constexpr std::int32_t kRowMajorMaxCenter = 1 << 24;
 
-    /// One circle as `Raster` places it: its grid cell, its cell radius and the columns [x, xMax) it covers.
+    /**
+     * One circle as `Raster` places it: its grid cell, its cell radius and the columns [x, xMax) it covers.
+     */
     struct CircleFrame
     {
       GridPos gridPos{};
@@ -509,8 +517,10 @@ namespace moho
       return frame;
     }
 
-    /// Added in our engine implementation (`ChangedChunks`): every chunk the circle's rows can touch (each
-    /// column's rows lie within `gridPos.z +- radius`). Only a server's view code reads them.
+    /**
+     * Added in our engine implementation (`ChangedChunks`): every chunk the circle's rows can touch (each
+     * column's rows lie within `gridPos.z +- radius`). Only a server's view code reads them.
+     */
     void MarkCircleChunks(
       const CircleFrame& frame,
       const std::int32_t width,
@@ -532,7 +542,9 @@ namespace moho
       }
     }
 
-    /// Every traversal goes through it.
+    /**
+     * Every traversal goes through it.
+     */
     void ColumnSpan(
       const CircleFrame& frame,
       const std::int32_t height,
@@ -562,8 +574,10 @@ namespace moho
       }
     }
 
-    /// A circle's covered cells as one column span `[first, last)` (grid columns) per row, rows
-    /// `[zFirst, zFirst + count)`.
+    /**
+     * A circle's covered cells as one column span `[first, last)` (grid columns) per row, rows
+     * `[zFirst, zFirst + count)`.
+     */
     struct CircleRows
     {
       std::int32_t zFirst = 0;

@@ -51,7 +51,9 @@ namespace moho
 
     constexpr std::int32_t kSofdecStatFailed = 4;
     constexpr std::int32_t kSofdecStatPreparing = 1;
-    /** Sofdec player has run the movie to its end; the UI polls for this. */
+    /**
+     * Sofdec player has run the movie to its end; the UI polls for this.
+     */
     constexpr std::int32_t kSofdecStatPlayEnd = 3;
     constexpr std::int32_t kMovieMaxBitsPerSecond = 6000000;
     constexpr std::int32_t kSofdecHeaderProbeBytes = 5000;

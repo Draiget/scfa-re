@@ -15,7 +15,9 @@ namespace
 
   constexpr float kLeast = 30;
 
-  /// A part of a circle's line, from its right-most place on, clockwise on the screen or the other way.
+  /**
+   * A part of a circle's line, from its right-most place on, clockwise on the screen or the other way.
+   */
   [[nodiscard]] Line Arc(
     const float part,
     const float turn = 1,

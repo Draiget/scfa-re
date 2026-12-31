@@ -54,8 +54,10 @@ using namespace moho;
 // functions came from.
 namespace
 {
-  /// The current profile's ui_scale option (what FAF's options menu writes),
-  /// 1.0 when it is unset or not a number.
+  /**
+   * The current profile's ui_scale option (what FAF's options menu writes),
+   * 1.0 when it is unset or not a number.
+   */
   [[nodiscard]] float CurrentUiScale()
   {
     IUserPrefs* const prefs = USER_GetPreferences();
@@ -71,7 +73,9 @@ namespace
   }
 } // namespace
 
-/** The body of CSimDriver::DrawNetworkStats (see SimDriver.h). */
+/**
+ * The body of CSimDriver::DrawNetworkStats (see SimDriver.h).
+ */
 void CSimDriver::DrawNetworkStatsPanel(
   CD3DPrimBatcher* batcher,
   const float anchorX,
@@ -414,8 +418,10 @@ namespace
   [[maybe_unused]] const bool gSimDriverNetworkStatsDrawSet =
     (moho::sSimDriverNetworkStatsDraw = &DrawSimDriverNetworkStats, true);
 
-  /// Added in our engine implementation (issue #797 follow-up): a game on our servers' panel, as lines in the lockstep
-  /// panel's box: the same font, backdrop, border and corner.
+  /**
+   * Added in our engine implementation (issue #797 follow-up): a game on our servers' panel, as lines in the lockstep
+   * panel's box: the same font, backdrop, border and corner.
+   */
   void DrawNetworkStatsLines(
     CD3DPrimBatcher* const batcher,
     const float anchorX,

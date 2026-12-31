@@ -50,7 +50,9 @@ namespace
     return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
   }
 
-  /** FAF's data folder with version 3841 in place and 3842's lua.nx2 and init file staged. */
+  /**
+   * FAF's data folder with version 3841 in place and 3842's lua.nx2 and init file staged.
+   */
   std::filesystem::path Staged(
     const std::string& name
   )
@@ -246,7 +248,9 @@ TEST(
 
 namespace
 {
-  /** `link` leads to the folder `target`: a symbolic link on POSIX, a junction on Windows (no rights needed). */
+  /**
+   * `link` leads to the folder `target`: a symbolic link on POSIX, a junction on Windows (no rights needed).
+   */
   bool LinkFolder(
     const std::filesystem::path& target,
     const std::filesystem::path& link

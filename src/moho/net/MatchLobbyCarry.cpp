@@ -89,7 +89,9 @@ namespace moho
       return owner.IsString() ? platform::ReadInt(owner.GetString()) : 0;
     }
 
-    /** The lobby's option CheatsEnabled, read as `BuildLaunchInfo` reads it. */
+    /**
+     * The lobby's option CheatsEnabled, read as `BuildLaunchInfo` reads it.
+     */
     [[nodiscard]] bool CheatsOn(
       const LuaPlus::LuaObject& config
     )
@@ -99,7 +101,9 @@ namespace moho
       return cheats.IsString() && std::string_view(cheats.GetString()) == "true";
     }
 
-    /** The human players of a lobby's game config; `observers` says whether it has any observer. */
+    /**
+     * The human players of a lobby's game config; `observers` says whether it has any observer.
+     */
     [[nodiscard]] std::set<std::int32_t> HumansOf(
       const LuaPlus::LuaObject& config,
       bool& observers
@@ -323,7 +327,8 @@ namespace moho
     Adopt(std::move(plan));
   }
 
-  /** Tells the host once whose games keep its Crash Protection off. A player's game announces itself after it joined.
+  /**
+   * Tells the host once whose games keep its Crash Protection off. A player's game announces itself after it joined.
    */
   void CMatchLobbyCarry::TellWithoutProgram()
   {
@@ -575,7 +580,9 @@ namespace moho
       "CLobby.SetOwnPrograms(self, on) - the lobby host's choice of a game that every PC simulates in a program of its "
       "own.";
 
-    /** `lobby:GetCarryPlan()`: the host's last plan, for the lobby's rows. */
+    /**
+     * `lobby:GetCarryPlan()`: the host's last plan, for the lobby's rows.
+     */
     int GetCarryPlan(
       lua_State* const luaContext
     )
@@ -589,7 +596,9 @@ namespace moho
       return 1;
     }
 
-    /** `lobby:SetCarriedPlayers(on)`: the host's game option; other players' games ignore it. */
+    /**
+     * `lobby:SetCarriedPlayers(on)`: the host's game option; other players' games ignore it.
+     */
     int SetCarriedPlayers(
       lua_State* const luaContext
     )
@@ -602,7 +611,9 @@ namespace moho
       return 0;
     }
 
-    /** `lobby:SetOwnPrograms(on)`: the host's game option; other players' games ignore it. */
+    /**
+     * `lobby:SetOwnPrograms(on)`: the host's game option; other players' games ignore it.
+     */
     int SetOwnPrograms(
       lua_State* const luaContext
     )
@@ -615,7 +626,9 @@ namespace moho
       return 0;
     }
 
-    /// Registers the methods with the user script state's `CLobby` when the program starts.
+    /**
+     * Registers the methods with the user script state's `CLobby` when the program starts.
+     */
     struct SCarryLuaMethods
     {
       SCarryLuaMethods()

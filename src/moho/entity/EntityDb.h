@@ -31,7 +31,9 @@ namespace moho
   class Unit;
   struct CEntityDbBoundedPropQueueNode;
 
-  /** One node of `EntityDB::mAllUnits`; the walks over an id range hold pointers to two of them. */
+  /**
+   * One node of `EntityDB::mAllUnits`; the walks over an id range hold pointers to two of them.
+   */
   using CEntityDbAllUnitsNode = fa::map<std::uint32_t, Entity*>::const_iterator::node_type;
 
   /**
@@ -176,7 +178,9 @@ namespace moho
       }
     }
 
-    /// Walk, from place `first` on.
+    /**
+     * Walk, from place `first` on.
+     */
     template <class TVisit>
     void WalkFrom(
       const std::size_t first,
@@ -194,12 +198,16 @@ namespace moho
       }
     }
 
-    /// Changes with every insert and erase.
+    /**
+     * Changes with every insert and erase.
+     */
     [[nodiscard]] std::uint32_t Version() const noexcept
     {
       return mVersion;
     }
-    /// Reads only, as Find.
+    /**
+     * Reads only, as Find.
+     */
     [[nodiscard]] Entity* At(
       const std::size_t place
     ) const noexcept
@@ -212,10 +220,14 @@ namespace moho
     {
       return mEntries[place].mId;
     }
-    /// The place of the first entry behind id `id`.
+    /**
+     * The place of the first entry behind id `id`.
+     */
     [[nodiscard]] std::size_t PlaceAfter(std::uint32_t id) const;
 
-    /// The entity with id `id`, or null; reads only, so sim workers may call it while nothing inserts or erases.
+    /**
+     * The entity with id `id`, or null; reads only, so sim workers may call it while nothing inserts or erases.
+     */
     [[nodiscard]] Entity* Find(std::uint32_t id) const;
 
     [[nodiscard]] std::size_t Size() const noexcept
@@ -251,7 +263,9 @@ namespace moho
       }
     }
 
-    /// Appends the entries behind id `id`, in id order.
+    /**
+     * Appends the entries behind id `id`, in id order.
+     */
     void CollectAfter(
       const std::uint32_t id,
       std::vector<std::pair<std::uint32_t, Entity*>>& out
@@ -273,7 +287,9 @@ namespace moho
     };
 
     static constexpr std::uint32_t kOrdinalUnread = 0xFFFFFFFFu;
-    /// kOrdinalUnread for no entity and for one without a blueprint (yet).
+    /**
+     * kOrdinalUnread for no entity and for one without a blueprint (yet).
+     */
     [[nodiscard]] static std::uint32_t ReadOrdinal(const Entity* entity) noexcept;
 
     [[nodiscard]] std::size_t PlaceOf(std::uint32_t id) const;
@@ -298,7 +314,9 @@ namespace moho
     void Insert(std::uint32_t id, Entity* entity);
     void Assign(std::uint32_t id, Entity* entity);
     void Erase(std::uint32_t id);
-    /// The unit's UNITSTATE_NoCost bit may have changed: it is read again at the next sum.
+    /**
+     * The unit's UNITSTATE_NoCost bit may have changed: it is read again at the next sum.
+     */
     void NoteCostState(std::uint32_t id) noexcept;
 
     /**
@@ -331,19 +349,25 @@ namespace moho
   class EntityDB
   {
   public:
-    /// The flat list of the units.
+    /**
+     * The flat list of the units.
+     */
     [[nodiscard]] const CEntityFlatList* FlatUnits() const noexcept
     {
       return sim_EntityFlatLists ? &mFlatUnits : nullptr;
     }
 
-    /// The flat list of the recon blips, likewise.
+    /**
+     * The flat list of the recon blips, likewise.
+     */
     [[nodiscard]] const CEntityFlatList* FlatBlips() const noexcept
     {
       return sim_EntityFlatLists ? &mFlatBlips : nullptr;
     }
 
-    /// Stores the entity an id was reserved for: `mAllUnits.find(id)->second = entity`.
+    /**
+     * Stores the entity an id was reserved for: `mAllUnits.find(id)->second = entity`.
+     */
     void StoreEntity(std::uint32_t id, Entity* entity);
 
     // Reflection RTTI cache slot -- confirmed against the real
@@ -489,13 +513,17 @@ namespace moho
 #endif
 
   private:
-    /// The flat list `id` belongs in, null for the other families.
+    /**
+     * The flat list `id` belongs in, null for the other families.
+     */
     [[nodiscard]] CEntityFlatList* FlatListOf(std::uint32_t id) noexcept;
   };
 
 #if SCFA_ARCH_64BIT
-  /// Added in our engine implementation (sim_SubsetUnitCap): a write to the unit's UNITSTATE_NoCost bit; its army's
-  /// unit-cap total reads the unit again. Every writer of that bit on a sim unit calls it.
+  /**
+   * Added in our engine implementation (sim_SubsetUnitCap): a write to the unit's UNITSTATE_NoCost bit; its army's
+   * unit-cap total reads the unit again. Every writer of that bit on a sim unit calls it.
+   */
   void SIM_NoteUnitCostState(Entity* unit) noexcept;
 #endif
 } // namespace moho

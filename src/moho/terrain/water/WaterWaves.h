@@ -13,7 +13,9 @@
 // every pixel drew all of them again.
 namespace moho::water
 {
-  /** A random number, 0 to 1, for a place that is a multiple of 0.1. */
+  /**
+   * A random number, 0 to 1, for a place that is a multiple of 0.1.
+   */
   inline float WaterHash(
     const float x,
     const float y
@@ -33,7 +35,9 @@ namespace moho::water
     return static_cast<float>(b >> 8U) * (1.0f / 16777216.0f);
   }
 
-  /** The angle the wind blows along, for the sea of a seed. */
+  /**
+   * The angle the wind blows along, for the sea of a seed.
+   */
   inline float WindAngle(
     const float seed
   )
@@ -57,7 +61,9 @@ namespace moho::water
   // the wave lengths of the swell, as kOceanLength of the shader has them
   constexpr float kSwellLengths[WaveTable::kSwellWaves] = {58.0f, 37.0f, 24.0f, 16.0f, 10.5f, 7.0f};
 
-  /** The highest the swell gets at full size: each wave 0.020 of its length, its sets up to 1.7 and its crest 1.12. */
+  /**
+   * The highest the swell gets at full size: each wave 0.020 of its length, its sets up to 1.7 and its crest 1.12.
+   */
   constexpr float SwellHeight()
   {
     float height = 0.0f;

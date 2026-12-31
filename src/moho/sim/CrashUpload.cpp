@@ -31,13 +31,17 @@ namespace moho
     constexpr std::string_view kAssertTag = "_assert";
     constexpr std::string_view kSendMarker = scfa::diag::kCrashSendMarker;
     constexpr std::string_view kSentMarker = scfa::diag::kCrashSentMarker; // holds the upload's name
-    /// A report is text of a few hundred KB; anything near this is not one.
+    /**
+     * A report is text of a few hundred KB; anything near this is not one.
+     */
     constexpr std::uintmax_t kMaxReportBytes = 16u << 20;
     constexpr std::size_t kMaxSignatureFrames = 5;
     constexpr std::string_view kGameIdLabel = "game id   : ";
     constexpr std::string_view kMapLabel = "map       : ";
 
-    /// The Game section's values, noted at session start; the crash path only reads them.
+    /**
+     * The Game section's values, noted at session start; the crash path only reads them.
+     */
     std::array<char, 32> sGameId{};
     std::array<char, 160> sMap{};
 
@@ -66,7 +70,9 @@ namespace moho
       return text;
     }
 
-    /// The text after `label` when `line` starts with it.
+    /**
+     * The text after `label` when `line` starts with it.
+     */
     [[nodiscard]] bool After(
       const std::string_view line,
       const std::string_view label,
@@ -80,7 +86,9 @@ namespace moho
       return true;
     }
 
-    /// `name` without a trailing `+0x...` offset.
+    /**
+     * `name` without a trailing `+0x...` offset.
+     */
     [[nodiscard]] std::string_view WithoutOffset(
       const std::string_view name
     )
@@ -89,7 +97,9 @@ namespace moho
       return plus == std::string_view::npos ? name : name.substr(0, plus);
     }
 
-    /// The crash reporter's own frames, never the code that crashed; the dashboard skips the same ones.
+    /**
+     * The crash reporter's own frames, never the code that crashed; the dashboard skips the same ones.
+     */
     constexpr std::string_view kReporterFrames[] = {
       "WriteCrashReport",
       "HandleFatalPath",
@@ -102,8 +112,10 @@ namespace moho
       "__kernel_rt_sigreturn",
     };
 
-    /// The qualified name in a simple Itanium-mangled symbol (`_ZN4moho3Sim6UpdateEv` -> `moho::Sim::Update`,
-    /// constructors and destructors as `A::A`, `A::~A`); anything else unchanged, as the dashboard reads it.
+    /**
+     * The qualified name in a simple Itanium-mangled symbol (`_ZN4moho3Sim6UpdateEv` -> `moho::Sim::Update`,
+     * constructors and destructors as `A::A`, `A::~A`); anything else unchanged, as the dashboard reads it.
+     */
     [[nodiscard]] std::string Demangle(
       const std::string_view symbol
     )
@@ -166,8 +178,10 @@ namespace moho
       return ident(part) ? part : std::string(symbol);
     }
 
-    /// A frame's function for the signature: its symbol without the offset, decoded; empty for a frame of the crash
-    /// reporter.
+    /**
+     * A frame's function for the signature: its symbol without the offset, decoded; empty for a frame of the crash
+     * reporter.
+     */
     [[nodiscard]] std::string SignatureName(
       const std::string_view symbol
     )
@@ -181,7 +195,9 @@ namespace moho
       return name;
     }
 
-    /// A Windows frame after `#NN `: `<address> <module>+0x<off>[ <symbol>+0x<off>[ (<file>:<line>)]]`.
+    /**
+     * A Windows frame after `#NN `: `<address> <module>+0x<off>[ <symbol>+0x<off>[ (<file>:<line>)]]`.
+     */
     [[nodiscard]] std::string WindowsFrameName(
       std::string_view rest
     )
@@ -202,7 +218,9 @@ namespace moho
       return SignatureName(file == std::string_view::npos ? rest : rest.substr(0, file));
     }
 
-    /// A POSIX frame after `#NN `: `<address> <module>+0x<off>[ [<symbol>+0x<off>]]`, or the address alone.
+    /**
+     * A POSIX frame after `#NN `: `<address> <module>+0x<off>[ [<symbol>+0x<off>]]`, or the address alone.
+     */
     [[nodiscard]] std::string PosixFrameName(
       const std::string_view rest
     )
@@ -220,7 +238,9 @@ namespace moho
       return described.find("+0x") == std::string_view::npos ? std::string() : std::string(described);
     }
 
-    /// `#NN ` at the start of `text`: the rest after it, or false.
+    /**
+     * `#NN ` at the start of `text`: the rest after it, or false.
+     */
     [[nodiscard]] bool FrameRest(
       std::string_view text,
       std::string_view& rest

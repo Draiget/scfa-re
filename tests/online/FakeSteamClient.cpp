@@ -87,8 +87,10 @@ namespace
 
   FakeApps gApps;
 
-  /** The networking of the account SCFA_FAKE_STEAM_ID names (1 to 99), or the first free one with "auto"; null without
-   * it. */
+  /**
+   * The networking of the account SCFA_FAKE_STEAM_ID names (1 to 99), or the first free one with "auto"; null without
+   * it.
+   */
   fakesteam::Networking* Net()
   {
     static fakesteam::Networking* const net = []() -> fakesteam::Networking* {
@@ -155,7 +157,9 @@ namespace
     return std::filesystem::path(InviteFolder()) / (std::to_string(account) + ".online");
   }
 
-  /** An invite another game's stand-in left for this account, as Steam's message. */
+  /**
+   * An invite another game's stand-in left for this account, as Steam's message.
+   */
   void PickUpInvite()
   {
     if (InviteFolder()[0] == 0 || gControl.queuedCount != 0) {

@@ -141,8 +141,10 @@ namespace difffuzz
       kShapeCount
     };
 
-    /// Fills the samples from the seed and shape with 32-bit integer arithmetic
-    /// only, so every build and platform fills the same field.
+    /**
+     * Fills the samples from the seed and shape with 32-bit integer arithmetic
+     * only, so every build and platform fills the same field.
+     */
     void FillFieldSamples(
       std::uint16_t* samples,
       const int sampleW,
@@ -210,11 +212,13 @@ namespace difffuzz
       }
     }
 
-    /// in[0..3] = cellsW, cellsH, seed, shape. Each side is a power of two, as
-    /// every map's is: for an odd side the constructor's tier 0 is cells >> 1
-    /// wide (0x00476138..0x00476153) but UpdateBounds over the whole field
-    /// writes column (cells + 1) >> 1 - 1 = cells >> 1, one past it, in retail
-    /// and in ours alike.
+    /**
+     * in[0..3] = cellsW, cellsH, seed, shape. Each side is a power of two, as
+     * every map's is: for an odd side the constructor's tier 0 is cells >> 1
+     * wide (0x00476138..0x00476153) but UpdateBounds over the whole field
+     * writes column (cells + 1) >> 1 - 1 = cells >> 1, one past it, in retail
+     * and in ours alike.
+     */
     void GenFieldSpec(
       Rng& rng,
       u32* in
@@ -234,8 +238,10 @@ namespace difffuzz
       in[3] = rng.Below(kShapeCount);
     }
 
-    /// A coordinate across a side of `cells` cells: inside, on and near the
-    /// sample lines and the cell centres, past the edges, or any float.
+    /**
+     * A coordinate across a side of `cells` cells: inside, on and near the
+     * sample lines and the cell centres, past the edges, or any float.
+     */
     [[nodiscard]] float GenFieldAxis(
       Rng& rng,
       const u32 cells
@@ -260,8 +266,10 @@ namespace difffuzz
       unsigned char bytes[0x1C];
     };
 
-    /// Retail's field: its constructor, the samples, and UpdateBounds over the
-    /// whole field as the sim does after loading a map (Sim.cpp, fullBounds).
+    /**
+     * Retail's field: its constructor, the samples, and UpdateBounds over the
+     * whole field as the sim does after loading a map (Sim.cpp, fullBounds).
+     */
     void BuildRetailField(
       RetailField& field,
       const u32* spec
@@ -277,9 +285,11 @@ namespace difffuzz
       retail::HeightFieldUpdateBounds(&field, 0, 0, 0x7FFFFFFF, 0x7FFFFFFF);
     }
 
-    /// ~CHeightField (0x004784F0): delete[] each tier's two grids (+0x00,
-    /// +0x0C in a 0x18-byte tier), the tier array (+0x10 begin, +0x14 end)
-    /// and the samples, all through retail's operator delete.
+    /**
+     * ~CHeightField (0x004784F0): delete[] each tier's two grids (+0x00,
+     * +0x0C in a 0x18-byte tier), the tier array (+0x10 begin, +0x14 end)
+     * and the samples, all through retail's operator delete.
+     */
     void FreeRetailField(
       RetailField& field
     )
@@ -301,7 +311,9 @@ namespace difffuzz
       retail::OperatorDelete(samples);
     }
 
-    /// FNV-1a over 16-bit values, folded into two output words.
+    /**
+     * FNV-1a over 16-bit values, folded into two output words.
+     */
     struct Fnv
     {
       std::uint64_t h = 0xCBF29CE484222325ull;
@@ -839,7 +851,9 @@ namespace difffuzz
       }
     };
 
-    /// threat[14], decay[14], then armies x 14, in that order on both sides.
+    /**
+     * threat[14], decay[14], then armies x 14, in that order on both sides.
+     */
     void ExpandThreatLanes(
       const u32 seed,
       const u32 mode,
@@ -2268,8 +2282,10 @@ namespace difffuzz
     constexpr u32 kNoNode = 0xFFFFFFFFu;
 
 #if defined(DIFFFUZZ_ENGINE_LINKED)
-    /// A value's 32 bits as retail holds them, for the pointer lane `p`: on 64-bit the lane keeps a pointer less the
-    /// Lua range's base (lua/LuaArena.h), so the bits go in as the pointer they stand for.
+    /**
+     * A value's 32 bits as retail holds them, for the pointer lane `p`: on 64-bit the lane keeps a pointer less the
+     * Lua range's base (lua/LuaArena.h), so the bits go in as the pointer they stand for.
+     */
     [[nodiscard]] void* RawLuaPointer(
       const u32 bits
     ) noexcept
@@ -2465,8 +2481,10 @@ namespace difffuzz
         d.arrayNil[i] = values.Chance(20) ? 1u : 0u;
       }
     }
-    /// The table of in[0..4]. Most generators build it to choose a key, and the row builds it again: it is kept until
-    /// another one is asked for. There is one place for it, so an older reference shows the newest table.
+    /**
+     * The table of in[0..4]. Most generators build it to choose a key, and the row builds it again: it is kept until
+     * another one is asked for. There is one place for it, so an older reference shows the newest table.
+     */
     [[nodiscard]] const LuaTableDesc& LuaTableOf(
       const u32* in
     )
@@ -3639,7 +3657,9 @@ namespace difffuzz
       s.Value(in[6] + in[7], out + 4);
     }
 #if defined(DIFFFUZZ_ENGINE_LINKED)
-    /// Lua values hold 32-bit pointers on x64, so what they point at comes from the Lua range there.
+    /**
+     * Lua values hold 32-bit pointers on x64, so what they point at comes from the Lua range there.
+     */
     template <class T>
     struct LuaFixtureAllocator
     {
@@ -4541,7 +4561,9 @@ namespace difffuzz
       }
       return static_cast<int>(rng.U32());
     }
-    /// in[0..1] = width, height (1..80; often 32k +- 1 rows, the word seams).
+    /**
+     * in[0..1] = width, height (1..80; often 32k +- 1 rows, the word seams).
+     */
     void GenGrid(
       Rng& rng,
       u32* in

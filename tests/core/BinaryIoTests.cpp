@@ -45,7 +45,9 @@ namespace
     return std::string(stream.GetConstBuffer().begin(), stream.GetLength());
   }
 
-  /** A read-only stream over `bytes`: every byte is in the read window, so reads take the inline path. */
+  /**
+   * A read-only stream over `bytes`: every byte is in the read window, so reads take the inline path.
+   */
   scfa::MemBufferStream WindowedReader(
     const std::string& bytes
   )
@@ -53,7 +55,9 @@ namespace
     return scfa::MemBufferStream(scfa::CopyMemBuffer(bytes.data(), bytes.size()));
   }
 
-  /** A writable stream holding `bytes`, whose read window starts empty: reads go through VirtRead. */
+  /**
+   * A writable stream holding `bytes`, whose read window starts empty: reads go through VirtRead.
+   */
   void FillWritable(
     scfa::MemBufferStream& stream,
     const std::string& bytes

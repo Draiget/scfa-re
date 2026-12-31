@@ -66,7 +66,9 @@ namespace
     );
   }
 
-  /** Storage for an object the views only read some fields of: those are set here, the rest stays zero. */
+  /**
+   * Storage for an object the views only read some fields of: those are set here, the rest stays zero.
+   */
   template <class T>
   class TBareObject
   {
@@ -84,7 +86,9 @@ namespace
     alignas(T) std::byte mBytes[sizeof(T)]{};
   };
 
-  /** An entity that names a sound and an underlay, which its army and that army's allies see. */
+  /**
+   * An entity that names a sound and an underlay, which its army and that army's allies see.
+   */
   class CTestEntity final : public moho::Entity
   {
   public:
@@ -131,7 +135,9 @@ namespace
     }
   };
 
-  /** A player's game: what the server's messages made of it. */
+  /**
+   * A player's game: what the server's messages made of it.
+   */
   class CPlayer
   {
   public:
@@ -146,7 +152,9 @@ namespace
       EXPECT_TRUE(mLink.Open().has_value());
     }
 
-    /** Takes what comes until the view of `beat`; false after ten seconds, and from then on at once. */
+    /**
+     * Takes what comes until the view of `beat`; false after ten seconds, and from then on at once.
+     */
     [[nodiscard]] bool WaitFor(
       const std::uint32_t beat
     )
@@ -169,13 +177,17 @@ namespace
       mLink.Wait(1);
     }
 
-    /** A new link, as after a lost one; the player keeps what it was told, as a game's client does. */
+    /**
+     * A new link, as after a lost one; the player keeps what it was told, as a game's client does.
+     */
     void Reconnect()
     {
       mLink.Reconnect();
     }
 
-    /** The game's own view client takes the messages too, the first beat's view as the game's driver does. */
+    /**
+     * The game's own view client takes the messages too, the first beat's view as the game's driver does.
+     */
     void HoldInTheGame()
     {
       client::SServerGameInfo info;
@@ -185,7 +197,9 @@ namespace
       mGame = std::make_unique<client::CServerViewClient>(mRules, info);
     }
 
-    /** What the game holds of its tables and entities: every sound, name and deposit, and each entity's two. */
+    /**
+     * What the game holds of its tables and entities: every sound, name and deposit, and each entity's two.
+     */
     [[nodiscard]] std::vector<std::string> HeldInTheGame() const
     {
       const wire::CSessionTableReaders& tables = mGame->Tables();
@@ -208,7 +222,9 @@ namespace
       return held;
     }
 
-    /** What the player holds of entity `id`: "sound|underlay", or "none". */
+    /**
+     * What the player holds of entity `id`: "sound|underlay", or "none".
+     */
     [[nodiscard]] std::string Shown(
       const std::uint32_t id
     ) const
@@ -219,7 +235,9 @@ namespace
         : Sound(found->appearance.ambientSound, *mTables) + "|" + Name(found->appearance.underlay, *mTables);
     }
 
-    /** Every sound's cue and every name this player was ever sent, once per time it was sent, in order. */
+    /**
+     * Every sound's cue and every name this player was ever sent, once per time it was sent, in order.
+     */
     std::vector<std::string> mTold;
     std::vector<std::string> mDecals; // the textures of every decal added
     std::vector<std::string> mHeard;  // the cue of every one-shot and every loop started
@@ -351,7 +369,9 @@ namespace
       mStood = view.stood;
     }
 
-    /** The server's hashes of what the player should hold now. */
+    /**
+     * The server's hashes of what the player should hold now.
+     */
     void TakeCheck(
       const std::vector<std::uint8_t>& message
     )
@@ -386,7 +406,9 @@ namespace
     std::unique_ptr<client::CServerViewClient> mGame; // null: not held in one
   };
 
-  /** A server and its views over a sim it doesn't own, or (`host`) a simulating player's program with its players. */
+  /**
+   * A server and its views over a sim it doesn't own, or (`host`) a simulating player's program with its players.
+   */
   class CServer
   {
   public:
@@ -454,7 +476,9 @@ namespace
   class ServerViews : public ::testing::Test
   {
   protected:
-    /** Armies that are enemies, but for the pairs in `allies`. */
+    /**
+     * Armies that are enemies, but for the pairs in `allies`.
+     */
     void StartArmies(
       const std::size_t armies,
       const std::initializer_list<std::pair<std::size_t, std::size_t>> allies = {}
@@ -497,7 +521,9 @@ namespace
       }
     }
 
-    /** `army`'s entity `id`, synced with the next beat; its sound's cue is `name`, its underlay "/`name`.dds". */
+    /**
+     * `army`'s entity `id`, synced with the next beat; its sound's cue is `name`, its underlay "/`name`.dds".
+     */
     CTestEntity& Spawn(
       const std::size_t army,
       const std::uint32_t id,
@@ -508,7 +534,9 @@ namespace
       mChanged.push_back(mEntities.back().get());
       return *mEntities.back();
     }
-    /** Whether its army's enemies see `entity`, from the next beat on. */
+    /**
+     * Whether its army's enemies see `entity`, from the next beat on.
+     */
     void ShowToEnemies(
       CTestEntity& entity,
       const bool shown
@@ -518,7 +546,9 @@ namespace
       mChanged.push_back(&entity);
     }
 
-    /** `entity` leaves the sim with the next beat. */
+    /**
+     * `entity` leaves the sim with the next beat.
+     */
     void Destroy(
       CTestEntity& entity
     )
@@ -527,7 +557,9 @@ namespace
       mChanged.push_back(&entity);
     }
 
-    /** The sim asks for a sound in the next beat: `sound` for a one-shot, its handle `loop` for a loop. */
+    /**
+     * The sim asks for a sound in the next beat: `sound` for a one-shot, its handle `loop` for a loop.
+     */
     void Request(
       const moho::EAudioRequestType type,
       moho::CSndParams* const sound,
@@ -541,7 +573,9 @@ namespace
       mPacket.mAudioRequests.PushBack(request);
     }
 
-    /** One beat of the sim, given to these servers' views; the sim's tick stands while `Pause` holds. */
+    /**
+     * One beat of the sim, given to these servers' views; the sim's tick stands while `Pause` holds.
+     */
     void Beat(
       const std::initializer_list<CServer*> servers
     )
@@ -564,7 +598,9 @@ namespace
       mPacket.mAudioRequests.ResetStorageToInline();
     }
 
-    /** From the next beat on the game stands, paused by command source 0, or goes on. */
+    /**
+     * From the next beat on the game stands, paused by command source 0, or goes on.
+     */
     void Pause(
       const bool paused
     )
@@ -573,7 +609,9 @@ namespace
       mSim->mAdvancedThisTick = !paused;
     }
 
-    /** That beat's view, at each player. */
+    /**
+     * That beat's view, at each player.
+     */
     void Arrive(
       const std::initializer_list<CPlayer*> players
     )

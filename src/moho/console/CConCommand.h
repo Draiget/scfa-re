@@ -80,10 +80,14 @@ namespace moho
   extern int rule_Paranoid;
   extern float rule_BlueprintReloadDelay;
 
-  /** Trace level for the sim driver's issue thread (0 = silent). */
+  /**
+   * Trace level for the sim driver's issue thread (0 = silent).
+   */
   extern int sim_IssueThreadDebugLevel;
 
-  /** Milliseconds of beat lead the issue thread runs with. */
+  /**
+   * Milliseconds of beat lead the issue thread runs with.
+   */
   extern float net_Lag;
   extern float ai_InitialEnergyCurrency;
   extern float ai_InitialMassCurrency;
@@ -142,7 +146,9 @@ namespace moho
    */
   void CON_ParseCommand(const char* commandText, fa::vector<fa::string>& tokens, fa::string& remainder);
 
-  /** vector<string> const& Rebuilds one command line from tokens, quoting/escaping tokens that need protection. */
+  /**
+   * vector<string> const& Rebuilds one command line from tokens, quoting/escaping tokens that need protection.
+   */
   [[nodiscard]] fa::string CON_UnparseCommand(const fa::vector<fa::string>& tokens);
 
   /**
@@ -167,14 +173,20 @@ namespace moho
    */
   void ExecuteConsoleCommandText(const char* commandText);
 
-  /// Added in our engine implementation: asked, on the main thread only, about a line whose first word is no command;
-  /// true when it took the line.
+  /**
+   * Added in our engine implementation: asked, on the main thread only, about a line whose first word is no command;
+   * true when it took the line.
+   */
   using UnknownCommandHandler = bool (*)(const fa::vector<fa::string>& tokens);
 
-  /// Added in our engine implementation: sets the handler (client code, at static initialisation).
+  /**
+   * Added in our engine implementation: sets the handler (client code, at static initialisation).
+   */
   void CON_SetUnknownCommandHandler(UnknownCommandHandler handler);
 
-  /// Added in our engine implementation: the handler set, or nullptr.
+  /**
+   * Added in our engine implementation: the handler set, or nullptr.
+   */
   [[nodiscard]] UnknownCommandHandler CON_GetUnknownCommandHandler();
 
   /**
@@ -220,12 +232,16 @@ namespace moho
    */
   [[nodiscard]] CConCommand* CON_FindCommand(const char* commandName);
 
-  /// Added in our engine implementation (issue #1042): true for a console variable, not a function, alias or unknown
-  /// name. Only a variable is safe to run before the graphics device exists.
+  /**
+   * Added in our engine implementation (issue #1042): true for a console variable, not a function, alias or unknown
+   * name. Only a variable is safe to run before the graphics device exists.
+   */
   [[nodiscard]] bool CON_IsVariable(const char* name);
 
-  /// Added in our engine implementation (issue #1042): runs, in order, the commands of a `/con` list
-  /// (`name=value;command argument`) whose name `wanted` accepts.
+  /**
+   * Added in our engine implementation (issue #1042): runs, in order, the commands of a `/con` list
+   * (`name=value;command argument`) whose name `wanted` accepts.
+   */
   void CON_ExecuteStartupCommands(std::string_view list, const std::function<bool(const char* name)>& wanted);
 
   /**
@@ -441,7 +457,9 @@ namespace moho
    */
   void WLD_GameSpeed(const fa::vector<fa::string>& args);
 
-  /** `FindUnit term...`. */
+  /**
+   * `FindUnit term...`.
+   */
   void CON_FindUnit(const fa::vector<fa::string>& args);
 
   /**

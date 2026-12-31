@@ -64,7 +64,9 @@ namespace
     return header;
   }
 
-  /** The bytes of MakeHeader(). */
+  /**
+   * The bytes of MakeHeader().
+   */
   std::string ExpectedHeaderBytes(
     const std::int32_t headerVersion = 3
   )

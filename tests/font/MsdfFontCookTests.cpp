@@ -115,7 +115,9 @@ namespace
     return coverage;
   }
 
-  /** The median of the three distance channels, in 0..255: above 127 is inside the glyph. */
+  /**
+   * The median of the three distance channels, in 0..255: above 127 is inside the glyph.
+   */
   int MedianAt(
     const moho::SMsdfFontAtlas& atlas,
     const float x,

@@ -152,7 +152,9 @@ namespace
     return ::DefSubclassProc(window, message, wParam, lParam);
   }
 
-  /** @brief Record Windows' repeat scan code before SDL dispatches the message on this thread. */
+  /**
+   * @brief Record Windows' repeat scan code before SDL dispatches the message on this thread.
+   */
   bool SDLCALL NoteWindowsKeyMessage(
     void*,
     MSG* const message

@@ -40,10 +40,14 @@ namespace moho
    */
   void REN_SetPictureSize(int width, int height);
 
-  /** @brief Reads the size REN_SetPictureSize set last: both sides, or `0, 0` where it was given less than two. */
+  /**
+   * @brief Reads the size REN_SetPictureSize set last: both sides, or `0, 0` where it was given less than two.
+   */
   void REN_GetPictureSize(int* width, int* height);
 
-  /** @brief That size as a share of a window of this size; 1 without one. */
+  /**
+   * @brief That size as a share of a window of this size; 1 without one.
+   */
   [[nodiscard]] scfa::gal::PictureSizeShare REN_PictureShare(int windowWidth, int windowHeight);
 
   /**
@@ -74,7 +78,9 @@ namespace moho
     return limit > 0.0f ? std::min(limit, backdropFps) : backdropFps;
   }
 
-  /** The render scale for the player's `renderScale` and a backdrop scale, with backdrop mode `active`. */
+  /**
+   * The render scale for the player's `renderScale` and a backdrop scale, with backdrop mode `active`.
+   */
   [[nodiscard]] inline float REN_BackdropScaleFor(
     const bool active,
     const float renderScale,

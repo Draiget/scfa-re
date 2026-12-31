@@ -492,7 +492,9 @@ namespace moho
       &ren_MeshPoseStill
     );
 
-    /// Whether blending the two poses gives the same result at any interpolant.
+    /**
+     * Whether blending the two poses gives the same result at any interpolant.
+     */
     [[nodiscard]] bool PosesMatch(
       const CAniPose& first,
       const CAniPose& second,
@@ -527,7 +529,9 @@ namespace moho
     }
   } // namespace
 
-  /** Recomputes interpolated transform fields for the current global interpolant. When a stance update is pending. */
+  /**
+   * Recomputes interpolated transform fields for the current global interpolant. When a stance update is pending.
+   */
   void MeshInstance::UpdateInterpolatedFields()
   {
     // SetStance resets currInterpolant to -1.0f but leaves frameCounter/
@@ -659,7 +663,9 @@ namespace moho
     return self.interpolatedPosition;
   }
 
-  /** Refreshes the skeleton-debug pose and returns it as an additional shared reference. */
+  /**
+   * Refreshes the skeleton-debug pose and returns it as an additional shared reference.
+   */
   std::shared_ptr<CAniPose> MeshInstance::ComputeDebugPose()
   {
     if (isStaticPose == 0u || isLocked != 0u) {

@@ -20,7 +20,9 @@ namespace moho
   class CHeightField;
   struct GeomCamera3;
 
-  /** `ren_HiddenUnits`: 0 off, 1 an outline, 2 an outline over a darkened shape (the default). */
+  /**
+   * `ren_HiddenUnits`: 0 off, 1 an outline, 2 an outline over a darkened shape (the default).
+   */
   extern int ren_HiddenUnits;
 
   /**
@@ -36,7 +38,9 @@ namespace moho
   public:
     [[nodiscard]] static HiddenUnits& Get();
 
-    /** On for this frame: the switch asks for it, and the renderer and the program allow it. */
+    /**
+     * On for this frame: the switch asks for it, and the renderer and the program allow it.
+     */
     [[nodiscard]] bool IsActive();
 
     /**
@@ -46,7 +50,9 @@ namespace moho
      */
     void Render(const GeomCamera3& camera, CHeightField& field, int head, int x, int y, int width, int height);
 
-    /** The device's targets go (a reset, a new size): made again when next wanted. */
+    /**
+     * The device's targets go (a reset, a new size): made again when next wanted.
+     */
     void ReleaseTargets();
 
   private:

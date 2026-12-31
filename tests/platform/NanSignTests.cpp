@@ -109,7 +109,9 @@ namespace
 
   constexpr std::uint32_t kSign = 0x80000000u;
 
-  /// What each gives on x86, in the bits.
+  /**
+   * What each gives on x86, in the bits.
+   */
   struct Operation
   {
     const char* name;
@@ -148,8 +150,10 @@ namespace
     {"(-0 - a) * b", ProductOfMinus, OnPc},
   }};
 
-  /// Of two NaNs the first operand goes on, and a compiler may swap the operands: so which one it is differs from build
-  /// to build, on PCs too, and no test can say it.
+  /**
+   * Of two NaNs the first operand goes on, and a compiler may swap the operands: so which one it is differs from build
+   * to build, on PCs too, and no test can say it.
+   */
   [[nodiscard]] bool TwoNaNs(
     const std::uint32_t a,
     const std::uint32_t b
@@ -313,7 +317,9 @@ namespace
     EXPECT_EQ(Bits(platform::NanToPc(static_cast<float>(platform::kInvalidResult))), 0xFFC00000u);
   }
 
-  /** The tests that read the source, for a program that runs away from it (android-sim.yml). */
+  /**
+   * The tests that read the source, for a program that runs away from it (android-sim.yml).
+   */
   class NanSignSource : public ::testing::Test
   {
   protected:
@@ -325,7 +331,9 @@ namespace
     }
   };
 
-  /** The lines of the files below `folders` that `wrong` finds and `right` does not, comments left out. */
+  /**
+   * The lines of the files below `folders` that `wrong` finds and `right` does not, comments left out.
+   */
   [[nodiscard]] std::string LinesWith(
     const std::initializer_list<const char*> folders,
     const std::regex& wrong,

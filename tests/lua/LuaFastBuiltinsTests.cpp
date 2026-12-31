@@ -222,7 +222,9 @@ namespace
     bool operator==(const StackAfter&) const = default;
   };
 
-  /// The tag and the value of the slot that byte `at` belongs to.
+  /**
+   * The tag and the value of the slot that byte `at` belongs to.
+   */
   std::string At(
     const StackAfter& after,
     const std::size_t at
@@ -235,7 +237,9 @@ namespace
     return std::to_string(words[0]) + ":" + std::to_string(words[1]);
   }
 
-  /// Runs `function(argument)` with `room` free slots before the stack's end.
+  /**
+   * Runs `function(argument)` with `room` free slots before the stack's end.
+   */
   StackAfter RunNearTheEnd(
     lua_State* const L,
     const LuaPlus::TObject& function,

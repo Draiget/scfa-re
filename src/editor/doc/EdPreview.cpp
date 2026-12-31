@@ -54,7 +54,9 @@ namespace scfa::editor
       return 0xFF000000u | (byte(c.r) << 16) | (byte(c.g) << 8) | byte(c.b);
     }
 
-    /** The land's colour at `t` (0 the lowest land, 1 the highest). */
+    /**
+     * The land's colour at `t` (0 the lowest land, 1 the highest).
+     */
     Rgb LandColour(
       const float t
     )

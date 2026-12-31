@@ -52,7 +52,9 @@ namespace scfa::diag
       FreezeWatcher& operator=(const FreezeWatcher&) = delete;
 
     private:
-      /// False when the program ends meanwhile.
+      /**
+       * False when the program ends meanwhile.
+       */
       bool Wait(
         const std::chrono::seconds time
       )

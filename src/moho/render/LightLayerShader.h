@@ -384,11 +384,15 @@ float4 LayerOverInQuadsPS(float4 position : SV_Position) : SV_Target
 }
 )hlsl";
 
-  /** One element of the open cells: 8 cells across and 4 down, one bit each. */
+  /**
+   * One element of the open cells: 8 cells across and 4 down, one bit each.
+   */
   inline constexpr std::uint32_t kLayerOpenAcross = 8U;
   inline constexpr std::uint32_t kLayerOpenDown = 4U;
 
-  /** Elements across or down for `points` points: a pixel can lie before the first of them, so a cell more. */
+  /**
+   * Elements across or down for `points` points: a pixel can lie before the first of them, so a cell more.
+   */
   [[nodiscard]] constexpr std::uint32_t LayerOpenBlocks(
     const std::uint32_t points,
     const std::uint32_t cells

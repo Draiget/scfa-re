@@ -14,7 +14,9 @@
 
 namespace x87_reference
 {
-  /// The software, with every routine that X87Fma.h has in its place.
+  /**
+   * The software, with every routine that X87Fma.h has in its place.
+   */
   [[nodiscard]] inline Implementation FmaImplementation() noexcept
   {
     namespace fma = fa::x87::fma;
@@ -40,7 +42,9 @@ namespace x87_reference
     return table;
   }
 
-  /// Whether a routine's outputs come from one of them. atan2f_edges stores atan2f beside the bare fpatan.
+  /**
+   * Whether a routine's outputs come from one of them. atan2f_edges stores atan2f beside the bare fpatan.
+   */
   [[nodiscard]] inline bool IsFmaRoutine(
     const Routine& routine
   ) noexcept

@@ -33,7 +33,9 @@ namespace moho
       return Saturate(0.5f - distance / aa);
     }
 
-    /** erf, to about 1e-4 (Winitzki's approximation); the shader uses the same. */
+    /**
+     * erf, to about 1e-4 (Winitzki's approximation); the shader uses the same.
+     */
     float Erf(
       const float x
     )
@@ -44,7 +46,9 @@ namespace moho
       return x < 0.0f ? -e : e;
     }
 
-    /** A band `half` wide each side of the outline, blurred by a Gaussian of `sigma`, at `edge` from the outline. */
+    /**
+     * A band `half` wide each side of the outline, blurred by a Gaussian of `sigma`, at `edge` from the outline.
+     */
     float Band(
       const float edge,
       const float half,
@@ -70,7 +74,9 @@ namespace moho
       out[3] = static_cast<float>(argb >> 24u) / 255.0f;
     }
 
-    /** Premultiplied `acc` under straight colour `c` at coverage `a`. */
+    /**
+     * Premultiplied `acc` under straight colour `c` at coverage `a`.
+     */
     void Over(
       float acc[4],
       const float c[3],

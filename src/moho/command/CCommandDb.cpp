@@ -82,7 +82,9 @@ namespace
 
 namespace moho
 {
-  /** Initializes one command database with its owning Sim and empty container/id-pool lanes. */
+  /**
+   * Initializes one command database with its owning Sim and empty container/id-pool lanes.
+   */
   CCommandDB::CCommandDB(
     Sim* const sim
   )

@@ -35,7 +35,9 @@ namespace scfa::gal
     {
       return mWriteView.Get();
     }
-    /** Added in our engine implementation: a CPU-streamed buffer, written by mapping it without overwrite. */
+    /**
+     * Added in our engine implementation: a CPU-streamed buffer, written by mapping it without overwrite.
+     */
     [[nodiscard]] bool Dynamic() const noexcept
     {
       return mDynamic;
@@ -80,7 +82,9 @@ namespace scfa::gal
 
     [[nodiscard]] std::shared_ptr<GpuBuffer> CreateBuffer(const GpuBufferDesc& desc);
     void UpdateBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, const void* data);
-    /** Diagnostics: copies elements of `buffer` to `out` through a staging buffer, waiting for the GPU. */
+    /**
+     * Diagnostics: copies elements of `buffer` to `out` through a staging buffer, waiting for the GPU.
+     */
     bool ReadBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, void* out);
     [[nodiscard]] std::shared_ptr<GpuProgram> CreateProgram(const GpuProgramDesc& desc);
     void Draw(const GpuDrawCall& call);
@@ -88,7 +92,9 @@ namespace scfa::gal
 
     void BeginProfileRegion(std::uint32_t region);
     void EndProfileRegion(std::uint32_t region);
-    /** Closes the frame's timestamps (before the swap chain's Present) and collects finished frames. */
+    /**
+     * Closes the frame's timestamps (before the swap chain's Present) and collects finished frames.
+     */
     void EndProfileFrame();
 
   private:

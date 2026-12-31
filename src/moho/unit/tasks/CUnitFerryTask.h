@@ -112,7 +112,9 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   private:
-    /** Waiting-phase worker. */
+    /**
+     * Waiting-phase worker.
+     */
     void MoveToNextRoutePoint();
 
     /**

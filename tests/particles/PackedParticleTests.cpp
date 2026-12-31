@@ -51,7 +51,9 @@ namespace
     return texture;
   }
 
-  /** The ids of the packed particles from `first` on. */
+  /**
+   * The ids of the packed particles from `first` on.
+   */
   [[nodiscard]] std::vector<int> Ids(
     const PackedParticles& packed,
     const std::uint32_t first,
@@ -137,7 +139,9 @@ namespace
     EXPECT_EQ(Ids(*one.packed, one.first, one.count), (std::vector<int>{0, 1, 2, 3, 4, 5, 6, 7, 8}));
   }
 
-  /** The threads that textures were freed on. */
+  /**
+   * The threads that textures were freed on.
+   */
   struct Freed
   {
     std::mutex mutex;

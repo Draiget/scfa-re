@@ -568,7 +568,9 @@ namespace
   class TextReadArchive : public scfa::ReadArchive
   {
   public:
-    /** Runs `scfa::ReadArchive` base construction, installs the `TextReadArchive` vtable. */
+    /**
+     * Runs `scfa::ReadArchive` base construction, installs the `TextReadArchive` vtable.
+     */
     explicit TextReadArchive(
       const std::shared_ptr<std::istream>& stream
     )

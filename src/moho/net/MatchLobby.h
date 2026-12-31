@@ -103,16 +103,22 @@ namespace moho
      */
     void CheckFlowField(SPeer& peer);
 
-    /// Added in our engine implementation: with flow-field pathing on, a player who announced nothing within a
-    /// few seconds of their link (a retail client, an old build) is treated as one without it.
+    /**
+     * Added in our engine implementation: with flow-field pathing on, a player who announced nothing within a
+     * few seconds of their link (a retail client, an old build) is treated as one without it.
+     */
     void CheckSilentFlowFieldPeers();
 
-    /// Added in our engine implementation: whether every player of this lobby has this client's flow-field choice;
-    /// `reason` says who not.
+    /**
+     * Added in our engine implementation: whether every player of this lobby has this client's flow-field choice;
+     * `reason` says who not.
+     */
     [[nodiscard]] bool FlowFieldLaunchAllowed(std::string& reason) const;
 
-    /// Added in our engine implementation: a game with a lobby option on that changes what the sim computes (`option`,
-    /// called `label` in `reason`) starts only when every player announced `feature`; `reason` says who didn't.
+    /**
+     * Added in our engine implementation: a game with a lobby option on that changes what the sim computes (`option`,
+     * called `label` in `reason`) starts only when every player announced `feature`; `reason` says who didn't.
+     */
     [[nodiscard]] bool SimOptionLaunchAllowed(
       const LuaPlus::LuaObject& gameOptions,
       const char* option,

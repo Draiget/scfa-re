@@ -24,7 +24,9 @@ namespace
   using Clock = std::chrono::steady_clock;
   constexpr auto kPatience = std::chrono::seconds(5);
 
-  /// One worker, and each job shown to it as it is queued: the first job queued is the worker's at once.
+  /**
+   * One worker, and each job shown to it as it is queued: the first job queued is the worker's at once.
+   */
   moho::CSimJobStream& OneWorkerStream()
   {
     moho::sim_Workers = 1;

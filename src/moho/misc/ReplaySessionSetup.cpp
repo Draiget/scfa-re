@@ -307,7 +307,9 @@ namespace moho
 
   namespace
   {
-    /// The local client's name: localised by the user side when there is one.
+    /**
+     * The local client's name: localised by the user side when there is one.
+     */
     [[nodiscard]] fa::string ReplayLocalClientName()
     {
       if (sReplayLocalClientName != nullptr) {

@@ -326,7 +326,9 @@ namespace
       }
     }
 
-    /** Returns the cached cluster for `key`, building and caching one on a miss. */
+    /**
+     * Returns the cached cluster for `key`, building and caching one on a miss.
+     */
     [[nodiscard]] scfa::HaStar::Cluster Fetch(
       const T& key,
       const scfa::HaStar::SPrebuiltCluster* const prebuilt = nullptr
@@ -361,8 +363,10 @@ namespace
       return result;
     }
 
-    /// sim_PathBackgroundAhead: whether `key` is cached. `find` only reads (hash, bucket window, compare), so threads
-    /// may ask together while nothing is inserted or evicted.
+    /**
+     * sim_PathBackgroundAhead: whether `key` is cached. `find` only reads (hash, bucket window, compare), so threads
+     * may ask together while nothing is inserted or evicted.
+     */
     [[nodiscard]] bool Contains(
       const T& key
     )
@@ -370,8 +374,10 @@ namespace
       return mVec.find(key) != mVec.end();
     }
 
-    /// sim_PathAheadDirtyClusters: the cached data or null. Workers may ask: `Fetch` keeps a handle on each entry, so
-    /// none is erased meanwhile, and inserts wait for them (gClusterWriteHook).
+    /**
+     * sim_PathAheadDirtyClusters: the cached data or null. Workers may ask: `Fetch` keeps a handle on each entry, so
+     * none is erased meanwhile, and inserts wait for them (gClusterWriteHook).
+     */
     [[nodiscard]] const scfa::HaStar::Cluster::Data* Peek(
       const T& key
     )
@@ -747,7 +753,9 @@ namespace scfa::HaStar
     return static_cast<std::int8_t>(static_cast<int>(QuantizeEdgeCost(cost, distance)));
   }
 
-  /** If the current payload is null, has a different node count, or is shared (refcount != 1). */
+  /**
+   * If the current payload is null, has a different node count, or is shared (refcount != 1).
+   */
   void Cluster::SetData(
     const Cluster::Node* const nodes,
     const Cluster::Edge* const edges,
@@ -798,7 +806,9 @@ namespace scfa::HaStar
     }
   }
 
-  /** Total-orders two cluster handles by their shared payload. Handles that reference the same Data compare equal. */
+  /**
+   * Total-orders two cluster handles by their shared payload. Handles that reference the same Data compare equal.
+   */
   int Cluster::cmp(
     const Cluster& other
   ) const
@@ -924,7 +934,9 @@ namespace scfa::HaStar
 
     using SubclusterCellTraits = fa::hash_compare<SubclusterCell, SubclusterCellLess>;
 
-    /// The key `SubclusterCellLess` orders by, for the search's own node table.
+    /**
+     * The key `SubclusterCellLess` orders by, for the search's own node table.
+     */
     struct SubclusterCellKey
     {
       [[nodiscard]] static std::uint16_t operator()(
@@ -1149,7 +1161,9 @@ namespace scfa::HaStar
       SortUniqueNodes(outNodes);
     }
 
-    /// The nodes and edges of one level-N cluster, from its children.
+    /**
+     * The nodes and edges of one level-N cluster, from its children.
+     */
     void BuildSubclusterParts(
       const SubclusterData& subclusterData,
       scfa::fastvector_n<Cluster::Node, 64>& nodes,
@@ -1281,7 +1295,9 @@ namespace scfa::HaStar
       return found != table.end() ? &found->second : nullptr;
     }
 
-    /// The map is made, freed or loaded: its clusters are new, and searches recorded before can't be taken.
+    /**
+     * The map is made, freed or loaded: its clusters are new, and searches recorded before can't be taken.
+     */
     void ForgetClusterDirtyStamps(
       const ClusterMap& map
     )
@@ -1545,8 +1561,10 @@ namespace scfa::HaStar
          std::memcmp(lhs.mEdges.data(), rhs.mEdges.data(), lhs.mEdges.size() * sizeof(Cluster::Edge)) == 0);
     }
 
-    /// The occupancy of the lowest-level cluster (width, height): the plan's answer when it is the one the plan
-    /// expected next, else a fresh read. Returns the cluster's nodes and edges computed ahead, if any.
+    /**
+     * The occupancy of the lowest-level cluster (width, height): the plan's answer when it is the one the plan
+     * expected next, else a fresh read. Returns the cluster's nodes and edges computed ahead, if any.
+     */
     const SPrebuiltCluster* ReadClusterOccupancy(
       ClusterMap& map,
       const int width,
@@ -1589,7 +1607,9 @@ namespace scfa::HaStar
       return nullptr;
     }
 
-    /// `WorkOnCluster`'s walk without its writes: the same bits, the same budget checks and charges.
+    /**
+     * `WorkOnCluster`'s walk without its writes: the same bits, the same budget checks and charges.
+     */
     bool PlanCluster(
       const ClusterMap& map,
       const int width,
@@ -2126,7 +2146,9 @@ namespace scfa::HaStar
 
   namespace
   {
-    /** Whether a cluster read from a file has only nodes inside a cluster of its level and costs the table has. */
+    /**
+     * Whether a cluster read from a file has only nodes inside a cluster of its level and costs the table has.
+     */
     [[nodiscard]] bool IsSoundCluster(
       const std::string_view payload,
       const std::size_t nodeBytes,

@@ -19,7 +19,9 @@ namespace moho
 {
   struct GeomCamera3;
   struct REmitterBlueprint;
-  /// One emitter curve per `EEmitterCurve` lane; also the inline capacity.
+  /**
+   * One emitter curve per `EEmitterCurve` lane; also the inline capacity.
+   */
   inline constexpr std::size_t kEmitterCurveCount = 21u;
 
   /**
@@ -144,7 +146,9 @@ namespace moho
      */
     CEfxEmitter();
 
-    /// Only the CreateAttachedEmitter operation, both locally and when hosted.
+    /**
+     * Only the CreateAttachedEmitter operation, both locally and when hosted.
+     */
     void NoteAttachment(std::int32_t entity, int bone);
 
     /**
@@ -159,7 +163,9 @@ namespace moho
     );
 
   protected:
-    /// The 21 curves, the two or three textures and their names, from the blueprint.
+    /**
+     * The 21 curves, the two or three textures and their names, from the blueprint.
+     */
     void MakeInputs() override;
 
   private:

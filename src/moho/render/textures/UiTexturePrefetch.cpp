@@ -45,7 +45,9 @@ namespace moho
   {
     using ImageList = ui_texture_prefetch::ImageList;
 
-    /** One list: its file, what it was given to prefetch and what its interface loaded. */
+    /**
+     * One list: its file, what it was given to prefetch and what its interface loaded.
+     */
     struct Scene
     {
       const char* file;
@@ -68,7 +70,9 @@ namespace moho
       std::chrono::steady_clock::time_point since;
     };
 
-    /** Never freed: the prefetch handles must not outlive the resource manager at exit. */
+    /**
+     * Never freed: the prefetch handles must not outlive the resource manager at exit.
+     */
     PrefetchState& State()
     {
       static PrefetchState* const state = new PrefetchState();
@@ -103,7 +107,9 @@ namespace moho
       return ui_texture_prefetch::ParseList(text);
     }
 
-    /** Written whole and then renamed, so a reader never sees half a list. */
+    /**
+     * Written whole and then renamed, so a reader never sees half a list.
+     */
     void WriteList(
       const std::string& path,
       const std::vector<std::string>& recorded
@@ -133,7 +139,9 @@ namespace moho
       return SBatchTextureData::sType;
     }
 
-    /** Whether this machine and renderer prefetch at all. */
+    /**
+     * Whether this machine and renderer prefetch at all.
+     */
     [[nodiscard]] bool Allowed()
     {
       scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
@@ -142,7 +150,9 @@ namespace moho
         UsableProcessCpus() >= ui_texture_prefetch::kMinCpus;
     }
 
-    /** Hands `scene`'s list to the prefetch worker, in its order (main thread). */
+    /**
+     * Hands `scene`'s list to the prefetch worker, in its order (main thread).
+     */
     void Queue(
       Scene& scene
     )
@@ -172,8 +182,10 @@ namespace moho
       scfa::Logf("ui_TexturePrefetch: %zu images queued for the %s", list.size(), scene.name);
     }
 
-    /** Ends `scene`'s recording: hands its list to a writer thread (or writes it now, `now`) and lets go of what was
-     *  prefetched for it. */
+    /**
+     * Ends `scene`'s recording: hands its list to a writer thread (or writes it now, `now`) and lets go of what was
+     * prefetched for it.
+     */
     void Finish(
       Scene& scene,
       const bool now = false
@@ -217,8 +229,10 @@ namespace moho
       released.clear(); // images nobody asked for are freed here
     }
 
-    /** The battle interface's first seconds are over: their list is written, and what it loads from now on goes to
-     *  the later list (whose prefetched images stay until the interface goes). */
+    /**
+     * The battle interface's first seconds are over: their list is written, and what it loads from now on goes to
+     * the later list (whose prefetched images stay until the interface goes).
+     */
     void EndFirstSeconds()
     {
       PrefetchState& state = State();
@@ -231,7 +245,9 @@ namespace moho
       state.late.recording = true;
     }
 
-    /** Under the lock: `image` (lowered) goes to `scene` if it records. */
+    /**
+     * Under the lock: `image` (lowered) goes to `scene` if it records.
+     */
     void Record(
       Scene& scene,
       std::string&& image

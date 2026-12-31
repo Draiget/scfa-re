@@ -15,7 +15,8 @@
 
 namespace
 {
-  /** The file's text with `\n` at each line's end: a checkout on Windows has `\r\n`, and the tests search over lines.
+  /**
+   * The file's text with `\n` at each line's end: a checkout on Windows has `\r\n`, and the tests search over lines.
    */
   std::string ReadFile(
     const std::string& path
@@ -28,7 +29,9 @@ namespace
     return text;
   }
 
-  /** `text` as a Lua string literal (Lua 5.0 has no long brackets with levels). */
+  /**
+   * `text` as a Lua string literal (Lua 5.0 has no long brackets with levels).
+   */
   std::string Quoted(
     const std::string& text
   )

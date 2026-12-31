@@ -96,7 +96,9 @@ namespace moho
       &ren_ShadowStable
     );
 
-    /** Direct3D 9 keeps the sizes FAF's options slider had before it reached 4096. */
+    /**
+     * Direct3D 9 keeps the sizes FAF's options slider had before it reached 4096.
+     */
     constexpr int kShadowSizeLimitD3D9 = 2048;
 
     // The box lengths the stable fit used last frame, per axis.
@@ -161,10 +163,14 @@ namespace moho
       &ren_ShadowCasterCull
     );
 
-    /** Shadow-map texels around the shadowed region whose casters are kept: the blur's reach and the filter's. */
+    /**
+     * Shadow-map texels around the shadowed region whose casters are kept: the blur's reach and the filter's.
+     */
     constexpr float kCasterMarginTexels = 6.0f;
 
-    /** This frame's shadowed region, from PrepareLightCamera, for RenderShadowMap's mesh batches. */
+    /**
+     * This frame's shadowed region, from PrepareLightCamera, for RenderShadowMap's mesh batches.
+     */
     ShadowCasterRegion sCasterRegion{};
 
     /**
@@ -182,10 +188,14 @@ namespace moho
       &ren_ShadowGround
     );
 
-    /** The last shadow map held the ground, and it casts. */
+    /**
+     * The last shadow map held the ground, and it casts.
+     */
     bool sGroundCasts = false;
 
-    /** The part of the world inside these planes, lit along `lightDirection`; inactive with more planes than it has. */
+    /**
+     * The part of the world inside these planes, lit along `lightDirection`; inactive with more planes than it has.
+     */
     ShadowCasterRegion RegionInside(
       const CGeomSolid3& solid,
       const moho::math::Vector3f& lightDirection,
@@ -245,14 +255,20 @@ namespace moho
       &ren_ShadowTileOnce
     );
 
-    /** The whole-view tile's buckets this frame, while finer tiles follow. */
+    /**
+     * The whole-view tile's buckets this frame, while finer tiles follow.
+     */
     std::vector<MeshRenderer::SavedBucket> sWholeTileBatch;
 
     constexpr int kCascadeTiles = static_cast<int>(scfa::gal::effects::kShadowCascadeCount);
     constexpr int kCascadeFiner = kCascadeTiles - 1;
-    /** Texels around each tile's viewport the blur may smear into; nothing is drawn there. */
+    /**
+     * Texels around each tile's viewport the blur may smear into; nothing is drawn there.
+     */
     constexpr int kCascadeGutter = 4;
-    /** Texels inside a tile's edge a lookup keeps clear of: the blur's reach and the filter's footprint. */
+    /**
+     * Texels inside a tile's edge a lookup keeps clear of: the blur's reach and the filter's footprint.
+     */
     constexpr float kCascadeMargin = 5.0f;
 
     /**
@@ -263,7 +279,9 @@ namespace moho
     {
       return std::max(kCascadeMargin, shadowfilter::FootprintTexels() + 1.0f);
     }
-    /** A finer tile covering more than this share of the whole-view map on both axes isn't worth drawing. */
+    /**
+     * A finer tile covering more than this share of the whole-view map on both axes isn't worth drawing.
+     */
     constexpr float kCascadeWorthIt = 0.75f;
 
     [[nodiscard]] bool RenderingOnModern()
@@ -280,8 +298,10 @@ namespace moho
       return ren_ShadowCascades > 0 && RenderingOnModern() && !scfa::gal::effects::gShadowCascadesBlocked.load();
     }
 
-    /** The shadow map edge (the tile edge of the atlas) wanted now: ren_ShadowSize, or more while the shadow filter's
-     * level asks for it. */
+    /**
+     * The shadow map edge (the tile edge of the atlas) wanted now: ren_ShadowSize, or more while the shadow filter's
+     * level asks for it.
+     */
     [[nodiscard]] int WantedShadowSize()
     {
       return shadowfilter::WantedMapSize(ren_ShadowSize, CascadeAtlasWanted());
@@ -317,7 +337,9 @@ namespace moho
       return FindCascadeAtlas(shadow) != nullptr;
     }
 
-    /** Texels across one atlas tile's viewport. */
+    /**
+     * Texels across one atlas tile's viewport.
+     */
     [[nodiscard]] int CascadeContent(
       const int tileSize
     )
@@ -331,7 +353,9 @@ namespace moho
     {
       int finer = 0;
       GeomCamera3 cameras[kCascadeFiner];
-      /** What each atlas tile leaves to the finer ones: 0 the whole view, 1 + k the k-th finer tile. */
+      /**
+       * What each atlas tile leaves to the finer ones: 0 the whole view, 1 + k the k-th finer tile.
+       */
       ShadowTileCovered covered[kCascadeTiles];
     };
     static_assert(kCascadeFiner <= ShadowTileCovered::kMost, "a tile can leave meshes to every finer one");
@@ -339,7 +363,9 @@ namespace moho
     float sCascadeHeldWidth[kCascadeFiner]{};
     float sCascadeHeldHeight[kCascadeFiner]{};
 
-    /** Atlas tile `index`'s top-left texel: tiles go left to right, then down. */
+    /**
+     * Atlas tile `index`'s top-left texel: tiles go left to right, then down.
+     */
     void CascadeTileOrigin(
       const int index,
       const int tileSize,
@@ -351,7 +377,9 @@ namespace moho
       y = (index / 2) * tileSize;
     }
 
-    /** Publishes what the effects' shadow lookups read (ShadowCascades.h); `count` 0 is the plain map. */
+    /**
+     * Publishes what the effects' shadow lookups read (ShadowCascades.h); `count` 0 is the plain map.
+     */
     void PublishCascades(
       const float (&vectors)[scfa::gal::effects::kShadowCascadeVectors][4]
     )
@@ -674,7 +702,9 @@ namespace moho
 
   namespace
   {
-    /** The light camera for a light-space box: PrepareLightCamera's projection, also each cascade tile's. */
+    /**
+     * The light camera for a light-space box: PrepareLightCamera's projection, also each cascade tile's.
+     */
     void BuildShadowLightCamera(
       const scfa::gal::Matrix& lightView,
       const float nearDepth,
@@ -738,7 +768,9 @@ namespace moho
 
   namespace
   {
-    /** Added in our engine implementation: the share of the shadow distance over which shadows fade out before it. */
+    /**
+     * Added in our engine implementation: the share of the shadow distance over which shadows fade out before it.
+     */
     constexpr float kShadowFadeShare = 0.15f;
 
     /**

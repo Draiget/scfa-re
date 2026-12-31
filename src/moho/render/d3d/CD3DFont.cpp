@@ -90,7 +90,9 @@ namespace moho
       hash.Add(&value, sizeof(value));
     }
 
-    /// What besides the font decides GDI's output, and this executable: hashed once.
+    /**
+     * What besides the font decides GDI's output, and this executable: hashed once.
+     */
     [[nodiscard]] std::uint64_t GlyphEnvironment()
     {
       static const std::uint64_t sEnvironment = [] {
@@ -121,7 +123,9 @@ namespace moho
       return sEnvironment;
     }
 
-    /// One cached glyph: what GetCharInfo builds its SCharInfo from.
+    /**
+     * One cached glyph: what GetCharInfo builds its SCharInfo from.
+     */
     struct SCachedGlyph
     {
       std::uint16_t mBlockWidth = 0;
@@ -133,8 +137,10 @@ namespace moho
       float mAdvance = 0.0f;
       std::vector<std::uint64_t> mBlocks;
 
-      /// Added in our engine implementation (ren_GlyphAdvanceOnly): only the advance was measured (0 by 0, no blocks);
-      /// GetCharInfo rasterizes such a character as if it weren't cached, and its glyph then takes the entry's place.
+      /**
+       * Added in our engine implementation (ren_GlyphAdvanceOnly): only the advance was measured (0 by 0, no blocks);
+       * GetCharInfo rasterizes such a character as if it weren't cached, and its glyph then takes the entry's place.
+       */
       [[nodiscard]] bool IsAdvanceOnly() const noexcept
       {
         return mBlocks.empty();
@@ -168,8 +174,10 @@ namespace moho
         return found != mGlyphs.end() ? &found->second : nullptr;
       }
 
-      /// Added in our engine implementation (ren_GlyphAdvanceOnly): copies an entry's advance and whether it is
-      /// advance-only under the lock.
+      /**
+       * Added in our engine implementation (ren_GlyphAdvanceOnly): copies an entry's advance and whether it is
+       * advance-only under the lock.
+       */
       [[nodiscard]] bool FindAdvance(
         const std::uint64_t key,
         float& outAdvance,
@@ -267,8 +275,10 @@ namespace moho
         }
       }
 
-      /// A glyph as GetCharInfo makes them: 4 to 128 pixels each way in steps of 4, two blocks per 4x4; or an
-      /// advance-only entry, 0 by 0 with no blocks.
+      /**
+       * A glyph as GetCharInfo makes them: 4 to 128 pixels each way in steps of 4, two blocks per 4x4; or an
+       * advance-only entry, 0 by 0 with no blocks.
+       */
       [[nodiscard]] static bool IsGlyphShape(
         const std::uint16_t width,
         const std::uint16_t height,
@@ -284,8 +294,10 @@ namespace moho
         return fits(width) && fits(height) && count == (width / 4u) * (height / 4u) * 2u;
       }
 
-      /// Adds the file's glyphs that `glyphs` does not hold yet, and those it holds only the advance of (engine
-      /// addition, ren_GlyphAdvanceOnly: another process may have built the glyph since).
+      /**
+       * Adds the file's glyphs that `glyphs` does not hold yet, and those it holds only the advance of (engine
+       * addition, ren_GlyphAdvanceOnly: another process may have built the glyph since).
+       */
       static void ReadFileLocked(
         const std::string& path,
         std::unordered_map<std::uint64_t, SCachedGlyph>& glyphs
@@ -352,7 +364,9 @@ namespace moho
     // GDI's measurement.
     std::atomic<bool> gGlyphAdvanceVerified{false};
 
-    /// Each live font's identity for the glyph cache (0: not cached).
+    /**
+     * Each live font's identity for the glyph cache (0: not cached).
+     */
     std::mutex gFontIdentityLock;
     std::unordered_map<const void*, std::uint64_t>& FontIdentities()
     {
@@ -360,8 +374,10 @@ namespace moho
       return *identities;
     }
 
-    /// Windows' own ascent and descent of the interface's faces, whose line metrics are set like Arial's: the glyph
-    /// cells are cut from these.
+    /**
+     * Windows' own ascent and descent of the interface's faces, whose line metrics are set like Arial's: the glyph
+     * cells are cut from these.
+     */
     struct GdiCell
     {
       float mAscent = 0.0f;
@@ -374,7 +390,9 @@ namespace moho
       return *cells;
     }
 
-    /// Ascent and descent of a font's glyph cell: Windows' own for the interface's faces, the font's otherwise.
+    /**
+     * Ascent and descent of a font's glyph cell: Windows' own for the interface's faces, the font's otherwise.
+     */
     [[nodiscard]] GdiCell GlyphCell(
       const CD3DFont& font
     )
@@ -384,8 +402,10 @@ namespace moho
       return found != GdiCells().end() ? found->second : GdiCell{font.mAscent, font.mDescent};
     }
 
-    /// The capitals' height in pixels of the font selected into `dc` at `em` pixels (OS/2 sCapHeight, version 2 on,
-    /// over 'head' unitsPerEm); 0 when the font doesn't say.
+    /**
+     * The capitals' height in pixels of the font selected into `dc` at `em` pixels (OS/2 sCapHeight, version 2 on,
+     * over 'head' unitsPerEm); 0 when the font doesn't say.
+     */
     [[nodiscard]] float ReadCapHeight(
       const HDC dc,
       const float em
@@ -470,7 +490,9 @@ namespace moho
       font.mInternalLeading = (std::max)(0.0f, font.mHeight - em);
     }
 
-    /// The identity of the font selected into `dc`: its face, text metrics and 'head' table.
+    /**
+     * The identity of the font selected into `dc`: its face, text metrics and 'head' table.
+     */
     [[nodiscard]] std::uint64_t ComputeFontIdentity(
       HDC const dc
     )
@@ -593,7 +615,9 @@ namespace moho
     constexpr const char* kScreenTextTechnique = "TAlphaBlendLinearSampleNoDepth";
     constexpr std::uint32_t kAtlasTextureFormat = 2u; // 32-bit; byte order doesn't matter to the median
 
-    /** What a `CD3DFont` needs for MSDF text. */
+    /**
+     * What a `CD3DFont` needs for MSDF text.
+     */
     struct MsdfBinding
     {
       std::string mFace;
@@ -661,7 +685,9 @@ namespace moho
       return found != atlas.mGlyphs.end() && found->mCodepoint == codepoint ? &*found : nullptr;
     }
 
-    /** Writes one font's pixels and the empty texels to its right and below it, which keep the next font apart. */
+    /**
+     * Writes one font's pixels and the empty texels to its right and below it, which keep the next font apart.
+     */
     [[nodiscard]] bool WriteFontToPage(
       MsdfAtlasPage& page,
       const MsdfAtlasPage::PlacedFont& placed
@@ -1548,7 +1574,9 @@ namespace moho
       return ren_MsdfAdvances && ren_MsdfText && pointSize >= ren_MsdfTextMinSize ? 1 : 0;
     }
 
-    /** Added in our engine implementation (ren_MsdfAdvances): when the switches change which advances fonts take. */
+    /**
+     * Added in our engine implementation (ren_MsdfAdvances): when the switches change which advances fonts take.
+     */
     void SyncAdvanceMode(
       CD3DFont& /*font*/
     )
@@ -1576,8 +1604,10 @@ namespace moho
       }
     }
 
-    /// Added in our engine implementation (ren_GlyphCache): the glyph cache's key for one of the font's characters,
-    /// 0 when the font has no identity.
+    /**
+     * Added in our engine implementation (ren_GlyphCache): the glyph cache's key for one of the font's characters,
+     * 0 when the font has no identity.
+     */
     [[nodiscard]] std::uint64_t CachedGlyphKey(
       const CD3DFont& font,
       const wchar_t chText

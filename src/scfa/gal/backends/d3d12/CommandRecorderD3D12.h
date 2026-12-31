@@ -35,10 +35,14 @@
 
 namespace scfa::gal::d3d12
 {
-  /** How many CPUs this process may use now: `/singleproc` and the like take some away. */
+  /**
+   * How many CPUs this process may use now: `/singleproc` and the like take some away.
+   */
   [[nodiscard]] unsigned int UsableCpus() noexcept;
 
-  /** What `d3d_DrawThread` means for a game that may use `cpus` CPUs: 1 needs four, 2 always uses the thread. */
+  /**
+   * What `d3d_DrawThread` means for a game that may use `cpus` CPUs: 1 needs four, 2 always uses the thread.
+   */
   [[nodiscard]] constexpr bool DrawThreadWanted(
     const int setting,
     const unsigned int cpus
@@ -55,16 +59,24 @@ namespace scfa::gal::d3d12
     CommandRecorder& operator=(const CommandRecorder&) = delete;
     ~CommandRecorder();
 
-    /** Takes the list (closed or recording), the queue it is executed on and the fence its submissions signal. */
+    /**
+     * Takes the list (closed or recording), the queue it is executed on and the fence its submissions signal.
+     */
     void Initialize(ID3D12GraphicsCommandList* list, ID3D12CommandQueue* queue, ID3D12Fence* fence);
-    /** The list's newer interfaces, when the device has them: WriteBufferImmediate and the ray builds need them. */
+    /**
+     * The list's newer interfaces, when the device has them: WriteBufferImmediate and the ray builds need them.
+     */
     void SetList2(ID3D12GraphicsCommandList2* list2) noexcept;
     void SetList4(ID3D12GraphicsCommandList4* list4) noexcept;
     void SetList5(ID3D12GraphicsCommandList5* list5) noexcept;
-    /** Replays what is left, stops the draw thread and lets go of the list. */
+    /**
+     * Replays what is left, stops the draw thread and lets go of the list.
+     */
     void Shutdown() noexcept;
 
-    /** Switches between the two modes; replays everything recorded first. */
+    /**
+     * Switches between the two modes; replays everything recorded first.
+     */
     void SetThreaded(bool threaded);
     [[nodiscard]] bool Threaded() const noexcept
     {
@@ -77,14 +89,22 @@ namespace scfa::gal::d3d12
      */
     void SetFiltering(bool filtering) noexcept;
 
-    /** Hands the records written so far to the draw thread. */
+    /**
+     * Hands the records written so far to the draw thread.
+     */
     void Publish();
-    /** Returns once the draw thread has replayed every record (at once in direct mode). */
+    /**
+     * Returns once the draw thread has replayed every record (at once in direct mode).
+     */
     void Drain();
-    /** The first failure the draw thread met since the last call (S_OK when none). */
+    /**
+     * The first failure the draw thread met since the last call (S_OK when none).
+     */
     [[nodiscard]] HRESULT TakeError() noexcept;
 
-    /** SCFA_D3D12_LIST_TIME: what the calls cost, for the device's log. */
+    /**
+     * SCFA_D3D12_LIST_TIME: what the calls cost, for the device's log.
+     */
     struct Timing
     {
       std::uint64_t calls = 0U;
@@ -97,16 +117,22 @@ namespace scfa::gal::d3d12
       return mTimed;
     }
     [[nodiscard]] Timing TakeTiming();
-    /** How many kinds of call the stream knows (SCFA_D3D12_LIST_TIME counts each while the draw thread replays). */
+    /**
+     * How many kinds of call the stream knows (SCFA_D3D12_LIST_TIME counts each while the draw thread replays).
+     */
     static constexpr std::size_t kOpCount = 40U;
-    /** Takes the replayed calls of each kind since the last take; `OpName` names an index. */
+    /**
+     * Takes the replayed calls of each kind since the last take; `OpName` names an index.
+     */
     void TakeOpCalls(std::array<std::uint32_t, kOpCount>& calls);
     [[nodiscard]] static const char* OpName(std::size_t index) noexcept;
 
     // ---- submission ---------------------------------------------------------
     HRESULT Close();
     HRESULT Reset(ID3D12CommandAllocator* allocator, ID3D12PipelineState* state);
-    /** Executes the closed list on the queue. */
+    /**
+     * Executes the closed list on the queue.
+     */
     void Execute();
     /**
      * Runs `function` behind everything executed so far, on the thread the queue's calls are made from. `executed` is
@@ -114,7 +140,9 @@ namespace scfa::gal::d3d12
      */
     using QueueCall = void (*)(void* context, bool executed) noexcept;
     void Call(QueueCall function, void* context);
-    /** Signals the fence with `serial` after everything executed so far: at once after a Drain, else in the stream. */
+    /**
+     * Signals the fence with `serial` after everything executed so far: at once after a Drain, else in the stream.
+     */
     HRESULT Signal(std::uint64_t serial);
 
     // ---- the list's calls ---------------------------------------------------
@@ -152,7 +180,9 @@ namespace scfa::gal::d3d12
     );
     void RSSetViewports(UINT count, const D3D12_VIEWPORT* viewports);
     void RSSetScissorRects(UINT count, const D3D12_RECT* rects);
-    /** The tiles' rates from `image`, or every pixel shaded with null; `pairs`: 2x2 at most. Needs SetList5. */
+    /**
+     * The tiles' rates from `image`, or every pixel shaded with null; `pairs`: 2x2 at most. Needs SetList5.
+     */
     void RSSetShadingRateImage(ID3D12Resource* image, bool pairs);
     void SetPipelineState(ID3D12PipelineState* state);
     void SetGraphicsRootConstantBufferView(UINT index, D3D12_GPU_VIRTUAL_ADDRESS address);
@@ -214,11 +244,17 @@ namespace scfa::gal::d3d12
       std::size_t used = 0U;
     };
 
-    /** Room for one record of `payloadBytes` in the block being written; returns its payload. */
+    /**
+     * Room for one record of `payloadBytes` in the block being written; returns its payload.
+     */
     [[nodiscard]] std::uint8_t* Append(std::uint32_t op, std::size_t payloadBytes);
-    /** After a record is complete: publishes the block once it holds enough. */
+    /**
+     * After a record is complete: publishes the block once it holds enough.
+     */
     void Written();
-    /** Whether every record is written, handed over and replayed. */
+    /**
+     * Whether every record is written, handed over and replayed.
+     */
     [[nodiscard]] bool Replayed();
     void StartThread();
     void StopThread() noexcept;

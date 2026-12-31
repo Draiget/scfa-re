@@ -24,8 +24,10 @@ namespace lua::object_links
   inline constexpr bool kSigns = sizeof(void*) == 8u;
   inline constexpr std::uintptr_t kSign = kSigns ? 1u : 0u;
 
-  /// Takes a signed `object` off its list and tells the next collection what it named (LuaGcUpdate.inl). The sim's
-  /// thread. A call of its own, as nearly every LuaObject goes in the step it came in, unsigned.
+  /**
+   * Takes a signed `object` off its list and tells the next collection what it named (LuaGcUpdate.inl). The sim's
+   * thread. A call of its own, as nearly every LuaObject goes in the step it came in, unsigned.
+   */
   void UnlinkSigned(LuaObject& object) noexcept;
 
   [[nodiscard]] inline bool IsSigned(
@@ -42,7 +44,9 @@ namespace lua::object_links
     object.m_prev = reinterpret_cast<LuaObject**>(reinterpret_cast<std::uintptr_t>(object.m_prev) | kSign);
   }
 
-  /// The link that points at `object`.
+  /**
+   * The link that points at `object`.
+   */
   [[nodiscard]] inline LuaObject** BackLink(
     const LuaObject& object
   ) noexcept
@@ -50,7 +54,9 @@ namespace lua::object_links
     return reinterpret_cast<LuaObject**>(reinterpret_cast<std::uintptr_t>(object.m_prev) & ~kSign);
   }
 
-  /// Puts `object`, unsigned, in front of the list that begins at `*first`, whose first one has no sign.
+  /**
+   * Puts `object`, unsigned, in front of the list that begins at `*first`, whose first one has no sign.
+   */
   inline void LinkInFront(
     LuaObject& object,
     LuaObject** const first
@@ -64,7 +70,9 @@ namespace lua::object_links
     object.m_prev = first;
   }
 
-  /// Takes `object` off its list. Its links and value stay as they are.
+  /**
+   * Takes `object` off its list. Its links and value stay as they are.
+   */
   inline void Unlink(
     LuaObject& object
   ) noexcept
@@ -79,7 +87,9 @@ namespace lua::object_links
     next->m_prev = link;
   }
 
-  /// Comes before every store into the value of a linked LuaObject. No collection may run between the two.
+  /**
+   * Comes before every store into the value of a linked LuaObject. No collection may run between the two.
+   */
   inline void BeforeNewValue(
     LuaObject& object
   ) noexcept

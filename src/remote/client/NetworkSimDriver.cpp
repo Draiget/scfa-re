@@ -78,7 +78,9 @@ namespace scfa::remote::client
 {
   namespace
   {
-    /** One line of the network stats panel (ren_ShowNetworkStats in a server game), formatted, in `color` (ARGB). */
+    /**
+     * One line of the network stats panel (ren_ShowNetworkStats in a server game), formatted, in `color` (ARGB).
+     */
     [[gnu::format(printf, 3, 4)]] void AddStatsLine(
       std::vector<moho::SNetworkStatsLine>& lines,
       const std::uint32_t color,
@@ -255,7 +257,9 @@ namespace scfa::remote::client
       out.orient_.z = transform.qz;
     }
 
-    /** The client's real data of a live entity, as the session was last given it. */
+    /**
+     * The client's real data of a live entity, as the session was last given it.
+     */
     [[nodiscard]] CBeatSynthesizer::Lookup HeldLookup(
       const CSyncRebuilder& rebuilder
     )
@@ -271,7 +275,9 @@ namespace scfa::remote::client
       };
     }
 
-    /** Issue #529: whether a held entity is an air unit (its blueprint's motion type), for the made-up beats' stats. */
+    /**
+     * Issue #529: whether a held entity is an air unit (its blueprint's motion type), for the made-up beats' stats.
+     */
     [[nodiscard]] std::function<bool(std::uint32_t)> AirLookup(
       const CSyncRebuilder& rebuilder
     )
@@ -285,7 +291,9 @@ namespace scfa::remote::client
       };
     }
 
-    /** A packet's entity updates as transforms, in its order. */
+    /**
+     * A packet's entity updates as transforms, in its order.
+     */
     [[nodiscard]] std::vector<SSynthUpdate> UpdatesOf(
       const moho::SSyncData& packet
     )
@@ -302,7 +310,9 @@ namespace scfa::remote::client
       return out;
     }
 
-    /** The bytes `LuaObject::ToByteStream` writes for an empty table: a beat whose Lua lane carries nothing. */
+    /**
+     * The bytes `LuaObject::ToByteStream` writes for an empty table: a beat whose Lua lane carries nothing.
+     */
     [[nodiscard]] std::vector<std::uint8_t> EmptyTableBytes(
       LuaPlus::LuaState& state
     )
@@ -322,7 +332,9 @@ namespace scfa::remote::client
                                  : std::vector<std::uint8_t>{};
     }
 
-    /** Whether two poses hold the same bones, each in the same place on its skeleton. */
+    /**
+     * Whether two poses hold the same bones, each in the same place on its skeleton.
+     */
     [[nodiscard]] bool SameBones(
       const moho::CAniPose& a,
       const moho::CAniPose& b
@@ -337,7 +349,9 @@ namespace scfa::remote::client
       return same;
     }
 
-    /** The map the active session shows; null without one. */
+    /**
+     * The map the active session shows; null without one.
+     */
     [[nodiscard]] moho::STIMap* SessionMap() noexcept
     {
       moho::CWldSession* const session = moho::WLD_GetActiveSession();
@@ -375,7 +389,9 @@ namespace scfa::remote::client
     SAnimBinding binding;
   };
 
-  /** docs/servers/CLIENT_SERVER.md "Own units on the client": each led unit's data as the session was last given it. */
+  /**
+   * docs/servers/CLIENT_SERVER.md "Own units on the client": each led unit's data as the session was last given it.
+   */
   struct CNetworkSimDriver::SOwnDelivered
   {
     // Issue #793: the unit ids the session holds, from the beats handed to it. The predictor knows ids from the

@@ -238,7 +238,9 @@ namespace moho
       {"sim_FixBalance", "BalanceFixes", kFafGameVersionUnreleased, &sim_FixBalance},
     }};
 
-    /// What a game's fixes follow when its launch doesn't name them.
+    /**
+     * What a game's fixes follow when its launch doesn't name them.
+     */
     struct SSimFixInputs
     {
       int gameVersion = 0;
@@ -249,7 +251,9 @@ namespace moho
       bool recorded = false; ///< the launch records its fixes (`kFafGameVersionRecordedGames` fixes are on)
     };
 
-    /// `fixes` with the `sim_Fix*` switches applied; `forced` lists the switches that are set.
+    /**
+     * `fixes` with the `sim_Fix*` switches applied; `forced` lists the switches that are set.
+     */
     std::uint32_t ApplySimFixSwitches(
       std::uint32_t fixes,
       std::string& forced
@@ -271,7 +275,9 @@ namespace moho
       return fixes;
     }
 
-    /// The fixes `inputs` turn on, before the switches.
+    /**
+     * The fixes `inputs` turn on, before the switches.
+     */
     std::uint32_t SimFixesFor(
       const SSimFixInputs& inputs
     )
@@ -300,7 +306,9 @@ namespace moho
       return fixes;
     }
 
-    /// A lobby option's value that means on: true, or the text "On" / "true" (any case).
+    /**
+     * A lobby option's value that means on: true, or the text "On" / "true" (any case).
+     */
     bool OptionValueOn(
       const LuaPlus::LuaObject& value
     )
@@ -416,7 +424,9 @@ namespace moho
 
   namespace
   {
-    /// `Options[key]` of a serialized `ScenarioInfo` in a Lua state of its own; nil when there is none.
+    /**
+     * `Options[key]` of a serialized `ScenarioInfo` in a Lua state of its own; nil when there is none.
+     */
     template <typename Check>
     bool LaunchOptionMatches(
       const std::string_view scenarioInfoText,
@@ -449,7 +459,9 @@ namespace moho
 
   namespace
   {
-    /// The income bonuses a launch names; an entry that isn't a player name with at least 1 percent is left out.
+    /**
+     * The income bonuses a launch names; an entry that isn't a player name with at least 1 percent is left out.
+     */
     std::vector<SScfaResourceBonus> LaunchResourceBonuses(
       const std::string_view scenarioInfoText
     )
@@ -562,13 +574,17 @@ namespace moho
 
   namespace
   {
-    /// The game version a new game this client starts runs as (`SCFA_BeginSession` for a session that isn't a replay).
+    /**
+     * The game version a new game this client starts runs as (`SCFA_BeginSession` for a session that isn't a replay).
+     */
     int NewGameVersion()
     {
       return sim_FafGameVersion != 0 ? sim_FafGameVersion : SCFA_GetGameDataVersion();
     }
 
-    /// `Options[kScfaSimFixesOption]` of a serialized `ScenarioInfo`, when it is a text.
+    /**
+     * `Options[kScfaSimFixesOption]` of a serialized `ScenarioInfo`, when it is a text.
+     */
     bool LaunchSimFixesText(
       const std::string_view scenarioInfoText,
       std::string& text

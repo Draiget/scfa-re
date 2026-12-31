@@ -35,7 +35,9 @@ float4 PS(float4 position : SV_Position, out uint covers : SV_Coverage) : SV_Tar
 }
 )hlsl";
 
-  /** The software device where it can shade blocks, else the first graphics card that can; null when none can. */
+  /**
+   * The software device where it can shade blocks, else the first graphics card that can; null when none can.
+   */
   [[nodiscard]] ComPtr<ID3D12Device> DeviceThatShadesInBlocks()
   {
     ComPtr<IDXGIFactory4> factory;

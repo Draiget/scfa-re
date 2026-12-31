@@ -34,19 +34,25 @@ namespace moho
   extern bool dbg_Metronome;
   extern bool wld_RunWithTheWind;
 
-  /// Lazily-bound engine-stat handles. `DoBeat` publishes how many units it
-  /// ticked; `SessionFrame` publishes how many beats the drain consumed.
+  /**
+   * Lazily-bound engine-stat handles. `DoBeat` publishes how many units it
+   * ticked; `SessionFrame` publishes how many beats the drain consumed.
+   */
   StatItem* sEngineStat_UserSync_SessionTick_NumTickers = nullptr;
   StatItem* sEngineStat_Sync_Count = nullptr;
 
-  /// Added in our engine implementation (wld_FrameClock): whether the current session has
-  /// shown a tick yet, and whether the app should start its frame-time window afresh
-  /// (`WLD_TakeFrameClockReset`). Main thread only.
+  /**
+   * Added in our engine implementation (wld_FrameClock): whether the current session has
+   * shown a tick yet, and whether the app should start its frame-time window afresh
+   * (`WLD_TakeFrameClockReset`). Main thread only.
+   */
   bool gSessionShowedTick = false;
   bool gFrameClockResetPending = false;
 
-  /// Added in our engine implementation: this client's ready message waits for the frame after
-  /// the one that built the game interface (WLD_DoPostInitializing). Main thread only.
+  /**
+   * Added in our engine implementation: this client's ready message waits for the frame after
+   * the one that built the game interface (WLD_DoPostInitializing). Main thread only.
+   */
   bool gReadyAfterFirstFrame = false;
 
   bool WLD_TakeFrameClockReset() noexcept
@@ -1121,8 +1127,10 @@ namespace moho
       return armies[static_cast<std::size_t>(index)];
     }
 
-    /// Added in our engine implementation: `wld_ParallelSync`, user-side. Apply each beat's
-    /// unit/entity updates with their per-entity copies on CUserWorkerPool.
+    /**
+     * Added in our engine implementation: `wld_ParallelSync`, user-side. Apply each beat's
+     * unit/entity updates with their per-entity copies on CUserWorkerPool.
+     */
     bool wld_ParallelSync = true;
 
     TConVar<bool> gTConVar_wld_ParallelSync(
@@ -1133,8 +1141,10 @@ namespace moho
       &wld_ParallelSync
     );
 
-    /// Added in our engine implementation: the sync apply's main-thread walks load the next records'
-    /// entities ahead. Live.
+    /**
+     * Added in our engine implementation: the sync apply's main-thread walks load the next records'
+     * entities ahead. Live.
+     */
     bool wld_SyncPrefetch = true;
 
     TConVar<bool> gTConVar_wld_SyncPrefetch(
@@ -1145,8 +1155,10 @@ namespace moho
       &wld_SyncPrefetch
     );
 
-    /// Added in our engine implementation: units' beat ticks load the next units'
-    /// fields ahead. Live.
+    /**
+     * Added in our engine implementation: units' beat ticks load the next units'
+     * fields ahead. Live.
+     */
     bool wld_TickPrefetch = true;
 
     TConVar<bool> gTConVar_wld_TickPrefetch(
@@ -1156,8 +1168,10 @@ namespace moho
       &wld_TickPrefetch
     );
 
-    /// Added in our engine implementation: what prepares the parallel part of `wld_ParallelSync` runs on
-    /// the workers too. Live.
+    /**
+     * Added in our engine implementation: what prepares the parallel part of `wld_ParallelSync` runs on
+     * the workers too. Live.
+     */
     bool wld_ParallelSyncPrep = true;
 
     TConVar<bool> gTConVar_wld_ParallelSyncPrep(
@@ -1179,8 +1193,10 @@ namespace moho
       return wld_ParallelSync && count >= kParallelSyncMinUpdates && CUserWorkerPool::ConfiguredWorkerCount() != 0u;
     }
 
-    /// Added in our engine implementation (`wld_ParallelSyncPrep`): whether `targets` holds a null or
-    /// the same entity twice.
+    /**
+     * Added in our engine implementation (`wld_ParallelSyncPrep`): whether `targets` holds a null or
+     * the same entity twice.
+     */
     [[nodiscard]] bool HasNullOrRepeat(
       const std::vector<UserEntity*>& targets
     )
@@ -1234,7 +1250,9 @@ namespace moho
         std::adjacent_find(sorted.begin(), sorted.end()) == sorted.end();
     }
 
-    /** Added in our engine implementation (`wld_ParallelSync`): one packet loop applied in segments. */
+    /**
+     * Added in our engine implementation (`wld_ParallelSync`): one packet loop applied in segments.
+     */
     template <class IsBarrier, class IsLocal, class ApplyLocal, class Finish, class ApplyWhole, class Ahead>
     void ApplyPacketInSegments(
       const std::size_t count,
@@ -1307,8 +1325,10 @@ namespace moho
       }
     }
 
-    /// Added in our engine implementation (`wld_ParallelSync`): `DoBeat`'s unit-update loop. False:
-    /// run the serial loop.
+    /**
+     * Added in our engine implementation (`wld_ParallelSync`): `DoBeat`'s unit-update loop. False:
+     * run the serial loop.
+     */
     [[nodiscard]] bool ApplyUnitUpdatesParallel(
       CWldSession& session,
       const fa::vector<SUnitVariableUpdateEntry>& updates
@@ -1350,8 +1370,10 @@ namespace moho
       return true;
     }
 
-    /// Added in our engine implementation (`wld_ParallelSync`): `DoBeat`'s entity-update loop. False:
-    /// run the serial loop.
+    /**
+     * Added in our engine implementation (`wld_ParallelSync`): `DoBeat`'s entity-update loop. False:
+     * run the serial loop.
+     */
     [[nodiscard]] bool ApplyEntityUpdatesParallel(
       CWldSession& session,
       const fa::vector<SEntityVariableUpdateEntry>& updates
@@ -1388,8 +1410,10 @@ namespace moho
       return true;
     }
 
-    /// Added in our engine implementation (issue #793): an update for an id the session does not hold (or holds as
-    /// another kind) is skipped. A game server's view sent one; the first few are logged with what the id was.
+    /**
+     * Added in our engine implementation (issue #793): an update for an id the session does not hold (or holds as
+     * another kind) is skipped. A game server's view sent one; the first few are logged with what the id was.
+     */
     void NoteUnknownUpdate(
       const CWldSession& session,
       const char* const kind,

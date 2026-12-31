@@ -109,7 +109,9 @@ namespace moho::math
       ComputeVertices(vertex);
     }
 
-    /** The axis-aligned bounds: Center -+ (|Axis[0]| * E0 + |Axis[1]| * E1 + |Axis[2]| * E2) per lane. */
+    /**
+     * The axis-aligned bounds: Center -+ (|Axis[0]| * E0 + |Axis[1]| * E1 + |Axis[2]| * E2) per lane.
+     */
     void ComputeAABB(
       Vector3<Real>& outMin,
       Vector3<Real>& outMax
@@ -137,7 +139,9 @@ namespace moho::math
       }
     }
 
-    /** Within the box, faces included: |Axis[i] . (point - Center)| <= Extent[i] on every axis. */
+    /**
+     * Within the box, faces included: |Axis[i] . (point - Center)| <= Extent[i] on every axis.
+     */
     [[nodiscard]] bool ContainsPoint(
       const Vector3<Real>& point
     ) const noexcept

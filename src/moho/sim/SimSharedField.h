@@ -11,7 +11,9 @@
 
 namespace moho
 {
-  /** Added in our engine implementation: a field the sim thread writes while a sim worker may read it. */
+  /**
+   * Added in our engine implementation: a field the sim thread writes while a sim worker may read it.
+   */
   template <class T>
   [[nodiscard]] inline T SIM_SharedRead(
     const T& field

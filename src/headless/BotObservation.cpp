@@ -198,7 +198,9 @@ namespace scfa::headless
     }
   } // namespace
 
-  /** A command as JSON, the beat it runs in, and the entity it points at (0: none). */
+  /**
+   * A command as JSON, the beat it runs in, and the entity it points at (0: none).
+   */
   struct SBotCommand
   {
     int beat = 0;
@@ -222,7 +224,9 @@ namespace scfa::headless
       , mSources(std::move(sources))
     {}
 
-    /** Hands over the commands of beats up to `beat`, oldest first. */
+    /**
+     * Hands over the commands of beats up to `beat`, oldest first.
+     */
     void Take(
       const int beat,
       std::vector<SBotCommand>& out

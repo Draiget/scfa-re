@@ -102,7 +102,9 @@ namespace
     );
   }
 
-  /** A bad network between this player and the server. Latency is each way. */
+  /**
+   * A bad network between this player and the server. Latency is each way.
+   */
   class CImpairedPath
   {
   public:
@@ -400,7 +402,9 @@ namespace
     double speedLimitAt = -1.0;
   };
 
-  /** FAF chat.lua's message, `{Chat = true, to = 'all', text = ...}`, as `SessionSendChatMessage` writes it. */
+  /**
+   * FAF chat.lua's message, `{Chat = true, to = 'all', text = ...}`, as `SessionSendChatMessage` writes it.
+   */
   [[nodiscard]] std::vector<std::uint8_t> ChatLine(
     const std::string& text
   )
@@ -417,7 +421,9 @@ namespace
     return std::vector<std::uint8_t>(bytes, bytes + stream.BytesWritten());
   }
 
-  /** Plan WP11.4: the server's rosters and the chat it relayed. */
+  /**
+   * Plan WP11.4: the server's rosters and the chat it relayed.
+   */
   struct SRosterSeen
   {
     std::uint64_t messages = 0;
@@ -814,7 +820,9 @@ namespace
     return out;
   }
 
-  /** `SimCallback({Func = 'SelfDestruct', Args = {}}, units)`: FAF kills the units at once, wrecks left. */
+  /**
+   * `SimCallback({Func = 'SelfDestruct', Args = {}}, units)`: FAF kills the units at once, wrecks left.
+   */
   [[nodiscard]] std::vector<std::uint8_t> SelfDestructPayload(
     const std::vector<std::uint32_t>& units
   )
@@ -938,7 +946,9 @@ namespace
     return OrderPayload(std::vector<std::uint32_t>{unit}, commandId, type, targetId, x, z);
   }
 
-  /** What the player's game would do with its views, as far as a frame goes. */
+  /**
+   * What the player's game would do with its views, as far as a frame goes.
+   */
   struct SViews
   {
     double readyNow = -1.0;                     // issue #529: when the link had the message being taken whole
@@ -1422,7 +1432,9 @@ namespace
     }
   }
 
-  /** What's being watched of an order: it reaches the unit's queue, and the unit moves. */
+  /**
+   * What's being watched of an order: it reaches the unit's queue, and the unit moves.
+   */
   struct SOrderWatch
   {
     std::uint32_t unit = 0;
@@ -1521,7 +1533,9 @@ namespace
     return "?";
   }
 
-  /** Plan WP2.2, WP2.13: what the probe saw of the lobby. */
+  /**
+   * Plan WP2.2, WP2.13: what the probe saw of the lobby.
+   */
   struct SLobbySeen
   {
     std::uint64_t messages = 0;
@@ -1536,7 +1550,9 @@ namespace
     bool rejected = false;
   };
 
-  /** One `Lobby` frame from the server: varint sender (0: the server's signal), then the message; printed and noted. */
+  /**
+   * One `Lobby` frame from the server: varint sender (0: the server's signal), then the message; printed and noted.
+   */
   void TakeLobby(
     const int uid,
     const double elapsed,
@@ -1720,7 +1736,9 @@ namespace
     }
   }
 
-  /** Each scheduled action once, when its time has come. */
+  /**
+   * Each scheduled action once, when its time has come.
+   */
   [[nodiscard]] bool Due(
     double& at,
     const double elapsed

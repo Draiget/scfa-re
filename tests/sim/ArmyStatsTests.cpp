@@ -14,7 +14,9 @@
 
 namespace
 {
-  /** The sum of three blueprints' damage, whose places in memory are in the order of `ordinals` or against it. */
+  /**
+   * The sum of three blueprints' damage, whose places in memory are in the order of `ordinals` or against it.
+   */
   float SumOf(
     const std::array<int, 3>& ordinals
   )

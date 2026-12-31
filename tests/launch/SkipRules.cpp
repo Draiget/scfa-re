@@ -11,7 +11,8 @@ using namespace rules;
 
 namespace
 {
-  /** Each GTEST_SKIP that stands directly behind an `#if` with a system or a sanitizer, without an issue or a reason.
+  /**
+   * Each GTEST_SKIP that stands directly behind an `#if` with a system or a sanitizer, without an issue or a reason.
    */
   Breaches SkipsWithoutAReason(
     const Texts& texts
@@ -107,7 +108,9 @@ namespace
 
   constexpr auto kRaces = "cmake/launch/commands/test/races.cmake";
 
-  /** The tests that `scfa test races` leaves out by name, without a word on them in the comment above the list. */
+  /**
+   * The tests that `scfa test races` leaves out by name, without a word on them in the comment above the list.
+   */
   Breaches LeftOutOfTheRacesUnsaid(
     const Texts& texts
   )

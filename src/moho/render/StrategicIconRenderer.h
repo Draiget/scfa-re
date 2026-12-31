@@ -41,15 +41,21 @@ namespace moho
   class CD3DBatchTexture;
   class CD3DPrimBatcher;
 
-  /// `ren_GpuIcons`: draw strategic icons through StrategicIconRenderer when the backend can.
+  /**
+   * `ren_GpuIcons`: draw strategic icons through StrategicIconRenderer when the backend can.
+   */
   extern int ren_GpuIcons;
-  /// `ren_GpuIconClassify`: also classify them on the GPU (with `ren_GpuIcons` and `ui_IconRecords`).
+  /**
+   * `ren_GpuIconClassify`: also classify them on the GPU (with `ren_GpuIcons` and `ui_IconRecords`).
+   */
   extern int ren_GpuIconClassify;
 
   struct StrategicIconSourceRecord;
   struct StrategicIconClassifyConstants;
 
-  /** One icon as the GPU reads it (`IconInstance` in StrategicIconShader.h). */
+  /**
+   * One icon as the GPU reads it (`IconInstance` in StrategicIconShader.h).
+   */
   struct StrategicIconInstance
   {
     std::uint32_t mPosition = 0U; ///< x low 16 bits, y high 16 bits, signed whole pixels
@@ -70,7 +76,9 @@ namespace moho
   public:
     [[nodiscard]] static StrategicIconRenderer& Get();
 
-    /** `ren_GpuIcons` is on and the active backend can draw this path (creates it on first use). */
+    /**
+     * `ren_GpuIcons` is on and the active backend can draw this path (creates it on first use).
+     */
     [[nodiscard]] bool IsActive();
 
     /**
@@ -79,7 +87,9 @@ namespace moho
      */
     [[nodiscard]] std::uint16_t FindSlot(const CD3DBatchTexture* texture) const noexcept;
 
-    /** Main thread: the slot of `texture`, registering it on first use. */
+    /**
+     * Main thread: the slot of `texture`, registering it on first use.
+     */
     [[nodiscard]] std::uint16_t AddSlot(const std::shared_ptr<CD3DBatchTexture>& texture);
 
     /**
@@ -124,7 +134,9 @@ namespace moho
       float mUnused[2] = {};
     };
 
-    /** The GPU copy of one view's records, kept between frames. */
+    /**
+     * The GPU copy of one view's records, kept between frames.
+     */
     struct ViewStream
     {
       const void* mViewKey = nullptr;
@@ -139,12 +151,18 @@ namespace moho
 
     bool CreateResources();
     bool CreateClassifyResources();
-    /** The classification work buffers, grown to hold `count` sources. */
+    /**
+     * The classification work buffers, grown to hold `count` sources.
+     */
     bool EnsureClassifyCapacity(std::uint32_t count);
-    /** Re-reads every slot's atlas rectangle; false when the atlas cannot hold them. */
+    /**
+     * Re-reads every slot's atlas rectangle; false when the atlas cannot hold them.
+     */
     bool RefreshAtlasSlots(CD3DPrimBatcher& batcher);
     void UploadSlots();
-    /** Everything both draws need first: the atlas slots, the batcher flushed, the atlas texture. */
+    /**
+     * Everything both draws need first: the atlas slots, the batcher flushed, the atlas texture.
+     */
     [[nodiscard]] scfa::gal::Texture* PrepareDraw(CD3DPrimBatcher& batcher);
     ViewStream& StreamFor(const void* viewKey);
 

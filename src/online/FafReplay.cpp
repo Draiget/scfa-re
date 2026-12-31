@@ -16,7 +16,9 @@ namespace scfa::online
 {
   namespace
   {
-    /** No replay stream is anywhere near this; a larger one is a damaged or hostile file. */
+    /**
+     * No replay stream is anywhere near this; a larger one is a damaged or hostile file.
+     */
     constexpr std::size_t kMaxStream = 512u * 1024u * 1024u;
 
     std::expected<std::string, std::string> Unzstd(

@@ -151,7 +151,9 @@ namespace
     std::filesystem::path init;
   };
 
-  /** The replays SCFA_REPLAY_IDS names, with their init files; empty without SCFA_REPLAY_DATA. */
+  /**
+   * The replays SCFA_REPLAY_IDS names, with their init files; empty without SCFA_REPLAY_DATA.
+   */
   std::vector<SReplay> Replays()
   {
     std::vector<SReplay> replays;
@@ -195,7 +197,9 @@ namespace
     return run;
   }
 
-  /** Every recorded checksum matched, nothing crashed, and the playback reached the game-over beat. */
+  /**
+   * Every recorded checksum matched, nothing crashed, and the playback reached the game-over beat.
+   */
   void ExpectMatchedToTheEnd(
     const SRun& run
   )
@@ -500,7 +504,9 @@ TEST(
 
 namespace
 {
-  /** The first replay played once with one server check; its summary must hold every `expected` text. */
+  /**
+   * The first replay played once with one server check; its summary must hold every `expected` text.
+   */
   void ExpectServerCheck(
     const std::string& tag,
     const std::string& arguments,

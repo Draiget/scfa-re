@@ -160,7 +160,9 @@ namespace scfa::editor
     constexpr const char* kDarkWords[] = {"dark", "dk", "black", "blk", "dim", "shadow"};
     constexpr const char* kLightWords[] = {"light", "lt", "pale", "bright", "high", "top", "white"};
 
-    /** The tokens, longest first (ties in the table's order). */
+    /**
+     * The tokens, longest first (ties in the table's order).
+     */
     const std::vector<const Token*>& SortedTokens()
     {
       static const std::vector<const Token*> sorted = [] {
@@ -176,7 +178,9 @@ namespace scfa::editor
       return sorted;
     }
 
-    /** The words of a name, lower case: a change from lower to upper case, digits and punctuation split them. */
+    /**
+     * The words of a name, lower case: a change from lower to upper case, digits and punctuation split them.
+     */
     std::vector<std::string> Words(
       const std::string_view name
     )
@@ -239,7 +243,9 @@ namespace scfa::editor
       return (x - a) / (b - a);
     }
 
-    /** 0 below a, rising to 1 at b, 1 up to c, falling to 0 at d. */
+    /**
+     * 0 below a, rising to 1 at b, 1 up to c, falling to 0 at d.
+     */
     float Band(
       const float x,
       const float a,
@@ -251,7 +257,9 @@ namespace scfa::editor
       return std::min(Ramp(x, a, b), 1.0f - Ramp(x, c, d));
     }
 
-    /** The best kind of a score table (in the enum's order on ties) and the runner-up's score. */
+    /**
+     * The best kind of a score table (in the enum's order on ties) and the runner-up's score.
+     */
     GroundKind Best(
       const std::array<float, kKinds>& scores,
       float& top,

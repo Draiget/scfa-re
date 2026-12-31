@@ -29,10 +29,14 @@ namespace moho
    */
   [[nodiscard]] std::unique_lock<std::recursive_mutex> LockColorLuaState();
 
-  /** int idx Resolves one configured player color entry by index and decodes it into packed ARGB. */
+  /**
+   * int idx Resolves one configured player color entry by index and decodes it into packed ARGB.
+   */
   std::uint32_t GetPlayerColor(int idx);
 
-  /** int idx Resolves one configured army color entry by index and decodes it into packed ARGB. */
+  /**
+   * int idx Resolves one configured army color entry by index and decodes it into packed ARGB.
+   */
   std::uint32_t GetArmyColor(int idx);
 
   /**

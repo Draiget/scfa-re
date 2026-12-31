@@ -47,7 +47,9 @@ namespace
       Retire();
     }
 
-    /// No threads in any pool: each takes its setting, and its setting is 0.
+    /**
+     * No threads in any pool: each takes its setting, and its setting is 0.
+     */
     static void Retire()
     {
       moho::sim_Workers = 0;
@@ -137,7 +139,9 @@ namespace
     EXPECT_EQ(pool.WorkerCount(), Given());
   }
 
-  /// As the replay's keyframe files do: their thread is asked for while the sim's jobs go on.
+  /**
+   * As the replay's keyframe files do: their thread is asked for while the sim's jobs go on.
+   */
   TEST_P(
     WorkerPoolStart,
     AnotherThreadTakesTheWorkersWhileJobsRun
@@ -342,8 +346,10 @@ namespace
     }));
   }
 
-  /// What a parallel phase does: every piece writes its own places only, and the caller then takes them in order.
-  /// Rounding makes the sum depend on where the pieces begin and end, and on the order they are taken in.
+  /**
+   * What a parallel phase does: every piece writes its own places only, and the caller then takes them in order.
+   * Rounding makes the sum depend on where the pieces begin and end, and on the order they are taken in.
+   */
   [[nodiscard]] std::uint32_t PhaseResult(
     moho::CSimWorkerPool& pool,
     const std::size_t count,
@@ -376,7 +382,9 @@ namespace
   class WorkerPoolCounts : public WorkerPoolStart
   {
   protected:
-    /// Both pools get their threads, each with its own limit.
+    /**
+     * Both pools get their threads, each with its own limit.
+     */
     void Begin(
       const SHelpers& helpers
     )
@@ -404,7 +412,9 @@ namespace
     }
   };
 
-  /// Asked for in full, or given only in part, in one pool or both; the two counts need not be the same.
+  /**
+   * Asked for in full, or given only in part, in one pool or both; the two counts need not be the same.
+   */
   TEST_P(
     WorkerPoolCounts,
     AnyNumberOfHelpersInEitherPoolGivesTheSerialResult
@@ -443,7 +453,9 @@ namespace
     }
   }
 
-  /// The pools end and start again within one program, as between two games, each time with other counts.
+  /**
+   * The pools end and start again within one program, as between two games, each time with other counts.
+   */
   TEST_P(
     WorkerPoolCounts,
     ThePoolsStartAgainAsOftenAsTheirSettingsChange

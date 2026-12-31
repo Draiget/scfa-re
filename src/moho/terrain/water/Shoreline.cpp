@@ -282,7 +282,9 @@ namespace moho
       &ren_ShorelineMemo
     );
 
-    /** The view the shoreline's vertices were last written for. */
+    /**
+     * The view the shoreline's vertices were last written for.
+     */
     struct ShorelineView
     {
       const Shoreline* owner = nullptr;
@@ -292,11 +294,15 @@ namespace moho
     ShorelineView sShorelineView;
     bool sShorelineGpuSheet = false;
 
-    /// Added in our engine implementation (water bodies): the last `Update`'s
-    /// vertices by water level.
+    /**
+     * Added in our engine implementation (water bodies): the last `Update`'s
+     * vertices by water level.
+     */
     struct ShorelineRuns
     {
-      /// `WaterBodiesGeneration` of the map the cells were generated for; 0 without bodies.
+      /**
+       * `WaterBodiesGeneration` of the map the cells were generated for; 0 without bodies.
+       */
       std::uint32_t generation = 0;
       std::vector<SShorelineLevelRun> runs;
     };

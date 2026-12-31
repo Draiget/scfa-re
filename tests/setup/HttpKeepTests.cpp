@@ -19,7 +19,9 @@ namespace
 {
   namespace net = scfa::online::link;
 
-  /** What the server does on each connection. */
+  /**
+   * What the server does on each connection.
+   */
   struct Habit
   {
     int answers = 1000;     ///< closes the connection after this many, without a word before
@@ -28,7 +30,9 @@ namespace
     bool deaf = false;      ///< closes the connection only when the request after the last answer is there
   };
 
-  /** Answers each request with its own path, over as many requests a connection as the client sends. */
+  /**
+   * Answers each request with its own path, over as many requests a connection as the client sends.
+   */
   class KeepingServer
   {
   public:
@@ -100,7 +104,9 @@ namespace
     std::atomic<int> connections{0};
 
   private:
-    /** The next request up to its empty line; empty when the client closed. */
+    /**
+     * The next request up to its empty line; empty when the client closed.
+     */
     [[nodiscard]] static std::string Request(
       const net::SocketHandle client
     )
@@ -116,7 +122,9 @@ namespace
       return head;
     }
 
-    /** Whether the connection stays for another request. */
+    /**
+     * Whether the connection stays for another request.
+     */
     [[nodiscard]] bool Answer(
       const net::SocketHandle client,
       const bool cut
@@ -149,7 +157,9 @@ namespace
     std::thread mThread;
   };
 
-  /** The whole answer of `url`. */
+  /**
+   * The whole answer of `url`.
+   */
   std::expected<std::string, std::string> Get(
     platform::http::Stream& stream,
     const std::string& url,

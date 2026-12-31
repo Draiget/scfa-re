@@ -24,7 +24,9 @@ namespace moho
 {
   class Sim;
 
-  /** One `Sim::FlattenMapRect` stamp: the clamped rect and the height written into it. */
+  /**
+   * One `Sim::FlattenMapRect` stamp: the clamped rect and the height written into it.
+   */
   struct SSimFlatten
   {
     std::int32_t x0;
@@ -86,21 +88,31 @@ namespace moho
     return size + (size >> 9) + 64u;
   }
 
-  /** Forgets the stamps of the previous game. */
+  /**
+   * Forgets the stamps of the previous game.
+   */
   void SIM_ResetFlattenLog();
 
-  /** Remembers one stamp for the next keyframe's header. Sim thread. */
+  /**
+   * Remembers one stamp for the next keyframe's header. Sim thread.
+   */
   void SIM_NoteFlatten(const SSimFlatten& flatten);
 
-  /** Fills `header` from the sim, between beats, on the sim's thread. */
+  /**
+   * Fills `header` from the sim, between beats, on the sim's thread.
+   */
   void SIM_CaptureKeyframeHeader(const Sim& sim, SSimKeyframeHeader& header);
 
   [[nodiscard]] bool SIM_WriteKeyframeHeader(std::FILE* file, const SSimKeyframeHeader& header);
-  /** The same bytes, for a file that is packed while it is saved. */
+  /**
+   * The same bytes, for a file that is packed while it is saved.
+   */
   [[nodiscard]] bool SIM_WriteKeyframeHeader(scfa::WriteArchiveSink& out, const SSimKeyframeHeader& header);
   [[nodiscard]] bool SIM_ReadKeyframeHeader(std::FILE* file, SSimKeyframeHeader& header);
 
-  /** The compression of the keyframes the replay viewer keeps. */
+  /**
+   * The compression of the keyframes the replay viewer keeps.
+   */
   constexpr int kSimKeyframeZstdLevel = 3;
 
   /**
@@ -115,7 +127,9 @@ namespace moho
    */
   void SIM_NoteKeyframeBlock(std::uint64_t saved, void* block);
 
-  /** While restoring: `*slot` is a cached formation pointer that held `saved` in the saved game. */
+  /**
+   * While restoring: `*slot` is a cached formation pointer that held `saved` in the saved game.
+   */
   void SIM_NoteKeyframeFormationPointer(void** slot, std::uint64_t saved);
 
   /**
@@ -124,7 +138,9 @@ namespace moho
    */
   void SIM_ResolveKeyframeFormationPointers();
 
-  /** The header of the restore in progress, or null. */
+  /**
+   * The header of the restore in progress, or null.
+   */
   [[nodiscard]] const SSimKeyframeHeader* SIM_KeyframeRestore() noexcept;
 
   /**

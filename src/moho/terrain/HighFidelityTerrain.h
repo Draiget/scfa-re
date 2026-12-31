@@ -180,7 +180,9 @@ namespace moho
      */
     void DrawTerrainSkirt() override;
 
-    /** Added in our engine implementation (ren_GroundSunOnce): the ground's triangles with `TScfaGroundSun`. */
+    /**
+     * Added in our engine implementation (ren_GroundSunOnce): the ground's triangles with `TScfaGroundSun`.
+     */
     bool DrawGroundSun(Shadow* shadowContext) override;
 
     /**

@@ -24,9 +24,13 @@ namespace scfa::server
   class CReplayLog
   {
   public:
-    /** On the writer's thread (the sim's): `size` bytes written at `nowUs`. */
+    /**
+     * On the writer's thread (the sim's): `size` bytes written at `nowUs`.
+     */
     void Append(const char* data, std::size_t size, std::uint64_t nowUs);
-    /** No more bytes will come (the replay file closed). */
+    /**
+     * No more bytes will come (the replay file closed).
+     */
     void Finish() noexcept;
 
     /**
@@ -47,8 +51,10 @@ namespace scfa::server
     bool mFinished = false;
   };
 
-  /** A replay stream that writes to `inner` (the replay file) and to `log`. Write and flush only, as `CDecoder` uses
-   * it. */
+  /**
+   * A replay stream that writes to `inner` (the replay file) and to `log`. Write and flush only, as `CDecoder` uses
+   * it.
+   */
   class CReplayTee final : public scfa::Stream
   {
   public:

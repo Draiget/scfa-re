@@ -25,7 +25,9 @@ namespace moho
     Clock::time_point asked{};
     double seconds = 0.0;
 
-    /** Ticks from the last keyframe to the next: `configured`, or more after a slow save, the 5% at normal speed. */
+    /**
+     * Ticks from the last keyframe to the next: `configured`, or more after a slow save, the 5% at normal speed.
+     */
     [[nodiscard]] std::int32_t MinimumTicks(
       const std::int32_t configured
     ) const

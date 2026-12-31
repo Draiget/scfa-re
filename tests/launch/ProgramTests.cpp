@@ -38,7 +38,9 @@ namespace
     );
   }
 
-  /** A server on this computer: the system accepts for it, and nobody ever answers. */
+  /**
+   * A server on this computer: the system accepts for it, and nobody ever answers.
+   */
   class SilentServer
   {
   public:
@@ -321,7 +323,9 @@ TEST(
 
 namespace
 {
-  /** A file of not-clean.txt, of which only the lines `changed` are formatted, and what has to come out. */
+  /**
+   * A file of not-clean.txt, of which only the lines `changed` are formatted, and what has to come out.
+   */
   struct Part
   {
     const char* name;
@@ -340,7 +344,9 @@ namespace
     "f {\n  if a {\n    g 'a,  b'; # c\n  }\n\n  if b {\n    h '\"' '['\n  }\n}\n\nk {\n  one\n}\n";
   const std::string kTwoOpen = kTwo.substr(0, kTwo.size() - 1); // its last line does not end
 
-  /** `text` as a file of Windows. */
+  /**
+   * `text` as a file of Windows.
+   */
   std::string Crlf(
     const std::string& text
   )
@@ -348,7 +354,9 @@ namespace
     return std::regex_replace(text, std::regex("\n"), "\r\n");
   }
 
-  /** `text` with `now` in the place of `was`. */
+  /**
+   * `text` with `now` in the place of `was`.
+   */
   std::string With(
     std::string text,
     const std::string& was,

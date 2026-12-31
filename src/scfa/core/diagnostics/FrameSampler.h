@@ -15,7 +15,9 @@ namespace scfa::diag
    */
   inline int dbg_FrameSampler = 0;
 
-  /** A frame starts. `seen` false: the one that ends was not on the screen (minimized) and is left out. */
+  /**
+   * A frame starts. `seen` false: the one that ends was not on the screen (minimized) and is left out.
+   */
   void FrameSamplerMark(bool seen = true);
 
   /**

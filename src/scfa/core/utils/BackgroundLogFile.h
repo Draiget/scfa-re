@@ -12,9 +12,11 @@
 // after a flush, or every 100 ms at the latest.
 namespace scfa
 {
-  /// Added in our engine implementation: write the log file on its own thread (true, the default), or in the
-  /// logging thread at every flush, as the original (false; `/logsync` at startup, console variable
-  /// `log_Background`). Read at every flush.
+  /**
+   * Added in our engine implementation: write the log file on its own thread (true, the default), or in the
+   * logging thread at every flush, as the original (false; `/logsync` at startup, console variable
+   * `log_Background`). Read at every flush.
+   */
   extern bool log_Background;
 
   /**
@@ -29,6 +31,8 @@ namespace scfa
    */
   void FlushBackgroundLog() noexcept;
 
-  /** Ends the writer thread, as the last thing of the program. A message after it is written by who logs it. */
+  /**
+   * Ends the writer thread, as the last thing of the program. A message after it is written by who logs it.
+   */
   void StopBackgroundLog();
 } // namespace scfa

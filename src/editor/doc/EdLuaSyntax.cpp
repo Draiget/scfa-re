@@ -66,7 +66,9 @@ namespace scfa::editor
       nullptr
     };
 
-    /** `[[`, `[=[`: its level, or -1. */
+    /**
+     * `[[`, `[=[`: its level, or -1.
+     */
     int LongLevel(
       const std::string& t,
       const std::size_t at

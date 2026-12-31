@@ -42,7 +42,9 @@ namespace moho
     "CameraPosition",
   };
 
-  /** The effect's text has every name the snow pass uses. */
+  /**
+   * The effect's text has every name the snow pass uses.
+   */
   [[nodiscard]] inline bool WeatherSnowFits(
     const std::string_view effect
   )
@@ -606,7 +608,9 @@ technique TWeatherSnowLean
 }
 )FX";
 
-  /** TWeatherSnowLean on tessellated ground, after kWeatherSnowTessSource. */
+  /**
+   * TWeatherSnowLean on tessellated ground, after kWeatherSnowTessSource.
+   */
   inline constexpr char kWeatherSnowLeanTessSource[] = R"FX(
 technique TWeatherSnowLeanTess
 {
@@ -623,7 +627,9 @@ technique TWeatherSnowLeanTess
 }
 )FX";
 
-  /** What the snow's tessellated twin reads from terrain_tess.fx, which goes before it in the tessellated build. */
+  /**
+   * What the snow's tessellated twin reads from terrain_tess.fx, which goes before it in the tessellated build.
+   */
   inline constexpr std::string_view kWeatherSnowTessNeeds[] = {
     "struct TERRAIN_TESS_POINT",
     "TERRAIN_TESS_POINT TerrainTessVS(",
@@ -647,7 +653,9 @@ technique TWeatherSnowLeanTess
     "Stratum3NormalTile",
   };
 
-  /** `effect` (terrain.fx with terrain_tess.fx and the snow pass on its end) has every name the twin reads. */
+  /**
+   * `effect` (terrain.fx with terrain_tess.fx and the snow pass on its end) has every name the twin reads.
+   */
   [[nodiscard]] inline bool WeatherSnowTessFits(
     const std::string_view effect
   )

@@ -145,7 +145,9 @@ namespace moho
     [[nodiscard]]
     moho::math::Vector3f GetClampedSamplePoint(std::int32_t x, std::int32_t z) const;
 
-    /** int x, int z Returns pointer to the base height-word sample at `(x,z)` without additional bounds checks. */
+    /**
+     * int x, int z Returns pointer to the base height-word sample at `(x,z)` without additional bounds checks.
+     */
     [[nodiscard]]
     std::uint16_t* GetArrayAt(std::int32_t x, std::int32_t z);
 
@@ -176,7 +178,9 @@ namespace moho
      */
     void UpdateError(CBackgroundTaskControl& loadControl, scfa::Rect2i rect);
 
-    /** float scale Scales all 16-bit terrain height samples by `scale` and clamps each result to `[0, 65535]`. */
+    /**
+     * float scale Scales all 16-bit terrain height samples by `scale` and clamps each result to `[0, 65535]`.
+     */
     void Rescale(float scale);
 
     /**
@@ -503,7 +507,9 @@ namespace moho
       return mWaterBodies ? mWaterBodies->LevelAt(x, z, sea) : sea;
     }
 
-    /// The same at height-field vertex `(x, z)`, for the occupancy checks.
+    /**
+     * The same at height-field vertex `(x, z)`, for the occupancy checks.
+     */
     [[nodiscard]] float GetWaterElevationAtVertex(
       std::int32_t x,
       std::int32_t z
@@ -513,8 +519,10 @@ namespace moho
       return mWaterBodies ? mWaterBodies->LevelOfVertex(x, z, sea) : sea;
     }
 
-    /// Added in our engine implementation: whether the map has water bodies in
-    /// this session.
+    /**
+     * Added in our engine implementation: whether the map has water bodies in
+     * this session.
+     */
     [[nodiscard]] bool HasWaterBodies() const noexcept
     {
       return mWaterBodies != nullptr;
@@ -527,8 +535,10 @@ namespace moho
     void InstallWaterBodies(const LuaPlus::LuaObject& scenarioInfo);
 
   private:
-    /// Added in our engine implementation: `SurfaceIntersection` with water
-    /// bodies (STIMap.cpp).
+    /**
+     * Added in our engine implementation: `SurfaceIntersection` with water
+     * bodies (STIMap.cpp).
+     */
     [[nodiscard]] moho::math::Vector3f
     SurfaceIntersectionWithWaterBodies(const GeomLine3& line, CColHitResult* res) const;
 
@@ -651,7 +661,9 @@ namespace moho
     SOccupationResult& dest
   );
 
-  /** Full placement check for `blueprint` at `pos` on `grid`. */
+  /**
+   * Full placement check for `blueprint` at `pos` on `grid`.
+   */
   [[nodiscard]]
   bool
   func_LocationIsFree(const RUnitBlueprint& blueprint, COGrid& grid, const SCoordsVec2& pos, SOccupationResult& dest);

@@ -34,7 +34,9 @@ namespace moho
   {
     // A view not drawn for this many draws gives its buffer back.
     constexpr std::uint64_t kStreamIdleDraws = 600U;
-    /// The projectile pass's vertex colour (`kProjectileIconColor`).
+    /**
+     * The projectile pass's vertex colour (`kProjectileIconColor`).
+     */
     constexpr std::uint32_t kIconVertexColor = 0xFFFFFFFFU;
 
     struct DrawConstants

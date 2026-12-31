@@ -90,7 +90,9 @@ namespace moho
 
 namespace
 {
-  /** A command source's Lua runs under its army's focus while the routing is on (plan WP6.2). */
+  /**
+   * A command source's Lua runs under its army's focus while the routing is on (plan WP6.2).
+   */
   struct SSyncRoutingCommand
   {
     Sim& sim;
@@ -197,8 +199,10 @@ namespace
 
 namespace moho
 {
-  /// Added in our engine implementation: switch for MD5UpdateBatch (batched checksum updates).
-  /// Live; same digests.
+  /**
+   * Added in our engine implementation: switch for MD5UpdateBatch (batched checksum updates).
+   * Live; same digests.
+   */
   bool sim_ParallelCoords = true;
   // The trace is text only: the checksum is the same with it or without it.
   bool dbg_RulesTraceAlways = false;
@@ -652,8 +656,10 @@ namespace
     return state;
   }
 
-  /// Added in our engine implementation: the state SIM_PrepareLuaState is building, and
-  /// the rules it is for.
+  /**
+   * Added in our engine implementation: the state SIM_PrepareLuaState is building, and
+   * the rules it is for.
+   */
   struct PreparedSimLuaState
   {
     std::mutex lock;

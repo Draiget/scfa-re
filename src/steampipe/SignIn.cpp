@@ -21,13 +21,19 @@ namespace scfa::steam
 {
   namespace
   {
-    /** The name the player's Steam shows for this sign-in; never the computer's own. */
+    /**
+     * The name the player's Steam shows for this sign-in; never the computer's own.
+     */
     constexpr char kDeviceName[] = "scfa-re setup";
-    /** The kind of sign-in that content servers take: a Steam client's. */
+    /**
+     * The kind of sign-in that content servers take: a Steam client's.
+     */
     constexpr std::uint64_t kSteamClient = 1;
     constexpr std::size_t kMostAnswer = 1U << 20;
 
-    /** Steam's kinds of confirmation (EAuthSessionGuardType). */
+    /**
+     * Steam's kinds of confirmation (EAuthSessionGuardType).
+     */
     enum Guard : std::uint64_t
     {
       kNone = 1,
@@ -59,7 +65,9 @@ namespace scfa::steam
       return ProtoWriter().Bytes(1, kDeviceName).Number(2, kSteamClient).Text();
     }
 
-    /** Seconds between two questions, as Steam sends them: a float's bits. */
+    /**
+     * Seconds between two questions, as Steam sends them: a float's bits.
+     */
     std::chrono::milliseconds PauseOf(
       const std::uint64_t bits
     )

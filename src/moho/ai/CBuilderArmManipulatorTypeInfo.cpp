@@ -43,7 +43,9 @@ namespace
     return scfa::CachedLookup<moho::IAniManipulator>(moho::IAniManipulator::sType);
   }
 
-  /** Builds one reflected reference for `moho::CBuilderArmManipulator`. */
+  /**
+   * Builds one reflected reference for `moho::CBuilderArmManipulator`.
+   */
   [[nodiscard]] scfa::RRef MakeBuilderArmManipulatorRef(
     moho::CBuilderArmManipulator* const object
   )

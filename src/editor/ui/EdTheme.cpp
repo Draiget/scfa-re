@@ -110,7 +110,9 @@ Theme = {
       return lower >= 'a' && lower <= 'f' ? lower - 'a' + 10 : -1;
     }
 
-    /** A colour as the file gives it: a string or a table of numbers. */
+    /**
+     * A colour as the file gives it: a string or a table of numbers.
+     */
     [[nodiscard]] bool ColorOf(
       const LuaPlus::LuaObject& value,
       float rgba[4]

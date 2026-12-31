@@ -229,7 +229,9 @@ namespace
     return mismatch.left == mutableSnapshot.end();
   }
 
-  /** Publishes `snapshot` into the global build queue, with `this` folded to `sCurrentBuildQueue`. */
+  /**
+   * Publishes `snapshot` into the global build queue, with `this` folded to `sCurrentBuildQueue`.
+   */
   moho::FactoryQueueDisplaySnapshot& AssignCurrentBuildQueueFromSnapshot(
     const moho::FactoryQueueDisplaySnapshot& snapshot
   )

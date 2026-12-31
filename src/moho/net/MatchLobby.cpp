@@ -144,7 +144,9 @@ namespace
     return separators;
   }
 
-  /** Splits global `lob_IgnoreNames` CSV text into ignore-name tokens used by `CMatchLobby::ConnectToPeer`. */
+  /**
+   * Splits global `lob_IgnoreNames` CSV text into ignore-name tokens used by `CMatchLobby::ConnectToPeer`.
+   */
   [[nodiscard]] fa::vector<fa::string> BuildLobbyIgnoreNameList(
     const fa::set<char>& separatorsParam
   )
@@ -935,7 +937,9 @@ void CMatchLobby::OnPeerFeatures(
 
 namespace
 {
-  /// How long a player has to announce, after their link, before a flow-field lobby treats them as without it.
+  /**
+   * How long a player has to announce, after their link, before a flow-field lobby treats them as without it.
+   */
   constexpr std::chrono::seconds kFlowFieldAnnounceWait{6};
 
   [[nodiscard]] std::string FlowFieldMismatchText(
@@ -2951,7 +2955,9 @@ LuaPlus::LuaObject CMatchLobby::GetPeers(
 
 namespace
 {
-  /** `BuildLaunchInfo`'s participants: the lobby's peers, through its own bookkeeping. */
+  /**
+   * `BuildLaunchInfo`'s participants: the lobby's peers, through its own bookkeeping.
+   */
   class CMatchLobbyLaunchParticipants final : public moho::ILaunchParticipants
   {
   public:
@@ -2971,7 +2977,9 @@ namespace
       mAssigning = true;
     }
 
-    /** Whether a throw came from the part that hands out client indices and sources. */
+    /**
+     * Whether a throw came from the part that hands out client indices and sources.
+     */
     [[nodiscard]] bool Assigning() const noexcept
     {
       return mAssigning;

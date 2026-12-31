@@ -143,7 +143,9 @@ namespace moho
     int gStartWidth = 0;       // the window it began in
     int gStartHeight = 0;
 
-    /** The card and its API, the window's size and the frame rate, by which a start is told from another one. */
+    /**
+     * The card and its API, the window's size and the frame rate, by which a start is told from another one.
+     */
     [[nodiscard]] std::string StartPicture(
       const int windowWidth,
       const int windowHeight,
@@ -160,7 +162,9 @@ namespace moho
       return std::string(info.adapter.c_str()) + ", " + info.api.c_str() + text;
     }
 
-    /** Adaptive starts anew: at what the last game's start came to where that is known, else at the ceiling. */
+    /**
+     * Adaptive starts anew: at what the last game's start came to where that is known, else at the ceiling.
+     */
     void Restart(
       const int tick,
       const int windowWidth,
@@ -189,7 +193,8 @@ namespace moho
       }
     }
 
-    /** The start has come to rest: the next save of the preferences writes the share for the next one, 0 the ceiling.
+    /**
+     * The start has come to rest: the next save of the preferences writes the share for the next one, 0 the ceiling.
      */
     void KeepStart(
       const float share

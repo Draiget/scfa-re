@@ -48,7 +48,9 @@ namespace scfa::probe
 {
   namespace
   {
-    /** The engine's common services, as the server starts them (its `CServerApp`). */
+    /**
+     * The engine's common services, as the server starts them (its `CServerApp`).
+     */
     class CProbeApp final : public moho::IWinApp
     {
     public:

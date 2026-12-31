@@ -218,7 +218,9 @@ namespace scfa
        * `CursorD3D10` lane.
        */
       void InitCursor() override;
-      /** bool Delegates native cursor show/hide loop control to the retained `CursorD3D10` lane. */
+      /**
+       * bool Delegates native cursor show/hide loop control to the retained `CursorD3D10` lane.
+       */
       int ShowCursor(bool show) override;
       /**
        * Binds one native viewport using caller-provided D3D10 viewport payload.

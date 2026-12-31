@@ -78,7 +78,9 @@ namespace
   constexpr std::uint32_t kSeatOneSource = 1u;
   constexpr std::uint32_t kSeatTwoSource = 2u;
 
-  /** What the sim would get, in order: each op's type, and the source for `SetCommandSource`. */
+  /**
+   * What the sim would get, in order: each op's type, and the source for `SetCommandSource`.
+   */
   class CMergedStream final : public moho::IMessageReceiver
   {
   public:
@@ -118,7 +120,9 @@ namespace
       return count;
     }
 
-    /** The source named last before the first `op`; -1: none. */
+    /**
+     * The source named last before the first `op`; -1: none.
+     */
     [[nodiscard]] int SourceOf(
       const ECmdStreamOp op
     ) const
@@ -138,7 +142,9 @@ namespace
     std::vector<char> mLastOrder; // as the sim gets it, its header too
   };
 
-  /** A manager as the server makes one: its own client, then two seats. */
+  /**
+   * A manager as the server makes one: its own client, then two seats.
+   */
   struct SGame
   {
     explicit SGame(
@@ -353,7 +359,9 @@ namespace
     }
   }
 
-  /** A whole stream message, as a player sends one. */
+  /**
+   * A whole stream message, as a player sends one.
+   */
   [[nodiscard]] std::vector<std::uint8_t> Command(
     const ECmdStreamOp op,
     const std::vector<std::uint8_t>& payload = {}
@@ -370,7 +378,9 @@ namespace
   // Where an order's target id lies: header, one unit in the set, command ids, type, index, target's kind.
   constexpr std::size_t kOrderTargetAt = 3u + 8u + 8u + 1u + 4u + 1u;
 
-  /** An attack order: `unit` on the entity `target`, with command id `commandId`. */
+  /**
+   * An attack order: `unit` on the entity `target`, with command id `commandId`.
+   */
   [[nodiscard]] std::vector<std::uint8_t> AttackOrder(
     const std::uint32_t unit,
     const std::uint32_t commandId,
@@ -608,7 +618,9 @@ namespace
       peer.AppendFromServer(message);
     }
 
-    /** The source each `op` reached the sim under, in order. */
+    /**
+     * The source each `op` reached the sim under, in order.
+     */
     [[nodiscard]] std::vector<int> SourcesOf(
       const ECmdStreamOp op
     ) const
@@ -778,7 +790,9 @@ namespace
       return *manager->mClients[static_cast<std::size_t>(kKeptSeat)];
     }
 
-    /** What the seat's player sends: `op`, when given, then the end of one beat. */
+    /**
+     * What the seat's player sends: `op`, when given, then the end of one beat.
+     */
     void KeptPlays(
       const ECmdStreamOp* const op = nullptr
     ) const
@@ -1661,7 +1675,9 @@ namespace
   using scfa::server::ERoomRelayVerdict;
   using scfa::server::SLobbyRelayLimits;
 
-  /** A Lobby frame's body: varint `to`, then `message`. */
+  /**
+   * A Lobby frame's body: varint `to`, then `message`.
+   */
   std::vector<std::uint8_t> LobbyBody(
     const std::uint32_t to,
     const std::vector<std::uint8_t>& message
@@ -1875,7 +1891,9 @@ namespace
     return bytes;
   }
 
-  /** A whole `CMatchLobby` message: type, 16-bit whole size, payload. */
+  /**
+   * A whole `CMatchLobby` message: type, 16-bit whole size, payload.
+   */
   std::vector<std::uint8_t> LobbyMessage(
     const moho::EMatchLobbyMsg type,
     const std::vector<std::uint8_t>& payload
@@ -1889,7 +1907,9 @@ namespace
     return message;
   }
 
-  /** The value of `key` in the `Options` (or `GameInfo.GameOptions`) of script data, as a string. */
+  /**
+   * The value of `key` in the `Options` (or `GameInfo.GameOptions`) of script data, as a string.
+   */
   std::string OptionIn(
     const std::vector<std::uint8_t>& payload,
     const std::string& key
@@ -2577,7 +2597,9 @@ namespace
     return signal;
   }
 
-  /** The signals for `uid`, in order, as "kind uid name text". */
+  /**
+   * The signals for `uid`, in order, as "kind uid name text".
+   */
   std::vector<std::string> SignalsTo(
     const std::vector<CRoomSignaller::SOutgoing>& out,
     const std::int32_t uid
@@ -2929,7 +2951,9 @@ namespace
   using scfa::remote::CServerRelayConnector;
   using scfa::remote::IRelayChannel;
 
-  /** One client's channel to the in-process server, its frames in a `CMatchLobbyInbox` as the client's are. */
+  /**
+   * One client's channel to the in-process server, its frames in a `CMatchLobbyInbox` as the client's are.
+   */
   struct SLoopChannel final : IRelayChannel
   {
     std::vector<std::vector<std::uint8_t>> out;
@@ -2973,7 +2997,9 @@ namespace
     }
   };
 
-  /** What a lobby would receive: each message's type and bytes, and the connection it came on. */
+  /**
+   * What a lobby would receive: each message's type and bytes, and the connection it came on.
+   */
   struct SRecorder final : moho::IMessageReceiver
   {
     struct SReceived
@@ -3009,7 +3035,9 @@ namespace
     }
   };
 
-  /** The server: the relay between clients, and the signals it sends as participants come and go. */
+  /**
+   * The server: the relay between clients, and the signals it sends as participants come and go.
+   */
   struct SLoopServer
   {
     CRoomRelay relay;
@@ -3877,7 +3905,9 @@ TEST(
 
 namespace
 {
-  /** A seat message with a beat, as the host queues it: its kind, the beat as a varint, one byte of content. */
+  /**
+   * A seat message with a beat, as the host queues it: its kind, the beat as a varint, one byte of content.
+   */
   std::vector<std::uint8_t> BeatMessage(
     const scfa::remote::net::ESeatMessage kind,
     const std::uint64_t beat
@@ -3891,8 +3921,10 @@ namespace
     return message;
   }
 
-  /** One beat as a host queues it: now and then new session-table entries, the Lua lane, the view, now and then a
-   * check. */
+  /**
+   * One beat as a host queues it: now and then new session-table entries, the Lua lane, the view, now and then a
+   * check.
+   */
   void KeepBeat(
     scfa::server::CViewTail& tail,
     const std::uint64_t beat,
@@ -4159,7 +4191,9 @@ TEST(
 
 namespace
 {
-  /** What a host sends a player for one beat: the view's two frames, and its check as the message carries it. */
+  /**
+   * What a host sends a player for one beat: the view's two frames, and its check as the message carries it.
+   */
   struct SSentView
   {
     std::vector<std::uint8_t> own;
@@ -4167,7 +4201,9 @@ namespace
     std::vector<std::uint8_t> check;
   };
 
-  /** A host's side of one player's views (issue #721): units that move and lose health, each frame against the last. */
+  /**
+   * A host's side of one player's views (issue #721): units that move and lose health, each frame against the last.
+   */
   class CTestViewHost
   {
   public:
@@ -4250,7 +4286,9 @@ namespace
     std::unique_ptr<scfa::remote::wire::SViewFrame> mTeam;
   };
 
-  /** A player's side: the frames of `sent` into `held`; false when they don't decode. */
+  /**
+   * A player's side: the frames of `sent` into `held`; false when they don't decode.
+   */
   [[nodiscard]] bool TakeView(
     scfa::remote::client::CViewFrameMerger& held,
     const SSentView& sent
@@ -4260,7 +4298,9 @@ namespace
     return held.Decode(sent.own, sent.team, CTestViewHost::Codec(), merged);
   }
 
-  /** The check as the player reads it off the wire. */
+  /**
+   * The check as the player reads it off the wire.
+   */
   [[nodiscard]] scfa::remote::SViewCheck CheckOf(
     const SSentView& sent
   )
@@ -4685,7 +4725,9 @@ TEST(
 
 namespace
 {
-  /** A second host's end of a player's link: what it is asked, and what it answers with. */
+  /**
+   * A second host's end of a player's link: what it is asked, and what it answers with.
+   */
   class CWatchedHost final : public scfa::remote::net::CServerLinks::IEvents
   {
   public:

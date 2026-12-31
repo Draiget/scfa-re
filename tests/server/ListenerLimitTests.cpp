@@ -40,7 +40,9 @@ namespace
     );
   }
 
-  /** A loopback endpoint `open` accepts, from a few fixed ports (the listeners don't report a port of the system's). */
+  /**
+   * A loopback endpoint `open` accepts, from a few fixed ports (the listeners don't report a port of the system's).
+   */
   template <typename Open>
   int OpenOnSomePort(
     const int first,
@@ -58,7 +60,9 @@ namespace
 
   namespace tcp = scfa::remote::net::tcp;
 
-  /** A loopback connection to `port`; reads never wait (the tests poll the listener between them). */
+  /**
+   * A loopback connection to `port`; reads never wait (the tests poll the listener between them).
+   */
   tcp::Socket Connect(
     const int port
   )
@@ -89,7 +93,9 @@ namespace
     }
   }
 
-  /** Polls the REST listener until the client has an answer (or 3 s pass); the answer and the requests handed out. */
+  /**
+   * Polls the REST listener until the client has an answer (or 3 s pass); the answer and the requests handed out.
+   */
   std::string Exchange(
     scfa::server::CRestListener& rest,
     const tcp::Socket client,
@@ -116,7 +122,9 @@ namespace
     return answer;
   }
 
-  /** Waits up to 3 s for `done`. */
+  /**
+   * Waits up to 3 s for `done`.
+   */
   bool Within3s(
     const std::function<bool()>& done
   )

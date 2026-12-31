@@ -125,8 +125,10 @@ namespace
   constexpr std::uint8_t kCompositeDirty = 1u;
   constexpr std::uint8_t kCompositeBusy = 2u;
 
-  /// Reads a source bone's flag for copying. A bone that another thread is recomputing right now is
-  /// copied as dirty, so the copy never waits on a recompute nobody will publish to it.
+  /**
+   * Reads a source bone's flag for copying. A bone that another thread is recomputing right now is
+   * copied as dirty, so the copy never waits on a recompute nobody will publish to it.
+   */
   [[nodiscard]] std::uint8_t LoadCopyableCompositeState(
     const moho::CAniPoseBone& source
   ) noexcept

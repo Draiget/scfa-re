@@ -148,7 +148,9 @@ namespace moho::water::falls
       std::vector<Strip> strips;
     };
 
-    /// Never destroyed: its textures belong to a device that is gone by then.
+    /**
+     * Never destroyed: its textures belong to a device that is gone by then.
+     */
     State& GetState()
     {
       static State* const state = new State();

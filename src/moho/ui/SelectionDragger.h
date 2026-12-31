@@ -170,10 +170,14 @@ namespace moho
     std::uint8_t mStretch;
     float mX1;
     float mY1;
-    /// Added in our engine implementation (issue #480): the way the drag went; null where every drag is a box's.
+    /**
+     * Added in our engine implementation (issue #480): the way the drag went; null where every drag is a box's.
+     */
     std::unique_ptr<griff::lasso::Line> mLine;
-    /// Where on the map the line went, and the camera's view that it is on the screen by; empty where there is no line,
-    /// or where it began on no map.
+    /**
+     * Where on the map the line went, and the camera's view that it is on the screen by; empty where there is no line,
+     * or where it began on no map.
+     */
     std::vector<moho::math::Vector3f> mPlaces;
     scfa::gal::Matrix mSeenBy;
   };

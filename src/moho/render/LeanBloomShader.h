@@ -22,7 +22,9 @@
 
 namespace moho::leanbloom
 {
-  /// Whether `frame` (frame.fx's text) makes the bloom this stands in for; a mod's own keeps its passes.
+  /**
+   * Whether `frame` (frame.fx's text) makes the bloom this stands in for; a mod's own keeps its passes.
+   */
   [[nodiscard]] inline bool KnowsFrame(
     std::string_view frame
   )

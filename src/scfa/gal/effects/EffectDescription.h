@@ -29,7 +29,9 @@
 
 namespace scfa::gal::effects
 {
-  /** One annotation (`< string name = "value"; int n = 3; >`). */
+  /**
+   * One annotation (`< string name = "value"; int n = 3; >`).
+   */
   struct Annotation
   {
     enum class Kind : std::uint8_t
@@ -68,7 +70,9 @@ namespace scfa::gal::effects
     Uint,
   };
 
-  /** One effect parameter: a non-static global of the effect source. */
+  /**
+   * One effect parameter: a non-static global of the effect source.
+   */
   struct Parameter
   {
     std::string name;
@@ -86,7 +90,9 @@ namespace scfa::gal::effects
     std::size_t end = 0;
   };
 
-  /** A member of a struct type (struct-typed parameters, such as sky.fx's aCirrus). */
+  /**
+   * A member of a struct type (struct-typed parameters, such as sky.fx's aCirrus).
+   */
   struct StructMember
   {
     std::string name;
@@ -130,7 +136,9 @@ namespace scfa::gal::effects
 
   struct DepthStencilDesc
   {
-    /** Whether a draw with this state may change the depth or the stencil. */
+    /**
+     * Whether a draw with this state may change the depth or the stencil.
+     */
     [[nodiscard]] constexpr bool Writes() const noexcept
     {
       return (depthEnable && depthWrite) || stencilEnable;
@@ -145,7 +153,9 @@ namespace scfa::gal::effects
     StencilFaceDesc front;
     StencilFaceDesc back;
 
-    /** Every field packed into 56 bits (ops and funcs are 1..10 in D3D's numbering): a cache key. */
+    /**
+     * Every field packed into 56 bits (ops and funcs are 1..10 in D3D's numbering): a cache key.
+     */
     [[nodiscard]] std::uint64_t PackedKey() const noexcept
     {
       const auto face = [](const StencilFaceDesc& desc) {
@@ -177,7 +187,9 @@ namespace scfa::gal::effects
     bool antialiasedLineEnable = false;
   };
 
-  /** One sampler state and the texture parameter it reads. */
+  /**
+   * One sampler state and the texture parameter it reads.
+   */
   struct SamplerDesc
   {
     enum class Kind : std::uint8_t
@@ -216,7 +228,9 @@ namespace scfa::gal::effects
     std::uint8_t ref = 0;  // compared with the colour's alpha in 8-bit units
   };
 
-  /** `VertexShader = compile vs_4_1 Function( arguments )`. */
+  /**
+   * `VertexShader = compile vs_4_1 Function( arguments )`.
+   */
   struct ShaderReference
   {
     std::string function;

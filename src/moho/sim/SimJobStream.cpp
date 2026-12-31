@@ -72,8 +72,10 @@ namespace moho
       kStateMask = 3,
     };
 
-    /// A slot's state together with the round (one Open to its Close) it belongs to: a worker that comes late from an
-    /// earlier round can't take the job that stands there now.
+    /**
+     * A slot's state together with the round (one Open to its Close) it belongs to: a worker that comes late from an
+     * earlier round can't take the job that stands there now.
+     */
     [[nodiscard]] constexpr std::uint64_t StateIn(
       const std::uint32_t round,
       const std::uint64_t state
@@ -165,7 +167,9 @@ namespace moho
       return frequency.QuadPart;
     }();
 
-    /// Runs job `index` of round `ofRound` unless another thread took it first; true when this call ran it.
+    /**
+     * Runs job `index` of round `ofRound` unless another thread took it first; true when this call ran it.
+     */
     bool RunSlot(
       const std::uint32_t index,
       const std::uint32_t ofRound
@@ -188,7 +192,9 @@ namespace moho
       return true;
     }
 
-    /// A worker's part in round `ofRound`: runs jobs until the round is closed.
+    /**
+     * A worker's part in round `ofRound`: runs jobs until the round is closed.
+     */
     void WorkerLoop(
       const std::uint32_t ofRound
     )
@@ -251,7 +257,9 @@ namespace moho
     }
 
 #if defined(SCFA_WORKER_ORDER_CHECK)
-    /// sim_WorkerOrderCheck: runs the jobs of [begin, end) nobody has run or dropped, here and in the switch's order.
+    /**
+     * sim_WorkerOrderCheck: runs the jobs of [begin, end) nobody has run or dropped, here and in the switch's order.
+     */
     void RunInOrder(
       const std::uint32_t begin,
       const std::uint32_t end,
@@ -276,8 +284,10 @@ namespace moho
       worker_order::EndDispatch(phase);
     }
 
-    /// sim_WorkerOrderCheck, odd values: the jobs published since the last call run now, as idle workers would run
-    /// them.
+    /**
+     * sim_WorkerOrderCheck, odd values: the jobs published since the last call run now, as idle workers would run
+     * them.
+     */
     void RunPublishedEarly()
     {
       if (orderCheck > 0 && worker_order::RunsEarly(orderCheck)) [[unlikely]] {
@@ -287,7 +297,9 @@ namespace moho
     }
 #endif
 
-    /// Shows the workers every filled slot.
+    /**
+     * Shows the workers every filled slot.
+     */
     void PublishWritten()
     {
       if (published.load(std::memory_order_relaxed) == written) {
@@ -300,7 +312,9 @@ namespace moho
 #endif
     }
 
-    /// After a store to `published` or `next`: wakes sleeping workers, if there are any.
+    /**
+     * After a store to `published` or `next`: wakes sleeping workers, if there are any.
+     */
     void WakeSleepers(
       const bool all
     )

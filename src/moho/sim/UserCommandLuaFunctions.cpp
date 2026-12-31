@@ -2055,7 +2055,9 @@ namespace moho
     return cfunc_GetRolloverInfoL(moho::SCR_ResolveBindingState(luaContext));
   }
 
-  /** Lua worker for UISelectionByCategory(expression, addToCurSel, inViewFrustum, nearestToMouse, mustBeIdle). */
+  /**
+   * Lua worker for UISelectionByCategory(expression, addToCurSel, inViewFrustum, nearestToMouse, mustBeIdle).
+   */
   int cfunc_UISelectionByCategoryL(
     LuaPlus::LuaState* const state
   )

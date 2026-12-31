@@ -547,7 +547,9 @@ namespace moho
     commandManager.mIdPool.Reserve(rawCommandId & 0x00FFFFFFu);
   }
 
-  /** Advances every command-issue helper to the current beat and then ticks the manager id-pool recycle history. */
+  /**
+   * Advances every command-issue helper to the current beat and then ticks the manager id-pool recycle history.
+   */
   void AdvanceCommandIssueHelpersToBeat(
     CommandManager& commandManager,
     const std::int32_t beat

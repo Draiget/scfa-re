@@ -111,9 +111,11 @@ namespace difffuzz
       return 0;
     }
 
-    /// One row, in this process: call the retail function `iters` times and
-    /// write its dump/values lines to already-open files. Returns 0 when every
-    /// call survived.
+    /**
+     * One row, in this process: call the retail function `iters` times and
+     * write its dump/values lines to already-open files. Returns 0 when every
+     * call survived.
+     */
     int RunRow(
       const spec::Row& r,
       const unsigned long long iters,
@@ -176,8 +178,10 @@ namespace difffuzz
       return done == iters ? 0 : 1;
     }
 
-    /// The child's own dump/values path for one row, next to the parent's
-    /// files: "<parent>.row<N>.tmp".
+    /**
+     * The child's own dump/values path for one row, next to the parent's
+     * files: "<parent>.row<N>.tmp".
+     */
     void RowFilePath(
       const char* parent,
       const std::size_t row,
@@ -188,9 +192,11 @@ namespace difffuzz
       std::snprintf(out, outBytes, "%s.row%zu.tmp", parent != nullptr ? parent : "difffuzz_spec", row);
     }
 
-    /// Spawns this exe with `--spec-row row` and waits up to the timeout.
-    /// Returns the child's exit code, or -1 when it could not start, -2 on
-    /// timeout (the child is killed).
+    /**
+     * Spawns this exe with `--spec-row row` and waits up to the timeout.
+     * Returns the child's exit code, or -1 when it could not start, -2 on
+     * timeout (the child is killed).
+     */
     int RunRowChild(
       const Options& opt,
       const std::size_t row,
@@ -242,7 +248,9 @@ namespace difffuzz
       return code;
     }
 
-    /// Appends one file's contents to another (both binary).
+    /**
+     * Appends one file's contents to another (both binary).
+     */
     bool AppendFile(
       const char* from,
       std::FILE* to
