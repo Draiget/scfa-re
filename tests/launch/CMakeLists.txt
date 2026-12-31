@@ -82,7 +82,8 @@ target_compile_definitions(scfa_launch_tests PRIVATE "SCFA_SOURCE_DIR=\"${PROJEC
 # What ReplayToolTests.cpp and ReplayRunnerTests.cpp start in place of headless.
 add_executable(scfa_test_headless EXCLUDE_FROM_ALL "${CMAKE_CURRENT_LIST_DIR}/StandInHeadless.cpp")
 target_include_directories(scfa_test_headless PRIVATE "${PROJECT_SOURCE_DIR}/src")
-target_link_libraries(scfa_test_headless PRIVATE scfa_codegen) # the settings of every program in src and tools
+target_link_libraries(scfa_test_headless PRIVATE scfa_codegen # the settings of every program in src and tools
+  $<$<PLATFORM_ID:Windows>:shell32>)
 target_compile_features(scfa_test_headless PRIVATE cxx_std_23)
 set_target_properties(scfa_test_headless PROPERTIES FOLDER "Tests/Toolchain")
 add_dependencies(scfa_launch_tests scfa_test_headless)
