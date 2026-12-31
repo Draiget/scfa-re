@@ -301,6 +301,26 @@ namespace moho
     float mDopplerScaler;
   };
 
+  // The X3DAudio handle, matrix and LFE routing belong to the same XACT output.
+  class Audio3DOutput
+  {
+  public:
+    int Initialize(std::uint32_t channels, std::uint32_t mask, float speedOfSound);
+    int Apply(
+      const Audio3DListener& listener,
+      Audio3DVector position,
+      IXACTCue* cue,
+      bool sendToLfe,
+      float distantSoundMinGain
+    );
+
+  private:
+    std::uint8_t mHandle[0x14]{};
+    std::uint32_t mChannels = 0;
+    bool mHasLfe = false;
+    std::unique_ptr<float[]> mBuffer;
+  };
+
   struct SoundConfiguration
   {
     /**
@@ -315,7 +335,6 @@ namespace moho
     fa::vector<std::shared_ptr<AudioEngine>> mEngines;
     scfa::MemBuffer<char> mGlobalSettingsBuffer;
     std::uint8_t mNoSound;
-    std::uint32_t mSpeakerConfiguration;
     void* mAudioModule; // `HMODULE`
     AudioRuntimeParams mRuntimeParams;
     std::uint8_t mAudition;
@@ -333,7 +352,7 @@ namespace moho
   struct AudioEngineImpl
   {
     /**
-     * Initializes map/vector sentinels, 3D emitter/listener state, and DSP buffers.
+     * Initializes containers and listener state. The output is configured after XACT starts.
      */
     AudioEngineImpl(AudioEngine* engine, SoundConfiguration* configuration);
 
@@ -377,9 +396,7 @@ namespace moho
      */
     fa::map<std::uint16_t, float> mCategoryVolumes;
     float mGlobalCategoryVolume;
-    Audio3DDspSettings mSettings;
-    Audio3DEmitter mEmitter;
-    std::uint8_t mAudioHandle[0x14];
+    Audio3DOutput mOutput;
   };
 
   static_assert(sizeof(IXACTCue) == sizeof(void*), "IXACTCue interface size must be pointer-sized");
