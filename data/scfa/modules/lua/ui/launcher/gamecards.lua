@@ -102,12 +102,36 @@ function CanReachMod(id)
         import('/scfa/modules/lua/ui/launcher/look.lua').Platform() ~= 'android'
 end
 
---- Whether the missing files of `id` are worth a download now (Launcher:InstallModAndRestart).
-function CanInstallMod(id, status)
-    if not rawget(_G, 'FafGameFiles_InstallMod') or not IsAddonMod(id) or not CanReachMod(id) then
+local function IsFeaturedModId(id)
+    if type(id) ~= 'string' then
         return false
     end
-    return status ~= nil and (status.loadedMod or '') ~= '' and status.loadedMod ~= id and status.signIn == 'signedin'
+    return string.find(string.lower(id), '^[a-z0-9_]+$') ~= nil
+end
+
+--- Returns 'ready' when `id` can be downloaded alongside the loaded mod now, 'sign_in' when the player needs to
+--- sign in to FAF first, or false otherwise.
+function ModInstallStatus(id, status)
+    if not rawget(_G, 'FafGameFiles_InstallMod') or not IsFeaturedModId(id) then
+        return false
+    end
+    local mod = string.lower(id)
+    if not CanReachMod(mod) then
+        return false
+    end
+    local loaded = status and string.lower(status.loadedMod or '') or ''
+    if loaded == '' or loaded == mod then
+        return false
+    end
+    if status.signIn ~= 'signedin' then
+        return 'sign_in'
+    end
+    return 'ready'
+end
+
+--- Whether the missing files of `id` are worth a download now (Launcher:InstallModAndRestart).
+function CanInstallMod(id, status)
+    return ModInstallStatus(id, status) == 'ready'
 end
 
 function ModShort(id)

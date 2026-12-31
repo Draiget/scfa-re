@@ -232,7 +232,6 @@ for _, text in {
     Mark("the staged update can't be read"),
     Mark("the game is closing"),
     Mark("the game wasn't started on a FAF init file"),
-    Mark("only add-on featured mods can be installed alongside the loaded game files"),
     Mark("a game is running"),
     Mark("a check is still downloading"),
     -- FAF's vault, API and website
