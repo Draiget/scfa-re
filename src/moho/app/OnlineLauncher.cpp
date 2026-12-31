@@ -3822,7 +3822,12 @@ namespace
     args.push_back("/init");
     args.push_back(init);
     args.insert(args.end(), extra.begin(), extra.end());
-    return platform::process::Start(*program, args);
+    moho::USER_SavePreferences();
+    const auto started = platform::process::Start(*program, args);
+    if (started) {
+      moho::USER_SuppressPreferenceSaves(true);
+    }
+    return started;
   }
 
   /**

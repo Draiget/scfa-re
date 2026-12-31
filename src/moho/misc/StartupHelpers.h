@@ -937,6 +937,13 @@ namespace moho
   void USER_SavePreferences();
 
   /**
+   * Disables further preference saves in this process (for example after a
+   * replacement process has been spawned on restart) so a slow shutdown cannot
+   * overwrite newer preferences written by the new process.
+   */
+  void USER_SuppressPreferenceSaves(bool suppress) noexcept;
+
+  /**
    * Returns `/maps/<map>/<map>_scenario.lua` for plain map tokens, or the
    * input unchanged when it is already a path-like scenario reference.
    */
