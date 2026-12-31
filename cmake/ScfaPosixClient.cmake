@@ -515,18 +515,8 @@ set(_scfa_ffmpeg_options ${_scfa_ffmpeg_cross} ${_scfa_ffmpeg_tools}
   ${SCFA_FFMPEG_OPTIONS})
 set(_scfa_ffmpeg_libs avformat avcodec swscale swresample avutil)
 list(TRANSFORM _scfa_ffmpeg_libs REPLACE "(.+)" "lib/lib\\1.a" OUTPUT_VARIABLE _scfa_ffmpeg_archives)
-if(SCFA_PLATFORM_MACOS OR SCFA_PLATFORM_ANDROID)
+if(SCFA_PLATFORM_MACOS)
   set(_scfa_ffmpeg_prefix "${CMAKE_BINARY_DIR}/deps/ffmpeg/result")
-  if(SCFA_PLATFORM_MACOS)
-    set(_scfa_ffmpeg_once_env ${_scfa_macos_environment})
-    set(_scfa_ffmpeg_once_inputs "${_scfa_ffmpeg}" ${_scfa_macos_tools})
-    set(_scfa_ffmpeg_once_ask ASK "${CMAKE_LINKER}" -v ASK "${SCFA_MAKE}" --version)
-  else()
-    set(_scfa_ffmpeg_once_env ${_scfa_android_environment})
-    set(_scfa_ffmpeg_once_inputs "${_scfa_ffmpeg}" ${_scfa_android_tools})
-    set(_scfa_ffmpeg_once_ask ASK "${CMAKE_C_COMPILER}" --version ASK "${CMAKE_AR}" --version
-      ASK "${SCFA_MAKE}" --version ASK cc --version CROSS "${CMAKE_C_COMPILER_TARGET}")
-  endif()
   scfa_build_once(scfa_ffmpeg_build
     NAME ffmpeg
     TITLE "FFmpeg, the movie decoder"
@@ -541,9 +531,33 @@ if(SCFA_PLATFORM_MACOS OR SCFA_PLATFORM_ANDROID)
     COMMAND src/configure --prefix=/ ${_scfa_ffmpeg_options}
     COMMAND "${SCFA_MAKE}" -j<JOBS>
     COMMAND "${SCFA_MAKE}" install-headers install-libs DESTDIR=<RESULT>
-    ENVIRONMENT ${_scfa_ffmpeg_once_env}
-    INPUTS ${_scfa_ffmpeg_once_inputs}
-    ${_scfa_ffmpeg_once_ask})
+    ENVIRONMENT ${_scfa_macos_environment}
+    INPUTS "${_scfa_ffmpeg}" ${_scfa_macos_tools}
+    ASK "${CMAKE_LINKER}" -v
+    ASK "${SCFA_MAKE}" --version)
+elseif(SCFA_PLATFORM_ANDROID)
+  set(_scfa_ffmpeg_prefix "${CMAKE_BINARY_DIR}/deps/ffmpeg/result")
+  scfa_build_once(scfa_ffmpeg_build
+    NAME ffmpeg
+    TITLE "FFmpeg, the movie decoder"
+    FOLDER "${CMAKE_BINARY_DIR}/deps/ffmpeg"
+    # The headers that the engine includes: what includes them is compiled again in the build that brings new ones.
+    FILES ${_scfa_ffmpeg_archives} include/libavcodec/avcodec.h include/libavformat/avformat.h
+      include/libavutil/channel_layout.h include/libavutil/error.h include/libswresample/swresample.h
+      include/libswscale/swscale.h
+    # configure writes the path it was started with into the library and takes none with a space in it.
+    COMMAND ln -s "${_scfa_ffmpeg}" src
+    ${_scfa_ffmpeg_links}
+    COMMAND src/configure --prefix=/ ${_scfa_ffmpeg_options}
+    COMMAND "${SCFA_MAKE}" -j<JOBS>
+    COMMAND "${SCFA_MAKE}" install-headers install-libs DESTDIR=<RESULT>
+    ENVIRONMENT ${_scfa_android_environment}
+    INPUTS "${_scfa_ffmpeg}" ${_scfa_android_tools}
+    ASK "${CMAKE_C_COMPILER}" --version
+    ASK "${CMAKE_AR}" --version
+    ASK "${SCFA_MAKE}" --version
+    ASK cc --version
+    CROSS "${CMAKE_C_COMPILER_TARGET}")
 else()
   set(_scfa_ffmpeg_prefix "${CMAKE_BINARY_DIR}/deps/ffmpeg")
   list(TRANSFORM _scfa_ffmpeg_archives PREPEND "${_scfa_ffmpeg_prefix}/")
