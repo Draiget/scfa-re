@@ -354,17 +354,17 @@ namespace moho
         reader.ReadExact(mPreviewSize.x);
         reader.ReadExact(mPreviewSize.y);
 
-        std::wstring previewNameWide;
+        std::u16string previewNameWide;
         while (true) {
           std::uint16_t wideChar = 0U;
           reader.ReadExact(wideChar);
           if (wideChar == 0U) {
             break;
           }
-          previewNameWide.push_back(static_cast<wchar_t>(wideChar));
+          previewNameWide.push_back(static_cast<char16_t>(wideChar));
         }
 
-        const fa::string previewNameUtf8 = scfa::STR_WideToUtf8(previewNameWide.c_str());
+        const fa::string previewNameUtf8 = scfa::STR_UnitsToUtf8(previewNameWide.c_str());
         mPreviewName.assign_owned(previewNameUtf8.c_str());
 
         std::uint32_t metadataEntryCount = 0U;
