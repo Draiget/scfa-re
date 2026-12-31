@@ -556,9 +556,11 @@ namespace moho
     /// Added in our engine implementation (sim_BlipHotFlags): a copy of mUnitConstDat.mFake beside the source
     /// link, which every reader of the flag has just read (written where the flag is: the constructor and a load).
     std::uint8_t mFakeHot = 0u;
-    /// Added in our engine implementation (sim_BlipHotFlags): 1 while mUnitVarDat.mCustomName is known to be empty
-    /// (UpdateBlip wrote it so; nothing else writes it but a load, which clears this).
-    std::uint8_t mNameKnownEmpty = 0u;
+    /// Added in our engine implementation (sim_BlipHotFlags): 1 while mUnitVarDat.mCustomName is known to equal the
+    /// creator's name. UpdateBlip sets it after copying that name into a blip of the creator's list; the creator's
+    /// SetCustomName clears it on every blip of the list, as do leaving the list and a load. Nothing else writes
+    /// either name.
+    std::uint8_t mNameCurrent = 0u;
 #endif
     // Changed in our engine implementation: the jam offset and the stale flag next to the source, as
     // every step's Refresh reads the offset.

@@ -81,6 +81,8 @@ local function Rows(section)
             table.insert(rows, { k = 'st', item = item })
         elseif item.type == 'slider' and custom.min and custom.max then
             table.insert(rows, { k = 'sl', item = item })
+        elseif item.type == 'button' and custom.text and item.update then
+            table.insert(rows, { k = 'bt', item = item })
         end
     end
     return rows
@@ -477,6 +479,15 @@ function Build(panel, dialog, onPlace)
                     end)
                 end
             end
+        elseif r.k == 'bt' then
+            local w = 180
+            rcanvas.Button(list, x1 - w, mid - 15, w, 30, OptionsPage.Text(item.custom.text), 15, function()
+                if lockedWhy then
+                    Refuse()
+                elseif not view:Press(item) then
+                    Warn(Lang.T('Apply or revert your changes first.'), x0, yy, g)
+                end
+            end, lockedWhy and { color = Argb(T.soft) } or nil)
         else
             local custom = item.custom
             local lo, hi = custom.min, custom.max

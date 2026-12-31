@@ -193,6 +193,15 @@ namespace fa
         , mMaxidx(1)
       {}
 
+      /**
+       * No copies: the buckets are iterators into the list, so a member-wise copy would walk its source's nodes.
+       * Nothing copies a table; a move takes the list's nodes along, and the buckets with them.
+       */
+      hash_table(const hash_table&) = delete;
+      hash_table& operator=(const hash_table&) = delete;
+      hash_table(hash_table&&) = default;
+      hash_table& operator=(hash_table&&) = default;
+
       [[nodiscard]] iterator begin()
       {
         return mList.begin();

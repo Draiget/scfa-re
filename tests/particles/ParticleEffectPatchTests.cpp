@@ -411,6 +411,15 @@ TEST(
   EXPECT_EQ(trimmed[1], (EffectAdditions{true, true, true, false, true}));
   EXPECT_FALSE(trimmed.back().Any());
 
+  // The ramps after those two: the merged techniques are written from the shaders that read them.
+  const std::vector<EffectAdditions> ramps = moho::EffectAdditionFallbacks({true, true, true, true, true, true});
+  ASSERT_EQ(ramps.size(), 63U);
+  EXPECT_EQ(ramps[0], (EffectAdditions{true, true, true, true, false, true}));
+  EXPECT_EQ(ramps[1], (EffectAdditions{true, true, true, false, true, true}));
+  EXPECT_EQ(ramps[2], (EffectAdditions{true, true, true, true, true, false}));
+  EXPECT_EQ(ramps[3], (EffectAdditions{true, true, false, true, true, true}));
+  EXPECT_FALSE(ramps.back().Any());
+
   EXPECT_EQ(moho::EffectAdditionFallbacks({false, false, true}).size(), 1U);
   EXPECT_TRUE(moho::EffectAdditionFallbacks({}).empty());
 }

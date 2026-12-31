@@ -266,22 +266,6 @@ namespace moho
   static_assert(offsetof(CD3DPrimBatcher::Vertex, mU) == 0x10, "moho::CD3DPrimBatcher::Vertex::mU offset must be 0x10");
   static_assert(offsetof(CD3DPrimBatcher::Vertex, mV) == 0x14, "moho::CD3DPrimBatcher::Vertex::mV offset must be 0x14");
 
-  /*
-   * Empties one `shared_ptr<CD3DBatchTexture>` lane in place: clears `px`, detaches the control block, then drops one
-   * *strong* owner reference from the detached block - disposing the pointee when `use_count_` reaches zero and
-   * destroying the block when `weak_count_` follows it to zero.
-   *
-   * Callers call `handle.reset()`.
-   */
-
-  /*
-   * Empties one `shared_ptr<CD3DDynamicTextureSheet>` lane in place: clears `px`, detaches the control block, then
-   * drops one *strong* owner reference from the detached block - disposing the sheet when `use_count_` reaches zero and
-   * destroying the block when `weak_count_` follows it to zero.
-   *
-   * Callers call `handle.reset()`.
-   */
-
   /** The two corner rings of a `DRAW_Rect` border, each top-left, top-right, bottom-right, bottom-left. */
   struct DrawRectRing
   {

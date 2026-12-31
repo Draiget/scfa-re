@@ -34,6 +34,7 @@ namespace moho
   extern int ren_LightCopySkip;
   extern int ren_LightLayerQuads;
   extern int ren_LightFuse;
+  extern int ren_LightOpenShared;
 
   class LightLayer
   {
@@ -128,6 +129,7 @@ namespace moho
     // ren_LightFuse: which cells between the points no light reaches, and the four above that ask it and take the
     // clouds' shadows along
     std::shared_ptr<scfa::gal::GpuProgram> mOpen;
+    std::shared_ptr<scfa::gal::GpuProgram> mOpenShared; // ren_LightOpenShared: the same cells, shared reads
     std::shared_ptr<scfa::gal::GpuProgram> mFactorFused;
     std::shared_ptr<scfa::gal::GpuProgram> mOverFused;
     std::shared_ptr<scfa::gal::GpuProgram> mFactorFusedInQuads;

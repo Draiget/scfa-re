@@ -31,14 +31,6 @@ using namespace moho;
 
 namespace
 {
-  /*
-   * Copies NAT traversal provider weak pointer only when the provider still has
-   * a live strong-reference count.
-   *
-   * boost's `weak_ptr` copy, which takes `px` through `lock()` so a dead pointee isn't copied. Callers lock
-   * `mNatTraversalProvider` directly, which gives the same empty result once the provider is gone.
-   */
-
   // Added in our engine implementation: NET_UDPConnectorOpen's count.
   std::atomic<int> gOpenConnectors{0};
 } // namespace

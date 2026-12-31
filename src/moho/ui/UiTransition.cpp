@@ -21,15 +21,21 @@ namespace moho
 {
   namespace
   {
-    // Controls whose transition runs, or ended away from rest (a control left half faded): drawing asks them.
+    // Controls whose transition runs, or ended away from rest (a control left half faded), and those placed elsewhere:
+    // drawing asks them.
     std::vector<CMauiControl*> sAffected;
+    int sPlaced = 0;     // how many controls have a placement
+    double sClock = 0.0; // UI_AdvanceTransitions' seconds
+    // A placed control of a new size gets its pieces drawn for the raster cache only then: one that is being pulled
+    // larger has another size each frame.
+    constexpr double kResizeRest = 0.2;
 
     bool AtRest(
       const UiTransitionState& s
     )
     {
       return s.mAlpha == 1.0f && s.mX == 0.0f && s.mY == 0.0f && s.mScale == 1.0f && s.mScaleX == 1.0f &&
-        s.mScaleY == 1.0f;
+        s.mScaleY == 1.0f && s.mPlacement.IsHome();
     }
 
     // The mark of the draw pass last started (CMauiControl::mEffectMark); 0 is a control never marked.
@@ -186,6 +192,7 @@ namespace moho
     const float deltaSeconds
   )
   {
+    sClock += deltaSeconds;
     if (sAffected.empty()) {
       return;
     }
@@ -232,6 +239,35 @@ namespace moho
     }
   }
 
+  void UI_SetPlacement(
+    CMauiControl* const control,
+    const UiPlacement& placement
+  )
+  {
+    if (control->mTransitions == nullptr) {
+      if (placement.IsHome()) {
+        return;
+      }
+      control->mTransitions = new UiTransitionState();
+    }
+    UiPlacement& own = control->mTransitions->mPlacement;
+    sPlaced += (placement.IsHome() ? 0 : 1) - (own.IsHome() ? 0 : 1);
+    if (placement.mScale != own.mScale) {
+      control->mTransitions->mResizedAt = sClock;
+    }
+    own = placement;
+    MarkSubtree(control);
+    UI_WatchedChanged(); // its glass goes with it
+    if (!placement.IsHome()) {
+      Track(control);
+    }
+  }
+
+  bool UI_HasPlacements() noexcept
+  {
+    return sPlaced > 0;
+  }
+
   void UI_OnReparented(
     CMauiControl* const control
   )
@@ -250,6 +286,9 @@ namespace moho
   )
   {
     sAffected.erase(std::remove(sAffected.begin(), sAffected.end(), control), sAffected.end());
+    if (control->mTransitions != nullptr && !control->mTransitions->mPlacement.IsHome()) {
+      --sPlaced;
+    }
     delete control->mTransitions;
     control->mTransitions = nullptr;
   }
@@ -313,6 +352,14 @@ namespace moho
         effect.mY = (effect.mY - cy) * scaleY + cy + s->mY;
         effect.mScaleX *= scaleX;
         effect.mScaleY *= scaleY;
+        effect.mRests = false;
+      }
+      if (const UiPlacement& placement = s->mPlacement; !placement.IsHome()) {
+        effect.mX = effect.mX * placement.mScale + placement.mX;
+        effect.mY = effect.mY * placement.mScale + placement.mY;
+        effect.mScaleX *= placement.mScale;
+        effect.mScaleY *= placement.mScale;
+        effect.mRests = effect.mRests && sClock - s->mResizedAt > kResizeRest;
       }
     }
     return effect;
@@ -339,6 +386,7 @@ namespace moho
     mBatcher->Flush();
     mBatcher->mAlphaMultiplier = mAlpha;
     mBatcher->SetViewMatrix(mView);
+    MsdfTextGpuRenderer::Get().SetViewRests(false);
     mApplied = false;
     mCurrent = UiDrawEffect{};
   }
@@ -355,7 +403,7 @@ namespace moho
     }
     if (
       effect.mAlpha == mCurrent.mAlpha && effect.mScaleX == mCurrent.mScaleX && effect.mScaleY == mCurrent.mScaleY &&
-      effect.mX == mCurrent.mX && effect.mY == mCurrent.mY
+      effect.mX == mCurrent.mX && effect.mY == mCurrent.mY && effect.mRests == mCurrent.mRests
     ) {
       return true; // the same as the control before: one batch
     }
@@ -374,6 +422,7 @@ namespace moho
     transform.r[3].x = effect.mX;
     transform.r[3].y = effect.mY;
     mBatcher->SetViewMatrix(VMatrix4::Multiply(transform, mView));
+    MsdfTextGpuRenderer::Get().SetViewRests(effect.mRests);
     mBatcher->mAlphaMultiplier = mAlpha * effect.mAlpha;
     mCurrent = effect;
     mApplied = true;

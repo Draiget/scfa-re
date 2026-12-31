@@ -14,6 +14,7 @@
 #include <mutex>
 #include <system_error>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <Windows.h>
@@ -68,6 +69,13 @@ namespace moho
     std::condition_variable done;
     std::uint64_t generation = 0;
     bool stopping = false;
+
+    struct SSide
+    {
+      CUserSideTask* task = nullptr;
+      SFpuControlState fpu{};
+    };
+    std::vector<SSide> side; // started and taken by no thread yet, the oldest first
 
     struct SJob
     {
@@ -152,6 +160,36 @@ namespace moho
       }
     }
 
+    /// A worker's part of a side task. The task is the main thread's again once `mutex` is let go.
+    void RunSide(
+      const SSide& taken
+    )
+    {
+      SCFA_PROFILE_ZONE_NAMED("UserWorker Side Task");
+      taken.fpu.Apply();
+      std::exception_ptr error;
+      try {
+        taken.task->mFunction(taken.task->mContext);
+      } catch (...) {
+        error = std::current_exception();
+      }
+      const std::lock_guard<std::mutex> lock(mutex);
+      taken.task->mError = std::move(error);
+      taken.task->mState = CUserSideTask::EState::Done;
+      done.notify_all();
+    }
+
+    /// Takes up a changed `user_Workers`; the threads start with the first work that needs them.
+    void Configure()
+    {
+      const unsigned int wanted = ConfiguredWorkerCount();
+      if (wanted != asked) {
+        Stop();
+        asked = wanted;
+        workerCount = wanted;
+      }
+    }
+
     void WorkerMain(
       const unsigned int index,
       const SThreadPlacement placement,
@@ -169,10 +207,18 @@ namespace moho
         {
           std::unique_lock<std::mutex> lock(mutex);
           wake.wait(lock, [&] {
-            return stopping || generation != seenGeneration;
+            return stopping || generation != seenGeneration || !side.empty();
           });
           if (stopping) {
             return;
+          }
+          if (generation == seenGeneration) { // a job goes first: the main thread waits for it
+            const SSide taken = side.front();
+            side.erase(side.begin());
+            taken.task->mState = CUserSideTask::EState::Running;
+            lock.unlock();
+            RunSide(taken);
+            continue;
           }
           seenGeneration = generation;
           own = job;
@@ -286,15 +332,7 @@ namespace moho
     }
 
     Impl& impl = *mImpl;
-    {
-      const unsigned int wanted = ConfiguredWorkerCount();
-      if (wanted != impl.asked) {
-        impl.Stop();
-        impl.asked = wanted;
-        impl.workerCount = wanted;
-      }
-    }
-
+    impl.Configure();
     if (impl.workerCount > 0u && count > grain && impl.threads.empty()) {
       impl.Start();
     }
@@ -313,6 +351,72 @@ namespace moho
 
     if (impl.firstError) {
       std::rethrow_exception(impl.firstError);
+    }
+  }
+
+  void CUserWorkerPool::Start(
+    CUserSideTask& task,
+    const CUserSideTask::Function fn,
+    void* const context
+  )
+  {
+    try {
+      Finish(task); // started twice: nothing may work on its data any more, and what came of it is dropped
+    } catch (...) {}
+    if (fn == nullptr) {
+      return;
+    }
+    task.mFunction = fn;
+    task.mContext = context;
+    task.mState = CUserSideTask::EState::Waiting;
+    task.mError = nullptr;
+    if (tInsideUserJob || !IsDispatcherThread()) {
+      return;
+    }
+    Impl& impl = *mImpl;
+    impl.Configure();
+    if (impl.workerCount > 0u && impl.threads.empty()) {
+      impl.Start();
+    }
+    if (impl.workerCount == 0u) {
+      return;
+    }
+    {
+      const std::lock_guard<std::mutex> lock(impl.mutex);
+      impl.side.push_back({.task = &task, .fpu = SFpuControlState::Capture()});
+    }
+    impl.wake.notify_one();
+  }
+
+  void CUserWorkerPool::Finish(
+    CUserSideTask& task
+  )
+  {
+    if (!task.Started()) {
+      return;
+    }
+    Impl& impl = *mImpl;
+    bool here = false;
+    {
+      std::unique_lock<std::mutex> lock(impl.mutex);
+      here = task.mState == CUserSideTask::EState::Waiting;
+      if (here) {
+        std::erase_if(impl.side, [&task](const Impl::SSide& entry) {
+          return entry.task == &task;
+        });
+      } else {
+        impl.done.wait(lock, [&task] {
+          return task.mState == CUserSideTask::EState::Done;
+        });
+      }
+    }
+    const CUserSideTask::Function fn = std::exchange(task.mFunction, nullptr);
+    if (here) {
+      fn(task.mContext);
+      return;
+    }
+    if (task.mError) {
+      std::rethrow_exception(std::exchange(task.mError, nullptr));
     }
   }
 } // namespace moho

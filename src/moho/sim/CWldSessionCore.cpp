@@ -1121,17 +1121,6 @@ namespace moho
       return armies[static_cast<std::size_t>(index)];
     }
 
-    /**
-     * Re-seats one raw shared-pointer lane onto the beat payload's owner. The
-     * raw pointer is copied unconditionally; the control block is only swapped
-     * when it actually changes, taking the new reference before dropping the
-     * old one so a self-assignment cannot free what it is about to keep.
-     *
-     * (Stranded note: the helper this documented is no longer in this file. The
-     * pruning cursor that sat under it, is now `WeakSet<UserEntity>::begin()`
-     * over `mOrphans`/`mVizUpdates`.)
-     */
-
     /// Added in our engine implementation: `wld_ParallelSync`, user-side. Apply each beat's
     /// unit/entity updates with their per-entity copies on CUserWorkerPool.
     bool wld_ParallelSync = true;

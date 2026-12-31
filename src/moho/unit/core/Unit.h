@@ -31,6 +31,7 @@
 #include "moho/misc/WeakPtr.h"
 #include "moho/math/Vector3.h"
 #include "moho/sim/SimBlockLane.h"
+#include "moho/unit/UnitTickStamps.h"
 
 namespace moho
 {
@@ -90,9 +91,6 @@ namespace moho
    * cell for `worldPosition`, under the supplied occupancy mode.
    */
   [[nodiscard]] bool UnitIsBlockedAt(const moho::math::Vector3f& worldPosition, Unit* unit, int mode);
-
-  /** The engine's collision "mass" proxy for a unit: blueprint average density folded over the bounding-box volume. */
-  [[nodiscard]] float BlueprintCollisionMass(const RUnitBlueprint& blueprint) noexcept;
 
   /**
    * The footprint-flag gate the collision resolver applies before handing a separation impulse to `pushed`: the
@@ -1320,6 +1318,8 @@ namespace moho
      * When this unit has no guard formation yet but has guarded units and a blueprint-defined guard-formation script.
      */
     void UpdateGuardFormation();
+    /// The rare part of UpdateGuardFormation, out of the way of every unit's tick.
+    [[gnu::noinline]] void MakeGuardFormation();
 
     /**
      * Primary vtable slot 20 (Entity subobject). Per-tick motion driver: refreshes animation manipulators, updates the
@@ -1436,6 +1436,7 @@ namespace moho
     {
 #if SCFA_ARCH_64BIT // sim_QueueHint
       std::atomic_ref<std::uint8_t>(mQueueHint).fetch_or(8u, std::memory_order_relaxed);
+      UNIT_NoteOwnInput(*this);
 #endif
     }
     /// Added in our engine implementation (sim_QueueHint): the factory queue

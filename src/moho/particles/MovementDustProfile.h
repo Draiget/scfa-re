@@ -140,6 +140,18 @@ namespace moho::movementdust
     return stepSquared > .000001f ? 9 : std::max(0, remaining - elapsed);
   }
 
+  // Whether a unit travels: by its own state, or for another army's, which may not show one, by the steps drawn. A
+  // walker's hull holds still in part of each stride, so a stride that has begun counts too.
+  constexpr bool Travels(
+    bool stateSaysSo,
+    bool otherArmy,
+    bool observed,
+    int stride
+  )
+  {
+    return stateSaysSo || (otherArmy && (observed || stride > 0));
+  }
+
   constexpr bool AtIcons(
     float zoom,
     float meshFade,

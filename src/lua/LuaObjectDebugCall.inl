@@ -80,7 +80,7 @@ bool checkopenop(
   constexpr unsigned int kOpReturn = 0x1Fu;
   constexpr unsigned int kOpSetList = 0x24u;
 
-  const Instruction instruction = proto->code[pc + 1];
+  const Instruction instruction = lua::joined_ops::Plain(proto->code[pc + 1]);
   const unsigned int opcode = static_cast<unsigned int>(instruction) & kLuaOpcodeMask;
   if (opcode >= kOpCall) {
     if (opcode <= kOpReturn) {
@@ -164,7 +164,7 @@ const char* getfuncname(
     instructionIndex = static_cast<int>(callerFrame->savedpc - callerProto->code);
   }
 
-  const Instruction instruction = callerProto->code[instructionIndex];
+  const Instruction instruction = lua::joined_ops::Plain(callerProto->code[instructionIndex]);
   const int opcode = static_cast<int>(instruction & 0x3Fu);
   if (opcode != kOpCall && opcode != kOpTailCall) {
     return nullptr;
@@ -295,7 +295,16 @@ Instruction luaG_symbexec(
     return 0;
   }
 
-  const Instruction* const code = pt->code;
+  const struct
+  {
+    const Instruction* words;
+    Instruction operator[](
+      const int at
+    ) const noexcept
+    {
+      return lua::joined_ops::Plain(words[at]);
+    }
+  } code{pt->code};
   if ((code[pt->sizecode - 1] & 0x3Fu) != kLuaOpReturn) {
     return 0;
   }
@@ -423,7 +432,7 @@ Instruction luaG_symbexec(
             return 0;
           }
           if (upvalues != 0) {
-            const Instruction* pseudo = &code[upvalues + pc];
+            const Instruction* pseudo = &pt->code[upvalues + pc];
             for (;;) {
               const int pseudoOp = static_cast<int>(*pseudo & 0x3Fu);
               if (pseudoOp != 4 && pseudoOp != 0) { // GETUPVAL / MOVE only

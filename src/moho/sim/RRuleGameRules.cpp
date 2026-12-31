@@ -37,7 +37,6 @@
 #include "scfa/core/reflection/Reflection.h"
 #include "scfa/core/time/Timer.h"
 #include "scfa/core/utils/Logging.h"
-#include "legacy/containers/Tree.h"
 #include "lua/LuaError.h"
 #include "lua/LuaObject.h"
 #include "moho/entity/EntityCategoryLookupResolver.h"
@@ -139,13 +138,6 @@ namespace moho
     , sourcePath(path)
     , reserved28(0u)
   {}
-
-  namespace
-  {
-
-    using BlueprintMapHeadAllocator = RRuleGameRulesBlueprintNode* (*)();
-
-  } // namespace
 
   // EntityCategoryLookupTable used to own a hand-rolled RB-tree reimplementation here
   // (a deleted overlay/ CategoryLookupMap, a per-TU duplicate of the exact same

@@ -51,8 +51,10 @@ namespace moho
   public:
     [[nodiscard]] static DynamicLights& Get();
 
-    /** Gathers the beat's light sources; `tick` is the game tick the beat brings. */
-    /// With `packed`, the same batch sorted, each ramp is looked up once.
+    /**
+     * Gathers the beat's light sources; `tick` is the game tick the beat brings. With `packed`, the same batch sorted,
+     * each ramp is looked up once.
+     */
     void AddParticles(const SParticleBuffer& batch, int tick, const PackedParticles* packed = nullptr);
 
     /**

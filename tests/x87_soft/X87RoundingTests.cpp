@@ -12,6 +12,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <cstdint>
 #include <iterator>
 #include <limits>
 #include <optional>
@@ -591,4 +592,74 @@ TEST(
   EXPECT_EQ(Held(X87Float(-0.0f) + X87Float(-0.0f)), kSign);
   EXPECT_EQ(Held(X87Float(1.0f) - X87Float(1.0f)), 0u);
   EXPECT_NE(Held(X87Float(infinity) - X87Float(infinity)) & ((u64{1} << 52) - 1), 0u);
+}
+
+// ---- Stored products and sums: float arithmetic first, the register's as the rest --------------------
+
+namespace
+{
+  [[nodiscard]] std::uint32_t StoredBits(
+    const float value
+  ) noexcept
+  {
+    return std::bit_cast<std::uint32_t>(value);
+  }
+
+  /// Finite lanes whose products and sums reach every edge: zeros, denormals, the smallest normal floats, pairs
+  /// whose product lies on either side of the smallest normal float, and pairs whose product leaves the range.
+  constexpr float kStoredMagnitudes[] = {
+    0.0f,
+    0x1p-149f,
+    0x1.fffffcp-127f,
+    0x1p-126f,
+    0x1.000002p-126f,
+    0x1.fffffep-64f,
+    0x1p-63f,
+    0x1.6a09e6p-63f,
+    0x1.fffffep-1f,
+    0x1.555556p0f,
+    0x1.fffffep63f,
+    0x1p64f,
+    0x1.fffffep127f
+  };
+} // namespace
+
+/// Each product and each sum rounded to 24 bits, the last one into a float, by exact arithmetic. With the register's
+/// own steps, NaNs and infinities too, StoredSteps.AreTheRegisters compares them (tests/sim_math).
+TEST(
+  X87Rounding,
+  StoredProductsAndSumsRoundEachStepOnce
+)
+{
+  constexpr int kWords = 10;
+  std::vector<float> lanes;
+  for (const float magnitude : kStoredMagnitudes) {
+    lanes.push_back(magnitude);
+    lanes.push_back(-magnitude);
+  }
+  const auto product = [](const float a, const float b) {
+    return RoundTo(Decode<kWords>(a) * Decode<kWords>(b), 24);
+  };
+  // A sum that cancels is a zero of the arithmetic's own sign, which the other test compares.
+  const auto isStored = [](const float actual, const Dyadic<kWords>& unrounded) {
+    return unrounded.IsZero() || StoredBits(actual) == Encode(RoundTo(unrounded, 24), kBinary32);
+  };
+  u64 wrong = 0;
+  for (const float a : lanes) {
+    for (const float b : lanes) {
+      const auto ab = product(a, b);
+      wrong += StoredBits(fa::MultiplyStored(a, b)) != Encode(ab, kBinary32);
+      for (const float c : lanes) {
+        wrong += !isStored(fa::MultiplyAddStored(a, b, c), ab + Decode<kWords>(c));
+        for (const float d : lanes) {
+          const auto sum = RoundTo(ab + product(c, d), 24);
+          wrong += !isStored(fa::DotStored(a, c, b, d), ab + product(c, d));
+          // A third product, of the two that the first lanes leave: the second sum's cases.
+          wrong += !isStored(fa::DotStored(a, c, d, b, d, a), sum + product(d, a));
+          wrong += !isStored(fa::DotStored(a, c, b, b, d, c), sum + product(b, c));
+        }
+      }
+    }
+  }
+  EXPECT_EQ(wrong, 0u);
 }

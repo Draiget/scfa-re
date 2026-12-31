@@ -10,8 +10,6 @@ namespace moho
    * The engine exposes the whole range-ring pass through seven console
    * variables that are bound to these globals by the static-initialiser
    * registrations in `RangeRendererStartupRegistrations.cpp`.
-   *
-   * Reader map:
    */
 
   /** Draw range rings for the current selection. */

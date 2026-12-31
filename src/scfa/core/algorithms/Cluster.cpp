@@ -924,6 +924,20 @@ namespace scfa::HaStar
 
     using SubclusterCellTraits = fa::hash_compare<SubclusterCell, SubclusterCellLess>;
 
+    /// The key `SubclusterCellLess` orders by, for the search's own node table.
+    struct SubclusterCellKey
+    {
+      [[nodiscard]] static std::uint16_t operator()(
+        const SubclusterCell& cell
+      ) noexcept
+      {
+        return PackedSubclusterNodeKey(cell.mNode);
+      }
+    };
+
+    using SubclusterNodeTable =
+      AStarSmallNodeTable<SubclusterCell, AStarNode<SubclusterCell>, SubclusterCellTraits, SubclusterCellKey>;
+
     /**
      * One neighbour emitted by `SubclusterSearch::ExpandNode`: the distance
      * reached through this edge, the neighbour node, and the edge cost itself.
@@ -938,13 +952,11 @@ namespace scfa::HaStar
 
     /**
      * The Dijkstra the subcluster merge runs from each boundary node over the
-     * 4x4 child clusters' edge graphs.
-     *
-     *   open-heap clear.
-     *   instantiation (`ClusterBuild` seeds it with cost 0).
-     *   `fa::hash_map<SubclusterCell, AStarNode>::find` / `clear`.
+     * 4x4 child clusters' edge graphs (`ClusterBuild` seeds it with cost 0). Its node table is
+     * `SubclusterNodeTable`: the search finds and inserts by cell and never walks it.
      */
-    class SubclusterSearch final : public scfa::AStarSearch<SubclusterCell, SubclusterSearch, SubclusterCellTraits>
+    class SubclusterSearch final :
+      public scfa::AStarSearch<SubclusterCell, SubclusterSearch, SubclusterCellTraits, false, SubclusterNodeTable>
     {
     public:
       // The merge is a plain shortest-path relaxation: no heuristic, no

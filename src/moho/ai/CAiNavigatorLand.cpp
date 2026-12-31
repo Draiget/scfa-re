@@ -336,6 +336,7 @@ void CAiNavigatorLand::IgnoreFormation(
 )
 {
   mIgnoreFormation = static_cast<std::uint8_t>(ignore);
+  NoteNavigatorInput();
 }
 
 bool CAiNavigatorLand::IsIgnoringFormation() const
@@ -419,6 +420,7 @@ bool CAiNavigatorLand::NavigatorMakeIdle()
 
   if (mStatus != AINAVSTATUS_Idle) {
     mStatus = AINAVSTATUS_Idle;
+    NoteNavigatorInput();
   }
 
   if (mPathNavigator) {
@@ -525,6 +527,7 @@ int CAiNavigatorLand::Execute()
 
       steering->SetWaypoints(&targetPos, 1);
       mStatus = AINAVSTATUS_Steering;
+      NoteNavigatorInput();
     }
   }
 
@@ -562,6 +565,7 @@ void CAiNavigatorLand::ApplyGoalAndStartPathing(
   }
 
   mStatus = AINAVSTATUS_Thinking;
+  NoteNavigatorInput();
 
   if (mUnit && mPathNavigator) {
     mPathNavigator->SetCurrentPosition(mUnit->GetPosition());

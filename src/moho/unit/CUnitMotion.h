@@ -34,19 +34,6 @@ namespace moho
   struct SEntAttachInfo;
   struct SPhysBody;
   enum ELayer : std::int32_t;
-  /**
-   * Vertical-motion event, reported to Lua as `OnMotionVertEventChange`.
-   *
-   * The Lua name table has exactly five entries.
-   */
-  enum EUnitMotionVertEvent : std::int32_t
-  {
-    UMVE_Top = 0,
-    UMVE_Bottom = 1,
-    UMVE_Up = 2,
-    UMVE_Down = 3,
-    UMVE_Hover = 4,
-  };
   class Unit;
   struct VAxes3;
 
@@ -303,23 +290,11 @@ namespace moho
     void MoveTo(VTransform& transform, float timeStep);
 
     /**
-     * Computes one air-control damping factor from desired movement magnitude,
-     * formation top-speed cache, and air blueprint damping coefficients.
-     */
-    [[nodiscard]] float CalcAirMovementDampingFactor(const moho::math::Vector3f& movementVector);
-
-    /**
      * Computes desired vertical target offset from target entity/layer state,
      * local offset vector, and unit air-combat elevation rules.
      */
     [[nodiscard]] float
     CalcDesiredTargetElevation(const CAiTarget& target, const moho::math::Vector3f& offsetFromUnit) const;
-
-    /**
-     * Computes winged-air vertical lift from target elevation delta and air
-     * blueprint lift factor.
-     */
-    [[nodiscard]] float CalcWingedLift(float maxLift, float wingFactor) const;
 
     /**
      * Resolves current air-move elevation target from carrier state, absolute
@@ -406,20 +381,6 @@ namespace moho
      * vertical-event transitions when crossing the dive targets.
      */
     [[nodiscard]] bool HandleDivingAndSurfacing();
-
-    /**
-     * Rebuilds winged-air steering axes, force, and wing-orientation bias from
-     * the current air-combat state and motion inputs.
-     */
-    void CalcWingedOrientation(
-      const moho::math::Vector3f& referenceVector,
-      const moho::math::Vector3f& controlVector,
-      const moho::math::Vector3f& primaryVector,
-      const moho::math::Vector3f& fallbackVector,
-      VAxes3& outAxes,
-      moho::math::Vector3f& outForce,
-      float& wingOri
-    );
 
     /**
      * Computes hover up/forward control axes from velocity delta, gravity,

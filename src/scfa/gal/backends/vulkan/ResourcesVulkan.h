@@ -201,9 +201,11 @@ namespace scfa::gal
       return mByteWidth;
     }
     /** Device::CopyWrittenOnly (ren_CopyWrittenOnly). */
-    void MarkWrittenOnly() noexcept
+    void MarkWrittenOnly(
+      const bool writtenOnly
+    ) noexcept
     {
-      mCopyWrittenOnly = true;
+      mCopyWrittenOnly = writtenOnly;
     }
     /** How many leading bytes a fresh copy needs: those written since the last discard for a marked buffer, else all.
      */

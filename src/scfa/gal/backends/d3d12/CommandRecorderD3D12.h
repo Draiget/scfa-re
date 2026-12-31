@@ -108,6 +108,12 @@ namespace scfa::gal::d3d12
     HRESULT Reset(ID3D12CommandAllocator* allocator, ID3D12PipelineState* state);
     /** Executes the closed list on the queue. */
     void Execute();
+    /**
+     * Runs `function` behind everything executed so far, on the thread the queue's calls are made from. `executed` is
+     * false when the last list could not be closed and so was left out.
+     */
+    using QueueCall = void (*)(void* context, bool executed) noexcept;
+    void Call(QueueCall function, void* context);
     /** Signals the fence with `serial` after everything executed so far: at once after a Drain, else in the stream. */
     HRESULT Signal(std::uint64_t serial);
 
@@ -146,8 +152,8 @@ namespace scfa::gal::d3d12
     );
     void RSSetViewports(UINT count, const D3D12_VIEWPORT* viewports);
     void RSSetScissorRects(UINT count, const D3D12_RECT* rects);
-    /** The tiles' rates from `image`, or every pixel shaded with null. Needs SetList5. */
-    void RSSetShadingRateImage(ID3D12Resource* image);
+    /** The tiles' rates from `image`, or every pixel shaded with null; `pairs`: 2x2 at most. Needs SetList5. */
+    void RSSetShadingRateImage(ID3D12Resource* image, bool pairs);
     void SetPipelineState(ID3D12PipelineState* state);
     void SetGraphicsRootConstantBufferView(UINT index, D3D12_GPU_VIRTUAL_ADDRESS address);
     void SetGraphicsRootDescriptorTable(UINT index, D3D12_GPU_DESCRIPTOR_HANDLE table);

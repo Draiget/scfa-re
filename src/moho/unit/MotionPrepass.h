@@ -38,6 +38,9 @@ namespace moho
   /// Notes that `motion`'s unit gathers this tick, so the next tick prepares its gather.
   void MOTION_NoteQuery(const CUnitMotion& motion);
 
+  /// How many units noted their gather this tick (always 0 on 32-bit).
+  [[nodiscard]] std::size_t MOTION_NotedQueries() noexcept;
+
   /// Copies the prepared gather of `motion` into `out` when it is what `CollectEntitiesInBox(out, flags, box)` would
   /// give now; returns false (and leaves `out` alone) otherwise.
   [[nodiscard]] bool MOTION_TakeSurfaceHits(

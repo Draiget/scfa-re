@@ -18,6 +18,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/EUnitCommandQueueStatus.h"
+#include "moho/unit/UnitTickStamps.h"
 
 using namespace moho;
 
@@ -570,6 +571,7 @@ void moho::CUnitCommandQueue::MarkNeedsRefresh() noexcept
 #if SCFA_ARCH_64BIT
   if (mUnit != nullptr) {
     mUnit->NoteQueueChanged(!mCommandVec.empty()); // sim_QueueHint
+    UNIT_NoteSeenInput(*mUnit);
   }
 #endif
 }

@@ -239,8 +239,9 @@ namespace moho
 {
   TConVar<bool> gTConVar_sim_PathFastSearch(
     "sim_PathFastSearch",
-    "Unit pathfinding calls the unit's edge tests directly and moves open-list entries once instead of swapping them "
-    "(same paths). 0 runs the search the original way.",
+    "Unit pathfinding calls the unit's edge tests directly and moves open-list entries once instead of swapping them, "
+    "and on 64-bit builds the search that joins path clusters keeps its records inside itself (same paths). 0 runs "
+    "the searches the original way.",
     &scfa::gAStarFastSearch
   );
 

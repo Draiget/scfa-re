@@ -7,8 +7,9 @@
 // keeps the highest place of whatever is traced over it, ground and meshes apart. Everything is rounded up: a ray above
 // the cells it crosses has nothing in its way, one that isn't is traced as ever.
 //
-// Two levels of cells, the second twice as wide, for short and for long rays. A cell also holds what its neighbours
-// towards larger x and z do, so one read covers any square no wider than a cell whose low corner is in it.
+// Two levels of cells, the second twice as wide, for short and for long rays; the meshes can have a third below them,
+// for a second look at the rays that the first one doesn't rule out (`ren_RayRoofsCloser`). A cell also holds what its
+// neighbours towards larger x and z do, so one read covers any square no wider than a cell whose low corner is in it.
 //
 // Heights are the height field's: 1/128 of a world unit in 16 bits, two cells an element, the first in the low half.
 // 65535 is "higher than any ray".
@@ -69,8 +70,8 @@ namespace moho
     /** A mesh piece with `bounds`, placed by the row-major 3x4 `transform`. */
     void AddMesh(const float (&transform)[3][4], const RayPieceBounds& bounds);
 
-    /** Lays the frame's meshes out in cells. */
-    void FinishMeshes();
+    /** Lays the frame's meshes out in cells, the first level `narrowest` wide (a half or 1) or more. */
+    void FinishMeshes(float narrowest = 1.0f);
 
     /** Elements of the buffer: the meshes' room, then the ground's. */
     [[nodiscard]] std::uint32_t Capacity() const noexcept;
@@ -95,6 +96,9 @@ namespace moho
     /** The maps for rays up to `reach` world units long. */
     [[nodiscard]] RayRoofGrids For(float reach) const noexcept;
 
+    /** Those with cells half as wide, for rays that For's don't rule out; marked unknown where there are none. */
+    [[nodiscard]] RayRoofGrids Closer(float reach) const noexcept;
+
   private:
     struct Level
     {
@@ -107,16 +111,18 @@ namespace moho
     };
     struct Map
     {
-      std::array<Level, 2> levels;
-      std::vector<std::uint16_t> halves; // both levels as the shader reads them
+      std::array<Level, 3> levels;
+      std::size_t count = 2U;            // levels in use: a third where the first is half a unit wide
+      std::vector<std::uint16_t> halves; // the levels as the shader reads them
       float corner[2]{};
       float side = 1.0f;
 
-      /** Sizes both levels for `across` x `down` squares, each holding `height`. */
+      /** Sizes the levels for `across` x `down` squares of `side`, each holding `height`. */
       void Shape(int across, int down, std::uint16_t height);
-      /** The second level and the shader's cells of the first level's rows `from` to `to`. */
+      /** The wider levels and the shader's cells of the first level's rows `from` to `to`. */
       void Refresh(int from, int to);
-      [[nodiscard]] RayRoofGrid Grid(float reach, std::uint32_t firstElement) const noexcept;
+      /** The level for rays up to `reach` long, or the one below it (`closer`). */
+      [[nodiscard]] RayRoofGrid Grid(float reach, std::uint32_t firstElement, bool closer) const noexcept;
     };
     struct Box
     {
@@ -124,6 +130,8 @@ namespace moho
       float high[2]{};
       std::uint16_t height = 0U;
     };
+
+    [[nodiscard]] RayRoofGrids Grids(float reach, bool closer) const noexcept;
 
     Map mGround;
     Map mMeshes;

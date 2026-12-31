@@ -294,12 +294,12 @@ namespace
     return count != 0;
   }
 
-  bool ui_SimSpeedCompact = false;
+  bool ui_SimSpeedCompact = true;
 
   moho::TConVar<bool> gTConVar_ui_SimSpeedCompact(
     "ui_SimSpeedCompact",
     "The lobby's sim-speed prediction reads a compact form of its reference games, and the games themselves only where "
-    "that leaves a question open. Off by default.",
+    "that leaves a question open. 0 reads the games themselves for everything.",
     &ui_SimSpeedCompact
   );
 

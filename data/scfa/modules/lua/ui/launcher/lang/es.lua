@@ -14,6 +14,20 @@ function Ordinal(n)
 end
 
 Strings = {
+    -- Arranging the interface (/scfa/modules/lua/ui/hud)
+    ['Arrange the interface'] = 'Colocar la interfaz',
+    ['Arrange'] = 'Colocar',
+    ['Drag a part. Pull its corner to change its size.'] = 'Arrastra un elemento. Tira de su esquina para cambiar el tamaño.',
+    ['Reset all'] = 'Restablecer todo',
+    ['Map buttons'] = 'Botones del mapa',
+    ['Menu'] = 'Menú',
+    ['Commander and idle units'] = 'Comandante y unidades inactivas',
+    ['Control groups'] = 'Grupos de control',
+    ['Construction'] = 'Construcción',
+    ['Unit view'] = 'Vista de unidad',
+    ['Objectives'] = 'Objetivos',
+    ['Touch buttons'] = 'Botones táctiles',
+    ['Tick and cross'] = 'Marca y cruz',
     -- The benchmark (/scfa/modules/lua/ui/game/benchmark.lua)
     ['Benchmark'] = 'Prueba de rendimiento',
     ['Measure the frame rate'] = 'Medir los fotogramas por segundo',
@@ -1402,6 +1416,14 @@ Strings = {
     ['FAF game version %s not installed yet'] = 'La versión de FAF %s aún no está instalada',
     ["A game file is in use (another game or FAF's client). It installs once that closes."] = 'Un archivo del juego está en uso (otra instancia o el cliente de FAF). Se instalará cuando se cierre.',
     ['Game not started'] = 'Juego no iniciado',
+    ['Game stopped'] = 'Partida detenida',
+    ['The simulation ended with an error, so the game could not go on. The log says more.'] =
+        'La simulación terminó con un error y la partida no pudo continuar. El registro dice más.',
+    ['Leaving the game'] = 'Saliendo de la partida',
+    ['Its simulation finishes the last step.'] = 'Su simulación termina el último paso.',
+    ['Its simulation still runs. After two minutes the program ends with an error report.'] =
+        'Su simulación sigue en marcha. A los dos minutos el programa termina con un informe de error.',
+    ['Close the program'] = 'Cerrar el programa',
     ['FAF plays game version %s, and this build supports game versions up to %s. A game with players on %s would go out of sync, so hosting, joining and matchmaking wait for an update of this game that supports it.'] = 'FAF juega en la versión %s y esta compilación admite hasta %s. Una partida con jugadores en %s se desincronizaría, así que alojar, unirse y emparejar esperan una actualización compatible.',
     ['%s is downloaded: restart the game to install it.'] = '%s descargada: reinicia el juego para instalarla.',
     ["Checking FAF's game files"] = 'Comprobando archivos del juego de FAF',
@@ -1952,6 +1974,7 @@ Strings = {
     ['Launch Game'] = 'Iniciar partida',
     ['Launch game'] = 'Iniciar partida',
     ['Load save'] = 'Cargar',
+    ['Load skirmish'] = 'Cargar escaramuza',
     ['Lobby closed'] = 'Sala cerrada',
     ['Main menu'] = 'Menú principal',
     ['Manage'] = 'Gestionar',
@@ -1969,6 +1992,7 @@ Strings = {
     ['Open slot'] = 'Puesto libre',
     ['Optimal'] = 'Óptimo',
     ['Option'] = 'Opción',
+    ['Our lobby screen stopped working, so FAF\'s shows in this room.'] = 'Nuestra pantalla de la sala ha fallado, así que aquí se muestra la de FAF.',
     ['Our server  -  %d of %d connected'] = 'Nuestro servidor  -  %d de %d conectados',
     ['Our server  -  waiting for players'] = 'Nuestro servidor  -  esperando jugadores',
     ['%s  -  waiting for players'] = '%s  -  esperando jugadores',

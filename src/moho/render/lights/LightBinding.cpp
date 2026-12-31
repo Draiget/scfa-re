@@ -18,6 +18,7 @@
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/render/environment/Environment.h"
 #include "moho/render/lighting/ModernLighting.h"
+#include "moho/render/lights/LightFeeds.h"
 #include "moho/render/lights/LightField.h"
 
 namespace moho::lights
@@ -288,7 +289,8 @@ namespace moho::lights
 
   void UpdateBinding(
     const LightGridImage& image,
-    const bool uploadGrid
+    const bool uploadGrid,
+    const bool uploadData
   )
   {
     State& s = GetState();
@@ -325,7 +327,7 @@ namespace moho::lights
 
       // The data texture is a fixed size (room for kMaxGridLights); the image carries only the rows it needs, the rest
       // stays as it was (never read: the shader indexes below lightCount).
-      const bool dataOk = UploadData(*s.dataTexture, image);
+      const bool dataOk = (!uploadData && s.everUploaded) || UploadData(*s.dataTexture, image);
       const bool gridOk =
         !uploadGrid || Upload(*s.gridTexture, image.grid, gridWidth, std::min(image.GridRows(), gridHeight));
       if (!dataOk || !gridOk) {
@@ -472,6 +474,7 @@ namespace moho::lights
 
   void ReleaseBinding()
   {
+    FinishFrameWork();
     State& s = GetState();
     // The effects hold references of their own: unbind first.
     const std::shared_ptr<scfa::gal::Texture> none;

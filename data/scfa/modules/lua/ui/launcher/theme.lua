@@ -952,6 +952,7 @@ function Button(parent, label, onClick, kind, opts)
     end
     button.enabled = true
     button.text = text
+    button.face = frame and Fonts.title or kind == 'primary' and Fonts.bold or Fonts.body -- its label's
     button.icon = icon
     button.frame = frame
     -- `ease`: the mouse came or went, so the light fades; any other paint puts it where it belongs at once.

@@ -327,7 +327,7 @@ TEST(
     EXPECT_TRUE(named.insert(variant.name).second) << variant.name;
     EXPECT_TRUE(variant.name.starts_with("TRamp")) << variant.name;
     EXPECT_LT(static_cast<std::size_t>(variant.family), techniques.families.size());
-    EXPECT_LT(variant.flags, 128U);
+    EXPECT_LT(variant.flags, kMaxPixelShaders << kPixelShaderShift);
   }
   RecordProperty("families", static_cast<int>(techniques.families.size()));
 }

@@ -3,8 +3,10 @@
 #pragma once
 
 #include <atomic>
+#include <cstdint>
 #include <type_traits>
 
+#include "moho/unit/UnitTickStamps.h"
 #include "platform/PlatformDefines.h"
 
 namespace moho
@@ -31,6 +33,9 @@ namespace moho
   {
     static_assert(std::is_trivially_copyable_v<T>);
 #if SCFA_ARCH_64BIT // order/threads-and-memory#work-on-several-threads
+    if constexpr (std::is_unsigned_v<T> && sizeof(T) == sizeof(std::uint64_t)) {
+      UNIT_NoteStates(&field, static_cast<std::uint64_t>(field ^ value)); // a unit's states, sim_UnitTicksAhead
+    }
     std::atomic_ref<T>(field).store(value, std::memory_order_relaxed);
 #else
     field = value;

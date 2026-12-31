@@ -3,8 +3,8 @@
 #pragma once
 
 /**
- * MSVC8's `std::remove` and `std::remove_if`: a pass that finds the first match, then a pass that shifts what follows.
- * Nothing in front of the first match is assigned to itself.
+ * MSVC8's `std::remove`: a pass that finds the first match, then a pass that shifts what follows. Nothing in front of
+ * the first match is assigned to itself.
  */
 
 #include <cstddef>
@@ -55,49 +55,4 @@ namespace fa
     return remove_shift(first, next, last, value);
   }
 
-  /**
-   * Shifts every element of `(first, last)` that fails `pred` down over the
-   * hole at `first`, and returns the new logical end.
-   */
-  template <class ForwardIt, class Pred>
-  ForwardIt remove_if_shift(
-    ForwardIt hole,
-    ForwardIt first,
-    ForwardIt last,
-    Pred pred
-  )
-  {
-    for (; first != last; ++first) {
-      if (!pred(*first)) {
-        *hole = *first;
-        ++hole;
-      }
-    }
-    return hole;
-  }
-
-  /**
-   * The predicate form: same two-pass shape as `remove` above.
-   */
-  template <class ForwardIt, class Pred>
-  ForwardIt remove_if(
-    ForwardIt first,
-    ForwardIt last,
-    Pred pred
-  )
-  {
-    for (; first != last; ++first) {
-      if (pred(*first)) {
-        break;
-      }
-    }
-
-    if (first == last) {
-      return first;
-    }
-
-    ForwardIt next = first;
-    ++next;
-    return remove_if_shift(first, next, last, pred);
-  }
 } // namespace fa
