@@ -316,7 +316,8 @@ set_tests_properties(light_layer PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: d3d_DrawThread (src/scfa/gal/backends/d3d12/CommandRecorderD3D12.h). The same
 # frames recorded on the frame thread and through the second one, on the software Direct3D 12 device, byte for byte.
-add_executable(scfa_draw_thread_tests EXCLUDE_FROM_ALL render/DrawThreadTests.cpp
+# BlockCoverTests.cpp: which bit of SV_Coverage is which pixel of a block (SnowBlocks.h), on the same device.
+add_executable(scfa_draw_thread_tests EXCLUDE_FROM_ALL render/DrawThreadTests.cpp render/BlockCoverTests.cpp
   ${CMAKE_SOURCE_DIR}/src/scfa/gal/backends/d3d12/CommandRecorderD3D12.cpp)
 target_include_directories(scfa_draw_thread_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_draw_thread_tests PRIVATE cxx_std_23)

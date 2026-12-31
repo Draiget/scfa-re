@@ -7147,6 +7147,19 @@
   },
   {
    "names": [
+    "ren_HitMarksRate"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HitMarks` on snowy ground, with `ren_HitMarksLean` and `ren_WeatherSnowRate` at work (Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates): in the tiles where the snow is worked out for one pixel of each block of 2x2, craters and burnt ground on the snow are worked out for the same pixel, and `ren_Taa` puts the pixels together as it does the snow's. Units and buildings that stand in a crater keep their outline pixel by pixel. Marks that lie under the snow are worked out as coarsely as the ground they lie on (`ren_ShadingRate`). 0: every pixel in every frame",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
     "ren_ShieldRipples"
    ],
    "kind": "console variable",

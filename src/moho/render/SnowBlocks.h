@@ -8,8 +8,35 @@
 // pixels. That colour is the one of a single pixel of the block, another pixel each frame, and the temporal
 // anti-aliasing takes it for that pixel alone: the other three keep their history. So each pixel gathers its own
 // colours, every fourth frame, and a still picture comes out as fine as with every pixel shaded.
+//
+// What multiplies that snow afterwards (ren_HitMarksRate) works out the same pixel for the same blocks, so a block
+// still has one colour and the anti-aliasing treats it as snow.
 
 #include <cstdint>
+
+// HLSL for the pixel shaders that follow the snow's blocks.
+#define SCFA_SNOW_BLOCKS_HLSL                                                                                          \
+  R"hlsl(
+// Whether a colour is for a block of 2x2 pixels: its middle lies between pixels, a single pixel's at its half.
+bool OfABlock(float4 position)
+{
+    return frac(position.x) < 0.25;
+}
+
+// Which pixel of its block a colour is of, 0 or 1 across and down. `packed`: snowblocks::Packed.
+uint2 PlaceInBlock(float packed)
+{
+    const uint turn = (uint)max(packed, 1.0) - 1u;
+    return uint2(turn & 1u, turn >> 1u);
+}
+
+// The bit of SV_Coverage that is a pixel of the block: the highest of the four is the upper left one, then its right
+// neighbour, then the row under them.
+uint CoverOfBlock(uint2 place)
+{
+    return 8u >> (place.x + 2u * place.y);
+}
+)hlsl"
 
 namespace moho::snowblocks
 {

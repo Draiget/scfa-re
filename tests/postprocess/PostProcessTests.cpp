@@ -873,6 +873,7 @@ TEST(
   const std::string marks = moho::HitMarksSource(moho::HitMarkShaders::Plain);
   const std::string marksOwnerFirst = moho::HitMarksSource(moho::HitMarkShaders::OwnerFirst);
   const std::string marksDepthInTheDraw = moho::HitMarksSource(moho::HitMarkShaders::DepthInTheDraw);
+  const std::string marksInBlocks = moho::HitMarksSource(moho::HitMarkShaders::InBlocks);
   struct Entry
   {
     const std::string& source;
@@ -893,7 +894,9 @@ TEST(
         Entry{marksOwnerFirst, "MarkDepthCS", "cs_5_0"},
         Entry{marksDepthInTheDraw, "MarkVS", "vs_5_0"},
         Entry{marksDepthInTheDraw, "MarkPS", "ps_5_0"},
-        Entry{marksDepthInTheDraw, "MarkGroundCS", "cs_5_0"}}) {
+        Entry{marksDepthInTheDraw, "MarkGroundCS", "cs_5_0"},
+        Entry{marksInBlocks, "MarkVS", "vs_5_0"},
+        Entry{marksInBlocks, "MarkPS", "ps_5_0"}}) {
     ComPtr<ID3DBlob> code;
     ComPtr<ID3DBlob> errors;
     const HRESULT result =
@@ -1061,9 +1064,22 @@ namespace
     moho::HitMarkShaders shaders = moho::HitMarkShaders::Plain;
     int left = 0;        // where in the target the view begins, as the second half of a split screen does
     bool uneven = false; // hills of a world unit
+    bool onSnow = false; // the marks lie on snow, with a unit two world units tall standing there (InUnit)
+    float packed = 0.0f; // which pixel of a block of 2x2 its colour is of (snowblocks::Packed)
 
+    /** The pixels of the view that show the unit; its sides cut through blocks of 2x2. */
+    static constexpr bool InUnit(
+      const int x,
+      const int y
+    )
+    {
+      return x >= 61 && x < 84 && y >= 50 && y < 93;
+    }
+
+    /** `blocks`: each pixel gets what a colour for its block of 2x2 gives it, as a card that shades so does. */
     bool Init(
-      const moho::HitMarkShaders built = moho::HitMarkShaders::Plain
+      const moho::HitMarkShaders built = moho::HitMarkShaders::Plain,
+      const bool blocks = false
     )
     {
       shaders = built;
@@ -1074,14 +1090,30 @@ namespace
       ) {
         return false;
       }
-      const std::string source = moho::HitMarksSource(shaders);
+      std::string source = moho::HitMarksSource(shaders);
+      if (blocks) {
+        source += R"hlsl(
+float4 BlocksPS(MarkVertex input) : SV_Target
+{
+    const uint2 place = uint2(input.position.xy) & 1u;
+    input.position.xy = float2(uint2(input.position.xy) - place) + 1.0; // the middle of the block
+    uint covers;
+    const float4 colour = MarkPS(input, covers);
+    if ((covers & CoverOfBlock(place)) == 0u) {
+        discard;
+    }
+    return colour;
+}
+)hlsl";
+      }
+      const char* const pixelEntry = blocks ? "BlocksPS" : "MarkPS";
       ComPtr<ID3DBlob> vertex;
       ComPtr<ID3DBlob> pixel;
       return SUCCEEDED(D3DCompile(
                source.data(), source.size(), "marks", nullptr, nullptr, "MarkVS", "vs_5_0", 0U, 0U, &vertex, nullptr
              )) &&
         SUCCEEDED(D3DCompile(
-          source.data(), source.size(), "marks", nullptr, nullptr, "MarkPS", "ps_5_0", 0U, 0U, &pixel, nullptr
+          source.data(), source.size(), "marks", nullptr, nullptr, pixelEntry, "ps_5_0", 0U, 0U, &pixel, nullptr
         )) &&
         SUCCEEDED(
                device->CreateVertexShader(vertex->GetBufferPointer(), vertex->GetBufferSize(), nullptr, &vertexShader)
@@ -1197,15 +1229,15 @@ namespace
         1.0f,
         1.0f,
         1.0f,
-        0.0f, // no heightfield: only marks on snow read it
+        packed, // no heightfield: only marks on snow read it, and find all of it at 0
         0.5f,
         0.7f,
         0.5f,
         0.0f, // the sun
-        0.0f,
+        onSnow ? 1.0f : 0.0f,
         0.0f,
         0.5f,
-        1.0f, // on the ground, the depth of a bowl, the ground's colour
+        1.0f, // on the ground or on snow, the depth of a bowl, the ground's colour
       };
       D3D11_BUFFER_DESC constantDesc{};
       constantDesc.ByteWidth = sizeof(constants);
@@ -1215,13 +1247,15 @@ namespace
       device->CreateBuffer(&constantDesc, &constantData, &constantBuffer);
 
       const int across = left + kPixels; // of the targets
-      const bool depthInDraw = shaders == moho::HitMarkShaders::DepthInTheDraw;
+      const bool depthInDraw =
+        shaders == moho::HitMarkShaders::DepthInTheDraw || shaders == moho::HitMarkShaders::InBlocks;
       std::vector<float> shown(static_cast<std::size_t>(across * kPixels), 1.0f);
       std::vector<std::uint32_t> depth;
       for (int i = 0; i < kPixels * kPixels; ++i) {
         const auto x = static_cast<float>(i % kPixels);
         const auto y = static_cast<float>(i / kPixels);
-        const float here = uneven ? 0.5f + 0.005f * std::sin(0.11f * x) * std::cos(0.07f * y) : 0.5f;
+        const float ground = uneven ? 0.5f + 0.005f * std::sin(0.11f * x) * std::cos(0.07f * y) : 0.5f;
+        const float here = onSnow && InUnit(i % kPixels, i / kPixels) ? 0.49f : ground;
         shown[static_cast<std::size_t>(i / kPixels * across + left + i % kPixels)] = here;
         if (!depthInDraw) {
           depth.push_back(std::bit_cast<std::uint32_t>(here));
@@ -1501,7 +1535,10 @@ TEST(
     SCOPED_TRACE(left);
     std::vector<MarkedGround::Colour> plain;
     for (const auto shaders :
-         {moho::HitMarkShaders::Plain, moho::HitMarkShaders::OwnerFirst, moho::HitMarkShaders::DepthInTheDraw}) {
+         {moho::HitMarkShaders::Plain,
+          moho::HitMarkShaders::OwnerFirst,
+          moho::HitMarkShaders::DepthInTheDraw,
+          moho::HitMarkShaders::InBlocks}) { // no block here: each colour is for one pixel
       MarkedGround ground;
       ASSERT_TRUE(ground.Init(shaders));
       ground.left = left;
@@ -1525,6 +1562,102 @@ TEST(
       EXPECT_EQ(other, 0U) << "pixels, shaders " << static_cast<int>(shaders);
     }
   }
+}
+
+// Added in our engine implementation (ren_HitMarksRate): a colour for a block of 2x2 pixels is the one the pixel in
+// turn gets when every pixel is worked out. A unit's pixels get none, and the ground beside it in the same block still
+// gets its mark: that of one of the block's pixels of ground.
+TEST(
+  HitMarkShaders,
+  ABlockTakesThePixelInTurnAndLeavesUnitsOut
+)
+{
+  constexpr int kPixels = MarkedGround::kPixels;
+  const std::vector<MarkedGround::Mark> field = ShelledField();
+  constexpr MarkedGround::Colour kSnow = {0.80f, 0.82f, 0.86f};
+  const auto alike = [](const MarkedGround::Colour& a, const MarkedGround::Colour& b) {
+    return std::abs(a[0] - b[0]) + std::abs(a[1] - b[1]) + std::abs(a[2] - b[2]) < 1.0e-4f;
+  };
+  for (const bool onSnow : {false, true}) {
+    for (const int left : {0, 37}) { // blocks begin at even pixels of the target, not of the view
+      MarkedGround every;
+      ASSERT_TRUE(every.Init(moho::HitMarkShaders::DepthInTheDraw));
+      every.left = left;
+      every.onSnow = onSnow;
+      const std::vector<MarkedGround::Colour> single = every.Draw(field, kSnow, kSnow);
+      ASSERT_EQ(single.size(), static_cast<std::size_t>(kPixels * kPixels));
+      MarkedGround coarse;
+      ASSERT_TRUE(coarse.Init(moho::HitMarkShaders::InBlocks, true));
+      coarse.left = left;
+      coarse.onSnow = onSnow;
+      std::size_t besideUnit = 0U;
+      for (std::uint32_t frame = 0U; frame < 4U; ++frame) {
+        SCOPED_TRACE(std::to_string(onSnow) + " " + std::to_string(left) + " " + std::to_string(frame));
+        const moho::snowblocks::Place place = moho::snowblocks::PlaceOf(frame);
+        coarse.packed = moho::snowblocks::Packed(place);
+        const std::vector<MarkedGround::Colour> blocks = coarse.Draw(field, kSnow, kSnow);
+        ASSERT_EQ(blocks.size(), single.size());
+        std::size_t wrong = 0U;
+        std::size_t outside = 0U;
+        std::size_t marked = 0U;
+        for (int y = 0; y < kPixels; ++y) {
+          for (int x = 0; x < kPixels; ++x) {
+            const MarkedGround::Colour& got = blocks[static_cast<std::size_t>(y * kPixels + x)];
+            if (onSnow && MarkedGround::InUnit(x, y)) {
+              wrong += got != kSnow ? 1U : 0U;
+              continue;
+            }
+            marked += got != kSnow ? 1U : 0U;
+            const int blockX = (left + x) / 2 * 2 - left;
+            const int blockY = y / 2 * 2;
+            const auto at = [&](const int acrossBlock, const int downBlock) {
+              return std::pair{
+                std::clamp(blockX + acrossBlock, 0, kPixels - 1), std::clamp(blockY + downBlock, 0, kPixels - 1)
+              };
+            };
+            const auto [turnX, turnY] = at(static_cast<int>(place.x), static_cast<int>(place.y));
+            if (!onSnow || !MarkedGround::InUnit(turnX, turnY)) {
+              if (!alike(got, single[static_cast<std::size_t>(turnY * kPixels + turnX)])) {
+                // The anti-aliasing takes the pixel in turn alone. The others may lie past the box a mark is drawn by.
+                (x == turnX && y == turnY ? wrong : outside) += 1U;
+              }
+              continue;
+            }
+            ++besideUnit;
+            bool one = false;
+            for (int each = 0; each < 4; ++each) {
+              const auto [otherX, otherY] = at(each % 2, each / 2);
+              one = one ||
+                (!MarkedGround::InUnit(otherX, otherY) &&
+                 alike(got, single[static_cast<std::size_t>(otherY * kPixels + otherX)]));
+            }
+            wrong += one ? 0U : 1U;
+          }
+        }
+        EXPECT_EQ(wrong, 0U) << "pixels";
+        EXPECT_LT(outside, blocks.size() / 100U) << "a line of pixels at the edges of the marks";
+        EXPECT_GT(marked, blocks.size() / 2U) << "the field covers most of the view";
+      }
+      EXPECT_EQ(besideUnit > 0U, onSnow) << "a unit's edge cuts a block in one of the four frames";
+    }
+  }
+}
+
+// Added in our engine implementation (ren_HitMarksRate): the marks follow the snow they lie on, or the ground under it,
+// and only in a frame whose anti-aliasing knows of the blocks.
+TEST(
+  HitMarks,
+  ShadedAsCoarselyAsWhatTheyLieOn
+)
+{
+  using enum moho::HitMarkShading;
+  EXPECT_EQ(moho::HitMarkShadingOf(1, true, true, true), InBlocks);
+  EXPECT_EQ(moho::HitMarkShadingOf(1, true, true, false), EveryPixel); // the snow shaded every pixel
+  EXPECT_EQ(moho::HitMarkShadingOf(1, false, true, true), AsTheGround);
+  EXPECT_EQ(moho::HitMarkShadingOf(1, false, true, false), AsTheGround);
+  EXPECT_EQ(moho::HitMarkShadingOf(1, false, false, false), EveryPixel);
+  EXPECT_EQ(moho::HitMarkShadingOf(0, true, true, true), EveryPixel);
+  EXPECT_EQ(moho::HitMarkShadingOf(0, false, true, true), EveryPixel);
 }
 
 // Added in our engine implementation (ren_HitMarksLean): the pass with a thread per block keeps the same colours of the

@@ -9,7 +9,8 @@
 // pixels. Each frame a compute pass says for each tile of the target whether it shows such ground alone, and the passes
 // of the ground's colour and its decals shade by that. Edges, depth and everything that stands on the ground stay fine.
 // The snow and the ground's normals, which give it its relief, work out one pixel of a block of 2x2 there, another one
-// each frame (ren_WeatherSnowRate, ren_WeatherSnowRateNormals, SnowBlocks.h).
+// each frame (ren_WeatherSnowRate, ren_WeatherSnowRateNormals, SnowBlocks.h), and so do the marks of weapon hits on it
+// (ren_HitMarksRate).
 
 #include <cstdint>
 #include <memory>
