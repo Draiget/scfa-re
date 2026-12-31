@@ -5,6 +5,7 @@
 #include <memory>
 #include <utility>
 
+#include "scfa/core/containers/String.h"
 #include "scfa/core/utils/Logging.h"
 
 namespace scfa::gal
@@ -668,7 +669,7 @@ namespace scfa::gal
         ThrowGalErrorFromHresult("DeviceD3D9.cpp", 1580, result);
       }
 
-      std::ofstream compiledCache(context.mCachePath.c_str(), std::ios::binary);
+      std::ofstream compiledCache(scfa::STR_PathTextToWide(context.mCachePath.c_str()), std::ios::binary);
       if (compiledCache.is_open()) {
         WriteRawByteLaneToStream(
           compiledCache, compiledEffect->GetBufferPointer(), static_cast<std::size_t>(compiledEffect->GetBufferSize())
@@ -699,7 +700,7 @@ namespace scfa::gal
       ThrowGalError("DeviceD3D9.cpp", 1609, "");
     }
 
-    std::ifstream compiledCache(context.mCachePath.c_str(), std::ios::binary);
+    std::ifstream compiledCache(scfa::STR_PathTextToWide(context.mCachePath.c_str()), std::ios::binary);
     if (!compiledCache.is_open()) {
       ThrowGalError("DeviceD3D9.cpp", 1612, "");
     }

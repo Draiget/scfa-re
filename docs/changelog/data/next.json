@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "579f1529a72a5fd9736ec01057a5c1d8a2ec242c",
+  "commit": "18e000615f449d812133ccc4c91e2ea839bec13a",
   "areas": [
     {
       "name": "Speed",
@@ -1989,6 +1989,13 @@
           ],
           "pulls": [
             1419
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Settings, saves and replays are found again when a folder or file name has an emoji or a rare character.",
+          "commits": [
+            "8a9440fed"
           ]
         }
       ]
