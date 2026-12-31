@@ -1,7 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // A real refusal of memory for a test: the system lets the test process commit only a little more than it has. On
-// Windows by a job object, on Linux by the limit of a process's data; macOS has none that it keeps to.
+// Windows by a job object, on Linux by the limit of a process's data, on Android by that of its address space; macOS
+// has none that it keeps to.
 #pragma once
 
 #include "platform/PlatformDefines.h"
@@ -116,13 +117,13 @@ public:
     if (file >= 0) {
       (void)::close(file);
     }
-    const char* const data = read ? std::strstr(status.data(), "VmData:") : nullptr;
-    if (data == nullptr || ::getrlimit(RLIMIT_DATA, &mBefore) != 0) {
+    const char* const taken = read ? std::strstr(status.data(), kTaken) : nullptr;
+    if (taken == nullptr || ::getrlimit(kResource, &mBefore) != 0) {
       return;
     }
     rlimit limit = mBefore;
-    limit.rlim_cur = std::strtoull(data + sizeof("VmData:") - 1, nullptr, 10) * 1024 + spare;
-    mHolds = ::setrlimit(RLIMIT_DATA, &limit) == 0;
+    limit.rlim_cur = std::strtoull(taken + std::strlen(kTaken), nullptr, 10) * 1024 + spare;
+    mHolds = ::setrlimit(kResource, &limit) == 0;
 #endif
   }
 
@@ -130,7 +131,7 @@ public:
   {
 #if SCFA_PLATFORM_LINUX || SCFA_PLATFORM_ANDROID // RLIMIT_DATA counts every private page a program may write to
     if (mHolds) {
-      (void)::setrlimit(RLIMIT_DATA, &mBefore);
+      (void)::setrlimit(kResource, &mBefore);
     }
 #endif
   }
@@ -145,6 +146,10 @@ public:
 
 private:
 #if SCFA_PLATFORM_LINUX || SCFA_PLATFORM_ANDROID // RLIMIT_DATA counts every private page a program may write to
+  // Android's allocator answers with null when it cannot reserve addresses for a block, and ends the program when it
+  // reserved them and may not use them.
+  static constexpr auto kResource = SCFA_PLATFORM_ANDROID ? RLIMIT_AS : RLIMIT_DATA;
+  static constexpr const char* kTaken = SCFA_PLATFORM_ANDROID ? "VmSize:" : "VmData:";
   rlimit mBefore{};
 #endif
   bool mHolds = false;
