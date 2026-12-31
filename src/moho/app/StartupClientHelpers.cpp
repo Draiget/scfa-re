@@ -1879,65 +1879,6 @@ void moho::USER_GetSpecialFiles(
 }
 
 /**
- * Changed in our engine implementation: with each file's time and size, which the listing has already read, and apart
- * from the choice of the folder.
- */
-void moho::USER_ListSpecialFiles(
-  const std::string& directory,
-  const std::string& extension,
-  fa::map<fa::string, fa::vector<SSpecialFile>>& outFilesByProfile
-)
-{
-  const std::wstring profilePattern = scfa::STR_Utf8ToWide((directory + "*").c_str());
-  WIN32_FIND_DATAW profileFindData{};
-  const HANDLE profileFindHandle = ::FindFirstFileW(profilePattern.c_str(), &profileFindData);
-  if (profileFindHandle == INVALID_HANDLE_VALUE) {
-    return;
-  }
-
-  do {
-    if ((profileFindData.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) == 0u) {
-      continue;
-    }
-
-    const std::string profileName = scfa::STR_WideToUtf8(profileFindData.cFileName).to_std();
-    const std::string filePattern = directory + profileName + "\\*." + extension;
-    const std::wstring wideFilePattern = scfa::STR_Utf8ToWide(filePattern.c_str());
-
-    WIN32_FIND_DATAW fileFindData{};
-    const HANDLE fileFindHandle = ::FindFirstFileW(wideFilePattern.c_str(), &fileFindData);
-    if (fileFindHandle == INVALID_HANDLE_VALUE) {
-      continue;
-    }
-
-    fa::vector<SSpecialFile>& files = outFilesByProfile[profileName.c_str()];
-    do {
-      SSpecialFile file;
-      file.name = scfa::STR_WideToUtf8(fileFindData.cFileName);
-      file.written =
-        (std::uint64_t{fileFindData.ftLastWriteTime.dwHighDateTime} << 32) | fileFindData.ftLastWriteTime.dwLowDateTime;
-      file.size = fileFindData.nFileSizeLow;
-      file.attributes = fileFindData.dwFileAttributes;
-      files.push_back(file);
-    } while (::FindNextFileW(fileFindHandle, &fileFindData) != FALSE);
-
-    if (::GetLastError() != ERROR_NO_MORE_FILES) {
-      ::FindClose(fileFindHandle);
-      throw std::runtime_error("Failed while finding files");
-    }
-
-    ::FindClose(fileFindHandle);
-  } while (::FindNextFileW(profileFindHandle, &profileFindData) != FALSE);
-
-  if (::GetLastError() != ERROR_NO_MORE_FILES) {
-    ::FindClose(profileFindHandle);
-    throw std::runtime_error("Failed while finding prefs directories");
-  }
-
-  ::FindClose(profileFindHandle);
-}
-
-/**
  * Reads one options value from `/lua/user/prefs.lua:GetOption` and returns it
  * as an integer lane.
  */

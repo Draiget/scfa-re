@@ -326,6 +326,30 @@ TEST_F(
 
 TEST_F(
   WorkerOrder,
+  AJobInAnotherPhasesGroupCountsForItsOwnPhase
+)
+{
+  moho::CSimJobStream& stream = moho::CSimJobStream::Get();
+  SStreamRun first(2, 40);
+  first.Queue();
+  int ran = 0;
+  for (int job = 0; job < 20; ++job) {
+    (void)stream.Enqueue([](void* const context) {
+      ++*static_cast<int*>(context);
+    }, &ran);
+  }
+  stream.FinishAll();
+  stream.Close();
+  EXPECT_EQ(ran, 20);
+  const std::string report = moho::worker_order::Report();
+  const std::string line = report.substr(report.find_last_of('\n') + 1u);
+  EXPECT_NE(line.find("several=0 reordered=0 (in a run 0, early 0, late 0) single=0 pieces=0 moved="), line.npos)
+    << report;
+  EXPECT_EQ(line.find("NOT COVERED"), line.npos) << report;
+}
+
+TEST_F(
+  WorkerOrder,
   AStreamJobsErrorArrivesAtClose
 )
 {
