@@ -6,8 +6,10 @@
 
 #include <algorithm>
 #include <atomic>
+#include <cerrno>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -33,6 +35,7 @@
 #include "moho/core/FastCores.h"
 #endif
 #if SCFA_PLATFORM_POSIX
+
 #include "platform/posix/SystemPosix.h"
 #endif
 #include "platform/NumberText.h"
@@ -312,7 +315,7 @@ namespace moho
     &sys_ThreadPlacement
   );
 
-  bool AssignProcessCpus(
+  std::expected<void, std::string> AssignProcessCpus(
     const char* const cpuList
   )
   {
@@ -323,19 +326,19 @@ namespace moho
       char* end = nullptr;
       const unsigned long first = platform::ReadUnsigned(cursor, &end);
       if (end == cursor) {
-        return false;
+        return std::unexpected("not a list of CPUs");
       }
       unsigned long last = first;
       cursor = end;
       if (*cursor == '-') {
         last = platform::ReadUnsigned(cursor + 1, &end);
         if (end == cursor + 1) {
-          return false;
+          return std::unexpected("not a list of CPUs");
         }
         cursor = end;
       }
       if (last < first || last >= bitCount) {
-        return false;
+        return std::unexpected("not a list of CPUs");
       }
       for (unsigned long cpu = first; cpu <= last; ++cpu) {
         wanted |= DWORD_PTR{1} << cpu;
@@ -343,17 +346,32 @@ namespace moho
       if (*cursor == ',') {
         ++cursor;
       } else if (*cursor != '\0') {
-        return false;
+        return std::unexpected("not a list of CPUs");
       }
     }
-    if (wanted == 0 || !SetProcessCpus(wanted)) {
-      return false;
+    if (wanted == 0) {
+      return std::unexpected("not a list of CPUs");
+    }
+    if (!SetProcessCpus(wanted)) {
+#if SCFA_PLATFORM_POSIX // EAGAIN: the process has the CPUs, and a thread missing from the list may not have them
+      if (errno == EAGAIN) {
+        return std::unexpected(
+          "the list of this process's threads stayed incomplete, so a thread may not have these CPUs; start it again"
+        );
+      }
+      return std::unexpected(std::string("the system refused these CPUs: ") + std::strerror(errno));
+#else
+      return std::unexpected("not CPUs this process may run on");
+#endif
     }
     // Read back: inside a Windows job with its own CPU limit the call reports success and changes nothing,
     // and on Linux a CPU outside the container's set just drops out.
     DWORD_PTR processMask = 0;
     DWORD_PTR systemMask = 0;
-    return ::GetProcessAffinityMask(::GetCurrentProcess(), &processMask, &systemMask) && processMask == wanted;
+    if (!::GetProcessAffinityMask(::GetCurrentProcess(), &processMask, &systemMask) || processMask != wanted) {
+      return std::unexpected("not CPUs this process may run on");
+    }
+    return {};
   }
 
   void LockAssignedProcessCpus()

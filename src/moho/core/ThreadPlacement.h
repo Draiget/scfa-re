@@ -3,6 +3,8 @@
 #pragma once
 
 #include <cstdint>
+#include <expected>
+#include <string>
 
 #include "platform/PlatformDefines.h"
 
@@ -114,9 +116,11 @@ namespace moho
 
   /**
    * Added in our engine implementation: `--cpus <list>` for a server sharing a machine, for example "8-15" or
-   * "0,2,4,6".
+   * "0,2,4,6". The error says why it refused: the list is none, the system refused these CPUs with its own
+   * words for the refusal, or (POSIX) the list of this process's threads stayed incomplete while they were
+   * given the CPUs.
    */
-  [[nodiscard]] bool AssignProcessCpus(const char* cpuList);
+  [[nodiscard]] std::expected<void, std::string> AssignProcessCpus(const char* cpuList);
 
   /**
    * Added in our engine implementation: a server decides its CPUs from outside, through `--cpus`, taskset or a
