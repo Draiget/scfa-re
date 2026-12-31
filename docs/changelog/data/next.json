@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "1556296372c3b216a26a9c59059f08716f6ff55a",
+  "commit": "0bb337474d3a0f660100ed543468a218fd783244",
   "areas": [
     {
       "name": "Speed",
@@ -854,6 +854,13 @@
           "text": "The scoreboard of the Remastered look shows your FPS again; click it to open the performance panel.",
           "commits": [
             "155629637"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Load, replay, restriction, preset and profile windows opened from the new menus now match their look.",
+          "commits": [
+            "0bb337474"
           ]
         }
       ]
@@ -1960,6 +1967,7 @@
     "1d4d2e1e8",
     "5971ef6fd",
     "ae777b161",
-    "cab694df4"
+    "cab694df4",
+    "24f0deaba"
   ]
 }
