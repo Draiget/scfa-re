@@ -171,7 +171,7 @@ jobs:
             bin/scfa_recon_tick_ahead_tests --gtest_repeat=20
             # Of the Lua tests, those that need none of the game's Lua files. The collector's threads share marks and lists:
             # the same weakly ordered CPU.
-            bin/scfa_lua_tests --gtest_fail_if_no_test_selected --gtest_filter='*LuaNanSign*:LuaGcUpdate.*:LuaGcDroppedCoroutines.*:LuaFastBuiltins.*:LuaTailDispatch.*:LuaJoinedOps.*:LuaKeyframe.*:LuaNameRecords.*:LuaProfile.*:LuaQuickCategories.*:LuaQuickTables.*:LuaBaseLib*:LuaStringLib.*'
+            bin/scfa_lua_tests --gtest_fail_if_no_test_selected --gtest_filter='*LuaNanSign*:LuaGcUpdate.*:LuaGcDroppedCoroutines.*:LuaFastBuiltins.*:LuaTailDispatch.*:LuaJoinedOps.*:LuaKeyframe.*:LuaNameRecords.*:LuaProfile.*:LuaQuickCategories.*:LuaQuickTables.*:LuaTableSort.*:LuaBaseLib*:LuaStringLib.*'
           } |& tee bin/red/tests.txt
       - if: failure()
         uses: $/.github/actions/tools

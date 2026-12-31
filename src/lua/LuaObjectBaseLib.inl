@@ -1433,6 +1433,19 @@ namespace moho
     &lua_FastTableLength
   );
 
+  /**
+   * Added in our engine implementation: `lua_FastSort`. table.sort reads the array and the stack itself and opens the
+   * frame of an order function written in Lua, instead of up to eight API calls per comparison (LuaTableSort.inl).
+   */
+  bool lua_FastSort = true;
+
+  TConVar<bool> gTConVar_lua_FastSort(
+    "lua_FastSort",
+    "table.sort compares and moves the values without a Lua API call for each step (the same comparisons in the same "
+    "order, and the same result).",
+    &lua_FastSort
+  );
+
   TConVar<bool> gTConVar_lua_LeanCCall(
     "lua_LeanCCall",
     "With lua_LeanInterpreter, open a C function's call frame in the interpreter instead of luaD_precall "

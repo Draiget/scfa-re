@@ -301,6 +301,7 @@ namespace moho
   extern bool lua_GlobalCache;     // LuaObjectBaseLib.inl
   extern bool lua_GlobalCacheCheck;
   extern bool lua_Profile; // LuaObjectBaseLib.inl
+  extern bool lua_FastSort; // LuaObjectBaseLib.inl
 } // namespace moho
 
 namespace
@@ -691,6 +692,10 @@ extern "C++" {
  * instruction the lean interpreter noted for it; does nothing unless the check mode is on.
  */
 void LuaLeanCheckFrame(const CallInfo* ci, const char* where);
+/**
+ * lua_FastSort (LuaTableSort.inl): LuaTableAuxSort(state, 1, count) with fewer calls.
+ */
+static void LuaTableFastSort(lua_State* state, int count);
 } // extern "C++"
 
 #include "LuaGlobalCache.inl" // Added in our engine implementation: lua_GlobalCache
@@ -720,6 +725,8 @@ void LuaLeanCheckFrame(const CallInfo* ci, const char* where);
 #include "LuaObjectAuxLib.inl"
 
 #include "LuaObjectVm.inl"
+
+#include "LuaTableSort.inl" // Added in our engine implementation: lua_FastSort
 
 #include "LuaObjectSerialize.inl"
 

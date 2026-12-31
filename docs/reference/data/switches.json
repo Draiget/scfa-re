@@ -459,6 +459,18 @@
   },
   {
    "names": [
+    "lua_FastSort"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`table.sort` reads the array and the stack itself, compares two numbers in place, and opens the frame of an order function written in Lua without the calls that push its arguments and read its result. The same comparisons in the same order, writes, stack slots, errors and collection checks; an order function of another kind is called as before. 0: a Lua API call for each step"
+  },
+  {
+   "names": [
     "lua_FastFactoryLookup"
    ],
    "kind": "console variable",

@@ -25,6 +25,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaMemoryRefusalTests.cpp
   LuaStringLibTests.cpp
   LuaTableLibTests.cpp
+  LuaTableSortTests.cpp
   LuaMathLibTests.cpp
   LuaDebugLibTests.cpp
   LuaBadArgumentTests.cpp

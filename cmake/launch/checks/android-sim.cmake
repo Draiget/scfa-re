@@ -20,4 +20,4 @@ scfa_check_run("${SCFA_CHECK_BUILD}/scfa_sync_walk_chunks_tests" --gtest_repeat=
 scfa_check_run("${SCFA_CHECK_BUILD}/scfa_unit_tick_split_tests")
 scfa_check_run("${SCFA_CHECK_BUILD}/scfa_unit_ticks_ahead_tests" --gtest_repeat=20)
 scfa_check_run("${SCFA_CHECK_BUILD}/scfa_recon_tick_ahead_tests" --gtest_repeat=20)
-scfa_check_run("${SCFA_CHECK_BUILD}/scfa_lua_tests" --gtest_fail_if_no_test_selected "--gtest_filter=*LuaNanSign*:LuaGcUpdate.*:LuaGcDroppedCoroutines.*:LuaFastBuiltins.*:LuaTailDispatch.*:LuaJoinedOps.*:LuaKeyframe.*:LuaNameRecords.*:LuaProfile.*:LuaQuickCategories.*:LuaQuickTables.*:LuaBaseLib*:LuaStringLib.*")
+scfa_check_run("${SCFA_CHECK_BUILD}/scfa_lua_tests" --gtest_fail_if_no_test_selected "--gtest_filter=*LuaNanSign*:LuaGcUpdate.*:LuaGcDroppedCoroutines.*:LuaFastBuiltins.*:LuaTailDispatch.*:LuaJoinedOps.*:LuaKeyframe.*:LuaNameRecords.*:LuaProfile.*:LuaQuickCategories.*:LuaQuickTables.*:LuaTableSort.*:LuaBaseLib*:LuaStringLib.*")
