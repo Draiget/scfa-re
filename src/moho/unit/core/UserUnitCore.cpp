@@ -1243,6 +1243,9 @@ void UserUnit::UpdateVisibility()
     break;
   case EUserEntityVisibilityMode::MapPlayableRect:
     meshInstance->isHidden = 0u;
+    // Added in our engine implementation: an army that remembered this building may have been viewed before, and an
+    // ally of its owner sees the same mesh, which must move again.
+    meshInstance->LockPose(false);
     break;
   case EUserEntityVisibilityMode::ReconGrid:
     if (GetIUnitBridge(this)->IsMobile()) {
@@ -1253,7 +1256,7 @@ void UserUnit::UpdateVisibility()
     // A structure shows on RECON_LOSEver (bit 0x10) and freezes its pose
     // whenever it is not currently in LOS.
     //
-    // LockPose holds the last rendered pose while out of sight and restarts
+    // LockPose holds the last seen pose while out of sight and restarts
     // interpolation only on the transition back into sight.
     meshInstance->isHidden = ((mIntelStateFlags & 0x10u) == 0u) ? 1u : 0u;
     meshInstance->LockPose((mIntelStateFlags & 0x08u) == 0u);
@@ -1909,10 +1912,6 @@ void UserUnit::CreateMeshInstance(
     return;
   }
 
-  const IUnit* const iunitBridge = GetIUnitBridge(this);
-  const Unit* const unitView = iunitBridge ? iunitBridge->IsUnit() : nullptr;
-  const SSTIUnitVariableData* const unitVarDat = unitView ? &unitView->VarDat() : nullptr;
-
   const UserArmy* const army = entityView->mArmy;
   const std::int32_t playerColor = army ? static_cast<std::int32_t>(army->mVarDat.mPlayerColorBgra) : -1;
   const std::int32_t colorIndex = army ? func_GetColorIndex(playerColor) : 0;
@@ -1956,8 +1955,8 @@ void UserUnit::CreateMeshInstance(
   const std::shared_ptr<const CAniSkel> skeleton =
     resource ? resource->GetSkeleton() : std::shared_ptr<const CAniSkel>{};
 
-  const std::shared_ptr<CAniPose> priorSharedPose =
-    unitVarDat ? unitVarDat->mPriorSharedPose : std::shared_ptr<CAniPose>{};
+  // A sync applies the unit's data before its entity data, so a mesh made by the second finds the poses here.
+  const std::shared_ptr<CAniPose>& priorSharedPose = mUnitVarDat.mPriorSharedPose;
   if (CanReuseSharedPoseForSkeleton(priorSharedPose, skeleton)) {
     entityView->mPosePrimary = priorSharedPose;
   } else {
@@ -1967,7 +1966,7 @@ void UserUnit::CreateMeshInstance(
     }
   }
 
-  const std::shared_ptr<CAniPose> sharedPose = unitVarDat ? unitVarDat->mSharedPose : std::shared_ptr<CAniPose>{};
+  const std::shared_ptr<CAniPose>& sharedPose = mUnitVarDat.mSharedPose;
   if (CanReuseSharedPoseForSkeleton(sharedPose, skeleton)) {
     entityView->mPoseSecondary = sharedPose;
   } else {

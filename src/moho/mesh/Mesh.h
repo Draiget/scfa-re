@@ -409,7 +409,7 @@ namespace moho
     void SetStance(const VTransform& startTransform, const VTransform& endTransform);
 
     /**
-     * Freezes the last rendered pose and invalidates interpolation on unlock.
+     * Freezes the mesh at the end pose of its stance and invalidates interpolation on unlock.
      */
     void LockPose(bool lockPose);
 

@@ -1484,10 +1484,10 @@
    "kind": "console variable",
    "area": "Simulation",
    "section": "Switches",
-   "default": "1",
+   "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "In the game client, only the focus army's recon records (the ones `ReconBlip::SyncInterface` sends) keep their units' pose handles; every other army's records keep none (x86: only 11-bone poses), as headless and the server do. Never changes the game. Off: every army's records keep them. After the focus army changes, a unit it remembers but cannot see shows its rest pose until it is seen again"
+   "text": "In the game client, only the focus army's recon records (the ones `ReconBlip::SyncInterface` sends) keep their units' pose handles; every other army's records keep none (x86: only 11-bone poses), as headless and the server do. Never changes the game. Off (the default since #1437): every army's records keep them, as a replay's viewer and an observer need. On saved 1.0 to 1.4 % of the time in an 8,000-unit game, but after the viewed army changes, units show their rest pose until the next step, and remembered buildings until they are seen again"
   },
   {
    "names": [
