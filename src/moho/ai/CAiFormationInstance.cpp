@@ -1051,16 +1051,9 @@ namespace
     moho::SOffsetInfo& info
   )
   {
-    moho::Unit* leader = info.GetLeader();
-    if (layer == kAirFormationLayer) {
-      for (moho::SOffsetInfo& ground : formation.mOffsetInfo[kGroundFormationLayer]) {
-        if (ground.Overlaps(info)) {
-          leader = ground.GetLeader();
-          break;
-        }
-      }
-    }
-    return leader;
+    moho::Unit* const own = info.GetLeader(); // asked in any case: it elects the group's leader
+    moho::SOffsetInfo& followed = formation.GetFollowedGroup(layer, info);
+    return &followed == &info ? own : followed.GetLeader();
   }
 
   /**
@@ -1871,6 +1864,21 @@ namespace moho
   )
   {
     return nullptr;
+  }
+
+  SOffsetInfo& CFormationInstance::GetFollowedGroup(
+    const std::int32_t layer,
+    SOffsetInfo& info
+  )
+  {
+    if (layer == kAirFormationLayer) {
+      for (SOffsetInfo& ground : mOffsetInfo[kGroundFormationLayer]) {
+        if (ground.Overlaps(info)) {
+          return ground;
+        }
+      }
+    }
+    return info;
   }
 
   /**
