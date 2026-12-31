@@ -459,6 +459,30 @@
   },
   {
    "names": [
+    "sim_CategoryCallInPlace"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`EntityCategoryContains(category, unit)` in the simulation's scripts reads the category and the unit where the script put them, without temporary Lua references. The formation script calls it about 30 times for each unit of an order. Any other argument (a blueprint's name, a wrong type, a missing one) goes the whole way, with the same answers and errors"
+  },
+  {
+   "names": [
+    "sim_CategoryCallInPlaceCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Test mode for `sim_CategoryCallInPlace`: the whole call answers, and is compared with the answer read in place (`CATEGORYCALL mismatch` lines; a count every 65536 calls)"
+  },
+  {
+   "names": [
     "lua_FastTableLength"
    ],
    "kind": "console variable",

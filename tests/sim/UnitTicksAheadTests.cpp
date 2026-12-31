@@ -19,8 +19,10 @@
 #include <limits>
 #include <memory>
 #include <random>
+#include <string>
 #include <thread>
 #include <utility>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -34,7 +36,9 @@
 #include "moho/ai/IAiNavigator.h"
 #include "moho/animation/IAniManipulator.h"
 #include "moho/animation/PoseJobs.h"
+#include "moho/entity/EntityCategoryReflection.h"
 #include "moho/script/CScriptObject.h"
+#include "moho/sim/Sim.h"
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimSharedField.h"
 #include "moho/sim/SimWorkerPool.h"
@@ -46,6 +50,11 @@
 #include "moho/unit/UnitTickPlace.h"
 #include "moho/unit/UnitTickStamps.h"
 #include "moho/unit/core/UnitWeapon.h"
+
+namespace moho
+{
+  extern bool sim_CategoryCallInPlace; // SimLuaFunctions.cpp
+} // namespace moho
 
 namespace
 {
@@ -819,6 +828,140 @@ TEST_F(
   }));
   Ready(world);
   EXPECT_TRUE(Stage(world)) << "what was noted in one stage says nothing in the next";
+}
+
+/**
+ * `EntityCategoryContains` with the values on top of the stack: what it returned or the error's text.
+ */
+std::string CategoryCall(
+  LuaPlus::LuaState& lua,
+  const std::vector<LuaPlus::LuaObject>& arguments
+)
+{
+  lua_State* const state = lua.m_state;
+  const int top = lua_gettop(state);
+  lua_pushcclosure(state, &moho::cfunc_EntityCategoryContainsSim, 0);
+  for (const LuaPlus::LuaObject& argument : arguments) {
+    argument.PushStack(&lua);
+  }
+  const int failed = LuaCallProtected(state, static_cast<int>(arguments.size()), LUA_MULTRET);
+  std::string answer = failed != 0 ? "error" : std::to_string(lua_gettop(state) - top) + " result";
+  for (int at = top + 1; at <= lua_gettop(state); ++at) {
+    answer += lua_type(state, at) == LUA_TBOOLEAN ? (lua_toboolean(state, at) != 0 ? " true" : " false")
+      : lua_type(state, at) == LUA_TSTRING        ? std::string(" ") + lua_tostring(state, at)
+                                                  : std::string(" type ") + std::to_string(lua_type(state, at));
+  }
+  lua_settop(state, top);
+  return answer;
+}
+
+/**
+ * The same call read in place and the whole way; `expected` is compared too unless it is null.
+ */
+void ExpectSameCategoryCall(
+  LuaPlus::LuaState& lua,
+  const std::vector<LuaPlus::LuaObject>& arguments,
+  const char* const expected
+)
+{
+  const bool was = moho::sim_CategoryCallInPlace;
+  moho::sim_CategoryCallInPlace = false;
+  const std::string whole = CategoryCall(lua, arguments);
+  moho::sim_CategoryCallInPlace = true;
+  EXPECT_EQ(CategoryCall(lua, arguments), whole);
+  moho::sim_CategoryCallInPlace = was;
+  if (expected != nullptr) {
+    EXPECT_EQ(whole, expected);
+  }
+}
+
+TEST_F(
+  UnitTicksAhead,
+  ACategoryCallInPlaceAnswersAndNotesAsTheWholeOne
+)
+{
+  LuaPlus::LuaState lua(LuaPlus::LuaState::LIB_BASE);
+  World world(mBlueprint);
+  const auto handle = [&](moho::CScriptObject* pointer) {
+    LuaPlus::LuaObject made;
+    (void)made.AssignNewUserData(&lua, scfa::RRef{&pointer, moho::CScriptObject::GetPointerType()});
+    return made;
+  };
+  const auto category = [&](const std::vector<unsigned int>& ordinals) {
+    moho::EntityCategorySet set{};
+    // Never read, unless a category is taken for a script object: then it is a unit, which gets another answer.
+    set.mUniverse.mRules =
+      reinterpret_cast<moho::RRuleGameRules*>(static_cast<moho::CScriptObject*>(world.first->unit.get()));
+    for (const unsigned int ordinal : ordinals) {
+      (void)set.mBits.Add(ordinal);
+    }
+    LuaPlus::LuaObject made;
+    (void)moho::func_NewEntityCategory(&lua, &made, &set);
+    return made;
+  };
+  const auto table = [&](const char* const name, const LuaPlus::LuaObject& value) {
+    LuaPlus::LuaObject made;
+    made.AssignNewTable(&lua, 0, 0);
+    made.SetObject("first", value);
+    made.SetObject(name, value);
+    return made;
+  };
+  moho::Unit* const unit = world.first->unit.get();
+  const int was = mBlueprint.mBlueprintOrdinal;
+  const LuaPlus::LuaObject userdata = handle(unit);
+  const LuaPlus::LuaObject held = table("_c_object", userdata);
+  std::size_t in = 0;
+  for (const int ordinal : {0, 31, 32, 63, 200, 3000}) {
+    mBlueprint.mBlueprintOrdinal = ordinal;
+    for (const unsigned int other : {0u, 31u, 32u, 64u, 200u, 3000u}) {
+      const bool contains = other == static_cast<unsigned int>(ordinal);
+      in += contains ? 1u : 0u;
+      ExpectSameCategoryCall(lua, {category({other, 500u}), held}, contains ? "1 result true" : "1 result false");
+    }
+    ExpectSameCategoryCall(lua, {category({}), held}, "1 result false");
+  }
+  EXPECT_EQ(in, 5u);
+  mBlueprint.mBlueprintOrdinal = was;
+
+  const LuaPlus::LuaObject set = category({static_cast<unsigned int>(was)});
+  ExpectSameCategoryCall(lua, {set, held}, "1 result true");
+  ExpectSameCategoryCall(lua, {set, userdata}, "1 result true");                             // without its table
+  ExpectSameCategoryCall(lua, {set, table("_c_object", handle(nullptr))}, "1 result false"); // the unit is gone
+  for (const char* const name : {"_c_objecu", "`c_object", "_c_objec", "_c_object_"}) {
+    ExpectSameCategoryCall(lua, {set, table(name, userdata)}, "1 result false");
+  }
+  LuaPlus::LuaObject text;
+  text.AssignString(&lua, "uel0001");
+  LuaPlus::LuaObject number;
+  number.AssignNumber(&lua, 3.0f);
+  LuaPlus::LuaObject nothing;
+  nothing.AssignNil(&lua);
+  for (const LuaPlus::LuaObject& odd :
+       {text, number, nothing, set, table("_c_object", text), table("_c_object", set)}) {
+    ExpectSameCategoryCall(lua, {set, odd}, nullptr);
+  }
+  for (const LuaPlus::LuaObject& odd : {userdata, held}) {
+    ExpectSameCategoryCall(lua, {odd, held}, nullptr);
+  }
+  ExpectSameCategoryCall(lua, {}, nullptr);
+  ExpectSameCategoryCall(lua, {set}, nullptr);
+  ExpectSameCategoryCall(lua, {set, held, held}, nullptr);
+
+  // The unit counts as handed to a script, as with every other call.
+  const bool inPlace = moho::sim_CategoryCallInPlace;
+  for (const bool way : {false, true}) {
+    moho::sim_CategoryCallInPlace = way;
+    (void)Stage(world);
+    Ready(world);
+    EXPECT_FALSE(
+      Stage(world, [&] {
+      EXPECT_EQ(CategoryCall(lua, {set, held}), "1 result true");
+    })
+    ) << way;
+    Ready(world);
+    EXPECT_TRUE(Stage(world));
+  }
+  moho::sim_CategoryCallInPlace = inPlace;
 }
 
 TEST_F(

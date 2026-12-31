@@ -279,6 +279,17 @@ namespace
     EXPECT_EQ(table.RawSlotByName(name)->value.n, 4.0f);
     table.SetNil("here");
     EXPECT_TRUE(table.RawSlotByName(name) == nullptr || table.RawSlotByName(name)->tt == LUA_TNIL);
+    char longer[] = "_c_object"; // 7 to 15 letters are compared by two reads
+    const LuaPlus::LuaObject object = Run("return { _c_object = 5 }");
+    for (std::size_t at = 0u; at + 1u < sizeof(longer); ++at) {
+      const LuaPlus::TObject* const slot = object.RawSlotByName(longer);
+      ASSERT_NE(slot, nullptr);
+      EXPECT_EQ(slot->value.n, 5.0f);
+      ++longer[at];
+      const LuaPlus::TObject* const other = object.RawSlotByName(longer);
+      EXPECT_TRUE(other == nullptr || other->tt == LUA_TNIL) << longer;
+      --longer[at];
+    }
     const LuaPlus::LuaObject empty = Run("return {}");
     EXPECT_TRUE(empty.RawSlotByName(name) == nullptr || empty.RawSlotByName(name)->tt == LUA_TNIL);
   }
