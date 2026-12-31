@@ -3475,6 +3475,7 @@ function Launcher:RestartOn(mod, action, installed)
     if first then
         return false, first
     end
+    -- It saves the preferences before the next game starts, and this one saves none after that.
     local ok, why = FafOnline_RestartOn(mod, action)
     if not ok then
         return false, T("Can't switch to %s: %s", ModName(mod), EngineSays(why))
@@ -3515,7 +3516,6 @@ function Launcher:LeaveForSearch(queue)
         elseif go == 'later' then
             return true
         end
-    -- RestartOnInit in C++ flushes preferences before spawning the next process and suppresses further saves here.
     end
     return self:RestartOn('faf', { kind = 'search', queue = queue, party = InParty(), mod = 'faf' })
 end

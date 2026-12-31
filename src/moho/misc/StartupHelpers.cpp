@@ -126,8 +126,8 @@ namespace
   constexpr float kWordFloatScale = 65536.0f;
 
   /**
-   * Replaces destination with source when destination already exists; otherwise
-   * moves source to destination, logging Win32 error codes on failure.
+   * Puts source in destination's place, or moves it there when there is none. A file that another program, or the game
+   * this one takes over from, holds for a moment is tried again. False, with the error logged, when it stays held.
    */
   bool CopyOrReplacePreferenceFile(
     const wchar_t* const sourcePath,
@@ -138,82 +138,38 @@ namespace
       return false;
     }
 
-#if SCFA_PLATFORM_WINDOWS
-    constexpr int kReplaceAttempts = 6;
-    for (int attempt = 0; attempt < kReplaceAttempts; ++attempt) {
-      if (::PathFileExistsW(destinationPath) != FALSE) {
-        if (::ReplaceFileW(destinationPath, sourcePath, nullptr, 0u, nullptr, nullptr) != FALSE) {
-          return true;
-        }
-        const DWORD errorCode = ::GetLastError();
-        // Per Win32 ReplaceFileW docs, ERROR_UNABLE_TO_REMOVE_REPLACED may occur after the replacement
-        // already took effect and sourcePath has been moved.
-        if (errorCode == ERROR_UNABLE_TO_REMOVE_REPLACED && ::PathFileExistsW(sourcePath) == FALSE) {
-          return true;
-        }
-        const bool transient = errorCode == ERROR_SHARING_VIOLATION || errorCode == ERROR_LOCK_VIOLATION ||
-          errorCode == ERROR_ACCESS_DENIED || errorCode == ERROR_UNABLE_TO_REMOVE_REPLACED;
-        if (transient && attempt + 1 < kReplaceAttempts) {
-          ::Sleep(20u);
-          continue;
-        }
-        if (errorCode != ERROR_FILE_NOT_FOUND) {
-          scfa::Warnf(
-            "could not replace file %s with %s [error %x]",
-            scfa::STR_WideToUtf8(destinationPath).c_str(),
-            scfa::STR_WideToUtf8(sourcePath).c_str(),
-            errorCode
-          );
-          return false;
-        }
+    constexpr int kAttempts = 6;
+    constexpr DWORD kWaitMs = 20u;
+    bool replaces = false;
+    DWORD errorCode = ERROR_SUCCESS;
+    for (int attempt = 0; attempt < kAttempts; ++attempt) {
+      if (attempt > 0) {
+        ::Sleep(kWaitMs);
       }
-
-      if (::MoveFileW(sourcePath, destinationPath) != FALSE) {
+      // Asked each time: a replacement that failed halfway can leave no old file, and then the new one is moved.
+      replaces = ::PathFileExistsW(destinationPath) != FALSE;
+      const BOOL done = replaces ? ::ReplaceFileW(destinationPath, sourcePath, nullptr, 0u, nullptr, nullptr)
+                                 : ::MoveFileW(sourcePath, destinationPath);
+      if (done != FALSE) {
         return true;
       }
-      const DWORD errorCode = ::GetLastError();
-      const bool transient = errorCode == ERROR_SHARING_VIOLATION || errorCode == ERROR_LOCK_VIOLATION ||
-        errorCode == ERROR_ACCESS_DENIED || errorCode == ERROR_ALREADY_EXISTS;
-      if (transient && attempt + 1 < kReplaceAttempts) {
-        ::Sleep(20u);
-        continue;
+      errorCode = ::GetLastError();
+      if (::PathFileExistsW(sourcePath) == FALSE) {
+        break; // nothing left to put there
       }
-      scfa::Warnf(
-        "could not move file to %s from %s [error %x]",
-        scfa::STR_WideToUtf8(destinationPath).c_str(),
-        scfa::STR_WideToUtf8(sourcePath).c_str(),
-        errorCode
-      );
-      return false;
-    }
-    return false;
-#else
-    if (::PathFileExistsW(destinationPath) != FALSE) {
-      if (::ReplaceFileW(destinationPath, sourcePath, nullptr, 0u, nullptr, nullptr) == FALSE) {
-        const DWORD errorCode = ::GetLastError();
-        scfa::Warnf(
-          "could not replace file %s with %s [error %x]",
-          scfa::STR_WideToUtf8(destinationPath).c_str(),
-          scfa::STR_WideToUtf8(sourcePath).c_str(),
-          errorCode
-        );
-        return false;
-      }
-      return true;
     }
 
-    if (::MoveFileW(sourcePath, destinationPath) == FALSE) {
-      const DWORD errorCode = ::GetLastError();
-      scfa::Warnf(
-        "could not move file to %s from %s [error %x]",
-        scfa::STR_WideToUtf8(destinationPath).c_str(),
-        scfa::STR_WideToUtf8(sourcePath).c_str(),
-        errorCode
-      );
-      return false;
+    // Some errors come after the new file took the old one's place.
+    if (replaces && ::PathFileExistsW(sourcePath) == FALSE && ::PathFileExistsW(destinationPath) != FALSE) {
+      return true;
     }
-    return true;
-#endif
+    scfa::Warnf(
+      replaces ? "could not replace file %s with %s [error %x]" : "could not move file to %s from %s [error %x]",
+      scfa::STR_WideToUtf8(destinationPath).c_str(),
+      scfa::STR_WideToUtf8(sourcePath).c_str(),
+      errorCode
+    );
+    return false;
   }
 
   /**
@@ -4203,10 +4159,6 @@ moho::IUserPrefs* moho::USER_GetPreferences()
   return sPreferences.get();
 }
 
-/**
- * Serializes the current preferences table into `<prefs>.new`, closes the
- * stream, and atomically replaces the persisted preferences file.
- */
 void moho::USER_SuppressPreferenceSaves(
   const bool suppress
 ) noexcept
@@ -4214,6 +4166,10 @@ void moho::USER_SuppressPreferenceSaves(
   sSuppressPreferenceSaves.store(suppress, std::memory_order_release);
 }
 
+/**
+ * Serializes the current preferences table into `<prefs>.<process id>.new`, closes the
+ * stream, and atomically replaces the persisted preferences file.
+ */
 void moho::USER_SavePreferences()
 {
   if (sSuppressPreferenceSaves.load(std::memory_order_acquire)) {
@@ -4253,7 +4209,11 @@ void moho::USER_SavePreferences()
     return;
   }
 
-  if (!CopyOrReplacePreferenceFile(temporaryPathWide.c_str(), preferencesPathWide.c_str())) {
+  // Without the old file the new one is the only copy of the settings: it stays.
+  if (
+    !CopyOrReplacePreferenceFile(temporaryPathWide.c_str(), preferencesPathWide.c_str()) &&
+    ::PathFileExistsW(preferencesPathWide.c_str()) != FALSE
+  ) {
     ::DeleteFileW(temporaryPathWide.c_str());
   }
 }
