@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`6e669a8`](https://github.com/Draiget/scfa-re/commit/6e669a8560f52e0e60e2b85305c38489a9ec84d2) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`81fa900`](https://github.com/Draiget/scfa-re/commit/81fa900d9145fbe9d021f6ed89a5f515db7c4d87) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 2
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 4
 
 ## Speed
 
@@ -17,6 +17,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`6e669a8`](https:
 ## Interface
 
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The launcher's music plays on through the background battle, Skirmish and the lobbies, dialogs match the chosen theme, and closing a lobby returns to the launcher. [#1421](https://github.com/Draiget/scfa-re/pull/1421) <a href="https://github.com/Draiget/scfa-re/commit/7934a3281" title="Commit 7934a32"><img src="badges/commit.svg" alt="commit 7934a32" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Loss, resends and Reconnect are always those of the right player, also when the lobby had to change a name. <a href="https://github.com/Draiget/scfa-re/commit/81fa900d9" title="Commit 81fa900"><img src="badges/commit.svg" alt="commit 81fa900" height="14" align="absmiddle"></a>
 
 ## Launcher
 
@@ -29,6 +30,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`6e669a8`](https:
 ## Network
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> A room's lobby can run on one server and its game on another; the game moves you there by itself. <a href="https://github.com/Draiget/scfa-re/commit/f41bba00b" title="Commit f41bba0"><img src="badges/commit.svg" alt="commit f41bba0" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game sends less needless data, most of all to players of the original game, as packets aren't sent again too soon. <a href="https://github.com/Draiget/scfa-re/commit/8386d101b" title="Commit 8386d10"><img src="badges/commit.svg" alt="commit 8386d10" height="14" align="absmiddle"></a>
 
 ## Lua API and mods
 

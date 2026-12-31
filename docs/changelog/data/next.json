@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "6e669a8560f52e0e60e2b85305c38489a9ec84d2",
+  "commit": "81fa900d9145fbe9d021f6ed89a5f515db7c4d87",
   "areas": [
     {
       "name": "Speed",
@@ -56,6 +56,13 @@
           "pulls": [
             1421
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Loss, resends and Reconnect are always those of the right player, also when the lobby had to change a name.",
+          "commits": [
+            "81fa900d9"
+          ]
         }
       ]
     },
@@ -92,6 +99,13 @@
           "commits": [
             "f41bba00b"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game sends less needless data, most of all to players of the original game, as packets aren't sent again too soon.",
+          "commits": [
+            "8386d101b"
+          ]
         }
       ]
     },
@@ -111,6 +125,9 @@
     "b4018be8d",
     "a5885d2d4",
     "a58a88a6f",
-    "f7f2e3b50"
+    "f7f2e3b50",
+    "8d73eb794",
+    "f103fa999",
+    "85e39cc93"
   ]
 }
