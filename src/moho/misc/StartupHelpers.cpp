@@ -4,6 +4,7 @@
 #include "platform/EnvNames.h"
 #include "moho/lua/CScrLuaInitForm.h"
 
+#include "legacy/algorithms/Sort.h"
 #include "legacy/containers/AutoPtr.h"
 #include "legacy/containers/Set.h"
 
@@ -4289,6 +4290,8 @@ float moho::MOV_GetDuration(
 /**
  * Changed in our engine implementation: with each file's time and size, which the listing has already read, and apart
  * from the choice of the folder.
+ * GUARDED(platform):
+ * https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/files-and-paths.md#order-of-a-folder
  */
 void moho::USER_ListSpecialFiles(
   const std::string& directory,
@@ -4335,6 +4338,9 @@ void moho::USER_ListSpecialFiles(
     }
 
     ::FindClose(fileFindHandle);
+    fa::sort(files.begin(), files.end(), [](const SSpecialFile& lhs, const SSpecialFile& rhs) {
+      return scfa::STR_FileNameOrderLess(lhs.name.c_str(), rhs.name.c_str());
+    });
   } while (::FindNextFileW(profileFindHandle, &profileFindData) != FALSE);
 
   if (::GetLastError() != ERROR_NO_MORE_FILES) {

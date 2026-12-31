@@ -342,6 +342,7 @@ TEST(
   fs::remove_all(root);
   fs::create_directories(root / "Ann");
   fs::create_directories(root / "Bob");
+  fs::create_directories(root / "Eve");
   const auto write = [&](const char* const name, const std::size_t size, const int minutesAgo) {
     std::ofstream(root / name, std::ios::binary) << std::string(size, 'x');
     fs::last_write_time(root / name, fs::file_time_type::clock::now() - std::chrono::minutes(minutesAgo));
@@ -349,6 +350,9 @@ TEST(
   write("Ann/old.SCFASaveGame", 7, 60);
   write("Ann/new.SCFASaveGame", 5, 1);
   write("Ann/other.txt", 3, 1);
+  for (const char* const name : {"Bob/b2", "Bob/C1", "Bob/a3", "Bob/D4", "Bob/A1", "Bob/c0", "Bob/B9", "Bob/d0"}) {
+    write((std::string(name) + ".SCFASaveGame").c_str(), 1, 1);
+  }
   write("outside.SCFASaveGame", 3, 1);
 
   fa::map<fa::string, fa::vector<moho::SSpecialFile>> files;
@@ -358,9 +362,8 @@ TEST(
   ASSERT_EQ(files.count("Ann"), 1u);
   const auto& ann = files["Ann"];
   ASSERT_EQ(ann.size(), 2u);
-  const bool oldFirst = Str(ann[0].name) == "old.SCFASaveGame";
-  const moho::SSpecialFile& older = ann[oldFirst ? 0 : 1];
-  const moho::SSpecialFile& newer = ann[oldFirst ? 1 : 0];
+  const moho::SSpecialFile& newer = ann[0];
+  const moho::SSpecialFile& older = ann[1];
   EXPECT_EQ(Str(older.name), "old.SCFASaveGame");
   EXPECT_EQ(Str(newer.name), "new.SCFASaveGame");
   EXPECT_EQ(older.size, 7u);
@@ -368,7 +371,12 @@ TEST(
   constexpr std::uint64_t kMinute = 60ull * 10'000'000ull; // of the file time's 100 ns
   EXPECT_NEAR(static_cast<double>(newer.written - older.written), static_cast<double>(59 * kMinute), 1.0 * kMinute);
   EXPECT_EQ(older.attributes & 0x10u, 0u); // a folder's mark
-  EXPECT_TRUE(files["Bob"].empty());
+  EXPECT_TRUE(files["Eve"].empty());
+  std::string bob;
+  for (const auto& file : files["Bob"]) {
+    bob += Str(file.name).substr(0, 2) + " ";
+  }
+  EXPECT_EQ(bob, "A1 a3 b2 B9 c0 C1 d0 D4 "); // without regard to case, whatever order the system gives them in
 }
 
 /**
