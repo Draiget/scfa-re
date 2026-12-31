@@ -44,8 +44,8 @@ namespace moho::lights
   inline constexpr std::uint8_t kFieldRunsAway = 3U;
 
   /**
-   * Runs without a change to the lights and casters of a block after which its shadows, averaged over their turns, are
-   * final and its lit tiles rest: first the old shadow goes, then 48 turns count alike.
+   * Runs without a change to the lights that reach a tile and the casters near it after which its shadows, averaged
+   * over their turns, are final and it rests: first the old shadow goes, then 48 turns count alike.
    */
   inline constexpr std::uint8_t kFieldRunsToRest = kFieldFramesSettling + 96;
 
@@ -184,7 +184,10 @@ namespace moho::lights
     void PutLights(const FieldPlanInput& in);
     void PutCasters(const FieldPlanInput& in);
     void PutLists();
-    void CountRest(const FieldPlanInput& in, bool moved);
+    /**
+     * For how many runs, this one included, a layer of a tile near the view has had the same lights and casters.
+     */
+    std::uint8_t CountRest(std::size_t place, bool same);
 
     std::array<Tile, kFieldMaxTiles * kFieldMaxTiles> mTiles{};
     std::array<std::uint8_t, kFieldMaxTiles * kFieldMaxTiles> mDark{}; // by place in the window: layers without light
@@ -193,9 +196,14 @@ namespace moho::lights
     FieldTileRows mWanted{}; // tiles of the view and round it
     std::array<std::vector<std::uint32_t>, kFieldMaxBlocks * kFieldMaxBlocks> mLights;
     std::array<std::vector<std::uint32_t>, kFieldMaxBlocks * kFieldMaxBlocks> mCasters;
-    std::array<std::uint64_t, kFieldMaxBlocks * kFieldMaxBlocks> mHeld{};     // the values in each block's two lists,
-    std::array<std::uint64_t, kFieldMaxBlocks * kFieldMaxBlocks> mHeldLast{}; // those of the run before,
-    std::array<std::uint8_t, kFieldMaxBlocks * kFieldMaxBlocks> mRest{};      // and for how many runs they are the same
+    std::array<std::uint64_t, kFieldMaxBlocks * kFieldMaxBlocks> mCastersHeld{}; // the values of the casters near each
+    struct Rest // of a layer of a tile, by place in the window
+    {
+      std::uint64_t held = 0; // the values of the lights that reach it, and of the casters of its block
+      std::uint64_t last = 0; // those of the run before
+      std::uint8_t runs = 0;  // how many runs they are the same
+    };
+    std::vector<Rest> mRest = std::vector<Rest>(kFieldMaxTiles * kFieldMaxTiles * kFieldLayers);
     std::vector<std::uint32_t> mWords;
     std::uint32_t mCells = 0;
     float mCellSize = 0.0f;

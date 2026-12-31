@@ -743,7 +743,7 @@ namespace
 
   TEST(
     LightFieldPlan,
-    OnlyTheBlocksWhereSomethingChangedWakeUp
+    OnlyTheTilesALightReachesWakeUpWithIt
   )
   {
     const std::vector<std::uint32_t> words = Hills();
@@ -754,7 +754,8 @@ namespace
     in.lean = kFieldLeanRest;
     std::vector<float> lights;
     AddLight(lights, 80.0f, Ground(words, 80.0f, 80.0f) + 2.0f, 80.0f, 6.0f);
-    AddLight(lights, 170.0f, Ground(words, 170.0f, 170.0f) + 2.0f, 170.0f, 6.0f);
+    AddLight(lights, 170.0f, Ground(words, 170.0f, 170.0f) + 2.0f, 170.0f, 6.0f); // tiles 12 to 14
+    AddLight(lights, 188.0f, Ground(words, 188.0f, 188.0f) + 2.0f, 188.0f, 3.0f); // tile 15, of the same block
     const auto lit = [](const FieldPlan& plan, const std::uint32_t groups) {
       std::uint32_t count = 0;
       for (std::uint32_t group = 0; group < groups; ++group) {
@@ -777,7 +778,7 @@ namespace
     }
     ++in.frame;
     EXPECT_EQ(plan.Make(in), 0U);
-    // the same lights in another order are no change; one that flickers wakes its own block
+    // the same lights in another order are no change; one that flickers wakes the tiles it reaches
     std::rotate(lights.begin(), lights.begin() + 12, lights.end());
     in.lights = lights;
     ++in.frame;
@@ -787,7 +788,8 @@ namespace
     const std::uint32_t groups = plan.Make(in);
     ASSERT_GT(groups, 0U);
     for (std::uint32_t group = 0; group < groups; ++group) {
-      EXPECT_GE(Read(plan, group).x, kTiles / 2U);
+      const Item item = Read(plan, group);
+      EXPECT_TRUE(item.x >= 12U && item.x <= 14U && item.z >= 12U && item.z <= 14U) << item.x << ", " << item.z;
     }
     ++in.frame;
     in.groundChanged = true;

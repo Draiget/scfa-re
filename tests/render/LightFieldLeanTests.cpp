@@ -807,4 +807,32 @@ namespace
     EXPECT_GT(difference.groups, 0U);
     EXPECT_LT(difference.light, 0.02f);
   }
+
+  TEST(
+    LightFieldLean,
+    ALightThatPulsesLeavesItsNeighboursAsTheyWere
+  )
+  {
+    Fields fields(Water::Sea, 1.0f, kFieldLeanRest);
+    ASSERT_TRUE(fields.Ready());
+    Frame frame;
+    frame.casters = Casters(30);
+    // two still lights, and one between them that beats and overlaps the first
+    frame.lights = {100.0f, 44.0f, 100.0f, 14.0f, 1.0f, 0.8f, 0.5f, 0.0f, 100.0f, 44.0f, 100.0f, 0.0f,
+                    118.0f, 44.0f, 100.0f, 6.0f,  0.4f, 0.8f, 1.0f, 0.0f, 118.0f, 44.0f, 100.0f, 0.0f,
+                    138.0f, 44.0f, 104.0f, 9.0f,  1.0f, 1.0f, 1.0f, 0.0f, 138.0f, 44.0f, 104.0f, 0.0f};
+    frame.sun = SunWork::March;
+    const std::uint32_t whole = fields.Play(frame).groups;
+    frame.sun = SunWork::Keep;
+    Difference difference;
+    for (int number = 1; number < kFieldRunsToRest + 40; ++number) {
+      frame.lights[15] = 5.0f + 0.5f * static_cast<float>(number % 8);
+      frame.lights[16] = 0.2f + 0.1f * static_cast<float>(number % 5);
+      difference = fields.Play(frame);
+      EXPECT_LT(difference.light, 0.02f) << number;
+    }
+    EXPECT_GT(difference.groups, 0U);
+    EXPECT_LT(difference.groups, whole / 2U);
+    EXPECT_LT(difference.shadow, 0.02);
+  }
 } // namespace

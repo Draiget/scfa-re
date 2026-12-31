@@ -357,25 +357,18 @@ namespace moho::lights
     mTiles.fill(Tile{});
     mDark.fill(0U);
     mGroundKnown = false;
-    mRest.fill(0U);
+    std::ranges::fill(mRest, Rest{});
   }
 
-  /**
-   * How long each block has had the same lights and casters. The order of a list doesn't count.
-   */
-  void FieldPlan::CountRest(
-    const FieldPlanInput& in,
-    const bool moved
+  std::uint8_t FieldPlan::CountRest(
+    const std::size_t place,
+    const bool same
   )
   {
-    const bool same = !moved && !in.groundChanged && in.shadows == mShadowsLast && in.sunOn == mSunLast;
-    mShadowsLast = in.shadows;
-    mSunLast = in.sunOn;
-    for (std::size_t block = 0; block < mHeld.size(); ++block) {
-      std::uint8_t& rest = mRest[block];
-      rest = same && mHeld[block] == mHeldLast[block] ? static_cast<std::uint8_t>(std::min(rest + 1, 255)) : 0U;
-    }
-    mHeldLast = mHeld;
+    Rest& rest = mRest[place];
+    rest.runs = same && rest.held == rest.last ? static_cast<std::uint8_t>(std::min(rest.runs + 1, 255)) : 0U;
+    rest.last = std::exchange(rest.held, 0U); // the next run adds its own up
+    return rest.runs;
   }
 
   /**
@@ -435,12 +428,20 @@ namespace moho::lights
           }
           if (in.lean >= kFieldLeanLists) {
             mLights[block].push_back(static_cast<std::uint32_t>(light) | layers << 16U);
-            mHeld[block] += Mixed(held + layers);
           }
           for (std::uint32_t layer = 0; layer < kFieldLayers; ++layer) {
             const std::uint64_t reached = (layers >> layer & 1U) != 0U ? tiles : 0U;
             for (std::int32_t row = firstRow; row <= lastRow; ++row) {
               mLit[layer][static_cast<std::size_t>(row)] |= reached;
+              if (in.lean < kFieldLeanRest) {
+                continue;
+              }
+              // The sum, so the order of the lights doesn't count.
+              for (std::uint64_t left = reached & mWanted[static_cast<std::size_t>(row)]; left != 0U;
+                   left &= left - 1U) {
+                const std::size_t tile = static_cast<std::size_t>(row) * kFieldMaxTiles + std::countr_zero(left);
+                mRest[tile * kFieldLayers + layer].held += held;
+              }
             }
           }
         }
@@ -469,9 +470,9 @@ namespace moho::lights
       for (std::int32_t bz = z.first / kSide; bz <= z.last / kSide; ++bz) {
         for (std::int32_t bx = x.first / kSide; bx <= x.last / kSide; ++bx) {
           const std::size_t block = static_cast<std::size_t>(bz) * kFieldMaxBlocks + static_cast<std::size_t>(bx);
+          mCastersHeld[block] += held;
           if (!mLights[block].empty()) {
             mCasters[block].push_back(static_cast<std::uint32_t>(caster));
-            mHeld[block] += Mixed(held);
           }
         }
       }
@@ -552,13 +553,15 @@ namespace moho::lights
     for (std::vector<std::uint32_t>& list : mCasters) {
       list.clear();
     }
-    mHeld.fill(0U);
+    mCastersHeld.fill(0U);
     PutLights(in);
     const bool lists = in.lean >= kFieldLeanLists;
     if (lists && in.shadows) {
       PutCasters(in);
     }
-    CountRest(in, moved);
+    const bool same = !moved && !in.groundChanged && in.shadows == mShadowsLast && in.sunOn == mSunLast;
+    mShadowsLast = in.shadows;
+    mSunLast = in.sunOn;
 
     mWords.assign(kFieldWorkItems, 0U);
     constexpr std::uint32_t kEvenLayers = 0b10101U;
@@ -591,9 +594,8 @@ namespace moho::lights
         }
         std::uint8_t& dark = mDark[z * kFieldMaxTiles + x];
         std::uint32_t run = 0U;
-        std::uint32_t turn = 0U; // layers that test their lights: every other frame
-        const std::uint8_t rest =
-          in.lean >= kFieldLeanRest ? mRest[z / kFieldBlockTiles * kFieldMaxBlocks + x / kFieldBlockTiles] : 0U;
+        std::uint32_t turn = 0U;    // layers that test their lights: every other frame
+        std::uint32_t settled = 0U; // layers whose old shadow is gone: all their turns count alike
         if (wanted) {
           // Two views take turns with the runs, so a tile only one of them is near would always meet the same half.
           turn = tile.away != 0U                     ? kAllLayers
@@ -604,9 +606,20 @@ namespace moho::lights
             // Round the view a lit tile runs on its turn. In a moved window its place holds another tile's light.
             run &= turn | ~lit;
           }
-          if (rest != 0U && tile.beside != 0U) {
-            // It holds what it would be given: off its turn at once, and on it when more turns change nothing one sees.
-            run &= ~lit | march | (std::min(rest, tile.beside) < kFieldRunsToRest ? turn : 0U);
+          if (in.lean >= kFieldLeanRest) {
+            const std::uint64_t casters = mCastersHeld[z / kFieldBlockTiles * kFieldMaxBlocks + x / kFieldBlockTiles];
+            for (std::uint32_t layer = 0; layer < kFieldLayers; ++layer) {
+              const std::uint32_t bit = 1U << layer;
+              const std::size_t place = (z * kFieldMaxTiles + x) * kFieldLayers + layer;
+              mRest[place].held += (lit & bit) != 0U ? casters : 0U;
+              const std::uint8_t runs = std::min(CountRest(place, same), tile.beside);
+              settled |= runs >= kFieldFramesSettling ? bit : 0U;
+              if (runs != 0U) {
+                // It holds what it would be given: off its turn at once, and on it when more turns change nothing one
+                // sees.
+                run &= ~(lit & bit) | march | (runs < kFieldRunsToRest ? turn : 0U);
+              }
+            }
           }
           tile.beside = static_cast<std::uint8_t>(std::min(tile.beside + 1, 255));
           // An old shadow is forgotten with its light.
@@ -629,7 +642,7 @@ namespace moho::lights
           };
           mWords.push_back(
             x | z << 6U | layer << 12U | bit(tile.history) << 15U | bit(march) << 16U | bit(lit) << 17U |
-            bit(turn) << 18U | (rest >= kFieldFramesSettling ? 1U : 0U) << 19U
+            bit(turn) << 18U | bit(settled) << 19U
           );
         }
         dark = static_cast<std::uint8_t>((dark & ~run) | (run & ~lit));
