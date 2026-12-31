@@ -12,8 +12,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <map>
 #include <memory>
 #include <new>
+#include <random>
 #include <sstream>
 #include <string>
 #include <utility>
@@ -22,6 +24,7 @@
 #include <gtest/gtest.h>
 
 #include "moho/ai/CAiReconDBImpl.h"
+#include "moho/ai/ReconBlipIndex.h"
 #include "moho/ai/ReconTickAhead.h"
 #include "moho/entity/EntityDb.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
@@ -469,6 +472,61 @@ namespace
     scene.Prepare();
     EXPECT_EQ(scene.Tick(), ordinary);
     EXPECT_EQ(moho::gReconTickAhead.mCounts.mWrong, 0u);
+  }
+
+  /**
+   * sim_ReconBlipIndex: the table finds what a map finds while blips come, change and go, also when it has to grow and
+   * when ids share a place, and it is empty again after `Drop`.
+   */
+  TEST(
+    ReconBlipIndex,
+    FindsWhatAMapFinds
+  )
+  {
+    std::mt19937 rng(3u);
+    std::vector<char> places(4096u);
+    const auto blip = [&](const std::size_t at) {
+      return reinterpret_cast<moho::ReconBlip*>(&places[at]);
+    };
+    moho::ReconBlipIndex index;
+    EXPECT_FALSE(index.IsBuilt());
+    for (int round = 0; round < 3; ++round) {
+      index.Start(static_cast<std::size_t>(round) * 300u);
+      ASSERT_TRUE(index.IsBuilt());
+      std::map<std::uint32_t, moho::ReconBlip*> plain;
+      std::uniform_int_distribution<std::uint32_t> serial(0u, round == 0 ? 90u : 1500u);
+      std::uniform_int_distribution<std::uint32_t> army(0u, 13u);
+      std::uniform_int_distribution<std::size_t> place(0u, places.size() - 1u);
+      std::uniform_int_distribution<int> kind(0, 9);
+      const auto anyId = [&] {
+        return (army(rng) << 20u) | serial(rng);
+      };
+      for (int step = 0; step < 60000; ++step) {
+        const std::uint32_t id = anyId();
+        // Fills up first, then empties, then both.
+        const int remove = step < 20000 ? 1 : step < 40000 ? 8 : 5;
+        if (kind(rng) < remove) {
+          index.Set(id, nullptr);
+          plain.erase(id);
+        } else {
+          moho::ReconBlip* const set = blip(place(rng));
+          index.Set(id, set);
+          plain[id] = set;
+        }
+        ASSERT_EQ(index.Count(), plain.size());
+        const std::uint32_t asked = anyId();
+        const auto found = plain.find(asked);
+        ASSERT_EQ(index.Find(asked), found != plain.end() ? found->second : nullptr) << "step " << step;
+        if (step % 5000 == 0) {
+          for (const auto& [known, value] : plain) {
+            ASSERT_EQ(index.Find(known), value) << "step " << step;
+          }
+        }
+      }
+      index.Drop();
+      EXPECT_FALSE(index.IsBuilt());
+      EXPECT_EQ(index.Count(), 0u);
+    }
   }
 } // namespace
 
