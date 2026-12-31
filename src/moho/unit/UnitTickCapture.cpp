@@ -14,6 +14,7 @@
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiBuilderImpl.h"
 #include "moho/ai/CAiFormationInstance.h"
+#include "moho/ai/CAiNavigatorAir.h"
 #include "moho/ai/CAiSteeringImpl.h"
 #include "moho/ai/CAiTarget.h"
 #include "moho/ai/IAiNavigator.h"
@@ -103,6 +104,7 @@ namespace moho
 
     [[nodiscard]] EUnitTickSerial CaptureFormation(
       const Unit& unit,
+      const bool flies,
       SUnitFormationFacts& facts,
       SUnitTickReads& reads
     )
@@ -163,7 +165,8 @@ namespace moho
       facts.mAllInFormation = formation->IsInFormation(nullptr);
       facts.mLeaderCounts = leader == nullptr || formation->Contains(leader, false) || leader->IsMobile();
       facts.mIgnoresFormation = unit.AiNavigator->IsIgnoringFormation();
-      facts.mFollowsLeader = unit.AiNavigator->FollowingLeader();
+      // An aircraft's navigator answers from the unit's own record of its leader, which the tick writes before it asks.
+      facts.mFollowsLeader = flies ? CAiNavigatorAir::FollowsLeader(unit, leader) : unit.AiNavigator->FollowingLeader();
       facts.mIsLeader = leader == &unit;
       return EUnitTickSerial::None;
     }
@@ -957,7 +960,10 @@ namespace moho
     if (const EUnitTickSerial reason = CaptureEconomy(unit, in); reason != EUnitTickSerial::None) {
       return reason;
     }
-    if (const EUnitTickSerial reason = CaptureFormation(unit, in.mFormation, reads); reason != EUnitTickSerial::None) {
+    if (
+      const EUnitTickSerial reason = CaptureFormation(unit, flies, in.mFormation, reads);
+      reason != EUnitTickSerial::None
+    ) {
       return reason;
     }
 
