@@ -6,6 +6,20 @@ function Ordinal(n)
 end
 
 Strings = {
+    -- Arranging the interface (/scfa/modules/lua/ui/hud)
+    ['Arrange the interface'] = '佈置介面',
+    ['Arrange'] = '佈置',
+    ['Drag a part. Pull its corner to change its size.'] = '拖曳介面部件。拉動邊角可改變大小。',
+    ['Reset all'] = '全部重設',
+    ['Map buttons'] = '地圖按鈕',
+    ['Menu'] = '選單',
+    ['Commander and idle units'] = '指揮官與閒置單位',
+    ['Control groups'] = '編隊',
+    ['Construction'] = '建造',
+    ['Unit view'] = '單位資訊',
+    ['Objectives'] = '目標',
+    ['Touch buttons'] = '觸控按鈕',
+    ['Tick and cross'] = '勾選與取消',
     -- The benchmark (/scfa/modules/lua/ui/game/benchmark.lua)
     ['Benchmark'] = '效能測試',
     ['Measure the frame rate'] = '測量影格率',
@@ -1391,6 +1405,13 @@ Strings = {
     ['FAF game version %s not installed yet'] = '尚未安裝 FAF 遊戲版本 %s',
     ["A game file is in use (another game or FAF's client). It installs once that closes."] = '某個遊戲檔案正被使用中（另一份遊戲或 FAF 用戶端）。待其關閉後即會自動安裝。',
     ['Game not started'] = '遊戲未啟動',
+    ['Game stopped'] = '遊戲已停止',
+    ['The simulation ended with an error, so the game could not go on. The log says more.'] =
+        '模擬因錯誤而終止，遊戲無法繼續。詳情見記錄檔。',
+    ['Leaving the game'] = '正在離開遊戲',
+    ['Its simulation finishes the last step.'] = '模擬正在完成最後一步。',
+    ['Its simulation still runs. After two minutes the program ends with an error report.'] = '模擬仍在執行。兩分鐘後程式將結束並顯示錯誤報告。',
+    ['Close the program'] = '關閉程式',
     ['FAF plays game version %s, and this build supports game versions up to %s. A game with players on %s would go out of sync, so hosting, joining and matchmaking wait for an update of this game that supports it.'] = 'FAF 目前使用遊戲版本 %s，而此版本僅支援至 %s。與 %s 的玩家連線對戰將會不同步，因此建立對戰、加入對戰與配對功能必須等待支援此版本的更新推出。',
     ['%s is downloaded: restart the game to install it.'] = '%s 已下載：請重新啟動遊戲以安裝。',
     ["Checking FAF's game files"] = '正在檢查 FAF 遊戲檔案',
@@ -1941,6 +1962,7 @@ Strings = {
     ['Launch Game'] = '開始遊戲',
     ['Launch game'] = '開始遊戲',
     ['Load save'] = '讀取存檔',
+    ['Load skirmish'] = '讀取遭遇戰',
     ['Lobby closed'] = '大廳已關閉',
     ['Main menu'] = '主選單',
     ['Manage'] = '管理',
@@ -1958,6 +1980,7 @@ Strings = {
     ['Open slot'] = '空位',
     ['Optimal'] = '最佳',
     ['Option'] = '選項',
+    ['Our lobby screen stopped working, so FAF\'s shows in this room.'] = '我們的大廳介面出錯了，因此本房間顯示 FAF 的介面。',
     ['Our server  -  %d of %d connected'] = '本伺服器  -  已連線 %d/%d',
     ['Our server  -  waiting for players'] = '本伺服器  -  等待玩家',
     ['%s  -  waiting for players'] = '%s  -  等待玩家',

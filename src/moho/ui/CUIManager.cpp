@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/render/UiBackdrop.h"
 #include "moho/ui/CUIManager.h"
+#include "moho/ui/UiPlacement.h"
 #include "scfa/core/profiling/Profiler.h"
 
 #include <Windows.h>
@@ -879,10 +880,11 @@ void moho::CUIManager::DebugMouseOverControl(
   const std::shared_ptr<CD3DBatchTexture> texture = CD3DBatchTexture::FromSolidColor(0xFFFF00FFu);
   primBatcher->SetTexture(texture);
 
-  const float left = control->Layout(moho::CMauiControl::kLayoutLeft);
-  const float right = control->Layout(moho::CMauiControl::kLayoutRight);
-  const float top = control->Layout(moho::CMauiControl::kLayoutTop);
-  const float bottom = control->Layout(moho::CMauiControl::kLayoutBottom);
+  const UiPlacement placement = UI_PlacementOf(control);
+  const float left = control->Layout(moho::CMauiControl::kLayoutLeft) * placement.mScale + placement.mX;
+  const float right = control->Layout(moho::CMauiControl::kLayoutRight) * placement.mScale + placement.mX;
+  const float top = control->Layout(moho::CMauiControl::kLayoutTop) * placement.mScale + placement.mY;
+  const float bottom = control->Layout(moho::CMauiControl::kLayoutBottom) * placement.mScale + placement.mY;
 
   const Vector3f topLeft{left, top, 0.0f};
   const Vector3f widthAxis{right - left, 0.0f, 0.0f};

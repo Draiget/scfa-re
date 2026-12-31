@@ -3,6 +3,7 @@
 #include "moho/unit/MotionPrepass.h"
 #include "moho/unit/core/TargetGathers.h"
 #include "moho/path/PathAhead.h"
+#include "moho/ai/ReconTickAhead.h"
 #include "moho/sim/SimPrivate2.h"
 #include "moho/sim/SimEditorHook.h"
 #include "moho/sim/SimStateVote.h"
@@ -23,6 +24,7 @@
 #include "moho/core/PartSlab.h"
 #include "moho/render/environment/EnvironmentLua.h"
 #include "moho/render/lights/SimLights.h"
+#include "moho/unit/UnitTickAhead.h"
 
 namespace moho
 {
@@ -47,6 +49,27 @@ namespace moho
     "of an x87 routine and a libm call (the same value for every float).",
     &fa::gSseIntRounding
   );
+  TConVar<bool> gTConVar_sim_FmaMath(
+    "sim_FmaMath",
+    "x64 processors with FMA: sine, cosine, arctangent, power, logarithm and remainder come from the software x87's "
+    "fast paths instead of the x87 unit's instructions (an Intel x87 unit's bits, in a fraction of the time).",
+    &fa::gFmaMath.wanted
+  );
+  TConVar<bool> gTConVar_sim_KnownMathAnswers(
+    "sim_KnownMathAnswers",
+    "An angle plus an offset, the difference of two angles, the scaled logarithm of a quotient and the remainder "
+    "answer a zero angle, equal operands and a dividend below its divisor by the x87 instruction's rule, in front of "
+    "the x87 unit or its software (the same bits).",
+    &fa::gKnownMathAnswers
+  );
+#if SCFA_X87_KERNELS // sim_SseBoxRadius
+  TConVar<bool> gTConVar_sim_SseBoxRadius(
+    "sim_SseBoxRadius",
+    "x64: the collision of two boxes projects them on four axes at once in SSE arithmetic instead of one axis in "
+    "each call of the x87 unit (the same bits for every box).",
+    &fa::gSseBoxRadius
+  );
+#endif
 
   bool sim_ParallelIntel = true;
   TConVar<bool> gTConVar_sim_ParallelIntel(
@@ -66,6 +89,7 @@ namespace
     Sim* mSim = nullptr;
     std::size_t mEnd = 0;                                     // armies [0, mEnd) are being refreshed
     std::span<const CAiReconDBImpl::SRefreshTarget> mTargets; // those armies, when refreshed blip by blip
+    std::size_t mAheadParts = 0;                              // the job's first parts: sim_ReconTickAhead
     std::size_t mRefreshParts = 0;                            // the job's parts that refresh: blip chunks or armies
     bool mPending = false;
     std::uint64_t mStarted = 0;
@@ -1530,17 +1554,25 @@ namespace
     sReconOverlap.mPending = false;
     LUA_SetCallGate(nullptr);
     RECON_StopQueryCache();
+#if SCFA_ARCH_64BIT
+    gReconTickAhead.Stop(); // sim_ReconTickAhead
+#endif
     CSimWorkerPool::Get().FinishAsync();
     ApplyReconFixups(*sReconOverlap.mSim, 0u, sReconOverlap.mEnd);
   }
 
   /// The heavy tick's Lua is about to call `function` (null: collect garbage). The Lua libraries touch only Lua values
-  /// and ReconBlip:GetSource only reads the blip, so those calls keep the overlap.
+  /// and the calls that scripts answer an intel event with only read the blip or unit: those keep the overlap.
   void ReconOverlapGate(
     const LuaCFunctionPtr function
   )
   {
-    if (function != nullptr && (function == &cfunc_ReconBlipGetSource || LUA_IsLibraryCFunction(function))) {
+    if (
+      function != nullptr &&
+      (function == &cfunc_ReconBlipGetSource || function == &cfunc_EntityGetPosition ||
+       function == &cfunc_ReconBlipGetBlueprint || function == &cfunc_EntityGetBlueprint ||
+       function == &cfunc_EntityGetAIBrain || LUA_IsLibraryCFunction(function))
+    ) {
       return;
     }
     ++sReconOverlap.mEndedEarly;
@@ -1557,18 +1589,33 @@ namespace
     CAiReconDBImpl* const heavyDb =
       sim.mArmiesList[reconTickIndex] != nullptr ? sim.mArmiesList[reconTickIndex]->GetReconDB() : nullptr;
 
-    const std::size_t queryChunks = (sim_ReconOverlap && heavyDb != nullptr) ? RECON_StartQueryCache(heavyDb) : 0u;
-    if (sim_ReconOverlap && reconTickIndex + queryChunks > 0u && heavyDb != nullptr) {
+#if SCFA_ARCH_64BIT // sim_ReconTickAhead
+    // Its parts come first: the sim thread needs them now, and the refreshes only at the end.
+    const std::size_t aheadParts = (sim_ReconOverlap && heavyDb != nullptr) ? gReconTickAhead.Start(*heavyDb) : 0u;
+#else
+    constexpr std::size_t aheadParts = 0u;
+#endif
+    const std::size_t queryChunks =
+      (sim_ReconOverlap && heavyDb != nullptr && aheadParts == 0u) ? RECON_StartQueryCache(heavyDb) : 0u;
+    if (sim_ReconOverlap && reconTickIndex + queryChunks + aheadParts > 0u && heavyDb != nullptr) {
+      sReconOverlap.mAheadParts = aheadParts;
       sReconOverlap.mSim = &sim;
       sReconOverlap.mEnd = reconTickIndex;
       sReconOverlap.mTargets = ReconWalkTargets(sim, 0u, reconTickIndex);
       sReconOverlap.mRefreshParts = sReconOverlap.mTargets.empty() ? reconTickIndex : ReconWalkChunks();
       const bool running = CSimWorkerPool::Get().StartAsync(
-        sReconOverlap.mRefreshParts + queryChunks,
+        aheadParts + sReconOverlap.mRefreshParts + queryChunks,
         1u,
         [](void* const context, const std::size_t first, const std::size_t last) {
         Sim& owner = *static_cast<Sim*>(context);
-        for (std::size_t i = first; i < last; ++i) {
+        for (std::size_t part = first; part < last; ++part) {
+#if SCFA_ARCH_64BIT // sim_ReconTickAhead
+          if (part < sReconOverlap.mAheadParts) {
+            gReconTickAhead.Prepare(part);
+            continue;
+          }
+#endif
+          const std::size_t i = part - sReconOverlap.mAheadParts;
           if (i >= sReconOverlap.mRefreshParts) {
             RECON_FillQueryCache(i - sReconOverlap.mRefreshParts, i - sReconOverlap.mRefreshParts + 1u);
             continue;
@@ -1774,6 +1821,29 @@ void Sim::NoteLoadTrace() const
 }
 
 /**
+ * Added in our engine implementation: takes back what a beat that ended with an error left with the sim workers. Each
+ * wait may report that error's next one, and only the first counts.
+ */
+void moho::SIM_EndBrokenBeat(
+  Sim& sim
+) noexcept
+{
+  const auto quietly = [](const auto& step) {
+    try {
+      step();
+    } catch (...) {}
+  };
+  quietly(&POSE_FinishStage);
+  quietly(&POSE_FinishStage); // an error in a queued update ends the first call before it has cleared its lists
+  quietly([&sim] {
+    MOTION_EndStage(sim);
+  });
+  quietly([] {
+    CSimWorkerPool::Get().FinishAsync();
+  });
+}
+
+/**
  * int Advances one simulation beat: updates rules/lua hooks, ticks armies/tasks, advances coord entities, drains
  * deferred destroys, and runs periodic checksum/GC maintenance.
  */
@@ -1915,7 +1985,11 @@ void Sim::AdvanceBeat(
       {
         SCFA_PROFILE_ZONE_NAMED("Sim::TaskStageA");
         MOTION_PrepareStage(*this); // Added in our engine implementation, sim_MotionPrepass
+#if SCFA_ARCH_64BIT
+        const CUnitTicksAhead ticksAhead(*this); // Added in our engine implementation, sim_UnitTicksAhead
+#endif
         TickTaskStage(&mTaskStageA);
+        SIM_BreakAtBeat(static_cast<std::int32_t>(mCurBeat)); // here, as work is out on the sim workers
         MOTION_EndStage(*this);
         POSE_FinishStage(); // Added in our engine implementation (sim_ParallelPose): every queued pose update done here
       }

@@ -49,7 +49,9 @@
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimKeyframe.h"
+#include "moho/unit/SurfaceMotionMath.h"
 #include "moho/console/CConCommand.h"
+#include "moho/unit/UnitTickStamps.h"
 #include "scfa/core/utils/Logging.h"
 #include "platform/NanSign.h"
 
@@ -2164,6 +2166,7 @@ namespace moho
    */
   void CFormationInstance::ClearSlotCaches()
   {
+    UNIT_NoteInputObject(this);
     mSlots.ResetStorageToInline();
     mFormationPosCache.clear();
     mOffsetPosCache.clear();
@@ -2478,6 +2481,16 @@ namespace moho
       ++position;
     }
     mLinkIndexState = 1u;
+  }
+
+  void CFormationInstance::BuildIndexes() const
+  {
+    if (mMemberIndexState == 0u) {
+      RebuildMemberIndex();
+    }
+    if (mLinkIndexState == 0u) {
+      RebuildLinkIndex();
+    }
   }
 
   int CFormationInstance::FindLink(
@@ -2877,6 +2890,7 @@ namespace moho
    */
   void CFormationInstance::UpdateFormation()
   {
+    UNIT_NoteInputObject(this);
     // Added in our engine implementation: air and other units each keep the spacing of their own largest unit, worked
     // out anew each time, so one large aircraft doesn't spread out the tanks ordered with it.
     const bool sizePerLayer = SCFA_IsSimFixActive(EScfaSimFix::UnitRuleFixes);
@@ -3145,6 +3159,7 @@ namespace moho
     }
 
     mUnits.push_back(WeakPtr<IUnit>(unit));
+    UNIT_NoteInputObject(this);
 #if SCFA_ARCH_64BIT // sim_FormationIndex
     if (mLinkIndexState == 1u) {
       bool inserted = false;
@@ -3167,6 +3182,7 @@ namespace moho
       return;
     }
 
+    UNIT_NoteInputObject(this);
     for (SOffsetInfo& info : mOffsetInfo[GetLayer(unit)]) {
       const auto it = info.mUnitOffsets.find(unit->GetEntityId());
       if (it == info.mUnitOffsets.end()) {
@@ -3276,6 +3292,7 @@ namespace moho
       IUnit* const unit = it->GetObjectPtr();
       if (unit == nullptr || unit->IsDead() || unit->DestroyQueued()) {
         it = mUnits.erase(it);
+        UNIT_NoteInputObject(this);
 #if SCFA_ARCH_64BIT // sim_FormationIndex
         InvalidateLinkIndex();
 #endif
@@ -3376,6 +3393,7 @@ namespace moho
     }
 
     mOrientation = orientation;
+    UNIT_NoteInputObject(this);
     if (mOrientation == kZeroQuaternion || mCommandType == EUnitCommandType::UNITCOMMAND_Move) {
       mForwardVector = moho::math::Vector3f::ZERO;
     } else {
@@ -3446,12 +3464,7 @@ namespace moho
     }
 
     const SUnitOffsetInfo* const unitInfo = UnitSlotIn(*this, info, unit->GetEntityId());
-    if (unitInfo == nullptr || unitInfo->mWeight <= 0.0f) {
-      return 1;
-    }
-
-    const std::int32_t priority = 10 * static_cast<std::int32_t>(unitInfo->mWeight);
-    return priority > 1 ? priority : 1;
+    return unitInfo != nullptr ? surface_motion::FormationPriority(unitInfo->mWeight) : 1;
   }
 
   /**
@@ -3489,15 +3502,9 @@ namespace moho
     const bool followsLeader = runtimeUnit->AiNavigator->FollowingLeader() || leader == runtimeUnit;
     if (info->mAvgDistToTarget > 0.0f && followsLeader) {
       if (const SUnitOffsetInfo* const unitInfo = UnitSlotIn(*this, info, unit->GetEntityId())) {
-        const float distFactor = (unit->GetBlueprint()->Air.CanFly != 0u) ? 1.5f : 4.0f;
-        float delta = (unitInfo->mDistToTarget - info->mAvgDistToTarget) * distFactor;
-        if (!(20.0f > delta)) {
-          delta = 20.0f;
-        }
-        if (delta < -5.0f) {
-          delta = -5.0f;
-        }
-        *speedScaleOut = (delta * 0.1f) + 1.0f;
+        *speedScaleOut = surface_motion::FormationSpeedScale(
+          unit->GetBlueprint()->Air.CanFly != 0u, unitInfo->mDistToTarget, info->mAvgDistToTarget
+        );
       }
     }
 
@@ -3604,6 +3611,7 @@ namespace moho
     const moho::math::Vector3f* const leaderGoals
   )
   {
+    UNIT_NoteInputObject(static_cast<const CFormationInstance*>(this));
     if (!CommandIsForm() || UnitCount() == 0) {
       return;
     }

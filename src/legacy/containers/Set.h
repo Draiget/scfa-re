@@ -170,7 +170,7 @@ namespace fa
       const key_type& k
     ) const
     {
-      return tree_.count(k);
+      return tree_.count_unique(k);
     }
 
     /** C++20 membership test: the same node walk as `find(k) != end()`. */
@@ -198,7 +198,7 @@ namespace fa
       const key_type& k
     ) const
     {
-      const std::pair<typename tree_type::node_type*, typename tree_type::node_type*> range = tree_.equal_range(k);
+      const auto range = tree_.equal_range_unique(k);
       return {iterator(range.first), iterator(range.second)};
     }
 
@@ -250,14 +250,14 @@ namespace fa
       iterator pos
     )
     {
-      return iterator(tree_.erase_node(pos.node()));
+      return iterator(tree_.erase_node(pos.links()));
     }
 
     size_type erase(
       const key_type& k
     )
     {
-      return tree_.erase(k);
+      return tree_.erase_unique(k);
     }
 
     /** Erases `[first, last)` and returns a cursor on the first survivor. */
@@ -266,7 +266,7 @@ namespace fa
       iterator last
     )
     {
-      return iterator(tree_.erase_range(first.node(), last.node()));
+      return iterator(tree_.erase_range(first.links(), last.links()));
     }
 
     void swap(
@@ -436,14 +436,14 @@ namespace fa
       const_iterator pos
     )
     {
-      return iterator(tree_.erase_node(pos.node()));
+      return iterator(tree_.erase_node(pos.links()));
     }
     iterator erase(
       const_iterator first,
       const_iterator last
     )
     {
-      return iterator(tree_.erase_range(first.node(), last.node()));
+      return iterator(tree_.erase_range(first.links(), last.links()));
     }
 
     void clear() MSVC8_SET_NOEXCEPT

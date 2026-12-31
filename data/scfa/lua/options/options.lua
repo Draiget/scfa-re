@@ -2021,6 +2021,31 @@ do
     end
 end
 
+-- Arrange the interface (/scfa/modules/lua/ui/hud/editor.lua): a button, not a value. A press of it calls `update` with
+-- 0 in every options window, as FAF's dialog does; any other value is one that a cancel or a reset puts back. First on the
+-- Interface tab, under its first header.
+do
+    local items = options.ui and options.ui.items
+    if items and not HasOptionKey(items, 'scfa_hud_arrange') and rawget(_G, 'moho')
+        and rawget(moho.control_methods, 'SetPlacement') then
+        table.insert(items, items[1] and items[1].type == 'header' and 2 or 1, {
+            title = "Arrange the interface",
+            key = 'scfa_hud_arrange',
+            type = 'button',
+            default = false,
+            tip = "Gives each part of the match's interface a place and a size of its own: drag it, and pull its corner to "
+                .. "make it larger or smaller. In a match the game goes on meanwhile, and what you change shows at once; in "
+                .. "the menus the parts are shown over a still map. Each layout of the interface keeps its own arrangement.",
+            update = function(control, value)
+                if value == 0 then
+                    import('/scfa/modules/lua/ui/hud/editor.lua').OpenFromOptions()
+                end
+            end,
+            custom = { text = "Arrange" },
+        })
+    end
+end
+
 -- A phone's browser gets the engine's releases (ScfaUpdate_System's `app`): nothing downloads by itself there. Last, as
 -- the Discord and Steam options above find their place behind this one.
 do

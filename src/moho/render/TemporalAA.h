@@ -144,8 +144,9 @@ namespace moho
     int mHistoryTick = 0;
     float mHistoryEye[3]{};
     std::uint32_t mFrame = 0U;
-    float mScale = 1.0f; // ren_RenderScale this frame
-    int mLowWidth = 0;   // the area the world is drawn into this frame
+    std::uint32_t mFrameDrawn = 0U; // the number of the frame being drawn, whose offset it has
+    float mScale = 1.0f;            // ren_RenderScale this frame
+    int mLowWidth = 0;              // the area the world is drawn into this frame
     int mLowHeight = 0;
     float mJitterPixels[2]{}; // this frame's offset in drawn pixels (x right, y down)
     int mFullRect[4]{};       // the view's rectangle at full size

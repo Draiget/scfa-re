@@ -878,7 +878,8 @@ endfunction()
 # is not built.
 function(scfa_tests folder names programs)
   get_filename_component(bin "${CMAKE_COMMAND}" DIRECTORY)
-  execute_process(COMMAND "${bin}/ctest" --test-dir "${SCFA_ROOT}/${folder}" --show-only=json-v1
+  cmake_path(ABSOLUTE_PATH folder BASE_DIRECTORY "${SCFA_ROOT}")
+  execute_process(COMMAND "${bin}/ctest" --test-dir "${folder}" --show-only=json-v1
     OUTPUT_VARIABLE json ERROR_QUIET)
   string(JSON tests ERROR_VARIABLE missing GET "${json}" tests)
   string(JSON count ERROR_VARIABLE missing LENGTH "${tests}")
@@ -895,7 +896,7 @@ function(scfa_tests folder names programs)
       endif()
       if(missing) # it is not built, and ctest leaves its name out
         if(NOT DEFINED unbuilt)
-          _scfa_programs_of_tests(unbuilt "${SCFA_ROOT}/${folder}")
+          _scfa_programs_of_tests(unbuilt "${folder}")
         endif()
         set(program "")
         list(FIND unbuilt "${name}" at)

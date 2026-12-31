@@ -984,15 +984,21 @@ namespace scfa::gal
 
     if (indices != nullptr) {
       Vk().vkCmdBindIndexBuffer(mCommands, indexBuffer, indexOffset, indices->IndexType());
+    }
+    if (call.indirectArgs != nullptr) {
+      vulkan::TrackedBuffer& arguments = static_cast<GpuBufferVulkan*>(call.indirectArgs)->Buffer();
+      arguments.order.WorkInOrder(RecordingSerial());
+      if (indices != nullptr) {
+        Vk().vkCmdDrawIndexedIndirect(mCommands, arguments.buffer, call.indirectArgsOffset, 1U, 20U);
+      } else {
+        Vk().vkCmdDrawIndirect(mCommands, arguments.buffer, call.indirectArgsOffset, 1U, 16U);
+      }
+      RecordDraw(0U, 0U);
+    } else if (indices != nullptr) {
       Vk().vkCmdDrawIndexed(mCommands, call.vertexCountPerInstance, call.instanceCount, 0U, 0, call.firstInstance);
       RecordDraw(
         (call.vertexCountPerInstance / 3U) * call.instanceCount, call.vertexCountPerInstance * call.instanceCount
       );
-    } else if (call.indirectArgs != nullptr) {
-      vulkan::TrackedBuffer& arguments = static_cast<GpuBufferVulkan*>(call.indirectArgs)->Buffer();
-      arguments.order.WorkInOrder(RecordingSerial());
-      Vk().vkCmdDrawIndirect(mCommands, arguments.buffer, call.indirectArgsOffset, 1U, 16U);
-      RecordDraw(0U, 0U);
     } else {
       Vk().vkCmdDraw(mCommands, call.vertexCountPerInstance, call.instanceCount, 0U, call.firstInstance);
       RecordDraw(

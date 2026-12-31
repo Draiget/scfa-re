@@ -211,7 +211,8 @@ void moho::CMauiEventMapper::OnMouseMove(
 
       moho::IMauiDragger* const activeDragger = func_GetCurrentDraggerFromMouseMoveLane();
       if (activeDragger != nullptr && buttonSelector == sCurrentDraggerKeycode) {
-        activeDragger->DragRelease(&eventPayload);
+        const moho::SMauiEventData released = moho::UI_EventForDrag(eventPayload);
+        activeDragger->DragRelease(&released);
         func_PostDragger(nullptr, nullptr, &eventPayload);
       } else if (trackedControl != nullptr) {
         trackedControl->PostEvent(eventPayload);
@@ -225,7 +226,8 @@ void moho::CMauiEventMapper::OnMouseMove(
 
       moho::IMauiDragger* const activeDragger = func_GetCurrentDraggerFromMouseMoveLane();
       if (activeDragger != nullptr) {
-        activeDragger->DragMove(&eventPayload);
+        const moho::SMauiEventData moved = moho::UI_EventForDrag(eventPayload);
+        activeDragger->DragMove(&moved);
         return;
       }
       if (sMouseIsCaptured != 0) {

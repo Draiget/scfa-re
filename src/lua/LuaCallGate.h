@@ -25,6 +25,10 @@ namespace moho
   /// Sets this thread's gate (null removes it).
   void LUA_SetCallGate(LuaCallGate gate) noexcept;
 
+  /// Runs this thread's gate as for a collection: a C function some gate lets through calls it before a rare branch
+  /// that does more than read.
+  void LUA_RunCallGate();
+
   /**
    * True for the C functions of the Lua libraries (base, coroutine, string, table with FAF's
    * additions, math): they read and write only Lua values, never engine objects.

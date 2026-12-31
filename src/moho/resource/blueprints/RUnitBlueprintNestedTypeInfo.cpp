@@ -33,17 +33,6 @@ namespace
   void EnsureVectorFloatLoadCapacity(VectorFloatType& storage, std::size_t requiredCount);
   [[nodiscard]] scfa::RType* CachedFloatType();
 
-  /**
-   * Forward declaration; defined after the reflection class body. Inserts
-   * `insertCount` copies of `*fillValue` at `insertPosition` into `storage`,
-   * growing the underlying buffer geometrically when capacity is exhausted.
-   * Returns the (possibly relocated) `start_` pointer of `storage`.
-   */
-
-  // CopyFloatRangeNullable itself is confirmed real and heavily used: its two
-  // compiled addresses carry 8 real incoming call_edges total, two of which are
-  // NOT any of these six thunks.
-
   class VectorFloatReflectionType final : public scfa::RType, public scfa::RIndexed
   {
   public:

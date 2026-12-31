@@ -146,6 +146,18 @@ local function Edges(control)
     return control.Left(), control.Top(), control.Right(), control.Bottom(), control.Depth()
 end
 
+-- The part of the interface that a piece is drawn with (Follow), or nil.
+local function PartOf(control)
+    while control and not IsDestroyed(control) do
+        local part = rawget(control, '_scfaPart')
+        if part then
+            return part
+        end
+        control = control:GetParent()
+    end
+    return nil
+end
+
 -- The plates in the group's own list, reused frame after frame, and how many there are this frame. The shown
 -- pieces' edges and alpha are kept from the last frame: while none has changed, last frame's merged plates stand.
 local kNoMembers = {}
@@ -212,6 +224,7 @@ local function Plates(group, members)
         end
         plate.l, plate.t, plate.r, plate.b, plate.shown = seen[at + 2], seen[at + 3], seen[at + 4], seen[at + 5], true
         plate.alpha, plate.depth, plate.anchor = seen[at + 7], seen[at + 6], seen[at + 1]
+        plate.part = PartOf(plate.anchor)
     end
     local merged = true
     while merged do
@@ -219,8 +232,8 @@ local function Plates(group, members)
         for i = 1, n do
             for j = i + 1, n do
                 local a, b = plates[i], plates[j]
-                if a.l <= b.r + kTolerance and b.l <= a.r + kTolerance and a.t <= b.b + kTolerance and
-                    b.t <= a.b + kTolerance then
+                if a.part == b.part and a.l <= b.r + kTolerance and b.l <= a.r + kTolerance and
+                    a.t <= b.b + kTolerance and b.t <= a.b + kTolerance then
                     a.l, a.t = math.min(a.l, b.l), math.min(a.t, b.t)
                     a.r, a.b = math.max(a.r, b.r), math.max(a.b, b.b)
                     a.shown = a.shown or b.shown
@@ -251,6 +264,21 @@ end
 -- Set when a cell needs placing again although no plate moved (its shapes failed): every group places its cells on
 -- the next frame.
 local cellAsked = false
+
+--- The picture of the plate that `control` is a piece of hangs in it from now on and goes where it is drawn: it is
+--- given a place of its own as a part of the interface (`part`, /scfa/modules/lua/ui/hud/places.lua). Pieces that touch
+--- in the layout make one plate only within one part then, as they are drawn apart.
+function Follow(control, part)
+    if rawget(control, '_scfaPart') == part then
+        return
+    end
+    control._scfaGlides, control._scfaPart = true, part
+    for _, group in groups do
+        group.plateCount = nil -- merged anew
+    end
+    cellAsked = true
+    Quiet(0)
+end
 
 -- One picture over a plate and its padding, drawn again when its size, scale or faction has changed and held for
 -- a moment (a dragged or animated panel isn't drawn every frame).

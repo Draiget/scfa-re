@@ -752,10 +752,16 @@ namespace
       );
       return;
     }
-    scfa::Logf(
-      "GPGNET: legacy launch, the FAF client's ICE adapter at %s runs the lobby; the game's own network is off",
-      endpoint.c_str()
-    );
+    if (moho::NATIVENET_Enabled()) {
+      scfa::Logf(
+        "GPGNET: legacy launch, the FAF client at %s runs the lobby; the game links every peer itself", endpoint.c_str()
+      );
+    } else {
+      scfa::Logf(
+        "GPGNET: legacy launch, the FAF client's ICE adapter at %s runs the lobby; the game's own network is off",
+        endpoint.c_str()
+      );
+    }
 
     LuaPlus::LuaState* const state = moho::USER_GetLuaState();
     moho::IUIManager* const uiManager = moho::UI_GetManager();
@@ -2075,12 +2081,11 @@ void CScApp::Main()
 namespace
 {
   /**
-   * Added in our engine implementation: a map's load that never comes back can't be ended alone, so the program ends
-   * with it, once the preferences and the log are written.
+   * Added in our engine implementation: a map's load or a simulation that never comes back can't be ended alone, so the
+   * program ends with it, once the preferences and the log are written.
    */
-  [[noreturn]] void EndWithoutTheLoad()
+  [[noreturn]] void EndWithoutTheRest()
   {
-    scfa::Warnf("A map's load doesn't stop, the program ends without it. A script of the map or a mod may never end.");
     moho::USER_SavePreferences();
     ::ClipCursor(nullptr);
     scfa::FlushBackgroundLog();
@@ -2088,6 +2093,19 @@ namespace
     ::TerminateProcess(::GetCurrentProcess(), 1u);
 #endif
     std::_Exit(1);
+  }
+
+  [[noreturn]] void EndWithoutTheLoad()
+  {
+    scfa::Warnf("A map's load doesn't stop, the program ends without it. A script of the map or a mod may never end.");
+    EndWithoutTheRest();
+  }
+
+  /** The same for a simulation. The player closed the program, so no error window comes. */
+  void EndWithoutTheSim()
+  {
+    scfa::Warnf("The simulation doesn't stop, the program ends without it.");
+    EndWithoutTheRest();
   }
 } // namespace
 
@@ -2112,6 +2130,7 @@ void CScApp::Destroy()
   moho::perfpanel::Finish();      // Added in our engine implementation (ren_PerformanceDump)
   moho::REN_SaveGlyphCache(true); // Added in our engine implementation (ren_GlyphCache)
   moho::SCR_FlushUiScriptChunkCache(true); // Added in our engine implementation (res_UiScriptChunkCache)
+  moho::SIM_SetStopLimit(15.0, &EndWithoutTheSim); // Added in our engine implementation
   moho::WLD_Teardown();
   moho::ONLINE_Shutdown(); // Added in our engine implementation (in-game launcher), before launcher link goes
   moho::SIMULATE_Stop();   // Added in our engine implementation (issue #720): this PC's simulating program ends too

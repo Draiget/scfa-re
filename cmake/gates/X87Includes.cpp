@@ -34,9 +34,10 @@ namespace scfa::gates::x87
           {R"(x87/fast/[A-Za-z0-9]+\.h)", outside + "|" + folder + "/fast/.*"},
           {R"(X87FastRoutines\.h)", R"(tests/x87_soft/X87FastTests\.cpp|tools/x87-oracle/X87FastProof\.cpp)"},
           {R"(X87Soft[A-Za-z]+\.cpp)", R"(tests/x87_soft/X87(VisibleTests\.cpp|CountedEntries\.h))"},
-          {R"(X87Soft\.h)", soft + "|" + folder +
-             R"(/fast/.*|src/legacy/math/X87Math(Soft)?\.h|tests/x87_soft/.*|tools/x87-oracle/.*)"},
+          {R"(X87Soft\.h)",
+           soft + "|" + folder + R"(/fast/.*|src/legacy/math/X87Math(Soft)?\.h|tests/x87_soft/.*|tools/x87-oracle/.*)"},
           {R"(X87MathSoft\.h)", R"(src/legacy/math/X87Math\.h)"},
+          {R"(X87Fma\.h)", R"(src/legacy/math/(X87Math|x87/X87SoftFma)\.cpp|tests/x87_soft/.*|tools/x87-oracle/.*)"},
           {R"(X87Routines\.h)",
            R"(src/legacy/math/(X87Math|x87/X87Soft[A-Za-z]+)\.cpp|tests/x87_soft/X87CountedEntries\.h)"
            R"(|tools/x87-oracle/X87(Oracle\.cpp|Cases\.h))"},

@@ -40,6 +40,12 @@
 //
 // With `ren_RenderScale` above 1 (after a `#define TAA_DEPTH_APART 1` line) the frame is the larger world shrunk to the
 // view, while the depth is still the larger one's: a pixel takes the depth at its middle.
+//
+// `ren_WeatherSnowRate` (Params.w, SnowBlocks.h): lying snow may show one colour in a block of 2x2 pixels, worked out
+// for one of them. No mark says where: a block whose four pixels look alike is taken for one, as flat things come out
+// the same either way. There a pixel takes a new colour only when it is its own, every fourth frame and with four times
+// the weight, and its history may lie further from the neighbourhood, which holds other pixels' colours. A pixel
+// without a history shows what lies between the colours around it, so no block shows.
 
 #include <algorithm>
 #include <cmath>
@@ -69,7 +75,8 @@ cbuffer TaaConstants : register(b0)
                                               // without its position: world = p.xyz / p.w + Eye.xyz (EyeRelative.h)
     row_major float4x4 PrevViewProjection;    // the last frame's camera (unshifted)
     float4 ViewRect;  // origin and size of the view (the output), in target pixels
-    float4 Params;    // history weight, 1 when the history is valid, 1 when upscaling, unused
+    float4 Params;    // history weight, 1 when the history is valid, 1 when upscaling, which pixel of a block of 2x2 the
+                      // snow's colour is of (1 + across + 2 down; 0: no blocks)
     float4 LowRect;   // origin and size of the area the world was drawn into (ren_RenderScale; the view at 1)
     float4 Jitter;    // this frame's offset in drawn pixels (x right, y down), 1 to drop history at another distance, unused
     float4 ViewW;     // this frame's view-projection w column (unshifted): a world point's distance along the view
@@ -241,6 +248,46 @@ groupshared float4 TileColour[kTile * kTile];
 groupshared float TileBefore[kTile * kTile];
 #endif
 
+// The colour (YCoCg) and glow of the drawn pixel `to` away from `cell`, one of its neighbours or itself.
+float4 SampleBeside(int2 cell, int2 inGroup, int2 to)
+{
+#ifdef TAA_TILES
+    return TileColour[(inGroup.y + 1 + to.y) * kTile + inGroup.x + 1 + to.x];
+#else
+    const float4 sampled = Frame.Load(int3(int2(LowRect.xy) + clamp(cell + to, int2(0, 0), int2(LowRect.zw) - 1), 0));
+    return float4(ToYCoCg(sampled.rgb), sampled.a);
+#endif
+}
+
+// How far the drawn pixel `cell` lies in a block with one colour for its four pixels, 0 to 1. `own`: that colour is this
+// pixel's; `between`: else what a pixel at its place shows, midway between the colours of the blocks round it.
+float InBlock(int2 cell, int2 inGroup, float4 drawn, out bool own, out float4 between)
+{
+    own = true;
+    between = drawn;
+    if (Params.w <= 0.0) {
+        return 0.0;
+    }
+    const uint turn = (uint)Params.w - 1u;
+    const int2 place = (int2(LowRect.xy) + cell) & 1;
+    const int2 inward = 1 - 2 * place;
+    const float4 mine = SampleBeside(cell, inGroup, int2(0, 0));
+    const float3 apart = max(max(abs(SampleBeside(cell, inGroup, int2(inward.x, 0)).rgb - mine.rgb),
+                                 abs(SampleBeside(cell, inGroup, int2(0, inward.y)).rgb - mine.rgb)),
+                             abs(SampleBeside(cell, inGroup, inward).rgb - mine.rgb));
+    const float2 away = float2(place != int2(turn & 1u, turn >> 1u));
+    own = !any(away > 0.0);
+    if (!own) {
+        const float4 row = lerp(mine, SampleBeside(cell, inGroup, int2(-inward.x, 0)), 0.5 * away.x);
+        const float4 above = SampleBeside(cell, inGroup, int2(0, -inward.y));
+        const float4 next = lerp(above, SampleBeside(cell, inGroup, -inward), 0.5 * away.x);
+        const float4 middle = lerp(row, next, 0.5 * away.y);
+        between = float4(FromYCoCg(middle.rgb), middle.a);
+    }
+    // The light and the haze over a block differ by a level or two.
+    return saturate((8.0 / 255.0 - max(apart.x, max(apart.y, apart.z))) * (255.0 / 4.0));
+}
+
 // Each output pixel takes the drawn sample nearest to it (the drawn area can be smaller than the view: temporal
 // upscaling), weighted by how far that sample's unshifted position lies from the pixel's centre, and the history
 // reprojected from the last frame, clipped to the colour range of the sample's 3x3 neighbourhood this frame.
@@ -324,8 +371,9 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
     }
     const float3 mean = m1 / 9.0;
     const float3 sigma = sqrt(max(m2 / 9.0 - mean * mean, 0.0));
-    const float3 boxMin = mean - 1.25 * sigma;
-    const float3 boxMax = mean + 1.25 * sigma;
+    bool own;
+    float4 between;
+    float block = InBlock(nearest, int2(inGroup.xy), drawn, own, between);
 
 #ifdef TAA_SHARP
     const float4 single = drawn;
@@ -334,7 +382,7 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
         drawn = float4(FromYCoCg(clamp(blended.rgb, lowest, highest)), clamp(blended.a, glowRange.x, glowRange.y));
     }
 #endif
-    float4 result = drawn;
+    float4 result = lerp(drawn, between, block);
     const float depth = SceneDepth.Load(DepthAt(nearest));
     // This pixel's point in the world, and its distance along this frame's view (kept for the next frame).
     const float2 local = (float2(id.xy) + 0.5) / ViewRect.zw;
@@ -356,6 +404,7 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
                 float3 before;
                 [branch]
                 if (WasOnUnit(shown, id.xy, before)) {
+                    block = 0.0; // every pixel of a unit is shaded
                     const float4 there = mul(float4(shown + Eye.xyz, 1.0), PrevViewProjection);
                     const float4 then = mul(float4(before + Eye.xyz, 1.0), PrevViewProjection);
                     if (there.w > 0.0 && then.w > 0.0) {
@@ -376,14 +425,15 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
                                             lerp(HistoryAt(c + int2(0, 1)), HistoryAt(c + int2(1, 1)), f.x), f.y);
 #endif
                 float3 kept = ToYCoCg(history.rgb);
+                bool lenient = block > 0.0;
 #ifdef TAA_SHARP
                 // Fine lines reach a little beyond the box: a pixel that stands still keeps them. What lies further out
                 // belongs to something that left, and goes to the box as ever.
-                const bool still = all(abs(at - round(at)) < 1.0 / 32.0);
-                if (!still || any(abs(kept - mean) > 2.0 * sigma))
+                lenient = lenient || all(abs(at - round(at)) < 1.0 / 32.0);
 #endif
-                {
-                    kept = clamp(kept, boxMin, boxMax);
+                if (!lenient || any(abs(kept - mean) > lerp(2.0 * sigma, 3.0 * sigma + 0.02, block))) {
+                    const float3 reach = 1.25 * sigma + 0.006 * block;
+                    kept = clamp(kept, mean - reach, mean + reach);
                 }
                 const float4 clipped = float4(
                     FromYCoCg(kept), clamp(history.a, glowRange.x, glowRange.y));
@@ -398,9 +448,10 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
                 drawn = lerp(drawn, single, keep);
 #endif
                 const float weight = Params.x * keep;
-                const float current = (1.0 - Params.x) * closeness;
+                const float current = lerp((1.0 - Params.x) * closeness, own ? 4.0 * (1.0 - Params.x) : 1.0 - keep, block);
+                const float4 fresh = lerp(drawn, between, block);
                 // No history kept and a far sample: the drawn colour as it is.
-                result = (weight + current > 1.0e-4) ? (clipped * weight + drawn * current) / (weight + current) : drawn;
+                result = (weight + current > 1.0e-4) ? (clipped * weight + fresh * current) / (weight + current) : fresh;
             }
         }
     }

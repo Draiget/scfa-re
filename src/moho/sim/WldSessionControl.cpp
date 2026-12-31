@@ -15,6 +15,9 @@
 
 #include <chrono>
 #include <optional>
+#include <string_view>
+#include <thread>
+#include <utility>
 
 #include "moho/render/Backdrop.h"
 #include "moho/render/GpuPathSettings.h"
@@ -77,6 +80,7 @@ namespace moho
     enum class EReplaySimSwap
     {
       None,
+      StoppingOld,
       WaitingForSync,
       WaitingForReady,
       Holding,
@@ -87,6 +91,9 @@ namespace moho
     int sReplaySwapRate = 0;
     std::int32_t sReplaySwapFocus = -1;
     std::chrono::steady_clock::time_point sReplaySwapStart{};
+
+    bool sLeavingShown = false; // the panel over a game that ends slowly (StopSimStep)
+    [[nodiscard]] ISTIDriver* EarlySimDriver() noexcept;
 
     /** Added in our engine implementation (wld_GraphicsWait): since when this load waits for its graphics. */
     std::optional<std::chrono::steady_clock::time_point> sGraphicsWaitSince;
@@ -125,7 +132,7 @@ namespace moho
 
     /**
      * Added in our engine implementation: leaves a game that can't start for the menu, whose launcher tells the player
-     * why: `kind` is "threads", "error" or "time" (launcher.lua).
+     * why: `kind` is "threads", "error" or "time", and "stopped" for one that ran already (failedgame.lua).
      */
     void LeaveFailedGame(
       const char* const kind,
@@ -135,7 +142,8 @@ namespace moho
       if (gWldFrameAction == EWldFrameAction::Inactive || gWldFrameAction == EWldFrameAction::Exit) {
         return;
       }
-      scfa::Warnf("The game can't start and is left for the menu: %s", why.c_str());
+      const bool ran = std::string_view(kind) == "stopped";
+      scfa::Warnf("The game %s and is left for the menu: %s", ran ? "can't go on" : "can't start", why.c_str());
       USER_SetFrontEndData("scfa_failed_game", kind);
       gWldFrameAction = EWldFrameAction::Exit;
     }
@@ -156,8 +164,60 @@ namespace moho
       if (failure == EDriverFailure::None) {
         return false;
       }
-      LeaveFailedGame(failure == EDriverFailure::NoThread ? "threads" : "error", "its simulation failed: " + why);
+      const bool playing = gWldFrameAction == EWldFrameAction::Playing && sReplaySimSwap == EReplaySimSwap::None;
+      LeaveFailedGame(
+        playing                                 ? "stopped"
+          : failure == EDriverFailure::NoThread ? "threads"
+                                                : "error",
+        "its simulation failed: " + why
+      );
       return true;
+    }
+
+    /**
+     * Added in our engine implementation: one step of the end of the sim behind `driver`, which may take a long beat or
+     * a script that never comes back. True once it has stopped. The frames go on meanwhile, so the window draws and
+     * answers, and a panel says what goes on (leaving.lua).
+     */
+    [[nodiscard]] bool StopSimStep(
+      ISTIDriver* driver
+    )
+    {
+      constexpr std::chrono::milliseconds kUnseen{100}; // most beats end within this: no frame between
+#if SCFA_SERVER_MODE
+      driver = scfa::remote::client::LockstepDriverOf(driver);
+#endif
+      if (driver == nullptr) {
+        return true;
+      }
+      double seconds = 0.0;
+      // GUARDED(platform):
+      // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
+      const auto begin = std::chrono::steady_clock::now();
+      bool stopped = SIM_StopStep(driver, &seconds);
+      while (!stopped && !sLeavingShown && std::chrono::steady_clock::now() - begin < kUnseen) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        stopped = SIM_StopStep(driver, &seconds);
+      }
+      if (!stopped && seconds > 1.0) {
+        sLeavingShown = true;
+        UI_UpdateLeavingScreen(static_cast<float>(seconds));
+      } else if (stopped && std::exchange(sLeavingShown, false)) {
+        scfa::Logf("The simulation that was left stopped after %.1f s", seconds);
+        UI_UpdateLeavingScreen(-1.0f);
+      }
+      return stopped;
+    }
+
+    /** Added in our engine implementation: the same for the session that is left, or for its load. */
+    [[nodiscard]] bool StopSessionStep()
+    {
+      if (gActiveWldSession != nullptr) {
+        UI_GameClosing(
+          gActiveWldSession->mState
+        ); // once, while the whole game still stands; WLD_Teardown finds it done
+      }
+      return StopSimStep(sSimDriver ? sSimDriver.get() : EarlySimDriver());
     }
 
     // Everything a crash report reader asks first: what map, live or replay, which beat, and whether the sim had
@@ -369,6 +429,11 @@ namespace moho
       std::string language; // the launch info's, checked against the session's once that exists
     };
     SEarlySimStart sEarlySim;
+
+    ISTIDriver* EarlySimDriver() noexcept
+    {
+      return sEarlySim.driver;
+    }
 
     /** Shuts down and deletes a driver started early that no session took (a load given up). */
     void DropEarlySim()
@@ -791,6 +856,12 @@ namespace moho
         if (!REPLAY_RestartWanted()) {
           return false;
         }
+        sReplaySimSwap = EReplaySimSwap::StoppingOld;
+      }
+      if (sReplaySimSwap == EReplaySimSwap::StoppingOld) {
+        if (!StopSimStep(sSimDriver.get())) {
+          return true;
+        }
         sReplaySimSwap = EReplaySimSwap::WaitingForSync;
         if (!StartReplaySim(session)) {
           gWldFrameAction = EWldFrameAction::Exit;
@@ -1164,6 +1235,11 @@ namespace moho
       CWldSession* const replaySession = WLD_GetActiveSession();
       const bool simSwapping = replaySession != nullptr && StepReplaySimSwap(*replaySession);
 
+      // Added in our engine implementation: no beat comes after one that failed, so the picture would stand for ever.
+      if (!simSwapping && LeaveWhenSimFailed(sSimDriver.get())) {
+        return;
+      }
+
       if (ISTIDriver* const simDriver = sSimDriver.get(); simDriver != nullptr && !simSwapping) {
         REJOIN_MainFrame(*simDriver);
         SESSIONSAVE_MainFrame(*simDriver); // Added in our engine implementation (issue #575)
@@ -1285,7 +1361,9 @@ namespace moho
         }
         return true;
       case EWldFrameAction::Preload:
-        WLD_DoPreload();
+        if (StopSessionStep()) { // a game that starts another one, as the restart does
+          WLD_DoPreload();
+        }
         return true;
       case EWldFrameAction::Loading:
         WLD_DoLoading(&continueDispatch);
@@ -1306,7 +1384,9 @@ namespace moho
         WLD_CreateSessionInfo();
         return true;
       case EWldFrameAction::Exit:
-        (void)WLD_TeardownAndStartFrontEnd();
+        if (StopSessionStep()) {
+          (void)WLD_TeardownAndStartFrontEnd();
+        }
         return true;
       default:
         return true;
@@ -1453,6 +1533,7 @@ namespace moho
       gStopEmbeddedSim();
     }
 #endif
+    SIM_SetScriptPatience(3.0); // Added in our engine implementation: a player waits for the game they left
     gPendingWldSessionInfo = sessionInfo;
     gWldFrameAction = EWldFrameAction::Preload;
   }

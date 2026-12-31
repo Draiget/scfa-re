@@ -7,7 +7,6 @@
 
 #include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Map.h"
-#include "legacy/containers/Tree.h"
 #include "legacy/containers/Vector.h"
 #include "moho/containers/BVIntSet.h"
 #include "moho/containers/TDatList.h"
@@ -32,13 +31,8 @@ namespace moho
   class Unit;
   struct CEntityDbBoundedPropQueueNode;
 
-  struct CEntityDbAllUnitsNode : fa::Tree<CEntityDbAllUnitsNode>
-  {
-    std::uint32_t key;
-    void* unitListNode; // points to intrusive unit list node
-    std::uint8_t color;
-    std::uint8_t isNil;
-  };
+  /** One node of `EntityDB::mAllUnits`; the walks over an id range hold pointers to two of them. */
+  using CEntityDbAllUnitsNode = fa::map<std::uint32_t, Entity*>::const_iterator::node_type;
 
   /**
    * Binary layout of
@@ -149,15 +143,7 @@ namespace moho
       TVisit&& visit
     ) const
     {
-      std::size_t i = 0u;
-      while (i < mEntries.size()) {
-        const std::uint32_t id = mEntries[i].mId;
-        const std::uint32_t version = mVersion;
-        if (!visit(mEntries[i].mEntity)) {
-          return;
-        }
-        i = version == mVersion ? i + 1u : PlaceAfter(id);
-      }
+      WalkFrom(0u, std::forward<TVisit>(visit));
     }
 
     /**
@@ -189,6 +175,45 @@ namespace moho
         i = version == mVersion ? i + 1u : PlaceAfter(id);
       }
     }
+
+    /// Walk, from place `first` on.
+    template <class TVisit>
+    void WalkFrom(
+      const std::size_t first,
+      TVisit&& visit
+    ) const
+    {
+      std::size_t i = first;
+      while (i < mEntries.size()) {
+        const std::uint32_t id = mEntries[i].mId;
+        const std::uint32_t version = mVersion;
+        if (!visit(mEntries[i].mEntity)) {
+          return;
+        }
+        i = version == mVersion ? i + 1u : PlaceAfter(id);
+      }
+    }
+
+    /// Changes with every insert and erase.
+    [[nodiscard]] std::uint32_t Version() const noexcept
+    {
+      return mVersion;
+    }
+    /// Reads only, as Find.
+    [[nodiscard]] Entity* At(
+      const std::size_t place
+    ) const noexcept
+    {
+      return mEntries[place].mEntity;
+    }
+    [[nodiscard]] std::uint32_t IdAt(
+      const std::size_t place
+    ) const noexcept
+    {
+      return mEntries[place].mId;
+    }
+    /// The place of the first entry behind id `id`.
+    [[nodiscard]] std::size_t PlaceAfter(std::uint32_t id) const;
 
     /// The entity with id `id`, or null; reads only, so sim workers may call it while nothing inserts or erases.
     [[nodiscard]] Entity* Find(std::uint32_t id) const;
@@ -252,7 +277,6 @@ namespace moho
     [[nodiscard]] static std::uint32_t ReadOrdinal(const Entity* entity) noexcept;
 
     [[nodiscard]] std::size_t PlaceOf(std::uint32_t id) const;
-    [[nodiscard]] std::size_t PlaceAfter(std::uint32_t id) const;
 
     std::vector<SEntry> mEntries;
     std::uint32_t mVersion = 0u; // counts inserts and erases
@@ -393,12 +417,6 @@ namespace moho
     static Unit* UnitFromAllUnitsNode(const CEntityDbAllUnitsNode* node) noexcept;
 
     /**
-     * The `mAllUnits` header sentinel, typed as the node view the family-boundary iterators walk. Never null: the map
-     * allocates its head in its constructor.
-     */
-    [[nodiscard]] CEntityDbAllUnitsNode* AllUnitsHead() const noexcept;
-
-    /**
      * Looks one entity id up in the all-units tree and returns the entity
      * stored in that node.
      */
@@ -448,9 +466,7 @@ namespace moho
     void SerSets(scfa::WriteArchive* archive);
 
   public:
-    // `std::map<moho::EntId, moho::Entity*>`. The node layout is the
-    // `CEntityDbAllUnitsNode` view below (`AllUnitsHead()` hands it out for the
-    // family-boundary iterators).
+    // `std::map<moho::EntId, moho::Entity*>`: every live entity by id.
     fa::map<std::uint32_t, Entity*> mAllUnits;
     // `std::map<unsigned int, moho::IdPool>`. Confirmed against
     // `scfa/core/containers/ArchiveSerialization.cpp` and `EntityDb.cpp`'s own

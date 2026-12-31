@@ -76,12 +76,7 @@ SEconValue& WithdrawFromGrantedEconValue(
   const SEconValue& desired
 )
 {
-  dest.energy = std::min(desired.energy, request.mGranted.energy);
-  dest.mass = std::min(desired.mass, request.mGranted.mass);
-
-  request.mGranted.energy = std::max(0.0f, request.mGranted.energy - dest.energy);
-  request.mGranted.mass = std::max(0.0f, request.mGranted.mass - dest.mass);
-
+  dest = economy_math::Withdraw(request.mGranted, desired);
   return dest;
 }
 }
@@ -92,6 +87,7 @@ void Unit::SetExtraStorage(
 {
   DestroyUnitExtraStorage(mExtraStorage);
   mExtraStorage = newStorage;
+  UNIT_NoteOwnInput(*this);
 }
 
 /**
@@ -141,12 +137,10 @@ void Unit::HandleResourceManagement()
     }
   }
 
-  SEconValue producedThisTick{
-    mUnitVarDat.mAttributes.productionPerSecondEnergy * productionRate,
-    mUnitVarDat.mAttributes.productionPerSecondMass * productionRate
-  };
-  producedThisTick.energy *= 0.1f;
-  producedThisTick.mass *= 0.1f;
+  const SEconValue producedThisTick = economy_math::ProducedThisTick(
+    SEconValue{mUnitVarDat.mAttributes.productionPerSecondEnergy, mUnitVarDat.mAttributes.productionPerSecondMass},
+    productionRate
+  );
 
   // Added in our engine implementation (player handicap): the player's income bonus. Reclaimed and given resources
   // don't get it, or two players could multiply them by handing them back and forth. The Paragon doesn't either: its
@@ -185,7 +179,11 @@ void Unit::UpdateGuardFormation()
     return;
   }
 #endif
+  MakeGuardFormation();
+}
 
+void Unit::MakeGuardFormation()
+{
   CAiFormationDBImpl* const formationDB = SimulationRef->mFormationDB;
   const char* const guardFormationScript = GetBlueprint()->AI.GuardFormationName.c_str();
   if (guardFormationScript == nullptr || *guardFormationScript == '\0') {
@@ -213,6 +211,7 @@ void Unit::UpdateGuardFormation()
 
   IFormationInstance* const previousFormation = GuardFormation;
   GuardFormation = newFormation;
+  UNIT_NoteSeenInput(*this); // its guards' ticks read it
   delete previousFormation;
 
   newFormation->SetScale(1.0f);

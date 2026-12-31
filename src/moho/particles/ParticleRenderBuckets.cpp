@@ -71,6 +71,15 @@ namespace
     return segmentBuffer.maxSegments;
   }
 
+  bool ren_TrailCopyWritten = true;
+
+  moho::TConVar<bool> gTConVar_ren_TrailCopyWritten(
+    "ren_TrailCopyWritten",
+    "Direct3D 12 / Vulkan: a buffer of trails has only its filled part copied for each frame that draws it (1, the "
+    "default), or all of it (0). Taken up as a buffer is filled anew. The picture is the same.",
+    &ren_TrailCopyWritten
+  );
+
   /**
    * Locks one trail-segment vertex-stream range from start vertex `0` and
    * stores the mapped pointer on the pooled segment buffer lane.
@@ -81,6 +90,14 @@ namespace
   )
   {
     moho::ID3DVertexStream* const vertexStream = segmentBuffer.vertexSheet->GetVertStream(0U);
+    // Added in our engine implementation: the segments go in one behind the other, and a draw reads only those.
+    moho::ID3DVertexStream::BufferHandle buffer;
+    if (
+      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+      device != nullptr && vertexStream->GetBuffer(buffer).get() != nullptr
+    ) {
+      device->CopyWrittenOnly(*buffer, ren_TrailCopyWritten);
+    }
     void* const mappedRange = vertexStream->Lock(0, 4 * segmentCount, false, true);
     segmentBuffer.mappedVertexData = mappedRange;
     return mappedRange;
@@ -888,6 +905,26 @@ namespace moho
   bool ParticleTrimWanted()
   {
     if (ren_ParticleTrim <= 0 || ParticleAdditionsDisabled() || !ParticleBatchActive() || ParticleVerticesWanted()) {
+      return false;
+    }
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    const scfa::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
+    return context != nullptr && scfa::gal::UsesD3D10EffectDialect(context->mDeviceType);
+  }
+
+  bool ren_ParticleRampOnce = SCFA_PLATFORM_ANDROID == 0; // not timed on a phone's card
+
+  TConVar<bool> gTConVar_ren_ParticleRampOnce(
+    "ren_ParticleRampOnce",
+    "Read the colour a particle has at its age (its ramp texture) once for each of its corners instead of for every "
+    "pixel, and leave out the particles that have faded away before their end. The picture stays the same. Direct3D "
+    "11, 12 and Vulkan; off by default on Android. Changing it in a game builds the particle effect anew.",
+    &ren_ParticleRampOnce
+  );
+
+  bool ParticleRampWanted()
+  {
+    if (!ren_ParticleRampOnce || ParticleAdditionsDisabled()) {
       return false;
     }
     scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
@@ -1835,6 +1872,13 @@ namespace moho
         cover.AddBall(position, radius);
       }
     }
+  }
+
+  std::uint32_t ParticleBucketCount(
+    const SParticleRenderBucket& bucket
+  )
+  {
+    return GatherParticleRanges(bucket, nullptr);
   }
 
   void ParticleBucketLargeStats(

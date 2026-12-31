@@ -32,7 +32,10 @@ namespace moho::lights
   // meanwhile).
   extern int ren_DynLights;
 
-  // The one pool of the render thread.
+  // 1 (the default): the pool of the frame is worked out on a worker while the main thread draws the shadows.
+  extern int ren_LightsAhead;
+
+  // The one pool of the render thread. Waits for a worker that reads it (StartFrame).
   LightCollector& Collector();
 
   // Whether the effects are patched with the light pass on this API: the Dynamic Lights option is not Off (render
@@ -77,6 +80,26 @@ namespace moho::lights
   // The beams of the last beats, with their endpoints worked out for this frame (the beam renderer's own interpolation,
   // so the light sits where the beam is drawn). Called by BeginFrame.
   void FeedBeamsForFrame(int tick, float frameAlpha);
+
+  // 1 (the default): with ren_LightsAhead the plan of the light field too.
+  extern int ren_LightFieldAhead;
+
+  // Added in our engine implementation (ren_LightsAhead): lets a worker begin what BeginFrame does for the same clock,
+  // and SetView for the same camera. Called early in a view that will call both.
+  void StartFrame(int tick, float frameAlpha, const GeomCamera3& camera);
+
+  // Waits for the worker StartFrame gave work to, if it did: before anything else touches the pool, the casters or the
+  // lights of the frame.
+  void FinishFrameWork();
+
+  // Held by a view that calls StartFrame: when it leaves before BeginFrame (a pass threw), no worker is left behind.
+  struct FrameWorkScope
+  {
+    FrameWorkScope() = default;
+    FrameWorkScope(const FrameWorkScope&) = delete;
+    FrameWorkScope& operator=(const FrameWorkScope&) = delete;
+    ~FrameWorkScope();
+  };
 
   // Called once per rendered world view before the terrain is composited, with the clock the particle shaders use (tick
   // + frame alpha).

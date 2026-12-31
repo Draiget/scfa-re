@@ -28,7 +28,7 @@ namespace
     const Vector3f& rhs
   ) noexcept
   {
-    return Store((X87Float(lhs.x) * rhs.x + X87Float(lhs.y) * rhs.y) + X87Float(lhs.z) * rhs.z);
+    return fa::DotStored(lhs.x, lhs.y, lhs.z, rhs.x, rhs.y, rhs.z);
   }
 
   [[nodiscard]] float Dot(
@@ -36,7 +36,7 @@ namespace
     const Vector2f& rhs
   ) noexcept
   {
-    return Store(X87Float(lhs.x) * rhs.x + X87Float(lhs.y) * rhs.y);
+    return fa::DotStored(lhs.x, lhs.y, rhs.x, rhs.y);
   }
 
   /// The inlined Vector3 operators: each lane formed on the stack and stored.
@@ -65,7 +65,11 @@ namespace
     const Vector3f& vector
   ) noexcept
   {
-    return {Store(X87Float(scalar) * vector.x), Store(X87Float(scalar) * vector.y), Store(X87Float(scalar) * vector.z)};
+    return {
+      fa::MultiplyStored(scalar, vector.x),
+      fa::MultiplyStored(scalar, vector.y),
+      fa::MultiplyStored(scalar, vector.z),
+    };
   }
 
   [[nodiscard]] Vector3f Cross(
@@ -191,11 +195,11 @@ namespace
     for (int i = 0; i < 2; ++i) {
       const float closest = Dot(diff, box.Axis[i]);
       if (closest < -box.Extent[i]) {
-        const float delta = Store(X87Float(closest) + box.Extent[i]);
-        sqrDistance = Store(X87Float(delta) * delta + sqrDistance);
+        const float delta = fa::AddStored(closest, box.Extent[i]);
+        sqrDistance = fa::MultiplyAddStored(delta, delta, sqrDistance);
       } else if (closest > box.Extent[i]) {
-        const float delta = Store(X87Float(closest) - box.Extent[i]);
-        sqrDistance = Store(X87Float(delta) * delta + sqrDistance);
+        const float delta = fa::SubtractStored(closest, box.Extent[i]);
+        sqrDistance = fa::MultiplyAddStored(delta, delta, sqrDistance);
       }
     }
     return sqrDistance;
@@ -268,9 +272,9 @@ namespace moho::math
     const float ax = BinaryFAbs(Dot(centerDiff, box.Axis[0]));
     const float ay = BinaryFAbs(Dot(centerDiff, box.Axis[1]));
     const float az = BinaryFAbs(Dot(centerDiff, box.Axis[2]));
-    const float dx = Store(X87Float(ax) - box.Extent[0]);
-    const float dy = Store(X87Float(ay) - box.Extent[1]);
-    const float dz = Store(X87Float(az) - box.Extent[2]);
+    const float dx = fa::SubtractStored(ax, box.Extent[0]);
+    const float dy = fa::SubtractStored(ay, box.Extent[1]);
+    const float dz = fa::SubtractStored(az, box.Extent[2]);
 
     if (ax <= box.Extent[0]) {
       if (ay <= box.Extent[1]) {
@@ -312,12 +316,12 @@ namespace moho::math
     for (int i = 0; i < 3; ++i) {
       closest[i] = Dot(diff, box.Axis[i]);
       if (closest[i] < -box.Extent[i]) {
-        const float delta = Store(X87Float(closest[i]) + box.Extent[i]);
-        sqrDistance = Store(X87Float(delta) * delta + sqrDistance);
+        const float delta = fa::AddStored(closest[i], box.Extent[i]);
+        sqrDistance = fa::MultiplyAddStored(delta, delta, sqrDistance);
         closest[i] = -box.Extent[i];
       } else if (closest[i] > box.Extent[i]) {
-        const float delta = Store(X87Float(closest[i]) - box.Extent[i]);
-        sqrDistance = Store(X87Float(delta) * delta + sqrDistance);
+        const float delta = fa::SubtractStored(closest[i], box.Extent[i]);
+        sqrDistance = fa::MultiplyAddStored(delta, delta, sqrDistance);
         closest[i] = box.Extent[i];
       }
     }

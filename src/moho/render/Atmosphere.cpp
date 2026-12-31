@@ -46,6 +46,7 @@ namespace moho
   int ren_AtmospherePack = -1;
   int ren_AtmosphereQuads = 1;
   int ren_AtmosphereSunTiles = 1;
+  int ren_AtmosphereLean = 1;
   int ren_AtmosphereSkipEmpty = 1;
   float ren_AtmosphereDrift = 0.5f;
   float ren_AtmosphereLightGlow = 1.0f;
@@ -143,6 +144,14 @@ namespace moho
       "ren_Atmosphere: 1 (the default) looks up how high hills shade the air only for the steps near that height, by "
       "the highest and lowest of each 8x8 cells; 0 for every step. The picture is the same.",
       &ren_AtmosphereSunTiles
+    );
+    TConVar<int> gTConVar_ren_AtmosphereLean(
+      "ren_AtmosphereLean",
+      "ren_AtmosphereSunTiles: 1 (the default) what the steps along a pixel's view share (the fog thinning with "
+      "height, "
+      "the light let through, the horizon's colour) is worked out once; 0 at every step, as before. The picture is the "
+      "same.",
+      &ren_AtmosphereLean
     );
     TConVar<int> gTConVar_ren_AtmosphereSkipEmpty(
       "ren_AtmosphereSkipEmpty",
@@ -267,6 +276,12 @@ namespace moho
         packed.name = "AtmosphereTiles";
         packed.computeEntry = "AtmosphereTilesCS";
         mTilesCompute = device->CreateGpuProgram(packed);
+        packed.name = "AtmospherePackedLean";
+        packed.computeEntry = "AtmospherePackedLeanCS";
+        mPackedLeanCompute = device->CreateGpuProgram(packed);
+        packed.name = "AtmosphereLean";
+        packed.computeEntry = "AtmosphereLeanCS";
+        mLeanCompute = device->CreateGpuProgram(packed);
         packed.name = "AtmosphereSunBounds";
         packed.computeEntry = "SunBoundsCS";
         mBounds = device->CreateGpuProgram(packed);
@@ -706,7 +721,15 @@ namespace moho
     const std::shared_ptr<scfa::gal::GpuProgram>& tilesCompute = packed ? mPackedTilesCompute : mTilesCompute;
     const bool sunTiles = ren_AtmosphereSunTiles != 0 && !useVolume && tilesCompute != nullptr && mBounds != nullptr &&
       mSunBounds != nullptr;
-    dispatch.program = (useVolume ? mFroxelApply : sunTiles ? tilesCompute : packed ? mPackedCompute : mCompute).get();
+    const std::shared_ptr<scfa::gal::GpuProgram>& leanCompute = packed ? mPackedLeanCompute : mLeanCompute;
+    const bool lean = ren_AtmosphereLean != 0 && sunTiles && leanCompute != nullptr &&
+      AtmosphereFallFits(mHeightRange, constants.fog[2]);
+    dispatch.program = (useVolume    ? mFroxelApply
+                          : lean     ? leanCompute
+                          : sunTiles ? tilesCompute
+                          : packed   ? mPackedCompute
+                                     : mCompute)
+                         .get();
     dispatch.bindings.constants = &constants;
     dispatch.bindings.constantBytes = sizeof(constants);
     dispatch.bindings.writeBuffers[0] = mTerms.get();

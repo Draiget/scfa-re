@@ -41,6 +41,7 @@
 #include "moho/sim/STIMap.h"
 #include "moho/sim/GridTraversalLine.h"
 #include "moho/sim/SimThreadRole.h"
+#include "moho/unit/UnitTickStamps.h"
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "platform/NanSign.h"
 
@@ -1286,6 +1287,7 @@ namespace moho
       waterOccupation.FillRect(rect.x0, rect.z0, rectWidth, rectHeight, true);
     }
     sim->mPathTables->DirtyClusters(rect);
+    UNIT_NoteGround(rect);
   }
 
   /**
@@ -1309,6 +1311,7 @@ namespace moho
       waterOccupation.FillRect(rect.x0, rect.z0, rectWidth, rectHeight, false);
     }
     sim->mPathTables->DirtyClusters(rect);
+    UNIT_NoteGround(rect);
   }
 
   namespace

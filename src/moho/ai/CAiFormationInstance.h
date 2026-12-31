@@ -380,6 +380,9 @@ namespace moho
     [[nodiscard]] const SMemberSlot* FindMemberSlot(EntId id) const;
     /// `info`'s slot for `id`: the index's when `info` is the first group holding it, else `info`'s own map.
     [[nodiscard]] SUnitOffsetInfo* FindUnitInfo(SOffsetInfo* info, EntId id) const;
+    /// Added in our engine implementation (sim_UnitTicksAhead): builds what the next lookups would, so that several
+    /// threads can look up at once.
+    void BuildIndexes() const;
     /// Whether `mUnits` links `unit`: 1 yes, 0 no, -1 the index is not used (the caller scans `mUnits`).
     [[nodiscard]] int FindLink(const IUnit* unit) const;
     /// The groups changed: the member index is rebuilt on next use.

@@ -393,8 +393,6 @@ namespace scfa::headless
       int lastBeat = -1;
     };
 
-    /** Whether this beat's Lua `Sync` bytes contain `text` (read whole and rewound). */
-
     /**
      * Decodes this beat's Lua `Sync` table as the UI's `DoBeat` does, and reports whether it says the game ended. With
      * `keys` set, every top-level key is counted.

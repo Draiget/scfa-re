@@ -30,108 +30,425 @@
  * \file RbTree.h
  * \brief The owning red-black tree behind `fa::set`, `fa::multiset`, `fa::map` and `fa::multimap`.
  *
- * A tree is a header sentinel node plus an element count. The header's `parent` is the root, its `left` the
- * smallest node and its `right` the largest; every missing child points at the header, and `end()` is the
- * header. An iterator is one node pointer.
+ * A tree is a header (links without a value, on the heap, so `end()` keeps its address when the tree object
+ * moves) plus an element count. The header's parent link is the root, its `left` the smallest node and its
+ * `right` the largest; `end()` is the header. A node's links lie in front of its value, a missing child is
+ * null, and every node points at the next one in key order, so a lookup step and a walk step each read one
+ * node. An iterator is one pointer.
  */
-#pragma pack(push, 4)
-
 namespace fa
 {
   namespace detail
   {
-    /** Node colours. */
-    inline constexpr std::uint8_t kRbRed = 0;
-    inline constexpr std::uint8_t kRbBlack = 1;
-
-    /** One tree node: the three links, the value, then the colour and the header mark. */
-    template <class V>
-    struct rb_node
+    /**
+     * The links of one node, and all there is of a header. `next` is the node behind this one in key order: the
+     * header for the largest node, and the header itself for the header, so stepping forward from `end()` stays there.
+     */
+    struct rb_links
     {
-      rb_node* left;
-      rb_node* parent;
-      rb_node* right;
-      V value;
-      std::uint8_t color;
-      std::uint8_t isNil;
+      rb_links* next;
+      /** The parent (the header for the root, the root for the header) with the colour in bit 0: set means black. */
+      std::uintptr_t parentAndColor;
+      rb_links* left;
+      rb_links* right;
+
+      [[nodiscard]] rb_links* parent() const noexcept
+      {
+        return reinterpret_cast<rb_links*>(parentAndColor & ~std::uintptr_t{1});
+      }
+      void set_parent(
+        rb_links* const p
+      ) noexcept
+      {
+        parentAndColor = reinterpret_cast<std::uintptr_t>(p) | (parentAndColor & std::uintptr_t{1});
+      }
+
+      [[nodiscard]] bool is_black() const noexcept
+      {
+        return (parentAndColor & std::uintptr_t{1}) != 0;
+      }
+      void set_black() noexcept
+      {
+        parentAndColor |= std::uintptr_t{1};
+      }
+      void set_red() noexcept
+      {
+        parentAndColor &= ~std::uintptr_t{1};
+      }
+      /** Gives this node the colour of `other`. */
+      void set_color_of(
+        const rb_links* const other
+      ) noexcept
+      {
+        parentAndColor = (parentAndColor & ~std::uintptr_t{1}) | (other->parentAndColor & std::uintptr_t{1});
+      }
+
+      /** True for a header: the only links whose `next` is themselves. */
+      [[nodiscard]] bool is_header() const noexcept
+      {
+        return next == this;
+      }
     };
 
-    /** True for the header sentinel, which every missing child link points at. */
-    template <class V>
-    [[nodiscard]] constexpr bool rb_is_nil(
-      const rb_node<V>* const n
-    ) noexcept
-    {
-      return n->isNil != 0;
-    }
+    static_assert(alignof(rb_links) >= 2, "bit 0 of a node's address holds the colour");
 
-    /** Leftmost (smallest) node of the subtree rooted at `n`. */
+    /** One tree node: the links, then the value. */
     template <class V>
-    [[nodiscard]] rb_node<V>* rb_min(
-      rb_node<V>* n
+    struct rb_node : rb_links
+    {
+      V value;
+    };
+
+    /** True for a red node; a missing child counts as black. */
+    [[nodiscard]] inline bool rb_is_red(
+      const rb_links* const n
     ) noexcept
     {
-      while (!rb_is_nil(n->left)) {
-        n = n->left;
-      }
-      return n;
+      return n != nullptr && !n->is_black();
     }
 
     /** Rightmost (largest) node of the subtree rooted at `n`. */
-    template <class V>
-    [[nodiscard]] rb_node<V>* rb_max(
-      rb_node<V>* n
+    [[nodiscard]] inline rb_links* rb_max(
+      rb_links* n
     ) noexcept
     {
-      while (!rb_is_nil(n->right)) {
+      while (n->right != nullptr) {
         n = n->right;
       }
       return n;
     }
 
-    /** In-order successor of `n`; the header stays the header, so `++end()` does nothing. */
-    template <class V>
-    rb_node<V>* rb_increment(
-      rb_node<V>* n
+    /** The node before `n` in key order: the largest node from the header, and the header from the smallest node. */
+    [[nodiscard]] inline rb_links* rb_prev(
+      rb_links* n
     ) noexcept
     {
-      if (rb_is_nil(n)) {
-        return n; // ++end() stays at end()
+      if (n->is_header()) {
+        return n->right;
       }
 
-      if (!rb_is_nil(n->right)) {
-        return rb_min(n->right);
+      if (n->left != nullptr) {
+        return rb_max(n->left);
       }
 
-      rb_node<V>* ancestor = n->parent;
-      while (!rb_is_nil(ancestor) && n == ancestor->right) {
+      rb_links* ancestor = n->parent();
+      while (!ancestor->is_header() && n == ancestor->left) {
         n = ancestor;
-        ancestor = ancestor->parent;
+        ancestor = ancestor->parent();
       }
       return ancestor;
     }
 
-    /** In-order predecessor of `n`: the largest node from the header, and the header from the smallest node. */
-    template <class V>
-    rb_node<V>* rb_decrement(
-      rb_node<V>* n
+    /** Lifts `n`'s right child into `n`'s place. */
+    inline void rb_rotate_left(
+      rb_links* const head,
+      rb_links* const n
     ) noexcept
     {
-      if (rb_is_nil(n)) {
-        return n->right; // --end() -> rightmost
+      rb_links* const pivot = n->right;
+      n->right = pivot->left;
+      if (pivot->left != nullptr) {
+        pivot->left->set_parent(n);
+      }
+      rb_links* const above = n->parent();
+      pivot->set_parent(above);
+
+      if (above == head) {
+        head->set_parent(pivot);
+      } else if (n == above->left) {
+        above->left = pivot;
+      } else {
+        above->right = pivot;
       }
 
-      if (!rb_is_nil(n->left)) {
-        return rb_max(n->left);
-      }
-
-      rb_node<V>* ancestor = n->parent;
-      while (!rb_is_nil(ancestor) && n == ancestor->left) {
-        n = ancestor;
-        ancestor = ancestor->parent;
-      }
-      return rb_is_nil(n) ? n : ancestor;
+      pivot->left = n;
+      n->set_parent(pivot);
     }
+
+    /** Lifts `n`'s left child into `n`'s place. */
+    inline void rb_rotate_right(
+      rb_links* const head,
+      rb_links* const n
+    ) noexcept
+    {
+      rb_links* const pivot = n->left;
+      n->left = pivot->right;
+      if (pivot->right != nullptr) {
+        pivot->right->set_parent(n);
+      }
+      rb_links* const above = n->parent();
+      pivot->set_parent(above);
+
+      if (above == head) {
+        head->set_parent(pivot);
+      } else if (n == above->right) {
+        above->right = pivot;
+      } else {
+        above->left = pivot;
+      }
+
+      pivot->right = n;
+      n->set_parent(pivot);
+    }
+
+    /**
+     * Links `fresh` under `where` (the header for an empty tree) on the given side and restores the red-black rules.
+     * `before` is the node in front of `fresh` in key order, null when `fresh` becomes the smallest; it is read only
+     * for a left link, as a right link's is `where`.
+     */
+    inline void rb_link(
+      rb_links* const head,
+      rb_links* const where,
+      const bool addLeft,
+      rb_links* const before,
+      rb_links* const fresh
+    ) noexcept
+    {
+      fresh->left = nullptr;
+      fresh->right = nullptr;
+      fresh->parentAndColor = reinterpret_cast<std::uintptr_t>(where); // red
+
+      if (where == head) {
+        head->set_parent(fresh);
+        head->left = fresh;
+        head->right = fresh;
+        fresh->next = head;
+      } else if (addLeft) {
+        where->left = fresh;
+        fresh->next = where;
+        if (before != nullptr) {
+          before->next = fresh;
+        } else {
+          head->left = fresh;
+        }
+      } else {
+        where->right = fresh;
+        fresh->next = where->next;
+        where->next = fresh;
+        if (fresh->next == head) {
+          head->right = fresh;
+        }
+      }
+
+      for (rb_links* n = fresh;;) {
+        rb_links* const parent = n->parent();
+        if (parent->is_black()) {
+          break; // the header is black, so this also ends at the root
+        }
+        rb_links* const grand = parent->parent();
+
+        if (parent == grand->left) {
+          rb_links* const uncle = grand->right;
+          if (rb_is_red(uncle)) {
+            parent->set_black();
+            uncle->set_black();
+            grand->set_red();
+            n = grand;
+          } else {
+            if (n == parent->right) {
+              n = parent;
+              rb_rotate_left(head, n);
+            }
+            n->parent()->set_black();
+            n->parent()->parent()->set_red();
+            rb_rotate_right(head, n->parent()->parent());
+          }
+        } else {
+          rb_links* const uncle = grand->left;
+          if (rb_is_red(uncle)) {
+            parent->set_black();
+            uncle->set_black();
+            grand->set_red();
+            n = grand;
+          } else {
+            if (n == parent->left) {
+              n = parent;
+              rb_rotate_right(head, n);
+            }
+            n->parent()->set_black();
+            n->parent()->parent()->set_red();
+            rb_rotate_left(head, n->parent()->parent());
+          }
+        }
+      }
+
+      head->parent()->set_black();
+    }
+
+    /** Restores the black heights after a black node was unlinked from under `fixParent`; `fix` took its place. */
+    inline void rb_erase_fixup(
+      rb_links* const head,
+      rb_links* fix,
+      rb_links* fixParent
+    ) noexcept
+    {
+      while (fix != head->parent() && !rb_is_red(fix)) {
+        if (fix == fixParent->left) {
+          rb_links* sibling = fixParent->right;
+          if (rb_is_red(sibling)) {
+            sibling->set_black();
+            fixParent->set_red();
+            rb_rotate_left(head, fixParent);
+            sibling = fixParent->right;
+          }
+
+          if (sibling == nullptr) {
+            fix = fixParent;
+          } else if (!rb_is_red(sibling->left) && !rb_is_red(sibling->right)) {
+            sibling->set_red();
+            fix = fixParent;
+          } else {
+            if (!rb_is_red(sibling->right)) {
+              sibling->left->set_black();
+              sibling->set_red();
+              rb_rotate_right(head, sibling);
+              sibling = fixParent->right;
+            }
+            sibling->set_color_of(fixParent);
+            fixParent->set_black();
+            sibling->right->set_black();
+            rb_rotate_left(head, fixParent);
+            return; // black heights match again; the root is still black
+          }
+        } else {
+          rb_links* sibling = fixParent->left;
+          if (rb_is_red(sibling)) {
+            sibling->set_black();
+            fixParent->set_red();
+            rb_rotate_right(head, fixParent);
+            sibling = fixParent->left;
+          }
+
+          if (sibling == nullptr) {
+            fix = fixParent;
+          } else if (!rb_is_red(sibling->right) && !rb_is_red(sibling->left)) {
+            sibling->set_red();
+            fix = fixParent;
+          } else {
+            if (!rb_is_red(sibling->left)) {
+              sibling->right->set_black();
+              sibling->set_red();
+              rb_rotate_left(head, sibling);
+              sibling = fixParent->left;
+            }
+            sibling->set_color_of(fixParent);
+            fixParent->set_black();
+            sibling->left->set_black();
+            rb_rotate_right(head, fixParent);
+            return;
+          }
+        }
+        fixParent = fix->parent();
+      }
+
+      if (fix != nullptr) {
+        fix->set_black();
+      }
+    }
+
+    /**
+     * Unlinks `erased` (never the header) from the tree under `head` and restores the red-black rules. Every other
+     * node keeps its address: a node with two children is replaced by relinking the node behind it.
+     */
+    inline void rb_unlink(
+      rb_links* const head,
+      rb_links* const erased
+    ) noexcept
+    {
+      rb_links* const next = erased->next;
+
+      // The order links and the header's smallest and largest, while the tree links are still whole.
+      if (head->left == erased) {
+        head->left = next;
+        if (head->right == erased) {
+          head->right = head;
+        }
+      } else {
+        rb_links* const before = rb_prev(erased);
+        before->next = next;
+        if (head->right == erased) {
+          head->right = before;
+        }
+      }
+
+      rb_links* lifted = erased;
+      rb_links* fix = nullptr;
+      rb_links* fixParent = nullptr;
+
+      if (erased->left == nullptr) {
+        fix = erased->right;
+      } else if (erased->right == nullptr) {
+        fix = erased->left;
+      } else {
+        lifted = next; // the smallest node of the right subtree
+        fix = lifted->right;
+      }
+
+      bool unlinkedBlack = false;
+      if (lifted == erased) {
+        // At most one subtree: it takes the erased node's place.
+        unlinkedBlack = erased->is_black();
+        fixParent = erased->parent();
+        if (fix != nullptr) {
+          fix->set_parent(fixParent);
+        }
+
+        if (fixParent == head) {
+          head->set_parent(fix);
+        } else if (fixParent->left == erased) {
+          fixParent->left = fix;
+        } else {
+          fixParent->right = fix;
+        }
+      } else {
+        // Two subtrees: `lifted` takes the erased node's place and colour, and its own place is what goes.
+        unlinkedBlack = lifted->is_black();
+        erased->left->set_parent(lifted);
+        lifted->left = erased->left;
+
+        if (lifted == erased->right) {
+          fixParent = lifted;
+        } else {
+          fixParent = lifted->parent();
+          if (fix != nullptr) {
+            fix->set_parent(fixParent);
+          }
+          fixParent->left = fix;
+          lifted->right = erased->right;
+          erased->right->set_parent(lifted);
+        }
+
+        rb_links* const above = erased->parent();
+        if (above == head) {
+          head->set_parent(lifted);
+        } else if (above->left == erased) {
+          above->left = lifted;
+        } else {
+          above->right = lifted;
+        }
+
+        lifted->parentAndColor = erased->parentAndColor;
+      }
+
+      if (unlinkedBlack) {
+        rb_erase_fixup(head, fix, fixParent);
+      }
+    }
+
+    /**
+     * True when `Less` on `Key` is the built-in `<` of an integer, an enumeration or a pointer: a strict total order
+     * without effects, so a tree of unique keys may answer with one search what takes two in general.
+     */
+    template <class Less, class Key>
+    inline constexpr bool rb_is_builtin_order = false;
+
+    template <class Key>
+      requires(std::is_integral_v<Key> || std::is_enum_v<Key> || std::is_pointer_v<Key>)
+    inline constexpr bool rb_is_builtin_order<std::less<Key>, Key> = true;
+
+// Links and nodes above have their natural alignment. From here on members align to 4 bytes at most, which keeps a
+// 64-bit tree object at a pointer, a count and its allocator without padding.
+#pragma pack(push, 4)
 
     /** Holds the key comparator; an empty comparator is a base class and takes no room. */
     template <class Compare, bool = std::is_empty_v<Compare> && !std::is_final_v<Compare>>
@@ -247,7 +564,7 @@ namespace fa
       Alloc alloc_{};
     };
 
-    /** Bidirectional iterator over a tree: one node pointer. */
+    /** Bidirectional iterator over a tree: one pointer, to a node's links or to the header. */
     template <class Traits, bool IsConst>
     class rb_iterator
     {
@@ -261,7 +578,7 @@ namespace fa
 
       rb_iterator() noexcept = default;
       explicit rb_iterator(
-        node_type* const n
+        rb_links* const n
       ) noexcept
         : node_(n)
       {}
@@ -272,22 +589,34 @@ namespace fa
       rb_iterator(
         const rb_iterator<Traits, OtherConst>& other
       ) noexcept
-        : node_(other.node())
+        : node_(other.links())
       {}
 
       [[nodiscard]] reference operator*() const noexcept
       {
-        assert(node_ != nullptr && !rb_is_nil(node_) && "fa tree iterator: dereferencing end()");
-        return node_->value;
+        assert(node_ != nullptr && !node_->is_header() && "fa tree iterator: dereferencing end()");
+        return static_cast<node_type*>(node_)->value;
       }
       [[nodiscard]] pointer operator->() const noexcept
       {
         return std::addressof(**this);
       }
 
+      /**
+       * Steps to the next node, where `++end()` stays, and asks the cache for the nodes a walk reads after it: the
+       * one behind it, and its right child and its parent, which come later.
+       */
       rb_iterator& operator++() noexcept
       {
-        node_ = rb_increment(node_);
+        // The first 64 bytes of a node, or all of a smaller one, can lie on two cache lines.
+        constexpr std::size_t lastByte = (sizeof(node_type) < 64u ? sizeof(node_type) : 64u) - 1u;
+        node_ = node_->next;
+        const rb_links* const behind = node_->next;
+        __builtin_prefetch(behind);
+        __builtin_prefetch(reinterpret_cast<const char*>(behind) + lastByte);
+        // With `next` alone each step waits for the one before, which is slower than stepping through the tree.
+        __builtin_prefetch(node_->right);
+        __builtin_prefetch(node_->parent());
         return *this;
       }
       rb_iterator operator++(
@@ -301,7 +630,7 @@ namespace fa
 
       rb_iterator& operator--() noexcept
       {
-        node_ = rb_decrement(node_);
+        node_ = rb_prev(node_);
         return *this;
       }
       rb_iterator operator--(
@@ -313,7 +642,12 @@ namespace fa
         return copy;
       }
 
+      /** The node this iterator stands on; not to be read through for `end()`, which has no value. */
       [[nodiscard]] node_type* node() const noexcept
+      {
+        return static_cast<node_type*>(node_);
+      }
+      [[nodiscard]] rb_links* links() const noexcept
       {
         return node_;
       }
@@ -323,18 +657,18 @@ namespace fa
         const rb_iterator<Traits, OtherConst>& other
       ) const noexcept
       {
-        return node_ == other.node();
+        return node_ == other.links();
       }
       template <bool OtherConst>
       [[nodiscard]] bool operator!=(
         const rb_iterator<Traits, OtherConst>& other
       ) const noexcept
       {
-        return node_ != other.node();
+        return node_ != other.links();
       }
 
     private:
-      node_type* node_ = nullptr;
+      rb_links* node_ = nullptr;
     };
 
     /** `fa::set` traits: the key is the stored value. */
@@ -401,9 +735,12 @@ namespace fa
       using iterator = rb_iterator<Traits, false>;
       using const_iterator = rb_iterator<Traits, true>;
 
+      /** Whether the `*_unique` lookups and `find_or_emplace` may search once (`rb_is_builtin_order`). */
+      static constexpr bool one_search = rb_is_builtin_order<key_compare, key_type>;
+
       // ---- lifetime ----------------------------------------------------
 
-      /** An empty tree: buys the header, which points at itself three times. */
+      /** An empty tree: buys the header. */
       rb_tree()
         : head_(buy_head())
         , size_(0)
@@ -436,9 +773,8 @@ namespace fa
       {}
 
       /**
-       * Copies by inserting the source's values in ascending order with the unique insert, so the copy's shape can
-       * differ from the source's and a copied multiset or multimap loses its equal keys
-       * (FaMultiset.DISABLED_CopyKeepsDuplicates).
+       * Copies the source's values in its order, each linked behind the largest node so far: the copy's shape is that
+       * of ascending inserts, which can differ from the source's.
        */
       rb_tree(
         const rb_tree& other
@@ -453,10 +789,9 @@ namespace fa
         try {
           copy_from(other);
         } catch (...) {
-          erase_range(leftmost(), header());
-          free_raw(head_);
+          clear();
+          free_head(head_);
           head_ = nullptr;
-          size_ = 0;
           throw;
         }
       }
@@ -473,10 +808,9 @@ namespace fa
         try {
           copy_from(other);
         } catch (...) {
-          erase_range(leftmost(), header());
-          free_raw(head_);
+          clear();
+          free_head(head_);
           head_ = nullptr;
-          size_ = 0;
           throw;
         }
       }
@@ -490,9 +824,7 @@ namespace fa
           static_cast<carrier&>(*this) = static_cast<const carrier&>(other);
           if constexpr (std::allocator_traits<node_allocator_type>::propagate_on_container_copy_assignment::value) {
             if (this->alloc() != other.alloc()) {
-              free_raw(head_);
               static_cast<alloc_carrier&>(*this) = static_cast<const alloc_carrier&>(other);
-              head_ = buy_head();
             }
           }
           copy_from(other);
@@ -535,7 +867,7 @@ namespace fa
       {
         if (this != &other) {
           clear();
-          free_raw(head_);
+          free_head(head_);
           static_cast<carrier&>(*this) = static_cast<carrier&&>(other);
           if constexpr (std::allocator_traits<node_allocator_type>::propagate_on_container_move_assignment::value) {
             static_cast<alloc_carrier&>(*this) = static_cast<alloc_carrier&&>(other);
@@ -548,10 +880,9 @@ namespace fa
       /** Destroys every element, largest key first, then frees the header. */
       ~rb_tree()
       {
-        erase_range(leftmost(), header());
-        free_raw(head_);
+        clear();
+        free_head(head_);
         head_ = nullptr;
-        size_ = 0;
       }
 
       // ---- observers ---------------------------------------------------
@@ -561,20 +892,23 @@ namespace fa
         return this->comp();
       }
 
-      /** The header sentinel, which is `end()`. */
-      [[nodiscard]] node_type* header() const noexcept
+      /** The header, which is `end()`. */
+      [[nodiscard]] rb_links* header() const noexcept
       {
         return head_;
       }
-      [[nodiscard]] node_type* root() const noexcept
+      /** The root node, null in an empty tree. */
+      [[nodiscard]] rb_links* root() const noexcept
       {
-        return head_->parent;
+        return head_->parent();
       }
-      [[nodiscard]] node_type* leftmost() const noexcept
+      /** The smallest node, the header in an empty tree. */
+      [[nodiscard]] rb_links* leftmost() const noexcept
       {
         return head_->left;
       }
-      [[nodiscard]] node_type* rightmost() const noexcept
+      /** The largest node, the header in an empty tree. */
+      [[nodiscard]] rb_links* rightmost() const noexcept
       {
         return head_->right;
       }
@@ -598,13 +932,13 @@ namespace fa
       // ---- lookup ------------------------------------------------------
 
       /** First node whose key does not order before `k`, or the header. */
-      [[nodiscard]] node_type* lower_bound_node(
+      [[nodiscard]] rb_links* lower_bound_node(
         const key_type& k
       ) const
       {
-        node_type* found = head_;
-        for (node_type* n = root(); !rb_is_nil(n);) {
-          if (this->comp()(Traits::key_of(n->value), k)) {
+        rb_links* found = head_;
+        for (rb_links* n = root(); n != nullptr;) {
+          if (this->comp()(key_at(n), k)) {
             n = n->right;
           } else {
             found = n;
@@ -615,13 +949,13 @@ namespace fa
       }
 
       /** First node whose key orders after `k`, or the header. */
-      [[nodiscard]] node_type* upper_bound_node(
+      [[nodiscard]] rb_links* upper_bound_node(
         const key_type& k
       ) const
       {
-        node_type* found = head_;
-        for (node_type* n = root(); !rb_is_nil(n);) {
-          if (this->comp()(k, Traits::key_of(n->value))) {
+        rb_links* found = head_;
+        for (rb_links* n = root(); n != nullptr;) {
+          if (this->comp()(k, key_at(n))) {
             found = n;
             n = n->left;
           } else {
@@ -631,7 +965,7 @@ namespace fa
         return found;
       }
 
-      [[nodiscard]] std::pair<node_type*, node_type*> equal_range(
+      [[nodiscard]] std::pair<rb_links*, rb_links*> equal_range(
         const key_type& k
       ) const
       {
@@ -642,21 +976,49 @@ namespace fa
         const key_type& k
       ) const
       {
-        const std::pair<node_type*, node_type*> range = equal_range(k);
+        const std::pair<rb_links*, rb_links*> range = equal_range(k);
         size_type result = 0;
-        for (node_type* n = range.first; n != range.second; n = rb_increment(n)) {
+        for (rb_links* n = range.first; n != range.second; n = n->next) {
           ++result;
         }
         return result;
       }
 
-      /** Node holding `k` (the first of equal keys), or the header when absent. */
-      [[nodiscard]] node_type* find_node(
+      /** `equal_range` for a tree of unique keys. */
+      [[nodiscard]] std::pair<rb_links*, rb_links*> equal_range_unique(
         const key_type& k
       ) const
       {
-        node_type* const found = lower_bound_node(k);
-        if (rb_is_nil(found) || this->comp()(k, Traits::key_of(found->value))) {
+        if constexpr (one_search) {
+          rb_links* const found = lower_bound_node(k);
+          if (found == head_ || this->comp()(k, key_at(found))) {
+            return {found, found};
+          }
+          return {found, found->next};
+        } else {
+          return equal_range(k);
+        }
+      }
+
+      /** `count` for a tree of unique keys. */
+      [[nodiscard]] size_type count_unique(
+        const key_type& k
+      ) const
+      {
+        if constexpr (one_search) {
+          return find_node(k) != head_ ? 1u : 0u;
+        } else {
+          return count(k);
+        }
+      }
+
+      /** Node holding `k` (the first of equal keys), or the header when absent. */
+      [[nodiscard]] rb_links* find_node(
+        const key_type& k
+      ) const
+      {
+        rb_links* const found = lower_bound_node(k);
+        if (found == head_ || this->comp()(k, key_at(found))) {
           return head_;
         }
         return found;
@@ -669,15 +1031,21 @@ namespace fa
         const value_type& v
       )
       {
-        node_type* where = head_;
+        rb_links* where = head_;
+        rb_links* before = nullptr;
         bool addLeft = true;
-        for (node_type* n = root(); !rb_is_nil(n);) {
+        for (rb_links* n = root(); n != nullptr;) {
           where = n;
-          addLeft = this->comp()(Traits::key_of(v), Traits::key_of(n->value));
-          n = addLeft ? n->left : n->right;
+          addLeft = this->comp()(Traits::key_of(v), key_at(n));
+          if (addLeft) {
+            n = n->left;
+          } else {
+            before = n;
+            n = n->right;
+          }
         }
 
-        return insert_at(addLeft, where, v);
+        return insert_at(addLeft, where, before, v);
       }
 
       /** Inserts `v` unless its key is present; then answers with the node that holds the key and `false`. */
@@ -685,26 +1053,25 @@ namespace fa
         const value_type& v
       )
       {
-        node_type* where = head_;
+        rb_links* where = head_;
+        rb_links* before = nullptr;
         bool addLeft = true;
-        for (node_type* n = root(); !rb_is_nil(n);) {
+        for (rb_links* n = root(); n != nullptr;) {
           where = n;
-          addLeft = this->comp()(Traits::key_of(v), Traits::key_of(n->value));
-          n = addLeft ? n->left : n->right;
-        }
-
-        node_type* probe = where;
-        if (addLeft) {
-          if (where == leftmost()) {
-            return {insert_at(true, where, v), true};
+          addLeft = this->comp()(Traits::key_of(v), key_at(n));
+          if (addLeft) {
+            n = n->left;
+          } else {
+            before = n;
+            n = n->right;
           }
-          probe = rb_decrement(where);
         }
 
-        if (this->comp()(Traits::key_of(probe->value), Traits::key_of(v))) {
-          return {insert_at(addLeft, where, v), true};
+        // `before` is the last node that does not order after `v`: the only one that can hold its key.
+        if (before != nullptr && !this->comp()(key_at(before), Traits::key_of(v))) {
+          return {static_cast<node_type*>(before), false};
         }
-        return {probe, false};
+        return {insert_at(addLeft, where, before, v), true};
       }
 
       /** Unique insert that tries the gap at `hint` first and falls back to `insert_unique` when `v` does not belong
@@ -715,27 +1082,27 @@ namespace fa
       )
       {
         if (size_ == 0) {
-          return insert_at(true, head_, v);
+          return insert_at(true, head_, nullptr, v);
         }
 
-        node_type* const at = hint.node();
+        rb_links* const at = hint.links();
         if (at == leftmost()) {
-          if (this->comp()(Traits::key_of(v), Traits::key_of(at->value))) {
-            return insert_at(true, at, v);
+          if (this->comp()(Traits::key_of(v), key_at(at))) {
+            return insert_at(true, at, nullptr, v);
           }
-        } else if (rb_is_nil(at)) {
-          if (this->comp()(Traits::key_of(rightmost()->value), Traits::key_of(v))) {
-            return insert_at(false, rightmost(), v);
+        } else if (at->is_header()) {
+          if (this->comp()(key_at(rightmost()), Traits::key_of(v))) {
+            return insert_at(false, rightmost(), nullptr, v);
           }
-        } else if (this->comp()(Traits::key_of(v), Traits::key_of(at->value))) {
-          node_type* const before = rb_decrement(at);
-          if (this->comp()(Traits::key_of(before->value), Traits::key_of(v))) {
-            return rb_is_nil(before->right) ? insert_at(false, before, v) : insert_at(true, at, v);
+        } else if (this->comp()(Traits::key_of(v), key_at(at))) {
+          rb_links* const before = rb_prev(at);
+          if (this->comp()(key_at(before), Traits::key_of(v))) {
+            return before->right == nullptr ? insert_at(false, before, nullptr, v) : insert_at(true, at, before, v);
           }
-        } else if (this->comp()(Traits::key_of(at->value), Traits::key_of(v))) {
-          node_type* const after = rb_increment(at);
-          if (rb_is_nil(after) || this->comp()(Traits::key_of(v), Traits::key_of(after->value))) {
-            return rb_is_nil(at->right) ? insert_at(false, at, v) : insert_at(true, after, v);
+        } else if (this->comp()(key_at(at), Traits::key_of(v))) {
+          rb_links* const after = at->next;
+          if (after == head_ || this->comp()(Traits::key_of(v), key_at(after))) {
+            return at->right == nullptr ? insert_at(false, at, nullptr, v) : insert_at(true, after, at, v);
           }
         }
 
@@ -749,30 +1116,30 @@ namespace fa
       )
       {
         if (size_ == 0) {
-          return insert_at(true, head_, v);
+          return insert_at(true, head_, nullptr, v);
         }
 
-        node_type* const at = hint.node();
+        rb_links* const at = hint.links();
         if (at == leftmost()) {
-          if (!this->comp()(Traits::key_of(at->value), Traits::key_of(v))) {
-            return insert_at(true, at, v);
+          if (!this->comp()(key_at(at), Traits::key_of(v))) {
+            return insert_at(true, at, nullptr, v);
           }
-        } else if (rb_is_nil(at)) {
-          if (!this->comp()(Traits::key_of(v), Traits::key_of(rightmost()->value))) {
-            return insert_at(false, rightmost(), v);
+        } else if (at->is_header()) {
+          if (!this->comp()(Traits::key_of(v), key_at(rightmost()))) {
+            return insert_at(false, rightmost(), nullptr, v);
           }
         } else {
-          if (!this->comp()(Traits::key_of(at->value), Traits::key_of(v))) {
-            node_type* const before = rb_decrement(at);
-            if (!this->comp()(Traits::key_of(v), Traits::key_of(before->value))) {
-              return rb_is_nil(before->right) ? insert_at(false, before, v) : insert_at(true, at, v);
+          if (!this->comp()(key_at(at), Traits::key_of(v))) {
+            rb_links* const before = rb_prev(at);
+            if (!this->comp()(Traits::key_of(v), key_at(before))) {
+              return before->right == nullptr ? insert_at(false, before, nullptr, v) : insert_at(true, at, before, v);
             }
           }
 
-          if (!this->comp()(Traits::key_of(v), Traits::key_of(at->value))) {
-            node_type* const after = rb_increment(at);
-            if (rb_is_nil(after) || !this->comp()(Traits::key_of(after->value), Traits::key_of(v))) {
-              return rb_is_nil(at->right) ? insert_at(false, at, v) : insert_at(true, after, v);
+          if (!this->comp()(Traits::key_of(v), key_at(at))) {
+            rb_links* const after = at->next;
+            if (after == head_ || !this->comp()(key_at(after), Traits::key_of(v))) {
+              return at->right == nullptr ? insert_at(false, at, nullptr, v) : insert_at(true, after, at, v);
             }
           }
         }
@@ -792,114 +1159,86 @@ namespace fa
         node_type* const fresh = buy_node(std::forward<Args>(args)...);
         const key_type& k = Traits::key_of(fresh->value);
 
-        node_type* where = head_;
+        rb_links* where = head_;
+        rb_links* before = nullptr;
         bool addLeft = true;
-        for (node_type* n = root(); !rb_is_nil(n);) {
+        for (rb_links* n = root(); n != nullptr;) {
           where = n;
-          addLeft = this->comp()(k, Traits::key_of(n->value));
-          n = addLeft ? n->left : n->right;
+          addLeft = this->comp()(k, key_at(n));
+          if (addLeft) {
+            n = n->left;
+          } else {
+            before = n;
+            n = n->right;
+          }
         }
 
-        const bool linkAtFront = addLeft && where == leftmost();
-        if (!linkAtFront) {
-          node_type* const probe = addLeft ? rb_decrement(where) : where;
-          if (!this->comp()(Traits::key_of(probe->value), k)) {
-            free_node(fresh);
-            return {probe, false};
-          }
+        if (before != nullptr && !this->comp()(key_at(before), k)) {
+          free_node(fresh);
+          return {static_cast<node_type*>(before), false};
         }
 
         if (max_size() - 1u <= size_) {
           free_node(fresh);
           throw_too_long();
         }
-        link_and_rebalance(addLeft, where, fresh);
+        ++size_;
+        rb_link(head_, where, addLeft, before, fresh);
         return {fresh, true};
       }
 
       /**
-       * Unlinks and destroys `erased` and returns its successor; throws `std::out_of_range` for the header. Every
-       * other node keeps its address: a node with two children is replaced by relinking its successor.
+       * The node that holds `k` and `false`, or a new node at the place of `k` and `true`; its value is built from
+       * `valueArgs`, which must give it the key `k`. Only for a tree of unique keys with `one_search`.
        */
-      node_type* erase_node(
-        node_type* const erased
+      template <class... ValueArgs>
+      std::pair<node_type*, bool> find_or_emplace(
+        const key_type& k,
+        ValueArgs&&... valueArgs
+      )
+      {
+        static_assert(one_search, "the search here stands for the lower bound and the hinted insert only then");
+        rb_links* found = head_;
+        rb_links* before = nullptr;
+        for (rb_links* n = root(); n != nullptr;) {
+          if (this->comp()(key_at(n), k)) {
+            before = n;
+            n = n->right;
+          } else {
+            found = n;
+            n = n->left;
+          }
+        }
+
+        if (found != head_ && !this->comp()(k, key_at(found))) {
+          return {static_cast<node_type*>(found), false};
+        }
+
+        // `k` belongs between `before` and `found`, and that gap has one free link: the left one of `found` or the
+        // right one of `before`.
+        if (found != head_ && found->left == nullptr) {
+          return {insert_at(true, found, before, std::forward<ValueArgs>(valueArgs)...), true};
+        }
+        rb_links* const where = before != nullptr ? before : head_;
+        return {insert_at(false, where, nullptr, std::forward<ValueArgs>(valueArgs)...), true};
+      }
+
+      /**
+       * Unlinks and destroys `erased` and returns the node behind it; throws `std::out_of_range` for the header.
+       * Every other node keeps its address.
+       */
+      rb_links* erase_node(
+        rb_links* const erased
       )
       {
         assert(erased != nullptr && "fa tree: erasing a null node");
-        if (rb_is_nil(erased)) {
+        if (erased->is_header()) {
           throw std::out_of_range("bad iterator for map/set<T>");
         }
 
-        node_type* const next = rb_increment(erased);
-
-        node_type* lifted = erased;
-        node_type* fix = nullptr;
-        node_type* fixParent = nullptr;
-
-        if (rb_is_nil(erased->left)) {
-          fix = erased->right;
-        } else if (rb_is_nil(erased->right)) {
-          fix = erased->left;
-        } else {
-          lifted = next; // in-order successor of a two-child node
-          fix = lifted->right;
-        }
-
-        if (lifted == erased) {
-          // At most one subtree: relink it in place.
-          fixParent = erased->parent;
-          if (!rb_is_nil(fix)) {
-            fix->parent = fixParent;
-          }
-
-          if (root() == erased) {
-            head_->parent = fix;
-          } else if (fixParent->left == erased) {
-            fixParent->left = fix;
-          } else {
-            fixParent->right = fix;
-          }
-
-          if (leftmost() == erased) {
-            head_->left = rb_is_nil(fix) ? fixParent : rb_min(fix);
-          }
-          if (rightmost() == erased) {
-            head_->right = rb_is_nil(fix) ? fixParent : rb_max(fix);
-          }
-        } else {
-          // Two subtrees: `lifted` (the successor) takes the erased slot.
-          erased->left->parent = lifted;
-          lifted->left = erased->left;
-
-          if (lifted == erased->right) {
-            fixParent = lifted;
-          } else {
-            fixParent = lifted->parent;
-            if (!rb_is_nil(fix)) {
-              fix->parent = fixParent;
-            }
-            fixParent->left = fix;
-            lifted->right = erased->right;
-            erased->right->parent = lifted;
-          }
-
-          if (root() == erased) {
-            head_->parent = lifted;
-          } else if (erased->parent->left == erased) {
-            erased->parent->left = lifted;
-          } else {
-            erased->parent->right = lifted;
-          }
-
-          lifted->parent = erased->parent;
-          std::swap(lifted->color, erased->color);
-        }
-
-        if (erased->color == kRbBlack) {
-          erase_rebalance(fix, fixParent);
-        }
-
-        free_node(erased);
+        rb_links* const next = erased->next;
+        rb_unlink(head_, erased);
+        free_node(static_cast<node_type*>(erased));
         if (size_ > 0) {
           --size_;
         }
@@ -907,23 +1246,20 @@ namespace fa
       }
 
       /** Erases `[first, last)` in ascending order and returns `last`; the whole tree goes through `clear()`. */
-      node_type* erase_range(
-        node_type* const first,
-        node_type* const last
+      rb_links* erase_range(
+        rb_links* first,
+        rb_links* const last
       )
       {
-        if (first == leftmost() && last == header()) {
+        if (first == leftmost() && last == head_) {
           clear();
-          return leftmost();
+          return head_;
         }
 
-        iterator cursor(first);
-        const iterator stop(last);
-        while (cursor != stop) {
-          // Step first, then erase the node the cursor left.
-          (void)erase_node((cursor++).node());
+        while (first != last) {
+          first = erase_node(first);
         }
-        return cursor.node();
+        return first;
       }
 
       /** Erases every element equal to `k` and returns how many there were. */
@@ -931,22 +1267,37 @@ namespace fa
         const key_type& k
       )
       {
-        const std::pair<node_type*, node_type*> range = equal_range(k);
+        const std::pair<rb_links*, rb_links*> range = equal_range(k);
         size_type count = 0;
-        for (node_type* n = range.first; n != range.second; n = rb_increment(n)) {
+        for (rb_links* n = range.first; n != range.second; n = n->next) {
           ++count;
         }
         (void)erase_range(range.first, range.second);
         return count;
       }
 
+      /** `erase` by key for a tree of unique keys. */
+      size_type erase_unique(
+        const key_type& k
+      )
+      {
+        if constexpr (one_search) {
+          rb_links* const found = find_node(k);
+          if (found == head_) {
+            return 0;
+          }
+          (void)erase_node(found);
+          return 1;
+        } else {
+          return erase(k);
+        }
+      }
+
       /** Destroys every element, largest key first, and leaves the tree empty. */
       void clear() noexcept
       {
         destroy_subtree(root());
-        head_->parent = head_;
-        head_->left = head_;
-        head_->right = head_;
+        reset_head(head_);
         size_ = 0;
       }
 
@@ -975,6 +1326,13 @@ namespace fa
         throw std::length_error("map/set<T> overlong");
       }
 
+      [[nodiscard]] static const key_type& key_at(
+        const rb_links* const n
+      ) noexcept
+      {
+        return Traits::key_of(static_cast<const node_type*>(n)->value);
+      }
+
       /** Storage for one node. */
       [[nodiscard]] node_type* alloc_raw()
       {
@@ -988,31 +1346,39 @@ namespace fa
         std::allocator_traits<node_allocator_type>::deallocate(this->alloc(), n, 1);
       }
 
-      /** Allocates the header: a whole node (the colour and the mark lie behind the value) whose value is never built.
-       */
-      [[nodiscard]] node_type* buy_head()
+      /** The links of an empty tree's header: black, no root, itself as the smallest, the largest and the next. */
+      static void reset_head(
+        rb_links* const h
+      ) noexcept
       {
-        node_type* const h = alloc_raw();
+        h->next = h;
+        h->parentAndColor = std::uintptr_t{1};
         h->left = h;
-        h->parent = h;
         h->right = h;
-        h->color = kRbBlack;
-        h->isNil = 1;
+      }
+
+      /** Allocates a header, straight from the heap: it is links only, so it does not take a node's room. */
+      [[nodiscard]] static rb_links* buy_head()
+      {
+        rb_links* const h = static_cast<rb_links*>(::operator new(sizeof(rb_links)));
+        reset_head(h);
         return h;
       }
 
-      /** Allocates a red node with both children at the header and builds its value; frees the node if that throws. */
+      static void free_head(
+        rb_links* const h
+      ) noexcept
+      {
+        ::operator delete(h);
+      }
+
+      /** Allocates a node and builds its value; frees the node if that throws. `rb_link` sets the links. */
       template <class... Args>
       [[nodiscard]] node_type* buy_node(
         Args&&... args
       )
       {
         node_type* const n = alloc_raw();
-        n->left = head_;
-        n->parent = head_;
-        n->right = head_;
-        n->color = kRbRed;
-        n->isNil = 0;
         try {
           ::new (static_cast<void*>(std::addressof(n->value))) value_type(std::forward<Args>(args)...);
         } catch (...) {
@@ -1032,23 +1398,26 @@ namespace fa
 
       /** Destroys the subtree at `rootNode`, largest key first: a call for each right child, a loop to the left. */
       void destroy_subtree(
-        node_type* rootNode
+        rb_links* rootNode
       ) noexcept
       {
-        for (node_type* n = rootNode; !rb_is_nil(n); rootNode = n) {
+        for (rb_links* n = rootNode; n != nullptr; rootNode = n) {
           destroy_subtree(n->right);
           n = n->left;
-          free_node(rootNode);
+          free_node(static_cast<node_type*>(rootNode));
         }
       }
 
-      /** Inserts every value of `other` in ascending order into this tree, which is empty. */
+      /**
+       * Appends a copy of every value of `other`, in its order, to this tree, which is empty. No key is compared, so
+       * equal keys stay, in their order.
+       */
       void copy_from(
         const rb_tree& other
       )
       {
-        for (node_type* n = other.leftmost(); !rb_is_nil(n); n = rb_increment(n)) {
-          (void)insert_unique(n->value);
+        for (rb_links* n = other.leftmost(); n != other.head_; n = n->next) {
+          (void)insert_at(false, rightmost(), nullptr, static_cast<node_type*>(n)->value);
         }
       }
 
@@ -1058,66 +1427,17 @@ namespace fa
       {
         head_ = other.head_;
         size_ = other.size_;
-        other.head_ = other.buy_head();
+        other.head_ = buy_head();
         other.size_ = 0;
       }
 
-      // ---- structure ---------------------------------------------------
-
-      /** Lifts `n`'s right child into `n`'s place. */
-      void rotate_left(
-        node_type* const n
-      ) noexcept
-      {
-        node_type* const pivot = n->right;
-        n->right = pivot->left;
-        if (!rb_is_nil(pivot->left)) {
-          pivot->left->parent = n;
-        }
-        pivot->parent = n->parent;
-
-        if (n == root()) {
-          head_->parent = pivot;
-        } else if (n == n->parent->left) {
-          n->parent->left = pivot;
-        } else {
-          n->parent->right = pivot;
-        }
-
-        pivot->left = n;
-        n->parent = pivot;
-      }
-
-      /** Lifts `n`'s left child into `n`'s place. */
-      void rotate_right(
-        node_type* const n
-      ) noexcept
-      {
-        node_type* const pivot = n->left;
-        n->left = pivot->right;
-        if (!rb_is_nil(pivot->right)) {
-          pivot->right->parent = n;
-        }
-        pivot->parent = n->parent;
-
-        if (n == root()) {
-          head_->parent = pivot;
-        } else if (n == n->parent->right) {
-          n->parent->right = pivot;
-        } else {
-          n->parent->left = pivot;
-        }
-
-        pivot->right = n;
-        n->parent = pivot;
-      }
-
-      /** Buys a node and links it under `where` on the given side; throws `std::length_error` at `max_size() - 1`
-       * elements. */
+      /** Buys a node and links it under `where` on the given side (`rb_link` explains `before`); throws
+       * `std::length_error` at `max_size() - 1` elements. */
       template <class... Args>
       node_type* insert_at(
         const bool addLeft,
-        node_type* const where,
+        rb_links* const where,
+        rb_links* const before,
         Args&&... args
       )
       {
@@ -1125,152 +1445,17 @@ namespace fa
           throw_too_long();
         }
         node_type* const fresh = buy_node(std::forward<Args>(args)...);
-        link_and_rebalance(addLeft, where, fresh);
+        ++size_;
+        rb_link(head_, where, addLeft, before, fresh);
         return fresh;
       }
 
-      /** Links `fresh` under `where`, keeps the header's root, smallest and largest links, and restores the red-black
-       * rules. */
-      void link_and_rebalance(
-        const bool addLeft,
-        node_type* const where,
-        node_type* const fresh
-      ) noexcept
-      {
-        ++size_;
-
-        if (where == head_) {
-          head_->parent = fresh;
-          head_->left = fresh;
-          head_->right = fresh;
-        } else if (addLeft) {
-          where->left = fresh;
-          if (where == leftmost()) {
-            head_->left = fresh;
-          }
-        } else {
-          where->right = fresh;
-          if (where == rightmost()) {
-            head_->right = fresh;
-          }
-        }
-        fresh->parent = where;
-
-        for (node_type* n = fresh; n->parent->color == kRbRed;) {
-          node_type* const parent = n->parent;
-          node_type* const grand = parent->parent;
-
-          if (parent == grand->left) {
-            node_type* const uncle = grand->right;
-            if (uncle->color == kRbRed) {
-              parent->color = kRbBlack;
-              uncle->color = kRbBlack;
-              grand->color = kRbRed;
-              n = grand;
-            } else {
-              if (n == parent->right) {
-                n = parent;
-                rotate_left(n);
-              }
-              n->parent->color = kRbBlack;
-              n->parent->parent->color = kRbRed;
-              rotate_right(n->parent->parent);
-            }
-          } else {
-            node_type* const uncle = grand->left;
-            if (uncle->color == kRbRed) {
-              parent->color = kRbBlack;
-              uncle->color = kRbBlack;
-              grand->color = kRbRed;
-              n = grand;
-            } else {
-              if (n == parent->left) {
-                n = parent;
-                rotate_right(n);
-              }
-              n->parent->color = kRbBlack;
-              n->parent->parent->color = kRbRed;
-              rotate_left(n->parent->parent);
-            }
-          }
-        }
-
-        root()->color = kRbBlack;
-      }
-
-      /** Restores the black heights after a black node was unlinked. */
-      void erase_rebalance(
-        node_type* fix,
-        node_type* fixParent
-      ) noexcept
-      {
-        for (; fix != root() && fix->color == kRbBlack; fixParent = fix->parent) {
-          if (fix == fixParent->left) {
-            node_type* sibling = fixParent->right;
-            if (sibling->color == kRbRed) {
-              sibling->color = kRbBlack;
-              fixParent->color = kRbRed;
-              rotate_left(fixParent);
-              sibling = fixParent->right;
-            }
-
-            if (rb_is_nil(sibling)) {
-              fix = fixParent;
-            } else if (sibling->left->color == kRbBlack && sibling->right->color == kRbBlack) {
-              sibling->color = kRbRed;
-              fix = fixParent;
-            } else {
-              if (sibling->right->color == kRbBlack) {
-                sibling->left->color = kRbBlack;
-                sibling->color = kRbRed;
-                rotate_right(sibling);
-                sibling = fixParent->right;
-              }
-              sibling->color = fixParent->color;
-              fixParent->color = kRbBlack;
-              sibling->right->color = kRbBlack;
-              rotate_left(fixParent);
-              return; // black heights match again; root is still black
-            }
-          } else {
-            node_type* sibling = fixParent->left;
-            if (sibling->color == kRbRed) {
-              sibling->color = kRbBlack;
-              fixParent->color = kRbRed;
-              rotate_right(fixParent);
-              sibling = fixParent->left;
-            }
-
-            if (rb_is_nil(sibling)) {
-              fix = fixParent;
-            } else if (sibling->right->color == kRbBlack && sibling->left->color == kRbBlack) {
-              sibling->color = kRbRed;
-              fix = fixParent;
-            } else {
-              if (sibling->left->color == kRbBlack) {
-                sibling->right->color = kRbBlack;
-                sibling->color = kRbRed;
-                rotate_left(sibling);
-                sibling = fixParent->left;
-              }
-              sibling->color = fixParent->color;
-              fixParent->color = kRbBlack;
-              sibling->left->color = kRbBlack;
-              rotate_right(fixParent);
-              return;
-            }
-          }
-        }
-
-        fix->color = kRbBlack;
-      }
-
       // ---- Members ----
-      node_type* head_;
+      rb_links* head_;
       size_type size_;
     };
 
+#pragma pack(pop)
+
   } // namespace detail
 } // namespace fa
-
-#pragma pack(pop)

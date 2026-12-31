@@ -1218,7 +1218,7 @@ retentry: // resuming: the frame is already set up
   L->ci->pc = &pc;
 
   for (;;) {
-    const Instruction i = *pc++;
+    const Instruction i = lua::joined_ops::Plain(*pc++);
 
     if ((G->hookmask & (kHookMaskLine | kHookMaskCount)) != 0) {
       --G->hookcount;
@@ -3678,6 +3678,11 @@ void moho::LUA_SetCallGate(
   } else if (previous != nullptr && gate == nullptr) {
     sLuaCallGateCount.fetch_sub(1, std::memory_order_relaxed);
   }
+}
+
+void moho::LUA_RunCallGate()
+{
+  RunLuaCallGate(nullptr);
 }
 
 bool moho::LUA_IsLibraryCFunction(

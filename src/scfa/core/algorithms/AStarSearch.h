@@ -27,6 +27,8 @@
 #include <cstring>
 #include <memory>
 #include <new>
+#include <optional>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -766,12 +768,176 @@ namespace scfa
     } mStorage;
   };
 
-  template <class TCell, class TTraits, class TCellTraits = fa::hash_compare<TCell>, bool kAllowFlatTable = false>
+  /**
+   * Added in our engine implementation (`sim_PathFastSearch`, 64-bit builds): the node table of a search that lives
+   * for one call and reaches few cells. The nodes and the index from a cell's 16-bit key (`TKeyOf`) to its node are
+   * inside the table, so nothing is allocated until a search holds more than `kInlineNodes` cells.
+   *
+   * `TKeyOf` gives two cells the same key exactly when `TCellTraits` orders neither before the other. The search
+   * only finds and inserts by cell, so this table and the `fa::hash_map` give the same answers; the `fa::hash_map`
+   * is used when the switch is off while the table is made, and on 32-bit builds.
+   */
+  template <class TCell, class TNode, class TCellTraits, class TKeyOf, std::size_t kInlineNodes = 128>
+  class AStarSmallNodeTable
+  {
+    static_assert(std::is_trivially_destructible_v<TNode>, "nodes are dropped without being destroyed");
+    static_assert(kInlineNodes >= 1 && (kInlineNodes & (kInlineNodes - 1)) == 0, "a power of two");
+
+    using legacy_type = fa::hash_map<TCell, TNode, TCellTraits>;
+
+  public:
+    AStarSmallNodeTable()
+      : mInline(SCFA_ARCH_64BIT != 0 && gAStarFastSearch)
+    {
+      if (mInline) {
+        std::memset(mInlineSlots, 0, sizeof(mInlineSlots));
+      } else {
+        mLegacy.emplace();
+      }
+    }
+
+    AStarSmallNodeTable(const AStarSmallNodeTable&) = delete;
+    AStarSmallNodeTable& operator=(const AStarSmallNodeTable&) = delete;
+
+    [[nodiscard]] TNode* Find(
+      const TCell& cell
+    )
+    {
+      if (!mInline) {
+        const typename legacy_type::iterator found = mLegacy->find(cell);
+        return (found != mLegacy->end()) ? &found->second : nullptr;
+      }
+      return FindKey(TKeyOf{}(cell));
+    }
+
+    [[nodiscard]] TNode& FindOrCreate(
+      const TCell& cell
+    )
+    {
+      if (!mInline) {
+        const typename legacy_type::iterator found = mLegacy->find(cell);
+        if (found != mLegacy->end()) {
+          return found->second;
+        }
+        TNode fresh;
+        fresh.mCell = cell;
+        return mLegacy->insert(typename legacy_type::value_type(cell, fresh)).first->second;
+      }
+
+      const std::uint16_t key = TKeyOf{}(cell);
+      if (TNode* const found = FindKey(key)) {
+        return *found;
+      }
+      // Never more than half full, so a probe always ends at an empty slot.
+      if (2u * (mCount + 1u) > mSlotCount) {
+        GrowSlots();
+      }
+      if (mCount == kInlineNodes * (1u + mChunks.size())) {
+        mChunks.push_back(std::make_unique_for_overwrite<TNode[]>(kInlineNodes));
+      }
+      TNode* const node = ::new (static_cast<void*>(NodeAt(mCount))) TNode();
+      node->mCell = cell;
+      StoreSlot(key, mCount);
+      ++mCount;
+      return *node;
+    }
+
+    void clear()
+    {
+      if (!mInline) {
+        mLegacy->clear();
+        return;
+      }
+      if (mCount != 0u) {
+        std::memset(mSlots, 0, mSlotCount * sizeof(std::uint64_t));
+        mCount = 0u;
+      }
+    }
+
+  private:
+    static constexpr std::size_t kInlineSlots = 2u * kInlineNodes;
+
+    [[nodiscard]] TNode* NodeAt(
+      const std::size_t number
+    ) noexcept
+    {
+      if (number < kInlineNodes) {
+        return reinterpret_cast<TNode*>(mInlineNodes) + number;
+      }
+      return &mChunks[number / kInlineNodes - 1u][number % kInlineNodes];
+    }
+
+    [[nodiscard]] std::size_t FirstSlot(
+      const std::uint16_t key
+    ) const noexcept
+    {
+      return (static_cast<std::uint32_t>(key) * 0x9E3779B1u >> 8u) & (mSlotCount - 1u);
+    }
+
+    /** A slot is 0 while empty, else the key below the node's number plus one. */
+    [[nodiscard]] TNode* FindKey(
+      const std::uint16_t key
+    ) noexcept
+    {
+      for (std::size_t index = FirstSlot(key);; index = (index + 1u) & (mSlotCount - 1u)) {
+        const std::uint64_t slot = mSlots[index];
+        if (slot == 0u) {
+          return nullptr;
+        }
+        if (static_cast<std::uint16_t>(slot) == key) {
+          return NodeAt(static_cast<std::size_t>(slot >> 16u) - 1u);
+        }
+      }
+    }
+
+    void StoreSlot(
+      const std::uint16_t key,
+      const std::size_t number
+    ) noexcept
+    {
+      std::size_t index = FirstSlot(key);
+      while (mSlots[index] != 0u) {
+        index = (index + 1u) & (mSlotCount - 1u);
+      }
+      mSlots[index] = (static_cast<std::uint64_t>(number + 1u) << 16u) | key;
+    }
+
+    void GrowSlots()
+    {
+      std::vector<std::uint64_t> grown(2u * mSlotCount, 0u);
+      const std::vector<std::uint64_t> old(mSlots, mSlots + mSlotCount);
+      mHeapSlots.swap(grown);
+      mSlots = mHeapSlots.data();
+      mSlotCount = mHeapSlots.size();
+      for (const std::uint64_t slot : old) {
+        if (slot != 0u) {
+          StoreSlot(static_cast<std::uint16_t>(slot), static_cast<std::size_t>(slot >> 16u) - 1u);
+        }
+      }
+    }
+
+    const bool mInline; // which of the two tables this one is, decided when it is made
+    std::optional<legacy_type> mLegacy;
+    std::size_t mCount = 0;
+    std::size_t mSlotCount = kInlineSlots;
+    std::uint64_t* mSlots = mInlineSlots;
+    std::vector<std::uint64_t> mHeapSlots;
+    std::vector<std::unique_ptr<TNode[]>> mChunks; // the nodes past the inline ones, kInlineNodes each
+    std::uint64_t mInlineSlots[kInlineSlots];
+    alignas(TNode) unsigned char mInlineNodes[kInlineNodes * sizeof(TNode)];
+  };
+
+  template <
+    class TCell,
+    class TTraits,
+    class TCellTraits = fa::hash_compare<TCell>,
+    bool kAllowFlatTable = false,
+    class TTable = AStarNodeTable<TCell, AStarNode<TCell>, TCellTraits, kAllowFlatTable>>
   class AStarSearch
   {
   public:
     using node_type = AStarNode<TCell>;
-    using table_type = AStarNodeTable<TCell, node_type, TCellTraits, kAllowFlatTable>;
+    using table_type = TTable;
     using heap_type = AStarOpenHeap<TCell>;
     using neighbour_type = AStarNeighbour<TCell>;
 

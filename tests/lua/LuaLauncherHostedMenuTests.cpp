@@ -256,6 +256,9 @@ namespace
       said = nil
       menu:LoadMission()
       assert(said == 'In a lobby')
+      said = nil
+      menu:LoadSkirmish()
+      assert(said == 'In a lobby')
       -- A started game neither switches nor returns.
       menu:JoinGame({ uid = '3', started = true })
       assert(switched == 0 and returned == 0)

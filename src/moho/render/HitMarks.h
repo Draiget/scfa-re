@@ -99,6 +99,34 @@ namespace moho
     return (1.0f - buried) * (1.0f - 0.85f * snow * std::clamp((calmTicks - 300.0f) / 600.0f, 0.0f, 1.0f));
   }
 
+  /** How coarsely a layer of marks is shaded. */
+  enum class HitMarkShading : std::uint8_t
+  {
+    EveryPixel,
+    AsTheGround, ///< by the tiles of ShadingRate.h, as the ground's own colour and decals are
+    InBlocks,    ///< one pixel of a block of 2x2, the one whose snow was worked out (SnowBlocks.h)
+  };
+
+  /**
+   * Added in our engine implementation (`ren_HitMarksRate`): `setting` is the switch, `tiles` whether ShadingRate has
+   * tiles this frame, `snowInBlocks` whether the snow was drawn in blocks, which the anti-aliasing then knows.
+   */
+  [[nodiscard]] constexpr HitMarkShading HitMarkShadingOf(
+    const int setting,
+    const bool onSnow,
+    const bool tiles,
+    const bool snowInBlocks
+  ) noexcept
+  {
+    if (setting <= 0 || !tiles) {
+      return HitMarkShading::EveryPixel;
+    }
+    if (!onSnow) {
+      return HitMarkShading::AsTheGround; // whole snow falls on them after
+    }
+    return snowInBlocks ? HitMarkShading::InBlocks : HitMarkShading::EveryPixel;
+  }
+
   enum class HitMarkShaders : std::uint8_t;
 
   /**
@@ -186,6 +214,9 @@ namespace moho
     /** Picks the shaders by `ren_HitMarksLean` and what the device can do, the plain ones if those don't build. */
     [[nodiscard]] bool ChoosePrograms();
 
+    /** Whether one way's programs are there; the first call for it makes them. */
+    [[nodiscard]] bool Build(HitMarkShaders shaders);
+
     /** Drops the marks whose time is over, those of another game, and those a rewound replay hasn't made yet. */
     void Tidy();
 
@@ -196,7 +227,7 @@ namespace moho
 
     scfa::gal::Device* mDevice = nullptr;
     bool mSupported = false;
-    std::array<Programs, 3> mPrograms; // by HitMarkShaders
+    std::array<Programs, 4> mPrograms; // by HitMarkShaders
     HitMarkShaders mShaders{};         // this frame's
     std::shared_ptr<scfa::gal::GpuBuffer> mMarks;
     std::shared_ptr<scfa::gal::GpuBuffer> mDepth; // the view's depth per pixel (if not read in the draw), the colours

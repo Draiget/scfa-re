@@ -11,6 +11,7 @@
 #include <iterator>
 #include <random>
 #include <set>
+#include <type_traits>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -308,29 +309,44 @@ TEST(
   EXPECT_NE(m.find(1), m.end());
 }
 
-// Bug: hash_table has no copy constructor of its own, so a copy copies the bucket vector of
-// list iterators as it is: they still point into the source's list, and the copy's lookups walk
-// the source's nodes (a dangling walk once the source is gone). MSVC8's _Hash copy rebuilds the
-// buckets (_Copy). Minimal input: a hash_map {1: 1}; copy.find(1) returns the source's node.
+// A copy once took the bucket iterators as they were, so its lookups walked the source's nodes: a table is no longer
+// copyable, and a move keeps every element where it is.
+static_assert(!std::is_copy_constructible_v<fa::hash_map<int, int>>);
+static_assert(!std::is_copy_assignable_v<fa::hash_map<int, int>>);
+static_assert(!std::is_copy_constructible_v<fa::hash_set<int>>);
+static_assert(std::is_move_constructible_v<fa::hash_map<int, int>>);
+static_assert(std::is_move_assignable_v<fa::hash_set<int>>);
+
 TEST(
   FaHashMap,
-  DISABLED_CopyFindsItsOwnElements
+  AMoveKeepsEveryElementInItsPlace
 )
 {
   fa::hash_map<int, int> m;
-  for (int i = 0; i < 20; ++i) {
-    m[i] = i;
+  std::vector<const void*> places;
+  for (int i = 0; i < 200; ++i) {
+    m[i * 7] = i;
   }
-  fa::hash_map<int, int> copy(m);
-  std::set<const void*> own;
-  for (auto it = copy.begin(); it != copy.end(); ++it) {
-    own.insert(&*it);
+  for (auto it = m.begin(); it != m.end(); ++it) {
+    places.push_back(&*it);
   }
-  for (int i = 0; i < 20; ++i) {
-    const auto found = copy.find(i);
-    ASSERT_NE(found, copy.end()) << i;
-    EXPECT_EQ(own.count(&*found), 1u) << i;
+  fa::hash_map<int, int> moved(std::move(m));
+  std::vector<const void*> movedPlaces;
+  for (auto it = moved.begin(); it != moved.end(); ++it) {
+    movedPlaces.push_back(&*it);
   }
+  EXPECT_EQ(movedPlaces, places);
+  for (int i = 0; i < 200; ++i) {
+    const auto found = moved.find(i * 7);
+    ASSERT_NE(found, moved.end()) << i;
+    EXPECT_EQ(found->second, i);
+  }
+  fa::hash_map<int, int> assigned;
+  assigned[1] = 1;
+  assigned = std::move(moved);
+  EXPECT_EQ(assigned.size(), 200u);
+  EXPECT_NE(assigned.find(7), assigned.end());
+  EXPECT_EQ(assigned.find(1), assigned.end());
 }
 
 TEST(
