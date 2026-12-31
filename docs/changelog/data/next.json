@@ -2,8 +2,41 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.007",
-  "commit": "6fb9bba544d80b067b55d9717d32ffab1ee4c408",
+  "commit": "e37e29ca7d8b7839a0133c864b9e786ffec121f9",
   "areas": [
+    {
+      "name": "Speed",
+      "entries": [
+        {
+          "type": "faster",
+          "text": "Large battles run a little faster.",
+          "commits": [
+            "bc8bab472"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with AI players that use many scripts simulate a little faster.",
+          "commits": [
+            "dfdbc6bbf"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Giving a patrol order to a large group of units no longer causes a long pause.",
+          "commits": [
+            "26a6f1764"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On a Linux server or PC with every core busy, the short pause a few times a minute that came with cleaning up script memory is smaller.",
+          "commits": [
+            "72d3c7c1c"
+          ]
+        }
+      ]
+    },
     {
       "name": "Interface",
       "entries": [
@@ -32,6 +65,7 @@
   ],
   "no_entry": [
     "8d73eb794",
-    "f103fa999"
+    "f103fa999",
+    "85e39cc93"
   ]
 }
