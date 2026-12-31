@@ -450,6 +450,33 @@ namespace platform::window::sdl
     }
   }
 
+  void EnsureFrameStyle(
+    SDL_Window* const window,
+    const bool bordered,
+    const bool resizable
+  )
+  {
+    HWND const hwnd = HwndOf(window);
+    if (hwnd == nullptr || IsChildHwnd(hwnd) || !bordered) {
+      return;
+    }
+    constexpr LONG_PTR kFramedBits = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+    constexpr LONG_PTR kResizableBits = WS_THICKFRAME | WS_MAXIMIZEBOX;
+    const LONG_PTR style = ::GetWindowLongPtrW(hwnd, GWL_STYLE);
+    LONG_PTR wanted = (style & ~static_cast<LONG_PTR>(WS_POPUP)) | kFramedBits;
+    if (resizable) {
+      wanted |= kResizableBits;
+    } else {
+      wanted &= ~kResizableBits;
+    }
+    if (wanted != style) {
+      (void)::SetWindowLongPtrW(hwnd, GWL_STYLE, wanted);
+      (void)::SetWindowPos(
+        hwnd, nullptr, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE
+      );
+    }
+  }
+
   void SetDialogFrame(
     SDL_Window* const window
   )

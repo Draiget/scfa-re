@@ -806,6 +806,17 @@ namespace platform::window::sdl
     (void)clip;
   }
 
+  void EnsureFrameStyle(
+    SDL_Window* const window,
+    const bool bordered,
+    const bool resizable
+  )
+  {
+    (void)window;
+    (void)bordered;
+    (void)resizable;
+  }
+
   void SetDialogFrame(
     SDL_Window* const window
   )

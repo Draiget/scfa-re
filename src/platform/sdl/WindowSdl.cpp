@@ -1216,6 +1216,7 @@ namespace platform::window
     (void)SDL_SetWindowBordered(AsWindow(window), bordered);
     (void)SDL_SetWindowResizable(AsWindow(window), resizable);
     sdl::SetClipChildren(AsWindow(window), clipChildren);
+    sdl::EnsureFrameStyle(AsWindow(window), bordered, resizable);
     (void)SDL_SyncWindow(AsWindow(window));
     sdl::OnWindowRectChanged(AsWindow(window));
   }
