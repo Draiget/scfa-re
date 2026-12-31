@@ -52,7 +52,7 @@ func TestHandoffSeatBesideAnAdapterSeat(t *testing.T) {
 
 	rec := &recorder{}
 	s, err := New(Config{UID: 1, Name: "Ours", Window: Window{Width: 1920, Height: 1080}, RunDir: t.TempDir(),
-		Exe: "game.exe", Init: "init_faf.lua", Prefs: PrefsShared,
+		Exe: thisProgram(t), Init: "init_faf.lua", Prefs: PrefsNone,
 		Native:  &Native{Bus: bus, IceServers: []map[string]any{{"urls": "turn:127.0.0.1:3478"}}},
 		Handoff: &Handoff{Lobby: lobby, Host: true, Title: "t", Map: "SCMP_009"}}, nil, rec.add)
 	if err != nil {
@@ -139,8 +139,8 @@ func TestHandoffRejoinStartsTheGameAsAPlayerDoes(t *testing.T) {
 	}
 	defer lobby.Close()
 	rec := &recorder{}
-	cfg := Config{UID: 5, Name: "Five", Window: Window{Width: 1920, Height: 1080}, Exe: "game.exe", Init: "init_faf.lua", RunDir: t.TempDir(),
-		Prefs: PrefsShared, Args: []string{"/title", "five"}, Native: &Native{IceServers: []map[string]any{}},
+	cfg := Config{UID: 5, Name: "Five", Window: Window{Width: 1920, Height: 1080}, Exe: thisProgram(t), Init: "init_faf.lua", RunDir: t.TempDir(),
+		Prefs: PrefsNone, Args: []string{"/title", "five"}, Native: &Native{IceServers: []map[string]any{}},
 		Handoff: &Handoff{Lobby: lobby, GameUID: 77}}
 	s, err := New(cfg, nil, rec.add)
 	if err != nil {
@@ -215,4 +215,14 @@ func waitUntil(t *testing.T, cond func() bool) {
 		}
 	}
 	t.Fatal("timed out")
+}
+
+// thisProgram stands for the game: its width is read to check the seat's isolation, and nothing starts it.
+func thisProgram(t *testing.T) string {
+	t.Helper()
+	self, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return self
 }

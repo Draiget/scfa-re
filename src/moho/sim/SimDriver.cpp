@@ -638,6 +638,14 @@ namespace
     "beat (0 = none).",
     &sim_BreakAtBeat
   );
+  int sim_BreakIn = 0;
+  moho::TConVar<int> gTConVar_sim_BreakIn(
+    "sim_BreakIn",
+    "Debug: where in its beat sim_BreakAtBeat strikes: 0 the units' moves, 1 the radar on the simulation's thread, 2 a "
+    "piece of the radar's work on a worker, or on the simulation's thread when the system gave it none. "
+    "Use 1 with /simworkers 0.",
+    &sim_BreakIn
+  );
 
   /**
    * Ends a held request that will never be saved: its `Save` frees it.
@@ -1478,14 +1486,26 @@ bool moho::SIM_StopStep(
 }
 
 void moho::SIM_BreakAtBeat(
-  const std::int32_t beat
+  const std::int32_t beat,
+  const EBreakPlace place
 )
 {
-  if (sim_BreakAtBeat == 0 || beat != std::abs(sim_BreakAtBeat)) [[likely]] {
+  if (sim_BreakAtBeat == 0) [[likely]] {
+    return;
+  }
+  const std::int32_t at = std::abs(sim_BreakAtBeat);
+  // the sim thread takes pieces of the workers' work too, and RadarWorker asks for those only when it has no workers
+  const auto onWorker = [] {
+    return IsSimWorkerThread() || CSimWorkerPool::Get().WorkerCount() == 0u;
+  };
+  const bool worker = place == EBreakPlace::RadarWorker;
+  if (static_cast<int>(place) != sim_BreakIn || (worker ? beat < at || !onWorker() : beat != at)) {
     return;
   }
   if (sim_BreakAtBeat > 0) {
-    throw std::runtime_error("broken by sim_BreakAtBeat");
+    throw std::runtime_error(
+      IsSimWorkerThread() ? "broken by sim_BreakAtBeat, on a worker" : "broken by sim_BreakAtBeat"
+    );
   }
   for (;;) {
     std::this_thread::sleep_for(std::chrono::seconds(1));

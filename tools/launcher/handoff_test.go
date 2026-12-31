@@ -18,7 +18,7 @@ import (
 func ours(mode Mode, players ...PlayerConfig) Config {
 	no := false
 	return Config{Mode: mode, Map: "SCMP_009",
-		Game:    GameConfig{Exe: "game.exe", Init: "init_mpemu_localvault.lua", Launch: seat.LaunchHandoff, Spawn: &no},
+		Game:    GameConfig{Exe: thisProgram(), Init: "init_mpemu_localvault.lua", Launch: seat.LaunchHandoff, Spawn: &no},
 		Players: players}
 }
 
@@ -340,4 +340,13 @@ func TestHandoffInitLuaHandsOverFilesFaf(t *testing.T) {
 	if l2.handoffFiles != "" {
 		t.Fatalf("files %q for an init file that names its mod, want none", l2.handoffFiles)
 	}
+}
+
+// thisProgram stands for the game: its width is read to check the isolation, and nothing starts it.
+func thisProgram() string {
+	self, err := os.Executable()
+	if err != nil {
+		panic(err)
+	}
+	return self
 }
