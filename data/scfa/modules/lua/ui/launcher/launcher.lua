@@ -2802,22 +2802,16 @@ end
 --- What the player asked for while the menu battle loaded, done now that it is over. A replay asked for on the
 --- Replays page goes on there (built now if it was still waiting), so its map download and any failure show on it.
 function Launcher:ResumeAfterBattle(kept)
-    local method = self[kept.method]
-    if not method then
-        return
-    end
     LOG('LAUNCHER: after the battle: ' .. kept.method)
     local view = kept.method == 'WatchReplay' and self:PageView('replays')
     if view and view.WatchPath then
         self:Replays()
-        view:WatchPath(unpack(kept.args or {}))
+        view:WatchPath(unpack(kept.args))
+        self:BattleOnceFree()
         return
     end
-    local ok, why = method(self, unpack(kept.args or {}))
-    -- Built-in launcher pages (Options / ShowPage) never call ShowHome(), so restart the battle from here if idle.
-    if not self.screen and (kept.method == 'Options' or kept.method == 'ShowPage') then
-        self:MaybeStartBattle()
-    end
+    local ok, why = self[kept.method](self, unpack(kept.args))
+    self:BattleOnceFree()
     -- The page or dialog that asked went with the battle, so nothing else says why it doesn't go on.
     if ok == false and why then
         WARN('LAUNCHER: ' .. kept.method .. ' after the battle: ' .. tostring(why))
@@ -4187,16 +4181,34 @@ function Launcher:ShowHome()
     self:MaybeStartBattle()
 end
 
+--- `work`() in a thread of its own that gets a replay ready to play: the background battle waits for it. Only that
+--- thread holds `job`, so one that breaks off with an error is not waited for either, once its memory is reclaimed.
+function Launcher:GetReplay(work)
+    local job = {}
+    self.replaysComing = self.replaysComing or setmetatable({}, { __mode = 'k' })
+    self.replaysComing[job] = true
+    ForkThread(function()
+        work()
+        self.replaysComing[job] = nil
+    end)
+end
+
+--- The background battle again after an action that ended it, once what that opened or fetches is over.
+function Launcher:BattleOnceFree()
+    ForkThread(function()
+        while current == self and (self:Busy() or next(self.replaysComing or {}) or Battle.MatchUnderway()) do
+            WaitSeconds(0.25)
+        end
+        if current == self then
+            self:MaybeStartBattle()
+        end
+    end)
+end
+
 --- Starts the background battle when the launcher is back on the front end (at start-up or after leaving Skirmish /
---- another full-screen lobby) and nothing blocks it.
+--- another full-screen lobby) and nothing blocks it. battle.lua says whether one may start (MayStart).
 function Launcher:MaybeStartBattle()
-    if self.hosted or self.screen or self.battleStartScheduled or Battle.InBattle() or Battle.Loading() or
-        not Battle.MayStart() then
-        return
-    end
-    local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
-    local match = status.match or 'idle'
-    if (match ~= 'idle' and match ~= 'failed') or self.resume then
+    if self.hosted or self.screen or self.battleStartScheduled or self.resume or not Battle.MayStart() then
         return
     end
     self.battleStartScheduled = true
@@ -4219,8 +4231,7 @@ function Launcher:MaybeStartBattle()
             end
         end
         launcher.battleStartScheduled = false
-        if current == launcher and not launcher.screen and not Battle.InBattle() and not Battle.Loading() and
-            Battle.MayStart() then
+        if current == launcher and not launcher.screen and Battle.MayStart() then
             Battle.Start()
         end
     end)
@@ -4276,10 +4287,17 @@ function Launcher:TutorialPrompt(callback)
     end
     Prefs.SetToCurrentProfile('MenuTutorialPrompt', true)
     local launcher = self
+    self.asking = true
     UIUtil.QuickDialog(GetFrame(0),
         '<LOC EXITDLG_0006>This appears to be your first time playing Supreme Commander: Forged Alliance. Would you like to play the tutorial before you begin?',
-        '<LOC _Yes>', function() launcher:PlayTutorial() end,
-        '<LOC _No>', callback,
+        '<LOC _Yes>', function()
+            launcher.asking = false
+            launcher:PlayTutorial()
+        end,
+        '<LOC _No>', function()
+            launcher.asking = false
+            callback()
+        end,
         nil, nil, true, { worldCover = true, enterButton = 1, escapeButton = 2 })
 end
 
@@ -4856,7 +4874,7 @@ function Launcher:WatchLiveReplay(uid)
         if not ok then return Status(why, true) end
         request.streaming = true
         Status(T('Connecting to the live replay...'))
-        ForkThread(function()
+        self:GetReplay(function()
             while Active() do
                 local ready, result = FafOnline_LiveReplay()
                 if not ready then return Status(result, true) end
@@ -4912,7 +4930,7 @@ function Launcher:FetchReplayMap(path, folder, onStatus, resumeLive, active)
     LOG('LAUNCHER: the replay ' .. tostring(path) .. ' needs the map ' .. folder .. '; getting it from FAF')
     self.mapPending = self.mapPending or {}
     self.mapPending[path] = true
-    ForkThread(function()
+    self:GetReplay(function()
         local here, failure = MapFetch.Finish(id, folder, Say)
         self.mapPending[path] = nil
         if self.left or active and not active() then return end
@@ -5075,7 +5093,7 @@ function Launcher:FetchReplayMods(path, uids, onStatus, resumeLive, active)
     end
     LOG('LAUNCHER: the replay ' .. tostring(path) .. ' needs ' .. table.getn(uids) .. ' sim mod(s): ' ..
         table.concat(uids, ', '))
-    ForkThread(function()
+    self:GetReplay(function()
         local failures = {}
         for index, uid in uids do
             if self.left or active and not active() then return end
@@ -5130,7 +5148,7 @@ function Launcher:WatchOnOwnFiles(path, wanted, onStatus)
         local ok, status = pcall(FafOnline_Status)
         return ok and status and status.signIn or 'signedout'
     end
-    ForkThread(function()
+    self:GetReplay(function()
         -- FAF lists its game files only to a signed-in player: a sign-in under way (the saved one, resumed at the
         -- start) is waited for, half a minute at most.
         local since = GetSystemTimeSeconds()
@@ -5237,7 +5255,7 @@ end
 --- Whether the player is in the middle of something a rebuild of the UI would close: a screen (a lobby, Options),
 --- a dialog (a profile, a report) or the exit question. The battle's load waits for it (battle.lua, HoldLoadEnd).
 function Launcher:Busy()
-    return (self.screen and true or false) or (self.modInstall and true or false) or
+    return (self.screen and true or false) or (self.modInstall and true or false) or (self.asking and true or false) or
         self.exitDialog ~= nil and self.exitDialog ~= false or
         Widgets.OpenModals() > 0
 end
@@ -6549,7 +6567,7 @@ local function Build(launcher)
     end
     -- The menu movie when no battle comes: the launcher built while a battle loads looks as the one before it and the
     -- one over the battle starts from it (an opaque page that fades to the battle, battle.lua).
-    if not launcher.hosted and not launcher.battle and not Battle.BuildingOverLoad() and not Battle.MayStart() and
+    if not launcher.hosted and not launcher.battle and not Battle.BuildingOverLoad() and not Battle.Expected() and
         Prefs.GetOption('mainmenu_bgmovie') then
         local movie = Movie(root)
         movie:Set('/movies/main_menu.sfd')
@@ -7175,12 +7193,15 @@ function CreateUI(buildFafMenu)
         end)
         return
     end
-    local kept = Battle.TakePending()
-    if kept then
+    if Battle.Phase() == 'leaving' then
         ForkThread(function()
             WaitSeconds(0.2)
-            if current == launcher then
+            -- Menus built meanwhile take it themselves.
+            local kept = current == launcher and Battle.TakePending(launcher)
+            if kept then
                 launcher:ResumeAfterBattle(kept)
+            elseif current == launcher then
+                launcher:MaybeStartBattle()
             end
             if GetCommandLineArg('/menubattletest', 0) then
                 WaitSeconds(6)
@@ -7190,7 +7211,7 @@ function CreateUI(buildFafMenu)
                 ExitApplication()
             end
         end)
-    elseif Battle.MayStart() then
+    else
         launcher:MaybeStartBattle()
     end
     -- /launcherlooktour <seconds>: shows every page one after another, each for that long, and logs each (a test
