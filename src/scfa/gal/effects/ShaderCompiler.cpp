@@ -275,6 +275,8 @@ namespace scfa::gal::effects
       rayProfile = profile;
       rayProfile.replace(rayProfile.size() - 1U, 1U, L"5");
       profile = rayProfile.c_str();
+    } else if (entry.stage == ShaderStage::Vertex && hlsl.contains("SV_ShadingRate")) {
+      profile = L"vs_6_4"; // ren_ParticleCoarse: the first model whose vertex shaders give a shading rate
     }
     std::vector<std::wstring> arguments{
       L"-E",

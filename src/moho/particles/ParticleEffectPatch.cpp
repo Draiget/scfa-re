@@ -721,6 +721,7 @@ technique LRComposite
   )
   {
     constexpr bool EffectAdditions::* kParts[] = {
+      &EffectAdditions::coarse,
       &EffectAdditions::trim,
       &EffectAdditions::merge,
       &EffectAdditions::ramp,

@@ -100,7 +100,7 @@ Real games from the FAF replay vault (stock and community maps, 1–12 human pla
 | 17/11/2026, nightly set | 3840 | master `816c37942` | 2,575 | **2,572 (99.88 %)** | **0** | 2 |
 
 - **Live game splits count as passes.** In 22 games of the 3841 run, and 6 sample and 18 nightly games on 3840, the live players themselves recorded different checksums at one beat. The engine matches one side; no build can match both.
-- **Five more replays are not counted.** The live players recorded another checksum, and the original `ForgedAlliance.exe` of that game version gives ours: 28139736, 28223942, 28227690 and 28234273 on 3841, 28002823 on 3840. In 28139736 the original gives either one, depending on how long the path of the maps folder is.
+- **Six more replays are not counted.** The live players recorded another checksum, and the original `ForgedAlliance.exe` of that game version gives ours: 28139736, 28223942, 28227690, 28234273 and 28240194 on 3841, 28002823 on 3840. In 28139736 the original gives either one, depending on how long the path of the maps folder is.
 - **Fixed since the 3841 run:** the crash in 28221238 (`43d206fda`).
 - **Open on 3840:** the crashes in 27990940 (both runs) and 28044601 (nightly).
 - **Left out:** replays with sim mods or for another game version (1,138 on 3841; 287 in the sample and 1,368 in the nightly on 3840), and replays the run had no time for (1,503; 10 and 1,057).

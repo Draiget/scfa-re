@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-31 · up to [`c2d8f29`](https://github.com/Draiget/scfa-re/commit/c2d8f29bb40935de20fa5ab5ef57eb5ef70e5e79) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-31 · up to [`3836cfd`](https://github.com/Draiget/scfa-re/commit/3836cfdc44d918f1c9a8ad7cb49df1745810f612) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 71 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 63 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 105
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 71 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 69 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 108
 
 ## Speed
 
@@ -69,6 +69,12 @@ On master, in no release yet. Last change 2026-12-31 · up to [`c2d8f29`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On newer graphics cards, snowy maps run faster at every picture size, not only at 4K. <a href="https://github.com/Draiget/scfa-re/commit/63fa0437e" title="Commit 63fa043"><img src="badges/commit.svg" alt="commit 63fa043" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Explosions and smoke are drawn with less work for the graphics card and the processor on 4K screens. <a href="https://github.com/Draiget/scfa-re/commit/0316b969d" title="Commit 0316b96"><img src="badges/commit.svg" alt="commit 0316b96" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Snowy battlefields full of craters run faster on newer graphics cards. <a href="https://github.com/Draiget/scfa-re/commit/3542228f6" title="Commit 3542228"><img src="badges/commit.svg" alt="commit 3542228" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Snow on units and buildings costs less graphics card time with DirectX 12 and looks the same. <a href="https://github.com/Draiget/scfa-re/commit/b808e0267" title="Commit b808e02"><img src="badges/commit.svg" alt="commit b808e02" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Trees near the camera take less work from the graphics card, most of all at 4K. <a href="https://github.com/Draiget/scfa-re/commit/345d98cf9" title="Commit 345d98c"><img src="badges/commit.svg" alt="commit 345d98c" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Buildings and units near the camera take less work from the graphics card. <a href="https://github.com/Draiget/scfa-re/commit/82a040908" title="Commit 82a0409"><img src="badges/commit.svg" alt="commit 82a0409" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The ground hidden under large units and buildings takes less work from the graphics card. <a href="https://github.com/Draiget/scfa-re/commit/72cdf006b" title="Commit 72cdf00"><img src="badges/commit.svg" alt="commit 72cdf00" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Temporal anti-aliasing takes less work from the graphics card and looks the same. <a href="https://github.com/Draiget/scfa-re/commit/03898081d" title="Commit 0389808"><img src="badges/commit.svg" alt="commit 0389808" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Smoke, dust and glows take less work from the graphics card at 4K. <a href="https://github.com/Draiget/scfa-re/commit/3836cfdc4" title="Commit 3836cfd"><img src="badges/commit.svg" alt="commit 3836cfd" height="14" align="absmiddle"></a>
 
 ## Gameplay
 
@@ -151,6 +157,7 @@ On master, in no release yet. Last change 2026-12-31 · up to [`c2d8f29`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> After a game on a server you can create or join the next one, or play a skirmish, at once. Before, the launcher waited up to a minute for the server that was gone. [#1372](https://github.com/Draiget/scfa-re/pull/1372) <a href="https://github.com/Draiget/scfa-re/commit/b88007ee4" title="Commit b88007e"><img src="badges/commit.svg" alt="commit b88007e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The lobby's sim-speed forecast tries again by itself when the PC could not start it, instead of showing a question mark. <a href="https://github.com/Draiget/scfa-re/commit/d26e4eb0f" title="Commit d26e4eb"><img src="badges/commit.svg" alt="commit d26e4eb" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The sim-speed forecast in FAF's lobby screen updates right after the host adds or removes an AI. <a href="https://github.com/Draiget/scfa-re/commit/700c63e3f" title="Commit 700c63e"><img src="badges/commit.svg" alt="commit 700c63e" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> When FAF cancels a matchmaker match because a player didn't get in, the game returns to the launcher and says so, instead of staying on the connection screen with everyone disconnected. <a href="https://github.com/Draiget/scfa-re/commit/579f1529a" title="Commit 579f152"><img src="badges/commit.svg" alt="commit 579f152" height="14" align="absmiddle"></a>
 
 ## Replays
 
@@ -244,6 +251,7 @@ On master, in no release yet. Last change 2026-12-31 · up to [`c2d8f29`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, the download now has the pictures of the Remastered UI look, so the option changes the interface. [#898](https://github.com/Draiget/scfa-re/pull/898) <a href="https://github.com/Draiget/scfa-re/commit/139e31e23" title="Commit 139e31e"><img src="badges/commit.svg" alt="commit 139e31e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Jumping back in a replay and rejoining a game work from a folder with letters of any language, too. [#1087](https://github.com/Draiget/scfa-re/pull/1087) <a href="https://github.com/Draiget/scfa-re/commit/a56fc9839" title="Commit a56fc98"><img src="badges/commit.svg" alt="commit a56fc98" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux and macOS the game ends with a crash report when its memory is damaged, instead of standing still for ever. <a href="https://github.com/Draiget/scfa-re/commit/0ae2feea3" title="Commit 0ae2fee"><img src="badges/commit.svg" alt="commit 0ae2fee" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On macOS and Android the game writes a crash report for some crashes that ended it without a word. <a href="https://github.com/Draiget/scfa-re/commit/652af459d" title="Commit 652af45"><img src="badges/commit.svg" alt="commit 652af45" height="14" align="absmiddle"></a>
 
 ## Lua API and mods
 
@@ -281,5 +289,6 @@ On master, in no release yet. Last change 2026-12-31 · up to [`c2d8f29`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Jumping to another time in a replay no longer crashes the game now and then while its window is minimized. <a href="https://github.com/Draiget/scfa-re/commit/bd4199ef2" title="Commit bd4199e"><img src="badges/commit.svg" alt="commit bd4199e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, tiling the game or leaving full screen from the desktop keeps the picture in proportion and clicks on target, and the game no longer minimizes itself when you switch to another program. [#1388](https://github.com/Draiget/scfa-re/pull/1388) <a href="https://github.com/Draiget/scfa-re/commit/ecbb4d797" title="Commit ecbb4d7"><img src="badges/commit.svg" alt="commit ecbb4d7" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Restarting the game preserves newer preferences reliably, retries brief file locks when saving, and prevents unsupported values from breaking Game.prefs. [#1419](https://github.com/Draiget/scfa-re/pull/1419) <a href="https://github.com/Draiget/scfa-re/commit/fe8e943e6" title="Commit fe8e943"><img src="badges/commit.svg" alt="commit fe8e943" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Settings, saves and replays are found again when a folder or file name has an emoji or a rare character. <a href="https://github.com/Draiget/scfa-re/commit/8a9440fed" title="Commit 8a9440f"><img src="badges/commit.svg" alt="commit 8a9440f" height="14" align="absmiddle"></a>
 
 [All versions](README.md)

@@ -55,6 +55,8 @@ namespace moho
 {
   extern int ren_ParticleLinearUpload;
   extern int ren_ParticleBatch;
+  extern bool ren_ParticleCoarse;
+  extern float ren_ParticleCoarseSteps;
   extern int ren_ParticleMerge;
   extern int ren_ParticleTrim;
   extern int ren_ParticleVertices;
@@ -1782,6 +1784,82 @@ namespace
     particletrim::SetBuiltTechniques({}); // the effect was built anew, without the shaders
     EXPECT_EQ(IdsOf(Draw(buckets, 1)), ids);
     EXPECT_EQ(corners.back(), 4U);
+  }
+
+  /**
+   * ren_ParticleCoarse
+   */
+  TEST_F(
+    TrimmedDraw,
+    ALargeViewDrawsSoftParticlesInBlocksOfPixels
+  )
+  {
+    using scfa::gal::CoarseShading;
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (const int index : {2, 0, 1}) {
+      buckets.push_back(&Bucket(pool, 0, index, 0));
+      Fill(*buckets.back(), 10);
+    }
+    ren_ParticleBatch = 1; // on before the first view is told
+    ren_ParticleMerge = 1;
+    device->features |= scfa::gal::kGpuFeatureShadingRates;
+    particlemerge::Techniques built = particlemerge::BuiltTechniques();
+    built.coarse = true;
+    std::vector<CoarseShading> rates;
+    device->onDraw = [&rates, record = device->onDraw](const IndexedDraw& draw) {
+      record(draw);
+      rates.push_back(draw.coarse);
+    };
+    const auto look = [&](const std::uint32_t width, const std::uint32_t height) {
+      device->viewport[0] = width;
+      device->viewport[1] = height;
+      BindParticleTrimView();
+    };
+    const auto table = [&](const float steps) {
+      std::vector<float> together;
+      for (const std::size_t index : {2U, 0U, 1U}) {
+        std::vector<float> one(kFloats);
+        const particletrim::Shape shape = particletrim::FindShape(files[index], particletrim::Shown::Alpha, {});
+        particletrim::WriteShape(&shape, one.data(), steps);
+        together.insert(together.end(), one.begin(), one.end());
+      }
+      return together;
+    };
+    float at = 1.0f;
+    const auto drawn = [&] {
+      Prepare(buckets, 1, at += 1.0f);
+      EXPECT_EQ(DrawTrimmed(buckets), Sequence(0, 30));
+      EXPECT_EQ(tables.size(), 1U);
+      rates.erase(rates.begin(), rates.end() - 1);
+      return std::pair(rates.back(), tables.back());
+    };
+    using Drawn = std::pair<CoarseShading, std::vector<float>>;
+
+    look(3840U, 2160U);
+    EXPECT_TRUE(ParticleCoarseWanted());
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Off, table(0.0f))) << "not built yet";
+    particlemerge::SetBuiltTechniques(built);
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Drawn, table(6.0f)));
+    EXPECT_EQ(drawn().first, CoarseShading::Drawn) << "each draw says so anew";
+
+    look(1920U, 1080U); // a small second view
+    EXPECT_TRUE(ParticleCoarseWanted()) << "the effect isn't built anew for it";
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Off, table(0.0f)));
+    look(3840U, 2160U);
+    ren_ParticleCoarseSteps = 12.0f;
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Drawn, table(12.0f)));
+    ren_ParticleCoarseSteps = 6.0f;
+    ren_ParticleCoarse = false;
+    EXPECT_EQ(drawn(), Drawn(CoarseShading::Off, table(0.0f)));
+    ren_ParticleCoarse = true;
+    device->features = scfa::gal::kGpuFeatureEffectTextureList;
+    EXPECT_FALSE(ParticleCoarseWanted()) << "the card shades every pixel";
+    EXPECT_EQ(drawn().first, CoarseShading::Off);
+    ren_ParticleMerge = 0;
+    device->features |= scfa::gal::kGpuFeatureShadingRates;
+    EXPECT_FALSE(ParticleCoarseWanted());
+    look(640U, 480U); // the next test's
   }
 
   TEST_F(

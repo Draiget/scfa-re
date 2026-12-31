@@ -123,6 +123,11 @@ namespace moho
     [[nodiscard]] bool RampWanted();
 
     /**
+     * The same for the shader that says which particles are shaded in blocks of pixels (ParticleCoarseWanted).
+     */
+    [[nodiscard]] bool CoarseWanted();
+
+    /**
      * Each frame.
      */
     bool ApplyLive();

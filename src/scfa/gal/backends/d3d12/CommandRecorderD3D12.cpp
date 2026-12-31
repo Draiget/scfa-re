@@ -83,19 +83,21 @@ namespace scfa::gal::d3d12
     };
 
     /**
-     * The image says how coarse a tile shades, with `pairs` 2x2 at most; without one every pixel is shaded.
+     * The image says how coarse a tile shades, with `Pairs` 2x2 at most. Without one every pixel is shaded, but for
+     * what the vertex shader says with `Drawn`.
      */
     void ApplyShadingRateImage(
       ID3D12GraphicsCommandList5* const list,
       ID3D12Resource* const image,
-      const bool pairs
+      const CoarseShading how
     )
     {
       if (list == nullptr) {
         return;
       }
+      const bool pairs = how == CoarseShading::Pairs;
       const D3D12_SHADING_RATE_COMBINER combiners[2] = {
-        D3D12_SHADING_RATE_COMBINER_PASSTHROUGH,
+        how == CoarseShading::Drawn ? D3D12_SHADING_RATE_COMBINER_OVERRIDE : D3D12_SHADING_RATE_COMBINER_PASSTHROUGH,
         image == nullptr ? D3D12_SHADING_RATE_COMBINER_PASSTHROUGH
           : pairs        ? D3D12_SHADING_RATE_COMBINER_MIN
                          : D3D12_SHADING_RATE_COMBINER_OVERRIDE,
@@ -133,7 +135,7 @@ namespace scfa::gal::d3d12
     struct RateImageRecord
     {
       void* image;
-      std::uint32_t pairs;
+      CoarseShading how;
     };
     struct MarkerRecord
     {
@@ -1295,17 +1297,17 @@ namespace scfa::gal::d3d12
 
   void CommandRecorder::RSSetShadingRateImage(
     ID3D12Resource* const image,
-    const bool pairs
+    const CoarseShading how
   )
   {
     if (!mThreaded) {
       const TimedCall timed(mTimed, mCalls, mCallTicks);
-      ApplyShadingRateImage(mList5, image, pairs);
+      ApplyShadingRateImage(mList5, image, how);
       return;
     }
     Store(
       Append(static_cast<std::uint32_t>(Op::RSSetShadingRateImage), sizeof(RateImageRecord)),
-      RateImageRecord{image, pairs ? 1U : 0U}
+      RateImageRecord{image, how}
     );
     Written();
   }
@@ -1689,7 +1691,7 @@ namespace scfa::gal::d3d12
         break;
       case Op::RSSetShadingRateImage: {
         const auto& record = As<RateImageRecord>(payload);
-        ApplyShadingRateImage(mList5, static_cast<ID3D12Resource*>(record.image), record.pairs != 0U);
+        ApplyShadingRateImage(mList5, static_cast<ID3D12Resource*>(record.image), record.how);
         break;
       }
       case Op::OMSetStencilRef:

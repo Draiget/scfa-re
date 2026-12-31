@@ -1949,6 +1949,17 @@ set_target_properties(scfa_mesh_bone_patch_tests PROPERTIES FOLDER "Tests/Render
 add_test(NAME mesh_bone_patch COMMAND scfa_mesh_bone_patch_tests)
 set_tests_properties(mesh_bone_patch PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: the techniques of mesh.fx that write the depth before they light, and which batches
+# are drawn with them (src/moho/mesh/MeshDepthFirstPatch, MeshDepthFirst.h). SCFA_STOCK_FX_DIR as above.
+add_executable(scfa_mesh_depth_first_tests EXCLUDE_FROM_ALL mesh/MeshDepthFirstTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/mesh/MeshDepthFirstPatch.cpp)
+target_include_directories(scfa_mesh_depth_first_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_mesh_depth_first_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_mesh_depth_first_tests PRIVATE gtest_main)
+set_target_properties(scfa_mesh_depth_first_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME mesh_depth_first COMMAND scfa_mesh_depth_first_tests)
+set_tests_properties(mesh_depth_first PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: whether a unit's texture says where its team colour goes
 # (src/moho/mesh/TeamColourMask): pure bytes, no engine objects.
 add_executable(scfa_team_colour_mask_tests EXCLUDE_FROM_ALL mesh/TeamColourMaskTests.cpp
@@ -1987,7 +1998,7 @@ list(TRANSFORM _scfa_processors PREPEND "${CMAKE_SOURCE_DIR}/src/platform/")
 add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL render/PerformanceReadingTests.cpp
   render/FrameTimesTests.cpp
   render/PerformanceNetworkTests.cpp render/PerformanceHooksTests.cpp render/PerformanceJsonTests.cpp
-  render/DisplayedFramesTests.cpp render/PerformanceWordsTests.cpp render/PerformancePlaceTests.cpp render/FrameLimitTests.cpp
+  render/DisplayedFramesTests.cpp render/PerformanceWordsTests.cpp render/PerformancePlaceTests.cpp render/FrameLimitTests.cpp CppTextTests.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceWords.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceNetwork.cpp

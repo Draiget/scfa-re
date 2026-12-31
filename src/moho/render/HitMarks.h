@@ -175,6 +175,11 @@ namespace moho
     bool Add(const SDecalInfo& decal);
 
     /**
+     * Whether the view may show marks on the ground: Collect finds none where this is false.
+     */
+    [[nodiscard]] bool MayShowOnGround(const GeomCamera3& camera, const STIMap& map, int height) const;
+
+    /**
      * Picks the layer's marks the view shows; false when there is none, and nothing needs to be copied or drawn.
      */
     [[nodiscard]] bool Collect(Layer layer, const GeomCamera3& camera, const STIMap& map, int width, int height);

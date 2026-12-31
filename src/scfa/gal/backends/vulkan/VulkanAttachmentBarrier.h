@@ -70,6 +70,10 @@ namespace scfa::gal::vulkan
         VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
       access = source ? VK_ACCESS_2_NONE : VK_ACCESS_2_SHADER_READ_BIT;
       return true;
+    case VK_IMAGE_LAYOUT_GENERAL: // only targets that compute programs write (GpuBindings::writeTargets)
+      stages = VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
+      access = VK_ACCESS_2_SHADER_WRITE_BIT;
+      return true;
     case VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL:
       stages = VK_PIPELINE_STAGE_2_ALL_TRANSFER_BIT;
       access = source ? VK_ACCESS_2_NONE : VK_ACCESS_2_TRANSFER_READ_BIT;

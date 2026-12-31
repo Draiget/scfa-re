@@ -294,7 +294,7 @@ add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceHooksTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceJsonTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/DisplayedFramesTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp" "${PROJECT_SOURCE_DIR}/tests/CppTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformancePlaceTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/FrameLimitTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp"

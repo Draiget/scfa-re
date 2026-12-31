@@ -1147,6 +1147,9 @@ _scfa_linux_portable_test(scfa_effect_cover_tests effect_cover_patch tests/rende
 # The particle patch reads its off switch with getenv_s, which the Windows stand-in header has here.
 target_include_directories(scfa_effect_cover_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
 target_compile_options(scfa_effect_cover_tests PRIVATE "SHELL:-include platform/PlatformDefines.h" "SHELL:-include Windows.h")
+# The techniques of mesh.fx that write the depth before they light, and which batches are drawn with them.
+_scfa_linux_portable_test(scfa_mesh_depth_first_tests mesh_depth_first tests/mesh/MeshDepthFirstTests.cpp
+  src/moho/mesh/MeshDepthFirstPatch.cpp)
 # The modern lighting, weather and wet ground shader texts and their patches.
 _scfa_linux_portable_test(scfa_modern_lighting_tests modern_lighting_patch tests/lighting/ModernLightingPatchTests.cpp
   tests/lighting/SkyIrradianceTests.cpp src/moho/render/lighting/ModernLightingPatch.cpp

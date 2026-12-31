@@ -150,7 +150,7 @@ namespace moho
       for (std::size_t i = 0; i < 16u; ++i) {
         std::snprintf(name + i * 2u, 3u, "%02x", digest[i]);
       }
-      const std::filesystem::path cacheDir(USER_GetAppCacheDir().c_str());
+      const std::filesystem::path cacheDir = DISK_PathFromText(USER_GetAppCacheDir().c_str());
       return cacheDir.parent_path() / "fontcache" / (std::string(name) + ".msdf");
     }
 
@@ -189,7 +189,7 @@ namespace moho
         out.write(reinterpret_cast<const char*>(packed.data()), static_cast<std::streamsize>(packed.size()));
         out.close(); // a full disk may refuse just the last bytes, which leave the buffer only here
         if (!out) {
-          scfa::Warnf("MSDF: can't write %s", temporary.string().c_str());
+          scfa::Warnf("MSDF: can't write %s", DISK_PathText(temporary).c_str());
           std::filesystem::remove(temporary, error);
           return;
         }

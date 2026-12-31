@@ -4,6 +4,7 @@
 // polygon holds whatever a lookup can find of it, and which techniques of an effect may use one.
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdint>
 #include <map>
@@ -502,5 +503,168 @@ TEST(
     ASSERT_TRUE(moho::particlemerge::AddMergedParticleTechniques(source, merged));
     EXPECT_EQ(merged.variants.size(), 25U);
     EXPECT_EQ(source.contains("scfaTrimRun = run;"), trims);
+    EXPECT_FALSE(merged.coarse);
+  }
+}
+
+/**
+ * ren_ParticleCoarse
+ */
+namespace
+{
+  /**
+   * A picture that rises and falls across `period` texels, from alpha 0 to `peak`.
+   */
+  [[nodiscard]] Rgba8Image Waves(
+    const std::uint32_t side,
+    const double period,
+    const int peak
+  )
+  {
+    Rgba8Image image = Image(side, side);
+    for (std::uint32_t y = 0U; y < side; ++y) {
+      for (std::uint32_t x = 0U; x < side; ++x) {
+        const double wave = 0.5 - 0.5 * std::cos((x + 0.5) * 6.283185307179586 / period);
+        const int value = static_cast<int>(std::lround(peak * wave));
+        Set(image, x, y, {255, 255, 255, value});
+      }
+    }
+    return image;
+  }
+
+  /**
+   * The two sizes in one of the last floats of a shape.
+   */
+  [[nodiscard]] std::pair<std::uint32_t, std::uint32_t> SizesIn(
+    const float packed
+  )
+  {
+    const auto both = static_cast<std::uint32_t>(std::fabs(packed));
+    return {both & 4095U, both >> 12U};
+  }
+} // namespace
+
+TEST(
+  ParticleTrim,
+  SofterPicturesAreShadedInBlocksFromSmallerSizesOn
+)
+{
+  constexpr float kSteps255 = 6.0F;
+  std::uint32_t last = 0U;
+  for (const double period : {128.0, 32.0, 8.0}) { // glows, then smoke, then sparks
+    const Softness softness = FindSoftness(Waves(128U, period, 255), Shown::Alpha);
+    ASSERT_GE(softness.levels, 5U);
+    const std::uint32_t least = LeastSoftPixels(softness, 128.0F, kSteps255);
+    EXPECT_GT(least, last) << period;
+    last = least;
+  }
+  // Between two texels of a block such a wave climbs 0.27 of its height, and their mean is half of that from both.
+  const Softness sharp = FindSoftness(Waves(128U, 8.0, 255), Shown::Alpha);
+  EXPECT_GT(sharp.steps[0], 32.0F);
+  EXPECT_LT(sharp.steps[0], 37.0F);
+  EXPECT_EQ(
+    LeastSoftPixels(sharp, 128.0F, kSteps255), static_cast<std::uint32_t>(std::ceil(128.0F * sharp.steps[0] / 6))
+  );
+
+  // The same picture at a tenth of the strength changes by a tenth, and one colour all over by nothing.
+  const Softness faint = FindSoftness(Waves(128U, 8.0, 25), Shown::Alpha);
+  EXPECT_LT(faint.steps[0], 0.15F * sharp.steps[0]);
+  Rgba8Image plain = Image(32U, 32U);
+  std::fill(plain.rgba.begin(), plain.rgba.end(), std::uint8_t{200});
+  EXPECT_EQ(LeastSoftPixels(FindSoftness(plain, Shown::Either), 32.0F, kSteps255), 16U);
+}
+
+TEST(
+  ParticleTrim,
+  OnlyWhatTheBlendTakesCountsForSoftness
+)
+{
+  // Noise in the colour under an even alpha, and under none.
+  std::mt19937 random(5U);
+  Rgba8Image image = Image(64U, 64U);
+  for (std::uint32_t texel = 0U; texel < 64U * 64U; ++texel) {
+    const int value = static_cast<int>(random() % 256U);
+    Set(image, texel % 64U, texel / 64U, {value, value, value, 128});
+  }
+  const float all = FindSoftness(image, Shown::Colour).steps[0];
+  EXPECT_GT(all, 60.0F);
+  EXPECT_NEAR(FindSoftness(image, Shown::Both).steps[0], all * 128.0F / 255.0F, 1.0F);
+  for (std::size_t texel = 0U; texel < 64U * 64U; ++texel) {
+    image.rgba[4U * texel + 3U] = 0U;
+  }
+  EXPECT_EQ(FindSoftness(image, Shown::Both).steps[0], 0.0F) << "the blend shows none of it";
+  EXPECT_GT(FindSoftness(image, Shown::Either).steps[0], 60.0F) << "this one adds the colour as it is";
+  EXPECT_EQ(FindSoftness(image, Shown::Unknown), Softness{});
+}
+
+TEST(
+  ParticleTrim,
+  AnUnmeasuredPictureKeepsEveryPixel
+)
+{
+  EXPECT_EQ(LeastSoftPixels(Softness{}, 64.0F, 1000.0F), kNeverSoft);
+  EXPECT_EQ(LeastSoftPixels(FindSoftness(Image(2U, 64U), Shown::Alpha), 64.0F, 6.0F), kNeverSoft) << "too small";
+  const Softness softness = FindSoftness(Waves(64U, 4.0, 255), Shown::Alpha);
+  EXPECT_EQ(LeastSoftPixels(softness, 64.0F, 0.0F), kNeverSoft);
+  EXPECT_EQ(LeastSoftPixels(softness, 64.0F, 0.01F), kNeverSoft) << "no screen is that large";
+  EXPECT_EQ(LeastSoftPixels(softness, 64.0F, 1000.0F), 16U);
+}
+
+TEST(
+  ParticleTrim,
+  AShapeSaysFromWhichSizesOnItIsShadedInBlocks
+)
+{
+  const std::vector<std::uint8_t> file = DdsOf(Levels(Waves(64U, 16.0, 255)));
+  constexpr std::size_t kFloats = std::size_t{4U} * kVectors;
+  for (const Shown shown : {Shown::Alpha, Shown::Both, Shown::Either, Shown::Colour}) {
+    SCOPED_TRACE(static_cast<int>(shown));
+    const Shape shape = FindShape(file, shown, {});
+    EXPECT_EQ(shape.shown, shown);
+    std::array<float, kFloats> off{};
+    std::array<float, kFloats> on{};
+    WriteShape(&shape, off.data());
+    WriteShape(&shape, on.data(), 6.0F);
+    EXPECT_EQ(off[kFloats - 2U], 0.0F);
+    EXPECT_EQ(off[kFloats - 1U], 0.0F);
+    EXPECT_TRUE(std::equal(off.begin(), off.end() - 2, on.begin())) << "the polygons stay as they are";
+    EXPECT_EQ(on[kFloats - 2U] < 0.0F, shown == Shown::Alpha || shown == Shown::Both);
+    EXPECT_EQ(on[kFloats - 1U] < 0.0F, shown == Shown::Both);
+    const auto [full, half] = SizesIn(on[kFloats - 2U]);
+    const auto [quarter, eighth] = SizesIn(on[kFloats - 1U]);
+    EXPECT_EQ(full, LeastSoftPixels(shape.softness, 64.0F, 6.0F));
+    EXPECT_EQ(half, LeastSoftPixels(shape.softness, 64.0F, 12.0F));
+    EXPECT_EQ(quarter, LeastSoftPixels(shape.softness, 64.0F, 24.0F));
+    EXPECT_EQ(eighth, LeastSoftPixels(shape.softness, 64.0F, 48.0F));
+    EXPECT_TRUE(full >= half && half >= quarter && quarter >= eighth && eighth >= 16U);
+  }
+  std::array<float, kFloats> none{};
+  WriteShape(nullptr, none.data(), 6.0F);
+  EXPECT_EQ(none[kFloats - 2U], 0.0F) << "a texture that isn't known yet";
+  const Shape unread = FindShape({}, Shown::Both, {});
+  WriteShape(&unread, none.data(), 6.0F);
+  EXPECT_EQ(SizesIn(none[kFloats - 1U]).second, kNeverSoft);
+}
+
+TEST(
+  ParticleTrim,
+  OnlyTheMergedShaderGivesRatesAndOnlyWhenAsked
+)
+{
+  for (const bool trims : {false, true}) {
+    std::string source = particle_merge::Source();
+    std::vector<Technique> trimmed;
+    if (trims) {
+      ASSERT_TRUE(AddParticleTrim(source, moho::particlemerge::kMaxRuns, trimmed));
+    }
+    std::string plain = source;
+    moho::particlemerge::Techniques merged;
+    ASSERT_TRUE(moho::particlemerge::AddMergedParticleTechniques(plain, merged));
+    EXPECT_FALSE(plain.contains("SV_ShadingRate"));
+    ASSERT_TRUE(moho::particlemerge::AddMergedParticleTechniques(source, merged, true));
+    EXPECT_EQ(merged.coarse, trims) << "the sizes are in the table of the polygons";
+    EXPECT_EQ(source == plain, !trims);
+    EXPECT_EQ(source.contains("out uint outRate : SV_ShadingRate"), trims);
+    EXPECT_FALSE(source.contains('@'));
   }
 }

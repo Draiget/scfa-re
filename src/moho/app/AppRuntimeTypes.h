@@ -147,9 +147,9 @@ namespace moho
     void WriteUtf8Text(const fa::string& text);
 
     /**
-     * Emits one decoded wide code-point and clears transient field width.
+     * Emits one code point that was read from UTF-8 and clears transient field width.
      */
-    void WriteDecodedCodePoint(wchar_t codePoint);
+    void WriteDecodedCodePoint(char32_t codePoint);
 
     /**
      * Emits `count` space code-points.

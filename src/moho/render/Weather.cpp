@@ -58,6 +58,7 @@ namespace moho
   float ren_WeatherSnowOnUnits = -1.0f;
   int ren_WeatherSurfaceTiles = 1;
   int ren_WeatherSnowQuads = 1;
+  int ren_WeatherSurfaceInDraw = 1;
 
   namespace
   {
@@ -131,6 +132,13 @@ namespace moho
       "noises and 2x2 blocks of pixels share them, and what shows nowhere is left out (default); 0 every pixel works "
       "out everything. The picture is the same.",
       &ren_WeatherSnowQuads
+    );
+    TConVar<int> gTConVar_ren_WeatherSurfaceInDraw(
+      "ren_WeatherSurfaceInDraw",
+      "ren_WeatherSurfaceTiles 1, Direct3D 12 with d3d_DepthShared 2: 1 works out the snow on units, trees and rocks "
+      "in the draw that puts it over the frame (default); 0 in a compute pass before it, whose numbers the draw reads. "
+      "Not while the ground is wet or lightning strikes. The picture is the same.",
+      &ren_WeatherSurfaceInDraw
     );
 
     struct WeatherConstants
@@ -571,6 +579,14 @@ namespace moho
         tiles.name = "WeatherTiles";
         tiles.vertexEntry = "SurfaceTilesVS";
         mTiles = device->CreateGpuProgram(tiles);
+        if (device->SamplesBoundDepth()) {
+          const std::string snowSource = std::string("#define WEATHER_SNOW_ALONE 1\n") + kWeatherShaderSource;
+          tiles.name = "WeatherTilesInDraw";
+          tiles.source = snowSource.c_str();
+          tiles.sourceBytes = snowSource.size();
+          tiles.pixelEntry = "SurfaceDrawnPS";
+          mTilesInDraw = device->CreateGpuProgram(tiles);
+        }
 
         scfa::gal::GpuProgramDesc precipitation = composite;
         precipitation.name = "WeatherPrecipitation";
@@ -955,6 +971,9 @@ namespace moho
     // Lightning lights every pixel: there is nothing to leave out then.
     const bool lightning = flash > 0.0f || constants.strikes[0].place[3] > 0.0f;
     const bool inTiles = !lightning && MarkTiles(&constants, sizeof(constants), width, height);
+    // Wet ground reads the frame, which no draw into it can.
+    const bool inDraw = inTiles && ren_WeatherSurfaceInDraw > 0 && mTilesInDraw != nullptr &&
+      mDevice->SamplesBoundDepth() && mClock.Wetness() <= 0.0f && frame == nullptr;
     scfa::gal::GpuDispatch dispatch{};
     const bool rainAlone = mClock.Snow() <= 0.0f && !lightning;
     dispatch.program = inTiles               ? mSurfaceMarked.get()
@@ -977,7 +996,7 @@ namespace moho
     dispatch.bindings.readBoundDepth = true;
     dispatch.groupsX = (static_cast<std::uint32_t>(width) + 7U) / 8U;
     dispatch.groupsY = (static_cast<std::uint32_t>(height) + 7U) / 8U;
-    {
+    if (!inDraw) {
       const scfa::gal::RenderProfileScope profileLook("WeatherSurfaceLook"); // render profile: the layers of each pixel
       mDevice->DispatchGpuProgram(dispatch);
     }
@@ -994,6 +1013,11 @@ namespace moho
       draw.program = mTiles.get();
       draw.bindings.readBuffers[3] = mMarks.get();
       draw.vertexCountPerInstance = 6U * TilesAcross(width) * TilesAcross(height);
+    }
+    if (inDraw) {
+      draw.program = mTilesInDraw.get();
+      draw.bindings = dispatch.bindings;
+      draw.bindings.writeBuffers[0] = nullptr;
     }
     const scfa::gal::RenderProfileScope profileDraw("WeatherSurfaceDraw"); // render profile: them over the frame
     mDevice->DrawGpuProgram(draw);

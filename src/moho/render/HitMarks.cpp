@@ -490,6 +490,37 @@ namespace moho
     mListsStale = true;
   }
 
+  bool HitMarks::MayShowOnGround(
+    const GeomCamera3& camera,
+    const STIMap& map,
+    const int height
+  ) const
+  {
+    if (ren_HitMarks <= 0 || mLive == 0U || map.mHeightField == nullptr) {
+      return false;
+    }
+    const bool snowLies = Weather::Get().SnowCover() >= kHitMarkSnowLies;
+    const auto& eye = camera.inverseView.r[3];
+    const float pixelsPerUnit = camera.projection.r[1].y * static_cast<float>(height) * 0.5f;
+    for (const Record& record : mRecords) {
+      if (!record.live || (snowLies && HitMarkOnSnow(record.snowAt))) {
+        continue;
+      }
+      // by the way over the ground alone first: it needs no height, and most marks of a battle elsewhere end here
+      const float aside = std::hypot(record.at[0] - eye.x, record.at[1] - eye.z);
+      if (record.radius * pixelsPerUnit < kSmallestPixels * aside) {
+        continue;
+      }
+      moho::math::Sphere3f around{};
+      around.Center = {record.at[0], map.mHeightField->GetElevation(record.at[0], record.at[1]), record.at[1]};
+      around.Radius = record.radius * kReach + 1.0f;
+      if (camera.solid2.Intersects(around)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   bool HitMarks::Collect(
     const Layer layer,
     const GeomCamera3& camera,

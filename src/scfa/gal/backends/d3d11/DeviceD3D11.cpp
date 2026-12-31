@@ -32,6 +32,7 @@
 #include "RenderTargetD3D11.h"
 #include "TextureD3D11.h"
 
+#include "scfa/core/containers/String.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/CubeRenderTargetContext.hpp"
 #include "scfa/gal/CursorContext.hpp"
@@ -317,8 +318,15 @@ namespace scfa::gal
     {
       std::vector<char> blob;
       stale = false;
-      HANDLE const file =
-        ::CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0U, nullptr);
+      HANDLE const file = ::CreateFileW(
+        scfa::STR_PathTextToWide(path.c_str()).c_str(),
+        GENERIC_READ,
+        FILE_SHARE_READ,
+        nullptr,
+        OPEN_EXISTING,
+        0U,
+        nullptr
+      );
       if (file == INVALID_HANDLE_VALUE) {
         const DWORD error = ::GetLastError();
         if (error != ERROR_FILE_NOT_FOUND && error != ERROR_PATH_NOT_FOUND) {
@@ -351,8 +359,9 @@ namespace scfa::gal
       const std::size_t bytes
     )
     {
-      const std::string temporary = path + ".tmp";
-      HANDLE const file = ::CreateFileA(temporary.c_str(), GENERIC_WRITE, 0U, nullptr, CREATE_ALWAYS, 0U, nullptr);
+      const std::wstring wide = scfa::STR_PathTextToWide(path.c_str());
+      const std::wstring temporary = wide + L".tmp";
+      HANDLE const file = ::CreateFileW(temporary.c_str(), GENERIC_WRITE, 0U, nullptr, CREATE_ALWAYS, 0U, nullptr);
       if (file == INVALID_HANDLE_VALUE) {
         return;
       }
@@ -364,8 +373,8 @@ namespace scfa::gal
       const bool ok = ::WriteFile(file, &header, sizeof(header), &written, nullptr) && written == sizeof(header) &&
         ::WriteFile(file, blob, static_cast<DWORD>(bytes), &written, nullptr) && written == bytes;
       ::CloseHandle(file);
-      if (!ok || !::MoveFileExA(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) {
-        ::DeleteFileA(temporary.c_str());
+      if (!ok || !::MoveFileExW(temporary.c_str(), wide.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+        ::DeleteFileW(temporary.c_str());
       }
     }
 
@@ -673,7 +682,7 @@ namespace scfa::gal
       if (!translated.empty() && !cacheFile.empty()) {
         // Keep what was compiled, for whoever fixes the override layer.
         const std::string dump = cacheFile + ".failed.fx";
-        if (FILE* const file = std::fopen(dump.c_str(), "wb")) {
+        if (FILE* const file = ::_wfopen(scfa::STR_PathTextToWide(dump.c_str()).c_str(), L"wb")) {
           std::fwrite(translated.data(), 1U, translated.size(), file);
           std::fclose(file);
         }

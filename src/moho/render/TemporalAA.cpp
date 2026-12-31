@@ -13,6 +13,8 @@
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/GpuDriven.h"
 #include "scfa/gal/RenderProfiler.h"
+#include "scfa/gal/RenderTarget.hpp"
+#include "scfa/gal/RenderTargetContext.hpp"
 #include "scfa/gal/backends/common/RenderScale.h"
 #include "scfa/gal/effects/TextureFiltering.h"
 #include "moho/console/CConCommand.h"
@@ -47,6 +49,10 @@ namespace moho
   int ren_TaaTiles = 1;
   int ren_TaaSharp = 1;
   int ren_TaaMotion = 1;
+  /**
+   * Added in our engine implementation: the resolve writes the frame itself. See TemporalAAShader.h.
+   */
+  int ren_TaaTextures = 1;
 
   namespace
   {
@@ -62,6 +68,13 @@ namespace moho
       "ren_Taa: 1 (the default) the resolve reads the pixels round a group of 8x8 once for the group; 0 every pixel "
       "reads its own neighbours. The same picture; not while the world is drawn smaller than the view.",
       &ren_TaaTiles
+    );
+
+    TConVar<int> gTConVar_ren_TaaTextures(
+      "ren_TaaTextures",
+      "ren_Taa: 1 (the default) the resolve writes the picture that sharpening and grading read itself; 0 a draw over "
+      "the view copies it there, as before. The same picture. Only on graphics cards that can (the log says so).",
+      &ren_TaaTextures
     );
 
     TConVar<int> gTConVar_ren_TaaMotion(
@@ -179,10 +192,12 @@ namespace moho
     }
     const bool packed = ren_TaaPack != 0;
     const bool sharp = ren_TaaSharp != 0;
-    if (device != mDevice || packed != mPacked || sharp != mSharp) {
+    if (device != mDevice || packed != mPacked || sharp != mSharp || ren_TaaTextures != mTexturesAsked) {
       mDevice = device;
       mPacked = packed;
       mSharp = sharp;
+      mTexturesAsked = ren_TaaTextures;
+      mTextures = 0;
       mSupported = false;
       mCompute.reset();
       mTilesCompute.reset();
@@ -195,23 +210,22 @@ namespace moho
       mHistoryDistance[1].reset();
       mHistoryCapacity = 0U;
       mHistoryValid = false;
+      mFrameOut.reset();
+      mFrameWritten = false;
       mUnitMotion.Reset();
       constexpr std::uint32_t kNeeded = scfa::gal::kGpuFeatureVertexPulling | scfa::gal::kGpuFeatureCompute;
-      if (BackendReadsBoundDepth(*device) && (device->GetGpuDrivenFeatures() & kNeeded) == kNeeded) {
+      const std::uint32_t features = device->GetGpuDrivenFeatures();
+      if (BackendReadsBoundDepth(*device) && (features & kNeeded) == kNeeded) {
+        mTextures = TaaTexturesFor(mTexturesAsked, (features & scfa::gal::kGpuFeatureTextureWrites) != 0U);
+        mCompute = MakeCompute("", nullptr);
+        if (mCompute == nullptr && mTextures > 0) {
+          mTextures = 0;
+          mCompute = MakeCompute("", nullptr);
+        }
+        mTilesCompute = MakeCompute("Tiles", "TAA_TILES");
+
         const std::string source = std::string(packed ? "#define TAA_PACKED 1\n" : "") +
           (sharp ? "#define TAA_SHARP 1\n" : "") + kTemporalAAShaderSource;
-        scfa::gal::GpuProgramDesc compute{};
-        compute.name = packed ? "TemporalAAPacked" : "TemporalAA";
-        compute.source = source.c_str();
-        compute.sourceBytes = source.size();
-        compute.computeEntry = "TaaCS";
-        mCompute = device->CreateGpuProgram(compute);
-        const std::string tiles = "#define TAA_TILES 1\n" + source;
-        compute.name = packed ? "TemporalAATilesPacked" : "TemporalAATiles";
-        compute.source = tiles.c_str();
-        compute.sourceBytes = tiles.size();
-        mTilesCompute = device->CreateGpuProgram(compute);
-
         scfa::gal::GpuProgramDesc composite{};
         composite.name = packed ? "TemporalAACompositePacked" : "TemporalAAComposite";
         composite.source = source.c_str();
@@ -227,7 +241,7 @@ namespace moho
       }
       mSupported = mCompute != nullptr && mComposite != nullptr;
       if (mSupported) {
-        scfa::Logf("TAA: on this renderer (ren_Taa)");
+        scfa::Logf("TAA: on this renderer (ren_Taa), ren_TaaTextures %d", mTextures);
       }
     }
     return mSupported;
@@ -406,18 +420,63 @@ namespace moho
     return mHistoryCapacity != 0U;
   }
 
+  bool TemporalAA::EnsureFrameOut(
+    scfa::gal::RenderTarget& copy,
+    const bool whole
+  )
+  {
+    const scfa::gal::RenderTargetContext* const size = copy.GetContext();
+    const int width = whole ? static_cast<int>(size->width_) : 8;
+    const int height = whole ? static_cast<int>(size->height_) : 8;
+    if (mFrameOut != nullptr && (!whole || (mFrameOutSize[0] == width && mFrameOutSize[1] == height))) {
+      return true;
+    }
+    mFrameOut = mDevice->CreateWritableTarget(
+      static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height), scfa::gal::GpuTargetFormat::Rgba8
+    );
+    mFrameOutSize[0] = width;
+    mFrameOutSize[1] = height;
+    return mFrameOut != nullptr;
+  }
+
+  std::shared_ptr<scfa::gal::GpuProgram> TemporalAA::MakeCompute(
+    const char* const part,
+    const char* const define
+  ) const
+  {
+    std::string source;
+    const auto add = [&source](const char* const name) {
+      source.append("#define ").append(name).append(" 1\n");
+    };
+    if (define != nullptr) {
+      add(define);
+    }
+    if (mPacked) {
+      add("TAA_PACKED");
+    }
+    if (mSharp) {
+      add("TAA_SHARP");
+    }
+    if (mTextures > 0) {
+      add("TAA_FRAME_OUT");
+    }
+    source += kTemporalAAShaderSource;
+    const std::string name =
+      std::string("TemporalAA") + part + (mPacked ? "Packed" : "") + (mTextures > 0 ? "FrameOut" : "");
+    scfa::gal::GpuProgramDesc compute{};
+    compute.name = name.c_str();
+    compute.source = source.c_str();
+    compute.sourceBytes = source.size();
+    compute.computeEntry = "TaaCS";
+    compute.writesTargets = mTextures > 0;
+    return mDevice->CreateGpuProgram(compute);
+  }
+
   bool TemporalAA::MakeApartCompute()
   {
     if (!mApartTried && mDevice != nullptr) {
       mApartTried = true;
-      const std::string source = std::string("#define TAA_DEPTH_APART 1\n") +
-        (mPacked ? "#define TAA_PACKED 1\n" : "") + (mSharp ? "#define TAA_SHARP 1\n" : "") + kTemporalAAShaderSource;
-      scfa::gal::GpuProgramDesc compute{};
-      compute.name = mPacked ? "TemporalAADepthApartPacked" : "TemporalAADepthApart";
-      compute.source = source.c_str();
-      compute.sourceBytes = source.size();
-      compute.computeEntry = "TaaCS";
-      mApartCompute = mDevice->CreateGpuProgram(compute);
+      mApartCompute = MakeCompute("DepthApart", "TAA_DEPTH_APART");
     }
     return mApartCompute != nullptr;
   }
@@ -433,6 +492,7 @@ namespace moho
   )
   {
     EndWorldTextures();
+    mFrameWritten = false;
     if (!mPending) {
       return false;
     }
@@ -441,7 +501,8 @@ namespace moho
       mHistoryValid = false;
       return false;
     }
-    if (!EnsureHistory(width, height)) {
+    const bool writesFrame = mTextures > 0 && !composite;
+    if (!EnsureHistory(width, height) || (mTextures > 0 && !EnsureFrameOut(copy, writesFrame))) {
       return false;
     }
     if (width != mHistoryWidth || height != mHistoryHeight) {
@@ -458,6 +519,7 @@ namespace moho
     constants.eye[0] = mEye[0];
     constants.eye[1] = mEye[1];
     constants.eye[2] = mEye[2];
+    constants.eye[3] = writesFrame ? 1.0f : 0.0f;
     constants.viewRect[0] = static_cast<float>(x);
     constants.viewRect[1] = static_cast<float>(y);
     constants.viewRect[2] = static_cast<float>(width);
@@ -517,6 +579,7 @@ namespace moho
     dispatch.bindings.readBuffers[3] = units.tiles;
     dispatch.bindings.writeBuffers[0] = mHistory[write].get();
     dispatch.bindings.writeBuffers[1] = mHistoryDistance[write].get();
+    dispatch.bindings.writeTargets[0] = mFrameOut.get();
     dispatch.bindings.targets[0] = &copy;
     dispatch.bindings.readBoundDepth = !apart;
     dispatch.bindings.depthTarget = worldDepth.target;
@@ -529,6 +592,7 @@ namespace moho
 
     mCurrent = write;
     mHistoryValid = true;
+    mFrameWritten = writesFrame;
     mPrevViewProjection = mViewProjection;
     mUnitMotion.EndFrame();
     if (composite) {

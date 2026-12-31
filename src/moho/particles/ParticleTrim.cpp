@@ -405,6 +405,108 @@ namespace moho::particletrim
     return hull;
   }
 
+  Softness FindSoftness(
+    const Rgba8Image& image,
+    const Shown shown
+  )
+  {
+    Softness softness;
+    std::uint32_t width = image.width;
+    std::uint32_t height = image.height;
+    if (shown == Shown::Unknown || image.rgba.size() < std::size_t{4U} * width * height) {
+      return softness;
+    }
+    using Texel = std::array<float, 4U>;
+    std::vector<Texel> level(std::size_t{width} * height);
+    for (std::size_t texel = 0U; texel < level.size(); ++texel) {
+      for (std::size_t channel = 0U; channel < 4U; ++channel) {
+        level[texel][channel] = image.rgba[4U * texel + channel];
+      }
+    }
+    const bool byAlpha = shown == Shown::Alpha || shown == Shown::Both; // the colour is multiplied by it
+    const bool withAlpha = shown == Shown::Alpha || shown == Shown::Either;
+    const auto taken = [byAlpha, withAlpha](const Texel& texel) {
+      const float scale = byAlpha ? texel[3] / 255.0F : 1.0F;
+      return Texel{texel[0] * scale, texel[1] * scale, texel[2] * scale, withAlpha ? texel[3] : 0.0F};
+    };
+    constexpr float kFine = 8.0F; // parts of a step that the differences are counted in
+    std::vector<std::uint32_t> counts;
+    while (softness.levels < kSoftLevels && std::min(width, height) >= 4U) {
+      const std::uint32_t halfWidth = width / 2U;
+      const std::uint32_t halfHeight = height / 2U;
+      std::vector<Texel> half(std::size_t{halfWidth} * halfHeight);
+      counts.assign(static_cast<std::size_t>(255.0F * kFine) + 1U, 0U);
+      std::uint32_t seen = 0U;
+      for (std::uint32_t y = 0U; y < halfHeight; ++y) {
+        for (std::uint32_t x = 0U; x < halfWidth; ++x) {
+          const std::size_t first = 2U * (std::size_t{y} * width + x);
+          const std::array<const Texel*, 4U> block = {
+            &level[first], &level[first + 1U], &level[first + width], &level[first + width + 1U]
+          };
+          Texel& middle = half[std::size_t{y} * halfWidth + x];
+          for (std::size_t channel = 0U; channel < 4U; ++channel) {
+            middle[channel] =
+              0.25F * ((*block[0])[channel] + (*block[1])[channel] + (*block[2])[channel] + (*block[3])[channel]);
+          }
+          const Texel after = taken(middle);
+          for (const Texel* const texel : block) {
+            const Texel before = taken(*texel);
+            float most = 0.0F;
+            float apart = 0.0F;
+            for (std::size_t channel = 0U; channel < 4U; ++channel) {
+              most = std::max({most, before[channel], after[channel]});
+              apart = std::max(apart, std::fabs(before[channel] - after[channel]));
+            }
+            if (most > 1.0F) { // else nobody sees either
+              ++counts[std::min(static_cast<std::size_t>(apart * kFine + 0.5F), counts.size() - 1U)];
+              ++seen;
+            }
+          }
+        }
+      }
+      const auto below = [&counts, seen](const double part) { // what this part of the texels differs by at most
+        std::uint64_t left = static_cast<std::uint64_t>(std::ceil(part * seen));
+        std::size_t at = 0U;
+        while (at + 1U < counts.size() && counts[at] < left) {
+          left -= counts[at++];
+        }
+        return static_cast<float>(at) / kFine;
+      };
+      softness.steps[softness.levels++] = seen != 0U ? std::max(below(0.95), below(0.995) / 3.0F) : 0.0F;
+      level = std::move(half);
+      width = halfWidth;
+      height = halfHeight;
+    }
+    return softness;
+  }
+
+  std::uint32_t LeastSoftPixels(
+    const Softness& softness,
+    const float texels,
+    const float allowed
+  ) noexcept
+  {
+    constexpr float kLeast = 16.0F; // below that a particle has few pixels to save
+    if (softness.levels == 0U || !(allowed > 0.0F) || !(texels > 0.0F)) {
+      return kNeverSoft;
+    }
+    float pixels = texels;
+    if (softness.steps[0] > allowed) {
+      pixels = texels * softness.steps[0] / allowed; // larger than its texture, where the steps get smaller
+    } else {
+      float level = static_cast<float>(softness.levels - 1U);
+      for (std::uint32_t next = 1U; next < softness.levels; ++next) {
+        if (softness.steps[next] > allowed) {
+          const float from = softness.steps[next - 1U];
+          level = static_cast<float>(next - 1U) + (allowed - from) / (softness.steps[next] - from);
+          break;
+        }
+      }
+      pixels = texels * std::exp2(-level);
+    }
+    return static_cast<std::uint32_t>(std::clamp(std::ceil(pixels), kLeast, static_cast<float>(kNeverSoft)));
+  }
+
   Shape FindShape(
     const std::span<const std::uint8_t> file,
     const Shown shown,
@@ -421,6 +523,8 @@ namespace moho::particletrim
       return shape;
     }
     shape.texels = static_cast<float>(Texels(levels[0].width, levels[0].height, frames));
+    shape.softness = FindSoftness(levels[0], shown);
+    shape.shown = shown;
     const std::uint32_t largest = std::max(levels[0].width, levels[0].height);
     const std::uint32_t coarsest = std::max(kHullLevels.back(), skipped);
     for (std::uint32_t level = 1U; level <= coarsest && level < 16U && (largest >> level) != 0U; ++level) {
@@ -444,7 +548,8 @@ namespace moho::particletrim
 
   void WriteShape(
     const Shape* const shape,
-    float* const out
+    float* const out,
+    const float coarse
   ) noexcept
   {
     constexpr float kNever = 1.0e9F;
@@ -457,5 +562,17 @@ namespace moho::particletrim
         least[hull] = shape->LeastPixels(hull);
       }
     }
+    if (shape == nullptr || !(coarse > 0.0F)) {
+      return;
+    }
+    // A weaker particle changes by less of what its texture does.
+    std::array<float, 4U> soft; // each below 4096, so two of them fit in a float exactly
+    for (std::size_t strength = 0U; strength < soft.size(); ++strength) {
+      const float allowed = coarse * static_cast<float>(1U << strength);
+      soft[strength] = static_cast<float>(LeastSoftPixels(shape->softness, shape->texels, allowed));
+    }
+    const bool byAlpha = shape->shown == Shown::Alpha || shape->shown == Shown::Both;
+    out[4U * kVectors - 2U] = (soft[0] + 4096.0F * soft[1]) * (byAlpha ? -1.0F : 1.0F);
+    out[4U * kVectors - 1U] = (soft[2] + 4096.0F * soft[3]) * (shape->shown == Shown::Both ? -1.0F : 1.0F);
   }
 } // namespace moho::particletrim

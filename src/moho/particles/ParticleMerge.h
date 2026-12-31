@@ -55,6 +55,7 @@ namespace moho::particlemerge
   {
     std::vector<Variant> variants;
     std::vector<std::string> families; // names of the merged techniques, one for each pass state
+    bool coarse = false;               // their vertex shader gives a shading rate (`ren_ParticleCoarse`)
 
     /**
      * The variant of technique `name`; nullptr when that keeps its own draws.
@@ -65,8 +66,10 @@ namespace moho::particlemerge
   /**
    * Adds the merged techniques to particle.fx's text, behind everything else that is added to it, and says in
    * `techniques` which ones they stand for; false with the text untouched when it isn't what they are written from.
+   * With `coarse` (`ren_ParticleCoarse`), and the polygons of ParticleTrim.h in the text, their vertex shader also says
+   * which particles are shaded by blocks of 2x2 pixels: shader model 6.4, for Direct3D 12 alone.
    */
-  bool AddMergedParticleTechniques(std::string& source, Techniques& techniques);
+  bool AddMergedParticleTechniques(std::string& source, Techniques& techniques, bool coarse = false);
 
   /**
    * The merged techniques of the effect that is loaded now, set as it is built.

@@ -711,6 +711,7 @@ namespace
       "tests/launch/VersionRules.cpp",
       "tests/launch/Versions.h",
       "tests/launch/Rules.h",
+      "tests/CppText.h",
       "tests/launch/changed.cmake",
       "cmake/launch/change.cmake",
       "cmake/launch/steps.cmake",

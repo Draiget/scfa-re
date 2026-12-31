@@ -969,6 +969,12 @@ namespace moho
      */
     void PrepareBonePalettes();
 
+    /**
+     * Added in our engine implementation (ren_MeshDepthAhead): writes the depth of the largest batches of units that
+     * Render(meshFlags) will draw from `meshes`, into the targets it will draw to. Call it before the ground is drawn.
+     */
+    void RenderDepthAhead(std::int32_t meshFlags, const GeomCamera3& camera);
+
   public:
     /**
      * Hands the distance fog `WRenViewport::FogOn`/`FogOff` set on the device to the mesh effect too. A mesh effect
@@ -1005,6 +1011,18 @@ namespace moho
      * The renderer's own spatial database.
      */
     SpatialDB<MeshInstance> meshSpatialDb;
+
+  private:
+    /**
+     * Selects the mesh effect and hands it what a depth pass reads: the time, the view and the projection.
+     */
+    CD3DEffect* BeginDepthPass(const GeomCamera3& camera);
+
+    /**
+     * Added in our engine implementation (ren_MeshDepthAhead): the buckets of `meshes` to draw with their own
+     * technique, in the order of `meshes`: their depth is there, or is to be from the next frame on.
+     */
+    std::vector<const MeshBatchBucketTree::value_type*> mOwnPass;
   };
 
   /**
