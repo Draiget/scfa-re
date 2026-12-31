@@ -810,6 +810,12 @@ namespace
       return moho::PROPKIND_Reclaimable | (id % 5u == 0u ? 0u : moho::PROPKIND_Energy) |
         (id % 3u == 0u ? moho::PROPKIND_Mass : 0u);
     }
+    [[nodiscard]] static bool UnitMayCount(
+      const moho::Entity& entity
+    )
+    {
+      return static_cast<std::uint32_t>(entity.id_) % 7u != 0u;
+    }
     [[nodiscard]] const moho::math::Vector3f& From() const
     {
       return self;
@@ -902,6 +908,9 @@ namespace
     std::vector<moho::math::Box3f> boxes(5);
     TestPatrolSweep sweep;
     int compared = 0;
+    std::uint64_t blockAnswers = 0u;
+    int unitsFromBlocks = 0;
+    int unitsTied = 0;
     int unitAndProp = 0;
     int unitFirst = 0;
     int propsTied = 0;
@@ -923,7 +932,11 @@ namespace
         box.Extent[1] = 100.0f;
         box.Extent[2] = static_cast<float>(pick(4, 50) * 4);
       }
-      for (int i = pick(0, 8); i > 0; --i) {
+      // Every third time the units stay where they are, as while many patrols begin in one step: a search from the
+      // blocks of units (sim_PatrolUnitBlocks), sometimes on ones filled by the search before.
+      const int changes = round % 3 == 2 ? 0 : pick(0, 8);
+      moho::gUnitPlacesVersion += changes != 0 ? 1u : 0u; // as every step a unit takes
+      for (int i = changes; i > 0; --i) {
         const int id = pick(0, static_cast<int>(entities.size()) - 1);
         moho::Entity& entity = *entities[static_cast<std::size_t>(id)];
         switch (pick(0, 4)) {
@@ -1005,6 +1018,8 @@ namespace
         }
       }
       ASSERT_EQ(best, expected) << "round " << round;
+      const bool fromBlocks = manager.mUnitBlockAnswers != blockAnswers;
+      blockAnswers = manager.mUnitBlockAnswers;
       if (expected == nullptr) {
         ++nothing;
         continue;
@@ -1019,14 +1034,18 @@ namespace
         return walk;
       };
       bool other = false;
+      bool unitTies = false;
       bool same = false;
       bool sameCell = false;
       for (const moho::Entity* const entity : asNear) {
         const bool alike = TestPatrolSweep::IsUnit(*entity) == unit;
         other = other || !alike;
+        unitTies = unitTies || (alike && unit);
         same = same || (alike && !unit);
         sameCell = sameCell || (alike && !unit && cellOf(*entity) == cellOf(*expected));
       }
+      unitsFromBlocks += fromBlocks && unit ? 1 : 0;
+      unitsTied += fromBlocks && unit && unitTies ? 1 : 0;
       unitAndProp += other ? 1 : 0;
       unitFirst += other && unit ? 1 : 0;
       propsTied += same ? 1 : 0;
@@ -1043,6 +1062,9 @@ namespace
     EXPECT_GT(foundProp, rounds / 6);
     EXPECT_GT(nothing, rounds / 60);
     EXPECT_GT(nearerOutside, rounds / 4);
+    EXPECT_GT(manager.mUnitBlockAnswers, static_cast<std::uint64_t>(rounds) / 4u);
+    EXPECT_GT(unitsFromBlocks, rounds / 60);
+    EXPECT_GT(unitsTied, 0);
     EXPECT_GT(unitAndProp, 1);
     EXPECT_GT(unitFirst, 0);
     EXPECT_GT(propsTied, rounds / 100);

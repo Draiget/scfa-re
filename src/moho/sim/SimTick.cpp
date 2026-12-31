@@ -307,6 +307,7 @@ namespace
         chunk.clear();
       }
     }
+    ++gUnitPlacesVersion; // as AdvanceCoords for each of them
     CSimWorkerPool::Get().ParallelFor(
       entities.size(), kGrain, [entities, prefetch, intelOnWorkers](const std::size_t begin, const std::size_t end) {
       const SDeferIntelScope defer(intelOnWorkers ? &sIntelWrites[begin / kGrain] : nullptr);
@@ -408,6 +409,7 @@ namespace
         chunk.clear();
       }
     }
+    ++gUnitPlacesVersion; // as AdvanceCoords for each of them
     CSimWorkerPool::Get().ParallelFor(
       sEntities.size(), kGrain, [prefetch, intelOnWorkers](const std::size_t begin, const std::size_t end) {
       const SDeferIntelScope defer(intelOnWorkers ? &sIntelWrites[begin / kGrain] : nullptr);

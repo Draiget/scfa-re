@@ -1607,6 +1607,15 @@ namespace moho
     &sim_PatrolCandidatesCheck
   );
 
+  bool sim_PatrolUnitBlocks = true;
+  TConVar<bool> gTConVar_sim_PatrolUnitBlocks(
+    "sim_PatrolUnitBlocks",
+    "64-bit, with sim_PatrolCandidates: when many patrols search in one step, they share a table of the standing units "
+    "of each block of the map and look at the nearest blocks first, instead of gathering every unit in their boxes "
+    "(same answer).",
+    &sim_PatrolUnitBlocks
+  );
+
   std::uint32_t gPropPlaceSerial = 0u;
   std::atomic<std::uint32_t> gPropPlaceGeneration = 0u;
 
@@ -1773,6 +1782,70 @@ namespace moho
       }
     }
     mPropBlockGeneration = generation;
+  }
+
+  bool EntityOccupationManager::BeginUnitBlocks()
+  {
+    const bool again = mUnitSearchVersion == gUnitPlacesVersion;
+    mUnitSearchVersion = gUnitPlacesVersion;
+    if (!again || !sim_PatrolUnitBlocks) {
+      return false;
+    }
+    if (mUnitBlocks.empty()) {
+      const int blocksZ = (mHeight + (1 << kPropBlockShift) - 1) >> kPropBlockShift;
+      mUnitBlocks.resize(static_cast<std::size_t>(PropBlocksInRow()) * static_cast<std::size_t>(blocksZ));
+      mBlockUnits.resize(mUnitBlocks.size());
+    }
+    return true;
+  }
+
+  void EntityOccupationManager::FillUnitBlock(
+    const std::uint32_t index,
+    const UnitCountsFn counts
+  )
+  {
+    const int blocksX = PropBlocksInRow();
+    const int startX = (static_cast<int>(index) % blocksX) << kPropBlockShift;
+    const int startZ = (static_cast<int>(index) / blocksX) << kPropBlockShift;
+    const int countX = std::min(1 << kPropBlockShift, mWidth - startX);
+    const int endZ = std::min(startZ + (1 << kPropBlockShift), mHeight);
+
+    std::vector<SBlockUnit>& units = mBlockUnits[index];
+    units.clear();
+    constexpr float kMost = std::numeric_limits<float>::infinity();
+    SUnitBlock block{.mPositions = {{kMost, kMost, kMost}, {-kMost, -kMost, -kMost}}, .mVersion = gUnitPlacesVersion};
+    for (int z = startZ; z < endZ; ++z) {
+      const int rowStart = startX + (z << mGridWidthShift);
+      for (std::uint32_t cells = CellBits(mOccupiedBits[0], rowStart, countX); cells != 0u; cells &= cells - 1u) {
+        const int cell = rowStart + std::countr_zero(cells);
+        for (const EntityCollisionCellNode* node = mUnitBuckets[cell]; node != nullptr; node = node->next) {
+          CollisionShapeBase* const shape = node->owner;
+          std::uint32_t first = 0u;
+          if (
+            PatrolFirstCell(*this, *shape, startX, startZ, countX, first) &&
+            first != static_cast<std::uint32_t>((z - startZ) * countX + (cell - rowStart))
+          ) {
+            continue; // taken at an earlier cell; one whose cells wrap is taken at each of them
+          }
+          Entity* const entity = CollisionShape<Entity>::OwnerOf(shape);
+          if (!counts(*entity)) {
+            continue;
+          }
+          const moho::math::Vector3f& position = entity->mVarDat.mCurTransform.pos_;
+          units.push_back({entity, position});
+          block.mArmies |= mUnitArmyBits[static_cast<std::size_t>(cell)];
+          // A coordinate that is no number moves nothing here; such a position is never the nearest.
+          moho::math::AxisAlignedBox3f& places = block.mPositions;
+          places.Min.x = position.x < places.Min.x ? position.x : places.Min.x;
+          places.Min.y = position.y < places.Min.y ? position.y : places.Min.y;
+          places.Min.z = position.z < places.Min.z ? position.z : places.Min.z;
+          places.Max.x = position.x > places.Max.x ? position.x : places.Max.x;
+          places.Max.y = position.y > places.Max.y ? position.y : places.Max.y;
+          places.Max.z = position.z > places.Max.z ? position.z : places.Max.z;
+        }
+      }
+    }
+    mUnitBlocks[index] = block;
   }
 
   void EntityOccupationManager::FillPropBlock(
@@ -2046,11 +2119,12 @@ namespace moho
     stats.mReadProps += readProps ? 1 : 0;
     if ((++stats.mChecked & 0xFFFu) == 0u) {
       scfa::Logf(
-        "PATROLCAND stats checked=%llu mismatches=%llu with-props=%llu hits=%llu",
+        "PATROLCAND stats checked=%llu mismatches=%llu with-props=%llu hits=%llu unit-blocks=%llu",
         static_cast<unsigned long long>(stats.mChecked),
         static_cast<unsigned long long>(stats.mMismatches),
         static_cast<unsigned long long>(stats.mReadProps),
-        static_cast<unsigned long long>(stats.mHits)
+        static_cast<unsigned long long>(stats.mHits),
+        static_cast<unsigned long long>(manager.mUnitBlockAnswers)
       );
     }
   }

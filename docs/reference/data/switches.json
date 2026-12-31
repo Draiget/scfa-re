@@ -2847,6 +2847,18 @@
   },
   {
    "names": [
+    "sim_PatrolUnitBlocks"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_PatrolCandidates`: the units a patrol could pick come from a table too, from the second search on that finds every unit where it was, as when an order starts many patrols in one step. It holds the standing units of each block of 8 x 8 cells; a block is filled when first looked at and again once a unit moved. A search takes the blocks from the nearest on and stops when none can hold a nearer unit. When two units in one cell are as near, the gather decides. `sim_PatrolCandidatesCheck` compares these answers as well"
+  },
+  {
+   "names": [
     "sim_PatrolCandidatesCheck"
    ],
    "kind": "console variable",
