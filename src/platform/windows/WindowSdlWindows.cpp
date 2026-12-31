@@ -452,13 +452,14 @@ namespace platform::window::sdl
     if (hwnd == nullptr || IsChildHwnd(hwnd) || !bordered) {
       return;
     }
-    constexpr LONG_PTR kFramedBits = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX;
+    constexpr LONG_PTR kFramedBits = WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX;
+    constexpr LONG_PTR kResizableBits = WS_THICKFRAME | WS_MAXIMIZEBOX;
     const LONG_PTR style = ::GetWindowLongPtrW(hwnd, GWL_STYLE);
     LONG_PTR wanted = (style & ~static_cast<LONG_PTR>(WS_POPUP)) | kFramedBits;
     if (resizable) {
-      wanted |= WS_THICKFRAME;
+      wanted |= kResizableBits;
     } else {
-      wanted &= ~static_cast<LONG_PTR>(WS_THICKFRAME);
+      wanted &= ~kResizableBits;
     }
     if (wanted != style) {
       (void)::SetWindowLongPtrW(hwnd, GWL_STYLE, wanted);
