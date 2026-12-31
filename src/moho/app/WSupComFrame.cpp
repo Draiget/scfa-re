@@ -151,7 +151,9 @@ namespace
     return platform::window::kFollowsSystemFullscreen && !moho::gAppWindowed;
   }
 
-  /** @brief Whether the system shows the main window full screen, whoever asked for it; false without one. */
+  /**
+   * @brief Whether the system shows the main window full screen, whoever asked for it; false without one.
+   */
   [[nodiscard]] bool FrameIsFullscreen()
   {
     const auto* const frame = static_cast<const ShellTopLevelWindow*>(moho::sMainWindow);
@@ -177,7 +179,9 @@ namespace
   }
 
 #if SCFA_PLATFORM_POSIX
-  /** @brief FollowFrame for the frame and the device as they are now; Window without a device or with two heads. */
+  /**
+   * @brief FollowFrame for the frame and the device as they are now; Window without a device or with two heads.
+   */
   [[nodiscard]] moho::FrameFollow FollowNow()
   {
     if (!FollowsSystemFullscreen() || moho::ren_Viewport == nullptr || !scfa::gal::Device::IsReady()) {
@@ -253,7 +257,9 @@ END_EVENT_TABLE()
 
 namespace
 {
-  /** Whether the battle behind the launcher loads (data/scfa/modules/lua/ui/launcher/battle.lua): nobody plays it. */
+  /**
+   * Whether the battle behind the launcher loads (data/scfa/modules/lua/ui/launcher/battle.lua): nobody plays it.
+   */
   [[nodiscard]] bool MenuBattleLoads()
   {
     LuaPlus::LuaState* const state = moho::USER_GetLuaState();
@@ -272,7 +278,9 @@ namespace
     return false;
   }
 
-  /** Whether a match or a replay runs or loads. The battle behind the launcher is neither. */
+  /**
+   * Whether a match or a replay runs or loads. The battle behind the launcher is neither.
+   */
   [[nodiscard]] bool InMatch()
   {
     const moho::CWldSession* const session = moho::WLD_GetActiveSession();

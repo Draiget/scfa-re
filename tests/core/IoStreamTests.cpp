@@ -25,7 +25,9 @@ namespace
   using namespace std::string_view_literals;
   using scfa_core_tests::PatternBytes;
 
-  /** Reads until a read comes back short; with a blocking stream that is the end of a closed stream. */
+  /**
+   * Reads until a read comes back short; with a blocking stream that is the end of a closed stream.
+   */
   std::string ReadUntilShort(
     scfa::Stream& stream,
     const std::size_t chunk
@@ -42,7 +44,9 @@ namespace
     }
   }
 
-  /** Writes `bytes` in pieces whose sizes cycle through `sizes`. */
+  /**
+   * Writes `bytes` in pieces whose sizes cycle through `sizes`.
+   */
   void WriteInPieces(
     scfa::Stream& stream,
     const std::string& bytes,
@@ -62,7 +66,9 @@ namespace
     }
   }
 
-  /** Text that compresses: repeated words with a counter in it. */
+  /**
+   * Text that compresses: repeated words with a counter in it.
+   */
   std::string CompressibleText(
     const std::size_t size
   )
@@ -75,7 +81,9 @@ namespace
     return text;
   }
 
-  /** Raw (headerless) inflate with zlib; returns the output and the last inflate result. */
+  /**
+   * Raw (headerless) inflate with zlib; returns the output and the last inflate result.
+   */
   std::pair<std::string, int> RawInflate(
     const std::string& compressed
   )
@@ -97,7 +105,9 @@ namespace
     return {out, result};
   }
 
-  /** Raw (headerless) deflate with zlib, finished. */
+  /**
+   * Raw (headerless) deflate with zlib, finished.
+   */
   std::string RawDeflate(
     const std::string& plain
   )
@@ -120,7 +130,9 @@ namespace
     return out;
   }
 
-  /** Closes the pipe's sending side and reads everything it holds. */
+  /**
+   * Closes the pipe's sending side and reads everything it holds.
+   */
   std::string Drain(
     scfa::PipeStream& pipe
   )

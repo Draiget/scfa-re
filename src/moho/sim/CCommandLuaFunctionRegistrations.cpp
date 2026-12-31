@@ -380,7 +380,9 @@ namespace
     commandIssueData.unk4C = 1.0f;
   }
 
-  /// Added in our engine implementation: the order without a formation that `commandType` is with one.
+  /**
+   * Added in our engine implementation: the order without a formation that `commandType` is with one.
+   */
   [[nodiscard]] moho::EUnitCommandType PlainCommandType(
     const moho::EUnitCommandType commandType
   )
@@ -2858,7 +2860,9 @@ namespace moho
     return cfunc_IssueScriptL(moho::SCR_ResolveBindingState(luaContext));
   }
 
-  /** Parses `(unitList, scriptObject)`, gathers live units from the Lua table. */
+  /**
+   * Parses `(unitList, scriptObject)`, gathers live units from the Lua table.
+   */
   int cfunc_IssueScriptL(
     LuaPlus::LuaState* const state
   )
@@ -3136,7 +3140,9 @@ namespace moho
     return cfunc_IssueUpgradeL(moho::SCR_ResolveBindingState(luaContext));
   }
 
-  /** Parses `(unitList, upgradeBlueprintId)`, resolves the destination `RUnitBlueprint*` for the upgrade target. */
+  /**
+   * Parses `(unitList, upgradeBlueprintId)`, resolves the destination `RUnitBlueprint*` for the upgrade target.
+   */
   int cfunc_IssueUpgradeL(
     LuaPlus::LuaState* const state
   )

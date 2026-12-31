@@ -218,7 +218,9 @@ namespace scfa::headless
    */
   [[nodiscard]] SReplayResult RunSeekPlan(const SReplayOptions& options, const std::vector<int>& plan);
 
-  /** Counts the checksum warnings the sim logs; installed for the whole process. */
+  /**
+   * Counts the checksum warnings the sim logs; installed for the whole process.
+   */
   void InstallChecksumWatch(const std::string& label);
   [[nodiscard]] int ChecksumMismatchCount() noexcept;
 } // namespace scfa::headless

@@ -525,7 +525,9 @@ namespace moho
     return cfunc_EntityCategoryGetUnitListL(moho::SCR_ResolveBindingState(luaContext));
   }
 
-  /** Validates a single `EntityCategory` argument, then walks every set ordinal in its bitset. */
+  /**
+   * Validates a single `EntityCategory` argument, then walks every set ordinal in its bitset.
+   */
   int cfunc_EntityCategoryGetUnitListL(
     LuaPlus::LuaState* const state
   )

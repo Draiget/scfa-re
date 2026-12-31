@@ -3088,4 +3088,6 @@ Strings = {
     ['%s is on the way back.'] = '%s 正在返回对局。',
     ['%s didn\'t come back in time.'] = '%s 未能及时返回。',
     ['The match goes on without them.'] = '对局将在没有该玩家的情况下继续。',
+    ['%s: sign in to FAF so its game files can be downloaded.'] = '%s：请先登录 FAF 以下载其游戏文件。',
+    ['Downloads %s, then restarts to create it.'] = '将下载 %s 并重启以创建房间。',
 }

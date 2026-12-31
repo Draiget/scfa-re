@@ -466,7 +466,9 @@ namespace
     }
   }
 
-  /** The crash record's second home, written with a bare `FILE*` that is closed before this function returns. */
+  /**
+   * The crash record's second home, written with a bare `FILE*` that is closed before this function returns.
+   */
   void WriteCrashRecordLine(
     const char* const format,
     ...

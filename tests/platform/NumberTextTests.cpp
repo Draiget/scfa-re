@@ -233,7 +233,9 @@ namespace
     }
   }
 
-  /// FNV-1a over texts, a zero behind each.
+  /**
+   * FNV-1a over texts, a zero behind each.
+   */
   class CTextHash
   {
   public:

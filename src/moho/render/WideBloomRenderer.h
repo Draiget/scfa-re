@@ -30,10 +30,14 @@ namespace moho
   public:
     static constexpr int kLevels = 4;
 
-    /** The renderer for `head` (0 or 1). */
+    /**
+     * The renderer for `head` (0 or 1).
+     */
     [[nodiscard]] static WideBloomRenderer& Get(int head);
 
-    /** On for this frame: `ren_BloomWide`, the renderer and the programs allow it. */
+    /**
+     * On for this frame: `ren_BloomWide`, the renderer and the programs allow it.
+     */
     [[nodiscard]] bool IsActive();
 
     /**

@@ -63,7 +63,9 @@ namespace moho
      */
     void SetScale(const moho::math::Vector3f& scale);
 
-    /** Added in our engine implementation: Lua `UserDecal:SetOrientation`. */
+    /**
+     * Added in our engine implementation: Lua `UserDecal:SetOrientation`.
+     */
     void SetOrientation(float heading);
 
     /**

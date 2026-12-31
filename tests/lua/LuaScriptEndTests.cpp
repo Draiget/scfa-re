@@ -33,7 +33,8 @@ namespace
       moho::lua_TailDispatch = mTailDispatch;
     }
 
-    /** Runs `source` on a thread of its own with a state of its own, asks for its end after a moment, gives its error.
+    /**
+     * Runs `source` on a thread of its own with a state of its own, asks for its end after a moment, gives its error.
      */
     static std::string EndedWith(
       const std::string& source

@@ -62,7 +62,9 @@ std::string scfa::headless::PROBE_CpuModel()
 
 namespace
 {
-  /** A field of the curve text: its separators replaced, so a CPU name can't split it. */
+  /**
+   * A field of the curve text: its separators replaced, so a CPU name can't split it.
+   */
   [[nodiscard]] std::string CurveField(
     std::string text
   )
@@ -92,8 +94,10 @@ namespace
     }
   }
 
-  /** A number of the curve text within [low, high]; nan, inf and anything out of range are refused, as other players
-   * send this text. */
+  /**
+   * A number of the curve text within [low, high]; nan, inf and anything out of range are refused, as other players
+   * send this text.
+   */
   [[nodiscard]] bool ToNumber(
     const std::string& text,
     double& out,

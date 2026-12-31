@@ -334,7 +334,9 @@ namespace scfa::gal
     return start[index];
   }
 
-  /** Appends one head descriptor to the retained head vector — a single `mHeads.insert(end, 1, head)`. */
+  /**
+   * Appends one head descriptor to the retained head vector — a single `mHeads.insert(end, 1, head)`.
+   */
   void DeviceContext::AddHead(
     const Head& head
   )

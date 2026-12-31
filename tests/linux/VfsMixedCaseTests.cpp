@@ -51,7 +51,9 @@ namespace
       std::ofstream(path) << text;
     }
 
-    /** init_faf.lua's MountModContent: `MountDirectory(dir .. "/" .. mod, "/mods/" .. mod)`, mod lowered. */
+    /**
+     * init_faf.lua's MountModContent: `MountDirectory(dir .. "/" .. mod, "/mods/" .. mod)`, mod lowered.
+     */
     [[nodiscard]] moho::CVFSImpl* MountLikeFaf() const
     {
       fa::vector<moho::SVFSMountPoint> mounts;

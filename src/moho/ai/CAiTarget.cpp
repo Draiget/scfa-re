@@ -369,7 +369,9 @@ moho::math::Vector3f CAiTarget::GetTargetPosGun(
   return entity->GetBoneWorldTransform(-1).pos_;
 }
 
-/** Tests this target's entity against the simulation map bounds; false when the weak target link no longer resolves. */
+/**
+ * Tests this target's entity against the simulation map bounds; false when the weak target link no longer resolves.
+ */
 bool CAiTarget::IsInBounds(
   const bool wholeMap,
   const float border

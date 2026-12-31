@@ -95,7 +95,9 @@ namespace moho
       return outTexture;
     }
 
-    /** Loads one texture resource straight from the factory, bypassing the resource manager. Only `Func7` does this. */
+    /**
+     * Loads one texture resource straight from the factory, bypassing the resource manager. Only `Func7` does this.
+     */
     CD3DDeviceResources::TextureResourceHandle& LoadD3DTextureResourceFromFactory(
       CD3DDeviceResources::TextureResourceHandle& outTexture,
       const char* const path,

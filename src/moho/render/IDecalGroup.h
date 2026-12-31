@@ -35,46 +35,74 @@ namespace moho
      */
     IDecalGroup();
 
-    /// Slot 0.
+    /**
+     * Slot 0.
+     */
     virtual ~IDecalGroup() = default;
 
-    /// Slot 1. Address of the stored group index lane.
+    /**
+     * Slot 1. Address of the stored group index lane.
+     */
     [[nodiscard]] virtual std::int32_t* GetIndex() = 0;
 
-    /// Slot 2. Duplicate lane for mutable group display-name access.
+    /**
+     * Slot 2. Duplicate lane for mutable group display-name access.
+     */
     [[nodiscard]] virtual fa::string* GetNameAlias() = 0;
 
-    /// Slot 3. Mutable access to the group display-name string lane.
+    /**
+     * Slot 3. Mutable access to the group display-name string lane.
+     */
     [[nodiscard]] virtual fa::string* GetName() = 0;
 
-    /// Slot 4. Duplicate lane for mutable tracked decal-index vector access.
+    /**
+     * Slot 4. Duplicate lane for mutable tracked decal-index vector access.
+     */
     [[nodiscard]] virtual fa::vector<std::int32_t>* GetDecalsAlias() = 0;
 
-    /// Slot 5. Mutable access to the tracked decal-index vector lane.
+    /**
+     * Slot 5. Mutable access to the tracked decal-index vector lane.
+     */
     [[nodiscard]] virtual fa::vector<std::int32_t>* GetDecals() = 0;
 
-    /// Slot 6. Whether `decal`'s index is tracked by this group.
+    /**
+     * Slot 6. Whether `decal`'s index is tracked by this group.
+     */
     [[nodiscard]] virtual bool Contains(CWldTerrainDecal* decal) = 0;
 
-    /// Slot 7. Whether `decalIndex` is tracked by this group.
+    /**
+     * Slot 7. Whether `decalIndex` is tracked by this group.
+     */
     [[nodiscard]] virtual bool Contains(std::int32_t decalIndex) = 0;
 
-    /// Slot 8. Tracks `decal`'s index, if not already tracked.
+    /**
+     * Slot 8. Tracks `decal`'s index, if not already tracked.
+     */
     virtual void Add(CWldTerrainDecal* decal) = 0;
 
-    /// Slot 9. Tracks `decalIndex`, if not already tracked.
+    /**
+     * Slot 9. Tracks `decalIndex`, if not already tracked.
+     */
     virtual void Add(std::int32_t decalIndex) = 0;
 
-    /// Slot 10. Stops tracking `decal`'s index.
+    /**
+     * Slot 10. Stops tracking `decal`'s index.
+     */
     virtual void RemoveFromGroup(CWldTerrainDecal* decal) = 0;
 
-    /// Slot 11. Stops tracking `decalIndex`.
+    /**
+     * Slot 11. Stops tracking `decalIndex`.
+     */
     virtual void RemoveFromGroup(std::int32_t decalIndex) = 0;
 
-    /// Slot 12. Reads group index, name and tracked decal indices.
+    /**
+     * Slot 12. Reads group index, name and tracked decal indices.
+     */
     virtual void ReadFromStream(scfa::BinaryReader& reader, int version) = 0;
 
-    /// Slot 13. Writes group index, name and tracked decal indices.
+    /**
+     * Slot 13. Writes group index, name and tracked decal indices.
+     */
     virtual void WriteToStream(scfa::BinaryWriter& writer) = 0;
   };
 } // namespace moho

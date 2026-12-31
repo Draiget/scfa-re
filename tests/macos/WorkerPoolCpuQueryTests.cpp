@@ -73,7 +73,9 @@ namespace
 
   testing::Environment* const gPoolWorkers = testing::AddGlobalTestEnvironment(new PoolWorkersEnvironment);
 
-  /// The engine's queries per read of the OS.
+  /**
+   * The engine's queries per read of the OS.
+   */
   [[nodiscard]] int QueriesPerRead()
   {
     const int before = gLogicalCpuQueries.load();

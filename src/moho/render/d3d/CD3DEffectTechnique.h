@@ -170,7 +170,9 @@ namespace moho
      */
     [[nodiscard]] TechniqueSet::iterator GetFidelityDefinitions(const Technique& technique);
 
-    /** Added in our engine implementation: whether `SetTechnique` finds a technique of this name. */
+    /**
+     * Added in our engine implementation: whether `SetTechnique` finds a technique of this name.
+     */
     [[nodiscard]] bool HasTechnique(const char* techniqueName);
 
     /**

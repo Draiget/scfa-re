@@ -14,7 +14,9 @@ namespace platform
   class FileLock
   {
   public:
-    /** Takes the lock on `file`, made when missing; nothing while another program, or another FileLock, holds it. */
+    /**
+     * Takes the lock on `file`, made when missing; nothing while another program, or another FileLock, holds it.
+     */
     [[nodiscard]] static std::optional<FileLock> Take(const std::filesystem::path& file);
 
     FileLock(FileLock&& other) noexcept;

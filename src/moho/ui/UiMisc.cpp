@@ -50,7 +50,9 @@ namespace moho
 
 namespace
 {
-  /** Whether `virtualKey` is down for this thread, as GetKeyState tells it. */
+  /**
+   * Whether `virtualKey` is down for this thread, as GetKeyState tells it.
+   */
   bool KeyStateDown(
     const int virtualKey
   )
@@ -137,8 +139,10 @@ namespace
 
 } // namespace
 
-/// The dragger that owns the mouse until it is released or replaced. A
-/// weak link, so a dragger that deletes itself drops out of it.
+/**
+ * The dragger that owns the mouse until it is released or replaced. A
+ * weak link, so a dragger that deletes itself drops out of it.
+ */
 moho::WeakPtr<IMauiDragger> sCurrentDragger{};
 moho::WeakPtr<moho::CMauiControl> sCurrentDraggerOwner{};
 std::int32_t sCurrentDraggerKeycode = 0;

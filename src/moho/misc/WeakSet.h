@@ -35,7 +35,9 @@ namespace moho
   class WeakSet
   {
   public:
-    /** One element: the object's address, which orders the set, and a weak reference to it. */
+    /**
+     * One element: the object's address, which orders the set, and a weak reference to it.
+     */
     struct Entry
     {
       /**
@@ -199,7 +201,9 @@ namespace moho
       return mSet.erase(entry);
     }
 
-    /** Drops every entry: the set's `erase(begin(), end())` whole-tree path. */
+    /**
+     * Drops every entry: the set's `erase(begin(), end())` whole-tree path.
+     */
     void Clear()
     {
       mSet.clear();

@@ -88,7 +88,9 @@ namespace moho
     std::uint32_t mChanges = 0u;
   };
 
-  /** One small glyph rasterized at an exact pixel size, for text too small for a distance field (issue #308). */
+  /**
+   * One small glyph rasterized at an exact pixel size, for text too small for a distance field (issue #308).
+   */
   struct SMsdfStrikeGlyph
   {
     std::uint32_t mCodepoint = 0;
@@ -100,7 +102,9 @@ namespace moho
     std::uint32_t mOffset = 0; // into mCoverage, rows from the top, one byte a pixel
   };
 
-  /** A font at one pixel size. */
+  /**
+   * A font at one pixel size.
+   */
   struct SMsdfStrike
   {
     std::int32_t mPixelSize = 0;
@@ -159,7 +163,9 @@ namespace moho
     std::vector<SMsdfStrike> mStrikes; // by pixel size
   };
 
-  /** One font's outline of one edge for a compute shader, in texels of its glyph's box. A cubic arrives split. */
+  /**
+   * One font's outline of one edge for a compute shader, in texels of its glyph's box. A cubic arrives split.
+   */
   struct SMsdfGpuEdge
   {
     float mP0[2] = {};
@@ -196,23 +202,33 @@ namespace moho
     MsdfCookPlan(const MsdfCookPlan&) = delete;
     MsdfCookPlan& operator=(const MsdfCookPlan&) = delete;
 
-    /** The error for a font the options refuse; `TimedOut` then says whether it ran out of time. */
+    /**
+     * The error for a font the options refuse; `TimedOut` then says whether it ran out of time.
+     */
     [[nodiscard]] std::expected<void, std::string>
     Prepare(const void* fontBytes, std::size_t byteCount, const SMsdfCookOptions& options);
 
-    /** The error when the cook ran out of time or was cancelled; the plan is then of no use. */
+    /**
+     * The error when the cook ran out of time or was cancelled; the plan is then of no use.
+     */
     [[nodiscard]] std::expected<void, std::string> GenerateOnCpu();
 
-    /** The last failure came from `mMaxSeconds` or `mCancel`, not from the font, so the font may cook another time. */
+    /**
+     * The last failure came from `mMaxSeconds` or `mCancel`, not from the font, so the font may cook another time.
+     */
     [[nodiscard]] bool TimedOut() const;
 
-    /** Fills `GpuEdges` and `GpuGlyphs`, indexed as `StoreGlyphField` is. */
+    /**
+     * Fills `GpuEdges` and `GpuGlyphs`, indexed as `StoreGlyphField` is.
+     */
     void BuildGpuData();
     [[nodiscard]] const std::vector<SMsdfGpuEdge>& GpuEdges() const;
     [[nodiscard]] const std::vector<SMsdfGpuGlyph>& GpuGlyphs() const;
     [[nodiscard]] float RangeTexels() const;
 
-    /** Takes four floats a texel, rows from the bottom, before error correction, which this runs. */
+    /**
+     * Takes four floats a texel, rows from the bottom, before error correction, which this runs.
+     */
     void StoreGlyphField(std::size_t glyphIndex, std::vector<float>& field);
 
     void Finish(SMsdfFontAtlas& out);
@@ -222,11 +238,14 @@ namespace moho
     std::unique_ptr<Impl> mImpl;
   };
 
-  /** What an atlas holds by default: ASCII, Latin-1, Latin Extended-A, Cyrillic, General Punctuation, and a few signs.
+  /**
+   * What an atlas holds by default: ASCII, Latin-1, Latin Extended-A, Cyrillic, General Punctuation, and a few signs.
    */
   [[nodiscard]] std::vector<std::uint32_t> MSDF_DefaultCodepoints();
 
-  /** The options every atlas is cooked with, for the default characters. */
+  /**
+   * The options every atlas is cooked with, for the default characters.
+   */
   [[nodiscard]] SMsdfCookOptions MSDF_MakeCookOptions(std::int32_t threads);
 
   /**
@@ -248,7 +267,9 @@ namespace moho
    */
   [[nodiscard]] std::vector<std::string> MSDF_ReadFontNames(const void* fontBytes, std::size_t byteCount);
 
-  /** An atlas as one zstd-packed block, for the cache. Empty on failure. */
+  /**
+   * An atlas as one zstd-packed block, for the cache. Empty on failure.
+   */
   [[nodiscard]] std::vector<std::uint8_t> MSDF_SaveAtlas(const SMsdfFontAtlas& atlas);
 
   /**

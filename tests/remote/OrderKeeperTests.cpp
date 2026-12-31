@@ -14,7 +14,9 @@ namespace
 {
   using scfa::remote::client::COrderKeeper;
 
-  /** The player's game: gives orders 1, 2, 3..., and sends what the keeper lets go over a link that is up or not. */
+  /**
+   * The player's game: gives orders 1, 2, 3..., and sends what the keeper lets go over a link that is up or not.
+   */
   struct SPlayer
   {
     COrderKeeper keeper;

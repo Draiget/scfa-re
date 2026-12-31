@@ -60,7 +60,9 @@ namespace moho
       return nullptr;
     }
 
-    /** A carried player's command source, appended to `commandSources` the first time. */
+    /**
+     * A carried player's command source, appended to `commandSources` the first time.
+     */
     [[nodiscard]] std::uint32_t AssignCarriedSource(
       SLaunchCarried& carried,
       const char* const name,
@@ -77,7 +79,9 @@ namespace moho
       return carried.commandSource;
     }
 
-    /** The owner ids of the config's human players and observers. */
+    /**
+     * The owner ids of the config's human players and observers.
+     */
     [[nodiscard]] std::vector<std::int32_t> HumanOwners(
       const LuaPlus::LuaObject& dat
     )

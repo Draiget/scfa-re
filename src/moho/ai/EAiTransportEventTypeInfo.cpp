@@ -21,7 +21,9 @@ namespace
     return &sInstance;
   }
 
-  /** Registers itself at start-up, and the template's own destructor takes it out of its list. */
+  /**
+   * Registers itself at start-up, and the template's own destructor takes it out of its list.
+   */
   scfa::PrimitiveSerHelper<moho::EAiTransportEvent, int> gEAiTransportEventPrimitiveSerializer;
 
   // It is a real, distinct 117-byte SEH-wrapped function -- the only place in

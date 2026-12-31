@@ -52,7 +52,8 @@ namespace
   using scfa::remote::net::ERoomSignal;
   using scfa::remote::net::SRoomSignal;
 
-  /** The participant's virtual connection, as the lobby Lua passes addresses: "a.b.c.d:port" (netlink/EngineLinks.h).
+  /**
+   * The participant's virtual connection, as the lobby Lua passes addresses: "a.b.c.d:port" (netlink/EngineLinks.h).
    */
   [[nodiscard]] std::string AddressText(
     const std::int32_t uid
@@ -84,7 +85,9 @@ namespace
     &net_ServerGames
   );
 
-  /** Sends what waits, in order, while the launcher's link takes it. */
+  /**
+   * Sends what waits, in order, while the launcher's link takes it.
+   */
   void FlushLauncher()
   {
     if (sForLauncher.empty()) {
@@ -162,11 +165,15 @@ namespace
     }
 
   private:
-    /** SCFA_SERVER_TEST_LOBBY (a test hook, unset for players): the lobby and the game played unattended. */
+    /**
+     * SCFA_SERVER_TEST_LOBBY (a test hook, unset for players): the lobby and the game played unattended.
+     */
     void TestLobby();
 
     void Apply(const SRoomSignal& signal);
-    /** Plan WP2.8, WPR.55: the server's `LaunchInfo` makes the session: this client's launch comes from it alone. */
+    /**
+     * Plan WP2.8, WPR.55: the server's `LaunchInfo` makes the session: this client's launch comes from it alone.
+     */
     void Launch(const std::vector<std::uint8_t>& message);
     void CreateLobby(const SRoomSignal& signal);
     [[nodiscard]] LuaPlus::LuaObject LobbyMethod(const char* name) const;
@@ -613,7 +620,9 @@ void moho::SERVERROOM_End()
 
 namespace
 {
-  /** `/gpgnet` started the game: its waiting front end is up already (CScApp.cpp), only the task is new. */
+  /**
+   * `/gpgnet` started the game: its waiting front end is up already (CScApp.cpp), only the task is new.
+   */
   bool StartServerLobbyTask()
   {
     (void)new CServerRoomTask();

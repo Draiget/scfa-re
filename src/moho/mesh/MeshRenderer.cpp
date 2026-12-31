@@ -153,8 +153,10 @@ namespace moho
   {
     MeshRenderer* gMeshRendererInstance = nullptr;
 
-    /// Added in our engine implementation (water bodies): the level the next mirrored passes
-    /// reflect at, when set.
+    /**
+     * Added in our engine implementation (water bodies): the level the next mirrored passes
+     * reflect at, when set.
+     */
     bool sMirrorElevationSet = false;
     float sMirrorElevation = 0.0f;
   } // namespace
@@ -363,7 +365,9 @@ namespace moho
     return CreateMeshInstance(gameTick, color, scale, isStaticPose, mesh);
   }
 
-  /** Constructs the mesh-render shader-var set, registering every variable against the `"mesh"` effect file. */
+  /**
+   * Constructs the mesh-render shader-var set, registering every variable against the `"mesh"` effect file.
+   */
   MeshShaderVarSet::MeshShaderVarSet()
   {
     RegisterShaderVar("anisotropicTexture", &anisotropicTexture, "mesh");
@@ -1475,7 +1479,9 @@ namespace moho
 
   namespace
   {
-    /// Under this many pixels across, a wreck past its blueprint's distance stays out of the ray-traced scene.
+    /**
+     * Under this many pixels across, a wreck past its blueprint's distance stays out of the ray-traced scene.
+     */
     constexpr float kFarWreckPixels = 16.0f;
 
     /**
@@ -1862,7 +1868,9 @@ namespace moho
     }
   } // namespace
 
-  /** Added in our engine implementation. */
+  /**
+   * Added in our engine implementation.
+   */
   void MeshRenderer::SetDistanceFog(
     const bool enabled,
     const scfa::gal::Matrix* const projection,

@@ -31,7 +31,9 @@ namespace
     return 100.0 * std::pow(10.0, -speed / 10.0);
   }
 
-  /** The last 24 dispatch times and their median, as NetSpeeds keeps them (the element at count / 2 when sorted). */
+  /**
+   * The last 24 dispatch times and their median, as NetSpeeds keeps them (the element at count / 2 when sorted).
+   */
   class Ring
   {
   public:
@@ -57,7 +59,9 @@ namespace
     std::vector<double> mSorted;
   };
 
-  /** Pool-adjacent-violators: the nondecreasing sequence closest to `values` in least squares. */
+  /**
+   * Pool-adjacent-violators: the nondecreasing sequence closest to `values` in least squares.
+   */
   [[nodiscard]] std::vector<double> Isotonic(
     const std::vector<double>& values
   )
@@ -133,7 +137,9 @@ namespace
     return values.empty() ? 0.0 : scfa::headless::SIMSPEED_WeightedQuantile(std::move(values), 0.5);
   }
 
-  /** The lowest value that at least `weight` of the values' weight lies at or below. */
+  /**
+   * The lowest value that at least `weight` of the values' weight lies at or below.
+   */
   [[nodiscard]] double LowestCarrying(
     std::vector<SWeighted> values,
     const double weight

@@ -48,7 +48,9 @@ namespace moho
 
   namespace
   {
-    /// The place of an entity's address among the 4,096 bits of CEffectSteps::mGoneBits.
+    /**
+     * The place of an entity's address among the 4,096 bits of CEffectSteps::mGoneBits.
+     */
     [[nodiscard]] std::size_t GoneBit(
       const Entity* const entity
     ) noexcept

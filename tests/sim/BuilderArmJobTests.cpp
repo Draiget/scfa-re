@@ -58,7 +58,9 @@ namespace
       mUnit.reset(); // before the script state its object lives in
     }
 
-    /// The unit's script function `name` with this body.
+    /**
+     * The unit's script function `name` with this body.
+     */
     void Script(
       const char* const name,
       const char* const body
@@ -79,7 +81,9 @@ namespace
       return static_cast<bool>(mState.GetGlobal("ran"));
     }
 
-    /// One update; whether it went to the workers.
+    /**
+     * One update; whether it went to the workers.
+     */
     bool Update()
     {
       const std::uint64_t queued = moho::CSimJobStream::Get().Stats().mQueued;
@@ -87,7 +91,9 @@ namespace
       return moho::CSimJobStream::Get().Stats().mQueued != queued;
     }
 
-    /// The class itself, not one derived from it: the queue asks for the exact type.
+    /**
+     * The class itself, not one derived from it: the queue asks for the exact type.
+     */
     [[nodiscard]] static std::unique_ptr<moho::CBuilderArmManipulator> ArmOf(
       moho::Unit& unit
     )

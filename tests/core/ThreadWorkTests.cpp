@@ -53,7 +53,9 @@
 
 namespace
 {
-  /** The urgency the system gives the calling thread; more is sooner. */
+  /**
+   * The urgency the system gives the calling thread; more is sooner.
+   */
   int Urgency()
   {
 #if SCFA_PLATFORM_MACOS // quality-of-service classes
@@ -63,7 +65,9 @@ namespace
 #endif
   }
 
-  /** The urgency of a fresh thread after `prepare`; what is set on this one would stay for the next test. */
+  /**
+   * The urgency of a fresh thread after `prepare`; what is set on this one would stay for the next test.
+   */
   int UrgencyAfter(
     const std::function<void()>& prepare
   )
@@ -76,7 +80,9 @@ namespace
     return urgency;
   }
 
-  /** The urgency of a fresh thread after SetThreadPriority(priority), read back from the system. */
+  /**
+   * The urgency of a fresh thread after SetThreadPriority(priority), read back from the system.
+   */
   int UrgencyOfPriority(
     const int priority
   )
@@ -86,7 +92,9 @@ namespace
     });
   }
 
-  /** The urgency of a fresh thread placed as `role`, read back from the system. */
+  /**
+   * The urgency of a fresh thread placed as `role`, read back from the system.
+   */
   int UrgencyOfRole(
     const moho::EThreadRole role
   )
@@ -269,7 +277,9 @@ namespace
     return can;
   }
 
-  /** A loader that sleeps on another thread until its end, as one that reads a file. */
+  /**
+   * A loader that sleeps on another thread until its end, as one that reads a file.
+   */
   class SleepingLoader
   {
   public:
@@ -518,7 +528,9 @@ TEST(
 #if SCFA_PLATFORM_MACOS // quality-of-service overrides
 namespace
 {
-  /** The scheduler's base priority of a fresh thread after `prepare`, alone and while a frame waits for it. */
+  /**
+   * The scheduler's base priority of a fresh thread after `prepare`, alone and while a frame waits for it.
+   */
   struct SPriorities
   {
     int alone = 0;
@@ -670,7 +682,9 @@ TEST(
 
 namespace
 {
-  /** The end of `child`, waited for here as the game never does. */
+  /**
+   * The end of `child`, waited for here as the game never does.
+   */
   std::string EndOf(
     const pid_t child
   )

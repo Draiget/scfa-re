@@ -35,7 +35,9 @@ namespace scfa::headless
       }
     }
 
-    /** The value at `fraction` of the sorted `values` (nearest rank). */
+    /**
+     * The value at `fraction` of the sorted `values` (nearest rank).
+     */
     [[nodiscard]] std::uint32_t Percentile(
       const std::vector<std::uint32_t>& sorted,
       const double fraction

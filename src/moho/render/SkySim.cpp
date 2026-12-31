@@ -181,12 +181,16 @@ namespace moho
     constexpr std::uint32_t kNoiseSize = 64U;
     constexpr std::uint32_t kHorizonBins = 32U;
 
-    /** The cloud layer, km over the ground. */
+    /**
+     * The cloud layer, km over the ground.
+     */
     constexpr float kCloudBottom = 1.5f;
     constexpr float kCloudTop = 3.2f;
     constexpr float kKilometresPerUnit = 0.02f;
 
-    /** The sun's angular radius at ren_SkySimSunSize 1, radians (about 1 degree, larger than the real 0.27). */
+    /**
+     * The sun's angular radius at ren_SkySimSunSize 1, radians (about 1 degree, larger than the real 0.27).
+     */
     constexpr float kSunRadius = 0.0175f;
   } // namespace
 

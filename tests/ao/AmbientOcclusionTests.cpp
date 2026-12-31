@@ -1058,7 +1058,9 @@ namespace
     gWidth = 192;
     gHeight = 128;
   }
-  /** The taps' depth comes from one gather; four separate reads of the same texels give the same picture. */
+  /**
+   * The taps' depth comes from one gather; four separate reads of the same texels give the same picture.
+   */
   void TestDepthTaps(
     Runner& runner
   )

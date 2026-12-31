@@ -31,7 +31,9 @@ namespace
   using Vector = std::array<float, 3>;
   using Triangle = std::array<Vector, 3>;
 
-  /** The traced ground: raw heights, one sample every `step` cells and at the far edge, as RayScene::AddTerrain. */
+  /**
+   * The traced ground: raw heights, one sample every `step` cells and at the far edge, as RayScene::AddTerrain.
+   */
   struct Ground
   {
     int cells = 0;
@@ -191,8 +193,10 @@ namespace
     return false;
   }
 
-  /** Boxes of up to a building's size, turned about every axis: over the first `within` units, each third over
-   * `spread`. */
+  /**
+   * Boxes of up to a building's size, turned about every axis: over the first `within` units, each third over
+   * `spread`.
+   */
   [[nodiscard]] std::vector<Piece> MakePieces(
     std::mt19937& random,
     const int count,
@@ -280,7 +284,9 @@ namespace
     roofs.FinishMeshes(narrowest);
   }
 
-  /** The buffer as the engine fills it. */
+  /**
+   * The buffer as the engine fills it.
+   */
   [[nodiscard]] std::vector<std::uint32_t> Elements(
     moho::RayRoofs& roofs
   )
@@ -356,7 +362,9 @@ void MissCS(uint3 id : SV_DispatchThreadID)
       return mShader != nullptr;
     }
 
-    /** For each ray: bit 0 it misses the ground's roofs, bit 1 the meshes', bits 2 and 3 the same with `closer` too. */
+    /**
+     * For each ray: bit 0 it misses the ground's roofs, bit 1 the meshes', bits 2 and 3 the same with `closer` too.
+     */
     [[nodiscard]] std::vector<std::uint32_t> Misses(
       const std::vector<Ray>& rays,
       const std::vector<std::uint32_t>& elements,
@@ -443,7 +451,9 @@ void MissCS(uint3 id : SV_DispatchThreadID)
     ComPtr<ID3D11ComputeShader> mShader;
   };
 
-  /** Rays as the kernels send them, from a little above the ground upwards, and every fifth one anywhere at all. */
+  /**
+   * Rays as the kernels send them, from a little above the ground upwards, and every fifth one anywhere at all.
+   */
   [[nodiscard]] std::vector<Ray> MakeRays(
     std::mt19937& random,
     const Ground& ground,

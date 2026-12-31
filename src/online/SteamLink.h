@@ -30,10 +30,14 @@
 
 namespace scfa::online
 {
-  /** Supreme Commander: Forged Alliance on Steam (its steam_appid.txt). */
+  /**
+   * Supreme Commander: Forged Alliance on Steam (its steam_appid.txt).
+   */
   inline constexpr std::uint32_t kForgedAllianceSteamAppId = 9420;
 
-  /** What the running Steam client gives games, for this process's word size. */
+  /**
+   * What the running Steam client gives games, for this process's word size.
+   */
   struct SteamClientFiles
   {
     std::string clientLibrary;  ///< steamclient64.dll / steamclient.dll / steamclient.so / steamclient.dylib
@@ -87,13 +91,19 @@ namespace scfa::online
      */
     bool LoadOverlay(const SteamClientFiles& files);
 
-    /** A pipe to Steam and its signed-in user, then the account's licence for the game; Connected, or why not. */
+    /**
+     * A pipe to Steam and its signed-in user, then the account's licence for the game; Connected, or why not.
+     */
     State Connect(const SteamClientFiles& files);
 
-    /** Takes what Steam sent (each frame or so): the overlay opening and closing, Steam closing (then Lost). */
+    /**
+     * Takes what Steam sent (each frame or so): the overlay opening and closing, Steam closing (then Lost).
+     */
     void Poll();
 
-    /** Gives the pipe back, so Steam no longer shows the game. */
+    /**
+     * Gives the pipe back, so Steam no longer shows the game.
+     */
     void Disconnect();
 
     /**
@@ -102,17 +112,23 @@ namespace scfa::online
      */
     [[nodiscard]] void* Interface(const char* version);
 
-    /** Poll found that the player clicked Join on a friend's invite, or on a friend: whose (0: nobody's), its text. */
+    /**
+     * Poll found that the player clicked Join on a friend's invite, or on a friend: whose (0: nobody's), its text.
+     */
     void SetOnJoin(std::function<void(std::uint64_t person, std::string text)> onJoin);
 
-    /** Called just before the pipe and user are given back, when Steam closes or on Disconnect. */
+    /**
+     * Called just before the pipe and user are given back, when Steam closes or on Disconnect.
+     */
     void SetBeforeRelease(std::function<void()> beforeRelease);
 
     [[nodiscard]] State GetState() const
     {
       return state_;
     }
-    /** True once this Steam process refused kSteamPipeTries pipes: Connect no longer asks it, only a new one. */
+    /**
+     * True once this Steam process refused kSteamPipeTries pipes: Connect no longer asks it, only a new one.
+     */
     [[nodiscard]] bool GaveUpOn(
       const SteamClientFiles& files
     ) const
@@ -123,7 +139,9 @@ namespace scfa::online
     {
       return overlayLoaded_;
     }
-    /** Whether the player has the overlay open now (Steam's GameOverlayActivated). */
+    /**
+     * Whether the player has the overlay open now (Steam's GameOverlayActivated).
+     */
     [[nodiscard]] bool OverlayOpen() const
     {
       return overlayOpen_;
@@ -152,6 +170,8 @@ namespace scfa::online
     std::int32_t user_ = 0;
   };
 
-  /** A state's name for the log: "off", "no Steam", ... */
+  /**
+   * A state's name for the log: "off", "no Steam", ...
+   */
   [[nodiscard]] const char* SteamStateName(SteamLink::State state);
 } // namespace scfa::online

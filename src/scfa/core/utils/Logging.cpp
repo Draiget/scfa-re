@@ -1160,8 +1160,10 @@ fa::string scfa::g_LogScopePadding{};
 namespace
 {
 
-  /// Rebuilds `scfa::g_LogScopePadding` to `width` space characters, using the
-  /// owning-copy lane so the embedded SSO limit of `fa::string` is not a cap.
+  /**
+   * Rebuilds `scfa::g_LogScopePadding` to `width` space characters, using the
+   * owning-copy lane so the embedded SSO limit of `fa::string` is not a cap.
+   */
   void RefreshLogScopePadding(
     const unsigned int width
   )

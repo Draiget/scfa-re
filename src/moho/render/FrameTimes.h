@@ -26,7 +26,9 @@ namespace moho::benchmark
     double worldShare = 1.0; ///< the share of each side the world was drawn at, on average
   };
 
-  /** The frames of one scene. */
+  /**
+   * The frames of one scene.
+   */
   class FrameTimes
   {
   public:

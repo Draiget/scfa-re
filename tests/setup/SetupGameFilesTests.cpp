@@ -52,7 +52,9 @@ namespace
     return {};
   }
 
-  /** FAF's sign-in, API and content server, as far as setup uses them. */
+  /**
+   * FAF's sign-in, API and content server, as far as setup uses them.
+   */
   class FakeFaf
   {
   public:
@@ -220,7 +222,9 @@ namespace
       Write(TokenFile(), *sealed);
     }
 
-    /** A system whose FAF data folder and Forged Alliance folder are the test's own. */
+    /**
+     * A system whose FAF data folder and Forged Alliance folder are the test's own.
+     */
     [[nodiscard]] System GameSystem()
     {
       System s;

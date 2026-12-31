@@ -16,7 +16,9 @@ namespace
 
   constexpr char kMods[] = "faf,fafbeta,fafdevelop";
 
-  /** FAF's data folder as the client leaves it before a start, and an engine folder. */
+  /**
+   * FAF's data folder as the client leaves it before a start, and an engine folder.
+   */
   class FafWrapTest : public ::testing::Test
   {
   protected:
@@ -29,7 +31,9 @@ namespace
       Ready("faf", "3841");
     }
 
-    /** The client got `mod` ready on this game version. */
+    /**
+     * The client got `mod` ready on this game version.
+     */
     void Ready(
       const std::string& mod,
       const std::string& version

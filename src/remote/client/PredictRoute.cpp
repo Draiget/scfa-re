@@ -28,7 +28,9 @@ namespace scfa::remote::client
         static_cast<std::uint32_t>(cell.z);
     }
 
-    /** To the nearest cell, ties to even, as the sim's footprints round (RUnitBlueprint::GetFootprintRect). */
+    /**
+     * To the nearest cell, ties to even, as the sim's footprints round (RUnitBlueprint::GetFootprintRect).
+     */
     [[nodiscard]] std::int32_t Round(
       const float value
     ) noexcept
@@ -36,7 +38,9 @@ namespace scfa::remote::client
       return static_cast<std::int16_t>(std::lrintf(value));
     }
 
-    /** The origin cell of a footprint centred at a world point, as the sim places one. */
+    /**
+     * The origin cell of a footprint centred at a world point, as the sim places one.
+     */
     [[nodiscard]] SCell OriginAt(
       const float x,
       const float z,

@@ -146,7 +146,9 @@ namespace
     return true;
   }
 
-  /** `out[i] = dot(matrix.r[i], columnVector)` - applies `matrix` on the left to `columnVector` treated as a column. */
+  /**
+   * `out[i] = dot(matrix.r[i], columnVector)` - applies `matrix` on the left to `columnVector` treated as a column.
+   */
   [[nodiscard]] moho::Vector4f DotMatrixRows(
     const moho::VMatrix4& matrix,
     const moho::Vector4f& columnVector
@@ -447,7 +449,9 @@ namespace moho
     viewport.r[1] *= lodScale;
   }
 
-  /** float Updates LOD scale and rebuilds viewport rows used for distance/LOD conversions. */
+  /**
+   * float Updates LOD scale and rebuilds viewport rows used for distance/LOD conversions.
+   */
   void GeomCamera3::SetLODScale(
     const float value
   )

@@ -25,7 +25,9 @@ namespace
   using scfa::update::FaUnpackHooks;
   using scfa::update::UnpackFa;
 
-  /** One entry of a stand-in archive. */
+  /**
+   * One entry of a stand-in archive.
+   */
   struct Stored
   {
     std::string path;
@@ -35,7 +37,9 @@ namespace
     bool encrypted = false;
   };
 
-  /** An archive that gives its files' data a few bytes at a time, and fails where a test says. */
+  /**
+   * An archive that gives its files' data a few bytes at a time, and fails where a test says.
+   */
   class FakeArchive final : public ArchiveEntries
   {
   public:
@@ -94,7 +98,9 @@ namespace
     std::size_t mOffset = 0;
   };
 
-  /** The caller's side of an unpacking: room to spare unless a test sets it, and a stop when a test asks. */
+  /**
+   * The caller's side of an unpacking: room to spare unless a test sets it, and a stop when a test asks.
+   */
   struct Caller
   {
     std::uint64_t room = std::uint64_t{1} << 40;
@@ -119,7 +125,9 @@ namespace
     }
   };
 
-  /** Forged Alliance's folders as an archive of the game's folder holds them, each path after `prefix`. */
+  /**
+   * Forged Alliance's folders as an archive of the game's folder holds them, each path after `prefix`.
+   */
   [[nodiscard]] std::vector<Stored> FaFiles(
     const std::string& prefix
   )
@@ -136,7 +144,9 @@ namespace
     };
   }
 
-  /** What an import of FaFiles(any prefix) leaves in the folder it names. */
+  /**
+   * What an import of FaFiles(any prefix) leaves in the folder it names.
+   */
   [[nodiscard]] std::map<std::string, std::string> FaFolders()
   {
     return {

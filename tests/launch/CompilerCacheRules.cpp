@@ -380,7 +380,9 @@ namespace
     ExpectEveryWordCounts(kNeeds);
   }
 
-  /** Each setting has one value: ccache takes the last one, so a second one would undo the first. */
+  /**
+   * Each setting has one value: ccache takes the last one, so a second one would undo the first.
+   */
   Breaches SettingsThatUndoAnother(
     const Texts& texts
   )
@@ -451,7 +453,9 @@ namespace
     plant("sloppiness=time_macros", "\"sloppiness=time_macros,locale\"", "locale");
   }
 
-  /** Every script that runs in a compile is one of the files that ccache compares. */
+  /**
+   * Every script that runs in a compile is one of the files that ccache compares.
+   */
   Breaches ScriptsThatDoNotCount(
     const Texts& texts
   )
@@ -576,7 +580,9 @@ namespace
     ExpectEachIsFound({kNevers[4]}, "cmake/settings/tools.cmake");
   }
 
-  /** The cache is on before the first target: a target takes the launchers that are there when it is made. */
+  /**
+   * The cache is on before the first target: a target takes the launchers that are there when it is made.
+   */
   Breaches TargetsBeforeTheCache(
     const Texts& texts
   )
@@ -623,7 +629,9 @@ namespace
 
   // ---- Which builds use it ----
 
-  /** On in every preset of the launch commands, off in every other: those make the builds that others get. */
+  /**
+   * On in every preset of the launch commands, off in every other: those make the builds that others get.
+   */
   Breaches PresetsWithTheWrongCache(
     const Texts& texts
   )
@@ -685,7 +693,9 @@ namespace
     plant(record, "\"SCFA_COMPILER_CACHE\": \"ON\", " + record, "has the compiler cache on");
   }
 
-  /** No workflow, and no script that makes a release, uses the cache or a preset that has it. */
+  /**
+   * No workflow, and no script that makes a release, uses the cache or a preset that has it.
+   */
   Breaches ReleasesFromTheCache(
     const Texts& texts
   )
@@ -748,7 +758,9 @@ namespace
     }
   }
 
-  /** Off unless a preset asks for it. */
+  /**
+   * Off unless a preset asks for it.
+   */
   Breaches DefaultOfTheCache(
     const Texts& texts
   )
@@ -787,7 +799,9 @@ namespace
 
   // ---- The sources ----
 
-  /** A definition that holds a folder of the checkout makes another object of every source that gets it. */
+  /**
+   * A definition that holds a folder of the checkout makes another object of every source that gets it.
+   */
   Breaches DefinitionsWithAFolder(
     const Texts& texts
   )
@@ -885,7 +899,9 @@ namespace
          "(docs/reference/SWITCHES.md, \"A file that is saved during a compile\").";
   }
 
-  /** The command that compiles <source> in this build, from the compiler on, without the object and the source last. */
+  /**
+   * The command that compiles <source> in this build, from the compiler on, without the object and the source last.
+   */
   std::string CompileCommand(
     const std::string& source
   )

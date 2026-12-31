@@ -51,7 +51,9 @@ namespace moho
   // 1: a worker lays that map's meshes out while the frame goes on, until the first kernel asks for the map.
   extern int ren_RayRoofsAhead;
 
-  /** The height field the ray scene traces now: null when the terrain isn't drawn (ren_Terrain or its surface off). */
+  /**
+   * The height field the ray scene traces now: null when the terrain isn't drawn (ren_Terrain or its surface off).
+   */
   [[nodiscard]] const CHeightField* RaySceneHeightField();
 
   class RayScene
@@ -59,7 +61,9 @@ namespace moho
   public:
     static RayScene& Instance();
 
-    /** The device traces rays and a feature that reads the scene is on. */
+    /**
+     * The device traces rays and a feature that reads the scene is on.
+     */
     [[nodiscard]] bool Active() const;
 
     /**
@@ -75,10 +79,14 @@ namespace moho
      */
     void WaitForViewBatch();
 
-    /** Builds the scene WaitForViewBatch asked for from the view's batch; does nothing in a frame that didn't ask. */
+    /**
+     * Builds the scene WaitForViewBatch asked for from the view's batch; does nothing in a frame that didn't ask.
+     */
     void SubmitFromViewBatch(MeshRenderer& meshRenderer, const MeshBatchBucketTree& meshes);
 
-    /** Tells the readers there is no scene this frame. */
+    /**
+     * Tells the readers there is no scene this frame.
+     */
     static void PublishOff();
 
     /**
@@ -86,10 +94,14 @@ namespace moho
      * first call of a frame waits for the map and writes it to the buffer.
      */
     [[nodiscard]] scfa::gal::GpuBuffer* RoofBuffer();
-    /** Which rays a kernel leaves out by that buffer, as bits of RayKernelCut. */
+    /**
+     * Which rays a kernel leaves out by that buffer, as bits of RayKernelCut.
+     */
     [[nodiscard]] static std::uint32_t RoofCuts() noexcept;
 
-    /** The map itself, once RoofBuffer has answered. */
+    /**
+     * The map itself, once RoofBuffer has answered.
+     */
     [[nodiscard]] const RayRoofs& Roofs() const noexcept
     {
       return mRoofs;
@@ -111,19 +123,31 @@ namespace moho
     };
 
     void AddMeshes(MeshRenderer& meshRenderer, const MeshBatchBucketTree& meshes);
-    /** Frees the pieces of meshes whose resource is gone. */
+    /**
+     * Frees the pieces of meshes whose resource is gone.
+     */
     void SweepMeshes();
     void AddTerrain(const CHeightField& field);
-    /** Has the submitted meshes laid out in the map of heights: by a worker (ren_RayRoofsAhead), or at once. */
+    /**
+     * Has the submitted meshes laid out in the map of heights: by a worker (ren_RayRoofsAhead), or at once.
+     */
     void StartRoofs();
-    /** Waits for that and writes the map to the buffer the kernels read. */
+    /**
+     * Waits for that and writes the map to the buffer the kernels read.
+     */
     void FinishRoofs();
-    /** Waits for that and drops it. */
+    /**
+     * Waits for that and drops it.
+     */
     void DropRoofs() noexcept;
-    /** The work itself, on the scene at `scene`: reads its instances and their bounds, writes the map's meshes. */
+    /**
+     * The work itself, on the scene at `scene`: reads its instances and their bounds, writes the map's meshes.
+     */
     static void LayOutRoofs(void* scene);
     [[nodiscard]] bool UploadRoofs();
-    /** `alpha`: the pieces carry texture coordinates (an alpha-tested material). */
+    /**
+     * `alpha`: the pieces carry texture coordinates (an alpha-tested material).
+     */
     [[nodiscard]] MeshPieces* PiecesFor(const std::shared_ptr<RScmResource>& resource, bool skinned, bool alpha);
 
     scfa::gal::Device* mDevice = nullptr;

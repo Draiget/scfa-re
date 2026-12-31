@@ -20,10 +20,13 @@ struct SDL_MouseButtonEvent;
 
 namespace platform::window::test
 {
-  /** A console step reports dispatch and explicit errors. A void command cannot certify its effect. */
+  /**
+   * A console step reports dispatch and explicit errors. A void command cannot certify its effect.
+   */
   using CommandRunner = bool (*)(const char* utf8Command);
 
-  /** A tool can prepare storage before SDL changes state, identify the admitted press on
+  /**
+   * A tool can prepare storage before SDL changes state, identify the admitted press on
    * dispatch and cancel a delivered press if SDL rejects every attempt at releasing it.
    */
   enum class ToolPress
@@ -35,7 +38,9 @@ namespace platform::window::test
   using ToolPressHook = void (*)(ToolPress change, const SDL_MouseButtonEvent& press);
   void SetToolPressHook(ToolPressHook hook);
 
-  /** The window owner supplies the actual targets. A viewport without its own window shares the primary one. */
+  /**
+   * The window owner supplies the actual targets. A viewport without its own window shares the primary one.
+   */
   struct ScriptWindows
   {
     Handle main = nullptr;
@@ -49,25 +54,36 @@ namespace platform::window::test
    */
   [[nodiscard]] bool Start(const char* utf8Path, CommandRunner runCommand, ScriptWindows windows);
 
-  /** @brief Read a complete script on the main thread. Neither the stream nor the window pointers are retained. */
+  /**
+   * @brief Read a complete script on the main thread. Neither the stream nor the window pointers are retained.
+   */
   [[nodiscard]] bool
   Start(std::istream& source, const char* sourceName, CommandRunner runCommand, ScriptWindows windows);
   [[nodiscard]] bool IsActive();
 
-  /** Fail any unfinished run and close the private clipboard before the application destroys its windows.
-   *  Only clip or clipsave starts that clipboard. It also covers manual in-game copies until shutdown
-   *  because a tool window can process scripted actions after the last step.
+  /**
+   * Fail any unfinished run and close the private clipboard before the application destroys its windows.
+   * Only clip or clipsave starts that clipboard. It also covers manual in-game copies until shutdown
+   * because a tool window can process scripted actions after the last step.
    */
   void Stop();
 
-  /** Run due steps after the event pump, once per frame on the main thread. */
+  /**
+   * Run due steps after the event pump, once per frame on the main thread.
+   */
   void Tick();
-  /** Monotonic milliseconds, callable on any logging thread while its marker is pending. */
+  /**
+   * Monotonic milliseconds, callable on any logging thread while its marker is pending.
+   */
   using ScriptClock = std::uint64_t (*)() noexcept;
-  /** @param readTime A non-null test clock shared by deadline creation and marker observation. */
+  /**
+   * @param readTime A non-null test clock shared by deadline creation and marker observation.
+   */
   void Tick(ScriptClock readTime);
 
-  /** Dispatch scripted debugger input without counting a paused loop iteration as a game frame. */
+  /**
+   * Dispatch scripted debugger input without counting a paused loop iteration as a game frame.
+   */
   void TickWhilePaused();
 
   // While a running script has moved the mouse: the script's cursor in desktop pixels, for the

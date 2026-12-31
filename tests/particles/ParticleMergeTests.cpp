@@ -22,7 +22,9 @@ namespace
 {
   using namespace moho::particlemerge;
 
-  /** Stand-ins for textures: only their addresses count. */
+  /**
+   * Stand-ins for textures: only their addresses count.
+   */
   char gTextures[256];
 
   [[nodiscard]] Candidate Bucket(
@@ -64,7 +66,9 @@ namespace
 
   using RangeList = std::vector<std::pair<std::uint32_t, std::uint32_t>>;
 
-  /** What the vertex shader finds for one instance: the run, as its search goes. */
+  /**
+   * What the vertex shader finds for one instance: the run, as its search goes.
+   */
   [[nodiscard]] std::uint32_t RunOf(
     const Group& group,
     const std::uint32_t instance
@@ -79,7 +83,9 @@ namespace
     return run;
   }
 
-  /** Every particle of the group is drawn with its own bucket's textures and flags, in the buckets' order. */
+  /**
+   * Every particle of the group is drawn with its own bucket's textures and flags, in the buckets' order.
+   */
   void ExpectLookups(
     const std::vector<Candidate>& candidates,
     const Group& group

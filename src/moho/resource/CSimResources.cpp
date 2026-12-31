@@ -199,7 +199,9 @@ namespace
     return typeIndex.usable ? &typeIndex : nullptr;
   }
 
-  /// Calls `test(rect)` for each indexed deposit whose x0 lies in [lo, hi]; true at the first pass.
+  /**
+   * Calls `test(rect)` for each indexed deposit whose x0 lies in [lo, hi]; true at the first pass.
+   */
   template <typename Test>
   [[nodiscard]] bool AnyIndexedDepositInX0Range(
     const DepositTypeIndex& typeIndex,

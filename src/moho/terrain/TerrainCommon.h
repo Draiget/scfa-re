@@ -110,7 +110,9 @@ namespace moho
      */
     virtual void DrawTerrainDepth(const GeomCamera3& camera) = 0;
 
-    /** Primary vtable slot 7. Draws the terrain with a technique chosen by the caller rather than a literal. */
+    /**
+     * Primary vtable slot 7. Draws the terrain with a technique chosen by the caller rather than a literal.
+     */
     virtual void CondDrawTerrainTechnique(const STerrainTechniqueDrawParams& params) = 0;
 
     /**

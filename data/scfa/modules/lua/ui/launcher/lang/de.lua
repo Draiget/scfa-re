@@ -3100,4 +3100,6 @@ Strings = {
     ['%s is on the way back.'] = '%s ist auf dem Weg zurück.',
     ['%s didn\'t come back in time.'] = '%s ist nicht rechtzeitig zurückgekommen.',
     ['The match goes on without them.'] = 'Die Partie geht ohne diesen Spieler weiter.',
+    ['%s: sign in to FAF so its game files can be downloaded.'] = '%s: bei FAF anmelden, damit die Spieldateien heruntergeladen werden können.',
+    ['Downloads %s, then restarts to create it.'] = 'Lädt %s herunter und startet zum Erstellen neu.',
 }

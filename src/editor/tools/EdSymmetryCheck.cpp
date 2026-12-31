@@ -214,7 +214,9 @@ namespace scfa::editor
 
   namespace
   {
-    /** What one mode about one centre showed. */
+    /**
+     * What one mode about one centre showed.
+     */
     struct Evidence
     {
       int startTested = 0;

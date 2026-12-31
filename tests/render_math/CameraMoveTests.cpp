@@ -34,13 +34,17 @@ namespace
     moho::CameraImpl mCamera{"WorldCamera", mMap, &mState};
     const moho::math::Vector3f mPlace{32.0f, 0.0f, 32.0f};
 
-    /** How far the move that has begun turns the camera, in radians. */
+    /**
+     * How far the move that has begun turns the camera, in radians.
+     */
     [[nodiscard]] float Turn() const
     {
       return mCamera.mHeadingZoom - mCamera.mTimedMoveHeading;
     }
 
-    /** Where the camera looks at a move's last frame. */
+    /**
+     * Where the camera looks at a move's last frame.
+     */
     void Arrive()
     {
       mCamera.mHeading = mCamera.mHeadingZoom;

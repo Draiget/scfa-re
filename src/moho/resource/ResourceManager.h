@@ -186,7 +186,9 @@ namespace moho
      */
     void PrefetchThread();
 
-    /** Added in our engine implementation: the worker of `PrefetchResourceSoon`. */
+    /**
+     * Added in our engine implementation: the worker of `PrefetchResourceSoon`.
+     */
     void PrefetchSoonThread();
 
     /**

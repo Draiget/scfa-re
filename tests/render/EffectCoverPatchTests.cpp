@@ -44,7 +44,9 @@ namespace
     return depth;
   }
 
-  /** The text of one technique, from its name to the next one. */
+  /**
+   * The text of one technique, from its name to the next one.
+   */
   std::string Technique(
     const std::string& text,
     const std::string& name

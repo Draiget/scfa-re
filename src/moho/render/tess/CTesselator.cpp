@@ -98,14 +98,18 @@ namespace moho
     constexpr std::size_t kRectLookupMask = 0x1FFu;
     constexpr std::size_t kRectLimit = 65000u;
 
-    /// ren_TerrainNearDetail holds up to the first view width (times the LOD scale, as mesh LOD cutoffs are measured),
-    /// ren_TerrainFarDetail from the second.
+    /**
+     * ren_TerrainNearDetail holds up to the first view width (times the LOD scale, as mesh LOD cutoffs are measured),
+     * ren_TerrainFarDetail from the second.
+     */
     constexpr float kTerrainDetailNear = 100.0f;
     constexpr float kTerrainDetailFar = 400.0f;
     constexpr float kTerrainDetailMin = 0.1f;
     constexpr float kTerrainDetailMax = 8.0f;
 
-    /// Added in our engine implementation (ren_GeometryDebug): one cell of the mesh, for the debug view's ground tint.
+    /**
+     * Added in our engine implementation (ren_GeometryDebug): one cell of the mesh, for the debug view's ground tint.
+     */
     void NoteDebugGroundCell(
       const CHeightField& field,
       const std::int32_t cellX,
@@ -142,8 +146,10 @@ namespace moho
       return detail < kTerrainDetailMin ? kTerrainDetailMin : 1.0f;
     }
 
-    /// Added in our engine implementation (water bodies): the map the last `Rebuild`
-    /// tessellated, for its bodies.
+    /**
+     * Added in our engine implementation (water bodies): the map the last `Rebuild`
+     * tessellated, for its bodies.
+     */
     const STIMap* sTesselatorMap = nullptr;
 
     // Added in our engine implementation (shore tessellation vertex budget): active shore-refinement parameters held
@@ -472,7 +478,9 @@ namespace moho
     // pass never itself pushes the cache to the hard limit mid-tile.
     constexpr std::uint32_t kSkirtRectCountLimit = 0xFDE8u;
 
-    /** Builds one "skirt" rect per index in `sourceIndices`: same (x, z) as the sampled rect-cache entry. */
+    /**
+     * Builds one "skirt" rect per index in `sourceIndices`: same (x, z) as the sampled rect-cache entry.
+     */
     void AppendSkirtSampleRects(
       CTesselator& tesselator,
       const scfa::core::FastVectorN<std::uint16_t, 25>& sourceIndices,
@@ -1562,7 +1570,9 @@ namespace moho
     }
   }
 
-  /** Rejected cells return -1 immediately. */
+  /**
+   * Rejected cells return -1 immediately.
+   */
   std::int32_t CTesselator::TesselateTile(
     const std::int32_t x,
     const std::int32_t z,

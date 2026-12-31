@@ -30,7 +30,9 @@ namespace scfa::gal
   public:
     [[nodiscard]] static RenderScalePass& Instance();
 
-    /** ren_RenderScaleFast's program, made once for the device: false when it can't be made (the usual passes stay). */
+    /**
+     * ren_RenderScaleFast's program, made once for the device: false when it can't be made (the usual passes stay).
+     */
     bool PrepareFastScale(Device& device);
 
     /**
@@ -73,10 +75,14 @@ namespace scfa::gal
       const ColourGradeValues& grade = {}
     );
 
-    /** Frees the targets and programs (a device reset or exit, or the scale turned off). */
+    /**
+     * Frees the targets and programs (a device reset or exit, or the scale turned off).
+     */
     void Release();
 
-    /** Frees only the targets of head `head` (its scale turned off; the programs stay compiled). */
+    /**
+     * Frees only the targets of head `head` (its scale turned off; the programs stay compiled).
+     */
     void ReleaseTargets(std::uint32_t head);
 
     [[nodiscard]] std::uint32_t ResolvesDrawn() const noexcept
@@ -85,7 +91,9 @@ namespace scfa::gal
     }
 
   private:
-    /** One head's targets; the two are drawn in turn. */
+    /**
+     * One head's targets; the two are drawn in turn.
+     */
     struct HeadTargets
     {
       std::shared_ptr<RenderTarget> color;
@@ -104,7 +112,9 @@ namespace scfa::gal
     [[nodiscard]] static std::shared_ptr<GpuProgram>
     MakeProgram(Device& device, const char* name, const char* pixelEntry);
     bool EnsureProgram(Device& device);
-    /** The program for a world larger than its view, made for the first one: a smaller world never needs it. */
+    /**
+     * The program for a world larger than its view, made for the first one: a smaller world never needs it.
+     */
     bool EnsureShrink(Device& device);
 
     Device* mDevice = nullptr;

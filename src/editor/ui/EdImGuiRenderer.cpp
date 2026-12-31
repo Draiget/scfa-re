@@ -104,13 +104,17 @@ float4 ImGuiPS(ImGuiPixel input) : SV_Target
     static_assert(sizeof(ImDrawVert) == 20U, "the shader's ImGuiVertex is 20 bytes");
     static_assert(sizeof(ImDrawIdx) == 4U, "the shader reads 32-bit indices (cmake/deps/imgui)");
 
-    /** One texture ImGui asked for, kept in `ImTextureData::BackendUserData`. */
+    /**
+     * One texture ImGui asked for, kept in `ImTextureData::BackendUserData`.
+     */
     struct TextureEntry
     {
       std::shared_ptr<scfa::gal::Texture> texture;
     };
 
-    /** Copies ImGui's RGBA pixels into the BGRA texture, the whole level. */
+    /**
+     * Copies ImGui's RGBA pixels into the BGRA texture, the whole level.
+     */
     void Upload(
       scfa::gal::Texture& texture,
       ImTextureData& source
@@ -130,7 +134,9 @@ float4 ImGuiPS(ImGuiPixel input) : SV_Target
       }
       (void)texture.Unlock(0);
     }
-    /** The editor's own images (CreateImage), by their ImTextureID. */
+    /**
+     * The editor's own images (CreateImage), by their ImTextureID.
+     */
     std::unordered_map<std::uint64_t, std::shared_ptr<scfa::gal::Texture>>& OwnImages()
     {
       static std::unordered_map<std::uint64_t, std::shared_ptr<scfa::gal::Texture>> images;

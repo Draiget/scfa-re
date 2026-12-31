@@ -55,7 +55,9 @@ namespace
       return SDL_PushEvent(&event);
     }
 
-    /// Empties the queue as the game's loop does. Returns what the handler got.
+    /**
+     * Empties the queue as the game's loop does. Returns what the handler got.
+     */
     static std::string Run()
     {
       gSeen.clear();

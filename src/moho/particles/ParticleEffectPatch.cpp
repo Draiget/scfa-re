@@ -371,7 +371,9 @@ technique LRComposite
       return std::string::npos;
     }
 
-    /** Replaces the call `<key>( ... )` (first one in `text`) with `<key>( replacement )`; false when there is none. */
+    /**
+     * Replaces the call `<key>( ... )` (first one in `text`) with `<key>( replacement )`; false when there is none.
+     */
     bool ReplaceCallArgument(
       std::string& text,
       const std::string_view key,
@@ -398,8 +400,10 @@ technique LRComposite
       Premod,
     };
 
-    /** A world-particle technique with an ADD, ALPHABLEND or PREMODALPHA blend and the plain WorldPS: `open`..`close`
-     * is its `{ ... }`. */
+    /**
+     * A world-particle technique with an ADD, ALPHABLEND or PREMODALPHA blend and the plain WorldPS: `open`..`close`
+     * is its `{ ... }`.
+     */
     struct Technique
     {
       std::string name;
@@ -464,7 +468,9 @@ technique LRComposite
       return found;
     }
 
-    /** Replaces the plain WorldPS() of a technique body with `shader` (a call, `Name()`). */
+    /**
+     * Replaces the plain WorldPS() of a technique body with `shader` (a call, `Name()`).
+     */
     void UseShader(
       std::string& body,
       const std::string_view shader
@@ -476,8 +482,10 @@ technique LRComposite
       }
     }
 
-    /** The `_LR` twins of every world-particle technique with an ADD, ALPHABLEND or PREMODALPHA blend (with the
-     * soft-particle shaders). */
+    /**
+     * The `_LR` twins of every world-particle technique with an ADD, ALPHABLEND or PREMODALPHA blend (with the
+     * soft-particle shaders).
+     */
     std::string BuildLowResolutionTechniques(
       const std::string& source,
       int& count
@@ -513,8 +521,10 @@ technique LRComposite
       return twins;
     }
 
-    /** The same techniques at full resolution get the soft-particle shader in place of WorldPS (fade 1 while
-     * SoftParams.x is 0). */
+    /**
+     * The same techniques at full resolution get the soft-particle shader in place of WorldPS (fade 1 while
+     * SoftParams.x is 0).
+     */
     int SoftenTechniques(
       std::string& source
     )
@@ -537,7 +547,9 @@ technique LRComposite
       return softened;
     }
 
-    /** The types and semantics of the parameters of `shader`, without their names: `float2 :POSITION0;...`. */
+    /**
+     * The types and semantics of the parameters of `shader`, without their names: `float2 :POSITION0;...`.
+     */
     std::string ParameterKinds(
       const std::string_view source,
       const std::string_view shader
@@ -577,7 +589,9 @@ technique LRComposite
       return kinds;
     }
 
-    /** Where `body` compiles `shader`, as a whole word; npos when it doesn't. */
+    /**
+     * Where `body` compiles `shader`, as a whole word; npos when it doesn't.
+     */
     std::size_t FindShaderCall(
       const std::string_view body,
       const std::string_view shader

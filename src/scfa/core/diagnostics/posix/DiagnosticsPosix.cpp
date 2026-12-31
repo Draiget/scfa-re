@@ -60,10 +60,12 @@ namespace
 
   std::array<CrashSection, 8> gSections{};
   int gSectionCount = 0;
-  /// The report writer's state, as in CrashReport.cpp: idle, writing, or done for a fatal error (then a nested
-  /// fault and the faults after it write nothing). A failed assertion's report (scfa::TakeAssertFailureReport) goes
-  /// back to idle, as the game goes on. A fatal fault on another thread meanwhile waits for either, as it ends the
-  /// process.
+  /**
+   * The report writer's state, as in CrashReport.cpp: idle, writing, or done for a fatal error (then a nested
+   * fault and the faults after it write nothing). A failed assertion's report (scfa::TakeAssertFailureReport) goes
+   * back to idle, as the game goes on. A fatal fault on another thread meanwhile waits for either, as it ends the
+   * process.
+   */
   enum class ReportState : int
   {
     Idle,
@@ -79,7 +81,9 @@ namespace
   constinit scfa::diag::FirstUseText<kPathBytes> gProgramPath;
   constinit scfa::diag::FirstUseText<kPathBytes> gCommandLine;
 
-  /// The running program's path, empty when unknown.
+  /**
+   * The running program's path, empty when unknown.
+   */
   const char* ProgramPath()
   {
     return gProgramPath.Get([](char* const out, const std::size_t bytes) {
@@ -87,13 +91,17 @@ namespace
     });
   }
 
-  /// Where the program writes its reports, with a trailing '/'.
+  /**
+   * Where the program writes its reports, with a trailing '/'.
+   */
   std::string_view ReportFolder()
   {
     return scfa::diag::ReportFolderOf(ProgramPath());
   }
 
-  /// A text put together in a buffer of its own; what doesn't fit is left out.
+  /**
+   * A text put together in a buffer of its own; what doesn't fit is left out.
+   */
   template <std::size_t Bytes>
   struct FixedText
   {
@@ -110,8 +118,10 @@ namespace
     }
   };
 
-  /// Writes the process's arguments into `out` as one line, each quoted as GetCommandLine quotes it, so a path with a
-  /// space stays one word. Values of secret options (tokens, the launcher's nonce) are [redact]: players share reports.
+  /**
+   * Writes the process's arguments into `out` as one line, each quoted as GetCommandLine quotes it, so a path with a
+   * space stays one word. Values of secret options (tokens, the launcher's nonce) are [redact]: players share reports.
+   */
   void WriteCommandLine(
     char* const out,
     const std::size_t bytes
@@ -141,7 +151,9 @@ namespace
     std::snprintf(out, bytes, "%.*s", static_cast<int>(shown.length), shown.text);
   }
 
-  /// The command line as a report shows it, empty when unknown.
+  /**
+   * The command line as a report shows it, empty when unknown.
+   */
   const char* CommandLine()
   {
     return gCommandLine.Get(&WriteCommandLine);
@@ -190,8 +202,10 @@ namespace
     (void)::close(fd);
   }
 
-  /// The stream that reports are written through. Opening one takes memory, which a crash may have broken, so it is
-  /// opened at the start, onto nothing, and pointed at a report's file when there is one. Null when that failed.
+  /**
+   * The stream that reports are written through. Opening one takes memory, which a crash may have broken, so it is
+   * opened at the start, onto nothing, and pointed at a report's file when there is one. Null when that failed.
+   */
   std::atomic<std::FILE*> gReportStream{nullptr};
   char gReportStreamBuffer[4096];
 
@@ -207,7 +221,9 @@ namespace
     }
   }
 
-  /// What `stream` writes from now on goes to `path`, emptied first; false when that can't be opened.
+  /**
+   * What `stream` writes from now on goes to `path`, emptied first; false when that can't be opened.
+   */
   bool PointStreamAt(
     std::FILE* const stream,
     const char* const path
@@ -245,7 +261,9 @@ namespace
     (void)::close(source);
   }
 
-  /// A text file read line by line in a crash handler, where std::fopen may not be called.
+  /**
+   * A text file read line by line in a crash handler, where std::fopen may not be called.
+   */
   class LineReader
   {
   public:
@@ -265,7 +283,9 @@ namespace
     LineReader(const LineReader&) = delete;
     LineReader& operator=(const LineReader&) = delete;
 
-    /// As std::fgets: the next line with its line break, in pieces when it is longer than `line`.
+    /**
+     * As std::fgets: the next line with its line break, in pieces when it is longer than `line`.
+     */
     template <std::size_t Bytes>
     bool Next(
       char (&line)[Bytes]
@@ -315,15 +335,19 @@ namespace
   constexpr std::array kFatalSignals{SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT};
   using SignalHandler = void (*)(int, siginfo_t*, void*);
 
-  /// What took each of them before the engine: on Android the system's own handler, which writes its record of the
-  /// crash and lets Android know of one, elsewhere the default action or a memory checker.
+  /**
+   * What took each of them before the engine: on Android the system's own handler, which writes its record of the
+   * crash and lets Android know of one, elsewhere the default action or a memory checker.
+   */
   std::array<struct sigaction, kFatalSignals.size()> gEarlierActions{};
 
   void OnFatalSignal(int signalNumber, siginfo_t* info, void* context);
   void OnEarlyFatalSignal(int signalNumber, siginfo_t* info, void* context);
 
-  /// SA_NODEFER: a fault in the handler itself comes to the handler too. The kernel would end the process at once for
-  /// one that is blocked.
+  /**
+   * SA_NODEFER: a fault in the handler itself comes to the handler too. The kernel would end the process at once for
+   * one that is blocked.
+   */
   void TakeFatalSignals(
     const SignalHandler handler,
     const int flags
@@ -344,9 +368,11 @@ namespace
     }
   }
 
-  /// Gives the signal to what took it before the engine, once the handler that calls this has returned: to the code it
-  /// interrupted, so that the stack is the crash's own. A fault happens again by itself there, with its address; what
-  /// was sent (abort's) is sent again.
+  /**
+   * Gives the signal to what took it before the engine, once the handler that calls this has returned: to the code it
+   * interrupted, so that the stack is the crash's own. A fault happens again by itself there, with its address; what
+   * was sent (abort's) is sent again.
+   */
   void PassOn(
     const int signalNumber,
     const siginfo_t* const info
@@ -400,8 +426,10 @@ namespace
     PassOn(signalNumber, info);
   }
 
-  /// Until InstallCrtDiagnosticHooks runs (static initialisation, early startup): the signal
-  /// and the raw stack on stderr, async-signal-safe.
+  /**
+   * Until InstallCrtDiagnosticHooks runs (static initialisation, early startup): the signal
+   * and the raw stack on stderr, async-signal-safe.
+   */
   void OnEarlyFatalSignal(
     const int signalNumber,
     siginfo_t* const info,
@@ -572,8 +600,10 @@ namespace scfa::diag
 
   namespace
   {
-    /// `<exe dir>/scfa_crash_YYYYMMDD_HHMMSS.txt`, `_assert.txt` for a failed assertion's report (the game goes on
-    /// after one, so the crash after it keeps it), and the dump beside it with the same stem.
+    /**
+     * `<exe dir>/scfa_crash_YYYYMMDD_HHMMSS.txt`, `_assert.txt` for a failed assertion's report (the game goes on
+     * after one, so the crash after it keeps it), and the dump beside it with the same stem.
+     */
     void WriteReportNames(
       ReportNames<kPathBytes>::Names& names,
       const bool assertion

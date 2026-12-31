@@ -19,7 +19,9 @@
 
 namespace scfa::headless
 {
-  /** What the lobby asks: each player's curve text ("" without one), the game, and the form to answer from. */
+  /**
+   * What the lobby asks: each player's curve text ("" without one), the game, and the form to answer from.
+   */
   struct SSimSpeedQuestion
   {
     std::vector<std::string> curves;
@@ -35,12 +37,16 @@ namespace scfa::headless
     std::string refused;     // why no thread works on that now: it has to be asked for again; else empty
   };
 
-  /** How a prediction is made, on the worker's thread. `curves` holds null for a player without one. */
+  /**
+   * How a prediction is made, on the worker's thread. `curves` holds null for a player without one.
+   */
   struct SSimSpeedMakers
   {
     using Curves = std::vector<const SProbeCurve*>;
     std::function<SSimSpeedGamePrediction(const SSimSpeedQuestion& question, const Curves& curves)> predict;
-    /** The same without estimates, from a prediction with some; nothing when `stop` says true. */
+    /**
+     * The same without estimates, from a prediction with some; nothing when `stop` says true.
+     */
     std::function<std::optional<SSimSpeedGamePrediction>(
       const SSimSpeedQuestion& question,
       const Curves& curves,
@@ -49,11 +55,15 @@ namespace scfa::headless
     )>
       finish;
     std::function<void(const std::string& what)> warn;
-    /** Runs before each start of the thread, and throws std::system_error to refuse it (a test); may be empty. */
+    /**
+     * Runs before each start of the thread, and throws std::system_error to refuse it (a test); may be empty.
+     */
     std::function<void()> beforeStart;
   };
 
-  /** Only the newest question waits to be answered. An answer with estimates is finished while no other one waits. */
+  /**
+   * Only the newest question waits to be answered. An answer with estimates is finished while no other one waits.
+   */
   class SimSpeedWorker
   {
   public:
@@ -62,14 +72,21 @@ namespace scfa::headless
     SimSpeedWorker(const SimSpeedWorker&) = delete;
     SimSpeedWorker& operator=(const SimSpeedWorker&) = delete;
 
-    /** The answer when it is there; else nothing, and it is made. Answers are kept, as the lobby asks at each refresh.
+    /**
+     * The answer when it is there; else nothing, and it is made. Answers are kept, as the lobby asks at each refresh.
      */
     [[nodiscard]] std::optional<SSimSpeedAnswer> Ask(const SSimSpeedQuestion& question);
-    /** Whether a question has no answer yet. */
+    /**
+     * Whether a question has no answer yet.
+     */
     [[nodiscard]] bool Answering() const;
-    /** Whether anything is being worked out, exact figures included. */
+    /**
+     * Whether anything is being worked out, exact figures included.
+     */
     [[nodiscard]] bool Working() const;
-    /** Ends the thread; no question is answered after it. */
+    /**
+     * Ends the thread; no question is answered after it.
+     */
     void Stop();
 
   private:

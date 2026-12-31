@@ -28,7 +28,9 @@ namespace scfa::gal::d3d12
   class FramePacingLog
   {
   public:
-    /** Taken up at the start of a frame: true when the frame is to be noted. Makes the queries the first time. */
+    /**
+     * Taken up at the start of a frame: true when the frame is to be noted. Makes the queries the first time.
+     */
     bool Enable(ID3D12Device* device, ID3D12CommandQueue* queue, float limitMs);
     [[nodiscard]] bool Enabled() const noexcept
     {
@@ -36,14 +38,20 @@ namespace scfa::gal::d3d12
     }
     void Release() noexcept;
 
-    /** The first command of a frame's list, and the last. */
+    /**
+     * The first command of a frame's list, and the last.
+     */
     void BeginCard(CommandRecorder& list);
     void EndCard(CommandRecorder& list);
     void NoteSubmitted() noexcept;
     void NotePresentBegin() noexcept;
-    /** The log and panel both use the same reading after the present. */
+    /**
+     * The log and panel both use the same reading after the present.
+     */
     DisplayFrameSample NotePresentEnd(const dxgi::SwapChain* swapChain, bool vsync, bool panelOpen);
-    /** Around the wait for the next frame slot; `serial` is the frame's own, `waitedFor` the one its slot waits for. */
+    /**
+     * Around the wait for the next frame slot; `serial` is the frame's own, `waitedFor` the one its slot waits for.
+     */
     void NoteWaitBegin(std::uint64_t serial, std::uint64_t waitedFor, std::uint64_t completed) noexcept;
     void NoteWaitEnd(std::uint64_t completed);
 

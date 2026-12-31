@@ -59,7 +59,9 @@ namespace
     return corners.size() > 2U;
   }
 
-  /** The hull is convex, turns one way, lies in the square and has the area it says. */
+  /**
+   * The hull is convex, turns one way, lies in the square and has the area it says.
+   */
   void CheckPolygon(
     const Hull& hull
   )
@@ -78,7 +80,9 @@ namespace
     EXPECT_NEAR(0.5 * twice, hull.area, 1.0e-6);
   }
 
-  /** What a linear lookup gives: the alpha and the largest colour. `wrapped`: across; down it stops at the edge. */
+  /**
+   * What a linear lookup gives: the alpha and the largest colour. `wrapped`: across; down it stops at the edge.
+   */
   [[nodiscard]] std::pair<double, double> Lookup(
     const Rgba8Image& level,
     const double u,
@@ -119,7 +123,9 @@ namespace
     }
   }
 
-  /** Looks the texture up all over the square, in every frame and level a hull stands for: outside there is nothing. */
+  /**
+   * Looks the texture up all over the square, in every frame and level a hull stands for: outside there is nothing.
+   */
   void CheckNothingIsLost(
     const std::vector<Rgba8Image>& levels,
     const Shape& shape,
@@ -163,7 +169,9 @@ namespace
     return FindShape(DdsOf(levels), shown, frames);
   }
 
-  /** The effect as the engine builds it, with everything it adds or with the polygons only. */
+  /**
+   * The effect as the engine builds it, with everything it adds or with the polygons only.
+   */
   [[nodiscard]] std::map<std::string, Technique> TechniquesOf(
     std::string source,
     const bool everything,
@@ -197,7 +205,9 @@ namespace
     source.replace(at, from.size(), to);
   }
 
-  /** What each blend shows, whatever else is added to the effect. */
+  /**
+   * What each blend shows, whatever else is added to the effect.
+   */
   void CheckBlends(
     const std::string& original
   )

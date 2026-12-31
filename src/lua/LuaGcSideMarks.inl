@@ -45,7 +45,9 @@ namespace side_marks
     return true;
   }
 
-  /// Marks `object`; true when it was not marked before.
+  /**
+   * Marks `object`; true when it was not marked before.
+   */
   [[nodiscard]] inline bool TestAndSet(
     GCObject* const object
   ) noexcept
@@ -63,7 +65,9 @@ namespace side_marks
     return true;
   }
 
-  /// The mark of `object` in this collection (bit 0 for objects outside the range).
+  /**
+   * The mark of `object` in this collection (bit 0 for objects outside the range).
+   */
   [[nodiscard]] inline bool Test(
     const GCObject* const object
   ) noexcept
@@ -85,7 +89,9 @@ namespace side_marks
     }
   }
 
-  /// A set bit, for an object inside the range (false outside it: the header holds that mark).
+  /**
+   * A set bit, for an object inside the range (false outside it: the header holds that mark).
+   */
   [[nodiscard]] inline bool MarkedInRange(
     const GCObject* const object
   ) noexcept
@@ -94,7 +100,9 @@ namespace side_marks
     return index < sBits && (sWords[index >> 6] & (std::uint64_t{1} << (index & 63u))) != 0u;
   }
 
-  /// The sweep's rule (sweeplist with limit 0, FAF's weak-mode mask) with the bitmap's mark.
+  /**
+   * The sweep's rule (sweeplist with limit 0, FAF's weak-mode mask) with the bitmap's mark.
+   */
   [[nodiscard]] inline bool KeptBySweep(
     const GCObject* const object
   ) noexcept
@@ -102,8 +110,10 @@ namespace side_marks
     return (object->gch.marked & 0xF9u) != 0u || Test(object);
   }
 
-  /// The heaps the sim thread swept: what it keeps between two collections (lua_GcCleanLists, lua_GcLeafSkip,
-  /// lua_GcSweepSkipLive) is about them. Written by the sim thread, and by whoever closes one.
+  /**
+   * The heaps the sim thread swept: what it keeps between two collections (lua_GcCleanLists, lua_GcLeafSkip,
+   * lua_GcSweepSkipLive) is about them. Written by the sim thread, and by whoever closes one.
+   */
   inline std::array<std::atomic<const global_State*>, 8> sHeaps{};
   inline std::atomic<bool> sMoreHeaps{false}; // than fit: from then on every heap counts as one of them
 
@@ -132,7 +142,9 @@ namespace side_marks
     sMoreHeaps.store(true, std::memory_order_relaxed);
   }
 
-  /// `g` closes.
+  /**
+   * `g` closes.
+   */
   inline void ForgetHeap(
     const global_State* const g
   ) noexcept
@@ -144,7 +156,9 @@ namespace side_marks
     }
   }
 
-  /// Starts a collection that marks in the bitmap; false when this one cannot (then nothing changed).
+  /**
+   * Starts a collection that marks in the bitmap; false when this one cannot (then nothing changed).
+   */
   [[nodiscard]] bool Begin(
     lua_State* const state
   )
@@ -181,7 +195,9 @@ namespace side_marks
 #endif
   }
 
-  /// After the sweep: clears the bits for the next collection.
+  /**
+   * After the sweep: clears the bits for the next collection.
+   */
   void End() noexcept
   {
     if (!sActive) {
@@ -193,7 +209,9 @@ namespace side_marks
     sDirty = false;
   }
 
-  /// `reallymarkobject` after the mark is set: links what has something to traverse into the gray list.
+  /**
+   * `reallymarkobject` after the mark is set: links what has something to traverse into the gray list.
+   */
   inline void Gray(
     GCState* const st,
     GCObject* const object
@@ -230,7 +248,9 @@ namespace side_marks
     }
   }
 
-  /// `if (!ismarked(o)) reallymarkobject(st, o)` for an object of unknown type.
+  /**
+   * `if (!ismarked(o)) reallymarkobject(st, o)` for an object of unknown type.
+   */
   inline void MarkObject(
     GCState* const st,
     GCObject* const object
@@ -241,7 +261,9 @@ namespace side_marks
     }
   }
 
-  /// The same for a value: a string's own tag says it has nothing to traverse, so it is not read.
+  /**
+   * The same for a value: a string's own tag says it has nothing to traverse, so it is not read.
+   */
   inline void MarkValue(
     GCState* const st,
     const TObject& slot
@@ -292,7 +314,9 @@ namespace side_marks
     // words below it, so the 16 MB reserve is committed only as far as the Lua range reaches.
     inline std::size_t sWordsUsed = 0;
 
-    /// Zeroes every word that can hold a set bit (sim thread; another thread may be clearing one meanwhile).
+    /**
+     * Zeroes every word that can hold a set bit (sim thread; another thread may be clearing one meanwhile).
+     */
     inline void ZeroUsed() noexcept
     {
       std::uint64_t* const words = sWords.load(std::memory_order_relaxed);
@@ -349,13 +373,17 @@ namespace side_marks
       }
     }
 
-    /// Any thread: the bits may name freed tables.
+    /**
+     * Any thread: the bits may name freed tables.
+     */
     inline void Invalidate() noexcept
     {
       sValid.store(false, std::memory_order_relaxed);
     }
 
-    /// At the start of a sim collection with the side marks and lists.
+    /**
+     * At the start of a sim collection with the side marks and lists.
+     */
     void Begin() noexcept
     {
       sActive = moho::lua_GcLeafSkip;
@@ -381,7 +409,9 @@ namespace side_marks
       sSet = 0;
     }
 
-    /// A non-weak table whose traversal found nothing to list.
+    /**
+     * A non-weak table whose traversal found nothing to list.
+     */
     inline void NoteEmpty(
       const Table* const h
     ) noexcept
@@ -409,8 +439,10 @@ namespace side_marks
       ++smallest->tables;
     }
 
-    /// At the end of the mark: the metatable for the next collection is the one most such tables
-    /// share; if it changes, every bit is dropped.
+    /**
+     * At the end of the mark: the metatable for the next collection is the one most such tables
+     * share; if it changes, every bit is dropped.
+     */
     void End() noexcept
     {
       if (!sActive) {
@@ -545,10 +577,14 @@ namespace side_marks
     inline Counts sCounts;
     inline long sReported = 0;
     inline long sCollection = 0;
-    /// Check mode: tables replayed with no list, by metatable (for the leaf-skip measurement).
+    /**
+     * Check mode: tables replayed with no list, by metatable (for the leaf-skip measurement).
+     */
     inline std::unordered_map<const Table*, std::uint64_t> sLeafMetatables;
     inline const Table* sDefaultMetatable = nullptr;
-    /// Check mode: a hash of everything in a table's slots (numbers included), by table.
+    /**
+     * Check mode: a hash of everything in a table's slots (numbers included), by table.
+     */
     inline std::unordered_map<const Table*, std::uint64_t> sContent;
     inline std::uint64_t sContentChanged = 0;
 
@@ -577,7 +613,9 @@ namespace side_marks
       return lua::PointerBits(pointer) | tag;
     }
 
-    /// The slot walk's operations on a table that is not weak, in its order.
+    /**
+     * The slot walk's operations on a table that is not weak, in its order.
+     */
     template <class Op>
     inline void ForEachOp(
       Table* const h,
@@ -606,7 +644,9 @@ namespace side_marks
       }
     }
 
-    /// Check mode: a child lua_GcLeafSkip did not traverse must have had nothing to do.
+    /**
+     * Check mode: a child lua_GcLeafSkip did not traverse must have had nothing to do.
+     */
     void CheckLeaf(
       Table* const h
     )
@@ -631,7 +671,9 @@ namespace side_marks
       }
     }
 
-    /// One operation, as the slot walk performs it (MarkValue / the removed-key note).
+    /**
+     * One operation, as the slot walk performs it (MarkValue / the removed-key note).
+     */
     inline void Run(
       GCState* const st,
       const std::uint32_t entry
@@ -679,7 +721,9 @@ namespace side_marks
       }
     }
 
-    /// The bitmap's fields, read once per replayed table (lua_GcReplayKernel).
+    /**
+     * The bitmap's fields, read once per replayed table (lua_GcReplayKernel).
+     */
     struct Marks
     {
       std::uintptr_t base;
@@ -748,7 +792,9 @@ namespace side_marks
       }
     }
 
-    /// Any thread: that collection may have emptied weak slots without a word to the tables' lists.
+    /**
+     * Any thread: that collection may have emptied weak slots without a word to the tables' lists.
+     */
     inline void Invalidate() noexcept
     {
       sStale.store(true, std::memory_order_relaxed);
@@ -783,7 +829,9 @@ namespace side_marks
       ++sCollection;
     }
 
-    /// After the mark: the new buffer becomes the current one.
+    /**
+     * After the mark: the new buffer becomes the current one.
+     */
     void End() noexcept
     {
       if (!sActive) {
@@ -845,8 +893,10 @@ namespace side_marks
       }
     }
 
-    /// A removed-key node whose key the last collection found dead (ForgetDeadRemovedKeys) is no
-    /// longer one: the slot walk skips it, and so does the replay. Nothing else changes a listed table.
+    /**
+     * A removed-key node whose key the last collection found dead (ForgetDeadRemovedKeys) is no
+     * longer one: the slot walk skips it, and so does the replay. Nothing else changes a listed table.
+     */
     [[nodiscard]] inline bool StillRemoved(
       const std::uint32_t entry
     ) noexcept
@@ -892,7 +942,9 @@ namespace side_marks
       return hash;
     }
 
-    /// Check mode: a table taken as unwritten whose slots changed anyway (numbers too).
+    /**
+     * Check mode: a table taken as unwritten whose slots changed anyway (numbers too).
+     */
     void CheckContent(
       const Table* const h,
       const bool clean
@@ -947,7 +999,9 @@ namespace side_marks
       }
     }
 
-    /// Traverses a table that is not weak from its list, or from its slots while recording one.
+    /**
+     * Traverses a table that is not weak from its list, or from its slots while recording one.
+     */
     void Traverse(
       GCState* const st,
       Table* const h
@@ -1114,14 +1168,18 @@ namespace side_marks
 #endif
   } // namespace lists
 
-  /// Any thread, before a sweep without the side marks: what they keep by table no longer describes the heap.
+  /**
+   * Any thread, before a sweep without the side marks: what they keep by table no longer describes the heap.
+   */
   inline void Invalidate() noexcept
   {
     lists::Invalidate();
     leaf::Invalidate();
   }
 
-  /// `traversetable`.
+  /**
+   * `traversetable`.
+   */
   void TraverseTable(
     GCState* const st,
     Table* const h
@@ -1206,7 +1264,9 @@ namespace side_marks
     }
   }
 
-  /// `traverseproto`.
+  /**
+   * `traverseproto`.
+   */
   void TraverseProto(
     GCState* const st,
     Proto* const f
@@ -1238,7 +1298,9 @@ namespace side_marks
     }
   }
 
-  /// `traversecclosure`.
+  /**
+   * `traversecclosure`.
+   */
   void TraverseCClosure(
     GCState* const st,
     CClosure* const cl
@@ -1249,7 +1311,9 @@ namespace side_marks
     }
   }
 
-  /// `traverselclosure`; upvalues keep their header mark (see above).
+  /**
+   * `traverselclosure`; upvalues keep their header mark (see above).
+   */
   void TraverseLClosure(
     GCState* const st,
     LClosure* const cl
@@ -1270,7 +1334,9 @@ namespace side_marks
     }
   }
 
-  /// `traversestack`, stack trim included.
+  /**
+   * `traversestack`, stack trim included.
+   */
   void TraverseStack(
     lua_State* const L1,
     GCState* const st
@@ -1310,7 +1376,9 @@ namespace side_marks
   {
     constexpr std::size_t kAhead = 6u;
 
-    /// The last walk on this thread, for SCFA_LUAGC_TIMING (Report).
+    /**
+     * The last walk on this thread, for SCFA_LUAGC_TIMING (Report).
+     */
     inline thread_local std::size_t tWalked = 0;
     inline thread_local long long tTicks = 0;
     inline thread_local bool tFresh = false;
@@ -1357,7 +1425,9 @@ namespace side_marks
       tFresh = true;
     }
 
-    /// SCFA_LUAGC_TIMING: one line about the last root walk on this thread.
+    /**
+     * SCFA_LUAGC_TIMING: one line about the last root walk on this thread.
+     */
     inline void Report() noexcept
     {
       if (lua::GcTimer::Current() == nullptr || !tFresh) {
@@ -1373,7 +1443,9 @@ namespace side_marks
     }
   } // namespace root_prefetch
 
-  /// `LuaPlusGCFunction`: the root LuaState's LuaObjects.
+  /**
+   * `LuaPlusGCFunction`: the root LuaState's LuaObjects.
+   */
   void MarkLuaPlusObjects(
     GCState* const st
   )
@@ -1395,7 +1467,9 @@ namespace side_marks
     });
   }
 
-  /// `propagatemarks`.
+  /**
+   * `propagatemarks`.
+   */
   void Propagate(
     GCState* const st
   )
@@ -1439,7 +1513,9 @@ namespace side_marks
     }
   }
 
-  /// `markroot`.
+  /**
+   * `markroot`.
+   */
   void MarkRoot(
     GCState* const st,
     lua_State* const state
@@ -1462,7 +1538,9 @@ namespace side_marks
     }
   }
 
-  /// `cleartablekeys`: a string key is marked (kept), any other unmarked key goes.
+  /**
+   * `cleartablekeys`: a string key is marked (kept), any other unmarked key goes.
+   */
   void ClearTableKeys(
     GCObject* tableList
   )
@@ -1486,7 +1564,9 @@ namespace side_marks
     }
   }
 
-  /// `cleartablevalues`: a string value is marked (kept), any other unmarked value goes.
+  /**
+   * `cleartablevalues`: a string value is marked (kept), any other unmarked value goes.
+   */
   void ClearTableValues(
     GCObject* tableList
   )
@@ -1525,7 +1605,9 @@ namespace side_marks
     }
   }
 
-  /// `sweeplist(list, nullptr, state, 0)`: a survivor's header is written only if it carries bit 0.
+  /**
+   * `sweeplist(list, nullptr, state, 0)`: a survivor's header is written only if it carries bit 0.
+   */
   int SweepList(
     GCObject** const listHeadLink,
     lua_State* const state

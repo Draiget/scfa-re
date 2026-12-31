@@ -22,7 +22,9 @@ namespace
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
   }
 
-  /** `text` as a Lua string literal (Lua 5.0 has no long brackets with levels). */
+  /**
+   * `text` as a Lua string literal (Lua 5.0 has no long brackets with levels).
+   */
   std::string Quoted(
     const std::string& text
   )
@@ -52,7 +54,9 @@ namespace
   class LuaLauncherObserve : public scfa_lua_tests::LuaFixture
   {
   protected:
-    /** `path` (under the launcher's Lua folder) run as a module of its own, into the global `name`. */
+    /**
+     * `path` (under the launcher's Lua folder) run as a module of its own, into the global `name`.
+     */
     void LoadModule(
       const std::string& name,
       const std::string& path

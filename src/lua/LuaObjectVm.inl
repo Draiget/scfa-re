@@ -900,7 +900,9 @@ constexpr int kHookEventCount = 3;
   return &table->array[index - 1];
 }
 
-/// Added in our engine implementation (lua_TailDispatch): luaH_get for a number that `LuaArraySlot` doesn't find.
+/**
+ * Added in our engine implementation (lua_TailDispatch): luaH_get for a number that `LuaArraySlot` doesn't find.
+ */
 [[nodiscard]] static inline const TObject* LuaNumberNode(
   Table* const table,
   const float number
@@ -965,7 +967,9 @@ namespace
   return 1;
 }
 
-/// Added in our engine implementation: where `next` goes on after `key` in `table`. False when the key isn't in it.
+/**
+ * Added in our engine implementation: where `next` goes on after `key` in `table`. False when the key isn't in it.
+ */
 [[nodiscard]] static bool LuaNextInPlace(
   Table* const table,
   TObject* const key,
@@ -1001,7 +1005,9 @@ namespace
   return true;
 }
 
-/// Added in our engine implementation: what luaD_precall counts and asks before it calls a C function.
+/**
+ * Added in our engine implementation: what luaD_precall counts and asks before it calls a C function.
+ */
 static inline void LuaCountCCall(
   Closure* const closure
 )
@@ -1889,7 +1895,9 @@ retentry: // resuming: the frame is already set up
 #include "LuaExecuteTail.inl"
 
 extern "C++" {
-/// Added in our engine implementation (ui_ScriptSeconds): an interface script, which LuaScriptWatch.h can end.
+/**
+ * Added in our engine implementation (ui_ScriptSeconds): an interface script, which LuaScriptWatch.h can end.
+ */
 [[clang::noinline]] static TObject* LuaExecuteWatched(
   lua_State* const L
 )
@@ -2458,7 +2466,9 @@ int luaD_call(
   return 0;
 }
 
-/** Moves every unreachable userdata that still wants finalising off the live list and onto `tmudata`. */
+/**
+ * Moves every unreachable userdata that still wants finalising off the live list and onto `tmudata`.
+ */
 static size_t luaC_separateudata(
   lua_State* const state
 )
@@ -2950,7 +2960,9 @@ void luaC_collectgarbage(
   timer.Lap(lua::GcTimer::kFinalize);
 }
 
-/// Pins the string keys that `t[k] = nil` left in their slots against collection, and returns those it pinned.
+/**
+ * Pins the string keys that `t[k] = nil` left in their slots against collection, and returns those it pinned.
+ */
 static std::vector<TString*> PinRemovedKeys(
   global_State* const g
 )
@@ -3243,7 +3255,9 @@ extern "C" void LuaTableFirstWrite(
 
 extern "C++" std::atomic<const Table*> gLuaLengthsFollowed{nullptr};
 
-/// Added in our engine implementation (lua_GcUpdate): LuaRuntimeTypes.h.
+/**
+ * Added in our engine implementation (lua_GcUpdate): LuaRuntimeTypes.h.
+ */
 extern "C" void LuaNewLength(
   Table* const lengths,
   const TObject* const key
@@ -3254,7 +3268,9 @@ extern "C" void LuaNewLength(
   }
 }
 
-/// Added in our engine implementation (lua_GcUpdate): LuaRuntimeTypes.h. A call of its own, as most stores are none.
+/**
+ * Added in our engine implementation (lua_GcUpdate): LuaRuntimeTypes.h. A call of its own, as most stores are none.
+ */
 extern "C++" [[gnu::noinline]] void LuaContainerWritten(
   const GCObject* const object
 ) noexcept

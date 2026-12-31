@@ -144,7 +144,9 @@ namespace moho::lights
       }
     }
 
-    /** What the particles of one look share as lights. */
+    /**
+     * What the particles of one look share as lights.
+     */
     struct SpriteLook
     {
       const TexEntry* texture = nullptr;
@@ -174,7 +176,9 @@ namespace moho::lights
       return look;
     }
 
-    /** FillColour for a particle of `look`; true when its ramp is hot. */
+    /**
+     * FillColour for a particle of `look`; true when its ramp is hot.
+     */
     bool FillColour(
       Emission& e,
       SpriteLook& look,

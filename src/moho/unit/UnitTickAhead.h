@@ -31,7 +31,9 @@ namespace moho
   extern bool sim_UnitTicksAheadCheck;
   extern int sim_UnitTicksAheadMin;
 
-  /// Computes the units' ticks ahead; its end drops what is left. Lives around the units' turns.
+  /**
+   * Computes the units' ticks ahead; its end drops what is left. Lives around the units' turns.
+   */
   class CUnitTicksAhead
   {
   public:
@@ -41,7 +43,9 @@ namespace moho
     CUnitTicksAhead& operator=(const CUnitTicksAhead&) = delete;
   };
 
-  /// `entity`'s turn: writes its tick back when it was computed ahead and still holds. False: the ordinary tick runs.
+  /**
+   * `entity`'s turn: writes its tick back when it was computed ahead and still holds. False: the ordinary tick runs.
+   */
   [[nodiscard]] bool UNIT_TickAhead(Entity& entity, int& result);
 
   struct SUnitTicksAheadCounts
@@ -59,9 +63,13 @@ namespace moho
     std::uint64_t mStale;    // an input had changed and nothing said so, or the record is wrong: has to stay 0
     std::uint64_t mNeedless; // dropped, though every input was as before
   };
-  /// Logs the counts of the process so far.
+  /**
+   * Logs the counts of the process so far.
+   */
   void UNIT_ReportTicksAhead();
-  /// Counts of the whole process so far.
+  /**
+   * Counts of the whole process so far.
+   */
   [[nodiscard]] const SUnitTicksAheadCounts& UNIT_TicksAheadCounts() noexcept;
 #endif
 } // namespace moho

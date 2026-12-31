@@ -49,7 +49,9 @@ namespace moho
   bool map_HeightErrorWide = true;
   bool map_FieldRevisions = true;
 
-  /** Added in our engine implementation: see HeightFieldRevision(field). */
+  /**
+   * Added in our engine implementation: see HeightFieldRevision(field).
+   */
   TConVar<bool> gTConVar_map_FieldRevisions(
     "map_FieldRevisions",
     "Results the renderer keeps from the terrain's heights are rebuilt when the drawn heights change (1, the default), "
@@ -57,7 +59,9 @@ namespace moho
     &map_FieldRevisions
   );
 
-  /** Added in our engine implementation: see MaxPlaneDistance. */
+  /**
+   * Added in our engine implementation: see MaxPlaneDistance.
+   */
   TConVar<bool> gTConVar_map_HeightErrorWide(
     "map_HeightErrorWide",
     "x64: the terrain's detail levels are recomputed four samples at a time after the ground changes (1, the default), "
@@ -452,8 +456,10 @@ namespace
     return static_cast<std::uint8_t>(mask & static_cast<std::uint8_t>(~bitsToClear));
   }
 
-  /// Added in our engine implementation (water bodies): the shallowest and deepest water over
-  /// a block of vertices.
+  /**
+   * Added in our engine implementation (water bodies): the shallowest and deepest water over
+   * a block of vertices.
+   */
   struct WaterDepthRange
   {
     float minDepth;
@@ -1179,7 +1185,9 @@ namespace moho
     SHeightWriteStamps gHeightStamps;
     std::uint32_t gHeightWriteEpoch = 0u;
 
-    /// A rectangle writer of `field` changed samples in [x0, x1] x [z0, z1] (any order, unclamped).
+    /**
+     * A rectangle writer of `field` changed samples in [x0, x1] x [z0, z1] (any order, unclamped).
+     */
     void NoteHeightRectWrite(
       const CHeightField* const field,
       std::int32_t x0,
@@ -1212,7 +1220,9 @@ namespace moho
       }
     }
 
-    /// The write that just bumped `field`'s revision is accounted for (stamped, or it changes no sample).
+    /**
+     * The write that just bumped `field`'s revision is accounted for (stamped, or it changes no sample).
+     */
     void NoteHeightWriteAccounted(
       const CHeightField* const field
     ) noexcept
@@ -3616,7 +3626,9 @@ namespace moho
 
   namespace
   {
-    /// sim_PlaceCheckMemo: one static-structure OCCUPY_Check, by blueprint and position bits.
+    /**
+     * sim_PlaceCheckMemo: one static-structure OCCUPY_Check, by blueprint and position bits.
+     */
     struct SPlaceMemoKey
     {
       const RUnitBlueprint* blueprint;
@@ -3661,8 +3673,10 @@ namespace moho
     };
     SPlaceMemo gPlaceMemo;
 
-    /// The height blocks OCCUPY_Check's static path can read for `blueprint` at `worldPos`: the skirt's cells (and the
-    /// row and column around it the edge test reads), the footprint centre's samples, two cells of margin.
+    /**
+     * The height blocks OCCUPY_Check's static path can read for `blueprint` at `worldPos`: the skirt's cells (and the
+     * row and column around it the edge test reads), the footprint centre's samples, two cells of margin.
+     */
     void PlaceCheckBlocks(
       const RUnitBlueprint& blueprint,
       const SCoordsVec2& worldPos,

@@ -34,7 +34,9 @@ namespace
     return "-P \"" + (rules::kSource / "tests/launch" / name).generic_string() + "\"";
   }
 
-  /// A folder for one test's files, outside the checkout.
+  /**
+   * A folder for one test's files, outside the checkout.
+   */
   std::string Work(
     const std::string& name
   )
@@ -49,7 +51,9 @@ namespace
     return std::ranges::count(text, '\n');
   }
 
-  /// The commands that a text shows as code: `scfa build dev`, without those that hold a placeholder.
+  /**
+   * The commands that a text shows as code: `scfa build dev`, without those that hold a placeholder.
+   */
   std::set<std::string> CommandsIn(
     const std::string& text
   )
@@ -70,7 +74,9 @@ namespace
     return found;
   }
 
-  /// The commands that a script tells somebody to type: `${SCFA_COMMAND} test dev`, without those it puts together.
+  /**
+   * The commands that a script tells somebody to type: `${SCFA_COMMAND} test dev`, without those it puts together.
+   */
   std::set<std::string> CommandsInMessages(
     const std::string& text
   )
@@ -85,7 +91,9 @@ namespace
     return found;
   }
 
-  /// What `scfa` answers to <words> on one of the systems, or "" when one of them runs it.
+  /**
+   * What `scfa` answers to <words> on one of the systems, or "" when one of them runs it.
+   */
   std::string Refused(
     const std::string& words
   )
@@ -402,7 +410,9 @@ TEST(
 
 namespace
 {
-  /** What makes ctest fail a program of GoogleTest that ran nothing. */
+  /**
+   * What makes ctest fail a program of GoogleTest that ran nothing.
+   */
   const std::vector<rules::Need> kEmptyFails{
     {"cmake/ScfaTests.cmake",
      "_scfa_tests_fail_when_empty",

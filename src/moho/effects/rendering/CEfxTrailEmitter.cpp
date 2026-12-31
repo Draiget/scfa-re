@@ -333,7 +333,9 @@ namespace moho
     return false;
   }
 
-  /** Builds one STrail payload for tick index `tick` and pushes it into the sim particle buffer's trail lane. */
+  /**
+   * Builds one STrail payload for tick index `tick` and pushes it into the sim particle buffer's trail lane.
+   */
   void CEfxTrailEmitter::Tick(
     const std::int32_t tick
   )

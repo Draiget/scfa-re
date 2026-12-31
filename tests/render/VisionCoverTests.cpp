@@ -53,8 +53,10 @@ namespace
     return needed;
   }
 
-  /// Whether the place is inside the circle as it is drawn at this moment: 45 corners, the first at angle 0. `grow`
-  /// makes the circle larger, for places that rounding could put on either side.
+  /**
+   * Whether the place is inside the circle as it is drawn at this moment: 45 corners, the first at angle 0. `grow`
+   * makes the circle larger, for places that rounding could put on either side.
+   */
   [[nodiscard]] bool Sees(
     const Emitter& emitter,
     const float moment,
@@ -89,7 +91,9 @@ namespace
     return false;
   }
 
-  /// Places all over the emitters' area, most of them near a circle's edge, where a circle too few would show.
+  /**
+   * Places all over the emitters' area, most of them near a circle's edge, where a circle too few would show.
+   */
   void ExpectSameSight(
     const std::vector<Emitter>& emitters,
     const std::vector<Emitter>& needed,
@@ -113,7 +117,9 @@ namespace
     }
   }
 
-  /// The part of the map the camera's box holds, and whether the emitter's circle meets it, as the shader asks.
+  /**
+   * The part of the map the camera's box holds, and whether the emitter's circle meets it, as the shader asks.
+   */
   struct Box
   {
     Place center;

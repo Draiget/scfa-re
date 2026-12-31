@@ -187,7 +187,9 @@ namespace
 
   static_assert(sizeof(STrailVertex) == 0x34, "STrailVertex size must be 0x34");
 
-  /// Vertices emitted per trail segment: two ribbon ends, two sides each.
+  /**
+   * Vertices emitted per trail segment: two ribbon ends, two sides each.
+   */
   inline constexpr std::size_t kTrailSegmentVertexCount = 4U;
 
   /**
@@ -379,7 +381,9 @@ namespace moho
       out.reach = (speed + 0.5f * acceleration * particle.lifetime) * particle.lifetime;
     }
 
-    /** Where the vertex shader puts the particle's middle, `t` after its start (particle.fx WorldVS). */
+    /**
+     * Where the vertex shader puts the particle's middle, `t` after its start (particle.fx WorldVS).
+     */
     void PlaceShadow(
       const ShadowParticle& p,
       const bool drag,
@@ -534,7 +538,9 @@ namespace moho
       }
     };
 
-    /** Added in our engine implementation (`wld_BeatAhead`): the same for the packed runs, one of them at a time. */
+    /**
+     * Added in our engine implementation (`wld_BeatAhead`): the same for the packed runs, one of them at a time.
+     */
     struct PackedRunCursor
     {
       std::vector<PackedParticleRun>& runs;
@@ -780,7 +786,9 @@ namespace moho
 
   namespace
   {
-    /** Uploads all that `pending` has, into the bucket's last work item and new ones; false without a free buffer. */
+    /**
+     * Uploads all that `pending` has, into the bucket's last work item and new ones; false without a free buffer.
+     */
     template <class Source>
     bool FillParticleBucketFrom(
       SParticleRenderBucket& bucket,
@@ -969,7 +977,9 @@ namespace moho
       const particletrim::Shape* shape = nullptr;
     };
 
-    /** Added in our engine implementation (`ren_ParticleMerge`): buckets that are drawn together. */
+    /**
+     * Added in our engine implementation (`ren_ParticleMerge`): buckets that are drawn together.
+     */
     struct SharedDraw : particlemerge::Group
     {
       bool drawn = false;
@@ -1069,7 +1079,9 @@ namespace moho
         return std::min(wanted, (byteLimit - extra) / Step());
       }
 
-      /** Whether `count` more instances fit behind the last run. */
+      /**
+       * Whether `count` more instances fit behind the last run.
+       */
       [[nodiscard]] bool Fits(
         const std::uint32_t count
       ) const noexcept
@@ -1157,19 +1169,25 @@ namespace moho
         return true;
       }
 
-      /** From one particle to the next in the buffer, in bytes. */
+      /**
+       * From one particle to the next in the buffer, in bytes.
+       */
       [[nodiscard]] std::uint32_t Step() const noexcept
       {
         return asVertices ? ParticleVertices::kRecord : kStride;
       }
 
-      /** Where the buffer's first particle lies, in bytes. */
+      /**
+       * Where the buffer's first particle lies, in bytes.
+       */
       [[nodiscard]] std::uint32_t Lead() const noexcept
       {
         return asVertices ? ParticleVertices::kLead : 0U;
       }
 
-      /** Every run is out of date, and the next goes to the front. */
+      /**
+       * Every run is out of date, and the next goes to the front.
+       */
       void ForgetRuns() noexcept
       {
         next = 0U;
@@ -1178,7 +1196,9 @@ namespace moho
         }
       }
 
-      /** Takes up `ren_ParticleVertices`, with a new buffer when it changed. */
+      /**
+       * Takes up `ren_ParticleVertices`, with a new buffer when it changed.
+       */
       void FollowSwitch()
       {
         const bool wanted = ParticleVerticesWanted() && ParticleVerticesReady();
@@ -1209,7 +1229,9 @@ namespace moho
 
     ParticleGatherStore sParticleGather;
 
-    /** `RenderParticleBucket`'s drawn range of one work item, with `ParticleBuffer::Render`'s own clamp. */
+    /**
+     * `RenderParticleBucket`'s drawn range of one work item, with `ParticleBuffer::Render`'s own clamp.
+     */
     [[nodiscard]] int DrawnParticleCount(
       const SParticleRenderWorkItem& workItem,
       const ParticleBuffer& particleBuffer
@@ -1259,7 +1281,9 @@ namespace moho
       return total;
     }
 
-    /** The gather store on the current device, emptied when that changed; nullptr without a device. */
+    /**
+     * The gather store on the current device, emptied when that changed; nullptr without a device.
+     */
     [[nodiscard]] ParticleGatherStore* CurrentGatherStore()
     {
       scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
@@ -1397,7 +1421,9 @@ namespace moho
       }
     }
 
-    /** Added in our engine implementation: brings `mergedStates` up to date with the effect that draws. */
+    /**
+     * Added in our engine implementation: brings `mergedStates` up to date with the effect that draws.
+     */
     void FollowMergedTechniques(
       ParticleGatherStore& store
     )
@@ -1421,7 +1447,9 @@ namespace moho
       }
     }
 
-    /** Added in our engine implementation: fills in what the grouping needs to know of a bucket about to be drawn. */
+    /**
+     * Added in our engine implementation: fills in what the grouping needs to know of a bucket about to be drawn.
+     */
     void DescribeCandidate(
       ParticleGatherStore& store,
       const SParticleRenderBucket& bucket,

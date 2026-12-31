@@ -85,7 +85,9 @@ namespace
   };
 
 #if SCFA_ARCH_64BIT
-  /// Notes each run in a shared list, asks to sleep when told to, and can wake another task while it runs.
+  /**
+   * Notes each run in a shared list, asks to sleep when told to, and can wake another task while it runs.
+   */
   class SleepyTask final : public moho::CTask
   {
   public:
@@ -118,7 +120,9 @@ namespace
     SleepyTask* wakes = nullptr;
   };
 
-  /// Notes each run, then waits as many frames as told, and can end another thread of its stage while it runs.
+  /**
+   * Notes each run, then waits as many frames as told, and can end another thread of its stage while it runs.
+   */
   class WaitingTask final : public moho::CTask
   {
   public:
@@ -152,7 +156,9 @@ namespace
     WaitingTask* ends = nullptr;
   };
 
-  /// Walks a stage of its own, as a unit's attacker does.
+  /**
+   * Walks a stage of its own, as a unit's attacker does.
+   */
   class OwnStageTask final : public moho::CTask
   {
   public:
@@ -182,7 +188,9 @@ namespace
     std::array<char, 64u * 13u> lines{};
   };
 
-  /// The runs of many small stages inside one walk, with waits of all lengths and threads that end others.
+  /**
+   * The runs of many small stages inside one walk, with waits of all lengths and threads that end others.
+   */
   std::string RunsOfSmallStages()
   {
     moho::CTaskStage stage;

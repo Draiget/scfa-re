@@ -107,9 +107,13 @@ namespace moho
     &rule_ReleaseScriptBlueprints
   );
 
-  /// The rules whose Lua blueprints the session loader frees (RULE_DeferScriptBlueprintRelease).
+  /**
+   * The rules whose Lua blueprints the session loader frees (RULE_DeferScriptBlueprintRelease).
+   */
   std::atomic<const RRuleGameRules*> gLoaderReleasesBlueprints{nullptr};
-  /// For those rules: how many of the session and the sim still have to copy the blueprints (2, 1, 0).
+  /**
+   * For those rules: how many of the session and the sim still have to copy the blueprints (2, 1, 0).
+   */
   std::atomic<int> gDeferredCopiesPending{0};
 
   /**
@@ -643,8 +647,10 @@ namespace moho
    */
   namespace
   {
-    /// Added in our engine implementation: changes whenever a rules object is built or destroyed (see
-    /// BlueprintNameCache).
+    /**
+     * Added in our engine implementation: changes whenever a rules object is built or destroyed (see
+     * BlueprintNameCache).
+     */
     std::atomic<std::uint64_t> gRulesGeneration{0u};
 
     /**
@@ -655,13 +661,17 @@ namespace moho
     struct KeptRules
     {
       std::mutex lock;
-      /// Also read without the lock, by the Lua-blueprint release checks.
+      /**
+       * Also read without the lock, by the Lua-blueprint release checks.
+       */
       std::atomic<bool> enabled{false};
       RRuleGameRules* kept = nullptr;
       fa::string keptMods;
       const RRuleGameRules* lent = nullptr;
       fa::string lentMods;
-      /// RULE_PrepareKept: a thread building rules ahead of the first session; `ready` when it ends.
+      /**
+       * RULE_PrepareKept: a thread building rules ahead of the first session; `ready` when it ends.
+       */
       bool preparing = false;
       std::condition_variable ready;
       std::thread prepareThread;
@@ -674,7 +684,9 @@ namespace moho
       return *kept;
     }
 
-    /// Waits for a RULE_PrepareKept thread, if one runs, and joins it.
+    /**
+     * Waits for a RULE_PrepareKept thread, if one runs, and joins it.
+     */
     void FinishPreparing()
     {
       KeptRules& state = Kept();
@@ -700,7 +712,9 @@ namespace moho
       return gRuleKeepScriptBlueprints || Kept().enabled.load(std::memory_order_relaxed);
     }
 
-    /// Rules being destroyed are no longer lent (a cancelled load deletes them without a session).
+    /**
+     * Rules being destroyed are no longer lent (a cancelled load deletes them without a session).
+     */
     void RULE_ForgetLent(
       const RRuleGameRules* const rules
     )
@@ -1440,7 +1454,9 @@ namespace moho
   // `RRuleGameRulesImpl::GetEntityCategory` lives in
   // moho/entity/EntityCategoryLookupResolver.cpp with its lookup cache.
 
-  /** VTable slot: 23 Thin virtual wrapper. */
+  /**
+   * VTable slot: 23 Thin virtual wrapper.
+   */
   EntityCategorySet RRuleGameRulesImpl::ParseEntityCategory(
     const char* categoryExpression
   ) const

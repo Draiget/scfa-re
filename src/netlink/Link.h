@@ -170,7 +170,9 @@ namespace scfa::netlink
     std::function<void()> onSteamGame;
   };
 
-  /** Packets and bytes every link in this process has given to ICE, before UDP and IP headers. */
+  /**
+   * Packets and bytes every link in this process has given to ICE, before UDP and IP headers.
+   */
   struct WireTotals
   {
     std::uint64_t packets = 0;

@@ -50,7 +50,9 @@ namespace
     &moho::cam_DefaultLOD
   );
 
-  /// of `moho::CConFunc_SC_CameraScaleLOD`.
+  /**
+   * of `moho::CConFunc_SC_CameraScaleLOD`.
+   */
   constexpr const char* kConsoleStartupSCCameraScaleLODDescription = "";
 
   moho::CConFunc gCConFunc_SC_CameraScaleLOD(

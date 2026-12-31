@@ -28,7 +28,9 @@ namespace scfa::gal
 
   namespace
   {
-    /** The Direct3D 12 device, while it exists (resources can outlive it at exit). */
+    /**
+     * The Direct3D 12 device, while it exists (resources can outlive it at exit).
+     */
     [[nodiscard]] DeviceD3D12* ActiveDevice() noexcept
     {
       Device* const device = Device::GetInstance();

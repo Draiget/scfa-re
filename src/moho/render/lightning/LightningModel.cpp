@@ -31,7 +31,9 @@ namespace moho::lightning
       return v;
     }
 
-    /** Numbers from 0 to 1, one after the other from a seed, the same on every system. */
+    /**
+     * Numbers from 0 to 1, one after the other from a seed, the same on every system.
+     */
     class Numbers
     {
     public:
@@ -109,7 +111,9 @@ namespace moho::lightning
       return std::sqrt(a.x * a.x + a.y * a.y + a.z * a.z);
     }
 
-    /** A crooked way from `from` to `to`: each half's middle is pushed aside by the same share of its length. */
+    /**
+     * A crooked way from `from` to `to`: each half's middle is pushed aside by the same share of its length.
+     */
     void Crooked(
       Numbers& numbers,
       const Vector& from,
@@ -136,7 +140,9 @@ namespace moho::lightning
       }
     }
 
-    /** Adds `path` as one run that thins from `wide` to `thin` and dims from `bright` to `dim`. */
+    /**
+     * Adds `path` as one run that thins from `wide` to `thin` and dims from `bright` to `dim`.
+     */
     void AddRun(
       const std::vector<Vector>& path,
       const float wide,

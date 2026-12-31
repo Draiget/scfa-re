@@ -139,7 +139,9 @@ technique TScfaFrameAddRoom
       return text;
     }
 
-    /** The place of the bracket that closes the one at `open`; line comments in between are skipped. */
+    /**
+     * The place of the bracket that closes the one at `open`; line comments in between are skipped.
+     */
     [[nodiscard]] std::size_t MatchingBracket(
       const std::string_view text,
       const std::size_t open,
@@ -163,7 +165,9 @@ technique TScfaFrameAddRoom
       return std::string_view::npos;
     }
 
-    /** One pixel shader's definition: `<returns> <name>(<parameters>) [: semantic] { ... }`. */
+    /**
+     * One pixel shader's definition: `<returns> <name>(<parameters>) [: semantic] { ... }`.
+     */
     struct ShaderFunction
     {
       std::size_t begin = 0U; // of the return type
@@ -212,7 +216,9 @@ technique TScfaFrameAddRoom
       return false;
     }
 
-    /** The names of a parameter list, as a call passes them on. */
+    /**
+     * The names of a parameter list, as a call passes them on.
+     */
     [[nodiscard]] std::string CallArguments(
       const std::string_view parameters
     )
@@ -236,7 +242,9 @@ technique TScfaFrameAddRoom
       return arguments;
     }
 
-    /** `wrapper`, a shader with `function`'s parameters that gives `through(function(...))`; empty for other types. */
+    /**
+     * `wrapper`, a shader with `function`'s parameters that gives `through(function(...))`; empty for other types.
+     */
     [[nodiscard]] std::string BuildWrapper(
       const ShaderFunction& function,
       const std::string_view name,
@@ -257,7 +265,9 @@ technique TScfaFrameAddRoom
       return {};
     }
 
-    /** One technique: `open`..`close` is its `{ ... }`. */
+    /**
+     * One technique: `open`..`close` is its `{ ... }`.
+     */
     struct Technique
     {
       std::string name;
@@ -294,7 +304,9 @@ technique TScfaFrameAddRoom
       return found;
     }
 
-    /** A place in a text, `begin`..`end`, and what stands there. */
+    /**
+     * A place in a text, `begin`..`end`, and what stands there.
+     */
     struct Span
     {
       std::size_t begin = 0U;
@@ -307,7 +319,9 @@ technique TScfaFrameAddRoom
       }
     };
 
-    /** The name in the `AlphaState( name )` last set before `until`, from `from` on. */
+    /**
+     * The name in the `AlphaState( name )` last set before `until`, from `from` on.
+     */
     [[nodiscard]] Span LastAlphaState(
       const std::string& text,
       const std::size_t from,
@@ -330,7 +344,9 @@ technique TScfaFrameAddRoom
       return state;
     }
 
-    /** The shader's name in the next `PixelShader = compile <profile> name(` from `from` on, before `until`. */
+    /**
+     * The shader's name in the next `PixelShader = compile <profile> name(` from `from` on, before `until`.
+     */
     [[nodiscard]] Span NextPixelShader(
       const std::string& text,
       const std::size_t from,
@@ -358,7 +374,9 @@ technique TScfaFrameAddRoom
       return shader;
     }
 
-    /** `text` with `span` replaced by ` with `. */
+    /**
+     * `text` with `span` replaced by ` with `.
+     */
     void Replace(
       std::string& text,
       const Span& span,

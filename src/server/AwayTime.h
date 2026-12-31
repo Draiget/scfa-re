@@ -15,10 +15,14 @@ namespace scfa::server
   class CAwayTime
   {
   public:
-    /** What a player who is on the way back when the time runs out gets on top, once in a match. */
+    /**
+     * What a player who is on the way back when the time runs out gets on top, once in a match.
+     */
     static constexpr std::uint64_t kGraceUs = 60'000'000u;
 
-    /** The link is gone; the player's game was last heard at `heardUs`. An absence that runs goes on. */
+    /**
+     * The link is gone; the player's game was last heard at `heardUs`. An absence that runs goes on.
+     */
     void Lost(
       const std::uint64_t heardUs
     ) noexcept
@@ -27,7 +31,9 @@ namespace scfa::server
       mLinked = false;
     }
 
-    /** The link stands again; the player's game still has to get the match and load it. */
+    /**
+     * The link stands again; the player's game still has to get the match and load it.
+     */
     void Linked() noexcept
     {
       mLinked = mSince.has_value();
@@ -60,7 +66,9 @@ namespace scfa::server
       return mUsedUs + (mSince && nowUs > *mSince ? nowUs - *mSince : 0u);
     }
 
-    /** What is left of `limitSeconds`. */
+    /**
+     * What is left of `limitSeconds`.
+     */
     [[nodiscard]] double LeftSeconds(
       const double limitSeconds,
       const std::uint64_t nowUs
@@ -69,7 +77,9 @@ namespace scfa::server
       return std::max(0.0, limitSeconds - static_cast<double>(UsedUs(nowUs)) * 1e-6);
     }
 
-    /** Whether the player has to go now. `heard`: the returning game still says something. */
+    /**
+     * Whether the player has to go now. `heard`: the returning game still says something.
+     */
     [[nodiscard]] bool RanOut(
       const double limitSeconds,
       const std::uint64_t nowUs,

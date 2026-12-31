@@ -36,7 +36,9 @@ namespace moho
 {
   struct SimDriverTestAccess
   {
-    /** The issue thread of a game that is paused, without a sim. */
+    /**
+     * The issue thread of a game that is paused, without a sim.
+     */
     static void Stand(
       CSimDriver& driver
     )
@@ -62,7 +64,9 @@ namespace
   constexpr std::int32_t kCarriedUid = 7;
   constexpr std::uint32_t kOtherSource = 2u;
 
-  /** Rules that stop the sim's construction at its first use of them: the driver is left without a sim. */
+  /**
+   * Rules that stop the sim's construction at its first use of them: the driver is left without a sim.
+   */
   class StoppingRules final : public scfa::tests::NoRules
   {
   public:
@@ -83,7 +87,9 @@ namespace
     {}
   };
 
-  /** What the sim would get: each op with the source it came under. */
+  /**
+   * What the sim would get: each op with the source it came under.
+   */
   class CTakenOrders final : public moho::IMessageReceiver
   {
   public:
@@ -122,7 +128,9 @@ namespace
     std::vector<std::pair<ECmdStreamOp, int>> mOrders;
   };
 
-  /** A paused game on a simulating player's PC: the driver's issue thread, one carried player and the player's own. */
+  /**
+   * A paused game on a simulating player's PC: the driver's issue thread, one carried player and the player's own.
+   */
   class StandingGame : public testing::Test
   {
   protected:
@@ -158,7 +166,9 @@ namespace
       return mDriver->DiagNextIssueBeat() - 1;
     }
 
-    /** The beats issued once there are `beats`, or after three seconds. */
+    /**
+     * The beats issued once there are `beats`, or after three seconds.
+     */
     [[nodiscard]] int IssuedWithin3s(
       const int beats
     ) const
@@ -170,7 +180,9 @@ namespace
       return Issued();
     }
 
-    /** The beats up to the last issued one reach the sim. */
+    /**
+     * The beats up to the last issued one reach the sim.
+     */
     void PlayIssued()
     {
       for (const int issued = Issued(); mPlayed < issued;) {
@@ -187,7 +199,9 @@ namespace
       return seat.ReceiveCommand(message);
     }
 
-    /** Longer than the wait for a beat after an order, and too short for the issue thread's idle turn. */
+    /**
+     * Longer than the wait for a beat after an order, and too short for the issue thread's idle turn.
+     */
     static constexpr std::chrono::milliseconds kQuiet = 700ms;
 
     StoppingRules mRules;
@@ -200,7 +214,9 @@ namespace
     std::unique_ptr<moho::CSimDriver> mDriver;
   };
 
-  /** The same with the network of a host of carried players, which the carried player's game is linked to. */
+  /**
+   * The same with the network of a host of carried players, which the carried player's game is linked to.
+   */
   class StandingGameWithLink : public StandingGame
   {
   protected:
@@ -249,7 +265,9 @@ namespace
       ASSERT_EQ(Issued(), 0) << "a player's first link asks for nothing: the game's start gives the views";
     }
 
-    /** The link stands within five seconds. */
+    /**
+     * The link stands within five seconds.
+     */
     [[nodiscard]] bool Linked()
     {
       const auto giveUp = std::chrono::steady_clock::now() + 5s;
@@ -278,7 +296,9 @@ namespace
       } while (std::chrono::steady_clock::now() < end);
     }
 
-    /** The player's link is lost and stands again; `held`: the beat its game says it holds the views up to. */
+    /**
+     * The player's link is lost and stands again; `held`: the beat its game says it holds the views up to.
+     */
     void ComeBack(
       const std::optional<std::uint64_t> held
     )
@@ -297,7 +317,9 @@ namespace
       PumpFor(1500ms); // past the half second in which it may say what it holds
     }
 
-    /** One message of the game's start or a view, as the server's own code queues them. */
+    /**
+     * One message of the game's start or a view, as the server's own code queues them.
+     */
     void Queue(
       const EKind kind,
       const bool fresh = false
@@ -306,7 +328,9 @@ namespace
       mNet->QueueView(kCarriedUid, {static_cast<std::uint8_t>(kind), 1u}, fresh);
     }
 
-    /** The player's game says that it has loaded. */
+    /**
+     * The player's game says that it has loaded.
+     */
     void SayLoaded()
     {
       const auto loaded = static_cast<std::uint8_t>(EKind::Loaded);
@@ -314,7 +338,9 @@ namespace
       PumpFor(kQuiet);
     }
 
-    /** How the player's game got its launches and views since the last call, in order: "L" and "V". */
+    /**
+     * How the player's game got its launches and views since the last call, in order: "L" and "V".
+     */
     [[nodiscard]] std::string LaunchesAndViews()
     {
       std::string kinds;
@@ -335,7 +361,9 @@ namespace
     std::unique_ptr<scfa::remote::net::CClientLink> mLink;
   };
 
-  /** The same with a second simulating player, whose link says nothing any more. */
+  /**
+   * The same with a second simulating player, whose link says nothing any more.
+   */
   class StandingGameOfTwo : public StandingGame
   {
   protected:

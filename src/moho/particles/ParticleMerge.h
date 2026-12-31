@@ -26,7 +26,9 @@ namespace moho::particlemerge
   constexpr std::uint32_t kMaxPixelShaders = 8U; // of one family
   constexpr float kNoRun = 1.0e9F;               // where the runs a draw doesn't have begin
 
-  /** What a run's shaders do, in `Variant::flags`: the merged shaders of ParticleMergePatch.cpp read the same bits. */
+  /**
+   * What a run's shaders do, in `Variant::flags`: the merged shaders of ParticleMergePatch.cpp read the same bits.
+   */
   constexpr std::uint32_t kDrag = 1U;     // SParticleRenderBucket::dragEnabled
   constexpr std::uint32_t kAnimated = 2U; // the vertex shader's first argument
   constexpr std::uint32_t kSecond = 4U;   // its second one: flat on the ground, or no movement for WorldVSAlign
@@ -34,7 +36,9 @@ namespace moho::particlemerge
   constexpr std::uint32_t kFades = 16U;   // its third one, where ParticleRamp.h has given it one
   constexpr std::uint32_t kPixelShaderShift = 5U;
 
-  /** One technique of the effect that has a merged one. */
+  /**
+   * One technique of the effect that has a merged one.
+   */
   struct Variant
   {
     std::string name;
@@ -42,13 +46,17 @@ namespace moho::particlemerge
     std::uint32_t flags = 0U;
   };
 
-  /** The merged techniques of one build of the effect. */
+  /**
+   * The merged techniques of one build of the effect.
+   */
   struct Techniques
   {
     std::vector<Variant> variants;
     std::vector<std::string> families; // names of the merged techniques, one for each pass state
 
-    /** The variant of technique `name`; nullptr when that keeps its own draws. */
+    /**
+     * The variant of technique `name`; nullptr when that keeps its own draws.
+     */
     [[nodiscard]] const Variant* Find(std::string_view name) const noexcept;
   };
 
@@ -58,13 +66,19 @@ namespace moho::particlemerge
    */
   bool AddMergedParticleTechniques(std::string& source, Techniques& techniques);
 
-  /** The merged techniques of the effect that is loaded now, set as it is built. */
+  /**
+   * The merged techniques of the effect that is loaded now, set as it is built.
+   */
   void SetBuiltTechniques(Techniques techniques);
   [[nodiscard]] const Techniques& BuiltTechniques() noexcept;
-  /** Counts the calls of SetBuiltTechniques: what was looked up in the last techniques is out of date with it. */
+  /**
+   * Counts the calls of SetBuiltTechniques: what was looked up in the last techniques is out of date with it.
+   */
   [[nodiscard]] std::uint32_t BuiltVersion() noexcept;
 
-  /** One bucket about to be drawn, as the grouping sees it. */
+  /**
+   * One bucket about to be drawn, as the grouping sees it.
+   */
   struct Candidate
   {
     std::int32_t family = -1; // of its technique; -1 for one without a merged technique
@@ -75,14 +89,18 @@ namespace moho::particlemerge
     bool joins = true;        // false where something else may be drawn between it and the one before
   };
 
-  /** Where a draw's texture comes from: the bucket's place among the candidates, and which of its two. */
+  /**
+   * Where a draw's texture comes from: the bucket's place among the candidates, and which of its two.
+   */
   struct TextureSource
   {
     std::uint32_t candidate = 0U;
     bool ramp = false;
   };
 
-  /** One draw: the candidates `first`..`end`, those without particles included. */
+  /**
+   * One draw: the candidates `first`..`end`, those without particles included.
+   */
   struct Group
   {
     std::uint32_t first = 0U;
@@ -96,7 +114,9 @@ namespace moho::particlemerge
     std::array<TextureSource, kMaxTextures> sources;
   };
 
-  /** A run's textures and flags in one float, exact up to 2^24. */
+  /**
+   * A run's textures and flags in one float, exact up to 2^24.
+   */
   [[nodiscard]] constexpr float PackRun(
     const std::uint32_t texture0,
     const std::uint32_t texture1,

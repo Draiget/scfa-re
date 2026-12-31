@@ -39,7 +39,9 @@ namespace fa
     using reference = const value_type&;
     using const_reference = const value_type&;
 
-    /** Set elements are immutable, so both cursors are the const iterator. */
+    /**
+     * Set elements are immutable, so both cursors are the const iterator.
+     */
     using const_iterator = detail::rb_iterator<traits, true>;
     using iterator = const_iterator;
 
@@ -57,7 +59,9 @@ namespace fa
       : tree_(alloc)
     {}
 
-    /** An empty set, then `insert(first, last)`. */
+    /**
+     * An empty set, then `insert(first, last)`.
+     */
     template <class InputIt>
     set(
       InputIt first,
@@ -158,7 +162,9 @@ namespace fa
 
     // -------- lookup --------
 
-    /** Cursor on `k`, or `end()` when the key is absent. */
+    /**
+     * Cursor on `k`, or `end()` when the key is absent.
+     */
     [[nodiscard]] iterator find(
       const key_type& k
     ) const
@@ -173,7 +179,9 @@ namespace fa
       return tree_.count_unique(k);
     }
 
-    /** C++20 membership test: the same node walk as `find(k) != end()`. */
+    /**
+     * C++20 membership test: the same node walk as `find(k) != end()`.
+     */
     [[nodiscard]] bool contains(
       const key_type& k
     ) const
@@ -223,7 +231,9 @@ namespace fa
       return emplace(std::move(v));
     }
 
-    /** Inserts each element of `[first, last)`; `*first` may convert to `value_type`. */
+    /**
+     * Inserts each element of `[first, last)`; `*first` may convert to `value_type`.
+     */
     template <class InputIt>
     void insert(
       InputIt first,
@@ -245,7 +255,9 @@ namespace fa
       return {iterator(result.first), result.second};
     }
 
-    /** Unlinks the node under `pos`, frees it and returns a cursor on the following element. */
+    /**
+     * Unlinks the node under `pos`, frees it and returns a cursor on the following element.
+     */
     iterator erase(
       iterator pos
     )
@@ -260,7 +272,9 @@ namespace fa
       return tree_.erase_unique(k);
     }
 
-    /** Erases `[first, last)` and returns a cursor on the first survivor. */
+    /**
+     * Erases `[first, last)` and returns a cursor on the first survivor.
+     */
     iterator erase(
       iterator first,
       iterator last
@@ -415,7 +429,9 @@ namespace fa
       return tree_.key_comp();
     }
 
-    /** Always inserts; equal keys keep insertion order (`rb_tree::insert_equal`). */
+    /**
+     * Always inserts; equal keys keep insertion order (`rb_tree::insert_equal`).
+     */
     iterator insert(
       const value_type& v
     )
@@ -423,7 +439,9 @@ namespace fa
       return iterator(tree_.insert_equal(v));
     }
 
-    /** Hinted insert: an equal key may go on either side of the hint (`rb_tree::insert_hint_equal`). */
+    /**
+     * Hinted insert: an equal key may go on either side of the hint (`rb_tree::insert_hint_equal`).
+     */
     iterator insert(
       const_iterator hint,
       const value_type& v

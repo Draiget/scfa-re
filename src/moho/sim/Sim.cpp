@@ -27,15 +27,19 @@
 namespace moho
 {
 
-  /// Added in our engine implementation: the light recon refreshes before the heavy army run
-  /// next to its ReconTick.
+  /**
+   * Added in our engine implementation: the light recon refreshes before the heavy army run
+   * next to its ReconTick.
+   */
   extern bool sim_ReconOverlap;
 } // namespace moho
 
 namespace
 {
-  /// Plan WPL.18: one table's keys in `lua_next` order, `depth` levels down into tables under string keys (at the top
-  /// level only into `moho`). Other keys print as their number or type, never as an address.
+  /**
+   * Plan WPL.18: one table's keys in `lua_next` order, `depth` levels down into tables under string keys (at the top
+   * level only into `moho`). Other keys print as their number or type, never as an address.
+   */
   void DumpLuaTableKeys(
     lua_State* const state,
     std::FILE* const out,
@@ -67,7 +71,9 @@ namespace
     }
   }
 
-  /// Plan WPL.18: the globals' `pairs()` order and that of the `moho` class tables.
+  /**
+   * Plan WPL.18: the globals' `pairs()` order and that of the `moho` class tables.
+   */
   void DumpLuaPairsOrder(
     lua_State* const state,
     const char* const path
@@ -253,15 +259,23 @@ namespace
   constexpr const char* kSetArmyColorInvalidArmyText = "Unknown army %i";
   constexpr const char* kDbgUsageText = "usage: %s [name]";
 
-  /// Pushed to Sim::Printf when fewer than five tokens are given.
+  /**
+   * Pushed to Sim::Printf when fewer than five tokens are given.
+   */
   constexpr const char* kDebugSetPlayableRectUsageText = "usage: DebugSetPlayableRect x0 y0 x1 y1";
-  /// Pushed to Sim::Printf when `STIMap::SetPlayableMapRect` refuses the
-  /// rect.
+  /**
+   * Pushed to Sim::Printf when `STIMap::SetPlayableMapRect` refuses the
+   * rect.
+   */
   constexpr const char* kDebugSetPlayableRectInvalidText = "Tried to set an invalid playable rectangle";
-  /// The Sim-Lua mirror `scfa::STR_Printf` builds.
+  /**
+   * The Sim-Lua mirror `scfa::STR_Printf` builds.
+   */
   constexpr const char* kDebugSetPlayableRectSyncFormat = "SyncPlayableRect({ x0=%s, x1=%s, y0=%s, y1=%s })";
 
-  /// Pushed to Sim::Printf when the amount argument is missing.
+  /**
+   * Pushed to Sim::Printf when the amount argument is missing.
+   */
   constexpr const char* kDamageUnitUsageText = "Syntax: DamageUnit <amount>";
   constexpr const char* kDamageUnitDamageType = "Debug";
   constexpr const char* kDbgAvailableOverlaysText = "Available overlays";

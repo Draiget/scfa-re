@@ -26,10 +26,14 @@ namespace moho
   public:
     [[nodiscard]] static FxaaRenderer& Get();
 
-    /** On for this frame: `ren_Fxaa`, the renderer and the program allow it. */
+    /**
+     * On for this frame: `ren_Fxaa`, the renderer and the program allow it.
+     */
     [[nodiscard]] bool IsActive();
 
-    /** Whether RenderWhole can be used. */
+    /**
+     * Whether RenderWhole can be used.
+     */
     [[nodiscard]] bool RendersWhole() const
     {
       return mSupported && mWholeProgram != nullptr;
@@ -41,7 +45,9 @@ namespace moho
      */
     void Render(scfa::gal::RenderTarget& copy, int width, int height);
 
-    /** The same into a target that holds no picture yet: the glow in the alpha of `picture` goes along. */
+    /**
+     * The same into a target that holds no picture yet: the glow in the alpha of `picture` goes along.
+     */
     void RenderWhole(scfa::gal::RenderTarget& picture, int width, int height);
 
   private:
@@ -52,7 +58,9 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mQuadPrograms[2]; // ren_FxaaQuads, for Render and RenderWhole, on first use
     bool mQuadsTried[2] = {};
 
-    /** ren_FxaaQuads: the program that shares a block's reads, or null where the view or the switch rules it out. */
+    /**
+     * ren_FxaaQuads: the program that shares a block's reads, or null where the view or the switch rules it out.
+     */
     [[nodiscard]] scfa::gal::GpuProgram* QuadProgram(bool whole);
 
     void Draw(bool whole, scfa::gal::RenderTarget& picture, int width, int height);

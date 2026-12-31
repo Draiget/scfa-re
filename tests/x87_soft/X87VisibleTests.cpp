@@ -53,7 +53,9 @@ namespace
   };
   constexpr std::size_t kCount = std::size(kInputs);
 
-  /// The routines take and give numbers as the engine holds them, the exact model has a PC's (platform/NanSign.h).
+  /**
+   * The routines take and give numbers as the engine holds them, the exact model has a PC's (platform/NanSign.h).
+   */
   template <class T>
   void ExpectSameBits(
     const T fast,
@@ -67,7 +69,9 @@ namespace
       << routine << ", input " << input;
   }
 
-  /// An operand of the engine for the exact model. The compiler does not know it, so the model cannot be folded along.
+  /**
+   * An operand of the engine for the exact model. The compiler does not know it, so the model cannot be folded along.
+   */
   [[nodiscard]] float Unknown(
     const float x
   )

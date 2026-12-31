@@ -47,12 +47,16 @@ namespace moho
     float mTangent = 0.0f;
   };
 
-  /** Envelope edge selectors taken by `ProjectCurvePointToScreen`. */
+  /**
+   * Envelope edge selectors taken by `ProjectCurvePointToScreen`.
+   */
   inline constexpr std::int32_t kCurveEnvelopeUpperEdge = 0;
   inline constexpr std::int32_t kCurveEnvelopeCurveValue = 1;
   inline constexpr std::int32_t kCurveEnvelopeLowerEdge = 2;
 
-  /** A point in the curve editor's client area, in pixels from its top-left corner. */
+  /**
+   * A point in the curve editor's client area, in pixels from its top-left corner.
+   */
   struct CurveScreenPoint
   {
     int x = 0;

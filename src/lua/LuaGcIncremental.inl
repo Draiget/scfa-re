@@ -87,14 +87,18 @@ namespace lua::igc
     constexpr lu_byte kShippedMarked = 0x01u;   // the shipped collector's mark bit
     constexpr lu_byte kShippedOpenUpvalue = 1u; // luaF_findupval's mark for an open upvalue on the shipped collector
 
-    /// What a table's traversal found for the atomic phase and the ForgetKeys phase.
+    /**
+     * What a table's traversal found for the atomic phase and the ForgetKeys phase.
+     */
     struct TableFindings
     {
       bool clearable = false;   // a weak entry ClearWeakTables may remove
       bool removedKeys = false; // a `t[k] = nil` node with a collectable key
     };
 
-    /// Added in our engine implementation: the big table whose traversal is under way, one piece per step.
+    /**
+     * Added in our engine implementation: the big table whose traversal is under way, one piece per step.
+     */
     struct TableScan
     {
       Table* table = nullptr;
@@ -108,21 +112,27 @@ namespace lua::igc
       TableFindings found{};
     };
 
-    /// An unreached userdata with a finalizer, as the check before the atomic phase found it on `rootudata`.
+    /**
+     * An unreached userdata with a finalizer, as the check before the atomic phase found it on `rootudata`.
+     */
     struct UserdataCandidate
     {
       GCObject** link = nullptr; // the link that pointed at it then
       GCObject* object = nullptr;
     };
 
-    /// A LuaObject a root walk visited and the collectable value it held: what the next walk prefetches.
+    /**
+     * A LuaObject a root walk visited and the collectable value it held: what the next walk prefetches.
+     */
     struct RootTrailEntry
     {
       const void* node = nullptr;
       const void* value = nullptr;
     };
 
-    /// One state's collector (the fields Lua 5.1 keeps in global_State).
+    /**
+     * One state's collector (the fields Lua 5.1 keeps in global_State).
+     */
     struct Collector
     {
       global_State* g = nullptr;
@@ -202,7 +212,9 @@ namespace lua::igc
       return nullptr;
     }
 
-    /// Runs on scope exit: a step that threw (a finalizer) leaves the collector usable.
+    /**
+     * Runs on scope exit: a step that threw (a finalizer) leaves the collector usable.
+     */
     struct BusyScope
     {
       explicit BusyScope(
@@ -322,7 +334,9 @@ namespace lua::igc
 
     void ReallyMark(Collector& c, GCObject* object);
 
-    /// Lua 5.1's `markobject`, through the mark queue: `object` is looked at kMarkQueue reached values later.
+    /**
+     * Lua 5.1's `markobject`, through the mark queue: `object` is looked at kMarkQueue reached values later.
+     */
     void MarkObject(
       Collector& c,
       GCObject* const object
@@ -349,7 +363,9 @@ namespace lua::igc
       }
     }
 
-    /// Lua 5.1's `markvalue`.
+    /**
+     * Lua 5.1's `markvalue`.
+     */
     void MarkValue(
       Collector& c,
       const TObject& value
@@ -360,7 +376,9 @@ namespace lua::igc
       }
     }
 
-    /// Looks at every value still in the mark queue, and at what those reach. Marking is complete only after this.
+    /**
+     * Looks at every value still in the mark queue, and at what those reach. Marking is complete only after this.
+     */
     void FlushMarks(
       Collector& c
     )
@@ -378,7 +396,9 @@ namespace lua::igc
       }
     }
 
-    /// Lua 5.1's `reallymarkobject`. A userdata has nothing to traverse but its metatable; an open upvalue stays gray.
+    /**
+     * Lua 5.1's `reallymarkobject`. A userdata has nothing to traverse but its metatable; an open upvalue stays gray.
+     */
     void ReallyMark(
       Collector& c,
       GCObject* const object
@@ -413,7 +433,9 @@ namespace lua::igc
       }
     }
 
-    /// The default metatables: one shared by everything without its own, one per type tag.
+    /**
+     * The default metatables: one shared by everything without its own, one per type tag.
+     */
     void MarkGlobalMetatables(
       Collector& c
     )
@@ -541,7 +563,9 @@ namespace lua::igc
       }
     }
 
-    /// Lua 5.1's `traversetable` loops over slots [first, last) of `h`: array slots, then nodes (index - sizearray).
+    /**
+     * Lua 5.1's `traversetable` loops over slots [first, last) of `h`: array slots, then nodes (index - sizearray).
+     */
     void ScanTableSlots(
       Collector& c,
       Table* const h,
@@ -621,7 +645,9 @@ namespace lua::igc
       return kLuaX86Size<Table>;
     }
 
-    /// Added in our engine implementation: the next piece of the big table under way; returns the work done.
+    /**
+     * Added in our engine implementation: the next piece of the big table under way; returns the work done.
+     */
     lu_mem ContinueTableScan(
       Collector& c
     )
@@ -662,7 +688,9 @@ namespace lua::igc
       return kLuaX86Size<TObject> * arraySlots + kLuaX86Size<Node> * nodeSlots;
     }
 
-    /// Lua 5.1's `traverseproto`: every mark is conditional, as a prototype may be half built.
+    /**
+     * Lua 5.1's `traverseproto`: every mark is conditional, as a prototype may be half built.
+     */
     void TraverseProto(
       Collector& c,
       Proto* const f
@@ -683,7 +711,9 @@ namespace lua::igc
       }
     }
 
-    /// Lua 5.1's `traverseclosure`: a C closure's upvalue values; a Lua closure's environment, prototype and upvalues.
+    /**
+     * Lua 5.1's `traverseclosure`: a C closure's upvalue values; a Lua closure's environment, prototype and upvalues.
+     */
     void TraverseClosure(
       Collector& c,
       GCObject* const object
@@ -704,7 +734,9 @@ namespace lua::igc
       }
     }
 
-    /// Lua 5.1's `traversestack`, with the shipped collector's stack trim (`ShrinkThreadStacksIfSparse`).
+    /**
+     * Lua 5.1's `traversestack`, with the shipped collector's stack trim (`ShrinkThreadStacksIfSparse`).
+     */
     void TraverseThread(
       Collector& c,
       lua_State* const thread
@@ -731,7 +763,9 @@ namespace lua::igc
       ShrinkThreadStacksIfSparse(limit, thread);
     }
 
-    /// Added in our engine implementation (lua_GcPrefetch): asks for what the traversal of `object` reads first.
+    /**
+     * Added in our engine implementation (lua_GcPrefetch): asks for what the traversal of `object` reads first.
+     */
     void PrefetchBody(
       const GCObject* const object
     ) noexcept
@@ -813,8 +847,10 @@ namespace lua::igc
       }
     }
 
-    /// Lua 5.1's `remarkupvals`: an open upvalue a closure reached keeps its value, even when its thread was not.
-    /// `droppedOnly`: every thread that lives is marked by now, and its stack with it.
+    /**
+     * Lua 5.1's `remarkupvals`: an open upvalue a closure reached keeps its value, even when its thread was not.
+     * `droppedOnly`: every thread that lives is marked by now, and its stack with it.
+     */
     void RemarkUpvalues(
       Collector& c,
       const bool droppedOnly = false
@@ -835,8 +871,10 @@ namespace lua::igc
       }
     }
 
-    /// `PropagateAll`, and again for the upvalues of dropped threads until nothing new comes of them: functions reached
-    /// late, and chains of such threads. Lua 5.1 asks only once.
+    /**
+     * `PropagateAll`, and again for the upvalues of dropped threads until nothing new comes of them: functions reached
+     * late, and chains of such threads. Lua 5.1 asks only once.
+     */
     lu_mem PropagateAllAndRemark(
       Collector& c
     )
@@ -852,7 +890,9 @@ namespace lua::igc
       }
     }
 
-    /// An unreached userdata whose payload's destructor has not run.
+    /**
+     * An unreached userdata whose payload's destructor has not run.
+     */
     [[nodiscard]] bool WantsFinalizer(
       const GCObject* const object
     ) noexcept
@@ -939,7 +979,9 @@ namespace lua::igc
       return deadmem;
     }
 
-    /// Added in our engine implementation: a piece of the userdata check before the atomic phase; returns the work.
+    /**
+     * Added in our engine implementation: a piece of the userdata check before the atomic phase; returns the work.
+     */
     lu_mem UserdataCheckStep(
       Collector& c
     )
@@ -965,7 +1007,9 @@ namespace lua::igc
       return kSweepCost * static_cast<lu_mem>(kUserdataCheckPiece - left + 1);
     }
 
-    /// Lua 5.1's `marktmu`: what a finalizer will see stays alive.
+    /**
+     * Lua 5.1's `marktmu`: what a finalizer will see stays alive.
+     */
     void MarkPendingFinalizers(
       Collector& c
     )
@@ -1033,7 +1077,9 @@ namespace lua::igc
       return any;
     }
 
-    /// The listed weak tables from `first` on. A table listed twice is cleared twice, to the same result.
+    /**
+     * The listed weak tables from `first` on. A table listed twice is cleared twice, to the same result.
+     */
     void ClearWeakTables(
       const std::vector<Table*>& tables,
       const std::size_t first
@@ -1094,8 +1140,10 @@ namespace lua::igc
       }
     }
 
-    /// Changed in our engine implementation: the next cycle starts once the heap grew (kPause - 100) % of the live
-    /// estimate since this cycle ended, as the shipped collector's twice the heap after its sweep.
+    /**
+     * Changed in our engine implementation: the next cycle starts once the heap grew (kPause - 100) % of the live
+     * estimate since this cycle ended, as the shipped collector's twice the heap after its sweep.
+     */
     void SetPauseThreshold(
       Collector& c
     ) noexcept
@@ -1114,7 +1162,9 @@ namespace lua::igc
       c.sweepString = 0;
     }
 
-    /// Drops the weak tables listed and what the checks before the atomic phase found.
+    /**
+     * Drops the weak tables listed and what the checks before the atomic phase found.
+     */
     void ResetChecks(
       Collector& c
     ) noexcept
@@ -1128,8 +1178,10 @@ namespace lua::igc
       c.userdataChecked = false;
     }
 
-    /// Lua 5.1's `atomic`: the marking that must not be interleaved with the program, then the flip of the white.
-    /// Changed in our engine implementation: weak tables are not traversed again, and removed keys wait (ForgetKeys).
+    /**
+     * Lua 5.1's `atomic`: the marking that must not be interleaved with the program, then the flip of the white.
+     * Changed in our engine implementation: weak tables are not traversed again, and removed keys wait (ForgetKeys).
+     */
     lu_mem Atomic(
       Collector& c,
       lua_State* const L
@@ -1197,7 +1249,9 @@ namespace lua::igc
       return work;
     }
 
-    /// Drops the lists of the marking under way.
+    /**
+     * Drops the lists of the marking under way.
+     */
     void ResetMarking(
       Collector& c
     ) noexcept
@@ -1214,7 +1268,9 @@ namespace lua::igc
       c.scan = TableScan{};
     }
 
-    /// Lua 5.1's `markroot`: a new cycle.
+    /**
+     * Lua 5.1's `markroot`: a new cycle.
+     */
     void MarkRoot(
       Collector& c,
       lua_State* const L
@@ -1238,7 +1294,9 @@ namespace lua::igc
       ++c.stats.cyclesStarted;
     }
 
-    /// Lua 5.1's `sweeplist` over a thread's open upvalues, all of them.
+    /**
+     * Lua 5.1's `sweeplist` over a thread's open upvalues, all of them.
+     */
     void SweepOpenUpvalues(
       Collector& c,
       lua_State* const L,
@@ -1258,7 +1316,9 @@ namespace lua::igc
       }
     }
 
-    /// Lua 5.1's `sweeplist`: up to `count` objects from `link`; returns where it stopped. Counts what it freed.
+    /**
+     * Lua 5.1's `sweeplist`: up to `count` objects from `link`; returns where it stopped. Counts what it freed.
+     */
     GCObject** SweepList(
       Collector& c,
       lua_State* const L,
@@ -1292,7 +1352,9 @@ namespace lua::igc
       return link;
     }
 
-    /// Lua 5.1's `checkSizes`, with the shipped collector's limits.
+    /**
+     * Lua 5.1's `checkSizes`, with the shipped collector's limits.
+     */
     void CheckSizes(
       lua_State* const L
     )
@@ -1359,7 +1421,9 @@ namespace lua::igc
       ++c.stats.cyclesFinished;
     }
 
-    /// Lua 5.1's `singlestep`: one piece of work; returns what it cost.
+    /**
+     * Lua 5.1's `singlestep`: one piece of work; returns what it cost.
+     */
     lu_mem SingleStep(
       Collector& c,
       lua_State* const L
@@ -1519,8 +1583,10 @@ namespace lua::igc
       return false;
     }
 
-    /// RunSteps, then the mark queue is emptied: the program runs next, and no black object may hold a value still
-    /// waiting in the queue.
+    /**
+     * RunSteps, then the mark queue is emptied: the program runs next, and no black object may hold a value still
+     * waiting in the queue.
+     */
     bool RunWork(
       Collector& c,
       lua_State* const L,
@@ -1533,7 +1599,9 @@ namespace lua::igc
       return ended;
     }
 
-    /// After work outside an allocation step: the next allocation step comes kStepSize on, or at the pause threshold.
+    /**
+     * After work outside an allocation step: the next allocation step comes kStepSize on, or at the pause threshold.
+     */
     void ArmThreshold(
       Collector& c
     ) noexcept
@@ -1545,7 +1613,9 @@ namespace lua::igc
       }
     }
 
-    /// Lua 5.1's `luaC_fullgc`.
+    /**
+     * Lua 5.1's `luaC_fullgc`.
+     */
     void FullCycle(
       Collector& c,
       lua_State* const L
@@ -1567,7 +1637,9 @@ namespace lua::igc
       ++c.stats.fullCycles;
     }
 
-    /// Every object of the state, open upvalues and those waiting for their finalizer included.
+    /**
+     * Every object of the state, open upvalues and those waiting for their finalizer included.
+     */
     template <class Visit>
     void ForEachObject(
       global_State* const g,

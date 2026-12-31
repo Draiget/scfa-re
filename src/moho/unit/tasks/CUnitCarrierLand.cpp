@@ -38,7 +38,9 @@ namespace
     return static_cast<moho::ETaskState>(static_cast<std::int32_t>(state) + 1);
   }
 
-  /** Queues a single-cell move onto `worldPos`, measured with the moving unit's own footprint. */
+  /**
+   * Queues a single-cell move onto `worldPos`, measured with the moving unit's own footprint.
+   */
   [[nodiscard]] bool QueueMoveOnto(
     moho::CCommandTask& task,
     moho::Unit& unit,

@@ -275,7 +275,9 @@ namespace
       )");
     }
 
-    /// Runs a module of data/scfa/modules/lua/ui, with `more` after its last line, where its locals can be reached.
+    /**
+     * Runs a module of data/scfa/modules/lua/ui, with `more` after its last line, where its locals can be reached.
+     */
     void Module(
       const std::string& path,
       const std::string& more = {}

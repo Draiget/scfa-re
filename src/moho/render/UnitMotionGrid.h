@@ -18,7 +18,9 @@
 
 namespace moho
 {
-  /** One moving unit as the shader reads it, each row for a point (x, y, z, 1) relative to the camera. */
+  /**
+   * One moving unit as the shader reads it, each row for a point (x, y, z, 1) relative to the camera.
+   */
   struct MovingUnitRows
   {
     float toBox[3][4];  // the point in the unit's box, -1 to 1 along each side
@@ -27,7 +29,9 @@ namespace moho
   };
   static_assert(sizeof(MovingUnitRows) == 112, "MovingUnitRows matches the shader's MovingUnit");
 
-  /** A mesh's place: its origin, and where its own three axes point (the second is up). */
+  /**
+   * A mesh's place: its origin, and where its own three axes point (the second is up).
+   */
   struct UnitPlace
   {
     std::array<float, 3> origin{};
@@ -45,7 +49,9 @@ namespace moho
     static constexpr float kGroundShare = 0.04f;
     static constexpr float kGroundOver = 0.04f;
 
-    /** Starts a frame: `viewProjection` as rows for (x, y, z, 1), the camera's place, and the view's size in pixels. */
+    /**
+     * Starts a frame: `viewProjection` as rows for (x, y, z, 1), the camera's place, and the view's size in pixels.
+     */
     void Begin(
       const float (&viewProjection)[4][4],
       const float (&eye)[3],
@@ -72,7 +78,9 @@ namespace moho
       mSpans.clear();
     }
 
-    /** Where the box's four lower corners lie on the map (x, z): -x -z, +x -z, -x +z, +x +z along the unit's axes. */
+    /**
+     * Where the box's four lower corners lie on the map (x, z): -x -z, +x -z, -x +z, +x +z along the unit's axes.
+     */
     [[nodiscard]] static std::array<std::array<float, 2>, 4> Corners(
       const UnitPlace& now,
       const std::array<float, 3>& middle,
@@ -151,7 +159,9 @@ namespace moho
       mUnits.push_back(RowsOf(now, before, middle, half, heights));
     }
 
-    /** Ends the frame: the squares' lists. False when no unit moved. */
+    /**
+     * Ends the frame: the squares' lists. False when no unit moved.
+     */
     [[nodiscard]] bool Finish()
     {
       if (mUnits.empty()) {

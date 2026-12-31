@@ -322,8 +322,10 @@ namespace scfa::editor
 
     namespace
     {
-      /** A number as the manifest's reader takes it: digits, a minus and a dot, never an exponent (6 decimals at most,
-       * trailing zeros dropped). */
+      /**
+       * A number as the manifest's reader takes it: digits, a minus and a dot, never an exponent (6 decimals at most,
+       * trailing zeros dropped).
+       */
       std::string PlainNumber(
         const float value
       )

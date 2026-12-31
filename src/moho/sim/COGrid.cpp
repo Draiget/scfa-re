@@ -175,7 +175,9 @@ namespace
       mSize = 0u;
     }
 
-    /// True the first time `shape` is seen since `Begin`.
+    /**
+     * True the first time `shape` is seen since `Begin`.
+     */
     [[nodiscard]] bool Insert(
       const moho::CollisionShapeBase* const shape
     )
@@ -342,8 +344,10 @@ namespace
     return count;
   }
 
-  /// Here the shapes go into a vector of their own, and the owners into the
-  /// caller's.
+  /**
+   * Here the shapes go into a vector of their own, and the owners into the
+   * caller's.
+   */
   using GatheredShapes = scfa::core::FastVectorN<moho::CollisionShapeBase*, 20>;
 
   std::int32_t CopyGatheredOwners(
@@ -920,8 +924,10 @@ namespace moho
 
   namespace
   {
-    /// Added in our engine implementation (sim_ParallelCoords): this thread's relink deferral slot,
-    /// see DeferredRelink.
+    /**
+     * Added in our engine implementation (sim_ParallelCoords): this thread's relink deferral slot,
+     * see DeferredRelink.
+     */
     thread_local CollisionShapeBase::DeferredRelink* tDeferredRelink = nullptr;
   } // namespace
 
@@ -997,8 +1003,10 @@ namespace moho
     RelinkTo(rect);
   }
 
-  /// Added in our engine implementation: the occupation gather loads the next list node and the
-  /// next cell's first node while it handles the current one (same results, same order).
+  /**
+   * Added in our engine implementation: the occupation gather loads the next list node and the
+   * next cell's first node while it handles the current one (same results, same order).
+   */
   bool sim_GatherPrefetch = true;
   TConVar<bool> gTConVar_sim_GatherPrefetch(
     "sim_GatherPrefetch",
@@ -1006,9 +1014,11 @@ namespace moho
     &sim_GatherPrefetch
   );
 
-  /// Added in our engine implementation (64-bit builds): the occupation gather visits only the cells whose
-  /// buckets hold an entity (`EntityOccupationManager::mOccupiedBits`); same results, same order. x86 always
-  /// walks every cell.
+  /**
+   * Added in our engine implementation (64-bit builds): the occupation gather visits only the cells whose
+   * buckets hold an entity (`EntityOccupationManager::mOccupiedBits`); same results, same order. x86 always
+   * walks every cell.
+   */
   std::uint64_t gUnitPlacesVersion = 0u;
 
   bool sim_GatherOccupiedCells = true;
@@ -1427,9 +1437,11 @@ namespace moho
     return moho::AxisAlignedBoundsFromBox(box);
   }
 
-  /// Added in our engine implementation: a collect loop loads ahead what it reads per
-  /// candidate: the bounds four candidates on, the collision primitive two on (same results,
-  /// same order).
+  /**
+   * Added in our engine implementation: a collect loop loads ahead what it reads per
+   * candidate: the bounds four candidates on, the collision primitive two on (same results,
+   * same order).
+   */
   bool sim_CollectPrefetch = true;
   TConVar<bool> gTConVar_sim_CollectPrefetch(
     "sim_CollectPrefetch",
@@ -1560,11 +1572,15 @@ namespace moho
   namespace
   {
     constexpr int kPropBlockShift = 3; // 8 x 8 cells
-    /// More props than this in a patrol box's cells, as along a leg across a wooded map: only its hits are kept, so
-    /// that a list stays small. Below it, testing a prop once it is the nearest beats testing each one that changed.
+    /**
+     * More props than this in a patrol box's cells, as along a leg across a wooded map: only its hits are kept, so
+     * that a list stays small. Below it, testing a prop once it is the nearest beats testing each one that changed.
+     */
     constexpr std::size_t kMaxUntestedPatrolProps = 4096u;
 
-    /// What `sim_PatrolCandidatesCheck` counts.
+    /**
+     * What `sim_PatrolCandidatesCheck` counts.
+     */
     struct SPatrolCheckStats
     {
       std::uint64_t mChecked = 0;
@@ -1580,7 +1596,9 @@ namespace moho
       return table;
     }
 
-    /// The cells a gather of `rect` walks (GatherUnmarkedInRect's clamps); false when the walk would wrap.
+    /**
+     * The cells a gather of `rect` walks (GatherUnmarkedInRect's clamps); false when the walk would wrap.
+     */
     [[nodiscard]] bool PatrolWalkRect(
       const EntityOccupationManager& manager,
       const CollisionDBRect& rect,
@@ -1601,7 +1619,9 @@ namespace moho
       return rowBase + (countZ - 1) * manager.mWidth + (countX - 1) <= manager.mLastIndex;
     }
 
-    /// Where in the walk a gather of the walk rect takes `shape`: its first cell inside the rect, row by row.
+    /**
+     * Where in the walk a gather of the walk rect takes `shape`: its first cell inside the rect, row by row.
+     */
     [[nodiscard]] bool PatrolFirstCell(
       const EntityOccupationManager& manager,
       const CollisionShapeBase& shape,
@@ -1624,7 +1644,9 @@ namespace moho
       return true;
     }
 
-    /// A prop-family shape (SelectBucketArray: not a unit, a prop).
+    /**
+     * A prop-family shape (SelectBucketArray: not a unit, a prop).
+     */
     [[nodiscard]] bool IsPropShape(
       const CollisionShapeBase& shape
     ) noexcept
@@ -1632,7 +1654,9 @@ namespace moho
       return (shape.mBucketFlags & 0x100u) == 0u && (shape.mBucketFlags & 0x200u) != 0u;
     }
 
-    /// `count` (at most 8) bits of `bits` from `first` on.
+    /**
+     * `count` (at most 8) bits of `bits` from `first` on.
+     */
     [[nodiscard]] std::uint32_t CellBits(
       const std::vector<std::uint64_t>& bits,
       const int first,
@@ -2524,7 +2548,9 @@ namespace moho
 
   namespace
   {
-    /// The grid rect of the square around a circle, with an effectively unbounded vertical extent.
+    /**
+     * The grid rect of the square around a circle, with an effectively unbounded vertical extent.
+     */
     [[nodiscard]] CollisionDBRect AroundPointRect(
       const moho::math::Vector3f& center,
       const float radius

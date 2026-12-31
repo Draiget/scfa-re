@@ -15,7 +15,9 @@ namespace moho::perfpanel
 {
   namespace
   {
-    /// A megabyte as the systems' own monitors count it.
+    /**
+     * A megabyte as the systems' own monitors count it.
+     */
     constexpr std::uint64_t kMegabyte = 1024U * 1024U;
 
     template <typename... Values>
@@ -43,7 +45,9 @@ namespace moho::perfpanel
       return Text("%.1f", value);
     }
 
-    /** The column of what is `age` old, 0 now to 1 the graph's beginning. */
+    /**
+     * The column of what is `age` old, 0 now to 1 the graph's beginning.
+     */
     [[nodiscard]] std::size_t ColumnOf(
       const double age
     ) noexcept
@@ -52,7 +56,9 @@ namespace moho::perfpanel
       return kColumns - 1 - std::min(back, kColumns - 1);
     }
 
-    /** How fast the game ran from one moment to another; empty: no game, a break in it, or no time between them. */
+    /**
+     * How fast the game ran from one moment to another; empty: no game, a break in it, or no time between them.
+     */
     [[nodiscard]] std::optional<double> SpeedBetween(
       const Usage& first,
       const Usage& last
@@ -77,7 +83,9 @@ namespace moho::perfpanel
     // What a computer could hold above this is only "fast enough", unless even more was asked for.
     constexpr double kMostSpeed = 10.0;
 
-    /** Drops what is older than `seconds` before `now`, but for the newest such entry: a span needs its beginning. */
+    /**
+     * Drops what is older than `seconds` before `now`, but for the newest such entry: a span needs its beginning.
+     */
     template <typename Entry>
     void Forget(
       std::deque<Entry>& entries,
@@ -707,7 +715,9 @@ namespace moho::perfpanel
       }
     }
 
-    /** Calls `add`, and lets a line stand above the first row that it added. */
+    /**
+     * Calls `add`, and lets a line stand above the first row that it added.
+     */
     template <typename Add>
     void Group(
       std::vector<Row>& rows,

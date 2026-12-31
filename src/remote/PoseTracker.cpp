@@ -77,7 +77,9 @@ namespace scfa::remote
       return now.visible != held.visible || now.skipInterp != held.skipInterp;
     }
 
-    /** `now - held`, component by component; the flags are `now`'s. */
+    /**
+     * `now - held`, component by component; the flags are `now`'s.
+     */
     [[nodiscard]] wire::SPoseBone Difference(
       const wire::SPoseBone& held,
       const wire::SPoseBone& now
@@ -387,7 +389,9 @@ namespace scfa::remote
         &moho::IAniManipulator::mActorOrderLink>(const_cast<moho::TDatListItem<moho::IAniManipulator, void>*>(node));
     }
 
-    /** An animation manipulator the clients can play: enabled, a clip with frames, every bone of the pose on. */
+    /**
+     * An animation manipulator the clients can play: enabled, a clip with frames, every bone of the pose on.
+     */
     struct SLiveTrack
     {
       const moho::CAnimationManipulator* manipulator = nullptr;
@@ -1165,7 +1169,9 @@ namespace scfa::remote
 
   namespace
   {
-    /** `id`'s entry in what a client held last beat, for ascending ids: `at` starts at 0 and stays between calls. */
+    /**
+     * `id`'s entry in what a client held last beat, for ascending ids: `at` starts at 0 and stays between calls.
+     */
     [[nodiscard]] const CPoseTracker::SHeldPose* HeldBefore(
       const std::span<const CPoseTracker::SHeldPose> heldBefore,
       std::size_t& at,

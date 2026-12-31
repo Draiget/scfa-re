@@ -48,7 +48,9 @@ namespace moho
      */
     static void Create(CCommandTask* dispatchTask, CAiTarget* target, CAiFormationInstance* formation);
 
-    /** Formation-respecting attack task allocation overload. */
+    /**
+     * Formation-respecting attack task allocation overload.
+     */
     static void CreateRespectFormation(
       CCommandTask* dispatchTask,
       CAiTarget* target,

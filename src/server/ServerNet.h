@@ -59,7 +59,9 @@ namespace scfa::server
      * Else, and in the lobby, each absence has that time for itself.
      */
     bool absencesAddUp = false;
-    /** Views wait for a player who hasn't joined yet; off when nobody's expected, as they'd pile up. */
+    /**
+     * Views wait for a player who hasn't joined yet; off when nobody's expected, as they'd pile up.
+     */
     bool holdViewsForJoin = true;
     /**
      * Plan WP10.7: each player's channel keeps a congestion window (`ChannelConfig::congestionControl`), on by default
@@ -94,7 +96,9 @@ namespace scfa::server
      * detection (reordering allowance, losses that turned out not to be) and timeouts. 0: none.
      */
     double linkStatsSeconds = 0.0;
-    /** Issue #529 (`--reorder-persist <n>`): each player's `ChannelConfig::reorderPersist`. */
+    /**
+     * Issue #529 (`--reorder-persist <n>`): each player's `ChannelConfig::reorderPersist`.
+     */
     std::uint32_t reorderPersist = remote::net::ChannelConfig{}.reorderPersist;
     /**
      * Issue #529 (`--timeout-copy-ms <ms>`): each player's `ChannelConfig::timeoutCopyUs`, in ms; 0: no copies. 20 by
@@ -130,7 +134,9 @@ namespace scfa::server
     double viewRepeatMaxLossRisePercent = 20.0;
     double viewRepeatStopMs = 60000.0;
     double viewRepeatStopMaxMs = 960000.0;
-    /** Plan WP17.1: the match file's `MatchLobbyControl`: organised (WPR.49's rules) or player-hosted. */
+    /**
+     * Plan WP17.1: the match file's `MatchLobbyControl`: organised (WPR.49's rules) or player-hosted.
+     */
     ERoomControl lobbyControl = ERoomControl::Organiser;
     /**
      * Plan WP17.8: the match file's `MatchUiMods`, the UI mods a player may run (empty: none); unset: any. A player who
@@ -158,10 +164,13 @@ namespace scfa::server
     return static_cast<float>(silentMs < kDialogOpensPastMs ? silentMs : kDialogOpensPastMs);
   }
 
-  /** Plan WP10.13: `srv_ViewCompression` (docs/reference/SWITCHES.md), the zstd level of each player's stream; 0 off.
+  /**
+   * Plan WP10.13: `srv_ViewCompression` (docs/reference/SWITCHES.md), the zstd level of each player's stream; 0 off.
    */
   [[nodiscard]] int ViewCompressionSwitch() noexcept;
-  /** `--view-compression <level>` sets it; the level is kept within zstd's (1 to 19) or 0. */
+  /**
+   * `--view-compression <level>` sets it; the level is kept within zstd's (1 to 19) or 0.
+   */
   void SetViewCompressionSwitch(int level) noexcept;
 
   class CServerNet final : private remote::net::CServerLinks::IEvents
@@ -174,7 +183,9 @@ namespace scfa::server
 
     void AddSeat(std::int32_t uid, const char* name, const std::string& token, remote::ISeat& seat);
 
-    /** Before `Start`: an address the match knows a player by (`CServerLinks::AllowAddress`). */
+    /**
+     * Before `Start`: an address the match knows a player by (`CServerLinks::AllowAddress`).
+     */
     void AllowAddress(
       const remote::net::IpAddress& address
     )
@@ -187,9 +198,13 @@ namespace scfa::server
      * map long ago: each seat counts as lost from the start (the reconnect window applies).
      */
     void PrepareRecovery();
-    /** Binds the socket and starts the thread. */
+    /**
+     * Binds the socket and starts the thread.
+     */
     [[nodiscard]] std::expected<void, std::string> Start();
-    /** Stops the thread; no seat is touched after this returns. */
+    /**
+     * Stops the thread; no seat is touched after this returns.
+     */
     void Stop();
 
     /**
@@ -202,13 +217,17 @@ namespace scfa::server
      * views wait for. From any thread.
      */
     void QueueForSession(std::int32_t uid, std::uint32_t session, std::vector<std::uint8_t> message);
-    /** Bytes sent to all players so far. */
+    /**
+     * Bytes sent to all players so far.
+     */
     [[nodiscard]] std::uint64_t BytesSent() const noexcept
     {
       return mBytesSent.load(std::memory_order_relaxed);
     }
 
-    /** The newest beat, for the players. */
+    /**
+     * The newest beat, for the players.
+     */
     void NoteBeat(
       std::int32_t beat
     ) noexcept
@@ -216,25 +235,35 @@ namespace scfa::server
       mBeat.store(beat, std::memory_order_relaxed);
     }
 
-    /** Where the players' commands wait for the sim's thread. */
+    /**
+     * Where the players' commands wait for the sim's thread.
+     */
     [[nodiscard]] CSeatIntake& Intake() noexcept
     {
       return mIntake;
     }
 
-    /** Players gone for good since the last call: nobody needs their views any more. */
+    /**
+     * Players gone for good since the last call: nobody needs their views any more.
+     */
     [[nodiscard]] std::vector<std::int32_t> TakeGone();
-    /** Players back since the last call, who hold no view now: their next one must be fresh (plan WP14.1). */
+    /**
+     * Players back since the last call, who hold no view now: their next one must be fresh (plan WP14.1).
+     */
     [[nodiscard]] std::vector<std::int32_t> TakeReturned();
 
-    /** A player who lost the connection (`away`), or came back or left the game since. */
+    /**
+     * A player who lost the connection (`away`), or came back or left the game since.
+     */
     struct SPresence
     {
       std::int32_t uid;
       bool away;
       bool gone = false; // out of the game: no longer away, and not back either
     };
-    /** Who went away or stopped being away since the last call, in order. */
+    /**
+     * Who went away or stopped being away since the last call, in order.
+     */
     [[nodiscard]] std::vector<SPresence> TakePresence();
 
     /**
@@ -247,28 +276,42 @@ namespace scfa::server
       std::vector<std::uint8_t> message;
     };
     [[nodiscard]] std::vector<SMatchLobbyMessage> TakeLobbyMessages();
-    /** Issue #577: players' save vote messages (`ESeatMessage::SaveVote`), whole, for the main thread. From any thread.
+    /**
+     * Issue #577: players' save vote messages (`ESeatMessage::SaveVote`), whole, for the main thread. From any thread.
      */
     [[nodiscard]] std::vector<SMatchLobbyMessage> TakeSaveVotes();
-    /** Players who ended their game from its menu since the last call (`ESeatMessage::EndingGame`). From any thread. */
+    /**
+     * Players who ended their game from its menu since the last call (`ESeatMessage::EndingGame`). From any thread.
+     */
     [[nodiscard]] std::vector<std::int32_t> TakeEndingGame();
-    /** A lobby signal from the server to a participant, in order, once they've joined. From any thread. */
+    /**
+     * A lobby signal from the server to a participant, in order, once they've joined. From any thread.
+     */
     void QueueLobbyFromServer(std::int32_t uid, const std::vector<std::uint8_t>& message);
-    /** Plan WP17.2: a lobby message to `uid` in `from`'s name (`CRoomRelay::FrameFrom`), queued like the server's own.
+    /**
+     * Plan WP17.2: a lobby message to `uid` in `from`'s name (`CRoomRelay::FrameFrom`), queued like the server's own.
      */
     void QueueLobbyAs(std::int32_t uid, std::int32_t from, const std::vector<std::uint8_t>& message);
-    /** Plan WP17.2: a new set of pinned options while the lobby is open; applied on the network thread. */
+    /**
+     * Plan WP17.2: a new set of pinned options while the lobby is open; applied on the network thread.
+     */
     void RequestPins(SPinnedOptions pinned);
-    /** Participants whose channel came up for the first time since the last call, for the lobby's signals. */
+    /**
+     * Participants whose channel came up for the first time since the last call, for the lobby's signals.
+     */
     [[nodiscard]] std::vector<std::int32_t> TakeLobbyJoined();
-    /** Participants out of the game since the last call, for the lobby's signals (the game's views read `TakeGone`). */
+    /**
+     * Participants out of the game since the last call, for the lobby's signals (the game's views read `TakeGone`).
+     */
     [[nodiscard]] std::vector<std::int32_t> TakeLobbyLeft();
     /**
      * Plan WPR.50: while the lobby is open, participants who went quiet (`lobbyAwaySeconds`, or their channel timed
      * out) or were heard again since the last call, in order.
      */
     [[nodiscard]] std::vector<SPresence> TakeLobbyPresence();
-    /** How long a player may be away from the match (`reconnectSeconds`), from the options it launches with. */
+    /**
+     * How long a player may be away from the match (`reconnectSeconds`), from the options it launches with.
+     */
     void SetReconnectSeconds(
       const double seconds
     ) noexcept
@@ -276,13 +319,17 @@ namespace scfa::server
       mReconnectSeconds.store(seconds, std::memory_order_relaxed);
     }
 
-    /** At launch (plan WPR.51): the relay takes nothing more. From any thread. */
+    /**
+     * At launch (plan WPR.51): the relay takes nothing more. From any thread.
+     */
     void CloseLobby() noexcept
     {
       mCloseLobby.store(true, std::memory_order_relaxed);
     }
 
-    /** Plan WP17.2: a seat as the control API reports it, refreshed on the network thread. */
+    /**
+     * Plan WP17.2: a seat as the control API reports it, refreshed on the network thread.
+     */
     struct SSeatState
     {
       std::int32_t uid = 0;
@@ -334,7 +381,8 @@ namespace scfa::server
       std::uint64_t datagramsReceived = 0;
     };
     [[nodiscard]] std::vector<SSeatState> Seats();
-    /** Plan WP17.2: each verdict made since the last call, as the seat stood then (uid, name and the verdict fields).
+    /**
+     * Plan WP17.2: each verdict made since the last call, as the seat stood then (uid, name and the verdict fields).
      */
     [[nodiscard]] std::vector<SSeatState> TakeJudged();
     /**
@@ -359,15 +407,19 @@ namespace scfa::server
       mCameraSink = std::move(sink);
     }
     void FreeFocus(std::int32_t uid);
-    /** Plan WP17.2: lobby ready states that changed since the last call (uid, ready), in order. */
+    /**
+     * Plan WP17.2: lobby ready states that changed since the last call (uid, ready), in order.
+     */
     [[nodiscard]] std::vector<std::pair<std::int32_t, bool>> TakeReadyChanges();
     /**
      * Plan WP17.2: a participant out of the match (the organiser's eject, or a defeat with
      * `DefeatedPlayerView = "disconnect"`), as one who leaves is; done on the network thread.
      */
     bool RequestEject(std::int32_t uid, std::string reason);
-    /** Plan WP17.2: the organiser adds an address to the handshake allowlist or takes it off; done on the network
-     * thread. */
+    /**
+     * Plan WP17.2: the organiser adds an address to the handshake allowlist or takes it off; done on the network
+     * thread.
+     */
     void RequestAddress(const remote::net::IpAddress& address, bool allow);
     /**
      * Plan WP15.4 (#200): another person takes a seat during the game. The seat keeps its uid; its admission token and
@@ -379,22 +431,28 @@ namespace scfa::server
      * client and command source that launch gives it. Done on the network thread.
      */
     void RequestReseat(std::int32_t uid, std::string name, int clientIndex, std::uint32_t source);
-    /** Plan WP17.1: the current logical host (0: none), from the lobby's succession; its ejects go through in a
-     * player-hosted lobby. */
+    /**
+     * Plan WP17.1: the current logical host (0: none), from the lobby's succession; its ejects go through in a
+     * player-hosted lobby.
+     */
     void SetLobbyHost(
       const std::int32_t uid
     ) noexcept
     {
       mLobbyHost.store(uid, std::memory_order_relaxed);
     }
-    /** Before `Start` (plan WPR.49): the game options the match pins (`CRoomRelay::PinOptions`). */
+    /**
+     * Before `Start` (plan WPR.49): the game options the match pins (`CRoomRelay::PinOptions`).
+     */
     void PinLobbyOptions(
       SPinnedOptions pinned
     )
     {
       mLobby.PinOptions(std::move(pinned));
     }
-    /** Forwarded lobby messages whose pinned options were written back; after `Stop`. */
+    /**
+     * Forwarded lobby messages whose pinned options were written back; after `Stop`.
+     */
     [[nodiscard]] std::uint64_t LobbyOptionsPinned() const noexcept
     {
       return mLobby.OptionsPinned();
@@ -406,7 +464,9 @@ namespace scfa::server
      */
     void SetContentCheck(remote::EContentCheck mode, const remote::SContentReport& expected);
 
-    /** What arrived that wasn't a player's, for the console; after `Stop`. */
+    /**
+     * What arrived that wasn't a player's, for the console; after `Stop`.
+     */
     [[nodiscard]] std::string LinkReport() const;
     /**
      * Plan WP10.13: what each player was sent (datagrams, messages as given, the stream after compression) and the
@@ -414,9 +474,13 @@ namespace scfa::server
      */
     [[nodiscard]] std::vector<std::string> CompressionReport() const;
 
-    /** Lines for the console since the last call. */
+    /**
+     * Lines for the console since the last call.
+     */
     [[nodiscard]] std::vector<std::string> TakeNews();
-    /** The wait is over and nobody ever joined. */
+    /**
+     * The wait is over and nobody ever joined.
+     */
     [[nodiscard]] bool NobodyCame() const noexcept
     {
       return mNobodyCame.load(std::memory_order_relaxed);
@@ -505,22 +569,36 @@ namespace scfa::server
     };
 
     void Run();
-    /** Plan WPR.50: the lobby's view of who is quiet, each pass while it is open. */
+    /**
+     * Plan WPR.50: the lobby's view of who is quiet, each pass while it is open.
+     */
     void WatchLobbyPresence(std::uint64_t nowUs);
     void NoteLobbyPresence(std::int32_t uid, SSeat& seat, bool away);
-    /** Plan WP2.6: once the server's content is known, a seat with a report, or loaded without one. */
+    /**
+     * Plan WP2.6: once the server's content is known, a seat with a report, or loaded without one.
+     */
     void JudgeContent(std::int32_t uid, SSeat& seat);
-    /** Plan WP17.8: once the server's content is known and a policy is set, a seat with a mod report, or loaded without
-     * one. */
+    /**
+     * Plan WP17.8: once the server's content is known and a policy is set, a seat with a mod report, or loaded without
+     * one.
+     */
     void JudgeMods(std::int32_t uid, SSeat& seat);
-    /** The seat's verdicts so far, queued for `TakeJudged`. */
+    /**
+     * The seat's verdicts so far, queued for `TakeJudged`.
+     */
     void NoteJudged(std::int32_t uid, const SSeat& seat);
     void Tick(std::uint64_t nowUs);
-    /** Whether absences add up now: in the match, with `absencesAddUp`. */
+    /**
+     * Whether absences add up now: in the match, with `absencesAddUp`.
+     */
     [[nodiscard]] bool CountsAway() const noexcept;
-    /** The seats' absences: who has been away for too long is out of the game. */
+    /**
+     * The seats' absences: who has been away for too long is out of the game.
+     */
     void WatchAbsences(std::uint64_t nowUs);
-    /** The player's game says something that only a game in the match says. */
+    /**
+     * The player's game says something that only a game in the match says.
+     */
     void NotePlaying(SSeat& seat);
     void Remove(std::int32_t uid, SSeat& seat, const std::string& why);
     /**
@@ -528,14 +606,20 @@ namespace scfa::server
      * their channel goes, and they may join again until the lobby closes, as in a lockstep lobby.
      */
     void Reopen(std::int32_t uid, SSeat& seat, const std::string& why);
-    /** The player's next view goes whole (`TakeReturned`), at a beat that is asked for if the game stands. */
+    /**
+     * The player's next view goes whole (`TakeReturned`), at a beat that is asked for if the game stands.
+     */
     void SendWholeView(std::int32_t uid);
-    /** Issue #720: whether the first beat has been played (`NoteBeat`); until then the game may wait for players. */
+    /**
+     * Issue #720: whether the first beat has been played (`NoteBeat`); until then the game may wait for players.
+     */
     [[nodiscard]] bool GameRuns() const noexcept
     {
       return mBeat.load(std::memory_order_relaxed) >= 1;
     }
-    /** Issue #720: a player who came before the first beat gets the game from its start; false until it is built. */
+    /**
+     * Issue #720: a player who came before the first beat gets the game from its start; false until it is built.
+     */
     [[nodiscard]] bool
     SendBeginning(std::int32_t uid, SSeat& seat, const std::vector<std::vector<std::uint8_t>>& startMessages);
     void LogLinkStats(std::uint64_t nowUs);
@@ -543,8 +627,10 @@ namespace scfa::server
     void SendViews();
     void SendForSessions();
     void SendLobby();
-    /** Plan WP11.4: the roster to every player whose launch has gone, when it changed (ping and quiet time once a
-     * second). */
+    /**
+     * Plan WP11.4: the roster to every player whose launch has gone, when it changed (ping and quiet time once a
+     * second).
+     */
     void SendRosters(std::uint64_t nowUs);
     [[nodiscard]] remote::wire::SRoster BuildRoster(std::uint64_t nowUs) const;
     void RelayChat(SSeat& from, const std::vector<std::uint8_t>& message);
@@ -646,7 +732,9 @@ namespace scfa::server
     std::vector<std::int32_t> mToReopen;
     bool mAnyoneJoined = false; // on the network thread: a player's channel came up at least once
 
-    /** Issue #802, on the network thread: the hosting game's file read and its answer written, a few times a second. */
+    /**
+     * Issue #802, on the network thread: the hosting game's file read and its answer written, a few times a second.
+     */
     void TickMeeting(std::uint64_t nowUs);
     std::optional<remote::net::CMeetingFolder> mMeeting; // until the lobby closes
 

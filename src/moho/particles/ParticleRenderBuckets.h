@@ -37,7 +37,9 @@ namespace moho
     std::uint64_t writeGeneration = 0U; // Bumped on every upload into cpuVertices (prevents ABA cache hits)
   };
 
-  /** The trail segment buffers of an owner, ordered by pointer. */
+  /**
+   * The trail segment buffers of an owner, ordered by pointer.
+   */
   using TrailSegmentPool = fa::set<STrailSegmentBuffer*>;
 
   /**
@@ -63,7 +65,9 @@ namespace moho
       Unlike, // or cut in a way the shape doesn't know
     };
 
-    /** Takes in one more particle of the bucket. */
+    /**
+     * Takes in one more particle of the bucket.
+     */
     void Note(const SWorldParticle& particle) noexcept;
     void Note(float particleWidth, float particleHeight, float particleStrip) noexcept;
 
@@ -87,7 +91,9 @@ namespace moho
      */
     bool SelectTechnique(ParticleTechnique version) const;
 
-    /** Added in our engine implementation: the name of the technique the above selects. */
+    /**
+     * Added in our engine implementation: the name of the technique the above selects.
+     */
     [[nodiscard]] std::string TechniqueName(ParticleTechnique version) const;
 
     bool dragEnabled = false; // SWorldParticle::mDragEnabled
@@ -167,7 +173,9 @@ namespace moho
                ///< quad
   };
 
-  /** The camera as the estimate needs it. */
+  /**
+   * The camera as the estimate needs it.
+   */
   struct LargeQuadGate
   {
     float viewProjection[16] = {}; ///< row-major, row vectors (the engine's own convention)
@@ -184,7 +192,9 @@ namespace moho
    */
   void DrawParticleBucket(SParticleRenderBucket& bucket, ParticleDrawPass pass);
 
-  /** Added in our engine implementation: how many particles the prepared bucket draws. */
+  /**
+   * Added in our engine implementation: how many particles the prepared bucket draws.
+   */
   [[nodiscard]] std::uint32_t ParticleBucketCount(const SParticleRenderBucket& bucket);
 
   /**
@@ -210,11 +220,15 @@ namespace moho
    */
   [[nodiscard]] bool ParticleTrimWanted();
 
-  /** Added in our engine implementation: whether particle.fx should read the ramps in its vertex shaders
-   * (`ren_ParticleRampOnce`, ParticleRamp.h). */
+  /**
+   * Added in our engine implementation: whether particle.fx should read the ramps in its vertex shaders
+   * (`ren_ParticleRampOnce`, ParticleRamp.h).
+   */
   [[nodiscard]] bool ParticleRampWanted();
 
-  /** Before the buckets of one pass are drawn: the size of what it draws into, for the above. */
+  /**
+   * Before the buckets of one pass are drawn: the size of what it draws into, for the above.
+   */
   void BindParticleTrimView();
 
   /**

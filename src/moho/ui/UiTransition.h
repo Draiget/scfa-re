@@ -31,10 +31,14 @@ namespace moho
     Back,  // overshoots a little, then settles
   };
 
-  /** [0, 1] eased; `Back` may leave that range on the way. */
+  /**
+   * [0, 1] eased; `Back` may leave that range on the way.
+   */
   [[nodiscard]] float UiEaseValue(UiEase ease, float t);
 
-  /** One property's run: from `from` to `to`. Unset properties keep their resting value. */
+  /**
+   * One property's run: from `from` to `to`. Unset properties keep their resting value.
+   */
   struct UiTransitionTrack
   {
     bool mSet = false;
@@ -56,7 +60,9 @@ namespace moho
     bool mNotify = false; // call Lua `OnTransitionDone(self, leaving)` at the end
   };
 
-  /** What a control's transitions keep (owned by the control, made on first use). */
+  /**
+   * What a control's transitions keep (owned by the control, made on first use).
+   */
   struct UiTransitionState
   {
     UiTransitionSpec mRunning{};
@@ -78,7 +84,9 @@ namespace moho
     double mResizedAt = -1.0e9; // UI_AdvanceTransitions' clock when its size changed last
   };
 
-  /** A control's draw transform and alpha from its own and its ancestors' transitions. */
+  /**
+   * A control's draw transform and alpha from its own and its ancestors' transitions.
+   */
   struct UiDrawEffect
   {
     float mAlpha = 1.0f;
@@ -93,10 +101,14 @@ namespace moho
     }
   };
 
-  /** Starts `spec` on `control`; with `leaving`, its subtree stays drawn though hidden until the end. */
+  /**
+   * Starts `spec` on `control`; with `leaving`, its subtree stays drawn though hidden until the end.
+   */
   void UI_StartTransition(CMauiControl* control, const UiTransitionSpec& spec, bool leaving);
 
-  /** The show transition after `SetHidden(false)`, or the hide one after `SetHidden(true)`, when Lua set one. */
+  /**
+   * The show transition after `SetHidden(false)`, or the hide one after `SetHidden(true)`, when Lua set one.
+   */
   void UI_OnHiddenChanged(CMauiControl* control, bool hidden);
 
   /**
@@ -106,22 +118,34 @@ namespace moho
    */
   [[nodiscard]] float UiTransitionStep(int frames, float deltaSeconds);
 
-  /** Advances every running transition by `deltaSeconds`; once per UI tick. */
+  /**
+   * Advances every running transition by `deltaSeconds`; once per UI tick.
+   */
   void UI_AdvanceTransitions(float deltaSeconds);
 
-  /** Gives `control` its own place and size (UiPlacement.h), or takes it back with one that is home. */
+  /**
+   * Gives `control` its own place and size (UiPlacement.h), or takes it back with one that is home.
+   */
   void UI_SetPlacement(CMauiControl* control, const UiPlacement& placement);
 
-  /** Clears the leaving marks a parent's hide transition put on `control`'s subtree; from SetParent. */
+  /**
+   * Clears the leaving marks a parent's hide transition put on `control`'s subtree; from SetParent.
+   */
   void UI_OnReparented(CMauiControl* control);
 
-  /** Drops `control` from the running list; from its destructor. */
+  /**
+   * Drops `control` from the running list; from its destructor.
+   */
   void UI_ForgetTransitions(CMauiControl* control);
 
-  /** Any transition running, or a control placed elsewhere: drawing then asks for each control's effect. */
+  /**
+   * Any transition running, or a control placed elsewhere: drawing then asks for each control's effect.
+   */
   [[nodiscard]] bool UI_TransitionsRunning();
 
-  /** A hide transition runs: its subtree is drawn though hidden, so drawing walks every control. */
+  /**
+   * A hide transition runs: its subtree is drawn though hidden, so drawing walks every control.
+   */
   [[nodiscard]] bool UI_TransitionsDrawHidden();
 
   /**
@@ -130,10 +154,14 @@ namespace moho
    */
   [[nodiscard]] std::uint32_t UI_MarkTransitionSubtrees();
 
-  /** Whether `control` is on screen as far as hiding goes: nothing above it hidden, or still leaving. */
+  /**
+   * Whether `control` is on screen as far as hiding goes: nothing above it hidden, or still leaving.
+   */
   [[nodiscard]] bool UI_ShowsOrLeaves(const CMauiControl* control);
 
-  /** The effect of `control`'s own and its ancestors' running transitions and placements. */
+  /**
+   * The effect of `control`'s own and its ancestors' running transitions and placements.
+   */
   [[nodiscard]] UiDrawEffect UI_TransitionEffect(const CMauiControl* control);
 
   /**
@@ -148,7 +176,9 @@ namespace moho
     UiEffectBatch(const UiEffectBatch&) = delete;
     UiEffectBatch& operator=(const UiEffectBatch&) = delete;
 
-    /** Makes `effect` the one what is drawn next gets; false when it hides the control entirely. */
+    /**
+     * Makes `effect` the one what is drawn next gets; false when it hides the control entirely.
+     */
     bool Use(const UiDrawEffect& effect);
 
   private:

@@ -36,7 +36,9 @@ namespace
     return image.rgba[(static_cast<std::size_t>(y) * image.width + x) * 4 + 3];
   }
 
-  /** The pixels a PNG of EncodePng holds, read back with zlib: what a decoder would get. */
+  /**
+   * The pixels a PNG of EncodePng holds, read back with zlib: what a decoder would get.
+   */
   std::vector<std::uint8_t> PngPixels(
     const std::vector<std::uint8_t>& png,
     int& width,

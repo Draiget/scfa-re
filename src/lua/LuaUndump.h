@@ -30,7 +30,9 @@ struct ZIO
   const char* chunkName;      // ZIO::name   for error messages
 };
 
-/// End-of-stream sentinel the reader lane returns (upstream's `EOZ`).
+/**
+ * End-of-stream sentinel the reader lane returns (upstream's `EOZ`).
+ */
 constexpr int kLuaEndOfStream = -1;
 
 /**

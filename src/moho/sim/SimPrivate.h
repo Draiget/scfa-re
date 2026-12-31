@@ -1049,7 +1049,9 @@ namespace
     return state->GetGlobal("__blueprints");
   }
 
-  /** This function previously only the by-name half; the by-ordinal `SetObject` call below completes it. */
+  /**
+   * This function previously only the by-name half; the by-ordinal `SetObject` call below completes it.
+   */
   void PublishLuaBlueprint(
     LuaPlus::LuaObject& luaBlueprint,
     void* const blueprintObject,

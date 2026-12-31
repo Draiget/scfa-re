@@ -76,7 +76,9 @@ namespace moho
       &ren_LightOpenShared
     );
 
-    /** Must match the cbuffer in LightLayerShader.h. */
+    /**
+     * Must match the cbuffer in LightLayerShader.h.
+     */
     struct LayerConstants
     {
       VMatrix4 inverseViewProjection;

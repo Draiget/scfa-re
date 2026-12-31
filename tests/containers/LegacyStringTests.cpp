@@ -33,7 +33,9 @@ namespace
     return out;
   }
 
-  /** The invariants every fa::string keeps, whatever its contents. */
+  /**
+   * The invariants every fa::string keeps, whatever its contents.
+   */
   [[nodiscard]] ::testing::AssertionResult IsWellFormed(
     const fa::string& s
   )
@@ -642,7 +644,9 @@ TEST(
 
 namespace
 {
-  /** The bytes the engine's allocator counts as taken; exact for large blocks. */
+  /**
+   * The bytes the engine's allocator counts as taken; exact for large blocks.
+   */
   [[nodiscard]] std::size_t LiveHeapBytes()
   {
     scfa::HeapStats stats{};

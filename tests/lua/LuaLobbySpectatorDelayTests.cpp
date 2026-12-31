@@ -46,7 +46,9 @@ namespace
       LuaLobbyHookFixture::TearDown();
     }
 
-    /** scfa-re's options, as the engine appends them to FAF's. */
+    /**
+     * scfa-re's options, as the engine appends them to FAF's.
+     */
     void LoadOptions()
     {
       std::ifstream in(std::string(SCFA_HOOK_LUA_DIR) + "/ui/lobby/lobbyoptions.lua", std::ios::binary);

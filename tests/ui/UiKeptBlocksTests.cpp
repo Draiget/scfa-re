@@ -105,7 +105,9 @@ namespace
       return at == static_cast<const Content&>(content).looks.size();
     }
 
-    /** One pass; returns how many controls were visited. */
+    /**
+     * One pass; returns how many controls were visited.
+     */
     std::size_t Pass(
       const bool verify = false
     )

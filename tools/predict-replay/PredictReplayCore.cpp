@@ -754,7 +754,9 @@ namespace scfa::predict_replay
       return out;
     }
 
-    /** Forward XZ vector from quaternion (w, x, y, z) matching Moho/FA (+Z forward). */
+    /**
+     * Forward XZ vector from quaternion (w, x, y, z) matching Moho/FA (+Z forward).
+     */
     [[nodiscard]] std::array<double, 2> ForwardXZ(
       const SSynthTransform& at
     ) noexcept

@@ -2499,7 +2499,9 @@ namespace
     }
   }
 
-  /** Compiles one chunk and answers a status instead of throwing: 0 when the parse finished. */
+  /**
+   * Compiles one chunk and answers a status instead of throwing: 0 when the parse finished.
+   */
   extern "C" std::int32_t luaD_protectedparser(
     lua_State* const L,
     ZIO* const z,

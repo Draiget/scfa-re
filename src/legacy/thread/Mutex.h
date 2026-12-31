@@ -35,7 +35,9 @@ namespace fa
   public:
     using scoped_lock = std::unique_lock<mutex>;
 
-    /** What a condition wait keeps of the lock while it sleeps: nothing for a plain mutex. */
+    /**
+     * What a condition wait keeps of the lock while it sleeps: nothing for a plain mutex.
+     */
     struct cv_state
     {};
 
@@ -47,12 +49,18 @@ namespace fa
 
     void lock();
     void unlock();
-    /** Takes the lock when it is free and says so; never waits. Added in our engine implementation. */
+    /**
+     * Takes the lock when it is free and says so; never waits. Added in our engine implementation.
+     */
     [[nodiscard]] bool try_lock();
 
-    /** Before a condition wait: on Windows the lock is released here; on POSIX pthread_cond_wait releases it. */
+    /**
+     * Before a condition wait: on Windows the lock is released here; on POSIX pthread_cond_wait releases it.
+     */
     void begin_wait(cv_state& state);
-    /** After a condition wait: takes the lock back where begin_wait released it. */
+    /**
+     * After a condition wait: takes the lock back where begin_wait released it.
+     */
     void end_wait(cv_state& state);
 
 #if !SCFA_PLATFORM_WINDOWS
@@ -83,7 +91,9 @@ namespace fa
   public:
     using scoped_lock = std::unique_lock<recursive_mutex>;
 
-    /** The owner's lock count, kept across a condition wait. */
+    /**
+     * The owner's lock count, kept across a condition wait.
+     */
     struct cv_state
     {
       unsigned long count = 0;

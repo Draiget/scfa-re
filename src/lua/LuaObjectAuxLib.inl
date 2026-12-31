@@ -707,7 +707,9 @@ lua_State* luaE_newthread(
   return thread;
 }
 
-/// A coroutine's three blocks: the call infos, the stack and the thread itself.
+/**
+ * A coroutine's three blocks: the call infos, the stack and the thread itself.
+ */
 static void FreeThreadBlocks(
   lua_State* const state,
   lua_State* const thread
@@ -840,7 +842,9 @@ const char* lua_pushfstring(
   return result;
 }
 
-/** Reads a stack slot as a string, converting a number in place if that is what is there. */
+/**
+ * Reads a stack slot as a string, converting a number in place if that is what is there.
+ */
 const char* lua_tostring(
   lua_State* const state,
   const int idx

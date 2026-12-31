@@ -168,7 +168,9 @@ namespace
     return static_cast<ReconBlip*>(upcast.mObj);
   }
 
-  /** Destroys one `CAiReconDBImpl` and frees its memory. */
+  /**
+   * Destroys one `CAiReconDBImpl` and frees its memory.
+   */
   void DeleteAiReconDbObject(
     void* const object
   )
@@ -176,7 +178,9 @@ namespace
     delete static_cast<CAiReconDBImpl*>(object);
   }
 
-  /** Destroys one `CAiReconDBImpl` and leaves its memory to the owner. */
+  /**
+   * Destroys one `CAiReconDBImpl` and leaves its memory to the owner.
+   */
   void DestroyAiReconDbObject(
     void* const object
   )

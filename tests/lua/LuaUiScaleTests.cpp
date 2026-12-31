@@ -71,7 +71,9 @@ namespace
       Start();
     }
 
-    /** The Lua file at `path` from the launcher's folder. */
+    /**
+     * The Lua file at `path` from the launcher's folder.
+     */
     static std::string TextOf(
       const std::string& path
     )
@@ -81,7 +83,9 @@ namespace
       return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     }
 
-    /** The Lua file at `path` from the hook folder (data/scfa/lua). */
+    /**
+     * The Lua file at `path` from the hook folder (data/scfa/lua).
+     */
     static std::string HookTextOf(
       const std::string& path
     )
@@ -91,7 +95,9 @@ namespace
       return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     }
 
-    /** Loads the module anew, as the game's start does. */
+    /**
+     * Loads the module anew, as the game's start does.
+     */
     void Start()
     {
       Run(module);

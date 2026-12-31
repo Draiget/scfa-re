@@ -30,7 +30,9 @@ namespace scfa::replays
       return Join(words, "&");
     }
 
-    /** A line of a file with options for curl. */
+    /**
+     * A line of a file with options for curl.
+     */
     std::string Line(
       std::string_view option,
       std::string_view value

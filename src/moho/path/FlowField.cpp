@@ -155,7 +155,9 @@ namespace moho
     return (mCell[static_cast<std::size_t>(index)] & kCellOpen) != 0u;
   }
 
-  /// The cell's fixed answers, asked once: the footprint fits there (terrain and structures) and the bounds allow it.
+  /**
+   * The cell's fixed answers, asked once: the footprint fits there (terrain and structures) and the bounds allow it.
+   */
   bool CFlowField::IsOpen(
     const int index,
     IPathTraveler& traveler
@@ -183,7 +185,9 @@ namespace moho
     ++mPending;
   }
 
-  /// The window: the goal rect and `kWindowMargin` cells around it, inside the map.
+  /**
+   * The window: the goal rect and `kWindowMargin` cells around it, inside the map.
+   */
   void CFlowField::SetWindow()
   {
     const scfa::Rect2i& goal = mKey.goalOuter;

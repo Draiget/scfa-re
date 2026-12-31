@@ -96,17 +96,23 @@ namespace
     }
   }
 
-  /** Shorter than the wait that Close has to end: 21 s for a connect on Windows, 30 s for an answer. */
+  /**
+   * Shorter than the wait that Close has to end: 21 s for a connect on Windows, 30 s for an answer.
+   */
   constexpr std::chrono::seconds kClosedInTime{10};
 
-  /** A server that takes connections and never answers; the caller closes it. */
+  /**
+   * A server that takes connections and never answers; the caller closes it.
+   */
   net::SocketHandle SilentServer()
   {
     (void)net::SocketsInit();
     return net::ListenTcp("127.0.0.1", 0);
   }
 
-  /** A connection to 127.0.0.1:<port>; receives give up after `receiveMs` (0: never). */
+  /**
+   * A connection to 127.0.0.1:<port>; receives give up after `receiveMs` (0: never).
+   */
   net::SocketHandle ConnectLocal(
     const std::uint16_t port,
     const int receiveMs = 0
@@ -199,7 +205,9 @@ namespace
     return true;
   }
 
-  /** For a scripted server: the text messages to send back for one received (each a frame of its own). */
+  /**
+   * For a scripted server: the text messages to send back for one received (each a frame of its own).
+   */
   using Reply = std::function<std::vector<std::string>(const std::string& received)>;
 
   /**
@@ -251,7 +259,9 @@ namespace
     }
 
     std::string requestHead;
-    /** What the server does with a client's close frame; set it before the client connects. */
+    /**
+     * What the server does with a client's close frame; set it before the client connects.
+     */
     enum class AtClose
     {
       Answers,
@@ -263,7 +273,9 @@ namespace
     std::string rawBeforeClose;            ///< bytes sent as they are before a client's close is answered
     std::atomic<std::int64_t> mayRead{-1}; ///< the bytes that it still takes; 0: it stalls, -1: all that comes
 
-    /** The system keeps only little for this server, so that the rest waits at the client. Before a client comes. */
+    /**
+     * The system keeps only little for this server, so that the rest waits at the client. Before a client comes.
+     */
     void KeepLittle()
     {
       mKeepsLittle = true;
@@ -411,7 +423,9 @@ namespace
       ::setsockopt(socket, SOL_SOCKET, SO_RCVBUF, reinterpret_cast<const char*>(&bytes), sizeof(bytes));
     }
 
-    /** ReadExactly as far as `mayRead` lets it. */
+    /**
+     * ReadExactly as far as `mayRead` lets it.
+     */
     bool Read(
       const net::SocketHandle client,
       char* out,
@@ -472,7 +486,9 @@ namespace
       return mReceived;
     }
 
-    /** Every binary message's bytes, in order. */
+    /**
+     * Every binary message's bytes, in order.
+     */
     [[nodiscard]] std::string ReceivedBinary()
     {
       std::lock_guard<std::mutex> guard(mLock);
@@ -497,7 +513,9 @@ namespace
 
   // --- Canned answers for FafAuth -----------------------------------------------------------------------------------
 
-  /** Answers each request by its URL's path and its form body; records every request it saw. */
+  /**
+   * Answers each request by its URL's path and its form body; records every request it saw.
+   */
   struct FakeFaf
   {
     std::mutex lock;
@@ -2446,8 +2464,10 @@ TEST(
 
 namespace
 {
-  /** One connection: reads the request head, answers `head`, then each part of `parts` after `pause`, then waits
-   *  `hold` before it closes. */
+  /**
+   * One connection: reads the request head, answers `head`, then each part of `parts` after `pause`, then waits
+   * `hold` before it closes.
+   */
   class PlainHttpServer
   {
   public:
@@ -3521,7 +3541,9 @@ TEST(
   EXPECT_TRUE(*answered);
 }
 
-/** Waits until `count` is above 0 and has stood for half a second: who counts there is stuck. */
+/**
+ * Waits until `count` is above 0 and has stood for half a second: who counts there is stuck.
+ */
 template <class Count>
 bool WaitUntilItStands(
   Count count
@@ -3537,7 +3559,9 @@ bool WaitUntilItStands(
   });
 }
 
-/** Close on a thread of its own; whether it came back, and `sender` ended, while the server still reads nothing. */
+/**
+ * Close on a thread of its own; whether it came back, and `sender` ended, while the server still reads nothing.
+ */
 bool ClosesWhileTheServerStalls(
   platform::http::WebSocket& socket,
   EchoServer& server,
@@ -3777,7 +3801,9 @@ TEST(
 
 namespace
 {
-  /** A game that sends `stream` to the relay at `port` and ends. */
+  /**
+   * A game that sends `stream` to the relay at `port` and ends.
+   */
   void PlayGame(
     const std::uint16_t port,
     const std::string& stream
@@ -3957,7 +3983,9 @@ TEST(
 
 namespace
 {
-  /** Counts every request and gives `answer` to it after `delay`: FAF's user service. */
+  /**
+   * Counts every request and gives `answer` to it after `delay`: FAF's user service.
+   */
   class UserServiceStub
   {
   public:
@@ -4024,7 +4052,9 @@ namespace
     std::thread mThread;
   };
 
-  /** The user service's answer with the address of a server on this computer. */
+  /**
+   * The user service's answer with the address of a server on this computer.
+   */
   std::string AddressAnswer(
     const unsigned short port
   )

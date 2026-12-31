@@ -72,9 +72,11 @@ namespace
 {
   std::mutex gDiskPathStateLock;
   std::filesystem::path gLaunchDirectory;
-  /// Added in our engine implementation: the mount table the file system was last built from
-  /// (DISK_MountDirectoryNow builds it again with more), and the file systems it replaced, kept for
-  /// threads still reading through them.
+  /**
+   * Added in our engine implementation: the mount table the file system was last built from
+   * (DISK_MountDirectoryNow builds it again with more), and the file systems it replaced, kept for
+   * threads still reading through them.
+   */
   fa::vector<moho::SVFSMountPoint> gMountedPoints;
   std::size_t gStartupMountCount = 0; // gMountedPoints from the data-path script; the rest came later
   std::vector<moho::CVirtualFileSystem*> gRetiredFileSystems;
@@ -89,6 +91,7 @@ namespace
    * into it and `USER_GetPreferences` `reset`s it with defaults.
    */
   fa::auto_ptr<moho::IUserPrefs> sPreferences;
+  std::atomic<bool> sSuppressPreferenceSaves{false};
 
   constexpr const char* kOptionPrefixes[] = {"/", "-", "+", "\\"};
   constexpr const char* kAdapterAliases[] = {"adapter"};
@@ -125,40 +128,70 @@ namespace
   constexpr float kWordFloatScale = 65536.0f;
 
   /**
-   * Replaces destination with source when destination already exists; otherwise
-   * moves source to destination, logging Win32 error codes on failure.
+   * Puts source in destination's place, or moves it there when there is none. A file that another program, or the game
+   * this one takes over from, holds for a moment is tried again. False, with the error logged, when it stays held.
    */
-  void CopyOrReplacePreferenceFile(
+  bool CopyOrReplacePreferenceFile(
     const wchar_t* const sourcePath,
     const wchar_t* const destinationPath
   )
   {
     if (sourcePath == nullptr || destinationPath == nullptr) {
-      return;
+      return false;
     }
 
-    if (::PathFileExistsW(destinationPath) != FALSE) {
-      if (::ReplaceFileW(destinationPath, sourcePath, nullptr, 0u, nullptr, nullptr) == FALSE) {
-        const DWORD errorCode = ::GetLastError();
-        scfa::Warnf(
-          "could not replace file %s with %s [error %x]",
-          scfa::STR_WideToUtf8(destinationPath).c_str(),
-          scfa::STR_WideToUtf8(sourcePath).c_str(),
-          errorCode
-        );
+    constexpr int kAttempts = 6;
+    constexpr DWORD kWaitMs = 20u;
+    bool replaces = false;
+    DWORD errorCode = ERROR_SUCCESS;
+    for (int attempt = 0; attempt < kAttempts; ++attempt) {
+      if (attempt > 0) {
+        ::Sleep(kWaitMs);
       }
-      return;
+      // Asked each time: a replacement that failed halfway can leave no old file, and then the new one is moved.
+      replaces = ::PathFileExistsW(destinationPath) != FALSE;
+      const BOOL done = replaces ? ::ReplaceFileW(destinationPath, sourcePath, nullptr, 0u, nullptr, nullptr)
+                                 : ::MoveFileW(sourcePath, destinationPath);
+      if (done != FALSE) {
+        return true;
+      }
+      errorCode = ::GetLastError();
+      if (::PathFileExistsW(sourcePath) == FALSE) {
+        break; // nothing left to put there
+      }
     }
 
-    if (::MoveFileW(sourcePath, destinationPath) == FALSE) {
-      const DWORD errorCode = ::GetLastError();
-      scfa::Warnf(
-        "could not move file to %s from %s [error %x]",
-        scfa::STR_WideToUtf8(destinationPath).c_str(),
-        scfa::STR_WideToUtf8(sourcePath).c_str(),
-        errorCode
-      );
+    // Some errors come after the new file took the old one's place.
+    if (replaces && ::PathFileExistsW(sourcePath) == FALSE && ::PathFileExistsW(destinationPath) != FALSE) {
+      return true;
     }
+    scfa::Warnf(
+      replaces ? "could not replace file %s with %s [error %x]" : "could not move file to %s from %s [error %x]",
+      scfa::STR_WideToUtf8(destinationPath).c_str(),
+      scfa::STR_WideToUtf8(sourcePath).c_str(),
+      errorCode
+    );
+    return false;
+  }
+
+  /**
+   * Returns true when `value` can be serialized into valid preferences Lua text;
+   * logs a warning and returns false for unsupported types so callers omit the
+   * entry instead of writing an incomplete assignment.
+   */
+  [[nodiscard]] bool IsSupportedPreferenceValue(
+    const LuaPlus::LuaObject& value
+  )
+  {
+    const int type = value.Type();
+    if (type == LUA_TBOOLEAN || type == LUA_TNUMBER || type == LUA_TSTRING || type == LUA_TTABLE) {
+      return true;
+    }
+    LuaPlus::LuaState* const activeState = value.GetActiveState();
+    lua_State* const rawState = activeState != nullptr ? activeState->m_state : nullptr;
+    const char* const typeName = rawState != nullptr ? lua_typename(rawState, type) : "<unknown>";
+    scfa::Warnf("Tried to store an unsupported type into prefs: %s", typeName != nullptr ? typeName : "<unknown>");
+    return false;
   }
 
   /**
@@ -208,12 +241,15 @@ namespace
 
       int entryIndex = 0;
       for (LuaPlus::LuaTableIterator iter(&valueObject, 1); !iter.m_isDone; iter.Next()) {
+        LuaPlus::LuaObject nestedValue(iter.GetValue());
+        if (!IsSupportedPreferenceValue(nestedValue)) {
+          continue;
+        }
         if (entryIndex > 0) {
           output << ',';
         }
 
         output << '\n' << nestedIndent.c_str();
-        LuaPlus::LuaObject nestedValue(iter.GetValue());
         LuaPlus::LuaObject nestedKey(iter.GetKey());
         SerializePreferenceLuaEntry(output, nestedIndent, nestedKey, nestedValue);
         ++entryIndex;
@@ -227,13 +263,8 @@ namespace
       break;
     }
 
-    default: {
-      LuaPlus::LuaState* const activeState = valueObject.GetActiveState();
-      lua_State* const rawState = activeState != nullptr ? activeState->m_state : nullptr;
-      const char* const typeName = rawState != nullptr ? lua_typename(rawState, valueObject.Type()) : "<unknown>";
-      scfa::Warnf("Tried to store an unsupported type into prefs: %s", typeName != nullptr ? typeName : "<unknown>");
+    default:
       break;
-    }
     }
   }
 
@@ -251,8 +282,10 @@ namespace
       fa::string indent;
       LuaPlus::LuaObject valueObject(iter.GetValue());
       LuaPlus::LuaObject keyObject(iter.GetKey());
-      SerializePreferenceLuaEntry(output, indent, keyObject, valueObject);
-      output << '\n';
+      if (IsSupportedPreferenceValue(valueObject)) {
+        SerializePreferenceLuaEntry(output, indent, keyObject, valueObject);
+        output << '\n';
+      }
       iter.Next();
     }
   }
@@ -1209,8 +1242,10 @@ namespace
 
 namespace moho
 {
-  /// SCFA_PREFS_NOLOCK=1 (test only, tests/prefs) gives each thread a lock of its own, so the threads no longer exclude
-  /// each other and the race the lock prevents comes back.
+  /**
+   * SCFA_PREFS_NOLOCK=1 (test only, tests/prefs) gives each thread a lock of its own, so the threads no longer exclude
+   * each other and the race the lock prevents comes back.
+   */
   std::recursive_mutex& USER_PreferencesLock()
   {
     static const bool sPerThread = [] {
@@ -1952,16 +1987,24 @@ namespace
   constexpr bool kExternalLaunchLink = false;
 #endif
 
-  /// Set by the startup check (moho/app/OutsideLaunch.cpp): the command line's `/scfahandoff` may be used.
+  /**
+   * Set by the startup check (moho/app/OutsideLaunch.cpp): the command line's `/scfahandoff` may be used.
+   */
   std::atomic<bool> gExternalLaunchLinkAllowed{false};
 
-  /// Set by the startup check (moho/app/OutsideLaunch.cpp): the command line's `/gpgnet` may be used (legacy launch).
+  /**
+   * Set by the startup check (moho/app/OutsideLaunch.cpp): the command line's `/gpgnet` may be used (legacy launch).
+   */
   std::atomic<bool> gLegacyGpgNetAllowed{false};
 
-  /// Set by the startup check (moho/app/OutsideLaunch.cpp): FAF's client started this run (issue #712).
+  /**
+   * Set by the startup check (moho/app/OutsideLaunch.cpp): FAF's client started this run (issue #712).
+   */
   std::atomic<bool> gFafClientStart{false};
 
-  /// Set by the startup check (moho/app/OutsideLaunch.cpp): FAF's client can be signed in to FAF beside this run.
+  /**
+   * Set by the startup check (moho/app/OutsideLaunch.cpp): FAF's client can be signed in to FAF beside this run.
+   */
   std::atomic<bool> gFafClientMayBeSignedIn{false};
 
   /**
@@ -1975,7 +2018,9 @@ namespace
     return scfa::STR_CompareNoCase(option, "/gpgnet") == 0;
   }
 
-  /** A launcher's handoff (online/LauncherHandoff.h): from the real command line only when the startup check allows. */
+  /**
+   * A launcher's handoff (online/LauncherHandoff.h): from the real command line only when the startup check allows.
+   */
   bool IsLauncherLinkOption(
     const scfa::StrArg option
   )
@@ -1983,7 +2028,9 @@ namespace
     return scfa::STR_CompareNoCase(option, "/scfahandoff") == 0;
   }
 
-  /** CFG_GetArgOption's search in the launcher match's switches: the same matching as on the command line. */
+  /**
+   * CFG_GetArgOption's search in the launcher match's switches: the same matching as on the command line.
+   */
   bool FindLaunchArgOption(
     const scfa::StrArg option,
     const std::uint32_t requiredArgCount,
@@ -3776,7 +3823,9 @@ namespace
     return changed.size();
   }
 
-  /** A mount point as two are compared: case, the kind of slash and one at the end aside. */
+  /**
+   * A mount point as two are compared: case, the kind of slash and one at the end aside.
+   */
   std::string NormalMountpoint(
     std::string text
   )
@@ -4128,12 +4177,22 @@ moho::IUserPrefs* moho::USER_GetPreferences()
   return sPreferences.get();
 }
 
+void moho::USER_SuppressPreferenceSaves(
+  const bool suppress
+) noexcept
+{
+  sSuppressPreferenceSaves.store(suppress, std::memory_order_release);
+}
+
 /**
- * Serializes the current preferences table into `<prefs>.new`, closes the
+ * Serializes the current preferences table into `<prefs>.<process id>.new`, closes the
  * stream, and atomically replaces the persisted preferences file.
  */
 void moho::USER_SavePreferences()
 {
+  if (sSuppressPreferenceSaves.load(std::memory_order_acquire)) {
+    return;
+  }
   IUserPrefs* const preferences = sPreferences.get();
   if (preferences == nullptr) {
     scfa::Warnf("preferences were not loaded before first save, nothing stored");
@@ -4144,7 +4203,9 @@ void moho::USER_SavePreferences()
   const char* const preferencesPathText = preferencesPathUtf8 != nullptr ? preferencesPathUtf8->c_str() : "";
   const std::wstring preferencesPathWide =
     scfa::STR_Utf8ToWide(preferencesPathText != nullptr ? preferencesPathText : "");
-  const std::wstring temporaryPathWide = preferencesPathWide + L".new";
+  // Include our PID so two overlapping processes (for example across a restart) never share the same temp file.
+  const std::wstring temporaryPathWide =
+    preferencesPathWide + L"." + std::to_wstring(::GetCurrentProcessId()) + L".new";
 
   std::ofstream outputStream{std::filesystem::path(temporaryPathWide)};
   if (!outputStream.is_open()) {
@@ -4166,7 +4227,13 @@ void moho::USER_SavePreferences()
     return;
   }
 
-  CopyOrReplacePreferenceFile(temporaryPathWide.c_str(), preferencesPathWide.c_str());
+  // Without the old file the new one is the only copy of the settings: it stays.
+  if (
+    !CopyOrReplacePreferenceFile(temporaryPathWide.c_str(), preferencesPathWide.c_str()) &&
+    ::PathFileExistsW(preferencesPathWide.c_str()) != FALSE
+  ) {
+    ::DeleteFileW(temporaryPathWide.c_str());
+  }
 }
 
 /**

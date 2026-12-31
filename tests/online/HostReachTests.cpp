@@ -52,7 +52,9 @@ namespace
     0x82, 0x92, 0xc2, 0x75, 0xbf, 0xe3, 0xed, 0x41, 0x80, 0x28, 0x00, 0x04, 0xc8, 0xfb, 0x0b, 0x4c,
   };
 
-  /** a.b.c.d, made from its parts: private and shared address ranges, which the classification needs. */
+  /**
+   * a.b.c.d, made from its parts: private and shared address ranges, which the classification needs.
+   */
   std::string Ip(
     const int a,
     const int b,
@@ -419,7 +421,9 @@ TEST(
 
 namespace
 {
-  /** Waits up to 10 s for `done`. */
+  /**
+   * Waits up to 10 s for `done`.
+   */
   [[nodiscard]] bool Within10s(
     const std::function<bool()>& done
   )

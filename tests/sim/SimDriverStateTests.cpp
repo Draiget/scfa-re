@@ -24,7 +24,9 @@
 
 namespace
 {
-  /** Rules that stop the sim's construction at its first use of them, so the driver ends in Failed. */
+  /**
+   * Rules that stop the sim's construction at its first use of them, so the driver ends in Failed.
+   */
   class StoppingRules final : public scfa::tests::NoRules
   {
   public:
@@ -36,7 +38,9 @@ namespace
     }
   };
 
-  /** Rules whose script never comes back, as one of a mod may. */
+  /**
+   * Rules whose script never comes back, as one of a mod may.
+   */
   class EndlessRules final : public scfa::tests::NoRules
   {
   public:

@@ -239,7 +239,9 @@ namespace
     }
   }
 
-  /// Destroys a test entity in place and frees the storage `MakeGridShape` gave it.
+  /**
+   * Destroys a test entity in place and frees the storage `MakeGridShape` gave it.
+   */
   struct DestroyTestEntity
   {
     void operator()(
@@ -406,8 +408,10 @@ namespace
   }
 
 #if SCFA_ARCH_64BIT
-  /// sim_AroundPointUnitList: the cells of a circle hold a unit exactly when the gather around the point finds it, also
-  /// for units whose cells wrap at the map's edge.
+  /**
+   * sim_AroundPointUnitList: the cells of a circle hold a unit exactly when the gather around the point finds it, also
+   * for units whose cells wrap at the map's edge.
+   */
   TEST(
     OccupationManagerGather,
     AroundPointCellsHoldTheUnitsAGatherFinds
@@ -574,7 +578,9 @@ namespace
     }
   }
 
-  /// sim_GatherAreaStamps: what a grid gather reads of one candidate.
+  /**
+   * sim_GatherAreaStamps: what a grid gather reads of one candidate.
+   */
   struct SeenCandidate
   {
     const moho::Entity* entity;
@@ -749,7 +755,9 @@ namespace
     entities.clear();
   }
 
-  /// A patrol sweep without a sim: units belong to one of four made-up armies, and some entities never count.
+  /**
+   * A patrol sweep without a sim: units belong to one of four made-up armies, and some entities never count.
+   */
   struct TestPatrolSweep
   {
     moho::math::Vector3f self{};

@@ -25,7 +25,9 @@ namespace scfa::editor
 {
   namespace
   {
-    /** One rectangle's samples for the sim (row by row, its own width). */
+    /**
+     * One rectangle's samples for the sim (row by row, its own width).
+     */
     struct Patch
     {
       scfa::Rect2i rect{};
@@ -39,7 +41,9 @@ namespace scfa::editor
     std::atomic<bool> gNoReseat{false};
     std::atomic<bool> gNoPathDirty{false};
 
-    /** Water levels for the sim, waiting for its next beat. */
+    /**
+     * Water levels for the sim, waiting for its next beat.
+     */
     struct WaterLevels
     {
       bool pending = false;
@@ -50,7 +54,9 @@ namespace scfa::editor
     };
     WaterLevels gWater;
 
-    /** On the sim's thread: the queued water levels into the sim's map. */
+    /**
+     * On the sim's thread: the queued water levels into the sim's map.
+     */
     void ApplyWater(
       moho::Sim& sim
     )
@@ -85,7 +91,9 @@ namespace scfa::editor
 
     void ApplyHeights(moho::Sim& sim);
 
-    /** The beat hook: whatever the editor queued for the play. */
+    /**
+     * The beat hook: whatever the editor queued for the play.
+     */
     void ApplyQueued(
       moho::Sim& sim
     )
@@ -94,7 +102,9 @@ namespace scfa::editor
       ApplyHeights(sim);
     }
 
-    /** On the sim's thread, at a beat's start: the queued heights into the sim's height field. */
+    /**
+     * On the sim's thread, at a beat's start: the queued heights into the sim's height field.
+     */
     void ApplyHeights(
       moho::Sim& sim
     )

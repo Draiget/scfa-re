@@ -41,7 +41,9 @@ namespace
     return texts;
   }
 
-  /** The files of docs/rules in `texts`, by the name without folder and ending. */
+  /**
+   * The files of docs/rules in `texts`, by the name without folder and ending.
+   */
   std::map<std::string, std::string> RuleFiles(
     const Texts& texts
   )
@@ -56,7 +58,9 @@ namespace
     return rules;
   }
 
-  /** `text` in lower case, each run of anything but letters and digits as one hyphen. */
+  /**
+   * `text` in lower case, each run of anything but letters and digits as one hyphen.
+   */
   std::string Hyphened(
     const std::string& text
   )
@@ -72,7 +76,9 @@ namespace
     return out.substr(0, out.find_last_not_of('-') + 1);
   }
 
-  /** The anchor that GitHub gives a heading: lower case, spaces as hyphens, without other marks. */
+  /**
+   * The anchor that GitHub gives a heading: lower case, spaces as hyphens, without other marks.
+   */
   std::string Anchor(
     const std::string& heading
   )
@@ -94,7 +100,9 @@ namespace
     int line;
   };
 
-  /** `text` with each block of code as empty lines, so that the numbers of the others stay. */
+  /**
+   * `text` with each block of code as empty lines, so that the numbers of the others stay.
+   */
   std::string WithoutCode(
     const std::string& text
   )
@@ -148,7 +156,9 @@ namespace
     return all;
   }
 
-  /** The file, from the root of the checkout, that `target` in `from` leads to. */
+  /**
+   * The file, from the root of the checkout, that `target` in `from` leads to.
+   */
   std::string Leads(
     const std::string& from,
     const std::string& target
@@ -171,7 +181,9 @@ namespace
 
   // ---- The name ----
 
-  /** Whether one of the words is a verb that a rule states something with. */
+  /**
+   * Whether one of the words is a verb that a rule states something with.
+   */
   bool HasVerb(
     const std::string& name
   )
@@ -269,7 +281,9 @@ namespace
 
   // ---- The guard ----
 
-  /** `text` without the lines that are comments: what a guard only says there, nobody reads who breaks the rule. */
+  /**
+   * `text` without the lines that are comments: what a guard only says there, nobody reads who breaks the rule.
+   */
   std::string WithoutComments(
     const std::string& text
   )
@@ -548,7 +562,9 @@ namespace
 
   // ---- Copies ----
 
-  /** The values that change with the project, each with its source. */
+  /**
+   * The values that change with the project, each with its source.
+   */
   std::map<std::string, std::string> ValuesOfSources(
     const Texts& texts
   )
@@ -574,7 +590,9 @@ namespace
     return values;
   }
 
-  /** What a line says itself: without links and their texts, and without code that has a blank, which one types. */
+  /**
+   * What a line says itself: without links and their texts, and without code that has a blank, which one types.
+   */
   std::string OwnWords(
     const std::string& line
   )
@@ -596,7 +614,9 @@ namespace
     return std::regex_replace(rest, link, " ");
   }
 
-  /** Paragraphs, lists and tables with three values of one source. */
+  /**
+   * Paragraphs, lists and tables with three values of one source.
+   */
   Breaches CopiesOfSources(
     const Texts& texts
   )
@@ -860,7 +880,9 @@ namespace
 
   // ---- The links of every document ----
 
-  /** All that git tracks, each with an empty text, and the texts of the documents that are ours. Empty without git. */
+  /**
+   * All that git tracks, each with an empty text, and the texts of the documents that are ours. Empty without git.
+   */
   const Texts& Documents()
   {
     static const Texts texts = [] {
@@ -888,7 +910,9 @@ namespace
     return texts;
   }
 
-  /** Where the links and pictures of a document lead: `](target)`, `[name]: target` and the attributes of HTML. */
+  /**
+   * Where the links and pictures of a document lead: `](target)`, `[name]: target` and the attributes of HTML.
+   */
   std::vector<Link> Targets(
     const std::string& text
   )
@@ -911,7 +935,9 @@ namespace
     return all;
   }
 
-  /** The anchors of a document: its headings, a repeated one with -1, -2 and so on, and what HTML names. */
+  /**
+   * The anchors of a document: its headings, a repeated one with -1, -2 and so on, and what HTML names.
+   */
   std::set<std::string> Anchors(
     const std::string& text
   )
@@ -1068,7 +1094,9 @@ namespace
 
   // ---- The tests of the rules themselves ----
 
-  /** Tests that expect a rule to be kept, and neither they nor their _Finds.. plant a fault. */
+  /**
+   * Tests that expect a rule to be kept, and neither they nor their _Finds.. plant a fault.
+   */
   Breaches RulesNeverSeenFailing(
     const Texts& texts
   )

@@ -163,7 +163,9 @@ namespace moho
      */
     void Stop();
 
-    /** Added in our engine implementation: every weapon of the unit lets go of its target. */
+    /**
+     * Added in our engine implementation: every weapon of the unit lets go of its target.
+     */
     void DropWeaponTargets();
 
     /**

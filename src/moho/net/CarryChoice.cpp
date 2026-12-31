@@ -19,7 +19,9 @@ namespace moho
       std::uint32_t carrying = 0;
     };
 
-    /** A player that announced no speed is taken to be just fast enough, as plain P2P takes everyone to be. */
+    /**
+     * A player that announced no speed is taken to be just fast enough, as plain P2P takes everyone to be.
+     */
     [[nodiscard]] std::uint32_t SpeedOf(
       const SCarryPlayer& player,
       const SCarryRules& rules

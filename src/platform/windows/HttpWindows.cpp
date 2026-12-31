@@ -55,7 +55,9 @@ namespace platform::http
       return Widen(gDefaultAgent);
     }
 
-    /** A link's host, port, path with query, and whether it is TLS; `ws`/`wss` read as `http`/`https`. */
+    /**
+     * A link's host, port, path with query, and whether it is TLS; `ws`/`wss` read as `http`/`https`.
+     */
     struct Target
     {
       wchar_t host[256]{};
@@ -95,7 +97,9 @@ namespace platform::http
       return true;
     }
 
-    /** Why a request to `host` got no answer, in words, with WinHTTP's error number. */
+    /**
+     * Why a request to `host` got no answer, in words, with WinHTTP's error number.
+     */
     std::string NoAnswer(
       const std::string& host,
       const DWORD error
@@ -122,7 +126,9 @@ namespace platform::http
         std::to_string(error) + ")";
     }
 
-    /** WinHTTP hands a request's headers to whatever server a redirect names, so redirects are followed here. */
+    /**
+     * WinHTTP hands a request's headers to whatever server a redirect names, so redirects are followed here.
+     */
     bool KeepRedirects(
       const HINTERNET request
     )
@@ -131,7 +137,9 @@ namespace platform::http
       return ::WinHttpSetOption(request, WINHTTP_OPTION_REDIRECT_POLICY, &never, sizeof(never)) != FALSE;
     }
 
-    /** Where the answer sends the request on to, or nothing when it doesn't. */
+    /**
+     * Where the answer sends the request on to, or nothing when it doesn't.
+     */
     std::string RedirectOf(
       const HINTERNET request,
       const DWORD status
@@ -216,7 +224,9 @@ namespace platform::http
     gDefaultAgent = std::move(agent);
   }
 
-  /** The rest of a request whose headers are out: `call.body` in pieces, until `call.stop`. */
+  /**
+   * The rest of a request whose headers are out: `call.body` in pieces, until `call.stop`.
+   */
   static bool SendInPieces(
     const HINTERNET request,
     const Call& call
@@ -238,7 +248,9 @@ namespace platform::http
     return true;
   }
 
-  /** One request to one server; `redirect` (when given) hears where its answer sends it on to, without the body. */
+  /**
+   * One request to one server; `redirect` (when given) hears where its answer sends it on to, without the body.
+   */
   static std::expected<void, std::string> RequestOnce(
     const Call& call,
     Target& target,
@@ -398,7 +410,8 @@ namespace platform::http
     long long left = -1; ///< the body's bytes still to come, by its Content-Length; -1 without one
     std::wstring server; ///< whom `connection` goes to
 
-    /** Ends the request alone. WinHTTP keeps its connection for the session's next one when the answer was read whole.
+    /**
+     * Ends the request alone. WinHTTP keeps its connection for the session's next one when the answer was read whole.
      */
     void DropRequest()
     {
@@ -612,7 +625,9 @@ namespace platform::http
 
   namespace
   {
-    /** What Finish and the thread that says the goodbye for it share. */
+    /**
+     * What Finish and the thread that says the goodbye for it share.
+     */
     struct Goodbye
     {
       std::mutex lock;
@@ -632,7 +647,9 @@ namespace platform::http
     std::shared_ptr<Goodbye> goodbye; ///< while Finish waits
     int sending = 0;                  ///< the sends under way on `socket`
 
-    /** Closes every handle (the caller holds `lock`). An Open or Receive blocked on one then fails and returns. */
+    /**
+     * Closes every handle (the caller holds `lock`). An Open or Receive blocked on one then fails and returns.
+     */
     void Drop()
     {
       for (HINTERNET* handle : {&socket, &request, &connection, &session}) {

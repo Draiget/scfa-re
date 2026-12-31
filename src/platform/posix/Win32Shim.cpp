@@ -129,7 +129,9 @@ namespace
     tLastError = ErrnoToWin32(errno);
   }
 
-  /// UTF-8 of a wide (UTF-32 on Linux) path.
+  /**
+   * UTF-8 of a wide (UTF-32 on Linux) path.
+   */
   [[nodiscard]] std::string NarrowPath(
     const wchar_t* const path
   )
@@ -159,7 +161,9 @@ namespace
     return out;
   }
 
-  /// The wide (UTF-32) form of a UTF-8 string.
+  /**
+   * The wide (UTF-32) form of a UTF-8 string.
+   */
   [[nodiscard]] std::wstring WidenUtf8(
     const std::string& text
   )
@@ -188,8 +192,10 @@ namespace
     return out;
   }
 
-  /// Where NextCodePoint puts a byte that isn't UTF-8: past Unicode, so it folds to nothing and
-  /// matches only itself (a Latin-1 name on disk is no UTF-8 letter).
+  /**
+   * Where NextCodePoint puts a byte that isn't UTF-8: past Unicode, so it folds to nothing and
+   * matches only itself (a Latin-1 name on disk is no UTF-8 letter).
+   */
   constexpr std::uint32_t kNotUtf8Byte = 0x110000u;
 
   /**
@@ -247,8 +253,10 @@ namespace
     std::uint16_t upper;
   };
 
-  /// Windows' upper-case table, the one NTFS compares names by ($UpCase): every BMP letter from
-  /// U+0080 whose upper case differs (tools/linux/ntfs_upcase_table.py).
+  /**
+   * Windows' upper-case table, the one NTFS compares names by ($UpCase): every BMP letter from
+   * U+0080 whose upper case differs (tools/linux/ntfs_upcase_table.py).
+   */
   constexpr NtfsCasePair kNtfsUpcase[] = {
 #include "platform/posix/NtfsUpcaseTable.inc"
   };
@@ -463,7 +471,9 @@ namespace
     return ResolveCase(std::move(out));
   }
 
-  /// Every HANDLE this file hands out points at one of these.
+  /**
+   * Every HANDLE this file hands out points at one of these.
+   */
   struct ShimHandle
   {
     enum class Kind
@@ -486,7 +496,9 @@ namespace
     const Kind kind;
   };
 
-  /// An event (manual or auto reset), a semaphore or a mutex: the objects the engine waits on.
+  /**
+   * An event (manual or auto reset), a semaphore or a mutex: the objects the engine waits on.
+   */
   struct WaitObject final : ShimHandle
   {
     using ShimHandle::ShimHandle;
@@ -507,7 +519,9 @@ namespace
       return count > 0;
     }
 
-    /// Takes the object (auto-reset events, semaphores and mutexes are consumed).
+    /**
+     * Takes the object (auto-reset events, semaphores and mutexes are consumed).
+     */
     void AcquireLocked() noexcept
     {
       switch (kind) {
@@ -549,7 +563,9 @@ namespace
     int fd = -1;
   };
 
-  /// A file mapping: its own descriptor of the file and the file's size when it was made.
+  /**
+   * A file mapping: its own descriptor of the file and the file's size when it was made.
+   */
   struct MappingObject final : ShimHandle
   {
     MappingObject() noexcept
@@ -566,7 +582,9 @@ namespace
     std::size_t size = 0;
   };
 
-  /// One thread's queued asynchronous procedure calls.
+  /**
+   * One thread's queued asynchronous procedure calls.
+   */
   struct ApcQueue
   {
     std::mutex mutex;
@@ -574,7 +592,9 @@ namespace
     std::deque<std::pair<PAPCFUNC, ULONG_PTR>> calls;
   };
 
-  /// Every thread's APC queue, by thread id; made by the thread itself or by OpenThread.
+  /**
+   * Every thread's APC queue, by thread id; made by the thread itself or by OpenThread.
+   */
   std::mutex gApcQueuesLock;
   std::unordered_map<DWORD, std::shared_ptr<ApcQueue>> gApcQueues;
 
@@ -590,7 +610,9 @@ namespace
     return queue;
   }
 
-  /// The calling thread's queue, dropped from the registry when the thread exits.
+  /**
+   * The calling thread's queue, dropped from the registry when the thread exits.
+   */
   struct CurrentThreadApcQueue
   {
     DWORD threadId = 0;
@@ -618,7 +640,9 @@ namespace
     return *current.queue;
   }
 
-  /// Runs the calling thread's queued calls; true when there was at least one.
+  /**
+   * Runs the calling thread's queued calls; true when there was at least one.
+   */
   bool RunQueuedApcs()
   {
     ApcQueue& queue = CurrentApcQueue();
@@ -638,7 +662,9 @@ namespace
     }
   }
 
-  /// A thread opened by OpenThread: the queue its APCs go to.
+  /**
+   * A thread opened by OpenThread: the queue its APCs go to.
+   */
   struct ThreadObject final : ShimHandle
   {
     ThreadObject() noexcept
@@ -649,20 +675,24 @@ namespace
     std::shared_ptr<ApcQueue> queue;
   };
 
-  /// The length of every view MapViewOfFile handed out, for UnmapViewOfFile.
+  /**
+   * The length of every view MapViewOfFile handed out, for UnmapViewOfFile.
+   */
   std::mutex gViewLock;
   std::vector<std::pair<const void*, std::size_t>> gViews;
 
   const HANDLE kCurrentThreadPseudoHandle = reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(-2));
   const HANDLE kCurrentProcessPseudoHandle = reinterpret_cast<HANDLE>(static_cast<std::intptr_t>(-1));
 
-  /// The open handles, as Windows keeps them: a HANDLE is its object's address, this table holds one
-  /// reference and every call that uses a handle holds another while it runs. A closed handle then
-  /// fails with ERROR_INVALID_HANDLE instead of reaching freed memory (a connector thread may still
-  /// signal an event its owner has closed, as ~CSimDriver does before its client manager stops), and an
-  /// object another thread is waiting on or signalling lives until that call returns.
-  /// Built on first use and never destroyed: static constructors in other files create events before
-  /// this file's globals would exist, and threads may still signal while the process exits.
+  /**
+   * The open handles, as Windows keeps them: a HANDLE is its object's address, this table holds one
+   * reference and every call that uses a handle holds another while it runs. A closed handle then
+   * fails with ERROR_INVALID_HANDLE instead of reaching freed memory (a connector thread may still
+   * signal an event its owner has closed, as ~CSimDriver does before its client manager stops), and an
+   * object another thread is waiting on or signalling lives until that call returns.
+   * Built on first use and never destroyed: static constructors in other files create events before
+   * this file's globals would exist, and threads may still signal while the process exits.
+   */
   struct HandleTable
   {
     std::shared_mutex lock;
@@ -1430,7 +1460,9 @@ void SetLastError(
   tLastError = error;
 }
 
-/// The process's CPU set and every online CPU, both read at once (CurrentCpuMasks); CPUs above 63 are left out.
+/**
+ * The process's CPU set and every online CPU, both read at once (CurrentCpuMasks); CPUs above 63 are left out.
+ */
 BOOL GetProcessAffinityMask(
   HANDLE,
   DWORD_PTR* const processMask,
@@ -2326,7 +2358,9 @@ HRESULT SHGetFolderPathW(
 namespace
 {
 #if !SCFA_PLATFORM_MACOS // the freedesktop.org trash, which no macOS program lists
-  /// A path as a `file://` URL's path: every byte but unreserved characters and '/' as %XX.
+  /**
+   * A path as a `file://` URL's path: every byte but unreserved characters and '/' as %XX.
+   */
   [[nodiscard]] std::string TrashInfoPath(
     const std::string& path
   )
@@ -2460,7 +2494,9 @@ namespace
     return platform::posix::MountPoints();
   }
 
-  /// Whether `folder` is `point`'s folder or `point` itself is below `folder`.
+  /**
+   * Whether `folder` is `point`'s folder or `point` itself is below `folder`.
+   */
   [[nodiscard]] bool IsBelow(
     const std::string& point,
     const std::string& folder
@@ -2471,7 +2507,9 @@ namespace
       : point.size() > folder.size() && point.compare(0, folder.size(), folder) == 0 && point[folder.size()] == '/';
   }
 
-  /// Whether a file system is mounted at `real` (resolved, no trailing '/') or anywhere below it.
+  /**
+   * Whether a file system is mounted at `real` (resolved, no trailing '/') or anywhere below it.
+   */
   [[nodiscard]] bool HoldsAMount(
     const std::string& real
   )
@@ -2485,7 +2523,9 @@ namespace
   }
 
 #if SCFA_PLATFORM_MACOS // NSFileManager's trashItem
-  /// FOF_ALLOWUNDO's recycle bin: the Trash that Finder lists.
+  /**
+   * FOF_ALLOWUNDO's recycle bin: the Trash that Finder lists.
+   */
   [[nodiscard]] bool MoveToTrash(
     const std::string& path
   )
@@ -2494,7 +2534,9 @@ namespace
     return !platform::posix::MoveToSystemTrash(std::filesystem::absolute(path, error).string()).empty();
   }
 #else
-  /// The mount point holding `absolute`: the longest one of the mount table that is a folder of it.
+  /**
+   * The mount point holding `absolute`: the longest one of the mount table that is a folder of it.
+   */
   [[nodiscard]] std::string MountPointOf(
     const std::string& absolute
   )
@@ -2544,7 +2586,9 @@ namespace
     return "/";
   }
 
-  /// A folder the user owns, made with mode 0700 when missing; false for a symbolic link or another's.
+  /**
+   * A folder the user owns, made with mode 0700 when missing; false for a symbolic link or another's.
+   */
   [[nodiscard]] bool OwnTrashFolder(
     const std::string& folder
   )
@@ -2659,7 +2703,9 @@ namespace
   }
 #endif
 
-  /// One FO_DELETE source (a file or a folder with all it holds), as found on disk.
+  /**
+   * One FO_DELETE source (a file or a folder with all it holds), as found on disk.
+   */
   [[nodiscard]] DWORD ShellDeleteOne(
     const std::string& path,
     const bool allowUndo
@@ -2745,7 +2791,9 @@ namespace
     return static_cast<int>(result);
   }
 
-  /// The paths of a double-null-terminated SHFileOperation list.
+  /**
+   * The paths of a double-null-terminated SHFileOperation list.
+   */
   template <class Char, class Narrow>
   [[nodiscard]] std::vector<std::string> ShellSources(
     const Char* list,
@@ -3086,7 +3134,9 @@ namespace
     return (static_cast<std::uint64_t>(in.dwHighDateTime) << 32) | in.dwLowDateTime;
   }
 
-  /** Whole seconds from 1970 to `ticks`, rounded down: an instant before 1970 gives a negative count. */
+  /**
+   * Whole seconds from 1970 to `ticks`, rounded down: an instant before 1970 gives a negative count.
+   */
   [[nodiscard]] std::time_t UnixSeconds(
     const std::uint64_t ticks
   ) noexcept
@@ -3499,7 +3549,9 @@ int _snprintf(
 
 namespace
 {
-  /// One `_findfirst64` search: the matches, sorted, and the next one to hand out.
+  /**
+   * One `_findfirst64` search: the matches, sorted, and the next one to hand out.
+   */
   struct FindSearch
   {
     std::vector<__finddata64_t> matches;

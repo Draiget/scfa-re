@@ -9,7 +9,9 @@
 
 namespace scfa::steam
 {
-  /** The kinds a player is told apart, each with its own text in the app's languages (SteamDownload.java). */
+  /**
+   * The kinds a player is told apart, each with its own text in the app's languages (SteamDownload.java).
+   */
   enum class Problem
   {
     kNetwork,   ///< Steam or its content servers can't be reached
@@ -31,6 +33,8 @@ namespace scfa::steam
     std::string detail; ///< in English, for the console and the log; never holds a password or a token
   };
 
-  /** Steam's result number as a failure, `doing` saying what was asked. */
+  /**
+   * Steam's result number as a failure, `doing` saying what was asked.
+   */
   [[nodiscard]] Failure FailureOf(int result, const std::string& doing);
 } // namespace scfa::steam

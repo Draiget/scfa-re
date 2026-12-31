@@ -65,7 +65,9 @@ namespace
     }
   };
 
-  /// A unit with its path finder; every path it gets goes into the log.
+  /**
+   * A unit with its path finder; every path it gets goes into the log.
+   */
   class Walker final : public moho::Listener<const moho::SNavPath&>
   {
   public:
@@ -124,7 +126,9 @@ namespace
       mFinder->QueueSearch();
     }
 
-    /// `GoTo` without the last searches' rectangles, which are part of what a record stands for.
+    /**
+     * `GoTo` without the last searches' rectangles, which are part of what a record stands for.
+     */
     void GoToAfresh(
       const moho::SOCellPos goal
     )
@@ -154,14 +158,18 @@ namespace
     std::vector<std::string>& mLog;
   };
 
-  /// A goal no earlier test asked for: the records outlive a world, and the next one may stand at the same address.
+  /**
+   * A goal no earlier test asked for: the records outlive a world, and the next one may stand at the same address.
+   */
   [[nodiscard]] std::int16_t NewGoal()
   {
     static int goals = 0;
     return static_cast<std::int16_t>(88 + goals++ % 32);
   }
 
-  /// Three armies with path queues on one map.
+  /**
+   * Three armies with path queues on one map.
+   */
   class World
   {
   public:
@@ -239,7 +247,9 @@ namespace
       }
     }
 
-    /// One armies phase: `act` runs between the passes and the armies' turns; `budgets` below 0 keep an army away.
+    /**
+     * One armies phase: `act` runs between the passes and the armies' turns; `budgets` below 0 keep an army away.
+     */
     void Step(
       const std::function<void()>& act = {},
       const std::vector<int>& budgets = {kBudget, kBudget, kBudget},
@@ -280,7 +290,9 @@ namespace
     std::vector<std::unique_ptr<moho::CArmyImpl>> mArmies;
   };
 
-  /// The parameter: whether finished searches are recorded and handed over to later ones (sim_PathReplay).
+  /**
+   * The parameter: whether finished searches are recorded and handed over to later ones (sim_PathReplay).
+   */
   class PathQueuePass : public ::testing::TestWithParam<bool>
   {
   protected:
@@ -302,8 +314,10 @@ namespace
       moho::sim_PathReplayCheck = false;
     }
 
-    /// Plays `play` without anything run ahead or recorded, then with passes; the logs must be the same. What the
-    /// passes did.
+    /**
+     * Plays `play` without anything run ahead or recorded, then with passes; the logs must be the same. What the
+     * passes did.
+     */
     static moho::SPathPassCounts ExpectSame(
       const std::function<void(World&)>& play
     )
@@ -337,7 +351,9 @@ namespace
     return info.param ? "Kept" : "Off";
   });
 
-  /// A map with walls, five units an army; each unit with nothing to do gets a goal now and then.
+  /**
+   * A map with walls, five units an army; each unit with nothing to do gets a goal now and then.
+   */
   struct Crowd
   {
     explicit Crowd(
@@ -366,7 +382,9 @@ namespace
       return from + static_cast<int>(mRandom() % static_cast<unsigned>(to - from));
     }
 
-    /// A goal; with mGoals set, one of so many, or no search would ever repeat another.
+    /**
+     * A goal; with mGoals set, one of so many, or no search would ever repeat another.
+     */
     [[nodiscard]] moho::SOCellPos Cell()
     {
       if (mGoals > 0) {
@@ -705,7 +723,7 @@ TEST_P(
         world.Step([&] {
           crowd.Orders();
         }, {kBudget, kBudget, kBudget}, step % 2 == 0); // every other step the turns meet running passes
-        for (int i = 0; i < 2; ++i) { // between the steps: the passes begin on ground to rebuild
+        for (int i = 0; i < 2; ++i) {                   // between the steps: the passes begin on ground to rebuild
           const int x = crowd.Pick(4, kMapCells - 10);
           const int z = crowd.Pick(4, kMapCells - 10);
           world.Wall({x, z, x + 2, z + 2}, crowd.Pick(0, 2) != 0);

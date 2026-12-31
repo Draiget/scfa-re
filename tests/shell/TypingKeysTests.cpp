@@ -15,7 +15,9 @@ namespace
   using platform::window::sdl::FindTypingKey;
   using platform::window::sdl::kTypingKeys;
 
-  /** The signs in the order of kTypingKeys: the digits' row, three rows of letters, and the other places. */
+  /**
+   * The signs in the order of kTypingKeys: the digits' row, three rows of letters, and the other places.
+   */
   struct Layout
   {
     const char* name;
@@ -66,7 +68,9 @@ namespace
     return codes;
   }
 
-  /** The codes that FAF's keyNames.lua has a name for, which the key settings need. */
+  /**
+   * The codes that FAF's keyNames.lua has a name for, which the key settings need.
+   */
   bool HasName(
     const int code
   )

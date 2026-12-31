@@ -112,7 +112,9 @@ namespace moho
     int skipBeats = 0
   );
 
-  /// Added in our engine implementation: a live game's stream has its first bytes, or has ended. Never waits.
+  /**
+   * Added in our engine implementation: a live game's stream has its first bytes, or has ended. Never waits.
+   */
   [[nodiscard]] bool VCR_LiveStreamReady(scfa::Stream& stream);
 
   /**

@@ -241,8 +241,10 @@ namespace moho
     bool mFactoryIssued;
     Sim* mSim;
     SSTICommandConstantData mConstDat;
-    /// The units the command applies to: an `EntitySetTemplate<Unit>` (entries are each unit's
-    /// `Entity`), kept in entity-id order by the set's `Add` / `Remove`.
+    /**
+     * The units the command applies to: an `EntitySetTemplate<Unit>` (entries are each unit's
+     * `Entity`), kept in entity-id order by the set's `Add` / `Remove`.
+     */
     EntitySetTemplate<Unit> mUnitSet;
     CAiTarget mTarget;
     fa::vector<WeakPtr<CUnitCommand>> mCoordinatingOrders;

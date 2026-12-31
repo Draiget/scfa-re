@@ -64,7 +64,9 @@ namespace
     return false;
   }
 
-  /** The slot of the parameter named `name`. */
+  /**
+   * The slot of the parameter named `name`.
+   */
   const ConstantSlot* Slot(
     const EffectDescription& description,
     const ConstantLayout& layout,

@@ -165,7 +165,9 @@ namespace
     ExpectEveryWordCounts(kNeeds);
   }
 
-  /** The files that make or publish a package: those that name one, and each script that such a file names. */
+  /**
+   * The files that make or publish a package: those that name one, and each script that such a file names.
+   */
   std::set<std::string> FilesOfReleases(
     const Texts& texts
   )
@@ -199,7 +201,9 @@ namespace
     return releases;
   }
 
-  /** Each line of those files that builds something by itself. */
+  /**
+   * Each line of those files that builds something by itself.
+   */
   Breaches BuildsBesideTheCommand(
     const Texts& texts
   )
@@ -271,7 +275,9 @@ namespace
     }
   }
 
-  /** What is wrong with the presets release-<package>, from which the packages are made. */
+  /**
+   * What is wrong with the presets release-<package>, from which the packages are made.
+   */
   Breaches PresetsThatAreNoRelease(
     const Texts& texts
   )
@@ -366,7 +372,9 @@ namespace
     );
   }
 
-  /** The systems whose packages the workflow does not make for every row of cmake/settings/processors.cmake. */
+  /**
+   * The systems whose packages the workflow does not make for every row of cmake/settings/processors.cmake.
+   */
   Breaches PackagesWithoutAJob(
     const Texts& texts
   )
@@ -454,7 +462,9 @@ namespace
     expect(kPresets, R"("name": "release-linux-x64")", R"("name": "release-bsd-x64")", "for bsd");
   }
 
-  /** The lines of each job of the workflow that releases, without comments, by the job's name. */
+  /**
+   * The lines of each job of the workflow that releases, without comments, by the job's name.
+   */
   std::map<std::string, std::string> JobsOf(
     const Texts& texts
   )
@@ -473,7 +483,9 @@ namespace
     return jobs;
   }
 
-  /** Two texts of a job of which the first has to come before the second; "" for one that only has to be there. */
+  /**
+   * Two texts of a job of which the first has to come before the second; "" for one that only has to be there.
+   */
   struct Step
   {
     const char* job;
@@ -529,7 +541,9 @@ namespace
      "a release would go out without what it changed"},
   };
 
-  /** What a job may not have. */
+  /**
+   * What a job may not have.
+   */
   struct NotInJob
   {
     const char* job;
@@ -547,7 +561,9 @@ namespace
     {"release", "needs.build-macos.result", "a failed Mac app would stop the release for everybody else"},
   };
 
-  /** Where the workflow leaves out or turns around a step of a release. */
+  /**
+   * Where the workflow leaves out or turns around a step of a release.
+   */
   Breaches StepsOfAReleaseThatAreMissing(
     const Texts& texts
   )
@@ -594,7 +610,9 @@ namespace
     return breaches;
   }
 
-  /** The files that Release.cmake loads, by itself or through others, and that a release of an old commit lacks. */
+  /**
+   * The files that Release.cmake loads, by itself or through others, and that a release of an old commit lacks.
+   */
   Breaches FilesThatAnOlderCommitLacks(
     const Texts& texts
   )

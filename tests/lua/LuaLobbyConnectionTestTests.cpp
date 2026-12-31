@@ -138,7 +138,9 @@ namespace
   class LuaLobbyConnectionTest : public scfa_lua_tests::LuaLobbyHookFixture
   {
   protected:
-    /** A file of the hook folder (data/scfa/lua), whole. */
+    /**
+     * A file of the hook folder (data/scfa/lua), whole.
+     */
     static std::string HookFile(
       const std::string& relative
     )

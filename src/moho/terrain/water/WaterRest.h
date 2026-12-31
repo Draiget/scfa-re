@@ -33,7 +33,9 @@ namespace moho::water
       mTaken = false;
     }
 
-    /** A view asks for the frame: the first large one that shows water gets it, or any large one where none does. */
+    /**
+     * A view asks for the frame: the first large one that shows water gets it, or any large one where none does.
+     */
     [[nodiscard]] bool Take(
       const bool large,
       const bool shows
@@ -51,7 +53,9 @@ namespace moho::water
       return true;
     }
 
-    /** The water's time went on by this much in the frame that was taken. */
+    /**
+     * The water's time went on by this much in the frame that was taken.
+     */
     void Pass(
       const float seconds
     )
@@ -66,7 +70,9 @@ namespace moho::water
       return mUnseen < kPushed ? Phase::Running : mUnseen < kPushed + kFading ? Phase::Fading : Phase::Still;
     }
 
-    /** Whether the frame needs no step: the waves stand still, or the game is `paused` and no view shows them. */
+    /**
+     * Whether the frame needs no step: the waves stand still, or the game is `paused` and no view shows them.
+     */
     [[nodiscard]] bool Stands(
       const bool paused
     ) const

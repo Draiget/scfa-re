@@ -296,10 +296,14 @@ namespace scfa::diag
       HandleFatalPath(reportContext);
     }
 
-    /// SCFA_LOGTHROW is set. Read before the handler that asks for it is installed.
+    /**
+     * SCFA_LOGTHROW is set. Read before the handler that asks for it is installed.
+     */
     std::atomic<bool> gLogThrows{false};
 
-    /// Whether one more may be logged of the `limit` that `logged` counts.
+    /**
+     * Whether one more may be logged of the `limit` that `logged` counts.
+     */
     bool TakeFromBudget(
       std::atomic<int>& logged,
       const int limit

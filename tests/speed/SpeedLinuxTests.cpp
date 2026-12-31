@@ -24,7 +24,9 @@ namespace
 
   constexpr Need kMatch{.speed = true, .display = true, .match = true};
 
-  /** As StandInGameMode.cpp has it. */
+  /**
+   * As StandInGameMode.cpp has it.
+   */
   struct StandIn
   {
     int status;
@@ -49,7 +51,9 @@ namespace
       CPU_COUNT(&processors) == ::sysconf(_SC_NPROCESSORS_ONLN);
   }
 
-  /** As the desktop's menu does. */
+  /**
+   * As the desktop's menu does.
+   */
   void Pick(
     const std::string& profile
   )

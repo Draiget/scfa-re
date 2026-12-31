@@ -21,8 +21,10 @@ namespace moho
   constexpr int kStratumMaskCeiling = sizeof(void*) >= 8 ? 8192 : 4096;
   constexpr int kStratumMaskAnyMap = 2048;
 
-  /// ren_StratumMaskMax: the largest stratum mask side in texels (default kStratumMaskCeiling); 0 = half the map's
-  /// size, as shipped. Read as a map's terrain finishes loading.
+  /**
+   * ren_StratumMaskMax: the largest stratum mask side in texels (default kStratumMaskCeiling); 0 = half the map's
+   * size, as shipped. Read as a map's terrain finishes loading.
+   */
   extern int ren_StratumMaskMax;
 
   constexpr int StratumMaskExtent(

@@ -676,7 +676,9 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
 }
 )HLSL";
 
-  /** FieldCS and its copy (FieldVS, FieldCopyPS); `levels`: for a map with water bodies. */
+  /**
+   * FieldCS and its copy (FieldVS, FieldCopyPS); `levels`: for a map with water bodies.
+   */
   [[nodiscard]] inline std::string FieldSource(
     const bool levels
   )
@@ -686,7 +688,9 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
       kFieldCastersSource + kFieldShadowSource + kFieldStoreSource + kFieldCopySource;
   }
 
-  /** FieldTilesCS; `items`: the word of the work list its first item is in (kFieldWorkItems). */
+  /**
+   * FieldTilesCS; `items`: the word of the work list its first item is in (kFieldWorkItems).
+   */
   [[nodiscard]] inline std::string FieldTilesSource(
     const bool levels,
     const unsigned items
@@ -698,7 +702,9 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
       kFieldShadowSource + kFieldTilesStoreSource;
   }
 
-  /** Its copy (FieldTilesVS, FieldCopyPS). */
+  /**
+   * Its copy (FieldTilesVS, FieldCopyPS).
+   */
   [[nodiscard]] inline std::string FieldTilesCopySource(
     const unsigned items
   )

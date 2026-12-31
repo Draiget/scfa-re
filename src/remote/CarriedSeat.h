@@ -27,25 +27,39 @@ namespace scfa::remote
   public:
     inline static constexpr std::size_t kOpCount = static_cast<std::size_t>(moho::ECmdStreamOp::CMDST_EndGame) + 1u;
 
-    /** `manager`: the host's own, which outlives the seat. `source`: the carried player's command source. */
+    /**
+     * `manager`: the host's own, which outlives the seat. `source`: the carried player's command source.
+     */
     CCarriedSeat(moho::CClientManagerImpl& manager, std::uint32_t source);
 
-    /** What a server game's player may send (`SeatMaySend`), and only while the source is still carried. */
+    /**
+     * What a server game's player may send (`SeatMaySend`), and only while the source is still carried.
+     */
     [[nodiscard]] bool ReceiveCommand(moho::CMessage& message, std::int32_t* beat = nullptr) override;
 
-    /** Not while the game's stream has the player at another simulating player. */
+    /**
+     * Not while the game's stream has the player at another simulating player.
+     */
     [[nodiscard]] bool TakesCommands() override;
 
-    /** Every simulating player counts the command as this one's, and runs nothing. */
+    /**
+     * Every simulating player counts the command as this one's, and runs nothing.
+     */
     void SkipCommand() override;
 
-    /** Nothing: the lockstep doesn't wait for a carried player. */
+    /**
+     * Nothing: the lockstep doesn't wait for a carried player.
+     */
     void MarkLoaded() override {}
 
-    /** Ends the carried player's source, as an ejected client's own source is ended. */
+    /**
+     * Ends the carried player's source, as an ejected client's own source is ended.
+     */
     void LeaveGame() override;
 
-    /** A carried player has no client in the session. */
+    /**
+     * A carried player has no client in the session.
+     */
     [[nodiscard]] std::int32_t SeatIndex() const override
     {
       return -1;
@@ -75,22 +89,32 @@ namespace scfa::remote
   class COwnSeat final : public ISeat
   {
   public:
-    /** `manager`: the simulating program's own, which outlives the seat. `source`: its player's command source. */
+    /**
+     * `manager`: the simulating program's own, which outlives the seat. `source`: its player's command source.
+     */
     COwnSeat(moho::CClientManagerImpl& manager, std::uint32_t source);
 
-    /** What a server game's player may send (`SeatMaySend`). */
+    /**
+     * What a server game's player may send (`SeatMaySend`).
+     */
     [[nodiscard]] bool ReceiveCommand(moho::CMessage& message, std::int32_t* beat = nullptr) override;
 
-    /** Nothing: the program plays the lockstep, and it has loaded. */
+    /**
+     * Nothing: the program plays the lockstep, and it has loaded.
+     */
     void MarkLoaded() override {}
 
-    /** The player is out of the game; the program reads `Left` and leaves the lockstep. */
+    /**
+     * The player is out of the game; the program reads `Left` and leaves the lockstep.
+     */
     void LeaveGame() override
     {
       mLeft.store(true, std::memory_order_relaxed);
     }
 
-    /** Not listed apart: the program is this player's client in the session. */
+    /**
+     * Not listed apart: the program is this player's client in the session.
+     */
     [[nodiscard]] std::int32_t SeatIndex() const override
     {
       return -1;

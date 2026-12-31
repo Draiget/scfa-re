@@ -36,7 +36,9 @@ namespace moho
     constexpr EUnitMotionHorzEvent kStopped = static_cast<EUnitMotionHorzEvent>(3);
     constexpr float kMovingSpeedSq = 0.000001f;
 
-    /// One tick in the making: what the later steps read of the earlier ones.
+    /**
+     * One tick in the making: what the later steps read of the earlier ones.
+     */
     struct STickWork
     {
       const SUnitTickInput& in;
@@ -50,7 +52,9 @@ namespace moho
       EUnitTickSerial serial = EUnitTickSerial::None;
       SMapBox* asked = nullptr;
 
-      /// The footprint's cells at `position`, and the heights at their corners, are looked at.
+      /**
+       * The footprint's cells at `position`, and the heights at their corners, are looked at.
+       */
       void AsksCells(
         const moho::math::Vector3f& position
       ) const
@@ -64,7 +68,9 @@ namespace moho
           );
         }
       }
-      /// The heights at the corners of the cell around `position` are looked at.
+      /**
+       * The heights at the corners of the cell around `position` are looked at.
+       */
       void AsksHeight(
         const moho::math::Vector3f& position
       ) const
@@ -112,7 +118,9 @@ namespace moho
       out.mFormationTopSpeed = surface_motion::LimitedTopSpeed(topSpeed, formationSpeed, speedScale);
     }
 
-    /// `CUnitMotion::AddImpulse` for the unit itself, on the ground.
+    /**
+     * `CUnitMotion::AddImpulse` for the unit itself, on the ground.
+     */
     void PushSelf(
       STickWork& work,
       const moho::math::Vector3f& impulse
@@ -196,7 +204,9 @@ namespace moho
       }
     }
 
-    /// `CUnitMotion::CalcMoveCommon` for a unit that walks or drives.
+    /**
+     * `CUnitMotion::CalcMoveCommon` for a unit that walks or drives.
+     */
     [[nodiscard]] bool MoveOnSurface(
       STickWork& work
     )
@@ -301,7 +311,9 @@ namespace moho
       return true;
     }
 
-    /// The raised platform under the unit, `CUnitMotion::FindIntersectingRaisedPlatform`.
+    /**
+     * The raised platform under the unit, `CUnitMotion::FindIntersectingRaisedPlatform`.
+     */
     [[nodiscard]] const SUnitContact* FindPlatform(
       STickWork& work
     )
@@ -325,7 +337,9 @@ namespace moho
       return platform;
     }
 
-    /// Puts the unit on the deck of `platform` or on the ground, a hovering one above it or above the water.
+    /**
+     * Puts the unit on the deck of `platform` or on the ground, a hovering one above it or above the water.
+     */
     void SettleOnGround(
       STickWork& work,
       const SUnitContact* const platform
@@ -361,7 +375,9 @@ namespace moho
       work.motion.mProcessSurfaceCollision = false;
     }
 
-    /// Whether the unit's step crossed onto another layer or terrain type, which its script is told about.
+    /**
+     * Whether the unit's step crossed onto another layer or terrain type, which its script is told about.
+     */
     [[nodiscard]] EUnitTickSerial GroundChangeUnder(
       const STickWork& work
     )
@@ -394,7 +410,9 @@ namespace moho
       return terrainType != in.mTerrainType ? EUnitTickSerial::TerrainType : EUnitTickSerial::None;
     }
 
-    /// Hands the step over as the next transform, `CUnitMotion::MoveTo`.
+    /**
+     * Hands the step over as the next transform, `CUnitMotion::MoveTo`.
+     */
     void MoveTo(
       STickWork& work
     )
@@ -416,7 +434,9 @@ namespace moho
       return std::uint64_t{1} << static_cast<std::uint32_t>(state);
     }
 
-    /// The axes and the force of an aircraft without a target, and what moves its body by them.
+    /**
+     * The axes and the force of an aircraft without a target, and what moves its body by them.
+     */
     [[nodiscard]] air_motion::SControl SteerFlight(
       STickWork& work,
       const air_motion::SSteering& steering
@@ -492,7 +512,9 @@ namespace moho
       return air_motion::ControlFor(air, out.mBody, axes, force, turnGain, kLoadScale, damping, false, gravity);
     }
 
-    /// `CUnitMotion::CalcMoveAir` for an aircraft in the air that has no target and doesn't land.
+    /**
+     * `CUnitMotion::CalcMoveAir` for an aircraft in the air that has no target and doesn't land.
+     */
     void Fly(
       STickWork& work
     )
@@ -603,7 +625,9 @@ namespace moho
       MoveTo(work);
     }
 
-    /// The fuel and the step of an aircraft.
+    /**
+     * The fuel and the step of an aircraft.
+     */
     void AdvanceFlight(
       STickWork& work
     )

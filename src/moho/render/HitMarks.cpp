@@ -135,7 +135,9 @@ namespace moho
 
     std::vector<MarkInstance> gInView; // Collect's, for Render
 
-    /** A destroyed unit's scorch stays over 200 seconds; a hit's at most 8 seconds and 17 more for each unit across. */
+    /**
+     * A destroyed unit's scorch stays over 200 seconds; a hit's at most 8 seconds and 17 more for each unit across.
+     */
     [[nodiscard]] bool IsDeath(
       const SDecalInfo& decal,
       const float across,
@@ -151,7 +153,9 @@ namespace moho
       return ticks > 100.0f + 170.0f * across;
     }
 
-    /** Whether a texture's name holds `word` (lower case), whatever the name's case. */
+    /**
+     * Whether a texture's name holds `word` (lower case), whatever the name's case.
+     */
     [[nodiscard]] bool Names(
       const std::string_view texture,
       const std::string_view word

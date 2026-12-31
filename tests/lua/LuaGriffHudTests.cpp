@@ -61,7 +61,9 @@ namespace
       Run("griff = true Create(import('the parent'))");
     }
 
-    /** Loads griffhud.lua, which imports what `import` gives at that time. */
+    /**
+     * Loads griffhud.lua, which imports what `import` gives at that time.
+     */
     void LoadHud()
     {
       const std::string path = std::string(SCFA_GRIFF_LUA_DIR) + "/griffhud.lua";
@@ -70,7 +72,9 @@ namespace
       Run(std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()));
     }
 
-    /** Stand-ins for what Frame asks of the touch layer and the layout; the rail's looks are `looks`. */
+    /**
+     * Stand-ins for what Frame asks of the touch layer and the layout; the rail's looks are `looks`.
+     */
     void StandInsForFrame()
     {
       Run(R"(

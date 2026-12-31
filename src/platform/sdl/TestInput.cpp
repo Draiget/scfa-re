@@ -237,7 +237,9 @@ namespace
       std::min<Uint64>(now, std::numeric_limits<Uint64>::max() - kWaitLogTimeoutMs) + kWaitLogTimeoutMs;
   }
 
-  /** Both commands and window-close dispatch can log before the next script tick. */
+  /**
+   * Both commands and window-close dispatch can log before the next script tick.
+   */
   [[nodiscard]] bool ArmFollowingLogWait(
     Script& script,
     const platform::window::test::ScriptClock readTime
@@ -262,7 +264,9 @@ namespace
     return true;
   }
 
-  /** Only a command may enter a nested pump. A nested success waits for the command's own result. */
+  /**
+   * Only a command may enter a nested pump. A nested success waits for the command's own result.
+   */
   void RunCommand(
     Script& script,
     const std::string& command,

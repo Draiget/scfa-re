@@ -71,7 +71,9 @@ namespace scfa::remote::client
       float z
     );
 
-    /** Guesses by result (`ERouteResult`), and the time they took, all told. */
+    /**
+     * Guesses by result (`ERouteResult`), and the time they took, all told.
+     */
     [[nodiscard]] const std::array<std::uint64_t, 5>& Counts() const noexcept
     {
       return mCounts;
@@ -84,7 +86,9 @@ namespace scfa::remote::client
   private:
     using Answers = std::unordered_map<std::uint32_t, bool>;
 
-    /** Takes the structures held, unless those taken are at most `mostOld` views old. False: there is no map. */
+    /**
+     * Takes the structures held, unless those taken are at most `mostOld` views old. False: there is no map.
+     */
     bool TakeStructures(
       const moho::STIMap& map,
       const CSyncRebuilder& rebuilder,
@@ -92,7 +96,9 @@ namespace scfa::remote::client
       std::uint64_t mostOld
     );
     [[nodiscard]] std::uint32_t CellKey(std::int32_t x, std::int32_t z) const noexcept;
-    /** The answers for a footprint that counts only these `layers` of the ground (EOccupancyCaps). */
+    /**
+     * The answers for a footprint that counts only these `layers` of the ground (EOccupancyCaps).
+     */
     [[nodiscard]] Answers& AnswersFor(const moho::SFootprint& footprint, std::uint8_t layers);
     [[nodiscard]] bool Passable(
       const moho::STIMap& map,

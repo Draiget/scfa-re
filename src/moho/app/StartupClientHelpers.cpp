@@ -268,7 +268,9 @@ namespace
    */
   [[nodiscard]] bool OneHeadMadeNow();
 
-  /** Whether full screen at a resolution switches the display to it, or the display keeps its mode. */
+  /**
+   * Whether full screen at a resolution switches the display to it, or the display keeps its mode.
+   */
   [[nodiscard]] bool FullscreenSwitchesDisplay()
   {
     return platform::window::ChangesDisplayMode() && !moho::APP_FitsResolution();
@@ -374,7 +376,9 @@ namespace
     return 0;
   }
 
-  /** SCFA_HRTIMER=0 turns the 1 ms timer off; without it the number after /hrtimer decides, and the default is on. */
+  /**
+   * SCFA_HRTIMER=0 turns the 1 ms timer off; without it the number after /hrtimer decides, and the default is on.
+   */
   [[nodiscard]] bool FineTimerWanted()
   {
     const char* const variable = std::getenv(SCFA_ENV("HRTIMER"));
@@ -387,7 +391,9 @@ namespace
     return !given || values.empty() || std::atoi(values[0].c_str()) != 0;
   }
 
-  /** Asks Windows for 1 ms waits, once per process; our movie backend's ADXM_SetupThrd leaves that to its caller. */
+  /**
+   * Asks Windows for 1 ms waits, once per process; our movie backend's ADXM_SetupThrd leaves that to its caller.
+   */
   void UseFineTimer()
   {
     static std::once_flag sAsked;
@@ -415,7 +421,9 @@ namespace
   constexpr char kHasCommandLineArgHelpText[] = "HasCommandLineArg(option)";
   constexpr char kLuaExpectedArgRangeWarning[] = "%s\n  accepts %d to %d arguments, but received %d";
   constexpr float kMovieSofdecVideoRefreshHz = 59.939999f;
-  /** The top of `SetMovieVolume`'s "0.0 - 2.0" range. */
+  /**
+   * The top of `SetMovieVolume`'s "0.0 - 2.0" range.
+   */
   constexpr float kMovieVolumeScriptMax = 2.0f;
   constexpr char kPrimaryAdapterKey[] = "primary_adapter";
   constexpr char kSavePreferencesHelpText[] = "SavePreferences()";
@@ -1675,7 +1683,9 @@ namespace
      moho::sMapHeightsRenderHook = &InitRenderersForMapHeights,
      true);
 
-  /** MOV_GetDuration's `sMovieManager.get() != nullptr` (StartupHelpers.cpp). */
+  /**
+   * MOV_GetDuration's `sMovieManager.get() != nullptr` (StartupHelpers.cpp).
+   */
   bool MovieManagerPresent()
   {
     return sMovieManager.get() != nullptr;

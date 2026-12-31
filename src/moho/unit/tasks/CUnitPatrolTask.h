@@ -135,7 +135,9 @@ namespace moho
      */
     [[nodiscard]] Entity* EvaluatePatrolReclaimAttack();
 
-    /** Rebuilds the oriented world-space `mSearchBox` (moho::math::Box3f) covering the patrol leg. */
+    /**
+     * Rebuilds the oriented world-space `mSearchBox` (moho::math::Box3f) covering the patrol leg.
+     */
     void RecomputePatrolSearchBox();
 
   public:

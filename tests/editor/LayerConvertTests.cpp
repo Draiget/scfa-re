@@ -24,7 +24,9 @@ namespace
   using scfa::editor::PlanLayerConversion;
   using scfa::editor::WithMaskByte;
 
-  /** Paint with these layers' strongest bytes (0-7), everything else empty and untextured. */
+  /**
+   * Paint with these layers' strongest bytes (0-7), everything else empty and untextured.
+   */
   LayerPaint Painted(
     const std::vector<std::pair<int, int>>& strongest
   )

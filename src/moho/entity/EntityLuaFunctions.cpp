@@ -786,7 +786,9 @@ namespace moho
     return &binder;
   }
 
-  /** Global Lua `_c_CreateEntity(spec)` factory. */
+  /**
+   * Global Lua `_c_CreateEntity(spec)` factory.
+   */
   int cfunc__c_CreateEntityL(
     LuaPlus::LuaState* const state
   )
@@ -2504,7 +2506,9 @@ namespace moho
     return cfunc_EntityAddLocalImpulseL(moho::SCR_ResolveBindingState(luaContext));
   }
 
-  /** Forwards local impulse+point to entity physics body state when present. */
+  /**
+   * Forwards local impulse+point to entity physics body state when present.
+   */
   int cfunc_EntityAddLocalImpulseL(
     LuaPlus::LuaState* const state
   )

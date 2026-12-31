@@ -46,7 +46,9 @@ namespace scfa::gal
     constexpr std::uint32_t kExtraTextureSlot = kExtraSlot + 1U;               // t8, GpuBindings::extraTexture
     constexpr std::uint32_t kReadSlots = kExtraTextureSlot + 1U;               // t0..t8
 
-    /** The Direct3D 12 device, while it exists (buffers can outlive it at exit). */
+    /**
+     * The Direct3D 12 device, while it exists (buffers can outlive it at exit).
+     */
     [[nodiscard]] DeviceD3D12* ActiveDevice() noexcept
     {
       Device* const device = Device::GetInstance();

@@ -248,7 +248,9 @@ namespace moho
 
     void RenderHitMarks(bool onSnow);
 
-    /** Added in our engine implementation (ren_GroundSunOnce): stores the ground's sun term for the passes over it. */
+    /**
+     * Added in our engine implementation (ren_GroundSunOnce): stores the ground's sun term for the passes over it.
+     */
     void RenderGroundSun(TerrainCommon* terrain, Shadow* shadowContext);
 
     /**
@@ -281,12 +283,16 @@ namespace moho
 
     void RenderReflections();
 
-    /// Added in our engine implementation (water bodies): the lake reflection after the sea's; `meshes` false when
-    /// reflections are off, which still clears the target lakes sample.
+    /**
+     * Added in our engine implementation (water bodies): the lake reflection after the sea's; `meshes` false when
+     * reflections are off, which still clears the target lakes sample.
+     */
     void RenderWaterBodyReflection(bool meshes);
 
-    /// Added in our engine implementation (water bodies): drops the lake reflection
-    /// targets with the device.
+    /**
+     * Added in our engine implementation (water bodies): drops the lake reflection
+     * targets with the device.
+     */
     static void ReleaseWaterBodyReflections();
 
     void SetViewportToLocalScreen();

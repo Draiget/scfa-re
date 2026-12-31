@@ -60,7 +60,9 @@ namespace unit_tick_world
     blueprint.mFootprint.mMaxSlope = 10.0f;
   }
 
-  /// A unit in no game, constructed as a load does it.
+  /**
+   * A unit in no game, constructed as a load does it.
+   */
   inline std::unique_ptr<moho::Unit> LoneUnit()
   {
     const auto noSim = std::make_shared<std::istringstream>("0"); // the null pointer's marker
@@ -75,7 +77,9 @@ namespace unit_tick_world
     return std::make_shared<moho::CAniPose>(moho::CAniSkel::GetDefaultSkeleton(), 1.0f);
   }
 
-  /// A land unit with everything its tick reads.
+  /**
+   * A land unit with everything its tick reads.
+   */
   struct GroundUnit
   {
     GroundUnit(
@@ -120,7 +124,9 @@ namespace unit_tick_world
       unit->SimulationRef = nullptr;
     }
 
-    /// Drives along x at `speed` from its place on.
+    /**
+     * Drives along x at `speed` from its place on.
+     */
     void Drive(
       const float speed
     )
@@ -134,7 +140,9 @@ namespace unit_tick_world
       motion.mHorzEvent = kCruising; // the push it gets keeps it below its top speed
     }
 
-    /// Stands where it is, as if it had never moved.
+    /**
+     * Stands where it is, as if it had never moved.
+     */
     void Settle()
     {
       motion.mNextWaypoint = motion.mFollowingWaypoint = nullptr;
@@ -155,8 +163,10 @@ namespace unit_tick_world
   constexpr float kTouching = 14.75f;
   constexpr float kApart = 20.0f;
 
-  /// A sloped map with a unit at x = 14 and one at `secondX`. A real Sim needs a map, rules and scripts to construct;
-  /// this one is zeroed storage with the fields set that a tick reads.
+  /**
+   * A sloped map with a unit at x = 14 and one at `secondX`. A real Sim needs a map, rules and scripts to construct;
+   * this one is zeroed storage with the fields set that a tick reads.
+   */
   struct World
   {
     explicit World(
@@ -220,7 +230,9 @@ namespace unit_tick_world
     std::unique_ptr<GroundUnit> second;
   };
 
-  /// An aircraft's blueprint. Not winged, it hovers.
+  /**
+   * An aircraft's blueprint. Not winged, it hovers.
+   */
   inline void SetUpAirBlueprint(
     moho::RUnitBlueprint& blueprint,
     const bool winged
@@ -251,8 +263,10 @@ namespace unit_tick_world
     air.CirclingTurnMult = 1.5f;
   }
 
-  /// The first unit of `world` in the air on its way to `goal` along x, with what an aircraft's step reads. It is
-  /// 6 above the ground, and its fuel lasts for 100 seconds.
+  /**
+   * The first unit of `world` in the air on its way to `goal` along x, with what an aircraft's step reads. It is
+   * 6 above the ground, and its fuel lasts for 100 seconds.
+   */
   struct Flight
   {
     explicit Flight(
@@ -301,7 +315,9 @@ namespace unit_tick_world
       world.sim->mPhysConstants = nullptr;
     }
 
-    /// It circles the second unit, which it works on, as it did when it last drew at random.
+    /**
+     * It circles the second unit, which it works on, as it did when it last drew at random.
+     */
     void Circle(
       const moho::EUnitState work = moho::UNITSTATE_Building
     )
@@ -313,7 +329,9 @@ namespace unit_tick_world
       motion.mCombatStateTimeoutTick = 1000u;
     }
 
-    /// Takes over the transform its tick handed over, as the sim does after all turns.
+    /**
+     * Takes over the transform its tick handed over, as the sim does after all turns.
+     */
     void Advance()
     {
       unit.mVarDat.mLastTransform = unit.mVarDat.mCurTransform;
@@ -330,7 +348,9 @@ namespace unit_tick_world
     moho::CArmyImpl army;
   };
 
-  /// The blueprint of a unit that hovers.
+  /**
+   * The blueprint of a unit that hovers.
+   */
   inline void SetUpHoverBlueprint(
     moho::RUnitBlueprint& blueprint
   )
@@ -343,7 +363,9 @@ namespace unit_tick_world
     blueprint.Physics.WobbleSpeed = 0.01f;
   }
 
-  /// Has `ground` sway, half a unit above the surface.
+  /**
+   * Has `ground` sway, half a unit above the surface.
+   */
   inline void Sway(
     GroundUnit& ground
   )
@@ -355,7 +377,9 @@ namespace unit_tick_world
     ground.motion.mWobbleTarget = Vector3f{0.015f, 0.0f, -0.01f};
   }
 
-  /// `object`'s bytes, to see that nothing wrote into it.
+  /**
+   * `object`'s bytes, to see that nothing wrote into it.
+   */
   template <class T>
   [[nodiscard]] std::vector<unsigned char> BytesOf(
     const T& object

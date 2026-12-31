@@ -24,9 +24,13 @@ namespace moho
    */
   inline std::atomic<bool> gSimArchiveHasLaneState{true};
 
-  /** Counts exact saves, from 1; whoever sets gSimExactArchive to save bumps it first. */
+  /**
+   * Counts exact saves, from 1; whoever sets gSimExactArchive to save bumps it first.
+   */
   inline std::atomic<std::uint32_t> gSimExactSaveCount{0u};
 
-  /** Set from the start of a keyframe restore until the driver's opening sync is over. */
+  /**
+   * Set from the start of a keyframe restore until the driver's opening sync is over.
+   */
   inline std::atomic<bool> gSimKeyframeRestoring{false};
 } // namespace moho

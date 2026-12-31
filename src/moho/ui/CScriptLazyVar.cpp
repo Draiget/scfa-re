@@ -36,7 +36,9 @@ namespace moho
 
 namespace
 {
-  /** The lazy var's table when it is one, else null. */
+  /**
+   * The lazy var's table when it is one, else null.
+   */
   Table* TableOf(
     const LuaPlus::LuaObject& object
   ) noexcept
@@ -44,7 +46,9 @@ namespace
     return object.m_object.tt == LUA_TTABLE ? static_cast<Table*>(object.m_object.value.p) : nullptr;
   }
 
-  /** Calls the lazy var's Lua-side SetValue with `next`. */
+  /**
+   * Calls the lazy var's Lua-side SetValue with `next`.
+   */
   void CallSetValue(
     LuaPlus::LuaState* const activeState,
     const LuaPlus::LuaObject& lazyVarObject,

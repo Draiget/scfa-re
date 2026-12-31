@@ -95,7 +95,9 @@ namespace moho
     bool sLeavingShown = false; // the panel over a game that ends slowly (StopSimStep)
     [[nodiscard]] ISTIDriver* EarlySimDriver() noexcept;
 
-    /** Added in our engine implementation (wld_GraphicsWait): since when this load waits for its graphics. */
+    /**
+     * Added in our engine implementation (wld_GraphicsWait): since when this load waits for its graphics.
+     */
     std::optional<std::chrono::steady_clock::time_point> sGraphicsWaitSince;
 
     // Added in our engine implementation: a load can't hold the loading screen for ever. The setting is for each of its
@@ -118,7 +120,9 @@ namespace moho
       sLoadStepLook = std::chrono::steady_clock::now();
     }
 
-    /** Asked in every frame of a step of the load. A frame after the PC slept counts as a second. */
+    /**
+     * Asked in every frame of a step of the load. A frame after the PC slept counts as a second.
+     */
     // GUARDED(platform):
     // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
     [[nodiscard]] bool LoadStepTookTooLong()
@@ -148,7 +152,9 @@ namespace moho
       gWldFrameAction = EWldFrameAction::Exit;
     }
 
-    /** Added in our engine implementation: leaves the game when the sim behind `driver` failed; whether it did. */
+    /**
+     * Added in our engine implementation: leaves the game when the sim behind `driver` failed; whether it did.
+     */
     [[nodiscard]] bool LeaveWhenSimFailed(
       ISTIDriver* driver
     )
@@ -209,7 +215,9 @@ namespace moho
       return stopped;
     }
 
-    /** Added in our engine implementation: the same for the session that is left, or for its load. */
+    /**
+     * Added in our engine implementation: the same for the session that is left, or for its load.
+     */
     [[nodiscard]] bool StopSessionStep()
     {
       if (gActiveWldSession != nullptr) {
@@ -435,7 +443,9 @@ namespace moho
       return sEarlySim.driver;
     }
 
-    /** Shuts down and deletes a driver started early that no session took (a load given up). */
+    /**
+     * Shuts down and deletes a driver started early that no session took (a load given up).
+     */
     void DropEarlySim()
     {
       if (ISTIDriver* const driver = sEarlySim.driver; driver != nullptr) {
@@ -1400,7 +1410,9 @@ namespace moho
     }
   }
 
-  /** Returns the process-global session-listener registry, a function-local static constructed on first use. */
+  /**
+   * Returns the process-global session-listener registry, a function-local static constructed on first use.
+   */
   WldTeardownCallbackVector* WLD_GetOnTeardownCallbacks()
   {
     static WldTeardownCallbackVector sCallbacks;

@@ -56,7 +56,9 @@ namespace
       moho::sim_UnitComputeCheck = false;
     }
 
-    /// Computes `ground`'s tick, lets `spoil` change the record, runs the ordinary tick and names the difference.
+    /**
+     * Computes `ground`'s tick, lets `spoil` change the record, runs the ordinary tick and names the difference.
+     */
     [[nodiscard]] static std::string Compare(
       GroundUnit& ground,
       const std::function<void(moho::SUnitTickRecord&)>& spoil = {}
@@ -80,7 +82,9 @@ namespace
       return difference != nullptr ? difference : "";
     }
 
-    /// Flips the lowest bit of a float, or of the first one in a struct of them.
+    /**
+     * Flips the lowest bit of a float, or of the first one in a struct of them.
+     */
     template <class T>
     static void Flip(
       T& value

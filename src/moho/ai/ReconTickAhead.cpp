@@ -42,7 +42,9 @@ namespace
     std::uint32_t mKept = 0u;     // the record's flags, before and after
   };
 
-  /// One unit's turn in `db`'s ReconTick, as far as it can be told without writing.
+  /**
+   * One unit's turn in `db`'s ReconTick, as far as it can be told without writing.
+   */
   [[nodiscard]] SUnitAnswer LookAtUnit(
     const moho::CAiReconDBImpl& db,
     moho::Unit& unit

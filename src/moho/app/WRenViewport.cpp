@@ -812,8 +812,10 @@ void moho::REN_DebugStuff(
 }
 namespace
 {
-  /// The current profile's ui_scale option, as SimDriverNetworkStats.cpp reads it;
-  /// 1.0 when it is unset or not a number.
+  /**
+   * The current profile's ui_scale option, as SimDriverNetworkStats.cpp reads it;
+   * 1.0 when it is unset or not a number.
+   */
   [[nodiscard]] float BuildLabelUiScale()
   {
     moho::IUserPrefs* const prefs = moho::USER_GetPreferences();
@@ -1645,7 +1647,9 @@ namespace
       return mFrame.fast;
     }
 
-    /** The depth of the view Suspend resolved; none for a world drawn into the head itself. */
+    /**
+     * The depth of the view Suspend resolved; none for a world drawn into the head itself.
+     */
     [[nodiscard]] moho::ScaledWorldDepth ResolvedDepth() const
     {
       return moho::REN_ResolvedWorldDepth(mFrame);
@@ -3367,8 +3371,10 @@ void moho::WRenViewport::RenderReflections()
 
 namespace
 {
-  /// Added in our engine implementation (water bodies): a head's lake reflection and the cleared target
-  /// other lakes sample.
+  /**
+   * Added in our engine implementation (water bodies): a head's lake reflection and the cleared target
+   * other lakes sample.
+   */
   struct SWaterBodyReflection
   {
     std::shared_ptr<moho::CD3DRenderTarget> body;
@@ -3418,7 +3424,9 @@ namespace
     return score[best] > 0 ? best : 0u;
   }
 
-  /// Whether a lake with water is among the bodies: a river's sloped surface is no mirror plane.
+  /**
+   * Whether a lake with water is among the bodies: a river's sloped surface is no mirror plane.
+   */
   [[nodiscard]] bool AnyWaterBodyMirrors(
     const moho::CWaterBodies& bodies
   )

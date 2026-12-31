@@ -77,7 +77,9 @@ namespace platform::posix
 #if SCFA_PLATFORM_LINUX // the /proc file system and the Linux scheduler calls
   namespace
   {
-    /// A CPU list file ("0-3,8-11") as a mask; nothing when it can't be read.
+    /**
+     * A CPU list file ("0-3,8-11") as a mask; nothing when it can't be read.
+     */
     [[nodiscard]] std::optional<std::uint64_t> ReadCpuList(
       const char* const path
     )
@@ -112,7 +114,9 @@ namespace platform::posix
       return mask;
     }
 
-    /// A CPU list file as a mask; 0 when it can't be read.
+    /**
+     * A CPU list file as a mask; 0 when it can't be read.
+     */
     [[nodiscard]] std::uint64_t ReadCpuListFile(
       const char* const path
     )
@@ -186,7 +190,9 @@ namespace platform::posix
     // Read before main starts, when the only thread has the process's set.
     [[maybe_unused]] const bool sProcessSetRead = (static_cast<void>(Process()), true);
 
-    /// `ProcessSet::given` when the calling thread was last given a set of its own; the process's next set ends it.
+    /**
+     * `ProcessSet::given` when the calling thread was last given a set of its own; the process's next set ends it.
+     */
     thread_local std::uint32_t tOwnSet = 0;
 
     /**
@@ -558,7 +564,9 @@ namespace platform::posix
 #elif SCFA_PLATFORM_MACOS // Mach threads and VM regions, dyld, the malloc zone, BSD mount table
   namespace
   {
-    /// A mask of the first `count` CPUs.
+    /**
+     * A mask of the first `count` CPUs.
+     */
     [[nodiscard]] constexpr std::uint64_t FirstCpus(
       const unsigned count
     ) noexcept
@@ -566,7 +574,9 @@ namespace platform::posix
       return count >= 64 ? ~0ull : (1ull << count) - 1;
     }
 
-    /// The number of logical CPUs.
+    /**
+     * The number of logical CPUs.
+     */
     [[nodiscard]] unsigned LogicalCpus() noexcept
     {
       int count = 0;
@@ -577,17 +587,23 @@ namespace platform::posix
       return static_cast<unsigned>(count);
     }
 
-    /// What SetProcessCpuMask and SetThreadCpuMask were last given (macOS has no affinity to apply).
+    /**
+     * What SetProcessCpuMask and SetThreadCpuMask were last given (macOS has no affinity to apply).
+     */
     std::atomic<std::uint64_t> sProcessMask{0};
     thread_local std::uint64_t tThreadMask = 0;
 
-    /// Every CPU, read at every call.
+    /**
+     * Every CPU, read at every call.
+     */
     [[nodiscard]] std::uint64_t OnlineCpuMask() noexcept
     {
       return FirstCpus(LogicalCpus());
     }
 
-    /// The CPUs of `online` the process was given, or all of them.
+    /**
+     * The CPUs of `online` the process was given, or all of them.
+     */
     [[nodiscard]] std::uint64_t ProcessCpuMask(
       const std::uint64_t online
     ) noexcept
@@ -864,7 +880,9 @@ namespace platform::posix
 
   namespace
   {
-    /// The calling thread's name, kept here as Linux cuts one after 15 characters.
+    /**
+     * The calling thread's name, kept here as Linux cuts one after 15 characters.
+     */
     thread_local char tThreadName[64] = "";
   } // namespace
 

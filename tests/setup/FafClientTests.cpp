@@ -22,7 +22,9 @@ namespace
   using namespace scfa::setup;
   using namespace scfa::setup::test;
 
-  /** The parts of a client.prefs that matter here, as the client writes them, with `game` among the game's settings. */
+  /**
+   * The parts of a client.prefs that matter here, as the client writes them, with `game` among the game's settings.
+   */
   std::string Prefs(
     const std::string& game
   )
@@ -71,7 +73,9 @@ namespace
       Write(s.installDir / kWrapName, "wrap");
     }
 
-    /** Installs a package with these files. */
+    /**
+     * Installs a package with these files.
+     */
     void InstallFiles(
       const std::string& tag,
       const std::vector<Entry>& entries

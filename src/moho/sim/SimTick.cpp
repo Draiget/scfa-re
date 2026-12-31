@@ -83,7 +83,9 @@ namespace moho
 namespace
 {
 
-  /// sim_ReconOverlap: the light refreshes still running next to the heavy ReconTick.
+  /**
+   * sim_ReconOverlap: the light refreshes still running next to the heavy ReconTick.
+   */
   struct SReconOverlap
   {
     Sim* mSim = nullptr;
@@ -198,7 +200,9 @@ namespace
     formationDb->Update();
   }
 
-  /// sim_ParallelIntel: while it lives, the intel grids this thread writes to hold the writes back in `writes`.
+  /**
+   * sim_ParallelIntel: while it lives, the intel grids this thread writes to hold the writes back in `writes`.
+   */
   struct SDeferIntelScope
   {
     explicit SDeferIntelScope(
@@ -467,7 +471,9 @@ namespace
     return true;
   }
 
-  /// One entity of the sync walk, in walk order (sim_ParallelSyncWalk).
+  /**
+   * One entity of the sync walk, in walk order (sim_ParallelSyncWalk).
+   */
   struct SSyncWalkItem
   {
     Entity* mEntity = nullptr;
@@ -553,8 +559,10 @@ namespace
 
 namespace
 {
-  /// sim_DirtyWalkPrefetch: a linked list is read one link at a time, so the next entity's link and its first line
-  /// (the type table the calls go through) are fetched while this one is synced, not one after the other.
+  /**
+   * sim_DirtyWalkPrefetch: a linked list is read one link at a time, so the next entity's link and its first line
+   * (the type table the calls go through) are fetched while this one is synced, not one after the other.
+   */
   template <class TIterator>
   void PrefetchDirtyEntity(
     const TIterator& next,
@@ -1426,7 +1434,9 @@ namespace
 
   CAiReconDBImpl::SRefreshTarget sReconTargets[kMaxParallelReconArmies];
 
-  /// The armies [begin, end) as RefreshByBlip's targets; none when they are refreshed army by army instead.
+  /**
+   * The armies [begin, end) as RefreshByBlip's targets; none when they are refreshed army by army instead.
+   */
   [[nodiscard]] std::span<const CAiReconDBImpl::SRefreshTarget> ReconWalkTargets(
     Sim& sim,
     const std::size_t begin,
@@ -1473,7 +1483,9 @@ namespace
     return (CAiReconDBImpl::RefreshWalk().size() + kChunk - 1u) / kChunk;
   }
 
-  /// The armies' deferred handle releases, in army order, exactly where the serial loop would have made them.
+  /**
+   * The armies' deferred handle releases, in army order, exactly where the serial loop would have made them.
+   */
   void ApplyReconFixups(
     Sim& sim,
     const std::size_t begin,
@@ -1488,7 +1500,9 @@ namespace
     }
   }
 
-  /// Refreshes the recon DBs of armies [begin, end) on this thread.
+  /**
+   * Refreshes the recon DBs of armies [begin, end) on this thread.
+   */
   void RefreshReconArmiesSerially(
     Sim& sim,
     const std::size_t begin,
@@ -1511,8 +1525,10 @@ namespace
     }
   }
 
-  /// Refreshes the recon DBs of armies [begin, end) on the pool, then applies their deferred
-  /// handle assignments on this thread in army order, exactly where the serial loop would have.
+  /**
+   * Refreshes the recon DBs of armies [begin, end) on the pool, then applies their deferred
+   * handle assignments on this thread in army order, exactly where the serial loop would have.
+   */
   void RefreshReconArmyRange(
     Sim& sim,
     const std::size_t begin,
@@ -1544,8 +1560,10 @@ namespace
     ApplyReconFixups(sim, begin, end);
   }
 
-  /// Waits for the overlapped refreshes and drops their displaced handles, in army order. Called
-  /// before Lua can reach engine state, and when the heavy tick returns.
+  /**
+   * Waits for the overlapped refreshes and drops their displaced handles, in army order. Called
+   * before Lua can reach engine state, and when the heavy tick returns.
+   */
   void FinishReconOverlap()
   {
     if (!sReconOverlap.mPending) {
@@ -1561,8 +1579,10 @@ namespace
     ApplyReconFixups(*sReconOverlap.mSim, 0u, sReconOverlap.mEnd);
   }
 
-  /// The heavy tick's Lua is about to call `function` (null: collect garbage). The Lua libraries touch only Lua values
-  /// and the calls that scripts answer an intel event with only read the blip or unit: those keep the overlap.
+  /**
+   * The heavy tick's Lua is about to call `function` (null: collect garbage). The Lua libraries touch only Lua values
+   * and the calls that scripts answer an intel event with only read the blip or unit: those keep the overlap.
+   */
   void ReconOverlapGate(
     const LuaCFunctionPtr function
   )
@@ -1579,7 +1599,9 @@ namespace
     FinishReconOverlap();
   }
 
-  /// The serial loop refreshes every army except `mCurTick % armyCount`, which runs ReconTick instead, in army order.
+  /**
+   * The serial loop refreshes every army except `mCurTick % armyCount`, which runs ReconTick instead, in army order.
+   */
   void RunReconPhaseParallel(
     Sim& sim
   )

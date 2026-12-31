@@ -37,7 +37,9 @@
 
 namespace
 {
-  /** Collects [FRAMESAMPLE] lines; the sampler logs from its own thread. */
+  /**
+   * Collects [FRAMESAMPLE] lines; the sampler logs from its own thread.
+   */
   class SampleLines final : public scfa::LogTarget
   {
   public:
@@ -70,7 +72,9 @@ namespace
     std::vector<std::string> mLines;
   };
 
-  /** Keeps the CPU busy for `ms`, in a function of its own so it shows in the sampled stacks. */
+  /**
+   * Keeps the CPU busy for `ms`, in a function of its own so it shows in the sampled stacks.
+   */
   [[gnu::noinline]] void BusyFrame(
     const int ms
   )
@@ -95,7 +99,9 @@ namespace
     return false;
   }
 
-  /** Starts the sampler, once per process whichever test comes first; true when it said so. */
+  /**
+   * Starts the sampler, once per process whichever test comes first; true when it said so.
+   */
   bool SamplerStarted()
   {
     static const bool started = [] {
@@ -113,7 +119,9 @@ namespace
     return std::string(std::getenv(SCFA_ENV("FRAME_SAMPLER_DUMP"))) + "." + std::to_string(phase) + ".folded";
   }
 
-  /** The lines of a folded file so far; empty while it does not exist. */
+  /**
+   * The lines of a folded file so far; empty while it does not exist.
+   */
   std::vector<std::string> FileLines(
     const std::filesystem::path& path
   )
@@ -126,7 +134,9 @@ namespace
     return lines;
   }
 
-  /** True when one stack goes from `main` down into `BusyFrame`. */
+  /**
+   * True when one stack goes from `main` down into `BusyFrame`.
+   */
   [[maybe_unused]] bool WalkedIntoBusyFrame(
     const std::vector<std::string>& stacks
   )
@@ -136,7 +146,9 @@ namespace
     });
   }
 
-  /** Runs at exit after the sampler's own handler: a sample taken now would write phase 2's file. */
+  /**
+   * Runs at exit after the sampler's own handler: a sample taken now would write phase 2's file.
+   */
   void CheckNoSampleAtExit()
   {
     scfa::diag::dbg_FrameSamplerPhase = 2;

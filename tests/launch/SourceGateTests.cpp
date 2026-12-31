@@ -33,7 +33,9 @@ namespace
   namespace license = scfa::gates::license;
   namespace faf_version = scfa::gates::faf_version;
 
-  /** A checkout in memory, with a git that knows its files and one change. */
+  /**
+   * A checkout in memory, with a git that knows its files and one change.
+   */
   class MemoryCheckout final : public scfa::gates::System
   {
   public:

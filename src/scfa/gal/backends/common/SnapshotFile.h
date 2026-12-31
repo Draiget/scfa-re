@@ -55,13 +55,17 @@ namespace scfa::gal::backend
       return false;
     }
 
-    /** A save that ended before its write: `TakeFailure` hears of it. */
+    /**
+     * A save that ended before its write: `TakeFailure` hears of it.
+     */
     void NoteFailure() noexcept
     {
       mFailed = true;
     }
 
-    /** Whether a save failed since the last call. */
+    /**
+     * Whether a save failed since the last call.
+     */
     [[nodiscard]] bool TakeFailure() noexcept
     {
       return mFailed.load(std::memory_order_relaxed) && mFailed.exchange(false);

@@ -186,7 +186,9 @@ namespace
   {
     return (value + 3) & ~3;
   }
-  /// The loaded mask's size, 0 x 0 without one.
+  /**
+   * The loaded mask's size, 0 x 0 without one.
+   */
   void SavedMaskExtent(
     moho::ID3DTextureSheet* const loaded,
     std::int32_t& width,
@@ -293,7 +295,9 @@ namespace
   {
     return static_cast<std::int32_t>(std::ceil(static_cast<float>(coordinate) * 0.5f));
   }
-  /// `CloneTerrainDynamicTextureForEdit` for a stratum-mask lane.
+  /**
+   * `CloneTerrainDynamicTextureForEdit` for a stratum-mask lane.
+   */
   void CloneStratumMaskForEdit(
     std::shared_ptr<moho::ID3DTextureSheet>& mask,
     const bool archiveMode
@@ -394,11 +398,15 @@ namespace
     std::shared_ptr<moho::CD3DDynamicTextureSheet> sheet;
     std::int32_t texelsPerCell = 0;
     bool dirtyAll = true;
-    /// Dirty cells, inclusive, apart: a stroke and its mirrored copies are far from each other, and one box around
-    /// them would rebuild half the map. Past 16 the nearest two merge.
+    /**
+     * Dirty cells, inclusive, apart: a stroke and its mirrored copies are far from each other, and one box around
+     * them would rebuild half the map. Past 16 the nearest two merge.
+     */
     std::vector<scfa::Rect2i> dirty;
-    /// When it was last refreshed: an edit's refreshes come at most every 100 ms (the hand-over to the GPU is the
-    /// whole texture each time); the last change always lands.
+    /**
+     * When it was last refreshed: an edit's refreshes come at most every 100 ms (the hand-over to the GPU is the
+     * whole texture each time); the last change always lands.
+     */
     std::chrono::steady_clock::time_point refreshed{};
   };
 
@@ -459,15 +467,19 @@ namespace
     gWaterHiRes.erase(res);
   }
 
-  /// How long a refresh took: computing the texels, and handing them to the GPU (the unlock).
+  /**
+   * How long a refresh took: computing the texels, and handing them to the GPU (the unlock).
+   */
   struct WaterHiResTimes
   {
     double fillMs = 0.0;
     double uploadMs = 0.0;
   };
 
-  /// The texels of each cell rect (inclusive), a cell more each side (the bilinear taps reach over the border), under
-  /// one lock of the sheet.
+  /**
+   * The texels of each cell rect (inclusive), a cell more each side (the bilinear taps reach over the border), under
+   * one lock of the sheet.
+   */
   WaterHiResTimes FillWaterHiRes(
     const moho::CWldTerrainRes& res,
     WaterHiRes& st,
@@ -564,7 +576,9 @@ namespace
     return times;
   }
 
-  /// The finer water map (made and brought up to date here), or null for the map's own half resolution one.
+  /**
+   * The finer water map (made and brought up to date here), or null for the map's own half resolution one.
+   */
   [[nodiscard]] std::shared_ptr<moho::CD3DDynamicTextureSheet> WaterHiResSheet(
     const moho::CWldTerrainRes& res
   )
@@ -805,7 +819,9 @@ namespace
 
     terrainRes.UpdateTexture(terrainRes.mWaterMapTexture, terrainRes.mEditWordBuffer.begin);
   }
-  /** One-shot resolve of the terrain stratum shader's "composite" capability. */
+  /**
+   * One-shot resolve of the terrain stratum shader's "composite" capability.
+   */
   void ResolveTerrainCompositeShaderUsage(
     moho::StratumMaterial& strata
   )
@@ -1284,7 +1300,9 @@ namespace
     return built;
   }
 
-  /** Runs on the map loader thread (`EncodeNormalMapInParallel`), so `Finalize` only copies. */
+  /**
+   * Runs on the map loader thread (`EncodeNormalMapInParallel`), so `Finalize` only copies.
+   */
   void PrebuildNormalMap(
     const moho::CWldTerrainRes* const owner,
     const moho::CHeightField& field,

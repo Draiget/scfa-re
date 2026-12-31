@@ -69,13 +69,19 @@ namespace platform::process
    */
   [[nodiscard]] std::expected<void, std::string> ShareLogs();
 
-  /** The app's side of ShareLogs, set by the window system as gOpenInBrowserHook is. */
+  /**
+   * The app's side of ShareLogs, set by the window system as gOpenInBrowserHook is.
+   */
   extern bool (*gShareLogsHook)();
 
-  /** Asks the Android app to reopen its Game files setup screen cleanly once the game exits. */
+  /**
+   * Asks the Android app to reopen its Game files setup screen cleanly once the game exits.
+   */
   [[nodiscard]] std::expected<void, std::string> OpenGameFiles();
 
-  /** The app's side of OpenGameFiles, set by the window system as gShareLogsHook is. */
+  /**
+   * The app's side of OpenGameFiles, set by the window system as gShareLogsHook is.
+   */
   extern bool (*gOpenGameFilesHook)();
 
   struct AndroidStartupLanguage
@@ -84,19 +90,29 @@ namespace platform::process
     bool forced = false;
   };
 
-  /** Queries the Android app's UI language for startup (`forced` when changed explicitly on the setup screen). */
+  /**
+   * Queries the Android app's UI language for startup (`forced` when changed explicitly on the setup screen).
+   */
   [[nodiscard]] std::expected<AndroidStartupLanguage, std::string> StartupLanguage();
 
-  /** The app's side of StartupLanguage, set by the window system as gShareLogsHook is. */
+  /**
+   * The app's side of StartupLanguage, set by the window system as gShareLogsHook is.
+   */
   extern bool (*gStartupLanguageHook)(std::string& code, bool& forced);
 
-  /** Updates the Android app's per-app locale to match the game's language choice. */
+  /**
+   * Updates the Android app's per-app locale to match the game's language choice.
+   */
   [[nodiscard]] std::expected<void, std::string> SetAppLanguage(const std::string& code);
 
-  /** The app's side of SetAppLanguage, set by the window system as gShareLogsHook is. */
+  /**
+   * The app's side of SetAppLanguage, set by the window system as gShareLogsHook is.
+   */
   extern bool (*gSetAppLanguageHook)(const char* code);
 
-  /** Only the APK's map generator. Android's generic Start, Run and Child::Spawn stay disabled. */
+  /**
+   * Only the APK's map generator. Android's generic Start, Run and Child::Spawn stay disabled.
+   */
   using GenerateMap = std::expected<int, std::string>(
     const std::string& jar,
     const std::string& name,
@@ -107,10 +123,14 @@ namespace platform::process
   extern GenerateMap* gGenerateMapHook;
 #endif
 
-  /** The running program's process id: the updater's setup waits for it to end before it swaps the files. */
+  /**
+   * The running program's process id: the updater's setup waits for it to end before it swaps the files.
+   */
   [[nodiscard]] unsigned long CurrentProcessId();
 
-  /** The running program's own file, as a full path. */
+  /**
+   * The running program's own file, as a full path.
+   */
   [[nodiscard]] std::expected<std::string, std::string> CurrentProgram();
 
   /**
@@ -126,9 +146,13 @@ namespace platform::process
   [[nodiscard]] std::expected<void, std::string>
   Start(const std::string& program, const std::vector<std::string>& args);
 
-  /** Added in our engine implementation: whether Start can start programs on this system (an app can't). */
+  /**
+   * Added in our engine implementation: whether Start can start programs on this system (an app can't).
+   */
   [[nodiscard]] bool CanStartPrograms() noexcept;
-  /** Added in our engine implementation: whether `program` is a file that Start and Child::Spawn can start here. */
+  /**
+   * Added in our engine implementation: whether `program` is a file that Start and Child::Spawn can start here.
+   */
   [[nodiscard]] bool CanStart(const std::string& program);
 
   /**
@@ -142,7 +166,9 @@ namespace platform::process
   class Child
   {
   public:
-    /** Whether a child may go on when this program ends without a word (`Spawn`): on Windows. */
+    /**
+     * Whether a child may go on when this program ends without a word (`Spawn`): on Windows.
+     */
     static constexpr bool kMayOutlive = SCFA_PLATFORM_WINDOWS != 0;
 
     /**
@@ -160,16 +186,22 @@ namespace platform::process
     Child(const Child&) = delete;
     Child& operator=(const Child&) = delete;
 
-    /** Still running; false once it ended (then `ExitCode` holds its code). */
+    /**
+     * Still running; false once it ended (then `ExitCode` holds its code).
+     */
     [[nodiscard]] bool Running();
     [[nodiscard]] int ExitCode() const noexcept
     {
       return mExitCode;
     }
-    /** The system's number for it. */
+    /**
+     * The system's number for it.
+     */
     [[nodiscard]] long long Id() const;
-    /** Asks it to end (Windows: ends it; POSIX: SIGTERM) and waits up to `wait` for it, then ends it outright. It has
-     * ended when this returns: its files are free. */
+    /**
+     * Asks it to end (Windows: ends it; POSIX: SIGTERM) and waits up to `wait` for it, then ends it outright. It has
+     * ended when this returns: its files are free.
+     */
     void Stop(std::chrono::milliseconds wait);
 
   private:

@@ -33,7 +33,9 @@ namespace
       platform::window::Shutdown();
     }
 
-    /// Empties the queue as the game's loop does. Returns how many of the events were a player's quit.
+    /**
+     * Empties the queue as the game's loop does. Returns how many of the events were a player's quit.
+     */
     static int Quits()
     {
       int quits = 0;

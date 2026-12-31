@@ -56,7 +56,9 @@ namespace moho
       return static_cast<std::uint32_t>(crc32(0uL, static_cast<const Bytef*>(data), static_cast<uInt>(size)));
     }
 
-    /// A zip entry compressed before it is written, so a dump knows its size first; `mOk` false skips it.
+    /**
+     * A zip entry compressed before it is written, so a dump knows its size first; `mOk` false skips it.
+     */
     struct SPackedEntry
     {
       std::string mName;
@@ -79,7 +81,9 @@ namespace moho
       return entry;
     }
 
-    /// Bytes one entry takes in a zip: its data, its local header and its central directory record.
+    /**
+     * Bytes one entry takes in a zip: its data, its local header and its central directory record.
+     */
     [[nodiscard]] constexpr std::size_t ZipEntryBytes(
       const std::size_t nameSize,
       const std::size_t dataSize
@@ -88,7 +92,9 @@ namespace moho
       return 30u + 46u + 2u * nameSize + dataSize;
     }
 
-    /// A ring beat's raw deflate stream back to its text.
+    /**
+     * A ring beat's raw deflate stream back to its text.
+     */
     [[nodiscard]] bool InflateRaw(
       const std::vector<unsigned char>& deflated,
       const std::uint32_t rawSize,
@@ -114,7 +120,9 @@ namespace moho
       return whole;
     }
 
-    /// A .tar.gz written front to back: ustar entries through one gzip stream (the dump upload).
+    /**
+     * A .tar.gz written front to back: ustar entries through one gzip stream (the dump upload).
+     */
     class CTarGzOut
     {
     public:
@@ -176,7 +184,9 @@ namespace moho
         Write(kZeros, (512u - data.size() % 512u) % 512u);
       }
 
-      /// Two empty blocks end the archive; false when compression or a write failed.
+      /**
+       * Two empty blocks end the archive; false when compression or a write failed.
+       */
       [[nodiscard]] bool Finish()
       {
         static const char kZeros[1024] = {};
@@ -221,7 +231,9 @@ namespace moho
       bool mOk = false;
     };
 
-    /// A zip archive written front to back; the last entry can be rewritten in place later.
+    /**
+     * A zip archive written front to back; the last entry can be rewritten in place later.
+     */
     class CZipOut
     {
     public:
@@ -244,7 +256,9 @@ namespace moho
         mDosDate = static_cast<std::uint16_t>(((local.tm_year - 80) << 9) | ((local.tm_mon + 1) << 5) | local.tm_mday);
       }
 
-      /// One entry whose data is already a raw deflate stream.
+      /**
+       * One entry whose data is already a raw deflate stream.
+       */
       void AddDeflated(
         const std::string& name,
         const std::vector<unsigned char>& deflated,
@@ -297,7 +311,9 @@ namespace moho
         }
       }
 
-      /// Writes the central directory; returns the archive's size.
+      /**
+       * Writes the central directory; returns the archive's size.
+       */
       std::uint32_t Finish()
       {
         const auto directoryOffset = static_cast<std::uint32_t>(std::ftell(mFile));
@@ -333,7 +349,9 @@ namespace moho
         return static_cast<std::uint32_t>(std::ftell(mFile));
       }
 
-      /// Drops the last entry and moves the file position back to where it began.
+      /**
+       * Drops the last entry and moves the file position back to where it began.
+       */
       void RewindLast()
       {
         if (!mEntries.empty()) {

@@ -40,7 +40,9 @@ namespace particle_trim
     });
   }
 
-  /** All levels of `image`, each the mean of the one before, rounded as a texture tool does. */
+  /**
+   * All levels of `image`, each the mean of the one before, rounded as a texture tool does.
+   */
   [[nodiscard]] inline std::vector<Rgba8Image> Levels(
     Rgba8Image image
   )
@@ -67,7 +69,9 @@ namespace particle_trim
     return levels;
   }
 
-  /** The levels as a .dds file without compression. */
+  /**
+   * The levels as a .dds file without compression.
+   */
   [[nodiscard]] inline std::vector<std::uint8_t> DdsOf(
     const std::vector<Rgba8Image>& levels
   )

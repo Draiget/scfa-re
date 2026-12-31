@@ -57,7 +57,9 @@ namespace fakesteam
     std::atomic<int> closed{0};
     std::atomic<int> messagesOut{0}; ///< not given back yet
 
-    /** `number`: which account, from 1. */
+    /**
+     * `number`: which account, from 1.
+     */
     explicit Networking(
       const int number
     )

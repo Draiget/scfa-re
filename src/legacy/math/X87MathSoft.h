@@ -27,7 +27,9 @@ namespace fa
   }
 #endif
 
-  /// fmod() of the operands the software leaves: a zero, an infinity, a NaN or a quotient from 2^53 up.
+  /**
+   * fmod() of the operands the software leaves: a zero, an infinity, a NaN or a quotient from 2^53 up.
+   */
   [[nodiscard]] double FmodOfCrt(double x, double y) noexcept;
 
   inline double fmod(

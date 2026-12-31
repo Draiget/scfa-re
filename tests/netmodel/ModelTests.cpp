@@ -233,7 +233,9 @@ namespace
     EXPECT_LT(worst, 3600.0);
   }
 
-  /** A run of `carrier` on a link that loses 3 % in runs of two. */
+  /**
+   * A run of `carrier` on a link that loses 3 % in runs of two.
+   */
   JsonNode LossyRun(
     const std::string& carrier,
     const std::string& more

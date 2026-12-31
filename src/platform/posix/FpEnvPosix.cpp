@@ -131,8 +131,10 @@ extern "C" int __wrap_pthread_create(
 #undef pthread_create
 extern "C" int pthread_create(pthread_t*, const pthread_attr_t*, void* (*)(void*), void*);
 
-/// pthread_create with Linux's 8 MB stack for a thread started without attributes (std::thread, the legacy threads);
-/// attributes a caller passes are its own choice and go through unchanged.
+/**
+ * pthread_create with Linux's 8 MB stack for a thread started without attributes (std::thread, the legacy threads);
+ * attributes a caller passes are its own choice and go through unchanged.
+ */
 extern "C" int scfa_pthread_create(
   pthread_t* const thread,
   const pthread_attr_t* const attributes,

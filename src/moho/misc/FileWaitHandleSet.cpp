@@ -94,7 +94,9 @@ namespace
     delete value;
   }
 
-  /** Deletes a thread's error string, when the thread ends or the slot is released. */
+  /**
+   * Deletes a thread's error string, when the thread ends or the slot is released.
+   */
   struct DiskThreadStateStringDeleter
   {
     static void operator()(
@@ -418,7 +420,9 @@ namespace
     return stamp;
   }
 
-  /** Whether the file at the archive's path is no longer the one it was opened from (renamed aside, replaced). */
+  /**
+   * Whether the file at the archive's path is no longer the one it was opened from (renamed aside, replaced).
+   */
   [[nodiscard]]
   bool ReplacedOnDisk(
     const moho::SFileWaitHandle* const handle,

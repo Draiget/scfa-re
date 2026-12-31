@@ -27,7 +27,9 @@ using scfa::diag::RedactedCommandLine;
 
 namespace
 {
-  /// This process's command line as the report reads it.
+  /**
+   * This process's command line as the report reads it.
+   */
   std::string OwnCommandLine()
   {
 #if SCFA_PLATFORM_WINDOWS

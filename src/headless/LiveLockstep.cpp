@@ -415,7 +415,9 @@ namespace scfa::headless
       }
     }
 
-    /** `--live-tunnel`: what the other simulating players' programs sent, as this PC's game hands it over. */
+    /**
+     * `--live-tunnel`: what the other simulating players' programs sent, as this PC's game hands it over.
+     */
     void TunnelLoop(
       SLive* const live
     )
@@ -1872,7 +1874,9 @@ namespace scfa::headless
       return client != nullptr && client->NoEjectionPending();
     }
 
-    /** This player's own window: a new one for one that crashed, and the end of the game for one that was closed. */
+    /**
+     * This player's own window: a new one for one that crashed, and the end of the game for one that was closed.
+     */
     void LookAtWindow(
       SLive& live
     )

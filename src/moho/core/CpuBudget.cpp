@@ -49,7 +49,9 @@ namespace moho
       return std::max(ReadProcessCpus(), 1u);
     }
 
-    /// False when the process was started with `/nocpucountcache`; read once, as its arguments do not change.
+    /**
+     * False when the process was started with `/nocpucountcache`; read once, as its arguments do not change.
+     */
     [[nodiscard]] bool CacheEnabled() noexcept
     {
       static const bool sEnabled = !CFG_HasProcessArg("/nocpucountcache");

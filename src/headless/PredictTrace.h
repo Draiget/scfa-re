@@ -73,14 +73,22 @@ namespace scfa::headless
     CPredictTrace(const CPredictTrace&) = delete;
     CPredictTrace& operator=(const CPredictTrace&) = delete;
 
-    /** Opens `path` for writing (header is emitted on the first sim beat when heightmap is available). */
+    /**
+     * Opens `path` for writing (header is emitted on the first sim beat when heightmap is available).
+     */
     [[nodiscard]] bool Open(const std::string& path, const std::string& replayPath);
-    /** Installs both the `CDecoder` message observer and `Sim::SetSyncObserver`. */
+    /**
+     * Installs both the `CDecoder` message observer and `Sim::SetSyncObserver`.
+     */
     void Install();
-    /** Removes both observers if installed. Call only after the sim thread has stopped. */
+    /**
+     * Removes both observers if installed. Call only after the sim thread has stopped.
+     */
     void Uninstall();
 
-    /** Stops recording and flushes the file. Closes the file only when `closeFile` is true. */
+    /**
+     * Stops recording and flushes the file. Closes the file only when `closeFile` is true.
+     */
     void Finish(bool closeFile);
 
     [[nodiscard]] std::string Summary() const;

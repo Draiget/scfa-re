@@ -32,7 +32,9 @@ namespace
     return value.c_str();
   }
 
-  /** A child the parent owns: StatItem's destructor deletes its children. */
+  /**
+   * A child the parent owns: StatItem's destructor deletes its children.
+   */
   moho::StatItem* NewChild(
     moho::StatItem& parent,
     const char* const name

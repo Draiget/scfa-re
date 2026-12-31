@@ -91,7 +91,9 @@ namespace
       );
     }
 
-    /// What the engine heard as the tooltip `key` of `control`, Lua values, came.
+    /**
+     * What the engine heard as the tooltip `key` of `control`, Lua values, came.
+     */
     std::string Said(
       const std::string& key,
       const std::string& control = "{}"

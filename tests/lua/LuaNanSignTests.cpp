@@ -26,7 +26,9 @@ namespace
 {
   using namespace nan_sign_tests;
 
-  /** Each test runs on both interpreters. */
+  /**
+   * Each test runs on both interpreters.
+   */
   class LuaNanSign : public scfa_lua_tests::LuaFixture, public ::testing::WithParamInterface<bool>
   {
   protected:

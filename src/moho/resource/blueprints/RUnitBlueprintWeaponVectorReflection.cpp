@@ -116,7 +116,9 @@ namespace
     (void)storage.insert(insertAt, count, temp);
   }
 
-  /** Adjusts one `vector<RUnitBlueprintWeapon>` length to `requestedCount`. */
+  /**
+   * Adjusts one `vector<RUnitBlueprintWeapon>` length to `requestedCount`.
+   */
   [[nodiscard]] std::size_t ResizeUnitBlueprintWeaponVectorWithFill(
     WeaponVector& storage,
     const std::size_t requestedCount,

@@ -52,7 +52,9 @@ namespace
 {
   using namespace moho::uiart;
 
-  /** FNV-1a over the request, as the picture's name: the same request finds the same picture. */
+  /**
+   * FNV-1a over the request, as the picture's name: the same request finds the same picture.
+   */
   std::string NameFor(
     const std::string_view kind,
     const std::string_view request
@@ -119,7 +121,9 @@ namespace
     return 1;
   }
 
-  /** string|nil, why = ScfaUi_Icon(svgElements, sizePixels, color[, strokeWidth=2[, viewBox=24]]) */
+  /**
+   * string|nil, why = ScfaUi_Icon(svgElements, sizePixels, color[, strokeWidth=2[, viewBox=24]])
+   */
   int IconBody(
     lua_State* const L
   )
@@ -142,7 +146,9 @@ namespace
     });
   }
 
-  /** string = ScfaUi_Corner(corner 0-3, radiusPixels, fill[, border[, borderWidth=0]]) */
+  /**
+   * string = ScfaUi_Corner(corner 0-3, radiusPixels, fill[, border[, borderWidth=0]])
+   */
   int CornerBody(
     lua_State* const L
   )
@@ -174,7 +180,9 @@ namespace
     });
   }
 
-  /** string = ScfaUi_Box(widthPixels, heightPixels, radiusPixels, fill[, border[, borderWidth=0]]) */
+  /**
+   * string = ScfaUi_Box(widthPixels, heightPixels, radiusPixels, fill[, border[, borderWidth=0]])
+   */
   int BoxBody(
     lua_State* const L
   )
@@ -210,7 +218,9 @@ namespace
     });
   }
 
-  /** The string or number under `key` of the table at the stack's top, pushed nowhere. */
+  /**
+   * The string or number under `key` of the table at the stack's top, pushed nowhere.
+   */
   std::string FieldText(
     lua_State* const L,
     const char* const key
@@ -334,8 +344,10 @@ namespace
     return document;
   }
 
-  /** Added in our engine implementation: `layers` as one vector picture in the texture's pixels, its view box the
-   *  part inside the texture's 1-pixel border; nothing when a layer isn't SVG the vector format holds. */
+  /**
+   * Added in our engine implementation: `layers` as one vector picture in the texture's pixels, its view box the
+   * part inside the texture's 1-pixel border; nothing when a layer isn't SVG the vector format holds.
+   */
   std::optional<moho::UiVecCompiled> CompileLayers(
     const int width,
     const int height,
@@ -430,7 +442,9 @@ namespace
     return pack->Load(std::move(*bytes), why) && pack->Pictures().size() == 1u ? pack : nullptr;
   }
 
-  /** A layer of ScfaUi_Svg that is a mounted file. */
+  /**
+   * A layer of ScfaUi_Svg that is a mounted file.
+   */
   struct SvgFile
   {
     std::size_t layer = 0;
@@ -448,8 +462,10 @@ namespace
     }
   };
 
-  /** nil = ScfaUi_SetIcons({ name = svgElements, ... }): the launcher's icons, which Bitmap:SetPicture then draws by
-   *  the name icon_<name>. */
+  /**
+   * nil = ScfaUi_SetIcons({ name = svgElements, ... }): the launcher's icons, which Bitmap:SetPicture then draws by
+   * the name icon_<name>.
+   */
   int SetIconsBody(
     lua_State* const L
   )
@@ -469,8 +485,10 @@ namespace
     return 0;
   }
 
-  /** string|nil, why = ScfaUi_Svg(widthPixels, heightPixels, layers[, layoutWidth, layoutHeight]): each layer an SVG
-   *  document, or a table { svg = document, blur = pixels, opacity = 0..1 }, the first at the bottom. */
+  /**
+   * string|nil, why = ScfaUi_Svg(widthPixels, heightPixels, layers[, layoutWidth, layoutHeight]): each layer an SVG
+   * document, or a table { svg = document, blur = pixels, opacity = 0..1 }, the first at the bottom.
+   */
   int SvgBody(
     lua_State* const L
   )
@@ -655,7 +673,9 @@ namespace
   [[clang::no_destroy]] std::vector<RestingGlass> gRestingGlass;
   bool gGlassMoved = false; // the renderer has it somewhere else than at rest
 
-  /** Tells the renderer where the glass is now, with the transitions that run. */
+  /**
+   * Tells the renderer where the glass is now, with the transitions that run.
+   */
   void SendGlass()
   {
     const bool moving = moho::UI_TransitionsRunning();
@@ -680,10 +700,12 @@ namespace
     moho::UI_SetBackdropAreas(std::move(areas));
   }
 
-  /** world = ScfaUi_Backdrop(areas[, controls]): the glass panels whose world is blurred, each { left, top, right,
-   *  bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft, gentle } in screen pixels at rest, `gentle` 1 for
-   *  a weaker blur of all the glass; nil or an empty table for none. `controls` has the control of each, whose
-   *  transitions the blur follows. */
+  /**
+   * world = ScfaUi_Backdrop(areas[, controls]): the glass panels whose world is blurred, each { left, top, right,
+   * bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft, gentle } in screen pixels at rest, `gentle` 1 for
+   * a weaker blur of all the glass; nil or an empty table for none. `controls` has the control of each, whose
+   * transitions the blur follows.
+   */
   int BackdropBody(
     lua_State* const L
   )
@@ -1053,7 +1075,9 @@ namespace
     &ui_GraphBars
   );
 
-  /** bool ScfaUi_GraphBars(): whether ui_GraphBars is on. */
+  /**
+   * bool ScfaUi_GraphBars(): whether ui_GraphBars is on.
+   */
   int GraphBarsBody(
     lua_State* const L
   )
@@ -1095,7 +1119,9 @@ namespace
     return 1;
   }
 
-  /** bool = ScfaUi_ShapesActive(): Bitmap:SetShapes layers are drawn by the GPU on this renderer. */
+  /**
+   * bool = ScfaUi_ShapesActive(): Bitmap:SetShapes layers are drawn by the GPU on this renderer.
+   */
   int ShapesActiveBody(
     lua_State* const L
   )
@@ -1104,7 +1130,9 @@ namespace
     return 1;
   }
 
-  /** ScfaUi_ShapeScale([scale]) -> scale: screen pixels per design unit for every Bitmap:SetShapes layer. */
+  /**
+   * ScfaUi_ShapeScale([scale]) -> scale: screen pixels per design unit for every Bitmap:SetShapes layer.
+   */
   int ShapeScaleBody(
     lua_State* const L
   )

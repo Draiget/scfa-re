@@ -41,7 +41,9 @@ namespace
     return std::string(ref.GetLexical().view());
   }
 
-  /** Parses `text` into a `T` that starts as `start`; returns whether it was taken and the value after. */
+  /**
+   * Parses `text` into a `T` that starts as `start`; returns whether it was taken and the value after.
+   */
   template <class T>
   std::pair<bool, T> Parse(
     const char* const text,

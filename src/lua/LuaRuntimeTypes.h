@@ -173,7 +173,9 @@ struct Node
     const std::uint32_t tag = keyTagAndLink & kKeyTagMask;
     return tag == kDeadKeyTag ? LUA_TNONE : static_cast<int>(tag);
   }
-  /// `tag` is a live type, never LUA_TNONE.
+  /**
+   * `tag` is a live type, never LUA_TNONE.
+   */
   [[nodiscard]] bool KeyIs(
     const int tag
   ) const noexcept
@@ -280,8 +282,10 @@ inline void LuaTableWritten(
   }
 }
 
-/// The table in which `luaL_setn` notes how long a table is, while the collector knows its keys (`gc_update::Lengths`),
-/// null else.
+/**
+ * The table in which `luaL_setn` notes how long a table is, while the collector knows its keys (`gc_update::Lengths`),
+ * null else.
+ */
 extern std::atomic<const Table*> gLuaLengthsFollowed;
 extern "C" void LuaNewLength(Table* lengths, const LuaPlus::TObject* key) noexcept;
 
@@ -350,7 +354,9 @@ private:
   bool mFollowed;
 };
 
-/// luaH_new: a new table is written and has no list (LuaGcSideMarks.inl).
+/**
+ * luaH_new: a new table is written and has no list (LuaGcSideMarks.inl).
+ */
 inline void LuaTableInitGcList(
   Table* const table
 ) noexcept
@@ -360,11 +366,15 @@ inline void LuaTableInitGcList(
   table->gcListHigh = 0xFFFFu;
 }
 
-/// Added in our engine implementation (lua_GcCleanLists): the highest number of a list buffer, in bits 1 to 6 of
-/// `Table::gcFlags`. The next one is 1 again.
+/**
+ * Added in our engine implementation (lua_GcCleanLists): the highest number of a list buffer, in bits 1 to 6 of
+ * `Table::gcFlags`. The next one is 1 again.
+ */
 constexpr lu_byte kTableListBuffers = 63u;
 
-/// Added in our engine implementation (lua_GlobalCache, LuaGlobalCache.inl): `Table::gcFlags`' bit 7.
+/**
+ * Added in our engine implementation (lua_GlobalCache, LuaGlobalCache.inl): `Table::gcFlags`' bit 7.
+ */
 constexpr lu_byte kTableReadByCache = 0x80u;
 
 struct Udata
@@ -373,12 +383,16 @@ struct Udata
   lu_byte tt;
   lu_byte marked;
   Table* metatable;
-  /// The payload's reflected type. Stock Lua keeps a byte count here; this fork
-  /// keeps the type - see LuaObject::GetUserData, which reads it and takes the
-  /// payload from right after the header.
+  /**
+   * The payload's reflected type. Stock Lua keeps a byte count here; this fork
+   * keeps the type - see LuaObject::GetUserData, which reads it and takes the
+   * payload from right after the header.
+   */
   scfa::RType* type;
 
-  /** The payload object, which directly follows this header. */
+  /**
+   * The payload object, which directly follows this header.
+   */
   [[nodiscard]] void* Payload() noexcept
   {
     return this + 1;

@@ -719,7 +719,9 @@ bool CAiPathFinder::ShouldSearchRect(
   return SearchWantsRect(rect);
 }
 
-/** Added in our engine implementation (flow-field pathing, FlowField.h). */
+/**
+ * Added in our engine implementation (flow-field pathing, FlowField.h).
+ */
 bool CAiPathFinder::GetFlowFieldKey(
   SFlowFieldKey& outKey
 ) const

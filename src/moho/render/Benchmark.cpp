@@ -30,7 +30,9 @@ namespace moho
     std::uint32_t sLastPresented = 0U;
     bool sHidden = false; ///< the window was, in a counted frame
 
-    /** A frame this long, in seconds, was no frame: the system held the whole game, as Android does out of sight. */
+    /**
+     * A frame this long, in seconds, was no frame: the system held the whole game, as Android does out of sight.
+     */
     constexpr float kHeldSeconds = 3.0f;
 
     void SetVSync(
@@ -92,7 +94,9 @@ namespace moho
       lua_rawset(L, -3);
     }
 
-    /** bool = ScfaBenchmark_Start(): false without a renderer. */
+    /**
+     * bool = ScfaBenchmark_Start(): false without a renderer.
+     */
     int StartBody(
       lua_State* const L
     )
@@ -111,7 +115,9 @@ namespace moho
       return 1;
     }
 
-    /** result = ScfaBenchmark_Measure(on): begins to count frames, or ends that and gives what they came to. */
+    /**
+     * result = ScfaBenchmark_Measure(on): begins to count frames, or ends that and gives what they came to.
+     */
     int MeasureBody(
       lua_State* const L
     )

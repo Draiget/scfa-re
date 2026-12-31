@@ -29,7 +29,9 @@ namespace moho
   class LaunchInfoNew;
   struct SSTICommandSource;
 
-  /** The bookkeeping `CMatchLobby::AssignClientIndex` and `CMatchLobby::AssignCommandSource` do on peers. */
+  /**
+   * The bookkeeping `CMatchLobby::AssignClientIndex` and `CMatchLobby::AssignCommandSource` do on peers.
+   */
   class ILaunchParticipants
   {
   public:
@@ -37,7 +39,9 @@ namespace moho
 
     [[nodiscard]] virtual std::int32_t LocalUid() const = 0;
 
-    /** Options for an army with no player behind it: `GetDefaultPlayerOptions` in `lobbyComm.lua`. */
+    /**
+     * Options for an army with no player behind it: `GetDefaultPlayerOptions` in `lobbyComm.lua`.
+     */
     [[nodiscard]] virtual LuaPlus::LuaObject DefaultPlayerOptions(LuaPlus::LuaState* state);
 
     /**
@@ -53,7 +57,9 @@ namespace moho
     virtual void
     AssignClientIndex(std::int32_t& clientIndex, std::int32_t ownerId, const char* name, std::int32_t& localIndex) = 0;
 
-    /** `ownerId`'s command source, appending one to `commandSources` the first time. */
+    /**
+     * `ownerId`'s command source, appending one to `commandSources` the first time.
+     */
     virtual std::uint32_t AssignCommandSource(
       std::int32_t timeouts,
       std::int32_t ownerId,
@@ -87,7 +93,9 @@ namespace moho
 
   struct SLaunchBuild
   {
-    /** Non-null: the launch failed before anything was assigned; the `LaunchFailed` reason. */
+    /**
+     * Non-null: the launch failed before anything was assigned; the `LaunchFailed` reason.
+     */
     const char* failure = nullptr;
     std::shared_ptr<LaunchInfoNew> launchInfo;
     fa::string mapName;
@@ -111,7 +119,9 @@ namespace moho
     std::span<const SLaunchCarried> carry = {}
   );
 
-  /** One participant of a roster. */
+  /**
+   * One participant of a roster.
+   */
   struct SLaunchClient
   {
     std::int32_t uid = 0;
@@ -133,7 +143,9 @@ namespace moho
     {
       return mLocalUid;
     }
-    /** What `lobbyComm.lua` returns, as a roster's Lua state has no `import` to read it with. */
+    /**
+     * What `lobbyComm.lua` returns, as a roster's Lua state has no `import` to read it with.
+     */
     [[nodiscard]] LuaPlus::LuaObject DefaultPlayerOptions(LuaPlus::LuaState* state) override;
     void AssignClientIndex(
       std::int32_t& clientIndex,
@@ -160,10 +172,14 @@ namespace moho
     fa::string mLocalName;
     std::vector<SLaunchClient> mRemotes;
   };
-  /** The armies players and AIs can have on a map, one for each start spot: its scenario's "FFA" team. */
+  /**
+   * The armies players and AIs can have on a map, one for each start spot: its scenario's "FFA" team.
+   */
   [[nodiscard]] fa::vector<fa::string> ScenarioArmies(const LuaPlus::LuaObject& scenarioInfo);
 
-  /** The game speed a launch asks for, as `CMatchLobby::LaunchGame` reads `GameOptions.GameSpeed`. */
+  /**
+   * The game speed a launch asks for, as `CMatchLobby::LaunchGame` reads `GameOptions.GameSpeed`.
+   */
   struct SLaunchSpeed
   {
     int speed = 0;

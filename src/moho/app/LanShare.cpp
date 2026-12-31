@@ -33,7 +33,9 @@
 
 namespace
 {
-  /** One map or mod to give: the script's name for it, and where it is or why it can't be given. */
+  /**
+   * One map or mod to give: the script's name for it, and where it is or why it can't be given.
+   */
   struct Item
   {
     std::string id;
@@ -43,7 +45,9 @@ namespace
     std::string why;
   };
 
-  /** What the lobby gives of one kind, from the question to the end: packed on `packer`, then given by `share`. */
+  /**
+   * What the lobby gives of one kind, from the question to the end: packed on `packer`, then given by `share`.
+   */
   struct Offer
   {
     std::vector<Item> items;
@@ -70,7 +74,9 @@ namespace
   };
 
   constexpr std::array<const char*, 2> kKinds{"map", "mods"};
-  /** Fixed ports, so that a player can open them in a firewall that asks for numbers. */
+  /**
+   * Fixed ports, so that a player can open them in a firewall that asks for numbers.
+   */
   constexpr std::uint16_t kFirstPort = scfa::online::kPhoneSharePort + 1;
 
   // The map's and the mods'. The game's thread alone reads and changes them. Stopped before the end by
@@ -131,7 +137,9 @@ namespace
     return std::nullopt;
   }
 
-  /** The table {id = file, ...} at 2: what the script calls each, and a file of it as the game's file system has it. */
+  /**
+   * The table {id = file, ...} at 2: what the script calls each, and a file of it as the game's file system has it.
+   */
   std::vector<Item> Asked(
     lua_State* const L
   )
@@ -180,7 +188,9 @@ namespace
     offer.packed = true;
   }
 
-  /** The packed archives given, once: on the port of the kind, or any free one when another program has that. */
+  /**
+   * The packed archives given, once: on the port of the kind, or any free one when another program has that.
+   */
   void StartOnce(
     Offer& offer,
     const std::size_t kind
@@ -257,7 +267,9 @@ namespace
     offer.reset();
   }
 
-  /** ScfaLanShare_Give(kind, {id = file, ...}): gives these instead of what was given of that kind. */
+  /**
+   * ScfaLanShare_Give(kind, {id = file, ...}): gives these instead of what was given of that kind.
+   */
   int GiveBody(
     lua_State* const L
   )
@@ -281,7 +293,9 @@ namespace
     return 0;
   }
 
-  /** ScfaLanShare_State(kind): nil while nothing of that kind is given, else how far it is. */
+  /**
+   * ScfaLanShare_State(kind): nil while nothing of that kind is given, else how far it is.
+   */
   int StateBody(
     lua_State* const L
   )
@@ -329,7 +343,9 @@ namespace
     return 1;
   }
 
-  /** ScfaLanShare_Stop(): gives nothing any more. */
+  /**
+   * ScfaLanShare_Stop(): gives nothing any more.
+   */
   int StopBody(
     lua_State* const
   )

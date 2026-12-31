@@ -11,7 +11,9 @@ namespace LuaPlus
 
 namespace moho
 {
-  /// A C function as Lua calls it (`lua_CFunction`).
+  /**
+   * A C function as Lua calls it (`lua_CFunction`).
+   */
   using LuaCFunctionPtr = int (*)(lua_State*);
 
   /**
@@ -22,11 +24,15 @@ namespace moho
    */
   using LuaCallGate = void (*)(LuaCFunctionPtr function);
 
-  /// Sets this thread's gate (null removes it).
+  /**
+   * Sets this thread's gate (null removes it).
+   */
   void LUA_SetCallGate(LuaCallGate gate) noexcept;
 
-  /// Runs this thread's gate as for a collection: a C function some gate lets through calls it before a rare branch
-  /// that does more than read.
+  /**
+   * Runs this thread's gate as for a collection: a C function some gate lets through calls it before a rare branch
+   * that does more than read.
+   */
   void LUA_RunCallGate();
 
   /**

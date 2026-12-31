@@ -31,7 +31,9 @@ namespace scfa::editor
       return std::max(type.inputs.size(), type.outputs.size());
     }
 
-    /** The drawing canvas's rule for the square under the pins (set while it draws). */
+    /**
+     * The drawing canvas's rule for the square under the pins (set while it draws).
+     */
     const std::function<bool(const NodeType&)>* gHasSquare = nullptr;
 
     bool HasThumbnail(
@@ -56,7 +58,9 @@ namespace scfa::editor
       return node.y + kHeader + 6.0f + (static_cast<float>(pin) + 0.5f) * kRow;
     }
 
-    /** A Frame (group) node: a box behind the nodes, taken by its title bar, that moves the nodes inside it. */
+    /**
+     * A Frame (group) node: a box behind the nodes, taken by its title bar, that moves the nodes inside it.
+     */
     bool IsFrame(
       const GraphNode& node
     )

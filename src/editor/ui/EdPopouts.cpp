@@ -52,7 +52,9 @@ namespace scfa::editor::popouts
       return pool;
     }
 
-    /** Viewports ImGui made while every pooled window was out: their windows go back inside. */
+    /**
+     * Viewports ImGui made while every pooled window was out: their windows go back inside.
+     */
     std::vector<ImGuiID>& Homeless()
     {
       static std::vector<ImGuiID> ids;

@@ -104,7 +104,9 @@ namespace moho
     std::int32_t mSpeed[2];
   };
 
-  /// Added in our engine implementation (sim_UnitTicksAhead): what one tick changes of a scroller and its entity.
+  /**
+   * Added in our engine implementation (sim_UnitTicksAhead): what one tick changes of a scroller and its entity.
+   */
   struct SScrollState
   {
     std::uint8_t mDir[2];
@@ -113,7 +115,9 @@ namespace moho
     moho::math::Vector2f mBeatEnd;
   };
 
-  /// One tick of `scroller` on plain values, for an entity that went from `lastTransform` to `curTransform`.
+  /**
+   * One tick of `scroller` on plain values, for an entity that went from `lastTransform` to `curTransform`.
+   */
   void SCROLL_Advance(
     const SScroller& scroller,
     const VTransform& curTransform,
@@ -141,7 +145,9 @@ namespace moho
 
     [[nodiscard]] const char* GetName() const override;
 
-    /** Sets `size_ = sizeof(CTextureScroller)`. */
+    /**
+     * Sets `size_ = sizeof(CTextureScroller)`.
+     */
     void Init() override;
   };
 

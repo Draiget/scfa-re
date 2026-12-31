@@ -90,7 +90,9 @@ namespace moho
       Append(out, message);
     }
 
-    /** A held report goes into the recording after all: under its own source, then back to the stream's. */
+    /**
+     * A held report goes into the recording after all: under its own source, then back to the stream's.
+     */
     void RecordLate(
       SVoteState& state,
       const Sim& sim,

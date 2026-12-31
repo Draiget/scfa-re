@@ -84,6 +84,14 @@ namespace
             return { FeaturedMods = {}, ModName = function(mod) return mod end,
               ForgetModFiles = function(mod) forgotMod = mod end,
               CanReachMod = function(mod) return mod == 'coop' or not android end,
+              ModInstallStatus = function(id, status)
+                if not rawget(_G, 'FafGameFiles_InstallMod') or type(id) ~= 'string' then return false end
+                local mod = string.lower(id)
+                if not string.find(mod, '^[a-z0-9_]+$') or (mod ~= 'coop' and android) then return false end
+                local loaded = status and string.lower(status.loadedMod or '') or ''
+                if loaded == '' or loaded == mod then return false end
+                return status.signIn == 'signedin' and 'ready' or 'sign_in'
+              end,
               SearchFirst = function(status)
                 return status.matchmaking == 'searching' and 'stop the search first' or nil end } end
           -- The dialog's fixed parts are built from layout specs: fields through the theme's stand-in, so the join
@@ -1356,8 +1364,12 @@ namespace
       Str("return tostring(WhyNotJoinable(coopGame, { loadedMod = 'faf', signIn = 'signedout' }))").find("missing"),
       std::string::npos
     );
-    EXPECT_FALSE(Bool("return CanInstallMod('fafbeta', { loadedMod = 'faf', signIn = 'signedin' })"));
-    // The Android app switches to co-op in place and can't start again for Nomads.
+    EXPECT_TRUE(Bool("return CanInstallMod('fafbeta', { loadedMod = 'faf', signIn = 'signedin' })"));
+    EXPECT_TRUE(Bool("return CanInstallMod('FAFBETA', { loadedMod = 'faf', signIn = 'signedin' })"));
+    EXPECT_TRUE(Bool("return CanInstallMod('fafdevelop', { loadedMod = 'faf', signIn = 'signedin' })"));
+    EXPECT_FALSE(Bool("return CanInstallMod('fafbeta', { loadedMod = 'fafbeta', signIn = 'signedin' })"));
+    EXPECT_FALSE(Bool("return CanInstallMod('FAFBETA', { loadedMod = 'fafbeta', signIn = 'signedin' })"));
+    // The Android app switches to co-op in place and can't start again for Nomads, FAF Beta or FAF Develop.
     Run(R"(
       function FafOnline_Status() return { loadedMod = 'faf', signIn = 'signedin' } end
       function FafOnline_SwitchTo() return true end
@@ -1365,6 +1377,8 @@ namespace
     EXPECT_TRUE(Bool("return CanInstallMod('nomads', { loadedMod = 'faf', signIn = 'signedin' })"));
     Run("platform = 'android'");
     EXPECT_FALSE(Bool("return CanInstallMod('nomads', { loadedMod = 'faf', signIn = 'signedin' })"));
+    EXPECT_FALSE(Bool("return CanInstallMod('fafbeta', { loadedMod = 'faf', signIn = 'signedin' })"));
+    EXPECT_FALSE(Bool("return CanInstallMod('fafdevelop', { loadedMod = 'faf', signIn = 'signedin' })"));
     EXPECT_TRUE(Bool("return CanInstallMod('coop', { loadedMod = 'faf', signIn = 'signedin' })"));
     Run("FafGameFiles_InstallMod = nil");
     EXPECT_NE(

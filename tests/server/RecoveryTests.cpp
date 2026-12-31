@@ -243,7 +243,9 @@ namespace
   constexpr std::uint8_t kEndGame = static_cast<std::uint8_t>(moho::ECmdStreamOp::CMDST_EndGame);
   constexpr std::uint8_t kAdvanceOp = static_cast<std::uint8_t>(moho::ECmdStreamOp::CMDST_Advance);
 
-  /** The op types the sim gets, in order, with the source named before each. */
+  /**
+   * The op types the sim gets, in order, with the source named before each.
+   */
   class COpsSeen final : public moho::IMessageReceiver
   {
   public:

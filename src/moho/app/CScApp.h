@@ -90,11 +90,14 @@ namespace moho
    */
   bool APP_BindDevice(CD3DDevice& device, scfa::gal::DeviceContext& context);
 
-  /** @brief Whether a mode of the game waits for the system to open or close a full-screen space (SC_PrimaryAdapter).
+  /**
+   * @brief Whether a mode of the game waits for the system to open or close a full-screen space (SC_PrimaryAdapter).
    */
   [[nodiscard]] bool APP_ModeWaits();
 
-  /** @brief Asks for the waiting mode again. It waits anew when the space is not settled yet. */
+  /**
+   * @brief Asks for the waiting mode again. It waits anew when the space is not settled yet.
+   */
   void APP_TakeUpWaitingMode();
 
   /**
@@ -104,7 +107,9 @@ namespace moho
    */
   void APP_LeaveModeWaiting(int tries, float milliseconds);
 
-  /** @brief Moves the game to the display that was chosen while a mode waited (SC_Display), once none waits. */
+  /**
+   * @brief Moves the game to the display that was chosen while a mode waited (SC_Display), once none waits.
+   */
   void APP_MoveDisplayIfDue();
 
   /**
@@ -127,7 +132,9 @@ namespace moho
    */
   void APP_WaitForFullscreenStart(bool refused);
 
-  /** @brief Whether the last APP_BindDevice failed. */
+  /**
+   * @brief Whether the last APP_BindDevice failed.
+   */
   [[nodiscard]] bool APP_DeviceUnbound();
 
   /**
@@ -199,8 +206,10 @@ public:
     [[nodiscard]]
     float Median() const;
 
-    /// Added in our engine implementation (`wld_FrameClock`): the mean of the
-    /// samples `Median` looks at.
+    /**
+     * Added in our engine implementation (`wld_FrameClock`): the mean of the
+     * samples `Median` looks at.
+     */
     [[nodiscard]] float Mean() const;
   };
 

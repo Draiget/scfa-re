@@ -80,7 +80,9 @@ namespace scfa::gal::d3d12
       std::uint32_t payloadBytes; // rounded up to 8
     };
 
-    /** The image says how coarse a tile shades, with `pairs` 2x2 at most; without one every pixel is shaded. */
+    /**
+     * The image says how coarse a tile shades, with `pairs` 2x2 at most; without one every pixel is shaded.
+     */
     void ApplyShadingRateImage(
       ID3D12GraphicsCommandList5* const list,
       ID3D12Resource* const image,
@@ -288,7 +290,9 @@ namespace scfa::gal::d3d12
       return static_cast<double>(ticks) * perTick;
     }
 
-    /** SCFA_D3D12_LIST_TIME: times one direct call. */
+    /**
+     * SCFA_D3D12_LIST_TIME: times one direct call.
+     */
     class TimedCall
     {
     public:
@@ -638,7 +642,9 @@ namespace scfa::gal::d3d12
 
   namespace
   {
-    /** Writes `record` as the payload at `payload`, and `count` elements of `elements` behind it. */
+    /**
+     * Writes `record` as the payload at `payload`, and `count` elements of `elements` behind it.
+     */
     template <class Record, class Element>
     void Store(
       std::uint8_t* const payload,

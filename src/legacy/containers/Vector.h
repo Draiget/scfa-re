@@ -208,7 +208,9 @@ namespace fa
       , end_(nullptr)
     {}
 
-    /** real `vector(size_type _Count)` constructor does not value-construct each slot independently. */
+    /**
+     * real `vector(size_type _Count)` constructor does not value-construct each slot independently.
+     */
     explicit vector(
       std::size_t count
     )
@@ -282,7 +284,9 @@ namespace fa
       }
     }
 
-    /** Copy constructor: a block for exactly the source's elements, and copies of them. */
+    /**
+     * Copy constructor: a block for exactly the source's elements, and copies of them.
+     */
     vector(
       const vector& other
     )
@@ -315,7 +319,9 @@ namespace fa
       other.first_ = other.last_ = other.end_ = nullptr;
     }
 
-    /** Destroys the elements and frees the block. */
+    /**
+     * Destroys the elements and frees the block.
+     */
     ~vector()
     {
       destroy_all();
@@ -430,7 +436,9 @@ namespace fa
       return first_;
     }
 
-    /** Front element (no check) */
+    /**
+     * Front element (no check)
+     */
     T& front() const noexcept
     {
       return *first_;
@@ -560,7 +568,9 @@ namespace fa
       return static_cast<std::size_t>(last_++ - first_);
     }
 
-    /// The same for `count` elements; returns the first one's index.
+    /**
+     * The same for `count` elements; returns the first one's index.
+     */
     std::size_t append_unconstructed(
       const std::size_t count
     ) noexcept
@@ -570,7 +580,9 @@ namespace fa
       return first;
     }
 
-    /** Push by rvalue */
+    /**
+     * Push by rvalue
+     */
     void push_back(
       T&& value
     )
@@ -857,7 +869,9 @@ namespace fa
     }
 
   private:
-    /** `_Destroy_range` (`WeakPtr<Entity>` unlink per element). */
+    /**
+     * `_Destroy_range` (`WeakPtr<Entity>` unlink per element).
+     */
     static void destroy_range(
       T* first,
       T* last
@@ -883,7 +897,9 @@ namespace fa
       destroy_range(p, p + n);
     }
 
-    /** Builds copies of the `n` elements at `src` in the raw slots at `dst`. */
+    /**
+     * Builds copies of the `n` elements at `src` in the raw slots at `dst`.
+     */
     static void uninit_copy_n(
       const T* src,
       const std::size_t n,
@@ -904,7 +920,9 @@ namespace fa
       }
     }
 
-    /** Builds `n` copies of `value` in the raw slots at `dst`; destroys those already built when a copy throws. */
+    /**
+     * Builds `n` copies of `value` in the raw slots at `dst`; destroys those already built when a copy throws.
+     */
     static void uninit_fill_n(
       T* dst,
       const std::size_t n,
@@ -987,7 +1005,9 @@ namespace fa
       }
     }
 
-    /** `copy_backward_assign` for elements that are overwritten afterwards: they are moved from. */
+    /**
+     * `copy_backward_assign` for elements that are overwritten afterwards: they are moved from.
+     */
     static void move_backward_assign(
       T* first,
       T* last,
@@ -1017,7 +1037,9 @@ namespace fa
       return grown_capacity(capacity(), need);
     }
 
-    /** `recommended_capacity` for a block of `cur` elements. */
+    /**
+     * `recommended_capacity` for a block of `cur` elements.
+     */
     [[nodiscard]] static std::size_t grown_capacity(
       const std::size_t cur,
       const std::size_t need
@@ -1076,7 +1098,9 @@ namespace fa
     }
 
   private:
-    /** Throws when `count` more elements would pass `max_size()`. */
+    /**
+     * Throws when `count` more elements would pass `max_size()`.
+     */
     void check_room_for(
       const std::size_t count
     ) const
@@ -1193,7 +1217,9 @@ namespace fa
       }
     }
 
-    /** Destroys the elements, frees the block and takes `newBuf` with `newSize` elements and room for `newCap`. */
+    /**
+     * Destroys the elements, frees the block and takes `newBuf` with `newSize` elements and room for `newCap`.
+     */
     void adopt_block(
       T* const newBuf,
       const std::size_t newSize,
@@ -1228,7 +1254,9 @@ namespace fa
       adopt_block(newBuf, n, newCap);
     }
 
-    /** The three pointers of a block. */
+    /**
+     * The three pointers of a block.
+     */
     struct block_pointers
     {
       T* first;
@@ -1291,7 +1319,9 @@ namespace fa
       }
     }
 
-    /** `emplace_back` into a full vector. Only the pointers go to the call, so the vector can stay in registers. */
+    /**
+     * `emplace_back` into a full vector. Only the pointers go to the call, so the vector can stay in registers.
+     */
     template <class... Args>
     T& emplace_back_grow(
       Args&&... args
@@ -1756,7 +1786,9 @@ namespace fa
       erase(--end());
     }
 
-    /** Links a new node with a copy of `v` in front of `pos`. */
+    /**
+     * Links a new node with a copy of `v` in front of `pos`.
+     */
     iterator insert(
       const_iterator pos,
       const value_type& v
@@ -1885,7 +1917,9 @@ namespace fa
     }
 
   private:
-    /** A new node with a copy of `v` between `prev` and `next`, which do not point to it yet. */
+    /**
+     * A new node with a copy of `v` between `prev` and `next`, which do not point to it yet.
+     */
     _Nodeptr _Buynode(
       _Nodeptr next,
       _Nodeptr prev,
@@ -1907,7 +1941,9 @@ namespace fa
       return node;
     }
 
-    /** Adds `count` to the size; throws `std::length_error` past `max_size()`. */
+    /**
+     * Adds `count` to the size; throws `std::length_error` past `max_size()`.
+     */
     void _Incsize(
       size_type count
     )

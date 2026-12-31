@@ -141,9 +141,11 @@ namespace moho
     };
 
 #if SCFA_ARCH_64BIT
-    /// Added in our engine implementation (sim_IntelSettledSkip): what the last ForceUpdate left. While the position
-    /// stays bit-equal and the tick is before `mSettledDue` (the first tick an enabled handle's periodic refresh
-    /// comes due), ForceUpdate would change nothing. Valid only while nothing else touched a handle.
+    /**
+     * Added in our engine implementation (sim_IntelSettledSkip): what the last ForceUpdate left. While the position
+     * stays bit-equal and the tick is before `mSettledDue` (the first tick an enabled handle's periodic refresh
+     * comes due), ForceUpdate would change nothing. Valid only while nothing else touched a handle.
+     */
     moho::math::Vector3f mSettledPos{};
     std::int32_t mSettledDue = 0;
     std::uint8_t mSettledValid = 0u;

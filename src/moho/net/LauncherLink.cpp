@@ -1218,7 +1218,9 @@ LuaPlus::LuaObject* moho::NET_MakeNATTraversal(
   return out;
 }
 
-/** Calls Lua-side `CreateLobby` factory and stores returned lobby object. */
+/**
+ * Calls Lua-side `CreateLobby` factory and stores returned lobby object.
+ */
 void CLauncherLink::CreateLobby(
   fa::vector<SNetCommandArg>& args
 )

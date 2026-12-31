@@ -412,7 +412,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     constexpr std::uint32_t kLayerMinQuads = 256u; // smaller draws are drawn directly
     constexpr std::uint32_t kLayerMaxTiles = 4096u;
 
-    /** The quads that cover a shape: one, one turned along a line, or four strips around a hollow frame's middle. */
+    /**
+     * The quads that cover a shape: one, one turned along a line, or four strips around a hollow frame's middle.
+     */
     int ShapeQuads(
       const UiShapeQuad& shape,
       float (&xs)[4][4],
@@ -482,7 +484,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
       return m;
     }
 
-    /** Under `view` a piece has another size; where it falls on the pixels its key says already. */
+    /**
+     * Under `view` a piece has another size; where it falls on the pixels its key says already.
+     */
     void AppendView(
       std::string& key,
       const UiRestingView& view
@@ -538,7 +542,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
 
   namespace
   {
-    /** ui_LayerWhy: one layered draw's inputs as they were the frame before. */
+    /**
+     * ui_LayerWhy: one layered draw's inputs as they were the frame before.
+     */
     struct LayerWas
     {
       std::vector<MsdfUiQuad> quads;
@@ -840,7 +846,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   {
     int gUiDrawIndex = 0; // render profile: the interface draws made this frame (main thread)
 
-    /** Added in our engine implementation (ren_HdrBeginUi): says where the head is drawn into while it lives. */
+    /**
+     * Added in our engine implementation (ren_HdrBeginUi): says where the head is drawn into while it lives.
+     */
     class PlacedDraws
     {
     public:

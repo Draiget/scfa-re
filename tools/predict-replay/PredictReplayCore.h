@@ -234,9 +234,13 @@ namespace scfa::predict_replay
    */
   [[nodiscard]] bool LoadTraceJsonl(const std::string& path, STraceData& out, std::string& error);
 
-  /** Replays `trace` through `COwnUnitPredictor` with `cfg` and computes metrics + ranked anomaly episodes. */
+  /**
+   * Replays `trace` through `COwnUnitPredictor` with `cfg` and computes metrics + ranked anomaly episodes.
+   */
   [[nodiscard]] SReplayResult RunPredictReplay(const STraceData& trace, const SReplayRunConfig& cfg);
 
-  /** Human-readable command name for a numeric `EUnitCommandType`. */
+  /**
+   * Human-readable command name for a numeric `EUnitCommandType`.
+   */
   [[nodiscard]] const char* CommandTypeName(std::int32_t ctype) noexcept;
 } // namespace scfa::predict_replay

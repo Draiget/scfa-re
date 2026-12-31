@@ -89,7 +89,9 @@ namespace
     return command == "file" && !std::regex_search(text, changes) ? "" : text;
   }
 
-  /** Whether a program only answers a question: what is not named here may do more. */
+  /**
+   * Whether a program only answers a question: what is not named here may do more.
+   */
   bool Asks(
     const std::string& deed
   )
@@ -123,7 +125,9 @@ namespace
     return std::regex_search(std::regex_replace(deed, folders, "/"), questions);
   }
 
-  /** What a dry run of <words> starts or writes that is no question. */
+  /**
+   * What a dry run of <words> starts or writes that is no question.
+   */
   std::set<std::string> Starts(
     const std::string& words
   )

@@ -25,7 +25,9 @@ namespace
   using scfa::online::link::LinkArg;
   using scfa::online::link::LinkMessage;
 
-  /** Player 2 of a 3-player match hosted by player 1. */
+  /**
+   * Player 2 of a 3-player match hosted by player 1.
+   */
   RunningMatch GuestsMatch()
   {
     RunningMatch match;
@@ -61,7 +63,9 @@ namespace
     return facts;
   }
 
-  /** A command and its arguments, numbers marked with '#'. */
+  /**
+   * A command and its arguments, numbers marked with '#'.
+   */
   std::string Text(
     const LinkMessage& message
   )
@@ -73,7 +77,9 @@ namespace
     return out;
   }
 
-  /** A link whose two ends are lists. */
+  /**
+   * A link whose two ends are lists.
+   */
   struct Ends
   {
     std::vector<std::string> lobby;

@@ -59,7 +59,9 @@ namespace moho
 {
   scfa::RType* SDecalInfo::sType = nullptr;
 
-  /** Releases one decal-info payload. */
+  /**
+   * Releases one decal-info payload.
+   */
   SDecalInfo::~SDecalInfo() = default;
 
   /**

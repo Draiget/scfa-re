@@ -27,7 +27,9 @@ using namespace scfa::netlink;
 
 namespace
 {
-  /** The placer a test hands in: counts its calls and remembers every thread it ran on. */
+  /**
+   * The placer a test hands in: counts its calls and remembers every thread it ran on.
+   */
   struct CountingPlacer
   {
     std::atomic<int> calls{0};
@@ -60,7 +62,9 @@ namespace
     }
   };
 
-  /** What onData saw: the thread it ran on, and whether the placer had already run on that thread. */
+  /**
+   * What onData saw: the thread it ran on, and whether the placer had already run on that thread.
+   */
   struct SeenData
   {
     std::shared_ptr<CountingPlacer> placer = std::make_shared<CountingPlacer>();

@@ -356,12 +356,16 @@ namespace moho
      */
     [[nodiscard]] bool RejoinHoldsIssue(int& nextIssueBeat);
 
-    /// Added in our engine implementation (issue #275): this session still plays the
-    /// recording. Takes `mLock`.
+    /**
+     * Added in our engine implementation (issue #275): this session still plays the
+     * recording. Takes `mLock`.
+     */
     [[nodiscard]] bool RejoinCatchingUp();
 
-    /// Added in our engine implementation (issue #275): beats a sim loaded from a save starts
-    /// past. Takes `mLock`.
+    /**
+     * Added in our engine implementation (issue #275): beats a sim loaded from a save starts
+     * past. Takes `mLock`.
+     */
     [[nodiscard]] int RejoinSkippedBeats();
 
     /**
@@ -382,7 +386,9 @@ namespace moho
      */
     void EjectWithBeat(IClient& client);
 
-    /** Added in our engine implementation (issue #717): whether a beat was asked for since the last call. */
+    /**
+     * Added in our engine implementation (issue #717): whether a beat was asked for since the last call.
+     */
     [[nodiscard]] bool TakeBeatRequest() noexcept
     {
       return mBeatRequested.exchange(false);
@@ -450,23 +456,33 @@ namespace moho
     // stream that a carried player came to it, and hasn't played that yet. An earlier player's word is no news then.
     std::array<std::int32_t, 256> mCarriedArriving{};
 
-    /** Issue #721, with `mLock` held: `client`'s stream had an empty turn under carried `source`. */
+    /**
+     * Issue #721, with `mLock` held: `client`'s stream had an empty turn under carried `source`.
+     */
     void NoteCarriedArrival(const CClientBase& client, CommandSourceId source);
 
-    /** Issue #721: one more of carried `source`'s orders is in the game, or never will be. */
+    /**
+     * Issue #721: one more of carried `source`'s orders is in the game, or never will be.
+     */
     void CountCarriedOrder(CommandSourceId source);
 
-    /** Issue #721: what `CarriedOrdersSettled` waits for: this player's beat, then each other player's. */
+    /**
+     * Issue #721: what `CarriedOrdersSettled` waits for: this player's beat, then each other player's.
+     */
     struct SOrdersSettling
     {
       std::int32_t ownBeat = 0;
       std::vector<std::int32_t> peerBeats; // per client, -1 until it has played this player's beat
     };
 
-    /** Issue #721: the game's stream has carried player `source` at another simulating player. Takes `mLock`. */
+    /**
+     * Issue #721: the game's stream has carried player `source` at another simulating player. Takes `mLock`.
+     */
     [[nodiscard]] bool CarriedElsewhere(CommandSourceId source);
 
-    /** Issue #721, once this player has said in the stream that a carried player came to it. Takes `mLock`. */
+    /**
+     * Issue #721, once this player has said in the stream that a carried player came to it. Takes `mLock`.
+     */
     [[nodiscard]] SOrdersSettling BeginOrdersSettling();
 
     /**
@@ -476,7 +492,8 @@ namespace moho
      */
     [[nodiscard]] std::optional<std::int64_t> CarriedOrdersSettled(CommandSourceId source, SOrdersSettling& settling);
 
-    /** Added in our engine implementation (issue #719): sets `mCarriedSources`, before the game starts. Takes `mLock`.
+    /**
+     * Added in our engine implementation (issue #719): sets `mCarriedSources`, before the game starts. Takes `mLock`.
      */
     void SetCarriedSources(const BVIntSet& sources);
 
@@ -506,10 +523,14 @@ namespace moho
     // simulating player's seat.
     std::vector<std::int16_t> mSeatSource;
 
-    /// Issue #725, with `mLock` held: `seat` is kept for a player who is still carried, and may be asked for.
+    /**
+     * Issue #725, with `mLock` held: `seat` is kept for a player who is still carried, and may be asked for.
+     */
     [[nodiscard]] bool TakeoverSeatOpen(std::int32_t seat) const;
 
-    /// Issue #725. Takes `mLock`: carried player `source` is being admitted to its seat, so nobody ends it as gone.
+    /**
+     * Issue #725. Takes `mLock`: carried player `source` is being admitted to its seat, so nobody ends it as gone.
+     */
     [[nodiscard]] bool TakeoverPending(CommandSourceId source);
 
     /**
@@ -542,7 +563,9 @@ namespace moho
       enum class EPurpose
       {
         Orders,
-        /** The player came to this simulating player: an empty turn, which tells the others. */
+        /**
+         * The player came to this simulating player: an empty turn, which tells the others.
+         */
         Arrival,
       };
 
@@ -560,10 +583,14 @@ namespace moho
         return mActive;
       }
 
-      /** Issue #721: one order of the player's that doesn't go into the game; it counts all the same. */
+      /**
+       * Issue #721: one order of the player's that doesn't go into the game; it counts all the same.
+       */
       void Skip();
 
-      /** The carried player has left the game: ends its source, as an ejected client's own source is ended. */
+      /**
+       * The carried player has left the game: ends its source, as an ejected client's own source is ended.
+       */
       void Terminate();
 
     private:

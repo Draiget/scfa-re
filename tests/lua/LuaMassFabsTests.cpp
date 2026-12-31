@@ -52,8 +52,10 @@ namespace
   class LuaMassFabs : public scfa_lua_tests::LuaFixture
   {
   protected:
-    /// Makes the panel in a window so wide at UI Scale `scale`, dragged to `saved` before; `left` and `top` are its
-    /// edges in units.
+    /**
+     * Makes the panel in a window so wide at UI Scale `scale`, dragged to `saved` before; `left` and `top` are its
+     * edges in units.
+     */
     void Panel(
       const std::string& wide,
       const std::string& scale,

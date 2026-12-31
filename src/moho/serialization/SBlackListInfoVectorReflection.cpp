@@ -20,7 +20,9 @@ namespace
     return &sInstance;
   }
 
-  /** `vector<SBlackListInfo>`'s load callback. */
+  /**
+   * `vector<SBlackListInfo>`'s load callback.
+   */
   void LoadSBlackListInfoVector(
     scfa::ReadArchive* const archive,
     void* const objectPtr,

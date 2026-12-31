@@ -63,8 +63,10 @@ namespace scfa::remote::client
 
   namespace
   {
-    /** Whether a create's effect follows `entity` (and a beam `entity2`): every create on an entity but those placed
-     * there once. */
+    /**
+     * Whether a create's effect follows `entity` (and a beam `entity2`): every create on an entity but those placed
+     * there once.
+     */
     [[nodiscard]] bool Follows(
       const EEffectOp op
     ) noexcept

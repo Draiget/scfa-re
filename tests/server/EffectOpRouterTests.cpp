@@ -50,7 +50,9 @@ namespace
     std::uint32_t floats; // count of values
   };
 
-  /** Two views (0 and 1) on one encoder and one set of routes, each with its entities and its reader. */
+  /**
+   * Two views (0 and 1) on one encoder and one set of routes, each with its entities and its reader.
+   */
   struct SGame
   {
     CEffectOpEncoder encoder;
@@ -71,7 +73,9 @@ namespace
     Bytes lanes[2];
     Bytes movement[2];
 
-    /** Ends the beat; returns each view's ops as its client reads them. */
+    /**
+     * Ends the beat; returns each view's ops as its client reads them.
+     */
     std::array<std::vector<SOp>, 2> Beat(
       const bool ticked = true
     )

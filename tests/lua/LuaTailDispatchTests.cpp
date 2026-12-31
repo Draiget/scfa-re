@@ -68,7 +68,9 @@ namespace
     throw std::runtime_error(std::string("thrown by C++: ") + lua_tostring(L, 1));
   }
 
-  /// `active()`: whether the thread that called is the one the collector and the crash report take as running.
+  /**
+   * `active()`: whether the thread that called is the one the collector and the crash report take as running.
+   */
   int Active(
     lua_State* const L
   )
@@ -97,7 +99,9 @@ namespace
     return 0;
   }
 
-  /// `spoil(f)`: the first upvalue of `f` points nowhere, so the next read of it faults inside its instruction.
+  /**
+   * `spoil(f)`: the first upvalue of `f` points nowhere, so the next read of it faults inside its instruction.
+   */
   int Spoil(
     lua_State* const L
   )
@@ -106,7 +110,9 @@ namespace
     return 0;
   }
 
-  /// `outer(f, has)`: `f` loses its outer variables, or gets them back.
+  /**
+   * `outer(f, has)`: `f` loses its outer variables, or gets them back.
+   */
   int Outer(
     lua_State* const L
   )
@@ -116,7 +122,9 @@ namespace
     return 0;
   }
 
-  /// The log's lines about functions that lack an outer variable.
+  /**
+   * The log's lines about functions that lack an outer variable.
+   */
   class MissingOuterLines final : public scfa::LogTarget
   {
   public:
@@ -140,7 +148,9 @@ namespace
     std::string lines;
   };
 
-  /// A value that says it is a table and has no memory behind it.
+  /**
+   * A value that says it is a table and has no memory behind it.
+   */
   int BadTable(
     lua_State* const L
   )
@@ -180,7 +190,9 @@ namespace
     return std::find(gFrames.begin(), gFrames.begin() + gFrameCount, gRanFrom) != gFrames.begin() + gFrameCount;
   }
 
-  /// Runs the function on the stack's top and notes where it was called from.
+  /**
+   * Runs the function on the stack's top and notes where it was called from.
+   */
   [[gnu::noinline]] void RunFromHere(
     lua_State* const L
   )
@@ -192,7 +204,9 @@ namespace
 
 #if defined(SCFA_TEST_FAULTS)
 #if SCFA_PLATFORM_WINDOWS
-  /// The walk a crash report makes, from the state of the processor at the fault.
+  /**
+   * The walk a crash report makes, from the state of the processor at the fault.
+   */
   int WalkFault(
     const EXCEPTION_POINTERS* const fault
   )
@@ -694,7 +708,9 @@ namespace
   class LuaTailDispatch : public scfa_lua_tests::LuaFixture
   {
   protected:
-    /// The text of `source` in a state of its own.
+    /**
+     * The text of `source` in a state of its own.
+     */
     static std::string TextOf(
       const char* const source,
       const bool tail

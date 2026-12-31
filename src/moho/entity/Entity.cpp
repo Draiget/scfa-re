@@ -17,8 +17,10 @@
 
 namespace moho
 {
-  /// Added in our engine implementation: see CScriptModuleExistenceCache below. Same
-  /// answers either way.
+  /**
+   * Added in our engine implementation: see CScriptModuleExistenceCache below. Same
+   * answers either way.
+   */
   bool sim_CacheScriptModuleLookups = true;
 
   TConVar<bool> gTConVar_sim_CacheScriptModuleLookups(
@@ -277,7 +279,9 @@ namespace
     std::unordered_map<std::string, bool> mExists;
   };
 
-  /// Never destroyed: the disk watch it registers with may already be gone at exit.
+  /**
+   * Never destroyed: the disk watch it registers with may already be gone at exit.
+   */
   [[nodiscard]] CScriptModuleExistenceCache& ScriptModuleExistence()
   {
     static CScriptModuleExistenceCache* const sCache = new CScriptModuleExistenceCache();

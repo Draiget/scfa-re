@@ -60,7 +60,9 @@ namespace moho
 
     virtual void ScheduleDestroy() = 0;
 
-    /** Added in our engine implementation: bytes queued here that the other side hasn't let us send yet. */
+    /**
+     * Added in our engine implementation: bytes queued here that the other side hasn't let us send yet.
+     */
     [[nodiscard]] virtual size_t UnsentBytes()
     {
       return 0;

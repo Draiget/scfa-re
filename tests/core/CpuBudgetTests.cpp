@@ -303,7 +303,9 @@ namespace
       return mOriginal & (~mOriginal + 1u);
     }
 
-    /// The budget's count, or nothing once the refresh period has passed: its own expiry could explain it then.
+    /**
+     * The budget's count, or nothing once the refresh period has passed: its own expiry could explain it then.
+     */
     [[nodiscard]] std::optional<unsigned int> CountWithinRefreshPeriod() const
     {
       const unsigned int count = moho::ProcessCpuBudget().UsableCpus();

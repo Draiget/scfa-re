@@ -17,7 +17,9 @@ namespace
 {
   using scfa::headless::DigestSyncValue;
 
-  /** `LuaObject::ToByteStream`'s encoding, by hand. */
+  /**
+   * `LuaObject::ToByteStream`'s encoding, by hand.
+   */
   class CValue
   {
   public:
@@ -79,7 +81,9 @@ namespace
     std::vector<std::uint8_t> mBytes;
   };
 
-  /** `Sync.ChatMessages` of a resource transfer, as FAF's sim writes one, with `address` in its arguments. */
+  /**
+   * `Sync.ChatMessages` of a resource transfer, as FAF's sim writes one, with `address` in its arguments.
+   */
   [[nodiscard]] std::uint64_t TransferChat(
     const std::string_view address
   )

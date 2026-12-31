@@ -156,7 +156,9 @@ namespace fa
       InitFrom(p, p != nullptr ? n : 0U);
     }
 
-    /** From [first, last) pointer range. */
+    /**
+     * From [first, last) pointer range.
+     */
     explicit string(
       const char* first,
       const char* last
@@ -403,11 +405,15 @@ namespace fa
     [[nodiscard]]
     std::size_t find(std::string_view needle, std::size_t pos = 0) const noexcept;
 
-    /** find(const char* s, size_t pos, size_t n) - MSVC-compatible overload. Interprets `s[0 .. n-1]` as the needle. */
+    /**
+     * find(const char* s, size_t pos, size_t n) - MSVC-compatible overload. Interprets `s[0 .. n-1]` as the needle.
+     */
     [[nodiscard]]
     std::size_t find(const char* s, std::size_t pos, std::size_t n) const noexcept;
 
-    /// `std::string`'s C++20/23 membership tests, so engine code reads the same for both strings.
+    /**
+     * `std::string`'s C++20/23 membership tests, so engine code reads the same for both strings.
+     */
     [[nodiscard]] bool starts_with(
       const std::string_view prefix
     ) const noexcept
@@ -432,7 +438,9 @@ namespace fa
     {
       return view().ends_with(ch);
     }
-    /// Exactly `find(...) != npos`, the spelling it replaces (a string failing `basic_sanity` holds nothing).
+    /**
+     * Exactly `find(...) != npos`, the spelling it replaces (a string failing `basic_sanity` holds nothing).
+     */
     [[nodiscard]] bool contains(
       const std::string_view needle
     ) const noexcept
@@ -579,7 +587,9 @@ namespace fa
       return string(src, len);
     }
 
-    /** Compare with another fa::string. */
+    /**
+     * Compare with another fa::string.
+     */
     friend bool operator==(
       const string& a,
       const string& b
@@ -588,7 +598,9 @@ namespace fa
       return eq_buf_(a.raw_data_unsafe(), a.mySize, b.raw_data_unsafe(), b.mySize);
     }
 
-    /** Compare with std::string_view (RHS). */
+    /**
+     * Compare with std::string_view (RHS).
+     */
     friend bool operator==(
       const string& a,
       const std::string_view b
@@ -597,7 +609,9 @@ namespace fa
       return eq_buf_(a.raw_data_unsafe(), a.mySize, b.data(), b.size());
     }
 
-    /** Compare with std::string_view (LHS). */
+    /**
+     * Compare with std::string_view (LHS).
+     */
     friend bool operator==(
       const std::string_view a,
       const string& b
@@ -606,7 +620,9 @@ namespace fa
       return b == a;
     }
 
-    /** Compare with C-string (RHS). Treats nullptr as empty. */
+    /**
+     * Compare with C-string (RHS). Treats nullptr as empty.
+     */
     friend bool operator==(
       const string& a,
       const char* b
@@ -617,7 +633,9 @@ namespace fa
       return eq_buf_(a.raw_data_unsafe(), a.mySize, b, std::char_traits<char>::length(b));
     }
 
-    /** Compare with C-string (LHS). */
+    /**
+     * Compare with C-string (LHS).
+     */
     friend bool operator==(
       const char* a,
       const string& b
@@ -698,13 +716,19 @@ namespace fa
       return compare(rhs.view()) < 0;
     }
 
-    /** string + string */
+    /**
+     * string + string
+     */
     [[nodiscard]] string operator+(const string& rhs) const noexcept;
 
-    /** string + std::string_view */
+    /**
+     * string + std::string_view
+     */
     [[nodiscard]] string operator+(std::string_view rhs) const noexcept;
 
-    /** string + C-string */
+    /**
+     * string + C-string
+     */
     [[nodiscard]] string operator+(const char* rhs) const noexcept;
 
     /**
@@ -738,7 +762,9 @@ namespace fa
     }
 
   private:
-    /** Constructor body: inline up to 15 characters, its own heap block above. */
+    /**
+     * Constructor body: inline up to 15 characters, its own heap block above.
+     */
     void InitFrom(
       const char* const p,
       const std::size_t n
@@ -778,7 +804,9 @@ namespace fa
         : ch;
     }
 
-    /** Storage cleared as raw memory and never built: no size, no capacity, no first character. */
+    /**
+     * Storage cleared as raw memory and never built: no size, no capacity, no first character.
+     */
     [[nodiscard]] bool is_zeroed_() const noexcept
     {
       return mySize == 0U && myRes == 0U && bx.buf[0] == '\0';

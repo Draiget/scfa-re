@@ -21,7 +21,9 @@ namespace platform::window::test::steps
 
   struct HeldMouseButton
   {
-    /** @brief The owner and original down edge. A zero timestamp means SDL refused the press. */
+    /**
+     * @brief The owner and original down edge. A zero timestamp means SDL refused the press.
+     */
     SDL_MouseButtonEvent press{};
     float releaseX = 0.0f;
     float releaseY = 0.0f;

@@ -98,8 +98,10 @@ namespace
     return true;
   }
 
-  /// One remembered lookup (sim_CategoryLookupCache). `text` holds the name, so a pointer that
-  /// now names something else, such as a reused buffer, misses.
+  /**
+   * One remembered lookup (sim_CategoryLookupCache). `text` holds the name, so a pointer that
+   * now names something else, such as a reused buffer, misses.
+   */
   struct SCategoryCacheSlot
   {
     const char* name = nullptr;

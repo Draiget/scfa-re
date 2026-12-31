@@ -12,7 +12,9 @@
 // (FrameTimes.h) call the slowest frames and the thing that holds the frame rate back. Numbers alone.
 namespace moho::framerate
 {
-  /** What keeps the frame rate from being higher. */
+  /**
+   * What keeps the frame rate from being higher.
+   */
   enum class Limit : std::uint8_t
   {
     Unknown,
@@ -51,7 +53,9 @@ namespace moho::framerate
     return std::max(0.5, 0.12 * frameMs);
   }
 
-  /** What held the frame thread for most of its waiting time. */
+  /**
+   * What held the frame thread for most of its waiting time.
+   */
   [[nodiscard]] inline Limit LimitOf(
     const double frameMs,
     const double limitWaitMs,

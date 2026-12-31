@@ -8,8 +8,10 @@
 
 namespace scfa
 {
-  /// Same text either way; the `res_LowerInPlace` console variable (registered in
-  /// moho/misc/FileWaitHandleSet.cpp).
+  /**
+   * Same text either way; the `res_LowerInPlace` console variable (registered in
+   * moho/misc/FileWaitHandleSet.cpp).
+   */
   extern bool str_LowerInPlace;
 
   using StrArg = const char*;
@@ -117,7 +119,9 @@ namespace scfa
   bool STR_StartsWithNoCase(StrArg str, StrArg start);
   bool STR_EqualsNoCaseN(StrArg lhs, StrArg rhs, std::size_t count);
   int STR_CompareNoCase(StrArg lhs, StrArg rhs);
-  /** Added in our engine implementation (dedicated-server plan WPL.15): the order NTFS keeps a directory's names in. */
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.15): the order NTFS keeps a directory's names in.
+   */
   [[nodiscard]] bool STR_FileNameOrderLess(StrArg lhs, StrArg rhs) noexcept;
   bool STR_ContainsNoCase(StrArg str, StrArg needle);
   bool STR_EqualsNoCase(StrArg lhs, StrArg rhs);

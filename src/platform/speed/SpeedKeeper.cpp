@@ -13,7 +13,9 @@
 
 namespace platform::speed
 {
-  /** One request and its thread, which owns it together with the keeper. */
+  /**
+   * One request and its thread, which owns it together with the keeper.
+   */
   struct Keeper::Worker
   {
     std::mutex mutex;
@@ -23,11 +25,14 @@ namespace platform::speed
     bool stopping = false;
     bool done = false;
     bool silent = false; ///< the program ends without this thread
+    bool takesFrameRate = false;
     std::unique_ptr<Request> request;
     std::function<void(const std::string&)> tell;
     std::chrono::milliseconds look{};
 
-    /** With the lock held, so that no line comes after `silent`. */
+    /**
+     * With the lock held, so that no line comes after `silent`.
+     */
     void Tell(
       const std::string& line
     ) const
@@ -56,6 +61,12 @@ namespace platform::speed
         bool gaveBack = false;
         if (due) {
           answer = request->Look();
+        } else if (need.speed && takesFrameRate && need.frameRate <= 0.0f) {
+          // A rate of 0 is never asked: what is held is given back, and no rate is told.
+          if (held) {
+            request->GiveBack();
+          }
+          answer = Request::Answer{false, "the game keeps to no rate of its own"};
         } else if (need.speed) {
           answer = request->Ask(need);
         } else {
@@ -91,7 +102,9 @@ namespace platform::speed
     }
   };
 
-  /** Whether the computer saves power, looked at by a thread of its own while a match runs. */
+  /**
+   * Whether the computer saves power, looked at by a thread of its own while a match runs.
+   */
   struct Keeper::Saver
   {
     std::mutex mutex;
@@ -131,6 +144,8 @@ namespace platform::speed
   {
     for (std::unique_ptr<Request>& request : setup.requests) {
       auto worker = std::make_shared<Worker>();
+      worker->takesFrameRate = request->TakesFrameRate();
+      mTakesFrameRate = mTakesFrameRate || worker->takesFrameRate;
       worker->request = std::move(request);
       worker->tell = setup.tell;
       worker->look = setup.look;
@@ -150,7 +165,9 @@ namespace platform::speed
 
   namespace
   {
-    /** Runs `Run` on a thread that owns what it works on. False when the system gives no thread. */
+    /**
+     * Runs `Run` on a thread that owns what it works on. False when the system gives no thread.
+     */
     template <class Work>
     [[nodiscard]] bool Start(
       const std::shared_ptr<Work>& work
@@ -199,6 +216,9 @@ namespace platform::speed
     for (const std::shared_ptr<Worker>& worker : mWorkers) {
       const std::lock_guard<std::mutex> lock(worker->mutex);
       worker->wanted = need;
+      if (!worker->takesFrameRate) {
+        worker->wanted.frameRate = 0.0f;
+      }
       worker->started = worker->started || Start(worker);
       worker->wake.notify_all();
     }

@@ -618,7 +618,9 @@ namespace moho
 
     thread_local std::vector<KeptArchive>* tKeptArchives = nullptr;
 
-    /** This thread's open stream for `zipPath`, opened on first use; null outside a read scope. */
+    /**
+     * This thread's open stream for `zipPath`, opened on first use; null outside a read scope.
+     */
     [[nodiscard]] scfa::Stream* KeptArchiveStream(
       const fa::string& zipPath
     )

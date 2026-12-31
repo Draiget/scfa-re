@@ -49,7 +49,9 @@ namespace moho
     ~SWldSessionInfo();
   };
 
-  /** Added in our engine implementation: the game about to load, until its interface is built; null when none is. */
+  /**
+   * Added in our engine implementation: the game about to load, until its interface is built; null when none is.
+   */
   [[nodiscard]] const SWldSessionInfo* WLD_GetPendingSessionInfo();
 
   /**
@@ -172,7 +174,9 @@ namespace moho
 
     ~SWldScenarioLoadControl();
 
-    /// Added in our engine implementation: `mState` as the worker last left it. Takes `mMutex`, so not from under it.
+    /**
+     * Added in our engine implementation: `mState` as the worker last left it. Takes `mMutex`, so not from under it.
+     */
     [[nodiscard]] EWldScenarioLoadControlState State();
 
     void RequestPause();

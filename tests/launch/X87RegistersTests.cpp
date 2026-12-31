@@ -8,7 +8,9 @@
 
 namespace
 {
-  /** The lines of `text` as the reader sees them. */
+  /**
+   * The lines of `text` as the reader sees them.
+   */
   x87::Reader Read(
     const std::string_view text
   )
@@ -22,7 +24,9 @@ namespace
     return reader;
   }
 
-  /** How many faults one x87 calculation has with `after` behind it. */
+  /**
+   * How many faults one x87 calculation has with `after` behind it.
+   */
   std::size_t After(
     const std::string_view after,
     const std::string_view calculation = "fpatan"

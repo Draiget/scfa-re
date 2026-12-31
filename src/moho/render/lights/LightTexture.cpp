@@ -46,7 +46,9 @@ namespace moho::lights
       rgb[2] = static_cast<std::uint8_t>((c & 31) * 255 / 31);
     }
 
-    /** `value` / `parts`, to the side `rounding` says. */
+    /**
+     * `value` / `parts`, to the side `rounding` says.
+     */
     template <class Integer>
     [[nodiscard]] std::uint8_t Divided(
       const Integer value,

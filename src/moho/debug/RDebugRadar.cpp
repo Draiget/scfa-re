@@ -251,7 +251,9 @@ namespace moho
 
   RDebugRadar::~RDebugRadar() = default;
 
-  /** Drives the recon-coverage debug overlay for the active sim map. If a debug canvas is active. */
+  /**
+   * Drives the recon-coverage debug overlay for the active sim map. If a debug canvas is active.
+   */
   void RDebugRadar::Tick(
     Sim* const sim
   )

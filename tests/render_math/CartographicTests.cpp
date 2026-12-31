@@ -35,7 +35,9 @@ namespace
     bytes.append(reinterpret_cast<const char*>(&value), sizeof(value));
   }
 
-  /** The payload after the technique name: texture path, count, nine floats per decal. */
+  /**
+   * The payload after the technique name: texture path, count, nine floats per decal.
+   */
   std::string Payload(
     const int decals
   )

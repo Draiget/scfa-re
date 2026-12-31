@@ -34,7 +34,9 @@ namespace moho
       out.insert(out.end(), text.begin(), text.begin() + static_cast<std::ptrdiff_t>(size));
     }
 
-    /** Reads from a payload; `ok` stays false once a read went past its end. */
+    /**
+     * Reads from a payload; `ok` stays false once a read went past its end.
+     */
     struct SReader
     {
       const char* at;
@@ -134,7 +136,9 @@ namespace moho
     return 0;
   }
 
-  /** The plan with somebody carried, or the plain one with the reason why nobody is. */
+  /**
+   * The plan with somebody carried, or the plain one with the reason why nobody is.
+   */
   [[nodiscard]] static SCarryPlan PlanCarried(
     const std::span<const SCarryLobbyPlayer> players,
     const SCarryRules& rules,
@@ -187,7 +191,9 @@ namespace moho
     return plan;
   }
 
-  /** Whether a game that carries nobody travels over the lobby's links. Alone there is nobody to link to. */
+  /**
+   * Whether a game that carries nobody travels over the lobby's links. Alone there is nobody to link to.
+   */
   [[nodiscard]] static bool ProgramsOverLinks(
     const std::span<const SCarryLobbyPlayer> players,
     const SCarryRules& rules

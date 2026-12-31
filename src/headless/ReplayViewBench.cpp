@@ -43,7 +43,9 @@ namespace scfa::headless
       return std::chrono::duration<double, std::milli>(to - from).count();
     }
 
-    /** "mean m p50 a p95 b p99 c max d <unit>" of `values` (sorted in place). */
+    /**
+     * "mean m p50 a p95 b p99 c max d <unit>" of `values` (sorted in place).
+     */
     [[nodiscard]] std::string Distribution(
       std::vector<double>& values,
       const char* const unit
@@ -297,7 +299,9 @@ namespace scfa::headless
 
   namespace
   {
-    /** FNV-1a over a lane's bytes: the same on every machine for the same bytes. */
+    /**
+     * FNV-1a over a lane's bytes: the same on every machine for the same bytes.
+     */
     [[nodiscard]] std::uint64_t LaneHash(
       const std::span<const std::uint8_t> bytes
     ) noexcept

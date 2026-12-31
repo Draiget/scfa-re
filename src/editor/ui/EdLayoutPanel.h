@@ -44,7 +44,9 @@ namespace scfa::editor
     {
       return mMarkers;
     }
-    /** Preview or Place was pressed (the app plans against the map, and places). */
+    /**
+     * Preview or Place was pressed (the app plans against the map, and places).
+     */
     [[nodiscard]] bool TakePlanAsk() noexcept
     {
       const bool asked = mPlanAsked;
@@ -65,7 +67,9 @@ namespace scfa::editor
     {
       mPlanAsked = true;
     }
-    /** The plan shown on the canvas (none: nothing shown), and what the last plan or placing gave. */
+    /**
+     * The plan shown on the canvas (none: nothing shown), and what the last plan or placing gave.
+     */
     void SetPlan(
       std::optional<LayoutMarkerPlan> plan,
       std::string status
@@ -75,7 +79,9 @@ namespace scfa::editor
       mStartsStatus = std::move(status);
     }
 
-    /** Generate terrain was pressed (the app builds the heights and writes them). */
+    /**
+     * Generate terrain was pressed (the app builds the heights and writes them).
+     */
     [[nodiscard]] bool TakeGenerateAsk() noexcept
     {
       const bool asked = mGenerateAsked;
@@ -86,7 +92,9 @@ namespace scfa::editor
     {
       mGenerateAsked = true;
     }
-    /** A template's symmetry for the app to set as the editor's ("" none). */
+    /**
+     * A template's symmetry for the app to set as the editor's ("" none).
+     */
     [[nodiscard]] bool TakeSymmetryAsk(
       std::string& symmetry
     )
@@ -104,19 +112,27 @@ namespace scfa::editor
     {
       mStatus = std::move(status);
     }
-    /** The copies of a point under a symmetry by its op name (rot2, mirror_xz, mirror_x): a template draws its
-     * master part under its own symmetry. */
+    /**
+     * The copies of a point under a symmetry by its op name (rot2, mirror_xz, mirror_x): a template draws its
+     * master part under its own symmetry.
+     */
     void SetImagesFor(
       std::function<LayoutImages(const std::string&)> imagesFor
     )
     {
       mImagesFor = std::move(imagesFor);
     }
-    /** A template applied (test runs, `/layouttest`); the drawing's state as one undo step. */
+    /**
+     * A template applied (test runs, `/layouttest`); the drawing's state as one undo step.
+     */
     bool ApplyTemplate(const std::string& id);
-    /** A picture file onto the selected layer with the panel's options (one undo step); what happened. */
+    /**
+     * A picture file onto the selected layer with the panel's options (one undo step); what happened.
+     */
     std::string ImportPicture(const std::string& path);
-    /** What a picture import reads (test runs: `/layoutchannel`): 0 brightness, 1 red, 2 green, 3 blue, 4 alpha. */
+    /**
+     * What a picture import reads (test runs: `/layoutchannel`): 0 brightness, 1 red, 2 green, 3 blue, 4 alpha.
+     */
     void SetPictureChannel(
       const int channel
     ) noexcept
@@ -154,7 +170,9 @@ namespace scfa::editor
     bool mSolo = false;
     bool mImageHeights = false;
     bool mImageSolo = false;
-    /** Generate's "Paint the ground too" (the stratum recipe after the heights) and "Centre symmetry". */
+    /**
+     * Generate's "Paint the ground too" (the stratum recipe after the heights) and "Centre symmetry".
+     */
     bool mPaintGround = false;
     bool mCentreAsked = false;
 
@@ -167,7 +185,9 @@ namespace scfa::editor
     {
       return std::exchange(mCentreAsked, false);
     }
-    /** Test runs: Centre symmetry as its button asks it. */
+    /**
+     * Test runs: Centre symmetry as its button asks it.
+     */
     void AskCentreSymmetry() noexcept
     {
       mCentreAsked = true;

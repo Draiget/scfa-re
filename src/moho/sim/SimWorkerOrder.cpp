@@ -50,7 +50,9 @@ namespace moho
       std::vector<SPhase> sPhases;
       int sValue = 0; // the value the phases count their shuffles for
 
-      /// The next number of a small generator of its own; the sim's random numbers are never drawn here.
+      /**
+       * The next number of a small generator of its own; the sim's random numbers are never drawn here.
+       */
       [[nodiscard]] std::uint64_t NextNumber(
         std::uint64_t& state
       ) noexcept

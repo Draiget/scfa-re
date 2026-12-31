@@ -47,7 +47,9 @@ namespace scfa::remote
     constexpr std::uint32_t kNone = 0xF0000000u;  // the sim's invalid entity id (`EntityId.h`)
     constexpr std::uint32_t kNoOwn = 0xFFFFFFFFu; // `SHeldView::ownSlot`: the view's record is the world's
 
-    /** References `unheld` says the view holds no record of become the sim's "none" (plan WP5.12). */
+    /**
+     * References `unheld` says the view holds no record of become the sim's "none" (plan WP5.12).
+     */
     template <class Unheld>
     void ClearRecordReferences(
       wire::SEntityRecord& record,
@@ -79,7 +81,9 @@ namespace scfa::remote
       (void)record.unit.detail.Assign(detail);
     }
 
-    /** Whether the view's record differs from the world's: ids to renumber, or names it cannot hold. */
+    /**
+     * Whether the view's record differs from the world's: ids to renumber, or names it cannot hold.
+     */
     template <class Unheld>
     [[nodiscard]] bool NeedsOwnRecord(
       const wire::SEntityRecord& record,
@@ -99,7 +103,9 @@ namespace scfa::remote
       return std::any_of(record.appearance.attachments.begin(), record.appearance.attachments.end(), differs);
     }
 
-    /** One bit of a 64-bit filter for a sim id. */
+    /**
+     * One bit of a 64-bit filter for a sim id.
+     */
     [[nodiscard]] constexpr std::uint64_t ReferenceBit(
       const std::uint32_t id
     ) noexcept
@@ -107,7 +113,9 @@ namespace scfa::remote
       return std::uint64_t{1} << ((id * 0x9E3779B1u) >> 26u);
     }
 
-    /** A filter of the sim ids `record` names: a false hit only costs a look at the record. */
+    /**
+     * A filter of the sim ids `record` names: a false hit only costs a look at the record.
+     */
     [[nodiscard]] std::uint64_t ReferenceFilter(
       const wire::SEntityRecord& record
     ) noexcept
