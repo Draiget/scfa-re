@@ -7,6 +7,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
@@ -14,12 +15,12 @@
 #include <limits>
 #include <map>
 #include <mutex>
+#include <thread>
 #include <new>
 #include <set>
 #include <stdexcept>
 #include <string>
 #include <system_error>
-#include <thread>
 #include <vector>
 #include <Windows.h>
 #include <mmreg.h>
@@ -588,6 +589,10 @@ namespace
    * Appends one shared engine reference into the global sound-configuration
    * engine vector, growing storage and retaining shared ownership as needed.
    */
+  // Held around XACT DoWork(), Play(), engine registration, and AudioEngineImpl teardown,
+  // so no background DoWork or keepalive call reaches an engine being replaced or destroyed.
+  std::mutex sAudioWorkLock;
+
   void RegisterEngineRef(
     moho::SoundConfiguration& configuration,
     const std::shared_ptr<moho::AudioEngine>& engineRef
@@ -596,6 +601,7 @@ namespace
     if (engineRef.get() == nullptr) {
       return;
     }
+    const std::lock_guard<std::mutex> workGuard(sAudioWorkLock);
     configuration.mEngines.push_back(engineRef);
   }
 
@@ -608,6 +614,7 @@ namespace
     moho::AudioEngineImpl* const replacement
   )
   {
+    const std::lock_guard<std::mutex> workGuard(sAudioWorkLock);
     moho::AudioEngineImpl* const previous = destination;
     destination = replacement;
     if (previous == nullptr) {
@@ -906,12 +913,6 @@ namespace
   }
 
   /**
-   * Held around `SND_Frame`'s DoWork calls, which loading threads make too
-   * (`SND_FrameExtraDoWorkTick`), and by the rebuild, so no DoWork reaches an engine being replaced.
-   */
-  std::mutex sAudioWorkLock;
-
-  /**
    * Set by `SND_Frame` when a DoWork result says the output is gone; read by `SND_RecoverOutput`.
    */
   std::atomic<bool> sOutputLost{false};
@@ -925,6 +926,47 @@ namespace
   {
     const auto code = static_cast<std::uint32_t>(result);
     return code == 0x8AC70017u || code == 0x88890004u;
+  }
+
+  std::mutex sKeepAliveLifecycleLock;
+  std::mutex sKeepAliveWakeLock;
+  std::condition_variable sKeepAliveWakeCv;
+  bool sKeepAliveRunning = false;
+  std::thread sKeepAliveThread;
+
+  void SND_KeepAliveLoop()
+  {
+    const HRESULT comResult = ::CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    const bool comInitialized = SUCCEEDED(comResult);
+    for (;;) {
+      {
+        std::unique_lock<std::mutex> wakeGuard(sKeepAliveWakeLock);
+        if (sKeepAliveWakeCv.wait_for(wakeGuard, std::chrono::milliseconds(25), [] {
+          return !sKeepAliveRunning;
+        })) {
+          break;
+        }
+      }
+      const std::lock_guard<std::mutex> workGuard(sAudioWorkLock);
+      moho::SoundConfiguration* const configuration = moho::sSoundConfiguration.get();
+      if (configuration == nullptr || configuration->mTime.ElapsedMilliseconds() <= 40.0f) {
+        continue;
+      }
+      for (std::uint32_t index = 0; index < configuration->EngineCount(); ++index) {
+        if (
+          moho::AudioEngineImpl* const impl = configuration->EngineImplAt(index);
+          impl != nullptr && impl->mInstance != nullptr
+        ) {
+          const int workResult = impl->mInstance->DoWork();
+          if (IsOutputLostResult(workResult)) {
+            sOutputLost.store(true, std::memory_order_release);
+          }
+        }
+      }
+    }
+    if (comInitialized) {
+      ::CoUninitialize();
+    }
   }
 #endif
 } // namespace
@@ -1718,6 +1760,7 @@ namespace moho
    */
   void SND_Shutdown()
   {
+    SND_SetMusicKeepAlive(false);
     sSoundConfiguration.reset();
   }
 
@@ -1777,6 +1820,42 @@ namespace moho
     if (moho::snd_ExtraDoWorkCalls && configuration->mTime.ElapsedMilliseconds() > 100.0f) {
       SND_Frame();
     }
+  }
+
+  void SND_SetMusicKeepAlive(
+    const bool active
+  )
+  {
+#if SCFA_PLATFORM_WINDOWS
+    const std::lock_guard<std::mutex> guard(sKeepAliveLifecycleLock);
+    if (active) {
+      {
+        const std::lock_guard<std::mutex> wakeGuard(sKeepAliveWakeLock);
+        if (sKeepAliveRunning) {
+          return;
+        }
+      }
+      if (sKeepAliveThread.joinable()) {
+        sKeepAliveThread.join();
+      }
+      {
+        const std::lock_guard<std::mutex> wakeGuard(sKeepAliveWakeLock);
+        sKeepAliveRunning = true;
+      }
+      sKeepAliveThread = std::thread(&SND_KeepAliveLoop);
+    } else {
+      {
+        const std::lock_guard<std::mutex> wakeGuard(sKeepAliveWakeLock);
+        sKeepAliveRunning = false;
+      }
+      sKeepAliveWakeCv.notify_all();
+      if (sKeepAliveThread.joinable()) {
+        sKeepAliveThread.join();
+      }
+    }
+#else
+    (void)active;
+#endif
   }
 
   /**
@@ -2095,6 +2174,7 @@ namespace moho
    */
   void AudioEngine::Shutdown()
   {
+    const std::lock_guard<std::mutex> workGuard(sAudioWorkLock);
     AudioEngineImpl* const impl = mImpl;
     mImpl = nullptr;
     if (impl == nullptr) {
@@ -2119,6 +2199,7 @@ namespace moho
    */
   AudioEngine::~AudioEngine()
   {
+    const std::lock_guard<std::mutex> workGuard(sAudioWorkLock);
     if (mImpl == nullptr) {
       return;
     }
@@ -2267,6 +2348,7 @@ namespace moho
       return static_cast<int>(0x80004003u);
     }
 
+    const std::lock_guard<std::mutex> workGuard(sAudioWorkLock);
     const int result =
       preloadOnly != 0 ? loader->mBank->Prepare(cueId, 0u, 0u, outCue) : loader->mBank->Play(cueId, 0u, 0u, outCue);
     if (result >= 0) {

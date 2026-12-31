@@ -1509,6 +1509,39 @@ do
                     key = 'scfa_menu_battle',
                     type = 'toggle',
                     default = true,
+                    set = function(key, value, startup)
+                        if startup then
+                            return
+                        end
+                        local launcher = import('/scfa/modules/lua/ui/launcher/launcher.lua').Current()
+                        if not launcher then
+                            return
+                        end
+                        local Battle = import('/scfa/modules/lua/ui/launcher/battle.lua')
+                        if not value then
+                            if Battle.InBattle() or Battle.Loading() then
+                                -- Defer one frame so optionsLogic finishes saving preferences before ExitGame runs.
+                                ForkThread(function()
+                                    WaitSeconds(0)
+                                    local now = import('/scfa/modules/lua/ui/launcher/launcher.lua').Current()
+                                    local b = import('/scfa/modules/lua/ui/launcher/battle.lua')
+                                    if now and (b.InBattle() or b.Loading()) then
+                                        b.Leave('ShowPage', { now.page })
+                                    end
+                                end)
+                            end
+                        elseif launcher.MaybeStartBattle then
+                            -- optionsLogic saves preferences right after item.set returns, so wait a frame before
+                            -- Battle.MayStart() reads the new value.
+                            ForkThread(function()
+                                WaitSeconds(0)
+                                local now = import('/scfa/modules/lua/ui/launcher/launcher.lua').Current()
+                                if now and now.MaybeStartBattle then
+                                    now:MaybeStartBattle()
+                                end
+                            end)
+                        end
+                    end,
                     custom = {
                         states = {
                             { text = "<LOC _On>", key = true },

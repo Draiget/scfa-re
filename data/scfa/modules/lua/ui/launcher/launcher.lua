@@ -3321,6 +3321,47 @@ function Launcher:ApplyGameFiles(after)
     return false
 end
 
+local function GameFilesDownloading(launcher)
+    if launcher and launcher.modInstall then
+        return true
+    end
+    local updateState = rawget(_G, 'FafGameFiles_UpdateState') and FafGameFiles_UpdateState() or nil
+    if updateState and updateState.state == 'working' then
+        return true
+    end
+    local filesState = rawget(_G, 'FafGameFiles_State') and FafGameFiles_State() or nil
+    return filesState ~= nil and filesState.state == 'working'
+end
+
+function Launcher:EnsureMenuMovie()
+    if self.movie or self.hosted or self.battle or (Battle.BuildingOverLoad and Battle.BuildingOverLoad()) or
+        not self.root or not rawget(_G, 'Movie') or not rawget(_G, 'DiskGetFileInfo') or IsDestroyed(self.root) or
+        HasCommandLineArg('/nomovie') or not Prefs.GetOption('mainmenu_bgmovie') or
+        not DiskGetFileInfo('/movies/main_menu.sfd') then
+        return
+    end
+    local movie = Movie(self.root)
+    movie:Set('/movies/main_menu.sfd')
+    LayoutHelpers.AtCenterIn(movie, self.root)
+    movie:Loop(true)
+    movie:Play()
+    -- The film is 1824 by 1024. It covers the window, also one wider than that, as a phone's is.
+    movie.Width:Set(function() return math.max(1824 * self.root.Height() / 1024, self.root.Width()) end)
+    movie.Height:Set(function() return 1024 * movie.Width() / 1824 end)
+    movie:DisableHitTest()
+    if self.body and not IsDestroyed(self.body) then
+        movie.Depth:Set(function() return self.body.Depth() - 3 end)
+    end
+    self.movie = movie
+    -- The game's own space behind the panels, dimmed so the panels read.
+    local dim = Theme.Fill(self.root, 'b8060b10')
+    dim.Depth:Set(function() return movie.Depth() + 1 end)
+    self.movieDim = dim
+    if MusicWanted() and not self.ambient then
+        self.ambient = PlaySound(Sound({ Cue = 'AMB_Menu_Loop', Bank = 'AmbientTest' }))
+    end
+end
+
 --- Downloads a featured mod's missing game files (FafGameFiles_InstallMod), tracks progress in
 --- `self.modInstall`, clears the cached ModFiles entry when ready, and retries RestartOn with `installed = true`.
 function Launcher:InstallModAndRestart(mod, action)
@@ -3349,6 +3390,7 @@ function Launcher:InstallModAndRestart(mod, action)
         if self.Refresh then
             self:Refresh()
         end
+    self:EnsureMenuMovie()
     end
     ForkThread(function()
         local state = FafGameFiles_State()
@@ -4250,8 +4292,12 @@ function Launcher:CloseScreen()
 end
 
 function Launcher:StartSounds()
-    if not self.music and not HasCommandLineArg('/nomusic') then
-        self.music = PlaySound(Sound({ Cue = 'Main_Menu', Bank = 'Music' }))
+    if not HasCommandLineArg('/nomusic') then
+        if rawget(_G, 'ScfaAudio_SetLauncherMusic') then
+            ScfaAudio_SetLauncherMusic(true)
+        elseif not self.music then
+            self.music = PlaySound(Sound({ Cue = 'Main_Menu', Bank = 'Music' }))
+        end
     end
     if self.movie and not self.ambient and not HasCommandLineArg('/nomovie') then
         self.ambient = PlaySound(Sound({ Cue = 'AMB_Menu_Loop', Bank = 'AmbientTest' }))
@@ -4259,6 +4305,9 @@ function Launcher:StartSounds()
 end
 
 function Launcher:StopSounds()
+    if rawget(_G, 'ScfaAudio_SetLauncherMusic') then
+        ScfaAudio_SetLauncherMusic(false)
+    end
     if self.music then
         StopSound(self.music)
         self.music = false
@@ -4510,7 +4559,7 @@ function Launcher:Skirmish()
             lobby.CreateLobby('None', 0, playerName, nil, nil, host, back)
             lobby.HostGame(T("%s's Skirmish", playerName), Prefs.GetFromCurrentProfile('LastScenario') or
                 UIUtil.defaultScenario, true)
-        end, true)
+        end)
     end)
 end
 
@@ -5474,19 +5523,40 @@ function Launcher:WatchBattle(on, unit)
 end
 
 function Launcher:Exit()
-    if self.exitDialog then
+    if self.exitDialog and not IsDestroyed(self.exitDialog) then
         return
     end
     local launcher = self
-    self.exitDialog = UIUtil.QuickDialog(GetFrame(0), '<LOC EXITDLG_0003>Are you sure you\'d like to exit?',
-        '<LOC _Yes>', function()
-            launcher:StopSounds()
-            launcher.root:Destroy()
-            -- FAF's graceful quit: a game running (the battle behind the launcher) ends first, then the application.
-            import('/lua/ui/dialogs/eschandler.lua').SafeQuit()
-        end,
-        '<LOC _No>', function() launcher.exitDialog = false end,
-        nil, nil, true, { worldCover = true, enterButton = 1, escapeButton = 2 })
+    local stayKind = Look.Metal() and 'primary' or 'secondary'
+    local cover
+    local function Close(run)
+        launcher.exitDialog = false
+        if cover and not IsDestroyed(cover) then
+            cover:Destroy()
+        end
+        if run then
+            run()
+        end
+    end
+    cover = UI.Dialog(self.root, { width = 440, height = 160, children = {
+        { 'title', text = T('Exit the game?'), size = 16, at = { left = 24, top = 22 } },
+        { 'text', text = T('The game will close and return to desktop.'), size = 13, color = C.muted,
+            at = { left = 24, top = 56, right = 24 } },
+        { 'rule', at = { left = 24, right = 24, bottom = 70 } },
+        { 'button', id = 'exit', label = T('Exit'), kind = 'danger', width = 116,
+            at = { right = 24, bottom = 18 }, onClick = function()
+                Close(function()
+                    launcher:StopSounds()
+                    launcher.root:Destroy()
+                    -- FAF's graceful quit: a game running (the battle behind the launcher) ends first, then the application.
+                    import('/lua/ui/dialogs/eschandler.lua').SafeQuit()
+                end)
+            end },
+        { 'button', label = T('Cancel'), kind = stayKind, width = 116,
+            at = { leftOf = 'exit', gap = 12, bottom = 18 }, onClick = function() Close() end },
+    } })
+    cover.Close = function() Close() end
+    self.exitDialog = cover
 end
 
 --- Play's strip on Play's pages (custom games, LAN), the content under it; the full height under the bar elsewhere.
@@ -6539,7 +6609,12 @@ local function Build(launcher)
     launcher.root = root
     root.OnDestroy = function()
         if launcher.lanView then launcher.lanView:Stop() end
-        launcher:StopSounds()
+        if not rawget(_G, 'ScfaAudio_SetLauncherMusic') then
+            launcher:StopSounds()
+        elseif launcher.ambient then
+            StopSound(launcher.ambient)
+            launcher.ambient = false
+        end
     end
 
     launcher.battle = not launcher.hosted and Battle.InBattle()
@@ -6552,9 +6627,11 @@ local function Build(launcher)
         local blur = Group(root, 'launcher world blur')
         LayoutHelpers.FillParent(blur, root)
         blur:DisableHitTest()
-        import('/scfa/modules/lua/ui/remaster/backdrop.lua').Add(blur, function(w, h)
+        local Backdrop = import('/scfa/modules/lua/ui/remaster/backdrop.lua')
+        Backdrop.Add(blur, function(w, h)
             return { { 0, 0, w, h, 0, gentle = true } }
         end)
+        Backdrop.Own(blur)
         launcher.blur = blur
         launcher.dim = Theme.Fill(root, C.battleDim)
         -- The world under it takes no mouse: no hover marks, no selection boxes behind the pages.
@@ -6565,29 +6642,21 @@ local function Build(launcher)
     else
         Theme.Fill(root, C.page)
     end
-    -- The menu movie when no battle comes: the launcher built while a battle loads looks as the one before it and the
-    -- one over the battle starts from it (an opaque page that fades to the battle, battle.lua).
-    if not launcher.hosted and not launcher.battle and not Battle.BuildingOverLoad() and not Battle.Expected() and
-        Prefs.GetOption('mainmenu_bgmovie') then
-        local movie = Movie(root)
-        movie:Set('/movies/main_menu.sfd')
-        LayoutHelpers.AtCenterIn(movie, root)
-        movie:Loop(true)
-        movie:Play()
-        -- The film is 1824 by 1024. It covers the window, also one wider than that, as a phone's is.
-        movie.Width:Set(function() return math.max(1824 * root.Height() / 1024, root.Width()) end)
-        movie.Height:Set(function() return 1024 * movie.Width() / 1824 end)
-        movie:DisableHitTest()
-        launcher.movie = movie
-        -- The game's own space behind the panels, dimmed so the panels read.
-        local dim = Theme.Fill(root, 'b8060b10')
-        dim.Depth:Set(function() return movie.Depth() + 1 end)
+    -- The menu movie when no battle comes, or as a fallback while game files download or update: the launcher built
+    -- while a battle loads looks as the one before it and the one over the battle starts from it (an opaque page that
+    -- fades to the battle, battle.lua).
+    if not launcher.hosted and not launcher.battle and not Battle.BuildingOverLoad() and
+        (not Battle.Expected() or GameFilesDownloading(launcher)) then
+        launcher:EnsureMenuMovie()
     end
 
     local body = Group(root, 'launcher body')
     LayoutHelpers.FillParent(body, root)
     body.Depth:Set(function() return root.Depth() + 10 end)
     launcher.body = body
+    if launcher.movie and not IsDestroyed(launcher.movie) then
+        launcher.movie.Depth:Set(function() return body.Depth() - 3 end)
+    end
     -- Metal: the launcher is one window of the remastered interface, its glass and light tube at the screen's edges
     -- (remaster/frame.lua 'holo_open'), the bars and pages inside it.
     if Look.Metal() and Frame.Has('holo_open', 'uef') then

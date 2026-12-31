@@ -207,6 +207,12 @@ end
 --- volumes back if a battle left them down.
 function OnOtherGameUI()
     RestoreSound()
+    if rawget(_G, 'ScfaAudio_KeepLauncherMusicOnExit') then
+        ScfaAudio_KeepLauncherMusicOnExit(false)
+    end
+    if rawget(_G, 'ScfaAudio_SetLauncherMusic') then
+        ScfaAudio_SetLauncherMusic(false)
+    end
 end
 
 local function Starts()
@@ -372,8 +378,21 @@ function Start()
     starts.shown = false
     SetFrontEndData(kStartsKey, starts)
     LOG('MENU BATTLE: starting on ' .. kMap)
-    LaunchSinglePlayerSession({ playerName = playerName, createReplay = false, scenarioInfo = scenario,
+    if not SoundWanted() then
+        Silence()
+    end
+    local keep = rawget(_G, 'ScfaAudio_KeepLauncherMusicOnExit')
+    if keep then
+        keep(true)
+    end
+    local ok, err = pcall(LaunchSinglePlayerSession, { playerName = playerName, createReplay = false, scenarioInfo = scenario,
         teamInfo = teamInfo, scenarioMods = import('/lua/mods.lua').GetCampaignMods(scenario) })
+    if not ok then
+        if keep then
+            keep(false)
+        end
+        error(err)
+    end
     return true
 end
 
@@ -406,6 +425,9 @@ function Leave(method, args)
     loading = false -- asked for: not a battle that failed to show
     EndSound()
     Backdrop(false)
+    if rawget(_G, 'ScfaAudio_KeepLauncherMusicOnExit') then
+        ScfaAudio_KeepLauncherMusicOnExit(true)
+    end
     ExitGame()
     return true
 end
@@ -433,6 +455,12 @@ function EndForMatch()
         loading = false
         EndSound()
         Backdrop(false)
+        if rawget(_G, 'ScfaAudio_KeepLauncherMusicOnExit') then
+            ScfaAudio_KeepLauncherMusicOnExit(false)
+        end
+        if rawget(_G, 'ScfaAudio_SetLauncherMusic') then
+            ScfaAudio_SetLauncherMusic(false)
+        end
         ExitGame()
     end
 end
