@@ -11,7 +11,6 @@
     <string name="faf">Herní soubory FAF</string>
     <string name="faf_hint">Nenalezeno</string>
     <string name="faf_download">Stáhnout soubory FAF (asi 700 MB)</string>
-    <string name="faf_update">Aktualizovat soubory FAF</string>
     <string name="faf_version_status">v%1$d · %2$s</string>
     <string name="faf_update_to">Aktualizovat na v%1$d</string>
     <string name="play">Hrát</string>
@@ -118,9 +117,6 @@
     <string name="verify_last_issues">Připraveno · problémů: %1$d (%2$s)</string>
     <string name="plan_summary_download">Ke stažení: %1$d soubor(ů) (%2$s)</string>
     <string name="plan_summary_up_to_date">Všechny soubory jsou v pořádku</string>
-    <string name="pc_setup_heading">Instalace z počítače (Wi-Fi)</string>
-    <string name="pc_update_heading">Aktualizace z počítače (Wi-Fi)</string>
-    <string name="pc_update_hint">Synchronizovat chybějící soubory nebo UI mody (PC: Možnosti → Sdílet do telefonu)</string>
     <string name="setup_install_heading">Instalace</string>
     <string name="setup_maintenance_heading">Údržba</string>
     <string name="pc_row_label">PC (Wi-Fi)</string>
@@ -138,7 +134,6 @@
     <string name="verify_repair_button_plain">Opravit</string>
     <string name="verify_pc_repair_hint">Klepněte na Opravit pro stažení pouze chybějících nebo poškozených souborů z tohoto PC.</string>
     <string name="verify_connect_failed">Ověření selhalo: %1$s</string>
-    <string name="storage_location_label">Složka</string>
     <string name="storage_dialog_title">Umístění herních souborů</string>
     <string name="storage_custom_option">Vlastní složka v zařízení</string>
     <string name="storage_custom_option_hint">Zůstane po přeinstalaci. Doporučeno: /sdcard/SCFA</string>
@@ -153,10 +148,7 @@
     <string name="storage_nonempty_message">%1$s už existuje a není prázdná, ale nebyly v ní nalezeny soubory Forged Alliance / FAF. Přesto ji použít, nebo vybrat jinou složku?</string>
     <string name="storage_use_anyway">Použít tuto složku</string>
     <string name="checking_faf">Kontrola souborů FAF…</string>
-    <string name="steam_download">Stáhnout ze Steamu (asi 8,5 GB)</string>
-    <string name="steam_heading">Instalace ze Steamu</string>
     <string name="steam_hint">Asi 8,5 GB · Účet musí vlastnit Forged Alliance</string>
-    <string name="steam_verify_hint">Zkontroluje nainstalované soubory a opraví poškozené</string>
     <string name="steam_login_button">Přihlásit se</string>
     <string name="steam_sign_out">Odhlásit se ze Steamu</string>
     <string name="steam_signed_in_title">Přihlášeno ke Steamu</string>

@@ -11,7 +11,6 @@
     <string name="faf">FAF\'s game files</string>
     <string name="faf_hint">Not found</string>
     <string name="faf_download">Download FAF\'s files (about 700 MB)</string>
-    <string name="faf_update">Update FAF\'s files</string>
     <string name="faf_version_status">v%1$d · %2$s</string>
     <string name="faf_update_to">Update to v%1$d</string>
     <string name="play">Play</string>
@@ -118,9 +117,6 @@
     <string name="verify_last_issues">Ready · %1$d issue(s) found (%2$s)</string>
     <string name="plan_summary_download">To download: %1$d file(s) (%2$s)</string>
     <string name="plan_summary_up_to_date">All files already intact</string>
-    <string name="pc_setup_heading">Install from computer (Wi-Fi)</string>
-    <string name="pc_update_heading">Update from computer (Wi-Fi)</string>
-    <string name="pc_update_hint">Sync missing files or UI mods (PC: Options → Share to phone)</string>
     <string name="setup_install_heading">Install</string>
     <string name="setup_maintenance_heading">Maintenance</string>
     <string name="pc_row_label">PC (Wi-Fi)</string>
@@ -138,7 +134,6 @@
     <string name="verify_repair_button_plain">Repair</string>
     <string name="verify_pc_repair_hint">Tap Repair to download only the missing or corrupted files from this PC.</string>
     <string name="verify_connect_failed">Verification failed: %1$s</string>
-    <string name="storage_location_label">Folder</string>
     <string name="storage_dialog_title">Game files location</string>
     <string name="storage_custom_option">Custom folder on device</string>
     <string name="storage_custom_option_hint">Survives reinstalls. Recommended: /sdcard/SCFA</string>
@@ -153,10 +148,7 @@
     <string name="storage_nonempty_message">%1$s already exists and is not empty, but no Forged Alliance / FAF files were found in it. Use it anyway or choose another folder?</string>
     <string name="storage_use_anyway">Use this folder</string>
     <string name="checking_faf">Checking FAF files…</string>
-    <string name="steam_download">Download from Steam (about 8.5 GB)</string>
-    <string name="steam_heading">Install from Steam</string>
     <string name="steam_hint">About 8.5 GB · Account must own Forged Alliance</string>
-    <string name="steam_verify_hint">Checks installed files and repairs damaged ones</string>
     <string name="steam_login_button">Log in</string>
     <string name="steam_sign_out">Sign out of Steam</string>
     <string name="steam_signed_in_title">Signed in to Steam</string>

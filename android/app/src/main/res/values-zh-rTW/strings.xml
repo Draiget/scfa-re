@@ -11,7 +11,6 @@
     <string name="faf">FAF 遊戲檔案</string>
     <string name="faf_hint">找不到</string>
     <string name="faf_download">下載 FAF 檔案（約 700 MB）</string>
-    <string name="faf_update">更新 FAF 檔案</string>
     <string name="faf_version_status">v%1$d · %2$s</string>
     <string name="faf_update_to">更新至 v%1$d</string>
     <string name="play">開始遊戲</string>
@@ -118,9 +117,6 @@
     <string name="verify_last_issues">就緒 · 發現 %1$d 個問題（%2$s）</string>
     <string name="plan_summary_download">待下載：%1$d 個檔案（%2$s）</string>
     <string name="plan_summary_up_to_date">所有檔案均完整</string>
-    <string name="pc_setup_heading">從電腦安裝（Wi-Fi）</string>
-    <string name="pc_update_heading">從電腦更新（Wi-Fi）</string>
-    <string name="pc_update_hint">同步缺少的檔案或 UI 模組（電腦：選項 → 分享至手機）</string>
     <string name="setup_install_heading">安裝</string>
     <string name="setup_maintenance_heading">維護</string>
     <string name="pc_row_label">電腦（Wi-Fi）</string>
@@ -138,7 +134,6 @@
     <string name="verify_repair_button_plain">修復</string>
     <string name="verify_pc_repair_hint">點選「修復」僅從此電腦下載缺少或損壞的檔案。</string>
     <string name="verify_connect_failed">驗證失敗：%1$s</string>
-    <string name="storage_location_label">資料夾</string>
     <string name="storage_dialog_title">遊戲檔案位置</string>
     <string name="storage_custom_option">裝置上的自訂資料夾</string>
     <string name="storage_custom_option_hint">重新安裝後保留。建議：/sdcard/SCFA</string>
@@ -153,10 +148,7 @@
     <string name="storage_nonempty_message">%1$s 已存在且非空，但找不到 Forged Alliance / FAF 檔案。仍要使用或選擇其他資料夾？</string>
     <string name="storage_use_anyway">使用此資料夾</string>
     <string name="checking_faf">正在檢查 FAF 檔案…</string>
-    <string name="steam_download">從 Steam 下載（約 8.5 GB）</string>
-    <string name="steam_heading">從 Steam 安裝</string>
     <string name="steam_hint">約 8.5 GB · 帳戶須擁有 Forged Alliance</string>
-    <string name="steam_verify_hint">檢查已安裝檔案並修復損壞部分</string>
     <string name="steam_login_button">登入</string>
     <string name="steam_sign_out">登出 Steam</string>
     <string name="steam_signed_in_title">已登入 Steam</string>

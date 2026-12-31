@@ -11,7 +11,6 @@
     <string name="faf">File di gioco FAF</string>
     <string name="faf_hint">Non trovati</string>
     <string name="faf_download">Scarica i file FAF (circa 700 MB)</string>
-    <string name="faf_update">Aggiorna i file FAF</string>
     <string name="faf_version_status">v%1$d · %2$s</string>
     <string name="faf_update_to">Aggiorna a v%1$d</string>
     <string name="play">Gioca</string>
@@ -118,9 +117,6 @@
     <string name="verify_last_issues">Pronto · %1$d problema/i (%2$s)</string>
     <string name="plan_summary_download">Da scaricare: %1$d file (%2$s)</string>
     <string name="plan_summary_up_to_date">Tutti i file sono integri</string>
-    <string name="pc_setup_heading">Installa da computer (Wi-Fi)</string>
-    <string name="pc_update_heading">Aggiorna da computer (Wi-Fi)</string>
-    <string name="pc_update_hint">Sincronizza file mancanti o mod UI (PC: Opzioni → Condividi al telefono)</string>
     <string name="setup_install_heading">Installazione</string>
     <string name="setup_maintenance_heading">Manutenzione</string>
     <string name="pc_row_label">PC (Wi-Fi)</string>
@@ -138,7 +134,6 @@
     <string name="verify_repair_button_plain">Ripara</string>
     <string name="verify_pc_repair_hint">Tocca Ripara per scaricare solo i file mancanti o danneggiati da questo PC.</string>
     <string name="verify_connect_failed">Verifica non riuscita: %1$s</string>
-    <string name="storage_location_label">Cartella</string>
     <string name="storage_dialog_title">Posizione dei file di gioco</string>
     <string name="storage_custom_option">Cartella personalizzata sul dispositivo</string>
     <string name="storage_custom_option_hint">Sopravvive alle reinstallazioni. Consigliata: /sdcard/SCFA</string>
@@ -153,10 +148,7 @@
     <string name="storage_nonempty_message">%1$s esiste già e non è vuota, ma non contiene file di Forged Alliance / FAF. Usarla comunque o sceglierne un\'altra?</string>
     <string name="storage_use_anyway">Usa questa cartella</string>
     <string name="checking_faf">Controllo dei file FAF…</string>
-    <string name="steam_download">Scarica da Steam (circa 8,5 GB)</string>
-    <string name="steam_heading">Installa da Steam</string>
     <string name="steam_hint">Circa 8,5 GB · L\'account deve possedere Forged Alliance</string>
-    <string name="steam_verify_hint">Controlla i file installati e ripara quelli danneggiati</string>
     <string name="steam_login_button">Accedi</string>
     <string name="steam_sign_out">Esci da Steam</string>
     <string name="steam_signed_in_title">Accesso a Steam effettuato</string>

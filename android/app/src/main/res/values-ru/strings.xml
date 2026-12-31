@@ -11,7 +11,6 @@
     <string name="faf">Файлы игры FAF</string>
     <string name="faf_hint">Не найдены</string>
     <string name="faf_download">Скачать файлы FAF (около 700 МБ)</string>
-    <string name="faf_update">Обновить файлы FAF</string>
     <string name="faf_version_status">v%1$d · %2$s</string>
     <string name="faf_update_to">Обновить до v%1$d</string>
     <string name="play">Играть</string>
@@ -118,9 +117,6 @@
     <string name="verify_last_issues">Готово · найдено проблем: %1$d (%2$s)</string>
     <string name="plan_summary_download">К докачке: %1$d ф. (%2$s)</string>
     <string name="plan_summary_up_to_date">Все файлы уже целы</string>
-    <string name="pc_setup_heading">Установка с ПК (Wi-Fi)</string>
-    <string name="pc_update_heading">Обновить с ПК (Wi-Fi)</string>
-    <string name="pc_update_hint">Докачка недостающего или UI-моды (ПК: Настройки → На телефон)</string>
     <string name="setup_install_heading">Установка</string>
     <string name="setup_maintenance_heading">Обслуживание</string>
     <string name="pc_row_label">ПК (Wi-Fi)</string>
@@ -138,7 +134,6 @@
     <string name="verify_repair_button_plain">Докачать</string>
     <string name="verify_pc_repair_hint">Нажмите «Докачать», чтобы загрузить с этого ПК только недостающие и повреждённые файлы.</string>
     <string name="verify_connect_failed">Ошибка проверки: %1$s</string>
-    <string name="storage_location_label">Папка</string>
     <string name="storage_dialog_title">Папка файлов игры</string>
     <string name="storage_custom_option">Своя папка на устройстве</string>
     <string name="storage_custom_option_hint">Сохраняется при переустановке. Рекомендуется: /sdcard/SCFA</string>
@@ -153,10 +148,7 @@
     <string name="storage_nonempty_message">Папка %1$s уже существует и не пустая, но файлов Forged Alliance / FAF в ней не найдено. Использовать её или выбрать другую?</string>
     <string name="storage_use_anyway">Использовать её</string>
     <string name="checking_faf">Проверка файлов FAF…</string>
-    <string name="steam_download">Скачать из Steam (около 8,5 ГБ)</string>
-    <string name="steam_heading">Установка из Steam</string>
     <string name="steam_hint">Около 8,5 ГБ · Игра должна быть на аккаунте</string>
-    <string name="steam_verify_hint">Проверяет установленные файлы и чинит повреждённые</string>
     <string name="steam_login_button">Войти в Steam</string>
     <string name="steam_sign_out">Выйти из Steam</string>
     <string name="steam_signed_in_title">Вход в Steam выполнен</string>

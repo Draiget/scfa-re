@@ -11,7 +11,6 @@
     <string name="faf">Fichiers du jeu FAF</string>
     <string name="faf_hint">Introuvables</string>
     <string name="faf_download">Télécharger les fichiers FAF (environ 700 Mo)</string>
-    <string name="faf_update">Mettre à jour les fichiers FAF</string>
     <string name="faf_version_status">v%1$d · %2$s</string>
     <string name="faf_update_to">Mettre à jour vers v%1$d</string>
     <string name="play">Jouer</string>
@@ -118,9 +117,6 @@
     <string name="verify_last_issues">Prêt · %1$d problème(s) (%2$s)</string>
     <string name="plan_summary_download">À télécharger : %1$d fichier(s) (%2$s)</string>
     <string name="plan_summary_up_to_date">Tous les fichiers sont déjà intacts</string>
-    <string name="pc_setup_heading">Installer depuis l\'ordinateur (Wi-Fi)</string>
-    <string name="pc_update_heading">Mettre à jour depuis l\'ordinateur (Wi-Fi)</string>
-    <string name="pc_update_hint">Synchroniser les fichiers manquants ou mods UI (PC : Options → Partager au téléphone)</string>
     <string name="setup_install_heading">Installation</string>
     <string name="setup_maintenance_heading">Maintenance</string>
     <string name="pc_row_label">PC (Wi-Fi)</string>
@@ -138,7 +134,6 @@
     <string name="verify_repair_button_plain">Réparer</string>
     <string name="verify_pc_repair_hint">Touchez Réparer pour télécharger uniquement les fichiers manquants ou corrompus depuis ce PC.</string>
     <string name="verify_connect_failed">Échec de la vérification : %1$s</string>
-    <string name="storage_location_label">Dossier</string>
     <string name="storage_dialog_title">Emplacement des fichiers du jeu</string>
     <string name="storage_custom_option">Dossier personnalisé sur l\'appareil</string>
     <string name="storage_custom_option_hint">Conservé après réinstallation. Recommandé : /sdcard/SCFA</string>
@@ -153,10 +148,7 @@
     <string name="storage_nonempty_message">%1$s existe déjà et n\'est pas vide, mais aucun fichier Forged Alliance / FAF n\'y a été trouvé. L\'utiliser quand même ou choisir un autre dossier ?</string>
     <string name="storage_use_anyway">Utiliser ce dossier</string>
     <string name="checking_faf">Vérification des fichiers FAF…</string>
-    <string name="steam_download">Télécharger depuis Steam (environ 8,5 Go)</string>
-    <string name="steam_heading">Installer depuis Steam</string>
     <string name="steam_hint">Environ 8,5 Go · Le compte doit posséder Forged Alliance</string>
-    <string name="steam_verify_hint">Vérifie les fichiers installés et répare ceux endommagés</string>
     <string name="steam_login_button">Se connecter</string>
     <string name="steam_sign_out">Se déconnecter de Steam</string>
     <string name="steam_signed_in_title">Connecté à Steam</string>
