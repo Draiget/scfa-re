@@ -1143,6 +1143,7 @@ TEST_P(
 )
 {
   moho::sim_PathAheadExpected = true;
+  moho::sim_PathAheadQueued = true; // most of the reads that change belong to searches begun in their queue
   for (const bool passesEndFirst : {false, true}) {
     SCOPED_TRACE(passesEndFirst ? "after the passes" : "while they run");
     const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
