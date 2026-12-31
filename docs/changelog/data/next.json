@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "bea55d34bd7014bd4a88aa23d4d87f0a3603260e",
+  "commit": "f409158b6a906ddadf94f256eb0cda6d65d7ef56",
   "areas": [
     {
       "name": "Speed",
@@ -402,6 +402,13 @@
           "text": "Winter maps run faster at 4K on graphics cards that can shade blocks of pixels at once.",
           "commits": [
             "52ab91851"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles run a little faster: the movement of ground units is worked out on several CPU cores.",
+          "commits": [
+            "f65e85f98"
           ]
         }
       ]
