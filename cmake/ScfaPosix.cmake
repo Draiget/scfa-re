@@ -1184,6 +1184,7 @@ foreach(_scfa_source WaterEffectPatchTests RiverFlowTests WaterBankTests)
 endforeach()
 _scfa_linux_portable_test(scfa_particle_tests particle_effect_patch tests/particles/ParticleEffectPatchTests.cpp
   tests/particles/MovementDustTests.cpp
+  tests/particles/ParticleLowResChoiceTests.cpp
   src/moho/particles/ParticleEffectPatch.cpp)
 _scfa_linux_portable_test(scfa_particle_merge_tests particle_merge tests/particles/ParticleMergeTests.cpp
   tests/particles/ParticleRampTests.cpp src/moho/particles/ParticleRampPatch.cpp

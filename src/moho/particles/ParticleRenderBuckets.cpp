@@ -1874,6 +1874,13 @@ namespace moho
     }
   }
 
+  std::uint32_t ParticleBucketCount(
+    const SParticleRenderBucket& bucket
+  )
+  {
+    return GatherParticleRanges(bucket, nullptr);
+  }
+
   void ParticleBucketLargeStats(
     const SParticleRenderBucket& bucket,
     const LargeQuadGate& gate,

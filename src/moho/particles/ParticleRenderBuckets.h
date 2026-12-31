@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "moho/particles/PackedParticles.h"
+#include "moho/particles/ParticleLowResChoice.h"
 #include "moho/particles/ParticleTrim.h"
 #include "moho/resource/CParticleTexture.h"
 
@@ -177,22 +178,14 @@ namespace moho
     float area = 0.0f; ///< pixels^2 at full resolution from which a quad counts as large
   };
 
-  /** What the estimate found: the large quads on the screen, as viewport pixel counts and rectangle. */
-  struct LargeQuadStats
-  {
-    std::uint32_t count = 0U;
-    float pixels = 0.0f; ///< their summed area (overdraw included), clipped to the screen
-    float left = 1.0e30f;
-    float top = 1.0e30f;
-    float right = -1.0e30f;
-    float bottom = -1.0e30f;
-  };
-
   /**
    * Added in our engine implementation: the second half of `RenderParticleBucket` - selects the technique and draws
    * the prepared bucket.
    */
   void DrawParticleBucket(SParticleRenderBucket& bucket, ParticleDrawPass pass);
+
+  /** Added in our engine implementation: how many particles the prepared bucket draws. */
+  [[nodiscard]] std::uint32_t ParticleBucketCount(const SParticleRenderBucket& bucket);
 
   /**
    * Added in our engine implementation: whether buckets are drawn gathered (`ren_ParticleBatch`).
