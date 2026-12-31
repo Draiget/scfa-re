@@ -430,7 +430,7 @@ has("the text of those with a proof" "${body}" "- [ ] **None.**")
 # ---- What the job writes to ----
 
 # Anybody's fork can have a branch bot/tools-free. Its pull request is not the job's.
-foreach(file IN ITEMS .github/scripts/raise-tools.sh .github/workflows/tool-updates.yml)
+foreach(file IN ITEMS .github/scripts/raise-tools.sh .github/scripts/tool-updates-report.sh)
   file(READ "${CMAKE_CURRENT_LIST_DIR}/../../${file}" text)
   string(REGEX REPLACE "\\\\\n *" "" text "${text}") # each command on one line
   string(REGEX REPLACE "[][;]" "" text "${text}")
@@ -442,6 +442,7 @@ foreach(file IN ITEMS .github/scripts/raise-tools.sh .github/workflows/tool-upda
     has("${file}" "${line}" "isCrossRepository | not")
   endforeach()
 endforeach()
+file(READ "${CMAKE_CURRENT_LIST_DIR}/../../.github/workflows/tool-updates.yml" text)
 # A source without an answer has no line in what goes from one job to the other, which must not read as "nothing new".
 has("a silent source" "${text}" "answers: \${{ steps.releases.outcome }}")
 has("a silent source" "${text}" "ANSWERS: \${{ needs.look.outputs.answers }}")
@@ -472,7 +473,9 @@ if(CMAKE_HOST_UNIX) # The tell job runs its decision in Bash.
     set(${out} "${block}" PARENT_SCOPE)
   endfunction()
   file(READ "${CMAKE_CURRENT_LIST_DIR}/../../.github/workflows/tool-updates.yml" workflow)
-  shell_block(issue_block "\n  tell:\n")
+  # The tell job itself only runs the script beside raise-tools.sh: its text is the block judged below.
+  has("the tell job" "${workflow}" "run: bash .github/scripts/tool-updates-report.sh")
+  file(READ "${CMAKE_CURRENT_LIST_DIR}/../../.github/scripts/tool-updates-report.sh" issue_block)
   shell_block(before_block "\n      - id: before\n")
   shell_block(output_block "\n      - id: tell\n")
   set(tell_test [=[
@@ -505,7 +508,7 @@ export -f gh openssl
 
 check() {
   local said
-  said=$(LOOKED=$1 REPORT=$2 WHOLE=${4-yes} bash -eo pipefail -c "$decision")
+  said=$(LOOKED=$1 REPORT=$2 WHOLE=${4-yes} GH_TOKEN=fake RAISE_RESULT=success bash -eo pipefail -c "$decision")
   if [[ $said != $3 ]]; then
     printf '%s scan with report <%s> said <%s>\n' "$1" "$2" "$said" >&2
     failed=1
