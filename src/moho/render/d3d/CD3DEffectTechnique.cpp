@@ -907,7 +907,9 @@ technique EditorMeshFill
       return merged;
     }
 
-    /** Added in our engine implementation (ren_TerrainTessellation). */
+    /**
+     * Added in our engine implementation (ren_TerrainTessellation).
+     */
     [[nodiscard]] scfa::MemBuffer<const char> TerrainTessellationSource(
       const scfa::gal::DeviceContext* const deviceContext,
       FWaitHandleSet* const waitHandleSet
@@ -982,7 +984,9 @@ technique EditorMeshFill
       return scfa::gal::SupportsVertexTextureFormat(scfa::gal::kTextureFormatFloat4);
     }
 
-    /** A lane counts as defined once it has been given a non-empty name. Every lane is constructed up front. */
+    /**
+     * A lane counts as defined once it has been given a non-empty name. Every lane is constructed up front.
+     */
     [[nodiscard]] bool HasConstructedLaneName(
       const Implementation& lane
     ) noexcept

@@ -35,7 +35,9 @@ public:
   }
 #endif
 
-  /** The C library's fopen of this path. */
+  /**
+   * The C library's fopen of this path.
+   */
   [[nodiscard]] std::FILE* Open(
     const char* const mode
   ) const

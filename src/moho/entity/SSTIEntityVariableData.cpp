@@ -67,8 +67,10 @@ namespace
 
   constexpr const char* kSerializationHeaderPath = __FILE__;
 
-  // Defined further below (needs ResolveTypeByAnyName, defined later still); forward-declared so
-  // `EntityAttributesSerializerHelper::Init` below can call it -- inline member bodies are a complete-class context.
+  /**
+   * Defined further below (needs ResolveTypeByAnyName, defined later still); forward-declared so
+   * `EntityAttributesSerializerHelper::Init` below can call it -- inline member bodies are a complete-class context.
+   */
   [[nodiscard]] scfa::RType* ResolveEntityAttributesType();
 
   struct EntityAttributesSerializerHelper : public scfa::SerHelperBase
@@ -460,7 +462,9 @@ namespace moho
 
   namespace
   {
-    /// The first FAF game version whose exe carries FA-Binary-Patches #134 (the alt-footprint flags as an int).
+    /**
+     * The first FAF game version whose exe carries FA-Binary-Patches #134 (the alt-footprint flags as an int).
+     */
     constexpr int kFafGameVersionFootprintWord = 3840;
 
     /**
@@ -745,7 +749,9 @@ namespace moho
     Finish();
   }
 
-  // Cached reflected `SSTIEntityAttachInfo` lane.
+  /**
+   * Cached reflected `SSTIEntityAttachInfo` lane.
+   */
   scfa::RType* SSTIEntityAttachInfo::sType = nullptr;
 } // namespace moho
 

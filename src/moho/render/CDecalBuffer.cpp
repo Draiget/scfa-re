@@ -251,7 +251,9 @@ void CDecalBuffer::ReadDecalHandles(
   }
 }
 
-/** Removes one handle from its start-tick bucket, queues object-id retirement, and deletes the handle. */
+/**
+ * Removes one handle from its start-tick bucket, queues object-id retirement, and deletes the handle.
+ */
 void CDecalBuffer::DestroyHandle(
   CDecalHandle* const handleOpaque
 )

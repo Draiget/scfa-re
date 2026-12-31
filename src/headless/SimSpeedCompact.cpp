@@ -24,9 +24,11 @@ namespace
   constexpr std::uint32_t kMaxBeats = 1'000'000u;
   constexpr std::size_t kMedianBeats = 24; // the median a client's speed comes from
   constexpr std::size_t kHeldBeats = static_cast<std::size_t>(kSimSpeedSlowBeats);
-  // Beats before a beat that its held time rests on: the 99 before it, and the 23 before those that the oldest one's
-  // median rests on. So a stretch's times rest on up to two stretches before it, and neighbours share beats: their
-  // ranges are each true, but they aren't independent.
+  /**
+   * Beats before a beat that its held time rests on: the 99 before it, and the 23 before those that the oldest one's
+   * median rests on. So a stretch's times rest on up to two stretches before it, and neighbours share beats: their
+   * ranges are each true, but they aren't independent.
+   */
   constexpr std::size_t kReach = kHeldBeats + kMedianBeats - 2;
   static_assert(kReach == 122);
   constexpr std::size_t kSlowestGroups = 16;
@@ -34,13 +36,15 @@ namespace
   constexpr std::size_t kCollectionGroups = 24;
   constexpr double kHeapStepKb = 16.0;
   constexpr double kNoBound = std::numeric_limits<double>::infinity();
-  // Ranges are widened by this share before a question counts as answered. It has to be more than all rounding between
-  // a range and the exact calculation, each as a share of the time:
-  // - a reference game's ratio is a float made from a power of two; another PC's C library may give the next float;
-  // - fewer than 40 roundings of doubles: the typical curve 5, times the ratio 6, the PC's curve 6, their ratio 12, the
-  //   exact beat 7, the products with the ratio and this margin 3 and less; no term is negative, so none grows;
-  // - the engine's speed rule moves its line by 1e-9 dB, and rounds a logarithm.
-  // Together 1.2e-7. It costs 0.0000043 dB of a range's width, against 0.003 dB for a step of the file.
+  /**
+   * Ranges are widened by this share before a question counts as answered. It has to be more than all rounding between
+   * a range and the exact calculation, each as a share of the time:
+   * - a reference game's ratio is a float made from a power of two; another PC's C library may give the next float;
+   * - fewer than 40 roundings of doubles: the typical curve 5, times the ratio 6, the PC's curve 6, their ratio 12, the
+   *   exact beat 7, the products with the ratio and this margin 3 and less; no term is negative, so none grows;
+   * - the engine's speed rule moves its line by 1e-9 dB, and rounds a logarithm.
+   * Together 1.2e-7. It costs 0.0000043 dB of a range's width, against 0.003 dB for a step of the file.
+   */
   constexpr double kSlack = 1.0e-6;
   constexpr double kRounding = 0x1p-23 + 40.0 * 0x1p-53 + 1.1e-9 * 0.2302585092994046; // the last: dB to a share
   static_assert(kSlack > 8.0 * kRounding);
@@ -75,7 +79,9 @@ namespace
     return std::ldexp(kSteps[static_cast<std::size_t>(step - doublings * kStepsPerDoubling)], doublings);
   }
 
-  /** The highest step at or below `ms`. */
+  /**
+   * The highest step at or below `ms`.
+   */
   [[nodiscard]] std::uint16_t EncodeDown(
     const double ms
   )
@@ -97,7 +103,9 @@ namespace
     return static_cast<std::uint16_t>(code);
   }
 
-  /** The lowest step at or above `ms`. */
+  /**
+   * The lowest step at or above `ms`.
+   */
   [[nodiscard]] std::uint16_t EncodeUp(
     const double ms
   )
@@ -118,7 +126,9 @@ namespace
     {{2.0, 0.6}, {500.0, 3.6}, {1500.0, 7.0}, {3000.0, 12.0}, {5000.0, 27.0}, {8000.0, 33.0}}
   };
 
-  /** A usual PC's regular beat at `units`, in ms. Only how tight the ranges are depends on it. */
+  /**
+   * A usual PC's regular beat at `units`, in ms. Only how tight the ranges are depends on it.
+   */
   [[nodiscard]] double Typical(
     const double units
   )
@@ -135,7 +145,9 @@ namespace
     return y0 + (units - x0) * (y1 - y0) / (x1 - x0);
   }
 
-  /** Where the ranges of units begin, and where the last one ends: whole numbers, 1/40 apart from 200 units on. */
+  /**
+   * Where the ranges of units begin, and where the last one ends: whole numbers, 1/40 apart from 200 units on.
+   */
   [[nodiscard]] const std::array<int, kSimSpeedCompactCells + 1>& CellEdges()
   {
     static const std::array<int, kSimSpeedCompactCells + 1> kEdges = [] {
@@ -161,7 +173,9 @@ namespace
 
   // ---- medians
 
-  /** The last 24 values' median, the element at count / 2 when sorted. */
+  /**
+   * The last 24 values' median, the element at count / 2 when sorted.
+   */
   class SortedWindow
   {
   public:
@@ -198,7 +212,9 @@ namespace
     std::size_t mNext = 0;
   };
 
-  /** Per beat from the 100th on, the lowest of the last 100 values; 0 before. */
+  /**
+   * Per beat from the 100th on, the lowest of the last 100 values; 0 before.
+   */
   [[nodiscard]] std::vector<double> Held(
     const std::vector<double>& values
   )
@@ -249,7 +265,9 @@ namespace
     return ~crc;
   }
 
-  /** Little-endian numbers, whatever the PC's own order. */
+  /**
+   * Little-endian numbers, whatever the PC's own order.
+   */
   class ByteWriter
   {
   public:
@@ -290,7 +308,9 @@ namespace
       , mLeft(count)
     {}
 
-    /** The next number, or 0 and `mOk` false past the end. */
+    /**
+     * The next number, or 0 and `mOk` false past the end.
+     */
     template <class T>
     [[nodiscard]] T Get()
     {
@@ -345,7 +365,9 @@ namespace
     return static_cast<std::uint16_t>(std::clamp(std::floor(kb / kHeapStepKb + 0.5), 0.0, 65535.0));
   }
 
-  /** The means of `order`'s beats in groups that end at `ends`. */
+  /**
+   * The means of `order`'s beats in groups that end at `ends`.
+   */
   void PutGroups(
     ByteWriter& out,
     const std::vector<std::uint32_t>& order,
@@ -375,7 +397,9 @@ namespace
     }
   }
 
-  /** One game's bytes; false when it doesn't fit the format. */
+  /**
+   * One game's bytes; false when it doesn't fit the format.
+   */
   [[nodiscard]] bool PutGame(
     ByteWriter& out,
     const SSimSpeedReference& game
@@ -518,7 +542,9 @@ namespace
     );
   }
 
-  /** Whether the numbers can be one game's: what follows from how PutGame makes them. */
+  /**
+   * Whether the numbers can be one game's: what follows from how PutGame makes them.
+   */
   [[nodiscard]] bool Consistent(
     const SSimSpeedCompactGame& game
   )
@@ -597,7 +623,9 @@ namespace
 
   // ---- asking it
 
-  /** A PC's curve and, for each range of units, the lowest and highest ratio of it to the typical curve. */
+  /**
+   * A PC's curve and, for each range of units, the lowest and highest ratio of it to the typical curve.
+   */
   struct SPc
   {
     explicit SPc(
@@ -641,7 +669,9 @@ namespace
     std::array<double, kSimSpeedCompactCells> high{};
   };
 
-  /** Whether `a` takes at least as long as `b` on every beat of any game, as the exact calculation rounds them. */
+  /**
+   * Whether `a` takes at least as long as `b` on every beat of any game, as the exact calculation rounds them.
+   */
   [[nodiscard]] bool SlowerThroughout(
     const SPc& a,
     const SPc& b
@@ -666,7 +696,9 @@ namespace
     });
   }
 
-  /** The dispatch time at which the speed falls below `speed`. */
+  /**
+   * The dispatch time at which the speed falls below `speed`.
+   */
   [[nodiscard]] double LimitOf(
     const int speed
   )
@@ -681,7 +713,9 @@ namespace
     return kLimits[static_cast<std::size_t>(speed - kSimSpeedMinSpeed)];
   }
 
-  /** The game's speed when it asks for `requested` and the slowest median is `ms`, by the limits alone. */
+  /**
+   * The game's speed when it asks for `requested` and the slowest median is `ms`, by the limits alone.
+   */
   [[nodiscard]] int SpeedByLimit(
     const double ms,
     const int requested
@@ -699,7 +733,9 @@ namespace
     return low;
   }
 
-  /** The same with the engine's own rule where rounding could matter. */
+  /**
+   * The same with the engine's own rule where rounding could matter.
+   */
   [[nodiscard]] int ExactSpeed(
     const double ms,
     const int requested
@@ -710,7 +746,9 @@ namespace
                                                                 : SIMSPEED_GameSpeed(requested, SIMSPEED_SpeedOf(ms));
   }
 
-  /** A stretch's speeds, worked out from the original beats. */
+  /**
+   * A stretch's speeds, worked out from the original beats.
+   */
   struct SExactStretch
   {
     bool done = false;
@@ -719,7 +757,9 @@ namespace
     std::ptrdiff_t slowSince = -1; // the first beat with 100 beats below +0 behind it
   };
 
-  /** One reference game on one PC, or on all PCs of a lobby. */
+  /**
+   * One reference game on one PC, or on all PCs of a lobby.
+   */
   class Answer
   {
   public:
@@ -780,7 +820,9 @@ namespace
     std::size_t mRefined = 0;
 
   private:
-    /** A time that no bound stays without one, also on a PC that takes no time. */
+    /**
+     * A time that no bound stays without one, also on a PC that takes no time.
+     */
     [[nodiscard]] static double Times(
       const double ms,
       const double ratio
@@ -803,7 +845,9 @@ namespace
       return std::min<std::size_t>(mGame.beats - k * kSimSpeedCompactBeats, kSimSpeedCompactBeats);
     }
 
-    /** A PC's lowest and highest ratio to the typical curve at the units of stretch `k` and the beats before it. */
+    /**
+     * A PC's lowest and highest ratio to the typical curve at the units of stretch `k` and the beats before it.
+     */
     [[nodiscard]] std::pair<double, double> RatiosIn(
       const SPc& pc,
       const std::size_t k
@@ -818,7 +862,9 @@ namespace
       };
     }
 
-    /** The PC whose lowest ratio is highest there. */
+    /**
+     * The PC whose lowest ratio is highest there.
+     */
     [[nodiscard]] const SPc* SlowestIn(
       const std::size_t k
     ) const
@@ -828,7 +874,9 @@ namespace
       });
     }
 
-    /** Whether `pc` takes no longer than `than` on any beat of the stretch and of those before it that count. */
+    /**
+     * Whether `pc` takes no longer than `than` on any beat of the stretch and of those before it that count.
+     */
     [[nodiscard]] bool NeverSlower(
       const SPc& pc,
       const SPc& than,
@@ -852,7 +900,9 @@ namespace
         base + perByte * mostHeap + margin <= thanBase + thanPerByte * mostHeap;
     }
 
-    /** Stretch `k` from the original beats, as SIMSPEED_Predict works them out. */
+    /**
+     * Stretch `k` from the original beats, as SIMSPEED_Predict works them out.
+     */
     const SExactStretch& Exact(
       const std::size_t k
     )
@@ -944,7 +994,9 @@ namespace
       return out;
     }
 
-    /** SIMSPEED_LowestHeld of the game's speeds. */
+    /**
+     * SIMSPEED_LowestHeld of the game's speeds.
+     */
     [[nodiscard]] int LowestHeld()
     {
       const SSimSpeedHeldRange range = HeldRange();
@@ -969,7 +1021,9 @@ namespace
       return lowest;
     }
 
-    /** When the speed first stays below +0 for 100 beats; the game has such a time. */
+    /**
+     * When the speed first stays below +0 for 100 beats; the game has such a time.
+     */
     [[nodiscard]] double SlowMinute()
     {
       for (std::size_t k = 0; k < mHigh.size(); ++k) {
@@ -984,7 +1038,9 @@ namespace
       return -1.0;
     }
 
-    /** The share of beats below +0. */
+    /**
+     * The share of beats below +0.
+     */
     [[nodiscard]] double Below()
     {
       std::size_t below = 0;
@@ -1005,7 +1061,9 @@ namespace
       return static_cast<double>(below) / static_cast<double>(mGame.beats);
     }
 
-    /** The lower median of the game's speeds. */
+    /**
+     * The lower median of the game's speeds.
+     */
     [[nodiscard]] int MiddleSpeed()
     {
       constexpr std::size_t kSpeeds = kSimSpeedMaxSpeed - kSimSpeedMinSpeed + 1;
@@ -1068,7 +1126,9 @@ namespace
       }
     }
 
-    /** The longest collection of the PCs at a heap of `kb`. */
+    /**
+     * The longest collection of the PCs at a heap of `kb`.
+     */
     [[nodiscard]] double Collection(
       const double kb
     ) const
@@ -1091,7 +1151,9 @@ namespace
       return most;
     }
 
-    /** The two figures that are estimates: the p99 beat, and game time per real time. */
+    /**
+     * The two figures that are estimates: the p99 beat, and game time per real time.
+     */
     void Estimate(
       SSimSpeedGameOutcome& out
     ) const

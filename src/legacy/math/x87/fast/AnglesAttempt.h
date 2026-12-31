@@ -70,9 +70,13 @@ namespace fa::x87::fast
     const double angle = UnitAngle(Abs(x), __builtin_elementwise_sqrt(square), x * x, square);
     return DecideFloat(__builtin_copysign(angle, static_cast<double>(x)), kUnitAngleMargin * kMarginScale, out);
   }
-  /// @}
+  /**
+   * @}
+   */
 
-  /// fld1; fadd; fld1; fsub; fmulp; fsqrt at _PC_24, exactly, for 0 < |x| < 1.
+  /**
+   * fld1; fadd; fld1; fsub; fmulp; fsqrt at _PC_24, exactly, for 0 < |x| < 1.
+   */
   [[nodiscard, gnu::always_inline]] inline double AcosAsinRadicand(
     const double x
   ) noexcept
@@ -145,7 +149,9 @@ namespace fa::x87::fast
     return DecideFloatWithin(difference, margin, out);
   }
 
-  /// Atan2Pair() with the sign of a zero y, which fpatan keeps.
+  /**
+   * Atan2Pair() with the sign of a zero y, which fpatan keeps.
+   */
   [[nodiscard, gnu::always_inline]] inline Pair SignedAtan2Pair(
     const float y,
     const float x
@@ -155,7 +161,9 @@ namespace fa::x87::fast
     return __builtin_signbit(y) ? Pair{-angle.hi, -angle.lo} : angle;
   }
 
-  /// Whether y and x are finite and not both zero: Atan2Pair()'s operands.
+  /**
+   * Whether y and x are finite and not both zero: Atan2Pair()'s operands.
+   */
   [[nodiscard, gnu::always_inline]] inline bool HasDirection(
     const float y,
     const float x

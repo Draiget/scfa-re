@@ -372,15 +372,21 @@ namespace
   scfa::RType* gSimType = nullptr;
   scfa::RType* gWeakPtrUnitType = nullptr;
 
-  // See the Doxygen comment on the declaration (IAniManipulator.h) for the full
-  // per-instantiation address list.
+  /**
+   * See the Doxygen comment on the declaration (IAniManipulator.h) for the full
+   * per-instantiation address list.
+   */
   moho::IAniManipulatorSerializer gIAniManipulatorSerializer;
 
-  // This global's own static initialization fixes that.
+  /**
+   * This global's own static initialization fixes that.
+   */
   moho::CBoneEntityManipulatorSerializer gCBoneEntityManipulatorSerializer;
 
-  // See the Doxygen comment on the declaration (IAniManipulator.h) for the full
-  // per-instantiation address list.
+  /**
+   * See the Doxygen comment on the declaration (IAniManipulator.h) for the full
+   * per-instantiation address list.
+   */
   moho::CFootPlantManipulatorSerializer gCFootPlantManipulatorSerializer;
 
   [[nodiscard]] scfa::RType* CachedSimType()
@@ -694,8 +700,10 @@ namespace moho
     SerializeCFootPlantManipulatorState(this, archive);
   }
 
-  // File-local forward declaration of the quaternion-rotate-vector helper shared across the manipulator family
-  // (canonical moho::MultQuadVec, defined in QuaternionMath.cpp) — matches the sibling manipulator translation units.
+  /**
+   * File-local forward declaration of the quaternion-rotate-vector helper shared across the manipulator family
+   * (canonical moho::MultQuadVec, defined in QuaternionMath.cpp) — matches the sibling manipulator translation units.
+   */
   moho::math::Vector3f*
   MultQuadVec(moho::math::Vector3f* dest, const moho::math::Vector3f* vec, const moho::math::Quaternionf* quat);
 

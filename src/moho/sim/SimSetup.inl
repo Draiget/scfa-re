@@ -218,7 +218,9 @@ Sim* Sim::Create(
   throw std::runtime_error(message.c_str());
 }
 
-/** Reverse-construction teardown. Stops the task stages. */
+/**
+ * Reverse-construction teardown. Stops the task stages.
+ */
 Sim::~Sim()
 {
   // Added in our engine implementation (issue #216): a dump still owed is taken while the state

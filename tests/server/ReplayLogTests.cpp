@@ -49,7 +49,9 @@ TEST(
   EXPECT_TRUE(log.Finished());
 }
 
-// The spectators' delay keeps the game from its players: over, the rest goes at once, whatever the delay.
+/**
+ * The spectators' delay keeps the game from its players: over, the rest goes at once, whatever the delay.
+ */
 TEST(
   ReplayLog,
   AFinishedGameIsReadToItsEnd
@@ -82,7 +84,9 @@ TEST(
   EXPECT_EQ(Text(out), "xy");
 }
 
-// Plan WP15.3: the live replay's address, as the engine's `gpgnet://` URIs are written.
+/**
+ * Plan WP15.3: the live replay's address, as the engine's `gpgnet://` URIs are written.
+ */
 TEST(
   LiveReplay,
   ReadsLauncherLinkAddresses

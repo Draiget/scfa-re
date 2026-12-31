@@ -19,11 +19,17 @@ namespace scfa::netlink
   public:
     virtual ~ISidePath() = default;
     [[nodiscard]] virtual bool IsOpen() const = 0;
-    /** Closed or failed for good: Link drops it and may ask for a new one. */
+    /**
+     * Closed or failed for good: Link drops it and may ask for a new one.
+     */
     [[nodiscard]] virtual bool HasFailed() const = 0;
-    /** One datagram, delivered whole or not at all; a reliable one arrives unless the path fails. */
+    /**
+     * One datagram, delivered whole or not at all; a reliable one arrives unless the path fails.
+     */
     virtual bool Send(const void* data, std::size_t size, bool reliable) = 0;
-    /** After it returns no callback runs any more. Not called from a callback. */
+    /**
+     * After it returns no callback runs any more. Not called from a callback.
+     */
     virtual void Close() = 0;
     [[nodiscard]] virtual double RoundTripMs() const = 0; ///< below 0: not known
     [[nodiscard]] virtual bool IsRelayed() const = 0;
@@ -33,9 +39,13 @@ namespace scfa::netlink
   {
   public:
     virtual ~ISidePathSource() = default;
-    /** What the peer connects to (the own Steam ID); empty while the path can't be used. */
+    /**
+     * What the peer connects to (the own Steam ID); empty while the path can't be used.
+     */
     [[nodiscard]] virtual std::string LocalAddress() = 0;
-    /** It can be used, or is still starting: worth waiting for. */
+    /**
+     * It can be used, or is still starting: worth waiting for.
+     */
     [[nodiscard]] virtual bool MayCome() = 0;
     /**
      * Connects to a peer that connects to us in the same way. `relayOnly`: never straight, which would show the peer

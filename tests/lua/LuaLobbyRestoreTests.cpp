@@ -56,7 +56,9 @@ namespace
     }
   };
 
-  // Each belongs to the room and not to the saved game.
+  /**
+   * Each belongs to the room and not to the saved game.
+   */
   TEST_F(
     LuaLobbyRestore,
     ASaveLoadsWithAnotherWaitForPlayersWhoFellOut

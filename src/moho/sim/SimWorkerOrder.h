@@ -39,7 +39,9 @@ namespace moho
 
   namespace worker_order
   {
-    /// Where a dispatch's pieces ran: inside a `Run`, or as early or as late as an open dispatch allows.
+    /**
+     * Where a dispatch's pieces ran: inside a `Run`, or as early or as late as an open dispatch allows.
+     */
     enum class EPlace
     {
       Run,
@@ -47,7 +49,9 @@ namespace moho
       Late,
     };
 
-    /// Whether `value` runs the pieces of an open dispatch as early as it can.
+    /**
+     * Whether `value` runs the pieces of an open dispatch as early as it can.
+     */
     [[nodiscard]] constexpr bool RunsEarly(
       const int value
     ) noexcept
@@ -55,17 +59,25 @@ namespace moho
       return (value & 1) != 0;
     }
 
-    /// The order to run the next dispatch's `pieces` in, for `value` above 0; counts it for `phase`, its function.
+    /**
+     * The order to run the next dispatch's `pieces` in, for `value` above 0; counts it for `phase`, its function.
+     */
     [[nodiscard]] std::vector<std::size_t> NextOrder(int value, const void* phase, std::size_t pieces, EPlace place);
 
-    /// A piece of `phase`'s present dispatch was cancelled and did nothing: the dispatch counts as reordered only
-    /// while two of its pieces are left.
+    /**
+     * A piece of `phase`'s present dispatch was cancelled and did nothing: the dispatch counts as reordered only
+     * while two of its pieces are left.
+     */
     void NoteCancelled(const void* phase);
 
-    /// Every piece of `phase`'s present dispatch has run: one cancelled from here on ran by itself and is not counted.
+    /**
+     * Every piece of `phase`'s present dispatch has run: one cancelled from here on ran by itself and is not counted.
+     */
     void EndDispatch(const void* phase);
 
-    /// One line per phase seen: how many dispatches had two or more pieces, and how many of them ran in another order.
+    /**
+     * One line per phase seen: how many dispatches had two or more pieces, and how many of them ran in another order.
+     */
     [[nodiscard]] std::string Report();
   } // namespace worker_order
 } // namespace moho

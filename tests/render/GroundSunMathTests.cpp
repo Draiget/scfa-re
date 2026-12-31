@@ -26,7 +26,9 @@ namespace
     return out;
   }
 
-  // A light from the south-east and above, looking at (512, 20, 512): rotation, translation and a parallel box.
+  /**
+   * A light from the south-east and above, looking at (512, 20, 512): rotation, translation and a parallel box.
+   */
   Matrix LightViewProjection()
   {
     const double sun[3] = {0.5, -0.7, 0.3};
@@ -54,7 +56,9 @@ namespace
     return m;
   }
 
-  // The inverse of a matrix whose last column is (0, 0, 0, 1), in doubles.
+  /**
+   * The inverse of a matrix whose last column is (0, 0, 0, 1), in doubles.
+   */
   Matrix InverseOfParallel(
     const Matrix& m
   )
@@ -85,7 +89,9 @@ namespace
     return out;
   }
 
-  // What the terrain's vertex shaders do to a point's position in the light's box.
+  /**
+   * What the terrain's vertex shaders do to a point's position in the light's box.
+   */
   Point VertexShaderCoords(
     const Point& ground,
     const Matrix& light

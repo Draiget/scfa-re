@@ -20,7 +20,9 @@ namespace moho
   class Entity;
 
 #if SCFA_ARCH_64BIT // sim_UnitTicksAhead
-  /// Where this thread is with the unit ticks. Only the thread that runs the units' turns ever leaves `Off`.
+  /**
+   * Where this thread is with the unit ticks. Only the thread that runs the units' turns ever leaves `Off`.
+   */
   enum class EUnitTicksAhead : std::uint8_t
   {
     Off,
@@ -29,8 +31,10 @@ namespace moho
     Prepared  // so they do, and ticks computed ahead wait for theirs
   };
   inline constinit thread_local EUnitTicksAhead tUnitTicksAhead = EUnitTicksAhead::Off;
-  /// How many units moved on the ground in the ordinary ticks of this step (sim thread). This one add is all a unit's
-  /// turn does for sim_UnitTicksAhead while too few units move.
+  /**
+   * How many units moved on the ground in the ordinary ticks of this step (sim thread). This one add is all a unit's
+   * turn does for sim_UnitTicksAhead while too few units move.
+   */
   inline constinit std::size_t gUnitsMoved = 0u;
 
   [[nodiscard]] inline bool UNIT_TicksPrepared() noexcept
@@ -38,8 +42,10 @@ namespace moho
     return tUnitTicksAhead == EUnitTicksAhead::Prepared;
   }
 
-  /// The functions behind the notes keep the registers of their caller, which then pays one compare for a note while
-  /// no tick is computed ahead, and saves nothing for it.
+  /**
+   * The functions behind the notes keep the registers of their caller, which then pays one compare for a note while
+   * no tick is computed ahead, and saves nothing for it.
+   */
   namespace unit_ticks_detail
   {
     [[gnu::noinline, clang::preserve_most]] void StampOwn(const Entity& entity) noexcept;
@@ -52,7 +58,9 @@ namespace moho
     [[gnu::noinline, clang::preserve_most]] void StampScriptObject(const CScriptObject* const* slot) noexcept;
   } // namespace unit_ticks_detail
 
-  /// Something only `entity`'s own tick reads changed, and comparing the unit's plain values would not show it.
+  /**
+   * Something only `entity`'s own tick reads changed, and comparing the unit's plain values would not show it.
+   */
   inline void UNIT_NoteOwnInput(
     const Entity& entity
   ) noexcept
@@ -62,7 +70,9 @@ namespace moho
     }
   }
 
-  /// Something changed that the ticks of units around `entity`, or in its formation, read of it.
+  /**
+   * Something changed that the ticks of units around `entity`, or in its formation, read of it.
+   */
   inline void UNIT_NoteSeenInput(
     const Entity& entity
   ) noexcept
@@ -72,7 +82,9 @@ namespace moho
     }
   }
 
-  /// `entity` died or is about to be deleted.
+  /**
+   * `entity` died or is about to be deleted.
+   */
   inline void UNIT_NoteGone(
     const Entity& entity
   ) noexcept
@@ -82,7 +94,9 @@ namespace moho
     }
   }
 
-  /// A formation, an order or an animation actor (`&CAniActor::mPoseEdited`) changed.
+  /**
+   * A formation, an order or an animation actor (`&CAniActor::mPoseEdited`) changed.
+   */
   inline void UNIT_NoteInputObject(
     const void* const object
   ) noexcept
@@ -92,7 +106,9 @@ namespace moho
     }
   }
 
-  /// The bits `changed` of the unit states at `states` changed.
+  /**
+   * The bits `changed` of the unit states at `states` changed.
+   */
   inline void UNIT_NoteStates(
     const void* const states,
     const std::uint64_t changed
@@ -103,7 +119,9 @@ namespace moho
     }
   }
 
-  /// `entity`'s collision shape changed, or is about to go.
+  /**
+   * `entity`'s collision shape changed, or is about to go.
+   */
   inline void UNIT_NoteShape(
     const Entity& entity
   ) noexcept
@@ -113,7 +131,9 @@ namespace moho
     }
   }
 
-  /// Heights, terrain types or occupied cells changed in `cells`.
+  /**
+   * Heights, terrain types or occupied cells changed in `cells`.
+   */
   inline void UNIT_NoteGround(
     const scfa::Rect2i& cells
   ) noexcept
@@ -123,8 +143,10 @@ namespace moho
     }
   }
 
-  /// A script call got hold of the object in `slot`: what it does with it is not known here, so its unit counts as
-  /// changed.
+  /**
+   * A script call got hold of the object in `slot`: what it does with it is not known here, so its unit counts as
+   * changed.
+   */
   inline void UNIT_NoteScriptObject(
     const CScriptObject* const* const slot
   ) noexcept

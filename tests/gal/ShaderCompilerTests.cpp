@@ -128,10 +128,12 @@ TEST(
   }
 }
 
-// Added in our engine implementation (ren_ShadowCascades): the cascade lookups compile for both targets
-// next to ordinary samplers. HLSL converts between structs whose members match one for one, so a shadow
-// sampler type built from scfa_sampler's members made every tex2D call ambiguous (all of mesh.fx and
-// terrain.fx failed).
+/**
+ * Added in our engine implementation (ren_ShadowCascades): the cascade lookups compile for both targets
+ * next to ordinary samplers. HLSL converts between structs whose members match one for one, so a shadow
+ * sampler type built from scfa_sampler's members made every tex2D call ambiguous (all of mesh.fx and
+ * terrain.fx failed).
+ */
 TEST(
   GalShaderCompiler,
   ShadowCascadeLookupsCompileBesideOrdinarySamplers
@@ -189,8 +191,10 @@ technique10 Lit
   }
 }
 
-// Added in our engine implementation: sun shadows always come from the shadow map, so on a device that traces rays the
-// shadow lookups stay plain reads of the cascade atlas (no ray code), and the effect compiles for both targets.
+/**
+ * Added in our engine implementation: sun shadows always come from the shadow map, so on a device that traces rays the
+ * shadow lookups stay plain reads of the cascade atlas (no ray code), and the effect compiles for both targets.
+ */
 namespace
 {
   const char* const kShadowLookupSource = R"fx(
@@ -267,13 +271,17 @@ TEST(
   }
 }
 
-// Added in our engine implementation (ren_RayWaterReflections): water2.fx's sky lookup becomes a traced
-// reflection mixed over the sky, whatever its input parameter is called, and the effect compiles for both
-// targets.
+/**
+ * Added in our engine implementation (ren_RayWaterReflections): water2.fx's sky lookup becomes a traced
+ * reflection mixed over the sky, whatever its input parameter is called, and the effect compiles for both
+ * targets.
+ */
 namespace
 {
-  // `withDepth`: the scene depth copy and its reader, as the water reflection patch declares them
-  // (WaterReflectionPatch.cpp): the traced reflection is then checked against the depth.
+  /**
+   * `withDepth`: the scene depth copy and its reader, as the water reflection patch declares them
+   * (WaterReflectionPatch.cpp): the traced reflection is then checked against the depth.
+   */
   std::string RayWaterSource(
     const bool withDepth
   )
@@ -366,8 +374,10 @@ TEST(
   EXPECT_EQ(plain.modern.hlsl.find("scfa_ray_water"), std::string::npos);
 }
 
-// Added in our engine implementation: water2.fx with the shadow map of the units on the water (the water reflection
-// patch's ShadowTexture lookup) still gets its traced reflections, beside plain shadow lookups.
+/**
+ * Added in our engine implementation: water2.fx with the shadow map of the units on the water (the water reflection
+ * patch's ShadowTexture lookup) still gets its traced reflections, beside plain shadow lookups.
+ */
 TEST(
   GalShaderCompiler,
   RayTracedWaterReflectionsBesideShadowLookups
@@ -409,8 +419,10 @@ sampler2D ShadowSampler = sampler_state { Texture = (ShadowTexture); };
   }
 }
 
-// With the water reflection patch's scene depth in the effect, the traced hit is checked against it before the
-// refraction copy's colour is taken there, and the effect compiles for both targets.
+/**
+ * With the water reflection patch's scene depth in the effect, the traced hit is checked against it before the
+ * refraction copy's colour is taken there, and the effect compiles for both targets.
+ */
 TEST(
   GalShaderCompiler,
   RayTracedWaterReflectionsCheckTheHitAgainstTheSceneDepth
@@ -437,8 +449,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation (tessellation): the generated hull and domain entry points compile for
-// both targets with the vertex and pixel shaders of the same pass.
+/**
+ * Added in our engine implementation (tessellation): the generated hull and domain entry points compile for
+ * both targets with the vertex and pixel shaders of the same pass.
+ */
 TEST(
   GalShaderCompiler,
   TessellatedEffectCompilesToDxilAndSpirv
@@ -558,9 +572,11 @@ TEST(
   EXPECT_FALSE(compiler.CompileRaw(compute, "Main", L"cs_9_9", {}).succeeded);
 }
 
-// Added in our engine implementation (ren_GpuIconClassify): the strategic icons' compaction runs as one group of 1024
-// threads, which a phone's GPU may refuse (a Mali-G77 runs 512, Vulkan promises 128). The renderer then builds it in a
-// group of kIconCompactFewerThreads, which compiles for both targets and gives that group.
+/**
+ * Added in our engine implementation (ren_GpuIconClassify): the strategic icons' compaction runs as one group of 1024
+ * threads, which a phone's GPU may refuse (a Mali-G77 runs 512, Vulkan promises 128). The renderer then builds it in a
+ * group of kIconCompactFewerThreads, which compiles for both targets and gives that group.
+ */
 TEST(
   GalShaderCompiler,
   TheIconCompactionCompilesInAGroupOfFewerThreads
@@ -588,8 +604,10 @@ TEST(
   EXPECT_LE(moho::kIconCompactFewerThreads, 128U) << "beyond what Vulkan promises";
 }
 
-// Added in our engine implementation (ren_HitMarksLean): the craters' shaders compile for Direct3D 12 and Vulkan each
-// way they are built. The draw reads the depth target only where it is built to.
+/**
+ * Added in our engine implementation (ren_HitMarksLean): the craters' shaders compile for Direct3D 12 and Vulkan each
+ * way they are built. The draw reads the depth target only where it is built to.
+ */
 TEST(
   GalShaderCompiler,
   TheHitMarksCompileEachWay
@@ -620,7 +638,10 @@ TEST(
     L"0"
   };
   for (const auto shaders :
-       {moho::HitMarkShaders::Plain, moho::HitMarkShaders::OwnerFirst, moho::HitMarkShaders::DepthInTheDraw}) {
+       {moho::HitMarkShaders::Plain,
+        moho::HitMarkShaders::OwnerFirst,
+        moho::HitMarkShaders::DepthInTheDraw,
+        moho::HitMarkShaders::InBlocks}) {
     const std::string source = moho::HitMarksSource(shaders);
     for (const auto& [entry, profile] :
          {std::pair<const char*, const wchar_t*>{"MarkVS", L"vs_6_0"},
@@ -634,7 +655,8 @@ TEST(
       ASSERT_TRUE(spirv.succeeded) << spirv.messages;
       EXPECT_TRUE(IsSpirv(spirv.code));
       if (std::string_view(entry) != "MarkVS") {
-        const bool inTheDraw = shaders == moho::HitMarkShaders::DepthInTheDraw;
+        const bool inTheDraw =
+          shaders == moho::HitMarkShaders::DepthInTheDraw || shaders == moho::HitMarkShaders::InBlocks;
         const bool reads = (compiler.ReflectTextureSlots(dxil.code) & (1ULL << 6U)) != 0U;
         EXPECT_EQ(reads, (std::string_view(entry) == "MarkPS") == inTheDraw) << "the depth target, t6";
       }
@@ -773,9 +795,11 @@ TEST(
   std::filesystem::remove_all(folder, ignored);
 }
 
-// The effect translator wraps an effect's own FixedFuncVS and FixedFuncBloomVS (frame.fx, terrain.fx) to take
-// the viewport's D3D9 pixel-centre shift back off; the wrappers compile for both targets, and the translator's
-// own FixedFuncVS emulation (cartographic.fx) compiles unwrapped beside them.
+/**
+ * The effect translator wraps an effect's own FixedFuncVS and FixedFuncBloomVS (frame.fx, terrain.fx) to take
+ * the viewport's D3D9 pixel-centre shift back off; the wrappers compile for both targets, and the translator's
+ * own FixedFuncVS emulation (cartographic.fx) compiles unwrapped beside them.
+ */
 TEST(
   GalShaderCompiler,
   FixedFunctionViewportShiftWrappersCompileForBothTargets

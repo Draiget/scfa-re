@@ -10,6 +10,7 @@
 #include <bit>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <memory>
 #include <span>
@@ -20,6 +21,7 @@
 #include <vector>
 
 #include "moho/ai/CAiBrain.h"
+#include "moho/ai/ReconTickAhead.h"
 #include "moho/animation/CAniActor.h"
 #include "moho/animation/CAniPose.h"
 #include "moho/entity/EntityDb.h"
@@ -68,7 +70,9 @@ namespace
   }
 
 #if SCFA_ARCH_64BIT // sim_BlipHotFlags
-  /** Whether `blip` was made for `unit` and is still in its list, which `Unit::SetCustomName` walks. */
+  /**
+   * Whether `blip` was made for `unit` and is still in its list, which `Unit::SetCustomName` walks.
+   */
   [[nodiscard]] bool IsListedBlipOf(
     const Unit* const unit,
     const ReconBlip* const blip
@@ -124,7 +128,9 @@ namespace
     }
   }
 
-  /// `mBlipMap.erase(node)`, keeping the blip index current.
+  /**
+   * `mBlipMap.erase(node)`, keeping the blip index current.
+   */
   void EraseReconBlipNode(
     CAiReconDBImpl* const owner,
     const ReconBlipMap::iterator node
@@ -135,8 +141,10 @@ namespace
     RefreshReconBlipIndex(owner, sourceEntityId);
   }
 
-  // Four `comiss`/`ja` rejections, so a coordinate that compares unordered
-  // (NaN) counts as inside.
+  /**
+   * Four `comiss`/`ja` rejections, so a coordinate that compares unordered
+   * (NaN) counts as inside.
+   */
   [[nodiscard]] bool IsInsideRectXZ(
     const moho::Rect2<int>& rect,
     const moho::math::Vector3f& pos
@@ -439,10 +447,12 @@ namespace
 
 namespace moho
 {
-  /// Additions made in our engine implementation (each live; same recon either way):
-  /// - sim_ReconProbeCellCache: a point probe builds each grid-size cell once (SReconPointProbe).
-  /// - sim_ReconSkipSelfAlly: GetReconFlags/GetDetection skip this army's own DB in the ally loop.
-  /// - sim_ReconBlipHandleAssign: RefreshBlip assigns mesh/pose handles from the fields directly.
+  /**
+   * Additions made in our engine implementation (each live; same recon either way):
+   * - sim_ReconProbeCellCache: a point probe builds each grid-size cell once (SReconPointProbe).
+   * - sim_ReconSkipSelfAlly: GetReconFlags/GetDetection skip this army's own DB in the ally loop.
+   * - sim_ReconBlipHandleAssign: RefreshBlip assigns mesh/pose handles from the fields directly.
+   */
   bool sim_ReconProbeCellCache = true;
   TConVar<bool> gTConVar_sim_ReconProbeCellCache(
     "sim_ReconProbeCellCache",
@@ -455,8 +465,10 @@ namespace moho
     "Recon flag merges skip the army's own recon database on its second, ally-loop visit (same results).",
     &sim_ReconSkipSelfAlly
   );
-  /// Added in our engine implementation: ReconRefresh walks `mBblips`, the map's blips in map order, loading what it
-  /// reads ahead of time.
+  /**
+   * Added in our engine implementation: ReconRefresh walks `mBblips`, the map's blips in map order, loading what it
+   * reads ahead of time.
+   */
   bool sim_ReconFlatWalk = true;
   TConVar<bool> gTConVar_sim_ReconFlatWalk(
     "sim_ReconFlatWalk",
@@ -480,21 +492,28 @@ namespace moho
   );
   std::uint32_t gReconSkipGeneration = 1u;
 
-  /// Added in our engine implementation: the game client reads one army's recon records, the focus army's
-  /// (`ReconBlip::SyncInterface`), so only those keep their units' pose handles. Every other army's record takes a
-  /// pose handle only for the poses x86 always holds (11 bones, `POSE_HoldClientHandles`), whose frees decide later
-  /// addresses there; the others' handles would only be counted up and down each step for a record nobody reads.
-  bool sim_ReconPosesFocusOnly = true;
+  /**
+   * Added in our engine implementation: the game client reads one army's recon records, the focus army's
+   * (`ReconBlip::SyncInterface`), so only those keep their units' pose handles. Every other army's record takes a
+   * pose handle only for the poses x86 always holds (11 bones, `POSE_HoldClientHandles`), whose frees decide later
+   * addresses there; the others' handles would only be counted up and down each step for a record nobody reads.
+   * Off by default: a replay's viewer or an observer changes the focus army between steps, and the new army's records
+   * are then read as they are. A building it only remembers would never get its last seen pose back.
+   */
+  bool sim_ReconPosesFocusOnly = false;
   TConVar<bool> gTConVar_sim_ReconPosesFocusOnly(
     "sim_ReconPosesFocusOnly",
     "In the game client, only the focus army's recon records keep their units' pose handles; other armies' records "
-    "keep none (x86: only 11-bone poses). Off: every army's records keep them. Never changes the game.",
+    "keep none (x86: only 11-bone poses). Off (the default): every army's records keep them, so units look right as "
+    "soon as the viewed army changes. Never changes the game.",
     &sim_ReconPosesFocusOnly
   );
 
-  /// Added in our engine implementation: ReconTick's unit walk and the blip map are both in source-id order, so
-  /// one cursor that moves forward through the map finds every unit's blips, instead of one tree descent per unit
-  /// and army.
+  /**
+   * Added in our engine implementation: ReconTick's unit walk and the blip map are both in source-id order, so
+   * one cursor that moves forward through the map finds every unit's blips, instead of one tree descent per unit
+   * and army.
+   */
   bool sim_ReconMergeWalk = true;
   TConVar<bool> gTConVar_sim_ReconMergeWalk(
     "sim_ReconMergeWalk",
@@ -509,8 +528,10 @@ namespace moho
     "(slow; for tests).",
     &sim_ReconMergeCheck
   );
-  /// Bumped by every erase from a blip map that ReconTick's own walk doesn't make (Flush, ReconFlushBlipsInRect, which
-  /// Lua can reach from an intel callback during the walk): the cursor then finds its place again by a lookup.
+  /**
+   * Bumped by every erase from a blip map that ReconTick's own walk doesn't make (Flush, ReconFlushBlipsInRect, which
+   * Lua can reach from an intel callback during the walk): the cursor then finds its place again by a lookup.
+   */
   std::uint64_t gReconMapOutsideErases = 0u;
 
   bool sim_BlipPoseHint = true;
@@ -724,6 +745,218 @@ void CAiReconDBImpl::Flush()
   mBblips.clear();
 }
 
+namespace
+{
+#if SCFA_ARCH_64BIT // sim_ReconTickAhead
+  using ReconKind = CReconTickAhead::EKind;
+
+  /**
+   * Runs `visit(unit)` in its ordinary way and compares what it did with what was prepared for it (check mode).
+   */
+  template <class TVisit>
+  void CheckPreparedUnit(
+    CAiReconDBImpl& db,
+    const CReconTickAhead::SBlock& block,
+    const std::size_t place,
+    const std::size_t kept, // its place among the block's packed words
+    Unit& unit,
+    const fa::vector<CAiReconDBImpl::SNewBlip>& pending,
+    TVisit&& visit
+  )
+  {
+    const ReconKind kind = block.mKinds[place];
+    const bool holds = kind == ReconKind::Same || kind == ReconKind::Refresh;
+    ReconBlip* const blip = holds ? block.mPlaces[kept].mBlip : nullptr;
+    const std::int32_t army = db.mArmy->mConstDat.mArmyIndex;
+    const SPerArmyReconInfo before = holds ? *blip->GetPerArmyReconInfo(army) : SPerArmyReconInfo{};
+    const std::string nameBefore = holds ? std::string(blip->mUnitVarDat.mCustomName.c_str()) : std::string();
+    const std::size_t entries = db.mBlipMap.size();
+    const std::size_t asked = pending.size();
+    scfa::MD5Context expected = db.mSim->mContext;
+    visit(&unit);
+    const auto wrote = [&](const std::span<const std::uint32_t> words) {
+      expected.Update(words.data(), words.size_bytes());
+      const scfa::MD5Digest left = expected.Digest();
+      const scfa::MD5Digest right = db.mSim->mContext.Digest();
+      return std::memcmp(&left, &right, sizeof(left)) == 0;
+    };
+
+    const char* wrong = nullptr;
+    if (kind == ReconKind::Visit) {
+      const auto [first, last] = FindReconBlipRange(&db, &unit);
+      if (db.mBlipMap.size() == entries && pending.size() == asked && first != last && std::next(first) == last) {
+        const std::uint32_t flags = first->second->GetPerArmyReconInfo(army)->mReconFlags;
+        const std::array<std::uint32_t, 4u> words{4u, static_cast<std::uint32_t>(first->second->id_), flags, flags};
+        gReconTickAhead.mCounts.mNeedless += wrote(words) ? 1u : 0u;
+      }
+      return;
+    }
+    if (db.mBlipMap.size() != entries || pending.size() != asked) {
+      wrong = "a blip came or went";
+    } else if (!wrote(std::span(block.mWords[kept]).first(holds ? CReconTickAhead::SBlock::kWords : 0u))) {
+      wrong = "other checksum words";
+    } else if (holds) {
+      const SPerArmyReconInfo& after = *blip->GetPerArmyReconInfo(army);
+      if (after.mReconFlags != before.mReconFlags || after.mNeedsFlush != before.mNeedsFlush) {
+        wrong = "other flags";
+      } else if (nameBefore != blip->mUnitVarDat.mCustomName.c_str()) {
+        wrong = "another name";
+      } else if (block.mPlaces[kept].mPosition != blip->mVarDat.mCurTransform.pos_) {
+        wrong = "another position";
+      } else if (
+        kind == ReconKind::Same &&
+        (after.mMaybeDead != before.mMaybeDead || after.mMeshTypeClassId != before.mMeshTypeClassId ||
+         std::bit_cast<std::uint32_t>(after.mHealth) != std::bit_cast<std::uint32_t>(before.mHealth) ||
+         std::bit_cast<std::uint32_t>(after.mMaxHealth) != std::bit_cast<std::uint32_t>(before.mMaxHealth) ||
+         std::bit_cast<std::uint32_t>(after.mFractionComplete) !=
+           std::bit_cast<std::uint32_t>(before.mFractionComplete) ||
+         after.mMesh != before.mMesh || after.mPriorPose != before.mPriorPose || after.mPose != before.mPose)
+      ) {
+        wrong = "another value in the record";
+      }
+    }
+    if (wrong != nullptr) {
+      ++gReconTickAhead.mCounts.mWrong;
+      scfa::Logf(
+        "RECONAHEAD wrong: beat %u army %d unit 0x%08x: %s",
+        static_cast<unsigned>(db.mSim->mCurTick),
+        army,
+        static_cast<unsigned>(unit.id_),
+        wrong
+      );
+    }
+  }
+
+  /**
+   * Asks for the lines that the ordinary turns of the Visit units `at` (in `units`) and their blips read first.
+   */
+  void PrefetchVisits(
+    const CReconTickAhead::SBlock& block,
+    const CEntityFlatList& units,
+    const std::size_t at,
+    const std::size_t count,
+    const std::int32_t army
+  ) noexcept
+  {
+    for (std::size_t i = 0u; i < count; ++i) {
+      if (block.mKinds[i] != ReconKind::Visit) {
+        continue;
+      }
+      if (const auto* const unit = static_cast<const Unit*>(units.At(at + i)); unit != nullptr) {
+        __builtin_prefetch(&unit->DestroyQueuedFlag);
+        __builtin_prefetch(&unit->mVarDat.mHealth);
+        __builtin_prefetch(&unit->ArmyRef);
+        __builtin_prefetch(&unit->AniActor);
+      }
+      if (const ReconBlip* const blip = block.mVisited[i]; blip != nullptr) {
+        __builtin_prefetch(&blip->id_);
+        __builtin_prefetch(&blip->mCreator);
+        __builtin_prefetch(&blip->mUnitConstDat);
+        __builtin_prefetch(&blip->mReconDat);
+      }
+    }
+    for (std::size_t i = 0u; i < count; ++i) {
+      if (const ReconBlip* const blip = block.mVisited[i]; block.mKinds[i] == ReconKind::Visit && blip != nullptr) {
+        __builtin_prefetch(blip->GetPerArmyReconInfo(army));
+      }
+    }
+  }
+
+  /**
+   * The units' turns as far as workers prepared them; returns the place in `units` where the ordinary walk goes on.
+   */
+  template <class TVisit>
+  [[nodiscard]] std::size_t VisitUnitsAhead(
+    CAiReconDBImpl& db,
+    const CEntityFlatList& units,
+    TVisit&& visit,
+    const fa::vector<CAiReconDBImpl::SNewBlip>& pending,
+    bool& cursorBehind
+  )
+  {
+    CReconTickAhead& ahead = gReconTickAhead;
+    const std::uint32_t version = ahead.UnitsVersion();
+    if (!ahead.Serves(db) || units.Version() != version) {
+      return 0u;
+    }
+    const std::size_t count = units.Size();
+    for (std::size_t begin = 0u; begin < count; begin += CReconTickAhead::kBlockUnits) {
+      const std::size_t end = std::min(begin + CReconTickAhead::kBlockUnits, count);
+      const CReconTickAhead::SBlock* const block = ahead.TakeBlock(begin / CReconTickAhead::kBlockUnits);
+      if (!ahead.Serves(db)) {
+        return begin;
+      }
+
+      if (block != nullptr) {
+        PrefetchVisits(*block, units, begin, end - begin, db.mArmy->mConstDat.mArmyIndex);
+      }
+
+      // The units from `first` on, up to `kept`, had no change: written together, before anything else runs. Their
+      // places in the influence map only matter to a reader of it, so they wait for the block's end or a script.
+      std::size_t first = 0u;
+      std::size_t kept = 0u;
+      const auto writeKept = [&] {
+        if (first != kept) {
+          db.mSim->mContext.Update(block->mWords[first].data(), (kept - first) * sizeof(block->mWords[0]));
+          first = kept;
+          ahead.KeepPlaces(db.mIMap, std::span(block->mPlaces).first(kept));
+        }
+      };
+      for (std::size_t place = begin; place < end; ++place) {
+        const std::size_t i = place - begin;
+        const std::uint32_t id = units.IdAt(place);
+        const ReconKind kind = block != nullptr ? block->mKinds[i] : ReconKind::Visit;
+        ++(block != nullptr ? ahead.mCounts.mUnits[static_cast<std::size_t>(kind)] : ahead.mCounts.mOrdinary);
+        if (sim_ReconTickAheadCheck && block != nullptr && units.At(place) != nullptr) {
+          Unit& unit = *static_cast<Unit*>(units.At(place));
+          CheckPreparedUnit(db, *block, i, kept, unit, pending, visit);
+          kept += kind == ReconKind::Same || kind == ReconKind::Refresh ? 1u : 0u;
+        } else if (kind == ReconKind::Nothing) {
+          continue;
+        } else if (kind != ReconKind::Visit) {
+          if (kind == ReconKind::Refresh) {
+            db.RefreshBlip(block->mPlaces[kept].mBlip, static_cast<Unit*>(units.At(place)));
+          }
+          ++kept;
+          cursorBehind = true;
+          continue;
+        } else {
+          writeKept();
+          auto* const unit = static_cast<Unit*>(units.At(place));
+          if (unit == nullptr) {
+            return place; // where the ordinary walk ends
+          }
+          visit(unit, block != nullptr ? &block->mFlags[i] : nullptr);
+        }
+        if (!ahead.Serves(db) || units.Version() != version) {
+          // A script ran: nothing prepared counts any more.
+          ++ahead.mCounts.mStopped;
+          ahead.Stop();
+          return units.Version() == version ? place + 1u : units.PlaceAfter(id);
+        }
+      }
+      if (!sim_ReconTickAheadCheck) {
+        writeKept();
+        ahead.WritePlaces();
+      }
+    }
+    return count;
+  }
+#else
+  template <class TVisit>
+  [[nodiscard]] std::size_t VisitUnitsAhead(
+    CAiReconDBImpl&,
+    const CEntityFlatList&,
+    TVisit&&,
+    const fa::vector<CAiReconDBImpl::SNewBlip>&,
+    bool&
+  )
+  {
+    return 0u;
+  }
+#endif
+} // namespace
+
 void CAiReconDBImpl::ReconTick(
   const int dTicks
 )
@@ -843,12 +1076,14 @@ void CAiReconDBImpl::ReconTick(
   const bool mergeWalk = sim_ReconMergeWalk;
   auto mergeCursor = mBlipMap.begin();
   std::uint64_t mergeErases = gReconMapOutsideErases;
+  bool cursorBehind = false; // sim_ReconTickAhead: units with blips were passed without a lookup
   const auto findRange = [&](Unit* const unit) -> std::pair<ReconBlipMap::iterator, ReconBlipMap::iterator> {
     if (!mergeWalk) {
       return FindReconBlipRange(this, unit);
     }
     const std::uint32_t id = GetSourceEntityId(unit);
-    if (mergeErases != gReconMapOutsideErases) {
+    if (mergeErases != gReconMapOutsideErases || cursorBehind) {
+      cursorBehind = false;
       mergeCursor = mBlipMap.lower_bound(MakeReconProbeKey(id));
       mergeErases = gReconMapOutsideErases;
     }
@@ -875,7 +1110,8 @@ void CAiReconDBImpl::ReconTick(
     // EntityDB's flat id-ordered list instead of a walk of the tree, one node per unit; the walk stops at the first
     // entry without a unit, as the tree walk's `mCur != nullptr` does, and visits units added behind the current one,
     // as the tree walk does.
-    const auto visitUnit = [&](Unit* const unit) {
+    // `known`: its detection query, when a worker made it (sim_ReconTickAhead).
+    const auto visitUnit = [&](Unit* const unit, const EReconFlags* const known = nullptr) {
       if (unit->DestroyQueued()) {
         return;
       }
@@ -893,7 +1129,7 @@ void CAiReconDBImpl::ReconTick(
         return;
       }
 
-      const EReconFlags detectFlags = ReconTickQuery(this, unit, queryIndex++);
+      const EReconFlags detectFlags = known != nullptr ? *known : ReconTickQuery(this, unit, queryIndex++);
       auto [rangeBegin, rangeEnd] = findRange(unit);
       if (detectFlags != RECON_None) {
         if (rangeBegin == rangeEnd) {
@@ -924,13 +1160,15 @@ void CAiReconDBImpl::ReconTick(
     const CEntityFlatList* const flat = nullptr;
 #endif
     if (flat != nullptr) {
-      flat->Walk([&visitUnit](Entity* const entity) {
+      flat->WalkFrom(
+        VisitUnitsAhead(*this, *flat, visitUnit, pendingNewBlips, cursorBehind), [&](Entity* const entity) {
         if (entity == nullptr) {
           return false;
         }
         visitUnit(static_cast<Unit*>(entity));
         return true;
-      });
+      }
+      );
     } else {
       for (CUnitIterAllArmies iter(mSim); iter.mCur != nullptr; iter.Next()) {
         visitUnit(iter.mCur);
@@ -938,6 +1176,9 @@ void CAiReconDBImpl::ReconTick(
     }
   }
   EndReconTickQueries(this); // Added in our engine implementation, sim_ReconQueryCache
+#if SCFA_ARCH_64BIT
+  gReconTickAhead.StopAndWait(); // sim_ReconTickAhead: what follows writes what its parts read
+#endif
 
   GenerateNewBlips(pendingNewBlips);
   RebuildBlipListFromMapAndOrphans(this);
@@ -965,7 +1206,9 @@ void CAiReconDBImpl::ReconTick(
 
 namespace
 {
-  // Entries ahead of the walk: the blip first, then, once its cache line has arrived, what it points to.
+  /**
+   * Entries ahead of the walk: the blip first, then, once its cache line has arrived, what it points to.
+   */
   constexpr std::size_t kBlipPrefetchFar = 12u;
   constexpr std::size_t kBlipPrefetchNear = 6u;
 
@@ -992,7 +1235,9 @@ namespace
     }
   }
 
-  /** Calls `visit(blip, sourceUnit)` in map order for each mapped blip whose source unit lives. */
+  /**
+   * Calls `visit(blip, sourceUnit)` in map order for each mapped blip whose source unit lives.
+   */
   template <class TVisit>
   void ForEachMappedBlipWithSource(
     CAiReconDBImpl& db,
@@ -1164,7 +1409,9 @@ ReconBlip* CAiReconDBImpl::FindOrCreateBlip(
 
 namespace
 {
-  /// Whether the unit's poses are kept for a client at all (`POSE_HoldClientHandles`).
+  /**
+   * Whether the unit's poses are kept for a client at all (`POSE_HoldClientHandles`).
+   */
   [[nodiscard]] bool UnitHoldsPoses(
     const Unit& unit // its AniActor is not null
   ) noexcept
@@ -1172,7 +1419,9 @@ namespace
     return POSE_HoldClientHandles(*unit.AniActor);
   }
 
-  /// Whether the unit's current pose is one that is held whatever the client reads (x86: 11 bones).
+  /**
+   * Whether the unit's current pose is one that is held whatever the client reads (x86: 11 bones).
+   */
   [[nodiscard]] bool UnitPoseInBinaryLane(
     const Unit& unit // its AniActor is not null
   ) noexcept
@@ -1186,8 +1435,10 @@ namespace
 #endif
   }
 
-  /// sim_ReconPosesFocusOnly: whether army `armyIndex`'s records take the unit's pose handles. Only the client keeps
-  /// them, and it reads the focus army's records alone; the others take only the poses that are always held.
+  /**
+   * sim_ReconPosesFocusOnly: whether army `armyIndex`'s records take the unit's pose handles. Only the client keeps
+   * them, and it reads the focus army's records alone; the others take only the poses that are always held.
+   */
   [[nodiscard]] bool ArmyRecordTakesPoses(
     const std::int32_t armyIndex,
     const Unit& unit // its AniActor is not null
@@ -1203,8 +1454,10 @@ namespace
     return UnitPoseInBinaryLane(unit);
   }
 
-  /// Whether this army's record of the unit holds its poses (`POSE_HoldClientHandles`). One it holds
-  /// from before the unit's skeleton changed is still replaced.
+  /**
+   * Whether this army's record of the unit holds its poses (`POSE_HoldClientHandles`). One it holds
+   * from before the unit's skeleton changed is still replaced.
+   */
   [[nodiscard]] bool BlipHoldsPoses(
     const SPerArmyReconInfo& perArmy,
     const Unit& unit, // its AniActor is not null
@@ -1302,8 +1555,10 @@ void CAiReconDBImpl::RefreshBlip(
 
 namespace
 {
-  /// True when `target = source` would leave `target` unchanged: the same pointer and the same control block. boost
-  /// 1.34's `operator<` ordered shared_ptrs by owner; std's orders by `get()`, so the owner test is `owner_before`.
+  /**
+   * True when `target = source` would leave `target` unchanged: the same pointer and the same control block. boost
+   * 1.34's `operator<` ordered shared_ptrs by owner; std's orders by `get()`, so the owner test is `owner_before`.
+   */
   template <class T>
   [[nodiscard]] bool SameHandle(
     const std::shared_ptr<T>& target,
@@ -1313,7 +1568,9 @@ namespace
     return target.get() == source.get() && !target.owner_before(source) && !source.owner_before(target);
   }
 
-  /// True when RefreshBlip's LOS branch would change any of the three handles.
+  /**
+   * True when RefreshBlip's LOS branch would change any of the three handles.
+   */
   [[nodiscard]] bool BlipHandlesDiffer(
     const SPerArmyReconInfo& perArmy,
     const Unit& sourceUnit
@@ -1330,8 +1587,10 @@ namespace
     return !SameHandle(perArmy.mPriorPose, empty) || !SameHandle(perArmy.mPose, empty);
   }
 
-  /// `target = source`, with the displaced handle moved into `released` (empty on entry) rather than released, unless
-  /// `sourceKeepsOld`: then the source unit still owns it, so releasing it here cannot free it.
+  /**
+   * `target = source`, with the displaced handle moved into `released` (empty on entry) rather than released, unless
+   * `sourceKeepsOld`: then the source unit still owns it, so releasing it here cannot free it.
+   */
   template <class T>
   void ExchangeHandle(
     std::shared_ptr<T>& target,
@@ -1350,8 +1609,10 @@ namespace
     }
   }
 
-  /// The three handle assignments of RefreshBlip's LOS branch, in its order, keeping every
-  /// displaced handle the source unit does not hold.
+  /**
+   * The three handle assignments of RefreshBlip's LOS branch, in its order, keeping every
+   * displaced handle the source unit does not hold.
+   */
   void ExchangeBlipHandles(
     SPerArmyReconInfo& perArmy,
     const Unit& sourceUnit,
@@ -1374,6 +1635,48 @@ namespace
     ExchangeHandle(perArmy.mPose, pose, released.mPose, sourceHolds(perArmy.mPose));
   }
 } // namespace
+
+#if SCFA_ARCH_64BIT // sim_ReconTickAhead
+bool moho::RECON_RecordIsFresh(
+  const ReconBlip& blip,
+  const Unit& unit,
+  const std::int32_t armyIndex
+)
+{
+  const SPerArmyReconInfo& record = *blip.GetPerArmyReconInfo(armyIndex);
+  if ((record.mReconFlags & static_cast<std::uint32_t>(RECON_LOSNow)) != 0u) {
+    const auto same = [](const float left, const float right) {
+      return std::bit_cast<std::uint32_t>(left) == std::bit_cast<std::uint32_t>(right);
+    };
+    if (
+      record.mMeshTypeClassId != unit.mVarDat.mMeshBlueprint || !same(record.mHealth, unit.mVarDat.mHealth) ||
+      !same(record.mMaxHealth, unit.mVarDat.mMaxHealth) ||
+      !same(record.mFractionComplete, unit.mVarDat.mFractionComplete)
+    ) {
+      return false;
+    }
+    if (POSE_KeepClientHandles() && !SameHandle(record.mMesh, unit.mVarDat.mScmResource)) {
+      return false;
+    }
+    if (unit.AniActor == nullptr) {
+      if (record.mPriorPose != nullptr || record.mPose != nullptr) {
+        return false;
+      }
+    } else if (BlipHoldsPoses(record, unit, armyIndex)) {
+      return false; // the poses change at every step; RefreshBlip looks at them
+    }
+  }
+  return (record.mReconFlags & static_cast<std::uint32_t>(RECON_AnySense)) == 0u ||
+    record.mMaybeDead == static_cast<std::uint8_t>(unit.IsDead() ? 1u : 0u);
+}
+
+int moho::RECON_JammerBlips(
+  const Unit& unit
+) noexcept
+{
+  return GetActiveJammerBlipCount(&unit);
+}
+#endif
 
 void CAiReconDBImpl::RefreshDeferringHandles(
   SRefreshFixups& fixups
@@ -1433,8 +1736,10 @@ std::vector<ReconBlip*>& CAiReconDBImpl::RefreshWalk()
 
 namespace
 {
-  /// Writes only a value that changed: most of a step's values are the last step's, and a line left clean moves
-  /// between cores and to memory for free.
+  /**
+   * Writes only a value that changed: most of a step's values are the last step's, and a line left clean moves
+   * between cores and to memory for free.
+   */
   void AssignIfChanged(
     float& target,
     const float& source
@@ -1457,8 +1762,10 @@ namespace
 #endif
   }
 
-  /// Whether army `armyIndex`'s record holds a pose handle, for the by-blip refresh only (it is the one reader of this
-  /// blip's records while it runs). sim_BlipPoseHint: a clear bit answers without reading the handles.
+  /**
+   * Whether army `armyIndex`'s record holds a pose handle, for the by-blip refresh only (it is the one reader of this
+   * blip's records while it runs). sim_BlipPoseHint: a clear bit answers without reading the handles.
+   */
   [[nodiscard]] bool RecordHoldsPose(
     ReconBlip& blip,
     const std::int32_t armyIndex,
@@ -2419,7 +2726,9 @@ void moho::RECON_DropBlipIndex(
 
 namespace
 {
-  /// sim_ReconQueryCache: one ReconTick's precomputed main-loop queries.
+  /**
+   * sim_ReconQueryCache: one ReconTick's precomputed main-loop queries.
+   */
   struct SReconQueryCache
   {
     static constexpr std::size_t kChunkUnits = 64u;
@@ -2442,7 +2751,9 @@ namespace
     std::uint64_t mQueried = 0;
   } sReconQueryCache;
 
-  /// The units ReconTick's main loop queries, by its own filters.
+  /**
+   * The units ReconTick's main loop queries, by its own filters.
+   */
   [[nodiscard]] bool IsReconTickQueryUnit(
     const CAiReconDBImpl& db,
     const Unit* const unit
@@ -2452,8 +2763,10 @@ namespace
       db.mVisibleToReconCategory.ContainsBit(unit->BluePrint->mBlueprintOrdinal);
   }
 
-  /// ReconTick's query of `unit`, the `index`th unit its main loop queries: the cached result when
-  /// the cache serves this DB, lists that unit there and its chunk is done; else computed here.
+  /**
+   * ReconTick's query of `unit`, the `index`th unit its main loop queries: the cached result when
+   * the cache serves this DB, lists that unit there and its chunk is done; else computed here.
+   */
   [[nodiscard]] EReconFlags ReconTickQuery(
     const CAiReconDBImpl* const db,
     Unit* const unit,
@@ -2474,8 +2787,10 @@ namespace
     return ReconCanDetectEntity(db, unit, unit->GetCurrentPosition(), RECON_AnySense);
   }
 
-  /// After ReconTick's main loop nothing takes a cached query, and what follows (blip creation,
-  /// the grid advance) writes what fills read: stop the fills and wait for those in progress.
+  /**
+   * After ReconTick's main loop nothing takes a cached query, and what follows (blip creation,
+   * the grid advance) writes what fills read: stop the fills and wait for those in progress.
+   */
   void EndReconTickQueries(
     const CAiReconDBImpl* const db
   )

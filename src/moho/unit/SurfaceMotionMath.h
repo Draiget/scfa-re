@@ -70,7 +70,9 @@ namespace moho::surface_motion
     return !(kHeadingAlignedDot > alignment);
   }
 
-  /// Turns `transform` toward `destination` by at most one tick's turn; false when it already faces there.
+  /**
+   * Turns `transform` toward `destination` by at most one tick's turn; false when it already faces there.
+   */
   [[nodiscard]] inline bool TurnTowardDestination(
     const RUnitBlueprintPhysics& physics,
     const float turnMult,
@@ -93,7 +95,9 @@ namespace moho::surface_motion
     return true;
   }
 
-  /// `targetPosition` seen from `current`, turned by the blueprint's attack angle to the side the unit already faces.
+  /**
+   * `targetPosition` seen from `current`, turned by the blueprint's attack angle to the side the unit already faces.
+   */
   [[nodiscard]] inline moho::math::Vector3f AtAttackAngle(
     const VTransform& current,
     const moho::math::Vector3f& targetPosition,
@@ -126,8 +130,10 @@ namespace moho::surface_motion
     };
   }
 
-  /// Where a unit with a body-slaved weapon wants to look: at the target while it is out of the weapon's arc (with
-  /// hysteresis in `turning`) or `alwaysFace`, else straight ahead.
+  /**
+   * Where a unit with a body-slaved weapon wants to look: at the target while it is out of the weapon's arc (with
+   * hysteresis in `turning`) or `alwaysFace`, else straight ahead.
+   */
   [[nodiscard]] inline moho::math::Vector3f SlavedWeaponHeading(
     const VTransform& current,
     const moho::math::Vector3f& targetPosition,
@@ -165,7 +171,9 @@ namespace moho::surface_motion
     };
   }
 
-  /// CalcMoveCommon's own sum order for the at-rest test.
+  /**
+   * CalcMoveCommon's own sum order for the at-rest test.
+   */
   [[nodiscard]] inline float SpeedSqYZX(
     const moho::math::Vector3f& velocity
   ) noexcept
@@ -173,7 +181,9 @@ namespace moho::surface_motion
     return ((velocity.y * velocity.y) + (velocity.z * velocity.z)) + (velocity.x * velocity.x);
   }
 
-  /// One tick of braking for a unit without a waypoint.
+  /**
+   * One tick of braking for a unit without a waypoint.
+   */
   [[nodiscard]] inline moho::math::Vector3f BrakedVelocity(
     moho::math::Vector3f currentVelocity,
     const RUnitBlueprintPhysics& physics,
@@ -203,7 +213,9 @@ namespace moho::surface_motion
     };
   }
 
-  /// Velocity and acceleration of a step from `lastPosition` to `position`.
+  /**
+   * Velocity and acceleration of a step from `lastPosition` to `position`.
+   */
   inline void StepVelocity(
     const moho::math::Vector3f& position,
     const moho::math::Vector3f& lastPosition,
@@ -224,7 +236,9 @@ namespace moho::surface_motion
     velocity = delta;
   }
 
-  /// The push back a unit gives itself when its step ends where it doesn't fit.
+  /**
+   * The push back a unit gives itself when its step ends where it doesn't fit.
+   */
   [[nodiscard]] inline moho::math::Vector3f BlockedStepImpulse(
     const moho::math::Vector3f& originalPosition,
     const moho::math::Vector3f& blockedPosition,
@@ -240,7 +254,9 @@ namespace moho::surface_motion
     return impulse;
   }
 
-  /// An impulse on a unit that isn't airborne: half the old velocity stays.
+  /**
+   * An impulse on a unit that isn't airborne: half the old velocity stays.
+   */
   inline void BlendImpulse(
     moho::math::Vector3f& velocity,
     moho::math::Vector3f& acceleration,
@@ -256,7 +272,9 @@ namespace moho::surface_motion
     acceleration.z = impulse.z + (acceleration.z * 0.5f);
   }
 
-  /// A pushed ground unit moves at no more than a fifth of its top speed.
+  /**
+   * A pushed ground unit moves at no more than a fifth of its top speed.
+   */
   inline void LimitPushedSpeed(
     moho::math::Vector3f& velocity,
     moho::math::Vector3f& acceleration,
@@ -273,7 +291,9 @@ namespace moho::surface_motion
     }
   }
 
-  /// The part of a collision push that comes from how fast the owner drives into the contact.
+  /**
+   * The part of a collision push that comes from how fast the owner drives into the contact.
+   */
   [[nodiscard]] inline float ApproachSpeed(
     const moho::math::Vector3f& ownerVelocity,
     const float maxSpeed
@@ -287,7 +307,9 @@ namespace moho::surface_motion
     return (maxSpeedShare > ownerSpeed) ? ownerSpeed : maxSpeedShare;
   }
 
-  /// `max(halfMaxFootprint, penetration) + approachSpeed`, with `halfMaxFootprint = 0.5 * max(sizeX, sizeZ)`.
+  /**
+   * `max(halfMaxFootprint, penetration) + approachSpeed`, with `halfMaxFootprint = 0.5 * max(sizeX, sizeZ)`.
+   */
   [[nodiscard]] inline float PushMagnitude(
     const RUnitBlueprint& ownerBlueprint,
     const float penetrationDepth,
@@ -335,7 +357,9 @@ namespace moho::surface_motion
     };
   }
 
-  /// Whether a unit's motion type may stay on `layer`; a unit on a wrong layer loses health.
+  /**
+   * Whether a unit's motion type may stay on `layer`; a unit on a wrong layer loses health.
+   */
   [[nodiscard]] inline bool IsLayerValidFor(
     const ELayer layer,
     const ERuleBPUnitMovementType motionType
@@ -357,7 +381,9 @@ namespace moho::surface_motion
     }
   }
 
-  /// The horizontal motion event a unit's step ends with.
+  /**
+   * The horizontal motion event a unit's step ends with.
+   */
   [[nodiscard]] inline EUnitMotionHorzEvent HorzEventAfterStep(
     const EUnitMotionHorzEvent previousEvent,
     const moho::math::Vector3f& velocity,
@@ -389,7 +415,9 @@ namespace moho::surface_motion
     return kCruising;
   }
 
-  /// Height of a raised platform's deck over the ground at `samplePoint`, zero off its decks.
+  /**
+   * Height of a raised platform's deck over the ground at `samplePoint`, zero off its decks.
+   */
   [[nodiscard]] inline float RaisedPlatformHeight(
     const RUnitBlueprintPhysics& physics,
     const moho::math::Vector3f& unitPosition,
@@ -421,7 +449,9 @@ namespace moho::surface_motion
     return 0.0f;
   }
 
-  /// A platform's distance as the raised-platform search compares it.
+  /**
+   * A platform's distance as the raised-platform search compares it.
+   */
   [[nodiscard]] inline float PlatformDistanceSq(
     const moho::math::Vector3f& ownerPosition,
     const moho::math::Vector3f& platformPosition
@@ -433,8 +463,10 @@ namespace moho::surface_motion
     return ((deltaX * deltaX) + (deltaZ * deltaZ)) + (deltaY * deltaY);
   }
 
-  /// Puts `snapped` on the ground under its four corners and gives the ground's normal. `sample(point)` is the surface
-  /// at a corner, `center()` the bare terrain under the middle.
+  /**
+   * Puts `snapped` on the ground under its four corners and gives the ground's normal. `sample(point)` is the surface
+   * at a corner, `center()` the bare terrain under the middle.
+   */
   template <class Sample, class Center>
   inline void FitToGround(
     const RUnitBlueprint& blueprint,
@@ -492,7 +524,112 @@ namespace moho::surface_motion
     }
   }
 
-  /// The integer priority a formation slot's weight gives its unit.
+  /**
+   * A hovering unit draws a new point to wobble around in every tick that is a multiple of this.
+   */
+  inline constexpr std::uint32_t kHoverWobbleReRollPeriodTicks = 5u;
+
+  /**
+   * How a hovering hull sways on the normal of the surface under it.
+   */
+  struct SHoverSway
+  {
+    moho::math::Vector3f mTilt; // it leans into its acceleration
+    moho::math::Vector3f mWobbleOffset;
+    moho::math::Vector3f mWobbleVelocity;
+  };
+
+  /**
+   * Leans into the acceleration: 80 % of the last lean is kept, and the acceleration is read ten ticks ahead. The y of
+   * the lean is driven to zero, so the hull pitches and rolls but never bobs.
+   */
+  inline void LeanIntoAcceleration(
+    const RUnitBlueprintPhysics& physics,
+    const moho::math::Vector3f& acceleration,
+    moho::math::Vector3f& tilt
+  ) noexcept
+  {
+    constexpr float kRetain = 0.80000001f;
+    constexpr float kBlend = 0.2f;
+    constexpr float kLeadTicks = 10.0f;
+    const float bankPerAcceleration = physics.BankingSlope / physics.MaxAcceleration;
+    const moho::math::Vector3f bankTarget{
+      acceleration.x * kLeadTicks * bankPerAcceleration,
+      bankPerAcceleration * 0.0f,
+      acceleration.z * kLeadTicks * bankPerAcceleration
+    };
+    tilt.x = (tilt.x * kRetain) + (bankTarget.x * kBlend);
+    tilt.y = (tilt.y * kRetain) + (bankTarget.y * kBlend);
+    tilt.z = (tilt.z * kRetain) + (bankTarget.z * kBlend);
+  }
+
+  /**
+   * One tick of the wobble toward `target`: acceleration and speed are limited, and a little is damped away.
+   */
+  inline void WobbleToward(
+    const RUnitBlueprintPhysics& physics,
+    const moho::math::Vector3f& target,
+    moho::math::Vector3f& offset,
+    moho::math::Vector3f& velocity
+  ) noexcept
+  {
+    constexpr float kAccelFraction = 0.1f;
+    constexpr float kRetain = 0.98000002f;
+    moho::math::Vector3f acceleration{target.x - offset.x, target.y - offset.y, target.z - offset.z};
+    (void)VecLimitLengthTo(&acceleration, physics.WobbleSpeed * kAccelFraction);
+
+    velocity.x += acceleration.x;
+    velocity.y += acceleration.y;
+    velocity.z += acceleration.z;
+    (void)VecLimitLengthTo(&velocity, physics.WobbleSpeed);
+
+    offset.x = (offset.x * kRetain) + velocity.x;
+    offset.y = (offset.y * kRetain) + velocity.y;
+    offset.z = (offset.z * kRetain) + velocity.z;
+  }
+
+  /**
+   * `normal` with the sway on it. The tilt is added first: summing the two offsets first rounds differently.
+   */
+  [[nodiscard]] inline moho::math::Vector3f SwayingNormal(
+    const moho::math::Vector3f& normal,
+    const moho::math::Vector3f& tilt,
+    const moho::math::Vector3f& wobble
+  ) noexcept
+  {
+    return {(tilt.x + normal.x) + wobble.x, (tilt.y + normal.y) + wobble.y, (tilt.z + normal.z) + wobble.z};
+  }
+
+  /**
+   * Turns a hovering unit on a waypoint: always, also by a fraction of a degree, unlike `TurnTowardDestination`.
+   */
+  inline void TurnOnWaypoint(
+    const RUnitBlueprintPhysics& physics,
+    const float turnMult,
+    VTransform& transform,
+    const CPathPoint& waypoint,
+    const moho::math::Vector3f& desiredTarget
+  ) noexcept
+  {
+    moho::math::Vector3f target = desiredTarget;
+    if (IsBinaryZero(target)) {
+      target = moho::math::Vector3f{
+        waypoint.mPosition.x + waypoint.mDirection.x,
+        waypoint.mPosition.y + waypoint.mDirection.y,
+        waypoint.mPosition.z + waypoint.mDirection.z,
+      };
+    }
+    const SteeringParams params = BuildSteeringParamsFromTransform(physics, turnMult, transform, target);
+    moho::math::Vector2f direction{};
+    (void)RotateDirectionTowardTargetLimited(
+      &direction, params.mTurnFacingRate, params.mForwardXZ.x, params.mForwardXZ.y, params.mDeltaX, params.mDeltaZ
+    );
+    (void)BuildHeadingQuaternionFromDirection2D(&direction, &transform.orient_);
+  }
+
+  /**
+   * The integer priority a formation slot's weight gives its unit.
+   */
   [[nodiscard]] inline std::int32_t FormationPriority(
     const float weight
   ) noexcept
@@ -504,7 +641,9 @@ namespace moho::surface_motion
     return priority > 1 ? priority : 1;
   }
 
-  /// How much faster or slower than its group a unit drives, by how far it is behind or ahead.
+  /**
+   * How much faster or slower than its group a unit drives, by how far it is behind or ahead.
+   */
   [[nodiscard]] inline float FormationSpeedScale(
     const bool canFly,
     const float distToTarget,
@@ -522,7 +661,9 @@ namespace moho::surface_motion
     return (delta * 0.1f) + 1.0f;
   }
 
-  /// A unit's top speed once its formation has had its say (`formationSpeed` <= 0: none).
+  /**
+   * A unit's top speed once its formation has had its say (`formationSpeed` <= 0: none).
+   */
   [[nodiscard]] inline float LimitedTopSpeed(
     float topSpeed,
     const float formationSpeed,

@@ -52,7 +52,9 @@ namespace scfa::gal::vulkan
       return bytes;
     }
 
-    /** Temporary files a process left when it ended mid-write, untouched for ten minutes (another may be writing). */
+    /**
+     * Temporary files a process left when it ended mid-write, untouched for ten minutes (another may be writing).
+     */
     void RemoveStaleTemporaries(
       const std::string& path
     )

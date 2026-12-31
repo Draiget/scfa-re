@@ -20,11 +20,15 @@ namespace
   using moho::griff::attack::PlanOf;
   using moho::griff::attack::Target;
 
-  // Straight on from the group at 0, a waypoint every 10, to 100.
+  /**
+   * Straight on from the group at 0, a waypoint every 10, to 100.
+   */
   const std::vector<Place>
     kLine{{0, 0}, {10, 0}, {20, 0}, {30, 0}, {40, 0}, {50, 0}, {60, 0}, {70, 0}, {80, 0}, {90, 0}, {100, 0}};
 
-  // Units that fire 18 far, a building the line meets within 3 of its middle.
+  /**
+   * Units that fire 18 far, a building the line meets within 3 of its middle.
+   */
   [[nodiscard]] Target At(
     const int id,
     const float x,

@@ -95,7 +95,9 @@ namespace moho
       return outTexture;
     }
 
-    /** Loads one texture resource straight from the factory, bypassing the resource manager. Only `Func7` does this. */
+    /**
+     * Loads one texture resource straight from the factory, bypassing the resource manager. Only `Func7` does this.
+     */
     CD3DDeviceResources::TextureResourceHandle& LoadD3DTextureResourceFromFactory(
       CD3DDeviceResources::TextureResourceHandle& outTexture,
       const char* const path,
@@ -672,8 +674,10 @@ namespace moho
     mEffects.push_back(replacementEffect);
   }
 
-  // It goes through ReloadEffectFile. Fine at a map load; it is not for a per-frame path (a terrain rebuild, a map with
-  // water bodies after one without, or toggling ren_TerrainWaterLevels, pays it once).
+  /**
+   * It goes through ReloadEffectFile. Fine at a map load; it is not for a per-frame path (a terrain rebuild, a map with
+   * water bodies after one without, or toggling ren_TerrainWaterLevels, pays it once).
+   */
   bool CD3DDeviceResources::ReloadEffectNamed(
     const char* const effectName
   )

@@ -12,12 +12,18 @@ namespace scfa::steam
 {
   namespace
   {
-    /** Marks a message whose header and body are protocol buffers. */
+    /**
+     * Marks a message whose header and body are protocol buffers.
+     */
     constexpr std::uint32_t kProtoMark = 0x80000000U;
     constexpr std::uint32_t kMultiKind = 1;
-    /** The largest bundle unpacked; an app's information, the largest answer asked for, is far below. */
+    /**
+     * The largest bundle unpacked; an app's information, the largest answer asked for, is far below.
+     */
     constexpr std::size_t kMostBundle = 64U << 20;
-    /** A header's "no job". */
+    /**
+     * A header's "no job".
+     */
     constexpr std::uint64_t kNoJob = ~0ULL;
 
     void PutU32(
@@ -41,7 +47,9 @@ namespace scfa::steam
       return value;
     }
 
-    /** `bundled`: inside a bundle already, where another one has no place. */
+    /**
+     * `bundled`: inside a bundle already, where another one has no place.
+     */
     bool Decode(
       std::string_view message,
       std::vector<Packet>& out,
@@ -136,7 +144,9 @@ namespace scfa::steam
       return true;
     }
 
-    /** KeyValues text: quoted words, and blocks in braces. */
+    /**
+     * KeyValues text: quoted words, and blocks in braces.
+     */
     class KeyValuesText
     {
     public:
@@ -146,7 +156,9 @@ namespace scfa::steam
         : mRest(text)
       {}
 
-      /** The entries up to the closing brace, or up to the text's end at the top (`depth` 0). */
+      /**
+       * The entries up to the closing brace, or up to the text's end at the top (`depth` 0).
+       */
       [[nodiscard]] bool Block(
         KeyValues& into,
         const int depth

@@ -25,18 +25,26 @@
 
 namespace scfa::remote::client
 {
-  /** The frames held against the server's own checks: when to ask for them whole, and what became of it. */
+  /**
+   * The frames held against the server's own checks: when to ask for them whole, and what became of it.
+   */
   class CHeldViewCheck
   {
   public:
     enum class EVerdict : std::uint8_t
     {
       Matches,
-      /** The frames differ: the server should send them whole. */
+      /**
+       * The frames differ: the server should send them whole.
+       */
       AskWhole,
-      /** They still differ; asked already. */
+      /**
+       * They still differ; asked already.
+       */
       Differs,
-      /** They are right again after a mismatch. */
+      /**
+       * They are right again after a mismatch.
+       */
       MatchesAgain,
     };
 
@@ -67,7 +75,9 @@ namespace scfa::remote::client
       return EVerdict::AskWhole;
     }
 
-    /** A view whose frames came whole is held from here on. */
+    /**
+     * A view whose frames came whole is held from here on.
+     */
     void TookWhole() noexcept
     {
       mWholeSince = true;
@@ -99,22 +109,30 @@ namespace scfa::remote::client
     std::uint64_t mMismatches = 0;
   };
 
-  /** What this player holds after each checked beat against what a second host says a player of this army holds. */
+  /**
+   * What this player holds after each checked beat against what a second host says a player of this army holds.
+   */
   class CHostComparison
   {
   public:
     enum class EResult : std::uint8_t
     {
-      /** The other side of this beat hasn't come. */
+      /**
+       * The other side of this beat hasn't come.
+       */
       NotYet,
       Agree,
       Differ,
     };
 
-    /** Beats kept of each side while the other's haven't come: 51 s of checks at the least (`ChecksBeat`). */
+    /**
+     * Beats kept of each side while the other's haven't come: 51 s of checks at the least (`ChecksBeat`).
+     */
     static constexpr std::size_t kMostBeats = 256;
 
-    /** What this player holds after `beat`'s view. */
+    /**
+     * What this player holds after `beat`'s view.
+     */
     [[nodiscard]] EResult TakeOwn(
       const std::uint64_t beat,
       const SFrameHashes& held
@@ -122,7 +140,9 @@ namespace scfa::remote::client
     {
       return Pair(beat, held, mOwn, mOther);
     }
-    /** What the other host says is held after `beat`'s view. */
+    /**
+     * What the other host says is held after `beat`'s view.
+     */
     [[nodiscard]] EResult TakeOther(
       const std::uint64_t beat,
       const SFrameHashes& held
@@ -131,7 +151,9 @@ namespace scfa::remote::client
       return Pair(beat, held, mOther, mOwn);
     }
 
-    /** Another pair of hosts from now on: nothing kept or counted of the last one stays. */
+    /**
+     * Another pair of hosts from now on: nothing kept or counted of the last one stays.
+     */
     void Reset() noexcept
     {
       mOwn.clear();
@@ -148,7 +170,9 @@ namespace scfa::remote::client
     {
       return mDiffering;
     }
-    /** Beats waiting for their other side, the longer of the two. */
+    /**
+     * Beats waiting for their other side, the longer of the two.
+     */
     [[nodiscard]] std::size_t Waiting() const noexcept
     {
       return mOwn.size() > mOther.size() ? mOwn.size() : mOther.size();
@@ -186,11 +210,15 @@ namespace scfa::remote::client
     std::uint64_t mDiffering = 0;
   };
 
-  /** The beats this player holds its host's messages of, for a host that goes on from there (`ResumeViews`). */
+  /**
+   * The beats this player holds its host's messages of, for a host that goes on from there (`ResumeViews`).
+   */
   class CHeldBeats
   {
   public:
-    /** A message from the host for the game's session, in arrival order. */
+    /**
+     * A message from the host for the game's session, in arrival order.
+     */
     void Took(
       const std::span<const std::uint8_t> message
     )
@@ -236,7 +264,9 @@ namespace scfa::remote::client
     {
       return mHaveView && mTables <= mView;
     }
-    /** The host started over: its tables, then a whole view, are on their way. */
+    /**
+     * The host started over: its tables, then a whole view, are on their way.
+     */
     [[nodiscard]] bool WholeViewComing() const noexcept
     {
       return !mHaveView;
@@ -254,7 +284,9 @@ namespace scfa::remote::client
       return mLua;
     }
 
-    /** The whole `ResumeViews` message. */
+    /**
+     * The whole `ResumeViews` message.
+     */
     [[nodiscard]] std::vector<std::uint8_t> EncodeResume() const
     {
       std::vector<std::uint8_t> message;
@@ -283,18 +315,26 @@ namespace scfa::remote::client
     enum class ENews : std::uint8_t
     {
       None,
-      /** Connected; the host was asked for its checks. */
+      /**
+       * Connected; the host was asked for its checks.
+       */
       Watching,
       Lost,
-      /** The host doesn't take this player: no more tries. */
+      /**
+       * The host doesn't take this player: no more tries.
+       */
       Refused,
-      /** The host sends whole views again and again instead of its checks: no more tries. */
+      /**
+       * The host sends whole views again and again instead of its checks: no more tries.
+       */
       GaveUp,
     };
 
     static constexpr std::uint64_t kRetryLostUs = 5'000'000;
     static constexpr int kMostViewSessions = 3;
-    /** Checks kept until `TakeCheck`: as many as the comparison keeps, so a long frame costs none of them. */
+    /**
+     * Checks kept until `TakeCheck`: as many as the comparison keeps, so a long frame costs none of them.
+     */
     static constexpr std::size_t kMostChecks = CHostComparison::kMostBeats;
 
     COtherHostWatch(
@@ -313,7 +353,9 @@ namespace scfa::remote::client
       return mLink.Open(local);
     }
 
-    /** Moves the link and takes what came; what changed since the last call. */
+    /**
+     * Moves the link and takes what came; what changed since the last call.
+     */
     [[nodiscard]] ENews Pump(
       const std::uint64_t nowUs
     )
@@ -372,7 +414,9 @@ namespace scfa::remote::client
       return news;
     }
 
-    /** The host's next check, in the order they came. */
+    /**
+     * The host's next check, in the order they came.
+     */
     [[nodiscard]] std::optional<SViewCheck> TakeCheck()
     {
       if (mChecks.empty()) {
@@ -383,7 +427,9 @@ namespace scfa::remote::client
       return check;
     }
 
-    /** For a caller with nothing else to do (tests): until something arrives, or that long. */
+    /**
+     * For a caller with nothing else to do (tests): until something arrives, or that long.
+     */
     void Wait(
       const int milliseconds
     ) noexcept

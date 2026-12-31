@@ -67,14 +67,11 @@ TEST(
 
 TEST(
   SnowBlocks,
-  OnlyInLargePicturesOfTheViewsSize
+  OnlyInPicturesOfTheViewsSizeWithALongMemory
 )
 {
-  EXPECT_TRUE(Wanted(1, 2160, true, 0.9f));
-  EXPECT_TRUE(Wanted(1, kFewestLines, true, 0.9f));
-  EXPECT_FALSE(Wanted(1, 1440, true, 0.9f));
-  EXPECT_TRUE(Wanted(2, 1080, true, 0.9f));
-  EXPECT_FALSE(Wanted(0, 2160, true, 0.9f));
-  EXPECT_FALSE(Wanted(1, 2160, false, 0.9f)); // ren_RenderScale: the resolve weighs the samples its own way
-  EXPECT_FALSE(Wanted(2, 2160, true, 0.0f));  // ren_TaaHistory: too short a memory shows the blocks
+  EXPECT_TRUE(Wanted(1, true, 0.9f));
+  EXPECT_FALSE(Wanted(0, true, 0.9f));
+  EXPECT_FALSE(Wanted(1, false, 0.9f)); // ren_RenderScale: the resolve weighs the samples its own way
+  EXPECT_FALSE(Wanted(1, true, 0.0f));  // ren_TaaHistory: too short a memory shows the blocks
 }

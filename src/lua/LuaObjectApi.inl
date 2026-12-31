@@ -811,7 +811,9 @@ int lua_toboolean(
   return (object != nullptr && object->tt != LUA_TNIL && (object->tt != LUA_TBOOLEAN || object->value.b != 0)) ? 1 : 0;
 }
 
-/** Added in our engine implementation: the function a C function value calls. */
+/**
+ * Added in our engine implementation: the function a C function value calls.
+ */
 lua_CFunction lua_tocfunction(
   lua_State* const state,
   const int idx

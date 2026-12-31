@@ -28,10 +28,14 @@ namespace moho
     std::uint32_t mMxcsr;          // SSE control bits only, the sticky exception flags dropped (0 on ARM64)
     std::uint64_t mFpcr;           // ARM64's FPCR: rounding, flush-to-zero, default NaN, traps (0 elsewhere)
 
-    /// Reads the calling thread's control registers (platform/FpControl.h).
+    /**
+     * Reads the calling thread's control registers (platform/FpControl.h).
+     */
     [[nodiscard]] static SFpuControlState Capture() noexcept;
 
-    /// Loads this state into the calling thread's floating-point control registers.
+    /**
+     * Loads this state into the calling thread's floating-point control registers.
+     */
     void Apply() const noexcept;
 
     [[nodiscard]] friend bool operator==(const SFpuControlState&, const SFpuControlState&) noexcept = default;
@@ -94,8 +98,10 @@ namespace moho
    * `gLuaGcDefaultWorkers`, at most the process's CPUs less two.
    */
   extern int lua_GcWorkers;
-  /// Added in our engine implementation: `lua_GcWorkers` when unset. 0 unless the exe sets it: the game and editor ask
-  /// for 8.
+  /**
+   * Added in our engine implementation: `lua_GcWorkers` when unset. 0 unless the exe sets it: the game and editor ask
+   * for 8.
+   */
   extern int gLuaGcDefaultWorkers;
 
   /**
@@ -123,12 +129,16 @@ namespace moho
    */
   extern int sim_WorkerStartLimit;
 
-  /// Added in our engine implementation: throws what a refused thread throws when `sim_WorkerStartLimit` allows no
-  /// more than the `started` a pool has. A thread that only helps, outside the pools, asks with 0.
+  /**
+   * Added in our engine implementation: throws what a refused thread throws when `sim_WorkerStartLimit` allows no
+   * more than the `started` a pool has. A thread that only helps, outside the pools, asks with 0.
+   */
   void CheckWorkerStartLimit(std::size_t started);
 
-  /// Added in our engine implementation: the threads that `CSimWorkerPool::StartNeededThread` starts, by the number
-  /// `sim_RefuseNeededThread` has for each.
+  /**
+   * Added in our engine implementation: the threads that `CSimWorkerPool::StartNeededThread` starts, by the number
+   * `sim_RefuseNeededThread` has for each.
+   */
   enum class ENeededThread : int
   {
     Sim = 1,         // makes the sim and runs its beats
@@ -146,7 +156,9 @@ namespace moho
    */
   extern int sim_RefuseNeededThread;
 
-  /// Added in our engine implementation: throws what a refused thread throws when `sim_RefuseNeededThread` names it.
+  /**
+   * Added in our engine implementation: throws what a refused thread throws when `sim_RefuseNeededThread` names it.
+   */
   void CheckNeededThread(ENeededThread thread);
 
   /**
@@ -174,16 +186,20 @@ namespace moho
      */
     [[nodiscard]] static bool ParallelEnabled();
 
-    /// Added in our engine implementation (`lua_GcWorkers`): the pool the sim's Lua collections run on when
-    /// `lua_GcWorkers` asks for more threads than `sim_Workers`; idle on every other beat.
+    /**
+     * Added in our engine implementation (`lua_GcWorkers`): the pool the sim's Lua collections run on when
+     * `lua_GcWorkers` asks for more threads than `sim_Workers`; idle on every other beat.
+     */
     [[nodiscard]] static CSimWorkerPool& GetCollector();
 
     CSimWorkerPool(const CSimWorkerPool&) = delete;
     CSimWorkerPool& operator=(const CSimWorkerPool&) = delete;
     ~CSimWorkerPool();
 
-    /// Worker threads this pool will use (0 = every job runs serially on the calling thread). Once it started them,
-    /// those the system really gave it.
+    /**
+     * Worker threads this pool will use (0 = every job runs serially on the calling thread). Once it started them,
+     * those the system really gave it.
+     */
     [[nodiscard]] unsigned int WorkerCount() const noexcept;
 
     /**
@@ -193,8 +209,10 @@ namespace moho
      */
     static bool GiveUpThreads();
 
-    /// Added in our engine implementation: calls `start`, which starts a thread the game can't do without. When the
-    /// system refuses it, the pools' threads end and it is called once more; its second error is the caller's.
+    /**
+     * Added in our engine implementation: calls `start`, which starts a thread the game can't do without. When the
+     * system refuses it, the pools' threads end and it is called once more; its second error is the caller's.
+     */
     template <class TStart>
     static void StartNeededThread(
       const ENeededThread thread,
@@ -214,15 +232,21 @@ namespace moho
       start();
     }
 
-    /// Added in our engine implementation: the thread count the next dispatch takes: what its console variable asks
-    /// for now, or fewer when the system refused some of just that many.
+    /**
+     * Added in our engine implementation: the thread count the next dispatch takes: what its console variable asks
+     * for now, or fewer when the system refused some of just that many.
+     */
     [[nodiscard]] unsigned int WantedWorkerCount() const;
 
-    /// Added in our engine implementation: what its console variable asks for now, whatever the system gave.
+    /**
+     * Added in our engine implementation: what its console variable asks for now, whatever the system gave.
+     */
     [[nodiscard]] unsigned int AskedWorkerCount() const;
 
-    /// Added in our engine implementation: true once the pool asked the system for that many threads, so that
-    /// `WorkerCount` is what it got; also when it asks for none.
+    /**
+     * Added in our engine implementation: true once the pool asked the system for that many threads, so that
+     * `WorkerCount` is what it got; also when it asks for none.
+     */
     [[nodiscard]] bool CountIsKnown() const;
 
     /**
@@ -245,10 +269,14 @@ namespace moho
      */
     bool StartHelpers(RangeFunction fn, void* context, std::uint32_t tag);
 
-    /// Ends the dispatch `StartAsync` or `StartHelpers` began (nothing when none is pending); rethrows a chunk's error.
+    /**
+     * Ends the dispatch `StartAsync` or `StartHelpers` began (nothing when none is pending); rethrows a chunk's error.
+     */
     void FinishAsync();
 
-    /// `Run` over a callable taking `(std::size_t begin, std::size_t end)`.
+    /**
+     * `Run` over a callable taking `(std::size_t begin, std::size_t end)`.
+     */
     template <class Body>
     void ParallelFor(
       const std::size_t count,

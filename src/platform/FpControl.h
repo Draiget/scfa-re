@@ -30,9 +30,13 @@
 namespace platform
 {
 #if SCFA_ARCH_X86 || SCFA_ARCH_X64
-  /// MXCSR's control bits (rounding, FTZ, DAZ, exception masks); the low six are sticky flags.
+  /**
+   * MXCSR's control bits (rounding, FTZ, DAZ, exception masks); the low six are sticky flags.
+   */
   inline constexpr std::uint32_t kMxcsrControlMask = 0xFFC0u;
-  /// The Windows x64 game threads' MXCSR.
+  /**
+   * The Windows x64 game threads' MXCSR.
+   */
   inline constexpr std::uint32_t kSimMxcsr = 0x1F80u;
 
   [[nodiscard]] inline std::uint32_t ReadMxcsr() noexcept
@@ -49,7 +53,9 @@ namespace platform
 #endif
 
 #if SCFA_ARCH_ARM64
-  /// The simulation's FPCR: round to nearest, no flush-to-zero, no default NaN, no traps.
+  /**
+   * The simulation's FPCR: round to nearest, no flush-to-zero, no default NaN, no traps.
+   */
   inline constexpr std::uint64_t kSimFpcr = 0;
 
   [[nodiscard]] inline std::uint64_t ReadFpcr() noexcept

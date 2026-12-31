@@ -67,7 +67,9 @@ namespace moho
       return error || found.bytes == 0 ? std::nullopt : std::optional<SFound>(std::move(found));
     }
 
-    /// The files of `folder` that `wanted` names, not older than `age`, newest first.
+    /**
+     * The files of `folder` that `wanted` names, not older than `age`, newest first.
+     */
     template <class Wanted>
     [[nodiscard]] std::vector<SFound> Newest(
       const std::filesystem::path& folder,
@@ -119,7 +121,9 @@ namespace moho
       return name.ends_with(".log") || name.ends_with(".sclog");
     }
 
-    /// `game` of `game.log`, `game.previous.log` and `game.faf-3835.sclog`.
+    /**
+     * `game` of `game.log`, `game.previous.log` and `game.faf-3835.sclog`.
+     */
     [[nodiscard]] std::string FirstName(
       const std::string& name
     )
@@ -127,7 +131,9 @@ namespace moho
       return name.substr(0, name.find('.'));
     }
 
-    /// The last `limit` bytes of a file, from the start of a line when it is cut.
+    /**
+     * The last `limit` bytes of a file, from the start of a line when it is cut.
+     */
     [[nodiscard]] std::expected<std::string, std::string> ReadEnd(
       const SBugReportFile& file
     )
@@ -164,7 +170,9 @@ namespace moho
       return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
     }
 
-    /// Whether `text` stands at `at` in letters of `step` bytes (1, or 2 for UTF-16LE), its case ignored.
+    /**
+     * Whether `text` stands at `at` in letters of `step` bytes (1, or 2 for UTF-16LE), its case ignored.
+     */
     [[nodiscard]] bool StandsAt(
       const std::string& bytes,
       const std::size_t at,
@@ -184,7 +192,9 @@ namespace moho
       return true;
     }
 
-    /// A text without the computer's user names, those with spaces in them too, and without the token.
+    /**
+     * A text without the computer's user names, those with spaces in them too, and without the token.
+     */
     void CleanText(
       std::string& text
     )
@@ -193,7 +203,9 @@ namespace moho
       TELEMETRY_Scrub(text);
     }
 
-    /// This run's log lines since the launcher came up, the newest megabyte.
+    /**
+     * This run's log lines since the launcher came up, the newest megabyte.
+     */
     class CKeptLog final : public scfa::LogTarget
     {
     public:

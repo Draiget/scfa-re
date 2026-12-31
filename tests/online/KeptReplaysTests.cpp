@@ -33,7 +33,9 @@ namespace
       std::filesystem::remove_all(mRoot, error);
     }
 
-    /** The head of a recording as the game writes it, with two players, then `tail`. */
+    /**
+     * The head of a recording as the game writes it, with two players, then `tail`.
+     */
     [[nodiscard]] static std::string Recording(
       const std::string& tail
     )

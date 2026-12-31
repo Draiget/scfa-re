@@ -209,7 +209,9 @@ namespace moho::water
     "How strongly impacts and explosions push the water, in percent of the tuned splash (default 100).",
     &ren_WaterSimImpact
   );
-  // The height of the wind's swell, 1 for ren_WaterSwell 100 at the full wave size. The ocean has its own waves.
+  /**
+   * The height of the wind's swell, 1 for ren_WaterSwell 100 at the full wave size. The ocean has its own waves.
+   */
   static float WindSwell()
   {
     return 0.01f * static_cast<float>(ren_WaterSwell) * (OceanActive() ? 1.0f : WaterWaveSize());
@@ -887,8 +889,10 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
 }
 )HLSL";
 
-    // The shader of the simulation: the shared noise of WaterShaderCommon.h, then the source above (the headless lab
-    // builds the same text).
+    /**
+     * The shader of the simulation: the shared noise of WaterShaderCommon.h, then the source above (the headless lab
+     * builds the same text).
+     */
     std::string BuildSimSource(
       const bool domains
     )
@@ -1041,8 +1045,10 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       return *state;
     }
 
-    // Whether the local player sees this place now: a circle of the vision of the session's focus army (allies
-    // included) holds it. An observer (no focus army) sees all.
+    /**
+     * Whether the local player sees this place now: a circle of the vision of the session's focus army (allies
+     * included) holds it. An observer (no focus army) sees all.
+     */
     bool PlayerSees(
       const float x,
       const float z
@@ -1072,16 +1078,20 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       return false;
     }
 
-    // The map the renderer draws: the session's map in a game, the edited map in the editor (there is no session
-    // there).
+    /**
+     * The map the renderer draws: the session's map in a game, the edited map in the editor (there is no session
+     * there).
+     */
     const STIMap* RenderMap()
     {
       IWldTerrainRes* const terrainRes = REN_GetTerrainRes();
       return terrainRes != nullptr ? terrainRes->mMap : nullptr;
     }
 
-    // The level the simulation is built for and whether there is any water to simulate: the sea; with water bodies and
-    // no sea, the first wet body.
+    /**
+     * The level the simulation is built for and whether there is any water to simulate: the sea; with water bodies and
+     * no sea, the first wet body.
+     */
     bool ActiveMapWater(
       const STIMap* const map,
       float& elevation
@@ -1107,8 +1117,10 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       return false;
     }
 
-    // The mesh feed needs the same surface hit as the wave window. Keep the last centre on a miss,
-    // but return no close detail there.
+    /**
+     * The mesh feed needs the same surface hit as the wave window. Keep the last centre on a miss,
+     * but return no close detail there.
+     */
     float CentreWaterWindow(
       State& s,
       const GeomCamera3& camera
@@ -1264,8 +1276,10 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       return true;
     }
 
-    // How far to each side of the window's centre the view's middle row sees the water, in world units; 0 past the
-    // horizon.
+    /**
+     * How far to each side of the window's centre the view's middle row sees the water, in world units; 0 past the
+     * horizon.
+     */
     float WaterAcross(
       const GeomCamera3& camera,
       const float elevation
@@ -1290,8 +1304,10 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       return std::isfinite(across) ? across : 0.0f;
     }
 
-    // The size of a texel of the result, from the one it had: doubled until the result, whose waves fade over the last
-    // 15 % of its window, covers the width in view or the map, and halved again only with room to spare.
+    /**
+     * The size of a texel of the result, from the one it had: doubled until the result, whose waves fade over the last
+     * 15 % of its window, covers the width in view or the map, and halved again only with room to spare.
+     */
     float ResultCell(
       const float held,
       const GeomCamera3& camera,
@@ -1317,8 +1333,10 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       return cell;
     }
 
-    // The step of a map with water bodies (SimSource(true)), compiled the first time one is played. False when it does
-    // not compile: the map is then simulated at its one level, as before water bodies.
+    /**
+     * The step of a map with water bodies (SimSource(true)), compiled the first time one is played. False when it does
+     * not compile: the map is then simulated at its one level, as before water bodies.
+     */
     bool EnsureDomainProgram(
       State& s,
       Device& device
@@ -1589,8 +1607,10 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
 
   namespace
   {
-    // What the simulation told the water since the last frame (SimWaterEvents.h: the sim thread only queues, this is
-    // the render thread working the events into the water's own state): a landing, a hull going down.
+    /**
+     * What the simulation told the water since the last frame (SimWaterEvents.h: the sim thread only queues, this is
+     * the render thread working the events into the water's own state): a landing, a hull going down.
+     */
     void WorkInSimEvents(
       State& s
     )
@@ -1606,7 +1626,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
       s.events.clear();
     }
 
-    // How fast the game runs, from the ticks that came over the real time since the last; 0 while it is paused.
+    /**
+     * How fast the game runs, from the ticks that came over the real time since the last; 0 while it is paused.
+     */
     float GameSpeedNow(
       State& s,
       const std::chrono::steady_clock::time_point now
@@ -1738,7 +1760,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
 
   namespace
   {
-    // What the water effect was last built with: nothing yet (the first build decides), or with or without the patch.
+    /**
+     * What the water effect was last built with: nothing yet (the first build decides), or with or without the patch.
+     */
     struct SimPatchBuild
     {
       bool built = false;
@@ -2528,8 +2552,10 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
 
   namespace
   {
-    // The part of the screen (the uv the grid vertex shader takes: 0 .. 1 over the screen with a margin of 25 % in x
-    // and 15 % in y, ScfaWaterGridPosition) that holds the rectangle of a water at its level.
+    /**
+     * The part of the screen (the uv the grid vertex shader takes: 0 .. 1 over the screen with a margin of 25 % in x
+     * and 15 % in y, ScfaWaterGridPosition) that holds the rectangle of a water at its level.
+     */
     bool GridWindowOf(
       const GeomCamera3& camera,
       const GridLevel& level,
@@ -2692,7 +2718,9 @@ float4 SimCopyPS(float4 position : SV_Position) : SV_Target
   // ------------------------------------------------------------------------------------------------ the effect patch
   namespace
   {
-    // Keep the tile lookup and the shader array extents in sync with the CPU grid.
+    /**
+     * Keep the tile lookup and the shader array extents in sync with the CPU grid.
+     */
     static_assert(WaterlineGrid::kAcross == 24 && WaterlineGrid::kSpan == 3.75f && WaterlineGrid::kLists == 4);
     static_assert(WaterlineGrid::kCapacity * WaterlineGrid::kVectors == 765);
     constexpr const char* kDeclarations = R"HLSL(
@@ -3103,8 +3131,10 @@ float3 ScfaWaterGridPosition(float2 uv, float elevation)
 }
 
 )HLSL";
-    // What goes after the alpha line of the pixel shader, in the shipped water and in the detailed one: the mask
-    // diagnostics (ren_WaterMaskDebug, waterGridParams2.z is set by BindWaterGrid) and the owner clip of the grid.
+    /**
+     * What goes after the alpha line of the pixel shader, in the shipped water and in the detailed one: the mask
+     * diagnostics (ren_WaterMaskDebug, waterGridParams2.z is set by BindWaterGrid) and the owner clip of the grid.
+     */
     constexpr const char* kMaskTailHlsl =
       "\n    if(scfaLip.wet>0.001) {"
       "\n      float3 shade=returnPixels.rgb;"

@@ -55,8 +55,10 @@ std::unique_ptr<moho::SoundConfiguration> moho::sSoundConfiguration;
 
 namespace
 {
-  // Added in our engine implementation (dedicated-server plan WPL.4): sSoundEnabled (CSimSoundManager.h), the test
-  // Sim::Sim made on sSoundConfiguration before it creates its sound manager.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4): sSoundEnabled (CSimSoundManager.h), the test
+   * Sim::Sim made on sSoundConfiguration before it creates its sound manager.
+   */
   bool IsSoundEnabled()
   {
     const moho::SoundConfiguration* const soundConfiguration = moho::sSoundConfiguration.get();
@@ -133,7 +135,9 @@ namespace moho
 
 namespace
 {
-  // XACTENGINE_E_INSTANCELIMITFAILTOPLAY: the cue's or its category's instance limit refused the play.
+  /**
+   * XACTENGINE_E_INSTANCELIMITFAILTOPLAY: the cue's or its category's instance limit refused the play.
+   */
   constexpr int kXactErrInstanceLimitFailToPlay = static_cast<int>(0x8AC70008u);
   constexpr int kHresultPointer = static_cast<int>(0x80004003u);
   constexpr int kHresultFail = static_cast<int>(0x80004005u);
@@ -186,8 +190,10 @@ namespace
   };
 
 #if SCFA_PLATFORM_WINDOWS
-  // Added in our engine implementation (defined with its state below): keeps a
-  // copy of a sound bank's bytes as read from its file.
+  /**
+   * Added in our engine implementation (defined with its state below): keeps a
+   * copy of a sound bank's bytes as read from its file.
+   */
   void KeepSoundBankFile(const moho::AudioEngineImpl* engine, const void* loader, const char* begin, const char* end);
 #endif
 
@@ -287,7 +293,9 @@ namespace
     return category != nullptr && *category != '\0';
   }
 
-  /** Finds one category-volume slot by category id or inserts a defaulted slot (`1.0f`) and returns its volume lane. */
+  /**
+   * Finds one category-volume slot by category id or inserts a defaulted slot (`1.0f`) and returns its volume lane.
+   */
   [[nodiscard]] float* FindOrInsertCategoryVolume(
     fa::map<std::uint16_t, float>& map,
     const std::uint16_t category
@@ -865,14 +873,18 @@ namespace
     ULONGLONG mCuesPendingSince = 0;
   };
 
-  // Guards OutputRecovery(): sounds are played on the main thread, and on the sound build thread
-  // while it makes the engines (USER_StartSoundEarly).
-  // Never destroyed either: engines that `sSoundConfiguration`'s exit-time destructor deletes lock
-  // it, and that destructor runs after this file's later statics are gone.
+  /**
+   * Guards OutputRecovery(): sounds are played on the main thread, and on the sound build thread
+   * while it makes the engines (USER_StartSoundEarly).
+   * Never destroyed either: engines that `sSoundConfiguration`'s exit-time destructor deletes lock
+   * it, and that destructor runs after this file's later statics are gone.
+   */
   std::mutex& sOutputRecoveryLock = *new std::mutex();
 
-  // One entry per engine with cues or global variables. Never destroyed, so engines that
-  // `sSoundConfiguration`'s exit-time destructor deletes still find it.
+  /**
+   * One entry per engine with cues or global variables. Never destroyed, so engines that
+   * `sSoundConfiguration`'s exit-time destructor deletes still find it.
+   */
   std::map<const moho::AudioEngineImpl*, AudioOutputRecovery>& OutputRecovery()
   {
     static auto* const recovery = new std::map<const moho::AudioEngineImpl*, AudioOutputRecovery>();
@@ -893,14 +905,20 @@ namespace
     OutputRecovery()[engine].mSoundBankFiles[loader].assign(begin, end);
   }
 
-  // Held around `SND_Frame`'s DoWork calls, which loading threads make too
-  // (`SND_FrameExtraDoWorkTick`), and by the rebuild, so no DoWork reaches an engine being replaced.
+  /**
+   * Held around `SND_Frame`'s DoWork calls, which loading threads make too
+   * (`SND_FrameExtraDoWorkTick`), and by the rebuild, so no DoWork reaches an engine being replaced.
+   */
   std::mutex sAudioWorkLock;
 
-  // Set by `SND_Frame` when a DoWork result says the output is gone; read by `SND_RecoverOutput`.
+  /**
+   * Set by `SND_Frame` when a DoWork result says the output is gone; read by `SND_RecoverOutput`.
+   */
   std::atomic<bool> sOutputLost{false};
 
-  // XACT's "no audio device" (XACTENGINE_E_NOAUDIODEVICE) and WASAPI's AUDCLNT_E_DEVICE_INVALIDATED.
+  /**
+   * XACT's "no audio device" (XACTENGINE_E_NOAUDIODEVICE) and WASAPI's AUDCLNT_E_DEVICE_INVALIDATED.
+   */
   [[nodiscard]] bool IsOutputLostResult(
     const int result
   )
@@ -916,7 +934,9 @@ namespace moho
   namespace
   {
 #if SCFA_PLATFORM_WINDOWS
-    // XACT's COM class and interface ids, for CoCreateInstance; the Linux client has FAudio (#258).
+    /**
+     * XACT's COM class and interface ids, for CoCreateInstance; the Linux client has FAudio (#258).
+     */
     const IID kXactAuditionComInterfaceClsid =
       {0xcedde475u, 0x50b5u, 0x47efu, {0x91u, 0xa7u, 0x3bu, 0x49u, 0xa0u, 0xe8u, 0xe5u, 0x88u}};
     const IID kXactDebugComInterfaceClsid =
@@ -992,14 +1012,16 @@ namespace moho
    */
   const char* func_SoundErrorCodeToMsg(int errorCode);
 
-  /// What `IXACTEngine::GetFinalMixFormat` writes is a `WAVEFORMATEXTENSIBLE`,
-  /// and `<mmreg.h>` is already included above, so this is the platform's own
-  /// struct rather than a local restatement of it.
-  ///
-  /// XACT wrote the trailing GUID sixteen bytes past the end of the stack
-  /// object, and `/RTC` stopped startup on "Run-Time Check Failure #2 - Stack
-  /// around the variable 'finalMixFormat' was corrupted". The asserts below are
-  /// kept because that is the failure they catch.
+  /**
+   * What `IXACTEngine::GetFinalMixFormat` writes is a `WAVEFORMATEXTENSIBLE`,
+   * and `<mmreg.h>` is already included above, so this is the platform's own
+   * struct rather than a local restatement of it.
+   *
+   * XACT wrote the trailing GUID sixteen bytes past the end of the stack
+   * object, and `/RTC` stopped startup on "Run-Time Check Failure #2 - Stack
+   * around the variable 'finalMixFormat' was corrupted". The asserts below are
+   * kept because that is the failure they catch.
+   */
   static_assert(
     offsetof(WAVEFORMATEXTENSIBLE, dwChannelMask) == 0x14,
     "WAVEFORMATEXTENSIBLE::dwChannelMask offset must be 0x14"
@@ -1053,12 +1075,16 @@ namespace moho
     &snd_DistantSounds
   );
 
-  // X3DAudio's SPEAKER_LOW_FREQUENCY and X3DAUDIO_CALCULATE_REDIRECT_TO_LFE.
+  /**
+   * X3DAudio's SPEAKER_LOW_FREQUENCY and X3DAUDIO_CALCULATE_REDIRECT_TO_LFE.
+   */
   constexpr std::uint32_t kSpeakerLowFrequency = 0x8u;
   constexpr std::uint32_t kX3dCalculateRedirectToLfe = 0x20000u;
 
-  // Whether the output X3DAudio was last initialized for has an LFE channel (func_AudioInitialize).
-  // Every engine of the game shares the one output.
+  /**
+   * Whether the output X3DAudio was last initialized for has an LFE channel (func_AudioInitialize).
+   * Every engine of the game shares the one output.
+   */
   std::atomic<bool> sX3dOutputHasLfe{false};
 
   /**
@@ -2370,7 +2396,8 @@ namespace moho
    * Stops all playing cues in one resolved XACT category.
    */
   void AudioEngine::StopAllSounds(
-    const scfa::StrArg category
+    const scfa::StrArg category,
+    const bool immediately
   )
   {
     if (mImpl == nullptr || mImpl->mInstance == nullptr || !IsCategoryArgValid(category)) {
@@ -2383,7 +2410,7 @@ namespace moho
       return;
     }
 
-    mImpl->mInstance->Stop(categoryId, 0);
+    mImpl->mInstance->Stop(categoryId, immediately ? 1 : 0);
   }
 
   /**
@@ -2431,6 +2458,21 @@ namespace moho
     }
 
     return *FindOrInsertCategoryVolume(mImpl->mCategoryVolumes, categoryId);
+  }
+
+  void AudioEngine::ScaleVolume(
+    const scfa::StrArg category,
+    const float scale
+  )
+  {
+    if (mImpl == nullptr || mImpl->mInstance == nullptr || !IsCategoryArgValid(category)) {
+      return;
+    }
+
+    const std::uint16_t categoryId = mImpl->mInstance->GetCategory(category);
+    if (categoryId != kInvalidCategoryId) {
+      (void)mImpl->mInstance->SetVolume(categoryId, GetVolume(category) * scale);
+    }
   }
 
   /**
@@ -2630,12 +2672,18 @@ namespace moho
 #if SCFA_PLATFORM_WINDOWS
   namespace
   {
-    // A rebuild waits this long after the last change Windows reported: one change of the default
-    // arrives as several notifications (one per role), an unplugged device as two.
+    /**
+     * A rebuild waits this long after the last change Windows reported: one change of the default
+     * arrives as several notifications (one per role), an unplugged device as two.
+     */
     constexpr ULONGLONG kOutputSettleMs = 300u;
-    // A rebuild that failed (no output left, or the new one refused) is tried again this often.
+    /**
+     * A rebuild that failed (no output left, or the new one refused) is tried again this often.
+     */
     constexpr ULONGLONG kOutputRetryMs = 2000u;
-    // Cues whose streaming wave bank is still being prepared are tried this long, then given up.
+    /**
+     * Cues whose streaming wave bank is still being prepared are tried this long, then given up.
+     */
     constexpr ULONGLONG kCueRestoreMs = 10000u;
 
     AudioOutputWatch* sOutputWatch = nullptr;
@@ -2645,8 +2693,10 @@ namespace moho
     bool sRebuildAll = false; // false: a retry, only for engines a failed rebuild left without one
     ULONGLONG sRebuildAt = 0u;
 
-    // Makes the XACT instance on a thread in the multithreaded apartment, as the startup does
-    // (USER_StartSoundEarly); the main thread's apartment is single-threaded (WinApp.cpp).
+    /**
+     * Makes the XACT instance on a thread in the multithreaded apartment, as the startup does
+     * (USER_StartSoundEarly); the main thread's apartment is single-threaded (WinApp.cpp).
+     */
     void CreateXactInstance(
       AudioEngineImpl& impl
     )

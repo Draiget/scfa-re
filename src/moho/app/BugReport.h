@@ -16,7 +16,9 @@
 
 namespace moho
 {
-  /// A file on disk that goes into a bug report.
+  /**
+   * A file on disk that goes into a bug report.
+   */
   struct SBugReportFile
   {
     std::string name; ///< inside the zip, "crash/scfa_crash_....txt"
@@ -25,7 +27,9 @@ namespace moho
     bool text = true;         ///< a text's end is kept when it is over the limit; a dump goes whole
   };
 
-  /// What a bug report says besides its files.
+  /**
+   * What a bug report says besides its files.
+   */
   struct SBugReportWords
   {
     std::string what;     ///< the player's description
@@ -34,7 +38,9 @@ namespace moho
     std::string renderer; ///< the graphics API, card and driver
   };
 
-  /// The crash a report would be about.
+  /**
+   * The crash a report would be about.
+   */
   struct SBugReportCrash
   {
     std::string stamp; ///< YYYYMMDD_HHMMSS, or empty when there is none
@@ -52,13 +58,19 @@ namespace moho
   [[nodiscard]] std::vector<SBugReportFile>
   BUGREPORT_Find(const std::filesystem::path& programFolder, const std::filesystem::path& logFile);
 
-  /// The newest crash of the last week whose report wasn't sent, a failed assertion (the game went on) aside.
+  /**
+   * The newest crash of the last week whose report wasn't sent, a failed assertion (the game went on) aside.
+   */
   [[nodiscard]] SBugReportCrash BUGREPORT_UnsentCrash(const std::filesystem::path& programFolder);
 
-  /// `bug_<YYYYMMDD_HHMMSS>_<8 hex>.zip`, as the receiver takes it (tools/cmd/desync-diff/serve.go).
+  /**
+   * `bug_<YYYYMMDD_HHMMSS>_<8 hex>.zip`, as the receiver takes it (tools/cmd/desync-diff/serve.go).
+   */
   [[nodiscard]] std::string BUGREPORT_FileName(std::string_view stamp, unsigned id);
 
-  /// The zip's bytes. A file that can't be read is left out and named in report.txt.
+  /**
+   * The zip's bytes. A file that can't be read is left out and named in report.txt.
+   */
   [[nodiscard]] std::expected<std::string, std::string> BUGREPORT_Pack(
     const SBugReportWords& words,
     std::string environment,
@@ -66,23 +78,35 @@ namespace moho
     const std::vector<SBugReportFile>& files
   );
 
-  /// Overwrites user folder names and `secret` in a binary file (8-bit and UTF-16 text) without moving a byte.
+  /**
+   * Overwrites user folder names and `secret` in a binary file (8-bit and UTF-16 text) without moving a byte.
+   */
   void BUGREPORT_MaskBytes(std::string& bytes, std::string_view secret);
 
-  /// Marks the crash reports among `files` as sent in `upload`, so no later start offers or sends them again.
+  /**
+   * Marks the crash reports among `files` as sent in `upload`, so no later start offers or sends them again.
+   */
   void BUGREPORT_MarkSent(const std::vector<SBugReportFile>& files, const std::string& upload);
 
-  /// From now on this run's log is kept in memory for a report, as most starts write no log file.
+  /**
+   * From now on this run's log is kept in memory for a report, as most starts write no log file.
+   */
   void BUGREPORT_KeepLog();
   [[nodiscard]] std::string BUGREPORT_KeptLog();
 
-  /// Before this run opens its log: the last run's becomes `<name>.previous.<ext>`, which a report after a crash or a
-  /// freeze still has.
+  /**
+   * Before this run opens its log: the last run's becomes `<name>.previous.<ext>`, which a report after a crash or a
+   * freeze still has.
+   */
   void BUGREPORT_KeepPreviousLog(const std::filesystem::path& logFile);
 
-  /// Where a report goes: `endpoint`, over https when it is our server's (it names people and holds a contact).
+  /**
+   * Where a report goes: `endpoint`, over https when it is our server's (it names people and holds a contact).
+   */
   [[nodiscard]] std::string BUGREPORT_Address(std::string endpoint);
 
-  /// This run's /log file, or empty.
+  /**
+   * This run's /log file, or empty.
+   */
   [[nodiscard]] std::filesystem::path BUGREPORT_LogFile();
 } // namespace moho

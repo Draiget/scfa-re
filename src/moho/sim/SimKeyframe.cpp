@@ -45,8 +45,10 @@ namespace moho
     std::unordered_map<std::uint64_t, void*> sRestoredBlocks;
     std::vector<SFormationPointer> sRestoredFormationPointers;
 
-    // An ACU upgrading when the keyframe was saved: the 'started' notify message its OnWorkBegin sent
-    // before then (lua/sim/units/ACUUnit.lua, Unit:SendNotifyMessage), in that message's fields.
+    /**
+     * An ACU upgrading when the keyframe was saved: the 'started' notify message its OnWorkBegin sent
+     * before then (lua/sim/units/ACUUnit.lua, Unit:SendNotifyMessage), in that message's fields.
+     */
     struct SRestoredEnhancement
     {
       std::string id;

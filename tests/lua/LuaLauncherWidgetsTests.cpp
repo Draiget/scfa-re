@@ -98,6 +98,7 @@ namespace
                      Rect = function(parent, color) local rect = Control() rect.parent = parent rect.color = color return rect end,
                      Panel = function() return Control() end, Title = function() return Control() end, HitArea = Noop,
                      SizeFromEdges = function() end, Brackets = function() end, WheelArea = function() end,
+                     ChosenText = function() return 'chosen' end,
                      WheelNotches = function(event) return event.WheelRotation > 0 and -1 or 1 end }
           elseif path == '/scfa/modules/lua/ui/launcher/avatars.lua' then
             -- avatarOf: login -> address; avatarFiles: address -> the picture once it is there
@@ -140,6 +141,8 @@ namespace
               function image:SetTexture(texture) self.texture = texture self.loads = self.loads + 1 end
               return image
             end }
+          elseif path == '/scfa/modules/lua/ui/launcher/look.lua' then
+            return { Metal = function() return false end, Modern = function() return false end }
           elseif path == '/lua/maui/group.lua' then
             return { Group = Control }
           elseif path == '/lua/lazyvar.lua' then
@@ -311,7 +314,9 @@ namespace
     EXPECT_TRUE(Bool("return first.item.key == 'new' and first.color == 'clear' and writes == 3"));
   }
 
-  // The rows of a ring move with their items, so each has to stand at its item's place, with the light at the mouse's.
+  /**
+   * The rows of a ring move with their items, so each has to stand at its item's place, with the light at the mouse's.
+   */
   TEST_F(
     LuaLauncherWidgets,
     ARingOfRowsShowsEachItemAtItsPlaceAndTheLightUnderTheMouse
@@ -546,7 +551,9 @@ namespace
     EXPECT_TRUE(Bool("return not handled and target == nil"));
   }
 
-  // A panel at 100,100 of 1000 by 600 on a 1920 by 1080 screen, its header the band above y 180, at least 940 by 460.
+  /**
+   * A panel at 100,100 of 1000 by 600 on a 1920 by 1080 screen, its header the band above y 180, at least 940 by 460.
+   */
   constexpr const char* kMovablePanel = R"(
     panel = Control()
     panel:Place(100, 100, 1000, 600)
@@ -563,6 +570,44 @@ namespace
       return panel.Left() .. ',' .. panel.Top() .. ',' .. panel.Width() .. ',' .. panel.Height()
     end
   )";
+
+  /**
+   * Issue #1411: the tabs under Play, one more than before, end inside their row in the longest language.
+   */
+  TEST_F(
+    LuaLauncherWidgets,
+    TheTabsOfAStripStandCloserWhereTheirRowIsShort
+  )
+  {
+    Run(R"LUA(
+      local tabs = Tabs(screen, { { 'a', 'A' }, { 'b', 'B' }, { 'c', 'C' }, { 'd', 'D' } }, Noop)
+      function tabs:IsHidden() return false end
+      for _, tab in tabs.items do
+        tab.label.Left:Set(tab.Left)
+        tab.label.Width:Set(100)
+      end
+      local function Gaps(room, first)
+        tabs.Left:Set(0)
+        tabs.Right:Set(room)
+        local ends = tabs.items[4].Right()
+        local gap = tabs.items[2].Left() - tabs.items[1].Right()
+        assert(tabs.items[4].Left() - tabs.items[3].Right() == gap)
+        return gap, ends
+      end
+      -- A page's own tabs say nothing of their room: always the same.
+      assert(Gaps(300) == 28)
+      tabs.fits = true
+      assert(Gaps(1000) == 28)
+      local gap, ends = Gaps(460)
+      assert(gap == 20 and ends == 460, gap .. ' ' .. ends)
+      assert(Gaps(300) == 10)
+      -- The number of open games beside the first takes its room too.
+      tabs.items[1].count.Width:Set(22)
+      tabs:Set('a', { a = 12 })
+      gap, ends = Gaps(490)
+      assert(gap == 20 and ends <= 490, gap .. ' ' .. ends)
+    )LUA");
+  }
 
   TEST_F(
     LuaLauncherWidgets,
@@ -727,7 +772,9 @@ namespace
     EXPECT_EQ(Str("return small.panel.Width() .. 'x' .. small.panel.Height()"), "400x300");
   }
 
-  // At one depth the older dialog's controls would lie over the newer one and take its clicks and taps.
+  /**
+   * At one depth the older dialog's controls would lie over the newer one and take its clicks and taps.
+   */
   TEST_F(
     LuaLauncherWidgets,
     ADialogOpensOverThoseOpenOnTheSameScreen
@@ -750,8 +797,10 @@ namespace
     EXPECT_EQ(Num("return options.Depth()"), 510.0);
   }
 
-  // Esc, and Back on a phone: one thing at a time, the newest first, and a dialog with more to end than its controls
-  // through its own Close. One that went with its screen counts no more.
+  /**
+   * Esc, and Back on a phone: one thing at a time, the newest first, and a dialog with more to end than its controls
+   * through its own Close. One that went with its screen counts no more.
+   */
   TEST_F(
     LuaLauncherWidgets,
     EscClosesTheNewestDialogFirstAndThenNothing
@@ -850,7 +899,9 @@ namespace
     EXPECT_GT(Num("return list.first"), Num("return after"));
   }
 
-  // An area can hold more than its rows, a heading say: the list knows the height of a row, for the drag and the fling.
+  /**
+   * An area can hold more than its rows, a heading say: the list knows the height of a row, for the drag and the fling.
+   */
   TEST_F(
     LuaLauncherWidgets,
     AFingerMovesAListByTheHeightOfItsRows
@@ -1011,8 +1062,10 @@ namespace
     EXPECT_FLOAT_EQ(Num("return afterJump"), Num("return jumpedPos"));
   }
 
-  // The lobby opened FAF's new patch notes while its room was still being built: the room took the motion over, and the
-  // list of versions, its rows still clear, stayed empty.
+  /**
+   * The lobby opened FAF's new patch notes while its room was still being built: the room took the motion over, and the
+   * list of versions, its rows still clear, stayed empty.
+   */
   TEST_F(
     LuaLauncherWidgets,
     RowsThatFadeInArriveWhenAnotherScreenTakesTheMotion
@@ -1124,7 +1177,9 @@ namespace
     EXPECT_NEAR(Num("return d60"), Num("return d120"), 2.0);
   }
 
-  // A page 800 units wide from 36, 100; its strip of pages above it ends at 236.
+  /**
+   * A page 800 units wide from 36, 100; its strip of pages above it ends at 236.
+   */
   constexpr const char* kPage = R"(
     page = Control()
     page:Place(36, 100, 800, 300)
@@ -1177,7 +1232,9 @@ namespace
     EXPECT_EQ(Str("return list.Top() .. ',' .. detail.Top()"), "142,142");
   }
 
-  // Thirty cards of 240 by 150 units, ten apart, over 1000 by 500.
+  /**
+   * Thirty cards of 240 by 150 units, ten apart, over 1000 by 500.
+   */
   TEST_F(
     LuaLauncherWidgets,
     CardsKeepTheirSizeAndFillALowWindowsAreaAndScrollToTheLastRow
@@ -2010,8 +2067,10 @@ namespace
     )");
   }
 
-  // The lobby's row of an empty seat opens its list by the first click; a slow double click's second one comes to the
-  // list's cover.
+  /**
+   * The lobby's row of an empty seat opens its list by the first click; a slow double click's second one comes to the
+   * list's cover.
+   */
   TEST_F(
     LuaLauncherWidgets,
     ADropdownPassesOnTheSecondClickOfALeftDoubleClickAndCloses
@@ -2109,7 +2168,9 @@ namespace
     )");
   }
 
-  // `source` as a quoted Lua string.
+  /**
+   * `source` as a quoted Lua string.
+   */
   std::string QuotedLua(
     const std::string& source
   )
@@ -2129,7 +2190,9 @@ namespace
     return out + "\"";
   }
 
-  // look.lua: Metal on a desktop, Modern on Android; the player's choice, then /launcherlook, decide over that.
+  /**
+   * look.lua: Metal on a desktop, Modern on Android; the player's choice, then /launcherlook, decide over that.
+   */
   TEST_F(
     LuaLauncherWidgets,
     TheLauncherLookFollowsThePlatformThenThePlayersChoiceThenTheFlag
@@ -2231,8 +2294,10 @@ namespace
     EXPECT_EQ(Num("return reopened"), 1.0);
   }
 
-  // gamemenu.lua OwnOptions: ours with the remastered look on or off; the game's own Options and Key bindings only
-  // where the game menu is the game's own too (Launcher-style menus) and with /fafmenu.
+  /**
+   * gamemenu.lua OwnOptions: ours with the remastered look on or off; the game's own Options and Key bindings only
+   * where the game menu is the game's own too (Launcher-style menus) and with /fafmenu.
+   */
   TEST_F(
     LuaLauncherWidgets,
     GameOptionsAreOursUnlessTheMenusAreTheGamesOwn
@@ -2291,7 +2356,9 @@ namespace
     EXPECT_FALSE(Bool("onScreen = false return menu.ReopenOptions()"));
   }
 
-  // The loader of FAF's player pictures, alone: every way a download can end.
+  /**
+   * The loader of FAF's player pictures, alone: every way a download can end.
+   */
   TEST_F(
     LuaLauncherWidgets,
     PlayerPicturesAreAskedForOnceRetriedAfterAFailureAndStopAskingWhenThereIsNone

@@ -342,7 +342,7 @@ const char* LuaDebugBuildOpcodeText(
   const std::span<char> outputBuffer
 )
 {
-  const Instruction instruction = proto->code[instructionIndex];
+  const Instruction instruction = lua::joined_ops::Plain(proto->code[instructionIndex]);
   const auto opcode = static_cast<unsigned int>(instruction) & kLuaOpcodeMask;
   const int sourceLine = proto->lineinfo != nullptr ? proto->lineinfo[instructionIndex] : 0;
   std::snprintf(outputBuffer.data(), outputBuffer.size(), "(%4d) %4d - ", sourceLine, instructionIndex);
@@ -609,8 +609,10 @@ int LuaDebugTrackAllocations(
   return 0;
 }
 
-// Each is the fixed header of the object, with the variable tail added
-// separately below.
+/**
+ * Each is the fixed header of the object, with the variable tail added
+ * separately below.
+ */
 constexpr std::size_t kLuaTableFixedBytes = 0x24;    // sizeof(Table)
 constexpr std::size_t kLuaCClosureFixedBytes = 0x40; // CClosure, TObject upvalues
 constexpr std::size_t kLuaLClosureFixedBytes = 0x1C; // LClosure, UpVal* upvalues
@@ -749,7 +751,9 @@ struct LuaProfileRecord
   std::int64_t invocationCount;
 };
 
-/// Where the record sits inside each of the two callable objects.
+/**
+ * Where the record sits inside each of the two callable objects.
+ */
 constexpr std::size_t kCClosureProfileOffset = 0x18;
 constexpr std::size_t kProtoProfileOffset = 0x48;
 

@@ -47,15 +47,21 @@ namespace
   unsigned gWindowDisplaysVersion = 0u; // WindowDisplaysVersion
   // The display of the window in full screen (NoteFullscreenDisplay, CoverDisplay).
   SDL_DisplayID gFullscreenDisplay = 0;
-  // The windows made here, the first being the main one.
+  /**
+   * The windows made here, the first being the main one.
+   */
   std::vector<SDL_Window*> gWindows;
-  // Events PollEvent returns before SDL's: typed text, one character each, and what the system
-  // file queued (WindowSdlPlatform.h).
+  /**
+   * Events PollEvent returns before SDL's: typed text, one character each, and what the system
+   * file queued (WindowSdlPlatform.h).
+   */
   std::deque<platform::window::Event> gQueued;
   platform::window::EventFilter gEventFilter = nullptr;
   platform::window::sdl::ToolEventHook gToolEventHook = nullptr;
   platform::window::sdl::ToolEventHook gBeforeTranslation = nullptr;
-  // Added in our engine implementation: platform::window::EventsTakenCount.
+  /**
+   * Added in our engine implementation: platform::window::EventsTakenCount.
+   */
   std::atomic<std::uint64_t> gEventsTaken{0U};
   std::atomic<int> gOwnDialogs{0}; // platform::window::OwnDialog
   platform::window::CursorRequestHandler gCursorRequestHandler = nullptr;
@@ -90,14 +96,18 @@ namespace
     return static_cast<SDL_Window*>(handle);
   }
 
-  // Where the player types on a keyboard on the screen (a phone's), starting text input shows it:
-  // there typed text waits for an edit box (SetTyping). Elsewhere every window takes it from the start.
+  /**
+   * Where the player types on a keyboard on the screen (a phone's), starting text input shows it:
+   * there typed text waits for an edit box (SetTyping). Elsewhere every window takes it from the start.
+   */
   [[nodiscard]] bool TypesOnScreenKeyboard()
   {
     return SDL_HasScreenKeyboardSupport();
   }
 
-  // The left/right virtual key GetKeyState also answers for a modifier (Windows keeps both).
+  /**
+   * The left/right virtual key GetKeyState also answers for a modifier (Windows keeps both).
+   */
   [[nodiscard]] int SidedVirtualKeyOf(
     const SDL_Keycode key
   )
@@ -120,9 +130,11 @@ namespace
     }
   }
 
-  // The modifier keys that were down as one of our windows got the keyboard, and still are. SDL lets go of all keys
-  // when a window loses it, and on Windows hears of a held modifier again only as it comes up. Without these, Ctrl held
-  // while a developer window opens and closes would count for the first key alone.
+  /**
+   * The modifier keys that were down as one of our windows got the keyboard, and still are. SDL lets go of all keys
+   * when a window loses it, and on Windows hears of a held modifier again only as it comes up. Without these, Ctrl held
+   * while a developer window opens and closes would count for the first key alone.
+   */
   SDL_Keymod gCarriedModifiers = SDL_KMOD_NONE;
 
   void FollowCarriedModifiers(
@@ -136,7 +148,9 @@ namespace
     }
   }
 
-  // The modifiers the engine is told with an event that has `mod` of SDL.
+  /**
+   * The modifiers the engine is told with an event that has `mod` of SDL.
+   */
   [[nodiscard]] std::uint32_t ModifiersOf(
     SDL_Keymod mod
   )
@@ -175,7 +189,9 @@ namespace
     return buttons;
   }
 
-  // SDL reports the mouse in window points; the engine works in pixels.
+  /**
+   * SDL reports the mouse in window points; the engine works in pixels.
+   */
   void ToPixels(
     SDL_Window* const window,
     const float x,
@@ -200,8 +216,10 @@ namespace
     }
   }
 
-  // The mouse buttons held at the event being translated: SDL's state is that of the end of its last pump, with the
-  // button events that still wait in the queue already in it.
+  /**
+   * The mouse buttons held at the event being translated: SDL's state is that of the end of its last pump, with the
+   * button events that still wait in the queue already in it.
+   */
   [[nodiscard]] SDL_MouseButtonFlags MouseButtonsNow()
   {
     std::array<SDL_Event, 32> waiting{};
@@ -217,8 +235,10 @@ namespace
     );
   }
 
-  // The key each physical key went down as. A change of the keyboard layout while it is held gives its release another
-  // letter, and the release has to end the press that was made.
+  /**
+   * The key each physical key went down as. A change of the keyboard layout while it is held gives its release another
+   * letter, and the release has to end the press that was made.
+   */
   struct HeldKey
   {
     SDL_Keycode key = SDLK_UNKNOWN;
@@ -243,8 +263,10 @@ namespace
     return key;
   }
 
-  // A window's newest size change in SDL's queue stands for the ones before it: a drag of the
-  // window's edge queues many, and each costs the renderer a new swap chain.
+  /**
+   * A window's newest size change in SDL's queue stands for the ones before it: a drag of the
+   * window's edge queues many, and each costs the renderer a new swap chain.
+   */
   [[nodiscard]] bool LaterResizeQueued(
     const SDL_WindowID windowId
   )
@@ -261,17 +283,23 @@ namespace
     return false;
   }
 
-  // The virtual keys of the mouse buttons, by the engine's button numbers (platform::window::MouseButton).
+  /**
+   * The virtual keys of the mouse buttons, by the engine's button numbers (platform::window::MouseButton).
+   */
   constexpr int kButtonKeys[] = {0, VK_LBUTTON, VK_MBUTTON, VK_RBUTTON};
 
-  // Where the system half takes SDL's own mouse from the fingers (WindowSdlPlatform.h's OnInit), the
-  // touch host (src/platform/sdl/TouchSdl.h) and its layer make them the mouse or the touch scheme
-  // Griff. While a finger moved the pointer last, GetMousePosition reports none, so the edge scroll
-  // doesn't follow where a finger lifted.
+  /**
+   * Where the system half takes SDL's own mouse from the fingers (WindowSdlPlatform.h's OnInit), the
+   * touch host (src/platform/sdl/TouchSdl.h) and its layer make them the mouse or the touch scheme
+   * Griff. While a finger moved the pointer last, GetMousePosition reports none, so the edge scroll
+   * doesn't follow where a finger lifted.
+   */
   bool gTranslateTouch = false;
   bool gFingerPointer = false;
 
-  // Where the fingers last put the pointer (QueueFingerMove), in the window's pixels.
+  /**
+   * Where the fingers last put the pointer (QueueFingerMove), in the window's pixels.
+   */
   struct FingerPointer
   {
     SDL_Window* window = nullptr;
@@ -279,15 +307,19 @@ namespace
     float y = 0.0f;
   } gFinger;
 
-  // The type of a player's quit in SDL's queue (QueueQuitRequest).
+  /**
+   * The type of a player's quit in SDL's queue (QueueQuitRequest).
+   */
   [[nodiscard]] Uint32 QuitRequestType()
   {
     static const Uint32 type = SDL_RegisterEvents(1);
     return type;
   }
 
-  // A window in full screen belongs to the display it went to or was moved to. Its place doesn't tell that once the
-  // displays have changed: one that gets larger pushes the ones beside it away, and has the place where the window is.
+  /**
+   * A window in full screen belongs to the display it went to or was moved to. Its place doesn't tell that once the
+   * displays have changed: one that gets larger pushes the ones beside it away, and has the place where the window is.
+   */
   void NoteFullscreenDisplay(
     SDL_Window* const window
   )
@@ -496,7 +528,9 @@ namespace
     }
   }
 
-  // Typed text arrives as UTF-8 strings; the engine takes one character per event.
+  /**
+   * Typed text arrives as UTF-8 strings; the engine takes one character per event.
+   */
   void QueueText(
     const SDL_TextInputEvent& text
   )
@@ -547,8 +581,10 @@ namespace
     return true;
   }
 
-  // A refused release never becomes another input action. Only the matching
-  // compatibility polls are reset, leaving a physical key on the other side down.
+  /**
+   * A refused release never becomes another input action. Only the matching
+   * compatibility polls are reset, leaving a physical key on the other side down.
+   */
   void CancelPolledModifier(
     SDL_WindowID,
     const SDL_Keycode key,
@@ -580,7 +616,9 @@ namespace
     return false;
   }
 
-  // Ordinary sessions keep the same single hook check and direct route to the tools.
+  /**
+   * Ordinary sessions keep the same single hook check and direct route to the tools.
+   */
   void SelectDispatch(
     platform::window::test::steps::InputState* const script
   )
@@ -588,7 +626,9 @@ namespace
     gBeforeTranslation = script ? DispatchScriptEvent : gToolEventHook;
   }
 
-  // The next event for the engine, before the filter sees it.
+  /**
+   * The next event for the engine, before the filter sees it.
+   */
   [[nodiscard]] bool NextEvent(
     platform::window::Event& event
   )
@@ -1055,11 +1095,15 @@ namespace platform::window
     }
   }
 
-  // What SetMinimumSize asked for, on the window itself: SDL's own smallest size can be less for a while.
+  /**
+   * What SetMinimumSize asked for, on the window itself: SDL's own smallest size can be less for a while.
+   */
   static constexpr const char* kSmallestWidthProperty = "scfa.window.smallest_width";
   static constexpr const char* kSmallestHeightProperty = "scfa.window.smallest_height";
 
-  /** Tells SDL the smallest size a player can drag to, but no larger than <width> x <height>: SDL enlarges to it. */
+  /**
+   * Tells SDL the smallest size a player can drag to, but no larger than <width> x <height>: SDL enlarges to it.
+   */
   static void LimitDragging(
     SDL_Window* const window,
     const int width,
@@ -1453,7 +1497,9 @@ namespace platform::window
 
   namespace
   {
-    // One folder pick in flight: what SDL's dialog is given and what its callback answers.
+    /**
+     * One folder pick in flight: what SDL's dialog is given and what its callback answers.
+     */
     struct FolderPick
     {
       OwnDialog open;
@@ -1485,7 +1531,9 @@ namespace platform::window
       pick.answered.notify_all();
     }
 
-    // On the main thread, as SDL's dialogs require.
+    /**
+     * On the main thread, as SDL's dialogs require.
+     */
     void SDLCALL StartFolderPick(
       void* const userdata
     )
@@ -1520,7 +1568,9 @@ namespace platform::window
       SDL_DestroyProperties(properties);
     }
 
-    // The test script's answer, once: the path, or nothing for a cancel. No value: the dialog is to ask.
+    /**
+     * The test script's answer, once: the path, or nothing for a cancel. No value: the dialog is to ask.
+     */
     std::optional<std::string> TakeTestAnswer(
       const char* const dialog
     )
@@ -1532,7 +1582,9 @@ namespace platform::window
       return answer;
     }
 
-    // One file dialog in flight: SDL reads the filter until it answers.
+    /**
+     * One file dialog in flight: SDL reads the filter until it answers.
+     */
     struct FilePick
     {
       OwnDialog open;
@@ -1846,7 +1898,9 @@ namespace platform::window
 
   namespace
   {
-    // The SDL display numbered `number` (from 1); the primary display for 0 or a number past the last.
+    /**
+     * The SDL display numbered `number` (from 1); the primary display for 0 or a number past the last.
+     */
     [[nodiscard]] SDL_DisplayID DisplayIdOf(
       const int number
     )

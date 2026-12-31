@@ -77,8 +77,10 @@ namespace moho
      */
     SSTIEntityVariableData();
 
-    /// Added in our engine implementation: asks for a payload whose plain fields are left for an
-    /// assignment to write.
+    /**
+     * Added in our engine implementation: asks for a payload whose plain fields are left for an
+     * assignment to write.
+     */
     struct SUnfilled
     {};
     explicit SSTIEntityVariableData(SUnfilled);
@@ -119,10 +121,12 @@ namespace moho
 
     [[nodiscard]] bool UsesUnderwaterReconGrid() const noexcept;
 
-    // Changed in our engine implementation: every member the short sync record reads
-    // (SSTIEntityHotData) sits in the first 152 bytes. The field x phase recording (109-mfp) showed the sync step
-    // reading a line of its own only for the scroll lanes and the attachment-id list: with those moved in front, a
-    // step's sync of an unattached entity reads fewer cache lines.
+    /**
+     * Changed in our engine implementation: every member the short sync record reads
+     * (SSTIEntityHotData) sits in the first 152 bytes. The field x phase recording (109-mfp) showed the sync step
+     * reading a line of its own only for the scroll lanes and the attachment-id list: with those moved in front, a
+     * step's sync of an unattached entity reads fewer cache lines.
+     */
     ELayer mLayerMask;
     std::uint8_t mUsingAltFootprint;
     std::uint8_t mUsingAltFootprintSecondary;
@@ -137,7 +141,9 @@ namespace moho
     std::uint8_t mIsBeingBuilt;
     std::uint8_t mIsDead;
     std::uint8_t mRequestRefreshUI;
-    /** Set by `Entity::Kill` so the client can tell a kill from an ordinary death. */
+    /**
+     * Set by `Entity::Kill` so the client can tell a kill from an ordinary death.
+     */
     std::uint8_t mDestroyedByKill;
     float mFractionComplete;
     float mCurImpactValue;
@@ -159,7 +165,9 @@ namespace moho
   };
 
 #if SCFA_ARCH_64BIT
-  // In 64-bit builds the short record's members fit in the first 152 bytes.
+  /**
+   * In 64-bit builds the short record's members fit in the first 152 bytes.
+   */
   static_assert(offsetof(SSTIEntityVariableData, mScrollBeatEnd) + sizeof(moho::math::Vector2f) <= 152);
 #endif
 

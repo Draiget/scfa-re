@@ -36,6 +36,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaClientArmiesTests.cpp
   LuaWaitingTests.cpp
   LuaGlassLevelTests.cpp
+  LuaFrameCounterTests.cpp
   LuaHotbuildSetsTests.cpp
   LuaKeyBindingsTests.cpp
   LuaKeysPageTests.cpp
@@ -58,6 +59,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaScriptEndTests.cpp
   LuaScriptWatchTests.cpp
   LuaTailDispatchTests.cpp
+  LuaJoinedOpsTests.cpp
   LuaGlobalCacheTests.cpp
   LuaLauncherUpdatesTests.cpp
   LuaLauncherWidgetsTests.cpp

@@ -16,7 +16,9 @@ namespace moho
 {
   namespace
   {
-    // Declarations, inserted ahead of `struct WORLD_OUTPUT` (the vertex shaders use them).
+    /**
+     * Declarations, inserted ahead of `struct WORLD_OUTPUT` (the vertex shaders use them).
+     */
     constexpr std::string_view kDeclarations = R"HLSL(
 // ---- FAF: large particles in a lower-resolution target (ParticleLowRes.cpp) ---------------------------------------------------
 float4 LRParams = float4(0, 100000, 0, 0); // x: 0 every quad, 1 only the small ones, 2 only the large ones; y: threshold in pixels^2 at full resolution; zw: half the viewport size
@@ -88,12 +90,14 @@ float LRViewZ(float depth)
 
 )HLSL";
 
-    // Inserted after WorldPS (the techniques that use them come before the end of the file): the pixel shaders of the
-    // soft particles. The particle's depth is its own fragment's, the scene's is the copy taken before the particle
-    // pass (LRSceneDepthTexture), so the gap is a distance along the view axis in world units whatever the projection.
-    // The fade is a smoothstep of the gap over the soft-edge distance: 0 where the quad meets the geometry, 1 once it
-    // is that far in front. ADD and ALPHABLEND blend with the source alpha, so the alpha is scaled; PREMODALPHA has the
-    // alpha in the colour already, so the whole colour is scaled.
+    /**
+     * Inserted after WorldPS (the techniques that use them come before the end of the file): the pixel shaders of the
+     * soft particles. The particle's depth is its own fragment's, the scene's is the copy taken before the particle
+     * pass (LRSceneDepthTexture), so the gap is a distance along the view axis in world units whatever the projection.
+     * The fade is a smoothstep of the gap over the soft-edge distance: 0 where the quad meets the geometry, 1 once it
+     * is that far in front. ADD and ALPHABLEND blend with the source alpha, so the alpha is scaled; PREMODALPHA has the
+     * alpha in the colour already, so the whole colour is scaled.
+     */
     constexpr std::string_view kSoftShaders = R"HLSL(
 
 // ---- FAF: soft particles (ParticleLowRes.cpp) ---------------------------------------------------------------------------------
@@ -162,7 +166,9 @@ PS_OUTPUT WorldPSFaintPremod(WORLD_OUTPUT inData)
 
 )HLSL";
 
-    // Appended at the end of the file (everything it uses is declared above).
+    /**
+     * Appended at the end of the file (everything it uses is declared above).
+     */
     constexpr std::string_view kShaders = R"HLSL(
 
 // ---- FAF: large particles in a lower-resolution target (ParticleLowRes.cpp) ---------------------------------------------------
@@ -320,8 +326,10 @@ technique LRComposite
 }
 )HLSL";
 
-    // The farthest scene depth in the (2n-1)^2 footprint around the full-resolution pixel a low-resolution pixel sits
-    // on; n is the scale.
+    /**
+     * The farthest scene depth in the (2n-1)^2 footprint around the full-resolution pixel a low-resolution pixel sits
+     * on; n is the scale.
+     */
     std::string DownsampleShader(
       const int scale
     )
@@ -371,7 +379,9 @@ technique LRComposite
       return std::string::npos;
     }
 
-    /** Replaces the call `<key>( ... )` (first one in `text`) with `<key>( replacement )`; false when there is none. */
+    /**
+     * Replaces the call `<key>( ... )` (first one in `text`) with `<key>( replacement )`; false when there is none.
+     */
     bool ReplaceCallArgument(
       std::string& text,
       const std::string_view key,
@@ -398,8 +408,10 @@ technique LRComposite
       Premod,
     };
 
-    /** A world-particle technique with an ADD, ALPHABLEND or PREMODALPHA blend and the plain WorldPS: `open`..`close`
-     * is its `{ ... }`. */
+    /**
+     * A world-particle technique with an ADD, ALPHABLEND or PREMODALPHA blend and the plain WorldPS: `open`..`close`
+     * is its `{ ... }`.
+     */
     struct Technique
     {
       std::string name;
@@ -464,7 +476,9 @@ technique LRComposite
       return found;
     }
 
-    /** Replaces the plain WorldPS() of a technique body with `shader` (a call, `Name()`). */
+    /**
+     * Replaces the plain WorldPS() of a technique body with `shader` (a call, `Name()`).
+     */
     void UseShader(
       std::string& body,
       const std::string_view shader
@@ -476,8 +490,10 @@ technique LRComposite
       }
     }
 
-    /** The `_LR` twins of every world-particle technique with an ADD, ALPHABLEND or PREMODALPHA blend (with the
-     * soft-particle shaders). */
+    /**
+     * The `_LR` twins of every world-particle technique with an ADD, ALPHABLEND or PREMODALPHA blend (with the
+     * soft-particle shaders).
+     */
     std::string BuildLowResolutionTechniques(
       const std::string& source,
       int& count
@@ -513,8 +529,10 @@ technique LRComposite
       return twins;
     }
 
-    /** The same techniques at full resolution get the soft-particle shader in place of WorldPS (fade 1 while
-     * SoftParams.x is 0). */
+    /**
+     * The same techniques at full resolution get the soft-particle shader in place of WorldPS (fade 1 while
+     * SoftParams.x is 0).
+     */
     int SoftenTechniques(
       std::string& source
     )
@@ -537,7 +555,9 @@ technique LRComposite
       return softened;
     }
 
-    /** The types and semantics of the parameters of `shader`, without their names: `float2 :POSITION0;...`. */
+    /**
+     * The types and semantics of the parameters of `shader`, without their names: `float2 :POSITION0;...`.
+     */
     std::string ParameterKinds(
       const std::string_view source,
       const std::string_view shader
@@ -577,7 +597,9 @@ technique LRComposite
       return kinds;
     }
 
-    /** Where `body` compiles `shader`, as a whole word; npos when it doesn't. */
+    /**
+     * Where `body` compiles `shader`, as a whole word; npos when it doesn't.
+     */
     std::size_t FindShaderCall(
       const std::string_view body,
       const std::string_view shader

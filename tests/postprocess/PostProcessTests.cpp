@@ -274,8 +274,10 @@ namespace
       return ToImage(Read(out));
     }
 
-    // PostPS over a grey image: sharpening 0..1 (negative: off), vibrance, contrast, film colour (0: off). Alpha is
-    // not written by the program.
+    /**
+     * PostPS over a grey image: sharpening 0..1 (negative: off), vibrance, contrast, film colour (0: off). Alpha is
+     * not written by the program.
+     */
     std::vector<std::uint8_t> PostBytes(
       const std::vector<std::uint8_t>& bytes,
       const float sharpen,
@@ -328,8 +330,10 @@ namespace
   constexpr float kDark = 0.1f;
   constexpr float kLight = 0.9f;
 
-  // A half-plane: light where y > slope * x + offset (pixel coordinates, y down). Returns the aliased image and the
-  // exact coverage image.
+  /**
+   * A half-plane: light where y > slope * x + offset (pixel coordinates, y down). Returns the aliased image and the
+   * exact coverage image.
+   */
   void SlantedEdge(
     const float slope,
     const float offset,
@@ -356,8 +360,10 @@ namespace
     }
   }
 
-  // Mean absolute error against the exact image over the pixels within `band` rows of the line (away from the image
-  // border).
+  /**
+   * Mean absolute error against the exact image over the pixels within `band` rows of the line (away from the image
+   * border).
+   */
   double BandError(
     const Image& image,
     const Image& exact,
@@ -629,8 +635,10 @@ TEST_F(
   );
 }
 
-// The film grade (ren_Grade 2: vibrance -0.25, colour 0.85) calms colour, dull colours most, and lifts dark tones a
-// little while pure black (the map's edge, the shroud) stays black.
+/**
+ * The film grade (ren_Grade 2: vibrance -0.25, colour 0.85) calms colour, dull colours most, and lifts dark tones a
+ * little while pure black (the map's edge, the shroud) stays black.
+ */
 TEST_F(
   PostProcessShaders,
   FilmGradeCalmsDullColoursMoreThanTeamColours
@@ -717,8 +725,10 @@ TEST_F(
   Check(after < 0.9 * before, "FXAA moves a slanted edge closer to the exact coverage");
 }
 
-// The HDR pass (its exposure meter included), the bloom's halvings and the sky's cloud shadows compile at every entry
-// point, as the grass does below: a compile error would only show as a pass that silently stays off.
+/**
+ * The HDR pass (its exposure meter included), the bloom's halvings and the sky's cloud shadows compile at every entry
+ * point, as the grass does below: a compile error would only show as a pass that silently stays off.
+ */
 TEST(
   HdrBloomSkyShaders,
   EveryEntryCompiles
@@ -770,8 +780,10 @@ TEST(
   }
 }
 
-// The masks as each terrain shader reads them: the original and half-range shaders through saturate(2m - 1), the 1xx
-// and 2xx ones with the eighth stratum as roughness, not a layer.
+/**
+ * The masks as each terrain shader reads them: the original and half-range shaders through saturate(2m - 1), the 1xx
+ * and 2xx ones with the eighth stratum as roughness, not a layer.
+ */
 TEST(
   StratumMaskRange,
   FollowsTheTerrainShaders
@@ -796,9 +808,11 @@ TEST(
   EXPECT_TRUE(moho::TERRAIN_BlendsSecondMask("Terrain301"));
 }
 
-// Grass grows where the map's layers are grass, not where the lit colour looks green: a shadow or a light takes none
-// away. Layers without a texture count for nothing, and snow over a grass layer keeps it bare. Rock layers lay pebbles
-// unless the ground looks green.
+/**
+ * Grass grows where the map's layers are grass, not where the lit colour looks green: a shadow or a light takes none
+ * away. Layers without a texture count for nothing, and snow over a grass layer keeps it bare. Rock layers lay pebbles
+ * unless the ground looks green.
+ */
 TEST(
   GrassCoverShader,
   PlacesByTheLayerMasks
@@ -825,8 +839,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation: a stone's or a plant's shadow is a flat quad over ground that is not flat. Held
-// only centimetres off it, parts of it sink into the ground, and which parts changes as the camera moves: it blinks.
+/**
+ * Added in our engine implementation: a stone's or a plant's shadow is a flat quad over ground that is not flat. Held
+ * only centimetres off it, parts of it sink into the ground, and which parts changes as the camera moves: it blinks.
+ */
 TEST(
   GroundStonesShader,
   HoldsItsShadowOffTheGround
@@ -841,8 +857,10 @@ TEST(
   EXPECT_NE(plants.find("return StoneShadowOf(vertex, plant,"), std::string_view::npos);
 }
 
-// Added in our engine implementation: snow whitens the ground, and a stone must neither move nor change its size with
-// it, so nothing that places one may read the ground's colour or the snow on it (`cover` is only its look).
+/**
+ * Added in our engine implementation: snow whitens the ground, and a stone must neither move nor change its size with
+ * it, so nothing that places one may read the ground's colour or the snow on it (`cover` is only its look).
+ */
 TEST(
   GrassCoverShader,
   StonesLieWhereTheMapPutsThem
@@ -862,8 +880,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation: the shaders of what is laid on the ground compile (ren_WreckGround,
-// ren_HitMarks).
+/**
+ * Added in our engine implementation: the shaders of what is laid on the ground compile (ren_WreckGround,
+ * ren_HitMarks).
+ */
 TEST(
   GroundPatchShaders,
   EveryEntryCompiles
@@ -873,6 +893,7 @@ TEST(
   const std::string marks = moho::HitMarksSource(moho::HitMarkShaders::Plain);
   const std::string marksOwnerFirst = moho::HitMarksSource(moho::HitMarkShaders::OwnerFirst);
   const std::string marksDepthInTheDraw = moho::HitMarksSource(moho::HitMarkShaders::DepthInTheDraw);
+  const std::string marksInBlocks = moho::HitMarksSource(moho::HitMarkShaders::InBlocks);
   struct Entry
   {
     const std::string& source;
@@ -893,7 +914,9 @@ TEST(
         Entry{marksOwnerFirst, "MarkDepthCS", "cs_5_0"},
         Entry{marksDepthInTheDraw, "MarkVS", "vs_5_0"},
         Entry{marksDepthInTheDraw, "MarkPS", "ps_5_0"},
-        Entry{marksDepthInTheDraw, "MarkGroundCS", "cs_5_0"}}) {
+        Entry{marksDepthInTheDraw, "MarkGroundCS", "cs_5_0"},
+        Entry{marksInBlocks, "MarkVS", "vs_5_0"},
+        Entry{marksInBlocks, "MarkPS", "ps_5_0"}}) {
     ComPtr<ID3DBlob> code;
     ComPtr<ID3DBlob> errors;
     const HRESULT result =
@@ -903,7 +926,9 @@ TEST(
   }
 }
 
-// Added in our engine implementation: the shaders of the waves on shield domes compile (ren_ShieldRipples).
+/**
+ * Added in our engine implementation: the shaders of the waves on shield domes compile (ren_ShieldRipples).
+ */
 TEST(
   ShieldRippleShaders,
   EveryEntryCompiles
@@ -920,8 +945,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation: every entry point of ren_Grass's shaders compiles (the engine builds them with
-// DXC for Direct3D 12 and Vulkan; this compiler catches the same mistakes in the shared HLSL).
+/**
+ * Added in our engine implementation: every entry point of ren_Grass's shaders compiles (the engine builds them with
+ * DXC for Direct3D 12 and Vulkan; this compiler catches the same mistakes in the shared HLSL).
+ */
 TEST(
   GrassCoverShader,
   EveryEntryCompiles
@@ -971,7 +998,9 @@ TEST(
   }
 }
 
-// A crater lies in the middle of the scorch the game laid, which is stored by a corner of its turned square.
+/**
+ * A crater lies in the middle of the scorch the game laid, which is stored by a corner of its turned square.
+ */
 TEST(
   HitMarks,
   LieInTheMiddleOfTheScorch
@@ -989,8 +1018,10 @@ TEST(
   EXPECT_NEAR(std::hypot(wide[0], wide[1]), 42.4264f, 1.0e-3f);
 }
 
-// Falling snow covers a mark on the ground as it covers the ground, so such a mark isn't thinned; a hit on lying snow
-// shows at once and is buried by the snow that falls after it.
+/**
+ * Falling snow covers a mark on the ground as it covers the ground, so such a mark isn't thinned; a hit on lying snow
+ * shows at once and is buried by the snow that falls after it.
+ */
 TEST(
   HitMarks,
   SnowCoversThemAsItFalls
@@ -1007,8 +1038,10 @@ TEST(
   EXPECT_FLOAT_EQ(moho::HitMarkThroughSnow(0.95f, 0.4f, 0.0f), 0.0f);
 }
 
-// A shell digs as wide as it burns; a nuke's scorch, sixty across, leaves a crater no wider than a large bomb's and
-// burnt ground with no crater that keeps inside the scorch the game would have laid.
+/**
+ * A shell digs as wide as it burns; a nuke's scorch, sixty across, leaves a crater no wider than a large bomb's and
+ * burnt ground with no crater that keeps inside the scorch the game would have laid.
+ */
 TEST(
   HitMarks,
   LargeBlastsDigSmallAndBurnWide
@@ -1031,8 +1064,10 @@ TEST(
 
 namespace
 {
-  // The marks' own shaders over ground of one colour, level unless `uneven`, seen from straight above, with the blend
-  // the engine draws them with. The ground's colour and the depth are what MarkDepthCS would have copied.
+  /**
+   * The marks' own shaders over ground of one colour, level unless `uneven`, seen from straight above, with the blend
+   * the engine draws them with. The ground's colour and the depth are what MarkDepthCS would have copied.
+   */
   struct MarkedGround
   {
     static constexpr int kPixels = 160;
@@ -1061,9 +1096,26 @@ namespace
     moho::HitMarkShaders shaders = moho::HitMarkShaders::Plain;
     int left = 0;        // where in the target the view begins, as the second half of a split screen does
     bool uneven = false; // hills of a world unit
+    bool onSnow = false; // the marks lie on snow, with a unit two world units tall standing there (InUnit)
+    float packed = 0.0f; // which pixel of a block of 2x2 its colour is of (snowblocks::Packed)
 
+    /**
+     * The pixels of the view that show the unit; its sides cut through blocks of 2x2.
+     */
+    static constexpr bool InUnit(
+      const int x,
+      const int y
+    )
+    {
+      return x >= 61 && x < 84 && y >= 50 && y < 93;
+    }
+
+    /**
+     * `blocks`: each pixel gets what a colour for its block of 2x2 gives it, as a card that shades so does.
+     */
     bool Init(
-      const moho::HitMarkShaders built = moho::HitMarkShaders::Plain
+      const moho::HitMarkShaders built = moho::HitMarkShaders::Plain,
+      const bool blocks = false
     )
     {
       shaders = built;
@@ -1074,14 +1126,30 @@ namespace
       ) {
         return false;
       }
-      const std::string source = moho::HitMarksSource(shaders);
+      std::string source = moho::HitMarksSource(shaders);
+      if (blocks) {
+        source += R"hlsl(
+float4 BlocksPS(MarkVertex input) : SV_Target
+{
+    const uint2 place = uint2(input.position.xy) & 1u;
+    input.position.xy = float2(uint2(input.position.xy) - place) + 1.0; // the middle of the block
+    uint covers;
+    const float4 colour = MarkPS(input, covers);
+    if ((covers & CoverOfBlock(place)) == 0u) {
+        discard;
+    }
+    return colour;
+}
+)hlsl";
+      }
+      const char* const pixelEntry = blocks ? "BlocksPS" : "MarkPS";
       ComPtr<ID3DBlob> vertex;
       ComPtr<ID3DBlob> pixel;
       return SUCCEEDED(D3DCompile(
                source.data(), source.size(), "marks", nullptr, nullptr, "MarkVS", "vs_5_0", 0U, 0U, &vertex, nullptr
              )) &&
         SUCCEEDED(D3DCompile(
-          source.data(), source.size(), "marks", nullptr, nullptr, "MarkPS", "ps_5_0", 0U, 0U, &pixel, nullptr
+          source.data(), source.size(), "marks", nullptr, nullptr, pixelEntry, "ps_5_0", 0U, 0U, &pixel, nullptr
         )) &&
         SUCCEEDED(
                device->CreateVertexShader(vertex->GetBufferPointer(), vertex->GetBufferSize(), nullptr, &vertexShader)
@@ -1089,7 +1157,9 @@ namespace
         SUCCEEDED(device->CreatePixelShader(pixel->GetBufferPointer(), pixel->GetBufferSize(), nullptr, &pixelShader));
     }
 
-    /** A large blast's burnt ground, as HitMarks::Add makes it, at the middle of the view plus `x`, `z`. */
+    /**
+     * A large blast's burnt ground, as HitMarks::Add makes it, at the middle of the view plus `x`, `z`.
+     */
     static Mark Wide(
       const float x,
       const float z,
@@ -1197,15 +1267,15 @@ namespace
         1.0f,
         1.0f,
         1.0f,
-        0.0f, // no heightfield: only marks on snow read it
+        packed, // no heightfield: only marks on snow read it, and find all of it at 0
         0.5f,
         0.7f,
         0.5f,
         0.0f, // the sun
-        0.0f,
+        onSnow ? 1.0f : 0.0f,
         0.0f,
         0.5f,
-        1.0f, // on the ground, the depth of a bowl, the ground's colour
+        1.0f, // on the ground or on snow, the depth of a bowl, the ground's colour
       };
       D3D11_BUFFER_DESC constantDesc{};
       constantDesc.ByteWidth = sizeof(constants);
@@ -1215,13 +1285,15 @@ namespace
       device->CreateBuffer(&constantDesc, &constantData, &constantBuffer);
 
       const int across = left + kPixels; // of the targets
-      const bool depthInDraw = shaders == moho::HitMarkShaders::DepthInTheDraw;
+      const bool depthInDraw =
+        shaders == moho::HitMarkShaders::DepthInTheDraw || shaders == moho::HitMarkShaders::InBlocks;
       std::vector<float> shown(static_cast<std::size_t>(across * kPixels), 1.0f);
       std::vector<std::uint32_t> depth;
       for (int i = 0; i < kPixels * kPixels; ++i) {
         const auto x = static_cast<float>(i % kPixels);
         const auto y = static_cast<float>(i / kPixels);
-        const float here = uneven ? 0.5f + 0.005f * std::sin(0.11f * x) * std::cos(0.07f * y) : 0.5f;
+        const float ground = uneven ? 0.5f + 0.005f * std::sin(0.11f * x) * std::cos(0.07f * y) : 0.5f;
+        const float here = onSnow && InUnit(i % kPixels, i / kPixels) ? 0.49f : ground;
         shown[static_cast<std::size_t>(i / kPixels * across + left + i % kPixels)] = here;
         if (!depthInDraw) {
           depth.push_back(std::bit_cast<std::uint32_t>(here));
@@ -1355,9 +1427,11 @@ TEST(
   EXPECT_LT(furthest, 0.02f) << "of the ground's own colour";
 }
 
-// Added in our engine implementation: soot only takes light away. Where large blasts overlap on grass, which has
-// little blue, no channel gets brighter than the ground was, and the grass doesn't turn blue: three blasts, and
-// sixteen, where some have more neighbours than the twelve a mark can list.
+/**
+ * Added in our engine implementation: soot only takes light away. Where large blasts overlap on grass, which has
+ * little blue, no channel gets brighter than the ground was, and the grass doesn't turn blue: three blasts, and
+ * sixteen, where some have more neighbours than the twelve a mark can list.
+ */
 TEST(
   HitMarkShaders,
   OverlappingBlastsLeaveGrassNoBluer
@@ -1398,7 +1472,9 @@ TEST(
 
 namespace
 {
-  /** Craters of all ages dug into one another, one in five hardly there any more, and wide burnt ground under some. */
+  /**
+   * Craters of all ages dug into one another, one in five hardly there any more, and wide burnt ground under some.
+   */
   std::vector<MarkedGround::Mark> ShelledField()
   {
     std::mt19937 random(20261230U);
@@ -1423,7 +1499,9 @@ namespace
     return field;
   }
 
-  /** Runs one compute program of the marks on `run`'s device; what it wrote into its buffer of `values`. */
+  /**
+   * Runs one compute program of the marks on `run`'s device; what it wrote into its buffer of `values`.
+   */
   std::vector<std::uint32_t> Compute(
     MarkedGround& run,
     const std::string& source,
@@ -1501,7 +1579,10 @@ TEST(
     SCOPED_TRACE(left);
     std::vector<MarkedGround::Colour> plain;
     for (const auto shaders :
-         {moho::HitMarkShaders::Plain, moho::HitMarkShaders::OwnerFirst, moho::HitMarkShaders::DepthInTheDraw}) {
+         {moho::HitMarkShaders::Plain,
+          moho::HitMarkShaders::OwnerFirst,
+          moho::HitMarkShaders::DepthInTheDraw,
+          moho::HitMarkShaders::InBlocks}) { // no block here: each colour is for one pixel
       MarkedGround ground;
       ASSERT_TRUE(ground.Init(shaders));
       ground.left = left;
@@ -1527,8 +1608,110 @@ TEST(
   }
 }
 
-// Added in our engine implementation (ren_HitMarksLean): the pass with a thread per block keeps the same colours of the
-// ground as the one that copies the depth too, bit for bit, in views whose last blocks are cut and that begin anywhere.
+/**
+ * Added in our engine implementation (ren_HitMarksRate): a colour for a block of 2x2 pixels is the one the pixel in
+ * turn gets when every pixel is worked out. A unit's pixels get none, and the ground beside it in the same block still
+ * gets its mark: that of one of the block's pixels of ground.
+ */
+TEST(
+  HitMarkShaders,
+  ABlockTakesThePixelInTurnAndLeavesUnitsOut
+)
+{
+  constexpr int kPixels = MarkedGround::kPixels;
+  const std::vector<MarkedGround::Mark> field = ShelledField();
+  constexpr MarkedGround::Colour kSnow = {0.80f, 0.82f, 0.86f};
+  const auto alike = [](const MarkedGround::Colour& a, const MarkedGround::Colour& b) {
+    return std::abs(a[0] - b[0]) + std::abs(a[1] - b[1]) + std::abs(a[2] - b[2]) < 1.0e-4f;
+  };
+  for (const bool onSnow : {false, true}) {
+    for (const int left : {0, 37}) { // blocks begin at even pixels of the target, not of the view
+      MarkedGround every;
+      ASSERT_TRUE(every.Init(moho::HitMarkShaders::DepthInTheDraw));
+      every.left = left;
+      every.onSnow = onSnow;
+      const std::vector<MarkedGround::Colour> single = every.Draw(field, kSnow, kSnow);
+      ASSERT_EQ(single.size(), static_cast<std::size_t>(kPixels * kPixels));
+      MarkedGround coarse;
+      ASSERT_TRUE(coarse.Init(moho::HitMarkShaders::InBlocks, true));
+      coarse.left = left;
+      coarse.onSnow = onSnow;
+      std::size_t besideUnit = 0U;
+      for (std::uint32_t frame = 0U; frame < 4U; ++frame) {
+        SCOPED_TRACE(std::to_string(onSnow) + " " + std::to_string(left) + " " + std::to_string(frame));
+        const moho::snowblocks::Place place = moho::snowblocks::PlaceOf(frame);
+        coarse.packed = moho::snowblocks::Packed(place);
+        const std::vector<MarkedGround::Colour> blocks = coarse.Draw(field, kSnow, kSnow);
+        ASSERT_EQ(blocks.size(), single.size());
+        std::size_t wrong = 0U;
+        std::size_t outside = 0U;
+        std::size_t marked = 0U;
+        for (int y = 0; y < kPixels; ++y) {
+          for (int x = 0; x < kPixels; ++x) {
+            const MarkedGround::Colour& got = blocks[static_cast<std::size_t>(y * kPixels + x)];
+            if (onSnow && MarkedGround::InUnit(x, y)) {
+              wrong += got != kSnow ? 1U : 0U;
+              continue;
+            }
+            marked += got != kSnow ? 1U : 0U;
+            const int blockX = (left + x) / 2 * 2 - left;
+            const int blockY = y / 2 * 2;
+            const auto at = [&](const int acrossBlock, const int downBlock) {
+              return std::pair{
+                std::clamp(blockX + acrossBlock, 0, kPixels - 1), std::clamp(blockY + downBlock, 0, kPixels - 1)
+              };
+            };
+            const auto [turnX, turnY] = at(static_cast<int>(place.x), static_cast<int>(place.y));
+            if (!onSnow || !MarkedGround::InUnit(turnX, turnY)) {
+              if (!alike(got, single[static_cast<std::size_t>(turnY * kPixels + turnX)])) {
+                // The anti-aliasing takes the pixel in turn alone. The others may lie past the box a mark is drawn by.
+                (x == turnX && y == turnY ? wrong : outside) += 1U;
+              }
+              continue;
+            }
+            ++besideUnit;
+            bool one = false;
+            for (int each = 0; each < 4; ++each) {
+              const auto [otherX, otherY] = at(each % 2, each / 2);
+              one = one ||
+                (!MarkedGround::InUnit(otherX, otherY) &&
+                 alike(got, single[static_cast<std::size_t>(otherY * kPixels + otherX)]));
+            }
+            wrong += one ? 0U : 1U;
+          }
+        }
+        EXPECT_EQ(wrong, 0U) << "pixels";
+        EXPECT_LT(outside, blocks.size() / 100U) << "a line of pixels at the edges of the marks";
+        EXPECT_GT(marked, blocks.size() / 2U) << "the field covers most of the view";
+      }
+      EXPECT_EQ(besideUnit > 0U, onSnow) << "a unit's edge cuts a block in one of the four frames";
+    }
+  }
+}
+
+/**
+ * Added in our engine implementation (ren_HitMarksRate): the marks follow the snow they lie on, or the ground under it,
+ * and only in a frame whose anti-aliasing knows of the blocks.
+ */
+TEST(
+  HitMarks,
+  ShadedAsCoarselyAsWhatTheyLieOn
+)
+{
+  using enum moho::HitMarkShading;
+  EXPECT_EQ(moho::HitMarkShadingOf(1, true, true, true), InBlocks);
+  EXPECT_EQ(moho::HitMarkShadingOf(1, true, true, false), EveryPixel); // the snow shaded every pixel
+  EXPECT_EQ(moho::HitMarkShadingOf(1, false, true, true), AsTheGround);
+  EXPECT_EQ(moho::HitMarkShadingOf(1, false, true, false), AsTheGround);
+  EXPECT_EQ(moho::HitMarkShadingOf(1, false, false, false), EveryPixel);
+  EXPECT_EQ(moho::HitMarkShadingOf(0, true, true, true), EveryPixel);
+  EXPECT_EQ(moho::HitMarkShadingOf(0, false, true, true), EveryPixel);
+}
+
+/**
+ * Added in our engine implementation (ren_HitMarksLean): the pass with a thread per block keeps the same colours of the
+ * ground as the one that copies the depth too, bit for bit, in views whose last blocks are cut and that begin anywhere.
+ */
 TEST(
   HitMarkShaders,
   AThreadPerBlockKeepsTheSameGround
@@ -1603,8 +1786,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation (ren_HitMarksLean): a pixel given up from the distances alone is one the whole
-// formula gives up too, for the rims' own noise and for the most any two rims could differ.
+/**
+ * Added in our engine implementation (ren_HitMarksLean): a pixel given up from the distances alone is one the whole
+ * formula gives up too, for the rims' own noise and for the most any two rims could differ.
+ */
 TEST(
   HitMarkShaders,
   APixelGivenUpFirstWouldNotBeDrawn

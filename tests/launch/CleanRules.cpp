@@ -365,8 +365,10 @@ namespace
      "scfa_list_file(build/macos-client \"\")"},
   };
 
-  // It runs without the commands' own files. What it deletes has a name that it has just made up, or that says so
-  // itself.
+  /**
+   * It runs without the commands' own files. What it deletes has a name that it has just made up, or that says so
+   * itself.
+   */
   const std::vector<Never> kLinuxLauncher{
     {"tools/release/linux/scfa-launch",
      "sh",
@@ -424,7 +426,9 @@ namespace
     }, Planted(Checkout(), "scfa", "", "\nrm -rf build\n"), "scfa", "rm");
   }
 
-  /** A build preset with a name of the commands builds in a folder of the commands, which `clean` deletes. */
+  /**
+   * A build preset with a name of the commands builds in a folder of the commands, which `clean` deletes.
+   */
   Breaches FoldersThatAreNotOurs(
     const Texts& texts
   )
@@ -494,7 +498,9 @@ namespace
     plant("\"name\": \"launch-base\",", "\"name\": \"launch-base\", \"binaryDir\": \"/tmp/x\",", "/tmp/x");
   }
 
-  /** `clean` knows each folder below tmp/ that a command or a preset fills. */
+  /**
+   * `clean` knows each folder below tmp/ that a command or a preset fills.
+   */
   Breaches FoldersThatStay(
     const Texts& texts
   )

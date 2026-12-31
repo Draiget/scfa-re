@@ -21,13 +21,19 @@ namespace moho
   struct SUnitTickRecord;
 
 #if SCFA_ARCH_64BIT
-  /// Every split tick is computed first, then the ordinary tick runs and is compared with the record.
+  /**
+   * Every split tick is computed first, then the ordinary tick runs and is compared with the record.
+   */
   extern bool sim_UnitComputeCheck;
 
-  /// Runs `entity`'s tick checked. False: nothing was done and the ordinary tick has to run.
+  /**
+   * Runs `entity`'s tick checked. False: nothing was done and the ordinary tick has to run.
+   */
   [[nodiscard]] bool UNIT_TickSplit(Entity& entity, int& result);
 
-  /// Which part of an object a tick read, for the stamps of `UnitTickStamps.h`.
+  /**
+   * Which part of an object a tick read, for the stamps of `UnitTickStamps.h`.
+   */
   enum class EUnitInputPart : std::uint8_t
   {
     Own,   // what only the unit's own tick reads
@@ -48,7 +54,9 @@ namespace moho
     );
   }
 
-  /// The objects a tick read besides its unit's plain values. More than `kMax` counts, but isn't kept.
+  /**
+   * The objects a tick read besides its unit's plain values. More than `kMax` counts, but isn't kept.
+   */
   struct SUnitTickReads
   {
     static constexpr std::uint32_t kMax = 96u;
@@ -78,23 +86,36 @@ namespace moho
     }
   };
 
-  /// Whether the split tick is for this kind of unit at all: it moves, and on the ground.
-  [[nodiscard]] bool UNIT_IsOnGround(const Unit& unit) noexcept;
+  /**
+   * Whether the split tick is for this kind of unit at all: it moves on the ground, hovers or flies.
+   */
+  [[nodiscard]] bool UNIT_MayTickSplit(const Unit& unit) noexcept;
 
-  /// Fills `input` from a unit that has a motion, without changing anything, or says why its tick can't be split.
-  /// `ahead`: its turn has not come, so what others change without a trace until then can't be read.
+  /**
+   * Whether `unit` has a target its flight would follow. One without can only get one from a script or its attacker.
+   */
+  [[nodiscard]] bool UNIT_FliesAtTarget(const Unit& unit);
+
+  /**
+   * Fills `input` from a unit that has a motion, without changing anything, or says why its tick can't be split.
+   * `ahead`: its turn has not come, so what others change without a trace until then can't be read.
+   */
   [[nodiscard]] EUnitTickSerial
   UNIT_CaptureTick(const Unit& unit, bool ahead, SUnitTickInput& input, SUnitTickReads& reads);
 
-  /// How UNIT_CheckTick has the unit tick; gives the task's status.
+  /**
+   * How UNIT_CheckTick has the unit tick; gives the task's status.
+   */
   struct SCheckedTickRun
   {
     int (*mRun)(Unit& unit, const void* context);
     const void* mContext;
   };
 
-  /// Runs the unit's ordinary tick, or `run`, and names the first thing it left otherwise than `record` says, or gives
-  /// null. Every byte of the unit and its motion is compared, except the fields SkipUnitLinks and SkipMotionLinks name.
+  /**
+   * Runs the unit's ordinary tick, or `run`, and names the first thing it left otherwise than `record` says, or gives
+   * null. Every byte of the unit and its motion is compared, except the fields SkipUnitLinks and SkipMotionLinks name.
+   */
   [[nodiscard]] const char* UNIT_CheckTick(
     Unit& unit,
     const SUnitTickInput& input,
@@ -103,7 +124,9 @@ namespace moho
     const SCheckedTickRun* run = nullptr
   );
 
-  /// Logs what the split ticks covered so far, and starts the counts anew.
+  /**
+   * Logs what the split ticks covered so far, and starts the counts anew.
+   */
   void UNIT_ReportSplitTicks();
 #endif
 } // namespace moho

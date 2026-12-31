@@ -25,7 +25,9 @@ namespace
     float mX, mY, mZ;
   };
 
-  /** The interface's own matrix for row vectors: its units are the view's pixels, down is positive. */
+  /**
+   * The interface's own matrix for row vectors: its units are the view's pixels, down is positive.
+   */
   constexpr float kPixels[16] = {
     2.0f / 1920.0f,
     0.0f,

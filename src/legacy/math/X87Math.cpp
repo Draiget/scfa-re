@@ -41,7 +41,9 @@ namespace fa
 #endif
 
 #if SCFA_X87_KERNELS // sim_FmaMath
-    /** Whether the routines of X87Fma.h are taken: the switch and the processor's answer, in one compare. */
+    /**
+     * Whether the routines of X87Fma.h are taken: the switch and the processor's answer, in one compare.
+     */
     [[nodiscard]] bool FmaMathOn() noexcept
     {
       static_assert(sizeof(FmaMath) == sizeof(std::uint16_t));
@@ -51,7 +53,9 @@ namespace fa
     }
 #endif
 
-    /** Added in our engine implementation (dedicated-server plan WPL.11): the NaN a domain error gives. */
+    /**
+     * Added in our engine implementation (dedicated-server plan WPL.11): the NaN a domain error gives.
+     */
     [[nodiscard]] double DomainErrorNaN() noexcept
     {
       return platform::kInvalidResult;
@@ -115,7 +119,9 @@ namespace fa
 #if !SCFA_ARCH_ARM64 // X87Math.h holds the ARM64 conversions
   namespace
   {
-    /** `fistp` under the x87 default rounding (nearest even): on the unit, or on its software. */
+    /**
+     * `fistp` under the x87 default rounding (nearest even): on the unit, or on its software.
+     */
     [[nodiscard]] std::int32_t RoundOnX87(
       const float value
     ) noexcept
@@ -136,7 +142,9 @@ namespace fa
 #endif
     }
 
-    /** The nearest whole number, less one below it; a NaN borrows too, its compare being unordered. */
+    /**
+     * The nearest whole number, less one below it; a NaN borrows too, its compare being unordered.
+     */
     [[nodiscard]] std::int32_t FloorOnX87(
       const float value
     ) noexcept

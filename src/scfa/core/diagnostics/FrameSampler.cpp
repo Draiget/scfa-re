@@ -6,8 +6,10 @@
 #include "platform/EnvNames.h"
 
 #if !SCFA_PLATFORM_WINDOWS
-// The sampler suspends the main thread and walks its stack with DbgHelp: Windows only. The Linux
-// client (issue #255) marks frames for nothing.
+/**
+ * The sampler suspends the main thread and walks its stack with DbgHelp: Windows only. The Linux
+ * client (issue #255) marks frames for nothing.
+ */
 void scfa::diag::FrameSamplerMark(
   bool
 )
@@ -61,8 +63,10 @@ namespace scfa::diag
     constexpr std::uint32_t kCallerChainDepth = 10;
     constexpr double kSummarySeconds = 30.0;
 #if SCFA_ARCH_X64
-    // A deeper stack is cut after kStackCopyWords: the walk stops there and keeps the frames it has. Behind the copy
-    // lie kStackCopyRoom zero words, so unwinding a little past its end reads Rip 0, not heap data.
+    /**
+     * A deeper stack is cut after kStackCopyWords: the walk stops there and keeps the frames it has. Behind the copy
+     * lie kStackCopyRoom zero words, so unwinding a little past its end reads Rip 0, not heap data.
+     */
     constexpr std::size_t kStackCopyWords = 256 * 1024 / sizeof(std::uintptr_t);
     constexpr std::size_t kStackCopyRoom = 64;
 #endif
@@ -81,7 +85,9 @@ namespace scfa::diag
       double milliseconds = 0.0;
     };
 
-    /** What the samples of one slow frame, or of several, were in. */
+    /**
+     * What the samples of one slow frame, or of several, were in.
+     */
     struct Tally
     {
       std::uint32_t frames = 0;
@@ -162,7 +168,9 @@ namespace scfa::diag
       return words;
     }
 
-    /** Points what points into the copied part of the stack, in the copy and in the registers, at the copy. */
+    /**
+     * Points what points into the copied part of the stack, in the copy and in the registers, at the copy.
+     */
     void MoveToCopy(
       SamplerState& state,
       CONTEXT& context,
@@ -236,7 +244,9 @@ namespace scfa::diag
 #endif
     }
 
-    /** Walk under SEH: a stack in an unusual state must cost the sample, not the process. */
+    /**
+     * Walk under SEH: a stack in an unusual state must cost the sample, not the process.
+     */
     std::uint32_t GuardedWalk(
       CONTEXT& context,
       const std::uintptr_t* const stack,
@@ -320,7 +330,9 @@ namespace scfa::diag
       return state.symbols.emplace(address, std::move(entry)).first->second;
     }
 
-    /** Counts the samples of one slow frame. */
+    /**
+     * Counts the samples of one slow frame.
+     */
     [[nodiscard]] Tally Count(
       SamplerState& state,
       const Window& window
@@ -456,7 +468,9 @@ namespace scfa::diag
       Add(state.sum, tally);
     }
 
-    /** What the slow frames since the last summary were busy with, all together. */
+    /**
+     * What the slow frames since the last summary were busy with, all together.
+     */
     void Summarize(
       SamplerState& state
     )
@@ -476,7 +490,9 @@ namespace scfa::diag
       Print(sum);
     }
 
-    /** Adds the newest sample's stack to the phase's counts, root first, one entry per function. */
+    /**
+     * Adds the newest sample's stack to the phase's counts, root first, one entry per function.
+     */
     void FoldLastSample(
       SamplerState& state
     )
@@ -507,7 +523,9 @@ namespace scfa::diag
       ++state.folded[stack];
     }
 
-    /** Appends the finished phase's counts to `<path>.<phase>.folded` and clears them. */
+    /**
+     * Appends the finished phase's counts to `<path>.<phase>.folded` and clears them.
+     */
     void FlushFolded(
       SamplerState& state
     )
@@ -599,7 +617,9 @@ namespace scfa::diag
       }
     }
 
-    /** Holds the sampling while a crash report is written; waits, 2 seconds at the most, for a look at the symbols. */
+    /**
+     * Holds the sampling while a crash report is written; waits, 2 seconds at the most, for a look at the symbols.
+     */
     void HoldForReport(
       const bool writing
     ) noexcept
@@ -617,7 +637,9 @@ namespace scfa::diag
       }
     }
 
-    /** Starts the thread that samples the calling one, once; false when the system refuses. */
+    /**
+     * Starts the thread that samples the calling one, once; false when the system refuses.
+     */
     bool Start(
       SamplerState& state,
       const bool everyFrame

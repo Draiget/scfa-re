@@ -18,7 +18,9 @@ namespace scfa::gal
   public:
     static constexpr std::uint32_t kKept = 128U;
 
-    /// Adds one part of the pass; parts with the same `frame` count as one time.
+    /**
+     * Adds one part of the pass; parts with the same `frame` count as one time.
+     */
     void Add(
       const std::uint32_t frame,
       const double milliseconds
@@ -31,7 +33,9 @@ namespace scfa::gal
       mTimes[(mCount - 1U) % kKept] += static_cast<float>(milliseconds);
     }
 
-    /// The middle frame's time, 0 without any; the kept times lose their order.
+    /**
+     * The middle frame's time, 0 without any; the kept times lose their order.
+     */
     [[nodiscard]] double Middle() noexcept
     {
       const std::uint32_t kept = std::min(mCount, kKept);

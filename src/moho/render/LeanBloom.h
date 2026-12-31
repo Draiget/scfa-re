@@ -22,13 +22,19 @@ namespace moho
   public:
     [[nodiscard]] static LeanBloom& Get();
 
-    /** On for this frame: the switch, the renderer, the programs and the frame.fx in use allow it. */
+    /**
+     * On for this frame: the switch, the renderer, the programs and the frame.fx in use allow it.
+     */
     [[nodiscard]] bool IsActive();
 
-    /** ren_BloomLean 2: the wide glow's last pass adds this bloom too (WideBloomRenderer::Joins). */
+    /**
+     * ren_BloomLean 2: the wide glow's last pass adds this bloom too (WideBloomRenderer::Joins).
+     */
     [[nodiscard]] bool JoinsWide();
 
-    /** Whether the frame.fx just loaded is the one the programs stand in for. */
+    /**
+     * Whether the frame.fx just loaded is the one the programs stand in for.
+     */
     void SetFrameKnown(
       const bool known
     ) noexcept
@@ -36,10 +42,14 @@ namespace moho
       mFrameKnown = known;
     }
 
-    /** The glowing parts of `head` into the bound target of `width` by `height`; `amount` is the map's glow bias. */
+    /**
+     * The glowing parts of `head` into the bound target of `width` by `height`; `amount` is the map's glow bias.
+     */
     void Extract(scfa::gal::RenderTarget& head, int width, int height, float amount);
 
-    /** One blur of `glow` into the bound target of the same size, along its rows or down its columns. */
+    /**
+     * One blur of `glow` into the bound target of the same size, along its rows or down its columns.
+     */
     void Blur(scfa::gal::RenderTarget& glow, int width, int height, bool down);
 
   private:

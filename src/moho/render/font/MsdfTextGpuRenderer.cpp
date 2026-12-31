@@ -183,18 +183,24 @@ namespace moho
   namespace
   {
     constexpr std::uint32_t kVerticesPerQuad = 6u;
-    // A ring of quads: each upload goes after the last one, so a range the GPU may still read isn't
-    // overwritten until the ring comes around. 6 MB; a screen of interface is a few thousand quads.
+    /**
+     * A ring of quads: each upload goes after the last one, so a range the GPU may still read isn't
+     * overwritten until the ring comes around. 6 MB; a screen of interface is a few thousand quads.
+     */
     constexpr std::uint32_t kBufferQuads = 65536u;
     constexpr std::size_t kMaxPendingQuads = 16384u;
-    // Shapes ride a ring of their own.
+    /**
+     * Shapes ride a ring of their own.
+     */
     constexpr std::uint32_t kBufferShapes = 16384u; // 160 bytes each: 2.5 MB
     constexpr std::size_t kMaxPendingShapes = 4096u;
     constexpr const char* kUiTechnique = "TAlphaBlendLinearSampleNoDepth";
 
-    // TAlphaBlendLinearSampleNoDepth's pass: src-alpha/inv-src-alpha into RGB, no depth, no culling and
-    // D3D9's alpha test.
-    // Follows UiShape.h's kUiShapeHlsl, which declares UiShape and UiShapeShade.
+    /**
+     * TAlphaBlendLinearSampleNoDepth's pass: src-alpha/inv-src-alpha into RGB, no depth, no culling and
+     * D3D9's alpha test.
+     * Follows UiShape.h's kUiShapeHlsl, which declares UiShape and UiShapeShade.
+     */
     constexpr char kMsdfTextShaderSource[] = R"hlsl(
 cbuffer MsdfTextConstants : register(b0)
 {
@@ -383,10 +389,14 @@ float4 MsdfTextPS(QuadVertex input) : SV_Target
 
     scfa::gal::Device* sDeviceOfResources = nullptr;
 
-    // B8G8R8A8_UNORM (scfa/gal/backends/dxgi/DxgiFormats.cpp): the raster cache's texture.
+    /**
+     * B8G8R8A8_UNORM (scfa/gal/backends/dxgi/DxgiFormats.cpp): the raster cache's texture.
+     */
     constexpr int kCacheFormat = 2;
 
-    // ui_DrawLayers: the layer laid over the screen on its tiles (64 pixels, x | y << 16), premultiplied.
+    /**
+     * ui_DrawLayers: the layer laid over the screen on its tiles (64 pixels, x | y << 16), premultiplied.
+     */
     constexpr char kLayerCompositeSource[] = R"hlsl(
 cbuffer LayerConstants : register(b0)
 {
@@ -412,7 +422,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     constexpr std::uint32_t kLayerMinQuads = 256u; // smaller draws are drawn directly
     constexpr std::uint32_t kLayerMaxTiles = 4096u;
 
-    /** The quads that cover a shape: one, one turned along a line, or four strips around a hollow frame's middle. */
+    /**
+     * The quads that cover a shape: one, one turned along a line, or four strips around a hollow frame's middle.
+     */
     int ShapeQuads(
       const UiShapeQuad& shape,
       float (&xs)[4][4],
@@ -465,8 +477,10 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
       AppendBytes(key, &value, sizeof(value));
     }
 
-    // Texels to the cache texture's clip space with the interface's own half-pixel offset (CD3DPrimBatcher::
-    // SetToViewport): pixel centres fall the same way on the coordinates in both, so a piece's pixels map to texels.
+    /**
+     * Texels to the cache texture's clip space with the interface's own half-pixel offset (CD3DPrimBatcher::
+     * SetToViewport): pixel centres fall the same way on the coordinates in both, so a piece's pixels map to texels.
+     */
     VMatrix4 CacheComposite(
       const int side
     )
@@ -482,7 +496,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
       return m;
     }
 
-    /** Under `view` a piece has another size; where it falls on the pixels its key says already. */
+    /**
+     * Under `view` a piece has another size; where it falls on the pixels its key says already.
+     */
     void AppendView(
       std::string& key,
       const UiRestingView& view
@@ -525,7 +541,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     mViewRests = rests;
   }
 
-  // Added in our engine implementation: says what changed in a layered draw, to find what keeps a layer from standing.
+  /**
+   * Added in our engine implementation: says what changed in a layered draw, to find what keeps a layer from standing.
+   */
   int ui_LayerWhy = 0;
 
   TConVar<int> gTConVar_ui_LayerWhy(
@@ -538,7 +556,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
 
   namespace
   {
-    /** ui_LayerWhy: one layered draw's inputs as they were the frame before. */
+    /**
+     * ui_LayerWhy: one layered draw's inputs as they were the frame before.
+     */
     struct LayerWas
     {
       std::vector<MsdfUiQuad> quads;
@@ -559,7 +579,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     &ui_DrawLayers
   );
 
-  // Added in our engine implementation: a retained string's or picture's quads appended in one copy.
+  /**
+   * Added in our engine implementation: a retained string's or picture's quads appended in one copy.
+   */
   bool ui_BulkReplay = true;
 
   TConVar<bool> gTConVar_ui_BulkReplay(
@@ -840,7 +862,9 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   {
     int gUiDrawIndex = 0; // render profile: the interface draws made this frame (main thread)
 
-    /** Added in our engine implementation (ren_HdrBeginUi): says where the head is drawn into while it lives. */
+    /**
+     * Added in our engine implementation (ren_HdrBeginUi): says where the head is drawn into while it lives.
+     */
     class PlacedDraws
     {
     public:
@@ -1649,8 +1673,10 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
 
   namespace
   {
-    // A picture quad's corners (top left, top right, bottom right, bottom left) in picture units: the part `uv` of
-    // its view box. Added in our engine implementation.
+    /**
+     * A picture quad's corners (top left, top right, bottom right, bottom left) in picture units: the part `uv` of
+     * its view box. Added in our engine implementation.
+     */
     void PictureCorners(
       const float box[4],
       const float uv[4],

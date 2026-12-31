@@ -122,7 +122,9 @@ namespace fa
       }
     }
 
-    /** Orders two keys inside a bucket window. */
+    /**
+     * Orders two keys inside a bucket window.
+     */
     [[nodiscard]] bool operator()(
       const Key& lhs,
       const Key& rhs
@@ -134,7 +136,9 @@ namespace fa
 
   namespace detail
   {
-    /** `hash_map`'s key is the element's `first`. */
+    /**
+     * `hash_map`'s key is the element's `first`.
+     */
     struct hash_map_key
     {
       template <class Pair>
@@ -146,7 +150,9 @@ namespace fa
       }
     };
 
-    /** `hash_set`'s key is the element itself. */
+    /**
+     * `hash_set`'s key is the element itself.
+     */
     struct hash_set_key
     {
       template <class Key>
@@ -311,7 +317,9 @@ namespace fa
         return std::pair<iterator, bool>(inserted, true);
       }
 
-      /** Returns the half-open window of elements equivalent to `key`. The bucket window is kept sorted. */
+      /**
+       * Returns the half-open window of elements equivalent to `key`. The bucket window is kept sorted.
+       */
       [[nodiscard]] std::pair<iterator, iterator> equal_range(
         const key_type& key
       )
@@ -396,7 +404,9 @@ namespace fa
         return KeyOf{}(value);
       }
 
-      /** Fills the bucket array with the list's end: every bucket empty. */
+      /**
+       * Fills the bucket array with the list's end: every bucket empty.
+       */
       void _Init()
       {
         mVec.assign(Traits::min_buckets + 1, mList.end());

@@ -25,7 +25,9 @@ namespace moho::particletrim
     constexpr std::uint8_t kColour = 2U;
     constexpr double kWorthIt = 0.97; // a hull with more of the square than this stays the square
 
-    /** Above 0 when `c` lies left of the line from `a` to `b`. */
+    /**
+     * Above 0 when `c` lies left of the line from `a` to `b`.
+     */
     [[nodiscard]] double Turn(
       const Point& a,
       const Point& b,
@@ -86,7 +88,9 @@ namespace moho::particletrim
       return point.x >= 0.0 && point.x <= 1.0 && point.y >= 0.0 && point.y <= 1.0;
     }
 
-    /** The box round `polygon` with its four corners cut off, as near to it as straight cuts at 45 degrees go. */
+    /**
+     * The box round `polygon` with its four corners cut off, as near to it as straight cuts at 45 degrees go.
+     */
     [[nodiscard]] Polygon CutBox(
       const Polygon& polygon
     )
@@ -120,7 +124,9 @@ namespace moho::particletrim
       );
     }
 
-    /** `polygon` with at most `corners` corners, none of it lost and none outside the square. */
+    /**
+     * `polygon` with at most `corners` corners, none of it lost and none outside the square.
+     */
     [[nodiscard]] Polygon Simplify(
       const Polygon& polygon,
       const std::size_t corners
@@ -162,7 +168,9 @@ namespace moho::particletrim
       return left.size() > corners || Area(box) < Area(left) ? box : left;
     }
 
-    /** What isn't 0 of the texture, in half texels of its largest level: wherever a lookup may find it. */
+    /**
+     * What isn't 0 of the texture, in half texels of its largest level: wherever a lookup may find it.
+     */
     class Map
     {
     public:
@@ -194,7 +202,9 @@ namespace moho::particletrim
         }
       }
 
-      /** Whether the blend shows anything in the half texel. */
+      /**
+       * Whether the blend shows anything in the half texel.
+       */
       [[nodiscard]] bool Shows(
         const std::int64_t x,
         const std::int64_t y,
@@ -215,7 +225,9 @@ namespace moho::particletrim
       }
 
     private:
-      /** Marks the texel and half a texel round it. */
+      /**
+       * Marks the texel and half a texel round it.
+       */
       void Fill(
         const std::int64_t x,
         const std::int64_t wide,
@@ -246,7 +258,9 @@ namespace moho::particletrim
       std::vector<std::uint8_t> mCells;
     };
 
-    /** The next smaller level, with something in each texel that has something under it. */
+    /**
+     * The next smaller level, with something in each texel that has something under it.
+     */
     [[nodiscard]] Rgba8Image Halve(
       const Rgba8Image& from
     )
@@ -279,7 +293,9 @@ namespace moho::particletrim
 
   namespace
   {
-    // The level a card reads isn't exact: the least size of a square is that much above the one the level begins at.
+    /**
+     * The level a card reads isn't exact: the least size of a square is that much above the one the level begins at.
+     */
     constexpr double kLevelSlack = 1.25;
 
     [[nodiscard]] double Texels(

@@ -17,18 +17,24 @@
 
 namespace moho::griff::attack
 {
-  /// The most attacks of one route, as many as a route has waypoints.
+  /**
+   * The most attacks of one route, as many as a route has waypoints.
+   */
   constexpr std::size_t kMostTargets = 32;
 
-  /// A place on the ground.
+  /**
+   * A place on the ground.
+   */
   struct Place
   {
     float x = 0;
     float z = 0;
   };
 
-  /// Something to attack: its id and its middle, how far from there a line still meets it, and from how far the first
-  /// of the selected units can fire at it.
+  /**
+   * Something to attack: its id and its middle, how far from there a line still meets it, and from how far the first
+   * of the selected units can fire at it.
+   */
   struct Target
   {
     int id = 0;
@@ -37,8 +43,10 @@ namespace moho::griff::attack
     float range = 0;
   };
 
-  /// What a route ends on: the ground; a wall that is no friend's, which is ground too, as nobody means it; or an
-  /// enemy's unit or building.
+  /**
+   * What a route ends on: the ground; a wall that is no friend's, which is ground too, as nobody means it; or an
+   * enemy's unit or building.
+   */
   enum class End
   {
     kGround,
@@ -46,8 +54,10 @@ namespace moho::griff::attack
     kEnemy,
   };
 
-  /// What the route orders instead of what was drawn: moves to its first `walked` waypoints, then an attack on each of
-  /// the targets, then with `goesOn` an attack-move to its end.
+  /**
+   * What the route orders instead of what was drawn: moves to its first `walked` waypoints, then an attack on each of
+   * the targets, then with `goesOn` an attack-move to its end.
+   */
   struct Plan
   {
     std::size_t walked = 0;
@@ -65,15 +75,19 @@ namespace moho::griff::attack
     return std::sqrt(dx * dx + dz * dz);
   }
 
-  /// Where a line comes nearest to a place, the first time if it does so twice: how far along, in its points and the
-  /// part of the way from one to the next, and how near.
+  /**
+   * Where a line comes nearest to a place, the first time if it does so twice: how far along, in its points and the
+   * part of the way from one to the next, and how near.
+   */
   struct Meeting
   {
     float along = 0;
     float distance = 0;
   };
 
-  /// `line` has a point at least.
+  /**
+   * `line` has a point at least.
+   */
   [[nodiscard]] inline Meeting MeetingOf(
     const std::vector<Place>& line,
     const Place& at
@@ -95,9 +109,11 @@ namespace moho::griff::attack
     return nearest;
   }
 
-  /// What a route orders at the enemy; none where it goes as drawn, as one does whose end is out of range of all it
-  /// met. `line`: where the finger began, the waypoints, the end; `buildings`: the enemy's but walls; `under`: at the
-  /// end.
+  /**
+   * What a route orders at the enemy; none where it goes as drawn, as one does whose end is out of range of all it
+   * met. `line`: where the finger began, the waypoints, the end; `buildings`: the enemy's but walls; `under`: at the
+   * end.
+   */
   [[nodiscard]] inline std::optional<Plan> PlanOf(
     const std::vector<Place>& line,
     const std::vector<Target>& buildings,

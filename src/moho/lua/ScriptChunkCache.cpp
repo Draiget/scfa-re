@@ -67,11 +67,15 @@ namespace moho
 
 namespace
 {
-  // Bump when the file's layout changes; the compiler itself is keyed by the executable.
+  /**
+   * Bump when the file's layout changes; the compiler itself is keyed by the executable.
+   */
   constexpr char kMagic[8] = {'F', 'A', 'F', 'L', 'U', 'A', 'C', '2'};
   constexpr std::uint64_t kMaxFileBytes = 512ULL << 20U;
 
-  /// Milliseconds on a steady clock, for the flush's idle wait.
+  /**
+   * Milliseconds on a steady clock, for the flush's idle wait.
+   */
   [[nodiscard]] std::uint64_t SteadyMs() noexcept
   {
     return static_cast<std::uint64_t>(
@@ -79,7 +83,9 @@ namespace
     );
   }
 
-  /// A chunk's name and source, hashed two ways, and the source's length.
+  /**
+   * A chunk's name and source, hashed two ways, and the source's length.
+   */
   struct SChunkKey
   {
     std::uint64_t first = 0;
@@ -107,8 +113,10 @@ namespace
     return (value << bits) | (value >> (64 - bits));
   }
 
-  /// Eight bytes at a time, two lanes with their own multipliers: not for an adversary, only to tell
-  /// sources apart (the file is ours, and a match also needs the same length).
+  /**
+   * Eight bytes at a time, two lanes with their own multipliers: not for an adversary, only to tell
+   * sources apart (the file is ours, and a match also needs the same length).
+   */
   class ChunkHasher
   {
   public:
@@ -160,7 +168,9 @@ namespace
 
   constexpr std::size_t kHeaderBytes = sizeof(kMagic) + sizeof(std::uint64_t) + sizeof(SChunkKey);
 
-  /// The file after its header.
+  /**
+   * The file after its header.
+   */
   template <class Bytes>
   [[nodiscard]] std::string_view Payload(
     const Bytes& file
@@ -178,8 +188,10 @@ namespace
     return hasher.Key();
   }
 
-  /// A chunk no batch used in this many writes is not written again: its script changed or went
-  /// away, or belongs to a mod set (or a part of the user interface) not loaded since.
+  /**
+   * A chunk no batch used in this many writes is not written again: its script changed or went
+   * away, or belongs to a mod set (or a part of the user interface) not loaded since.
+   */
   constexpr std::uint8_t kMaxIdleWrites = 8;
 
   struct SCachedChunk
@@ -189,7 +201,9 @@ namespace
     std::uint8_t idleWrites = 0; // writes since a batch last used it
   };
 
-  /// A chunk as the next write keeps it.
+  /**
+   * A chunk as the next write keeps it.
+   */
   struct SKeptChunk
   {
     SChunkKey key;
@@ -197,8 +211,10 @@ namespace
     std::uint8_t idleWrites = 0;
   };
 
-  /// The chunks of the batch in progress (only one thread loads a session at a time; the lock is for
-  /// any other thread that opens a batch of its own).
+  /**
+   * The chunks of the batch in progress (only one thread loads a session at a time; the lock is for
+   * any other thread that opens a batch of its own).
+   */
   class ScriptChunks
   {
   public:
@@ -292,8 +308,10 @@ namespace
       return mChunks.contains(key);
     }
 
-    /// `used`: kept by the batch's loader, not ahead of it by a helper (which may compile a chunk the
-    /// loader then asks for with other text, such as a hooked script).
+    /**
+     * `used`: kept by the batch's loader, not ahead of it by a helper (which may compile a chunk the
+     * loader then asks for with other text, such as a hooked script).
+     */
     void Keep(
       const SChunkKey& key,
       std::string code,
@@ -323,8 +341,10 @@ namespace
       return directory.empty() ? std::string() : directory + mFileName;
     }
 
-    // magic, executable identity, checksum of the rest, then per chunk: key (first, second, bytes), the code's length,
-    // the writes since it was last used, then the code. A file whose checksum does not match is not used at all.
+    /**
+     * magic, executable identity, checksum of the rest, then per chunk: key (first, second, bytes), the code's length,
+     * the writes since it was last used, then the code. A file whose checksum does not match is not used at all.
+     */
     void Read()
     {
       const std::string path = Path();
@@ -382,8 +402,10 @@ namespace
 
     static constexpr std::size_t kEntryHeader = sizeof(SChunkKey) + sizeof(std::uint64_t) + sizeof(std::uint8_t);
 
-    /// What the next write keeps: what a batch used since the file was read, and what the file held
-    /// that has not gone kMaxIdleWrites writes unused.
+    /**
+     * What the next write keeps: what a batch used since the file was read, and what the file held
+     * that has not gone kMaxIdleWrites writes unused.
+     */
     [[nodiscard]] std::vector<SKeptChunk> Kept() const
     {
       std::vector<SKeptChunk> kept;
@@ -450,16 +472,20 @@ namespace
     std::unordered_map<SChunkKey, SCachedChunk, SChunkKeyHash> mChunks;
   };
 
-  /// Never destroyed: a batch may still be ending on a loader thread at exit.
-  /// The session load's chunks (the loader thread's batches and the precompile helpers).
+  /**
+   * Never destroyed: a batch may still be ending on a loader thread at exit.
+   * The session load's chunks (the loader thread's batches and the precompile helpers).
+   */
   [[nodiscard]] ScriptChunks& Chunks()
   {
     static ScriptChunks* const sChunks = new ScriptChunks("script-chunks.bin");
     return *sChunks;
   }
 
-  /// Added in our engine implementation (res_UiScriptChunkCache): the user interface's chunks, which the main thread's
-  /// batch keeps; a file of its own, so neither batch's write drops the other's chunks.
+  /**
+   * Added in our engine implementation (res_UiScriptChunkCache): the user interface's chunks, which the main thread's
+   * batch keeps; a file of its own, so neither batch's write drops the other's chunks.
+   */
   [[nodiscard]] ScriptChunks& UiChunks()
   {
     static ScriptChunks* const sUiChunks = new ScriptChunks("ui-script-chunks.bin");
@@ -594,7 +620,9 @@ namespace
       mTexts.clear();
     }
 
-    /** The text that a helper read from `diskPath`; null when none has yet, or when it was taken before. */
+    /**
+     * The text that a helper read from `diskPath`; null when none has yet, or when it was taken before.
+     */
     [[nodiscard]] std::shared_ptr<const std::string> TakeText(
       const std::string_view diskPath
     )
@@ -684,7 +712,9 @@ namespace
     bool mStopping = false;
   };
 
-  /// Never destroyed, as Chunks().
+  /**
+   * Never destroyed, as Chunks().
+   */
   [[nodiscard]] Precompiler& Precompile()
   {
     static Precompiler* const sPrecompiler = new Precompiler();

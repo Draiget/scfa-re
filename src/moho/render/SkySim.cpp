@@ -171,7 +171,9 @@ namespace moho
     };
     static_assert(sizeof(SkySimConstants) == 432, "SkySimConstants matches the shader's cbuffer");
 
-    // Table sizes, as in SkySimShader.h.
+    /**
+     * Table sizes, as in SkySimShader.h.
+     */
     constexpr std::uint32_t kTransmittanceWidth = 256U;
     constexpr std::uint32_t kTransmittanceHeight = 64U;
     constexpr std::uint32_t kMultiScatterWidth = 32U;
@@ -181,12 +183,16 @@ namespace moho
     constexpr std::uint32_t kNoiseSize = 64U;
     constexpr std::uint32_t kHorizonBins = 32U;
 
-    /** The cloud layer, km over the ground. */
+    /**
+     * The cloud layer, km over the ground.
+     */
     constexpr float kCloudBottom = 1.5f;
     constexpr float kCloudTop = 3.2f;
     constexpr float kKilometresPerUnit = 0.02f;
 
-    /** The sun's angular radius at ren_SkySimSunSize 1, radians (about 1 degree, larger than the real 0.27). */
+    /**
+     * The sun's angular radius at ren_SkySimSunSize 1, radians (about 1 degree, larger than the real 0.27).
+     */
     constexpr float kSunRadius = 0.0175f;
   } // namespace
 
@@ -195,11 +201,15 @@ namespace moho
 
   namespace
   {
-    // The most a cloud takes of the sun's light: it spreads the rest over the sky, so ground under it is never dark.
+    /**
+     * The most a cloud takes of the sun's light: it spreads the rest over the sky, so ground under it is never dark.
+     */
     constexpr float kDarkestCloud = 0.3f;
 
-    // The share of open level ground's light that the sun gives (the rest is the sky's): what a cloud in front of the
-    // sun takes away.
+    /**
+     * The share of open level ground's light that the sun gives (the rest is the sky's): what a cloud in front of the
+     * sun takes away.
+     */
     float SunShareOnOpenGround()
     {
       const IWldTerrainRes* const terrain = REN_GetTerrainRes();
@@ -210,7 +220,9 @@ namespace moho
       return 1.0f - (0.3f * left[0] + 0.59f * left[1] + 0.11f * left[2]);
     }
 
-    // The clouds' noise as SkySimShader.h's LatticeHash, ValueNoise and Fbm make it.
+    /**
+     * The clouds' noise as SkySimShader.h's LatticeHash, ValueNoise and Fbm make it.
+     */
     float LatticeHash(
       const std::uint32_t x,
       const std::uint32_t y,
@@ -260,7 +272,9 @@ namespace moho
       return sum / total;
     }
 
-    // The cloud between the sun and the ground at `x`, `z` (km), as CloudShadowCS sums it: its optical depth.
+    /**
+     * The cloud between the sun and the ground at `x`, `z` (km), as CloudShadowCS sums it: its optical depth.
+     */
     float CloudAlongSun(
       const float x,
       const float z,

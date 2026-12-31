@@ -26,7 +26,9 @@ namespace
 {
   using namespace nan_sign_tests;
 
-  /** Each test runs on both interpreters. */
+  /**
+   * Each test runs on both interpreters.
+   */
   class LuaNanSign : public scfa_lua_tests::LuaFixture, public ::testing::WithParamInterface<bool>
   {
   protected:
@@ -48,7 +50,9 @@ namespace
     return info.param ? "Lean" : "Full";
   });
 
-  // The number that a script holds, read past every gate.
+  /**
+   * The number that a script holds, read past every gate.
+   */
   [[nodiscard]] std::uint32_t Held(
     LuaPlus::LuaState& holder,
     const char* const name
@@ -59,7 +63,9 @@ namespace
     return Bits(object.m_object.value.n);
   }
 
-  // Puts the bits into the script as they are.
+  /**
+   * Puts the bits into the script as they are.
+   */
   void Hold(
     LuaPlus::LuaState& holder,
     const char* const name,
@@ -149,7 +155,9 @@ namespace
     }
   }
 
-  // A script can hand a text or a string's bytes on, to a table's key or to another player.
+  /**
+   * A script can hand a text or a string's bytes on, to a table's key or to another player.
+   */
   TEST_P(
     LuaNanSign,
     TextAndBytesOfANumberAreThoseOfAPc
@@ -166,7 +174,9 @@ namespace
     )");
   }
 
-  // FAF's scripts have such forms, "v%02s" for the version of a mod.
+  /**
+   * FAF's scripts have such forms, "v%02s" for the version of a mod.
+   */
   TEST_P(
     LuaNanSign,
     ATextIsFilledUpWithZeros
@@ -217,7 +227,9 @@ namespace
     }
   }
 
-  // Floats reach the checksum through UpdateFloats alone, or the build stops.
+  /**
+   * Floats reach the checksum through UpdateFloats alone, or the build stops.
+   */
   template <typename Context, typename Data>
   concept TakesTheBytesOf = requires(Context context, const Data* data) { context.Update(data, sizeof(Data)); };
   static_assert(TakesTheBytesOf<scfa::MD5Context, std::uint32_t>);

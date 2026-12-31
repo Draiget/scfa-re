@@ -20,7 +20,9 @@
 
 namespace
 {
-  /** The exit code when no game could be started. */
+  /**
+   * The exit code when no game could be started.
+   */
   constexpr int kNotStarted = 2;
 
   int Number(

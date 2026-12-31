@@ -108,8 +108,10 @@ TEST(
   ASSERT_TRUE(SetProcessAffinityMask(GetCurrentProcess(), process));
 }
 
-// A Linux thread starts with the CPUs of the thread that starts it, where Windows gives it the process's: once the main
-// thread was pinned as the Windows game pins it, every thread of the game ran on that one CPU.
+/**
+ * A Linux thread starts with the CPUs of the thread that starts it, where Windows gives it the process's: once the main
+ * thread was pinned as the Windows game pins it, every thread of the game ran on that one CPU.
+ */
 TEST(
   ThreadAffinity,
   TheMainThreadsPinStaysOffTheThreadsItStarts
@@ -356,8 +358,10 @@ TEST(
   EXPECT_EQ(late, lowest);
 }
 
-// A thread takes CPUs of its own while the process is given others: whichever comes last, the thread knows afterwards
-// whether its CPUs are its own.
+/**
+ * A thread takes CPUs of its own while the process is given others: whichever comes last, the thread knows afterwards
+ * whether its CPUs are its own.
+ */
 TEST(
   ThreadAffinity,
   APinDuringAProcessSetIsNotTakenForTheProcessSet

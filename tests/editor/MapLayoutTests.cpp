@@ -10,7 +10,9 @@ namespace scfa::editor
 {
   namespace
   {
-    /** A half turn about the middle of a 256-unit map. */
+    /**
+     * A half turn about the middle of a 256-unit map.
+     */
     std::vector<std::pair<float, float>> HalfTurn(
       const float x,
       const float z

@@ -93,7 +93,9 @@ namespace scfa::gal
       }
     }
 
-    /** D3DX11CreateTextureFromMemory; the pictures it faults on go through DirectXTex (D3dx11Texture.h). */
+    /**
+     * D3DX11CreateTextureFromMemory; the pictures it faults on go through DirectXTex (D3dx11Texture.h).
+     */
     HRESULT CreateTexture(
       ID3D11Device* const device,
       const void* const data,
@@ -128,8 +130,10 @@ namespace scfa::gal
       const char* value;
     };
 
-    // DeviceD3D10::CreateEffect's twenty macros, plus one naming this backend
-    // for effect sources that want to tell the two apart.
+    /**
+     * DeviceD3D10::CreateEffect's twenty macros, plus one naming this backend
+     * for effect sources that want to tell the two apart.
+     */
     constexpr MacroPair kInjectedMacros[] = {
       {"technique", "technique10"},
       {"VERSION", "DIRECT3D10"},
@@ -154,19 +158,27 @@ namespace scfa::gal
       {"DIRECT3D11", "1"},
     };
 
-    // The effect dialect is D3D10's (vs_4_0/ps_4_0 shaders), but the effect
-    // container is fx_5_0: d3dcompiler_47 wraps fx_4_0 output in a DXBC
-    // container that Effects 11 refuses ("Effect version is unrecognized").
-    // HLSL flags as DeviceD3D10::CreateEffect.
+    /**
+     * The effect dialect is D3D10's (vs_4_0/ps_4_0 shaders), but the effect
+     * container is fx_5_0: d3dcompiler_47 wraps fx_4_0 output in a DXBC
+     * container that Effects 11 refuses ("Effect version is unrecognized").
+     * HLSL flags as DeviceD3D10::CreateEffect.
+     */
     constexpr const char* kEffectProfile = "fx_5_0";
-    // Bump when EffectSourceD3D11's output changes, to retire cached blobs.
+    /**
+     * Bump when EffectSourceD3D11's output changes, to retire cached blobs.
+     */
     constexpr const char* kTranslatorVersion = "translator 10";
-    // Added to every viewport origin: D3D9 pixel centres in D3D11 (see SetViewport).
+    /**
+     * Added to every viewport origin: D3D9 pixel centres in D3D11 (see SetViewport).
+     */
     constexpr float kD3D9PixelCentreOffset = 0.5f;
     constexpr UINT kEffectCompileFlags = D3DCOMPILE_ENABLE_BACKWARDS_COMPATIBILITY;
     constexpr UINT kHelperCompileFlags = D3DCOMPILE_ENABLE_STRICTNESS;
 
-    // D3D10's primitive topology per gal token.
+    /**
+     * D3D10's primitive topology per gal token.
+     */
     constexpr D3D11_PRIMITIVE_TOPOLOGY kTopologyByToken[15] = {
       D3D11_PRIMITIVE_TOPOLOGY_UNDEFINED,
       D3D11_PRIMITIVE_TOPOLOGY_POINTLIST,
@@ -185,7 +197,9 @@ namespace scfa::gal
       D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST,
     };
 
-    // gal image file format -> D3DX11_IMAGE_FILE_FORMAT.
+    /**
+     * gal image file format -> D3DX11_IMAGE_FILE_FORMAT.
+     */
     constexpr D3DX11_IMAGE_FILE_FORMAT kImageFileFormats[5] = {
       D3DX11_IFF_BMP,
       D3DX11_IFF_JPG,
@@ -231,7 +245,9 @@ namespace scfa::gal
       }
     }
 
-    /** Case-insensitive search of the process command line for `option`. */
+    /**
+     * Case-insensitive search of the process command line for `option`.
+     */
     [[nodiscard]] bool CommandLineHas(
       const char* const option
     )
@@ -248,7 +264,9 @@ namespace scfa::gal
       return commandLine.contains(needle);
     }
 
-    // FNV-1a, 64-bit: keys the compiled-effect cache.
+    /**
+     * FNV-1a, 64-bit: keys the compiled-effect cache.
+     */
     class Fnv1a64
     {
     public:
@@ -351,7 +369,9 @@ namespace scfa::gal
       }
     }
 
-    /** The first lines of a compiler message, short enough for a dialog. */
+    /**
+     * The first lines of a compiler message, short enough for a dialog.
+     */
     [[nodiscard]] std::string TrimCompilerMessage(
       ID3DBlob* const errors
     )
@@ -1024,7 +1044,9 @@ namespace scfa::gal
     ));
   }
 
-  // Which texture parameter each sampler of the effect reads, from the effect source preprocessed.
+  /**
+   * Which texture parameter each sampler of the effect reads, from the effect source preprocessed.
+   */
   std::vector<std::pair<std::string, std::string>> DeviceD3D11::SamplerTextures(
     const char* const source,
     const std::size_t sourceBytes,
@@ -1285,7 +1307,9 @@ namespace scfa::gal
 
   namespace
   {
-    /** HLSL type of one input element: float/uint/int and its component count. */
+    /**
+     * HLSL type of one input element: float/uint/int and its component count.
+     */
     [[nodiscard]] std::string ElementType(
       const DXGI_FORMAT format
     )

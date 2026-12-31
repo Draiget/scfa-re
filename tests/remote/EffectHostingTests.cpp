@@ -50,7 +50,9 @@ namespace
 {
   using moho::VTransform;
 
-  /** A host with no camera, no focus army and no map: what the effect classes read, under the test's control. */
+  /**
+   * A host with no camera, no focus army and no map: what the effect classes read, under the test's control.
+   */
   class CFakeHost final : public moho::IEffectHost
   {
   public:
@@ -99,7 +101,9 @@ namespace
     std::uint32_t tick = 1;
   };
 
-  /** An entity at a fixed place, whose death the test decides. */
+  /**
+   * An entity at a fixed place, whose death the test decides.
+   */
   class CFakeTarget final : public moho::IEffectFollowTarget
   {
   public:
@@ -161,7 +165,9 @@ namespace
     mutable int resets = 0;
   };
 
-  /** An emitter without a blueprint made to emit `rate` particles a tick, for ever. */
+  /**
+   * An emitter without a blueprint made to emit `rate` particles a tick, for ever.
+   */
   void MakeEmit(
     moho::IEffect& effect,
     const float rate
@@ -238,7 +244,9 @@ TEST(
   EXPECT_EQ(manager.FollowingCount(), 0u);
 }
 
-// FAF's sim Lua holds effects in weak tables: one that ends at another tick on Low than on High is a desync.
+/**
+ * FAF's sim Lua holds effects in weak tables: one that ends at another tick on Low than on High is a desync.
+ */
 TEST(
   EffectHosting,
   AnEffectTheGraphicsLevelLeavesOutEndsWhenItEndsAtEveryLevel
@@ -417,8 +425,10 @@ TEST(
   EXPECT_FLOAT_EQ(local.orient_.w, 1.0f);
 }
 
-// An own unit the screen draws ahead of the data: its effects follow where it is drawn, its bones included, not the
-// data's place the pose was posed at, which stands the lead behind.
+/**
+ * An own unit the screen draws ahead of the data: its effects follow where it is drawn, its bones included, not the
+ * data's place the pose was posed at, which stands the lead behind.
+ */
 TEST(
   EffectHosting,
   ALedUnitsEffectsFollowWhereItIsDrawn
@@ -451,7 +461,9 @@ TEST(
 
 namespace
 {
-  /** Plan WPR.10: what the tick observer is told, effect by effect. */
+  /**
+   * Plan WPR.10: what the tick observer is told, effect by effect.
+   */
   class CRecordingObserver final : public moho::IEffectTickObserver
   {
   public:
@@ -481,7 +493,9 @@ namespace
     std::vector<const moho::IEffect*> destroyed;
   };
 
-  /** Sets the observer for one test, and always takes it away again. */
+  /**
+   * Sets the observer for one test, and always takes it away again.
+   */
   struct SObserving
   {
     explicit SObserving(
@@ -1131,8 +1145,10 @@ TEST(
   EXPECT_NEAR(buffer.mParticles[3].mPos.x, 40.0f, 1e-4f); // dead/observer led unit rebased to span data fallback
 }
 
-// A unit in none of the driver's maps (the focus left its army while the view was queued): its effects go where the
-// packet itself draws it, not where they were made.
+/**
+ * A unit in none of the driver's maps (the focus left its army while the view was queued): its effects go where the
+ * packet itself draws it, not where they were made.
+ */
 TEST(
   EffectHosting,
   RebaseOwnEffectsReadsThePacketForUnitsInNoMap
@@ -2453,8 +2469,10 @@ TEST(
   }
 }
 
-// A beat gives a unit only the sections that changed: its data then has to be what a client that got the whole unit in
-// that beat holds, whichever section it was.
+/**
+ * A beat gives a unit only the sections that changed: its data then has to be what a client that got the whole unit in
+ * that beat holds, whichever section it was.
+ */
 TEST(
   ServerViewClient,
   AUnitUpdatedBySectionIsAsOneReadWhole
@@ -2544,8 +2562,10 @@ TEST(
   }
 }
 
-// The server marks a unit's orders as new only on the beat they change. A player who comes back gets them in a whole
-// view after that beat, and one whose link was away gets them late: both have to link them to the commands.
+/**
+ * The server marks a unit's orders as new only on the beat they change. A player who comes back gets them in a whole
+ * view after that beat, and one whose link was away gets them late: both have to link them to the commands.
+ */
 TEST(
   ServerViewClient,
   OrdersFromBeforeAReturnAreLinkedOnceTheyCome
@@ -2603,8 +2623,10 @@ TEST(
   ASSERT_EQ(late.mUnitUpdates[0].mVariableData.mBuildQueue.size(), 1u);
 }
 
-// The decode thread reads the next views while the one before is applied: frames share a unit's stats and details until
-// they change.
+/**
+ * The decode thread reads the next views while the one before is applied: frames share a unit's stats and details until
+ * they change.
+ */
 TEST(
   ServerViewClient,
   UnitsAreReadAheadWhileTheViewsBeforeAreApplied

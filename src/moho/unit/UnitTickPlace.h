@@ -19,8 +19,10 @@ namespace moho
   class CPlaceStamps
   {
   public:
-    /// The cells of one box, first and last included. They count on beyond the table, which repeats in both
-    /// directions: ground off the map needs no case of its own.
+    /**
+     * The cells of one box, first and last included. They count on beyond the table, which repeats in both
+     * directions: ground off the map needs no case of its own.
+     */
     struct SCells
     {
       std::int32_t mX0;
@@ -29,7 +31,9 @@ namespace moho
       std::int32_t mZ1;
     };
 
-    /// The cells of a box; of one that is not finite, all.
+    /**
+     * The cells of a box; of one that is not finite, all.
+     */
     [[nodiscard]] static SCells CellsOf(
       const float minX,
       const float maxX,
@@ -105,7 +109,9 @@ namespace moho
       return static_cast<std::size_t>((z & (kSide - 1)) * kRowWords + ((x >> 6) & (kRowWords - 1)));
     }
 
-    /// The bits of `x` to `last` in the word that holds `x`.
+    /**
+     * The bits of `x` to `last` in the word that holds `x`.
+     */
     [[nodiscard]] static std::uint64_t BitsFrom(
       const std::int32_t x,
       const std::int32_t last

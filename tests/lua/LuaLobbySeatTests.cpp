@@ -119,7 +119,9 @@ namespace
     EXPECT_EQ(Str("return table.concat(requests, ',')"), "occupy 2");
   }
 
-  // The room's own row of seat 2 and its map with three start positions, over a lobby where this player has seat 1.
+  /**
+   * The room's own row of seat 2 and its map with three start positions, over a lobby where this player has seat 1.
+   */
   class LuaRoomSeat : public scfa_lua_tests::LuaFixture
   {
   protected:
@@ -277,8 +279,10 @@ namespace
     EXPECT_TRUE(Bool("return said ~= nil and menu == nil"));
   }
 
-  // FAF's own click takes the seat, for a host, a guest and an observer. It would take a second one for the start of a
-  // swap of the seat that the first one took.
+  /**
+   * FAF's own click takes the seat, for a host, a guest and an observer. It would take a second one for the start of a
+   * swap of the seat that the first one took.
+   */
   TEST_F(
     LuaRoomSeat,
     AClickOnAnEmptyStartPositionIsFafsAndADoubleClickIsOne
@@ -321,8 +325,10 @@ namespace
     EXPECT_TRUE(Bool("return said == nil"));
   }
 
-  // Marks 20 apart share the way between them; one that stands alone has all of it, more of it for a finger and on the
-  // large picture of a 4K screen.
+  /**
+   * Marks 20 apart share the way between them; one that stands alone has all of it, more of it for a finger and on the
+   * large picture of a 4K screen.
+   */
   TEST_F(
     LuaRoomSeat,
     AStartPositionIsHitAroundItsMarkAndNeverInTheNextOnesPlace

@@ -132,6 +132,7 @@ set(SCFA_ENGINE_SOURCES
   scfa/core/reflection/ReflectionTypes.cpp
   lua/LuaTableIterator.cpp
   lua/LuaDump.cpp
+  lua/LuaJoinedOps.cpp
   lua/LuaError.cpp
   lua/LuaObject.cpp
   lua/LuaParser.cpp
@@ -645,6 +646,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ai/CAiPersonalitySerializer.cpp
   moho/ai/CAiPersonalityTypeInfo.cpp
   moho/ai/CAiReconDBImpl.cpp
+  moho/ai/ReconTickAhead.cpp
   moho/ai/CAiPersonality.cpp
   moho/ai/CAiPersonalityLuaFunctionThunks.cpp
   moho/sim/ReconBlipTypeInfo.cpp

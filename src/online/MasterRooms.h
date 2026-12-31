@@ -29,7 +29,9 @@ namespace scfa::online
     bool you = false;
   };
 
-  /** One room as the master shows it to this player. */
+  /**
+   * One room as the master shows it to this player.
+   */
   struct MasterRoom
   {
     std::string id;
@@ -47,13 +49,17 @@ namespace scfa::online
     bool yours = false;  ///< this player owns it
     std::vector<RoomMember> members;
 
-    /** Whether everyone is ready and there are enough players for a game. */
+    /**
+     * Whether everyone is ready and there are enough players for a game.
+     */
     [[nodiscard]] bool AllReady() const;
   };
 
   [[nodiscard]] MasterRoom ReadMasterRoom(const JsonNode& node);
 
-  /** What a new room is made of. */
+  /**
+   * What a new room is made of.
+   */
   struct NewRoom
   {
     std::string name;
@@ -64,11 +70,15 @@ namespace scfa::online
     int maxPlayers = 0;
   };
 
-  /** Follows the master's rooms on a thread of its own and does what the player asks, in order. */
+  /**
+   * Follows the master's rooms on a thread of its own and does what the player asks, in order.
+   */
   class MasterRooms
   {
   public:
-    /** One call of the master's API with the player's sign-in: its answer when it says `ok`, else why not. */
+    /**
+     * One call of the master's API with the player's sign-in: its answer when it says `ok`, else why not.
+     */
     using Caller = std::function<
       std::expected<JsonNode, std::string>(const char* method, const std::string& path, const std::string& body)>;
 
@@ -79,7 +89,9 @@ namespace scfa::online
       Failed,
     };
 
-    /** What the launcher draws. */
+    /**
+     * What the launcher draws.
+     */
     struct View
     {
       State state = State::Connecting;
@@ -93,7 +105,9 @@ namespace scfa::online
     };
 
     explicit MasterRooms(Caller call);
-    /** Leaves an open room: a member who isn't there would keep the others from starting. */
+    /**
+     * Leaves an open room: a member who isn't there would keep the others from starting.
+     */
     ~MasterRooms();
     MasterRooms(const MasterRooms&) = delete;
     MasterRooms& operator=(const MasterRooms&) = delete;
@@ -105,9 +119,13 @@ namespace scfa::online
     void Leave();
     void SetReady(bool ready);
     void StartGame();
-    /** The launcher has taken the own room's end (its join line, or why it failed): it is no longer shown. */
+    /**
+     * The launcher has taken the own room's end (its join line, or why it failed): it is no longer shown.
+     */
     void Forget();
-    /** While a game runs nothing is asked. */
+    /**
+     * While a game runs nothing is asked.
+     */
     void SetPaused(bool paused);
 
   private:
@@ -142,7 +160,9 @@ namespace scfa::online
     std::thread mThread;
   };
 
-  /** The calls over HTTP. `tokens`: where the player's FAF access token comes from. */
+  /**
+   * The calls over HTTP. `tokens`: where the player's FAF access token comes from.
+   */
   [[nodiscard]] MasterRooms::Caller CallMasterOverHttp(
     std::string baseUrl,
     std::string userAgent,

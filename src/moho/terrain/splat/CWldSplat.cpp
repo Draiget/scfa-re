@@ -58,9 +58,13 @@ namespace moho
       &ren_SplatStack
     );
 
-    /// A SplatStackGrid cell's side: about what the inner half of a large tread mark takes.
+    /**
+     * A SplatStackGrid cell's side: about what the inner half of a large tread mark takes.
+     */
     constexpr float kStackCell = 4.0f;
-    /// A splat over more cells than this is held against each new one instead of being in all of them.
+    /**
+     * A splat over more cells than this is held against each new one instead of being in all of them.
+     */
     constexpr int kMostStackCells = 1024;
 
     [[nodiscard]] std::int16_t StackCell(
@@ -192,8 +196,10 @@ namespace
   constexpr std::int32_t kSplatAtlasSize = 2048;
   constexpr std::int32_t kRetailSplatAtlasSize = 1024;
 
-  /// True when a decal texture reference already names an absolute location - a UNC share, a drive-qualified path, or a
-  /// rooted one - and so must be used exactly as the sim spelled it.
+  /**
+   * True when a decal texture reference already names an absolute location - a UNC share, a drive-qualified path, or a
+   * rooted one - and so must be used exactly as the sim spelled it.
+   */
   [[nodiscard]] bool IsAbsoluteTextureReference(
     const char* const path
   ) noexcept
@@ -235,7 +241,9 @@ namespace
     return resolved;
   }
 
-  /// The transform lanes every incoming decal record carries.
+  /**
+   * The transform lanes every incoming decal record carries.
+   */
   void ApplyDecalRecordTransform(
     moho::CWldTerrainDecal& decal,
     const moho::SDecalInfo& record

@@ -14,7 +14,9 @@ namespace
 {
   using scfa::remote::client::COrderKeeper;
 
-  /** The player's game: gives orders 1, 2, 3..., and sends what the keeper lets go over a link that is up or not. */
+  /**
+   * The player's game: gives orders 1, 2, 3..., and sends what the keeper lets go over a link that is up or not.
+   */
   struct SPlayer
   {
     COrderKeeper keeper;
@@ -124,8 +126,10 @@ namespace
     EXPECT_EQ(player.keeper.Next(), 7u) << "and they keep their numbers";
   }
 
-  // A new window after a crash, in a game that has 40 orders of its player already. Its own go at once, each once, and
-  // the count of the old window's takes none of them away, whether it comes before the first of them or after.
+  /**
+   * A new window after a crash, in a game that has 40 orders of its player already. Its own go at once, each once, and
+   * the count of the old window's takes none of them away, whether it comes before the first of them or after.
+   */
   TEST(
     OrderKeeper,
     ANewWindowsOrdersGoOnWhereTheOldOnesEnded
@@ -226,7 +230,9 @@ namespace
     EXPECT_EQ(player.sent, (Orders{4}));
   }
 
-  // The interface gives its first orders as soon as it has loaded, while the game may still wait for other players.
+  /**
+   * The interface gives its first orders as soon as it has loaded, while the game may still wait for other players.
+   */
   TEST(
     OrderKeeper,
     OrdersGivenBeforeTheGameBeginsOutliveTheirHost

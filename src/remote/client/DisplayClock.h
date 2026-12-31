@@ -35,7 +35,9 @@ namespace scfa::remote::client
       : mBuffer(buffer)
     {}
 
-    /** A view: `arrived` and `readGap` as `CInterpBuffer::OnView` takes them. */
+    /**
+     * A view: `arrived` and `readGap` as `CInterpBuffer::OnView` takes them.
+     */
     void OnView(
       const std::int32_t beat,
       const double serverSeconds,
@@ -48,7 +50,9 @@ namespace scfa::remote::client
       Queue(mBuffer.OnView(beat, serverSeconds, arrived, true, readGap), serverSeconds, ticked);
     }
 
-    /** The first beat, as soon as there is one; with `hold`, once the buffer has its depth. Whether it was taken. */
+    /**
+     * The first beat, as soon as there is one; with `hold`, once the buffer has its depth. Whether it was taken.
+     */
     template <typename TTaken>
     [[nodiscard]] bool Start(
       const double now,
@@ -107,13 +111,17 @@ namespace scfa::remote::client
       return waited;
     }
 
-    /** The last frame took a backlog of views at once (`CatchUpBeats`): the session's clock starts its mean afresh. */
+    /**
+     * The last frame took a backlog of views at once (`CatchUpBeats`): the session's clock starts its mean afresh.
+     */
     [[nodiscard]] bool CaughtUp() const noexcept
     {
       return mCaughtUp;
     }
 
-    /** The game stands on the screen. */
+    /**
+     * The game stands on the screen.
+     */
     [[nodiscard]] bool Standing() const noexcept
     {
       return mStanding;

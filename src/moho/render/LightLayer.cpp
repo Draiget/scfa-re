@@ -26,7 +26,9 @@
 
 namespace moho
 {
-  // Added in our engine implementation (ren_LightLayer): see LightLayer.h.
+  /**
+   * Added in our engine implementation (ren_LightLayer): see LightLayer.h.
+   */
   int ren_LightLayer = 1;
   int ren_LightCopySkip = 2;
   int ren_LightLayerQuads = 1;
@@ -76,7 +78,9 @@ namespace moho
       &ren_LightOpenShared
     );
 
-    /** Must match the cbuffer in LightLayerShader.h. */
+    /**
+     * Must match the cbuffer in LightLayerShader.h.
+     */
     struct LayerConstants
     {
       VMatrix4 inverseViewProjection;

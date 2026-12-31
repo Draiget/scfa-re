@@ -17,7 +17,9 @@ namespace scfa::headless
   class CSpyHeldProps
   {
   public:
-    /** Whether the view may hold the entity `id` this beat; `seen`: the oracle lets it have the entity. */
+    /**
+     * Whether the view may hold the entity `id` this beat; `seen`: the oracle lets it have the entity.
+     */
     [[nodiscard]] bool MayHold(
       const std::uint32_t id,
       const remote::SEntityFacts& facts,
@@ -30,7 +32,9 @@ namespace scfa::headless
       return Keep(id, seen || (facts.destroyed && mBefore.contains(id)));
     }
 
-    /** The same for a prop the sim no longer has: only one the view held the beat before. */
+    /**
+     * The same for a prop the sim no longer has: only one the view held the beat before.
+     */
     [[nodiscard]] bool MayHoldGone(
       const std::uint32_t id
     )
@@ -38,7 +42,9 @@ namespace scfa::headless
       return Keep(id, mBefore.contains(id));
     }
 
-    /** Every record of the view's frame has been asked about. */
+    /**
+     * Every record of the view's frame has been asked about.
+     */
     void EndBeat()
     {
       mBefore.swap(mNow);

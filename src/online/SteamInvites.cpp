@@ -17,7 +17,9 @@ namespace scfa::online
     constexpr std::size_t kLongestGame = 100;
     constexpr std::size_t kLongestPassword = 160; // the launcher's 40 characters, of up to 4 bytes each
 
-    /** Base64 with the two characters that are safe on a command line, unpadded. */
+    /**
+     * Base64 with the two characters that are safe on a command line, unpadded.
+     */
     std::string Pack(
       const std::string& bytes
     )
@@ -64,7 +66,9 @@ namespace scfa::online
       return c >= '0' && c <= '9';
     }
 
-    /** FAF's numbers are digits; a server game's key is letters, digits and a few signs (player/<id>, <host>/<id>). */
+    /**
+     * FAF's numbers are digits; a server game's key is letters, digits and a few signs (player/<id>, <host>/<id>).
+     */
     bool IsGame(
       const bool server,
       const std::string_view game
@@ -80,7 +84,9 @@ namespace scfa::online
       });
     }
 
-    /** The switch, or the whole text of an invite as one argument. */
+    /**
+     * The switch, or the whole text of an invite as one argument.
+     */
     bool IsInviteArg(
       const std::string_view arg
     )

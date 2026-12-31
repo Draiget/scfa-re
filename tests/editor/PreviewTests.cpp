@@ -11,7 +11,9 @@ namespace scfa::editor
 {
   namespace
   {
-    /** A 512 x 256 map's heights: a ramp rising to the east from 0 to 100 units. */
+    /**
+     * A 512 x 256 map's heights: a ramp rising to the east from 0 to 100 units.
+     */
     HeightImage Ramp()
     {
       HeightImage image;

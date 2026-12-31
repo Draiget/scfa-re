@@ -54,7 +54,9 @@ namespace
   using moho::InitGridTraversalLine;
   using moho::IsGridTraversalBeyondEnd;
 
-  // One collision cell spans 4 world units, so world -> cell is a shift by 2.
+  /**
+   * One collision cell spans 4 world units, so world -> cell is a shift by 2.
+   */
   inline constexpr int kWorldToCollisionCellShift = 2;
 } // namespace
 
@@ -175,7 +177,9 @@ namespace
       mSize = 0u;
     }
 
-    /// True the first time `shape` is seen since `Begin`.
+    /**
+     * True the first time `shape` is seen since `Begin`.
+     */
     [[nodiscard]] bool Insert(
       const moho::CollisionShapeBase* const shape
     )
@@ -342,8 +346,10 @@ namespace
     return count;
   }
 
-  /// Here the shapes go into a vector of their own, and the owners into the
-  /// caller's.
+  /**
+   * Here the shapes go into a vector of their own, and the owners into the
+   * caller's.
+   */
   using GatheredShapes = scfa::core::FastVectorN<moho::CollisionShapeBase*, 20>;
 
   std::int32_t CopyGatheredOwners(
@@ -920,8 +926,10 @@ namespace moho
 
   namespace
   {
-    /// Added in our engine implementation (sim_ParallelCoords): this thread's relink deferral slot,
-    /// see DeferredRelink.
+    /**
+     * Added in our engine implementation (sim_ParallelCoords): this thread's relink deferral slot,
+     * see DeferredRelink.
+     */
     thread_local CollisionShapeBase::DeferredRelink* tDeferredRelink = nullptr;
   } // namespace
 
@@ -997,8 +1005,10 @@ namespace moho
     RelinkTo(rect);
   }
 
-  /// Added in our engine implementation: the occupation gather loads the next list node and the
-  /// next cell's first node while it handles the current one (same results, same order).
+  /**
+   * Added in our engine implementation: the occupation gather loads the next list node and the
+   * next cell's first node while it handles the current one (same results, same order).
+   */
   bool sim_GatherPrefetch = true;
   TConVar<bool> gTConVar_sim_GatherPrefetch(
     "sim_GatherPrefetch",
@@ -1006,9 +1016,11 @@ namespace moho
     &sim_GatherPrefetch
   );
 
-  /// Added in our engine implementation (64-bit builds): the occupation gather visits only the cells whose
-  /// buckets hold an entity (`EntityOccupationManager::mOccupiedBits`); same results, same order. x86 always
-  /// walks every cell.
+  /**
+   * Added in our engine implementation (64-bit builds): the occupation gather visits only the cells whose
+   * buckets hold an entity (`EntityOccupationManager::mOccupiedBits`); same results, same order. x86 always
+   * walks every cell.
+   */
   std::uint64_t gUnitPlacesVersion = 0u;
 
   bool sim_GatherOccupiedCells = true;
@@ -1260,8 +1272,10 @@ namespace moho
 
   namespace
   {
-    // Expose the mask explicitly so behavior code can keep using named bits
-    // instead of raw hex.
+    /**
+     * Expose the mask explicitly so behavior code can keep using named bits
+     * instead of raw hex.
+     */
     constexpr std::uint8_t kTerrainOccupancyMask = std::to_underlying(EOccupancyCaps::OC_LAND) |
       std::to_underlying(EOccupancyCaps::OC_SEABED) | std::to_underlying(EOccupancyCaps::OC_SUB);
   } // namespace
@@ -1391,13 +1405,17 @@ namespace moho
 
   namespace
   {
-    // Inline window of the stack-local gather buffers below. A gather fills the
-    // buffer in the same order whatever its capacity (the inline/heap choice
-    // only decides where the elements live), so a larger window changes nothing
-    // but the malloc/free pair. These locals are not part of any struct layout.
+    /**
+     * Inline window of the stack-local gather buffers below. A gather fills the
+     * buffer in the same order whatever its capacity (the inline/heap choice
+     * only decides where the elements live), so a larger window changes nothing
+     * but the malloc/free pair. These locals are not part of any struct layout.
+     */
     constexpr std::size_t kGatherInlineCapacity = 256u;
     constexpr std::size_t kGatherBinaryCapacity = 20u;
-    // `UnitIsBlocked`'s `CollisionResult` buffer (10 inline slots).
+    /**
+     * `UnitIsBlocked`'s `CollisionResult` buffer (10 inline slots).
+     */
     constexpr std::size_t kUnitBlockedInlineCapacity = 32u;
 
     /**
@@ -1427,9 +1445,11 @@ namespace moho
     return moho::AxisAlignedBoundsFromBox(box);
   }
 
-  /// Added in our engine implementation: a collect loop loads ahead what it reads per
-  /// candidate: the bounds four candidates on, the collision primitive two on (same results,
-  /// same order).
+  /**
+   * Added in our engine implementation: a collect loop loads ahead what it reads per
+   * candidate: the bounds four candidates on, the collision primitive two on (same results,
+   * same order).
+   */
   bool sim_CollectPrefetch = true;
   TConVar<bool> gTConVar_sim_CollectPrefetch(
     "sim_CollectPrefetch",
@@ -1560,11 +1580,15 @@ namespace moho
   namespace
   {
     constexpr int kPropBlockShift = 3; // 8 x 8 cells
-    /// More props than this in a patrol box's cells, as along a leg across a wooded map: only its hits are kept, so
-    /// that a list stays small. Below it, testing a prop once it is the nearest beats testing each one that changed.
+    /**
+     * More props than this in a patrol box's cells, as along a leg across a wooded map: only its hits are kept, so
+     * that a list stays small. Below it, testing a prop once it is the nearest beats testing each one that changed.
+     */
     constexpr std::size_t kMaxUntestedPatrolProps = 4096u;
 
-    /// What `sim_PatrolCandidatesCheck` counts.
+    /**
+     * What `sim_PatrolCandidatesCheck` counts.
+     */
     struct SPatrolCheckStats
     {
       std::uint64_t mChecked = 0;
@@ -1580,7 +1604,9 @@ namespace moho
       return table;
     }
 
-    /// The cells a gather of `rect` walks (GatherUnmarkedInRect's clamps); false when the walk would wrap.
+    /**
+     * The cells a gather of `rect` walks (GatherUnmarkedInRect's clamps); false when the walk would wrap.
+     */
     [[nodiscard]] bool PatrolWalkRect(
       const EntityOccupationManager& manager,
       const CollisionDBRect& rect,
@@ -1601,7 +1627,9 @@ namespace moho
       return rowBase + (countZ - 1) * manager.mWidth + (countX - 1) <= manager.mLastIndex;
     }
 
-    /// Where in the walk a gather of the walk rect takes `shape`: its first cell inside the rect, row by row.
+    /**
+     * Where in the walk a gather of the walk rect takes `shape`: its first cell inside the rect, row by row.
+     */
     [[nodiscard]] bool PatrolFirstCell(
       const EntityOccupationManager& manager,
       const CollisionShapeBase& shape,
@@ -1624,7 +1652,9 @@ namespace moho
       return true;
     }
 
-    /// A prop-family shape (SelectBucketArray: not a unit, a prop).
+    /**
+     * A prop-family shape (SelectBucketArray: not a unit, a prop).
+     */
     [[nodiscard]] bool IsPropShape(
       const CollisionShapeBase& shape
     ) noexcept
@@ -1632,7 +1662,9 @@ namespace moho
       return (shape.mBucketFlags & 0x100u) == 0u && (shape.mBucketFlags & 0x200u) != 0u;
     }
 
-    /// `count` (at most 8) bits of `bits` from `first` on.
+    /**
+     * `count` (at most 8) bits of `bits` from `first` on.
+     */
     [[nodiscard]] std::uint32_t CellBits(
       const std::vector<std::uint64_t>& bits,
       const int first,
@@ -2138,14 +2170,18 @@ namespace moho
     return false;
   }
 
-  // Rotates a vector by a quaternion (defined in Sim.cpp) — same free helper the
-  // sibling manipulator/formation TUs forward-declare.
+  /**
+   * Rotates a vector by a quaternion (defined in Sim.cpp) — same free helper the
+   * sibling manipulator/formation TUs forward-declare.
+   */
   moho::math::Vector3f*
   MultQuadVec(moho::math::Vector3f* dest, const moho::math::Vector3f* vec, const moho::math::Quaternionf* quat);
 
-  // Quaternion rotating a movement direction 90 degrees about +Y (built from a
-  // 45-degree half-angle) — quat_45deg1 (register_quat_45deg1). Stored (w, x,
-  // y, z): cos(pi/4)=sin(pi/4)=0.70710677.
+  /**
+   * Quaternion rotating a movement direction 90 degrees about +Y (built from a
+   * 45-degree half-angle) — quat_45deg1 (register_quat_45deg1). Stored (w, x,
+   * y, z): cos(pi/4)=sin(pi/4)=0.70710677.
+   */
   constexpr moho::math::Quaternionf kSweptPathCrossRotation{0.70710677f, 0.0f, 0.70710677f, 0.0f};
 
   /**
@@ -2524,7 +2560,9 @@ namespace moho
 
   namespace
   {
-    /// The grid rect of the square around a circle, with an effectively unbounded vertical extent.
+    /**
+     * The grid rect of the square around a circle, with an effectively unbounded vertical extent.
+     */
     [[nodiscard]] CollisionDBRect AroundPointRect(
       const moho::math::Vector3f& center,
       const float radius

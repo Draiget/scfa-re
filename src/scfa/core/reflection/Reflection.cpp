@@ -291,8 +291,10 @@ namespace scfa
 
   namespace
   {
-    // Added in our engine implementation (#422): `boost::shared_ptr<` / `boost::weak_ptr<` become `shared_ptr<` /
-    // `weak_ptr<` wherever they start.
+    /**
+     * Added in our engine implementation (#422): `boost::shared_ptr<` / `boost::weak_ptr<` become `shared_ptr<` /
+     * `weak_ptr<` wherever they start.
+     */
     constexpr const char* kOldPointerPrefixes[] = {"boost::shared_ptr<", "boost::weak_ptr<"};
     constexpr std::size_t kBoostLength = 7; // "boost::"
 
@@ -471,9 +473,11 @@ namespace scfa
 
   namespace
   {
-    /// Added in our engine implementation (REF_UpcastCacheEnabled): one thread's successful walks, as
-    /// the offset from the source object to its base. Base offsets are fixed per type, so a walk from
-    /// the same source type to the same target finds the same offset for any object.
+    /**
+     * Added in our engine implementation (REF_UpcastCacheEnabled): one thread's successful walks, as
+     * the offset from the source object to its base. Base offsets are fixed per type, so a walk from
+     * the same source type to the same target finds the same offset for any object.
+     */
     struct UpcastCacheEntry
     {
       const RType* source = nullptr;
@@ -522,7 +526,9 @@ namespace scfa
     return upcast;
   }
 
-  /** Lazily creates the process-global pending-helper list root (`sNewHelpers`). */
+  /**
+   * Lazily creates the process-global pending-helper list root (`sNewHelpers`).
+   */
   scfa::SerHelperBase::SerHelperBase()
   {
     if (sNewHelpers == nullptr) {
@@ -812,7 +818,9 @@ namespace scfa
     return moho::SimArmy::GetPointerType();
   }
 
-  /** Reads the element count. */
+  /**
+   * Reads the element count.
+   */
   void DeserializeSimArmyPtrVector(
     ReadArchive* const archive,
     void* const vectorPtr,

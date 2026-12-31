@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "2793e2ddc0c141b48ed1ec1474b49005db4b374a",
+  "commit": "82b7a404f2d8add3f77eab4f9a57a7b192ad092c",
   "areas": [
     {
       "name": "Speed",
@@ -417,6 +417,55 @@
           "commits": [
             "2793e2ddc"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with computer players simulate a little faster.",
+          "commits": [
+            "1cbf7f57d"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On computers with one or two processor cores, long games stutter less every few seconds.",
+          "commits": [
+            "e3b6f5611"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles with many aircraft run faster on computers with several processor cores.",
+          "commits": [
+            "e68d4b302"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Winter battles on flat maps close to the water level run faster on newer graphics cards.",
+          "commits": [
+            "0830a0ad4"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On newer graphics cards, snowy maps run faster at every picture size, not only at 4K.",
+          "commits": [
+            "63fa0437e"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Explosions and smoke are drawn with less work for the graphics card and the processor on 4K screens.",
+          "commits": [
+            "0316b969d"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Snowy battlefields full of craters run faster on newer graphics cards.",
+          "commits": [
+            "3542228f6"
+          ]
         }
       ]
     },
@@ -524,6 +573,16 @@
           "text": "A game that stops with an error takes you back to the menu, and leaving a hung game no longer freezes the window.",
           "commits": [
             "910320f05"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In replays and as an observer, buildings no longer disappear or show parts of later upgrades after you switch to another player's view.",
+          "commits": [
+            "23d5a1cf8"
+          ],
+          "pulls": [
+            1437
           ]
         }
       ]
@@ -782,6 +841,13 @@
           "commits": [
             "bea55d34b"
           ]
+        },
+        {
+          "type": "new",
+          "text": "Load skirmish, beside Skirmish in the menu, opens your saved skirmishes without making a room first.",
+          "commits": [
+            "fa7c8e3aa"
+          ]
         }
       ]
     },
@@ -942,6 +1008,16 @@
           ],
           "pulls": [
             779
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Hosting or switching to FAF Beta or FAF Develop downloads its game files automatically before restarting.",
+          "commits": [
+            "a7d836408"
+          ],
+          "pulls": [
+            1417
           ]
         }
       ]
@@ -1124,6 +1200,41 @@
           "text": "Detailed water no longer glitters in the sun where a hill stands in the way.",
           "commits": [
             "8f920f7d8"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Movement Dust now follows individual feet on dry ground.",
+          "commits": [
+            "82b7a404f"
+          ],
+          "pulls": [
+            1408
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Ships that walk ashore leave smaller, longer-lasting dust trails.",
+          "commits": [
+            "82b7a404f"
+          ],
+          "pulls": [
+            1408
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sound",
+      "entries": [
+        {
+          "type": "new",
+          "text": "The sounds of units and battle fade out when a game or replay ends, instead of playing on.",
+          "commits": [
+            "b0e5fcba2"
+          ],
+          "pulls": [
+            1444
           ]
         }
       ]
@@ -1525,6 +1636,16 @@
           "commits": [
             "dc0e22b89"
           ]
+        },
+        {
+          "type": "new",
+          "text": "On Android, the game tells the phone its frame rate limit while a match runs.",
+          "commits": [
+            "d0c17cac1"
+          ],
+          "pulls": [
+            1432
+          ]
         }
       ]
     },
@@ -1761,6 +1882,16 @@
           "pulls": [
             1388
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Restarting the game preserves newer preferences reliably, retries brief file locks when saving, and prevents unsupported values from breaking Game.prefs.",
+          "commits": [
+            "fe8e943e6"
+          ],
+          "pulls": [
+            1419
+          ]
         }
       ]
     }
@@ -1821,6 +1952,7 @@
     "a811839dd",
     "1d4d2e1e8",
     "5971ef6fd",
-    "ae777b161"
+    "ae777b161",
+    "cab694df4"
   ]
 }

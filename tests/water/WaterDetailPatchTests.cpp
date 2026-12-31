@@ -62,8 +62,10 @@ TEST(
   EXPECT_LT(declared, text.find(kDampedRelief));
 }
 
-// The light patch of water2.fx (lights::PatchWaterEffect) defines the function for the file appended after it: without
-// this call the detailed water shows no light of a weapon or an explosion.
+/**
+ * The light patch of water2.fx (lights::PatchWaterEffect) defines the function for the file appended after it: without
+ * this call the detailed water shows no light of a weapon or an explosion.
+ */
 TEST(
   WaterDetailPatch,
   TakesTheDynamicLightsWhereWater2HasThem
@@ -78,8 +80,10 @@ TEST(
   EXPECT_GT(text.find("#endif", guard), at);
 }
 
-// The same patch cuts the glint of FAF's own water where the terrain shades it: the detailed water does it too, on the
-// finished sun (the reflection and the sparkles) and ahead of the line that adds it.
+/**
+ * The same patch cuts the glint of FAF's own water where the terrain shades it: the detailed water does it too, on the
+ * finished sun (the reflection and the sparkles) and ahead of the line that adds it.
+ */
 TEST(
   WaterDetailPatch,
   TheTerrainShadesTheSunsGlint

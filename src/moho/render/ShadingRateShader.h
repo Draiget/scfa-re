@@ -6,11 +6,14 @@
 //
 // A thread works out four tiles, one word of the result. Sixteen points of a tile must all lie whole under snow. The
 // map's heights tell that, also behind a tree or a unit: not on steep land nor in the strip the waves wash
-// (WeatherSnowCoverAt). Where a point lies comes from the distances the last frame showed (the history of ren_Taa).
+// (WeatherSnowPatch). Where a point lies comes from the distances the last frame showed (the history of ren_Taa).
+
+#include "moho/render/ExactNoise.h"
+#include "moho/render/WeatherSnowDrift.h"
 
 namespace moho
 {
-  inline constexpr char kShadingRateShaderSource[] = R"hlsl(
+  inline constexpr char kShadingRateShaderSource[] = SCFA_EXACT_NOISE_HLSL SCFA_WEATHER_SNOW_DRIFT_HLSL R"hlsl(
 cbuffer ShadingRateConstants : register(b0)
 {
     row_major float4x4 InverseViewProjection; // this frame's camera without its position (EyeRelative.h)
@@ -18,7 +21,7 @@ cbuffer ShadingRateConstants : register(b0)
     float4 Eye;      // this frame's camera position; w: the rate of a tile whole under snow
     float4 View;     // size of the history; last pixels at its far edges
     float4 Drawn;    // where in the target the world is drawn, and its size
-    float4 Snow;     // how high the ground lies whole under it, the map's size
+    float4 Snow;     // the water's level, the map's size; w: how much snow lies, 0..1
     uint4 Tiles;     // tiles across and down, words a row, pixels a side of a tile
 };
 
@@ -61,11 +64,22 @@ bool UnderSnow(float2 at)
         return false;
     }
     const int2 cell = int2(world.xz + 0.5);
-    const float across = HeightAt(cell + int2(1, 0)) - HeightAt(cell - int2(1, 0));
-    const float along = HeightAt(cell + int2(0, 1)) - HeightAt(cell - int2(0, 1));
+    const float4 beside = float4(HeightAt(cell - int2(1, 0)), HeightAt(cell + int2(1, 0)), HeightAt(cell - int2(0, 1)),
+                                 HeightAt(cell + int2(0, 1)));
+    const float4 corners = float4(HeightAt(cell - 1), HeightAt(cell + int2(1, -1)), HeightAt(cell + int2(-1, 1)),
+                                  HeightAt(cell + 1));
+    const float steep = dot(beside.yw - beside.xz, beside.yw - beside.xz);
+    // The snow goes by the height of each pixel, and a bank falls off between the points looked at: the lowest ground
+    // round this one, and on a slope one world unit further down it.
+    const float4 low = min(beside, corners);
+    const float lowest = min(HeightAt(cell), min(min(low.x, low.y), min(low.z, low.w))) - 0.5 * sqrt(steep);
+    // The waves keep a strip bare, at its widest where the relief of the ground's layers is strongest: that relief is
+    // not known here. Room for the drift between two of the tile's points on top of what makes the snow whole.
+    const float snowed =
+        WeatherSnowPatch(lowest - Snow.x, WeatherSnowShoreBand, 1.0, 1.0 - Snow.w, WeatherSnowDrift(world.xz));
     // No steeper than a normal's height of 0.92: from there on the relief of the ground's layers can keep rock bare
     // (WeatherSnowGround).
-    return HeightAt(cell) > Snow.x && across * across + along * along < 0.72;
+    return snowed >= 1.15 && steep < 0.72;
 }
 
 [numthreads(8, 8, 1)]

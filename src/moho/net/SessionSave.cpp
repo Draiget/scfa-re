@@ -68,9 +68,13 @@ namespace moho
   {
     using Clock = std::chrono::steady_clock;
 
-    /// A client the game hasn't heard from for this long has lost its link, as FAF's Connectivity dialog counts it.
+    /**
+     * A client the game hasn't heard from for this long has lost its link, as FAF's Connectivity dialog counts it.
+     */
     constexpr float kLostQuietMs = 5000.0f;
-    /// A voter waits this much past the vote's time for the asking player's word before giving up by itself.
+    /**
+     * A voter waits this much past the vote's time for the asking player's word before giving up by itself.
+     */
     constexpr int kVoterGraceSeconds = 10;
 
     constexpr char kFileMagic[8] = {'S', 'C', 'F', 'A', 'M', 'P', 'S', '1'};
@@ -124,7 +128,9 @@ namespace moho
       return "The save couldn't be started.";
     }
 
-    /// Everything about the vote, under `sLock`. Lock order: the driver's lock, the client manager's, then this.
+    /**
+     * Everything about the vote, under `sLock`. Lock order: the driver's lock, the client manager's, then this.
+     */
     struct SVote
     {
       const CClientManagerImpl* manager{nullptr};
@@ -144,25 +150,35 @@ namespace moho
       std::string path;
       Clock::time_point lastLocalAsk{};
       bool askedBefore{false};
-      // The asking player's own decisions, taken on the main thread.
+      /**
+       * The asking player's own decisions, taken on the main thread.
+       */
       bool wantEnd{false};
       ESaveVoteEnd endReason{ESaveVoteEnd::Failed};
-      // Issue #580, "Save and rehost": the players who dropped out. Every player ejects them once all agree, and saves
-      // at the beat where their game leaves them (the eject's agreed cut), before the sim hands their army away.
+      /**
+       * Issue #580, "Save and rehost": the players who dropped out. Every player ejects them once all agree, and saves
+       * at the beat where their game leaves them (the eject's agreed cut), before the sim hands their army away.
+       */
       bool rehost{false};
       std::vector<int> dropped;
-      // This player's yes to a rehost, kept back until this game has lost the dropped players too.
+      /**
+       * This player's yes to a rehost, kept back until this game has lost the dropped players too.
+       */
       bool yesWaits{false};
     };
 
-    // Set by the driver's check when the cut save was taken (issue #580): a cut that passes without it means the save
-    // missed it.
+    /**
+     * Set by the driver's check when the cut save was taken (issue #580): a cut that passes without it means the save
+     * missed it.
+     */
     std::atomic<bool> sCutTaken{false};
 
     std::mutex sLock;
     SVote sVote;
 
-    /// An answer that came before the question: the two travel over different links. The newest one per client.
+    /**
+     * An answer that came before the question: the two travel over different links. The newest one per client.
+     */
     struct SEarlyAnswer
     {
       std::uint32_t vote{0};
@@ -224,7 +240,9 @@ namespace moho
       return bytes;
     }
 
-    /// `raw` packed with zstd, or empty on failure.
+    /**
+     * `raw` packed with zstd, or empty on failure.
+     */
     [[nodiscard]] std::vector<char> Pack(
       const std::vector<char>& raw
     )
@@ -422,7 +440,9 @@ namespace moho
       return out;
     }
 
-    /// A file name from the map's and the time, safe on every system.
+    /**
+     * A file name from the map's and the time, safe on every system.
+     */
     [[nodiscard]] std::string FileStem(
       const SMultiplayerSaveInfo& info
     )
@@ -480,7 +500,9 @@ namespace moho
       return std::find(army.sources.begin(), army.sources.end(), source) != army.sources.end();
     }
 
-    /// Players with an army still in the game and a live link, by client index. Main thread, under the manager's lock.
+    /**
+     * Players with an army still in the game and a live link, by client index. Main thread, under the manager's lock.
+     */
     [[nodiscard]] std::vector<int> ActiveVoters(
       CClientManagerImpl& manager,
       const SSessionSaveWorld& world
@@ -514,7 +536,9 @@ namespace moho
       return voters;
     }
 
-    /// What ActiveVoters saw, for a log line when the local player isn't among the voters. Under the manager's lock.
+    /**
+     * What ActiveVoters saw, for a log line when the local player isn't among the voters. Under the manager's lock.
+     */
     void LogVoterView(
       CClientManagerImpl& manager,
       const SSessionSaveWorld& world,
@@ -547,8 +571,10 @@ namespace moho
       scfa::Logf("%s", text.c_str());
     }
 
-    /// Players who dropped out of the game but haven't been ejected yet, with an army still in it (issue #580). Under
-    /// the manager's lock.
+    /**
+     * Players who dropped out of the game but haven't been ejected yet, with an army still in it (issue #580). Under
+     * the manager's lock.
+     */
     [[nodiscard]] std::vector<int> DroppedPlayers(
       CClientManagerImpl& manager,
       const SSessionSaveWorld& world
@@ -578,7 +604,9 @@ namespace moho
       return dropped;
     }
 
-    /// The save's players: one per command source of the launch.
+    /**
+     * The save's players: one per command source of the launch.
+     */
     [[nodiscard]] std::vector<SMultiplayerSavePlayer> SavePlayers(
       CClientManagerImpl& manager,
       const SSessionSaveWorld& world
@@ -653,7 +681,9 @@ namespace moho
       sVote.askedBefore = askedBefore;
     }
 
-    /// Ends the vote here with `reason`. Under `sLock`.
+    /**
+     * Ends the vote here with `reason`. Under `sLock`.
+     */
     void FailLocked(
       const std::string& text
     )
@@ -901,7 +931,9 @@ namespace moho
       std::uint32_t mReplayBeats = 0;
     };
 
-    /// A save header (launch info, scenario, army names) as archive bytes. Main thread.
+    /**
+     * A save header (launch info, scenario, army names) as archive bytes. Main thread.
+     */
     [[nodiscard]] std::vector<char> HeaderBytes(
       const SSavedGameHeader& header
     )
@@ -936,7 +968,9 @@ namespace moho
       return true;
     }
 
-    /// The running game as the vote sees it; false when there is none.
+    /**
+     * The running game as the vote sees it; false when there is none.
+     */
     [[nodiscard]] bool CurrentWorld(
       SSessionSaveWorld& world
     )
@@ -945,7 +979,9 @@ namespace moho
       return fill != nullptr && fill(world) && world.driver != nullptr && world.manager != nullptr;
     }
 
-    /// Asks every active player to agree to a save. Main thread.
+    /**
+     * Asks every active player to agree to a save. Main thread.
+     */
     bool RequestVote(
       std::string& why,
       const bool rehost = false
@@ -1034,7 +1070,9 @@ namespace moho
       return true;
     }
 
-    /// Whether every player the vote names as dropped is one this game has lost too.
+    /**
+     * Whether every player the vote names as dropped is one this game has lost too.
+     */
     [[nodiscard]] bool LostDroppedLocked(
       CClientManagerImpl& manager,
       const SSessionSaveWorld& world
@@ -1059,8 +1097,10 @@ namespace moho
       scfa::Logf("SAVE: answered %s to vote %u", yes ? "yes" : "no", vote);
     }
 
-    /// The asking player says everyone agreed: goes on to save, fails the vote or leaves it for the next frame. Under
-    /// the manager's lock and `sLock`.
+    /**
+     * The asking player says everyone agreed: goes on to save, fails the vote or leaves it for the next frame. Under
+     * the manager's lock and `sLock`.
+     */
     void CheckCommitLocked(
       const CSimDriver& driver,
       CClientManagerImpl& manager,
@@ -1091,7 +1131,9 @@ namespace moho
       }
     }
 
-    /// This player's answer to the running vote. Main thread.
+    /**
+     * This player's answer to the running vote. Main thread.
+     */
     void AnswerVote(
       const bool yes
     )
@@ -1124,7 +1166,9 @@ namespace moho
       }
     }
 
-    /// Test switches (net_SessionSaveTestAsk, net_SessionSaveTestAnswer): scenarios can't click. Main thread.
+    /**
+     * Test switches (net_SessionSaveTestAsk, net_SessionSaveTestAnswer): scenarios can't click. Main thread.
+     */
     void RunTestSwitches(
       CSimDriver& driver
     )
@@ -1675,7 +1719,9 @@ namespace moho
 
   namespace
   {
-    /// A save file read back: its own header, the launch header's bytes and, when asked for, the game.
+    /**
+     * A save file read back: its own header, the launch header's bytes and, when asked for, the game.
+     */
     struct SLoadedSave
     {
       SMultiplayerSaveInfo info;
@@ -1838,7 +1884,9 @@ namespace moho
       return true;
     }
 
-    /// The launch settings a save was started with: its `SSavedGameHeader`.
+    /**
+     * The launch settings a save was started with: its `SSavedGameHeader`.
+     */
     [[nodiscard]] bool ReadLaunchHeader(
       const std::vector<char>& bytes,
       SSavedGameHeader& header
@@ -1864,8 +1912,10 @@ namespace moho
       return true;
     }
 
-    /// The save this client loads when its next game launches, and who sits in seats whose saved player is gone
-    /// (issue #580). Main thread.
+    /**
+     * The save this client loads when its next game launches, and who sits in seats whose saved player is gone
+     * (issue #580). Main thread.
+     */
     struct SArmedRestore
     {
       bool armed{false};
@@ -1914,7 +1964,9 @@ namespace moho
   namespace
   {
     void PrepareRestoreOrThrow(SWldSessionInfo& sessionInfo);
-    // `/restoresave` is taken by the first multiplayer game of the process only.
+    /**
+     * `/restoresave` is taken by the first multiplayer game of the process only.
+     */
     bool sRestoreArgTaken = false;
   } // namespace
 
@@ -2015,8 +2067,10 @@ namespace moho
 
   namespace
   {
-    /// Puts the launch's command sources back in the saved game's numbering (issue #580). Each saved player is found in
-    /// the new lobby by name (or by the name now in their open seat).
+    /**
+     * Puts the launch's command sources back in the saved game's numbering (issue #580). Each saved player is found in
+     * the new lobby by name (or by the name now in their open seat).
+     */
     void RenumberSourcesAsSaved(
       SWldSessionInfo& sessionInfo,
       LaunchInfoBase& launchInfo,
@@ -2119,12 +2173,16 @@ namespace moho
       scfa::Logf("%s", text.c_str());
     }
 
-    /// The save the last restore started from, until this game's recording takes its replay (issue #608): headless
-    /// opens the recording after the restore, the game client before it (`SESSIONSAVE_BeginRecording`).
+    /**
+     * The save the last restore started from, until this game's recording takes its replay (issue #608): headless
+     * opens the recording after the restore, the game client before it (`SESSIONSAVE_BeginRecording`).
+     */
     std::string sRestoredPath;
 
-    /// `/restoresave latest|<id>`: a game launched by a lobby that has no restore screen (FAF's automatic lobby, tests)
-    /// starts from a save in the save folder, once per process. Every player has to pass it.
+    /**
+     * `/restoresave latest|<id>`: a game launched by a lobby that has no restore screen (FAF's automatic lobby, tests)
+     * starts from a save in the save folder, once per process. Every player has to pass it.
+     */
     void ArmFromArgument(
       const SWldSessionInfo& sessionInfo
     )
@@ -2233,18 +2291,24 @@ namespace moho
 
   namespace
   {
-    // A save file passed over the lobby link to a player who hasn't got it (issue #576). The player asks for a window
-    // of chunks from an offset (SaveWant); the host sends them (SaveChunk) and the player asks for the next window
-    // once the last chunk of this one is in, so a link never holds more than one window. Lobby messages run on the
-    // main thread, as does Lua.
+    /**
+     * A save file passed over the lobby link to a player who hasn't got it (issue #576). The player asks for a window
+     * of chunks from an offset (SaveWant); the host sends them (SaveChunk) and the player asks for the next window
+     * once the last chunk of this one is in, so a link never holds more than one window. Lobby messages run on the
+     * main thread, as does Lua.
+     */
     constexpr std::size_t kChunkBytes = 60000u; // a lobby message stays below 64 KiB
     constexpr std::size_t kWindowChunks = 8u;
     constexpr std::uint64_t kMaxTransferBytes = 512ull << 20;
     constexpr std::size_t kIdBytes = 16u;
-    // A player who asks for more while this much is still unsent isn't taking what they asked for: a player who waits
-    // for each window, as ours do, has none of it unsent.
+    /**
+     * A player who asks for more while this much is still unsent isn't taking what they asked for: a player who waits
+     * for each window, as ours do, has none of it unsent.
+     */
     constexpr std::size_t kMaxUnsentBytes = 2u * kChunkBytes * kWindowChunks;
-    // Nothing came for this long: the ask is repeated.
+    /**
+     * Nothing came for this long: the ask is repeated.
+     */
     constexpr int kAskAgainSeconds = 15;
 
     struct SServedSave
@@ -2340,7 +2404,9 @@ namespace moho
       sFetch.bytes = {};
     }
 
-    /// The whole file is in: check it unpacks and is the save asked for, then put it in the save folder.
+    /**
+     * The whole file is in: check it unpacks and is the save asked for, then put it in the save folder.
+     */
     void FinishFetch()
     {
       SMultiplayerSaveInfo info;
@@ -2714,7 +2780,9 @@ namespace moho
 
   namespace
   {
-    /// A server that doesn't answer an ask in this long doesn't run save votes (an older server).
+    /**
+     * A server that doesn't answer an ask in this long doesn't run save votes (an older server).
+     */
     constexpr double kRemoteAskSeconds = 10.0;
 
     std::mutex sRemoteLock;
@@ -2779,7 +2847,9 @@ namespace
     lua_settable(L, -3);
   }
 
-  /// bool, reason = ScfaSave_Available()
+  /**
+   * bool, reason = ScfaSave_Available()
+   */
   int AvailableBody(
     lua_State* const L
   )
@@ -2798,8 +2868,10 @@ namespace
     return 2;
   }
 
-  /// bool, reason = ScfaSave_Request([rehost]): asks every active player to agree to a save; with rehost true, to save
-  /// at the beat where the game leaves the players who dropped out, for a new lobby without them (issue #580).
+  /**
+   * bool, reason = ScfaSave_Request([rehost]): asks every active player to agree to a save; with rehost true, to save
+   * at the beat where the game leaves the players who dropped out, for a new lobby without them (issue #580).
+   */
   int RequestBody(
     lua_State* const L
   )
@@ -2826,7 +2898,9 @@ namespace
     return 2;
   }
 
-  /// ScfaSave_Answer(yes): this player's answer to the running vote.
+  /**
+   * ScfaSave_Answer(yes): this player's answer to the running vote.
+   */
   int AnswerBody(
     lua_State* const L
   )
@@ -2839,7 +2913,9 @@ namespace
     return 0;
   }
 
-  /// ScfaSave_State() for a game on a server (issue #577): the vote the server last reported.
+  /**
+   * ScfaSave_State() for a game on a server (issue #577): the vote the server last reported.
+   */
   int RemoteStateBody(
     lua_State* const L
   )
@@ -2885,8 +2961,10 @@ namespace
     return 1;
   }
 
-  /// table = ScfaSave_State(): phase, text, path, asker, secondsLeft, canAnswer, rehost, voters = { {name, answer,
-  /// isLocal} }, dropped = { name } (players who dropped out, for "Save and rehost").
+  /**
+   * table = ScfaSave_State(): phase, text, path, asker, secondsLeft, canAnswer, rehost, voters = { {name, answer,
+   * isLocal} }, dropped = { name } (players who dropped out, for "Save and rehost").
+   */
   int StateBody(
     lua_State* const L
   )
@@ -2996,7 +3074,9 @@ namespace
     lua_settable(L, -3);
   }
 
-  /// table ScfaSave_List(): the multiplayer saves in the save folder, newest last.
+  /**
+   * table ScfaSave_List(): the multiplayer saves in the save folder, newest last.
+   */
   int ListBody(
     lua_State* const L
   )
@@ -3015,7 +3095,9 @@ namespace
     return 1;
   }
 
-  /// string|nil ScfaSave_Find(id): a save in the save folder with that id (any player's copy).
+  /**
+   * string|nil ScfaSave_Find(id): a save in the save folder with that id (any player's copy).
+   */
   int FindBody(
     lua_State* const L
   )
@@ -3034,8 +3116,10 @@ namespace
     return 0;
   }
 
-  /// table|nil, why = ScfaSave_Launch(path): the save's own header plus what the game was launched with: scenario
-  /// (the ScenarioInfo table, options included) and armies[i] (each army's player options as the lobby gave them).
+  /**
+   * table|nil, why = ScfaSave_Launch(path): the save's own header plus what the game was launched with: scenario
+   * (the ScenarioInfo table, options included) and armies[i] (each army's player options as the lobby gave them).
+   */
   int LaunchBody(
     lua_State* const L
   )
@@ -3076,7 +3160,9 @@ namespace
     return 1;
   }
 
-  /// bool, why = ScfaSave_Arm(path [, { [savedName] = nameNowInSeat }]): this client's next game starts from the save.
+  /**
+   * bool, why = ScfaSave_Arm(path [, { [savedName] = nameNowInSeat }]): this client's next game starts from the save.
+   */
   int ArmBody(
     lua_State* const L
   )
@@ -3101,7 +3187,9 @@ namespace
     return 2;
   }
 
-  /// bool, why = ScfaSave_Fetch(hostId, id): asks the lobby player hostId for their copy of save `id`.
+  /**
+   * bool, why = ScfaSave_Fetch(hostId, id): asks the lobby player hostId for their copy of save `id`.
+   */
   int FetchBody(
     lua_State* const L
   )
@@ -3115,7 +3203,9 @@ namespace
     return 2;
   }
 
-  /// table ScfaSave_FetchState(): phase (idle, fetching, done, failed), id, received, total, path, text.
+  /**
+   * table ScfaSave_FetchState(): phase (idle, fetching, done, failed), id, received, total, path, text.
+   */
   int FetchStateBody(
     lua_State* const L
   )
@@ -3131,7 +3221,9 @@ namespace
     return 1;
   }
 
-  /// ScfaSave_Disarm(): the next game starts fresh.
+  /**
+   * ScfaSave_Disarm(): the next game starts fresh.
+   */
   int DisarmBody(
     lua_State* const L
   )
@@ -3145,7 +3237,9 @@ namespace
     return 0;
   }
 
-  /// string|nil ScfaSave_Armed(): the save id the next game starts from.
+  /**
+   * string|nil ScfaSave_Armed(): the save id the next game starts from.
+   */
   int ArmedBody(
     lua_State* const L
   )

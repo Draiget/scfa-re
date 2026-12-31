@@ -150,7 +150,9 @@ namespace scfa::headless
       return files != nullptr && files->mHandle != nullptr;
     }
 
-    /** `<location>/mod_info.lua` from the game's file tree, for `MODCHECK_Differences`. */
+    /**
+     * `<location>/mod_info.lua` from the game's file tree, for `MODCHECK_Differences`.
+     */
     [[nodiscard]] bool ReadModInfo(
       const std::string& location,
       std::string& text
@@ -170,7 +172,9 @@ namespace scfa::headless
       return true;
     }
 
-    /** The sim mods a launch names, from its serialised mod table. */
+    /**
+     * The sim mods a launch names, from its serialised mod table.
+     */
     [[nodiscard]] std::vector<SReplayMod> RecordedMods(
       const fa::string& gameMods
     )
@@ -202,7 +206,9 @@ namespace scfa::headless
       return mods;
     }
 
-    /** This process's private bytes (Linux: resident), in MB. */
+    /**
+     * This process's private bytes (Linux: resident), in MB.
+     */
     [[nodiscard]] double ProcessMegabytes()
     {
 #if SCFA_PLATFORM_WINDOWS
@@ -230,8 +236,10 @@ namespace scfa::headless
 #endif
     }
 
-    // The game logs every recorded checksum that differs from the sim's as
-    // "Beat N checksum does not match: <sim> (sim) != <recorded> (<player>)." (moho/sim/SimChecksumMessage.h).
+    /**
+     * The game logs every recorded checksum that differs from the sim's as
+     * "Beat N checksum does not match: <sim> (sim) != <recorded> (<player>)." (moho/sim/SimChecksumMessage.h).
+     */
     class ChecksumLogWatch final : public scfa::LogTarget
     {
     public:
@@ -271,8 +279,10 @@ namespace scfa::headless
 
     ChecksumLogWatch* gChecksumWatch = nullptr;
 
-    // The world session's client-manager callbacks (chat, disconnects, speed changes) have no
-    // one to tell here; the client manager calls some of them without a null check.
+    /**
+     * The world session's client-manager callbacks (chat, disconnects, speed changes) have no
+     * one to tell here; the client manager calls some of them without a null check.
+     */
     class ReplayClientEvents final : public moho::IClientMgrUIInterface
     {};
 
@@ -385,7 +395,9 @@ namespace scfa::headless
       std::fflush(stdout);
     }
 
-    /** When and how often one top-level `Sync` key was present. */
+    /**
+     * When and how often one top-level `Sync` key was present.
+     */
     struct SSyncKeySeen
     {
       int beats = 0;
@@ -431,7 +443,9 @@ namespace scfa::headless
       return !gameEnded.IsNil() && (!gameEnded.IsBoolean() || gameEnded.GetBoolean());
     }
 
-    /** The Lua `Sync` payload's size in bytes, leaving the stream at its start. */
+    /**
+     * The Lua `Sync` payload's size in bytes, leaving the stream at its start.
+     */
     [[nodiscard]] std::uint64_t SyncStreamBytes(
       const moho::SSyncData& packet
     )
@@ -450,7 +464,9 @@ namespace scfa::headless
       "cam_follows,pose_updates,audio_requests,playable_rects,print_lines,extra_unit_data,desyncs,"
       "entity_update_bytes,unit_update_bytes,army_update_bytes,lua_sync_bytes\n";
 
-    /** One CSV row of per-lane element counts and the in-memory bytes of the big lanes (M0.2). */
+    /**
+     * One CSV row of per-lane element counts and the in-memory bytes of the big lanes (M0.2).
+     */
     void WriteLaneSizes(
       std::FILE* const file,
       const moho::SSyncData& packet
@@ -1286,8 +1302,10 @@ namespace scfa::headless
       moho::CSimDriver* driver{nullptr};
       std::shared_ptr<moho::LaunchInfoBase> launch;
       std::string map;
-      // Each army's command sources and whether it is out of the game, from the last published beat, as the client's
-      // UserArmy list gives them to the vote (SessionStartup.cpp): a defeated player isn't asked.
+      /**
+       * Each army's command sources and whether it is out of the game, from the last published beat, as the client's
+       * UserArmy list gives them to the vote (SessionStartup.cpp): a defeated player isn't asked.
+       */
       std::vector<moho::SSessionSaveArmy> armies;
     };
     static SLiveSaveWorld sLiveSaveWorld;

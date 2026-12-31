@@ -25,11 +25,17 @@ namespace scfa::remote::client
   public:
     using Frame = std::vector<std::uint8_t>;
 
-    /** With the new host's views coming and no count from it for this long, the orders go on without one. */
+    /**
+     * With the new host's views coming and no count from it for this long, the orders go on without one.
+     */
     static constexpr double kMostSecondsWaited = 3.0;
-    /** What one view adds to that wait at the most: views that come at once, or after a stop, are no such time. */
+    /**
+     * What one view adds to that wait at the most: views that come at once, or after a stop, are no such time.
+     */
     static constexpr double kMostSecondsPerView = 0.2;
-    /** An order answered this many beats ago is in the game on every PC that plays it. */
+    /**
+     * An order answered this many beats ago is in the game on every PC that plays it.
+     */
     static constexpr std::uint64_t kBeatsKept = 300;
 
     struct SStats
@@ -43,7 +49,9 @@ namespace scfa::remote::client
       std::uint64_t waitsGivenUp = 0;
     };
 
-    /** What became of the orders sent earlier, for whoever pairs answers with them: `in` and `lost` first. */
+    /**
+     * What became of the orders sent earlier, for whoever pairs answers with them: `in` and `lost` first.
+     */
     struct SChange
     {
       std::size_t in = 0;    // the oldest unanswered ones: in the game, with no answer to come
@@ -51,7 +59,9 @@ namespace scfa::remote::client
       std::size_t again = 0; // answered ones that go again: they are answered once more, before all others
     };
 
-    /** The link's session when the game starts: a lobby may have connected again. */
+    /**
+     * The link's session when the game starts: a lobby may have connected again.
+     */
     void StartIn(
       const std::uint32_t session
     ) noexcept
@@ -59,7 +69,9 @@ namespace scfa::remote::client
       mSession = session;
     }
 
-    /** An order the player gives; `NextToSend` hands it out. */
+    /**
+     * An order the player gives; `NextToSend` hands it out.
+     */
     void Add(
       Frame frame
     )
@@ -69,13 +81,17 @@ namespace scfa::remote::client
       mStats.held += mWaiting ? 1u : 0u;
     }
 
-    /** The oldest order that is to go to the host now; null: none. */
+    /**
+     * The oldest order that is to go to the host now; null: none.
+     */
     [[nodiscard]] const Frame* NextToSend() const
     {
       return mWaiting || mSent == mKept.size() ? nullptr : &mKept[mSent].frame;
     }
 
-    /** The link took what `NextToSend` gave. */
+    /**
+     * The link took what `NextToSend` gave.
+     */
     void OnSent()
     {
       if (mSent < mKept.size()) {
@@ -84,7 +100,9 @@ namespace scfa::remote::client
       }
     }
 
-    /** The link's session, from the messages that come over it and from the link itself. */
+    /**
+     * The link's session, from the messages that come over it and from the link itself.
+     */
     [[nodiscard]] SChange OnSession(
       const std::uint32_t session
     )
@@ -103,7 +121,9 @@ namespace scfa::remote::client
       return mWaiting ? SChange{} : GoOnWithout();
     }
 
-    /** The host has put `count` of this player's orders into the game, and no other host will put in more. */
+    /**
+     * The host has put `count` of this player's orders into the game, and no other host will put in more.
+     */
     [[nodiscard]] SChange OnOrdersIn(
       const std::uint64_t count
     )
@@ -141,7 +161,9 @@ namespace scfa::remote::client
       return change;
     }
 
-    /** A view of beat `beat` came at `now`, in seconds. */
+    /**
+     * A view of beat `beat` came at `now`, in seconds.
+     */
     [[nodiscard]] SChange OnView(
       const std::uint64_t beat,
       const double now
@@ -162,7 +184,9 @@ namespace scfa::remote::client
       return GoOnWithout();
     }
 
-    /** The host answered the next order in the order sent: it went into beat `beat`, 0 when it didn't go in. */
+    /**
+     * The host answered the next order in the order sent: it went into beat `beat`, 0 when it didn't go in.
+     */
     void OnAnswered(
       const std::uint64_t beat
     )
@@ -180,7 +204,9 @@ namespace scfa::remote::client
     {
       return mWaiting;
     }
-    /** The orders sent that have no answer yet. */
+    /**
+     * The orders sent that have no answer yet.
+     */
     [[nodiscard]] std::size_t Unanswered() const noexcept
     {
       return mSent - mAnswered;
@@ -189,7 +215,9 @@ namespace scfa::remote::client
     {
       return mKept.size();
     }
-    /** The number of the next order given. */
+    /**
+     * The number of the next order given.
+     */
     [[nodiscard]] std::uint64_t Next() const noexcept
     {
       return mNext;
@@ -200,7 +228,9 @@ namespace scfa::remote::client
     }
 
   private:
-    /** A game's first views, one of which a player who is there from its start gets first. */
+    /**
+     * A game's first views, one of which a player who is there from its start gets first.
+     */
     static constexpr std::uint64_t kFirstBeats = 2;
 
     struct SOrder
@@ -218,7 +248,9 @@ namespace scfa::remote::client
       mAnswered -= mAnswered > 0u ? 1u : 0u;
     }
 
-    /** The orders sent go; returns how many of them had no answer. */
+    /**
+     * The orders sent go; returns how many of them had no answer.
+     */
     std::size_t DropSent()
     {
       const std::size_t lost = Unanswered();
@@ -229,7 +261,9 @@ namespace scfa::remote::client
       return lost;
     }
 
-    /** What was on its way is lost, as nothing says whether it went in; the orders given since go now. */
+    /**
+     * What was on its way is lost, as nothing says whether it went in; the orders given since go now.
+     */
     [[nodiscard]] SChange GoOnWithout()
     {
       mNumbered = false;

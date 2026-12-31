@@ -1984,7 +1984,9 @@ void moho::MAUI_UpdateTyping(
 
 namespace moho
 {
-  // Added in our engine implementation.
+  /**
+   * Added in our engine implementation.
+   */
   bool ui_CaretApart = true;
 
   TConVar<bool> gTConVar_ui_CaretApart(
@@ -2514,7 +2516,9 @@ void moho::CMauiEdit::HandleClickEvent(
   SetCaretPosition(selectionEnd);
 }
 
-/** IMauiDragger slot 1: maps the current mouse X to the nearest character index in the clipped text. */
+/**
+ * IMauiDragger slot 1: maps the current mouse X to the nearest character index in the clipped text.
+ */
 void moho::CMauiEdit::DragMove(
   const SMauiEventData* const eventData
 )

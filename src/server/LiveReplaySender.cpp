@@ -22,7 +22,9 @@ namespace scfa::server
     constexpr int kRetrySeconds = 5;
     constexpr std::size_t kChunkBytes = 64u * 1024u;
 
-    /** A connected TCP socket to `host:port`, or `kNoSocket`. */
+    /**
+     * A connected TCP socket to `host:port`, or `kNoSocket`.
+     */
     [[nodiscard]] remote::net::tcp::Socket Connect(
       const SLauncherLinkAddress& to
     )
@@ -30,7 +32,9 @@ namespace scfa::server
       return remote::net::tcp::Connect(to.host, to.port);
     }
 
-    /** All of `data` or false (a closed connection, an error). Waits up to a second at a time so `stop` is heard. */
+    /**
+     * All of `data` or false (a closed connection, an error). Waits up to a second at a time so `stop` is heard.
+     */
     [[nodiscard]] bool SendAll(
       const remote::net::tcp::Socket socket,
       const std::uint8_t* data,

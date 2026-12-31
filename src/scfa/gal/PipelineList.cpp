@@ -17,7 +17,9 @@ namespace scfa::gal
   {
     constexpr std::string_view kNoShader = "-";
 
-    /** Cuts the text before the next `separator` off `text`. */
+    /**
+     * Cuts the text before the next `separator` off `text`.
+     */
     std::string_view CutBefore(
       std::string_view& text,
       const char separator

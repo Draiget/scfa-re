@@ -158,7 +158,9 @@ namespace moho
     };
     static_assert(sizeof(WeatherConstants) == 608, "WeatherConstants matches the shader's cbuffer");
 
-    /** The strengths of wet ground's look, in the order the shaders read them; the colour's is -1 without the frame. */
+    /**
+     * The strengths of wet ground's look, in the order the shaders read them; the colour's is -1 without the frame.
+     */
     void ReadWetLook(
       float (&look)[4],
       const bool frameKnown
@@ -174,13 +176,17 @@ namespace moho
     constexpr int kSnow = WeatherClock::kSnow;
     constexpr int kStorm = WeatherClock::kStorm;
 
-    /** The kind to draw now: the player's own choice, or the map environment's for "from the map" and "changing". */
+    /**
+     * The kind to draw now: the player's own choice, or the map environment's for "from the map" and "changing".
+     */
     [[nodiscard]] int ActiveKind()
     {
       return std::clamp(Environment::Get().WeatherKind(ren_Weather), 0, kStorm);
     }
 
-    /** 16x16 tiles that cover `pixels` one way (WeatherShader.h SurfaceTiles). */
+    /**
+     * 16x16 tiles that cover `pixels` one way (WeatherShader.h SurfaceTiles).
+     */
     [[nodiscard]] constexpr std::uint32_t TilesAcross(
       const int pixels
     )
@@ -188,18 +194,24 @@ namespace moho
       return (static_cast<std::uint32_t>(pixels) + 15U) / 16U;
     }
 
-    /** Drops or flakes in the box at ren_WeatherAmount 1. */
+    /**
+     * Drops or flakes in the box at ren_WeatherAmount 1.
+     */
     constexpr std::uint32_t kRainParticles = 30000U;
     constexpr std::uint32_t kSnowParticles = 16000U;
 
-    /** The scene's light from the map (as Atmosphere.cpp reads it), with the sky's colour for puddles. */
+    /**
+     * The scene's light from the map (as Atmosphere.cpp reads it), with the sky's colour for puddles.
+     */
     struct MapLight
     {
       float sun[3]{0.0f, 1.0f, 0.0f};
       float sunColor[3]{1.0f, 1.0f, 1.0f};
       float ambient[3]{0.3f, 0.3f, 0.3f};
       float sky[3]{0.56f, 0.67f, 0.89f};
-      // The map's light as the terrain effect gets it, for the snow on units.
+      /**
+       * The map's light as the terrain effect gets it, for the snow on units.
+       */
       float mapSun[3]{1.0f, 1.0f, 1.0f};
       float mapAmbience[3]{0.3f, 0.3f, 0.3f};
       float shadowFill[3]{0.0f, 0.0f, 0.0f};
@@ -212,7 +224,9 @@ namespace moho
 
   namespace
   {
-    /// Where the screen's four corners look, from the eye.
+    /**
+     * Where the screen's four corners look, from the eye.
+     */
     [[nodiscard]] std::array<std::array<float, 3>, 4> CornerRays(
       const VMatrix4& inverse
     )
@@ -250,8 +264,10 @@ namespace moho
 
   namespace
   {
-    // Direct3D 9 has no readable depth buffer or vertex pulling. Use the depth test on the
-    // terrain mesh, a patch of the water plane and indexed quads from the existing batcher.
+    /**
+     * Direct3D 9 has no readable depth buffer or vertex pulling. Use the depth test on the
+     * terrain mesh, a patch of the water plane and indexed quads from the existing batcher.
+     */
     struct WeatherVariables
     {
       ShaderVar ground{}, snowParams{}, snowTint{}, snowPlace{}, wetLook{}, box{}, fall{}, pixels{}, color{}, water{};
@@ -279,8 +295,10 @@ namespace moho
 
     using Vertex = CD3DPrimBatcher::Vertex;
 
-    // Generate seeds once. Only the shader moves the drops. Limit the upload on the legacy path,
-    // where each drop travels through the vertex sheet four times instead of being instanced.
+    /**
+     * Generate seeds once. Only the shader moves the drops. Limit the upload on the legacy path,
+     * where each drop travels through the vertex sheet four times instead of being instanced.
+     */
     const Vertex* DropSeeds(
       const std::uint32_t count
     )
@@ -750,7 +768,8 @@ namespace moho
     under.heights = mHeights.get();
     under.width = mFieldWidth;
     under.height = mFieldHeight;
-    under.from = terrain != nullptr && terrain->IsWaterEnabled() ? terrain->GetWaterElevation() + 1.3f : -1.0e9f;
+    under.water = terrain != nullptr && terrain->IsWaterEnabled() ? terrain->GetWaterElevation() : -1.0e9f;
+    under.amount = mClock.Snow();
     return under;
   }
 

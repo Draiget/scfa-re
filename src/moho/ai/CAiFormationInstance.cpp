@@ -802,7 +802,9 @@ namespace
   // function-local statics on purpose - see the descriptor-cache defects fixed
   // in 39bd696 / 322b105 / b20cc03.
 
-  /// One reflected field, skipped when its descriptor has not resolved.
+  /**
+   * One reflected field, skipped when its descriptor has not resolved.
+   */
   void WriteFormationField(
     scfa::WriteArchive* const archive,
     scfa::RType* const type,
@@ -925,9 +927,11 @@ namespace
 
   constexpr moho::math::Quaternionf kZeroQuaternion{0.0f, 0.0f, 0.0f, 0.0f};
 
-  /// Formation layer indices into `CFormationInstance::mOffsetInfo`. `GetLayer`
-  /// returns exactly one of these, and `UpdateFormation` drives its rebuild
-  /// loop over `[0, kFormationLayerCount)`.
+  /**
+   * Formation layer indices into `CFormationInstance::mOffsetInfo`. `GetLayer`
+   * returns exactly one of these, and `UpdateFormation` drives its rebuild
+   * loop over `[0, kFormationLayerCount)`.
+   */
   constexpr std::int32_t kGroundFormationLayer = 0;
   constexpr std::int32_t kAirFormationLayer = 1;
   constexpr std::int32_t kFormationLayerCount = 2;
@@ -935,8 +939,10 @@ namespace
   constexpr float kPi = 3.1415927f;
   constexpr float kTwoPi = 6.2831855f;
 
-  /// Wraps a heading difference into `(-pi, pi]`, the way every orientation
-  /// compare in this file does it.
+  /**
+   * Wraps a heading difference into `(-pi, pi]`, the way every orientation
+   * compare in this file does it.
+   */
   [[nodiscard]] float WrapAngle(
     const float angle
   ) noexcept
@@ -950,8 +956,10 @@ namespace
     return angle;
   }
 
-  /// Yaw of `q` (`atan2(2(xz + wy), 1 - 2(x^2 + y^2))`) minus the heading of
-  /// the direction `(dirX, dirZ)`.
+  /**
+   * Yaw of `q` (`atan2(2(xz + wy), 1 - 2(x^2 + y^2))`) minus the heading of
+   * the direction `(dirX, dirZ)`.
+   */
   [[nodiscard]] float HeadingDifference(
     const moho::math::Quaternionf& q,
     const float dirX,
@@ -961,8 +969,10 @@ namespace
     return fa::Atan2Difference((q.z * q.x + q.y * q.w) * 2.0f, 1.0f - (q.y * q.y + q.x * q.x) * 2.0f, dirX, dirZ);
   }
 
-  /// Rotation about the Y axis by `angle`, stored scalar-first: the shape `UpdateFormation` writes into
-  /// `mOrientationChange` and `Update` builds for each unit's heading correction.
+  /**
+   * Rotation about the Y axis by `angle`, stored scalar-first: the shape `UpdateFormation` writes into
+   * `mOrientationChange` and `Update` builds for each unit's heading correction.
+   */
   [[nodiscard]] moho::math::Quaternionf YawQuaternion(
     const float angle
   ) noexcept
@@ -972,7 +982,9 @@ namespace
     return moho::math::Quaternionf{fa::cos(halfAngle), sinHalf * 0.0f, sinHalf, sinHalf * 0.0f};
   }
 
-  /// Flat (XZ) distance between two positions, `sqrtf(dz*dz + dx*dx)`.
+  /**
+   * Flat (XZ) distance between two positions, `sqrtf(dz*dz + dx*dx)`.
+   */
   [[nodiscard]] float FlatDistance(
     const moho::math::Vector3f& a,
     const moho::math::Vector3f& b
@@ -1895,8 +1907,10 @@ namespace moho
 #if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
   namespace
   {
-    /// Memory of freed formations, for the next ones only: a unit can still point to one (`SInfoCache`) and then reads
-    /// its number, which is 0 once it is freed.
+    /**
+     * Memory of freed formations, for the next ones only: a unit can still point to one (`SInfoCache`) and then reads
+     * its number, which is 0 once it is freed.
+     */
     struct SFormationMemory
     {
       std::mutex mLock;
@@ -2218,7 +2232,9 @@ namespace moho
     return isAirLayer ? kAirFormationLayer : kGroundFormationLayer;
   }
 
-  /// `info`'s slot for `id` (sim_FormationIndex: from the formation's member index when it has one).
+  /**
+   * `info`'s slot for `id` (sim_FormationIndex: from the formation's member index when it has one).
+   */
   [[nodiscard]] static SUnitOffsetInfo* UnitSlotIn(
     const CFormationInstance& formation,
     SOffsetInfo* const info,
@@ -2259,9 +2275,11 @@ namespace moho
     &sim_FormationAhead
   );
 
-  /// Added in our engine implementation (sim_FormationAhead): the units a few places ahead of a walk over a
-  /// group's slot map, asked for early. It only loads: every value it reads decides nothing but which address
-  /// to ask for next.
+  /**
+   * Added in our engine implementation (sim_FormationAhead): the units a few places ahead of a walk over a
+   * group's slot map, asked for early. It only loads: every value it reads decides nothing but which address
+   * to ask for next.
+   */
   class CFormationWalkAhead
   {
   public:
@@ -2328,10 +2346,14 @@ namespace moho
 
   namespace
   {
-    /// Smaller formations keep the walks: a few entries cost less to walk than to index.
+    /**
+     * Smaller formations keep the walks: a few entries cost less to walk than to index.
+     */
     constexpr std::size_t kFormationIndexMinUnits = 16u;
 
-    /// Check mode: one progress line per 2^16 indexed answers compared, so a run shows the index was used.
+    /**
+     * Check mode: one progress line per 2^16 indexed answers compared, so a run shows the index was used.
+     */
     void CountFormationIndexCheck()
     {
       static std::uint64_t sChecked = 0u;

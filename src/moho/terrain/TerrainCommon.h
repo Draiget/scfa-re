@@ -19,9 +19,11 @@ namespace moho
   class CD3DDynamicTextureSheet;
   class CD3DIndexSheet;
   class CD3DVertexSheet;
-  // Slot 7's argument block. Its single owning definition lives in
-  // MediumFidelityTerrain.h, which includes this header, so it can only be
-  // named here by forward declaration - it is passed by const reference.
+  /**
+   * Slot 7's argument block. Its single owning definition lives in
+   * MediumFidelityTerrain.h, which includes this header, so it can only be
+   * named here by forward declaration - it is passed by const reference.
+   */
   struct STerrainTechniqueDrawParams;
   class CWldTerrainDecal;
 
@@ -110,7 +112,9 @@ namespace moho
      */
     virtual void DrawTerrainDepth(const GeomCamera3& camera) = 0;
 
-    /** Primary vtable slot 7. Draws the terrain with a technique chosen by the caller rather than a literal. */
+    /**
+     * Primary vtable slot 7. Draws the terrain with a technique chosen by the caller rather than a literal.
+     */
     virtual void CondDrawTerrainTechnique(const STerrainTechniqueDrawParams& params) = 0;
 
     /**

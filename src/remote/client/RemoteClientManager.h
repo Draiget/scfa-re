@@ -40,9 +40,13 @@ namespace scfa::remote::client
 
     CRosterClient(CRemoteClientManager& manager, const wire::SRosterEntry& entry, ChatRelay relay);
 
-    /** The server's latest about this client (name, owner and sources included). */
+    /**
+     * The server's latest about this client (name, owner and sources included).
+     */
     void Update(const wire::SRosterEntry& entry);
-    /** Where chat for this client goes from now on. */
+    /**
+     * Where chat for this client goes from now on.
+     */
     void SetRelay(
       ChatRelay relay
     )
@@ -59,7 +63,9 @@ namespace scfa::remote::client
     bool NoEjectionPending() override;
     void CollectEjecters(fa::vector<const moho::CClientBase*>& out) override;
     int32_t GetSimRate() override;
-    /** A remote client exchanges no peer messages: everything comes through the server. */
+    /**
+     * A remote client exchanges no peer messages: everything comes through the server.
+     */
     void Process(moho::CMessage& msg) override;
     void ReceiveChat(scfa::MemBuffer<const char> data) override;
 
@@ -72,7 +78,9 @@ namespace scfa::remote::client
   class CRemoteClientManager final : public moho::CClientManagerImpl
   {
   public:
-    /** Takes each command message, as `CMarshaller` built it, in order. */
+    /**
+     * Takes each command message, as `CMarshaller` built it, in order.
+     */
     using CommandHandler = std::function<void(moho::CMessage& message)>;
 
     /**
@@ -81,7 +89,9 @@ namespace scfa::remote::client
      */
     CRemoteClientManager(CommandHandler onCommand, moho::IClientManager* standIn);
 
-    /** A server session: told once, when the session has loaded and is ready (`Cleanup`), to tell the server. */
+    /**
+     * A server session: told once, when the session has loaded and is ready (`Cleanup`), to tell the server.
+     */
     void SetLoadedHandler(
       std::function<void()> onLoaded
     )
@@ -89,7 +99,9 @@ namespace scfa::remote::client
       mOnLoaded = std::move(onLoaded);
     }
 
-    /** A server session: whether it was told. */
+    /**
+     * A server session: whether it was told.
+     */
     [[nodiscard]] bool HasLoaded() const noexcept
     {
       return mReady;
@@ -107,7 +119,9 @@ namespace scfa::remote::client
     }
     ~CRemoteClientManager() override;
 
-    /** A command message for the server (the lockstep form sends it to every client). */
+    /**
+     * A command message for the server (the lockstep form sends it to every client).
+     */
     void ProcessClients(moho::CMessage& message) override;
 
     /**
@@ -119,9 +133,13 @@ namespace scfa::remote::client
     {
       return mHaveRoster;
     }
-    /** The roster's clients, those it dropped (disconnected) included. */
+    /**
+     * The roster's clients, those it dropped (disconnected) included.
+     */
     [[nodiscard]] std::size_t RosterCount() const noexcept;
-    /** Issue #797: chat lines for a client out of the game, not sent. */
+    /**
+     * Issue #797: chat lines for a client out of the game, not sent.
+     */
     void NoteChatToGone() noexcept
     {
       ++mChatToGone;
@@ -130,7 +148,9 @@ namespace scfa::remote::client
     {
       return mChatToGone;
     }
-    /** The sim rate the server's frames carry (WP11.5): from now on `GetSimRate` answers it. */
+    /**
+     * The sim rate the server's frames carry (WP11.5): from now on `GetSimRate` answers it.
+     */
     void SetServerSimRate(
       int rate
     ) noexcept
@@ -138,7 +158,9 @@ namespace scfa::remote::client
       mServerSimRate = rate;
       mHaveServerSimRate = true;
     }
-    /** The roster client of a session client index, or null. */
+    /**
+     * The roster client of a session client index, or null.
+     */
     [[nodiscard]] CRosterClient* RosterClient(int index) const noexcept;
     /**
      * Issue #190: how long the server has sent nothing, in milliseconds (0 while it talks). Every other client still
@@ -192,7 +214,9 @@ namespace scfa::remote::client
     void Disconnect() override;
 
   private:
-    /** A server session's client: an entry of the roster this side keeps until the server sends one. */
+    /**
+     * A server session's client: an entry of the roster this side keeps until the server sends one.
+     */
     moho::IClient* AddRosterEntry(const char* name, int idx, int32_t ownerId, unsigned int sourceId, bool local);
 
     CommandHandler mOnCommand;
@@ -209,7 +233,9 @@ namespace scfa::remote::client
     std::vector<std::unique_ptr<CRosterClient>> mRoster; // by client index; null where none
   };
 
-  /** Whether a player's game has loaded; nothing for a client of a server's roster, which doesn't say it. */
+  /**
+   * Whether a player's game has loaded; nothing for a client of a server's roster, which doesn't say it.
+   */
   [[nodiscard]] std::optional<bool> KnownReady(const moho::CClientBase& client);
 
   /**

@@ -178,6 +178,7 @@ using EntId = std::int32_t;
 namespace moho
 {
   int cfunc_ReconBlipGetSource(lua_State* luaContext); // ReconBlip.cpp, `ReconBlip:GetSource()`
+  int cfunc_ReconBlipGetBlueprint(lua_State* luaContext); // ReconBlip.cpp, `ReconBlip:GetBlueprint()`
 }
 
 namespace
@@ -1048,7 +1049,9 @@ namespace
     return state->GetGlobal("__blueprints");
   }
 
-  /** This function previously only the by-name half; the by-ordinal `SetObject` call below completes it. */
+  /**
+   * This function previously only the by-name half; the by-ordinal `SetObject` call below completes it.
+   */
   void PublishLuaBlueprint(
     LuaPlus::LuaObject& luaBlueprint,
     void* const blueprintObject,

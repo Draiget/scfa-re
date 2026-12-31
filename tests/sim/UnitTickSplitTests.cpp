@@ -1,7 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// The tick of ground units computed from its inputs (src/moho/unit/UnitTickCompute.h) on real units without a game:
-// what it computes is what the ordinary tick does, a wrong bit in its record is found, and it changes nothing itself.
+// The tick of ground units, hovering units and aircraft computed from its inputs (src/moho/unit/UnitTickCompute.h) on
+// real units without a game: what it computes is what the ordinary tick does, a wrong bit in its record is found, and
+// it changes nothing itself.
 
 #include "scfa/core/reflection/Reflection.h"
 
@@ -55,7 +56,9 @@ namespace
       moho::sim_UnitComputeCheck = false;
     }
 
-    /// Computes `ground`'s tick, lets `spoil` change the record, runs the ordinary tick and names the difference.
+    /**
+     * Computes `ground`'s tick, lets `spoil` change the record, runs the ordinary tick and names the difference.
+     */
     [[nodiscard]] static std::string Compare(
       GroundUnit& ground,
       const std::function<void(moho::SUnitTickRecord&)>& spoil = {}
@@ -77,6 +80,18 @@ namespace
       int result = 0;
       const char* const difference = moho::UNIT_CheckTick(*ground.unit, *input, *record, result);
       return difference != nullptr ? difference : "";
+    }
+
+    /**
+     * Flips the lowest bit of a float, or of the first one in a struct of them.
+     */
+    template <class T>
+    static void Flip(
+      T& value
+    )
+    {
+      auto* const bytes = reinterpret_cast<unsigned char*>(&value);
+      bytes[0] = static_cast<unsigned char>(bytes[0] ^ 1u);
     }
 
     moho::RUnitBlueprint mBlueprint{nullptr, moho::RResId{}};
@@ -137,44 +152,40 @@ TEST_F(
 )
 {
   using Record = moho::SUnitTickRecord;
-  const auto flip = [](float& value) {
-    auto* const bytes = reinterpret_cast<unsigned char*>(&value);
-    bytes[0] = static_cast<unsigned char>(bytes[0] ^ 1u);
-  };
   const struct
   {
     const char* mName;
     std::function<void(Record&)> mSpoil;
   } cases[] = {
     {"velocity",
-     [&](Record& r) {
-    flip(r.mMotion.mVelocity.x);
+     [](Record& r) {
+    Flip(r.mMotion.mVelocity.x);
   }},
     {"last position",
-     [&](Record& r) {
-    flip(r.mMotion.mPos.z);
+     [](Record& r) {
+    Flip(r.mMotion.mPos.z);
   }},
     {"pending transform",
-     [&](Record& r) {
-    flip(r.mPending.pos_.y);
+     [](Record& r) {
+    Flip(r.mPending.pos_.y);
   }},
     {"top speed",
-     [&](Record& r) {
-    flip(r.mFormationTopSpeed);
+     [](Record& r) {
+    Flip(r.mFormationTopSpeed);
   }},
     {"stun ticks",
-     [&](Record& r) {
+     [](Record& r) {
     r.mStunTicks ^= 1;
   }},
     {"motion of a unit it touches",
-     [&](Record& r) {
-    flip(r.mPushes[0].mImpulse.x);
+     [](Record& r) {
+    Flip(r.mPushes[0].mImpulse.x);
   }},
     {"contact links",
-     [&](Record& r) {
+     [](Record& r) {
     r.mLinksContacts = false;
   }},
-    {"noted gather", [&](Record& r) {
+    {"noted gather", [](Record& r) {
     r.mNotesGather = false;
   }},
   };
@@ -247,6 +258,260 @@ TEST_F(
     EXPECT_EQ(motion, BytesOf(world.first->motion));
     EXPECT_EQ(other, BytesOf(world.second->motion));
     EXPECT_EQ(random, BytesOf(world.random));
+  }
+}
+
+TEST_F(
+  UnitTickSplit,
+  AnAircraftIsComputedExactly
+)
+{
+  for (const bool winged : {true, false}) {
+    for (const float distance : {12.0f, 3.0f}) {
+      SCOPED_TRACE(::testing::Message() << "winged " << winged << ", goal " << distance << " away");
+      World world(mBlueprint, kApart);
+      Flight flight(world, winged, distance);
+      for (int tick = 0; tick < 4; ++tick) {
+        SCOPED_TRACE(tick);
+        const Vector3f before = flight.unit.GetPosition();
+        ASSERT_EQ(Compare(*world.first), "");
+        EXPECT_NE(BytesOf(flight.unit.mPendingTransform.pos_), BytesOf(before)) << "it stands in the air";
+        flight.Advance();
+        ++world.sim->mCurTick;
+      }
+      EXPECT_LT(flight.unit.mUnitVarDat.mFuelRatio, 0.5f);
+      EXPECT_NE(flight.motion.mForce.x, 0.0f);
+    }
+  }
+}
+
+TEST_F(
+  UnitTickSplit,
+  AnAircraftThatCirclesIsComputedExactly
+)
+{
+  for (const moho::EUnitState work : {moho::UNITSTATE_Building, moho::UNITSTATE_Reclaiming}) {
+    for (const bool flipped : {false, true}) {
+      for (const bool water : {false, true}) {
+        SCOPED_TRACE(::testing::Message() << "state " << work << ", flipped " << flipped << ", water " << water);
+        World world(mBlueprint, kApart);
+        if (water) {
+          world.map.mWaterEnabled = 1u;
+          world.map.mWaterElevation = 14.0f;
+        }
+        Flight straight(world, false);
+        straight.motion.mTargetElevation = water ? 14.0f : 10.0f;
+        straight.Circle(work);
+        straight.motion.mCirclingDirFlipped = flipped;
+        for (int tick = 0; tick < 4; ++tick) {
+          SCOPED_TRACE(tick);
+          ASSERT_EQ(Compare(*world.first), "");
+          EXPECT_EQ(straight.motion.mCombatStateTimeoutTick, 1000u) << "it hovers on the spot";
+          straight.Advance();
+          ++world.sim->mCurTick;
+        }
+      }
+    }
+  }
+}
+
+TEST_F(
+  UnitTickSplit,
+  AStunnedAircraftIsComputedExactly
+)
+{
+  World world(mBlueprint, kApart);
+  Flight flight(world);
+  flight.unit.mUnitVarDat.mStunTicks = 3;
+  flight.motion.mHorzEvent = kStopped;
+  EXPECT_EQ(Compare(*world.first), "");
+  EXPECT_LT(flight.unit.mUnitVarDat.mFuelRatio, 0.5f);
+}
+
+TEST_F(
+  UnitTickSplit,
+  AWrongBitInAnAircraftsRecordIsFound
+)
+{
+  using Record = moho::SUnitTickRecord;
+  const struct
+  {
+    const char* mName;
+    std::function<void(Record&)> mSpoil;
+  } cases[] = {
+    {"physics body",
+     [](Record& r) {
+    Flip(r.mFlight.mBody.mWorldImpulse);
+  }},
+    {"force",
+     [](Record& r) {
+    Flip(r.mFlight.mForce);
+  }},
+    {"torque",
+     [](Record& r) {
+    Flip(r.mFlight.mTorque);
+  }},
+    {"elevation",
+     [](Record& r) {
+    Flip(r.mFlight.mTargetElevation);
+  }},
+    {"fuel",
+     [](Record& r) {
+    Flip(r.mFlight.mFuelRatio);
+  }},
+    {"unit states",
+     [](Record& r) {
+    r.mFlight.mStates ^= 1u;
+  }},
+    {"pending transform", [](Record& r) {
+    Flip(r.mPending.pos_.y);
+  }},
+  };
+  for (const auto& wrong : cases) {
+    World world(mBlueprint, kApart);
+    const Flight flight(world);
+    EXPECT_EQ(Compare(*world.first, wrong.mSpoil), wrong.mName);
+  }
+}
+
+TEST_F(
+  UnitTickSplit,
+  AnAircraftsRarerStepsStayWhole
+)
+{
+  const struct
+  {
+    EUnitTickSerial mReason;
+    std::function<void(Flight&)> mSetUp;
+  } cases[] = {
+    {EUnitTickSerial::VertEvent,
+     [](Flight& f) {
+    f.motion.mVertEvent = moho::UMVE_Up;
+  }},
+    {EUnitTickSerial::Landing,
+     [](Flight& f) {
+    f.motion.mLayer = moho::LAYER_Land;
+  }},
+    {EUnitTickSerial::Landing,
+     [](Flight& f) {
+    f.motion.mTargetPosition.x -= 9.0f; // close to its goal, and idle for longer than it waits before it lands
+    f.motion.mPreparationTick = 1;
+    f.world.sim->mCurTick = 100u;
+  }},
+    {EUnitTickSerial::Carrier,
+     [](Flight& f) {
+    f.motion.mCarrierEvent = static_cast<moho::EUnitMotionCarrierEvent>(1);
+  }},
+    {EUnitTickSerial::Circling,
+     [](Flight& f) {
+    f.blueprint.Air.Winged = 0u;
+    f.Circle();
+    f.motion.mCombatStateTimeoutTick = 0u; // it draws anew
+  }},
+    {EUnitTickSerial::FuelEmpty,
+     [](Flight& f) {
+    f.unit.mUnitVarDat.mFuelRatio = 0.0001f;
+  }},
+    {EUnitTickSerial::HorzEvent,
+     [](Flight& f) {
+    f.motion.mHorzEvent = kTopSpeed;
+  }},
+    {EUnitTickSerial::Layer, [](Flight& f) {
+    f.unit.mVarDat.mLayerMask = moho::LAYER_Land;
+  }},
+  };
+  for (const auto& rare : cases) {
+    SCOPED_TRACE(moho::UNIT_TickSerialName(rare.mReason));
+    World world(mBlueprint, kApart);
+    Flight flight(world);
+    rare.mSetUp(flight);
+    const auto unit = BytesOf(flight.unit);
+    const auto motion = BytesOf(flight.motion);
+    const auto body = BytesOf(flight.body);
+    const auto input = std::make_unique<moho::SUnitTickInput>();
+    const auto record = std::make_unique<moho::SUnitTickRecord>();
+    moho::SUnitTickReads reads;
+    EUnitTickSerial reason = moho::UNIT_CaptureTick(flight.unit, false, *input, reads);
+    if (reason == EUnitTickSerial::None) {
+      reason = moho::UNIT_ComputeTick(*input, *record);
+    }
+    EXPECT_EQ(reason, rare.mReason) << moho::UNIT_TickSerialName(reason);
+    EXPECT_EQ(unit, BytesOf(flight.unit));
+    EXPECT_EQ(motion, BytesOf(flight.motion));
+    EXPECT_EQ(body, BytesOf(flight.body));
+  }
+}
+
+TEST_F(
+  UnitTickSplit,
+  AHoveringUnitIsComputedExactly
+)
+{
+  SetUpHoverBlueprint(mBlueprint);
+  for (const bool water : {false, true}) {
+    for (const bool drives : {false, true}) {
+      SCOPED_TRACE(::testing::Message() << "water " << water << ", drives " << drives);
+      World world(mBlueprint, drives && !water ? kTouching : kApart);
+      if (water) {
+        world.map.mWaterEnabled = 1u;
+        world.map.mWaterElevation = 14.0f;
+        world.first->unit->mVarDat.mLayerMask = moho::LAYER_Water;
+        world.first->unit->mVarDat.mCurTransform.pos_.y = 14.5f;
+      }
+      Sway(*world.first);
+      if (drives) {
+        world.first->Drive(0.35f);
+      }
+      if (drives && water) {
+        world.first->motion.mHorzEvent = kTopSpeed; // nothing it touches slows it down
+        world.sim->mCurTick += 3u;                  // it is at its waypoint after one tick
+      }
+      while (world.sim->mCurTick % 5u != 0u) {
+        SCOPED_TRACE(world.sim->mCurTick);
+        const auto before = BytesOf(world.first->motion.mWobbleOffset);
+        ASSERT_EQ(Compare(*world.first), "");
+        EXPECT_NE(BytesOf(world.first->motion.mWobbleOffset), before);
+        EXPECT_NE(world.first->unit->mPendingTransform.orient_.x, 0.0f) << "it does not sway";
+        ++world.sim->mCurTick;
+      }
+      EXPECT_EQ(Compare(*world.first), std::string("not split: ") + moho::UNIT_TickSerialName(EUnitTickSerial::Wobble))
+        << "every fifth tick draws random numbers";
+    }
+  }
+}
+
+TEST_F(
+  UnitTickSplit,
+  AWrongBitInAHoveringUnitsRecordIsFound
+)
+{
+  using Record = moho::SUnitTickRecord;
+  const struct
+  {
+    const char* mName;
+    std::function<void(Record&)> mSpoil;
+  } cases[] = {
+    {"tilt",
+     [](Record& r) {
+    Flip(r.mSway.mTilt);
+  }},
+    {"wobble",
+     [](Record& r) {
+    Flip(r.mSway.mWobbleOffset);
+  }},
+    {"wobble",
+     [](Record& r) {
+    Flip(r.mSway.mWobbleVelocity);
+  }},
+    {"pending transform", [](Record& r) {
+    Flip(r.mPending.orient_);
+  }},
+  };
+  SetUpHoverBlueprint(mBlueprint);
+  for (const auto& wrong : cases) {
+    World world(mBlueprint, kApart);
+    Sway(*world.first);
+    EXPECT_EQ(Compare(*world.first, wrong.mSpoil), wrong.mName);
   }
 }
 

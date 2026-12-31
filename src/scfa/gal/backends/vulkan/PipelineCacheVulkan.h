@@ -27,7 +27,9 @@ namespace scfa::gal::vulkan
   class PipelineCacheFile
   {
   public:
-    /** The saved data for the device `properties` describes, or nothing (another device, the cache off, no file). */
+    /**
+     * The saved data for the device `properties` describes, or nothing (another device, the cache off, no file).
+     */
     [[nodiscard]] std::vector<std::uint8_t>
     Open(const VkPhysicalDeviceProperties& properties, const std::string& directory);
 
@@ -37,7 +39,9 @@ namespace scfa::gal::vulkan
      */
     void OnFrame(VkDevice device, VkPipelineCache cache);
 
-    /** Writes the cache if it changed, before the device destroys it. */
+    /**
+     * Writes the cache if it changed, before the device destroys it.
+     */
     void Close(VkDevice device, VkPipelineCache cache) noexcept;
 
   private:
@@ -48,7 +52,9 @@ namespace scfa::gal::vulkan
      */
     static constexpr std::chrono::seconds kLongestUnsaved{SCFA_PLATFORM_ANDROID ? 5 : 60};
 
-    /** On the thread, or after it ended. */
+    /**
+     * On the thread, or after it ended.
+     */
     void SaveIfDue(VkDevice device, VkPipelineCache cache) noexcept;
     void Save(VkDevice device, VkPipelineCache cache) noexcept;
 

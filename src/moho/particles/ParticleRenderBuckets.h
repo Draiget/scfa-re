@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "moho/particles/PackedParticles.h"
+#include "moho/particles/ParticleLowResChoice.h"
 #include "moho/particles/ParticleTrim.h"
 #include "moho/resource/CParticleTexture.h"
 
@@ -36,7 +37,9 @@ namespace moho
     std::uint64_t writeGeneration = 0U; // Bumped on every upload into cpuVertices (prevents ABA cache hits)
   };
 
-  /** The trail segment buffers of an owner, ordered by pointer. */
+  /**
+   * The trail segment buffers of an owner, ordered by pointer.
+   */
   using TrailSegmentPool = fa::set<STrailSegmentBuffer*>;
 
   /**
@@ -62,7 +65,9 @@ namespace moho
       Unlike, // or cut in a way the shape doesn't know
     };
 
-    /** Takes in one more particle of the bucket. */
+    /**
+     * Takes in one more particle of the bucket.
+     */
     void Note(const SWorldParticle& particle) noexcept;
     void Note(float particleWidth, float particleHeight, float particleStrip) noexcept;
 
@@ -86,7 +91,9 @@ namespace moho
      */
     bool SelectTechnique(ParticleTechnique version) const;
 
-    /** Added in our engine implementation: the name of the technique the above selects. */
+    /**
+     * Added in our engine implementation: the name of the technique the above selects.
+     */
     [[nodiscard]] std::string TechniqueName(ParticleTechnique version) const;
 
     bool dragEnabled = false; // SWorldParticle::mDragEnabled
@@ -166,7 +173,9 @@ namespace moho
                ///< quad
   };
 
-  /** The camera as the estimate needs it. */
+  /**
+   * The camera as the estimate needs it.
+   */
   struct LargeQuadGate
   {
     float viewProjection[16] = {}; ///< row-major, row vectors (the engine's own convention)
@@ -177,22 +186,16 @@ namespace moho
     float area = 0.0f; ///< pixels^2 at full resolution from which a quad counts as large
   };
 
-  /** What the estimate found: the large quads on the screen, as viewport pixel counts and rectangle. */
-  struct LargeQuadStats
-  {
-    std::uint32_t count = 0U;
-    float pixels = 0.0f; ///< their summed area (overdraw included), clipped to the screen
-    float left = 1.0e30f;
-    float top = 1.0e30f;
-    float right = -1.0e30f;
-    float bottom = -1.0e30f;
-  };
-
   /**
    * Added in our engine implementation: the second half of `RenderParticleBucket` - selects the technique and draws
    * the prepared bucket.
    */
   void DrawParticleBucket(SParticleRenderBucket& bucket, ParticleDrawPass pass);
+
+  /**
+   * Added in our engine implementation: how many particles the prepared bucket draws.
+   */
+  [[nodiscard]] std::uint32_t ParticleBucketCount(const SParticleRenderBucket& bucket);
 
   /**
    * Added in our engine implementation: whether buckets are drawn gathered (`ren_ParticleBatch`).
@@ -217,11 +220,15 @@ namespace moho
    */
   [[nodiscard]] bool ParticleTrimWanted();
 
-  /** Added in our engine implementation: whether particle.fx should read the ramps in its vertex shaders
-   * (`ren_ParticleRampOnce`, ParticleRamp.h). */
+  /**
+   * Added in our engine implementation: whether particle.fx should read the ramps in its vertex shaders
+   * (`ren_ParticleRampOnce`, ParticleRamp.h).
+   */
   [[nodiscard]] bool ParticleRampWanted();
 
-  /** Before the buckets of one pass are drawn: the size of what it draws into, for the above. */
+  /**
+   * Before the buckets of one pass are drawn: the size of what it draws into, for the above.
+   */
   void BindParticleTrimView();
 
   /**

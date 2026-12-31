@@ -37,7 +37,9 @@ namespace moho
   class CCommandDB
   {
   public:
-    /** Initializes one command DB with its owning Sim and container/id-pool lanes. */
+    /**
+     * Initializes one command DB with its owning Sim and container/id-pool lanes.
+     */
     explicit CCommandDB(Sim* sim);
 
     /**

@@ -28,7 +28,9 @@ namespace moho
   {
     namespace rn = scfa::remote::net;
 
-    // The first byte of each reliable message on the channel.
+    /**
+     * The first byte of each reliable message on the channel.
+     */
     constexpr std::uint8_t kStreamBytes = 1; // then stream bytes
     constexpr std::uint8_t kStreamEnd = 2;   // the sender closed its stream
 
@@ -46,8 +48,10 @@ namespace moho
       {}
 
       rn::NetChannel channel;
-      // Issue #799: the peer's address and the channel's smoothed round trip (-1: no sample), read by the network panel
-      // under the table's lock.
+      /**
+       * Issue #799: the peer's address and the channel's smoothed round trip (-1: no sample), read by the network panel
+       * under the table's lock.
+       */
       std::uint32_t addr = 0;
       std::uint16_t port = 0;
       std::int64_t roundTripUs = -1;
@@ -59,8 +63,10 @@ namespace moho
       std::array<std::uint64_t, 6> received{};
     };
 
-    // Keyed by connection. Every use but the destructor's holds the connector lock; the destructor may run on the
-    // connector's thread after it let go of a connection, so the table has its own lock too.
+    /**
+     * Keyed by connection. Every use but the destructor's holds the connector lock; the destructor may run on the
+     * connector's thread after it let go of a connection, so the table has its own lock too.
+     */
     struct Table
     {
       std::mutex lock;

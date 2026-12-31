@@ -13,8 +13,10 @@
 
 namespace moho::anim_kernel
 {
-  /// Added in our engine implementation (sim_AnimKernel): a transform per lane,
-  /// structure of arrays.
+  /**
+   * Added in our engine implementation (sim_AnimKernel): a transform per lane,
+   * structure of arrays.
+   */
   struct STransform4
   {
     __m128 w, x, y, z; // orientation (scalar first)
@@ -84,8 +86,10 @@ namespace moho::anim_kernel
     return _mm_or_ps(_mm_and_ps(mask, ifSet), _mm_andnot_ps(mask, ifClear));
   }
 
-  /// `QuatLERP(q1, q2, out, amount)` per lane with `amount` already clamped (it is the same for every lane):
-  /// `QuatsNearEqual(q2, q1)` keeps q2, else the hemisphere flip, the blend and `NormalizeQuatInPlace`.
+  /**
+   * `QuatLERP(q1, q2, out, amount)` per lane with `amount` already clamped (it is the same for every lane):
+   * `QuatsNearEqual(q2, q1)` keeps q2, else the hemisphere flip, the blend and `NormalizeQuatInPlace`.
+   */
   inline void Lerp4(
     const STransform4& q1,
     const STransform4& q2,
@@ -128,7 +132,9 @@ namespace moho::anim_kernel
     out.z = Select4(nearEqual, q2.z, _mm_and_ps(keep, _mm_mul_ps(bz, inv)));
   }
 
-  /// Loads lane `lane` of a transform given as orientation (w, x, y, z) and position.
+  /**
+   * Loads lane `lane` of a transform given as orientation (w, x, y, z) and position.
+   */
   inline void SetLane(
     float (&dst)[7][4],
     const int lane,

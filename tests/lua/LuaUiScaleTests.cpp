@@ -71,7 +71,9 @@ namespace
       Start();
     }
 
-    /** The Lua file at `path` from the launcher's folder. */
+    /**
+     * The Lua file at `path` from the launcher's folder.
+     */
     static std::string TextOf(
       const std::string& path
     )
@@ -81,7 +83,9 @@ namespace
       return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     }
 
-    /** The Lua file at `path` from the hook folder (data/scfa/lua). */
+    /**
+     * The Lua file at `path` from the hook folder (data/scfa/lua).
+     */
     static std::string HookTextOf(
       const std::string& path
     )
@@ -91,7 +95,9 @@ namespace
       return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     }
 
-    /** Loads the module anew, as the game's start does. */
+    /**
+     * Loads the module anew, as the game's start does.
+     */
     void Start()
     {
       Run(module);
@@ -101,8 +107,10 @@ namespace
     std::string module;
   };
 
-  // A window of 2316 by 1080 pixels on a phone that draws everything at 2.8125 of its size, and one of 3088 by 1440 at
-  // 3.75: the same glass, sharper.
+  /**
+   * A window of 2316 by 1080 pixels on a phone that draws everything at 2.8125 of its size, and one of 3088 by 1440 at
+   * 3.75: the same glass, sharper.
+   */
   constexpr const char* kPhone = R"(
     function Touch_Screen() return true end
     function Window(wide, high, display)
@@ -171,9 +179,11 @@ namespace
     EXPECT_EQ(Num("return options.ui_scale"), 1.25);
   }
 
-  // The options dialog calls the `set` of both pre-game sizes when Apply is pressed: one rebuild follows, a frame
-  // later, and none at startup or in a match; over a loading or running background battle the scale applies in place
-  // without leaving the battle.
+  /**
+   * The options dialog calls the `set` of both pre-game sizes when Apply is pressed: one rebuild follows, a frame
+   * later, and none at startup or in a match; over a loading or running background battle the scale applies in place
+   * without leaving the battle.
+   */
   TEST_F(
     LuaUiScale,
     AChosenMenuSizeAppliesOnceAndOnlyInTheMenus
@@ -227,8 +237,10 @@ namespace
     EXPECT_EQ(Num("return layout"), 2);
   }
 
-  // A first start has no profile until the launcher's page has made one: nothing can be kept yet, and the page is
-  // already as large as the player will find it afterwards.
+  /**
+   * A first start has no profile until the launcher's page has made one: nothing can be kept yet, and the page is
+   * already as large as the player will find it afterwards.
+   */
   TEST_F(
     LuaUiScale,
     BeforeAProfileTheDisplayDecidesAndTheNewProfileKeepsIt
@@ -250,7 +262,9 @@ namespace
     EXPECT_EQ(Num("return options.ui_scale"), 1.5);
   }
 
-  // FAF's panels covered most of a phone's map at the scale its menus have.
+  /**
+   * FAF's panels covered most of a phone's map at the scale its menus have.
+   */
   TEST_F(
     LuaUiScale,
     ATouchScreensMatchIsAtTwoThirdsOfTheMenusScale
@@ -282,8 +296,10 @@ namespace
     EXPECT_EQ(Num("return options.menu_scale"), 1.5);
   }
 
-  // A phone's profile from before the match had a scale of its own followed the display at the menus' scale: the next
-  // start gives the match two thirds of it and leaves the menus as they were.
+  /**
+   * A phone's profile from before the match had a scale of its own followed the display at the menus' scale: the next
+   * start gives the match two thirds of it and leaves the menus as they were.
+   */
   TEST_F(
     LuaUiScale,
     APhonesProfileThatFollowsTheDisplayTakesTheMatchsScaleAtTheNextStart
@@ -318,8 +334,10 @@ namespace
     EXPECT_EQ(Num("return layout"), 2);
   }
 
-  // FAF's dialogs with one layout for every window are laid out at the scale that fits and keep it, whatever is worked
-  // out later and whatever scale the interface has then.
+  /**
+   * FAF's dialogs with one layout for every window are laid out at the scale that fits and keep it, whatever is worked
+   * out later and whatever scale the interface has then.
+   */
   TEST_F(
     LuaUiScale,
     ADialogLargerThanTheWindowIsLaidOutToFitAndStaysSo
@@ -347,8 +365,10 @@ namespace
     EXPECT_EQ(Num("return Width(roomy.children[1])"), 200);
   }
 
-  // The orders panel has one grid for the whole match. Its items kept the old scale's size, so at a smaller one the
-  // second row, Overcharge among it, no longer fitted.
+  /**
+   * The orders panel has one grid for the whole match. Its items kept the old scale's size, so at a smaller one the
+   * second row, Overcharge among it, no longer fitted.
+   */
   TEST_F(
     LuaUiScale,
     AGridShowsAsManyItemsAtASmallerScale
@@ -382,7 +402,9 @@ namespace
     EXPECT_EQ(Num("return grid.shown"), 2);
   }
 
-  // A grid of a fixed size keeps how many items fit cached, and a hidden grid's items would draw over its hidden panel.
+  /**
+   * A grid of a fixed size keeps how many items fit cached, and a hidden grid's items would draw over its hidden panel.
+   */
   TEST_F(
     LuaUiScale,
     AFixedSizeGridCountsItsItemsAgainAndAHiddenOneIsLaidOutWhenShown
@@ -439,7 +461,9 @@ namespace
     EXPECT_EQ(Num("return hidden.laidOut or 0"), 0);
   }
 
-  // FAF's orders panel hides itself in the five frames after a layout pass, and units selected by then left it hidden.
+  /**
+   * FAF's orders panel hides itself in the five frames after a layout pass, and units selected by then left it hidden.
+   */
   TEST_F(
     LuaUiScale,
     TheSelectionComesBackOnceTheLastLayoutPassShowsTheOrders
@@ -697,7 +721,9 @@ namespace
     EXPECT_FALSE(Bool("return ScfaIsOpen()"));
   }
 
-  // The options window (game/windowspot.lua) on a picture of 2560 by 1536 pixels.
+  /**
+   * The options window (game/windowspot.lua) on a picture of 2560 by 1536 pixels.
+   */
   constexpr const char* kSpot = R"(
     local baseImport = import
     function import(path)

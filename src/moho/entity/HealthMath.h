@@ -4,11 +4,15 @@
 
 #include <cmath>
 
-/// Added in our engine implementation (sim_UnitTicksAhead): `Entity`'s health arithmetic on plain values, shared with
-/// the split tick.
+/**
+ * Added in our engine implementation (sim_UnitTicksAhead): `Entity`'s health arithmetic on plain values, shared with
+ * the split tick.
+ */
 namespace moho::health_math
 {
-  /// The quarter of full health scripts are told about, rounded down.
+  /**
+   * The quarter of full health scripts are told about, rounded down.
+   */
   [[nodiscard]] inline float Quarter(
     const float invMaxHealth,
     const float health
@@ -17,7 +21,9 @@ namespace moho::health_math
     return std::floor(invMaxHealth * health * 4.0f) * 0.25f;
   }
 
-  /// `health` changed by `delta`, held between zero and `maxHealth`; NaN gives `maxHealth`.
+  /**
+   * `health` changed by `delta`, held between zero and `maxHealth`; NaN gives `maxHealth`.
+   */
   [[nodiscard]] inline float Adjusted(
     const float health,
     const float maxHealth,

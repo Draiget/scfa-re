@@ -20,14 +20,18 @@ namespace platform::process
 
 namespace scfa::headless
 {
-  /** How often a window that crashes is started again: not for good when each new one fails at once. */
+  /**
+   * How often a window that crashes is started again: not for good when each new one fails at once.
+   */
   class CWindowRestarts
   {
   public:
     static constexpr int kMostQuick = 3;
     static constexpr double kQuickSeconds = 60.0;
 
-    /** A window ended with an error after `livedSeconds`: whether to start another. */
+    /**
+     * A window ended with an error after `livedSeconds`: whether to start another.
+     */
     [[nodiscard]] bool Again(
       const double livedSeconds
     ) noexcept
@@ -36,7 +40,9 @@ namespace scfa::headless
       return mQuick < kMostQuick;
     }
 
-    /** How long the next window has to live for a crash of it to get another one. */
+    /**
+     * How long the next window has to live for a crash of it to get another one.
+     */
     [[nodiscard]] double NextMustLive() const noexcept
     {
       return mQuick + 1 < kMostQuick ? 0.0 : kQuickSeconds;
@@ -93,10 +99,14 @@ namespace scfa::headless
      */
     [[nodiscard]] SNews Look(const std::string& cantGoOn = {});
 
-    /** The arguments in a start file's text, or nothing when it names no program. */
+    /**
+     * The arguments in a start file's text, or nothing when it names no program.
+     */
     [[nodiscard]] static std::vector<std::string> Words(const std::string& startText);
 
-    /** The player (`/serveruid`) whose seat a window started by `startFile` takes; 0: it names none. */
+    /**
+     * The player (`/serveruid`) whose seat a window started by `startFile` takes; 0: it names none.
+     */
     [[nodiscard]] static std::int32_t SeatOf(const std::string& startFile);
 
   private:

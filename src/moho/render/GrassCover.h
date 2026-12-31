@@ -33,15 +33,20 @@ namespace moho
   public:
     [[nodiscard]] static GrassCover& Get();
 
-    /** `ren_Grass` is on and the renderer reads the bound depth in a dispatch and draws by indirect counts. */
+    /**
+     * `ren_Grass` is on and the renderer reads the bound depth in a dispatch and draws by indirect counts.
+     */
     [[nodiscard]] bool IsActive();
 
-    /** Whether the camera is low enough for tufts to draw in a view `height` pixels tall (past that only the carpet).
+    /**
+     * Whether the camera is low enough for tufts to draw in a view `height` pixels tall (past that only the carpet).
      */
     [[nodiscard]] static bool
     TuftsInReach(const GeomCamera3& camera, CHeightField& field, float waterLevel, int height);
 
-    /** Render takes the target it draws into as `frame`: only dispatches read it, so no copy is needed. */
+    /**
+     * Render takes the target it draws into as `frame`: only dispatches read it, so no copy is needed.
+     */
     [[nodiscard]] static bool ReadsFrame();
 
     /**
@@ -77,21 +82,33 @@ namespace moho
      */
     void CaptureBeforeDecals(bool decals = true);
 
-    /** Before hit marks draw on the ground: that copy, when it is still wanted and none was made. */
+    /**
+     * Before hit marks draw on the ground: that copy, when it is still wanted and none was made.
+     */
     void CaptureBeforeMarks();
 
-    /** Just after the terrain pass's decals: marks where they changed the ground; the bound target is put back. */
+    /**
+     * Just after the terrain pass's decals: marks where they changed the ground; the bound target is put back.
+     */
     void CaptureAfterDecals();
 
-    /** The device's targets go (a reset, a new size): the copies are made again when next wanted. */
+    /**
+     * The device's targets go (a reset, a new size): the copies are made again when next wanted.
+     */
     void ReleaseTargets();
 
   private:
-    /** The stones' programs and textures are there; loads the textures the first time. */
+    /**
+     * The stones' programs and textures are there; loads the textures the first time.
+     */
     bool LoadStoneTextures();
-    /** The same for the plants. */
+    /**
+     * The same for the plants.
+     */
     bool LoadPlantTextures();
-    /** The indices one tuft is drawn by; null without them. */
+    /**
+     * The indices one tuft is drawn by; null without them.
+     */
     [[nodiscard]] std::shared_ptr<scfa::gal::IndexBuffer> MakeTuftIndices() const;
     bool CopyHead(std::shared_ptr<CD3DRenderTarget>& into);
 
@@ -100,12 +117,16 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mClear;
     std::shared_ptr<scfa::gal::GpuProgram> mCull;
     std::shared_ptr<scfa::gal::GpuProgram> mDraw;
-    // the stones among the tufts (GroundStonesShader.h): small on screen, then near
+    /**
+     * the stones among the tufts (GroundStonesShader.h): small on screen, then near
+     */
     std::shared_ptr<scfa::gal::GpuProgram> mStoneDraw[2];
     std::shared_ptr<scfa::gal::GpuProgram> mStoneShadowDraw[2];
     std::shared_ptr<scfa::gal::Texture> mStoneTextures[3]; // rock, sandstone, snow
     bool mStoneTexturesTried = false;
-    // leaves (weeds, ferns), then stalks (blades, flowers)
+    /**
+     * leaves (weeds, ferns), then stalks (blades, flowers)
+     */
     std::shared_ptr<scfa::gal::GpuProgram> mPlantDraw[2];
     std::shared_ptr<scfa::gal::GpuProgram> mPlantShadowDraw[2];
     std::shared_ptr<scfa::gal::Texture> mPlantTextures[4]; // leafy weed, fern, blades, flowers

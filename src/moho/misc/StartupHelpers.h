@@ -232,7 +232,9 @@ namespace moho
    */
   [[nodiscard]] LuaPlus::LuaState* USER_GetLuaState();
 
-  /** What the front end's Lua gets from `GetFrontEndData(key)`, also when it starts again after a session. */
+  /**
+   * What the front end's Lua gets from `GetFrontEndData(key)`, also when it starts again after a session.
+   */
   void USER_SetFrontEndData(scfa::StrArg key, const char* value);
 
   [[nodiscard]] std::int32_t OPTIONS_GetInt(scfa::StrArg key);
@@ -268,7 +270,9 @@ namespace moho
    * Publishes primary-adapter option states for the startup options UI.
    */
   void SetupPrimaryAdapterSettings();
-  /** Added in our engine implementation (issue #566): the Display and Graphics card options' states. */
+  /**
+   * Added in our engine implementation (issue #566): the Display and Graphics card options' states.
+   */
   void SetupDisplayAndCardSettings();
 
   /**
@@ -320,7 +324,9 @@ namespace moho
      */
     void SetVolume(float volume);
 
-    /** The stored volume, in DirectSound attenuation units. */
+    /**
+     * The stored volume, in DirectSound attenuation units.
+     */
     [[nodiscard]] float GetVolume() const noexcept
     {
       return mVolume;
@@ -368,7 +374,9 @@ namespace moho
    */
   [[nodiscard]] float MOV_GetVolume();
 
-  // Address-backed startup window defaults from FA globals.
+  /**
+   * Address-backed startup window defaults from FA globals.
+   */
   extern std::int32_t wnd_MinCmdLineWidth;
   extern std::int32_t wnd_MinCmdLineHeight;
   extern std::int32_t wnd_MinDragWidth;
@@ -376,7 +384,9 @@ namespace moho
   extern std::int32_t wnd_DefaultCreateWidth;
   extern std::int32_t wnd_DefaultCreateHeight;
 
-  // Address-backed startup flags from FA globals.
+  /**
+   * Address-backed startup flags from FA globals.
+   */
   extern std::int32_t graphics_Fidelity;
   extern std::int32_t graphics_FidelitySupported;
   extern std::int32_t shadow_Fidelity;
@@ -455,9 +465,13 @@ namespace moho
    */
   [[nodiscard]] std::filesystem::path CFG_GetArgPath(scfa::StrArg option);
 
-  /** Added in our engine implementation (issue #833): a path from the engine's text, UTF-8 as on Linux. */
+  /**
+   * Added in our engine implementation (issue #833): a path from the engine's text, UTF-8 as on Linux.
+   */
   [[nodiscard]] std::filesystem::path DISK_PathFromText(scfa::StrArg text);
-  /** Added in our engine implementation (issue #833): a path as the engine's text, UTF-8. */
+  /**
+   * Added in our engine implementation (issue #833): a path as the engine's text, UTF-8.
+   */
   [[nodiscard]] std::string DISK_PathText(const std::filesystem::path& path);
 
   /**
@@ -862,7 +876,9 @@ namespace moho
    */
   void USER_EnsureDocumentDirectories();
 
-  /** Creates the one folder `path`. One that is there already is fine; another failure is warned about. */
+  /**
+   * Creates the one folder `path`. One that is there already is fine; another failure is warned about.
+   */
   void USER_CreateFolder(const std::wstring& path);
 
   /**
@@ -925,6 +941,13 @@ namespace moho
   void USER_SavePreferences();
 
   /**
+   * Disables further preference saves in this process (for example after a
+   * replacement process has been spawned on restart) so a slow shutdown cannot
+   * overwrite newer preferences written by the new process.
+   */
+  void USER_SuppressPreferenceSaves(bool suppress) noexcept;
+
+  /**
    * Returns `/maps/<map>/<map>_scenario.lua` for plain map tokens, or the
    * input unchanged when it is already a path-like scenario reference.
    */
@@ -958,7 +981,9 @@ namespace moho
    */
   bool DISK_MountDirectoryNow(const std::filesystem::path& directory, const char* mountpoint);
 
-  /** DISK_MountDirectoryNow for several folders (folder, mount point) with one rebuild of the file system. */
+  /**
+   * DISK_MountDirectoryNow for several folders (folder, mount point) with one rebuild of the file system.
+   */
   bool DISK_MountDirectoriesNow(const std::vector<std::pair<std::filesystem::path, std::string>>& folders);
 
   /**

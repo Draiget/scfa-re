@@ -108,7 +108,9 @@ namespace moho
       _mm_storeu_ps(&x, v);
     }
 
-    /** Compile-time splat: Lane is template immediate -> valid for _mm_shuffle_ps. */
+    /**
+     * Compile-time splat: Lane is template immediate -> valid for _mm_shuffle_ps.
+     */
     template <int Lane>
     static MOHO_FORCEINLINE __m128 splat(
       __m128 v
@@ -118,7 +120,9 @@ namespace moho
       return _mm_shuffle_ps(v, v, _MM_SHUFFLE(Lane, Lane, Lane, Lane));
     }
 
-    /** Runtime splat wrapper: dispatches to compile-time variants (keeps imm8 constant). */
+    /**
+     * Runtime splat wrapper: dispatches to compile-time variants (keeps imm8 constant).
+     */
     static MOHO_FORCEINLINE __m128 splat_lane(
       __m128 v,
       int i

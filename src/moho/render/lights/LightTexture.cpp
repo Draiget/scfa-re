@@ -46,7 +46,9 @@ namespace moho::lights
       rgb[2] = static_cast<std::uint8_t>((c & 31) * 255 / 31);
     }
 
-    /** `value` / `parts`, to the side `rounding` says. */
+    /**
+     * `value` / `parts`, to the side `rounding` says.
+     */
     template <class Integer>
     [[nodiscard]] std::uint8_t Divided(
       const Integer value,
@@ -57,7 +59,9 @@ namespace moho::lights
       return static_cast<std::uint8_t>((value + (rounding == Rounding::Up ? parts - 1 : 0)) / parts);
     }
 
-    // The 16 colour texels of a DXT colour block; `oneBitAlpha` (DXT1) makes the transparent colour index alpha 0.
+    /**
+     * The 16 colour texels of a DXT colour block; `oneBitAlpha` (DXT1) makes the transparent colour index alpha 0.
+     */
     void DecodeColourBlock(
       const std::uint8_t* b,
       const bool oneBitAlpha,
@@ -157,7 +161,9 @@ namespace moho::lights
       }
     }
 
-    // Shifts and widths of a bit mask (an uncompressed DDS pixel format channel).
+    /**
+     * Shifts and widths of a bit mask (an uncompressed DDS pixel format channel).
+     */
     struct Channel
     {
       std::uint32_t mask = 0;
@@ -210,7 +216,9 @@ namespace moho::lights
 
   namespace
   {
-    // DecodeDds and DecodeDdsCubeFace: `face` -1 refuses cube maps, 0..5 takes that face of one.
+    /**
+     * DecodeDds and DecodeDdsCubeFace: `face` -1 refuses cube maps, 0..5 takes that face of one.
+     */
     bool DecodeDdsLevel(
       const std::uint8_t* const data,
       const std::size_t size,

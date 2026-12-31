@@ -34,7 +34,9 @@ namespace
     return {std::istreambuf_iterator<char>(in), {}};
   }
 
-  /** The shipped reference games, with the line ends the repository has them in. */
+  /**
+   * The shipped reference games, with the line ends the repository has them in.
+   */
   [[nodiscard]] const std::string& ShippedText()
   {
     static const std::string text = [] {
@@ -52,7 +54,9 @@ namespace
     return static_cast<double>(random()) / 4294967296.0;
   }
 
-  /** A made-up reference file: `games` games whose beats rise with their units, with noise, spikes and still spells. */
+  /**
+   * A made-up reference file: `games` games whose beats rise with their units, with noise, spikes and still spells.
+   */
   [[nodiscard]] std::string MadeUpText(
     const unsigned seed,
     const int games
@@ -93,7 +97,9 @@ namespace
     return text;
   }
 
-  /** A PC's curve: `level` ms at 5,000 units, its own bend, `steps` measured, collections `gc` times the usual. */
+  /**
+   * A PC's curve: `level` ms at 5,000 units, its own bend, `steps` measured, collections `gc` times the usual.
+   */
   [[nodiscard]] SProbeCurve MadeUpCurve(
     std::mt19937& random,
     const double level,
@@ -113,7 +119,9 @@ namespace
     return curve;
   }
 
-  /** Everything that must be the same; the p99 beat and the game time per real time are estimates. */
+  /**
+   * Everything that must be the same; the p99 beat and the game time per real time are estimates.
+   */
   void ExpectSame(
     const SSimSpeedPrediction& full,
     const SSimSpeedPrediction& compact
@@ -145,7 +153,9 @@ namespace
     ExpectSame(full.game, compact.game);
   }
 
-  /** The same to the last bit, the p99 beat and the game time per real time included. */
+  /**
+   * The same to the last bit, the p99 beat and the game time per real time included.
+   */
   void ExpectAllTheSame(
     const SSimSpeedGamePrediction& full,
     const SSimSpeedGamePrediction& exact
@@ -161,7 +171,9 @@ namespace
     EXPECT_EQ(full.game.throughput, exact.game.throughput);
   }
 
-  /** Writes `source` as the reference file's checksum into a compact file, and then its own checksum. */
+  /**
+   * Writes `source` as the reference file's checksum into a compact file, and then its own checksum.
+   */
   void PutRight(
     std::string& bytes,
     const std::uint32_t source
@@ -191,7 +203,9 @@ namespace
     double gc = 1.0; // the collections' cost, times the usual
   };
 
-  /** How far the estimated figures were off, over all players and lobbies compared. */
+  /**
+   * How far the estimated figures were off, over all players and lobbies compared.
+   */
   struct SEstimateErrors
   {
     std::vector<double> p99; // share of the true figure
@@ -209,7 +223,9 @@ namespace
     }
   };
 
-  /** Lobbies of PCs around and past the point where games begin to slow, from the compact file `bytes` of `text`. */
+  /**
+   * Lobbies of PCs around and past the point where games begin to slow, from the compact file `bytes` of `text`.
+   */
   void CompareLobbies(
     const std::string& text,
     const std::string& bytes,

@@ -1056,6 +1056,13 @@ set_target_properties(scfa_unit_ticks_ahead_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME unit_ticks_ahead COMMAND scfa_unit_ticks_ahead_tests)
 set_tests_properties(unit_ticks_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# An army's recon tick with its units compared beforehand (sim_ReconTickAhead), and what drops that.
+add_executable(scfa_recon_tick_ahead_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/ReconTickAheadTests.cpp")
+target_link_libraries(scfa_recon_tick_ahead_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_recon_tick_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME recon_tick_ahead COMMAND scfa_recon_tick_ahead_tests)
+set_tests_properties(recon_tick_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # Intel grid writes held on worker threads and made later, grouped by grid (sim_ParallelIntel).
 add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/IntelGridDeferredTests.cpp")
 target_link_libraries(scfa_intel_grid_deferred_tests PRIVATE scfa_sim gtest_main)
@@ -1177,6 +1184,7 @@ foreach(_scfa_source WaterEffectPatchTests RiverFlowTests WaterBankTests)
 endforeach()
 _scfa_linux_portable_test(scfa_particle_tests particle_effect_patch tests/particles/ParticleEffectPatchTests.cpp
   tests/particles/MovementDustTests.cpp
+  tests/particles/ParticleLowResChoiceTests.cpp
   src/moho/particles/ParticleEffectPatch.cpp)
 _scfa_linux_portable_test(scfa_particle_merge_tests particle_merge tests/particles/ParticleMergeTests.cpp
   tests/particles/ParticleRampTests.cpp src/moho/particles/ParticleRampPatch.cpp

@@ -58,7 +58,9 @@ namespace
     int calls = 0;
   };
 
-  // Its step makes the task below it drop everything above, itself included, as a killed builder's command does.
+  /**
+   * Its step makes the task below it drop everything above, itself included, as a killed builder's command does.
+   */
   class SelfInterruptingTask final : public moho::CTask
   {
   public:
@@ -85,7 +87,9 @@ namespace
   };
 
 #if SCFA_ARCH_64BIT
-  /// Notes each run in a shared list, asks to sleep when told to, and can wake another task while it runs.
+  /**
+   * Notes each run in a shared list, asks to sleep when told to, and can wake another task while it runs.
+   */
   class SleepyTask final : public moho::CTask
   {
   public:
@@ -118,7 +122,9 @@ namespace
     SleepyTask* wakes = nullptr;
   };
 
-  /// Notes each run, then waits as many frames as told, and can end another thread of its stage while it runs.
+  /**
+   * Notes each run, then waits as many frames as told, and can end another thread of its stage while it runs.
+   */
   class WaitingTask final : public moho::CTask
   {
   public:
@@ -152,7 +158,9 @@ namespace
     WaitingTask* ends = nullptr;
   };
 
-  /// Walks a stage of its own, as a unit's attacker does.
+  /**
+   * Walks a stage of its own, as a unit's attacker does.
+   */
   class OwnStageTask final : public moho::CTask
   {
   public:
@@ -182,7 +190,9 @@ namespace
     std::array<char, 64u * 13u> lines{};
   };
 
-  /// The runs of many small stages inside one walk, with waits of all lengths and threads that end others.
+  /**
+   * The runs of many small stages inside one walk, with waits of all lengths and threads that end others.
+   */
   std::string RunsOfSmallStages()
   {
     moho::CTaskStage stage;
@@ -306,8 +316,10 @@ TEST(
 #endif
 
 #if SCFA_ARCH_64BIT
-// What sim_TaskSleep's users (land navigators, steering) rely on: an idle task is left out until it is woken, and then
-// runs where it would have run had it never left.
+/**
+ * What sim_TaskSleep's users (land navigators, steering) rely on: an idle task is left out until it is woken, and then
+ * runs where it would have run had it never left.
+ */
 TEST(
   TaskStage,
   SleepingTaskRunsAgainAtItsPlaceAfterAWake
@@ -350,8 +362,10 @@ TEST(
 #endif
 
 #if SCFA_ARCH_64BIT
-// Each unit's weapon tasks are walked in a small stage of their own inside the units' walk. Loading ahead across those
-// stages, and leaving waiting tasks out, must not change who runs when.
+/**
+ * Each unit's weapon tasks are walked in a small stage of their own inside the units' walk. Loading ahead across those
+ * stages, and leaving waiting tasks out, must not change who runs when.
+ */
 TEST(
   TaskStage,
   SmallStagesInsideAWalkRunTheSameWithAndWithoutTheirSwitches
@@ -377,7 +391,9 @@ TEST(
 #endif
 
 #if SCFA_ARCH_64BIT
-// What a walk loads ahead must be what the next walk reads eight threads later, across the small stages too.
+/**
+ * What a walk loads ahead must be what the next walk reads eight threads later, across the small stages too.
+ */
 TEST(
   TaskStage,
   NotesOfALastWalkNameTheThreadEightPlacesLater

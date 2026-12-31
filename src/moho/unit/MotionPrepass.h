@@ -29,20 +29,30 @@ namespace moho
    */
   extern std::uint64_t gCollidePlacesVersion;
 
-  /// Runs the gathers for this tick's stage A on the workers. Call right before stage A.
+  /**
+   * Runs the gathers for this tick's stage A on the workers. Call right before stage A.
+   */
   void MOTION_PrepareStage(Sim& sim);
 
-  /// Drops what is left of the prepass and stops the grid's area stamps. Call right after stage A.
+  /**
+   * Drops what is left of the prepass and stops the grid's area stamps. Call right after stage A.
+   */
   void MOTION_EndStage(Sim& sim);
 
-  /// Notes that `motion`'s unit gathers this tick, so the next tick prepares its gather.
+  /**
+   * Notes that `motion`'s unit gathers this tick, so the next tick prepares its gather.
+   */
   void MOTION_NoteQuery(const CUnitMotion& motion);
 
-  /// How many units noted their gather this tick (always 0 on 32-bit).
+  /**
+   * How many units noted their gather this tick (always 0 on 32-bit).
+   */
   [[nodiscard]] std::size_t MOTION_NotedQueries() noexcept;
 
-  /// Copies the prepared gather of `motion` into `out` when it is what `CollectEntitiesInBox(out, flags, box)` would
-  /// give now; returns false (and leaves `out` alone) otherwise.
+  /**
+   * Copies the prepared gather of `motion` into `out` when it is what `CollectEntitiesInBox(out, flags, box)` would
+   * give now; returns false (and leaves `out` alone) otherwise.
+   */
   [[nodiscard]] bool MOTION_TakeSurfaceHits(
     const CUnitMotion& motion,
     EEntityType flags,

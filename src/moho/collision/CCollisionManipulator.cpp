@@ -50,8 +50,10 @@ namespace
   constexpr float kAnimCollisionLocalHeight = 0.1f;
   constexpr int kCollisionManipulatorPrecedence = 99;
 
-  // See the Doxygen comment on the declaration (CCollisionManipulator.h) for
-  // the full per-instantiation address list.
+  /**
+   * See the Doxygen comment on the declaration (CCollisionManipulator.h) for
+   * the full per-instantiation address list.
+   */
   moho::CCollisionManipulatorSerializer gCCollisionManipulatorSerializer;
 
   [[nodiscard]] moho::CScrLuaInitFormSet& SimLuaInitSet()

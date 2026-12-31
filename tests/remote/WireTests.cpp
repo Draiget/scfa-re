@@ -128,7 +128,9 @@ namespace
     EXPECT_TRUE(badWidth.ReadBits(33) == 0u && !badWidth.Ok());
   }
 
-  /** The bit-at-a-time writer the wire format was defined with: the byte-wise one must match it. */
+  /**
+   * The bit-at-a-time writer the wire format was defined with: the byte-wise one must match it.
+   */
   [[nodiscard]] std::vector<std::uint8_t> ReferenceWrite(
     const std::vector<std::pair<std::uint32_t, int>>& writes
   )
@@ -369,7 +371,9 @@ namespace
 
   const SFrameCodec kCodec{SPositionQuantizer::ForMap(1024.0f, 1024.0f), 1u << 12};
 
-  /** Random walk of an entity population: creations, removals, partial changes. */
+  /**
+   * Random walk of an entity population: creations, removals, partial changes.
+   */
   class CFrameGenerator
   {
   public:
@@ -759,7 +763,9 @@ namespace
     return DecodeFrame(reader, baseline, codec, out);
   }
 
-  /** What the client does with consecutive decoded frames (WPR.38). */
+  /**
+   * What the client does with consecutive decoded frames (WPR.38).
+   */
   [[nodiscard]] SViewFrame ApplyDelta(
     const SViewFrame& before,
     const SFrameDelta& delta,
@@ -2576,7 +2582,9 @@ namespace
     }
   }
 
-  /** The cell-at-a-time encoder the grid delta was defined with: the word-skipping one must match it. */
+  /**
+   * The cell-at-a-time encoder the grid delta was defined with: the word-skipping one must match it.
+   */
   [[nodiscard]] std::vector<std::uint8_t> ReferenceGridDelta(
     const SGridBits& current,
     const SGridBits* baseline
@@ -2605,8 +2613,10 @@ namespace
     return Bytes(writer);
   }
 
-  // The view packets' per-view state: inserts, finds and erases against a reference map, in a
-  // table small enough for long probe runs and wrap-around, and over clears.
+  /**
+   * The view packets' per-view state: inserts, finds and erases against a reference map, in a
+   * table small enough for long probe runs and wrap-around, and over clears.
+   */
   void TestFlatMapEraseMatchesMap()
   {
     std::mt19937 rng(20261103u);
@@ -2730,7 +2740,9 @@ namespace
     }
   }
 
-  // Plan WP5.9: per-view ids for blips, foreign projectiles and foreign commands.
+  /**
+   * Plan WP5.9: per-view ids for blips, foreign projectiles and foreign commands.
+   */
   void TestViewIdMap()
   {
     using scfa::remote::CViewIdMap;
@@ -2841,7 +2853,9 @@ namespace
     EXPECT_EQ(theirs.entities[1].id, 0x30500001u);
   }
 
-  /** Records what reaches the sim side of `CInboundIdTranslator`. */
+  /**
+   * Records what reaches the sim side of `CInboundIdTranslator`.
+   */
   class CRecordingSink final : public moho::ICommandSink
   {
   public:
@@ -2978,7 +2992,9 @@ namespace
     void EndGame() override {}
   };
 
-  // Plan WP5.10: a client's commands in its view's ids come out in the sim's; unknown ids drop them.
+  /**
+   * Plan WP5.10: a client's commands in its view's ids come out in the sim's; unknown ids drop them.
+   */
   void TestInboundIds()
   {
     using scfa::remote::CViewIdMap;
@@ -3086,7 +3102,9 @@ namespace
     EXPECT_EQ(intake.BlipTargets(moho::EUnitCommandType::UNITCOMMAND_Guard), 1u);
   }
 
-  // Plan WP5.3: frames against the newest acknowledged one; losses cost freshness only.
+  /**
+   * Plan WP5.3: frames against the newest acknowledged one; losses cost freshness only.
+   */
   void TestFrameWindow()
   {
     using scfa::remote::CClientFrameWindow;
@@ -3148,8 +3166,10 @@ namespace
     EXPECT_FALSE(fresh.Decode(againstBase.Bytes(), codec, out));
   }
 
-  // Acknowledgements that arrive beats late, as over any real link: until the first one comes back the server sends
-  // whole frames, then encodes against the oldest of them the client acknowledged. The client must still hold it.
+  /**
+   * Acknowledgements that arrive beats late, as over any real link: until the first one comes back the server sends
+   * whole frames, then encodes against the oldest of them the client acknowledged. The client must still hold it.
+   */
   void TestFrameWindowLateAcks()
   {
     using scfa::remote::CClientFrameWindow;
@@ -3206,8 +3226,10 @@ namespace
     EXPECT_FALSE(client.Decode(againstOld.Bytes(), codec, decoded));
   }
 
-  // The client keeps no frame older than the one the newest was encoded against (a big map's frame is megabytes), and
-  // writes each frame over a dropped one: what that one held must not show through.
+  /**
+   * The client keeps no frame older than the one the newest was encoded against (a big map's frame is megabytes), and
+   * writes each frame over a dropped one: what that one held must not show through.
+   */
   void TestFrameWindowKeepsFewFrames()
   {
     using scfa::remote::CClientFrameWindow;
@@ -3252,7 +3274,9 @@ namespace
     }
   }
 
-  // Plan WP5.13: the army lane and the grid lane round-trip; unchanged records cost a bit.
+  /**
+   * Plan WP5.13: the army lane and the grid lane round-trip; unchanged records cost a bit.
+   */
   void TestArmyAndGridLanes()
   {
     SArmyRecord a{};
@@ -3876,8 +3900,10 @@ TEST(
   TestGridDeltaInPlace();
 }
 
-// Plan WP10.10: the network panel's bytes by lane: totals since the game started, the rate over the last whole
-// seconds (the second under way left out, at most five), and a new game from zero.
+/**
+ * Plan WP10.10: the network panel's bytes by lane: totals since the game started, the rate over the last whole
+ * seconds (the second under way left out, at most five), and a new game from zero.
+ */
 TEST(
   ServerLaneMeter,
   RatesOverWholeSecondsAndTotals
@@ -3919,8 +3945,10 @@ TEST(
   meter.Reset();
 }
 
-// Plan WP9.1 step 3: a `View` carries the pose lane and the effects lane after the five first; a client reads the
-// lanes it knows and skips any after them (a newer server's), and still refuses bytes that aren't a whole lane.
+/**
+ * Plan WP9.1 step 3: a `View` carries the pose lane and the effects lane after the five first; a client reads the
+ * lanes it knows and skips any after them (a newer server's), and still refuses bytes that aren't a whole lane.
+ */
 TEST(
   ViewMessage,
   ReadsThePoseAndEffectsLanesAndSkipsLaterOnes

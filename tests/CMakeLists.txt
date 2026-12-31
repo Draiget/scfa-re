@@ -316,7 +316,8 @@ set_tests_properties(light_layer PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: d3d_DrawThread (src/scfa/gal/backends/d3d12/CommandRecorderD3D12.h). The same
 # frames recorded on the frame thread and through the second one, on the software Direct3D 12 device, byte for byte.
-add_executable(scfa_draw_thread_tests EXCLUDE_FROM_ALL render/DrawThreadTests.cpp
+# BlockCoverTests.cpp: which bit of SV_Coverage is which pixel of a block (SnowBlocks.h), on the same device.
+add_executable(scfa_draw_thread_tests EXCLUDE_FROM_ALL render/DrawThreadTests.cpp render/BlockCoverTests.cpp
   ${CMAKE_SOURCE_DIR}/src/scfa/gal/backends/d3d12/CommandRecorderD3D12.cpp)
 target_include_directories(scfa_draw_thread_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_draw_thread_tests PRIVATE cxx_std_23)
@@ -1035,6 +1036,13 @@ set_target_properties(scfa_unit_ticks_ahead_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME unit_ticks_ahead COMMAND scfa_unit_ticks_ahead_tests)
 set_tests_properties(unit_ticks_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# An army's recon tick with its units compared beforehand (sim_ReconTickAhead), and what drops that.
+add_executable(scfa_recon_tick_ahead_tests EXCLUDE_FROM_ALL sim/ReconTickAheadTests.cpp)
+target_link_libraries(scfa_recon_tick_ahead_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_recon_tick_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME recon_tick_ahead COMMAND scfa_recon_tick_ahead_tests)
+set_tests_properties(recon_tick_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # A scenario whose map didn't load is loaded again on the next request; what a session's end leaves behind: nothing.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp
   sim/MapFileLimitsTests.cpp sim/SimDriverStateTests.cpp sim/WldSessionEndTests.cpp
@@ -1562,7 +1570,7 @@ set_tests_properties(editor_texture_bake PROPERTIES LABELS "Editor")
 # the XACT engine on a new sound output (src/moho/audio/RecoverableCue.h). Fake XACT cues and banks;
 # no audio device.
 add_executable(scfa_audio_tests EXCLUDE_FROM_ALL audio/AudioCueRecoveryTests.cpp audio/DistantSoundsTests.cpp
-  audio/MissingVoicesTests.cpp audio/ScriptSoundReapTests.cpp)
+  audio/GameOverFadeTests.cpp audio/MissingVoicesTests.cpp audio/ScriptSoundReapTests.cpp)
 target_include_directories(scfa_audio_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(scfa_audio_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_audio_tests PROPERTIES FOLDER "Tests/Audio")
@@ -1806,6 +1814,7 @@ set_tests_properties(user_command_queue PROPERTIES LABELS "Sim")
 # particle.fx) switches on the check of the real file.
 add_executable(scfa_particle_tests EXCLUDE_FROM_ALL particles/ParticleEffectPatchTests.cpp
   particles/MovementDustTests.cpp
+  particles/ParticleLowResChoiceTests.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/particles/ParticleEffectPatch.cpp)
 target_include_directories(scfa_particle_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_particle_tests PRIVATE cxx_std_20)

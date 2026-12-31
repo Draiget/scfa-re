@@ -43,7 +43,9 @@ namespace
     return spec;
   }
 
-  /** The value that follows `option` in `args`, or "<none>". */
+  /**
+   * The value that follows `option` in `args`, or "<none>".
+   */
   std::string After(
     const std::vector<std::string>& args,
     const std::string& option

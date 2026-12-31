@@ -9,7 +9,8 @@
 // pixels. Each frame a compute pass says for each tile of the target whether it shows such ground alone, and the passes
 // of the ground's colour and its decals shade by that. Edges, depth and everything that stands on the ground stay fine.
 // The snow and the ground's normals, which give it its relief, work out one pixel of a block of 2x2 there, another one
-// each frame (ren_WeatherSnowRate, ren_WeatherSnowRateNormals, SnowBlocks.h).
+// each frame (ren_WeatherSnowRate, ren_WeatherSnowRateNormals, SnowBlocks.h), and so do the marks of weapon hits on it
+// (ren_HitMarksRate).
 
 #include <cstdint>
 #include <memory>
@@ -27,7 +28,9 @@ namespace moho
 {
   extern int ren_ShadingRate;
 
-  /** What the last frame showed and this frame's camera, as TemporalAA holds them. */
+  /**
+   * What the last frame showed and this frame's camera, as TemporalAA holds them.
+   */
   struct ShadingRateFrame
   {
     scfa::gal::GpuBuffer* historyDistance = nullptr;
@@ -49,16 +52,22 @@ namespace moho
   public:
     [[nodiscard]] static ShadingRate& Get();
 
-    /** Works out this frame's tiles; every pixel is shaded when no ground lies whole under snow. */
+    /**
+     * Works out this frame's tiles; every pixel is shaded when no ground lies whole under snow.
+     */
     void Update(scfa::gal::Device& device, const ShadingRateFrame& frame);
-    /** No tiles until the next `Update`: every pixel is shaded. */
+    /**
+     * No tiles until the next `Update`: every pixel is shaded.
+     */
     void Drop();
     [[nodiscard]] bool Ready() const noexcept
     {
       return mReady;
     }
 
-    /** The lying snow may work out one pixel of each 2x2 in the tiles (ren_WeatherSnowRate): SnowPlace's. */
+    /**
+     * The lying snow may work out one pixel of each 2x2 in the tiles (ren_WeatherSnowRate): SnowPlace's.
+     */
     [[nodiscard]] bool SnowBlocks() const noexcept
     {
       return mReady && mSnowBlocks;
@@ -67,7 +76,9 @@ namespace moho
     {
       return mSnowPlace;
     }
-    /** The snow of this frame was drawn so, which the anti-aliasing has to know. */
+    /**
+     * The snow of this frame was drawn so, which the anti-aliasing has to know.
+     */
     void NoteSnowBlocks() noexcept
     {
       mSnowDrawn = SnowBlocks();
@@ -77,7 +88,9 @@ namespace moho
       return mReady && mSnowDrawn;
     }
 
-    /** Logs how many of the last tiles shade how coarsely; waits for the graphics card. */
+    /**
+     * Logs how many of the last tiles shade how coarsely; waits for the graphics card.
+     */
     void Report();
 
   private:
@@ -95,7 +108,9 @@ namespace moho
     snowblocks::Place mSnowPlace{};
   };
 
-  /** The draws inside shade as coarsely as the tiles say; with `pairs` in blocks of 2x2 at most. */
+  /**
+   * The draws inside shade as coarsely as the tiles say; with `pairs` in blocks of 2x2 at most.
+   */
   class ShadingRateScope
   {
   public:

@@ -45,7 +45,9 @@ namespace
     return std::make_shared<moho::CAniPose>(moho::CAniSkel::GetDefaultSkeleton(), 1.0f);
   }
 
-  /// A manipulator of a class the pose queue does not know: its unit's update stays on the sim thread.
+  /**
+   * A manipulator of a class the pose queue does not know: its unit's update stays on the sim thread.
+   */
   class CForeignManipulator final : public moho::IAniManipulator
   {
   public:
@@ -56,7 +58,9 @@ namespace
     {}
   };
 
-  /// A builder with a weapon, its aim manipulator and its builder arm, both at rest.
+  /**
+   * A builder with a weapon, its aim manipulator and its builder arm, both at rest.
+   */
   class PoseQueueKept : public ::testing::Test
   {
   protected:
@@ -98,7 +102,9 @@ namespace
       mUnit.reset(); // before the script state its object lives in
     }
 
-    /// One update to its end; whether it went to the workers.
+    /**
+     * One update to its end; whether it went to the workers.
+     */
     bool Update()
     {
       const std::uint64_t queued = moho::CSimJobStream::Get().Stats().mQueued;
@@ -146,7 +152,9 @@ namespace
       return aim;
     }
 
-    /// A script's call of the engine function `method` on `object` with `numbers` arguments of 1.
+    /**
+     * A script's call of the engine function `method` on `object` with `numbers` arguments of 1.
+     */
     void Call(
       const lua_CFunction method,
       moho::CScriptObject& object,

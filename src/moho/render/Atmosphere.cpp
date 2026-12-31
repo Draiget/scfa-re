@@ -33,7 +33,9 @@
 
 namespace moho
 {
-  // Added in our engine implementation (ren_Atmosphere): see Atmosphere.h.
+  /**
+   * Added in our engine implementation (ren_Atmosphere): see Atmosphere.h.
+   */
   int ren_Atmosphere = 0;
   float ren_AtmosphereDensity = 0.012f;
   float ren_AtmosphereFogHeight = 8.0f;
@@ -170,7 +172,9 @@ namespace moho
       &ren_AtmosphereLightGlow
     );
 
-    /** The fog volume's cells across, down and deep, and the lights it takes. */
+    /**
+     * The fog volume's cells across, down and deep, and the lights it takes.
+     */
     constexpr std::uint32_t kVolumeWidth = 128U;
     constexpr std::uint32_t kVolumeHeight = 72U;
     constexpr std::uint32_t kVolumeDepth = 48U;
@@ -200,10 +204,14 @@ namespace moho
     );
     static_assert(sizeof(AtmosphereConstants) <= scfa::gal::kGpuMaxConstantBytes, "AtmosphereConstants fits");
 
-    /** Sun-height cells across the larger side of the map at most. */
+    /**
+     * Sun-height cells across the larger side of the map at most.
+     */
     constexpr std::int32_t kSunHeightCells = 1024;
 
-    /** Tiles of SunBounds over so many sun-height cells (the shader's kSunTile). */
+    /**
+     * Tiles of SunBounds over so many sun-height cells (the shader's kSunTile).
+     */
     [[nodiscard]] constexpr std::uint32_t SunTiles(
       const std::uint32_t cells
     )
@@ -211,7 +219,9 @@ namespace moho
       return (cells + 7U) / 8U;
     }
 
-    /** The fog's light is the scene's: this much of the sun's and the ambient light reaches the camera from it. */
+    /**
+     * The fog's light is the scene's: this much of the sun's and the ambient light reaches the camera from it.
+     */
     constexpr float kLightScale = 0.55f;
 
   } // namespace

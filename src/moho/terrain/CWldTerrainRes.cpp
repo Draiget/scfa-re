@@ -78,8 +78,10 @@
 #include "moho/terrain/water/WaveSystem.h"
 #include "platform/SimulationThread.h"
 
-// Added in our engine implementation: helpers shared with the file these
-// functions came from.
+/**
+ * Added in our engine implementation: helpers shared with the file these
+ * functions came from.
+ */
 namespace
 {
   [[maybe_unused]] constexpr std::uint32_t kWorldMapFileMagic = 0x1A70614DU; // 'Map' + 0x1A
@@ -186,7 +188,9 @@ namespace
   {
     return (value + 3) & ~3;
   }
-  /// The loaded mask's size, 0 x 0 without one.
+  /**
+   * The loaded mask's size, 0 x 0 without one.
+   */
   void SavedMaskExtent(
     moho::ID3DTextureSheet* const loaded,
     std::int32_t& width,
@@ -203,8 +207,10 @@ namespace
     }
   }
 
-  // Debug only (SCFA_STRATUM_MASK_TEST): writes a fine pattern into a stratum mask sheet, standing in for a mapper's
-  // high-resolution mask.
+  /**
+   * Debug only (SCFA_STRATUM_MASK_TEST): writes a fine pattern into a stratum mask sheet, standing in for a mapper's
+   * high-resolution mask.
+   */
   void FillStratumMaskTestPattern(
     moho::CD3DDynamicTextureSheet* const sheet,
     const int variant
@@ -293,7 +299,9 @@ namespace
   {
     return static_cast<std::int32_t>(std::ceil(static_cast<float>(coordinate) * 0.5f));
   }
-  /// `CloneTerrainDynamicTextureForEdit` for a stratum-mask lane.
+  /**
+   * `CloneTerrainDynamicTextureForEdit` for a stratum-mask lane.
+   */
   void CloneStratumMaskForEdit(
     std::shared_ptr<moho::ID3DTextureSheet>& mask,
     const bool archiveMode
@@ -394,11 +402,15 @@ namespace
     std::shared_ptr<moho::CD3DDynamicTextureSheet> sheet;
     std::int32_t texelsPerCell = 0;
     bool dirtyAll = true;
-    /// Dirty cells, inclusive, apart: a stroke and its mirrored copies are far from each other, and one box around
-    /// them would rebuild half the map. Past 16 the nearest two merge.
+    /**
+     * Dirty cells, inclusive, apart: a stroke and its mirrored copies are far from each other, and one box around
+     * them would rebuild half the map. Past 16 the nearest two merge.
+     */
     std::vector<scfa::Rect2i> dirty;
-    /// When it was last refreshed: an edit's refreshes come at most every 100 ms (the hand-over to the GPU is the
-    /// whole texture each time); the last change always lands.
+    /**
+     * When it was last refreshed: an edit's refreshes come at most every 100 ms (the hand-over to the GPU is the
+     * whole texture each time); the last change always lands.
+     */
     std::chrono::steady_clock::time_point refreshed{};
   };
 
@@ -459,15 +471,19 @@ namespace
     gWaterHiRes.erase(res);
   }
 
-  /// How long a refresh took: computing the texels, and handing them to the GPU (the unlock).
+  /**
+   * How long a refresh took: computing the texels, and handing them to the GPU (the unlock).
+   */
   struct WaterHiResTimes
   {
     double fillMs = 0.0;
     double uploadMs = 0.0;
   };
 
-  /// The texels of each cell rect (inclusive), a cell more each side (the bilinear taps reach over the border), under
-  /// one lock of the sheet.
+  /**
+   * The texels of each cell rect (inclusive), a cell more each side (the bilinear taps reach over the border), under
+   * one lock of the sheet.
+   */
   WaterHiResTimes FillWaterHiRes(
     const moho::CWldTerrainRes& res,
     WaterHiRes& st,
@@ -564,7 +580,9 @@ namespace
     return times;
   }
 
-  /// The finer water map (made and brought up to date here), or null for the map's own half resolution one.
+  /**
+   * The finer water map (made and brought up to date here), or null for the map's own half resolution one.
+   */
   [[nodiscard]] std::shared_ptr<moho::CD3DDynamicTextureSheet> WaterHiResSheet(
     const moho::CWldTerrainRes& res
   )
@@ -805,7 +823,9 @@ namespace
 
     terrainRes.UpdateTexture(terrainRes.mWaterMapTexture, terrainRes.mEditWordBuffer.begin);
   }
-  /** One-shot resolve of the terrain stratum shader's "composite" capability. */
+  /**
+   * One-shot resolve of the terrain stratum shader's "composite" capability.
+   */
   void ResolveTerrainCompositeShaderUsage(
     moho::StratumMaterial& strata
   )
@@ -933,8 +953,10 @@ namespace
     return payload;
   }
 
-  // Legacy skip-list: two discarded dwords + a finite skip countdown, each
-  // seeking one record forward.
+  /**
+   * Legacy skip-list: two discarded dwords + a finite skip countdown, each
+   * seeking one record forward.
+   */
   void SkipLegacyRecordList(
     scfa::BinaryReader& reader
   )
@@ -984,7 +1006,9 @@ namespace
 
 namespace moho
 {
-  // Test aid: the sun's elevation (degrees above the horizon, 0 = the map's own sun) and compass heading.
+  /**
+   * Test aid: the sun's elevation (degrees above the horizon, 0 = the map's own sun) and compass heading.
+   */
   float ren_SunTestElevation = 0.0f;
   float ren_SunTestAzimuth = 0.0f;
   namespace
@@ -1066,7 +1090,9 @@ namespace moho
 
 namespace
 {
-  // Beside the terrain object.
+  /**
+   * Beside the terrain object.
+   */
   struct PrebuiltNormalMap
   {
     std::int32_t blocksWide = 0;
@@ -1107,9 +1133,11 @@ namespace
     return taken;
   }
 
-  // Beside the terrain object: the heights its normal map was last encoded from (ren_NormalMapDiff). A sample is
-  // kept only once every normal texel it feeds was encoded again, so a doubt can only cost an encode, never a stale
-  // normal.
+  /**
+   * Beside the terrain object: the heights its normal map was last encoded from (ren_NormalMapDiff). A sample is
+   * kept only once every normal texel it feeds was encoded again, so a doubt can only cost an encode, never a stale
+   * normal.
+   */
   struct EncodedHeights
   {
     std::int32_t width = 0;
@@ -1284,7 +1312,9 @@ namespace
     return built;
   }
 
-  /** Runs on the map loader thread (`EncodeNormalMapInParallel`), so `Finalize` only copies. */
+  /**
+   * Runs on the map loader thread (`EncodeNormalMapInParallel`), so `Finalize` only copies.
+   */
   void PrebuildNormalMap(
     const moho::CWldTerrainRes* const owner,
     const moho::CHeightField& field,
@@ -3633,8 +3663,10 @@ namespace moho
     return true;
   }
 
-  // Part of Load.
-  // Environment lookups: single <default> pair before 0x37, else counted loop.
+  /**
+   * Part of Load.
+   * Environment lookups: single <default> pair before 0x37, else counted loop.
+   */
   void CWldTerrainRes::LoadEnvironmentLookups(
     scfa::BinaryReader& reader,
     const std::uint32_t version
@@ -3659,8 +3691,10 @@ namespace moho
     PrefilterEnvLookups();
   }
 
-  // Added in our engine implementation (ren_EnvPrefilter, EnvPrefilter.h): every distinct cube of the lookup,
-  // pre-filtered once.
+  /**
+   * Added in our engine implementation (ren_EnvPrefilter, EnvPrefilter.h): every distinct cube of the lookup,
+   * pre-filtered once.
+   */
   void CWldTerrainRes::PrefilterEnvLookups()
   {
     if (ren_EnvPrefilter == 0) {
@@ -3692,8 +3726,10 @@ namespace moho
     }
   }
 
-  // Part of Load. 24 streamed
-  // lighting/sun/ambience/color/shadow/specular/bloom/fog floats.
+  /**
+   * Part of Load. 24 streamed
+   * lighting/sun/ambience/color/shadow/specular/bloom/fog floats.
+   */
   void CWldTerrainRes::LoadLightingAndFog(
     scfa::BinaryReader& reader
   )
@@ -3723,7 +3759,9 @@ namespace moho
     reader.ReadExact(mFogCurveExponent);
   }
 
-  // Part of Load. Topographic samples + hypsometric palette + imager offset.
+  /**
+   * Part of Load. Topographic samples + hypsometric palette + imager offset.
+   */
   void CWldTerrainRes::LoadMapPalette(
     scfa::BinaryReader& reader,
     const std::uint32_t version
@@ -3749,8 +3787,10 @@ namespace moho
     }
   }
 
-  // Part of Load. Stratum mask sheets. Since 0x36 the two utility masks are named sheets; legacy maps carry a per-index
-  // mask loop (only index 0 is adopted).
+  /**
+   * Part of Load. Stratum mask sheets. Since 0x36 the two utility masks are named sheets; legacy maps carry a per-index
+   * mask loop (only index 0 is adopted).
+   */
   void CWldTerrainRes::LoadStratumMasks(
     scfa::BinaryReader& reader,
     const std::uint32_t version,
@@ -3797,8 +3837,10 @@ namespace moho
     }
   }
 
-  // Part of Load. Water-map utility sheets, indexed `_utilityc%d.dds`. Index 0 becomes the live water-map texture
-  // (resolved through the D3D_GetDevice() singleton).
+  /**
+   * Part of Load. Water-map utility sheets, indexed `_utilityc%d.dds`. Index 0 becomes the live water-map texture
+   * (resolved through the D3D_GetDevice() singleton).
+   */
   void CWldTerrainRes::LoadWaterMapSheets(
     scfa::BinaryReader& reader,
     CBackgroundTaskControl& loadControl
@@ -3823,8 +3865,10 @@ namespace moho
     }
   }
 
-  // Part of Load.
-  // Skydome: loaded directly from 0x3A onward, else derived from world bounds.
+  /**
+   * Part of Load.
+   * Skydome: loaded directly from 0x3A onward, else derived from world bounds.
+   */
   void CWldTerrainRes::LoadOrDeriveSkyDome(
     scfa::BinaryReader& reader,
     const std::uint32_t version
@@ -3976,8 +4020,10 @@ namespace moho
 
 namespace
 {
-  // Added in our engine implementation (dedicated-server plan WPL.4): WLD_CreateTerrainRes's resource
-  // (moho/sim/CWldMap.cpp), what it allocated before the move.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4): WLD_CreateTerrainRes's resource
+   * (moho/sim/CWldMap.cpp), what it allocated before the move.
+   */
   moho::IWldTerrainRes* CreateClientTerrainRes()
   {
     return new moho::CWldTerrainRes();
@@ -3985,8 +4031,10 @@ namespace
 
   [[maybe_unused]] const bool gTerrainResFactorySet = (moho::sTerrainResFactory = &CreateClientTerrainRes, true);
 
-  // Added in our engine implementation (dedicated-server plan WPL.4): RWldMapPreviewChunk::Load's preview texture
-  // (moho/sim/CWldMap.cpp), the device-resources calls it made before the move.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4): RWldMapPreviewChunk::Load's preview texture
+   * (moho/sim/CWldMap.cpp), the device-resources calls it made before the move.
+   */
   std::shared_ptr<moho::ID3DTextureSheet> LoadMapPreviewTexture(
     char* const payload,
     const std::size_t payloadSize

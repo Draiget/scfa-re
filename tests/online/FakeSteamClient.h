@@ -14,7 +14,9 @@
 
 struct FakeSteamControl
 {
-  // What it answers.
+  /**
+   * What it answers.
+   */
   bool refusePipe = false; ///< CreateSteamPipe gives 0 (no Steam)
   bool noUser = false;     ///< ConnectToGlobalUser gives 0 (no account signed in)
   bool owned = true;       ///< BIsSubscribedApp
@@ -32,7 +34,9 @@ struct FakeSteamControl
   std::uint64_t friendGames[8] = {}; ///< the game each plays, 0 none
   bool refuseInvite = false;
 
-  // What it saw.
+  /**
+   * What it saw.
+   */
   int pipesCreated = 0;
   int pipesRefused = 0;
   int pipesOpen = 0;

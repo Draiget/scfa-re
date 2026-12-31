@@ -12,7 +12,9 @@
 
 namespace moho
 {
-  // Defined in moho/app/WxRuntimeTypes.cpp.
+  /**
+   * Defined in moho/app/WxRuntimeTypes.cpp.
+   */
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
 
   namespace

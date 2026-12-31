@@ -106,37 +106,49 @@ namespace moho
     [[nodiscard]] std::shared_ptr<CD3DRenderTarget> GetShadowTexture() const;
 
   public:
-    // Is the hole MSVC leaves after the vfptr of an 8-aligned class
-    // (see the class comment): the constructor never writes it.
+    /**
+     * Is the hole MSVC leaves after the vfptr of an 8-aligned class
+     * (see the class comment): the constructor never writes it.
+     */
     std::int32_t mShadowFidelity;
     bool mShadowBlurEnabled;
     std::int32_t mShadowSize;
 
-    // Set to 1 by the light/camera setup immediately after GeomCamera3::Init
-    // succeeds, and cleared at its entry. The render pass branches on it: set
-    // means draw the shadow map, clear means only clear the targets for this
-    // frame.
+    /**
+     * Set to 1 by the light/camera setup immediately after GeomCamera3::Init
+     * succeeds, and cleared at its entry. The render pass branches on it: set
+     * means draw the shadow map, clear means only clear the targets for this
+     * frame.
+     */
     bool mShadowCameraValid;
 
     GeomCamera3 mCamera;
 
-    // Drawn into by the render pass and sampled by the mesh/terrain shaders
-    // through GetShadowMap.
+    /**
+     * Drawn into by the render pass and sampled by the mesh/terrain shaders
+     * through GetShadowMap.
+     */
     std::shared_ptr<CD3DRenderTarget> mShadowMap;
 
-    // Blur ping-pong targets; only allocated when mShadowBlurEnabled.
+    /**
+     * Blur ping-pong targets; only allocated when mShadowBlurEnabled.
+     */
     std::shared_ptr<CD3DRenderTarget> mBlurTargetA;
     std::shared_ptr<CD3DRenderTarget> mBlurTargetB;
 
     std::shared_ptr<CD3DDepthStencil> mDepthStencil;
 
-    // Unit quad the blur passes draw; built once by Init.
+    /**
+     * Unit quad the blur passes draw; built once by Init.
+     */
     std::shared_ptr<ID3DVertexSheet> mQuadVertexSheet;
 
-    // Two further reference-counted slots. The constructor null-clears them and
-    // the reset helper releases them exactly like the five above, so they are
-    // handles of the same shape - but no function in this binary reads or
-    // writes either one, so their pointee type cannot be named yet.
+    /**
+     * Two further reference-counted slots. The constructor null-clears them and
+     * the reset helper releases them exactly like the five above, so they are
+     * handles of the same shape - but no function in this binary reads or
+     * writes either one, so their pointee type cannot be named yet.
+     */
     std::shared_ptr<void> mUnreferencedResources[2];
   };
 

@@ -42,7 +42,9 @@ namespace
 
 namespace moho
 {
-  // The blip orders these fields differently from SSTIUnitConstantData, so they go through a copy of that type.
+  /**
+   * The blip orders these fields differently from SSTIUnitConstantData, so they go through a copy of that type.
+   */
   void SaveReconBlipConstData(
     scfa::WriteArchive* const archive,
     const SReconBlipUnitConstData& data

@@ -33,7 +33,9 @@ namespace fa
     condition(const condition&) = delete;
     condition& operator=(const condition&) = delete;
 
-    /** Wakes every thread waiting now. */
+    /**
+     * Wakes every thread waiting now.
+     */
     void notify_all();
 
     /**

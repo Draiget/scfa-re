@@ -4,14 +4,20 @@
 
 #include <cstdint>
 
-// Added in our engine implementation: a report of what every thread does when the game's window stops responding in a
-// match (`scfa_freeze_<time>.txt` beside the exe). A freeze leaves nothing in the log, and it rarely happens twice.
+/**
+ * Added in our engine implementation: a report of what every thread does when the game's window stops responding in a
+ * match (`scfa_freeze_<time>.txt` beside the exe). A freeze leaves nothing in the log, and it rarely happens twice.
+ */
 namespace scfa::diag
 {
-  /// Console variable `dbg_FreezeReportSeconds`: how long the window may stand still before the report; 0 = never.
+  /**
+   * Console variable `dbg_FreezeReportSeconds`: how long the window may stand still before the report; 0 = never.
+   */
   inline int dbg_FreezeReportSeconds = 10;
 
-  /** Decides from one look a second whether the window stands still. Only the watching thread uses it. */
+  /**
+   * Decides from one look a second whether the window stands still. Only the watching thread uses it.
+   */
   class FreezeJudge
   {
   public:
@@ -22,7 +28,9 @@ namespace scfa::diag
       Recovered, ///< frames go on after a reported freeze
     };
 
-    /// So many freezes of one run get a report.
+    /**
+     * So many freezes of one run get a report.
+     */
     static constexpr int kMaxReports = 3;
 
     /**
@@ -63,7 +71,9 @@ namespace scfa::diag
       return Verdict::Frozen;
     }
 
-    /** Looks since the last new frame. */
+    /**
+     * Looks since the last new frame.
+     */
     [[nodiscard]] int Silent() const noexcept
     {
       return mSilent;
@@ -76,12 +86,18 @@ namespace scfa::diag
     bool mReported = false;
   };
 
-  /** Starts the watching thread. Called by the thread that owns the window; Windows only, elsewhere nothing. */
+  /**
+   * Starts the watching thread. Called by the thread that owns the window; Windows only, elsewhere nothing.
+   */
   void StartFreezeWatch();
 
-  /** Ends the watching thread and waits for it. */
+  /**
+   * Ends the watching thread and waits for it.
+   */
   void StopFreezeWatch();
 
-  /** The window's thread begins a frame. `window` is its HWND; only a match is watched. */
+  /**
+   * The window's thread begins a frame. `window` is its HWND; only a match is watched.
+   */
   void FreezeWatchFrame(void* window, bool inMatch) noexcept;
 } // namespace scfa::diag

@@ -19,7 +19,9 @@
 
 namespace
 {
-  // "a", "é" (2 bytes), "€" (3 bytes), U+1F600 (4 bytes).
+  /**
+   * "a", "é" (2 bytes), "€" (3 bytes), U+1F600 (4 bytes).
+   */
   constexpr const char kMixed[] = "a\xC3\xA9\xE2\x82\xAC\xF0\x9F\x98\x80";
 
   [[nodiscard]] char Fold(
@@ -29,7 +31,9 @@ namespace
     return (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
   }
 
-  /** '*' matches any run, '?' one character. */
+  /**
+   * '*' matches any run, '?' one character.
+   */
   [[nodiscard]] bool ReferenceMatch(
     const char* const t,
     const char* const p,
@@ -84,7 +88,9 @@ namespace
     }
   }
 
-  /** Some continuation of `t` matches `p`. */
+  /**
+   * Some continuation of `t` matches `p`.
+   */
   [[nodiscard]] bool ReferenceValidPrefix(
     const char* const t,
     const char* const p,
@@ -224,7 +230,9 @@ TEST(
 }
 
 #if SCFA_PLATFORM_WINDOWS
-// Added in our engine implementation (issue #833): a path's text is UTF-8; text that isn't is read in the code page.
+/**
+ * Added in our engine implementation (issue #833): a path's text is UTF-8; text that isn't is read in the code page.
+ */
 TEST(
   ScfaString,
   PathTextReadsUtf8ElseTheCodePage
@@ -504,10 +512,12 @@ TEST(
   EXPECT_EQ(scfa::STR_Replace(none, "x", "y", 1u), 0);
 }
 
-// Bug: STR_Replace calls a string replace that grows the buffer. fa::string::replace returns
-// false instead when the result does not fit the current capacity, and STR_Replace ignores
-// that: the text stays and the count still goes up. Minimal input: "xx" with "x" ->
-// "yyyyyyyyyy" gives "yyyyyyyyyyx" and 2.
+/**
+ * Bug: STR_Replace calls a string replace that grows the buffer. fa::string::replace returns
+ * false instead when the result does not fit the current capacity, and STR_Replace ignores
+ * that: the text stays and the count still goes up. Minimal input: "xx" with "x" ->
+ * "yyyyyyyyyy" gives "yyyyyyyyyyx" and 2.
+ */
 TEST(
   ScfaString,
   DISABLED_ReplaceGrowsPastTheCapacity

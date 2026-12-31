@@ -11,8 +11,10 @@
 
 namespace moho::water
 {
-  // The SCM index buffer uses unsigned 16 bit vertex indices. Large experimental ships
-  // can use the last few thousand indices too.
+  /**
+   * The SCM index buffer uses unsigned 16 bit vertex indices. Large experimental ships
+   * can use the last few thousand indices too.
+   */
   inline bool WaterlineMesh(
     std::uint32_t vertices,
     std::uint32_t indices
@@ -21,9 +23,11 @@ namespace moho::water
     return vertices >= 4U && vertices <= 65536U && indices >= 6U;
   }
 
-  // A transverse cut through the two sides of the mesh. A single hull has only
-  // one intersection on either side of the centre. A fork has a second pair
-  // facing the channel. Shared triangle edges must not count as another side.
+  /**
+   * A transverse cut through the two sides of the mesh. A single hull has only
+   * one intersection on either side of the centre. A fork has a second pair
+   * facing the channel. Shared triangle edges must not count as another side.
+   */
   struct WaterlineCut
   {
     float inner[2]{1.e25f, 1.e25f};
@@ -49,9 +53,11 @@ namespace moho::water
     }
   };
 
-  // Transverse widths can bridge separate floats on a circular waterline.
-  // Keep the outermost crossing on each of 32 rays while slicing the mesh.
-  // The two words exchange places when the direction of travel reverses.
+  /**
+   * Transverse widths can bridge separate floats on a circular waterline.
+   * Keep the outermost crossing on each of 32 rays while slicing the mesh.
+   * The two words exchange places when the direction of travel reverses.
+   */
   using RimProfile = std::array<std::uint32_t, 2>;
   struct RimCuts
   {
@@ -112,8 +118,10 @@ namespace moho::water
     }
   };
 
-  // Mesh rendering has no Lua MovementEffects table. Leave the conventional
-  // FA front attachments to their own emitters, including asymmetric mounts.
+  /**
+   * Mesh rendering has no Lua MovementEffects table. Leave the conventional
+   * FA front attachments to their own emitters, including asymmetric mounts.
+   */
   inline bool FrontWakeBone(
     std::string_view name
   )
@@ -136,7 +144,9 @@ namespace moho::water
     {
       return outer - inner;
     }
-    // Both roots begin in the solid part of the section, even on a thin stem.
+    /**
+     * Both roots begin in the solid part of the section, even on a thin stem.
+     */
     float Root(
       bool channel,
       float size
@@ -153,9 +163,11 @@ namespace moho::water
     unsigned station = 0;
   };
 
-  // Very broad bows can have separate blades or rails crossing the same
-  // section. Pair actual intersections before picking a strip on each side.
-  // Only run while building the mesh cache. A broken cut is skipped.
+  /**
+   * Very broad bows can have separate blades or rails crossing the same
+   * section. Pair actual intersections before picking a strip on each side.
+   * Only run while building the mesh cache. A broken cut is skipped.
+   */
   inline WetStrip BowStrip(
     const std::vector<float>& hits,
     float sign,
@@ -215,7 +227,9 @@ namespace moho::water
     return result;
   }
 
-  // Only fill in missing mounts on broad or split bows.
+  /**
+   * Only fill in missing mounts on broad or split bows.
+   */
   inline bool NeedsFrontWake(
     bool mounted,
     bool fork,
@@ -238,8 +252,10 @@ namespace moho::water
     return inside ? std::min(width * 0.56f, 0.48f * inner) : width;
   }
 
-  // The effect clock is in game seconds. Never replay missed births after
-  // a pause or when a hull comes back into view.
+  /**
+   * The effect clock is in game seconds. Never replay missed births after
+   * a pause or when a hull comes back into view.
+   */
   inline bool ReleaseBow(
     float& phase,
     float dt,
@@ -256,8 +272,10 @@ namespace moho::water
     return true;
   }
 
-  // On a segmented rim it is the ends of the floats which sweep
-  // through the water. A solid disc gets no such contribution.
+  /**
+   * On a segmented rim it is the ends of the floats which sweep
+   * through the water. A solid disc gets no such contribution.
+   */
   inline float FloatSweep(
     float turn,
     float lead
@@ -267,8 +285,10 @@ namespace moho::water
     return 0.82f * speed * speed / (speed * speed + 5.f);
   }
 
-  // Leave successive ripples at the positions passed by the bow in
-  // a turn. Fade out the extra straight-line drift as the bow swings.
+  /**
+   * Leave successive ripples at the positions passed by the bow in
+   * a turn. Fade out the extra straight-line drift as the bow swings.
+   */
   inline float BowCarry(
     float yaw
   )
@@ -277,8 +297,10 @@ namespace moho::water
     return 1.f - t * t * (3.f - 2.f * t);
   }
 
-  // A long bow sweeps water sideways during a turn even if its centre
-  // briefly stops. A spinning disc only moves tangentially at the rim.
+  /**
+   * A long bow sweeps water sideways during a turn even if its centre
+   * briefly stops. A spinning disc only moves tangentially at the rim.
+   */
   inline float BowDrive(
     float axial,
     float speed2,
@@ -295,8 +317,10 @@ namespace moho::water
     return run + (1.f - run) * 0.62f * sweep2 / (sweep2 + scale);
   }
 
-  // The lift at the bow follows a local waterline. Do not discard a circular
-  // hull simply because its beam is close to its length.
+  /**
+   * The lift at the bow follows a local waterline. Do not discard a circular
+   * hull simply because its beam is close to its length.
+   */
   inline bool WaterlineFits(
     float length,
     float halfBeam

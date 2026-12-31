@@ -49,7 +49,9 @@ namespace moho
     ~SWldSessionInfo();
   };
 
-  /** Added in our engine implementation: the game about to load, until its interface is built; null when none is. */
+  /**
+   * Added in our engine implementation: the game about to load, until its interface is built; null when none is.
+   */
   [[nodiscard]] const SWldSessionInfo* WLD_GetPendingSessionInfo();
 
   /**
@@ -104,9 +106,11 @@ namespace moho
     ~XBackgroundTaskAborted() noexcept override;
   };
 
-  // The worker hands the entry point a control whose `mHandle` is the load
-  // control driving it, so progress reported from deep inside a load finds its
-  // way back.
+  /**
+   * The worker hands the entry point a control whose `mHandle` is the load
+   * control driving it, so progress reported from deep inside a load finds its
+   * way back.
+   */
   using WldScenarioLoadEntryFn = void (*)(SWldScenarioInfo*, CBackgroundTaskControl*);
 
   /**
@@ -172,7 +176,9 @@ namespace moho
 
     ~SWldScenarioLoadControl();
 
-    /// Added in our engine implementation: `mState` as the worker last left it. Takes `mMutex`, so not from under it.
+    /**
+     * Added in our engine implementation: `mState` as the worker last left it. Takes `mMutex`, so not from under it.
+     */
     [[nodiscard]] EWldScenarioLoadControlState State();
 
     void RequestPause();

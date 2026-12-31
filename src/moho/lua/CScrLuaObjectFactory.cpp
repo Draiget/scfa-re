@@ -35,8 +35,10 @@
 #include "moho/sim/CVFSImpl.h"
 #include "platform/NanSign.h"
 
-// The Lua core's own table and string primitives (defined in lua/LuaObject.cpp), for SCR_Copy's
-// table walk.
+/**
+ * The Lua core's own table and string primitives (defined in lua/LuaObject.cpp), for SCR_Copy's
+ * table walk.
+ */
 extern "C" {
 Table* luaH_new(lua_State* L, int narray, int lnhash);
 TString* luaS_newlstr(lua_State* L, const char* str, size_t len);
@@ -390,7 +392,9 @@ namespace
     return verify;
   }
 
-  /** False when no file can be there, so that the lookup can be skipped. */
+  /**
+   * False when no file can be there, so that the lookup can be skipped.
+   */
   [[nodiscard]] bool HookFileMightExist(
     const char* const hookRoot,
     const char* const hookPath,
@@ -1612,7 +1616,9 @@ namespace moho
     return ++sNumIds;
   }
 
-  /// Added in our engine implementation: see CScrLuaObjectFactory::Get.
+  /**
+   * Added in our engine implementation: see CScrLuaObjectFactory::Get.
+   */
   bool lua_FastFactoryLookup = true;
   TConVar<bool> gTConVar_lua_FastFactoryLookup(
     "lua_FastFactoryLookup",

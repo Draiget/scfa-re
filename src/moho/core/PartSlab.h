@@ -9,8 +9,10 @@
 
 namespace moho
 {
-  /// Added in our engine implementation: whether a new unit places its parts in the block behind
-  /// it (64-bit builds).
+  /**
+   * Added in our engine implementation: whether a new unit places its parts in the block behind
+   * it (64-bit builds).
+   */
   extern bool sim_UnitParts;
 
   /**
@@ -26,16 +28,22 @@ namespace moho
   public:
     [[nodiscard]] static void* Allocate(std::size_t size);
     static void Free(void* block) noexcept;
-    /// Closes any scope left open on this thread (a script error that jumped past a scope's end); each sim tick starts
-    /// with it.
+    /**
+     * Closes any scope left open on this thread (a script error that jumped past a scope's end); each sim tick starts
+     * with it.
+     */
     static void ResetThread() noexcept;
-    /// Closes the open scope if it moves `cursor` (its owner is going away).
+    /**
+     * Closes the open scope if it moves `cursor` (its owner is going away).
+     */
     static void ForgetCursor(char** cursor) noexcept;
 
     class CScope
     {
     public:
-      /// Opens `[next, end)` (null: none) on this thread; every allocation moves `next` itself.
+      /**
+       * Opens `[next, end)` (null: none) on this thread; every allocation moves `next` itself.
+       */
       CScope(char*& next, char* end) noexcept;
       ~CScope();
       CScope(const CScope&) = delete;

@@ -24,7 +24,9 @@
 
 namespace
 {
-  /** Rules that stop the sim's construction at its first use of them, so the driver ends in Failed. */
+  /**
+   * Rules that stop the sim's construction at its first use of them, so the driver ends in Failed.
+   */
   class StoppingRules final : public scfa::tests::NoRules
   {
   public:
@@ -36,7 +38,9 @@ namespace
     }
   };
 
-  /** Rules whose script never comes back, as one of a mod may. */
+  /**
+   * Rules whose script never comes back, as one of a mod may.
+   */
   class EndlessRules final : public scfa::tests::NoRules
   {
   public:
@@ -61,7 +65,9 @@ namespace
     {}
   };
 
-  // On the heap, as in the game.
+  /**
+   * On the heap, as in the game.
+   */
   std::unique_ptr<moho::CSimDriver> MakeDriver(
     moho::RRuleGameRules& rules
   )
@@ -76,7 +82,9 @@ namespace
     ));
   }
 
-  // Shows a fault only under the thread checker.
+  /**
+   * Shows a fault only under the thread checker.
+   */
   TEST(
     SimDriverState,
     TheStateCanBeAskedForWhileTheSimIsMade
@@ -97,7 +105,9 @@ namespace
     EXPECT_EQ(why, "no blueprints in this test");
   }
 
-  // Whoever made the driver gets one that says so, can end it at once, and the next game's isn't held for failed.
+  /**
+   * Whoever made the driver gets one that says so, can end it at once, and the next game's isn't held for failed.
+   */
   TEST(
     SimDriverState,
     ARefusedThreadLeavesADriverThatSaysSoAndTheNextOneStarts
@@ -120,7 +130,9 @@ namespace
     EXPECT_EQ(moho::SIM_DriverFailure(nullptr), moho::EDriverFailure::None);
   }
 
-  // A seek or a saved game whose sim got no thread: the next game would take the saved one's beat and checksums.
+  /**
+   * A seek or a saved game whose sim got no thread: the next game would take the saved one's beat and checksums.
+   */
   TEST(
     SimDriverState,
     ARestoreThatNoSimTookIsNotTheNextGames
@@ -145,7 +157,9 @@ namespace
     moho::gSimBeatOrigin.store(0);
   }
 
-  // A game that is left waits for the sim's thread: a script that never comes back held the program for two minutes.
+  /**
+   * A game that is left waits for the sim's thread: a script that never comes back held the program for two minutes.
+   */
   TEST(
     SimDriverState,
     AScriptThatNeverComesBackEndsWhenItsGameIsLeft

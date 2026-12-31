@@ -12,13 +12,17 @@ namespace scfa::gal
 {
   namespace
   {
-    // The file's lines: the driver first, then the pipelines, each behind its mark. A file that begins with "driver "
-    // told the shaders by their names and is not read.
+    /**
+     * The file's lines: the driver first, then the pipelines, each behind its mark. A file that begins with "driver "
+     * told the shaders by their names and is not read.
+     */
     constexpr std::string_view kDriver = "shaders by code, driver ";
     constexpr std::string_view kBuilding = "building ";
     constexpr std::string_view kFailed = "failed ";
 
-    /** What follows `mark` in `line`; empty when it begins otherwise. */
+    /**
+     * What follows `mark` in `line`; empty when it begins otherwise.
+     */
     std::string_view After(
       const std::string_view line,
       const std::string_view mark
@@ -27,7 +31,9 @@ namespace scfa::gal
       return line.starts_with(mark) ? line.substr(mark.size()) : std::string_view{};
     }
 
-    /** The line's first word: its shaders' code. */
+    /**
+     * The line's first word: its shaders' code.
+     */
     std::string_view ShadersOf(
       const std::string_view line
     )

@@ -36,7 +36,9 @@ namespace
     return image.rgba[(static_cast<std::size_t>(y) * image.width + x) * 4 + 3];
   }
 
-  /** The pixels a PNG of EncodePng holds, read back with zlib: what a decoder would get. */
+  /**
+   * The pixels a PNG of EncodePng holds, read back with zlib: what a decoder would get.
+   */
   std::vector<std::uint8_t> PngPixels(
     const std::vector<std::uint8_t>& png,
     int& width,
@@ -356,7 +358,9 @@ TEST(
   EXPECT_FALSE(DrawSvgLayers(4, 4, std::vector<SvgLayer>{{"not svg"}}).has_value());
 }
 
-// The blurred world behind a glass panel covers the panel's cut shape: whole in the middle, narrowed along the cuts.
+/**
+ * The blurred world behind a glass panel covers the panel's cut shape: whole in the middle, narrowed along the cuts.
+ */
 TEST(
   UiArt,
   BackdropCoversACutPanelAndNothingOutside
@@ -420,7 +424,9 @@ TEST(
   EXPECT_TRUE(moho::UI_BackdropRects(broken, 200, 100, 2).empty());
 }
 
-// The blur behind a panel that opens from a line or slides moves with it.
+/**
+ * The blur behind a panel that opens from a line or slides moves with it.
+ */
 TEST(
   UiArt,
   BackdropFollowsAPanelsTransition
@@ -446,7 +452,9 @@ TEST(
   EXPECT_TRUE(moho::UI_GentleBackdrop({moved, moho::UI_MovedBackdropArea(area, 1.0f, 0.5f, -30.0f, 22.5f)}));
 }
 
-// Kept pictures stay within their budget: the least recently used go first, one read keeps a picture.
+/**
+ * Kept pictures stay within their budget: the least recently used go first, one read keeps a picture.
+ */
 TEST(
   UiArt,
   KeptPicturesStayWithinTheirBudget

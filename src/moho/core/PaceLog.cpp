@@ -32,7 +32,9 @@ namespace moho
   {
     constexpr float kSecondsPerLine = 60.0f;
 
-    // The main thread's; the sim's ticks are behind the mutex.
+    /**
+     * The main thread's; the sim's ticks are behind the mutex.
+     */
     std::vector<float> sFrames;
     std::vector<float> sBeats;
     double sSeconds = 0;
@@ -52,7 +54,9 @@ namespace moho
     // A replay that is wound forward makes thousands of ticks a second; the newest are enough to see the longest.
     constexpr std::size_t kMostRecent = 4096;
 
-    /// Times in milliseconds. The caller clears the samples after this report.
+    /**
+     * Times in milliseconds. The caller clears the samples after this report.
+     */
     [[nodiscard]] std::string Summary(
       std::vector<float>& times
     )
@@ -102,7 +106,9 @@ namespace moho
       return SThreadTime{ran * 1e-9, waited * 1e-9};
     }
 
-    /// What `thread` did since `last`, which takes its times now.
+    /**
+     * What `thread` did since `last`, which takes its times now.
+     */
     [[nodiscard]] std::string Since(
       std::optional<SThreadTime>& last,
       const std::uint32_t thread

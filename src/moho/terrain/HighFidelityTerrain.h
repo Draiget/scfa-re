@@ -180,7 +180,9 @@ namespace moho
      */
     void DrawTerrainSkirt() override;
 
-    /** Added in our engine implementation (ren_GroundSunOnce): the ground's triangles with `TScfaGroundSun`. */
+    /**
+     * Added in our engine implementation (ren_GroundSunOnce): the ground's triangles with `TScfaGroundSun`.
+     */
     bool DrawGroundSun(Shadow* shadowContext) override;
 
     /**
@@ -232,8 +234,10 @@ namespace moho
     Shoreline mShoreline;
     CD3DVertexSheet* mTerrainVertexSheet = nullptr;
     CD3DIndexSheet* mTerrainIndexSheet = nullptr;
-    // Added in our engine implementation in the padding (ren_TerrainGpuBuffers): 1 while the two
-    // sheets above live in GPU memory, 2 added until their first upload.
+    /**
+     * Added in our engine implementation in the padding (ren_TerrainGpuBuffers): 1 while the two
+     * sheets above live in GPU memory, 2 added until their first upload.
+     */
     std::uint32_t mTerrainSheetState = 0u;
 
     scfa::core::FastVectorN<CWldSplat::SplatVertex, 10000> mSplatVertices;

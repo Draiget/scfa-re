@@ -11,8 +11,10 @@
 
 namespace moho::movementdust
 {
-  // Both the merged run and the skipped indices are in original beat order.
-  // Walk just this run, even when more than one resource path resolved to its bucket.
+  /**
+   * Both the merged run and the skipped indices are in original beat order.
+   * Walk just this run, even when more than one resource path resolved to its bucket.
+   */
   inline void KeepPackedParticles(
     std::span<const std::uint32_t> order,
     std::span<const std::uint32_t> skip,
@@ -28,9 +30,11 @@ namespace moho::movementdust
     }
   }
 
-  // A frame may need all ordinary buffers for guns and impacts. Beyond
-  // the reserve taper the intake, nearest units first, before running dry.
-  // Each material / icon-distance bin can leave one partially filled tail.
+  /**
+   * A frame may need all ordinary buffers for guns and impacts. Beyond
+   * the reserve taper the intake, nearest units first, before running dry.
+   * Each material / icon-distance bin can leave one partially filled tail.
+   */
   constexpr std::size_t kLanes = 32;
   constexpr std::size_t kSlots = 200;
   constexpr int Budget(
@@ -59,8 +63,10 @@ namespace moho::movementdust
     return travelledSquared > reach * reach;
   }
 
-  // On a slow frame keep the fraction owed to low-rate contacts but
-  // neither draw a line across the missed poses nor pay back the gap.
+  /**
+   * On a slow frame keep the fraction owed to low-rate contacts but
+   * neither draw a line across the missed poses nor pay back the gap.
+   */
   constexpr int ContactTicks(
     int elapsed
   )
@@ -76,6 +82,86 @@ namespace moho::movementdust
   )
   {
     return x * x + z * z > .000001f && lastX * lastX + lastZ * lastZ > .000001f && x * lastX + z * lastZ > 0.f;
+  }
+
+  /**
+   * A named footfall is already at the ground. On a plain articulated
+   * leg take its last link, without adding the knee, hip or toes as feet.
+   */
+  constexpr int ContactRank(
+    std::string_view name
+  )
+  {
+    const auto has = [&](std::string_view s) {
+      return name.find(s) != name.npos;
+    };
+    if (has("toe") || has("turret") || has("weapon"))
+      return 0;
+    if (has("footfall") || has("footcontact"))
+      return 6;
+    if (has("foot") && !has("footprint"))
+      return 5;
+    if (has("ankle"))
+      return 4;
+    if (has("leg_") || has("leg0") || has("walk0") || has("shin"))
+      return 3;
+    return has("kickup") ? 2 : has("exhaust") ? 1 : 0;
+  }
+
+  /**
+   * Visit each link at most once per descendant when caching a new rig.
+   * A bad parent index or a loop must not take the renderer with it.
+   */
+  inline void DropUpperLinks(
+    std::span<int> ranks,
+    auto&& parentOf
+  )
+  {
+    for (std::size_t i = 1; i < ranks.size(); ++i) {
+      if (ranks[i] < 3)
+        continue;
+      auto p = parentOf(i);
+      for (std::size_t n = 0; n < ranks.size() && p > 0 && static_cast<std::size_t>(p) < ranks.size(); ++n) {
+        if (ranks[p] > ranks[i])
+          break;
+        if (ranks[p] >= 3)
+          ranks[p] = 0;
+        p = parentOf(static_cast<std::size_t>(p));
+      }
+    }
+  }
+
+  constexpr bool FinishingStep(
+    float motion
+  )
+  {
+    return motion >= .012f;
+  }
+
+  constexpr int StrideTicks(
+    int remaining,
+    int elapsed,
+    bool walking,
+    float stepSquared
+  )
+  {
+    if (!walking)
+      return 0;
+    return stepSquared > .000001f ? 9 : std::max(0, remaining - elapsed);
+  }
+
+  /**
+   * Whether a unit travels: by its own state, or for another army's, which may not show one, by the steps drawn. A
+   * walker's hull holds still in part of each stride, so a stride that has begun counts too.
+   */
+  constexpr bool Travels(
+    bool stateSaysSo,
+    bool otherArmy,
+    bool observed,
+    int stride
+  )
+  {
+    return stateSaysSo || (otherArmy && (observed || stride > 0));
   }
 
   constexpr bool AtIcons(
@@ -111,6 +197,7 @@ namespace moho::movementdust
     float scale, speed, width, length, height;
     unsigned first, count;
     Timing timing;
+    bool walking = false;
   };
 
 #include "moho/particles/MovementDustLayouts.inl"

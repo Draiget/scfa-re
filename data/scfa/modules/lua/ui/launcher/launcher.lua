@@ -2228,13 +2228,22 @@ local function OpenHostDialog(launcher, opts)
     -- choices; why a greyed one can't be picked in a tip by it.
     local function ModNote(hovered)
         if hovered and not hovered.enabled then
-            tip:Say(ModName(hovered.id) .. ': ' .. EngineSays(hovered.why) .. '.', C.warn, hovered)
+            if GameCards.ModInstallStatus and GameCards.ModInstallStatus(hovered.id, status) == 'sign_in' then
+                tip:Say(T("%s: sign in to FAF so its game files can be downloaded.", ModName(hovered.id)), C.warn, hovered)
+            else
+                tip:Say(ModName(hovered.id) .. ': ' .. EngineSays(hovered.why) .. '.', C.warn, hovered)
+            end
             return
         end
         tip:Quiet()
         local mod = (where == 'faf' or where == 'steam') and chosenMod or kServerMod
-        if mod ~= status.loadedMod and not SwitchMod.Possible(mod) then
-            Theme.SetText(modNote, T("The game starts again on %s's files, then creates it.", ModName(mod)))
+        if string.lower(mod or '') ~= string.lower(status.loadedMod or '') and not SwitchMod.Possible(mod) then
+            local ready = ModFiles(mod, status)
+            if not ready and GameCards.CanInstallMod and GameCards.CanInstallMod(mod, status) then
+                Theme.SetText(modNote, T("Downloads %s, then restarts to create it.", ModName(mod)))
+            else
+                Theme.SetText(modNote, T("The game starts again on %s's files, then creates it.", ModName(mod)))
+            end
             Theme.SetColor(modNote, C.accent)
         else
             Theme.SetText(modNote, '')
@@ -2983,9 +2992,10 @@ function Launcher:HostRequest(request)
     if Battle.Leave('HostRequest', { request }) then
         return true
     end
-    -- FAF's newer game files staged (updates.lua): they go into place first, without a restart, and the front end
-    -- built on them hosts the request. Not possible now (a file in use): no game on the old files.
-    if self.updates then
+    local status = FafOnline_Status()
+    local switchesToOther = request.mod and request.mod ~= '' and string.lower(request.mod) ~= string.lower(status.loadedMod or '')
+    -- Switching to another mod with a restart: its own files are checked after the restart (Resume).
+    if self.updates and not (switchesToOther and not SwitchMod.Possible(string.lower(request.mod))) then
         local go, why = self.updates:BeforeMatch({ method = 'HostRequest', args = { request } })
         if not go then
             return false, why
@@ -2993,14 +3003,13 @@ function Launcher:HostRequest(request)
             return true
         end
     end
-    local status = FafOnline_Status()
     -- Another featured mod's files: the game goes to them first.
-    if request.mod and request.mod ~= '' and request.mod ~= status.loadedMod then
+    if switchesToOther then
         local action = { kind = 'host' }
         for key, value in request do
             action[key] = value
         end
-        return self:RestartOn((request.mod and request.mod ~= '') and request.mod or status.loadedMod, action)
+        return self:RestartOn(string.lower(request.mod), action)
     end
     local ok, why = FafOnline_Host(request)
     if not ok then
@@ -3314,7 +3323,7 @@ function Launcher:ApplyGameFiles(after)
     return false
 end
 
---- Downloads an add-on featured mod's missing game files (FafGameFiles_InstallMod), tracks progress in
+--- Downloads a featured mod's missing game files (FafGameFiles_InstallMod), tracks progress in
 --- `self.modInstall`, clears the cached ModFiles entry when ready, and retries RestartOn with `installed = true`.
 function Launcher:InstallModAndRestart(mod, action)
     if self.modInstall then
@@ -3429,21 +3438,14 @@ function Launcher:RestartOn(mod, action, installed)
     if rawget(_G, 'FafOnline_FeaturedModFiles') then
         local files, missing = FafOnline_FeaturedModFiles(mod)
         if not files then
-            local addon
-            if GameCards.IsAddonMod then
-                addon = GameCards.IsAddonMod(mod)
-            else
-                addon = mod ~= '' and mod ~= 'faf' and mod ~= 'fafbeta' and mod ~= 'fafdevelop'
-            end
-            if not installed and rawget(_G, 'FafGameFiles_InstallMod') and addon and GameCards.CanReachMod(mod) then
-                local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
-                if (status.loadedMod or '') ~= '' then
-                    if status.signIn ~= 'signedin' then
-                        return false, T("Can't switch to %s: sign in to FAF first so its game files can be downloaded.",
-                            ModName(mod))
-                    end
-                    return self:InstallModAndRestart(mod, action)
-                end
+            local modId = type(mod) == 'string' and string.lower(mod) or ''
+            local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+            local installState = not installed and GameCards.ModInstallStatus and GameCards.ModInstallStatus(modId, status)
+            if installState == 'sign_in' then
+                return false, T("Can't switch to %s: sign in to FAF first so its game files can be downloaded.",
+                    ModName(modId))
+            elseif installState == 'ready' then
+                return self:InstallModAndRestart(modId, action)
             end
             return false, T("Can't switch to %s: %s", ModName(mod), tostring(missing))
         end
@@ -3475,14 +3477,12 @@ function Launcher:RestartOn(mod, action, installed)
     if first then
         return false, first
     end
+    -- It saves the preferences before the next game starts, and this one saves none after that.
     local ok, why = FafOnline_RestartOn(mod, action)
     if not ok then
         return false, T("Can't switch to %s: %s", ModName(mod), EngineSays(why))
     end
     LOG('LAUNCHER: starting again on ' .. mod .. ' to ' .. tostring(action.kind))
-    if rawget(_G, 'SavePreferences') then
-        SavePreferences()
-    end
     -- In the next frame: the dialog or page that asked still goes on and repaints its controls.
     ForkThread(function()
         self:StopSounds()
@@ -4298,6 +4298,16 @@ function Launcher:LoadMission()
     end
     self:OpenScreen(Mark('Campaign'), function(host, back)
         import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog(host, back, 'CampaignSave')
+    end)
+end
+
+--- The skirmishes saved in battle, without a new room first: the window that the room's Load save opens.
+function Launcher:LoadSkirmish()
+    if Battle.Leave('LoadSkirmish', {}) or self:LeaveMissionFiles('LoadSkirmish') then
+        return
+    end
+    self:OpenScreen(Mark('Skirmish'), function(host, back)
+        import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog(host, back)
     end)
 end
 
@@ -6051,6 +6061,7 @@ local function BuildTopBar(launcher, body)
         Theme.SizeFromEdges(back)
         back:DisableHitTest()
         strip.tabs = Widgets.Tabs(strip, entries, onPick)
+        strip.tabs.fits = true
         strip.tabs.onHover = function(key)
             if launcher.pendingPages[key] then launcher.preloadHint = key end
         end
@@ -6073,7 +6084,8 @@ local function BuildTopBar(launcher, body)
     -- Play's modes: custom games (FAF's and our servers'), skirmish, campaign, LAN.
     launcher.playStrip = Strip({
         { 'online', T('Custom games') }, { 'matchmaking', T('Matchmaking') }, { 'coop', T('Campaign') },
-        { 'training', T('Training') }, { 'skirmish', T('Skirmish') }, { 'lan', T('LAN') },
+        { 'training', T('Training') }, { 'skirmish', T('Skirmish') }, { 'loadskirmish', T('Load skirmish') },
+        { 'lan', T('LAN') },
     }, function(key)
         if key == 'matchmaking' or key == 'training' then
             launcher:ShowPage(key)
@@ -6081,6 +6093,8 @@ local function BuildTopBar(launcher, body)
             launcher:Campaign()
         elseif key == 'skirmish' then
             launcher:Skirmish()
+        elseif key == 'loadskirmish' then
+            launcher:LoadSkirmish()
         elseif key == 'lan' then
             launcher:Lan()
         else
@@ -6714,7 +6728,7 @@ function OpenHostedMenu(root, back, switch, dock)
         return false, reason
     end
     menu.Exit = back
-    menu.OpenScreen, menu.Skirmish, menu.CampaignScreen = Stay, Stay, Stay
+    menu.OpenScreen, menu.Skirmish, menu.LoadSkirmish, menu.CampaignScreen = Stay, Stay, Stay, Stay
     menu.OpenHostDialog, menu.HostRequest, menu.Join = Stay, Stay, Stay
     menu.StartTutorial, menu.WatchReplay, menu.PreviewUnit = Stay, Stay, Stay
     menu.SetServer, menu.SignOut = Stay, Stay

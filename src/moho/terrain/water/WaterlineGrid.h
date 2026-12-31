@@ -11,7 +11,9 @@
 
 namespace moho::water
 {
-  // Tip and heading in world space. Widths are half widths measured at the waterline.
+  /**
+   * Tip and heading in world space. Widths are half widths measured at the waterline.
+   */
   struct WetBow
   {
     float x, z, hx, hz;
@@ -21,15 +23,19 @@ namespace moho::water
     float nose = 0, gap = 0, gapFore = 0, gapShoulder = 0;
     RimProfile rim{};
     float distance = 0.f;
-    // CPU only. A negative sample means no ripple was shed this frame.
+    /**
+     * CPU only. A negative sample means no ripple was shed this frame.
+     */
     BowSection mount{};
     float advance = 0.f, release = 0.f;
     float sample = -1.f;
     float visibility = 0.f;
   };
 
-  // Sub-grid waves exist in a close view only. They consume neither displacement
-  // sources nor sea simulation cells. Outside this window the regular wakes continue.
+  /**
+   * Sub-grid waves exist in a close view only. They consume neither displacement
+   * sources nor sea simulation cells. Outside this window the regular wakes continue.
+   */
   struct WaterlineGrid
   {
     static constexpr unsigned kCapacity = 255;
@@ -39,10 +45,12 @@ namespace moho::water
     static constexpr unsigned kLists = 4;
     static constexpr unsigned kBuckets = kLists * kAcross * kAcross;
     static_assert(kCapacity < 256);
-    // When all four quarter tiles fit, the shader reads just one triplet.
-    // A crowded quarter keeps the full cell, with all twelve entries.
-    // Store the fourth quarter as -(packed+1). This includes an
-    // empty quarter and does not consume any of the 24 exact bits.
+    /**
+     * When all four quarter tiles fit, the shader reads just one triplet.
+     * A crowded quarter keeps the full cell, with all twelve entries.
+     * Store the fourth quarter as -(packed+1). This includes an
+     * empty quarter and does not consume any of the 24 exact bits.
+     */
     static float QuarterTag(
       float packed
     )
@@ -57,8 +65,10 @@ namespace moho::water
     float left = 0.f;
     float top = 0.f;
 
-    // Three nonzero eight-bit indices per scalar are exact even on an API
-    // that transports constants as floats. No sentinel slot in the row array.
+    /**
+     * Three nonzero eight-bit indices per scalar are exact even on an API
+     * that transports constants as floats. No sentinel slot in the row array.
+     */
     static bool Append(
       float& bucket,
       unsigned index

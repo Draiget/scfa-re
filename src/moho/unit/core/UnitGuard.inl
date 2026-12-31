@@ -162,7 +162,9 @@ void Unit::HandleResourceManagement()
   NoteBeatAccumulated(); // Added in our engine implementation, sim_UnitFlagLists
 }
 
-/** When this unit has no guard formation yet but has guarded units and a blueprint-defined guard-formation script. */
+/**
+ * When this unit has no guard formation yet but has guarded units and a blueprint-defined guard-formation script.
+ */
 void Unit::UpdateGuardFormation()
 {
 #if SCFA_ARCH_64BIT
@@ -301,13 +303,19 @@ Unit::Unit(
 }
 namespace
 {
-  /** Half the yaw spread a randomly-facing spawn gets, in radians (~30 degrees). */
+  /**
+   * Half the yaw spread a randomly-facing spawn gets, in radians (~30 degrees).
+   */
   constexpr float kRandomSpawnYawLimit = 0.52359879f;
 
-  /** `SSTIUnitVariableData::mCreator` when the unit was not built by anything. */
+  /**
+   * `SSTIUnitVariableData::mCreator` when the unit was not built by anything.
+   */
   constexpr moho::EntId kNoCreatorEntityId = static_cast<moho::EntId>(0xF0000000);
 
-  /** `UnitStateMask` bit set while a unit is still under construction. */
+  /**
+   * `UnitStateMask` bit set while a unit is still under construction.
+   */
   constexpr std::uint64_t kUnitStateBeingBuilt = 1ULL << 39;
 
   /**

@@ -206,7 +206,9 @@ namespace LuaPlus
 #if INTPTR_MAX == INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
   using ValuePointer = void*;
 #else
-  // It reads and assigns as the pointer it holds.
+  /**
+   * It reads and assigns as the pointer it holds.
+   */
   class ValuePointer
   {
   public:
@@ -282,7 +284,9 @@ namespace LuaPlus
   template <class T>
   using ObjectPointer = T*;
 #else
-  // A field naming a Lua object or a block a Lua object owns, in 4 bytes on x64 (LuaArena.h).
+  /**
+   * A field naming a Lua object or a block a Lua object owns, in 4 bytes on x64 (LuaArena.h).
+   */
   template <class T>
   class ObjectPointer
   {
@@ -320,7 +324,9 @@ namespace LuaPlus
     int b;
   };
 
-  // lua.org/source/5.0/lobject.h.html#TObject
+  /**
+   * lua.org/source/5.0/lobject.h.html#TObject
+   */
   struct TObject
   {
     int tt;
@@ -366,7 +372,9 @@ namespace LuaPlus
     void MemberDeserialize(scfa::ReadArchive* archive, int version, const scfa::RRef& ownerRef);
   };
 
-  /// The 32 bits `luaH_mainposition` hashes for a pointer key.
+  /**
+   * The 32 bits `luaH_mainposition` hashes for a pointer key.
+   */
   [[nodiscard]] inline std::uint32_t ValuePointerBits(
     const Value& value
   ) noexcept
@@ -378,7 +386,9 @@ namespace LuaPlus
 #endif
   }
 
-  /// A light userdata's pointer goes in and out of a value through these: on x64 it can lie above 4 GB.
+  /**
+   * A light userdata's pointer goes in and out of a value through these: on x64 it can lie above 4 GB.
+   */
   inline void SetLightPointer(
     Value& value,
     void* const pointer

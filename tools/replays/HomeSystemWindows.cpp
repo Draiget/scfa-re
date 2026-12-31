@@ -39,7 +39,9 @@ namespace scfa::replays
       return std::move(search.found);
     }
 
-    /** What stands in a window. It doesn't wait for one that takes no messages any more. */
+    /**
+     * What stands in a window. It doesn't wait for one that takes no messages any more.
+     */
     std::wstring TextIn(
       HWND window
     )
@@ -62,7 +64,9 @@ namespace scfa::replays
       return text;
     }
 
-    /** Closes the box, and returns what it said. */
+    /**
+     * Closes the box, and returns what it said.
+     */
     std::string Acknowledge(
       HWND box
     )
@@ -184,7 +188,9 @@ namespace scfa::replays
       }
 
     private:
-      /** Takes the button of <window> out of the taskbar. */
+      /**
+       * Takes the button of <window> out of the taskbar.
+       */
       static bool HideButton(
         HWND window
       )

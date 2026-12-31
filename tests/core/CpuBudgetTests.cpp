@@ -25,7 +25,9 @@ namespace
   int gReads = 0;
   unsigned int gCpus = 0;
   std::int64_t gNow = 0;
-  // Runs once, inside the next clock read: what another thread does at that moment.
+  /**
+   * Runs once, inside the next clock read: what another thread does at that moment.
+   */
   void (*gAtNextClockRead)() = nullptr;
   moho::CCpuBudget* gBudget = nullptr;
 
@@ -43,14 +45,18 @@ namespace
     return gNow;
   }
 
-  // A clock without the hook, for tests that read it from two threads.
+  /**
+   * A clock without the hook, for tests that read it from two threads.
+   */
   [[nodiscard]] std::int64_t PlainClock() noexcept
   {
     return gNow;
   }
 
-  // A read of the OS that, once asked to, waits inside until the test lets it finish. A correct run lets
-  // it go at once; the bound only turns a caller that waits for it into a failure rather than a hang.
+  /**
+   * A read of the OS that, once asked to, waits inside until the test lets it finish. A correct run lets
+   * it go at once; the bound only turns a caller that waits for it into a failure rather than a hang.
+   */
   constexpr std::chrono::seconds kRendezvousBound{30};
   std::atomic<bool> gHoldNextRead{false};
   std::atomic<bool> gReadHeld{false};
@@ -252,7 +258,9 @@ TEST_F(
 
 namespace
 {
-  // Narrows the process to one of its own CPUs, once the budget has read them all, and puts them back.
+  /**
+   * Narrows the process to one of its own CPUs, once the budget has read them all, and puts them back.
+   */
   class ProcessCpusTest : public testing::Test
   {
   protected:
@@ -303,7 +311,9 @@ namespace
       return mOriginal & (~mOriginal + 1u);
     }
 
-    /// The budget's count, or nothing once the refresh period has passed: its own expiry could explain it then.
+    /**
+     * The budget's count, or nothing once the refresh period has passed: its own expiry could explain it then.
+     */
     [[nodiscard]] std::optional<unsigned int> CountWithinRefreshPeriod() const
     {
       const unsigned int count = moho::ProcessCpuBudget().UsableCpus();

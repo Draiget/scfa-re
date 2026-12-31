@@ -201,8 +201,10 @@ namespace
     PCHECK(!PatchTerrainEffect(again).patched && again == text);
   }
 
-  // water2.fx: the light patch declares the field and lights the water; the water filter patch (Water Quality) that
-  // comes after it in the effect builder still finds its anchors, and the two together do not stack on a second pass.
+  /**
+   * water2.fx: the light patch declares the field and lights the water; the water filter patch (Water Quality) that
+   * comes after it in the effect builder still finds its anchors, and the two together do not stack on a second pass.
+   */
   void TestStockWater(
     const std::string& original
   )

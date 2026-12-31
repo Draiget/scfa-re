@@ -120,7 +120,9 @@ namespace scfa::setup
       return static_cast<double>(bytes) / 1e9;
     }
 
-    /** One line that is written over: how far the download is, and how fast. */
+    /**
+     * One line that is written over: how far the download is, and how fast.
+     */
     class ProgressLine
     {
     public:
@@ -202,7 +204,9 @@ namespace scfa::setup
       return {};
     }
 
-    /** Whether `folder` has something in it; an error counts as so, since nothing may be written over. */
+    /**
+     * Whether `folder` has something in it; an error counts as so, since nothing may be written over.
+     */
     bool HoldsSomething(
       const std::filesystem::path& folder
     )

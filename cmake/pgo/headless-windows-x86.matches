@@ -1,9 +1,9 @@
-# Counted by cmake/ScfaPgoShare.cmake on 2026-12-30, windows x86, LLVM version 23.1.7.
-# Recorded on 2026-12-30 with 3 sim workers, from f59ea76fc of 2026-12-31, each game as a player: 26902315 26881085 26930624 26943656 26883423 26989770 26928211 27004084.
+# Counted by cmake/ScfaPgoShare.cmake on 2026-12-31, windows x86, LLVM version 23.1.7.
+# Recorded on 2026-12-31 with 3 sim workers, from 382cc69f0 of 2026-12-31, each game as a player: 26902315 26881085 26930624 26943656 26883423 26989770 26928211 27004084.
 41 src/online/FafServerSession.cpp
-61 src/update/PhoneShareApk.cpp
+52 src/update/PhoneShareApk.cpp
 10 src/moho/app/NetDetailsLua.cpp
-28 src/moho/render/d3d/CD3DEffectTechnique.cpp
+31 src/moho/render/d3d/CD3DEffectTechnique.cpp
 0 src/moho/render/SimpleRenderWorldView.cpp
 0 src/moho/net/INetConnector.cpp
 4 src/moho/render/lights/LightGrid.cpp
@@ -29,8 +29,8 @@
 2 src/moho/ui/CMauiHistogramTypeInfo.cpp
 19 src/moho/net/LauncherLink.cpp
 5 src/moho/net/CLocalClient.cpp
-56 src/moho/app/OutsideLaunch.cpp
+55 src/moho/app/OutsideLaunch.cpp
 5 src/scfa/gal/ContextInterfaces.cpp
 4 src/remote/wire/PathLane.cpp
-121 src/headless/ReplayRunner.cpp
+120 src/headless/ReplayRunner.cpp
 11 src/editor/ui/EdProblems.cpp

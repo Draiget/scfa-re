@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import functools
+import itertools
 import json
 import os
 import re
@@ -81,7 +82,7 @@ WHOLE = "all of this file: "
 PROCESSOR = re.compile(r"^\s*#\s*if\b(?!.*(?:PLATFORM|SOFT_X87)).*(?:SCFA_ARCH_|INTPTR_MAX|__SIZEOF_INT128__)")
 IDLE = re.compile(r"\s*(?:$|//|#|static_assert\b|/\*(?!.*\*/\s*\S)|\*(?:\s|/|$))")  # a line that computes nothing
 VARIABLE = re.compile(r"\bTConVar<\s*\w+\s*>\s+[\w:]+[({]\s*\"(\w+)\"\s*,\s*((?:\"(?:[^\"\\]|\\.)*\"\s*)*)")
-BEGINNING = 8  # the lines behind an #if in which a faster path names its switch
+BEGINNING = 8  # the lines behind an #if, a comment's /** and */ not counted, in which a faster path names its switch
 # What a class forbids in the simulation's files and in those that read the same texts: {class: (the raw form, what to
 # write, {file: (the one that it may have, why)})}.
 READERS = ("src/moho/net/", "src/scfa/core/containers/", "src/scfa/core/reflection/")
@@ -307,7 +308,8 @@ def switched(lines, number, known_ones):
     if not PROCESSOR.match(lines[number - 1]):
         return []
     named, depth = re.findall(r"\w+", lines[number - 1].partition("//")[2]), 0
-    for line in lines[number : number + BEGINNING]:
+    behind = (line for line in lines[number:] if line.strip() not in ("/**", "*/"))
+    for line in itertools.islice(behind, BEGINNING):
         word = re.match(r"\s*#\s*(if|else|elif|endif)", line)
         if word and not depth and word[1] != "if":
             break

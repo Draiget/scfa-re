@@ -127,10 +127,12 @@ void Unit::Sync(
 
 namespace moho
 {
-  /// Added in our engine implementation: RefreshSyncBlock assigns the two pose handles from the
-  /// actor's fields instead of through a getter's copy. The copy only held a pose the actor still
-  /// holds, so dropping it frees nothing earlier; an unchanged handle then costs no reference-count
-  /// change at all. It still waits for the actor's queued pose update first, as the getter does.
+  /**
+   * Added in our engine implementation: RefreshSyncBlock assigns the two pose handles from the
+   * actor's fields instead of through a getter's copy. The copy only held a pose the actor still
+   * holds, so dropping it frees nothing earlier; an unchanged handle then costs no reference-count
+   * change at all. It still waits for the actor's queued pose update first, as the getter does.
+   */
   bool sim_UnitSyncHandleAssign = true;
   TConVar<bool> gTConVar_sim_UnitSyncHandleAssign(
     "sim_UnitSyncHandleAssign",

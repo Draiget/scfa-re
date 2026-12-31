@@ -30,10 +30,14 @@ namespace moho
   public:
     static constexpr int kLevels = 4;
 
-    /** The renderer for `head` (0 or 1). */
+    /**
+     * The renderer for `head` (0 or 1).
+     */
     [[nodiscard]] static WideBloomRenderer& Get(int head);
 
-    /** On for this frame: `ren_BloomWide`, the renderer and the programs allow it. */
+    /**
+     * On for this frame: `ren_BloomWide`, the renderer and the programs allow it.
+     */
     [[nodiscard]] bool IsActive();
 
     /**
@@ -71,7 +75,9 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mDown;
     std::shared_ptr<scfa::gal::GpuProgram> mUp;
     std::shared_ptr<scfa::gal::GpuProgram> mRoom;
-    // ren_BloomLean 2: the last pass with the original bloom in it, plain and into the room. Made when first asked for.
+    /**
+     * ren_BloomLean 2: the last pass with the original bloom in it, plain and into the room. Made when first asked for.
+     */
     std::shared_ptr<scfa::gal::GpuProgram> mJoinedUp;
     std::shared_ptr<scfa::gal::GpuProgram> mJoinedRoom;
     bool mJoinedTried = false;

@@ -33,7 +33,9 @@ namespace
     return out;
   }
 
-  /** The invariants every fa::string keeps, whatever its contents. */
+  /**
+   * The invariants every fa::string keeps, whatever its contents.
+   */
   [[nodiscard]] ::testing::AssertionResult IsWellFormed(
     const fa::string& s
   )
@@ -642,7 +644,9 @@ TEST(
 
 namespace
 {
-  /** The bytes the engine's allocator counts as taken; exact for large blocks. */
+  /**
+   * The bytes the engine's allocator counts as taken; exact for large blocks.
+   */
   [[nodiscard]] std::size_t LiveHeapBytes()
   {
     scfa::HeapStats stats{};
@@ -680,8 +684,10 @@ TEST(
   EXPECT_LT(LiveHeapBytes(), before + kLong / 2);
 }
 
-// assign_owned released the old text before it copied the new one, so a piece of the string
-// itself was read after the free (a heap string) or after its first byte was cleared (inline).
+/**
+ * assign_owned released the old text before it copied the new one, so a piece of the string
+ * itself was read after the free (a heap string) or after its first byte was cleared (inline).
+ */
 TEST(
   FaString,
   OwnedAssignOfAPieceOfItself
@@ -718,8 +724,10 @@ TEST(
   }
 }
 
-// replace moved the tail before it read the replacement, so a replacement taken from the string
-// itself was read from where it no longer stood.
+/**
+ * replace moved the tail before it read the replacement, so a replacement taken from the string
+ * itself was read from where it no longer stood.
+ */
 TEST(
   FaString,
   ReplaceWithAPieceOfItself

@@ -18,7 +18,9 @@
 
 namespace scfa::gal::dxgi
 {
-  /** What a Present result means for the frame loop. */
+  /**
+   * What a Present result means for the frame loop.
+   */
   enum class PresentStatus : std::uint8_t
   {
     Presented,   // on its way to the screen
@@ -72,7 +74,9 @@ namespace scfa::gal::dxgi
       : 0U;
   }
 
-  /** Where one head's swap chain stands, or where the device context wants it. */
+  /**
+   * Where one head's swap chain stands, or where the device context wants it.
+   */
   struct ChainState
   {
     std::uint32_t width = 0;
@@ -118,7 +122,9 @@ namespace scfa::gal::dxgi
                                                                               : ResetAction::None;
   }
 
-  /** The Present retries without tearing at most once before the chain is called broken. */
+  /**
+   * The Present retries without tearing at most once before the chain is called broken.
+   */
   [[nodiscard]] constexpr bool ShouldRetryWithoutTearing(
     const PresentStatus status,
     const UINT flags

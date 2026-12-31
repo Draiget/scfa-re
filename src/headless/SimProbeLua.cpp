@@ -77,7 +77,9 @@ namespace
     lua_settable(L, -3);
   }
 
-  /** This PC's stored curve text, or "". */
+  /**
+   * This PC's stored curve text, or "".
+   */
   [[nodiscard]] std::string StoredCurve()
   {
     moho::IUserPrefs* const prefs = moho::USER_GetPreferences();
@@ -88,7 +90,9 @@ namespace
     return std::string(prefs->GetString("SimProbeCurve", fa::string()).c_str());
   }
 
-  /** The threads the stored curve was measured with. */
+  /**
+   * The threads the stored curve was measured with.
+   */
   [[nodiscard]] scfa::headless::SProbeWorkers StoredWorkers()
   {
     moho::IUserPrefs* const prefs = moho::USER_GetPreferences();
@@ -104,7 +108,9 @@ namespace
     };
   }
 
-  /** The played games' correction (SimProbePlayed: "count|factor"); none before a game, or after the probe ran. */
+  /**
+   * The played games' correction (SimProbePlayed: "count|factor"); none before a game, or after the probe ran.
+   */
   [[nodiscard]] scfa::headless::SSimSpeedCorrection StoredCorrection()
   {
     scfa::headless::SSimSpeedCorrection correction;
@@ -126,8 +132,10 @@ namespace
     return correction;
   }
 
-  /** Pushes a curve as { build, cpu, cpus, time, seconds, gcBase, gcPerByte, steps = { { units, mean, median, p99 } }
-   * }. */
+  /**
+   * Pushes a curve as { build, cpu, cpus, time, seconds, gcBase, gcPerByte, steps = { { units, mean, median, p99 } }
+   * }.
+   */
   void PushCurve(
     lua_State* const L,
     const scfa::headless::SProbeCurve& curve
@@ -156,7 +164,9 @@ namespace
     lua_settable(L, -3);
   }
 
-  /** Puts a CPUBenchmark that an older build stored on FAF's scale, without waiting for the next measuring. */
+  /**
+   * Puts a CPUBenchmark that an older build stored on FAF's scale, without waiting for the next measuring.
+   */
   void CorrectStoredScore(
     const scfa::headless::SProbeCurve& curve
   )
@@ -214,7 +224,8 @@ namespace
     return 1;
   }
 
-  /** bool = ScfaSimProbe_Start(): starts the probe; false when one runs or a game's session or map load is under way.
+  /**
+   * bool = ScfaSimProbe_Start(): starts the probe; false when one runs or a game's session or map load is under way.
    */
   int StartBody(
     lua_State* const L
@@ -224,7 +235,9 @@ namespace
     return 1;
   }
 
-  /** table|nil = ScfaSimProbe_Parse(text): a curve's text (this PC's or another player's) as a table, or nil. */
+  /**
+   * table|nil = ScfaSimProbe_Parse(text): a curve's text (this PC's or another player's) as a table, or nil.
+   */
   int ParseBody(
     lua_State* const L
   )
@@ -238,7 +251,9 @@ namespace
     return 1;
   }
 
-  /** A file the engine ships, or "" when it is missing or can't be read. */
+  /**
+   * A file the engine ships, or "" when it is missing or can't be read.
+   */
   [[nodiscard]] std::string ShippedFile(
     const char* const path
   )
@@ -262,7 +277,9 @@ namespace
     }
   }
 
-  /** The reference games (data/scfa/simspeed), read on first use. */
+  /**
+   * The reference games (data/scfa/simspeed), read on first use.
+   */
   [[nodiscard]] scfa::headless::SimSpeedReferences& References()
   {
     static scfa::headless::SimSpeedReferences references([] {
@@ -273,7 +290,9 @@ namespace
     return references;
   }
 
-  /** Whether there are reference games to predict from; says once in the log what was read. */
+  /**
+   * Whether there are reference games to predict from; says once in the log what was read.
+   */
   [[nodiscard]] bool HaveReferences(
     const bool compact
   )
@@ -303,7 +322,9 @@ namespace
     &ui_SimSpeedCompact
   );
 
-  /** A number field of the table at `table`, clamped to [low, high]; `fallback` when it is missing or not finite. */
+  /**
+   * A number field of the table at `table`, clamped to [low, high]; `fallback` when it is missing or not finite.
+   */
   [[nodiscard]] double Field(
     lua_State* const L,
     const int table,
@@ -356,7 +377,9 @@ namespace
     SetBool(L, "beyond", p.beyond);
   }
 
-  /** Runs one step of a prediction, and says in the log when the compact form was given up in it. */
+  /**
+   * Runs one step of a prediction, and says in the log when the compact form was given up in it.
+   */
   template <typename TStep>
   auto WithReferences(
     const TStep& step
@@ -536,7 +559,9 @@ namespace
     return 2;
   }
 
-  /** The game being played, as its UI noted it (ScfaSimSpeed_NoteGame); main thread only. */
+  /**
+   * The game being played, as its UI noted it (ScfaSimSpeed_NoteGame); main thread only.
+   */
   struct SNotedGame
   {
     bool known = false;
@@ -547,7 +572,9 @@ namespace
 
   SNotedGame gNotedGame;
 
-  /** ScfaSimSpeed_NoteGame{ players, ai, mapSize, map, simMods }: the game now starting, for what its end does. */
+  /**
+   * ScfaSimSpeed_NoteGame{ players, ai, mapSize, map, simMods }: the game now starting, for what its end does.
+   */
   int NoteGameBody(
     lua_State* const L
   )

@@ -22,7 +22,9 @@
 
 namespace moho
 {
-  /** Whether the point at (`x`, `y`) of the grid is worked out in a frame with this `turn` (0 or 1). */
+  /**
+   * Whether the point at (`x`, `y`) of the grid is worked out in a frame with this `turn` (0 or 1).
+   */
   [[nodiscard]] constexpr bool AoPointIsFresh(
     const std::uint32_t x,
     const std::uint32_t y,
@@ -32,7 +34,9 @@ namespace moho
     return ((x + y + turn) & 1U) == 0U;
   }
 
-  /** The columns of a dispatch that works out one of two points, and the points of a row a frame keeps. */
+  /**
+   * The columns of a dispatch that works out one of two points, and the points of a row a frame keeps.
+   */
   [[nodiscard]] constexpr std::uint32_t AoHalfAcross(
     const std::uint32_t across
   ) noexcept
@@ -40,7 +44,9 @@ namespace moho
     return (across + 1U) / 2U;
   }
 
-  /** What a view's points are worked out with. */
+  /**
+   * What a view's points are worked out with.
+   */
   struct AoView
   {
     const void* camera = nullptr;
@@ -54,13 +60,19 @@ namespace moho
     std::array<float, 16> viewProjection{}; // row by row, for row vectors
   };
 
-  /** The game's time may move on by so many ticks between two frames that belong together. */
+  /**
+   * The game's time may move on by so many ticks between two frames that belong together.
+   */
   inline constexpr int kAoMostTicks = 10;
-  /** Cosines of how far the camera may turn, and the sun move, between two frames that belong together. */
+  /**
+   * Cosines of how far the camera may turn, and the sun move, between two frames that belong together.
+   */
   inline constexpr float kAoLeastTurnCosine = 0.97f;
   inline constexpr float kAoLeastSunCosine = 0.9999f;
 
-  /** Whether the points of `last` can stand in `now`: the same view of the same world, a frame further. */
+  /**
+   * Whether the points of `last` can stand in `now`: the same view of the same world, a frame further.
+   */
   [[nodiscard]] inline bool AoViewGoesOn(
     const AoView& last,
     const AoView& now
@@ -77,7 +89,9 @@ namespace moho
       (now.sun == last.sun || dot(now.sun, last.sun) >= kAoLeastSunCosine);
   }
 
-  /** Numbers the frames. One that broke off leaves a gap, as what it asked of the card may never have run. */
+  /**
+   * Numbers the frames. One that broke off leaves a gap, as what it asked of the card may never have run.
+   */
   class AoFrameCount
   {
   public:
@@ -100,7 +114,9 @@ namespace moho
     bool mOpen = false;
   };
 
-  /** What one frame of a view works out, and what it goes by. */
+  /**
+   * What one frame of a view works out, and what it goes by.
+   */
   struct AoTurn
   {
     std::uint32_t turn = 0U;   // which half of the board is worked out in any case (AoPointIsFresh) and kept
@@ -110,11 +126,15 @@ namespace moho
     std::array<float, 3> step{};          // how far the eye moved since the last frame
   };
 
-  /** One view's frames in a row. */
+  /**
+   * One view's frames in a row.
+   */
   class AoHistory
   {
   public:
-    /** The view is drawn in frame `frame` (AoFrameCount), and its points are worked out as the answer says. */
+    /**
+     * The view is drawn in frame `frame` (AoFrameCount), and its points are worked out as the answer says.
+     */
     [[nodiscard]] AoTurn Next(
       const AoView& now,
       const std::uint64_t frame
@@ -145,13 +165,17 @@ namespace moho
       return turn;
     }
 
-    /** Nothing of the last frame is left. */
+    /**
+     * Nothing of the last frame is left.
+     */
     void Forget() noexcept
     {
       mKept = false;
     }
 
-    /** Whether this history is the one of the view `camera` shows. */
+    /**
+     * Whether this history is the one of the view `camera` shows.
+     */
     [[nodiscard]] bool Is(
       const void* const camera
     ) const noexcept
@@ -159,7 +183,9 @@ namespace moho
       return mKept && mLast.camera == camera;
     }
 
-    /** Whether the view went `frames` frames and more without being drawn, or never was. */
+    /**
+     * Whether the view went `frames` frames and more without being drawn, or never was.
+     */
     [[nodiscard]] bool Idle(
       const std::uint64_t frame,
       const std::uint64_t frames

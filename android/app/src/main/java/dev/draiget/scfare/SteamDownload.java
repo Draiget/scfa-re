@@ -11,7 +11,9 @@ import java.util.Arrays;
  * lives in its memory alone and goes with this object. One thread calls everything but stop.
  */
 final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
-    /** Why something with Steam didn't work, in the order of Failure.h's (src/steampipe), which gives its number. */
+    /**
+     * Why something with Steam didn't work, in the order of Failure.h's (src/steampipe), which gives its number.
+     */
     enum Problem {
         NETWORK(R.string.steam_problem_network),
         PASSWORD(R.string.steam_problem_password),
@@ -21,37 +23,51 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
         NOT_OWNED(R.string.steam_problem_not_owned),
         NO_ROOM(R.string.steam_problem_no_room),
         DISK(R.string.steam_problem_disk),
-        /** The player ended it, so there is nothing to tell. */
+        /**
+         * The player ended it, so there is nothing to tell.
+         */
         STOPPED(0),
         REFUSED(R.string.steam_problem_refused),
         MALFORMED(R.string.steam_problem_malformed);
 
-        /** What the player reads. */
+        /**
+         * What the player reads.
+         */
         final int text;
 
         Problem(int text) {
             this.text = text;
         }
 
-        /** The problem of an answer's `number`; one this app doesn't know makes no sense to it. */
+        /**
+         * The problem of an answer's `number`; one this app doesn't know makes no sense to it.
+         */
         static Problem of(int number) {
             Problem[] all = values();
             return number >= 0 && number < all.length ? all[number] : MALFORMED;
         }
     }
 
-    /** The answers beside the problems' numbers: it worked, and Steam waits for the player. */
+    /**
+     * The answers beside the problems' numbers: it worked, and Steam waits for the player.
+     */
     static final int DONE = -1;
     static final int WAITING = -2;
 
-    /** How Steam wants a sign-in confirmed: by a code, one it sent by e-mail, or a tap in its app. */
+    /**
+     * How Steam wants a sign-in confirmed: by a code, one it sent by e-mail, or a tap in its app.
+     */
     static final int GUARD_CODE = 1;
     static final int GUARD_MAIL = 2;
     static final int GUARD_APPROVAL = 4;
 
-    /** A download's progress, which says whether it goes on. */
+    /**
+     * A download's progress, which says whether it goes on.
+     */
     interface Fetching {
-        /** `checking`: still looking at what an earlier try left. False stops the download. */
+        /**
+         * `checking`: still looking at what an earlier try left. False stops the download.
+         */
         boolean fetched(long done, long total, boolean checking);
     }
 
@@ -67,7 +83,9 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
         return beginQr(handle);
     }
 
-    /** Overwrites `password` once it is used. */
+    /**
+     * Overwrites `password` once it is used.
+     */
     @Override
     public int startPassword(byte[] name, byte[] password) {
         try {
@@ -102,27 +120,37 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
         return pause(handle);
     }
 
-    /** Finds out what to download, with the texts and speech of `language`; the account is forgotten after it. */
+    /**
+     * Finds out what to download, with the texts and speech of `language`; the account is forgotten after it.
+     */
     int plan(String language) {
         return makePlan(handle, language.getBytes(StandardCharsets.UTF_8));
     }
 
-    /** The bytes of all files of the plan. */
+    /**
+     * The bytes of all files of the plan.
+     */
     long size() {
         return planned(handle);
     }
 
-    /** Fills `part` with the plan's files, going on from those that are there. */
+    /**
+     * Fills `part` with the plan's files, going on from those that are there.
+     */
     int download(File part, long kept, Fetching watch) {
         return fetch(handle, part.getPath().getBytes(StandardCharsets.UTF_8), kept, watch);
     }
 
-    /** The last failure in English, for the log: it names no account and holds no secret. */
+    /**
+     * The last failure in English, for the log: it names no account and holds no secret.
+     */
     IOException why() {
         return new IOException(new String(whyFailed(handle), StandardCharsets.UTF_8));
     }
 
-    /** From any thread: ends what goes on. It can wait for the connection, so not on the page's own thread. */
+    /**
+     * From any thread: ends what goes on. It can wait for the connection, so not on the page's own thread.
+     */
     synchronized void stop() {
         if (handle != 0) {
             halt(handle);

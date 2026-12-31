@@ -62,7 +62,9 @@ namespace moho
     };
     using SLaneCounts = std::array<std::uint32_t, LANE_Count>;
 
-    /// The records of one unit whose `Sync` touched nothing but itself.
+    /**
+     * The records of one unit whose `Sync` touched nothing but itself.
+     */
     struct SRecord
     {
       const SSTIUnitVariableData* mUnitData;
@@ -73,7 +75,9 @@ namespace moho
       bool mEntityShort;
     };
 
-    /// A run of records with no other entity's in between, and the entity to sync after it (null: the chunk ends).
+    /**
+     * A run of records with no other entity's in between, and the entity to sync after it (null: the chunk ends).
+     */
     struct SStretch
     {
       Entity* mNext;
@@ -92,7 +96,9 @@ namespace moho
       SLaneCounts mCounts; // records of its stretches, and room for one of each kind per entity synced after one
     };
 
-    // Kept from packet to packet: the records of chunk c start at c * kGrain, its stretches at c * (kGrain + 1).
+    /**
+     * Kept from packet to packet: the records of chunk c start at c * kGrain, its stretches at c * (kGrain + 1).
+     */
     std::vector<SRecord> sRecords;
     std::vector<SStretch> sStretches;
     std::vector<SChunk> sChunks;
@@ -223,7 +229,9 @@ namespace moho
       records.reserve(records.size() + count);
     }
 
-    /// sim_SyncWalkCheck: what an entity of the dirty list was before the walk.
+    /**
+     * sim_SyncWalkCheck: what an entity of the dirty list was before the walk.
+     */
     struct SExpected
     {
       Entity* mEntity;
@@ -269,7 +277,9 @@ namespace moho
       }
     }
 
-    /// The first difference between a unit's short record and one made from the unit now.
+    /**
+     * The first difference between a unit's short record and one made from the unit now.
+     */
     [[nodiscard]] const char* ShortUnitDifference(
       const SSTIUnitHotData& sent,
       const SSTIUnitVariableData& data
@@ -302,7 +312,9 @@ namespace moho
         : nullptr;
     }
 
-    /// Walks the packet's four lanes with the dirty list as it was before the walk.
+    /**
+     * Walks the packet's four lanes with the dirty list as it was before the walk.
+     */
     void CheckPacket(
       const SSyncData& syncData
     )

@@ -38,14 +38,18 @@
 
 #include "platform/posix/SystemPosix.h"
 
-// The MSVC CRT's copies of the command line (platform/posix/Win32Shim.cpp), which the engine reads.
+/**
+ * The MSVC CRT's copies of the command line (platform/posix/Win32Shim.cpp), which the engine reads.
+ */
 extern int __argc;
 extern char** __argv;
 
 namespace
 {
-  /// stdout and stderr into the system's log (logcat), line by line: an app's go nowhere on Android, and the
-  /// engine writes what it says before its log file exists (and where a report went) there.
+  /**
+   * stdout and stderr into the system's log (logcat), line by line: an app's go nowhere on Android, and the
+   * engine writes what it says before its log file exists (and where a report went) there.
+   */
   void LogStandardOutput()
   {
     int ends[2] = {-1, -1};
@@ -74,13 +78,17 @@ namespace
 } // namespace
 #endif
 
-// Set by headless/GameEntry.cpp, as in the Windows game (moho/app/WinMain.cpp defines it there).
+/**
+ * Set by headless/GameEntry.cpp, as in the Windows game (moho/app/WinMain.cpp defines it there).
+ */
 int (*gGameReplayPlayerMain)(int argc, char** argv) = nullptr;
 
 namespace
 {
-  /// WinMain's die handler (moho/app/WinMain.cpp): scfa::Die writes the crash report before it stops
-  /// the process with a breakpoint trap, a signal the fatal-signal hooks don't take.
+  /**
+   * WinMain's die handler (moho/app/WinMain.cpp): scfa::Die writes the crash report before it stops
+   * the process with a breakpoint trap, a signal the fatal-signal hooks don't take.
+   */
   void FatalErrorDieHandler(
     const char* const message
   )
@@ -90,7 +98,9 @@ namespace
     scfa::diag::HandleFatalPath(reportContext);
   }
 
-  /// The program, as WinMain runs it.
+  /**
+   * The program, as WinMain runs it.
+   */
   int RunClient()
   {
     // The replay viewer's hidden process (moho/sim/ReplayTimeline.cpp): this same program with

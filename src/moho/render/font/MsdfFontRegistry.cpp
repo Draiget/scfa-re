@@ -48,9 +48,13 @@ namespace moho
     constexpr int kCookThreads = 2;
     constexpr std::size_t kMaxModFontsPerSession = 16u;
     constexpr std::uintmax_t kMaxFontCacheBytes = 512u * 1024u * 1024u;
-    // Starts that ended while a mod's font was cooking, before the font is taken for the cause and refused.
+    /**
+     * Starts that ended while a mod's font was cooking, before the font is taken for the cause and refused.
+     */
     constexpr int kMaxUnfinishedCooks = 2;
-    // Part of the cache key: raise it when the cook's output changes for the same font and options.
+    /**
+     * Part of the cache key: raise it when the cook's output changes for the same font and options.
+     */
     constexpr std::uint32_t kCookVersion = 5u;
 
     std::atomic<bool> gCancelCooks{false};
@@ -118,7 +122,9 @@ namespace moho
       return text;
     }
 
-    /** The cache file of one font: a hash of its bytes, the cook version and the settings. */
+    /**
+     * The cache file of one font: a hash of its bytes, the cook version and the settings.
+     */
     [[nodiscard]] std::filesystem::path MakeCachePath(
       const FontFile& file,
       const SMsdfCookOptions& options
@@ -162,7 +168,9 @@ namespace moho
       return MSDF_LoadCookedAtlas(bytes.data(), bytes.size(), options, atlas);
     }
 
-    /** Through a temporary and a rename: games started together on one machine share this folder. */
+    /**
+     * Through a temporary and a rename: games started together on one machine share this folder.
+     */
     void WriteCache(
       const std::filesystem::path& path,
       const SMsdfFontAtlas& atlas
@@ -206,7 +214,9 @@ namespace moho
       return total;
     }
 
-    /** A refused font is remembered beside the atlas it would have had, so it doesn't run again on each start. */
+    /**
+     * A refused font is remembered beside the atlas it would have had, so it doesn't run again on each start.
+     */
     void RememberRefusal(
       const std::filesystem::path& path,
       const std::string& reason
@@ -395,7 +405,9 @@ namespace moho
 
     void WorkerMain();
 
-    /** Reads the names of files registered since the last call, in the order they came. */
+    /**
+     * Reads the names of files registered since the last call, in the order they came.
+     */
     void ReadNewFontNames(
       Registry& registry
     )
@@ -412,7 +424,9 @@ namespace moho
       }
     }
 
-    /** With the registry's lock held. */
+    /**
+     * With the registry's lock held.
+     */
     void EnqueueLocked(
       Registry& registry,
       FontFile* const file

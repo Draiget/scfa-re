@@ -38,7 +38,9 @@ namespace
     EXPECT_EQ(Str("return string.len(12345) .. ''"), "5"); // numbers convert to strings for string functions
   }
 
-  // The original's conversion gives 0x80000000 for NaN and for a number outside the int range.
+  /**
+   * The original's conversion gives 0x80000000 for NaN and for a number outside the int range.
+   */
   TEST_F(
     LuaStringLib,
     NumbersOutsideTheIntRange
@@ -54,7 +56,9 @@ namespace
     EXPECT_EQ(Num("return (1/0) | 1"), 1.0);
   }
 
-  // Texts are ordered by their bytes, and only the letters of ASCII are letters.
+  /**
+   * Texts are ordered by their bytes, and only the letters of ASCII are letters.
+   */
   TEST_F(
     LuaStringLib,
     ABytesClassAndOrderAreThoseOfTheCLocale
@@ -149,7 +153,9 @@ namespace
     );
   }
 
-  // %q writes a string Lua can read back (5.0 addquoted: \" \\ \n escaped, \0 as \000).
+  /**
+   * %q writes a string Lua can read back (5.0 addquoted: \" \\ \n escaped, \0 as \000).
+   */
   TEST_F(
     LuaStringLib,
     FormatQuoted
@@ -164,8 +170,10 @@ namespace
     ));
   }
 
-  // Fork: %Q quotes with C escapes and \xNN for unprintable bytes, and %b<T> appends a
-  // number's raw little-endian bytes: F double, f float, d int32, w int16, b byte.
+  /**
+   * Fork: %Q quotes with C escapes and \xNN for unprintable bytes, and %b<T> appends a
+   * number's raw little-endian bytes: F double, f float, d int32, w int16, b byte.
+   */
   TEST_F(
     LuaStringLib,
     FormatForkConversions

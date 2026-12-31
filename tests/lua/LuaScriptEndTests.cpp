@@ -33,7 +33,8 @@ namespace
       moho::lua_TailDispatch = mTailDispatch;
     }
 
-    /** Runs `source` on a thread of its own with a state of its own, asks for its end after a moment, gives its error.
+    /**
+     * Runs `source` on a thread of its own with a state of its own, asks for its end after a moment, gives its error.
      */
     static std::string EndedWith(
       const std::string& source
@@ -91,6 +92,7 @@ namespace
     ExpectEnded("local function f(x) return x end while true do f(1) end");
     ExpectEnded("local function g() return g() end g()");
     ExpectEnded("while true do type(1) end");
+    ExpectEnded("local t = {{a = {b = true}}} while true do if t[1].a.b == true then t[1].a.c = t[1].a.d end end");
     ExpectEnded("local t = {1} while true do for k, v in t do end end");
   }
 
@@ -103,7 +105,9 @@ namespace
     ExpectEnded("while true do coroutine.resume(coroutine.create(function() while true do end end)) end");
   }
 
-  // A line or count hook has an instruction table of its own.
+  /**
+   * A line or count hook has an instruction table of its own.
+   */
   TEST_F(
     LuaScriptEnd,
     AScriptWithADebugHookEndsToo

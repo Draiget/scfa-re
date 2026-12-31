@@ -20,10 +20,14 @@
 
 namespace scfa::steam
 {
-  /** Supreme Commander: Forged Alliance on Steam. */
+  /**
+   * Supreme Commander: Forged Alliance on Steam.
+   */
   inline constexpr std::uint32_t kForgedAlliance = 9420;
 
-  /** Which of a game's files to take. */
+  /**
+   * Which of a game's files to take.
+   */
   struct Choice
   {
     /**
@@ -31,11 +35,15 @@ namespace scfa::steam
      * comes too, as the game falls back to it.
      */
     std::string language = "english";
-    /** The folders at the game's top to take, in lowercase; empty: everything. */
+    /**
+     * The folders at the game's top to take, in lowercase; empty: everything.
+     */
     std::vector<std::string> folders;
   };
 
-  /** A file to have, and the depot it comes from. */
+  /**
+   * A file to have, and the depot it comes from.
+   */
   struct PlannedFile
   {
     ManifestFile file;
@@ -48,7 +56,9 @@ namespace scfa::steam
     DepotKey key{};
   };
 
-  /** What to download, and from where. It needs no connection to Steam any more. */
+  /**
+   * What to download, and from where. It needs no connection to Steam any more.
+   */
   struct Plan
   {
     std::vector<PlannedDepot> depots;
@@ -66,19 +76,29 @@ namespace scfa::steam
 
   struct Watch
   {
-    /** Called a few times a second from the thread that called DownloadGame. */
+    /**
+     * Called a few times a second from the thread that called DownloadGame.
+     */
     std::function<void(const Progress&)> progress;
     const std::atomic<bool>* stop = nullptr;
-    /** Bytes of the disk to leave free. */
+    /**
+     * Bytes of the disk to leave free.
+     */
     std::uint64_t keepFree = 256ULL << 20;
     unsigned connections = 16;
-    /** How often a part of a file is asked for before the download gives up, over all servers. */
+    /**
+     * How often a part of a file is asked for before the download gives up, over all servers.
+     */
     int tries = 10;
-    /** The wait after the first failure; each further one doubles it, up to 30 times this. */
+    /**
+     * The wait after the first failure; each further one doubles it, up to 30 times this.
+     */
     std::chrono::milliseconds firstWait{500};
   };
 
-  /** The files of `app` in `choice`, from a connection that is signed in. */
+  /**
+   * The files of `app` in `choice`, from a connection that is signed in.
+   */
   [[nodiscard]] std::expected<Plan, Failure>
   PlanGame(Session& session, std::uint32_t app, const Choice& choice, const std::atomic<bool>* stop = nullptr);
 

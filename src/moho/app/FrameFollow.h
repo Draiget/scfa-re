@@ -4,7 +4,9 @@
 
 namespace moho
 {
-  /** @brief What the game does after its frame got another size where full screen is a space (macOS). */
+  /**
+   * @brief What the game does after its frame got another size where full screen is a space (macOS).
+   */
   enum class FrameFollow
   {
     Window,          ///< a window was resized: the picture takes its size, and the size is saved
@@ -36,7 +38,9 @@ namespace moho
     return frameFullscreen ? FrameFollow::EnterFullscreen : FrameFollow::LeaveFullscreen;
   }
 
-  /** @brief What the game does about its frame once a change of it has settled. */
+  /**
+   * @brief What the game does about its frame once a change of it has settled.
+   */
   enum class FollowStep
   {
     FitWindow,     ///< give the picture the window's size, and save the size

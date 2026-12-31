@@ -204,12 +204,18 @@ const ShellSize kShellDefaultSize(-1, -1);
 
 namespace
 {
-  // The window that gets its top-level window's keyboard and mouse events (Window::SetFocus).
+  /**
+   * The window that gets its top-level window's keyboard and mouse events (Window::SetFocus).
+   */
   ShellWindow* sFocusWindow = nullptr;
-  // The Window of each window system window (top-level windows and native children), for
-  // delivering its events.
+  /**
+   * The Window of each window system window (top-level windows and native children), for
+   * delivering its events.
+   */
   std::unordered_map<void*, ShellWindow*> sNativeWindows;
-  // Whether one of the program's windows has the keyboard, and the frame told it got it.
+  /**
+   * Whether one of the program's windows has the keyboard, and the frame told it got it.
+   */
   bool sAppActive = false;
   ShellWindow* sActivatedFrame = nullptr;
 
@@ -651,8 +657,10 @@ void ShellTopLevelWindow::SetTitle(
 
 namespace
 {
-  // The window a native window's input goes to: the focused window when it is this one or one of
-  // its children sharing it (the game's viewport), else its first such child, else itself.
+  /**
+   * The window a native window's input goes to: the focused window when it is this one or one of
+   * its children sharing it (the game's viewport), else its first such child, else itself.
+   */
   [[nodiscard]] ShellWindow* InputTarget(
     ShellWindow* const top
   )
@@ -671,8 +679,10 @@ namespace
     return top;
   }
 
-  // The window a native window's keys and text go to. Windows sends them to the focus window (the game's viewport, a
-  // native child of the frame on Windows), but the window system gives the keyboard only to top-level windows.
+  /**
+   * The window a native window's keys and text go to. Windows sends them to the focus window (the game's viewport, a
+   * native child of the frame on Windows), but the window system gives the keyboard only to top-level windows.
+   */
   [[nodiscard]] ShellWindow* KeyTarget(
     ShellWindow* const top
   )
@@ -700,15 +710,17 @@ namespace
     return false;
   }
 
-  // The 2.4.2 window library's m_lastKeydownProcessed (wxWindow::MSWWindowProc): WM_KEYDOWN stores
-  // whether its key-down handlers took the key, and
-  // the next WM_CHAR, when that is set, only clears it and is not delivered. So a key the game acts
-  // on at key-down types nothing: Enter opens the chat (CUIKeyHandler::OnKeyDown doesn't skip it),
-  // and its character must not then reach the chat's new, empty edit box, whose OnEnterPressed closes
-  // the window again (issue #488). Each key-down sets it anew; the character after it
-  // (DeliverCharForKey's, or SDL's text event) consumes it. Added in our engine implementation: only the character of
-  // that press is dropped. Its release, a character for another window and a change of focus end the wait for it, or
-  // the next text loses its first letter.
+  /**
+   * The 2.4.2 window library's m_lastKeydownProcessed (wxWindow::MSWWindowProc): WM_KEYDOWN stores
+   * whether its key-down handlers took the key, and
+   * the next WM_CHAR, when that is set, only clears it and is not delivered. So a key the game acts
+   * on at key-down types nothing: Enter opens the chat (CUIKeyHandler::OnKeyDown doesn't skip it),
+   * and its character must not then reach the chat's new, empty edit box, whose OnEnterPressed closes
+   * the window again (issue #488). Each key-down sets it anew; the character after it
+   * (DeliverCharForKey's, or SDL's text event) consumes it. Added in our engine implementation: only the character of
+   * that press is dropped. Its release, a character for another window and a change of focus end the wait for it, or
+   * the next text loses its first letter.
+   */
   struct ProcessedKey
   {
     void* window = nullptr;
@@ -717,8 +729,10 @@ namespace
 
   std::optional<ProcessedKey> sProcessedKey;
 
-  // Added in our engine implementation: the part of a wheel's movement that made no whole unit yet, in WM_MOUSEWHEEL's
-  // units (120 a notch), and the window it was made over. A touchpad sends steps far below one unit.
+  /**
+   * Added in our engine implementation: the part of a wheel's movement that made no whole unit yet, in WM_MOUSEWHEEL's
+   * units (120 a notch), and the window it was made over. A touchpad sends steps far below one unit.
+   */
   struct WheelRest
   {
     void* window = nullptr;
@@ -727,8 +741,10 @@ namespace
 
   WheelRest sWheelRest;
 
-  // Native children follow their parent's moves (their screen origin) and, as Frame::OnSize did
-  // for a frame's only child, fill its client area when it is the only child.
+  /**
+   * Native children follow their parent's moves (their screen origin) and, as Frame::OnSize did
+   * for a frame's only child, fill its client area when it is the only child.
+   */
   void FollowParent(
     ShellWindow* const top,
     const bool resized
@@ -801,8 +817,10 @@ namespace
     return Deliver(target, event);
   }
 
-  // A character event for a key: dropped when the key-down before it was processed (see
-  // sProcessedKey), which it consumes.
+  /**
+   * A character event for a key: dropped when the key-down before it was processed (see
+   * sProcessedKey), which it consumes.
+   */
   void DeliverChar(
     ShellWindow* const top,
     const long keyCode,
@@ -819,8 +837,10 @@ namespace
     (void)DeliverKey(top, SHELL_EVT_CHAR, keyCode, source, controlOverride);
   }
 
-  // The 2.4.2 window library (src/msw/window.cpp) sends a char event for a key Windows gives no WM_CHAR for, with its
-  // window-library code, besides the key-down; and turns WM_CHAR 1..26 (Ctrl+letter) into the code with ControlDown.
+  /**
+   * The 2.4.2 window library (src/msw/window.cpp) sends a char event for a key Windows gives no WM_CHAR for, with its
+   * window-library code, besides the key-down; and turns WM_CHAR 1..26 (Ctrl+letter) into the code with ControlDown.
+   */
   void DeliverCharForKey(
     ShellWindow* const top,
     const platform::window::Event& source

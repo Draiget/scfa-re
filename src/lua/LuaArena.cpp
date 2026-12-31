@@ -27,8 +27,10 @@ namespace
 {
   constexpr std::size_t kSpanBytes = 64u * 1024u;
   constexpr std::size_t kCommitChunkBytes = 1024u * 1024u;
-  // Far above any game seen: Lua holds 117 MB live on a 6v6 game on a server. The range only reserves.
-  // Windows keeps a page just below 2 GB in every process, so nothing larger is free below 4 GB.
+  /**
+   * Far above any game seen: Lua holds 117 MB live on a 6v6 game on a server. The range only reserves.
+   * Windows keeps a page just below 2 GB in every process, so nothing larger is free below 4 GB.
+   */
   constexpr std::size_t kMaxReserveBytes = 2uz << 30;
   constexpr std::size_t kMinReserveBytes = 1uz << 29;
   constexpr std::uintptr_t kAddressStep = std::uintptr_t{1} << 24;
@@ -39,8 +41,10 @@ namespace
   constexpr std::uint8_t kLargeStart = 0xFEu;
   constexpr std::uint8_t kLargeInside = 0xFFu;
 
-  /// Class sizes: 16..64 by 8, 80..256 by 16, then 8 classes each by 32, 64, ... 2048 up to 16 KB. A free
-  /// block holds two links, so 16 is the floor. The fine steps keep what packing saved on table headers.
+  /**
+   * Class sizes: 16..64 by 8, 80..256 by 16, then 8 classes each by 32, 64, ... 2048 up to 16 KB. A free
+   * block holds two links, so 16 is the floor. The fine steps keep what packing saved on table headers.
+   */
   [[nodiscard]] constexpr std::uint32_t ClassBytes(
     const std::uint32_t sizeClass
   ) noexcept
@@ -102,7 +106,9 @@ namespace
     std::uint32_t looseCount = 0;
   };
 
-  /// Added in our engine implementation: whether a thread's blocks go back when it ends.
+  /**
+   * Added in our engine implementation: whether a thread's blocks go back when it ends.
+   */
   enum class ThreadState : std::uint8_t
   {
     New,     // its first block, taken or freed, makes it Listed
@@ -126,9 +132,11 @@ namespace
   std::uintptr_t gBase = 0;
   std::size_t gReserveBytes = 0;
   std::once_flag gReserveOnce;
-  // The arena's locks are never destroyed: Lua states that other statics own (the preferences,
-  // CUserPrefs) are closed during static destruction, after this file's objects would be, and
-  // libc++ on macOS throws when a destroyed mutex is locked (std::terminate in a noexcept path).
+  /**
+   * The arena's locks are never destroyed: Lua states that other statics own (the preferences,
+   * CUserPrefs) are closed during static destruction, after this file's objects would be, and
+   * libc++ on macOS throws when a destroyed mutex is locked (std::terminate in a noexcept path).
+   */
   [[clang::no_destroy]] std::mutex gSpanLock;
   std::size_t gNextSpan = 0;
   std::size_t gCommittedBytes = 0;
@@ -137,7 +145,9 @@ namespace
   // Each free run owns at least one arena span; freeing needs no host-heap allocation.
   LargeRun gFreeRuns[kSpanCount]{};
   std::size_t gFreeRunCount = 0;
-  // A read-only summary of the free list; rebuilt only after its contents change.
+  /**
+   * A read-only summary of the free list; rebuilt only after its contents change.
+   */
   std::uint32_t gAdjacentSpans[kSpanCount]{};
   std::size_t gLargestAdjacentRun = 0;
   bool gFreeRunsChanged = true;
@@ -205,7 +215,9 @@ namespace
 
   constexpr std::size_t kHugePageCommitBytes = 2u * 1024u * 1024u;
 
-  /// lua_ArenaHugePages on Linux, unless SCFA_LUA_HUGEPAGES=0 (read at the first commit).
+  /**
+   * lua_ArenaHugePages on Linux, unless SCFA_LUA_HUGEPAGES=0 (read at the first commit).
+   */
   [[nodiscard]] bool HugePagesWanted() noexcept
   {
 #if SCFA_PLATFORM_LINUX // transparent huge pages are a Linux feature
@@ -219,7 +231,9 @@ namespace
 #endif
   }
 
-  /// A call of its own: with its branch in TakeSpans, that would lose its counts in the stored profile.
+  /**
+   * A call of its own: with its branch in TakeSpans, that would lose its counts in the stored profile.
+   */
   [[gnu::noinline]] void ReportGrowth() noexcept
   {
     lua::gArenaPressure.store(lua::ArenaPressureAt(gCommittedBytes, gReserveBytes), std::memory_order_relaxed);
@@ -263,7 +277,9 @@ namespace
     return endBytes <= gCommittedBytes;
   }
 
-  /// Takes `spans` new spans. Caller holds gSpanLock.
+  /**
+   * Takes `spans` new spans. Caller holds gSpanLock.
+   */
   [[nodiscard]] std::size_t TakeSpans(
     const std::size_t spans
   ) noexcept
@@ -276,7 +292,9 @@ namespace
     return first;
   }
 
-  // Preserve the old first-fit / swap-pop choice until it cannot satisfy a request.
+  /**
+   * Preserve the old first-fit / swap-pop choice until it cannot satisfy a request.
+   */
   [[nodiscard]] std::size_t TakeFreeRun(
     const std::size_t spans
   ) noexcept
@@ -417,7 +435,9 @@ namespace
   };
   thread_local ThreadExitGuard tExitGuard;
 
-  /// Constructs this thread's exit guard. A thread that only frees needs one too.
+  /**
+   * Constructs this thread's exit guard. A thread that only frees needs one too.
+   */
   [[gnu::cold, gnu::noinline]] void Register(
     ThreadLists& lists
   ) noexcept
@@ -426,8 +446,10 @@ namespace
     (void)&tExitGuard;
   }
 
-  // Do not reorder the list for an unsatisfiable request: Lua hashes pointer keys.
-  // The summary costs O(arena spans + free runs), once per changed free-list state.
+  /**
+   * Do not reorder the list for an unsatisfiable request: Lua hashes pointer keys.
+   * The summary costs O(arena spans + free runs), once per changed free-list state.
+   */
   void SummarizeAdjacentRuns() noexcept
   {
     if (!gFreeRunsChanged) {
