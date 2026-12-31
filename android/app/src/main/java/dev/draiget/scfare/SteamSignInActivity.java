@@ -69,6 +69,7 @@ public final class SteamSignInActivity extends Activity {
         private final SteamSignIn signIn;
         private SteamSignInActivity attached;
         private boolean finished;
+        private boolean cancelled;
         private boolean qrMode;
         private boolean qrWaiting;
         private boolean qrScanned;
@@ -117,6 +118,7 @@ public final class SteamSignInActivity extends Activity {
 
         void cancel() {
             synchronized (ACTIVE_LOCK) {
+                cancelled = true;
                 finished = true;
                 attached = null;
                 if (active == this) {
@@ -251,7 +253,9 @@ public final class SteamSignInActivity extends Activity {
 
         private void finishSession(boolean signedIn) {
             SteamSignInActivity page;
+            boolean wasCancelled;
             synchronized (ACTIVE_LOCK) {
+                wasCancelled = cancelled;
                 finished = true;
                 page = attached;
                 attached = null;
@@ -260,7 +264,7 @@ public final class SteamSignInActivity extends Activity {
                 }
             }
             KeepRunning.need(appContext, KeepRunning.Need.NOTHING);
-            if (signedIn) {
+            if (signedIn && !wasCancelled) {
                 String account = steam.accountName();
                 SteamDownload.setPending(steam, account);
                 if (KeepRunning.inBackground()) {

@@ -927,7 +927,7 @@ public class SetupActivity extends Activity {
                 }
             }
             GameFiles.Result result = fromFaf(null, broken, progress);
-            if (result.status == GameFiles.Result.Status.OK) {
+            if (verifyExisting && result.status == GameFiles.Result.Status.OK) {
                 GameFiles.verified(this, GameFiles.Kind.FAF);
             }
             return result;
