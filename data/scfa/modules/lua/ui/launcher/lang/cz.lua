@@ -1717,6 +1717,15 @@ Strings = {
     ['Ready (%s, %s). Scan the QR code with your phone.'] = 'Připraveno (%s, %s). Naskenujte QR kód telefonem.',
     ['Scan the QR code with your phone camera to download the Android APK directly from this computer over Wi-Fi. Once downloaded, install it and press Transfer game files.'] = 'Naskenujte QR kód fotoaparátem telefonu a stáhněte si APK pro Android přímo z tohoto počítače přes Wi-Fi. Po stažení ho nainstalujte a stiskněte Přenést soubory hry.',
 
+    -- Presets of the lobby (presetwindow.lua, presetlist.lua)
+    ['Last game'] = 'Poslední hra',
+    ['Rename'] = 'Přejmenovat',
+    ['Rename the preset'] = 'Přejmenovat předvolbu',
+    ['Delete the preset "%s"?'] = 'Smazat předvolbu „%s“?',
+    ['Type a name for the preset.'] = 'Zadejte název předvolby.',
+    ['%s (not installed)'] = '%s (není nainstalováno)',
+    ['Setting'] = 'Nastavení',
+
     -- Unit restrictions (room/restrict.lua, restrictglass.lua)
     ['Factories and engineers'] = 'Továrny a inženýři',
     ['Defences and weapons'] = 'Obrana a zbraně',

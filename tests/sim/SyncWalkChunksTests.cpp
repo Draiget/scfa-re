@@ -8,6 +8,7 @@
 
 #if SCFA_ARCH_64BIT
 
+#include <algorithm>
 #include <cstddef>
 #include <memory>
 #include <new>
@@ -17,6 +18,7 @@
 #include <gtest/gtest.h>
 
 #include "moho/animation/CAniActor.h"
+#include "moho/entity/Prop.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimDriver.h"
@@ -301,6 +303,59 @@ TEST_F(
   moho::SetSyncEntityDeltaForPacket(false);
 }
 
+/**
+ * sim_SkipUnreadSync: nobody reads the records, and the dirty list ends as after the ordinary walk.
+ */
+TEST_F(
+  SyncWalkChunks,
+  WithoutRecordsTheSameEntitiesLeaveTheList
+)
+{
+  std::vector<std::unique_ptr<moho::Prop>> props;
+  for (int i = 0; i < 40; ++i) {
+    props.push_back(std::make_unique<moho::Prop>(static_cast<moho::Sim*>(nullptr)));
+    props.back()->SimulationRef = mSim;
+    props.back()->id_ = static_cast<moho::EntId>(5000 + i);
+  }
+  const auto arrangeAll = [&] {
+    Arrange();
+    for (std::size_t i = 0; i < props.size(); ++i) {
+      moho::Prop& prop = *props[i];
+      prop.mInterfaceCreated = 0u;
+      prop.mOnDestroyDispatched = i % 5u == 0u ? 1u : 0u;
+      prop.mVarDat.mLastTransform = prop.mVarDat.mCurTransform;
+      if (i % 3u == 0u) {
+        prop.mVarDat.mCurTransform.pos_.y += 1.0f; // still falling
+      } else if (i % 3u == 1u) {
+        prop.mVarDat.mCurTransform.orient_.x += 1.0f; // still turning
+      }
+      prop.LinkDirty(*mSim);
+    }
+  };
+
+  arrangeAll();
+  const std::vector<moho::Entity*> before = List();
+  moho::SSyncData packet;
+  for (moho::Entity* const entity : before) {
+    entity->Sync(&packet);
+  }
+  const std::vector<moho::Entity*> expected = List();
+  ASSERT_LT(expected.size(), before.size()) << "some leave";
+  ASSERT_NE(std::ranges::find(expected, props[0].get()), expected.end()) << "a moving prop stays";
+  ASSERT_EQ(std::ranges::find(expected, props[2].get()), expected.end()) << "a prop at rest leaves";
+
+  arrangeAll();
+  ASSERT_EQ(List(), before);
+  EXPECT_EQ(moho::SettleDirtyEntities(*mSim), static_cast<std::int32_t>(before.size()));
+  EXPECT_EQ(List(), expected);
+  EXPECT_EQ(Array(), expected);
+
+  for (const std::unique_ptr<moho::Prop>& prop : props) {
+    prop->UnlinkDirty();
+    prop->SimulationRef = nullptr;
+  }
+}
+
 TEST_F(
   SyncWalkChunks,
   AHiddenUnitTheClientDoesNotHaveIsDoneByTheWorkers
@@ -378,6 +433,28 @@ TEST_F(
     unit->CommandQueue = nullptr;
     unit->ArmyRef = nullptr;
   }
+}
+
+/**
+ * Records are left out only when the program said that nobody reads them, and not while a check compares them.
+ */
+TEST(
+  SyncRecords,
+  AreWrittenUnlessNobodyReadsThem
+)
+{
+  EXPECT_TRUE(moho::SYNC_WritesRecords()) << "the game and the server never say anything";
+  moho::SYNC_SetRecordsRead(false);
+  EXPECT_FALSE(moho::SYNC_WritesRecords());
+  for (bool* const kept : {&moho::sim_SyncWalkCheck, &moho::sim_SyncUnitDeltaCheck}) {
+    *kept = true;
+    EXPECT_TRUE(moho::SYNC_WritesRecords());
+    *kept = false;
+  }
+  moho::sim_SkipUnreadSync = false;
+  EXPECT_TRUE(moho::SYNC_WritesRecords());
+  moho::sim_SkipUnreadSync = true;
+  moho::SYNC_SetRecordsRead(true);
 }
 
 #endif

@@ -145,18 +145,6 @@ namespace
     }
   }
   /**
-   * Out-of-line specialization of `std::map<std::string, std::vector<std::string>>::operator[]`. Calls
-   * `_Tree::lower_bound` on the key.
-   */
-  fa::vector<fa::string>& SubscriptStringToStringVectorMap(
-    fa::map<fa::string, fa::vector<fa::string>>& map,
-    const fa::string& key
-  )
-  {
-    return map[key];
-  }
-
-  /**
    * Ordering for the adapter-mode dedup tree: width, then height, then refresh
    * rate.
    */
@@ -1854,14 +1842,13 @@ fa::string moho::USER_GetScreenshotDir()
 }
 
 /**
- * ESpecialFileType, std::string &, std::string &, std::map<std::string,std::vector<std::string>> & Resolves the
- * special-file directory/extension pair, ensures the root folder exists.
+ * Resolves the special-file directory/extension pair, ensures the root folder exists and lists its files by profile.
  */
 void moho::USER_GetSpecialFiles(
   const ESpecialFileType specialFileType,
   std::string& outDirectory,
   std::string& outExtension,
-  fa::map<fa::string, fa::vector<fa::string>>& outFilesByProfile
+  fa::map<fa::string, fa::vector<SSpecialFile>>& outFilesByProfile
 )
 {
   switch (specialFileType) {
@@ -1888,8 +1875,20 @@ void moho::USER_GetSpecialFiles(
   }
 
   TryMakeFolder(outDirectory); // without it there are no files in it, which is no error
+  USER_ListSpecialFiles(outDirectory, outExtension, outFilesByProfile);
+}
 
-  const std::wstring profilePattern = scfa::STR_Utf8ToWide((outDirectory + "*").c_str());
+/**
+ * Changed in our engine implementation: with each file's time and size, which the listing has already read, and apart
+ * from the choice of the folder.
+ */
+void moho::USER_ListSpecialFiles(
+  const std::string& directory,
+  const std::string& extension,
+  fa::map<fa::string, fa::vector<SSpecialFile>>& outFilesByProfile
+)
+{
+  const std::wstring profilePattern = scfa::STR_Utf8ToWide((directory + "*").c_str());
   WIN32_FIND_DATAW profileFindData{};
   const HANDLE profileFindHandle = ::FindFirstFileW(profilePattern.c_str(), &profileFindData);
   if (profileFindHandle == INVALID_HANDLE_VALUE) {
@@ -1902,7 +1901,7 @@ void moho::USER_GetSpecialFiles(
     }
 
     const std::string profileName = scfa::STR_WideToUtf8(profileFindData.cFileName).to_std();
-    const std::string filePattern = outDirectory + profileName + "\\*." + outExtension;
+    const std::string filePattern = directory + profileName + "\\*." + extension;
     const std::wstring wideFilePattern = scfa::STR_Utf8ToWide(filePattern.c_str());
 
     WIN32_FIND_DATAW fileFindData{};
@@ -1911,9 +1910,15 @@ void moho::USER_GetSpecialFiles(
       continue;
     }
 
+    fa::vector<SSpecialFile>& files = outFilesByProfile[profileName.c_str()];
     do {
-      const std::string fileName = scfa::STR_WideToUtf8(fileFindData.cFileName).to_std();
-      SubscriptStringToStringVectorMap(outFilesByProfile, profileName.c_str()).push_back(fileName.c_str());
+      SSpecialFile file;
+      file.name = scfa::STR_WideToUtf8(fileFindData.cFileName);
+      file.written =
+        (std::uint64_t{fileFindData.ftLastWriteTime.dwHighDateTime} << 32) | fileFindData.ftLastWriteTime.dwLowDateTime;
+      file.size = fileFindData.nFileSizeLow;
+      file.attributes = fileFindData.dwFileAttributes;
+      files.push_back(file);
     } while (::FindNextFileW(fileFindHandle, &fileFindData) != FALSE);
 
     if (::GetLastError() != ERROR_NO_MORE_FILES) {

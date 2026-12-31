@@ -329,6 +329,14 @@ set_tests_properties(kept_edits PROPERTIES LABELS "Launch")
 add_test(NAME tool_updates COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_LIST_DIR}/tool-updates.cmake")
 set_tests_properties(tool_updates PROPERTIES LABELS "Launch")
 
+# raise-tools.sh and tool-updates-report.sh with the real git against a bare remote of its own and only gh imitated:
+# the two refusals of GitHub, an unknown failure, a master that moved on, rows that stand already, and gh refusing
+# the pull request. The launch_ name is chosen by .github/workflows/check-files.yml (-R "^launch_"), so it runs in
+# each pull request; without bash it fails, on every system alike.
+add_test(NAME launch_raise_tools COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/raise-tools-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/raise-tools.cmake")
+set_tests_properties(launch_raise_tools PROPERTIES LABELS "Launch")
+
 # What a failed job on GitHub keeps, with the real ctest on three small tests. It writes some kB, into its own folder.
 add_test(NAME red_job COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/red-job-test"
   -P "${CMAKE_CURRENT_LIST_DIR}/red-job.cmake")

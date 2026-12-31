@@ -72,6 +72,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimDebugCommandRegistrations.h"
 #include "moho/sim/SimDriver.h"
+#include "moho/sim/SyncWalkChunks.h"
 #include "moho/sim/SimBeatTimes.h"
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/WldSessionInfo.h"
@@ -554,17 +555,27 @@ namespace scfa::headless
     SReplayResult result{};
     const Clock::time_point loadStart = Clock::now();
     const char* const label = options.label.c_str();
-#if SCFA_ARCH_64BIT
-    // sim_SyncUnitDelta: these read every unit's whole record from the packets.
-    if (
-      options.changeSetCheck || options.loopback || !options.viewPacketsPath.empty() ||
+    // These read every unit's whole record from the packets.
+    const bool readsWholeRecords = options.changeSetCheck || options.loopback || !options.viewPacketsPath.empty() ||
       !options.viewFramesPath.empty() || !options.viewBenchPath.empty() || !options.stateDigestPath.empty() ||
       !options.botObsPath.empty() || !options.predictTracePath.empty() || !options.boneStatsPath.empty() ||
-      !options.laneSizesPath.empty() || !options.wireStatsPath.empty()
-    ) {
-      moho::BlockSyncUnitDelta();
+      !options.laneSizesPath.empty() || !options.wireStatsPath.empty();
+#if SCFA_ARCH_64BIT
+    if (readsWholeRecords) {
+      moho::BlockSyncUnitDelta(); // sim_SyncUnitDelta
     }
 #endif
+    // sim_SkipUnreadSync: these read some of the records, or save or publish what the sync writes on the entities.
+    // Beat times are kept to compare with a player's game, so a run that measures them does that work too.
+    moho::SYNC_SetRecordsRead(
+      readsWholeRecords || options.keepClientData || options.oracleCheck || options.seats || options.targetAudit ||
+      options.focusSwitchBeat >= 0 || options.keyframeEvery > 0 || options.rejoinSource >= 0 ||
+      options.loader != nullptr || options.loadTraceOut != nullptr || !options.loadTracePath.empty() ||
+      !options.tickTimesPath.empty() || !options.resumeFrom.empty() || !options.live.matchPath.empty() ||
+      !options.rejoinPeers.empty() || !options.seatsListen.empty() || !options.effectDumpPath.empty() ||
+      !options.poseDumpPath.empty() || !options.commandDumpPath.empty() || !options.luaBadCallsPath.empty() ||
+      !options.effectOpsPath.empty() || !options.effectRecordPath.empty() || options.viewTables || options.commandCheck
+    );
 
     // `--resume-from`: the keyframe's header says how far into the stream the session starts.
     std::shared_ptr<std::FILE> keyframeFile;

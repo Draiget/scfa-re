@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "82b7a404f2d8add3f77eab4f9a57a7b192ad092c",
+  "commit": "3b47579898732cea1de3fc7625e7e162c7c0b4f4",
   "areas": [
     {
       "name": "Speed",
@@ -847,6 +847,20 @@
           "text": "Load skirmish, beside Skirmish in the menu, opens your saved skirmishes without making a room first.",
           "commits": [
             "fa7c8e3aa"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The scoreboard of the Remastered look shows your FPS again; click it to open the performance panel.",
+          "commits": [
+            "155629637"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Load, replay, restriction, preset and profile windows opened from the new menus now match their look.",
+          "commits": [
+            "0bb337474"
           ]
         }
       ]
@@ -1953,6 +1967,8 @@
     "1d4d2e1e8",
     "5971ef6fd",
     "ae777b161",
-    "cab694df4"
+    "cab694df4",
+    "24f0deaba",
+    "4decd2d7b"
   ]
 }

@@ -1720,6 +1720,15 @@ Strings = {
     ['Ready (%s, %s). Scan the QR code with your phone.'] = 'Gotowe (%s, %s). Zeskanuj kod QR telefonem.',
     ['Scan the QR code with your phone camera to download the Android APK directly from this computer over Wi-Fi. Once downloaded, install it and press Transfer game files.'] = 'Zeskanuj kod QR aparatem telefonu, aby pobrać APK na Androida bezpośrednio z tego komputera przez Wi-Fi. Po pobraniu zainstaluj go i naciśnij „Prześlij pliki gry”.',
 
+    -- Presets of the lobby (presetwindow.lua, presetlist.lua)
+    ['Last game'] = 'Ostatnia gra',
+    ['Rename'] = 'Zmień nazwę',
+    ['Rename the preset'] = 'Zmień nazwę szablonu',
+    ['Delete the preset "%s"?'] = 'Usunąć szablon „%s”?',
+    ['Type a name for the preset.'] = 'Wpisz nazwę szablonu.',
+    ['%s (not installed)'] = '%s (nie zainstalowano)',
+    ['Setting'] = 'Ustawienie',
+
     -- Unit restrictions (room/restrict.lua, restrictglass.lua)
     ['Factories and engineers'] = 'Fabryki i inżynierowie',
     ['Defences and weapons'] = 'Obrona i uzbrojenie',
