@@ -200,13 +200,14 @@ namespace scfa::online::link
 
   /**
    * A send to a closed connection fails instead of raising SIGPIPE, which would end the program (as
-   * src/platform/posix/NetPosix.cpp does it): a send flag on Linux, a socket option on macOS (NoSigPipe).
+   * src/platform/posix/NetPosix.cpp does it). macOS sets NoSigPipe on the socket too, but refuses it once the other
+   * side has closed.
    */
   constexpr int kSendFlags =
-#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has the flag too, but sets SO_NOSIGPIPE on the socket
-    MSG_NOSIGNAL;
-#else
+#if SCFA_PLATFORM_WINDOWS
     0;
+#else
+    MSG_NOSIGNAL;
 #endif
 
   /**

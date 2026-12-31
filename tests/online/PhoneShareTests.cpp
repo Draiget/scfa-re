@@ -2127,6 +2127,25 @@ TEST_F(
   EXPECT_TRUE(share.State().finished);
 }
 
+#if SCFA_PLATFORM_POSIX // SIGPIPE, which Windows does not have
+/**
+ * macOS refuses SO_NOSIGPIPE for a socket whose other side has closed already: a send there must fail all the same, and
+ * not end the program.
+ */
+TEST(
+  LinkSocket,
+  ASendToAConnectionThatClosedFirstFails
+)
+{
+  int ends[2] = {-1, -1};
+  ASSERT_EQ(::socketpair(AF_UNIX, SOCK_STREAM, 0, ends), 0);
+  net::CloseSocket(ends[1]);
+  net::NoSigPipe(ends[0]);
+  EXPECT_FALSE(net::SendAll(ends[0], "a", 1));
+  net::CloseSocket(ends[0]);
+}
+#endif
+
 TEST_F(
   Share,
   AShareThatEndedByItselfClosesItsPort
