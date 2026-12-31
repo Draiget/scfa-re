@@ -3,6 +3,7 @@
 // Added in our engine implementation (issue #480): TouchInput's gestures (src/platform/touch/TouchInput.h), as what
 // reaches the game. Each test has a fixture of its own.
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>

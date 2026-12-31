@@ -517,9 +517,18 @@ add_test(NAME image_codec COMMAND scfa_image_codec_tests)
 set_tests_properties(image_codec PROPERTIES LABELS "Existing")
 
 # Added in our engine implementation: the sharp pictures of maps for the lobby and the launcher
-# (src/moho/render/mappicture).
-add_executable(scfa_map_picture_tests EXCLUDE_FROM_ALL ui/MapPictureTests.cpp)
-target_link_libraries(scfa_map_picture_tests PRIVATE scfa_engine gtest_main)
+# (src/moho/render/mappicture), without the rest of the engine, so that a pull request can build it.
+add_executable(scfa_map_picture_tests EXCLUDE_FROM_ALL ui/MapPictureTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/mappicture/MapPainter.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/mappicture/MapPictureFile.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/mappicture/MapPictureSharpen.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/mappicture/MapPictureWork.cpp
+  ${CMAKE_SOURCE_DIR}/src/scfa/gal/backends/common/BlockCompression.cpp)
+target_include_directories(scfa_map_picture_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_map_picture_tests PRIVATE cxx_std_23)
+target_compile_definitions(scfa_map_picture_tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+target_compile_options(scfa_map_picture_tests PRIVATE /EHsc)
+target_link_libraries(scfa_map_picture_tests PRIVATE gtest_main)
 set_target_properties(scfa_map_picture_tests PROPERTIES FOLDER "Tests/UI")
 add_test(NAME map_picture COMMAND scfa_map_picture_tests)
 set_tests_properties(map_picture PROPERTIES LABELS "UI")
@@ -824,14 +833,6 @@ set_target_properties(scfa_builder_arm_job_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME builder_arm_job COMMAND scfa_builder_arm_job_tests)
 set_tests_properties(builder_arm_job PROPERTIES LABELS "Sim")
 
-# Added in our engine implementation: what an actor keeps of a walk over its manipulators goes with everything that wakes
-# it (sim_PoseQueueKept).
-add_executable(scfa_pose_queue_kept_tests EXCLUDE_FROM_ALL sim/PoseQueueKeptTests.cpp)
-target_link_libraries(scfa_pose_queue_kept_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_pose_queue_kept_tests PROPERTIES FOLDER "Tests/Sim")
-add_test(NAME pose_queue_kept COMMAND scfa_pose_queue_kept_tests)
-set_tests_properties(pose_queue_kept PROPERTIES LABELS "Sim")
-
 # Added in our engine implementation: client-side transport cargo drop
 # pre-orders.
 add_executable(scfa_transport_preorder_tests EXCLUDE_FROM_ALL sim/TransportPreOrdersTests.cpp)
@@ -1026,40 +1027,52 @@ set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# The sync walk in chunks (sim_SyncWalkChunks) and the array beside the dirty list (sim_DirtyEntityOrder).
-add_executable(scfa_sync_walk_chunks_tests EXCLUDE_FROM_ALL sim/SyncWalkChunksTests.cpp)
-target_link_libraries(scfa_sync_walk_chunks_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_sync_walk_chunks_tests PROPERTIES FOLDER "Tests/Sim")
-add_test(NAME sync_walk_chunks COMMAND scfa_sync_walk_chunks_tests)
-set_tests_properties(sync_walk_chunks PROPERTIES TIMEOUT 30 LABELS "Sim")
+# What only the 64-bit engine has: every case of these files stands inside `#if SCFA_ARCH_64BIT`, and a program without a
+# case fails (cmake/ScfaTests.cmake). Guard: PartRules in tests/launch/PartRules.cpp.
+if(SCFA_ARCH_64BIT)
+  # Added in our engine implementation: what an actor keeps of a walk over its manipulators goes with everything that wakes
+  # it (sim_PoseQueueKept).
+  add_executable(scfa_pose_queue_kept_tests EXCLUDE_FROM_ALL sim/PoseQueueKeptTests.cpp)
+  target_link_libraries(scfa_pose_queue_kept_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_pose_queue_kept_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME pose_queue_kept COMMAND scfa_pose_queue_kept_tests)
+  set_tests_properties(pose_queue_kept PROPERTIES LABELS "Sim")
 
-# The client's copy of the steering rule against the simulation's own (remote/client/PredictSteering.h).
-add_executable(scfa_predict_steering_tests EXCLUDE_FROM_ALL sim/PredictSteeringTests.cpp)
-target_link_libraries(scfa_predict_steering_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_predict_steering_tests PROPERTIES FOLDER "Tests/Sim")
-add_test(NAME predict_steering COMMAND scfa_predict_steering_tests)
-set_tests_properties(predict_steering PROPERTIES TIMEOUT 60 LABELS "Sim")
+  # The sync walk in chunks (sim_SyncWalkChunks) and the array beside the dirty list (sim_DirtyEntityOrder).
+  add_executable(scfa_sync_walk_chunks_tests EXCLUDE_FROM_ALL sim/SyncWalkChunksTests.cpp)
+  target_link_libraries(scfa_sync_walk_chunks_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_sync_walk_chunks_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME sync_walk_chunks COMMAND scfa_sync_walk_chunks_tests)
+  set_tests_properties(sync_walk_chunks PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# A ground unit's tick computed from its inputs against the ordinary tick.
-add_executable(scfa_unit_tick_split_tests EXCLUDE_FROM_ALL sim/UnitTickSplitTests.cpp)
-target_link_libraries(scfa_unit_tick_split_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_unit_tick_split_tests PROPERTIES FOLDER "Tests/Sim")
-add_test(NAME unit_tick_split COMMAND scfa_unit_tick_split_tests)
-set_tests_properties(unit_tick_split PROPERTIES TIMEOUT 30 LABELS "Sim")
+  # The client's copy of the steering rule against the simulation's own (remote/client/PredictSteering.h).
+  add_executable(scfa_predict_steering_tests EXCLUDE_FROM_ALL sim/PredictSteeringTests.cpp)
+  target_link_libraries(scfa_predict_steering_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_predict_steering_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME predict_steering COMMAND scfa_predict_steering_tests)
+  set_tests_properties(predict_steering PROPERTIES TIMEOUT 60 LABELS "Sim")
 
-# Ground ticks computed on the workers before the units' turns (sim_UnitTicksAhead), and what drops them.
-add_executable(scfa_unit_ticks_ahead_tests EXCLUDE_FROM_ALL sim/UnitTicksAheadTests.cpp)
-target_link_libraries(scfa_unit_ticks_ahead_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_unit_ticks_ahead_tests PROPERTIES FOLDER "Tests/Sim")
-add_test(NAME unit_ticks_ahead COMMAND scfa_unit_ticks_ahead_tests)
-set_tests_properties(unit_ticks_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+  # A ground unit's tick computed from its inputs against the ordinary tick.
+  add_executable(scfa_unit_tick_split_tests EXCLUDE_FROM_ALL sim/UnitTickSplitTests.cpp)
+  target_link_libraries(scfa_unit_tick_split_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_unit_tick_split_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME unit_tick_split COMMAND scfa_unit_tick_split_tests)
+  set_tests_properties(unit_tick_split PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# An army's recon tick with its units compared beforehand (sim_ReconTickAhead), and what drops that.
-add_executable(scfa_recon_tick_ahead_tests EXCLUDE_FROM_ALL sim/ReconTickAheadTests.cpp)
-target_link_libraries(scfa_recon_tick_ahead_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_recon_tick_ahead_tests PROPERTIES FOLDER "Tests/Sim")
-add_test(NAME recon_tick_ahead COMMAND scfa_recon_tick_ahead_tests)
-set_tests_properties(recon_tick_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+  # Ground ticks computed on the workers before the units' turns (sim_UnitTicksAhead), and what drops them.
+  add_executable(scfa_unit_ticks_ahead_tests EXCLUDE_FROM_ALL sim/UnitTicksAheadTests.cpp)
+  target_link_libraries(scfa_unit_ticks_ahead_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_unit_ticks_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME unit_ticks_ahead COMMAND scfa_unit_ticks_ahead_tests)
+  set_tests_properties(unit_ticks_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+
+  # An army's recon tick with its units compared beforehand (sim_ReconTickAhead), and what drops that.
+  add_executable(scfa_recon_tick_ahead_tests EXCLUDE_FROM_ALL sim/ReconTickAheadTests.cpp)
+  target_link_libraries(scfa_recon_tick_ahead_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_recon_tick_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME recon_tick_ahead COMMAND scfa_recon_tick_ahead_tests)
+  set_tests_properties(recon_tick_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+endif()
 
 # A scenario whose map didn't load is loaded again on the next request; what a session's end leaves behind: nothing.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp

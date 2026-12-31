@@ -9,6 +9,7 @@
 
 #if SCFA_ARCH_64BIT
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cmath>
