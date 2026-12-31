@@ -1607,7 +1607,8 @@ namespace
 
   /**
    * The lobby's host on a game server: each map its lobby changes to goes to the server, which says at once whether it
-   * can play it. Nothing else the lobby broadcasts does.
+   * can play it. Before it goes a note that the setup changed, as with each broadcast that changes what the game starts
+   * with. The game's title and a player's Ready send nothing.
    */
   void TestLobbyHostTellsTheServerItsMap()
   {
@@ -1631,19 +1632,28 @@ namespace
       message.SetObject("Options", options);
       lobby->BroadcastScriptData(message);
     };
+    broadcast("GameOptions", "Title", "a game");
+    broadcast("PlayerOptions", "Ready", "yes");
     broadcast("GameOptions", "Victory", "domination");
     broadcast("PlayerOptions", "ScenarioFile", "/maps/no/no_scenario.lua");
     broadcast("GameOptions", "ScenarioFile", "/maps/duel/duel_scenario.lua");
     EXPECT_TRUE(server.Pump([&] {
-      return !server.messages.empty();
+      return server.messages.size() >= 4u;
     }));
-    ASSERT_EQ(server.messages.size(), 1u);
-    const std::vector<std::uint8_t>& frame = server.messages.front();
-    ASSERT_GT(frame.size(), 2u);
-    EXPECT_EQ(frame[0], std::to_underlying(net::ESeatMessage::Lobby));
-    EXPECT_EQ(frame[1], 0u); // to the server itself
+    ASSERT_EQ(server.messages.size(), 4u);
+    for (const std::vector<std::uint8_t>& frame : server.messages) {
+      ASSERT_GT(frame.size(), 2u);
+      EXPECT_EQ(frame[0], std::to_underlying(net::ESeatMessage::Lobby));
+      EXPECT_EQ(frame[1], 0u); // to the server itself
+    }
+    const auto text = [&](const std::size_t at) {
+      return std::span<const std::uint8_t>(server.messages[at]).subspan(2);
+    };
+    for (const std::size_t at : {0u, 1u, 2u}) {
+      EXPECT_TRUE(net::IsSetupChange(text(at))) << at;
+    }
     std::string picked;
-    ASSERT_TRUE(net::IsMapPick(std::span<const std::uint8_t>(frame).subspan(2), picked));
+    ASSERT_TRUE(net::IsMapPick(text(3), picked));
     EXPECT_EQ(picked, "/maps/duel/duel_scenario.lua");
 
     delete lobby;
