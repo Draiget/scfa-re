@@ -24,6 +24,7 @@
 #include "scfa/core/utils/Global.h"
 #include "platform/CommandLineQuote.h"
 #include "platform/posix/Backtrace.h"
+#include "platform/posix/FatalSignals.h"
 #include "platform/posix/SystemPosix.h"
 
 #include <algorithm>
@@ -332,8 +333,7 @@ namespace
     }
   }
 
-  constexpr std::array kFatalSignals{SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT};
-  using SignalHandler = void (*)(int, siginfo_t*, void*);
+  using platform::posix::kFatalSignals;
 
   /**
    * What took each of them before the engine: on Android the system's own handler, which writes its record of the
@@ -348,24 +348,19 @@ namespace
    * SA_NODEFER: a fault in the handler itself comes to the handler too. The kernel would end the process at once for
    * one that is blocked.
    */
-  void TakeFatalSignals(
-    const SignalHandler handler,
+  [[nodiscard]] int TakeFatalSignals(
+    const platform::posix::SignalHandler handler,
     const int flags
   )
   {
-    struct sigaction action{};
-    action.sa_sigaction = handler;
-    action.sa_flags = SA_SIGINFO | SA_NODEFER | flags;
-    sigemptyset(&action.sa_mask);
+    std::array<struct sigaction, kFatalSignals.size()> earlier = gEarlierActions; // one that is refused keeps its own
+    const int refused = platform::posix::TakeSignals(handler, SA_NODEFER | flags, kFatalSignals, earlier);
     for (std::size_t index = 0; index < kFatalSignals.size(); ++index) {
-      struct sigaction earlier{};
-      if (
-        ::sigaction(kFatalSignals[index], &action, &earlier) == 0 && earlier.sa_sigaction != &OnFatalSignal &&
-        earlier.sa_sigaction != &OnEarlyFatalSignal
-      ) {
-        gEarlierActions[index] = earlier;
+      if (earlier[index].sa_sigaction != &OnFatalSignal && earlier[index].sa_sigaction != &OnEarlyFatalSignal) {
+        gEarlierActions[index] = earlier[index];
       }
     }
+    return refused;
   }
 
   /**
@@ -379,7 +374,9 @@ namespace
   )
   {
     const auto found = std::find(kFatalSignals.begin(), kFatalSignals.end(), signalNumber);
-    (void)::sigaction(signalNumber, &gEarlierActions[static_cast<std::size_t>(found - kFatalSignals.begin())], nullptr);
+    platform::posix::GiveSignalBack(
+      signalNumber, gEarlierActions[static_cast<std::size_t>(found - kFatalSignals.begin())]
+    );
     if (info->si_code <= 0) {
       sigset_t only{};
       sigemptyset(&only);
@@ -456,7 +453,7 @@ namespace
 #pragma clang diagnostic ignored "-Wprio-ctor-dtor"
   __attribute__((constructor(100))) void InstallEarlyFatalSignalTrace()
   {
-    TakeFatalSignals(&OnEarlyFatalSignal, SA_RESETHAND);
+    (void)TakeFatalSignals(&OnEarlyFatalSignal, SA_RESETHAND); // no log yet, and the game starts without it
   }
 #pragma clang diagnostic pop
 
@@ -484,9 +481,6 @@ namespace scfa::diag
     alternate.ss_size = sAlternateStack.size();
     (void)::sigaltstack(&alternate, nullptr);
 
-    // glibc loads its unwinder at the first call, which takes memory: here, not in a crash that broke the heap.
-    void* frame = nullptr;
-    (void)platform::posix::Backtrace(&frame, 1);
     // All made here, so a crash only reads them.
     (void)CommandLine();
     (void)DiagLogPath();
@@ -494,7 +488,9 @@ namespace scfa::diag
     PrepareReportStream();
     ::tzset(); // reads the time zone's file, which takes memory; localtime_r may leave that to its first call
 
-    TakeFatalSignals(&OnFatalSignal, SA_ONSTACK);
+    if (const int refused = TakeFatalSignals(&OnFatalSignal, SA_ONSTACK); refused != 0) {
+      DiagLine("the system refused a handler for signal %d", refused);
+    }
     std::set_terminate(&OnTerminate);
     DiagLine("diagnostic hooks installed (POSIX: fatal signals, std::terminate)");
   }

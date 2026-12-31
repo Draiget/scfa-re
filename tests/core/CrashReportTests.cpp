@@ -752,6 +752,28 @@ TEST_F(
   EXPECT_NE(Report().find("reason: SIGSEGV"), std::string::npos) << Report();
 }
 
+// Issue #1436: free() finds the damage while it holds the heap's lock, which it takes once a second thread has been
+// there. A handler that takes memory waits for itself then. The sanitizers find the second free before the heap does.
+#if !__has_feature(address_sanitizer) && !__has_feature(thread_sanitizer)
+TEST_F(
+  CrashReportDeathTest,
+  ABrokenHeapEndsTheProgramBeforeItsHooks
+)
+{
+  EXPECT_EXIT(
+    {
+      std::thread([] {}).join();
+      (void)::alarm(20); // stands still: ended by another signal, not by the time limit of the tests
+      void* volatile block = std::malloc(4096); // no small one, which each thread keeps for itself without the lock
+      std::free(block);
+      std::free(block);
+    },
+    ::testing::KilledBySignal(SIGABRT),
+    "before the diagnostic hooks; stack:\n(.|\n)*0x"
+  );
+}
+#endif
+
 TEST_F(
   CrashReportDeathTest,
   AnotherThreadsCrashDoesNotCutTheReport
