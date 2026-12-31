@@ -39,6 +39,8 @@ namespace moho
         std::uint64_t mReordered = 0; // those of them that ran in another order than the serial one
         std::uint64_t mPieces = 0;
         std::uint64_t mPlaces[3] = {}; // the reordered ones by EPlace
+        std::uint64_t mMoved = 0;      // its jobs of a stream that ran in another's place (NoteJob)
+        bool mMovedNow = false;        // the group's present job is one of them
         std::uint64_t mCancelled = 0;  // pieces of reordered dispatches that did nothing (NoteCancelled)
         std::size_t mLeft = 0;       // of the present dispatch, when it is reordered: its pieces but the cancelled ones
         EPlace mPlace = EPlace::Run; // of the present dispatch
@@ -114,12 +116,29 @@ namespace moho
       return order;
     }
 
+    void NoteJob(
+      const void* const phase,
+      const bool moved
+    )
+    {
+      const std::lock_guard<std::mutex> lock(sLock);
+      auto entry = std::ranges::find(sPhases, phase, &SPhase::mFunction);
+      if (entry == sPhases.end()) {
+        entry = sPhases.insert(sPhases.end(), SPhase{phase});
+      }
+      entry->mMoved += moved ? 1u : 0u;
+      entry->mMovedNow = moved;
+    }
+
     void NoteCancelled(
       const void* const phase
     )
     {
       const std::lock_guard<std::mutex> lock(sLock);
       const auto entry = std::ranges::find(sPhases, phase, &SPhase::mFunction);
+      if (entry != sPhases.end() && std::exchange(entry->mMovedNow, false)) {
+        --entry->mMoved;
+      }
       if (entry == sPhases.end() || entry->mLeft == 0u) {
         return; // the switch is off, or the piece runs by itself
       }
@@ -135,9 +154,11 @@ namespace moho
     )
     {
       const std::lock_guard<std::mutex> lock(sLock);
-      const auto entry = std::ranges::find(sPhases, phase, &SPhase::mFunction);
-      if (entry != sPhases.end()) {
-        entry->mLeft = 0;
+      for (SPhase& known : sPhases) {
+        known.mMovedNow = false;
+        if (known.mFunction == phase) {
+          known.mLeft = 0;
+        }
       }
     }
 
@@ -151,7 +172,7 @@ namespace moho
         char name[1024]{};
         scfa::diag::DiagDescribeAddress(phase.mFunction, name, sizeof(name));
         text += std::format(
-          "\n{}: several={} reordered={} (in a run {}, early {}, late {}) single={} pieces={}{}{}",
+          "\n{}: several={} reordered={} (in a run {}, early {}, late {}) single={} pieces={}{}{}{}",
           static_cast<const char*>(name),
           phase.mSeveral,
           phase.mReordered,
@@ -160,8 +181,9 @@ namespace moho
           phase.mPlaces[2],
           phase.mSingle,
           phase.mPieces,
+          phase.mMoved > 0u ? std::format(" moved={}", phase.mMoved) : "",
           phase.mCancelled > 0u ? std::format(" cancelled={}", phase.mCancelled) : "",
-          phase.mReordered == 0u ? " NOT COVERED" : ""
+          phase.mReordered == 0u && phase.mMoved == 0u ? " NOT COVERED" : ""
         );
       }
       return text;
