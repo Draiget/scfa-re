@@ -56,14 +56,19 @@ public final class SteamSignInActivity extends Activity {
     private static final int QR_DP = 132;
 
     private static final Object ACTIVE_LOCK = new Object();
-    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static volatile Handler mainHandler;
     private static ActiveSignIn active;
 
     private static void onMain(Runnable action) {
         if (Looper.myLooper() == Looper.getMainLooper()) {
             action.run();
         } else {
-            MAIN.post(action);
+            Handler handler = mainHandler;
+            if (handler == null) {
+                handler = new Handler(Looper.getMainLooper());
+                mainHandler = handler;
+            }
+            handler.post(action);
         }
     }
 
