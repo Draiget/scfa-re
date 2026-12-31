@@ -47,11 +47,11 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `--stats-every <beats>` | With `--listen`: how often each unit's stats (what the UI reads from the session tables) are read<br><sub>Default: 4</sub> |
 | `--status-minutes <n>` | A status line this often<br><sub>Default: 10</sub> |
 | `--stop-beat <n>` | Stop at this beat (a beat is a tenth of a second of game time)<br><sub>Default: none</sub> |
-| `--sync-policy <file>` | The Lua `Sync` routing policy from this file (`tools/sync-routing/policy/<version>.tsv` is the accepted one of each FAF version, `tools/sync-routing/policy_gen.py` writes them) instead of the compiled table<br><sub>Default: the compiled table</sub> |
+| `--sync-policy <file>` | The Lua `Sync` routing policy from this file (`tools/sync-routing/policy/<version>.tsv` is the accepted one of each FAF version, `scfa_replays sync-rules generate` writes them) instead of the compiled table<br><sub>Default: the compiled table</sub> |
 | `--team-views` | With `--listen`: allies share one team view<br><sub>Default: off</sub> |
 | `--timeout <minutes>` | Give up after this much real time<br><sub>Default: 240</sub> |
 | `--timeout-copy-ms <ms>` | Issue #529: each reliable range a player's channel resends after a resend timeout goes once more this long after the resend, unless acked by then (`ChannelConfig::timeoutCopyUs`)<br><sub>Default: 20</sub> |
-| `--unvalidated-policy` | Hosts on game data of a FAF version the Sync routing policy is not validated on (`kSyncPolicyGameVersions` in `src/remote/SyncRouting.h`: 3835, 3840, 3841)<br><sub>Default: off</sub> |
+| `--unvalidated-policy` | Hosts on game data of a FAF version the Sync routing policy is not validated on (`kSyncPolicyGameVersions` in `src/remote/SyncPolicy.h`: 3835, 3840, 3841)<br><sub>Default: off</sub> |
 | `--view-audit` | With `--listen`: `srv_ViewAudit 1` (Server mode, above): every player's view is checked against the rules for it as it is sent<br><sub>Default: off</sub> |
 | `--view-compression <level>` | With `--listen`, everything the server sends a player on the reliable stream (views, Lua sync, session tables, the rest) goes through one zstd stream per player channel at this level, flushed after each message, on the ...<br><sub>Default: 3 (`srv_ViewCompression`)</sub> |
 | `--view-repeat-max-loss-rise <percent>`<br>`--view-repeat-stop-ms <ms>`<br>`--view-repeat-stop-max-ms <ms>` | Issue #529: the view repeats stop when the share of a player's last 256 datagrams lost (over those resolved two of the link's shortest round trips ago, 250 ms at least, without the ones a late acknowledgement showed ...<br><sub>Default: 20, 60000, 960000</sub> |

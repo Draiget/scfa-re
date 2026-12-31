@@ -101,9 +101,6 @@ ruff tools/simspeed/report.py
 ruff tools/simspeed/simspeed.py
 ruff tools/simspeed/test_probe.py
 ruff tools/simspeed/test_simspeed.py
-ruff tools/sync-routing/compare.py
-ruff tools/sync-routing/policy_gen.py
-ruff tools/sync-routing/test_policy_gen.py
 ruff tools/waterfall/make_streak.py
 ruff tools/waterrec.py
 ruff tools/watersimlab.py
@@ -180,9 +177,6 @@ ruff-format tools/simspeed/simspeed.py
 ruff-format tools/simspeed/test_lobby.py
 ruff-format tools/simspeed/test_probe.py
 ruff-format tools/simspeed/test_simspeed.py
-ruff-format tools/sync-routing/compare.py
-ruff-format tools/sync-routing/policy_gen.py
-ruff-format tools/sync-routing/test_policy_gen.py
 ruff-format tools/waterfall/make_streak.py
 ruff-format tools/waterrec.py
 ruff-format tools/watersimlab.py

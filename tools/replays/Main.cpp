@@ -38,6 +38,7 @@ namespace
     Command{"perf-report", PerfReportCommand, "shows how fast the replays of a timed run were"},
     Command{"charts", ChartsCommand, "draws the charts of a whole run for the README"},
     Command{"corpus", CorpusCommand, "lists the replays of a game version that may be played, by FAF's API"},
+    Command{"sync-rules", SyncRulesCommand, "works out what a game server may tell which player"},
   };
 
   void Explain()

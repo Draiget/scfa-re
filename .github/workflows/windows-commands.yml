@@ -21,6 +21,9 @@ on:
       - "tests/launch/**"
       - "tests/CppText.h"
       - "tools/replays/**" # the launch tests compile it, and these files of the engine with it
+      - "src/remote/SyncPolicy.*"
+      - "src/lua/LuaBytes.h"
+      - "tools/sync-routing/**"
       - "src/online/FafReplay.*"
       - "src/online/Json.*"
       - "src/platform/Process.h"

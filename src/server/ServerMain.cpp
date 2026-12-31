@@ -2936,7 +2936,7 @@ namespace
     }
     // Plan WPR.32: each player's Lua `Sync` is routed by a table validated per FAF version (remote/SyncRouting.h); on
     // another version a new key would reach observers only, and the players' UI would miss it without a sign.
-    // `--sync-policy <file>`: a policy file (tools/sync-routing/policy_gen.py) instead of the compiled table; it is for
+    // `--sync-policy <file>`: a policy file (scfa_replays sync-rules) instead of the compiled table; it is for
     // the one FAF version it names.
     if (
       fa::vector<fa::string> policyArgs; moho::CFG_GetArgOption("--sync-policy", 1, &policyArgs) && !policyArgs.empty()

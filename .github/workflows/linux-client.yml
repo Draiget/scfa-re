@@ -25,7 +25,7 @@ on:
       - "tools/release/check/**" # and scfa_launch_tests, which compiles it
       - "tools/replays/**" # and this one
       - "tools/fa-lua/**" # the archive packer the client's scfa-lua.nx2 is made with
-      - "tools/sync-routing/**" # the sync policy scfa_remote_tests reads, and its generator's test
+      - "tools/sync-routing/**" # the sync policies that scfa_remote_tests and scfa_launch_tests read
       - "tools/predict-replay/**" # scfa_predict_replay_tests
       - "tools/x87-oracle/**" # scfa_x87_files_tests
       - "tools/x87-registers/**"

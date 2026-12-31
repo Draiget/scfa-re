@@ -1,6 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
-// The Lua Sync routing policy as a file (remote/SyncRouting.h, tools/sync-routing/policy_gen.py): the reader, the
+// The Lua Sync routing policy as a file (remote/SyncPolicy.h): the reader, the
 // committed policy of each validated FAF version against the compiled table, and the routes of voice cues and chat.
 
 #include <cstdio>
@@ -50,12 +50,12 @@ TEST(
   );
   ASSERT_TRUE(policy) << policy.error();
   EXPECT_EQ(policy->gameVersion, 3840);
-  ASSERT_EQ(policy->routes.size(), 3u);
-  EXPECT_EQ(policy->routes[0].first, "Ping"); // sorted
-  EXPECT_EQ(policy->routes[0].second, ESyncRoute::Observers);
-  EXPECT_EQ(policy->routes[1].first, "Score");
-  EXPECT_EQ(policy->routes[1].second, ESyncRoute::Score);
-  EXPECT_EQ(policy->routes[2].second, ESyncRoute::EntityOwner);
+  ASSERT_EQ(policy->rules.size(), 3u);
+  EXPECT_EQ(policy->rules[0].key, "Ping"); // sorted
+  EXPECT_EQ(policy->rules[0].route, ESyncRoute::Observers);
+  EXPECT_EQ(policy->rules[1].key, "Score");
+  EXPECT_EQ(policy->rules[1].route, ESyncRoute::Score);
+  EXPECT_EQ(policy->rules[2].route, ESyncRoute::EntityOwner);
 }
 
 TEST(
@@ -111,10 +111,10 @@ TEST(
     ASSERT_TRUE(policy) << path << ": " << policy.error();
     EXPECT_EQ(policy->gameVersion, version);
     const auto compiled = scfa::remote::CompiledSyncKeyRoutes();
-    ASSERT_EQ(policy->routes.size(), compiled.size()) << path;
+    ASSERT_EQ(policy->rules.size(), compiled.size()) << path;
     for (std::size_t index = 0; index < compiled.size(); ++index) {
-      EXPECT_EQ(policy->routes[index].first, compiled[index].key) << path;
-      EXPECT_EQ(policy->routes[index].second, compiled[index].route) << path << " " << policy->routes[index].first;
+      EXPECT_EQ(policy->rules[index].key, compiled[index].key) << path;
+      EXPECT_EQ(policy->rules[index].route, compiled[index].route) << path << " " << policy->rules[index].key;
     }
   }
 }
