@@ -1674,6 +1674,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       mPass.constantsCpu = previous.constantsCpu;
       mPass.constantsBytes = previous.constantsBytes;
       mPass.constantsSerial = previous.constantsSerial;
+      mPass.settledPixel = previous.settledPixel; // made for these constants, not for the parameters of now
     }
   }
 
@@ -4318,6 +4319,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       bound.constantsCpu = state.constantsCpu;
       bound.constantsBytes = static_cast<std::uint32_t>(constants.size());
       bound.constantsSerial = state.constantsSerial;
+      if (effects::gSettledShaders != 0 && bound.valid && entries.pixel >= 0) {
+        bound.settledPixel = program.SettledPixel(static_cast<std::uint32_t>(entries.pixel), mFrameCount);
+      }
     }
 
     bound.textures = state.table;
@@ -4439,6 +4443,11 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     inputs.renderFormat = renderFormat;
     inputs.depthFormat = depthFormat;
     inputs.topologyType = topologyType;
+    if (pass.settledPixel != nullptr && mSolidPixelShader.empty()) {
+      if (ID3D12PipelineState* const settled = SettledPipelineFor(inputs, pass)) {
+        return settled;
+      }
+    }
     if (gPipelineMemo) {
       if (ID3D12PipelineState* const known = mPipelineMemo.Find(inputs)) {
         return known;
@@ -4496,6 +4505,46 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline = BuildPipeline(*job);
     NotePipelineBuilt(mPipelineWaits, key, pipeline != nullptr, "Direct3D 12");
     return mPipelines.emplace(std::move(key), std::move(pipeline)).first->second.Get();
+  }
+
+  ID3D12PipelineState* DeviceD3D12::SettledPipelineFor(
+    const PipelineInputs& inputs,
+    const BoundPass& pass
+  )
+  {
+    PipelineInputs settled;
+    std::memcpy(static_cast<void*>(&settled), &inputs, sizeof(settled)); // its padding is compared too
+    settled.pixelKey = pass.settledPixel->key;
+    if (gPipelineMemo) {
+      if (ID3D12PipelineState* const known = mPipelineMemo.Find(settled)) {
+        return known;
+      }
+    }
+    std::string key = PipelineKey(settled);
+    if (const auto found = mPipelines.find(key); found != mPipelines.end()) {
+      if (found->second != nullptr) {
+        mPipelineMemo.Store(settled, found->second.Get());
+      }
+      return found->second.Get();
+    }
+    if (const auto pending = mSettledPipelines.find(key); pending != mSettledPipelines.end()) {
+      if (pending->second.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+        return nullptr;
+      }
+      ComPtr<ID3D12PipelineState> built = TakeBuiltPipeline(pending->second);
+      mSettledPipelines.erase(pending);
+      return mPipelines.emplace(std::move(key), std::move(built)).first->second.Get();
+    }
+    constexpr std::size_t kAtOnce = 2; // beside a game that is running
+    if (mSettledPipelines.size() >= kAtOnce) {
+      CollectFinishedPipelines(mSettledPipelines, mPipelines); // of passes that are not drawn any more
+    }
+    if (mSettledPipelines.size() < kAtOnce) {
+      BoundPass with = pass;
+      with.pixelShader = pass.settledPixel;
+      mSettledPipelines.emplace(std::move(key), BuildInBackground(MakePipelineJob(settled, with)));
+    }
+    return nullptr;
   }
 
   struct DeviceD3D12::PipelineJob
@@ -4849,7 +4898,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
   void DeviceD3D12::WaitForPendingPipelines() noexcept
   {
-    for (auto* const builds : {&mPendingPipelines, &mListedPipelines}) {
+    for (auto* const builds : {&mPendingPipelines, &mListedPipelines, &mSettledPipelines}) {
       for (auto& [key, pending] : *builds) {
         if (pending.valid()) {
           pending.wait();

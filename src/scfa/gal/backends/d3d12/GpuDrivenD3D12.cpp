@@ -138,17 +138,15 @@ namespace scfa::gal
       return std::string(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
     }
 
-    [[nodiscard]] std::vector<std::uint8_t> CompileStage(
-      const GpuProgramDesc& desc,
+    [[nodiscard]] std::vector<std::uint8_t> CompileSource(
+      const std::string_view source,
+      const char* const name,
       const char* const entry,
       const wchar_t* const profile
     )
     {
       // HLSL 2018 and no row-major default: the sources are written for FXC (the D3D11 backend compiles them with
       // d3dcompiler).
-      const std::string replaced = ReplacementSource(desc);
-      const std::string_view source =
-        replaced.empty() ? std::string_view(desc.source, desc.sourceBytes) : std::string_view(replaced);
       std::wstring rayProfile = profile;
       if (source.contains("RayQuery<")) {
         rayProfile.back() = L'5';
@@ -157,11 +155,26 @@ namespace scfa::gal
         effects::CompileRawCached(source, entry, rayProfile.c_str(), {L"-HV", L"2018"}, effects::ShaderTarget::Dxil);
       if (!compiled.succeeded) {
         scfa::Warnf(
-          "D3D12: GPU program %s, %ls %s does not compile: %s", desc.name, profile, entry, compiled.messages.c_str()
+          "D3D12: GPU program %s, %ls %s does not compile: %s", name, profile, entry, compiled.messages.c_str()
         );
         return {};
       }
       return compiled.code;
+    }
+
+    [[nodiscard]] std::vector<std::uint8_t> CompileStage(
+      const GpuProgramDesc& desc,
+      const char* const entry,
+      const wchar_t* const profile
+    )
+    {
+      const std::string replaced = ReplacementSource(desc);
+      return CompileSource(
+        replaced.empty() ? std::string_view(desc.source, desc.sourceBytes) : std::string_view(replaced),
+        desc.name,
+        entry,
+        profile
+      );
     }
   } // namespace
 
@@ -271,6 +284,12 @@ namespace scfa::gal
     if (DeviceD3D12* const device = ActiveDevice()) {
       if (mCompute != nullptr) {
         device->RetireSharedRange(Microsoft::WRL::ComPtr<IUnknown>(mCompute));
+      }
+      for (const std::shared_ptr<SettledCompute>& settled : mSettledVersions) {
+        // One a worker still makes has never been used, and goes with the worker's job.
+        if (settled->done.load(std::memory_order_acquire) && settled->pipeline != nullptr) {
+          device->RetireSharedRange(Microsoft::WRL::ComPtr<IUnknown>(settled->pipeline));
+        }
       }
       for (auto& [key, pipeline] : mPipelines) {
         (void)key;
@@ -624,6 +643,16 @@ namespace scfa::gal
       if (FAILED(mDevice->CreateComputePipelineState(&pipeline, IID_PPV_ARGS(&program->mCompute)))) {
         scfa::Warnf("D3D12: GPU program %s: no compute pipeline", program->mName.c_str());
         return {};
+      }
+      if (effects::gSettledShaders != 0) {
+        std::string source = ReplacementSource(desc);
+        if (source.empty()) {
+          source.assign(desc.source, desc.sourceBytes);
+        }
+        program->mSource = std::make_shared<const std::string>(std::move(source));
+        program->mSettled.SetVectors(
+          effects::ShaderCompiler::Instance().ReflectConstants(program->mComputeCode, program->mConstantBuffer)
+        );
       }
       return program;
     }
@@ -1015,6 +1044,67 @@ namespace scfa::gal
     mList->SetGraphicsRootSignature(mRootSignature.Get());
   }
 
+  ID3D12PipelineState* DeviceD3D12::SettledComputeFor(
+    GpuProgramD3D12& program,
+    const std::span<const std::uint8_t> constants
+  )
+  {
+    using Made = GpuProgramD3D12::SettledCompute;
+    for (std::size_t index = 0U; index < program.mSettledVersions.size(); ++index) {
+      Made& made = *program.mSettledVersions[index];
+      if (!made.counted && made.done.load(std::memory_order_acquire)) {
+        made.counted = true;
+        if (made.pipeline != nullptr) {
+          program.mSettled.SetFinished(index);
+        }
+      }
+    }
+    const int version = program.mSettled.Look(constants, mFrameCount);
+    if (const int due = program.mSettled.TakeDue(); due >= 0) {
+      const std::shared_ptr<Made> made = std::make_shared<Made>();
+      program.mSettledVersions.push_back(made);
+      const std::span<const effects::ConstantVector> vectors = program.mSettled.Vectors();
+      const std::span<const effects::SettledScalar> scalars = program.mSettled.Scalars(static_cast<std::size_t>(due));
+      ID3D12RootSignature* const root =
+        (program.mDesc.writesTargets ? mGpuTargetRootSignatures
+                                     : mGpuRootSignatures)[static_cast<int>(program.mDesc.sampler)]
+          .Get();
+      effects::RunOnShaderWorker([made,
+                                  source = program.mSource,
+                                  buffer = program.mConstantBuffer,
+                                  name = program.mName,
+                                  entry = std::string(program.mDesc.computeEntry),
+                                  vectors = std::vector<effects::ConstantVector>(vectors.begin(), vectors.end()),
+                                  settled = std::vector<effects::SettledScalar>(scalars.begin(), scalars.end()),
+                                  general = program.mComputeCode.size(),
+                                  device = ComPtr<ID3D12Device>(mDevice),
+                                  signature = ComPtr<ID3D12RootSignature>(root)] {
+        const std::string written = effects::WriteSettled(*source, buffer, vectors, settled);
+        const std::vector<std::uint8_t> code = written.empty()
+          ? std::vector<std::uint8_t>()
+          : CompileSource(written, name.c_str(), entry.c_str(), L"cs_6_0");
+        if (!code.empty()) {
+          D3D12_COMPUTE_PIPELINE_STATE_DESC pipeline{};
+          pipeline.pRootSignature = signature.Get();
+          pipeline.CS = {code.data(), code.size()};
+          if (FAILED(device->CreateComputePipelineState(&pipeline, IID_PPV_ARGS(&made->pipeline)))) {
+            made->pipeline.Reset();
+          }
+        }
+        scfa::Logf(
+          "D3D12: GPU program %s with %zu settled constants: %s, %zu bytes instead of %zu",
+          name.c_str(),
+          settled.size(),
+          made->pipeline != nullptr ? "ready" : "failed",
+          code.size(),
+          general
+        );
+        made->done.store(true, std::memory_order_release);
+      });
+    }
+    return (version >= 0) ? program.mSettledVersions[static_cast<std::size_t>(version)]->pipeline.Get() : nullptr;
+  }
+
   void DeviceD3D12::DispatchGpuProgram(
     const GpuDispatch& dispatch
   )
@@ -1034,7 +1124,16 @@ namespace scfa::gal
     mList->SetComputeRootSignature(
       (targets ? mGpuTargetRootSignatures : mGpuRootSignatures)[static_cast<int>(program->mDesc.sampler)].Get()
     );
-    mList->SetPipelineState(program->mCompute.Get());
+    ID3D12PipelineState* pipeline = program->mCompute.Get();
+    if (effects::gSettledShaders != 0 && program->mSource != nullptr && dispatch.bindings.constants != nullptr) {
+      const std::span<const std::uint8_t> values(
+        static_cast<const std::uint8_t*>(dispatch.bindings.constants), dispatch.bindings.constantBytes
+      );
+      if (ID3D12PipelineState* const settled = SettledComputeFor(*program, values)) {
+        pipeline = settled;
+      }
+    }
+    mList->SetPipelineState(pipeline);
     mList->SetComputeRootConstantBufferView(0U, constants);
     mList->SetComputeRootDescriptorTable(1U, readTable);
     mList->SetComputeRootDescriptorTable(2U, writeTable);

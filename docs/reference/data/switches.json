@@ -10280,6 +10280,19 @@
   },
   {
    "names": [
+    "ren_SettledShaders"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (a compute shader made while it was 0 stays as it is)",
+   "text": "Direct3D 12: most of a shader's constants are switches that stay 0 or 1 for a whole game, and what they turn off is in its code all the same. A pixel shader of an effect or a compute shader whose switches kept their values for 90 frames is compiled once more with them written in, on the background threads of `ren_BackgroundShaders`, and its pipeline is built there too. A draw takes that version only while its constants have exactly those values, else the shader as it is, so the picture is the same and nothing waits. The compiled versions are kept in the shader cache; at most 12 for one shader",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_GlyphBitmapRead"
    ],
    "kind": "console variable",

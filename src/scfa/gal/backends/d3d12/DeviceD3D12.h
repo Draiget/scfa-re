@@ -329,6 +329,7 @@ namespace scfa::gal
       effects::EffectProgram* program = nullptr;
       const effects::CompiledEntry* vertexShader = nullptr;
       const effects::CompiledEntry* pixelShader = nullptr;
+      const effects::CompiledEntry* settledPixel = nullptr; // it with this pass's settled constants, or null
       const effects::CompiledEntry* hullShader =
         nullptr; // Added in our engine implementation: a tessellated pass (both set)
       const effects::CompiledEntry* domainShader = nullptr;
@@ -639,6 +640,17 @@ namespace scfa::gal
     MakePipelineJob(const PipelineInputs& inputs, const BoundPass& pass) const;
     [[nodiscard]] PipelineFuture BuildInBackground(std::shared_ptr<PipelineJob> job);
     [[nodiscard]] Microsoft::WRL::ComPtr<ID3D12PipelineState> BuildPipeline(const PipelineJob& job);
+    /**
+     * Added in our engine implementation (ren_SettledShaders): the pipeline of a pass with its settled pixel shader
+     * once a worker has built it, null until then. No draw waits for one.
+     */
+    [[nodiscard]] ID3D12PipelineState* SettledPipelineFor(const PipelineInputs& inputs, const BoundPass& pass);
+    /**
+     * The same for a compute program and its next dispatch's constants.
+     */
+    [[nodiscard]] ID3D12PipelineState*
+    SettledComputeFor(GpuProgramD3D12& program, std::span<const std::uint8_t> constants);
+    std::unordered_map<std::string, PipelineFuture> mSettledPipelines; // those being built
     /**
      * Added in our engine implementation (ren_PipelineList, scfa/gal/PipelineList.h): the listed pipelines are built
      * ahead of the draws that need them.

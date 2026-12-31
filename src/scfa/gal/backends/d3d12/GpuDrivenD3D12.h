@@ -14,8 +14,10 @@
 // targets (GpuProgramDesc::writesTargets) have another one per GpuSampler, whose
 // UAV table has four: u0..u1 and the targets at u2..u3.
 
+#include <atomic>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <string>
 #include <tuple>
 #include <utility>
@@ -26,6 +28,7 @@
 
 #include "D3D12Core.h"
 #include "scfa/gal/GpuDriven.h"
+#include "scfa/gal/effects/SettledConstants.h"
 
 namespace scfa::gal
 {
@@ -81,6 +84,20 @@ namespace scfa::gal
     std::vector<std::uint8_t> mPixelCode;
     std::vector<std::uint8_t> mComputeCode;
     Microsoft::WRL::ComPtr<ID3D12PipelineState> mCompute;
+    /**
+     * Added in our engine implementation (ren_SettledShaders): what makes a compute program's versions with settled
+     * constants, and those versions. A worker fills one in, then says so.
+     */
+    struct SettledCompute
+    {
+      std::atomic<bool> done{false};
+      bool counted = false; // mSettled knows
+      Microsoft::WRL::ComPtr<ID3D12PipelineState> pipeline;
+    };
+    std::shared_ptr<const std::string> mSource;
+    std::string mConstantBuffer;
+    effects::SettledChoice mSettled;
+    std::vector<std::shared_ptr<SettledCompute>> mSettledVersions;
     /**
      * Draw pipelines by render-target format, depth format and - for inheritDepthStencil programs - the engine's
      * depth-stencil state at the draw (DepthStencilDesc::PackedKey, else 0).
