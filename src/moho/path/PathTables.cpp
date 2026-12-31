@@ -3233,7 +3233,7 @@ namespace moho
       std::size_t mBuiltFrom = 0, mBuiltTo = 0;
       std::size_t mAskedFrom = 0, mAskedTo = 0;
       std::size_t mUsedFrom = 0, mUsedTo = 0; // earlier pieces' clusters
-      std::vector<SOCellPos> mCells; // BuildPath's result, of a search that ended
+      std::vector<SOCellPos> mCells;          // BuildPath's result, of a search that ended
     };
 
     /**

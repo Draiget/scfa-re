@@ -723,7 +723,7 @@ TEST_P(
         world.Step([&] {
           crowd.Orders();
         }, {kBudget, kBudget, kBudget}, step % 2 == 0); // every other step the turns meet running passes
-        for (int i = 0; i < 2; ++i) { // between the steps: the passes begin on ground to rebuild
+        for (int i = 0; i < 2; ++i) {                   // between the steps: the passes begin on ground to rebuild
           const int x = crowd.Pick(4, kMapCells - 10);
           const int z = crowd.Pick(4, kMapCells - 10);
           world.Wall({x, z, x + 2, z + 2}, crowd.Pick(0, 2) != 0);

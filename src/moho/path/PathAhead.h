@@ -74,16 +74,16 @@ namespace moho
    */
   struct SPathPassCounts
   {
-    std::uint64_t mTaken = 0;         ///< searches handed over
-    std::uint64_t mContinued = 0;     ///< of them, those that were in flight
-    std::uint64_t mBuilt = 0;         ///< clusters the map rebuilt from a pass
-    std::uint64_t mPutBack = 0;       ///< passes whose search in flight went back
-    std::uint64_t mFinderWritten = 0; ///< refused, as the ones below: the finder was written
-    std::uint64_t mBudget = 0;        ///< the turn had less to spend
-    std::uint64_t mClusters = 0;      ///< a cluster changed
-    std::uint64_t mAnswers = 0;       ///< a traversability answer changed
-    std::uint64_t mRecorded = 0;      ///< records (sim_PathReplay) kept of searches that a pass ran
-    std::uint64_t mRecordsTaken = 0;  ///< of them, handed over to a later search
+    std::uint64_t mTaken = 0;            ///< searches handed over
+    std::uint64_t mContinued = 0;        ///< of them, those that were in flight
+    std::uint64_t mBuilt = 0;            ///< clusters the map rebuilt from a pass
+    std::uint64_t mPutBack = 0;          ///< passes whose search in flight went back
+    std::uint64_t mFinderWritten = 0;    ///< refused, as the ones below: the finder was written
+    std::uint64_t mBudget = 0;           ///< the turn had less to spend
+    std::uint64_t mClusters = 0;         ///< a cluster changed
+    std::uint64_t mAnswers = 0;          ///< a traversability answer changed
+    std::uint64_t mRecorded = 0;         ///< records (sim_PathReplay) kept of searches that a pass ran
+    std::uint64_t mRecordsTaken = 0;     ///< of them, handed over to a later search
     std::uint64_t mRecordsChecked = 0;   ///< with sim_PathReplayCheck: of them, compared with the search
     std::uint64_t mRecordMismatches = 0; ///< with sim_PathReplayCheck: records that differ
 
