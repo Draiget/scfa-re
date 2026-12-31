@@ -750,7 +750,8 @@ namespace moho
     under.heights = mHeights.get();
     under.width = mFieldWidth;
     under.height = mFieldHeight;
-    under.from = terrain != nullptr && terrain->IsWaterEnabled() ? terrain->GetWaterElevation() + 1.3f : -1.0e9f;
+    under.water = terrain != nullptr && terrain->IsWaterEnabled() ? terrain->GetWaterElevation() : -1.0e9f;
+    under.amount = mClock.Snow();
     return under;
   }
 

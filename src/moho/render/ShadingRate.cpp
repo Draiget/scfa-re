@@ -156,9 +156,10 @@ namespace moho
     constants.drawn[1] = static_cast<float>(frame.drawnY);
     constants.drawn[2] = static_cast<float>(frame.drawnWidth);
     constants.drawn[3] = static_cast<float>(frame.drawnHeight);
-    constants.snow[0] = under.from;
+    constants.snow[0] = under.water;
     constants.snow[1] = static_cast<float>(under.width);
     constants.snow[2] = static_cast<float>(under.height);
+    constants.snow[3] = under.amount;
     constants.tiles[0] = tilesX;
     constants.tiles[1] = tilesY;
     constants.tiles[2] = rowWords;

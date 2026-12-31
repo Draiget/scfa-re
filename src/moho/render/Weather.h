@@ -95,7 +95,8 @@ namespace moho
       scfa::gal::GpuBuffer* heights = nullptr; ///< the map's heights, two 16-bit samples a word; null: nowhere
       std::int32_t width = 0;
       std::int32_t height = 0;
-      float from = 0.0f; ///< how high over the strip the waves keep bare, world units
+      float water = 0.0f;  ///< the water's level: a strip above it stays bare
+      float amount = 0.0f; ///< how much snow lies, 0..1
     };
     /** As the last frame drew it on `device`. */
     [[nodiscard]] SnowedGround GroundUnderSnow(const scfa::gal::Device& device) const;

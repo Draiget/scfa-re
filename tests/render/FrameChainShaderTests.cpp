@@ -2576,7 +2576,7 @@ TEST(
   using namespace DirectX;
   constexpr float kFar = 90.0f;
   constexpr int kSnowMap = 512;
-  constexpr float kWaves = 4.0f; // up to here the waves keep the shore bare
+  constexpr float kWater = 4.0f;
   const Camera now(0.4f);
   XMFLOAT4X4 rows{};
   XMStoreFloat4x4(&rows, now.viewProjection);
@@ -2620,7 +2620,7 @@ TEST(
       Append(c, {kEye[0], kEye[1], kEye[2], rate});
       Append(c, {kWidth, kHeight, kWidth - 1.0f, kHeight - 1.0f});
       Append(c, {kLeft, kTop, static_cast<float>(kWidth / shrink), static_cast<float>(kHeight / shrink)});
-      Append(c, {kWaves, map, map, 0.0f});
+      Append(c, {kWater, map, map, 1.0f});
       Append(
         c,
         {std::bit_cast<float>(static_cast<std::uint32_t>(tilesX)),
@@ -2659,7 +2659,10 @@ TEST(
     EXPECT_EQ(coarse(rates(land(10.0f, 0.0f), flat, kSnowMap, 5.0f), 5), all);
     EXPECT_EQ(coarse(rates(land(10.0f, 0.4f), flat)), all);
     EXPECT_EQ(coarse(rates(land(10.0f, 0.45f), flat)), 0) << "steep";
-    EXPECT_EQ(coarse(rates(land(3.0f, 0.0f), flat)), 0) << "at the water";
+    EXPECT_EQ(coarse(rates(land(3.0f, 0.0f), flat)), 0) << "under water";
+    EXPECT_EQ(coarse(rates(land(kWater + 0.4f, 0.0f), flat)), 0) << "at the water";
+    EXPECT_GT(coarse(rates(land(kWater + 0.95f, 0.0f), flat)), all / 2) << "a plain just above the water";
+    EXPECT_EQ(coarse(rates(land(kWater + 1.3f, 0.0f), flat)), all) << "above all the waves keep bare";
     EXPECT_EQ(coarse(rates(land(10.0f, 0.0f), flat, 8.0f)), 0) << "beyond the map";
     EXPECT_EQ(coarse(rates(land(10.0f, 0.0f), std::vector<float>(flat.size(), 2.0e6f))), 0) << "the sky";
     EXPECT_EQ(coarse(rates(land(10.0f, 0.0f), std::vector<float>(flat.size(), 0.0f))), 0) << "nothing known";
@@ -3350,6 +3353,154 @@ namespace
     return bindings;
   }
 } // namespace
+
+// No pixel of a tile taken as whole under snow lies where the snow thins, on banks and bumps that fall to the water as
+// steeply as such a tile may: the check looks at points of the ground, the snow goes by the height of each pixel. Seen
+// from low down with up to 0.8 world units a pixel; further out the points lie so far apart that single pixels slip by.
+TEST(
+  FrameChainShaderTests,
+  NoBankAtTheWaterIsTakenAsWholeUnderSnow
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  using namespace DirectX;
+  constexpr int kSnowMap = 512;
+  constexpr float kWater = 4.0f;
+  constexpr int kSide = 16;
+  constexpr int kTilesX = (kLeft + kWidth + kSide - 1) / kSide;
+  constexpr int kTilesY = (kTop + kHeight + kSide - 1) / kSide;
+  constexpr std::uint32_t kRowWords = static_cast<std::uint32_t>(kTilesX + 3) / 4U;
+  const Camera now(0.4f);
+  XMFLOAT4X4 rows{};
+  XMStoreFloat4x4(&rows, now.viewProjection);
+  const std::string source = std::string(moho::kShadingRateShaderSource) + R"(
+RWStructuredBuffer<uint> Found : register(u1); // pixels in tiles taken as whole, those of them where the snow thins
+[numthreads(8, 8, 1)]
+void PixelsCS(uint3 id : SV_DispatchThreadID)
+{
+    const uint2 tile = (id.xy + uint2(Drawn.xy)) / Tiles.w;
+    float3 world;
+    if (any(id.xy >= uint2(View.xy)) || ((RatesOut[tile.y * Tiles.z + tile.x / 4] >> (tile.x % 4 * 8)) & 0xFF) == 0 ||
+        !WorldAt(float2(id.xy) + 0.5, world)) {
+        return;
+    }
+    const int2 cell = int2(world.xz);
+    const float2 part = world.xz - cell;
+    const float height = lerp(lerp(HeightAt(cell), HeightAt(cell + int2(1, 0)), part.x),
+                              lerp(HeightAt(cell + int2(0, 1)), HeightAt(cell + 1), part.x), part.y);
+    uint before;
+    InterlockedAdd(Found[0], 1, before);
+    if (WeatherSnowPatch(height - Snow.x, WeatherSnowShoreBand, 1.0, 1.0 - Snow.w, WeatherSnowDrift(world.xz)) < 1.0) {
+        InterlockedAdd(Found[1], 1, before);
+    }
+}
+)";
+  std::uint32_t taken = 0U;
+  for (const float away : {30.0f, 60.0f, 90.0f}) {
+    const std::vector<float> distances(static_cast<std::size_t>(kWidth * kHeight), away);
+    const Buffer distance = TheGpu().MakeBuffer(4U, distances.size(), distances.data());
+    for (const float slope : {0.05f, 0.15f, 0.3f, 0.42f}) {
+      for (int lie = 0; lie < 6; ++lie) {
+        // Waves of land whose sides have that slope, turned a little further each time; every other one with flat tops.
+        const float turned = 0.3f + 0.5f * static_cast<float>(lie);
+        const float half = std::max(3.0f, 1.6f / slope);
+        std::vector<std::uint16_t> land(static_cast<std::size_t>(kSnowMap * kSnowMap));
+        for (int z = 0; z < kSnowMap; ++z) {
+          for (int x = 0; x < kSnowMap; ++x) {
+            const float on =
+              static_cast<float>(x) * std::cos(turned) + static_cast<float>(z) * std::sin(turned) + 1000.0f;
+            const float up = std::abs(std::fmod(on, 2.0f * half) - half) * slope;
+            const float height = kWater + (lie % 2 == 0 ? 0.4f + up : std::min(0.4f + up, 1.35f));
+            land[static_cast<std::size_t>(z * kSnowMap + x)] = static_cast<std::uint16_t>(height * 128.0f);
+          }
+        }
+        const Buffer heights = TheGpu().MakeBuffer(4U, land.size() / 2U, land.data());
+        for (const float amount : {1.0f, 0.95f}) {
+          const std::vector<std::uint32_t> none(static_cast<std::size_t>(kRowWords) * kTilesY, 0U);
+          const Buffer out = TheGpu().MakeBuffer(4U, none.size(), none.data());
+          const Buffer found = TheGpu().MakeBuffer(4U, 2U, none.data());
+          Bindings bindings;
+          std::vector<float>& c = bindings.constants;
+          Append(c, now.inverse);
+          Append(c, {rows.m[0][3], rows.m[1][3], rows.m[2][3], rows.m[3][3]});
+          Append(c, {kEye[0], kEye[1], kEye[2], 10.0f});
+          Append(c, {kWidth, kHeight, kWidth - 1.0f, kHeight - 1.0f});
+          Append(c, {kLeft, kTop, kWidth, kHeight});
+          Append(c, {kWater, kSnowMap, kSnowMap, amount});
+          Append(
+            c,
+            {std::bit_cast<float>(static_cast<std::uint32_t>(kTilesX)),
+             std::bit_cast<float>(static_cast<std::uint32_t>(kTilesY)),
+             std::bit_cast<float>(kRowWords),
+             std::bit_cast<float>(static_cast<std::uint32_t>(kSide))}
+          );
+          bindings.reads[0] = distance.read.Get();
+          bindings.reads[1] = heights.read.Get();
+          bindings.writes[0] = out.write.Get();
+          bindings.writes[1] = found.write.Get();
+          TheGpu().Dispatch(source.c_str(), "ShadingRateCS", bindings, static_cast<int>(kRowWords), kTilesY);
+          TheGpu().Dispatch(source.c_str(), "PixelsCS", bindings, kWidth, kHeight);
+          const std::vector<std::uint32_t> pixels = TheGpu().Read<std::uint32_t>(found);
+          EXPECT_EQ(pixels[1], 0U) << "of " << pixels[0] << ", slope " << slope << ", lie " << lie << ", from " << away
+                                   << ", snow " << amount;
+          taken += pixels[0];
+        }
+      }
+    }
+  }
+  EXPECT_GT(taken, static_cast<std::uint32_t>(4 * kWidth * kHeight)) << "enough tiles for the test to mean something";
+}
+
+// Where the check of ren_ShadingRate takes level ground as whole under snow, the snow hides it whole however strongly
+// the relief of the ground's layers tilts what it lies on: near the water it stays thin longest there.
+TEST(
+  FrameChainShaderTests,
+  GroundTakenAsSnowedIsHiddenWhole
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  constexpr int kPlaces = 16384; // on a line across the map
+  constexpr int kLevels = 64;    // heights over the water, 0.025 apart
+  const std::string source = kSnowGround + WithoutTechnique(moho::kWeatherSnowSource) + R"(
+RWStructuredBuffer<uint> Found : register(u0); // for a height: places taken as whole, and those that are not
+[numthreads(8, 8, 1)]
+void RuleCS(uint3 id : SV_DispatchThreadID)
+{
+    float2 xz = float2(id.x * 0.37, id.x * 0.0113 + 5.0);
+    float over = id.y * 0.025;
+    float drift = WeatherSnowDrift(xz);
+    for (int full = 0; full < 2; ++full) {
+        float amount = full ? 1.0 : 0.95;
+        if (WeatherSnowPatch(over, WeatherSnowShoreBand, 1.0, 1.0 - amount, drift) >= 1.15) {
+            bool whole = true;
+            for (int i = 0; i <= 20; ++i) {
+                float up = 1.0 - i * 0.00265; // WeatherSnowGround leaves level ground no less than 0.947
+                float fringe;
+                float3 n = float3(sqrt(saturate(1.0 - up * up)), up, 0.0);
+                float3 p = float3(xz.x, WaterElevation + over, xz.y);
+                whole = whole && WeatherSnowCoverAt(p, n, 1.0, amount, 0.1, drift, fringe) > 0.999;
+            }
+            uint before;
+            InterlockedAdd(Found[id.y * 2 + (whole ? 0 : 1)], 1, before);
+        }
+    }
+}
+)";
+  const std::vector<std::uint32_t> none(2U * kLevels, 0U);
+  const Buffer out = TheGpu().MakeBuffer(4U, none.size(), none.data());
+  Bindings bindings;
+  bindings.constants.assign(256U, 0.0f); // WaterElevation 0
+  bindings.writes[0] = out.write.Get();
+  TheGpu().Dispatch(source.c_str(), "RuleCS", bindings, kPlaces, kLevels);
+  const std::vector<std::uint32_t> found = TheGpu().Read<std::uint32_t>(out);
+  constexpr std::uint32_t kAll = 2U * kPlaces;
+  for (std::size_t level = 0; level < kLevels; ++level) {
+    EXPECT_EQ(found[level * 2U + 1U], 0U) << "thin snow taken as whole at " << 0.025 * static_cast<double>(level);
+  }
+  EXPECT_EQ(found[16U * 2U], 0U) << "0.4 over the water";
+  EXPECT_GT(found[38U * 2U], kAll * 3U / 4U) << "0.95 over the water";
+  EXPECT_EQ(found[52U * 2U], kAll) << "1.3 over the water";
+}
 
 // The snow drawn from noises a block of pixels shares is the snow that works out every noise at every pixel, close to
 // the ground and far from it, thawing, along water, without a normal map, on a 4K screen's pixels and larger ones.
