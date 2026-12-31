@@ -39,11 +39,13 @@
 #include "TestInputLaunchPath.h"
 #include "TestInputSession.h"
 #include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/core/time/Timer.h"
 #include "IWinApp.h"
 #include "legacy/containers/Vector.h"
 #include "AppRuntimeTypes.h"
+#include "moho/app/PictureFirst.h"
 #include "moho/app/WEmitterEditor.h"
 #include "moho/misc/EventPump.h"
 #include "moho/misc/FileWaitHandleSet.h"
@@ -52,6 +54,8 @@
 #include "moho/misc/TimeBar.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/WRenViewport.h"
+#include "moho/ui/UiRuntimeTypes.h"
+#include "scfa/gal/DisplayPace.h"
 #include "moho/resource/ResourceManager.h"
 #include "moho/core/Thread.h"
 
@@ -336,19 +340,6 @@ namespace
     return static_cast<int>(rounded) + ((value < rounded) ? -1 : 0);
   }
 
-  /**
-   * Added in our engine implementation: one event of the window system (platform/Window.h), through the application
-   * shell, without waiting.
-   */
-  bool DispatchPendingMessage()
-  {
-    if (!gShellApp->Pending()) {
-      return false;
-    }
-    gShellApp->Dispatch();
-    return true;
-  }
-
   DWORD ComputeWaitTimeoutMs()
   {
     const float remainingMs = wakeupTimerDur - ProbeWakeTimerMs();
@@ -622,6 +613,7 @@ namespace
     // The full report first, before anything that can block or fail: all
     // threads, registers, modules, log tail. Everything after this line is
     // best-effort.
+    (void)scfa::BeginTheEnd(); // Added in our engine implementation (issue #1415): for the dump and the dialog too
     scfa::diag::CrashReportContext reportContext{};
     reportContext.exceptionInfo = exceptionInfo;
     (void)scfa::diag::WriteCrashReport(reportContext);
@@ -840,6 +832,7 @@ void moho::WIN_AppExecute(
   bool acceptNewEvent = true;
   for (;;) {
     while (acceptNewEvent) {
+      moho::D3D_BeginFrame(); // Added in our engine implementation (issue #1413)
       ::SleepEx(0, TRUE);
       WIN_GetBeforeEventsStage().UserFrame();
       // Added in our engine implementation (issue #879): a frame starts here, with the mouse's messages.
@@ -847,12 +840,11 @@ void moho::WIN_AppExecute(
       acceptNewEvent = false;
     }
 
-    // Changed in our engine implementation: taking the message is the check, as a second
-    // PeekMessage per pass was 7 % of an uncapped frame. TheApp->Dispatch() could also block, see
-    // there.
-    if (DispatchPendingMessage()) {
+    // Changed in our engine implementation (issue #1413): what waits is taken in one go, with the last of a run of
+    // mouse moves alone, so the picture below shows what is under the mouse now.
+    scfa::gal::gInputTaken = std::chrono::steady_clock::now();
+    if (gShellApp->DispatchWaiting()) {
       success = true;
-      continue;
     }
 
     // Added in our engine implementation: another display, size or rate reaches the options' lists.
@@ -866,7 +858,9 @@ void moho::WIN_AppExecute(
     WSupComFrame::FollowDisplay();
     // Added in our engine implementation: where the frame's WM_PAINT would come, after the
     // messages and before idle.
-    if (moho::D3D_RunDirectPaint()) {
+    if (
+      moho::PictureFirst(&moho::D3D_RunDirectPaint, &moho::D3D_TakePainted, &moho::CMauiItemList::TellRowsUnderMouse)
+    ) {
       success = true;
     }
 

@@ -20,8 +20,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -89,6 +91,55 @@ final class FafFiles {
             super("HTTP " + status + " from " + url);
             this.status = status;
         }
+    }
+
+    /**
+     * The installed FAF game version recorded in fa_path.lua, or 0 when unavailable.
+     */
+    static int installedVersion(Context context) {
+        if (!GameFiles.storageAccessible(context)) {
+            return 0;
+        }
+        return parseVersion(ReplayRequest.version(
+            GameFiles.readTextOrEmpty(new File(GameFiles.faf(context), "fa_path.lua"))));
+    }
+
+    static int parseVersion(String raw) {
+        if (raw == null || !VERSION.matcher(raw).matches()) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(raw);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    static boolean isUpdateAvailable(int installed, int latest) {
+        return latest > 0 && latest > installed;
+    }
+
+    /**
+     * Checks installed `.nx2` archives in `faf/gamedata/` by full CRC32 and returns `faf/gamedata/<name>` paths of any
+     * corrupted ones.
+     */
+    static Set<String> damagedArchives(File faf, AtomicBoolean cancelled) {
+        Set<String> damaged = new HashSet<>();
+        File gamedata = new File(faf, "gamedata");
+        File[] files = gamedata.listFiles();
+        if (files == null) {
+            return damaged;
+        }
+        for (File file : files) {
+            if (cancelled.get()) {
+                break;
+            }
+            if (file.isFile() && file.getName().toLowerCase(Locale.ROOT).endsWith(".nx2")
+                && !GameFiles.isWholeArchive(file, cancelled)) {
+                damaged.add("faf/gamedata/" + file.getName());
+            }
+        }
+        return damaged;
     }
 
     /**

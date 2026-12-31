@@ -88,6 +88,21 @@ namespace moho
     void RenderFrameShadows(TerrainCommon* terrain, const GeomCamera3& viewCamera, float zoom);
 
     /**
+     * Added in our engine implementation (issue #1435): this renderer while its map holds the shadows of what stands in
+     * the world now, else null: shadows are off, or no map was drawn for this view. Whoever reads the map asks here,
+     * as the targets keep the last picture that was drawn into them.
+     */
+    [[nodiscard]] Shadow* OfThisFrame() noexcept
+    {
+      return mHoldsFrame ? this : nullptr;
+    }
+
+    /**
+     * Added in our engine implementation (issue #1435): this view draws no map, and nobody may read the last one.
+     */
+    void ForgetMap();
+
+    /**
      * Clears the cached fidelity/blur/size settings and releases every render resource the shadow renderer holds.
      * Reached from the destructor, from `Init`, and from `WRenViewport::D3DWindowOnDeviceExit`.
      */
@@ -121,6 +136,11 @@ namespace moho
      * frame.
      */
     bool mShadowCameraValid;
+
+    /**
+     * Added in our engine implementation (issue #1435): what `OfThisFrame` answers from.
+     */
+    bool mHoldsFrame = false;
 
     GeomCamera3 mCamera;
 

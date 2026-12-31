@@ -294,7 +294,7 @@ add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceHooksTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceJsonTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/DisplayedFramesTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp" "${PROJECT_SOURCE_DIR}/tests/CppTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformancePlaceTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/FrameLimitTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp"
@@ -333,7 +333,7 @@ add_test(NAME ui_shape COMMAND scfa_ui_shape_tests)
 # The tables Lua passes to Bitmap:SetShapes and Control:Transition, the transitions' easing curves, and when a set of
 # a layout value changes nothing (moho/ui/UiLazyVar.h), read with the Lua VM from scfa_sim.
 add_executable(scfa_ui_lua_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiTransitionTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/ui/TypedLetterTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/ui/TypedLetterTests.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/ListRowsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/ui/UiShapeLuaTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/UiTransitionSpec.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiShapeLua.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiLazyVarTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiLazyVar.cpp")
@@ -404,6 +404,21 @@ target_include_directories(scfa_block_compression_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
 target_link_libraries(scfa_block_compression_tests PRIVATE gtest_main)
 add_test(NAME block_compression COMMAND scfa_block_compression_tests)
+
+# The sharp pictures of maps for the lobby and the launcher (moho/render/mappicture), without a window or a device.
+add_executable(scfa_map_picture_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/ui/MapPictureTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPainter.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPictureFile.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPictureSharpen.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPictureWork.cpp"
+  "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/common/BlockCompression.cpp")
+target_include_directories(scfa_map_picture_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
+target_compile_options(scfa_map_picture_tests PRIVATE -pthread "SHELL:-include platform/PlatformDefines.h")
+target_link_options(scfa_map_picture_tests PRIVATE -pthread)
+target_link_libraries(scfa_map_picture_tests PRIVATE gtest_main)
+add_test(NAME map_picture COMMAND scfa_map_picture_tests)
 
 # Movies (moho/movie/sfd): the FFmpeg and the parts of it that Windows compiles too (cmake/deps/ffmpeg/Options.cmake). Here
 # its own configure and make build them as static libraries, with the pinned compiler and position-independent code for the
@@ -638,8 +653,10 @@ set_target_properties(scfa_typing_keys_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME typing_keys COMMAND scfa_typing_keys_tests)
 set_tests_properties(typing_keys PROPERTIES LABELS "Shell")
 
-# Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881): header-only, no window.
-add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitRequestTests.cpp")
+# Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881), and which of the waiting
+# events a picture takes (src/platform/shell/WaitingEvents.h, issue #1413): header-only, no window.
+add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/shell/QuitRequestTests.cpp" "${PROJECT_SOURCE_DIR}/tests/shell/WaitingEventsTests.cpp")
 target_include_directories(scfa_quit_request_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_quit_request_tests PRIVATE gtest_main)
 set_target_properties(scfa_quit_request_tests PROPERTIES FOLDER "Tests/Shell")
@@ -817,8 +834,11 @@ if(NOT SCFA_PLATFORM_ANDROID)
   add_test(NAME simulate_in_game COMMAND scfa_simulate_in_game_tests)
   set_tests_properties(simulate_in_game PROPERTIES LABELS "Startup")
 endif()
-# New particles on their way into the pooled buffers and to the card (tests/particles, as Windows runs it).
+# New particles on their way into the pooled buffers and to the card (tests/particles, as Windows runs it), and what the
+# game's paint does with a device that wants a reset.
 add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/render/PaintAndResetTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/ShadowOfFrameTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/ParticleUploadTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/PackedParticleTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/TrailGatherTests.cpp")
@@ -1045,7 +1065,8 @@ add_test(NAME vulkan_submissions COMMAND scfa_vulkan_submission_tests)
 # Vulkan's memory allocator (VulkanMemoryAllocator.cpp), as Windows runs it (tests/vulkan): over functions of the test's
 # own, no driver.
 add_executable(scfa_vulkan_allocator_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/vulkan/MemoryAllocatorTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/vulkan/VulkanMemoryAllocator.cpp")
+  "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/vulkan/VulkanMemoryAllocator.cpp"
+  "${PROJECT_SOURCE_DIR}/src/scfa/core/memory/MemoryRefusal.cpp")
 target_include_directories(scfa_vulkan_allocator_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/vulkan/include"
   "${PROJECT_SOURCE_DIR}/src/platform/posix/win32" "${CMAKE_BINARY_DIR}/win32-alias"
@@ -1150,7 +1171,7 @@ if(SCFA_PLATFORM_MACOS) # MoltenVK comes with the client
   # renderer the linker drops, as no code of this program reaches it.
   set(_scfa_library_sources platform/posix/FpEnvPosix.cpp platform/posix/SystemPosix.cpp platform/posix/Win32Shim.cpp
     platform/posix/Win32WindowPosix.cpp platform/posix/WindowSdlPosix.cpp ${SCFA_SCRIPTED_INPUT_SOURCES}
-    platform/sdl/TouchSdl.cpp platform/sdl/WindowSdl.cpp scfa/core/containers/String.cpp scfa/core/utils/Global.cpp
+    platform/sdl/TouchSdl.cpp platform/sdl/WindowSdl.cpp scfa/core/containers/String.cpp scfa/core/memory/MemoryRefusal.cpp scfa/core/utils/Global.cpp
     scfa/core/utils/Logging.cpp scfa/gal/backends/vulkan/Vulkan11.cpp scfa/gal/backends/vulkan/VulkanLoader.cpp
     legacy/containers/SlabAllocator.cpp legacy/containers/String.cpp)
   list(TRANSFORM _scfa_library_sources PREPEND "${PROJECT_SOURCE_DIR}/src/")

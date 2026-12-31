@@ -50,7 +50,7 @@ namespace
         battle = { Leave = function(method, args)
           if inBattle then table.insert(left, method) return true end
           return false
-        end }
+        end, Settled = function() return settled ~= false end }
         function GetEngineInfo() return { Version = running } end
         system = { canInstall = true, why = '' }
         function ScfaUpdate_System() return system end
@@ -1689,6 +1689,8 @@ namespace
     NoBattleWhileAFafMatchIsUnderway
   )
   {
+    EXPECT_FALSE(Bool("return MayStart()")); // one runs already
+    Run("inBattle = false");
     EXPECT_TRUE(Bool("return MayStart()")); // no online status at all: the battle may start
     Run("status = { match = 'idle' } function FafOnline_Status() return status end");
     EXPECT_TRUE(Bool("return MayStart()"));

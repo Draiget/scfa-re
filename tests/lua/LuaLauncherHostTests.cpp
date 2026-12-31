@@ -4,6 +4,8 @@
 
 #include <fstream>
 #include <iterator>
+#include <regex>
+#include <set>
 #include <string>
 #include <gtest/gtest.h>
 
@@ -61,7 +63,7 @@ namespace
         function theme.Button(parent, name, click) local c = Control() c.onClick = click return c end
         function theme.Choice(parent, name, width, pick) local c = Control() c.onPick = pick return c end
         frameWidth = 1280
-        local widgets = { FrameUnits = function() return frameWidth, 720 end, MapPicture = noop, LocalScenario = noop,
+        local widgets = { FrameUnits = function() return frameWidth, 720 end, OpenModals = function() return 0 end, MapPicture = noop, LocalScenario = noop,
           Modal = function(root, width) dialogWidth = width return { panel = Control(), Destroy = noop } end,
           Message = function(root, title, text) message = text end }
         function widgets.VirtualList()
@@ -117,6 +119,7 @@ namespace
           if path == '/lua/maui/layouthelpers.lua' then return { AtLeftTopIn = noop, AtRightTopIn = noop,
             AtTopIn = noop, AtRightIn = noop, AtBottomIn = noop } end
           if path == '/lua/user/prefs.lua' then return { -- a test that sets `prefs` keeps what is written
+            GetOption = function(key) return options and options[key] end,
             GetFromCurrentProfile = function(key) return prefs and prefs[key] end,
             SetToCurrentProfile = function(key, value) if prefs then prefs[key] = value end end } end
           if path == '/lua/ui/uimain.lua' then return { SetEscapeHandler = noop } end
@@ -134,7 +137,8 @@ namespace
         switchMod = { ModForMaps = ModForMaps, Possible = Possible, Switch = Switch, TakeAction = TakeAction })");
       Run(std::string(std::istreambuf_iterator<char>(battle), {}) + R"(
         battle = { Leave = Leave, TakePending = TakePending, Loading = Loading, InBattle = InBattle, Broke = Broke,
-          FrontEnd = FrontEnd, MayStart = MayStart }
+          FrontEnd = FrontEnd, MayStart = MayStart, Phase = Phase, Settled = Settled, Expected = Expected,
+          MatchUnderway = MatchUnderway, EndForMatch = EndForMatch, BuildingOverLoad = BuildingOverLoad }
         function BattleShows() -- as Start and OnGameUI leave it
           loading = true
           data.scfa_battle_starts = { started = 1, failed = 0, shown = true,
@@ -170,11 +174,13 @@ namespace
           return dialog
         end
         function NewLauncher(fields) return setmetatable(fields, Launcher) end
+        for name, part in { Launcher = Launcher, UIUtil = UIUtil, Theme = Theme } do rawset(_G, name, part) end
+        ForkThread = noop -- a test that lets time pass has its own
         function SetCurrent(launcher) current = launcher end
         function Current() return current end
         function Resume()
           session = nil
-          local action = Battle.TakePending()
+          local action = Battle.TakePending(Launcher)
           if action then setmetatable({ Refresh = noop }, Launcher):ResumeAfterBattle(action) end
         end
       )");
@@ -544,7 +550,7 @@ namespace
         session, said = nil, nil
         NewLauncher({ page = 'coop', root = { Destroy = noop }, StopSounds = noop,
           updates = { ApplyGameFiles = function() return false, 'lua.nx2 is in use' end },
-          notify = { Add = function(self, kind, title, text) said = text end } }):ResumeAfterBattle(battle.TakePending())
+          notify = { Add = function(self, kind, title, text) said = text end } }):ResumeAfterBattle(battle.TakePending(Launcher))
       end
       refusal = 'a search for a match is running'
       Mission()
@@ -556,7 +562,7 @@ namespace
     // Files that aren't there are known before: the battle goes on, and the page itself says it.
     Run("missing = 'not on this computer' Mission()");
     EXPECT_TRUE(Bool("return started == false and exits == 2 and string.find(why, missing) ~= nil"));
-    EXPECT_TRUE(Bool("return battle.TakePending() == nil"));
+    EXPECT_TRUE(Bool("return battle.TakePending(Launcher) == nil"));
     // Nor does it end for a mission during a search. The way to the usual files, which matches play on, stays open.
     Run(R"(
       missing = nil
@@ -592,7 +598,7 @@ namespace
       session = 'menu'
       hosted, why = NewLauncher({ page = 'online' }):HostRequest({ map = 'm', mod = 'faf' }))");
     EXPECT_TRUE(Bool("return hosted == false and why == 'stop the search first' and hosts == 0"));
-    EXPECT_TRUE(Bool("return battle.TakePending() == nil"));
+    EXPECT_TRUE(Bool("return battle.TakePending(Launcher) == nil"));
     Run(
       "state, session = 'idle', nil hosted = NewLauncher({ page = 'online' }):HostRequest({ map = 'm', mod = 'faf' })"
     );
@@ -1039,6 +1045,275 @@ namespace
   }
 
   /**
+   * What the player chose ends the battle behind the launcher and goes on once the menus stand again. The new menus
+   * started the next battle first, which the resumed choice ended again, and so on without an end:
+   * https://github.com/Draiget/scfa-re/issues/1422
+   */
+  class LuaLauncherAfterBattle : public LuaLauncherHost
+  {
+  protected:
+    void SetUp() override
+    {
+      LuaLauncherHost::SetUp();
+      Run(R"(
+        WARN = function(text) table.insert(warned, text) end
+        warned = {}
+        function HasCommandLineArg() return false end
+        function GetCommandLineArg() return nil end
+        function GetPreference(key) return key == 'profile.current' and 1 or key == 'profile.profiles' and { {} } or nil end
+        function WorldIsLoading() return worldLoads == true end
+        GetFrame = noop
+        Wanted = function() return true end
+        RestoreSound, Backdrop, EndSound = noop, noop, noop
+        match = 'idle'
+        function FafOnline_Status() return { loadedMod = 'faf', match = match } end
+        local stands = {
+          ['/lua/ui/uiutil.lua'] = { SetCurrentSkin = noop }, ['/lua/ui/game/gamemain.lua'] = {},
+          ['/scfa/modules/lua/ui/windowedmenu.lua'] = { ApplyIfInMenu = noop },
+          ['/scfa/modules/lua/ui/uiscale.lua'] = { SetMainMenuVisible = noop },
+          ['/scfa/modules/lua/ui/launcher/profilefile.lua'] = { TakeShared = noop, TurnOnShared = noop },
+          ['/scfa/modules/lua/ui/lobby/simspeed.lua'] = { State = noop, MaybeStart = noop },
+        }
+        local real = import
+        function import(path) return stands[path] or real(path) end
+        for name, value in stands['/lua/ui/uiutil.lua'] do UIUtil[name] = value end
+
+        starts = 0
+        function battle.Start() starts = starts + 1 StartLoading() return true end
+        Theme.RepaintAll = noop
+
+        -- Threads and their waits. Those due at the same time run in the order they were made, or the other way round.
+        threads, clock = {}, 0
+        function ForkThread(work) table.insert(threads, { run = coroutine.create(work), due = clock }) end
+        function WaitSeconds(seconds) coroutine.yield(seconds) end
+        function Wait(seconds, backwards)
+          local last = clock + seconds
+          while true do
+            local next
+            for index, thread in threads do
+              local due = next and threads[next].due
+              if not next or thread.due < due or (thread.due == due and (backwards and index > next or
+                not backwards and index < next)) then
+                next = index
+              end
+            end
+            if not next or threads[next].due > last then
+              clock = last
+              return
+            end
+            local thread = threads[next]
+            clock = thread.due
+            local ok, wait = coroutine.resume(thread.run)
+            assert(ok or string.find(wait, 'broken on purpose'), wait)
+            if not ok or coroutine.status(thread.run) == 'dead' then
+              table.remove(threads, next)
+            else
+              thread.due = clock + wait
+            end
+          end
+        end
+
+        -- The menus without their controls: the order in which CreateUI and ShowHome do things is theirs.
+        built = 0
+        for index = 1, 100 do
+          if debug.getupvalue(CreateUI, index) == 'Build' then
+            debug.setupvalue(CreateUI, index, function(launcher)
+              built = built + 1
+              launcher.root = { IsHidden = noop, Destroy = noop }
+              launcher.body, launcher.pages = { Show = noop }, {}
+            end)
+          end
+        end
+        for _, name in { 'ShowPage', 'PlaceContent', 'SetMusic', 'SetHomeEscape', 'Refresh', 'StopSounds' } do
+          Launcher[name] = noop
+        end
+        -- The battle runs or loads, the player chooses `name`, and the front end builds its menus.
+        function Choose(phase, name)
+          threads, starts, exits, built, warned = {}, 0, 0, 0, {}
+          battle.FrontEnd()
+          data = {}
+          if phase == 'running' then session = 'menu' else StartLoading() end
+          assert(battle.Phase() == phase)
+          assert(battle.Leave(name, { 'kept' }) and exits == 1 and battle.Phase() == 'leaving')
+          session = nil
+          CreateUI()
+        end
+      )");
+    }
+
+    /**
+     * Every method that the launcher's files give to Battle.Leave.
+     */
+    static std::set<std::string> KeptActions()
+    {
+      std::set<std::string> names;
+      for (const char* const file : {"/launcher.lua", "/updates.lua"}) {
+        std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + file, std::ios::binary);
+        const std::string source(std::istreambuf_iterator<char>(in), {});
+        const std::regex call(R"(Battle\.Leave\('(\w+)')");
+        for (std::sregex_iterator hit(source.begin(), source.end(), call), end; hit != end; ++hit) {
+          names.insert((*hit)[1]);
+        }
+      }
+      return names;
+    }
+  };
+
+  TEST_F(
+    LuaLauncherAfterBattle,
+    NoBattleStartsBeforeWhatEndedTheLastOne
+  )
+  {
+    const std::set<std::string> actions = KeptActions();
+    EXPECT_GE(actions.size(), 18u);
+    for (const std::string& action : actions) {
+      SCOPED_TRACE(action);
+      EXPECT_TRUE(Bool("return type(Launcher['" + action + "']) == 'function'"));
+      for (const char* const phase : {"running", "loading"}) {
+        for (const char* const backwards : {"false", "true"}) {
+          SCOPED_TRACE(std::string(phase) + ", backwards " + backwards);
+          Run("action, phase, backwards = '" + action + "', '" + phase + "', " + backwards);
+          Run(R"(
+            local method = Launcher[action]
+            -- One that opens a screen: the battle comes once that is closed.
+            done = 0
+            Launcher[action] = function(self, kept)
+              if kept == 'kept' then done = done + 1 self.screen = {} end
+            end
+            Choose(phase, action)
+            Wait(30, backwards)
+            opened = done .. ' done, ' .. exits .. ' ended, ' .. built .. ' built, ' .. starts .. ' started'
+            Current().screen = false
+            Current():ShowHome()
+            Wait(30, backwards)
+            closed = starts
+            -- One that opens nothing.
+            done = 0
+            Launcher[action] = function(_, kept) if kept == 'kept' then done = done + 1 end end
+            Choose(phase, action)
+            Wait(30, backwards)
+            nothing = done .. ' done, ' .. exits .. ' ended, ' .. built .. ' built, ' .. starts .. ' started'
+            Launcher[action] = method
+          )");
+          EXPECT_EQ(Str("return opened"), "1 done, 1 ended, 1 built, 0 started");
+          EXPECT_EQ(Num("return closed"), 1.0);
+          EXPECT_EQ(Str("return nothing"), "1 done, 1 ended, 1 built, 1 started");
+        }
+      }
+    }
+  }
+
+  /**
+   * The start that was planned before the player chose something asks again when it is due.
+   */
+  TEST_F(
+    LuaLauncherAfterBattle,
+    APlannedStartGivesWay
+  )
+  {
+    Run(R"(
+      Launcher.ShowPage = noop
+      CreateUI()
+      assert(Current().battleStartScheduled)
+      SetFrontEndData('scfa_battle_pending', { method = 'ShowPage', args = {} })
+      Wait(0.2)
+      assert(starts == 0 and not battle.Settled())
+      SetFrontEndData('scfa_battle_pending', false)
+      Current():MaybeStartBattle()
+      worldLoads = true -- a game of the player's own
+      Wait(0.2)
+      assert(starts == 0)
+      worldLoads = false
+      Current():MaybeStartBattle()
+      Wait(0.2)
+      assert(starts == 1 and battle.Phase() == 'loading')
+    )");
+  }
+
+  TEST_F(
+    LuaLauncherAfterBattle,
+    TheBattleWaitsForWhatTheChoiceStillDoes
+  )
+  {
+    Run(R"(
+      -- A replay's files are on the way, a question is open, a FAF game is being made.
+      function Launcher:WatchReplay() self:GetReplay(function() WaitSeconds(5) end) end
+      Choose('running', 'WatchReplay')
+      Wait(5)
+      assert(starts == 0)
+      Wait(5)
+      assert(starts == 1)
+      -- One that breaks off is not waited for until the launcher closes.
+      function Launcher:WatchReplay() self:GetReplay(function() WaitSeconds(5) error('broken on purpose') end) end
+      Choose('running', 'WatchReplay')
+      Wait(4)
+      assert(starts == 0)
+      Wait(2)
+      collectgarbage()
+      Wait(1)
+      assert(starts == 1)
+
+      function UIUtil.QuickDialog(_, _, _, yes, _, no) answer = no end
+      prefs = {}
+      Launcher.OpenScreen = function(self) self.screen = {} end
+      Choose('running', 'Skirmish')
+      Wait(30)
+      assert(starts == 0 and answer and not Current().screen)
+      answer()
+      Wait(30)
+      assert(starts == 0 and Current().screen)
+
+      function Launcher:HostRequest() match = 'preparing' end
+      Choose('running', 'HostRequest')
+      Wait(30)
+      assert(starts == 0)
+      match = 'failed'
+      Wait(1)
+      assert(starts == 1)
+    )");
+  }
+
+  TEST_F(
+    LuaLauncherAfterBattle,
+    TheLastChoiceCountsAndOneThatIsNoneIsDropped
+  )
+  {
+    Run(R"(
+      Launcher.Skirmish = function(self) self.screen = 'skirmish' end
+      Launcher.PlayFilm = function(self, film) self.screen = film end
+      -- Chosen while the battle ends already: the session ends once.
+      session = 'menu'
+      assert(battle.Leave('Skirmish', {}) and battle.Leave('PlayFilm', { 'intro' }) and exits == 1)
+      session = nil
+      CreateUI()
+      Wait(1)
+      assert(Current().screen == 'intro' and starts == 0)
+
+      -- Menus built once more before it was taken carry it out, once.
+      Choose('running', 'Skirmish')
+      CreateUI()
+      Wait(1)
+      assert(Current().screen == 'skirmish' and starts == 0 and battle.Phase() == 'idle')
+
+      for _, kept in { { method = 'Gone', args = {} }, { method = 'Skirmish' }, { args = {} }, 'Skirmish' } do
+        battle.FrontEnd()
+        warned, starts = {}, 0
+        data = { scfa_battle_pending = kept }
+        CreateUI()
+        Wait(1)
+        assert(table.getn(warned) == 1 and starts == 1 and not Current().screen,
+          table.concat(warned, '; ') .. ' / ' .. starts .. ' / ' .. tostring(Current().screen))
+      end
+
+      -- A FAF match goes before it.
+      battle.FrontEnd()
+      data = { scfa_battle_pending = { method = 'Skirmish', args = {} } }
+      battle.EndForMatch()
+      assert(battle.Phase() == 'idle')
+    )");
+  }
+
+  /**
    * What fails after the battle was left is the player's game, and they hear of it.
    */
   TEST_F(
@@ -1189,7 +1464,7 @@ namespace
     Run("CreateOnPC()");
     EXPECT_EQ(Num("return exits"), 0);
     EXPECT_EQ(Num("return calls"), 1);
-    EXPECT_TRUE(Bool("return hosted ~= nil and battle.TakePending() == nil"));
+    EXPECT_TRUE(Bool("return hosted ~= nil and battle.TakePending(Launcher) == nil"));
   }
 
   TEST_F(
@@ -1200,7 +1475,7 @@ namespace
     Run("session = 'player' CreateOnPC()");
     EXPECT_EQ(Num("return exits"), 0);
     EXPECT_EQ(Str("return inlineError"), "Could not start the server: a game is already running");
-    EXPECT_TRUE(Bool("return hosted == nil and battle.TakePending() == nil"));
+    EXPECT_TRUE(Bool("return hosted == nil and battle.TakePending(Launcher) == nil"));
   }
 
   TEST_F(
@@ -1241,9 +1516,13 @@ namespace
       function FafOnline_RestartOn() error('should switch in place') end
       session = 'menu'
       launcher = NewLauncher({ page = 'coop', root = { Destroy = noop }, StopSounds = noop, Refresh = noop })
+      films = 0
+      launcher.EnsureMenuMovie = function() films = films + 1 end
       SetCurrent(launcher)
       ok, why = launcher:PlayCoopAlone('scca_coop_e01')
     )");
+    // The menu film is asked for as the download starts, not only when it fails.
+    EXPECT_EQ(Num("return films"), 1.0);
     // Menu battle stays alive while downloading.
     EXPECT_TRUE(Bool("return ok == true and installs == 1 and exits == 0 and launcher.modInstall ~= nil"));
     EXPECT_TRUE(Bool("return launcher:Busy() == true"));
@@ -1255,7 +1534,7 @@ namespace
     EXPECT_EQ(Num("return switches"), 0.0);
     EXPECT_TRUE(Bool("return launcher.modInstall == nil and launcher.lastError == nil"));
     // Once the menu battle ends, ResumeAfterBattle calls RestartOn and switches in place.
-    Run("session = nil launcher:ResumeAfterBattle(battle.TakePending())");
+    Run("session = nil launcher:ResumeAfterBattle(battle.TakePending(Launcher))");
     EXPECT_EQ(Num("return switches"), 1.0);
     EXPECT_EQ(Str("return loaded"), "coop");
     EXPECT_TRUE(Bool("return launcher.lastError == nil"));

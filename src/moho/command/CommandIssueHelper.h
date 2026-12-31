@@ -68,6 +68,11 @@ namespace moho
     SSTICommandVariableData mVariableData;
     std::uint8_t mDeleteWhenDue;
     std::uint8_t mVariableDataDirty;
+    /**
+     * Added in our engine implementation: engineers wait for this order (`moho/ui/WaypointFollowers.h`), and its end
+     * is told to them.
+     */
+    std::uint8_t mFollowed{0u};
     std::int32_t mDueSeqNo;
     /**
      * Local edits not yet confirmed by the sim, oldest first. Block size 1,

@@ -14,6 +14,8 @@
 //   5..6   t4..t5, sampled images
 //   7..8   u0..u1, storage buffers
 //   9      s0, the program's sampler
+// Compute programs that write targets (GpuProgramDesc::writesTargets) have a second set, set 1, in a pipeline layout
+// of their own: storage images 0 and 1 for u2 and u3.
 
 #include <cstdint>
 #include <map>

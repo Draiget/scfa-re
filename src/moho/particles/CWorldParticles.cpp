@@ -35,6 +35,7 @@
 #include "moho/render/d3d/ShaderVar.h"
 #include "moho/particles/ParticleRenderBuckets.h"
 #include "moho/render/d3d/RD3DTextureResource.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace moho
 {
@@ -589,6 +590,7 @@ namespace moho
       const auto count = mParticleBuffers.size();
       if (count >= kLargePooledParticleBufferCount && count < kMaxPooledParticleBufferCount) {
         try {
+          const scfa::MayBeRefused without(scfa::RefusableRequest::EffectBatch);
           auto buffer = mParticleBuffers.back()->MakeSibling();
           mParticleBuffers.push_back(buffer.get());
           return buffer.release();

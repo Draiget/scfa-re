@@ -14,8 +14,8 @@
 /**
  * What the rules about source lines share: which files and lines they are asked about, and how a find is told.
  *
- * A rule is a unit of its own that says which files it covers and why it refuses a line. PlatformMacros.h and
- * SharedFields.h are such rules; LicenseLine.h asks about whole files.
+ * A rule is a unit of its own that says which files it covers and why it refuses a line. PlatformMacros.h,
+ * NothrowNew.h and SharedFields.h are such rules; LicenseLine.h asks about whole files.
  */
 namespace scfa::gates::source
 {

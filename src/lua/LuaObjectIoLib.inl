@@ -414,11 +414,9 @@ void FinalizeWrapFileStorage(
  */
 scfa::RRef NewWrapFileStorageRef()
 {
-  auto* const wrapFile = static_cast<WrapFile*>(::operator new(sizeof(WrapFile), std::nothrow));
-  if (wrapFile != nullptr) {
-    wrapFile->stream = nullptr;
-    wrapFile->closeEnabled = 1u;
-  }
+  auto* const wrapFile = static_cast<WrapFile*>(::operator new(sizeof(WrapFile)));
+  wrapFile->stream = nullptr;
+  wrapFile->closeEnabled = 1u;
 
   // Returned by value, as `RType::new_ref_func_t` declares it: each ABI then passes the
   // result as its callers expect (MSVC through a hidden pointer, System V x64 in

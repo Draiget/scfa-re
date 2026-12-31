@@ -24,7 +24,7 @@ griff.lua's answer to the engine's question
 Griff_Attack( line, targets )
 ```
 
-*Interface · since next release · [source](../../../src/moho/ui/Griff.cpp)*
+*Interface · since 2026.12.007 · [source](../../../src/moho/ui/Griff.cpp)*
 
 What a route along these world places (x and z of each, from where it began to its end under the cursor) attacks: how many of its waypoints are walked, how many targets, whose x, y, z come into targets, and whether an attack-move to its end follows; nothing where it goes as drawn
 

@@ -20,6 +20,7 @@ on:
       - "docs/reference/SWITCHES.md"
       - "tests/release/**"
       - "tests/setup/**"
+      - "tests/FailedWrite.h"
       - "tools/release/**"
       - "tools/docs/**"
       - "docs/changelog/**"

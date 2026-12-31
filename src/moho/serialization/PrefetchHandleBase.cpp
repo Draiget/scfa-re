@@ -16,6 +16,7 @@
 #include "moho/resource/ResourceManager.h"
 #include "moho/serialization/CPrefetchSet.h"
 #include "moho/serialization/PrefetchHandleBaseTypeInfo.h"
+#include "scfa/core/reflection/NewObjectRef.h"
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "scfa/core/reflection/Reflection.h"
 
@@ -53,10 +54,7 @@ namespace
    */
   [[nodiscard]] scfa::RRef NewPrefetchSetRef()
   {
-    // fa::vector's default constructor already null-initialises all three
-    // lanes.
-    moho::CPrefetchSet* const object = new (std::nothrow) moho::CPrefetchSet();
-    return scfa::RRef(object, scfa::RTypeOf<moho::CPrefetchSet>());
+    return scfa::NewObjectRef<moho::CPrefetchSet>();
   }
 
   /**

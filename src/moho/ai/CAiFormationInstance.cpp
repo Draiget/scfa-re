@@ -1051,16 +1051,9 @@ namespace
     moho::SOffsetInfo& info
   )
   {
-    moho::Unit* leader = info.GetLeader();
-    if (layer == kAirFormationLayer) {
-      for (moho::SOffsetInfo& ground : formation.mOffsetInfo[kGroundFormationLayer]) {
-        if (ground.Overlaps(info)) {
-          leader = ground.GetLeader();
-          break;
-        }
-      }
-    }
-    return leader;
+    moho::Unit* const own = info.GetLeader(); // asked in any case: it elects the group's leader
+    moho::SOffsetInfo& followed = formation.GetFollowedGroup(layer, info);
+    return &followed == &info ? own : followed.GetLeader();
   }
 
   /**
@@ -1873,6 +1866,21 @@ namespace moho
     return nullptr;
   }
 
+  SOffsetInfo& CFormationInstance::GetFollowedGroup(
+    const std::int32_t layer,
+    SOffsetInfo& info
+  )
+  {
+    if (layer == kAirFormationLayer) {
+      for (SOffsetInfo& ground : mOffsetInfo[kGroundFormationLayer]) {
+        if (ground.Overlaps(info)) {
+          return ground;
+        }
+      }
+    }
+    return info;
+  }
+
   /**
    * Base implementation: hands `pos` straight back through `dest` without
    * consulting the assigned-slot table.
@@ -1923,17 +1931,6 @@ namespace moho
     const std::size_t size
   )
   {
-    if (void* const block = operator new(size, std::nothrow)) {
-      return block;
-    }
-    throw std::bad_alloc();
-  }
-
-  void* CAiFormationInstance::operator new(
-    const std::size_t size,
-    const std::nothrow_t&
-  ) noexcept
-  {
 #if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     void* block = nullptr;
     {
@@ -1946,12 +1943,10 @@ namespace moho
     if (block == nullptr) {
       block = SimBlockLane::AllocateObject(size);
     }
-    if (block != nullptr) {
-      SimBlockLane::SetNumber(block, SimBlockLane::Take());
-    }
+    SimBlockLane::SetNumber(block, SimBlockLane::Take());
     return block;
 #else
-    return ::operator new(size, std::nothrow);
+    return ::operator new(size);
 #endif
   }
 
@@ -1967,20 +1962,10 @@ namespace moho
     SimBlockLane::Return(SimBlockLane::NumberOf(block));
     SimBlockLane::SetNumber(block, SimBlockLane::kNone);
     const std::scoped_lock lock(sFormationMemory.mLock);
-    try {
-      sFormationMemory.mFree.push_back(block);
-    } catch (...) {} // kept for good
+    sFormationMemory.mFree.push_back(block);
 #else
     ::operator delete(block);
 #endif
-  }
-
-  void CAiFormationInstance::operator delete(
-    void* const block,
-    const std::nothrow_t&
-  ) noexcept
-  {
-    operator delete(block, sizeof(CAiFormationInstance));
   }
 
   /**

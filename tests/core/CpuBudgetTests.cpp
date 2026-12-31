@@ -20,6 +20,10 @@
 #include "moho/core/CpuBudget.h"
 #include "moho/core/ThreadPlacement.h"
 
+#if SCFA_PLATFORM_LINUX // /proc/self/task, the limit on open files
+#include <sys/resource.h>
+#endif
+
 namespace
 {
   int gReads = 0;
@@ -344,6 +348,25 @@ TEST_F(
   ASSERT_TRUE(moho::SetProcessCpus(mOriginal));
   EXPECT_EQ(moho::ProcessCpuBudget().UsableCpus(), static_cast<unsigned int>(std::popcount(mOriginal)));
 }
+
+#if SCFA_PLATFORM_LINUX // no file can be opened, so the list of threads cannot be read whole
+TEST_F(
+  ProcessCpusTest,
+  CpusWithoutAReadableThreadListSaySo
+)
+{
+  const std::string lowest = std::to_string(std::countr_zero(mOriginal));
+  rlimit before{};
+  ASSERT_EQ(::getrlimit(RLIMIT_NOFILE, &before), 0);
+  const rlimit none{0, before.rlim_max};
+  ASSERT_EQ(::setrlimit(RLIMIT_NOFILE, &none), 0);
+  const auto assigned = moho::AssignProcessCpus(lowest.c_str());
+  ASSERT_EQ(::setrlimit(RLIMIT_NOFILE, &before), 0);
+
+  ASSERT_FALSE(assigned.has_value());
+  EXPECT_NE(assigned.error().find("incomplete"), std::string::npos) << assigned.error();
+}
+#endif
 
 TEST_F(
   ProcessCpusTest,

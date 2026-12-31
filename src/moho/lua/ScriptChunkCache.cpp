@@ -20,6 +20,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/LocalCache.h"
 #include "scfa/core/utils/Logging.h"
@@ -227,8 +228,10 @@ namespace
     void Begin()
     {
       const std::lock_guard<std::mutex> lock(mMutex);
-      if (mBatches++ == 0) {
+      if (mBatches++ == 0 && !OrNoFile([this] {
         Read();
+      })) {
+        LeaveFile();
       }
     }
 
@@ -238,14 +241,17 @@ namespace
       if (--mBatches != 0) {
         return;
       }
-      if (mCompiledAny) {
-        Write(Path(), Kept());
+      if (mCompiledAny && !mFileLeft) {
+        OrNoFile([this] {
+          Write(Path(), Kept());
+        });
       }
       mChunks.clear();
       mCompiled.clear();
       mFile.clear();
       mFile.shrink_to_fit();
       mCompiledAny = false;
+      mFileLeft = false;
     }
 
     /**
@@ -262,23 +268,35 @@ namespace
       std::vector<SKeptChunk> kept;
       {
         const std::lock_guard<std::mutex> lock(mMutex);
-        if (mBatches == 0 || !mCompiledAny || (!now && SteadyMs() - mLastCompiled < 3000U)) {
+        if (mBatches == 0 || !mCompiledAny || mFileLeft || (!now && SteadyMs() - mLastCompiled < 3000U)) {
           return;
         }
-        kept = Kept();
+        if (!OrNoFile([&] {
+          kept = Kept();
+        })) {
+          return; // the next save, or the one at the end, tries again
+        }
         mCompiledAny = false;
       }
       if (mWriter.joinable()) {
         mWriter.join();
       }
       if (now) {
-        Write(Path(), kept);
+        OrNoFile([&] {
+          Write(Path(), kept);
+        });
       } else {
+        bool started = false;
         try {
-          mWriter = std::thread([path = Path(), kept = std::move(kept)] {
-            Write(path, kept);
+          started = OrNoFile([&] {
+            mWriter = std::thread([path = Path(), kept = std::move(kept)] {
+              OrNoFile([&] {
+                Write(path, kept);
+              });
+            });
           });
-        } catch (const std::system_error&) { // no thread now: the next save, or the one at the end, writes them
+        } catch (const std::system_error&) {} // no thread now
+        if (!started) {                       // the next save, or the one at the end, writes them
           const std::lock_guard<std::mutex> lock(mMutex);
           mCompiledAny = true;
         }
@@ -335,6 +353,18 @@ namespace
     }
 
   private:
+    /**
+     * Added in our engine implementation (issue #1415): the file could not be read for want of memory. The scripts are
+     * compiled, and this batch does not write its own over the ones that the file holds.
+     */
+    void LeaveFile()
+    {
+      mFileLeft = true;
+      mChunks.clear();
+      mFile.clear();
+      mFile.shrink_to_fit();
+    }
+
     [[nodiscard]] std::string Path() const
     {
       const std::string& directory = scfa::LocalCacheDirectory();
@@ -360,8 +390,14 @@ namespace
       LARGE_INTEGER size{};
       bool ok = ::GetFileSizeEx(file, &size) && size.QuadPart >= static_cast<LONGLONG>(kHeaderBytes) &&
         static_cast<std::uint64_t>(size.QuadPart) < kMaxFileBytes;
+      if (
+        ok && !scfa::ResizeRefusable(scfa::RefusableRequest::CacheFile, mFile, static_cast<std::size_t>(size.QuadPart))
+      ) {
+        ::CloseHandle(file);
+        LeaveFile();
+        return;
+      }
       if (ok) {
-        mFile.resize(static_cast<std::size_t>(size.QuadPart));
         DWORD read = 0;
         ok = ::ReadFile(file, mFile.data(), static_cast<DWORD>(mFile.size()), &read, nullptr) && read == mFile.size();
       }
@@ -419,6 +455,26 @@ namespace
       return kept;
     }
 
+    /**
+     * Added in our engine implementation (issue #1415): runs `work`, which reads or writes the file. Without memory
+     * for it there is no such file, and the scripts are compiled.
+     *
+     * @return Whether it had the memory.
+     */
+    template <class Work>
+    static bool OrNoFile(
+      Work&& work
+    )
+    {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::CacheFile);
+      try {
+        work();
+        return true;
+      } catch (const std::bad_alloc&) {
+        return false;
+      }
+    }
+
     static void Write(
       const std::string& path,
       const std::vector<SKeptChunk>& kept
@@ -467,6 +523,7 @@ namespace
     const char* mFileName;
     std::uint64_t mLastCompiled = 0;
     bool mCompiledAny = false;
+    bool mFileLeft = false; // LeaveFile's, until the batch ends
     std::vector<char> mFile;
     std::deque<std::string> mCompiled;
     std::unordered_map<SChunkKey, SCachedChunk, SChunkKeyHash> mChunks;
@@ -636,7 +693,17 @@ namespace
     void Run()
     {
       scfa::SetThreadName(0xFFFFFFFFu, "Script precompile");
+      const scfa::MayBeRefused without(scfa::RefusableRequest::WorkAhead);
       platform::SetUpSimulationThread(); // so number literals read alike
+      try {
+        CompileQueue();
+      } catch (const std::bad_alloc&) {
+        // The loader compiles what is left itself.
+      }
+    }
+
+    void CompileQueue()
+    {
       const moho::CZipFileReadScope archiveReads;
       LuaPlus::LuaState compiler(LuaPlus::LuaState::LIB_BASE);
       lua::NameLuaVm(compiler.m_state, "Script precompile"); // diagnostics label only

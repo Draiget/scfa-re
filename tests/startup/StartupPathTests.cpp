@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <string>
@@ -341,6 +342,7 @@ TEST(
   fs::remove_all(root);
   fs::create_directories(root / "Ann");
   fs::create_directories(root / "Bob");
+  fs::create_directories(root / "Eve");
   const auto write = [&](const char* const name, const std::size_t size, const int minutesAgo) {
     std::ofstream(root / name, std::ios::binary) << std::string(size, 'x');
     fs::last_write_time(root / name, fs::file_time_type::clock::now() - std::chrono::minutes(minutesAgo));
@@ -348,6 +350,9 @@ TEST(
   write("Ann/old.SCFASaveGame", 7, 60);
   write("Ann/new.SCFASaveGame", 5, 1);
   write("Ann/other.txt", 3, 1);
+  for (const char* const name : {"Bob/b2", "Bob/C1", "Bob/a3", "Bob/D4", "Bob/A1", "Bob/c0", "Bob/B9", "Bob/d0"}) {
+    write((std::string(name) + ".SCFASaveGame").c_str(), 1, 1);
+  }
   write("outside.SCFASaveGame", 3, 1);
 
   fa::map<fa::string, fa::vector<moho::SSpecialFile>> files;
@@ -357,9 +362,8 @@ TEST(
   ASSERT_EQ(files.count("Ann"), 1u);
   const auto& ann = files["Ann"];
   ASSERT_EQ(ann.size(), 2u);
-  const bool oldFirst = Str(ann[0].name) == "old.SCFASaveGame";
-  const moho::SSpecialFile& older = ann[oldFirst ? 0 : 1];
-  const moho::SSpecialFile& newer = ann[oldFirst ? 1 : 0];
+  const moho::SSpecialFile& newer = ann[0];
+  const moho::SSpecialFile& older = ann[1];
   EXPECT_EQ(Str(older.name), "old.SCFASaveGame");
   EXPECT_EQ(Str(newer.name), "new.SCFASaveGame");
   EXPECT_EQ(older.size, 7u);
@@ -367,5 +371,86 @@ TEST(
   constexpr std::uint64_t kMinute = 60ull * 10'000'000ull; // of the file time's 100 ns
   EXPECT_NEAR(static_cast<double>(newer.written - older.written), static_cast<double>(59 * kMinute), 1.0 * kMinute);
   EXPECT_EQ(older.attributes & 0x10u, 0u); // a folder's mark
-  EXPECT_TRUE(files["Bob"].empty());
+  EXPECT_TRUE(files["Eve"].empty());
+  std::string bob;
+  for (const auto& file : files["Bob"]) {
+    bob += Str(file.name).substr(0, 2) + " ";
+  }
+  EXPECT_EQ(bob, "A1 a3 b2 B9 c0 C1 d0 D4 "); // without regard to case, whatever order the system gives them in
 }
+
+/**
+ * An emoji and a rare Chinese character, in the folder, the profile and the file.
+ */
+TEST(
+  StartupPath,
+  SpecialFilesWithNamesBeyondTheFirstPlaneAreListedAndOpened
+)
+{
+  namespace fs = std::filesystem;
+  const fs::path root = fs::temp_directory_path() / u8"scfa_\U0001F600_files";
+  const char* const profile = "Ann \xF0\x9F\x98\x80";
+  const char* const name = "\xF0\xA0\xAE\xB7 \xF0\x9F\x9A\x80.SCFASaveGame";
+  const fs::path file = root / u8"Ann \U0001F600" / u8"\U00020BB7 \U0001F680.SCFASaveGame";
+  fs::remove_all(root);
+  fs::create_directories(file.parent_path());
+  std::ofstream(file, std::ios::binary) << "save";
+
+  // As the game goes: the system's wide path of the folder, then text, then the list.
+  const std::string folder = Str(scfa::STR_WideToUtf8(root.wstring().c_str())) + "/";
+  EXPECT_NE(folder.find("scfa_\xF0\x9F\x98\x80_files"), std::string::npos) << folder;
+  fa::map<fa::string, fa::vector<moho::SSpecialFile>> files;
+  moho::USER_ListSpecialFiles(folder, "SCFASaveGame", files);
+  const std::wstring listed = files.count(profile) == 1u && files[profile].size() == 1u
+    ? scfa::STR_Utf8ToWide((folder + profile + "/" + Str(files[profile][0].name)).c_str())
+    : std::wstring();
+  std::string content;
+  std::ifstream(fs::path(listed), std::ios::binary) >> content;
+  fs::remove_all(root);
+
+  ASSERT_EQ(files.count(profile), 1u);
+  ASSERT_EQ(files[profile].size(), 1u);
+  EXPECT_EQ(Str(files[profile][0].name), name);
+  EXPECT_EQ(content, "save");
+}
+
+/**
+ * Issue #1462: letters that no code page has together, which std::filesystem's own narrow text throws for on Windows.
+ */
+TEST(
+  StartupPath,
+  AFoldersTextHasEveryLetterAndForwardSlashes
+)
+{
+  const std::filesystem::path folder = std::filesystem::path(u8"C:/J\u00FCrgen \u042F") / u8"\U0001F600" / "cache";
+  const char* const text = "C:/J\xC3\xBCrgen \xD0\xAF/\xF0\x9F\x98\x80/cache";
+  EXPECT_EQ(moho::DISK_GenericPathText(folder), text);
+  EXPECT_EQ(moho::DISK_PathFromText(text), folder);
+  EXPECT_EQ(moho::DISK_GenericPathText({}), "");
+}
+
+#if SCFA_PLATFORM_LINUX // where the system's folder follows the environment
+TEST(
+  StartupPath,
+  TheCacheFolderIsMadeUnderAnEmojiAndEmptied
+)
+{
+  namespace fs = std::filesystem;
+  const fs::path root = fs::temp_directory_path() / u8"scfa_\U0001F600_cache";
+  fs::remove_all(root);
+  fs::create_directories(root);
+  const char* const before = std::getenv("XDG_DATA_HOME");
+  const std::string kept = before != nullptr ? before : "";
+  ASSERT_EQ(::setenv("XDG_DATA_HOME", root.c_str(), 1), 0);
+  const fs::path cache = moho::DISK_PathFromText(moho::USER_GetAppCacheDir().c_str());
+  std::ofstream(cache / "effect") << "built";
+  const bool made = fs::exists(cache / "effect");
+  moho::USER_PurgeAppCacheDir();
+  const bool emptied = fs::is_directory(cache) && fs::is_empty(cache);
+  before != nullptr ? (void)::setenv("XDG_DATA_HOME", kept.c_str(), 1) : (void)::unsetenv("XDG_DATA_HOME");
+  fs::remove_all(root);
+  EXPECT_TRUE(cache.native().starts_with(root.native())) << cache;
+  EXPECT_TRUE(made);
+  EXPECT_TRUE(emptied);
+}
+#endif

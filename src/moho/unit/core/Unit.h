@@ -619,16 +619,6 @@ namespace moho
       }
       return Entity::operator new(size + kPartBytes);
     }
-    static void* operator new(
-      const std::size_t size,
-      const std::nothrow_t tag
-    ) noexcept
-    {
-      if (LineAligned()) {
-        return ::operator new(BlockBytes(size), std::align_val_t{kLineBytes}, tag);
-      }
-      return Entity::operator new(size + kPartBytes, tag);
-    }
     static void operator delete(
       void* const block,
       const std::size_t size

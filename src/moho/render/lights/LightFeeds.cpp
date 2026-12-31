@@ -264,7 +264,7 @@ namespace moho::lights
   {
     try {
       FinishFrameWork();
-    } catch (...) { // out of memory: the next frame starts over
+    } catch (...) { // a fault of the work: the next frame starts over
     }
   }
 

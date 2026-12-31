@@ -261,7 +261,7 @@ TEST(
   CapturingTarget target;
 
   scfa::SetMemHook(&FailingAllocationHook);
-  EXPECT_THROW(scfa::Logf("%s lost", kMarker), std::bad_alloc);
+  EXPECT_NO_THROW(scfa::Logf("%s lost", kMarker)) << "nothing depends on a line, so the game goes on without it";
   scfa::SetMemHook(nullptr);
 
   std::promise<void> written;

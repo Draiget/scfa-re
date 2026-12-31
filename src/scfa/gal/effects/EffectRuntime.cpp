@@ -24,6 +24,7 @@
 #include "ShaderWorkers.h"
 #include "ShadowCascades.h"
 #include "SpirvReflect.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/LocalCache.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
@@ -103,8 +104,8 @@ namespace scfa::gal::effects
       bool ok = ::ReadFile(file, &header, sizeof(header), &read, nullptr) && read == sizeof(header) &&
         std::memcmp(header.magic, kCacheMagic, sizeof(kCacheMagic)) == 0 && header.key == key && header.bytes != 0U &&
         header.bytes < (16ULL << 20U);
+      ok = ok && scfa::ResizeRefusable(scfa::RefusableRequest::CacheFile, code, static_cast<std::size_t>(header.bytes));
       if (ok) {
-        code.resize(static_cast<std::size_t>(header.bytes));
         ok = ::ReadFile(file, code.data(), static_cast<DWORD>(code.size()), &read, nullptr) && read == code.size();
       }
       ::CloseHandle(file);
@@ -378,6 +379,7 @@ namespace scfa::gal::effects
       mCompiled[entry].preparer = preparer;
     }
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::Shader);
       Prepare(entry, PrepareMode::OnUse);
     } catch (const std::exception& error) {
       LogUnprepared(mName, mModern.entries[entry].name, error.what()); // the entry has failed: its draws are left out

@@ -97,6 +97,7 @@
 #include "editor/view/EdMapScene.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/gal/effects/EffectRuntime.h"
 #include "scfa/core/utils/Global.h"
@@ -117,6 +118,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/backends/common/ImageCodec.h"
 #include "scfa/gal/Device.hpp"
+#include "scfa/gal/DisplayPace.h"
 #include "scfa/gal/Error.hpp"
 #include "scfa/gal/RenderProfiler.h"
 #include "imgui.h"
@@ -148,6 +150,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/terrain/splat/CWldSplat.h"
 #include "moho/ui/IUIManager.h"
+#include "moho/render/mappicture/MapPainter.h"
 #include <cstring>
 #include <ranges>
 
@@ -12042,6 +12045,7 @@ namespace scfa::editor
         const scfa::gal::RenderProfileScope profileGame("GameMain");
         const EdPerf::Scope perfGame("game frame (view, sound, sim)");
         mGame.Main();
+        scfa::gal::gShownScene.world = true; // the map is drawn, with or without a play
       }
       if (std::string report; EdPerf::Get().EndFrame(frameSeconds, report)) {
         scfa::Logf("editor: %s", report.c_str());
@@ -14779,7 +14783,7 @@ namespace scfa::editor
         use.ready = true;
       }
       const HeightImage& heights = use.heights;
-      PreviewOptions options;
+      moho::mappicture::PaintOptions options;
       const EdDocument::LookEnvironment look = mDocument.LookEnvironmentNow();
       options.water = look.water.enabled;
       options.waterLevel = look.water.elevation;
@@ -14834,7 +14838,7 @@ namespace scfa::editor
         options.ambient[i] = light.sunAmbience[i];
       }
       options.multiplier = light.multiplier;
-      pixels = PreviewPixels(heights, width, depth, options);
+      pixels = moho::mappicture::Paint({heights.width, heights.height, heights.words}, width, depth, options);
       dotCount = options.dots.size();
       return true;
     }
@@ -17538,6 +17542,9 @@ namespace scfa::editor
       if (context->GetHeadCount() <= static_cast<int>(kPanelHead) || ::IsIconic(HandleOf(mGame.supcomFrame)) != FALSE) {
         return;
       }
+      if (moho::D3D_GetDevice()->RebindFailed()) {
+        return; // no window has a picture to draw into until CD3DDevice::Paint has got the device back
+      }
       // The panels' head, drawn now and presented with the game's head at the game's next paint
       // (CD3DDevice::Paint presents every head).
       const scfa::gal::Head& head = context->GetHead(kPanelHead);
@@ -17958,6 +17965,7 @@ namespace scfa::editor
     scfa::SetThreadName(0xFFFFFFFFU, "Main");
     scfa::diag::InstallCrtDiagnosticHooks({});
     (void)scfa::SetDieHandler(&EditorDieHandler);
+    scfa::RefusalsEndTheProgram();
     const AccessibilityKeys accessibilityKeys;
 
     // Started without arguments (a double click): FAF's game data is found as FAF Studio's start finds it, FAF's

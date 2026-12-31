@@ -67,6 +67,7 @@
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/CWldSession.h"
 #include "moho/sim/STIMap.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace moho
 {
@@ -79,15 +80,15 @@ namespace
   constexpr std::size_t kCartographicDecalNodeStorageSize = platform::BinaryObjectBytes(0x30);
 
   /**
-   * Allocates one or more fixed-size cartographic runtime nodes and raises
-   * `std::bad_alloc` when multiplication overflows the 32-bit lane.
+   * Allocates one or more fixed-size cartographic runtime nodes and refuses
+   * when multiplication overflows the 32-bit lane.
    */
   [[nodiscard]] void* AllocateCartographicNodeStorage(
     const std::uint32_t count
   )
   {
     if (count != 0u && (std::numeric_limits<std::uint32_t>::max() / count) < kCartographicNodeStorageSize) {
-      throw std::bad_alloc();
+      scfa::MemoryRefused::ThrowForMany(count, kCartographicNodeStorageSize);
     }
 
     return ::operator new(static_cast<std::size_t>(count) * kCartographicNodeStorageSize);
@@ -171,7 +172,7 @@ namespace
   )
   {
     if (count != 0u && (std::numeric_limits<std::uint32_t>::max() / count) < kCartographicDecalNodeStorageSize) {
-      throw std::bad_alloc();
+      scfa::MemoryRefused::ThrowForMany(count, kCartographicDecalNodeStorageSize);
     }
 
     return ::operator new(static_cast<std::size_t>(count) * kCartographicDecalNodeStorageSize);

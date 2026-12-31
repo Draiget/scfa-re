@@ -3453,6 +3453,18 @@
   },
   {
    "names": [
+    "ui_SharpMapPictures"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The picture of a map in the room and in the map list. A map file stores one of 256x256 pixels, which a large display stretches to 1280 and more. 1 draws the picture anew from the map's own heights and water where it is shown larger than it is stored, with the stored picture's colours, off the main thread: the stored picture shows until the other is ready. It is 2, 3, 4, 6, 8, 12 or 16 times as large as the stored one, by its place on the display. 56 maps on one processor of a server: 0.12 s at 512, 0.23 s at 1024 and 0.58 s at 2048 in the middle; on eight 0.05, 0.07 and 0.15 s. A map whose stored picture shows something else than its ground keeps it. 0 always stretches the stored one"
+  },
+  {
+   "names": [
     "ui_BusyIndicator"
    ],
    "kind": "console variable",
@@ -4017,6 +4029,18 @@
   },
   {
    "names": [
+    "ui_EngineersFollowWaypoint"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "1: an engineer that has finished at the attack-move waypoint of its factory waits there, and goes along when the waypoint is dragged: the drag also sends one ordinary attack-move for all that wait. It waits until it gets any other order (a stop included) or the waypoint is gone. An engineer that ended farther from the waypoint than it looks for work (its blueprint's `AI.GuardScanRadius`) doesn't wait: another player of a shared army may have stopped it there. Engineers of a loaded game begin with their next arrival. 0 leaves them where they are, as retail does. Client-only: replays and games with other players stay in sync, and in a replay nothing is sent"
+  },
+  {
+   "names": [
     "ui_QueueOverDying"
    ],
    "kind": "console variable",
@@ -4302,7 +4326,7 @@
    "default": "0",
    "startup": "`/con` or Options > Video > Movement Dust",
    "applies": "live",
-   "text": "Terrain-coloured dust where visible moving units meet the ground: tracks, wheels, hovercraft and each foot of a walker. Off (0) keeps the game's own dust. Choose 50, 75, 100, 125, 150 or 200 percent for the new trails. Rain suppresses dry dust and snow cover changes it to snow. The nearest units get the available particle budget first. Trails stop at icon zoom.",
+   "text": "Dust on land, spray at the waterline and wakes behind hovercraft. Each foot can raise dust or spray on its own. A submerged unit adds neither. A hovercraft keeps the wake it has and fills in any missing parts. Off (0) keeps the game's own dust. Choose 50, 75, 100, 125, 150 or 200 percent for the new trails. Rain suppresses dry dust and snow cover changes it to snow. The nearest units get the available particle budget first. Trails stop at icon zoom.",
    "group": "Renderer and graphics card"
   },
   {
@@ -4602,6 +4626,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "With `ren_Taa`: 1 each group of 8x8 pixels reads the 10x10 pixels of the frame and the depth round it once, into group memory, about 1.6 a pixel; 0 every pixel reads its own nine neighbours. The picture is the same; the saving is small, about 0.1 ms on a TITAN RTX at 4K. While the world is drawn smaller than the view (`ren_RenderScale`) the pixels read their own",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
+    "ren_TaaTextures"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (the history starts over)",
+   "text": "With `ren_Taa`: 1 the resolve writes the picture that `ren_Sharpen` and `ren_Grade` read into a texture itself; 0 a draw over the view (`TaaCopy` in the profile) copies it out of the last frames for them, as before. The picture is the same. It takes one more texture of the window's size (33 MB at 3840x2160). It needs `ren_OutputDirect`, and a graphics card whose compute passes can write such textures: the log's line \"TAA: on this renderer\" ends with what is used",
    "group": "Sharpness and frame rate"
   },
   {
@@ -7618,6 +7655,19 @@
   },
   {
    "names": [
+    "ren_WeatherSurfaceInDraw"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_WeatherSurfaceTiles` 1 while snow lies, Direct3D 12 with `d3d_DepthShared` 2: where the snow on units, trees and rocks is worked out. 1: in the draw that puts it over the frame, over the tiles that have any. 0: in a compute pass over the view before that draw, which writes two numbers a pixel for the draw to read. Wet ground (rain on lying snow) and lightning always take the compute pass, and so do Vulkan and Direct3D 11. The render profile then counts all of it in `WeatherSurfaceDraw`, and `WeatherSurfaceLook` is gone. The picture is the same",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
     "ren_WeatherSnowDebug"
    ],
    "kind": "console variable",
@@ -8208,6 +8258,32 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Direct3D 11, 12 and Vulkan: a particle's colour is its picture times its ramp, a second texture with the colour over its life. All pixels of a particle read the ramp at the same place, so the vertex shader reads it, once for each corner, and hands the colour on. Particles whose ramp has come to alpha 0 are left out, in the blends where nothing of them shows then (ALPHABLEND, ADD and the lights): many effects fade out long before their particles end. The picture stays the same. A particle.fx written in another way keeps its own shaders. Measured on a GTX 1060 (1080p, a paused fight with much smoke and fire), the card's time a frame: the close view goes from 17.1 to 15.8 ms with Direct3D 12 and from 12.2 to 10.9 ms with Direct3D 11, the usual height from 13.1 to 12.7 ms and from 8.2 to 7.7 ms; with Vulkan, and far out with all three, there is no difference. Not timed on a phone's card, so off on Android. Changing it in a game builds the effect anew",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleCoarse"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12 on cards that can shade in blocks of pixels (variable rate shading, tier 2), on views of 5 million pixels and more (4K): a particle whose picture is soft at the size it has on the screen, as smoke, dust and glows are, has its colour worked out once for a block of 2x2 pixels in place of four times. How soft each texture is gets measured once, in the background, from what its mip levels differ by; from that comes the least size of a particle for which blocks change it by no more than `ren_ParticleCoarseSteps`. The strength the particle has at its age counts too: a faint one may be smaller. Sparks and other sharp ones keep every pixel, and in all of them the edges and what stands in front do. Drawn in the same order, with the same blends and without a pass of its own. Only for particles in shared draws, so it needs `ren_ParticleMerge` and `ren_ParticleTrim`. Vulkan, Direct3D 11, smaller views and other cards shade every pixel. Takes about 0.2 ms less of the card's time a frame in a 4K battle with every effect on (a TITAN). Turning it on in a game builds the effect anew",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleCoarseSteps"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "6",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "How much a particle that `ren_ParticleCoarse` shades in blocks may differ from one shaded for every pixel, in steps of 255 at its full strength, but for a few of its pixels. 0 shades every pixel, 1000 nearly every particle in blocks, for measuring what blocks can save at most",
    "group": "Particles and effects"
   },
   {
@@ -9278,6 +9354,45 @@
   },
   {
    "names": [
+    "ren_TreeDepthFirst"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each mesh batch",
+   "text": "Direct3D 12 and Vulkan, high graphics: near trees are drawn in two passes. The first writes only the depth of the leaf pixels that stay, the second lights the pixels at that depth, so the cut-out parts of the leaf cards and the leaves behind others are not lit; the picture is the same. 1: for batches large enough on the screen (a model at least 16 squared pixels across for each of its triangles, the batch 40,000 in all); 2: every batch; 0: every pixel of the leaf cards is lit and cut out afterwards, as before. Not in the water's mirror, nor with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_UnitDepthFirst"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each mesh batch",
+   "text": "Direct3D 12 and Vulkan, high graphics: units and buildings are drawn in two passes. The first writes only their depth, a little behind the model, without a pixel shader; the second is their own pass, which then skips most parts that lie behind others. The picture is the same. 1: for batches large enough on the screen, by the measure of `ren_TreeDepthFirst`; 2: every batch; 0: one pass, as before. The opaque shaders only (`Unit`, `Metal`, `Insect`, `Aeon`, `Seraphim`, the navies, `AeonCZAR`, `NomadsUnit`): units being built, cloaked, stunned or with a personal shield keep theirs. Not in the water's mirror, nor with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_MeshDepthAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each view",
+   "text": "Direct3D 12 and Vulkan, high graphics: the largest units and buildings write their depth before the ground is drawn, so the ground's colour, its decals and splats are not worked out under them; they are then drawn in their place with their own technique, not with the copy of `ren_UnitDepthFirst`. 1: the 16 largest batches of those large enough on the screen, by the measure of `ren_TreeDepthFirst`; 2: the 16 largest whatever their size; 0: the ground first, as before. The shaders of `ren_UnitDepthFirst` only. A batch goes ahead once its own pass was drawn, so a unit whose shaders are still being built is never missing over a hole in the ground. A view that shows range rings or craters on the ground (`ren_HitMarks`) keeps the old order, as those are drawn by the ground's depth around a pixel; so do the map editor, `ren_Terrain 0` and wireframe. Grass tufts within a few pixels of a unit's outline may differ slightly where the edge of a decal lies under it. Profile row `MeshDepthAhead`. Not with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_GeometryDebug"
    ],
    "kind": "console variable",
@@ -9506,7 +9621,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "at each frame's end",
-   "text": "Direct3D 12, with `d3d_DrawThread` on: a frame is finished and presented by the draw thread right after its last draw, while the frame thread goes on with the interface, the camera and the simulation's news; the frame thread waits for it before it draws again. 0: the frame thread waits for the replay and presents when the next frame starts, so a finished frame lies through all of that first. The picture is the same and reaches the screen earlier. Presented from the frame thread as before with vertical sync, a frame limit (the limiter's even spacing stays), exclusive full screen, the performance panel or `d3d_SlowFrameLog`. In a battle at 1080p on a TITAN RTX the present took 0.37 ms of the frame thread and the wait for the replay 0.24 ms a frame. A test checks that the present comes behind its list and before its signal; the presents themselves are not tested",
+   "text": "Direct3D 12, with `d3d_DrawThread` on: a frame is finished and presented by the draw thread right after its last draw, while the frame thread goes on with the interface, the camera and the simulation's news; the frame thread waits for it before it draws again. 0: the frame thread waits for the replay and presents when the next frame starts, so a finished frame of a match lies through all of that first; in the menus it presents at once. The picture is the same and reaches the screen earlier. Presented from the frame thread as before with vertical sync, a frame limit (the limiter's even spacing stays), exclusive full screen, the performance panel or `d3d_SlowFrameLog`. In a battle at 1080p on a TITAN RTX the present took 0.37 ms of the frame thread and the wait for the replay 0.24 ms a frame. A test checks that the present comes behind its list and before its signal; the presents themselves are not tested",
    "group": "Renderer and graphics card"
   },
   {
@@ -9537,6 +9652,19 @@
   },
   {
    "names": [
+    "ren_FramesAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With vertical sync: how many finished pictures may wait for the display, 1 or 2. The system lets three wait, and each is one refresh more (16.7 ms at 60 Hz) between the mouse and what follows it on the screen. The main loop waits for the display, then takes the mouse's messages and draws; a menu's picture is shown at once, a match's when the next frame starts, so that the draw thread works on it beside the interface and the simulation's news. 0 takes 1 in the menus and 2 in a match, where the card draws one picture while the processor prepares the next, and for a while one more where refreshes are missed with these: a match then has the system's three, so it is not drawn slower than without the wait. 3 is the original way: no wait of ours, and every picture is shown when the next frame starts, behind its messages. Direct3D 12 and 11, and Vulkan where the driver has `VK_KHR_present_wait`; nothing without vertical sync. `d3d_SlowFrameLog` logs how long a picture took from the mouse's messages to the display.",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "d3d_SlowFrameLog"
    ],
    "kind": "console variable",
@@ -9545,7 +9673,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "between frames",
-   "text": "Direct3D 12: a frame that takes longer than this many milliseconds (30 is a good value) gets one line in the log that says where its time went: the frame thread's own work, Present, the wait for the card and which frame it waited for, how long the card stood still before that frame with its commands queued and without, when the card ran each frame in flight, and what the display counted. The swap chain's facts (buffers, latency, tearing, the monitors the window lies on) are written once and again when the window moves. 0 measures nothing",
+   "text": "Direct3D 12: a frame that takes longer than this many milliseconds (30 is a good value) gets one line in the log that says where its time went: the frame thread's own work, Present, the wait for the card and which frame it waited for, how long the card stood still before that frame with its commands queued and without, when the card ran each frame in flight, and what the display counted. The swap chain's facts (buffers, latency, tearing, the monitors the window lies on) are written once and again when the window moves. Every 240 pictures a line says how long after the mouse's messages they reached the display. 0 measures nothing",
    "group": "Renderer and graphics card"
   },
   {
@@ -12648,7 +12776,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "Each beat's Lua `Sync` bytes. `tools/sync-routing/compare.py` compares a `--focus` run's with a player's routed ones, key by key"
+   "text": "Each beat's Lua `Sync` bytes. `scfa_replays sync-rules compare` compares a `--focus` run's with a player's routed ones, key by key"
   },
   {
    "names": [
@@ -12660,7 +12788,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "Each army's allies (`<beat> <army>:<ally>,...;...`, 0-based) on the first beat and on every beat they change. `tools/sync-routing/policy_gen.py observe` reads it next to the `--sync-dump` files of one replay's focus -1 run and one run per army"
+   "text": "Each army's allies (`<beat> <army>:<ally>,...;...`, 0-based) on the first beat and on every beat they change. `scfa_replays sync-rules observe` reads it next to the `--sync-dump` files of one replay's focus -1 run and one run per army"
   },
   {
    "names": [
@@ -12672,7 +12800,7 @@
    "default": "the compiled table",
    "startup": "",
    "applies": "",
-   "text": "Server-mode build, with `--lua-routing`: each `Sync` key is routed by this policy file instead of the table compiled into `src/remote/SyncRouting.cpp`, so a generated policy (`tools/sync-routing/policy_gen.py generate`) runs through `--spy` without a rebuild. The file is `# game-version: <n>` and one `<key>\t<route>` line per key; a bad line ends the run with exit code 4"
+   "text": "Server-mode build, with `--lua-routing`: each `Sync` key is routed by this policy file instead of the table compiled into `src/remote/SyncPolicy.cpp`, so a generated policy (`scfa_replays sync-rules generate`) runs through `--spy` without a rebuild. The file is `# game-version: <n>` and one `<key>\t<route>` line per key; a bad line ends the run with exit code 4"
   },
   {
    "names": [
@@ -12843,7 +12971,7 @@
    "default": "the compiled table",
    "startup": "",
    "applies": "",
-   "text": "The Lua `Sync` routing policy from this file (`tools/sync-routing/policy/<version>.tsv` is the accepted one of each FAF version, `tools/sync-routing/policy_gen.py` writes them) instead of the compiled table. It is for the one FAF version its `# game-version:` line names: on game data of another version the server refuses to host as `--unvalidated-policy` describes. A file that can't be read, or has a bad line, a repeated key or no version, is refused with exit code 4"
+   "text": "The Lua `Sync` routing policy from this file (`tools/sync-routing/policy/<version>.tsv` is the accepted one of each FAF version, `scfa_replays sync-rules generate` writes them) instead of the compiled table. It is for the one FAF version its `# game-version:` line names: on game data of another version the server refuses to host as `--unvalidated-policy` describes. A file that can't be read, or has a bad line, a repeated key or no version, is refused with exit code 4"
   },
   {
    "names": [
@@ -12867,7 +12995,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Hosts on game data of a FAF version the Sync routing policy is not validated on (`kSyncPolicyGameVersions` in `src/remote/SyncRouting.h`: 3835, 3840, 3841). Without it the server refuses such data with exit code 4, as on such a version a `Sync` key the policy does not know reaches observers only and the players' screens miss it"
+   "text": "Hosts on game data of a FAF version the Sync routing policy is not validated on (`kSyncPolicyGameVersions` in `src/remote/SyncPolicy.h`: 3835, 3840, 3841). Without it the server refuses such data with exit code 4, as on such a version a `Sync` key the policy does not know reaches observers only and the players' screens miss it"
   },
   {
    "names": [

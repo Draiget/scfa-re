@@ -364,17 +364,9 @@ CNetUDPConnection::CNetUDPConnection(
 
     // Allocate filter.
     // Construct zlib filter for deflate (send path).
-    const auto filterStream = new scfa::ZLibOutputFilterStream(&mPendingOutputData, scfa::FLOP_Deflate);
-    if (filterStream) {
-      auto* const oldFilter = mOutputFilterStream;
-      mOutputFilterStream = filterStream;
-      if (oldFilter) {
-        delete oldFilter;
-      }
-    } else {
-      scfa::Warnf("NET: failed to allocate ZLibOutputFilterStream, falling back to no compression");
-      mOurCompressionMethod = NETCOMP_None;
-    }
+    const auto* const oldFilter = mOutputFilterStream;
+    mOutputFilterStream = new scfa::ZLibOutputFilterStream(&mPendingOutputData, scfa::FLOP_Deflate);
+    delete oldFilter;
     break;
   }
   default:
@@ -1162,7 +1154,7 @@ int CNetUDPConnection::SendData()
     }
 
     if (mInResponseTo != 0 || mConnector->GetTime() - mLastSend.mTime > 1'000'000) {
-      SendPacket(NewConnectPacket());
+      SendPacket(&NewConnectPacket());
     }
 
     return TimeSince(mLastSend.mTime + 1'000'000);
@@ -1175,7 +1167,7 @@ int CNetUDPConnection::SendData()
     }
 
     if (mInResponseTo != 0 || mConnector->GetTime() - mLastSend.mTime > 1'000'000) {
-      SendPacket(NewAnswerPacket());
+      SendPacket(&NewAnswerPacket());
     }
 
     return TimeSince(mLastSend.mTime + 1'000'000);
@@ -1211,13 +1203,13 @@ int CNetUDPConnection::SendData()
       } else if (HasPacketWaiting(curTime)) {
         packet = ReadPacket();
       } else if (mScheduleDestroy && mSentShutdown && mUnAckedPayloads.empty()) {
-        packet = NewGoodbyePacket();
+        packet = &NewGoodbyePacket();
         mDestroyed = true;
       } else if (curTime >= mLastKeepAlive + mKeepAliveFreqUs) {
-        packet = NewPacket(true, 0, PT_KeepAlive);
+        packet = &NewPacket(true, 0, PT_KeepAlive);
       } else if (mInResponseTo != 0 && curTime >= mSendBy.mTime) {
         // A bare ACK only while a received packet is owed one.
-        packet = NewPacket(true, 0, PT_Ack);
+        packet = &NewPacket(true, 0, PT_Ack);
       }
 
       if (packet) {
@@ -1261,7 +1253,7 @@ int CNetUDPConnection::SendData()
     }
 
     if (mConnector->GetTime() - mLastKeepAlive > mKeepAliveFreqUs) {
-      SendPacket(NewPacket(true, 0, PT_KeepAlive));
+      SendPacket(&NewPacket(true, 0, PT_KeepAlive));
     }
     return TimeSince(mLastKeepAlive + mKeepAliveFreqUs);
   }
@@ -1319,10 +1311,7 @@ SNetPacket* CNetUDPConnection::ReadPacket()
   }
 
   // allocate with header inheritance (seq/expected/mask)
-  SNetPacket* packet = NewPacket(true, static_cast<int>(len), PT_Data);
-  if (!packet) {
-    return nullptr;
-  }
+  SNetPacket* const packet = &NewPacket(true, static_cast<int>(len), PT_Data);
 
   // copy payload
   if (len != 0) {
@@ -1363,17 +1352,14 @@ SNetPacket* CNetUDPConnection::ReadPacket()
 /**
  * Builds a CONNECT control packet with current nonce/time/compression.
  */
-SNetPacket* CNetUDPConnection::NewConnectPacket() const
+SNetPacket& CNetUDPConnection::NewConnectPacket() const
 {
   constexpr auto payloadSize = sizeof(SPacketBodyConnect);
 
   // allocate with no header inheritance (seq/expected/mask all zero)
-  SNetPacket* packet = NewPacket(false, payloadSize, PT_Connect);
-  if (!packet) {
-    return nullptr;
-  }
+  SNetPacket& packet = NewPacket(false, payloadSize, PT_Connect);
 
-  auto& connectPacket = packet->As<SPacketBodyConnect>();
+  auto& connectPacket = packet.As<SPacketBodyConnect>();
 
   connectPacket.protocol = ENetProtocolType::kUdp;
   connectPacket.time = mConnector->GetTime();
@@ -1387,17 +1373,14 @@ SNetPacket* CNetUDPConnection::NewConnectPacket() const
 /**
  * Builds an ANSWER control packet with local/remote nonce fields.
  */
-SNetPacket* CNetUDPConnection::NewAnswerPacket() const
+SNetPacket& CNetUDPConnection::NewAnswerPacket() const
 {
   constexpr auto payloadSize = sizeof(SPacketBodyAnswer);
 
   // allocate with no header inheritance (seq/expected/mask all zero)
-  SNetPacket* packet = NewPacket(false, payloadSize, PT_Answer);
-  if (!packet) {
-    return nullptr;
-  }
+  SNetPacket& packet = NewPacket(false, payloadSize, PT_Answer);
 
-  auto& answerPacket = packet->As<SPacketBodyAnswer>();
+  auto& answerPacket = packet.As<SPacketBodyAnswer>();
 
   answerPacket.protocol = ENetProtocolType::kUdp;
   answerPacket.time = mConnector->GetTime();
@@ -1413,21 +1396,16 @@ SNetPacket* CNetUDPConnection::NewAnswerPacket() const
 /**
  * Builds a GOODBYE control packet (empty payload).
  */
-SNetPacket* CNetUDPConnection::NewGoodbyePacket() const
+SNetPacket& CNetUDPConnection::NewGoodbyePacket() const
 {
-  SNetPacket* packet = NewPacket(false, 0, PT_Goodbye);
-  if (!packet) {
-    return nullptr;
-  }
-
-  return packet;
+  return NewPacket(false, 0, PT_Goodbye);
 }
 
 /**
  * Allocates/reuses a packet node, resets metadata, and fills transport header
  * fields with optional sequence inheritance.
  */
-SNetPacket* CNetUDPConnection::NewPacket(
+SNetPacket& CNetUDPConnection::NewPacket(
   const bool inherit,
   const int size,
   const EPacketType state
@@ -1443,9 +1421,6 @@ SNetPacket* CNetUDPConnection::NewPacket(
   } else {
     // 536 bytes (0x218)
     pkt = new SNetPacket();
-    if (!pkt) {
-      return nullptr;
-    }
   }
   // reset intrusive node
   pkt->mNext = pkt;
@@ -1464,7 +1439,7 @@ SNetPacket* CNetUDPConnection::NewPacket(
   // payload length always set in header (even for control packets)
   pkt->header.mPayloadLength = static_cast<std::uint16_t>(size);
 
-  return pkt;
+  return *pkt;
 }
 
 /**

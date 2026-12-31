@@ -21,11 +21,8 @@ namespace platform::local
 {
   namespace
   {
-#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has the flag too, but sets SO_NOSIGPIPE on the socket (NewSocket)
+    // On macOS beside SO_NOSIGPIPE (NewSocket), which it refuses once the other side has closed.
     constexpr int kSendFlags = MSG_NOSIGNAL;
-#else
-    constexpr int kSendFlags = 0;
-#endif
     /**
      * How long a write waits for room before it gives the connection up (SocketStream::Write).
      */

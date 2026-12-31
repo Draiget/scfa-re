@@ -24,7 +24,9 @@
 #include "scfa/core/utils/Global.h"
 #include "platform/CommandLineQuote.h"
 #include "platform/posix/Backtrace.h"
+#include "platform/posix/FatalSignals.h"
 #include "platform/posix/SystemPosix.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 #include <algorithm>
 #include <array>
@@ -332,8 +334,7 @@ namespace
     }
   }
 
-  constexpr std::array kFatalSignals{SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT};
-  using SignalHandler = void (*)(int, siginfo_t*, void*);
+  using platform::posix::kFatalSignals;
 
   /**
    * What took each of them before the engine: on Android the system's own handler, which writes its record of the
@@ -348,30 +349,25 @@ namespace
    * SA_NODEFER: a fault in the handler itself comes to the handler too. The kernel would end the process at once for
    * one that is blocked.
    */
-  void TakeFatalSignals(
-    const SignalHandler handler,
+  [[nodiscard]] int TakeFatalSignals(
+    const platform::posix::SignalHandler handler,
     const int flags
   )
   {
-    struct sigaction action{};
-    action.sa_sigaction = handler;
-    action.sa_flags = SA_SIGINFO | SA_NODEFER | flags;
-    sigemptyset(&action.sa_mask);
+    std::array<struct sigaction, kFatalSignals.size()> earlier = gEarlierActions; // one that is refused keeps its own
+    const int refused = platform::posix::TakeSignals(handler, SA_NODEFER | flags, kFatalSignals, earlier);
     for (std::size_t index = 0; index < kFatalSignals.size(); ++index) {
-      struct sigaction earlier{};
-      if (
-        ::sigaction(kFatalSignals[index], &action, &earlier) == 0 && earlier.sa_sigaction != &OnFatalSignal &&
-        earlier.sa_sigaction != &OnEarlyFatalSignal
-      ) {
-        gEarlierActions[index] = earlier;
+      if (earlier[index].sa_sigaction != &OnFatalSignal && earlier[index].sa_sigaction != &OnEarlyFatalSignal) {
+        gEarlierActions[index] = earlier[index];
       }
     }
+    return refused;
   }
 
   /**
    * Gives the signal to what took it before the engine, once the handler that calls this has returned: to the code it
    * interrupted, so that the stack is the crash's own. A fault happens again by itself there, with its address; what
-   * was sent (abort's) is sent again.
+   * was sent (abort's) is sent again, and so is a trap, which x86 has behind it by then.
    */
   void PassOn(
     const int signalNumber,
@@ -379,8 +375,10 @@ namespace
   )
   {
     const auto found = std::find(kFatalSignals.begin(), kFatalSignals.end(), signalNumber);
-    (void)::sigaction(signalNumber, &gEarlierActions[static_cast<std::size_t>(found - kFatalSignals.begin())], nullptr);
-    if (info->si_code <= 0) {
+    platform::posix::GiveSignalBack(
+      signalNumber, gEarlierActions[static_cast<std::size_t>(found - kFatalSignals.begin())]
+    );
+    if (info->si_code <= 0 || signalNumber == SIGTRAP) {
       sigset_t only{};
       sigemptyset(&only);
       sigaddset(&only, signalNumber);
@@ -404,6 +402,8 @@ namespace
       return "SIGILL (illegal instruction)";
     case SIGABRT:
       return "SIGABRT (abort)";
+    case SIGTRAP:
+      return "SIGTRAP (trap)";
     default:
       return "fatal signal";
     }
@@ -456,14 +456,15 @@ namespace
 #pragma clang diagnostic ignored "-Wprio-ctor-dtor"
   __attribute__((constructor(100))) void InstallEarlyFatalSignalTrace()
   {
-    TakeFatalSignals(&OnEarlyFatalSignal, SA_RESETHAND);
+    (void)TakeFatalSignals(&OnEarlyFatalSignal, SA_RESETHAND); // no log yet, and the game starts without it
   }
 #pragma clang diagnostic pop
 
   void OnTerminate()
   {
     scfa::diag::CrashReportContext context{};
-    context.reason = "std::terminate";
+    const char* const refusal = scfa::RefusalThatEnds();
+    context.reason = refusal != nullptr ? refusal : "std::terminate";
     scfa::diag::HandleFatalPath(context);
     std::abort();
   }
@@ -484,9 +485,6 @@ namespace scfa::diag
     alternate.ss_size = sAlternateStack.size();
     (void)::sigaltstack(&alternate, nullptr);
 
-    // glibc loads its unwinder at the first call, which takes memory: here, not in a crash that broke the heap.
-    void* frame = nullptr;
-    (void)platform::posix::Backtrace(&frame, 1);
     // All made here, so a crash only reads them.
     (void)CommandLine();
     (void)DiagLogPath();
@@ -494,7 +492,9 @@ namespace scfa::diag
     PrepareReportStream();
     ::tzset(); // reads the time zone's file, which takes memory; localtime_r may leave that to its first call
 
-    TakeFatalSignals(&OnFatalSignal, SA_ONSTACK);
+    if (const int refused = TakeFatalSignals(&OnFatalSignal, SA_ONSTACK); refused != 0) {
+      DiagLine("the system refused a handler for signal %d", refused);
+    }
     std::set_terminate(&OnTerminate);
     DiagLine("diagnostic hooks installed (POSIX: fatal signals, std::terminate)");
   }
@@ -674,6 +674,9 @@ namespace scfa::diag
     }
     // Taken only once this call owns the writer, so a refused report takes nothing.
     const bool assertion = scfa::TakeAssertFailureReport();
+    if (!assertion) {
+      (void)scfa::BeginTheEnd(); // also of a crash that no other way announced
+    }
     tWritingReport = true;
     struct StateOnExit
     {
@@ -801,6 +804,7 @@ namespace scfa::diag
   {
     // First what needs the least, as the crash may have broken anything: the reason and this thread's stack, then the
     // log's last lines into its file.
+    (void)scfa::BeginTheEnd();
     DiagLine("crash: %s", context.reason != nullptr ? context.reason : "(unknown)");
     DiagLogStack("crash");
     scfa::FlushBackgroundLog();

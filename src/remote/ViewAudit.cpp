@@ -8,6 +8,7 @@
 #include <cstring>
 
 #include "scfa/core/utils/Logging.h"
+#include "lua/LuaBytes.h"
 #include "moho/console/CConCommand.h"
 #include "remote/SyncRouting.h"
 
@@ -28,15 +29,7 @@ namespace scfa::remote
       &srv_ViewAudit
     );
 
-    /**
-     * `LuaObject::ToByteStream`'s tags.
-     */
-    constexpr std::uint8_t kTagNumber = 0;
-    constexpr std::uint8_t kTagString = 1;
-    constexpr std::uint8_t kTagNil = 2;
-    constexpr std::uint8_t kTagBool = 3;
-    constexpr std::uint8_t kTagTableBegin = 4;
-    constexpr std::uint8_t kTagTableEnd = 5;
+    using namespace scfa::lua_bytes;
 
     /**
      * A whole number below this is taken for a count, not an id (as the spy client takes it): army 0's units fall

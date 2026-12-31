@@ -37,6 +37,8 @@ namespace moho
    * return them. `IdPool`'s `BVIntSet` words take numbers as well and hold them while they live, and so does the list
    * of a step's new decals, which leaves the sim with its number (26992801, tick 4139).
    *
+   * No function here catches refused memory: a lost number would change the game on one computer alone, so it ends.
+   *
    * GUARDED(sim-parity): whether a unit's formation is "the same" as one that is gone does not depend on memory.
    * - **Place:**
    *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/order/threads-and-memory.md#memory-that-comes-back
@@ -74,9 +76,7 @@ namespace moho
     ) noexcept
     {
       if (OnList()) {
-        try {
-          Numbers().push_back(number);
-        } catch (...) {} // dropped: the next one is new
+        Numbers().push_back(number);
       }
     }
 
@@ -142,14 +142,13 @@ namespace moho
     }
 
     /**
-     * Memory for an object with room for its number in front (`NumberOf`). Null when there is none.
+     * Memory for an object with room for its number in front (`NumberOf`).
      */
     [[nodiscard]] static void* AllocateObject(
       const std::size_t size
-    ) noexcept
+    )
     {
-      auto* const memory = static_cast<std::byte*>(::operator new(size + kHeaderBytes, std::nothrow));
-      return memory != nullptr ? memory + kHeaderBytes : nullptr;
+      return static_cast<std::byte*>(::operator new(size + kHeaderBytes)) + kHeaderBytes;
     }
 
     static void FreeObject(
@@ -192,9 +191,7 @@ namespace moho
         return;
       }
       const bool restoring = gSimKeyframeRestoring.load(std::memory_order_relaxed);
-      try {
-        AddHeld(HeldNumber{storage, bytes, restoring ? kNone : Take()});
-      } catch (...) {}
+      AddHeld(HeldNumber{storage, bytes, restoring ? kNone : Take()});
     }
 
     /**
@@ -351,9 +348,7 @@ namespace moho
       }
       for (const HeldNumber& candidate : saved) {
         if (candidate.number != kNone) {
-          try {
-            AddHeld(HeldNumber{nullptr, candidate.bytes, candidate.number});
-          } catch (...) {}
+          AddHeld(HeldNumber{nullptr, candidate.bytes, candidate.number});
         }
       }
     }

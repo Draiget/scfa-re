@@ -2030,6 +2030,46 @@ namespace
   }
 
   /**
+   * The player leaves the lobby of a match before its game: it closes, and the next poll ends the match (FinishMatch).
+   */
+  void LeaveMatchLobby(
+    Service& s
+  )
+  {
+    s.match = MatchState::Ending;
+    s.endedFromLobby = true;
+    if (LuaPlus::LuaState* const state = moho::USER_GetLuaState()) {
+      (void)moho::SCR_LuaDoString("import('/scfa/modules/lua/ui/lobby/reload.lua').LeaveLobby()", state);
+    }
+  }
+
+  /**
+   * FAF gave up on the match: it gives the host a minute to open the game's lobby and every player a minute and some to
+   * join it (ladder_service.py launch_match), and the other players' clients leave at once. So does this one, unless
+   * its game has begun.
+   */
+  void CancelMatch(
+    Service& s,
+    const JsonNode& message
+  )
+  {
+    if (s.serverGame || s.returning || !scfa::online::CancelsLaunch(message, s.launch)) {
+      return;
+    }
+    if (s.match == MatchState::Preparing) {
+      AbortMatch(s, "FAF cancelled the match before this game was ready (a player didn't get into it in time).");
+    } else if (s.match == MatchState::Running) {
+      if (moho::WLD_GetActiveSession() != nullptr || moho::WLD_GetFrameAction() != moho::EWldFrameAction::Inactive) {
+        LogLine(("match " + s.launch.uid + ": cancelled by FAF, but its game has begun; it goes on").c_str());
+        return;
+      }
+      LogLine(("match " + s.launch.uid + ": cancelled by FAF; leaving its lobby").c_str());
+      s.matchProblem = "FAF cancelled the match: not every player got into it.";
+      LeaveMatchLobby(s);
+    }
+  }
+
+  /**
    * A FAF match whose game ended by another way than the launcher's exit (the console's quit, a load that failed) ends
    * here too: its switches and its file must not reach the next game of this process.
    */
@@ -7304,15 +7344,7 @@ void moho::ONLINE_Frame()
       LogLine("matchmaker: the match was cancelled");
       s.matchmaking = "cancelled";
       s.searching.clear();
-      // The server gave up on the game while this player still prepared it (getting its map, say): it gives the host
-      // a minute to open the game's lobby and every player a minute and some to join it (ladder_service.py
-      // launch_match). Started later, the game would wait for players who left.
-      if (
-        const JsonNode* const id = message.Get("game_id");
-        s.match == MatchState::Preparing && !s.serverGame && id != nullptr && id->text == s.launch.uid
-      ) {
-        AbortMatch(s, "FAF cancelled the match before this game was ready (a player didn't get into it in time).");
-      }
+      CancelMatch(s, message);
     } else if (command == "update_party") {
       // The whole party each time: its owner and members with their factions; one member or none when it broke up.
       s.partyMembers.clear();
@@ -7609,7 +7641,7 @@ bool moho::ONLINE_ReturnToLauncherInsteadOfQuitting()
   }
   Service& s = *gService;
   if (s.match == MatchState::Ending) {
-    return true; // FAF's lobby's own exit, from ReturnToMenu below
+    return true; // FAF's lobby's own exit, from its ReturnToMenu (LeaveMatchLobby)
   }
   if (s.match != MatchState::Running) {
     return false;
@@ -7618,19 +7650,14 @@ bool moho::ONLINE_ReturnToLauncherInsteadOfQuitting()
     AbortReturn(s, "you left before the other players had answered.", false);
     return true;
   }
-  s.match = MatchState::Ending;
-  s.endedFromLobby = moho::WLD_GetActiveSession() == nullptr;
-  if (!s.endedFromLobby) {
-    // A game: its session ends as the engine ends any (the front end opens after it, and with it the launcher).
-    moho::CON_Execute("quit"); // the console's quit: CON_WLD_RequestEndSession, the session only
-  } else if (LuaPlus::LuaState* const state = moho::USER_GetLuaState()) {
-    // FAF's lobby: its own way back (lobby.lua ReturnToMenu), which closes its connections.
-    (void)moho::SCR_LuaDoString(
-      "local lobby = __modules and __modules['/lua/ui/lobby/lobby.lua'] "
-      "if lobby and lobby.ReturnToMenu then lobby.ReturnToMenu(false) end",
-      state
-    );
+  if (moho::WLD_GetActiveSession() == nullptr) {
+    LeaveMatchLobby(s);
+    return true;
   }
+  // A game: its session ends as the engine ends any (the front end opens after it, and with it the launcher).
+  s.match = MatchState::Ending;
+  s.endedFromLobby = false;
+  moho::CON_Execute("quit"); // the console's quit: CON_WLD_RequestEndSession, the session only
   return true;
 }
 

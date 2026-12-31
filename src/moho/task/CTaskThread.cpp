@@ -23,7 +23,7 @@
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
-#include "moho/core/MemoryPool.h"
+#include "moho/core/TypePool.h"
 #include "moho/misc/StatItem.h"
 
 using namespace moho;
@@ -554,104 +554,27 @@ namespace moho
   namespace
   {
     /**
-     * The pool, latched at the first thread: on, every thread of this size comes from it. UI stages create threads
-     * on the main thread while the sim creates its own, so the pool takes a spin lock. Never freed: threads of
-     * static stages die after every destructor order guarantee.
+     * The interface's stages create threads on the main thread while the sim creates its own.
      */
-    struct STaskThreadPool
+    [[nodiscard]] CTypePool& TaskThreadPool() noexcept
     {
-      std::atomic_flag mLock = ATOMIC_FLAG_INIT;
-      MemoryPool* mPool = nullptr;
-      int mState = -1; // -1 not decided, 0 off, 1 on
-    };
-
-    STaskThreadPool& TaskThreadPool() noexcept
-    {
-      static STaskThreadPool sPool;
+      static CTypePool sPool(sizeof(CTaskThread), sim_TaskThreadPool, 2048u);
       return sPool;
     }
-
-    class CPoolLock
-    {
-    public:
-      explicit CPoolLock(
-        STaskThreadPool& pool
-      ) noexcept
-        : mPool(pool)
-      {
-        while (mPool.mLock.test_and_set(std::memory_order_acquire)) {}
-      }
-      ~CPoolLock()
-      {
-        mPool.mLock.clear(std::memory_order_release);
-      }
-      CPoolLock(const CPoolLock&) = delete;
-      CPoolLock& operator=(const CPoolLock&) = delete;
-
-    private:
-      STaskThreadPool& mPool;
-    };
   } // namespace
 
   void* CTaskThread::operator new(
     const std::size_t size
   )
   {
-    if (size == sizeof(CTaskThread)) {
-      STaskThreadPool& pool = TaskThreadPool();
-      const CPoolLock lock(pool);
-      if (pool.mState < 0) {
-        pool.mState = sim_TaskThreadPool ? 1 : 0;
-        if (pool.mState == 1) {
-          pool.mPool = new MemoryPool(sizeof(CTaskThread), 2048u);
-        }
-      }
-      if (pool.mState == 1) {
-        if (void* const block = pool.mPool->Allocate()) {
-          return block;
-        }
-        throw std::bad_alloc();
-      }
-    }
-    return ::operator new(size);
-  }
-
-  void* CTaskThread::operator new(
-    const std::size_t size,
-    const std::nothrow_t&
-  ) noexcept
-  {
-    try {
-      return CTaskThread::operator new(size);
-    } catch (...) {
-      return nullptr;
-    }
+    return TaskThreadPool().Allocate(size);
   }
 
   void CTaskThread::operator delete(
     void* const block
   ) noexcept
   {
-    if (block == nullptr) {
-      return;
-    }
-    STaskThreadPool& pool = TaskThreadPool();
-    {
-      const CPoolLock lock(pool);
-      if (pool.mState == 1 && pool.mPool->Owns(block)) {
-        pool.mPool->Deallocate(block);
-        return;
-      }
-    }
-    ::operator delete(block);
-  }
-
-  void CTaskThread::operator delete(
-    void* const block,
-    const std::nothrow_t&
-  ) noexcept
-  {
-    CTaskThread::operator delete(block);
+    TaskThreadPool().Free(block);
   }
 } // namespace moho
 

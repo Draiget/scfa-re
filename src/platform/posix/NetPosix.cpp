@@ -16,7 +16,7 @@
 // - error numbers: LastError reports Winsock's (platform::net::error), per thread;
 // - a non-blocking connect under way fails with error::kWouldBlock (BSD: EINPROGRESS);
 // - an accepted socket inherits the listener's non-blocking mode and event selection;
-// - send never raises SIGPIPE (MSG_NOSIGNAL; SO_NOSIGPIPE on macOS).
+// - send never raises SIGPIPE (MSG_NOSIGNAL; on macOS SO_NOSIGPIPE too).
 
 #include "platform/Net.h"
 
@@ -447,12 +447,8 @@ namespace platform::net
       }
     }
 
-    constexpr int kSendFlags =
-#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS has the flag too, but sets SO_NOSIGPIPE on the socket
-      MSG_NOSIGNAL;
-#else
-      0; // macOS: SO_NOSIGPIPE, set by OpenSocket and Accept
-#endif
+    // On macOS beside SO_NOSIGPIPE (OpenSocket, Accept), which it refuses once the other side has closed.
+    constexpr int kSendFlags = MSG_NOSIGNAL;
 
     void NoSigPipe(
       [[maybe_unused]] const Socket socket

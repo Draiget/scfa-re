@@ -47,6 +47,7 @@
 #include "moho/console/CConFunc.h"
 #include "moho/core/CpuBudget.h"
 #include "moho/misc/StartupHelpers.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 /**
  * crashtest lua_table_corrupt builds a raw VM.
@@ -551,6 +552,7 @@ int WINAPI WinMain(
   }
 
   scfa::SetDieHandler(&FatalErrorDieHandler);
+  scfa::RefusalsEndTheProgram();
 
   // Added in our engine implementation: how the game was started (moho/app/OutsideLaunch.h). A launcher this
   // engine refuses, or another program running the lobby of a copy that isn't an official release on the game's
@@ -576,7 +578,9 @@ int WINAPI WinMain(
     }
     // Changed in our engine implementation: through the CPU budget, so the worker pools size to the
     // one CPU (CpuBudget.h).
-    (void)moho::SetProcessCpus(selectedMask);
+    if (!moho::SetProcessCpus(selectedMask)) {
+      scfa::Logf("/singleproc: the system did not give every thread of the game the one CPU");
+    }
   }
 
   if (moho::CFG_GetArgOption("/purgecache", 0, nullptr)) {
@@ -604,6 +608,8 @@ int WINAPI WinMain(
     formatted << "file : " << galError.GetFile() << "(" << galError.GetLine() << ")\n";
     formatted << "error: " << galError.what();
     scfa::Die("GAL failure: %s", formatted.str().c_str());
+  } catch (const std::bad_alloc& refusal) {
+    scfa::EndGameForRefusedMemory(refusal);
   } catch (const std::exception& ex) {
     scfa::Die("Unhandled C++ error:\n\n%s", ex.what());
   }

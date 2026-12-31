@@ -568,6 +568,12 @@ namespace moho
   void SND_FrameExtraDoWorkTick();
 
   /**
+   * Starts or stops a lightweight background thread that pumps XACT DoWork()
+   * while launcher music is active whenever the main thread stalls (>40 ms).
+   */
+  void SND_SetMusicKeepAlive(bool active);
+
+  /**
    * Added in our engine implementation: when Windows' default sound output changed, or the output in use is gone,
    * rebuilds every audio engine on the current default output and brings back the sounds that were playing.
    */

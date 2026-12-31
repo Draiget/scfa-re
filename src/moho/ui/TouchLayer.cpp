@@ -30,6 +30,7 @@
 #include "moho/ui/GriffShown.h"
 #include "moho/ui/TouchMenus.h"
 #include "moho/ui/TouchMouse.h"
+#include "moho/ui/TouchTimers.h"
 #include "moho/ui/TouchWorldView.h"
 #include "platform/sdl/TouchSdl.h"
 #include "platform/touch/Covers.h"
@@ -184,113 +185,7 @@ namespace
 
   constexpr Millis kPollMilliseconds = 500;
 
-  /**
-   * SDL's timers, which say their time by an event of the layer's in SDL's queue (`user.code` the timer, `user.data1`
-   * its round): a round stopped or started anew since counts for nothing when its event comes. The callback's pointer
-   * carries both, so nothing is left to free whether a timer fires or is taken back.
-   */
-  class Timers
-  {
-  public:
-    void Start(
-      const int name,
-      const Millis milliseconds
-    )
-    {
-      Stop(name);
-      Timer& timer = mTimers[static_cast<std::size_t>(name)];
-      timer.round = NextRound();
-      const Uint32 delay = static_cast<Uint32>(std::clamp<Millis>(milliseconds, 1, 60000));
-      const std::uintptr_t said = static_cast<std::uintptr_t>(name) | static_cast<std::uintptr_t>(timer.round) << 8;
-      timer.id = SDL_AddTimer(delay, &Fire, reinterpret_cast<void*>(said));
-      if (timer.id == 0) {
-        scfa::Warnf("Fingers: no timer: %s", SDL_GetError());
-      }
-    }
-
-    void Stop(
-      const int name
-    )
-    {
-      Timer& timer = mTimers[static_cast<std::size_t>(name)];
-      timer.round = NextRound();
-      if (timer.id != 0) {
-        // Whether or not it fired already, its round is over.
-        (void)SDL_RemoveTimer(timer.id);
-        timer.id = 0;
-      }
-    }
-
-    [[nodiscard]] bool Running(
-      const int name
-    ) const
-    {
-      return mTimers[static_cast<std::size_t>(name)].id != 0;
-    }
-
-    /**
-     * The timer whose time came with `event`, or -1: none, or a round that is over.
-     */
-    [[nodiscard]] int Came(
-      const SDL_Event& event
-    )
-    {
-      const auto said = reinterpret_cast<std::uintptr_t>(event.user.data1);
-      const int name = static_cast<int>(said & 0xFF);
-      if (name >= kTimers) {
-        return -1;
-      }
-      Timer& timer = mTimers[static_cast<std::size_t>(name)];
-      if (static_cast<std::uint32_t>(said >> 8) != timer.round) {
-        return -1;
-      }
-      timer.id = 0;
-      return name;
-    }
-
-    [[nodiscard]] static Uint32 EventType()
-    {
-      static const Uint32 type = SDL_RegisterEvents(1);
-      return type;
-    }
-
-  private:
-    struct Timer
-    {
-      SDL_TimerID id = 0;
-      std::uint32_t round = 0;
-    };
-
-    /**
-     * A round no timer of any layer had before (24 bits, beside the timer's 8): an event of a layer's that went comes
-     * to nothing in the next.
-     */
-    [[nodiscard]] static std::uint32_t NextRound()
-    {
-      static std::uint32_t round = 0;
-      round = (round + 1) & 0xFFFFFF;
-      return round == 0 ? NextRound() : round;
-    }
-
-    /**
-     * On SDL's timer thread: the time came.
-     */
-    static Uint32 SDLCALL Fire(
-      void* const said,
-      SDL_TimerID,
-      Uint32
-    )
-    {
-      SDL_Event event;
-      SDL_zero(event);
-      event.type = EventType();
-      event.user.data1 = said;
-      (void)SDL_PushEvent(&event);
-      return 0;
-    }
-
-    std::array<Timer, kTimers> mTimers{};
-  };
+  using Timers = moho::touch::Timers<kTimers>;
 
   // --- The layer -----------------------------------------------------------------------------------------------------
 
@@ -356,6 +251,7 @@ namespace
     void Deselect() override;
     void TwoAgain(float x, float y) override;
     bool OnGriff(float x, float y) override;
+    bool OnSelectedUnit(float x, float y) override;
     std::uint64_t OnCircle(float x, float y) override;
     void TakeCircle(std::uint64_t circle) override;
     void GriffTap() override;
@@ -457,7 +353,7 @@ namespace
       mTouch.SetGriff(mGriff);
       mTouch.SetMillimetre(Millimetre());
       mTouch.SetScreen(static_cast<float>(pictureWidth), static_cast<float>(pictureHeight));
-      mTimers.Start(kPollTimer, kPollMilliseconds);
+      StartTimer(kPollTimer, kPollMilliseconds);
       if (mGriff) {
         // Griff on from the start: Griff's Lua makes its pieces in FAF's UI only where Griff is wanted as the game's UI
         // is made. A game's start sets the sizes anew, at its HUD's factor (PollGriff).
@@ -728,7 +624,7 @@ namespace
         break;
       case kPollTimer:
         FollowGame();
-        mTimers.Start(kPollTimer, kPollMilliseconds);
+        StartTimer(kPollTimer, kPollMilliseconds);
         break;
       default:
         break;
@@ -820,6 +716,16 @@ namespace
       return static_cast<float>(std::min(mPictureWidth, mPictureHeight)) / mScreenMm;
     }
 
+    void StartTimer(
+      const int name,
+      const Millis milliseconds
+    )
+    {
+      if (!mTimers.Start(name, milliseconds)) {
+        scfa::Warnf("Fingers: no timer: %s", SDL_GetError());
+      }
+    }
+
     Timers& TimersOf()
     {
       return mTimers;
@@ -827,7 +733,7 @@ namespace
 
     void LeaveSoon()
     {
-      mTimers.Start(kLeaveTimer, TouchInput::kLeaveMilliseconds);
+      StartTimer(kLeaveTimer, TouchInput::kLeaveMilliseconds);
     }
 
     void Stay()
@@ -866,6 +772,14 @@ namespace
       ReadGriff();
       return mHandle.Shown() && (RailCounting() & TouchInput::kRailBox) == 0 &&
         platform::touch::Hypot(x - mHandle.X(), y - mHandle.Y()) <= HandleRadius() + kHandleTouchMm * Millimetre();
+    }
+
+    [[nodiscard]] bool OnSelectedUnit(
+      const float x,
+      const float y
+    ) const
+    {
+      return mGriffPolling && moho::griff::input::OnSelectedUnit(PictureX(x), PictureY(y));
     }
 
     /**
@@ -1818,7 +1732,7 @@ namespace
     const Millis milliseconds
   )
   {
-    mLayer.TimersOf().Start(kTouchTimer, milliseconds);
+    mLayer.StartTimer(kTouchTimer, milliseconds);
   }
 
   void GameMouse::StopTimer()
@@ -1882,6 +1796,14 @@ namespace
   )
   {
     return mLayer.OnHandle(x, y);
+  }
+
+  bool GameMouse::OnSelectedUnit(
+    const float x,
+    const float y
+  )
+  {
+    return mLayer.OnSelectedUnit(x, y);
   }
 
   std::uint64_t GameMouse::OnCircle(
@@ -2274,7 +2196,7 @@ namespace
     const Millis milliseconds
   )
   {
-    mLayer.TimersOf().Start(kPageTimer, milliseconds);
+    mLayer.StartTimer(kPageTimer, milliseconds);
   }
 
   void PageMouse::StopTimer()

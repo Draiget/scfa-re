@@ -21,6 +21,7 @@
 #include <Windows.h>
 #else
 #include "platform/posix/Backtrace.h"
+#include "platform/posix/FatalSignals.h"
 
 #include <csetjmp>
 #include <csignal>
@@ -247,7 +248,9 @@ namespace
   sigjmp_buf gAfterFault;
 
   void OnFault(
-    int
+    int,
+    siginfo_t*,
+    void*
   )
   {
     gFrameCount = platform::posix::Backtrace(gFrames.data(), static_cast<int>(gFrames.size()));
@@ -258,19 +261,17 @@ namespace
     lua_State* const L
   )
   {
-    struct sigaction action{};
-    action.sa_handler = &OnFault;
-    struct sigaction segv{};
-    struct sigaction bus{};
-    ::sigaction(SIGSEGV, &action, &segv);
-    ::sigaction(SIGBUS, &action, &bus);
+    constexpr std::array signals{SIGSEGV, SIGBUS};
+    std::array<struct sigaction, signals.size()> earlier{};
+    EXPECT_EQ(platform::posix::TakeSignals(&OnFault, 0, signals, earlier), 0);
     volatile bool faulted = true;
     if (sigsetjmp(gAfterFault, 1) == 0) {
       RunFromHere(L);
       faulted = false;
     }
-    ::sigaction(SIGSEGV, &segv, nullptr);
-    ::sigaction(SIGBUS, &bus, nullptr);
+    for (std::size_t index = 0; index < signals.size(); ++index) {
+      platform::posix::GiveSignalBack(signals[index], earlier[index]);
+    }
     return faulted;
   }
 #endif

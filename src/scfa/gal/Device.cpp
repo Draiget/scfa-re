@@ -399,6 +399,15 @@ namespace scfa::gal
     return {};
   }
 
+  std::shared_ptr<RenderTarget> Device::CreateWritableTarget(
+    std::uint32_t,
+    std::uint32_t,
+    GpuTargetFormat
+  )
+  {
+    return {};
+  }
+
   void Device::DrawGpuProgram(
     const GpuDrawCall&
   )

@@ -690,6 +690,8 @@ function(_scfa_dependencies)
     scfa_dependency_download(dxc-directx-headers)
     # Android only.
     scfa_dependency_download(libarchive)
+    # Only for our own checks (tools/architecture-guard), which name it.
+    scfa_dependency_download(flatbuffers)
   endif()
   if(freetype)
     scfa_dependency_download(freetype)

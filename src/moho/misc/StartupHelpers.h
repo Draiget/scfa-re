@@ -473,6 +473,10 @@ namespace moho
    * Added in our engine implementation (issue #833): a path as the engine's text, UTF-8.
    */
   [[nodiscard]] std::string DISK_PathText(const std::filesystem::path& path);
+  /**
+   * Added in our engine implementation (issue #1462): the same with / between the folders on every system.
+   */
+  [[nodiscard]] std::string DISK_GenericPathText(const std::filesystem::path& path);
 
   /**
    * Added in our engine implementation (issue #633): true when the process's command line (`__argv`) holds `option`,

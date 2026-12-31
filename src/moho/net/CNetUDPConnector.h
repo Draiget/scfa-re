@@ -208,7 +208,7 @@ namespace moho
      */
     void ReceivePacket(u_long address, u_short port, const char* dat, size_t size) override;
 
-    SNetPacket* NewPacket();
+    SNetPacket& NewPacket();
 
     void Entry();
 

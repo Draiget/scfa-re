@@ -23,6 +23,7 @@
 #include "moho/render/textures/SBatchTextureData.h"
 #include "moho/resource/ResourceManager.h"
 #include "moho/serialization/PrefetchHandleBase.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "scfa/core/utils/LocalCache.h"
 #include "scfa/core/utils/Logging.h"
@@ -110,7 +111,7 @@ namespace moho
     /**
      * Written whole and then renamed, so a reader never sees half a list.
      */
-    void WriteList(
+    void WriteListNow(
       const std::string& path,
       const std::vector<std::string>& recorded
     )
@@ -129,6 +130,19 @@ namespace moho
       }
       std::error_code error;
       std::filesystem::rename(temporary, path, error);
+    }
+
+    /**
+     * Added in our engine implementation (issue #1415): the list only spares time, so without memory it stays as it is.
+     */
+    void WriteList(
+      const std::string& path,
+      const std::vector<std::string>& recorded
+    )
+    {
+      static_cast<void>(scfa::AskForRefusable(scfa::RefusableRequest::CacheFile, [&] {
+        WriteListNow(path, recorded);
+      }));
     }
 
     [[nodiscard]] const scfa::RType* ImageType()
@@ -161,18 +175,24 @@ namespace moho
       if (path.empty()) {
         return;
       }
-      const ImageList list = ReadList(path);
-      if (list.empty()) {
+      ImageList list;
+      std::vector<PrefetchHandleBase> handles;
+      std::unordered_set<std::string> queued;
+      // Without memory for the list the interface asks for its images one by one (issue #1415).
+      const auto read = scfa::AskForRefusable(scfa::RefusableRequest::CacheFile, [&] {
+        list = ReadList(path);
+        handles.reserve(list.size());
+        for (const auto& [image, games] : list) {
+          queued.insert(image);
+        }
+      });
+      if (!read.has_value() || list.empty()) {
         return;
       }
       ResourceManager* const manager = RES_GetResourceManager();
       const scfa::RType* const type = ImageType();
-      std::vector<PrefetchHandleBase> handles;
-      std::unordered_set<std::string> queued;
-      handles.reserve(list.size());
       for (const auto& [image, games] : list) {
         handles.push_back(manager->PrefetchResourceSoon(image.c_str(), type));
-        queued.insert(image);
       }
       {
         const std::lock_guard<std::mutex> guard(State().lock);

@@ -4,7 +4,6 @@
 
 #include "steampipe/SignIn.h"
 
-#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <vector>
@@ -29,6 +28,13 @@ namespace scfa::steam
      * The kind of sign-in that content servers take: a Steam client's.
      */
     constexpr std::uint64_t kSteamClient = 1;
+    /**
+     * EOSType::k_EOT_Win10 and EGamingDeviceType::k_EGamingDeviceType_StandardPC (same OS as Session.cpp).
+     */
+    constexpr std::uint64_t kOsWindows10 = 16;
+    constexpr std::uint64_t kGamingDeviceStandardPc = 1;
+    constexpr std::uint64_t kDefaultQosLevel = 2;
+    constexpr char kSteamUserAgent[] = "Valve/Steam HTTP Client 1.0";
     constexpr std::size_t kMostAnswer = 1U << 20;
 
     /**
@@ -62,7 +68,12 @@ namespace scfa::steam
 
     std::string DeviceDetails()
     {
-      return ProtoWriter().Bytes(1, kDeviceName).Number(2, kSteamClient).Text();
+      return ProtoWriter()
+        .Bytes(1, kDeviceName)
+        .Number(2, kSteamClient)
+        .Number(3, kOsWindows10)
+        .Number(4, kGamingDeviceStandardPc)
+        .Text();
     }
 
     /**
@@ -202,6 +213,7 @@ namespace scfa::steam
     const std::string argument = "input_protobuf_encoded=" + scfa::online::UrlEncode(Base64(message));
     platform::http::Call call;
     call.url = mApi + "/IAuthenticationService/" + method + "/v1/";
+    call.userAgent = kSteamUserAgent;
     call.idleTimeoutMs = 20000;
     call.followRedirects = false;
     if (get) {
@@ -248,15 +260,23 @@ namespace scfa::steam
     const std::string_view message
   )
   {
+    std::uint64_t kind = 0;
+    std::string_view hint;
     ProtoReader reader(message);
     ProtoField field;
     while (reader.Next(field)) {
-      if (field.field != 1) {
-        continue;
+      if (field.field == 1) {
+        kind = field.number;
+      } else if (field.field == 2) {
+        hint = field.bytes;
       }
-      mAppCode = mAppCode || field.number == kAppCode;
-      mMailCode = mMailCode || field.number == kMailCode;
-      mApproval = mApproval || field.number == kAppApproval;
+    }
+    mAppCode = mAppCode || kind == kAppCode;
+    mMailCode = mMailCode || kind == kMailCode;
+    mApproval = mApproval || kind == kAppApproval;
+    mMailApproval = mMailApproval || kind == kMailApproval;
+    if (!hint.empty() && (kind == kMailCode || kind == kMailApproval || mGuardHint.empty())) {
+      mGuardHint.assign(hint);
     }
   }
 
@@ -330,6 +350,7 @@ namespace scfa::steam
       return std::unexpected(Failure{Problem::kMalformed, sealed.error()});
     }
     // Field 7 (persistence) at 0: the sign-in is for this download, not one to keep.
+    // Field 12 (qos_level) at 2: Steam's protobuf default.
     const std::string message = ProtoWriter()
                                   .Bytes(1, kDeviceName)
                                   .Bytes(2, name)
@@ -339,11 +360,13 @@ namespace scfa::steam
                                   .Number(7, 0)
                                   .Bytes(8, "Client")
                                   .Bytes(9, DeviceDetails())
+                                  .Number(12, kDefaultQosLevel)
                                   .Text();
     const auto answer = Service("BeginAuthSessionViaCredentials", false, message, "signing in to Steam");
     if (!answer) {
       return std::unexpected(answer.error());
     }
+    std::string extendedError;
     ProtoReader reader(*answer);
     while (reader.Next(field)) {
       switch (field.field) {
@@ -362,12 +385,20 @@ namespace scfa::steam
       case 5:
         mSteamId = field.number;
         break;
+      case 8:
+        extendedError = field.bytes;
+        break;
       default:
         break;
       }
     }
     if (reader.Broken() || mClient == 0 || mRequest.empty()) {
-      return std::unexpected(Failure{Problem::kMalformed, "Steam sent no sign-in"});
+      return std::unexpected(
+        Failure{
+          Problem::kMalformed,
+          extendedError.empty() ? std::string("Steam sent no sign-in") : "Steam sent no sign-in: " + extendedError
+        }
+      );
     }
     return {};
   }
@@ -377,9 +408,11 @@ namespace scfa::steam
   )
   {
     std::string clean;
-    std::ranges::copy_if(code, std::back_inserter(clean), [](const char c) {
-      return c != ' ' && c != '\r' && c != '\n' && c != '\t';
-    });
+    for (const char c : code) {
+      if (c != ' ' && c != '\r' && c != '\n' && c != '\t') {
+        clean.push_back(c >= 'a' && c <= 'z' ? static_cast<char>(c - 'a' + 'A') : c);
+      }
+    }
     const std::string message = ProtoWriter()
                                   .Number(1, mClient)
                                   .Fixed64(2, mSteamId)
@@ -419,6 +452,9 @@ namespace scfa::steam
         break;
       case 3:
         account.token = field.bytes;
+        break;
+      case 5:
+        mHadInteraction = mHadInteraction || field.number != 0;
         break;
       case 6:
         account.name = field.bytes;

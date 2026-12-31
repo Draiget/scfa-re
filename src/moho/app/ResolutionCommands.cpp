@@ -150,6 +150,7 @@ namespace
   constexpr const char* kSupComFrameYPreferenceKey = "Windows.Main.y";
   constexpr const char* kSupComFrameWidthPreferenceKey = "Windows.Main.width";
   constexpr const char* kSupComFrameHeightPreferenceKey = "Windows.Main.height";
+  constexpr const char* kSupComFrameMaximizedPreferenceKey = "Windows.Main.maximized";
   constexpr const char* kLockFullscreenCursorOptionKey = "lock_fullscreen_cursor_to_window";
 
   /**
@@ -157,11 +158,7 @@ namespace
    * give back; one that started full screen has only the display's.
    */
   bool sWindowBeforeFullscreen = false;
-
-  /**
-   * What APP_BindDevice came to last.
-   */
-  bool sBindFailed = false;
+  bool sMaximizedBeforeFullscreen = false;
 
   /**
    * Set while the game takes its full screen up again (the toggle, another display) and nobody names a mode anew.
@@ -309,6 +306,9 @@ namespace moho
       head.mWindowed = (valueToken->view() != "windowed");
       if (!wasFullscreen) {
         sWindowBeforeFullscreen = true;
+        if (head.mWindowed) {
+          sMaximizedBeforeFullscreen = mainWindow->IsMaximized();
+        }
       }
       head.mFitted = false; // unless SizeFullscreenHead says so
       ScreenExtent viewport;
@@ -349,7 +349,7 @@ namespace moho
         leavesSpace = leavesSpace || platform::window::IsFullscreen(platformWindow); // one may have opened just now
         const int number = APP_ChosenDisplay();
         if (
-          wasFullscreen && head.mWindowed && !sBindFailed && platform::window::IsFullscreen(platformWindow) &&
+          wasFullscreen && head.mWindowed && !APP_DeviceUnbound() && platform::window::IsFullscreen(platformWindow) &&
           // A size named anew stays on the display the space is on; SC_Display takes the space up on another one.
           (!sTakesUpFullscreen || number == 0 ||
            platform::window::ResolveDisplay(number) == platform::window::DisplayOfWindow(platformWindow))
@@ -526,6 +526,10 @@ namespace moho
         head.mHeight = static_cast<std::uint32_t>(size.height);
         head.framesPerSecond = 0;
 
+        const bool startedFullscreen = !sWindowBeforeFullscreen && preferences != nullptr &&
+          preferences->GetBoolean(fa::string(kSupComFrameMaximizedPreferenceKey), false);
+        const bool restoreMaximized = sMaximizedBeforeFullscreen || startedFullscreen;
+        sMaximizedBeforeFullscreen = false;
         const HWND windowHandle = reinterpret_cast<HWND>(static_cast<std::uintptr_t>(mainWindow->GetHandle()));
         if (frameIsBack && frameWidth > 0 && frameHeight > 0) {
           head.mWidth = static_cast<std::uint32_t>(frameWidth);
@@ -540,6 +544,19 @@ namespace moho
         }
         if (windowHandle != nullptr) {
           ::SetWindowPos(windowHandle, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_FRAMECHANGED);
+        }
+        if (restoreMaximized && !frameIsBack) {
+          mainWindow->Maximize(true);
+          if (mainWindow->IsMaximized()) {
+            const ShellSize maximizedSize = mainWindow->GetClientSize();
+            if (maximizedSize.x > 0 && maximizedSize.y > 0) {
+              head.mWidth = static_cast<std::uint32_t>(maximizedSize.x);
+              head.mHeight = static_cast<std::uint32_t>(maximizedSize.y);
+            }
+          }
+          if (preferences != nullptr) {
+            preferences->SetBoolean(fa::string(kSupComFrameMaximizedPreferenceKey), true);
+          }
         }
       }
 
@@ -720,17 +737,18 @@ namespace moho
   )
   {
     device.Clear();
-    sBindFailed = !device.InitContext(&context);
+    const bool bound = device.InitContext(&context);
     RECT client{};
     (void)::GetClientRect(static_cast<HWND>(context.GetHead(0).mWindow), &client);
     sBoundWindow = {static_cast<int>(client.right), static_cast<int>(client.bottom)};
     APP_MakeScreenSpaces();
-    return !sBindFailed;
+    return bound;
   }
 
   bool APP_DeviceUnbound()
   {
-    return sBindFailed;
+    const CD3DDevice* const device = D3D_GetDevice();
+    return device != nullptr && device->RebindFailed();
   }
 
   bool APP_TakeResolution(
@@ -807,7 +825,7 @@ namespace moho
       return taken.mFitted == head.mFitted && taken.mWidth == head.mWidth && taken.mHeight == head.mHeight;
     };
     const bool fitsWindow = !head.mFitted || sBoundWindow == ScreenExtent{width, height};
-    if (!sBindFailed && fitsWindow && isTaken(active->GetHead(0))) {
+    if (!APP_DeviceUnbound() && fitsWindow && isTaken(active->GetHead(0))) {
       return true;
     }
     CD3DDevice* const device = D3D_GetDevice();
@@ -903,15 +921,9 @@ namespace moho
     if (sMainWindow == nullptr) {
       return 0.0;
     }
-    // A full screen with a mode of its own runs at that mode's rate, which the desktop's does not name.
-    if (scfa::gal::Device::IsReady()) {
-      const scfa::gal::DeviceContext* const context = scfa::gal::Device::GetInstance()->GetDeviceContext();
-      if (
-        context != nullptr && context->GetHeadCount() > 0 && !context->GetHead(0).mWindowed &&
-        context->GetHead(0).framesPerSecond > 0u
-      ) {
-        return static_cast<double>(context->GetHead(0).framesPerSecond);
-      }
+    auto* const window = static_cast<ShellTopLevelWindow*>(sMainWindow)->GetPlatformWindow();
+    if (const double rate = platform::window::FullscreenModeRate(window); rate > 0.0) {
+      return rate;
     }
     static unsigned sDisplaysSeen = 0u;
     static unsigned sWindowsSeen = 0u;
@@ -926,8 +938,7 @@ namespace moho
     sDisplaysSeen = displays;
     sWindowsSeen = windows;
     const std::vector<platform::window::DisplayInfo> all = platform::window::ListDisplays();
-    const int display =
-      platform::window::DisplayOfWindow(static_cast<ShellTopLevelWindow*>(sMainWindow)->GetPlatformWindow());
+    const int display = platform::window::DisplayOfWindow(window);
     sRate = display >= 1 && display <= static_cast<int>(all.size())
       ? all[static_cast<std::size_t>(display - 1)].refreshHz
       : 0.0;

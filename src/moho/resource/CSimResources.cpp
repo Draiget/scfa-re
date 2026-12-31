@@ -269,17 +269,7 @@ namespace moho
    */
   CSimResources* CSimResources::Create()
   {
-    void* const storage = ::operator new(sizeof(CSimResources), std::nothrow);
-    if (storage == nullptr) {
-      return nullptr;
-    }
-
-    try {
-      return ::new (storage) CSimResources();
-    } catch (...) {
-      ::operator delete(storage);
-      throw;
-    }
+    return new CSimResources();
   }
 
   /**

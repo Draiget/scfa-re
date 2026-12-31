@@ -4,8 +4,8 @@
 // shipped one after the merge. When that fails, one issue says so.
 // https://github.com/Draiget/scfa-re/issues/1076
 //
-// `reaches` runs in .github/workflows/linux-client.yml and android-client.yml, `tell` in shipped-form.yml, both through
-// actions/github-script. `node .github/scripts/shipped-form.js` tries both.
+// `reaches` runs in .github/workflows/linux-client.yml and android-client.yml, `tell` in shipped-form.yml and `release` in
+// nightly-release.yml, all through actions/github-script. `node .github/scripts/shipped-form.js` tries the three.
 
 const fs = require('fs');
 const path = require('path');
@@ -35,7 +35,10 @@ const WORKFLOWS = {
   'linux-client.yml': /^released-client$/,
   'android-client.yml': /^build$/,
   'android-sim.yml': /^(build \(.+\)|test-arm64)$/,
+  'shipped-tests.yml': /^(linux|windows \(.+\)|macos)$/, // ALL_TESTS: every test, at night
 };
+const ALL_TESTS = 'shipped-tests.yml'; // what a release asks for
+const OLDEST_DAYS = 7; // an older result says nothing about a release of today
 const TITLE = 'Build: the form of the game that people get fails on master';
 const LABELS = ['bug', 'area: build'];
 
@@ -149,6 +152,54 @@ async function verdict(github, repo, run, which) {
 }
 
 /**
+ * How a workflow stands on master: its last good run, and before that the newest one that failed (with its failed jobs) and
+ * the first one that did. A run that did not come to an end says nothing.
+ * @param {GitHub} github
+ * @param {Repo} repo
+ * @param {string} workflow a key of WORKFLOWS
+ */
+async function standing(github, repo, workflow) {
+  const { data } = await github.rest.actions.listWorkflowRuns({
+    ...repo, workflow_id: workflow, branch: 'master', status: 'completed', per_page: 50,
+  });
+  let newest = null;
+  let bad = null;
+  for (const run of data.workflow_runs.filter((one) => one.event !== 'pull_request')) { // the newest first
+    const ended = await verdict(github, repo, run, WORKFLOWS[workflow]);
+    if (ended?.good) return { newest, bad, good: run };
+    if (ended) {
+      bad = run;
+      newest ??= { run, jobs: ended.jobs };
+    }
+  }
+  return { newest, bad, good: null };
+}
+
+/**
+ * Whether a release may go out, by the newest result of all tests on the shipped form. Sets the outputs `hold` ('true' or
+ * 'false'), `line`, which says why, and `tested`, the commit that they ran on, or nothing. Only a release that starts by itself is held: who starts one by hand reads the line.
+ * @param {Run<WorkflowRunContext>} run
+ */
+async function release({ github, context, core }, now = Date.now()) {
+  const { newest, good } = await standing(github, context.repo, ALL_TESTS);
+  const last = newest?.run ?? good;
+  const days = last ? (now - Date.parse(last.created_at)) / 86_400_000 : Infinity;
+  let line = 'Shipped tests: no run on master came to an end, so nothing says that this release passes its tests';
+  if (last) line = `Shipped tests: ${newest ? `failed (${newest.jobs.join(', ')})` : 'passed'} on ${last.head_sha.slice(0, 9)}, ${last.html_url}`;
+  const old = last !== null && !(days <= OLDEST_DAYS);
+  if (old) line += `. That is ${Math.floor(days)} days old, more than ${OLDEST_DAYS}`;
+  const fine = good !== null && newest === null && !old;
+  const byItself = context.eventName === 'workflow_run' || context.actor === 'github-actions[bot]';
+  if (!fine) {
+    line += byItself ? '. Nothing is published.' : '. Started by hand, so it goes on.';
+    core.warning(line);
+  }
+  core.setOutput('hold', String(!fine && byItself));
+  core.setOutput('line', line);
+  core.setOutput('tested', last?.head_sha ?? '');
+}
+
+/**
  * Keeps the one issue about master's builds: opens, renews or closes it. It asks GitHub each time how the builds stand, so
  * a run of this that was lost is made good by the next one.
  * @param {Run<WorkflowRunContext>} run
@@ -156,24 +207,8 @@ async function verdict(github, repo, run, which) {
 async function tell({ github, context, core }) {
   const { repo } = context;
   const failed = [];
-  for (const [workflow, which] of Object.entries(WORKFLOWS)) {
-    const { data } = await github.rest.actions.listWorkflowRuns({
-      ...repo, workflow_id: workflow, branch: 'master', status: 'completed', per_page: 50,
-    });
-    let newest = null; // the newest one that failed, and what failed in it
-    let bad = null; // the first one that failed after the last good one
-    let good = null;
-    for (const run of data.workflow_runs.filter((one) => one.event !== 'pull_request')) { // the newest first
-      const ended = await verdict(github, repo, run, which);
-      if (ended?.good) {
-        good = run;
-        break;
-      }
-      if (ended) {
-        bad = run;
-        newest ??= { run, jobs: ended.jobs };
-      }
-    }
+  for (const workflow of Object.keys(WORKFLOWS)) {
+    const { newest, bad, good } = await standing(github, repo, workflow);
     if (!newest || !bad) continue;
     failed.push({
       name: newest.run.name,
@@ -190,13 +225,13 @@ async function tell({ github, context, core }) {
   if (failed.length === 0) {
     core.info('Each of the builds passes');
     if (issue) {
-      await github.rest.issues.createComment({ ...repo, issue_number: issue.number, body: 'Each of these builds passes again on `master`.' });
+      await github.rest.issues.createComment({ ...repo, issue_number: issue.number, body: 'Each of these passes again on `master`.' });
       await github.rest.issues.update({ ...repo, issue_number: issue.number, state: 'closed' });
     }
     return;
   }
   const body = [
-    '> **Problem:** a build of `master` fails that makes the game in the form that people get.',
+    '> **Problem:** `master` fails in the form of the game that people get: its build, or a test on it.',
     '> **Impact:** the next release could not be made, or would have this fault.',
     '',
     '| Workflow | Failed jobs | Newest run | It began with |',
@@ -214,7 +249,7 @@ async function tell({ github, context, core }) {
   core.notice(`${failed.map((f) => f.name).join(', ')}: ${issue ? `issue #${issue.number} is renewed` : 'an issue is opened'}`);
 }
 
-module.exports = { reaches, tell };
+module.exports = { reaches, release, tell };
 
 async function test() {
   const assert = require('assert');
@@ -334,7 +369,57 @@ async function test() {
   assert((await changesOf({ 'android-client.yml': ['startup_failure', 'success'] }, []))[0]?.includes('GitHub cannot start the workflow'));
   const closed = await changesOf({ 'linux-client.yml': ['success', 'failure'] }, [TITLE]);
   assert.deepStrictEqual(closed.map((change) => change.split(' ').slice(0, 3).join(' ')), ['comment 1 ', 'update 1 closed']);
-  console.log('shipped-form.js: both parts do as they say');
+
+  // Whether a release may go out: `runs` newest first, one a day, the newest `age` days old.
+  /**
+   * @param {string[]} runs @param {Partial<{ eventName: string, actor: string, age: number }>} [start]
+   */
+  const releaseOf = async (runs, { eventName = 'workflow_run', actor = 'somebody', age = 0 } = {}) => {
+    const now = Date.parse('2027-01-31T00:00:00Z');
+    /**
+     * @type {Record<string, string>}
+     */
+    const said = { warned: '' };
+    await release(/** @type {any} */ ({
+      github: {
+        rest: {
+          actions: {
+            listWorkflowRuns: async (/** @type {{ workflow_id: string }} */ { workflow_id: id }) => {
+              assert.strictEqual(id, 'shipped-tests.yml');
+              return {
+                data: {
+                  workflow_runs: runs.map((conclusion, at) => ({
+                    id: at, conclusion, event: 'schedule', html_url: `run-${at}`, head_sha: `${at}`.repeat(40), created_at: new Date(now - (age + at) * 86_400_000).toISOString(),
+                  })),
+                },
+              };
+            },
+          },
+        },
+        paginate: async (/** @type {unknown} */ _, /** @type {{ run_id: number }} */ { run_id: run }) => [
+          { name: 'linux', conclusion: 'success' }, { name: 'windows (windows-x86)', conclusion: runs[run] },
+        ],
+      },
+      context: { eventName, actor, repo: { owner: 'o', repo: 'r' } },
+      core: { setOutput: (/** @type {string} */ name, /** @type {string} */ value) => { said[name] = value; }, warning: (/** @type {string} */ text) => { said.warned = text; } },
+    }), now);
+    return said;
+  };
+  assert.deepStrictEqual(await releaseOf(['success', 'failure']), { warned: '', hold: 'false', line: 'Shipped tests: passed on 000000000, run-0', tested: '0'.repeat(40) });
+  assert.strictEqual((await releaseOf(['cancelled', 'success'])).line, 'Shipped tests: passed on 111111111, run-1');
+  const red = await releaseOf(['failure', 'success']);
+  assert(red.hold === 'true' && red.warned === red.line && red.line.includes('failed (windows (windows-x86)) on 000000000, run-0'), red.line);
+  assert.strictEqual((await releaseOf(['cancelled', 'timed_out', 'success'])).hold, 'true');
+  const none = await releaseOf([]);
+  assert(none.hold === 'true' && none.tested === '', none.line);
+  assert.strictEqual((await releaseOf(['cancelled'])).hold, 'true');
+  assert.strictEqual((await releaseOf(['success'], { age: OLDEST_DAYS })).hold, 'false');
+  assert.strictEqual((await releaseOf(['success'], { age: OLDEST_DAYS + 1 })).hold, 'true');
+  // By hand it goes on, and says so. replay-parity.yml starts one with the workflow's own token: that is not by hand.
+  const byHand = await releaseOf(['failure'], { eventName: 'workflow_dispatch' });
+  assert(byHand.hold === 'false' && byHand.warned.endsWith('Started by hand, so it goes on.'), byHand.warned);
+  assert.strictEqual((await releaseOf(['failure'], { eventName: 'workflow_dispatch', actor: 'github-actions[bot]' })).hold, 'true');
+  console.log('shipped-form.js: the three parts do as they say');
 }
 
 if (require.main === module) test().catch((error) => { console.error(error); process.exitCode = 1; });

@@ -1,7 +1,8 @@
 name: Nightly release
 
-# Publishes master's head as the latest release unless more than 5 % of that night's Replay parity desynced anew: the x64 and
-# x86 engine, the commits since the previous nightly, and the parity run it passed. Started by hand
+# Publishes master's head as the latest release unless more than 5 % of that night's Replay parity desynced anew, or the
+# newest Shipped tests did not pass: the x64 and x86 engine, the commits since the previous nightly, and the parity run it
+# passed. Started by hand it says how those tests stand and goes on;
 # it only builds and writes the notes, unless `publish` is ticked; with `release` ticked it makes a release
 # (YYYY.MM.NNN, its read-through changelog on top of the notes) instead of a nightly. tools/release/README.md.
 on:
@@ -58,7 +59,7 @@ jobs:
     runs-on: ubuntu-26.04
     permissions:
       contents: read
-      actions: read # the parity run's report
+      actions: read # the parity run's report, and how the shipped tests ended
     outputs:
       # The tools of the commit to build. One from before cmake/settings/tools.cmake gets this workflow's.
       windows-llvm: ${{ steps.tools.outputs.windows-llvm }}
@@ -78,8 +79,18 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
       - uses: $/.github/actions/python
+      - id: tests
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          retries: 3
+          script: |-
+            const { release } = require('./.github/scripts/shipped-form.js');
+            await release({ github, context, core });
       - id: plan
         env:
+          TESTS: ${{ steps.tests.outputs.line }}
+          HOLD: ${{ steps.tests.outputs.hold }}
+          TESTED: ${{ steps.tests.outputs.tested }}
           GH_TOKEN: ${{ github.token }}
           REF: ${{ github.event.workflow_run.head_sha || inputs.ref }}
           PARITY_RUN: ${{ github.event.workflow_run.id }}
@@ -129,6 +140,13 @@ jobs:
           if [ "$skip" = true ]; then
             echo "$sha already has a $kind: nothing to publish." | tee -a "$GITHUB_STEP_SUMMARY"
           fi
+          # All tests on the code that people download (.github/scripts/shipped-form.js, `release`).
+          echo "$TESTS" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ -n "$TESTED" ]; then
+            untested=$(git rev-list --count "$TESTED..$sha" 2>/dev/null || echo "an unknown number of")
+            if [ "$untested" != 0 ]; then echo "Commits of this release that they did not see: $untested" | tee -a "$GITHUB_STEP_SUMMARY"; fi
+          fi
+          if [ "$HOLD" != false ]; then skip=true; fi
           # More than 5 % of the played replays desync where they didn't before: nothing to publish
           # (tools/release/check/ParityGate.h; crashes and other failures don't count). No report at
           # all fails this step.

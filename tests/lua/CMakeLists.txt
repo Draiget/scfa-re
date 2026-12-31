@@ -22,6 +22,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaArenaBufferTests.cpp
   LuaBaseLibTests.cpp
   LuaEmptyMethodTests.cpp
+  LuaMemoryRefusalTests.cpp
   LuaStringLibTests.cpp
   LuaTableLibTests.cpp
   LuaMathLibTests.cpp
@@ -91,6 +92,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLeaveLoadTests.cpp
   LuaServerFocusNoticeTests.cpp
   LuaServerGameLostTests.cpp
+  LuaMapMarksTests.cpp
   LuaMatchResultTests.cpp
   LuaSmallKeyboardTests.cpp
   LuaMassFabsTests.cpp

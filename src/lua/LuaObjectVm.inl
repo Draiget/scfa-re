@@ -2177,6 +2177,9 @@ int LuaCallProtected(
     (void)luaD_call(state, func, nresults);
   } catch (const lua::lua_Error& error) {
     return error.code;
+  } catch (const std::bad_alloc& refusal) { // Added in our engine implementation (issue #1415)
+    scfa::RefusalRule::Meet(refusal);
+    return LUA_ERRRUN;
   } catch (...) {
     return LUA_ERRRUN;
   }
@@ -2469,6 +2472,10 @@ int luaD_call(
     // Every lua_Error arrives here: fa::exception is what MSVC8's
     // std::exception was, and the original caught exactly that.
     unwindFrameForError(error.what());
+    throw;
+  } catch (const std::bad_alloc& refusal) {
+    scfa::RefusalRule::Meet(refusal); // Added in our engine implementation: most end the game (issue #1415)
+    unwindFrameForError(refusal.what());
     throw;
   } catch (const std::exception& error) {
     // Still needed while the rest of the tree sits on the modern

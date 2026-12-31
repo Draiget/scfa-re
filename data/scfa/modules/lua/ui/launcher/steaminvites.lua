@@ -14,7 +14,8 @@ end
 
 --- The friends who are online, in a menu at `anchor`; a click invites one. `say(text, colour)` gets each line about it,
 --- `nobody(text)` why there is no menu. `friendsOnly()`: whether only the host's FAF friends get into this game.
-function Open(anchor, say, nobody, friendsOnly)
+--- `opts`: where the list stands and how wide it is, for Widgets.Dropdown.
+function Open(anchor, say, nobody, friendsOnly, opts)
     local friends = Can() and FafOnline_SteamFriends() or {}
     if table.getn(friends) == 0 then
         nobody(T('None of your Steam friends are online.'))
@@ -40,5 +41,5 @@ function Open(anchor, say, nobody, friendsOnly)
         if friendsOnly and friendsOnly() then
             say(T("This game is for the host's FAF friends: FAF lets %s in only as one of them.", person.name))
         end
-    end, { width = 280, maxRows = 16 })
+    end, opts or { width = 280, maxRows = 16 })
 end

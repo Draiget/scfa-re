@@ -5,6 +5,7 @@
 // in, nothing when the unit is, and a footprint too wide for a gap goes round. The cells a structure takes (its
 // occupy rects, or else its footprint) and what a taken cell leaves a mover.
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>

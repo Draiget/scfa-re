@@ -3,6 +3,7 @@
 // Added in our engine implementation (issue #480): Griff's draft as the screen shows it
 // (src/platform/touch/Draft.h): what the game's numbers say, and which plan a finger is on.
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <optional>

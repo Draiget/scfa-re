@@ -8,6 +8,7 @@
 #include "moho/sim/ISTIDriver.h"
 #include "moho/sim/PlannedFactoryProxy.h"
 #include "moho/ui/BuildSnap.h"
+#include "moho/ui/UserWaypointFollowers.h"
 
 #include <algorithm>
 #include <unordered_map>
@@ -741,6 +742,10 @@ UserUnit::~UserUnit()
 {
   ClearTransportPreOrders();
   ClearSelectionBracketPositionOverride();
+  if (mIsEngineer) {
+    // Its id may be given to another unit, which must not follow in its place.
+    WAYPOINT_OnOrdered(*this);
+  }
 
   UserEntity* const entityView = this;
   UserArmy* const army = this->mArmy;
@@ -1363,6 +1368,9 @@ void UserUnit::FinishUnitDataLinks()
 
   if (mUnitVarDat.mDidRefresh) {
     if (mManager != nullptr) {
+      if (mIsEngineer) { // Added in our engine implementation (ui_EngineersFollowWaypoint)
+        WAYPOINT_OnQueue(*this, mUnitVarDat.mCommands.start_, mUnitVarDat.mCommands.end_);
+      }
       ResyncUserCommandQueueLinks(mManager, mUnitVarDat.mCommands.start_, mUnitVarDat.mCommands.end_);
     }
     if (mFactoryManager != nullptr) {
@@ -2914,19 +2922,14 @@ namespace
       wait.mWalk = moho::WeakPtr<moho::UserCommandIssueHelper>(walk);
     }
   }
-
-  /**
-   * Whether an order sent now would reach the unit: it lives, the player commands it, and nothing carries it.
-   */
-  [[nodiscard]] bool TakesOrders(
-    moho::CWldSession& session,
-    moho::UserUnit& unit
-  )
-  {
-    return !unit.IsDead() && unit.mArmy != nullptr && unit.mArmy == session.GetFocusUserArmy() &&
-      !IsAttachedToSomething(unit);
-  }
 } // namespace
+
+bool UserUnit::TakesOrders(
+  CWldSession& session
+)
+{
+  return !IsDead() && mArmy != nullptr && mArmy == session.GetFocusUserArmy() && !IsAttachedToSomething(*this);
+}
 
 bool UserUnit::HoldsOrders() const
 {
@@ -2967,7 +2970,7 @@ bool UserUnit::HoldOrder(
     if (replacesQueue && (dying || sPlaceWaits.contains(static_cast<std::uint32_t>(unit->mParams.mEntityId)))) {
       unit->ClearTransportPreOrders();
     }
-    const bool waits = (dying || unit->HoldsOrders()) && TakesOrders(session, *unit);
+    const bool waits = (dying || unit->HoldsOrders()) && unit->TakesOrders(session);
     (waits ? waiting : others).push_back(unit);
   }
   if (waiting.empty()) {
@@ -3006,7 +3009,7 @@ void UserUnit::SendHeldOrders(
   for (auto it = sPlaceWaits.begin(); it != sPlaceWaits.end();) {
     UserEntity* const entity = session.LookupEntityId(static_cast<EntId>(it->first));
     UserUnit* const unit = entity != nullptr ? entity->IsUserUnit() : nullptr;
-    const bool commanded = unit != nullptr && TakesOrders(session, *unit);
+    const bool commanded = unit != nullptr && unit->TakesOrders(session);
     if (commanded && unit->HoldsOrders()) {
       units.push_back(unit);
       ++it;

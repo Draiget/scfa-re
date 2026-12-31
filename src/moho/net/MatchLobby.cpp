@@ -1505,7 +1505,7 @@ int moho::cfunc_InternalCreateLobbyL(
   } else if (protocol == ENetProtocolType::kUdp) {
     connector = NET_MakeUDPConnector(static_cast<u_short>(localPort), liveNatTraversalProvider);
   } else {
-    connector = new (std::nothrow) CNetNullConnector();
+    connector = new CNetNullConnector();
   }
 
   if (connector == nullptr) {

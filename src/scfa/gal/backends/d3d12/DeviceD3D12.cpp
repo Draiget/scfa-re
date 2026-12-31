@@ -900,20 +900,28 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     if (gD3D12SwapImages > 0 && !mDeviceContext.mVSync && !desc.fullscreen) {
       desc.bufferCount = static_cast<std::uint32_t>(std::clamp(gD3D12SwapImages, 2, 8));
     }
+    desc.followsDisplay = mDeviceContext.mVSync && FollowsDisplay(gFramesAhead) && !desc.fullscreen;
     return desc;
   }
 
   void DeviceD3D12::FollowSwapImages()
   {
+    constexpr std::uint32_t kFollowsDisplay = 1U << 16U; // beside the number of images
     mRecoverHeads.resize(mSwapChains.size(), false);
-    mTriedImages.resize(mSwapChains.size(), 0U);
+    mAskedImages.resize(mSwapChains.size());
+    const auto words = [](const std::uint32_t images, const bool followsDisplay) {
+      return images | (followsDisplay ? kFollowsDisplay : 0U);
+    };
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
       const dxgi::SwapChainDesc desc = DescribeChain(mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex)));
-      if (mSwapChains[headIndex]->AskedImages() == desc.bufferCount) {
-        mTriedImages[headIndex] = desc.bufferCount;
-      } else if (mTriedImages[headIndex] != desc.bufferCount && !dxgi::IsWindowMinimized(desc.window)) {
-        // Once: when the driver refuses that many, Reconfigure builds the chain that worked before, and it stays.
-        mTriedImages[headIndex] = desc.bufferCount;
+      const dxgi::SwapChain& chain = *mSwapChains[headIndex];
+      if (
+        mAskedImages[headIndex].MustAsk(
+          words(chain.AskedImages(), chain.AskedToFollowDisplay()),
+          words(desc.bufferCount, desc.followsDisplay),
+          !dxgi::IsWindowMinimized(desc.window)
+        )
+      ) {
         mRecoverHeads[headIndex] = true;
         mRecoverRequested = true;
       }
@@ -1350,9 +1358,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     mTargetsDirty = true;
     mFrameStateDirty = true;
     if (mCoarseShading != CoarseShading::Off) {
-      mList->RSSetShadingRateImage(
-        mRateImage.resource.Get(), mCoarseShading == CoarseShading::Pairs
-      ); // a new list shades every pixel until told
+      ApplyCoarseShading(); // a new list shades every pixel until told
     }
   }
 
@@ -3176,9 +3182,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       }
     }
 
-    // What each chain has to do. Vsync is only the present interval: when no
-    // chain changes (a vsync or anti-aliasing option, a resolution set again)
-    // the back buffers stay as they are and nothing is released or flushed.
+    // What each chain has to do. When no chain changes (an anti-aliasing option, a resolution set again) the back
+    // buffers stay as they are and nothing is released or flushed. A chain that begins or ends to follow the display
+    // with vertical sync is made again between two frames (FollowSwapImages).
     std::vector<dxgi::SwapChainDesc> wanted;
     bool anyChange = force;
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
@@ -3240,9 +3246,6 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
     ResetState();
     CreateRenderTargets();
-    // Asked for by TestCooperativeLevel, so Present comes before the next frame is drawn: it has nothing to show then,
-    // unless the last frame was shown ahead.
-    mChainsUndrawn = force && !mShownAhead;
   }
 
   void DeviceD3D12::Reset()
@@ -3428,7 +3431,8 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   )
   {
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
-    if (mShownAhead || mChainsUndrawn || mSwapChains.empty()) {
+    mFramePacingLog.NoteDrawn(gInputTaken);
+    if (mShownAhead || mSwapChains.empty()) {
       return false;
     }
     d3d12::ShowAheadState state;
@@ -3573,7 +3577,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       mFramePacingLog.NoteWaitBegin(serial, mFrames[mFrameIndex].serial, mFence->GetCompletedValue());
       const std::chrono::steady_clock::time_point waitStart = std::chrono::steady_clock::now();
       WaitForSerial(mFrames[mFrameIndex].serial);
-      NoteFramePresented(waitStart);
+      NoteFramePresented(waitStart - std::exchange(mCardWaited, {}));
       mFramePacingLog.NoteWaitEnd(mFence->GetCompletedValue());
     }
     if (!ahead) {
@@ -3596,6 +3600,41 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       }
       mSkippedDraws = 0U;
     }
+  }
+
+  void DeviceD3D12::WaitForDisplay()
+  {
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    if (!mDeviceContext.mVSync || mSwapChains.empty()) {
+      return;
+    }
+    mDisplayWait.Run([this](const int allowed) {
+      dxgi::SwapChain& swapChain = *mSwapChains.front();
+      if (swapChain.WaitsForDisplay(allowed)) {
+        WaitForCardBeforeDisplay(allowed);
+      }
+      const CpuProfileScope profileWait("DisplayWait"); // render profile: waiting for the display to take an image
+      const FramePartScope partPresent(FramePart::Present);
+      const DisplayWaitScope displayWait;
+      mFramePacingLog.NoteDisplayWaitBegin();
+      const bool followed = swapChain.WaitForDisplay(allowed);
+      mFramePacingLog.NoteDisplayWaitEnd();
+      return followed;
+    });
+  }
+
+  void DeviceD3D12::WaitForCardBeforeDisplay(
+    const int allowed
+  )
+  {
+    const CpuProfileScope profileWait("GpuFrameWait");
+    const FramePartScope partWait(FramePart::CardWait);
+    const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
+    const auto back = static_cast<std::uint32_t>(std::clamp(allowed, 1, static_cast<int>(d3d12::kFramesInFlight)));
+    WaitForSerial(mFrames[(mFrameIndex + d3d12::kFramesInFlight - back) % d3d12::kFramesInFlight].serial);
+    const std::chrono::steady_clock::duration waited = std::chrono::steady_clock::now() - start;
+    mCardWaited += waited;
+    mFramePacingLog.NoteEarlyCardWait(waited);
   }
 
   void DeviceD3D12::ShowFromFrameThread()
@@ -3685,15 +3724,16 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
 
   void DeviceD3D12::PresentSwapChains()
   {
-    if (std::exchange(mChainsUndrawn, false)) {
-      return; // the frame drawn before the Reset went with the old images; the new ones hold nothing to show yet
-    }
     const bool vsync = mDeviceContext.mVSync;
     mRecoverHeads.resize(mSwapChains.size(), false);
     mHeadRecoveries.resize(mSwapChains.size(), 0U);
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
       const std::unique_ptr<dxgi::SwapChain>& swapChain = mSwapChains[headIndex];
-      NotePresented(headIndex, swapChain->Present(vsync));
+      const dxgi::PresentResult present = swapChain->Present(vsync);
+      if (vsync && headIndex == 0U && present.status == dxgi::PresentStatus::Presented) {
+        mDisplayWait.Shown();
+      }
+      NotePresented(headIndex, present);
     }
   }
 

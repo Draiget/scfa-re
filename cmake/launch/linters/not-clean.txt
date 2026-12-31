@@ -36,7 +36,6 @@ ruff scripts/effects/make_bonetex_meshfx.py
 ruff scripts/perf/analyze.py
 ruff scripts/perf/build_symbols.py
 ruff scripts/perf/build_symbols_pdb.py
-ruff scripts/perf/convert_replay.py
 ruff scripts/perf/joint.py
 ruff scripts/perf/prof64.py
 ruff scripts/perf/run_game.py
@@ -101,9 +100,6 @@ ruff tools/simspeed/report.py
 ruff tools/simspeed/simspeed.py
 ruff tools/simspeed/test_probe.py
 ruff tools/simspeed/test_simspeed.py
-ruff tools/sync-routing/compare.py
-ruff tools/sync-routing/policy_gen.py
-ruff tools/sync-routing/test_policy_gen.py
 ruff tools/waterfall/make_streak.py
 ruff tools/waterrec.py
 ruff tools/watersimlab.py
@@ -111,7 +107,6 @@ ruff-format scripts/effects/make_bonetex_meshfx.py
 ruff-format scripts/perf/analyze.py
 ruff-format scripts/perf/build_symbols.py
 ruff-format scripts/perf/build_symbols_pdb.py
-ruff-format scripts/perf/convert_replay.py
 ruff-format scripts/perf/joint.py
 ruff-format scripts/perf/prof64.py
 ruff-format scripts/perf/run_game.py
@@ -180,9 +175,6 @@ ruff-format tools/simspeed/simspeed.py
 ruff-format tools/simspeed/test_lobby.py
 ruff-format tools/simspeed/test_probe.py
 ruff-format tools/simspeed/test_simspeed.py
-ruff-format tools/sync-routing/compare.py
-ruff-format tools/sync-routing/policy_gen.py
-ruff-format tools/sync-routing/test_policy_gen.py
 ruff-format tools/waterfall/make_streak.py
 ruff-format tools/waterrec.py
 ruff-format tools/watersimlab.py

@@ -8,6 +8,7 @@
 
 #include "moho/ai/LAiAttackerImpl.h"
 #include "moho/task/CTask.h"
+#include "scfa/core/reflection/NewObjectRef.h"
 
 #include "scfa/core/reflection/StaticInitPhase.h"
 
@@ -77,10 +78,7 @@ void __stdcall LAiAttackerImplTypeInfo::AddBase_CTask(
  */
 scfa::RRef LAiAttackerImplTypeInfo::NewRef()
 {
-  auto* const task = new (std::nothrow) LAiAttackerImpl(nullptr);
-  scfa::RRef out{};
-  out = scfa::MakeRRef<moho::LAiAttackerImpl>(task);
-  return out;
+  return scfa::NewObjectRef<LAiAttackerImpl>(nullptr);
 }
 
 /**

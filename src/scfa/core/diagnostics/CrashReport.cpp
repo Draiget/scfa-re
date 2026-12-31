@@ -28,6 +28,7 @@
 #include "scfa/core/diagnostics/FirstUseText.h"
 #include "scfa/core/diagnostics/ReportNames.h"
 #include "scfa/core/containers/String.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 
@@ -894,6 +895,22 @@ namespace scfa::diag
     }
 
     /**
+     * A part of the report that asks for memory. When that is what the program ends for, the rest is written without.
+     */
+    template <class Part>
+    void WriteIfThereIsMemory(
+      std::FILE* const sink,
+      Part&& part
+    )
+    {
+      try {
+        part();
+      } catch (const std::bad_alloc&) {
+        ReportLine(sink, "(the rest of this part is left out: there is no memory for it)");
+      }
+    }
+
+    /**
      * Recent log tail: one line per history entry, flushed as we go. The scfa log ring is the engine's own; reading it
      * needs no lock on the crash path (the process is dying; a torn line is acceptable).
      */
@@ -1096,6 +1113,9 @@ namespace scfa::diag
     // Taken only once this call owns the writer, so a refused report takes
     // nothing.
     const bool assertion = scfa::TakeAssertFailureReport();
+    if (!assertion) {
+      (void)scfa::BeginTheEnd(); // also of a crash that no other way announced
+    }
     tWritingReport = true;
     struct StateOnExit
     {
@@ -1107,6 +1127,7 @@ namespace scfa::diag
       }
     } const stateOnExit{assertion ? kReportIdle : kReportFatalWritten};
     const SymbolsAlone alone(true, assertion);
+    const scfa::WithRefusalRule throwing{scfa::RefusalRule()}; // the report goes on without a part, whatever it ends
     const char* const reportPath = gReportNames
                                      .Name([assertion](ReportNames<kPathBytes>::Names& names) {
       WriteReportNames(names, assertion);
@@ -1154,7 +1175,9 @@ namespace scfa::diag
         }
         ReportLine(sink, "");
         ReportLine(sink, "--- %s ---", registry.names[s]);
-        registry.writers[s](sink, sectionInfo);
+        WriteIfThereIsMemory(sink, [&] {
+          registry.writers[s](sink, sectionInfo);
+        });
         (void)std::fflush(sink);
       }
     };
@@ -1177,7 +1200,9 @@ namespace scfa::diag
 
     ReportLine(sink, "");
     ReportLine(sink, "--- Log (recent) ---");
-    WriteRecentLogTail(sink);
+    WriteIfThereIsMemory(sink, [sink] {
+      WriteRecentLogTail(sink);
+    });
 
     (void)std::fclose(sink);
 
@@ -1313,6 +1338,7 @@ namespace scfa::diag
     const CrashReportContext& context
   )
   {
+    (void)scfa::BeginTheEnd();
     scfa::FlushBackgroundLog(); // Added in our engine implementation (log_Background): the log's last lines into its
                                 // file
     const bool wroteReport = WriteCrashReport(context);

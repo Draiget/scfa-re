@@ -45,8 +45,9 @@ namespace moho
 
     /**
      * Paints the hidden units of the view at (`x`, `y`), `width` by `height`, into `head`. Called with the terrain
-     * drawn and no mesh yet, and with the mesh renderer's batch made for `camera`; the head and the view's viewport
-     * are bound again when it returns. `field` is the map's ground, which tells a buried part from a hidden unit.
+     * drawn and of the meshes only the depth written ahead of it (ren_MeshDepthAhead), and with the mesh renderer's
+     * batch made for `camera`; the head and the view's viewport are bound again when it returns. `field` is the map's
+     * ground, which tells a buried part from a hidden unit.
      */
     void Render(const GeomCamera3& camera, CHeightField& field, int head, int x, int y, int width, int height);
 

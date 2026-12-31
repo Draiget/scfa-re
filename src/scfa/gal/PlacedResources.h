@@ -96,8 +96,8 @@ namespace scfa::gal
   /**
    * Added in our engine implementation: with a draw thread, a Direct3D 12 frame is finished and shown by it right after
    * the frame's last draw, while the frame thread goes on with the interface and the camera. 0: the frame thread shows
-   * it when the next frame starts. When it applies: backends/d3d12/ShowAhead.h. Console variable `d3d_ShowAhead`
-   * (moho), taken up at each frame's end.
+   * it, a match's when the next frame starts and a menu's at once (DisplayPace.h). When it applies:
+   * backends/d3d12/ShowAhead.h. Console variable `d3d_ShowAhead` (moho), taken up at each frame's end.
    */
   extern int gD3D12ShowAhead;
 

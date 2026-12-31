@@ -34,6 +34,15 @@ namespace scfa::gal::vulkan
     Open(const VkPhysicalDeviceProperties& properties, const std::string& directory);
 
     /**
+     * Added in our engine implementation (issue #1415): there was no memory for what `Open` gave, so this session does
+     * not write its own over it.
+     */
+    void LeaveFile() noexcept
+    {
+      mPath.clear();
+    }
+
+    /**
      * Once a frame: every kCheckEvery the thread measures the cache and writes it when `mSchedule` says so. Both calls
      * into the driver go through the whole cache, 17 ms of a frame on Direct3D 12 before it moved to a thread too.
      */

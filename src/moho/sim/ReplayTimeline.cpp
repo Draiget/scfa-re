@@ -36,6 +36,7 @@
 
 #include <Windows.h>
 #include <zstd.h>
+#include <zstd_errors.h>
 
 #include <memory>
 #include <ranges>
@@ -342,7 +343,9 @@ namespace moho
     )
     {
       std::unique_ptr<ZSTD_DCtx, size_t (*)(ZSTD_DCtx*)> context(ZSTD_createDCtx(), &ZSTD_freeDCtx);
+      const char* const noMemory = "Replay timeline: not enough memory to unpack a keyframe"; // the file is good
       if (!context) {
+        scfa::Warnf("%s", noMemory);
         return false;
       }
       std::vector<char> inBuffer(ZSTD_DStreamInSize());
@@ -353,6 +356,9 @@ namespace moho
         while (in.pos < in.size) {
           ZSTD_outBuffer out{outBuffer.data(), outBuffer.size(), 0u};
           const std::size_t result = ZSTD_decompressStream(context.get(), &out, &in);
+          if (ZSTD_getErrorCode(result) == ZSTD_error_memory_allocation) {
+            scfa::Warnf("%s", noMemory);
+          }
           if (ZSTD_isError(result) || std::fwrite(outBuffer.data(), 1u, out.pos, output) != out.pos) {
             return false;
           }

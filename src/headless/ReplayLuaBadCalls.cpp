@@ -12,9 +12,11 @@
 #include <unistd.h>
 
 #include "platform/posix/Backtrace.h"
+#include "platform/posix/FatalSignals.h"
 #endif
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cerrno>
 #include <charconv>
@@ -508,17 +510,16 @@ namespace scfa::headless
       stack.ss_sp = handlerStack;
       stack.ss_size = sizeof(handlerStack);
       (void)::sigaltstack(&stack, nullptr);
-      struct sigaction action{};
-      action.sa_sigaction = &OnSignal;
-      action.sa_flags = SA_SIGINFO | SA_ONSTACK;
-      sigemptyset(&action.sa_mask);
-      for (const int signalNumber : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT, SIGUSR2}) {
-        (void)::sigaction(signalNumber, &action, nullptr);
-      }
+      const int refused = platform::posix::TakeSignals(&OnSignal, SA_ONSTACK);
+      const int refusedToEnd =
+        platform::posix::TakeSignals(&OnSignal, SA_ONSTACK, std::array{SIGUSR2}); // the watcher's
       const int output = ::open(OutputPath("job_" + std::to_string(slot)).c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
       if (output >= 0) {
         (void)::dup2(output, 1);
         (void)::dup2(output, 2);
+      }
+      if (refused != 0 || refusedToEnd != 0) {
+        std::println("BADCALLS the system refused a handler for signal {}", refused != 0 ? refused : refusedToEnd);
       }
       gProgress += slot;
       int exitCode = 0;

@@ -77,15 +77,8 @@ namespace moho
     , mStatsRoot()
     , mFake(0u)
   {
-    auto* const allocation =
-      static_cast<moho::Stats<moho::StatItem>*>(::operator new(sizeof(moho::Stats<moho::StatItem>), std::nothrow));
-    moho::Stats<moho::StatItem>* statsRoot = nullptr;
-    if (allocation != nullptr) {
-      statsRoot = new (allocation) moho::Stats<moho::StatItem>();
-    }
-
     // `delete` of the exact type, written here so the non-virtual-destructor warning is silenced where the delete is.
-    mStatsRoot.reset(statsRoot, [](moho::Stats<moho::StatItem>* const root) {
+    mStatsRoot.reset(new moho::Stats<moho::StatItem>(), [](moho::Stats<moho::StatItem>* const root) {
       SCFA_NONVIRTUAL_DESTROY(delete root);
     });
   }

@@ -40,9 +40,11 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/ReplayToolTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ScriptRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SharedCacheRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/SignalRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SkipRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ThreadRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SourceGateTests.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/SyncRulesTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ToolRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/UpdateRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/UploadRules.cpp"
@@ -51,6 +53,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/cmake/gates/FafGameVersion.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/LicenseLine.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/MathCalls.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/gates/NothrowNew.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/PlatformMacros.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/SharedFields.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/SourceLines.cpp"
@@ -59,6 +62,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${_scfa_process}"
   "${PROJECT_SOURCE_DIR}/src/online/FafReplay.cpp"
   "${PROJECT_SOURCE_DIR}/src/online/Json.cpp"
+  "${PROJECT_SOURCE_DIR}/src/remote/SyncPolicy.cpp"
   "${PROJECT_SOURCE_DIR}/src/scfa/core/algorithms/SHA256.cpp"
   "${PROJECT_SOURCE_DIR}/tools/release/check/EmbeddedData.cpp"
   "${PROJECT_SOURCE_DIR}/tools/release/check/FafNotes.cpp"
@@ -77,7 +81,8 @@ target_compile_features(scfa_launch_tests PRIVATE cxx_std_23)
 # Every file here reads the checkout, so none of them has an object that another checkout could use.
 target_compile_definitions(scfa_launch_tests PRIVATE "SCFA_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
   "SCFA_TEST_CMAKE=\"${CMAKE_COMMAND}\"" "SCFA_TEST_BUILD=\"${CMAKE_BINARY_DIR}\""
-  "SCFA_TEST_HEADLESS=\"$<TARGET_FILE:scfa_test_headless>\"")
+  "SCFA_TEST_HEADLESS=\"$<TARGET_FILE:scfa_test_headless>\""
+  "SCFA_SYNC_POLICY_DIR=\"${PROJECT_SOURCE_DIR}/tools/sync-routing/policy\"")
 
 # What ReplayToolTests.cpp and ReplayRunnerTests.cpp start in place of headless.
 add_executable(scfa_test_headless EXCLUDE_FROM_ALL "${CMAKE_CURRENT_LIST_DIR}/StandInHeadless.cpp")
@@ -170,6 +175,9 @@ set(_scfa_native
   PlatformMacros.TheNamesOfBeforeAreRefusedWithTheNewOne
   PlatformMacros.OurMacrosAndOtherLinesPass
   PlatformMacros.CoversTheProjectsCodeButTheHeader
+  NothrowNew.EachFormIsRefused
+  NothrowNew.OtherRequestsNamesAndCommentsPass
+  NothrowNew.CoversTheEngineButTheOperators
   SharedFields.DirectWritesAreRefused
   SharedFields.TheHelperReadsAndDeclarationsPass
   SharedFields.CoversTheSimulationButTheHelper
@@ -242,6 +250,7 @@ set(_scfa_native
   ReplayTool.AProgramHasEndedWhenItIsStopped
   ReplayTool.AGameThatDiffersIsStoppedAndLeavesNothing
   ReplayTool.ARecordingIsReadAndCut
+  ReplayTool.ARecordingIsUnpackedForTheOriginalGame
   ReplayTool.ASeedDrawsTheReplaysThatItAlwaysDrew
   ReplayTool.ABinHoldsWhatItsJobHasTimeFor
   ReplayTool.AFailureThatIsExpectedDoesNotCount
@@ -264,6 +273,30 @@ set(_scfa_native
   ReplayRunner.TakesFromTheVaultWhatCanBePlayed
   ReplayRunner.ALostDownloadIsTriedAgain
   ReplayRunner.TheScreenFitsItsWindow
+  SyncRules.OrderOfAListAndAddressesMeanNothing
+  SyncRules.ValueIsWrittenAsLuaWould
+  SyncRules.DamagedTableIsRefused
+  SyncRules.DamagedDumpIsRefused
+  SyncRules.IdsOfUnits
+  SyncRules.EachKindOfKeyFindsItsRoute
+  SyncRules.WhatIsNoUnitGoesToAllWhoGetTheirOwnAndToNoAlly
+  SyncRules.AlliesHoldFromTheirBeatOn
+  SyncRules.EndOfAUnitStaysWithItsOwner
+  SyncRules.KeyOfAPlayersOwnRunIsCountedApart
+  SyncRules.SummaryComesBackFromItsFile
+  SyncRules.RouteNeedsEnoughGames
+  SyncRules.OneCounterexampleIsEnough
+  SyncRules.AcceptedRuleChangesOnlyWhenToldTo
+  SyncRules.KeyThatWasAlwaysEmptyCountsAsUnseen
+  SyncRules.ServersTableAgainstThePlayersOwn
+  SyncRules.LabelOfAWreckMayComeLater
+  SyncRules.AcceptedPoliciesAreTheCompiledTable
+  SyncRules.LinesThatWriteAKey
+  SyncRules.FunctionThatALineIsIn
+  SyncRules.FunctionIsCoveredByOneThatCallsIt
+  SyncRules.RouterSaysWhatItCovers
+  SyncRules.FromRunsToAPolicy
+  SyncRules.WrongCallSaysWhatIsWrong
 )
 set(_scfa_only "")
 if(SCFA_ASAN)

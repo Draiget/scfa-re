@@ -31,6 +31,7 @@
 #include "platform/DisplayModes.h"
 #include "platform/PrivateClipboard.h"
 #include "platform/RefreshRate.h"
+#include "platform/sdl/EventQueue.h"
 #include "platform/sdl/MouseButtonState.h"
 #include "platform/sdl/TestInput.h"
 #include "platform/sdl/TouchSdl.h"
@@ -1215,6 +1216,7 @@ namespace platform::window
     (void)SDL_SetWindowBordered(AsWindow(window), bordered);
     (void)SDL_SetWindowResizable(AsWindow(window), resizable);
     sdl::SetClipChildren(AsWindow(window), clipChildren);
+    sdl::EnsureFrameStyle(AsWindow(window), bordered, resizable);
     (void)SDL_SyncWindow(AsWindow(window));
     sdl::OnWindowRectChanged(AsWindow(window));
   }
@@ -1319,6 +1321,17 @@ namespace platform::window
       holds ? "" : ", not taken"
     );
     return holds;
+  }
+
+  double FullscreenModeRate(
+    const Handle window
+  )
+  {
+    if (!IsFullscreen(window)) {
+      return 0.0;
+    }
+    const SDL_DisplayMode* const mode = SDL_GetWindowFullscreenMode(AsWindow(window));
+    return mode != nullptr ? static_cast<double>(mode->refresh_rate) : 0.0;
   }
 
   void Raise(
@@ -1438,7 +1451,27 @@ namespace platform::window
     }
     SDL_PumpEvents();
     gEventsTaken.fetch_add(1U, std::memory_order_relaxed);
-    return SDL_HasEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST) || !gQueued.empty();
+    return HoldsEvents();
+  }
+
+  bool HoldsEvents()
+  {
+    return gInitialized && (!gQueued.empty() || sdl::QueueHoldsEvents());
+  }
+
+  bool NextEventMoves(
+    const Handle window
+  )
+  {
+    if (!HoldsEvents() && !HasEvents()) { // the system is asked only when nothing is held
+      return false;
+    }
+    if (!gQueued.empty()) {
+      return gQueued.front().type == EventType::MouseMove && gQueued.front().window == window;
+    }
+    SDL_Event next{};
+    return SDL_PeepEvents(&next, 1, SDL_PEEKEVENT, SDL_EVENT_FIRST, SDL_EVENT_LAST) == 1 &&
+      next.type == SDL_EVENT_MOUSE_MOTION && SDL_GetWindowFromID(next.motion.windowID) == AsWindow(window);
   }
 
   std::uint64_t EventsTakenCount() noexcept

@@ -3,6 +3,7 @@
 // ShieldRippleMath (src/moho/render/ShieldRippleMath.h): where a wave on a shield dome enters a dome that overlaps it
 // (ren_ShieldRipples), how far it has run by then, and how large a hit's wave is for its damage.
 
+#include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
 

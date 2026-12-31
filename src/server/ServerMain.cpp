@@ -58,6 +58,7 @@
 #include "scfa/core/containers/String.h"
 #include "scfa/core/diagnostics/BuildInfo.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/core/algorithms/MD5.h"
 #include "headless/ReplayLuaState.h"
@@ -351,6 +352,30 @@ namespace
     (void)::_write(1, text, static_cast<unsigned int>(length));
 #else
     (void)!::write(STDOUT_FILENO, text, static_cast<std::size_t>(length));
+#endif
+    std::_Exit(kExitCrash);
+  }
+
+  /**
+   * The end that the engine chooses itself, for example when the system gives the simulation no memory. A failed
+   * assertion comes here too; the match goes on after it.
+   */
+  void EndWithReason(
+    const char* const reason
+  )
+  {
+    if (scfa::TakeAssertFailureReport()) {
+      return;
+    }
+    char text[512];
+    const int length = std::snprintf(text, sizeof(text), "server: crash, %s", reason);
+    const std::size_t shown = std::min(static_cast<std::size_t>(std::max(length, 0)), sizeof(text) - 2U);
+    std::replace(text, text + shown, '\n', ' ');
+    text[shown] = '\n';
+#if SCFA_PLATFORM_WINDOWS
+    (void)::_write(1, text, static_cast<unsigned int>(shown + 1U));
+#else
+    (void)!::write(STDOUT_FILENO, text, shown + 1U);
 #endif
     std::_Exit(kExitCrash);
   }
@@ -2911,7 +2936,7 @@ namespace
     }
     // Plan WPR.32: each player's Lua `Sync` is routed by a table validated per FAF version (remote/SyncRouting.h); on
     // another version a new key would reach observers only, and the players' UI would miss it without a sign.
-    // `--sync-policy <file>`: a policy file (tools/sync-routing/policy_gen.py) instead of the compiled table; it is for
+    // `--sync-policy <file>`: a policy file (scfa_replays sync-rules) instead of the compiled table; it is for
     // the one FAF version it names.
     if (
       fa::vector<fa::string> policyArgs; moho::CFG_GetArgOption("--sync-policy", 1, &policyArgs) && !policyArgs.empty()
@@ -4559,6 +4584,8 @@ int main(
 )
 {
   (void)scfa::diag::DiagLogPath(); // made before there are other threads or a crash handler
+  (void)scfa::SetDieHandler(&EndWithReason);
+  scfa::RefusalsEndTheProgram();
 #if SCFA_PLATFORM_WINDOWS
   for (const int signalNumber : {SIGSEGV, SIGFPE, SIGILL, SIGABRT}) {
     (void)std::signal(signalNumber, &CrashSignal);
@@ -4569,7 +4596,7 @@ int main(
   // No SIGUSR1 or SIGUSR2 here: the operator pauses and starts through the control channel and the REST API.
   std::setvbuf(stdout, nullptr, _IONBF, 0); // Windows' C runtime has no line buffering
 #else
-  for (const int signalNumber : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT}) {
+  for (const int signalNumber : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT, SIGTRAP}) {
     (void)std::signal(signalNumber, &CrashSignal);
   }
   for (const int signalNumber : {SIGINT, SIGTERM}) {
@@ -4624,9 +4651,11 @@ int main(
   // `SetProcessAffinityMask` (2-23 on the Linux test server); headless locks the same way (`--cpus`).
   {
     std::string cpuList;
-    if (ReadOption("--cpus", cpuList) && !moho::AssignProcessCpus(cpuList.c_str())) {
-      std::println("--cpus {}: not CPUs this process may run on", cpuList);
-      return kExitBadInput;
+    if (ReadOption("--cpus", cpuList)) {
+      if (const auto assigned = moho::AssignProcessCpus(cpuList.c_str()); !assigned) {
+        std::println("--cpus {}: {}", cpuList, assigned.error());
+        return kExitBadInput;
+      }
     }
     moho::LockAssignedProcessCpus();
     if (moho::ProcessCpusAreLocked()) {

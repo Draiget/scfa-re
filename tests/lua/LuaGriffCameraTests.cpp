@@ -248,4 +248,34 @@ namespace
     // Two units about (200, 220) of the view, from the Colossus' head to the tank's right.
     EXPECT_EQ(Str("return table.concat(words, ' ')"), "2.0 240.0 250.0 105.0 171.6 345.5 275.5 40.0 30.0 1040.0 830.0");
   }
+
+  TEST_F(
+    LuaGriffCamera,
+    WheelReceivesTheWholeSelectionWhileTheRouteFollowsMobiles
+  )
+  {
+    Run(R"(
+      view.Left, view.Top = function() return 0 end, function() return 0 end
+      view.Right, view.Bottom = function() return 1200 end, function() return 800 end
+      function view:Project(p) return {p[1],p[3]} end
+      files['/lua/ui/game/gamemain.lua'].gameUIHidden = false
+      categories = {MOBILE = 'mobile'}
+      factory = {GetPosition=function() return {300,0,320} end, GetBlueprint=function() return {} end}
+      tank = {GetPosition=function() return {100,0,150} end, GetBlueprint=function() return {} end}
+      selected = {factory,tank}
+      function GetSelectedUnits() return selected end
+      function EntityCategoryFilterDown(cat, units) return {tank} end
+      function Griff_Box(...) box=arg end
+      files['/scfa/modules/lua/ui/griff/griffmode.lua'] = {running=true, Active=function() return true end}
+      files['/scfa/modules/lua/ui/griff/griffwheel.lua'] = {
+          Create=function() end,
+          Frame=function(opened, hidden, delta, units) reported=units end
+      }
+      controls={}
+      Start(New())
+      Frame()
+    )");
+    EXPECT_TRUE(Bool("return box[1]==1 and box[2]==100 and box[3]==150 and box[12]==true"));
+    EXPECT_TRUE(Bool("return reported[1]==factory and reported[2]==tank"));
+  }
 } // namespace

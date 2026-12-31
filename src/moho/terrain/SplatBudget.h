@@ -10,6 +10,7 @@
 
 #include "scfa/core/containers/FastVector.h"
 #include "moho/terrain/splat/CWldSplat.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace moho
 {
@@ -107,6 +108,7 @@ namespace moho
       return false;
     }
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::EffectBatch);
       // Use FastVectorN, not its base: it owns inline storage. Live vertices
       // are copied by the existing container; failure preserves that prefix.
       vertices.Reserve(target * 4);

@@ -31,6 +31,7 @@
 
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "platform/NanSign.h"
+#include "scfa/core/reflection/NewObjectRef.h"
 
 namespace
 {
@@ -972,16 +973,7 @@ void moho::CRotateManipulatorTypeInfo::Init()
 
 scfa::RRef moho::CRotateManipulatorTypeInfo::NewRef()
 {
-  auto* const storage =
-    static_cast<moho::CRotateManipulator*>(SCFA_PART_SLAB_RAW_NEW(moho::CRotateManipulator, std::nothrow));
-  moho::CRotateManipulator* object = nullptr;
-  if (storage) {
-    object = new (storage) moho::CRotateManipulator();
-  }
-
-  scfa::RRef out{};
-  scfa::RRef_CRotateManipulator(&out, object);
-  return out;
+  return scfa::NewObjectRef<moho::CRotateManipulator>();
 }
 
 /**

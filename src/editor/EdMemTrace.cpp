@@ -20,6 +20,7 @@
 
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace scfa::editor::memtrace
 {
@@ -43,7 +44,7 @@ namespace scfa::editor::memtrace
       {
         void* const block = ::HeapAlloc(gHeap, 0, n * sizeof(T));
         if (block == nullptr) {
-          throw std::bad_alloc{};
+          scfa::MemoryRefused::Throw(n * sizeof(T));
         }
         return static_cast<T*>(block);
       }

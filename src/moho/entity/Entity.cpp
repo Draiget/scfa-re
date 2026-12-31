@@ -821,18 +821,6 @@ namespace moho
     return EntityPool::sInstance->Allocate(size);
   }
 
-  void* Entity::operator new(
-    std::size_t size,
-    std::nothrow_t
-  ) noexcept
-  {
-    try {
-      return Entity::operator new(size);
-    } catch (...) {
-      return nullptr;
-    }
-  }
-
   void Entity::operator delete(
     void* ptr,
     std::size_t size

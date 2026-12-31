@@ -27,6 +27,7 @@
 #include <vector>
 
 #include "scfa/core/containers/String.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/streams/BinaryReader.h"
 #include "scfa/core/streams/Stream.h"
 #include "scfa/core/utils/Global.h"
@@ -658,6 +659,10 @@ namespace
     CBackgroundTaskControl& loadControl
   )
   {
+    // Added in our engine implementation (issue #1415): every size is held against the file before it is asked for, so
+    // a refusal is no fault of the map.
+    const scfa::RefusalEndsGame refusals;
+
     std::uint32_t version = 0;
     reader.ReadExact(version);
     if (version < 0x33u) {

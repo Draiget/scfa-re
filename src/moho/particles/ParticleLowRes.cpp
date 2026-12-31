@@ -440,13 +440,14 @@ namespace moho
     bool sViewportMeasured = false;
     std::uint64_t sBigViewportUntil = 0U;
     /**
-     * What the particle effect in use was built for: the last answers of PatchWanted and the three below it.
+     * What the particle effect in use was built for: the last answers of PatchWanted and those below it.
      */
     bool sBuiltWanted = false;
     bool sBuiltVertices = false;
     bool sBuiltMerge = false;
     bool sBuiltTrim = false;
     bool sBuiltRamp = false;
+    bool sBuiltCoarse = false;
 
     [[nodiscard]] bool ViewportCanTakeLowRes()
     {
@@ -885,6 +886,12 @@ namespace moho
       return sBuiltRamp;
     }
 
+    bool CoarseWanted()
+    {
+      sBuiltCoarse = ParticleCoarseWanted();
+      return sBuiltCoarse;
+    }
+
     bool ApplyLive()
     {
       const bool wanted = PatchWantedNow();
@@ -892,9 +899,10 @@ namespace moho
       const bool merge = ParticleMergeWanted();
       const bool trim = ParticleTrimWanted();
       const bool ramp = ParticleRampWanted();
+      const bool coarse = ParticleCoarseWanted();
       if (
         wanted == sBuiltWanted && ramp == sBuiltRamp && (!vertices || sBuiltVertices) && (!merge || sBuiltMerge) &&
-        (!trim || sBuiltTrim)
+        (!trim || sBuiltTrim) && (!coarse || sBuiltCoarse)
       ) {
         return false;
       }
@@ -910,6 +918,7 @@ namespace moho
       sBuiltMerge = merge;
       sBuiltTrim = trim;
       sBuiltRamp = ramp;
+      sBuiltCoarse = coarse;
       const auto started = std::chrono::steady_clock::now();
       const bool rebuilt = static_cast<CD3DDeviceResources*>(resources)->ReloadEffectNamed("particle");
       scfa::Logf(

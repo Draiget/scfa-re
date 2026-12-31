@@ -33,6 +33,7 @@
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/sim/Sim.h"
 #include "moho/misc/StartupHelpers.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaTableIterator.h"
@@ -2345,6 +2346,7 @@ namespace moho
     , mWaterElevationDeep(0.0f)
     , mWaterElevationAbyss(0.0f)
   {
+    const scfa::RefusalEndsGame refusals; // Added in our engine implementation (issue #1415): the sim's map
     mPlayableRect.x0 = 0;
     mPlayableRect.z0 = 0;
     mPlayableRect.x1 = static_cast<std::int32_t>(width);
@@ -2383,6 +2385,7 @@ namespace moho
     , mWaterElevationDeep(0.0f)
     , mWaterElevationAbyss(0.0f)
   {
+    const scfa::RefusalEndsGame refusals; // Added in our engine implementation (issue #1415): the sim's map
     CHeightField* const sourceField = src ? src->mHeightField.get() : nullptr;
     const std::int32_t sourceWidth = sourceField ? sourceField->width : 1;
     const std::int32_t sourceHeight = sourceField ? sourceField->height : 1;

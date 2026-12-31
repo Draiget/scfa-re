@@ -41,8 +41,16 @@ add_library(scfa_online STATIC
   Zip.cpp
   # Paths as UTF-8 text (issue #833: the server a player hosts, from a folder named outside ASCII); scfa_update, built
   # on this library, shares it.
-  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp")
+  "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp"
+  # What a refused request for memory is (issue #1415), for programs without the engine; the engine brings its own.
+  "${PROJECT_SOURCE_DIR}/src/scfa/core/memory/MemoryRefusal.cpp")
 scfa_ours(scfa_online)
+# Zip.cpp takes the refusal of the memory that an archive asks for; the root CMakeLists.txt leaves exceptions to each
+# target.
+if(MSVC)
+  set_source_files_properties(Zip.cpp "${PROJECT_SOURCE_DIR}/src/scfa/core/memory/MemoryRefusal.cpp"
+    PROPERTIES COMPILE_OPTIONS "/EHsc")
+endif()
 # Utf8Path.cpp reads the environment with plain _wgetenv, as scfa_update does.
 set_source_files_properties("${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp" PROPERTIES
   COMPILE_DEFINITIONS _CRT_SECURE_NO_WARNINGS)

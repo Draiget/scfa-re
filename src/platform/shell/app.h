@@ -35,6 +35,14 @@ public:
    */
   virtual void Dispatch();
   /**
+   * @brief Added in our engine implementation (issue #1413): delivers what a picture takes of the queued events.
+   *
+   * All of them, and of mouse moves that follow each other only the last (platform/shell/WaitingEvents.h).
+   *
+   * @return Whether any event waited.
+   */
+  virtual bool DispatchWaiting();
+  /**
    * Delivers an event of the window system to the window it names, or a quit request to the running application.
    *
    * `Dispatch` calls it for each event it takes. Without a window or an application that it belongs to, nothing

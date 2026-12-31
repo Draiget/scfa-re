@@ -180,7 +180,7 @@ namespace moho
         slab = CreateNewSlab();
         if (slab == nullptr) {
           ::ReleaseSRWLockExclusive(&mLock);
-          throw std::bad_alloc();
+          return nullptr;
         }
         LinkSlab(mActiveSlab, slab);
         ++mActiveSlabCount;

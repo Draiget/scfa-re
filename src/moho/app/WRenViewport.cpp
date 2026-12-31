@@ -42,6 +42,7 @@
 #include "moho/render/WreckGround.h"
 #include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/mesh/MeshBoneEffectPatch.h"
+#include "moho/mesh/MeshDepthFirst.h"
 #include "moho/render/GeometryDebug.h"
 #include "moho/render/PerformanceHooks.h"
 #include "moho/sim/STIMap.h"
@@ -151,7 +152,6 @@ namespace moho
   extern bool ren_fog;         // true by default
   extern bool ren_Shadows;     // true by default
   extern float ren_ShadowCoeff;
-  extern std::int32_t shadow_Fidelity;
 } // namespace moho
 
 /**
@@ -297,10 +297,8 @@ void moho::WRenViewport::AddWorldView(
   entry.mView = view;
   entry.mHead = head;
   entry.mDepth = depth;
-  entry.mTerrain.reset(IRenTerrain::Create());
-  if (entry.mTerrain) {
-    (void)entry.mTerrain->Create(REN_GetTerrainRes());
-  }
+  entry.mTerrain = IRenTerrain::Create();
+  (void)entry.mTerrain->Create(REN_GetTerrainRes());
 
   worldViews.insert(insertPos, entry);
 }
@@ -1378,10 +1376,8 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   if (terrainEffectRebuilt || waterEffectRebuilt || lightsRebuilt) {
     for (SWorldViewInfo& worldView : mWorldViews) {
       if (worldView.mTerrain && moho::REN_GetTerrainRes() != nullptr) {
-        worldView.mTerrain.reset(IRenTerrain::Create());
-        if (worldView.mTerrain) {
-          (void)worldView.mTerrain->Create(REN_GetTerrainRes());
-        }
+        worldView.mTerrain = IRenTerrain::Create();
+        (void)worldView.mTerrain->Create(REN_GetTerrainRes());
       }
     }
   }
@@ -1495,10 +1491,8 @@ void moho::WRenViewport::RenderPreviewImage(
 
   SWorldViewInfo worldViewEntry{};
   worldViewEntry.mView = &previewView;
-  worldViewEntry.mTerrain.reset(moho::IRenTerrain::Create());
-  if (worldViewEntry.mTerrain) {
-    (void)worldViewEntry.mTerrain->Create(terrainRes);
-  }
+  worldViewEntry.mTerrain = moho::IRenTerrain::Create();
+  (void)worldViewEntry.mTerrain->Create(terrainRes);
 
   fa::vector<SWorldViewInfo> previewWorldViews{};
   previewWorldViews.push_back(worldViewEntry);
@@ -1573,6 +1567,16 @@ namespace
       sToggled = ::GetFileAttributesA(path) != INVALID_FILE_ATTRIBUTES;
     }
     return disabled || sToggled;
+  }
+
+  /**
+   * Added in our engine implementation (issue #1435): the shadow map that may be read now, or null.
+   */
+  [[nodiscard]] moho::Shadow* FrameShadows(
+    moho::Shadow& shadows
+  ) noexcept
+  {
+    return ShadowsDisabledByEnv() ? nullptr : shadows.OfThisFrame();
   }
 
   [[nodiscard]] bool RenderAdditionsDisabled() noexcept
@@ -1780,8 +1784,9 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
   // FXAA while it runs.
   bool temporal = false;
   // Added in our engine implementation (ren_OutputDirect): its result goes back into the frame copy, which sharpening
-  // and grading then read.
+  // and grading then read, or stays in a texture of its own that they read instead (ren_TaaTextures).
   bool direct = false;
+  scfa::gal::RenderTarget* resolvedFrame = nullptr;
   int directView[4]{};
   if (moho::TemporalAA& taa = moho::TemporalAA::Get(); taa.Pending()) {
     const bool takesDirect = moho::PostRenderer::Get().TakesDirect();
@@ -1795,8 +1800,9 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
         sScaledWorldScope != nullptr ? sScaledWorldScope->ResolvedDepth() : moho::ScaledWorldDepth{};
       temporal = taa.Resolve(copy, worldDepth, viewPos.x, viewPos.y, viewSize.x, viewSize.y, !takesDirect);
       direct = temporal && takesDirect;
+      resolvedFrame = direct ? taa.ResolvedFrame() : nullptr;
       if (direct) {
-        {
+        if (resolvedFrame == nullptr) {
           const moho::HeadTargetSwap copyInHead(device->mRenderTargetLocks[mHead], mPrimaryTargetLocks[mHead]);
           device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
           device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
@@ -1873,7 +1879,7 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
   if (moho::PostRenderer& post = moho::PostRenderer::Get(); direct) {
     copied = true;
     overHeadCopy("Post", [&](scfa::gal::RenderTarget& copy, const int width, const int height) {
-      post.RenderDirect(copy, directView, width, height);
+      post.RenderDirect(resolvedFrame != nullptr ? *resolvedFrame : copy, directView, width, height);
     });
   } else if (post.IsActive()) {
     overHeadCopy("Post", [&](scfa::gal::RenderTarget& copy, const int width, const int height) {
@@ -1973,11 +1979,9 @@ void moho::WRenViewport::RenderWorldView(
   // This is what makes graphics_Fidelity, which the Options screen changes
   // live, take effect in a running game: starting on Low and choosing High left
   // the Low terrain and water in place without it.
-  if (worldView->mTerrain && !worldView->mTerrain->IsFidelity(moho::graphics_Fidelity)) {
-    worldView->mTerrain.reset(IRenTerrain::Create());
-    if (worldView->mTerrain) {
-      (void)worldView->mTerrain->Create(REN_GetTerrainRes());
-    }
+  if (worldView->mTerrain && !worldView->mTerrain->IsFidelity(moho::TERRAIN_Fidelity())) {
+    worldView->mTerrain = IRenTerrain::Create();
+    (void)worldView->mTerrain->Create(REN_GetTerrainRes());
   }
 
   // Refresh mScreenPos/mScreenSize/mFullScreen from THIS view's camera before drawing it.
@@ -2013,6 +2017,34 @@ void moho::WRenViewport::RenderWorldView(
   moho::effectcover::BindView(hdrCurve);
 
   moho::TerrainCommon* const terrain = worldView->mTerrain.get();
+  if (terrain == nullptr) {
+    mShadowRenderer.ForgetMap(); // the units below are drawn, but no map for them
+    moho::lights::SetSunShadowCamera(mShadowRenderer.mCamera.inverseViewProjection, false);
+  }
+  moho::MeshRenderer* const meshRenderer = moho::MeshRenderer::GetInstance();
+  moho::CWldSession* const rangeSession = moho::WLD_GetActiveSession();
+  moho::CameraImpl* const rangeCamera = worldView->mView->GetCamera();
+  const auto rangesShow = [&] {
+    return rangeSession != nullptr && rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui &&
+      mRangeRenderer.GatherInView(
+        rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds()
+      );
+  };
+  std::optional<bool> rangesKnown; // looked for ahead of the ground already
+  // Rebuild the global mesh-renderer batch map for this frame/view before the
+  // mesh draw passes below. The Vector4f fade-plane argument is the second row
+  // of the camera viewport matrix (`viewport.r[1]`).
+  bool meshesBatched = false;
+  const auto batchMeshes = [&] {
+    meshRenderer->Batch(
+      moho::REN_GetGameTick(),
+      moho::REN_GetSimDeltaSeconds(),
+      *mCam,
+      mCam->viewport.r[1],
+      moho::MeshAutoLodPixels(*mCam)
+    );
+    meshesBatched = true;
+  };
 
   // ren_Terrain off (map scripts that draw their ground as meshes) still runs this block: the terrain's draws skip
   // themselves, while the render context keeps the camera the water passes below read, and the meshes keep shadows.
@@ -2061,6 +2093,25 @@ void moho::WRenViewport::RenderWorldView(
 
     FogOn(worldView->mView->CameraGetZoom());
     if (moho::ren_TerrainSurface) {
+      // Added in our engine implementation (ren_MeshDepthAhead): the rings and the craters are drawn by the depth of
+      // the ground around a pixel, so a view that shows some keeps its units for after them.
+      const moho::IWldTerrainRes* const groundRes = moho::REN_GetTerrainRes();
+      if (
+        moho::depthfirst::AheadWanted() && moho::ren_Terrain && !moho::ren_ShowSkeletons && !moho::ren_ShowWireframe &&
+        !RenderAdditionsDisabled() && moho::ed_Hook == nullptr && groundRes != nullptr && groundRes->mMap != nullptr &&
+        !moho::HitMarks::Get().MayShowOnGround(*mCam, *groundRes->mMap, mScreenSize.y)
+      ) {
+        rangesKnown = rangesShow();
+        if (!*rangesKnown) {
+          const scfa::gal::RenderProfileScope profileAhead("MeshDepthAhead");
+          batchMeshes();
+          moho::CD3DDevice* const device = moho::D3D_GetDevice();
+          device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+          SetViewportToLocalScreen();
+          device->SetColorWriteState(true, true); // as RenderMeshes(0x14) draws them
+          meshRenderer->RenderDepthAhead(0x14, *mCam);
+        }
+      }
       const scfa::gal::RenderProfileScope profileTerrain("Terrain");
       RenderCompositeTerrain(terrain);
     }
@@ -2074,12 +2125,7 @@ void moho::WRenViewport::RenderWorldView(
   // the minimap and in cartographic mode but never in the ordinary 3D view.
   // FAF's patch calls its replacement of `RangeRenderer::Render` here; ours
   // already covers all of that, so it is called directly.
-  moho::CWldSession* const rangeSession = moho::WLD_GetActiveSession();
-  moho::CameraImpl* const rangeCamera = worldView->mView->GetCamera();
-  const bool drawRanges = rangeSession != nullptr && rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui &&
-    mRangeRenderer.GatherInView(
-      rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds()
-    );
+  const bool drawRanges = rangesKnown.has_value() ? *rangesKnown : rangesShow();
   moho::Weather& weather = moho::Weather::Get();
   const bool weatherActive = terrain != nullptr && weather.IsActive();
   if (weatherActive) {
@@ -2122,19 +2168,11 @@ void moho::WRenViewport::RenderWorldView(
     moho::HdrRenderer::Get().EndInterface();
   }
 
-  // Rebuild the global mesh-renderer batch map for this frame/view before the
-  // mesh draw passes below. The Vector4f fade-plane argument is the second row
-  // of the camera viewport matrix (`viewport.r[1]`).
-  moho::MeshRenderer* const meshRenderer = moho::MeshRenderer::GetInstance();
   {
     const scfa::gal::RenderProfileScope profileMeshBatch("MeshBatch");
-    meshRenderer->Batch(
-      moho::REN_GetGameTick(),
-      moho::REN_GetSimDeltaSeconds(),
-      *mCam,
-      mCam->viewport.r[1],
-      moho::MeshAutoLodPixels(*mCam)
-    );
+    if (!meshesBatched) {
+      batchMeshes();
+    }
     // Added in our engine implementation (ren_FarTrees)
     moho::FarTrees::Get().Choose(*mCam, mCam->viewport.r[1], moho::MeshAutoLodPixels(*mCam));
   }
@@ -2142,8 +2180,9 @@ void moho::WRenViewport::RenderWorldView(
   // A frame without a shadow map builds the ray-traced scene from this batch (ren_RayViewBatch).
   moho::RayScene::Instance().SubmitFromViewBatch(*meshRenderer, meshRenderer->meshes);
   // Added in our engine implementation (ren_HiddenUnits): units behind a hill, painted on the ground while the head's
-  // depth holds the ground alone, so every mesh, the water and the effects cover them as they cover the ground. Not in
-  // the map editor, which has no option to turn it off.
+  // depth holds the ground and the units written ahead of it (ren_MeshDepthAhead), whose own pass covers what is
+  // painted on them. So every mesh, the water and the effects cover them as they cover the ground. Not in the map
+  // editor, which has no option to turn it off.
   if (
     moho::HiddenUnits& hidden = moho::HiddenUnits::Get(); terrain != nullptr && moho::ren_Terrain &&
     moho::ren_TerrainSurface && !RenderAdditionsDisabled() && moho::ed_Hook == nullptr && hidden.IsActive()
@@ -2213,7 +2252,7 @@ void moho::WRenViewport::RenderWorldView(
   // units, before ambient occlusion, the lights and the clouds' shadows fall on all of them alike.
   if (weatherActive) {
     weather.RenderGroundSnow(*mCam, *terrain);
-    const bool sunShadow = moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid;
+    const moho::Shadow* const shadows = FrameShadows(mShadowRenderer);
     moho::ID3DRenderTarget::SurfaceHandle frame{};
     if (weather.WantsFrame()) {
       std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
@@ -2228,7 +2267,7 @@ void moho::WRenViewport::RenderWorldView(
       mScreenSize.x,
       mScreenSize.y,
       *terrain,
-      sunShadow ? &mShadowRenderer : nullptr,
+      shadows != nullptr && shadows->mShadowCameraValid ? shadows : nullptr,
       frame ? &*frame : nullptr
     );
   }
@@ -2237,9 +2276,10 @@ void moho::WRenViewport::RenderWorldView(
   if (moho::AmbientOcclusionRenderer& occlusion = moho::AmbientOcclusionRenderer::Get(); occlusion.IsActive()) {
     const scfa::gal::RenderProfileScope profileOcclusion("AmbientOcclusion");
     // How far the shadow map reaches: terrain shadows take over beyond it, and stay off with shadows off.
-    const float shadowReach = (!moho::ren_Shadows || moho::shadow_Fidelity == 0) ? -1.0f
-      : mShadowRenderer.mShadowCameraValid ? moho::ren_ShadowCoeff * worldView->mView->CameraGetTargetZoom()
-                                           : 0.0f;
+    const moho::Shadow* const shadows = FrameShadows(mShadowRenderer);
+    const float shadowReach = shadows == nullptr ? -1.0f
+      : shadows->mShadowCameraValid              ? moho::ren_ShadowCoeff * worldView->mView->CameraGetTargetZoom()
+                                                 : 0.0f;
     occlusion.Render(
       *mCam,
       mScreenPos.x,
@@ -2247,14 +2287,14 @@ void moho::WRenViewport::RenderWorldView(
       mScreenSize.x,
       mScreenSize.y,
       shadowReach,
-      shadowReach > 0.0f ? &mShadowRenderer : nullptr
+      shadowReach > 0.0f ? shadows : nullptr
     );
   }
   // Added in our engine implementation (ren_LightFuse): the clouds' shadows are worked out before the light layer is
   // drawn, which puts them on the frame along with its light; without it they are drawn after the lights, below.
+  const moho::Shadow* const frameShadows = FrameShadows(mShadowRenderer);
   const moho::Shadow* const cloudShadowMap =
-    (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
-                                                                                            : nullptr;
+    frameShadows != nullptr && frameShadows->mShadowCameraValid ? frameShadows : nullptr;
   const bool sunKept =
     terrain != nullptr && (grassActive || moho::WreckGround::Get().IsActive() || moho::HitMarks::Get().IsActive());
   if (terrain != nullptr && moho::ren_LightFuse > 0 && moho::LightLayer::Get().WillDraw()) {
@@ -2970,8 +3010,7 @@ void moho::WRenViewport::RenderCompositeTerrain(
 )
 {
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
-  moho::Shadow* const shadowContext =
-    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr;
+  moho::Shadow* const shadowContext = FrameShadows(mShadowRenderer);
   // Added in our engine implementation (ren_GroundSunOnce): ahead of the scope below, so this one draw builds its
   // pipeline in place; were it left out for a frame, the ground would be lit by a term that isn't there.
   RenderGroundSun(terrain, shadowContext);
@@ -3185,8 +3224,7 @@ void moho::WRenViewport::RenderMeshes(
   SetViewportToLocalScreen();
   device->SetColorWriteState(true, true);
 
-  moho::Shadow* const shadowRenderer =
-    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr;
+  moho::Shadow* const shadowRenderer = FrameShadows(mShadowRenderer);
 
   moho::MeshRenderer* const instance = moho::MeshRenderer::GetInstance();
   if (moho::ren_ShowSkeletons) {
@@ -3324,7 +3362,7 @@ void moho::WRenViewport::RenderWater(
   moho::water::BindWaterReflections(
     device->GetGalDevice(),
     *mCam,
-    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr,
+    FrameShadows(mShadowRenderer),
     waterMap != nullptr && waterMap->mMap != nullptr ? waterMap->mMap->mHeightField.get() : nullptr
   );
   terrain->DrawWaterTerrain(

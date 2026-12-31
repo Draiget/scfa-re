@@ -4,9 +4,9 @@
 // (WARP) once as it was and once as the switch makes it, over the same made-up frame, and the two pictures are
 // compared. ren_SkySimRows, ren_CloudsSkipEmpty, ren_CloudsQuads, ren_AtmospherePack, ren_AtmosphereQuads,
 // ren_AtmosphereSunTiles, ren_AtmosphereLean, ren_HdrUiCut, ren_HdrUiRect, ren_OutputDirect, ren_TaaTiles,
-// ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies,
-// ren_GrassFrameDirect, ren_GrassBladeIndices, ren_GrassCarpetTiles, ren_ShadingRate, ren_FxaaQuads, ren_AoEveryOther,
-// ren_AoOpenTiles, ren_WeatherSnowRate, and what ren_AoProbe measures with.
+// ren_TaaTextures, ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar,
+// ren_GrassDecalCopies, ren_GrassFrameDirect, ren_GrassBladeIndices, ren_GrassCarpetTiles, ren_ShadingRate,
+// ren_FxaaQuads, ren_AoEveryOther, ren_AoOpenTiles, ren_WeatherSnowRate, and what ren_AoProbe measures with.
 
 #define NOMINMAX
 #include <d3d11.h>
@@ -91,11 +91,21 @@ namespace
     ComPtr<ID3D11UnorderedAccessView> write;
   };
 
+  /**
+   * A texture the size of the target that a compute program writes.
+   */
+  struct WrittenTexture
+  {
+    ComPtr<ID3D11Texture2D> texture;
+    ComPtr<ID3D11ShaderResourceView> read;
+    ComPtr<ID3D11UnorderedAccessView> write;
+  };
+
   struct Bindings
   {
     std::vector<float> constants;
     ID3D11ShaderResourceView* reads[8]{};
-    ID3D11UnorderedAccessView* writes[2]{};
+    ID3D11UnorderedAccessView* writes[4]{};
     int left = kLeft; // the view's place in the target
     int top = kTop;
     UINT vertices = 3U; // of a draw
@@ -187,6 +197,48 @@ namespace
       return read;
     }
 
+    [[nodiscard]] WrittenTexture MakeWrittenTexture(
+      const DXGI_FORMAT format
+    )
+    {
+      const D3D11_TEXTURE2D_DESC desc = TargetDesc(format, D3D11_BIND_SHADER_RESOURCE | D3D11_BIND_UNORDERED_ACCESS);
+      WrittenTexture made;
+      device->CreateTexture2D(&desc, nullptr, &made.texture);
+      device->CreateShaderResourceView(made.texture.Get(), nullptr, &made.read);
+      device->CreateUnorderedAccessView(made.texture.Get(), nullptr, &made.write);
+      return made;
+    }
+
+    /**
+     * The texels of a written texture, `T` a channel, four a texel.
+     */
+    template <class T>
+    [[nodiscard]] std::vector<T> ReadTexels(
+      const WrittenTexture& written
+    )
+    {
+      D3D11_TEXTURE2D_DESC desc{};
+      written.texture->GetDesc(&desc);
+      desc.BindFlags = 0U;
+      desc.Usage = D3D11_USAGE_STAGING;
+      desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ;
+      ComPtr<ID3D11Texture2D> staging;
+      device->CreateTexture2D(&desc, nullptr, &staging);
+      context->CopyResource(staging.Get(), written.texture.Get());
+      std::vector<T> values;
+      D3D11_MAPPED_SUBRESOURCE mapped{};
+      if (SUCCEEDED(context->Map(staging.Get(), 0U, D3D11_MAP_READ, 0U, &mapped))) {
+        for (UINT y = 0U; y < desc.Height; ++y) {
+          const auto* const row = reinterpret_cast<const T*>(
+            static_cast<const std::uint8_t*>(mapped.pData) + static_cast<std::size_t>(y) * mapped.RowPitch
+          );
+          values.insert(values.end(), row, row + static_cast<std::size_t>(desc.Width) * 4U);
+        }
+        context->Unmap(staging.Get(), 0U);
+      }
+      return values;
+    }
+
     void Dispatch(
       const std::string& source,
       const char* const entry,
@@ -207,7 +259,7 @@ namespace
       context->CSSetShader(shader.Get(), nullptr, 0U);
       context->CSSetConstantBuffers(0, 1, constants.GetAddressOf());
       context->CSSetShaderResources(0, 8, bindings.reads);
-      context->CSSetUnorderedAccessViews(0, 2, bindings.writes, nullptr);
+      context->CSSetUnorderedAccessViews(0, 4, bindings.writes, nullptr);
       context->Dispatch(static_cast<UINT>(across + 7) / 8U, static_cast<UINT>(down + 7) / 8U, groupsDeep);
       context->ClearState();
     }
@@ -2001,6 +2053,95 @@ TEST(
   }
 }
 
+/**
+ * ren_TaaTextures: the picture the resolve writes itself is the one the draw over the view copied from the history, and
+ * the history stays as it was; pixels beside the view are left alone.
+ */
+TEST(
+  FrameChainShaderTests,
+  TheResolveWritesTheFrameTheDrawCopied
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  using namespace DirectX;
+  const Camera now(0.4f);
+  const Camera last(0.4f, 1.5f);
+  const std::vector<float> depth = MakeDepth(now);
+  const ComPtr<ID3D11ShaderResourceView> depthRead =
+    TheGpu().MakeTexture(DXGI_FORMAT_R32_FLOAT, sizeof(float), depth.data());
+  const std::vector<Colour> frame = Rounded(MakePicture(1U));
+  const ComPtr<ID3D11ShaderResourceView> frameRead =
+    TheGpu().MakeTexture(DXGI_FORMAT_R32G32B32A32_FLOAT, sizeof(Colour), frame.data());
+  const std::vector<std::uint32_t> words = Packed(ViewOf(MakePicture(2U)));
+  const std::size_t pixels = static_cast<std::size_t>(kWidth) * kHeight;
+  const std::vector<float> distances(pixels, 60.0f);
+  const Buffer history = TheGpu().MakeBuffer(8U, pixels, words.data());
+  const Buffer distance = TheGpu().MakeBuffer(4U, pixels, distances.data());
+  XMFLOAT4X4 rows{};
+  XMStoreFloat4x4(&rows, now.viewProjection);
+  Bindings bindings;
+  std::vector<float>& c = bindings.constants;
+  Append(c, now.inverse);
+  Append(c, last.viewProjection);
+  Append(c, {kLeft, kTop, kWidth, kHeight});
+  Append(c, {0.9f, 1.0f, 0.0f, 0.0f});
+  Append(c, {kLeft, kTop, kWidth, kHeight});
+  Append(c, {0.2f, -0.3f, 0.0f, 0.0f});
+  Append(c, {rows.m[0][3], rows.m[1][3], rows.m[2][3], rows.m[3][3]});
+  Append(c, {kEye[0], kEye[1], kEye[2], 1.0f});
+  bindings.reads[0] = history.read.Get();
+  bindings.reads[1] = distance.read.Get();
+  bindings.reads[4] = frameRead.Get();
+  bindings.reads[6] = depthRead.Get();
+  const std::string source =
+    std::string("#define TAA_PACKED 1\n#define TAA_SHARP 1\n#define TAA_TILES 1\n") + moho::kTemporalAAShaderSource;
+  const auto resolve = [&](const std::string& text, ID3D11UnorderedAccessView* const picture) {
+    const Buffer out = TheGpu().MakeBuffer(8U, pixels);
+    const Buffer outDistance = TheGpu().MakeBuffer(4U, pixels);
+    Bindings bound = bindings;
+    bound.writes[0] = out.write.Get();
+    bound.writes[1] = outDistance.write.Get();
+    bound.writes[2] = picture;
+    TheGpu().Dispatch(text, "TaaCS", bound, kWidth, kHeight);
+    return out;
+  };
+  const Buffer want = resolve(source, nullptr);
+  const WrittenTexture written = TheGpu().MakeWrittenTexture(DXGI_FORMAT_R8G8B8A8_UNORM);
+  const Buffer got = resolve("#define TAA_FRAME_OUT 1\n" + source, written.write.Get());
+  EXPECT_EQ(TheGpu().Read<std::uint32_t>(want), TheGpu().Read<std::uint32_t>(got));
+
+  Bindings copied = bindings;
+  copied.reads[0] = want.read.Get();
+  const std::vector<Colour> drawn =
+    TheGpu().Draw(source, "TaaCompositeVS", "TaaCompositePS", copied, Filled({0.0f, 0.0f, 0.0f, 0.0f}));
+  const std::vector<std::uint8_t> texels = TheGpu().ReadTexels<std::uint8_t>(written);
+  ASSERT_EQ(drawn.size() * 4U, texels.size());
+  ASSERT_FALSE(drawn.empty());
+  float worst = 0.0f;
+  int shown = 0;
+  for (std::size_t i = 0; i < drawn.size(); ++i) {
+    const float channels[4] = {drawn[i].r, drawn[i].g, drawn[i].b, drawn[i].a};
+    for (std::size_t channel = 0; channel < 4U; ++channel) {
+      const float texel = static_cast<float>(texels[i * 4U + channel]);
+      worst = std::max(worst, std::abs(channels[channel] * 255.0f - texel));
+      shown += texel > 0.0f ? 1 : 0;
+    }
+  }
+  EXPECT_LE(worst, 0.51f); // the nearest of the 255 steps, as a draw into the frame rounds
+  EXPECT_GT(shown, kWidth * kHeight);
+}
+
+TEST(
+  FrameChainShaderTests,
+  TheResolveWritesTexturesOnlyWhereTheCardCan
+)
+{
+  EXPECT_EQ(moho::TaaTexturesFor(1, true), 1);
+  EXPECT_EQ(moho::TaaTexturesFor(1, false), 0);
+  EXPECT_EQ(moho::TaaTexturesFor(0, true), 0);
+  EXPECT_EQ(moho::TaaTexturesFor(-1, true), 0);
+}
+
 namespace
 {
   /**
@@ -3307,6 +3448,21 @@ TEST(
     }
     // a step of the layers is one display level, one of the added light two
     EXPECT_LT(off.largest, 3.1f);
+
+    // ren_WeatherSurfaceInDraw: the same worked out in the draw, by the program that knows neither rain nor lightning
+    if (now.wet <= 0.0f && now.flash <= 0.0f) {
+      Bindings inDraw = draw;
+      inDraw.reads[0] = nullptr;
+      const std::vector<Colour> atOnce = gpu.Draw(
+        "#define WEATHER_SNOW_ALONE 1\n" + source, "SurfaceTilesVS", "SurfaceDrawnPS", inDraw, frame, Blend::Over
+      );
+      ASSERT_EQ(atOnce.size(), kTexels);
+      const WeatherOff apart = CompareWeather(drawn, atOnce);
+      std::printf("  in the draw: largest difference %.3f of 255, %d over half\n", apart.largest, apart.pixels);
+      EXPECT_LT(apart.largest, 3.1f);
+      EXPECT_LT(apart.pixels, kWidth * kHeight / 100);
+      EXPECT_LT(CompareWeather(expected, atOnce).largest, 3.1f);
+    }
   }
 }
 

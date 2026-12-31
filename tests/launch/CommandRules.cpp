@@ -45,7 +45,7 @@ namespace
     const std::string& command
   )
   {
-    static const std::regex part("test (?!memory$|races$|coverage$)([a-z]+)");
+    static const std::regex part("test (?!memory$|races$|coverage$|shipped$)([a-z]+)");
     return std::regex_replace(command, part, "test (?:<how>|[a-z|]+) $1");
   }
 
@@ -1736,6 +1736,8 @@ namespace
           preset = "release-" + pair.preset;
         } else if (command == "profile") {
           preset = pair.preset + "-profile";
+        } else if (command == "test" && part == "shipped") { // with --target also for a system without `play`
+          preset = pair.preset + "-shipped";
         }
         const auto own = texts.find("cmake/launch/systems/" + InLowerCase(pair.system) + ".cmake");
         const std::string lacks = "set(SCFA_NOT_HERE_" + command;
@@ -2057,7 +2059,7 @@ namespace
     plant(kSupport, "scfa_support(LINUX ARM64 \"-- ", "scfa_support(LINUX ARM64 CLANG \"", "no column for Linux ARM64");
     plant(kSupport, "", "\nscfa_support(HAIKU X64 CLANG)\n", "no column for HAIKU x64");
     plant(kPresets, "\"linux-x64-play\"", "\"linux-x64-start\"", "`play` on Linux x64");
-    plant("cmake/settings/modes.cmake", " LINKER_CACHE)", ")", "linker cache on Linux x64");
+    plant("cmake/settings/modes.cmake", " THINLTO VTABLES LINKER_CACHE)", ")", "linker cache on Linux x64");
     // A way to build that one system does not have, and the cache left out for one system or one way.
     plant(
       kPresets,

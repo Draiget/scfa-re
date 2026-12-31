@@ -152,7 +152,7 @@ namespace gc_update
       T* const block =
         bytes >= kLarge ? static_cast<T*>(lua::LargeBufferAllocate(bytes)) : std::allocator<T>().allocate(count);
       if (block == nullptr) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(bytes);
       }
       sVectorBytes.fetch_add(bytes, std::memory_order_relaxed);
       return block;
@@ -689,11 +689,12 @@ namespace gc_update
       return false;
     }
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
       if (key.tt == LUA_TTABLE && sLengths.added.size() < kMost) {
         sLengths.added.push_back(lua::PointerBits(key.value.p));
         return true;
       }
-    } catch (const std::bad_alloc&) {}
+    } catch (const std::bad_alloc&) {} // not followed any more, as with a full list
     gLuaLengthsFollowed.store(nullptr, std::memory_order_relaxed);
     sLengths.added.clear();
     return false;
@@ -738,12 +739,15 @@ namespace gc_update
   [[nodiscard]] std::uint32_t NewSegment()
   {
     if (sSegmentCount >= SegmentLimit()) {
-      throw std::bad_alloc();
+      if (sClearing) { // half of the weak tables are cleared: there is no way back, and it is not the memory
+        scfa::Die("lua_GcUpdate: the lists of the marks are full");
+      }
+      scfa::MemoryRefused::Throw(0);
     }
     auto segment = std::make_unique<Segment>();
     segment->words = TakeMemory<std::uint32_t>(kSegmentBytes);
     if (segment->words == nullptr) {
-      throw std::bad_alloc();
+      scfa::MemoryRefused::Throw(kSegmentBytes);
     }
     sSegments[sSegmentCount] = segment.release();
     return sSegmentCount++;
@@ -2036,6 +2040,7 @@ namespace gc_update
     }
     if (const Bits edge = EdgeOf(object.m_object); edge != 0u) {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         sGone.push_back(edge);
       } catch (const std::bad_alloc&) {
         sValid.store(false, std::memory_order_relaxed);
@@ -2615,6 +2620,7 @@ namespace gc_update
     void RunPiece() noexcept
     {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         switch (mStep) {
         case EStep::Recent:
           NoteRecent();
@@ -2793,7 +2799,7 @@ namespace gc_update
             moho::gLuaGcUpdateTidyFails.load(std::memory_order_relaxed) > 0 &&
             moho::gLuaGcUpdateTidyFails.fetch_sub(1, std::memory_order_relaxed) == 1
           ) {
-            throw std::bad_alloc();
+            scfa::MemoryRefused::Throw(0);
           }
           list = copy.Finish();
           DropList(old); // with all its pieces, this one among them
@@ -2934,6 +2940,7 @@ namespace gc_update
     }
     if (sSegmentCount <= (chunk + 1u) * kSegmentsPerChunk && sSegmentCount < SegmentLimit()) {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         AddFreeSegment();
       } catch (const std::bad_alloc&) {
         return false;
@@ -4005,6 +4012,7 @@ namespace gc_update
       memory.next = sGatherMemory[block] + piece % kGatherPieces * kGatherPiece;
     } else {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         const std::lock_guard lock(sGatherLock);
         memory.next = sGatherMore.emplace_back(std::make_unique_for_overwrite<std::byte[]>(kGatherPiece)).get();
       } catch (const std::bad_alloc&) {
@@ -4292,7 +4300,7 @@ namespace gc_update
       const std::size_t most = made + made / 2u;
       sStays = TakeMemory<Bits>(most * sizeof(Bits)); // each part touches its own
       if (sStays == nullptr) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(most * sizeof(Bits));
       }
       sStaysSize = most;
     }
@@ -5380,6 +5388,7 @@ namespace gc_update
     // Up to the weak clears only the side data and the nil tails of stacks have changed, so whatever fails here (memory
     // for a list, an object outside the range) leaves this collection to the shipped mark, the next one to a full one.
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
       if (unknown == nullptr) {
         sChunksWritten = std::max(sChunksWritten, sChunksUsed);
       }
@@ -5594,6 +5603,7 @@ namespace gc_update
     sweep_boundaries::HeapBoundaries* const b = sweep_boundaries::FindBoundaries(g);
     std::optional<FinalizersOneByOne> expected;
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
       sNoted.resize(std::max(sNoted.size(), count));
       sNotedOf.assign(parts, 0u);
       if (keeps) {
@@ -5964,8 +5974,9 @@ namespace gc_update
     const int rounds = sNow.rounds;
     const int fails = moho::gLuaGcSweepAfterFails.exchange(0, std::memory_order_relaxed);
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
       if (fails == 1) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(0);
       }
       const Vector<Bits>& suspects = sSuspects[sweep_boundaries::kListObjects];
       Counter dropNext{suspects.size(), 256u, {}};
@@ -5981,7 +5992,7 @@ namespace gc_update
       }
       );
       if (fails == 2) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(0);
       }
     } catch (...) {
       sAfter.failed = true;
