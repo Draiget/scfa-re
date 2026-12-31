@@ -298,15 +298,18 @@ namespace
         return;
       }
 
-      mChains.clear();
+      // Changed in our engine implementation: the nodes of each chain are counted in a table instead of sorted
+      // together, as a few hundred units and blips own the chains of tens of thousands of nodes. The chains don't touch
+      // each other, so their order doesn't matter.
+      mChainRuns.clear();
+      mRunOfSlot.assign(std::bit_ceil(std::max<std::size_t>(mNodeCount / 4u, 256u)), 0u);
       for (const BlipList::ReleasedBlock& block : mBlocks) {
         for (const moho::WeakPtr<moho::Entity>* node = block.begin; node != block.end; ++node) {
           if (node->ownerLinkSlot != nullptr) {
-            mChains.push_back(node->ownerLinkSlot);
+            CountNode(node->ownerLinkSlot);
           }
         }
       }
-      std::sort(mChains.begin(), mChains.end());
       std::sort(mBlocks.begin(), mBlocks.end(), [](const auto& lhs, const auto& rhs) {
         return lhs.begin < rhs.begin;
       });
@@ -318,12 +321,6 @@ namespace
         });
         return after != mBlocks.begin() && node < std::prev(after)->end;
       };
-      mChainRuns.clear();
-      for (auto first = mChains.begin(); first != mChains.end();) {
-        const auto last = std::upper_bound(first, mChains.end(), *first);
-        mChainRuns.push_back(ChainRun{*first, static_cast<std::size_t>(last - first)});
-        first = last;
-      }
 
       // Added in our engine implementation (sim_ParallelBlipFlush): every chain is independent -
       // its head lives in its owner and each parked node is on exactly one chain - so the walks
@@ -363,9 +360,48 @@ namespace
       std::size_t count;
     };
 
+    [[nodiscard]] std::size_t SlotOf(
+      const moho::WeakObject* const head
+    ) const noexcept
+    {
+      const std::uint64_t mixed = (reinterpret_cast<std::uintptr_t>(head) >> 4u) * 0x9E3779B97F4A7C15ull;
+      return static_cast<std::size_t>(mixed >> 32u) & (mRunOfSlot.size() - 1u);
+    }
+
+    /**
+     * One more waiting node on the chain of `head`: its run, or a new one, in the table that grows to stay half empty.
+     */
+    void CountNode(
+      moho::WeakObject* const head
+    )
+    {
+      std::size_t slot = SlotOf(head);
+      while (mRunOfSlot[slot] != 0u) {
+        ChainRun& run = mChainRuns[mRunOfSlot[slot] - 1u];
+        if (run.head == head) {
+          ++run.count;
+          return;
+        }
+        slot = (slot + 1u) & (mRunOfSlot.size() - 1u);
+      }
+      mChainRuns.push_back(ChainRun{head, 1u});
+      if (mChainRuns.size() * 2u <= mRunOfSlot.size()) {
+        mRunOfSlot[slot] = static_cast<std::uint32_t>(mChainRuns.size());
+        return;
+      }
+      mRunOfSlot.assign(mRunOfSlot.size() * 2u, 0u);
+      for (std::size_t index = 0u; index < mChainRuns.size(); ++index) {
+        std::size_t at = SlotOf(mChainRuns[index].head);
+        while (mRunOfSlot[at] != 0u) {
+          at = (at + 1u) & (mRunOfSlot.size() - 1u);
+        }
+        mRunOfSlot[at] = static_cast<std::uint32_t>(index + 1u);
+      }
+    }
+
     std::vector<BlipList::ReleasedBlock> mBlocks;
-    std::vector<moho::WeakObject*> mChains;
     std::vector<ChainRun> mChainRuns;
+    std::vector<std::uint32_t> mRunOfSlot; // 1 + the index of the run whose chain has this place in the table
     std::size_t mNodeCount = 0;
     std::uint32_t mTick = 0;
   };
