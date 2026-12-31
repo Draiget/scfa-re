@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "c2d8f29bb40935de20fa5ab5ef57eb5ef70e5e79",
+  "commit": "579f1529a72a5fd9736ec01057a5c1d8a2ec242c",
   "areas": [
     {
       "name": "Speed",
@@ -1082,6 +1082,13 @@
           "pulls": [
             1417
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "When FAF cancels a matchmaker match because a player didn't get in, the game returns to the launcher and says so, instead of staying on the connection screen with everyone disconnected.",
+          "commits": [
+            "579f1529a"
+          ]
         }
       ]
     },
@@ -1730,6 +1737,13 @@
           "commits": [
             "0ae2feea3"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "On macOS and Android the game writes a crash report for some crashes that ended it without a word.",
+          "commits": [
+            "652af459d"
+          ]
         }
       ]
     },
@@ -2045,6 +2059,8 @@
     "78ca0bf3e",
     "6cdfd4d21",
     "b0b73eaa5",
-    "c2d8f29bb"
+    "c2d8f29bb",
+    "44a56f876",
+    "7cfbd3caa"
   ]
 }

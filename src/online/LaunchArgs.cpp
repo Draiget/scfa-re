@@ -190,6 +190,15 @@ namespace scfa::online
     return launch;
   }
 
+  bool CancelsLaunch(
+    const JsonNode& message,
+    const GameLaunch& launch
+  )
+  {
+    const JsonNode* const id = message.Get("game_id");
+    return id != nullptr && !launch.uid.empty() && id->text == launch.uid;
+  }
+
   std::vector<std::string> BuildPlayerArgs(
     const LaunchPlayer* const player,
     const std::string& gameRatingType
