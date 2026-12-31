@@ -4278,7 +4278,7 @@
    "default": "0",
    "startup": "`/con` or Options > Video > Movement Dust",
    "applies": "live",
-   "text": "Terrain-coloured dust where visible moving vehicles meet the ground. Off (0) keeps the game's own dust. Choose 50, 75, 100, 125, 150 or 200 percent for the new trails. Rain suppresses dry dust and snow cover changes it to snow. The nearest units get the available particle budget first. Trails stop at icon zoom.",
+   "text": "Terrain-coloured dust where visible moving units meet the ground: tracks, wheels, hovercraft and each foot of a walker. Off (0) keeps the game's own dust. Choose 50, 75, 100, 125, 150 or 200 percent for the new trails. Rain suppresses dry dust and snow cover changes it to snow. The nearest units get the available particle budget first. Trails stop at icon zoom.",
    "group": "Renderer and graphics card"
   },
   {
