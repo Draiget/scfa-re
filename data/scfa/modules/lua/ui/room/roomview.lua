@@ -18,6 +18,7 @@ local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local SteamInvites = import('/scfa/modules/lua/ui/launcher/steaminvites.lua')
+local MapMarks = import('/scfa/modules/lua/ui/room/mapmarks.lua')
 local Avatars = import('/scfa/modules/lua/ui/launcher/avatars.lua')
 local LobbyWeather = import('/scfa/modules/lua/ui/lobby/lobbyweather.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
@@ -1365,7 +1366,8 @@ function LobbyView:BuildMap(parent)
     else
         LayoutHelpers.AtLeftTopIn(frame, card, inset, top)
     end
-    local preview = ResourceMapPreview(frame, size, 3, 5)
+    self.mapMarks = MapMarks.Sizes(size)
+    local preview = ResourceMapPreview(frame, size, self.mapMarks.mass, self.mapMarks.hydro)
     LayoutHelpers.AtLeftTopIn(preview, frame, 1, 1)
     preview.Depth:Set(function() return frame.Depth() + 1 end)
     self.preview = preview
@@ -1626,9 +1628,8 @@ function LobbyView:LightRowsFromMap()
     end
 end
 
---- FAF's start positions are marks of 16 pixels at every scale and on a picture of any size. Each gets an area around it
---- that a finger hits too, larger on a large picture and never past halfway to the next one. A click there does what it
---- does in FAF's lobby, or says why it can't.
+--- Each of FAF's start positions gets an area around it that a finger hits too: all of its picture, more on a large map
+--- and never past halfway to the next one. A click there does what it does in FAF's lobby, or says why it can't.
 function LobbyView:WidenMapMarkers()
     local view, api = self, self.api
     local markers = self.preview.startPositions or {}
@@ -1639,7 +1640,8 @@ function LobbyView:WidenMapMarkers()
         local slot, marker = loopSlot, loopMarker
         if marker:IsEnabled() then -- not on a map that hides its marks
             local x, y = Middle(marker)
-            local reach = math.max(Scale(Theme.Touch() and 22 or 16), self.preview.Width() / 24)
+            local reach = math.max(Scale(Theme.Touch() and 22 or 16), self.preview.Width() / 24,
+                marker.markerOverlay.Width() / 2, marker.markerOverlay.Height() / 2)
             for other, neighbour in markers do
                 if other ~= slot then
                     local atX, atY = Middle(neighbour)
@@ -1759,6 +1761,7 @@ function LobbyView:RefreshMap()
             self.pictured = self.scenario
             self:PointAt(nil)
             self.preview:SetScenario(self.scenario, true)
+            MapMarks.Fit(self.preview, self.mapMarks)
             pcall(api.ConfigureMapListeners, self.preview, self.scenario)
             self:LightRowsFromMap()
             self:WidenMapMarkers()
