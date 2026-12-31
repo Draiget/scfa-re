@@ -486,8 +486,9 @@ namespace moho
     const bool lost = wanted != sWanted || found != sGiven;
     if (lost) {
       // Refused while Android leaves an app that isn't on the screen slow cores alone. The worker pools size themselves
-      // by it, so they start as many threads as the fast cores have room for.
-      if (!SetProcessCpus(wanted)) {
+      // by it, so they start as many threads as the fast cores have room for. When only another thread refused, this
+      // one has the cores, and the others are given theirs below.
+      if (!SetProcessCpus(wanted) && (platform::posix::ThreadCpuMask() & ~wanted) != 0) {
         sGiven = 0; // retry when Android lets the app use those CPUs again
         return;
       }
