@@ -364,6 +364,41 @@ namespace
     EXPECT_EQ(Num("return opened + restarts * 10"), 1.0);
   }
 
+  // Issue #1411: the saved skirmishes, in the window the room's button opens, without a room first.
+  TEST_F(
+    LuaLauncherHost,
+    TheLauncherOffersASavedSkirmish
+  )
+  {
+    Run(R"(
+      ForkThread = noop
+      local imports = import
+      function import(path)
+        if path ~= '/lua/ui/dialogs/saveload.lua' then return imports(path) end
+        return { CreateLoadDialog = function(host, back, kind) shown = { host, back, kind or 'skirmish' } end }
+      end
+      function FafOnline_Status() return { loadedMod = loaded } end
+      function FafOnline_RestartOn(mod, action) restarts, asked = restarts + 1, action return true end
+      function On(mod)
+        loaded, restarts, shown = mod, 0, nil
+        launcher = NewLauncher({ page = 'online', StopSounds = noop, ShowPage = noop,
+          OpenScreen = function(self, name, open) open('the screen', 'the way back') end })
+        return launcher
+      end
+      On('faf'):LoadSkirmish())");
+    EXPECT_EQ(Str("return table.concat(shown, ', ')"), "the screen, the way back, skirmish");
+    // From co-op's files it goes to the usual ones first, and on with it there.
+    Run("On('coop'):LoadSkirmish()");
+    EXPECT_EQ(Num("return restarts"), 1.0);
+    EXPECT_TRUE(Bool("return shown == nil and asked.what == 'LoadSkirmish'"));
+    Run(R"(
+      function GetSystemTimeSeconds() return 10 end
+      On('faf')
+      launcher.resume, launcher.resumeSince = asked, 0
+      launcher:ResumeWithoutLobby())");
+    EXPECT_TRUE(Bool("return shown ~= nil"));
+  }
+
   // The player is signed in already when the menus come up on the other files, so a page asks while it is built: what
   // was asked for waits until they stand.
   TEST_F(

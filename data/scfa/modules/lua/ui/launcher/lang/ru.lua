@@ -2144,6 +2144,7 @@ Strings = {
     ['Launch Game'] = 'Начать игру',
     ['Launch game'] = 'Начать игру',
     ['Load save'] = 'Загрузить',
+    ['Load skirmish'] = 'Загрузить схватку',
     ['Lobby closed'] = 'Лобби закрыто',
     ['Main menu'] = 'Главное меню',
     ['Manage'] = 'Управление',

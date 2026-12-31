@@ -528,6 +528,20 @@ function Tabs(parent, entries, onPick)
     tabs:DisableHitTest()
     LayoutHelpers.SetHeight(tabs, Theme.Low() and 36 or 40)
     tabs.items = {}
+    -- Between two tabs: 28 units, or for a strip that ends at an edge of its own (`tabs.fits`) as many as there is room
+    -- for in this language, down to 10.
+    local function Gap()
+        if not tabs.fits then
+            return Scale(28)
+        end
+        local words = 0
+        for _, tab in tabs.items do
+            local count = tab.count.Width()
+            words = words + tab.label.Width() + (count > 0 and count + Scale(8) or 0)
+        end
+        local room = (tabs.Right() - tabs.Left() - words) / math.max(1, table.getn(tabs.items) - 1)
+        return math.max(Scale(10), math.min(Scale(28), math.floor(room)))
+    end
     for i, entry in entries do
         local key = entry[1]
         local tab = Group(tabs)
@@ -548,7 +562,7 @@ function Tabs(parent, entries, onPick)
             tab.Left:Set(tabs.Left)
         else
             local before = tabs.items[i - 1]
-            tab.Left:Set(function() return before.Right() + Scale(28) end)
+            tab.Left:Set(function() return before.Right() + Gap() end)
         end
         -- The quiet line the mouse lights under a tab not chosen, where the strip's own line would lie.
         tab.underline = Theme.Lightable(Theme.Underline(tab, true))

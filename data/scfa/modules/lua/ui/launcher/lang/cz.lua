@@ -1978,6 +1978,7 @@ Strings = {
     ['Launch Game'] = 'Spustit hru',
     ['Launch game'] = 'Spustit hru',
     ['Load save'] = 'Načíst',
+    ['Load skirmish'] = 'Načíst potyčku',
     ['Lobby closed'] = 'Lobby zavřeno',
     ['Main menu'] = 'Hlavní nabídka',
     ['Manage'] = 'Spravovat',

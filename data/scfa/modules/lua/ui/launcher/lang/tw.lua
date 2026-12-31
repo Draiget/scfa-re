@@ -1962,6 +1962,7 @@ Strings = {
     ['Launch Game'] = '開始遊戲',
     ['Launch game'] = '開始遊戲',
     ['Load save'] = '讀取存檔',
+    ['Load skirmish'] = '讀取遭遇戰',
     ['Lobby closed'] = '大廳已關閉',
     ['Main menu'] = '主選單',
     ['Manage'] = '管理',

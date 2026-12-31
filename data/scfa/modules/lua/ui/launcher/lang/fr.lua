@@ -1978,6 +1978,7 @@ Strings = {
     ['Launch Game'] = 'Lancer la partie',
     ['Launch game'] = 'Lancer la partie',
     ['Load save'] = 'Charger',
+    ['Load skirmish'] = 'Charger une escarmouche',
     ['Lobby closed'] = 'Salon fermé',
     ['Main menu'] = 'Menu principal',
     ['Manage'] = 'Gérer',

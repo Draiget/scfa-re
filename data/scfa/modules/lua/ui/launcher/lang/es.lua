@@ -1974,6 +1974,7 @@ Strings = {
     ['Launch Game'] = 'Iniciar partida',
     ['Launch game'] = 'Iniciar partida',
     ['Load save'] = 'Cargar',
+    ['Load skirmish'] = 'Cargar escaramuza',
     ['Lobby closed'] = 'Sala cerrada',
     ['Main menu'] = 'Menú principal',
     ['Manage'] = 'Gestionar',

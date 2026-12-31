@@ -1981,6 +1981,7 @@ Strings = {
     ['Launch Game'] = 'Uruchom grę',
     ['Launch game'] = 'Uruchom grę',
     ['Load save'] = 'Wczytaj',
+    ['Load skirmish'] = 'Wczytaj potyczkę',
     ['Lobby closed'] = 'Lobby zamknięte',
     ['Main menu'] = 'Menu główne',
     ['Manage'] = 'Zarządzaj',

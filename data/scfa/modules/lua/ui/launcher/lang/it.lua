@@ -1974,6 +1974,7 @@ Strings = {
     ['Launch Game'] = 'Avvia partita',
     ['Launch game'] = 'Avvia partita',
     ['Load save'] = 'Carica',
+    ['Load skirmish'] = 'Carica schermaglia',
     ['Lobby closed'] = 'Lobby chiusa',
     ['Main menu'] = 'Menu principale',
     ['Manage'] = 'Gestisci',

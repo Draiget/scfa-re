@@ -1963,6 +1963,7 @@ Strings = {
     ['Launch Game'] = '게임 시작',
     ['Launch game'] = '게임 시작',
     ['Load save'] = '불러오기',
+    ['Load skirmish'] = '스커미시 불러오기',
     ['Lobby closed'] = '로비 닫힘',
     ['Main menu'] = '메인 메뉴',
     ['Manage'] = '관리',
