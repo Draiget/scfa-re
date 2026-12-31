@@ -50,6 +50,7 @@ Strings = {
     ['Usual battle'] = 'Обычный бой',
     ['Large battle'] = 'Большой бой',
     ['Frames per second'] = 'Кадров в секунду',
+    ['Opens the performance panel, which shows what holds the game back.'] = 'Открывает панель производительности: она показывает, что тормозит игру.',
     ['99 of 100 frames reach'] = '99 из 100 кадров не ниже',
     ['Longest frame'] = 'Самый долгий кадр',
     ['%.0f ms'] = '%.0f мс',
@@ -1873,6 +1874,15 @@ Strings = {
     ['Ready (%s, %s). Scan the QR code with your phone.'] = 'Готово (%s, %s). Отсканируйте QR-код телефоном.',
     ['Scan the QR code with your phone camera to download the Android APK directly from this computer over Wi-Fi. Once downloaded, install it and press Transfer game files.'] =
         'Отсканируйте QR-код камерой телефона, чтобы скачать APK для Android прямо с этого компьютера по Wi-Fi. После загрузки установите его и нажмите «Передать игровые файлы».',
+
+    -- Presets of the lobby (presetwindow.lua, presetlist.lua)
+    ['Last game'] = 'Последняя игра',
+    ['Rename'] = 'Переименовать',
+    ['Rename the preset'] = 'Переименовать пресет',
+    ['Delete the preset "%s"?'] = 'Удалить пресет «%s»?',
+    ['Type a name for the preset.'] = 'Введите название пресета.',
+    ['%s (not installed)'] = '%s (не установлено)',
+    ['Setting'] = 'Настройка',
 
     -- Unit restrictions (room/restrict.lua, restrictglass.lua)
     ['Factories and engineers'] = 'Заводы и инженеры',

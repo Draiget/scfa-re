@@ -1717,6 +1717,12 @@
    ],
    "text": "Asks for a time of day, weather, fog and exposure for this player only, laid over the map's environment file, the sim's calls and what the interface's scripts asked before.",
    "example": "-- A photo mode: hold the light at sunset and clear the sky.\nSetEnvironment({ time = { cycle = false, hour = 19 }, weather = { kind = 'clear' } })"
+  },
+  "user||GetSpecialFiles": {
+   "changed": [
+    {"since": "2026.12.007", "text": "the table also has `info`: by profile, at each name's place in `files`, the record that `GetSpecialFileInfo` returns for that file. A window that shows dates needs no call for each file."}
+   ],
+   "example": "local data = GetSpecialFiles('Replay')\nfor profile, names in data.files do\n    for i, name in names do\n        LOG(profile, name, data.info[profile][i].SizeBytes)\n    end\nend"
   }
  }
 }

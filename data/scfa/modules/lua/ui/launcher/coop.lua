@@ -452,10 +452,12 @@ local function MissionList(parent, opts)
                 row.over = event.Type == 'MouseEnter'
                 PaintRow(row)
             elseif row.item and (event.Type == 'ButtonPress' or event.Type == 'ButtonDClick') and event.Modifiers.Left then
-                if row.item.kind == 'group' then
-                    opts.OnFold(row.item.group)
-                else
-                    opts.OnPick(row.item, event.Type == 'ButtonDClick')
+                local item = row.item
+                local clicks = Widgets.Clicks(event, list, item.group or item)
+                if clicks and item.kind == 'group' then
+                    opts.OnFold(item.group)
+                elseif clicks then
+                    opts.OnPick(item, clicks == 2)
                 end
                 return true
             end

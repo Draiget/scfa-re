@@ -439,3 +439,9 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`UserUnit:GetRegenRate`](lua/UserUnit.md#userunitgetregenrate) | The health the unit gets back each second; nil for an enemy's unit. Engine addition.<br><sub>Returns: `number`</sub> | 2026.12.006 |
 | [`UserUnit:IsCapturable`](lua/UserUnit.md#userunitiscapturable) | Whether the unit can be captured now. Engine addition.<br><sub>Returns: `boolean`</sub> | 2026.12.006 |
 | [`UserUnit:SetSelectionBracketPositionOverride`](lua/UserUnit.md#userunitsetselectionbracketpositionoverride) | Override selection bracket center position<br><sub>Arguments: `position: Vector`</sub> | 2026.11.016 |
+
+## Functions of the game that this engine changed (1)
+
+| Function | What changed | Since |
+|---|---|---|
+| [`GetSpecialFiles`](lua/globals-interface.md#getspecialfiles) | the table also has `info`: by profile, at each name's place in `files`, the record that `GetSpecialFileInfo` returns for that file. A window that shows dates needs no call for each file. | 2026.12.007 |

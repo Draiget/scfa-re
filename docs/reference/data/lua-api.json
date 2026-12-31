@@ -19752,6 +19752,13 @@
     }
    ],
    "signature": "faf",
+   "example": "local data = GetSpecialFiles('Replay')\nfor profile, names in data.files do\n    for i, name in names do\n        LOG(profile, name, data.info[profile][i].SizeBytes)\n    end\nend",
+   "changed": [
+    {
+     "since": "2026.12.007",
+     "text": "the table also has `info`: by profile, at each name's place in `files`, the record that `GetSpecialFileInfo` returns for that file. A window that shows dates needs no call for each file."
+    }
+   ],
    "file": "src/moho/sim/UserLuaFiles.cpp"
   },
   {

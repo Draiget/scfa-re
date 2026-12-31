@@ -69,6 +69,7 @@ namespace
         screen = Control()
         screen:Place(0, 0, 1920, 1080)
         function GetFrame() return screen end
+        function GetSystemTimeSeconds() return 0 end
         function IsDestroyed(control) return control.destroyed == true end
         captures = 0
         function AddInputCapture() captures = captures + 1 end
@@ -640,6 +641,8 @@ namespace
   {
     Run(R"(
       listTest = true
+      now = 0
+      function GetSystemTimeSeconds() return now end
       function ScrollMark() end
       function MapPicture(frame)
         function frame:SetMap(folder) self.map = folder end
@@ -657,8 +660,15 @@ namespace
     Run("list:ScrollLines(nil, 1)");
     EXPECT_EQ(Str("return first.map"), "beta");
     EXPECT_TRUE(Bool("return second.visible and second.map == nil"));
-    Run("list.rows[1]:HandleEvent({ Type = 'ButtonDClick', Modifiers = { Left = true } })");
+    Run("function Press(kind) list.rows[1]:HandleEvent({ Type = kind, Modifiers = { Left = true } }) end");
+    Run("Press('ButtonPress') Press('ButtonDClick')");
     EXPECT_EQ(Str("return watched"), "B");
+    // A dialog's button closes it at the first click of a double click: what the second one meets does nothing.
+    Run("watched, list.selectedKey = nil, nil now = 10 Press('ButtonDClick')");
+    EXPECT_TRUE(Bool("return watched == nil and list.selectedKey == nil"));
+    // Nor does it open the row that moved under the mouse in between, but that row is chosen.
+    Run("Press('ButtonPress') list:ScrollLines(nil, 1) Press('ButtonDClick')");
+    EXPECT_TRUE(Bool("return watched == nil and list.selectedKey == 'C'"));
     Run("list:SetItems({})");
     EXPECT_TRUE(Bool("return not first.visible and not second.visible and first.map == nil"));
   }
@@ -795,6 +805,26 @@ namespace
     EXPECT_EQ(Num("return answer.Depth()"), 1510.0);
     Run("question.destroyed = true answer.destroyed = true options = Modal(root, 1000, 560)");
     EXPECT_EQ(Num("return options.Depth()"), 510.0);
+  }
+
+  /**
+   * The page behind a window stays in view: its search must not take the keys that the window's fields want (Ctrl F).
+   */
+  TEST_F(
+    LuaLauncherWidgets,
+    AWindowOpenedFromAPageCountsAsOpenOverIt
+  )
+  {
+    Run(R"(
+      page, screen, window = Control(), Control(), Control()
+      function screen:GetParent() return page end
+      function window:GetParent() return screen end
+    )");
+    EXPECT_FALSE(Bool("return OpenOver(page)"));
+    Run("cover = Modal(window, 500, 200)");
+    EXPECT_TRUE(Bool("return OpenOver(page) and OpenOver(window) and not OpenOver(Control())"));
+    Run("cover.destroyed = true");
+    EXPECT_FALSE(Bool("return OpenOver(page)"));
   }
 
   /**

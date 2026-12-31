@@ -46,6 +46,7 @@ Strings = {
     ['Usual battle'] = 'Zwykła bitwa',
     ['Large battle'] = 'Duża bitwa',
     ['Frames per second'] = 'Klatki na sekundę',
+    ['Opens the performance panel, which shows what holds the game back.'] = 'Otwiera panel wydajności, który pokazuje, co spowalnia grę.',
     ['99 of 100 frames reach'] = '99 ze 100 klatek osiąga',
     ['Longest frame'] = 'Najdłuższa klatka',
     ['%.0f ms'] = '%.0f ms',
@@ -1718,6 +1719,15 @@ Strings = {
     ['Sending APK: %s / %s'] = 'Wysyłanie APK: %s / %s',
     ['Ready (%s, %s). Scan the QR code with your phone.'] = 'Gotowe (%s, %s). Zeskanuj kod QR telefonem.',
     ['Scan the QR code with your phone camera to download the Android APK directly from this computer over Wi-Fi. Once downloaded, install it and press Transfer game files.'] = 'Zeskanuj kod QR aparatem telefonu, aby pobrać APK na Androida bezpośrednio z tego komputera przez Wi-Fi. Po pobraniu zainstaluj go i naciśnij „Prześlij pliki gry”.',
+
+    -- Presets of the lobby (presetwindow.lua, presetlist.lua)
+    ['Last game'] = 'Ostatnia gra',
+    ['Rename'] = 'Zmień nazwę',
+    ['Rename the preset'] = 'Zmień nazwę szablonu',
+    ['Delete the preset "%s"?'] = 'Usunąć szablon „%s”?',
+    ['Type a name for the preset.'] = 'Wpisz nazwę szablonu.',
+    ['%s (not installed)'] = '%s (nie zainstalowano)',
+    ['Setting'] = 'Ustawienie',
 
     -- Unit restrictions (room/restrict.lua, restrictglass.lua)
     ['Factories and engineers'] = 'Fabryki i inżynierowie',

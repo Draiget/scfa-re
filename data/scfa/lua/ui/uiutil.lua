@@ -58,6 +58,11 @@ do
     local OldQuickDialog = QuickDialog
     function QuickDialog(parent, dialogText, button1Text, button1Callback, button2Text, button2Callback, button3Text,
                          button3Callback, destroyOnCallback, modalInfo)
+        -- over a window of the menus it is that window's (/scfa/modules/lua/ui/launcher/menuwindow.lua)
+        if parent.scfaMessage and parent.scfaMessage(dialogText, button1Text, button1Callback, button2Text, button2Callback,
+            button3Text) then
+            return nil
+        end
         local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
         if not (Remaster.Enabled() and rawget(_G, 'ScfaUi_Svg')) then
             return OldQuickDialog(parent, dialogText, button1Text, button1Callback, button2Text, button2Callback,
