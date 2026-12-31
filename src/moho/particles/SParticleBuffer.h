@@ -26,6 +26,16 @@ namespace moho
      */
     SParticleBuffer();
 
+    // Sparse drawing metadata. Placement at a bone, an impact, and an emitter
+    // attached for its whole life can all use the same texture and blueprint.
+    struct GroundAttachment
+    {
+      std::size_t index;
+      std::int32_t entity;
+      int bone;
+      int group;
+    };
+    fa::vector<GroundAttachment> mGroundAttachments;
     fa::vector<SWorldParticle> mParticles;
     fa::vector<SWorldTrail> mTrails;
     fa::vector<SWorldBeam> mBeams;

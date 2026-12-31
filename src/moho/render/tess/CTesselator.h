@@ -141,18 +141,6 @@ namespace moho
     [[nodiscard]] std::int32_t GetSkirtVertexStart() const override;
 
     /**
-     * Primary vtable slot 8.
-     *
-     * Walks the same width/height-ratio tile grid as `Tesselate()`, and for
-     * every occupied tile descends `mSplitWorkQueue` to gather every
-     * split-work leaf overlapping the query rect
-     * `[queryXMin,queryXMax] x [queryZMin,queryZMax]` into
-     * `mCollisionRectLut` - either verbatim (cached leaf indices) or clipped
-     * against the rect when `ren_ClipDecals` requests it - reporting the
-     * touched `mCollisionRectLut` index delta plus the touched `mRectCache`
-     * vertex-index range.
-     */
-    /**
      * Added in our engine implementation (ren_TerrainDecalRefresh): remembers the end of the terrain's own mesh after
      * Rebuild and its skirt.
      */
@@ -183,6 +171,18 @@ namespace moho
      */
     [[nodiscard]] static std::int32_t LastRebuildPassCount() noexcept;
 
+    /**
+     * Primary vtable slot 8.
+     *
+     * Walks the same width/height-ratio tile grid as `Tesselate()`, and for
+     * every occupied tile descends `mSplitWorkQueue` to gather every
+     * split-work leaf overlapping the query rect
+     * `[queryXMin,queryXMax] x [queryZMin,queryZMax]` into
+     * `mCollisionRectLut` - either verbatim (cached leaf indices) or clipped
+     * against the rect when `ren_ClipDecals` requests it - reporting the
+     * touched `mCollisionRectLut` index delta plus the touched `mRectCache`
+     * vertex-index range.
+     */
     bool CollectClippedCollisionIndicesInRect(
       std::int32_t queryXMin,
       std::int32_t queryZMin,

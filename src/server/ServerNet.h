@@ -182,12 +182,12 @@ namespace scfa::server
       mLinks.AllowAddress(address);
     }
 
-    /** Binds the socket and starts the thread. */
     /**
      * Issue #196: this server goes on with a game another one ran (`--recover`). Every player was in it and loaded the
      * map long ago: each seat counts as lost from the start (the reconnect window applies).
      */
     void PrepareRecovery();
+    /** Binds the socket and starts the thread. */
     [[nodiscard]] std::expected<void, std::string> Start();
     /** Stops the thread; no seat is touched after this returns. */
     void Stop();

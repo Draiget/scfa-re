@@ -1,7 +1,8 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // The keyboard and the wheel on their way from the window system to a window of the game
-// (src/platform/sdl/WindowSdl.cpp, src/platform/shell/Shell.cpp), with SDL's dummy driver: no window is shown.
+// (src/platform/sdl/WindowSdl.cpp, src/platform/shell/Shell.cpp), and the system's changes of full screen on theirs to
+// the game, with SDL's dummy driver: no window is shown.
 #include "platform/Window.h"
 #include "platform/shell/Shell.h"
 #include "platform/shell/frame.h"
@@ -231,3 +232,67 @@ TEST_F(
   }
   EXPECT_EQ(moves, "+Y+Z+Y-Y-Z+Z-Z");
 }
+
+namespace
+{
+  // A window manager that takes the game out of full screen, or puts it there, tells the game even when the window
+  // keeps its size (WSupComFrame::ApplyPendingResize compares the two).
+  class FullscreenEvents : public ::testing::TestWithParam<SDL_EventType>
+  {
+  protected:
+    void SetUp() override
+    {
+      ASSERT_TRUE(SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "dummy", SDL_HINT_OVERRIDE));
+      ASSERT_TRUE(platform::window::Init()) << SDL_GetError();
+      mWindow = SDL_CreateWindow("game", 1280, 960, SDL_WINDOW_RESIZABLE);
+      ASSERT_NE(mWindow, nullptr) << SDL_GetError();
+      (void)Resizes(); // what the new window has queued
+    }
+
+    void TearDown() override
+    {
+      SDL_DestroyWindow(mWindow);
+      platform::window::Shutdown();
+    }
+
+    /// Empties the queue as the game's loop does. Returns the resizes of the window.
+    std::vector<platform::window::Event> Resizes() const
+    {
+      std::vector<platform::window::Event> resizes;
+      for (platform::window::Event event{}; platform::window::PollEvent(event); event = {}) {
+        if (event.type == platform::window::EventType::Resized && event.window == mWindow) {
+          resizes.push_back(event);
+        }
+      }
+      return resizes;
+    }
+
+    SDL_Window* mWindow = nullptr;
+  };
+} // namespace
+
+TEST_P(
+  FullscreenEvents,
+  ReachTheGameAsAResizeWhereTheSystemDecides
+)
+{
+  SDL_Event change{};
+  change.type = GetParam();
+  change.window.windowID = SDL_GetWindowID(mWindow);
+  ASSERT_TRUE(SDL_PushEvent(&change)) << SDL_GetError();
+
+  const std::vector<platform::window::Event> resizes = Resizes();
+  if (!platform::window::kFollowsSystemFullscreen) {
+    EXPECT_TRUE(resizes.empty());
+    return;
+  }
+  ASSERT_EQ(resizes.size(), 1U);
+  EXPECT_EQ(resizes.front().width, 1280);
+  EXPECT_EQ(resizes.front().height, 960);
+}
+
+INSTANTIATE_TEST_SUITE_P(
+  BothWays,
+  FullscreenEvents,
+  ::testing::Values(SDL_EVENT_WINDOW_ENTER_FULLSCREEN, SDL_EVENT_WINDOW_LEAVE_FULLSCREEN)
+);

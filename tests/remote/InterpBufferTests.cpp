@@ -618,6 +618,89 @@ namespace
     EXPECT_NEAR(buffer.ServerPace(), 0.8, 0.005);
   }
 
+  /** What the depth did around a cut (`PlayCut`). */
+  struct SCutRun
+  {
+    std::int32_t before = 0;  // the depth when the views stopped
+    std::int32_t lowest = 0;  // from there on
+    std::int32_t highest = 0; // from there on
+    std::uint64_t raised = 0; // in the whole run
+    std::uint64_t lowered = 0;
+  };
+
+  /**
+   * 600 views, `cutSeconds` without any, 600 more; the views built meanwhile come at once after the cut. The server's
+   * clock reads `step` seconds more from the cut on, as another host's does. Of every 100 views the first `late` come
+   * a quarter of a second after their time.
+   */
+  SCutRun PlayCut(
+    const double cutSeconds,
+    const double step,
+    const int late
+  )
+  {
+    CInterpBuffer buffer;
+    buffer.Configure(Adaptive());
+    SCutRun run;
+    double now = 0.0;
+    for (int beat = 0; beat < 1200; ++beat) {
+      if (beat == 600) {
+        run.before = run.lowest = run.highest = buffer.TargetDepth();
+      }
+      const double built = beat * kBeat;
+      double arrives = 100.0 + built + kTransit + (beat % 100 < late ? 0.25 : 0.0);
+      if (beat >= 600) {
+        arrives = std::max(arrives, 160.0 + kTransit + cutSeconds);
+      }
+      now = std::max(now, arrives);
+      buffer.OnTaken(buffer.OnView(beat, 10.0 + built + (beat >= 600 ? step : 0.0), now), now);
+      if (beat >= 600) {
+        run.lowest = std::min(run.lowest, buffer.TargetDepth());
+        run.highest = std::max(run.highest, buffer.TargetDepth());
+      }
+    }
+    run.raised = buffer.Stats().raised;
+    run.lowered = buffer.Stats().lowered;
+    return run;
+  }
+
+  TEST(
+    InterpBuffer,
+    TheStepToAnotherHostsClockIsNoLateness
+  )
+  {
+    // Two hosts of one game start their clocks a few tenths of a second or whole seconds apart, either one first. A
+    // player who goes on with the other one after its host fell silent keeps the depth it had, on a steady link and on
+    // one whose late views need a deeper buffer: its orders show as soon as before.
+    for (const int late : {0, 12}) {
+      const SCutRun uncut = PlayCut(0.0, 0.0, late);
+      ASSERT_EQ(uncut.before > SInterpConfig{}.floorBeats, late != 0) << "depth " << uncut.before;
+      for (const double step : {0.5, 3.0, -0.5, -3.0}) {
+        const SCutRun run = PlayCut(3.0, step, late);
+        EXPECT_EQ(run.before, uncut.before);
+        EXPECT_EQ(run.lowest, run.before) << "step " << step << ", late " << late;
+        EXPECT_EQ(run.highest, run.before) << "step " << step << ", late " << late;
+        EXPECT_EQ(run.raised, uncut.raised) << "step " << step << ", late " << late; // not given back in between
+      }
+    }
+  }
+
+  TEST(
+    InterpBuffer,
+    WhatWasMeasuredBeforeACutStillCounts
+  )
+  {
+    // The same host after the cut: what the link's late views need was measured before it, and the depth stays there.
+    const SCutRun uncut = PlayCut(0.0, 0.0, 12);
+    const SCutRun cut = PlayCut(3.0, 0.0, 12);
+    ASSERT_GT(uncut.before, SInterpConfig{}.floorBeats);
+    EXPECT_EQ(cut.before, uncut.before);
+    EXPECT_EQ(cut.lowest, uncut.lowest);
+    EXPECT_EQ(cut.highest, uncut.highest);
+    EXPECT_EQ(cut.raised, uncut.raised);
+    EXPECT_EQ(cut.lowered, uncut.lowered);
+  }
+
   TEST(
     InterpBuffer,
     ASlowServerIsStillFollowedAfterACut

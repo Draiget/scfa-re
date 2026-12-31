@@ -104,6 +104,8 @@ namespace platform
   }
 
   /**
+   * snprintf(out, capacity, form, value) for one floating conversion, with Windows' text of a NaN and an infinity.
+   *
    * GUARDED(sim-parity): a NaN reads and prints as on Windows.
    * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#nan-in-a-text
    * - **Differs:** Windows writes -nan(ind) where Linux writes -nan and macOS nan, writes n.an for the form %#.0f, and
@@ -115,7 +117,6 @@ namespace platform
    * - **Test:** LuaNanSign.TextAndBytesOfANumberAreThoseOfAPc, NumberText.ANaNIsReadAsOnWindows,
    *   NumberText.ANumberIsWrittenAsOnWindows, NumberText.EveryFormGivesTheTextOfWindows
    */
-  /// snprintf(out, capacity, form, value) for one floating conversion, with Windows' text of a NaN and an infinity.
   inline int WriteNumber(
     char* const out,
     const std::size_t capacity,
@@ -162,6 +163,8 @@ namespace platform
   }
 
   /**
+   * snprintf(out, capacity, form, text) for one %s.
+   *
    * GUARDED(sim-parity): a text that a script fills up with zeros has them on every system.
    * - **Place:**
    * https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#zeros-before-a-text
@@ -171,7 +174,6 @@ namespace platform
    * - **Never:** snprintf with such a form.
    * - **Test:** NumberText.EveryFormGivesTheTextOfWindows, LuaNanSign.ATextIsFilledUpWithZeros
    */
-  /// snprintf(out, capacity, form, text) for one %s.
   inline int WriteText(
     char* const out,
     const std::size_t capacity,
@@ -211,6 +213,8 @@ namespace platform
   }
 
   /**
+   * snprintf(out, capacity, form, number) for one %o, %u, %x or %X.
+   *
    * GUARDED(sim-parity): the octal form of 0 that a script asks for is the same on every system.
    * - **Place:**
    * https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#octal-zero-in-a-text
@@ -220,7 +224,6 @@ namespace platform
    * - **Never:** snprintf with such a form.
    * - **Test:** NumberText.EveryFormGivesTheTextOfWindows
    */
-  /// snprintf(out, capacity, form, number) for one %o, %u, %x or %X.
   inline int WriteUnsigned(
     char* const out,
     const std::size_t capacity,
@@ -321,6 +324,9 @@ namespace platform
   }
 
   /**
+   * Whether `text` starts with a prefix that Windows takes otherwise than other C libraries. It reads as 0, up to
+   * `end`.
+   *
    * GUARDED(sim-parity): a whole number in a text has 32 bits, and one outside them becomes the nearest.
    * - **Place:**
    *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/data/text-and-numbers.md#whole-number-in-a-text
@@ -331,8 +337,6 @@ namespace platform
    *   everywhere.
    * - **Test:** NumberText.AWholeNumberHas32Bits
    */
-  /// Whether `text` starts with a prefix that Windows takes otherwise than other C libraries. It reads as 0, up to
-  /// `end`.
   [[nodiscard]] inline bool ReadsPrefixAsWindows(
     const char* const text,
     char** const end,

@@ -1814,15 +1814,21 @@ namespace moho
     const scfa::gal::CpuProfileScope profileBones("MeshBones");
 
     HardwareMeshBatch::BeginBonePalettes();
+    const bool unskinnedToo = HardwareMeshBatch::PreparesRecords();
     for (const MeshBatchBucket& bucket : meshes) {
       // See RecycleBatchBuckets: an empty bucket's LOD may be released.
-      if (bucket.second.empty() || !MeshBatchEntryIsSkinned(bucket)) {
+      const bool skinned = MeshBatchEntryIsSkinned(bucket);
+      if (bucket.second.empty() || (!skinned && !unskinnedToo)) {
         continue;
       }
 
       // Every LOD batch is a HardwareMeshBatch (BuildHardwareMeshBatchForLod).
       std::shared_ptr<MeshBatch> batchHandle;
-      MeshBatchEntryLod(bucket)->GetSkinnedBatch(batchHandle);
+      if (skinned) {
+        MeshBatchEntryLod(bucket)->GetSkinnedBatch(batchHandle);
+      } else {
+        MeshBatchEntryLod(bucket)->GetStaticBatch(batchHandle);
+      }
       if (batchHandle) {
         static_cast<HardwareMeshBatch*>(batchHandle.get())->PrepareBonePalettes(bucket.second);
       }

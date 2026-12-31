@@ -1196,7 +1196,9 @@ TEST(
     "macos-arm64-test-configure: cmake;--preset;macos-arm64-test;-DOF_PLAY=mine;-Werror=unused-cli;-UOTHER;"
     "-DOTHER:BOOL=a=b;-DCMAKE_CXX_COMPILER=c\n"
     "release-linux-x64-configure: cmake;--fresh;--preset;release-linux-x64;-Werror=unused-cli;-DSCFA_MISSPELT=ON;"
-    "-DSCFA_PROCESSOR=v3\nrelease-linux-x64-build: \n"
+    "-DSCFA_PROCESSOR=v3\n"
+    "release-linux-x64-plan: cmake;-DBUILD=build/never-there/release-linux-x64;-P;cmake/ScfaCheckPlanPaths.cmake\n"
+    "release-linux-x64-build: \n"
   );
 }
 

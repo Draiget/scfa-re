@@ -48,6 +48,7 @@
 #include "LuaGcLinkLog.h"
 #include "LuaMemAccounting.h"
 #include "LuaObjectLinks.h"
+#include "LuaScriptEnd.h"
 #include "LuaScriptWatch.h"
 #include "platform/NanSign.h"
 #include "platform/NumberText.h"
@@ -609,6 +610,9 @@ void lua_setglobaluserdata(
   state->l_G->globalUserData = static_cast<moho::Sim*>(globalUserData);
 }
 
+// LuaPrimitives.h macros the name onto the typed inline wrapper for call
+// sites; the definition itself has to be spelled without it.
+#undef lua_getglobaluserdata
 /**
  * Reads back what lua_setglobaluserdata stored - the Sim every sim-side
  * Lua binding starts from.
@@ -616,9 +620,6 @@ void lua_setglobaluserdata(
  * Every binding that asked for the Sim got a null back, and the first one to do
  * so - the initial-unit spawn - reported the ACU blueprint as unknown.
  */
-// LuaPrimitives.h macros the name onto the typed inline wrapper for call
-// sites; the definition itself has to be spelled without it.
-#undef lua_getglobaluserdata
 void* lua_getglobaluserdata(
   lua_State* const state
 )

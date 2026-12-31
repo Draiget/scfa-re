@@ -5,7 +5,8 @@
 /**
  * Added in our engine implementation (issue #560): the parts of the Steam client's interfaces that online::SteamLink
  * calls, laid out as Valve's public headers declare them (ValveSoftware/source-sdk-2013, src/public/steam:
- * isteamclient.h for "SteamClient020", isteamapps.h for "STEAMAPPS_INTERFACE_VERSION008"; CallbackMsg_t from the
+ * isteamclient.h for "SteamClient020", isteamapps.h for "STEAMAPPS_INTERFACE_VERSION008", isteamfriends.h for
+ * "SteamFriends017"; CallbackMsg_t from the
  * Steamworks SDK's steam_api_internal.h; the networking from ValveSoftware/GameNetworkingSockets, include/steam:
  * isteamnetworkingsockets.h, isteamnetworkingutils.h, steamnetworkingtypes.h). Only the order of the virtual functions
  * matters: each is a slot in the table the Steam client fills, so every function before the last one called is
@@ -36,6 +37,8 @@ namespace scfa::online::steamapi
 
   /** k_iSteamFriendsCallbacks + 31: the overlay opened or closed; its first byte is m_bActive. */
   inline constexpr int kGameOverlayActivated = 331;
+  /** k_iSteamFriendsCallbacks + 37: the player clicked Join on an invite or on a friend (GameJoinRequested). */
+  inline constexpr int kGameJoinRequested = 337;
   /** k_iSteamUtilsCallbacks + 4: Steam is closing. */
   inline constexpr int kSteamShutdown = 704;
 
@@ -102,6 +105,109 @@ namespace scfa::online::steamapi
 
   protected:
     ~ISteamApps() = default;
+  };
+
+  inline constexpr const char* kFriendsVersion = "SteamFriends017";
+
+  /** CSteamID. A class with constructors, as Valve's: on Windows functions then give it back in the same way. */
+  struct SteamId
+  {
+    SteamId()
+      : value(0)
+    {}
+    explicit SteamId(
+      const std::uint64_t id
+    )
+      : value(id)
+    {}
+    std::uint64_t value;
+  };
+  static_assert(sizeof(SteamId) == 8);
+
+  /** FriendGameInfo_t: what a friend plays now. */
+  struct FriendGame
+  {
+    std::uint64_t game = 0; ///< CGameID: the app id, for a game of Steam's
+    std::uint32_t address = 0;
+    std::uint16_t port = 0;
+    std::uint16_t queryPort = 0;
+    std::uint64_t lobby = 0;
+  };
+  static_assert(sizeof(FriendGame) == 24);
+
+  /** k_EFriendFlagImmediate: the player's friends, without open requests, blocked accounts and group members. */
+  inline constexpr int kFriendsOnly = 4;
+  /** EPersonaState: 0 offline, 7 invisible, between them online, busy, away and so on. */
+  inline constexpr int kPersonaOffline = 0;
+  inline constexpr int kPersonaInvisible = 7;
+  /** k_cchMaxRichPresenceValueLength, with the closing zero; an invite's text has the same limit. */
+  inline constexpr int kPresenceValueSize = 256;
+
+  /** GameRichPresenceJoinRequested_t: the text of the invite, or of the friend's "connect" rich presence. */
+  struct GameJoinRequested
+  {
+    std::uint64_t person; ///< 0 when it didn't come through a friend
+    char text[kPresenceValueSize];
+  };
+  static_assert(sizeof(GameJoinRequested) == 264);
+
+  /** ISteamFriends, "SteamFriends017": slots 0 to 49. */
+  class [[clang::lto_visibility_public]] ISteamFriends
+  {
+  public:
+    virtual const char* GetPersonaName() = 0;
+    virtual std::uint64_t SetPersonaName(const char* name) = 0;
+    virtual int GetPersonaState() = 0;
+    virtual int GetFriendCount(int flags) = 0;
+    virtual SteamId GetFriendByIndex(int index, int flags) = 0;
+    virtual int GetFriendRelationship(SteamId person) = 0;
+    virtual int GetFriendPersonaState(SteamId person) = 0;
+    virtual const char* GetFriendPersonaName(SteamId person) = 0;
+    virtual bool GetFriendGamePlayed(SteamId person, FriendGame* game) = 0;
+    virtual const char* GetFriendPersonaNameHistory(SteamId person, int index) = 0;
+    virtual int GetFriendSteamLevel(SteamId person) = 0;
+    virtual const char* GetPlayerNickname(SteamId person) = 0;
+    virtual int GetFriendsGroupCount() = 0;
+    virtual std::int16_t GetFriendsGroupIDByIndex(int index) = 0;
+    virtual const char* GetFriendsGroupName(std::int16_t group) = 0;
+    virtual int GetFriendsGroupMembersCount(std::int16_t group) = 0;
+    virtual void GetFriendsGroupMembersList(std::int16_t group, SteamId* members, int count) = 0;
+    virtual bool HasFriend(SteamId person, int flags) = 0;
+    virtual int GetClanCount() = 0;
+    virtual SteamId GetClanByIndex(int index) = 0;
+    virtual const char* GetClanName(SteamId clan) = 0;
+    virtual const char* GetClanTag(SteamId clan) = 0;
+    virtual bool GetClanActivityCounts(SteamId clan, int* online, int* inGame, int* chatting) = 0;
+    virtual std::uint64_t DownloadClanActivityCounts(SteamId* clans, int count) = 0;
+    virtual int GetFriendCountFromSource(SteamId source) = 0;
+    virtual SteamId GetFriendFromSourceByIndex(SteamId source, int index) = 0;
+    virtual bool IsUserInSource(SteamId person, SteamId source) = 0;
+    virtual void SetInGameVoiceSpeaking(SteamId person, bool speaking) = 0;
+    virtual void ActivateGameOverlay(const char* dialog) = 0;
+    virtual void ActivateGameOverlayToUser(const char* dialog, SteamId person) = 0;
+    virtual void ActivateGameOverlayToWebPage(const char* url, int mode) = 0;
+    virtual void ActivateGameOverlayToStore(AppId app, int flag) = 0;
+    virtual void SetPlayedWith(SteamId person) = 0;
+    virtual void ActivateGameOverlayInviteDialog(SteamId lobby) = 0;
+    virtual int GetSmallFriendAvatar(SteamId person) = 0;
+    virtual int GetMediumFriendAvatar(SteamId person) = 0;
+    virtual int GetLargeFriendAvatar(SteamId person) = 0;
+    virtual bool RequestUserInformation(SteamId person, bool nameOnly) = 0;
+    virtual std::uint64_t RequestClanOfficerList(SteamId clan) = 0;
+    virtual SteamId GetClanOwner(SteamId clan) = 0;
+    virtual int GetClanOfficerCount(SteamId clan) = 0;
+    virtual SteamId GetClanOfficerByIndex(SteamId clan, int index) = 0;
+    virtual std::uint32_t GetUserRestrictions() = 0;
+    virtual bool SetRichPresence(const char* key, const char* value) = 0;
+    virtual void ClearRichPresence() = 0;
+    virtual const char* GetFriendRichPresence(SteamId person, const char* key) = 0;
+    virtual int GetFriendRichPresenceKeyCount(SteamId person) = 0;
+    virtual const char* GetFriendRichPresenceKeyByIndex(SteamId person, int index) = 0;
+    virtual void RequestFriendRichPresence(SteamId person) = 0;
+    virtual bool InviteUserToGame(SteamId person, const char* text) = 0;
+
+  protected:
+    ~ISteamFriends() = default;
   };
 
   inline constexpr const char* kNetworkingSocketsVersion = "SteamNetworkingSockets012";

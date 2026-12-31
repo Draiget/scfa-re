@@ -8,7 +8,9 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
+#include <optional>
 
 #include "scfa/gal/backends/common/DynamicResolution.h"
 
@@ -713,6 +715,155 @@ TEST(
   // Neither goes below the smallest share, but for a ceiling that is lower.
   EXPECT_FLOAT_EQ(DynamicResolutionShareFor(0.5f, 1.0f, 0.75f, 0.5f), 0.5f);
   EXPECT_FLOAT_EQ(DynamicResolutionShareFor(0.5f, 1.0f, 0.4f, 0.5f), 0.4f);
+}
+
+// Issue #1113: a large display has pixels to give away, a small one does not.
+TEST(
+  GalDynamicResolution,
+  TheSmallestShareGoesByTheWindow
+)
+{
+  using scfa::gal::DynamicResolutionFloorFor;
+  EXPECT_FLOAT_EQ(DynamicResolutionFloorFor(0.0f, 1280.0f, 720.0f), 0.5f);
+  EXPECT_FLOAT_EQ(DynamicResolutionFloorFor(0.0f, 1920.0f, 1080.0f), 0.5f);
+  EXPECT_FLOAT_EQ(DynamicResolutionFloorFor(0.0f, 2560.0f, 1440.0f), 0.375f);
+  EXPECT_FLOAT_EQ(DynamicResolutionFloorFor(0.0f, 1440.0f, 2560.0f), 0.375f);
+  EXPECT_FLOAT_EQ(DynamicResolutionFloorFor(0.0f, 3840.0f, 2160.0f), 1.0f / 3.0f);
+  EXPECT_FLOAT_EQ(DynamicResolutionFloorFor(0.0f, 7680.0f, 4320.0f), 1.0f / 3.0f);
+  EXPECT_FLOAT_EQ(DynamicResolutionFloorFor(0.0f, 0.0f, 0.0f), 0.5f); // a window that isn't there yet
+  // The player's own stands on every window.
+  EXPECT_FLOAT_EQ(DynamicResolutionFloorFor(0.33f, 1920.0f, 1080.0f), 1.0f / 3.0f);
+  EXPECT_FLOAT_EQ(DynamicResolutionFloorFor(0.5f, 3840.0f, 2160.0f), 0.5f);
+  EXPECT_FLOAT_EQ(DynamicResolutionFloorFor(3.0f, 3840.0f, 2160.0f), 1.0f);
+  EXPECT_FLOAT_EQ(DynamicResolutionFloorFor(0.1f, 1920.0f, 1080.0f), 0.5f);
+  EXPECT_FLOAT_EQ(DynamicResolutionFloorFor(std::nanf(""), 1920.0f, 1080.0f), 0.5f);
+}
+
+// A card for which half of a 4K display's sides is still too much gets there with a third.
+TEST(
+  GalDynamicResolution,
+  ALowerFloorHoldsWhatHalfDoesNot
+)
+{
+  const Machine machine{3.0f, 70.0f, 5.0f};
+  const auto framesAt = [&machine](const float floor) {
+    DynamicResolution controller;
+    DynamicResolution::Settings settings;
+    settings.targetFps = 60.0f;
+    settings.floor = floor;
+    float share = 1.0f;
+    for (int index = 0; index < 1200; ++index) {
+      const Frame frame = FrameAt(machine, share);
+      share = controller.Frame(settings, frame.ms, frame.waitMs);
+    }
+    return FrameAt(machine, share).ms;
+  };
+  EXPECT_GT(framesAt(0.5f), 20.0f);
+  EXPECT_LT(framesAt(scfa::gal::DynamicResolutionFloorFor(0.0f, 3840.0f, 2160.0f)), 1000.0f / 60.0f * 1.02f);
+}
+
+namespace
+{
+  struct Start
+  {
+    int lateFrames = 0; // in its first five seconds
+    float next = -1.0f; // the share it leaves for the next game
+    float share = 0.0f; // after 20 seconds
+  };
+
+  // The first 20 seconds of a game that starts at `given`, 0: at the ceiling. The armies grow after 16 of them.
+  Start PlayStart(
+    const Machine& machine,
+    const float given,
+    const float grownPixelMs
+  )
+  {
+    Start start;
+    scfa::gal::AdaptiveResolution adaptive;
+    adaptive.StartAt(given);
+    scfa::gal::StartShare learns;
+    learns.Begin(given);
+    scfa::gal::AdaptiveResolution::Settings settings;
+    settings.targetFps = 60.0f;
+    settings.floor = 1.0f / 3.0f;
+    start.share = given > 0.0f ? given : 1.0f;
+    float ms = 0.0f;
+    while (ms < 20000.0f) {
+      Machine now = machine;
+      now.pixelMs = ms < 16000.0f ? machine.pixelMs : grownPixelMs;
+      const Frame frame = FrameAt(now, start.share);
+      ms += frame.ms;
+      start.lateFrames += ms < 5000.0f && frame.ms > 1000.0f / 60.0f * 1.05f ? 1 : 0;
+      start.share = adaptive.Frame(settings, frame.ms, frame.waitMs);
+      if (const std::optional<float> next = learns.Frame(start.share, frame.ms)) {
+        EXPECT_FLOAT_EQ(start.next, -1.0f); // once a game
+        start.next = *next;
+      }
+    }
+    return start;
+  }
+} // namespace
+
+// The last game's start on a slow card: the next one begins where that came to rest, not with a run of late frames.
+TEST(
+  GalDynamicResolution,
+  AGameStartsAtTheShareOfTheLastOne
+)
+{
+  const Machine slow{3.0f, 40.0f, 5.0f};
+  const Start first = PlayStart(slow, 0.0f, 80.0f);
+  EXPECT_GT(first.lateFrames, 15);
+  EXPECT_NEAR(first.next, 0.585f, 0.03f); // 13.7 ms are left for the pixels
+  const Start second = PlayStart(slow, first.next, 80.0f);
+  EXPECT_LT(second.lateFrames, 10);
+  EXPECT_NEAR(second.next, first.next, 0.03f);
+}
+
+// A start that was learned beside another program, or with heavier effects: the card has room, whatever paces its
+// frames, so the share is up again within the first game and the next one starts at the full size.
+TEST(
+  GalDynamicResolution,
+  AStartThatWasTooSmallIsForgotten
+)
+{
+  const Machine free{3.0f, 10.0f, 5.0f};
+  const Machine limited{3.0f, 10.0f, 5.0f, 1000.0f / 60.0f};
+  const Machine display{3.0f, 10.0f, 5.0f, 0.0f, 1000.0f / 60.0f};
+  for (const Machine& machine : {free, limited, display}) {
+    const Start start = PlayStart(machine, 1.0f / 3.0f, machine.pixelMs);
+    EXPECT_FLOAT_EQ(start.next, 0.0f) << machine.limitMs << " " << machine.displayMs;
+    EXPECT_GT(start.share, 0.95f) << machine.limitMs << " " << machine.displayMs;
+    EXPECT_FLOAT_EQ(PlayStart(machine, start.next, machine.pixelMs).next, 1.0f);
+  }
+}
+
+TEST(
+  GalDynamicResolution,
+  AStartIsLearnedOnlyFromAStart
+)
+{
+  using scfa::gal::StartShare;
+  StartShare none;
+  EXPECT_FALSE(none.Frame(0.6f, 20000.0f).has_value());
+  StartShare stopped;
+  stopped.Begin(0.0f);
+  stopped.Stop();
+  for (int index = 0; index < 1000; ++index) {
+    ASSERT_FALSE(stopped.Frame(0.6f, 20.0f).has_value());
+  }
+  // A frame that took 20 seconds is not 20 seconds of the start.
+  StartShare stalled;
+  stalled.Begin(0.0f);
+  EXPECT_FALSE(stalled.Frame(0.6f, 20000.0f).has_value());
+
+  // A share from another day keeps to today's limits, and it does not outlive a reset.
+  DynamicResolution controller;
+  DynamicResolution::Settings settings;
+  settings.targetFps = 60.0f;
+  controller.StartAt(0.4f);
+  EXPECT_FLOAT_EQ(controller.Frame(settings, 15.5f, 0.0f), 0.5f);
+  controller.Reset();
+  EXPECT_FLOAT_EQ(controller.Frame(settings, 15.5f, 0.0f), 1.0f);
 }
 
 TEST(

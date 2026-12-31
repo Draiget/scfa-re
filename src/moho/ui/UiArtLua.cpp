@@ -415,8 +415,6 @@ namespace
     return out;
   }
 
-  /** string|nil, why = ScfaUi_Svg(widthPixels, heightPixels, layers[, layoutWidth, layoutHeight]): each layer an SVG
-   *  document, or a table { svg = document, blur = pixels, opacity = 0..1 }, the first at the bottom. */
   // Added in our engine implementation: `picture` alone in a pack, for the CPU rasterizer; null when it won't pack.
   std::shared_ptr<const moho::UiVecPack> OnePicturePack(
     const moho::UiVecCompiled& picture
@@ -471,6 +469,8 @@ namespace
     return 0;
   }
 
+  /** string|nil, why = ScfaUi_Svg(widthPixels, heightPixels, layers[, layoutWidth, layoutHeight]): each layer an SVG
+   *  document, or a table { svg = document, blur = pixels, opacity = 0..1 }, the first at the bottom. */
   int SvgBody(
     lua_State* const L
   )
@@ -681,8 +681,9 @@ namespace
   }
 
   /** world = ScfaUi_Backdrop(areas[, controls]): the glass panels whose world is blurred, each { left, top, right,
-   *  bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft } in screen pixels at rest; nil or an empty table
-   *  for none. `controls` has the control of each, whose transitions the blur follows. */
+   *  bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft, gentle } in screen pixels at rest, `gentle` 1 for
+   *  a weaker blur of all the glass; nil or an empty table for none. `controls` has the control of each, whose
+   *  transitions the blur follows. */
   int BackdropBody(
     lua_State* const L
   )
@@ -697,8 +698,8 @@ namespace
           lua_pop(L, 1);
           break;
         }
-        float values[8] = {};
-        for (int k = 0; k < 8; ++k) {
+        float values[9] = {};
+        for (int k = 0; k < 9; ++k) {
           lua_rawgeti(L, -1, k + 1);
           values[k] = lua_isnumber(L, -1) ? static_cast<float>(lua_tonumber(L, -1)) : 0.0f;
           lua_pop(L, 1);
@@ -713,6 +714,7 @@ namespace
         for (int k = 0; k < 4; ++k) {
           area.cut[k] = values[4 + k];
         }
+        area.gentle = values[8] != 0.0f;
         if (controls) {
           lua_rawgeti(L, 2, i);
           if (lua_istable(L, -1)) {
@@ -1041,7 +1043,6 @@ namespace
     return 3;
   }
 
-  /** bool = ScfaUi_ShapesActive(): Bitmap:SetShapes layers are drawn by the GPU on this renderer. */
   // Added in our engine implementation: Bitmap:SetBars bars as one GPU shape list per lane
   bool ui_GraphBars = true;
 
@@ -1094,6 +1095,7 @@ namespace
     return 1;
   }
 
+  /** bool = ScfaUi_ShapesActive(): Bitmap:SetShapes layers are drawn by the GPU on this renderer. */
   int ShapesActiveBody(
     lua_State* const L
   )
@@ -1233,8 +1235,9 @@ namespace
       "<global>",
       "ScfaUi_Backdrop(areas[, controls]) - the glass panels whose world is drawn blurred, each { left, top, right, "
       "bottom, "
-      "cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft } in screen pixels, and the control of each, whose "
-      "transitions the blur follows; returns whether the last frame drew a world behind the interface."
+      "cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft, gentle } in screen pixels (gentle 1: a weaker blur, for "
+      "all of them), and the control of each, whose transitions the blur follows; returns whether the last frame drew "
+      "a world behind the interface."
     );
   }
 

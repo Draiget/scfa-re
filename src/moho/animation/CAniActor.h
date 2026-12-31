@@ -12,6 +12,7 @@
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/containers/TDatList.h"
 #include "moho/render/camera/VTransform.h"
+#include "moho/unit/UnitTickStamps.h"
 
 namespace scfa
 {
@@ -205,10 +206,13 @@ namespace moho
     std::shared_ptr<CAniPose> mPose;
     std::shared_ptr<CAniPose> mPriorPose;
     TDatList<IAniManipulator, void> mManipulatorsByPrecedence;
+
+    // Added in our engine implementation (sim_PoseQueueKept): the bits of mPoseQueueKept.
+    static constexpr std::uint8_t kPoseQueueYes = 1u;     // every one can run in a pose job, also at the next steps
+    static constexpr std::uint8_t kPoseQueueStorage = 2u; // one reads the army's stored resources
+    static constexpr std::uint8_t kPoseQueueAim = 4u;     // the aim manipulators have no target and stand still
+    static constexpr std::uint8_t kPoseQueueArm = 8u;     // so does the builder arm, while its builder has no target
 #if SCFA_ARCH_64BIT
-    /// An 11-bone pose, whose every update takes a number from `SimBlockLane`. Kept so that asking does not read the
-    /// pose, which a worker has just written; every assignment of `mPose` is followed by RememberPoseLane.
-    bool mPoseInBinaryLane = false;
     /// Added in our engine implementation (sim_PoseSteadySkip): `mPriorPose` holds the same pose as `mPose`
     /// (bones, flags, world transform, scale), as the last full update left them.
     bool mPriorPoseMatches = false;
@@ -231,14 +235,29 @@ namespace moho
     /// Added in our engine implementation (sim_PoseEditWatch): `mPose`'s world transform
     /// when the watch began.
     VTransform mSteadyWorld{};
+    /// Added in our engine implementation (sim_PoseSpare): the pose the last full update retired while a client
+    /// still held it; the next one writes the new pose into it once nobody else holds it. Never saved.
+    std::shared_ptr<CAniPose> mSparePose;
+
+    /// The unit's turn reads and writes the fields below at every step, and the pose update, on a worker, the ones
+    /// above: apart, so that neither takes the other's cache line, wherever in a line the actor begins.
+#if SCFA_ARCH_ARM64                                 // sim_PoseQueueKept
+    static constexpr std::size_t kCacheLine = 128u; // Apple's processors; others have 64
+#else
+    static constexpr std::size_t kCacheLine = 64u;
+#endif
+    std::byte mApart[kCacheLine - alignof(void*)]{};
     /// Added in our engine implementation (sim_PoseSleep): the last update was skipped as steady and nothing
     /// that could end that has happened since (POSE_WakeActor clears it); what the steady tests read of the unit
     /// when it fell asleep.
     bool mPoseAsleep = false;
+    /// An 11-bone pose, whose every update takes a number from `SimBlockLane`. Kept so that asking does not read the
+    /// pose, which a worker has just written; RememberPoseLane follows wherever `mPose` gets another skeleton's pose.
+    bool mPoseInBinaryLane = false;
+    /// Added in our engine implementation (sim_PoseQueueKept): what a walk over the enabled manipulators found for the
+    /// pose queue, kPoseQueue* bits; 0: walk. POSE_WakeActor clears it.
+    std::uint8_t mPoseQueueKept = 0u;
     SPoseSleepInputs mPoseSleepInputs{};
-    /// Added in our engine implementation (sim_PoseSpare): the pose the last full update retired while a client
-    /// still held it; the next one writes the new pose into it once nobody else holds it. Never saved.
-    std::shared_ptr<CAniPose> mSparePose;
     static constexpr std::uint8_t kPoseRunCountOverflow = 0xFFu;
 #endif
     /// Added in our engine implementation (sim_PoseEditWatch): watch both poses (when no other actor watches
@@ -280,6 +299,22 @@ namespace moho
   extern bool sim_PoseSleep;
   extern bool sim_PoseSleepCheck;
 
+  static_assert(
+    offsetof(CAniActor, mPoseAsleep) >=
+        offsetof(CAniActor, mSparePose) + sizeof(CAniActor::mSparePose) + CAniActor::kCacheLine - alignof(void*) &&
+      offsetof(CAniActor, mSparePose) % alignof(void*) == 0u,
+    "no cache line holds a field the pose update writes and one the unit's turn reads"
+  );
+  static_assert(
+    offsetof(CAniActor, mPose) < offsetof(CAniActor, mSparePose) &&
+      offsetof(CAniActor, mPriorPoseMatches) < offsetof(CAniActor, mSparePose) &&
+      offsetof(CAniActor, mSteadyWorld) < offsetof(CAniActor, mSparePose) &&
+      offsetof(CAniActor, mPoseInBinaryLane) > offsetof(CAniActor, mPoseAsleep) &&
+      offsetof(CAniActor, mPoseQueueKept) > offsetof(CAniActor, mPoseAsleep) &&
+      offsetof(CAniActor, mPoseSleepInputs) > offsetof(CAniActor, mPoseAsleep),
+    "the pose update's fields come before mApart, the unit's turn's after it"
+  );
+
   /// Added in our engine implementation (sim_PoseSleep): something that a pose-asleep actor's steady test reads may
   /// have changed (a manipulator made, destroyed, enabled or disabled, any script call on a manipulator, the weapon's.
   inline void POSE_WakeActor(
@@ -288,6 +323,8 @@ namespace moho
   {
     if (actor != nullptr) {
       actor->mPoseAsleep = false;
+      actor->mPoseQueueKept = 0u; // Added in our engine implementation (sim_PoseQueueKept)
+      UNIT_NoteInputObject(&actor->mPoseEdited);
     }
   }
 

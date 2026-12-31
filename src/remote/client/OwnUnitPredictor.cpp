@@ -1368,18 +1368,45 @@ namespace scfa::remote::client
     SetQuat(unit.eq, Normalized(Multiply(QuatOf(shown), Conjugate(QuatOf(raw)))));
   }
 
+  namespace
+  {
+    // The prediction can ease a stationary unit to a new position or pull a
+    // moving one back. Compare the drawn displacement with the drive step
+    // evaluated against the same history. Never pass those positions to FX.
+    struct SDriveStep
+    {
+      float x = 0.f, z = 0.f;
+      bool snap = false;
+
+      bool Correction(
+        float dx,
+        float dz,
+        float fullStep
+      ) const
+      {
+        // A discontinuity can itself be extrapolated for a frame.
+        const float reach = .16f + 1.8f * fullStep;
+        return snap || (fullStep > 0.f && x * x + z * z > reach * reach) ||
+          (dx * dx + dz * dz > 1e-6f && (x * x + z * z <= 1e-6f || dx * x + dz * z <= 0.f));
+      }
+    };
+  } // namespace
+
   bool COwnUnitPredictor::Display(
     const std::uint32_t id,
     SSynthTransform& last,
     SSynthTransform& cur
   )
   {
+    SDriveStep drive;
+    mDisplayCorrection = false;
     const auto found = mUnits.find(id);
     if (found == mUnits.end()) {
       return false;
     }
     SUnit& unit = found->second;
     if (!unit.motion.leads || !mConfig.enabled) {
+      mDisplayCorrection = unit.shown;
       unit.shown = false; // shown with everything else from here on
       return false;
     }
@@ -1473,6 +1500,7 @@ namespace scfa::remote::client
       const bool gotAgain =
         usePerUnit ? RawBetween(unit, unit.rawBeat, unit.rawFrac, again) : Raw(unit, unit.rawBeat, again);
       if (gotAgain) {
+        drive = {raw.px - again.px, raw.pz - again.pz};
         const float dx = unit.rawAt.px - again.px;
         const float dy = unit.rawAt.py - again.py;
         const float dz = unit.rawAt.pz - again.pz;
@@ -1491,6 +1519,8 @@ namespace scfa::remote::client
       if (!usePerUnit && beat != unit.rawBeat + 1) {
         SSynthTransform next;
         if (Raw(unit, unit.rawBeat + 1, next)) {
+          if (gotAgain)
+            drive = {next.px - again.px, next.pz - again.pz};
           unit.ex += next.px - raw.px;
           unit.ey += next.py - raw.py;
           unit.ez += next.pz - raw.pz;
@@ -1499,6 +1529,7 @@ namespace scfa::remote::client
       }
       const float error = std::sqrt(unit.ex * unit.ex + unit.ey * unit.ey + unit.ez * unit.ez);
       if (error > mConfig.snapDistance) {
+        drive.snap = true;
         ++mStats.snaps;
         unit.ex = unit.ey = unit.ez = 0.0f;
         unit.eq = SSynthTransform{};
@@ -1611,6 +1642,8 @@ namespace scfa::remote::client
     last = unit.shown ? unit.shownAt : shown;
     unit.stepX = shown.px - last.px;
     unit.stepZ = shown.pz - last.pz;
+    mDisplayCorrection =
+      !unit.shown || drive.Correction(unit.stepX, unit.stepZ, unit.motion.maxSpeed * mConfig.beatSeconds);
     cur = shown;
     unit.shown = true;
     unit.shownAt = shown;
@@ -3227,6 +3260,7 @@ namespace scfa::remote::client
     SSynthTransform& cur
   )
   {
+    SDriveStep drive;
     if (!mAdvanced || (mHeld && unit.lead > 0.0f)) {
       if (!unit.shown) {
         return false;
@@ -3303,8 +3337,10 @@ namespace scfa::remote::client
       unit.ez += dz;
       const float stepX = next.px - again.px;
       const float stepZ = next.pz - again.pz;
+      drive = {stepX, stepZ};
       const float error = std::sqrt(unit.ex * unit.ex + unit.ey * unit.ey + unit.ez * unit.ez);
       if (error > mConfig.snapDistance) {
+        drive.snap = true;
         ++mStats.snaps;
         unit.ex = unit.ey = unit.ez = 0.0f;
       } else {
@@ -3373,6 +3409,8 @@ namespace scfa::remote::client
     last = unit.shown ? unit.shownAt : shown;
     unit.stepX = shown.px - last.px;
     unit.stepZ = shown.pz - last.pz;
+    mDisplayCorrection =
+      !unit.shown || drive.Correction(unit.stepX, unit.stepZ, unit.motion.maxSpeed * mConfig.beatSeconds);
     cur = shown;
     unit.shown = true;
     unit.shownAt = shown;
@@ -3429,6 +3467,7 @@ namespace scfa::remote::client
     SSynthTransform& cur
   )
   {
+    SDriveStep drive;
     // Held as every led unit is through beats without game time, while it is shown ahead; shown on the display's beat
     // it stands with the data.
     if (!mAdvanced || (mHeld && unit.lead > 0.0f)) {
@@ -3466,6 +3505,7 @@ namespace scfa::remote::client
       SSynthTransform again;
       const float lastWhole = std::floor(unit.lead);
       if (RawBetween(unit, unit.rawBeat, unit.lead - lastWhole, again)) {
+        drive = {raw.px - again.px, raw.pz - again.pz};
         const float dx = unit.rawAt.px - again.px;
         const float dy = unit.rawAt.py - again.py;
         const float dz = unit.rawAt.pz - again.pz;
@@ -3481,6 +3521,7 @@ namespace scfa::remote::client
       }
       const float error = std::sqrt(unit.ex * unit.ex + unit.ey * unit.ey + unit.ez * unit.ez);
       if (error > mConfig.snapDistance) {
+        drive.snap = true;
         ++mStats.snaps;
         unit.ex = unit.ey = unit.ez = 0.0f;
       } else {
@@ -3499,6 +3540,8 @@ namespace scfa::remote::client
     last = unit.shown ? unit.shownAt : AuthAt(unit, mLowestDisplay - 1, dataBefore) ? dataBefore : shown;
     unit.stepX = shown.px - last.px;
     unit.stepZ = shown.pz - last.pz;
+    mDisplayCorrection =
+      !unit.shown || drive.Correction(unit.stepX, unit.stepZ, unit.motion.maxSpeed * mConfig.beatSeconds);
     cur = shown;
     unit.shown = true;
     unit.shownAt = shown;

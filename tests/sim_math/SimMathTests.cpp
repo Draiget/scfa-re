@@ -134,6 +134,7 @@ namespace
   }
 
   // ------------------------------------------------------------------- inputs
+
   /** splitmix64: a fixed, platform-independent input stream. */
   struct InputStream
   {

@@ -11,6 +11,8 @@ On a phone the game is played with the fingers. On Android the game takes a touc
 
 Outside a game the fingers are the [menus'](#menus) with either scheme. Every size below is in millimetres of the glass: the layer measures the screen from what the system says of it (`src/platform/touch/ScreenSize.h`, from the display modes and densities `GameActivity.screenNumbers` reports), and where the system can't say, it can't measure and the fingers stay SDL's mouse. A finger that starts to do something else (a hold, a rest, a group stored) gives a short buzz where the device can.
 
+The rail and the draft's tick and cross can be moved and made larger or smaller, as every part of FAF's interface can: [Arranging the interface](ARRANGE_INTERFACE.md).
+
 ## Fingers as a mouse
 
 The mouse the game was made for, on the glass (`src/platform/touch/TouchInput.h`). What a gesture is shows only after it began, so until then only the cursor's place goes to the game.
@@ -152,6 +154,8 @@ For 5 s after a gesture that gave an order, an Undo button stands on the rail, a
 The undo uses FAF's own inputs: each of the gesture's orders is taken out of its units' queues as FAF's Shift+Ctrl right click on its waypoint takes it, and a queue the gesture replaced is given again order by order, queued. Where FAF can't give an order again or take it out, a hint says the undo went only in part. There is one level: a new gesture's undo replaces the last, and any other order ends it.
 
 ### The groups
+
+The button beside **Plus** shows three arrowheads in brackets. Cyan means group counts are visible. A grey slash means they are hidden. Tap the button to switch between the two. The groups stay together in either state, and their counts on the map keep your army colour.
 
 Supreme Commander 2's groups, as on a console (`src/moho/ui/GriffGroups.h`): the units one gesture ordered together, and the units a factory makes of one order, are a group. While the game draws strategic icons, one round icon in FAF's strategic icon art stands at the group's middle with its count, and a tap on it selects the group; a second tap (the ladder) selects it again and takes the camera to it. A unit stays in the group of the gesture that ordered it last; a group of fewer than two units shows no icon.
 

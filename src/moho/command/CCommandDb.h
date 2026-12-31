@@ -48,11 +48,9 @@ namespace moho
 
     Sim* sim;
     /**
-     * Command id -> owned command lookup.
+     * Command id -> owned command. The ids compare as unsigned values: script ids have the high bit set, and so follow
+     * player ids when commands publish events or retire.
      */
-    // Original insert/find compare packed command ids as unsigned values.
-    // Script ids have the high bit set and follow player ids when commands
-    // publish events or retire.
     using CommandMap = fa::map<CmdId, CUnitCommand*, std::less<std::uint32_t>>;
     CommandMap commands;
     IdPool pool;

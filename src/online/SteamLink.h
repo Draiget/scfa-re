@@ -102,6 +102,9 @@ namespace scfa::online
      */
     [[nodiscard]] void* Interface(const char* version);
 
+    /** Poll found that the player clicked Join on a friend's invite, or on a friend: whose (0: nobody's), its text. */
+    void SetOnJoin(std::function<void(std::uint64_t person, std::string text)> onJoin);
+
     /** Called just before the pipe and user are given back, when Steam closes or on Disconnect. */
     void SetBeforeRelease(std::function<void()> beforeRelease);
 
@@ -133,6 +136,7 @@ namespace scfa::online
     std::uint32_t appId_;
     std::function<void(const char*)> log_;
     std::function<void()> beforeRelease_;
+    std::function<void(std::uint64_t, std::string)> onJoin_;
     State state_ = State::Off;
     bool overlayLoaded_ = false;
     bool overlayOpen_ = false;

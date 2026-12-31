@@ -197,6 +197,10 @@ namespace moho
   /// `/lua/ui/uimain.lua:UpdateRejoinScreen(stage, progress)`.
   void UI_UpdateRejoinScreen(const char* stage, float progress);
 
+  /// Added in our engine implementation: the panel over a game that was left and whose simulation takes `seconds` so
+  /// far to stop, or below 0 when it has: `/scfa/modules/lua/ui/game/leaving.lua:Update(seconds)`.
+  void UI_UpdateLeavingScreen(float seconds);
+
   /**
    * Imports `/lua/ui/game/commandmode.lua`, invokes `GetCommandMode()` on the active UI Lua state, and extracts
    * `(modeString, payloadTable)` into `outCommandModeData` when the returned table is well-formed.

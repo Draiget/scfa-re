@@ -8,6 +8,7 @@
 #include "platform/PlatformDefines.h"
 
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <system_error>
@@ -359,6 +360,13 @@ namespace scfa::online
     beforeRelease_ = std::move(beforeRelease);
   }
 
+  void SteamLink::SetOnJoin(
+    std::function<void(std::uint64_t person, std::string text)> onJoin
+  )
+  {
+    onJoin_ = std::move(onJoin);
+  }
+
   void* SteamLink::Interface(
     const char* const version
   )
@@ -491,12 +499,15 @@ namespace scfa::online
       return fail(State::NoAccount, "steam: no account signed in to Steam");
     }
     auto* const apps = static_cast<steamapi::ISteamApps*>(client->GetISteamApps(user_, pipe_, steamapi::kAppsVersion));
-    if (apps != nullptr && !apps->BIsSubscribedApp(appId_)) {
+    if (apps == nullptr || !apps->BIsSubscribedApp(appId_)) {
       client->ReleaseUser(pipe_, user_);
       (void)client->BReleaseSteamPipe(pipe_);
       (void)client->BShutdownIfAllPipesClosed();
       user_ = 0;
       pipe_ = 0;
+      if (apps == nullptr) { // not a yes, and it may answer later, such as after its start
+        return fail(State::NoSteam, "steam: Steam doesn't say whether the account owns the game");
+      }
       return fail(State::NotOwned, "steam: the account signed in to Steam doesn't own app " + std::to_string(appId_));
     }
     state_ = State::Connected;
@@ -525,6 +536,16 @@ namespace scfa::online
         if (open != overlayOpen_) {
           overlayOpen_ = open;
           Log(open ? "steam: overlay opened" : "steam: overlay closed");
+        }
+      } else if (
+        message.callback == steamapi::kGameJoinRequested && message.param != nullptr &&
+        message.paramSize >= static_cast<int>(sizeof(steamapi::GameJoinRequested))
+      ) {
+        steamapi::GameJoinRequested asked;
+        std::memcpy(&asked, message.param, sizeof(asked));
+        asked.text[sizeof(asked.text) - 1] = '\0';
+        if (onJoin_) {
+          onJoin_(asked.person, asked.text);
         }
       } else if (message.callback == steamapi::kSteamShutdown) {
         closing = true;

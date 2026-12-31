@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <array>
+#include "scfa/core/containers/FlatGenerationMap.h"
 #include <atomic>
 #include <cmath>
 #include <string>
@@ -65,6 +67,7 @@ namespace scfa::HaStar
     const SPlannedCluster* mClusters = nullptr;
     const OccupationData* mData = nullptr;
     const SPrebuiltCluster* mBuilds = nullptr; // per planned cluster: its nodes and edges when the cache lacked it
+    const struct SPrivateClusters* mPrivate = nullptr; // sim_PathAheadDirtyClusters: the higher levels' clusters
     std::size_t mCount = 0;
     std::size_t mNext = 0;
     bool mCheck = false;           // also read the occupancy again and compare
@@ -252,6 +255,81 @@ namespace scfa::HaStar
     std::vector<Cluster::Edge> mEdges;
   };
 
+  /// What `WorkOnCluster` takes from the budget for each cluster it rebuilds.
+  inline constexpr int kClusterCharge = 10;
+
+  /// Added in our engine implementation (`sim_PathAheadDirtyClusters`): one cluster that needed a rebuild, built by a
+  /// search running ahead for itself alone.
+  struct SPrivateCluster
+  {
+    int mX = 0;
+    int mY = 0;
+    int mLevel = 0;
+    OccupationData mOccupancy{};      // the lowest level: what it was built from
+    SPrebuiltCluster mParts;          // not ready: the cache held it
+    std::vector<std::uint64_t> mData; // its own `Cluster::Data`, for the search that asked for it
+    std::uint32_t mAskedBy = 0;       // the last search that has it in mAsked
+    std::uint32_t mUsedBy = 0;        // the last search that has it in mUsed
+
+    [[nodiscard]] const Cluster::Data* Data() const noexcept
+    {
+      return reinterpret_cast<const Cluster::Data*>(mData.data());
+    }
+    void Set(const Cluster::Node* nodes, const Cluster::Edge* edges, std::size_t nodeCount);
+    [[nodiscard]] bool Holds(const SPrebuiltCluster& parts) const noexcept;
+  };
+
+  /**
+   * Added in our engine implementation (`sim_PathAheadDirtyClusters`): the clusters one job's searches rebuilt for
+   * themselves, map by map, in the order `ClusterMap::WorkOnCluster` would have rebuilt them, each with the charge it
+   * makes. The map is not touched. A later search reads the clusters of an earlier one for nothing, as the map holds
+   * them by then, but it has them in its own lists. `Holds` says whether `WorkOnCluster` would build the same clusters
+   * now, and `Install` lets it, with what was computed ahead.
+   */
+  struct SPrivateClusters
+  {
+    struct SAsked
+    {
+      int mX;
+      int mY;
+      int mLevel;
+    };
+
+    ClusterMap* mMap = nullptr;
+    std::vector<SPrivateCluster> mBuilt; // reused: the first mCount count
+    std::size_t mCount = 0;
+    std::vector<SAsked> mAsked;                   // the clusters each search read, whoever built them
+    std::vector<std::uint32_t> mUsed;             // of mBuilt: what each search needs of the ones before it
+    std::vector<std::uint32_t>* mReads = nullptr; // clean clusters read by a rebuild (level << 24 | index)
+
+    /// The next search starts.
+    void Begin(ClusterMap& map, std::vector<std::uint32_t>& reads);
+    [[nodiscard]] const SPrivateCluster* Find(int level, int x, int y) const noexcept;
+    /// `WorkOnCluster` for a search running ahead: true when the cluster can be read, from the map or from here.
+    [[nodiscard]] bool Work(int x, int y, int level, int& budget);
+    [[nodiscard]] bool Holds(std::size_t from, std::size_t to) const;
+    /// Whether the map has the earlier searches' clusters that a search needs, from `from` to `to` of mUsed.
+    [[nodiscard]] bool UsedAreThere(std::size_t from, std::size_t to) const;
+    /// Rebuilds what the search asked for from `from` to `to` in the map; the budget it takes.
+    int Install(std::size_t from, std::size_t to, std::size_t builtFrom, std::size_t builtTo, bool check) const;
+
+  private:
+    [[nodiscard]] bool Build(int x, int y, int level, int& budget);
+    [[nodiscard]] SPrivateCluster& Add(int x, int y, int level);
+    [[nodiscard]] SPrivateCluster* FindOwn(int level, int x, int y) noexcept;
+    void NoteUse(SPrivateCluster& built);
+    /// Whether the map's clean cluster holds what `built` holds.
+    [[nodiscard]] bool SameInMap(const SPrivateCluster& built) const noexcept;
+    [[nodiscard]] std::uint32_t Key(int level, int x, int y) const noexcept;
+
+    mutable core::FlatGenerationMap<std::uint32_t> mIndex{8u}; // into mBuilt; entries from mCount on are gone
+    std::uint32_t mSearch = 0;                                 // counts the searches
+    std::size_t mSearchFrom = 0;                               // mCount as the current one began
+  };
+
+  /// The job's private clusters while a search runs ahead with them, else null: it stops at a cluster to rebuild.
+  extern thread_local SPrivateClusters* tPrivateClusters;
+
   /**
    * Hashes one cluster handle's inline payload blob (the same span `Cluster::cmp` compares byte-for-byte) through
    * `scfa::HashBytes`. Used as the per-cluster mixing step of `SubclusterData`'s combined hash.
@@ -323,9 +401,17 @@ namespace scfa::HaStar
     /// `prebuilt` (the nodes and edges `ClusterBuild` would compute) when it holds them.
     [[nodiscard]] Cluster FetchCluster(const OccupationData& occupationData, const SPrebuiltCluster* prebuilt);
 
+    /// Added in our engine implementation (`sim_PathAheadDirtyClusters`): the same for a higher level.
+    [[nodiscard]] Cluster FetchCluster(const SubclusterData& subclusterData, const SPrebuiltCluster* prebuilt);
+
     /// Added in our engine implementation (`sim_PathBackgroundAhead`): whether a cluster for `occupationData` is
     /// cached. Reads only, so threads may ask together while nobody fetches.
     [[nodiscard]] bool HasCluster(const OccupationData& occupationData) const;
+
+    /// Added in our engine implementation (`sim_PathAheadDirtyClusters`): the cached cluster's data, or null. Reads
+    /// only, as above; the data lasts until something is fetched or released.
+    [[nodiscard]] const Cluster::Data* Peek(const OccupationData& occupationData) const;
+    [[nodiscard]] const Cluster::Data* Peek(const SubclusterData& subclusterData) const;
   };
 
   /**
@@ -344,6 +430,9 @@ namespace scfa::HaStar
   /// without the allocation, which touches the shared empty payload's count and so stays on the sim thread.
   void ClusterBuildParts(const OccupationData& occupationData, SPrebuiltCluster& out);
 
+  /// Added in our engine implementation (`sim_PathAheadDirtyClusters`): the same for a higher level.
+  void ClusterBuildParts(const SubclusterData& subclusterData, SPrebuiltCluster& out);
+
   /// Added in our engine implementation (`sim_PathBackgroundAhead`): `ClusterBuild(OccupationData)`'s allocation from
   /// the computed nodes and edges.
   [[nodiscard]] Cluster
@@ -355,10 +444,6 @@ namespace scfa::HaStar
   [[nodiscard]] Cluster ClusterBuild(const SubclusterData& subclusterData);
 
   /**
-   * Computes one cluster-aligned world rectangle for `(x,z)` and clamps it
-   * against per-axis cluster bounds.
-   */
-  /**
    * Cell extent of one cluster at each hierarchy level.
    */
   inline constexpr std::uint8_t sClusterSize[4] = {1u, 8u, 32u, 128u};
@@ -369,6 +454,10 @@ namespace scfa::HaStar
    */
   inline constexpr std::uint8_t sClusterSizeLog2[4] = {0u, 3u, 5u, 7u};
 
+  /**
+   * Computes one cluster-aligned world rectangle for `(x,z)` and clamps it
+   * against per-axis cluster bounds.
+   */
   [[nodiscard]] inline scfa::Rect2i
   ClusterRect(int worldX, int worldZ, std::uint8_t level, int maxClusterX, int maxClusterZ);
 

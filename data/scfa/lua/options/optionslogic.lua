@@ -101,7 +101,7 @@ local scfaVideoGroups = {
         'ambient_occlusion', 'ray_traced_ao_optin', 'ray_bounce_optin', 'atmosphere' } },
     { name = 'glow', keys = { 'hdr_bloom', 'bloom_render', 'bloom_intensity', 'bloom_wide_level', 'grade_on' } },
     { name = 'effects', keys = { 'dynamic_lights_optin', 'dynlights_quality', 'particle_quality', 'soft_particles',
-        'splat_stack', 'wreck_glow', 'hit_marks', 'shield_ripples', 'hidden_units' } },
+        'movement_dust', 'splat_stack', 'wreck_glow', 'hit_marks', 'shield_ripples', 'hidden_units' } },
     { name = 'shadows', keys = { 'shadow_quality', 'shadow_resolution', 'shadow_render_distance', 'shadow_filtering',
         'shadow_cascades', 'hill_shadows', 'cloud_shadows' } },
     { name = 'water', keys = { 'water_quality', 'water_reflections', 'ray_water_optin', 'water_detail',
@@ -785,6 +785,12 @@ function ScfaTranslateRows(data)
                             own = nil
                         end
                         item.title = own or item.scfaOwnTitle
+                    end
+                    if item.type == 'button' and item.custom then
+                        item.scfaOwnText = item.scfaOwnText or item.custom.text
+                        local okLang, Lang = pcall(import, '/scfa/modules/lua/ui/launcher/lang.lua')
+                        item.custom.text = okLang and type(Lang) == 'table' and Lang.T and Lang.T(item.scfaOwnText)
+                            or item.scfaOwnText
                     end
                     if item.key == 'selectedlanguage' then
                         item.scfaOwnTitle = item.scfaOwnTitle or item.title

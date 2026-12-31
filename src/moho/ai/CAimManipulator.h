@@ -229,6 +229,10 @@ namespace moho
      */
     [[nodiscard]] bool IsPoseJobQuiet(const Unit& owner, bool& outTargetSet) const;
 
+    /// Added in our engine implementation (sim_PoseQueueKept): IsPoseJobQuiet says yes, without a target, at every step
+    /// until the actor is woken: no target, nothing to count down, heading where it stays.
+    [[nodiscard]] bool IsPoseJobAtRest(const Unit& owner) const;
+
     /// Added in our engine implementation (sim_PoseSteadySkip): `mPoseWriteKind`
     /// codes of this type.
     static constexpr std::uint8_t kPoseWriteNone = 0u;

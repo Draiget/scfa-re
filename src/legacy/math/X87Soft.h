@@ -2,20 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <bit>
 #include <cstdint>
 #if defined(__SSE__)
 #include <xmmintrin.h>
 #endif
 
-/**
- * GUARDED(sim-parity): a processor without x87 gives the bits of Intel's, wrong last bits included.
- * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/rounding.md#x87-in-software
- * - **Differs:** ARM64 has no such unit, and AMD's rounds some results in another way than Intel's.
- * - **Right:** what an Intel processor stores.
- * - **Use:** the functions of legacy/math/X87Math.h, which choose.
- * - **Never:** a correctly rounded function in their place.
- * - **Test:** X87Soft.InstructionsGiveIntelsRegisters, X87HardCases.SoftwareGivesIntelsBits
- */
 /**
  * Added in our engine implementation (#262): the x87 instruction sequences of
  * legacy/math/X87Routines.h in software, bit for bit what the x87 unit stores, for targets without
@@ -37,9 +29,50 @@
  *     reduced exactly by Intel's 66-bit pi; |x| >= 2^63 is out of range and left unchanged.
  *   - NaNs: an invalid operation gives the real indefinite (negative quiet NaN, 0xFFC00000 as a
  *     float); a NaN operand propagates quieted; of two NaNs the one with the larger significand.
+ *
+ * GUARDED(sim-parity): a processor without x87 gives the bits of Intel's, wrong last bits included.
+ * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/rounding.md#x87-in-software
+ * - **Differs:** ARM64 has no such unit, and AMD's rounds some results in another way than Intel's.
+ * - **Right:** what an Intel processor stores.
+ * - **Use:** the functions of legacy/math/X87Math.h, which choose.
+ * - **Never:** a correctly rounded function in their place.
+ * - **Test:** X87Soft.InstructionsGiveIntelsRegisters, X87HardCases.SoftwareGivesIntelsBits
  */
 namespace fa::x87
 {
+  /**
+   * Operands whose result the instructions give by rule, without a calculation, and which a game sends more often
+   * than any other: docs/development/X87_MATH.md, "What a game sends most". Every way to a routine asks them first.
+   */
+  namespace known
+  {
+    [[nodiscard]] inline bool IsFinite(
+      const float x
+    ) noexcept
+    {
+      return __builtin_fabsf(x) < __builtin_inff();
+    }
+
+    /// Whether fpatan gives y itself as the angle: a zero y, with a finite x that is not negative, a zero too.
+    [[nodiscard]] inline bool AngleIsItsZero(
+      const float y,
+      const float x
+    ) noexcept
+    {
+      return y == 0.0f && std::bit_cast<std::uint32_t>(x) < 0x7F800000u;
+    }
+
+    /// Whether the quotient is 1, whose logarithm fyl2x gives as +0: the product is a zero with the scale's sign.
+    [[nodiscard]] inline bool LogarithmIsZero(
+      const float numerator,
+      const float denominator,
+      const float scale
+    ) noexcept
+    {
+      return numerator == denominator && numerator != 0.0f && IsFinite(numerator) && IsFinite(scale);
+    }
+  } // namespace known
+
   // GUARDED(speed): every routine declared up to the matching pop is `hot`, every exact fallback `cold`.
   //   Why: the routines then lie together in .text.hot, away from the exact model they rarely need, and the
   //     compiler never weighs a routine's size against its speed. No difference measured on an Apple M4.
@@ -203,8 +236,8 @@ namespace fa::x87
      * A routine stores 24 or 53 bits of a result, which hides a wrong 64th bit; these return all of it.
      * @pre Operands are zeros or normal numbers inside the instruction's domain: |x| < 2^63 for the
      * trigonometric ones, |x| <= 1 for f2xm1.
+     * @{
      */
-    /// @{
     [[nodiscard]] Extended Fsin(Extended x) noexcept;
     [[nodiscard]] Extended Fcos(Extended x) noexcept;
     [[nodiscard]] Extended Fptan(Extended x) noexcept;

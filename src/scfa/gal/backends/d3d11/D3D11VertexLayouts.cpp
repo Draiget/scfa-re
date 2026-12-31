@@ -159,10 +159,6 @@ namespace scfa::gal::d3d11
       {"TEXCOORD", 7U, DXGI_FORMAT_R32_FLOAT, 2U, 64U, D3D11_INPUT_PER_INSTANCE_DATA, 1U},
     };
 
-    // Formats 17 and 18 follow the D3D9 backend's declarations, so from 17 on
-    // its entries sit one code lower than the engine's. kD3D10Format17..21
-    // below are D3D10's 17..21, used here as 18 (adjusted to D3D9's TEXCOORD0
-    // FLOAT1) and 19..22.
     /**
      * Added in our engine implementation: `PackedHardwareVertex` in stream 0, format 14's instance
      * record in stream 1.
@@ -211,6 +207,8 @@ namespace scfa::gal::d3d11
       {"TEXCOORD", 7U, DXGI_FORMAT_R32_FLOAT, 1U, 72U, D3D11_INPUT_PER_INSTANCE_DATA, 1U},
     };
 
+    // Formats 17 and 18 follow the D3D9 backend's declarations, so from 17 on its entries sit one code lower than the
+    // engine's: D3D10's 17..21 are used here as 18 (adjusted to D3D9's TEXCOORD0 FLOAT1) and 19..22.
     constexpr D3D11_INPUT_ELEMENT_DESC kEngineFormat17[4] = {
       {"POSITION", 0U, DXGI_FORMAT_R32G32B32_FLOAT, 0U, 0U, D3D11_INPUT_PER_VERTEX_DATA, 0U},
       {"TEXCOORD", 0U, DXGI_FORMAT_R32G32_FLOAT, 0U, 12U, D3D11_INPUT_PER_VERTEX_DATA, 0U},

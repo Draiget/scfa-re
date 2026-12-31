@@ -51,6 +51,8 @@ namespace moho::render
   } // namespace names
 
   /**
+   * What is wrong with `title` for a row that changes `quantity`; empty when nothing is.
+   *
    * GUARDED(behaviour): the title of an option says which quantity it changes, always with the same word.
    * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/graphics/RESOLUTION_AND_SIZE.md#two-words
    * - **Right:** "resolution" for how many pixels are drawn, "size" for how large something is, "frame rate".
@@ -58,7 +60,6 @@ namespace moho::render
    * - **Use:** Feature::quantity, or `quantity` of a row in options.lua
    * - **Test:** OptionNames.EveryFeatureSaysWhatItChanges, LuaLauncherFiles.EveryRowBuiltInLuaSaysWhatItChanges
    */
-  /** What is wrong with `title` for a row that changes `quantity`; empty when nothing is. */
   [[nodiscard]] constexpr std::string_view TitleFault(
     const std::string_view title,
     const Quantity quantity

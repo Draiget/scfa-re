@@ -20,7 +20,7 @@ namespace
       const std::string path = std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua";
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
-      const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+      source_ = {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
       Run(
         R"(
         function LOG() end
@@ -51,6 +51,8 @@ namespace
             return { Quiet = function() quiet = true end }
           elseif path == '/lua/user/prefs.lua' then
             return { GetFromCurrentProfile = function() return false end }
+          elseif path == '/scfa/modules/lua/ui/room/roomscreen.lua' then
+            return { KindOf = function() return 'shared' end, Stored = function() return nil end }
           elseif path == '/lua/maui/text.lua' then
             return { WrapText = WrapText }
           end
@@ -67,8 +69,10 @@ namespace
           return table.concat(seats, ',')
         end)"
       );
-      Run(source);
+      Run(source_);
     }
+
+    std::string source_; ///< the screen's file, for a test that needs its locals
   };
 
   TEST_F(
@@ -96,6 +100,79 @@ namespace
     EXPECT_EQ(Num("return table.getn(requests)"), 2.0);
     Run("view.autoSeat = true api.Restore = {Active = function() return true end} refresh()");
     EXPECT_EQ(Num("return table.getn(requests)"), 2.0);
+  }
+
+  TEST_F(
+    LuaLobbyRoom,
+    ASteamFriendIsInvitedFromTheListAndTheChatSaysWhatTheInviteDoes
+  )
+  {
+    Run(R"(
+      T = function(text, name) return name and string.format(text, name) or text end
+      function import(path)
+        if path == '/scfa/modules/lua/ui/launcher/lang.lua' then
+          return { T = T, EngineSays = function(why) return why end }
+        elseif path == '/scfa/modules/lua/ui/launcher/theme.lua' then
+          return { Colors = {}, Scale = function(n) return n end,
+                   SetVisible = function(control, visible) control.visible = visible end }
+        elseif path == '/scfa/modules/lua/ui/launcher/steaminvites.lua' then
+          return steamInvites
+        elseif path == '/scfa/modules/lua/ui/launcher/widgets.lua' then
+          return { Dropdown = function(_, items, pick) shown, choose = items, pick return {} end }
+        end
+        return {}
+      end
+      secret = true
+      function FafOnline_Status() return { match = 'running', matchGame = '7', serverGame = server } end
+      function FafOnline_Games() return { { uid = '7', password = true, visibility = 'friends' } } end
+    )");
+    LoadModule("steamInvites", SCFA_LAUNCHER_LUA_DIR "/steaminvites.lua");
+    Run(source_ + R"(
+      lines = {}
+      view = setmetatable({ api = { IsSinglePlayer = function() return alone end },
+        SayBeside = function(_, _, text) beside = text end,
+        AddChat = function(_, _, text) table.insert(lines, text) end,
+        steamIcon = {}, steamNote = {}, steamHit = {}, headingEnd = {}, teamsNote = { Left = { Set = function() end } },
+      }, LobbyView)
+      view:RefreshSteamInvite() -- an engine without Steam's invites
+    )");
+    EXPECT_EQ(Str("return tostring(view.steamNote.visible)"), "false");
+    Run(R"(
+      possible = true
+      function FafOnline_CanSteamInvite() return possible end
+      function FafOnline_SteamFriends() return friends end
+      function FafOnline_SteamInvite(id) invited = id return not refuse, refuse, secret, asks end
+      view:RefreshSteamInvite()
+    )");
+    EXPECT_EQ(Str("return tostring(view.steamNote.visible)"), "true");
+    Run("possible = false view:RefreshSteamInvite()"); // the game started
+    EXPECT_EQ(Str("return tostring(view.steamHit.visible)"), "false");
+    Run("possible, alone = true, true view:RefreshSteamInvite()"); // a skirmish
+    EXPECT_EQ(Str("return tostring(view.steamHit.visible)"), "false");
+    Run("alone, friends = false, {} view:OpenSteamInvite({})");
+    EXPECT_EQ(Str("return beside"), "None of your Steam friends are online.");
+    Run(R"(
+      friends = { { id = '76561190000000009', name = 'Mia', playing = true },
+                  { id = '76561190000000007', name = 'Adam', playing = false } }
+      view:OpenSteamInvite({})
+      choose(shown[1])
+    )");
+    EXPECT_EQ(Str("return invited"), "76561190000000009");
+    EXPECT_EQ(Str("return shown[1][1] .. '|' .. shown[2][1]"), "Mia  -  in the game|Adam");
+    // The password goes along; the friend's game may be the original one; FAF's own rule for a friends' game stays.
+    EXPECT_EQ(Num("return table.getn(lines)"), 3.0);
+    EXPECT_NE(Str("return lines[1]").find("password"), std::string::npos);
+    EXPECT_NE(Str("return lines[2]").find("scfa-re running"), std::string::npos);
+    EXPECT_NE(Str("return lines[3]").find("FAF friends"), std::string::npos);
+    // On a server the FAF game this player was in before says nothing about this one.
+    Run("lines, server, secret = {}, true, false choose(shown[2])");
+    EXPECT_EQ(Num("return table.getn(lines)"), 2.0);
+    EXPECT_EQ(Str("return lines[1]"), "Invited Adam over Steam.");
+    // A password this game doesn't know any more: the friend is asked for it, and the player hears so.
+    Run("lines, asks = {}, true choose(shown[2])");
+    EXPECT_EQ(Str("return lines[1]"), "Invited Adam over Steam. The game will ask them for the password.");
+    Run("lines, refuse = {}, \"Steam didn't send the invite.\" choose(shown[1])");
+    EXPECT_EQ(Str("return table.concat(lines)"), "Steam didn't send the invite.");
   }
 
   TEST_F(
@@ -438,25 +515,27 @@ namespace
       end
       function LobbyView:Build()
         self.root, self.backButton = Control(), Control()
+        self.failedGround, self.failedNote = Control(), Control()
         self.depth = self.depth or 40
         self.chatField = { edit = {
           text = '', GetText = function(edit) return edit.text end, SetText = function(edit, text) edit.text = text end,
           AcquireFocus = function(edit) focused = edit end, GetCurrentFocusControl = function() return focused end } }
       end
-      function LobbyView:SetClassic() end
+      function LobbyView:ShowScreen() end
 
-      local first = Create({})
+      local api = { IsSinglePlayer = function() return false end }
+      local first = Create(api)
       assert(not quiet and not first.side and focused == nil)
       first.side, first.unread, first.linkStates = 'map', 2, { ['7'] = 'relay' }
       first.chat[1] = 'hello'
-      local second = Create({}, first)
+      local second = Create(api, first)
       assert(first.root.gone and quiet and second.depth == 40 and second.unread == 2 and second.side == 'map')
       assert(second.linkStates['7'] == 'relay' and second.chat[1] == 'hello' and focused == nil)
 
       -- a message half typed: its text and the keyboard stay, with the chat in front
       second.chatField.edit.text = 'half a mess'
       focused = second.chatField.edit
-      local third = Create({}, second)
+      local third = Create(api, second)
       assert(third.chatField.edit.text == 'half a mess' and focused == third.chatField.edit and third.side == 'chat')
     )");
   }

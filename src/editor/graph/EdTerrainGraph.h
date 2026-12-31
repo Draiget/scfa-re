@@ -207,11 +207,6 @@ namespace scfa::editor
      * folded in, in node order (replace, add with a gain, or blend; a strength and an optional mask).
      */
     bool FinalHeight(const NodeGraph& graph, const TerrainGround& ground, field::Grid& out, bool* plain = nullptr);
-    /**
-     * What the graph's Output: ground kinds node paints, as the recipes resolve it: the visible weight of every layer
-     * (layer -> field on this run's grid, `heights` its shape), overlaps settled by the kinds' priority, the base layer
-     * what is left, the layers of a kind with no link cleared. False (and `error` empty) when the graph has none.
-     */
     /** Everything a Build writes besides the heights (`heights`: the run's grid, for the kinds' resolution). The error
      * when the ground kinds can't be resolved. */
     [[nodiscard]] std::expected<void, std::string> BuildWrites(
@@ -220,6 +215,11 @@ namespace scfa::editor
       const field::Grid& heights,
       TerrainBuildWrites& writes
     ) const;
+    /**
+     * What the graph's Output: ground kinds node paints, as the recipes resolve it: the visible weight of every layer
+     * (layer -> field on this run's grid, `heights` its shape), overlaps settled by the kinds' priority, the base layer
+     * what is left, the layers of a kind with no link cleared. False (and `error` empty) when the graph has none.
+     */
     bool KindsPaint(
       const NodeGraph& graph,
       const TerrainGround& ground,

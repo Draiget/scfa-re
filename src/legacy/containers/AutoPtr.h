@@ -29,20 +29,13 @@ namespace fa
     using element_type = T;
 
     // constructors
-    /**
-     * A linker-retained copy; the static itself is zero-initialised.
-     * A linker-retained copy; `USER_LoadPreferences` inlines it.
-     */
     explicit auto_ptr(
       T* p = 0
     )
       : px_(p)
     {}
 
-    /**
-     * translation unit (StartupHelpers.cpp). The body is the same for every
-     * `T`, so which instantiation it is cannot be read off it.
-     */
+    /** Takes the pointer from `r`, which is null afterwards. */
     auto_ptr(
       auto_ptr& r
     )
@@ -70,10 +63,6 @@ namespace fa
     {}
 
     // destructor
-    /**
-     * the preferences static's `atexit` destructor: `if (p) delete p;` through
-     * vtable slot 0 with flag 1.
-     */
     ~auto_ptr()
     {
       delete px_;
@@ -154,10 +143,7 @@ namespace fa
       return p;
     }
 
-    /**
-     * for the movie manager static: `if (p != px && px) delete px;` then the store. `SetupBasicMovieManager` and
-     * `DestroyMovieManagerSingleton` carry it inline.
-     */
+    /** Deletes the object held, unless it is `p` itself, and holds `p`. */
     void reset(
       T* p = 0
     )

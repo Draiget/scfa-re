@@ -132,7 +132,7 @@ namespace scfa::remote::client
      * One view's effects lane, after its frames are applied. `whole`: the view came whole (its frame against nothing),
      * so the server takes this client to hold no effect: every one is dropped first.
      */
-    bool Apply(std::span<const std::uint8_t> lane, bool whole);
+    bool Apply(std::span<const std::uint8_t> lane, bool whole, std::span<const std::uint8_t> movement = {});
 
     /** The client derived the end of effect `id` (its lifetime, its entity's death): forgotten, nothing destroyed. */
     void Ended(std::uint32_t id);

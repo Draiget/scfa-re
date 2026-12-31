@@ -286,8 +286,10 @@ set_tests_properties(hidden_units PROPERTIES LABELS "Render")
 # real HLSL that brings them to its pixels, on a software Direct3D 11 device (WARP) over boxes and hills placed by hand
 # (src/moho/render/RayPoints.h, RayPointsShader.h). RayRoofsTests.cpp: the rays left out because nothing is in their way
 # (ren_RayRoofs, src/moho/render/RayRoofs.h) followed through every triangle of a scene.
+# RaySceneRefitTests.cpp: when the ray-traced scene is fitted to moved pieces (ren_RayRefit, src/scfa/gal/RaySceneRefit.h).
 add_executable(scfa_ray_points_tests EXCLUDE_FROM_ALL render/RayPointsGridTests.cpp render/RayPointsTests.cpp
-               render/RayRoofsTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/render/RayRoofs.cpp)
+               render/RayRoofsTests.cpp render/RaySceneRefitTests.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/RayRoofs.cpp)
 target_include_directories(scfa_ray_points_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_ray_points_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_ray_points_tests PRIVATE gtest_main d3d11 d3dcompiler)
@@ -300,8 +302,11 @@ set_tests_properties(ray_points PROPERTIES LABELS "Render")
 # (src/moho/render/LightLayerPlan.h, LightLayerShader.h), and the points read once for four pixels against every pixel
 # reading them (ren_LightLayerQuads, QuadShare.h), and one draw with the clouds' shadows in it against two (ren_LightFuse).
 # LightFieldHistoryTests.cpp: how the light field averages what its random shadow rays find (LightFieldHistory.h).
+# LightFieldPlanTests.cpp, LightFieldLeanTests.cpp: which of its tiles a frame works out (ren_LightFieldLean), and that
+# they hold what the whole field would.
 add_executable(scfa_light_layer_tests EXCLUDE_FROM_ALL render/LightLayerPlanTests.cpp render/LightLayerTests.cpp
-               render/LightFieldHistoryTests.cpp)
+               render/LightFieldHistoryTests.cpp render/LightFieldPlanTests.cpp render/LightFieldLeanTests.cpp
+               ${CMAKE_SOURCE_DIR}/src/moho/render/lights/LightFieldPlan.cpp)
 target_include_directories(scfa_light_layer_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_light_layer_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_light_layer_tests PRIVATE gtest_main d3d11 d3dcompiler)
@@ -328,10 +333,11 @@ set_tests_properties(draw_thread PROPERTIES LABELS "Render")
 # anti-aliasing and the sharpening on a software Direct3D 11 device (WARP), each drawn the old way and the new one
 # (ren_SkySimRows, ren_AtmospherePack, ren_AtmosphereQuads, ren_HdrUiCut, ren_HdrUiRect, ren_TaaTiles, ren_OutputDirect,
 # ren_WeatherSurfaceTiles, ren_WeatherSnowQuads, ren_GrassCullView, ren_GrassCarpetFar, ren_GrassDecalCopies, ren_LightFuse,
-# ren_FxaaQuads), and what ren_AoProbe reads. LeanBloomTests.cpp: frame.fx's bloom against the
+# ren_FxaaQuads, ren_AoEveryOther, ren_AoOpenTiles, ren_WeatherSnowRate), what ren_TaaMotion makes of a unit that drives, and what ren_AoProbe reads. LeanBloomTests.cpp: frame.fx's bloom against the
 # engine's (ren_BloomLean); SCFA_STOCK_FX_DIR (a folder with FAF's effect files) runs the game's own frame.fx as well.
+# HeadDrawsTests.cpp: where the head was drawn into since its clear (ren_HdrBeginRect).
 add_executable(scfa_frame_chain_tests EXCLUDE_FROM_ALL render/SkyRowsTests.cpp render/ScreenCoverTests.cpp
-  render/FrameChainShaderTests.cpp render/LeanBloomTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/render/EffectCoverPatch.cpp)
+  render/HeadDrawsTests.cpp render/FrameChainShaderTests.cpp render/LeanBloomTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/render/EffectCoverPatch.cpp)
 target_include_directories(scfa_frame_chain_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_frame_chain_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_frame_chain_tests PRIVATE gtest_main d3d11 d3dcompiler dxguid)
@@ -339,8 +345,13 @@ set_target_properties(scfa_frame_chain_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME frame_chain COMMAND scfa_frame_chain_tests)
 set_tests_properties(frame_chain PROPERTIES LABELS "Render")
 
-# Added in our engine implementation: the circles of vision the fog of war leaves out (ren_FogCover). Header only.
-add_executable(scfa_vision_cover_tests EXCLUDE_FROM_ALL render/VisionCoverTests.cpp render/GroundSunMathTests.cpp)
+# Added in our engine implementation: the circles of vision the fog of war leaves out (ren_FogCover), and which points of
+# the ambient occlusion a frame may take from the one before (ren_AoEveryOther) and how many marks and tiles its blur has
+# (ren_AoOpenTiles). UnitMotionTests.cpp: the list of moving units that the temporal anti-aliasing reads (ren_TaaMotion,
+# src/moho/render/UnitMotionGrid.h). SnowBlocksTests.cpp: whose colour a block of lying snow takes
+# (ren_WeatherSnowRate). Header only.
+add_executable(scfa_vision_cover_tests EXCLUDE_FROM_ALL render/VisionCoverTests.cpp render/GroundSunMathTests.cpp
+  render/AoEveryOtherTests.cpp render/AoOpenTilesTests.cpp render/UnitMotionTests.cpp render/SnowBlocksTests.cpp)
 target_include_directories(scfa_vision_cover_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_vision_cover_tests PRIVATE cxx_std_20)
 target_link_libraries(scfa_vision_cover_tests PRIVATE gtest_main)
@@ -517,7 +528,8 @@ set_tests_properties(texture_quality PROPERTIES LABELS "Existing")
 # it: a change that moves one result of the simulation's parity-sensitive
 # arithmetic fails the build. `scfa_sim_math_tests --generate <file>` rewrites
 # the golden file (only on Windows x64, see the source).
-add_executable(scfa_sim_math_tests sim_math/SimMathTests.cpp sim_math/SimKernelTests.cpp sim_math/CrtMathPathTests.cpp)
+add_executable(scfa_sim_math_tests sim_math/SimMathTests.cpp sim_math/SimKernelTests.cpp sim_math/KnownAnswerTests.cpp
+  sim_math/StoredStepsTests.cpp sim_math/CrtMathPathTests.cpp)
 target_link_libraries(scfa_sim_math_tests PRIVATE scfa_engine gtest)
 set_target_properties(scfa_sim_math_tests PROPERTIES FOLDER "Tests/Existing")
 set(_scfa_sim_math_golden "${CMAKE_CURRENT_SOURCE_DIR}/sim_math/golden.txt")
@@ -550,7 +562,8 @@ endif()
 # (.github/workflows/windows-commands.yml). A processor passes the tests in any case; the look at the finished program
 # (cmake/ScfaX87Registers.cmake) is what finds a block that lets a value live on, on every computer.
 if(SCFA_ARCH_X86)
-  add_executable(scfa_x87_block_tests sim_math/X87BlockTests.cpp "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math.cpp"
+  add_executable(scfa_x87_block_tests sim_math/X87BlockTests.cpp sim_math/KnownAnswerTests.cpp
+    sim_math/StoredStepsTests.cpp "${PROJECT_SOURCE_DIR}/src/legacy/math/X87Math.cpp"
     "${PROJECT_SOURCE_DIR}/src/legacy/math/Libm.cpp")
   target_include_directories(scfa_x87_block_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
   target_link_libraries(scfa_x87_block_tests PRIVATE gtest_main)
@@ -567,6 +580,28 @@ else()
   set_target_properties(scfa_x87_integer_tests PROPERTIES FOLDER "Tests/Existing")
   add_test(NAME x87_integer COMMAND scfa_x87_integer_tests)
   set_tests_properties(x87_integer PROPERTIES LABELS "Existing")
+
+  # sim_FmaMath: the fast paths that X87Math.cpp takes on a processor with a fused multiply-add, with Intel's bits of
+  # the hard cases and with the model on a sample of every set (cmake/ScfaX87.cmake has the same test for the other
+  # systems). The hard cases go into the program, as there.
+  file(READ "${PROJECT_SOURCE_DIR}/tests/x87_reference/hard-cases.txt" _scfa_x87_hard_cases)
+  set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/tests/x87_reference/hard-cases.txt")
+  file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/x87-generated/x87-hard-cases.inc"
+    CONTENT "R\"x87(${_scfa_x87_hard_cases})x87\"\n" @ONLY)
+  add_executable(scfa_x87_fma_tests EXCLUDE_FROM_ALL x87_soft/X87FmaTests.cpp x87_soft/X87SoftTesting.cpp
+    "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87Cases.cpp")
+  target_include_directories(scfa_x87_fma_tests PRIVATE "${PROJECT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/tools/x87-oracle"
+    "${CMAKE_BINARY_DIR}/x87-generated")
+  target_link_libraries(scfa_x87_fma_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_x87_fma_tests PROPERTIES FOLDER "Tests/Existing")
+  add_test(NAME x87_fma COMMAND scfa_x87_fma_tests)
+  set_tests_properties(x87_fma PROPERTIES LABELS "Existing")
+  # A tool, run by hand: every case of every set against Intel's digests, or against this processor's x87 unit.
+  add_executable(scfa_x87_fma_check EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87FmaCheck.cpp"
+    x87_soft/X87SoftTesting.cpp "${PROJECT_SOURCE_DIR}/tools/x87-oracle/X87Cases.cpp")
+  target_include_directories(scfa_x87_fma_check PRIVATE "${PROJECT_SOURCE_DIR}" "${PROJECT_SOURCE_DIR}/tools/x87-oracle")
+  target_link_libraries(scfa_x87_fma_check PRIVATE scfa_engine)
+  set_target_properties(scfa_x87_fma_check PROPERTIES FOLDER "Tests/Existing")
 endif()
 
 # Golden tests of the engine's geometry types (tests/math_types): every vector,
@@ -780,6 +815,14 @@ set_target_properties(scfa_builder_arm_job_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME builder_arm_job COMMAND scfa_builder_arm_job_tests)
 set_tests_properties(builder_arm_job PROPERTIES LABELS "Sim")
 
+# Added in our engine implementation: what an actor keeps of a walk over its manipulators goes with everything that wakes
+# it (sim_PoseQueueKept).
+add_executable(scfa_pose_queue_kept_tests EXCLUDE_FROM_ALL sim/PoseQueueKeptTests.cpp)
+target_link_libraries(scfa_pose_queue_kept_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_pose_queue_kept_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME pose_queue_kept COMMAND scfa_pose_queue_kept_tests)
+set_tests_properties(pose_queue_kept PROPERTIES LABELS "Sim")
+
 # Added in our engine implementation: client-side transport cargo drop
 # pre-orders.
 add_executable(scfa_transport_preorder_tests EXCLUDE_FROM_ALL sim/TransportPreOrdersTests.cpp)
@@ -937,8 +980,9 @@ add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
 set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
 
 # Added in our engine implementation: a path search without the cluster edges that can't change it
-# (sim_PathSkipReached).
-add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL sim/PathReachedNodesTests.cpp)
+# (sim_PathSkipReached), and a queue's pass run ahead of its turn (sim_PathAheadAcrossTicks).
+add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL sim/PathPassAheadTests.cpp
+  sim/PathQueuePassTests.cpp sim/PathReachedNodesTests.cpp)
 target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
@@ -976,6 +1020,20 @@ target_link_libraries(scfa_predict_steering_tests PRIVATE scfa_engine gtest_main
 set_target_properties(scfa_predict_steering_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME predict_steering COMMAND scfa_predict_steering_tests)
 set_tests_properties(predict_steering PROPERTIES TIMEOUT 60 LABELS "Sim")
+
+# A ground unit's tick computed from its inputs against the ordinary tick.
+add_executable(scfa_unit_tick_split_tests EXCLUDE_FROM_ALL sim/UnitTickSplitTests.cpp)
+target_link_libraries(scfa_unit_tick_split_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_unit_tick_split_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME unit_tick_split COMMAND scfa_unit_tick_split_tests)
+set_tests_properties(unit_tick_split PROPERTIES TIMEOUT 30 LABELS "Sim")
+
+# Ground ticks computed on the workers before the units' turns (sim_UnitTicksAhead), and what drops them.
+add_executable(scfa_unit_ticks_ahead_tests EXCLUDE_FROM_ALL sim/UnitTicksAheadTests.cpp)
+target_link_libraries(scfa_unit_ticks_ahead_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_unit_ticks_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME unit_ticks_ahead COMMAND scfa_unit_ticks_ahead_tests)
+set_tests_properties(unit_ticks_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
 
 # A scenario whose map didn't load is loaded again on the next request; what a session's end leaves behind: nothing.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp
@@ -1241,10 +1299,12 @@ add_test(NAME terrain_decal_patch COMMAND scfa_terrain_decal_tests)
 
 # Patch of terrain.fx that reads only the ground's layers that show (src/moho/terrain/TerrainStrataPatch,
 # ren_TerrainStrataSkip): pure text in, text out. With SCFA_STOCK_FX_DIR set it patches FAF's stock terrain.fx and checks
-# that the patches after it in the chain still apply.
+# that the patches after it in the chain still apply. TerrainNormalsBlocksTests.cpp: the patch that works out the
+# ground's normals in blocks under snow (src/moho/terrain/TerrainNormalsBlocks.h, ren_WeatherSnowRateNormals).
 #
 #   cmake --build --preset clang-x64-release --target scfa_terrain_strata_tests
 add_executable(scfa_terrain_strata_tests EXCLUDE_FROM_ALL terrain/TerrainStrataPatchTests.cpp
+               terrain/TerrainNormalsBlocksTests.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/TerrainStrataPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/terrain/TerrainDecalPatch.cpp
                ${CMAKE_SOURCE_DIR}/src/moho/render/lighting/ModernLightingPatch.cpp
@@ -1630,7 +1690,8 @@ if(SCFA_PLATFORM_WINDOWS)
     online/HostReachTests.cpp online/MasterRoomsTests.cpp online/MapGeneratorTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/MapGenerator.cpp
     online/FetchedFilesTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp
     online/KeptReplaysTests.cpp ${CMAKE_SOURCE_DIR}/src/moho/app/KeptReplays.cpp
-    online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp online/SteamLinkTests.cpp
+    online/GameFilesUpdateTests.cpp online/ResumableDownloadTests.cpp online/SteamInvitesTests.cpp
+    online/SteamLinkTests.cpp
     online/SteamNetworkTests.cpp
     online/LanFilesTests.cpp online/PhoneShareTests.cpp online/QrCodeTests.cpp
     online/RunningMatchTests.cpp
@@ -1685,7 +1746,7 @@ set_tests_properties(ui_art PROPERTIES LABELS "UI")
 # the draw passes' kept blocks (moho/ui/UiKeptBlocks.h); and when a set of a layout value changes nothing
 # (moho/ui/UiLazyVar.h).
 add_executable(
-  scfa_ui_shape_tests EXCLUDE_FROM_ALL ui/UiShapeTests.cpp ui/UiShapeLuaTests.cpp ui/UiTransitionTests.cpp
+  scfa_ui_shape_tests EXCLUDE_FROM_ALL ui/UiShapeTests.cpp ui/UiShapeLuaTests.cpp ui/UiTransitionTests.cpp ui/UiPlacementTests.cpp
   ui/UiRgbaAtlasTests.cpp ui/UiVecPackTests.cpp ui/UiVecSvgTests.cpp ui/UiDrawingsTests.cpp ui/UiRasterCacheTests.cpp ui/UiBusyTests.cpp
   ui/UiTexturePrefetchTests.cpp ui/UnitBarsTests.cpp ui/RangeFieldTests.cpp
   ui/UiKeptBlocksTests.cpp
@@ -1744,6 +1805,7 @@ set_tests_properties(user_command_queue PROPERTIES LABELS "Sim")
 # (src/moho/particles/ParticleEffectPatch): pure text, no engine objects. SCFA_STOCK_FX_DIR (a folder with FAF's
 # particle.fx) switches on the check of the real file.
 add_executable(scfa_particle_tests EXCLUDE_FROM_ALL particles/ParticleEffectPatchTests.cpp
+  particles/MovementDustTests.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/particles/ParticleEffectPatch.cpp)
 target_include_directories(scfa_particle_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_features(scfa_particle_tests PRIVATE cxx_std_20)
@@ -1754,10 +1816,12 @@ set_tests_properties(particle_effect_patch PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: particle buckets that share a draw (ren_ParticleMerge,
 # src/moho/particles/ParticleMerge.h): which ones join and in what order, the shaders made for them, and one picture
-# drawn bucket by bucket and merged on a software Direct3D 11 device (WARP). SCFA_STOCK_FX_DIR (a folder with FAF's
+# drawn bucket by bucket and merged on a software Direct3D 11 device (WARP). The same for the particles whose ramp is read
+# in the vertex shader (ren_ParticleRampOnce, src/moho/particles/ParticleRamp.h). SCFA_STOCK_FX_DIR (a folder with FAF's
 # particle.fx) runs them on the real file too.
 add_executable(scfa_particle_merge_tests EXCLUDE_FROM_ALL particles/ParticleMergeTests.cpp
-               particles/ParticleMergeShaderTests.cpp)
+               particles/ParticleMergeShaderTests.cpp particles/ParticleRampTests.cpp
+               particles/ParticleRampShaderTests.cpp)
 target_link_libraries(scfa_particle_merge_tests PRIVATE scfa_engine gtest_main) # Direct3D 11 comes with the engine
 set_target_properties(scfa_particle_merge_tests PROPERTIES FOLDER "Tests/Render")
 add_custom_command(TARGET scfa_particle_merge_tests POST_BUILD
@@ -1782,6 +1846,7 @@ set_tests_properties(particle_trim PROPERTIES LABELS "Render")
 # Added in our engine implementation: new particles on their way into the pooled buffers and to the card, by the
 # engine's own functions on a graphics device in main memory (tests/gal/RecordingDevice.h).
 add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL particles/ParticleUploadTests.cpp
+  particles/PackedParticleTests.cpp
                particles/TrailGatherTests.cpp)
 target_link_libraries(scfa_particle_upload_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_particle_upload_tests PROPERTIES FOLDER "Tests/Render")

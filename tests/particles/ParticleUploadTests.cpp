@@ -20,6 +20,7 @@
 #include <new>
 #include <numeric>
 #include <random>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -30,6 +31,7 @@
 #include "ParticleTrimTexture.h"
 #include "moho/particles/CWorldParticles.h"
 #include "moho/particles/BeamRenderHelpers.h"
+#include "moho/particles/PackedParticles.h"
 #include "moho/particles/ParticleEffectPatch.h"
 #include "moho/particles/ParticleMerge.h"
 #include "scfa/gal/PipelineDefer.h"
@@ -610,6 +612,82 @@ namespace
     EXPECT_EQ(deleted, Sequence(0, 802));
   }
 
+  /** Lets the waiting particles of the bucket wait as packed runs of `each` instead (`wld_BeatAhead`). */
+  void PackPending(
+    SParticleRenderBucket& bucket,
+    const std::size_t each
+  )
+  {
+    const std::vector<SWorldParticle> particles(bucket.pendingParticles.begin(), bucket.pendingParticles.end());
+    bucket.pendingParticles.clear();
+    for (std::size_t first = 0; first < particles.size(); first += each) {
+      bucket.pendingRuns.push_back(
+        PackOneRun(std::span(particles).subspan(first, std::min(each, particles.size() - first)))
+      );
+    }
+  }
+
+  TEST_P(
+    ParticleUpload,
+    PackedRunsGiveTheSameBuffersAndGoInFirst
+  )
+  {
+    Pool pool(4);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 401);
+    PackPending(bucket, 150);
+    AddPending(bucket, 100, 402);
+    ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 7.0f));
+    EXPECT_TRUE(bucket.pendingRuns.empty());
+    EXPECT_TRUE(bucket.pendingParticles.empty());
+    ASSERT_EQ(bucket.activeWorkItems.size(), 3U);
+    EXPECT_EQ(UploadedIds(bucket), Sequence(1, 501));
+    int id = 1;
+    for (const SParticleRenderWorkItem* const item : bucket.activeWorkItems) {
+      EXPECT_FALSE(item->mIntervals.empty());
+      for (std::uint32_t index = 0; index < item->mRenderStartIndex; ++index, ++id) {
+        const std::uint8_t* const bytes = BufferOf(*item).Instances()[index].data;
+        ASSERT_EQ(InstanceBytes(bytes, bytes + kInstance), Expected(id, 7.0f)) << id;
+      }
+    }
+  }
+
+  TEST_P(
+    ParticleUpload,
+    AfterAnErrorOnlyThePackedParticlesThatAreNotUploadedWait
+  )
+  {
+    Pool pool(3);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 401);
+    PackPending(bucket, 150);
+    OnNewBuffer([](const int buffersBefore) {
+      if (buffersBefore == 1) {
+        throw std::runtime_error("no memory on the card");
+      }
+    });
+    EXPECT_THROW((void)EnsureAndFillParticleBucketWorkItems(bucket, 7.0f), std::runtime_error);
+    EXPECT_EQ(bucket.pendingRuns.size(), 2U);
+    ASSERT_TRUE(EnsureAndFillParticleBucketWorkItems(bucket, 8.0f));
+    EXPECT_EQ(UploadedIds(bucket), Sequence(1, 401));
+  }
+
+  TEST_P(
+    ParticleUpload,
+    WithoutAFreeBufferThePackedParticlesAreDroppedToo
+  )
+  {
+    Pool pool(1);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    AddPending(bucket, 401);
+    PackPending(bucket, 150);
+    AddPending(bucket, 5, 402);
+    EXPECT_FALSE(EnsureAndFillParticleBucketWorkItems(bucket, 7.0f));
+    EXPECT_EQ(UploadedIds(bucket), Sequence(1, 200));
+    EXPECT_TRUE(bucket.pendingRuns.empty());
+    EXPECT_TRUE(bucket.pendingParticles.empty());
+  }
+
   /** The particles of one draw, one behind the other, whichever way it hands them to the card. */
   [[nodiscard]] InstanceBytes DrawnParticles(
     const IndexedDraw& draw
@@ -871,6 +949,86 @@ namespace
     EXPECT_EQ(techniques.size(), vertices ? 18U : 2U);
     EXPECT_EQ(gathered.size(), 2U * kPerPass * kInstance);
     EXPECT_TRUE(gathered == Draw({&first, &second}, 0));
+  }
+
+  TEST_P(
+    GatheredDraw,
+    D3D11KeepsTheLastFittingGatherAndDrawsTheExcessPerBuffer
+  )
+  {
+    const auto [batch, vertices] = GetParam();
+    ren_ParticleVertices = vertices;
+    SetParticleVerticesReady(true);
+    // The recording device reports no dedicated memory. Model a driver rejecting a larger buffer
+    // with an ordinary device error, not OutOfMemory.
+    device->GetDeviceContext()->mDeviceType = scfa::gal::DeviceApi::Direct3D11;
+    constexpr std::uint32_t kBytes = 128U << 20U;
+    const int limit = static_cast<int>(
+      vertices ? (kBytes / ParticleVertices::kStride - ParticleVertices::VertexCount(0U)) / 4U : kBytes / kInstance
+    );
+    const auto stride = vertices ? ParticleVertices::kStride : kInstance;
+    std::size_t largest = 0U;
+    device->allowVertexBuffer = [&](const std::uint32_t count) {
+      largest = std::max(largest, count * static_cast<std::size_t>(stride));
+      if (largest > kBytes) {
+        throw scfa::gal::Error{};
+      }
+      return true;
+    };
+
+    Pool pool(limit / kBufferSize + 2);
+    SParticleRenderBucket& first = pool.Bucket();
+    SParticleRenderBucket& second = pool.Bucket();
+    for (int begin = 0; begin < limit; begin += 128 * kBufferSize) {
+      AddPending(first, std::min(128 * kBufferSize, limit - begin), begin + 1);
+      ASSERT_TRUE(PrepareParticleBucket(first, 0.0f));
+    }
+    ASSERT_NO_THROW(Prepare({&first}, batch, 0.0f));
+    EXPECT_LE(largest, kBytes);
+    EXPECT_GT(largest, kBytes - ParticleVertices::kRecord);
+    AddPending(second, 1, limit + 1);
+    ASSERT_NO_THROW(Prepare({&second}, batch, 0.0f));
+    EXPECT_EQ(Draw({&second}, batch), Expected(limit + 1, 0.0f));
+    // Count the first pass without keeping a second copy of its 128 MiB.
+    std::size_t draws = 0U;
+    device->onDraw = [&](const IndexedDraw&) {
+      ++draws;
+    };
+    (void)Draw({&first}, batch);
+    EXPECT_EQ(draws, vertices ? (static_cast<std::size_t>(limit) + 0x3FFFU) / 0x4000U : 1U);
+  }
+
+  TEST_P(
+    GatheredDraw,
+    D3D10DrawsAPassPastItsBufferLimitPerBuffer
+  )
+  {
+    const auto [batch, vertices] = GetParam();
+    ren_ParticleVertices = vertices;
+    SetParticleVerticesReady(true);
+    device->GetDeviceContext()->mDeviceType = scfa::gal::DeviceApi::Direct3D10;
+    constexpr std::size_t kBytes = 128U << 20U;
+    const auto stride = vertices ? ParticleVertices::kStride : kInstance;
+    device->allowVertexBuffer = [&](const std::uint32_t count) {
+      if (count * static_cast<std::size_t>(stride) > kBytes) {
+        throw scfa::gal::Error{};
+      }
+      return true;
+    };
+    const int count = static_cast<int>(kBytes / (vertices ? ParticleVertices::kRecord : kInstance)) + 1;
+    Pool pool(count / kBufferSize + 2);
+    SParticleRenderBucket& bucket = pool.Bucket();
+    for (int begin = 0; begin < count; begin += 128 * kBufferSize) {
+      AddPending(bucket, std::min(128 * kBufferSize, count - begin), begin + 1);
+      ASSERT_TRUE(PrepareParticleBucket(bucket, 0.0f));
+    }
+    ASSERT_NO_THROW(Prepare({&bucket}, batch, 0.0f));
+    std::size_t draws = 0U;
+    device->onDraw = [&](const IndexedDraw&) {
+      ++draws;
+    };
+    (void)Draw({&bucket}, batch);
+    EXPECT_GE(draws, static_cast<std::size_t>(count / kBufferSize)) << "each pooled buffer draws its own";
   }
 
   TEST_F(

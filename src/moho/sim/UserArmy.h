@@ -111,8 +111,6 @@ namespace moho
     // The inherited `SSTIArmyConstantData` payload comes first.
     SSTIArmyVariableData mVarDat;
 
-    /// Head of the intrusive chain of `WeakPtr<UserArmy>` nodes referencing us.
-    /// `CUserSoundManager`'s listener-army hook links itself here.
     /**
      * Weak references to an army link into `mWeakRefs`, a member rather than a
      * base, so the army names it for `WeakPtr<UserArmy>`.
@@ -134,6 +132,8 @@ namespace moho
         : nullptr;
     }
 
+    /// Head of the intrusive chain of `WeakPtr<UserArmy>` nodes referencing us.
+    /// `CUserSoundManager`'s listener-army hook links itself here.
     WeakObject mWeakRefs;
 
     CWldSession* mSession;

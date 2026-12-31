@@ -119,7 +119,8 @@ std::optional<std::string> moho::APP_CheckOutsideLaunch()
     scfa::Warnf("Startup: refused: %s", refusal->c_str());
   } else if (facts.gpgnet) {
     scfa::Logf(
-      "Startup: legacy launch, the FAF client's ICE adapter runs the lobby over GPGNet (%s)",
+      "Startup: legacy launch, the FAF client%s runs the lobby over GPGNet (%s)",
+      facts.nativeNet ? "" : "'s ICE adapter",
       facts.testBuild ? "test build" : "any featured mod"
     );
   } else if (facts.handoff) {

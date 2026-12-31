@@ -20,13 +20,17 @@ namespace moho
    * for a very large window, and saved its size and place for the next start.
    * @param frameFullscreen The window system shows the frame full screen.
    * @param gameFullscreen The game's display mode is full screen (`Head::mWindowed`).
+   * @param frameTookIt The frame has been full screen since the game asked for it. One that never was, because the
+   * window manager is slow or knows no full screen, was not taken out of it by the player: the picture fits the frame
+   * it has.
    */
   [[nodiscard]] constexpr FrameFollow FollowFrame(
     const bool frameFullscreen,
-    const bool gameFullscreen
+    const bool gameFullscreen,
+    const bool frameTookIt = true
   ) noexcept
   {
-    if (frameFullscreen == gameFullscreen) {
+    if (frameFullscreen == gameFullscreen || (gameFullscreen && !frameTookIt)) {
       return gameFullscreen ? FrameFollow::Picture : FrameFollow::Window;
     }
     return frameFullscreen ? FrameFollow::EnterFullscreen : FrameFollow::LeaveFullscreen;

@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "remote/client/NetworkSimDriver.h"
+#include "moho/particles/MovementDust.h"
 #include "remote/ContentCheck.h"
 #include "remote/FocusAndCameras.h"
 #include "remote/SaveVoteMessages.h"
@@ -364,7 +365,6 @@ namespace scfa::remote::client
     SCarried& operator=(const SCarried&) = delete;
   };
 
-  /** docs/servers/CLIENT_SERVER.md "Own units on the client": each led unit's data as the session was last given it. */
   // A blueprint's walk clip (`Display.AnimationWalk`, `AnimationWalkRate`), bound to the skeleton last used.
   struct CNetworkSimDriver::SWalkClip
   {
@@ -375,6 +375,7 @@ namespace scfa::remote::client
     SAnimBinding binding;
   };
 
+  /** docs/servers/CLIENT_SERVER.md "Own units on the client": each led unit's data as the session was last given it. */
   struct CNetworkSimDriver::SOwnDelivered
   {
     // Issue #793: the unit ids the session holds, from the beats handed to it. The predictor knows ids from the
@@ -998,6 +999,14 @@ namespace scfa::remote::client
     // Led units unchanged this tick (omitted from `led` so poses aren't re-emitted, still led for effect rebasing).
     std::unordered_map<std::uint32_t, std::pair<moho::VTransform, moho::VTransform>> stillLed;
     std::vector<SLedOffset> offsets;
+    // The session is consuming this packet now. Invalidate the previous
+    // contact even if several packets are taken between two drawn frames.
+    const auto display = [&](std::uint32_t id, SSynthTransform& last, SSynthTransform& cur) {
+      const bool ledNow = mPredict.Display(id, last, cur);
+      if (mPredict.LastDisplayWasCorrection())
+        moho::movementdust::BreakTrail(id);
+      return ledNow;
+    };
     for (const moho::SUnitVariableUpdateEntry& entry : packet.mUnitUpdates) {
       if (mPredict.Knows(static_cast<std::uint32_t>(entry.mEntityId))) {
         mOwnDelivered->unitData.insert_or_assign(static_cast<std::uint32_t>(entry.mEntityId), entry.mVariableData);
@@ -1019,7 +1028,7 @@ namespace scfa::remote::client
       }
       SSynthTransform last;
       SSynthTransform cur;
-      if (mPredict.Display(id, last, cur)) {
+      if (display(id, last, cur)) {
         const moho::math::Vector3f dataPos = entry.mVariableData.mCurTransform.pos_;
         FromSynth(last, entry.mVariableData.mLastTransform);
         FromSynth(cur, entry.mVariableData.mCurTransform);
@@ -1039,7 +1048,7 @@ namespace scfa::remote::client
       if (held == delivered.end()) {
         return;
       }
-      if (!mPredict.Display(id, last, cur)) {
+      if (!display(id, last, cur)) {
         // No longer led without a packet update (e.g. `net_ClientPredict 0`): return the unit to its server transform
         // so the drawn unit and its rebased effects stay together.
         if (const auto data = mOwnDelivered->dataTransforms.find(id); data != mOwnDelivered->dataTransforms.end()) {

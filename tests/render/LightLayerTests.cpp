@@ -275,7 +275,7 @@ namespace
       context->ClearState();
     }
 
-    /** LayerOpenCS over `points`: which of the cells between them no light reaches. */
+    /** LayerOpenCS over `points`, or LayerOpenSharedCS (`shared`): which of the cells between them no light reaches. */
     template <class T>
     void FindOpen(
       const std::string& source,
@@ -283,10 +283,13 @@ namespace
       const Buffer& points,
       const Buffer& open,
       const std::uint32_t across,
-      const std::uint32_t down
+      const std::uint32_t down,
+      const bool shared = false
     ) const
     {
-      const ComPtr<ID3DBlob> code = Compile(source, "LayerOpenCS", "cs_5_0");
+      const ComPtr<ID3DBlob> code = shared
+        ? Compile(source + moho::kLightLayerOpenSharedShaderSource, "LayerOpenSharedCS", "cs_5_0")
+        : Compile(source, "LayerOpenCS", "cs_5_0");
       if (code == nullptr) {
         return;
       }
@@ -298,7 +301,8 @@ namespace
       context->CSSetConstantBuffers(0, 1, bound.GetAddressOf());
       context->CSSetShaderResources(0, 1, points.read.GetAddressOf());
       context->CSSetUnorderedAccessViews(1, 1, open.write.GetAddressOf(), nullptr);
-      context->Dispatch((across + 7U) / 8U, (down + 7U) / 8U, 1U);
+      const std::uint32_t each = shared ? moho::kLayerOpenShared : 8U;
+      context->Dispatch((across + each - 1U) / each, (down + each - 1U) / each, 1U);
       context->ClearState();
     }
 
@@ -1207,6 +1211,45 @@ TEST(
     std::printf("step %u: %d of %d cells are open\n", step, found, (across + 1) * (down + 1));
     EXPECT_GT(found, 20);
     EXPECT_LT(found, (across + 1) * (down + 1) * 9 / 10);
+  }
+}
+
+// Cells that share the points they read are the same cells, for every rest a view's points leave in a group of 32x16.
+TEST(
+  LightLayerFused,
+  FindsTheSameCellsWithSharedReads
+)
+{
+  const Runner runner;
+  ASSERT_TRUE(runner.ready);
+  LayerConstants constants{};
+  struct Size
+  {
+    std::uint32_t across;
+    std::uint32_t down;
+  };
+  for (const Size size :
+       {Size{1U, 1U},
+        Size{3U, 2U},
+        Size{23U, 11U},
+        Size{24U, 12U},
+        Size{31U, 15U},
+        Size{32U, 16U},
+        Size{33U, 17U},
+        Size{61U, 47U},
+        Size{95U, 64U},
+        Size{120U, 67U}}) {
+    constants.bufferSize[0] = static_cast<float>(size.across);
+    constants.bufferSize[1] = static_cast<float>(size.down);
+    const Buffer points = runner.MakeBuffer(16U, size.across * size.down);
+    runner.Dispatch(PatchesSource(true), "FillCS", constants, points, nullptr, size.across, size.down);
+    const std::uint32_t blocksAcross = moho::LayerOpenBlocks(size.across, moho::kLayerOpenAcross);
+    const std::uint32_t blocksDown = moho::LayerOpenBlocks(size.down, moho::kLayerOpenDown);
+    const Buffer alone = runner.MakeBuffer(4U, blocksAcross * blocksDown);
+    const Buffer shared = runner.MakeBuffer(4U, blocksAcross * blocksDown);
+    runner.FindOpen(FusedSource(), constants, points, alone, blocksAcross, blocksDown);
+    runner.FindOpen(FusedSource(), constants, points, shared, blocksAcross, blocksDown, true);
+    EXPECT_EQ(ReadElements(runner, alone), ReadElements(runner, shared)) << size.across << " x " << size.down;
   }
 }
 

@@ -64,7 +64,7 @@ namespace
         text, first = '', 0
         function Control()
           return setmetatable({ Left = edge, Right = edge, Top = edge, Bottom = edge, Depth = edge,
-            Width = edge, Height = edge, items = {},
+            Width = edge, Height = edge, items = {}, over = false, count = false,
             edit = { GetText = function() return text end, SetText = noop } },
             { __index = function() return noop end })
         end

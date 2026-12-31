@@ -579,6 +579,7 @@ namespace
      "mPrefetchThread.reset(new fa::thread(",
      Work::Loader,
      "SetThreadPriority(::GetCurrentThread(), THREAD_PRIORITY_IDLE)"},
+    {"src/moho/sim/BeatAhead.cpp", "thread = std::thread(", Work::Loader, "a frame may wait for it"},
     {"src/moho/sim/CWldSessionLoaderImpl.cpp",
      "mThread = std::thread(",
      Work::Loader,

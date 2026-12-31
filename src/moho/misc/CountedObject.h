@@ -13,13 +13,6 @@ namespace scfa
 namespace moho
 {
   /**
-   * RTTI-only intrusive-counted pointer wrapper.
-   *
-   * Binary layout contract:
-   * - one raw pointee lane
-   * - static `sType` cache lane for reflected descriptor lookup
-   */
-  /**
    * Intrusive owning pointer for `CountedObject`-derived payloads.
    *
    * The reference counting is not decoration: `moho::SParticle`'s implicit

@@ -60,6 +60,12 @@ if(SCFA_PLATFORM_MACOS AND NOT CMAKE_CXX_COMPILER STREQUAL SCFA_MACOS_CLANGXX)
   message(FATAL_ERROR "${CMAKE_BINARY_DIR} was configured for another compiler, ${CMAKE_CXX_COMPILER}, and the build now "
     "takes ${SCFA_MACOS_CLANGXX}. Configure it with --fresh; a command of scfa does that by itself.")
 endif()
+if(SCFA_PLATFORM_MACOS) # asked anew at each configure, as the Xcode in use can be another one by now
+  scfa_xcode_linker(SCFA_MACOS_LINKER_OPTION)
+  foreach(kind EXE SHARED MODULE) # not add_link_options, which the trial links of a configure do not get
+    string(APPEND CMAKE_${kind}_LINKER_FLAGS " \"${SCFA_MACOS_LINKER_OPTION}\"")
+  endforeach()
+endif()
 # Every option of the compiler and the linker, before the first target: cmake/settings has them.
 include(ScfaApplySettings)
 include(ScfaCompilerCache) # after them: it lets the compiler open the profile that they chose
@@ -221,15 +227,16 @@ add_library(scfa_sim OBJECT ${_scfa_sim_files})
 add_library(scfa_sim_settings INTERFACE)
 target_link_libraries(scfa_sim PUBLIC scfa_sim_settings)
 
-# The git commit for scfa/core/diagnostics/BuildInfo.cpp, read on every build.
+# What this build is (scfa/core/diagnostics/BuildInfo.h); the programs that people get have the git commit.
 include(ScfaBuildInfo)
 if(SCFA_PLATFORM_MACOS)
-  scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-macos)
+  set(_scfa_build_arch ${SCFA_TARGET_ARCH}-macos)
 elseif(SCFA_PLATFORM_ANDROID)
-  scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-android)
+  set(_scfa_build_arch ${SCFA_TARGET_ARCH}-android)
 else()
-  scfa_build_info(scfa_sim ${SCFA_TARGET_ARCH}-linux)
+  set(_scfa_build_arch ${SCFA_TARGET_ARCH}-linux)
 endif()
+scfa_build_info(scfa_sim ${_scfa_build_arch})
 
 # The x87 math: its implementation and its checks.
 include(ScfaX87)
@@ -358,6 +365,7 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     "${PROJECT_SOURCE_DIR}/tests/online/FetchedFilesTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/FetchedFiles.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/KeptReplaysTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/app/KeptReplays.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/ResumableDownloadTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/TlsThreadingTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/SteamInvitesTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/SteamNetworkTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/LanFilesTests.cpp" "${PROJECT_SOURCE_DIR}/tests/online/PhoneShareTests.cpp"
     "${PROJECT_SOURCE_DIR}/tests/online/RunningMatchTests.cpp"
@@ -379,7 +387,8 @@ if(TARGET scfa_mbedtls OR EXISTS "${SCFA_DEPENDENCIES_DIR}/mbedtls/library/ssl_t
     target_include_directories(${_fake} PRIVATE "${PROJECT_SOURCE_DIR}/src")
   endforeach()
   add_dependencies(scfa_online_tests scfa_fake_steamclient scfa_fake_steamoverlay)
-  set_property(SOURCE "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp" APPEND PROPERTY COMPILE_DEFINITIONS
+  set_property(SOURCE "${PROJECT_SOURCE_DIR}/tests/online/SteamLinkTests.cpp"
+    "${PROJECT_SOURCE_DIR}/tests/online/SteamInvitesTests.cpp" APPEND PROPERTY COMPILE_DEFINITIONS
     "SCFA_FAKE_STEAMCLIENT=\"$<TARGET_FILE:scfa_fake_steamclient>\""
     "SCFA_FAKE_STEAMOVERLAY=\"$<TARGET_FILE:scfa_fake_steamoverlay>\"")
   include("${PROJECT_SOURCE_DIR}/cmake/ScfaTestParts.cmake")
@@ -395,6 +404,8 @@ endif()
 # them on scfa_engine: every golden case, the pathfinder's and the random stream's too.
 add_executable(scfa_sim_math_tests "${PROJECT_SOURCE_DIR}/tests/sim_math/SimMathTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim_math/SimKernelTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim_math/KnownAnswerTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim_math/StoredStepsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim_math/CrtMathPathTests.cpp")
 target_link_libraries(scfa_sim_math_tests PRIVATE scfa_sim gtest)
 set_property(SOURCE "${PROJECT_SOURCE_DIR}/tests/sim_math/SimMathTests.cpp" APPEND PROPERTY COMPILE_DEFINITIONS
@@ -474,6 +485,7 @@ add_executable(headless ${_scfa_headless_files}
 target_compile_definitions(headless PRIVATE SCFA_HEADLESS_NET=1)
 target_link_libraries(headless PRIVATE scfa_netchannel scfa_monocypher)
 target_link_libraries(headless PRIVATE scfa_sim)
+scfa_carry_commit(headless ${_scfa_build_arch})
 scfa_check_start_order(headless)
 scfa_check_memory_functions(headless)
 scfa_check_handler_sizes(headless)
@@ -552,6 +564,7 @@ add_executable(server
   "${PROJECT_SOURCE_DIR}/src/update/Utf8Path.cpp"
 )
 target_link_libraries(server PRIVATE scfa_sim scfa_netchannel scfa_monocypher)
+scfa_carry_commit(server ${_scfa_build_arch})
 scfa_check_nan_sign(server)
 scfa_check_start_order(server)
 scfa_check_memory_functions(server)
@@ -727,6 +740,10 @@ add_test(NAME pose_spare COMMAND scfa_pose_spare_tests)
 add_executable(scfa_builder_arm_job_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/BuilderArmJobTests.cpp")
 target_link_libraries(scfa_builder_arm_job_tests PRIVATE scfa_sim gtest_main)
 add_test(NAME builder_arm_job COMMAND scfa_builder_arm_job_tests)
+# What an actor keeps of a walk over its manipulators goes with everything that wakes it (sim_PoseQueueKept).
+add_executable(scfa_pose_queue_kept_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PoseQueueKeptTests.cpp")
+target_link_libraries(scfa_pose_queue_kept_tests PRIVATE scfa_sim gtest_main)
+add_test(NAME pose_queue_kept COMMAND scfa_pose_queue_kept_tests)
 # The game's TCP stream (launcher link's link, a live replay's stream) over loopback sockets, as Windows
 # runs it.
 add_executable(scfa_tcp_stream_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/TcpStreamTests.cpp")
@@ -818,7 +835,9 @@ target_compile_definitions(scfa_netbench PRIVATE SCFA_SERVER_MODE=1)
 include(ScfaGates)
 include(ScfaMathCheck)
 set(_scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_sim>")
-if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87) # the software x87 where the simulation runs it
+# The software x87 where the simulation runs it: all of it without an x87 unit, and its fast paths on x86-64
+# (sim_FmaMath).
+if(NOT SCFA_ARCH_X86 OR SCFA_SOFT_X87)
   list(APPEND _scfa_libm_gate_inputs "$<TARGET_OBJECTS:scfa_x87_soft>")
 endif()
 scfa_math_check(scfa_sim_libm_gate "${CMAKE_NM}" "${CMAKE_OBJDUMP}" "${CMAKE_CXX_COMPILER}" _scfa_libm_gate_inputs)
@@ -833,9 +852,15 @@ scfa_need_math_check(scfa_sim_libm_gate ${_scfa_programs})
 # The software x87's objects (legacy/math/x87) call nothing but the compiler's own support: a
 # host math library's results differ between hosts, and a call in a fast path costs more than the path.
 # - __udivti3 and the like: 128-bit integers, in the compiler's runtime.
-if(NOT SCFA_ARCH_X87 OR SCFA_SOFT_X87)
+# - __start_asan_globals and __stop_asan_globals: the ends of AddressSanitizer's table of globals, from the linker.
+if(NOT SCFA_ARCH_X86 OR SCFA_SOFT_X87)
   set(_scfa_x87_soft_calls "__float(un)?tidf|__u?(div|mod)ti3|bzero|mem(cpy|set|move)")
-  string(APPEND _scfa_x87_soft_calls "|_GLOBAL_OFFSET_TABLE_|__stack_chk_(fail|guard)|__(asan|tsan|ubsan|llvm)_.*")
+  string(APPEND _scfa_x87_soft_calls "|_GLOBAL_OFFSET_TABLE_|__stack_chk_(fail|guard)")
+  string(APPEND _scfa_x87_soft_calls "|__(asan|tsan|ubsan|llvm)_.*|__(start|stop)_asan_globals")
+  if(SCFA_ARCH_X64)
+    # sim_FmaMath: what a fast path of X87SoftFma.cpp leaves undecided goes to a routine of fa::x87 in another object.
+    string(APPEND _scfa_x87_soft_calls "|_ZN2fa3x87[0-9]+[A-Za-z0-9]+E[A-Za-z0-9_]*")
+  endif()
   # Unoptimized code still refers to the exception runtime, though nothing in the files throws, and macOS probes the stack
   # for its larger frames.
   string(APPEND _scfa_x87_soft_calls
@@ -980,8 +1005,13 @@ set_target_properties(scfa_cluster_build_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME cluster_build COMMAND scfa_cluster_build_tests)
 set_tests_properties(cluster_build PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# A path search without the cluster edges that can't change it (sim_PathSkipReached).
-add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/PathReachedNodesTests.cpp")
+# A path search without the cluster edges that can't change it (sim_PathSkipReached), and a queue's pass run ahead of its
+# turn (sim_PathAheadAcrossTicks).
+add_executable(scfa_path_reached_nodes_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/sim/PathPassAheadTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/PathQueuePassTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/PathReachedNodesTests.cpp"
+)
 target_link_libraries(scfa_path_reached_nodes_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_path_reached_nodes_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
@@ -1012,6 +1042,19 @@ target_link_libraries(scfa_predict_steering_tests PRIVATE scfa_sim gtest_main)
 set_target_properties(scfa_predict_steering_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME predict_steering COMMAND scfa_predict_steering_tests)
 set_tests_properties(predict_steering PROPERTIES TIMEOUT 60 LABELS "Sim")
+
+# A ground unit's tick computed from its captured inputs, and the ticks computed on the sim workers
+# (sim_UnitTicksAhead), against the ordinary tick.
+add_executable(scfa_unit_tick_split_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/UnitTickSplitTests.cpp")
+target_link_libraries(scfa_unit_tick_split_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_unit_tick_split_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME unit_tick_split COMMAND scfa_unit_tick_split_tests)
+set_tests_properties(unit_tick_split PROPERTIES TIMEOUT 30 LABELS "Sim")
+add_executable(scfa_unit_ticks_ahead_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/UnitTicksAheadTests.cpp")
+target_link_libraries(scfa_unit_ticks_ahead_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_unit_ticks_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME unit_ticks_ahead COMMAND scfa_unit_ticks_ahead_tests)
+set_tests_properties(unit_ticks_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
 
 # Intel grid writes held on worker threads and made later, grouped by grid (sim_ParallelIntel).
 add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/IntelGridDeferredTests.cpp")
@@ -1100,10 +1143,12 @@ _scfa_linux_portable_test(scfa_modern_lighting_tests modern_lighting_patch tests
 # Units behind the ground (ren_HiddenUnits): which materials count and the pass's constants; its shader runs on Windows.
 _scfa_linux_portable_test(scfa_hidden_units_tests hidden_units tests/render/HiddenUnitsTests.cpp)
 # How many points the ray-traced passes trace over a view (ren_RayPoints); its filter's shader runs on Windows.
-_scfa_linux_portable_test(scfa_ray_points_tests ray_points tests/render/RayPointsGridTests.cpp)
+_scfa_linux_portable_test(scfa_ray_points_tests ray_points tests/render/RayPointsGridTests.cpp
+  tests/render/RaySceneRefitTests.cpp)
 # The ground's shaders read only the layers that show (ren_TerrainStrataSkip): the patch of terrain.fx, text in, text out.
 _scfa_linux_portable_test(scfa_terrain_strata_tests terrain_strata_patch
-  tests/terrain/TerrainStrataPatchTests.cpp src/moho/terrain/TerrainStrataPatch.cpp
+  tests/terrain/TerrainStrataPatchTests.cpp tests/terrain/TerrainNormalsBlocksTests.cpp
+  src/moho/terrain/TerrainStrataPatch.cpp
   src/moho/terrain/TerrainDecalPatch.cpp src/moho/render/lighting/ModernLightingPatch.cpp
   src/moho/render/lights/LightTexture.cpp src/moho/render/shadow/ShadowEffectPatch.cpp
   src/moho/render/lights/LightEffectPatch.cpp src/moho/terrain/water/TerrainWaterLevelPatch.cpp
@@ -1131,8 +1176,10 @@ foreach(_scfa_source WaterEffectPatchTests RiverFlowTests WaterBankTests)
     SCFA_WATER_HD_FX="${PROJECT_SOURCE_DIR}/data/scfa/effects/water_hd.fx")
 endforeach()
 _scfa_linux_portable_test(scfa_particle_tests particle_effect_patch tests/particles/ParticleEffectPatchTests.cpp
+  tests/particles/MovementDustTests.cpp
   src/moho/particles/ParticleEffectPatch.cpp)
 _scfa_linux_portable_test(scfa_particle_merge_tests particle_merge tests/particles/ParticleMergeTests.cpp
+  tests/particles/ParticleRampTests.cpp src/moho/particles/ParticleRampPatch.cpp
   src/moho/particles/ParticleMerge.cpp src/moho/particles/ParticleMergePatch.cpp
   src/moho/particles/ParticleEffectPatch.cpp src/moho/render/EffectCoverPatch.cpp src/scfa/gal/effects/EffectText.cpp)
 target_include_directories(scfa_particle_merge_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
@@ -1168,19 +1215,24 @@ add_test(NAME shadow_filter_patch COMMAND scfa_shadow_tests)
 add_test(NAME dynamic_lights_stock COMMAND scfa_light_tests --stock)
 add_test(NAME shadow_filter_stock COMMAND scfa_shadow_tests --stock)
 set_tests_properties(dynamic_lights_stock shadow_filter_stock PROPERTIES SKIP_RETURN_CODE 77)
-# Which call of a view draws the light layer (ren_LightLayer); its shaders run on Windows.
-_scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightLayerPlanTests.cpp)
-# Which rows of a view the computed sky shows in (ren_SkySimRows) and the rectangle that holds the interface drawn in the
-# world (ren_HdrUiRect); the passes' shaders run on Windows.
+# Which call of a view draws the light layer (ren_LightLayer), and which tiles of the light field a frame works out
+# (ren_LightFieldLean); their shaders run on Windows.
+_scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightLayerPlanTests.cpp
+  tests/render/LightFieldPlanTests.cpp src/moho/render/lights/LightFieldPlan.cpp)
+# Which rows of a view the computed sky shows in (ren_SkySimRows) and the rectangles that hold the interface drawn in the
+# world (ren_HdrUiRect) and under it (ren_HdrBeginRect); the passes' shaders run on Windows.
 _scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRowsTests.cpp
-  tests/render/ScreenCoverTests.cpp)
+  tests/render/ScreenCoverTests.cpp tests/render/HeadDrawsTests.cpp)
 # The kept heights of the sea bed, which units reach under water (ren_WaterUnitShapes) and which views show any; the water's shaders run on
 # Windows.
 _scfa_linux_portable_test(scfa_water_shapes_tests water_shapes tests/water/BedHeightsTests.cpp
   tests/water/UnderWaterTests.cpp tests/water/WaterInViewTests.cpp)
-# The circles of vision the fog of war leaves out (ren_FogCover).
+# The circles of vision the fog of war leaves out (ren_FogCover), and which points of the ambient occlusion a frame may
+# take from the one before (ren_AoEveryOther), and how many marks and tiles its blur has (ren_AoOpenTiles); the moving
+# units that the temporal anti-aliasing reads (ren_TaaMotion).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp
-  tests/render/GroundSunMathTests.cpp)
+  tests/render/GroundSunMathTests.cpp tests/render/AoEveryOtherTests.cpp tests/render/AoOpenTilesTests.cpp
+  tests/render/UnitMotionTests.cpp tests/render/SnowBlocksTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
 _scfa_linux_portable_test(scfa_numa_node_search_tests numa_node_search tests/sim/NumaNodeSearchTests.cpp)
 # Which units an order of FAF's orders panel goes to: factories alone get an attack-move as their rally point.

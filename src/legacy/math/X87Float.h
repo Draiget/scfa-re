@@ -12,16 +12,6 @@
 namespace fa
 {
   /**
-   * GUARDED(sim-parity): each step of the simulation's float arithmetic rounds to 24 bits and keeps a wide exponent.
-   * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/rounding.md#24-bit-steps
-   * - **Differs:** the 32-bit game computes on the x87 stack, which does that by itself. SSE and NEON round to a float
-   *   after each step, and overflow where the stack does not.
-   * - **Right:** the 32-bit game's result.
-   * - **Use:** fa::X87Float, or a function of X87Math.h such as fa::MultiplyX87.
-   * - **Never:** the plain float formula, in code that the 32-bit game computes in several steps.
-   * - **Test:** X87Rounding.X87FloatOperationsRoundTheExactResultOnce
-   */
-  /**
    * A value on the x87 register stack under the simulation's 24-bit precision
    * control (`_controlfp(_PC_24, _MCW_PC)`): every arithmetic result is rounded
    * to a 24-bit significand, as a float is, but keeps the register's wide
@@ -35,6 +25,15 @@ namespace fa
    * rounding of the exact result (53 >= 2 * 24 + 2). The double's exponent
    * covers any product of up to six float lanes; past that the x87 register
    * (down to 2^-16382) still has range where this type goes denormal.
+   *
+   * GUARDED(sim-parity): each step of the simulation's float arithmetic rounds to 24 bits and keeps a wide exponent.
+   * - **Place:** https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/rounding.md#24-bit-steps
+   * - **Differs:** the 32-bit game computes on the x87 stack, which does that by itself. SSE and NEON round to a float
+   *   after each step, and overflow where the stack does not.
+   * - **Right:** the 32-bit game's result.
+   * - **Use:** fa::X87Float, or a function of X87Math.h such as fa::MultiplyX87.
+   * - **Never:** the plain float formula, in code that the 32-bit game computes in several steps.
+   * - **Test:** X87Rounding.X87FloatOperationsRoundTheExactResultOnce
    */
   class X87Float
   {
@@ -262,6 +261,103 @@ namespace fa
   {
     const float difference = lhs - rhs;
     return std::isfinite(difference) ? difference : static_cast<float>(X87Float(lhs) - X87Float(rhs));
+  }
+
+  namespace detail
+  {
+    /// 1 when the float product of a and b is what the stack holds after `fmul`, unless it is infinite or a NaN: a
+    /// product above the smallest normal float rounds the same, and a zero operand gives a zero. Below, the stack
+    /// keeps 24 bits where a float has fewer. An int, for callers that join several without a branch.
+    [[nodiscard]] inline int IsStackProduct(
+      const float product,
+      const float a,
+      const float b
+    ) noexcept
+    {
+      return static_cast<int>(platform::Abs(product) > 0x1p-126f) | static_cast<int>(a == 0.0f) |
+        static_cast<int>(b == 0.0f);
+    }
+  } // namespace detail
+
+  /**
+   * @brief `lhs * rhs` on the x87 stack, stored at once (`fmul`, `fstp dword`).
+   *
+   * One float operation gives a result above the smallest normal float the same bits, an infinite one too, and a zero
+   * of a zero operand. A smaller product is rounded twice by the stack, and a NaN takes the x87's rules.
+   */
+  [[nodiscard]] inline float MultiplyStored(
+    const float lhs,
+    const float rhs
+  ) noexcept
+  {
+    const float product = lhs * rhs;
+    return detail::IsStackProduct(product, lhs, rhs) != 0 && product == product
+      ? product
+      : static_cast<float>(X87Float(lhs) * X87Float(rhs));
+  }
+
+  /**
+   * @brief `(ax * bx + ay * by) + az * bz`, each step on the x87 stack, the sum stored.
+   *
+   * Float arithmetic gives the same bits when each product is what the stack holds and no step leaves the float range,
+   * which a finite sum shows: a sum of floats rounds the same, and one below the normal range is exact.
+   */
+  [[nodiscard]] inline float DotStored(
+    const float ax,
+    const float ay,
+    const float az,
+    const float bx,
+    const float by,
+    const float bz
+  ) noexcept
+  {
+#pragma clang fp contract(off) // each product is rounded before it is added
+    const float x = ax * bx;
+    const float y = ay * by;
+    const float z = az * bz;
+    const float sum = (x + y) + z;
+    if (
+      detail::IsStackProduct(x, ax, bx) & detail::IsStackProduct(y, ay, by) & detail::IsStackProduct(z, az, bz) &
+      static_cast<int>(std::isfinite(sum))
+    ) [[likely]] {
+      return sum;
+    }
+    return static_cast<float>((X87Float(ax) * bx + X87Float(ay) * by) + X87Float(az) * bz);
+  }
+
+  /// @brief `ax * bx + ay * by`, each step on the x87 stack, the sum stored. @see DotStored
+  [[nodiscard]] inline float DotStored(
+    const float ax,
+    const float ay,
+    const float bx,
+    const float by
+  ) noexcept
+  {
+#pragma clang fp contract(off) // each product is rounded before it is added
+    const float x = ax * bx;
+    const float y = ay * by;
+    const float sum = x + y;
+    if (detail::IsStackProduct(x, ax, bx) & detail::IsStackProduct(y, ay, by) & static_cast<int>(std::isfinite(sum)))
+      [[likely]] {
+      return sum;
+    }
+    return static_cast<float>(X87Float(ax) * bx + X87Float(ay) * by);
+  }
+
+  /// @brief `a * b + addend`, each step on the x87 stack, the sum stored. @see DotStored
+  [[nodiscard]] inline float MultiplyAddStored(
+    const float a,
+    const float b,
+    const float addend
+  ) noexcept
+  {
+#pragma clang fp contract(off) // the product is rounded before it is added
+    const float product = a * b;
+    const float sum = product + addend;
+    if (detail::IsStackProduct(product, a, b) & static_cast<int>(std::isfinite(sum))) [[likely]] {
+      return sum;
+    }
+    return static_cast<float>(X87Float(a) * b + addend);
   }
 
   [[nodiscard]] inline float FAbsX87(

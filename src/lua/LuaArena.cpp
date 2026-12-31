@@ -222,6 +222,7 @@ namespace
   /// A call of its own: with its branch in TakeSpans, that would lose its counts in the stored profile.
   [[gnu::noinline]] void ReportGrowth() noexcept
   {
+    lua::gArenaPressure.store(lua::ArenaPressureAt(gCommittedBytes, gReserveBytes), std::memory_order_relaxed);
     if (const auto grown = lua::gArenaGrown.load(std::memory_order_acquire); grown != nullptr) {
       grown(gCommittedBytes);
     }
@@ -577,6 +578,9 @@ namespace
 namespace lua
 {
   constinit std::atomic<void (*)(std::size_t) noexcept> gArenaGrown{nullptr};
+  constinit std::atomic<std::uint32_t> gArenaPressure{0};
+  constinit std::atomic<std::uint32_t> gArenaRefusals{0};
+
   void ArenaReserve() noexcept
   {
     std::call_once(gReserveOnce, &Reserve);

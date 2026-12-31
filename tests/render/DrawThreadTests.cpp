@@ -20,6 +20,7 @@
 #include <wrl/client.h>
 
 #include "scfa/gal/backends/d3d12/CommandRecorderD3D12.h"
+#include "scfa/gal/backends/d3d12/ShowAhead.h"
 
 using Microsoft::WRL::ComPtr;
 using scfa::gal::d3d12::CommandRecorder;
@@ -571,6 +572,99 @@ TEST(
   EXPECT_EQ(gpu.device->GetDeviceRemovedReason(), S_OK);
   EXPECT_HRESULT_FAILED(recorder.TakeError());
   EXPECT_HRESULT_SUCCEEDED(recorder.TakeError()) << "reported once";
+}
+
+namespace
+{
+  /** What a call in the stream saw. */
+  struct Seen
+  {
+    ID3D12Fence* fence = nullptr;
+    DWORD thread = 0U;
+    unsigned int calls = 0U;
+    unsigned int executed = 0U;
+    bool signalled = false; // the signal recorded behind the call had already been made
+  };
+
+  void Look(
+    void* const context,
+    const bool executed
+  ) noexcept
+  {
+    auto& seen = *static_cast<Seen*>(context);
+    seen.thread = ::GetCurrentThreadId();
+    ++seen.calls;
+    seen.executed += executed ? 1U : 0U;
+    seen.signalled = seen.signalled || seen.fence->GetCompletedValue() >= seen.calls;
+  }
+} // namespace
+
+TEST(
+  DrawThread,
+  ACallRunsBehindItsListAndBeforeItsSignal
+)
+{
+  for (const bool threaded : {false, true}) {
+    Gpu gpu;
+    if (!gpu.Make()) {
+      NO_DEVICE();
+    }
+    Seen seen;
+    seen.fence = gpu.fence.Get();
+    CommandRecorder recorder;
+    recorder.Initialize(gpu.list.Get(), gpu.queue.Get(), gpu.fence.Get());
+    recorder.SetThreaded(threaded);
+    for (UINT frame = 0U; frame < kFrames; ++frame) {
+      RecordFrame(recorder, gpu, frame);
+      EXPECT_HRESULT_SUCCEEDED(recorder.Close());
+      recorder.Execute();
+      recorder.Call(&Look, &seen);
+      EXPECT_HRESULT_SUCCEEDED(recorder.Signal(frame + 1U));
+      EXPECT_HRESULT_SUCCEEDED(recorder.Reset(gpu.allocators[frame + 1U].Get(), nullptr));
+    }
+    recorder.Drain();
+    EXPECT_HRESULT_SUCCEEDED(recorder.TakeError());
+    gpu.Wait(kFrames);
+    EXPECT_EQ(seen.calls, kFrames);
+    EXPECT_EQ(seen.executed, kFrames);
+    EXPECT_FALSE(seen.signalled) << "threaded " << threaded;
+    EXPECT_EQ(seen.thread != ::GetCurrentThreadId(), threaded);
+    // A list that was left out is told to the call, which still runs: somebody waits for it.
+    EXPECT_HRESULT_SUCCEEDED(recorder.Close());
+    if (threaded) {
+      static_cast<void>(recorder.Close());
+      recorder.Execute();
+      recorder.Call(&Look, &seen);
+      recorder.Drain();
+      EXPECT_EQ(seen.calls, kFrames + 1U);
+      EXPECT_EQ(seen.executed, kFrames);
+      EXPECT_HRESULT_FAILED(recorder.TakeError());
+    }
+    recorder.Shutdown();
+  }
+}
+
+TEST(
+  DrawThread,
+  ShowsAFrameAheadOnlyWhenNothingElseTimesIt
+)
+{
+  using scfa::gal::d3d12::ShowAheadState;
+  using scfa::gal::d3d12::ShowsAhead;
+  const ShowAheadState plain{.setting = 1, .threaded = true};
+  EXPECT_TRUE(ShowsAhead(plain));
+  ShowAheadState state = plain;
+  state.setting = 0;
+  EXPECT_FALSE(ShowsAhead(state));
+  state = plain;
+  state.threaded = false;
+  EXPECT_FALSE(ShowsAhead(state));
+  for (bool ShowAheadState::* const other :
+       {&ShowAheadState::paced, &ShowAheadState::vsync, &ShowAheadState::fullscreen, &ShowAheadState::measured}) {
+    state = plain;
+    state.*other = true;
+    EXPECT_FALSE(ShowsAhead(state));
+  }
 }
 
 TEST(

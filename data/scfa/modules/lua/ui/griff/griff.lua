@@ -16,6 +16,7 @@ local WorldView = import('/lua/ui/game/worldview.lua')
 local CommandMode = import('/lua/ui/game/commandmode.lua')
 local Selection = import('/lua/ui/game/selection.lua')
 local Opened = import('/scfa/modules/lua/ui/griff/opened.lua')
+local Places = import('/scfa/modules/lua/ui/hud/places.lua')
 local Hud = import('/scfa/modules/lua/ui/griff/griffhud.lua')
 local Groups = import('/scfa/modules/lua/ui/griff/griffgroups.lua')
 local Map = import('/scfa/modules/lua/ui/griff/griffmap.lua')
@@ -656,14 +657,17 @@ local function DraftAnchors()
         error('this FAF has no controls.constructionGroup in construction.lua')
     end
     if not construction:IsHidden() then
-        top = construction.Top()
+        -- One that the player put into the upper half (hud/places.lua) is no anchor.
+        local _, at = Opened.OnScreen(construction)
+        top = (not Places.PlaceOf('construction') or at > GetFrame(0).Height() / 2) and at or -1
     end
     local left = -1
     local avatars = import('/lua/ui/game/avatars.lua').controls
     local function Column(control)
         if control and not control:IsHidden() then
-            local at = control.Left()
-            if left < 0 or at < left then
+            local at = Opened.OnScreen(control)
+            local own = Places.PlaceOf('avatars')
+            if (not own or at > GetFrame(0).Width() / 2) and (left < 0 or at < left) then
                 left = at
             end
         end
@@ -847,7 +851,6 @@ function Start(parent)
     -- Whether the plans the tick with Plus queues get built (PlansCanFollow), asked every QUEUES_EVERY seconds while
     -- the draft is open (each GetCommandQueue makes a table of the unit's orders).
     local queuing, queues, queuesAge = true, false, QUEUES_EVERY
-    local colour = false
     -- Griff's pieces in FAF's UI, on the map's group as FAF's own panels: in the game Griff plays only.
     if Griff_Wanted() then
         local made, failure = pcall(Hud.Create, import('/lua/ui/game/borders.lua').GetMapGroup())
@@ -923,7 +926,7 @@ function Start(parent)
             end
         end
         if showing then
-            local ok, problem = pcall(Hud.Frame, openedSaid, delta, anchors, hidden, colour, queues, openedWindows)
+            local ok, problem = pcall(Hud.Frame, openedSaid, delta, anchors, hidden, queues, openedWindows)
             if not ok then
                 WARN('Griff: hud: ' .. tostring(problem))
                 showing = false
@@ -931,9 +934,7 @@ function Start(parent)
         end
         if grouping then
             local ok, problem = pcall(Groups.Frame, hidden)
-            if ok then
-                colour = problem
-            else
+            if not ok then
                 WARN('Griff: groups: ' .. tostring(problem))
                 -- No icon is left for a tap.
                 pcall(Griff_Groups)

@@ -317,6 +317,8 @@ float3 DynFieldTerrain(float3 worldPos, float3 normal)
     // back out of the water.
     constexpr const char* kWaterLightCode = R"HLSL(
 // ---- FAF dynamic lights on the water (LightEffectPatch): the light field at the water surface ----
+// tells the detailed water (water_hd.fx, appended after this file) that the function is here
+#define SCFA_WATER_LIGHTS 1
 float3 ScfaWaterLights(float3 worldPos, float3 N, float3 V, float depth)
 {
     float3 total = float3(0, 0, 0);
@@ -325,6 +327,9 @@ float3 ScfaWaterLights(float3 worldPos, float3 N, float3 V, float depth)
         float3 E;
         float4 DW;
         DynFieldSample(float3(worldPos.x, WaterElevation + 0.3, worldPos.z), E, DW);
+        // most of the water holds no light
+        if (!any(E))
+            return total;
         float lenD = length(DW.xyz);
         float3 l = DW.xyz / max(lenD, 0.0001);
         float dirness = saturate(lenD / max(DW.w, 0.0001));

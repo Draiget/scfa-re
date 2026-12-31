@@ -46,6 +46,7 @@ export function createView(): View {
   const root = byId<HTMLElement>("view-create");
 
   // ---------------------------------------------------------------- state
+
   /** Through the control service: an organised lobby on the host picked, or the least loaded one that fits. */
   let svc = false;
   /** The tournament whose lists apply ("" = outside tournaments). */
@@ -98,6 +99,7 @@ export function createView(): View {
   };
 
   // ---------------------------------------------------------------- the host the form reads from
+
   /** Through the service: the host picked, else the least loaded one answering (the maps, settings and plan come from it). */
   const formHostName = (): string => (hostChoice !== "" ? hostChoice : (reachableHosts()[0]?.name ?? ""));
   const formApi = (): HostApi | null => {

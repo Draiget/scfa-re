@@ -996,7 +996,8 @@ namespace
         if path == '/scfa/modules/lua/ui/restart.lua' then return { Listed = function(data) return data end } end
         return path == '/scfa/modules/lua/ui/uiscale.lua' and { Steps = { 1, 2, 2.5 } } or {}
       end
-      options = { ui = { items = { { key = 'ui_scale', custom = { states = { { key = 2 } } } } } } }
+      options = { ui = { items = { { key = 'ui_scale', custom = { states = { { key = 2 } } } } } },
+                  sound = { items = { { key = 'music_volume' }, { key = 'fx_volume' } } } }
     )");
     for (const char* file : {"/../../../../lua/options/options.lua", "/optionspage.lua"}) {
       std::ifstream in(std::string(SCFA_LAUNCHER_LUA_DIR) + file, std::ios::binary);
@@ -1054,6 +1055,26 @@ namespace
     EXPECT_EQ(Str("return Largest(menu.menu_text_scale)"), "2 250%");
     EXPECT_TRUE(Bool("return view.menu.items[1].type == 'header' and view.menu.items[2].key == 'menu_scale'"));
     EXPECT_TRUE(Bool("return menu.scfa_menu_battle and menu.scfa_auto_update and menu.scfa_reduce_motion ~= nil"));
+    // The launcher's music, under the volume that it shares with games, on unless turned off. Apply gives the launcher
+    // the new value at once, as it is stored only after that; the start of the game leaves it to the launcher.
+    Run("music = view.sound.items[2]");
+    EXPECT_EQ(Str("return music.key"), "scfa_menu_music");
+    EXPECT_TRUE(Bool("return music.default == true and view.sound.items[3].key == 'fx_volume'"));
+    Run(R"(
+      local launcher = { SetMusic = function(self, on) table.insert(told, on) end }
+      told, shown = {}, launcher
+      function import(path)
+        assert(path == '/scfa/modules/lua/ui/launcher/launcher.lua', path)
+        return { Current = function() return shown end }
+      end
+      music.set('scfa_menu_music', false, true)
+      assert(table.getn(told) == 0)
+      music.set('scfa_menu_music', false, false)
+      music.set('scfa_menu_music', true, false)
+      assert(table.getn(told) == 2 and told[1] == false and told[2] == true)
+      shown = false -- in a match there is no launcher
+      music.set('scfa_menu_music', false, false)
+    )");
   }
 
   // Issue #1113: a row that options.lua builds or names says with its title what it changes. The registry's rows are
@@ -1080,7 +1101,7 @@ namespace
       end
       local function Tab(key) return { items = { { key = key, custom = { states = { { key = 2 } } } } } } end
       options = { ui = Tab('ui_scale'), video = Tab('graphics_api'), gameplay = Tab('repeatbuild'),
-                  sound = Tab('fx_volume') }
+                  sound = Tab('music_volume') }
       options.video.items[2] = { key = 'primary_adapter', custom = { states = {} } }
     )");
     Run(source);

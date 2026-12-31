@@ -39,6 +39,7 @@
 #include "moho/net/NetlinkPeers.h"
 #include "moho/sim/CWldSession.h"
 #include "online/SimulatingProgram.h"
+#include "online/SteamInvites.h"
 #include "platform/EnvNames.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
@@ -571,7 +572,7 @@ namespace
     }
     const std::filesystem::path file = moho::PathFromUtf8(spec.folder) / "window.txt";
     // The files mounted now, as the program gets them (EngineArgs).
-    std::vector<std::string> args = platform::process::CurrentArgs();
+    std::vector<std::string> args = scfa::online::WithoutInvite(platform::process::CurrentArgs());
     if (const std::vector<std::string> mounted = EngineArgs(); mounted.size() == 2) {
       args = scfa::online::WithInitFile(std::move(args), mounted.back());
     }

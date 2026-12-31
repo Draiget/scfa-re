@@ -67,6 +67,25 @@ namespace
     return SReconKey{WeakPtr<Entity>(sourceUnit), GetSourceEntityId(sourceUnit)};
   }
 
+#if SCFA_ARCH_64BIT // sim_BlipHotFlags
+  /** Whether `blip` was made for `unit` and is still in its list, which `Unit::SetCustomName` walks. */
+  [[nodiscard]] bool IsListedBlipOf(
+    const Unit* const unit,
+    const ReconBlip* const blip
+  ) noexcept
+  {
+    if (blip->GetCreator() != unit) {
+      return false;
+    }
+    for (const ReconBlip* const listed : unit->mReconBlips) {
+      if (listed == blip) {
+        return true;
+      }
+    }
+    return false;
+  }
+#endif
+
   [[nodiscard]] std::pair<ReconBlipMap::iterator, ReconBlipMap::iterator> FindReconBlipRange(
     CAiReconDBImpl* const owner,
     Unit* const sourceUnit
@@ -1689,21 +1708,21 @@ void CAiReconDBImpl::UpdateBlip(
   }
 
   if ((newFlags & static_cast<std::uint32_t>(RECON_LOSNow)) != 0u && sourceUnit) {
-    const std::string customName = sourceUnit->GetCustomName();
 #if SCFA_ARCH_64BIT
-    // sim_BlipHotFlags: an empty name over a name known to be empty changes nothing, and the blip's name (a line of
-    // its own) is not read.
-    if (!sim_BlipHotFlags || !customName.empty() || blip->mNameKnownEmpty == 0u) {
-      if (
-        blip->mUnitVarDat.mCustomName.size() != customName.size() ||
-        std::string_view(blip->mUnitVarDat.mCustomName.c_str(), blip->mUnitVarDat.mCustomName.size()) != customName
-      ) {
+    // sim_BlipHotFlags: a blip that holds its unit's name as it is now is left alone, and neither name (a line of the
+    // unit, a line of the blip) is read.
+    if (!sim_BlipHotFlags || blip->mNameCurrent == 0u || blip->GetCreator() != sourceUnit) {
+      const fa::string& customName = sourceUnit->mUnitVarDat.mCustomName;
+      fa::string& blipName = blip->mUnitVarDat.mCustomName;
+      if (blipName.view() != customName.view()) {
         blip->mSyncColdSent = 0u; // sim_SyncUnitDelta
+        blipName.assign(customName.c_str(), customName.size());
       }
-      blip->mUnitVarDat.mCustomName.assign(customName.c_str(), customName.size());
-      blip->mNameKnownEmpty = static_cast<std::uint8_t>(customName.empty() ? 1u : 0u);
+      // Only a blip in its unit's list hears of the unit's next name.
+      blip->mNameCurrent = static_cast<std::uint8_t>(IsListedBlipOf(sourceUnit, blip) ? 1u : 0u);
     }
 #else
+    const std::string customName = sourceUnit->GetCustomName();
     blip->mUnitVarDat.mCustomName.assign(customName.c_str(), customName.size());
 #endif
     newFlags |= static_cast<std::uint32_t>(RECON_LOSEver);

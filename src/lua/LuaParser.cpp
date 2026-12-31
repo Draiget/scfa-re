@@ -1572,10 +1572,6 @@ namespace
     return luaK_code(fs, instruction, lexState->lastline);
   }
 
-  /**
-   * Lowers one binary-operator lane into bytecode (`OP_*`) or conditional-jump
-   * form and stores the resulting expression kind/info lanes.
-   */
   // Comparison lowering table, indexed by `BinOpr - OPR_NE`. GT/GE reuse the
   // LT/LE opcodes with the operands swapped, and NE reuses EQ with the jump
   // sense inverted, so only three opcodes appear here.
@@ -1588,6 +1584,10 @@ namespace
     OP_LE  // OPR_GE - operands swapped
   };
 
+  /**
+   * Lowers one binary-operator lane into bytecode (`OP_*`) or conditional-jump
+   * form and stores the resulting expression kind/info lanes.
+   */
   void codebinop(
     int rightOperand,
     const int binaryOperator,

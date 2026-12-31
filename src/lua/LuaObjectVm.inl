@@ -631,14 +631,6 @@ int luaV_tostring(
   return 1;
 }
 
-/**
- * Folds `total` stack values ending at `last` into one string. Each pass
- * takes the longest run of strings and numbers it can reach and joins them
- * through the shared scratch buffer in a single allocation, so `a..b..c`
- * does not build an intermediate. A pair that is not concatenable falls
- * back to `__concat`, which handles one pair at a time - hence the outer
- * loop.
- */
 // Lua's own `tostring` macro. `luaV_tostring` alone is NOT this test - it reports 0 for a value that is already a
 // string, because its job is only the number-to-string conversion.
 [[nodiscard]] static bool CoerceToStringInPlace(
@@ -649,6 +641,14 @@ int luaV_tostring(
   return slot->tt == LUA_TSTRING || luaV_tostring(state, slot) != 0;
 }
 
+/**
+ * Folds `total` stack values ending at `last` into one string. Each pass
+ * takes the longest run of strings and numbers it can reach and joins them
+ * through the shared scratch buffer in a single allocation, so `a..b..c`
+ * does not build an intermediate. A pair that is not concatenable falls
+ * back to `__concat`, which handles one pair at a time - hence the outer
+ * loop.
+ */
 void luaV_concat(
   lua_State* const state,
   int total,

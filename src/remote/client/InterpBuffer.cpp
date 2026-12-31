@@ -128,8 +128,10 @@ namespace scfa::remote::client
     // time holds (views missed, a whole view after a reconnect). After an outage on this side the views may be another
     // host's, stamped by another clock (a reconnect, a change of host): the gap across it measures nothing. What was
     // measured before stays until the next views replace it, as after most outages the server is the same.
+    // The transits measured before stay as well, but the views after it are a stretch of their own (`Resize`).
     if (gap > kOutageSeconds + mBeatSeconds) {
       mPaceBeat = -1;
+      ++mStretch;
     }
     if (stamped && mPaceBeat >= 0 && beat > mPaceBeat && serverSeconds > mPaceServerSeconds) {
       const SPaceGap gap{static_cast<double>(beat - mPaceBeat), serverSeconds - mPaceServerSeconds};
@@ -150,7 +152,7 @@ namespace scfa::remote::client
     // Nor do the views held before the display took its first beat: they came while the game loaded on both sides, and
     // the display starts from what is held then.
     if (!mInOutageBurst && mShownTick >= 0) {
-      mTransits.push_back(now - serverSeconds);
+      mTransits.push_back({now - serverSeconds, mStretch});
       while (mTransits.size() > kWindow) {
         mTransits.pop_front();
       }
@@ -163,13 +165,23 @@ namespace scfa::remote::client
     const double now
   )
   {
-    // The views' lateness: each one's transit (arrival minus the server's stamp) against the quickest of the window,
-    // so neither clock's start matters. Lost datagrams show here too: a view behind one waits for its resend.
+    // The views' lateness: each one's transit (arrival minus the server's stamp) against the quickest of its stretch in
+    // the window, so neither clock's start matters. Across a silence the server's clock may be another host's: against
+    // one quickest view for both, the step between the two clocks would read as lateness, and orders would show late
+    // by it. Lost datagrams show here too: a view behind one waits for its resend.
     if (mTransits.size() >= 2u) {
-      std::vector<double> lateness(mTransits.begin(), mTransits.end());
-      const double quickest = *std::min_element(lateness.begin(), lateness.end());
-      for (double& value : lateness) {
-        value -= quickest;
+      std::vector<double> lateness;
+      lateness.reserve(mTransits.size());
+      for (auto first = mTransits.begin(); first != mTransits.end();) {
+        const auto last = std::find_if(first, mTransits.end(), [&first](const STransit& transit) {
+          return transit.stretch != first->stretch;
+        });
+        const double quickest = std::min_element(first, last, [](const STransit& a, const STransit& b) {
+          return a.seconds < b.seconds;
+        })->seconds;
+        for (; first != last; ++first) {
+          lateness.push_back(first->seconds - quickest);
+        }
       }
       std::sort(lateness.begin(), lateness.end());
       const std::size_t n = lateness.size();

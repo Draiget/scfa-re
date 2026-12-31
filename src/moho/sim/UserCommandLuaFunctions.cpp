@@ -364,12 +364,8 @@ namespace
   constexpr const char* kUIZoomToHelpText = "UIZoomTo(units,[seconds])";
   constexpr const char* kUIZoomToName = "UIZoomTo";
   /**
-   * Core of UISelectionByCategory. Gathers candidate units (camera frustum or the spatial DB), filters by selectability
-   * / focus-army ownership / optional idle / category (+ optional engineer/command exclusion).
-   */
-  /**
-   * The units a player can select of a category: those of the player's army (every army's with the cheat), in view and
-   * idle when asked.
+   * The units a player can select of a category (UISelectionByCategory): those of the player's army (every army's with
+   * the cheat), in view and idle when asked.
    */
   [[nodiscard]] std::vector<moho::UserEntity*> GatherUnitsByCategory(
     moho::CWldSession& session,
@@ -835,10 +831,6 @@ namespace moho
 
   /**
    * Publishes global Lua binder
-   * `IssueBlueprintCommand(command, blueprintid, count, clear = false)`.
-   */
-  /**
-   * Publishes global Lua binder
    * `IsTransportPreOrdersEnabled() -> bool`.
    */
   CScrLuaInitForm* func_IsTransportPreOrdersEnabled_LuaFuncDef()
@@ -854,6 +846,10 @@ namespace moho
     return &binder;
   }
 
+  /**
+   * Publishes global Lua binder
+   * `IssueBlueprintCommand(command, blueprintid, count, clear = false)`.
+   */
   CScrLuaInitForm* func_IssueBlueprintCommand_LuaFuncDef()
   {
     static CScrLuaBinder binder(
@@ -1459,10 +1455,6 @@ namespace moho
   }
 
   /**
-   * Unwraps raw Lua callback context and forwards to
-   * `cfunc_DecreaseBuildCountInQueueL`.
-   */
-  /**
    * Returns whether transport cargo pre-orders and drop ghosts are enabled.
    */
   int cfunc_IsTransportPreOrdersEnabledL(
@@ -1487,6 +1479,10 @@ namespace moho
     return cfunc_IsTransportPreOrdersEnabledL(moho::SCR_ResolveBindingState(luaContext));
   }
 
+  /**
+   * Unwraps raw Lua callback context and forwards to
+   * `cfunc_DecreaseBuildCountInQueueL`.
+   */
   int cfunc_DecreaseBuildCountInQueue(
     lua_State* const luaContext
   )

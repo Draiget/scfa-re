@@ -53,6 +53,14 @@ namespace moho
   [[nodiscard]] const SWldSessionInfo* WLD_GetPendingSessionInfo();
 
   /**
+   * Added in our engine implementation: for how long the system has refused the thread that loads a game's rules and
+   * map, which the loader asks for in every update; 0 while it gives one. On the thread that updates the loader. A load
+   * is given up after `kMostMapReaderRefusedSeconds`.
+   */
+  [[nodiscard]] double WLD_MapReaderRefusedSeconds();
+  inline constexpr double kMostMapReaderRefusedSeconds = 5.0;
+
+  /**
    * Address evidence:
    * - extracted by CWldSessionLoaderImpl path
    *

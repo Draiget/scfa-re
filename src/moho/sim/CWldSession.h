@@ -47,6 +47,7 @@ namespace moho
   class CWldSession;
   struct SPauseEvent;
   struct SSelectionEvent;
+  struct PackedParticles;
   struct SSyncData;
   struct SExtraUnitData;
   struct UserCommandIssueHelper;
@@ -605,7 +606,9 @@ namespace moho
      */
     [[nodiscard]] bool ValidateFocusArmyRequest(int index);
 
-    void ApplyBeatEffects(const SSyncData& beat, CameraImpl* worldCamera, IWldTerrainRes* terrainRes);
+    /// The beat's particles as they were packed, or null when they were not.
+    std::shared_ptr<const PackedParticles>
+    ApplyBeatEffects(const SSyncData& beat, CameraImpl* worldCamera, IWldTerrainRes* terrainRes);
     void ApplyBeatArmies(const SSyncData& beat);
     void CreateBeatEntities(const SSyncData& beat);
     void PublishBeatCommandDescriptors(const SSyncData& beat);
@@ -817,15 +820,13 @@ namespace moho
   UI_OnCommandIssued(const WeakSet<UserEntity>& entities, const SSTICommandIssueData& commandIssueData, bool doClear);
 
   /**
-   * Client/UI-side command-issue keystone over an explicit `UserUnit*` list:
-   * allocates a command id, runs the no-rush gate, dispatches to the sim driver,
-   * publishes the command-issue helper, and enqueues it into each unit's command
-   * manager. Defined in Sim.cpp.
+   * Client/UI-side command-issue keystone over an explicit `UserUnit*` list: allocates a command id, runs the no-rush
+   * gate, dispatches to the sim driver, publishes the command-issue helper, and enqueues it into each unit's command
+   * manager. Defined in Sim.cpp. `notifyUi` (added in our engine implementation): false skips the UI script's
+   * OnCommandIssued, for orders the engine sends again on the player's behalf (queue editing,
+   * moho/ui/UserQueueReorder.h; held orders, `UserUnit::SendHeldOrders`). Such an order is never held itself. Returns
+   * the published command, nullptr when nothing went to the simulation.
    */
-  /// `notifyUi` (added in our engine implementation): false skips the UI script's OnCommandIssued, for orders the
-  /// engine sends again on the player's behalf (queue editing, moho/ui/UserQueueReorder.h; held orders,
-  /// `UserUnit::SendHeldOrders`). Such an order is never held itself. Returns the published command, nullptr when
-  /// nothing went to the simulation.
   UserCommandIssueHelper* ISSUE_Command(
     const scfa::fastvector<UserUnit*>& units,
     SSTICommandIssueData commandIssueData,

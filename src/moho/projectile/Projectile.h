@@ -156,10 +156,16 @@ namespace moho
     // layout-identical; `InstanceCounter<Projectile>` is a base (declared after
     // `Entity`) and takes no bytes.
     WeakPtr<Entity> mLauncherWeak;
+    /** World-space velocity in units per tick; integrated every `MotionTick`. */
     moho::math::Vector3f mVelocity;
     moho::math::Vector3f mLocalAngularVelocity;
     moho::math::Vector3f mScaleVelocity;
+    /**
+     * Fraction of the current tick's swept segment at which the earliest hit
+     * found by `CheckCollision` occurred; 1.0 means "no hit this tick".
+     */
     float mImpactInterpolation;
+    // The eight blueprint physics flags, one byte each, in blueprint order.
     bool mCollideSurface;
     bool mDoCollision;
     bool mTrackTarget;
@@ -180,17 +186,6 @@ namespace moho
     moho::math::Vector3f mGroundDirection;
     CProjectileAttributes mAttributes;
     ManyToOneBroadcaster<EProjectileImpactEvent> mImpactEventBroadcaster;
-
-    /** The entity that fired this projectile, or the parent projectile's launcher for a child. */
-
-    /** World-space velocity in units per tick; integrated every `MotionTick`. */
-
-    /**
-     * Fraction of the current tick's swept segment at which the earliest hit
-     * found by `CheckCollision` occurred; 1.0 means "no hit this tick".
-     */
-
-    // The eight blueprint physics flags, one byte each, in blueprint order.
 
     float mDamage;
     float mDamageRadius;

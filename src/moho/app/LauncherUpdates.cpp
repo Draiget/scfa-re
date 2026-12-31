@@ -54,6 +54,7 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "online/FafReplay.h"
 #include "online/Json.h"
+#include "online/SteamInvites.h"
 #include "platform/Http.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
@@ -658,7 +659,7 @@ namespace
     if (restart) {
       // What setup starts once it has installed: this program with the same switches, less a replay to play.
       std::vector<JsonNode> args;
-      const std::vector<std::string> current = platform::process::CurrentArgs();
+      const std::vector<std::string> current = scfa::online::WithoutInvite(platform::process::CurrentArgs());
       for (std::size_t i = 0; i < current.size(); ++i) {
         const std::string name = Lower(current[i]);
         if (name == "/replay" || name == "/replayid") {

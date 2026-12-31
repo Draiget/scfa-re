@@ -10,8 +10,10 @@
 
 namespace scfa::editor
 {
-  /** A file to put in a zip: its name inside the zip (with '/' between folders) and its bytes. */
-  /** A file in a zip archive (src/online/Zip.h, shared with the in-game launcher). */
+  /**
+   * A file in a zip archive: its name there (with '/' between folders) and its bytes (src/online/Zip.h, shared with the
+   * in-game launcher).
+   */
   using online::ZipEntry;
 
   /**

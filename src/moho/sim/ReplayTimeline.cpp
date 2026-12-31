@@ -566,7 +566,7 @@ namespace moho
       if (sCompressThread == nullptr) {
         sCompressStop.store(false);
         try {
-          CSimWorkerPool::StartNeededThread([] {
+          CSimWorkerPool::StartNeededThread(ENeededThread::ReplayFiles, [] {
             CheckWorkerStartLimit(0u);
             sCompressThread = new std::thread(&CompressThreadMain);
           });

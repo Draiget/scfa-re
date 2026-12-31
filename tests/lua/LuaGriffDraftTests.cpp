@@ -50,7 +50,7 @@ namespace
         -- The controls Griff makes: what it does in a frame is their OnFrame.
         controls = {}
         local hud = setmetatable({
-          Frame = function(opened, delta, anchors, hidden, colour, queues) shows = queues end,
+          Frame = function(opened, delta, anchors, hidden, queues) shows = queues end,
         }, StandIn)
         local files = {
           ['/lua/maui/group.lua'] = {

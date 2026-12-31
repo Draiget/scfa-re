@@ -404,6 +404,7 @@ namespace moho
     bool sBuiltVertices = false;
     bool sBuiltMerge = false;
     bool sBuiltTrim = false;
+    bool sBuiltRamp = false;
 
     [[nodiscard]] bool ViewportCanTakeLowRes()
     {
@@ -818,13 +819,23 @@ namespace moho
       return sBuiltTrim;
     }
 
+    bool RampWanted()
+    {
+      sBuiltRamp = ParticleRampWanted();
+      return sBuiltRamp;
+    }
+
     bool ApplyLive()
     {
       const bool wanted = PatchWantedNow();
       const bool vertices = ParticleVerticesWanted(); // turned off, their techniques may stay: nothing selects them
       const bool merge = ParticleMergeWanted();
       const bool trim = ParticleTrimWanted();
-      if (wanted == sBuiltWanted && (!vertices || sBuiltVertices) && (!merge || sBuiltMerge) && (!trim || sBuiltTrim)) {
+      const bool ramp = ParticleRampWanted();
+      if (
+        wanted == sBuiltWanted && ramp == sBuiltRamp && (!vertices || sBuiltVertices) && (!merge || sBuiltMerge) &&
+        (!trim || sBuiltTrim)
+      ) {
         return false;
       }
       scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance();
@@ -838,6 +849,7 @@ namespace moho
       sBuiltVertices = vertices;
       sBuiltMerge = merge;
       sBuiltTrim = trim;
+      sBuiltRamp = ramp;
       const auto started = std::chrono::steady_clock::now();
       const bool rebuilt = static_cast<CD3DDeviceResources*>(resources)->ReloadEffectNamed("particle");
       scfa::Logf(

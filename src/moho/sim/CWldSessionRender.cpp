@@ -256,12 +256,6 @@ namespace moho
     };
 
     /**
-     * Added in our engine implementation: stores one classified unit in its run, attaching its
-     * texture handles: the picked icon, and the paused/stunned overlays its flags ask for. `icon`
-     * is null for a lifebar record, which carries no textures. These are the same handles, in the
-     * same runs and order, that the serial classification stored directly.
-     */
-    /**
      * Classification copies the hovered unit's icon data into it instead of a
      * run - the last hovered entry wins - and the pass draws it after the four
      * runs, so the hovered icon is on top, in its `Over` / `SelectedOver` /
@@ -269,6 +263,12 @@ namespace moho
      */
     UnitIconData sHoveredStrategicIcon{};
 
+    /**
+     * Added in our engine implementation: stores one classified unit in its run, attaching its
+     * texture handles: the picked icon, and the paused/stunned overlays its flags ask for. `icon`
+     * is null for a lifebar record, which carries no textures. These are the same handles, in the
+     * same runs and order, that the serial classification stored directly.
+     */
     void StoreStrategicIcon(
       StrategicIconAux& aux,
       const EStrategicIconRun run,

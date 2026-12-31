@@ -792,9 +792,7 @@ bool moho::CAimManipulator::ManipulatorUpdate()
 
   bool isWeaponLabelMatch = false;
   if (weapon != nullptr) {
-    fa::string weaponLabel;
-    (void)weapon->GetLabel(&weaponLabel);
-    isWeaponLabelMatch = (_stricmp(weaponLabel.c_str(), this->mLabel.c_str()) == 0);
+    isWeaponLabelMatch = (_stricmp(weapon->mLabel.c_str(), this->mLabel.c_str()) == 0);
   }
 
   if (isWeaponLabelMatch) {
@@ -855,6 +853,23 @@ bool moho::CAimManipulator::IsPoseJobQuiet(
     headingMotion = platform::Abs(step) > kTrackingMotionEpsilon;
   }
   return headingMotion == this->mIsTracking;
+}
+
+bool moho::CAimManipulator::IsPoseJobAtRest(
+  const Unit& owner
+) const
+{
+  if (this->mUnit.GetObjectPtr() != &owner || this->mIsTracking || this->mResetTime > 0) {
+    return false;
+  }
+  const UnitWeapon* const weapon = this->mWeapon.GetObjectPtr();
+  if (weapon != nullptr && weapon->mTarget.targetType != EAiTargetType::AITARGET_None) {
+    return false;
+  }
+  const float step = ComputeTrackingStep(
+    this->mHeadingOffset + 0.0f, this->mHeading, this->mMinHeading, this->mMaxHeading, this->mHeadingMaxSlew
+  );
+  return platform::Abs(step) <= kTrackingMotionEpsilon;
 }
 
 /**

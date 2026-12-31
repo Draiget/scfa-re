@@ -520,12 +520,14 @@ void Unit::SetGuardedUnit(
   }
 
   GuardedUnitRef.Set(guarded);
+  UNIT_NoteOwnInput(*this);
 
   Unit* const newGuardedUnit = GuardedUnitRef.GetObjectPtr();
   if (newGuardedUnit != nullptr) {
     (void)newGuardedUnit->GuardedByList.Add(this);
 #if SCFA_ARCH_64BIT
     newGuardedUnit->mGuardedByHint = 1u; // sim_HotHints
+    UNIT_NoteOwnInput(*newGuardedUnit);
 #endif
     ClearGuardFormation(newGuardedUnit);
   }

@@ -109,7 +109,7 @@ namespace
   // Each percentage of 3D resolution is stored as itself and sets that share, above 100 % too.
   TEST(
     VisualPresetRegistry,
-    ThreeDResolutionGoesFromHalfToTwice
+    ThreeDResolutionGoesFromAThirdToTwice
   )
   {
     const moho::render::Feature* const feature = FindFeature("render_scale");
@@ -126,7 +126,7 @@ namespace
       lowest = std::min(lowest, percent);
       highest = std::max(highest, percent);
     }
-    EXPECT_EQ(lowest, 50.0f);
+    EXPECT_EQ(lowest, 33.0f);
     EXPECT_EQ(highest, 200.0f);
   }
 

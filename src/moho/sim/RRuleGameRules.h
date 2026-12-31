@@ -10,7 +10,6 @@
 #include "legacy/containers/Map.h"
 #include "legacy/containers/Set.h"
 #include "legacy/containers/String.h"
-#include "legacy/containers/Tree.h"
 #include "legacy/containers/Vector.h"
 #include "moho/containers/TDatList.h"
 #include "moho/entity/EntityCategoryReflection.h"
@@ -70,8 +69,7 @@ namespace moho
    * The category-lookup map's value type is 8-aligned, and the alignment
    * belongs to `EntityCategorySet` itself: it lives on `moho::BVSet` (BVSet.h),
    * which is what `EntityCategorySet` is, not on the `BVIntSet` it embeds.
-   * `rb_node<V>` and `rb_tree<Traits>` lay the node out with no template
-   * change once `V` is 8-aligned.
+   * A tree node (`rb_node<V>`) takes the alignment of its value.
    *
    * `CategoryLookupValue` is a plain alias; `Sim.cpp` still spells it.
    */
@@ -123,14 +121,6 @@ namespace moho
      */
     EntityCategoryLookupTable(const EntityCategoryLookupTable&) = delete;
     EntityCategoryLookupTable& operator=(const EntityCategoryLookupTable&) = delete;
-  };
-
-  struct RRuleGameRulesBlueprintNode : fa::Tree<RRuleGameRulesBlueprintNode>
-  {
-    fa::string mBlueprintId;
-    void* mBlueprint;
-    std::uint8_t mColor;
-    std::uint8_t mIsSentinel;
   };
 
   /**
@@ -364,19 +354,6 @@ namespace moho
     SRuleFootprintsBlueprint mFootprints;
     RRuleGameRulesBlueprintMap mEmitterBlueprints;
     RRuleGameRulesBlueprintMap mTrailBlueprints;
-    /**
-     * Blueprint registry indexed by ordinal (the order `RegisterUnitBlueprint`
-     * and friends first saw each blueprint).
-     */
-    /**
-     * Real ground-truth object is `moho::EntityCategorySet`/`EntityCategory`
-     * (see the address block on `EntityCategoryLookupTable` in
-     * RRuleGameRules.cpp for why). Field keeps its established source-level
-     * name: `EntityCategorySet` and `EntityCategory` are both already taken in
-     * this codebase by unrelated types, and this exact field name is referenced
-     * by name from RUnitBlueprint.cpp and Sim.cpp, so only the type changes
-     * here - `void*` to the real pointee - not the identifier.
-     */
     /// Blueprint files that changed on disk, each reloaded once its deadline
     /// passes (`UpdateLuaState`).
     TDatList<LuaReloadRequestNode, void> mPendingBlueprintReloads;

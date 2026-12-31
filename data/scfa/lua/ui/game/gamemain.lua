@@ -112,6 +112,19 @@ function CreateUI(isReplay)
     end
 end
 
+-- The parts of the interface that the player moved or resized get their places (Options > Interface > Arrange the
+-- interface, /scfa/modules/lua/ui/hud/places.lua).
+local arrangedCreateUI = CreateUI
+function CreateUI(isReplay)
+    arrangedCreateUI(isReplay)
+    local ok, why = pcall(function()
+        import('/scfa/modules/lua/ui/hud/places.lua').Start(GetFrame(0))
+    end)
+    if not ok then
+        WARN('HUD PLACES: ' .. tostring(why))
+    end
+end
+
 local oldOnSelectionChanged = OnSelectionChanged
 function OnSelectionChanged(oldSelection, newSelection, added, removed)
     if newSelection and table.getn(newSelection) > 0 then

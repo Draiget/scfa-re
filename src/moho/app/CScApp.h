@@ -70,11 +70,8 @@ namespace moho
   [[nodiscard]] bool APP_TakeResolution(ScreenExtent resolution, int refreshHz);
 
   /**
-   * @brief Another program has got the keyboard: full screen on the only display is minimized, or it would go on hiding
-   * the desktop. Beside a second display it stays in sight, and so does Borderless window. A dialog of the game's own
-   * is no other program.
-   *
-   * Where the display is in a mode of the game's own, the window system does it.
+   * @brief On Windows, minimize a fitted fullscreen game on the only display when another program takes the
+   * keyboard. Elsewhere SDL and the window manager handle focus loss.
    */
   void APP_GiveWayToOtherPrograms();
 

@@ -239,11 +239,10 @@ namespace moho
   }
 
   /**
-   * Unwraps the raw Lua callback context and forwards to
-   * `cfunc_CreateStorageManipL`.
+   * Unwraps the raw Lua callback context and forwards to `cfunc_CreateStorageManipL`. See the note on
+   * `cfunc_CreateThrustController`: a top-level `const` on this pointer parameter changes the decorated name to
+   * `QAUlua_State@@`, which the declaration in `ManipulatorLuaFunctionThunks.cpp` cannot resolve.
    */
-  // See the note on `cfunc_CreateThrustController`: a top-level `const` on this pointer parameter changes the decorated
-  // name to `QAUlua_State@@`, which the declaration in `ManipulatorLuaFunctionThunks.cpp` cannot resolve.
   int cfunc_CreateStorageManip(
     lua_State* luaContext
   )

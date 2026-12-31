@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "GalTestSupport.h"
@@ -609,6 +610,36 @@ TEST(
   gTextureAnisotropy = 0;
   EXPECT_EQ(WithTextureAnisotropy(tiled).filter, 0x15U);
   gTextureAnisotropy = saved;
+}
+
+// ren_TaaSharp: while the world is drawn smaller than it is shown, the same textures are read finer, and no others.
+TEST(
+  GalTextureFiltering,
+  ASmallerWorldReadsItsTiledTexturesFiner
+)
+{
+  EXPECT_EQ(TextureDetailOf(1.0f), 0);
+  EXPECT_EQ(TextureDetailOf(0.99f), 0);
+  EXPECT_EQ(TextureDetailOf(0.75f), 2);
+  EXPECT_EQ(TextureDetailOf(0.5f), 3);
+  EXPECT_EQ(TextureDetailOf(1.0f / 3.0f), 3) << "two whole levels finer is further from the full picture";
+  EXPECT_EQ(TextureDetailOf(0.0f), kTextureDetails - 1);
+
+  const int anisotropy = std::exchange(gTextureAnisotropy, 8);
+  SamplerDesc tiled{};
+  tiled.filter = 0x15U;
+  tiled.addressU = 1U;
+  tiled.addressV = 1U;
+  tiled.mipLodBias = 0.25f;
+  SamplerDesc clamped = tiled;
+  clamped.addressV = 3U;
+  gTextureDetail = 3;
+  EXPECT_EQ(WithTextureFiltering(tiled).mipLodBias, 0.25f - 1.5f);
+  EXPECT_EQ(WithTextureFiltering(tiled).filter, 0x55U) << "the anisotropy stays";
+  EXPECT_EQ(WithTextureFiltering(clamped).mipLodBias, 0.25f);
+  gTextureDetail = 0;
+  EXPECT_EQ(WithTextureFiltering(tiled).mipLodBias, 0.25f);
+  gTextureAnisotropy = anisotropy;
 }
 
 // The same rule on the numbers a Direct3D 11 sampler state carries (Effects 11 samplers take it, EffectSamplersD3D11).

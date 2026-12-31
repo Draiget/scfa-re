@@ -865,17 +865,6 @@ namespace moho
   }
 
   /**
-   * `LinkCommandGraphEdge` and `AddCommandQueueToCommandGraph` are both defined
-   * later in this file, after
-   * `LowerBoundWeakEntitySetNode`/`ResolveCommandIssueTarget`/
-   * `ResolveCommandGraphAnchorWorldPosition` and the rest of the
-   * command-issue-history helper cluster they call. `RebuildCommandQueueNodes`
-   * below still calls `AddCommandQueueToCommandGraph` by name; that resolves
-   * through the `friend` declarations on `UICommandGraph` (found via ADL on the
-   * `UICommandGraph&` argument), so textual order here does not matter.
-   */
-
-  /**
    * Travel time in game ticks along one orderline: the distance between the two endpoint centroids divided by the
    * slowest speed among the units the command targets (air units use `Air.MaxAirspeed`, everything else.
    */

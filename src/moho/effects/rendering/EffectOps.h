@@ -73,6 +73,7 @@ namespace moho
     /** `CreateLightParticle`: the armies (bit n: army n) whose intel shows it (`tEffectOpLightArmies`); all ones for a
      * plain light. */
     std::uint32_t armies = ~0u;
+    bool landMovement = false; // CreateAttachedEmitter from the land movement block
   };
 
   /**

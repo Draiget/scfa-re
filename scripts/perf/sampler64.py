@@ -178,6 +178,37 @@ def thread_cpu(h):
     return ((kt.hi << 32) | kt.lo) + ((ut.hi << 32) | ut.lo)
 
 
+def class_type(hp, base, tid):
+    """The class behind <tid>: a PDB can list a class twice under its name, first as an alias without members."""
+    for _ in range(4):
+        tag, inner = wt.DWORD(0), wt.DWORD(0)
+        if not dbg.SymGetTypeInfo(hp, base, tid, 0, ctypes.byref(tag)) or tag.value != 17:  # TI_GET_SYMTAG, typedef
+            break
+        if not dbg.SymGetTypeInfo(hp, base, tid, 4, ctypes.byref(inner)):  # TI_GET_TYPEID
+            break
+        tid = inner.value
+    return tid
+
+
+def find_in_image(hp, lo, hi, needle):
+    """The addresses inside [lo, hi) of the process, at multiples of 8, that hold <needle>."""
+    found = []
+    mbi = MEMORY_BASIC_INFORMATION()
+    addr = lo
+    while addr < hi and k32.VirtualQueryEx(hp, ctypes.c_void_p(addr), ctypes.byref(mbi), ctypes.sizeof(mbi)):
+        base = mbi.BaseAddress or 0
+        end = min(hi, base + mbi.RegionSize)
+        readable = mbi.State == 0x1000 and not mbi.Protect & 0x101  # committed, no guard page, not without access
+        data = rpm(hp, addr, end - addr) if readable else None
+        at = data.find(needle) if data else -1
+        while at >= 0:
+            if (addr + at) % 8 == 0:
+                found.append(addr + at)
+            at = data.find(needle, at + 1)
+        addr = base + mbi.RegionSize
+    return found
+
+
 def member_offsets(hp, base, type_name):
     """{member name: offset} of a UDT from the PDB (direct members only)."""
     si = SYMBOL_INFOW()
@@ -185,7 +216,7 @@ def member_offsets(hp, base, type_name):
     si.MaxNameLen = 1024
     if not dbg.SymGetTypeFromNameW(hp, base, type_name, ctypes.byref(si)):
         return {}
-    tid = si.TypeIndex
+    tid = class_type(hp, base, si.TypeIndex)
     count = wt.DWORD(0)
     if not dbg.SymGetTypeInfo(hp, base, tid, 13, ctypes.byref(count)):  # TI_GET_CHILDRENCOUNT
         return {}
@@ -296,6 +327,17 @@ def sample(pid, symdir, take, duration, window=60.0, hz=250.0):
     for nm in ("moho::Sim::`vftable'",):
         if dbg.SymFromNameW(hp, nm, ctypes.byref(si)):
             sim_vtable = si.Address
+    if sim_vtable is None:
+        # A vtable without a symbol of its own: the Sim's is the one place in the exe that holds its first two
+        # virtual functions side by side.
+        slots = []
+        for nm in ("moho::Sim::SetCommandSource", "moho::Sim::OnCommandSourceTerminated"):
+            sym_reset()
+            if dbg.SymFromNameW(hp, nm, ctypes.byref(si)):
+                slots.append(si.Address)
+        places = find_in_image(hp, exe[0], exe[1], struct.pack("<2Q", *slots)) if len(slots) == 2 else []
+        if len(places) == 1:
+            sim_vtable = places[0]
     print("Sim vtable", hex(sim_vtable) if sim_vtable else None, flush=True)
     sym_reset()
     frame_counter = si.Address if dbg.SymFromNameW(hp, "moho::MeshInstance::sFrameCounter", ctypes.byref(si)) else None
@@ -338,32 +380,31 @@ def sample(pid, symdir, take, duration, window=60.0, hz=250.0):
         edb = rpm(hp, sim + sim_off["mEntityDB"], 8) if "mEntityDB" in sim_off else None
         if edb and units_map_off is not None:
             edb = struct.unpack("<Q", edb)[0]
-            m = rpm(hp, edb + units_map_off, 24)
+            m = rpm(hp, edb + units_map_off, 44)
             if m:
-                # fa::map under pack(4): {proxy, _Myhead, _Mysize}; the header node has _Isnil set.
-                nonlocal NIL_OFF
-                for hoff, nil in ((8, 0x29), (8, 0x25), (4, 0x25), (4, 0x29)):
+                # fa::map: the tree's slab allocator (32 bytes, when it has one), the header pointer, the size.
+                for hoff in (32, 0):
                     head, size = struct.unpack_from("<QI", m, hoff)
-                    hb = rpm(hp, head, 0x30) if head else None
-                    if not hb or hb[nil] != 1:
+                    hb = rpm(hp, head, 32) if head else None
+                    if not hb:
                         continue
-                    rb = rpm(hp, struct.unpack_from("<Q", hb, 8)[0], 0x30)
-                    if rb and rb[nil] == 0:
-                        NIL_OFF = nil
+                    # A header's next link is the header, and it is black (bit 0 of its parent link).
+                    nxt, parent = struct.unpack_from("<2Q", hb, 0)
+                    if nxt == head and parent & 1:
                         st["entities"] = size
                         st["families"] = census(head)
                         break
         return st
 
-    # Node: left/parent/right (8 each), pair<uint32, Entity*> packed to 4 (12 bytes), color, isnil.
-    NIL_OFF = 0x25
+    # Node: next, parent with the colour in bit 0, left, right (8 each), then pair<uint32, Entity*>. A missing
+    # child is null; the header is the four links only, and its parent link is the root.
     names_fam = {0: "unit", 1: "projectile", 2: "prop", 3: "blip", 4: "shield", 5: "other"}
 
     def census(head):
-        hb = rpm(hp, head, 0x30)
+        hb = rpm(hp, head, 32)
         if not hb:
             return {}
-        root = struct.unpack_from("<Q", hb, 8)[0]
+        root = struct.unpack_from("<Q", hb, 8)[0] & ~1
         counts = collections.Counter()
         todo, seen = [root], set()
         while todo and len(seen) < 400000:
@@ -372,10 +413,10 @@ def sample(pid, symdir, take, duration, window=60.0, hz=250.0):
                 continue
             seen.add(n)
             nb = rpm(hp, n, 0x30)
-            if not nb or nb[NIL_OFF]:
+            if not nb:
                 continue
-            left, _p, right = struct.unpack_from("<3Q", nb, 0)
-            key = struct.unpack_from("<I", nb, 0x18)[0]
+            left, right = struct.unpack_from("<2Q", nb, 0x10)
+            key = struct.unpack_from("<I", nb, 0x20)[0]
             counts[names_fam.get(key >> 28, str(key >> 28))] += 1
             todo.append(left)
             todo.append(right)

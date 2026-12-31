@@ -71,6 +71,11 @@ TEST(
     RedactedCommandLine("game.exe /scfahandoff 127.0.0.1:51234 n0nce /init init.lua"),
     "game.exe /scfahandoff 127.0.0.1:51234 [redact] /init init.lua"
   );
+  // An invite from Steam, which may carry a lobby's password.
+  EXPECT_EQ(
+    RedactedCommandLine("game.exe /init init.lua +scfa_join faf:7:YWJj /nosound"),
+    "game.exe /init init.lua +scfa_join [redact] /nosound"
+  );
 }
 
 TEST(

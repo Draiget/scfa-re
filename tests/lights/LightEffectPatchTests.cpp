@@ -215,6 +215,9 @@ namespace
     PCHECK(r.patched);
     PCHECK(Braces(text) == Braces(original));
     PCHECK(Count(text, "float3 DynFieldWater(") == 1 || Count(text, "dynField") > 0);
+    // what the detailed water goes by (tests/water/WaterDetailPatchTests.cpp has its side)
+    PCHECK(Count(text, "#define SCFA_WATER_LIGHTS 1\n") == 1);
+    PCHECK(Count(text, "float3 ScfaWaterLights(float3 worldPos, float3 N, float3 V, float depth)") == 1);
     std::string again = text;
     PCHECK(!PatchWaterEffect(again).patched && again == text);
 

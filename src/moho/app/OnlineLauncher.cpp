@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <charconv>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -88,6 +89,7 @@
 #include "online/ReplayRelay.h"
 #include "online/RunningMatch.h"
 #include "online/ServerReturn.h"
+#include "online/SteamInvites.h"
 #include "platform/PlatformDefines.h"
 #include "platform/Process.h"
 #include "platform/SecretStore.h"
@@ -400,7 +402,6 @@ namespace
     return init;
   }
 
-  /** The service: made on the first FafOnline_* call, ended by ONLINE_Shutdown. */
   /**
    * The FAF init file a start without /init ran. The game then runs its default data-path script, SupComDataPath.lua;
    * FAF's copy of it only runs init_faf.lua from its own folder.
@@ -509,11 +510,8 @@ namespace
   constexpr const char* kStunServers[] = {"stun.l.google.com:19302", "stun.cloudflare.com:3478"};
   std::chrono::steady_clock::time_point gHostedJoinSince;
 
-  /**
-   * Issue #802: the meeting with the server of a player's game this one is joining. Its thread calls the control
-   * service, so it goes before that one does (`DropSeatMeeting`).
-   */
-  // Stopped before the end by `ONLINE_Shutdown`.
+  // Issue #802: the meeting with the server of a player's game this one is joining. Its thread calls the control
+  // service, so it goes before that one does (`DropSeatMeeting`). Stopped before the end by `ONLINE_Shutdown`.
   std::unique_ptr<scfa::online::SeatMeeting> gSeatMeeting;
   std::string gSeatMeetingSaid; // the last line about it in the log
 
@@ -608,6 +606,7 @@ namespace
     std::string partyNote;     ///< the last thing that happened to the party, for the player ("You were removed ...")
     bool battleEnding = false; ///< a match waits for the launcher's background battle to end (asked once)
     bool lobbyStarted = false;
+    bool lobbyPaused = false; ///< disconnected from FAF's lobby by the player, keeping the sign-in token
     /// A failed lobby connection is tried again at this time (unset: no try planned).
     std::chrono::steady_clock::time_point lobbyRetryAt{};
     /// Failed tries in a row; the wait before the next doubles with each, from 5 s to 80 s.
@@ -801,6 +800,24 @@ namespace
     /// Join (FafOnline_TakeDiscordJoin): it asks for a password, puts newer game files in place, restarts on another
     /// featured mod.
     std::vector<std::pair<std::string, std::chrono::steady_clock::time_point>> discordJoinGames;
+
+    /// Invites through Steam (UpdateSteam): once a second.
+    std::chrono::steady_clock::time_point steamCheckAt{};
+    bool steamArgsRead = false; ///< the invite Steam may have started the game with
+    /// The password of the game this player last asked to host or join, for the invites to it; for FAF's games and for
+    /// server games by themselves, as one can be asked for while the other still ends.
+    std::string fafPassword;
+    std::string serverPassword;
+    /// The invite the player accepted in Steam last, for the launcher's Lua to join (FafOnline_TakeSteamJoin).
+    struct SteamJoinAsked
+    {
+      scfa::online::SteamInvite invite;
+      std::string friendName;
+      std::chrono::steady_clock::time_point came;
+      bool late = false; ///< waited too long: the player is told, and joins nothing
+    };
+    std::optional<SteamJoinAsked> steamJoin;
+    bool steamCanInvite = false; ///< friends can be invited to the lobby now, as of the last look
 
     // SCFA_ONLINE_AUTOTEST (a test hook): host on <map> (host:<map>:<seconds>[:game]), or join the first open game the
     // launcher lists through its Join (join:<seconds>); leave after <seconds> in the lobby or the game, quit after.
@@ -1382,6 +1399,7 @@ namespace
     moho::NETLINK_HostOnSteam(steam);
     auto sent = s.lobby.HostGame(request);
     s.hostedMap = sent ? request.mapname : std::string();
+    s.fafPassword = request.password;
     return sent;
   }
 
@@ -1395,6 +1413,7 @@ namespace
     ForgetLastAnswer(s);
     moho::NETLINK_HostOnSteam(false);
     s.hostedMap.clear();
+    s.fafPassword = password;
     return s.lobby.JoinGame(uid, password);
   }
 
@@ -2156,16 +2175,20 @@ namespace
     // Beside a signed-in FAF client the game never opens FAF's lobby (ONLINE_Frame): a sign-in by hand says why, not
     // "connecting".
     const bool lobbyKeptByFafClient = s.SignedIn() && !s.lobbyStarted && moho::CFG_FafClientMayBeSignedIn();
-    SetField(L, "lobby", lobbyKeptByFafClient ? "failed" : LobbyStateName(s.lobby.GetState()));
+    SetField(
+      L, "lobby", s.lobbyPaused ? "off" : (lobbyKeptByFafClient ? "failed" : LobbyStateName(s.lobby.GetState()))
+    );
+    SetBool(L, "lobbyPaused", s.lobbyPaused);
     SetField(
       L,
       "lobbyMessage",
-      lobbyKeptByFafClient ? std::string("FAF's client started this game and keeps its lobby session")
-                           : s.lobby.Message()
+      s.lobbyPaused ? std::string()
+                    : (lobbyKeptByFafClient ? std::string("FAF's client started this game and keeps its lobby session")
+                                            : s.lobby.Message())
     );
     SetField(L, "server", CurrentServer().name);
     SetField(L, "serverTitle", CurrentServer().title);
-    SetBool(L, "lobbyKicked", s.lobby.Kicked());
+    SetBool(L, "lobbyKicked", !s.lobbyPaused && s.lobby.Kicked());
     double retryIn = 0;
     if (s.lobbyRetryAt != std::chrono::steady_clock::time_point{}) {
       retryIn = std::max(0.0, std::chrono::duration<double>(s.lobbyRetryAt - std::chrono::steady_clock::now()).count());
@@ -2303,11 +2326,12 @@ namespace
     return 2;
   }
 
-  /** Connects to FAF's lobby again after it failed (its last message stays until the new try reports). */
+  /** Connects to FAF's lobby again after it failed or was paused (its last message stays until the new try reports). */
   void RetryLobby(
     Service& s
   )
   {
+    s.lobbyPaused = false;
     s.lobbyRetryAt = {};
     LogLine("trying FAF's lobby again");
     s.lobby.Connect(s.Tokens());
@@ -2541,17 +2565,73 @@ namespace
     return 2;
   }
 
+  /** Takes FAF's lobby up again at once, after the player left it by hand too; false while it is there or coming. */
+  bool ReconnectLobby(
+    Service& s
+  )
+  {
+    if (s.lobbyPaused && !s.lobbyStarted) {
+      // Let ONLINE_Frame bring up the lobby and control/room services together.
+      s.lobbyPaused = false;
+      s.lobbyFailures = 0;
+      s.lobbyRetryAt = {};
+      return true;
+    }
+    const auto state = s.lobby.GetState();
+    const bool retry = s.lobbyStarted &&
+      (s.lobbyPaused || state == FafServerSession::State::Failed || state == FafServerSession::State::Disconnected);
+    if (retry) {
+      s.lobbyFailures = 0;
+      RetryLobby(s);
+    }
+    return retry;
+  }
+
   int RetryLobbyBody(
     lua_State* const L
   )
   {
     Service& s = TheService();
-    const bool retry = s.lobbyStarted && s.lobby.GetState() == FafServerSession::State::Failed;
-    if (retry) {
-      RetryLobby(s);
+    // A lobby that failed during a match is only tried again when the player asks for it here.
+    if (!s.SignedIn() || moho::CFG_FafClientMayBeSignedIn()) {
+      lua_pushboolean(L, 0);
+      return 1;
     }
-    lua_pushboolean(L, retry ? 1 : 0);
+    lua_pushboolean(L, ReconnectLobby(s) ? 1 : 0);
     return 1;
+  }
+
+  /** ok, why = FafOnline_DisconnectLobby(): closes FAF's lobby socket while keeping the sign-in token. */
+  int DisconnectLobbyBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    if (!s.SignedIn()) {
+      lua_pushboolean(L, 0);
+      lua_pushstring(L, "not signed in");
+      return 2;
+    }
+    if (s.match != MatchState::Idle && s.match != MatchState::Failed) {
+      lua_pushboolean(L, 0);
+      lua_pushstring(L, "a match is running");
+      return 2;
+    }
+    s.lobbyPaused = true;
+    s.lobbyRetryAt = {};
+    s.lobbyFailures = 0;
+    s.lobby.DisconnectAndClear();
+    s.askedQueues = false;
+    s.ClearPlayers();
+    s.searching.clear();
+    s.matchmaking = "idle";
+    s.partyOwner.clear();
+    s.partyMembers.clear();
+    s.partyInvites.clear();
+    LogLine("disconnected from FAF's lobby by the player (token kept)");
+    lua_pushboolean(L, 1);
+    lua_pushnil(L);
+    return 2;
   }
 
   /**
@@ -3161,7 +3241,8 @@ namespace
     lua_State* const L
   )
   {
-    lua_pushboolean(L, TheService().lobby.GameListReady() ? 1 : 0);
+    const auto& service = TheService();
+    lua_pushboolean(L, !service.lobbyPaused && service.lobby.GameListReady() ? 1 : 0);
     return 1;
   }
 
@@ -3174,6 +3255,20 @@ namespace
   {
     auto& service = TheService();
     const bool openOnly = lua_gettop(L) >= 1 && lua_isstring(L, 1) && std::string_view(lua_tostring(L, 1)) == "open";
+    if (service.lobbyPaused) {
+      if (openOnly) {
+        if (lua_gettop(L) >= 2 && lua_isstring(L, 2) && std::string_view(lua_tostring(L, 2)) == "paused") {
+          lua_pushnil(L);
+          lua_pushstring(L, "paused");
+          return 2;
+        }
+        lua_newtable(L);
+        lua_pushstring(L, "paused");
+        return 2;
+      }
+      lua_newtable(L);
+      return 1;
+    }
     std::string revision;
     if (openOnly) {
       revision = std::to_string(service.lobby.OpenGamesRevision()) + "/" + std::to_string(service.openPlayerRevision) +
@@ -3499,7 +3594,7 @@ namespace
       return std::unexpected(program.error());
     }
     std::vector<std::string> args;
-    const std::vector<std::string> current = platform::process::CurrentArgs();
+    const std::vector<std::string> current = scfa::online::WithoutInvite(platform::process::CurrentArgs());
     for (std::size_t i = 0; i < current.size(); ++i) {
       const std::string name = Lower(current[i]);
       // /scfa_watch_test: the launcher's test of a replay on its own files, once (launcher.lua).
@@ -3764,7 +3859,6 @@ namespace
 #endif
   }
 
-  /** Why the player can't join `lobby` now, or empty. */
   /**
    * Issue #352: a player's own lobby on our servers ("hosted") still in its lobby with a human seat nobody has: any
    * signed-in player may claim that seat as they join (ControlServiceClient::ClaimLobbySeat).
@@ -3784,6 +3878,7 @@ namespace
     return false;
   }
 
+  /** Why the player can't join `lobby` now, or empty. */
   std::string WhyNotJoinable(
     const ServerRoom& lobby
   )
@@ -4046,6 +4141,7 @@ namespace
         return std::unexpected(seat.error());
       }
       auto begun = BeginServerJoin(s, key, seat->join);
+      s.serverPassword = code;
       DropSeatMeeting(); // an earlier join's
       if (begun && net_ServerPunch) {
         gSeatMeeting = scfa::online::SeatMeeting::Start(
@@ -5155,6 +5251,7 @@ namespace
     spec.mapId = TableString(L, 1, "map");
     spec.scenarioFile = TableString(L, 1, "scenario");
     spec.code = TableString(L, 1, "code");
+    s.serverPassword = spec.code;
     spec.seats = static_cast<int>(TableNumber(L, 1, "seats").value_or(2.0));
     const double port = TableNumber(L, 1, "port").value_or(27300.0);
     if (port < 1024.0 || port > 65535.0) {
@@ -5464,6 +5561,10 @@ namespace
   }
 
   int TakeDiscordJoinBody(lua_State* L); // with the Discord status, after ONLINE_Frame's helpers
+  int CanSteamInviteBody(lua_State* L);
+  int SteamFriendsBody(lua_State* L);
+  int SteamInviteBody(lua_State* L);
+  int TakeSteamJoinBody(lua_State* L);
 
   void RegisterOnlineBindings()
   {
@@ -5824,7 +5925,15 @@ namespace
       &Binding<&RetryLobbyBody>,
       nullptr,
       "<global>",
-      "bool FafOnline_RetryLobby() - connects to FAF's lobby again now, when the connection failed."
+      "bool FafOnline_RetryLobby() - connects to FAF's lobby again now, when the connection failed or was disconnected."
+    );
+    static CScrLuaBinder disconnectLobby(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_DisconnectLobby",
+      &Binding<&DisconnectLobbyBody>,
+      nullptr,
+      "<global>",
+      "bool, string FafOnline_DisconnectLobby() - disconnects from FAF's lobby while keeping the sign-in token."
     );
     static CScrLuaBinder matchProblem(
       moho::SCR_UserLuaInitSet(),
@@ -6031,6 +6140,44 @@ namespace
       nullptr,
       "<global>",
       "string|nil FafOnline_TakeDiscordJoin() - the FAF game (uid) a friend's Join click in Discord asked for, once."
+    );
+    static CScrLuaBinder canSteamInvite(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_CanSteamInvite",
+      &Binding<&CanSteamInviteBody>,
+      nullptr,
+      "<global>",
+      "bool FafOnline_CanSteamInvite() - whether Steam friends can be invited to the lobby or room this player is in "
+      "now."
+    );
+    static CScrLuaBinder steamFriends(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_SteamFriends",
+      &Binding<&SteamFriendsBody>,
+      nullptr,
+      "<global>",
+      "table|nil FafOnline_SteamFriends() - the player's Steam friends who are online, {{id, name, playing}, ...}, "
+      "those in the game first; nil while Steam isn't connected."
+    );
+    static CScrLuaBinder steamInvite(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_SteamInvite",
+      &Binding<&SteamInviteBody>,
+      nullptr,
+      "<global>",
+      "bool, string, bool, bool FafOnline_SteamInvite(id: string) - invites that Steam friend to the lobby or room "
+      "this player is in, or says why not; then whether its password went along, and whether the friend is asked for "
+      "it."
+    );
+    static CScrLuaBinder takeSteamJoin(
+      moho::SCR_UserLuaInitSet(),
+      "FafOnline_TakeSteamJoin",
+      &Binding<&TakeSteamJoinBody>,
+      nullptr,
+      "<global>",
+      "table|nil FafOnline_TakeSteamJoin([look: bool]) - the game of the invite the player accepted in Steam last, "
+      "once "
+      "(with look it stays): {uid, server, password, friend, late}, late when it waited too long to be joined."
     );
   }
 
@@ -6329,6 +6476,10 @@ namespace
         if (s.discordJoinGames.size() < 8) {
           s.discordJoinGames.emplace_back(*uid, now);
         }
+        // The game is one of FAF's lobby, which the player may have left by hand.
+        if (s.lobbyPaused && s.SignedIn() && !moho::CFG_FafClientMayBeSignedIn()) {
+          ReconnectLobby(s);
+        }
       } else {
         LogLine(("discord: a Join click with a secret of another form: " + secret).c_str());
       }
@@ -6351,6 +6502,259 @@ namespace
       lua_pushstring(L, s.discordJoinGames.front().first.c_str());
       s.discordJoinGames.erase(s.discordJoinGames.begin());
     }
+    return 1;
+  }
+
+#if SCFA_SERVER_MODE
+  /** The room this player is in, with its join code, while it has a free place. */
+  std::optional<scfa::online::SteamInvite> RoomToInviteTo(
+    Service& s
+  )
+  {
+    if (!s.rooms) {
+      return std::nullopt;
+    }
+    const scfa::online::MasterRooms::View view = s.rooms->Look();
+    const auto& own = view.own;
+    if (!own || !own->member || own->state != "open" || static_cast<int>(own->members.size()) >= own->maxPlayers) {
+      return std::nullopt;
+    }
+    return scfa::online::SteamInvite{
+      true, kRoomKey + own->id, own->needsCode ? view.ownCode : std::string(), own->needsCode
+    };
+  }
+
+  /** Whether one of our servers lists lobby `key` with a seat any signed-in player may take. */
+  bool HasSeatForAFriend(
+    Service& s,
+    const std::string& key
+  )
+  {
+    for (const auto& control : s.controls) {
+      for (const ServerRoom& lobby : control->Lobbies()) {
+        if (lobby.key == key) {
+          return HasClaimableSeat(lobby);
+        }
+      }
+    }
+    return false;
+  }
+#endif
+
+  /**
+   * The lobby or room this player is in and others can still join, as an invite names it, with its password; nothing in
+   * a matchmaker's game, once the game has started, and while FAF or the master server doesn't list it (yet).
+   */
+  std::optional<scfa::online::SteamInvite> LobbyToInviteTo(
+    Service& s
+  )
+  {
+    if (moho::WLD_GetActiveSession() != nullptr) {
+      return std::nullopt;
+    }
+#if SCFA_SERVER_MODE
+    if (s.match == MatchState::Idle || s.match == MatchState::Failed) {
+      return RoomToInviteTo(s);
+    }
+#endif
+    if (s.match != MatchState::Running) {
+      return std::nullopt;
+    }
+    if (s.serverGame) {
+#if SCFA_SERVER_MODE
+      std::string key = s.serverGameKey;
+      if (key == kOwnGameKey) {
+        const std::string listing = gHostedGame ? gHostedGame->ListingId() : std::string();
+        key = listing.empty() ? std::string() : kPlayerGameKey + listing;
+      }
+      if (moho::SERVERROOM_Launched()) {
+        return std::nullopt;
+      }
+      if (key.starts_with(kPlayerGameKey)) {
+        const auto listed = FindPlayerGame(s, key.substr(std::string_view(kPlayerGameKey).size())).second;
+        if (listed && listed->openSeats <= 0) {
+          return std::nullopt;
+        }
+        const bool locked = listed ? listed->password : !s.serverPassword.empty();
+        return scfa::online::SteamInvite{true, key, s.serverPassword, locked};
+      }
+      // One of our servers' own lobbies has no password. The seats of a room's or a tournament's game are given out.
+      if (HasSeatForAFriend(s, key)) {
+        return scfa::online::SteamInvite{true, key, {}};
+      }
+#endif
+      return std::nullopt;
+    }
+    // Signed out, FAF has closed the lobby to others, and the list is an old one.
+    if (s.launch.gameType == "matchmaker" || s.lobby.GetState() != FafServerSession::State::SignedIn) {
+      return std::nullopt;
+    }
+    for (const FafGame& game : s.lobby.Games()) {
+      if (game.uid == s.launch.uid && game.state == "open" && game.gameType != "matchmaker") {
+        // A full co-op game takes nobody; any other lobby takes a player too many as an observer.
+        if (game.featuredMod == "coop" && game.maxPlayers > 0 && game.numPlayers >= game.maxPlayers) {
+          return std::nullopt;
+        }
+        return scfa::online::SteamInvite{
+          false,
+          game.uid,
+          game.passwordProtected ? s.fafPassword : std::string(),
+          game.passwordProtected,
+          game.visibility == "friends"
+        };
+      }
+    }
+    return std::nullopt;
+  }
+
+  void KeepSteamJoin(
+    Service& s,
+    const std::optional<scfa::online::SteamInvite>& invite,
+    const std::string& friendName
+  )
+  {
+    if (!invite) {
+      LogLine("steam: an invite that isn't one of ours"); // its text is another player's: not into the log
+      return;
+    }
+    LogLine(("steam: asked to join " + std::string(invite->server ? "server game " : "FAF game ") + invite->game +
+             (invite->password.empty() ? "" : " (with its password)"))
+              .c_str());
+    s.steamJoin = {*invite, friendName, std::chrono::steady_clock::now()};
+    // What the game says or asks about the invite would otherwise be behind Steam's window.
+    if (moho::sMainWindow != nullptr && moho::WLD_GetActiveSession() == nullptr) {
+      platform::window::AskForAttention(moho::sMainWindow->GetPlatformWindow());
+    }
+  }
+
+  /**
+   * Steam's step, once a second from ONLINE_Frame: the lobby as Steam's friends list shows it, where Join Game leads
+   * to it (without the password, which every friend could read there), and the invites the player accepted.
+   */
+  void UpdateSteam(
+    Service& s
+  )
+  {
+    const auto now = std::chrono::steady_clock::now();
+    if (now < s.steamCheckAt) {
+      return;
+    }
+    s.steamCheckAt = now + std::chrono::seconds(1);
+    std::map<std::string, std::string> shown;
+    auto lobby = LobbyToInviteTo(s);
+    s.steamCanInvite = lobby.has_value() && moho::STEAM_Connected();
+    if (lobby) {
+      lobby->password.clear();
+      if (std::string text = scfa::online::SteamInviteText(*lobby); !text.empty()) {
+        // Every Steam friend would be offered a game that FAF lets only the host's own friends into.
+        if (!lobby->friendsOnly) {
+          shown["connect"] = std::move(text);
+        }
+        shown["status"] = "In a lobby";
+        // Friends in the same lobby stand together in Steam's list.
+        shown["steam_player_group"] = (lobby->server ? "server:" : "faf:") + lobby->game;
+      }
+    }
+    moho::STEAM_ShowGame(shown);
+
+    if (!std::exchange(s.steamArgsRead, true)) {
+      const std::vector<std::string> args = platform::process::CurrentArgs();
+      if (scfa::online::HasInvite(args)) {
+        KeepSteamJoin(s, scfa::online::InviteInArgs(args), {});
+      }
+    }
+    for (const moho::SteamJoin& join : moho::STEAM_TakeJoins()) {
+      KeepSteamJoin(s, scfa::online::ReadSteamInvite(join.text), join.friendName);
+    }
+    // The launcher or the lobby takes it as soon as it can: after the sign-in, a battle or a skirmish. By then the
+    // game may be closed, which they tell the player, as they do about an invite that waited too long.
+    if (s.steamJoin && !s.steamJoin->late && now - s.steamJoin->came > std::chrono::minutes(10)) {
+      LogLine(("steam: the invite to " + s.steamJoin->invite.game + " waited 10 minutes and is dropped").c_str());
+      s.steamJoin->late = true;
+      s.steamJoin->invite.password.clear();
+    }
+  }
+
+  /** bool FafOnline_CanSteamInvite(). */
+  int CanSteamInviteBody(
+    lua_State* const L
+  )
+  {
+    lua_pushboolean(L, TheService().steamCanInvite ? 1 : 0);
+    return 1;
+  }
+
+  /** table|nil FafOnline_SteamFriends(). */
+  int SteamFriendsBody(
+    lua_State* const L
+  )
+  {
+    const auto friends = moho::STEAM_Friends();
+    if (!friends) {
+      lua_pushnil(L);
+      return 1;
+    }
+    lua_newtable(L);
+    int index = 1;
+    for (const scfa::online::SteamFriend& person : *friends) {
+      lua_newtable(L);
+      SetField(L, "id", std::to_string(person.id)); // as text: a number here holds only 24 bits
+      SetField(L, "name", person.name);
+      SetBool(L, "playing", person.playing);
+      lua_rawseti(L, -2, index++);
+    }
+    return 1;
+  }
+
+  /** ok, why, withPassword, asksPassword = FafOnline_SteamInvite(id). */
+  int SteamInviteBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    const std::string person = lua_isstring(L, 1) ? lua_tostring(L, 1) : "";
+    std::uint64_t id = 0;
+    const auto read = std::from_chars(person.data(), person.data() + person.size(), id);
+    const auto lobby = LobbyToInviteTo(s);
+    const std::string text = lobby ? scfa::online::SteamInviteText(*lobby) : std::string();
+    if (read.ec != std::errc{} || read.ptr != person.data() + person.size() || id == 0) {
+      PushResult(L, std::unexpected(std::string("FafOnline_SteamInvite needs a friend's id")));
+    } else if (!lobby) {
+      PushResult(L, std::unexpected(std::string("Nobody can be invited to this lobby now.")));
+    } else if (text.empty() || !moho::STEAM_InviteFriend(id, text)) {
+      PushResult(L, std::unexpected(std::string("Steam didn't send the invite.")));
+    } else {
+      LogLine("steam: invited a friend to the lobby");
+      PushResult(L, {});
+    }
+    // Of the text itself: a password can be too long for it, or unknown after a restart of the game.
+    const auto sent = scfa::online::ReadSteamInvite(text);
+    const bool with = sent && !sent->password.empty();
+    lua_pushboolean(L, with ? 1 : 0);
+    lua_pushboolean(L, lobby && lobby->locked && !with ? 1 : 0);
+    return 4;
+  }
+
+  /** table|nil FafOnline_TakeSteamJoin([look]). */
+  int TakeSteamJoinBody(
+    lua_State* const L
+  )
+  {
+    Service& s = TheService();
+    if (!s.steamJoin) {
+      lua_pushnil(L);
+      return 1;
+    }
+    const Service::SteamJoinAsked asked = *s.steamJoin;
+    if (lua_toboolean(L, 1) == 0) {
+      s.steamJoin.reset();
+    }
+    lua_newtable(L);
+    SetField(L, "uid", asked.invite.game);
+    SetBool(L, "server", asked.invite.server);
+    SetField(L, "password", asked.invite.password);
+    SetField(L, "friend", asked.friendName);
+    SetBool(L, "late", asked.late);
     return 1;
   }
 
@@ -6451,7 +6855,7 @@ void moho::ONLINE_Frame()
   }
   // Signed in: into FAF's lobby and our control services' event streams; signed out: out of them.
   // Not beside a signed-in FAF client: its lobby session is on the same account, and a second one would end it.
-  if (s.SignedIn() && !s.lobbyStarted && !moho::CFG_FafClientMayBeSignedIn()) {
+  if (s.SignedIn() && !s.lobbyStarted && !s.lobbyPaused && !moho::CFG_FafClientMayBeSignedIn()) {
     s.lobby.Connect(s.Tokens());
     s.lobbyStarted = true;
     // Our master server by the name that suits the way to FAF's server. Until it answers once it stays out of sight.
@@ -6474,9 +6878,10 @@ void moho::ONLINE_Frame()
       LogLine(("room server " + address + ": following its rooms").c_str());
     }
 #endif
-  } else if (!s.SignedIn() && s.auth.GetState() == FafAuth::State::LoggedOut && s.lobbyStarted) {
+  } else if (!s.SignedIn() && s.auth.GetState() == FafAuth::State::LoggedOut && (s.lobbyStarted || s.lobbyPaused)) {
     s.lobby.Disconnect();
     s.lobbyStarted = false;
+    s.lobbyPaused = false;
     s.lobbyRetryAt = {};
     s.lobbyFailures = 0;
 #if SCFA_SERVER_MODE
@@ -6495,7 +6900,7 @@ void moho::ONLINE_Frame()
   if (
     // A kick (the same account signed in elsewhere) waits for the player's Try again: connecting at once would sign
     // the other session out in turn.
-    s.lobbyStarted && s.lobby.GetState() == FafServerSession::State::Failed && !s.lobby.Kicked() &&
+    s.lobbyStarted && !s.lobbyPaused && s.lobby.GetState() == FafServerSession::State::Failed && !s.lobby.Kicked() &&
     (s.match == MatchState::Idle || s.match == MatchState::Failed)
   ) {
     const auto now = std::chrono::steady_clock::now();
@@ -6870,6 +7275,7 @@ void moho::ONLINE_Frame()
     }
   }
   UpdateDiscord(s);
+  UpdateSteam(s);
   // Never waited for here, in a frame, nor told to hurry: a relay ends by itself when nothing moves any more.
   std::erase_if(s.finishingRelays, [](const std::unique_ptr<ReplayRelay>& relay) {
     return relay->Ended();

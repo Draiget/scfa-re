@@ -97,6 +97,7 @@ namespace scfa::remote::wire
     std::uint32_t texture = 0;
     std::uint32_t texture2 = 0;
     std::vector<float> values;
+    bool landMovement = false; // optional view lane 13, never part of the effect byte stream
   };
 
   /** A client's end of the effects lane: the names it holds, and each lane's ops. */

@@ -541,6 +541,12 @@ namespace moho
     /// Added in our engine implementation (ren_FarTrees): the trees that this one is listed with, and its row there.
     FarTrees::Kind* farTrees{nullptr};
     std::uint32_t farTree{0};
+    /// Added in our engine implementation (ren_TaaMotion): curOrientation and interpolatedPosition as they were before
+    /// the frame `placedFrame` (of sFrameSerial; 0 never) placed the instance anew.
+    moho::math::Quaternionf lastOrientation{1.0f, 0.0f, 0.0f, 0.0f};
+    moho::math::Vector3f lastPosition{0.0f, 0.0f, 0.0f};
+    std::uint32_t placedFrame{0};
+    std::uint32_t lastFrame{0}; ///< the frame that placed it there
 
   public:
     static std::uint8_t sFrameCounter;
@@ -618,14 +624,8 @@ namespace moho
   };
 
   /**
-   * Skinning-palette storage lane embedded of a `MeshShaderPaletteVar`.
-   *
-   * Registration (`register_MeshShaderVar`) reserves the palette to
-   * `kPaletteCapacity` (80) zeroed entries; the buffer is grown/relocated by the
-   * reserve helpers.
-   */
-  /**
-   * An `fa::vector<SkinPaletteEntry>`, not a bespoke type.
+   * The skinning palette of a `MeshShaderPaletteVar`. Registration (`register_MeshShaderVar`) reserves it to
+   * `kPaletteCapacity` (80) zeroed entries.
    */
   struct MeshShaderPaletteBuffer : fa::vector<SkinPaletteEntry>
   {
@@ -811,9 +811,9 @@ namespace moho
     /**
      * Rebuilds the renderer's per-key render-batch map for one frame. Clears the owned `meshes` bucket tree, collects
      * every renderable mesh instance whose bounds intersect the camera frustum from the mesh spatial DB.
+     * `autoLodPixels` (ren_MeshAutoLod): the pixels one world unit covers where `fadePlane` measures 1, or 0 for a view
+     * that draws every model's own triangles.
      */
-    /// `autoLodPixels` (ren_MeshAutoLod): the pixels one world unit covers where `fadePlane` measures 1, or 0
-    /// for a view that draws every model's own triangles.
     void Batch(
       std::int32_t gameTick,
       float deltaFrame,

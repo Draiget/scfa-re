@@ -152,8 +152,11 @@ TObject* LuaExecuteLean(
 #undef SCFA_LEAN_HOOK8
   };
 
-  // What the dispatch reads without a hook. A watched state's is a table that another thread can point at lean_hook.
-  void* const* const targets = kWatched ? lua::script_watch::JumpTable(kTargets, &&lean_hook) : kTargets;
+  // What the dispatch reads without a hook: a table that another thread can point at lean_hook, a watched state's or
+  // the one of all other states (LuaScriptEnd.h). No branch more here or at lean_hook than a recorded profile of this
+  // function has: the compiler drops one whose branches differ.
+  void* const* const targets =
+    kWatched ? lua::script_watch::JumpTable(kTargets, &&lean_hook) : lua::script_end::LiveTable(kTargets, &&lean_hook);
 
   LClosure* cl = nullptr;
   void* const* dispatch = kTargets;
@@ -223,7 +226,9 @@ lean_hook: // LuaExecute's line and count hooks, for the instruction just fetche
       goto* kTargets[LuaGetOpcode(i)];
     }
   }
-  --G->hookcount;
+  // Also ends the script when it has to end (LuaScriptEnd.h), which sends every instruction here with no hook set too;
+  // nothing reads the count then.
+  G->hookcount = lua::script_end::NextHookCount(L, pc - 1);
   if (G->hookcount == 0 || (G->hookmask & kHookMaskLine) != 0) {
     L->ci->savedpc = pc - 1;
 

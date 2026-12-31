@@ -11,6 +11,9 @@
 
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <string>
 
 #if SCFA_PLATFORM_WINDOWS
 #ifndef NOMINMAX
@@ -28,7 +31,7 @@ namespace
 
   FakeSteamControl gControl;
   bool gOutstanding = false;
-  std::uint8_t gParam[8] = {};
+  alignas(8) std::uint8_t gParam[sizeof(GameJoinRequested)] = {};
 
   void ReadEnv(
     const char* const name,
@@ -113,6 +116,438 @@ namespace
     }();
     return net;
   }
+
+  // Invites between two running games (FakeSteamClient.h).
+
+  std::uint64_t OwnAccount()
+  {
+    fakesteam::Networking* const net = Net();
+    return net != nullptr ? net->Account() : 0;
+  }
+
+  const std::string& InviteFolder()
+  {
+    static const std::string folder = [] {
+      char text[1024] = {};
+#if SCFA_PLATFORM_WINDOWS
+      (void)::GetEnvironmentVariableA("SCFA_FAKE_STEAM_INVITES", text, sizeof(text) - 1);
+#else
+      if (const char* const value = std::getenv("SCFA_FAKE_STEAM_INVITES")) {
+        std::strncpy(text, value, sizeof(text) - 1);
+      }
+#endif
+      return std::string(text);
+    }();
+    return folder;
+  }
+
+  std::filesystem::path InviteFile(
+    const std::uint64_t account
+  )
+  {
+    return std::filesystem::path(InviteFolder()) / (std::to_string(account) + ".invite");
+  }
+
+  std::filesystem::path OnlineFile(
+    const std::uint64_t account
+  )
+  {
+    return std::filesystem::path(InviteFolder()) / (std::to_string(account) + ".online");
+  }
+
+  /** An invite another game's stand-in left for this account, as Steam's message. */
+  void PickUpInvite()
+  {
+    if (InviteFolder()[0] == 0 || gControl.queuedCount != 0) {
+      return;
+    }
+    std::error_code ignored;
+    if (!std::filesystem::exists(OnlineFile(OwnAccount()), ignored)) {
+      std::ofstream(OnlineFile(OwnAccount())) << "online";
+    }
+    const std::filesystem::path file = InviteFile(OwnAccount());
+    std::string from;
+    std::string text;
+    {
+      std::ifstream in(file, std::ios::binary);
+      if (!std::getline(in, from) || !std::getline(in, text)) {
+        return;
+      }
+    }
+    std::filesystem::remove(file, ignored);
+    gControl.joinFriend = std::strtoull(from.c_str(), nullptr, 10);
+    std::memset(gControl.joinText, 0, sizeof(gControl.joinText));
+    std::strncpy(gControl.joinText, text.c_str(), sizeof(gControl.joinText) - 1);
+    gControl.queued[0] = kGameJoinRequested;
+    gControl.queuedCount = 1;
+  }
+
+  class FakeFriends final : public ISteamFriends
+  {
+  public:
+    const char* GetPersonaName() override
+    {
+      return "me";
+    }
+    std::uint64_t SetPersonaName(
+      const char*
+    ) override
+    {
+      return 0;
+    }
+    int GetPersonaState() override
+    {
+      return 0;
+    }
+    int GetFriendCount(
+      int flags
+    ) override
+    {
+      if (InviteFolder()[0] != 0) {
+        return 9;
+      }
+      return flags == kFriendsOnly ? gControl.friendCount : 0;
+    }
+    SteamId GetFriendByIndex(
+      int index,
+      int flags
+    ) override
+    {
+      if (InviteFolder()[0] != 0) {
+        return SteamId(fakesteam::Networking::kFirstAccount + static_cast<std::uint64_t>(index) + 1);
+      }
+      return SteamId(flags == kFriendsOnly && index >= 0 && index < 8 ? gControl.friends[index] : 0);
+    }
+    int GetFriendRelationship(
+      SteamId
+    ) override
+    {
+      return 0;
+    }
+    int GetFriendPersonaState(
+      SteamId person
+    ) override
+    {
+      if (InviteFolder()[0] != 0) {
+        return person.value != OwnAccount() && std::filesystem::exists(OnlineFile(person.value)) ? 1 : 0;
+      }
+      const int i = Find(person);
+      return i >= 0 ? gControl.friendStates[i] : 0;
+    }
+    const char* GetFriendPersonaName(
+      SteamId person
+    ) override
+    {
+      if (InviteFolder()[0] != 0) {
+        name_ = "Steam friend " + std::to_string(person.value - fakesteam::Networking::kFirstAccount);
+        return name_.c_str();
+      }
+      const int i = Find(person);
+      return i >= 0 && gControl.friendNames[i] != nullptr ? gControl.friendNames[i] : "[unknown]";
+    }
+    bool GetFriendGamePlayed(
+      SteamId person,
+      FriendGame* game
+    ) override
+    {
+      if (InviteFolder()[0] != 0) {
+        game->game = 9420;
+        return GetFriendPersonaState(person) != 0;
+      }
+      const int i = Find(person);
+      game->game = i >= 0 ? gControl.friendGames[i] : 0;
+      return game->game != 0;
+    }
+    const char* GetFriendPersonaNameHistory(
+      SteamId,
+      int
+    ) override
+    {
+      return nullptr;
+    }
+    int GetFriendSteamLevel(
+      SteamId
+    ) override
+    {
+      return 0;
+    }
+    const char* GetPlayerNickname(
+      SteamId
+    ) override
+    {
+      return nullptr;
+    }
+    int GetFriendsGroupCount() override
+    {
+      return 0;
+    }
+    std::int16_t GetFriendsGroupIDByIndex(
+      int
+    ) override
+    {
+      return 0;
+    }
+    const char* GetFriendsGroupName(
+      std::int16_t
+    ) override
+    {
+      return nullptr;
+    }
+    int GetFriendsGroupMembersCount(
+      std::int16_t
+    ) override
+    {
+      return 0;
+    }
+    void GetFriendsGroupMembersList(
+      std::int16_t,
+      SteamId*,
+      int
+    ) override
+    {}
+    bool HasFriend(
+      SteamId,
+      int
+    ) override
+    {
+      return false;
+    }
+    int GetClanCount() override
+    {
+      return 0;
+    }
+    SteamId GetClanByIndex(
+      int
+    ) override
+    {
+      return SteamId();
+    }
+    const char* GetClanName(
+      SteamId
+    ) override
+    {
+      return nullptr;
+    }
+    const char* GetClanTag(
+      SteamId
+    ) override
+    {
+      return nullptr;
+    }
+    bool GetClanActivityCounts(
+      SteamId,
+      int*,
+      int*,
+      int*
+    ) override
+    {
+      return false;
+    }
+    std::uint64_t DownloadClanActivityCounts(
+      SteamId*,
+      int
+    ) override
+    {
+      return 0;
+    }
+    int GetFriendCountFromSource(
+      SteamId
+    ) override
+    {
+      return 0;
+    }
+    SteamId GetFriendFromSourceByIndex(
+      SteamId,
+      int
+    ) override
+    {
+      return SteamId();
+    }
+    bool IsUserInSource(
+      SteamId,
+      SteamId
+    ) override
+    {
+      return false;
+    }
+    void SetInGameVoiceSpeaking(
+      SteamId,
+      bool
+    ) override
+    {}
+    void ActivateGameOverlay(
+      const char*
+    ) override
+    {}
+    void ActivateGameOverlayToUser(
+      const char*,
+      SteamId
+    ) override
+    {}
+    void ActivateGameOverlayToWebPage(
+      const char*,
+      int
+    ) override
+    {}
+    void ActivateGameOverlayToStore(
+      AppId,
+      int
+    ) override
+    {}
+    void SetPlayedWith(
+      SteamId
+    ) override
+    {}
+    void ActivateGameOverlayInviteDialog(
+      SteamId
+    ) override
+    {}
+    int GetSmallFriendAvatar(
+      SteamId
+    ) override
+    {
+      return 0;
+    }
+    int GetMediumFriendAvatar(
+      SteamId
+    ) override
+    {
+      return 0;
+    }
+    int GetLargeFriendAvatar(
+      SteamId
+    ) override
+    {
+      return 0;
+    }
+    bool RequestUserInformation(
+      SteamId,
+      bool
+    ) override
+    {
+      return false;
+    }
+    std::uint64_t RequestClanOfficerList(
+      SteamId
+    ) override
+    {
+      return 0;
+    }
+    SteamId GetClanOwner(
+      SteamId
+    ) override
+    {
+      return SteamId();
+    }
+    int GetClanOfficerCount(
+      SteamId
+    ) override
+    {
+      return 0;
+    }
+    SteamId GetClanOfficerByIndex(
+      SteamId,
+      int
+    ) override
+    {
+      return SteamId();
+    }
+    std::uint32_t GetUserRestrictions() override
+    {
+      return 0;
+    }
+    bool SetRichPresence(
+      const char* key,
+      const char* value
+    ) override
+    {
+      ++gControl.presenceCalls;
+      int free = -1;
+      for (int i = 0; i < 8; ++i) {
+        if (std::strcmp(gControl.presence[i][0], key) == 0) {
+          free = i;
+          break;
+        }
+        free = free < 0 && gControl.presence[i][0][0] == 0 ? i : free;
+      }
+      if (free < 0 || (value != nullptr && std::strlen(value) >= 256)) {
+        return false;
+      }
+      std::memset(gControl.presence[free], 0, sizeof(gControl.presence[free]));
+      if (value != nullptr && *value != 0) {
+        std::strcpy(gControl.presence[free][0], key);
+        std::strcpy(gControl.presence[free][1], value);
+      }
+      if (InviteFolder()[0] != 0) { // what this account's friends see, one line for each change
+        std::ofstream(
+          std::filesystem::path(InviteFolder()) / (std::to_string(OwnAccount()) + ".presence"), std::ios::app
+        ) << key
+          << '=' << (value != nullptr ? value : "") << '\n';
+      }
+      return true;
+    }
+    void ClearRichPresence() override {}
+    const char* GetFriendRichPresence(
+      SteamId,
+      const char*
+    ) override
+    {
+      return nullptr;
+    }
+    int GetFriendRichPresenceKeyCount(
+      SteamId
+    ) override
+    {
+      return 0;
+    }
+    const char* GetFriendRichPresenceKeyByIndex(
+      SteamId,
+      int
+    ) override
+    {
+      return nullptr;
+    }
+    void RequestFriendRichPresence(
+      SteamId
+    ) override
+    {}
+    bool InviteUserToGame(
+      SteamId person,
+      const char* text
+    ) override
+    {
+      if (gControl.refuseInvite || std::strlen(text) >= 256) {
+        return false;
+      }
+      ++gControl.invites;
+      gControl.invited = person.value;
+      std::strcpy(gControl.inviteText, text);
+      if (InviteFolder()[0] != 0) {
+        const std::filesystem::path file = InviteFile(person.value);
+        std::ofstream(file.string() + ".new", std::ios::binary) << OwnAccount() << '\n' << text;
+        std::error_code ignored;
+        std::filesystem::rename(file.string() + ".new", file, ignored);
+      }
+      return true;
+    }
+
+  private:
+    int Find(
+      const SteamId person
+    ) const
+    {
+      for (int i = 0; i < gControl.friendCount && i < 8; ++i) {
+        if (gControl.friends[i] == person.value) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    std::string name_; ///< good until the next one is asked for, as Steam's
+  };
+
+  FakeFriends gFriends;
 
   class FakeClient final : public ISteamClient
   {
@@ -224,6 +659,9 @@ namespace
       if (std::strcmp(version, kNetworkingUtilsVersion) == 0) {
         return static_cast<ISteamNetworkingUtils*>(Net());
       }
+      if (std::strcmp(version, kFriendsVersion) == 0) {
+        return static_cast<ISteamFriends*>(&gFriends);
+      }
       return nullptr;
     }
     void* GetISteamUserStats(
@@ -248,7 +686,7 @@ namespace
       const char* const version
     ) override
     {
-      return std::strcmp(version, kAppsVersion) == 0 ? &gApps : nullptr;
+      return !gControl.noApps && std::strcmp(version, kAppsVersion) == 0 ? &gApps : nullptr;
     }
     void* GetISteamNetworking(
       HSteamUser,
@@ -319,6 +757,7 @@ FAKE_STEAM_EXPORT bool SCFA_STEAM_CALL Steam_BGetCallback(
   std::int32_t*
 )
 {
+  PickUpInvite();
   if (pipe == 0 || gControl.queuedCount == 0) {
     return false;
   }
@@ -331,7 +770,14 @@ FAKE_STEAM_EXPORT bool SCFA_STEAM_CALL Steam_BGetCallback(
   message->user = 1;
   message->callback = gControl.queued[0];
   message->param = gParam;
-  message->paramSize = static_cast<int>(sizeof(gParam));
+  message->paramSize = 8;
+  if (message->callback == kGameJoinRequested) {
+    GameJoinRequested join{};
+    join.person = gControl.joinFriend;
+    std::memcpy(join.text, gControl.joinText, sizeof(join.text));
+    std::memcpy(gParam, &join, sizeof(join));
+    message->paramSize = gControl.joinSize;
+  }
   return true;
 }
 

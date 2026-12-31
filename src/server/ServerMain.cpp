@@ -3647,7 +3647,9 @@ namespace
         break;
       }
       if (simDriver->DiagDriverState() == moho::EDriverState::Failed) {
-        end.error = "the sim driver failed";
+        std::string why;
+        (void)moho::SIM_DriverFailure(simDriver, &why);
+        end.error = "the sim driver failed: " + why;
         break;
       }
       if (gStopSignal != 0) {

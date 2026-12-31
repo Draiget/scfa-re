@@ -12,6 +12,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <vector>
 
@@ -62,6 +63,7 @@ namespace
     std::atomic<bool> holdQuick{false};
     std::atomic<bool> failQuick{false};
     std::atomic<bool> failExact{false};
+    std::atomic<bool> refuse{false}; // the system gives no thread
     bool estimates = true;
     std::mutex lock;
     std::vector<std::string> warned;
@@ -108,6 +110,11 @@ namespace
       makers.warn = [this](const std::string& what) {
         const std::lock_guard<std::mutex> guard(lock);
         warned.push_back(what);
+      };
+      makers.beforeStart = [this] {
+        if (refuse) {
+          throw std::system_error(std::make_error_code(std::errc::resource_unavailable_try_again));
+        }
       };
       return makers;
     }
@@ -250,6 +257,65 @@ namespace
     EXPECT_TRUE(Until([&] {
       return worker.Ask(Question(4)).has_value();
     }));
+  }
+
+  TEST(
+    SimSpeedWorker,
+    ARefusedThreadIsHeardOfAndTheNextAskTriesAgain
+  )
+  {
+    SMade made;
+    made.refuse = true;
+    SimSpeedWorker worker(made.Makers());
+    for (int i = 0; i < 3; ++i) {
+      EXPECT_THROW((void)worker.Ask(Question(4)), std::system_error);
+      EXPECT_FALSE(worker.Answering()) << "nothing is on its way, so nothing may be waited for";
+      EXPECT_FALSE(worker.Working());
+    }
+    EXPECT_EQ(made.quick, 0);
+    made.refuse = false;
+    EXPECT_FALSE(worker.Ask(Question(4)).has_value());
+    ASSERT_TRUE(Until([&] {
+      const std::optional<SSimSpeedAnswer> answer = worker.Ask(Question(4));
+      return answer && !answer->finishing;
+    }));
+    EXPECT_EQ(worker.Ask(Question(4))->prediction.game.p99Ms, 4.0);
+  }
+
+  TEST(
+    SimSpeedWorker,
+    ExactFiguresARefusedThreadLeavesOutComeWithALaterAsk
+  )
+  {
+    SMade made;
+    made.hold = true;
+    SimSpeedWorker worker(made.Makers());
+    (void)worker.Ask(Question(4));
+    ASSERT_TRUE(Until([&] {
+      return worker.Ask(Question(4)).has_value();
+    }));
+    ASSERT_TRUE(Until([&] {
+      return worker.Ask(Question(8)).has_value(); // the first one's exact figures give way
+    }));
+    made.hold = false;
+    ASSERT_TRUE(Until([&] {
+      return !worker.Working();
+    }));
+    made.refuse = true;
+    const std::optional<SSimSpeedAnswer> older = worker.Ask(Question(4));
+    ASSERT_TRUE(older.has_value());
+    EXPECT_TRUE(older->finishing);
+    EXPECT_FALSE(older->refused.empty()) << "the lobby would wait for a thread that never started";
+    EXPECT_FALSE(worker.Working());
+    EXPECT_TRUE(older->prediction.estimates);
+    EXPECT_EQ(older->prediction.game.p99Ms, -4.0);
+    made.refuse = false;
+    ASSERT_TRUE(Until([&] {
+      const std::optional<SSimSpeedAnswer> answer = worker.Ask(Question(4));
+      EXPECT_TRUE(answer->refused.empty());
+      return !answer->finishing;
+    }));
+    EXPECT_EQ(worker.Ask(Question(4))->prediction.game.p99Ms, 4.0);
   }
 
   TEST(

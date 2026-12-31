@@ -19,6 +19,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -332,10 +333,10 @@ namespace
       return true;
     case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
     case SDL_EVENT_WINDOW_LEAVE_FULLSCREEN:
-      // A window as large as the display goes in and out of a space without another size. As a resize it reaches what
+      // A window as large as the display enters or leaves fullscreen without another size. As a resize it reaches what
       // compares the frame with the game's mode (moho/app/FrameFollow.h).
       out.window = SDL_GetWindowFromID(source.window.windowID);
-      if (platform::window::ChangesDisplayMode() || out.window == nullptr) {
+      if (!platform::window::kFollowsSystemFullscreen || out.window == nullptr) {
         return false;
       }
       out.type = EventType::Resized;
@@ -1195,6 +1196,12 @@ namespace platform::window
   )
   {
     return ChangesDisplayMode() || window == nullptr || SDL_SyncWindow(AsWindow(window));
+  }
+
+  bool CompositorPlacesWindows()
+  {
+    const char* const driver = SDL_GetCurrentVideoDriver();
+    return driver != nullptr && std::string_view(driver) == "wayland";
   }
 
   bool IsFullscreen(

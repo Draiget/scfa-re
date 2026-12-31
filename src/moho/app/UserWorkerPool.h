@@ -3,6 +3,7 @@
 #pragma once
 
 #include <cstddef>
+#include <exception>
 #include <memory>
 #include <type_traits>
 
@@ -22,6 +23,41 @@ namespace moho
    * order are exactly the serial ones.
    */
   extern bool ren_ParallelCull;
+
+  /**
+   * Added in our engine implementation: one piece of work a worker of CUserWorkerPool does while the main thread goes
+   * on (`Start`), until the main thread wants the result (`Finish`). It has to outlive the work: a static, or a member.
+   */
+  class CUserSideTask
+  {
+  public:
+    using Function = void (*)(void* context);
+
+    CUserSideTask() = default;
+    CUserSideTask(const CUserSideTask&) = delete;
+    CUserSideTask& operator=(const CUserSideTask&) = delete;
+
+    /// True from `Start` to the end of `Finish`. The main thread's to ask.
+    [[nodiscard]] bool Started() const noexcept
+    {
+      return mFunction != nullptr;
+    }
+
+  private:
+    friend class CUserWorkerPool;
+
+    enum class EState
+    {
+      Waiting, // no thread has it
+      Running, // a worker does it
+      Done,
+    };
+
+    Function mFunction = nullptr;
+    void* mContext = nullptr;
+    EState mState = EState::Waiting; // under the pool's mutex
+    std::exception_ptr mError;
+  };
 
   /**
    * Added in our engine implementation: fork-join pool for data-parallel work on the main
@@ -78,6 +114,15 @@ namespace moho
         (*static_cast<BodyType*>(context))(begin, end);
       }, const_cast<void*>(static_cast<const void*>(std::addressof(body))));
     }
+
+    /**
+     * Gives `fn(context)` to a worker and returns at once. The contract of a job body holds, and what it reads and
+     * writes is the task's own until `Finish`. With no worker to give it to, `Finish` does the work.
+     */
+    void Start(CUserSideTask& task, CUserSideTask::Function fn, void* context);
+
+    /// Returns once the work is done, here if no worker took it yet; what it threw is rethrown. Nothing if not started.
+    void Finish(CUserSideTask& task);
 
   private:
     CUserWorkerPool();

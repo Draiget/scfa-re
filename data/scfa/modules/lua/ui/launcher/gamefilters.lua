@@ -494,7 +494,7 @@ function Row(parent, onClear)
     -- narrowed: the search or the choice of how a game runs hides games too, which the row doesn't name.
     row.Set = function(self, active, shown, total, narrowed)
         local listed = table.getn(active)
-        Theme.SetText(lead, listed > 0 and T('Showing:') or (narrowed and '' or T('No filters: every open game shows.')))
+        Theme.SetText(lead, listed > 0 and T('Showing:') or '')
         Theme.SetText(count, T('%d of %d games', shown, total))
         Theme.SetVisible(clear, listed > 0)
         local x = lead.Width() + Scale(10)

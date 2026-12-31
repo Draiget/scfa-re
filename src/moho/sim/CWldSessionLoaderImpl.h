@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 
@@ -109,6 +110,12 @@ namespace moho
      * from other files than those mounted now, so no session takes it; the next Update frees it.
      */
     void ForgetScenarios();
+
+    /**
+     * Added in our engine implementation: asks every load to stop and waits for them, for `limit` at most. False when
+     * one still runs, as with a script of a map or a mod that never ends: `Finalize` would wait for it for ever.
+     */
+    [[nodiscard]] bool StopWithin(std::chrono::milliseconds limit);
 
   private:
     SWldScenarioInfo* FindOrCreateScenarioInfo(const char* mapName, const fa::string& gameMods);
