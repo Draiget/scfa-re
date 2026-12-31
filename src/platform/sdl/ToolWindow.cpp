@@ -145,8 +145,12 @@ namespace platform::tools
       return true;
     }
 
+    /**
+     * `before`: how many events waited for the tool's next frame before ImGui got this one.
+     */
     void Follow(
-      const SDL_MouseButtonEvent& button
+      const SDL_MouseButtonEvent& button,
+      const int before
     )
     {
       if (button.button >= SDL_BUTTON_LEFT && button.button <= SDL_BUTTON_RIGHT) {
@@ -155,8 +159,14 @@ namespace platform::tools
           // The backend tests for a drag at one point. A lone up with no drag can never start
           // one. Let the next physical click take capture at once in that case.
           constexpr std::array buttons{ImGuiMouseButton_Left, ImGuiMouseButton_Middle, ImGuiMouseButton_Right};
-          const int queued = ImGui::GetCurrentContext()->InputEventsQueue.Size;
-          if (queued > 1 || ImGui::IsMouseDragging(buttons[button.button - SDL_BUTTON_LEFT], 1.0f)) {
+          const auto& waiting = ImGui::GetCurrentContext()->InputEventsQueue;
+          const int queued = waiting.Size;
+          // The button that ImGui lets go need not be SDL's: on a Mac a left click with Control is a right one.
+          int released = buttons[button.button - SDL_BUTTON_LEFT];
+          if (queued > before && waiting.back().Type == ImGuiInputEventType_MouseButton) {
+            released = waiting.back().MouseButton.Button;
+          }
+          if (queued > 1 || ImGui::IsMouseDragging(released, 1.0f)) {
             throughRelease = queued;
           }
         }
@@ -253,13 +263,14 @@ namespace platform::tools
       }
       ImGuiContext* const previous = ImGui::GetCurrentContext();
       ImGui::SetCurrentContext(tool->mContext);
+      const int before = tool->mContext->InputEventsQueue.Size;
       // The release of the key that closes the window too: until ImGui hears of it, the key is held for it.
       const bool processed = ImGui_ImplSDL3_ProcessEvent(&event);
       if (
         processed && tool->mScriptedMouse &&
         (event.type == SDL_EVENT_MOUSE_BUTTON_DOWN || event.type == SDL_EVENT_MOUSE_BUTTON_UP)
       ) {
-        tool->mScriptedMouse->Follow(event.button);
+        tool->mScriptedMouse->Follow(event.button, before);
       }
       const bool isKey = event.type == SDL_EVENT_KEY_DOWN || event.type == SDL_EVENT_KEY_UP;
       namespace steps = platform::window::test::steps;
