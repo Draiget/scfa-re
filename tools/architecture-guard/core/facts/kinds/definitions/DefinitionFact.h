@@ -15,7 +15,7 @@ namespace architecture_guard
   {
     static constexpr std::string_view kKind = "definition";
 
-    Name name; ///< As that of a HandLinkFact.
+    Name name; ///< As `what` of a HandLinkFact.
     int line;
     bool byBrackets = false; ///< `a b(c);`, which defines a variable, or else only declares a function.
 

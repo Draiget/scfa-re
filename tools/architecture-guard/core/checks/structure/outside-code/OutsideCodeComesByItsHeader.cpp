@@ -90,18 +90,23 @@ namespace architecture_guard
       };
       return {
         {module().File("x/a/A.h")},
-        {module().File("x/a/A.h").With<HandLinkFact>("f", 4).With<HandLinkFact>("a::b", 5)},
-        {SampleModule("module m\nlayer x\nextern f\npart x/a").File("x/a/A.h").With<HandLinkFact>("f", 4)},
-        {module().File("A.h").With<HandLinkFact>("g", 4), {}, false},
-        {module().File("x/a/A.h").With<HandLinkFact>("g", 4), {refused("x/a/A.h", "x/a", "g")}},
-        {module().File("x/a/A.h").With<HandLinkFact>("b", 4), {refused("x/a/A.h", "x/a", "b")}},
-        {module().File("x/b/B.h").With<HandLinkFact>("f", 4), {refused("x/b/B.h", "x/b", "f")}},
-        {module().File("x/b/B.h").With<HandLinkFact>("g", 4).File("x/b/B.cpp").With<DefinitionFact>("g", 9)},
-        {module().File("x/b/B.h").With<HandLinkFact>("g", 4).File("x/a/A.cpp").With<DefinitionFact>("g", 9),
+        {module().File("x/a/A.h").With<HandLinkFact>("f", "f", 4).With<HandLinkFact>("a::b", "a::b", 5)},
+        {SampleModule("module m\nlayer x\nextern f\npart x/a").File("x/a/A.h").With<HandLinkFact>("f", "f", 4)},
+        {module().File("A.h").With<HandLinkFact>("g", "g", 4), {}, false},
+        {module().File("x/a/A.h").With<HandLinkFact>("g", "g", 4), {refused("x/a/A.h", "x/a", "g")}},
+        {module().File("x/a/A.h").With<HandLinkFact>("b", "b", 4), {refused("x/a/A.h", "x/a", "b")}},
+        {module().File("x/b/B.h").With<HandLinkFact>("f", "f", 4), {refused("x/b/B.h", "x/b", "f")}},
+        {module().File("x/b/B.h").With<HandLinkFact>("g", "g", 4).File("x/b/B.cpp").With<DefinitionFact>("g", 9)},
+        {module().File("x/b/B.h").With<HandLinkFact>("g", "g", 4).File("x/a/A.cpp").With<DefinitionFact>("g", 9),
          {SampleModule::RefusedIn("x/b/B.h", 4, "other-part", "g", "x/a")}},
+        {module().File("x/b/B.h").With<HandLinkFact>("g", "n::g", 4).File("x/b/B.cpp").With<DefinitionFact>("n::g", 9)},
+        {module().File("x/b/B.h").With<HandLinkFact>("g", "n::g", 4).File("x/a/A.cpp").With<DefinitionFact>("n::g", 9),
+         {SampleModule::RefusedIn("x/b/B.h", 4, "other-part", "g", "x/a")}},
+        {module().File("x/b/B.h").With<HandLinkFact>("g", "n::g", 4).File("x/b/B.cpp").With<DefinitionFact>("o::g", 9),
+         {refused("x/b/B.h", "x/b", "g")}},
         {SampleModule("module m\nlayer x\npart x/a\nextern g\npart x/b")
            .File("x/a/A.h")
-           .With<HandLinkFact>("g", 4)
+           .With<HandLinkFact>("g", "g", 4)
            .File("x/b/B.cpp")
            .With<DefinitionFact>("g", 9),
          {SampleModule::RefusedIn("x/a/A.h", 4, "other-part", "g", "x/b")}},
@@ -117,12 +122,12 @@ namespace architecture_guard
          {SampleModule::RefusedIn("x/c/C.h", 4, "other-part", "T", "x/a")}},
         {SampleModule("module m\nlayer x\npart x/a")
            .File("x/a/A.h")
-           .With<HandLinkFact>("v", 4)
-           .With<HandLinkFact>("f", 5, true, true)
+           .With<HandLinkFact>("v", "v", 4)
+           .With<HandLinkFact>("f", "f", 5, true, true)
            .With<DefinitionFact>("v", 6, true)
            .With<DefinitionFact>("f", 7, true),
          {SampleModule::RefusedIn("x/a/A.h", 5, "by-hand", "x/a", "f")}},
-        {module().File("x/a/A.h").With<HandLinkFact>("f", 4, false),
+        {module().File("x/a/A.h").With<HandLinkFact>("f", "f", 4, false),
          {SampleModule::RefusedIn("x/a/A.h", 4, "unnamed-link", "x/a", "f")}},
       };
     }

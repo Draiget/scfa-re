@@ -6,6 +6,7 @@
 #pragma once
 
 #include "adapters/outbound/readers/cpp/CppToken.h"
+#include "core/facts/kinds/hand-links/HandLinkFact.h"
 #include "core/facts/table/FactTable.h"
 #include "core/model/names/NamePool.h"
 
@@ -29,7 +30,12 @@ namespace architecture_guard
      */
     void Pragma(std::string_view text, int line);
 
-    void Reaches(std::string_view what, int line, bool named, bool function = false);
+    void Reaches(std::string_view what, int line, bool named);
+    void Reaches(const HandLinkFact& link);
+    /**
+     * @param whole See HandLinkFact.
+     */
+    void Declares(std::string_view what, std::string_view whole, int line, bool function);
     /**
      * @param byBrackets See DefinitionFact.
      */

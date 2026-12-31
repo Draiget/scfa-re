@@ -19,13 +19,17 @@ namespace architecture_guard
      * The name with its namespaces, only the last one for what C sees. For a pragma its words, without space.
      */
     Name what;
+    /**
+     * With its namespaces for what C sees, too: its definition may stand there without saying `extern "C"` again.
+     */
+    Name whole;
     int line;
     bool named = true; ///< Whether `what` tells it from every other one, so that a declaration can permit it.
     bool function = false;
 
     auto Fields()
     {
-      return std::tie(what, line, named, function);
+      return std::tie(what, whole, line, named, function);
     }
   };
 } // namespace architecture_guard

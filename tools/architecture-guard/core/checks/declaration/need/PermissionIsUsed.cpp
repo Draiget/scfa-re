@@ -172,15 +172,15 @@ namespace architecture_guard
          {SampleModule::Refused(3, "unused", "x", "set"), SampleModule::Refused(5, "unused", "x/a", "map")}},
         {SampleModule("module m\nlayer x\nextern f\npart x/a\nextern g h\npart x/b")
            .File("x/a/A.cpp")
-           .With<HandLinkFact>("f", kLine)
-           .With<HandLinkFact>("g", kLine)
+           .With<HandLinkFact>("f", "f", kLine)
+           .With<HandLinkFact>("g", "g", kLine)
            .File("x/b/B.cpp")
-           .With<HandLinkFact>("h", kLine),
+           .With<HandLinkFact>("h", "h", kLine),
          {SampleModule::Refused(5, "unused", "x/a", "h")}},
         {SampleModule("module m\nlayer x\npart x/a\nextern f\npart x/b\nuse x/a")
            .File("x/a/A.h")
            .With<TypeFact>("T", kLine, true)
-           .With<HandLinkFact>("f", kLine)
+           .With<HandLinkFact>("f", "f", kLine)
            .File("x/b/B.h")
            .With<TypeFact>("T", kLine, false)
            .With<DefinitionFact>("f", kLine),

@@ -173,6 +173,7 @@ namespace architecture_guard
       for (const auto& file : module.files) {
         for (const auto& link : module.facts.Of<HandLinkFact>(file.id)) {
           asked.push_back(link.what);
+          asked.push_back(link.whole);
         }
         for (const auto& type : module.facts.Of<TypeFact>(file.id)) {
           if (!type.defined) {
@@ -202,12 +203,15 @@ namespace architecture_guard
     }
 
     /**
-     * The part that defines `what`: `from` itself, else one that it may use, else any other one, else kNone.
+     * The part that defines what goes by either of `names`: `from` itself, else one that it may use, else any other
+     * one, else kNone.
      */
     std::size_t OwnerOf(
       const ModuleEvidence& module,
       const std::vector<Defined>& defined,
-      const Defined& what,
+      const std::pair<Name, Name> names,
+      const bool type,
+      const bool byBrackets,
       const std::size_t from
     )
     {
@@ -218,10 +222,12 @@ namespace architecture_guard
         return part == kNone ? 0 : part == from ? 3 : isUsed() ? 2 : 1;
       };
       std::size_t owner = kNone;
-      for (const auto& each : std::ranges::equal_range(defined, what.name, {}, &Defined::name)) {
-        const bool fits = each.type == what.type && (what.byBrackets || !each.byBrackets);
-        if (fits && rank(each.part) > rank(owner)) {
-          owner = each.part;
+      for (const auto name : {names.first, names.second}) {
+        for (const auto& each : std::ranges::equal_range(defined, name, {}, &Defined::name)) {
+          const bool fits = each.type == type && (byBrackets || !each.byBrackets);
+          if (fits && rank(each.part) > rank(owner)) {
+            owner = each.part;
+          }
         }
       }
       return owner;
@@ -265,13 +271,14 @@ namespace architecture_guard
         continue;
       }
       for (const auto& link : facts.Of<HandLinkFact>(file.id)) {
-        const auto owner = OwnerOf(module, defined, {link.what, kNone, false, !link.function}, file.part);
+        const auto owner = OwnerOf(module, defined, {link.what, link.whole}, false, !link.function, file.part);
         if (owner != file.part) {
           module.outsideLinks.push_back({from, link.what, link.line, link.named, owner});
         }
       }
       for (const auto& type : facts.Of<TypeFact>(file.id)) {
-        const auto owner = type.defined ? kNone : OwnerOf(module, defined, {type.name, kNone, true, false}, file.part);
+        const auto owner =
+          type.defined ? kNone : OwnerOf(module, defined, {type.name, type.name}, true, false, file.part);
         if (owner != kNone && owner != file.part) { // a type from outside brings no code by its name alone
           module.outsideLinks.push_back({from, type.name, type.line, true, owner});
         }

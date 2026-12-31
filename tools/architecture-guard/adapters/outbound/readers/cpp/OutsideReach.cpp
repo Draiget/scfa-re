@@ -4,7 +4,6 @@
 
 #include "adapters/outbound/readers/cpp/Declarations.h"
 #include "core/facts/kinds/definitions/DefinitionFact.h"
-#include "core/facts/kinds/hand-links/HandLinkFact.h"
 #include "core/facts/kinds/types/TypeFact.h"
 
 #include <algorithm>
@@ -167,15 +166,31 @@ namespace architecture_guard
   void OutsideReach::Reaches(
     const std::string_view what,
     const int line,
-    const bool named,
+    const bool named
+  )
+  {
+    const auto name = names_.Keep(what);
+    Reaches({name, name, line, named});
+  }
+
+  void OutsideReach::Declares(
+    const std::string_view what,
+    const std::string_view whole,
+    const int line,
     const bool function
   )
   {
-    const HandLinkFact link{names_.Keep(what), line, named, function};
+    Reaches({names_.Keep(what), names_.Keep(whole), line, true, function});
+  }
+
+  void OutsideReach::Reaches(
+    const HandLinkFact& link
+  )
+  {
     auto& table = facts_.Table<HandLinkFact>();
     // Both ways that the preprocessor may go can end in the same place.
     const bool isKnown = std::ranges::any_of(table.Of(file_), [&](const HandLinkFact& known) {
-      return known.what == link.what && known.line == link.line;
+      return known.what == link.what && known.whole == link.whole && known.line == link.line;
     });
     if (!isKnown) {
       table.Add(file_, link);

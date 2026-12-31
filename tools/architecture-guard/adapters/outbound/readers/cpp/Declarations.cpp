@@ -645,7 +645,9 @@ namespace architecture_guard
             if (macro_ != nullptr) {
               reach_.Reaches(macro_->name, start.line, !IsMadeOfParameters(declared.name, rest));
             } else {
-              reach_.Reaches(Spelled(declared.name, isC), start.line, true, declared.isFunction);
+              reach_.Declares(
+                Spelled(declared.name, isC), Spelled(declared.name, false), start.line, declared.isFunction
+              );
             }
           } else if (declared.isOperator) {
             isAnyFound = true;

@@ -25,10 +25,13 @@ namespace
   {
     Lines includes; ///< `line path`, or `line <path>`
     Lines words;    ///< `line name`, or `line "word"` for one that stands in texts alone
-    Lines byHand;   ///< `line what`, or `line ? what` for one that nobody can name
-    Lines defined;  ///< `line name`, or `line name?` for one that only a variable has
-    Lines types;    ///< `line name`, or `line {name}` for a definition
-    Lines modules;  ///< `line what`
+    /**
+     * `line what`, with ` = whole` behind it where that is another one, or `line ? what` for one that nobody can name.
+     */
+    Lines byHand;
+    Lines defined; ///< `line name`, or `line name?` for one that only a variable has
+    Lines types;   ///< `line name`, or `line {name}` for a definition
+    Lines modules; ///< `line what`
   };
 
   Read ReadCpp(
@@ -54,7 +57,8 @@ namespace
       read.words.push_back(line(fact.line, fact.text ? "\"" + word + "\"" : word));
     }
     for (const auto& fact : facts.Of<HandLinkFact>(kFile)) {
-      read.byHand.push_back(line(fact.line, (fact.named ? "" : "? ") + std::string(names.Spelled(fact.what))));
+      const std::string whole(fact.whole == fact.what ? "" : " = " + std::string(names.Spelled(fact.whole)));
+      read.byHand.push_back(line(fact.line, (fact.named ? "" : "? ") + std::string(names.Spelled(fact.what)) + whole));
     }
     for (const auto& fact : facts.Of<DefinitionFact>(kFile)) {
       read.defined.push_back(line(fact.line, names.Spelled(fact.name)) + (fact.byBrackets ? "?" : ""));
@@ -151,7 +155,7 @@ TEST(
     {"\nextern \"C\" void a();\n", {"2 a"}},
     {"namespace a\n{ namespace b::c {\nextern int d, *e;\n} extern void f(int g = {}); }",
      {"3 a::b::c::d", "3 a::b::c::e", "4 a::f"}},
-    {"namespace a { extern \"C\" int b(void); }", {"1 b"}},
+    {"namespace a { extern \"C\" int b(void); }", {"1 b = a::b"}},
     {"namespace { extern int a; extern \"C\" int b(); }", {"1 b"}},
     {"extern \"C\" {\nint a();\nstruct B;\nint c;\nextern int d;\ntypedef int e();\nint f() { return 1; }\n}",
      {"2 a", "5 d"}},
