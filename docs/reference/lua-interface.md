@@ -2,7 +2,7 @@
 
 # Lua functions: interface
 
-Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 738 functions, 263 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
+Interface: the player's side: the screen, the launcher, the lobby, replays. UI mods call these. 740 functions, 265 of them added by this engine ([only those](lua-added.md)). The text beside a function is the engine's own help line, the one the console command `LUADOC` prints, without the call it starts with. The small line under it has the arguments and what the function returns, with types where they are known: for the game's functions from FAF's annotated engine Lua, for the others from the help line's call or the notes kept for them. A method is called on its object (`unit:GetArmy()`), which is not listed as an argument. The name of a function this engine added or changed leads to its own section: its call with types, each argument and return value, and an example where one is written.
 
 ## Global functions
 
@@ -766,6 +766,13 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | [`ScfaAndroid_OpenGameFiles`](lua/ScfaAndroid.md#scfaandroid_opengamefiles) | Requests reopening Android's Game files setup screen after the game exits.<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.12.006 |
 | [`ScfaAndroid_SetAppLanguage`](lua/ScfaAndroid.md#scfaandroid_setapplanguage) | Updates Android's per-app locale to match the game language.<br><sub>Arguments: `code: string` · Returns: `bool`, `string`</sub> | 2026.12.007 |
 | [`ScfaAndroid_StartupLanguage`](lua/ScfaAndroid.md#scfaandroid_startuplanguage) | Returns Android UI language code and whether setup explicitly overrode it.<br><sub>Returns: `string`, `bool`</sub> | 2026.12.007 |
+
+## `ScfaAudio_` functions
+
+| Function | Help | Added |
+|---|---|---|
+| [`ScfaAudio_KeepLauncherMusicOnExit`](lua/ScfaAudio.md#scfaaudio_keeplaunchermusiconexit) | Keeps launcher menu music alive across the next StopAllSounds call.<br><sub>Arguments: `keep` · Returns: `void`</sub> | next release |
+| [`ScfaAudio_SetLauncherMusic`](lua/ScfaAudio.md#scfaaudio_setlaunchermusic) | Starts (idempotent) or stops the launcher menu music outside Lua VM lifetime.<br><sub>Arguments: `on` · Returns: `bool`</sub> | next release |
 
 ## `ScfaBenchmark_` functions
 

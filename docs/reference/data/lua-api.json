@@ -22174,6 +22174,46 @@
   {
    "state": "user",
    "class": null,
+   "name": "ScfaAudio_KeepLauncherMusicOnExit",
+   "help": "void ScfaAudio_KeepLauncherMusicOnExit(keep) - keeps launcher menu music alive across the next StopAllSounds call.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "keep"
+    }
+   ],
+   "returns": [
+    {
+     "name": "void"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/audio/CUserSoundManager.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "ScfaAudio_SetLauncherMusic",
+   "help": "bool ScfaAudio_SetLauncherMusic(on) - starts (idempotent) or stops the launcher menu music outside Lua VM lifetime.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "on"
+    }
+   ],
+   "returns": [
+    {
+     "type": "bool"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/audio/CUserSoundManager.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "ScfaBenchmark_Measure",
    "help": "table ScfaBenchmark_Measure(on) - true begins to count frames; false ends that and returns { frames, seconds, fps, lowFps (what 99 % of the frames reach), longestMs, cardWait (the share of the time spent waiting for the graphics card, below 0 when not measured), worldShare, limit = 'card', 'processor', 'display' or 'unknown', hidden (the window was minimized or the game held meanwhile, so the numbers say nothing), renderer, card }, or nothing when no frames were being counted.",
    "origin": "scfa-re",

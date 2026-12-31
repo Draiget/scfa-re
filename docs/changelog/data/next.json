@@ -2,6 +2,36 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.007",
-  "commit": "f7c82cfa766bef0061ae0c6639b75bdbe42c8712",
-  "areas": []
+  "commit": "6fb9bba544d80b067b55d9717d32ffab1ee4c408",
+  "areas": [
+    {
+      "name": "Interface",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "The launcher's music plays on through the background battle, Skirmish and the lobbies, dialogs match the chosen theme, and closing a lobby returns to the launcher.",
+          "commits": [
+            "7934a3281"
+          ],
+          "pulls": [
+            1421
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Lua API and mods",
+      "entries": [
+        {
+          "type": "new",
+          "text": "**2 new Lua functions** for mods and interface scripts: `ScfaAudio_KeepLauncherMusicOnExit`, `ScfaAudio_SetLauncherMusic`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "made": "lua"
+        }
+      ]
+    }
+  ],
+  "no_entry": [
+    "8d73eb794",
+    "f103fa999"
+  ]
 }
