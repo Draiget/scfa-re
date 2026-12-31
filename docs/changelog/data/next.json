@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "0ba130d223d724a58c4e1168e2c79a7e1c99c142",
+  "commit": "ba9e311dc06b4235042fa3637aa6ab065713c27d",
   "areas": [
     {
       "name": "Speed",
@@ -117,6 +117,13 @@
           "text": "The game sends less needless data, most of all to players of the original game, as packets aren't sent again too soon.",
           "commits": [
             "8386d101b"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The ping to a game server is shown as unknown until it is measured, not as 100 ms.",
+          "commits": [
+            "ba9e311dc"
           ]
         }
       ]
