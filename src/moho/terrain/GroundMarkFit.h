@@ -33,6 +33,41 @@ namespace moho::groundmarks
   constexpr std::size_t kContacts = 16;
   using Sole = std::array<std::bitset<kResolution>, kResolution>;
 
+  /** Only movement textures. Weapon burns and ordinary terrain decals stay in their own passes. */
+  inline bool MovementTexture(
+    std::string_view path
+  )
+  {
+    const auto slash = path.find_last_of("/\\");
+    if (slash != std::string_view::npos)
+      path.remove_prefix(slash + 1);
+    if (path.size() > 96)
+      return false;
+    std::array<char, 96> buffer;
+    for (std::size_t i = 0; i < path.size(); ++i)
+      buffer[i] = path[i] >= 'A' && path[i] <= 'Z' ? static_cast<char>(path[i] + 'a' - 'A') : path[i];
+    std::string_view name(buffer.data(), path.size());
+    if (name.ends_with(".dds"))
+      name.remove_suffix(4);
+    if (name.ends_with("_albedo"))
+      name.remove_suffix(7);
+    if (name == "commanderprint" || name.ends_with("_foot") || name.ends_with("_footprint"))
+      return true;
+    for (std::string_view prefix : {"tank_treads", "collosus_tread_", "ythotha_tread_left_", "ythotha_tread_right_"})
+      if (name.starts_with(prefix) && name.find_first_not_of("0123456789", prefix.size()) == std::string_view::npos)
+        return true;
+    return false;
+  }
+
+  inline float StrikeTolerance(
+    float size
+  )
+  {
+    // Small beetles barely lift their feet. A larger clearance threshold
+    // misses a complete stride even when both extrema are sampled.
+    return std::clamp(.09f * size - .04f, .014f, .075f);
+  }
+
   struct Contact
   {
     Kind kind;

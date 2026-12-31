@@ -7,6 +7,38 @@ namespace moho::groundmarks
 {
   namespace
   {
+    TEST(
+      GroundMarks,
+      ReplacesAuthoredMovementIndependentlyOfSampling
+    )
+    {
+      for (auto path :
+           {"tank_treads_albedo",
+            "/env/Common/splats/tank_treads007_albedo.dds",
+            "CommanderPrint_albedo.dds",
+            "collosus_tread_02.dds",
+            "ythotha_tread_right_01.dds",
+            "Ythotha_Tread_Left_01.dds",
+            "/mods/example/env/common/splats/Basilisk_Foot_albedo.dds"})
+        EXPECT_TRUE(MovementTexture(path)) << path;
+      EXPECT_FALSE(MovementTexture("/env/common/splats/scorch_002_albedo.dds"));
+      EXPECT_FALSE(MovementTexture("tank_treads_damage.dds"));
+      EXPECT_FALSE(MovementTexture("footbridge_albedo.dds"));
+    }
+
+    TEST(
+      GroundMarks,
+      SmallStrideCanStillCrossTheLiftThreshold
+    )
+    {
+      Step leg;
+      float tolerance = StrikeTolerance(.62f);
+      EXPECT_FALSE(leg.Touch(-.003f, tolerance));
+      EXPECT_FALSE(leg.Touch(.05f, tolerance));
+      EXPECT_TRUE(leg.Touch(-.004f, tolerance));
+      EXPECT_FALSE(leg.Touch(.002f, tolerance));
+    }
+
     struct Model
     {
       std::vector<SScmVertex> points;

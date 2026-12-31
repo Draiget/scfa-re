@@ -1051,7 +1051,7 @@
      "key": "ground_marks",
      "from": "registry",
      "title": "Ground contact marks",
-     "tip": "Fit tracks, tyre marks and footprints to visible land units. Larger units leave longer-lasting marks. Uses the ground splat limit.",
+     "tip": "Replace original tracks, tyre marks and footprints with marks fitted to visible land units. Larger units leave longer-lasting marks. Uses the ground splat limit.",
      "console": "ren_GroundMarks",
      "states": [
       {
@@ -1071,7 +1071,7 @@
       "Vulkan"
      ],
      "file": "src/moho/render/ImageQualityFeatures.cpp",
-     "help": "Fit tracks, tyre marks and footprints to visible land units. Larger units leave longer-lasting marks. Uses the ground splat limit."
+     "help": "Replace original tracks, tyre marks and footprints with marks fitted to visible land units. Larger units leave longer-lasting marks. Uses the ground splat limit."
     },
     {
      "key": "wreck_glow",

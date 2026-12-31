@@ -245,8 +245,8 @@ namespace moho::render
         Feature feature;
         feature.key = "ground_marks";
         feature.title = "Ground contact marks";
-        feature.tip = "Fit tracks, tyre marks and footprints to visible land units. Larger units leave longer-lasting "
-                      "marks. Uses the ground splat limit.";
+        feature.tip = "Replace original tracks, tyre marks and footprints with marks fitted to visible land units. "
+                      "Larger units leave longer-lasting marks. Uses the ground splat limit.";
         feature.console = "ren_GroundMarks";
         feature.after = "splat_stack";
         feature.numericKeys = true;

@@ -3,7 +3,7 @@
 #include "moho/terrain/GroundMarks.h"
 #include "moho/terrain/GroundMarkFit.h"
 
-#include <cstring>
+#include <unordered_set>
 #include <unordered_map>
 
 #include "lua/LuaTableIterator.h"
@@ -32,7 +32,7 @@ namespace moho::groundmarks
     int enabled = 0;
     TConVar<int> option(
       "ren_GroundMarks",
-      "Fit movement marks to visible land units. 0 keeps the original splats, 1 enables fitted marks.",
+      "Fit movement marks to visible land units. 0 keeps the original splats, 1 replaces movement splats.",
       &enabled
     );
 
@@ -42,39 +42,86 @@ namespace moho::groundmarks
     constexpr int kMeshesPerTick = 6;
     constexpr int kQuadsPerTick = 1024;
 
-    // A stock CommanderPrint is 64 square. Keep its central 32x32 BC3 colour
-    // blocks and grain. Refit just the alpha channel to the projected sole.
+    // Keep the FA tread pattern or print grain in the alpha plane. A dark
+    // impression and a thin lighter lip stay legible on snow and basalt.
+    // Build both into the same BC3 tile once, never read the screen back.
+    template <int Height, typename Mask>
+    Texture Relief(
+      Mask sample
+    )
+    {
+      constexpr int w = kResolution;
+      std::array<std::uint8_t, w * Height> blocks{};
+      for (int z = 0; z < Height; z += 4) {
+        for (int x = 0; x < w; x += 4) {
+          auto* block = &blocks[z * w + 4 * x];
+          block[0] = 255;
+          // RGB565 endpoints, soil and the sunlit rim.
+          block[8] = 0xc3;
+          block[9] = 0x18;
+          block[10] = 0xb6;
+          block[11] = 0xc5;
+          std::uint64_t alpha = 0;
+          std::uint32_t colours = 0;
+          for (int i = 0; i < 16; ++i) {
+            const int u = x + i % 4, v = z + i / 4;
+            const int depth = sample(u, v);
+            const int lip = u > 0 && v > 0 ? std::max(0, sample(u - 1, v - 1) - depth) : 0;
+            const int coverage = std::max(depth, lip * 4 / 5);
+            const unsigned opacity = std::min(7, (coverage + 18) / 36);
+            const unsigned code = opacity == 0 ? 1 : opacity == 7 ? 0 : 8 - opacity;
+            alpha |= static_cast<std::uint64_t>(code) << (3 * i);
+            if (lip > depth)
+              colours |= 1U << (2 * i);
+          }
+          for (int j = 0; j < 6; ++j)
+            block[j + 2] = static_cast<std::uint8_t>(alpha >> (8 * j));
+          for (int j = 0; j < 4; ++j)
+            block[j + 12] = static_cast<std::uint8_t>(colours >> (8 * j));
+        }
+      }
+      return CD3DBatchTexture::FromDXT5(w, Height, blocks.data(), 4 * w);
+    }
+
     Texture Footprint(
       const Texture& source,
       const Sole& sole
     )
     {
-      if (!source || source->mWidth != 64 || source->mHeight != 64 || source->mUncompressed || source->GetBorder() != 0)
+      if (!source || source->mWidth != 64 || source->mHeight != 64)
         return {};
-      std::array<std::uint8_t, 4096> stock{};
-      source->BuildTextureData(stock.data(), 256);
-      std::array<std::uint8_t, 1024> blocks{};
-      for (int z = 0; z < 32; z += 4) {
-        for (int x = 0; x < 32; x += 4) {
-          auto* block = &blocks[z * 32 + 4 * x];
-          std::memcpy(block + 8, &stock[(z + 16) * 64 + 4 * (x + 16) + 8], 8);
-          block[0] = 255;
-          std::uint64_t indices = 0;
-          for (int i = 0; i < 16; ++i) {
-            const int u = x + i % 4, v = z + i / 4;
-            int code = 1;
-            if (sole[v][u] && u > 0 && v > 0 && u < 31 && v < 31) {
-              const int alpha = source->GetAlphaAt(16 + u, 16 + v);
-              const bool edge = !sole[v][u - 1] || !sole[v][u + 1] || !sole[v - 1][u] || !sole[v + 1][u];
-              code = std::clamp(8 - (edge ? alpha / 74 : alpha / 37), 2, 7);
-            }
-            indices |= static_cast<std::uint64_t>(code) << (3 * i);
-          }
-          for (int j = 0; j < 6; ++j)
-            block[j + 2] = static_cast<std::uint8_t>(indices >> (8 * j));
+      return Relief<32>([&](int u, int v) -> int {
+        if (!sole[v][u] || u == 0 || v == 0 || u == 31 || v == 31)
+          return 0;
+        return 62 + source->GetAlphaAt(u + 16, v + 16) * 3 / 4;
+      });
+    }
+
+    Texture Lane(
+      Kind kind
+    )
+    {
+      const bool wheel = kind == Kind::Wheel;
+      const auto source = CD3DBatchTexture::FromFile(
+        wheel ? "/env/common/splats/tank_treads_albedo.dds" : "/env/common/splats/tank_treads002_albedo.dds", 0
+      );
+      if (!source || !source->mWidth || !source->mHeight)
+        return {};
+      // One strip of the paired FA texture. Preserve the thin tyre grooves
+      // when bringing a 256 square texture down to a 32 by 64 atlas tile.
+      std::array<std::uint8_t, 32 * 64> lane{};
+      for (int z = 0; z < 64; ++z)
+        for (int x = 1; x < 31; ++x) {
+          const int u = (wheel ? 184 : 2) + x * 70 / 32;
+          int sum = 0;
+          for (int j = 0; j < 4; ++j)
+            for (int i = 0; i < 2; ++i)
+              sum += source->GetAlphaAt((u + i) * source->mWidth / 256, (4 * z + j) * source->mHeight / 256);
+          lane[z * 32 + x] = static_cast<std::uint8_t>(std::min(255, sum / (wheel ? 4 : 7)));
         }
-      }
-      return CD3DBatchTexture::FromDXT5(32, 32, blocks.data(), 128);
+      return Relief<64>([&](int u, int v) -> int {
+        return lane[v * 32 + u];
+      });
     }
 
     struct Brush
@@ -124,14 +171,6 @@ namespace moho::groundmarks
       Brush* brush;
       int tick, life;
       float reach;
-    };
-
-    struct Cover
-    {
-      Point centre;
-      float radius;
-      int next;
-      bool walking;
     };
 
     float Distance(
@@ -191,19 +230,73 @@ namespace moho::groundmarks
       return unit.IsInCategory("BOT") ? Motion::Walk : Motion::Unknown;
     }
 
-    // Match only the game's movement textures. No edits to the sim decal
-    // stream, custom decals, scorch marks or the atlas' retry path.
-    bool Movement(
-      std::string_view path,
-      bool& foot
+    // The UI blueprint copy includes mod-supplied paths that have no
+    // recognisable name. Read it once per history, never from the sim.
+    using Names = std::unordered_set<std::string>;
+    std::string TextureKey(
+      std::string_view name
     )
     {
-      constexpr std::string_view folder = "/env/common/splats/";
-      if (!path.starts_with(folder))
-        return false;
-      path.remove_prefix(folder.size());
-      foot = SameSplatMark(path, "CommanderPrint_albedo.dds") || SameSplatMark(path, "collosus_tread_01.dds");
-      return foot || SameSplatMark(path, "tank_treads_albedo.dds");
+      std::string key(name);
+      for (char& c : key) {
+        if (c >= 'A' && c <= 'Z')
+          c = static_cast<char>(c + 'a' - 'A');
+        if (c == '\\')
+          c = '/';
+      }
+      if (key.find('/') == std::string::npos)
+        key = "/env/common/splats/" + key;
+      if (!key.ends_with(".dds"))
+        key += ".dds";
+      return key;
+    }
+
+    void ReadMovementNames(
+      CWldSession& session,
+      Names& names
+    )
+    {
+      if (!session.mState)
+        return;
+      auto blueprints = session.mState->GetGlobal("__blueprints");
+      if (!blueprints.IsTable())
+        return;
+      for (LuaPlus::LuaTableIterator it(&blueprints, 1); !it.m_isDone; it.Next()) {
+        LuaPlus::LuaObject bp(it.GetValue());
+        if (!bp.IsTable())
+          continue;
+        auto d = bp["Display"];
+        if (!d.IsTable())
+          continue;
+        auto effects = d["MovementEffects"];
+        if (!effects.IsTable())
+          continue;
+        for (LuaPlus::LuaTableIterator layer(&effects, 1); !layer.m_isDone; layer.Next()) {
+          LuaPlus::LuaObject entry(layer.GetValue());
+          if (!entry.IsTable())
+            continue;
+          auto collect = [&](LuaPlus::LuaObject table, bool walking) {
+            if (!table.IsTable())
+              return;
+            auto rows = table[walking ? "Bones" : "TreadMarks"];
+            if (!rows.IsTable())
+              return;
+            for (LuaPlus::LuaTableIterator part(&rows, 1); !part.m_isDone; part.Next()) {
+              LuaPlus::LuaObject row(part.GetValue());
+              if (!row.IsTable())
+                continue;
+              auto tread = walking ? row["Tread"] : row;
+              if (!tread.IsTable())
+                continue;
+              auto mark = tread["TreadMarks"];
+              if (mark.IsString() && *mark.GetString() && !MovementTexture(mark.GetString()))
+                names.insert(TextureKey(mark.GetString()));
+            }
+          };
+          collect(entry["Treads"], false);
+          collect(entry["Footfall"], true);
+        }
+      }
     }
   } // namespace
 
@@ -219,14 +312,13 @@ namespace moho::groundmarks
     scfa::fastvector<UserEntity*> visible;
     std::vector<std::unique_ptr<Brush>> brushes;
     Texture print;
-    Brush tracks{CD3DBatchTexture::FromFile("/env/common/splats/tank_treads002_albedo.dds", 0), Kind::Track};
-    Brush tyres{CD3DBatchTexture::FromFile("/env/common/splats/tank_treads_albedo.dds", 0), Kind::Wheel};
+    Brush tracks{Lane(Kind::Track), Kind::Track};
+    Brush tyres{Lane(Kind::Wheel), Kind::Wheel};
+    Names authored;
     std::unordered_map<const RScmResource*, Rig> rigs;
     std::unordered_map<std::uint32_t, Trail> trails;
     std::vector<Stamp> marks;
     int lastPrune = -1;
-    std::array<int, 2048> cells{};
-    std::vector<Cover> cover;
 
     Rig* Resolve(
       UserUnit& unit,
@@ -329,53 +421,17 @@ namespace moho::groundmarks
       return ground >= map->GetWaterElevationAt(p.x, p.z);
     }
 
-    static unsigned Cell(
-      int x,
-      int z
-    )
-    {
-      return (static_cast<unsigned>(x) * 31U + static_cast<unsigned>(z) * 877U) % 2048U;
-    }
-
-    // The original paired-tread picture is centred between the belts.
-    // Test its centre against sites that actually produced a mark this tick.
-    void CoverAt(
-      const Point& centre,
-      float radius,
-      bool walking
-    )
-    {
-      radius = std::min(radius, 8.f);
-      auto& head = cells[Cell(static_cast<int>(centre.x / 8), static_cast<int>(centre.z / 8))];
-      cover.push_back({centre, radius, head, walking});
-      head = static_cast<int>(cover.size()) - 1;
-    }
-
-    bool Covered(
+    bool Replaced(
       CWldSplat& splat
     ) const
     {
       if (splat.mContactCovered)
         return true;
-      bool foot = false;
-      if (cover.empty() || !Movement(splat.mNames[0].c_str(), foot))
+      std::string_view path = splat.mNames[0].c_str();
+      if (!MovementTexture(path) && (authored.empty() || !authored.contains(TextureKey(path))))
         return false;
-      const Point centre{
-        (splat.mBoundsMinX + splat.mBoundsMaxX) * .5f, 0, (splat.mBoundsMinZ + splat.mBoundsMaxZ) * .5f
-      };
-      if (!(std::abs(centre.x) < 1e6f && std::abs(centre.z) < 1e6f))
-        return false;
-      const int x = static_cast<int>(centre.x / 8), z = static_cast<int>(centre.z / 8);
-      for (int i = x - 1; i <= x + 1; ++i)
-        for (int j = z - 1; j <= z + 1; ++j)
-          for (int at = cells[Cell(i, j)]; at >= 0; at = cover[at].next) {
-            const auto& site = cover[at];
-            if (foot == site.walking && Distance(site.centre, centre) <= site.radius) {
-              splat.mContactCovered = true;
-              return true;
-            }
-          }
-      return false;
+      splat.mContactCovered = true;
+      return true;
     }
 
     bool Project(
@@ -400,6 +456,11 @@ namespace moho::groundmarks
     {
       if (remaining <= 0)
         return;
+      // Keep a tiny toe or tyre from disappearing below one texel at
+      // normal viewing distance. Never widen it by more than three times.
+      width = std::clamp(.035f, width, width * 3.f);
+      if (brush->kind == Kind::Foot)
+        length = std::clamp(.035f, length, length * 3.f);
       const float dx = fz * width * .5f, dz = -fx * width * .5f;
       fx *= length * .5f;
       fz *= length * .5f;
@@ -451,7 +512,6 @@ namespace moho::groundmarks
       if (!reset && travel < .0001f && !unit.IsUnitState(UNITSTATE_Moving))
         return;
       const int life = Lifetime(size, rig.area * scale * scale);
-      const int before = remaining;
       for (std::size_t i = 0; i < rig.pads.size() && remaining > 0; ++i) {
         const auto& pad = rig.pads[i];
         auto& sample = trail.samples[i];
@@ -482,12 +542,9 @@ namespace moho::groundmarks
         }
         if (foot) {
           const float norm = std::sqrt(forward.x * forward.x + forward.z * forward.z);
-          const float contact = std::clamp(.06f * size, .018f, .075f);
+          const float contact = StrikeTolerance(size);
           if (sample.step.Touch(p.y - ground, contact) && norm > .3f && p.y - ground > -.12f * size - .06f) {
-            const int old = remaining;
             Place(p, forward.x / norm, forward.z / norm, width, length, pad.brush, life);
-            if (old != remaining)
-              CoverAt(p, std::max(width, length), true);
           }
           continue;
         }
@@ -522,8 +579,6 @@ namespace moho::groundmarks
           );
         }
       }
-      if (before != remaining && rig.pads.front().kind != Kind::Foot)
-        CoverAt(centre, .85f * size + .25f, false);
     }
 
     void Update(
@@ -535,8 +590,6 @@ namespace moho::groundmarks
           return entry.second.seen != tick;
         });
         cameras.clear();
-        cover.clear();
-        cells.fill(-1);
         remaining = kQuadsPerTick;
         models = kMeshesPerTick;
         tick = owner->mGameTick;
@@ -614,6 +667,7 @@ namespace moho::groundmarks
       state->owner = session;
       state->map = map;
       state->focus = session->GetFocusArmy();
+      ReadMovementNames(*session, state->authored);
     }
     state->Update(camera);
     visible.erase(
@@ -621,7 +675,7 @@ namespace moho::groundmarks
         visible.begin(),
         visible.end(),
         [&](auto* p) {
-      return state->Covered(*static_cast<CWldSplat*>(p));
+      return state->Replaced(*static_cast<CWldSplat*>(p));
     }
       ),
       visible.end()
@@ -676,17 +730,12 @@ namespace moho::groundmarks
       if (!brush.rect)
         continue;
       const auto& r = *brush.rect;
-      const float u0 = r.x0 + (r.x1 - r.x0) * (brush.kind == Kind::Wheel ? .72f : .005f);
-      const float u1 = r.x0 + (r.x1 - r.x0) * (brush.kind == Kind::Track ? .28f : .995f);
       const float fade = std::min(1.f, 3.f * (1 - distance / (farDistance * farDistance)));
-      const float alpha = Opacity(age, mark.life) * fade *
-        (brush.kind == Kind::Foot      ? .72f
-           : brush.kind == Kind::Wheel ? .84f
-                                       : .58f);
+      const float alpha = Opacity(age, mark.life) * fade * (brush.kind == Kind::Wheel ? .94f : .83f);
       for (int j = 0; j < 4; ++j) {
         CWldSplat::SplatVertex v{};
         v.mPosition = mark.corners[j];
-        v.mTexCoord = {j == 1 || j == 2 ? u1 : u0, j < 2 ? r.z0 : r.z1};
+        v.mTexCoord = {j == 1 || j == 2 ? r.x1 : r.x0, j < 2 ? r.z0 : r.z1};
         v.mAlpha = alpha;
         output.PushBack(v);
       }
