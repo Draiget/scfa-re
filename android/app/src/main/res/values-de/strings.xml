@@ -12,7 +12,7 @@
     <string name="faf">FAF-Dateien</string>
     <string name="faf_hint">Nicht gefunden</string>
     <string name="faf_download">FAF-Dateien herunterladen (ca. 700 MB)</string>
-    <string name="faf_update">Prüfen / aktualisieren</string>
+    <string name="faf_update">FAF-Dateien prüfen / aktualisieren</string>
     <string name="faf_version_status">v%1$d · %2$s</string>
     <string name="faf_update_to">Auf v%1$d aktualisieren</string>
     <string name="play">Spielen</string>

@@ -12,7 +12,7 @@
     <string name="faf">FAF files</string>
     <string name="faf_hint">Not found</string>
     <string name="faf_download">Download FAF\'s files (about 700 MB)</string>
-    <string name="faf_update">Verify / update</string>
+    <string name="faf_update">Verify / update FAF files</string>
     <string name="faf_version_status">v%1$d · %2$s</string>
     <string name="faf_update_to">Update to v%1$d</string>
     <string name="play">Play</string>
