@@ -1167,6 +1167,10 @@ void CUnitCommand::RefreshPublishedCommandEvent(
     return;
   }
 
+  if (syncData == nullptr) {
+    return; // sim_SkipUnreadSync: the rest only describes the command to a client
+  }
+
   publishedUnitEntityIds.clear();
   for (Entity* const entry : mUnitSet.mVec) {
     Unit* const unit = static_cast<Unit*>(entry);
