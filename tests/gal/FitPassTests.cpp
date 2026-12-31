@@ -28,6 +28,7 @@
 #include "scfa/gal/DeviceContext.hpp"
 #include "scfa/gal/FitPass.h"
 #include "scfa/gal/Head.hpp"
+#include "scfa/gal/PlacedResources.h"
 #include "scfa/gal/RenderTargetContext.hpp"
 #include "scfa/view/ScreenSpaces.h"
 
@@ -298,17 +299,25 @@ namespace
 
     void SetUp() override
     {
-      mWindow = ::CreateWindowExW(
+      mWindow = NewWindow();
+      ASSERT_NE(mWindow, nullptr);
+    }
+
+    [[nodiscard]] static HWND NewWindow()
+    {
+      return ::CreateWindowExW(
         WS_EX_NOACTIVATE, L"STATIC", L"", WS_POPUP, 0, 0, 64, 64, nullptr, nullptr, ::GetModuleHandleW(nullptr), nullptr
       );
-      ASSERT_NE(mWindow, nullptr);
     }
 
     void TearDown() override
     {
       Device::DestroyInstance();
-      if (mWindow != nullptr) {
-        (void)::DestroyWindow(mWindow);
+      scfa::gal::gVulkanScaledPresent = true;
+      for (const HWND window : {mWindow, mSecondWindow}) {
+        if (window != nullptr) {
+          (void)::DestroyWindow(window);
+        }
       }
     }
 
@@ -490,6 +499,7 @@ namespace
     }
 
     HWND mWindow = nullptr;
+    HWND mSecondWindow = nullptr;
     Device* mDevice = nullptr;
     Image mDrawn;
     std::string mWhy;
@@ -709,6 +719,65 @@ TEST_P(
       ASSERT_LT(WorstDifference(image, FitInto(mDrawn, shown, Filter::Linear)), kExact);
     }
     EXPECT_EQ(shown, GetParam() == DeviceApi::Vulkan ? window : (Extent{480, 270}));
+  }
+}
+
+/**
+ * Two windows, one of which changes its size again and again while the other keeps its swap chain. An image of that one
+ * that each change left behind would be the last to be had after a few of them.
+ */
+TEST_P(
+  FitPass,
+  AWindowShowsItsFramesWhileAnotherOneChangesItsSize
+)
+{
+  mSecondWindow = NewWindow();
+  ASSERT_NE(mSecondWindow, nullptr);
+  // Both are plain windows. A head of another kind that is not fitted takes the whole display from the desktop.
+  const auto both = [&](const Extent first, const Extent second) {
+    (void)::SetWindowPos(
+      mSecondWindow, nullptr, 0, 0, second.width, second.height, SWP_NOZORDER | SWP_NOACTIVATE | SWP_NOMOVE
+    );
+    DeviceContext context = Context(first, first, false);
+    context.AddHead(Head(
+      mSecondWindow,
+      mSecondWindow,
+      false,
+      static_cast<std::uint32_t>(second.width),
+      static_cast<std::uint32_t>(second.height),
+      60U
+    ));
+    return context;
+  };
+  constexpr Extent kSize{480, 270};
+  for (const bool ownImage : {true, false}) { // Vulkan: whether a window's picture is drawn beside its swap chain
+    scfa::gal::gVulkanScaledPresent = ownImage;
+    DeviceContext start = both(kSize, kSize);
+    try {
+      Device::Create(&start);
+    } catch (const std::exception& error) {
+      GTEST_SKIP() << "no device: " << error.what();
+    }
+    mDevice = Device::GetInstance();
+    for (const bool firstChanges : {false, true}) {
+      for (int change = 0; change < 12; ++change) {
+        const testing::ScopedTrace trace(
+          __FILE__,
+          __LINE__,
+          testing::Message() << "own image " << ownImage << ", first changes " << firstChanges << ", " << change
+        );
+        const Extent changed{500 + 4 * change, 280};
+        const Extent first = firstChanges ? changed : kSize;
+        DeviceContext next = both(first, firstChanges ? kSize : changed);
+        mDevice->Reset(&next);
+        mDrawn = Image(first);
+        for (int frame = 0; frame < change % 3; ++frame) {
+          FillAll(0x103050U * static_cast<std::uint32_t>(change + frame + 1) & 0xFFFFFFU);
+          ASSERT_LT(WorstDifference(Shown(), mDrawn), kExact);
+        }
+      }
+    }
+    Device::DestroyInstance();
   }
 }
 

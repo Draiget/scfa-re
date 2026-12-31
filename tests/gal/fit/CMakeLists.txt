@@ -10,4 +10,4 @@ add_custom_command(TARGET scfa_fit_pass_tests POST_BUILD
           "$<TARGET_FILE_DIR:scfa_fit_pass_tests>"
   VERBATIM)
 add_test(NAME fit_pass COMMAND scfa_fit_pass_tests)
-set_tests_properties(fit_pass PROPERTIES LABELS "Gal")
+set_tests_properties(fit_pass PROPERTIES LABELS "Gal" TIMEOUT 300)

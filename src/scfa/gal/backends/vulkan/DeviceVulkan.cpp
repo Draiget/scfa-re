@@ -2437,8 +2437,13 @@ namespace scfa::gal
     Frame& frame = mFrames[mFrameIndex];
     for (std::size_t index = 0U; index < mSwapChains.size(); ++index) {
       SwapChain& swapChain = mSwapChains[index];
-      swapChain.hasImage = false;
       if (swapChain.swapchain == VK_NULL_HANDLE) {
+        swapChain.hasImage = false;
+        continue;
+      }
+      // A Reset that made only another head's swap chain anew: this head draws on into the image it has. One taken
+      // beside it could never be shown or given back, and after a few of them the acquire would wait for ever.
+      if (swapChain.hasImage) {
         continue;
       }
       // A scaled head's swap chain follows the window: made again once it's out of date (only the window's
@@ -4405,6 +4410,7 @@ namespace scfa::gal
         }
         return Vk().vkQueuePresentKHR(mQueue, &present);
       }();
+      swapChain.hasImage = false; // the next frame asks for another one
       if (result == VK_ERROR_DEVICE_LOST) {
         CheckFrame(__LINE__, result, "presenting");
       } else if (swapChain.scaled && (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR)) {
