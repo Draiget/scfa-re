@@ -288,7 +288,9 @@ namespace moho
         return;
       }
       const void* const phase = reinterpret_cast<const void*>(slots[waiting.front()].fn);
+      std::size_t turn = 0;
       for (const std::size_t at : worker_order::NextOrder(orderCheck, phase, waiting.size(), place)) {
+        worker_order::NoteJob(reinterpret_cast<const void*>(slots[waiting[at]].fn), at != turn++);
         if (RunSlot(waiting[at], round) && place == worker_order::EPlace::Late) {
           ++stats.mStolen;
         }
