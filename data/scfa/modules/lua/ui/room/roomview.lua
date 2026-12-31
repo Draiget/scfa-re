@@ -18,6 +18,7 @@ local Theme = import('/scfa/modules/lua/ui/launcher/theme.lua')
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
 local SteamInvites = import('/scfa/modules/lua/ui/launcher/steaminvites.lua')
+local MapMarks = import('/scfa/modules/lua/ui/room/mapmarks.lua')
 local Avatars = import('/scfa/modules/lua/ui/launcher/avatars.lua')
 local LobbyWeather = import('/scfa/modules/lua/ui/lobby/lobbyweather.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
@@ -100,8 +101,6 @@ local Scale = Theme.Scale
 local kRefreshSeconds = 0.3
 -- Give a slow peer one ICE check interval before another click can restart the attempt.
 local kReconnectCooldownSeconds = 15
--- How long a click on a free seat waits for a second one, which takes the seat, before it opens the seat's menu.
-local kSecondClickSeconds = 0.3
 -- How often the FAF game behind the lobby is looked up again (FafOnline_Games builds the whole list).
 local kMatchGameSeconds = 3
 
@@ -515,6 +514,30 @@ local function MakeSlotRow(view, parent, slot, layout)
     local parts = { number = number, flag = flag, name = name, rating = rating, badge = badge, team = team,
         faction = faction, swatch = swatch, friend = friend, games = games, avatar = avatar }
 
+    -- A press on any part of the row opens the slot's menu at the mouse, whatever the slot holds. The team, faction,
+    -- colour and ready parts keep a left click of their own where the player may change them. A press on an outdated row
+    -- does nothing: it was meant for the player whom the row still shows.
+    local function PressRow(event)
+        local left, right = event.Modifiers.Left, event.Modifiers.Right
+        if view:IsOutdated(row) then
+            return true
+        elseif not (left or right) or row.player and not view:HasSlotMenu(slot) then
+            return false -- nothing to choose here for this player
+        end
+        Theme.ClickSound()
+        if not right then
+            Widgets.Clicks(event, view, slot)
+        end
+        if right and parts.link and event.MouseX >= parts.link.Left()
+            and event.MouseX < parts.link.Left() + Scale(Column(layout, 'link').width) and view:OpenLinkMenu(row, event) then
+            return true
+        end
+        -- The open list's cover gets the second click of a double one, which takes a free seat.
+        local onDoubleClick = not right and not row.player and function() view:TakeSeat(slot, row) end or nil
+        view:OpenSlotMenu(slot, row, { mouseX = event.MouseX, mouseY = event.MouseY, onDoubleClick = onDoubleClick })
+        return true
+    end
+
     -- Sim speed (issue #779): a bar of the share of reference games that stay at +0 or above (full: all of them) and the
     -- speed after it, or the range it can drop through; the tip says the rest, and a click on your own measures again.
     if Column(layout, 'cpu') then
@@ -522,10 +545,10 @@ local function MakeSlotRow(view, parent, slot, layout)
         cpu:DisableHitTest()
         Theme.HitArea(cpu, function(self, event)
             if event.Type == 'MouseEnter' then
-                row.overPart = 'cpu'
+                view:PointAt(slot, 'cpu')
                 view:SimSpeedTip(row, cpu)
             elseif event.Type == 'MouseExit' then
-                row.overPart = nil
+                view:PointAway(slot)
                 if view.simTip then
                     view.simTip:Quiet()
                 end
@@ -534,6 +557,8 @@ local function MakeSlotRow(view, parent, slot, layout)
                 Theme.ClickSound()
                 view.api.MeasureSimSpeed()
                 return true
+            elseif event.Type == 'ButtonPress' then
+                return PressRow(event)
             end
             return false
         end)
@@ -581,14 +606,21 @@ local function MakeSlotRow(view, parent, slot, layout)
     ready.check = Theme.Tick(ready, 20, 14, C.good, 2.6)
     parts.ready = ready
 
-    local menu = Theme.Button(row, '', function()
+    local menu
+    menu = Theme.Button(row, '', function()
         if not view:IsOutdated(row) then
-            view:OpenSlotMenu(slot, row)
+            view:OpenSlotMenu(slot, menu, { alignRight = true })
         end
     end, 'ghost', { icon = 'chevronDown', width = Column(layout, 'menu').width, height = finger and 34 or 28 })
     menu.Right:Set(ColumnRight(row, 'menu', layout))
     LayoutHelpers.AtVerticalCenterIn(menu, row)
-    menu.onHover = function(over) row.overPart = over and 'menu' or nil end
+    menu.onHover = function(over)
+        if over then
+            view:PointAt(slot, 'menu')
+        else
+            view:PointAway(slot)
+        end
+    end
     parts.menu = menu
 
     local mark = Theme.Rect(row, C.accent)
@@ -599,26 +631,20 @@ local function MakeSlotRow(view, parent, slot, layout)
     mark.Height:Set(function() return mark.Bottom() - mark.Top() end)
     parts.mark = mark
 
-    -- Clicks: the team, faction and colour pickers and the ready box where FAF's control for them is enabled; a
-    -- right click on a native link offers Reconnect. Other right clicks open the slot's menu. A press on an outdated row
-    -- does nothing: it was meant for the player whom the row still shows.
+    -- The team, faction and colour pickers and the ready box, where FAF's control for them is enabled.
     local function Clickable(control, key, onPress)
         Theme.HitArea(control, function(self, event)
             if event.Type == 'MouseEnter' then
-                row.overPart = key
-                view:PaintHover(row)
+                view:PointAt(slot, key)
             elseif event.Type == 'MouseExit' then
-                row.overPart = nil
-                view:PaintHover(row)
-            elseif event.Type == 'ButtonPress' and view:IsOutdated(row) then
-                return true
-            elseif event.Type == 'ButtonPress' and event.Modifiers.Left and row.can and row.can[key] then
-                Theme.ClickSound()
-                onPress()
-                return true
-            elseif event.Type == 'ButtonPress' and event.Modifiers.Right then
-                view:OpenSlotMenu(slot, row)
-                return true
+                view:PointAway(slot)
+            elseif event.Type == 'ButtonPress' then
+                if event.Modifiers.Left and row.can and row.can[key] and not view:IsOutdated(row) then
+                    Theme.ClickSound()
+                    onPress()
+                    return true
+                end
+                return PressRow(event)
             end
             return false
         end).Depth:Set(function() return row.Depth() + 20 end)
@@ -629,30 +655,14 @@ local function MakeSlotRow(view, parent, slot, layout)
     Clickable(ready, 'ready', function() view.api.ToggleReady() end)
     local rowArea = Theme.HitArea(row, function(self, event)
         if event.Type == 'MouseEnter' then
-            row.over = true
-            view:PaintHover(row)
+            view:PointAt(slot)
         elseif event.Type == 'MouseExit' then
-            row.over = false
-            view:PaintHover(row)
-        elseif event.Type == 'ButtonPress' and view:IsOutdated(row) then
-            return true
-        elseif event.Type == 'ButtonPress' and (event.Modifiers.Right or (event.Modifiers.Left and not row.player)) then
-            Theme.ClickSound()
-            if not event.Modifiers.Right then
-                Widgets.Clicks(event, view, slot)
-                view:OpenSlotMenuSoon(slot, row)
-                return true
-            end
-            if parts.link and event.MouseX >= parts.link.Left()
-                and event.MouseX < parts.link.Left() + Scale(Column(layout, 'link').width) and view:OpenLinkMenu(row) then
-                return true
-            end
-            view:OpenSlotMenu(slot, row)
-            return true
-        elseif event.Type == 'ButtonDClick' and event.Modifiers.Left and not row.player
-            and not view:IsOutdated(row) then
+            view:PointAway(slot)
+        elseif event.Type == 'ButtonPress' then
+            return PressRow(event)
+        elseif event.Type == 'ButtonDClick' and event.Modifiers.Left and not row.player then
             if Widgets.Clicks(event, view, slot) == 2 then
-                view:TakeSeat(slot, row)
+                view:TakeSeat(slot, row) -- the first click found no menu to open
             end
             return true
         end
@@ -778,9 +788,7 @@ function LobbyView:PaintSlot(row)
     Theme.SetVisible(p.team, player ~= nil)
     Theme.SetVisible(p.faction, player ~= nil)
     Theme.SetVisible(p.swatch, player ~= nil)
-    local keys = api.SlotMenu(slot)
-    Theme.SetVisible(p.menu, (keys ~= nil and table.getn(keys) > 0) or CanFriend(api, player)
-        or (api.CanSetResourceBonus and api.CanSetResourceBonus(slot)) and true or false)
+    Theme.SetVisible(p.menu, self:HasSlotMenu(slot))
     -- The player's income bonus (lobby.lua, player handicap), after the name.
     local bonus = api.ResourceBonus and api.ResourceBonus(player) or 0
     local bonusText = bonus > 0 and ('  +' .. bonus .. '%') or ''
@@ -953,7 +961,7 @@ function LobbyView:PaintSlot(row)
         end
         Theme.SetVisible(p.badge, false)
     end
-    local lit = row.over or self.mapHoverSlot == slot
+    local lit = self.pointedSlot == slot
     local rest = mine and C.selected or C.panel
     row:SetColors(lit and Theme.HoverOn(rest) or rest, lit and C.lineStrong or C.line)
     if under then
@@ -1052,7 +1060,7 @@ local function NativePeer(view, player)
 end
 
 --- Request a reconnect for the displayed peer. Only the side that started the link can offer again.
-function LobbyView:OpenLinkMenu(row)
+function LobbyView:OpenLinkMenu(row, event)
     local link = NativePeer(self, row.player)
     if not link then return false end
 
@@ -1083,7 +1091,7 @@ function LobbyView:OpenLinkMenu(row)
         local status = peer.state == 'disconnected' and T('%s is disconnected.', current.PlayerName) or
             T('Reconnect requested for %s.', current.PlayerName)
         self:AddChat(nil, T('%s If we started the link, we retry now. Otherwise we wait for their next offer.', status))
-    end, { width = 144 })
+    end, { width = 144, mouseX = event.MouseX, mouseY = event.MouseY })
     return true
 end
 
@@ -1114,11 +1122,15 @@ function LobbyView:SayBeside(anchor, text)
     end)
 end
 
---- This player on the empty seat `slot`, as FAF's double click on its row does it, or why not.
+--- This player on the empty seat `slot`, as FAF's double click on its row does it, or why not. Nothing for a seat that
+--- somebody took between the two clicks.
 function LobbyView:TakeSeat(slot, anchor)
-    self.slotMenuComing = nil
     local api = self.api
-    local why = WhyNoSeat(api.GameInfo(), slot, api.LocalSlot())
+    local info = api.GameInfo()
+    if info.PlayerOptions[slot] then
+        return
+    end
+    local why = WhyNoSeat(info, slot, api.LocalSlot())
     if why then
         self:SayBeside(anchor, why)
     else
@@ -1127,7 +1139,8 @@ function LobbyView:TakeSeat(slot, anchor)
 end
 
 --- The player's Steam friends who are online, to invite one to this lobby. The invite carries the lobby's password.
-function LobbyView:OpenSteamInvite(anchor)
+--- `opts`: see SteamInvites.Open.
+function LobbyView:OpenSteamInvite(anchor, opts)
     self.slotMenu = SteamInvites.Open(anchor, function(text, color)
         self:AddChat(nil, text, color)
     end, function(text)
@@ -1135,30 +1148,27 @@ function LobbyView:OpenSteamInvite(anchor)
     end, function()
         local match = not FafOnline_Status().serverGame and MatchGame()
         return match and match.visibility == 'friends'
-    end)
+    end, opts)
 end
 
---- An empty seat's menu, once no second click has come to take the seat. A closed one can't be taken: at once.
-function LobbyView:OpenSlotMenuSoon(slot, row)
-    if self.api.GameInfo().ClosedSlots[slot] then
-        self:OpenSlotMenu(slot, row)
-        return
+--- Whether the slot offers this player anything: its arrow shows then, and its row takes a click.
+function LobbyView:HasSlotMenu(slot)
+    local api, info = self.api, self.api.GameInfo()
+    local player = info.PlayerOptions[slot]
+    local keys = api.SlotMenu(slot)
+    return keys ~= nil and table.getn(keys) > 0 or CanFriend(api, player) and true
+        or api.CanSetResourceBonus ~= nil and api.CanSetResourceBonus(slot) and true
+        or not player and not info.ClosedSlots[slot] and SteamInvites.Can() and true or false
+end
+
+--- The slot's menu, as FAF's name control offers it (GetSlotMenuTables), run through DoSlotBehavior. `at`: where the
+--- player pressed (mouseX and mouseY, or alignRight) and onDoubleClick, all for Widgets.Dropdown.
+function LobbyView:OpenSlotMenu(slot, anchor, at)
+    at = at or {}
+    local function Place(width, onDoubleClick)
+        return { width = width, maxRows = 16, mouseX = at.mouseX, mouseY = at.mouseY, alignRight = at.alignRight,
+            onDoubleClick = onDoubleClick }
     end
-    local coming = {}
-    self.slotMenuComing = coming
-    ForkThread(function()
-        WaitSeconds(kSecondClickSeconds)
-        if self.slotMenuComing == coming and current == self and self.rows[slot] == row and not self:IsOutdated(row) then
-            -- A second click slower than kSecondClickSeconds comes to the open list.
-            self:OpenSlotMenu(slot, row, function() self:TakeSeat(slot, row) end)
-        end
-    end)
-end
-
---- The slot's menu, as FAF's name control offers it (GetSlotMenuTables), run through DoSlotBehavior.
---- `onDoubleClick`: see Widgets.Dropdown.
-function LobbyView:OpenSlotMenu(slot, anchor, onDoubleClick)
-    self.slotMenuComing = nil
     local keys, strings = self.api.SlotMenu(slot)
     local items = {}
     for i, key in keys or {} do
@@ -1205,7 +1215,7 @@ function LobbyView:OpenSlotMenu(slot, anchor, onDoubleClick)
             return
         end
         if item.key == 'scfa_steam' then
-            view:OpenSteamInvite(anchor)
+            view:OpenSteamInvite(anchor, Place(280))
             return
         end
         if item.key == 'scfa_income' then
@@ -1216,11 +1226,11 @@ function LobbyView:OpenSlotMenu(slot, anchor, onDoubleClick)
             end
             view.slotMenu = Widgets.Dropdown(anchor, choices, function(choice)
                 api.SlotAction(slot, choice.key, choice[1], player or false)
-            end, { width = 200 })
+            end, Place(200))
             return
         end
         api.SlotAction(slot, item.key, item[1], player or false)
-    end, { width = 260, maxRows = 16, onDoubleClick = onDoubleClick })
+    end, Place(260, at.onDoubleClick))
 end
 
 --- Colour, faction or team for a slot, through FAF's own control for it. FAF's controls know the seat alone, so a pick
@@ -1356,7 +1366,8 @@ function LobbyView:BuildMap(parent)
     else
         LayoutHelpers.AtLeftTopIn(frame, card, inset, top)
     end
-    local preview = ResourceMapPreview(frame, size, 3, 5)
+    self.mapMarks = MapMarks.Sizes(size)
+    local preview = ResourceMapPreview(frame, size, self.mapMarks.mass, self.mapMarks.hydro)
     LayoutHelpers.AtLeftTopIn(preview, frame, 1, 1)
     preview.Depth:Set(function() return frame.Depth() + 1 end)
     self.preview = preview
@@ -1552,18 +1563,49 @@ function LobbyView:SimSpeedTip(row, anchor)
     self.simTip:Say(text, C.text, anchor)
 end
 
---- The slot whose start position is under the mouse (nil for none): its row lights as under the mouse.
-function LobbyView:MapHover(slot)
-    local before = self.mapHoverSlot
-    if before == slot then
-        return
-    end
-    self.mapHoverSlot = slot
-    for _, index in { before, slot } do
-        local row = index and self.rows and self.rows[index]
-        if row then
-            self:PaintHover(row)
+--- FAF's own light around a slot's start position. It stays dark while the numbers of the slots name no place, and on
+--- a map without a mark for the slot; a hidden map's would draw over what is shown in its place.
+function LobbyView:LightMark(slot, on)
+    local marks = self.preview and self.preview.startPositions
+    local mark = marks and marks[slot]
+    if mark and mark.indicator and not IsDestroyed(mark) then
+        if on and self.api.GameInfo().GameOptions.TeamSpawn == 'fixed' and not self.preview:IsHidden() then
+            mark.indicator:Play()
+        else
+            mark.indicator:Stop()
         end
+    end
+end
+
+--- The mouse is on `slot`'s row (`part`: on which of its controls) or on its start position, nil for on none: both
+--- light up, whichever it is on.
+function LobbyView:PointAt(slot, part)
+    local before = self.pointedSlot
+    self.pointedSlot = slot
+    if before and before ~= slot then
+        self:LightMark(before, false)
+        self:PaintPointed(before)
+    end
+    if slot then
+        if before ~= slot then
+            self:LightMark(slot, true)
+        end
+        self:PaintPointed(slot, part)
+    end
+end
+
+--- The mouse left `slot`. Late when it is on another one already.
+function LobbyView:PointAway(slot)
+    if self.pointedSlot == slot then
+        self:PointAt(nil)
+    end
+end
+
+function LobbyView:PaintPointed(slot, part)
+    local row = self.rows and self.rows[slot]
+    if row then
+        row.overPart = part
+        self:PaintHover(row)
     end
 end
 
@@ -1575,9 +1617,9 @@ function LobbyView:LightRowsFromMap()
         local fafRollover = marker.OnRollover
         marker.OnRollover = function(control, state)
             if state == 'enter' then
-                view:MapHover(index)
-            elseif state == 'exit' and view.mapHoverSlot == index then
-                view:MapHover(nil)
+                view:PointAt(index)
+            elseif state == 'exit' then
+                view:PointAway(index)
             end
             if fafRollover then
                 pcall(fafRollover, control, state)
@@ -1586,9 +1628,8 @@ function LobbyView:LightRowsFromMap()
     end
 end
 
---- FAF's start positions are marks of 16 pixels at every scale and on a picture of any size. Each gets an area around it
---- that a finger hits too, larger on a large picture and never past halfway to the next one. A click there does what it
---- does in FAF's lobby, or says why it can't.
+--- Each of FAF's start positions gets an area around it that a finger hits too: all of its picture, more on a large map
+--- and never past halfway to the next one. A click there does what it does in FAF's lobby, or says why it can't.
 function LobbyView:WidenMapMarkers()
     local view, api = self, self.api
     local markers = self.preview.startPositions or {}
@@ -1599,7 +1640,8 @@ function LobbyView:WidenMapMarkers()
         local slot, marker = loopSlot, loopMarker
         if marker:IsEnabled() then -- not on a map that hides its marks
             local x, y = Middle(marker)
-            local reach = math.max(Scale(Theme.Touch() and 22 or 16), self.preview.Width() / 24)
+            local reach = math.max(Scale(Theme.Touch() and 22 or 16), self.preview.Width() / 24,
+                marker.markerOverlay.Width() / 2, marker.markerOverlay.Height() / 2)
             for other, neighbour in markers do
                 if other ~= slot then
                     local atX, atY = Middle(neighbour)
@@ -1708,15 +1750,18 @@ function LobbyView:RefreshMap()
         self.mapNote:SetText(note or '')
     end
     -- A map hidden under the mouse sends no exit: its row isn't left lit.
-    if self.mapHoverSlot and self.preview:IsHidden() then
-        self:MapHover(nil)
+    local mapHidden = self.preview:IsHidden()
+    if mapHidden and not self.mapHidden then
+        self:PointAt(nil)
     end
+    self.mapHidden = mapHidden
     -- FAF's picture shows every mark it makes, so a hidden one (another side is open) gets them when it shows again.
     if self.scenario and not self.preview:IsHidden() then
         if self.pictured ~= self.scenario then
             self.pictured = self.scenario
-            self:MapHover(nil)
+            self:PointAt(nil)
             self.preview:SetScenario(self.scenario, true)
+            MapMarks.Fit(self.preview, self.mapMarks)
             pcall(api.ConfigureMapListeners, self.preview, self.scenario)
             self:LightRowsFromMap()
             self:WidenMapMarkers()
@@ -2331,7 +2376,7 @@ end
 --- Shows one of them ('map', 'options', 'chat').
 function LobbyView:ShowSide(key)
     self.side = key
-    self:MapHover(nil) -- the mouse is on a tab, not on the map
+    self:PointAt(nil) -- the mouse is on a tab, not on the map
     for name, side in self.sides do
         Theme.SetVisible(side, name == key)
     end
@@ -3418,6 +3463,7 @@ function LobbyView:BuildRows()
         row:Destroy()
     end
     self.rows = {}
+    self:PointAt(nil) -- a destroyed row sends no exit
     self.placedSlots = nil
     local slots = math.max(2, self.api.NumSlots())
     self.builtSlots = self.api.NumSlots()
@@ -3473,9 +3519,7 @@ function LobbyView:RowOrder()
             if not IsDestroyed(self.slotMenu) then return self.placedSlots end
             self.slotMenu = nil
         end
-        for _, row in self.rows do
-            if row.over or row.overPart then return self.placedSlots end
-        end
+        if self.pointedSlot then return self.placedSlots end
     end
     return self.api.RatedSlotOrder and self.api.RatedSlotOrder()
 end
@@ -4194,18 +4238,24 @@ function TestSteps(step)
             end
             local overlay = marker.markerOverlay
             overlay.OnRolloverEvent(overlay, 'enter')
-            local lit = view.mapHoverSlot
+            local lit = view.pointedSlot
             overlay.OnRolloverEvent(overlay, 'exit')
-            local left = view.mapHoverSlot
+            local left = view.pointedSlot
             -- The map hidden while the mouse is on it (another side opened): no exit comes, the row isn't left lit.
             overlay.OnRolloverEvent(overlay, 'enter')
             view.preview:Hide()
             view:RefreshMap()
-            local hidden = view.mapHoverSlot
+            local hidden = view.pointedSlot
             view.preview:Show()
             view:RefreshMap()
+            -- The other way: the row lights its start position.
+            view:PointAt(2)
+            local mark = view.preview.startPositions[2]
+            local lights = mark and not mark.indicator:IsHidden()
+            view:PointAway(2)
             step('lobby: map start position 2 under the mouse lights row ' .. tostring(lit) .. ', after leaving ' ..
-                tostring(left) .. ', after another side opened ' .. tostring(hidden))
+                tostring(left) .. ', after another side opened ' .. tostring(hidden) .. '; row 2 lights its mark ' ..
+                tostring(lights) .. ', after leaving ' .. tostring(mark and not mark.indicator:IsHidden()))
         end,
         function()
             view.observe.onClick(view.observe)

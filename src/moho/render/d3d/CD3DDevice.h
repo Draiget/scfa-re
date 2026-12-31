@@ -63,6 +63,16 @@ namespace moho
   {
   public:
     /**
+     * What the device has to draw with.
+     */
+    enum class Readiness : std::uint8_t
+    {
+      None,   // no viewport was bound yet, or the device is gone
+      Ready,  // its targets and resources are made
+      Failed, // the last rebind failed: nothing is drawn before one succeeds, and each frame tries once
+    };
+
+    /**
      * Initializes the device's state bytes and embedded resource owner: cursor shown and viewport background drawn by
      * default, software-VP and direct-debug copied from the command-line overrides.
      */
@@ -351,6 +361,27 @@ namespace moho
     virtual bool InitContext(scfa::gal::DeviceContext* context);
 
     /**
+     * Whether the last rebind failed. `Paint` tries again, and it ends with the one that succeeds.
+     */
+    [[nodiscard]] bool RebindFailed() const noexcept
+    {
+      return mReadiness == Readiness::Failed;
+    }
+
+    /**
+     * Whether new textures can be made: neither lost, as `Paint` last found it, nor waiting for a rebind.
+     */
+    [[nodiscard]] bool TakesTextures() const noexcept
+    {
+      return mReadiness == Readiness::Ready && !mLost;
+    }
+
+    /**
+     * The rebind of `InitContext`. A failure is thrown, and leaves the device `Readiness::Failed`.
+     */
+    void RebindContext(scfa::gal::DeviceContext& context);
+
+    /**
      * Tears down current device-bound resources and cursor/output state.
      */
     virtual void Destroy();
@@ -443,9 +474,13 @@ namespace moho
      */
     std::uint8_t mClearEnabled;
     /**
-     * Set once a context bind (`SetRenViewport`/`InitContext`) succeeded.
+     * What the last context bind (`SetRenViewport`/`InitContext`) left.
      */
-    std::uint8_t mInitialized;
+    Readiness mReadiness;
+    /**
+     * Whether the last `Paint` found the device lost.
+     */
+    bool mLost = false;
     /**
      * The viewport bound by `SetRenViewport`; `Paint` renders through it.
      */

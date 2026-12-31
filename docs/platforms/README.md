@@ -34,17 +34,17 @@ All players compute the whole game, and one other bit on one computer ends it fo
 
 ## Where GitHub runs the tests
 
-The marks name 70 tests.
+The marks name 71 tests.
 
 | System | Tests |
 |---|---:|
-| Linux x64 | 68 |
+| Linux x64 | 69 |
 | Android x64 | 33 |
 | ARM64 with Android's C library | 29 |
-| Windows x64 | 63 |
+| Windows x64 | 64 |
 | Windows x64 on demand | 3 |
 | Windows x86 on demand | 3 |
-| macOS ARM64 | 59 |
+| macOS ARM64 | 61 |
 
 ## Branches without a mark
 

@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/render/UiBackdrop.h"
+#include "moho/ui/UiMapPreviewCache.h"
 #include "moho/ui/CUIManager.h"
 #include "moho/ui/UiPlacement.h"
 #include "scfa/core/profiling/Profiler.h"
@@ -564,6 +565,7 @@ void moho::CUIManager::UpdateFrameRate(
       const scfa::gal::CpuProfileScope profileFallbacks("UiShapeFallbacks");
       UI_RunShapeFallbacks();
     }
+    UI_TakeMapPictures(); // Added in our engine implementation (ui_SharpMapPictures)
     SCFA_PROFILE_COUNT("ui.lua.allocs.onframe", onFrameAllocations.Blocks());
     SCFA_PROFILE_COUNT("ui.lua.allocbytes.onframe", onFrameAllocations.Bytes());
   }

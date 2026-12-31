@@ -103,9 +103,9 @@ namespace moho
 
     /**
      * Mouse wheel: zooms the value axis about its centre, rejecting zooms that would shrink the
-     * visible span below 0.1. `wheelRotation` is in Windows' units, 120 a notch.
+     * visible span below 0.1. `wheelRotation` is in Windows' units, 120 a notch; a touchpad turns by parts of one.
      */
-    void ZoomValueAxisByWheel(int wheelRotation);
+    void ZoomValueAxisByWheel(float wheelRotation);
 
     /**
      * Ends a drag (left or middle button up): clears the drag button and, if the mouse was

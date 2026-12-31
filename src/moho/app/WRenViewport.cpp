@@ -151,7 +151,6 @@ namespace moho
   extern bool ren_fog;         // true by default
   extern bool ren_Shadows;     // true by default
   extern float ren_ShadowCoeff;
-  extern std::int32_t shadow_Fidelity;
 } // namespace moho
 
 /**
@@ -1575,6 +1574,16 @@ namespace
     return disabled || sToggled;
   }
 
+  /**
+   * Added in our engine implementation (issue #1435): the shadow map that may be read now, or null.
+   */
+  [[nodiscard]] moho::Shadow* FrameShadows(
+    moho::Shadow& shadows
+  ) noexcept
+  {
+    return ShadowsDisabledByEnv() ? nullptr : shadows.OfThisFrame();
+  }
+
   [[nodiscard]] bool RenderAdditionsDisabled() noexcept
   {
     static const bool disabled = [] {
@@ -2013,6 +2022,10 @@ void moho::WRenViewport::RenderWorldView(
   moho::effectcover::BindView(hdrCurve);
 
   moho::TerrainCommon* const terrain = worldView->mTerrain.get();
+  if (terrain == nullptr) {
+    mShadowRenderer.ForgetMap(); // the units below are drawn, but no map for them
+    moho::lights::SetSunShadowCamera(mShadowRenderer.mCamera.inverseViewProjection, false);
+  }
 
   // ren_Terrain off (map scripts that draw their ground as meshes) still runs this block: the terrain's draws skip
   // themselves, while the render context keeps the camera the water passes below read, and the meshes keep shadows.
@@ -2213,7 +2226,7 @@ void moho::WRenViewport::RenderWorldView(
   // units, before ambient occlusion, the lights and the clouds' shadows fall on all of them alike.
   if (weatherActive) {
     weather.RenderGroundSnow(*mCam, *terrain);
-    const bool sunShadow = moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid;
+    const moho::Shadow* const shadows = FrameShadows(mShadowRenderer);
     moho::ID3DRenderTarget::SurfaceHandle frame{};
     if (weather.WantsFrame()) {
       std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
@@ -2228,7 +2241,7 @@ void moho::WRenViewport::RenderWorldView(
       mScreenSize.x,
       mScreenSize.y,
       *terrain,
-      sunShadow ? &mShadowRenderer : nullptr,
+      shadows != nullptr && shadows->mShadowCameraValid ? shadows : nullptr,
       frame ? &*frame : nullptr
     );
   }
@@ -2237,9 +2250,10 @@ void moho::WRenViewport::RenderWorldView(
   if (moho::AmbientOcclusionRenderer& occlusion = moho::AmbientOcclusionRenderer::Get(); occlusion.IsActive()) {
     const scfa::gal::RenderProfileScope profileOcclusion("AmbientOcclusion");
     // How far the shadow map reaches: terrain shadows take over beyond it, and stay off with shadows off.
-    const float shadowReach = (!moho::ren_Shadows || moho::shadow_Fidelity == 0) ? -1.0f
-      : mShadowRenderer.mShadowCameraValid ? moho::ren_ShadowCoeff * worldView->mView->CameraGetTargetZoom()
-                                           : 0.0f;
+    const moho::Shadow* const shadows = FrameShadows(mShadowRenderer);
+    const float shadowReach = shadows == nullptr ? -1.0f
+      : shadows->mShadowCameraValid              ? moho::ren_ShadowCoeff * worldView->mView->CameraGetTargetZoom()
+                                                 : 0.0f;
     occlusion.Render(
       *mCam,
       mScreenPos.x,
@@ -2247,14 +2261,14 @@ void moho::WRenViewport::RenderWorldView(
       mScreenSize.x,
       mScreenSize.y,
       shadowReach,
-      shadowReach > 0.0f ? &mShadowRenderer : nullptr
+      shadowReach > 0.0f ? shadows : nullptr
     );
   }
   // Added in our engine implementation (ren_LightFuse): the clouds' shadows are worked out before the light layer is
   // drawn, which puts them on the frame along with its light; without it they are drawn after the lights, below.
+  const moho::Shadow* const frameShadows = FrameShadows(mShadowRenderer);
   const moho::Shadow* const cloudShadowMap =
-    (moho::ren_Shadows && moho::shadow_Fidelity != 0 && mShadowRenderer.mShadowCameraValid) ? &mShadowRenderer
-                                                                                            : nullptr;
+    frameShadows != nullptr && frameShadows->mShadowCameraValid ? frameShadows : nullptr;
   const bool sunKept =
     terrain != nullptr && (grassActive || moho::WreckGround::Get().IsActive() || moho::HitMarks::Get().IsActive());
   if (terrain != nullptr && moho::ren_LightFuse > 0 && moho::LightLayer::Get().WillDraw()) {
@@ -2970,8 +2984,7 @@ void moho::WRenViewport::RenderCompositeTerrain(
 )
 {
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
-  moho::Shadow* const shadowContext =
-    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr;
+  moho::Shadow* const shadowContext = FrameShadows(mShadowRenderer);
   // Added in our engine implementation (ren_GroundSunOnce): ahead of the scope below, so this one draw builds its
   // pipeline in place; were it left out for a frame, the ground would be lit by a term that isn't there.
   RenderGroundSun(terrain, shadowContext);
@@ -3185,8 +3198,7 @@ void moho::WRenViewport::RenderMeshes(
   SetViewportToLocalScreen();
   device->SetColorWriteState(true, true);
 
-  moho::Shadow* const shadowRenderer =
-    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr;
+  moho::Shadow* const shadowRenderer = FrameShadows(mShadowRenderer);
 
   moho::MeshRenderer* const instance = moho::MeshRenderer::GetInstance();
   if (moho::ren_ShowSkeletons) {
@@ -3324,7 +3336,7 @@ void moho::WRenViewport::RenderWater(
   moho::water::BindWaterReflections(
     device->GetGalDevice(),
     *mCam,
-    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr,
+    FrameShadows(mShadowRenderer),
     waterMap != nullptr && waterMap->mMap != nullptr ? waterMap->mMap->mHeightField.get() : nullptr
   );
   terrain->DrawWaterTerrain(

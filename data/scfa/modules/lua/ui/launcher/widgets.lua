@@ -2904,7 +2904,8 @@ end
 --- icon (texture path), glyph (an icon of the launcher's set), swatch (colour), ticked (true or false: a box before
 --- it), chosen (the one in use: in the accent colour with a tick after it), line (a line over it: a group starts)},
 --- ... }; onPick(item). opts.width
---- (units), opts.maxRows, opts.onDoubleClick(): the click that opened it was a left double click's first.
+--- (units), opts.maxRows, opts.onDoubleClick(): the click that opened it was a left double click's first. It stands
+--- under the anchor's left edge; opts.alignRight: under its right one; opts.mouseX and opts.mouseY: at that point.
 function Dropdown(anchor, items, onPick, opts)
     opts = opts or {}
     local frame = GetFrame(0)
@@ -2916,15 +2917,17 @@ function Dropdown(anchor, items, onPick, opts)
     local count = table.getn(items)
     local frameWidth, frameHeight = FrameUnits()
     local shown = math.min(count, opts.maxRows or 14, math.floor((frameHeight - 8) / rowHeight))
-    local panel = Theme.Panel(catcher, C.panel, C.lineStrong, 'pop')
+    -- Solid: the bright texts of what lies behind can be read through anything less.
+    local panel = Theme.Panel(catcher, Theme.Solid(), C.lineStrong, 'pop')
     panel.Depth:Set(function() return catcher.Depth() + 1 end)
     LayoutHelpers.SetDimensions(panel, math.min(frameWidth, opts.width or
         math.max(120, LayoutHelpers.InvScaleNumber(anchor.Width()))), shown * rowHeight + 8)
-    -- Under the anchor's left edge; moved left when it would run past the screen's right (a status bar's corner), to
-    -- inside the light of a window that fills the screen (Theme.WindowMargin).
+    -- Moved left when it would run past the screen's right (a status bar's corner), to inside the light of a window
+    -- that fills the screen (Theme.WindowMargin).
     local kEdge = 12
     panel.Left:Set(function()
-        return math.max(frame.Left(), math.min(opts.mouseX or anchor.Left(), frame.Right() - Scale(kEdge) - panel.Width()))
+        local left = opts.mouseX or opts.alignRight and anchor.Right() - panel.Width() or anchor.Left()
+        return math.max(frame.Left(), math.min(left, frame.Right() - Scale(kEdge) - panel.Width()))
     end)
     panel.Top:Set(function()
         local below = (opts.mouseY or anchor.Bottom()) + Scale(2)

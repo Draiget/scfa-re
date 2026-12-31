@@ -26,7 +26,8 @@
  * - **Use:** moho::PLAT_GetCallStack in the engine.
  * - **Never:** anything of the game by it: the addresses differ in every build.
  * - **Test:** CrashReport.EndsWhileAnotherThreadHoldsTheHeapLock,
- *   CrashReportDeathTest.ACrashInTheReportLeavesTheReasonAndTheStack
+ *   CrashReportDeathTest.ACrashInTheReportLeavesTheReasonAndTheStack,
+ *   CrashReportDeathTest.ABrokenHeapEndsTheProgramBeforeItsHooks
  */
 namespace platform::posix
 {

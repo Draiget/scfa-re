@@ -19,6 +19,7 @@
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
+#include "moho/app/NetworkPanelScroll.h"
 #include "moho/app/NetworkTray.h"
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
@@ -117,14 +118,7 @@ namespace moho
       std::mutex mutex;
       Tab tab = Tab::Peers;
       std::optional<std::int64_t> selected;
-      int logScroll = 0; // lines back from the newest
-      int listScroll = 0; // rows down from the top of Peers or ICE servers
-
-      int& Scroll()
-      {
-        return tab == Tab::Log ? logScroll : listScroll;
-      }
-
+      NetworkPanelScroll scroll;
       float mouseX = -1.0f;
       float mouseY = -1.0f;
       std::optional<Box> panel; // as last drawn
@@ -690,7 +684,7 @@ namespace moho
       case Click::Kind::Tab: {
         std::lock_guard lock(state.mutex);
         state.tab = click.tab;
-        state.listScroll = 0;
+        state.scroll.Open(click.tab == Tab::Log);
         return;
       }
       case Click::Kind::SelectPeer: {
@@ -752,7 +746,7 @@ namespace moho
       case Click::Kind::Scroll: {
         std::lock_guard lock(state.mutex);
         if (state.tab == click.tab) {
-          state.Scroll() = std::max(0, state.Scroll() + click.step);
+          state.scroll.Set(state.scroll.Rows() + click.step);
         }
         return;
       }
@@ -909,7 +903,7 @@ namespace moho
       std::lock_guard lock(state.mutex);
       tab = state.tab;
       selected = state.selected;
-      requestedScroll = state.Scroll();
+      requestedScroll = state.scroll.Rows();
       mouseX = state.mouseX;
       mouseY = state.mouseY;
       if (Clock::now() < state.flashUntil) {
@@ -1067,8 +1061,8 @@ namespace moho
     state.panel = Box{left, top, right, bottom};
     state.hits = std::move(hits);
     // Don't overwrite a wheel or button event received during drawing.
-    if (state.tab == tab && state.Scroll() == requestedScroll) {
-      state.Scroll() = scroll;
+    if (state.tab == tab && state.scroll.Rows() == requestedScroll) {
+      state.scroll.Set(scroll);
     }
   }
 
@@ -1077,7 +1071,7 @@ namespace moho
     const unsigned message,
     const int x,
     const int y,
-    const int wheel
+    const float notches
   )
   {
     PanelState& state = State();
@@ -1145,10 +1139,9 @@ namespace moho
         if (!onPanel) {
           return false;
         }
-        if (wheel != 0) {
+        if (notches != 0.0f) {
           state.pressed.reset();
-          const int up = state.tab == Tab::Log ? 3 : -3;
-          state.Scroll() = std::max(0, state.Scroll() + (wheel > 0 ? up : -up));
+          state.scroll.Turn(notches);
         }
         return true;
       default:

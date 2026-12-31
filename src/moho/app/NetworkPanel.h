@@ -132,8 +132,8 @@ namespace moho
   void NETPANEL_Toggle();
 
   /**
-   * A mouse message for the game window (WD3DViewport::MSWWindowProc): `x`, `y` in the picture's pixels, `wheel` the
-   * WM_MOUSEWHEEL delta.
+   * A mouse message for the game window (WD3DViewport::MSWWindowProc): `x`, `y` in the picture's pixels, `notches`
+   * the wheel's turn as the system gave it: a touchpad's are far below one.
    */
-  [[nodiscard]] bool NETPANEL_OnMouse(void* window, unsigned message, int x, int y, int wheel);
+  [[nodiscard]] bool NETPANEL_OnMouse(void* window, unsigned message, int x, int y, float notches);
 } // namespace moho
