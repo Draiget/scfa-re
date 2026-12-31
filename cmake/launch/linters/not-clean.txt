@@ -44,12 +44,6 @@ ruff scripts/perf/sampler64.py
 ruff scripts/perf/simsplit.py
 ruff scripts/perf/speedkeys.py
 ruff scripts/perf/vault_scan.py
-ruff tests/featab/frames.py
-ruff tests/lights/ingame/analyze.py
-ruff tests/lights/ingame/probe.py
-ruff tests/shadow/ingame/grid.py
-ruff tests/shadow/ingame/perf.py
-ruff tests/shadow/ingame/pick_frames.py
 ruff tools/code-compare/compare_objs.py
 ruff tools/editor/gen_lua_api.py
 ruff tools/editor/icon_font/make_icon_font.py
@@ -106,12 +100,6 @@ ruff-format scripts/perf/sampler64.py
 ruff-format scripts/perf/simsplit.py
 ruff-format scripts/perf/speedkeys.py
 ruff-format scripts/perf/vault_scan.py
-ruff-format tests/featab/frames.py
-ruff-format tests/lights/ingame/analyze.py
-ruff-format tests/lights/ingame/probe.py
-ruff-format tests/shadow/ingame/grid.py
-ruff-format tests/shadow/ingame/perf.py
-ruff-format tests/shadow/ingame/pick_frames.py
 ruff-format tools/code-compare/compare_objs.py
 ruff-format tools/editor/gen_lua_api.py
 ruff-format tools/editor/icon_font/make_icon_font.py
