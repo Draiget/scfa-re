@@ -116,6 +116,7 @@ TEST(
   EXPECT_TRUE(room.needsCode);
   EXPECT_TRUE(room.member);
   EXPECT_FALSE(room.yours);
+  EXPECT_FALSE(room.lobby);
   ASSERT_EQ(room.members.size(), 2u);
   EXPECT_TRUE(room.members[0].owner);
   EXPECT_FALSE(room.members[1].owner);
@@ -169,6 +170,7 @@ TEST(
   ASSERT_EQ(master.Calls().size(), 1u);
   EXPECT_EQ(master.Calls()[0].find("\"code\""), std::string::npos) << "a room without a code has none";
   EXPECT_NE(master.Calls()[0].find("\"game_version\":3841"), std::string::npos);
+  EXPECT_NE(master.Calls()[0].find("\"handoff\":true"), std::string::npos);
 
   // The game stands on a server: the room is out of the list, and its own page has the player's line.
   master.Set(
@@ -244,6 +246,7 @@ TEST(
     return rooms.Look().own.has_value();
   }));
   EXPECT_EQ(rooms.Look().ownCode, "secret");
+  EXPECT_NE(master.Calls()[0].find("\"handoff\":true"), std::string::npos);
   rooms.SetReady(true);
   rooms.Join("cd34", "other", 3841); // refused: the player stays in the first room
   ASSERT_TRUE(Soon([&] {

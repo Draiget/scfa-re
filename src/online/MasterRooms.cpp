@@ -77,6 +77,7 @@ namespace scfa::online
     room.gameVersion = Count(node, "game_version");
     room.maxPlayers = std::min(Count(node, "max_players"), kMostPlayers);
     room.needsCode = node.Bool("has_code");
+    room.lobby = node.Bool("lobby");
     room.member = node.Bool("member");
     room.yours = node.Bool("yours");
     const std::string owner = node.String("owner");
@@ -167,6 +168,7 @@ namespace scfa::online
       {"region", JsonString(room.region)},
       {"game_version", JsonNumber(room.gameVersion)},
       {"max_players", JsonNumber(room.maxPlayers)},
+      {"handoff", JsonBool(true)}, // this game can go from the lobby's server to the game's (#854)
     };
     if (!room.code.empty()) {
       body.emplace_back("code", JsonString(room.code));
@@ -185,7 +187,8 @@ namespace scfa::online
       mView.refusal = "not a room id: " + id;
       return;
     }
-    const JsonNode body = JsonObject({{"code", JsonString(code)}, {"game_version", JsonNumber(gameVersion)}});
+    const JsonNode body =
+      JsonObject({{"code", JsonString(code)}, {"game_version", JsonNumber(gameVersion)}, {"handoff", JsonBool(true)}});
     Ask({Wish::Kind::Enter, "POST", std::string(kRooms) + "/" + id + "/join", ToJson(body), code});
   }
 

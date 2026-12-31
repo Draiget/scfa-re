@@ -877,7 +877,8 @@ namespace
      * The master server's rooms (RoomServerAddress), followed as long; null without a room server.
      */
     std::unique_ptr<scfa::online::MasterRooms> rooms;
-    std::string roomJoined; ///< the room whose game this player was sent to
+    std::string roomJoined; ///< the room whose lobby or game this player was sent to
+    std::string roomLeft;   ///< the open room whose lobby this player left: they aren't sent there again
     /**
      * The player's Discord status (issue #561, UpdateDiscord): null while the player turned it off.
      */
@@ -4330,6 +4331,7 @@ namespace
     }
     const auto own = s.rooms->Look().own;
     if (!own || own->id != id) {
+      s.roomLeft.clear();
       s.rooms->Join(id, code, moho::SCFA_GetGameDataVersion());
       return {};
     }
@@ -4341,7 +4343,8 @@ namespace
   }
 
   /**
-   * Once a frame: the player goes to their room's game when it stands on a server, and leaves it for another game.
+   * Once a frame: the player goes to their room's lobby or game when it stands on a server, and leaves the room for
+   * another game.
    */
   void PollRoom(
     Service& s
@@ -4351,14 +4354,16 @@ namespace
       return;
     }
     const bool inGame = s.match != MatchState::Idle && s.match != MatchState::Failed;
-    s.rooms->SetPaused(inGame);
     const auto own = s.rooms->Look().own;
+    const bool itsGame = own && s.roomJoined == own->id;
+    const bool open = own && own->member && own->state == "open";
+    // In the room's own lobby it goes on: the room server takes a player whose launcher is silent out of an open room.
+    s.rooms->SetPaused(inGame && !(itsGame && open));
     if (!own) {
       return;
     }
-    const bool itsGame = s.roomJoined == own->id;
     if (inGame) {
-      if (!itsGame && own->member && own->state == "open") {
+      if (!itsGame && open) {
         LogLine(("room " + own->id + ": left for another game").c_str());
         s.rooms->Leave();
         s.rooms->Forget();
@@ -4366,9 +4371,16 @@ namespace
       return;
     }
     if (itsGame && s.match == MatchState::Idle) {
-      s.rooms->Forget(); // back from its game. After a failed join it stays, to be joined again.
-    } else if (!itsGame && !own->join.empty() && ServerGameBusy(s).empty()) {
-      LogLine(("room " + own->id + ": its game is ready, joining").c_str());
+      // Back from its lobby or its game. After a failed join it stays, to be joined again.
+      if (open) {
+        LogLine(("room " + own->id + ": left with its lobby").c_str());
+        s.rooms->Leave();
+        s.roomLeft = own->id;
+      }
+      s.rooms->Forget();
+      s.roomJoined.clear();
+    } else if (!itsGame && !own->join.empty() && own->id != s.roomLeft && ServerGameBusy(s).empty()) {
+      LogLine(("room " + own->id + (open ? ": its lobby is up, joining" : ": its game is ready, joining")).c_str());
       if (auto joined = JoinRoom(s, own->id, ""); !joined) {
         Fail(s, joined.error());
       }
@@ -4689,10 +4701,14 @@ namespace
     }
     if (!scfa::remote::ServerSessionUp()) {
       // The channel is gone before a game began (in the lobby or while it waited): back to the launcher, saying so.
-      LogLine(("server game " + s.serverGameKey + ": the connection to the game server was lost").c_str());
+      std::string why = scfa::remote::TakeServerMoveFailure(); // on the way from its lobby to the game server
+      if (why.empty()) {
+        why = "The connection to the game server was lost.";
+      }
+      LogLine(("server game " + s.serverGameKey + ": " + why).c_str());
       s.endedFromLobby = true;
       FinishMatch(s);
-      Fail(s, "The connection to the game server was lost.");
+      Fail(s, why);
     }
 #else
     (void)s;
@@ -4863,6 +4879,7 @@ namespace
     SetField(L, "state", own.state);
     SetField(L, "waiting", own.waiting);
     SetField(L, "error", own.error);
+    SetBool(L, "lobby", own.lobby);
     SetBool(L, "yours", own.yours);
     SetBool(L, "allReady", own.AllReady());
     SetBool(L, "joined", s.roomJoined == own.id);
@@ -6908,6 +6925,9 @@ namespace
       if (moho::SERVERROOM_Launched()) {
         return std::nullopt;
       }
+      if (key.starts_with(kRoomKey)) {
+        return RoomToInviteTo(s);
+      }
       if (key.starts_with(kPlayerGameKey)) {
         const auto listed = FindPlayerGame(s, key.substr(std::string_view(kPlayerGameKey).size())).second;
         if (listed && listed->openSeats <= 0) {
@@ -6916,7 +6936,7 @@ namespace
         const bool locked = listed ? listed->password : !s.serverPassword.empty();
         return scfa::online::SteamInvite{true, key, s.serverPassword, locked};
       }
-      // One of our servers' own lobbies has no password. The seats of a room's or a tournament's game are given out.
+      // One of our servers' own lobbies has no password. The seats of a tournament's game are given out.
       if (HasSeatForAFriend(s, key)) {
         return scfa::online::SteamInvite{true, key, {}};
       }

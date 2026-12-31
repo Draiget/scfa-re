@@ -96,6 +96,7 @@ A room is where players gather before their game has a server. It lives on a roo
 - **Making one:** "Room" in the Host game window, with the map, the number of players, a region that has servers now and, if wanted, a join code. The room has the game version of its owner, and only players with the same one can join.
 - **Joining one:** rooms stand in the games list beside the other server games.
 - **In the room:** its window shows who is there and who is ready. The owner starts the game when everyone is. When no server can take it yet, the window says why and the room stays open.
+- **A lobby on a server:** where the room's operator runs lobbies, the room gets one a few seconds after it is made, and the launcher takes its players there. They set the game up as in any lobby. When its host launches, the lobby stays open while a game server is made ready; then each player's game goes there by itself, without the launcher. When no game server can be had, the lobby says why and can launch again. Leaving the lobby leaves the room. A room without a lobby starts as described below.
 - **To the game:** the room server gives each player their own join line, and the launcher connects with it by itself (`src/online/MasterRooms.cpp`, `PollRoom` in `src/moho/app/OnlineLauncher.cpp`). When that fails, "Join again" uses the same line.
 - **Leaving:** closing the game or starting another one leaves an open room. A player whose launcher stops asking is taken out after about 90 seconds, so nobody waits for a player who is gone.
 

@@ -875,6 +875,10 @@ namespace
           "online/LanFiles.cpp",
           "online/MasterRooms.cpp",
           "../tools/cmd/control-service/masterlink.go",
+          "../tools/cmd/control-service/roomlobby.go",
+          "server/LobbyHandoff.cpp",
+          "server/LobbyHandoff.h",
+          "server/ServerMain.cpp",
           "update/ResumableDownload.cpp",
           "online/PhoneShare.cpp"}) {
       for (const std::string& text : Literals(ReadFile(SourceDir() / file))) {
@@ -883,6 +887,12 @@ namespace
     }
     // Made of three pieces there, with the word for either kind of map between them.
     sources += "was not made:\nwas not downloaded:\nwas made as\nwas downloaded as\n";
+    // The lobby ends the server's sentence.
+    if (sources.contains("The game starts without you: you had no slot in it\n")) {
+      sources += "The game starts without you: you had no slot in it.\n";
+    }
+    // Why the room server, which isn't part of this project, closes a room with a lobby.
+    sources += "its lobby is over\nthe lobby's server is gone\n";
     // The reason follows only when there is one.
     sources += "FAF's chat refused the sign-in:\nFAF signed this session out:\ndoesn't run here (it is Java\n";
     // Without regard to case: the option list writes "Instant Assist", the engine "Instant assist".
