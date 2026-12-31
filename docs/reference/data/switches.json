@@ -2319,6 +2319,30 @@
   },
   {
    "names": [
+    "sim_FormationSlotTable"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A unit that gets a place in a formation looks for the nearest free one, in up to 2,000 places around its own. Where its footprint fits (slope, water depth, terrain type, structures) comes from a table that all units of that shape share, in tiles of 32 x 32 cells that are worked out when first asked for and again after their ground changed. Only the places it fits on are looked at further. The first two rings are tested without the table unless their tiles are known. 0: each unit tests each place itself"
+  },
+  {
+   "names": [
+    "sim_FormationSlotTableCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Test mode for `sim_FormationSlotTable`: every search is made again without the table and compared (`FORMATIONSLOT mismatch` lines; a count every 1024 searches)"
+  },
+  {
+   "names": [
     "sim_FormationAhead"
    ],
    "kind": "console variable",

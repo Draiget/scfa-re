@@ -14,6 +14,7 @@
 #include "legacy/containers/Vector.h"
 #include "moho/collision/CColPrimitiveBase.h"
 #include "moho/sim/CollisionShape.h"
+#include "moho/sim/FootprintFits.h"
 #include "moho/sim/SFootprint.h"
 #include "platform/PlatformDefines.h"
 #include "moho/math/Sphere3.h"
@@ -439,6 +440,7 @@ namespace moho
     scfa::BitArray2D terrainOccupation;
     scfa::BitArray2D waterOccupation;
     scfa::BitArray2D mOccupation;
+    CFootprintFits mFootprintFits; // sim_FormationSlotTable: whoever writes the two bitmaps above tells it
 
     /**
      * Releases the three occupancy bit-arrays and the embedded occupation

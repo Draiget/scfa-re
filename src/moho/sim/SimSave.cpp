@@ -409,6 +409,7 @@ void Sim::SerializeLoadBody(
     for (scfa::BitArray2D* const bits : {&mOGrid->terrainOccupation, &mOGrid->waterOccupation, &mOGrid->mOccupation}) {
       archive->ReadBytes(bits->ptr, static_cast<std::size_t>(bits->size) * sizeof(std::int32_t));
     }
+    mOGrid->mFootprintFits.ForgetAll();
     // FAF's sim scripts set this at the start and after a load (SetupPathfinding, simInit.lua), and an exact load
     // runs no post-load Lua: without it a restored game's units take path nodes no farther than 50 cells ahead.
     archive->ReadFloat(&gNavigatorPersonalPosMaxDistance);

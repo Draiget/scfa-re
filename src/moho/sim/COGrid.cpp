@@ -1339,6 +1339,7 @@ namespace moho
     if ((capsBits & std::to_underlying(EOccupancyCaps::OC_WATER)) != 0u) {
       waterOccupation.FillRect(rect.x0, rect.z0, rectWidth, rectHeight, true);
     }
+    mFootprintFits.Forget(rect);
     sim->mPathTables->DirtyClusters(rect);
     UNIT_NoteGround(rect);
   }
@@ -1363,6 +1364,7 @@ namespace moho
     if ((capsBits & std::to_underlying(EOccupancyCaps::OC_WATER)) != 0u) {
       waterOccupation.FillRect(rect.x0, rect.z0, rectWidth, rectHeight, false);
     }
+    mFootprintFits.Forget(rect);
     sim->mPathTables->DirtyClusters(rect);
     UNIT_NoteGround(rect);
   }
