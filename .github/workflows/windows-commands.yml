@@ -24,6 +24,8 @@ on:
       - "src/remote/SyncPolicy.*"
       - "src/lua/LuaBytes.h"
       - "tools/sync-routing/**"
+      - "tools/frames/**"
+      - "tools/code-compare/**"
       - "src/online/FafReplay.*"
       - "src/online/Json.*"
       - "src/platform/Process.h"

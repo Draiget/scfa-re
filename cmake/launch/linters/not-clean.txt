@@ -44,7 +44,6 @@ ruff scripts/perf/sampler64.py
 ruff scripts/perf/simsplit.py
 ruff scripts/perf/speedkeys.py
 ruff scripts/perf/vault_scan.py
-ruff tools/code-compare/compare_objs.py
 ruff tools/editor/gen_lua_api.py
 ruff tools/editor/icon_font/make_icon_font.py
 ruff tools/editor/package_editor.py
@@ -85,7 +84,6 @@ ruff tools/simspeed/report.py
 ruff tools/simspeed/simspeed.py
 ruff tools/simspeed/test_probe.py
 ruff tools/simspeed/test_simspeed.py
-ruff tools/waterfall/make_streak.py
 ruff tools/waterrec.py
 ruff tools/watersimlab.py
 ruff-format scripts/effects/make_bonetex_meshfx.py
@@ -100,7 +98,6 @@ ruff-format scripts/perf/sampler64.py
 ruff-format scripts/perf/simsplit.py
 ruff-format scripts/perf/speedkeys.py
 ruff-format scripts/perf/vault_scan.py
-ruff-format tools/code-compare/compare_objs.py
 ruff-format tools/editor/gen_lua_api.py
 ruff-format tools/editor/icon_font/make_icon_font.py
 ruff-format tools/netbench/fourway.py
@@ -144,7 +141,6 @@ ruff-format tools/simspeed/simspeed.py
 ruff-format tools/simspeed/test_lobby.py
 ruff-format tools/simspeed/test_probe.py
 ruff-format tools/simspeed/test_simspeed.py
-ruff-format tools/waterfall/make_streak.py
 ruff-format tools/waterrec.py
 ruff-format tools/watersimlab.py
 shellcheck tools/linux/toolchain.sh
