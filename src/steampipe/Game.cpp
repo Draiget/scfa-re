@@ -256,6 +256,10 @@ namespace scfa::steam
         if (auto room = CheckRoom(); !room) {
           return room;
         }
+        Report();
+        if (Ending()) {
+          return std::unexpected(StoppedFailure());
+        }
         for (std::size_t i = 0; i < mPlan.files.size() && !Ending(); ++i) {
           MakeFile(i);
         }

@@ -994,6 +994,10 @@ public class SetupActivity extends Activity {
     }
 
     private void closeSteamSignIn() {
+        detachSteamSignIn(true);
+    }
+
+    private void detachSteamSignIn(boolean clearPending) {
         SteamDownload toClose = null;
         synchronized (steamLock) {
             if (signedInSteam != null) {
@@ -1009,7 +1013,9 @@ public class SetupActivity extends Activity {
         if (toClose != null) {
             toClose.close();
         }
-        SteamDownload.clearPending();
+        if (clearPending) {
+            SteamDownload.clearPending();
+        }
     }
 
     private void downloadFromSteam(SteamDownload session, boolean verifyOnly) {
@@ -1902,8 +1908,10 @@ public class SetupActivity extends Activity {
     @Override
     protected void onDestroy() {
         fafCheckCancelled.set(true);
-        if ((recreatingForLocale || isChangingConfigurations()) && !isSteamInUse()) {
-            // Keep the live Steam sign-in across locale/configuration recreations; onResume() reclaims it.
+        boolean keepSignIn = !isFinishing() || recreatingForLocale || isChangingConfigurations();
+        if (keepSignIn && !isSteamInUse()) {
+            // Keep the live Steam sign-in across locale/config changes and non-finishing evictions ("Don't keep
+            // activities"): onResume() reclaims it, and any running SteamSignInActivity stays untouched.
             if (signedInSteam != null) {
                 SteamDownload.setPending(signedInSteam, signedInAccount);
                 signedInSteam = null;
@@ -1912,8 +1920,12 @@ public class SetupActivity extends Activity {
             stopImport();
         } else {
             stopImport();
-            closeSteamSignIn();
-            SteamSignInActivity.cancelActiveSignIn();
+            if (isFinishing()) {
+                closeSteamSignIn();
+                SteamSignInActivity.cancelActiveSignIn();
+            } else {
+                detachSteamSignIn(false);
+            }
         }
         pages--;
         super.onDestroy();

@@ -12,6 +12,8 @@ import android.graphics.Insets;
 import android.graphics.Rect;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
@@ -54,7 +56,16 @@ public final class SteamSignInActivity extends Activity {
     private static final int QR_DP = 132;
 
     private static final Object ACTIVE_LOCK = new Object();
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static ActiveSignIn active;
+
+    private static void onMain(Runnable action) {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            action.run();
+        } else {
+            MAIN.post(action);
+        }
+    }
 
     private record UiState(boolean qrMode, boolean qrWaiting, boolean qrScanned, String link, boolean confirming,
                            int guard, String guardHint, boolean asking, int problemText, boolean clearPassword) {}
@@ -117,7 +128,9 @@ public final class SteamSignInActivity extends Activity {
         }
 
         void cancel() {
+            boolean shouldStopKeepRunning;
             synchronized (ACTIVE_LOCK) {
+                shouldStopKeepRunning = !cancelled && !finished && active == this;
                 cancelled = true;
                 finished = true;
                 attached = null;
@@ -125,7 +138,13 @@ public final class SteamSignInActivity extends Activity {
                     active = null;
                 }
             }
-            KeepRunning.need(appContext, KeepRunning.Need.NOTHING);
+            if (shouldStopKeepRunning) {
+                onMain(() -> {
+                    if (!hasActiveSignIn()) {
+                        KeepRunning.need(appContext, KeepRunning.Need.NOTHING);
+                    }
+                });
+            }
             signIn.end();
         }
 
@@ -252,10 +271,17 @@ public final class SteamSignInActivity extends Activity {
         }
 
         private void finishSession(boolean signedIn) {
+            String account = signedIn ? steam.accountName() : "";
             SteamSignInActivity page;
             boolean wasCancelled;
+            boolean handedOff = false;
             synchronized (ACTIVE_LOCK) {
                 wasCancelled = cancelled;
+                if (signedIn && !wasCancelled) {
+                    // Publish pending result before clearing `active` so SetupActivity never sees a gap.
+                    SteamDownload.setPending(steam, account);
+                    handedOff = true;
+                }
                 finished = true;
                 page = attached;
                 attached = null;
@@ -263,22 +289,28 @@ public final class SteamSignInActivity extends Activity {
                     active = null;
                 }
             }
-            KeepRunning.need(appContext, KeepRunning.Need.NOTHING);
-            if (signedIn && !wasCancelled) {
-                String account = steam.accountName();
-                SteamDownload.setPending(steam, account);
-                if (KeepRunning.inBackground()) {
-                    KeepRunning.notifySteamSignedIn(appContext,
-                        appContext.getString(R.string.steam_signed_in_title),
-                        appContext.getString(R.string.steam_signed_in_text, account));
-                }
-                if (page != null) {
-                    page.runOnUiThread(page::onSignInCompleted);
-                }
-            } else {
+            if (!handedOff) {
                 // Closed only after signIn.run() exits, never while native code is active.
                 steam.close();
             }
+            if (wasCancelled) {
+                return; // cancel() already handled KeepRunning; leave any newer sign-in alone.
+            }
+            String finalAccount = account;
+            boolean finalHandedOff = handedOff;
+            onMain(() -> {
+                if (!hasActiveSignIn()) {
+                    KeepRunning.need(appContext, KeepRunning.Need.NOTHING);
+                }
+                if (finalHandedOff && KeepRunning.inBackground()) {
+                    KeepRunning.notifySteamSignedIn(appContext,
+                        appContext.getString(R.string.steam_signed_in_title),
+                        appContext.getString(R.string.steam_signed_in_text, finalAccount));
+                }
+                if (finalHandedOff && page != null) {
+                    page.onSignInCompleted();
+                }
+            });
         }
     }
 
@@ -430,7 +462,9 @@ public final class SteamSignInActivity extends Activity {
             session.detach(this);
         }
         if (cancelledByUser) {
-            cancelActiveSignIn();
+            if (session != null) {
+                session.cancel();
+            }
             cancelAutofill();
             forget();
         } else if (!handedOff) {
@@ -442,7 +476,9 @@ public final class SteamSignInActivity extends Activity {
 
     private void cancel() {
         cancelledByUser = true;
-        cancelActiveSignIn();
+        if (session != null) {
+            session.cancel();
+        }
         setResult(RESULT_CANCELED);
         finish();
     }

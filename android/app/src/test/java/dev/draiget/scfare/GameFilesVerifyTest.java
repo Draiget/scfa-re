@@ -652,8 +652,32 @@ public class GameFilesVerifyTest {
 
         assertTrue(GameFiles.faReady(fa));
 
-        int cancelled = GameFiles.runMarkedFaRepair(fa, () -> SteamDownload.Problem.STOPPED.ordinal());
-        assertEquals(SteamDownload.Problem.STOPPED.ordinal(), cancelled);
+        // Cancelling while Steam is still checking (looking = true) must not mark the game as damaged.
+        int cancelledWhileChecking = GameFiles.runFaVerify(fa, watch -> {
+            assertTrue(watch.fetched(8, 16, true));
+            return SteamDownload.Problem.STOPPED.ordinal();
+        }, (done, total, looking) -> true, null);
+        assertEquals(SteamDownload.Problem.STOPPED.ordinal(), cancelledWhileChecking);
+        assertFalse(GameFiles.hasUnfinishedFaRepair(fa));
+        assertTrue(GameFiles.faReady(fa));
+
+        // If writing the marker fails before files change, the callback returns false so native code aborts early.
+        File notADir = folder.newFile("not-a-dir");
+        IOException[] markerError = {null};
+        int blocked = GameFiles.runFaVerify(notADir, watch -> {
+            assertFalse("must abort before modifying files when marker cannot be written", watch.fetched(0, 16, false));
+            return SteamDownload.Problem.STOPPED.ordinal();
+        }, (done, total, looking) -> true, markerError);
+        assertEquals(SteamDownload.Problem.STOPPED.ordinal(), blocked);
+        assertNotNull("marker write failure must be reported", markerError[0]);
+
+        // Cancelling once Steam transitions to writing (looking = false) leaves the marker until DONE.
+        int cancelledWhileWriting = GameFiles.runFaVerify(fa, watch -> {
+            assertTrue(watch.fetched(8, 16, true));
+            assertTrue(watch.fetched(8, 16, false));
+            return SteamDownload.Problem.STOPPED.ordinal();
+        }, (done, total, looking) -> true, null);
+        assertEquals(SteamDownload.Problem.STOPPED.ordinal(), cancelledWhileWriting);
         assertTrue(GameFiles.hasUnfinishedFaRepair(fa));
         assertFalse("unfinished repair must block ready()", GameFiles.faReady(fa));
 
@@ -671,7 +695,35 @@ public class GameFilesVerifyTest {
         assertFalse("PC verify must not pass while Steam repair is unfinished", pcVerify.isOk());
         assertTrue(pcVerify.brokenPaths.contains("fa/sounds/ui.xwb"));
 
-        int completed = GameFiles.runMarkedFaRepair(fa, () -> SteamDownload.DONE);
+        // A partial import missing some FA_FOLDERS must keep the marker; a full import clears it.
+        File partialImport = folder.newFolder("partial-fa");
+        assertTrue(new File(partialImport, "gamedata").mkdirs());
+        writeZip(new File(partialImport, "gamedata/units.scd"), "u.lua", "return 1\n", ZipEntry.DEFLATED);
+        assertEquals(GameFiles.Result.Status.OK,
+            GameFiles.put(partialImport, fa, new AtomicBoolean(false)).status);
+        assertTrue("partial import without movies/maps must not clear marker", GameFiles.hasUnfinishedFaRepair(fa));
+
+        File fullImport = folder.newFolder("full-fa");
+        for (String name : new String[] {"gamedata", "fonts", "sounds", "movies", "maps"}) {
+            assertTrue(new File(fullImport, name).mkdirs());
+        }
+        writeZip(new File(fullImport, "gamedata/units.scd"), "u.lua", "return 1\n", ZipEntry.DEFLATED);
+        assertEquals(GameFiles.Result.Status.OK,
+            GameFiles.put(fullImport, fa, new AtomicBoolean(false)).status);
+        assertFalse("full import of all FA folders clears marker", GameFiles.hasUnfinishedFaRepair(fa));
+        assertTrue(GameFiles.faReady(fa));
+
+        // Completing Steam verify with DONE also clears the marker.
+        assertEquals(SteamDownload.Problem.STOPPED.ordinal(), GameFiles.runFaVerify(fa, watch -> {
+            assertTrue(watch.fetched(0, 16, false));
+            return SteamDownload.Problem.STOPPED.ordinal();
+        }, (done, total, looking) -> true, null));
+        assertTrue(GameFiles.hasUnfinishedFaRepair(fa));
+
+        int completed = GameFiles.runFaVerify(fa, watch -> {
+            assertTrue(watch.fetched(16, 16, false));
+            return SteamDownload.DONE;
+        }, (done, total, looking) -> true, null);
         assertEquals(SteamDownload.DONE, completed);
         assertFalse(GameFiles.hasUnfinishedFaRepair(fa));
         assertTrue(GameFiles.faReady(fa));

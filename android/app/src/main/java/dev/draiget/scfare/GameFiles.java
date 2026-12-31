@@ -588,16 +588,29 @@ final class GameFiles {
             return; // no import to finish
         }
         makeFolder(folder);
+        Set<String> replaced = new HashSet<>();
         for (File file : files) {
             if (file.getName().startsWith(".")) {
                 continue; // the import's own note of what it was filled from
             }
+            replaced.add(file.getName().toLowerCase(Locale.ROOT));
             File place = new File(folder, file.getName());
             deleteTree(place);
             rename(file, place);
         }
-        repairMarker(folder).delete();
+        if (replacedAllFaFolders(replaced)) {
+            repairMarker(folder).delete();
+        }
         deleteTree(whole);
+    }
+
+    private static boolean replacedAllFaFolders(Set<String> replaced) {
+        for (String name : FA_FOLDERS) {
+            if (!replaced.contains(name)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**
@@ -1512,10 +1525,15 @@ final class GameFiles {
         }
     }
 
+    interface FaVerifier {
+        int verify(SteamDownload.Fetching watch);
+    }
+
     /**
      * Checks an already-installed Forged Alliance folder directly against Steam's manifest by SHA-1 and downloads only
      * missing or corrupted chunks in place. Unrelated files (such as bin/ or fa_path.lua) are left untouched.
-     * Writes an unfinished-repair marker before modifying `fa/` and removes it only when Steam returns DONE.
+     * Writes an unfinished-repair marker only once Steam finishes checking and is about to modify `fa/`, removing it
+     * only when Steam returns DONE.
      */
     static Result verifyFromSteam(Context context, SteamDownload steam, String language, BooleanSupplier metered,
                                   SteamSize size, Progress checking, Progress progress, AtomicBoolean cancelled) {
@@ -1534,11 +1552,15 @@ final class GameFiles {
                     return Result.of(Result.Status.CANCELLED);
                 }
                 boolean[] costsNow = {false};
-                int end = runMarkedFaRepair(fa, () -> steam.verify(fa, ROOM_KEPT, (done, total, looking) -> {
+                IOException[] markerError = {null};
+                int end = runFaVerify(fa, watch -> steam.verify(fa, ROOM_KEPT, watch), (done, total, looking) -> {
                     (looking ? checking : progress).copied(done, total);
                     costsNow[0] = !paid && metered.getAsBoolean();
                     return !cancelled.get() && !costsNow[0];
-                }));
+                }, markerError);
+                if (markerError[0] != null) {
+                    throw markerError[0];
+                }
                 if (end == SteamDownload.DONE) {
                     verified(context, Kind.FA);
                     return Result.of(Result.Status.OK);
@@ -1553,17 +1575,32 @@ final class GameFiles {
     }
 
     /**
-     * Marks `fa` as having an unfinished in-place repair before `verify` runs, removing the marker only on DONE.
+     * Runs an in-place Steam verification on `fa`. Writes `.steam_repair` only when Steam reports `looking == false`
+     * (right before modifying files) and returns false to abort if writing the marker fails; removes the marker only on
+     * DONE.
      */
-    static int runMarkedFaRepair(File fa, java.util.function.IntSupplier verify) throws IOException {
-        makeFolder(fa);
-        File marker = repairMarker(fa);
-        if (!marker.exists()) {
-            writeText(marker, STEAM);
-        }
-        int end = verify.getAsInt();
+    static int runFaVerify(File fa, FaVerifier verifier, SteamDownload.Fetching watch, IOException[] markerError) {
+        boolean[] marked = {hasUnfinishedFaRepair(fa)};
+        int end = verifier.verify((done, total, looking) -> {
+            if (!watch.fetched(done, total, looking)) {
+                return false;
+            }
+            if (!looking && !marked[0]) {
+                try {
+                    makeFolder(fa);
+                    writeText(repairMarker(fa), STEAM);
+                    marked[0] = true;
+                } catch (IOException e) {
+                    if (markerError != null && markerError.length > 0) {
+                        markerError[0] = e;
+                    }
+                    return false;
+                }
+            }
+            return true;
+        });
         if (end == SteamDownload.DONE) {
-            marker.delete();
+            repairMarker(fa).delete();
         }
         return end;
     }
