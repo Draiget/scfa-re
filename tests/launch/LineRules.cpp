@@ -363,6 +363,7 @@ TEST(
     "test memory",
     "test races",
     "test coverage",
+    "test shipped",
     "play release",
     "debug debug",
     "perf",

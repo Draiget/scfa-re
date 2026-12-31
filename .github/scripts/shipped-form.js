@@ -35,6 +35,7 @@ const WORKFLOWS = {
   'linux-client.yml': /^released-client$/,
   'android-client.yml': /^build$/,
   'android-sim.yml': /^(build \(.+\)|test-arm64)$/,
+  'shipped-tests.yml': /^(linux|windows \(.+\)|macos)$/, // every test, at night
 };
 const TITLE = 'Build: the form of the game that people get fails on master';
 const LABELS = ['bug', 'area: build'];
@@ -190,13 +191,13 @@ async function tell({ github, context, core }) {
   if (failed.length === 0) {
     core.info('Each of the builds passes');
     if (issue) {
-      await github.rest.issues.createComment({ ...repo, issue_number: issue.number, body: 'Each of these builds passes again on `master`.' });
+      await github.rest.issues.createComment({ ...repo, issue_number: issue.number, body: 'Each of these passes again on `master`.' });
       await github.rest.issues.update({ ...repo, issue_number: issue.number, state: 'closed' });
     }
     return;
   }
   const body = [
-    '> **Problem:** a build of `master` fails that makes the game in the form that people get.',
+    '> **Problem:** `master` fails in the form of the game that people get: its build, or a test on it.',
     '> **Impact:** the next release could not be made, or would have this fault.',
     '',
     '| Workflow | Failed jobs | Newest run | It began with |',

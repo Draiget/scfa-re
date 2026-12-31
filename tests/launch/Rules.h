@@ -1188,7 +1188,7 @@ namespace rules
    * The names of the commands' build and test presets. Another preset is none of these rules' business.
    */
   inline constexpr const char* kOurPresets =
-    "(macos|linux|windows)-(arm64|x64)-(play|test|dev|debug|coverage|races|memory)";
+    "(macos|linux|windows)-(arm64|x64|x86)-(play|test|dev|debug|coverage|races|memory|shipped)";
 
   /**
    * The configure presets of CMakePresets.json.

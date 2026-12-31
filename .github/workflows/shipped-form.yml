@@ -1,11 +1,12 @@
 name: Shipped form
 
-# One issue says when master no longer builds in the form that people get. A pull request builds that form only when it
-# reaches the simulation, the compiler, its options or a library (.github/scripts/shipped-form.js), so for the others the
-# run on master after the merge is the first one. The issue is renewed after each run and closes itself when all pass.
+# One issue says when master fails in the form that people get. A pull request builds that form only when it reaches the
+# simulation, the compiler, its options or a library (.github/scripts/shipped-form.js), so for the others the run on
+# master after the merge is the first one. All tests run on that form at night (shipped-tests.yml). The issue is renewed
+# after each run and closes itself when all pass.
 on:
   workflow_run: # zizmor: ignore[dangerous-triggers] # only after a run on master: no code of a pull request
-    workflows: ["Linux client", "Android client", "Android simulation"]
+    workflows: ["Linux client", "Android client", "Android simulation", "Shipped tests"]
     types: [completed]
     branches: [master]
   workflow_dispatch:

@@ -1477,6 +1477,7 @@ The text has the line ends of the source alone, and the checksum in the debug in
 | macOS and Linux, a few sources: with optimization, with debug information, with the address, thread and undefined behaviour sanitizers, with a profile | the same comparison | the same bytes |
 | macOS, 60 compiles: a header is changed at another moment of each and changed back 0.03 s later | the cache is asked for both texts | no wrong object |
 
+- A build that optimizes at its link, as `scfa test shipped`, keeps objects that are no machine code yet. Where a source has inline assembly, such an object also holds the place of that line in the text, for messages about it, and there the bytes differ. The machine code that is made of both is the same, and the test compares that for such a source.
 - On macOS and Linux with the cache on, debug information has version 4 of its format: version 5 holds a digest of each header, which a text cannot give.
 - Guard: [`CompilerCacheRules.cpp`](../../tests/launch/CompilerCacheRules.cpp). `TheCompilerGetsTheTextThatNamesTheObject` fails when the files are compiled again. `TheObjectOfTheTextIsTheOneOfTheFiles` compiles a few sources both ways, with the options of the build and with each kind above, wherever the tests run on macOS and Linux.
 - [`compiler-cache.cmake`](../../tests/launch/compiler-cache.cmake), the test `compiler_cache`, takes a small source through the real ccache and compiler on each system.
