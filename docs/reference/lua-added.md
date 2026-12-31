@@ -447,8 +447,9 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`UserUnit:IsCapturable`](lua/UserUnit.md#userunitiscapturable) | Whether the unit can be captured now. Engine addition.<br><sub>Returns: `boolean`</sub> | 2026.12.006 |
 | [`UserUnit:SetSelectionBracketPositionOverride`](lua/UserUnit.md#userunitsetselectionbracketpositionoverride) | Override selection bracket center position<br><sub>Arguments: `position: Vector`</sub> | 2026.11.016 |
 
-## Functions of the game that this engine changed (1)
+## Functions of the game that this engine changed (2)
 
 | Function | What changed | Since |
 |---|---|---|
+| [`CopyCurrentReplay`](lua/globals-interface.md#copycurrentreplay) | copies the match that played last from the file it was recorded to, also when `/savereplay` chose that file. Before, it copied the profile's LastGame file, which could be an older match. It returns false when that match has no file on this computer or is still being recorded. | 2026.12.008 |
 | [`GetSpecialFiles`](lua/globals-interface.md#getspecialfiles) | the table also has `info`: by profile, at each name's place in `files`, the record that `GetSpecialFileInfo` returns for that file. A window that shows dates needs no call for each file. | 2026.12.007 |

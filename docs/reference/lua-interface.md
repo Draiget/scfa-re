@@ -23,7 +23,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `ConExecute` | Perform a console command<br><sub>Arguments: `command: string`</sub> |  |
 | `ConExecuteSave` | Perform a console command, saved to stack<br><sub>Arguments: `command: string`</sub> |  |
 | `ConTextMatches` | Strings ContextMatches(string)<br><sub>Arguments: `text: string` · Returns: `string[]`</sub> |  |
-| `CopyCurrentReplay` | Copy the current replay to another file<br><sub>Arguments: `profile: string`, `newFilename: FileName`</sub> |  |
+| [`CopyCurrentReplay`](lua/globals-interface.md#copycurrentreplay) | Copy the current replay to another file<br><sub>Arguments: `profile: string`, `newFilename: FileName` · Returns: `saved: boolean`, `why: string`</sub> |  |
 | `CopyToClipboard` | Bool<br><sub>Arguments: `s: string` · Returns: `boolean`</sub> |  |
 | `CreateUnitAtMouse` | CreateUnitAtMouse<br><sub>Arguments: `blueprintId: string`, `ownerArmyIndex: number`, `offsetMouseWorldPosX: number`, `offsetMouseWorldPosZ: number`, `rotation: number` · Returns: `UserUnit`</sub> |  |
 | `CurrentTime` | Get the current time in seconds, counting from 0 at application start. This is wall-clock time and is unaffected by gameplay.<br><sub>Returns: `number`</sub> |  |

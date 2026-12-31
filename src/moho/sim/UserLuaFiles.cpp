@@ -1,6 +1,7 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/sim/UserLuaPrivate.h"
+#include "moho/misc/ReplaySource.h"
 #include "platform/NumberText.h"
 
 namespace
@@ -631,8 +632,8 @@ moho::CScrLuaInitForm* moho::func_CopyCurrentReplay_LuaFuncDef()
 }
 
 /**
- * Copies the localized `LastGame` replay from one profile lane to a new replay
- * filename in that profile.
+ * Copies the replay of the match that played last to a new name in that profile. Added in our engine implementation
+ * (issue #1473): from where it was written, and returns true, or false and a sentence that says why not.
  */
 int moho::cfunc_CopyCurrentReplayL(
   LuaPlus::LuaState* const state
@@ -658,17 +659,15 @@ int moho::cfunc_CopyCurrentReplayL(
 
   const fa::string replayDirectory = USER_GetReplayDir();
   const fa::string replayExtension = USER_GetReplayExt();
-  const fa::string localizedLastGame = Loc(USER_GetLuaState(), "<LOC Engine0030>LastGame");
-  const fa::string replayPrefix = replayDirectory + profileName + "\\";
-
-  const fa::string sourcePath = replayPrefix + localizedLastGame + "." + replayExtension;
-  const fa::string destinationPath = replayPrefix + newFilename + "." + replayExtension;
-
-  const std::wstring destinationWide = scfa::STR_Utf8ToWide(destinationPath.c_str());
-  const std::wstring sourceWide = scfa::STR_Utf8ToWide(sourcePath.c_str());
-  if (::CopyFileW(sourceWide.c_str(), destinationWide.c_str(), FALSE) == FALSE) {
-    const fa::string lastError = WIN_GetLastError();
-    scfa::Logf("Could not copy replay file: %s", lastError.c_str());
+  const fa::string profileDirectory = replayDirectory + profileName + "\\";
+  const fa::string fileName = fa::string(newFilename) + "." + replayExtension;
+  const CWldSession* const session = WLD_GetActiveSession();
+  const bool watching = session != nullptr && session->IsReplay;
+  const auto saved = REPLAY_SaveMatchRecording(profileDirectory.c_str(), fileName.c_str(), watching);
+  lua_pushboolean(state->m_state, saved ? 1 : 0);
+  if (saved) {
+    return 1;
   }
-  return 0;
+  lua_pushlstring(state->m_state, saved.error().data(), saved.error().size());
+  return 2;
 }

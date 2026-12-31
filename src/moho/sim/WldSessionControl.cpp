@@ -19,6 +19,8 @@
 #include <thread>
 #include <utility>
 
+#include "moho/app/SimulateStart.h"
+#include "moho/misc/ReplaySource.h"
 #include "moho/render/Backdrop.h"
 #include "moho/render/GpuPathSettings.h"
 #include "moho/render/SkyDome.h"
@@ -469,6 +471,33 @@ namespace moho
     }
 
     /**
+     * The replay sink of a session that starts, when it records one. A sink that can't be opened is not fatal: the
+     * session stops being a recorded one.
+     */
+    [[nodiscard]] fa::auto_ptr<scfa::Stream> OpenReplaySink(
+      SWldSessionInfo& sessionInfo
+    )
+    {
+      // Added in our engine implementation (issue #1473): the last match's replay isn't this one's. What starts a
+      // simulating program has said where that one writes this match's. The battle behind the launcher and a replay are
+      // no match: the player can still save the one before them.
+      const bool match =
+        !sessionInfo.mIsReplay && !SCFA_LaunchOptionOn(SCFA_SessionScenarioText(sessionInfo), "ScfaMenuBattle");
+      if (match && !SIMULATE_PlaysMatch()) {
+        REPLAY_SetMatchRecording(nullptr);
+      }
+      if (!sessionInfo.mIsBeingRecorded) {
+        return fa::auto_ptr<scfa::Stream>(nullptr);
+      }
+      const fa::string defaultReplayName = Loc(USER_GetLuaState(), "<LOC Engine0030>LastGame");
+      fa::auto_ptr<scfa::Stream> sink = VCR_CreateReplay(&sessionInfo, defaultReplayName.c_str());
+      if (sink.get() == nullptr) {
+        sessionInfo.mIsBeingRecorded = false;
+      }
+      return sink;
+    }
+
+    /**
      * Starts the sim of the session `WLD_DoLoading` waits for once its load has the rules and the map, when the session
      * has no network: a single-player game or a replay.
      */
@@ -495,14 +524,7 @@ namespace moho
       sEarlySim.language = language;
 
       SCFA_BeginSession(sessionInfo->mIsReplay, moho::SCFA_SessionScenarioText(*sessionInfo));
-      fa::auto_ptr<scfa::Stream> replayStream(nullptr);
-      if (sessionInfo->mIsBeingRecorded) {
-        const fa::string defaultReplayName = Loc(USER_GetLuaState(), "<LOC Engine0030>LastGame");
-        replayStream = VCR_CreateReplay(sessionInfo, defaultReplayName.c_str());
-        if (replayStream.get() == nullptr) {
-          sessionInfo->mIsBeingRecorded = false;
-        }
-      }
+      fa::auto_ptr<scfa::Stream> replayStream = OpenReplaySink(*sessionInfo);
 
       STIMap* const launchMap = new STIMap(map->mTerrainRes->mMap);
       LaunchInfoBase* const launchInfo = sessionInfo->mLaunchInfo.get();
@@ -654,15 +676,9 @@ namespace moho
         SCFA_BeginSession(sessionInfo->mIsReplay, moho::SCFA_SessionScenarioText(*sessionInfo));
       }
 
-      // The replay sink, when this session records one. A sink that cannot be
-      // opened is not fatal - the session simply stops being a recorded one.
       fa::auto_ptr<scfa::Stream> replayStream(nullptr);
-      if (sessionInfo->mIsBeingRecorded && !simStartedEarly) {
-        const fa::string defaultReplayName = Loc(USER_GetLuaState(), "<LOC Engine0030>LastGame");
-        replayStream = VCR_CreateReplay(sessionInfo, defaultReplayName.c_str());
-        if (replayStream.get() == nullptr) {
-          sessionInfo->mIsBeingRecorded = false;
-        }
+      if (!simStartedEarly) {
+        replayStream = OpenReplaySink(*sessionInfo);
       }
 
       {

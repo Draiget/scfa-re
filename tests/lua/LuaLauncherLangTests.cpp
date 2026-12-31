@@ -779,6 +779,7 @@ namespace
           "online/ReturnPlan.cpp",
           "moho/app/PeerReturn.cpp",
           "moho/net/CRejoinFeed.cpp",
+          "moho/misc/ReplaySource.cpp",
           "server/ServerMain.cpp"}) {
       const std::string source = ReadFile(SourceDir() / file);
       ASSERT_FALSE(source.empty()) << file;
@@ -796,6 +797,7 @@ namespace
           "moho/net/MatchLobbyCarry.cpp",
           "moho/net/LaunchInfoBuilder.cpp",
           "online/ServerReturn.cpp",
+          "moho/misc/ReplaySource.cpp",
           "online/ReturnPlan.cpp"
         };
         const bool logs = !players.contains(file); // most of the others' sentences are for the log

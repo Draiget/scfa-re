@@ -15683,8 +15683,26 @@
      "type": "FileName"
     }
    ],
-   "returns": [],
-   "signature": "faf",
+   "returns": [
+    {
+     "name": "saved",
+     "type": "boolean"
+    },
+    {
+     "name": "why",
+     "type": "string",
+     "text": "a sentence for the player when `saved` is false",
+     "optional": true
+    }
+   ],
+   "signature": "notes",
+   "example": "local saved, why = CopyCurrentReplay(profile, 'my best game')\nif saved == false then\n    WARN(why)\nend",
+   "changed": [
+    {
+     "since": "2026.12.008",
+     "text": "copies the match that played last from the file it was recorded to, also when `/savereplay` chose that file. Before, it copied the profile's LastGame file, which could be an older match. It returns false when that match has no file on this computer or is still being recorded."
+    }
+   ],
    "file": "src/moho/sim/UserLuaFiles.cpp"
   },
   {

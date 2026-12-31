@@ -105,6 +105,12 @@ namespace
       assert(Did() == 'copied me/old, closed')
       assert(string.find(Save('LastGame'), 'protected'))
 
+      -- what can't be saved says so and leaves the window
+      function CopyCurrentReplay() return false, 'no replay here' end
+      assert(Save('new') == 'no replay here')
+      function CopyCurrentReplay() return true end
+      assert(Save('new') == 'closed')
+
       -- a chosen replay starts, or says why not and leaves the window
       replay.CreateDialog(over, true)
       function LaunchReplaySession(file) return file == 'x/good' end
@@ -116,6 +122,13 @@ namespace
       available = false
       replay.CreateDialog({ ApplyFunction = function() end }, true)
       assert(Did() == 'faf')
+      -- FAF's own dialog closes in any case; the reason stays on the screen behind it
+      function CopyCurrentReplay() return false, 'no replay here' end
+      replay.CopyCurrentReplay('me', 'new')
+      assert(Did() == 'no replay here')
+      function CopyCurrentReplay() return true end
+      replay.CopyCurrentReplay('me', 'new')
+      assert(Did() == '')
     )");
   }
 

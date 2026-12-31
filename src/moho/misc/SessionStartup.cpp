@@ -41,6 +41,7 @@
 #include "moho/misc/CSaveGameRequestImpl.h"
 #include "moho/misc/FileWaitHandleSet.h"
 #include "moho/misc/LaunchInfoBase.h"
+#include "moho/misc/ReplaySource.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/misc/StringUtils.h"
 #include "moho/net/NetConVars.h"
@@ -256,11 +257,14 @@ namespace moho
     }
 
     std::unique_ptr<scfa::Stream> replayStream;
+    std::shared_ptr<SMatchRecording> recording; // Added in our engine implementation (issue #1473): for Save Replay
     try { // Added in our engine implementation: without a folder for it the game isn't recorded, but it is played
       const fa::string replayPath = VCR_ReplayTarget(name);
       replayStream = moho::VCR_OpenLinkStreamURI(replayPath.c_str(), ELinkStreamMode::Write);
       if (replayStream != nullptr) {
         scfa::Logf("Writing replay to \"%s\"", replayPath.c_str());
+        recording = REPLAY_Recording(replayPath.c_str());
+        replayStream = REPLAY_WatchRecording(std::move(replayStream), recording);
       } else {
         // Two clients sharing one profile both target LastGame; the second open
         // fails and that client simply does not record.
@@ -283,6 +287,9 @@ namespace moho
     replayStream = SESSIONSAVE_BeginRecording(
       std::move(replayStream), *sessionInfo, sessionInfo->mIsMultiplayer && net_SessionSave != 0
     );
+    if (replayStream != nullptr) {
+      REPLAY_SetMatchRecording(std::move(recording));
+    }
     return fa::auto_ptr<scfa::Stream>(replayStream.release());
   }
 

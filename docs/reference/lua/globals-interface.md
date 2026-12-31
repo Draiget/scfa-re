@@ -2,7 +2,38 @@
 
 # Lua: Global functions (interface)
 
-27 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+28 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+
+## CopyCurrentReplay
+
+```lua
+boolean, string CopyCurrentReplay( string profile, FileName newFilename )
+```
+
+*Interface · in the original game · [source](../../../src/moho/sim/UserLuaFiles.cpp)*
+
+Copy the current replay to another file
+
+**Changed in 2026.12.008:** copies the match that played last from the file it was recorded to, also when `/savereplay` chose that file. Before, it copied the profile's LastGame file, which could be an older match. It returns false when that match has no file on this computer or is still being recorded.
+
+**Arguments**
+
+1. `string` **profile**
+2. `FileName` **newFilename**
+
+**Returns**
+
+1. `boolean` **saved**
+2. `string` **why** (optional): a sentence for the player when `saved` is false
+
+**Example**
+
+```lua
+local saved, why = CopyCurrentReplay(profile, 'my best game')
+if saved == false then
+    WARN(why)
+end
+```
 
 ## GetConsoleVariable
 

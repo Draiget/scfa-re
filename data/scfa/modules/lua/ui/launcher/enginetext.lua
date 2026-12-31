@@ -53,6 +53,12 @@ for _, text in {
     Mark("The saved game can't be unpacked."),
     Mark("The save's replay is cut short."),
     Mark("The save's replay is damaged."),
+    -- why a replay isn't saved
+    Mark("This game has no replay on this computer."),
+    Mark("This game's replay went to its launcher, so it can't be saved here."),
+    Mark("The replay can be saved once the game has ended."),
+    Mark("The replay can be saved once you have left the game."),
+    Mark("The replay couldn't be copied."),
     -- the host's copy of a save
     Mark("There is no lobby to fetch it through."),
     Mark("the host sent something that isn't a multiplayer save"),

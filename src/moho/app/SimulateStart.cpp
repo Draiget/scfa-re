@@ -26,6 +26,7 @@
 #include "moho/app/WinApp.h"
 #include "moho/client/Localization.h"
 #include "moho/core/ThreadPlacement.h"
+#include "moho/misc/ReplaySource.h"
 #include "moho/misc/SessionStartup.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/net/CMessage.h"
@@ -404,6 +405,10 @@ namespace
 
   struct SState
   {
+    /**
+     * Issue #1473: the replay the program writes. It goes after the program.
+     */
+    std::optional<moho::CProgramRecording> replay;
     /**
      * The relay goes before the program: its links end first.
      */
@@ -811,6 +816,7 @@ moho::ESimulateStart moho::SIMULATE_StartFromCommandLine()
   state->program = std::move(*program);
   state->stage = EStage::ProgramLoads;
   sState = std::move(state);
+  moho::REPLAY_SetMatchRecording(nullptr); // it is in the program's own folder, for the test that started it
   return ESimulateStart::Started;
 }
 
@@ -867,6 +873,9 @@ bool moho::SIMULATE_StartFromLobby(
     spec.signalFolder = moho::PathToUtf8(folder / "signal");
     spec.matchFile = moho::PathToUtf8(folder / "match.lua");
     spec.recording = ReplayTarget();
+    if (const auto& replay = state->replay.emplace(spec.recording).Get(); replay != nullptr && !replay->file.empty()) {
+      spec.recording = replay->file;
+    }
     spec.tunnel = tunnelAt;
     spec.engineArgs = EngineArgs();
     state->iceServers = folder / kIceServersFile;
@@ -912,6 +921,7 @@ bool moho::SIMULATE_StartFromLobby(
     state->relay->RunOnOwnThread();
   }
   sState = std::move(state);
+  moho::REPLAY_SetMatchRecording(sState->replay ? sState->replay->Get() : nullptr); // none for a carried PC
   return true;
 }
 

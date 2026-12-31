@@ -3588,8 +3588,7 @@ namespace moho
   CScrLuaInitForm* func_CopyCurrentReplay_LuaFuncDef();
 
   /**
-   * Copies the localized `LastGame` replay from one profile lane to a new
-   * replay filename in that profile.
+   * Copies the replay of the match that played last to a new name in one profile: true, or false and a sentence.
    */
   int cfunc_CopyCurrentReplayL(LuaPlus::LuaState* state);
 

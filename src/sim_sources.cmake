@@ -63,9 +63,9 @@ set(_scfa_client_only_patterns
   "^moho/net/CWldUiInterface\\.cpp$"
   # The user session's listeners (idle units, pause, selection) and its save data.
   "^moho/sim/(IdleUnitSelector|PauseListener|SelectionListener|SSessionSaveDataTypeInfo)\\.cpp$"
-  # The front end's session launch, saves and replay recording (replay
+  # The front end's session launch, saves, replay recording and the copy of a replay (replay
   # playback setup is moho/misc/ReplaySessionSetup.cpp).
-  "^moho/misc/SessionStartup\\.cpp$"
+  "^moho/misc/(SessionStartup|ReplaySource)\\.cpp$"
   # The crash dialog (window, clipboard, shell; CrashReport.cpp writes the
   # report and the minidump without it).
   "^scfa/core/diagnostics/CrashReportDialog\\.cpp$"

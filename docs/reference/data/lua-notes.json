@@ -1718,6 +1718,16 @@
    "text": "Asks for a time of day, weather, fog and exposure for this player only, laid over the map's environment file, the sim's calls and what the interface's scripts asked before.",
    "example": "-- A photo mode: hold the light at sunset and clear the sky.\nSetEnvironment({ time = { cycle = false, hour = 19 }, weather = { kind = 'clear' } })"
   },
+  "user||CopyCurrentReplay": {
+   "returns": [
+    {"name": "saved", "type": "boolean"},
+    {"name": "why", "type": "string", "text": "a sentence for the player when `saved` is false", "optional": true}
+   ],
+   "changed": [
+    {"since": "2026.12.008", "text": "copies the match that played last from the file it was recorded to, also when `/savereplay` chose that file. Before, it copied the profile's LastGame file, which could be an older match. It returns false when that match has no file on this computer or is still being recorded."}
+   ],
+   "example": "local saved, why = CopyCurrentReplay(profile, 'my best game')\nif saved == false then\n    WARN(why)\nend"
+  },
   "user||GetSpecialFiles": {
    "changed": [
     {"since": "2026.12.007", "text": "the table also has `info`: by profile, at each name's place in `files`, the record that `GetSpecialFileInfo` returns for that file. A window that shows dates needs no call for each file."}
