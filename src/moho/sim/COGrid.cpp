@@ -482,6 +482,8 @@ namespace moho
       bits.assign((bucketCount + 63u) / 64u, 0u);
     }
     mUnitArmyBits.assign(bucketCount, 0u);
+    mProjectileNodes.assign(bucketCount, 0u);
+    mProjectileBits.assign((bucketCount + 63u) / 64u, 0u);
 #endif
   }
 
@@ -505,6 +507,18 @@ namespace moho
           const auto bit = static_cast<std::uint32_t>(bucket);
           bits[bit >> 6u] |= 1ull << (bit & 63u);
         }
+      }
+    }
+    std::fill(mProjectileBits.begin(), mProjectileBits.end(), 0u);
+    for (int bucket = 0; bucket <= mLastIndex; ++bucket) {
+      std::uint16_t projectiles = 0u;
+      for (const EntityCollisionCellNode* node = mEntityBuckets[bucket]; node != nullptr; node = node->next) {
+        projectiles += (node->owner->mBucketFlags & ENTITYTYPE_Projectile) != 0u ? 1u : 0u;
+      }
+      const auto bit = static_cast<std::uint32_t>(bucket);
+      mProjectileNodes[bit] = projectiles;
+      if (projectiles != 0u) {
+        mProjectileBits[bit >> 6u] |= 1ull << (bit & 63u);
       }
     }
   }
@@ -654,6 +668,11 @@ namespace moho
     }
     const auto bit = static_cast<std::uint32_t>(bucketIndex);
     mOccupiedBits[OccupiedFamily(bucketHeads)][bit >> 6u] |= 1ull << (bit & 63u);
+    if ((shape->mBucketFlags & ENTITYTYPE_Projectile) != 0u && bucketHeads == mEntityBuckets) {
+      if (mProjectileNodes[bit]++ == 0u) {
+        mProjectileBits[bit >> 6u] |= 1ull << (bit & 63u);
+      }
+    }
     if (bucketHeads == mUnitBuckets) {
       mUnitArmyBits[static_cast<std::size_t>(bucketIndex)] |= UnitArmyBit(shape);
     }
@@ -823,6 +842,12 @@ namespace moho
     if (bucketHeads[bucketIndex] == nullptr) {
       const auto bit = static_cast<std::uint32_t>(bucketIndex);
       mOccupiedBits[OccupiedFamily(bucketHeads)][bit >> 6u] &= ~(1ull << (bit & 63u));
+    }
+    if ((shape->mBucketFlags & ENTITYTYPE_Projectile) != 0u && bucketHeads == mEntityBuckets) {
+      const auto bit = static_cast<std::uint32_t>(bucketIndex);
+      if (--mProjectileNodes[bit] == 0u) {
+        mProjectileBits[bit >> 6u] &= ~(1ull << (bit & 63u));
+      }
     }
     if (bucketHeads == mUnitBuckets) {
       // The removed unit's army may still have another unit here: the mask is the cell's remaining units' armies.
@@ -1028,6 +1053,14 @@ namespace moho
     &sim_GatherOccupiedCells
   );
 
+  bool sim_GatherProjectileCells = true;
+  TConVar<bool> gTConVar_sim_GatherProjectileCells(
+    "sim_GatherProjectileCells",
+    "64-bit, with sim_GatherOccupiedCells: a gather for projectiles alone visits only cells that hold one, not every "
+    "cell under a shield (same results, same order).",
+    &sim_GatherProjectileCells
+  );
+
   bool sim_TargetSkipAllyCells = true;
   TConVar<bool> gTConVar_sim_TargetSkipAllyCells(
     "sim_TargetSkipAllyCells",
@@ -1130,7 +1163,13 @@ namespace moho
       }
 
       if (includeDynamic) {
+        if (prefetch && nextIndex >= 0) {
+          __builtin_prefetch(entityBuckets[nextIndex]);
+        }
         for (EntityCollisionCellNode* node = entityBuckets[bucketIndex]; node; node = node->next) {
+          if (prefetch && node->next != nullptr) {
+            __builtin_prefetch(node->next);
+          }
           CollisionShapeBase* const shape = node->owner;
           if (((flagBits & shape->mBucketFlags) != 0u) && ClaimGatherShape(shape, useSharedMarks)) {
             outSpans.PushBack(shape);
@@ -1149,7 +1188,10 @@ namespace moho
     if (occupiedOnly) {
       const std::uint64_t* const unitBits = includeUnits ? manager.mOccupiedBits[0].data() : nullptr;
       const std::uint64_t* const propBits = includeProps ? manager.mOccupiedBits[1].data() : nullptr;
-      const std::uint64_t* const entityBits = includeDynamic ? manager.mOccupiedBits[2].data() : nullptr;
+      const bool projectilesOnly = sim_GatherProjectileCells && (flagBits & ENTITYTYPE_Entity) == 0u;
+      const std::uint64_t* const entityBits = !includeDynamic ? nullptr
+        : projectilesOnly                                     ? manager.mProjectileBits.data()
+                                                              : manager.mOccupiedBits[2].data();
       // Added in our engine implementation (sim_TargetSkipAllyCells): a units-only gather that drops `skipArmies`'
       // units skips a cell whose units are all theirs. Every unit that could come out of the gather and survive
       // the caller sits in a visited cell, and the visited cells keep their order, so those units come out in the

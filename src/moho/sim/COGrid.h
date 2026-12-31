@@ -205,6 +205,14 @@ namespace moho
     std::vector<std::uint64_t> mOccupiedBits[3];
 
     /**
+     * Added in our engine implementation, 64-bit builds only (`sim_GatherProjectileCells`): how many projectile nodes
+     * each entity bucket holds, and one bit per bucket that holds any. A shield is an entity in every cell under it, so
+     * a gather for projectiles alone would walk far more lists than hold one. Kept like `mOccupiedBits`.
+     */
+    std::vector<std::uint16_t> mProjectileNodes;
+    std::vector<std::uint64_t> mProjectileBits;
+
+    /**
      * The family slot of `mOccupiedBits` for `bucketHeads`, one of the three bucket arrays.
      */
     [[nodiscard]] int OccupiedFamily(const EntityCollisionCellNode* const* bucketHeads) const noexcept;

@@ -24,6 +24,7 @@
 namespace moho
 {
   extern bool sim_GatherOccupiedCells; // COGrid.cpp
+  extern bool sim_GatherProjectileCells;
 }
 
 #if defined(SCFA_OCCUPATION_DELETE_TRACE)
@@ -325,6 +326,15 @@ namespace
           ASSERT_EQ(bit, families[family][bucket] != nullptr) << "family " << family << ", bucket " << bucket;
         }
       }
+      for (int bucket = 0; bucket <= manager.mLastIndex; ++bucket) {
+        int projectiles = 0;
+        for (const moho::EntityCollisionCellNode* node = manager.mEntityBuckets[bucket]; node; node = node->next) {
+          projectiles += (node->owner->mBucketFlags & moho::ENTITYTYPE_Projectile) != 0u ? 1 : 0;
+        }
+        ASSERT_EQ(manager.mProjectileNodes[bucket], projectiles) << "bucket " << bucket;
+        ASSERT_EQ(((manager.mProjectileBits[bucket >> 6] >> (bucket & 63)) & 1u) != 0u, projectiles != 0)
+          << "bucket " << bucket;
+      }
 #endif
     };
 
@@ -333,6 +343,8 @@ namespace
       for (std::vector<std::uint64_t>& bits : manager.mOccupiedBits) {
         std::fill(bits.begin(), bits.end(), 0xA5A5A5A5A5A5A5A5ull); // stale bits, as before a keyframe load
       }
+      std::fill(manager.mProjectileBits.begin(), manager.mProjectileBits.end(), 0xA5A5A5A5A5A5A5A5ull);
+      std::fill(manager.mProjectileNodes.begin(), manager.mProjectileNodes.end(), std::uint16_t{7u});
       manager.RebuildOccupiedBits();
       checkBits();
 #endif
@@ -350,6 +362,9 @@ namespace
           for (const std::uint32_t family : kFamilies) {
             flags |= pick(0, 1) != 0 ? family : 0u;
           }
+        }
+        if (q % 4 == 0) {
+          flags = moho::ENTITYTYPE_Projectile; // what a weapon against projectiles asks for
         }
         scfa::core::FastVectorN<moho::CollisionShapeBase*, 20> walked;
         scfa::core::FastVectorN<moho::CollisionShapeBase*, 20> skipped;
