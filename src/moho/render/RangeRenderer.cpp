@@ -772,6 +772,7 @@ namespace
   [[nodiscard]] bool BuildGroundFootprint(
     const moho::GeomCamera3& camera,
     const moho::CHeightField* const heightField,
+    const float upperHeight,
     RangeViewFootprint& footprint
   )
   {
@@ -779,7 +780,7 @@ namespace
       return false;
     }
     float lowerHeight = sRingTemplateLowerHeight;
-    if (!BuildRangeViewFootprint(camera, lowerHeight, sRingTemplateUpperHeight, footprint)) {
+    if (!BuildRangeViewFootprint(camera, lowerHeight, upperHeight, footprint)) {
       return false;
     }
     // A visible surface point is never below the terrain under it: the camera is above the
@@ -809,7 +810,7 @@ namespace
           break;
         }
         RangeViewFootprint tighter{};
-        if (!BuildRangeViewFootprint(camera, raised, sRingTemplateUpperHeight, tighter)) {
+        if (!BuildRangeViewFootprint(camera, raised, upperHeight, tighter)) {
           break;
         }
         lowerHeight = raised;
@@ -834,7 +835,7 @@ namespace
   )
   {
     RangeViewFootprint footprint{};
-    if (!BuildGroundFootprint(camera, heightField, footprint)) {
+    if (!BuildGroundFootprint(camera, heightField, sRingTemplateUpperHeight, footprint)) {
       return;
     }
 
@@ -2225,6 +2226,17 @@ namespace moho
     return terrain && terrain->mMap && terrain->IsWaterEnabled() && !terrain->mMap->HasWaterBodies();
   }
 
+  /**
+   * The highest point a ring is drawn at: the highest ground, or the sea on a map that has no land above it.
+   */
+  static float HighestRing(
+    const IWldTerrainRes* terrain
+  )
+  {
+    return SingleSea(terrain) ? std::max(sRingTemplateUpperHeight, terrain->GetWaterElevation())
+                              : sRingTemplateUpperHeight;
+  }
+
   bool RangeRenderer::GatherInView(
     CWldSession* const worldSession,
     CameraImpl* const camera,
@@ -2235,14 +2247,14 @@ namespace moho
     mGathered = false;
     RangeFieldRenderer& field = RangeFieldRenderer::Get();
     IWldTerrainRes* const terrain = REN_GetTerrainRes();
-    if (!field.IsActive(SingleSea(terrain)) && (!range_ViewCull || mShowsFor > 0)) {
+    if (!field.IsActive(mSeaWatch.Looks() && SingleSea(terrain)) && (!range_ViewCull || mShowsFor > 0)) {
       --mShowsFor; // RenderInView gathers again here: with rings in view, look only now and then
       return true;
     }
     RangeViewFootprint footprint{};
     if (
       camera == nullptr || terrain == nullptr || range_Fill ||
-      !BuildGroundFootprint(camera->CameraGetView(), terrain->GetHeightField(), footprint)
+      !BuildGroundFootprint(camera->CameraGetView(), terrain->GetHeightField(), HighestRing(terrain), footprint)
     ) {
       return true; // not known here
     }
@@ -2260,6 +2272,12 @@ namespace moho
     Render(worldSession, camera, viewportHeadIndex, alpha);
     field.Keep();
     mGathered = true;
+    const CHeightField* const ground = terrain->GetHeightField();
+    mSeaMinimum = SingleSea(terrain) && ground != nullptr &&
+      field.Field().HasSeaMinimum(mGatheredBounds, [terrain, ground](const float x, const float z) {
+      return ground->GetElevation(x, z) < terrain->GetWaterElevation();
+    });
+    mSeaWatch.Note(mSeaMinimum);
     const bool shows = field.Field().AnyEdgeIn(mGatheredBounds);
     mShowsFor = shows ? 15 : 0;
     return shows || !range_ViewCull;
@@ -2275,7 +2293,7 @@ namespace moho
     }
     // over the volumes' whole height, which they cover even where their lines don't show
     RangeFieldRenderer::Get().Field().CoverEdges(
-      cover, sRingTemplateLowerHeight - 1.0f, sRingTemplateUpperHeight + 1.0f
+      cover, sRingTemplateLowerHeight - 1.0f, HighestRing(REN_GetTerrainRes()) + 1.0f
     );
   }
 
@@ -2291,10 +2309,7 @@ namespace moho
     RangeFieldRenderer& field = RangeFieldRenderer::Get();
     const bool gathered = std::exchange(mGathered, false) && view.camera != nullptr;
     const auto* terrain = REN_GetTerrainRes();
-    const bool surface = gathered && SingleSea(terrain) && terrain->GetHeightField() &&
-      field.Field().HasSeaMinimum(mGatheredBounds, [terrain](float x, float z) {
-      return terrain->GetHeightField()->GetElevation(x, z) < terrain->GetWaterElevation();
-    });
+    const bool surface = gathered && mSeaMinimum && terrain != nullptr;
     if (!gathered || !field.IsActive(surface) || (!surface && !field.Worthwhile(mGatheredBounds))) {
       Render(worldSession, camera, viewportHeadIndex, alpha);
       return;

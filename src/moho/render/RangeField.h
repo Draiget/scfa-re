@@ -10,6 +10,7 @@
 // group, a cell no edge band touches needs nothing either, and only cells along the merged outline list rings. A
 // ring is the original's 45-sided polygon, corners on the circle.
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -41,6 +42,30 @@ namespace moho
     float minZ = 0.0f;
     float maxX = 0.0f;
     float maxZ = 0.0f;
+  };
+
+  /**
+   * Whether the views still have to look for a minimum range at sea. One view that has it keeps every view looking for
+   * a while, so two views side by side don't switch each other's rings back and forth.
+   */
+  class SeaMinimumWatch
+  {
+  public:
+    static constexpr int kViews = 32;
+
+    void Note(
+      const bool seen
+    ) noexcept
+    {
+      mViews = seen ? kViews : std::max(mViews - 1, 0);
+    }
+    [[nodiscard]] bool Looks() const noexcept
+    {
+      return mViews > 0;
+    }
+
+  private:
+    int mViews = 0;
   };
 
   class RangeField

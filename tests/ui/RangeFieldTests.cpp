@@ -278,6 +278,29 @@ namespace
 
 TEST(
   RangeField,
+  OneViewWithASeaMinimumKeepsBothLooking
+)
+{
+  moho::SeaMinimumWatch watch;
+  EXPECT_FALSE(watch.Looks());
+  watch.Note(false);
+  EXPECT_FALSE(watch.Looks());
+  // two views side by side, only one of them over the ships
+  for (int frame = 0; frame < 100; ++frame) {
+    watch.Note(true);
+    EXPECT_TRUE(watch.Looks());
+    watch.Note(false);
+    EXPECT_TRUE(watch.Looks());
+  }
+  // the ships are deselected: the views stop looking
+  for (int view = 0; view < moho::SeaMinimumWatch::kViews; ++view) {
+    watch.Note(false);
+  }
+  EXPECT_FALSE(watch.Looks());
+}
+
+TEST(
+  RangeField,
   OnlyAnInViewMinimumAtSeaNeedsTheSurface
 )
 {
