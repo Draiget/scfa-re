@@ -1693,9 +1693,9 @@ namespace moho
     const moho::math::Vector3f apart = (shapes.Max + shapes.Min) * 0.5f - box.Center;
     for (const int axis : {0, 2}) {
       const moho::math::Vector3f& along = box.Axis[axis];
-      const float distance = std::fabs(along.x * apart.x + along.y * apart.y + along.z * apart.z);
-      const float reach = box.Extent[axis] + std::fabs(along.x) * half.x + std::fabs(along.y) * half.y +
-        std::fabs(along.z) * half.z + kRoom;
+      const float distance = platform::Abs(along.x * apart.x + along.y * apart.y + along.z * apart.z);
+      const float reach = box.Extent[axis] + platform::Abs(along.x) * half.x + platform::Abs(along.y) * half.y +
+        platform::Abs(along.z) * half.z + kRoom;
       if (distance > reach) { // never with a bound that is no number
         return false;
       }
