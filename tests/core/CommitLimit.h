@@ -9,6 +9,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdlib>
 #include <new>
 
 #if SCFA_PLATFORM_WINDOWS
@@ -19,7 +20,6 @@
 #include <sys/resource.h>
 #include <unistd.h>
 
-#include <cstdlib>
 #include <cstring>
 #endif
 
@@ -158,33 +158,33 @@ private:
 
 /**
  * While it lives, the engine has no block of <smallest> bytes or more to give, to any thread. Smaller ones may still
- * be there.
+ * be there. With <ofLibraryToo> the C library has none either: zlib asks it, and its heap is not the 32-bit engine's on
+ * Windows. The system's sockets and files need that heap too, and fail in ways of their own without it.
  */
 class NoMemoryLeft
 {
 public:
   explicit NoMemoryLeft(
-    const std::size_t smallest
+    const std::size_t smallest,
+    const bool ofLibraryToo = false
   )
     : mLimit(std::size_t{4} << 20)
+    , mOfLibraryToo(ofLibraryToo)
   {
     if (!mLimit.Holds()) {
       return;
     }
-    for (std::size_t bytes = std::size_t{1} << 20;; bytes = bytes / 2 > smallest ? bytes / 2 : smallest) {
-      while (mCount < sBlocks.size() && (sBlocks[mCount] = ::operator new(bytes, std::nothrow)) != nullptr) {
-        ++mCount;
-      }
-      if (bytes == smallest) {
-        break;
-      }
-    }
-    mHolds = mCount < sBlocks.size();
+    // A heap that refuses may hand pages back to the system, of which the other one then makes blocks: all sizes again.
+    while (TakeAll(smallest) && kEngineHeapAlone) {}
+    mHolds = mCount < sBlocks.size() && mOfLibrary < sOfLibrary.size();
   }
 
   ~NoMemoryLeft()
   {
     while (GiveBackOne()) {}
+    while (mOfLibrary > 0) {
+      std::free(sOfLibrary[--mOfLibrary]);
+    }
   }
 
   NoMemoryLeft(const NoMemoryLeft&) = delete;
@@ -211,9 +211,44 @@ public:
   }
 
 private:
+  /**
+   * What there is of each size, down to `smallest`. False: there was nothing.
+   */
+  bool TakeAll(
+    const std::size_t smallest
+  )
+  {
+    const std::size_t before = mCount + mOfLibrary;
+    for (std::size_t bytes = std::size_t{1} << 20;;) {
+      while (mCount < sBlocks.size() && (sBlocks[mCount] = ::operator new(bytes, std::nothrow)) != nullptr) {
+        ++mCount;
+      }
+      while (mOfLibraryToo && mOfLibrary < sOfLibrary.size() &&
+             (sOfLibrary[mOfLibrary] = std::malloc(bytes)) != nullptr) {
+        ++mOfLibrary;
+      }
+      if (bytes == smallest) {
+        return mCount + mOfLibrary != before;
+      }
+      // A 32nd passes over no size: the engine's heap keeps free blocks by size, and two are never closer than this.
+      const std::size_t part = kEngineHeapAlone ? bytes / 32 : bytes - bytes / 2;
+      const std::size_t step = part > sizeof(void*) ? part : sizeof(void*);
+      bytes = bytes - smallest > step ? bytes - step : smallest;
+    }
+  }
+
+  /**
+   * Whether the engine's heap can be emptied to the last block: in the 32-bit game it is the engine's own. Elsewhere
+   * the system's sockets take from the same one, and a connection fails before the engine asks for its part.
+   */
+  static constexpr bool kEngineHeapAlone = SCFA_PLATFORM_WINDOWS && sizeof(void*) == 4;
+
   static inline std::array<void*, std::size_t{1} << 19> sBlocks{};
+  static inline std::array<void*, std::size_t{1} << 19> sOfLibrary{};
 
   CommitLimit mLimit;
+  bool mOfLibraryToo;
   std::size_t mCount = 0;
+  std::size_t mOfLibrary = 0;
   bool mHolds = false;
 };
