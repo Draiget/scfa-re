@@ -555,6 +555,8 @@ elseif(SCFA_PLATFORM_ANDROID)
     INPUTS "${_scfa_ffmpeg}" ${_scfa_android_tools}
     ASK "${CMAKE_C_COMPILER}" --version
     ASK "${CMAKE_AR}" --version
+    ASK "${CMAKE_RANLIB}" --version
+    ASK "${CMAKE_NM}" --version
     ASK "${SCFA_MAKE}" --version
     ASK cc --version
     CROSS "${CMAKE_C_COMPILER_TARGET}")

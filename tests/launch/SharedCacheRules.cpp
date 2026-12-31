@@ -1194,6 +1194,7 @@ namespace
           return word.contains(name);
         });
       };
+      const bool cross = call.words.contains("CROSS");
       bool compiles = false;
       std::set<std::string> told;
       for (const std::string& word : words("COMMAND")) {
@@ -1201,6 +1202,9 @@ namespace
           std::string name = it->str();
           name = name == "${CMAKE_CXX_COMPILER}" ? "${CMAKE_C_COMPILER}" : name; // one program with two names
           name = name == "${CMAKE_OSX_SYSROOT}" ? "${_scfa_macos_sdk}" : name;
+          if (cross && name == "${_scfa_macos_sdk}") {
+            continue; // expanded from the file-wide options list; only macOS sets it
+          }
           compiles = compiles || name == "${CMAKE_C_COMPILER}";
           if (!known(name) && told.insert(name).second) {
             breach(
@@ -1220,13 +1224,15 @@ namespace
             "Name in ENVIRONMENT the variables that its programs need"
           );
         }
-        for (const char* const part : {"${_scfa_macos_resources}", "${CMAKE_LINKER}"}) {
-          if (!known(part)) {
-            breach(
-              std::string("it compiles, and ") + part + " is not in its key",
-              "the compiler takes its own headers and the linker by itself, so no command names them",
-              "Add ${_scfa_macos_tools} to INPUTS and `ASK \"${CMAKE_LINKER}\" -v`"
-            );
+        if (!cross) {
+          for (const char* const part : {"${_scfa_macos_resources}", "${CMAKE_LINKER}"}) {
+            if (!known(part)) {
+              breach(
+                std::string("it compiles, and ") + part + " is not in its key",
+                "the compiler takes its own headers and the linker by itself, so no command names them",
+                "Add ${_scfa_macos_tools} to INPUTS and `ASK \"${CMAKE_LINKER}\" -v`"
+              );
+            }
           }
         }
       }
