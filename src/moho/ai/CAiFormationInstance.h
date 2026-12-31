@@ -43,7 +43,7 @@ namespace moho
 
 #if SCFA_ARCH_64BIT
   /**
-   * Added in our engine implementation (sim_FormationIndex): formations of 16 or more units answer
+   * Added in our engine implementation (sim_FormationIndex): formations of sim_FormationIndexMin or more units answer
    * membership from indexes.
    */
   extern bool sim_FormationIndex;
@@ -51,6 +51,10 @@ namespace moho
    * With sim_FormationIndex: every indexed answer is also walked and compared (FORMATIONINDEX mismatch lines).
    */
   extern bool sim_FormationIndexCheck;
+  /**
+   * With sim_FormationIndex: smaller formations walk their maps.
+   */
+  extern int sim_FormationIndexMin;
 #endif
 
   /**
@@ -422,7 +426,7 @@ namespace moho
 #if SCFA_ARCH_64BIT
     /**
      * Added in our engine implementation (sim_FormationIndex). For a formation of at least
-     * `kFormationIndexMinUnits` units: which group of each layer holds an entity id first (the group the walks
+     * `sim_FormationIndexMin` units: which group of each layer holds an entity id first (the group the walks
      * `Contains`, `GetOffsetInfo` and `RemoveUnit` stop at) and that group's slot for it, and where each unit
      * `mUnits` links sits in `mUnits`. Both are rebuilt on first use after the groups or the links change; a
      * smaller formation keeps the walks.

@@ -2238,7 +2238,8 @@ namespace moho
   bool sim_FormationIndex = true;
   TConVar<bool> gTConVar_sim_FormationIndex(
     "sim_FormationIndex",
-    "64-bit: a formation of 16 or more units answers which of its groups holds a unit, that group's slot for it, "
+    "64-bit: a formation of sim_FormationIndexMin or more units answers which of its groups holds a unit, that group's "
+    "slot for it, "
     "and whether it links the unit from two hash indexes instead of walking its groups' maps and its unit list; "
     "formation updates work out the leader's heading error and off-slot test once per group (same sim).",
     &sim_FormationIndex
@@ -2249,6 +2250,13 @@ namespace moho
     "With sim_FormationIndex: also walk the groups and the unit list for every indexed answer and log "
     "FORMATIONINDEX mismatch lines when the two differ.",
     &sim_FormationIndexCheck
+  );
+  int sim_FormationIndexMin = 2;
+  TConVar<int> gTConVar_sim_FormationIndexMin(
+    "sim_FormationIndexMin",
+    "With sim_FormationIndex: the smallest number of units a formation needs to answer from its indexes; a smaller "
+    "one walks its groups' maps and its unit list (same sim).",
+    &sim_FormationIndexMin
   );
 
   bool sim_FormationAhead = true;
@@ -2332,9 +2340,14 @@ namespace moho
   namespace
   {
     /**
-     * Smaller formations keep the walks: a few entries cost less to walk than to index.
+     * Whether a formation of `units` answers from its indexes; a smaller one keeps the walks.
      */
-    constexpr std::size_t kFormationIndexMinUnits = 16u;
+    [[nodiscard]] bool WantsFormationIndex(
+      const std::size_t units
+    ) noexcept
+    {
+      return units >= static_cast<std::size_t>(std::max(sim_FormationIndexMin, 1));
+    }
 
     /**
      * Check mode: one progress line per 2^16 indexed answers compared, so a run shows the index was used.
@@ -2375,7 +2388,7 @@ namespace moho
         total += group.mUnitOffsets.size();
       }
     }
-    if (total < kFormationIndexMinUnits) {
+    if (!WantsFormationIndex(total)) {
       mMemberIndex.Release();
       mMemberIndexState = 2u;
       return;
@@ -2470,7 +2483,7 @@ namespace moho
 
   void CFormationInstance::RebuildLinkIndex() const
   {
-    if (mUnits.size() < kFormationIndexMinUnits) {
+    if (!WantsFormationIndex(mUnits.size())) {
       mLinkIndex.Release();
       mLinkIndexState = 2u;
       return;
