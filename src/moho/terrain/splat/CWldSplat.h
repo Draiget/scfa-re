@@ -143,8 +143,14 @@ namespace moho
       In in = In::Nowhere;
     };
     StackCells mStackCells;
-    /** An authored movement splat already covered by this client's contact trail. */
-    bool mContactCovered = false;
+    /** Classification against the current client's movement textures. */
+    enum class Contact : std::uint8_t
+    {
+      Unchecked,
+      Ordinary,
+      Movement
+    };
+    Contact mContact = Contact::Unchecked;
 
   private:
     /**

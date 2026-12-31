@@ -1026,6 +1026,7 @@ namespace moho
   {
     (void)slot;
 
+    mContact = Contact::Unchecked;
     mNames[0] = name;
     if (mNames[0].empty()) {
       return;

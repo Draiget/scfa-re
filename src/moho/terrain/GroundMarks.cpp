@@ -47,7 +47,8 @@ namespace moho::groundmarks
     // Build both into the same BC3 tile once, never read the screen back.
     template <int Height, typename Mask>
     Texture Relief(
-      Mask sample
+      Mask sample,
+      bool wheel = false
     )
     {
       constexpr int w = kResolution;
@@ -57,17 +58,23 @@ namespace moho::groundmarks
           auto* block = &blocks[z * w + 4 * x];
           block[0] = 255;
           // RGB565 endpoints, soil and the sunlit rim.
-          block[8] = 0xc3;
-          block[9] = 0x18;
-          block[10] = 0xb6;
-          block[11] = 0xc5;
+          block[8] = 0x61;
+          block[9] = 0x10;
+          block[10] = 0x98;
+          block[11] = 0xde;
           std::uint64_t alpha = 0;
           std::uint32_t colours = 0;
           for (int i = 0; i < 16; ++i) {
             const int u = x + i % 4, v = z + i / 4;
             const int depth = sample(u, v);
             constexpr int offset = Height == kResolution ? 2 : 1;
-            const int lip = u >= offset && v >= offset ? std::max(0, sample(u - offset, v - offset) - depth) : 0;
+            int lip = u >= offset && v >= offset ? std::max(0, sample(u - offset, v - offset) - depth) : 0;
+            if constexpr (Height != kResolution) {
+              // A narrow raised edge remains readable when the tread pattern
+              // is smaller than a screen pixel on dark ground.
+              if (u >= 27 && u < (wheel ? 31 : 30))
+                lip = std::max(lip, (wheel ? 112 : 60) + sample(24, v) / 2);
+            }
             const int coverage = std::max(depth, lip * 4 / 5);
             const unsigned opacity = std::min(7, (coverage + 18) / 36);
             const unsigned code = opacity == 0 ? 1 : opacity == 7 ? 0 : 8 - opacity;
@@ -94,7 +101,7 @@ namespace moho::groundmarks
       return Relief<32>([&](int u, int v) -> int {
         if (!sole[v][u] || u == 0 || v == 0 || u == 31 || v == 31)
           return 0;
-        return 62 + source->GetAlphaAt(u + 16, v + 16) * 3 / 4;
+        return 84 + source->GetAlphaAt(u + 16, v + 16) * 2 / 3;
       });
     }
 
@@ -118,11 +125,12 @@ namespace moho::groundmarks
           for (int j = 0; j < 4; ++j)
             for (int i = 0; i < 2; ++i)
               sum += source->GetAlphaAt((u + i) * source->mWidth / 256, (4 * z + j) * source->mHeight / 256);
-          lane[z * 32 + x] = static_cast<std::uint8_t>(std::min(255, sum / (wheel ? 4 : 7)));
+          const int floor = (x >= 3 && x <= 26) ? (wheel ? 95 : 72) : 0;
+          lane[z * 32 + x] = static_cast<std::uint8_t>(std::clamp(sum / (wheel ? 4 : 7), floor, 255));
         }
       return Relief<64>([&](int u, int v) -> int {
         return lane[v * 32 + u];
-      });
+      }, wheel);
     }
 
     struct Brush
@@ -146,6 +154,7 @@ namespace moho::groundmarks
     struct Rig
     {
       std::weak_ptr<RScmResource> model;
+      std::bitset<256> hidden;
       std::vector<Pad> pads;
       float span = 0, area = 0;
     };
@@ -155,6 +164,8 @@ namespace moho::groundmarks
       Point last{};
       Step step;
       bool onGround = false;
+      std::uint16_t slot = 0;
+      std::uint32_t epoch = 0;
     };
 
     struct Trail
@@ -172,6 +183,8 @@ namespace moho::groundmarks
       Brush* brush;
       int tick, life;
       float reach;
+      float width;
+      float filled = 1.f;
     };
 
     float Distance(
@@ -316,9 +329,12 @@ namespace moho::groundmarks
     Brush tracks{Lane(Kind::Track), Kind::Track};
     Brush tyres{Lane(Kind::Wheel), Kind::Wheel};
     Names authored;
-    std::unordered_map<const RScmResource*, Rig> rigs;
+    std::unordered_multimap<const RScmResource*, Rig> rigs;
     std::unordered_map<std::uint32_t, Trail> trails;
     std::vector<Stamp> marks;
+    // Open strip handles are indices, so vector growth is safe. Compaction
+    // invalidates all of them. The next segment still starts at sample.last.
+    std::uint32_t epoch = 1;
     int lastPrune = -1;
 
     Rig* Resolve(
@@ -329,14 +345,28 @@ namespace moho::groundmarks
       const auto resource = mesh.mesh->GetResource(0);
       if (!resource || !resource->mFile)
         return nullptr;
-      if (auto it = rigs.find(resource.get()); it != rigs.end())
-        return it->second.model.expired() ? nullptr : &it->second;
+      const auto& file = *resource->mFile;
+      // Upgrade meshes can contain several mutually exclusive chassis.
+      // The hardware palette hides these vertices. Ignore the same bones
+      // in the bounds, area and contact fit, including on a live upgrade.
+      std::bitset<256> hidden;
+      if (mesh.curPose) {
+        const auto& bones = mesh.curPose->mBones;
+        const auto count = std::min<std::size_t>(file.mSkinBoneCount, hidden.size());
+        for (std::size_t i = 0; i < count; ++i)
+          if (i >= bones.size() || !bones[i].mVisible)
+            hidden.set(i);
+      }
+      const auto [first, end] = rigs.equal_range(resource.get());
+      for (auto it = first; it != end; ++it)
+        if (it->second.hidden == hidden && !it->second.model.expired())
+          return &it->second;
       if (!models || rigs.size() >= kModels)
         return nullptr;
       --models;
-      auto& rig = rigs[resource.get()];
+      auto& rig = rigs.emplace(resource.get(), Rig{})->second;
       rig.model = resource;
-      const auto& file = *resource->mFile;
+      rig.hidden = hidden;
       const auto skeleton = resource->GetSkeleton();
       if (!skeleton || !file.mVertexCount || !file.mIndexCount || file.mVertexCount > 65536)
         return nullptr;
@@ -364,7 +394,7 @@ namespace moho::groundmarks
         Measure(vertices, {scm_file::GetIndices(file), file.mIndexCount}, [&](int i) -> std::string_view {
         const auto* b = skeleton->GetBone(i);
         return b && b->mBoneName ? b->mBoneName : "";
-      }, Locomotion(unit, *owner));
+      }, Locomotion(unit, *owner), hidden);
       rig.span = layout.span;
       for (const auto& contact : layout.contacts) {
         Point centre(contact.x, contact.y, contact.z), forward(0, 0, 1);
@@ -426,13 +456,13 @@ namespace moho::groundmarks
       CWldSplat& splat
     ) const
     {
-      if (splat.mContactCovered)
-        return true;
-      std::string_view path = splat.mNames[0].c_str();
-      if (!MovementTexture(path) && (authored.empty() || !authored.contains(TextureKey(path))))
-        return false;
-      splat.mContactCovered = true;
-      return true;
+      using Class = CWldSplat::Contact;
+      if (splat.mContact == Class::Unchecked) {
+        const std::string_view path = splat.mNames[0].c_str();
+        const bool movement = MovementTexture(path) || (!authored.empty() && authored.contains(TextureKey(path)));
+        splat.mContact = movement ? Class::Movement : Class::Ordinary;
+      }
+      return splat.mContact == Class::Movement;
     }
 
     // A conservative upper bound for the distance check in Append. Include
@@ -464,7 +494,9 @@ namespace moho::groundmarks
       float width,
       float length,
       Brush* brush,
-      int life
+      int life,
+      Sample* lane = nullptr,
+      float filled = 1.f
     )
     {
       if (remaining <= 0)
@@ -480,16 +512,56 @@ namespace moho::groundmarks
         brush,
         tick,
         life,
-        std::max(width, length)
+        std::max(width, length),
+        brush->kind == Kind::Foot ? std::min(width, length) : width,
+        filled
       };
       if (!Project(mark))
         return;
       --remaining;
       // Keep a contiguous newest-first traversal. Reclaim the oldest batch
       // together so that hitting the limit never shifts the array per stamp.
-      if (marks.size() == kHistory)
+      if (marks.size() == kHistory) {
         marks.erase(marks.begin(), marks.begin() + kHistory / 16);
+        ++epoch;
+      }
+      if (lane) {
+        static_assert(kHistory <= 65536);
+        lane->slot = static_cast<std::uint16_t>(marks.size());
+        lane->epoch = epoch;
+      }
       marks.push_back(mark);
+    }
+
+    bool Extend(
+      Sample& sample,
+      const Point& p,
+      float width,
+      float limit
+    )
+    {
+      if (sample.epoch != epoch || sample.slot >= marks.size())
+        return false;
+      auto& mark = marks[sample.slot];
+      if (mark.tick != tick - 1 || mark.life <= 0)
+        return false;
+      auto& c = mark.corners;
+      const float x = (c[0].x + c[1].x) * .5f, z = (c[0].z + c[1].z) * .5f;
+      if (!CanExtend(sample.last.x - x, sample.last.z - z, p.x - sample.last.x, p.z - sample.last.z, width, limit))
+        return false;
+      const float dx = p.x - x, dz = p.z - z;
+      const float run = std::sqrt(dx * dx + dz * dz);
+      const float s = width * .5f / run;
+      Point right(p.x + dz * s, 0, p.z - dx * s), left(p.x - dz * s, 0, p.z + dx * s);
+      if (!Dry(right, right.y) || !Dry(left, left.y))
+        return false;
+      c[2] = right;
+      c[3] = left;
+      mark.reach = std::max(width, run);
+      mark.filled = run / limit;
+      mark.tick = tick;
+      Include(mark);
+      return true;
     }
 
     void Follow(
@@ -569,14 +641,19 @@ namespace moho::groundmarks
           continue;
         }
         const float run = Distance(p, sample.last);
-        const float spacing = std::clamp(std::max(2.f * width, .45f * length), .16f, 2.5f);
-        if (run < spacing * .65f)
+        if (run < .002f)
           continue;
+        const float strip = LaneWidth(width, size);
+        const float spacing = StripLength(strip, length);
+        if (Extend(sample, p, strip, spacing)) {
+          sample.last = p;
+          continue;
+        }
+        sample.epoch = 0;
         const auto start = sample.last;
         sample.last = p;
         // Subdivide long steps at high speed so the path follows the ground.
-        const auto count = std::clamp(static_cast<int>(std::ceil(run / (1.6f * spacing))), 1, 6);
-        const float strip = LaneWidth(width, size);
+        const auto count = std::clamp(static_cast<int>(std::ceil(run / (1.5f * spacing))), 1, 6);
         const float dx = p.x - start.x, dz = p.z - start.z;
         for (int j = 0; j < count; ++j) {
           const float t = (j + .5f) / count;
@@ -585,9 +662,11 @@ namespace moho::groundmarks
             dx / run,
             dz / run,
             strip,
-            run / count * 1.025f,
+            run / count * 1.0125f,
             pad.brush,
-            life
+            life,
+            &sample,
+            std::min(1.f, run / count / spacing)
           );
         }
       }
@@ -607,12 +686,14 @@ namespace moho::groundmarks
         tick = owner->mGameTick;
         if (tick - lastPrune >= 10) {
           ceiling = std::numeric_limits<float>::lowest();
-          std::erase_if(marks, [&](const Stamp& mark) {
+          const auto removed = std::erase_if(marks, [&](const Stamp& mark) {
             if (tick - mark.tick >= mark.life)
               return true;
             Include(mark);
             return false;
           });
+          if (removed)
+            ++epoch;
           lastPrune = tick;
         }
       }
@@ -674,7 +755,7 @@ namespace moho::groundmarks
       state.reset();
       for (auto* splat : manager.mSplats)
         if (splat)
-          splat->mContactCovered = false;
+          splat->mContact = CWldSplat::Contact::Unchecked;
     }
     if (!map || !map->GetHeightField())
       return;
@@ -723,6 +804,8 @@ namespace moho::groundmarks
     if (camera.tranform.pos_.y > h.ceiling)
       return;
     ++h.view;
+    // GeomCamera3 already divides the view width by the viewport width.
+    const auto& row = camera.viewport.r[2];
     for (auto it = h.marks.rbegin(); it != h.marks.rend(); ++it) {
       const auto& mark = *it;
       const int age = h.tick - mark.tick;
@@ -736,7 +819,7 @@ namespace moho::groundmarks
         continue;
       moho::math::Sphere3f sphere{};
       sphere.Center = p;
-      sphere.Radius = mark.reach * 1.5f;
+      sphere.Radius = mark.reach * 2.5f;
       if (!camera.solid2.Intersects(sphere))
         continue;
       if (output.Size() / 4 >= budget.available && !TryGrowSplatOutput(output, budget))
@@ -750,11 +833,17 @@ namespace moho::groundmarks
         continue;
       const auto& r = *brush.rect;
       const float fade = std::min(1.f, 3.f * (1 - distance / (farDistance * farDistance)));
-      const float alpha = Opacity(age, mark.life) * fade * (brush.kind == Kind::Wheel ? .94f : .83f);
+      const float alpha = Opacity(age, mark.life) * fade * (brush.kind == Kind::Wheel ? .97f : .90f);
+      const float pixel = p.x * row.x + p.y * row.y + p.z * row.z + row.w;
+      const float extra = (DisplayScale(brush.kind, mark.width, pixel) - 1.f) * .5f;
+      const int opposite = brush.kind == Kind::Foot ? 2 : 1;
+      const float endV = r.z0 + (r.z1 - r.z0) * mark.filled;
       for (int j = 0; j < 4; ++j) {
         CWldSplat::SplatVertex v{};
         v.mPosition = mark.corners[j];
-        v.mTexCoord = {j == 1 || j == 2 ? r.x1 : r.x0, j < 2 ? r.z0 : r.z1};
+        if (extra > 0)
+          v.mPosition += (mark.corners[j] - mark.corners[j ^ opposite]) * extra;
+        v.mTexCoord = {j == 1 || j == 2 ? r.x1 : r.x0, j < 2 ? r.z0 : endV};
         v.mAlpha = alpha;
         output.PushBack(v);
       }

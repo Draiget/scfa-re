@@ -293,8 +293,115 @@ namespace moho::groundmarks
       ViewRangeMatchesTheFadeLimitAndCapsLongStrips
     )
     {
-      EXPECT_FLOAT_EQ(ViewRange(.5f), 82.f);
+      EXPECT_FLOAT_EQ(ViewRange(.5f), 115.f);
       EXPECT_FLOAT_EQ(ViewRange(3.f), 200.f);
+    }
+    TEST(
+      GroundMarks,
+      OnlyVisibleChassisContributeToTheFit
+    )
+    {
+      Model m;
+      for (float x : {-2.f, 1.f})
+        m.Pad(x, -3, 1, 6);
+      auto stock = m.Fit();
+      for (float x : {-5.f, 4.f})
+        for (float z : {-3.f, 1.f})
+          m.Pad(x, z, 1, .45f, 2, -.6f);
+      auto fit = [&](unsigned hidden) {
+        return Measure(m.points, m.indices, [](int i) {
+          return i == 2 ? "Upgrade" : "Body";
+        }, Motion::Roll, std::bitset<256>(hidden));
+      };
+      const auto base = fit(4);
+      ASSERT_EQ(base.contacts.size(), 2u);
+      EXPECT_EQ(base.contacts[0].kind, Kind::Track);
+      EXPECT_FLOAT_EQ(base.area, stock.area);
+      EXPECT_FLOAT_EQ(base.span, stock.span);
+      const auto changed = fit(1);
+      ASSERT_EQ(changed.contacts.size(), 2u);
+      EXPECT_EQ(changed.contacts[0].kind, Kind::Wheel);
+      EXPECT_GT(changed.span, base.span);
+      EXPECT_TRUE(fit(5).contacts.empty());
+    }
+
+    TEST(
+      GroundMarks,
+      OpenBottomRequiresAnEnclosedCrossSection
+    )
+    {
+      Model m;
+      const auto wall = [&](float x, float z, float u, float v) {
+        const auto start = m.points.size();
+        m.Pad(x, z, 0, 0);
+        for (int i = 0; i < 4; ++i) {
+          auto& p = m.points[start + i];
+          p.mLocalPositionY = (i / 2) * .5f;
+          if (i % 2) {
+            p.mLocalPositionX = u;
+            p.mLocalPositionZ = v;
+          }
+        }
+      };
+      for (float x : {-2.f, 1.f}) {
+        wall(x, -3, x, 3);
+        wall(x + 1, -3, x + 1, 3);
+      }
+      EXPECT_TRUE(m.Fit().contacts.empty());
+      for (float x : {-2.f, 1.f}) {
+        wall(x, -3, x + 1, -3);
+        wall(x, 3, x + 1, 3);
+      }
+      const auto layout = m.Fit();
+      ASSERT_EQ(layout.contacts.size(), 2u);
+      EXPECT_NEAR(layout.area, 12.f, .1f);
+      EXPECT_NEAR(layout.contacts.front().width, 1.f, .03f);
+      EXPECT_EQ(layout.contacts.front().kind, Kind::Track);
+    }
+
+    TEST(
+      GroundMarks,
+      ThreeSeparatedAxlesAreNotASplitPairOfBelts
+    )
+    {
+      Model m;
+      for (float x : {-2.f, 1.f})
+        for (float z : {-5.f, 4.f})
+          m.Pad(x, z, 1, 1.45f);
+      const auto pair = m.Fit();
+      ASSERT_EQ(pair.contacts.size(), 2u);
+      EXPECT_EQ(pair.contacts.front().kind, Kind::Track);
+      for (float x : {-2.f, 1.f})
+        m.Pad(x, -2, 1, 1.45f);
+      const auto triple = m.Fit();
+      ASSERT_EQ(triple.contacts.size(), 2u);
+      EXPECT_EQ(triple.contacts.front().kind, Kind::Wheel);
+      EXPECT_NEAR(triple.contacts.front().length, 1.45f, .08f);
+    }
+
+    TEST(
+      GroundMarks,
+      IncompleteStripsCanGrowWithoutBridgingTurnsOrReversals
+    )
+    {
+      const float length = StripLength(.59f, .86f);
+      EXPECT_TRUE(CanExtend(.32f, 0, .32f, 0, .59f, length));
+      EXPECT_FALSE(CanExtend(.32f, 0, -.32f, 0, .59f, length));
+      EXPECT_FALSE(CanExtend(.32f, 0, 0, .32f, .59f, length));
+      EXPECT_FALSE(CanExtend(length, 0, .1f, 0, .59f, length));
+      EXPECT_FALSE(CanExtend(.32f, 0, .32f, .05f, .08f, length));
+    }
+    TEST(
+      GroundMarks,
+      ScreenWidthIsBoundedAndOnlyRaisedAtDistance
+    )
+    {
+      EXPECT_FLOAT_EQ(DisplayScale(Kind::Wheel, .12f, .01f), 1.f);
+      EXPECT_NEAR(DisplayScale(Kind::Wheel, .12f, .0225f), 1.5f, .001f);
+      EXPECT_FLOAT_EQ(DisplayScale(Kind::Wheel, .12f, .06f), 2.f);
+      EXPECT_FLOAT_EQ(DisplayScale(Kind::Foot, .04f, .1f), 2.4f);
+      EXPECT_FLOAT_EQ(DisplayScale(Kind::Track, .1f, .2f), 1.75f);
+      EXPECT_FLOAT_EQ(DisplayScale(Kind::Track, .1f, -1.f), 1.f);
     }
     TEST(
       GroundMarks,

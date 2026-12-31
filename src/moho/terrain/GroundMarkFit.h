@@ -91,7 +91,52 @@ namespace moho::groundmarks
     float reach
   )
   {
-    return std::min(200.f, 52.f + 60.f * reach);
+    return std::min(200.f, 85.f + 60.f * reach);
+  }
+
+  /** Keep a few pixels of contrast at gameplay zoom without changing
+   * the measured footprint, spacing or the lifetime in the history. */
+  inline float DisplayScale(
+    Kind kind,
+    float width,
+    float pixel
+  )
+  {
+    if (!(width > 0 && pixel > 0 && pixel < 1.f))
+      return 1.f;
+    const bool foot = kind == Kind::Foot;
+    const float pixels = foot ? 10.f : 8.f;
+    const float limit = foot ? 2.4f : kind == Kind::Wheel ? 2.f : 1.75f;
+    return std::clamp(pixels * pixel / width, 1.f, limit);
+  }
+
+  // Grow a straight strip in place. Never defer the last, partly covered
+  // section until the unit has travelled an entire texture length.
+  inline float StripLength(
+    float width,
+    float length
+  )
+  {
+    return std::clamp(std::max(3.f * width, .6f * length), .55f, 2.5f);
+  }
+
+  inline bool CanExtend(
+    float ax,
+    float az,
+    float dx,
+    float dz,
+    float width,
+    float limit
+  )
+  {
+    const float dot = ax * dx + az * dz;
+    if (dot <= 0)
+      return false;
+    const float x = ax + dx, z = az + dz;
+    const float span2 = x * x + z * z;
+    const float cross = std::abs(ax * dz - az * dx);
+    // Keep the centre of the previous end within a tenth of the groove.
+    return span2 <= limit * limit && cross <= .18f * dot && cross * cross <= .01f * width * width * span2;
   }
 
   inline float StrikeTolerance(
@@ -255,6 +300,61 @@ namespace moho::groundmarks
       return grid;
     }
 
+    // Some meshes have an open bottom. Only their bevels project, making a
+    // long shoe look like two tiny axles. Intersect the walls just above the
+    // ground. Require a closed span in both directions so two parallel sides
+    // alone cannot fill the space between a pair of treads.
+    template <int N>
+    void FillSection(
+      std::array<std::bitset<N>, N>& grid,
+      const Bounds& box,
+      float top,
+      std::span<const Face> faces
+    )
+    {
+      using Rows = std::array<std::bitset<N>, N>;
+      Rows across{}, along{};
+      std::bitset<N> oddRows, oddCols;
+      const auto cross = [](Rows& out, std::bitset<N>& odd, float x, float y, float u, float v) {
+        if (y > v) {
+          std::swap(y, v);
+          std::swap(x, u);
+        }
+        const int first = static_cast<int>(std::clamp(std::ceil(y - .5f), 0.f, float(N)));
+        const int end = static_cast<int>(std::clamp(std::ceil(v - .5f), 0.f, float(N)));
+        for (int i = first; i < end; ++i) {
+          const float col = x + (i + .5f - y) / (v - y) * (u - x);
+          const int j = static_cast<int>(std::clamp(std::ceil(col - .5f), 0.f, float(N)));
+          odd.flip(i);
+          out[i] ^= std::bitset<N>().set() << j;
+        }
+      };
+      for (const auto& f : faces) {
+        Point pair[2];
+        int n = 0;
+        auto a = f.c;
+        for (const auto& b : {f.a, f.b, f.c}) {
+          if ((a.y < top) != (b.y < top)) {
+            const float t = (top - a.y) / (b.y - a.y);
+            pair[n++] = {
+              (a.x + t * (b.x - a.x) - box.left) * N / box.Width(),
+              0,
+              (a.z + t * (b.z - a.z) - box.back) * N / box.Length()
+            };
+          }
+          a = b;
+        }
+        if (n == 2) {
+          cross(across, oddRows, pair[0].x, pair[0].z, pair[1].x, pair[1].z);
+          cross(along, oddCols, pair[0].z, pair[0].x, pair[1].z, pair[1].x);
+        }
+      }
+      for (int z = 0; z < N; ++z)
+        for (int x = 0; x < N; ++x)
+          if (!oddRows[z] && !oddCols[x] && across[z][x] && along[x][z])
+            grid[z].set(x);
+    }
+
     inline void Rolling(
       Layout& out,
       std::span<const Face> faces,
@@ -264,10 +364,25 @@ namespace moho::groundmarks
     )
     {
       constexpr int n = 96;
-      const auto grid = Raster<n>(box, top, faces);
+      if (!(box.Width() > 0 && box.Length() > 0))
+        return;
+      auto grid = Raster<n>(box, top, faces);
+      unsigned covered = 0;
       std::bitset<n> used;
-      for (const auto& row : grid)
+      for (const auto& row : grid) {
+        covered += static_cast<unsigned>(row.count());
         used |= row;
+      }
+      // Sparse, unlabelled contacts can be just the end caps of a long
+      // belt. Dense contacts and explicit wheels need no extra section.
+      if (!wheels && covered < n * n * 3 / 10) {
+        FillSection<n>(grid, box, top, faces);
+        // Keep the existing separation between lanes unless there is
+        // practically no floor to begin with (only the rim projects).
+        if (covered < n * n / 16)
+          for (const auto& row : grid)
+            used |= row;
+      }
       const float dx = box.Width() / n, dz = box.Length() / n;
       for (int col = 0; col < n && out.contacts.size() < kContacts;) {
         if (!used[col]) {
@@ -300,7 +415,11 @@ namespace moho::groundmarks
         // individual patches, not the empty wheelbase between them.
         // Some tanks call their tread assemblies "Wheel". Their long flat
         // contact patches distinguish them from short, separated wheel hubs.
-        const bool tyre = (wheels || (runs >= 2 && rows < n * .55f)) && rows * dz / runs < width * 1.4f;
+        const bool spaced = runs >= 2 && rows < (last - first + 1) * .55f;
+        // A row of three or more separate axles is stronger evidence
+        // than a split pair of belts, even if the sidewalls flare out.
+        const float aspect = spaced && runs >= 3 ? 1.55f : 1.4f;
+        const bool tyre = (wheels || spaced) && rows * dz / runs < width * aspect;
         const float length = rows * dz / (tyre ? runs : 1);
         out.contacts.push_back(
           {tyre ? Kind::Wheel : Kind::Track,
@@ -340,7 +459,8 @@ namespace moho::groundmarks
     std::span<const SScmVertex> vertices,
     std::span<const std::uint16_t> indices,
     Name name,
-    Motion motion = Motion::Unknown
+    Motion motion = Motion::Unknown,
+    const std::bitset<256>& hidden = {}
   )
   {
     using namespace detail;
@@ -353,6 +473,8 @@ namespace moho::groundmarks
     Bounds body;
     std::array<Bounds, 256> bones{};
     for (const auto& v : vertices) {
+      if (hidden[v.mBoneIndex])
+        continue;
       const auto x = v.mLocalPositionX, y = v.mLocalPositionY, z = v.mLocalPositionZ;
       if (!(std::abs(x) < 1e6f && std::abs(y) < 1e6f && std::abs(z) < 1e6f))
         return {};
@@ -404,7 +526,7 @@ namespace moho::groundmarks
       const auto& b = vertices[indices[i + 1]];
       const auto& c = vertices[indices[i + 2]];
       const int bone = a.mBoneIndex;
-      if (weapon[bone])
+      if (weapon[bone] || hidden[bone] || hidden[b.mBoneIndex] || hidden[c.mBoneIndex])
         continue;
       if (walking && (kinds[bone] != Kind::Foot || bone != b.mBoneIndex || bone != c.mBoneIndex))
         continue;
