@@ -912,6 +912,26 @@ namespace moho
     return context != nullptr && scfa::gal::UsesD3D10EffectDialect(context->mDeviceType);
   }
 
+  bool ren_ParticleRampOnce = SCFA_PLATFORM_ANDROID == 0; // not timed on a phone's card
+
+  TConVar<bool> gTConVar_ren_ParticleRampOnce(
+    "ren_ParticleRampOnce",
+    "Read the colour a particle has at its age (its ramp texture) once for each of its corners instead of for every "
+    "pixel, and leave out the particles that have faded away before their end. The picture stays the same. Direct3D "
+    "11, 12 and Vulkan; off by default on Android. Changing it in a game builds the particle effect anew.",
+    &ren_ParticleRampOnce
+  );
+
+  bool ParticleRampWanted()
+  {
+    if (!ren_ParticleRampOnce || ParticleAdditionsDisabled()) {
+      return false;
+    }
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    const scfa::gal::DeviceContext* const context = device != nullptr ? device->GetDeviceContext() : nullptr;
+    return context != nullptr && scfa::gal::UsesD3D10EffectDialect(context->mDeviceType);
+  }
+
   void BindParticleTrimView()
   {
     if (ParticleTrimWanted() && particletrim::TechniquesBuilt()) {

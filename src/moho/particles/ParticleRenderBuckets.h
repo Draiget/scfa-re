@@ -217,6 +217,10 @@ namespace moho
    */
   [[nodiscard]] bool ParticleTrimWanted();
 
+  /** Added in our engine implementation: whether particle.fx should read the ramps in its vertex shaders
+   * (`ren_ParticleRampOnce`, ParticleRamp.h). */
+  [[nodiscard]] bool ParticleRampWanted();
+
   /** Before the buckets of one pass are drawn: the size of what it draws into, for the above. */
   void BindParticleTrimView();
 

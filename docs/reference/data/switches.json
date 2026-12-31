@@ -8066,6 +8066,19 @@
   },
   {
    "names": [
+    "ren_ParticleRampOnce"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1 (0 on Android)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: a particle's colour is its picture times its ramp, a second texture with the colour over its life. All pixels of a particle read the ramp at the same place, so the vertex shader reads it, once for each corner, and hands the colour on. Particles whose ramp has come to alpha 0 are left out, in the blends where nothing of them shows then (ALPHABLEND, ADD and the lights): many effects fade out long before their particles end. The picture stays the same. A particle.fx written in another way keeps its own shaders. Measured on a GTX 1060 (1080p, a paused fight with much smoke and fire), the card's time a frame: the close view goes from 17.1 to 15.8 ms with Direct3D 12 and from 12.2 to 10.9 ms with Direct3D 11, the usual height from 13.1 to 12.7 ms and from 8.2 to 7.7 ms; with Vulkan, and far out with all three, there is no difference. Not timed on a phone's card, so off on Android. Changing it in a game builds the effect anew",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
     "ren_ParticleLowRes"
    ],
    "kind": "console variable",

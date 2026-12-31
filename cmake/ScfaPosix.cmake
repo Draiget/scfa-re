@@ -1179,6 +1179,7 @@ _scfa_linux_portable_test(scfa_particle_tests particle_effect_patch tests/partic
   tests/particles/MovementDustTests.cpp
   src/moho/particles/ParticleEffectPatch.cpp)
 _scfa_linux_portable_test(scfa_particle_merge_tests particle_merge tests/particles/ParticleMergeTests.cpp
+  tests/particles/ParticleRampTests.cpp src/moho/particles/ParticleRampPatch.cpp
   src/moho/particles/ParticleMerge.cpp src/moho/particles/ParticleMergePatch.cpp
   src/moho/particles/ParticleEffectPatch.cpp src/moho/render/EffectCoverPatch.cpp src/scfa/gal/effects/EffectText.cpp)
 target_include_directories(scfa_particle_merge_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")

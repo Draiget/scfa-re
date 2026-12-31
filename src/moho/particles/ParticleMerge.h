@@ -31,7 +31,8 @@ namespace moho::particlemerge
   constexpr std::uint32_t kAnimated = 2U; // the vertex shader's first argument
   constexpr std::uint32_t kSecond = 4U;   // its second one: flat on the ground, or no movement for WorldVSAlign
   constexpr std::uint32_t kAlign = 8U;    // WorldVSAlign, not WorldVS
-  constexpr std::uint32_t kPixelShaderShift = 4U;
+  constexpr std::uint32_t kFades = 16U;   // its third one, where ParticleRamp.h has given it one
+  constexpr std::uint32_t kPixelShaderShift = 5U;
 
   /** One technique of the effect that has a merged one. */
   struct Variant

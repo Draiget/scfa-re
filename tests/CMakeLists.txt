@@ -1816,10 +1816,12 @@ set_tests_properties(particle_effect_patch PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: particle buckets that share a draw (ren_ParticleMerge,
 # src/moho/particles/ParticleMerge.h): which ones join and in what order, the shaders made for them, and one picture
-# drawn bucket by bucket and merged on a software Direct3D 11 device (WARP). SCFA_STOCK_FX_DIR (a folder with FAF's
+# drawn bucket by bucket and merged on a software Direct3D 11 device (WARP). The same for the particles whose ramp is read
+# in the vertex shader (ren_ParticleRampOnce, src/moho/particles/ParticleRamp.h). SCFA_STOCK_FX_DIR (a folder with FAF's
 # particle.fx) runs them on the real file too.
 add_executable(scfa_particle_merge_tests EXCLUDE_FROM_ALL particles/ParticleMergeTests.cpp
-               particles/ParticleMergeShaderTests.cpp)
+               particles/ParticleMergeShaderTests.cpp particles/ParticleRampTests.cpp
+               particles/ParticleRampShaderTests.cpp)
 target_link_libraries(scfa_particle_merge_tests PRIVATE scfa_engine gtest_main) # Direct3D 11 comes with the engine
 set_target_properties(scfa_particle_merge_tests PROPERTIES FOLDER "Tests/Render")
 add_custom_command(TARGET scfa_particle_merge_tests POST_BUILD

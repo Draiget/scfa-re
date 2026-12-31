@@ -32,6 +32,7 @@ namespace moho::particlemerge
 texture ScfaTextureList[48];
 float4 ScfaMergeRuns[32];
 
+static uint scfaMergeRamp = 0;                          // the run's ramp in the list
 static int scfaMergeDrag = 0;                           // DragEnabled, of the run
 static float4 scfaMergeColor0 = float4(0, 0, 0, 0);     // what the run's two textures give at the pixel
 static float4 scfaMergeColor1 = float4(0, 0, 0, 0);
@@ -51,6 +52,11 @@ float4 ScfaMergeTexel0(uint index, float2 uv)
 float4 ScfaMergeTexel1(uint index, float2 uv)
 {
 	return ScfaTextureList[NonUniformResourceIndex(index)].Sample(scfa_smp_ParticleSampler1, uv);
+}
+
+float4 ScfaMergeRampAt(float2 uv)
+{
+	return ScfaTextureList[NonUniformResourceIndex(scfaMergeRamp)].SampleLevel(scfa_smp_ParticleSampler1, uv, 0);
 }
 )HLSL";
 
@@ -77,16 +83,18 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
 	float packed = ScfaMergeRun(run).y;
 	uint flags = (uint)packed >> 12;
 	scfaMergeDrag = (int)(flags & 1);
+	scfaMergeRamp = ((uint)packed >> 6) & 63;
 @TRIM@	bool animated = (flags & 2) != 0;
 	bool second = (flags & 4) != 0;
+	bool fades = (flags & 16) != 0;
 
 	WORLD_OUTPUT particle;
 	if ((flags & 8) != 0)
 		particle = ScfaMerge_WorldVSAlign(inCorner, inPos, inSize, inVelocity, inAcceleration,
-			inTime, inTexOffset, inDrag, animated, second);
+			inTime, inTexOffset, inDrag, animated, second@FADES@);
 	else
 		particle = ScfaMerge_WorldVS(inCorner, inPos, inSize, inVelocity, inAcceleration,
-			inTime, inTexOffset, inDrag, animated, second);
+			inTime, inTexOffset, inDrag, animated, second@FADES@);
 
 	SCFA_MERGED_OUTPUT Out;
 @TO_MERGED@	Out.mScfaMerge = packed;
@@ -205,6 +213,11 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
     private:
       void ReadItems();
       [[nodiscard]] const Function* Find(std::string_view name) const;
+      /** Whether the vertex shaders read the ramps and take a third argument for it (ParticleRamp.h). */
+      [[nodiscard]] bool Fades() const
+      {
+        return text::ContainsIdentifier(mPlain, "ScfaRampAt");
+      }
       [[nodiscard]] bool VertexShadersKnown() const;
       [[nodiscard]] bool ReadsOnlyByLevel(const Function& function, int depth) const;
       bool CopyPixelShader(const std::string& name);
@@ -284,6 +297,7 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
         "float3 TEXCOORD5",
         "uniform bool ",
         "uniform bool ",
+        "uniform bool ", // only with ParticleRamp.h
       };
       for (const Function& function : mFunctions) {
         const bool vertexShader =
@@ -295,11 +309,12 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       return std::all_of(std::begin(kVertexShaders), std::end(kVertexShaders), [&](const std::string_view name) {
         const Function* const function = Find(name);
         if (
-          function == nullptr || function->returns != "WORLD_OUTPUT" || function->parameters.size() != std::size(kKinds)
+          function == nullptr || function->returns != "WORLD_OUTPUT" ||
+          function->parameters.size() != std::size(kKinds) - (Fades() ? 0U : 1U)
         ) {
           return false;
         }
-        for (std::size_t index = 0U; index < std::size(kKinds); ++index) {
+        for (std::size_t index = 0U; index < function->parameters.size(); ++index) {
           const std::string& parameter = function->parameters[index];
           const std::size_t colon = std::min(parameter.find(':'), parameter.size());
           const std::string_view word = WordBefore(parameter, colon);
@@ -408,18 +423,19 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       const ShaderCall pixel = FindShaderCall(pass, "PixelShader");
       const bool align = vertex.name == kVertexShaders[1];
       if (
-        (!align && vertex.name != kVertexShaders[0]) || vertex.arguments.size() != 2U || !pixel.arguments.empty() ||
-        pixel.begin < vertex.end || !CopyPixelShader(pixel.name)
+        (!align && vertex.name != kVertexShaders[0]) || vertex.arguments.size() != (Fades() ? 3U : 2U) ||
+        !pixel.arguments.empty() || pixel.begin < vertex.end || !CopyPixelShader(pixel.name)
       ) {
         return;
       }
       Variant variant{name, -1, align ? kAlign : 0U};
-      for (std::size_t index = 0U; index < 2U; ++index) {
+      constexpr std::uint32_t kArguments[] = {kAnimated, kSecond, kFades};
+      for (std::size_t index = 0U; index < vertex.arguments.size(); ++index) {
         const std::string& argument = vertex.arguments[index];
         if (argument != "true" && argument != "false") {
           return;
         }
-        variant.flags |= argument == "true" ? (index == 0U ? kAnimated : kSecond) : 0U;
+        variant.flags |= argument == "true" ? kArguments[index] : 0U;
       }
       constexpr std::string_view kVertexCall = "ScfaMergedVS()";
       pass.erase(pixel.begin, pixel.end - pixel.begin);
@@ -457,7 +473,12 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
           const std::string plain = parameter.substr(0U, parameter.find(':'));
           code += (index != 0U ? ", " : "") + text::Trim(text::ReplaceIdentifier(plain, "uniform", ""));
         }
-        code += ")\n{" + text::ReplaceIdentifier(function.body, kDragVariable, "scfaMergeDrag") + "}\n";
+        code +=
+          ")\n{" +
+          text::ReplaceIdentifier(
+            text::ReplaceIdentifier(function.body, kDragVariable, "scfaMergeDrag"), "ScfaRampAt", "ScfaMergeRampAt"
+          ) +
+          "}\n";
       }
       std::string shader(kVertexShader);
       std::string members;
@@ -469,6 +490,10 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       constexpr std::string_view kTrim = "@TRIM@"; // ParticleTrim.h: the shapes lie in the order of the runs
       const bool trims = text::ContainsIdentifier(mPlain, "scfaTrimRun");
       shader.replace(shader.find(kTrim), kTrim.size(), trims ? "\tscfaTrimRun = run;\n" : "");
+      constexpr std::string_view kThird = "@FADES@";
+      for (std::size_t at = 0U; (at = shader.find(kThird, at)) != std::string::npos;) {
+        shader.replace(at, kThird.size(), Fades() ? ", fades" : "");
+      }
       return code + shader;
     }
 
@@ -486,7 +511,7 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
               "\tscfaMergeColor1 = ScfaMergeTexel1((packed >> 6) & 63, inData.mTex1);\n";
       const std::vector<std::string>& shaders = mFamilies[family].pixelShaders;
       if (shaders.size() > 1U) {
-        code += "\tuint chosen = (packed >> 16) & 7;\n";
+        code += "\tuint chosen = (packed >> " + std::to_string(12U + kPixelShaderShift) + ") & 7;\n";
       }
       for (std::size_t shader = 1U; shader < shaders.size(); ++shader) {
         code += "\tif (chosen == " + std::to_string(shader) + ")\n\t\treturn " + std::string(kCopy) + shaders[shader] +

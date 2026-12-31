@@ -85,6 +85,9 @@ namespace moho
     /** The same for the vertex shaders that draw particles as polygons (ParticleTrimWanted). */
     [[nodiscard]] bool TrimWanted();
 
+    /** The same for the ramp colours read in the vertex shaders (ParticleRampWanted). */
+    [[nodiscard]] bool RampWanted();
+
     /** Each frame. */
     bool ApplyLive();
 

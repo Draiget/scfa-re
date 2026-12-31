@@ -20,6 +20,7 @@
 #include "ParticleTestGpu.h"
 #include "moho/particles/ParticleEffectPatch.h"
 #include "moho/particles/ParticleMerge.h"
+#include "moho/particles/ParticleRamp.h"
 #include "moho/render/EffectCoverPatch.h"
 #include "scfa/gal/backends/d3d11/EffectSourceD3D11.h"
 #include "scfa/gal/effects/EffectRuntime.h"
@@ -39,10 +40,11 @@ namespace
     std::vector<float> particles;
   };
 
-  /** The effect with everything the engine adds to it, as `soft` says, and the merged techniques. */
+  /** The effect with everything the engine adds to it, as `soft` and `ramp` say, and the merged techniques. */
   [[nodiscard]] std::string MergedSource(
     const std::string& original,
     const bool soft,
+    const bool ramp,
     Techniques& techniques
   )
   {
@@ -51,21 +53,30 @@ namespace
       EXPECT_TRUE(moho::PatchParticleEffect(source).patched);
       EXPECT_TRUE(moho::effectcover::PatchParticleCover(source).patched);
     }
+    if (ramp) {
+      EXPECT_TRUE(moho::particleramp::AddParticleRamp(source));
+    }
     EXPECT_TRUE(AddMergedParticleTechniques(source, techniques));
     return source;
   }
 
-  /** Draws the buckets one by one and merged, and compares; `draws` is how many merged draws there were. */
+  /**
+   * Draws the buckets one by one and merged, and compares; `draws` is how many merged draws there were. With `ramp` the
+   * merged ones have their ramps from the vertex shader (ParticleRamp.h), and the others don't.
+   */
   void ComparePictures(
     Gpu& gpu,
     const std::string& original,
     const std::vector<TestBucket>& buckets,
     const bool soft,
+    const bool ramp,
     std::size_t& draws
   )
   {
     Techniques techniques;
-    const std::string source = MergedSource(original, soft, techniques);
+    const std::string plainSource = MergedSource(original, soft, false, techniques);
+    const std::string plainFunctions = Functions(plainSource);
+    const std::string source = ramp ? MergedSource(original, soft, true, techniques) : plainSource;
     const std::string functions = Functions(source);
 
     gpu.Clear();
@@ -74,7 +85,9 @@ namespace
       const std::int32_t drag = bucket.drag ? 1 : 0;
       gpu.constants["DragEnabled"].resize(1U);
       std::memcpy(gpu.constants["DragEnabled"].data(), &drag, sizeof(drag));
-      gpu.Draw(functions, PassOf(source, bucket.technique), bucket.particles, {bucket.texture0, bucket.texture1});
+      gpu.Draw(
+        plainFunctions, PassOf(plainSource, bucket.technique), bucket.particles, {bucket.texture0, bucket.texture1}
+      );
     }
     const std::vector<Colour> single = gpu.Picture();
 
@@ -218,41 +231,46 @@ namespace
       "_ADD",
       "_PREMODALPHA",
     };
-    {
-      SCOPED_TRACE("the file's own shaders");
-      ComparePictures(gpu, original, Scene(Names(tags, plain), 6), false, draws);
-      EXPECT_LT(draws, 2U * tags.size() * plain.size() / 2U);
-    }
-    {
-      SCOPED_TRACE("soft particles");
-      ComparePictures(gpu, original, Scene(Names(tags, plain), 6), true, draws);
-    }
-    {
-      SCOPED_TRACE("over a bright frame");
-      ComparePictures(
-        gpu,
-        original,
-        Scene(Names(tags, {"_ALPHABLEND", "_MODULATE2XINVERSE_HDR", "_ADD_HDR", "_PREMODALPHA"}), 6),
-        true,
-        draws
-      );
-    }
-    for (const std::string& name : Names(tags, plain)) {
-      SCOPED_TRACE(name + " alone");
-      ComparePictures(gpu, original, Scene({name, name, name}, 24), true, draws);
+    for (const bool ramp : {false, true}) {
+      SCOPED_TRACE(ramp ? "ramps from the vertex shader" : "ramps from the pixel shader");
+      {
+        SCOPED_TRACE("the file's own shaders");
+        ComparePictures(gpu, original, Scene(Names(tags, plain), 6), false, ramp, draws);
+        EXPECT_LT(draws, 2U * tags.size() * plain.size() / 2U);
+      }
+      {
+        SCOPED_TRACE("soft particles");
+        ComparePictures(gpu, original, Scene(Names(tags, plain), 6), true, ramp, draws);
+      }
+      {
+        SCOPED_TRACE("over a bright frame");
+        ComparePictures(
+          gpu,
+          original,
+          Scene(Names(tags, {"_ALPHABLEND", "_MODULATE2XINVERSE_HDR", "_ADD_HDR", "_PREMODALPHA"}), 6),
+          true,
+          ramp,
+          draws
+        );
+      }
+      for (const std::string& name : Names(tags, plain)) {
+        SCOPED_TRACE(name + " alone");
+        ComparePictures(gpu, original, Scene({name, name, name}, 24), true, ramp, draws);
+      }
     }
   }
 
   /** The merged techniques of `original` on their way to Direct3D 12, up to compiled shaders. */
   void CompileMerged(
     const std::string& original,
-    const bool soft
+    const bool soft,
+    const bool ramp
   )
   {
     Techniques techniques;
     // Every state is its own on Direct3D 12 as well; here they only have to parse.
     const std::string source = "#define AlphaState(name)\n#define DepthState(name)\n#define RasterizerState(name)\n" +
-      MergedSource(original, soft, techniques);
+      MergedSource(original, soft, ramp, techniques);
     ComPtr<ID3DBlob> preprocessed;
     ComPtr<ID3DBlob> errors;
     ASSERT_TRUE(
@@ -315,8 +333,10 @@ TEST(
   CompileForDirect3D12
 )
 {
-  CompileMerged(particle_merge::Source(), false);
-  CompileMerged(particle_merge::Source(), true);
+  for (const bool ramp : {false, true}) {
+    CompileMerged(particle_merge::Source(), false, ramp);
+    CompileMerged(particle_merge::Source(), true, ramp);
+  }
 }
 
 TEST(
@@ -328,6 +348,8 @@ TEST(
   if (original.empty()) {
     GTEST_SKIP() << stock_effects::kNoFolder;
   }
-  CompileMerged(original, false);
-  CompileMerged(original, true);
+  for (const bool ramp : {false, true}) {
+    CompileMerged(original, false, ramp);
+    CompileMerged(original, true, ramp);
+  }
 }
