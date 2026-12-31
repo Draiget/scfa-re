@@ -104,11 +104,15 @@ namespace moho
 
   namespace
   {
-    // Pose jobs held at once; at this many the stream is finished and started again. A heavy
-    // 12-player beat queues ~1,800 between closes; small enough that the jobs and the ticket table
-    // (128 KB) stay in cache, since every queued update looks its actor up.
+    /**
+     * Pose jobs held at once; at this many the stream is finished and started again. A heavy
+     * 12-player beat queues ~1,800 between closes; small enough that the jobs and the ticket table
+     * (128 KB) stay in cache, since every queued update looks its actor up.
+     */
     constexpr std::size_t kJobCapacity = 1u << 12;
-    // Actor -> ticket table, open addressing; twice the job capacity keeps probes short.
+    /**
+     * Actor -> ticket table, open addressing; twice the job capacity keeps probes short.
+     */
     constexpr std::size_t kTableSize = kJobCapacity * 2u;
 
     struct SPoseJob
@@ -136,14 +140,18 @@ namespace moho
       std::uint64_t mInline = 0;
       std::uint64_t mStages = 0;
 
-      // Jobs the sim thread ran or waited for, by who asked: a pose reader, an engine call from Lua
-      // (the gate), or a close (end of stage A, a Lua collection, the stream full).
+      /**
+       * Jobs the sim thread ran or waited for, by who asked: a pose reader, an engine call from Lua
+       * (the gate), or a close (end of stage A, a Lua collection, the stream full).
+       */
       std::uint64_t mReaderTaken = 0;
       std::uint64_t mGateTaken = 0;
       std::uint64_t mCloseTaken = 0;
     } sPoseJobs;
 
-    /// Jobs the sim thread has stolen or waited for so far.
+    /**
+     * Jobs the sim thread has stolen or waited for so far.
+     */
     [[nodiscard]] std::uint64_t TakenBySimThread() noexcept
     {
       const CSimJobStream::SStats& stats = CSimJobStream::Get().Stats();
@@ -205,7 +213,9 @@ namespace moho
       tJobInputs = nullptr;
     }
 
-    /// Finishes every queued job, releases the workers, forgets the tickets.
+    /**
+     * Finishes every queued job, releases the workers, forgets the tickets.
+     */
     void CloseStream()
     {
       const std::uint64_t taken = TakenBySimThread();
@@ -222,8 +232,10 @@ namespace moho
       }
     }
 
-    /// Lua reaches engine state only through C functions and finalizers: queued pose updates finish first. A collection
-    /// (null) also releases the workers, so its parallel mark and sweep can use them.
+    /**
+     * Lua reaches engine state only through C functions and finalizers: queued pose updates finish first. A collection
+     * (null) also releases the workers, so its parallel mark and sweep can use them.
+     */
     void PoseJobsGate(
       const LuaCFunctionPtr function
     )
@@ -239,7 +251,9 @@ namespace moho
       }
     }
 
-    /// Engine calls from Lua finish the queued updates first from now on.
+    /**
+     * Engine calls from Lua finish the queued updates first from now on.
+     */
     void SetGate()
     {
       if (!sPoseJobs.mGateSet) {
@@ -248,8 +262,10 @@ namespace moho
       }
     }
 
-    /// Rotate, Slide, Slave, Animation and Storage read their own pose plus the inputs SPoseJobInputs copies; Aim and
-    /// BuilderArm do on the ticks `IsPoseJobQuiet` accepts; any other manipulator reads other units or calls Lua.
+    /**
+     * Rotate, Slide, Slave, Animation and Storage read their own pose plus the inputs SPoseJobInputs copies; Aim and
+     * BuilderArm do on the ticks `IsPoseJobQuiet` accepts; any other manipulator reads other units or calls Lua.
+     */
     [[nodiscard]] bool IsOwnPoseManipulator(
       const IAniManipulator& manipulator
     ) noexcept
@@ -263,8 +279,10 @@ namespace moho
         type == &typeid(CStorageManipulator);
     }
 
-    // Set by this thread's last CanQueue walk: the unit walked; whether the actor has a
-    // storage manipulator, the one reader of the army economy inputs; its aim manipulators; its builder's aim target.
+    /**
+     * Set by this thread's last CanQueue walk: the unit walked; whether the actor has a
+     * storage manipulator, the one reader of the army economy inputs; its aim manipulators; its builder's aim target.
+     */
     thread_local const Unit* sQueueUnit = nullptr;
     thread_local bool sSawStorage = false;
     thread_local std::uint32_t sAimCount = 0;
@@ -273,8 +291,10 @@ namespace moho
     thread_local std::uint8_t sKept = 0u;  // sim_PoseQueueKept: what the walk found so far; 0: nothing to keep
     thread_local bool sAimsAtRest = false; // answered from what was kept, so sAims is empty
 
-    /// sim_PoseQueueKept: one more manipulator of the walk, with its bit; once one's answer may change, nothing is
-    /// kept.
+    /**
+     * sim_PoseQueueKept: one more manipulator of the walk, with its bit; once one's answer may change, nothing is
+     * kept.
+     */
     void KeepAnswer(
       const std::uint8_t bit,
       const bool staysSo
@@ -285,7 +305,9 @@ namespace moho
       }
     }
 
-    /** A manipulator no thread waits on, of an own-pose type or quiet this tick. */
+    /**
+     * A manipulator no thread waits on, of an own-pose type or quiet this tick.
+     */
     [[nodiscard]] bool IsQueueable(
       const IAniManipulator& manipulator
     )
@@ -333,7 +355,9 @@ namespace moho
     }
 
 #if SCFA_ARCH_64BIT
-    /// sim_PoseQueueKeptCheck: the walk again, which must say yes, with no aim target and no storage missed.
+    /**
+     * sim_PoseQueueKeptCheck: the walk again, which must say yes, with no aim target and no storage missed.
+     */
     void CheckKept(
       const CAniActor& actor,
       const std::uint8_t kept
@@ -367,8 +391,10 @@ namespace moho
     }
 #endif
 
-    /// Whether every enabled manipulator can run in a pose job. A worker that plans ahead asks too, so this only reads
-    /// the actor; the unit's turn keeps the answer that is left in sKept (KeepPoseAnswer).
+    /**
+     * Whether every enabled manipulator can run in a pose job. A worker that plans ahead asks too, so this only reads
+     * the actor; the unit's turn keeps the answer that is left in sKept (KeepPoseAnswer).
+     */
     [[nodiscard]] bool CanQueue(
       const Unit& unit
     )
@@ -419,8 +445,10 @@ namespace moho
     }
 
 #if SCFA_ARCH_64BIT
-    /// sim_PoseQueueKept, in the unit's turn: `answer` (sKept of a CanQueue walk) is kept until something wakes the
-    /// actor. One that came from what was kept already stays, and is only checked.
+    /**
+     * sim_PoseQueueKept, in the unit's turn: `answer` (sKept of a CanQueue walk) is kept until something wakes the
+     * actor. One that came from what was kept already stays, and is only checked.
+     */
     void KeepPoseAnswer(
       const Unit& unit,
       const std::uint8_t answer,
@@ -437,8 +465,10 @@ namespace moho
       }
     }
 
-    /// sim_PoseSleep: what `unit`'s actor's steady tests read of it (SPoseSleepInputs); zeros for a missing motion or
-    /// builder, whose readers then change nothing.
+    /**
+     * sim_PoseSleep: what `unit`'s actor's steady tests read of it (SPoseSleepInputs); zeros for a missing motion or
+     * builder, whose readers then change nothing.
+     */
     void CaptureSleepInputs(
       const Unit& unit,
       SPoseSleepInputs& inputs
@@ -458,7 +488,9 @@ namespace moho
       inputs.mUnitBits = POSE_SleepUnitBits(unit.IsDead(), unit.mUnitVarDat.mStunTicks != 0, unit.IsBeingBuilt());
     }
 
-    /// Bit for bit, as the steady tests compare: a sign of zero or a NaN payload that changed counts.
+    /**
+     * Bit for bit, as the steady tests compare: a sign of zero or a NaN payload that changed counts.
+     */
     [[nodiscard]] bool SameSleepInputs(
       const SPoseSleepInputs& a,
       const SPoseSleepInputs& b
@@ -645,7 +677,9 @@ namespace moho
 #if SCFA_ARCH_64BIT // sim_UnitTicksAhead
   namespace
   {
-    /// An update planned ahead: the job, and what the actor remembers of it for its sleep test.
+    /**
+     * An update planned ahead: the job, and what the actor remembers of it for its sleep test.
+     */
     struct SPosePlan
     {
       SPoseJob mJob;
@@ -665,7 +699,9 @@ namespace moho
       RunPoseJob(&plan.mJob);
     }
 
-    /// No aim manipulator of the job has a target, as all of them say when what was kept answers for them.
+    /**
+     * No aim manipulator of the job has a target, as all of them say when what was kept answers for them.
+     */
     [[nodiscard]] bool AimsWithoutTarget(
       const SPoseJobInputs& inputs
     ) noexcept
@@ -678,7 +714,9 @@ namespace moho
       return true;
     }
 
-    /// The unit's sleep inputs as they are once its tick is written back.
+    /**
+     * The unit's sleep inputs as they are once its tick is written back.
+     */
     void CapturePlannedSleepInputs(
       const Unit& unit,
       const SPosePlanMotion& after,
@@ -812,7 +850,9 @@ namespace moho
   namespace
   {
 #if SCFA_ARCH_64BIT // sim_PoseSteadySkip
-    /// A type whose `EvaluatePoseStep` reports both: steady, and the same writes as the last full update.
+    /**
+     * A type whose `EvaluatePoseStep` reports both: steady, and the same writes as the last full update.
+     */
     template <class TManipulator>
     [[nodiscard]] bool EvaluatesSteady(
       const IAniManipulator& manipulator

@@ -24,12 +24,16 @@
  */
 namespace moho::air_motion
 {
-  /// One ulp above the float nearest 0.005, as `surface_motion::kNearStopSpeedScale` is for 0.08.
+  /**
+   * One ulp above the float nearest 0.005, as `surface_motion::kNearStopSpeedScale` is for 0.08.
+   */
   inline constexpr float kStoppingSpeedScale = 0x1.47ae16p-8f;
   inline constexpr float kFuelDrainTicksPerSecond = 10.0f;
   inline constexpr float kStepSeconds = 0.1f;
 
-  /// The direction an aircraft's nose points in, seen from above.
+  /**
+   * The direction an aircraft's nose points in, seen from above.
+   */
   [[nodiscard]] inline moho::math::Vector3f HeadingOf(
     const moho::math::Quaternionf& orientation
   )
@@ -40,7 +44,9 @@ namespace moho::air_motion
     return heading;
   }
 
-  /// How strongly the speed an aircraft has is worked against.
+  /**
+   * How strongly the speed an aircraft has is worked against.
+   */
   [[nodiscard]] inline float MovementDamping(
     const RUnitBlueprintAir& air,
     const float topSpeed,
@@ -65,7 +71,9 @@ namespace moho::air_motion
     return damping > air.KMoveDamping ? air.KMoveDamping : damping;
   }
 
-  /// The lift wings give at `wingFactor`, the share of them that points up. `ownElevation`: the height it is to keep.
+  /**
+   * The lift wings give at `wingFactor`, the share of them that points up. `ownElevation`: the height it is to keep.
+   */
   [[nodiscard]] inline float WingedLift(
     const RUnitBlueprintAir& air,
     const float ownElevation,
@@ -86,7 +94,9 @@ namespace moho::air_motion
     return lift;
   }
 
-  /// The vectors a step steers by.
+  /**
+   * The vectors a step steers by.
+   */
   struct SSteering
   {
     moho::math::Vector3f mHeading;     // where the nose points
@@ -95,7 +105,9 @@ namespace moho::air_motion
     moho::math::Vector3f mWhenTooSlow; // where to turn when it is too slow or too close to steer
   };
 
-  /// What the turn of a winged aircraft depends on besides its blueprint.
+  /**
+   * What the turn of a winged aircraft depends on besides its blueprint.
+   */
   struct SWingedFacts
   {
     float mTopSpeed;
@@ -106,7 +118,9 @@ namespace moho::air_motion
     bool mMovingDown;
   };
 
-  /// The axes a winged aircraft turns to, the force it wants, and what its turn adds to `turnGain`.
+  /**
+   * The axes a winged aircraft turns to, the force it wants, and what its turn adds to `turnGain`.
+   */
   inline void WingedAxes(
     const RUnitBlueprint& blueprint,
     const moho::math::Quaternionf& orientation,
@@ -280,7 +294,9 @@ namespace moho::air_motion
     }
   }
 
-  /// The axes an aircraft that hovers turns to: it leans into its change of speed and faces `facing`.
+  /**
+   * The axes an aircraft that hovers turns to: it leans into its change of speed and faces `facing`.
+   */
   inline void HoverAxes(
     const RUnitBlueprint& blueprint,
     const SPhysBody& body,
@@ -330,7 +346,9 @@ namespace moho::air_motion
     axes.vZ = facing;
   }
 
-  /// How an aircraft circles, drawn anew at random when its time for it is over.
+  /**
+   * How an aircraft circles, drawn anew at random when its time for it is over.
+   */
   struct SCircling
   {
     float mElevationOffset;
@@ -338,8 +356,10 @@ namespace moho::air_motion
     bool mFlipped;
   };
 
-  /// The axes and the velocity of an aircraft at `position` that circles `centerX`, `centerZ` at `radius`.
-  /// `elevationAt(x, z)`: the surface at a corner of the map's cells.
+  /**
+   * The axes and the velocity of an aircraft at `position` that circles `centerX`, `centerZ` at `radius`.
+   * `elevationAt(x, z)`: the surface at a corner of the map's cells.
+   */
   template <class ElevationAt>
   void CirclingAxes(
     const RUnitBlueprint& blueprint,
@@ -392,7 +412,9 @@ namespace moho::air_motion
     HoverAxes(blueprint, body, previousVelocity, gravity, curElevation, toTarget, axes);
   }
 
-  /// What moves an aircraft's body for one step.
+  /**
+   * What moves an aircraft's body for one step.
+   */
   struct SControl
   {
     moho::math::Vector3f mForce;
@@ -400,7 +422,9 @@ namespace moho::air_motion
     moho::math::Vector3f mBodyTorque; // in the body's own axes, not scaled
   };
 
-  /// The force and torque that turn `body` to `axes` and give it `steeringForce`. `docking`: close above a carrier.
+  /**
+   * The force and torque that turn `body` to `axes` and give it `steeringForce`. `docking`: close above a carrier.
+   */
   [[nodiscard]] inline SControl ControlFor(
     const RUnitBlueprintAir& air,
     const SPhysBody& body,
@@ -493,8 +517,10 @@ namespace moho::air_motion
     return control;
   }
 
-  /// Slows an aircraft in front of higher ground, and moves `targetElevation`, the ground it keeps its height above,
-  /// toward the highest ahead. `highestAhead(distance)` gives that.
+  /**
+   * Slows an aircraft in front of higher ground, and moves `targetElevation`, the ground it keeps its height above,
+   * toward the highest ahead. `highestAhead(distance)` gives that.
+   */
   template <class HighestAhead>
   void FollowGround(
     const RUnitBlueprintAir& air,
@@ -527,7 +553,9 @@ namespace moho::air_motion
     targetElevation = std::max(lowerBound, upperBound);
   }
 
-  /// Slows a climbing aircraft that is still low, so that it gains height first.
+  /**
+   * Slows a climbing aircraft that is still low, so that it gains height first.
+   */
   inline void SlowWhileLow(
     const float newElevation,
     const float curElevation,
@@ -546,7 +574,9 @@ namespace moho::air_motion
     }
   }
 
-  /// The motion event of an aircraft that flies on at `groundSpeed`; `isFar`: it is not close to its goal.
+  /**
+   * The motion event of an aircraft that flies on at `groundSpeed`; `isFar`: it is not close to its goal.
+   */
   [[nodiscard]] inline EUnitMotionHorzEvent HorzEventInFlight(
     const bool isFar,
     const bool alwaysTopSpeed,
@@ -568,7 +598,9 @@ namespace moho::air_motion
     return topSpeed * kStoppingSpeedScale > groundSpeed ? kStopped : kStopping;
   }
 
-  /// The fuel left after one more tick in the air.
+  /**
+   * The fuel left after one more tick in the air.
+   */
   [[nodiscard]] inline float DrainedFuel(
     const float fuelRatio,
     const float fuelUseTime

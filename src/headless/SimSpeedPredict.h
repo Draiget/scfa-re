@@ -22,7 +22,9 @@
 
 namespace scfa::headless
 {
-  /** One reference replay. */
+  /**
+   * One reference replay.
+   */
   struct SSimSpeedReference
   {
     std::string id;
@@ -37,7 +39,9 @@ namespace scfa::headless
     std::vector<float> heapKb;           // per load sample: the Lua heap, in KB
   };
 
-  /** Reads the reference file's text; false when it isn't one. */
+  /**
+   * Reads the reference file's text; false when it isn't one.
+   */
   [[nodiscard]] bool SIMSPEED_ParseReferences(const std::string& text, std::vector<SSimSpeedReference>& out);
 
   /**
@@ -50,9 +54,13 @@ namespace scfa::headless
     explicit SimSpeedCurve(const SProbeCurve& curve);
 
     [[nodiscard]] double operator()(double units) const;
-    /** G_m(H): a collection's time at a Lua heap of `heapBytes`. */
+    /**
+     * G_m(H): a collection's time at a Lua heap of `heapBytes`.
+     */
     [[nodiscard]] double Collection(double heapBytes) const;
-    /** G_m's fixed part, and its part per byte. */
+    /**
+     * G_m's fixed part, and its part per byte.
+     */
     [[nodiscard]] std::pair<double, double> CollectionLine() const
     {
       return {mGcBase, mGcPerByte};
@@ -61,12 +69,16 @@ namespace scfa::headless
     {
       return mXs.empty() ? 0.0 : mXs.back();
     }
-    /** The units where one straight piece of the curve ends and the next begins, ascending. */
+    /**
+     * The units where one straight piece of the curve ends and the next begins, ascending.
+     */
     [[nodiscard]] const std::vector<double>& Knots() const
     {
       return mXs;
     }
-    /** Whether the regular part is the same numbers, so that it gives the same time at any units, to the last bit. */
+    /**
+     * Whether the regular part is the same numbers, so that it gives the same time at any units, to the last bit.
+     */
     [[nodiscard]] bool SamePieces(
       const SimSpeedCurve& other
     ) const
@@ -85,13 +97,19 @@ namespace scfa::headless
   inline constexpr int kSimSpeedMinSpeed = -10;
   inline constexpr int kSimSpeedMaxSpeed = 50;
 
-  /** The speed a client whose median dispatch time is `dispatchMs` advertises. */
+  /**
+   * The speed a client whose median dispatch time is `dispatchMs` advertises.
+   */
   [[nodiscard]] int SIMSPEED_SpeedOf(double dispatchMs);
 
-  /** The speed the game runs at when it asks for `requested` and its slowest client advertises `client`. */
+  /**
+   * The speed the game runs at when it asks for `requested` and its slowest client advertises `client`.
+   */
   [[nodiscard]] int SIMSPEED_GameSpeed(int requested, int client);
 
-  /** The speed a client advertises after each beat: floor(10 log10(100 / median of the last 24)). simspeed.py. */
+  /**
+   * The speed a client advertises after each beat: floor(10 log10(100 / median of the last 24)). simspeed.py.
+   */
   [[nodiscard]] std::vector<int> SIMSPEED_AdvertisedSpeeds(const std::vector<double>& dispatchMs);
 
   /**
@@ -113,7 +131,9 @@ namespace scfa::headless
    */
   [[nodiscard]] int SIMSPEED_LowestHeld(const std::vector<int>& speeds, int window, int empty);
 
-  /** The q-quantile with linear interpolation between order statistics. */
+  /**
+   * The q-quantile with linear interpolation between order statistics.
+   */
   [[nodiscard]] double SIMSPEED_Quantile(std::vector<double> values, double q);
 
   struct SSimSpeedWeighted
@@ -122,14 +142,20 @@ namespace scfa::headless
     double weight = 1.0;
   };
 
-  /** SIMSPEED_Quantile for values that count `weight` times; the same as it when all weights are equal. */
+  /**
+   * SIMSPEED_Quantile for values that count `weight` times; the same as it when all weights are equal.
+   */
   [[nodiscard]] double SIMSPEED_WeightedQuantile(std::vector<SSimSpeedWeighted> values, double q);
 
-  /** A PC's (or the whole game's) predicted dispatch time on each beat of a reference replay (issue #779, 7.2). */
+  /**
+   * A PC's (or the whole game's) predicted dispatch time on each beat of a reference replay (issue #779, 7.2).
+   */
   [[nodiscard]] std::vector<double>
   SIMSPEED_PredictBeats(const SSimSpeedReference& reference, const SimSpeedCurve& curve);
 
-  /** The game in the lobby. */
+  /**
+   * The game in the lobby.
+   */
   struct SSimSpeedGame
   {
     int players = 0; // armies, AI included
@@ -153,7 +179,9 @@ namespace scfa::headless
   [[nodiscard]] std::vector<SSimSpeedPick>
   SIMSPEED_Pick(const std::vector<SSimSpeedReference>& references, const SSimSpeedGame& game, std::size_t count);
 
-  /** What the lobby shows for one player, or for the game as a whole. */
+  /**
+   * What the lobby shows for one player, or for the game as a whole.
+   */
   struct SSimSpeedPrediction
   {
     int speed = 0;            // each game's middle speed (half its beats are at it or below), the middle one of those
@@ -168,7 +196,9 @@ namespace scfa::headless
     bool beyond = false;      // some reference needs more units than the probe measured
   };
 
-  /** One reference's outcome for one PC or lobby. */
+  /**
+   * One reference's outcome for one PC or lobby.
+   */
   struct SSimSpeedGameOutcome
   {
     int speed = 0;
@@ -181,7 +211,9 @@ namespace scfa::headless
     double weight = 1.0;      // the reference's weight in the pick
   };
 
-  /** What the lobby shows for the outcomes of the picked references. */
+  /**
+   * What the lobby shows for the outcomes of the picked references.
+   */
   [[nodiscard]] SSimSpeedPrediction SIMSPEED_Aggregate(const std::vector<SSimSpeedGameOutcome>& outcomes, bool beyond);
 
   struct SSimSpeedGamePrediction
@@ -193,7 +225,9 @@ namespace scfa::headless
     bool estimates = false;                   // every `throughput` and `p99Ms` is an estimate (SimSpeedCompact.h)
   };
 
-  /** The lobby's prediction: `curves` holds one curve per player, null where a player has none. */
+  /**
+   * The lobby's prediction: `curves` holds one curve per player, null where a player has none.
+   */
   [[nodiscard]] SSimSpeedGamePrediction SIMSPEED_Predict(
     const std::vector<SSimSpeedReference>& references,
     const std::vector<const SProbeCurve*>& curves,
@@ -201,7 +235,9 @@ namespace scfa::headless
     std::size_t referenceCount = 10
   );
 
-  /** The picked reference games, wherever they are kept. */
+  /**
+   * The picked reference games, wherever they are kept.
+   */
   struct SSimSpeedPicked
   {
     std::vector<SSimSpeedPick> games;
@@ -209,8 +245,10 @@ namespace scfa::headless
     std::function<const SSimSpeedReference&(std::size_t index)> game; // by SSimSpeedPick::index
   };
 
-  /** SIMSPEED_Predict for games picked already. `stop` is asked for each game and player: true ends it without an
-   * answer. */
+  /**
+   * SIMSPEED_Predict for games picked already. `stop` is asked for each game and player: true ends it without an
+   * answer.
+   */
   [[nodiscard]] std::optional<SSimSpeedGamePrediction> SIMSPEED_PredictPicked(
     const SSimSpeedPicked& picked,
     const std::vector<const SProbeCurve*>& curves,
@@ -218,10 +256,14 @@ namespace scfa::headless
     const std::function<bool()>& stop
   );
 
-  /** Beats the speed has to stay below +0 for a reference to count as one that slows down: 10 game seconds. */
+  /**
+   * Beats the speed has to stay below +0 for a reference to count as one that slows down: 10 game seconds.
+   */
   inline constexpr int kSimSpeedSlowBeats = 100;
 
-  /** How one game ran on one PC, in the prediction's terms. */
+  /**
+   * How one game ran on one PC, in the prediction's terms.
+   */
   struct SSimSpeedOutcome
   {
     int speed = 0;            // the middle speed: half the beats are at it or below
@@ -231,10 +273,14 @@ namespace scfa::headless
     double belowShare = 0.0;  // the share of beats below +0
   };
 
-  /** The outcome of a game whose beats took `dispatchMs` on this PC, as SIMSPEED_Predict judges a reference game. */
+  /**
+   * The outcome of a game whose beats took `dispatchMs` on this PC, as SIMSPEED_Predict judges a reference game.
+   */
   [[nodiscard]] SSimSpeedOutcome SIMSPEED_Outcome(const std::vector<double>& dispatchMs, const SSimSpeedGame& game);
 
-  /** One dispatched beat of a played game: its time, its units (the last load sample's) and whether it collected. */
+  /**
+   * One dispatched beat of a played game: its time, its units (the last load sample's) and whether it collected.
+   */
   struct SSimSpeedPlayedBeat
   {
     double dispatchMs = 0.0;
@@ -242,9 +288,13 @@ namespace scfa::headless
     bool collected = false;
   };
 
-  /** Regular beats with fewer units than this say little about a PC: the game's own overhead fills them. */
+  /**
+   * Regular beats with fewer units than this say little about a PC: the game's own overhead fills them.
+   */
   inline constexpr double kSimSpeedPlayedMinUnits = 100.0;
-  /** A played game needs this many such beats (about 8 game minutes) to refine the curve. */
+  /**
+   * A played game needs this many such beats (about 8 game minutes) to refine the curve.
+   */
   inline constexpr std::size_t kSimSpeedPlayedMinBeats = 5000;
 
   /**
@@ -253,7 +303,9 @@ namespace scfa::headless
    */
   [[nodiscard]] double SIMSPEED_PlayedRatio(const std::vector<SSimSpeedPlayedBeat>& beats, const SimSpeedCurve& curve);
 
-  /** The same for a reference game, on its stored ratios: what a game like it gives on the probe's terms. */
+  /**
+   * The same for a reference game, on its stored ratios: what a game like it gives on the probe's terms.
+   */
   [[nodiscard]] double SIMSPEED_ReferenceRatio(const SSimSpeedReference& reference);
 
   /**
@@ -281,6 +333,8 @@ namespace scfa::headless
    */
   [[nodiscard]] std::uint32_t SIMSPEED_PermilleAtHeaviestStep(const SProbeCurve& curve);
 
-  /** The curve as the lobby uses it: its regular beats times the correction's factor. */
+  /**
+   * The curve as the lobby uses it: its regular beats times the correction's factor.
+   */
   [[nodiscard]] SProbeCurve SIMSPEED_Corrected(SProbeCurve curve, const SSimSpeedCorrection& correction);
 } // namespace scfa::headless

@@ -41,7 +41,9 @@ namespace moho
 } // namespace moho
 
 #if SCFA_ARCH_64BIT // sim_TypePools
-/// Gives `Type` its own CTypePool (see above). Put it in the class's public section.
+/**
+ * Gives `Type` its own CTypePool (see above). Put it in the class's public section.
+ */
 #define SCFA_TYPE_POOLED(Type)                                                                                         \
   static ::moho::CTypePool& TypePool() noexcept                                                                        \
   {                                                                                                                    \

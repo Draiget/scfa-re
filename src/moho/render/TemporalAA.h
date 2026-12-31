@@ -38,7 +38,9 @@ namespace moho
   public:
     [[nodiscard]] static TemporalAA& Get();
 
-    /** `ren_Taa` is on, the renderer is Direct3D 12 or Vulkan with compute, and the programs built. */
+    /**
+     * `ren_Taa` is on, the renderer is Direct3D 12 or Vulkan with compute, and the programs built.
+     */
     [[nodiscard]] bool IsActive();
 
     /**
@@ -50,22 +52,30 @@ namespace moho
     [[nodiscard]] GeomCamera3*
     Jitter(const GeomCamera3& camera, bool allowScale, bool larger, int windowWidth, int windowHeight);
 
-    /** The view's full rectangle this frame (origin x, y, width, height), what the post passes and overlays use. */
+    /**
+     * The view's full rectangle this frame (origin x, y, width, height), what the post passes and overlays use.
+     */
     [[nodiscard]] const int* FullRect() const noexcept
     {
       return mFullRect;
     }
 
-    /** A frame was jittered and waits for its resolve. */
+    /**
+     * A frame was jittered and waits for its resolve.
+     */
     [[nodiscard]] bool Pending() const noexcept
     {
       return mPending;
     }
 
-    /** The units of the view that moved since the last frame (ren_TaaMotion), once `meshes` holds its batch. */
+    /**
+     * The units of the view that moved since the last frame (ren_TaaMotion), once `meshes` holds its batch.
+     */
     void NoteUnits(const MeshRenderer& meshes);
 
-    /** The end of a world view: a frame the resolve didn't take is dropped (its history isn't trusted). */
+    /**
+     * The end of a world view: a frame the resolve didn't take is dropped (its history isn't trusted).
+     */
     void EndView() noexcept
     {
       if (mPending) {
@@ -75,7 +85,9 @@ namespace moho
       EndWorldTextures();
     }
 
-    /** A preview picture is being drawn (WRenViewport::RenderPreviewImage): no offset, no history. */
+    /**
+     * A preview picture is being drawn (WRenViewport::RenderPreviewImage): no offset, no history.
+     */
     void SetPreviewRender(
       bool preview
     ) noexcept
@@ -103,19 +115,28 @@ namespace moho
       bool composite = true
     );
 
-    /** Draws what the last `Resolve` made for this view into the bound target: colour and glow. */
+    /**
+     * Draws what the last `Resolve` made for this view into the bound target: colour and glow.
+     */
     void DrawResult(int x, int y, int width, int height);
 
   private:
-    /** Textures are read as their effects ask again: the interface and other views aren't rebuilt from several frames.
+    /**
+     * Textures are read as their effects ask again: the interface and other views aren't rebuilt from several frames.
      */
     static void EndWorldTextures() noexcept;
-    /** Both history buffers hold `width` x `height`; false when they can't. */
+    /**
+     * Both history buffers hold `width` x `height`; false when they can't.
+     */
     [[nodiscard]] bool EnsureHistory(int width, int height);
-    /** This frame's tiles for ren_ShadingRate, from the distances the last frame showed. */
+    /**
+     * This frame's tiles for ren_ShadingRate, from the distances the last frame showed.
+     */
     void UpdateShadingRate();
 
-    /** The program for a depth of another size than the frame, made when first asked for; false when it can't be. */
+    /**
+     * The program for a depth of another size than the frame, made when first asked for; false when it can't be.
+     */
     [[nodiscard]] bool MakeApartCompute();
 
     scfa::gal::Device* mDevice = nullptr;
@@ -125,7 +146,9 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mApartCompute; // for a depth of another size, made when first needed
     bool mApartTried = false;
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
-    // The history holds 16 bits a channel (ren_TaaPack).
+    /**
+     * The history holds 16 bits a channel (ren_TaaPack).
+     */
     bool mPacked = false;
     bool mSharp = false; // ren_TaaSharp
     std::shared_ptr<scfa::gal::GpuBuffer> mHistory[2];
@@ -138,7 +161,9 @@ namespace moho
     bool mHistoryValid = false;
     bool mPending = false;
     bool mPreview = false;
-    // What the history belongs to: a different camera, map or an earlier game tick starts it over.
+    /**
+     * What the history belongs to: a different camera, map or an earlier game tick starts it over.
+     */
     const GeomCamera3* mHistoryCamera = nullptr;
     const void* mHistoryMap = nullptr;
     int mHistoryTick = 0;

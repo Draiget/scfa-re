@@ -33,7 +33,9 @@ namespace scfa::remote
 {
   namespace
   {
-    // `LuaObject::ToByteStream`'s tags.
+    /**
+     * `LuaObject::ToByteStream`'s tags.
+     */
     constexpr std::uint8_t kTagNumber = 0;
     constexpr std::uint8_t kTagString = 1;
     constexpr std::uint8_t kTagTableBegin = 4;
@@ -155,7 +157,9 @@ namespace scfa::remote
       {"UserUnitEnhancements", "", ESyncIdAudience::Allies},    // `lua/SimSync.lua:109`
     };
 
-    /** A stream that appends to a vector, for `LuaObject::ToByteStream`. */
+    /**
+     * A stream that appends to a vector, for `LuaObject::ToByteStream`.
+     */
     class CByteVectorStream final : public scfa::Stream
     {
     public:
@@ -210,7 +214,9 @@ namespace scfa::remote
       out.insert(out.end(), bytes, bytes + sizeof(onPc));
     }
 
-    /** An id key of a table written by sim Lua: a string of digits or a number. */
+    /**
+     * An id key of a table written by sim Lua: a string of digits or a number.
+     */
     [[nodiscard]] bool ParseId(
       const LuaPlus::LuaObject& key,
       std::uint32_t& id
@@ -230,7 +236,9 @@ namespace scfa::remote
 
     CSyncRouter* sActiveRouter = nullptr;
 
-    /** Enters a view for one call, on every way out of it. */
+    /**
+     * Enters a view for one call, on every way out of it.
+     */
     struct SViewScope
     {
       CSyncRouter& router;
@@ -338,7 +346,9 @@ namespace scfa::remote
       }
     }
 
-    /** The call hook above, for the runs of one function under each player's focus. */
+    /**
+     * The call hook above, for the runs of one function under each player's focus.
+     */
     struct SFanOutGuard
     {
       lua_State* state;
@@ -491,7 +501,9 @@ namespace scfa::remote
     };
     constexpr const char* kOwnedThreadFields[] = {"EnergyExcessThread"};
 
-    /** The army (1-based) of a unit's `Army` or a brain's `GetArmyIndex()`; 0 if neither. */
+    /**
+     * The army (1-based) of a unit's `Army` or a brain's `GetArmyIndex()`; 0 if neither.
+     */
     [[nodiscard]] int ArmyOfSelf(
       lua_State* const state,
       const int index
@@ -691,7 +703,9 @@ namespace scfa::remote
       return 0;
     }
 
-    /** `ResyncRecallVoting()` writes for the view whose focus is set: its status too, and no other's. */
+    /**
+     * `ResyncRecallVoting()` writes for the view whose focus is set: its status too, and no other's.
+     */
     int RecallResyncThunk(
       lua_State* const state
     )
@@ -780,7 +794,9 @@ namespace scfa::remote
 
   namespace
   {
-    // `--sync-policy`'s table, and views of its keys for `SyncKeyRoutes`. Set once before any routing.
+    /**
+     * `--sync-policy`'s table, and views of its keys for `SyncKeyRoutes`. Set once before any routing.
+     */
     std::optional<SSyncPolicy> sLoadedPolicy;
     std::vector<SSyncKeyRoute> sLoadedRoutes;
 
@@ -1385,8 +1401,10 @@ namespace scfa::remote
 
   namespace
   {
-    /// Issue #577: a save writes each wrapper as the function it wraps (its upvalue); a restored game wraps it again
-    /// when its first beat's `Sync` comes here.
+    /**
+     * Issue #577: a save writes each wrapper as the function it wraps (its upvalue); a restored game wraps it again
+     * when its first beat's `Sync` comes here.
+     */
     bool SaveWrapperAsOriginal(
       const CClosure* const closure,
       LuaPlus::TObject& out

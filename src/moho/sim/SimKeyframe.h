@@ -24,7 +24,9 @@ namespace moho
 {
   class Sim;
 
-  /** One `Sim::FlattenMapRect` stamp: the clamped rect and the height written into it. */
+  /**
+   * One `Sim::FlattenMapRect` stamp: the clamped rect and the height written into it.
+   */
   struct SSimFlatten
   {
     std::int32_t x0;
@@ -59,12 +61,18 @@ namespace moho
     // a hole takes its next entry elsewhere, so the restored sim has to collect when the game did.
     std::uint64_t luaBlocks = 0;
     std::uint64_t luaThreshold = 0;
-    // The list of SimBlockLane in its order: the next formation, projectile or 11-bone pose takes its last number.
-    // Empty on x86, which has no such list.
+    /**
+     * The list of SimBlockLane in its order: the next formation, projectile or 11-bone pose takes its last number.
+     * Empty on x86, which has no such list.
+     */
     std::vector<std::uint64_t> laneNumbers;
-    // The archive itself has more for that list (`gSimArchiveHasLaneState`): false for a save of version 8 or 9.
+    /**
+     * The archive itself has more for that list (`gSimArchiveHasLaneState`): false for a save of version 8 or 9.
+     */
     bool hasLaneState = true;
-    // Only in those: the numbers live storage holds there, and the storage's size.
+    /**
+     * Only in those: the numbers live storage holds there, and the storage's size.
+     */
     std::vector<std::uint64_t> heldNumbers;
     std::vector<std::uint64_t> heldSizes;
   };
@@ -86,21 +94,31 @@ namespace moho
     return size + (size >> 9) + 64u;
   }
 
-  /** Forgets the stamps of the previous game. */
+  /**
+   * Forgets the stamps of the previous game.
+   */
   void SIM_ResetFlattenLog();
 
-  /** Remembers one stamp for the next keyframe's header. Sim thread. */
+  /**
+   * Remembers one stamp for the next keyframe's header. Sim thread.
+   */
   void SIM_NoteFlatten(const SSimFlatten& flatten);
 
-  /** Fills `header` from the sim, between beats, on the sim's thread. */
+  /**
+   * Fills `header` from the sim, between beats, on the sim's thread.
+   */
   void SIM_CaptureKeyframeHeader(const Sim& sim, SSimKeyframeHeader& header);
 
   [[nodiscard]] bool SIM_WriteKeyframeHeader(std::FILE* file, const SSimKeyframeHeader& header);
-  /** The same bytes, for a file that is packed while it is saved. */
+  /**
+   * The same bytes, for a file that is packed while it is saved.
+   */
   [[nodiscard]] bool SIM_WriteKeyframeHeader(scfa::WriteArchiveSink& out, const SSimKeyframeHeader& header);
   [[nodiscard]] bool SIM_ReadKeyframeHeader(std::FILE* file, SSimKeyframeHeader& header);
 
-  /** The compression of the keyframes the replay viewer keeps. */
+  /**
+   * The compression of the keyframes the replay viewer keeps.
+   */
   constexpr int kSimKeyframeZstdLevel = 3;
 
   /**
@@ -115,7 +133,9 @@ namespace moho
    */
   void SIM_NoteKeyframeBlock(std::uint64_t saved, void* block);
 
-  /** While restoring: `*slot` is a cached formation pointer that held `saved` in the saved game. */
+  /**
+   * While restoring: `*slot` is a cached formation pointer that held `saved` in the saved game.
+   */
   void SIM_NoteKeyframeFormationPointer(void** slot, std::uint64_t saved);
 
   /**
@@ -124,7 +144,9 @@ namespace moho
    */
   void SIM_ResolveKeyframeFormationPointers();
 
-  /** The header of the restore in progress, or null. */
+  /**
+   * The header of the restore in progress, or null.
+   */
   [[nodiscard]] const SSimKeyframeHeader* SIM_KeyframeRestore() noexcept;
 
   /**

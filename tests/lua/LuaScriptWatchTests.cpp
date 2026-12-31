@@ -24,12 +24,16 @@ namespace
 {
   using scfa_lua_tests::Contains;
 
-  // The first minute after `Watch` allows six times this, and an end halves the next one's down to a second at least,
-  // or to the limit itself when that is shorter.
+  /**
+   * The first minute after `Watch` allows six times this, and an end halves the next one's down to a second at least,
+   * or to the limit itself when that is shorter.
+   */
   constexpr float kLimit = 0.05f;
   constexpr double kLongerThanAnyLimit = 0.05 * 6 + 0.4;
 
-  /** Keeps the thread busy for `arg 1` seconds inside one engine function. */
+  /**
+   * Keeps the thread busy for `arg 1` seconds inside one engine function.
+   */
   int Work(
     lua_State* const state
   )
@@ -68,7 +72,9 @@ namespace
       moho::lua_TailDispatch = mTailDispatch;
     }
 
-    /** `source` ends, with the error, at line `line` of it, in each form of the interpreter. */
+    /**
+     * `source` ends, with the error, at line `line` of it, in each form of the interpreter.
+     */
     void ExpectStopped(
       const std::string& source,
       const int line

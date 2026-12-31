@@ -19,7 +19,9 @@ namespace
 {
   namespace net = scfa::online::link;
 
-  /** What the server does on each connection. */
+  /**
+   * What the server does on each connection.
+   */
   struct Habit
   {
     int answers = 1000;     ///< closes the connection after this many, without a word before
@@ -28,7 +30,9 @@ namespace
     bool deaf = false;      ///< closes the connection only when the request after the last answer is there
   };
 
-  /** Answers each request with its own path, over as many requests a connection as the client sends. */
+  /**
+   * Answers each request with its own path, over as many requests a connection as the client sends.
+   */
   class KeepingServer
   {
   public:
@@ -100,7 +104,9 @@ namespace
     std::atomic<int> connections{0};
 
   private:
-    /** The next request up to its empty line; empty when the client closed. */
+    /**
+     * The next request up to its empty line; empty when the client closed.
+     */
     [[nodiscard]] static std::string Request(
       const net::SocketHandle client
     )
@@ -116,7 +122,9 @@ namespace
       return head;
     }
 
-    /** Whether the connection stays for another request. */
+    /**
+     * Whether the connection stays for another request.
+     */
     [[nodiscard]] bool Answer(
       const net::SocketHandle client,
       const bool cut
@@ -149,7 +157,9 @@ namespace
     std::thread mThread;
   };
 
-  /** The whole answer of `url`. */
+  /**
+   * The whole answer of `url`.
+   */
   std::expected<std::string, std::string> Get(
     platform::http::Stream& stream,
     const std::string& url,
@@ -208,7 +218,9 @@ TEST(
 #endif
 }
 
-// A server may close a connection nobody uses at any time: the next request finds out, and goes over a new one.
+/**
+ * A server may close a connection nobody uses at any time: the next request finds out, and goes over a new one.
+ */
 TEST(
   HttpKeep,
   AClosedConnectionIsReplaced
@@ -224,7 +236,9 @@ TEST(
   EXPECT_EQ(server.connections.load(), 3);
 }
 
-// The server's goodbye and the next request cross on the way: the request got no answer, and goes out again.
+/**
+ * The server's goodbye and the next request cross on the way: the request got no answer, and goes out again.
+ */
 TEST(
   HttpKeep,
   ARequestThatMetAClosingConnectionGoesOutAgain
@@ -240,7 +254,9 @@ TEST(
   EXPECT_EQ(server.connections.load(), 3);
 }
 
-// Once: a server that never answers is an error, not a loop.
+/**
+ * Once: a server that never answers is an error, not a loop.
+ */
 TEST(
   HttpKeep,
   AServerThatNeverAnswersIsAnError
@@ -252,7 +268,9 @@ TEST(
   EXPECT_LE(server.connections.load(), 4); // Windows itself tries a request again too
 }
 
-// The rest of an answer that broke off, or was left unread, never ends up in the next one.
+/**
+ * The rest of an answer that broke off, or was left unread, never ends up in the next one.
+ */
 TEST(
   HttpKeep,
   NothingOfTheLastAnswerIsLeft

@@ -814,7 +814,9 @@ float4 AtmosphereCompositePackedPS(float4 position : SV_Position) : SV_Target
 }
 )hlsl";
 
-  // ren_AtmosphereQuads: goes after QuadShare.h's helpers and the source above.
+  /**
+   * ren_AtmosphereQuads: goes after QuadShare.h's helpers and the source above.
+   */
   inline constexpr char kAtmosphereQuadsShaderSource[] = R"hlsl(
 // AtmosphereCompositePS for a view at even pixels: the sixteen samples are the same for a block of 2x2 pixels, so each
 // pixel reads four of them, weighs them for the whole block, and the block adds up.

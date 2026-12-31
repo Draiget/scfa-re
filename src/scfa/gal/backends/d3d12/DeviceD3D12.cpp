@@ -76,8 +76,10 @@ namespace scfa::gal
       const char* value;
     };
 
-    // The Direct3D 10 effect dialect: DeviceD3D10::CreateEffect's twenty
-    // macros, plus one naming this backend.
+    /**
+     * The Direct3D 10 effect dialect: DeviceD3D10::CreateEffect's twenty
+     * macros, plus one naming this backend.
+     */
     constexpr MacroPair kInjectedMacros[] = {
       {"technique", "technique10"},
       {"VERSION", "DIRECT3D10"},
@@ -102,7 +104,9 @@ namespace scfa::gal
       {"DIRECT3D12", "1"},
     };
 
-    // D3D10's primitive topology per gal token.
+    /**
+     * D3D10's primitive topology per gal token.
+     */
     constexpr D3D_PRIMITIVE_TOPOLOGY kTopologyByToken[15] = {
       D3D_PRIMITIVE_TOPOLOGY_UNDEFINED,
       D3D_PRIMITIVE_TOPOLOGY_POINTLIST,
@@ -161,8 +165,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       return commandLine.contains(needle);
     }
 
-    /// Added in our engine implementation (ren_PrepareDeviceEarly): the device
-    /// D3D12_PrepareDeviceEarly is creating.
+    /**
+     * Added in our engine implementation (ren_PrepareDeviceEarly): the device
+     * D3D12_PrepareDeviceEarly is creating.
+     */
     struct SEarlyDevice
     {
       std::mutex lock;
@@ -171,14 +177,18 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       LUID adapter{};
     };
 
-    // Never destroyed: a builder still joinable at exit would terminate the process.
+    /**
+     * Never destroyed: a builder still joinable at exit would terminate the process.
+     */
     SEarlyDevice& EarlyDevice()
     {
       static auto* const early = new SEarlyDevice();
       return *early;
     }
 
-    /// The device made early for `adapter`, once its builder is done, or null; one for another adapter is released.
+    /**
+     * The device made early for `adapter`, once its builder is done, or null; one for another adapter is released.
+     */
     [[nodiscard]] Microsoft::WRL::ComPtr<ID3D12Device> TakeEarlyDevice(
       const LUID& adapter
     )
@@ -198,7 +208,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       return device;
     }
 
-    /** The command a DRED breadcrumb records, for the device-removed report. */
+    /**
+     * The command a DRED breadcrumb records, for the device-removed report.
+     */
     [[nodiscard]] const char* BreadcrumbOpName(
       const D3D12_AUTO_BREADCRUMB_OP op
     ) noexcept
@@ -277,7 +289,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       }
     }
 
-    /** Appends the bytes of plain values to a cache key. */
+    /**
+     * Appends the bytes of plain values to a cache key.
+     */
     class KeyWriter
     {
     public:
@@ -399,7 +413,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       visit(rasterizer.antialiasedLineEnable);
     }
 
-    /** The stages of a listed pipeline's entry points. */
+    /**
+     * The stages of a listed pipeline's entry points.
+     */
     constexpr effects::ShaderStage kListStages[4] = {
       effects::ShaderStage::Vertex,
       effects::ShaderStage::Pixel,
@@ -463,7 +479,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
   } // namespace
 
-  /** Holds off upload-pressure submissions while a draw is being prepared. */
+  /**
+   * Holds off upload-pressure submissions while a draw is being prepared.
+   */
   struct DeviceD3D12::DrawPreparation
   {
     explicit DrawPreparation(
@@ -484,7 +502,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     bool& mFlag;
   };
 
-  /** Per-effect data this backend keeps on the EffectProgram. */
+  /**
+   * Per-effect data this backend keeps on the EffectProgram.
+   */
   struct DeviceD3D12::ProgramState
   {
     D3D12_GPU_DESCRIPTOR_HANDLE samplers{};
@@ -520,8 +540,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   {
     const effects::TextureBinding kNoTextureBinding{};
 
-    // A slot's handles are copied only when they changed: each copy is an atomic increment, and a
-    // decal draw keeps all but a few of its effect's textures.
+    /**
+     * A slot's handles are copied only when they changed: each copy is an atomic increment, and a
+     * decal draw keeps all but a few of its effect's textures.
+     */
     void KeepBinding(
       effects::TextureBinding& slot,
       const effects::TextureBinding& binding

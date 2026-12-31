@@ -1179,7 +1179,9 @@ namespace moho
 
 namespace
 {
-  /// Whether a reclaim or capture command in `commands` targets `target` (or, through a blip, its source).
+  /**
+   * Whether a reclaim or capture command in `commands` targets `target` (or, through a blip, its source).
+   */
   [[nodiscard]] bool QueuedCommandExemptsTarget(
     const fa::vector<WeakPtr<CUnitCommand>>& commands,
     const Entity* const target

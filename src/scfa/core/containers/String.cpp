@@ -908,8 +908,10 @@ fa::string scfa::STR_Chop(
   }
 }
 
-/// Added in our engine implementation (`res_LowerInPlace`, String.h): STR_ToLower and STR_CanonizeFilename
-/// edit one copy in place.
+/**
+ * Added in our engine implementation (`res_LowerInPlace`, String.h): STR_ToLower and STR_CanonizeFilename
+ * edit one copy in place.
+ */
 bool scfa::str_LowerInPlace = true;
 
 /**

@@ -235,8 +235,10 @@ void moho::register_EntityCategoryTypeInfoStartup()
   (void)Acquire();
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   register_EntityCategoryTypeInfoStartup_e127e8,
   moho::register_EntityCategoryTypeInfoStartup

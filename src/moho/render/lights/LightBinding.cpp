@@ -23,8 +23,10 @@
 
 namespace moho::lights
 {
-  // #512: the light pass of a faction's units shades the material FAF's PBR shader of that faction derives
-  // (DynLightsFactionPS); 0 uses the one formula of DynLightsPS for every faction. Live (dynLightCamera.w).
+  /**
+   * #512: the light pass of a faction's units shades the material FAF's PBR shader of that faction derives
+   * (DynLightsFactionPS); 0 uses the one formula of DynLightsPS for every faction. Live (dynLightCamera.w).
+   */
   static int ren_DynLightsMaterial = 1;
   static TConVar<int> gTConVar_ren_DynLightsMaterial(
     "ren_DynLightsMaterial",
@@ -34,8 +36,10 @@ namespace moho::lights
     &ren_DynLightsMaterial
   );
 
-  // How a light sits on the ground (dynGround): its own brightness on the ground's colour, whatever the map's sun, and
-  // the share of the room left between the lit ground and white that it may fill. Live.
+  /**
+   * How a light sits on the ground (dynGround): its own brightness on the ground's colour, whatever the map's sun, and
+   * the share of the room left between the lit ground and white that it may fill. Live.
+   */
   static float ren_DynLightsGround = 2.0f;
   static TConVar<float> gTConVar_ren_DynLightsGround(
     "ren_DynLightsGround",
@@ -78,8 +82,10 @@ namespace moho::lights
 
   namespace
   {
-    // The parameters of one effect. Never destroyed: the effect unlinks its shader-vars when it goes, and that may
-    // happen after static destruction would have run (the same reason the bone palette's vars are leaked).
+    /**
+     * The parameters of one effect. Never destroyed: the effect unlinks its shader-vars when it goes, and that may
+     * happen after static destruction would have run (the same reason the bone palette's vars are leaked).
+     */
     struct EffectVars
     {
       ShaderVar data{};
@@ -163,8 +169,10 @@ namespace moho::lights
       return scfa::gal::Device::GetInstance()->CreateTexture(&context);
     }
 
-    // Copies `rows` rows of `width` RGBA32F texels into a locked dynamic texture (its pitch may be wider than the
-    // image).
+    /**
+     * Copies `rows` rows of `width` RGBA32F texels into a locked dynamic texture (its pitch may be wider than the
+     * image).
+     */
     bool Upload(
       scfa::gal::Texture& texture,
       const std::vector<float>& image,
@@ -192,8 +200,10 @@ namespace moho::lights
       return true;
     }
 
-    // The light data texture in one lock (a Discard lock drops what an earlier one wrote): the rows of the lights at
-    // row 0, the rows of the shadow casters at LightGridImage::OccluderFirstRow().
+    /**
+     * The light data texture in one lock (a Discard lock drops what an earlier one wrote): the rows of the lights at
+     * row 0, the rows of the shadow casters at LightGridImage::OccluderFirstRow().
+     */
     bool UploadData(
       scfa::gal::Texture& texture,
       const LightGridImage& image

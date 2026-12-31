@@ -9,7 +9,9 @@
 
 #include <cstddef>
 
-/** While it lives, the process may commit <spare> bytes more than at its start. */
+/**
+ * While it lives, the process may commit <spare> bytes more than at its start.
+ */
 class CommitLimit
 {
 public:
@@ -55,7 +57,9 @@ private:
     return ::SetInformationJobObject(mJob, JobObjectExtendedLimitInformation, &info, sizeof(info)) != FALSE;
   }
 
-  // A stack page is committed at its first use, and a C++ throw uses many: under the limit that would end the process.
+  /**
+   * A stack page is committed at its first use, and a C++ throw uses many: under the limit that would end the process.
+   */
   [[gnu::noinline]] static void CommitStack()
   {
     volatile char pages[256 * 1024];
@@ -68,7 +72,9 @@ private:
   bool mHolds = false;
 };
 
-/** The address space the process has reserved or committed. It allocates nothing. */
+/**
+ * The address space the process has reserved or committed. It allocates nothing.
+ */
 [[nodiscard]] inline std::size_t TakenAddressSpace()
 {
   std::size_t taken = 0;

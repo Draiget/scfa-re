@@ -168,7 +168,9 @@ namespace
     EXPECT_EQ(LinkedNodes(grid), 0);
   }
 
-  /** The cells AnyGoalEdgeCell asks about, as the 16-bit cells its callers make of them. */
+  /**
+   * The cells AnyGoalEdgeCell asks about, as the 16-bit cells its callers make of them.
+   */
   [[nodiscard]] std::vector<std::pair<std::int16_t, std::int16_t>> EdgeCells(
     const scfa::Rect2i& rect
   )
@@ -281,8 +283,10 @@ namespace
     }
   }
 
-  // The simulation's own list of sources (src/sim_sources.cmake) once left the beam's out: `SetBeamParam` worked in the
-  // game and raised an error on a game server and in headless.
+  /**
+   * The simulation's own list of sources (src/sim_sources.cmake) once left the beam's out: `SetBeamParam` worked in the
+   * game and raised an error on a game server and in headless.
+   */
   TEST(
     BadValues,
     ScriptsCanNameTheParametersOfEveryEffect

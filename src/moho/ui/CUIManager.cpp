@@ -189,9 +189,13 @@ namespace
     &ui_EngineStatsOnDemand
   );
 
-  /// Counts UI frames from 1, so a stamp of 0 (a light userdata of null) never matches.
+  /**
+   * Counts UI frames from 1, so a stamp of 0 (a light userdata of null) never matches.
+   */
   std::uintptr_t sEngineStatsFrame = 1U;
-  /// The UI state whose `__EngineStats` is the proxy; null while the plain table is published.
+  /**
+   * The UI state whose `__EngineStats` is the proxy; null while the plain table is published.
+   */
   LuaPlus::LuaState* sEngineStatsProxyState = nullptr;
 
   int EngineStatsProxyIndex(
@@ -245,7 +249,9 @@ namespace
     lua_settop(L, top);
   }
 
-  /** Once a UI frame: the proxy when ui_EngineStatsOnDemand is on, else the whole tree as the original does. */
+  /**
+   * Once a UI frame: the proxy when ui_EngineStatsOnDemand is on, else the whole tree as the original does.
+   */
   void UpdateEngineStatsForLua(
     LuaPlus::LuaState* const state
   )
@@ -268,7 +274,9 @@ namespace
     PublishEngineStatsToLua(state);
   }
 
-  /** The mouse cursor in the pixels of the picture that a head's window shows, or outside it. */
+  /**
+   * The mouse cursor in the pixels of the picture that a head's window shows, or outside it.
+   */
   [[nodiscard]] scfa::view::Point MouseInPicture(
     const ShellWindow& window
   )

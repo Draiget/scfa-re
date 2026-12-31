@@ -242,8 +242,10 @@ namespace
     return true;
   }
 
-  // Added in our engine implementation: the lock ReadEntry holds for one entry, one of a
-  // fixed set chosen by the entry's address (with no room for one per entry).
+  /**
+   * Added in our engine implementation: the lock ReadEntry holds for one entry, one of a
+   * fixed set chosen by the entry's address (with no room for one per entry).
+   */
   [[nodiscard]] std::mutex& EntryLock(
     const void* const entry
   )
@@ -618,7 +620,9 @@ namespace moho
 
     thread_local std::vector<KeptArchive>* tKeptArchives = nullptr;
 
-    /** This thread's open stream for `zipPath`, opened on first use; null outside a read scope. */
+    /**
+     * This thread's open stream for `zipPath`, opened on first use; null outside a read scope.
+     */
     [[nodiscard]] scfa::Stream* KeptArchiveStream(
       const fa::string& zipPath
     )

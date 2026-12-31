@@ -30,8 +30,10 @@
 #include "platform/sdl/TouchSdl.h"
 #include "platform/touch/TapTarget.h"
 
-// Added in our engine implementation (issue #480): placing a building by finger (CUIWorldView::HandleEvent), and what
-// the touch controls ask about the world view (TouchWorldView.h).
+/**
+ * Added in our engine implementation (issue #480): placing a building by finger (CUIWorldView::HandleEvent), and what
+ * the touch controls ask about the world view (TouchWorldView.h).
+ */
 namespace
 {
   namespace tap_target = platform::touch::tap_target;
@@ -40,7 +42,9 @@ namespace
   std::atomic<bool> sGamePlaying{false};
   std::atomic<moho::CUIWorldView*> sMainWorldView{nullptr};
 
-  /** What UI_SetCursorPull said. */
+  /**
+   * What UI_SetCursorPull said.
+   */
   struct CursorPull
   {
     float reach = 0;
@@ -50,7 +54,9 @@ namespace
 
   CursorPull sCursorPull;
 
-  /** Whether this is an enemy's unit or building. */
+  /**
+   * Whether this is an enemy's unit or building.
+   */
   [[nodiscard]] bool IsEnemys(
     const moho::UserEntity& entity,
     const moho::UserArmy* const focusArmy
@@ -60,7 +66,9 @@ namespace
       focusArmy->IsEnemy(static_cast<std::uint32_t>(entity.mArmy->mArmyIndex));
   }
 
-  /** Whether the player sees that this is a wall: a radar contact that nobody has seen yet doesn't say so. */
+  /**
+   * Whether the player sees that this is a wall: a radar contact that nobody has seen yet doesn't say so.
+   */
   [[nodiscard]] bool IsKnownWall(
     const moho::UserEntity& entity
   )
@@ -69,8 +77,10 @@ namespace
     return unit != nullptr && unit->IsIdentified() && entity.IsInCategory("WALL");
   }
 
-  /** Whether this pulls the cursor: an enemy's unit, but for a wall, which stands around what the finger means; or a
-   * wreck, which FAF's script class for one tells from the map's trees and rocks. */
+  /**
+   * Whether this pulls the cursor: an enemy's unit, but for a wall, which stands around what the finger means; or a
+   * wreck, which FAF's script class for one tells from the map's trees and rocks.
+   */
   [[nodiscard]] bool PullsCursor(
     const moho::UserEntity& entity,
     const moho::UserArmy* const focusArmy
@@ -83,7 +93,9 @@ namespace
     return sCursorPull.wrecks && blueprint != nullptr && blueprint->mScriptClass == "Wreckage";
   }
 
-  /** Whether the cursor can be on this at all, by what it is and what the player sees of it, wherever the cursor is. */
+  /**
+   * Whether the cursor can be on this at all, by what it is and what the player sees of it, wherever the cursor is.
+   */
   [[nodiscard]] bool CursorPicks(
     moho::CWldSession& session,
     moho::UserEntity& candidate
@@ -122,8 +134,10 @@ namespace
        (unit == nullptr || !unit->mUnitVarDat.mIsBusy));
   }
 
-  /** What the world's next press would be for, if anything: an order, a ping, a building. Ask only with a world view
-   * up. */
+  /**
+   * What the world's next press would be for, if anything: an order, a ping, a building. Ask only with a world view
+   * up.
+   */
   [[nodiscard]] fa::string CommandMode()
   {
     moho::UICommandModeData commandMode{};
@@ -153,7 +167,9 @@ namespace
     return nullptr;
   }
 
-  /** Where the control is on the screen, which is not where its layout has it once it was given a placement. */
+  /**
+   * Where the control is on the screen, which is not where its layout has it once it was given a placement.
+   */
   [[nodiscard]] tap_target::Box BoxOf(
     moho::CMauiControl* const control
   )
@@ -180,7 +196,9 @@ namespace
       (parent != nullptr && parent->mDebugName == "window resize group");
   }
 
-  /** A finger's press can act on it: one of the engine's, or by its handlers in Lua (tap_target::ActsOnAPress). */
+  /**
+   * A finger's press can act on it: one of the engine's, or by its handlers in Lua (tap_target::ActsOnAPress).
+   */
   [[nodiscard]] bool IsLive(
     moho::CMauiControl* const control,
     const LuaPlus::LuaObject& plainHandler
@@ -199,7 +217,9 @@ namespace
     return !IsWindowHandle(control) && tap_target::ActsOnAPress(handler, wrapped, plainHandler);
   }
 
-  /** Whether `part` is `whole` or lies within it. */
+  /**
+   * Whether `part` is `whole` or lies within it.
+   */
   [[nodiscard]] bool IsPartOf(
     moho::CMauiControl* part,
     const moho::CMauiControl* const whole
@@ -345,7 +365,9 @@ namespace moho
 
 namespace
 {
-  // FAF community binary-patch addition (see CMauiControl::SetCustomRender).
+  /**
+   * FAF community binary-patch addition (see CMauiControl::SetCustomRender).
+   */
   constexpr const char* kCUIWorldViewSetCustomRenderHelpText = "WorldView:SetCustomRender(bool)";
   constexpr const char* kCUIWorldViewGetScreenPosHelpText = "(vector2f|nil) = GetScreenPos(unit)";
   constexpr const char* kAddBlinkyBoxHelpText = "AddBlinkyBox(entityId, onTime, offTime, totalTime)";
@@ -754,8 +776,10 @@ void moho::CBuildDragPreview::ReplaceBuildPreviewMesh(
 }
 namespace
 {
-  /// The translucent tint every queued-build ghost is created with and stamped
-  /// with (0xAARRGGBB).
+  /**
+   * The translucent tint every queued-build ghost is created with and stamped
+   * with (0xAARRGGBB).
+   */
   constexpr std::int32_t kQueuedBuildGhostColor = static_cast<std::int32_t>(0xD800D800u);
 
   /**
@@ -799,7 +823,9 @@ namespace
 
   std::unordered_map<const void*, PendingGhostTextures> sPendingGhostTextures;
 
-  /** True when the ghost of this blueprint can be made without reading files, or has waited long enough. */
+  /**
+   * True when the ghost of this blueprint can be made without reading files, or has waited long enough.
+   */
   [[nodiscard]] bool GhostTexturesReady(
     const void* const key,
     const fa::string& albedo,
@@ -947,8 +973,10 @@ void moho::CBuildDragPreview::RefreshQueuedBuildGhosts()
 
 namespace
 {
-  /// The function-local `invalid_vec` sentinel `UIBuildDragger::DragRelease` publishes into both world-view preview
-  /// lanes (which C++ provides for free).
+  /**
+   * The function-local `invalid_vec` sentinel `UIBuildDragger::DragRelease` publishes into both world-view preview
+   * lanes (which C++ provides for free).
+   */
   [[nodiscard]] const moho::math::Vector3f& InvalidBuildDragVector() noexcept
   {
     static const moho::math::Vector3f sInvalid(platform::kPositiveNaN, platform::kPositiveNaN, platform::kPositiveNaN);
@@ -1115,7 +1143,9 @@ static void IssueBuildDragOrders(
   // at scope exit.
 }
 
-/** Ends the build drag: one last `ReleaseDrag` snap of `mEnd`, the whole run of build orders. */
+/**
+ * Ends the build drag: one last `ReleaseDrag` snap of `mEnd`, the whole run of build orders.
+ */
 void moho::UIBuildDragger::DragRelease(
   const moho::SMauiEventData* const eventData
 )
@@ -1144,7 +1174,9 @@ void moho::UI_CancelCommandDrag()
   }
 }
 
-/** see the declaration. */
+/**
+ * see the declaration.
+ */
 bool moho::UI_CursorPicks(
   UserEntity& entity
 )
@@ -1153,7 +1185,9 @@ bool moho::UI_CursorPicks(
   return session != nullptr && CursorPicks(*session, entity);
 }
 
-/** see the declaration. */
+/**
+ * see the declaration.
+ */
 void moho::UI_SetCursorPull(
   const float reach,
   const bool enemies,
@@ -2652,7 +2686,9 @@ void moho::CUIWorldView::DoRender(
   }
 }
 
-/** see the declaration. */
+/**
+ * see the declaration.
+ */
 void moho::CUIWorldView::UpdateSelection(
   const moho::math::Vector2f& mouseScreenPos
 )
@@ -2983,12 +3019,16 @@ void moho::CUIWorldView::UpdateSelection(
 }
 namespace
 {
-  /// Deliberately not shared with `kCursorBannerSeconds` (3.0f) in
-  /// CWldSession.cpp: those are `SCommandModeData::HandleEvent`'s banners,
-  /// which carry a real duration, a named colour and `anchorToCursor = true`.
+  /**
+   * Deliberately not shared with `kCursorBannerSeconds` (3.0f) in
+   * CWldSession.cpp: those are `SCommandModeData::HandleEvent`'s banners,
+   * which carry a real duration, a named colour and `anchorToCursor = true`.
+   */
   constexpr float kHintBannerNoTimeout = -1.0f;
 
-  /// Both banners are posted in the default colour.
+  /**
+   * Both banners are posted in the default colour.
+   */
   constexpr std::uint32_t kHintBannerDefaultColor = 0xFFFFFFFFu;
 
   /**
@@ -3112,7 +3152,9 @@ namespace
   }
 } // namespace
 
-/** see the declaration. */
+/**
+ * see the declaration.
+ */
 void moho::UI_OrderAt(
   const float x,
   const float y,
@@ -3123,7 +3165,9 @@ void moho::UI_OrderAt(
   (void)OrderWithoutMouse(math::Vector3f(x, y, z), nullptr, append, RULEUCC_None);
 }
 
-/** see the declaration. */
+/**
+ * see the declaration.
+ */
 bool moho::UI_AttackOn(
   UserUnit& target,
   const bool append

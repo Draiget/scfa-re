@@ -51,7 +51,9 @@ namespace moho
       &ren_BackdropScale
     );
 
-    /** `/<name> N`: N into `value`, scaled by `unit`; a value that isn't a number >= 0 is said and left out. */
+    /**
+     * `/<name> N`: N into `value`, scaled by `unit`; a value that isn't a number >= 0 is said and left out.
+     */
     void ReadFlag(
       const char* const name,
       const double unit,

@@ -47,7 +47,9 @@ namespace scfa::remote::client
       }
     }
 
-    /** The last message of each kind, in the order the kinds were first said. */
+    /**
+     * The last message of each kind, in the order the kinds were first said.
+     */
     [[nodiscard]] const std::vector<std::vector<std::uint8_t>>& Messages() const noexcept
     {
       return mSaid;

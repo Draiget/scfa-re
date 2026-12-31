@@ -111,17 +111,29 @@ namespace moho
       &replay_KeyframeQuietDisk
     );
 
-    // Moves shorter than this say too little about the speed.
+    /**
+     * Moves shorter than this say too little about the speed.
+     */
     constexpr std::int32_t kMinTicksToMeasure = 50;
-    // A longer way than this from a keyframe plays forward in view: holding it would take too much memory.
+    /**
+     * A longer way than this from a keyframe plays forward in view: holding it would take too much memory.
+     */
     constexpr std::size_t kMaxHeldBeats = 3000;
-    // Beats that can't come for this long mean the replay has ended before its target.
+    /**
+     * Beats that can't come for this long mean the replay has ended before its target.
+     */
     constexpr double kFastForwardStallSeconds = 10.0;
-    // The first keyframe comes this early: loading it is quicker than starting the replay over, and thinning keeps it.
+    /**
+     * The first keyframe comes this early: loading it is quicker than starting the replay over, and thinning keeps it.
+     */
     constexpr std::int32_t kFirstKeyframeTick = 20;
-    // Keyframes this close are the same place as far as a move is concerned.
+    /**
+     * Keyframes this close are the same place as far as a move is concerned.
+     */
     constexpr std::int32_t kKeyframeSameSpotTicks = 60;
-    // However small the budget, these stay.
+    /**
+     * However small the budget, these stay.
+     */
     constexpr std::size_t kMinKeyframes = 4;
 
     using Clock = std::chrono::steady_clock;
@@ -169,7 +181,9 @@ namespace moho
     bool sRestarting = false;
     std::shared_ptr<std::FILE> sRestoreFile;
     SSimKeyframeHeader sRestoreHeader{};
-    // Keyframes hold the flattened rects only, so each new sim starts from the map as it loaded.
+    /**
+     * Keyframes hold the flattened rects only, so each new sim starts from the map as it loaded.
+     */
     std::unique_ptr<STIMap> sStartMap;
 
     std::int32_t sDeferredTarget = -1;
@@ -202,8 +216,10 @@ namespace moho
       }
     }
 
-    /** `replay_keyframes` next to the exe or its app bundle (platform::ProgramFolder), or in the temporary folder when
-     * that can't be written. */
+    /**
+     * `replay_keyframes` next to the exe or its app bundle (platform::ProgramFolder), or in the temporary folder when
+     * that can't be written.
+     */
     [[nodiscard]] const std::filesystem::path& KeyframeRoot()
     {
       static const std::filesystem::path root = [] {
@@ -231,7 +247,9 @@ namespace moho
       return root;
     }
 
-    /** Each running game has its own folder, by process id. */
+    /**
+     * Each running game has its own folder, by process id.
+     */
     [[nodiscard]] std::filesystem::path KeyframeDirectory()
     {
       std::error_code ignored;
@@ -241,7 +259,9 @@ namespace moho
       return directory;
     }
 
-    /** What earlier games left: this one's last replay, and any game that didn't get to clean up. */
+    /**
+     * What earlier games left: this one's last replay, and any game that didn't get to clean up.
+     */
     void RemoveLeftoverKeyframes()
     {
       const unsigned long self = ::GetCurrentProcessId();
@@ -278,7 +298,9 @@ namespace moho
       std::filesystem::remove(path, ignored);
     }
 
-    /** Copies `input` through zstd into `output`. False on any failure, or when `stop` is set. */
+    /**
+     * Copies `input` through zstd into `output`. False on any failure, or when `stop` is set.
+     */
     [[nodiscard]] bool CompressStream(
       std::FILE* const input,
       std::FILE* const output,
@@ -359,7 +381,9 @@ namespace moho
     std::thread* sCompressThread = nullptr;
     platform::LoaderId sCompressLoader; // that thread, once it runs; under sCompressLock
 
-    /** A keyframe the hidden process finished, moved up by the background thread. An empty path: one here already. */
+    /**
+     * A keyframe the hidden process finished, moved up by the background thread. An empty path: one here already.
+     */
     struct SPreparedKeyframe
     {
       std::int32_t tick = 0;
@@ -373,14 +397,18 @@ namespace moho
     std::filesystem::path sPrepareScanFrom;
     std::filesystem::path sPrepareScanTo;
 
-    // The hidden process's moments file (headless/ReplayMoments.h): how far the background thread has read it, the
-    // start of a line not yet complete, the lines read but not yet taken (under `sCompressLock`), and those taken.
+    /**
+     * The hidden process's moments file (headless/ReplayMoments.h): how far the background thread has read it, the
+     * start of a line not yet complete, the lines read but not yet taken (under `sCompressLock`), and those taken.
+     */
     std::uint64_t sMomentsRead = 0;
     std::string sMomentsPartial;
     std::vector<std::string> sMomentsFound;
     std::vector<std::string> sMomentLines;
 
-    /** On the background thread: the moments file's lines written since the last look. */
+    /**
+     * On the background thread: the moments file's lines written since the last look.
+     */
     void ScanPreparedMoments(
       const std::filesystem::path& from
     )
@@ -451,7 +479,9 @@ namespace moho
       sCompressDone.push_back(std::move(done));
     }
 
-    /** On the background thread, once a second: what the hidden process has finished moves up to the keyframes. */
+    /**
+     * On the background thread, once a second: what the hidden process has finished moves up to the keyframes.
+     */
     void ScanPreparedKeyframes(
       const std::filesystem::path& from,
       const std::filesystem::path& to
@@ -560,7 +590,9 @@ namespace moho
       }
     }
 
-    /** With `sCompressLock` held. Without the thread its work waits in the queues, and the next file asks again. */
+    /**
+     * With `sCompressLock` held. Without the thread its work waits in the queues, and the next file asks again.
+     */
     void StartFileThread()
     {
       if (sCompressThread == nullptr) {
@@ -587,7 +619,9 @@ namespace moho
       sCompressWake.notify_one();
     }
 
-    /** A delete can wait for the disk, and the main thread must not. */
+    /**
+     * A delete can wait for the disk, and the main thread must not.
+     */
     void RemoveFileLater(
       const std::filesystem::path& path
     )
@@ -637,8 +671,10 @@ namespace moho
     HANDLE sPrepareJob = nullptr;
     HANDLE sPrepareProcess = nullptr;
 #endif
-    // Killed, and its end not yet heard of: a slow disk can hold up even that, so nobody waits for it. Later beats ask
-    // for its end, and the next one starts after it. When the game ends first, the system takes it over.
+    /**
+     * Killed, and its end not yet heard of: a slow disk can hold up even that, so nobody waits for it. Later beats ask
+     * for its end, and the next one starts after it. When the game ends first, the system takes it over.
+     */
     bool sPrepareStopped = false;
     std::int32_t sPreparedTick = -1;
     bool sPrepareStartDue = false;
@@ -861,7 +897,9 @@ namespace moho
       scfa::Logf("Replay timeline: preparing keyframes ahead with a hidden %s", DISK_PathText(self).c_str());
     }
 
-    /** Takes in what the background thread has moved up from the hidden process: compressed like our own. */
+    /**
+     * Takes in what the background thread has moved up from the hidden process: compressed like our own.
+     */
     [[nodiscard]] bool HaveKeyframeNear(
       const std::int32_t tick
     )
@@ -918,7 +956,9 @@ namespace moho
       sLastSave = {};
     }
 
-    /** Past the budget: every second one of the older half goes, oldest first, so the newest stay close together. */
+    /**
+     * Past the budget: every second one of the older half goes, oldest first, so the newest stay close together.
+     */
     void TrimKeyframes()
     {
       const std::uint64_t cap = static_cast<std::uint64_t>(std::max(replay_KeyframeMaxMB, 1)) * 1024u * 1024u;
@@ -947,7 +987,9 @@ namespace moho
       );
     }
 
-    /** On the main thread: the keyframes the background thread has finished take their small files. */
+    /**
+     * On the main thread: the keyframes the background thread has finished take their small files.
+     */
     void TakeCompressedKeyframes()
     {
       std::vector<SCompressedKeyframe> done;
@@ -979,8 +1021,10 @@ namespace moho
       TrimKeyframes();
     }
 
-    /** A keyframe ready to read from its start: the plain file, or its compressed one unpacked into a file that goes
-     * when closed. */
+    /**
+     * A keyframe ready to read from its start: the plain file, or its compressed one unpacked into a file that goes
+     * when closed.
+     */
     [[nodiscard]] std::FILE* OpenKeyframeFile(
       const std::filesystem::path& path
     )
@@ -1012,7 +1056,9 @@ namespace moho
       return file;
     }
 
-    /** As `CKeyframeRequest` in headless: the sim's thread saves into it between beats. */
+    /**
+     * As `CKeyframeRequest` in headless: the sim's thread saves into it between beats.
+     */
     class CTimelineKeyframeRequest final : public ISaveRequest
     {
     public:
@@ -1102,7 +1148,9 @@ namespace moho
       gReplayFastForward.store(false);
     }
 
-    /** Asks for a new sim at the newest keyframe at or before `tick`, or at the replay's start. */
+    /**
+     * Asks for a new sim at the newest keyframe at or before `tick`, or at the replay's start.
+     */
     void RequestRestart(
       const std::int32_t tick
     )

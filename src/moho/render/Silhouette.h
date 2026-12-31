@@ -9,7 +9,9 @@
 
 namespace moho
 {
-  // GeomCamera3 is a struct everywhere else, including its own definition.
+  /**
+   * GeomCamera3 is a struct everywhere else, including its own definition.
+   */
   struct GeomCamera3;
   class ID3DVertexSheet;
 

@@ -33,7 +33,9 @@ namespace scfa::editor
     elevationDegrees = static_cast<float>(std::asin(std::clamp(y / length, -1.0, 1.0)) * 57.29577951308232);
   }
 
-  /** The unit direction for an azimuth and an elevation in degrees (SunAnglesOf's inverse). */
+  /**
+   * The unit direction for an azimuth and an elevation in degrees (SunAnglesOf's inverse).
+   */
   inline void SunDirectionOf(
     const float azimuthDegrees,
     const float elevationDegrees,
@@ -75,9 +77,13 @@ namespace scfa::editor
     }
   };
 
-  /** FAForeverMapEditor's lighting settings file (`.scmlighting`): JsonUtility's dump of its LightingData. */
+  /**
+   * FAForeverMapEditor's lighting settings file (`.scmlighting`): JsonUtility's dump of its LightingData.
+   */
   std::string LightingToScmlighting(const LightingState& lighting);
-  /** Reads a `.scmlighting` into `lighting` (every field it has); the error otherwise. */
+  /**
+   * Reads a `.scmlighting` into `lighting` (every field it has); the error otherwise.
+   */
   [[nodiscard]] std::expected<void, std::string>
   LightingFromScmlighting(const std::string& text, LightingState& lighting);
 

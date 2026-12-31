@@ -167,7 +167,9 @@ namespace moho
      */
     [[nodiscard]] fa::string ArmyXmlStatsNode(const fa::string& indent);
 
-    /** Writes one human-readable army snapshot to `<dumpDir>/SnapShot<N>.txt` and mirrors it to the engine log. */
+    /**
+     * Writes one human-readable army snapshot to `<dumpDir>/SnapShot<N>.txt` and mirrors it to the engine log.
+     */
     void DumpStats();
 
     /**

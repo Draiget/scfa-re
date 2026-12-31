@@ -17,8 +17,10 @@
 
 namespace moho
 {
-  /// Added in our engine implementation: see CScriptModuleExistenceCache below. Same
-  /// answers either way.
+  /**
+   * Added in our engine implementation: see CScriptModuleExistenceCache below. Same
+   * answers either way.
+   */
   bool sim_CacheScriptModuleLookups = true;
 
   TConVar<bool> gTConVar_sim_CacheScriptModuleLookups(
@@ -277,7 +279,9 @@ namespace
     std::unordered_map<std::string, bool> mExists;
   };
 
-  /// Never destroyed: the disk watch it registers with may already be gone at exit.
+  /**
+   * Never destroyed: the disk watch it registers with may already be gone at exit.
+   */
   [[nodiscard]] CScriptModuleExistenceCache& ScriptModuleExistence()
   {
     static CScriptModuleExistenceCache* const sCache = new CScriptModuleExistenceCache();
@@ -803,8 +807,10 @@ namespace moho
     cloak = EncodeIntelRangeLane(blueprint->Intel.CloakFieldRadius);
   }
 
-  // Added in our engine implementation (sim_EntityPool, sim_EntityPools): see EntityPool and EntityMemoryManager. With
-  // sim_EntityPools on, a size that has a slab pool comes from a 64 KB slab; everything else goes through EntityPool.
+  /**
+   * Added in our engine implementation (sim_EntityPool, sim_EntityPools): see EntityPool and EntityMemoryManager. With
+   * sim_EntityPools on, a size that has a slab pool comes from a 64 KB slab; everything else goes through EntityPool.
+   */
   void* Entity::operator new(
     std::size_t size
   )

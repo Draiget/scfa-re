@@ -39,7 +39,9 @@
 
 namespace
 {
-  /// Help text of the `SC_PrimaryAdapter` console command.
+  /**
+   * Help text of the `SC_PrimaryAdapter` console command.
+   */
   constexpr const char* kConsoleStartupSCPrimaryAdapterDescription = "";
 
   moho::CConFunc gCConFunc_SC_PrimaryAdapter(
@@ -48,13 +50,17 @@ namespace
     &moho::SC_PrimaryAdapter
   );
 
-  /// Help text of the `SC_VerticalSync` console command.
+  /**
+   * Help text of the `SC_VerticalSync` console command.
+   */
   constexpr const char* kConsoleStartupSCVerticalSyncDescription = "";
 
   moho::CConFunc
     gCConFunc_SC_VerticalSync("SC_VerticalSync", kConsoleStartupSCVerticalSyncDescription, &moho::SC_VerticalSync);
 
-  /// Help text of the `SC_ToggleCursorClip` console command.
+  /**
+   * Help text of the `SC_ToggleCursorClip` console command.
+   */
   constexpr const char* kConsoleStartupSCToggleCursorClipDescription =
     "Set the cursor clip to either the pre-launch clip or the current clip";
 
@@ -64,7 +70,9 @@ namespace
     &moho::SC_ToggleCursorClip
   );
 
-  /// Help text of the `SC_SecondaryAdapter` console command.
+  /**
+   * Help text of the `SC_SecondaryAdapter` console command.
+   */
   constexpr const char* kConsoleStartupSCSecondaryAdapterDescription = "";
 
   moho::CConFunc gCConFunc_SC_SecondaryAdapter(
@@ -73,26 +81,34 @@ namespace
     &moho::SC_SecondaryAdapter
   );
 
-  /** Added in our engine implementation (issue #566). */
+  /**
+   * Added in our engine implementation (issue #566).
+   */
   moho::CConFunc gCConFunc_SC_Display(
     "SC_Display",
     "SC_Display <n>: full screen on display n (from 1), 0 for the display the window is on",
     &moho::SC_Display
   );
 
-  /// Style bits observed at the "argument is literally `windowed`" branch's
-  /// `SetWindowStyleFlag` call site: decodes to
-  /// `wxCAPTION | wxCLIP_CHILDREN | wxSYSTEM_MENU | wxMINIMIZE_BOX | wxMAXIMIZE_BOX | wxRESIZE_BORDER`
-  /// - a real bordered, resizable frame.
+  /**
+   * Style bits observed at the "argument is literally `windowed`" branch's
+   * `SetWindowStyleFlag` call site: decodes to
+   * `wxCAPTION | wxCLIP_CHILDREN | wxSYSTEM_MENU | wxMINIMIZE_BOX | wxMAXIMIZE_BOX | wxRESIZE_BORDER`
+   * - a real bordered, resizable frame.
+   */
   constexpr long kBorderedAdapterStyle = 0x20400E40;
 
-  /// Style bits observed at the "argument is anything else" branch's
-  /// `SetWindowStyleFlag` call site: decodes to `wxBORDER_NONE | wxSYSTEM_MENU`
-  /// - a borderless popup-style frame used for an explicit `width,height,fps`
-  /// resolution request.
+  /**
+   * Style bits observed at the "argument is anything else" branch's
+   * `SetWindowStyleFlag` call site: decodes to `wxBORDER_NONE | wxSYSTEM_MENU`
+   * - a borderless popup-style frame used for an explicit `width,height,fps`
+   * resolution request.
+   */
   constexpr long kBorderlessAdapterStyle = 0x200800;
 
-  // Added in our engine implementation (issue #879): see APP_FitsResolution.
+  /**
+   * Added in our engine implementation (issue #879): see APP_FitsResolution.
+   */
   bool wnd_SwitchDisplayMode = false;
   moho::TConVar<bool> gTConVar_wnd_SwitchDisplayMode(
     "wnd_SwitchDisplayMode",
@@ -102,15 +118,21 @@ namespace
     &wnd_SwitchDisplayMode
   );
 
-  // The resolution of the picture that the device fits into the window (APP_TakeResolution); none for Borderless
-  // window, for a window, and where the display switches to the resolution.
+  /**
+   * The resolution of the picture that the device fits into the window (APP_TakeResolution); none for Borderless
+   * window, for a window, and where the display switches to the resolution.
+   */
   moho::ScreenExtent sResolution;
 
-  // The size of the window that the device's images were made for (APP_BindDevice); none while it has no area
-  // (minimized). A fitted head doesn't tell it: its size is the picture's.
+  /**
+   * The size of the window that the device's images were made for (APP_BindDevice); none while it has no area
+   * (minimized). A fitted head doesn't tell it: its size is the picture's.
+   */
   moho::ScreenExtent sBoundWindow;
 
-  // Head 0 in full screen without a mode of its own: a picture of that resolution, or of the window's own pixels.
+  /**
+   * Head 0 in full screen without a mode of its own: a picture of that resolution, or of the window's own pixels.
+   */
   void SizeFullscreenHead(
     scfa::gal::Head& head,
     const moho::ScreenExtent window
@@ -131,23 +153,33 @@ namespace
   constexpr const char* kSupComFrameMaximizedPreferenceKey = "Windows.Main.maximized";
   constexpr const char* kLockFullscreenCursorOptionKey = "lock_fullscreen_cursor_to_window";
 
-  // The frame was a window before it went full screen in this session, so the window system has a size and place to
-  // give back; one that started full screen has only the display's.
+  /**
+   * The frame was a window before it went full screen in this session, so the window system has a size and place to
+   * give back; one that started full screen has only the display's.
+   */
   bool sWindowBeforeFullscreen = false;
   bool sMaximizedBeforeFullscreen = false;
 
-  // What APP_BindDevice came to last.
+  /**
+   * What APP_BindDevice came to last.
+   */
   bool sBindFailed = false;
 
-  // Set while the game takes its full screen up again (the toggle, another display) and nobody names a mode anew.
+  /**
+   * Set while the game takes its full screen up again (the toggle, another display) and nobody names a mode anew.
+   */
   bool sTakesUpFullscreen = false;
 
   moho::WaitingMode sWaitingMode;
 
-  /** @brief The request that waited and is asked for again now (APP_TakeUpWaitingMode). */
+  /**
+   * @brief The request that waited and is asked for again now (APP_TakeUpWaitingMode).
+   */
   std::optional<moho::ModeRequest> sAskedAgain;
 
-  /** @brief Puts a mode off until the space has opened or closed. It replaces one that waits already. */
+  /**
+   * @brief Puts a mode off until the space has opened or closed. It replaces one that waits already.
+   */
   void WaitWithMode(
     const std::string& mode,
     const bool leavesSpace,
@@ -197,8 +229,10 @@ namespace
     return false;
   }
 
-  // The size of the 3D picture a full screen from the command line (`/fullscreen`, `/borderless`) has, for the whole
-  // session: the options say nothing of it. Read at the first change of mode, when the start's is still set.
+  /**
+   * The size of the 3D picture a full screen from the command line (`/fullscreen`, `/borderless`) has, for the whole
+   * session: the options say nothing of it. Read at the first change of mode, when the start's is still set.
+   */
   const std::optional<moho::ScreenExtent>& PictureOfCommandLine(
     const bool fullscreen
   )
@@ -619,7 +653,9 @@ namespace moho
     SetupSecondaryAdapterSettings(adapterNotCommandLineOverridden);
   }
 
-  /** @brief SC_PrimaryAdapter's argument for full screen with the present picture size, where that is a space. */
+  /**
+   * @brief SC_PrimaryAdapter's argument for full screen with the present picture size, where that is a space.
+   */
   static fa::string ModeOfPicture()
   {
     ScreenExtent picture;
@@ -629,7 +665,9 @@ namespace moho
     return fa::string(mode.c_str());
   }
 
-  /** @brief Brings the window, or the full screen, to the display APP_ChosenDisplay names. */
+  /**
+   * @brief Brings the window, or the full screen, to the display APP_ChosenDisplay names.
+   */
   static void MoveToChosenDisplay()
   {
     const int number = APP_ChosenDisplay();
@@ -669,7 +707,9 @@ namespace moho
 
   namespace
   {
-    // APP_FollowDisplays looks the window's display up again: Display was chosen anew.
+    /**
+     * APP_FollowDisplays looks the window's display up again: Display was chosen anew.
+     */
     bool sDisplayChosenAnew = true;
   } // namespace
 

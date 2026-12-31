@@ -15,13 +15,17 @@ public class SteamSignInTest {
     private static final int DONE = SteamDownload.DONE;
     private static final int WAITING = SteamDownload.WAITING;
 
-    /** Steam's answers in the order they are asked for; every kind of call says so in `told`. */
+    /**
+     * Steam's answers in the order they are asked for; every kind of call says so in `told`.
+     */
     private final Deque<Integer> answers = new ArrayDeque<>();
     private final List<String> told = new ArrayList<>();
     private String link = "https://s.team/q/1/a";
     private byte[] seenPassword;
     private SteamSignIn signIn;
-    /** What the player does at each of the page's changes, one after the other. */
+    /**
+     * What the player does at each of the page's changes, one after the other.
+     */
     private final Deque<Runnable> taps = new ArrayDeque<>();
 
     private final SteamSignIn.Steam steam = new SteamSignIn.Steam() {

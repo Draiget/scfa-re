@@ -21,7 +21,9 @@ namespace scfa::gal::d3d12
   {
     constexpr const char* kFileName = "pipelines-d3d12.bin";
 
-    // Written on detached threads, and the last time on the thread that closes the cache.
+    /**
+     * Written on detached threads, and the last time on the thread that closes the cache.
+     */
     backend::SnapshotFile gFile;
 
     [[nodiscard]] bool StartupFlagDisables()

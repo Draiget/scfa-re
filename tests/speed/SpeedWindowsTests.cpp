@@ -30,7 +30,9 @@ namespace
     return nullptr;
   }
 
-  /** What Windows says about this process's speed. Windows 11 of 2021 and older versions don't tell. */
+  /**
+   * What Windows says about this process's speed. Windows 11 of 2021 and older versions don't tell.
+   */
   [[nodiscard]] std::optional<PROCESS_POWER_THROTTLING_STATE> Throttling()
   {
     PROCESS_POWER_THROTTLING_STATE state{
@@ -42,8 +44,10 @@ namespace
     return state;
   }
 
-  /** Whether Windows comes to say that the process decides `control` and nothing of it is throttled: it applies a
-      request a moment after the call. */
+  /**
+   * Whether Windows comes to say that the process decides `control` and nothing of it is throttled: it applies a
+   * request a moment after the call.
+   */
   [[nodiscard]] bool Comes(
     const ULONG control
   )

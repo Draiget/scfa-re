@@ -12,7 +12,9 @@
 
 namespace moho::perfpanel
 {
-  /** What the next step of the simulation waits for. */
+  /**
+   * What the next step of the simulation waits for.
+   */
   enum class Wait : std::uint8_t
   {
     Nothing,
@@ -21,7 +23,9 @@ namespace moho::perfpanel
     Answer,    ///< a player has not said that ours have come
   };
 
-  /** Everything that is counted of the link at one moment. Counts go up from the game's start. */
+  /**
+   * Everything that is counted of the link at one moment. Counts go up from the game's start.
+   */
   struct NetSample
   {
     double at = 0.0;        ///< seconds of a clock that only goes forward
@@ -49,10 +53,14 @@ namespace moho::perfpanel
     std::uint64_t bytes = 0;
   };
 
-  /** What the samples of the last seconds add up to. */
+  /**
+   * What the samples of the last seconds add up to.
+   */
   struct NetReading
   {
-    /** One tenth of a second. */
+    /**
+     * One tenth of a second.
+     */
     struct Column
     {
       float pingMs = 0.0f; ///< 0: not known
@@ -81,7 +89,9 @@ namespace moho::perfpanel
     static constexpr double kBeat = 0.1; ///< a wait is seldom longer than a few of these
     static constexpr std::size_t kColumns = 100;
 
-    /** A sample is due once in each tenth of a second, whenever its first frame comes. */
+    /**
+     * A sample is due once in each tenth of a second, whenever its first frame comes.
+     */
     [[nodiscard]] static bool IsDue(double last, double now);
     void Add(NetSample sample);
     [[nodiscard]] NetReading Read() const;

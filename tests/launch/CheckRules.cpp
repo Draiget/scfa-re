@@ -23,7 +23,9 @@ namespace
   constexpr const char* kProof = "cmake -DPROVE=ON -P cmake/launch/check-files.cmake";
   constexpr const char* kRules =
     "ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 -R \"^launch_\"";
-  /** The file, from the root of the checkout, in which the condition of the jobs that check has its one place. */
+  /**
+   * The file, from the root of the checkout, in which the condition of the jobs that check has its one place.
+   */
   constexpr const char* kConditions = "cmake/launch/workflows.cmake";
   /**
    * What that condition has to come to, written once more on purpose: each run here, and in a fork a start by hand
@@ -68,7 +70,9 @@ namespace
     return found[1] == kWhoMayStart ? found[1].str() : "";
   }
 
-  /** The workflow that runs `command` as a step, "" without one. */
+  /**
+   * The workflow that runs `command` as a step, "" without one.
+   */
   std::string WorkflowThatRuns(
     const Texts& texts,
     const std::string& command
@@ -139,7 +143,9 @@ namespace
     bool trusted = false;  ///< it has a secret or a right to write, so it may run in this repository alone
   };
 
-  /** A top-level `||` can bypass the repository check. An `||` inside another term is safe. */
+  /**
+   * A top-level `||` can bypass the repository check. An `||` inside another term is safe.
+   */
   bool HereAlone(
     std::string_view condition
   )
@@ -174,7 +180,9 @@ namespace
     return !quoted && depth == 0 && (guarded || condition.substr(start) == here);
   }
 
-  /** A key of a YAML map with all that belongs to it. */
+  /**
+   * A key of a YAML map with all that belongs to it.
+   */
   struct Field
   {
     std::size_t at;    ///< where its line begins
@@ -695,9 +703,11 @@ namespace
     return breaches;
   }
 
-  /** Why the parts of the test <name> in <ctest>, what `ctest --show-only=json-v1` says of them, leave a case out, or
+  /**
+   * Why the parts of the test <name> in <ctest>, what `ctest --show-only=json-v1` says of them, leave a case out, or
    * "". GoogleTest gives each case to one of GTEST_TOTAL_SHARDS parts, so each part has to be there with the same
-   * total. */
+   * total.
+   */
   std::string PartsLeftOut(
     const std::string& ctest,
     const std::string& name = "launch"
@@ -804,7 +814,9 @@ namespace
       << said;
   }
 
-  // It deletes folders in a place that may hold other things, and its logs are all that tells why it failed.
+  /**
+   * It deletes folders in a place that may hold other things, and its logs are all that tells why it failed.
+   */
   TEST(
     CheckRules,
     TheCheckOfThePresetsDeletesItsOwnFolderAlone

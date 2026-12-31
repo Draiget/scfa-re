@@ -14,7 +14,9 @@
 
 namespace moho
 {
-  // Added in our engine implementation (ren_RayPoints): see RayPoints.h.
+  /**
+   * Added in our engine implementation (ren_RayPoints): see RayPoints.h.
+   */
   int ren_RayPoints = 1;
   int ren_RayPointsMax = static_cast<int>(kRayPointsFullHd);
 
@@ -35,9 +37,13 @@ namespace moho
       &ren_RayPointsMax
     );
 
-    /** Frames a buffer is kept after its last use: a switch tried back and forth doesn't make it anew each time. */
+    /**
+     * Frames a buffer is kept after its last use: a switch tried back and forth doesn't make it anew each time.
+     */
     constexpr std::uint32_t kRestFrames = 240U;
-    /** View sizes RayPointLog remembers: more than the views of a screen, fewer than a dragged window goes through. */
+    /**
+     * View sizes RayPointLog remembers: more than the views of a screen, fewer than a dragged window goes through.
+     */
     constexpr std::size_t kLoggedSizes = 16U;
   } // namespace
 

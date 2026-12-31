@@ -40,7 +40,9 @@ using namespace rules;
 
 namespace
 {
-  /** `Type name` as it stands in a class, in a namespace or, with `static`, in a function. */
+  /**
+   * `Type name` as it stands in a class, in a namespace or, with `static`, in a function.
+   */
   struct Declaration
   {
     std::vector<std::string> types; ///< the names in its type
@@ -62,7 +64,9 @@ namespace
     std::map<std::string, std::set<std::string>> includes;   ///< by file, the names of the headers without folders
   };
 
-  /** Reads a declaration, the tokens before its `=`, `{`, `(` or `;`. `types` stays empty when it owns nothing. */
+  /**
+   * Reads a declaration, the tokens before its `=`, `{`, `(` or `;`. `types` stays empty when it owns nothing.
+   */
   Declaration ReadDeclaration(
     const std::vector<Token>& tokens
   )
@@ -266,7 +270,9 @@ namespace
     }
   }
 
-  /** The class that `type` means in `file`, inside the class `outer`, or null. */
+  /**
+   * The class that `type` means in `file`, inside the class `outer`, or null.
+   */
   const Class* Find(
     const Code& code,
     const std::string& type,
@@ -294,7 +300,9 @@ namespace
     return included != nullptr ? included : (count == 1 ? &begin->second : nullptr);
   }
 
-  /** The names and signs of the code with one space between them, whatever its layout is. */
+  /**
+   * The names and signs of the code with one space between them, whatever its layout is.
+   */
   std::string OneLine(
     const std::string& text
   )
@@ -306,7 +314,9 @@ namespace
     return line;
   }
 
-  /** Whether the comment above `line` says why the object may be destroyed. What it says wrongly goes to `wrong`. */
+  /**
+   * Whether the comment above `line` says why the object may be destroyed. What it says wrongly goes to `wrong`.
+   */
   bool Explained(
     const Texts& texts,
     const std::string& file,
@@ -368,7 +378,9 @@ namespace
     return called;
   }
 
-  /** Every static object in src that owns a thread and is destroyed. */
+  /**
+   * Every static object in src that owns a thread and is destroyed.
+   */
   Breaches ThreadsJoinedAtTheEnd(
     const Texts& texts
   )
@@ -710,7 +722,9 @@ namespace
     {"src/steampipe/Session.cpp", "mReader = std::thread(", Work::Network, "only in setup, where no game runs"},
   };
 
-  /** The functions that place the calling thread; the last two are the names of a placer that was handed in. */
+  /**
+   * The functions that place the calling thread; the last two are the names of a placer that was handed in.
+   */
   const std::set<std::string> kPlacements = {
     "PlaceCurrentThread",
     "SetThreadWork",
@@ -721,7 +735,9 @@ namespace
     "placeThisThread"
   };
 
-  /** Whether `call`, a placement call of a row, places a thread for `work`. */
+  /**
+   * Whether `call`, a placement call of a row, places a thread for `work`.
+   */
   bool Fits(
     const std::string& call,
     const Work work
@@ -744,7 +760,9 @@ namespace
     });
   }
 
-  /** The placement functions that `body` calls; when it calls none, those of the function that it calls first. */
+  /**
+   * The placement functions that `body` calls; when it calls none, those of the function that it calls first.
+   */
   std::set<std::string> PlacementsIn(
     const FileTokens& all,
     const BodyRange& body
@@ -765,7 +783,9 @@ namespace
     return found;
   }
 
-  /** The line where `body` lets others lift its thread before the thread has taken its own place; 0 when nowhere. */
+  /**
+   * The line where `body` lets others lift its thread before the thread has taken its own place; 0 when nowhere.
+   */
   int LiftedBeforePlaced(
     const FileTokens& all,
     const BodyRange& body
@@ -1024,7 +1044,9 @@ namespace
     return breaches;
   }
 
-  /** Whether `body` begins with PlaceThisThreadOnce: within its first three statements and its first 80 tokens. */
+  /**
+   * Whether `body` begins with PlaceThisThreadOnce: within its first three statements and its first 80 tokens.
+   */
   bool PlacedAtFirstCallback(
     const FileTokens& all,
     const BodyRange& body
@@ -1189,7 +1211,9 @@ namespace
     }
     return {};
   }
-  /** The game asks how another program has ended and never waits for it: a slow disk would hold up the frame. */
+  /**
+   * The game asks how another program has ended and never waits for it: a slow disk would hold up the frame.
+   */
   Breaches GameWaitsForNoProgram(
     const Texts& texts
   )

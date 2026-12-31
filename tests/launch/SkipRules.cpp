@@ -11,7 +11,8 @@ using namespace rules;
 
 namespace
 {
-  /** Each GTEST_SKIP that stands directly behind an `#if` with a system or a sanitizer, without an issue or a reason.
+  /**
+   * Each GTEST_SKIP that stands directly behind an `#if` with a system or a sanitizer, without an issue or a reason.
    */
   Breaches SkipsWithoutAReason(
     const Texts& texts
@@ -107,7 +108,9 @@ namespace
 
   constexpr auto kRaces = "cmake/launch/commands/test/races.cmake";
 
-  /** The tests that `scfa test races` leaves out by name, without a word on them in the comment above the list. */
+  /**
+   * The tests that `scfa test races` leaves out by name, without a word on them in the comment above the list.
+   */
   Breaches LeftOutOfTheRacesUnsaid(
     const Texts& texts
   )
@@ -162,8 +165,10 @@ namespace
     ExpectFound(LeftOutOfTheRacesUnsaid, texts, kRaces, "the race tests leave out core without its reason");
   }
 
-  // The game's effect files are not ours, so a machine may lack them, and some machine has to have them
-  // (https://github.com/Draiget/scfa-re/issues/1271).
+  /**
+   * The game's effect files are not ours, so a machine may lack them, and some machine has to have them
+   * (https://github.com/Draiget/scfa-re/issues/1271).
+   */
   constexpr const char* kReader = "tests/StockEffects.h";
   constexpr const char* kWorkflow = ".github/workflows/linux-client.yml";
 

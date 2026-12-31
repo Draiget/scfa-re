@@ -75,7 +75,9 @@ namespace moho
       return names.empty() ? std::string("none") : names;
     }
 
-    /** Files and bytes directly in `directory`. */
+    /**
+     * Files and bytes directly in `directory`.
+     */
     void MeasureDirectory(
       const std::string& directory,
       std::uint32_t& files,
@@ -110,7 +112,9 @@ namespace moho
 #endif
     }
 
-    /** Prints `text` to the console and the log, one line at a time. */
+    /**
+     * Prints `text` to the console and the log, one line at a time.
+     */
     void PrintRuntimeInfo(
       const std::string& text
     )

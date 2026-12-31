@@ -48,7 +48,9 @@
 #include "moho/core/CpuBudget.h"
 #include "moho/misc/StartupHelpers.h"
 
-// crashtest lua_table_corrupt builds a raw VM.
+/**
+ * crashtest lua_table_corrupt builds a raw VM.
+ */
 extern "C" lua_State* lua_open();
 extern "C" int __cdecl _purecall();
 
@@ -81,10 +83,12 @@ extern "C" __declspec(allocate(".CRT$XIB")) int(__cdecl* const gQueryStartupInfo
 
 namespace
 {
-  // The allocation log (`/alloclog`, `SC_StartMemoryLog`): the open file, the
-  // lock every hook call takes, the re-entry guard that keeps the log's own
-  // allocations out of it, and the return addresses whose symbol line is
-  // already in the file - `MemHookAddr`.
+  /**
+   * The allocation log (`/alloclog`, `SC_StartMemoryLog`): the open file, the
+   * lock every hook call takes, the re-entry guard that keeps the log's own
+   * allocations out of it, and the return addresses whose symbol line is
+   * already in the file - `MemHookAddr`.
+   */
   std::FILE* sAllocLogFile = nullptr;
   CRITICAL_SECTION sAllocLogLock{};
   bool sInMemHook = false;
@@ -195,8 +199,10 @@ namespace
     InitializeAllocationLog(pathToken->c_str());
   }
 
-  // Delayed /crashtest state (namespace scope so the crash thread function
-  // can reach it).
+  /**
+   * Delayed /crashtest state (namespace scope so the crash thread function
+   * can reach it).
+   */
   struct DelayedCrashRequest
   {
     DWORD seconds = 0;
@@ -215,8 +221,10 @@ namespace
     return 0;
   }
 
-  /// `scfa_crashtest freeze [loop|loader]`: the window stands still for 25 s and goes on (FreezeWatch.h). It waits, or
-  /// loops, or waits with the lock under which Windows loads libraries.
+  /**
+   * `scfa_crashtest freeze [loop|loader]`: the window stands still for 25 s and goes on (FreezeWatch.h). It waits, or
+   * loops, or waits with the lock under which Windows loads libraries.
+   */
   void FreezeWindow(
     const std::string_view how
   )
@@ -270,20 +278,26 @@ namespace
     func_CleanupAllocLoc();
   }
 
-  /// Help text of the `SC_StartMemoryLog` console command.
+  /**
+   * Help text of the `SC_StartMemoryLog` console command.
+   */
   constexpr const char* kConsoleStartupSCStartMemoryLogDescription = "Start up memory logging to filename";
 
   moho::CConFunc
     gCConFunc_SC_StartMemoryLog("SC_StartMemoryLog", kConsoleStartupSCStartMemoryLogDescription, &SC_StartMemoryLog);
 
-  /// Help text of the `SC_StopMemoryLog` console command.
+  /**
+   * Help text of the `SC_StopMemoryLog` console command.
+   */
   constexpr const char* kConsoleStartupSCStopMemoryLogDescription = "Stop memory logging";
 
   moho::CConFunc
     gCConFunc_SC_StopMemoryLog("SC_StopMemoryLog", kConsoleStartupSCStopMemoryLogDescription, &SC_StopMemoryLog);
 
-  // New engine functionality (documented deviation), registered the same
-  // way as the memory-log pair above.
+  /**
+   * New engine functionality (documented deviation), registered the same
+   * way as the memory-log pair above.
+   */
   moho::CConFunc
     gCConFunc_ScfaCrashTest("scfa_crashtest", "Crash the game on purpose to test the crash report", &SC_ScfaCrashTest);
 

@@ -167,7 +167,9 @@ namespace
     std::unordered_map<std::string, std::string> mFound;
   };
 
-  /// Never destroyed: the disk watch it registers with may already be gone at exit.
+  /**
+   * Never destroyed: the disk watch it registers with may already be gone at exit.
+   */
   [[nodiscard]] MountedFileLookupCache& MountedFileLookups()
   {
     static MountedFileLookupCache* const sCache = new MountedFileLookupCache();

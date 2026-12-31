@@ -31,7 +31,9 @@ namespace scfa::gal::d3d12
       std::string text;
     };
 
-    /** Adds a monitor the picture reaches into: its rectangle, refresh rate and whether the picture covers it. */
+    /**
+     * Adds a monitor the picture reaches into: its rectangle, refresh rate and whether the picture covers it.
+     */
     BOOL CALLBACK DescribeMonitor(
       const HMONITOR monitor,
       HDC,

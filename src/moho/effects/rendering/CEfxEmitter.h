@@ -19,7 +19,9 @@ namespace moho
 {
   struct GeomCamera3;
   struct REmitterBlueprint;
-  /// One emitter curve per `EEmitterCurve` lane; also the inline capacity.
+  /**
+   * One emitter curve per `EEmitterCurve` lane; also the inline capacity.
+   */
   inline constexpr std::size_t kEmitterCurveCount = 21u;
 
   /**
@@ -144,7 +146,9 @@ namespace moho
      */
     CEfxEmitter();
 
-    /// Only the CreateAttachedEmitter operation, both locally and when hosted.
+    /**
+     * Only the CreateAttachedEmitter operation, both locally and when hosted.
+     */
     void NoteAttachment(std::int32_t entity, int bone);
 
     /**
@@ -159,7 +163,9 @@ namespace moho
     );
 
   protected:
-    /// The 21 curves, the two or three textures and their names, from the blueprint.
+    /**
+     * The 21 curves, the two or three textures and their names, from the blueprint.
+     */
     void MakeInputs() override;
 
   private:
@@ -179,8 +185,10 @@ namespace moho
     bool mVisible;
     std::uint32_t mLastUpdate;
     moho::math::Vector3f mPos;
-    // Last, as the largest member and the one that only a drawn emitter reads: the rest of the effect stays close
-    // together. As many curves as the inline window holds, so they never leave it.
+    /**
+     * Last, as the largest member and the one that only a drawn emitter reads: the rest of the effect stays close
+     * together. As many curves as the inline window holds, so they never leave it.
+     */
     scfa::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves;
   };
 } // namespace moho

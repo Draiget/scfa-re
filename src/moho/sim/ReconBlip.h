@@ -46,7 +46,9 @@ namespace moho
   struct SPerArmyReconInfo
   {
     std::uint8_t mNeedsFlush;
-    // Changed in our engine implementation: what every refresh reads and writes, first.
+    /**
+     * Changed in our engine implementation: what every refresh reads and writes, first.
+     */
     std::uint8_t mMaybeDead;
     std::uint32_t mReconFlags;
     union
@@ -146,7 +148,9 @@ namespace moho
       return mFirst[index];
     }
 
-    /// `count` copies of `value`; the blip calls it once, while empty.
+    /**
+     * `count` copies of `value`; the blip calls it once, while empty.
+     */
     void resize(
       const std::size_t count,
       const SPerArmyReconInfo& value
@@ -167,7 +171,9 @@ namespace moho
       mLast = slots + count;
     }
 
-    /// The records of a loaded save.
+    /**
+     * The records of a loaded save.
+     */
     void AssignFrom(
       const fa::vector<SPerArmyReconInfo>& records
     )
@@ -188,7 +194,9 @@ namespace moho
       mLast = slots + count;
     }
 
-    /// The records as a vector, for saving.
+    /**
+     * The records as a vector, for saving.
+     */
     [[nodiscard]] fa::vector<SPerArmyReconInfo> ToVector() const
     {
       fa::vector<SPerArmyReconInfo> records;
@@ -238,22 +246,30 @@ namespace moho
     std::shared_ptr<Stats<StatItem>> mStatsRoot{};
   };
 
-  /// Added in our engine implementation: saves or loads a blip's constant data in the archive form of
-  /// `SSTIUnitConstantData`.
+  /**
+   * Added in our engine implementation: saves or loads a blip's constant data in the archive form of
+   * `SSTIUnitConstantData`.
+   */
   void SaveReconBlipConstData(scfa::WriteArchive* archive, const SReconBlipUnitConstData& data);
   void LoadReconBlipConstData(scfa::ReadArchive* archive, SReconBlipUnitConstData& data);
 
 #if SCFA_ARCH_64BIT
-  /// Added in our engine implementation (ReconBlip.cpp): Refresh rewrites the unit-data flag copies
-  /// only when one changed.
+  /**
+   * Added in our engine implementation (ReconBlip.cpp): Refresh rewrites the unit-data flag copies
+   * only when one changed.
+   */
   extern bool sim_BlipRefreshShadow;
   extern bool sim_BlipHotFlags;
-  /// Added in our engine implementation (64-bit): the blip refresh reads its unit's attachment only when the
-  /// unit's hint says it may be attached (ReconBlip::Refresh).
+  /**
+   * Added in our engine implementation (64-bit): the blip refresh reads its unit's attachment only when the
+   * unit's hint says it may be attached (ReconBlip::Refresh).
+   */
   extern bool sim_BlipBusyHint;
 #endif
-  /// Added in our engine implementation (ReconBlip.cpp): the refresh walk asks for the next
-  /// blips' lines ahead.
+  /**
+   * Added in our engine implementation (ReconBlip.cpp): the refresh walk asks for the next
+   * blips' lines ahead.
+   */
   extern bool sim_BlipRefreshPrefetch;
 
 #if SCFA_ARCH_64BIT // sim_SyncUnitDelta
@@ -324,9 +340,13 @@ namespace moho
      */
     void CreateInterface(SSyncData* syncData) override;
 
-    /** Copies the creator unit's Vision range into this blip's intel attributes (when the creator is alive). */
+    /**
+     * Copies the creator unit's Vision range into this blip's intel attributes (when the creator is alive).
+     */
     void SyncInterface(SSyncData* syncData) override;
-    /// `SyncInterface`'s whole unit record, and everything after the unit record.
+    /**
+     * `SyncInterface`'s whole unit record, and everything after the unit record.
+     */
     void QueueBlipWholeUnitRecord(
       SSyncData* syncData,
       SSTIUnitVariableData& varData,
@@ -341,11 +361,15 @@ namespace moho
       SPerArmyReconInfo& reconInfo,
       const std::optional<SAlliedBlipOverrides>& allied
     );
-    /// `Refresh`'s writes of the source's busy flag and attribute flags into mUnitVarDat.
+    /**
+     * `Refresh`'s writes of the source's busy flag and attribute flags into mUnitVarDat.
+     */
     void RefreshUnitDataCopies(bool sourceBusy, bool sourceReclaimable, bool sourceCapturable);
 
-    /// Added in our engine implementation (`sim_ParallelSyncWalk`, on a sim worker): `Sync` for a blip the focus
-    /// army doesn't see and has no interface for; any other is left to the sim thread.
+    /**
+     * Added in our engine implementation (`sim_ParallelSyncWalk`, on a sim worker): `Sync` for a blip the focus
+     * army doesn't see and has no interface for; any other is left to the sim thread.
+     */
     void PrepareSyncWalk(SSyncWalkResult& result);
 
     /**
@@ -416,8 +440,10 @@ namespace moho
 
     [[nodiscard]] Unit* GetSourceUnit() const noexcept;
 
-    /// Added in our engine implementation (`sim_ParallelBlipRefresh`): what `Refresh`
-    /// would touch. Only reads.
+    /**
+     * Added in our engine implementation (`sim_ParallelBlipRefresh`): what `Refresh`
+     * would touch. Only reads.
+     */
     enum class ERefreshReach : std::uint8_t
     {
       Nothing, // no living source
@@ -427,10 +453,14 @@ namespace moho
     };
     [[nodiscard]] ERefreshReach RefreshReach() const;
     [[nodiscard]] bool IsFake() const noexcept;
-    /// Added in our engine implementation (sim_BlipRefreshPrefetch): asks for the lines Refresh reads
-    /// first in this blip.
+    /**
+     * Added in our engine implementation (sim_BlipRefreshPrefetch): asks for the lines Refresh reads
+     * first in this blip.
+     */
     void PrefetchRefresh() const noexcept;
-    /// Added in our engine implementation (sim_BlipRefreshPrefetch): asks for the source unit's lines Refresh reads.
+    /**
+     * Added in our engine implementation (sim_BlipRefreshPrefetch): asks for the source unit's lines Refresh reads.
+     */
     void PrefetchRefreshSource() const noexcept;
     /**
      * The army's recon block, const when the blip is: one body for both (added in our
@@ -450,12 +480,16 @@ namespace moho
     }
 
   public:
-    /// Added in our engine implementation: stores an army's recon flags and keeps the mask of armies that know
-    /// something of the blip.
+    /**
+     * Added in our engine implementation: stores an army's recon flags and keeps the mask of armies that know
+     * something of the blip.
+     */
     void SetReconFlags(std::int32_t armyIndex, std::uint32_t flags) noexcept;
 
-    /// Added in our engine implementation: one bit for each army below 32 whose recon flags are set; all ones where
-    /// the blip has no mask.
+    /**
+     * Added in our engine implementation: one bit for each army below 32 whose recon flags are set; all ones where
+     * the blip has no mask.
+     */
     [[nodiscard]] std::uint32_t KnownByArmies() noexcept
     {
 #if SCFA_ARCH_64BIT // sim_ReconRefreshByBlip
@@ -465,12 +499,16 @@ namespace moho
 #endif
     }
 
-    /// Added in our engine implementation: the mask from the records, after a
-    /// load.
+    /**
+     * Added in our engine implementation: the mask from the records, after a
+     * load.
+     */
     void RebuildKnownByArmies() noexcept;
 
-    /// Added in our engine implementation (sim_BlipPoseHint): army `armyIndex`'s record may now
-    /// hold a pose handle.
+    /**
+     * Added in our engine implementation (sim_BlipPoseHint): army `armyIndex`'s record may now
+     * hold a pose handle.
+     */
     void NotePoseMay(
       const std::int32_t armyIndex
     ) noexcept
@@ -484,8 +522,10 @@ namespace moho
 #endif
     }
 
-    /// Added in our engine implementation (sim_BlipPoseHint): false only when army `armyIndex`'s record
-    /// holds no pose handle.
+    /**
+     * Added in our engine implementation (sim_BlipPoseHint): false only when army `armyIndex`'s record
+     * holds no pose handle.
+     */
     [[nodiscard]] bool PoseMay(
       const std::int32_t armyIndex
     ) noexcept
@@ -499,8 +539,10 @@ namespace moho
 #endif
     }
 
-    /// Added in our engine implementation (sim_BlipPoseHint): the by-blip refresh read both of the record's
-    /// pose handles empty.
+    /**
+     * Added in our engine implementation (sim_BlipPoseHint): the by-blip refresh read both of the record's
+     * pose handles empty.
+     */
     void ClearPoseMay(
       const std::int32_t armyIndex
     ) noexcept
@@ -514,8 +556,10 @@ namespace moho
 #endif
     }
 
-    /// Added in our engine implementation (sim_ReconRefreshSkip): army `armyIndex`'s record was written outside
-    /// the by-blip refresh.
+    /**
+     * Added in our engine implementation (sim_ReconRefreshSkip): army `armyIndex`'s record was written outside
+     * the by-blip refresh.
+     */
     void ClearReconSynced(
       const std::int32_t armyIndex
     ) noexcept
@@ -531,47 +575,67 @@ namespace moho
 
     WeakPtr<Unit> mCreator;
 #if SCFA_ARCH_64BIT
-    // One army's bit changes on the sim thread while workers refresh the records of the others.
+    /**
+     * One army's bit changes on the sim thread while workers refresh the records of the others.
+     */
     std::uint32_t mKnownByArmies = 0u;
-    // Added in our engine implementation (sim_ReconRefreshSkip): bit a = army a's record already holds what a
-    // by-blip refresh would write for a source unit equal to the summary below, and holds no poses. Any other
-    // writer of the record (flags, the per-army refresh) clears the bit; workers and the sim thread change it,
-    // so it is atomic.
+    /**
+     * Added in our engine implementation (sim_ReconRefreshSkip): bit a = army a's record already holds what a
+     * by-blip refresh would write for a source unit equal to the summary below, and holds no poses. Any other
+     * writer of the record (flags, the per-army refresh) clears the bit; workers and the sim thread change it,
+     * so it is atomic.
+     */
     std::uint32_t mReconSynced = 0u;
-    // The source unit's values the synced records hold (bit for bit), written only by the by-blip refresh.
+    /**
+     * The source unit's values the synced records hold (bit for bit), written only by the by-blip refresh.
+     */
     float mSumHealth = 0.0f;
     float mSumMaxHealth = 0.0f;
     float mSumFraction = 0.0f;
     const RMeshBlueprint* mSumMesh = nullptr;
     std::uint8_t mSumDead = 0u;
     std::uint32_t mSumValid = 0u; // the gReconSkipGeneration it was made in; 0: none
-    /// Added in our engine implementation (sim_SyncUnitDelta): 1 once a whole unit record of this blip went out and
-    /// its custom name and attribute flags have not changed since.
+    /**
+     * Added in our engine implementation (sim_SyncUnitDelta): 1 once a whole unit record of this blip went out and
+     * its custom name and attribute flags have not changed since.
+     */
     std::uint8_t mSyncColdSent = 0u;
-    /// Non-serialized client-sync tracking for allied toggleCapsMask (64-bit only).
+    /**
+     * Non-serialized client-sync tracking for allied toggleCapsMask (64-bit only).
+     */
     SAllyDeltaSyncState mAllyDeltaSync{};
-    /// Added in our engine implementation (sim_BlipRefreshShadow): bit 0 set: bits 1-3 hold the busy, reclaimable
-    /// and capturable values Refresh last wrote into mUnitVarDat (nothing else writes them).
+    /**
+     * Added in our engine implementation (sim_BlipRefreshShadow): bit 0 set: bits 1-3 hold the busy, reclaimable
+     * and capturable values Refresh last wrote into mUnitVarDat (nothing else writes them).
+     */
     std::uint8_t mRefreshShadow = 0u;
-    /// Added in our engine implementation (sim_BlipHotFlags): a copy of mUnitConstDat.mFake beside the source
-    /// link, which every reader of the flag has just read (written where the flag is: the constructor and a load).
+    /**
+     * Added in our engine implementation (sim_BlipHotFlags): a copy of mUnitConstDat.mFake beside the source
+     * link, which every reader of the flag has just read (written where the flag is: the constructor and a load).
+     */
     std::uint8_t mFakeHot = 0u;
-    /// Added in our engine implementation (sim_BlipHotFlags): 1 while mUnitVarDat.mCustomName is known to equal the
-    /// creator's name. UpdateBlip sets it after copying that name into a blip of the creator's list; the creator's
-    /// SetCustomName clears it on every blip of the list, as do leaving the list and a load. Nothing else writes
-    /// either name.
+    /**
+     * Added in our engine implementation (sim_BlipHotFlags): 1 while mUnitVarDat.mCustomName is known to equal the
+     * creator's name. UpdateBlip sets it after copying that name into a blip of the creator's list; the creator's
+     * SetCustomName clears it on every blip of the list, as do leaving the list and a load. Nothing else writes
+     * either name.
+     */
     std::uint8_t mNameCurrent = 0u;
 #endif
-    // Changed in our engine implementation: the jam offset and the stale flag next to the source, as
-    // every step's Refresh reads the offset.
+    /**
+     * Changed in our engine implementation: the jam offset and the stale flag next to the source, as
+     * every step's Refresh reads the offset.
+     */
     moho::math::Vector3f mJamOffset;
     std::uint8_t mDeleteWhenStale;
 #if SCFA_ARCH_64BIT
-    // Added in our engine implementation (sim_BlipPoseHint), in what was padding before the records: bit a = army a's
-    // record may hold a pose handle. Every write of a record's pose handles sets its bit (the per-army refresh and
-    // both handle exchanges; a new blip and a load start with all bits set); only the by-blip refresh clears a bit,
-    // after reading both handles of that record empty. Workers of different armies set bits at once, so it is changed
-    // atomically.
+    /**
+     * Added in our engine implementation (sim_BlipPoseHint), in what was padding before the records: bit a = army a's
+     * record may hold a pose handle. Every write of a record's pose handles sets its bit (the per-army refresh and
+     * both handle exchanges; a new blip and a load start with all bits set); only the by-blip refresh clears a bit,
+     * after reading both handles of that record empty. Workers of different armies set bits at once, so it is changed
+     * atomically.
+     */
     std::uint32_t mPoseMay = ~0u;
 #endif
     // Changed in our engine implementation: the per-army records' vector and the fake flag next to the

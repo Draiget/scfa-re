@@ -34,8 +34,10 @@ namespace moho
 
   namespace
   {
-    // gal / engine format codes of the head's targets (WRenViewport: kViewportHeadTargetFormat 2,
-    // kViewportHeadDepthStencilFormat 3).
+    /**
+     * gal / engine format codes of the head's targets (WRenViewport: kViewportHeadTargetFormat 2,
+     * kViewportHeadDepthStencilFormat 3).
+     */
     constexpr int kColorFormat = 2;
     constexpr int kDepthFormat = 3;
 
@@ -106,7 +108,9 @@ namespace moho
       }
     }
 
-    // What the scaled drawing keeps between frames, per head.
+    /**
+     * What the scaled drawing keeps between frames, per head.
+     */
     struct HeadState
     {
       std::shared_ptr<scfa::gal::RenderTarget> galColor; ///< the pass's targets the wrappers were made for
@@ -121,8 +125,10 @@ namespace moho
     };
     HeadState gHeads[2];
 
-    // The graphics memory a larger world may take its share of, asked once for a device: a graphics chip without its
-    // own has half of what it shares with the processor. 0 when the API can't say.
+    /**
+     * The graphics memory a larger world may take its share of, asked once for a device: a graphics chip without its
+     * own has half of what it shares with the processor. 0 when the API can't say.
+     */
     scfa::gal::Device* gMemoryDevice = nullptr;
     std::uint64_t gMemory = 0U;
 
@@ -150,8 +156,10 @@ namespace moho
 
   namespace
   {
-    // HDR lighting is drawn at the size of the world, so a scale the player chose applies to it too. Default, which
-    // nobody chose, leaves HDR its full size, unless temporal anti-aliasing runs, which does its own scaling.
+    /**
+     * HDR lighting is drawn at the size of the world, so a scale the player chose applies to it too. Default, which
+     * nobody chose, leaves HDR its full size, unless temporal anti-aliasing runs, which does its own scaling.
+     */
     [[nodiscard]] bool HdrKeepsDefaultFullSize(
       const bool temporal
     )

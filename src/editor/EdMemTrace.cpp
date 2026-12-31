@@ -141,7 +141,9 @@ namespace scfa::editor::memtrace
       --tInside;
     }
 
-    /** "Function (file:line)" for one return address, or the module and offset. */
+    /**
+     * "Function (file:line)" for one return address, or the module and offset.
+     */
     std::string Describe(
       void* const address
     )
@@ -171,7 +173,9 @@ namespace scfa::editor::memtrace
       return text;
     }
 
-    /** The allocator's own frames, skipped in reports. */
+    /**
+     * The allocator's own frames, skipped in reports.
+     */
     bool IsAllocatorFrame(
       const std::string& text
     )

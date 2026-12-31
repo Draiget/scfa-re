@@ -54,8 +54,10 @@ namespace
     }
   }
 
-  // `CIntel::Update` decides whether a handle has to be re-rastered by calling `Vector3<float>::CompareArrays` on the
-  // new and last positions: a 12-byte memcmp, i.e. `moho::math::Vector3f::operator!=`.
+  /**
+   * `CIntel::Update` decides whether a handle has to be re-rastered by calling `Vector3<float>::CompareArrays` on the
+   * new and last positions: a 12-byte memcmp, i.e. `moho::math::Vector3f::operator!=`.
+   */
   [[nodiscard]] bool PositionChanged(
     const moho::CIntelPosHandle& handle,
     const moho::math::Vector3f& position

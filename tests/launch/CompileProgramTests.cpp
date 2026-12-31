@@ -25,8 +25,10 @@ namespace
 {
   using namespace scfa::compile;
 
-  /** Files, and programs that run in memory: a compiler, whose object is what it read and how it was called, and a
-   * ccache, which starts the program under test in the place of the preprocessor and of the compiler. */
+  /**
+   * Files, and programs that run in memory: a compiler, whose object is what it read and how it was called, and a
+   * ccache, which starts the program under test in the place of the preprocessor and of the compiler.
+   */
   class Computer : public System
   {
   public:
@@ -36,7 +38,9 @@ namespace
       : mWindows(windows)
     {}
 
-    /** Saves a file as an editor does: its times change, also when its text is an old one. */
+    /**
+     * Saves a file as an editor does: its times change, also when its text is an old one.
+     */
     void Write(
       const std::string& path,
       const std::string& text
@@ -69,7 +73,9 @@ namespace
     std::function<void()> whenItRead; // once
     int skipped = 0;                  // the words that ccache was told to skip
 
-    /** As when its folder is swapped for another one: what stands under the name moves no state of the file. */
+    /**
+     * As when its folder is swapped for another one: what stands under the name moves no state of the file.
+     */
     void Swap(
       const std::string& path,
       const std::string& text,
@@ -80,7 +86,9 @@ namespace
       changes[Whole(folder)] = ++mClock;
     }
 
-    /** As when a file comes, goes or is written: its folder shows it. */
+    /**
+     * As when a file comes, goes or is written: its folder shows it.
+     */
     void Touch(
       const std::string& path
     )
@@ -90,7 +98,9 @@ namespace
       }
     }
 
-    /** <path> as clang writes it into a list. */
+    /**
+     * <path> as clang writes it into a list.
+     */
     [[nodiscard]] std::string Native(
       std::string path
     ) const
@@ -101,7 +111,9 @@ namespace
       return path;
     }
 
-    /** <path>, also one from the build folder on, from the root on: one folder has many names. */
+    /**
+     * <path>, also one from the build folder on, from the root on: one folder has many names.
+     */
     [[nodiscard]] std::string Whole(
       std::string path
     ) const
@@ -116,7 +128,9 @@ namespace
       return path;
     }
 
-    /** As on a volume that has no numbers for its files. */
+    /**
+     * As on a volume that has no numbers for its files.
+     */
     void HideState(
       const std::string& path
     )
@@ -124,7 +138,9 @@ namespace
       mFiles[Native(path)].state = {};
     }
 
-    /** As when its folder is moved: the file keeps its state. */
+    /**
+     * As when its folder is moved: the file keeps its state.
+     */
     void Move(
       const std::string& from,
       const std::string& to
@@ -370,7 +386,9 @@ namespace
       FileState state;
     };
 
-    /** A precompiled header: what clang finds in it, without the files that it only asked for. */
+    /**
+     * A precompiled header: what clang finds in it, without the files that it only asked for.
+     */
     struct Made
     {
       std::string text;
@@ -396,7 +414,8 @@ namespace
       return !Behind(command, option).empty();
     }
 
-    /** What clang writes for -MF: the files that it opened, and those that __has_include found. Those of a precompiled
+    /**
+     * What clang writes for -MF: the files that it opened, and those that __has_include found. Those of a precompiled
      * header it names from the drive on, with the build folder in front, and without the ones that it only asked for.
      */
     void WriteList(
@@ -435,9 +454,11 @@ namespace
       mNotes[file] = list;
     }
 
-    /** Adds the text of <path> and of what it includes: `include b.h` stands for a header, the first one that is there
+    /**
+     * Adds the text of <path> and of what it includes: `include b.h` stands for a header, the first one that is there
      * of `first/b.h` and `b.h`, and `asks c.h include d.h` for a __has_include
-     * that takes the second when the first is there. */
+     * that takes the second when the first is there.
+     */
     void Include(
       const std::string& path,
       std::string& text
@@ -466,7 +487,9 @@ namespace
       }
     }
 
-    /** Starts the program as ccache does. */
+    /**
+     * Starts the program as ccache does.
+     */
     int Start(
       const Words& command
     )
@@ -540,11 +563,15 @@ namespace
 
   const char* const kSourceFile = R"(..\..\src\a.cpp)";
 
-  // How CMake asks clang-cl for the files that a source reads: up to 4.2, and since 4.3.
+  /**
+   * How CMake asks clang-cl for the files that a source reads: up to 4.2, and since 4.3.
+   */
   const Words kShownList{"/showIncludes"};
   const Words kWrittenList{"-clang:-MD", "-clang:-MTa.obj", "-clang:-MFlist.d"};
 
-  /** The build of <checkout> compiles its src/a.cpp to <object>. */
+  /**
+   * The build of <checkout> compiles its src/a.cpp to <object>.
+   */
   int Build(
     Computer& computer,
     const Words& options = {},
@@ -574,10 +601,14 @@ namespace
     }
   };
 
-  // CMake puts the header, its source and its object into one folder, which so changes while the header is made.
+  /**
+   * CMake puts the header, its source and its object into one folder, which so changes while the header is made.
+   */
   const char* const kHeader = R"(..\..\build\x\one.dir\pch.pch)";
 
-  /** The options with which CMake has clang-cl make a precompiled header, or use it. */
+  /**
+   * The options with which CMake has clang-cl make a precompiled header, or use it.
+   */
   Words HeaderOptions(
     const std::string& checkout,
     bool makes
@@ -587,7 +618,9 @@ namespace
     return {(makes ? "/Yc" : "/Yu") + at + ".hxx", "/Fp" + at + ".pch", "/FI" + at + ".hxx"};
   }
 
-  /** The build of <checkout> makes its precompiled header. */
+  /**
+   * The build of <checkout> makes its precompiled header.
+   */
   int MakeHeaderOf(
     Computer& computer,
     const std::string& checkout = "C:/tree",
@@ -605,7 +638,9 @@ namespace
     return Main(computer, words);
   }
 
-  /** Compiles src/a.cpp with it. */
+  /**
+   * Compiles src/a.cpp with it.
+   */
   int BuildWithHeader(
     Computer& computer,
     const std::string& checkout = "C:/tree",
@@ -628,7 +663,9 @@ namespace
     }
   };
 
-  // Every case that ScfaCompile.sh is asked has the same answer here: two programs keep one rule.
+  /**
+   * Every case that ScfaCompile.sh is asked has the same answer here: two programs keep one rule.
+   */
   TEST(
     CompileProgram,
     KeepsWhatTheScriptKeeps
@@ -686,8 +723,10 @@ namespace
     EXPECT_EQ(computer.object, first);
   }
 
-  // The object holds a digest of each file as it is on the drive, and clang gives the text the line ends of the source.
-  // https://github.com/Draiget/scfa-re/issues/1025
+  /**
+   * The object holds a digest of each file as it is on the drive, and clang gives the text the line ends of the source.
+   * https://github.com/Draiget/scfa-re/issues/1025
+   */
   TEST(
     CompileProgram,
     TheEndsOfTheLinesCount
@@ -715,8 +754,10 @@ namespace
     EXPECT_EQ(computer.compiles, 2);
   }
 
-  // clang takes options from its configuration files that no command shows, and nobody configures when one changes.
-  // https://github.com/Draiget/scfa-re/issues/1030
+  /**
+   * clang takes options from its configuration files that no command shows, and nobody configures when one changes.
+   * https://github.com/Draiget/scfa-re/issues/1030
+   */
   TEST(
     CompileProgram,
     TheConfigurationFilesCount
@@ -750,8 +791,10 @@ namespace
     EXPECT_EQ(compiles({"--config=C:/other.cfg"}), 11) << "a file that the command names";
   }
 
-  // An editor starts a build beside that of a command: both write to the same object, and ccache takes it from the
-  // folder. https://github.com/Draiget/scfa-re/issues/1026
+  /**
+   * An editor starts a build beside that of a command: both write to the same object, and ccache takes it from the
+   * folder. https://github.com/Draiget/scfa-re/issues/1026
+   */
   TEST(
     CompileProgram,
     OneAtATimeWritesAnObject
@@ -766,8 +809,10 @@ namespace
     EXPECT_EQ(computer.compiles, 3) << "it uses the cache though another build may write to the object";
   }
 
-  // A form of the list that the program does not know sends every source past the cache, and nothing says so.
-  // https://github.com/Draiget/scfa-re/issues/1080
+  /**
+   * A form of the list that the program does not know sends every source past the cache, and nothing says so.
+   * https://github.com/Draiget/scfa-re/issues/1080
+   */
   TEST(
     CompileProgram,
     KnowsTheListOfEachCMake
@@ -792,7 +837,9 @@ namespace
     }
   }
 
-  // Which list the compiler writes has to be certain, and it has to be of this very compile.
+  /**
+   * Which list the compiler writes has to be certain, and it has to be of this very compile.
+   */
   TEST(
     CompileProgram,
     KeepsNothingWithoutOneCertainList
@@ -824,7 +871,9 @@ namespace
     }
   }
 
-  // https://github.com/Draiget/scfa-re/issues/1005: with a precompiled header a source compiles in half the time.
+  /**
+   * https://github.com/Draiget/scfa-re/issues/1005: with a precompiled header a source compiles in half the time.
+   */
   TEST(
     CompileProgram,
     KeepsASourceWithAPrecompiledHeader
@@ -865,7 +914,9 @@ namespace
     EXPECT_TRUE(computer.object.contains("int r;"));
   }
 
-  // The object has the text of the header as it was made, and its name that of the files as they are now.
+  /**
+   * The object has the text of the header as it was made, and its name that of the files as they are now.
+   */
   TEST(
     CompileProgram,
     KeepsNothingWithAHeaderOfOtherFiles
@@ -945,8 +996,10 @@ namespace
     EXPECT_EQ(computer.readings, 0);
   }
 
-  // The header's source stands above the objects, where Ninja makes a folder for the next ones while others compile.
-  // Nobody can put another folder in the place of one that holds an open file, so the time of these says nothing.
+  /**
+   * The header's source stands above the objects, where Ninja makes a folder for the next ones while others compile.
+   * Nobody can put another folder in the place of one that holds an open file, so the time of these says nothing.
+   */
   TEST(
     CompileProgram,
     KeepsASourceWhileOthersOfItsFolderAreMade
@@ -971,7 +1024,9 @@ namespace
     EXPECT_TRUE(computer.cache.empty());
   }
 
-  // Between the look at the header and the end of the compile.
+  /**
+   * Between the look at the header and the end of the compile.
+   */
   TEST(
     CompileProgram,
     KeepsNothingWhenTheHeaderChangedForAMoment
@@ -1004,7 +1059,9 @@ namespace
     }
   }
 
-  // What changes while the header is made leaves it without a note, and its sources go past the cache.
+  /**
+   * What changes while the header is made leaves it without a note, and its sources go past the cache.
+   */
   TEST(
     CompileProgram,
     NotesNoHeaderWhoseFilesChanged
@@ -1080,7 +1137,9 @@ namespace
     EXPECT_FALSE(LoadHeader(computer, kHeader));
   }
 
-  // "embed" in a comment behind a directive is no #embed: two sources of the game were never kept for it.
+  /**
+   * "embed" in a comment behind a directive is no #embed: two sources of the game were never kept for it.
+   */
   TEST(
     CompileProgram,
     OnlyTheWordEmbedNamesAFile
@@ -1094,7 +1153,9 @@ namespace
     EXPECT_FALSE(HidesSomething("#include \"embedded.h\""));
   }
 
-  // __has_include names a file that the text does not have. clang writes it into its list when it is there.
+  /**
+   * __has_include names a file that the text does not have. clang writes it into its list when it is there.
+   */
   TEST(
     CompileProgram,
     KeepsASourceThatAsksForAFile
@@ -1111,8 +1172,10 @@ namespace
     }
   }
 
-  // The text is the same before and after, and the compiler had another answer. A moved folder takes its files with it
-  // and leaves their times as they are.
+  /**
+   * The text is the same before and after, and the compiler had another answer. A moved folder takes its files with it
+   * and leaves their times as they are.
+   */
   TEST(
     CompileProgram,
     KeepsNothingWhenAnAnswerChangedForAMoment
@@ -1170,8 +1233,10 @@ namespace
     }
   }
 
-  // A folder of the checkout stands in the place of another one while the compiler runs. The file under the name is
-  // then another one, and the first one is back as it was; the folder that was moved is not.
+  /**
+   * A folder of the checkout stands in the place of another one while the compiler runs. The file under the name is
+   * then another one, and the first one is back as it was; the folder that was moved is not.
+   */
   TEST(
     CompileProgram,
     KeepsNothingWhenAFolderWasSwapped
@@ -1209,7 +1274,9 @@ namespace
     }
   }
 
-  // What the system changes in its own folders, and the build beside its headers, takes no object out of the cache.
+  /**
+   * What the system changes in its own folders, and the build beside its headers, takes no object out of the cache.
+   */
   TEST(
     CompileProgram,
     KeepsASourceWhenAFolderOfNoHeaderOfItsChanged
@@ -1228,7 +1295,9 @@ namespace
     }
   }
 
-  // Two looks that fail are equal, and so are two folders that nobody could look at.
+  /**
+   * Two looks that fail are equal, and so are two folders that nobody could look at.
+   */
   TEST(
     CompileProgram,
     KeepsNothingWhenAFolderCannotBeLookedAt
@@ -1270,7 +1339,9 @@ namespace
     EXPECT_TRUE(computer.cache.empty());
   }
 
-  // The text says which files it has, also when a list lacks one of them.
+  /**
+   * The text says which files it has, also when a list lacks one of them.
+   */
   TEST(
     CompileProgram,
     KeepsNothingWhenAFileOfTheTextAloneWasChanged
@@ -1290,7 +1361,9 @@ namespace
     EXPECT_EQ(computer.cache.size(), 1u);
   }
 
-  // The build gives a source that it made itself with other strokes than clang lists it.
+  /**
+   * The build gives a source that it made itself with other strokes than clang lists it.
+   */
   TEST(
     CompileProgram,
     KeepsASourceOfTheBuildFolder
@@ -1309,7 +1382,9 @@ namespace
     }
   }
 
-  // Ninja would build with a list that names some of the files only, and miss a change of the others.
+  /**
+   * Ninja would build with a list that names some of the files only, and miss a change of the others.
+   */
   TEST(
     CompileProgram,
     TakesNothingWithAListThatWasCut
@@ -1330,7 +1405,9 @@ namespace
     }
   }
 
-  // A source has a thousand headers, and each look opens one.
+  /**
+   * A source has a thousand headers, and each look opens one.
+   */
   TEST(
     CompileProgram,
     LooksAtEachFileOnceBeforeAndOnceAfterTheCompile
@@ -1350,7 +1427,9 @@ namespace
     }
   }
 
-  // Without a state nobody can tell that a file was another one for a moment.
+  /**
+   * Without a state nobody can tell that a file was another one for a moment.
+   */
   TEST(
     CompileProgram,
     KeepsNothingOfAFileWithoutAState
@@ -1364,7 +1443,9 @@ namespace
     }
   }
 
-  // An input that no text shows, as a module or a precompiled header is.
+  /**
+   * An input that no text shows, as a module or a precompiled header is.
+   */
   TEST(
     CompileProgram,
     KeepsNothingOfAFileThatOnlyTheCompilerOpens
@@ -1390,7 +1471,9 @@ namespace
     }
   }
 
-  // ccache does not look at an option behind --ccache-skip and leaves out definitions, so the digest has to have them.
+  /**
+   * ccache does not look at an option behind --ccache-skip and leaves out definitions, so the digest has to have them.
+   */
   TEST(
     CompileProgram,
     EveryWordAndEveryByteCounts
@@ -1421,7 +1504,9 @@ namespace
     EXPECT_EQ(computer.compiles, ++compiles);
   }
 
-  // ccache gives such an option to the compiler alone, so the reading of the files does not have it.
+  /**
+   * ccache gives such an option to the compiler alone, so the reading of the files does not have it.
+   */
   TEST(
     CompileProgram,
     AnOptionThatOnlyTheCompilerGetsCounts
@@ -1434,7 +1519,9 @@ namespace
     EXPECT_EQ(computer.compiles, 2);
   }
 
-  // Both cases have the old text again at the second reading, as after `git stash` and `git stash pop`.
+  /**
+   * Both cases have the old text again at the second reading, as after `git stash` and `git stash pop`.
+   */
   TEST(
     CompileProgram,
     KeepsNothingWhenAFileChangedForAMoment
@@ -1478,8 +1565,10 @@ namespace
     EXPECT_FALSE(computer.object.contains("tree")) << computer.object;
   }
 
-  // The profile finds a function by the path that clang-cl got for its source, so a compile past the cache needs the
-  // same one.
+  /**
+   * The profile finds a function by the path that clang-cl got for its source, so a compile past the cache needs the
+   * same one.
+   */
   TEST(
     CompileProgram,
     CompilesWithoutTheCacheInTheSameWay
@@ -1542,7 +1631,9 @@ namespace
     EXPECT_TRUE(computer.cache.empty());
   }
 
-  // ccache starts the program so for a long command, and the engine's are long.
+  /**
+   * ccache starts the program so for a long command, and the engine's are long.
+   */
   TEST(
     CompileProgram,
     TakesALongCommandFromAFile

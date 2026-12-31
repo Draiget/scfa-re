@@ -35,7 +35,9 @@ namespace
   const WindowSeat kSeat{"127.0.0.1:27350", "secret", 4242, ""};
   const Words kSeatWords{"/connectserver", "127.0.0.1:27350", "/servertoken", "secret", "/serveruid", "4242"};
 
-  /** The new window's words after a crash of one started with `current`: without the program and the seat. */
+  /**
+   * The new window's words after a crash of one started with `current`: without the program and the seat.
+   */
   Words Kept(
     const Words& current
   )
@@ -228,7 +230,9 @@ namespace
       std::filesystem::remove_all(mFolder, ignored);
     }
 
-    /** A window that ends with `code` once the file "gate" exists, so that it can be watched before it ends. */
+    /**
+     * A window that ends with `code` once the file "gate" exists, so that it can be watched before it ends.
+     */
     std::unique_ptr<platform::process::Child> Window(
       const int code
     )
@@ -248,7 +252,9 @@ namespace
       std::ofstream(mFolder / "gate") << "x";
     }
 
-    /** How to start a window that ends with `code` at once. */
+    /**
+     * How to start a window that ends with `code` at once.
+     */
     std::string StartFile(
       const int code
     )
@@ -258,7 +264,9 @@ namespace
       return moho::PathToUtf8(file);
     }
 
-    /** The next thing that happens to the window. */
+    /**
+     * The next thing that happens to the window.
+     */
     static CGameWindow::SNews Next(
       CGameWindow& window,
       const std::string& cantGoOn = {}

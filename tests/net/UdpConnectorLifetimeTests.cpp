@@ -60,9 +60,11 @@ namespace
     }
   };
 
-  /// Destroys its connector from a message, inside the connector's own Pull, as a lobby's Lua can destroy the lobby,
-  /// and the connector with it, from a callback. It lets go of its connection first: from Destroy on, the connector's
-  /// thread deletes the connection, and with it the connection's linkage to this receiver.
+  /**
+   * Destroys its connector from a message, inside the connector's own Pull, as a lobby's Lua can destroy the lobby,
+   * and the connector with it, from a callback. It lets go of its connection first: from Destroy on, the connector's
+   * thread deletes the connection, and with it the connection's linkage to this receiver.
+   */
   struct DestroysItsConnector final : IMessageReceiver
   {
     INetConnector* connector = nullptr;
@@ -81,8 +83,10 @@ namespace
     }
   };
 
-  /// The next lobby on `port`: InternalCreateLobby makes its connector there (NET_MakeUDPConnector). That connector is
-  /// destroyed again and gone before the test goes on.
+  /**
+   * The next lobby on `port`: InternalCreateLobby makes its connector there (NET_MakeUDPConnector). That connector is
+   * destroyed again and gone before the test goes on.
+   */
   void ExpectANewConnectorOn(
     const u_short port
   )
@@ -110,8 +114,10 @@ TEST(
   ExpectANewConnectorOn(port);
 }
 
-// A connection's log lines name its peer by address and never ask DNS: the loopback has a name on every PC, so a name
-// that was asked for shows here.
+/**
+ * A connection's log lines name its peer by address and never ask DNS: the loopback has a name on every PC, so a name
+ * that was asked for shows here.
+ */
 TEST(
   UdpConnector,
   NamesAPeerByItsAddress
@@ -126,8 +132,10 @@ TEST(
   connector->Destroy();
 }
 
-// A native link gives its peer an address in 240.0.0.0/4 (netlink/EngineLinks.h), which no DNS server has a name for:
-// a resolver that waits for an answer held the lobby 4.5 s for each player who joined.
+/**
+ * A native link gives its peer an address in 240.0.0.0/4 (netlink/EngineLinks.h), which no DNS server has a name for:
+ * a resolver that waits for an answer held the lobby 4.5 s for each player who joined.
+ */
 TEST(
   UdpConnector,
   ANativeLinksAddressIsNeverAskedOfDns
@@ -144,8 +152,10 @@ TEST(
   connector->Destroy();
 }
 
-// A phone keeps a game with others going while a connector is open (moho/app/BackgroundRule.h): the count ends with
-// the connector, which its own thread deletes a moment after Destroy.
+/**
+ * A phone keeps a game with others going while a connector is open (moho/app/BackgroundRule.h): the count ends with
+ * the connector, which its own thread deletes a moment after Destroy.
+ */
 TEST(
   UdpConnector,
   CountsAsOpenUntilItIsGone
@@ -163,7 +173,9 @@ TEST(
   EXPECT_FALSE(NET_UDPConnectorOpen()) << "a destroyed connector still counts as open";
 }
 
-// The same for a TCP lobby's connector, which Destroy deletes at once.
+/**
+ * The same for a TCP lobby's connector, which Destroy deletes at once.
+ */
 TEST(
   TcpConnector,
   CountsAsOpenUntilDestroyed
@@ -177,8 +189,10 @@ TEST(
   EXPECT_FALSE(NET_TCPConnectorOpen());
 }
 
-// A lobby that is left: its connection says goodbye, which ends the connection on the other side, and then the
-// connector goes, so the next lobby can make its connector on that port.
+/**
+ * A lobby that is left: its connection says goodbye, which ends the connection on the other side, and then the
+ * connector goes, so the next lobby can make its connector on that port.
+ */
 TEST(
   UdpConnector,
   DestroyFreesThePortOnceTheConnectionsHaveSaidGoodbye
@@ -235,10 +249,12 @@ TEST(
   EXPECT_TRUE(PortFree(stayingPort, kConnectorGoneWithin));
 }
 
-// A lobby's Lua can destroy the lobby from a message's callback: Destroy then comes inside the connector's own Pull.
-// The connector still goes, once Pull is over and its connection has said goodbye, and frees its port. That goodbye
-// takes a round trip after Pull, so the thread does not end while Pull's end runs: this shows nothing of the lock
-// that end takes.
+/**
+ * A lobby's Lua can destroy the lobby from a message's callback: Destroy then comes inside the connector's own Pull.
+ * The connector still goes, once Pull is over and its connection has said goodbye, and frees its port. That goodbye
+ * takes a round trip after Pull, so the thread does not end while Pull's end runs: this shows nothing of the lock
+ * that end takes.
+ */
 TEST(
   UdpConnector,
   DestroyInsideItsOwnPullFreesThePort
@@ -287,7 +303,9 @@ TEST(
 #if SCFA_PLATFORM_WINDOWS
 namespace
 {
-  /// A connector made, destroyed at once and gone (its port bound again).
+  /**
+   * A connector made, destroyed at once and gone (its port bound again).
+   */
   bool MakeAndEndOne()
   {
     INetConnector* const connector = NET_MakeUDPConnector(0, {});
@@ -329,8 +347,10 @@ TEST(
 #if SCFA_PLATFORM_LINUX && defined(__GLIBC__) // pthread_setattr_default_np is glibc's
 namespace
 {
-  /// In the death test's child: a connector whose thread cannot start, as every thread started from then on asks
-  /// for a stack larger than any address space. Exits 0 when the constructor threw what std::thread throws.
+  /**
+   * In the death test's child: a connector whose thread cannot start, as every thread started from then on asks
+   * for a stack larger than any address space. Exits 0 when the constructor threw what std::thread throws.
+   */
   [[noreturn]] void MakeAConnectorWhoseThreadDoesNotStart()
   {
     // A crash's report can wait for ever on a lock the crash left held: the alarm ends the child then.

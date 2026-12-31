@@ -133,14 +133,18 @@
 
 namespace
 {
-  // WP1.5.
+  /**
+   * WP1.5.
+   */
   constexpr int kExitEnded = 0;
   constexpr int kExitNobodyCame = 2;
   constexpr int kExitCrash = 3;
   constexpr int kExitBadInput = 4;
   constexpr int kExitStopped = 5;
 
-  // The server's own client: an observer, named after the players in the launch.
+  /**
+   * The server's own client: an observer, named after the players in the launch.
+   */
   constexpr std::int32_t kServerUid = 0;
   constexpr const char* kServerName = "server";
 
@@ -171,23 +175,33 @@ namespace
     "<dir>]\n";
 
   constexpr double kDefaultStatusMinutes = 10.0;
-  // Plan WP13.7: how long a defeated player keeps their view with `DefeatedPlayerView = "disconnect"`: the defeat
-  // banner and the commander's explosion (`AIBrain.OnDefeat`, `lua/aibrain.lua`, waits 10 s before it hands the army
-  // over).
+  /**
+   * Plan WP13.7: how long a defeated player keeps their view with `DefeatedPlayerView = "disconnect"`: the defeat
+   * banner and the commander's explosion (`AIBrain.OnDefeat`, `lua/aibrain.lua`, waits 10 s before it hands the army
+   * over).
+   */
   constexpr double kDefeatedLeaveSeconds = 10.0;
-  // Issue #190: from the score history sent to such a player to their link's end, time for it to arrive.
+  /**
+   * Issue #190: from the score history sent to such a player to their link's end, time for it to arrive.
+   */
   constexpr double kDefeatedScoreSeconds = 1.0;
-  // `net_Lag` is 500 ms in a lockstep game, time for every player's beats to arrive. Here it's only the
-  // sim's head start on the next beat, and a player's command waits for all of it.
+  /**
+   * `net_Lag` is 500 ms in a lockstep game, time for every player's beats to arrive. Here it's only the
+   * sim's head start on the next beat, and a player's command waits for all of it.
+   */
   constexpr float kDefaultLeadMs = 150.0f;
   constexpr float kDefaultWarnBeatMs = 90.0f; // speed -1 starts at `scfa::server::kSpeedZeroBeatMs`
   constexpr double kStallSeconds = 30.0;
-  // After a slow stretch the game runs fast for at most this long to make up the time.
+  /**
+   * After a slow stretch the game runs fast for at most this long to make up the time.
+   */
   constexpr double kMaxCatchUpSeconds = 1.0;
 
   using Clock = std::chrono::steady_clock;
 
-  /** Plan WP16.1: a beat the sim wrote no checksum digest for (`--digests` skips it, as headless does). */
+  /**
+   * Plan WP16.1: a beat the sim wrote no checksum digest for (`--digests` skips it, as headless does).
+   */
   [[nodiscard]] bool IsZeroDigest(
     const scfa::MD5Digest& digest
   ) noexcept
@@ -209,7 +223,8 @@ namespace
   }
 
 #if SCFA_PLATFORM_WINDOWS
-  /** The command line as UTF-8 text: the C runtime's `__argv` has it in the code page, which may lack a path's letters.
+  /**
+   * The command line as UTF-8 text: the C runtime's `__argv` has it in the code page, which may lack a path's letters.
    */
   [[nodiscard]] const std::vector<std::string>& Utf8Args()
   {
@@ -229,7 +244,9 @@ namespace
   }
 #endif
 
-  /** An option's value as UTF-8 text (a path goes through moho::PathFromUtf8 before a file is opened). */
+  /**
+   * An option's value as UTF-8 text (a path goes through moho::PathFromUtf8 before a file is opened).
+   */
   [[nodiscard]] bool ReadOption(
     const char* const name,
     std::string& value
@@ -252,7 +269,9 @@ namespace
     return true;
   }
 
-  /** A line for whoever runs the server, also in the log so the two can be read together. */
+  /**
+   * A line for whoever runs the server, also in the log so the two can be read together.
+   */
   void Say(
     const char* const format,
     ...
@@ -292,7 +311,9 @@ namespace
     return text;
   }
 
-  /** A tick is a tenth of a second of game time; beats go on in a pause, ticks don't. */
+  /**
+   * A tick is a tenth of a second of game time; beats go on in a pause, ticks don't.
+   */
   [[nodiscard]] std::string GameClockText(
     const int tick
   )
@@ -335,7 +356,9 @@ namespace
   }
 
 #if SCFA_PLATFORM_POSIX
-  // SIGUSR1 and SIGUSR2; Windows has neither and uses the control channel instead.
+  /**
+   * SIGUSR1 and SIGUSR2; Windows has neither and uses the control channel instead.
+   */
   void PauseSignal(
     const int
   )
@@ -413,7 +436,9 @@ namespace
     std::thread mThread; // last: it uses the rest
   };
 
-  /** Counts the engine's warnings, as the console shows a number and leaves the text to the log. */
+  /**
+   * Counts the engine's warnings, as the console shows a number and leaves the text to the log.
+   */
   class CLogWarningCounter final : public scfa::LogTarget
   {
   public:
@@ -457,7 +482,9 @@ namespace
     void Destroy() override {}
   };
 
-  /** One army with a player or an AI behind it, in the launch's order (`BuildLaunchInfo`). */
+  /**
+   * One army with a player or an AI behind it, in the launch's order (`BuildLaunchInfo`).
+   */
   struct SMatchPlayer
   {
     int slot = 0;
@@ -468,8 +495,10 @@ namespace
     std::int32_t uid = 0; // a human's OwnerID; 0 for an AI
   };
 
-  /** The match file: Lua that sets `MatchConfig`, the table `CMatchLobby.LaunchGame` takes, `MatchSeed` and
-   * `MatchName`. */
+  /**
+   * The match file: Lua that sets `MatchConfig`, the table `CMatchLobby.LaunchGame` takes, `MatchSeed` and
+   * `MatchName`.
+   */
   [[nodiscard]] std::expected<void, std::string> LoadMatch(
     LuaPlus::LuaState* const state,
     const std::string& path,
@@ -507,7 +536,9 @@ namespace
     return {};
   }
 
-  /** `MatchTokens`, by `OwnerID`: outside `MatchConfig`, as what's in there goes in the replay and to every player. */
+  /**
+   * `MatchTokens`, by `OwnerID`: outside `MatchConfig`, as what's in there goes in the replay and to every player.
+   */
   [[nodiscard]] std::map<std::int32_t, std::string> ReadTokens(
     LuaPlus::LuaState* const state
   )
@@ -569,7 +600,9 @@ namespace
     return {};
   }
 
-  /** Plan WPR.42: the sim mods a match names. FAF's lobby puts only sim mods in `GameMods` (`Mods.GetGameMods`). */
+  /**
+   * Plan WPR.42: the sim mods a match names. FAF's lobby puts only sim mods in `GameMods` (`Mods.GetGameMods`).
+   */
   [[nodiscard]] int CountSimMods(
     const LuaPlus::LuaObject& config
   )
@@ -617,7 +650,9 @@ namespace
     return players;
   }
 
-  /** Plan WP2.14: what a launch check compares, from a game configuration. */
+  /**
+   * Plan WP2.14: what a launch check compares, from a game configuration.
+   */
   [[nodiscard]] scfa::server::SLaunchFacts ReadLaunchFacts(
     const LuaPlus::LuaObject& config
   )
@@ -655,7 +690,9 @@ namespace
     return facts;
   }
 
-  /** A launch request's configuration, decoded as `CMatchLobby` decodes script data; false when it isn't a table. */
+  /**
+   * A launch request's configuration, decoded as `CMatchLobby` decodes script data; false when it isn't a table.
+   */
   [[nodiscard]] bool DecodeLaunchConfig(
     LuaPlus::LuaState* const state,
     const std::span<const std::uint8_t> bytes,
@@ -675,7 +712,8 @@ namespace
     return out.IsTable();
   }
 
-  /** One Lua value in the lobby's byte form (`LuaObject::ToByteStream`, as script data carries it); empty on failure.
+  /**
+   * One Lua value in the lobby's byte form (`LuaObject::ToByteStream`, as script data carries it); empty on failure.
    */
   [[nodiscard]] std::vector<std::uint8_t> LuaValueBytes(
     LuaPlus::LuaObject value
@@ -737,7 +775,9 @@ namespace
     return pinned;
   }
 
-  /** Plan WP2.6: the match file's `MatchContentCheck` ("off", "warn", "refuse"); "warn" without one. */
+  /**
+   * Plan WP2.6: the match file's `MatchContentCheck` ("off", "warn", "refuse"); "warn" without one.
+   */
   [[nodiscard]] std::expected<scfa::remote::EContentCheck, std::string> ReadContentCheck(
     LuaPlus::LuaState* const state
   )
@@ -754,7 +794,8 @@ namespace
     return *read;
   }
 
-  /** Plan WP17.8: the match file's `MatchUiMods`, the UI mods a player may run (`{}`: none); nothing when it isn't set.
+  /**
+   * Plan WP17.8: the match file's `MatchUiMods`, the UI mods a player may run (`{}`: none); nothing when it isn't set.
    */
   [[nodiscard]] std::expected<void, std::string> ReadUiMods(
     LuaPlus::LuaState* const state,
@@ -782,7 +823,9 @@ namespace
     return {};
   }
 
-  /** Plan WP15.1: a tournament's rules, the match file's `MatchRules` table; each unset unless the match sets it. */
+  /**
+   * Plan WP15.1: a tournament's rules, the match file's `MatchRules` table; each unset unless the match sets it.
+   */
   struct SMatchRules
   {
     std::optional<double> reconnectSeconds;     // how long a player may be away (`--reconnect-seconds`)
@@ -795,10 +838,14 @@ namespace
     bool noCheats = false;          // `CheatsEnabled` is "false", whatever a host or organiser sets
     std::string defeatedPlayerView; // plan WP13.4: "observe" (as the original game) or "disconnect" (`--defeated-view`)
     std::optional<int> gameVersion; // plan WP15.1: the FAF game version the match is for (`/lua/version.lua`)
-    // Plan WPR.8: the download each player needs, KB/s, published with the match (WPR.7's measured rates).
+    /**
+     * Plan WPR.8: the download each player needs, KB/s, published with the match (WPR.7's measured rates).
+     */
     std::optional<double> minConnectionKBps;
-    // A player-hosted game on our servers is for players against players: the host's Launch is refused while fewer
-    // of the match's players are in the lobby, and a lobby whose time runs out with fewer ends with no game.
+    /**
+     * A player-hosted game on our servers is for players against players: the host's Launch is refused while fewer
+     * of the match's players are in the lobby, and a lobby whose time runs out with fewer ends with no game.
+     */
     std::optional<int> minPlayers;
   };
 
@@ -881,7 +928,9 @@ namespace
     return {};
   }
 
-  /** Plan WP13.1: the match file's `MatchObservers`, the tokens observers may watch with (a list, or uid = token). */
+  /**
+   * Plan WP13.1: the match file's `MatchObservers`, the tokens observers may watch with (a list, or uid = token).
+   */
   [[nodiscard]] std::expected<void, std::string> ReadMatchObservers(
     LuaPlus::LuaState* const state,
     std::vector<std::string>& tokens,
@@ -906,7 +955,9 @@ namespace
     return {};
   }
 
-  /** Plan WP17.1: the match file's `MatchLobbyControl` ("organiser", "player"); "organiser" without one. */
+  /**
+   * Plan WP17.1: the match file's `MatchLobbyControl` ("organiser", "player"); "organiser" without one.
+   */
   [[nodiscard]] std::expected<scfa::server::ERoomControl, std::string> ReadRoomControl(
     LuaPlus::LuaState* const state
   )
@@ -923,7 +974,9 @@ namespace
     return *read;
   }
 
-  /** Plan WP17.1: a game option's value as the console shows it. */
+  /**
+   * Plan WP17.1: a game option's value as the console shows it.
+   */
   [[nodiscard]] std::string OptionText(
     const LuaPlus::LuaObject& value
   )
@@ -942,7 +995,9 @@ namespace
     return value.IsNil() ? "nil" : "a table";
   }
 
-  /** Plan WP17.1: the same option value: strings, numbers and booleans by value; a table is always taken as new. */
+  /**
+   * Plan WP17.1: the same option value: strings, numbers and booleans by value; a table is always taken as new.
+   */
   [[nodiscard]] bool SameOption(
     const LuaPlus::LuaObject& a,
     const LuaPlus::LuaObject& b
@@ -1007,7 +1062,9 @@ namespace
     return taken;
   }
 
-  /** Plan WP17.2: a request's "Key=Value,Key=Value"; pairs without a key are skipped. */
+  /**
+   * Plan WP17.2: a request's "Key=Value,Key=Value"; pairs without a key are skipped.
+   */
   [[nodiscard]] std::vector<std::pair<std::string, std::string>> OptionPairs(
     const std::string& text
   )
@@ -1024,8 +1081,10 @@ namespace
     return pairs;
   }
 
-  /** Plan WP17.2: the match's `PlayerOptions` entry of the human with this uid as `OwnerID`; nothing when there is
-   * none. */
+  /**
+   * Plan WP17.2: the match's `PlayerOptions` entry of the human with this uid as `OwnerID`; nothing when there is
+   * none.
+   */
   [[nodiscard]] std::optional<LuaPlus::LuaObject> MatchPlayerOf(
     const LuaPlus::LuaObject& config,
     const std::int64_t uid
@@ -1088,7 +1147,8 @@ namespace
     }
   }
 
-  /** Plan WP17.1: why a rebuilt launch's seats aren't the ones the server's seats were made for; empty when they are.
+  /**
+   * Plan WP17.1: why a rebuilt launch's seats aren't the ones the server's seats were made for; empty when they are.
    */
   [[nodiscard]] std::string SeatsDiffer(
     const moho::SLaunchBuild& before,
@@ -1116,7 +1176,9 @@ namespace
     return {};
   }
 
-  /** What to call the game: the match file's `MatchName`, or the map's name. */
+  /**
+   * What to call the game: the match file's `MatchName`, or the map's name.
+   */
   [[nodiscard]] std::string ReadMatchTitle(
     const LuaPlus::LuaObject& config,
     LuaPlus::LuaState* const state
@@ -1359,7 +1421,9 @@ namespace
     file << "], \"stats\": " << (end.stats.empty() ? std::string("null") : end.stats) << "}\n";
   }
 
-  /** `Sync.GameResult` (`SimSyncUtils.SyncGameResult`): a list of `{ army index, "victory 10" }`. */
+  /**
+   * `Sync.GameResult` (`SimSyncUtils.SyncGameResult`): a list of `{ army index, "victory 10" }`.
+   */
   void ReadGameResults(
     LuaPlus::LuaObject& results,
     std::vector<SMatchPlayer>& players
@@ -4481,8 +4545,10 @@ namespace
 } // namespace
 
 #if SCFA_PLATFORM_POSIX
-// The command line as the engine reads it (src/platform/posix/Win32Shim.cpp sets them before main). The Windows C
-// runtime declares and sets its own.
+/**
+ * The command line as the engine reads it (src/platform/posix/Win32Shim.cpp sets them before main). The Windows C
+ * runtime declares and sets its own.
+ */
 extern int __argc;
 extern char** __argv;
 #endif

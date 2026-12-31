@@ -63,7 +63,9 @@ namespace scfa::setup::test
     int status = 200;
     std::string body;
     std::string headers; ///< extra lines, each ending in "\r\n"
-    /** Send the headers (with the whole body's length) and only this much of the body, then close: a broken link. */
+    /**
+     * Send the headers (with the whole body's length) and only this much of the body, then close: a broken link.
+     */
     std::size_t cutAfter = static_cast<std::size_t>(-1);
   };
 

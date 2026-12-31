@@ -19,7 +19,9 @@ namespace
 {
   using PrematureEOF = scfa::BinaryReader::PrematureEOF;
 
-  /** The numbers given, then `more` zero bytes, as a stream. */
+  /**
+   * The numbers given, then `more` zero bytes, as a stream.
+   */
   std::unique_ptr<scfa::MemBufferStream> File(
     const std::vector<std::uint32_t>& numbers,
     const std::size_t more = 0

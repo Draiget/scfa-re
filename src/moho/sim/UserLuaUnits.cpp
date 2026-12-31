@@ -2208,7 +2208,9 @@ namespace
     "given one, to another item's place; the unit in production stays first. False when nothing was sent. Engine "
     "addition.";
 
-  /// The sim takes no further order for a unit that has this many.
+  /**
+   * The sim takes no further order for a unit that has this many.
+   */
   constexpr std::size_t kMostQueuedOrders = 500;
 
   /**

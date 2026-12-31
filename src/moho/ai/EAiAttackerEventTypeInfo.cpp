@@ -21,7 +21,9 @@ namespace
     return &sInstance;
   }
 
-  /** Registers itself at start-up, and the template's own destructor takes it out of its list. */
+  /**
+   * Registers itself at start-up, and the template's own destructor takes it out of its list.
+   */
   scfa::PrimitiveSerHelper<moho::EAiAttackerEvent, int> gEAiAttackerEventPrimitiveSerializer;
 } // namespace
 
@@ -70,8 +72,10 @@ void moho::register_EAiAttackerEventTypeInfo()
   (void)AcquireEAiAttackerEventTypeInfo();
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   register_EAiAttackerEventTypeInfo_eef8ca,
   moho::register_EAiAttackerEventTypeInfo

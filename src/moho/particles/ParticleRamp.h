@@ -4,10 +4,12 @@
 
 #include <string>
 
-// Added in our engine implementation (`ren_ParticleRampOnce`): a particle's colour is the product of two textures, its
-// picture and its ramp (the colour over its life). Every pixel of a particle reads the ramp at the same place, so the
-// vertex shader reads it, once for each corner, and hands the colour on. It also leaves out the particles whose ramp
-// has come to alpha 0, in the blends where nothing of them shows then: many effects end long before their particles.
+/**
+ * Added in our engine implementation (`ren_ParticleRampOnce`): a particle's colour is the product of two textures, its
+ * picture and its ramp (the colour over its life). Every pixel of a particle reads the ramp at the same place, so the
+ * vertex shader reads it, once for each corner, and hands the colour on. It also leaves out the particles whose ramp
+ * has come to alpha 0, in the blends where nothing of them shows then: many effects end long before their particles.
+ */
 namespace moho::particleramp
 {
   /**

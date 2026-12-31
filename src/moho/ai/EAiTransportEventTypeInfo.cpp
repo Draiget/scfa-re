@@ -21,7 +21,9 @@ namespace
     return &sInstance;
   }
 
-  /** Registers itself at start-up, and the template's own destructor takes it out of its list. */
+  /**
+   * Registers itself at start-up, and the template's own destructor takes it out of its list.
+   */
   scfa::PrimitiveSerHelper<moho::EAiTransportEvent, int> gEAiTransportEventPrimitiveSerializer;
 
   // It is a real, distinct 117-byte SEH-wrapped function -- the only place in
@@ -75,8 +77,10 @@ void moho::register_EAiTransportEventTypeInfo()
   (void)AcquireEAiTransportEventTypeInfo();
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   register_EAiTransportEventTypeInfo_b34ccd,
   moho::register_EAiTransportEventTypeInfo

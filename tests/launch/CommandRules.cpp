@@ -18,7 +18,9 @@ namespace
   constexpr const char* kSteps = "cmake/launch/steps.cmake";
   constexpr const char* kCheck = "cmake/launch/commands/check.cmake";
 
-  /** The commands by their files: "test races" is cmake/launch/commands/test/races.cmake. */
+  /**
+   * The commands by their files: "test races" is cmake/launch/commands/test/races.cmake.
+   */
   std::map<std::string, std::string> CommandFiles(
     const Texts& texts
   )
@@ -35,8 +37,10 @@ namespace
     return commands;
   }
 
-  /// The words of a command as one types them, for a regular expression. A file in commands/test/ is a way to test, as
-  /// `test races`, or a part, which stands behind the way: `test release replays`.
+  /**
+   * The words of a command as one types them, for a regular expression. A file in commands/test/ is a way to test, as
+   * `test races`, or a part, which stands behind the way: `test release replays`.
+   */
   std::string Typed(
     const std::string& command
   )
@@ -59,7 +63,9 @@ namespace
     return systems;
   }
 
-  /** `scfa help <command>` prints the comment at the head of the command's file. */
+  /**
+   * `scfa help <command>` prints the comment at the head of the command's file.
+   */
   Breaches CommandsWithoutHelp(
     const Texts& texts
   )
@@ -331,7 +337,9 @@ namespace
     ExpectFound(StretchFormsThatDiffer, Planted(Checkout(), parser, "SCFA_STRETCH_FORMS", "OTHER"), parser, "no form");
   }
 
-  /** The ways to build that a command asks for, as its first line names them: "release|debug". Most ask for none. */
+  /**
+   * The ways to build that a command asks for, as its first line names them: "release|debug". Most ask for none.
+   */
   std::vector<std::string> KindsOf(
     const std::string& command,
     const std::string& text
@@ -350,7 +358,9 @@ namespace
     return kinds;
   }
 
-  /** Each command has a file to double-click for each system, one for each way to build, and its row in README.md. */
+  /**
+   * Each command has a file to double-click for each system, one for each way to build, and its row in README.md.
+   */
   Breaches CommandsWithoutTheirFiles(
     const Texts& texts
   )
@@ -927,7 +937,9 @@ namespace
     ExpectEveryWordCounts(kNeeds);
   }
 
-  /** The builds that look for errors have what they look with. */
+  /**
+   * The builds that look for errors have what they look with.
+   */
   Breaches PresetsThatFindNothing(
     const Texts& texts
   )
@@ -1002,7 +1014,9 @@ namespace
     }
   }
 
-  /** `check` reads the files of these two labels and those of the simulation from the scripts of the workflows. */
+  /**
+   * `check` reads the files of these two labels and those of the simulation from the scripts of the workflows.
+   */
   Breaches ListsThatCheckCannotRead(
     const Texts& texts
   )
@@ -1057,7 +1071,9 @@ namespace
 
   // ---- They run: only what reads and prints ----
 
-  /** What `scfa <arguments>` prints. */
+  /**
+   * What `scfa <arguments>` prints.
+   */
   std::string Says(
     const std::string& arguments
   )
@@ -1067,7 +1083,9 @@ namespace
 
   constexpr const char* kReference = "docs/reference/COMMAND-REFERENCE.md";
 
-  /** The comment at the head of a command's file, as `help` prints it. */
+  /**
+   * The comment at the head of a command's file, as `help` prints it.
+   */
   std::string HelpOf(
     const std::string& text
   )
@@ -1080,7 +1098,9 @@ namespace
     return help;
   }
 
-  /** Commands that docs/reference/COMMAND-REFERENCE.md lacks or says otherwise than `help`, and those that are gone. */
+  /**
+   * Commands that docs/reference/COMMAND-REFERENCE.md lacks or says otherwise than `help`, and those that are gone.
+   */
   Breaches ReferenceThatIsNotTheHelp(
     const Texts& texts
   )
@@ -1170,7 +1190,9 @@ namespace
     ExpectFound(ReferenceThatIsNotTheHelp, texts, kReference, "it is gone");
   }
 
-  /** The flags of a command in cmake/settings/flags.cmake. The reader of the line refuses each other option of ours. */
+  /**
+   * The flags of a command in cmake/settings/flags.cmake. The reader of the line refuses each other option of ours.
+   */
   std::set<std::string> FlagsOf(
     const std::string& command,
     const std::string& table
@@ -1297,7 +1319,9 @@ namespace
     return breaches;
   }
 
-  /** Ways to build that `build` and `clean` take, as CMakePresets.json has them, and their help does not name. */
+  /**
+   * Ways to build that `build` and `clean` take, as CMakePresets.json has them, and their help does not name.
+   */
   Breaches ProfilesThatHelpDoesNotName(
     const Texts& texts
   )
@@ -1451,7 +1475,9 @@ namespace
   constexpr const char* kGuide = "docs/development/COMMANDS.md";
   constexpr const char* kSupport = "cmake/settings/support.cmake";
 
-  /** A system and a processor's architecture, as cmake/settings/support.cmake has them. */
+  /**
+   * A system and a processor's architecture, as cmake/settings/support.cmake has them.
+   */
   struct Pair
   {
     std::string system; ///< WINDOWS
@@ -1595,7 +1621,9 @@ namespace
     return calls;
   }
 
-  /** The builds behind the kinds of each command that asks for one, by cmake/launch/parts.cmake: "play" to "dev"... */
+  /**
+   * The builds behind the kinds of each command that asks for one, by cmake/launch/parts.cmake: "play" to "dev"...
+   */
   std::map<std::string, std::vector<std::string>> BuildsOfTheKinds(
     const Texts& texts
   )
@@ -1616,7 +1644,9 @@ namespace
     return builds;
   }
 
-  /** The options that the setting `name` of cmake/settings gives `system`, in one line. */
+  /**
+   * The options that the setting `name` of cmake/settings gives `system`, in one line.
+   */
   std::string OptionsOf(
     const Texts& texts,
     const std::string& name,
@@ -1640,7 +1670,9 @@ namespace
     return options;
   }
 
-  /** Whether the build `preset` for `pair` takes its compiled code from the cache, as the build decides it. */
+  /**
+   * Whether the build `preset` for `pair` takes its compiled code from the cache, as the build decides it.
+   */
   bool CompilesThroughTheCache(
     const Texts& texts,
     const Presets& presets,
@@ -1665,7 +1697,9 @@ namespace
     return mode != "RECORD" || OptionsOf(texts, "record", pair.system).contains("-fcoverage-compilation-dir=. ");
   }
 
-  /** What each pair has of the commands and caches, by name: "yes", "no", or "-" where no command builds for it. */
+  /**
+   * What each pair has of the commands and caches, by name: "yes", "no", or "-" where no command builds for it.
+   */
   std::map<std::string, std::vector<std::string>> WhatEachPairHas(
     const Texts& texts,
     const std::vector<Pair>& pairs
@@ -1810,7 +1844,9 @@ namespace
     return has;
   }
 
-  /** The cells of a row of a Markdown table, without the spaces around them. */
+  /**
+   * The cells of a row of a Markdown table, without the spaces around them.
+   */
   std::vector<std::string> CellsOf(
     const std::string& row
   )
@@ -1826,7 +1862,9 @@ namespace
     return cells;
   }
 
-  /** The names in a cell, which commas part. */
+  /**
+   * The names in a cell, which commas part.
+   */
   std::vector<std::string> NamesIn(
     const std::string& cell
   )
@@ -2065,7 +2103,8 @@ namespace
     ExpectFound(SystemsThatDiffer, more, kGuide, "no row for `measure`");
   }
 
-  /** The places in cmake/launch/commands that ask which system this is. The table reads what a system lacks elsewhere.
+  /**
+   * The places in cmake/launch/commands that ask which system this is. The table reads what a system lacks elsewhere.
    */
   Breaches CommandsThatAskForTheSystem(
     const Texts& texts

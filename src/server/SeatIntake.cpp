@@ -23,7 +23,9 @@ namespace scfa::server
 {
   namespace
   {
-    // A stream message: type, 2 bytes of whole size, payload (moho/net/CMessage.h).
+    /**
+     * A stream message: type, 2 bytes of whole size, payload (moho/net/CMessage.h).
+     */
     constexpr std::size_t kCommandHeaderBytes = 3;
 
     [[nodiscard]] bool NamesIds(
@@ -34,7 +36,9 @@ namespace scfa::server
     }
   } // namespace
 
-  /** Decoder, translator and marshaller in a row: what comes out of the last goes on the seat being served. */
+  /**
+   * Decoder, translator and marshaller in a row: what comes out of the last goes on the seat being served.
+   */
   struct CSeatIntake::SDecoding
   {
     explicit SDecoding(

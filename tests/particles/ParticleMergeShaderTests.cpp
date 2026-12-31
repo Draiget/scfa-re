@@ -40,7 +40,9 @@ namespace
     std::vector<float> particles;
   };
 
-  /** The effect with everything the engine adds to it, as `soft` and `ramp` say, and the merged techniques. */
+  /**
+   * The effect with everything the engine adds to it, as `soft` and `ramp` say, and the merged techniques.
+   */
   [[nodiscard]] std::string MergedSource(
     const std::string& original,
     const bool soft,
@@ -159,7 +161,9 @@ namespace
     EXPECT_LT(largest, 1.0F / 1024.0F);
   }
 
-  /** Buckets of every technique in `names`, those of one blend next to each other, as the engine sorts them. */
+  /**
+   * Buckets of every technique in `names`, those of one blend next to each other, as the engine sorts them.
+   */
   [[nodiscard]] std::vector<TestBucket> Scene(
     const std::vector<std::string>& names,
     const int particles
@@ -260,7 +264,9 @@ namespace
     }
   }
 
-  /** The merged techniques of `original` on their way to Direct3D 12, up to compiled shaders. */
+  /**
+   * The merged techniques of `original` on their way to Direct3D 12, up to compiled shaders.
+   */
   void CompileMerged(
     const std::string& original,
     const bool soft,

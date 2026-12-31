@@ -75,8 +75,10 @@ namespace moho
   namespace
   {
 
-    // Added in our engine implementation (replay timeline): a new sim on its way behind
-    // the running session.
+    /**
+     * Added in our engine implementation (replay timeline): a new sim on its way behind
+     * the running session.
+     */
     enum class EReplaySimSwap
     {
       None,
@@ -86,7 +88,9 @@ namespace moho
       Holding,
     };
     EReplaySimSwap sReplaySimSwap = EReplaySimSwap::None;
-    // The new sim's beats until the move's target: the session and what it draws stay as they are.
+    /**
+     * The new sim's beats until the move's target: the session and what it draws stay as they are.
+     */
     std::vector<SSyncData*> sReplayHeldBeats;
     int sReplaySwapRate = 0;
     std::int32_t sReplaySwapFocus = -1;
@@ -95,11 +99,15 @@ namespace moho
     bool sLeavingShown = false; // the panel over a game that ends slowly (StopSimStep)
     [[nodiscard]] ISTIDriver* EarlySimDriver() noexcept;
 
-    /** Added in our engine implementation (wld_GraphicsWait): since when this load waits for its graphics. */
+    /**
+     * Added in our engine implementation (wld_GraphicsWait): since when this load waits for its graphics.
+     */
     std::optional<std::chrono::steady_clock::time_point> sGraphicsWaitSince;
 
-    // Added in our engine implementation: a load can't hold the loading screen for ever. The setting is for each of its
-    // two steps: the rules and the map, then the simulation up to its first beat.
+    /**
+     * Added in our engine implementation: a load can't hold the loading screen for ever. The setting is for each of its
+     * two steps: the rules and the map, then the simulation up to its first beat.
+     */
     float wld_LoadLimit = 900.0f;
     TConVar<float> gTConVar_wld_LoadLimit(
       "wld_LoadLimit",
@@ -118,7 +126,9 @@ namespace moho
       sLoadStepLook = std::chrono::steady_clock::now();
     }
 
-    /** Asked in every frame of a step of the load. A frame after the PC slept counts as a second. */
+    /**
+     * Asked in every frame of a step of the load. A frame after the PC slept counts as a second.
+     */
     // GUARDED(platform):
     // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
     [[nodiscard]] bool LoadStepTookTooLong()
@@ -148,7 +158,9 @@ namespace moho
       gWldFrameAction = EWldFrameAction::Exit;
     }
 
-    /** Added in our engine implementation: leaves the game when the sim behind `driver` failed; whether it did. */
+    /**
+     * Added in our engine implementation: leaves the game when the sim behind `driver` failed; whether it did.
+     */
     [[nodiscard]] bool LeaveWhenSimFailed(
       ISTIDriver* driver
     )
@@ -209,7 +221,9 @@ namespace moho
       return stopped;
     }
 
-    /** Added in our engine implementation: the same for the session that is left, or for its load. */
+    /**
+     * Added in our engine implementation: the same for the session that is left, or for its load.
+     */
     [[nodiscard]] bool StopSessionStep()
     {
       if (gActiveWldSession != nullptr) {
@@ -220,8 +234,10 @@ namespace moho
       return StopSimStep(sSimDriver ? sSimDriver.get() : EarlySimDriver());
     }
 
-    // Everything a crash report reader asks first: what map, live or replay, which beat, and whether the sim had
-    // already desynced.
+    /**
+     * Everything a crash report reader asks first: what map, live or replay, which beat, and whether the sim had
+     * already desynced.
+     */
     void WriteSimCrashSectionAdapter(
       std::FILE* const sink,
       const scfa::diag::CrashSectionInfo& info
@@ -435,7 +451,9 @@ namespace moho
       return sEarlySim.driver;
     }
 
-    /** Shuts down and deletes a driver started early that no session took (a load given up). */
+    /**
+     * Shuts down and deletes a driver started early that no session took (a load given up).
+     */
     void DropEarlySim()
     {
       if (ISTIDriver* const driver = sEarlySim.driver; driver != nullptr) {
@@ -1400,7 +1418,9 @@ namespace moho
     }
   }
 
-  /** Returns the process-global session-listener registry, a function-local static constructed on first use. */
+  /**
+   * Returns the process-global session-listener registry, a function-local static constructed on first use.
+   */
   WldTeardownCallbackVector* WLD_GetOnTeardownCallbacks()
   {
     static WldTeardownCallbackVector sCallbacks;
@@ -1681,8 +1701,10 @@ namespace moho
 
 namespace
 {
-  // Added in our engine implementation (dedicated-server plan WPL.4):
-  // WLD_GetDriver's `sSimDriver.get()` (WldSessionState.cpp), set before main.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4):
+   * WLD_GetDriver's `sSimDriver.get()` (WldSessionState.cpp), set before main.
+   */
   moho::ISTIDriver* SessionSimDriver()
   {
     return moho::sSimDriver.get();

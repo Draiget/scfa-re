@@ -42,7 +42,9 @@ namespace
       });
     }
 
-    /// The last of `times` looks.
+    /**
+     * The last of `times` looks.
+     */
     Verdict LookTimes(
       const int times
     )
@@ -141,7 +143,9 @@ namespace
     return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
   }
 
-  /// The processor time beside the `nth` stack of a thread, -1 without one.
+  /**
+   * The processor time beside the `nth` stack of a thread, -1 without one.
+   */
   double ProcessorTime(
     const std::string& text,
     const std::string& tag,

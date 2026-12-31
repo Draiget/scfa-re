@@ -178,7 +178,9 @@ namespace
     return false;
   }
 
-  // The window procedure's mouse messages, for the network panel (NetworkPanel.h).
+  /**
+   * The window procedure's mouse messages, for the network panel (NetworkPanel.h).
+   */
   [[nodiscard]] unsigned MouseMessageOf(
     const platform::window::Event& event
   )
@@ -217,8 +219,10 @@ namespace
     }
   }
 
-  // The game window's events: the main frame's, or its native child's, the viewport on Windows, where the window system
-  // names the child for the mouse over it (and, since the frame hands it on, for the wheel).
+  /**
+   * The game window's events: the main frame's, or its native child's, the viewport on Windows, where the window system
+   * names the child for the mouse over it (and, since the frame hands it on, for the wheel).
+   */
   [[nodiscard]] bool IsGameWindowEvent(
     const platform::window::Event& event
   )

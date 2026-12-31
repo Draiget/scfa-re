@@ -56,7 +56,9 @@ namespace moho
     );
 
 #if SCFA_PLATFORM_WINDOWS
-    /** Added in our engine implementation: `ui_CursorSize` (see scfa/gal/backends/common/WindowsCursor.h). */
+    /**
+     * Added in our engine implementation: `ui_CursorSize` (see scfa/gal/backends/common/WindowsCursor.h).
+     */
     TConVar<int> gTConVar_ui_CursorSize(
       "ui_CursorSize",
       "The mouse pointer's size in pixels, 32 (the original size) to 256; 0 (the default) follows the pointer size of "
@@ -67,7 +69,9 @@ namespace moho
 
     // The Direct3D 12 backend's switches; it is Windows-only (the Linux client, issue #255).
 
-    /** Added in our engine implementation: `d3d_PlacedResources` (see scfa/gal/PlacedResources.h). */
+    /**
+     * Added in our engine implementation: `d3d_PlacedResources` (see scfa/gal/PlacedResources.h).
+     */
     TConVar<bool> gTConVar_d3d_PlacedResources(
       "d3d_PlacedResources",
       "Direct3D 12: place file textures and static buffers in large heaps created ahead of time (1, the default), "
@@ -76,7 +80,9 @@ namespace moho
       &scfa::gal::gPlacedResources
     );
 
-    /** Added in our engine implementation: `d3d_SharedBuffers` (see scfa/gal/PlacedResources.h). */
+    /**
+     * Added in our engine implementation: `d3d_SharedBuffers` (see scfa/gal/PlacedResources.h).
+     */
     TConVar<bool> gTConVar_d3d_SharedBuffers(
       "d3d_SharedBuffers",
       "Direct3D 12: small static buffers sit at offsets inside large buffers (1, the default), or each takes at "
@@ -84,7 +90,9 @@ namespace moho
       &scfa::gal::gSharedBuffers
     );
 
-    /** Added in our engine implementation: `d3d_DrawThread` (see scfa/gal/PlacedResources.h). */
+    /**
+     * Added in our engine implementation: `d3d_DrawThread` (see scfa/gal/PlacedResources.h).
+     */
     TConVar<int> gTConVar_d3d_DrawThread(
       "d3d_DrawThread",
       "Direct3D 12: 1 (default) replays the frame's draw commands into the command list on a second thread while the "
@@ -93,7 +101,9 @@ namespace moho
       &scfa::gal::gD3D12DrawThread
     );
 
-    /** Added in our engine implementation: `d3d_ShowAhead` (see scfa/gal/PlacedResources.h). */
+    /**
+     * Added in our engine implementation: `d3d_ShowAhead` (see scfa/gal/PlacedResources.h).
+     */
     TConVar<int> gTConVar_d3d_ShowAhead(
       "d3d_ShowAhead",
       "Direct3D 12: 1 has the draw thread of d3d_DrawThread finish and show a frame right after its last "
@@ -104,7 +114,9 @@ namespace moho
       &scfa::gal::gD3D12ShowAhead
     );
 
-    /** Added in our engine implementation: `d3d_StateFilter` (see scfa/gal/PlacedResources.h). */
+    /**
+     * Added in our engine implementation: `d3d_StateFilter` (see scfa/gal/PlacedResources.h).
+     */
     TConVar<int> gTConVar_d3d_StateFilter(
       "d3d_StateFilter",
       "Direct3D 12: 1 (default) leaves out a state call that repeats what the command list already holds, 0 sends "
@@ -112,7 +124,9 @@ namespace moho
       &scfa::gal::gD3D12StateFilter
     );
 
-    /** Added in our engine implementation: `d3d_DepthShared` (see scfa/gal/PlacedResources.h). */
+    /**
+     * Added in our engine implementation: `d3d_DepthShared` (see scfa/gal/PlacedResources.h).
+     */
     TConVar<int> gTConVar_d3d_DepthShared(
       "d3d_DepthShared",
       "Direct3D 12: 1 a draw that does not write depth leaves the depth target readable for shaders, 2 (default) soft "
@@ -121,7 +135,9 @@ namespace moho
     );
 #endif
 
-    /** Added in our engine implementation: `ren_AsyncPipelines` (see scfa/gal/PipelineDefer.h). */
+    /**
+     * Added in our engine implementation: `ren_AsyncPipelines` (see scfa/gal/PipelineDefer.h).
+     */
     TConVar<bool> gTConVar_ren_AsyncPipelines(
       "ren_AsyncPipelines",
       "Direct3D 12 and Vulkan: a pipeline the world's meshes, terrain or decals need for the first time is built on a "
@@ -131,7 +147,9 @@ namespace moho
       &scfa::gal::gAsyncPipelines
     );
 
-    /** Added in our engine implementation: `ren_PipelineSettle` (see scfa/gal/PipelineDefer.h). */
+    /**
+     * Added in our engine implementation: `ren_PipelineSettle` (see scfa/gal/PipelineDefer.h).
+     */
     TConVar<bool> gTConVar_ren_PipelineSettle(
       "ren_PipelineSettle",
       "Direct3D 12 and Vulkan: for two frames after the world's pipelines were all replaced (a live video option "
@@ -141,7 +159,9 @@ namespace moho
       &scfa::gal::gPipelineSettle
     );
 
-    /** Added in our engine implementation: `ren_PipelineHurry` (see scfa/gal/PipelineDefer.h). */
+    /**
+     * Added in our engine implementation: `ren_PipelineHurry` (see scfa/gal/PipelineDefer.h).
+     */
     TConVar<bool> gTConVar_ren_PipelineHurry(
       "ren_PipelineHurry",
       "Vulkan on macOS: the build of a pipeline that a draw lacks is as urgent as the frame (1, the default), or below "
@@ -149,7 +169,9 @@ namespace moho
       &scfa::gal::gPipelineHurry
     );
 
-    /** Added in our engine implementation: `ren_PipelineWaitLog` (see scfa/gal/PipelineWaits.h). */
+    /**
+     * Added in our engine implementation: `ren_PipelineWaitLog` (see scfa/gal/PipelineWaits.h).
+     */
     TConVar<bool> gTConVar_ren_PipelineWaitLog(
       "ren_PipelineWaitLog",
       "Direct3D 12 and Vulkan: 1 writes to the log how long each pipeline kept a draw out of the picture, from the "
@@ -157,7 +179,9 @@ namespace moho
       &scfa::gal::gPipelineWaitLog
     );
 
-    /** Added in our engine implementation: `ren_PipelineList` (see scfa/gal/PipelineList.h). */
+    /**
+     * Added in our engine implementation: `ren_PipelineList` (see scfa/gal/PipelineList.h).
+     */
     TConVar<bool> gTConVar_ren_PipelineList(
       "ren_PipelineList",
       "Vulkan and Direct3D 12: the pipelines a match draws with are built on worker threads while the player is still "
@@ -203,7 +227,9 @@ namespace moho
       &scfa::gal::gVulkanDynamicConstants
     );
 
-    /** Added in our engine implementation. */
+    /**
+     * Added in our engine implementation.
+     */
     TConVar<bool> gTConVar_ren_VulkanWorkAhead(
       "ren_VulkanWorkAhead",
       "Vulkan: copies into buffers and compute work on them run before the frame's first draw, as long as nothing in "
@@ -212,7 +238,9 @@ namespace moho
       &scfa::gal::gVulkanWorkAhead
     );
 
-    /** Added in our engine implementation: `ren_LockedRangeOnly` (see scfa/gal/PlacedResources.h). */
+    /**
+     * Added in our engine implementation: `ren_LockedRangeOnly` (see scfa/gal/PlacedResources.h).
+     */
     TConVar<bool> gTConVar_ren_LockedRangeOnly(
       "ren_LockedRangeOnly",
       "Direct3D 12 / Vulkan: a dynamic buffer whose owner reads only what it just wrote copies only those bytes when "
@@ -220,7 +248,9 @@ namespace moho
       &scfa::gal::gLockedRangeOnly
     );
 
-    /** Changed in our engine implementation: `ren_CopyWrittenOnly` (see scfa/gal/PlacedResources.h). */
+    /**
+     * Changed in our engine implementation: `ren_CopyWrittenOnly` (see scfa/gal/PlacedResources.h).
+     */
     TConVar<bool> gTConVar_ren_CopyWrittenOnly(
       "ren_CopyWrittenOnly",
       "Direct3D 12 / Vulkan: a dynamic buffer drawn reading only what was written since its last discard, such as the "
@@ -228,7 +258,9 @@ namespace moho
       &scfa::gal::gCopyWrittenOnly
     );
 
-    /** Added in our engine implementation: `ren_ReleaseBufferCopies` (see scfa/gal/PlacedResources.h). */
+    /**
+     * Added in our engine implementation: `ren_ReleaseBufferCopies` (see scfa/gal/PlacedResources.h).
+     */
     TConVar<bool> gTConVar_ren_ReleaseBufferCopies(
       "ren_ReleaseBufferCopies",
       "Direct3D 12 / Vulkan: free the CPU copy of a static buffer its owner won't lock again, such as a mesh's (1, the "
@@ -236,7 +268,9 @@ namespace moho
       &scfa::gal::gReleaseBufferCopies
     );
 
-    /** Added in our engine implementation: `ren_VulkanScaledPresent` (see scfa/gal/PlacedResources.h). */
+    /**
+     * Added in our engine implementation: `ren_VulkanScaledPresent` (see scfa/gal/PlacedResources.h).
+     */
     TConVar<bool> gTConVar_ren_VulkanScaledPresent(
       "ren_VulkanScaledPresent",
       "Vulkan: each head draws into an image of its own that is copied into the window's image at present, so a "
@@ -245,7 +279,9 @@ namespace moho
       &scfa::gal::gVulkanScaledPresent
     );
 
-    /** Added in our engine implementation: `ren_VulkanFences` (see scfa/gal/backends/vulkan/SubmissionTracker.h). */
+    /**
+     * Added in our engine implementation: `ren_VulkanFences` (see scfa/gal/backends/vulkan/SubmissionTracker.h).
+     */
     TConVar<int> gTConVar_ren_VulkanFences(
       "ren_VulkanFences",
       "Vulkan: how the game learns which of its submissions the graphics card is done with. A fence for each (1), one "
@@ -254,7 +290,9 @@ namespace moho
       &scfa::gal::gVulkanFences
     );
 
-    /** Added in our engine implementation: `ren_VulkanPreciseBarriers` (see scfa/gal/PlacedResources.h). */
+    /**
+     * Added in our engine implementation: `ren_VulkanPreciseBarriers` (see scfa/gal/PlacedResources.h).
+     */
     TConVar<bool> gTConVar_ren_VulkanPreciseBarriers(
       "ren_VulkanPreciseBarriers",
       "Vulkan: a target switching between being drawn into, sampled and copied waits only for the work that used it "
@@ -288,7 +326,9 @@ namespace moho
       &scfa::gal::effects::gRayTracing
     );
 
-    /** Added in our engine implementation: `d3d_UploadIdleMB` (see scfa/gal/PlacedResources.h). */
+    /**
+     * Added in our engine implementation: `d3d_UploadIdleMB` (see scfa/gal/PlacedResources.h).
+     */
     TConVar<int> gTConVar_d3d_UploadIdleMB(
       "d3d_UploadIdleMB",
       "Direct3D 12: megabytes of idle upload pages kept for reuse; past it they are given back. Each page is 8 MB of "
@@ -307,7 +347,9 @@ namespace moho
       &scfa::gal::imaging::gDdsDirectLoad
     );
 
-    /** Added in our engine implementation: `ren_PrepareDuringLoading` (see REN_PrepareGpuPaths). */
+    /**
+     * Added in our engine implementation: `ren_PrepareDuringLoading` (see REN_PrepareGpuPaths).
+     */
     TConVar<bool> gTConVar_ren_PrepareDuringLoading(
       "ren_PrepareDuringLoading",
       "Build the GPU-driven render paths and the map's sky dome while the loading screen waits for the sim (1, the "

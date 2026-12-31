@@ -1215,7 +1215,9 @@ CScrLuaInitForm* moho::func_UnitHasMeleeSpaceAroundTarget_LuaFuncDef()
   return &binder;
 }
 
-/** Reads `(meleeUnit, target)`, computes the target footprint-origin cell. */
+/**
+ * Reads `(meleeUnit, target)`, computes the target footprint-origin cell.
+ */
 int moho::cfunc_UnitHasMeleeSpaceAroundTargetL(
   LuaPlus::LuaState* const state
 )

@@ -46,7 +46,9 @@ namespace moho
 
 namespace
 {
-  // Stored by every thread that asks for the set (FILE_EnsureWaitHandleSet), always the same address.
+  /**
+   * Stored by every thread that asks for the set (FILE_EnsureWaitHandleSet), always the same address.
+   */
   std::atomic<moho::FWaitHandleSet*> sPFWaitHandleSet{nullptr};
 
   [[nodiscard]] moho::FWaitHandleSet* WaitHandles() noexcept
@@ -54,8 +56,10 @@ namespace
     return sPFWaitHandleSet.load(std::memory_order_relaxed);
   }
 
-  // Added in our engine implementation (`DISK_SetAccessTrace`): the trace file, and the
-  // lock that keeps the loader, sim and main threads' lines whole.
+  /**
+   * Added in our engine implementation (`DISK_SetAccessTrace`): the trace file, and the
+   * lock that keeps the loader, sim and main threads' lines whole.
+   */
   std::atomic<std::FILE*> sAccessTrace{nullptr};
   std::mutex sAccessTraceLock;
 
@@ -94,7 +98,9 @@ namespace
     delete value;
   }
 
-  /** Deletes a thread's error string, when the thread ends or the slot is released. */
+  /**
+   * Deletes a thread's error string, when the thread ends or the slot is released.
+   */
   struct DiskThreadStateStringDeleter
   {
     static void operator()(
@@ -375,18 +381,22 @@ namespace
     return nullptr;
   }
 
-  // Added in our engine implementation (the launcher's game-file update without a restart): the file each mounted
-  // archive was opened from, by size and write time, so a mount of the same path after the file was replaced on
-  // disk opens the new one instead of handing back the old archive. Read and written under the wait-handle set's
-  // exclusive lock.
+  /**
+   * Added in our engine implementation (the launcher's game-file update without a restart): the file each mounted
+   * archive was opened from, by size and write time, so a mount of the same path after the file was replaced on
+   * disk opens the new one instead of handing back the old archive. Read and written under the wait-handle set's
+   * exclusive lock.
+   */
   struct ArchiveStamp
   {
     std::uintmax_t size = 0;
     std::filesystem::file_time_type time{};
   };
 
-  // Only found and erased by key, never walked: the map's order reaches nothing (mounting is outside the sim). Never
-  // destroyed: the wait-handle set is made before it.
+  /**
+   * Only found and erased by key, never walked: the map's order reaches nothing (mounting is outside the sim). Never
+   * destroyed: the wait-handle set is made before it.
+   */
   std::unordered_map<const moho::SFileWaitHandle*, ArchiveStamp>& ArchiveStamps()
   {
     static auto* const stamps = new std::unordered_map<const moho::SFileWaitHandle*, ArchiveStamp>();
@@ -418,7 +428,9 @@ namespace
     return stamp;
   }
 
-  /** Whether the file at the archive's path is no longer the one it was opened from (renamed aside, replaced). */
+  /**
+   * Whether the file at the archive's path is no longer the one it was opened from (renamed aside, replaced).
+   */
   [[nodiscard]]
   bool ReplacedOnDisk(
     const moho::SFileWaitHandle* const handle,

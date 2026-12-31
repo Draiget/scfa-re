@@ -45,15 +45,19 @@
 #include "moho/sim/FafGameVersion.h"
 #include "moho/sim/WldSessionInfo.h"
 
-// Added in our engine implementation: helpers shared with the file these
-// functions came from.
+/**
+ * Added in our engine implementation: helpers shared with the file these
+ * functions came from.
+ */
 namespace
 {
   using moho::ELinkStreamMode;
 
-  // Added in our engine implementation: /noversioncheck at runtime. The in-game launcher turns it on, so its
-  // replays screen also plays replays older than the oldest FAF game version this engine models, or naming none,
-  // with the nearest version's engine patches. Off by default: the original game refuses them.
+  /**
+   * Added in our engine implementation: /noversioncheck at runtime. The in-game launcher turns it on, so its
+   * replays screen also plays replays older than the oldest FAF game version this engine models, or naming none,
+   * with the nearest version's engine patches. Off by default: the original game refuses them.
+   */
   bool rep_PlayAnyVersion = false;
   moho::TConVar<bool> gTConVar_rep_PlayAnyVersion(
     "rep_PlayAnyVersion",
@@ -307,7 +311,9 @@ namespace moho
 
   namespace
   {
-    /// The local client's name: localised by the user side when there is one.
+    /**
+     * The local client's name: localised by the user side when there is one.
+     */
     [[nodiscard]] fa::string ReplayLocalClientName()
     {
       if (sReplayLocalClientName != nullptr) {

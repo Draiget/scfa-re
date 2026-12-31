@@ -68,8 +68,10 @@
 
 namespace
 {
-  // Added in our engine implementation: whether a world view drew on the head this frame; without one (the menus)
-  // the glass panels have nothing behind them to blur.
+  /**
+   * Added in our engine implementation: whether a world view drew on the head this frame; without one (the menus)
+   * the glass panels have nothing behind them to blur.
+   */
   bool gWorldDrawnThisFrame = false;
 } // namespace
 
@@ -120,8 +122,10 @@ namespace moho
 {
   extern bool ren_Fx;
   extern bool ren_Terrain;
-  // Added in our engine implementation (the map editor's mesh terrain): false skips only the height field's
-  // surface; the shadow pass then leaves its depth out too.
+  /**
+   * Added in our engine implementation (the map editor's mesh terrain): false skips only the height field's
+   * surface; the shadow pass then leaves its depth out too.
+   */
   bool ren_TerrainSurface = true;
   extern bool ren_ShowSkeletons;
   extern bool ren_Water;
@@ -136,10 +140,12 @@ namespace moho
   extern bool ren_FogOfWar;
   extern bool ren_FogOfWarHidden;
 
-  // Save/restore triple read and cleared by WRenViewport::RenderPreviewImage
-  // around the strategic-map preview render pass, alongside
-  // ren_Ui/ren_Fx/fog_DistanceFog/ren_Shadows above. Defined (with
-  // byte-verified defaults) in RuntimeTuningGlobals.cpp.
+  /**
+   * Save/restore triple read and cleared by WRenViewport::RenderPreviewImage
+   * around the strategic-map preview render pass, alongside
+   * ren_Ui/ren_Fx/fog_DistanceFog/ren_Shadows above. Defined (with
+   * byte-verified defaults) in RuntimeTuningGlobals.cpp.
+   */
   extern bool ren_WorldBorder; // true by default
   extern bool ren_Select;      // true by default
   extern bool ren_fog;         // true by default
@@ -413,9 +419,11 @@ void moho::REN_MaybeDumpFrame(
 }
 namespace moho
 {
-  // Console-tuning debug globals consumed by the render/debug HUD pass. All are
-  // defined in the unrecovered console-vars TU; extern-declared here per the
-  // established frontier pattern.
+  /**
+   * Console-tuning debug globals consumed by the render/debug HUD pass. All are
+   * defined in the unrecovered console-vars TU; extern-declared here per the
+   * established frontier pattern.
+   */
   extern bool ren_Ui;
   extern bool ren_UnitSilhouette;
   extern bool ren_ShowFrameTimes;
@@ -429,17 +437,23 @@ namespace moho
   // ed_EnableHook gates ED_Render at the end of RenderUI;
   // RenderPreviewImage clears it while it draws.
 
-  // Frame-driver tuning globals read by WRenViewport::D3DWindowOnDeviceRender /
-  // WRenViewport::Render.
+  /**
+   * Frame-driver tuning globals read by WRenViewport::D3DWindowOnDeviceRender /
+   * WRenViewport::Render.
+   */
   extern bool ren_RenderNothing;
   extern bool ren_ShowWireframe;
   extern bool ren_OnlyFirstView;
 
-  // Sound-frame sequence counter bumped once per rendered frame by the frame
-  // driver. Defined in the audio TU.
+  /**
+   * Sound-frame sequence counter bumped once per rendered frame by the frame
+   * driver. Defined in the audio TU.
+   */
   extern int snd_index;
 
-  // Defined below, called from WRenViewport::RenderUI.
+  /**
+   * Defined below, called from WRenViewport::RenderUI.
+   */
   void REN_DebugStuff(std::shared_ptr<CD3DPrimBatcher> batcher, int head);
 } // namespace moho
 
@@ -812,8 +826,10 @@ void moho::REN_DebugStuff(
 }
 namespace
 {
-  /// The current profile's ui_scale option, as SimDriverNetworkStats.cpp reads it;
-  /// 1.0 when it is unset or not a number.
+  /**
+   * The current profile's ui_scale option, as SimDriverNetworkStats.cpp reads it;
+   * 1.0 when it is unset or not a number.
+   */
   [[nodiscard]] float BuildLabelUiScale()
   {
     moho::IUserPrefs* const prefs = moho::USER_GetPreferences();
@@ -1124,8 +1140,10 @@ namespace
   bool gRenderLock = false;
   moho::StatItem* gEngineStatRenderUnitCount = nullptr;
 
-  // Added in our engine implementation: holds `gRenderLock` for one frame. CD3DDevice::Paint drops a frame that throws;
-  // a lock kept by it would make every later frame return at once, and the picture would never change again.
+  /**
+   * Added in our engine implementation: holds `gRenderLock` for one frame. CD3DDevice::Paint drops a frame that throws;
+   * a lock kept by it would make every later frame return at once, and the picture would never change again.
+   */
   struct RenderLockScope
   {
     RenderLockScope() noexcept
@@ -1161,8 +1179,10 @@ namespace
 
     gEngineStatRenderUnitCount->StorePrimaryBits(0);
   }
-  // Resource parameters WRenViewport::D3DWindowOnDeviceInit builds its
-  // device-dependent objects with.
+  /**
+   * Resource parameters WRenViewport::D3DWindowOnDeviceInit builds its
+   * device-dependent objects with.
+   */
   constexpr std::int32_t kViewportDebugFontPointSize = 12;
   constexpr const char* kViewportDebugFontFace = "Courier New";
   constexpr int kViewportDynamicSheetExtent = 256;
@@ -1525,7 +1545,9 @@ void moho::WRenViewport::RenderPreviewImage(
 }
 namespace
 {
-  // TEMPORARY BISECT SWITCH -- delete once the commander-spawn heap corruption is attributed.
+  /**
+   * TEMPORARY BISECT SWITCH -- delete once the commander-spawn heap corruption is attributed.
+   */
   [[nodiscard]] bool ShadowsDisabledByEnv() noexcept
   {
     static const bool disabled = [] {
@@ -1564,19 +1586,25 @@ namespace
     return disabled;
   }
 
-  // Added in our engine implementation (render scale): the scaled frame's state while the world loop runs (render
-  // thread only). UpdateRenderViewportCoordinates reads it to hand the world pass the scaled view rectangle; null
-  // whenever the world is drawn at the window's size.
+  /**
+   * Added in our engine implementation (render scale): the scaled frame's state while the world loop runs (render
+   * thread only). UpdateRenderViewportCoordinates reads it to hand the world pass the scaled view rectangle; null
+   * whenever the world is drawn at the window's size.
+   */
   moho::ScaledWorldFrame* sActiveScaledWorld = nullptr;
 
-  // The scope of the frame being drawn, for RenderWorldView, which runs once per view inside the loop of Render.
+  /**
+   * The scope of the frame being drawn, for RenderWorldView, which runs once per view inside the loop of Render.
+   */
   class ScaledWorldScope;
   ScaledWorldScope* sScaledWorldScope = nullptr;
 
-  // A view is skipped when its slot-9 query answers true, when slot 12 does (so
-  // every minimap is left to the cartographic pass and never gets the 3D
-  // world/fog pass), when it belongs to another head, and, under
-  // `ren_HideSecondary`, when it is not the first view.
+  /**
+   * A view is skipped when its slot-9 query answers true, when slot 12 does (so
+   * every minimap is left to the cartographic pass and never gets the 3D
+   * world/fog pass), when it belongs to another head, and, under
+   * `ren_HideSecondary`, when it is not the first view.
+   */
   [[nodiscard]] bool DrawsWorldOn(
     const moho::SWorldViewInfo& worldView,
     const int head,
@@ -1587,13 +1615,17 @@ namespace
       worldView.mHead == head && !(moho::ren_HideSecondary && &worldView != begin);
   }
 
-  // Scaled drawing of the world loop: begins when the level asks for it, always puts the engine's lanes back, even when
-  // the loop throws.
+  /**
+   * Scaled drawing of the world loop: begins when the level asks for it, always puts the engine's lanes back, even when
+   * the loop throws.
+   */
   class ScaledWorldScope
   {
   public:
-    // `hasWorld`: a head without a 3D view needs no smaller targets. `temporal`: the head shows the view that goes
-    // through the resolve of temporal anti-aliasing, which scales its world itself.
+    /**
+     * `hasWorld`: a head without a 3D view needs no smaller targets. `temporal`: the head shows the view that goes
+     * through the resolve of temporal anti-aliasing, which scales its world itself.
+     */
     ScaledWorldScope(
       const bool hasWorld,
       moho::CD3DDevice& device,
@@ -1621,7 +1653,9 @@ namespace
       sScaledWorldScope = nullptr;
     }
 
-    // The world part of a view is drawn: native lanes back, then the view is upscaled into the back buffer.
+    /**
+     * The world part of a view is drawn: native lanes back, then the view is upscaled into the back buffer.
+     */
     bool Suspend(
       scfa::gal::Device* const galDevice
     )
@@ -1645,13 +1679,17 @@ namespace
       return mFrame.fast;
     }
 
-    /** The depth of the view Suspend resolved; none for a world drawn into the head itself. */
+    /**
+     * The depth of the view Suspend resolved; none for a world drawn into the head itself.
+     */
     [[nodiscard]] moho::ScaledWorldDepth ResolvedDepth() const
     {
       return moho::REN_ResolvedWorldDepth(mFrame);
     }
 
-    // The next view of the frame: the scaled targets again (not cleared).
+    /**
+     * The next view of the frame: the scaled targets again (not cleared).
+     */
     void Resume()
     {
       if (mFrame.active && !mFrame.swapped) {
@@ -1660,7 +1698,9 @@ namespace
       }
     }
 
-    // The world loop is done.
+    /**
+     * The world loop is done.
+     */
     void Finish(
       scfa::gal::Device* const galDevice
     )
@@ -3367,8 +3407,10 @@ void moho::WRenViewport::RenderReflections()
 
 namespace
 {
-  /// Added in our engine implementation (water bodies): a head's lake reflection and the cleared target
-  /// other lakes sample.
+  /**
+   * Added in our engine implementation (water bodies): a head's lake reflection and the cleared target
+   * other lakes sample.
+   */
   struct SWaterBodyReflection
   {
     std::shared_ptr<moho::CD3DRenderTarget> body;
@@ -3418,7 +3460,9 @@ namespace
     return score[best] > 0 ? best : 0u;
   }
 
-  /// Whether a lake with water is among the bodies: a river's sloped surface is no mirror plane.
+  /**
+   * Whether a lake with water is among the bodies: a river's sloped surface is no mirror plane.
+   */
   [[nodiscard]] bool AnyWaterBodyMirrors(
     const moho::CWaterBodies& bodies
   )

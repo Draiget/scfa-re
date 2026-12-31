@@ -38,7 +38,9 @@ namespace
 {
   constexpr std::uint32_t kFirstUnit = 0x100000u;
 
-  /// A unit or blip in no game, constructed as a load does it.
+  /**
+   * A unit or blip in no game, constructed as a load does it.
+   */
   template <class T>
   [[nodiscard]] std::unique_ptr<T> Lone()
   {
@@ -49,7 +51,9 @@ namespace
     return std::unique_ptr<T>(static_cast<T*>(result.mInfo.object));
   }
 
-  /// The army that looks. An intel event asks it for its brain, whose script would run then.
+  /**
+   * The army that looks. An intel event asks it for its brain, whose script would run then.
+   */
   class LookingArmy final : public moho::CArmyImpl
   {
   public:
@@ -63,7 +67,9 @@ namespace
     std::function<void()> script;
   };
 
-  /// What a ReconTick leaves.
+  /**
+   * What a ReconTick leaves.
+   */
   struct Outcome
   {
     std::string checksum;
@@ -76,8 +82,10 @@ namespace
     bool operator==(const Outcome&) const = default;
   };
 
-  /// Units of an enemy army, each with a blip; all of them seen, unless the looking army is put under fog: it has no
-  /// intel grids.
+  /**
+   * Units of an enemy army, each with a blip; all of them seen, unless the looking army is put under fog: it has no
+   * intel grids.
+   */
   struct Scene
   {
     static constexpr std::size_t kUnits = 3u * moho::CReconTickAhead::kBlockUnits + 5u;
@@ -141,7 +149,9 @@ namespace
       units.push_back(std::move(unit));
     }
 
-    /// Unit `i`'s blip in the looking army's map; the enemy's mark on it keeps it alive.
+    /**
+     * Unit `i`'s blip in the looking army's map; the enemy's mark on it keeps it alive.
+     */
     void AddBlip(
       const std::size_t i,
       const bool known = true
@@ -232,7 +242,9 @@ namespace
       moho::sim_ReconTickAheadCheck = false;
     }
 
-    /// The tick after `before` and `change`, the ordinary way.
+    /**
+     * The tick after `before` and `change`, the ordinary way.
+     */
     [[nodiscard]] static Outcome Ordinary(
       const std::function<void(Scene&)>& change
     )
@@ -255,8 +267,10 @@ namespace
 
   using enum moho::CReconTickAhead::EKind;
 
-  /// Every kind of turn, in several blocks: units nobody changed, hurt ones, one that died, one with another name, one
-  /// not known yet, one of an own army.
+  /**
+   * Every kind of turn, in several blocks: units nobody changed, hurt ones, one that died, one with another name, one
+   * not known yet, one of an own army.
+   */
   void ChangeSome(
     Scene& scene
   )

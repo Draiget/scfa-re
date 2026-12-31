@@ -414,7 +414,9 @@ namespace
     }
   }
 
-  // Two states on two threads, as the sim's and the interface's.
+  /**
+   * Two states on two threads, as the sim's and the interface's.
+   */
   TEST_F(
     LuaGlobalCache,
     StatesOnThreadsKeepTheirOwn
@@ -437,8 +439,10 @@ namespace
     ExpectSame(expected, read[1], "second thread");
   }
 
-  /// Saves two functions of one prototype after they have remembered, loads them beside the running ones, and returns
-  /// what all of them read while the globals change, over several loads.
+  /**
+   * Saves two functions of one prototype after they have remembered, loads them beside the running ones, and returns
+   * what all of them read while the globals change, over several loads.
+   */
   std::string ReadsAfterLoads(
     const bool cache,
     const bool exact
@@ -517,7 +521,9 @@ namespace
     return lines.IsString() ? lines.GetString() : "";
   }
 
-  // A loaded game's functions remember nothing yet, and what the running ones remember is not theirs.
+  /**
+   * A loaded game's functions remember nothing yet, and what the running ones remember is not theirs.
+   */
   TEST_F(
     LuaGlobalCache,
     ALoadedGameLooksForItself
@@ -531,7 +537,9 @@ namespace
     }
   }
 
-  // That the cache answers at all, and stops when it has to.
+  /**
+   * That the cache answers at all, and stops when it has to.
+   */
   TEST_F(
     LuaGlobalCache,
     RemembersUntilSomethingChanges
@@ -618,8 +626,10 @@ namespace
     EXPECT_EQ(Str("env.near = 'last' return read()"), "lastfarther");
   }
 
-  // Scripts that change an environment before every call: the function soon looks everything up, and remembers again
-  // after a collection.
+  /**
+   * Scripts that change an environment before every call: the function soon looks everything up, and remembers again
+   * after a collection.
+   */
   TEST_F(
     LuaGlobalCache,
     WaitsLongerWhereEverythingChanges
@@ -652,7 +662,9 @@ namespace
     EXPECT_NE(proto.globalEnv, nullptr);
   }
 
-  // A read that can't be remembered asks more and more seldom, and the function's other reads still get their turn.
+  /**
+   * A read that can't be remembered asks more and more seldom, and the function's other reads still get their turn.
+   */
   TEST_F(
     LuaGlobalCache,
     AsksSeldomForWhatIsNotThere
@@ -687,7 +699,9 @@ namespace
     EXPECT_GT(proto.globalSlots[slot], 1u);
   }
 
-  // lua_GlobalCacheCheck compares each read, also of what has long been remembered.
+  /**
+   * lua_GlobalCacheCheck compares each read, also of what has long been remembered.
+   */
   TEST_F(
     LuaGlobalCache,
     TheCheckComparesEachRead

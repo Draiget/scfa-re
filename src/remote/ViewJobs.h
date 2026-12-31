@@ -27,7 +27,9 @@ namespace scfa::remote
   class CViewJobs
   {
   public:
-    /** With the threads the system gives, which can be fewer or none (`Threads`): the caller runs the jobs then. */
+    /**
+     * With the threads the system gives, which can be fewer or none (`Threads`): the caller runs the jobs then.
+     */
     explicit CViewJobs(unsigned int threads);
     ~CViewJobs();
 
@@ -39,9 +41,13 @@ namespace scfa::remote
     CViewJobs(const CViewJobs&) = delete;
     CViewJobs& operator=(const CViewJobs&) = delete;
 
-    /** Starts `job(0)` .. `job(count - 1)` and returns. The last batch must have been waited for. */
+    /**
+     * Starts `job(0)` .. `job(count - 1)` and returns. The last batch must have been waited for.
+     */
     void Start(std::size_t count, std::function<void(std::size_t)> job);
-    /** Returns when the batch is over. */
+    /**
+     * Returns when the batch is over.
+     */
     void Wait();
 
   private:

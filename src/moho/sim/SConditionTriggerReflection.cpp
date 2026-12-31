@@ -709,7 +709,9 @@ namespace moho
     (void)gETriggerOperatorTypeInfo;
   }
 
-  /** Forces the self-registering `scfa::PrimitiveSerHelper<ETriggerOperator, int>` global to link in. */
+  /**
+   * Forces the self-registering `scfa::PrimitiveSerHelper<ETriggerOperator, int>` global to link in.
+   */
   void register_ETriggerOperatorPrimitiveSerializer()
   {
     (void)gETriggerOperatorPrimitiveSerializer;

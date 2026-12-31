@@ -25,7 +25,9 @@ namespace
   constexpr int kMapCells = 256;
   constexpr unsigned int kLevels = 3u;
 
-  /// Random open and closed cells that a test can change.
+  /**
+   * Random open and closed cells that a test can change.
+   */
   class ChangingSource final : public scfa::HaStar::IOccupationSource
   {
   public:
@@ -95,7 +97,9 @@ namespace
     }
   };
 
-  /// A* over the cluster graph of one level, on a budget that expansions and cluster rebuilds share, as a path queue's.
+  /**
+   * A* over the cluster graph of one level, on a budget that expansions and cluster rebuilds share, as a path queue's.
+   */
   class BudgetSearch : public scfa::AStarSearch<Cell, BudgetSearch, fa::hash_compare<Cell, CellLess>, true>
   {
   public:
@@ -195,7 +199,9 @@ namespace
       return WorkOnce(*this);
     }
 
-    /// As a sim worker runs it: the map is only read, and clusters to rebuild go to `own`.
+    /**
+     * As a sim worker runs it: the map is only read, and clusters to rebuild go to `own`.
+     */
     Step RunAhead(
       const int budget,
       scfa::HaStar::SPrivateClusters& own,
@@ -258,7 +264,9 @@ namespace
     return {};
   }
 
-  /// Every cluster of a map: whether it is clean, then its nodes and edges when it is.
+  /**
+   * Every cluster of a map: whether it is clean, then its nodes and edges when it is.
+   */
   [[nodiscard]] std::vector<std::uint8_t> MapState(
     const ClusterMap& map
   )
@@ -285,7 +293,9 @@ namespace
     return out;
   }
 
-  /// Two maps of the same ground: one for the search on its turn, one for the search run ahead.
+  /**
+   * Two maps of the same ground: one for the search on its turn, one for the search run ahead.
+   */
   struct TwoMaps
   {
     TwoMaps(
@@ -297,7 +307,9 @@ namespace
       , mAhead(&mSource, kMapCells, kMapCells, NewCache(mAheadCache), kLevels, {0, 0, kMapCells, kMapCells})
     {}
 
-    /// Changes the ground at some places; both maps have to rebuild there.
+    /**
+     * Changes the ground at some places; both maps have to rebuild there.
+     */
     void Change(
       std::mt19937& random,
       const int places
@@ -331,9 +343,11 @@ namespace
 } // namespace
 
 #if SCFA_ARCH_64BIT // sim_PathAheadDirtyClusters: the undo list
-// A search that ran ahead and is not taken stands where it stood: every node, parent, cost, open list slot and handle,
-// also when the pass built clusters for itself on the way, and the map was not touched. It then ends as one that never
-// ran ahead.
+/**
+ * A search that ran ahead and is not taken stands where it stood: every node, parent, cost, open list slot and handle,
+ * also when the pass built clusters for itself on the way, and the map was not touched. It then ends as one that never
+ * ran ahead.
+ */
 TEST(
   PathPassAhead,
   ASearchThatIsNotTakenStandsWhereItStood
@@ -394,8 +408,10 @@ TEST(
 }
 #endif
 
-// A pass run ahead over ground to rebuild ends where the search on its turn ends, and the map then rebuilds the same
-// clusters for the same charge from what the pass computed.
+/**
+ * A pass run ahead over ground to rebuild ends where the search on its turn ends, and the map then rebuilds the same
+ * clusters for the same charge from what the pass computed.
+ */
 TEST(
   PathPassAhead,
   ClustersBuiltAheadAreTheOnesTheMapBuilds
@@ -445,7 +461,9 @@ TEST(
   EXPECT_GT(installed, 500u);
 }
 
-// Ground that changes between the pass and its turn is noticed, whether the map rebuilt the cluster since or not.
+/**
+ * Ground that changes between the pass and its turn is noticed, whether the map rebuilt the cluster since or not.
+ */
 TEST(
   PathPassAhead,
   ChangedGroundRefusesTheClustersBuiltAhead

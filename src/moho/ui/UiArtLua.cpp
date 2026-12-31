@@ -52,7 +52,9 @@ namespace
 {
   using namespace moho::uiart;
 
-  /** FNV-1a over the request, as the picture's name: the same request finds the same picture. */
+  /**
+   * FNV-1a over the request, as the picture's name: the same request finds the same picture.
+   */
   std::string NameFor(
     const std::string_view kind,
     const std::string_view request
@@ -119,7 +121,9 @@ namespace
     return 1;
   }
 
-  /** string|nil, why = ScfaUi_Icon(svgElements, sizePixels, color[, strokeWidth=2[, viewBox=24]]) */
+  /**
+   * string|nil, why = ScfaUi_Icon(svgElements, sizePixels, color[, strokeWidth=2[, viewBox=24]])
+   */
   int IconBody(
     lua_State* const L
   )
@@ -142,7 +146,9 @@ namespace
     });
   }
 
-  /** string = ScfaUi_Corner(corner 0-3, radiusPixels, fill[, border[, borderWidth=0]]) */
+  /**
+   * string = ScfaUi_Corner(corner 0-3, radiusPixels, fill[, border[, borderWidth=0]])
+   */
   int CornerBody(
     lua_State* const L
   )
@@ -174,7 +180,9 @@ namespace
     });
   }
 
-  /** string = ScfaUi_Box(widthPixels, heightPixels, radiusPixels, fill[, border[, borderWidth=0]]) */
+  /**
+   * string = ScfaUi_Box(widthPixels, heightPixels, radiusPixels, fill[, border[, borderWidth=0]])
+   */
   int BoxBody(
     lua_State* const L
   )
@@ -210,7 +218,9 @@ namespace
     });
   }
 
-  /** The string or number under `key` of the table at the stack's top, pushed nowhere. */
+  /**
+   * The string or number under `key` of the table at the stack's top, pushed nowhere.
+   */
   std::string FieldText(
     lua_State* const L,
     const char* const key
@@ -236,7 +246,9 @@ namespace
     return value;
   }
 
-  // The text of a file in the mounted folders and archives (/scfa/...), or nothing when there is no such file.
+  /**
+   * The text of a file in the mounted folders and archives (/scfa/...), or nothing when there is no such file.
+   */
   std::optional<std::string> ReadMountedText(
     const std::string& path
   )
@@ -259,8 +271,10 @@ namespace
     return std::string(bytes.mBegin, bytes.mEnd);
   }
 
-  // A game texture (a mounted path) as a PNG data URL, decoded once; empty when it can't be read. `path#64` is scaled
-  // to 64 x 64 pixels first, as the drawing itself would only pick texels out of a larger one.
+  /**
+   * A game texture (a mounted path) as a PNG data URL, decoded once; empty when it can't be read. `path#64` is scaled
+   * to 64 x 64 pixels first, as the drawing itself would only pick texels out of a larger one.
+   */
   std::string TextureDataUrl(
     const std::string& path
   )
@@ -310,8 +324,10 @@ namespace
     return url;
   }
 
-  // `document` with each href that names a mounted file (href="/textures/...") swapped for the picture's data URL, so
-  // an SVG layer can mask and colour the game's own textures (a faction's sign in a player's colour).
+  /**
+   * `document` with each href that names a mounted file (href="/textures/...") swapped for the picture's data URL, so
+   * an SVG layer can mask and colour the game's own textures (a faction's sign in a player's colour).
+   */
   std::string LinkTextures(
     std::string document
   )
@@ -334,8 +350,10 @@ namespace
     return document;
   }
 
-  /** Added in our engine implementation: `layers` as one vector picture in the texture's pixels, its view box the
-   *  part inside the texture's 1-pixel border; nothing when a layer isn't SVG the vector format holds. */
+  /**
+   * Added in our engine implementation: `layers` as one vector picture in the texture's pixels, its view box the
+   * part inside the texture's 1-pixel border; nothing when a layer isn't SVG the vector format holds.
+   */
   std::optional<moho::UiVecCompiled> CompileLayers(
     const int width,
     const int height,
@@ -415,7 +433,9 @@ namespace
     return out;
   }
 
-  // Added in our engine implementation: `picture` alone in a pack, for the CPU rasterizer; null when it won't pack.
+  /**
+   * Added in our engine implementation: `picture` alone in a pack, for the CPU rasterizer; null when it won't pack.
+   */
   std::shared_ptr<const moho::UiVecPack> OnePicturePack(
     const moho::UiVecCompiled& picture
   )
@@ -430,7 +450,9 @@ namespace
     return pack->Load(std::move(*bytes), why) && pack->Pictures().size() == 1u ? pack : nullptr;
   }
 
-  /** A layer of ScfaUi_Svg that is a mounted file. */
+  /**
+   * A layer of ScfaUi_Svg that is a mounted file.
+   */
   struct SvgFile
   {
     std::size_t layer = 0;
@@ -448,8 +470,10 @@ namespace
     }
   };
 
-  /** nil = ScfaUi_SetIcons({ name = svgElements, ... }): the launcher's icons, which Bitmap:SetPicture then draws by
-   *  the name icon_<name>. */
+  /**
+   * nil = ScfaUi_SetIcons({ name = svgElements, ... }): the launcher's icons, which Bitmap:SetPicture then draws by
+   * the name icon_<name>.
+   */
   int SetIconsBody(
     lua_State* const L
   )
@@ -469,8 +493,10 @@ namespace
     return 0;
   }
 
-  /** string|nil, why = ScfaUi_Svg(widthPixels, heightPixels, layers[, layoutWidth, layoutHeight]): each layer an SVG
-   *  document, or a table { svg = document, blur = pixels, opacity = 0..1 }, the first at the bottom. */
+  /**
+   * string|nil, why = ScfaUi_Svg(widthPixels, heightPixels, layers[, layoutWidth, layoutHeight]): each layer an SVG
+   * document, or a table { svg = document, blur = pixels, opacity = 0..1 }, the first at the bottom.
+   */
   int SvgBody(
     lua_State* const L
   )
@@ -644,8 +670,10 @@ namespace
     });
   }
 
-  // Added in our engine implementation: the glass as Lua told it last, at rest, with the control each piece belongs
-  // to; UI_MoveBackdropAreas gives it the transitions of that control.
+  /**
+   * Added in our engine implementation: the glass as Lua told it last, at rest, with the control each piece belongs
+   * to; UI_MoveBackdropAreas gives it the transitions of that control.
+   */
   struct RestingGlass
   {
     moho::UiBackdropArea area;
@@ -655,7 +683,9 @@ namespace
   [[clang::no_destroy]] std::vector<RestingGlass> gRestingGlass;
   bool gGlassMoved = false; // the renderer has it somewhere else than at rest
 
-  /** Tells the renderer where the glass is now, with the transitions that run. */
+  /**
+   * Tells the renderer where the glass is now, with the transitions that run.
+   */
   void SendGlass()
   {
     const bool moving = moho::UI_TransitionsRunning();
@@ -680,10 +710,12 @@ namespace
     moho::UI_SetBackdropAreas(std::move(areas));
   }
 
-  /** world = ScfaUi_Backdrop(areas[, controls]): the glass panels whose world is blurred, each { left, top, right,
-   *  bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft, gentle } in screen pixels at rest, `gentle` 1 for
-   *  a weaker blur of all the glass; nil or an empty table for none. `controls` has the control of each, whose
-   *  transitions the blur follows. */
+  /**
+   * world = ScfaUi_Backdrop(areas[, controls]): the glass panels whose world is blurred, each { left, top, right,
+   * bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft, gentle } in screen pixels at rest, `gentle` 1 for
+   * a weaker blur of all the glass; nil or an empty table for none. `controls` has the control of each, whose
+   * transitions the blur follows.
+   */
   int BackdropBody(
     lua_State* const L
   )
@@ -768,8 +800,10 @@ namespace
     return ok;
   }
 
-  // Added in our engine implementation: the control each entry of a list (by the list's table) was found to be last
-  // call, so a list read every frame skips the `_c_object` lookup and type checks for an entry still on the same table.
+  /**
+   * Added in our engine implementation: the control each entry of a list (by the list's table) was found to be last
+   * call, so a list read every frame skips the `_c_object` lookup and type checks for an entry still on the same table.
+   */
   bool ui_EdgesMemo = true;
   moho::TConVar<bool> gTConVar_ui_EdgesMemo(
     "ui_EdgesMemo",
@@ -778,8 +812,10 @@ namespace
     &ui_EdgesMemo
   );
 
-  // Added in our engine implementation (ui_EdgesKeep): 1 keeps the values a list's call last wrote to `out` and
-  // writes only those that differ, instead of reading every one back from `out`.
+  /**
+   * Added in our engine implementation (ui_EdgesKeep): 1 keeps the values a list's call last wrote to `out` and
+   * writes only those that differ, instead of reading every one back from `out`.
+   */
   bool ui_EdgesKeep = true;
   moho::TConVar<bool> gTConVar_ui_EdgesKeep(
     "ui_EdgesKeep",
@@ -788,11 +824,15 @@ namespace
     &ui_EdgesKeep
   );
 
-  // ui_EdgesCopy hands Lua a control's float layout copy where it read the lazy var's number: the two must be one type
+  /**
+   * ui_EdgesCopy hands Lua a control's float layout copy where it read the lazy var's number: the two must be one type
+   */
   static_assert(std::is_same_v<lua_Number, float>, "ui_EdgesCopy needs Lua numbers to be floats");
 
-  // Added in our engine implementation (ui_EdgesCopy): 1 reads a control's edges and depth from its own copy of its
-  // layout while that copy is current, instead of from the five lazy vars' tables.
+  /**
+   * Added in our engine implementation (ui_EdgesCopy): 1 reads a control's edges and depth from its own copy of its
+   * layout while that copy is current, instead of from the five lazy vars' tables.
+   */
   bool ui_EdgesCopy = true;
   moho::TConVar<bool> gTConVar_ui_EdgesCopy(
     "ui_EdgesCopy",
@@ -802,7 +842,9 @@ namespace
     &ui_EdgesCopy
   );
 
-  // Added in our engine implementation: the check for ui_EdgesKeep
+  /**
+   * Added in our engine implementation: the check for ui_EdgesKeep
+   */
   bool ui_EdgesKeepVerify = false;
   int gEdgesKeepWarnings = 0;
   moho::TConVar<bool> gTConVar_ui_EdgesKeepVerify(
@@ -818,8 +860,10 @@ namespace
     std::vector<const void*> items;
     std::vector<moho::WeakPtr<moho::CMauiControl>> controls;
     std::uint64_t used = 0;
-    // ui_EdgesKeep: the `out` table last written, the call that wrote it and, per shown entry, its item table and six
-    // numbers as written there
+    /**
+     * ui_EdgesKeep: the `out` table last written, the call that wrote it and, per shown entry, its item table and six
+     * numbers as written there
+     */
     const void* out = nullptr;
     std::uint64_t stamp = 0;
     std::vector<const void*> keptItems;
@@ -827,8 +871,10 @@ namespace
   };
   [[clang::no_destroy]] std::unordered_map<const void*, EdgesMemo> gEdgesMemos;
   std::uint64_t gEdgesCalls = 0;
-  // every call's number by the `out` table it wrote, whatever the switches: a list's kept values hold only while no
-  // other call (another list on the same table, or one with the switches off) wrote that table since
+  /**
+   * every call's number by the `out` table it wrote, whatever the switches: a list's kept values hold only while no
+   * other call (another list on the same table, or one with the switches off) wrote that table since
+   */
   [[clang::no_destroy]] std::unordered_map<const void*, std::uint64_t> gEdgesOutStamps;
   std::uint64_t gEdgesStamp = 0;
 
@@ -1043,7 +1089,9 @@ namespace
     return 3;
   }
 
-  // Added in our engine implementation: Bitmap:SetBars bars as one GPU shape list per lane
+  /**
+   * Added in our engine implementation: Bitmap:SetBars bars as one GPU shape list per lane
+   */
   bool ui_GraphBars = true;
 
   moho::TConVar<bool> gTConVar_ui_GraphBars(
@@ -1053,7 +1101,9 @@ namespace
     &ui_GraphBars
   );
 
-  /** bool ScfaUi_GraphBars(): whether ui_GraphBars is on. */
+  /**
+   * bool ScfaUi_GraphBars(): whether ui_GraphBars is on.
+   */
   int GraphBarsBody(
     lua_State* const L
   )
@@ -1095,7 +1145,9 @@ namespace
     return 1;
   }
 
-  /** bool = ScfaUi_ShapesActive(): Bitmap:SetShapes layers are drawn by the GPU on this renderer. */
+  /**
+   * bool = ScfaUi_ShapesActive(): Bitmap:SetShapes layers are drawn by the GPU on this renderer.
+   */
   int ShapesActiveBody(
     lua_State* const L
   )
@@ -1104,7 +1156,9 @@ namespace
     return 1;
   }
 
-  /** ScfaUi_ShapeScale([scale]) -> scale: screen pixels per design unit for every Bitmap:SetShapes layer. */
+  /**
+   * ScfaUi_ShapeScale([scale]) -> scale: screen pixels per design unit for every Bitmap:SetShapes layer.
+   */
   int ShapeScaleBody(
     lua_State* const L
   )

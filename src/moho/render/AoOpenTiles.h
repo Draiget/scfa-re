@@ -18,7 +18,9 @@
 
 namespace moho
 {
-  /** Marks across or down for `points` points: one for four of them, which are eight pixels. */
+  /**
+   * Marks across or down for `points` points: one for four of them, which are eight pixels.
+   */
   [[nodiscard]] constexpr std::uint32_t AoMarks(
     const std::uint32_t points
   ) noexcept
@@ -26,7 +28,9 @@ namespace moho
     return (points + 3U) / 4U;
   }
 
-  /** The marks of a view with `across` by `down` points, an element each behind the points' own. */
+  /**
+   * The marks of a view with `across` by `down` points, an element each behind the points' own.
+   */
   [[nodiscard]] constexpr std::uint32_t AoMarkElements(
     const std::uint32_t across,
     const std::uint32_t down
@@ -35,7 +39,9 @@ namespace moho
     return AoMarks(across) * AoMarks(down);
   }
 
-  /** The vertices of the draw: six for each tile of 2x2 marks. */
+  /**
+   * The vertices of the draw: six for each tile of 2x2 marks.
+   */
   [[nodiscard]] constexpr std::uint32_t AoTileVertices(
     const std::uint32_t across,
     const std::uint32_t down
@@ -44,7 +50,9 @@ namespace moho
     return 6U * ((AoMarks(across) + 1U) / 2U) * ((AoMarks(down) + 1U) / 2U);
   }
 
-  /** Numbers the draws: from 1 to the last whole number that a float tells from the next one, then from 1 again. */
+  /**
+   * Numbers the draws: from 1 to the last whole number that a float tells from the next one, then from 1 again.
+   */
   class AoMarkCount
   {
   public:

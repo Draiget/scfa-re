@@ -89,7 +89,9 @@ namespace moho
       return buf;
     }
 
-    // "Network (native): 2 up, 1 over Steam, 1 relayed, 1 lost": the tooltip and the menu's first line.
+    /**
+     * "Network (native): 2 up, 1 over Steam, 1 relayed, 1 lost": the tooltip and the menu's first line.
+     */
     [[nodiscard]] std::string StatusText(
       const SNetlinkSnapshot& view
     )
@@ -115,7 +117,9 @@ namespace moho
         std::to_string(lost) + " lost";
     }
 
-    // "&1 " .. "&9 ", then "&a " ..: a key for each peer in the Reconnect menu.
+    /**
+     * "&1 " .. "&9 ", then "&a " ..: a key for each peer in the Reconnect menu.
+     */
     [[nodiscard]] std::string Mnemonic(
       const std::size_t index
     )
@@ -134,7 +138,9 @@ namespace moho
       return p.login + " (" + std::to_string(p.id) + ")";
     }
 
-    // The game's log file: `/log <file>`, as IWinApp::AppInitCommonServices opens it.
+    /**
+     * The game's log file: `/log <file>`, as IWinApp::AppInitCommonServices opens it.
+     */
     [[nodiscard]] std::wstring LogFilePath()
     {
       fa::vector<fa::string> args;
@@ -167,8 +173,10 @@ namespace moho
       return out;
     }
 
-    // What a bug report needs: the build, every link with its counts, the log file
-    // and the latest network log lines.
+    /**
+     * What a bug report needs: the build, every link with its counts, the log file
+     * and the latest network log lines.
+     */
     [[nodiscard]] std::string DiagnosticsText(
       const SNetlinkSnapshot& view
     )
@@ -245,9 +253,11 @@ namespace moho
       return ok;
     }
 
-    // Explorer with the log file selected (without /log, the game's own folder). The shell can refuse: a game run as
-    // another user than the desktop's gets "access denied". Then the path goes on the clipboard instead.
-    // The native tray and the in-game panel have different clipboard owners.
+    /**
+     * Explorer with the log file selected (without /log, the game's own folder). The shell can refuse: a game run as
+     * another user than the desktop's gets "access denied". Then the path goes on the clipboard instead.
+     * The native tray and the in-game panel have different clipboard owners.
+     */
     template <auto CopyPath>
     std::string OpenLogFolder(
       const HWND owner
@@ -484,7 +494,9 @@ namespace moho
         mTip = tip;
       }
 
-      // A notification from the icon (a balloon, or a toast on Windows 10 and later).
+      /**
+       * A notification from the icon (a balloon, or a toast on Windows 10 and later).
+       */
       void Notify(
         const HWND hwnd,
         const std::string& title,
@@ -600,7 +612,9 @@ namespace moho
       std::thread mThread;
       bool mStop = false;
       HWND mHwnd = nullptr;
-      // The icon's own thread only:
+      /**
+       * The icon's own thread only:
+       */
       UINT mTaskbarCreated = 0;
       HICON mIcon = nullptr;
       bool mShown = false;

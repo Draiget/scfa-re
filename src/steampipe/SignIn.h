@@ -16,53 +16,77 @@
 
 namespace scfa::steam
 {
-  /** A sign-in Steam approved: what a connection is opened with (Session.h). */
+  /**
+   * A sign-in Steam approved: what a connection is opened with (Session.h).
+   */
   struct Account
   {
     std::string name;
     std::string token;
   };
 
-  /** One sign-in, from its start to the approval. Its calls wait for Steam's answer, so they go on a worker thread. */
+  /**
+   * One sign-in, from its start to the approval. Its calls wait for Steam's answer, so they go on a worker thread.
+   */
   class SignIn
   {
   public:
-    /** `api`: where Steam's web API answers; tests give their own. */
+    /**
+     * `api`: where Steam's web API answers; tests give their own.
+     */
     explicit SignIn(std::string api = "https://api.steampowered.com");
 
-    /** Starts a sign-in by QR code; QrLink then holds what the code says. */
+    /**
+     * Starts a sign-in by QR code; QrLink then holds what the code says.
+     */
     [[nodiscard]] std::expected<void, Failure> StartQr();
-    /** Starts one by name and password. */
+    /**
+     * Starts one by name and password.
+     */
     [[nodiscard]] std::expected<void, Failure> StartPassword(const std::string& name, const std::string& password);
 
-    /** The link in the QR code. It changes while a sign-in waits, so it is shown again when it does. */
+    /**
+     * The link in the QR code. It changes while a sign-in waits, so it is shown again when it does.
+     */
     [[nodiscard]] const std::string& QrLink() const
     {
       return mQrLink;
     }
 
-    /** Whether Steam takes a code: from its phone app, or the one it sent by e-mail. */
+    /**
+     * Whether Steam takes a code: from its phone app, or the one it sent by e-mail.
+     */
     [[nodiscard]] bool WantsCode() const
     {
       return mAppCode || mMailCode;
     }
-    /** Whether that code comes by e-mail. */
+    /**
+     * Whether that code comes by e-mail.
+     */
     [[nodiscard]] bool CodeByMail() const
     {
       return mMailCode && !mAppCode;
     }
-    /** Whether the player can approve the sign-in in Steam's phone app instead of typing a code. */
+    /**
+     * Whether the player can approve the sign-in in Steam's phone app instead of typing a code.
+     */
     [[nodiscard]] bool WantsApproval() const
     {
       return mApproval;
     }
 
-    /** Gives Steam the code; Problem::kCode when it is wrong, and another one can be tried. */
+    /**
+     * Gives Steam the code; Problem::kCode when it is wrong, and another one can be tried.
+     */
     [[nodiscard]] std::expected<void, Failure> GiveCode(const std::string& code);
 
-    /** Asks Steam once: the account when the sign-in is approved, nothing while it waits. */
+    /**
+     * Asks Steam once: the account when the sign-in is approved, nothing while it waits.
+     */
     [[nodiscard]] std::expected<std::optional<Account>, Failure> Ask();
-    /** How long to wait between two Asks. */
+    /**
+     * How long to wait between two Asks.
+     */
     [[nodiscard]] std::chrono::milliseconds Pause() const
     {
       return mPause;
@@ -84,7 +108,9 @@ namespace scfa::steam
     bool mApproval = false;
   };
 
-  /** `password` encrypted with an RSA key given in hex, in base64, as Steam wants it. */
+  /**
+   * `password` encrypted with an RSA key given in hex, in base64, as Steam wants it.
+   */
   [[nodiscard]] std::expected<std::string, std::string>
   EncryptPassword(const std::string& password, const std::string& modulusHex, const std::string& exponentHex);
 } // namespace scfa::steam

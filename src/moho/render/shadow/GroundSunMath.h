@@ -13,10 +13,14 @@
 
 namespace moho::groundsun
 {
-  /** The depth the terrain's vertex shaders move their shadow coordinates towards the light. */
+  /**
+   * The depth the terrain's vertex shaders move their shadow coordinates towards the light.
+   */
   inline constexpr float kVertexShaderDepthEpsilon = 0.01f;
 
-  /** Whether every point has w = 1 after `shadowViewProjection`: only then is the vertex shaders' change undone. */
+  /**
+   * Whether every point has w = 1 after `shadowViewProjection`: only then is the vertex shaders' change undone.
+   */
   [[nodiscard]] inline bool ParallelLight(
     const float shadowViewProjection[16]
   ) noexcept
@@ -26,7 +30,9 @@ namespace moho::groundsun
       std::fabs(shadowViewProjection[11]) < kExact && std::fabs(shadowViewProjection[15] - 1.0f) < kExact;
   }
 
-  /** `out` takes (x', y', z', w) to the ground point: the vertex shaders' change undone, then the light's inverse. */
+  /**
+   * `out` takes (x', y', z', w) to the ground point: the vertex shaders' change undone, then the light's inverse.
+   */
   inline void WorldFromShadowCoords(
     const float inverseShadowViewProjection[16],
     float out[16]

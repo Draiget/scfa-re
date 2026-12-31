@@ -59,7 +59,9 @@ using Microsoft::WRL::ComPtr;
 
 namespace
 {
-  // Odd sizes, and a view that lies inside its target.
+  /**
+   * Odd sizes, and a view that lies inside its target.
+   */
   constexpr int kWidth = 213;
   constexpr int kHeight = 121;
   constexpr int kLeft = 5;
@@ -140,7 +142,9 @@ namespace
       return code;
     }
 
-    /** A structured buffer of `elements` of `stride` bytes; without `data` it holds no numbers. */
+    /**
+     * A structured buffer of `elements` of `stride` bytes; without `data` it holds no numbers.
+     */
     [[nodiscard]] Buffer MakeBuffer(
       const std::uint32_t stride,
       const std::size_t elements,
@@ -208,7 +212,9 @@ namespace
       context->ClearState();
     }
 
-    /** Draws a pass over the view (these rows and columns of it) of a target that starts as `before`. */
+    /**
+     * Draws a pass over the view (these rows and columns of it) of a target that starts as `before`.
+     */
     [[nodiscard]] std::vector<Colour> Draw(
       const std::string& source,
       const char* const vertexEntry,
@@ -375,7 +381,9 @@ namespace
     return sGpu;
   }
 
-  /** A number from 0 to 1 that looks random, the same on every run. */
+  /**
+   * A number from 0 to 1 that looks random, the same on every run.
+   */
   [[nodiscard]] float Noise(
     const std::uint32_t seed
   )
@@ -414,7 +422,9 @@ namespace
 
   constexpr float kEye[3] = {120.0f, 60.0f, 90.0f};
 
-  /** A camera over the ground, looking down by `pitch`; `moved` is how far its eye lies beside kEye. */
+  /**
+   * A camera over the ground, looking down by `pitch`; `moved` is how far its eye lies beside kEye.
+   */
   struct Camera
   {
     DirectX::XMMATRIX viewProjection{};
@@ -436,7 +446,8 @@ namespace
     }
   };
 
-  /** The depth of the whole target: level ground at 0, sky past its end, and blocks standing nearer in front of both.
+  /**
+   * The depth of the whole target: level ground at 0, sky past its end, and blocks standing nearer in front of both.
    */
   [[nodiscard]] std::vector<float> MakeDepth(
     const Camera& camera
@@ -468,7 +479,9 @@ namespace
     return depth;
   }
 
-  /** A picture of smooth shapes with hard edges and some grain, 0 to 1. */
+  /**
+   * A picture of smooth shapes with hard edges and some grain, 0 to 1.
+   */
   [[nodiscard]] std::vector<Colour> MakePicture(
     const std::uint32_t seed
   )
@@ -491,7 +504,9 @@ namespace
     return picture;
   }
 
-  /** The picture in 8 bits a channel, as a window's target holds it. */
+  /**
+   * The picture in 8 bits a channel, as a window's target holds it.
+   */
   [[nodiscard]] std::vector<Colour> Rounded(
     std::vector<Colour> picture
   )
@@ -504,7 +519,9 @@ namespace
     return picture;
   }
 
-  /** The view's part of a picture row by row, as the anti-aliasing's buffer holds it. */
+  /**
+   * The view's part of a picture row by row, as the anti-aliasing's buffer holds it.
+   */
   [[nodiscard]] std::vector<Colour> ViewOf(
     const std::vector<Colour>& picture
   )
@@ -615,13 +632,17 @@ namespace
 
   // --- views of a target ---------------------------------------------------------------------------------------------
 
-  /** A view in the target: where it starts and how large it is. */
+  /**
+   * A view in the target: where it starts and how large it is.
+   */
   struct PostView
   {
     int left, top, width, height;
   };
 
-  /** The largest difference of two pictures over the whole target, in steps of 255. */
+  /**
+   * The largest difference of two pictures over the whole target, in steps of 255.
+   */
   [[nodiscard]] float StepsApart(
     const std::vector<Colour>& a,
     const std::vector<Colour>& b
@@ -637,7 +658,9 @@ namespace
     return worst * 255.0f;
   }
 
-  // A whole window (even origin), a view of a split screen at an odd place, one at an even place with odd sides.
+  /**
+   * A whole window (even origin), a view of a split screen at an odd place, one at an even place with odd sides.
+   */
   constexpr PostView kPostViews[] =
     {{0, 0, kTargetWidth, kTargetHeight}, {kLeft, kTop, kWidth, kHeight}, {6, 4, 201, 97}};
 } // namespace
@@ -672,8 +695,10 @@ TEST(
   }
 }
 
-// Leaving out the places where the noise can't make a cloud changes no bit of the march, whatever share of the sky the
-// clouds cover.
+/**
+ * Leaving out the places where the noise can't make a cloud changes no bit of the march, whatever share of the sky the
+ * clouds cover.
+ */
 TEST(
   FrameChainShaderTests,
   CloudsWithoutTheirEmptyPlacesAreTheSame
@@ -719,7 +744,9 @@ TEST(
   }
 }
 
-// The blend up with samples shared by 2x2 pixels gives what reading all of them at every pixel gives.
+/**
+ * The blend up with samples shared by 2x2 pixels gives what reading all of them at every pixel gives.
+ */
 TEST(
   FrameChainShaderTests,
   CloudsBlendedInQuadsAreTheSame
@@ -763,7 +790,9 @@ TEST(
   EXPECT_LT(worst, 0.4f / 255.0f); // a pixel at the edge of a cloud may be left out on one side: under 1/1000 cover
 }
 
-// The clouds marched and blended in their rows alone are the clouds of the whole view.
+/**
+ * The clouds marched and blended in their rows alone are the clouds of the whole view.
+ */
 TEST(
   FrameChainShaderTests,
   TheCloudsShowOnlyInTheirRows
@@ -803,8 +832,10 @@ TEST(
   }
 }
 
-// The clouds' shadows without the places where no cloud can be are those of every place, over hills with things
-// standing on them, from the heights the game's camera takes at 3840x2160.
+/**
+ * The clouds' shadows without the places where no cloud can be are those of every place, over hills with things
+ * standing on them, from the heights the game's camera takes at 3840x2160.
+ */
 TEST(
   FrameChainShaderTests,
   CloudShadowsWithoutTheEmptyAreTheSame
@@ -914,8 +945,10 @@ TEST(
 
 namespace
 {
-  /** Height fog and haze over the terrain of MakeDepth, light and shade in patches, before a sky ring of `sky` if
-   * given. */
+  /**
+   * Height fog and haze over the terrain of MakeDepth, light and shade in patches, before a sky ring of `sky` if
+   * given.
+   */
   struct FogScene
   {
     static constexpr int kAcross = (kWidth + 1) / 2;
@@ -966,7 +999,9 @@ namespace
       c.resize(c.size() + 256U, 0.0f);
     }
 
-    /** The samples `compute` makes, `each` elements of `stride` bytes for one. */
+    /**
+     * The samples `compute` makes, `each` elements of `stride` bytes for one.
+     */
     [[nodiscard]] Buffer Terms(
       const char* const compute,
       const std::uint32_t stride,
@@ -990,7 +1025,9 @@ namespace
       return terms;
     }
 
-    /** The highest and the lowest sun height of each tile (ren_AtmosphereSunTiles). */
+    /**
+     * The highest and the lowest sun height of each tile (ren_AtmosphereSunTiles).
+     */
     [[nodiscard]] Buffer Bounds() const
     {
       const int across = (static_cast<int>(bindings.constants[48]) + 7) / 8;
@@ -1003,7 +1040,9 @@ namespace
       return bounds;
     }
 
-    /** The blend `pixel` of `terms`, with the view at (`left`, `top`) of the target. */
+    /**
+     * The blend `pixel` of `terms`, with the view at (`left`, `top`) of the target.
+     */
     [[nodiscard]] std::vector<Colour> Blended(
       const Buffer& terms,
       const char* const pixel,
@@ -1023,7 +1062,9 @@ namespace
     }
   };
 
-  /** What a blend adds to the picture and takes from it. */
+  /**
+   * What a blend adds to the picture and takes from it.
+   */
   [[nodiscard]] Colour Added(
     const Colour& v
   )
@@ -1055,7 +1096,9 @@ TEST(
   EXPECT_LT(worst, 0.25f / 255.0f);
 }
 
-// The samples read once for four pixels give the fog that every pixel gathers alone, up to the rounding of the sums.
+/**
+ * The samples read once for four pixels give the fog that every pixel gathers alone, up to the rounding of the sums.
+ */
 TEST(
   FrameChainShaderTests,
   FogInQuadsIsTheSameFog
@@ -1088,8 +1131,10 @@ TEST(
   EXPECT_LT(worst, 1.0e-5f);
 }
 
-// Packed samples shared by the four pixels of a block: the fog of packed samples that every pixel gathers alone, up to
-// the rounding of the sums, and that of the wide samples to well under a step of an 8-bit picture.
+/**
+ * Packed samples shared by the four pixels of a block: the fog of packed samples that every pixel gathers alone, up to
+ * the rounding of the sums, and that of the wide samples to well under a step of an 8-bit picture.
+ */
 TEST(
   FrameChainShaderTests,
   PackedFogInQuadsIsTheSameFog
@@ -1121,8 +1166,10 @@ TEST(
   EXPECT_LT(packing, 0.25f / 255.0f);
 }
 
-// The fog whose rows are traded whole (ren_LightFuse) is that of the pixels that trade every sum, also in the columns
-// and rows at the view's edge, where samples past it are its last ones again.
+/**
+ * The fog whose rows are traded whole (ren_LightFuse) is that of the pixels that trade every sum, also in the columns
+ * and rows at the view's edge, where samples past it are its last ones again.
+ */
 TEST(
   FrameChainShaderTests,
   PackedFogByRowsIsTheSameFog
@@ -1156,8 +1203,10 @@ TEST(
   EXPECT_LT(edge, 0.5f / 255.0f);
 }
 
-// Sun heights looked up only where the tiles' highest and lowest leave a step open give the same samples, bit for bit:
-// for patches of light and shade, for hills, on a map whose last tiles are cut, and with the sun down.
+/**
+ * Sun heights looked up only where the tiles' highest and lowest leave a step open give the same samples, bit for bit:
+ * for patches of light and shade, for hills, on a map whose last tiles are cut, and with the sun down.
+ */
 TEST(
   FrameChainShaderTests,
   FogByTilesIsTheSameFog
@@ -1212,8 +1261,10 @@ TEST(
   }
 }
 
-// ren_AtmosphereLean: what the steps along a view share worked out once gives the same samples as working it out at
-// each, up to rounding.
+/**
+ * ren_AtmosphereLean: what the steps along a view share worked out once gives the same samples as working it out at
+ * each, up to rounding.
+ */
 TEST(
   FrameChainShaderTests,
   FogMarchedLeanIsTheSameFog
@@ -1285,7 +1336,9 @@ TEST(
   static_assert(!moho::AtmosphereFallFits(256.0f, 0.5f));
 }
 
-// Where the pass is left out as empty, drawing it changes no pixel; just inside either limit it still shows.
+/**
+ * Where the pass is left out as empty, drawing it changes no pixel; just inside either limit it still shows.
+ */
 TEST(
   FrameChainShaderTests,
   FogLeftOutIsEmpty
@@ -1313,8 +1366,10 @@ TEST(
   }
 }
 
-// Whatever way the view looks past a low sun, fog in an HDR view is no brighter than the sky at its horizon, and the
-// sun's colour stays in it. Without HDR it is lit as before: over that sky, up to the composite's limit of white.
+/**
+ * Whatever way the view looks past a low sun, fog in an HDR view is no brighter than the sky at its horizon, and the
+ * sun's colour stays in it. Without HDR it is lit as before: over that sky, up to the composite's limit of white.
+ */
 TEST(
   FrameChainShaderTests,
   FogStaysUnderTheSky
@@ -1358,8 +1413,10 @@ TEST(
   }
 }
 
-// Before a night sky fog darkens what is behind it no more than fog of that sky's own colour would, to under a step of
-// an 8-bit picture: blue light held to the brightest channel of the sky is a little darker than the sky.
+/**
+ * Before a night sky fog darkens what is behind it no more than fog of that sky's own colour would, to under a step of
+ * an 8-bit picture: blue light held to the brightest channel of the sky is a little darker than the sky.
+ */
 TEST(
   FrameChainShaderTests,
   FogAtNightIsNoDarkerThanTheSky
@@ -1398,10 +1455,14 @@ TEST(
 
 namespace
 {
-  /** As the ground of a map lights itself. */
+  /**
+   * As the ground of a map lights itself.
+   */
   constexpr const char* kGroundOver = "c = DynLightsOver(c, own, light, own * dynGroundBright.yzw);";
 
-  /** Grey ground of `own` colour that shows `lit`, under a warm light of each strength, drawn by the lines `over`. */
+  /**
+   * Grey ground of `own` colour that shows `lit`, under a warm light of each strength, drawn by the lines `over`.
+   */
   [[nodiscard]] std::vector<Colour> LitGround(
     const float own,
     const float lit,
@@ -1504,8 +1565,10 @@ TEST(
   }
 }
 
-// Snow by night: a light takes it a little over half way up to the look the snow pass gives it at noon. The lines are
-// the snow pass's own.
+/**
+ * Snow by night: a light takes it a little over half way up to the look the snow pass gives it at noon. The lines are
+ * the snow pass's own.
+ */
 TEST(
   FrameChainShaderTests,
   LightsShowSnowAtNightWellBelowNoon
@@ -1538,8 +1601,10 @@ TEST(
   }
 }
 
-// A composite that does not hand its own colour out, under modern lighting: that lighting adds the map's light up in
-// linear light, so by night the division by the classic sum gives a colour several times too bright.
+/**
+ * A composite that does not hand its own colour out, under modern lighting: that lighting adds the map's light up in
+ * linear light, so by night the division by the classic sum gives a colour several times too bright.
+ */
 TEST(
   FrameChainShaderTests,
   LightsShowAModernCompositeAtNightAsByDay
@@ -1570,8 +1635,10 @@ TEST(
 
 // --- the interface in an HDR frame -------------------------------------------------------------------------------
 
-// Marked and cut in a rectangle round what changed, over a mask filled with "nothing changed", mask and frame are those
-// of the whole view.
+/**
+ * Marked and cut in a rectangle round what changed, over a mask filled with "nothing changed", mask and frame are those
+ * of the whole view.
+ */
 TEST(
   FrameChainShaderTests,
   TheInterfaceMarkedInItsRectangleIsMarkedTheSame
@@ -1639,7 +1706,9 @@ TEST(
   EXPECT_EQ(different, 0);
 }
 
-// Darkening cuts the pixels that multiplying cuts, to 1 where that gave up to 1/255 less, and leaves the others alone.
+/**
+ * Darkening cuts the pixels that multiplying cuts, to 1 where that gave up to 1/255 less, and leaves the others alone.
+ */
 TEST(
   FrameChainShaderTests,
   DarkeningCutsWhatMultiplyingDid
@@ -1702,8 +1771,10 @@ TEST(
 
 // --- the finished picture -----------------------------------------------------------------------------------------
 
-// FXAA straight into the frame copy and sharpening from there: the picture and the glow amount are those of the two
-// passes that each read a copy of the window.
+/**
+ * FXAA straight into the frame copy and sharpening from there: the picture and the glow amount are those of the two
+ * passes that each read a copy of the window.
+ */
 TEST(
   FrameChainShaderTests,
   FxaaIntoTheFrameCopyIsFxaaIntoTheWindow
@@ -1765,8 +1836,10 @@ TEST(
   }
 }
 
-// Sharpening and grading of a copy that holds the picture inside the view only: the same picture as from a copy of the
-// window, the glow amount beside it, and nothing read from beside the view.
+/**
+ * Sharpening and grading of a copy that holds the picture inside the view only: the same picture as from a copy of the
+ * window, the glow amount beside it, and nothing read from beside the view.
+ */
 TEST(
   FrameChainShaderTests,
   SharpeningTheFrameCopyIsSharpeningTheWindow
@@ -1836,7 +1909,9 @@ TEST(
   }
 }
 
-// The anti-aliasing gives the same picture and distances with a group's neighbourhoods read once.
+/**
+ * The anti-aliasing gives the same picture and distances with a group's neighbourhoods read once.
+ */
 TEST(
   FrameChainShaderTests,
   TheResolveFromTilesIsTheResolve
@@ -1928,7 +2003,9 @@ TEST(
 
 namespace
 {
-  /** What a world of fine lines shows at a place, in pixels of the view. */
+  /**
+   * What a world of fine lines shows at a place, in pixels of the view.
+   */
   [[nodiscard]] float FineLines(
     const float x,
     const float y
@@ -1940,7 +2017,9 @@ namespace
 
   constexpr int kResolveFrames = 60;
 
-  /** How far a picture is from the wanted one, and how much a pixel changes from one frame to the next, in 255ths. */
+  /**
+   * How far a picture is from the wanted one, and how much a pixel changes from one frame to the next, in 255ths.
+   */
   struct ResolveResult
   {
     double error;
@@ -2114,7 +2193,9 @@ TEST(
 
 namespace
 {
-  /** Ripples three to six pixels apart, as wind-blown snow has, at a place in pixels of the view. */
+  /**
+   * Ripples three to six pixels apart, as wind-blown snow has, at a place in pixels of the view.
+   */
   [[nodiscard]] float Ripples(
     const float x,
     const float y
@@ -2131,7 +2212,9 @@ namespace
     BlocksUntold, // the resolve takes them for every pixel's own
   };
 
-  /** The view after `frames` frames in which the camera moves by `pan` pixels each. */
+  /**
+   * The view after `frames` frames in which the camera moves by `pan` pixels each.
+   */
   [[nodiscard]] std::vector<Colour> ResolvedRipples(
     const std::string& defines,
     const Shaded shaded,
@@ -2210,7 +2293,9 @@ namespace
     return TheGpu().Read<Colour>(history);
   }
 
-  /** The mean step between neighbours in a row, and how far `picture` is from `wanted`, in 255ths, inside the view. */
+  /**
+   * The mean step between neighbours in a row, and how far `picture` is from `wanted`, in 255ths, inside the view.
+   */
   [[nodiscard]] std::pair<double, double> DetailAndError(
     const std::vector<Colour>& picture,
     const std::vector<Colour>& wanted
@@ -2280,7 +2365,9 @@ TEST(
 
 namespace
 {
-  /** How far the resolve's picture is from the wanted one, in 255ths, on a unit, along its outline and behind it. */
+  /**
+   * How far the resolve's picture is from the wanted one, in 255ths, on a unit, along its outline and behind it.
+   */
   struct UnitResult
   {
     double inside = 0.0;
@@ -2565,8 +2652,10 @@ TEST(
   }
 }
 
-// Which tiles ren_ShadingRate shades coarsely: those that show ground whole under snow alone. Not steep land, not the
-// strip at the water, not where a hole reaches down to it, and nothing beyond the map or in the sky.
+/**
+ * Which tiles ren_ShadingRate shades coarsely: those that show ground whole under snow alone. Not steep land, not the
+ * strip at the water, not where a hole reaches down to it, and nothing beyond the map or in the sky.
+ */
 TEST(
   FrameChainShaderTests,
   OnlyGroundWholeUnderSnowIsShadedCoarsely
@@ -2700,8 +2789,10 @@ TEST(
   }
 }
 
-// ren_RenderScale above 1: the frame is shrunk to the view and the depth is still the larger world's. With a depth of
-// twice the size whose four pixels say what the view's one does, the picture and the distances are the same.
+/**
+ * ren_RenderScale above 1: the frame is shrunk to the view and the depth is still the larger world's. With a depth of
+ * twice the size whose four pixels say what the view's one does, the picture and the distances are the same.
+ */
 TEST(
   FrameChainShaderTests,
   TheResolveReadsTheDepthOfALargerWorld
@@ -2780,11 +2871,15 @@ TEST(
 
 namespace
 {
-  // ren_WeatherSurfaceTiles: a map of 256 x 256 units with hills, a lake and things standing on it.
+  /**
+   * ren_WeatherSurfaceTiles: a map of 256 x 256 units with hills, a lake and things standing on it.
+   */
   constexpr int kMap = 256;
   constexpr float kWaterLevel = 3.0f;
 
-  /** One view of the map and the weather over it. */
+  /**
+   * One view of the map and the weather over it.
+   */
   struct WeatherCase
   {
     const char* name;
@@ -2835,7 +2930,9 @@ namespace
     return std::lerp(over, under, z - baseZ) + strays;
   }
 
-  /** How far along the ray from `eye` the first dome or box stands, or `along` when none is nearer. */
+  /**
+   * How far along the ray from `eye` the first dome or box stands, or `along` when none is nearer.
+   */
   [[nodiscard]] float WeatherThings(
     const std::vector<std::uint16_t>& raw,
     const float (&eye)[3],
@@ -2885,7 +2982,9 @@ namespace
     return nearest;
   }
 
-  /** The largest difference of a colour between two pictures, in display levels, and how many pixels differ by more. */
+  /**
+   * The largest difference of a colour between two pictures, in display levels, and how many pixels differ by more.
+   */
   struct WeatherOff
   {
     float largest = 0.0f;
@@ -2947,9 +3046,11 @@ void SlopeErrorCS(uint3 id : SV_DispatchThreadID)
   EXPECT_LT(largest, 1.5e-4f);
 }
 
-// An upright wall looks up as much as down, and the last bit of its slope decides which: the passes that need a slope
-// must round alike, which a driver only promises for arithmetic marked precise. The software device rounds every pass
-// alike and would not show the difference.
+/**
+ * An upright wall looks up as much as down, and the last bit of its slope decides which: the passes that need a slope
+ * must round alike, which a driver only promises for arithmetic marked precise. The software device rounds every pass
+ * alike and would not show the difference.
+ */
 TEST(
   WeatherSurfaceTiles,
   SlopesRoundAlikeInEveryPass
@@ -2984,8 +3085,10 @@ void SlopeOnlyCS(uint3 id : SV_DispatchThreadID)
   EXPECT_GT(exact, 20);
 }
 
-// The surface worked out from the marks, in the marked tiles alone and drawn at once, leaves the frame as the whole
-// view worked out pixel by pixel and drawn whole does.
+/**
+ * The surface worked out from the marks, in the marked tiles alone and drawn at once, leaves the frame as the whole
+ * view worked out pixel by pixel and drawn whole does.
+ */
 TEST(
   WeatherSurfaceTiles,
   SamePicture
@@ -3210,8 +3313,10 @@ TEST(
 // --- the snow on the ground ---------------------------------------------------------------------------------------
 namespace
 {
-  /** What the ground's snow reads of terrain.fx, made up: a mesh of a grid's triangles over hills, a normal map with
-   * ripples, a shadow with soft edges. The view is `View.x` wide and `View.y` high at one unit from the eye. */
+  /**
+   * What the ground's snow reads of terrain.fx, made up: a mesh of a grid's triangles over hills, a normal map with
+   * ripples, a shadow with soft edges. The view is `View.x` wide and `View.y` high at one unit from the eye.
+   */
   constexpr char kSnowGround[] = R"hlsl(
 #pragma pack_matrix(row_major)
 float4x4 ViewProjection;
@@ -3281,7 +3386,9 @@ VS_OUTPUT GroundVS(uint id : SV_VertexID)
     float limit = 0.6f; // levels of 255
   };
 
-  /** What the HDR pass's curve (`packed` as WeatherSnowParams.w) shows of a picture; the picture itself without one. */
+  /**
+   * What the HDR pass's curve (`packed` as WeatherSnowParams.w) shows of a picture; the picture itself without one.
+   */
   [[nodiscard]] std::vector<Colour> Developed(
     std::vector<Colour> picture,
     const float packed
@@ -3305,7 +3412,9 @@ VS_OUTPUT GroundVS(uint id : SV_VertexID)
     return picture;
   }
 
-  /** The snow's text without the techniques, which only the effect layers read. */
+  /**
+   * The snow's text without the techniques, which only the effect layers read.
+   */
   [[nodiscard]] std::string WithoutTechnique(
     const std::string_view source
   )
@@ -3316,7 +3425,9 @@ VS_OUTPUT GroundVS(uint id : SV_VertexID)
 
 namespace
 {
-  /** The camera, the ground and the light of a case, for a view of `across` by `down` pixels. */
+  /**
+   * The camera, the ground and the light of a case, for a view of `across` by `down` pixels.
+   */
   [[nodiscard]] Bindings SnowScene(
     const SnowCase& now,
     const int across = kWidth,
@@ -3451,8 +3562,10 @@ void PixelsCS(uint3 id : SV_DispatchThreadID)
   EXPECT_GT(taken, static_cast<std::uint32_t>(4 * kWidth * kHeight)) << "enough tiles for the test to mean something";
 }
 
-// Where the check of ren_ShadingRate takes level ground as whole under snow, the snow hides it whole however strongly
-// the relief of the ground's layers tilts what it lies on: near the water it stays thin longest there.
+/**
+ * Where the check of ren_ShadingRate takes level ground as whole under snow, the snow hides it whole however strongly
+ * the relief of the ground's layers tilts what it lies on: near the water it stays thin longest there.
+ */
 TEST(
   FrameChainShaderTests,
   GroundTakenAsSnowedIsHiddenWhole
@@ -3502,8 +3615,10 @@ void RuleCS(uint3 id : SV_DispatchThreadID)
   EXPECT_EQ(found[52U * 2U], kAll) << "1.3 over the water";
 }
 
-// The snow drawn from noises a block of pixels shares is the snow that works out every noise at every pixel, close to
-// the ground and far from it, thawing, along water, without a normal map, on a 4K screen's pixels and larger ones.
+/**
+ * The snow drawn from noises a block of pixels shares is the snow that works out every noise at every pixel, close to
+ * the ground and far from it, thawing, along water, without a normal map, on a 4K screen's pixels and larger ones.
+ */
 TEST(
   WeatherSnowQuads,
   SamePicture
@@ -3575,8 +3690,10 @@ TEST(
   }
 }
 
-// A colour of the snow worked out for a block of 2x2 pixels is the one its named pixel has with every pixel worked out:
-// a picture of half the size stands in for the blocks, its pixels told that they are two wide.
+/**
+ * A colour of the snow worked out for a block of 2x2 pixels is the one its named pixel has with every pixel worked out:
+ * a picture of half the size stands in for the blocks, its pixels told that they are two wide.
+ */
 TEST(
   WeatherSnowBlocks,
   TheColourIsThatOfOnePixel
@@ -3659,7 +3776,9 @@ namespace
   constexpr std::uint32_t kGrassTufts = 1U << 17U;
   constexpr std::uint32_t kGrassBehind = 65536U + 32768U; // room for stones and plants behind the tufts
 
-  /** Hills between about 18 and 34 with steep sides, in 1/128 units as the engine holds them. */
+  /**
+   * Hills between about 18 and 34 with steep sides, in 1/128 units as the engine holds them.
+   */
   [[nodiscard]] const std::vector<std::uint16_t>& FieldHeights()
   {
     static const std::vector<std::uint16_t> sHeights = [] {
@@ -3700,8 +3819,10 @@ namespace
     float heading;
   };
 
-  // From high up, close, low over the hills with sky, straight down, among the hills, and where the carpet begins in
-  // the middle of the view.
+  /**
+   * From high up, close, low over the hills with sky, straight down, among the hills, and where the carpet begins in
+   * the middle of the view.
+   */
   constexpr GrassScene kGrassScenes[] = {
     {{128.0f, 70.0f, 60.0f}, 1.0f, 0.3f},
     {{128.0f, 70.0f, 128.0f}, 1.0f, 2.4f},
@@ -3725,7 +3846,9 @@ namespace
     float half = 0.0f;
     float carpetFrom = 0.0f;
 
-    // places in the constants, in floats
+    /**
+     * places in the constants, in floats
+     */
     static constexpr std::size_t kGrid = 40;
     static constexpr std::size_t kLook = 56;
 
@@ -3816,7 +3939,9 @@ namespace
     }
   };
 
-  /** Everything the grass's passes read but the frame. */
+  /**
+   * Everything the grass's passes read but the frame.
+   */
   struct GrassInputs
   {
     Buffer heights;
@@ -3862,7 +3987,9 @@ namespace
     }
   };
 
-  /** The lit ground: meadow, dry earth and white patches, some of it brighter than a window can show. */
+  /**
+   * The lit ground: meadow, dry earth and white patches, some of it brighter than a window can show.
+   */
   [[nodiscard]] std::vector<Colour> GroundPicture()
   {
     std::vector<Colour> picture;
@@ -3899,7 +4026,9 @@ namespace
     std::size_t groups = 0;
   };
 
-  /** Runs the engine's rings over the ground as GrassCover::Render does, all of each square or what the view shows. */
+  /**
+   * Runs the engine's rings over the ground as GrassCover::Render does, all of each square or what the view shows.
+   */
   [[nodiscard]] GrassLists ListGrass(
     const GrassScene& scene,
     const GrassView& view,
@@ -4020,7 +4149,9 @@ TEST(
   }
 }
 
-// A tuft drawn by its indices, which name each corner of a blade once, is the tuft drawn vertex by vertex.
+/**
+ * A tuft drawn by its indices, which name each corner of a blade once, is the tuft drawn vertex by vertex.
+ */
 TEST(
   GrassBladeIndices,
   SamePicture
@@ -4072,8 +4203,10 @@ TEST(
   }
 }
 
-// The part left out holds no meadow past the tufts, and what the pass needs of the ground's colour is the same kept
-// before the tufts as read from a copy without them.
+/**
+ * The part left out holds no meadow past the tufts, and what the pass needs of the ground's colour is the same kept
+ * before the tufts as read from a copy without them.
+ */
 TEST(
   GrassCarpetFar,
   SamePicture
@@ -4148,8 +4281,10 @@ TEST(
   EXPECT_GE(cut, 4);
 }
 
-// Drawn in the tiles that hold some carpet, the meadow past the tufts is the one drawn over the whole of its part: with
-// the ground's colour kept and read, over the map's layers, over ground white with snow, and without layers.
+/**
+ * Drawn in the tiles that hold some carpet, the meadow past the tufts is the one drawn over the whole of its part: with
+ * the ground's colour kept and read, over the map's layers, over ground white with snow, and without layers.
+ */
 TEST(
   GrassCarpetTiles,
   SamePicture
@@ -4232,7 +4367,9 @@ TEST(
   EXPECT_GT(shown, 1000U);
 }
 
-// The marks of the decals are the same from the target itself, whatever light it holds, as from its copy in 8 bits.
+/**
+ * The marks of the decals are the same from the target itself, whatever light it holds, as from its copy in 8 bits.
+ */
 TEST(
   GrassDecalCopies,
   SameMarks
@@ -4285,8 +4422,10 @@ TEST(
   EXPECT_LE(worst, 1.0e-4f);
 }
 
-// ren_AoProbe: 1 reads as many depths as the occlusion's kernel does, all within four pixels of the point; 2 reads one
-// and leaves every point unoccluded at its own distance.
+/**
+ * ren_AoProbe: 1 reads as many depths as the occlusion's kernel does, all within four pixels of the point; 2 reads one
+ * and leaves every point unoccluded at its own distance.
+ */
 TEST(
   FrameChainShaderTests,
   TheOcclusionProbesReadWhatTheySay
@@ -4359,8 +4498,10 @@ TEST(
   }
 }
 
-// ren_AoEveryOther: a frame of the standard occlusion that works out half of its points and takes the others from the
-// frame before.
+/**
+ * ren_AoEveryOther: a frame of the standard occlusion that works out half of its points and takes the others from the
+ * frame before.
+ */
 namespace
 {
   constexpr int kPointsAcross = (kWidth + 1) / 2;
@@ -4371,7 +4512,9 @@ namespace
 
   using Points = std::vector<DirectX::XMFLOAT2>; // light and distance
 
-  /** Open ground with a box on it, sky behind, from a camera at `eye`. */
+  /**
+   * Open ground with a box on it, sky behind, from a camera at `eye`.
+   */
   struct OcclusionScene
   {
     moho::AoView view;
@@ -4385,7 +4528,9 @@ namespace
       return static_cast<std::size_t>(across) * static_cast<std::size_t>(down);
     }
 
-    /** The constants of a draw whose marks have this number (ren_AoOpenTiles), 0 for none. */
+    /**
+     * The constants of a draw whose marks have this number (ren_AoOpenTiles), 0 for none.
+     */
     [[nodiscard]] std::vector<float> Marked(
       const float mark
     ) const
@@ -4395,7 +4540,9 @@ namespace
       return marked;
     }
 
-    /** The elements the terms take, with the marks where there are any. */
+    /**
+     * The elements the terms take, with the marks where there are any.
+     */
     [[nodiscard]] std::size_t Elements(
       const float mark
     ) const
@@ -4478,7 +4625,9 @@ namespace
     return scene;
   }
 
-  /** The terms of all points. With `mark` the marks too (ren_AoOpenTiles), over what `left` holds. */
+  /**
+   * The terms of all points. With `mark` the marks too (ren_AoOpenTiles), over what `left` holds.
+   */
   [[nodiscard]] Points EveryPoint(
     const OcclusionScene& scene,
     const float mark = 0.0f,
@@ -4499,12 +4648,16 @@ namespace
     return TheGpu().Read<DirectX::XMFLOAT2>(terms);
   }
 
-  /** The frames of one view with ren_AoEveryOther 1, as AmbientOcclusionRenderer draws them. */
+  /**
+   * The frames of one view with ren_AoEveryOther 1, as AmbientOcclusionRenderer draws them.
+   */
   class EveryOtherFrames
   {
   public:
-    /** The next frame. With `mark`, the light of every point the last one left is kMark; with `number`, the frame's
-     *  marks have that one (ren_AoOpenTiles). */
+    /**
+     * The next frame. With `mark`, the light of every point the last one left is kMark; with `number`, the frame's
+     * marks have that one (ren_AoOpenTiles).
+     */
     [[nodiscard]] Points Draw(
       const OcclusionScene& scene,
       const bool mark = false,
@@ -4543,7 +4696,9 @@ namespace
       return TheGpu().Read<DirectX::XMFLOAT2>(terms);
     }
 
-    /** Whether the last frame worked out the point in any case. */
+    /**
+     * Whether the last frame worked out the point in any case.
+     */
     [[nodiscard]] bool Fresh(
       const std::size_t point
     ) const
@@ -4553,7 +4708,9 @@ namespace
       );
     }
 
-    /** What the last frame left of a point it worked out, for the next one. */
+    /**
+     * What the last frame left of a point it worked out, for the next one.
+     */
     [[nodiscard]] DirectX::XMFLOAT2 Kept(
       const std::size_t point
     ) const
@@ -4574,7 +4731,9 @@ namespace
     Points mKept[2];
   };
 
-  /** How many numbers of the two differ in any bit. */
+  /**
+   * How many numbers of the two differ in any bit.
+   */
   [[nodiscard]] std::size_t Unlike(
     const Points& a,
     const Points& b
@@ -4612,8 +4771,10 @@ TEST(
   }
 }
 
-// What a frame took over is not there for the next one: marked light is gone a frame later, and only points between
-// the fresh ones ever have it.
+/**
+ * What a frame took over is not there for the next one: marked light is gone a frame later, and only points between
+ * the fresh ones ever have it.
+ */
 TEST(
   OcclusionEveryOther,
   NothingIsTakenOverTwice
@@ -4649,7 +4810,9 @@ TEST(
   }
 }
 
-// Where a box came or went, the points are worked out: none has the light of what was there before.
+/**
+ * Where a box came or went, the points are worked out: none has the light of what was there before.
+ */
 TEST(
   OcclusionEveryOther,
   WhatCameIntoViewIsWorkedOut
@@ -4683,8 +4846,10 @@ TEST(
   EXPECT_GT(uncovered, 50U);
 }
 
-// A camera that moves: most points are still taken over, each keeps its own distance, and their light is close to what
-// the kernel gives there.
+/**
+ * A camera that moves: most points are still taken over, each keeps its own distance, and their light is close to what
+ * the kernel gives there.
+ */
 TEST(
   OcclusionEveryOther,
   AMovingCameraFindsTheSameSurfaces
@@ -4722,11 +4887,15 @@ TEST(
   }
 }
 
-// ren_AoOpenTiles: the occlusion's blur over the parts of the view that the kernel marked, against the same blur over
-// all of it.
+/**
+ * ren_AoOpenTiles: the occlusion's blur over the parts of the view that the kernel marked, against the same blur over
+ * all of it.
+ */
 namespace
 {
-  /** The picture's numbers as a half-float target holds them. */
+  /**
+   * The picture's numbers as a half-float target holds them.
+   */
   [[nodiscard]] std::vector<std::array<DirectX::PackedVector::HALF, 4>> Halves(
     const std::vector<Colour>& picture
   )
@@ -4742,7 +4911,9 @@ namespace
     return halves;
   }
 
-  /** `terms` put on `frame`: over the whole view, or with `mark` over the parts whose mark has that number. */
+  /**
+   * `terms` put on `frame`: over the whole view, or with `mark` over the parts whose mark has that number.
+   */
   [[nodiscard]] std::vector<Colour> Occluded(
     const OcclusionScene& scene,
     const Points& terms,
@@ -4781,7 +4952,9 @@ namespace
     );
   }
 
-  /** The marks that the terms call for: each 8x8 pixels with one that reads a point with less than all of the light. */
+  /**
+   * The marks that the terms call for: each 8x8 pixels with one that reads a point with less than all of the light.
+   */
   [[nodiscard]] std::vector<bool> MarksFor(
     const OcclusionScene& scene,
     const Points& terms
@@ -4803,7 +4976,9 @@ namespace
     return marks;
   }
 
-  /** The checks for one view: the marks are the ones the terms call for, and the picture is that of the whole draw. */
+  /**
+   * The checks for one view: the marks are the ones the terms call for, and the picture is that of the whole draw.
+   */
   void ExpectSameInTiles(
     const OcclusionScene& scene,
     const Points& terms,
@@ -4849,8 +5024,10 @@ namespace
     }
   }
 
-  // A view at an odd place, whose pixels blur one by one, two at even places, whose blocks share their reads, and two
-  // beside each other; no size is a multiple of a tile.
+  /**
+   * A view at an odd place, whose pixels blur one by one, two at even places, whose blocks share their reads, and two
+   * beside each other; no size is a multiple of a tile.
+   */
   constexpr PostView kOcclusionViews[] =
     {{kLeft, kTop, kWidth, kHeight}, {6, 4, 201, 97}, {2, 8, 211, 118}, {0, 0, 110, 125}, {110, 0, 109, 125}};
 } // namespace
@@ -4875,7 +5052,9 @@ TEST(
   }
 }
 
-// ren_AoEveryOther: what a frame takes over from the one before sets its marks too.
+/**
+ * ren_AoEveryOther: what a frame takes over from the one before sets its marks too.
+ */
 TEST(
   OcclusionOpenTiles,
   PointsTakenOverAreMarked
@@ -4901,8 +5080,10 @@ TEST(
   }
 }
 
-// ren_FxaaQuads: a block's four pixels sharing the reads that look for an edge smooth the picture as if each did all of
-// them, over soft shapes, over noise around the least contrast that counts, and over sharp shapes full of ties.
+/**
+ * ren_FxaaQuads: a block's four pixels sharing the reads that look for an edge smooth the picture as if each did all of
+ * them, over soft shapes, over noise around the least contrast that counts, and over sharp shapes full of ties.
+ */
 TEST(
   FrameChainShaderTests,
   FxaaInBlocksIsFxaaPixelByPixel

@@ -34,19 +34,27 @@ namespace scfa::headless
   class CReplayOracleCheck final : public moho::CSyncObserver
   {
   public:
-    /** `digestPath` empty: no digest file. */
+    /**
+     * `digestPath` empty: no digest file.
+     */
     explicit CReplayOracleCheck(const std::string& digestPath);
     ~CReplayOracleCheck() override;
 
-    /** The digest file could be opened (always true without one). */
+    /**
+     * The digest file could be opened (always true without one).
+     */
     [[nodiscard]] bool IsOpen() const noexcept;
 
-    /** Runs after every `Sim::Sync` from now on (one check at a time). */
+    /**
+     * Runs after every `Sim::Sync` from now on (one check at a time).
+     */
     void Install();
     void Uninstall();
 
     [[nodiscard]] std::string Summary() const;
-    /** Entity-beats where the oracle and the sim disagree (should stay 0). */
+    /**
+     * Entity-beats where the oracle and the sim disagree (should stay 0).
+     */
     [[nodiscard]] std::uint64_t Failures() const noexcept;
 
   private:

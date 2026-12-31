@@ -42,8 +42,10 @@
 using namespace moho;
 namespace
 {
-  // Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/978): the commands hold floats as a
-  // PC does, whatever the processor of the player who gives them. CDecoder reads them so.
+  /**
+   * Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/978): the commands hold floats as a
+   * PC does, whatever the processor of the player who gives them. CDecoder reads them so.
+   */
   template <typename Floats>
   void WriteFloats(
     CMessageStream& stream,
@@ -1646,19 +1648,25 @@ bool CClientManagerImpl::EveryoneResponsiveSince(
 
 namespace
 {
-  // Additions made in our engine implementation (issue #236), both off by
-  // default; not members.
+  /**
+   * Additions made in our engine implementation (issue #236), both off by
+   * default; not members.
+   */
   std::chrono::steady_clock::time_point sLastAvailableAt{};
   int sLastAvailableBeat = -1;
   bool sTestBurstSent = false;
 
-  // A type no client registers a receiver for once the lobby is gone (the sim
-  // takes 0-49, the clients 50-57, connection events 200-209): the peer's
-  // connection drops it after logging the first few.
+  /**
+   * A type no client registers a receiver for once the lobby is gone (the sim
+   * takes 0-49, the clients 50-57, connection events 200-209): the peer's
+   * connection drops it after logging the first few.
+   */
   constexpr std::uint8_t kTestBurstMessageType = 90;
 
-  // net_LogBeatWaitMs: a beat that became available long after the one before
-  // it waited on some player's data.
+  /**
+   * net_LogBeatWaitMs: a beat that became available long after the one before
+   * it waited on some player's data.
+   */
   void NoteAvailableBeat(
     const int before,
     const int now
@@ -1699,8 +1707,10 @@ namespace
     sLastAvailableBeat = now;
   }
 
-  // net_TestBurstBeat / net_TestBurstBytes: filler on the ordered stream to every
-  // peer, incompressible so the deflated size on the wire is the given size.
+  /**
+   * net_TestBurstBeat / net_TestBurstBytes: filler on the ordered stream to every
+   * peer, incompressible so the deflated size on the wire is the given size.
+   */
   void MaybeSendTestBurst(
     const fa::vector<CClientBase*>& clients,
     const int availableBeat

@@ -34,7 +34,9 @@ namespace
     return out;
   }
 
-  /** Every element of the table is found at its own node, and the reference agrees. */
+  /**
+   * Every element of the table is found at its own node, and the reference agrees.
+   */
   [[nodiscard]] ::testing::AssertionResult LookupsAgree(
     fa::hash_map<int, int>& m,
     const std::unordered_map<int, int>& ref,
@@ -309,8 +311,10 @@ TEST(
   EXPECT_NE(m.find(1), m.end());
 }
 
-// A copy once took the bucket iterators as they were, so its lookups walked the source's nodes: a table is no longer
-// copyable, and a move keeps every element where it is.
+/**
+ * A copy once took the bucket iterators as they were, so its lookups walked the source's nodes: a table is no longer
+ * copyable, and a move keeps every element where it is.
+ */
 static_assert(!std::is_copy_constructible_v<fa::hash_map<int, int>>);
 static_assert(!std::is_copy_assignable_v<fa::hash_map<int, int>>);
 static_assert(!std::is_copy_constructible_v<fa::hash_set<int>>);

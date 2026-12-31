@@ -545,7 +545,9 @@ namespace moho
     return true;
   }
 
-  /** Follows `ManipulatorUpdate`'s branches on the sim thread before the unit's pose update is queued. */
+  /**
+   * Follows `ManipulatorUpdate`'s branches on the sim thread before the unit's pose update is queued.
+   */
   bool CBuilderArmManipulator::IsPoseJobQuiet(
     const Unit& owner
   ) const

@@ -31,7 +31,9 @@ using namespace moho;
 
 namespace
 {
-  // Added in our engine implementation: NET_UDPConnectorOpen's count.
+  /**
+   * Added in our engine implementation: NET_UDPConnectorOpen's count.
+   */
   std::atomic<int> gOpenConnectors{0};
 } // namespace
 

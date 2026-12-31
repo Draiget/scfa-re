@@ -368,7 +368,9 @@ namespace
     }
     EXPECT_EQ(degenerateCount, 0);
   }
-  // A decal's matrix from the ground to its picture (0 to 1 both ways): moved, turned, tilted by `tilt`, scaled.
+  /**
+   * A decal's matrix from the ground to its picture (0 to 1 both ways): moved, turned, tilted by `tilt`, scaled.
+   */
   moho::VMatrix4 DecalMatrix(
     const float x,
     const float y,
@@ -393,7 +395,9 @@ namespace
     return matrix;
   }
 
-  // Hilly ground of 64 x 64 units in cells of `cell`, two triangles each, into the tesselator's lanes.
+  /**
+   * Hilly ground of 64 x 64 units in cells of `cell`, two triangles each, into the tesselator's lanes.
+   */
   void AddHills(
     moho::CTesselator& tesselator,
     const int cell
@@ -426,7 +430,9 @@ namespace
     }
   }
 
-  // Whether any of a triangle's ground shows a part of the decal's picture, by trying points all over it.
+  /**
+   * Whether any of a triangle's ground shows a part of the decal's picture, by trying points all over it.
+   */
   bool ShowsDecal(
     const moho::CTesselator& tesselator,
     const std::uint16_t* const triangle,
@@ -459,8 +465,10 @@ namespace
     return false;
   }
 
-  // ren_DecalTrim: no triangle that shows a part of the decal goes, the others mostly do, and what was in the lane
-  // before the decal stays as it was.
+  /**
+   * ren_DecalTrim: no triangle that shows a part of the decal goes, the others mostly do, and what was in the lane
+   * before the decal stays as it was.
+   */
   TEST_F(
     TesselatorFixture,
     ADecalDropsOnlyTrianglesOutsideItsSquare
@@ -535,8 +543,10 @@ TEST_F(
   EXPECT_EQ(mTesselator->GetHeightScale(), 0.0078125f);
 }
 
-// A rect added at (x, z) is found there through the 512 x 512 lookup ring; another rect landing in the same
-// slot (coordinates equal modulo 512) takes the slot over, and the first no longer answers.
+/**
+ * A rect added at (x, z) is found there through the 512 x 512 lookup ring; another rect landing in the same
+ * slot (coordinates equal modulo 512) takes the slot over, and the first no longer answers.
+ */
 TEST_F(
   TesselatorFixture,
   LookupFindsTheLatestRectInEachSlot
@@ -553,8 +563,10 @@ TEST_F(
   EXPECT_EQ(mTesselator->GetRectCacheCount(), 3);
 }
 
-// GetIndexAt samples the heightfield at the cell times 2^size, clamped to the field, stores the height in the
-// rect's xSize (word * 1/128 * 128), and hands back the cached index on the next request.
+/**
+ * GetIndexAt samples the heightfield at the cell times 2^size, clamped to the field, stores the height in the
+ * rect's xSize (word * 1/128 * 128), and hands back the cached index on the next request.
+ */
 TEST_F(
   TesselatorFixture,
   IndexAtSamplesClampsAndCaches
@@ -584,8 +596,10 @@ TEST_F(
   EXPECT_EQ(heightAt(0, 30, 31), Sample(30, 31)) << "inside";
 }
 
-// A collision quad adds four rects (x, height * 128, z, 1) and the two triangles {2, 1, 0} and {1, 2,
-// 3}, reporting where they start.
+/**
+ * A collision quad adds four rects (x, height * 128, z, 1) and the two triangles {2, 1, 0} and {1, 2,
+ * 3}, reporting where they start.
+ */
 TEST_F(
   TesselatorFixture,
   CollisionQuadAddsFourRectsAndTwoTriangles
@@ -623,8 +637,10 @@ TEST_F(
   EXPECT_EQ(rects[4].zPos, 21u);
 }
 
-// The cache holds at most 65000 rects; past that AddRect stores nothing and
-// answers the last index.
+/**
+ * The cache holds at most 65000 rects; past that AddRect stores nothing and
+ * answers the last index.
+ */
 TEST_F(
   TesselatorFixture,
   CacheStopsAtSixtyFiveThousandRects

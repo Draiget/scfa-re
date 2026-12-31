@@ -13,16 +13,22 @@ namespace moho
 
 namespace moho::water
 {
-  // The wide check (ren_WaterSkipUnseen 1): how far over the water ground still counts as wet, at least and as a share
-  // of the distance to the map's far corner, and how far waves reach up, down and sideways.
+  /**
+   * The wide check (ren_WaterSkipUnseen 1): how far over the water ground still counts as wet, at least and as a share
+   * of the distance to the map's far corner, and how far waves reach up, down and sideways.
+   */
   inline constexpr float kWetMargin = 8.0f;
   inline constexpr float kWetMarginByDistance = 0.01f;
   inline constexpr float kWaveReach = 4.0f;
-  // Cells along a side of the grid the surface is drawn with, and how far past the screen it goes.
+  /**
+   * Cells along a side of the grid the surface is drawn with, and how far past the screen it goes.
+   */
   inline constexpr int kSurfaceGridCells = 254;
   inline constexpr float kSurfaceGridMargin = 1.25f;
 
-  // What of a view decides whether it can show water. Added in our engine implementation.
+  /**
+   * What of a view decides whether it can show water. Added in our engine implementation.
+   */
   struct WaterSight
   {
     float level = 0.0f;         // of the water
@@ -36,7 +42,9 @@ namespace moho::water
     int smallest = 1;           // the smallest tile looked at, 2^smallest units across
     float smallestShare = 0.0f; // or larger, this share of the view's width
 
-    /** The widest the view gets at the water's level in a tile. */
+    /**
+     * The widest the view gets at the water's level in a tile.
+     */
     [[nodiscard]] float WidestIn(
       const float minX,
       const float minZ,
@@ -49,7 +57,8 @@ namespace moho::water
       return std::max(widest, 0.0f);
     }
 
-    /** How far past a tile its water can show: ground and surface are drawn in cells, which end on either side of it.
+    /**
+     * How far past a tile its water can show: ground and surface are drawn in cells, which end on either side of it.
      */
     [[nodiscard]] float SpreadOf(
       const float minX,
@@ -124,7 +133,8 @@ namespace moho::water
     return false;
   }
 
-  /** Whether `camera` can show the water of `map` (`ren_WaterSkipUnseen`); always with water bodies or in the editor.
+  /**
+   * Whether `camera` can show the water of `map` (`ren_WaterSkipUnseen`); always with water bodies or in the editor.
    */
   [[nodiscard]] bool WaterInView(const GeomCamera3& camera, const STIMap* map);
 } // namespace moho::water

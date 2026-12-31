@@ -2105,7 +2105,9 @@ namespace moho
     return stats->GetStringItem(name);
   }
 #if SCFA_SERVER_MODE
-  // Added in our engine implementation, server mode: see the declaration.
+  /**
+   * Added in our engine implementation, server mode: see the declaration.
+   */
   void STAT_VisitItems(
     Stats<StatItem>& stats,
     const std::function<void(const fa::string& path, StatItem& item)>& visit
@@ -2130,7 +2132,9 @@ namespace moho
     }
   }
 
-  // Added in our engine implementation, server mode: see the declaration.
+  /**
+   * Added in our engine implementation, server mode: see the declaration.
+   */
   void STAT_CollectItems(
     Stats<StatItem>& stats,
     std::vector<StatItem*>& out

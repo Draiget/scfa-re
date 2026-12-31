@@ -95,7 +95,9 @@ TEST_F(
   )");
 }
 
-// The players' line names the way the game runs, and the chat tells when a link leaves Steam and when it is back.
+/**
+ * The players' line names the way the game runs, and the chat tells when a link leaves Steam and when it is back.
+ */
 TEST_F(
   LuaRoomLinkReconnect,
   AGameOverSteamSaysSoAndTellsWhenALinkLeavesSteam
@@ -136,8 +138,10 @@ TEST_F(
   EXPECT_EQ(Str("return Look('direct')"), "P2P  -  waiting for players | nil");
 }
 
-// The seat can change hands while the menu is open, so the choice names the player too:
-// https://github.com/Draiget/scfa-re/issues/976
+/**
+ * The seat can change hands while the menu is open, so the choice names the player too:
+ * https://github.com/Draiget/scfa-re/issues/976
+ */
 TEST_F(
   LuaRoomLinkReconnect,
   AChoiceInTheSlotMenuNamesThePlayerWhomTheMenuShowed
@@ -332,8 +336,10 @@ TEST_F(
   )");
 }
 
-// The rows are refreshed on the frame after a seat changed hands. A press before that was meant for the player whom the
-// row still shows: https://github.com/Draiget/scfa-re/issues/967
+/**
+ * The rows are refreshed on the frame after a seat changed hands. A press before that was meant for the player whom the
+ * row still shows: https://github.com/Draiget/scfa-re/issues/967
+ */
 TEST_F(
   LuaRoomLinkReconnect,
   APressOnARowWhoseSeatChangedHandsDoesNothing

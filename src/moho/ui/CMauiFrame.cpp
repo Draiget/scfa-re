@@ -97,7 +97,9 @@ namespace
     }
   }
 
-  /** The key and name of the script function `control` runs as OnFrame. */
+  /**
+   * The key and name of the script function `control` runs as OnFrame.
+   */
   OnFrameSite& FindOnFrameSite(
     moho::CMauiControl* const control
   )
@@ -155,7 +157,9 @@ namespace
     return sites.emplace(key, std::move(site)).first->second;
   }
 
-  /** Runs one control's frame call under the profiler and returns the ticks the call itself took. */
+  /**
+   * Runs one control's frame call under the profiler and returns the ticks the call itself took.
+   */
   std::int64_t ProfiledControlFrame(
     moho::CMauiControl* const control,
     const float deltaSeconds
@@ -173,8 +177,10 @@ namespace
     return took;
   }
 
-  // Added in our engine implementation (ui_RenderSites): the draw walk's time by control class, logged with each
-  // profile block.
+  /**
+   * Added in our engine implementation (ui_RenderSites): the draw walk's time by control class, logged with each
+   * profile block.
+   */
   struct RenderSite
   {
     std::string name;
@@ -588,8 +594,10 @@ namespace moho
     return true;
   }
 
-  // Added in our engine implementation: names the controls that still draw through the batcher, each of which
-  // splits the interface's instanced draw in two.
+  /**
+   * Added in our engine implementation: names the controls that still draw through the batcher, each of which
+   * splits the interface's instanced draw in two.
+   */
   int ui_BatcherWho = 0;
 
   TConVar<int> gTConVar_ui_BatcherWho(
@@ -599,7 +607,9 @@ namespace moho
     &ui_BatcherWho
   );
 
-  // Added in our engine implementation: says which controls a draw pass still visits one by one, and why.
+  /**
+   * Added in our engine implementation: says which controls a draw pass still visits one by one, and why.
+   */
   int ui_KeptWho = 0;
 
   TConVar<int> gTConVar_ui_KeptWho(
@@ -700,7 +710,9 @@ namespace moho
 
   namespace
   {
-    /** Records and draws a pass's kept blocks (UiKeptBlocks.h) with the instanced interface renderer. */
+    /**
+     * Records and draws a pass's kept blocks (UiKeptBlocks.h) with the instanced interface renderer.
+     */
     class KeptBlockClient final : public UiKeptClient
     {
     public:
@@ -760,7 +772,9 @@ namespace moho
       UiEffectBatch& mEffects;
     };
 
-    /** Its layout is read here, also when it drew nothing, so a later change is reported (LookChanged). */
+    /**
+     * Its layout is read here, also when it drew nothing, so a later change is reported (LookChanged).
+     */
     [[nodiscard]] bool LayoutWatched(
       CMauiControl& control
     )
@@ -769,7 +783,9 @@ namespace moho
       return control.mLayoutValid && !control.mLayoutObserverFailed;
     }
 
-    /** The control's class draws from its members and layout alone, so it draws the same until one changes. */
+    /**
+     * The control's class draws from its members and layout alone, so it draws the same until one changes.
+     */
     [[nodiscard]] bool DrawsFromItsState(
       CMauiControl& control
     )
@@ -798,7 +814,9 @@ namespace moho
       return LayoutWatched(control);
     }
 
-    /** A plain group: it draws nothing, so nothing it is told changes a block it lies in. */
+    /**
+     * A plain group: it draws nothing, so nothing it is told changes a block it lies in.
+     */
     [[nodiscard]] bool DrawsNothing(
       const CMauiControl& control
     )
@@ -834,8 +852,10 @@ namespace moho
 
     constexpr std::uint32_t kCoverRescanFrames = 30u;
 
-    // The last cover search of a pass: the shown list's generation and the frame it ran on, how many frames since,
-    // and the index of the cover it found (none: npos). Only the index is kept, so a destroyed control is never read.
+    /**
+     * The last cover search of a pass: the shown list's generation and the frame it ran on, how many frames since,
+     * and the index of the cover it found (none: npos). Only the index is kept, so a destroyed control is never read.
+     */
     struct CoverMemo
     {
       const void* root = nullptr;

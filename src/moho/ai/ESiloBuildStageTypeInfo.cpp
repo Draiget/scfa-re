@@ -28,7 +28,9 @@ namespace
     return typeInfo;
   }
 
-  /** Registers itself at start-up, and the template's own destructor takes it out of its list. */
+  /**
+   * Registers itself at start-up, and the template's own destructor takes it out of its list.
+   */
   scfa::PrimitiveSerHelper<moho::ESiloBuildStage, int> gESiloBuildStagePrimitiveSerializer;
 } // namespace
 

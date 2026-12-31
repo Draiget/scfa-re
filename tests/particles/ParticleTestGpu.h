@@ -52,7 +52,9 @@ namespace particle_gpu
     }
   }
 
-  /** The pass of a technique, as far as the test follows it. */
+  /**
+   * The pass of a technique, as far as the test follows it.
+   */
   struct Pass
   {
     std::string blend;
@@ -82,7 +84,9 @@ namespace particle_gpu
     return pass;
   }
 
-  /** The effect's functions without its techniques, as Direct3D 11's compiler takes them. */
+  /**
+   * The effect's functions without its techniques, as Direct3D 11's compiler takes them.
+   */
   [[nodiscard]] inline std::string Functions(
     const std::string& source
   )
@@ -125,7 +129,9 @@ namespace particle_gpu
     return text;
   }
 
-  /** One mip level, 8 bits a channel. */
+  /**
+   * One mip level, 8 bits a channel.
+   */
   struct Level
   {
     int width = 0;
@@ -140,7 +146,9 @@ namespace particle_gpu
     Vertices, // four plain vertices each, which put their particle together from what they read (AddParticleVertices)
   };
 
-  /** What a draw has to do with the marks, one for each sample of the picture. */
+  /**
+   * What a draw has to do with the marks, one for each sample of the picture.
+   */
   enum class Marks
   {
     None,
@@ -244,7 +252,9 @@ namespace particle_gpu
       mContext->ClearDepthStencilView(mMarks.Get(), D3D11_CLEAR_STENCIL, 1.0F, 0U);
     }
 
-    /** One instanced draw; `textures` are the bucket's two, or the list. */
+    /**
+     * One instanced draw; `textures` are the bucket's two, or the list.
+     */
     void Draw(
       const std::string& source,
       const Pass& pass,
@@ -413,7 +423,9 @@ namespace particle_gpu
       return entry;
     }
 
-    /** Adds the entry point of a vertex shader called with arguments, as an effect file's `compile` makes it. */
+    /**
+     * Adds the entry point of a vertex shader called with arguments, as an effect file's `compile` makes it.
+     */
     [[nodiscard]] static std::string WithEntry(
       const std::string& source,
       const std::string& call,
@@ -557,7 +569,9 @@ namespace particle_gpu
       return state;
     }
 
-    /** Puts the constants, textures and samplers where the compiled shader wants them. */
+    /**
+     * Puts the constants, textures and samplers where the compiled shader wants them.
+     */
     void Bind(
       ID3DBlob& code,
       const bool vertex,
@@ -655,7 +669,9 @@ namespace particle_gpu
     std::map<ID3DBlob*, ComPtr<ID3D11PixelShader>> mPixelShaders;
   };
 
-  /** The matrices, in the columns the compiler lays them out in: a camera that looks along -z from above. */
+  /**
+   * The matrices, in the columns the compiler lays them out in: a camera that looks along -z from above.
+   */
   inline void SetCamera(
     Gpu& gpu
   )

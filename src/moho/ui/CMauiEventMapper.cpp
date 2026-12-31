@@ -7,8 +7,10 @@
 namespace
 {
 
-  /// The control under the mouse as of the last mouse event, rebound on every
-  /// MET_MouseEnter / MET_MouseExit in `func_OnMouseMove`.
+  /**
+   * The control under the mouse as of the last mouse event, rebound on every
+   * MET_MouseEnter / MET_MouseExit in `func_OnMouseMove`.
+   */
   moho::WeakPtr<moho::CMauiControl> gMouseOverControl{};
 } // namespace
 

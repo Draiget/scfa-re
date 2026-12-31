@@ -65,7 +65,9 @@
 #include "moho/math/VMatrix4.h"
 #include "moho/render/camera/VTransform.h"
 
-// The cases are written against these names.
+/**
+ * The cases are written against these names.
+ */
 namespace mt = moho::math;
 namespace scalar
 {
@@ -185,7 +187,9 @@ namespace
 
   // ------------------------------------------------------------------- inputs
 
-  /** splitmix64 seeded from the case name: the same inputs on every platform. */
+  /**
+   * splitmix64 seeded from the case name: the same inputs on every platform.
+   */
   struct Inputs
   {
     std::uint64_t state;
@@ -220,7 +224,9 @@ namespace
       return lo + (hi - lo) * Unit();
     }
 
-    /** One float: edge values, several magnitudes, raw bit patterns (quiet NaNs only) and exact halves. */
+    /**
+     * One float: edge values, several magnitudes, raw bit patterns (quiet NaNs only) and exact halves.
+     */
     float F()
     {
       static const std::uint32_t kEdge[] = {
@@ -257,7 +263,9 @@ namespace
       }
     }
 
-    /** A finite float in [-lo, lo]: geometry inputs that are mostly well formed. */
+    /**
+     * A finite float in [-lo, lo]: geometry inputs that are mostly well formed.
+     */
     float G(
       const float lo = 1000.0f
     )
@@ -272,8 +280,10 @@ namespace
       return Range(-lo, lo);
     }
 
-    // Each component is drawn into a named local, last component first: the order clang-cl evaluated
-    // `V3(F(), F(), F())` in when the golden file was written.
+    /**
+     * Each component is drawn into a named local, last component first: the order clang-cl evaluated
+     * `V3(F(), F(), F())` in when the golden file was written.
+     */
     V2 Vec2()
     {
       const float y = F();
@@ -313,7 +323,9 @@ namespace
       return Q(w, x, y, z);
     }
 
-    /** A unit vector normalised with the test's own arithmetic, so neither type set computes the input. */
+    /**
+     * A unit vector normalised with the test's own arithmetic, so neither type set computes the input.
+     */
     V3 Unit3()
     {
       for (;;) {
@@ -354,7 +366,9 @@ namespace
       }
     }
 
-    /** An oriented box with an orthonormal frame from the test's own arithmetic. */
+    /**
+     * An oriented box with an orthonormal frame from the test's own arithmetic.
+     */
     B3 Box3()
     {
       const V3 a = Unit3();
@@ -443,7 +457,9 @@ namespace
     );
   }
 
-  /// MakeSegment3fFromEndpoints (src/moho/math/Segment3.cpp), whose sums name the values that each part comes from.
+  /**
+   * MakeSegment3fFromEndpoints (src/moho/math/Segment3.cpp), whose sums name the values that each part comes from.
+   */
   mt::Segment3f SegmentBetween(
     const V3& a,
     const V3& b
@@ -968,7 +984,9 @@ namespace
     return SegmentBetween(a, b);
   }
 
-  /** A point near `centre`: about half the query cases then touch the shape around it. */
+  /**
+   * A point near `centre`: about half the query cases then touch the shape around it.
+   */
   V3 Near(
     Inputs& in,
     const V3& centre,
@@ -1259,7 +1277,9 @@ namespace
     return failures;
   }
 
-  // Constant evaluation takes the scalar path of the same functions.
+  /**
+   * Constant evaluation takes the scalar path of the same functions.
+   */
   static_assert((moho::math::Vector3f(1.0f, 2.0f, 3.0f) + moho::math::Vector3f(0.5f, 0.25f, 0.125f)).z == 3.125f);
   static_assert((moho::math::Vector3f(1.0f, 2.0f, 3.0f) * 2.0f).y == 4.0f);
   static_assert(moho::math::Vector3f(1.0f, 2.0f, 3.0f).Dot(moho::math::Vector3f(4.0f, 5.0f, 6.0f)) == 32.0f);
@@ -1286,7 +1306,9 @@ namespace
 {
   std::string gGoldenPath;
 
-  /** Compares every case with the golden file; returns the number of differences and prints the first ones. */
+  /**
+   * Compares every case with the golden file; returns the number of differences and prints the first ones.
+   */
   int CompareWithGolden(
     const std::vector<std::string>& lines,
     int& checked,
@@ -1421,8 +1443,10 @@ namespace moho
   extern bool map_HeightErrorWide;
 }
 
-// How far each square of the terrain's detail levels is from the ground, four samples at a time (x64) and one at a
-// time, and the same on every system: the simulation finds what a shot hits with it.
+/**
+ * How far each square of the terrain's detail levels is from the ground, four samples at a time (x64) and one at a
+ * time, and the same on every system: the simulation finds what a shot hits with it.
+ */
 TEST(
   MathTypes,
   TheTerrainsErrorHasOneResult
@@ -1456,7 +1480,9 @@ TEST(
 
 namespace
 {
-  /** A number that a simulation can have: small and large ones of both signs, and zeros of both. */
+  /**
+   * A number that a simulation can have: small and large ones of both signs, and zeros of both.
+   */
   float Number(
     std::uint32_t& random
   )
@@ -1515,7 +1541,9 @@ TEST(
 }
 
 #if SCFA_ARCH_X64
-// x64 moves four bones of an animation at a time, every other processor one.
+/**
+ * x64 moves four bones of an animation at a time, every other processor one.
+ */
 TEST(
   MathTypes,
   FourBonesMoveAsEachAlone
@@ -1573,9 +1601,11 @@ TEST(
 }
 #endif
 
-// The simulation steers units with these four, so their bits are those that the axis and the angle give through the C
-// library, as the original computes them. The sines and cosines lie millions of double ulps from where a float rounds
-// the other way, so the library of any system on which this runs has to give the same floats.
+/**
+ * The simulation steers units with these four, so their bits are those that the axis and the angle give through the C
+ * library, as the original computes them. The sines and cosines lie millions of double ulps from where a float rounds
+ * the other way, so the library of any system on which this runs has to give the same floats.
+ */
 TEST(
   MathTypes,
   YawConstantsAreTheRotationsTheyName

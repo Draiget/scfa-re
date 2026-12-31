@@ -28,14 +28,15 @@ namespace fa
   public:
     using element_type = T;
 
-    // constructors
     explicit auto_ptr(
       T* p = 0
     )
       : px_(p)
     {}
 
-    /** Takes the pointer from `r`, which is null afterwards. */
+    /**
+     * Takes the pointer from `r`, which is null afterwards.
+     */
     auto_ptr(
       auto_ptr& r
     )
@@ -62,7 +63,6 @@ namespace fa
       : px_(static_cast<T*>(r.ptr))
     {}
 
-    // destructor
     ~auto_ptr()
     {
       delete px_;
@@ -76,7 +76,6 @@ namespace fa
       return *this;
     }
 
-    // assignments
     auto_ptr& operator=(
       auto_ptr& r
     )
@@ -116,7 +115,6 @@ namespace fa
       return *this;
     }
 
-    // observers
     T& operator*() const
     {
       return *px_;
@@ -135,7 +133,6 @@ namespace fa
       return px_;
     }
 
-    // modifiers
     T* release()
     {
       T* p = px_;
@@ -143,7 +140,9 @@ namespace fa
       return p;
     }
 
-    /** Deletes the object held, unless it is `p` itself, and holds `p`. */
+    /**
+     * Deletes the object held, unless it is `p` itself, and holds `p`.
+     */
     void reset(
       T* p = 0
     )
@@ -162,7 +161,9 @@ namespace fa
       other.px_ = tmp;
     }
 
-    // proxy conversion enables: ap = auto_ptr<Derived>(new Derived);
+    /**
+     * proxy conversion enables: ap = auto_ptr<Derived>(new Derived);
+     */
     operator auto_ptr_ref<T>()
     {
       return auto_ptr_ref<T>(release());
@@ -174,7 +175,6 @@ namespace fa
       return auto_ptr_ref<U>(release());
     }
 
-    // logical tests
     bool operator!() const
     {
       return px_ == 0;
@@ -185,7 +185,9 @@ namespace fa
       return px_ != 0;
     }
 
-    // equality with another auto_ptr
+    /**
+     * equality with another auto_ptr
+     */
     bool operator==(
       const auto_ptr& r
     ) const
@@ -199,7 +201,9 @@ namespace fa
       return get() != r.get();
     }
 
-    // equality with raw pointer (enables: ap == nullptr / ap != nullptr)
+    /**
+     * equality with raw pointer (enables: ap == nullptr / ap != nullptr)
+     */
     bool operator==(
       const T* p
     ) const
@@ -217,7 +221,6 @@ namespace fa
     T* px_;
   };
 
-  // free swap
   template <class T>
   inline void swap(
     auto_ptr<T>& a,
@@ -245,7 +248,9 @@ namespace fa
     return p != a.get();
   }
 
-  // nullptr_t symmetric overloads
+  /**
+   * nullptr_t symmetric overloads
+   */
   template <class T>
   inline bool operator==(
     std::nullptr_t,

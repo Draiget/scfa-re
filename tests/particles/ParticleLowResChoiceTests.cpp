@@ -20,7 +20,9 @@ namespace
 
   constexpr Price kPrice{150.0e6f, 14.0f, 3840.0f, 2160.0f}; // as shipped, at 4K
 
-  /** `count` quads that all lie on the same rectangle. */
+  /**
+   * `count` quads that all lie on the same rectangle.
+   */
   [[nodiscard]] LargeQuadStats Stack(
     const std::uint32_t count,
     const float left,
@@ -65,7 +67,9 @@ TEST(
   EXPECT_TRUE(CanPay(1U, Price{0.0f, 0.0f, 3840.0f, 2160.0f})) << "a path that is forced on";
 }
 
-// What the short cut leaves out, the estimate would have left out too.
+/**
+ * What the short cut leaves out, the estimate would have left out too.
+ */
 TEST(
   ParticleLowResChoice,
   TheShortCutNeverLosesABucket

@@ -489,8 +489,10 @@ namespace
     }
 
   private:
-    // `scfa::CreateBinaryWriteArchive` sets the shared owner's `px`/`pn.pi_`
-    // pair and then a plain duplicate of the same handle.
+    /**
+     * `scfa::CreateBinaryWriteArchive` sets the shared owner's `px`/`pn.pi_`
+     * pair and then a plain duplicate of the same handle.
+     */
     std::shared_ptr<std::FILE> mFile;
     std::FILE* mCachedFile = nullptr;
   };

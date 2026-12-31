@@ -27,16 +27,22 @@
 namespace moho
 {
   class IWldTerrainRes;
-  // Defined in moho/app/WxRuntimeTypes.cpp and WRenViewport.cpp.
+  /**
+   * Defined in moho/app/WxRuntimeTypes.cpp and WRenViewport.cpp.
+   */
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
   [[nodiscard]] int REN_GetGameTick();
 
-  // Added in our engine implementation (ren_Taa): see TemporalAA.h.
+  /**
+   * Added in our engine implementation (ren_Taa): see TemporalAA.h.
+   */
   int ren_Taa = 0;
   float ren_TaaHistory = 0.9f;
   float ren_RenderScale = 1.0f;
   int ren_TaaReject = 1;
-  // Added in our engine implementation: the size of the history. See TemporalAAShader.h.
+  /**
+   * Added in our engine implementation: the size of the history. See TemporalAAShader.h.
+   */
   int ren_TaaPack = 1;
   int ren_TaaTiles = 1;
   int ren_TaaSharp = 1;
@@ -122,7 +128,9 @@ namespace moho
     };
     static_assert(sizeof(TaaConstants) == 256, "TaaConstants matches the shader's cbuffer");
 
-    /** The radical inverse of `index` in `base`: the Halton sequence, 0 to 1. */
+    /**
+     * The radical inverse of `index` in `base`: the Halton sequence, 0 to 1.
+     */
     [[nodiscard]] float Halton(
       std::uint32_t index,
       const std::uint32_t base
@@ -138,7 +146,9 @@ namespace moho
       return result;
     }
 
-    /** ren_TaaHistory as the resolve takes it. */
+    /**
+     * ren_TaaHistory as the resolve takes it.
+     */
     [[nodiscard]] float HistoryShare()
     {
       return std::clamp(ren_TaaHistory, 0.0f, 0.97f);

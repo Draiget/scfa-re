@@ -17,7 +17,9 @@
 
 namespace scfa::gal::vulkan
 {
-  /** A descriptor set layout's bindings, as its VkDescriptorSetLayoutCreateInfo names them. */
+  /**
+   * A descriptor set layout's bindings, as its VkDescriptorSetLayoutCreateInfo names them.
+   */
   struct SetBindings
   {
     const VkDescriptorSetLayoutBinding* bindings = nullptr;
@@ -38,7 +40,9 @@ namespace scfa::gal::vulkan
     std::uint32_t uniformBuffers = 0U;
   };
 
-  /** The descriptors of `sets` that a stage of `stages` sees, counted as the limits count them. */
+  /**
+   * The descriptors of `sets` that a stage of `stages` sees, counted as the limits count them.
+   */
   inline DescriptorCounts CountDescriptors(
     const std::initializer_list<SetBindings> sets,
     const VkShaderStageFlags stages
@@ -78,7 +82,9 @@ namespace scfa::gal::vulkan
     return counts;
   }
 
-  /** What a pipeline layout of `sets` holds beyond the device's `limits`. */
+  /**
+   * What a pipeline layout of `sets` holds beyond the device's `limits`.
+   */
   inline std::string LayoutBeyondLimits(
     const VkPhysicalDeviceLimits& limits,
     const std::initializer_list<SetBindings> sets
@@ -128,7 +134,9 @@ namespace scfa::gal::vulkan
     return {};
   }
 
-  /** The descriptors a device's update-after-bind pools must be able to hold in all: some 15 pools of AllocateSet's. */
+  /**
+   * The descriptors a device's update-after-bind pools must be able to hold in all: some 15 pools of AllocateSet's.
+   */
   inline constexpr std::uint32_t kLeastAfterBindDescriptors = 1U << 20U;
 
   /**
@@ -167,7 +175,9 @@ namespace scfa::gal::vulkan
     return LayoutBeyondLimits(raised, {textures, constants, scene});
   }
 
-  /** Whether a compute work group of `size` threads, as the module declares it, fits the device's `limits`. */
+  /**
+   * Whether a compute work group of `size` threads, as the module declares it, fits the device's `limits`.
+   */
   inline bool WorkGroupFits(
     const VkPhysicalDeviceLimits& limits,
     const std::uint32_t (&size)[3]

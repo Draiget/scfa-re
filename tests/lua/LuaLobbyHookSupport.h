@@ -66,17 +66,23 @@ namespace scfa_lua_tests
     function refreshObserverList() end
   )";
 
-  /** Loads the prelude, then the hook as the engine appends it. */
+  /**
+   * Loads the prelude, then the hook as the engine appends it.
+   */
   class LuaLobbyHookFixture : public LuaFixture
   {
   protected:
-    /** Lua run after the prelude and before the hook: stand-ins for FAF's names the hook wraps as it loads. */
+    /**
+     * Lua run after the prelude and before the hook: stand-ins for FAF's names the hook wraps as it loads.
+     */
     virtual const char* BeforeHook() const
     {
       return "";
     }
 
-    /** After that Lua: modules (LoadModule) the hook asks for as it loads. */
+    /**
+     * After that Lua: modules (LoadModule) the hook asks for as it loads.
+     */
     virtual void LoadModules() {}
 
     void SetUp() override

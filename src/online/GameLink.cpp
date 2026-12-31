@@ -17,7 +17,9 @@ namespace scfa::online
 
   namespace
   {
-    /** The game writes a tab as "/t" and a newline as "/n" (faf-netbridge Bridge.cpp GameString). */
+    /**
+     * The game writes a tab as "/t" and a newline as "/n" (faf-netbridge Bridge.cpp GameString).
+     */
     std::string GameString(
       std::string text
     )

@@ -9,7 +9,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class SteamDownloadTest {
-    /** Steam's names of the languages that Forged Alliance has files in there. */
+    /**
+     * Steam's names of the languages that Forged Alliance has files in there.
+     */
     private static final Set<String> ON_STEAM = Set.of("english", "french", "italian", "german", "spanish", "tchinese",
         "czech", "polish", "russian");
 
@@ -30,7 +32,9 @@ public class SteamDownloadTest {
         assertEquals("english", AppLanguage.KO.steamName);
     }
 
-    /** The numbers of src/steampipe/Failure.h, which SteamAndroid.cpp holds on its side. */
+    /**
+     * The numbers of src/steampipe/Failure.h, which SteamAndroid.cpp holds on its side.
+     */
     @Test public void problemsHaveTheNumbersOfTheNativeSide() {
         SteamDownload.Problem[] inOrder = {SteamDownload.Problem.NETWORK, SteamDownload.Problem.PASSWORD,
             SteamDownload.Problem.CODE, SteamDownload.Problem.TOO_MANY, SteamDownload.Problem.EXPIRED,

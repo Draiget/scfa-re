@@ -34,7 +34,9 @@ namespace scfa::gal
 
   namespace
   {
-    // Bindings of the GPU-driven descriptor set (GpuDrivenVulkan.h).
+    /**
+     * Bindings of the GPU-driven descriptor set (GpuDrivenVulkan.h).
+     */
     constexpr std::uint32_t kConstantBinding = 0U;
     constexpr std::uint32_t kFirstReadBinding = 1U;     // t0..t3
     constexpr std::uint32_t kFirstTextureBinding = 5U;  // t4..t5
@@ -46,7 +48,9 @@ namespace scfa::gal
     constexpr std::uint32_t kBindingCount = 13U;
     constexpr VkDeviceSize kNullBufferBytes = 256U;
 
-    /** The Vulkan device, while it exists (buffers and programs can outlive it at exit). */
+    /**
+     * The Vulkan device, while it exists (buffers and programs can outlive it at exit).
+     */
     [[nodiscard]] DeviceVulkan* ActiveDevice() noexcept
     {
       Device* const device = Device::GetInstance();
@@ -107,7 +111,9 @@ namespace scfa::gal
       return state;
     }
 
-    /** An effect pass's stencil face (D3D numbering, 1-based) with the engine's masks and reference. */
+    /**
+     * An effect pass's stencil face (D3D numbering, 1-based) with the engine's masks and reference.
+     */
     [[nodiscard]] VkStencilOpState ToVulkan(
       const effects::StencilFaceDesc& face,
       const effects::DepthStencilDesc& depth,

@@ -90,7 +90,9 @@ namespace moho
       return 1;
     }
 
-    /// Registers the method with the user script state's `CLobby` when the program starts.
+    /**
+     * Registers the method with the user script state's `CLobby` when the program starts.
+     */
     struct SLanFilesLuaMethods
     {
       SLanFilesLuaMethods()

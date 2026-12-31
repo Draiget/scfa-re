@@ -71,7 +71,9 @@ using namespace moho;
 
 namespace moho
 {
-  // Display-clock skew correction tuning (moho/misc/RuntimeTuningGlobals.cpp), read for the skew log.
+  /**
+   * Display-clock skew correction tuning (moho/misc/RuntimeTuningGlobals.cpp), read for the skew log.
+   */
   extern float wld_SkewRateAdjustBase;
   extern float wld_SkewRateAdjustMax;
 } // namespace moho
@@ -80,25 +82,33 @@ namespace
 {
   bool gSimInterlocked = false;
 
-  // Issue-thread pacing, from CSimDriver::ThreadRun.
+  /**
+   * Issue-thread pacing, from CSimDriver::ThreadRun.
+   */
   constexpr unsigned int kCurrentThreadId = 0xFFFFFFFFu;
   constexpr std::uint32_t kIssueThreadTimeBarColor = 0xFF00FF00u;
   constexpr int kIssueThreadIdleWaitMs = 1000;
   constexpr std::uint32_t kMaxQueuedSyncPacketsBeforeStalling = 10u;
   constexpr int kMaxBeatsAheadOfExecuted = 98;
-  // Added in our engine implementation (replay timeline): beats issued past the last one dequeued
-  // while fast-forwarding.
+  /**
+   * Added in our engine implementation (replay timeline): beats issued past the last one dequeued
+   * while fast-forwarding.
+   */
   constexpr int kFastForwardLeadBeats = 20;
   constexpr int kMaxCatchUpBeats = 99;
   constexpr float kBlockedIssueGraceMs = 250.0f;
-  // Added in our engine implementation, net_LogShownBeatMs only: when each beat was issued, by beat
-  // number. Under mLock.
+  /**
+   * Added in our engine implementation, net_LogShownBeatMs only: when each beat was issued, by beat
+   * number. Under mLock.
+   */
   constexpr int kIssuedAtSlots = 1024;
   constexpr int kIssueToShownLogBeats = 100;
   std::int64_t sIssuedAt[kIssuedAtSlots] = {};
-  // Added in our engine implementation, net_AdaptiveLagMax only: what a player's own pauses add to
-  // net_Lag. A pause raises it a step at once; a long quiet spell takes it back down a step at a
-  // time. Under mLock.
+  /**
+   * Added in our engine implementation, net_AdaptiveLagMax only: what a player's own pauses add to
+   * net_Lag. A pause raises it a step at once; a long quiet spell takes it back down a step at a
+   * time. Under mLock.
+   */
   constexpr float kAdaptiveLagStepMs = 50.0f;
   constexpr float kAdaptivePauseOverBeatMs = 150.0f;
   constexpr float kAdaptiveLagRiseEveryMs = 5000.0f;
@@ -110,13 +120,17 @@ namespace
   std::int64_t sAdaptiveLastAt = 0;
   std::int64_t sAdaptiveChangedAt = 0;
 
-  // Added in our engine implementation: set by the session before it creates its driver (see
-  // SIM_SetSessionPacing). Read by that driver's issue thread.
+  /**
+   * Added in our engine implementation: set by the session before it creates its driver (see
+   * SIM_SetSessionPacing). Read by that driver's issue thread.
+   */
   std::atomic<ESimSessionPacing> gDriverSessionPacing{ESimSessionPacing::Network};
   std::atomic<bool> gIssueWhilePaused{false};
 
-  /// Added in our engine implementation: the beat lead the issue thread keeps for this session, or
-  /// 0 (original pacing).
+  /**
+   * Added in our engine implementation: the beat lead the issue thread keeps for this session, or
+   * 0 (original pacing).
+   */
   [[nodiscard]] int SessionLeadBeats() noexcept
   {
     switch (gDriverSessionPacing.load(std::memory_order_relaxed)) {
@@ -130,9 +144,11 @@ namespace
     return 0;
   }
 
-  // Added in our engine implementation: the sim's own speed estimate (game seconds per real
-  // second, from the median beat time) before `RATE_GameRateToSpeed` rounds it down to a whole
-  // rate step.
+  /**
+   * Added in our engine implementation: the sim's own speed estimate (game seconds per real
+   * second, from the median beat time) before `RATE_GameRateToSpeed` rounds it down to a whole
+   * rate step.
+   */
   std::atomic<float> gLeadSimSpeedEstimate{0.0f};
 
   /**
@@ -166,11 +182,15 @@ namespace
 
   SkewClock gSkewClock;
 
-  // Ticks after the first one the shared start may still be waited for (our own ready message can
-  // leave after the first tick is on screen); past them the count stays on this client's own.
+  /**
+   * Ticks after the first one the shared start may still be waited for (our own ready message can
+   * leave after the first tick is on screen); past them the count stays on this client's own.
+   */
   constexpr std::int32_t kSharedStartWaitTicks = 50;
 
-  /// A tick's length in ms at `simRate` (10 ticks a second at 0, x10 per 10 steps).
+  /**
+   * A tick's length in ms at `simRate` (10 ticks a second at 0, x10 per 10 steps).
+   */
   [[nodiscard]] float TickMs(
     const int simRate
   )
@@ -178,7 +198,9 @@ namespace
     return 100.0f / std::pow(10.0f, static_cast<float>(simRate) * 0.1f);
   }
 
-  /// A lag within +/- wld_SkewMaxLag: what the correction acts on.
+  /**
+   * A lag within +/- wld_SkewMaxLag: what the correction acts on.
+   */
   [[nodiscard]] float ClampLag(
     const float lagMs
   )
@@ -187,7 +209,9 @@ namespace
     return std::clamp(lagMs, platform::Minus(maxLagMs), maxLagMs);
   }
 
-  /// The display-clock factor `WLD_GetSimRate` makes of a lag, for the log.
+  /**
+   * The display-clock factor `WLD_GetSimRate` makes of a lag, for the log.
+   */
   [[nodiscard]] float SkewDisplayFactor(
     const float lagMs
   )
@@ -199,7 +223,9 @@ namespace
     return std::max(1.0f / wld_SkewRateAdjustMax, std::min(wld_SkewRateAdjustMax, sample));
   }
 
-  /// Network sessions: once the shared start is known, the tick just shown is measured against it.
+  /**
+   * Network sessions: once the shared start is known, the tick just shown is measured against it.
+   */
   void ApplySharedStart(
     SkewClock& clock,
     const std::int32_t tick,
@@ -316,7 +342,9 @@ namespace
     }
   }
 
-  // Sim bootstrap, from CSimDriver::ThreadCreateSim.
+  /**
+   * Sim bootstrap, from CSimDriver::ThreadCreateSim.
+   */
   constexpr std::uint32_t kSimThreadTimeBarColor = 0xFFFF0000u;
   constexpr unsigned int kSimCommandMessageUpperBound = 0x32u;
 
@@ -513,43 +541,57 @@ namespace
     return digest.vals[0] == 0 && digest.vals[1] == 0 && digest.vals[2] == 0 && digest.vals[3] == 0;
   }
 
-  // Added in our engine implementation (multiplayer saves, issue #575): a save asked for at a beat, held aside until
-  // that beat (see CSimDriver::RequestSaveGameAtBeat). One driver runs a game at a time; the driver field says whose
-  // it is. Read and written under that driver's `mLock`.
+  /**
+   * Added in our engine implementation (multiplayer saves, issue #575): a save asked for at a beat, held aside until
+   * that beat (see CSimDriver::RequestSaveGameAtBeat). One driver runs a game at a time; the driver field says whose
+   * it is. Read and written under that driver's `mLock`.
+   */
   struct SBeatSave
   {
     const CSimDriver* driver{nullptr};
     moho::ISaveRequest* request{nullptr};
     std::int32_t beat{0};
-    // Set instead of a beat (issue #580): saved before the first dispatch it says yes to.
+    /**
+     * Set instead of a beat (issue #580): saved before the first dispatch it says yes to.
+     */
     std::function<bool(std::int32_t)> when;
   };
   SBeatSave sBeatSave;
-  // Added in our engine implementation (issue #1336): the saves asked for while another one waits or is written, in
-  // their order. A later one used to take the place of the first, which never ended, and could be told that it was
-  // saved without the sim in it. As sBeatSave, for one driver and under its `mLock`.
+  /**
+   * Added in our engine implementation (issue #1336): the saves asked for while another one waits or is written, in
+   * their order. A later one used to take the place of the first, which never ended, and could be told that it was
+   * saved without the sim in it. As sBeatSave, for one driver and under its `mLock`.
+   */
   struct SWaitingSaves
   {
     const CSimDriver* driver{nullptr};
     std::deque<moho::ISaveRequest*> requests;
   };
   SWaitingSaves sWaitingSaves;
-  // Added in our engine implementation (issue #575): the launch the running game's driver was made with. The driver
-  // drops its own once the sim is built (Sim::Create below) and a multiplayer session keeps none, so a multiplayer
-  // save reads this copy. One driver runs a game at a time; main thread.
+  /**
+   * Added in our engine implementation (issue #575): the launch the running game's driver was made with. The driver
+   * drops its own once the sim is built (Sim::Create below) and a multiplayer session keeps none, so a multiplayer
+   * save reads this copy. One driver runs a game at a time; main thread.
+   */
   struct SKeptLaunch
   {
     const CSimDriver* driver{nullptr};
     std::shared_ptr<LaunchInfoBase> launch;
   };
   SKeptLaunch sKeptLaunch;
-  // The beat the queued request was promoted for, or -1 for an ordinary save. Under the same lock.
+  /**
+   * The beat the queued request was promoted for, or -1 for an ordinary save. Under the same lock.
+   */
   std::int32_t sPromotedBeat = -1;
-  // Whether it was promoted by its `when` (a save at a cut, issue #580), which can't wait for a cinematic to end.
+  /**
+   * Whether it was promoted by its `when` (a save at a cut, issue #580), which can't wait for a cinematic to end.
+   */
   bool sPromotedByWhen = false;
 
-  // Added in our engine implementation: the drivers that failed and still exist, for SIM_DriverFailure. A server's
-  // embedded player has a driver beside the window's.
+  /**
+   * Added in our engine implementation: the drivers that failed and still exist, for SIM_DriverFailure. A server's
+   * embedded player has a driver beside the window's.
+   */
   struct SDriverFailure
   {
     const moho::ISTIDriver* driver{nullptr};
@@ -559,7 +601,9 @@ namespace
   std::mutex sDriverFailuresLock;
   std::vector<SDriverFailure> sDriverFailures;
 
-  /// Said before the driver's state is Failed.
+  /**
+   * Said before the driver's state is Failed.
+   */
   void NoteDriverFailure(
     const moho::ISTIDriver* const driver,
     const moho::EDriverFailure kind,
@@ -570,7 +614,9 @@ namespace
     sDriverFailures.push_back({driver, kind, why});
   }
 
-  // Added in our engine implementation: how long a stop may take (SIM_SetStopLimit). Main thread.
+  /**
+   * Added in our engine implementation: how long a stop may take (SIM_SetStopLimit). Main thread.
+   */
   void GiveUpWithAnError()
   {
     scfa::Die(
@@ -582,7 +628,9 @@ namespace
   double sScriptPatience = 60.0; // SIM_SetScriptPatience
   void (*sStopGiveUp)() = &GiveUpWithAnError;
 
-  // Added in our engine implementation: a test of what the program does when a game breaks.
+  /**
+   * Added in our engine implementation: a test of what the program does when a game breaks.
+   */
   int sim_BreakAtBeat = 0;
   moho::TConVar<int> gTConVar_sim_BreakAtBeat(
     "sim_BreakAtBeat",
@@ -591,7 +639,9 @@ namespace
     &sim_BreakAtBeat
   );
 
-  /// Ends a held request that will never be saved: its `Save` frees it.
+  /**
+   * Ends a held request that will never be saved: its `Save` frees it.
+   */
   void FailBeatSave(
     moho::ISaveRequest* const request,
     const char* const why
@@ -607,7 +657,9 @@ namespace
   }
 } // namespace
 
-/** Builds an empty sync publication packet. */
+/**
+ * Builds an empty sync publication packet.
+ */
 SSyncData::SSyncData() = default;
 
 /**
@@ -753,7 +805,9 @@ void moho::SetUnitUpdateReconFlags(
   }
 }
 
-/** Drains every live sync-data payload via `DrainLiveRingBufferRange` (deleting each queued `SSyncData*`). */
+/**
+ * Drains every live sync-data payload via `DrainLiveRingBufferRange` (deleting each queued `SSyncData*`).
+ */
 SSyncDataQueue::~SSyncDataQueue()
 {
   DrainLiveRingBufferRange();
@@ -820,7 +874,9 @@ SSyncData* moho::PopFrontSSyncDataPtrDeque(
   return queue.PopFront();
 }
 
-/** `boost::scoped_ptr<CMarshaller>` as this constructor instantiates it. `mMarshaller.reset(...)` is inlined. */
+/**
+ * `boost::scoped_ptr<CMarshaller>` as this constructor instantiates it. `mMarshaller.reset(...)` is inlined.
+ */
 CSimDriver::CSimDriver(
   fa::auto_ptr<scfa::Stream> stream,
   fa::auto_ptr<CClientManagerImpl> clientManager,
@@ -912,7 +968,9 @@ EDriverFailure moho::SIM_DriverFailure(
   return EDriverFailure::None;
 }
 
-// Added in our engine implementation (issue #575).
+/**
+ * Added in our engine implementation (issue #575).
+ */
 std::shared_ptr<LaunchInfoBase> CSimDriver::GetLaunchInfo() const
 {
   return sKeptLaunch.driver == this ? sKeptLaunch.launch : mLaunchInfo;
@@ -977,8 +1035,10 @@ void CSimDriver::JoinAndDeleteThread(
   thread = nullptr;
 }
 
-// Shared tail extracted from SetArmyIndex/DisconnectClients/command wrappers.
-// First transition to "active" stamps the cycle timer and signals mConnectionEvent.
+/**
+ * Shared tail extracted from SetArmyIndex/DisconnectClients/command wrappers.
+ * First transition to "active" stamps the cycle timer and signals mConnectionEvent.
+ */
 void CSimDriver::MarkFirstConnectionActivityLocked()
 {
   if (mFirstCommandCycleTime != 0) {

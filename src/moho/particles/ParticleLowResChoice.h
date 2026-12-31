@@ -11,7 +11,9 @@
 
 namespace moho
 {
-  /** What the estimate found: the large quads on the screen, as viewport pixel counts and rectangle. */
+  /**
+   * What the estimate found: the large quads on the screen, as viewport pixel counts and rectangle.
+   */
   struct LargeQuadStats
   {
     std::uint32_t count = 0U;
@@ -25,7 +27,9 @@ namespace moho
 
 namespace moho::particlelowres
 {
-  /** What a bucket's large quads have to come to, and the viewport they are drawn in. */
+  /**
+   * What a bucket's large quads have to come to, and the viewport they are drawn in.
+   */
   struct Price
   {
     float pixels = 0.0f;   ///< that they cover at the least, overdraw included; 0: any
@@ -34,7 +38,9 @@ namespace moho::particlelowres
     float height = 0.0f;
   };
 
-  /** False when so few particles can't cover enough even if each of them fills the view: nothing to estimate. */
+  /**
+   * False when so few particles can't cover enough even if each of them fills the view: nothing to estimate.
+   */
   [[nodiscard]] constexpr bool CanPay(
     const std::uint64_t particles,
     const Price& price
@@ -43,7 +49,9 @@ namespace moho::particlelowres
     return particles != 0U && static_cast<float>(particles) * price.width * price.height >= price.pixels;
   }
 
-  /** Whether large quads estimated as `stats` save more than the extra passes cost. */
+  /**
+   * Whether large quads estimated as `stats` save more than the extra passes cost.
+   */
   [[nodiscard]] constexpr bool Pays(
     const LargeQuadStats& stats,
     const Price& price

@@ -28,7 +28,9 @@ namespace scfa::remote::client
       return Takes(mLua, beat);
     }
 
-    /** What is held isn't what the host sent (issue #721): the start asked for again counts. */
+    /**
+     * What is held isn't what the host sent (issue #721): the start asked for again counts.
+     */
     void TakeAgain() noexcept
     {
       mGoesOn = true;

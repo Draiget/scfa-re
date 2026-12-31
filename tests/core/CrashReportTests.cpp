@@ -104,8 +104,10 @@ void free(
 
 namespace
 {
-  /// What the die handler saw, from both threads: a report is written for every assertion that fails while none is
-  /// being written.
+  /**
+   * What the die handler saw, from both threads: a report is written for every assertion that fails while none is
+   * being written.
+   */
   struct DieHandlerLog
   {
     std::atomic<int> calls = 0;
@@ -122,19 +124,25 @@ namespace
   DieHandlerLog gDieLog{};
   thread_local bool tInSection = false;
 
-  /// The fatal report the asserting section starts on another thread, and its result (read after the join).
+  /**
+   * The fatal report the asserting section starts on another thread, and its result (read after the join).
+   */
   const scfa::diag::CrashReportContext* gFatalCrash = nullptr;
   std::thread gFatalThread;
   bool gFatalWritten = false;
   std::string gFatalReportPath;
   std::string gAssertReportPath; // seen inside the assertion's report, while it holds the writer
 
-  /// The crash that section starts on a third thread while the fatal report is being written, and how long that report
-  /// was when the crash had its answer: the process ends then.
+  /**
+   * The crash that section starts on a third thread while the fatal report is being written, and how long that report
+   * was when the crash had its answer: the process ends then.
+   */
   std::thread gSecondCrash;
   std::uintmax_t gReportAtSecondCrash = 0;
 
-  /// The game's die handler, minus the dialog: the report for the message.
+  /**
+   * The game's die handler, minus the dialog: the report for the message.
+   */
   void WriteReportForDie(
     const char* const message
   )
@@ -156,9 +164,11 @@ namespace
     return std::filesystem::file_size(scfa::diag::CrashLatestReportPath(), ignored);
   }
 
-  /// A section whose writer fails an assertion, as engine code reached from a section can: that report is refused.
-  /// In the first report (the assertion's) it also starts the fatal report on another thread, which must wait, and in
-  /// the fatal one a second crash.
+  /**
+   * A section whose writer fails an assertion, as engine code reached from a section can: that report is refused.
+   * In the first report (the assertion's) it also starts the fatal report on another thread, which must wait, and in
+   * the fatal one a second crash.
+   */
   void AssertingSection(
     std::FILE* sink,
     const scfa::diag::CrashSectionInfo&
@@ -196,8 +206,10 @@ namespace
   }
 
 #if SCFA_PLATFORM_POSIX
-  /// The game may lie beside this program, and so may its crash reports: afterwards they are as before, and those that
-  /// name this program are gone.
+  /**
+   * The game may lie beside this program, and so may its crash reports: afterwards they are as before, and those that
+   * name this program are gone.
+   */
   class OwnReports
   {
   public:
@@ -266,8 +278,10 @@ namespace
   };
 #endif
 
-  /// A failed assertion, a fatal report from another thread while the assertion's is written, then the paths:
-  /// returns the assertion's report path.
+  /**
+   * A failed assertion, a fatal report from another thread while the assertion's is written, then the paths:
+   * returns the assertion's report path.
+   */
   std::string ReportAnAssertionAndACrash(
     const scfa::diag::CrashReportContext& crash
   )
@@ -300,7 +314,9 @@ namespace
     return assertPath;
   }
 
-  /// After the fatal report, nothing writes another: a second fatal one, or an assertion.
+  /**
+   * After the fatal report, nothing writes another: a second fatal one, or an assertion.
+   */
   void ExpectWriterClosed(
     const scfa::diag::CrashReportContext& crash
   )
@@ -330,7 +346,9 @@ namespace
     std::println(sink, "late section text");
   }
 
-  /// A report as a failed assertion writes it: not fatal, so the writer takes the next one.
+  /**
+   * A report as a failed assertion writes it: not fatal, so the writer takes the next one.
+   */
   void WriteAssertionReport(
     const char* const message
   )
@@ -340,7 +358,9 @@ namespace
     EXPECT_TRUE(scfa::diag::WriteCrashReport(context));
   }
 
-  /// Takes the lock of the process heap and keeps it for a while.
+  /**
+   * Takes the lock of the process heap and keeps it for a while.
+   */
   void HoldHeapLock()
   {
     (void)::HeapLock(::GetProcessHeap());
@@ -365,8 +385,10 @@ namespace
     ::SetLastError(0);
   }
 
-  /// Ends the program when the report does not: no end of it after 60 s (loading this program's symbols alone takes up
-  /// to 15 s). No stdio and no allocation, as the report that hangs has stopped a thread that may hold their locks.
+  /**
+   * Ends the program when the report does not: no end of it after 60 s (loading this program's symbols alone takes up
+   * to 15 s). No stdio and no allocation, as the report that hangs has stopped a thread that may hold their locks.
+   */
   void EndAHangingReport(
     const HANDLE reported
   )
@@ -384,8 +406,10 @@ namespace
 } // namespace
 
 #if SCFA_PLATFORM_WINDOWS
-// The report stops each other thread to read its stack. A stopped thread may hold a lock that the stack walk takes.
-// Stands before the fatal report of the next test, after which none is written.
+/**
+ * The report stops each other thread to read its stack. A stopped thread may hold a lock that the stack walk takes.
+ * Stands before the fatal report of the next test, after which none is written.
+ */
 TEST(
   CrashReport,
   EndsWhileAnotherThreadHoldsTheHeapLock
@@ -541,7 +565,9 @@ TEST(
 
 namespace
 {
-  /// A crash in a process of its own.
+  /**
+   * A crash in a process of its own.
+   */
   class CrashReportDeathTest : public ::testing::Test
   {
   protected:
@@ -551,7 +577,9 @@ namespace
       diagLogBefore_ = ReadAll(scfa::diag::DiagLogPath()).size();
     }
 
-    /** What the crash added to scfa_diag.log. */
+    /**
+     * What the crash added to scfa_diag.log.
+     */
     [[nodiscard]] std::string DiagLog() const
     {
       return ReadAll(scfa::diag::DiagLogPath()).substr(diagLogBefore_);
@@ -567,15 +595,19 @@ namespace
     std::size_t diagLogBefore_ = 0;
   };
 
-  /// Memory no one may touch, for a fault at a known address.
+  /**
+   * Memory no one may touch, for a fault at a known address.
+   */
   void* NoAccess()
   {
     return reinterpret_cast<void*>(0x1000);
   }
 
-  /// The fault has to come from this line. A volatile write is an atomic one here (-fms-volatile), which goes through
-  /// ThreadSanitizer's runtime even with no_sanitize("thread"): the fault came while the runtime held a lock that the
-  /// report's snprintf needs, and macOS ended the program for it.
+  /**
+   * The fault has to come from this line. A volatile write is an atomic one here (-fms-volatile), which goes through
+   * ThreadSanitizer's runtime even with no_sanitize("thread"): the fault came while the runtime held a lock that the
+   * report's snprintf needs, and macOS ended the program for it.
+   */
   [[clang::disable_sanitizer_instrumentation, gnu::noinline]] void WriteTo(
     void* const place
   )
@@ -585,8 +617,10 @@ namespace
 
   void* gFaultsAt = nullptr;
 
-  /// The system's own handler on a phone, which the engine's takes the place of: ends the process with 3 for a fault
-  /// with its address, 4 for an abort.
+  /**
+   * The system's own handler on a phone, which the engine's takes the place of: ends the process with 3 for a fault
+   * with its address, 4 for an abort.
+   */
   void SystemHandler(
     const int signalNumber,
     siginfo_t* const info,
@@ -626,8 +660,10 @@ namespace
 
   std::atomic<bool> gCrashNow{false};
 
-  /// A thread that crashes once CrashingThreadSection says so. Started before the first crash: a crash handler may not
-  /// start one.
+  /**
+   * A thread that crashes once CrashingThreadSection says so. Started before the first crash: a crash handler may not
+   * start one.
+   */
   void StartTheOtherThread()
   {
     std::thread([] {
@@ -638,7 +674,9 @@ namespace
     }).detach();
   }
 
-  /// Another thread crashes while the report is being written, which then goes on for a while.
+  /**
+   * Another thread crashes while the report is being written, which then goes on for a while.
+   */
   void CrashingThreadSection(
     std::FILE* const sink,
     const scfa::diag::CrashSectionInfo&
@@ -650,7 +688,9 @@ namespace
   }
 
 #if CORE_TESTS_COUNT_HEAP
-  /// Where the crash goes after the engine: ends the process with 0 when the engine's handler left the heap alone.
+  /**
+   * Where the crash goes after the engine: ends the process with 0 when the engine's handler left the heap alone.
+   */
   void EndWithTheHeapCalls(
     int,
     siginfo_t*,
@@ -690,7 +730,9 @@ TEST_F(
   EXPECT_NE(Report().find("reason: SIGABRT"), std::string::npos) << Report();
 }
 
-// A crash that broke the heap ends in the report's writer too.
+/**
+ * A crash that broke the heap ends in the report's writer too.
+ */
 TEST_F(
   CrashReportDeathTest,
   ACrashInTheReportLeavesTheReasonAndTheStack
@@ -729,7 +771,9 @@ TEST_F(
   EXPECT_NE(Report().find("== Stack =="), std::string::npos) << Report();
 }
 
-// Whatever keeps the engine from opening the report's stream at the start.
+/**
+ * Whatever keeps the engine from opening the report's stream at the start.
+ */
 TEST_F(
   CrashReportDeathTest,
   AReportIsWrittenWithoutAStreamFromTheStart
@@ -749,8 +793,10 @@ TEST_F(
 }
 
 #if CORE_TESTS_COUNT_HEAP
-// The crash may have broken the heap, or have stopped a thread that holds its lock: then a report that takes memory
-// hangs or ends early.
+/**
+ * The crash may have broken the heap, or have stopped a thread that holds its lock: then a report that takes memory
+ * hangs or ends early.
+ */
 TEST_F(
   CrashReportDeathTest,
   TheReportLeavesTheHeapAlone
@@ -799,8 +845,10 @@ TEST_F(
 #endif
 
 #if SCFA_PLATFORM_POSIX
-// The shader compiler takes the crash signals at its first compile, long after the hooks were installed. A function of
-// the C library stands for its handler here.
+/**
+ * The shader compiler takes the crash signals at its first compile, long after the hooks were installed. A function of
+ * the C library stands for its handler here.
+ */
 TEST(
   KeptSignalHandlers,
   AreTakenBackFromTheLibraryThatTookThem
@@ -838,7 +886,9 @@ TEST(
 }
 #endif
 
-// A file more in a signed Mac app breaks its signature.
+/**
+ * A file more in a signed Mac app breaks its signature.
+ */
 TEST(
   CrashReport,
   LiesBesideTheProgramButNotInAMacApp

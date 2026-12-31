@@ -71,7 +71,9 @@ namespace moho
      */
     void SelectAutoLevel(std::uint8_t level) noexcept;
 
-    /// A run of indices in the batch's index buffer.
+    /**
+     * A run of indices in the batch's index buffer.
+     */
     struct IndexRange
     {
       std::uint32_t first = 0U;
@@ -79,7 +81,9 @@ namespace moho
     };
 
   protected:
-    // Slots 5-9 in MeshBatch vtable (implemented by concrete batchers).
+    /**
+     * Slots 5-9 in MeshBatch vtable (implemented by concrete batchers).
+     */
     virtual void PrepareBatch(std::int32_t instanceCount) = 0;
     virtual void BindBuffers() = 0;
     virtual void EndBatch() = 0;
@@ -101,8 +105,10 @@ namespace moho
     std::int32_t mParameterAnnotation;
     std::shared_ptr<scfa::gal::VertexFormat> mVertexFormat; // the batch's vertex declaration
     std::shared_ptr<scfa::gal::IndexBuffer> mIndexBuffer;   // the batch's static index buffer
-    /// Added in our engine implementation (ren_MeshAutoLod): the generated levels' indices, which follow
-    /// the model's own in the index buffer, and the run the next draw takes (count 0: the model's own).
+    /**
+     * Added in our engine implementation (ren_MeshAutoLod): the generated levels' indices, which follow
+     * the model's own in the index buffer, and the run the next draw takes (count 0: the model's own).
+     */
     std::vector<IndexRange> mAutoLevelRanges;
     IndexRange mDrawRange{};
     std::uint8_t mDrawLevel = 0U;
@@ -170,23 +176,35 @@ namespace moho
     // every skinned instance's bones up front; see BonePaletteTexture in
     // HardwareMeshBatch.cpp.
 
-    /** True when the loaded mesh effect reads its bones from the texture. */
+    /**
+     * True when the loaded mesh effect reads its bones from the texture.
+     */
     [[nodiscard]] static bool UsesBoneTexture();
 
-    /** Empties the texture down to its identity block, for a new batch map. */
+    /**
+     * Empties the texture down to its identity block, for a new batch map.
+     */
     static void BeginBonePalettes();
 
-    /** ren_MeshParallelRecords: whether `PrepareBonePalettes` wants every bucket, not only the skinned ones. */
+    /**
+     * ren_MeshParallelRecords: whether `PrepareBonePalettes` wants every bucket, not only the skinned ones.
+     */
     [[nodiscard]] static bool PreparesRecords();
 
-    /** One instance's part of that, on a worker: its bones, and its vertex record where `boneBase` says they are. */
+    /**
+     * One instance's part of that, on a worker: its bones, and its vertex record where `boneBase` says they are.
+     */
     void WriteBones(const MeshInstance& instance, SkinPaletteEntry* texels) const;
     void FormatPlaced(const MeshInstance& instance, std::uint8_t dissolve, std::uint8_t* record) const;
 
-    /** Writes the bones of every posed instance of one skinned bucket. */
+    /**
+     * Writes the bones of every posed instance of one skinned bucket.
+     */
     void PrepareBonePalettes(const fa::vector<MeshInstance*>& instances);
 
-    /** Sends the bones written since the last upload to the GPU. */
+    /**
+     * Sends the bones written since the last upload to the GPU.
+     */
     static void UploadBonePalettes();
 
     /**
@@ -210,7 +228,9 @@ namespace moho
      */
     [[nodiscard]] std::int32_t InstanceCap(bool boneTexture) const;
 
-    /** The parts of an instance's vertex record that don't depend on its bones, and an unskinned one's transform. */
+    /**
+     * The parts of an instance's vertex record that don't depend on its bones, and an unskinned one's transform.
+     */
     void StageLook(const MeshInstance& instance, std::uint8_t dissolve, scfa::gal::MeshVertex& staging) const;
     static void StagePlace(const MeshInstance& instance, scfa::gal::MeshVertex& staging);
 
@@ -221,24 +241,38 @@ namespace moho
     void ReleaseGpuResources() noexcept;
 
   public:
-    // Static (all-instances) GPU vertex buffer built in Initialize.
+    /**
+     * Static (all-instances) GPU vertex buffer built in Initialize.
+     */
     std::shared_ptr<scfa::gal::VertexBuffer> mStaticVertexBuffer;
-    // Dynamic (per-instance) GPU vertex buffer grown by PrepareBatch.
-    // FAF: stays empty; the records go to the shared instance ring buffer.
+    /**
+     * Dynamic (per-instance) GPU vertex buffer grown by PrepareBatch.
+     * FAF: stays empty; the records go to the shared instance ring buffer.
+     */
     std::shared_ptr<scfa::gal::VertexBuffer> mDynamicVertexBuffer;
-    // CPU scratch buffer for per-instance vertex staging.
+    /**
+     * CPU scratch buffer for per-instance vertex staging.
+     */
     void* mScratchVertexData = nullptr;
-    // Added in our engine implementation (ren_WreckGlow): the mesh is a wreck's, by its shader.
+    /**
+     * Added in our engine implementation (ren_WreckGlow): the mesh is a wreck's, by its shader.
+     */
     bool mIsWreckage = false;
-    // Added in our engine implementation (ren_ModernProps): a missile's, unit's or effect's mesh, not a map's.
+    /**
+     * Added in our engine implementation (ren_ModernProps): a missile's, unit's or effect's mesh, not a map's.
+     */
     bool mIsNoProp = false;
-    /// Added in our engine implementation: names this batch in the instances whose bones a frame wrote for it; an
-    /// address would name a later batch too.
+    /**
+     * Added in our engine implementation: names this batch in the instances whose bones a frame wrote for it; an
+     * address would name a later batch too.
+     */
     std::uint32_t mBoneBatchId = 0;
   };
 
   class MeshInstance;
-  /** ren_RayTracing: `meshInstance`'s world transform per bone under `batch` (HardwareMeshBatch.cpp). */
+  /**
+   * ren_RayTracing: `meshInstance`'s world transform per bone under `batch` (HardwareMeshBatch.cpp).
+   */
   bool MeshInstanceRayTransforms(
     const MeshBatch& batch,
     MeshInstance& meshInstance,

@@ -46,8 +46,10 @@
 
 namespace moho
 {
-  // Added in our engine implementation (ren_DynamicLights): see
-  // DynamicLights.h.
+  /**
+   * Added in our engine implementation (ren_DynamicLights): see
+   * DynamicLights.h.
+   */
   int ren_DynamicLights = 0;
   float ren_DynamicLightIntensity = 1.0f;
   float ren_DynamicLightRadius = 1.0f;
@@ -93,7 +95,9 @@ namespace moho
       &ren_DynamicLightRadius
     );
 
-    /** Must match the cbuffer in DynamicLightsShader.h. */
+    /**
+     * Must match the cbuffer in DynamicLightsShader.h.
+     */
     struct LightConstants
     {
       VMatrix4 inverseViewProjection;
@@ -117,12 +121,18 @@ namespace moho
       "LightConstants fits the GPU program's constants"
     );
 
-    // Merged per cell of this size (world units) and beat: an explosion's dozens of particles become one light.
+    /**
+     * Merged per cell of this size (world units) and beat: an explosion's dozens of particles become one light.
+     */
     constexpr float kCellSize = 3.0f;
-    // A light lasts no longer than this many ticks, whatever its source's life (smoke that glows for seconds).
+    /**
+     * A light lasts no longer than this many ticks, whatever its source's life (smoke that glows for seconds).
+     */
     constexpr float kMaxLifetime = 12.0f;
 
-    /** Side of a screen tile in pixels, even, so that the view fits the tile grid of the constants. */
+    /**
+     * Side of a screen tile in pixels, even, so that the view fits the tile grid of the constants.
+     */
     [[nodiscard]] int LightTileSize(
       const int width,
       const int height
@@ -248,7 +258,9 @@ namespace moho
       return true;
     }
 
-    /** This frame's lights and the tiles of the view they reach; false when they reach none. */
+    /**
+     * This frame's lights and the tiles of the view they reach; false when they reach none.
+     */
     [[nodiscard]] bool FillLights(
       LightConstants& constants,
       const GeomCamera3& camera,

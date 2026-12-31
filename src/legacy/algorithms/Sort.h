@@ -17,7 +17,9 @@ namespace fa
 {
   namespace detail
   {
-    /** Below this many elements the sort switches to insertion sort. */
+    /**
+     * Below this many elements the sort switches to insertion sort.
+     */
     inline constexpr std::ptrdiff_t kInsertionSortMax = 32;
 
     /**
@@ -117,7 +119,9 @@ namespace fa
       }
     }
 
-    /** `std::rotate(first, middle, last)`: nothing to do when either side is empty. */
+    /**
+     * `std::rotate(first, middle, last)`: nothing to do when either side is empty.
+     */
     template <class T>
     void rotate(
       T* const first,

@@ -38,7 +38,9 @@ namespace scfa::replays
 #endif
     }
 
-    /** An exit code as the system shows it: on Windows a crash is a large number and no negative one. */
+    /**
+     * An exit code as the system shows it: on Windows a crash is a large number and no negative one.
+     */
     std::string Shown(
       int exitCode
     )
@@ -66,7 +68,9 @@ namespace scfa::replays
       return items.empty() ? JsonNode{} : online::JsonArray(std::move(items));
     }
 
-    /** A result's game time, wall time and speedup; "" when it didn't play a beat. */
+    /**
+     * A result's game time, wall time and speedup; "" when it didn't play a beat.
+     */
     std::string SpeedOf(
       const JsonNode& entry
     )

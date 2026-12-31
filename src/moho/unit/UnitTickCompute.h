@@ -30,7 +30,9 @@
  */
 namespace moho
 {
-  /// Why a tick has to run as one piece on the sim thread.
+  /**
+   * Why a tick has to run as one piece on the sim thread.
+   */
   enum class EUnitTickSerial : std::uint8_t
   {
     None,
@@ -78,7 +80,9 @@ namespace moho
 
   [[nodiscard]] const char* UNIT_TickSerialName(EUnitTickSerial reason) noexcept;
 
-  /// An object the compute part may pass on but never look into.
+  /**
+   * An object the compute part may pass on but never look into.
+   */
   struct SOpaqueHandle
   {
     const void* mObject = nullptr;
@@ -96,7 +100,9 @@ namespace moho
     float mass;
   };
 
-  /// One entity the unit's collision box touches, or one it touched when it last looked.
+  /**
+   * One entity the unit's collision box touches, or one it touched when it last looked.
+   */
   struct SUnitContact
   {
     SOpaqueHandle mEntity;
@@ -115,7 +121,9 @@ namespace moho
     bool mDead;
   };
 
-  /// The formation's answers for one unit.
+  /**
+   * The formation's answers for one unit.
+   */
   struct SUnitFormationFacts
   {
     SOpaqueHandle mFormation; // null: the unit is in no formation that keeps its shape
@@ -136,7 +144,9 @@ namespace moho
     bool mIsLeader;
   };
 
-  /// The part of a unit's motion state the split tick reads or writes.
+  /**
+   * The part of a unit's motion state the split tick reads or writes.
+   */
   struct SUnitMotionValues
   {
     moho::math::Vector3f mVelocity;
@@ -150,7 +160,9 @@ namespace moho
     bool mTurningToSlavedTarget;
   };
 
-  /// What an aircraft's step reads besides what every unit's tick does.
+  /**
+   * What an aircraft's step reads besides what every unit's tick does.
+   */
   struct SUnitFlightInput
   {
     SPhysBody mBody;
@@ -178,7 +190,9 @@ namespace moho
     air_motion::SCircling mCircling;
   };
 
-  /// What a hovering unit's step reads besides what every unit's tick does.
+  /**
+   * What a hovering unit's step reads besides what every unit's tick does.
+   */
   struct SUnitHoverInput
   {
     surface_motion::SHoverSway mSway;
@@ -211,13 +225,17 @@ namespace moho
     bool mHasHeadCommand;
     bool mCollisionsOff;
 
-    // The unit's attributes.
+    /**
+     * The unit's attributes.
+     */
     float mMoveSpeedMult;
     float mAccelerationMult;
     float mTurnMult;
     float mRegenRate;
 
-    // Hints that say "may have", where the unit was just seen to have none.
+    /**
+     * Hints that say "may have", where the unit was just seen to have none.
+     */
     std::uint8_t mEmptyTaskHints;
     bool mGuardedByEmpty;
     bool mEconomyEventsEmpty;
@@ -235,19 +253,25 @@ namespace moho
     CPathPoint mWaypoint;
     bool mNavigatorIdle;
 
-    // A weapon whose target the body turns to.
+    /**
+     * A weapon whose target the body turns to.
+     */
     bool mHasSlavedTarget;
     bool mSlavedWeaponKnown; // the weapon has a blueprint
     float mSlavedArcRange;
     moho::math::Vector3f mSlavedTargetPosition;
 
-    // What the collision box touches now (`mGathers`), else what it touched when the unit last looked.
+    /**
+     * What the collision box touches now (`mGathers`), else what it touched when the unit last looked.
+     */
     bool mGathers;
     bool mClearsContacts; // the unit looks, but may not gather this tick
     std::uint32_t mContactCount;
     SUnitContact mContacts[kMaxContacts];
 
-    // The economy.
+    /**
+     * The economy.
+     */
     bool mConsumes; // the unit has a request and its consumption is on
     bool mHasRequest;
     bool mProduces;
@@ -266,14 +290,18 @@ namespace moho
     SUnitHoverInput mHover; // set for a hovering unit
   };
 
-  /// A push the unit gives another one.
+  /**
+   * A push the unit gives another one.
+   */
   struct SUnitTickPush
   {
     SOpaqueHandle mUnit;
     moho::math::Vector3f mImpulse;
   };
 
-  /// The state an aircraft's step leaves.
+  /**
+   * The state an aircraft's step leaves.
+   */
   struct SUnitFlightRecord
   {
     SPhysBody mBody;
@@ -295,7 +323,9 @@ namespace moho
   {
     static constexpr std::size_t kMaxPushes = 12u;
 
-    // The unit's new state.
+    /**
+     * The unit's new state.
+     */
     bool mScrolls;
     SScrollState mScroll;
     SOpaqueHandle mFormationLayer;
@@ -316,7 +346,9 @@ namespace moho
     bool mClearsGuardedByHint;
     bool mClearsEconomyHint;
 
-    // What it does to others, in this order.
+    /**
+     * What it does to others, in this order.
+     */
     SOpaqueHandle mFormationLeader; // the unit's link to its leader
     bool mRelinksContacts;          // the links to the contacts are dropped and, with `mLinksContacts`, made anew
     bool mLinksContacts;
@@ -339,8 +371,10 @@ namespace moho
     SResourcePair mBanked; // added to the army's stored and to its pending resources
   };
 
-  /// Works one tick out. Returns why it can't, with `record` in an unusable state and nothing else touched. `asked`,
-  /// for checks, grows by every place of the map whose ground the tick looked at.
+  /**
+   * Works one tick out. Returns why it can't, with `record` in an unusable state and nothing else touched. `asked`,
+   * for checks, grows by every place of the map whose ground the tick looked at.
+   */
   [[nodiscard]] EUnitTickSerial
   UNIT_ComputeTick(const SUnitTickInput& input, SUnitTickRecord& record, SMapBox* asked = nullptr);
 } // namespace moho

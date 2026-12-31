@@ -13,7 +13,9 @@
 
 namespace moho
 {
-  /** What the launcher shows of the match the player fell out of. */
+  /**
+   * What the launcher shows of the match the player fell out of.
+   */
   struct SReturnState
   {
     enum class EStage
@@ -29,13 +31,19 @@ namespace moho
     double secondsLeft = -1.0; ///< how long the match still waits (SeatSecondsLeft); -1 when nobody knows
   };
 
-  /** Where the match the player is in is remembered: beside the game's preferences. */
+  /**
+   * Where the match the player is in is remembered: beside the game's preferences.
+   */
   [[nodiscard]] std::filesystem::path PEERRETURN_MatchFile();
 
   [[nodiscard]] SReturnState PEERRETURN_State(const scfa::online::RunningMatch& match);
-  /** Starts the way back in this game; the error says why it can't. State tells how it goes on. */
+  /**
+   * Starts the way back in this game; the error says why it can't. State tells how it goes on.
+   */
   [[nodiscard]] std::expected<void, std::string> PEERRETURN_Begin(const scfa::online::RunningMatch& match);
-  /** The player doesn't want back: the match's file and the seat's key go. */
+  /**
+   * The player doesn't want back: the match's file and the seat's key go.
+   */
   void PEERRETURN_GiveUp(const scfa::online::RunningMatch& match);
 
   /**

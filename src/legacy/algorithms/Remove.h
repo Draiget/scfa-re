@@ -32,7 +32,9 @@ namespace fa
     return hole;
   }
 
-  /** Shifts the elements that do not equal `value` to the front, in order, and returns the new logical end. */
+  /**
+   * Shifts the elements that do not equal `value` to the front, in order, and returns the new logical end.
+   */
   template <class ForwardIt, class T>
   ForwardIt remove(
     ForwardIt first,

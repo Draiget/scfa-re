@@ -45,10 +45,12 @@ namespace moho
   struct RTrailBlueprint;
   struct REffectBlueprint;
 
-  // Forward declaration needed here (rather than only at its full definition
-  // further below) because `EntityCategoryLookupTable`'s
-  // constructor takes a `const RRuleGameRulesImpl*` parameter -- a pointer
-  // to an incomplete type is a legal declaration.
+  /**
+   * Forward declaration needed here (rather than only at its full definition
+   * further below) because `EntityCategoryLookupTable`'s
+   * constructor takes a `const RRuleGameRulesImpl*` parameter -- a pointer
+   * to an incomplete type is a legal declaration.
+   */
   class RRuleGameRules;
   class RRuleGameRulesImpl;
 
@@ -59,9 +61,11 @@ namespace moho
    */
   extern bool gRuleKeepScriptBlueprints;
 
-  /// Added in our engine implementation (sim_BlueprintLookupCache): bumped whenever a rules object
-  /// is made or freed or a blueprint map gains an entry; cached lookups from an older epoch are not
-  /// used.
+  /**
+   * Added in our engine implementation (sim_BlueprintLookupCache): bumped whenever a rules object
+   * is made or freed or a blueprint map gains an entry; cached lookups from an older epoch are not
+   * used.
+   */
   extern std::atomic<std::uint32_t> gBlueprintMapEpoch;
   struct LuaReloadRequestNode;
 
@@ -96,7 +100,9 @@ namespace moho
   struct EntityCategoryLookupTable
   {
     CategoryLookupMap mCategoryMap;
-    // An alignment hole sits ahead of the 8-aligned fallback set; it is not a field.
+    /**
+     * An alignment hole sits ahead of the 8-aligned fallback set; it is not a field.
+     */
     EntityCategorySet mCategoryFallback;
     RRuleGameRules* mRules;
 
@@ -112,7 +118,9 @@ namespace moho
      */
     [[nodiscard]] const EntityCategorySet* FindOrFallback(const fa::string& categoryName) const;
 
-    /** In-place constructs the (empty, sentinel-headed) category-name map and the fallback `EntityCategorySet`. */
+    /**
+     * In-place constructs the (empty, sentinel-headed) category-name map and the fallback `EntityCategorySet`.
+     */
     explicit EntityCategoryLookupTable(const RRuleGameRulesImpl* owner) noexcept;
 
     /**
@@ -257,11 +265,15 @@ namespace moho
 
     void UpdateLuaState(LuaPlus::LuaState* luaState) override;
 
-    /** Added in our engine implementation: `UpdateLuaState` unless another thread holds the rules' lock (the sim
-     *  exporting the blueprints to a new state), then nothing; false when it skipped. */
+    /**
+     * Added in our engine implementation: `UpdateLuaState` unless another thread holds the rules' lock (the sim
+     * exporting the blueprints to a new state), then nothing; false when it skipped.
+     */
     [[nodiscard]] bool TryUpdateLuaState(LuaPlus::LuaState* luaState);
 
-    /** The body of `UpdateLuaState`, with the rules' lock held. Added in our engine implementation. */
+    /**
+     * The body of `UpdateLuaState`, with the rules' lock held. Added in our engine implementation.
+     */
     void UpdateLuaStateLocked(LuaPlus::LuaState* luaState);
 
     void CancelExport(LuaPlus::LuaState* luaState) override;
@@ -354,8 +366,10 @@ namespace moho
     SRuleFootprintsBlueprint mFootprints;
     RRuleGameRulesBlueprintMap mEmitterBlueprints;
     RRuleGameRulesBlueprintMap mTrailBlueprints;
-    /// Blueprint files that changed on disk, each reloaded once its deadline
-    /// passes (`UpdateLuaState`).
+    /**
+     * Blueprint files that changed on disk, each reloaded once its deadline
+     * passes (`UpdateLuaState`).
+     */
     TDatList<LuaReloadRequestNode, void> mPendingBlueprintReloads;
   };
 
@@ -409,7 +423,9 @@ namespace moho
    */
   [[nodiscard]] RRuleGameRules* RULE_PeekLent();
 
-  /** Deletes the kept rules, if any (the editor, before the engine shuts down). */
+  /**
+   * Deletes the kept rules, if any (the editor, before the engine shuts down).
+   */
   void RULE_DeleteKept();
 
   /**
@@ -418,6 +434,8 @@ namespace moho
    */
   void RULE_PrepareKept(const fa::string& gameMods);
 
-  /** Waits for a RULE_PrepareKept thread, if one runs (it reads the file system's mounts). */
+  /**
+   * Waits for a RULE_PrepareKept thread, if one runs (it reads the file system's mounts).
+   */
   void RULE_FinishPreparingKept();
 } // namespace moho

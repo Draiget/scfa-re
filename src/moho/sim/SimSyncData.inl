@@ -82,15 +82,19 @@ CSimConVarInstanceBase* Sim::GetSimVar(
 namespace moho
 {
   CSyncObserver* sSyncObserver = nullptr;
-  // Held by `Sync` from its walk to `OnSyncWalkDone`, so a caller that removes the observer
-  // knows no call into it is still running on the sim's thread.
+  /**
+   * Held by `Sync` from its walk to `OnSyncWalkDone`, so a caller that removes the observer
+   * knows no call into it is still running on the sim's thread.
+   */
   std::mutex sSyncObserverLock;
   ISyncRouting* sSyncRouting = nullptr;
 } // namespace moho
 
 namespace
 {
-  /** A command source's Lua runs under its army's focus while the routing is on (plan WP6.2). */
+  /**
+   * A command source's Lua runs under its army's focus while the routing is on (plan WP6.2).
+   */
   struct SSyncRoutingCommand
   {
     Sim& sim;
@@ -189,18 +193,24 @@ void Sim::FlushLog()
 }
 namespace
 {
-  // EntId family nibble 3 is the recon-blip family (EntityDb.cpp's
-  // kAllUnitsMidFamilyBoundaryKey / kAllUnitsShieldFamilyBoundaryKey pair).
+  /**
+   * EntId family nibble 3 is the recon-blip family (EntityDb.cpp's
+   * kAllUnitsMidFamilyBoundaryKey / kAllUnitsShieldFamilyBoundaryKey pair).
+   */
   constexpr std::uint32_t kReconBlipFamilyBeginId = 0x30000000u;
   constexpr std::uint32_t kReconBlipFamilyEndId = 0x40000000u;
 } // namespace
 
 namespace moho
 {
-  /// Added in our engine implementation: switch for MD5UpdateBatch (batched checksum updates).
-  /// Live; same digests.
+  /**
+   * Added in our engine implementation: switch for MD5UpdateBatch (batched checksum updates).
+   * Live; same digests.
+   */
   bool sim_ParallelCoords = true;
-  // The trace is text only: the checksum is the same with it or without it.
+  /**
+   * The trace is text only: the checksum is the same with it or without it.
+   */
   bool dbg_RulesTraceAlways = false;
 
   bool sim_ReconOverlap = true;
@@ -276,8 +286,10 @@ namespace moho
 
 namespace
 {
-  // sim_BlipRefreshPrefetch: how many blips ahead the walk asks for a blip's own lines, and for its unit's (which
-  // needs the blip's source link in cache already).
+  /**
+   * sim_BlipRefreshPrefetch: how many blips ahead the walk asks for a blip's own lines, and for its unit's (which
+   * needs the blip's source link in cache already).
+   */
   constexpr std::size_t kBlipRefreshFar = 8u;
   constexpr std::size_t kBlipRefreshNear = 4u;
 
@@ -652,8 +664,10 @@ namespace
     return state;
   }
 
-  /// Added in our engine implementation: the state SIM_PrepareLuaState is building, and
-  /// the rules it is for.
+  /**
+   * Added in our engine implementation: the state SIM_PrepareLuaState is building, and
+   * the rules it is for.
+   */
   struct PreparedSimLuaState
   {
     std::mutex lock;
@@ -662,14 +676,18 @@ namespace
     LuaPlus::LuaState* state = nullptr; // written by `builder`, read after joining it
   };
 
-  // Never destroyed: a thread still joinable at exit would terminate the process.
+  /**
+   * Never destroyed: a thread still joinable at exit would terminate the process.
+   */
   PreparedSimLuaState& Prepared()
   {
     static auto* const prepared = new PreparedSimLuaState();
     return *prepared;
   }
 
-  // With `prepared.lock` held: waits for the builder and hands over what it built, or null.
+  /**
+   * With `prepared.lock` held: waits for the builder and hands over what it built, or null.
+   */
   LuaPlus::LuaState* TakePreparedLocked(
     PreparedSimLuaState& prepared
   )
@@ -681,7 +699,9 @@ namespace
     return std::exchange(prepared.state, nullptr);
   }
 
-  // With `prepared.lock` held: drops what the builder made, export binding first.
+  /**
+   * With `prepared.lock` held: drops what the builder made, export binding first.
+   */
   void DiscardPreparedLocked(
     PreparedSimLuaState& prepared
   )
@@ -693,7 +713,9 @@ namespace
     }
   }
 
-  // The state prepared for `rules`, once its builder is done, or null.
+  /**
+   * The state prepared for `rules`, once its builder is done, or null.
+   */
   LuaPlus::LuaState* TakePreparedLuaState(
     const RRuleGameRules* const rules
   )
@@ -752,7 +774,9 @@ void moho::SIM_DiscardPreparedLuaState(
   }
 }
 
-// Global "current sim" singleton and reflection type descriptor.
+/**
+ * Global "current sim" singleton and reflection type descriptor.
+ */
 Sim* Sim::sInstance = nullptr;
 
 /**

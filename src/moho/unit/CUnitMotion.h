@@ -435,14 +435,18 @@ namespace moho
     CPathPoint* mFollowingWaypoint;
     float mFuelUseTime;
     bool mStopRequested;
-    // Added in our engine implementation (sim_MotionSleep): whether the attacker has a weapon slaved to the
-    // body: 0 not known yet, 1 none, 2 one or more.
+    /**
+     * Added in our engine implementation (sim_MotionSleep): whether the attacker has a weapon slaved to the
+     * body: 0 not known yet, 1 none, 2 one or more.
+     */
     mutable std::uint8_t mSlavedWeaponHint;
     moho::math::Vector3f mTargetPosition;
     moho::math::Vector3f mFormationVec;
     moho::math::Vector3f mPos;
     moho::math::Vector3f mVelocity;
-    // The velocity change this tick; the hover lean low-passes it.
+    /**
+     * The velocity change this tick; the hover lean low-passes it.
+     */
     moho::math::Vector3f mAcceleration;
     float mCurElevation;
     float mTargetElevation;
@@ -450,7 +454,9 @@ namespace moho
     float mSubElevation;
     float mDivingSpeed;
     float mHeight;
-    // Low-passed roll from diving or surfacing, added to the terrain normal.
+    /**
+     * Low-passed roll from diving or surfacing, added to the terrain normal.
+     */
     moho::math::Vector3f mDiveRoll;
     ELayer mLayer;
     EUnitMotionState mMotionState;
@@ -463,7 +469,9 @@ namespace moho
     bool mInStateTransition;
     bool mCirclingDirFlipped;
     bool mProcessSurfaceCollision;
-    // Turning toward a slaved weapon\'s target that left its arc (with hysteresis).
+    /**
+     * Turning toward a slaved weapon\'s target that left its arc (with hysteresis).
+     */
     bool mTurningToSlavedTarget;
     float mCirclingElevationOffset;
     float mCirclingRadiusRatio;
@@ -472,40 +480,52 @@ namespace moho
     std::uint32_t mCombatStateTimeoutTick;
     std::int32_t mSustainedTurnTicks;
     std::int32_t mPreparationTick;
-    // Saved and loaded with the object, zeroed on stop; nothing reads it.
+    /**
+     * Saved and loaded with the object, zeroed on stop; nothing reads it.
+     */
     std::int32_t mUnusedSaveWord;
     moho::math::Vector3f mPreviousVelocity;
-    // Body tilt applied on top of the terrain normal: a low-passed lean from
-    // acceleration plus weapon recoil roll.
+    /**
+     * Body tilt applied on top of the terrain normal: a low-passed lean from
+     * acceleration plus weapon recoil roll.
+     */
     moho::math::Vector3f mBodyTiltOffset;
     moho::math::Vector3f mRecoilImpulse;
-    // Hover wobble, a critically-damped chase of a periodically re-rolled
-    // random target; the offset is added to the terrain normal like the tilt.
+    /**
+     * Hover wobble, a critically-damped chase of a periodically re-rolled
+     * random target; the offset is added to the terrain normal like the tilt.
+     */
     moho::math::Vector3f mWobbleOffset;
     moho::math::Vector3f mWobbleVelocity;
     moho::math::Vector3f mWobbleTarget;
-    // The force/torque pair this beat produced, written together by
-    // `ComputeAirControl` as `out->force`/`out->torque`'s unrotated siblings.
+    /**
+     * The force/torque pair this beat produced, written together by
+     * `ComputeAirControl` as `out->force`/`out->torque`'s unrotated siblings.
+     */
     moho::math::Vector3f mForce;
-    // Careful: the frame depends on which path last wrote it.
-    //   - `ComputeAirControl` stores the **body-local, pre-inertia-scaled**
-    //     torque (`torqueXRaw/Y/Z`), i.e. the term before the
-    //     `/ mInvInertiaTensor` and the `MultQuadVec` by `mOrientation` that
-    //     produce the `out->torque` actually applied. `CThrustManipulator`
-    //     reads lane `.y` off this -- the yaw torque -- to swing its nozzle
-    //     bone into the turn.
-    // - The two tumble seeds (and the dead/ballistic branch of `CalcMoveAir`)
-    //   instead store a **world-space** angular impulse: a random per-axis
-    //   value scaled by inertia and then rotated by `mOrientation`.
-    // Nothing reconciles the two, but nothing has to: both seeds run exactly
-    // on entry to the ballistic state, so the only reader that treats it as
-    // world-space -- `CalcMoveBallistic`'s `IntegrateFreefallStep` -- always
-    // sees a value one of them just wrote.
+    /**
+     * Careful: the frame depends on which path last wrote it.
+     *   - `ComputeAirControl` stores the **body-local, pre-inertia-scaled**
+     *     torque (`torqueXRaw/Y/Z`), i.e. the term before the
+     *     `/ mInvInertiaTensor` and the `MultQuadVec` by `mOrientation` that
+     *     produce the `out->torque` actually applied. `CThrustManipulator`
+     *     reads lane `.y` off this -- the yaw torque -- to swing its nozzle
+     *     bone into the turn.
+     * - The two tumble seeds (and the dead/ballistic branch of `CalcMoveAir`)
+     *   instead store a **world-space** angular impulse: a random per-axis
+     *   value scaled by inertia and then rotated by `mOrientation`.
+     * Nothing reconciles the two, but nothing has to: both seeds run exactly
+     * on entry to the ballistic state, so the only reader that treats it as
+     * world-space -- `CalcMoveBallistic`'s `IntegrateFreefallStep` -- always
+     * sees a value one of them just wrote.
+     */
     moho::math::Vector3f mTorque;
     WeakPtr<Unit> mRaisedPlatformUnit;
-    // Elapsed ticks of the in-progress layer transition; TransitionBetweenLayers
-    // divides it by Physics.LayerTransitionDuration for the blend factor,
-    // steps it once per tick, and clears it when the transition completes.
+    /**
+     * Elapsed ticks of the in-progress layer transition; TransitionBetweenLayers
+     * divides it by Physics.LayerTransitionDuration for the blend factor,
+     * steps it once per tick, and clears it when the transition completes.
+     */
     float mLayerTransitionTicks;
     VTransform mLastTrans;
     VTransform mCurTrans;

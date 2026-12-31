@@ -62,9 +62,13 @@ namespace scfa
 
 namespace
 {
-  // The game's entry sets it before main (headless/GameEntry.cpp), so it is constant-initialised.
+  /**
+   * The game's entry sets it before main (headless/GameEntry.cpp), so it is constant-initialised.
+   */
   constinit bool sOwnExeSimulates = false;
-  // Issue #720: set the same way, by headless/SimulateInGame.cpp.
+  /**
+   * Issue #720: set the same way, by headless/SimulateInGame.cpp.
+   */
   constinit moho::SimulateInProcessStart sInProcessStart = nullptr;
 } // namespace
 
@@ -92,14 +96,18 @@ namespace
   constexpr const char* kProgramFile = "headless_live"; // headless built with its live player (SCFA_HEADLESS_LIVE)
 #endif
 
-  // A simulating program loads the game's data before it serves, and the other simulating programs' links come up
-  // within their own limit after that; a carried PC's host is no sooner there than its own program would be.
+  /**
+   * A simulating program loads the game's data before it serves, and the other simulating programs' links come up
+   * within their own limit after that; a carried PC's host is no sooner there than its own program would be.
+   */
   constexpr double kJoinSeconds = 300.0;
   constexpr double kRetrySeconds = 1.0;
   constexpr const char* kIceServersFile = "ice.json";
   constexpr auto kSignalScan = std::chrono::milliseconds(100);
-  // Issue #720, a game over the lobby's links: what a link may send a second (views are more than a lockstep game's
-  // orders), how much it may hold unsent before the tunnel drops instead of queueing, and how often it says its counts.
+  /**
+   * Issue #720, a game over the lobby's links: what a link may send a second (views are more than a lockstep game's
+   * orders), how much it may hold unsent before the tunnel drops instead of queueing, and how often it says its counts.
+   */
   constexpr std::int32_t kTunnelSendRate = 4 * 1024 * 1024;
   constexpr std::size_t kTunnelBacklog = 512u * 1024u;
   constexpr auto kTunnelSays = std::chrono::seconds(60);
@@ -174,7 +182,9 @@ namespace
       });
     }
 
-    /** Once a frame; does nothing when the relay runs on its own thread. */
+    /**
+     * Once a frame; does nothing when the relay runs on its own thread.
+     */
     void Pump()
     {
       if (!mThread.joinable()) {
@@ -203,7 +213,9 @@ namespace
       mConnector->Push();
     }
 
-    /** Issue #720: from here on this PC's part of the game's datagrams travels over the lobby's links. */
+    /**
+     * Issue #720: from here on this PC's part of the game's datagrams travels over the lobby's links.
+     */
     [[nodiscard]] scfa::remote::net::CCarryTunnel& OpenTunnel(
       const scfa::remote::net::IpAddress& local
     )
@@ -281,7 +293,9 @@ namespace
       Take(from, payload + 1, size - 1u);
     }
 
-    /** One link offer of player `from`'s program, as its number and its text: left for this PC's program. */
+    /**
+     * One link offer of player `from`'s program, as its number and its text: left for this PC's program.
+     */
     void Take(
       const std::int32_t from,
       const char* const payload,
@@ -390,7 +404,9 @@ namespace
 
   struct SState
   {
-    // The relay goes before the program: its links end first.
+    /**
+     * The relay goes before the program: its links end first.
+     */
     std::unique_ptr<scfa::online::ISimulatingPart> program;
     std::unique_ptr<CSignalRelay> relay;
     scfa::remote::SServerConnectRequest request;
@@ -427,7 +443,9 @@ namespace
     }
   };
 
-  // Stopped before the end by `SIMULATE_Stop`.
+  /**
+   * Stopped before the end by `SIMULATE_Stop`.
+   */
   std::unique_ptr<SState> sState;
 
   [[nodiscard]] double SecondsSince(
@@ -437,7 +455,9 @@ namespace
     return std::chrono::duration<double>(Clock::now() - since).count();
   }
 
-  /** The address this PC's game joins its own program at: the loopback one, or the one its sockets are held to. */
+  /**
+   * The address this PC's game joins its own program at: the loopback one, or the one its sockets are held to.
+   */
   [[nodiscard]] std::string OwnAddress()
   {
     const char* const held = std::getenv(SCFA_ENV("SERVER_LOCAL_ADDRESS"));
@@ -511,7 +531,9 @@ namespace
     return args;
   }
 
-  /** Where player `uid`'s simulating program has its match, output, log and recording. */
+  /**
+   * Where player `uid`'s simulating program has its match, output, log and recording.
+   */
   [[nodiscard]] std::expected<std::filesystem::path, std::string> ProgramFolder(
     const std::int32_t uid
   )
@@ -534,7 +556,9 @@ namespace
     return root / std::to_string(uid);
   }
 
-  /** `text` as the whole of `file`; false, with a warning, when it can't be written. */
+  /**
+   * `text` as the whole of `file`; false, with a warning, when it can't be written.
+   */
   [[nodiscard]] bool WriteFileFor(
     const std::filesystem::path& file,
     const std::string& text
@@ -646,7 +670,9 @@ namespace
     return std::unique_ptr<scfa::online::ISimulatingPart>(std::move(*program));
   }
 
-  /** Where this game's replay goes, as a game that simulates itself writes it; empty when that has no place. */
+  /**
+   * Where this game's replay goes, as a game that simulates itself writes it; empty when that has no place.
+   */
   [[nodiscard]] std::string ReplayTarget()
   {
     try {

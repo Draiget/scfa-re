@@ -39,7 +39,9 @@ namespace scfa::gal::effects
 {
   namespace
   {
-    // Bump when the generated HLSL or the compile options change meaning.
+    /**
+     * Bump when the generated HLSL or the compile options change meaning.
+     */
     constexpr const char* kLayerVersion = "faf effect layer 2"; // 2: hull and domain stages
 
     struct CacheHeader
@@ -156,7 +158,9 @@ namespace scfa::gal::effects
 
     std::atomic<void (*)(std::uint32_t entry)> gPrepareFault{nullptr}; // EffectProgram::SetPrepareFaultForTests
 
-    /** One line for a shader whose preparation threw. Dropped when the log finds no memory for it. */
+    /**
+     * One line for a shader whose preparation threw. Dropped when the log finds no memory for it.
+     */
     void LogUnprepared(
       const std::string& effect,
       const std::string& entry,

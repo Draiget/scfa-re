@@ -23,7 +23,9 @@ namespace moho
   namespace slab_region
   {
     static std::uintptr_t gBase = 0;
-    // Set once the reservation is attempted; Owns reads gBase only after it, without reserving anything itself.
+    /**
+     * Set once the reservation is attempted; Owns reads gBase only after it, without reserving anything itself.
+     */
     static std::atomic<bool> gReserved{false};
     static INIT_ONCE gInitOnce = INIT_ONCE_STATIC_INIT;
     static SRWLOCK gLock = SRWLOCK_INIT;

@@ -41,11 +41,15 @@ namespace
     &sim_PoseRestStart
   );
 
-  // See `scfa::SerSaveLoadHelper<T>`'s class-level comment in Reflection.h.
+  /**
+   * See `scfa::SerSaveLoadHelper<T>`'s class-level comment in Reflection.h.
+   */
   moho::CAniPoseSerializer gCAniPoseSerializer;
 
-  // same shape as gCAniPoseSerializer above, for
-  // `scfa::SerSaveLoadHelper<CAniPoseBone>`.
+  /**
+   * same shape as gCAniPoseSerializer above, for
+   * `scfa::SerSaveLoadHelper<CAniPoseBone>`.
+   */
   moho::CAniPoseBoneSerializer gCAniPoseBoneSerializer;
 
   /**
@@ -120,13 +124,17 @@ namespace
     return lhs.pos_ != rhs.pos_ || lhs.orient_ != rhs.orient_;
   }
 
-  // `CAniPoseBone::mCompositeDirty` states.
+  /**
+   * `CAniPoseBone::mCompositeDirty` states.
+   */
   constexpr std::uint8_t kCompositeValid = 0u;
   constexpr std::uint8_t kCompositeDirty = 1u;
   constexpr std::uint8_t kCompositeBusy = 2u;
 
-  /// Reads a source bone's flag for copying. A bone that another thread is recomputing right now is
-  /// copied as dirty, so the copy never waits on a recompute nobody will publish to it.
+  /**
+   * Reads a source bone's flag for copying. A bone that another thread is recomputing right now is
+   * copied as dirty, so the copy never waits on a recompute nobody will publish to it.
+   */
   [[nodiscard]] std::uint8_t LoadCopyableCompositeState(
     const moho::CAniPoseBone& source
   ) noexcept

@@ -30,7 +30,9 @@ namespace scfa::gal
   {
     constexpr UINT kShaderCompileFlags = D3DCOMPILE_ENABLE_STRICTNESS | D3DCOMPILE_OPTIMIZATION_LEVEL3;
 
-    // The registers of the gal binding model (GpuDriven.h).
+    /**
+     * The registers of the gal binding model (GpuDriven.h).
+     */
     constexpr UINT kFirstTextureRegister = kGpuMaxReadBuffers;            // t4
     constexpr UINT kDepthRegister = kGpuMaxReadBuffers + kGpuMaxTextures; // t6: GpuBindings::depthTarget
     constexpr UINT kExtraRegister = kDepthRegister + 1U;                  // t7: GpuBindings::extraTarget
@@ -138,7 +140,9 @@ namespace scfa::gal
       return blend;
     }
 
-    /** Every pipeline binding a GPU-driven draw replaces, restored after it. */
+    /**
+     * Every pipeline binding a GPU-driven draw replaces, restored after it.
+     */
     class SavedDrawState
     {
     public:
@@ -218,7 +222,9 @@ namespace scfa::gal
       ComPtr<ID3D11RasterizerState> mRasterizer;
     };
 
-    /** The t0..t8 views of `bindings`, in register order. */
+    /**
+     * The t0..t8 views of `bindings`, in register order.
+     */
     void GatherShaderViews(
       const GpuBindings& bindings,
       ID3D11ShaderResourceView* (&views)[kViewCount]

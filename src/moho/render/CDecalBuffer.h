@@ -129,11 +129,13 @@ namespace moho
     fa::vector<std::uint32_t> mPendingHideObjectIds;
     std::uint32_t mPendingHideObjectIdsAux;
 #if SCFA_ARCH_64BIT
-    /// Added in our engine implementation (sim_DecalSettledSkip): the decals `CleanupTick` still visits, in
-    /// handle-list order. A decal leaves it once its flags hold every bit a visit could set (`mSettledMask`), or it is
-    /// a splat whose first ticks are over, and its focus state is what a visit would leave; then a visit changes
-    /// nothing until the alliances, the army list or the focus army change, which puts every decal back
-    /// (`mActiveValid`).
+    /**
+     * Added in our engine implementation (sim_DecalSettledSkip): the decals `CleanupTick` still visits, in
+     * handle-list order. A decal leaves it once its flags hold every bit a visit could set (`mSettledMask`), or it is
+     * a splat whose first ticks are over, and its focus state is what a visit would leave; then a visit changes
+     * nothing until the alliances, the army list or the focus army change, which puts every decal back
+     * (`mActiveValid`).
+     */
     CDecalActiveList mActiveHead;
     std::uint32_t mSettledMask = 0;
     std::int32_t mSettledFocus = -2;
@@ -142,7 +144,9 @@ namespace moho
 #endif
   };
 
-  /// Added in our engine implementation: see `CDecalBuffer::mActiveHead`
-  /// (64-bit).
+  /**
+   * Added in our engine implementation: see `CDecalBuffer::mActiveHead`
+   * (64-bit).
+   */
   extern bool sim_DecalSettledSkip;
 } // namespace moho

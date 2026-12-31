@@ -53,27 +53,33 @@ namespace scfa::diag
       return registry;
     }
 
-    // Re-entry guard: the first fatal path to arrive writes the report; a
-    // nested fault inside the writer, and the faults that follow a fatal one
-    // (Die's breakpoint after its report), must not write a second one. A
-    // failed assertion's report (scfa::TakeAssertFailureReport) frees the
-    // writer again when done, as the game goes on, so a later crash still
-    // gets its report. A fatal fault on another thread meanwhile waits for
-    // either, as it ends the process.
+    /**
+     * Re-entry guard: the first fatal path to arrive writes the report; a
+     * nested fault inside the writer, and the faults that follow a fatal one
+     * (Die's breakpoint after its report), must not write a second one. A
+     * failed assertion's report (scfa::TakeAssertFailureReport) frees the
+     * writer again when done, as the game goes on, so a later crash still
+     * gets its report. A fatal fault on another thread meanwhile waits for
+     * either, as it ends the process.
+     */
     constexpr LONG kReportIdle = 0;
     constexpr LONG kReportWriting = 1;
     constexpr LONG kReportFatalWritten = 2;
     volatile LONG sReportState = kReportIdle;
     thread_local bool tWritingReport = false; // this thread writes the report now (a nested fault)
 
-    // The paths that CrashReportPath, CrashDumpPath and CrashLatestReportPath
-    // give. Any thread may ask, and so may a crash in the middle of making them.
+    /**
+     * The paths that CrashReportPath, CrashDumpPath and CrashLatestReportPath
+     * give. Any thread may ask, and so may a crash in the middle of making them.
+     */
     constexpr std::size_t kPathBytes = MAX_PATH * 2;
     constinit ReportNames<kPathBytes> gReportNames;
     constinit FirstUseText<kPathBytes> gLatestReportPath;
 
-    // One fprintf + flush per line. If the process dies mid-report, every completed line is already on disk.
-    // Format-checked by the compiler, as a mismatched argument would fault inside the crash handler.
+    /**
+     * One fprintf + flush per line. If the process dies mid-report, every completed line is already on disk.
+     * Format-checked by the compiler, as a mismatched argument would fault inside the crash handler.
+     */
     [[gnu::format(printf, 2, 3)]] void ReportLine(
       std::FILE* const sink,
       const char* const format,
@@ -115,8 +121,10 @@ namespace scfa::diag
       (void)::strcpy_s(outDir, bytes, exePath);
     }
 
-    // `<exe dir>\scfa_crash_YYYYMMDD_HHMMSS.txt`, `_assert.txt` for a failed assertion's report (the game goes on after
-    // one, so the crash after it keeps it), and the dump beside it with the same stem.
+    /**
+     * `<exe dir>\scfa_crash_YYYYMMDD_HHMMSS.txt`, `_assert.txt` for a failed assertion's report (the game goes on after
+     * one, so the crash after it keeps it), and the dump beside it with the same stem.
+     */
     void WriteReportNames(
       ReportNames<kPathBytes>::Names& names,
       const bool assertion
@@ -161,7 +169,9 @@ namespace scfa::diag
     return NewestReportNames().report;
   }
 
-  // Dump path pairs with the newest report: same timestamp stem, `.dmp`.
+  /**
+   * Dump path pairs with the newest report: same timestamp stem, `.dmp`.
+   */
   const char* CrashDumpPath()
   {
     return NewestReportNames().dump;
@@ -523,14 +533,18 @@ namespace scfa::diag
     // Symbolised stacks for every thread
     // ------------------------------------------------------------------
 
-    // The stack of the other thread that is being walked, from its stack pointer up (one at a time, as the reports).
-    // shortcut: a deeper stack loses its outer frames in the report, a larger buffer when a report is cut short.
+    /**
+     * The stack of the other thread that is being walked, from its stack pointer up (one at a time, as the reports).
+     * shortcut: a deeper stack loses its outer frames in the report, a larger buffer when a report is cut short.
+     */
     unsigned char sStackCopy[256 * 1024];
     std::uintptr_t sStackBegin = 0; // its stack pointer
     std::uintptr_t sStackEnd = 0;   // the end of the used stack
     std::size_t sStackCopied = 0;
 
-    // Called while the thread is suspended: nothing here may allocate, log or use dbghelp.
+    /**
+     * Called while the thread is suspended: nothing here may allocate, log or use dbghelp.
+     */
     void CopyStack(
       const CONTEXT& context
     )
@@ -559,7 +573,9 @@ namespace scfa::diag
       sStackCopied = copied;
     }
 
-    // StackWalk64's reads: the stack from the copy (the thread runs again), everything else from the process.
+    /**
+     * StackWalk64's reads: the stack from the copy (the thread runs again), everything else from the process.
+     */
     BOOL CALLBACK ReadStackCopy(
       const HANDLE process,
       const DWORD64 address,
@@ -586,8 +602,10 @@ namespace scfa::diag
       return ok;
     }
 
-    // How a stack is read and its addresses are named. WithoutLoader takes neither dbghelp's symbols nor the loader
-    // lock, which a frozen thread may hold for good: "module+0x<offset>", for the build's symbols.
+    /**
+     * How a stack is read and its addresses are named. WithoutLoader takes neither dbghelp's symbols nor the loader
+     * lock, which a frozen thread may hold for good: "module+0x<offset>", for the build's symbols.
+     */
     enum class StackNames : std::uint8_t
     {
       Symbols,
@@ -741,7 +759,9 @@ namespace scfa::diag
       }
     }
 
-    // The stack of a thread that is not the calling one, with the processor time it has used on request.
+    /**
+     * The stack of a thread that is not the calling one, with the processor time it has used on request.
+     */
     void WriteOtherThread(
       std::FILE* const sink,
       const char* const tag,
@@ -789,7 +809,9 @@ namespace scfa::diag
       WriteThreadStackLines(sink, tag, threadId, frames, frameCount, names);
     }
 
-    // Every thread but the calling one and `exceptTid`.
+    /**
+     * Every thread but the calling one and `exceptTid`.
+     */
     void WriteOtherThreads(
       std::FILE* const sink,
       const DWORD exceptTid,
@@ -871,8 +893,10 @@ namespace scfa::diag
       (void)::CloseHandle(snapshot);
     }
 
-    // Recent log tail: one line per history entry, flushed as we go. The scfa log ring is the engine's own; reading it
-    // needs no lock on the crash path (the process is dying; a torn line is acceptable).
+    /**
+     * Recent log tail: one line per history entry, flushed as we go. The scfa log ring is the engine's own; reading it
+     * needs no lock on the crash path (the process is dying; a torn line is acceptable).
+     */
     void WriteRecentLogTail(
       std::FILE* const sink
     )
@@ -903,15 +927,19 @@ namespace scfa::diag
   namespace
   {
 
-    // Stable copy of the newest report, so "open the crash log" always names
-    // one file no matter how many crashes accumulated.
+    /**
+     * Stable copy of the newest report, so "open the crash log" always names
+     * one file no matter how many crashes accumulated.
+     */
     void MirrorReportToLatest()
     {
       (void)::CopyFileA(CrashReportPath(), CrashLatestReportPath(), FALSE);
     }
 
-    // Keep the newest kKeepReports timestamped reports (and their .dmp siblings); delete older ones so a long-lived
-    // install does not accumulate crash files. Names sort lexicographically by timestamp.
+    /**
+     * Keep the newest kKeepReports timestamped reports (and their .dmp siblings); delete older ones so a long-lived
+     * install does not accumulate crash files. Names sort lexicographically by timestamp.
+     */
     void PruneOldReports(
       const char* const reportNames
     )
@@ -1013,7 +1041,9 @@ namespace scfa::diag
 
   namespace
   {
-    /** Holds what else uses DbgHelp (gCrashReportHook) while a report names functions; after a fatal one, for good. */
+    /**
+     * Holds what else uses DbgHelp (gCrashReportHook) while a report names functions; after a fatal one, for good.
+     */
     class SymbolsAlone
     {
     public:
@@ -1158,7 +1188,9 @@ namespace scfa::diag
 
   namespace
   {
-    // Holds the writer, whose buffers are static, for one part of a freeze report. A crash meanwhile waits for it.
+    /**
+     * Holds the writer, whose buffers are static, for one part of a freeze report. A crash meanwhile waits for it.
+     */
     class FreezeReportPart
     {
     public:

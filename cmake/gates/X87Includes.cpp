@@ -14,7 +14,9 @@ namespace scfa::gates::x87
 {
   namespace
   {
-    /** A header, and the files that may include it. */
+    /**
+     * A header, and the files that may include it.
+     */
     struct Layer
     {
       std::regex header;
@@ -51,7 +53,9 @@ namespace scfa::gates::x87
       return layers;
     }
 
-    /** The place that an include line names, with its first quote or bracket, "" when it is no such line. */
+    /**
+     * The place that an include line names, with its first quote or bracket, "" when it is no such line.
+     */
     std::string_view Included(std::string_view line)
     {
       const auto skip = [&line] {

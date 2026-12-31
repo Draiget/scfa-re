@@ -23,7 +23,9 @@ using scfa::gal::effects::ShaderTurn;
 
 namespace
 {
-  /** The marks of a CompiledEntry, whose header needs the engine. */
+  /**
+   * The marks of a CompiledEntry, whose header needs the engine.
+   */
   struct Entry
   {
     bool attempted = false;

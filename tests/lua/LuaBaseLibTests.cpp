@@ -23,8 +23,10 @@ namespace
   class LuaBaseLib : public scfa_lua_tests::LuaFixture
   {};
 
-  // Fork: C functions have their own tag and type name. type() reads
-  // global_State::typenames.
+  /**
+   * Fork: C functions have their own tag and type name. type() reads
+   * global_State::typenames.
+   */
   TEST_F(
     LuaBaseLib,
     TypeNames
@@ -200,7 +202,9 @@ namespace
     );
   }
 
-  // States opened with LIB_BASE get the engine's mounted-file loaders instead of the stock ones.
+  /**
+   * States opened with LIB_BASE get the engine's mounted-file loaders instead of the stock ones.
+   */
   TEST_F(
     LuaBaseLib,
     GameStatesHaveNoIoOrOs
@@ -211,8 +215,10 @@ namespace
     EXPECT_TRUE(Run("return loadlib").IsNil());
   }
 
-  // A state opened with LIB_OSIO (the start-up state) also gets io, os and loadlib. Only calls
-  // that touch nothing outside the process: a temporary file, clocks and dates.
+  /**
+   * A state opened with LIB_OSIO (the start-up state) also gets io, os and loadlib. Only calls
+   * that touch nothing outside the process: a temporary file, clocks and dates.
+   */
   class LuaBaseLibOsio : public ::testing::Test
   {
   protected:
@@ -238,7 +244,9 @@ namespace
     }
   };
 
-  // Another locale would change the point of every number and the order of texts, in the simulation as well.
+  /**
+   * Another locale would change the point of every number and the order of texts, in the simulation as well.
+   */
   TEST_F(
     LuaBaseLibOsio,
     TheLocaleStaysThatOfC
@@ -315,9 +323,11 @@ namespace
   }
 
 #if SCFA_PLATFORM_POSIX
-  // Added in our engine implementation (issue #255): scripts join the engine's folders, which
-  // SHGetFolderPath ends with '\', with their own names, and Windows finds a file whatever the case
-  // of its name. On POSIX the io and os calls take such a path as Windows would.
+  /**
+   * Added in our engine implementation (issue #255): scripts join the engine's folders, which
+   * SHGetFolderPath ends with '\', with their own names, and Windows finds a file whatever the case
+   * of its name. On POSIX the io and os calls take such a path as Windows would.
+   */
   TEST_F(
     LuaBaseLibOsio,
     FilePathsWithBackslashesAndAnotherCase
@@ -392,9 +402,11 @@ namespace
   }
 #endif
 
-  // Added in our engine implementation (issue #833): the paths the engine gives scripts (InitFileDir, SHGetFolderPath)
-  // are UTF-8, also for a folder named with letters a Windows code page lacks ("ü" and "я" together, so any single-byte
-  // code page lacks one). io, os, dofile and io.dir take and give them as such.
+  /**
+   * Added in our engine implementation (issue #833): the paths the engine gives scripts (InitFileDir, SHGetFolderPath)
+   * are UTF-8, also for a folder named with letters a Windows code page lacks ("ü" and "я" together, so any single-byte
+   * code page lacks one). io, os, dofile and io.dir take and give them as such.
+   */
   TEST_F(
     LuaBaseLibOsio,
     Utf8PathsOutsideTheCodePage

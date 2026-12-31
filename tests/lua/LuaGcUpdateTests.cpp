@@ -45,7 +45,9 @@ namespace
   using LuaPlus::LuaObject;
   using LuaPlus::LuaState;
 
-  /** Counts the differences lua_GcCheck reports, and what a sweep finds wrong with its places to split the lists at. */
+  /**
+   * Counts the differences lua_GcCheck reports, and what a sweep finds wrong with its places to split the lists at.
+   */
   class CheckLog
   {
   public:
@@ -66,7 +68,9 @@ namespace
     CheckLog(const CheckLog&) = delete;
     CheckLog& operator=(const CheckLog&) = delete;
 
-    /** Makes the listener before the first test, while no other thread can log. */
+    /**
+     * Makes the listener before the first test, while no other thread can log.
+     */
     struct Attach final : testing::Environment
     {
       void SetUp() override
@@ -80,7 +84,9 @@ namespace
     std::string first;
 
   private:
-    /** Stays until the end, as a pool's threads may still log their start when a test's own is gone. */
+    /**
+     * Stays until the end, as a pool's threads may still log their start when a test's own is gone.
+     */
     struct Target final : scfa::LogTarget
     {
       Target()
@@ -127,7 +133,9 @@ namespace
   [[maybe_unused]] const testing::Environment* const sAttach =
     testing::AddGlobalTestEnvironment(new CheckLog::Attach); // the framework deletes it
 
-  /** A userdata payload whose destructor, the finalizer, notes its id. */
+  /**
+   * A userdata payload whose destructor, the finalizer, notes its id.
+   */
   std::vector<int> sFinalized;
   std::function<void(int)> sOnFinalize; // the rest of the finalizer
 
@@ -166,7 +174,9 @@ namespace
   };
 
 #if SCFA_ARCH_64BIT
-  /// The type of the sim's unit category sets. It outlives every state, as in the game.
+  /**
+   * The type of the sim's unit category sets. It outlives every state, as in the game.
+   */
   moho::EntityCategoryTypeInfo& SetType()
   {
     static moho::EntityCategoryTypeInfo type;
@@ -176,9 +186,11 @@ namespace
   }
 #endif
 
-  // A program that changes its heap in every way a script can, then collects; the numbers come from its own generator.
-  // It uses objects as keys, and when a table with such keys grows depends on their addresses, which no two states have
-  // in common. `named` puts a name in place of each: from then on its heap has the same size, byte for byte.
+  /**
+   * A program that changes its heap in every way a script can, then collects; the numbers come from its own generator.
+   * It uses objects as keys, and when a table with such keys grows depends on their addresses, which no two states have
+   * in common. `named` puts a name in place of each: from then on its heap has the same size, byte for byte.
+   */
   constexpr const char* kProgram = R"(
     local seed = 12345
     local function rnd(n) seed = math.mod(seed * 1103 + 12289, 1048573) return math.mod(seed, n) + 1 end
@@ -229,10 +241,14 @@ namespace
     function round(n) for i = 1, n do ops[rnd(table.getn(ops))]() end collectgarbage() end
   )";
 
-  /// kProgram for the tests that compare the heap's size between two states.
+  /**
+   * kProgram for the tests that compare the heap's size between two states.
+   */
   const std::string kSizedProgram = std::string("named = true ") + kProgram;
 
-  /** Whether two runs gave the same numbers; else says where they part. */
+  /**
+   * Whether two runs gave the same numbers; else says where they part.
+   */
   testing::AssertionResult Same(
     const std::vector<int>& one,
     const std::vector<int>& other
@@ -247,7 +263,9 @@ namespace
                                        << (at.in2 != other.end() ? *at.in2 : -1);
   }
 
-  /** Waits for the thread between two collections to give all memory back. */
+  /**
+   * Waits for the thread between two collections to give all memory back.
+   */
   [[nodiscard]] bool MemoryIsGone()
   {
     const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(20);
@@ -259,7 +277,9 @@ namespace
 
   struct LuaGcUpdate : testing::Test
   {
-    /** Runs `body(state)` as the sim, with workers, every collection compared; returns the differences. */
+    /**
+     * Runs `body(state)` as the sim, with workers, every collection compared; returns the differences.
+     */
     template <class Body>
     int Compared(
       Body&& body
@@ -287,8 +307,10 @@ namespace
       ASSERT_EQ(LuaCallProtected(lua, 0, 0), 0) << lua_tostring(lua, -1);
     }
 
-    /// Small collections until memory went back `times` times. A fixed number of them isn't enough: while the thread
-    /// between them gets no core, each can mark a whole table again, and then it counts as a large one.
+    /**
+     * Small collections until memory went back `times` times. A fixed number of them isn't enough: while the thread
+     * between them gets no core, each can mark a whole table again, and then it counts as a large one.
+     */
     void CollectUntilGivenBack(
       LuaState& state,
       const long times
@@ -300,7 +322,9 @@ namespace
       }
     }
 
-    /// The collectors' pool ends its threads, and starts new ones when it is asked for some.
+    /**
+     * The collectors' pool ends its threads, and starts new ones when it is asked for some.
+     */
     static void EndCollectors()
     {
       moho::lua_GcWorkers = 0;
@@ -396,7 +420,9 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  // The same on the sim's thread alone, and with workers that come and go: the kept marks serve both.
+  /**
+   * The same on the sim's thread alone, and with workers that come and go: the kept marks serve both.
+   */
   TEST_F(
     LuaGcUpdate,
     EveryKindOfChangeWithoutWorkers
@@ -428,8 +454,10 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  // At every collection a new coroutine, which C++ holds, has the large table on its stack, and the last one is gone. A
-  // table names it all the time: once that one is its parent, what hangs below keeps its marks.
+  /**
+   * At every collection a new coroutine, which C++ holds, has the large table on its stack, and the last one is gone. A
+   * table names it all the time: once that one is its parent, what hangs below keeps its marks.
+   */
   TEST_F(
     LuaGcUpdate,
     WhatACoroutineLetsGoKeepsItsMarks
@@ -470,7 +498,9 @@ namespace
     EXPECT_GT(Stats().alone, 0);
   }
 
-  // The same program with and without it: the same bytes counted after every collection, so the same next one.
+  /**
+   * The same program with and without it: the same bytes counted after every collection, so the same next one.
+   */
   TEST_F(
     LuaGcUpdate,
     TheHeapCountsAreTheShippedOnes
@@ -518,7 +548,9 @@ namespace
     EXPECT_EQ(Stats().fullMarks, 1);
   }
 
-  // A table that becomes weak, or strong again, by a write to its metatable alone.
+  /**
+   * A table that becomes weak, or strong again, by a write to its metatable alone.
+   */
   TEST_F(
     LuaGcUpdate,
     AChangedModeIsSeen
@@ -546,7 +578,9 @@ namespace
     EXPECT_GE(Stats().fullMarks, 3); // the first, and one for each change
   }
 
-  // A weak table without an entry isn't asked again until something is stored in it, by a script or by the engine.
+  /**
+   * A weak table without an entry isn't asked again until something is stored in it, by a script or by the engine.
+   */
   TEST_F(
     LuaGcUpdate,
     AnEmptyWeakTableIsClearedAgainOnceItIsWritten
@@ -612,8 +646,10 @@ namespace
     EXPECT_EQ(Stats().fullMarks, 1);
   }
 
-  // Only a userdata with a finalizer holds an empty weak table: one that no collection has seen yet, or one that is
-  // known to be empty, loses its mark and gets it back through the userdata. Some finalizers store in it or keep it.
+  /**
+   * Only a userdata with a finalizer holds an empty weak table: one that no collection has seen yet, or one that is
+   * known to be empty, loses its mark and gets it back through the userdata. Some finalizers store in it or keep it.
+   */
   TEST_F(
     LuaGcUpdate,
     AnEmptyWeakTableThatOnlyAFinalizedUserdataHolds
@@ -678,7 +714,9 @@ namespace
     EXPECT_EQ(Stats().fullMarks, 1);
   }
 
-  /// The table in which `table.insert` notes how long a table is, and how many entries it has.
+  /**
+   * The table in which `table.insert` notes how long a table is, and how many entries it has.
+   */
   Table* LengthsOf(
     LuaState& state
   )
@@ -701,7 +739,9 @@ namespace
     return entries;
   }
 
-  // Of the lengths of 20,000 tables a collection looks only for those of new tables and of those that may have died.
+  /**
+   * Of the lengths of 20,000 tables a collection looks only for those of new tables and of those that may have died.
+   */
   TEST_F(
     LuaGcUpdate,
     TheLengthsOfDeadTablesGo
@@ -778,8 +818,10 @@ namespace
     EXPECT_EQ(gLuaLengthsFollowed.load(), nullptr) << "the state is closed";
   }
 
-  // While the sim's table of lengths is followed, that of a state on another thread is reported as any other table, and
-  // its keys never get into the sim's list.
+  /**
+   * While the sim's table of lengths is followed, that of a state on another thread is reported as any other table, and
+   * its keys never get into the sim's list.
+   */
   TEST_F(
     LuaGcUpdate,
     TheLengthsOfAnotherStateAreItsOwn
@@ -841,8 +883,10 @@ namespace
     EXPECT_EQ(Stats().fullMarks, 2); // the first, and the one after the switch
   }
 
-  // Two objects that name each other lose the container they were found through; another one names the second. Were
-  // each made the other's parent, both would stay when that one lets go.
+  /**
+   * Two objects that name each other lose the container they were found through; another one names the second. Were
+   * each made the other's parent, both would stay when that one lets go.
+   */
   TEST_F(
     LuaGcUpdate,
     ARingFoundThroughAnotherContainerIsStillFreed
@@ -883,7 +927,9 @@ namespace
     EXPECT_EQ(Stats().fullMarks, 1);
   }
 
-  // 29,524 tables below a chain of 3,000: by its end the threads without work have left, and come back for the rest.
+  /**
+   * 29,524 tables below a chain of 3,000: by its end the threads without work have left, and come back for the rest.
+   */
   TEST_F(
     LuaGcUpdate,
     ABranchBelowAChainBringsTheThreadsBack
@@ -918,7 +964,9 @@ namespace
     EXPECT_GT(Stats().spreads, 0);
   }
 
-  // The heap triples between two collections, so its side tables are put in place meanwhile.
+  /**
+   * The heap triples between two collections, so its side tables are put in place meanwhile.
+   */
   TEST_F(
     LuaGcUpdate,
     AHeapThatGrowsBetweenCollections
@@ -944,7 +992,9 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  // Userdata, their finalizers and the order of those, and values only C++ holds.
+  /**
+   * Userdata, their finalizers and the order of those, and values only C++ holds.
+   */
   TEST_F(
     LuaGcUpdate,
     FinalizersRunInTheShippedOrder
@@ -990,8 +1040,10 @@ namespace
   }
 
 #if SCFA_ARCH_64BIT
-  // The sim's unit category sets are finalized together: the same list of userdata, and the numbers their storages held
-  // come back in the same order. With one other userdata among them they go one by one, that one in its turn.
+  /**
+   * The sim's unit category sets are finalized together: the same list of userdata, and the numbers their storages held
+   * come back in the same order. With one other userdata among them they go one by one, that one in its turn.
+   */
   TEST_F(
     LuaGcUpdate,
     SetsOfUnitTypesAreFinalizedTogether
@@ -1082,8 +1134,10 @@ namespace
 #endif
 
 #if SCFA_ARCH_64BIT
-  // A dead set stays a key of a weak table until the collection after its finalizer, and a script that walks the table
-  // may read it: it is an empty set, not one that points at the memory it gave back.
+  /**
+   * A dead set stays a key of a weak table until the collection after its finalizer, and a script that walks the table
+   * may read it: it is an empty set, not one that points at the memory it gave back.
+   */
   TEST_F(
     LuaGcUpdate,
     AFinalizedSetThatIsStillAKeyIsEmpty
@@ -1139,7 +1193,9 @@ namespace
     EXPECT_TRUE(Same(results[0], results[1]));
   }
 
-  // The interface's state collects on its own thread, and its finalizers come through the same place.
+  /**
+   * The interface's state collects on its own thread, and its finalizers come through the same place.
+   */
   TEST_F(
     LuaGcUpdate,
     AnotherStateFinalizesWhileTheSimsSetsGo
@@ -1184,7 +1240,9 @@ namespace
   }
 #endif
 
-  /// A step of the sim that runs `state` ends.
+  /**
+   * A step of the sim that runs `state` ends.
+   */
   void StepEnds(
     LuaState& state
   )
@@ -1192,7 +1250,9 @@ namespace
     lua::SimStepEnded(&state);
   }
 
-  /// Whether the last collection left its object list to be swept later.
+  /**
+   * Whether the last collection left its object list to be swept later.
+   */
   [[nodiscard]] bool SweepWaits(
     LuaState& state
   )
@@ -1210,8 +1270,10 @@ namespace
     to.push_back(static_cast<int>(state.GetCState()->l_G->GCthreshold));
   }
 
-  /// How a test of `lua_GcSweepAfter` runs: the first way is what the others are compared with. With lua_GcCheck every
-  /// other sweep ends in its collection, so that the other checks see what it left.
+  /**
+   * How a test of `lua_GcSweepAfter` runs: the first way is what the others are compared with. With lua_GcCheck every
+   * other sweep ends in its collection, so that the other checks see what it left.
+   */
   struct SweepWay
   {
     int after = 0;
@@ -1220,8 +1282,10 @@ namespace
   };
   constexpr SweepWay kSweepWays[] = {{0}, {1}, {2}, {2, 8}, {2, 0, false}, {5, 8, false}, {20}};
 
-  // The same objects die and the same bytes are counted, whether the list is swept in the step, some steps later, by
-  // the next collection, or because a script asks for the count or the limit.
+  /**
+   * The same objects die and the same bytes are counted, whether the list is swept in the step, some steps later, by
+   * the next collection, or because a script asks for the count or the limit.
+   */
   TEST_F(
     LuaGcUpdate,
     ASweepAfterTheStepLeavesTheSameHeap
@@ -1281,8 +1345,10 @@ namespace
     }
   }
 
-  // What a function remembers of its reads of globals (lua_GlobalCache) goes with it, once, also when lua_GcCheck has
-  // tried the sweep before. A function in its place reads its own.
+  /**
+   * What a function remembers of its reads of globals (lua_GlobalCache) goes with it, once, also when lua_GcCheck has
+   * tried the sweep before. A function in its place reads its own.
+   */
   TEST_F(
     LuaGcUpdate,
     ASweepAfterTheStepFreesWhatFunctionsRemember
@@ -1315,8 +1381,10 @@ namespace
     }
   }
 
-  // Until the sweep is over the heap's limit is lower than the true one. A collection comes neither at it nor later
-  // than at the true one.
+  /**
+   * Until the sweep is over the heap's limit is lower than the true one. A collection comes neither at it nor later
+   * than at the true one.
+   */
   TEST_F(
     LuaGcUpdate,
     TheNextCollectionComesWhenItWouldWithoutASweepLeft
@@ -1358,8 +1426,10 @@ namespace
     }
   }
 
-  // debug.allobjects gives a script every object, dead ones that wait for their sweep must not be among them; and the
-  // collection that ends a restored keyframe looks through every table for removed keys.
+  /**
+   * debug.allobjects gives a script every object, dead ones that wait for their sweep must not be among them; and the
+   * collection that ends a restored keyframe looks through every table for removed keys.
+   */
   TEST_F(
     LuaGcUpdate,
     WhoWalksTheObjectListsEndsTheSweep
@@ -1412,7 +1482,9 @@ namespace
   }
 
 #if SCFA_ARCH_64BIT
-  // A state closed with a sweep left gives every block back, those the other thread holds too.
+  /**
+   * A state closed with a sweep left gives every block back, those the other thread holds too.
+   */
   TEST_F(
     LuaGcUpdate,
     AStateClosesWithASweepLeft
@@ -1442,8 +1514,10 @@ namespace
   }
 #endif
 
-  // Another heap collects while one has a sweep left: on a thread of its own, as a second sim and as the interface's
-  // state, and on the same thread.
+  /**
+   * Another heap collects while one has a sweep left: on a thread of its own, as a second sim and as the interface's
+   * state, and on the same thread.
+   */
   TEST_F(
     LuaGcUpdate,
     AnotherHeapCollectsWhileASweepIsLeft
@@ -1514,7 +1588,9 @@ namespace
     EXPECT_TRUE(Same(heap[0], heap[1]));
   }
 
-  // The other thread gets no core before the step that takes the sweep over: the heap's own thread sweeps.
+  /**
+   * The other thread gets no core before the step that takes the sweep over: the heap's own thread sweeps.
+   */
   TEST_F(
     LuaGcUpdate,
     ASweepThatNoOtherThreadRan
@@ -1541,8 +1617,10 @@ namespace
     EXPECT_TRUE(Same(heap[0], heap[1]));
   }
 
-  // Out of memory on the other thread: the error comes on the heap's own thread, the heap is whole, and what was dead
-  // goes with the next collection.
+  /**
+   * Out of memory on the other thread: the error comes on the heap's own thread, the heap is whole, and what was dead
+   * goes with the next collection.
+   */
   TEST_F(
     LuaGcUpdate,
     ASweepAfterTheStepThatFails
@@ -1580,8 +1658,10 @@ namespace
     EXPECT_TRUE(Same(heap[0], heap[1]));
   }
 
-  // No memory for a sweep that a closing state, a count or the end of a step finishes: nothing is thrown, and a state
-  // whose list was lost with half of it freed still runs and closes.
+  /**
+   * No memory for a sweep that a closing state, a count or the end of a step finishes: nothing is thrown, and a state
+   * whose list was lost with half of it freed still runs and closes.
+   */
   TEST_F(
     LuaGcUpdate,
     ASweepThatFailsNeverThrows
@@ -1628,7 +1708,9 @@ namespace
     }
   }
 
-  // The switches change between a collection and the steps that end its sweep.
+  /**
+   * The switches change between a collection and the steps that end its sweep.
+   */
   TEST_F(
     LuaGcUpdate,
     SwitchesTurnedWhileASweepIsLeft
@@ -1661,7 +1743,9 @@ namespace
     EXPECT_TRUE(Same(heap[0], heap[1]));
   }
 
-  // A finalizer that changes the heap and collects while others still wait for theirs.
+  /**
+   * A finalizer that changes the heap and collects while others still wait for theirs.
+   */
   TEST_F(
     LuaGcUpdate,
     ACollectionInsideAFinalizer
@@ -1714,7 +1798,9 @@ namespace
     EXPECT_GE(Stats().collections, 10);
   }
 
-  // The kept edge lists outgrow what they may take: the shipped mark runs, and the updates go on once there is room.
+  /**
+   * The kept edge lists outgrow what they may take: the shipped mark runs, and the updates go on once there is room.
+   */
   TEST_F(
     LuaGcUpdate,
     WithoutRoomForItsListsTheShippedMarkRuns
@@ -1741,9 +1827,11 @@ namespace
     EXPECT_LT(Stats().fullMarks, Stats().collections);
   }
 
-  // The room ends while the thread between two collections moves a list, whose first part then stands there twice: the
-  // kept data are given up, nothing compares them, the next collection marks everything and the heap is the shipped
-  // one.
+  /**
+   * The room ends while the thread between two collections moves a list, whose first part then stands there twice: the
+   * kept data are given up, nothing compares them, the next collection marks everything and the heap is the shipped
+   * one.
+   */
   TEST_F(
     LuaGcUpdate,
     ATidyingWithoutRoomGivesTheMarksUp
@@ -1810,7 +1898,9 @@ namespace
     EXPECT_GT(Stats().checked, 40);
   }
 
-  /** The memory beside the heap once the thread that makes it ready has stopped. */
+  /**
+   * The memory beside the heap once the thread that makes it ready has stopped.
+   */
   [[nodiscard]] std::size_t SettledMemory()
   {
     std::size_t memory = moho::LuaGcUpdateGetStats().memory;
@@ -1823,7 +1913,9 @@ namespace
     return memory;
   }
 
-  // The room for the lists ends at another place of the mark each time, while the heap goes on changing.
+  /**
+   * The room for the lists ends at another place of the mark each time, while the heap goes on changing.
+   */
   TEST_F(
     LuaGcUpdate,
     AMarkThatRunsOutOfRoomAnywhere
@@ -1854,8 +1946,10 @@ namespace
     EXPECT_GE(Stats().collections, kLimits + 5);
   }
 
-  // A heap that needs more room than there is costs one failed mark, not one at every collection. Once it is clearly
-  // smaller, its marks are kept again.
+  /**
+   * A heap that needs more room than there is costs one failed mark, not one at every collection. Once it is clearly
+   * smaller, its marks are kept again.
+   */
   TEST_F(
     LuaGcUpdate,
     AHeapTooLargeIsTriedOnce
@@ -1882,7 +1976,9 @@ namespace
     ) << first;
   }
 
-  // A phone's memory gives its tables and lists less room than a PC's. In a heap beyond it the shipped mark runs.
+  /**
+   * A phone's memory gives its tables and lists less room than a PC's. In a heap beyond it the shipped mark runs.
+   */
   TEST_F(
     LuaGcUpdate,
     ASmallComputerGivesItLessRoom
@@ -1909,8 +2005,10 @@ namespace
     ) << first;
   }
 
-  // What only a large collection needed goes back once it was idle for some collections, and the next large one gets it
-  // again.
+  /**
+   * What only a large collection needed goes back once it was idle for some collections, and the next large one gets it
+   * again.
+   */
   TEST_F(
     LuaGcUpdate,
     ALargeCollectionsScratchMemoryGoesBack
@@ -1944,8 +2042,10 @@ namespace
     EXPECT_GT(Stats().checked, 40);
   }
 
-  // A large collection that comes before everything went back keeps what is left for the next large ones; it goes back
-  // when again none of the next collections needs it.
+  /**
+   * A large collection that comes before everything went back keeps what is left for the next large ones; it goes back
+   * when again none of the next collections needs it.
+   */
   TEST_F(
     LuaGcUpdate,
     ALargeCollectionStopsTheMemoryFromGoingBack
@@ -2001,9 +2101,11 @@ namespace
     EXPECT_GE(met, 3);
   }
 
-  // The next collection, the end of the heap, another heap's collections and the switch, each while the thread gives a
-  // large collection's scratch memory back.
-  // ThreadSanitizer alone sees a hand-over without the wait: a plain build passes with it.
+  /**
+   * The next collection, the end of the heap, another heap's collections and the switch, each while the thread gives a
+   * large collection's scratch memory back.
+   * ThreadSanitizer alone sees a hand-over without the wait: a plain build passes with it.
+   */
   TEST_F(
     LuaGcUpdate,
     TheScratchMemoryGoesBackWhileOthersWantIt
@@ -2077,8 +2179,10 @@ namespace
     EXPECT_GT(Stats().checked, 100);
   }
 
-  // The memory of a collection with many finalizers goes back while those of a later one still run.
-  // ThreadSanitizer alone sees it when that takes a list the finalizers' loop reads: a plain build passes with it.
+  /**
+   * The memory of a collection with many finalizers goes back while those of a later one still run.
+   * ThreadSanitizer alone sees it when that takes a list the finalizers' loop reads: a plain build passes with it.
+   */
   TEST_F(
     LuaGcUpdate,
     TheScratchMemoryGoesBackWhileFinalizersRun
@@ -2125,8 +2229,10 @@ namespace
     EXPECT_GE(met, 2);
   }
 
-  // The memory beside the heap goes with the heap and with the switch, whatever the thread that frees it is doing, and
-  // the next heap or the switch brings it back.
+  /**
+   * The memory beside the heap goes with the heap and with the switch, whatever the thread that frees it is doing, and
+   * the next heap or the switch brings it back.
+   */
   TEST_F(
     LuaGcUpdate,
     ItsMemoryGoesWithTheHeapAndTheSwitch
@@ -2169,7 +2275,9 @@ namespace
     EXPECT_TRUE(MemoryIsGone());
   }
 
-  // A state that closes while the side tables are being made ready for it.
+  /**
+   * A state that closes while the side tables are being made ready for it.
+   */
   TEST_F(
     LuaGcUpdate,
     AShortLivedStateLeavesNoMemory
@@ -2185,7 +2293,9 @@ namespace
     EXPECT_TRUE(MemoryIsGone());
   }
 
-  // Script errors that leave a function, a coroutine and a collection's caller half way.
+  /**
+   * Script errors that leave a function, a coroutine and a collection's caller half way.
+   */
   TEST_F(
     LuaGcUpdate,
     ScriptErrorsAroundACollection
@@ -2219,7 +2329,9 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  // A host's own allocator may hand out blocks outside the Lua range, where the side tables have no place for them.
+  /**
+   * A host's own allocator may hand out blocks outside the Lua range, where the side tables have no place for them.
+   */
   ReallocFunction sShippedRealloc = nullptr;
 
   void* HostRealloc(
@@ -2260,7 +2372,9 @@ namespace
     EXPECT_EQ(Stats().fullMarks, 2); // the first of each stretch
   }
 
-  // Objects made on another thread while the sim waits are missing from the sim's log of new ones.
+  /**
+   * Objects made on another thread while the sim waits are missing from the sim's log of new ones.
+   */
   TEST_F(
     LuaGcUpdate,
     ObjectsLinkedOnAnotherThreadAreFound
@@ -2284,9 +2398,11 @@ namespace
     ) << first;
   }
 
-  // Another thread collects the sim's heap while the sim waits: the shipped way, so what it frees is unknown to what is
-  // kept, and new objects come to those addresses. The thread between two collections waits, or is in the middle of its
-  // work.
+  /**
+   * Another thread collects the sim's heap while the sim waits: the shipped way, so what it frees is unknown to what is
+   * kept, and new objects come to those addresses. The thread between two collections waits, or is in the middle of its
+   * work.
+   */
   TEST_F(
     LuaGcUpdate,
     ACollectionOnAnotherThread
@@ -2340,7 +2456,9 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  // The sim moves to another thread and back: neither one's log of new objects has what the other made.
+  /**
+   * The sim moves to another thread and back: neither one's log of new objects has what the other made.
+   */
   TEST_F(
     LuaGcUpdate,
     TheSimsThreadChanges
@@ -2371,8 +2489,10 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  // The sim moves to another thread and stays there, and the first one still makes objects between two collections:
-  // the log of the sim's new thread lacks them, and the first thread's is no longer the one in use.
+  /**
+   * The sim moves to another thread and stays there, and the first one still makes objects between two collections:
+   * the log of the sim's new thread lacks them, and the first thread's is no longer the one in use.
+   */
   TEST_F(
     LuaGcUpdate,
     TheSimsFormerThreadStillMakesObjects
@@ -2410,7 +2530,9 @@ namespace
     EXPECT_LE(Stats().fullMarks, 3); // else the logs are not what the collections go by
   }
 
-  /** Workers for collections off the sim's thread, as the interface has them; `sOn` turns them on. */
+  /**
+   * Workers for collections off the sim's thread, as the interface has them; `sOn` turns them on.
+   */
   struct OtherWorkers
   {
     static inline bool sOn = false;
@@ -2444,8 +2566,10 @@ namespace
     }
   };
 
-  // The other thread has workers as well, as the interface's has: its sweep leaves places to split the lists at, and
-  // the sim's older ones name what it freed.
+  /**
+   * The other thread has workers as well, as the interface's has: its sweep leaves places to split the lists at, and
+   * the sim's older ones name what it freed.
+   */
   TEST_F(
     LuaGcUpdate,
     AnotherThreadCollectsWithItsOwnWorkers
@@ -2483,8 +2607,10 @@ namespace
     EXPECT_TRUE(Same(heap[0], heap[2]));
   }
 
-  // Two heaps, as the rules' and the sim's: the sim has collected both, then another thread writes and collects the
-  // first one while the sim collects its own, over and over. Then the sim gets the first one back.
+  /**
+   * Two heaps, as the rules' and the sim's: the sim has collected both, then another thread writes and collects the
+   * first one while the sim collects its own, over and over. Then the sim gets the first one back.
+   */
   TEST_F(
     LuaGcUpdate,
     AHeapTheSimCollectedIsCollectedBesideIt
@@ -2540,8 +2666,10 @@ namespace
     EXPECT_TRUE(Same(heap[0], heap[2]));
   }
 
-  // Without workers a table names the buffer its list is in by a number that comes round again (kTableListBuffers). Two
-  // heaps have those numbers in common: a table of the one that was not collected meanwhile must not find the other's.
+  /**
+   * Without workers a table names the buffer its list is in by a number that comes round again (kTableListBuffers). Two
+   * heaps have those numbers in common: a table of the one that was not collected meanwhile must not find the other's.
+   */
   TEST_F(
     LuaGcUpdate,
     AnotherHeapsListsAreNotTaken
@@ -2570,8 +2698,10 @@ namespace
     ) << first;
   }
 
-  // Functions that use locals of coroutines dropped while they wait: the local and its value stay for them, whatever
-  // the value is, and go with the last of them. What no function uses goes with its coroutine.
+  /**
+   * Functions that use locals of coroutines dropped while they wait: the local and its value stay for them, whatever
+   * the value is, and go with the last of them. What no function uses goes with its coroutine.
+   */
   constexpr const char* kDropped = R"(
     kept, seen = {}, {}
     local function weakKeys() return setmetatable({}, { __mode = 'k' }) end
@@ -2658,7 +2788,9 @@ namespace
     end
   )";
 
-  /// Plays kDropped, `heap` gets its size after every collection.
+  /**
+   * Plays kDropped, `heap` gets its size after every collection.
+   */
   void PlayDropped(
     LuaState& state,
     std::vector<int>& heap
@@ -2713,8 +2845,10 @@ namespace
     }
   }
 
-  // Functions that use locals of coroutines, and through them other functions: some coroutines are dropped at once,
-  // some later, some run to their end. `sum` goes over what the functions still find.
+  /**
+   * Functions that use locals of coroutines, and through them other functions: some coroutines are dropped at once,
+   * some later, some run to their end. `sum` goes over what the functions still find.
+   */
   constexpr const char* kDroppedAtRandom = R"(
     local seed = 4321
     local function rnd(n) seed = math.mod(seed * 1103 + 12289, 1048573) return math.mod(seed, n) + 1 end
@@ -2750,7 +2884,9 @@ namespace
     end
   )";
 
-  /// The collectors a sim has.
+  /**
+   * The collectors a sim has.
+   */
   struct SCollector
   {
     const char* name;
@@ -2845,7 +2981,9 @@ namespace
     }
   }
 
-  // Their locals go on the object list in the step, in front of what a sweep after it leaves.
+  /**
+   * Their locals go on the object list in the step, in front of what a sweep after it leaves.
+   */
   TEST_F(
     LuaGcDroppedCoroutines,
     TheirLocalsStayWithTheSweepAfterTheStep
@@ -2877,8 +3015,10 @@ namespace
     }
   }
 
-  // Several coroutines dropped at once, some older than the last collections and some new: their locals, numbers here,
-  // come to the heap's object list in the order the shipped mark gives. Later frees go in that order.
+  /**
+   * Several coroutines dropped at once, some older than the last collections and some new: their locals, numbers here,
+   * come to the heap's object list in the order the shipped mark gives. Later frees go in that order.
+   */
   TEST_F(
     LuaGcDroppedCoroutines,
     TheirLocalsAreListedInOneOrder
@@ -2935,9 +3075,11 @@ namespace
     }
   }
 
-  // Thousands of coroutines dropped at once, which the collector's threads free: never resumed, waiting (these have a
-  // wrapper), ended, with a stack that grew, with locals that functions still use, and with ones nobody uses. The same
-  // bytes counted, thresholds, coroutines and objects in the same order as the shipped sweep leaves them.
+  /**
+   * Thousands of coroutines dropped at once, which the collector's threads free: never resumed, waiting (these have a
+   * wrapper), ended, with a stack that grew, with locals that functions still use, and with ones nobody uses. The same
+   * bytes counted, thresholds, coroutines and objects in the same order as the shipped sweep leaves them.
+   */
   TEST_F(
     LuaGcDroppedCoroutines,
     ThousandsAreFreedTogetherAsOneByOne
@@ -3014,8 +3156,10 @@ namespace
     }
   }
 
-  // The threads of ForkThread: their wrapper belongs to the task, also when the thread goes first; a task that ended
-  // has taken it along.
+  /**
+   * The threads of ForkThread: their wrapper belongs to the task, also when the thread goes first; a task that ended
+   * has taken it along.
+   */
   TEST_F(
     LuaGcDroppedCoroutines,
     ATasksWrapperIsLeftToTheTask
@@ -3071,7 +3215,9 @@ namespace
     }
   }
 
-  // The incremental collector has Lua 5.1's rule, which asks once: here for chains and functions found late as well.
+  /**
+   * The incremental collector has Lua 5.1's rule, which asks once: here for chains and functions found late as well.
+   */
   TEST_F(
     LuaGcDroppedCoroutines,
     TheIncrementalCollectorKeepsThemToo
@@ -3082,8 +3228,10 @@ namespace
     PlayDropped(state, heap);
   }
 
-  // Sims one after the other in one process: each state is made on a helper thread, played on a sim thread of its own
-  // and closed on a third one. Nothing of the one before may be taken for the next one's.
+  /**
+   * Sims one after the other in one process: each state is made on a helper thread, played on a sim thread of its own
+   * and closed on a third one. Nothing of the one before may be taken for the next one's.
+   */
   TEST_F(
     LuaGcUpdate,
     SimsFollowEachOther
@@ -3119,8 +3267,10 @@ namespace
     EXPECT_TRUE(Same(heap[0], heap[2]));
   }
 
-  // Without workers the sim's collections keep other things: which tables have nothing to mark, the last survivors, the
-  // tables' lists. A collection on another thread, or on one that was the sim's before, makes them unknown as well.
+  /**
+   * Without workers the sim's collections keep other things: which tables have nothing to mark, the last survivors, the
+   * tables' lists. A collection on another thread, or on one that was the sim's before, makes them unknown as well.
+   */
   TEST_F(
     LuaGcUpdate,
     WithoutWorkersOtherThreadsCollect
@@ -3156,8 +3306,10 @@ namespace
     }
   }
 
-  // The same, and the only trace of the collection between is in a table that was weak for its time: nobody wrote that
-  // table, but its list names what is gone. Without workers in between, then with them and not updated.
+  /**
+   * The same, and the only trace of the collection between is in a table that was weak for its time: nobody wrote that
+   * table, but its list names what is gone. Without workers in between, then with them and not updated.
+   */
   TEST_F(
     LuaGcUpdate,
     WithoutWorkersATableIsWeakForACollection
@@ -3189,8 +3341,10 @@ namespace
     }
   }
 
-  // The same: the newest survivor goes on the other thread, and a new object takes its address with garbage behind it.
-  // The survivors' copy would start there, and never come to the garbage.
+  /**
+   * The same: the newest survivor goes on the other thread, and a new object takes its address with garbage behind it.
+   * The survivors' copy would start there, and never come to the garbage.
+   */
   TEST_F(
     LuaGcUpdate,
     WithoutWorkersTheNewestSurvivorIsReplaced
@@ -3236,8 +3390,10 @@ namespace
     }
   }
 
-  // A finalizer collects while other userdata wait for theirs. Those still have the mark of the collection before, so a
-  // weak table keeps them, and loses what only they lead to: scripts must see the same in every mode.
+  /**
+   * A finalizer collects while other userdata wait for theirs. Those still have the mark of the collection before, so a
+   * weak table keeps them, and loses what only they lead to: scripts must see the same in every mode.
+   */
   TEST_F(
     LuaGcUpdate,
     AFinalizerCollectsWhileOthersWait
@@ -3347,7 +3503,9 @@ namespace
     }
   }
 
-  // A closing state takes the userdata that wait for their finalizer off their list, and the last finalizer collects.
+  /**
+   * A closing state takes the userdata that wait for their finalizer off their list, and the last finalizer collects.
+   */
   TEST_F(
     LuaGcUpdate,
     ACollectionWhileTheStateCloses
@@ -3397,8 +3555,10 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  // More new tables than the log takes: they are read from their links, and everything is as before. So is it when
-  // another thread makes a few in the middle, with the sim's before and behind them.
+  /**
+   * More new tables than the log takes: they are read from their links, and everything is as before. So is it when
+   * another thread makes a few in the middle, with the sim's before and behind them.
+   */
   TEST_F(
     LuaGcUpdate,
     NewObjectsMissingFromTheLogAreReadFromTheLinks
@@ -3434,7 +3594,9 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  // Two states collected in turn by one thread, and a closed one's address used again.
+  /**
+   * Two states collected in turn by one thread, and a closed one's address used again.
+   */
   TEST_F(
     LuaGcUpdate,
     AnotherHeapStartsWithAFullMark
@@ -3455,8 +3617,10 @@ namespace
     ) << first;
   }
 
-  // Two heaps in turn: both get the shipped mark every time, and the memory beside them neither grows nor goes. Once
-  // one is collected twice in a row, its marks are kept.
+  /**
+   * Two heaps in turn: both get the shipped mark every time, and the memory beside them neither grows nor goes. Once
+   * one is collected twice in a row, its marks are kept.
+   */
   TEST_F(
     LuaGcUpdate,
     TwoHeapsInTurnAreMarkedTheShippedWay
@@ -3488,8 +3652,10 @@ namespace
     ) << first;
   }
 
-  // A small state that is collected once and closes takes nothing from the large heap: the memory made ready for that
-  // one's first mark is still there.
+  /**
+   * A small state that is collected once and closes takes nothing from the large heap: the memory made ready for that
+   * one's first mark is still there.
+   */
   TEST_F(
     LuaGcUpdate,
     ASmallStateLeavesTheLargeHeapsMemory
@@ -3523,8 +3689,10 @@ namespace
     ) << first;
   }
 
-  // The thread between two collections gets no core for three seconds before each piece of its work: no collection
-  // waits for it, and what it left undone changes nothing.
+  /**
+   * The thread between two collections gets no core for three seconds before each piece of its work: no collection
+   * waits for it, and what it left undone changes nothing.
+   */
   TEST_F(
     LuaGcUpdate,
     ACollectionDoesNotWaitForALateThread
@@ -3552,7 +3720,9 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  // Collections right after a heap's first, before the thread has put any memory in place for them.
+  /**
+   * Collections right after a heap's first, before the thread has put any memory in place for them.
+   */
   TEST_F(
     LuaGcUpdate,
     ASecondCollectionBeforeAnythingIsReady
@@ -3584,8 +3754,10 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  // Two heaps, one of them written on a thread of its own during every step of the other's collections. Then its tables
-  // go, and the other heap's take their addresses. A report left behind would hide the next write to those.
+  /**
+   * Two heaps, one of them written on a thread of its own during every step of the other's collections. Then its tables
+   * go, and the other heap's take their addresses. A report left behind would hide the next write to those.
+   */
   TEST_F(
     LuaGcUpdate,
     AHeapOfAnotherThreadLeavesNothingBehind
@@ -3626,8 +3798,10 @@ namespace
     ) << first;
   }
 
-  // The same with the sim's state closing first: its marks are still there when another thread's tables take their
-  // place.
+  /**
+   * The same with the sim's state closing first: its marks are still there when another thread's tables take their
+   * place.
+   */
   TEST_F(
     LuaGcUpdate,
     AClosedHeapsMarksAreNotAnotherHeaps
@@ -3662,7 +3836,9 @@ namespace
     other.join();
   }
 
-  // The switch off and on again, and workers gone and back: the serial collector's own lists come in between.
+  /**
+   * The switch off and on again, and workers gone and back: the serial collector's own lists come in between.
+   */
   TEST_F(
     LuaGcUpdate,
     ItCanBeSwitchedWhileTheHeapLives
@@ -3682,7 +3858,9 @@ namespace
     ) << first;
   }
 
-  /** Compiles `source`, a function's text, and calls it with the value on top of the stack, which it pops. */
+  /**
+   * Compiles `source`, a function's text, and calls it with the value on top of the stack, which it pops.
+   */
   void Give(
     lua_State* const lua,
     const std::string& source
@@ -3695,7 +3873,9 @@ namespace
     ASSERT_EQ(LuaCallProtected(lua, 1, 0), 0) << lua_tostring(lua, -1);
   }
 
-  /** Pushes the global `name` below the value on top. */
+  /**
+   * Pushes the global `name` below the value on top.
+   */
   void Under(
     lua_State* const lua,
     const char* const name
@@ -3705,7 +3885,9 @@ namespace
     lua_insert(lua, -2);
   }
 
-  /** The value on top as an object, popped. */
+  /**
+   * The value on top as an object, popped.
+   */
   [[nodiscard]] LuaObject Popped(
     LuaState& state
   )
@@ -3715,7 +3897,9 @@ namespace
     return value;
   }
 
-  /** One way to store the value on top of the stack where only that place holds it; it pops the value. */
+  /**
+   * One way to store the value on top of the stack where only that place holds it; it pops the value.
+   */
   struct Way
   {
     const char* name;
@@ -3869,8 +4053,10 @@ namespace
 #undef SCRIPT_WAY
   };
 
-  // Every way to store a value, into containers that earlier collections know: the object stays while it is there and
-  // goes once the same way has put another one in its place.
+  /**
+   * Every way to store a value, into containers that earlier collections know: the object stays while it is there and
+   * goes once the same way has put another one in its place.
+   */
   TEST_F(
     LuaGcUpdate,
     EveryWayOfStoringIsSeen
@@ -3948,7 +4134,9 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  // A LuaObject read by one collection and changed before the next: what it named goes, what it names now stays.
+  /**
+   * A LuaObject read by one collection and changed before the next: what it named goes, what it names now stays.
+   */
   TEST_F(
     LuaGcUpdate,
     EveryWayToChangeALuaObjectIsSeen
@@ -4071,7 +4259,9 @@ namespace
     EXPECT_EQ(Stats().fullMarks, 1);
   }
 
-  // A number becomes a text in the LuaObject itself: `ToString` and `ToStrLen` store the new text there.
+  /**
+   * A number becomes a text in the LuaObject itself: `ToString` and `ToStrLen` store the new text there.
+   */
   TEST_F(
     LuaGcUpdate,
     ANumberThatBecomesATextInALuaObjectIsKept
@@ -4095,7 +4285,9 @@ namespace
     EXPECT_EQ(Stats().checked, Stats().collections);
   }
 
-  // Many LuaObjects come, go, move and share values between two collections.
+  /**
+   * Many LuaObjects come, go, move and share values between two collections.
+   */
   TEST_F(
     LuaGcUpdate,
     LuaObjectsInAnyOrderKeepWhatTheyName
@@ -4151,7 +4343,9 @@ namespace
     EXPECT_LE(Stats().fullMarks, 1);
   }
 
-  /// The list of `state`'s LuaObjects.
+  /**
+   * The list of `state`'s LuaObjects.
+   */
   std::vector<const LuaObject*> ObjectsOf(
     const LuaState& state
   )
@@ -4163,7 +4357,9 @@ namespace
     return list;
   }
 
-  // The kept marks stay the larger heap's, so nothing new comes into either list, however often the two take turns.
+  /**
+   * The kept marks stay the larger heap's, so nothing new comes into either list, however often the two take turns.
+   */
   TEST_F(
     LuaGcUpdate,
     TwoHeapsInTurnKeepTheirListsOfLuaObjects
@@ -4193,8 +4389,10 @@ namespace
     ) << first;
   }
 
-  // The other state may be in use on a thread of its own by then: nothing is taken out of its list of LuaObjects,
-  // neither the marker nor what splits a long list.
+  /**
+   * The other state may be in use on a thread of its own by then: nothing is taken out of its list of LuaObjects,
+   * neither the marker nor what splits a long list.
+   */
   TEST_F(
     LuaGcUpdate,
     AnotherStatesLuaObjectsStayAsTheyAre
@@ -4224,9 +4422,11 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  /// Runs `use(second, held)` and then closes `second` on another thread, while this one, which collected `second`
-  /// before, collects `state`. The two share only relaxed atomics up to then: the race build must see each write to the
-  /// same word.
+  /**
+   * Runs `use(second, held)` and then closes `second` on another thread, while this one, which collected `second`
+   * before, collects `state`. The two share only relaxed atomics up to then: the race build must see each write to the
+   * same word.
+   */
   template <class Run, class Use>
   void UseCollectedStateElsewhere(
     LuaState& state,
@@ -4262,7 +4462,9 @@ namespace
     }
   }
 
-  // The collection leaves the list of the other state's LuaObjects alone, where that thread puts one in front.
+  /**
+   * The collection leaves the list of the other state's LuaObjects alone, where that thread puts one in front.
+   */
   TEST_F(
     LuaGcUpdate,
     ACollectedStatesListIsAnotherThreads
@@ -4280,7 +4482,9 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  // That thread tells no collection what its LuaObjects named.
+  /**
+   * That thread tells no collection what its LuaObjects named.
+   */
   TEST_F(
     LuaGcUpdate,
     ACollectedStatesObjectsGoOnAnotherThread
@@ -4300,8 +4504,10 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  // Another thread than the one that collected lets LuaObjects go: what they named is not listed, so the next
-  // collection marks everything.
+  /**
+   * Another thread than the one that collected lets LuaObjects go: what they named is not listed, so the next
+   * collection marks everything.
+   */
   TEST_F(
     LuaGcUpdate,
     WhatAnotherThreadLetsGoIsMarkedInFull
@@ -4332,7 +4538,9 @@ namespace
     ) << first;
   }
 
-  /// A C function whose upvalue is a number until `lua_tostring` or `lua_strlen` makes a text of it, in place.
+  /**
+   * A C function whose upvalue is a number until `lua_tostring` or `lua_strlen` makes a text of it, in place.
+   */
   template <class Convert>
   void PushNumberKeeper(
     lua_State* const lua,
@@ -4350,7 +4558,9 @@ namespace
     lua_setglobal(lua, name);
   }
 
-  // `lua_tostring` and `lua_strlen` store the text into a C function's upvalue, which no barrier sees.
+  /**
+   * `lua_tostring` and `lua_strlen` store the text into a C function's upvalue, which no barrier sees.
+   */
   TEST_F(
     LuaGcUpdate,
     ANumberThatBecomesATextInAnUpvalueIsKept
@@ -4376,7 +4586,9 @@ namespace
     EXPECT_EQ(Stats().checked, Stats().collections);
   }
 
-  // The function is not written when its upvalue closes, and the value moves from the coroutine's stack into it.
+  /**
+   * The function is not written when its upvalue closes, and the value moves from the coroutine's stack into it.
+   */
   TEST_F(
     LuaGcUpdate,
     AnUpvalueThatClosesLaterIsFollowed
@@ -4411,7 +4623,9 @@ namespace
     EXPECT_EQ(Stats().checked, Stats().collections);
   }
 
-  // What the comparison is for: a store the hook does not see leaves an object out of the marks.
+  /**
+   * What the comparison is for: a store the hook does not see leaves an object out of the marks.
+   */
   TEST_F(
     LuaGcUpdate,
     AStorePastTheHookIsReported

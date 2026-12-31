@@ -15,7 +15,9 @@
 
 namespace
 {
-  /** A camera 100 units up that looks straight down, as wide as it is high. */
+  /**
+   * A camera 100 units up that looks straight down, as wide as it is high.
+   */
   [[nodiscard]] moho::AoView MakeView(
     const void* const camera,
     const std::array<float, 3> eye = {500.0f, 100.0f, 400.0f}
@@ -55,8 +57,10 @@ namespace
     EXPECT_EQ(moho::AoHalfAcross(961U), 481U);
   }
 
-  // A value taken over is never taken again: what a frame may take is what the frame before worked out, which is the
-  // other half of the board, and it lies in the buffer that frame wrote, not in the one written now.
+  /**
+   * A value taken over is never taken again: what a frame may take is what the frame before worked out, which is the
+   * other half of the board, and it lies in the buffer that frame wrote, not in the one written now.
+   */
   TEST(
     AoEveryOther,
     NothingIsOlderThanOneFrame

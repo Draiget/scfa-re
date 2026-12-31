@@ -133,7 +133,9 @@ namespace moho
       return words;
     }
 
-    /// What the end of a unit's tick, after its animation, reads of the unit.
+    /**
+     * What the end of a unit's tick, after its animation, reads of the unit.
+     */
     struct STailValues
     {
       const CEconStorage* mStorage;
@@ -159,8 +161,10 @@ namespace moho
       std::uint8_t mProductionActive;
     };
 
-    /// Every plain value of a unit and its motion that a tick reads, or that its record was compared with. Read once
-    /// when the tick is computed and again in the unit's turn: floats as their bits, no padding, so memcmp decides.
+    /**
+     * Every plain value of a unit and its motion that a tick reads, or that its record was compared with. Read once
+     * when the tick is computed and again in the unit's turn: floats as their bits, no padding, so memcmp decides.
+     */
     struct SOwnValues
     {
       STailValues mTail;
@@ -216,7 +220,9 @@ namespace moho
     };
     static_assert(std::has_unique_object_representations_v<SOwnValues>, "padding would be compared too");
 
-    /// The same of what only an aircraft's tick reads.
+    /**
+     * The same of what only an aircraft's tick reads.
+     */
     struct SFlightValues
     {
       std::uint64_t mHeights; // heights of the map changed since: an aircraft looks far ahead
@@ -294,7 +300,9 @@ namespace moho
       std::memset(v.mUnused, 0, sizeof(v.mUnused));
     }
 
-    /// The same of what only a hovering unit's tick reads.
+    /**
+     * The same of what only a hovering unit's tick reads.
+     */
     struct SHoverValues
     {
       std::array<Bits3, 3> mSway;
@@ -409,7 +417,9 @@ namespace moho
       v.mUnused[0] = v.mUnused[1] = 0u;
     }
 
-    /// What every tick reads of the map, the switches and the sim.
+    /**
+     * What every tick reads of the map, the switches and the sim.
+     */
     struct SStageValues
     {
       const void* mHeightField;
@@ -453,7 +463,9 @@ namespace moho
       std::memset(v.mUnused, 0, sizeof(v.mUnused));
     }
 
-    /// Which parts of a record a commit has to write; what stays as it was is left alone.
+    /**
+     * Which parts of a record a commit has to write; what stays as it was is left alone.
+     */
     enum : std::uint32_t
     {
       fTaskHints = 1u << 0,
@@ -480,14 +492,18 @@ namespace moho
       fHover = 1u << 21,  // a hovering unit: SHover follows the record
     };
 
-    /// What only the tick of an aircraft has.
+    /**
+     * What only the tick of an aircraft has.
+     */
     struct SFlight
     {
       SFlightValues mValues;
       SUnitFlightRecord mRecord;
     };
 
-    /// What only the tick of a hovering unit has.
+    /**
+     * What only the tick of a hovering unit has.
+     */
     struct SHover
     {
       SHoverValues mValues;
@@ -495,8 +511,10 @@ namespace moho
       std::uint32_t mUnused;
     };
 
-    /// A tick that waits for its turn; an aircraft's flight or a hovering unit's sway, its pushes, new contacts and the
-    /// keys of what it read follow behind it.
+    /**
+     * A tick that waits for its turn; an aircraft's flight or a hovering unit's sway, its pushes, new contacts and the
+     * keys of what it read follow behind it.
+     */
     struct SPrepared
     {
       std::uint32_t mFlags;
@@ -603,8 +621,10 @@ namespace moho
       SUnitTicksAheadCounts mCounts{};
     } sAhead;
 
-    /// One bit for every key: set, some object with that key changed. Two objects that share a key cost an ordinary
-    /// tick, nothing else.
+    /**
+     * One bit for every key: set, some object with that key changed. Two objects that share a key cost an ordinary
+     * tick, nothing else.
+     */
     constexpr std::size_t kStampWords = (std::size_t{1} << kUnitInputKeyBits) / 64u;
     alignas(64) std::uint64_t sStamps[kStampWords];
 
@@ -634,8 +654,10 @@ namespace moho
       sPlaceStamps.Stamp(CPlaceStamps::CellsOf(minX, maxX, minZ, maxZ));
     }
 
-    /// The places whose ground and collision shapes the tick read: around where the unit is, where its step led, and
-    /// the box it looked for contacts in.
+    /**
+     * The places whose ground and collision shapes the tick read: around where the unit is, where its step led, and
+     * the box it looked for contacts in.
+     */
     [[nodiscard]] SMapBox PlaceOf(
       const SUnitTickInput& in,
       const SUnitTickRecord& out,
@@ -705,7 +727,9 @@ namespace moho
       return flags;
     }
 
-    /// How the unit's tick leaves it for its animation.
+    /**
+     * How the unit's tick leaves it for its animation.
+     */
     [[nodiscard]] SPosePlanMotion PoseMotionOf(
       const Unit& unit,
       const SUnitTickInput& in,
@@ -722,7 +746,9 @@ namespace moho
       };
     }
 
-    /// Computes one unit's tick, on a worker while nothing changes.
+    /**
+     * Computes one unit's tick, on a worker while nothing changes.
+     */
     void PrepareOne(
       const std::size_t index,
       SChunk& chunk
@@ -845,7 +871,9 @@ namespace moho
       }
     }
 
-    /// Asks for the lines of the unit itself that a tick reads.
+    /**
+     * Asks for the lines of the unit itself that a tick reads.
+     */
     void FetchUnit(
       const Unit& unit
     ) noexcept
@@ -866,7 +894,9 @@ namespace moho
       Fetch(&unit.mUnitVarDat.mAttributes, sizeof(unit.mUnitVarDat.mAttributes));
     }
 
-    /// Asks for the lines `ReadOwn` reads of the unit itself, each once, and for no others.
+    /**
+     * Asks for the lines `ReadOwn` reads of the unit itself, each once, and for no others.
+     */
     void FetchOwn(
       const Unit& unit
     ) noexcept
@@ -885,7 +915,9 @@ namespace moho
       __builtin_prefetch(&unit.CurrentTerrainType);
     }
 
-    /// Asks for what the turns after `at` read, so that it is here by then: the workers had it last. Changes nothing.
+    /**
+     * Asks for what the turns after `at` read, so that it is here by then: the workers had it last. Changes nothing.
+     */
     void FetchTurns(
       const std::size_t at
     ) noexcept
@@ -918,7 +950,9 @@ namespace moho
       }
     }
 
-    /// Asks for the lines the next captures read: first the units' own, then what they point to.
+    /**
+     * Asks for the lines the next captures read: first the units' own, then what they point to.
+     */
     void FetchGroup(
       const std::size_t begin,
       const std::size_t end
@@ -971,7 +1005,9 @@ namespace moho
       }
     }
 
-    /// Whether nothing the tick of `unit` read has changed since.
+    /**
+     * Whether nothing the tick of `unit` read has changed since.
+     */
     [[nodiscard]] bool StillHolds(
       const Unit& unit,
       const SPrepared& p,
@@ -1016,7 +1052,9 @@ namespace moho
       return Same(own, p.mOwn) && Same(stage, sAhead.mStage);
     }
 
-    /// The rest of the ordinary tick after the animation, when a script that ran with it changed the unit.
+    /**
+     * The rest of the ordinary tick after the animation, when a script that ran with it changed the unit.
+     */
     void FinishAsOrdinary(
       Unit& unit
     )
@@ -1200,7 +1238,9 @@ namespace moho
       CommitAfterPose(unit, p);
     }
 
-    /// How a member of the input is known to be still true in the unit's turn.
+    /**
+     * How a member of the input is known to be still true in the unit's turn.
+     */
     enum class EGuard : std::uint8_t
     {
       Own,   // SOwnValues, compared
@@ -1232,8 +1272,10 @@ namespace moho
       }
     };
 
-    // The lists below bind every member of their struct by position: a new member stops the build here until it
-    // is listed, with the guard that protects it.
+    /**
+     * The lists below bind every member of their struct by position: a new member stops the build here until it
+     * is listed, with the guard that protects it.
+     */
     void ListFormation(
       const SUnitFormationFacts& facts,
       SMembers& list
@@ -1553,7 +1595,9 @@ namespace moho
         : nullptr;
     }
 
-    /// Computes the tick again and names the first thing that is not as it was ahead, or gives null.
+    /**
+     * Computes the tick again and names the first thing that is not as it was ahead, or gives null.
+     */
     [[nodiscard]] const char* Recomputed(
       const Unit& unit,
       const SPrepared& p,
@@ -1590,7 +1634,9 @@ namespace moho
       return POSE_PlanDiffers(unit, p.mPosePlan, PoseMotionOf(unit, then.mInput, then.mRecord), p.mPose);
     }
 
-    /// Checks one waiting tick against a new one made now. False: it is not what the unit's turn would do.
+    /**
+     * Checks one waiting tick against a new one made now. False: it is not what the unit's turn would do.
+     */
     [[nodiscard]] bool CheckPrepared(
       const Unit& unit,
       const SPrepared& p,
@@ -1630,8 +1676,10 @@ namespace moho
       return false;
     }
 
-    /// Has the unit tick, one step from what was computed and the next step as before, and compares every byte the tick
-    /// left with the record. So a result that is not written back, or that the record lacks, shows.
+    /**
+     * Has the unit tick, one step from what was computed and the next step as before, and compares every byte the tick
+     * left with the record. So a result that is not written back, or that the record lacks, shows.
+     */
     void CheckLeft(
       Unit& unit,
       const SPrepared& p,
@@ -1707,7 +1755,9 @@ namespace moho
       tUnitTicksAhead = EUnitTicksAhead::Prepared;
     }
 
-    /// A unit that stands has a short tick, which hardly pays for the hand-over. One that hovers or flies never has.
+    /**
+     * A unit that stands has a short tick, which hardly pays for the hand-over. One that hovers or flies never has.
+     */
     [[nodiscard]] bool Moves(
       const Unit& unit
     ) noexcept
@@ -1717,8 +1767,10 @@ namespace moho
          unit.GetBlueprint()->Physics.MotionType == RULEUMT_Hover);
     }
 
-    /// The place in the order of the unit whose turn it is, or `mCount`. It is the next one, unless units in front of
-    /// it died or it woke since.
+    /**
+     * The place in the order of the unit whose turn it is, or `mCount`. It is the next one, unless units in front of
+     * it died or it woke since.
+     */
     [[nodiscard]] std::size_t FindSlot(
       const Entity& entity
     ) noexcept
@@ -1884,7 +1936,9 @@ namespace moho
   {
     namespace
     {
-      /// What a script object is to a unit's tick.
+      /**
+       * What a script object is to a unit's tick.
+       */
       enum class EScriptKind : std::uint8_t
       {
         Other,
@@ -1914,7 +1968,9 @@ namespace moho
         return dynamic_cast<const CAiAttackerImpl*>(&object) != nullptr ? EScriptKind::Attacker : EScriptKind::Other;
       }
 
-      /// `KindOf`, remembered for each class.
+      /**
+       * `KindOf`, remembered for each class.
+       */
       [[nodiscard]] EScriptKind RememberedKindOf(
         const CScriptObject& object
       )

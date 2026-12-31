@@ -68,7 +68,9 @@ namespace fa
     ::CloseHandle(AsHandle(mMutex));
   }
 
-  // boost's condition_impl::notify_all (Win32).
+  /**
+   * boost's condition_impl::notify_all (Win32).
+   */
   void condition::notify_all()
   {
     unsigned signals = 0;
@@ -101,7 +103,9 @@ namespace fa
     }
   }
 
-  // boost's condition_impl::enter_wait (Win32): register as blocked while the gate is open.
+  /**
+   * boost's condition_impl::enter_wait (Win32): register as blocked while the gate is open.
+   */
   void condition::EnterWait()
   {
     Acquire(mGate);
@@ -109,7 +113,9 @@ namespace fa
     ReleaseOne(mGate);
   }
 
-  // boost's condition_impl::do_wait (Win32).
+  /**
+   * boost's condition_impl::do_wait (Win32).
+   */
   void condition::DoWait()
   {
     Acquire(mQueue);

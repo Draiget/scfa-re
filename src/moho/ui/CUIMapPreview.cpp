@@ -18,7 +18,9 @@ namespace
   std::mutex sPreviewCacheMutex;
   moho::UiMapPreviewCache<moho::ID3DTextureSheet> sPreviewCache{};
 
-  /** The key of the map file as it is now; empty, which the cache doesn't keep, when it isn't there. */
+  /**
+   * The key of the map file as it is now; empty, which the cache doesn't keep, when it isn't there.
+   */
   [[nodiscard]] std::string PreviewKey(
     const char* const mapPath
   )

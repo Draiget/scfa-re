@@ -34,7 +34,9 @@ namespace
   using scfa::setup::test::TempDir;
   using scfa::setup::test::Write;
 
-  /** The kinds of packets the connection uses. */
+  /**
+   * The kinds of packets the connection uses.
+   */
   enum Kind : std::uint32_t
   {
     kMulti = 1,
@@ -53,7 +55,9 @@ namespace
 
   // --- Wire ---------------------------------------------------------------------------------------------------------
 
-  /** The only field of `message`; nothing when it is broken, or there is none or more than one. */
+  /**
+   * The only field of `message`; nothing when it is broken, or there is none or more than one.
+   */
   std::optional<ProtoField> OnlyField(
     const std::string_view message
   )
@@ -67,7 +71,9 @@ namespace
     return !reader.Next(second) && !reader.Broken() ? std::optional(field) : std::nullopt;
   }
 
-  /** Whether the first field can't be read, and the reader says so and goes no further. */
+  /**
+   * Whether the first field can't be read, and the reader says so and goes no further.
+   */
   bool IsBroken(
     const std::string_view message
   )
@@ -90,7 +96,9 @@ namespace
     return EncodePacket(packet);
   }
 
-  /** Several messages in one, as Steam bundles them. */
+  /**
+   * Several messages in one, as Steam bundles them.
+   */
   std::string Bundle(
     const std::vector<std::string>& messages,
     const bool gzip
@@ -109,7 +117,9 @@ namespace
     return PacketText(kMulti, body.Text());
   }
 
-  /** The bodies of the packets in `message`; nothing when it is damaged. */
+  /**
+   * The bodies of the packets in `message`; nothing when it is damaged.
+   */
   std::optional<std::vector<std::string>> Bodies(
     const std::string& message
   )
@@ -461,7 +471,9 @@ namespace
   const DepotKey kKey = KeyFrom(9);
   constexpr char kDamaged[] = "the manifest is damaged";
 
-  /** "Supreme Commander: Forged Alliance. " 40 times. */
+  /**
+   * "Supreme Commander: Forged Alliance. " 40 times.
+   */
   std::string LzmaText()
   {
     std::string text;
@@ -481,10 +493,14 @@ namespace
     "\x00\x29\x9D\x4A\x07\x4A\x09\xA3\x0A\x88\x71\x82\xC0\x03\xC4\xC6\x4A\x56\x53\x27\x93\x41\xDC\xB7"
     "\xD5\x2D\xD3\x6B\x60\x34\xCE\x66\x1A\x4A\x89\x69\x01\x8D\x9B\xB1\x9F\x28\x6C\x40\xDC\xBC\xD0\x70"
     "\x87\xC0\x05\xFF\xFF\xF6\x96\x70\x00"s;
-  /** The first five bytes: lc 3, lp 0, pb 2, and a window of 1 MB. */
+  /**
+   * The first five bytes: lc 3, lp 0, pb 2, and a window of 1 MB.
+   */
   const std::string kLzmaProperties = "\x5D\x00\x00\x10\x00"s;
 
-  /** What a chunk of `plain`, sent as `packed`, opens to. */
+  /**
+   * What a chunk of `plain`, sent as `packed`, opens to.
+   */
   std::expected<std::string, std::string> OpenPacked(
     const std::string& packed,
     const std::string& plain
@@ -500,7 +516,9 @@ namespace
     return Base64(Seal(name + '\0', kKey));
   }
 
-  /** Three files, a folder and a link, some with their names encrypted. */
+  /**
+   * Three files, a folder and a link, some with their names encrypted.
+   */
   std::string SomeManifest(
     const bool sealedNames
   )
@@ -520,7 +538,9 @@ namespace
     );
   }
 
-  /** The error of a manifest with the one file `file`; empty when it is taken. */
+  /**
+   * The error of a manifest with the one file `file`; empty when it is taken.
+   */
   std::string ErrorOf(
     const Listed& file
   )
@@ -942,7 +962,9 @@ namespace
   constexpr char kPoll[] = "PollAuthSessionStatus";
   constexpr char kCode[] = "UpdateAuthSessionWithSteamGuardCode";
 
-  /** One key for all tests here, as making one takes a moment. */
+  /**
+   * One key for all tests here, as making one takes a moment.
+   */
   RsaKey& AccountKey()
   {
     static RsaKey key(2048);
@@ -954,7 +976,9 @@ namespace
     return ProtoWriter().Bytes(1, AccountKey().Modulus()).Bytes(2, "010001").Number(3, 987654321).Text();
   }
 
-  /** The start of a sign-in by password; `guards`: the kinds of confirmation that Steam takes. */
+  /**
+   * The start of a sign-in by password; `guards`: the kinds of confirmation that Steam takes.
+   */
   std::string Begun(
     const std::vector<int>& guards
   )
@@ -979,7 +1003,9 @@ namespace
     return ProtoWriter().Bytes(3, "the token").Bytes(4, "another token").Bytes(6, "player").Text();
   }
 
-  /** What StartQr says when Steam answers with `result` and nothing else. */
+  /**
+   * What StartQr says when Steam answers with `result` and nothing else.
+   */
   std::optional<Problem> WhyAfter(
     const Response& response
   )
@@ -1341,7 +1367,9 @@ namespace
     return EncodePacket(answer);
   }
 
-  /** `answer` for everything but the start of the connection, which goes well. */
+  /**
+   * `answer` for everything but the start of the connection, which goes well.
+   */
   PacketServer::Answer AfterLogOn(
     PacketServer::Answer answer
   )
@@ -1367,7 +1395,9 @@ namespace
     return message.Text();
   }
 
-  /** A session signed in to `server` as nobody. */
+  /**
+   * A session signed in to `server` as nobody.
+   */
   void SignInTo(
     Session& session,
     const PacketServer& server
@@ -1379,7 +1409,9 @@ namespace
     ASSERT_TRUE(loggedOn) << loggedOn.error().detail;
   }
 
-  /** What Depots says when Steam sends `text` about app 9420. */
+  /**
+   * What Depots says when Steam sends `text` about app 9420.
+   */
   std::expected<std::vector<Depot>, Failure> DepotsFrom(
     const std::string& text,
     const std::uint32_t app = kForgedAlliance
@@ -1403,7 +1435,9 @@ namespace
     ProtoWriter more;
   };
 
-  /** The content servers Session keeps of `servers`, for app 9420. */
+  /**
+   * The content servers Session keeps of `servers`, for app 9420.
+   */
   std::expected<std::vector<std::string>, Failure> ServersFrom(
     const std::vector<ListedServer>& servers
   )
@@ -1941,7 +1975,9 @@ namespace
     return paths;
   }
 
-  /** What a file's parts make. */
+  /**
+   * What a file's parts make.
+   */
   std::string Joined(
     const std::vector<std::string>& parts
   )
@@ -1955,7 +1991,9 @@ namespace
 
   const std::vector<std::string> kParts{Noise(21, 3000), Noise(22, 3000), Noise(23, 1234)};
 
-  /** A depot with the one file "gamedata/units.scd" made of kParts. */
+  /**
+   * A depot with the one file "gamedata/units.scd" made of kParts.
+   */
   TestDepot OneFile()
   {
     TestDepot depot(9421);

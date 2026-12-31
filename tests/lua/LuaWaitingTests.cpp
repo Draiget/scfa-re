@@ -36,7 +36,9 @@ namespace
     }
   };
 
-  // The link is back, so nobody is quiet any more, and still the match stands: the window has to stay.
+  /**
+   * The link is back, so nobody is quiet any more, and still the match stands: the window has to stay.
+   */
   TEST_F(
     LuaWaiting,
     APlayerOnTheWayBackIsStillWaitedFor
@@ -96,7 +98,9 @@ namespace
     )");
   }
 
-  // Someone who is nearly back when the time runs out gets one more minute, not another wait.
+  /**
+   * Someone who is nearly back when the time runs out gets one more minute, not another wait.
+   */
   TEST_F(
     LuaWaiting,
     TheLastStretchIsShortAndNeedsReports
@@ -131,7 +135,9 @@ namespace
     )");
   }
 
-  // A player who was defeated early and stays to watch must not cost somebody else the way back.
+  /**
+   * A player who was defeated early and stays to watch must not cost somebody else the way back.
+   */
   TEST_F(
     LuaWaiting,
     AWatchingPlayersGameVotesOnlyAfterThePlayers

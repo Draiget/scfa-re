@@ -144,7 +144,9 @@ namespace
     return separators;
   }
 
-  /** Splits global `lob_IgnoreNames` CSV text into ignore-name tokens used by `CMatchLobby::ConnectToPeer`. */
+  /**
+   * Splits global `lob_IgnoreNames` CSV text into ignore-name tokens used by `CMatchLobby::ConnectToPeer`.
+   */
   [[nodiscard]] fa::vector<fa::string> BuildLobbyIgnoreNameList(
     const fa::set<char>& separatorsParam
   )
@@ -294,11 +296,15 @@ scfa::RRef CMatchLobby::GetDerivedObjectRef()
 
 namespace
 {
-  // Added in our engine implementation (issue #215): live CMatchLobby objects,
-  // for LOBBY_IsActive.
+  /**
+   * Added in our engine implementation (issue #215): live CMatchLobby objects,
+   * for LOBBY_IsActive.
+   */
   std::atomic<int> sLiveLobbies{0};
-  // Added in our engine implementation, server mode (plan WP2.8): the lobby made over the server session's
-  // connector, while it lives.
+  /**
+   * Added in our engine implementation, server mode (plan WP2.8): the lobby made over the server session's
+   * connector, while it lives.
+   */
   moho::CMatchLobby* sServerSessionLobby = nullptr;
 } // namespace
 
@@ -935,7 +941,9 @@ void CMatchLobby::OnPeerFeatures(
 
 namespace
 {
-  /// How long a player has to announce, after their link, before a flow-field lobby treats them as without it.
+  /**
+   * How long a player has to announce, after their link, before a flow-field lobby treats them as without it.
+   */
   constexpr std::chrono::seconds kFlowFieldAnnounceWait{6};
 
   [[nodiscard]] std::string FlowFieldMismatchText(
@@ -2951,7 +2959,9 @@ LuaPlus::LuaObject CMatchLobby::GetPeers(
 
 namespace
 {
-  /** `BuildLaunchInfo`'s participants: the lobby's peers, through its own bookkeeping. */
+  /**
+   * `BuildLaunchInfo`'s participants: the lobby's peers, through its own bookkeeping.
+   */
   class CMatchLobbyLaunchParticipants final : public moho::ILaunchParticipants
   {
   public:
@@ -2971,7 +2981,9 @@ namespace
       mAssigning = true;
     }
 
-    /** Whether a throw came from the part that hands out client indices and sources. */
+    /**
+     * Whether a throw came from the part that hands out client indices and sources.
+     */
     [[nodiscard]] bool Assigning() const noexcept
     {
       return mAssigning;

@@ -13,7 +13,9 @@ namespace
   using moho::math::Vector2f;
   using moho::math::Vector3f;
 
-  /// `fstp dword`.
+  /**
+   * `fstp dword`.
+   */
   [[nodiscard]] float Store(
     const X87Float value
   ) noexcept
@@ -21,8 +23,10 @@ namespace
     return static_cast<float>(value);
   }
 
-  /// Vector3::Dot inlined: ((x*x' + y*y') + z*z') on the stack, the result
-  /// stored.
+  /**
+   * Vector3::Dot inlined: ((x*x' + y*y') + z*z') on the stack, the result
+   * stored.
+   */
   [[nodiscard]] float Dot(
     const Vector3f& lhs,
     const Vector3f& rhs
@@ -39,7 +43,9 @@ namespace
     return fa::DotStored(lhs.x, lhs.y, rhs.x, rhs.y);
   }
 
-  /// The inlined Vector3 operators: each lane formed on the stack and stored.
+  /**
+   * The inlined Vector3 operators: each lane formed on the stack and stored.
+   */
   [[nodiscard]] Vector3f Sub(
     const Vector3f& lhs,
     const Vector3f& rhs
@@ -92,7 +98,9 @@ namespace
     return {lhs.x - rhs.x, lhs.y - rhs.y};
   }
 
-  /// Math<float>::FAbs inlined: `fabs` of the stored argument, stored.
+  /**
+   * Math<float>::FAbs inlined: `fabs` of the stored argument, stored.
+   */
   [[nodiscard]] float BinaryFAbs(
     const float value
   ) noexcept
@@ -100,8 +108,10 @@ namespace
     return platform::Abs(value);
   }
 
-  /// Math<float>::Sqrt: `_CIsqrt` runs `fsqrt` under 24-bit precision control,
-  /// one rounding of the root to a float.
+  /**
+   * Math<float>::Sqrt: `_CIsqrt` runs `fsqrt` under 24-bit precision control,
+   * one rounding of the root to a float.
+   */
   [[nodiscard]] float BinarySqrt(
     const float value
   ) noexcept
@@ -109,7 +119,9 @@ namespace
     return std::sqrt(value);
   }
 
-  /// Math<float>::InvSqrt: `fld1; fdivr` of the root on the stack, stored.
+  /**
+   * Math<float>::InvSqrt: `fld1; fdivr` of the root on the stack, stored.
+   */
   [[nodiscard]] float BinaryInvSqrt(
     const float value
   ) noexcept
@@ -117,8 +129,10 @@ namespace
     return Store(X87Float(1.0f) / BinarySqrt(value));
   }
 
-  /// IntrLine3Box3<float>::Clip: the products stay on the stack for the comparisons, the quotient is stored. A NaN
-  /// denominator takes the last branch.
+  /**
+   * IntrLine3Box3<float>::Clip: the products stay on the stack for the comparisons, the quotient is stored. A NaN
+   * denominator takes the last branch.
+   */
   [[nodiscard]] bool Clip(
     const float denom,
     const float numer,
@@ -147,8 +161,10 @@ namespace
     return numer <= 0.0f;
   }
 
-  /// IntrLine3Box3<float>::DoClipping. The intersection points are formed
-  /// inline.
+  /**
+   * IntrLine3Box3<float>::DoClipping. The intersection points are formed
+   * inline.
+   */
   [[nodiscard]] int DoClipping(
     float t0,
     float t1,
@@ -184,7 +200,9 @@ namespace
     return 0;
   }
 
-  /// DistVector2Box2<float>::GetSquared (the closest point is not kept).
+  /**
+   * DistVector2Box2<float>::GetSquared (the closest point is not kept).
+   */
   [[nodiscard]] float SquaredDistanceVector2Box2(
     const Vector2f& point,
     const moho::math::Box2f& box
@@ -485,7 +503,9 @@ namespace moho::math
 
   namespace
   {
-    // IntrBox3Sphere3<float>'s private helpers, with the query's state.
+    /**
+     * IntrBox3Sphere3<float>'s private helpers, with the query's state.
+     */
     struct BoxSphereSweep
     {
       const Sphere3f& sphere;

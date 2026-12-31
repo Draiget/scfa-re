@@ -32,7 +32,9 @@ using Microsoft::WRL::ComPtr;
 
 namespace
 {
-  // frame.fx's bloom: what KnowsFrame looks for, and what the passes below run.
+  /**
+   * frame.fx's bloom: what KnowsFrame looks for, and what the passes below run.
+   */
   constexpr char kFrameText[] = R"fx(
 texture FrameTexture1;
 float BlurKernel[] = { -3, -2, -1,  0,  1,  2, 3, };
@@ -107,9 +109,11 @@ technique TFrameAdd
 }
 )fx";
 
-  // Stands in for the backends: a viewport lies half a pixel right and down, and the effect translator takes that back
-  // off in frame.fx's vertex shaders. ReadsPS gives the places the blurs read from. Exactly is 1: the software device
-  // cuts a filtered read that goes straight into 8 bits, where a graphics card rounds.
+  /**
+   * Stands in for the backends: a viewport lies half a pixel right and down, and the effect translator takes that back
+   * off in frame.fx's vertex shaders. ReadsPS gives the places the blurs read from. Exactly is 1: the software device
+   * cuts a filtered read that goes straight into 8 bits, where a graphics card rounds.
+   */
   constexpr char kFrameEntries[] = R"fx(
 float4 scfa_ViewportSize;
 float Exactly;
@@ -132,9 +136,11 @@ float4 BlurDown( Drawn d ) : SV_Target { return BlurVerticalPS(d.Pos, d.Tex1, d.
 float4 ReadsPS( Drawn d ) : SV_Target { return float4(d.Tex1 * float2(framewidth, frameheight), 0, 0); }
 )fx";
 
-  // The copy of the window at half its size, as the graphics layer's stretched copy draws it. Drawn into floats and
-  // rounded here: the software device cuts a filtered read that goes straight into 8 bits, where a graphics card
-  // rounds.
+  /**
+   * The copy of the window at half its size, as the graphics layer's stretched copy draws it. Drawn into floats and
+   * rounded here: the software device cuts a filtered read that goes straight into 8 bits, where a graphics card
+   * rounds.
+   */
   constexpr char kHalvePS[] = R"hlsl(
 Texture2D<float4> Picture : register(t4);
 SamplerState Linear : register(s0);
@@ -145,7 +151,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
 }
 )hlsl";
 
-  /** A picture of 4 channels: numbers of 8 bits for a window or a glow, floats where places are measured. */
+  /**
+   * A picture of 4 channels: numbers of 8 bits for a window or a glow, floats where places are measured.
+   */
   template <class T>
   struct Picture
   {
@@ -224,7 +232,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
       return read;
     }
 
-    /** What one draw binds. */
+    /**
+     * What one draw binds.
+     */
     struct Pass
     {
       std::string vertexSource, vertexEntry, pixelSource, pixelEntry;
@@ -236,7 +246,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
       bool effect = false;
     };
 
-    /** The target of `width` by `height` after `pass`; it starts as `before` where there is one. */
+    /**
+     * The target of `width` by `height` after `pass`; it starts as `before` where there is one.
+     */
     template <class T>
     [[nodiscard]] Picture<T> Draw(
       const Pass& pass,
@@ -374,7 +386,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
       return buffer;
     }
 
-    /** An effect shader's variables: what `set` names, and the values the text gives the others. */
+    /**
+     * An effect shader's variables: what `set` names, and the values the text gives the others.
+     */
     [[nodiscard]] ComPtr<ID3D11Buffer> EffectConstants(
       ID3DBlob* const code,
       const std::map<std::string, std::vector<float>>& set
@@ -404,7 +418,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
       return Constants(values);
     }
 
-    /** The quad a frame of `width` by `height` is drawn with (CRenFrame::InitTransformedVerts). */
+    /**
+     * The quad a frame of `width` by `height` is drawn with (CRenFrame::InitTransformedVerts).
+     */
     void DrawQuad(
       ID3DBlob* const vertexCode,
       const float width,
@@ -459,7 +475,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
     return h ^ (h >> 16U);
   }
 
-  /** A window: smooth ground with grain, hard edges, and shapes that glow a little, half and fully. `wild`: noise. */
+  /**
+   * A window: smooth ground with grain, hard edges, and shapes that glow a little, half and fully. `wild`: noise.
+   */
   [[nodiscard]] Bytes MakeWindow(
     const int width,
     const int height,
@@ -495,7 +513,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
     return window;
   }
 
-  /** A picture of 0 to 1 in 8 bits a channel; `tie` is added first and decides where the middle of two steps goes. */
+  /**
+   * A picture of 0 to 1 in 8 bits a channel; `tie` is added first and decides where the middle of two steps goes.
+   */
   [[nodiscard]] Bytes Rounded(
     const Floats& picture,
     const float tie
@@ -508,7 +528,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
     return bytes;
   }
 
-  /** The largest difference of two pictures, and how many channels differ. */
+  /**
+   * The largest difference of two pictures, and how many channels differ.
+   */
   struct Apart
   {
     int most = 1000;
@@ -534,7 +556,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
     return apart;
   }
 
-  /** The switches and the map's values a bloom is made with. */
+  /**
+   * The switches and the map's values a bloom is made with.
+   */
   struct Look
   {
     float amount = 0.0f;
@@ -542,7 +566,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
     float wide = 0.0f; // ren_BloomWide
   };
 
-  /** What the bloom leaves: its own blurred glow, and the window with everything added. */
+  /**
+   * What the bloom leaves: its own blurred glow, and the window with everything added.
+   */
   struct Result
   {
     Bytes glow;
@@ -571,7 +597,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
     };
   }
 
-  /** ren_BloomWide's levels from `glow`, summed in the first, and the pass that adds them to `window`. */
+  /**
+   * ren_BloomWide's levels from `glow`, summed in the first, and the pass that adds them to `window`.
+   */
   [[nodiscard]] Bytes AddWide(
     const Bytes& glow,
     const Bytes& window,
@@ -621,7 +649,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
     return pass(room ? "RoomPS" : "UpPS", levels[0], window.width, window.height, weight, 0.0f, blend, &window, true);
   }
 
-  /** frame.fx's text up to its techniques, the bloom into the room left up to white with it. */
+  /**
+   * frame.fx's text up to its techniques, the bloom into the room left up to white with it.
+   */
   [[nodiscard]] std::string FrameCode(
     const std::string& effect
   )
@@ -634,7 +664,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
       "float4 AddRoom( Drawn d ) : SV_Target { return ScfaAddRoomPS(d.Pos, d.Tex1, d.Tex2); }\n";
   }
 
-  /** The bloom as frame.fx's own passes draw it. */
+  /**
+   * The bloom as frame.fx's own passes draw it.
+   */
   [[nodiscard]] Result DrawFrame(
     const std::string& code,
     const Bytes& window,
@@ -706,7 +738,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
     return result;
   }
 
-  /** ren_BloomLean's extract and blurs. */
+  /**
+   * ren_BloomLean's extract and blurs.
+   */
   [[nodiscard]] Bytes DrawLean(
     const Bytes& window,
     const Look& look
@@ -736,7 +770,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
     return glow;
   }
 
-  /** The window with `glow` added by frame.fx's own last pass. */
+  /**
+   * The window with `glow` added by frame.fx's own last pass.
+   */
   [[nodiscard]] Bytes AddGlow(
     const std::string& code,
     const Bytes& glow,
@@ -765,7 +801,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
     return TheGpu().Draw<std::uint8_t>(draw, window.width, window.height, &window);
   }
 
-  // Even sides, odd ones, and a narrow window whose last level is a pixel high.
+  /**
+   * Even sides, odd ones, and a narrow window whose last level is a pixel high.
+   */
   constexpr int kWindows[][2] = {{256, 144}, {213, 121}, {97, 35}};
 
   constexpr Look kLooks[] = {
@@ -778,7 +816,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
     {0.1f, 0.3f, 2.0f},
   };
 
-  /** Both ways over every window and look, compared; `code` is the effect's. */
+  /**
+   * Both ways over every window and look, compared; `code` is the effect's.
+   */
   void CompareAll(
     const std::string& code
   )
@@ -862,7 +902,9 @@ TEST(
   }
 }
 
-// The window ends within one step of 255 of what frame.fx's passes and the separate wide glow leave.
+/**
+ * The window ends within one step of 255 of what frame.fx's passes and the separate wide glow leave.
+ */
 TEST(
   LeanBloom,
   SamePicture
@@ -872,7 +914,9 @@ TEST(
   CompareAll(FrameCode(kFrameText));
 }
 
-// The same against the game's own file.
+/**
+ * The same against the game's own file.
+ */
 TEST(
   LeanBloom,
   SamePictureAsTheGamesFile
@@ -886,8 +930,10 @@ TEST(
   CompareAll(FrameCode(stock));
 }
 
-// The mean of four texels often lies halfway between two steps. The shader takes those up, as Direct3D's rule for a
-// picture of 8 bits; a card whose copy takes them down has a glow a little darker with the switch off.
+/**
+ * The mean of four texels often lies halfway between two steps. The shader takes those up, as Direct3D's rule for a
+ * picture of 8 bits; a card whose copy takes them down has a glow a little darker with the switch off.
+ */
 TEST(
   LeanBloom,
   HalfStepsOfTheCopyMoveTheWindowLittle
@@ -908,7 +954,9 @@ TEST(
   EXPECT_LE(most, 5);
 }
 
-// A mod's own bloom keeps its passes.
+/**
+ * A mod's own bloom keeps its passes.
+ */
 TEST(
   LeanBloom,
   AnotherFrameEffectKeepsItsPasses

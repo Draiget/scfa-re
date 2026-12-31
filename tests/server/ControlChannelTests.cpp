@@ -61,7 +61,9 @@ namespace
     return {reinterpret_cast<const std::uint8_t*>(text.data()), text.size()};
   }
 
-  /** Both ends after the handshake, the server's and the service's. */
+  /**
+   * Both ends after the handshake, the server's and the service's.
+   */
   struct SPair
   {
     CControlChannel server{VectorKey(), EControlRole::Server, Nonce(0x10)};
@@ -181,7 +183,9 @@ TEST(
   }
 }
 
-// Plan WP17.2: what the listener reads of a request (server/ControlListener.h).
+/**
+ * Plan WP17.2: what the listener reads of a request (server/ControlListener.h).
+ */
 TEST(
   ControlListener,
   ParsesFlatRequests

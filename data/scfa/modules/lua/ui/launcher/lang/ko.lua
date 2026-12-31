@@ -3089,4 +3089,6 @@ Strings = {
     ['%s is on the way back.'] = '%s 님이 돌아오는 중입니다.',
     ['%s didn\'t come back in time.'] = '%s 님이 제시간에 돌아오지 못했습니다.',
     ['The match goes on without them.'] = '게임은 이 플레이어 없이 계속됩니다.',
+    ['%s: sign in to FAF so its game files can be downloaded.'] = '%s: 게임 파일을 다운로드하려면 FAF에 로그인하세요.',
+    ['Downloads %s, then restarts to create it.'] = '%s 파일을 다운로드한 뒤 다시 시작해 방을 만듭니다.',
 }

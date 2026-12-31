@@ -18,7 +18,9 @@ namespace moho::lights
     constexpr std::uint32_t kLightFloats = 12U;
     constexpr std::uint32_t kCasterFloats = 16U;
 
-    // The bits first..last of a word.
+    /**
+     * The bits first..last of a word.
+     */
     [[nodiscard]] std::uint64_t Bits(
       const std::int32_t first,
       const std::int32_t last
@@ -46,7 +48,9 @@ namespace moho::lights
       }
     };
 
-    // The tiles that [low, high] touches, the edges included (the test of the field's HLSL); none for a NaN.
+    /**
+     * The tiles that [low, high] touches, the edges included (the test of the field's HLSL); none for a NaN.
+     */
     [[nodiscard]] Span Touched(
       const float low,
       const float high,
@@ -73,7 +77,9 @@ namespace moho::lights
       double z = 0.0;
     };
 
-    // The corners of the smallest convex shape round the points, in order round it.
+    /**
+     * The corners of the smallest convex shape round the points, in order round it.
+     */
     [[nodiscard]] std::vector<Point> Hull(
       std::vector<Point> points
     )
@@ -106,7 +112,9 @@ namespace moho::lights
       return hull;
     }
 
-    // What the view shows from `low` up, seen from above; empty when it can't be told.
+    /**
+     * What the view shows from `low` up, seen from above; empty when it can't be told.
+     */
     [[nodiscard]] std::vector<Point> ShownGround(
       const FieldView& view,
       const FieldWindow& window,
@@ -330,7 +338,9 @@ namespace moho::lights
     mGroundKnown = false;
   }
 
-  // The lights into the lists of the blocks they reach, and the tiles they reach into mLit.
+  /**
+   * The lights into the lists of the blocks they reach, and the tiles they reach into mLit.
+   */
   void FieldPlan::PutLights(
     const FieldPlanInput& in
   )
@@ -424,7 +434,9 @@ namespace moho::lights
     }
   }
 
-  // The lists go behind the groups; the words of each block say where its own are.
+  /**
+   * The lists go behind the groups; the words of each block say where its own are.
+   */
   void FieldPlan::PutLists()
   {
     const auto put = [&](const std::vector<std::uint32_t>& list, const std::size_t at) {
