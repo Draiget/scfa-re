@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "09c32a86667982daef6f38e7b05b4feb08558252",
+  "commit": "7208edb77937024c9434cfb06324461d5fcb7b9c",
   "areas": [
     {
       "name": "Speed",
@@ -962,6 +962,13 @@
           ],
           "pulls": [
             1389
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The mouse no longer runs ahead of the marked row in menus and lists when vertical sync is on.",
+          "commits": [
+            "7208edb77"
           ]
         }
       ]
@@ -2065,6 +2072,13 @@
           "text": "Settings, saves and replays are found again when a folder or file name has an emoji or a rare character.",
           "commits": [
             "8a9440fed"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "When the computer runs out of memory, the crash report now says so and how much was asked for",
+          "commits": [
+            "e1a5de1e2"
           ]
         }
       ]

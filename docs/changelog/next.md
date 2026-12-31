@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-31 · up to [`09c32a8`](https://github.com/Draiget/scfa-re/commit/09c32a86667982daef6f38e7b05b4feb08558252) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-31 · up to [`7208edb`](https://github.com/Draiget/scfa-re/commit/7208edb77937024c9434cfb06324461d5fcb7b9c) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 73 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 69 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 109
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 73 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 69 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 111
 
 ## Speed
 
@@ -136,6 +136,7 @@ On master, in no release yet. Last change 2026-12-31 · up to [`09c32a8`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Start positions, mass and hydrocarbon points on the room's map picture are now big enough to find on large screens. <a href="https://github.com/Draiget/scfa-re/commit/055969c90" title="Commit 055969c"><img src="badges/commit.svg" alt="commit 055969c" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On a touchpad, lists no longer jump while you swipe sideways, and slow scrolling works on the network panel. <a href="https://github.com/Draiget/scfa-re/commit/fb2edfd03" title="Commit fb2edfd"><img src="badges/commit.svg" alt="commit fb2edfd" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Engineers waiting at a factory's attack-move rally point follow it when you drag it elsewhere. <a href="https://github.com/Draiget/scfa-re/commit/c296341bc" title="Commit c296341"><img src="badges/commit.svg" alt="commit c296341" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The mouse no longer runs ahead of the marked row in menus and lists when vertical sync is on. <a href="https://github.com/Draiget/scfa-re/commit/7208edb77" title="Commit 7208edb"><img src="badges/commit.svg" alt="commit 7208edb" height="14" align="absmiddle"></a>
 
 ## Launcher
 
@@ -293,5 +294,6 @@ On master, in no release yet. Last change 2026-12-31 · up to [`09c32a8`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, tiling the game or leaving full screen from the desktop keeps the picture in proportion and clicks on target, and the game no longer minimizes itself when you switch to another program. [#1388](https://github.com/Draiget/scfa-re/pull/1388) <a href="https://github.com/Draiget/scfa-re/commit/ecbb4d797" title="Commit ecbb4d7"><img src="badges/commit.svg" alt="commit ecbb4d7" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Restarting the game preserves newer preferences reliably, retries brief file locks when saving, and prevents unsupported values from breaking Game.prefs. [#1419](https://github.com/Draiget/scfa-re/pull/1419) <a href="https://github.com/Draiget/scfa-re/commit/fe8e943e6" title="Commit fe8e943"><img src="badges/commit.svg" alt="commit fe8e943" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Settings, saves and replays are found again when a folder or file name has an emoji or a rare character. <a href="https://github.com/Draiget/scfa-re/commit/8a9440fed" title="Commit 8a9440f"><img src="badges/commit.svg" alt="commit 8a9440f" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> When the computer runs out of memory, the crash report now says so and how much was asked for <a href="https://github.com/Draiget/scfa-re/commit/e1a5de1e2" title="Commit e1a5de1"><img src="badges/commit.svg" alt="commit e1a5de1" height="14" align="absmiddle"></a>
 
 [All versions](README.md)
