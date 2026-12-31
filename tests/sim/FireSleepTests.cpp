@@ -5,8 +5,6 @@
 
 #include "scfa/core/reflection/Reflection.h"
 
-#if SCFA_ARCH_64BIT
-
 #include <array>
 #include <cstdint>
 #include <memory>
@@ -23,6 +21,30 @@
 #include "moho/unit/core/Unit.h"
 #include "moho/unit/core/UnitWeapon.h"
 #include "moho/unit/tasks/CFireWeaponTask.h"
+
+/**
+ * A saved game may hold a weapon in the middle of its wait: its thread has the steps, its own clock the last one. The
+ * 32-bit game, which begins no such wait, reads the same steps and keeps them when a new target ends the wait.
+ */
+TEST(
+  FireSleep,
+  AWaitFromASavedGameCountsOnEveryArchitecture
+)
+{
+  moho::CTaskStage stage;
+  auto* const task = new moho::CFireWeaponTask(nullptr); // its thread takes it along
+  (void)moho::CTask::CreateTaskThread(task, &stage, false);
+  ASSERT_NE(task->mOwnerThread, nullptr);
+  task->mFireClock = 1;
+  task->mOwnerThread->SetPendingFrames(7);
+  EXPECT_EQ(task->FireClock(), 7);
+  task->RunNextStep();
+  EXPECT_EQ(task->mFireClock, 7);
+  EXPECT_EQ(task->mOwnerThread->mPendingFrames, 0);
+  EXPECT_EQ(task->FireClock(), 7);
+}
+
+#if SCFA_ARCH_64BIT
 
 namespace
 {

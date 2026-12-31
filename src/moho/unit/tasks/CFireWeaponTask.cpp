@@ -188,16 +188,17 @@ namespace moho
 
   std::int32_t CFireWeaponTask::FireClock() const noexcept
   {
-#if SCFA_ARCH_64BIT // sim_FireSleep
     if (const CTaskThread* const thread = mOwnerThread; thread != nullptr) {
-      const int left = thread->mAsleep && thread->mSleepDue != 0u && thread->mStage != nullptr
-        ? thread->mStage->TimedPendingNow(thread)
-        : thread->mPendingFrames;
+      int left = thread->mPendingFrames; // also on 32-bit, which begins no such wait but loads one from a saved game
+#if SCFA_ARCH_64BIT                      // sim_FireSleep
+      if (thread->mAsleep && thread->mSleepDue != 0u && thread->mStage != nullptr) {
+        left = thread->mStage->TimedPendingNow(thread);
+      }
+#endif
       if (left > 1) {
         return left; // only a wait for the next shot leaves this thread more than one frame
       }
     }
-#endif
     return mFireClock;
   }
 
