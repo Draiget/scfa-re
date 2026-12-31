@@ -16,8 +16,8 @@ A check that looks at nothing passes too. One passed on a build with the very fa
    | Changed | Proven by |
    |---|---|
    | logic | a unit test with its limits and its failures |
-   | compiler, linker, settings, package | the packaged program, started and used on each system it is for |
-   | drawing, sound, input, windows | the packaged game: it loads a map, plays a recorded game and quits |
+   | compiler, linker, settings, package | the packaged program, started and used on each system it is for; for another compiler version, optimisation or floating-point option [recorded games](../development/PR_REPLAY_CHECK.md) too |
+   | drawing, sound, input, windows | the running game: pictures or a video from before and after |
    | simulation | [recorded games](../development/PR_REPLAY_CHECK.md) |
    | a command | each way in which a user can start it, on each system |
    | memory, casts, threads | the [builds that look for such errors](../development/BUILDING.md) |
