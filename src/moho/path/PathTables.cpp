@@ -2926,7 +2926,7 @@ namespace moho
     &sim_PathAheadQueued
   );
 
-  bool sim_PathWorkLater = true;
+  bool sim_PathWorkLater = false;
   TConVar<bool> gTConVar_sim_PathWorkLater(
     "sim_PathWorkLater",
     "With sim_PathAheadAcrossTicks: while a worker still runs the search an army's path queue needs next, the armies "

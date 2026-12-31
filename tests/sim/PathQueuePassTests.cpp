@@ -552,6 +552,7 @@ namespace
         GTEST_SKIP() << "a pass runs ahead only with the flat node table";
       }
       moho::sim_Workers = 2;
+      moho::sim_PathWorkLater = true; // off by default, and tested all the same
       ASSERT_TRUE(moho::CSimWorkerPool::ParallelEnabled());
       moho::CSimJobStream::Get().Warm();
     }
@@ -563,7 +564,7 @@ namespace
       moho::sim_PathAheadAcrossTicksCheck = false;
       moho::sim_PathAheadExpected = true;
       moho::sim_PathAheadQueued = true;
-      moho::sim_PathWorkLater = true;
+      moho::sim_PathWorkLater = false;
       moho::sim_PathWorkLaterCheck = false;
       moho::sim_PathReplay = true;
       moho::sim_PathReplayCheck = false;
