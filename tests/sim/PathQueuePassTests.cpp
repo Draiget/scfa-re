@@ -8,6 +8,7 @@
 
 #if SCFA_ARCH_64BIT
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -51,6 +52,18 @@ namespace moho
 
 namespace
 {
+  /**
+   * A change that the queues aren't told of. A search on a worker may read the states meanwhile, so it is atomic, as
+   * `SIM_SharedWrite` is.
+   */
+  void FlipAttached(
+    moho::Unit& unit
+  )
+  {
+    std::atomic_ref(unit.mUnitVarDat.mUnitStates)
+      .fetch_xor(1ull << moho::UNITSTATE_Attached, std::memory_order_relaxed);
+  }
+
   using moho::math::Vector3f;
 
   constexpr int kMapCells = 128;
@@ -763,7 +776,7 @@ TEST_P(
     for (int step = 0; step < 200; ++step) {
       world.Step([&] {
         for (int i = 0; i < 3; ++i) {
-          crowd.Any().mUnit->mUnitVarDat.mUnitStates ^= 1ull << moho::UNITSTATE_Attached;
+          FlipAttached(*crowd.Any().mUnit);
         }
         crowd.Orders();
       });
@@ -1071,7 +1084,7 @@ TEST_P(
         yards.Orders();
         const auto disturb = [&] {
           for (int i = 0; i < 2; ++i) {
-            yards.Any().mUnit->mUnitVarDat.mUnitStates ^= 1ull << moho::UNITSTATE_Attached;
+            FlipAttached(*yards.Any().mUnit);
           }
           if (yards.Pick(0, 3) == 0) {
             const moho::SOCellPos cell = yards.Any().mNavigator->mCurrentPos;
@@ -1188,7 +1201,7 @@ TEST_P(
     world.TickArmyByArmy([&](const int army) {
       if (army == 1) {
         for (const std::unique_ptr<Strider>& strider : world.mStriders) {
-          strider->mUnit->mUnitVarDat.mUnitStates ^= 1ull << moho::UNITSTATE_Attached;
+          FlipAttached(*strider->mUnit);
         }
       }
     });

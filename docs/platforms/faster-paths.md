@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-102 switches, 43 of them named by a test.
+104 switches, 46 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -86,6 +86,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_ReconTickAheadCheck` | [`ReconTickAhead.h`](../../src/moho/ai/ReconTickAhead.h) 1 | [`ReconTickAheadTests.cpp`](../../tests/sim/ReconTickAheadTests.cpp) |
 | `sim_ReconTickAheadMin` | [`ReconTickAhead.h`](../../src/moho/ai/ReconTickAhead.h) 1 | [`ReconTickAheadTests.cpp`](../../tests/sim/ReconTickAheadTests.cpp) |
 | `sim_ReconUnitFlatWalk` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 3 | games only |
+| `sim_SkipUnreadSync` | [`SimSyncData.inl`](../../src/moho/sim/SimSyncData.inl) 1, [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 1 | [`SyncWalkChunksTests.cpp`](../../tests/sim/SyncWalkChunksTests.cpp) |
 | `sim_SseIntRounding` | [`X87Math.cpp`](../../src/legacy/math/X87Math.cpp) 1, [`X87Math.h`](../../src/legacy/math/X87Math.h) 1 | [`SimKernelTests.cpp`](../../tests/sim_math/SimKernelTests.cpp) |
 | `sim_SteeringSleep` | [`CAiSteeringImpl.cpp`](../../src/moho/ai/CAiSteeringImpl.cpp) 1 | [`SteeringSleepTests.cpp`](../../tests/sim/SteeringSleepTests.cpp) |
 | `sim_SubsetTimedWaits` | [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 3, [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 2, [`CFireWeaponTask.cpp`](../../src/moho/unit/tasks/CFireWeaponTask.cpp) 1 | [`TaskStageTests.cpp`](../../tests/sim/TaskStageTests.cpp) |
@@ -93,7 +94,8 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_SyncAttachHint` | [`Entity.cpp`](../../src/moho/entity/Entity.cpp) 3 | games only |
 | `sim_SyncEntityDelta` | [`Entity.cpp`](../../src/moho/entity/Entity.cpp) 6, [`EntityLuaFunctions.cpp`](../../src/moho/entity/EntityLuaFunctions.cpp) 1, [`SSTIEntityVariableData.cpp`](../../src/moho/entity/SSTIEntityVariableData.cpp) 1, [`SSTIEntityVariableData.h`](../../src/moho/entity/SSTIEntityVariableData.h) 1, [`UserEntity.cpp`](../../src/moho/entity/UserEntity.cpp) 1, [`UserEntity.h`](../../src/moho/entity/UserEntity.h) 1, [`BeatAhead.cpp`](../../src/moho/sim/BeatAhead.cpp) 1, [`CWldSessionCore.cpp`](../../src/moho/sim/CWldSessionCore.cpp) 1, [`ReconBlip.cpp`](../../src/moho/sim/ReconBlip.cpp) 2, [`SimDriver.h`](../../src/moho/sim/SimDriver.h) 2, [`SimLuaFunctions.cpp`](../../src/moho/sim/SimLuaFunctions.cpp) 4, [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 4, [`UnitGuard.inl`](../../src/moho/unit/core/UnitGuard.inl) 1, [`UnitInterface.inl`](../../src/moho/unit/core/UnitInterface.inl) 1 | games only |
 | `sim_SyncUnitDelta` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 1, [`CWldSessionCore.cpp`](../../src/moho/sim/CWldSessionCore.cpp) 1, [`ReconBlip.cpp`](../../src/moho/sim/ReconBlip.cpp) 4, [`ReconBlip.h`](../../src/moho/sim/ReconBlip.h) 2, [`SimDriver.h`](../../src/moho/sim/SimDriver.h) 1, [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 2, [`Unit.h`](../../src/moho/unit/core/Unit.h) 2, [`UnitEconomy.inl`](../../src/moho/unit/core/UnitEconomy.inl) 1, [`UnitFormationOccupy.inl`](../../src/moho/unit/core/UnitFormationOccupy.inl) 1, [`UnitInterface.inl`](../../src/moho/unit/core/UnitInterface.inl) 2, [`UnitSave.cpp`](../../src/moho/unit/core/UnitSave.cpp) 1, [`UnitStats.inl`](../../src/moho/unit/core/UnitStats.inl) 1, [`UserUnit.h`](../../src/moho/unit/core/UserUnit.h) 1, [`UserUnitCore.cpp`](../../src/moho/unit/core/UserUnitCore.cpp) 1 | games only |
-| `sim_SyncUnitDeltaCheck` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 1, [`UnitUpdateFill.cpp`](../../src/moho/sim/UnitUpdateFill.cpp) 1 | games only |
+| `sim_SyncUnitDeltaCheck` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 1, [`SimSyncData.inl`](../../src/moho/sim/SimSyncData.inl) 1, [`UnitUpdateFill.cpp`](../../src/moho/sim/UnitUpdateFill.cpp) 1 | [`SyncWalkChunksTests.cpp`](../../tests/sim/SyncWalkChunksTests.cpp) |
+| `sim_SyncWalkCheck` | [`SimSyncData.inl`](../../src/moho/sim/SimSyncData.inl) 1 | [`SyncWalkChunksTests.cpp`](../../tests/sim/SyncWalkChunksTests.cpp) |
 | `sim_SyncWalkChunks` | [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 3, [`SyncWalkChunks.cpp`](../../src/moho/sim/SyncWalkChunks.cpp) 1, [`SyncWalkChunks.h`](../../src/moho/sim/SyncWalkChunks.h) 1, [`UnitEconomy.inl`](../../src/moho/unit/core/UnitEconomy.inl) 1 | [`SyncWalkChunksTests.cpp`](../../tests/sim/SyncWalkChunksTests.cpp) |
 | `sim_TargetSkipAllyCells` | [`TargetGathers.cpp`](../../src/moho/unit/core/TargetGathers.cpp) 1, [`UnitState.inl`](../../src/moho/unit/core/UnitState.inl) 2 | games only |
 | `sim_TargetSkipAllyCellsCheck` | [`UnitState.inl`](../../src/moho/unit/core/UnitState.inl) 3 | games only |
