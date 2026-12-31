@@ -37,4 +37,19 @@ What can be repeated, and what can't:
 
 The recordings stay private: data about a single match can lead to its players. The archive therefore has no match numbers, no list of maps and no beat times. For the third row readers have the code, the plans and the study's word. `REPRODUCIBILITY.md` in the archive goes through the results one by one.
 
-The archive's plan for the next test (E14) draws 600 matches. It was changed on 31 December 2026, before any match was drawn: 700 are drawn, because about a quarter of the recordings can't be used, and it now says when two forecasts count as equally good. Everything else stays. The SHA-256 of that amendment is `aa5dad7865957242ac206a8b4481c4329bc5c7efc9da5184f431d659c6996f14`. The test has not been run.
+## The next two tests
+
+Neither has been run, and nothing has been measured for them.
+
+- **E14** scores the forecasts on 700 matches that nobody has read. Two amendments were written before any match was drawn. The first, of 31 December 2026, raises the number from 600, because about a quarter of the recordings can't be used, and says when two forecasts count as equally good. The second, of 1 January 2027, defines when a warning counts as a hit, adds a score in which matches with and without AI weigh the same, and tests the plan against more lost matches.
+- **S15** measures a computer that is slow by itself and compares it with multiplied beat times. Its scoring program was fixed before any slow computer was chosen.
+
+[simspeed-protocols-1.0.0.zip](simspeed-protocols-1.0.0.zip) (58 KB) holds both amendments, the protocol of S15 with its own amendment, the programs for the draw, the counting of warnings, the rule for equal forecasts and the report of S15, and their tests. Its SHA-256:
+
+```
+0a5312da29b24f633dd1d1a42e4b97ccba6c2d6bb5126de23517c73d407a9773
+```
+
+`python run_tests.py` in it runs the tests in a few seconds.
+
+**A correction to archive 2.0.0.** Its programs call a warning false by the time a slowdown is confirmed and a hit by the time it begins, 10 seconds earlier. A warning shown between 9:50 and 10:00 before the beginning is counted as both. On the matches of the article this moves the share warned at least 2 minutes ahead by at most 0.1 points and at least 5 minutes ahead by at most 0.4 points. The false-warning rates don't change. The archive stays as it was published; the new programs count both ways and say which is which.
