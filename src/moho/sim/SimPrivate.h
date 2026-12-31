@@ -63,6 +63,7 @@
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/DesyncRecorder.h"
 #include "lua/LuaCallGate.h"
+#include "moho/sim/SyncWalkChunks.h"
 #include "moho/sim/UnitUpdateFill.h"
 #include "moho/ai/CAiSiloBuildImpl.h"
 #include "moho/ai/IAiTransport.h"
