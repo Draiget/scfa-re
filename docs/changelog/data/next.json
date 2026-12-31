@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "2793e2ddc0c141b48ed1ec1474b49005db4b374a",
+  "commit": "87e3368742611d04363eed0aada2ec77b5364657",
   "areas": [
     {
       "name": "Speed",
@@ -416,6 +416,27 @@
           "text": "Fights with much smoke and fire run faster on older graphics cards.",
           "commits": [
             "2793e2ddc"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with computer players simulate a little faster.",
+          "commits": [
+            "1cbf7f57d"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On computers with one or two processor cores, long games stutter less every few seconds.",
+          "commits": [
+            "e3b6f5611"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles with many aircraft run faster on computers with several processor cores.",
+          "commits": [
+            "e68d4b302"
           ]
         }
       ]
