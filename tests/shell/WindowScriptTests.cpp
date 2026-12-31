@@ -462,15 +462,22 @@ namespace
       while (window::PollEvent(event) && event.type != window::EventType::Quit) {}
       ASSERT_EQ(event.type, window::EventType::Quit);
       tool.Show(true);
+      ASSERT_TRUE(tool.leftHeld) << "the scripted press did not reach the tool";
       EXPECT_EQ(capture.takes, before);
       if (!stopFirst) {
         script::Stop();
       }
       ASSERT_TRUE(SDL_HasEvent(SDL_EVENT_MOUSE_BUTTON_UP));
       tool.Show(true);
+      ASSERT_TRUE(tool.leftHeld) << "the tool let go before the release was dispatched";
       EXPECT_EQ(capture.takes, before);
-      while (window::PollEvent(event)) {}
-      tool.Show(true);
+      // One turn of the pump can end at SDL's own mark in the queue, with the release still behind it.
+      for (int turn = 0; tool.leftHeld && turn < 4; ++turn) {
+        while (window::PollEvent(event)) {}
+        tool.Show(true);
+      }
+      ASSERT_FALSE(tool.leftHeld) << "the scripted release did not reach the tool";
+      ASSERT_FALSE(SDL_HasEvent(SDL_EVENT_MOUSE_BUTTON_UP));
       EXPECT_EQ(capture.takes, before);
 
       SDL_Event physical{};

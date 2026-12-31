@@ -145,6 +145,7 @@ Folder: [`development/`](development/). Getting a build, how the engine is put t
 | [How to build right](development/BUILDING.md) | `BUILDING.md` | Which build command to use, which settings may change and which may not. <sub>guide</sub> |
 | [Architecture](development/ARCHITECTURE.md) | `ARCHITECTURE.md` | How the engine is put together, in diagrams, with links into the detail pages. <sub>design</sub> |
 | [Scripted input](development/SCRIPTED_INPUT.md) | `SCRIPTED_INPUT.md` | How to drive a client, detect a refused action and verify its effect. <sub>design</sub> |
+| [The room and the launcher's windows: one design](development/ROOM_AND_WINDOWS.md) | `ROOM_AND_WINDOWS.md` | A proposal for the room before a game and for every window of the launcher: which part gets which space at each display size, the five kinds of window with their movements, where each button stands, presets. <sub>plan</sub> |
 | [The launch commands: decisions and reasons](development/COMMANDS.md) | `COMMANDS.md` | The launch commands: what was decided about each, why, and what a change needs. <sub>design</sub> |
 | [Scripts beside the command](development/SCRIPTS.md) | `SCRIPTS.md` | The scripts that are no command of scfa: what each does, who starts it, and why it stays. <sub>reference</sub> |
 | [Toolchains](development/TOOLCHAINS.md) | `TOOLCHAINS.md` | Where every tool's version is set, for each system. <sub>reference</sub> |

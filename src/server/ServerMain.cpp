@@ -4569,7 +4569,7 @@ int main(
   // No SIGUSR1 or SIGUSR2 here: the operator pauses and starts through the control channel and the REST API.
   std::setvbuf(stdout, nullptr, _IONBF, 0); // Windows' C runtime has no line buffering
 #else
-  for (const int signalNumber : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT}) {
+  for (const int signalNumber : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT, SIGTRAP}) {
     (void)std::signal(signalNumber, &CrashSignal);
   }
   for (const int signalNumber : {SIGINT, SIGTERM}) {

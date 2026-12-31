@@ -19,6 +19,7 @@ on:
       - "tools/release/windows/scfa-launch.cmake"
       - "scripts/perf/**"
       - "tests/launch/**"
+      - "tests/CppText.h"
       - "tools/replays/**" # the launch tests compile it, and these files of the engine with it
       - "src/online/FafReplay.*"
       - "src/online/Json.*"

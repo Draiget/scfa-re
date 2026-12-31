@@ -366,7 +366,7 @@ namespace
   /**
    * Gives the signal to what took it before the engine, once the handler that calls this has returned: to the code it
    * interrupted, so that the stack is the crash's own. A fault happens again by itself there, with its address; what
-   * was sent (abort's) is sent again.
+   * was sent (abort's) is sent again, and so is a trap, which x86 has behind it by then.
    */
   void PassOn(
     const int signalNumber,
@@ -377,7 +377,7 @@ namespace
     platform::posix::GiveSignalBack(
       signalNumber, gEarlierActions[static_cast<std::size_t>(found - kFatalSignals.begin())]
     );
-    if (info->si_code <= 0) {
+    if (info->si_code <= 0 || signalNumber == SIGTRAP) {
       sigset_t only{};
       sigemptyset(&only);
       sigaddset(&only, signalNumber);
@@ -401,6 +401,8 @@ namespace
       return "SIGILL (illegal instruction)";
     case SIGABRT:
       return "SIGABRT (abort)";
+    case SIGTRAP:
+      return "SIGTRAP (trap)";
     default:
       return "fatal signal";
     }
