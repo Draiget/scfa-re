@@ -44,6 +44,12 @@ namespace moho::lights
   inline constexpr std::uint8_t kFieldRunsAway = 3U;
 
   /**
+   * Runs without a change to the lights and casters of a block after which its shadows, averaged over their turns, are
+   * final and its lit tiles rest: first the old shadow goes, then 48 turns count alike.
+   */
+  inline constexpr std::uint8_t kFieldRunsToRest = kFieldFramesSettling + 96;
+
+  /**
    * How much of ren_LightFieldLean a frame does.
    */
   enum FieldLean : int
@@ -53,6 +59,7 @@ namespace moho::lights
     kFieldLeanLists = 2,   // and lists of lights and casters by blocks
     kFieldLeanHeights = 3, // and no light for the layers it is too low or too high for
     kFieldLeanView = 4,    // and only what the view shows
+    kFieldLeanRest = 5,    // and nothing whose lights and casters stay as they were
   };
 
   /**
@@ -130,7 +137,7 @@ namespace moho::lights
     bool sunOn = false;
     bool shadows = false;
     bool groundChanged = false; // the heights, the water, the sun's place in the field
-    int lean = kFieldLeanView;
+    int lean = kFieldLeanRest;
   };
 
   class FieldPlan
@@ -171,11 +178,13 @@ namespace moho::lights
       std::uint8_t history = 0;           // a bit a layer: its visibility was found lately
       std::uint8_t sun = 0;               // a bit for each of the two lowest layers: its sun is the present one
       std::uint8_t away = kFieldRunsAway; // how many runs, the last ones, were for views it isn't near
+      std::uint8_t beside = 0;            // how many, the last ones, were for a view it is near
     };
 
     void PutLights(const FieldPlanInput& in);
     void PutCasters(const FieldPlanInput& in);
     void PutLists();
+    void CountRest(const FieldPlanInput& in, bool moved);
 
     std::array<Tile, kFieldMaxTiles * kFieldMaxTiles> mTiles{};
     std::array<std::uint8_t, kFieldMaxTiles * kFieldMaxTiles> mDark{}; // by place in the window: layers without light
@@ -184,6 +193,9 @@ namespace moho::lights
     FieldTileRows mWanted{}; // tiles of the view and round it
     std::array<std::vector<std::uint32_t>, kFieldMaxBlocks * kFieldMaxBlocks> mLights;
     std::array<std::vector<std::uint32_t>, kFieldMaxBlocks * kFieldMaxBlocks> mCasters;
+    std::array<std::uint64_t, kFieldMaxBlocks * kFieldMaxBlocks> mHeld{};     // the values in each block's two lists,
+    std::array<std::uint64_t, kFieldMaxBlocks * kFieldMaxBlocks> mHeldLast{}; // those of the run before,
+    std::array<std::uint8_t, kFieldMaxBlocks * kFieldMaxBlocks> mRest{};      // and for how many runs they are the same
     std::vector<std::uint32_t> mWords;
     std::uint32_t mCells = 0;
     float mCellSize = 0.0f;
@@ -194,5 +206,7 @@ namespace moho::lights
     std::uint32_t mTilesPerSide = 0;
     std::uint32_t mBlocks = 0;
     bool mGroundKnown = false;
+    bool mShadowsLast = false;
+    bool mSunLast = false;
   };
 } // namespace moho::lights

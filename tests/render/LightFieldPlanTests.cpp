@@ -743,6 +743,59 @@ namespace
 
   TEST(
     LightFieldPlan,
+    OnlyTheBlocksWhereSomethingChangedWakeUp
+  )
+  {
+    const std::vector<std::uint32_t> words = Hills();
+    HeightBounds bounds;
+    bounds.Build(words, kSamples, kSamples);
+    FieldPlanInput in = Still();
+    in.heights = &bounds;
+    in.lean = kFieldLeanRest;
+    std::vector<float> lights;
+    AddLight(lights, 80.0f, Ground(words, 80.0f, 80.0f) + 2.0f, 80.0f, 6.0f);
+    AddLight(lights, 170.0f, Ground(words, 170.0f, 170.0f) + 2.0f, 170.0f, 6.0f);
+    const auto lit = [](const FieldPlan& plan, const std::uint32_t groups) {
+      std::uint32_t count = 0;
+      for (std::uint32_t group = 0; group < groups; ++group) {
+        count += Read(plan, group).lit ? 1U : 0U;
+      }
+      return count;
+    };
+    FieldPlan plan;
+    in.lights = lights;
+    ++in.frame;
+    const std::uint32_t all = lit(plan, plan.Make(in));
+    ASSERT_GT(all, 0U);
+    ++in.frame;
+    const std::uint32_t half = lit(plan, plan.Make(in));
+    ++in.frame;
+    EXPECT_EQ(half + lit(plan, plan.Make(in)), all) << "each layer of a tile on its turn";
+    for (int frame = 0; frame < kFieldRunsToRest; ++frame) {
+      ++in.frame;
+      static_cast<void>(plan.Make(in));
+    }
+    ++in.frame;
+    EXPECT_EQ(plan.Make(in), 0U);
+    // the same lights in another order are no change; one that flickers wakes its own block
+    std::rotate(lights.begin(), lights.begin() + 12, lights.end());
+    in.lights = lights;
+    ++in.frame;
+    EXPECT_EQ(plan.Make(in), 0U);
+    lights[4] = 0.5f;
+    ++in.frame;
+    const std::uint32_t groups = plan.Make(in);
+    ASSERT_GT(groups, 0U);
+    for (std::uint32_t group = 0; group < groups; ++group) {
+      EXPECT_GE(Read(plan, group).x, kTiles / 2U);
+    }
+    ++in.frame;
+    in.groundChanged = true;
+    EXPECT_EQ(lit(plan, plan.Make(in)), all);
+  }
+
+  TEST(
+    LightFieldPlan,
     ALowCameraThatPansAndTurnsReadsNothingOld
   )
   {

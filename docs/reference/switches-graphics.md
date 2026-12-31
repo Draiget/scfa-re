@@ -401,7 +401,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_LightCopySkip` | Copies of the frame made for the light passes<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
 | `ren_LightDataLean` | The texture with the lights and shadow casters of the frame (256 KB) is uploaded only in a frame without the light field<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_LightFieldAhead` | With `ren_LightsAhead`, the worker that chose the lights goes on with the plan of the light field (`ren_LightFieldLean`): which tiles the frame works out, and the lights and shadow casters near each<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
-| `ren_LightFieldLean` | Which tiles (8 x 8 cells of a layer) of the irradiance field a frame works out and copies into its atlas<br><sub>Default: 4 · At start: `/con` · Applies: live</sub> |
+| `ren_LightFieldLean` | Which tiles (8 x 8 cells of a layer) of the irradiance field a frame works out and copies into its atlas<br><sub>Default: 5 · At start: `/con` · Applies: live</sub> |
 | `ren_LightFuse` | The passes that put `ren_LightLayer`'s light, the clouds' shadows and the fog on the frame<br><sub>Default: 2 · At start: `/con` · Applies: live</sub> |
 | `ren_LightLayer` | `ren_RayAo`, `ren_DynamicLights` and `ren_RayBounce`: how the light of those that are on reaches the frame<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_LightLayerQuads` | The pass of `ren_LightLayer` that puts the light on the frame: a pixel takes it from the 4x4 points around it, and the four pixels of a 2x2 block have the same sixteen<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
