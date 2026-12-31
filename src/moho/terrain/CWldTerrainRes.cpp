@@ -1455,10 +1455,10 @@ namespace moho
     writer.Write(mPreviewSize.x);
     writer.Write(mPreviewSize.y);
 
-    // The name goes out as UTF-16 with its NUL, sized `2 * length + 2` straight
-    // from the converted wide string.
-    const std::wstring previewNameWide = scfa::STR_Utf8ToWide(mPreviewName.c_str());
-    writer.Write(previewNameWide.c_str(), (previewNameWide.size() + 1U) * sizeof(wchar_t));
+    // The name goes out as UTF-16 with its NUL. Changed in our engine implementation: on every system, where wchar_t
+    // of macOS and Linux wrote four bytes for each letter, which Load took for the end of the name.
+    const std::u16string previewNameWide = scfa::STR_Utf8ToUnits<char16_t>(mPreviewName.c_str());
+    writer.Write(previewNameWide.c_str(), (previewNameWide.size() + 1U) * sizeof(char16_t));
 
     writer.Write(kPreviewMetadataEntryCount);
 

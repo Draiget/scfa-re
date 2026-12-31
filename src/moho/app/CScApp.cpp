@@ -987,7 +987,7 @@ namespace
     }
 
     fa::string splashPathUtf8;
-    splashPathUtf8.assign_owned(splashPath.generic_string());
+    splashPathUtf8.assign_owned(moho::DISK_GenericPathText(splashPath));
     return splashPathUtf8;
   }
 

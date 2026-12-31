@@ -4630,6 +4630,19 @@
   },
   {
    "names": [
+    "ren_TaaTextures"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (the history starts over)",
+   "text": "With `ren_Taa`: 1 the resolve writes the picture that `ren_Sharpen` and `ren_Grade` read into a texture itself; 0 a draw over the view (`TaaCopy` in the profile) copies it out of the last frames for them, as before. The picture is the same. It takes one more texture of the window's size (33 MB at 3840x2160). It needs `ren_OutputDirect`, and a graphics card whose compute passes can write such textures: the log's line \"TAA: on this renderer\" ends with what is used",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
     "ren_TaaSharp"
    ],
    "kind": "console variable",
@@ -7642,6 +7655,19 @@
   },
   {
    "names": [
+    "ren_WeatherSurfaceInDraw"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_WeatherSurfaceTiles` 1 while snow lies, Direct3D 12 with `d3d_DepthShared` 2: where the snow on units, trees and rocks is worked out. 1: in the draw that puts it over the frame, over the tiles that have any. 0: in a compute pass over the view before that draw, which writes two numbers a pixel for the draw to read. Wet ground (rain on lying snow) and lightning always take the compute pass, and so do Vulkan and Direct3D 11. The render profile then counts all of it in `WeatherSurfaceDraw`, and `WeatherSurfaceLook` is gone. The picture is the same",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
     "ren_WeatherSnowDebug"
    ],
    "kind": "console variable",
@@ -8232,6 +8258,32 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Direct3D 11, 12 and Vulkan: a particle's colour is its picture times its ramp, a second texture with the colour over its life. All pixels of a particle read the ramp at the same place, so the vertex shader reads it, once for each corner, and hands the colour on. Particles whose ramp has come to alpha 0 are left out, in the blends where nothing of them shows then (ALPHABLEND, ADD and the lights): many effects fade out long before their particles end. The picture stays the same. A particle.fx written in another way keeps its own shaders. Measured on a GTX 1060 (1080p, a paused fight with much smoke and fire), the card's time a frame: the close view goes from 17.1 to 15.8 ms with Direct3D 12 and from 12.2 to 10.9 ms with Direct3D 11, the usual height from 13.1 to 12.7 ms and from 8.2 to 7.7 ms; with Vulkan, and far out with all three, there is no difference. Not timed on a phone's card, so off on Android. Changing it in a game builds the effect anew",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleCoarse"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12 on cards that can shade in blocks of pixels (variable rate shading, tier 2), on views of 5 million pixels and more (4K): a particle whose picture is soft at the size it has on the screen, as smoke, dust and glows are, has its colour worked out once for a block of 2x2 pixels in place of four times. How soft each texture is gets measured once, in the background, from what its mip levels differ by; from that comes the least size of a particle for which blocks change it by no more than `ren_ParticleCoarseSteps`. The strength the particle has at its age counts too: a faint one may be smaller. Sparks and other sharp ones keep every pixel, and in all of them the edges and what stands in front do. Drawn in the same order, with the same blends and without a pass of its own. Only for particles in shared draws, so it needs `ren_ParticleMerge` and `ren_ParticleTrim`. Vulkan, Direct3D 11, smaller views and other cards shade every pixel. Takes about 0.2 ms less of the card's time a frame in a 4K battle with every effect on (a TITAN). Turning it on in a game builds the effect anew",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleCoarseSteps"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "6",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "How much a particle that `ren_ParticleCoarse` shades in blocks may differ from one shaded for every pixel, in steps of 255 at its full strength, but for a few of its pixels. 0 shades every pixel, 1000 nearly every particle in blocks, for measuring what blocks can save at most",
    "group": "Particles and effects"
   },
   {
@@ -9298,6 +9350,45 @@
    "startup": "`/con`",
    "applies": "live (mesh.fx is built again)",
    "text": "Direct3D 11, 12 and Vulkan: a model's bones are computed once a frame and written into a texture the mesh shaders read, every later pass and shadow tile of the frame reuses them and the model's vertex record, and a draw carries as many skinned models as fit its vertex stream. 0 computes and sends the bones with every draw of every pass as shader constants, 80 bones to a draw, as the original does. mesh.fx is patched in memory when it is built (`Mesh bones:` log lines; a mesh.fx the patch does not know stays as it is). On by default where it was measured (Windows); the other platforms have not drawn with it yet. Render only; measurements in [VIRTUAL_GEOMETRY.md](../measurements/VIRTUAL_GEOMETRY.md)",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_TreeDepthFirst"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each mesh batch",
+   "text": "Direct3D 12 and Vulkan, high graphics: near trees are drawn in two passes. The first writes only the depth of the leaf pixels that stay, the second lights the pixels at that depth, so the cut-out parts of the leaf cards and the leaves behind others are not lit; the picture is the same. 1: for batches large enough on the screen (a model at least 16 squared pixels across for each of its triangles, the batch 40,000 in all); 2: every batch; 0: every pixel of the leaf cards is lit and cut out afterwards, as before. Not in the water's mirror, nor with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_UnitDepthFirst"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each mesh batch",
+   "text": "Direct3D 12 and Vulkan, high graphics: units and buildings are drawn in two passes. The first writes only their depth, a little behind the model, without a pixel shader; the second is their own pass, which then skips most parts that lie behind others. The picture is the same. 1: for batches large enough on the screen, by the measure of `ren_TreeDepthFirst`; 2: every batch; 0: one pass, as before. The opaque shaders only (`Unit`, `Metal`, `Insect`, `Aeon`, `Seraphim`, the navies, `AeonCZAR`, `NomadsUnit`): units being built, cloaked, stunned or with a personal shield keep theirs. Not in the water's mirror, nor with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_MeshDepthAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each view",
+   "text": "Direct3D 12 and Vulkan, high graphics: the largest units and buildings write their depth before the ground is drawn, so the ground's colour, its decals and splats are not worked out under them; they are then drawn in their place with their own technique, not with the copy of `ren_UnitDepthFirst`. 1: the 16 largest batches of those large enough on the screen, by the measure of `ren_TreeDepthFirst`; 2: the 16 largest whatever their size; 0: the ground first, as before. The shaders of `ren_UnitDepthFirst` only. A batch goes ahead once its own pass was drawn, so a unit whose shaders are still being built is never missing over a hole in the ground. A view that shows range rings or craters on the ground (`ren_HitMarks`) keeps the old order, as those are drawn by the ground's depth around a pixel; so do the map editor, `ren_Terrain 0` and wireframe. Grass tufts within a few pixels of a unit's outline may differ slightly where the edge of a decal lies under it. Profile row `MeshDepthAhead`. Not with `SCFA_NO_RENDER_ADDITIONS=1`",
    "group": "Renderer and graphics card"
   },
   {

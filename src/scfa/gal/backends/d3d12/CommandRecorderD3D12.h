@@ -31,6 +31,7 @@
 
 #include "D3D12Core.h"
 #include "scfa/gal/backends/common/RepeatedState.h"
+#include "scfa/gal/GpuDriven.h"
 #include "scfa/gal/PlacedResources.h"
 
 namespace scfa::gal::d3d12
@@ -181,9 +182,9 @@ namespace scfa::gal::d3d12
     void RSSetViewports(UINT count, const D3D12_VIEWPORT* viewports);
     void RSSetScissorRects(UINT count, const D3D12_RECT* rects);
     /**
-     * The tiles' rates from `image`, or every pixel shaded with null; `pairs`: 2x2 at most. Needs SetList5.
+     * What says how coarsely the draws shade, with the tiles' rates in `image` where `how` takes them. Needs SetList5.
      */
-    void RSSetShadingRateImage(ID3D12Resource* image, bool pairs);
+    void RSSetShadingRateImage(ID3D12Resource* image, CoarseShading how);
     void SetPipelineState(ID3D12PipelineState* state);
     void SetGraphicsRootConstantBufferView(UINT index, D3D12_GPU_VIRTUAL_ADDRESS address);
     void SetGraphicsRootDescriptorTable(UINT index, D3D12_GPU_DESCRIPTOR_HANDLE table);

@@ -1705,7 +1705,8 @@ namespace scfa::gal
   RenderTargetVulkan::Buffer DeviceVulkan::CreateColorTargetImage(
     const VkFormat format,
     const std::uint32_t width,
-    const std::uint32_t height
+    const std::uint32_t height,
+    const VkImageUsageFlags use
   )
   {
     RenderTargetVulkan::Buffer buffer;
@@ -1718,8 +1719,7 @@ namespace scfa::gal
     info.arrayLayers = 1U;
     info.samples = VK_SAMPLE_COUNT_1_BIT;
     info.tiling = VK_IMAGE_TILING_OPTIMAL;
-    info.usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT |
-      VK_IMAGE_USAGE_TRANSFER_DST_BIT;
+    info.usage = use | VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_SRC_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     CheckVk("DeviceVulkan.cpp", __LINE__, Vk().vkCreateImage(mDevice, &info, nullptr, &buffer.image.image));
     VkMemoryRequirements requirements{};
     Vk().vkGetImageMemoryRequirements(mDevice, buffer.image.image, &requirements);

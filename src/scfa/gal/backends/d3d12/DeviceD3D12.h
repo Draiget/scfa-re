@@ -192,6 +192,8 @@ namespace scfa::gal
     std::shared_ptr<GpuBuffer> CreateGpuBuffer(const GpuBufferDesc& desc) override;
     void UpdateGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, const void* data) override;
     std::shared_ptr<GpuProgram> CreateGpuProgram(const GpuProgramDesc& desc) override;
+    std::shared_ptr<RenderTarget>
+    CreateWritableTarget(std::uint32_t width, std::uint32_t height, GpuTargetFormat format) override;
     void DrawGpuProgram(const GpuDrawCall& call) override;
     void DispatchGpuProgram(const GpuDispatch& dispatch) override;
     [[nodiscard]] std::uint32_t GetShadingRateTile() const override;
@@ -455,6 +457,7 @@ namespace scfa::gal
 
     // ---- ray tracing (RayTracingD3D12.cpp) -------------------------------------
     void CreateShadingRates();
+    void ApplyCoarseShading();
     void ReleaseShadingRates() noexcept;
     /**
      * Checks for DXR 1.1 and shader model 6.5 (before the root signature, which then gains the scene).
@@ -473,11 +476,12 @@ namespace scfa::gal
     void CreateGpuDrivenObjects();
     void ReleaseGpuDrivenObjects() noexcept;
     /**
-     * Uploads b0 and fills the SRV and UAV tables of one GPU-driven call.
+     * Uploads b0 and fills the SRV and UAV tables of one GPU-driven call; `targets`: with u2..u3.
      */
     void PrepareGpuBindings(
       const GpuBindings& bindings,
       bool compute,
+      bool targets,
       D3D12_GPU_VIRTUAL_ADDRESS& constants,
       D3D12_GPU_DESCRIPTOR_HANDLE& readTable,
       D3D12_GPU_DESCRIPTOR_HANDLE& writeTable
@@ -809,11 +813,16 @@ namespace scfa::gal
     std::uint32_t mGpuFeatures = 0U;
     bool mIntegratedGpu = false;                                       // memory shared with the processor (UMA)
     Microsoft::WRL::ComPtr<ID3D12RootSignature> mGpuRootSignatures[3]; // by GpuSampler
+    /**
+     * The same for programs that write targets (GpuProgramDesc::writesTargets).
+     */
+    Microsoft::WRL::ComPtr<ID3D12RootSignature> mGpuTargetRootSignatures[3];
     Microsoft::WRL::ComPtr<ID3D12CommandSignature> mDrawIndirectSignature;
     Microsoft::WRL::ComPtr<ID3D12CommandSignature> mDrawIndexedIndirectSignature;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mGpuNullHeap;
     D3D12_CPU_DESCRIPTOR_HANDLE mNullBufferView{}; // unbound t0..t3
     D3D12_CPU_DESCRIPTOR_HANDLE mNullWriteView{};  // unbound u0..u1
+    D3D12_CPU_DESCRIPTOR_HANDLE mNullTargetView{}; // unbound u2..u3
 
     struct TimedRegion
     {

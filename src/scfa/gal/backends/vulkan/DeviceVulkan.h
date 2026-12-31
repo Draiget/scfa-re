@@ -181,6 +181,8 @@ namespace scfa::gal
     std::shared_ptr<GpuBuffer> CreateGpuBuffer(const GpuBufferDesc& desc) override;
     void UpdateGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, const void* data) override;
     std::shared_ptr<GpuProgram> CreateGpuProgram(const GpuProgramDesc& desc) override;
+    std::shared_ptr<RenderTarget>
+    CreateWritableTarget(std::uint32_t width, std::uint32_t height, GpuTargetFormat format) override;
     void DrawGpuProgram(const GpuDrawCall& call) override;
     void DispatchGpuProgram(const GpuDispatch& dispatch) override;
     void BeginProfileRegion(std::uint32_t region) override;
@@ -437,7 +439,12 @@ namespace scfa::gal
     /**
      * A device-local colour image with a view, usable as a target, a texture and a copy source or destination.
      */
-    RenderTargetVulkan::Buffer CreateColorTargetImage(VkFormat format, std::uint32_t width, std::uint32_t height);
+    RenderTargetVulkan::Buffer CreateColorTargetImage(
+      VkFormat format,
+      std::uint32_t width,
+      std::uint32_t height,
+      VkImageUsageFlags use = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
+    );
     /**
      * The heads' targets. `sizes`: the size asked for each head; none at the start, when it is its window's.
      */
@@ -636,6 +643,14 @@ namespace scfa::gal
      */
     [[nodiscard]] VkDescriptorSet
     PrepareGpuBindings(const GpuBindings& bindings, GpuSampler sampler, bool compute, bool ahead);
+    /**
+     * The set of a program that writes targets (GpuProgramDesc::writesTargets), with their images ready for it.
+     */
+    [[nodiscard]] VkDescriptorSet PrepareGpuTargets(const GpuBindings& bindings);
+    /**
+     * An empty set of this layout from the frame's GPU-driven pools.
+     */
+    [[nodiscard]] VkDescriptorSet AllocateGpuSet(VkDescriptorSetLayout layout);
     /**
      * Whether a dispatch with these bindings can run before the frame's own commands (ren_VulkanWorkAhead).
      */
@@ -940,6 +955,11 @@ namespace scfa::gal
     VkDescriptorSetLayout mGpuSetLayout = VK_NULL_HANDLE;
     VkDescriptorSetLayout mGpuEmptySetLayout = VK_NULL_HANDLE; // set 1 of mGpuPipelineLayout, which no program uses
     VkPipelineLayout mGpuPipelineLayout = VK_NULL_HANDLE;
+    /**
+     * For programs that write targets: their images are set 1, the rest is as in mGpuPipelineLayout.
+     */
+    VkDescriptorSetLayout mGpuTargetSetLayout = VK_NULL_HANDLE;
+    VkPipelineLayout mGpuTargetPipelineLayout = VK_NULL_HANDLE;
     VkSampler mGpuSamplers[3]{};          // by GpuSampler
     vulkan::TrackedBuffer mGpuNullBuffer; // unbound t0..t3 and u0..u1
 

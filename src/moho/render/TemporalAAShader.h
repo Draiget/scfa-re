@@ -25,6 +25,10 @@
 //
 // The copy of the frame is read at t4, the scene depth at t6 (Vulkan binding 10).
 //
+// `ren_TaaTextures` (after a `#define TAA_FRAME_OUT 1` line): the resolve also writes its picture into a texture of the
+// frame's size, which sharpening and grading then read; without it a draw over the view copies the history into the
+// frame for them.
+//
 // `ren_TaaPack` (the source after a `#define TAA_PACKED 1` line): the history holds 16 bits a channel in two words a
 // pixel, half of what four floats read and write; colour and glow are 0 to 1 here, after the tone curve.
 //
@@ -68,6 +72,17 @@ namespace moho
     return static_cast<std::uint32_t>(std::clamp(std::lround(8.0f / (share * share)), 8L, 32L));
   }
 
+  /**
+   * What `ren_TaaTextures` (`asked`) comes to: 1 the resolve writes the frame itself, 0 a draw does.
+   */
+  [[nodiscard]] constexpr int TaaTexturesFor(
+    const int asked,
+    const bool writes
+  ) noexcept
+  {
+    return writes ? std::clamp(asked, 0, 1) : 0;
+  }
+
   inline constexpr char kTemporalAAShaderSource[] = R"hlsl(
 cbuffer TaaConstants : register(b0)
 {
@@ -80,7 +95,7 @@ cbuffer TaaConstants : register(b0)
     float4 LowRect;   // origin and size of the area the world was drawn into (ren_RenderScale; the view at 1)
     float4 Jitter;    // this frame's offset in drawn pixels (x right, y down), 1 to drop history at another distance, unused
     float4 ViewW;     // this frame's view-projection w column (unshifted): a world point's distance along the view
-    float4 Eye;       // this frame's camera position, unused
+    float4 Eye;       // this frame's camera position, 1 when FrameOut takes the picture
     float4 DepthRect; // TAA_DEPTH_APART: origin and size of the view in the depth, which has another size
     float4 UnitGrid;  // ren_TaaMotion: side of a square of UnitTiles in pixels of the view, squares in a row, 1 when any
                       // unit moved, unused
@@ -111,6 +126,12 @@ float4 TaaLoad(float4 c)
 
 RWStructuredBuffer<TaaStored> HistoryOut : register(u0);
 RWStructuredBuffer<float> HistoryDistanceOut : register(u1);
+#ifdef TAA_FRAME_OUT
+#ifdef __spirv__
+[[vk::binding(0, 1)]] [[vk::image_format("rgba8")]]
+#endif
+RWTexture2D<unorm float4> FrameOut : register(u2); // as large as the frame, the view at its place
+#endif
 StructuredBuffer<TaaStored> HistoryIn : register(t0);
 StructuredBuffer<float> HistoryDistanceIn : register(t1);
 struct MovingUnit
@@ -455,7 +476,13 @@ void TaaCS(uint3 id : SV_DispatchThreadID, uint3 inGroup : SV_GroupThreadID, uin
             }
         }
     }
-    HistoryOut[id.y * (uint)size.x + id.x] = TaaStore(result);
+    const TaaStored stored = TaaStore(result);
+    HistoryOut[id.y * (uint)size.x + id.x] = stored;
+#ifdef TAA_FRAME_OUT
+    if (Eye.w > 0.0) {
+        FrameOut[uint2(ViewRect.xy) + id.xy] = TaaLoad(stored);
+    }
+#endif
     HistoryDistanceOut[id.y * (uint)size.x + id.x] = distance;
 }
 

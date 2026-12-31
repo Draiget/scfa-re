@@ -39,16 +39,42 @@ namespace
   /**
    * A commented-out step counts as gone. A quoted scalar can contain both a `#` and a secret reference. A line with `#`
    * that names a secret stays: inside a block of text (`run: |`) it is no comment, and GitHub puts the secret there.
+   * Not by one std::regex, as with FieldOf below: a quoted text of 400 signs is too long for the library of Windows.
    */
   std::string WithoutComments(
     const std::string& yaml
   )
   {
-    static const std::regex comment(
-      R"re(('(?:''|[^'\n])*'|"(?:\\.|[^"\\\n])*")|(?:^|\n *| +)#(?![^\n]*\$\{\{[^\n]*\bsecrets\b)[^\n]*)re",
-      std::regex::icase
-    );
-    return std::regex_replace(yaml, comment, "$1");
+    static const std::regex secret(R"(\$\{\{[^\n]*\bsecrets\b)", std::regex::icase);
+    std::string plain;
+    for (std::size_t at = 0; at < yaml.size();) {
+      const char sign = yaml[at];
+      if (sign == '\'' || sign == '"') {
+        std::size_t end = at + 1;
+        while (end < yaml.size() && yaml[end] != sign && yaml[end] != '\n') {
+          const bool escape = sign == '"' && yaml[end] == '\\' && end + 1 < yaml.size() && yaml[end + 1] != '\n';
+          end += escape ? 2 : 1;
+        }
+        const bool closed = end < yaml.size() && yaml[end] == sign; // else an apostrophe, or it goes on below
+        end = closed ? end + 1 : at + 1;
+        plain.append(yaml, at, end - at);
+        at = end;
+        continue;
+      }
+      if (at == 0 || sign == '\n' || sign == ' ') {
+        const std::size_t hash = yaml.find_first_not_of(' ', at + (sign == '\n' ? 1 : 0));
+        if (hash != std::string::npos && yaml[hash] == '#') {
+          const std::string line = yaml.substr(hash, std::min(yaml.find('\n', hash), yaml.size()) - hash);
+          if (!std::regex_search(line, secret)) {
+            at = hash + line.size();
+            continue;
+          }
+        }
+      }
+      plain += sign;
+      ++at;
+    }
+    return plain;
   }
 
   /**
@@ -458,6 +484,15 @@ namespace
     }
     CompareForkGuide(checkout, std::move(unavailable), breaches);
     return breaches;
+  }
+
+  TEST(
+    CheckRules,
+    TheCheckOfTheWorkflowsFindsTheEndOfALongQuotedText
+  )
+  {
+    const std::string line = "run: '" + std::string(20'000, 'a') + "' \"# \\\" " + std::string(20'000, 'b') + "\"";
+    EXPECT_EQ(WithoutComments(line + " # gone\n# gone too\nname: 'it''s # here'"), line + "\nname: 'it''s # here'");
   }
 
   TEST(

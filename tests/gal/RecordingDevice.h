@@ -171,6 +171,7 @@ namespace scfa::gal::recording
     Stream streams[2];
     std::vector<std::uint8_t> contents[2];             // the streams' buffers as they were at the draw
     std::vector<std::shared_ptr<Texture>> textureList; // SetEffectTextureList's
+    CoarseShading coarse = CoarseShading::Off;         // SetCoarseShading's
 
     [[nodiscard]] const std::uint8_t* At(
       const std::size_t stream,
@@ -205,6 +206,7 @@ namespace scfa::gal::recording
     std::uint32_t verifiedPaths = 0U;
     std::uint32_t features = 0U; // of the kGpuFeature... bits
     bool samplesBoundDepth = false;
+    std::uint32_t viewport[2] = {0U, 0U};           // width and height, for a test that asks for them
     std::map<std::uint32_t, std::uint32_t> strides; // bytes a vertex, of the formats with one stream that a test needs
 
     void* GetLog() override
@@ -408,10 +410,15 @@ namespace scfa::gal::recording
     ) override
     {}
     void GetViewport(
-      D3DVIEWPORT9*
+      D3DVIEWPORT9* const out
     ) override
     {
-      NotRecorded();
+      if (viewport[0] == 0U) {
+        NotRecorded();
+      }
+      *out = D3DVIEWPORT9{};
+      out->Width = viewport[0];
+      out->Height = viewport[1];
     }
     void Clear(
       bool,
@@ -515,6 +522,12 @@ namespace scfa::gal::recording
     ) override
     {
       mBound.textureList.assign(textures, textures + count);
+    }
+    void SetCoarseShading(
+      const CoarseShading how
+    ) override
+    {
+      mBound.coarse = how;
     }
 
     /**

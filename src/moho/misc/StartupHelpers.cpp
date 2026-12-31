@@ -2209,6 +2209,13 @@ std::string moho::DISK_PathText(
 #endif
 }
 
+std::string moho::DISK_GenericPathText(
+  const std::filesystem::path& path
+)
+{
+  return DISK_PathText(path.generic_string<std::filesystem::path::value_type>());
+}
+
 std::filesystem::path moho::CFG_GetArgPath(
   const scfa::StrArg option
 )
@@ -3499,7 +3506,7 @@ fa::string moho::USER_GetAppLocalDataDir()
   std::filesystem::path appLocalDir(localAppDataPath);
   appLocalDir /= "Gas Powered Games";
   appLocalDir /= "Supreme Commander Forged Alliance";
-  outDir.assign_owned(appLocalDir.generic_string());
+  outDir.assign_owned(DISK_GenericPathText(appLocalDir));
   return outDir;
 }
 
@@ -3510,11 +3517,8 @@ fa::string moho::USER_GetAppLocalDataDir()
 fa::string moho::USER_GetAppCacheDir()
 {
   fa::string outDir;
-  std::filesystem::path cachePath;
-  fa::vector<fa::string> cacheDirArgs;
-  if (CFG_GetArgOption("/cachedir", 1u, &cacheDirArgs) && !cacheDirArgs.empty()) {
-    cachePath = std::filesystem::path(cacheDirArgs[0].c_str());
-  } else {
+  std::filesystem::path cachePath = CFG_GetArgPath("/cachedir");
+  if (cachePath.empty()) {
     const std::filesystem::path cacheRoot = platform::CacheFolder();
     if (cacheRoot.empty()) {
       return outDir;
@@ -3525,7 +3529,7 @@ fa::string moho::USER_GetAppCacheDir()
   std::error_code createDirectoryError;
   std::filesystem::create_directories(cachePath, createDirectoryError);
 
-  outDir.assign_owned(cachePath.generic_string());
+  outDir.assign_owned(DISK_GenericPathText(cachePath));
   return outDir;
 }
 
@@ -3539,27 +3543,22 @@ void moho::USER_PurgeAppCacheDir()
     return;
   }
 
-  std::string deletePattern(cachePath.c_str());
-  for (char& character : deletePattern) {
-    if (character == '/') {
-      character = '\\';
-    }
+  std::wstring deletePattern = scfa::STR_Utf8ToWide(cachePath.c_str());
+  std::ranges::replace(deletePattern, L'/', L'\\');
+  if (!deletePattern.ends_with(L'\\')) {
+    deletePattern += L'\\';
   }
-
-  if (!deletePattern.empty() && deletePattern.back() != '\\') {
-    deletePattern += '\\';
-  }
-  deletePattern += '*';
+  deletePattern += L'*';
 
   // SHFileOperation expects a double-null terminated multi-string.
-  deletePattern.push_back('\0');
+  deletePattern.push_back(L'\0');
 
-  SHFILEOPSTRUCTA operation{};
+  SHFILEOPSTRUCTW operation{};
   operation.wFunc = FO_DELETE;
   operation.pFrom = deletePattern.c_str();
   operation.fFlags = FOF_SILENT | FOF_NOCONFIRMATION | FOF_NOERRORUI;
-  if (::SHFileOperationA(&operation) != 0) {
-    scfa::Warnf("USER_PurgeAppCacheDir: cache purge failed for \"%s\".", deletePattern.c_str());
+  if (::SHFileOperationW(&operation) != 0) {
+    scfa::Warnf("USER_PurgeAppCacheDir: cache purge failed for \"%s\".", cachePath.c_str());
   }
   DISK_InvalidateFileLookups(); // Added in our engine implementation (res_CacheFileLookups)
 }

@@ -10,6 +10,7 @@
 
 #include <memory>
 #include "legacy/containers/Vector.h"
+#include "moho/mesh/MeshDepthFirst.h"
 
 namespace scfa::gal
 {
@@ -72,6 +73,14 @@ namespace moho
     void SelectAutoLevel(std::uint8_t level) noexcept;
 
     /**
+     * Added in our engine implementation: the triangles the next Render draws for each model.
+     */
+    [[nodiscard]] std::int32_t DrawnTriangles() const noexcept
+    {
+      return mDrawRange.count != 0U ? static_cast<std::int32_t>(mDrawRange.count / 3U) : mTriangleCount;
+    }
+
+    /**
      * A run of indices in the batch's index buffer.
      */
     struct IndexRange
@@ -112,6 +121,7 @@ namespace moho
     std::vector<IndexRange> mAutoLevelRanges;
     IndexRange mDrawRange{};
     std::uint8_t mDrawLevel = 0U;
+    depthfirst::OwnPassDrawn mOwnPassDrawn; // added in our engine implementation (ren_MeshDepthAhead)
   };
 
   /**

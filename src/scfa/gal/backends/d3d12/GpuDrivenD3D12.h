@@ -10,7 +10,9 @@
 // Binding model (GpuDriven.h) as Direct3D 12 sees it: one root signature per
 // GpuSampler - a root CBV at b0, a table of six SRVs (t0..t3 buffers, t4..t5
 // textures), a table of two UAVs (u0..u1) and the sampler as a static sampler
-// at s0 - shared by draw and compute programs.
+// at s0 - shared by draw and compute programs. Compute programs that write
+// targets (GpuProgramDesc::writesTargets) have another one per GpuSampler, whose
+// UAV table has four: u0..u1 and the targets at u2..u3.
 
 #include <cstdint>
 #include <map>

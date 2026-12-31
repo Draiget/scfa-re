@@ -201,6 +201,7 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mMarkTiles;
     std::shared_ptr<scfa::gal::GpuProgram> mSurfaceMarked;
     std::shared_ptr<scfa::gal::GpuProgram> mTiles;
+    std::shared_ptr<scfa::gal::GpuProgram> mTilesInDraw; // the last two in one (ren_WeatherSurfaceInDraw)
     std::shared_ptr<scfa::gal::GpuBuffer> mMarks;
     std::uint32_t mMarksCapacity = 0U;
     std::shared_ptr<scfa::gal::GpuBuffer> mSurfaceBuffer;

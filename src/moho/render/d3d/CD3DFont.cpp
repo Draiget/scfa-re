@@ -523,7 +523,7 @@ namespace moho
 
     [[nodiscard]] std::uint64_t GlyphKey(
       const std::uint64_t font,
-      const wchar_t character
+      const char32_t character
     )
     {
       Fnv1a64 hash;
@@ -903,13 +903,13 @@ namespace moho
       {
         const SMsdfGlyph* glyph;
         bool fromFallback;
-        wchar_t codepoint;
+        char32_t codepoint;
       };
       static std::vector<FoundGlyph> sFound;
       const bool reuseGlyphs = ren_MsdfGlyphReuse;
       sFound.clear();
       bool usesFallback = false;
-      wchar_t codepoint = 0;
+      char32_t codepoint = 0;
       for (const char* encoded = scfa::STR_DecodeUtf8Char(text, codepoint); codepoint != 0;
            encoded = scfa::STR_DecodeUtf8Char(encoded, codepoint)) {
         const SMsdfGlyph* found = FindMsdfGlyph(atlas, static_cast<std::uint32_t>(codepoint));
@@ -998,7 +998,7 @@ namespace moho
       Vector3f cursor = origin;
       float totalAdvance = 0.0f;
       // Draws one character; false once the clip width is reached.
-      const auto drawGlyph = [&](const wchar_t character, const SMsdfGlyph* const found, const bool fromFallback) {
+      const auto drawGlyph = [&](const char32_t character, const SMsdfGlyph* const found, const bool fromFallback) {
         // The clip width is the control's, so it counts unscaled advances: a pop doesn't change what fits.
         const float advance = font.GetCharAdvance(character);
         totalAdvance += advance;
@@ -1410,6 +1410,25 @@ namespace moho
     }
 
     /**
+     * The entry of a code point, on a page of 256. The pages above U+FFFF come when a text has a character there.
+     */
+    CD3DFont::SCharInfo& SlotOf(
+      CD3DFont::SCharInfoPages& pages,
+      const char32_t codePoint
+    )
+    {
+      const std::size_t pageIndex = codePoint >> 8u;
+      if (pageIndex >= pages.size()) {
+        pages.resize(pageIndex + 1u);
+      }
+      CD3DFont::SCharInfoPage& page = pages[pageIndex];
+      if (page.size() != 256u) {
+        NormalizeGlyphPageTo256ZeroFill(page);
+      }
+      return page[codePoint & 0xFFu];
+    }
+
+    /**
      * Returns the allocator max-count constant for 8-byte word-pair lanes.
      */
     [[nodiscard]] constexpr std::size_t GetDxtWordPairMaxCount() noexcept
@@ -1622,7 +1641,7 @@ namespace moho
      */
     [[nodiscard]] std::uint64_t CachedGlyphKey(
       const CD3DFont& font,
-      const wchar_t chText
+      const char32_t chText
     )
     {
       std::uint64_t fontIdentity = 0;
@@ -1647,7 +1666,7 @@ namespace moho
      */
     [[nodiscard]] float MeasureCharAdvance(
       CD3DFont& font,
-      const wchar_t chText,
+      const char32_t chText,
       const SMsdfStrike*& outStrike,
       const SMsdfStrikeGlyph*& outStrikeGlyph,
       const float knownAdvance = 0.0f
@@ -1655,6 +1674,7 @@ namespace moho
     {
       float advance = knownAdvance;
       if (knownAdvance == 0.0f) {
+        const scfa::CodePointUnits<wchar_t> letter{chText};
         RECT textRect{};
         // Added in our engine implementation (ren_MsdfAdvances): the outline's own advance, measured at
         // kPreciseAdvanceScale times the size, where the hinting's rounding is under a pixel's eighth.
@@ -1668,14 +1688,14 @@ namespace moho
           }
           if (binding.mPreciseFont != nullptr) {
             const HGDIOBJ previous = SelectObject(font.mDeviceContext, binding.mPreciseFont);
-            (void)DrawTextW(font.mDeviceContext, &chText, 1, &textRect, 0xC20u);
+            (void)DrawTextW(font.mDeviceContext, letter.data, letter.count, &textRect, 0xC20u);
             (void)SelectObject(font.mDeviceContext, previous);
             advance = static_cast<float>(textRect.right - textRect.left) / static_cast<float>(kPreciseAdvanceScale);
           }
         }
         if (advance == 0.0f) {
           textRect = RECT{};
-          (void)DrawTextW(font.mDeviceContext, &chText, 1, &textRect, 0xC20u);
+          (void)DrawTextW(font.mDeviceContext, letter.data, letter.count, &textRect, 0xC20u);
           advance = static_cast<float>(textRect.right - textRect.left);
         }
       }
@@ -1922,11 +1942,11 @@ namespace moho
   }
 
   /**
-   * Returns cached glyph metrics/texture info for one UTF-16 codepoint,
+   * Returns cached glyph metrics/texture info for one code point,
    * building the glyph page/atlas data on first use.
    */
   const CD3DFont::SCharInfo& CD3DFont::GetCharInfo(
-    const wchar_t chText
+    const char32_t chText
   )
   {
     constexpr int kGlyphScratchWidth = 128;
@@ -1934,13 +1954,7 @@ namespace moho
     constexpr std::uint32_t kDxtOpaqueColorBlock = 0x000000000000FFFFull;
 
     SyncAdvanceMode(*this); // Added in our engine implementation (ren_MsdfAdvances)
-    const std::uint8_t pageIndex = static_cast<std::uint8_t>((static_cast<std::uint16_t>(chText) >> 8u) & 0xFFu);
-    SCharInfoPage& page = mCharInfo[pageIndex];
-    if (page.size() != 256u) {
-      NormalizeGlyphPageTo256ZeroFill(page);
-    }
-
-    SCharInfo& charInfo = page[static_cast<std::uint8_t>(chText & 0xFFu)];
+    SCharInfo& charInfo = SlotOf(mCharInfo, chText);
     if (charInfo.mTex || mDeviceContext == nullptr) {
       return charInfo;
     }
@@ -2016,7 +2030,8 @@ namespace moho
     drawRect.right = baselineX;
     drawRect.top = baselineAscent;
     drawRect.bottom = baselineAscent;
-    (void)DrawTextW(mDeviceContext, &chText, 1, &drawRect, 0x920u);
+    const scfa::CodePointUnits<wchar_t> letter{chText};
+    (void)DrawTextW(mDeviceContext, letter.data, letter.count, &drawRect, 0x920u);
 
     std::array<COLORREF, static_cast<std::size_t>(kGlyphScratchWidth * kGlyphScratchHeight)> pixels{};
     const int sampleWidth = (std::min)(glyphWidth + 4, kGlyphScratchWidth);
@@ -2240,19 +2255,14 @@ namespace moho
    * building its glyph when it isn't built yet.
    */
   float CD3DFont::GetCharAdvance(
-    const wchar_t chText
+    const char32_t chText
   )
   {
     if (!ren_GlyphAdvanceOnly) {
       return GetCharInfo(chText).mAdvance;
     }
     SyncAdvanceMode(*this); // Added in our engine implementation (ren_MsdfAdvances)
-    const std::uint8_t pageIndex = static_cast<std::uint8_t>((static_cast<std::uint16_t>(chText) >> 8u) & 0xFFu);
-    SCharInfoPage& page = mCharInfo[pageIndex];
-    if (page.size() != 256u) {
-      NormalizeGlyphPageTo256ZeroFill(page);
-    }
-    SCharInfo& charInfo = page[static_cast<std::uint8_t>(chText & 0xFFu)];
+    SCharInfo& charInfo = SlotOf(mCharInfo, chText);
     // A zero advance can't be told from one not measured yet; such a character takes the built path below.
     if (charInfo.mTex || mDeviceContext == nullptr || charInfo.mAdvance != 0.0f) {
       return charInfo.mAdvance;
@@ -2350,7 +2360,7 @@ namespace moho
 
     float totalAdvance = 0.0f;
 
-    wchar_t codepoint = 0;
+    char32_t codepoint = 0;
     const char* encoded = scfa::STR_DecodeUtf8Char(text, codepoint);
     while (codepoint != 0) {
       const SCharInfo& charInfo = GetCharInfo(codepoint);
@@ -2486,7 +2496,7 @@ namespace moho
   {
     PollModFont();
     float advance = 0.0f;
-    wchar_t codepoint = 0;
+    char32_t codepoint = 0;
     const char* encoded = scfa::STR_DecodeUtf8Char(text, codepoint);
     while (codepoint != 0) {
       advance +=
@@ -2507,7 +2517,7 @@ namespace moho
     std::int32_t index = 0;
     float cumulativeAdvance = 0.0f;
 
-    wchar_t codepoint = 0;
+    char32_t codepoint = 0;
     const char* encoded = scfa::STR_DecodeUtf8Char(text, codepoint);
     while (codepoint != 0) {
       cumulativeAdvance +=

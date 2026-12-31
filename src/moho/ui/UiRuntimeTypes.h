@@ -387,7 +387,7 @@ namespace moho
     const auto modifiers = static_cast<std::uint32_t>(event.mModifiers);
     const bool control = (modifiers & static_cast<std::uint32_t>(MEM_Ctrl)) != 0u;
     const bool alt = (modifiers & static_cast<std::uint32_t>(MEM_Alt)) != 0u;
-    return event.mTypedText && event.mKeyCode >= 0x20 && event.mKeyCode != 0x7F && event.mKeyCode <= 0xFFFF &&
+    return event.mTypedText && event.mKeyCode >= 0x20 && event.mKeyCode != 0x7F && event.mKeyCode <= 0x10FFFF &&
       (!control || alt);
   }
 
@@ -1596,7 +1596,7 @@ namespace moho
     /**
      * Types one character over the current selection.
      */
-    void InsertChar(wchar_t character);
+    void InsertChar(char32_t character);
 
     /**
      * Deletes the current selection lane and inserts replacement UTF-8 text
