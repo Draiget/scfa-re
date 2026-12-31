@@ -25,5 +25,5 @@ A pull request is tested with its own files, so it could weaken the check that j
 
 ## Exception
 
-- A pull request that only adds tests: a new test file, and new lines in a [`CMakeLists.txt`](../../tests/CMakeLists.txt) of `tests/` that take away, narrow or switch off none that was there. Not so for a new file below [`tests/architecture-guard`](../../tests/architecture-guard/) and a new `architecture.module`, wherever it lies: they are shown and wait like a change.
+- A pull request that only adds tests: a new test file, and new lines in a [`CMakeLists.txt`](../../tests/CMakeLists.txt) of `tests/` that take away, narrow or switch off none that was there.
 - Owners, members and collaborators of the repository: the changes are listed, and do not stop the merge.

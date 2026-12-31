@@ -25,6 +25,8 @@ One include in a wrong direction still compiles, and from then on the inner part
 
 [`Check.cmake`](../../tools/architecture-guard/Check.cmake), in [a workflow](../../.github/workflows/architecture-guard.yml) for every pull request; a merge waits for it only once a maintainer has made it a required check. [Every refusal with its cure](../development/architecture-guard/RULES.md).
 
+A new file below [`tests/architecture-guard`](../../tests/architecture-guard/) and a new `architecture.module`, wherever it lies, are shown and [wait for a maintainer](a-change-to-a-check-needs-a-maintainer.md) like a change to one that is there.
+
 ## Exception
 
 None. When a rule is wrong, [the rule is corrected](a-change-to-a-check-needs-a-maintainer.md) in a pull request of its own.
