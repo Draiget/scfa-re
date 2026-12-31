@@ -312,6 +312,20 @@ local texts = {
         ko = '3D 월드의 픽셀 수로, 창에 대한 비율입니다. 어떤 값에서도 인터페이스는 선명합니다. “적응형”은 그래픽 카드가 목표 프레임 속도를 따라가지 못하는 동안 더 적게 그리고, 여유가 생기면 다시 더 많이 그립니다(Direct3D 11에서는 “기본값”과 같습니다). “기본값”은 각 변의 75%를 그리되 1920x1080보다 작아지지 않으며, 창이 더 작으면 창 크기 그대로 그립니다. 100%를 넘으면 월드를 더 크게 그린 뒤 줄입니다. 가장자리가 더 매끄럽지만 그래픽 카드의 부담이 훨씬 커집니다.',
         kk = '3D әлемнің пиксельдері, терезенің үлесі ретінде. Интерфейс кез келген мәнде анық қалады. «Adaptive» бейнекарта мақсатты кадр жиілігіне үлгермей жатқанда аз салады, ал уақыт қоры пайда болғанда қайтадан көбірек салады (Direct3D 11-де бұл «Default»). «Default» әр жақтың 75 %-ын салады, бірақ 1920x1080-нен кем емес, ал кішірек терезені толық салады. 100 %-дан жоғары болса, әлем үлкенірек салынып, кішірейтіледі: жиектер тегісірек, бірақ бейнекартаға жүк әлдеқайда көп.',
     },
+    ground_marks = {
+        us = 'Fit tracks, tyre marks and footprints to visible land units. Larger units leave longer-lasting marks. Uses the ground splat limit.',
+        ru = 'Следы гусениц, шин и ног зависят от формы видимых наземных юнитов. Следы крупных юнитов сохраняются дольше. Действует общий лимит следов.',
+        de = 'Ketten-, Reifen- und Fußspuren passen sich sichtbaren Landeinheiten an. Größere Einheiten hinterlassen länger sichtbare Spuren. Es gilt das Limit für Bodenspuren.',
+        fr = 'Adapte les traces de chenilles, de pneus et de pas aux unités terrestres visibles. Les grandes unités laissent des traces plus durables, dans la limite des marques au sol.',
+        pl = 'Ślady gąsienic, opon i stóp odpowiadają kształtom widocznych jednostek lądowych. Ślady większych jednostek utrzymują się dłużej. Obowiązuje limit śladów na ziemi.',
+        es = 'Ajusta las huellas de orugas, ruedas y patas a las unidades terrestres visibles. Las de las unidades grandes duran más. Se aplica el límite de marcas del terreno.',
+        it = 'Adatta i segni dei cingoli, degli pneumatici e dei passi alle unità terrestri visibili. Le unità più grandi lasciano segni più duraturi. Vale il limite dei segni sul terreno.',
+        cz = 'Stopy pásů, pneumatik a nohou odpovídají tvaru viditelných pozemních jednotek. Stopy větších jednotek vydrží déle. Platí limit stop na zemi.',
+        cn = '按可见地面单位的接地形状生成履带印、车轮印和脚印。大型单位的印记保留更久。与其他地面贴花共用显示上限。',
+        tw = '依可見地面單位的接地形狀產生履帶印、車輪印和腳印。大型單位的印記保留更久。與其他地面貼花共用顯示上限。',
+        ko = '보이는 지상 유닛에 맞춰 궤도 자국, 바퀴 자국, 발자국을 표시합니다. 큰 유닛의 자국은 더 오래 남습니다. 지면 자국 한도가 적용됩니다.',
+        kk = 'Көрінетін құрлық әскерінің шынжыр табан, доңғалақ және аяқ іздерін пішініне сай көрсетеді. Ірі техника іздері ұзағырақ сақталады. Жердегі іздердің жалпы шегі қолданылады.',
+    },
     splat_stack = {
         us = 'A unit under fire gets a scorch mark on the ground for every hit, which piles up into a black patch under it. On: at most three are drawn over one another at a spot.',
         ru = 'Юнит под огнём получает след ожога на земле от каждого попадания, и они складываются в чёрное пятно под ним. Вкл.: в одном месте рисуется не больше трёх.',
@@ -2392,6 +2406,12 @@ local titles = {
         ru = 'Пыль из-под техники', de = 'Staub beim Fahren', fr = 'Poussière des véhicules', pl = 'Kurz spod pojazdów',
         es = 'Polvo de los vehículos', it = 'Polvere dei veicoli', cz = 'Prach za vozidly', cn = '行驶扬尘', tw = '行駛揚塵',
         ko = '이동 먼지', kk = 'Техника шаңы',
+    },
+    ground_marks = {
+        ru = 'Следы наземных юнитов', de = 'Spuren von Landeinheiten', fr = 'Traces des unités terrestres',
+        pl = 'Ślady jednostek lądowych', es = 'Huellas de unidades terrestres', it = 'Tracce delle unità terrestri',
+        cz = 'Stopy pozemních jednotek', cn = '地面单位行进印记', tw = '地面單位行進印記', ko = '지상 유닛 이동 자국',
+        kk = 'Құрлық әскерінің іздері',
     },
     splat_stack = {
         ru = 'Меньше наслоений гари', de = 'Weniger gestapelte Brandspuren', fr = 'Moins de brûlures empilées',

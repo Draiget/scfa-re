@@ -370,6 +370,7 @@ set(SCFA_ENGINE_SOURCES
   moho/task/CLuaTask.cpp
   moho/script/CScriptEvent.cpp
   moho/task/CWaitForTask.cpp
+  moho/terrain/GroundMarks.cpp
   moho/terrain/HighFidelityTerrain.cpp
   moho/terrain/LowFidelityTerrain.cpp
   moho/terrain/MediumFidelityTerrain.cpp

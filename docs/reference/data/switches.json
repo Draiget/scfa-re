@@ -8917,6 +8917,19 @@
   },
   {
    "names": [
+    "ren_GroundMarks"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con` or Options > Video > Ground contact marks",
+   "applies": "live",
+   "text": "Fit tread, tyre and foot marks to visible land units. 0 keeps the original splats. 1 measures the low triangles of the displayed model, follows animated foot bones and scales the fading time with model size and contact area (4 to 60 seconds of game time). Only dry contacts in view leave marks. The renderer uses FA textures and the slots left by other splats under `ren_SplatBudgetTier`. A busy view can lose older marks. Camera and visibility gaps break the trail. Client graphics only.",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_SplatStack"
    ],
    "kind": "console variable",

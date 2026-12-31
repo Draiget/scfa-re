@@ -1,0 +1,709 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "moho/terrain/GroundMarks.h"
+#include "moho/terrain/GroundMarkFit.h"
+
+#include <cstring>
+#include <unordered_map>
+
+#include "lua/LuaTableIterator.h"
+
+#include "moho/animation/CAniPose.h"
+#include "moho/animation/CAniSkel.h"
+#include "moho/console/CConCommand.h"
+#include "moho/entity/UserEntity.h"
+#include "moho/mesh/Mesh.h"
+#include "moho/render/camera/GeomCamera3.h"
+#include "moho/render/d3d/CD3DTextureBatcher.h"
+#include "moho/render/textures/CD3DBatchTexture.h"
+#include "moho/resource/RScmResource.h"
+#include "moho/resource/blueprints/RUnitBlueprint.h"
+#include "moho/sim/CWldSession.h"
+#include "moho/sim/COGrid.h"
+#include "moho/sim/STIMap.h"
+#include "moho/unit/core/UserUnit.h"
+
+namespace moho::groundmarks
+{
+  namespace
+  {
+    using Point = moho::math::Vector3f;
+    using Texture = std::shared_ptr<CD3DBatchTexture>;
+    int enabled = 0;
+    TConVar<int> option(
+      "ren_GroundMarks",
+      "Fit movement marks to visible land units. 0 keeps the original splats, 1 enables fitted marks.",
+      &enabled
+    );
+
+    constexpr std::size_t kHistory = 32768;
+    constexpr std::size_t kModels = 512;
+    constexpr std::size_t kUnits = 4096;
+    constexpr int kMeshesPerTick = 6;
+    constexpr int kQuadsPerTick = 1024;
+
+    // A stock CommanderPrint is 64 square. Keep its central 32x32 BC3 colour
+    // blocks and grain. Refit just the alpha channel to the projected sole.
+    Texture Footprint(
+      const Texture& source,
+      const Sole& sole
+    )
+    {
+      if (!source || source->mWidth != 64 || source->mHeight != 64 || source->mUncompressed || source->GetBorder() != 0)
+        return {};
+      std::array<std::uint8_t, 4096> stock{};
+      source->BuildTextureData(stock.data(), 256);
+      std::array<std::uint8_t, 1024> blocks{};
+      for (int z = 0; z < 32; z += 4) {
+        for (int x = 0; x < 32; x += 4) {
+          auto* block = &blocks[z * 32 + 4 * x];
+          std::memcpy(block + 8, &stock[(z + 16) * 64 + 4 * (x + 16) + 8], 8);
+          block[0] = 255;
+          std::uint64_t indices = 0;
+          for (int i = 0; i < 16; ++i) {
+            const int u = x + i % 4, v = z + i / 4;
+            int code = 1;
+            if (sole[v][u] && u > 0 && v > 0 && u < 31 && v < 31) {
+              const int alpha = source->GetAlphaAt(16 + u, 16 + v);
+              const bool edge = !sole[v][u - 1] || !sole[v][u + 1] || !sole[v - 1][u] || !sole[v + 1][u];
+              code = std::clamp(8 - (edge ? alpha / 74 : alpha / 37), 2, 7);
+            }
+            indices |= static_cast<std::uint64_t>(code) << (3 * i);
+          }
+          for (int j = 0; j < 6; ++j)
+            block[j + 2] = static_cast<std::uint8_t>(indices >> (8 * j));
+        }
+      }
+      return CD3DBatchTexture::FromDXT5(32, 32, blocks.data(), 128);
+    }
+
+    struct Brush
+    {
+      Texture texture;
+      Kind kind;
+      const scfa::Rect2f* rect = nullptr;
+      unsigned view = 0;
+    };
+
+    struct Pad
+    {
+      Kind kind;
+      int bone;
+      Point centre;
+      Point forward;
+      float width, length;
+      Brush* brush;
+    };
+
+    struct Rig
+    {
+      std::weak_ptr<RScmResource> model;
+      std::vector<Pad> pads;
+      float span = 0, area = 0;
+    };
+
+    struct Sample
+    {
+      Point last{};
+      Step step;
+      bool onGround = false;
+    };
+
+    struct Trail
+    {
+      const Rig* rig = nullptr;
+      Point centre{};
+      float scale = 0;
+      int seen = -1;
+      std::array<Sample, kContacts> samples{};
+    };
+
+    struct Stamp
+    {
+      std::array<Point, 4> corners;
+      Brush* brush;
+      int tick, life;
+      float reach;
+    };
+
+    struct Cover
+    {
+      Point centre;
+      float radius;
+      int next;
+      bool walking;
+    };
+
+    float Distance(
+      const Point& a,
+      const Point& b
+    )
+    {
+      const float x = a.x - b.x, z = a.z - b.z;
+      return std::sqrt(x * x + z * z);
+    }
+
+    bool Visible(
+      UserEntity& entity
+    )
+    {
+      const auto& data = entity.mVariableData;
+      return !data.mIsDead && !data.mIsBeingBuilt && data.mVisibilityMode != EUserEntityVisibilityMode::Hidden &&
+        entity.mMeshInstance && !entity.mMeshInstance->isHidden && !entity.mMeshInstance->isLocked &&
+        !entity.GetAttachmentParent();
+    }
+
+    bool Eligible(
+      const UserUnit& unit,
+      const RUnitBlueprint& bp
+    )
+    {
+      const auto type = bp.Physics.MotionType;
+      return (type == RULEUMT_Land || type == RULEUMT_Amphibious || type == RULEUMT_AmphibiousFloating ||
+              type == RULEUMT_Biped) &&
+        bp.Physics.MaxSpeed > 0 && bp.IsMobile() && unit.IsInCategory("MOBILE") && !unit.IsInCategory("AIR") &&
+        !unit.IsInCategory("STRUCTURE") && !unit.IsInCategory("NAVAL") && !unit.IsInCategory("INSIGNIFICANTUNIT");
+    }
+
+    // Only the UI copy of the final blueprint. Some mod walkers call all
+    // their bones ObjectNN. A parked artillery support can be named Foot.
+    Motion Locomotion(
+      const UserUnit& unit,
+      CWldSession& session
+    )
+    {
+      if (session.mState) {
+        auto blueprint = unit.GetBlueprint()->GetLuaBlueprint(session.mState);
+        if (blueprint.IsTable()) {
+          auto display = blueprint["Display"];
+          if (display.IsTable()) {
+            if (display["AnimationWalk"].IsString())
+              return Motion::Walk;
+            auto effects = display["MovementEffects"];
+            if (effects.IsTable()) {
+              auto land = effects["Land"];
+              if (land.IsTable() && land["Treads"].IsTable())
+                return Motion::Roll;
+            }
+          }
+        }
+      }
+      return unit.IsInCategory("BOT") ? Motion::Walk : Motion::Unknown;
+    }
+
+    // Match only the game's movement textures. No edits to the sim decal
+    // stream, custom decals, scorch marks or the atlas' retry path.
+    bool Movement(
+      std::string_view path,
+      bool& foot
+    )
+    {
+      constexpr std::string_view folder = "/env/common/splats/";
+      if (!path.starts_with(folder))
+        return false;
+      path.remove_prefix(folder.size());
+      foot = SameSplatMark(path, "CommanderPrint_albedo.dds") || SameSplatMark(path, "collosus_tread_01.dds");
+      return foot || SameSplatMark(path, "tank_treads_albedo.dds");
+    }
+  } // namespace
+
+  struct History
+  {
+    CWldSession* owner = nullptr;
+    const STIMap* map = nullptr;
+    const UserArmy* focus = nullptr;
+    int tick = -1, remaining = 0, models = 0;
+    unsigned view = 0;
+    std::uint64_t revision = 0;
+    std::vector<const GeomCamera3*> cameras;
+    scfa::fastvector<UserEntity*> visible;
+    std::vector<std::unique_ptr<Brush>> brushes;
+    Texture print;
+    Brush tracks{CD3DBatchTexture::FromFile("/env/common/splats/tank_treads002_albedo.dds", 0), Kind::Track};
+    Brush tyres{CD3DBatchTexture::FromFile("/env/common/splats/tank_treads_albedo.dds", 0), Kind::Wheel};
+    std::unordered_map<const RScmResource*, Rig> rigs;
+    std::unordered_map<std::uint32_t, Trail> trails;
+    std::vector<Stamp> marks;
+    int lastPrune = -1;
+    std::array<int, 2048> cells{};
+    std::vector<Cover> cover;
+
+    Rig* Resolve(
+      UserUnit& unit,
+      MeshInstance& mesh
+    )
+    {
+      const auto resource = mesh.mesh->GetResource(0);
+      if (!resource || !resource->mFile)
+        return nullptr;
+      if (auto it = rigs.find(resource.get()); it != rigs.end())
+        return it->second.model.expired() ? nullptr : &it->second;
+      if (!models || rigs.size() >= kModels)
+        return nullptr;
+      --models;
+      auto& rig = rigs[resource.get()];
+      rig.model = resource;
+      const auto& file = *resource->mFile;
+      const auto skeleton = resource->GetSkeleton();
+      if (!skeleton || !file.mVertexCount || !file.mIndexCount || file.mVertexCount > 65536)
+        return nullptr;
+      // Some exporters leave the mesh Z-up and put the conversion on the
+      // skeleton root. Fit in unit space, undo that basis before skinning.
+      const auto* root = skeleton->GetBone(0);
+      if (!root)
+        return nullptr;
+      const auto basis = VTransform::Compose(root->mBoneTransform, root->mLocalTransform);
+      const auto inverse = basis.Inverse();
+      std::span<const SScmVertex> vertices(scm_file::GetVertices(file), file.mVertexCount);
+      std::vector<SScmVertex> upright;
+      if (std::abs(basis.orient_.w) < .99999f) {
+        upright.assign(vertices.begin(), vertices.end());
+        for (auto& v : upright) {
+          Point p;
+          basis.Apply({v.mLocalPositionX, v.mLocalPositionY, v.mLocalPositionZ}, &p);
+          v.mLocalPositionX = p.x;
+          v.mLocalPositionY = p.y;
+          v.mLocalPositionZ = p.z;
+        }
+        vertices = upright;
+      }
+      const auto layout =
+        Measure(vertices, {scm_file::GetIndices(file), file.mIndexCount}, [&](int i) -> std::string_view {
+        const auto* b = skeleton->GetBone(i);
+        return b && b->mBoneName ? b->mBoneName : "";
+      }, Locomotion(unit, *owner));
+      rig.span = layout.span;
+      for (const auto& contact : layout.contacts) {
+        Point centre(contact.x, contact.y, contact.z), forward(0, 0, 1);
+        auto* brush = contact.kind == Kind::Wheel ? &tyres : &tracks;
+        if (contact.kind == Kind::Foot) {
+          const auto* bone = skeleton->GetBone(contact.bone);
+          if (!bone)
+            continue;
+          // Ignore the lower leg when a descendant actually carries the sole.
+          const bool parent = std::ranges::any_of(layout.contacts, [&](const auto& other) {
+            auto* b = skeleton->GetBone(other.bone);
+            for (unsigned depth = 0; b && b->mParentBoneIndex >= 0 && depth < file.mSkinBoneCount; ++depth) {
+              if (b->mParentBoneIndex == contact.bone)
+                return true;
+              b = skeleton->GetBone(b->mParentBoneIndex);
+            }
+            return false;
+          });
+          if (parent)
+            continue;
+          if (!upright.empty()) {
+            Point bind;
+            inverse.Apply(centre, &bind);
+            centre = bind;
+            forward = inverse.orient_.Rotate(forward);
+          }
+          Point local;
+          (void)bone->mBoneTransform.Apply(centre, &local);
+          centre = local;
+          forward = bone->mBoneTransform.orient_.Rotate(forward);
+          if (!print)
+            print = CD3DBatchTexture::FromFile("/env/common/splats/CommanderPrint_albedo.dds", 0);
+          auto shape = Footprint(print, contact.sole);
+          if (!shape)
+            continue;
+          brush = brushes.emplace_back(std::make_unique<Brush>(Brush{std::move(shape), Kind::Foot})).get();
+        }
+        if (!brush->texture)
+          continue;
+        rig.pads.push_back({contact.kind, contact.bone, centre, forward, contact.width, contact.length, brush});
+        rig.area += contact.area;
+      }
+      return &rig;
+    }
+
+    bool Dry(
+      const Point& p,
+      float& ground
+    ) const
+    {
+      const auto& field = *map->GetHeightField();
+      if (!(p.x >= 0 && p.z >= 0 && p.x < field.width - 1 && p.z < field.height - 1 && std::isfinite(p.y)))
+        return false;
+      ground = field.GetElevation(p.x, p.z);
+      return ground >= map->GetWaterElevationAt(p.x, p.z);
+    }
+
+    static unsigned Cell(
+      int x,
+      int z
+    )
+    {
+      return (static_cast<unsigned>(x) * 31U + static_cast<unsigned>(z) * 877U) % 2048U;
+    }
+
+    // The original paired-tread picture is centred between the belts.
+    // Test its centre against sites that actually produced a mark this tick.
+    void CoverAt(
+      const Point& centre,
+      float radius,
+      bool walking
+    )
+    {
+      radius = std::min(radius, 8.f);
+      auto& head = cells[Cell(static_cast<int>(centre.x / 8), static_cast<int>(centre.z / 8))];
+      cover.push_back({centre, radius, head, walking});
+      head = static_cast<int>(cover.size()) - 1;
+    }
+
+    bool Covered(
+      CWldSplat& splat
+    ) const
+    {
+      if (splat.mContactCovered)
+        return true;
+      bool foot = false;
+      if (cover.empty() || !Movement(splat.mNames[0].c_str(), foot))
+        return false;
+      const Point centre{
+        (splat.mBoundsMinX + splat.mBoundsMaxX) * .5f, 0, (splat.mBoundsMinZ + splat.mBoundsMaxZ) * .5f
+      };
+      if (!(std::abs(centre.x) < 1e6f && std::abs(centre.z) < 1e6f))
+        return false;
+      const int x = static_cast<int>(centre.x / 8), z = static_cast<int>(centre.z / 8);
+      for (int i = x - 1; i <= x + 1; ++i)
+        for (int j = z - 1; j <= z + 1; ++j)
+          for (int at = cells[Cell(i, j)]; at >= 0; at = cover[at].next) {
+            const auto& site = cover[at];
+            if (foot == site.walking && Distance(site.centre, centre) <= site.radius) {
+              splat.mContactCovered = true;
+              return true;
+            }
+          }
+      return false;
+    }
+
+    bool Project(
+      Stamp& mark
+    ) const
+    {
+      for (auto& p : mark.corners)
+        if (!Dry(p, p.y))
+          return false;
+      return true;
+    }
+
+    void Place(
+      const Point& p,
+      float fx,
+      float fz,
+      float width,
+      float length,
+      Brush* brush,
+      int life
+    )
+    {
+      if (remaining <= 0)
+        return;
+      const float dx = fz * width * .5f, dz = -fx * width * .5f;
+      fx *= length * .5f;
+      fz *= length * .5f;
+      Stamp mark{
+        {Point(p.x - dx - fx, 0, p.z - dz - fz),
+         Point(p.x + dx - fx, 0, p.z + dz - fz),
+         Point(p.x + dx + fx, 0, p.z + dz + fz),
+         Point(p.x - dx + fx, 0, p.z - dz + fz)},
+        brush,
+        tick,
+        life,
+        std::max(width, length)
+      };
+      if (!Project(mark))
+        return;
+      --remaining;
+      // Keep a contiguous newest-first traversal. Reclaim the oldest batch
+      // together so that hitting the limit never shifts the array per stamp.
+      if (marks.size() == kHistory)
+        marks.erase(marks.begin(), marks.begin() + kHistory / 16);
+      marks.push_back(mark);
+    }
+
+    void Follow(
+      UserUnit& unit,
+      const Rig& rig,
+      float speed
+    )
+    {
+      auto& mesh = *unit.mMeshInstance;
+      if (mesh.InterpolatedFieldsStale())
+        mesh.UpdateInterpolatedFields();
+      const auto centre = mesh.interpolatedPosition;
+      const float scale = mesh.scale.x;
+      const float size = scale * rig.span;
+      if (!(size > .01f && size < 150.f))
+        return;
+      auto& trail = trails[unit.mParams.mEntityId];
+      if (trail.seen == tick)
+        return;
+      const float travel = Distance(centre, trail.centre);
+      const bool reset = trail.rig != &rig || scale != trail.scale || !Continuous(tick - trail.seen, travel, speed);
+      if (reset)
+        trail.samples = {};
+      trail.rig = &rig;
+      trail.centre = centre;
+      trail.scale = scale;
+      trail.seen = tick;
+      if (!reset && travel < .0001f && !unit.IsUnitState(UNITSTATE_Moving))
+        return;
+      const int life = Lifetime(size, rig.area * scale * scale);
+      const int before = remaining;
+      for (std::size_t i = 0; i < rig.pads.size() && remaining > 0; ++i) {
+        const auto& pad = rig.pads[i];
+        auto& sample = trail.samples[i];
+        const bool foot = pad.kind == Kind::Foot;
+        Point p, forward;
+        if (foot) {
+          if (
+            !mesh.curPose || static_cast<std::size_t>(pad.bone) >= mesh.curPose->mBones.size() ||
+            !mesh.curPose->mBones[pad.bone].mVisible
+          ) {
+            sample = {};
+            continue;
+          }
+          // Same bind-to-bone transform, scale and blended skin pose as HardwareMeshBatch.
+          const auto& bone = mesh.curPose->mBones[pad.bone].GetCompositeTransform();
+          (void)bone.Apply(pad.centre * scale, &p);
+          forward = bone.orient_.Rotate(pad.forward);
+        } else {
+          p = centre + mesh.curOrientation.Rotate(pad.centre * scale);
+          forward = mesh.curOrientation.Rotate(pad.forward);
+        }
+        float ground;
+        const float width = pad.width * scale, length = pad.length * scale;
+        const float tolerance = std::clamp(.03f * size, .018f, .32f);
+        if (!Dry(p, ground) || std::abs(p.y - ground) > .4f * size + .16f) {
+          sample = {};
+          continue;
+        }
+        if (foot) {
+          const float norm = std::sqrt(forward.x * forward.x + forward.z * forward.z);
+          const float contact = std::clamp(.06f * size, .018f, .075f);
+          if (sample.step.Touch(p.y - ground, contact) && norm > .3f && p.y - ground > -.12f * size - .06f) {
+            const int old = remaining;
+            Place(p, forward.x / norm, forward.z / norm, width, length, pad.brush, life);
+            if (old != remaining)
+              CoverAt(p, std::max(width, length), true);
+          }
+          continue;
+        }
+        if (std::abs(p.y - ground) > tolerance * 3.f + .04f) {
+          sample = {};
+          continue;
+        }
+        if (!sample.onGround) {
+          sample.last = p;
+          sample.onGround = true;
+          continue;
+        }
+        const float run = Distance(p, sample.last);
+        const float spacing = std::clamp(std::max(2.f * width, .45f * length), .16f, 2.5f);
+        if (run < spacing * .65f)
+          continue;
+        const auto start = sample.last;
+        sample.last = p;
+        // Subdivide long steps at high speed so the path follows the ground.
+        const auto count = std::clamp(static_cast<int>(std::ceil(run / (1.6f * spacing))), 1, 6);
+        const float dx = p.x - start.x, dz = p.z - start.z;
+        for (int j = 0; j < count; ++j) {
+          const float t = (j + .5f) / count;
+          Place(
+            Point(start.x + dx * t, 0, start.z + dz * t),
+            dx / run,
+            dz / run,
+            width,
+            run / count * 1.025f,
+            pad.brush,
+            life
+          );
+        }
+      }
+      if (before != remaining && rig.pads.front().kind != Kind::Foot)
+        CoverAt(centre, .85f * size + .25f, false);
+    }
+
+    void Update(
+      const GeomCamera3& camera
+    )
+    {
+      if (tick != owner->mGameTick) {
+        std::erase_if(trails, [&](const auto& entry) {
+          return entry.second.seen != tick;
+        });
+        cameras.clear();
+        cover.clear();
+        cells.fill(-1);
+        remaining = kQuadsPerTick;
+        models = kMeshesPerTick;
+        tick = owner->mGameTick;
+        if (tick - lastPrune >= 10) {
+          std::erase_if(marks, [&](const Stamp& mark) {
+            return tick - mark.tick >= mark.life;
+          });
+          lastPrune = tick;
+        }
+      }
+      if (
+        camera.tranform.pos_.y > map->GetHeightField()->GetBounds3D().Max.y + 200.f ||
+        std::ranges::find(cameras, &camera) != cameras.end() || !remaining
+      )
+        return;
+      cameras.push_back(&camera);
+      auto* db = owner->GetEntitySpatialDbStorage();
+      if (!db)
+        return;
+      visible.clear();
+      CGeomSolid3 volume(camera.solid2);
+      db->CollectInVolume(visible, ENTITYTYPE_Unit, &volume);
+      for (auto* entity : visible) {
+        if (!entity || !Visible(*entity))
+          continue;
+        auto* unit = entity->IsUserUnit();
+        if (
+          !unit ||
+          (entity->mVariableData.mVisibilityMode == EUserEntityVisibilityMode::ReconGrid &&
+           !(unit->mIntelStateFlags & 0x08u))
+        )
+          continue;
+        const auto* bp = unit->GetBlueprint();
+        auto& mesh = *entity->mMeshInstance;
+        if (!bp || !mesh.mesh)
+          continue;
+        const auto offset = mesh.endTransform.pos_ - camera.tranform.pos_;
+        if (offset.x * offset.x + offset.y * offset.y + offset.z * offset.z > 200.f * 200.f || !Eligible(*unit, *bp))
+          continue;
+        const auto* rig = Resolve(*unit, mesh);
+        if (!rig || rig->pads.empty())
+          continue;
+        if (trails.size() >= kUnits && !trails.contains(unit->mParams.mEntityId))
+          continue;
+        Follow(*unit, *rig, bp->Physics.MaxSpeed);
+        if (!remaining)
+          break;
+      }
+    }
+  };
+
+  void Prepare(
+    CDecalManager& manager,
+    const GeomCamera3& camera,
+    scfa::fastvector<CWldTerrainDecal*>& visible
+  )
+  {
+    auto& state = manager.mGroundMarks;
+    auto* session = enabled == 1 ? WLD_GetSession() : nullptr;
+    const auto* map = session ? session->GetSTIMap() : nullptr;
+    if (
+      state &&
+      (!map || !map->GetHeightField() || state->owner != session || state->map != map ||
+       state->focus != session->GetFocusArmy() || session->mGameTick < state->tick)
+    ) {
+      state.reset();
+      for (auto* splat : manager.mSplats)
+        if (splat)
+          splat->mContactCovered = false;
+    }
+    if (!map || !map->GetHeightField())
+      return;
+    if (!state) {
+      state = std::make_shared<History>();
+      state->owner = session;
+      state->map = map;
+      state->focus = session->GetFocusArmy();
+    }
+    state->Update(camera);
+    visible.erase(
+      std::remove_if(
+        visible.begin(),
+        visible.end(),
+        [&](auto* p) {
+      return state->Covered(*static_cast<CWldSplat*>(p));
+    }
+      ),
+      visible.end()
+    );
+  }
+
+  template <std::size_t N>
+  void Append(
+    CDecalManager& manager,
+    const GeomCamera3& camera,
+    CD3DTextureBatcher* atlas,
+    scfa::core::FastVectorN<CWldSplat::SplatVertex, N>& output,
+    SplatOutputBudget& budget
+  )
+  {
+    if (!manager.mGroundMarks || !atlas)
+      return;
+    auto& h = *manager.mGroundMarks;
+    if (h.marks.empty() || camera.tranform.pos_.y > h.map->GetHeightField()->GetBounds3D().Max.y + 200.f)
+      return;
+    const auto revision = HeightFieldRevision(h.map->GetHeightField());
+    if (h.revision != revision) {
+      h.revision = revision;
+      for (auto& mark : h.marks)
+        if (!h.Project(mark))
+          mark.life = 0;
+    }
+    ++h.view;
+    for (auto it = h.marks.rbegin(); it != h.marks.rend(); ++it) {
+      const auto& mark = *it;
+      const int age = h.tick - mark.tick;
+      if (age >= mark.life)
+        continue;
+      const auto& p = mark.corners.front();
+      const auto diff = camera.tranform.pos_ - p;
+      const float distance = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
+      const float farDistance = std::min(200.f, 52.f + 60.f * mark.reach);
+      if (distance >= farDistance * farDistance)
+        continue;
+      moho::math::Sphere3f sphere{};
+      sphere.Center = p;
+      sphere.Radius = mark.reach * 1.5f;
+      if (!camera.solid2.Intersects(sphere))
+        continue;
+      if (output.Size() / 4 >= budget.available && !TryGrowSplatOutput(output, budget))
+        break;
+      auto& brush = *mark.brush;
+      if (brush.view != h.view) {
+        brush.rect = atlas->AddTexture(brush.texture);
+        brush.view = h.view;
+      }
+      if (!brush.rect)
+        continue;
+      const auto& r = *brush.rect;
+      const float u0 = r.x0 + (r.x1 - r.x0) * (brush.kind == Kind::Wheel ? .72f : .005f);
+      const float u1 = r.x0 + (r.x1 - r.x0) * (brush.kind == Kind::Track ? .28f : .995f);
+      const float fade = std::min(1.f, 3.f * (1 - distance / (farDistance * farDistance)));
+      const float alpha = Opacity(age, mark.life) * fade *
+        (brush.kind == Kind::Foot      ? .72f
+           : brush.kind == Kind::Wheel ? .84f
+                                       : .58f);
+      for (int j = 0; j < 4; ++j) {
+        CWldSplat::SplatVertex v{};
+        v.mPosition = mark.corners[j];
+        v.mTexCoord = {j == 1 || j == 2 ? u1 : u0, j < 2 ? r.z0 : r.z1};
+        v.mAlpha = alpha;
+        output.PushBack(v);
+      }
+    }
+  }
+  template void Append<1000>(
+    CDecalManager&,
+    const GeomCamera3&,
+    CD3DTextureBatcher*,
+    scfa::core::FastVectorN<CWldSplat::SplatVertex, 1000>&,
+    SplatOutputBudget&
+  );
+  template void Append<10000>(
+    CDecalManager&,
+    const GeomCamera3&,
+    CD3DTextureBatcher*,
+    scfa::core::FastVectorN<CWldSplat::SplatVertex, 10000>&,
+    SplatOutputBudget&
+  );
+} // namespace moho::groundmarks

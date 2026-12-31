@@ -915,6 +915,7 @@ namespace moho
 
   void CDecalManager::RemoveAllDecals()
   {
+    mGroundMarks.reset();
     while (!mDecals.empty()) {
       (void)RemoveDecalFromManagerAndReturnNextSlot(*this, mDecals.end()[-1]);
     }

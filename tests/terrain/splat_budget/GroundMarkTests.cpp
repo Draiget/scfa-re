@@ -1,0 +1,248 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include <gtest/gtest.h>
+#include "moho/terrain/GroundMarkFit.h"
+
+namespace moho::groundmarks
+{
+  namespace
+  {
+    struct Model
+    {
+      std::vector<SScmVertex> points;
+      std::vector<std::uint16_t> indices;
+      void Pad(
+        float x,
+        float z,
+        float width,
+        float length,
+        int bone = 0,
+        float y = 0
+      )
+      {
+        const auto start = points.size();
+        for (int i = 0; i < 4; i++) {
+          auto& v = points.emplace_back();
+          v.mLocalPositionX = x + width * (i % 2);
+          v.mLocalPositionZ = z + length * (i / 2);
+          v.mLocalPositionY = y;
+          v.mBoneIndex = static_cast<std::uint8_t>(bone);
+        }
+        for (auto n : {0, 1, 2, 2, 1, 3})
+          indices.push_back(static_cast<std::uint16_t>(start + n));
+      }
+      Layout Fit() const
+      {
+        return Measure(points, indices, [](int i) -> std::string_view {
+          return i == 1 ? "Leg_Lower_01" : i == 2 ? "Wheel_L" : "Root";
+        });
+      }
+    };
+
+    TEST(
+      GroundMarks,
+      UnnamedLegBonesUseTheWalkingAnimation
+    )
+    {
+      Model m;
+      m.Pad(-2, -1, 1, 2, 1);
+      m.Pad(1, -1, 1, 2, 2);
+      const auto layout = Measure(m.points, m.indices, [](int) {
+        return "Object28";
+      }, Motion::Walk);
+      ASSERT_EQ(layout.contacts.size(), 2u);
+      EXPECT_EQ(layout.contacts[0].kind, Kind::Foot);
+      EXPECT_EQ(layout.contacts[1].bone, 2);
+    }
+
+    TEST(
+      GroundMarks,
+      ParkedSupportDoesNotMakeAWalkingVehicle
+    )
+    {
+      Model m;
+      m.Pad(-2, -1, 1, 2, 0);
+      m.Pad(1, -1, 1, 2, 0);
+      m.Pad(0, 2, .3f, .4f, 1, .17f);
+      const auto layout = Measure(m.points, m.indices, [](int n) {
+        return n ? "Foot_Front" : "Body";
+      }, Motion::Roll);
+      ASSERT_EQ(layout.contacts.size(), 2u);
+      EXPECT_EQ(layout.contacts.front().kind, Kind::Track);
+    }
+
+    TEST(
+      GroundMarks,
+      TracksCanHaveWheelBonesAndStowedWeapons
+    )
+    {
+      Model m;
+      for (float x : {-3.f, 2.f})
+        for (float z : {-4.f, 2.f})
+          m.Pad(x, z, 1, 2, 2);
+      m.Pad(0, 0, 1, 1, 1, -1.f);
+      const auto layout = Measure(m.points, m.indices, [](int n) {
+        return n == 1 ? "Turret_02" : "Wheel_Left";
+      }, Motion::Roll);
+      ASSERT_EQ(layout.contacts.size(), 2u);
+      EXPECT_EQ(layout.contacts[0].kind, Kind::Track);
+      EXPECT_FLOAT_EQ(layout.contacts[0].y, 0.f);
+    }
+
+    TEST(
+      GroundMarks,
+      AnimatedFeetCanSitAboveARootHelper
+    )
+    {
+      Model m;
+      m.Pad(-.1f, -.1f, .2f, .2f, 0, -.08f);
+      m.Pad(-2, -1, 1, 2, 1);
+      m.Pad(1, -1, 1, 2, 2);
+      const auto layout = Measure(m.points, m.indices, [](int) {
+        return "D_001";
+      }, Motion::Walk);
+      ASSERT_EQ(layout.contacts.size(), 2u);
+      EXPECT_EQ(layout.contacts.front().kind, Kind::Foot);
+    }
+
+    TEST(
+      GroundMarks,
+      OpenTreadWallsHaveNoAreaAtTheFirstCut
+    )
+    {
+      Model m;
+      for (float x : {-2.f, 1.f}) {
+        const auto start = m.points.size();
+        m.Pad(x, -2, 1, 4);
+        for (size_t i = start; i < start + 4; ++i) {
+          m.points[i].mLocalPositionX = x;
+          m.points[i].mLocalPositionY = (i % 2) * .13f;
+        }
+        m.Pad(x, -2, 1, 4, 0, .13f);
+      }
+      const auto layout = m.Fit();
+      ASSERT_EQ(layout.contacts.size(), 2u);
+      EXPECT_EQ(layout.contacts.front().kind, Kind::Track);
+      EXPECT_NEAR(layout.contacts.front().width, 1.f, .05f);
+    }
+
+    TEST(
+      GroundMarks,
+      UnsupportedWalkingMeshLeavesNoTrack
+    )
+    {
+      Model m;
+      m.Pad(-1, -1, 2, 2, 0);
+      EXPECT_TRUE(Measure(
+                    m.points,
+                    m.indices,
+                    [](int) {
+        return "Root";
+      },
+                    Motion::Walk
+      )
+                    .contacts.empty());
+    }
+
+    TEST(
+      GroundMarks,
+      FindsSeparateTreadsOnOneRigidBody
+    )
+    {
+      Model m;
+      m.Pad(-2, -3, 1, 6);
+      m.Pad(1, -3, 1, 6);
+      m.Pad(-2, -3, 4, 6, 0, .5f);
+      auto rig = m.Fit();
+      ASSERT_EQ(rig.contacts.size(), 2u);
+      EXPECT_EQ(rig.contacts[0].kind, Kind::Track);
+      EXPECT_NEAR(rig.contacts[0].width, 1, .07);
+      EXPECT_NEAR(rig.contacts[1].x, 1.5, .07);
+      EXPECT_NEAR(rig.contacts[0].length, 6, .1);
+    }
+    TEST(
+      GroundMarks,
+      TyresOnOneLineLeaveOnePath
+    )
+    {
+      Model m;
+      for (float x : {-1.5f, 1.f})
+        for (float z : {-2.f, 0.f, 2.f})
+          m.Pad(x, z, .5f, .3f, 2);
+      const auto rig = m.Fit();
+      ASSERT_EQ(rig.contacts.size(), 2u);
+      EXPECT_EQ(rig.contacts.front().kind, Kind::Wheel);
+      EXPECT_NEAR(rig.contacts.front().width, .5, .06);
+      EXPECT_LT(rig.contacts.front().length, 1.f);
+    }
+    TEST(
+      GroundMarks,
+      KeepsGapBetweenToesAndIgnoresRaisedSole
+    )
+    {
+      Model m;
+      m.Pad(-1, -1, 2, 1, 1);
+      m.Pad(-1, 0, .5f, 1, 1);
+      m.Pad(.5f, 0, .5f, 1, 1);
+      m.Pad(-1, 0, 2, 1, 1, .3f);
+      const auto rig = m.Fit();
+      ASSERT_EQ(rig.contacts.size(), 1u);
+      const auto& foot = rig.contacts.front();
+      EXPECT_EQ(foot.kind, Kind::Foot);
+      EXPECT_TRUE(foot.sole[8][16]);
+      EXPECT_FALSE(foot.sole[24][16]);
+      EXPECT_TRUE(foot.sole[24][4]);
+      EXPECT_TRUE(foot.sole[24][27]);
+      EXPECT_NEAR(foot.area, 3, .2);
+    }
+    TEST(
+      GroundMarks,
+      RejectsBadOrEmptyGeometry
+    )
+    {
+      Model m;
+      EXPECT_TRUE(m.Fit().contacts.empty());
+      m.Pad(0, 0, 1, 1, 1);
+      m.indices = {0, 1, 79};
+      EXPECT_TRUE(m.Fit().contacts.empty());
+      m.indices = {0, 1, 2};
+      m.points.front().mLocalPositionX = std::numeric_limits<float>::infinity();
+      EXPECT_TRUE(m.Fit().contacts.empty());
+    }
+    TEST(
+      GroundMarks,
+      ScaleAndContactAreaAffectFiniteLifetime
+    )
+    {
+      EXPECT_LT(Lifetime(.4f, .04f), Lifetime(4.f, 4.f));
+      EXPECT_LT(Lifetime(2, .1f), Lifetime(2, 1));
+      EXPECT_GT(Lifetime(0, 0), 0);
+      EXPECT_LE(Lifetime(1000, 100000), 600);
+      EXPECT_EQ(Opacity(60, 60), 0);
+      EXPECT_GT(Opacity(36, 60), Opacity(55, 60));
+    }
+    TEST(
+      GroundMarks,
+      NeverJoinUnobservedOrDiscontinuousMotion
+    )
+    {
+      EXPECT_TRUE(Continuous(1, .3f, 4));
+      EXPECT_FALSE(Continuous(2, .3f, 4));
+      EXPECT_FALSE(Continuous(-1, .3f, 4));
+      EXPECT_FALSE(Continuous(1, 35, 4));
+    }
+    TEST(
+      GroundMarks,
+      RequiresLiftBetweenStrikes
+    )
+    {
+      Step step;
+      EXPECT_FALSE(step.Touch(0, .1f));
+      EXPECT_FALSE(step.Touch(0, .1f));
+      EXPECT_FALSE(step.Touch(.23f, .1f));
+      EXPECT_TRUE(step.Touch(.08f, .1f));
+      EXPECT_FALSE(step.Touch(.12f, .1f));
+      EXPECT_FALSE(step.Touch(.05f, .1f));
+    }
+  } // namespace
+} // namespace moho::groundmarks

@@ -243,6 +243,21 @@ namespace moho::render
       }
       {
         Feature feature;
+        feature.key = "ground_marks";
+        feature.title = "Ground contact marks";
+        feature.tip = "Fit tracks, tyre marks and footprints to visible land units. Larger units leave longer-lasting "
+                      "marks. Uses the ground splat limit.";
+        feature.console = "ren_GroundMarks";
+        feature.after = "splat_stack";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _Off>", "0", "0"}, {"<LOC _On>", "1", "1"}};
+        feature.defaultLevel = 0;
+        feature.apis[static_cast<int>(Api::D3D9)].supported = true;
+        SupportOn(feature, true, true, true);
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
         feature.key = "atmosphere";
         feature.title = "Sun shafts and height fog";
         feature.tip = "A light haze over the low ground and water, lit by the sun, darker where hills shade it. Far "
