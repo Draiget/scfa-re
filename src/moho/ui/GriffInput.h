@@ -135,6 +135,11 @@ namespace moho::griff::input
   [[nodiscard]] Handle HandleNow();
 
   /**
+   * Finger-down in picture pixels, against the last painted selection.
+   */
+  [[nodiscard]] bool OnSelectedUnit(int x, int y);
+
+  /**
    * The number of the group whose circle takes a finger's drag at this place, as the last frame drew them; 0 where
    * there is none, and always without Sizes::drawsFromGroups.
    */

@@ -202,6 +202,16 @@ namespace platform::touch
        */
       [[nodiscard]] virtual bool OnGriff(float x, float y) = 0;
       /**
+       * The wheel replaces the floating handle with a drag from an already selected unit.
+       */
+      [[nodiscard]] virtual bool OnSelectedUnit(
+        float,
+        float
+      )
+      {
+        return false;
+      }
+      /**
        * Griff Enhanced: the number of the group whose circle is under this place, 0 where there is none. Not asked
        * while Box counts, whose drag is a box.
        */
@@ -1069,6 +1079,7 @@ namespace platform::touch
      * slop is the handle's gesture, never the map's (TakeForHandle).
      */
     bool mOnHandle = false;
+    bool mOnSelection = false;
     bool mClickOnHandle = false;
     /**
      * Griff Enhanced: the group whose circle the first finger came down on (Mouse::OnCircle), 0 for none: its quick

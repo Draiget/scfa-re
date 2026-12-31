@@ -13,6 +13,10 @@ import android.view.HapticFeedbackConstants;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.RelativeLayout;
 
@@ -52,6 +56,10 @@ public class GameActivity extends SDLActivity {
         GameFiles.finishImports(this);
         super.onCreate(savedInstanceState);
         running = mActivityCreated;
+        if (running) {
+            getWindow().setDecorFitsSystemWindows(false);
+            restoreGameScreen();
+        }
     }
 
     @Override
@@ -323,9 +331,31 @@ public class GameActivity extends SDLActivity {
         return super.dispatchKeyEvent(event);
     }
 
+    // SDL posts its initial window style asynchronously. Apply immersive mode after that message and again
+    // when returning from another window. A swipe still reveals the system bars and the keyboard is untouched.
+    private void restoreGameScreen() {
+        Window window = getWindow();
+        window.getDecorView().post(() -> {
+            if (!running || !hasWindowFocus() || isFinishing() || isDestroyed()) return;
+            window.clearFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN);
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                controller.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                controller.hide(WindowInsets.Type.systemBars());
+            }
+        });
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus && running) restoreGameScreen();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        if (running) restoreGameScreen();
         KeepRunning.entered(this);
     }
 

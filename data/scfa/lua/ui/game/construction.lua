@@ -32,3 +32,15 @@ do
         end
     end
 end
+
+-- Only expose the buttons of the current production panel. FAF reuses extraBtn1 to save a
+-- template on the selection and templates tabs. The wheel must never send a repeat click there.
+function GriffProductionControls()
+    local tab = controls.constructionTab
+    if not tab or IsDestroyed(tab) or not tab:IsChecked() or not sortedOptions then return end
+    local repeatButton
+    if activeTab and not IsDestroyed(activeTab) and nestedTabKey and nestedTabKey[activeTab.ID] == 'construction' then
+        repeatButton = controls.extraBtn1
+    end
+    return sortedOptions.selection, controls.extraBtn2, repeatButton
+end

@@ -1878,23 +1878,37 @@ end
 do
     local items = options.gameplay and options.gameplay.items
     if items and not HasOptionKey(items, 'touch_scheme') and rawget(_G, 'Touch_Screen') and Touch_Screen() then
+        local german = string.lower(tostring(rawget(_G, '__language') or 'us')) == 'de'
         table.insert(items, 1, {
-            title = "Touch controls",
+            title = german and "Touch-Steuerung" or "Touch controls",
             key = 'touch_scheme',
             type = 'toggle',
             default = 'griff',
-            tip = "How the fingers play. Griff: a drag from the handle beside the selection gives it a route, a tap "
+            tip = german and ("Griff zeichnet Routen vom Griff aus. Beim Befehlsrad ziehst du direkt von einer "
+                .. "ausgewählten Einheit. Tippe auf die Einheitenkarte rechts oder drücke Strg + mittlere Maustaste "
+                .. "für Befehle. Info zeigt die Einheitendaten. Griff Enhanced bietet zusätzliche Gesten wie "
+                .. "Lasso und Routen aus Gruppenkreisen. Im Mausmodus ist Halten ein Rechtsklick.")
+                or "Command wheel: drag from a selected unit for a route. Tap the selection card or press Ctrl + "
+                .. "middle mouse for orders, Info for stats. Griff: drag from the handle for a route. A tap "
                 .. "selects or orders, and the rail at the top left has Box and Plus. Griff Enhanced: Griff with what "
                 .. "is still being tried out: a drag from a group's circle gives that group a route, a building's plan "
                 .. "shows above the finger that rests, a rested finger drags a waypoint, and a tap beside an enemy or "
                 .. "a wreck means it. A finger as the mouse: a tap clicks, a held finger is the right button, two "
                 .. "fingers move the camera. Off: the first finger is a plain mouse.",
             set = function(key, value, startup)
-                Touch_SetScheme(value)
+                local mode = import('/scfa/modules/lua/ui/griff/griffmode.lua')
+                Touch_SetScheme(mode.Set(value))
+                if not startup and rawget(_G, 'ForkThread') then
+                    ForkThread(function()
+                        WaitSeconds(0)
+                        import('/scfa/modules/lua/ui/uiscale.lua').OnWindowResized()
+                    end)
+                end
             end,
             custom = {
                 states = {
                     { text = "Griff", key = 'griff' },
+                    { text = german and "Griff - Befehlsrad" or "Griff - Command wheel", key = 'griff_radial' },
                     { text = "Griff Enhanced", key = 'griff_enhanced' },
                     { text = "A finger as the mouse", key = 'mouse' },
                     { text = "<LOC _Off>", key = 'off' },

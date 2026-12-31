@@ -203,9 +203,19 @@ local function MenuScale()
     return display and Nearest(display) or GameScale()
 end
 
+-- Keep the wheel and the build bar legible on a high-resolution tablet. The profile's scale stays unchanged.
+local function WheelScale(gameScale)
+    if not onTouch or Options().touch_scheme ~= 'griff_radial' or not FollowsDisplay() then
+        return gameScale
+    end
+    local width, height = WindowSize()
+    if not width then return gameScale end
+    return math.max(gameScale, Nearest(math.min(width / 1460, height / 850, 2.5)))
+end
+
 local function ScreenScale(gameScale)
     if not inMenu then
-        local scale = Effective(gameScale)
+        local scale = Effective(inScore and gameScale or WheelScale(gameScale))
         return inScore and ScoreScale(scale) or scale, 1
     end
     local scale = Effective(MenuScale())
@@ -499,6 +509,10 @@ end
 local function SetFactors(gameScale)
     local scale, factor = ScreenScale(gameScale)
     local LayoutHelpers = import('/lua/maui/layouthelpers.lua')
+    -- The launcher can already be at this scale while the gesture layer still uses the previous match's.
+    if onTouch and not inMenu and not inScore and rawget(_G, 'Touch_SetHud') then
+        Touch_SetHud(scale)
+    end
     if math.abs(LayoutHelpers.GetPixelScaleFactor() - scale) < 0.0001 and textFactor == factor then
         return false
     end
