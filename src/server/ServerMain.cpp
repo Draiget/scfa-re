@@ -2315,7 +2315,8 @@ namespace
         const std::string launchPath = outDir + "/launch.lua";
         matchFacts.minHumans =
           seatsMayStayEmpty ? matchRules.minPlayers.value_or(0) : static_cast<int>(matchFacts.humans.size());
-        const auto signal = [&net](const std::int32_t to, const scfa::remote::net::ERoomSignal kind, std::string text) {
+        const auto tellPlayer =
+          [&net](const std::int32_t to, const scfa::remote::net::ERoomSignal kind, std::string text) {
           scfa::remote::net::SRoomSignal message;
           message.kind = kind;
           message.text = std::move(text);
@@ -2359,7 +2360,7 @@ namespace
           signaller.SetScenario(lobbyMap);
           Say("Lobby: the game is on the map %s now", lobbyMap.c_str());
           for (const std::int32_t uid : signaller.InLobbyUids()) {
-            signal(uid, scfa::remote::net::ERoomSignal::MapTaken, lobbyMap);
+            tellPlayer(uid, scfa::remote::net::ERoomSignal::MapTaken, lobbyMap);
           }
         };
         const auto readMap = [&](scfa::server::SLaunchFacts& facts) {
@@ -2484,7 +2485,7 @@ namespace
         std::string spotsNotice; // what the host was last told about its map's start spots
         const auto toEveryone = [&](const scfa::remote::net::ERoomSignal kind, const std::string& text) {
           for (const std::int32_t uid : signaller.InLobbyUids()) {
-            signal(uid, kind, text);
+            tellPlayer(uid, kind, text);
           }
         };
         const auto secondsNow = [] {
@@ -2574,7 +2575,9 @@ namespace
                 continue;
               }
               if (handoff.State() != EHandoff::Open) {
-                signal(message.from, ERoomSignal::MapRefused, "the game was launched and waits for its game server");
+                tellPlayer(
+                  message.from, ERoomSignal::MapRefused, "the game was launched and waits for its game server"
+                );
                 continue;
               }
               scfa::server::SLaunchFacts wanted;
@@ -2582,7 +2585,7 @@ namespace
               readMap(wanted);
               if (const std::string why = scfa::server::CheckMap(wanted, matchFacts); !why.empty()) {
                 Say("Lobby: the map %s, which the host picked, can't be played: %s", picked.c_str(), why.c_str());
-                signal(message.from, scfa::remote::net::ERoomSignal::MapRefused, why);
+                tellPlayer(message.from, scfa::remote::net::ERoomSignal::MapRefused, why);
               } else {
                 changeMap(wanted);
               }
@@ -2596,7 +2599,7 @@ namespace
               continue;
             }
             if (handoff.State() != EHandoff::Open) {
-              signal(message.from, ERoomSignal::LaunchHeld, "The game starts as soon as its game server is ready.");
+              tellPlayer(message.from, ERoomSignal::LaunchHeld, "The game starts as soon as its game server is ready.");
               continue;
             }
             LuaPlus::LuaObject requested;
@@ -2640,14 +2643,14 @@ namespace
               // reaches them before the server has checked anything (lobby.lua's `Launch` handler), and all of them
               // should see why the game didn't start.
               for (const std::int32_t uid : signaller.InLobbyUids()) {
-                signal(uid, scfa::remote::net::ERoomSignal::LaunchRefused, refusal);
+                tellPlayer(uid, scfa::remote::net::ERoomSignal::LaunchRefused, refusal);
               }
               continue;
             }
             Say("Lobby: the host launched; starting the match");
             controlEvent("launched", "\"by\":\"host\"");
             for (const std::int32_t uid : signaller.InLobbyUids()) {
-              signal(uid, scfa::remote::net::ERoomSignal::Launching, {});
+              tellPlayer(uid, scfa::remote::net::ERoomSignal::Launching, {});
             }
             launched = true;
           }
@@ -2707,7 +2710,7 @@ namespace
           ) {
             spotsNotice = std::move(notice);
             if (!spotsNotice.empty() && !launched) {
-              signal(signaller.Host(), scfa::remote::net::ERoomSignal::Notice, spotsNotice);
+              tellPlayer(signaller.Host(), scfa::remote::net::ERoomSignal::Notice, spotsNotice);
             }
           }
           if (signaller.HostLeft() && !std::exchange(hostLeftSaid, true)) {
@@ -2724,7 +2727,7 @@ namespace
             }
             for (const std::int32_t uid : signaller.InLobbyUids()) {
               if (!handoff.Players().contains(uid)) {
-                signal(uid, ERoomSignal::Notice, "The game starts without you: you had no slot in it");
+                tellPlayer(uid, ERoomSignal::Notice, "The game starts without you: you had no slot in it");
               }
             }
             handoff.Sent(secondsNow());

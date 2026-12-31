@@ -69,12 +69,10 @@ namespace
           }
           );
         };
-        // The server's own `signal` tells a player something and has nothing of the system's.
-        const bool ours = has("ERoomSignal");
         const bool known = std::ranges::any_of(kOthers, [&](const Other& other) {
           return file == other.file && (*other.word == '\0' || has(other.word));
         });
-        if (!ours && !known) {
+        if (!known) {
           breaches.push_back(
             {file,
              tokens[at].line,
