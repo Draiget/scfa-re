@@ -632,7 +632,7 @@ TEST(
 )
 {
 #if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
-  GTEST_SKIP() << "a sanitizer needs memory of its own";
+  GTEST_SKIP() << "cannot work here: a sanitizer needs memory of its own for each block";
 #else
   GTEST_FLAG_SET(death_test_style, "threadsafe");
   const OwnReports reports;
@@ -653,7 +653,7 @@ TEST(
 )
 {
 #if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
-  GTEST_SKIP() << "a sanitizer needs memory of its own";
+  GTEST_SKIP() << "cannot work here: a sanitizer needs memory of its own for each block";
 #else
   std::FILE* const list = std::tmpfile();
   ASSERT_NE(list, nullptr);
