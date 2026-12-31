@@ -120,6 +120,7 @@ for _, text in {
     Mark("The game server is starting the match."),
     -- a match the launcher starts
     Mark("FAF cancelled the match before this game was ready (a player didn't get into it in time)."),
+    Mark("FAF cancelled the match: not every player got into it."),
     Mark("the UI couldn't take the lobby"),
     Mark("FAF's lobby didn't start"),
     -- why a request of the launcher isn't taken
