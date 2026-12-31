@@ -4630,6 +4630,19 @@
   },
   {
    "names": [
+    "ren_TaaTextures"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (the history starts over)",
+   "text": "With `ren_Taa`: 1 the resolve writes the picture that `ren_Sharpen` and `ren_Grade` read into a texture itself; 0 a draw over the view (`TaaCopy` in the profile) copies it out of the last frames for them, as before. The picture is the same. It takes one more texture of the window's size (33 MB at 3840x2160). It needs `ren_OutputDirect`, and a graphics card whose compute passes can write such textures: the log's line \"TAA: on this renderer\" ends with what is used",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
     "ren_TaaSharp"
    ],
    "kind": "console variable",

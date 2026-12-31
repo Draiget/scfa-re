@@ -1790,8 +1790,9 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
   // FXAA while it runs.
   bool temporal = false;
   // Added in our engine implementation (ren_OutputDirect): its result goes back into the frame copy, which sharpening
-  // and grading then read.
+  // and grading then read, or stays in a texture of its own that they read instead (ren_TaaTextures).
   bool direct = false;
+  scfa::gal::RenderTarget* resolvedFrame = nullptr;
   int directView[4]{};
   if (moho::TemporalAA& taa = moho::TemporalAA::Get(); taa.Pending()) {
     const bool takesDirect = moho::PostRenderer::Get().TakesDirect();
@@ -1805,8 +1806,9 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
         sScaledWorldScope != nullptr ? sScaledWorldScope->ResolvedDepth() : moho::ScaledWorldDepth{};
       temporal = taa.Resolve(copy, worldDepth, viewPos.x, viewPos.y, viewSize.x, viewSize.y, !takesDirect);
       direct = temporal && takesDirect;
+      resolvedFrame = direct ? taa.ResolvedFrame() : nullptr;
       if (direct) {
-        {
+        if (resolvedFrame == nullptr) {
           const moho::HeadTargetSwap copyInHead(device->mRenderTargetLocks[mHead], mPrimaryTargetLocks[mHead]);
           device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
           device->SetViewport(&viewPos, &viewSize, viewMinZ, viewMaxZ);
@@ -1883,7 +1885,7 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
   if (moho::PostRenderer& post = moho::PostRenderer::Get(); direct) {
     copied = true;
     overHeadCopy("Post", [&](scfa::gal::RenderTarget& copy, const int width, const int height) {
-      post.RenderDirect(copy, directView, width, height);
+      post.RenderDirect(resolvedFrame != nullptr ? *resolvedFrame : copy, directView, width, height);
     });
   } else if (post.IsActive()) {
     overHeadCopy("Post", [&](scfa::gal::RenderTarget& copy, const int width, const int height) {

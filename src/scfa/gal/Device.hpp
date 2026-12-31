@@ -408,6 +408,12 @@ namespace scfa::gal
      */
     virtual std::shared_ptr<GpuProgram> CreateGpuProgram(const GpuProgramDesc& desc);
     /**
+     * Added in our engine implementation: a colour target that compute programs write (`GpuBindings::writeTargets`) and
+     * shaders read (`targets`, `extraTarget`); no draw may go into it. Empty here and without kGpuFeatureTextureWrites.
+     */
+    virtual std::shared_ptr<RenderTarget>
+    CreateWritableTarget(std::uint32_t width, std::uint32_t height, GpuTargetFormat format);
+    /**
      * One vertex-pulling draw (GpuDrivenFeature::kGpuFeatureVertexPulling); no-op here.
      */
     virtual void DrawGpuProgram(const GpuDrawCall& call);

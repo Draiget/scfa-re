@@ -297,6 +297,7 @@ namespace scfa::gal
       RetireResource(buffer.resource.resource);
       RetireView(D3D12_DESCRIPTOR_HEAP_TYPE_RTV, buffer.renderTargetView);
       RetireView(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, buffer.shaderResourceView);
+      RetireView(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV, buffer.writeView);
     }
   }
 

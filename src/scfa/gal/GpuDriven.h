@@ -17,9 +17,12 @@
 //   t0..t3     read buffers (StructuredBuffer<T> / ByteAddressBuffer)
 //   t4..t5     textures, sampled through s0 (the program's `GpuSampler`)
 //   u0..u1     writable buffers (compute only)
+//   u2..u3     colour targets a compute program writes, only with `GpuProgramDesc::writesTargets` (Direct3D 12 and
+//              Vulkan, kGpuFeatureTextureWrites); bindings 0 and 1 of set 1 in Vulkan
 // D3D11 binds those registers directly. D3D12: one root signature (root CBV
 // or root constants at b0, an SRV table t0..t5, a UAV table u0..u1, s0 as a
-// static sampler) and one PSO per program. Vulkan: one descriptor set with the
+// static sampler) and one PSO per program; programs that write targets have a
+// second one, whose UAV table goes on to u3. Vulkan: one descriptor set with the
 // same nine bindings (DXC -fvk-b-shift/-fvk-t-shift/-fvk-u-shift/-fvk-s-shift
 // separate the register classes) and one pipeline per program.
 //
@@ -91,6 +94,11 @@ namespace scfa::gal
      * engine implementation, ren_ParticleMerge).
      */
     kGpuFeatureEffectTextureList = 1U << 10U,
+    /**
+     * Added in our engine implementation (ren_TaaTextures): `CreateWritableTarget` with GpuTargetFormat::Rgba8 and
+     * compute programs that write such targets (`GpuProgramDesc::writesTargets`).
+     */
+    kGpuFeatureTextureWrites = 1U << 11U,
   };
 
   /**
@@ -144,6 +152,14 @@ namespace scfa::gal
      * from its place on: `{indexCountPerInstance, instanceCount, startIndex, baseVertex, startInstance}`.
      */
     IndirectArgs,
+  };
+
+  /**
+   * Added in our engine implementation: what a colour target holds that compute programs write.
+   */
+  enum class GpuTargetFormat : std::uint8_t
+  {
+    Rgba8, ///< 0 to 1 in 8 bits a channel; `RWTexture2D<unorm float4>`, `[[vk::image_format("rgba8")]]`
   };
 
   struct GpuBufferDesc
@@ -274,6 +290,11 @@ namespace scfa::gal
     const char* vertexEntry = nullptr; ///< with `pixelEntry`: a draw program
     const char* pixelEntry = nullptr;
     const char* computeEntry = nullptr; ///< alone: a compute program
+    /**
+     * Added in our engine implementation: the compute program writes `GpuBindings::writeTargets` (needs
+     * kGpuFeatureTextureWrites); every one its code names must be bound at the dispatch.
+     */
+    bool writesTargets = false;
     GpuBlend blend = GpuBlend::Opaque;
     std::uint8_t colorWriteMask = 0x0FU; ///< bit 0 red .. bit 3 alpha
     bool depthTest = false;              ///< `depthFunc` against the bound depth target
@@ -310,6 +331,7 @@ namespace scfa::gal
   inline constexpr std::uint32_t kGpuMaxReadBuffers = 4U;
   inline constexpr std::uint32_t kGpuMaxTextures = 2U;
   inline constexpr std::uint32_t kGpuMaxWriteBuffers = 2U;
+  inline constexpr std::uint32_t kGpuMaxWriteTargets = 2U;
   inline constexpr std::uint32_t kGpuMaxConstantBytes = 4096U;
 
   struct GpuBindings
@@ -334,6 +356,11 @@ namespace scfa::gal
      */
     Texture* extraTexture = nullptr;
     GpuBuffer* writeBuffers[kGpuMaxWriteBuffers]{}; ///< u0..u1, compute only
+    /**
+     * Added in our engine implementation: u2..u3 (`[[vk::binding(0, 1)]]` and `(1, 1)` in HLSL), targets of
+     * `CreateWritableTarget`, only for a program with `writesTargets`; none of them may be read by the same call.
+     */
+    RenderTarget* writeTargets[kGpuMaxWriteTargets]{};
     /**
      * t6 (Vulkan binding 10): the depth target bound when the call runs, as `Texture2D<float>`.
      * Direct3D 12 and Vulkan create their head depth targets readable; anywhere else t6 reads 0.
