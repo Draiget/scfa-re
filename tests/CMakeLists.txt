@@ -671,7 +671,7 @@ scfa_add_test_by_case(replay_playback scfa_replay_playback_tests
 if(SCFA_SERVER_MODE)
   add_executable(scfa_seat_tests EXCLUDE_FROM_ALL server/SeatTests.cpp server/ControlChannelTests.cpp
     server/ReplayLogTests.cpp server/ArmyBoardTests.cpp server/ListenerLimitTests.cpp server/SaveVoteTests.cpp server/RecoveryTests.cpp
-    server/HostedLaunchTests.cpp server/ServerViewsTests.cpp server/StandingGameTests.cpp
+    server/HostedLaunchTests.cpp server/LobbyHandoffTests.cpp server/ServerViewsTests.cpp server/StandingGameTests.cpp
     server/FirstBeatWaitTests.cpp server/AwayTimeTests.cpp
     ${CMAKE_SOURCE_DIR}/src/server/SeatIntake.cpp ${CMAKE_SOURCE_DIR}/src/server/ArmyBoard.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ObserverListener.cpp ${CMAKE_SOURCE_DIR}/src/server/ControlChannel.cpp
@@ -679,7 +679,8 @@ if(SCFA_SERVER_MODE)
     ${CMAKE_SOURCE_DIR}/src/server/ReplayLog.cpp ${CMAKE_SOURCE_DIR}/src/server/LiveReplaySender.cpp
     ${CMAKE_SOURCE_DIR}/src/server/RoomRelay.cpp ${CMAKE_SOURCE_DIR}/src/server/RoomScriptData.cpp
     ${CMAKE_SOURCE_DIR}/src/server/RoomSignaller.cpp ${CMAKE_SOURCE_DIR}/src/server/RecoveryFeed.cpp
-    ${CMAKE_SOURCE_DIR}/src/server/HostedLaunch.cpp ${CMAKE_SOURCE_DIR}/src/update/Utf8Path.cpp
+    ${CMAKE_SOURCE_DIR}/src/server/HostedLaunch.cpp ${CMAKE_SOURCE_DIR}/src/server/LobbyHandoff.cpp
+    ${CMAKE_SOURCE_DIR}/src/update/Utf8Path.cpp
     ${CMAKE_SOURCE_DIR}/src/server/ServerNet.cpp ${CMAKE_SOURCE_DIR}/src/server/ServerViews.cpp
     ${CMAKE_SOURCE_DIR}/src/server/EffectOpEncoder.cpp ${CMAKE_SOURCE_DIR}/src/server/EffectOpRouter.cpp
     ${CMAKE_SOURCE_DIR}/src/server/EffectOpRecorder.cpp

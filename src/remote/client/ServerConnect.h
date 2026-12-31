@@ -132,6 +132,17 @@ namespace scfa::remote
   MeetServerSession(const std::vector<net::SEndpoint>& stunServers, const std::vector<net::SEndpoint>& host);
 
   /**
+   * Added in our engine implementation (issue #854): leaves the session's server, a lobby's, for the game server in
+   * `request`, under the same player name. `PollServerSession` goes on with it each frame. Until it says Started or
+   * Failed, the session counts as started and up, so that nobody takes the change for a lost connection.
+   */
+  [[nodiscard]] bool MoveServerSession(SServerConnectRequest request, std::string& error);
+  /**
+   * Why the last `MoveServerSession` didn't reach its game server, once; empty when it did, or none was tried.
+   */
+  [[nodiscard]] std::string TakeServerMoveFailure();
+
+  /**
    * A server session was started in this process (from the command line or a launcher's `JoinServer`).
    */
   [[nodiscard]] bool ServerSessionStarted();
@@ -167,6 +178,10 @@ namespace scfa::remote
    * (`ERoomSignal::MapTaken`, `MapRefused`). False outside a server session.
    */
   bool SendServerMapPick(std::string_view scenario);
+  /**
+   * This player's lobby changed the game's setup: a launch that waits for a game server doesn't go on with the old one.
+   */
+  bool SendServerSetupChange();
   /**
    * Added in our engine implementation (issue #717): when the link read a message from the server, in seconds of this
    * PC's steady clock, and how long the link had gone unread before that (the message may have waited that long).

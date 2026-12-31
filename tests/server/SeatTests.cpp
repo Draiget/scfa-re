@@ -2669,7 +2669,9 @@ TEST(
         SRoomSignal{ERoomSignal::Launching, 0, 0, "", ""},
         SRoomSignal{ERoomSignal::MapTaken, 0, 0, "", "/maps/y/y_scenario.lua"},
         SRoomSignal{ERoomSignal::MapRefused, 0, 0, "", "y isn't a skirmish map"},
-        SRoomSignal{ERoomSignal::Notice, 0, 0, "", "a line"}}) {
+        SRoomSignal{ERoomSignal::Notice, 0, 0, "", "a line"},
+        SRoomSignal{ERoomSignal::LaunchHeld, 0, 0, "", "wait"},
+        SRoomSignal{ERoomSignal::Handoff, 0, 7, "token", "[2001:db8::1]:15010"}}) {
     const SRoomSignal back = Decoded(scfa::remote::net::EncodeRoomSignal(signal));
     EXPECT_EQ(back.kind, signal.kind);
     EXPECT_EQ(back.flags, signal.flags);
@@ -2686,7 +2688,7 @@ TEST(
   bytes.pop_back();
   EXPECT_FALSE(scfa::remote::net::DecodeRoomSignal(bytes, out)); // cut short
   bytes = scfa::remote::net::EncodeRoomSignal(SRoomSignal{ERoomSignal::Join, 0, 1001, "Bo", "Ann"});
-  bytes[0] = std::to_underlying(ERoomSignal::Notice) + 1u;
+  bytes[0] = std::to_underlying(ERoomSignal::Handoff) + 1u;
   EXPECT_FALSE(scfa::remote::net::DecodeRoomSignal(bytes, out));         // no such kind
   const std::vector<std::uint8_t> longName = {2u, 0u, 1u, 0x81u, 0x02u}; // a 257-byte name
   EXPECT_FALSE(scfa::remote::net::DecodeRoomSignal(longName, out));
@@ -2715,6 +2717,33 @@ TEST(
     )
   );
   EXPECT_FALSE(scfa::remote::net::IsMapPick(scfa::remote::net::EncodeLaunchRequest(message), back));
+  EXPECT_TRUE(scfa::remote::net::IsSetupChange(scfa::remote::net::EncodeSetupChange()));
+  EXPECT_FALSE(scfa::remote::net::IsSetupChange(message));
+}
+
+/**
+ * Issue #854: what a player does in the lobby while the launch waits for its game server, and what changes the game.
+ */
+TEST(
+  RoomSignals,
+  TellsAChangeOfTheSetupFromTheRest
+)
+{
+  using scfa::remote::net::ChangesLobbySetup;
+  const auto options = [](std::vector<std::string> keys) {
+    return keys;
+  };
+  EXPECT_TRUE(ChangesLobbySetup("GameOptions", options({"UnitCap"})));
+  EXPECT_TRUE(ChangesLobbySetup("GameOptions", options({"Title", "UnitCap"})));
+  EXPECT_FALSE(ChangesLobbySetup("GameOptions", options({"Title"})));
+  EXPECT_TRUE(ChangesLobbySetup("PlayerOptions", options({"Faction"})));
+  EXPECT_FALSE(ChangesLobbySetup("PlayerOptions", options({"Ready"})));
+  EXPECT_FALSE(ChangesLobbySetup("PlayerOptions", options({"BadMap"})));
+  EXPECT_TRUE(ChangesLobbySetup("SlotMove", {}));
+  EXPECT_TRUE(ChangesLobbySetup("ModsChanged", options({})));
+  EXPECT_FALSE(ChangesLobbySetup("PublicChat", {}));
+  EXPECT_FALSE(ChangesLobbySetup("Launch", {}));
+  EXPECT_FALSE(ChangesLobbySetup("CPUBenchmark", options({"x"})));
 }
 
 /**

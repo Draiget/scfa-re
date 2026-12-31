@@ -1013,6 +1013,8 @@ namespace scfa::remote
     std::chrono::steady_clock::time_point sConnectStart;
     bool sConnecting = false;
     bool sMeeting = false; // issue #802: the server is one a player hosts, met through both routers
+    bool sMoving = false;  // issue #854: this start is `MoveServerSession`'s
+    std::string sMoveFailure; // and why the last one came to nothing
     std::shared_ptr<SNameLookup> sLookup;
 
     /**
@@ -1235,6 +1237,11 @@ namespace scfa::remote
     return SendLobbyToServer(net::EncodeMapPick(scenario));
   }
 
+  bool SendServerSetupChange()
+  {
+    return SendLobbyToServer(net::EncodeSetupChange());
+  }
+
   bool TakeServerGameMessage(
     std::vector<std::uint8_t>& message,
     SMessageArrival* const arrival
@@ -1271,17 +1278,17 @@ namespace scfa::remote
 
   std::int32_t ServerSessionUid()
   {
-    return sSession != nullptr ? sSession->uid : 0;
+    return sMoving ? sConnectRequest.uid : sSession != nullptr ? sSession->uid : 0;
   }
 
   std::string ServerSessionPlayerName()
   {
-    return sSession != nullptr ? sSessionPlayerName : std::string();
+    return sMoving ? sConnectRequest.playerName : sSession != nullptr ? sSessionPlayerName : std::string();
   }
 
   bool ServerSessionUp()
   {
-    return sSession != nullptr && sSession->channel.Up();
+    return sMoving || (sSession != nullptr && sSession->channel.Up());
   }
 
   std::uint64_t ServerSessionQuietUs()
@@ -1349,7 +1356,7 @@ namespace scfa::remote
 
   bool ServerSessionStarted()
   {
-    return sSession != nullptr;
+    return sMoving || sSession != nullptr;
   }
 
   void StopServerSessionThreads()
@@ -1377,6 +1384,7 @@ namespace scfa::remote
   )
   {
     sConnecting = false; // a stepped start still looking up its server's name is given up
+    sMoving = false;
     sLookup.reset();
     if (sSession == nullptr) {
       client::ClearServerLaunch();
@@ -1470,6 +1478,27 @@ namespace scfa::remote
     return true;
   }
 
+  bool MoveServerSession(
+    SServerConnectRequest request,
+    std::string& error
+  )
+  {
+    if (sSession == nullptr || sConnecting) {
+      error = "there is no server session to move";
+      return false;
+    }
+    request.playerName = sSessionPlayerName;
+    EndServerSession(100); // the lobby's server frees the seat at once
+    sMoving = BeginServerSession(request, error);
+    sMoveFailure = sMoving ? std::string() : error;
+    return sMoving;
+  }
+
+  std::string TakeServerMoveFailure()
+  {
+    return std::exchange(sMoveFailure, {});
+  }
+
   std::vector<net::SEndpoint> MeetServerSession(
     const std::vector<net::SEndpoint>& stunServers,
     const std::vector<net::SEndpoint>& host
@@ -1497,12 +1526,16 @@ namespace scfa::remote
   {
     if (!sConnecting || (sSession == nullptr && sLookup == nullptr)) {
       sConnecting = false;
+      sMoving = false;
       error = "no server session is starting";
       return EServerSessionStart::Failed;
     }
     const auto fail = [&](std::string text) {
       scfa::Logf("Server session: %s", text.c_str());
       error = std::move(text);
+      if (std::exchange(sMoving, false)) {
+        sMoveFailure = error;
+      }
       sSession.reset();
       sLookup.reset();
       sConnecting = false;
@@ -1561,6 +1594,7 @@ namespace scfa::remote
     if (std::string why = FinishSessionStart(sConnectRequest.endpoint, startLobbyUi); !why.empty()) {
       return fail(std::move(why));
     }
+    sMoving = false;
     return EServerSessionStart::Started;
   }
 } // namespace scfa::remote

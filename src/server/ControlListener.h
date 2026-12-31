@@ -39,8 +39,8 @@ namespace scfa::server
     std::string address;
     std::string options;    // "Key=Value,Key=Value": `set_options`
     std::string results;    // "1=victory,2=defeat": `end`, by army number from 1
-    std::int64_t count = 0; // `extend_timeouts`
-    std::string token;      // `substitute`: the substitute's admission token
+    std::int64_t count = 0; // `extend_timeouts`; `handoff`, `handoff_failed`: the launch's number
+    std::string token;      // `substitute`: the substitute's admission token; `handoff`: the player's there
     std::string name;       // `substitute`: the substitute's name
   };
 

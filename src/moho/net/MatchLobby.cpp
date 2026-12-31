@@ -15,6 +15,7 @@
 #include <format>
 #include <new>
 #include <stdexcept>
+#include <string>
 #include <typeinfo>
 #include <vector>
 
@@ -59,6 +60,7 @@
 
 #include "remote/client/ServerConnect.h"
 #include "remote/client/ServerRelayConnector.h"
+#include "remote/net/RoomSignals.h"
 #endif
 using namespace moho;
 
@@ -2907,10 +2909,24 @@ void CMatchLobby::BroadcastScriptData(
 #if SCFA_SERVER_MODE
   // Added in our engine implementation, server mode: the map the host's lobby changes to (lobby.lua's SetGameOptions
   // tells the players here) goes to the server too, which says at once when it can't play it, not at the launch.
-  if (scfa::remote::ServerSessionUid() != 0 && peerConnection == nullptr) {
+  if (scfa::remote::ServerSessionUid() != 0) {
     const LuaPlus::LuaObject type = dat["Type"];
-    const LuaPlus::LuaObject options = dat["Options"];
-    if (type.IsString() && std::strcmp(type.GetString(), "GameOptions") == 0 && options.IsTable()) {
+    LuaPlus::LuaObject options = dat["Options"];
+    std::vector<std::string> keys;
+    if (options.IsTable()) {
+      for (LuaPlus::LuaTableIterator it(&options, 1); !it.m_isDone; it.Next()) {
+        if (it.GetKey().IsString()) {
+          keys.emplace_back(it.GetKey().GetString());
+        }
+      }
+    }
+    if (type.IsString() && scfa::remote::net::ChangesLobbySetup(type.GetString(), keys)) {
+      (void)scfa::remote::SendServerSetupChange();
+    }
+    if (
+      peerConnection == nullptr && type.IsString() && std::strcmp(type.GetString(), "GameOptions") == 0 &&
+      options.IsTable()
+    ) {
       if (const LuaPlus::LuaObject scenario = options["ScenarioFile"]; scenario.IsString()) {
         (void)scfa::remote::SendServerMapPick(scenario.GetString());
       }

@@ -43,6 +43,7 @@
 #include "ProbeRebuild.h"
 #include "scfa/core/streams/MemBufferStream.h"
 #include "lua/LuaObject.h"
+#include "lua/LuaTableIterator.h"
 #include "moho/command/SSTICommandIssueData.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/net/CMessage.h"
@@ -1649,6 +1650,19 @@ namespace
       case ERoomSignal::Notice:
         std::println("probe {}: {:.1f} s: lobby: told: {}", uid, elapsed, signal.text);
         break;
+      case ERoomSignal::LaunchHeld:
+        std::println("probe {}: {:.1f} s: lobby: launch held: {}", uid, elapsed, signal.text);
+        break;
+      case ERoomSignal::Handoff:
+        std::println(
+          "probe {}: {:.1f} s: lobby: go to {} with token {} as uid {}",
+          uid,
+          elapsed,
+          signal.text,
+          signal.name,
+          signal.uid
+        );
+        break;
       }
       return;
     }
@@ -2506,6 +2520,23 @@ int main(
         );
       }
     }
+    // Issue #854: as the game does with each change of the setup (`CMatchLobby::BroadcastScriptData`).
+    const auto sendSetupChange = [&](const char* const type, LuaPlus::LuaObject& table) {
+      std::vector<std::string> keys;
+      for (LuaPlus::LuaTableIterator it(&table, 1); !it.m_isDone; it.Next()) {
+        keys.emplace_back(it.GetKey().GetString());
+      }
+      if (!scfa::remote::net::ChangesLobbySetup(type, keys)) {
+        return;
+      }
+      const std::vector<std::uint8_t> message = scfa::remote::net::EncodeSetupChange();
+      std::vector<std::uint8_t> frame;
+      scfa::remote::net::ByteWriter writer(frame);
+      writer.Byte(static_cast<std::uint8_t>(ESeatMessage::Lobby));
+      writer.Varint(0u);
+      writer.Bytes(message.data(), message.size());
+      (void)link.SendReliable(frame.data(), frame.size());
+    };
     if (Due(options.lobbyOptionsAt, elapsed) && options.lobbySayTo != 0) {
       // `{Type = 'GameOptions', Options = {key = value, ...}}`, as FAF lobby.lua's `SetGameOptions` broadcasts it.
       static LuaPlus::LuaState sOptionsState(LuaPlus::LuaState::LIB_BASE);
@@ -2544,6 +2575,7 @@ int main(
           options.lobbySayTo,
           options.lobbyOptions
         );
+        sendSetupChange("GameOptions", table);
       }
     }
     // Plan WP17.6: a player's own options, and a request to the host, as FAF lobby.lua sends them.
@@ -2589,6 +2621,7 @@ int main(
       data.SetObject("Options", table);
       const std::string what = "player options " + list;
       sendScript(moho::EMatchLobbyMsg::LOBMSG_BroadcastScriptData, data, what.c_str());
+      sendSetupChange("PlayerOptions", table);
     };
     if (Due(options.lobbyPlayerOptionsAt, elapsed) && options.lobbySayTo != 0) {
       sendPlayerOptions(options.lobbyPlayerOptions);

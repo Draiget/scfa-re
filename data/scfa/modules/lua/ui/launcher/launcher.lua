@@ -2038,6 +2038,18 @@ function ShowServerJoinScreen(parent, bigText, detailText, onLeave)
     return cover
 end
 
+--- That window for the engine (ServerRoomUi.cpp): `toGame` false when the lobby's server answered, true when the lobby is
+--- over and the player goes to the game server (issue #854).
+function ShowServerWait(toGame)
+    if toGame then
+        ShowServerJoinScreen(nil, T('Going to the game'),
+            T('Its game server is ready; the map loads in a few seconds.'))
+    else
+        ShowServerJoinScreen(nil, T('Opening the lobby'),
+            T('Connected to the game server; its lobby opens in a few seconds.'))
+    end
+end
+
 local function MapFolder(scenarioPath)
     local _, _, folder = string.find(scenarioPath or '', '^/maps/([^/]+)/')
     return folder and string.lower(folder) or nil

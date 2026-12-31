@@ -70,6 +70,7 @@
 #include "lua/LuaTableIterator.h"
 #include "scfa/core/streams/BinaryReader.h"
 #include "moho/audio/CSimSoundManager.h"
+#include "moho/net/CarryMatch.h"
 #include "moho/net/CMessage.h"
 #include "moho/net/NetConVars.h"
 #include "moho/net/CMessageStream.h"
@@ -111,6 +112,7 @@
 #include "server/ArmyBoard.h"
 #include "server/ControlListener.h"
 #include "server/HostedLaunch.h"
+#include "server/LobbyHandoff.h"
 #include "server/LiveReplaySender.h"
 #include "server/ObserverListener.h"
 #include "server/ReplayLog.h"
@@ -157,7 +159,7 @@ namespace
     "[--warn-beat-ms <n>] [--listen <ip:port>] [--parent <process id>] [--join-seconds <n>] [--reconnect-seconds <n>] "
     "[--lead-ms <n>] "
     "[--view-threads <n>] [--per-player-views] [--team-views] [--away-pause-seconds <n>] [--defeated-view "
-    "observe|disconnect] [--lobby-seconds <n> [--start-when-ready <seconds>] [--host-maps <dir>]] "
+    "observe|disconnect] [--lobby-seconds <n> [--start-when-ready <seconds>] [--host-maps <dir>] [--lobby-only]] "
     "[--lobby-away-seconds <n>] [--window <process id> --window-start <file>] "
     "[--stats-every <beats>] [--pose-budget-kbps <n>] [--no-effect-ops | --effect-ops-all] [--no-command-records] "
     "[--view-audit] [--no-congestion-control | --congestion-delay-ms <ms>] [--link-stats <s>] [--reorder-persist <n>] "
@@ -1447,6 +1449,29 @@ namespace
   }
 
   /**
+   * `text` as the file `path`, there whole or not at all: whoever waits for the file never reads half of it.
+   */
+  [[nodiscard]] bool WriteWholeFile(
+    const std::string& path,
+    const std::string& text
+  )
+  {
+    const std::filesystem::path whole = moho::PathFromUtf8(path);
+    const std::filesystem::path part = moho::PathFromUtf8(path + ".part");
+    {
+      std::ofstream file(part, std::ios::binary | std::ios::trunc);
+      file << text;
+      file.close();
+      if (!file) {
+        return false;
+      }
+    }
+    std::error_code failed;
+    std::filesystem::rename(part, whole, failed);
+    return !failed;
+  }
+
+  /**
    * `Sync.GameResult` (`SimSyncUtils.SyncGameResult`): a list of `{ army index, "victory 10" }`.
    */
   void ReadGameResults(
@@ -2047,6 +2072,18 @@ namespace
         corsOrigin.c_str()
       );
     }
+    // Issue #854: this server runs the lobby alone and hands its players over to the game server that its operator
+    // starts.
+    const bool lobbyOnly = moho::CFG_GetArgOption("--lobby-only", 0, nullptr);
+    if (
+      lobbyOnly &&
+      (!net || !control || lobbySeconds <= 0.0 || netConfig.lobbyControl != scfa::server::ERoomControl::Player)
+    ) {
+      end.error = "--lobby-only needs --listen, --lobby-seconds, --control or --rest, and a match with "
+                  "MatchLobbyControl = 'player'";
+      Say("Can't host: %s", end.error.c_str());
+      return kExitBadInput;
+    }
     const auto controlSeats = [&net]() {
       std::string seats = "\"seats\":[";
       if (net) {
@@ -2234,7 +2271,7 @@ namespace
         }
         Say("Lobby open for %.0f s, hosted by uid %d", lobbySeconds, static_cast<int>(signaller.Host()));
         net->SetLobbyHost(signaller.Host()); // plan WP17.1: whose ejects go through in a player-hosted lobby
-        const Clock::time_point lobbyEnd =
+        Clock::time_point lobbyEnd =
           Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(lobbySeconds));
         std::vector<scfa::server::CRoomSignaller::SOutgoing> out;
         std::size_t lastIn = 0;
@@ -2243,7 +2280,7 @@ namespace
         bool everyoneLeftLobby = false; // every player who joined left before the game: no game
         bool launched = false;
         std::int32_t lastHost = signaller.Host();
-        const int forceStartsBefore = gForceStartRequests;
+        int forceStartsBefore = gForceStartRequests;
         // Plan WP17.12: each participant's last ready state, and when the countdown that starts the game ends.
         std::map<std::int32_t, bool> readyOf;
         std::optional<Clock::time_point> countdownEnd;
@@ -2268,6 +2305,14 @@ namespace
         const bool seatsMayStayEmpty = netConfig.lobbyControl == scfa::server::ERoomControl::Player;
         std::set<std::int32_t> playing; // a player-hosted game's players, once it is seated
         bool seated = false;
+        // Issue #854, with `--lobby-only`: the last launch `seatGame` found good, as the game server's match file.
+        using EHandoff = scfa::server::CLobbyHandoff::EState;
+        using scfa::remote::net::ERoomSignal;
+        scfa::server::CLobbyHandoff handoff;
+        std::string heldLaunch;
+        // A launch came to nothing: the countdown doesn't launch again before somebody changed something.
+        bool countdownRests = false;
+        const std::string launchPath = outDir + "/launch.lua";
         matchFacts.minHumans =
           seatsMayStayEmpty ? matchRules.minPlayers.value_or(0) : static_cast<int>(matchFacts.humans.size());
         const auto signal = [&net](const std::int32_t to, const scfa::remote::net::ERoomSignal kind, std::string text) {
@@ -2374,7 +2419,15 @@ namespace
           } catch (const std::exception& error) {
             why = std::string("it doesn't launch: ") + error.what();
           }
-          if (!why.empty()) {
+          if (lobbyOnly && why.empty()) {
+            // The game server puts itself among the observers, as this one did.
+            LuaPlus::LuaObject nobody;
+            nobody.AssignNewTable(state, 0, 0u);
+            config.SetObject("Observers", nobody);
+            heldLaunch =
+              "MatchSeed = " + std::to_string(seed) + "\nMatchConfig = " + moho::LuaSourceText(config) + "\n";
+          }
+          if (lobbyOnly || !why.empty()) {
             config.SetObject("PlayerOptions", keptPlayers);
             config.SetObject("Observers", keptObservers);
             PutBackOptions(config, taken);
@@ -2429,12 +2482,99 @@ namespace
           return {};
         };
         std::string spotsNotice; // what the host was last told about its map's start spots
-        while (!launched && Clock::now() < lobbyEnd && gStopSignal == 0) {
+        const auto toEveryone = [&](const scfa::remote::net::ERoomSignal kind, const std::string& text) {
+          for (const std::int32_t uid : signaller.InLobbyUids()) {
+            signal(uid, kind, text);
+          }
+        };
+        const auto secondsNow = [] {
+          return static_cast<double>(ControlNowUs()) / 1.0e6;
+        };
+        const auto handoffFacts = [&handoff] {
+          std::string uids;
+          for (const auto& [uid, place] : handoff.Players()) {
+            uids += (uids.empty() ? "" : ",") + std::to_string(uid);
+          }
+          return "\"launch\":" + std::to_string(handoff.Number()) + ",\"players\":[" + uids + "]";
+        };
+        // Issue #854: the launch that `seatGame` just found good, played by `players`, waits for a game server.
+        const auto holdLaunch = [&](const std::set<std::int32_t>& players, const char* const by) -> std::string {
+          if (handoff.State() != EHandoff::Open) {
+            return "the game waits for its game server already";
+          }
+          if (!WriteWholeFile(launchPath, heldLaunch)) {
+            Say("Lobby: %s can't be written", launchPath.c_str());
+            return "the server couldn't write the launch down";
+          }
+          (void)handoff.Hold({players.begin(), players.end()}, signaller.InLobbyUids(), secondsNow());
+          countdownEnd.reset(); // when the launch is called off, a new countdown starts from its beginning
+          Say("Lobby: launched with %d players; waiting for a game server", static_cast<int>(players.size()));
+          controlEvent("handoff_wanted", handoffFacts() + ",\"by\":\"" + by + "\"");
+          toEveryone(ERoomSignal::LaunchHeld, "The game starts as soon as its game server is ready.");
+          return {};
+        };
+        const auto dropLaunch = [&](const std::string& why) {
+          handoff.Drop();
+          Say("Lobby: the launch is off: %s", why.c_str());
+          controlEvent(
+            "handoff_off",
+            "\"launch\":" + std::to_string(handoff.Number()) + ",\"reason\":" + scfa::server::JsonString(why)
+          );
+          toEveryone(ERoomSignal::LaunchRefused, why);
+          countdownRests = true;
+          // Time to launch again, also when the lobby's own ran out meanwhile.
+          lobbyEnd = std::max(lobbyEnd, Clock::now() + std::chrono::seconds(120));
+        };
+        // A start that isn't the host's launch, with everyone in the lobby who plays in the match.
+        const auto launchAsItIs = [&](const char* const by) {
+          std::set<std::int32_t> players;
+          for (const std::int32_t uid : signaller.InLobbyUids()) {
+            if (std::ranges::find(matchFacts.humans, uid) != matchFacts.humans.end()) {
+              players.insert(uid);
+            }
+          }
+          std::string refusal = players.empty() ? "no player is in the lobby" : seatGame(nullptr, players);
+          if (refusal.empty()) {
+            refusal = holdLaunch(players, by);
+          }
+          if (!refusal.empty()) {
+            Say("Lobby: no start: %s", refusal.c_str());
+            toEveryone(ERoomSignal::LaunchRefused, refusal);
+            countdownRests = true;
+          }
+        };
+        bool startedAtTheEnd = !lobbyOnly; // the lobby's time ran out, which starts the game too
+        while (!launched && gStopSignal == 0 &&
+               (Clock::now() < lobbyEnd || handoff.State() != EHandoff::Open || !startedAtTheEnd)) {
+          if (Clock::now() >= lobbyEnd && !std::exchange(startedAtTheEnd, true) && handoff.State() == EHandoff::Open) {
+            if (static_cast<int>(signaller.InLobby()) >= matchRules.minPlayers.value_or(1)) {
+              launchAsItIs("time");
+            }
+          }
           for (const scfa::server::CServerNet::SMatchLobbyMessage& message : net->TakeLobbyMessages()) {
             ++toServer;
             std::span<const std::uint8_t> bytes;
+            if (scfa::remote::net::IsSetupChange(message.message)) {
+              // Only who can change something: an observer's word would keep a launch from ever going through.
+              if (
+                message.from != signaller.Host() &&
+                std::ranges::find(matchFacts.humans, message.from) == matchFacts.humans.end()
+              ) {
+                continue;
+              }
+              countdownRests = false;
+              // With every place given the players are sent off below: the game server has them already.
+              if (handoff.State() == EHandoff::Waiting && !handoff.Complete()) {
+                dropLaunch(std::string(scfa::server::CLobbyHandoff::kSetupChanged));
+              }
+              continue;
+            }
             if (std::string picked; scfa::remote::net::IsMapPick(message.message, picked)) {
               if (launched || message.from != signaller.Host() || scfa::server::SameMap(picked, lobbyMap)) {
+                continue;
+              }
+              if (handoff.State() != EHandoff::Open) {
+                signal(message.from, ERoomSignal::MapRefused, "the game was launched and waits for its game server");
                 continue;
               }
               scfa::server::SLaunchFacts wanted;
@@ -2453,6 +2593,10 @@ namespace
             }
             if (message.from != signaller.Host() || launched) {
               Say("Lobby: a launch from uid %d, who isn't the host, ignored", static_cast<int>(message.from));
+              continue;
+            }
+            if (handoff.State() != EHandoff::Open) {
+              signal(message.from, ERoomSignal::LaunchHeld, "The game starts as soon as its game server is ready.");
               continue;
             }
             LuaPlus::LuaObject requested;
@@ -2483,6 +2627,12 @@ namespace
               if (refusal.empty()) {
                 changeMap(asked); // a map picked at random at the launch
               }
+              if (refusal.empty() && lobbyOnly) {
+                refusal = holdLaunch(players, "host");
+                if (refusal.empty()) {
+                  continue;
+                }
+              }
             }
             if (!refusal.empty()) {
               Say("Lobby: launch refused: %s", refusal.c_str());
@@ -2505,8 +2655,13 @@ namespace
           // message; each client starts from the server's LaunchInfo whatever its lobby is doing.
           if (!launched && gForceStartRequests != forceStartsBefore) {
             Say("Lobby: the operator forces the start; %s", startsOn());
-            controlEvent("launched", "\"by\":\"operator\"");
-            launched = true;
+            forceStartsBefore = gForceStartRequests;
+            if (lobbyOnly) {
+              launchAsItIs("operator");
+            } else {
+              controlEvent("launched", "\"by\":\"operator\"");
+              launched = true;
+            }
           }
           for (const std::int32_t uid : net->TakeLobbyJoined()) {
             signaller.OnJoined(uid, out);
@@ -2542,6 +2697,7 @@ namespace
           }
           if (const std::size_t in = signaller.InLobby(); in != lastIn) {
             lastIn = in;
+            countdownRests = false;
             Say("Lobby: %d of %d participants in", static_cast<int>(in), static_cast<int>(roster.Remotes().size()));
           }
           // The host hears it when not everybody in the lobby can play on the map it picked.
@@ -2556,6 +2712,29 @@ namespace
           }
           if (signaller.HostLeft() && !std::exchange(hostLeftSaid, true)) {
             Say("Lobby: the host left and nobody is left to take over; the lobby can't go on");
+          }
+          if (handoff.Complete()) {
+            for (const auto& [uid, place] : handoff.Players()) {
+              scfa::remote::net::SRoomSignal message;
+              message.kind = scfa::remote::net::ERoomSignal::Handoff;
+              message.uid = uid;
+              message.name = place->token;
+              message.text = place->address;
+              net->QueueLobbyFromServer(uid, scfa::remote::net::EncodeRoomSignal(message));
+            }
+            for (const std::int32_t uid : signaller.InLobbyUids()) {
+              if (!handoff.Players().contains(uid)) {
+                signal(uid, ERoomSignal::Notice, "The game starts without you: you had no slot in it");
+              }
+            }
+            handoff.Sent(secondsNow());
+            Say("Lobby: the game server is ready; the players go there");
+          }
+          if (const std::string why = handoff.OffBecause(signaller.InLobbyUids(), secondsNow()); !why.empty()) {
+            dropLaunch(why);
+          }
+          if (handoff.Done(signaller.InLobbyUids(), secondsNow())) {
+            break;
           }
           if (net->EveryoneGone()) {
             // Nobody is left to play: the lobby ends here, with no game of the AI alone after it.
@@ -2584,10 +2763,37 @@ namespace
                   std::snprintf(text, sizeof(text), "%.1f", left);
                   countdown += ",\"countdown_seconds\":" + std::string(text);
                 }
+                if (lobbyOnly) {
+                  countdown += std::string(",\"handoff\":{\"state\":\"") +
+                    (handoff.State() == EHandoff::Waiting  ? "waiting"
+                       : handoff.State() == EHandoff::Sent ? "sent"
+                                                           : "none") +
+                    "\"," + handoffFacts() + "}";
+                }
                 control->Reply(
                   request.id,
                   "\"phase\":\"lobby\",\"host\":" + std::to_string(signaller.Host()) + countdown + "," + controlSeats()
                 );
+              } else if (lobbyOnly && request.op == "handoff") {
+                if (
+                  const std::string why = handoff.Give(request.count, request.uid, {request.address, request.token});
+                  why.empty()
+                ) {
+                  control->Reply(request.id, std::string("\"complete\":") + (handoff.Complete() ? "true" : "false"));
+                } else {
+                  control->Refuse(request.id, why);
+                }
+              } else if (lobbyOnly && request.op == "handoff_failed") {
+                if (const std::string why = handoff.NotWaiting(request.count); !why.empty()) {
+                  control->Refuse(request.id, why);
+                } else {
+                  dropLaunch(request.reason.empty() ? "no game server can be had" : request.reason);
+                  control->Reply(request.id, {});
+                }
+              } else if (
+                handoff.State() != EHandoff::Open && (request.op == "set_options" || request.op == "set_player")
+              ) {
+                control->Refuse(request.id, "the game was launched and waits for its game server");
               } else if (request.op == "set_options") {
                 // Plan WP17.2: an organised lobby's options from the organiser: the launch, the pins, and the players'
                 // screens.
@@ -2771,11 +2977,12 @@ namespace
           // Plan WP17.2: who readied up or stood down in the lobby (kept for WP17.12's countdown).
           for (const auto& [uid, ready] : net->TakeReadyChanges()) {
             readyOf[uid] = ready;
+            countdownRests = false;
             controlEvent("ready", "\"uid\":" + std::to_string(uid) + ",\"ready\":" + (ready ? "true" : "false"));
           }
           // Plan WP17.12: every player of the match in the lobby and ready starts the countdown; anyone leaving or
           // standing down before it ends stops it; at its end the match starts as the operator's force start does.
-          if (startWhenReadySeconds > 0.0 && !launched) {
+          if (startWhenReadySeconds > 0.0 && !launched && handoff.State() == EHandoff::Open && !countdownRests) {
             const std::vector<std::int32_t> inLobby = signaller.InLobbyUids();
             std::string waitingFor;
             for (const moho::SLaunchClient& client : roster.Remotes()) {
@@ -2812,13 +3019,26 @@ namespace
             }
             if (countdownEnd && Clock::now() >= *countdownEnd) {
               Say("Lobby: the countdown ended; %s", startsOn());
-              controlEvent("launched", "\"by\":\"ready\"");
-              launched = true;
+              countdownEnd.reset();
+              if (lobbyOnly) {
+                launchAsItIs("ready");
+              } else {
+                controlEvent("launched", "\"by\":\"ready\"");
+                launched = true;
+              }
             }
           }
           std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
         net->CloseLobby();
+        if (lobbyOnly && gStopSignal == 0) {
+          const bool handedOver = handoff.State() == EHandoff::Sent;
+          end.stoppedBy = handedOver ? "handed over" : everyoneLeftLobby ? "every player left" : "no launch in time";
+          Say("Lobby: %s; this server is done", end.stoppedBy.c_str());
+          controlEvent("ended", "\"reason\":" + scfa::server::JsonString(end.stoppedBy));
+          WriteResult(resultPath, end);
+          return kExitEnded;
+        }
         // The lobby's time ran out short of players: no game (an operator's force start still starts it).
         if (
           const int in = static_cast<int>(signaller.InLobby());
