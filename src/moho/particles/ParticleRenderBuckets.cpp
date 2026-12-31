@@ -11,6 +11,8 @@
 #include <cstring>
 #include <limits>
 #include <new>
+#include <optional>
+#include <span>
 #include <stdexcept>
 #include <string_view>
 #include <type_traits>
@@ -47,6 +49,7 @@
 #include "scfa/gal/Error.hpp"
 #include "scfa/gal/VertexBuffer.hpp"
 #include "scfa/gal/VertexBufferContext.hpp"
+#include "scfa/gal/backends/common/DynamicResolution.h"
 #include "moho/console/CConCommand.h"
 #include "scfa/gal/GpuDriven.h"
 #include "scfa/gal/PipelineDefer.h"
@@ -891,9 +894,10 @@ namespace moho
   TConVar<int> gTConVar_ren_ParticleMerge(
     "ren_ParticleMerge",
     "Draw gathered particle buckets (ren_ParticleBatch) that follow one another and blend alike with one instanced "
-    "draw, which looks each bucket's textures up in a list: the same particles in the same order. 1 (the default) with "
-    "Direct3D 12, 0 never. 2 is as 1, with a count of buckets and draws in the log now and then. Turning it on in a "
-    "game builds the particle effect anew, with the shaders for it.",
+    "draw, which looks each bucket's textures up in a list: the same particles in the same order. That saves processor "
+    "time and costs the card some. 1 (the default) with Direct3D 12, except while the frames wait for the card; 0 "
+    "never, 3 with Direct3D 12 in every frame. 2 is as 3, with a count of buckets and draws in the log now and then. "
+    "Turning it on in a game builds the particle effect anew, with the shaders for it.",
     &ren_ParticleMerge
   );
 
@@ -1133,7 +1137,10 @@ namespace moho
       const scfa::gal::Effect* mergedEffect = nullptr;    // what `mergedStates` was asked of, and at which build
       std::uint32_t mergedVersion = 0U;
       std::vector<scfa::gal::Effect::TechniqueState> mergedStates; // of BuiltTechniques().families
-      std::uint64_t talliedBuckets = 0U;                           // `ren_ParticleMerge 2`
+      particlemerge::Payoff payoff;
+      std::uint32_t pacedFrame = 0U;     // the last one `payoff` was told of
+      bool apart = false;                // the buckets of the last gather could share draws, but it doesn't pay now
+      std::uint64_t talliedBuckets = 0U; // `ren_ParticleMerge 2`
       std::uint64_t talliedDraws = 0U;
       std::uint32_t gathers = 0U; // GatherParticleBucketsAhead calls so far
       bool saidOverfull = false;  // it is in the log that not every run fits
@@ -1588,6 +1595,22 @@ namespace moho
     }
 
     /**
+     * Added in our engine implementation (`ren_ParticleMerge`): whether the frame drawn now merges. Where the last pass
+     * was shaded in blocks of pixels (`ren_ParticleCoarse`) it does: they come with the merged draws and spare the card
+     * more.
+     */
+    [[nodiscard]] bool MergesNow(
+      ParticleGatherStore& store
+    )
+    {
+      const scfa::gal::FramePacing& pacing = scfa::gal::gFramePacing;
+      if (std::exchange(store.pacedFrame, pacing.frame) != pacing.frame) {
+        store.payoff.Frame(pacing.frameMs, pacing.gpuWaitMs);
+      }
+      return ren_ParticleMerge != 1 || store.payoff.Merges() || CoarseSteps() > 0.0f;
+    }
+
+    /**
      * Added in our engine implementation (`ren_ParticleMerge`): which of the coming draws take several buckets. Their
      * runs have to lie one behind the other: where they don't, all of them are to be written again.
      */
@@ -1595,12 +1618,17 @@ namespace moho
       ParticleGatherStore& store
     )
     {
+      store.apart = false;
       if (!ParticleMergeWanted() || store.asVertices || particlemerge::BuiltTechniques().families.empty()) {
         return;
       }
       FollowMergedTechniques(store);
       for (std::size_t index = 0U; index < store.ahead.size(); ++index) {
         DescribeCandidate(store, *store.ahead[index], store.candidates[index]);
+      }
+      if (!MergesNow(store)) {
+        store.apart = true;
+        return;
       }
       std::uint32_t end = 0U;
       for (std::uint32_t first = 0U; first < store.ahead.size(); first = end) {
@@ -1764,6 +1792,25 @@ namespace moho
     }
 
     /**
+     * Added in our engine implementation (`ren_ParticleMerge`): draws one bucket of the last gather with the merged
+     * technique, while the pipeline of its own is being built.
+     */
+    bool DrawBucketMerged(
+      ParticleGatherStore& store,
+      const SParticleRenderBucket& bucket
+    )
+    {
+      const auto found = std::find(store.gathered.begin(), store.gathered.end(), &bucket);
+      const auto index = static_cast<std::size_t>(found - store.gathered.begin());
+      if (index >= store.gathered.size() || index >= store.candidates.size()) {
+        return false;
+      }
+      SharedDraw draw;
+      particlemerge::MakeGroup(std::span(store.candidates).first(index + 1U), static_cast<std::uint32_t>(index), draw);
+      return DrawSharedBuckets(store, draw);
+    }
+
+    /**
      * Added in our engine implementation (`ren_ParticleBatch`): `DrawParticleBucket`'s per-buffer draws as one, from
      * the run `GatherParticleBucketsAhead` wrote. False without a current run: the caller draws buffer by buffer.
      */
@@ -1816,11 +1863,23 @@ namespace moho
               mesh = SetParticleShapes(floats.data(), 1U) ? ParticleMesh::Polygon : mesh;
             }
           }
-          static_cast<ParticleBuffer*>(workItem->mParticleBuffer)
-            ->RenderInstances(
-              store->buffer, static_cast<int>(found->second.count), static_cast<int>(found->second.first), mesh
-            );
-          return true;
+          // Where merging has just stopped, the pipeline of its own may be missing: it is built beside the game, and
+          // the merged one, which has drawn so far, stands in.
+          const bool mayWait = store->apart && found->second.family >= 0 &&
+            store->mergedStates[static_cast<std::size_t>(found->second.family)] ==
+              scfa::gal::Effect::TechniqueState::Ready;
+          const std::uint32_t waited = scfa::gal::gDeferredDraws;
+          {
+            std::optional<scfa::gal::PipelineDeferScope> scope;
+            if (mayWait) {
+              scope.emplace();
+            }
+            static_cast<ParticleBuffer*>(workItem->mParticleBuffer)
+              ->RenderInstances(
+                store->buffer, static_cast<int>(found->second.count), static_cast<int>(found->second.first), mesh
+              );
+          }
+          return scfa::gal::gDeferredDraws == waited || DrawBucketMerged(*store, bucket);
         }
       }
       return false;
@@ -1896,6 +1955,7 @@ namespace moho
     ParticleGatherStore& store = sParticleGather;
     store.buckets.erase(&bucket);
     store.shared.clear(); // it may be in one of them: until the next gather every bucket draws itself
+    store.apart = false;
     for (std::size_t index = store.ahead.size(); index > 0U; --index) {
       const auto at = static_cast<std::ptrdiff_t>(index - 1U);
       if (store.ahead[index - 1U] != &bucket) {

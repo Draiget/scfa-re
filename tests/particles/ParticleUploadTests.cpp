@@ -46,6 +46,7 @@
 #include "moho/render/d3d/CD3DEffectTechnique.h"
 #include "moho/render/d3d/RD3DTextureResource.h"
 #include "moho/render/d3d/ShaderVar.h"
+#include "scfa/gal/backends/common/DynamicResolution.h"
 #include "scfa/gal/DepthStencilTarget.hpp"
 #include "scfa/gal/DepthStencilTargetContext.hpp"
 #include "scfa/gal/Error.hpp"
@@ -1373,7 +1374,8 @@ namespace
       ParticleDraw::SetUp();
       device->features = scfa::gal::kGpuFeatureEffectTextureList;
       device->onDraw = [this](const IndexedDraw& draw) {
-        if (building && scfa::gal::gPipelineDeferDepth > 0) {
+        const bool lacks = building || (ownBuilding && !draw.technique.starts_with("Merged"));
+        if (lacks && scfa::gal::gPipelineDeferDepth > 0) {
           ++scfa::gal::gDeferredDraws;
           techniques.emplace_back("left out");
           return;
@@ -1407,6 +1409,7 @@ namespace
       GetParticleMergeRunsShaderVar().mEffectVariable.reset();
       D3D_GetDevice()->mResources.mEffects.clear();
       ren_ParticleMerge = mMerge;
+      scfa::gal::gFramePacing = {};
       ParticleDraw::TearDown();
     }
 
@@ -1473,6 +1476,7 @@ namespace
     };
     std::vector<const SParticleRenderBucket*> bucketOf; // by a particle's id
     bool building = false;                              // draws that may wait for their pipeline have to
+    bool ownBuilding = false;                           // those with a bucket's own technique have to
 
   private:
     const int mMerge = ren_ParticleMerge;
@@ -1553,6 +1557,51 @@ namespace
     EXPECT_EQ(drawn(), together);
     particlemerge::SetBuiltTechniques({}); // the effect was built anew, without them
     EXPECT_EQ(drawn(), each);
+  }
+
+  /**
+   * The frames wait for the card: the buckets draw themselves, and share again once they don't.
+   */
+  TEST_F(
+    MergedDraw,
+    BucketsShareOnlyWhileTheFramesDoNotWaitForTheCard
+  )
+  {
+    Pool pool(8);
+    std::vector<SParticleRenderBucket*> buckets;
+    for (int index = 0; index < 3; ++index) {
+      buckets.push_back(&Bucket(pool, 0, index, 0));
+      Fill(*buckets.back(), 10);
+    }
+    const std::vector<std::string> each(3, "Test_ALPHABLEND");
+    const std::vector<std::string> together{"MergedAlpha"};
+    const auto after = [&](const float cardWaitMs, const int frames) {
+      for (int frame = 0; frame < frames; ++frame) {
+        scfa::gal::gFramePacing = {100.0f, cardWaitMs, scfa::gal::gFramePacing.frame + 1U};
+        Prepare(buckets, 1, 1.0f);
+        const InstanceBytes sent = Draw(buckets, 1);
+        EXPECT_EQ(sent.size(), 30U * kInstance);
+        EXPECT_TRUE(sent == Draw(buckets, 0));
+        Prepare(buckets, 1, 1.0f); // a second view of the same frame
+        EXPECT_EQ(Draw(buckets, 1).size(), 30U * kInstance);
+      }
+      return techniques;
+    };
+    EXPECT_EQ(after(0.0f, 5), together);
+    ownBuilding = true;
+    EXPECT_EQ(
+      after(50.0f, 100),
+      (std::vector<std::string>{"left out", "MergedAlpha", "left out", "MergedAlpha", "left out", "MergedAlpha"})
+    ) << "the merged pipeline stands in while a bucket's own is built";
+    ownBuilding = false;
+    EXPECT_EQ(after(50.0f, 1), each);
+    for (const int always : {2, 3}) {
+      ren_ParticleMerge = always;
+      EXPECT_EQ(after(50.0f, 1), together) << always;
+    }
+    ren_ParticleMerge = 1;
+    EXPECT_EQ(after(50.0f, 1), each);
+    EXPECT_EQ(after(0.0f, 200), together);
   }
 
   TEST_F(

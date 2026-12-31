@@ -138,4 +138,52 @@ namespace moho::particlemerge
    * state and it has room for their run and textures.
    */
   void MakeGroup(std::span<const Candidate> candidates, std::uint32_t first, Group& group) noexcept;
+
+  /**
+   * Whether shared draws pay now. They take about 0.3 ms from the frame thread and cost an older card about as much or
+   * more, as each pixel finds its texture in a list: worth it unless the frame waits for the card.
+   */
+  class Payoff
+  {
+  public:
+    /**
+     * A frame of `frameMs` was shown, and the frame thread stood `cardWaitMs` of it waiting for the card (below 0: not
+     * measured). Without merging the wait gets shorter by about 0.7 ms, so the two limits lie further apart than that.
+     * Where it changes by more, the choice would swing: each change soon after the last one makes the next wait longer.
+     */
+    void Frame(
+      const float frameMs,
+      const float cardWaitMs
+    ) noexcept
+    {
+      if (!(cardWaitMs >= 0.0f) || !(frameMs > 0.0f)) {
+        return;
+      }
+      constexpr float kMostWait = 4.0f; // one long wait says little
+      constexpr float kMemory = 500.0f; // of time
+      const float wait = cardWaitMs < kMostWait ? cardWaitMs : kMostWait;
+      mWaitMs += (wait - mWaitMs) * (frameMs / (kMemory + frameMs));
+      mSinceMs += frameMs;
+      if ((mMerges ? mWaitMs < 2.0f : mWaitMs < 0.5f) == mMerges || mSinceMs < mHoldMs) {
+        return;
+      }
+      mMerges = !mMerges;
+      mHoldMs = mSinceMs > 8.0f * mHoldMs ? kShortestHold : (mHoldMs < kLongestHold ? 2.0f * mHoldMs : mHoldMs);
+      mSinceMs = 0.0f;
+    }
+
+    [[nodiscard]] bool Merges() const noexcept
+    {
+      return mMerges;
+    }
+
+  private:
+    static constexpr float kShortestHold = 1000.0f;
+    static constexpr float kLongestHold = 60000.0f;
+
+    float mWaitMs = 0.0f;
+    float mSinceMs = 0.0f; // the last change
+    float mHoldMs = kShortestHold;
+    bool mMerges = true;
+  };
 } // namespace moho::particlemerge
