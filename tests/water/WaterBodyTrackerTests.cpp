@@ -898,6 +898,11 @@ TEST(
 )
 {
   using namespace moho::water;
+  EXPECT_EQ(SweepRate(0.f, 1.f, 8.f), 0.f);
+  EXPECT_EQ(SweepRate(.5f, 0.f, 8.f), .5f);
+  EXPECT_GT(SweepRate(.5f, .6f, 8.f), SweepRate(.5f, .6f, 2.f));
+  EXPECT_EQ(SweepRate(.5f, -.6f, 8.f), SweepRate(.5f, .6f, 8.f));
+  EXPECT_EQ(SweepRate(.5f, 2.f, 12.f), 1.f);
   EXPECT_EQ(FloatSweep(0.f, 8.f), 0.f);
   EXPECT_EQ(FloatSweep(0.6f, 0.f), 0.f);
   EXPECT_EQ(FloatSweep(-0.6f, 8.f), FloatSweep(0.6f, 8.f));

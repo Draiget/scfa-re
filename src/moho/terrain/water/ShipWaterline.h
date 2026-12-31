@@ -286,6 +286,23 @@ namespace moho::water
   }
 
   /**
+   * A float can cross a whole ripple between two ordinary releases.
+   * Estimate the arc length from angular speed and the distance to the
+   * bow. Limit the clock to one release per tick, fading at low speed.
+   */
+  inline float SweepRate(
+    float perTick,
+    float turn,
+    float lead
+  )
+  {
+    if (!(perTick > 0.f))
+      return 0.f;
+    const float travel = std::abs(turn * lead) * 0.1f;
+    return std::min(1.f, std::max(perTick, travel / 0.53f));
+  }
+
+  /**
    * Leave successive ripples at the positions passed by the bow in
    * a turn. Fade out the extra straight-line drift as the bow swings.
    */

@@ -613,7 +613,8 @@ namespace moho::water
       }
       if (bow.release > 0.015f && dt > 0.f) {
         const auto* bp = FrontWake(false);
-        if (bp && ReleaseBow(flow.phase, dt, bow.release, FrontKey(bp->EmitRateCurve, flow.sequence * 0.618034f))) {
+        const float rate = bp ? FrontKey(bp->EmitRateCurve, flow.sequence * 0.618034f) : 0.f;
+        if (ReleaseBow(flow.phase, dt, bow.release, shape.mounted ? SweepRate(rate, turn, lead) : rate)) {
           flow.sequence = std::fmod(flow.sequence + 1.f, 1024.f);
           const float across = shape.alongZ ? q[7] : q[9];
           const float aspect = across / (shape.alongZ ? q[9] : q[7]);
@@ -956,9 +957,13 @@ namespace moho::water
     const float back = b.length * ((float(b.mount.station) + 0.5f) / 32.f);
     static SWorldParticle templates[2];
     const bool split = b.gap > 0.f && b.mount.side[0].inner > 0.f && b.mount.side[1].inner > 0.f;
-    for (int i = 0; i < (split ? 4 : 2); ++i) {
+    // Only the first cut of a segmented rim sheds an extra front
+    // wake at a stock mount. Sample the middle of the float as well
+    // as its two shoulders so a rapid sweep leaves no gaps.
+    const bool sweeping = b.mount.station == 0;
+    for (int i = 0; i < (split || sweeping ? 4 : 2); ++i) {
       const auto& strip = b.mount.side[i % 2];
-      const bool inside = i >= 2;
+      const bool inside = split && i >= 2;
       const float side = i % 2 ? 1.f : -1.f;
       const float outward = inside ? -side : side;
       const auto& bp = outward > 0.f ? *right : *left;
@@ -993,9 +998,26 @@ namespace moho::water
       drop.mLifetime = FrontKey(bp.LifetimeCurve, u * 0.56984029f);
       const float gain = std::min(1.f, drive * 1.7f);
       const auto spread = SpreadFront(gain * (inside ? 0.34f : 1.f), drop.mEndSize, drop.mLifetime);
+      // A turning float sweeps across the surface. Leave each original
+      // splash aligned with the direction of travel at release. Let it
+      // spread just beyond the following float, then coast to a stop.
+      if (sweeping) {
+        const float bend = std::min(1.f, b.release * 1.4f);
+        drop.mAngle += 1.52f * b.slip + 0.50f * outward * bend;
+        drop.mLifetime *= 0.82f;
+        drop.mBeginSize *= 1.f + 0.55f * bend;
+        drop.mEndSize *= 0.57f;
+        const float drift = (i < 2 ? 0.116f : 0.093f) * bend;
+        const float brake = drift / std::max(1.f, drop.mLifetime);
+        drop.mDir.x += drift * b.hx;
+        drop.mDir.z += drift * b.hz;
+        drop.mAccel.x -= brake * b.hx;
+        drop.mAccel.z -= brake * b.hz;
+      }
       drop.mBeginSize *= spread.begin;
       drop.mEndSize *= spread.end;
-      const float across = side * strip.Root(inside, drop.mBeginSize);
+      const float across =
+        side * (sweeping && i >= 2 ? strip.inner + 0.28f * strip.Width() : strip.Root(inside, drop.mBeginSize));
       drop.mPos = {b.x - back * b.hx - across * b.hz, b.level + efx_WaterOffset, b.z - back * b.hz + across * b.hx};
       if (drop.mLifetime <= 1.f)
         continue;
