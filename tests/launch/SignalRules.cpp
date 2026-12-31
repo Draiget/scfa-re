@@ -43,7 +43,7 @@ namespace
     const Texts& texts
   )
   {
-    static const std::set<std::string> kFatal = {"SIGSEGV", "SIGBUS", "SIGFPE", "SIGILL", "SIGABRT"};
+    static const std::set<std::string> kFatal = {"SIGSEGV", "SIGBUS", "SIGFPE", "SIGILL", "SIGABRT", "SIGTRAP"};
     Breaches breaches;
     for (const auto& [file, text] : texts) {
       if (!text.contains("SIG")) {
