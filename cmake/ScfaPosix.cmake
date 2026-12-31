@@ -1016,12 +1016,13 @@ add_test(NAME path_reached_nodes COMMAND scfa_path_reached_nodes_tests)
 set_tests_properties(path_reached_nodes PROPERTIES TIMEOUT 300 LABELS "Sim")
 
 # Same-walk retries for attached entities: a parked parent ends the child's retries at once (issue #672). Sleeping
-# tasks, and what wakes an idle steering (sim_SteeringSleep).
+# tasks, and what wakes an idle steering (sim_SteeringSleep) and a weapon's fire task (sim_FireSleep).
 add_executable(scfa_task_stage_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/sim/ArmyStatsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/EffectInputsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/EffectStepsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/EndedOrderTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/sim/FireSleepTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/ShieldDamageTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SimConVarTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/SteeringSleepTests.cpp"

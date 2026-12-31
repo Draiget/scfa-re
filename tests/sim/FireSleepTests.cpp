@@ -177,7 +177,7 @@ TEST(
   for (const std::int32_t left : {4, 3, 2, 1, 0}) {
     world.mStage.UserFrame();
     EXPECT_EQ(task.FireClock(), left);
-    EXPECT_EQ(task.mOwnerThread->mAsleep, left > 1);
+    EXPECT_EQ(task.mOwnerThread->mAsleep, left > 0) << "the step that takes the last frame runs it";
   }
 }
 
