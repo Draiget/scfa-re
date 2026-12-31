@@ -2370,7 +2370,8 @@ namespace moho
    * Stops all playing cues in one resolved XACT category.
    */
   void AudioEngine::StopAllSounds(
-    const scfa::StrArg category
+    const scfa::StrArg category,
+    const bool immediately
   )
   {
     if (mImpl == nullptr || mImpl->mInstance == nullptr || !IsCategoryArgValid(category)) {
@@ -2383,7 +2384,7 @@ namespace moho
       return;
     }
 
-    mImpl->mInstance->Stop(categoryId, 0);
+    mImpl->mInstance->Stop(categoryId, immediately ? 1 : 0);
   }
 
   /**
@@ -2431,6 +2432,21 @@ namespace moho
     }
 
     return *FindOrInsertCategoryVolume(mImpl->mCategoryVolumes, categoryId);
+  }
+
+  void AudioEngine::ScaleVolume(
+    const scfa::StrArg category,
+    const float scale
+  )
+  {
+    if (mImpl == nullptr || mImpl->mInstance == nullptr || !IsCategoryArgValid(category)) {
+      return;
+    }
+
+    const std::uint16_t categoryId = mImpl->mInstance->GetCategory(category);
+    if (categoryId != kInvalidCategoryId) {
+      (void)mImpl->mInstance->SetVolume(categoryId, GetVolume(category) * scale);
+    }
   }
 
   /**
