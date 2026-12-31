@@ -31,8 +31,8 @@ namespace moho
   bool sim_DirtyWalkPrefetch = true;
   TConVar<bool> gTConVar_sim_DirtyWalkPrefetch(
     "sim_DirtyWalkPrefetch",
-    "The walks over the dirty entities (coordinates, sync) ask for the next entities' lines while the current one is "
-    "handled (same walks, same sim, same packet).",
+    "The walks over the dirty entities (coordinates, sync, resource counters, threat map) ask for the next entities' "
+    "lines while the current one is handled (same walks, same sim, same packet).",
     &sim_DirtyWalkPrefetch
   );
 
@@ -1961,7 +1961,16 @@ void Sim::AdvanceBeat(
     // units keep theirs, as below.
     const bool flagLists = sim_UnitFlagLists && mUnitFlagListsValid;
     if (flagLists) {
-      for (Unit* const unit : mBeatAccumulated) {
+      constexpr std::size_t kUnitsAhead = 12u; // sim_DirtyWalkPrefetch
+      const std::size_t listed = mBeatAccumulated.size();
+      for (std::size_t i = 0u; i < listed; ++i) {
+        if (sim_DirtyWalkPrefetch && i + kUnitsAhead < listed) {
+          const Unit* const ahead = mBeatAccumulated[i + kUnitsAhead];
+          __builtin_prefetch(&ahead->mInBeatAccumulated, 1);
+          __builtin_prefetch(&ahead->mVarDat.mIsDead);
+          __builtin_prefetch(&ahead->mUnitVarDat.mProduced, 1);
+        }
+        Unit* const unit = mBeatAccumulated[i];
         unit->mInBeatAccumulated = false;
         if (!unit->IsDead()) {
           unit->ClearBeatResourceAccumulators();
