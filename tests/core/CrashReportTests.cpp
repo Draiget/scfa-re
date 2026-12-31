@@ -40,6 +40,7 @@
 #include <cstdlib>
 #include <dlfcn.h>
 #include <sys/resource.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "platform/posix/KeptSignalHandlers.h"
@@ -731,6 +732,26 @@ TEST_F(
 }
 
 /**
+ * What a compiler puts where the code may never come. On x86 the program would go on behind it.
+ */
+TEST_F(
+  CrashReportDeathTest,
+  ATrapIsACrash
+)
+{
+  EXPECT_EXIT(
+    {
+      scfa::diag::InstallCrtDiagnosticHooks();
+      __builtin_debugtrap();
+      ::_exit(0);
+    },
+    ::testing::KilledBySignal(SIGTRAP),
+    "FAF crashed; report: "
+  );
+  EXPECT_NE(Report().find("reason: SIGTRAP"), std::string::npos) << Report();
+}
+
+/**
  * A crash that broke the heap ends in the report's writer too.
  */
 TEST_F(
@@ -768,7 +789,9 @@ TEST_F(
       std::free(block);
       std::free(block);
     },
-    ::testing::KilledBySignal(SIGABRT),
+    [](const int status) { // macOS has its own for a broken heap
+    return WIFSIGNALED(status) && (WTERMSIG(status) == SIGABRT || WTERMSIG(status) == SIGTRAP);
+  },
     "before the diagnostic hooks; stack:\n(.|\n)*0x"
   );
 }
