@@ -488,7 +488,7 @@ namespace
 
   TEST(
     CheckRules,
-    ALongLineInQuotesKeepsItsText
+    TheCheckOfTheWorkflowsFindsTheEndOfALongQuotedText
   )
   {
     const std::string line = "run: '" + std::string(20'000, 'a') + "' \"# \\\" " + std::string(20'000, 'b') + "\"";
