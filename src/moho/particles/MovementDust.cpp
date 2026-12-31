@@ -17,6 +17,7 @@
 #include "moho/particles/ParticleRenderBuckets.h"
 #include "moho/particles/SParticleBuffer.h"
 #include "moho/render/Weather.h"
+#include "moho/terrain/water/WaterMeshFeed.h"
 #include "moho/resource/blueprints/RMeshBlueprint.h"
 #include "moho/animation/CAniPose.h"
 #include "moho/animation/CAniSkel.h"
@@ -55,9 +56,8 @@ namespace moho::movementdust
       feature.key = "movement_dust";
       feature.after = "soft_particles";
       feature.title = "Movement Dust";
-      feature.tip =
-        "Ground dust from tracks, wheels, hovercraft and walking units. Higher settings make the same trail denser. "
-        "Off keeps the ordinary movement effects.";
+      feature.tip = "Ground dust, shoreline spray and hovercraft wakes. Higher settings make dust denser. "
+                    "Off keeps the ordinary movement effects.";
       feature.console = "ren_MovementDust";
       feature.states = {
         {"Off", "off", "0"},
@@ -93,8 +93,9 @@ namespace moho::movementdust
       std::array<Mount, kMaxContacts> mounts{};
       int count = 0;
       bool walking = false;
+      unsigned wake = 0;
       std::vector<std::pair<int, int>> stock;
-      float width = 1, length = 1, height = 1;
+      float width = 1, length = 1, height = 1, middle = .8f, upper = .48f;
       Timing timing{};
     };
     struct Contact
@@ -123,6 +124,7 @@ namespace moho::movementdust
       float previousX = 0, previousZ = 0;
       int settle = 0;
       int stride = 0;
+      std::array<Contact, 4> hull{};
       int seen = -1;
       const RUnitBlueprint* owner = nullptr;
 
@@ -174,12 +176,13 @@ namespace moho::movementdust
        * Each viewport owns its camera. Keep identities only for the current beat.
        */
       std::vector<const GeomCamera3*> views;
-      std::array<CountedPtr_CParticleTexture, 20> textures;
+      std::array<CountedPtr_CParticleTexture, 24> textures;
       std::vector<Candidate> candidates;
       std::vector<std::unique_ptr<Lane>> lanes;
       int remaining = 0;
       int level = -1;
       bool rendering = false;
+      bool raining = false;
       float icons = 0;
       int unpainted = 1;
       std::shared_ptr<RD3DTextureResource> original;
@@ -239,6 +242,9 @@ namespace moho::movementdust
       out.width = tune->width * ratio;
       out.length = tune->length * ratio;
       out.height = tune->height * ratio;
+      const auto section = WaterSection(tune->mesh);
+      out.middle = section.middle;
+      out.upper = section.upper;
       out.timing = tune->timing;
       // Keep contact spacing when a mod also changes cruise speed.
       const float speed = bp.Physics.MaxSpeed / std::max(.01f, tune->speed);
@@ -452,8 +458,8 @@ namespace moho::movementdust
       kRamp,
       "/textures/particles/cloud_smoke_alpha_10.dds",
       "/textures/particles/cloud_smoke_alpha_13.dds",
-      nullptr,
-      nullptr,
+      "/textures/particles/water_splash_alpha_04.dds",
+      "/textures/particles/ramp_water_04.dds",
       "/textures/particles/dirt_chunks_02.dds",
       "/textures/particles/ramp_green_09.dds",
       "/textures/particles/ice_chunks_01.dds",
@@ -468,13 +474,18 @@ namespace moho::movementdust
       "/textures/particles/ramp_tan_02.dds",
       "/textures/particles/ramp_sand_01.dds",
       "/textures/particles/ramp_brown_06.dds",
-      "/textures/particles/ramp_rust_02.dds"
+      "/textures/particles/ramp_rust_02.dds",
+      "/textures/particles/water_churn_alpha_01.dds",
+      "/textures/particles/ramp_water_06.dds",
+      "/textures/particles/water_splash_alpha_05.dds",
+      "/textures/particles/water_splash_alpha_06.dds"
     };
 
     void Prepare(
       State& s
     )
     {
+      static_assert(std::size(paths) == std::tuple_size_v<decltype(s.textures)>);
       for (std::size_t i = 0; i < s.textures.size(); ++i) {
         if (paths[i] && !s.textures[i].tex)
           s.textures[i].reset(new CParticleTexture(paths[i]));
@@ -820,6 +831,51 @@ namespace moho::movementdust
         rig.count = 0;
     }
 
+    // Only fill gaps in the water block. Many hovercraft already have the
+    // ship's stern wash but neither arm of its bow wake.
+    void ReadWake(
+      Rig& rig,
+      const RUnitBlueprint& bp,
+      const CAniSkel& skeleton,
+      CWldSession& session
+    )
+    {
+      if (!session.mState)
+        return;
+      auto block = bp.GetLuaBlueprint(session.mState);
+      for (const char* name : {"Display", "MovementEffects", "Water", "Effects"}) {
+        if (!block.IsTable())
+          return;
+        block = block[name];
+      }
+      if (!block.IsTable())
+        return;
+      for (LuaPlus::LuaTableIterator it(block, 1); it; ++it) {
+        const auto& group = it.GetValue();
+        if (!group.IsTable())
+          continue;
+        auto type = group["Type"];
+        auto bones = group["Bones"];
+        if (!type.IsString() || !bones.IsTable())
+          continue;
+        const std::string_view name(type.GetString());
+        const unsigned flag = WakeArm(name);
+        if (!flag)
+          continue;
+        for (LuaPlus::LuaTableIterator bone(bones, 1); bone; ++bone) {
+          const auto& value = bone.GetValue();
+          if (
+            (value.IsString() && skeleton.FindBoneIndex(value.GetString()) >= 0) ||
+            (value.IsNumber() && value.GetInteger() >= 0 &&
+             skeleton.GetBone(static_cast<std::uint32_t>(value.GetInteger())))
+          ) {
+            rig.wake |= flag;
+            break;
+          }
+        }
+      }
+    }
+
     const Rig* Resolve(
       State& s,
       UserUnit& unit,
@@ -851,6 +907,8 @@ namespace moho::movementdust
             rig = Infer(bp, *mesh.curPose);
           }
           ReadAttachments(rig, bp, *skel, session, fitted);
+          if (motion == RULEUMT_Hover)
+            ReadWake(rig, bp, *skel, session);
           // A walker whose feet aren't known (a mod's) keeps its own dust: a vehicle's trail doesn't fit it.
           if (
             !fitted && !rig.walking && motion != RULEUMT_Hover && (motion == RULEUMT_Biped || unit.IsInCategory("BOT"))
@@ -901,7 +959,10 @@ namespace moho::movementdust
       }))
         return false;
       const auto& p = unit->mMeshInstance->interpolatedPosition;
-      return Water(*s.map, p) <= Ground(*s.map, p) + .02f;
+      // A marked land kick-up may outlive the layer change for a beat.
+      // Leave the stock underwater effects (and everything fully submerged) alone.
+      const float water = Water(*s.map, p);
+      return !Wet(water, Ground(*s.map, p)) || water - p.y < rig->height;
     }
 
     /**
@@ -935,6 +996,142 @@ namespace moho::movementdust
       const auto start = relative(*mesh.startPose);
       const auto t = std::clamp(mesh.currInterpolant * mesh.uniformScale, 0.f, 1.f);
       return Point(start.x + (end.x - start.x) * t, start.y + (end.y - start.y) * t, start.z + (end.z - start.z) * t);
+    }
+
+    // A short surface puff uses the stock ship spray textures. Reuse the
+    // dry socket's history but never bridge a change of medium or a long gap.
+    void Spray(
+      State& s,
+      Trail& trail,
+      Contact& c,
+      const Point& p,
+      float scale,
+      int elapsed
+    )
+    {
+      c.Resume(p, elapsed);
+      if (c.state != 2) {
+        c = {};
+        c.position = p;
+        c.state = 2;
+        elapsed = 1;
+      }
+      const auto old = c.position;
+      c.position = p;
+      c.fraction += .9f * elapsed;
+      const int amount = static_cast<int>(c.fraction);
+      c.fraction -= amount;
+      if (!amount)
+        return;
+      SWorldParticle puff;
+      puff.mTypeTag = "TRampFlat";
+      puff.mTexture = s.textures[3];
+      puff.mRampTexture = s.textures[4];
+      puff.mBlendMode = SWorldParticle::BlendMode::Mode0;
+      puff.mFramerate = puff.mValue1 = puff.mValue3 = 1.f;
+      puff.mRampSelection = .5f;
+      puff.mSortOrder = -101.f;
+      for (int j = 0; j < amount && s.remaining > 0; ++j) {
+        const float t = (j + 1.f) / amount;
+        const float x = Random(trail), z = Random(trail);
+        const float r = Random(trail) * .12f * scale / std::sqrt(std::max(1.e-8f, x * x + z * z));
+        puff.mPos = Point(old.x + (p.x - old.x) * t + x * r, p.y, old.z + (p.z - old.z) * t + z * r);
+        const float v = scale * (.05f + .025f * Random(trail));
+        puff.mDir = Point(v * .24f * Random(trail), 0.f, v * .24f * Random(trail));
+        puff.mLifetime = 22.f + 7.f * Random(trail);
+        puff.mInterop = (1.f - t) * elapsed;
+        puff.mBeginSize = scale * (.74f + .23f * Random(trail));
+        puff.mEndSize = scale * (1.52f + .46f * Random(trail));
+        puff.mAngle = 3.14159f * Random(trail);
+        puff.mRotationCurve = .07f * Random(trail);
+        Queue(s, puff, 3);
+      }
+    }
+
+    // The water mesh already supplies the wave itself. Use the ship foam on
+    // the waterline, in travel coordinates so a strafing hovercraft cannot
+    // leave the wake ahead of its hull. Sample by distance, never at rest.
+    void HoverWake(
+      State& s,
+      Trail& trail,
+      const Rig& rig,
+      const Point& aft,
+      float step,
+      int elapsed
+    )
+    {
+      if (step <= .0004f || rig.wake == 7u) {
+        trail.hull = {};
+        return;
+      }
+      const float speed = std::sqrt(step) / elapsed;
+      const float drive = std::min(1.f, speed / .32f);
+      const float beam = std::clamp(rig.width, .38f, 24.f);
+      const float bow = std::clamp(rig.length, .40f, 28.f);
+      // The two arms follow the hull all the way out to the shoulders.
+      // Each strip of foam grows more slowly than the gap between them.
+      const float width = std::clamp(.35f + .48f * beam, .56f, std::min(5.2f, 1.95f + .18f * beam));
+      const float detail = std::clamp(moho::water::gWakeParticleFade.load(std::memory_order_relaxed), 0.f, 1.f);
+
+      for (int i = 0; i < 3 && s.remaining > 0; ++i) {
+        if (rig.wake & (1U << i))
+          continue;
+        auto& c = trail.hull[i];
+        const bool wash = i == 2;
+        const float side = i == 0 ? -1.f : i == 1 ? 1.f : 0.f;
+        const float along = (wash ? .36f : -.19f) * bow;
+        const float across = side * .34f * beam;
+        Point pt{trail.centre.x + aft.x * along - aft.z * across, 0.f, trail.centre.z + aft.z * along + aft.x * across};
+        const float water = Water(*s.map, pt);
+        if (!Wet(water, Ground(*s.map, pt))) {
+          c = {};
+          continue;
+        }
+        pt.y = water + .012f;
+        int dt = elapsed;
+        c.Resume(pt, dt);
+        const float jump = std::abs(c.position.x - pt.x) + std::abs(c.position.z - pt.z);
+        if (!c.state || jump > 1.5f * width + 2.f * dt * speed) {
+          c = {};
+          c.state = 2;
+          c.position = pt;
+          dt = 1;
+        }
+        const Point prev = c.position;
+        c.position = pt;
+        const float spacing = std::clamp(width * (wash ? .34f : .46f), .24f, .86f);
+        c.fraction += dt * FoamCount(speed, spacing, detail, strength);
+        const int count = static_cast<int>(c.fraction);
+        c.fraction -= count;
+        if (!count)
+          continue;
+        SWorldParticle p;
+        p.mTypeTag = "TRampFlat";
+        p.mTexture = s.textures[wash ? 20 : 22 + i];
+        p.mRampTexture = s.textures[wash ? 21 : 4];
+        p.mBlendMode = SWorldParticle::BlendMode::Mode0;
+        p.mFramerate = p.mValue1 = p.mValue3 = 1.f;
+        p.mRampSelection = .5f;
+        p.mSortOrder = -101.f;
+        const float spread = side * (.014f * width + .080f * speed);
+        const float size = width * (.55f + .45f * drive) * (wash ? 1.f : .84f);
+        // The two ship textures are handed. Orient each as the corresponding
+        // bow socket, 30 degrees out from aft, even when the hull strafes.
+        const float angle =
+          wash ? 0.f : std::atan2(-.8660254f * aft.x + .5f * side * aft.z, .8660254f * aft.z + .5f * side * aft.x);
+        for (int j = 0; j < count && s.remaining > 0; ++j) {
+          const float t = static_cast<float>(j + 1) / count;
+          p.mPos = Point(prev.x + t * (pt.x - prev.x), pt.y, prev.z + t * (pt.z - prev.z));
+          p.mDir = Point(-aft.z * spread, 0.f, aft.x * spread);
+          p.mInterop = (1.f - t) * dt;
+          p.mLifetime = (wash ? 25.f : 31.f) + Random(trail) * 6.f;
+          p.mBeginSize = size * ((wash ? .66f : .5f) + .08f * Random(trail));
+          p.mEndSize = size * ((wash ? 1.50f : 2.4f) + .20f * Random(trail));
+          p.mAngle = wash ? 3.14159f * Random(trail) : angle;
+          p.mRotationCurve = wash ? .035f * Random(trail) : 0.f;
+          Queue(s, p, wash ? 8 : 9 + i);
+        }
+      }
     }
 
     void Move(
@@ -985,6 +1182,7 @@ namespace moho::movementdust
       trail.forward = forward;
       if (reset || (!walking && !resting)) {
         trail.contacts = {};
+        trail.hull = {};
         trail.settle = 0;
         if (fresh)
           trail.seed = (id + 1U) * 151163U;
@@ -992,7 +1190,8 @@ namespace moho::movementdust
       }
       trail.settle = walking ? (rig.walking ? 5 : 0) : std::max(0, trail.settle - elapsed);
       Point drift{-forward.x, 0, -forward.z};
-      if (rig.walking && step > .0004f) {
+      const bool hover = bp.Physics.MotionType == RULEUMT_Hover;
+      if ((rig.walking || hover) && step > .0004f) {
         const float inverse = 1.f / std::sqrt(step);
         drift = Point(dx * inverse, 0, dz * inverse);
       }
@@ -1001,6 +1200,21 @@ namespace moho::movementdust
       now.pos_ = centre;
       const auto& map = *s.map;
       const float cover = Weather::Get().SnowCover();
+      const float level = Water(map, centre);
+      const bool overWater = Wet(level, Ground(map, centre));
+      const float depth = overWater ? level - centre.y : 0.f;
+      const float ratio = depth / std::max(.1f, rig.height);
+      if (ratio >= 1.f) {
+        trail.contacts = {};
+        trail.hull = {};
+        return;
+      }
+
+      bool dry = false, wet = false;
+      std::array<Point, kMaxContacts> edge;
+      static_assert(kMaxContacts <= 32);
+      unsigned shoreline = 0;
+
       s.icons = candidate.icons;
       for (int i = 0; i < rig.count && s.remaining > 0; ++i) {
         const auto& src = rig.mounts[i];
@@ -1012,7 +1226,19 @@ namespace moho::movementdust
         const auto local = Socket(mesh, src.bone, offset);
         (void)now.Apply(local, &p);
         const float ground = Ground(map, p), water = Water(map, p);
-        if (water > ground + .02f || (resting && contact.state != 1)) {
+        if (Wet(water, ground)) {
+          wet = true;
+          if (!resting && rig.walking && !hover && Material(map, p).row != 230) {
+            p.y = water + .012f;
+            edge[i] = p;
+            shoreline |= 1U << i;
+          } else {
+            contact = {};
+          }
+          continue;
+        }
+        dry = true;
+        if (s.raining || (resting && contact.state != 1)) {
           contact = {};
           continue;
         }
@@ -1041,7 +1267,63 @@ namespace moho::movementdust
         p.y += src.scale * rise;
         Emit(s, trail, contact, p, drift, soil, rig.timing, src.scale, src.kind, rig.walking, elapsed);
       }
+      // Decide once all contacts have been tested. A dry foot keeps its own
+      // dust even when the centre has already crossed the bank.
+      const auto mode = WaterMode(
+        rig.walking,
+        hover,
+        bp.Physics.MotionType == RULEUMT_AmphibiousFloating,
+        dry,
+        !resting && (wet || overWater),
+        ratio
+      );
+      if (mode == WaterContact::Hover) {
+        HoverWake(s, trail, rig, drift, step, elapsed);
+        return;
+      }
+      if (mode != WaterContact::Hull)
+        trail.hull = {};
+      if (mode == WaterContact::None || s.remaining <= 0) {
+        if (shoreline)
+          for (int i = 0; i < rig.count; ++i)
+            if (shoreline & (1U << i))
+              trail.contacts[i] = {};
+        return;
+      }
+
+      const float wakeSize = std::clamp(.35f + .27f * std::sqrt(std::max(.01f, rig.width * rig.length)), .40f, 2.4f);
+      for (int i = 0; shoreline && i < rig.count && s.remaining > 0; ++i) {
+        if (!(shoreline & (1U << i)))
+          continue;
+        if (mode == WaterContact::Feet)
+          Spray(s, trail, trail.contacts[i], edge[i], wakeSize, elapsed);
+        else
+          trail.contacts[i] = {};
+      }
+      if (mode != WaterContact::Hull)
+        return;
+      const bool upper = ratio >= .74f, middle = ratio >= .46f;
+      const float width = rig.width * (upper ? rig.upper : middle ? rig.middle : 1.f);
+      const float side = width > .85f ? width * .39f : 0.f;
+      const float reach = !upper && rig.length > 3.2f ? rig.length * (middle ? .19f : .31f) : 0.f;
+      for (int i = 0; i < 4 && s.remaining > 0; ++i) {
+        auto& c = trail.hull[i];
+        if ((!side && i % 2) || (!reach && i >= 2)) {
+          c.state = 0;
+          continue;
+        }
+        Point p;
+        (void)now.Apply(Point(i % 2 ? -side : side, 0, i >= 2 ? -reach : reach), &p);
+        p.y = Water(map, p);
+        if (!Wet(p.y, Ground(map, p)) || Material(map, p).row == 230) {
+          c.state = 0;
+          continue;
+        }
+        p.y += .012f;
+        Spray(s, trail, c, p, wakeSize * (upper ? .55f : middle ? .86f : 1.f), elapsed);
+      }
     }
+
   } // namespace
 
   void View(
@@ -1156,11 +1438,13 @@ namespace moho::movementdust
       current->unpainted = MapDefault(*world, *session);
     }
     auto& s = *current;
-    if (Weather::Get().Raining()) {
-      s.moving.clear();
-      s.lanes.clear();
-      return;
+    const bool raining = Weather::Get().Raining();
+    if (raining && !s.raining) {
+      std::erase_if(s.lanes, [](const auto& lane) {
+        return lane->shape != 3 && (lane->shape < 8 || lane->shape > 10);
+      });
     }
+    s.raining = raining;
     const bool beat = s.tick != tick;
     if (beat) {
       std::erase_if(s.moving, [&](const auto& item) {

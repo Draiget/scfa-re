@@ -11,6 +11,62 @@ namespace moho::movementdust
 {
   TEST(
     MovementDust,
+    ShorelineSpansTwoSurfaces
+  )
+  {
+    EXPECT_FALSE(Wet(17.5f, 17.5f));
+    EXPECT_FALSE(Wet(17.5f, 17.49f));
+    EXPECT_TRUE(Wet(17.5f, 17.44f));
+    EXPECT_EQ(WaterMode(true, false, false, true, false, 0), WaterContact::None);
+    EXPECT_EQ(WaterMode(true, false, false, true, true, .55f), WaterContact::Feet);
+    EXPECT_EQ(WaterMode(true, false, false, false, true, .25f), WaterContact::Feet);
+    EXPECT_EQ(WaterMode(true, false, false, false, true, .55f), WaterContact::Hull);
+    EXPECT_EQ(WaterMode(false, false, false, false, true, .12f), WaterContact::Hull);
+    EXPECT_EQ(WaterMode(false, false, true, false, true, .12f), WaterContact::None);
+    EXPECT_EQ(WaterMode(true, false, false, false, true, 1.f), WaterContact::None);
+    EXPECT_EQ(WaterMode(false, false, false, false, true, 1.2f), WaterContact::None);
+    EXPECT_EQ(WaterMode(false, true, false, false, true, 0), WaterContact::Hover);
+  }
+
+  TEST(
+    MovementDust,
+    ShipWakeComplementsExistingArms
+  )
+  {
+    EXPECT_EQ(WakeArm("BackWake") | WakeArm("LeftFrontWake") | WakeArm("RightFrontWake"), 7u);
+    EXPECT_EQ(WakeArm("BackWake") | WakeArm("BackWake"), 4u);
+    EXPECT_EQ(WakeArm("Idle"), 0u);
+    EXPECT_FLOAT_EQ(FoamCount(0, .4f, 0.f, 100), 0.f);
+    EXPECT_FLOAT_EQ(FoamCount(.28f, .4f, -1.f, 100), FoamCount(.28f, .4f, 0.f, 100));
+    EXPECT_LT(FoamCount(.28f, .4f, 1.f, 100), FoamCount(.28f, .4f, 0.f, 100));
+    EXPECT_LE(FoamCount(8.f, .24f, 0.f, 200), 2.4f);
+    EXPECT_GT(FoamCount(.28f, .4f, 1.f, 150), FoamCount(.28f, .4f, 1.f, 50));
+  }
+
+  TEST(
+    MovementDust,
+    WaterlineMatchesScaledModel
+  )
+  {
+    std::string_view last;
+    for (const auto& item : kSections) {
+      SCOPED_TRACE(item.mesh);
+      ASSERT_GT(item.mesh, last);
+      ASSERT_NE(Tune(item.mesh), nullptr);
+      last = item.mesh;
+      auto section = WaterSection(last);
+      EXPECT_FLOAT_EQ(section.middle, item.middle);
+      EXPECT_FLOAT_EQ(section.upper, item.upper);
+      EXPECT_GT(section.middle, 0.f);
+      EXPECT_LE(section.middle, 1.f);
+      EXPECT_GT(section.upper, 0.f);
+      EXPECT_LE(section.upper, 1.f);
+    }
+    EXPECT_FLOAT_EQ(WaterSection("unlisted").upper, .48f);
+  }
+
+  TEST(
+    MovementDust,
     OneSocketPerFoot
   )
   {
