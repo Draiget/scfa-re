@@ -28,7 +28,9 @@ const OUTSIDE = [
 const NEVER_OUTSIDE = [...SIM_PATHS, /^src\/(.+\/)?CMakeLists\.txt$/];
 
 // The workflows that build the shipped form on master, and their jobs that do. The others of a run say nothing about it.
-/** @type {Record<string, RegExp>} */
+/**
+ * @type {Record<string, RegExp>}
+ */
 const WORKFLOWS = {
   'linux-client.yml': /^released-client$/,
   'android-client.yml': /^build$/,
@@ -43,12 +45,18 @@ const LABELS = ['bug', 'area: build'];
  * @typedef {{ client: RegExp[], sim: RegExp[], included: Set<string> }} Sources
  */
 
-/** @param {RegExp[]} list @param {string} text */
+/**
+ * @param {RegExp[]} list @param {string} text
+ */
 const has = (list, text) => list.some((pattern) => pattern.test(text));
 
-/** The lists. @param {string} text */
+/**
+ * The lists. @param {string} text
+ */
 function clientOnly(text) {
-  /** @param {string} name */
+  /**
+   * @param {string} name
+   */
   const list = (name) => {
     const block = new RegExp(`^set\\(${name}\\n([\\s\\S]*?"\\))$`, 'm').exec(text.replaceAll('\r\n', '\n'));
     const patterns = [...(block?.[1] ?? '').matchAll(/^ {2}"(.+)"\)?$/gm)].map((m) => new RegExp(m[1].replaceAll('\\\\', '\\')));
@@ -58,19 +66,25 @@ function clientOnly(text) {
   return { client: list('_scfa_client_only_patterns'), sim: list('_scfa_sim_patterns') };
 }
 
-/** @param {string} file @param {{ client: RegExp[], sim: RegExp[] }} lists */
+/**
+ * @param {string} file @param {{ client: RegExp[], sim: RegExp[] }} lists
+ */
 function ofTheClientAlone(file, lists) {
   const source = /^src\/(.+)$/.exec(file)?.[1];
   return Boolean(source && has(lists.client, source) && !has(lists.sim, source));
 }
 
-/** Reads src/ of this checkout. @returns {Sources} */
+/**
+ * Reads src/ of this checkout. @returns {Sources}
+ */
 function readSources() {
   const lists = clientOnly(fs.readFileSync(path.join(ROOT, 'src', 'sim_sources.cmake'), 'utf8'));
   const files = new Set(fs.readdirSync(path.join(ROOT, 'src'), { recursive: true })
     .map((name) => `src/${name.replaceAll('\\', '/')}`).filter((name) => /\.\w+$/.test(name))); // no folders
   const next = [...files].filter((file) => /\.(c|cc|cpp)$/.test(file) && !has(OUTSIDE, file) && !ofTheClientAlone(file, lists));
-  /** @type {Set<string>} */
+  /**
+   * @type {Set<string>}
+   */
   const included = new Set();
   for (let file = next.pop(); file !== undefined; file = next.pop()) {
     for (const [, name] of fs.readFileSync(path.join(ROOT, file), 'utf8').matchAll(/^[ \t]*#[ \t]*include[ \t]*["<]([^">\n]+)[">]/gm)) {
@@ -99,7 +113,9 @@ function reaching(files, sources) {
  * @param {Run<PullRequestContext | PushContext>} run
  */
 async function reaches({ github, context, core }) {
-  /** @param {boolean} shipped @param {string} why */
+  /**
+   * @param {boolean} shipped @param {string} why
+   */
   const answer = (shipped, why) => {
     core.info(`${shipped ? 'The shipped form' : 'The plain form'}: ${why}`);
     core.setOutput('shipped', String(shipped));
@@ -202,7 +218,9 @@ module.exports = { reaches, tell };
 
 async function test() {
   const assert = require('assert');
-  /** @param {string} name */
+  /**
+   * @param {string} name
+   */
   const read = (name) => fs.readFileSync(path.join(ROOT, name), 'utf8');
 
   // The workflow listens to those that this script asks about, by their names, and each has the jobs.
@@ -218,7 +236,9 @@ async function test() {
   for (const label of LABELS) assert(known.includes(label), `"${label}" is not in .github/labels.json`);
 
   const sources = readSources();
-  /** @param {string[]} files */
+  /**
+   * @param {string[]} files
+   */
   const asks = (...files) => reaching(files, sources);
   for (const file of [
     'src/moho/ui/CMauiEdit.cpp', 'src/moho/render/d3d/Shadow.cpp', 'src/scfa/gal/backends/vulkan/Device.cpp', 'src/platform/sdl/Shell.cpp',
@@ -237,7 +257,9 @@ async function test() {
   assert.strictEqual(asks('README.md', 'src/moho/ui/A.cpp', 'src/moho/ai/B.cpp'), 'src/moho/ai/B.cpp');
   assert.throws(() => clientOnly('set(_scfa_client_only_patterns "^moho/ui/")'));
 
-  /** @param {string} eventName @param {Partial<ChangedFile>[]} files @param {number} [count] */
+  /**
+   * @param {string} eventName @param {Partial<ChangedFile>[]} files @param {number} [count]
+   */
   const outputOf = async (eventName, files, count = files.length) => {
     let output = '';
     const standIn = {
@@ -255,11 +277,17 @@ async function test() {
   assert.strictEqual(await outputOf('pull_request', [{ filename: 'docs/Sim.cpp', previous_filename: 'src/moho/sim/Sim.cpp' }]), 'shipped=true');
 
   // How the builds stand, newest first, and what then happens to the issue. `plain`: only another job of the run failed.
-  /** @param {Record<string, string[]>} runs @param {string[]} titles */
+  /**
+   * @param {Record<string, string[]>} runs @param {string[]} titles
+   */
   const changesOf = async (runs, titles) => {
-    /** @type {string[]} */
+    /**
+     * @type {string[]}
+     */
     const changes = [];
-    /** @param {string} what */
+    /**
+     * @param {string} what
+     */
     const note = (what) => async (/** @type {any} */ ask) => { changes.push(`${what} ${ask.issue_number ?? ''} ${ask.state ?? ''} ${ask.body ?? ''}`); };
     const standIn = {
       github: {
