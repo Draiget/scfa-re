@@ -1,33 +1,56 @@
-# A module declares its architecture
+# Architecture guard: draw the border once
 
-## What it is for
+<img src="pictures/first-look.svg" width="100%" alt="A part of the game says what it may use. An allowed use passes, one across the border is refused with its line. 4,323 files are checked in 0.95 seconds, a look after a change takes 0.15 seconds.">
 
-A module is a folder that says in one file, `architecture.module`, which parts it has, what each part is for and which other parts it may use. The checker [`tools/architecture-guard`](../../../tools/architecture-guard/) holds the module to that: a file in a wrong place or a dependency in a wrong direction is refused with its cause and its cure, so that nobody has to know the module by heart to change it well. Check mode leaves source files alone and reads code only under declared modules. The C++ reader records includes, words and explicit linkage forms such as `extern`. See [known holes](#known-holes) for dependencies that also need link checks or review.
+**Say in one small file what your part of the engine may use. From then on every include that crosses the border is named with its file, its line, the reason and the way out, before the game is compiled.**
+
+```sh
+./scfa check
+```
+
+That is all there is to run. The same check looks at every pull request. The guard alone, which builds itself on the first run:
 
 ```sh
 cmake -P tools/architecture-guard/Check.cmake
 ```
 
-builds the checker alone, without any part of the game, and checks every module. It writes below `build/architecture-guard`, and below `dependencies/` the library that it fetches once. Only `page` at the end of the command writes elsewhere: [the page of the rules](RULES.md). It ends with `passed` and counts of its work, or with findings such as this one:
+| You want to | Go to |
+|---|---|
+| put your own code behind a border | [How a module joins](#how-a-module-joins) |
+| look up a word or a refusal | [The rules and the words](RULES.md) |
+| add a rule, a language or an output | [How it grows](GROWTH.md) |
+| decide where a border belongs | [Hexagonal architecture with data-oriented design](../architecture/hexagonal-architecture-with-data-oriented-design.md) |
+| know what it does not see | [Known holes](#known-holes) |
+
+## See it on the game
+
+Two folders bring your game to a friend over the internet: `src/remote/net` carries the bytes, `src/netlink` finds the best path. For a trial, a copy of these 45 files got a declaration of 16 lines, and they passed as they are. Then one line was added to `NetChannel.cpp`, an include of the simulation:
 
 ```text
-tools/architecture-guard/core/model/names/NamePool.cpp:4: `core/model/names` includes a file of `assembly/rules`, which it is not permitted to use [include-follows-its-direction: forbidden-part]
+src/remote/net/NetChannel.cpp:4: a file of the layer `remote/net` says `moho/sim/Sim.h`, a word that the layer avoids [layer-avoids-foreign-words: foreign-word]
+  why:  The layer would know something that belongs further outside, and could not be used without it.
+  next: Let the outer layer hand it in: as a value, or in the declaration that the program reads.
 ```
 
-This finding marks an include from an inner part to an outer one. Open the named line. Remove the outer include and give the inner owner a contract that the outer part implements. Adding permission cannot make the direction legal. The report also prints `why` and `next`, and the [reference](RULES.md#include-follows-its-direction) explains the rule and refusal in brackets.
+Of all these files two were read again for that answer.
 
-| Result | What to do |
-|---|---|
-| `passed` | Read the counts to confirm the declared files were checked. Use the module's tests and review to cover the rest. |
-| `refused` | Fix the offending code, file placement or inaccurate declaration at the named location and run the check again. |
-| `not judged` | Fix the obstacle the report names, such as a missing required module or a discovered module that has no `--needs` entry. Run again for a verdict. |
+## What you get
 
-| Page | What you find there |
-|---|---|
-| this page | how a module joins, how the checker is built and why, what it does not see |
-| [Hexagonal architecture with data-oriented design](../architecture/hexagonal-architecture-with-data-oriented-design.md) | where to draw the boundaries, with a worked game example |
-| [The rules and the words](RULES.md) | every word of a declaration, and every refusal with its cause and its cure |
-| [How it grows](GROWTH.md) | a rule, a kind of check, a language and every other direction, each with a whole small example |
+- **An answer, not a riddle.** Each finding has its line, `why` and `next`, and [a page](RULES.md) with every refusal, its cause and its cure.
+- **A map that is always true.** The declaration says what each part is for and what it uses. A permission that nothing uses any more is refused too, so the file never goes stale.
+- **Code that you can take out and test alone.** A part that knows only what it names can be built, tried and replaced without the rest.
+- **Nobody has to know it all by heart.** A newcomer, or an AI agent, puts a file in the wrong place and is told where it belongs.
+- **Room for your own checks.** A rule is one function with its samples, and it proves on them at every start that it still finds what it is for. [The examples](GROWTH.md) add a rule, a language and a limit for work, whole and compiled.
+
+## Fast enough for every change
+
+<img src="pictures/speed.svg" width="100%" alt="Time to check the whole engine: 0.95 seconds the first time, 0.15 seconds after a change of one file, 0.15 seconds when nothing changed.">
+
+For this measurement the whole engine was declared as one module, a part for each folder. Only a file that has changed is read again. No part of the game is built for it.
+
+The report of that run, counted by area, is a map of the engine:
+
+<img src="pictures/map-of-the-engine.svg" width="100%" alt="Ten areas of the engine and how many includes lead from each to each, 9,364 together.">
 
 ## How a module joins
 
@@ -127,27 +150,6 @@ A run goes through its facts in this order:
 
 [`CheckProjectTests.cpp`](../../../tests/architecture-guard/application/CheckProjectTests.cpp) and the tests of the adapters beside it bring about each of these.
 
-## What holds the checker itself
-
-The checker is the first module, so its own rules judge it. Its tests take the parts and the permissions from the declaration, so a part that is added is tried like the others:
-
-| Fault in the checker | What refuses it |
-|---|---|
-| An include against a direction | [`OwnTreeTests.cpp`](../../../tests/architecture-guard/itself/OwnTreeTests.cpp) plants one for every ordered pair of parts, and compares what passes with the declaration |
-| A function of another part, declared by hand and called | the linker: each part is linked with only what it uses. [`calls-by-hand`](../../../tests/architecture-guard/calls-by-hand/) plants a call for every forbidden pair, and one for every permitted pair |
-| A word that a layer avoids | the check itself. The tests plant each of the words in each part |
-| A file outside the parts, a header or a permission too much | the check itself. The tests plant one of each |
-| A rule or a reader that is written and not started | the word `collects` in the declaration of `assembly`, for a part of its own. `OwnTreeTests.cpp` counts those in the code, for one more in a part that is there |
-| A file that is judged and not compiled, or a header that lives on what another one includes before it | [`CMakeLists.txt`](../../../tools/architecture-guard/CMakeLists.txt) compiles every source that the reader of C++ reads and each header alone. A source named for one system, `*Posix.cpp` or `*Windows.cpp`, is compiled there: the tests run on each. [`parts-in-the-build`](../../../tests/architecture-guard/parts-in-the-build/) plants a file of each ending |
-| A rule that overlooks something | its samples. [`ProofTests.cpp`](../../../tests/architecture-guard/core/rule/ProofTests.cpp) lets each rule overlook each of its refusals in turn, and the proof must fail |
-| The checker, its tests or a declaration is changed so that it lets more through | [`pr-guards.js`](../../../.github/scripts/pr-guards.js): the pull request waits for a maintainer |
-
-[One workflow](../../../.github/workflows/architecture-guard.yml) runs the check for every pull request. A merge waits for it only once a maintainer has made it a required check. [Another](../../../.github/workflows/architecture-guard-tests.yml) runs the tests on Linux, Windows and macOS when the checker changes. To run them here:
-
-```sh
-cmake -P tests/architecture-guard/RunTests.cmake
-```
-
 ## Decisions
 
 | Decision | Why | Refused |
@@ -190,3 +192,24 @@ cmake -P tests/architecture-guard/RunTests.cmake
 - To add something, take [the page about growth](GROWTH.md): no inner layer changes for it.
 - After a change of a rule or a word, write its page anew with `cmake -P tools/architecture-guard/Check.cmake page`. A test compares the two.
 - A check is never made weaker so that a change passes. When a rule is wrong, change it in a pull request of its own, with a sample that shows the mistake and all the old samples still in place.
+
+## What holds the checker itself
+
+The tests of the guard hold it to what it promises. It has a declaration like every other module. Its tests take the parts and the permissions from the declaration, so a part that is added is tried like the others:
+
+| Fault in the checker | What refuses it |
+|---|---|
+| An include against a direction | [`OwnTreeTests.cpp`](../../../tests/architecture-guard/itself/OwnTreeTests.cpp) plants one for every ordered pair of parts, and compares what passes with the declaration |
+| A function of another part, declared by hand and called | the linker: each part is linked with only what it uses. [`calls-by-hand`](../../../tests/architecture-guard/calls-by-hand/) plants a call for every forbidden pair, and one for every permitted pair |
+| A word that a layer avoids | the check itself. The tests plant each of the words in each part |
+| A file outside the parts, a header or a permission too much | the check itself. The tests plant one of each |
+| A rule or a reader that is written and not started | the word `collects` in the declaration of `assembly`, for a part of its own. `OwnTreeTests.cpp` counts those in the code, for one more in a part that is there |
+| A file that is judged and not compiled, or a header that lives on what another one includes before it | [`CMakeLists.txt`](../../../tools/architecture-guard/CMakeLists.txt) compiles every source that the reader of C++ reads and each header alone. A source named for one system, `*Posix.cpp` or `*Windows.cpp`, is compiled there: the tests run on each. [`parts-in-the-build`](../../../tests/architecture-guard/parts-in-the-build/) plants a file of each ending |
+| A rule that overlooks something | its samples. [`ProofTests.cpp`](../../../tests/architecture-guard/core/rule/ProofTests.cpp) lets each rule overlook each of its refusals in turn, and the proof must fail |
+| The checker, its tests or a declaration is changed so that it lets more through | [`pr-guards.js`](../../../.github/scripts/pr-guards.js): the pull request waits for a maintainer |
+
+[One workflow](../../../.github/workflows/architecture-guard.yml) runs the check for every pull request. A merge waits for it only once a maintainer has made it a required check. [Another](../../../.github/workflows/architecture-guard-tests.yml) runs the tests on Linux, Windows and macOS when the checker changes. To run them here:
+
+```sh
+cmake -P tests/architecture-guard/RunTests.cmake
+```
