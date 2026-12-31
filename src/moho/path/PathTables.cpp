@@ -2937,8 +2937,8 @@ namespace moho
   bool sim_PathWorkLaterCheck = false;
   TConVar<bool> gTConVar_sim_PathWorkLaterCheck(
     "sim_PathWorkLaterCheck",
-    "With sim_PathWorkLater: what the waiting searches read around their units is asked when a queue is left waiting "
-    "and compared when it goes on (PATHLATER mismatch lines).",
+    "With sim_PathWorkLater: every queue waits until something needs it served, so a use that forgets to changes every "
+    "run; what its searches read around their units is compared before and after (PATHLATER mismatch lines).",
     &sim_PathWorkLaterCheck
   );
 
@@ -3442,7 +3442,7 @@ namespace moho
       CAiPathNavigator& navigator
     )
     {
-      PATH_BeforeNavigatorWrite(navigator);
+      PATH_BeforeNavigatorUse(navigator);
       if (navigator.mAheadWatched) {
         navigator.mAheadWatched = false;
         std::erase_if(sWatched, [&](const SWatched& watched) {
@@ -4126,11 +4126,11 @@ namespace moho
       const bool all
     )
     {
-      if (sWaitingCount == 0u || sServingWaiting) {
+      if (sWaitingCount == 0u || sServingWaiting || (!all && sim_PathWorkLaterCheck)) {
         return;
       }
       sServingWaiting = true;
-      gPathWorkWaits = false;
+      gPathWorkWaits.store(false, std::memory_order_relaxed);
       scfa::MD5Context::sHeld.store(nullptr, std::memory_order_relaxed);
       std::size_t served = 0;
       for (; served < sWaitingCount; ++served) {
@@ -4163,17 +4163,48 @@ namespace moho
      */
     static void Hold()
     {
-      gPathWorkWaits = sWaitingCount != 0u;
+      gPathWorkWaits.store(sWaitingCount != 0u, std::memory_order_relaxed);
       scfa::MD5Context::sHeld.store(sWaitingCount != 0u ? sChecksum : nullptr, std::memory_order_relaxed);
       scfa::MD5Context::sHeldBytes = sWaitingCount != 0u ? &sWaiting[sWaitingCount - 1].mBytes : nullptr;
     }
 
     static void FinishArmyWork()
     {
-      if (sWaitingCount != 0u && !sServingWaiting) {
+      if (!IsSimWorkerThread() && sWaitingCount != 0u && !sServingWaiting) {
         ++PassStats().mLaterBarriers;
         ServeWaiting(true);
       }
+    }
+
+    [[nodiscard]] static bool HasNoWork(
+      const PathQueue& queue
+    )
+    {
+      return queue.mImpl->mBase.mTraveler.empty() && queue.mImpl->mPendingTravelers.empty();
+    }
+
+    /**
+     * A search that fails may choose the other footprint for a unit that favours water, and the steering of a later
+     * army's units reads that footprint as often as it meets the unit: a queue with such a unit doesn't wait.
+     */
+    [[nodiscard]] static bool MayWait(
+      const PathQueue& queue
+    )
+    {
+      const auto plain = [](const IPathTraveler* const traveler) {
+        const auto* const finder = dynamic_cast<const CAiPathFinder*>(traveler);
+        return finder != nullptr && (finder->mUnit == nullptr || !finder->mUnit->IsInCategory("FAVORSWATER"));
+      };
+      const PathQueue::ImplBase& base = queue.mImpl->mBase;
+      if (!base.mTraveler.empty() && !plain(base.mTraveler.front())) {
+        return false;
+      }
+      for (const IPathTraveler* const traveler : queue.mImpl->mPendingTravelers) {
+        if (!plain(traveler)) {
+          return false;
+        }
+      }
+      return true;
     }
 
     static void ArmyWork(
@@ -4191,7 +4222,15 @@ namespace moho
         return;
       }
       ServeWaiting(false);
-      if (sWaitingCount == 0u && queue.WorkWhileReady(budget)) {
+      if (
+        sim_PathWorkLaterCheck ? HasNoWork(queue) && sWaitingCount == 0u
+                               : sWaitingCount == 0u && queue.WorkWhileReady(budget)
+      ) {
+        return;
+      }
+      if (!MayWait(queue)) {
+        FinishArmyWork();
+        queue.Work(budget);
         return;
       }
       if (sWaitingCount == sWaiting.size()) {
@@ -4799,7 +4838,7 @@ namespace moho
       // write. `structural` (the rect history, the unit) once was the only case that waited; a plain field written
       // while a search still read it was a data race even though that result was never taken.
       (void)structural;
-      if (gPathWorkWaits && WorkWaits(finder.mPathQueueProxy)) {
+      if (PATH_WorkWaits() && WorkWaits(finder.mPathQueueProxy)) {
         FinishArmyWork(); // another army's step: the search belongs before it
       }
       PassFinderWrite(finder);
@@ -5129,12 +5168,12 @@ namespace moho
     PathQueueAhead::FinishArmyWork();
   }
 
-  void PATH_BeforeNavigatorWrite(
+  void PATH_BeforeNavigatorUse(
     const CAiPathNavigator& navigator
   )
   {
     if (
-      gPathWorkWaits && navigator.mPathFinder != nullptr &&
+      PATH_WorkWaits() && !IsSimWorkerThread() && navigator.mPathFinder != nullptr &&
       PathQueueAhead::WorkWaits(navigator.mPathFinder->mPathQueueProxy)
     ) {
       PathQueueAhead::FinishArmyWork();
@@ -5219,7 +5258,7 @@ namespace moho
 
   void PATH_FinishArmyWork() {}
 
-  void PATH_BeforeNavigatorWrite(
+  void PATH_BeforeNavigatorUse(
     const CAiPathNavigator&
   )
   {}
@@ -5471,6 +5510,7 @@ namespace moho
     IPathTraveler& traveller
   )
   {
+    PATH_FinishArmyWork(); // sim_PathWorkLater: a cluster both rebuild is paid for by the earlier one
     ImplBase scratch;
 
     scratch.BeginQuery(traveller, *mImpl->mOwner);

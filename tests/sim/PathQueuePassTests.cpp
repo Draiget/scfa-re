@@ -17,10 +17,13 @@
 #include <new>
 #include <random>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <gtest/gtest.h>
 
+#include "lua/LuaObject.h"
+#include "moho/ai/CAiNavigatorLand.h"
 #include "moho/ai/CAiPathFinder.h"
 #include "moho/ai/CAiPathNavigator.h"
 #include "moho/misc/Listener.h"
@@ -43,6 +46,7 @@
 #include "moho/unit/core/Unit.h"
 #include "scfa/core/algorithms/AStarSearch.h"
 #include "LoneUnit.h"
+#include "NoRules.h"
 
 namespace moho
 {
@@ -52,23 +56,22 @@ namespace moho
 
 namespace
 {
+  using moho::math::Vector3f;
+
+  constexpr int kMapCells = 128;
+  constexpr int kArmies = 3;
+  constexpr int kBudget = 400;
+
   /**
-   * A change that the queues aren't told of. A search on a worker may read the states meanwhile, so it is atomic, as
-   * `SIM_SharedWrite` is.
+   * Changes a state searches read, telling nobody. Atomic: a worker's search may read it at the same time.
    */
-  void FlipAttached(
+  void ToggleAttached(
     moho::Unit& unit
   )
   {
     std::atomic_ref(unit.mUnitVarDat.mUnitStates)
       .fetch_xor(1ull << moho::UNITSTATE_Attached, std::memory_order_relaxed);
   }
-
-  using moho::math::Vector3f;
-
-  constexpr int kMapCells = 128;
-  constexpr int kArmies = 3;
-  constexpr int kBudget = 400;
 
   struct PathDelete
   {
@@ -299,6 +302,28 @@ namespace
   }
 
   /**
+   * Rules in which every unit favours water.
+   */
+  class WaterRules final : public scfa::tests::NoRules
+  {
+  public:
+    WaterRules()
+    {
+      (void)mAll.mBits.Add(0u);
+    }
+
+    const moho::EntityCategorySet* GetEntityCategory(
+      const char* const name
+    ) const override
+    {
+      return std::string_view(name) == "FAVORSWATER" ? &mAll : nullptr;
+    }
+
+  private:
+    moho::EntityCategorySet mAll;
+  };
+
+  /**
    * Three armies with path queues on one map.
    */
   class World
@@ -348,8 +373,20 @@ namespace
     )
     {
       mBudget = budget;
-      auto* const setting = moho::FindSimConVarByName("path_ArmyBudget");
-      *static_cast<int*>(mSim->GetSimVar(setting)->GetValueStorage()) = budget;
+      Set("path_ArmyBudget", budget);
+    }
+
+    void Set(
+      const char* const name,
+      const int value
+    )
+    {
+      *static_cast<int*>(mSim->GetSimVar(moho::FindSimConVarByName(name))->GetValueStorage()) = value;
+    }
+
+    void FavourWater()
+    {
+      mSim->mRules = &mWaterRules;
     }
 
     ~World()
@@ -495,6 +532,7 @@ namespace
     moho::Sim* mSim = reinterpret_cast<moho::Sim*>(mSimStorage->bytes);
     moho::STIMap mMap{static_cast<std::uint32_t>(kMapCells), static_cast<std::uint32_t>(kMapCells)};
     moho::CRandomStream mRandom{1u};
+    WaterRules mWaterRules;
     moho::SRuleFootprintsBlueprint mFootprints;
     moho::RUnitBlueprint mBlueprint{nullptr, moho::RResId{}};
     std::unique_ptr<moho::COGrid> mGrid;
@@ -776,7 +814,7 @@ TEST_P(
     for (int step = 0; step < 200; ++step) {
       world.Step([&] {
         for (int i = 0; i < 3; ++i) {
-          FlipAttached(*crowd.Any().mUnit);
+          ToggleAttached(*crowd.Any().mUnit);
         }
         crowd.Orders();
       });
@@ -1084,7 +1122,7 @@ TEST_P(
         yards.Orders();
         const auto disturb = [&] {
           for (int i = 0; i < 2; ++i) {
-            FlipAttached(*yards.Any().mUnit);
+            ToggleAttached(*yards.Any().mUnit);
           }
           if (yards.Pick(0, 3) == 0) {
             const moho::SOCellPos cell = yards.Any().mNavigator->mCurrentPos;
@@ -1184,6 +1222,209 @@ TEST_P(
   EXPECT_GT(counts.mLater, 50u);
 }
 
+namespace
+{
+  /**
+   * What a queue writes about a unit, read as it lies in memory.
+   */
+  [[nodiscard]] std::string PathResults(
+    const Strider& strider
+  )
+  {
+    const moho::CAiPathNavigator& navigator = *strider.mNavigator;
+    std::string line = "state " + std::to_string(navigator.mState) + " states " +
+      std::to_string(strider.mUnit->mUnitVarDat.mUnitStates) + " target " + std::to_string(navigator.mTargetPos.x) +
+      ',' + std::to_string(navigator.mTargetPos.z) + " finder " +
+      std::to_string(navigator.mPathFinder->mIsQueuedOnPathQueue) + " path";
+    for (const moho::SOCellPos* cell = navigator.mPath.start; cell != navigator.mPath.finish; ++cell) {
+      line += ' ' + std::to_string(cell->x) + ',' + std::to_string(cell->z);
+    }
+    return line;
+  }
+
+  /**
+   * The world the script function below looks at.
+   */
+  World* sScriptWorld = nullptr;
+
+  /**
+   * An engine function for scripts: it reads the units and serves no queue itself.
+   */
+  int ScriptReadsTheUnits(
+    lua_State* const state
+  )
+  {
+    std::string all;
+    for (const std::unique_ptr<Strider>& strider : sScriptWorld->mStriders) {
+      all += PathResults(*strider) + '\n';
+    }
+    lua_pushstring(state, all.c_str());
+    return 1;
+  }
+
+  /**
+   * The game's navigator around the path navigator of a unit, for its getters.
+   */
+  class NavigatorOf
+  {
+  public:
+    explicit NavigatorOf(
+      const Strider& strider
+    )
+    {
+      mNavigator.mUnit = strider.mUnit.get();
+      mNavigator.mPathNavigator = strider.mNavigator.get();
+    }
+
+    ~NavigatorOf()
+    {
+      mNavigator.mPathNavigator = nullptr;
+      mNavigator.mUnit = nullptr;
+    }
+
+    [[nodiscard]] const moho::IAiNavigator& Get() const
+    {
+      return mNavigator;
+    }
+
+  private:
+    moho::CAiNavigatorLand mNavigator;
+  };
+
+  /**
+   * A way a later army's tick reaches what a waiting queue still has to write.
+   */
+  struct SReader
+  {
+    const char* mName;
+    std::function<void(World&, Yards&)> mRead;
+  };
+} // namespace
+
+// While queues wait, scripts and tasks of the armies after them read what the queues write: the queues are served
+// before that. With the check every queue waits as long as nothing serves it, however fast its searches are.
+TEST_P(
+  PathQueuePass,
+  WhatAWaitingQueueWritesIsRead
+)
+{
+  LuaPlus::LuaState lua{LuaPlus::LuaState::LIB_BASE};
+  lua_State* const L = lua.GetCState();
+  lua_register(L, "ReadTheUnits", &ScriptReadsTheUnits);
+  const SReader readers[] = {
+    {"a script's engine function",
+     [&](World& world, Yards&) {
+    sScriptWorld = &world;
+    constexpr std::string_view kScript = "return ReadTheUnits()";
+    ASSERT_EQ(luaL_loadbuffer(L, kScript.data(), kScript.size(), "=test"), 0);
+    ASSERT_EQ(LuaCallProtected(L, 0, 1), 0);
+    world.mLog.emplace_back(lua_tostring(L, -1));
+    lua_pop(L, 1);
+  }},
+    {"the unit states",
+     [](World& world, Yards&) {
+    std::string line = "states";
+    for (const std::unique_ptr<Strider>& strider : world.mStriders) {
+      for (const moho::EUnitState state :
+           {moho::UNITSTATE_PathFinding, moho::UNITSTATE_ProblemGettingToGoal, moho::UNITSTATE_NeedToTerminateTask}) {
+        line += strider->mUnit->IsUnitState(state) ? " 1" : " 0";
+      }
+    }
+    world.mLog.push_back(line);
+  }},
+    {"whether a navigator has a path",
+     [](World& world, Yards&) {
+    std::string line = "paths";
+    for (const std::unique_ptr<Strider>& strider : world.mStriders) {
+      line += NavigatorOf(*strider).Get().HasGoodPath() ? " 1" : " 0";
+    }
+    world.mLog.push_back(line);
+  }},
+    {"a navigator's target",
+     [](World& world, Yards&) {
+    std::string line = "targets";
+    for (const std::unique_ptr<Strider>& strider : world.mStriders) {
+      const Vector3f target = NavigatorOf(*strider).Get().GetCurrentTargetPos();
+      line += ' ' + std::to_string(target.x) + ',' + std::to_string(target.z);
+    }
+    world.mLog.push_back(line);
+  }},
+    {"a navigator's path",
+     [](World& world, Yards&) {
+    std::string line = "cells";
+    for (const std::unique_ptr<Strider>& strider : world.mStriders) {
+      line += ' ' + std::to_string(NavigatorOf(*strider).Get().GetNavPath()->CountInt());
+    }
+    world.mLog.push_back(line);
+  }},
+    {"a search that runs at once", [](World& world, Yards& yards) {
+    // Each navigator is made for one question, as in the game. Whoever comes first pays for a cluster both need, and
+    // these searches have little to spend.
+    world.Set("path_MaxInstantWorkUnits", 60);
+    for (int i = 0; i < 8; ++i) {
+      const Strider& strider = yards.Any();
+      const moho::SOCellPos goal = yards.Cell();
+      moho::CAiPathNavigator navigator(strider.mUnit.get());
+      navigator.SetCurrentPosition(strider.mUnit->GetPosition());
+      Vector3f target = Vector3f::Zero();
+      const bool can = navigator.CanPathTo(moho::SAiNavigatorGoal(goal), &target);
+      world.mLog.push_back(
+        std::string(can ? "can" : "can't") + ' ' + std::to_string(target.x) + ',' + std::to_string(target.z)
+      );
+    }
+  }},
+  };
+  moho::sim_PathWorkLaterCheck = true;
+  for (const SReader& reader : readers) {
+    SCOPED_TRACE(reader.mName);
+    const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
+      Yards yards(world, 37u);
+      for (int tick = 0; tick < 200; ++tick) {
+        yards.Orders();
+        const moho::SOCellPos cell = yards.Cell();
+        world.Wall({cell.x, cell.z, cell.x + 1, cell.z + 3}, yards.Pick(0, 2) != 0); // clusters to rebuild
+        world.TickArmyByArmy([&](const int army) {
+          if (army != 0 && yards.Pick(0, 3) == 0) {
+            reader.mRead(world, yards);
+          }
+        });
+      }
+    });
+    EXPECT_GT(counts.mLater, 50u);
+    EXPECT_EQ(counts.mLaterMismatches, 0u);
+  }
+}
+
+/**
+ * The search of a unit that favours water may end with another footprint for it, which the steering of later armies'
+ * units reads: its queue is served on its turn.
+ */
+TEST_P(
+  PathQueuePass,
+  AUnitThatFavoursWaterIsNotLeftWaiting
+)
+{
+  moho::sim_PathWorkLaterCheck = true;
+  for (const bool water : {false, true}) {
+    SCOPED_TRACE(water ? "units that favour water" : "other units");
+    const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
+      Yards yards(world, 29u);
+      if (water) {
+        world.FavourWater();
+      }
+      for (int tick = 0; tick < 200; ++tick) {
+        yards.Orders();
+        world.TickArmyByArmy();
+      }
+    });
+    if (water) {
+      EXPECT_EQ(counts.mLater, 0u);
+    } else {
+      EXPECT_GT(counts.mLater, 50u);
+    }
+  }
+}
+
 /**
  * A write that says nothing is what sim_PathWorkLaterCheck is for: it has to see one.
  */
@@ -1201,7 +1442,7 @@ TEST_P(
     world.TickArmyByArmy([&](const int army) {
       if (army == 1) {
         for (const std::unique_ptr<Strider>& strider : world.mStriders) {
-          FlipAttached(*strider->mUnit);
+          ToggleAttached(*strider->mUnit);
         }
       }
     });

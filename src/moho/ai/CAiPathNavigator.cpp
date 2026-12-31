@@ -116,7 +116,7 @@ namespace
     }
 
 #if SCFA_ARCH_64BIT
-    if (gPathWorkWaits && unit->mVarDat.mUsingAltFootprint != enabled) {
+    if (PATH_WorkWaits() && unit->mVarDat.mUsingAltFootprint != enabled) {
       PATH_FinishArmyWork(); // Added in our engine implementation (sim_PathWorkLater)
     }
 #endif
@@ -1080,7 +1080,7 @@ void CAiPathNavigator::ConfigureGoal(
 
 void CAiPathNavigator::ResetPathState()
 {
-  PATH_BeforeNavigatorWrite(*this); // Added in our engine implementation (sim_PathWorkLater)
+  PATH_BeforeNavigatorUse(*this); // Added in our engine implementation (sim_PathWorkLater)
   // It deliberately leaves the repath threshold/tick, the
   // no-progress counter, the layer token, the forward-probe
   // flag, the last node index, the blocked cell and the request

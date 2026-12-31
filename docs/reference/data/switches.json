@@ -2903,7 +2903,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `sim_PathAheadAcrossTicks`: an army's path queue whose next search still runs on a sim worker is left, and the next army ticks meanwhile; the queues left are served in the armies' order as soon as their searches are done, at the latest when the armies have ticked, and before the sim thread writes anything a search reads. What goes into the tick's checksum in between is put behind the queue's own part, so the checksum is the same. Same paths, same tick"
+   "text": "With `sim_PathAheadAcrossTicks`: an army's path queue whose next search still runs on a sim worker is left, and the next army ticks meanwhile; the queues left are served in the armies' order as soon as their searches are done, at the latest when the armies have ticked, before the sim thread writes anything a search reads, and before anything reads what a queue writes (a script that calls an engine function, a navigator's path or target, a unit's path states, a path search that runs at once). What goes into the tick's checksum in between is put behind the queue's own part, so the checksum is the same. Same paths, same tick"
   },
   {
    "names": [
@@ -2915,7 +2915,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `sim_PathWorkLater`: the ground around the units and goals of a queue that is left is asked when it is left and again when it is served (`PATHLATER mismatch` lines)"
+   "text": "With `sim_PathWorkLater`: every queue is left until something needs it served, also when its searches are done, so a read or write that forgets to serve it desyncs on every run and not only on a slow worker; the ground around the units and goals of a queue that is left is asked when it is left and again when it is served (`PATHLATER mismatch` lines)"
   },
   {
    "names": [

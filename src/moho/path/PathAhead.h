@@ -105,11 +105,14 @@ namespace moho
   /**
    * `sim_PathWorkLater` (with `sim_PathAheadAcrossTicks`): on an army's turn whose next search a worker still runs, the
    * armies after it tick first; the queues are served in the armies' order as their searches end, and at the latest
-   * when the armies phase ends or something they read or write is about to be used (PATH_FinishArmyWork). What the
+   * when the armies phase ends or something they read or write is about to be used (PATH_FinishArmyWork): before a
+   * script calls an engine function, a navigator or its path states are read, or a search runs at once. What the
    * armies feed to the checksum meanwhile is held back behind what the queues feed to it.
    *
-   * `sim_PathWorkLaterCheck`: the traversability around the waiting finders is asked when a queue is left waiting and
-   * again when it goes on (`PATHLATER mismatch` lines).
+   * `sim_PathWorkLaterCheck`: every queue waits until something serves it, also when its searches are done, so a use
+   * of what it writes that serves nothing changes the game on every run, not only when a worker was slow. The
+   * traversability around the waiting finders is asked when a queue is left waiting and again when it goes on
+   * (`PATHLATER mismatch` lines).
    */
   extern bool sim_PathWorkLater;
   extern bool sim_PathWorkLaterCheck;
@@ -125,9 +128,10 @@ namespace moho
   void PATH_FinishArmyWork();
 
   /**
-   * Something other than its path queue is about to change `navigator`: its queue is served first if its turn passed.
+   * Something other than its path queue is about to read or change `navigator`: its queue is served first if its turn
+   * passed.
    */
-  void PATH_BeforeNavigatorWrite(const CAiPathNavigator& navigator);
+  void PATH_BeforeNavigatorUse(const CAiPathNavigator& navigator);
 
   /**
    * What the passes did so far (sim thread), for tests.

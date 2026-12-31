@@ -10,6 +10,7 @@
 #include "scfa/core/containers/ArchiveSerialization.h"
 #include "moho/ai/IAiSteering.h"
 #include "moho/ai/NavRangeStop.h"
+#include "moho/path/PathAhead.h"
 #include "moho/task/CTaskThread.h"
 #include "moho/containers/SCoordsVec2.h"
 #include "moho/entity/Entity.h"
@@ -145,6 +146,21 @@ namespace
     // Both coordinates go through bare fistp (round to nearest), as in
     // SFootprint::ToCellPos.
     return footprint.ToCellPos(moho::math::Vector3f{placement.x, 0.0f, placement.z});
+  }
+
+  /**
+   * Whether the path navigator is in this state once its army's path queue had its turn of this tick.
+   */
+  [[nodiscard]] bool HasPathState(
+    const CAiPathNavigator* const navigator,
+    const EAiPathNavigatorState state
+  )
+  {
+    if (navigator == nullptr) {
+      return false;
+    }
+    PATH_BeforeNavigatorUse(*navigator); // Added in our engine implementation (sim_PathWorkLater)
+    return navigator->mState == state;
   }
 
   template <typename TObject>
@@ -314,6 +330,7 @@ moho::math::Vector3f CAiNavigatorLand::GetCurrentTargetPos() const
   if (!mPathNavigator) {
     return mUnit ? mUnit->GetPosition() : moho::math::Vector3f::Zero();
   }
+  PATH_BeforeNavigatorUse(*mPathNavigator); // Added in our engine implementation (sim_PathWorkLater)
   return mPathNavigator->GetTargetPos();
 }
 
@@ -327,12 +344,12 @@ moho::math::Vector3f CAiNavigatorLand::GetGoalPos() const
 
 bool CAiNavigatorLand::HasGoodPath() const
 {
-  return mPathNavigator && mPathNavigator->mState == AIPATHNAVSTATE_HasPath;
+  return HasPathState(mPathNavigator, AIPATHNAVSTATE_HasPath);
 }
 
 bool CAiNavigatorLand::FollowingLeader() const
 {
-  return mPathNavigator && mPathNavigator->mState == AIPATHNAVSTATE_FollowingLeader;
+  return HasPathState(mPathNavigator, AIPATHNAVSTATE_FollowingLeader);
 }
 
 void CAiNavigatorLand::IgnoreFormation(
@@ -403,6 +420,7 @@ void CAiNavigatorLand::Func1()
     return;
   }
 
+  PATH_BeforeNavigatorUse(*mPathNavigator); // Added in our engine implementation (sim_PathWorkLater)
   if (mPathNavigator->mLeaderBusy == 0u) {
     mPathNavigator->mRepathRequested = 1u;
   }
@@ -410,7 +428,11 @@ void CAiNavigatorLand::Func1()
 
 SNavPath* CAiNavigatorLand::GetNavPath() const
 {
-  return mPathNavigator ? mPathNavigator->GetPath() : nullptr;
+  if (mPathNavigator == nullptr) {
+    return nullptr;
+  }
+  PATH_BeforeNavigatorUse(*mPathNavigator); // Added in our engine implementation (sim_PathWorkLater)
+  return mPathNavigator->GetPath();
 }
 
 bool CAiNavigatorLand::NavigatorMakeIdle()
