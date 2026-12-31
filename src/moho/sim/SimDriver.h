@@ -804,9 +804,20 @@ namespace moho
   void SIM_EndBrokenBeat(Sim& sim) noexcept;
 
   /**
-   * Added in our engine implementation (sim_BreakAtBeat): ends or holds this beat on purpose, when it is the one.
+   * Added in our engine implementation: the places of a beat that `sim_BreakIn` names for `sim_BreakAtBeat`.
    */
-  void SIM_BreakAtBeat(std::int32_t beat);
+  enum class EBreakPlace : std::uint8_t
+  {
+    UnitMoves,   // the units' moves, work is out on the sim workers
+    Radar,       // the radar phase on the sim thread, work is out on the sim workers
+    RadarWorker, // a piece of the radar phase's work, once a worker has one, or without workers the sim thread
+  };
+
+  /**
+   * Added in our engine implementation (sim_BreakAtBeat): ends or holds this beat on purpose, when it is the one and
+   * `place` the one that `sim_BreakIn` names. A beat may give the radar's workers nothing: then the next one that does.
+   */
+  void SIM_BreakAtBeat(std::int32_t beat, EBreakPlace place);
 
   /**
    * Added in our engine implementation: why a driver's sim never gives another beat.

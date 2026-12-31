@@ -651,6 +651,18 @@
   },
   {
    "names": [
+    "sim_BreakIn"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "next beat",
+   "text": "Debug only: where in its beat `sim_BreakAtBeat` strikes: 0 the units' moves, 1 the radar on the simulation's thread while its other work is out on the sim workers, 2 a piece of the radar's work on a worker (on the simulation's thread when the system gave it none), in the first beat from the given one on that hands out any; with `/simworkers 0` none is, so use 1 there"
+  },
+  {
+   "names": [
     "sim_WorkerOrderCheck"
    ],
    "kind": "console variable",

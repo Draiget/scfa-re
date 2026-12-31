@@ -1643,11 +1643,22 @@ namespace
       sReconOverlap.mEnd = reconTickIndex;
       sReconOverlap.mTargets = ReconWalkTargets(sim, 0u, reconTickIndex);
       sReconOverlap.mRefreshParts = sReconOverlap.mTargets.empty() ? reconTickIndex : ReconWalkChunks();
+      sReconOverlap.mPending = true; // before the work: without workers it runs in StartAsync, and may throw there
+      struct SFinishOnExit
+      {
+        ~SFinishOnExit()
+        {
+          try {
+            FinishReconOverlap();
+          } catch (...) {}
+        }
+      } finishOnExit;
       const bool running = CSimWorkerPool::Get().StartAsync(
         aheadParts + sReconOverlap.mRefreshParts + queryChunks,
         1u,
         [](void* const context, const std::size_t first, const std::size_t last) {
         Sim& owner = *static_cast<Sim*>(context);
+        SIM_BreakAtBeat(static_cast<std::int32_t>(owner.mCurBeat), EBreakPlace::RadarWorker);
         for (std::size_t part = first; part < last; ++part) {
 #if SCFA_ARCH_64BIT // sim_ReconTickAhead
           if (part < sReconOverlap.mAheadParts) {
@@ -1672,7 +1683,6 @@ namespace
       },
         &sim
       );
-      sReconOverlap.mPending = true;
       if (running) {
         if ((++sReconOverlap.mStarted % 5000u) == 0u) {
           scfa::Logf(
@@ -1685,20 +1695,12 @@ namespace
       } else {
         FinishReconOverlap(); // ran serially: the fixups go before the heavy tick, as serial
       }
-
-      struct SFinishOnExit
-      {
-        ~SFinishOnExit()
-        {
-          try {
-            FinishReconOverlap();
-          } catch (...) {}
-        }
-      } finishOnExit;
+      SIM_BreakAtBeat(static_cast<std::int32_t>(sim.mCurBeat), EBreakPlace::Radar);
       heavyDb->ReconTick(static_cast<int>(armyCount));
       FinishReconOverlap();
     } else {
       RefreshReconArmyRange(sim, 0u, reconTickIndex);
+      SIM_BreakAtBeat(static_cast<std::int32_t>(sim.mCurBeat), EBreakPlace::Radar);
       if (heavyDb != nullptr) {
         heavyDb->ReconTick(static_cast<int>(armyCount));
       }
@@ -2033,7 +2035,8 @@ void Sim::AdvanceBeat(
         const CUnitTicksAhead ticksAhead(*this); // Added in our engine implementation, sim_UnitTicksAhead
 #endif
         TickTaskStage(&mTaskStageA);
-        SIM_BreakAtBeat(static_cast<std::int32_t>(mCurBeat)); // here, as work is out on the sim workers
+        // here, as work is out on the sim workers
+        SIM_BreakAtBeat(static_cast<std::int32_t>(mCurBeat), EBreakPlace::UnitMoves);
         MOTION_EndStage(*this);
         POSE_FinishStage(); // Added in our engine implementation (sim_ParallelPose): every queued pose update done here
       }
@@ -2056,6 +2059,7 @@ void Sim::AdvanceBeat(
         const std::size_t armyCount = mArmiesList.size();
         const std::size_t reconTickIndex = static_cast<std::size_t>(mCurTick) % armyCount;
         RefreshReconArmiesSerially(*this, 0u, reconTickIndex);
+        SIM_BreakAtBeat(static_cast<std::int32_t>(mCurBeat), EBreakPlace::Radar);
         CArmyImpl* const army = mArmiesList[reconTickIndex];
         if (CAiReconDBImpl* const reconDb = army ? army->GetReconDB() : nullptr; reconDb != nullptr) {
           reconDb->ReconTick(static_cast<int>(armyCount));
