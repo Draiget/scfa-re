@@ -171,7 +171,12 @@ interface Run<Context> {
 
 declare const __dirname: string;
 declare const console: { log(text: string): void; error(text: unknown): void };
-declare const process: { argv: string[]; exitCode?: number; exit(code: number): never };
+declare const process: {
+  argv: string[];
+  exitCode?: number;
+  exit(code: number): never;
+  cpuUsage(before?: { user: number; system: number }): { user: number; system: number };
+};
 declare function setTimeout(run: () => void, milliseconds: number): unknown;
 declare const module: { exports: any };
 declare const require: { (name: string): any; main: unknown };

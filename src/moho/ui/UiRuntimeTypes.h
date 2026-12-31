@@ -88,6 +88,10 @@ namespace moho
   class CMauiScrollbar;
   class CMauiText;
   class CUIMapPreview;
+  namespace mappicture
+  {
+    struct Order;
+  }
   class CMovie;
   class CD3DFont;
   class CD3DPrimBatcher;
@@ -2708,6 +2712,29 @@ namespace moho
     // screen, which is where it showed up.
     // ---------------------------------------------------------------------
     std::shared_ptr<ID3DTextureSheet> mTexture;
+
+    // Added in our engine implementation: a map's stored picture has 256 pixels a side. Shown larger, a sharp one is
+    // made by other threads (MapPictureWork.h) and takes its place when it is ready.
+    /**
+     * Asks for the sharp picture that fits `covered` pixels of the display, or takes the one there is.
+     */
+    void ChooseSharpPicture(int stored, float covered);
+    /**
+     * Shows the sharp picture asked for once it is ready.
+     */
+    void TakeSharpPicture();
+    /**
+     * Back to the stored picture.
+     */
+    void DropSharpPicture();
+
+  private:
+    std::string mMapPath;
+    std::string mMapKey;         // PreviewKey; empty for a picture that isn't a map's
+    int mSharpSide = 0;          // the side chosen last, 0 for the stored picture
+    bool mAskOnceLoaded = false; // a game is loading, and a sharp picture would fit
+    std::shared_ptr<ID3DTextureSheet> mSharp;
+    std::shared_ptr<mappicture::Order> mOrder;
   };
 
   /**

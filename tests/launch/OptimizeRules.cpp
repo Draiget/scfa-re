@@ -1246,6 +1246,80 @@ namespace
     return breaches;
   }
 
+  constexpr const char* kFaultsOfMacOs = "tests/memory/KnownFaultsOfMacOs.cpp";
+
+  /**
+   * AddressSanitizer passes over a read in macOS itself by the name of the function that is wrong, and by no more.
+   */
+  Breaches MacOsPassedOverTooWide(
+    const Texts& texts
+  )
+  {
+    static const std::regex said(R"rx("([^"\\]*)(\\n)?")rx");
+    static const std::regex narrow(R"(interceptor_via_fun:\w+)");
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      if (file != kFaultsOfMacOs && file.ends_with(".cpp") && text.contains("__asan_default_suppressions()")) {
+        breaches.push_back(
+          {file,
+           1,
+           "a second place of what AddressSanitizer passes over in macOS",
+           "a program with both does not link",
+           std::string("Add its line to ") + kFaultsOfMacOs}
+        );
+      }
+    }
+    const std::string& list = texts.at(kFaultsOfMacOs);
+    const std::size_t begin = list.find("return \"");
+    if (begin == std::string::npos || !list.contains("scfa-re/issues/")) {
+      breaches.push_back(
+        {kFaultsOfMacOs,
+         1,
+         "no list, or none with an issue",
+         "nobody learns what is passed over",
+         "Mend it or this rule"}
+      );
+      return breaches;
+    }
+    for (std::sregex_iterator it(list.begin() + static_cast<std::ptrdiff_t>(begin), list.end(), said), end; it != end;
+         ++it) {
+      const std::string entry = (*it)[1].str();
+      if (!std::regex_match(entry, narrow)) {
+        breaches.push_back(
+          {kFaultsOfMacOs,
+           1,
+           entry + " is more than one function",
+           "a fault of ours that passes there stays, and `scfa test memory` says that all is well",
+           "Name the one function of the system, `interceptor_via_fun:<its name>`, and its issue in the comment"}
+        );
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    OptimizeRules,
+    TheMemoryTestsPassOverOneFunctionOfMacOs
+  )
+  {
+    Texts texts = Checkout();
+    Read(texts, "tests/memory");
+    const Breaches breaches = MacOsPassedOverTooWide(texts);
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+    const std::string known = "interceptor_via_fun:pdf_lexer_scan";
+    for (const std::string wide :
+         {"interceptor_name:strndup", "interceptor_via_lib:CoreGraphics", "interceptor_via_fun:*"}) {
+      Texts planted = texts;
+      std::string& list = planted[kFaultsOfMacOs];
+      ASSERT_NE(list.find(known), std::string::npos);
+      list.replace(list.find(known), known.size(), wide);
+      ExpectFound(MacOsPassedOverTooWide, planted, kFaultsOfMacOs, wide + " is more than one function");
+    }
+    Texts planted = texts;
+    planted["tests/core/Other.cpp"] = "const char* __asan_default_suppressions() { return 0; }";
+    ExpectFound(MacOsPassedOverTooWide, planted, "tests/core/Other.cpp", "a second place");
+  }
+
   /**
    * On macOS ThreadSanitizer looks at the order of locks and speaks of it only with both of these options.
    */

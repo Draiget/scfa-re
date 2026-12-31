@@ -104,14 +104,22 @@ namespace
   }
 } // namespace
 
+// The Windows job on GitHub sets the name, so that there the compiler can't be missing unnoticed.
+#define NEEDS_COMPILER()                                                                                               \
+  if (Compiler() == nullptr) {                                                                                         \
+    if (std::getenv("SCFA_DXC_NEEDED") != nullptr) {                                                                   \
+      FAIL() << Unavailable();                                                                                         \
+    }                                                                                                                  \
+    GTEST_SKIP() << Unavailable();                                                                                     \
+  }                                                                                                                    \
+  static_assert(true)
+
 TEST(
   GalShaderCompiler,
   GeneratedEffectCompilesToDxilAndSpirv
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   const ShaderCompiler& compiler = *Compiler();
   EXPECT_EQ(compiler.Version().rfind("dxc ", 0U), 0U) << compiler.Version();
   EXPECT_TRUE(compiler.LoadError().empty());
@@ -139,9 +147,7 @@ TEST(
   ShadowCascadeLookupsCompileBesideOrdinarySamplers
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   const ShaderCompiler& compiler = *Compiler();
   const std::string source = std::string(ShadowCascadeDeclaration()) + R"fx(
 float4x4 ShadowMatrix;
@@ -250,9 +256,7 @@ TEST(
   ShadowLookupsStayPlainOnARayTracingDevice
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   const ShaderCompiler& compiler = *Compiler();
   gRayQueryShaders = true;
   const Generated generated = Generate(std::string(ShadowCascadeDeclaration()) + kShadowLookupSource);
@@ -348,9 +352,7 @@ TEST(
   RayTracedWaterReflectionsCompileForBothTargets
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   const ShaderCompiler& compiler = *Compiler();
   gRayQueryShaders = true;
   const std::string source = RayWaterSource(false);
@@ -383,9 +385,7 @@ TEST(
   RayTracedWaterReflectionsBesideShadowLookups
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   const ShaderCompiler& compiler = *Compiler();
   std::string source = std::string(ShadowCascadeDeclaration()) + RayWaterSource(false);
   const std::string declarations = R"fx(
@@ -428,9 +428,7 @@ TEST(
   RayTracedWaterReflectionsCheckTheHitAgainstTheSceneDepth
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   const ShaderCompiler& compiler = *Compiler();
   gRayQueryShaders = true;
   const Generated generated = Generate(RayWaterSource(true));
@@ -458,9 +456,7 @@ TEST(
   TessellatedEffectCompilesToDxilAndSpirv
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   const ShaderCompiler& compiler = *Compiler();
   const Generated generated = Generate(scfa_gal_tests::kTessellatedEffect);
   ASSERT_EQ(generated.modern.entries.size(), 4U);
@@ -479,9 +475,7 @@ TEST(
   VertexInputsAreReflectedFromBothTargets
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   const ShaderCompiler& compiler = *Compiler();
   const Generated generated = Generate(scfa_gal_tests::kDrawEffect);
   const ShaderEntry& vertex = generated.modern.entries[0];
@@ -534,9 +528,7 @@ TEST(
   ErrorsComeBackAsMessages
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   const ShaderCompiler& compiler = *Compiler();
   ShaderEntry entry;
   entry.stage = ShaderStage::Pixel;
@@ -556,9 +548,7 @@ TEST(
   RawProgramsCompileWithTheirOwnProfile
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   const ShaderCompiler& compiler = *Compiler();
   const char* const compute =
     "RWStructuredBuffer<uint> Output : register(u0);\n"
@@ -582,9 +572,7 @@ TEST(
   TheIconCompactionCompilesInAGroupOfFewerThreads
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   const ShaderCompiler& compiler = *Compiler();
   const std::string fewer = moho::StrategicIconClassifySourceCompacting(moho::kIconCompactFewerThreads);
   for (const auto& [source, threads] :
@@ -613,9 +601,7 @@ TEST(
   TheHitMarksCompileEachWay
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   const ShaderCompiler& compiler = *Compiler();
   // the registers as the Vulkan backend moves them to its bindings (GpuDriven.h)
   const std::vector<std::wstring> vulkan = {
@@ -669,9 +655,7 @@ TEST(
   OverrideLayerOutputCompilesEndToEnd
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   // A D3D9-style pass (render states, a 1D ramp, an alpha test) through the whole chain the Direct3D
   // 12 and Vulkan backends run: the D3D11 override layer, the parser, the HLSL rewrite and DXC.
   const char* const preprocessed = R"fx(
@@ -732,9 +716,7 @@ TEST(
   EffectProgramsCompileOnUseAndKeepACache
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   // The cache directory is read once per process: point it at a folder of this run before the
   // first program asks for it.
   const std::filesystem::path folder =
@@ -805,9 +787,7 @@ TEST(
   FixedFunctionViewportShiftWrappersCompileForBothTargets
 )
 {
-  if (Compiler() == nullptr) {
-    GTEST_SKIP() << Unavailable();
-  }
+  NEEDS_COMPILER();
   const ShaderCompiler& compiler = *Compiler();
   const char* const frame = R"fx(
 float framewidth;
