@@ -461,15 +461,13 @@ class TheCommitBefore(unittest.TestCase):
     def test_the_workflow_has_a_commit_for_each_event_that_starts_it(self):
         text = platforms.read(".github/workflows/check-files.yml")
         events = re.findall(r"^  (\w+):", re.search(r"^on:\n((?:  .*\n)+)", text, re.MULTILINE).group(1), re.MULTILINE)
-        commits = {
-            "push": "github.event.before",
-            "pull_request": "github.event.pull_request.base.sha",
-            "workflow_dispatch": "steps.by-hand.outputs.commit",
-        }
-        self.assertEqual(sorted(events), sorted(commits))
-        given = re.search(r"BASE_COMMIT: \$\{\{ (.*) \}\}", text).group(1).split(" || ")
+        commits = {"push": "github.event.before", "pull_request": "github.event.pull_request.base.sha"}
+        self.assertEqual(sorted(events), sorted([*commits, "workflow_dispatch"]))
+        step = re.search(r"- id: before\n((?: {8}.*\n)+)", text).group(1)
+        given = re.search(r"BEFORE: \$\{\{ (.*) \}\}", step).group(1).split(" || ")
         self.assertEqual(sorted(given), sorted(commits.values()))
-        self.assertIn("- id: by-hand\n        if: github.event_name == 'workflow_dispatch'\n", text)
+        self.assertIn('if [ -z "$BEFORE" ]; then BEFORE=$(gh api "$COMPARED"', step)  # by hand
+        self.assertIn("BASE_COMMIT: ${{ steps.before.outputs.commit }}\n", text)
 
 
 class Pages(unittest.TestCase):
