@@ -40,6 +40,7 @@ Strings = {
     ['Usual battle'] = 'Battaglia normale',
     ['Large battle'] = 'Battaglia grande',
     ['Frames per second'] = 'Fotogrammi al secondo',
+    ['Opens the performance panel, which shows what holds the game back.'] = 'Apre il pannello delle prestazioni, che mostra cosa rallenta il gioco.',
     ['99 of 100 frames reach'] = '99 fotogrammi su 100 raggiungono',
     ['Longest frame'] = 'Fotogramma più lungo',
     ['%.0f ms'] = '%.0f ms',

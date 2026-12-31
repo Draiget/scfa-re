@@ -43,6 +43,7 @@ Strings = {
     ['Usual battle'] = 'Běžná bitva',
     ['Large battle'] = 'Velká bitva',
     ['Frames per second'] = 'Snímky za sekundu',
+    ['Opens the performance panel, which shows what holds the game back.'] = 'Otevře panel výkonu, který ukazuje, co hru brzdí.',
     ['99 of 100 frames reach'] = '99 ze 100 snímků dosáhne',
     ['Longest frame'] = 'Nejdelší snímek',
     ['%.0f ms'] = '%.0f ms',

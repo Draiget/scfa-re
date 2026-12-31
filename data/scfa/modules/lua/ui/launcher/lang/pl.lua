@@ -46,6 +46,7 @@ Strings = {
     ['Usual battle'] = 'Zwykła bitwa',
     ['Large battle'] = 'Duża bitwa',
     ['Frames per second'] = 'Klatki na sekundę',
+    ['Opens the performance panel, which shows what holds the game back.'] = 'Otwiera panel wydajności, który pokazuje, co spowalnia grę.',
     ['99 of 100 frames reach'] = '99 ze 100 klatek osiąga',
     ['Longest frame'] = 'Najdłuższa klatka',
     ['%.0f ms'] = '%.0f ms',

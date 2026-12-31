@@ -32,6 +32,7 @@ Strings = {
     ['Usual battle'] = '일반 전투',
     ['Large battle'] = '대규모 전투',
     ['Frames per second'] = '초당 프레임',
+    ['Opens the performance panel, which shows what holds the game back.'] = '게임 속도를 제한하는 원인을 보여 주는 성능 패널을 엽니다.',
     ['99 of 100 frames reach'] = '100프레임 중 99프레임이 도달',
     ['Longest frame'] = '가장 긴 프레임',
     ['%.0f ms'] = '%.0f ms',

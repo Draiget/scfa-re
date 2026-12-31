@@ -32,6 +32,7 @@ Strings = {
     ['Usual battle'] = '普通战斗',
     ['Large battle'] = '大型战斗',
     ['Frames per second'] = '每秒帧数',
+    ['Opens the performance panel, which shows what holds the game back.'] = '打开性能面板，显示限制游戏速度的原因。',
     ['99 of 100 frames reach'] = '100 帧中有 99 帧达到',
     ['Longest frame'] = '最长的一帧',
     ['%.0f ms'] = '%.0f 毫秒',
