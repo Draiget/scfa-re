@@ -1,7 +1,14 @@
 """Tests for platforms.py: the marks of platform differences, their pages, and the count of unmarked branches."""
 
+import contextlib
+import io
 import json
+import os
+import re
+import subprocess
+import tempfile
 import unittest
+from unittest import mock
 
 import platforms
 
@@ -371,6 +378,98 @@ TConVar<bool> gOther("ui_Fast", "Draws.", &ui_Fast);
         texts = tree(**{"src/moho/unit/A.cpp": tree()["src/moho/sim/A.cpp"]})
         del texts["src/moho/sim/A.cpp"]
         self.assertEqual(platforms.problems(texts), [])
+
+
+class TheCommitBefore(unittest.TestCase):
+    """The check as Check files runs it, on a clone with one commit alone, as a checkout of GitHub is."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.origin, self.here = os.path.join(folder.name, "origin"), os.path.join(folder.name, "here")
+        self.git("init", "--quiet", self.origin)
+        # GitHub gives each commit by its name.
+        self.git("-C", self.origin, "config", "uploadpack.allowAnySHA1InWant", "true")
+        self.first = self.commit(tree())
+        self.commit(tree(owner=MARK + "\n"))
+
+    def git(self, *words):
+        return subprocess.run(["git", *words], check=True, capture_output=True, encoding="utf-8").stdout.strip()
+
+    def commit(self, texts):
+        """Commits the texts with the pages that `render` makes of them."""
+        texts = {**texts, **platforms.pages(texts)}
+        for name, text in texts.items():
+            path = os.path.join(self.origin, name)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "w", encoding="utf-8", newline="\n") as file:
+                file.write(text)
+        self.git("-C", self.origin, "add", "--all")
+        self.git("-C", self.origin, "-c", "user.name=a", "-c", "user.email=a@b", "commit", "--quiet", "-m", "a")
+        return self.git("-C", self.origin, "rev-parse", "HEAD")
+
+    def check(self, base):
+        """The verdict and the words of the check for a new checkout; `base` is what the workflow gives."""
+        self.git("clone", "--quiet", "--depth=1", "--no-local", "file://" + self.origin.replace("\\", "/"), self.here)
+        self.git("-C", self.here, "remote", "set-branches", "origin", "none")
+        for name in self.git("-C", self.here, "for-each-ref", "--format=%(refname)", "refs/remotes").split():
+            self.git("-C", self.here, "update-ref", "--no-deref", "-d", name)
+        said = io.StringIO()
+        with mock.patch.dict(os.environ), mock.patch.object(platforms, "ROOT", self.here):
+            os.environ.pop(platforms.BASE, None)
+            if base is not None:
+                os.environ[platforms.BASE] = base
+            with contextlib.redirect_stdout(said):
+                return platforms.render(True), said.getvalue()
+
+    def raise_by_hand(self):
+        """A new branch without a mark, and the count in the same change raised to fit."""
+        texts = tree(more="#ifdef _WIN32\n#endif\n")
+        texts[platforms.COUNTS] = json.dumps({"branches": {"src/moho/sim/A.cpp": 2, "src/moho/unit/B.cpp": 1}})
+        self.commit(texts)
+
+    def test_a_lawful_change_passes_and_the_commit_is_named(self):
+        self.assertEqual(
+            self.check(self.first), (0, "The counts of what has no mark are compared with those of %s.\n" % self.first)
+        )
+
+    def test_a_new_branch_without_a_mark_is_refused(self):
+        self.raise_by_hand()
+        verdict, said = self.check(self.first)
+        self.assertEqual(verdict, 1)
+        self.assertIn("src/moho/unit/B.cpp: 1 branches for a platform have no mark, and the commit before has 0", said)
+
+    def test_a_commit_that_is_asked_for_and_not_there_fails_the_check(self):
+        for base, why in (
+            ("", "BASE_COMMIT is '', which names no commit"),
+            ("0" * 40, "which names no commit"),
+            ("master", "BASE_COMMIT is 'master', which names no commit"),
+            ("1" * 40, "BASE_COMMIT is %s, which origin does not give" % ("1" * 40)),
+        ):
+            with self.subTest(base):
+                self.here += "x"
+                verdict, said = self.check(base)
+                self.assertEqual(verdict, 1)
+                self.assertIn("were compared with nothing: ", said)
+                self.assertIn(why, said)
+
+    def test_on_a_computer_without_master_the_rest_is_checked(self):
+        verdict, said = self.check(None)
+        self.assertEqual(verdict, 0)
+        self.assertIn("There is no origin/master here", said)
+
+    def test_the_workflow_has_a_commit_for_each_event_that_starts_it(self):
+        text = platforms.read(".github/workflows/check-files.yml")
+        events = re.findall(r"^  (\w+):", re.search(r"^on:\n((?:  .*\n)+)", text, re.MULTILINE).group(1), re.MULTILINE)
+        commits = {
+            "push": "github.event.before",
+            "pull_request": "github.event.pull_request.base.sha",
+            "workflow_dispatch": "steps.by-hand.outputs.commit",
+        }
+        self.assertEqual(sorted(events), sorted(commits))
+        given = re.search(r"BASE_COMMIT: \$\{\{ (.*) \}\}", text).group(1).split(" || ")
+        self.assertEqual(sorted(given), sorted(commits.values()))
+        self.assertIn("- id: by-hand\n        if: github.event_name == 'workflow_dispatch'\n", text)
 
 
 class Pages(unittest.TestCase):

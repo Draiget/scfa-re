@@ -40,6 +40,8 @@ A mark stands for the `#if`, function or block behind it; `GUARDED(sim-parity): 
 - a new `#if` for a platform in the simulation without a mark: the known ones are [counted](../platforms/branches.json), and the count may not rise,
 - a new clock, `std::sort`, processor intrinsic or list of files in the simulation without a mark, counted in the same way.
 
+"New" is what the commit before does not have: the base of a pull request, the state before a push, and for a run by hand the commit where that state left `master`. The check names it, and fails when that commit cannot be had.
+
 Whether a mark tells the truth is for the reviewer.
 
 ## Exception

@@ -39,10 +39,22 @@ jobs:
       - run: cmake -DPROVE=ON -P cmake/launch/check-files.cmake
       # Each place where a platform could change a result has its mark, and docs/platforms the tables of the marks.
       - uses: $/.github/actions/python
+      # A run by hand has no commit before it in its event. It is where this state left the default branch, and for a
+      # state of that branch itself the commit under it.
+      - id: by-hand
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          COMPARED: repos/${{ github.repository }}/compare/${{ github.event.repository.default_branch }}...${{ github.sha }}
+          STATE: repos/${{ github.repository }}/commits/${{ github.sha }}
+        run: |-
+          before=$(gh api "$COMPARED" --jq .merge_base_commit.sha)
+          if [ "$before" = "$GITHUB_SHA" ]; then before=$(gh api "$STATE" --jq '.parents[0].sha'); fi
+          echo "commit=$before" >> "$GITHUB_OUTPUT"
       - run: python tools/docs/platforms.py check
         env:
-          # No branch without a mark may come to those that this commit has.
-          BASE_COMMIT: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # No branch without a mark may come to those that this commit has. Without a commit here the check fails.
+          BASE_COMMIT: ${{ github.event.pull_request.base.sha || github.event.before || steps.by-hand.outputs.commit }}
       # Changes that weaken a check, and ordinary ones: pr-guards.yml has to decide each rightly.
       - run: node .github/scripts/pr-guards.js
       # Comments that spread malware, and ordinary ones: scam-comments.yml has to tell them apart.
