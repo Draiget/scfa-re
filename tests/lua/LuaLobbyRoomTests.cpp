@@ -311,7 +311,7 @@ namespace
       room:LightRowsFromMap()
       function Hover(slot, state)
         markers[slot].OnRollover(markers[slot], state)
-        return tostring(room.mapHoverSlot)
+        return tostring(room.pointedSlot)
       end
     )");
     EXPECT_EQ(Str("return Hover(2, 'enter')"), "2");
@@ -593,11 +593,11 @@ namespace
       assert(room:SeatsChanged()) -- never painted yet
       room:RefreshRows()
       assert(painted == 3 and not room:SeatsChanged())
-      room:MapHover(2)
+      room:PointAt(2)
       assert(painted == 4 and not room:SeatsChanged())
 
       Seats({ nil, me }) -- the click on start position 2
-      room:MapHover(nil)
+      room:PointAt(nil)
       room:PaintHover(room.rows[1])
       assert(painted == 4 and room:SeatsChanged()) -- the list is still the old one, as a whole
       assert(room.rows[1].player == me and room.rows[2].player == nil and room.rows[1].at() == 10)

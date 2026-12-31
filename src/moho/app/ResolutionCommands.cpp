@@ -158,10 +158,6 @@ namespace
    */
   bool sWindowBeforeFullscreen = false;
 
-  /**
-   * What APP_BindDevice came to last.
-   */
-  bool sBindFailed = false;
 
   /**
    * Set while the game takes its full screen up again (the toggle, another display) and nobody names a mode anew.
@@ -349,7 +345,7 @@ namespace moho
         leavesSpace = leavesSpace || platform::window::IsFullscreen(platformWindow); // one may have opened just now
         const int number = APP_ChosenDisplay();
         if (
-          wasFullscreen && head.mWindowed && !sBindFailed && platform::window::IsFullscreen(platformWindow) &&
+          wasFullscreen && head.mWindowed && !APP_DeviceUnbound() && platform::window::IsFullscreen(platformWindow) &&
           // A size named anew stays on the display the space is on; SC_Display takes the space up on another one.
           (!sTakesUpFullscreen || number == 0 ||
            platform::window::ResolveDisplay(number) == platform::window::DisplayOfWindow(platformWindow))
@@ -720,17 +716,18 @@ namespace moho
   )
   {
     device.Clear();
-    sBindFailed = !device.InitContext(&context);
+    const bool bound = device.InitContext(&context);
     RECT client{};
     (void)::GetClientRect(static_cast<HWND>(context.GetHead(0).mWindow), &client);
     sBoundWindow = {static_cast<int>(client.right), static_cast<int>(client.bottom)};
     APP_MakeScreenSpaces();
-    return !sBindFailed;
+    return bound;
   }
 
   bool APP_DeviceUnbound()
   {
-    return sBindFailed;
+    const CD3DDevice* const device = D3D_GetDevice();
+    return device != nullptr && device->RebindFailed();
   }
 
   bool APP_TakeResolution(
@@ -807,7 +804,7 @@ namespace moho
       return taken.mFitted == head.mFitted && taken.mWidth == head.mWidth && taken.mHeight == head.mHeight;
     };
     const bool fitsWindow = !head.mFitted || sBoundWindow == ScreenExtent{width, height};
-    if (!sBindFailed && fitsWindow && isTaken(active->GetHead(0))) {
+    if (!APP_DeviceUnbound() && fitsWindow && isTaken(active->GetHead(0))) {
       return true;
     }
     CD3DDevice* const device = D3D_GetDevice();

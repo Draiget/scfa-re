@@ -494,6 +494,10 @@ namespace moho
     static void SendHeldOrders(CWldSession& session, CmdId draggedOrder);
     [[nodiscard]] bool HoldsOrders() const;
     /**
+     * Whether an order sent now would reach the unit: it lives, the player commands it, and nothing carries it.
+     */
+    [[nodiscard]] bool TakesOrders(CWldSession& session);
+    /**
      * Takes back the order the unit was given last if it is a held one; false when the unit holds none.
      */
     bool DropLastHeldOrder();

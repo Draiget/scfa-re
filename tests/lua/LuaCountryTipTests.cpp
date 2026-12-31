@@ -547,6 +547,7 @@ namespace
         CarryNote = function(slot) return parts[slot] == 'carried' and 'Carried by Ann.' or 'Simulates and carries Bob.' end,
       } }, Room.View)
       rows = {}
+      view.rows = rows
       for slot = 1, 2 do
         rows[slot] = Place(Room.NewRow(view, page, slot, 'wide'), 100, 60 + 40 * slot, 900, 38)
         view:PaintSlot(rows[slot])
@@ -680,8 +681,8 @@ namespace
         SlotMenu = function() return { 'open' }, { 'Open' } end, Ping = function() return 20 end,
       } }, Room.View)
       function view:OpenSlotMenu(slot) menu = slot end
-      function view:OpenSlotMenuSoon(slot) menu = slot end -- a click's, once no second one took the seat
       rows = {}
+      view.rows = rows
       for slot = 1, 2 do
         rows[slot] = Place(Room.NewRow(view, page, slot, 'wide'), 100, 60 + 40 * slot, 900, 38)
         view:PaintSlot(rows[slot])
@@ -691,13 +692,13 @@ namespace
     )");
     EXPECT_EQ(Tips(), "Germany");
     // The row stays lit, which also keeps the rows' order while the mouse is there (LobbyView:RowOrder).
-    EXPECT_TRUE(Bool("return rows[1].over and rows[1].fill == Theme.HoverOn(Theme.Colors.selected)"));
+    EXPECT_TRUE(Bool("return view.pointedSlot == 1 and rows[1].fill == Theme.HoverOn(Theme.Colors.selected)"));
     Run("Click('Right')");
     EXPECT_EQ(Num("return menu"), 1.0);
     EXPECT_EQ(Tips(), "") << "the tip would lie over the menu";
     Run("MoveOnto(rows[2].parts.flag)");
     EXPECT_EQ(Tips(), "France");
-    EXPECT_TRUE(Bool("return not rows[1].over and rows[2].over"));
+    EXPECT_TRUE(Bool("return view.pointedSlot == 2 and rows[1].fill == Theme.Colors.selected"));
 
     Run("info.PlayerOptions[2] = Seat('Cid', '3', 'zz') view:PaintSlot(rows[2]) Frame()");
     EXPECT_EQ(Tips(), "") << "another player in the same row";

@@ -4,7 +4,8 @@
 // Stands in for headless in ReplayToolTests.cpp and ReplayRunnerTests.cpp. It plays nothing and says that the recording
 // was played to its end. With `limits` alone it says what the system lets it write, and whether the signal of that
 // limit is ignored. With `differs` among its words it differs at beat 500 and goes on for a minute, with memory that
-// takes a while to give back. With `dies` it ends at once and says nothing.
+// takes a while to give back. With `dies` it ends at once and says nothing. With `folder` it says first where the
+// system lets it keep its files.
 #include "moho/sim/SimChecksumMessage.h"
 #include "platform/PlatformDefines.h"
 
@@ -17,7 +18,12 @@
 
 #if SCFA_PLATFORM_POSIX
 #include <csignal>
+#include <cstdlib>
 #include <sys/resource.h>
+#else
+#include <Windows.h>
+
+#include <ShlObj.h>
 #endif
 
 int main(
@@ -42,6 +48,16 @@ int main(
   for (int n = 1; n < count; ++n) {
     if (std::string_view(words[n]) == "dies") {
       return 3;
+    }
+    if (std::string_view(words[n]) == "folder") {
+#if SCFA_PLATFORM_POSIX
+      const char* const folder = std::getenv("XDG_DATA_HOME");
+      std::printf("folder %s\n", folder ? folder : "of the player");
+#else
+      wchar_t folder[MAX_PATH]{};
+      (void)::SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA, nullptr, SHGFP_TYPE_CURRENT, folder);
+      std::printf("folder %ls\n", folder);
+#endif
     }
     if (std::string_view(words[n]) == "waits") {
       std::this_thread::sleep_for(std::chrono::minutes(1));

@@ -25,6 +25,7 @@
 #include "platform/shell/mouse.h"
 #include "platform/shell/string.h"
 #include "platform/shell/window.h"
+#include "platform/shell/WheelRest.h"
 
 static ShellBrush sBlackBrush;
 ShellBrush* gShellBlackBrush = &sBlackBrush;
@@ -731,15 +732,15 @@ namespace
 
   /**
    * Added in our engine implementation: the part of a wheel's movement that made no whole unit yet, in WM_MOUSEWHEEL's
-   * units (120 a notch), and the window it was made over. A touchpad sends steps far below one unit.
+   * units (120 a notch), and the window it was made over.
    */
-  struct WheelRest
+  struct WindowWheelRest
   {
     void* window = nullptr;
-    float units = 0.0f;
+    platform::shell::WheelRest units;
   };
 
-  WheelRest sWheelRest;
+  WindowWheelRest sWheelRest;
 
   /**
    * Native children follow their parent's moves (their screen origin) and, as Frame::OnSize did
@@ -1051,17 +1052,18 @@ namespace
       }
       return;
     case EventType::MouseWheel: {
-      if (sWheelRest.window != source.window) {
-        sWheelRest = {source.window, 0.0f};
+      if (source.wheel == 0.0f) {
+        return; // a turn sideways
       }
-      const float units = source.wheel * kWheelUnits + sWheelRest.units;
-      const float whole = std::round(units);
-      sWheelRest.units = units - whole;
-      if (whole == 0.0f) {
+      if (sWheelRest.window != source.window) {
+        sWheelRest = {source.window, {}};
+      }
+      const int whole = sWheelRest.units.Take(source.wheel * kWheelUnits);
+      if (whole == 0) {
         return; // the scripts take a turn of nothing for one down
       }
       platform::window::Event turned = source;
-      turned.wheel = whole / kWheelUnits;
+      turned.wheel = static_cast<float>(whole) / kWheelUnits;
       DeliverMouse(top, turned, SHELL_EVT_MOUSEWHEEL);
       return;
     }

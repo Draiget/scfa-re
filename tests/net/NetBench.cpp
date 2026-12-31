@@ -141,7 +141,7 @@ namespace
     double downChangeKbps = 0;
     bool reorder = false;
     /**
-     * `table=<file>`: netem's delay table (iproute2's tc/*.dist, values in eighths of a thousand of a standard
+     * `table=<file>`: netem's delay table (a .dist file of iproute2, values in eighths of a thousand of a standard
      * deviation): jitter is drawn as netem draws it, latency + jitter * t never below 0, and datagrams may pass each
      * other (as netem without a rate), for the lab's links. Empty: the even spread +- jitter.
      */

@@ -327,10 +327,10 @@ void moho::WCurveEditor::WriteCurveScript(
 }
 
 void moho::WCurveEditor::ZoomValueAxisByWheel(
-  const int wheelRotation
+  const float wheelRotation
 )
 {
-  const float valueDelta = static_cast<float>(wheelRotation) / (mViewValueScale * 5.0f) * 0.5f;
+  const float valueDelta = wheelRotation / (mViewValueScale * 5.0f) * 0.5f;
   const float zoomedMin = mViewValueMin + valueDelta;
   const float zoomedMax = mViewValueMax - valueDelta;
   if (zoomedMax - zoomedMin < kMinimumVisibleValueSpan) {
@@ -565,7 +565,7 @@ void moho::WCurveEditor::Draw(
     OnMouseUp();
   }
   if (hovered && io.MouseWheel != 0.0f) {
-    ZoomValueAxisByWheel(static_cast<int>(std::lround(io.MouseWheel * 120.0f)));
+    ZoomValueAxisByWheel(io.MouseWheel * 120.0f);
   }
 
   // A change above may have moved the view; the scales follow it before drawing.

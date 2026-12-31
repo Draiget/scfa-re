@@ -39,7 +39,7 @@ The functions that led to a place, for a report about a fault.
 | **Right** | the innermost function first. |
 | **Use** | moho::PLAT\_GetCallStack in the engine. |
 | **Never** | anything of the game by it: the addresses differ in every build. |
-| **Test** | [`CrashReport.EndsWhileAnotherThreadHoldsTheHeapLock`](../../../tests/core/CrashReportTests.cpp), [`CrashReportDeathTest.ACrashInTheReportLeavesTheReasonAndTheStack`](../../../tests/core/CrashReportTests.cpp). GitHub runs each on Linux x64, Windows x64, macOS ARM64 |
+| **Test** | [`CrashReport.EndsWhileAnotherThreadHoldsTheHeapLock`](../../../tests/core/CrashReportTests.cpp), [`CrashReportDeathTest.ACrashInTheReportLeavesTheReasonAndTheStack`](../../../tests/core/CrashReportTests.cpp), [`CrashReportDeathTest.ABrokenHeapEndsTheProgramBeforeItsHooks`](../../../tests/core/CrashReportTests.cpp). GitHub runs each on Linux x64, Windows x64, macOS ARM64 |
 
 ### Urgency of a thread
 
