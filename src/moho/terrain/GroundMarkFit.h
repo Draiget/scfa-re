@@ -75,6 +75,25 @@ namespace moho::groundmarks
     return std::clamp(std::min(readable, room), 1.f, 7.f);
   }
 
+  /** Thin tyre grooves disappear against textured ground. Only widen the
+   * displayed strip. Sampling and lifetime still use the contact patch. */
+  inline float LaneWidth(
+    float width,
+    float span
+  )
+  {
+    if (!(width > 0 && span > 0))
+      return width;
+    return std::clamp(std::min(.125f, .18f * span), width, width * 4.f);
+  }
+
+  inline float ViewRange(
+    float reach
+  )
+  {
+    return std::min(200.f, 52.f + 60.f * reach);
+  }
+
   inline float StrikeTolerance(
     float size
   )

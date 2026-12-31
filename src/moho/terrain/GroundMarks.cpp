@@ -435,13 +435,25 @@ namespace moho::groundmarks
       return true;
     }
 
+    // A conservative upper bound for the distance check in Append. Include
+    // terrain elevation, and tighten it when expired stamps are removed.
+    float ceiling = std::numeric_limits<float>::lowest();
+
+    void Include(
+      const Stamp& mark
+    )
+    {
+      ceiling = std::max(ceiling, mark.corners.front().y + ViewRange(mark.reach));
+    }
+
     bool Project(
       Stamp& mark
-    ) const
+    )
     {
       for (auto& p : mark.corners)
         if (!Dry(p, p.y))
           return false;
+      Include(mark);
       return true;
     }
 
@@ -457,8 +469,6 @@ namespace moho::groundmarks
     {
       if (remaining <= 0)
         return;
-      if (brush->kind != Kind::Foot)
-        width = std::clamp(.035f, width, width * 3.f);
       const float dx = fz * width * .5f, dz = -fx * width * .5f;
       fx *= length * .5f;
       fz *= length * .5f;
@@ -566,6 +576,7 @@ namespace moho::groundmarks
         sample.last = p;
         // Subdivide long steps at high speed so the path follows the ground.
         const auto count = std::clamp(static_cast<int>(std::ceil(run / (1.6f * spacing))), 1, 6);
+        const float strip = LaneWidth(width, size);
         const float dx = p.x - start.x, dz = p.z - start.z;
         for (int j = 0; j < count; ++j) {
           const float t = (j + .5f) / count;
@@ -573,7 +584,7 @@ namespace moho::groundmarks
             Point(start.x + dx * t, 0, start.z + dz * t),
             dx / run,
             dz / run,
-            width,
+            strip,
             run / count * 1.025f,
             pad.brush,
             life
@@ -595,8 +606,12 @@ namespace moho::groundmarks
         models = kMeshesPerTick;
         tick = owner->mGameTick;
         if (tick - lastPrune >= 10) {
+          ceiling = std::numeric_limits<float>::lowest();
           std::erase_if(marks, [&](const Stamp& mark) {
-            return tick - mark.tick >= mark.life;
+            if (tick - mark.tick >= mark.life)
+              return true;
+            Include(mark);
+            return false;
           });
           lastPrune = tick;
         }
@@ -700,10 +715,13 @@ namespace moho::groundmarks
     const auto revision = HeightFieldRevision(h.map->GetHeightField());
     if (h.revision != revision) {
       h.revision = revision;
+      h.ceiling = std::numeric_limits<float>::lowest();
       for (auto& mark : h.marks)
         if (!h.Project(mark))
           mark.life = 0;
     }
+    if (camera.tranform.pos_.y > h.ceiling)
+      return;
     ++h.view;
     for (auto it = h.marks.rbegin(); it != h.marks.rend(); ++it) {
       const auto& mark = *it;
@@ -713,7 +731,7 @@ namespace moho::groundmarks
       const auto& p = mark.corners.front();
       const auto diff = camera.tranform.pos_ - p;
       const float distance = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
-      const float farDistance = std::min(200.f, 52.f + 60.f * mark.reach);
+      const float farDistance = ViewRange(mark.reach);
       if (distance >= farDistance * farDistance)
         continue;
       moho::math::Sphere3f sphere{};

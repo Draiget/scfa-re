@@ -279,6 +279,25 @@ namespace moho::groundmarks
     }
     TEST(
       GroundMarks,
+      ThinLanesStayInsideTheStanceAndLargeTreadsKeepTheirWidth
+    )
+    {
+      EXPECT_FLOAT_EQ(LaneWidth(.0856f, 1.f), .125f);
+      EXPECT_FLOAT_EQ(LaneWidth(.014f, 1.4f), .056f);
+      EXPECT_LE(LaneWidth(.04f, .5f), .09f);
+      EXPECT_FLOAT_EQ(LaneWidth(.6f, 2.f), .6f);
+      EXPECT_FLOAT_EQ(LaneWidth(0, 1.f), 0);
+    }
+    TEST(
+      GroundMarks,
+      ViewRangeMatchesTheFadeLimitAndCapsLongStrips
+    )
+    {
+      EXPECT_FLOAT_EQ(ViewRange(.5f), 82.f);
+      EXPECT_FLOAT_EQ(ViewRange(3.f), 200.f);
+    }
+    TEST(
+      GroundMarks,
       RequiresLiftBetweenStrikes
     )
     {
