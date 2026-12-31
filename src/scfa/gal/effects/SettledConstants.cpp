@@ -317,6 +317,14 @@ namespace scfa::gal::effects
       mFrames = 1U;
       return best;
     }
+    if (best < 0 && mWatchedFor >= 0 && !mTriedUnfitted) {
+      Watch(constants); // a draw no version fits goes before a better version for one that has its own
+      mWatchedFor = best;
+      mWatchedFrom = frame;
+      mLastFrame = frame;
+      mFrames = 1U;
+      return best;
+    }
     if (best != mWatchedFor) {
       if (frame - mWatchedFrom > kFramesToGiveUp) {
         mFrames = 0U;
@@ -335,12 +343,14 @@ namespace scfa::gal::effects
     }
     mFrames = 0U;
     mNextWatch = frame + kFramesBetween;
+    mTriedUnfitted = false;
     const std::size_t least =
       best < 0 ? kFewestScalars : mVersions[static_cast<std::size_t>(best)].scalars.size() + kWorthAnother;
     const bool known = std::ranges::any_of(mVersions, [&](const Version& version) {
       return version.scalars == mWatched;
     });
     if (mWatched.size() < least || known) {
+      mTriedUnfitted = best < 0; // such draws may never settle, so the next look is for the others
       return best;
     }
     mDue = static_cast<int>(mVersions.size());

@@ -76,7 +76,7 @@ void Main(uint3 at : SV_DispatchThreadID)
 
   constexpr char kEffect[] = R"(
 float4 Tint = float4(1, 1, 1, 1);
-float Glow : register(c4);
+float Glow;
 float4 Other;
 struct Vertex { float4 position : SV_Position; float2 uv : TEXCOORD0; };
 Vertex DrawVS(float4 position : POSITION0)
@@ -234,6 +234,28 @@ TEST(
   choice.SetFinished(1U);
   EXPECT_EQ(choice.Look(Bytes({1, 1, 1, 1}), frame), 1);
   EXPECT_EQ(choice.Look(Bytes({0, 0, 0, 0}), frame), 0);
+}
+
+TEST(
+  SettledConstants,
+  AVersionIsForWhatTheUnfittedDrawsShare
+)
+{
+  SettledChoice choice;
+  choice.SetVectors({{"A", 0U, 4U, Kind::Float}, {"B", 16U, 4U, Kind::Float}});
+  std::uint64_t frame = 0U;
+  (void)Draw(choice, {0, 0, 0, 0, 0.5f, 1, 1, 1}, frame, SettledChoice::kFramesToSettle + 1U);
+  ASSERT_EQ(choice.TakeDue(), 0);
+  choice.SetFinished(0U);
+  int due = -1;
+  for (std::uint32_t index = 0U; index < 6U * SettledChoice::kFramesBetween && due < 0; ++index, ++frame) {
+    const float moving = 0.25f + 0.5f * static_cast<float>(index % 7U) / 7.0f;
+    EXPECT_EQ(choice.Look(Bytes({0, 0, 0, 0, 0.5f, 1, 1, 1}), frame), 0);
+    EXPECT_EQ(choice.Look(Bytes({moving, moving, moving, moving, 0, 0, moving, moving}), frame), -1);
+    due = choice.TakeDue();
+  }
+  ASSERT_EQ(due, 1) << "the two values the moving draws keep";
+  EXPECT_EQ(choice.Scalars(1U).size(), 2U);
 }
 
 TEST(

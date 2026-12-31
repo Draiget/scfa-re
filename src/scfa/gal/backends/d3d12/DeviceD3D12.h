@@ -496,6 +496,11 @@ namespace scfa::gal
     );
     [[nodiscard]] ID3D12PipelineState* GpuPipelineFor(GpuProgramD3D12& program);
     /**
+     * What the pipelines of a draw program differ in for the bound targets, and the pipeline's description for it.
+     */
+    [[nodiscard]] std::tuple<DXGI_FORMAT, DXGI_FORMAT, std::uint64_t> GpuDrawKey(const GpuProgramD3D12& program) const;
+    [[nodiscard]] D3D12_GRAPHICS_PIPELINE_STATE_DESC GpuDrawDesc(const GpuProgramD3D12& program) const;
+    /**
      * Closes the frame's timestamps (before Present) and collects finished frames.
      */
     void EndProfileFrame();
@@ -646,10 +651,14 @@ namespace scfa::gal
      */
     [[nodiscard]] ID3D12PipelineState* SettledPipelineFor(const PipelineInputs& inputs, const BoundPass& pass);
     /**
-     * The same for a compute program and its next dispatch's constants.
+     * The same for a GPU program and the constants of its next dispatch or draw.
      */
-    [[nodiscard]] ID3D12PipelineState*
-    SettledComputeFor(GpuProgramD3D12& program, std::span<const std::uint8_t> constants);
+    [[nodiscard]] ID3D12PipelineState* SettledComputeFor(GpuProgramD3D12& program, const GpuBindings& bindings);
+    [[nodiscard]] ID3D12PipelineState* SettledDrawFor(GpuProgramD3D12& program, const GpuBindings& bindings);
+    /**
+     * Which of a GPU program's compiled versions fits these constants, -1 for none. Has one made when it is time.
+     */
+    [[nodiscard]] int SettledVersionFor(GpuProgramD3D12& program, const GpuBindings& bindings);
     std::unordered_map<std::string, PipelineFuture> mSettledPipelines; // those being built
     /**
      * Added in our engine implementation (ren_PipelineList, scfa/gal/PipelineList.h): the listed pipelines are built

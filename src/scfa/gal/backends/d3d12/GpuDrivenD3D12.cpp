@@ -285,8 +285,13 @@ namespace scfa::gal
       if (mCompute != nullptr) {
         device->RetireSharedRange(Microsoft::WRL::ComPtr<IUnknown>(mCompute));
       }
-      for (const std::shared_ptr<SettledCompute>& settled : mSettledVersions) {
+      for (const std::shared_ptr<SettledVersion>& settled : mSettledVersions) {
         // One a worker still makes has never been used, and goes with the worker's job.
+        if (settled->done.load(std::memory_order_acquire) && settled->pipeline != nullptr) {
+          device->RetireSharedRange(Microsoft::WRL::ComPtr<IUnknown>(settled->pipeline));
+        }
+      }
+      for (const auto& [key, settled] : mSettledDraws) {
         if (settled->done.load(std::memory_order_acquire) && settled->pipeline != nullptr) {
           device->RetireSharedRange(Microsoft::WRL::ComPtr<IUnknown>(settled->pipeline));
         }
@@ -613,6 +618,22 @@ namespace scfa::gal
     return true;
   }
 
+  void GpuProgramD3D12::PrepareSettling(
+    const GpuProgramDesc& desc,
+    const std::vector<std::uint8_t>& code
+  )
+  {
+    if (effects::gSettledShaders == 0) {
+      return;
+    }
+    std::string source = ReplacementSource(desc);
+    if (source.empty()) {
+      source.assign(desc.source, desc.sourceBytes);
+    }
+    mSource = std::make_shared<const std::string>(std::move(source));
+    mSettled.SetVectors(effects::ShaderCompiler::Instance().ReflectConstants(code, mConstantBuffer));
+  }
+
   std::shared_ptr<GpuProgram> DeviceD3D12::CreateGpuProgram(
     const GpuProgramDesc& desc
   )
@@ -644,16 +665,7 @@ namespace scfa::gal
         scfa::Warnf("D3D12: GPU program %s: no compute pipeline", program->mName.c_str());
         return {};
       }
-      if (effects::gSettledShaders != 0) {
-        std::string source = ReplacementSource(desc);
-        if (source.empty()) {
-          source.assign(desc.source, desc.sourceBytes);
-        }
-        program->mSource = std::make_shared<const std::string>(std::move(source));
-        program->mSettled.SetVectors(
-          effects::ShaderCompiler::Instance().ReflectConstants(program->mComputeCode, program->mConstantBuffer)
-        );
-      }
+      program->PrepareSettling(desc, program->mComputeCode);
       return program;
     }
 
@@ -665,6 +677,7 @@ namespace scfa::gal
     if (program->mVertexCode.empty() || program->mPixelCode.empty()) {
       return {};
     }
+    program->PrepareSettling(desc, program->mPixelCode);
     if (desc.prepareForBoundTargets) {
       const std::lock_guard<std::recursive_mutex> lock(mMutex);
       if (outputContext_.surface != nullptr && outputContext_.depthStencil != nullptr) {
@@ -716,9 +729,9 @@ namespace scfa::gal
     return std::shared_ptr<RenderTarget>(new RenderTargetD3D12(std::move(buffers), nullptr));
   }
 
-  ID3D12PipelineState* DeviceD3D12::GpuPipelineFor(
-    GpuProgramD3D12& program
-  )
+  std::tuple<DXGI_FORMAT, DXGI_FORMAT, std::uint64_t> DeviceD3D12::GpuDrawKey(
+    const GpuProgramD3D12& program
+  ) const
   {
     DXGI_FORMAT renderFormat = DXGI_FORMAT_UNKNOWN;
     DXGI_FORMAT depthFormat = DXGI_FORMAT_UNKNOWN;
@@ -728,16 +741,19 @@ namespace scfa::gal
     if (outputContext_.depthStencil != nullptr) {
       depthFormat = static_cast<DepthStencilTargetD3D12*>(outputContext_.depthStencil.get())->DepthFormat();
     }
-    const GpuProgramDesc& state = program.mDesc;
     // inheritDepthStencil: the depth-stencil state the engine's passes left
     // bound (they persist, as D3D9 render states do), baked in at the draw.
-    const bool inherit = state.inheritDepthStencil && depthFormat != DXGI_FORMAT_UNKNOWN;
-    const std::uint64_t depthKey = inherit ? mCurrent.depthStencil.PackedKey() : 0U;
-    ComPtr<ID3D12PipelineState>& pipeline = program.mPipelines[{renderFormat, depthFormat, depthKey}];
-    if (pipeline != nullptr) {
-      return pipeline.Get();
-    }
+    const bool inherit = program.mDesc.inheritDepthStencil && depthFormat != DXGI_FORMAT_UNKNOWN;
+    return {renderFormat, depthFormat, inherit ? mCurrent.depthStencil.PackedKey() : 0U};
+  }
 
+  D3D12_GRAPHICS_PIPELINE_STATE_DESC DeviceD3D12::GpuDrawDesc(
+    const GpuProgramD3D12& program
+  ) const
+  {
+    const auto [renderFormat, depthFormat, depthKey] = GpuDrawKey(program);
+    const GpuProgramDesc& state = program.mDesc;
+    const bool inherit = state.inheritDepthStencil && depthFormat != DXGI_FORMAT_UNKNOWN;
     D3D12_GRAPHICS_PIPELINE_STATE_DESC desc{};
     desc.pRootSignature = mGpuRootSignatures[static_cast<int>(state.sampler)].Get();
     desc.VS = {program.mVertexCode.data(), program.mVertexCode.size()};
@@ -806,12 +822,25 @@ namespace scfa::gal
     desc.NumRenderTargets = (renderFormat != DXGI_FORMAT_UNKNOWN) ? 1U : 0U;
     desc.RTVFormats[0] = renderFormat;
     desc.SampleDesc.Count = 1U;
+    return desc;
+  }
+
+  ID3D12PipelineState* DeviceD3D12::GpuPipelineFor(
+    GpuProgramD3D12& program
+  )
+  {
+    const GpuProgramD3D12::DrawKey key = GpuDrawKey(program);
+    ComPtr<ID3D12PipelineState>& pipeline = program.mPipelines[key];
+    if (pipeline != nullptr) {
+      return pipeline.Get();
+    }
+    const D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = GpuDrawDesc(program);
     if (FAILED(mDevice->CreateGraphicsPipelineState(&desc, IID_PPV_ARGS(&pipeline)))) {
       scfa::Warnf(
         "D3D12: GPU program %s: no pipeline for render format %d, depth format %d",
         program.mName.c_str(),
-        static_cast<int>(renderFormat),
-        static_cast<int>(depthFormat)
+        static_cast<int>(std::get<0>(key)),
+        static_cast<int>(std::get<1>(key))
       );
       return nullptr;
     }
@@ -995,7 +1024,10 @@ namespace scfa::gal
       state.inheritDepthStencil ? WritesDepth(mCurrent.depthStencil)
                                 : (state.depthTest && state.depthWrite) || state.stencil.enable
     );
-    ID3D12PipelineState* const pipeline = GpuPipelineFor(*program);
+    ID3D12PipelineState* pipeline = SettledDrawFor(*program, call.bindings);
+    if (pipeline == nullptr) {
+      pipeline = GpuPipelineFor(*program);
+    }
     if (pipeline == nullptr) {
       return;
     }
@@ -1044,46 +1076,57 @@ namespace scfa::gal
     mList->SetGraphicsRootSignature(mRootSignature.Get());
   }
 
-  ID3D12PipelineState* DeviceD3D12::SettledComputeFor(
+  int DeviceD3D12::SettledVersionFor(
     GpuProgramD3D12& program,
-    const std::span<const std::uint8_t> constants
+    const GpuBindings& bindings
   )
   {
-    using Made = GpuProgramD3D12::SettledCompute;
+    if (effects::gSettledShaders == 0 || program.mSource == nullptr || bindings.constants == nullptr) {
+      return -1;
+    }
+    using Made = GpuProgramD3D12::SettledVersion;
     for (std::size_t index = 0U; index < program.mSettledVersions.size(); ++index) {
       Made& made = *program.mSettledVersions[index];
       if (!made.counted && made.done.load(std::memory_order_acquire)) {
         made.counted = true;
-        if (made.pipeline != nullptr) {
+        if (made.pipeline != nullptr || !made.pixel.empty()) {
           program.mSettled.SetFinished(index);
         }
       }
     }
+    const std::span<const std::uint8_t> constants(
+      static_cast<const std::uint8_t*>(bindings.constants), bindings.constantBytes
+    );
     const int version = program.mSettled.Look(constants, mFrameCount);
     if (const int due = program.mSettled.TakeDue(); due >= 0) {
       const std::shared_ptr<Made> made = std::make_shared<Made>();
       program.mSettledVersions.push_back(made);
       const std::span<const effects::ConstantVector> vectors = program.mSettled.Vectors();
       const std::span<const effects::SettledScalar> scalars = program.mSettled.Scalars(static_cast<std::size_t>(due));
+      const bool draws = program.mCompute == nullptr;
       ID3D12RootSignature* const root =
         (program.mDesc.writesTargets ? mGpuTargetRootSignatures
                                      : mGpuRootSignatures)[static_cast<int>(program.mDesc.sampler)]
           .Get();
       effects::RunOnShaderWorker([made,
+                                  draws,
                                   source = program.mSource,
                                   buffer = program.mConstantBuffer,
                                   name = program.mName,
-                                  entry = std::string(program.mDesc.computeEntry),
+                                  entry = std::string(draws ? program.mDesc.pixelEntry : program.mDesc.computeEntry),
                                   vectors = std::vector<effects::ConstantVector>(vectors.begin(), vectors.end()),
                                   settled = std::vector<effects::SettledScalar>(scalars.begin(), scalars.end()),
-                                  general = program.mComputeCode.size(),
+                                  general = draws ? program.mPixelCode.size() : program.mComputeCode.size(),
                                   device = ComPtr<ID3D12Device>(mDevice),
                                   signature = ComPtr<ID3D12RootSignature>(root)] {
         const std::string written = effects::WriteSettled(*source, buffer, vectors, settled);
-        const std::vector<std::uint8_t> code = written.empty()
+        std::vector<std::uint8_t> code = written.empty()
           ? std::vector<std::uint8_t>()
-          : CompileSource(written, name.c_str(), entry.c_str(), L"cs_6_0");
-        if (!code.empty()) {
+          : CompileSource(written, name.c_str(), entry.c_str(), draws ? L"ps_6_0" : L"cs_6_0");
+        const std::size_t bytes = code.size();
+        if (!code.empty() && draws) {
+          made->pixel = std::move(code);
+        } else if (!code.empty()) {
           D3D12_COMPUTE_PIPELINE_STATE_DESC pipeline{};
           pipeline.pRootSignature = signature.Get();
           pipeline.CS = {code.data(), code.size()};
@@ -1095,14 +1138,57 @@ namespace scfa::gal
           "D3D12: GPU program %s with %zu settled constants: %s, %zu bytes instead of %zu",
           name.c_str(),
           settled.size(),
-          made->pipeline != nullptr ? "ready" : "failed",
-          code.size(),
+          (made->pipeline != nullptr || !made->pixel.empty()) ? "ready" : "failed",
+          bytes,
           general
         );
         made->done.store(true, std::memory_order_release);
       });
     }
+    return version;
+  }
+
+  ID3D12PipelineState* DeviceD3D12::SettledComputeFor(
+    GpuProgramD3D12& program,
+    const GpuBindings& bindings
+  )
+  {
+    const int version = SettledVersionFor(program, bindings);
     return (version >= 0) ? program.mSettledVersions[static_cast<std::size_t>(version)]->pipeline.Get() : nullptr;
+  }
+
+  ID3D12PipelineState* DeviceD3D12::SettledDrawFor(
+    GpuProgramD3D12& program,
+    const GpuBindings& bindings
+  )
+  {
+    const int version = SettledVersionFor(program, bindings);
+    if (version < 0) {
+      return nullptr;
+    }
+    using Draw = GpuProgramD3D12::SettledDraw;
+    const std::size_t index = static_cast<std::size_t>(version);
+    std::shared_ptr<Draw>& draw = program.mSettledDraws[{index, GpuDrawKey(program)}];
+    if (draw != nullptr) {
+      return draw->done.load(std::memory_order_acquire) ? draw->pipeline.Get() : nullptr;
+    }
+    draw = std::make_shared<Draw>();
+    const D3D12_GRAPHICS_PIPELINE_STATE_DESC desc = GpuDrawDesc(program);
+    effects::RunOnShaderWorker([draw,
+                                desc,
+                                version = program.mSettledVersions[index],
+                                vertex = program.mVertexCode,
+                                device = ComPtr<ID3D12Device>(mDevice),
+                                signature = ComPtr<ID3D12RootSignature>(desc.pRootSignature)] {
+      D3D12_GRAPHICS_PIPELINE_STATE_DESC settled = desc;
+      settled.VS = {vertex.data(), vertex.size()};
+      settled.PS = {version->pixel.data(), version->pixel.size()};
+      if (FAILED(device->CreateGraphicsPipelineState(&settled, IID_PPV_ARGS(&draw->pipeline)))) {
+        draw->pipeline.Reset();
+      }
+      draw->done.store(true, std::memory_order_release);
+    });
+    return nullptr;
   }
 
   void DeviceD3D12::DispatchGpuProgram(
@@ -1125,13 +1211,8 @@ namespace scfa::gal
       (targets ? mGpuTargetRootSignatures : mGpuRootSignatures)[static_cast<int>(program->mDesc.sampler)].Get()
     );
     ID3D12PipelineState* pipeline = program->mCompute.Get();
-    if (effects::gSettledShaders != 0 && program->mSource != nullptr && dispatch.bindings.constants != nullptr) {
-      const std::span<const std::uint8_t> values(
-        static_cast<const std::uint8_t*>(dispatch.bindings.constants), dispatch.bindings.constantBytes
-      );
-      if (ID3D12PipelineState* const settled = SettledComputeFor(*program, values)) {
-        pipeline = settled;
-      }
+    if (ID3D12PipelineState* const settled = SettledComputeFor(*program, dispatch.bindings)) {
+      pipeline = settled;
     }
     mList->SetPipelineState(pipeline);
     mList->SetComputeRootConstantBufferView(0U, constants);

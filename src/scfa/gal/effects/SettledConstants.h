@@ -73,7 +73,7 @@ namespace scfa::gal::effects
     static constexpr std::size_t kMostVersions = 12;     // each a compile and a pipeline, kept until the shader goes
     static constexpr std::uint32_t kFramesToSettle = 90; // frames drawn with the same values
     static constexpr std::uint32_t kFramesToGiveUp = 4U * kFramesToSettle; // the draws watched may have stopped
-    static constexpr std::uint32_t kFramesBetween = 600; // from one look for a better version to the next
+    static constexpr std::uint32_t kFramesBetween = 240; // from one look for a better version to the next
     static constexpr std::size_t kFewestScalars = 2;
     static constexpr std::size_t kWorthAnother = 4; // more settled than the version in use has
 
@@ -129,6 +129,7 @@ namespace scfa::gal::effects
     std::vector<std::size_t> mOrder;     // the versions, the one with the most settled values first
     std::vector<SettledScalar> mWatched; // what no draw that got `mWatchedFor` has changed yet
     int mWatchedFor = -1;
+    bool mTriedUnfitted = false; // the last look was for draws no version fits, and found nothing to write in
     int mDue = -1;
     std::uint64_t mWatchedFrom = 0; // the frame it began
     std::uint64_t mLastFrame = 0;
