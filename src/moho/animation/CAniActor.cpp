@@ -719,7 +719,8 @@ namespace moho
 #endif
     }
 
-    RememberPoseLane();
+    // The new pose has as many bones as the one it was copied from: no RememberPoseLane, whose write would take the
+    // cache line of the unit's turn to a worker.
     if (!started) {
       mPose->UpdateBones();
       mPose->SetWorldTransform(worldTransform);

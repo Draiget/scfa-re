@@ -148,7 +148,7 @@ namespace scfa::online
       }
       id = mView.own->id;
     }
-    Ask({kind, "POST", std::string(kRooms) + "/" + id + "/" + what, std::move(body)});
+    Ask({kind, "POST", std::string(kRooms) + "/" + id + "/" + what, std::move(body), {}});
   }
 
   void MasterRooms::Make(
@@ -165,7 +165,7 @@ namespace scfa::online
     if (!room.code.empty()) {
       body.emplace_back("code", JsonString(room.code));
     }
-    Ask({Wish::Kind::Enter, "POST", kRooms, ToJson(JsonObject(std::move(body)))});
+    Ask({Wish::Kind::Enter, "POST", kRooms, ToJson(JsonObject(std::move(body))), room.code});
   }
 
   void MasterRooms::Join(
@@ -180,7 +180,7 @@ namespace scfa::online
       return;
     }
     const JsonNode body = JsonObject({{"code", JsonString(code)}, {"game_version", JsonNumber(gameVersion)}});
-    Ask({Wish::Kind::Enter, "POST", std::string(kRooms) + "/" + id + "/join", ToJson(body)});
+    Ask({Wish::Kind::Enter, "POST", std::string(kRooms) + "/" + id + "/join", ToJson(body), code});
   }
 
   void MasterRooms::Leave()
@@ -263,6 +263,9 @@ namespace scfa::online
       mView.own.reset();
     } else if (const JsonNode* const room = answer->Get("room"); room != nullptr) {
       mView.own = ReadMasterRoom(*room);
+      if (wish.kind == Wish::Kind::Enter) {
+        mView.ownCode = wish.code;
+      }
     }
   }
 
@@ -322,6 +325,7 @@ namespace scfa::online
       });
       if (mine != mView.rooms.end()) {
         mView.own = *mine;
+        mView.ownCode.clear();
       }
     }
   }

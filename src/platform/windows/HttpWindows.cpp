@@ -216,7 +216,6 @@ namespace platform::http
     gDefaultAgent = std::move(agent);
   }
 
-  /** One request to one server; `redirect` (when given) hears where its answer sends it on to, without the body. */
   /** The rest of a request whose headers are out: `call.body` in pieces, until `call.stop`. */
   static bool SendInPieces(
     const HINTERNET request,
@@ -239,6 +238,7 @@ namespace platform::http
     return true;
   }
 
+  /** One request to one server; `redirect` (when given) hears where its answer sends it on to, without the body. */
   static std::expected<void, std::string> RequestOnce(
     const Call& call,
     Target& target,
@@ -433,6 +433,9 @@ namespace platform::http
   )
   {
     Call call = first;
+    // Windows notices late that a server closed a connection nobody used, and fails the request it gave it to: that one
+    // goes out once more, on a new one. Any other failure is the answer.
+    bool mayRepeat = call.keepConnection && call.body.empty();
     for (int hop = 0;; ++hop) {
       Target target;
       if (!Crack(call.url, target)) {
@@ -493,6 +496,15 @@ namespace platform::http
         ::WinHttpReceiveResponse(request, nullptr);
       if (!ok) {
         const DWORD error = ::GetLastError();
+        if (mayRepeat && (error == ERROR_WINHTTP_CONNECTION_ERROR || error == ERROR_WINHTTP_INVALID_SERVER_RESPONSE)) {
+          std::lock_guard<std::mutex> lock(mState->lock);
+          if (request != nullptr && mState->request == request) { // else Close ended it
+            mState->Drop();
+            mayRepeat = false;
+            --hop;
+            continue;
+          }
+        }
         Close();
         return std::unexpected(NoAnswer(call.url.substr(0, call.url.find('/', 8)), error));
       }

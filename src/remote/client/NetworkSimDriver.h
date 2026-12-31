@@ -22,6 +22,7 @@
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/sim/ISTIDriver.h"
+#include "remote/ServerGameEnd.h"
 #include "remote/SpeedLimit.h"
 #include "remote/ViewCheck.h"
 #include "remote/client/BeatClock.h"
@@ -323,6 +324,7 @@ namespace scfa::remote::client
     const moho::CHeightField* mSeedHeights = nullptr; // copied into the view client when it is made
     std::uint64_t mTablesBad = 0;
     std::uint64_t mRosters = 0;
+    wire::SRoster mRosterTold; // the last one: what the player was told about others who fell out
     std::uint64_t mRostersBad = 0;
     std::uint64_t mChatSent = 0;
     std::uint64_t mChatReceived = 0;
@@ -406,8 +408,9 @@ namespace scfa::remote::client
     std::int32_t mLastBeat = -1;
     std::int32_t mServerBeat = -1;
     bool mShutDown = false;
-    bool mServerQuietSaid = false; // issue #190: this stretch of the server's silence was told to the UI
-    bool mGameLeft = false;        // issue #190: the player ended their game (`SessionEndGame`, the score screen)
+    bool mServerQuietSaid = false;     // issue #190: this stretch of the server's silence was told to the UI
+    CServerGameEndRule mServerGameEnd; // when the player reads that the server is gone for good
+    bool mGameLeft = false;            // issue #190: the player ended their game (`SessionEndGame`, the score screen)
     std::uint64_t mViewsTaken = 0;
     std::uint64_t mViewsBad = 0;
     std::uint64_t mCommandsSent = 0;

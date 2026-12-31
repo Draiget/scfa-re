@@ -424,9 +424,6 @@ namespace moho
     {}
 
     /**
-     * Begin/end as node iterators.
-     */
-    /**
      * Builds node-iterator begin cursor from head `mNext`.
      */
     iterator begin() noexcept

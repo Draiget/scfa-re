@@ -17,6 +17,7 @@ namespace scfa::diag
       {"/telemetrytoken", 0b1u},
       {"/servertoken", 0b1u},
       {"/scfahandoff", 0b10u}, // the address stays, the nonce goes
+      {"+scfa_join", 0b1u},    // a Steam invite: may carry the lobby's password (online/SteamInvites.h)
     };
 
     [[nodiscard]] bool IsSpace(

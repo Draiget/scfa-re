@@ -19,6 +19,7 @@
 #include <cstring>
 #include <iterator>
 #include <string>
+#include <utility>
 
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "scfa/core/utils/Global.h"
@@ -52,6 +53,7 @@
 #include "moho/misc/Stats.h"
 #include "moho/particles/CWorldParticles.h"
 #include "moho/particles/ParticleRenderBuckets.h"
+#include "moho/render/FrameLimiter.h"
 #include "moho/render/RenderInfo.h"
 #include "moho/render/d3d/CD3DDeviceResources.h"
 #include "moho/render/d3d/CD3DEffectTechnique.h"
@@ -228,16 +230,16 @@ namespace
     moho::ClearAllGatheredTrails();
   }
 
+  // Seconds spent inside the backend's Present since the last stats line
+  // (FAF instrumentation, see DrawStatisticsLog).
+  double sPresentSeconds = 0.0;
+
   /**
    * With SCFA_DRAW_STATS_LOG=<frames> in the environment, logs the draw calls,
    * primitives and vertices submitted per frame, averaged over every <frames>
    * frames: figures to compare renderer changes by without driving the UI.
    * An instanced draw counts once, with one instance's primitives.
    */
-  // Seconds spent inside the backend's Present since the last stats line
-  // (FAF instrumentation, see DrawStatisticsLog).
-  double sPresentSeconds = 0.0;
-
   class DrawStatisticsLog
   {
   public:
@@ -1600,6 +1602,13 @@ namespace moho
     static unsigned int sFramesDropped = 0U; // in a row, by sFrameError
     static unsigned int sErrorRuns = 0U;     // runs of dropped frames sFrameError has caused
     static bool sDrawingAgain = true;        // the line about it is written
+    static bool sShownAhead = false;         // the last frame was shown and counted when it was drawn
+
+    // Added in our engine implementation: the interface's streamed rings count frames by presents.
+    const auto countPresent = [] {
+      MSDF_FramePresented();
+      (void)AddToStatCounter(EnsureEngineIntStat(sEngineStatRenderPresentCount, "Render_PresentCount"), 1);
+    };
 
     scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     try {
@@ -1618,9 +1627,9 @@ namespace moho
         device->Present();
       }
       sPresentSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - presentStart).count();
-      // Added in our engine implementation: the interface's streamed rings count frames by presents.
-      MSDF_FramePresented();
-      (void)AddToStatCounter(EnsureEngineIntStat(sEngineStatRenderPresentCount, "Render_PresentCount"), 1);
+      if (!std::exchange(sShownAhead, false)) {
+        countPresent();
+      }
 
       if (mClearEnabled != 0) {
         Clear();
@@ -1633,6 +1642,15 @@ namespace moho
           scfa::Logf("Render: %u frames dropped by that error, the picture is drawn again", sFramesDropped);
         }
         sFramesDropped = 0U;
+      }
+
+      // Added in our engine implementation (`d3d_ShowAhead`): the device may show the frame now, beside the rest of
+      // the loop, instead of at the next one's start.
+      const auto endStart = std::chrono::steady_clock::now();
+      sShownAhead = device->EndFrame(FrameLimitFps() > 0.0F);
+      if (sShownAhead) {
+        sPresentSeconds += std::chrono::duration<double>(std::chrono::steady_clock::now() - endStart).count();
+        countPresent();
       }
     } catch (const scfa::gal::Error& error) {
       const bool same = sFrameError == error.what();

@@ -87,6 +87,7 @@ namespace
     std::int32_t depth = 2;
     std::int32_t lead = 6;
     bool leadsReaction = false;
+    bool correction = false;
     std::int32_t fed = -1;      // the newest beat fed
     bool dataWhenUnled = false; // a unit the predictor doesn't draw is shown from the data (an aircraft not ahead)
     std::uint64_t unled = 0;    // ticks it was
@@ -117,6 +118,7 @@ namespace
       SSynthTransform last;
       SSynthTransform cur;
       const bool led = predictor.Display(kTank, last, cur);
+      correction = predictor.LastDisplayWasCorrection();
       if (!led && dataWhenUnled) {
         // Drawn from the data, as the game draws a unit the predictor leaves alone.
         last = place(newest - depth - 1);
@@ -1574,6 +1576,31 @@ namespace
     std::uint64_t snaps = 0;
   };
 } // namespace
+
+TEST(
+  OwnUnitPredictor,
+  FlagsSettlingWithoutTreatingOrdinaryDriveAsACorrection
+)
+{
+  SRig rig;
+  rig.place = [](std::int32_t beat) {
+    return At(beat > 20 ? 1.5f : 0.f, 0.f);
+  };
+  SRig driving;
+  driving.place = MovesFrom(0);
+  int eased = 0;
+  for (std::int32_t now = 3; now < 50; ++now) {
+    rig.Tick(now);
+    driving.Tick(now);
+    if (now > 12)
+      EXPECT_FALSE(driving.correction);
+    if (now > 20 && rig.shown.size() > 1 && Gap(rig.shown.back(), rig.shown[rig.shown.size() - 2]) > .0011f) {
+      EXPECT_TRUE(rig.correction);
+      ++eased;
+    }
+  }
+  EXPECT_GT(eased, 1);
+}
 
 TEST(
   OwnUnitPredictor,

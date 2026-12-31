@@ -108,13 +108,13 @@ namespace moho
     {
       return mLook.displayTint;
     }
-    /** The same in linear light, for what adds the map's sky texture's light up that way. */
     /** Level ground's light now against the map's own, per colour, as the lighting in use adds it; 1 by day. */
     [[nodiscard]] const float* GroundShare() const noexcept
     {
       return mLook.groundShare;
     }
 
+    /** The same in linear light, for what adds the map's sky texture's light up that way. */
     [[nodiscard]] const float* LightTint() const noexcept
     {
       return mLook.lightTint;

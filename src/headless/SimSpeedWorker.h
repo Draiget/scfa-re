@@ -32,6 +32,7 @@ namespace scfa::headless
     SSimSpeedGamePrediction prediction;
     std::vector<bool> known; // which curves could be read
     bool finishing = false;  // its estimates are still to be replaced by exact figures
+    std::string refused;     // why no thread works on that now: it has to be asked for again; else empty
   };
 
   /** How a prediction is made, on the worker's thread. `curves` holds null for a player without one. */
@@ -48,6 +49,8 @@ namespace scfa::headless
     )>
       finish;
     std::function<void(const std::string& what)> warn;
+    /** Runs before each start of the thread, and throws std::system_error to refuse it (a test); may be empty. */
+    std::function<void()> beforeStart;
   };
 
   /** Only the newest question waits to be answered. An answer with estimates is finished while no other one waits. */

@@ -58,7 +58,8 @@ namespace
     CheckNear(RenderScaleFactorFor(0.75f), 0.75, 1e-6, "0.75 is 75 %");
     CheckNear(RenderScaleFactorFor(2.0f / 3.0f), 2.0 / 3.0, 1e-6, "0.67 is 67 %");
     CheckNear(RenderScaleFactorFor(0.5f), 0.5, 1e-6, "0.5 is 50 %");
-    CheckNear(RenderScaleFactorFor(0.2f), 0.5, 1e-6, "less than half is clamped to half");
+    CheckNear(RenderScaleFactorFor(0.33f), 1.0 / 3.0, 1e-6, "0.33 is a third");
+    CheckNear(RenderScaleFactorFor(0.2f), 1.0 / 3.0, 1e-6, "less than a third is clamped to a third");
     CheckNear(RenderScaleFactorFor(1.25f), 1.25, 1e-6, "1.25 is 125 %");
     CheckNear(RenderScaleFactorFor(1.0005f), 1.0, 1e-6, "next to native is native");
     CheckNear(RenderScaleFactorFor(3.0f), 2.0, 1e-6, "more than twice is clamped to twice");
@@ -691,8 +692,9 @@ TEST(
   }
   EXPECT_FLOAT_EQ(AutomaticRenderScale(1366.0f, 768.0f), 1.0f); // a small laptop
   EXPECT_NEAR(AutomaticRenderScale(1920.0f, 1080.0f), 0.851f, 0.001f);
-  // At 4K and more the render scale's own floor decides.
-  EXPECT_FLOAT_EQ(RenderScaleFactorFor(AutomaticRenderScale(3840.0f, 2160.0f)), 0.5f);
+  EXPECT_NEAR(RenderScaleFactorFor(AutomaticRenderScale(3840.0f, 2160.0f)), 0.425f, 0.001f);
+  // On an 8K display the render scale's own floor decides.
+  EXPECT_FLOAT_EQ(RenderScaleFactorFor(AutomaticRenderScale(7680.0f, 4320.0f)), 1.0f / 3.0f);
   EXPECT_FLOAT_EQ(AutomaticRenderScale(0.0f, 0.0f), 1.0f); // a window that isn't there yet
 }
 
@@ -722,8 +724,9 @@ TEST(
   EXPECT_FLOAT_EQ(REN_BackdropScaleFor(true, 1.0f, 0.5f), 0.5f);
   EXPECT_FLOAT_EQ(REN_BackdropScaleFor(true, 0.5f, 0.75f), 0.5f); // the player's smaller scale stays
   EXPECT_FLOAT_EQ(REN_BackdropScaleFor(true, 1.0f, 1.0f), 1.0f);  // ren_BackdropScale 1: the player's own
-  EXPECT_FLOAT_EQ(REN_BackdropScaleFor(true, 1.0f, 0.1f), 0.5f);  // never under the render scale's own floor
+  EXPECT_FLOAT_EQ(REN_BackdropScaleFor(true, 1.0f, 0.1f), 0.5f);  // ren_BackdropScale is a half at the least
   EXPECT_FLOAT_EQ(RenderScaleFactorFor(REN_BackdropScaleFor(true, 1.0f, 0.5f)), 0.5f);
+  EXPECT_FLOAT_EQ(REN_BackdropScaleFor(true, 1.0f / 3.0f, 0.5f), 1.0f / 3.0f); // the player's own 33 %
 }
 
 // Fast enlarging stands in only for the light settings it replaces: FXAA or none, Sharpening Low or off, no TAA, and
@@ -773,6 +776,14 @@ protected:
 
   Runner runner;
 };
+
+TEST_F(
+  RenderScaleShaders,
+  Upscale33
+)
+{
+  TestUpscale(runner, scfa::gal::kSmallestRenderShare, "33 %");
+}
 
 TEST_F(
   RenderScaleShaders,

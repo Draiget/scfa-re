@@ -31,6 +31,7 @@
 #include "scfa/core/containers/String.h"
 #include "scfa/core/diagnostics/FrameSampler.h"
 #include "scfa/core/diagnostics/FreezeWatch.h"
+#include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
@@ -67,6 +68,7 @@
 #include "moho/app/CWaitHandleSet.h"
 #include "moho/app/OnlineLauncher.h"
 #include "moho/app/OwnServer.h"
+#include "moho/app/PeerReturn.h"
 #include "moho/app/RendererChoice.h"
 #include "moho/app/SteamStatus.h"
 #include "moho/app/WinApp.h"
@@ -590,6 +592,20 @@ namespace
     fa::vector<fa::string>& args
   )
   {
+    // The FAF client serves GPGNet: its messages set up the new peer links.
+    fa::vector<fa::string> launcher;
+    if (moho::CFG_LegacyGpgNetAllowed() && moho::CFG_GetArgOption("/gpgnet", 1, &launcher) && !launcher.empty()) {
+      u_long address = 0;
+      u_short port = 0;
+      try {
+        if (!moho::NET_GetAddrInfo(launcher[0].c_str(), 0, true, address, port) || port == 0) {
+          throw std::runtime_error("not an address");
+        }
+        moho::LAUNCHLINK_AttachSocket(address, port);
+      } catch (const std::exception& exception) {
+        scfa::Warnf("GPGNET: can't reach the FAF client at %s: %s", launcher[0].c_str(), exception.what());
+      }
+    }
     const auto begun = moho::REJOIN_BeginSetup(
       args[0].c_str(), std::atoi(args[1].c_str()), static_cast<unsigned short>(std::atoi(args[2].c_str()))
     );
@@ -599,7 +615,12 @@ namespace
     }
     const fa::string& failureReason = begun.error();
     scfa::Warnf("REJOIN: refused: %s", failureReason.c_str());
+    moho::LAUNCHLINK_ReportRejoinFailed(true, failureReason);
     moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
+    if (moho::CFG_LegacyGpgNetAllowed() && gShellApp != nullptr) {
+      gShellApp->ExitMainLoop(); // back to the FAF client, which gives the match up
+      return;
+    }
     (void)moho::UI_StartSplashScreens();
   }
 
@@ -731,10 +752,16 @@ namespace
       );
       return;
     }
-    scfa::Logf(
-      "GPGNET: legacy launch, the FAF client's ICE adapter at %s runs the lobby; the game's own network is off",
-      endpoint.c_str()
-    );
+    if (moho::NATIVENET_Enabled()) {
+      scfa::Logf(
+        "GPGNET: legacy launch, the FAF client at %s runs the lobby; the game links every peer itself", endpoint.c_str()
+      );
+    } else {
+      scfa::Logf(
+        "GPGNET: legacy launch, the FAF client's ICE adapter at %s runs the lobby; the game's own network is off",
+        endpoint.c_str()
+      );
+    }
 
     LuaPlus::LuaState* const state = moho::USER_GetLuaState();
     moho::IUIManager* const uiManager = moho::UI_GetManager();
@@ -744,7 +771,9 @@ namespace
     }
 
     // The lobby hooks (data/scfa/lua/ui/lobby) show the legacy launch's notice when they find this.
-    state->GetGlobals().SetBoolean("ScfaLegacyAdapterLink", true);
+    if (!moho::NATIVENET_Enabled()) {
+      state->GetGlobals().SetBoolean("ScfaLegacyAdapterLink", true);
+    }
 
     try {
       const LuaPlus::LuaObject gpgNetModule = moho::SCR_ImportLuaModule(state, "/lua/multiplayer/gpgnet.lua");
@@ -1114,6 +1143,23 @@ namespace
     const int x = preferences != nullptr ? preferences->GetInteger(fa::string("Windows.Main.x"), kNoPlace) : kNoPlace;
     const int y = preferences != nullptr ? preferences->GetInteger(fa::string("Windows.Main.y"), kNoPlace) : kNoPlace;
     return x != kNoPlace && y != kNoPlace ? platform::window::DisplayAtPoint(x, y) : 0;
+  }
+
+  /** @brief The client size of the game's window as the profile saved it, in pixels, or that of a first start. */
+  [[nodiscard]] moho::ScreenExtent SizeOfNewWindow(
+    moho::IUserPrefs* const preferences
+  )
+  {
+    const int display = DisplayOfNewWindow(preferences);
+    const moho::ScreenExtent first = moho::APP_FirstWindowSize(display);
+    if (preferences == nullptr) {
+      return first;
+    }
+    return moho::APP_SavedWindowSize(
+      display,
+      {preferences->GetInteger(fa::string("Windows.Main.width"), first.width),
+       preferences->GetInteger(fa::string("Windows.Main.height"), first.height)}
+    );
   }
 
   /**
@@ -1847,7 +1893,7 @@ void CScApp::Main()
   }
 
   scfa::diag::FrameSamplerMark(isMinimized == 0); // Added in our engine implementation (dbg_FrameSampler)
-  moho::ui_texture_prefetch::OnFrame(); // Added in our engine implementation (ui_TexturePrefetch)
+  moho::ui_texture_prefetch::OnFrame();           // Added in our engine implementation (ui_TexturePrefetch)
 
 #if SCFA_PLATFORM_ANDROID // a phone's cores differ in speed
   moho::KeepToFastCores();
@@ -1906,8 +1952,15 @@ void CScApp::Main()
     } else if (failed) {
       scfa::Warnf("REJOIN: refused: %s", failureReason.c_str());
       moho::UI_UpdateRejoinScreen("", -1.0f);
-      moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
-      (void)moho::UI_StartSplashScreens();
+      if (!moho::PEERRETURN_SetupFailed(failureReason.c_str())) {
+        moho::LAUNCHLINK_ReportRejoinFailed(moho::REJOIN_SeatRefused(), failureReason);
+        moho::WIN_OkBox("Ack!", scfa::STR_Printf("Unable to rejoin the game.\n\n%s", failureReason.c_str()).c_str());
+        if (moho::CFG_LegacyGpgNetAllowed() && gShellApp != nullptr) {
+          gShellApp->ExitMainLoop(); // back to the FAF client, which gives the match up or tries again
+        } else {
+          (void)moho::UI_StartSplashScreens();
+        }
+      }
     } else {
       const float progress = moho::REJOIN_SetupProgress();
       moho::UI_UpdateRejoinScreen(progress >= 0.0f ? "transfer" : "connecting", progress);
@@ -1977,10 +2030,15 @@ void CScApp::Main()
       const float delayToNextBeatSeconds = activeSession->GetDelayToNextBeat();
       if (delayToNextBeatSeconds > 0.0f) {
         moho::WIN_SetWakeupTimer(delayToNextBeatSeconds * 1000.0f);
-      } else if (simDriver != nullptr) {
+      } else if (moho::ISTIDriver* const driverNow = moho::WLD_GetDriver(); driverNow != nullptr) {
+        // Fixed in our engine implementation: a jump in a replay replaces the driver within the frame, and the one from
+        // its start was used here after it was deleted.
         if (moho::CWaitHandleSet* const waitHandleSet = moho::WIN_GetWaitHandleSet()) {
-          waitHandleSet->AddHandle(simDriver->GetSyncDataAvailableEvent());
+          waitHandleSet->AddHandle(driverNow->GetSyncDataAvailableEvent());
         }
+        // Added in our engine implementation: no beat comes from a simulation that failed or hangs, and leaving for the
+        // menu and the limits of a load (wld_LoadLimit) need frames.
+        moho::WIN_SetWakeupTimer(250.0f);
       }
     } else {
       // Changed in our engine implementation: without a session of its own whose next beat it waits for, a minimized
@@ -2020,6 +2078,37 @@ void CScApp::Main()
   isMinimized = minimizedNow ? 1 : 0;
 }
 
+namespace
+{
+  /**
+   * Added in our engine implementation: a map's load or a simulation that never comes back can't be ended alone, so the
+   * program ends with it, once the preferences and the log are written.
+   */
+  [[noreturn]] void EndWithoutTheRest()
+  {
+    moho::USER_SavePreferences();
+    ::ClipCursor(nullptr);
+    scfa::FlushBackgroundLog();
+#if SCFA_PLATFORM_WINDOWS
+    ::TerminateProcess(::GetCurrentProcess(), 1u);
+#endif
+    std::_Exit(1);
+  }
+
+  [[noreturn]] void EndWithoutTheLoad()
+  {
+    scfa::Warnf("A map's load doesn't stop, the program ends without it. A script of the map or a mod may never end.");
+    EndWithoutTheRest();
+  }
+
+  /** The same for a simulation. The player closed the program, so no error window comes. */
+  void EndWithoutTheSim()
+  {
+    scfa::Warnf("The simulation doesn't stop, the program ends without it.");
+    EndWithoutTheRest();
+  }
+} // namespace
+
 /**
  * App shutdown teardown, tears down the world session, launcher link and the UI, finalizes the session loader (vtable
  * slot 6), destroys the movie manager, shuts D3D down and drops the main-window and viewport pointers.
@@ -2041,6 +2130,7 @@ void CScApp::Destroy()
   moho::perfpanel::Finish();      // Added in our engine implementation (ren_PerformanceDump)
   moho::REN_SaveGlyphCache(true); // Added in our engine implementation (ren_GlyphCache)
   moho::SCR_FlushUiScriptChunkCache(true); // Added in our engine implementation (res_UiScriptChunkCache)
+  moho::SIM_SetStopLimit(15.0, &EndWithoutTheSim); // Added in our engine implementation
   moho::WLD_Teardown();
   moho::ONLINE_Shutdown(); // Added in our engine implementation (in-game launcher), before launcher link goes
   moho::SIMULATE_Stop();   // Added in our engine implementation (issue #720): this PC's simulating program ends too
@@ -2050,6 +2140,9 @@ void CScApp::Destroy()
   moho::STEAM_Stop();                  // Added in our engine implementation (issue #560)
   moho::ui_texture_prefetch::OnExit(); // Added in our engine implementation (ui_TexturePrefetch)
   moho::UI_Exit();
+  if (constexpr std::chrono::seconds kMostWait{20}; !moho::GetWldSessionLoader()->StopWithin(kMostWait)) {
+    EndWithoutTheLoad();
+  }
   moho::GetWldSessionLoader()->Finalize();
   moho::DestroyMovieManagerSingleton();
   // Added in our engine implementation (issue #913): no thread of the game's own is at work when the static objects go.
@@ -2400,15 +2493,7 @@ namespace
         }
       } else {
         primaryHead->mWindowed = false;
-        const fa::string widthKey("Windows.Main.width");
-        const fa::string heightKey("Windows.Main.height");
-        const int display = DisplayOfNewWindow(preferences);
-        moho::ScreenExtent size = moho::APP_FirstWindowSize(display);
-        if (preferences != nullptr) {
-          size = moho::APP_SavedWindowSize(
-            display, {preferences->GetInteger(widthKey, size.width), preferences->GetInteger(heightKey, size.height)}
-          );
-        }
+        const moho::ScreenExtent size = SizeOfNewWindow(preferences);
         primaryHead->mWidth = static_cast<std::uint32_t>(size.width);
         primaryHead->mHeight = static_cast<std::uint32_t>(size.height);
       }
@@ -2647,9 +2732,9 @@ bool CScApp::CreateAppFrame(
 
   try {
     scfa::gal::Head& primaryHead = context.GetHead(0);
-    // Where full screen is a space, the frame stays a window with a border that can be resized: without one the
-    // system refuses its own ways out (Ctrl+Cmd+F).
-    const bool plainFrame = platform::window::ChangesDisplayMode() || context.GetHeadCount() > 1;
+    // SDL hides the border in fullscreen. Keep the underlying window resizable so it accepts the compositor's
+    // first tiled size on exit and macOS allows Ctrl+Cmd+F.
+    const bool plainFrame = !platform::window::kFollowsSystemFullscreen || context.GetHeadCount() > 1;
     const std::int32_t frameStyle = primaryHead.mWindowed && plainFrame ? kFullscreenFrameStyle : kWindowedFrameStyle;
 
     const ShellSize primarySize{
@@ -2658,15 +2743,28 @@ bool CScApp::CreateAppFrame(
     };
 
     frame = nullptr;
-    supcomFrame = new WSupComFrame(title.c_str(), position, primarySize, frameStyle);
+    // Give the compositor a surface at the output size from the first frame. The requested picture can be
+    // smaller, in which case APP_FitFullscreenHeadToFrame fits it after SDL has entered fullscreen.
+    ShellSize frameSize = primarySize;
+    if (platform::window::kWindowManagerSizesFrame && primaryHead.mWindowed && !plainFrame) {
+      platform::window::DisplayInfo display;
+      if (ChosenDisplayInfo(&display) && display.width > 0 && display.height > 0) {
+        frameSize = {display.width, display.height};
+      }
+    }
+    supcomFrame = new WSupComFrame(title.c_str(), position, frameSize, frameStyle);
 
     if (primaryHead.mWindowed) {
       supcomFrame->Show(false);
-      if (!plainFrame) {
+      if (!plainFrame && !platform::window::ChangesDisplayMode()) {
         // The space opens from the window once it is shown, so it is a window that fits on the display.
         const moho::ScreenExtent first =
           moho::APP_FirstWindowSize(platform::window::DisplayAtPoint(position.x, position.y));
         supcomFrame->SetClientSize(first.width, first.height);
+      } else if (!plainFrame && platform::window::CompositorPlacesWindows()) {
+        // The size the window has outside its tile. Asked for after full screen, it would replace the tile's.
+        const moho::ScreenExtent window = SizeOfNewWindow(moho::USER_GetPreferences());
+        supcomFrame->SetClientSize(window.width, window.height);
       } else if (!platform::window::ChangesDisplayMode()) {
         supcomFrame->SetClientSize(
           primarySize.x, primarySize.y

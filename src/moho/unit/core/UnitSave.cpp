@@ -239,8 +239,8 @@ void SSTIUnitVariableData::MemberSerialize(
 /**
  * Initializes one unit variable-data payload to default sim-sync values.
  */
-// Every initialiser is a constant or a copy, so the order changes nothing.
 #pragma clang diagnostic push
+// Every initialiser is a constant or a copy, so the order changes nothing.
 #pragma clang diagnostic ignored "-Wreorder-ctor"
 SSTIUnitVariableData::SSTIUnitVariableData()
   : mCreator(static_cast<EntId>(0xF0000000u))

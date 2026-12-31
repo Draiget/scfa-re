@@ -33,6 +33,15 @@ endfunction()
 
 string(REPEAT "x" 100 long)
 
+# The steps of the commands, for a checkout where nothing is built: a preset's folder is one that never exists. In the real
+# one a case would read what this computer built last. https://github.com/Draiget/scfa-re/issues/1219
+macro(include_steps)
+  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  function(scfa_preset_folder preset out)
+    set(${out} "build/never-there/${preset}" PARENT_SCOPE)
+  endfunction()
+endmacro()
+
 if(CASE STREQUAL "parts") # every name comes once and in its place, and real programs start
   set(names "")
   foreach(number RANGE 1 1380)
@@ -531,7 +540,7 @@ elseif(CASE STREQUAL "client") # the list of programs comes, the one with their 
 # "swap" is an update of a mod that is ended before each of its steps, as is the one that repairs it. "edited" is one of
 # a mod in which somebody may have changed files.
 elseif(CASE MATCHES "^(swap|edited)$")
-  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  include_steps()
   include("${SCFA_ROOT}/cmake/launch/commands/update.cmake")
 
   # The files are the global properties CONTENT_<path>, whose names PATHS has. A folder is there while it has a file.
@@ -872,7 +881,7 @@ elseif(CASE STREQUAL "answers") # of FAF's server, or of a proxy before it
   message("${version}")
 
 elseif(CASE STREQUAL "finding") # of a check, as Windows' programs write the name of the file, and what is no finding
-  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  include_steps()
   include("${SCFA_ROOT}/cmake/launch/lint.cmake")
   foreach(line "a b\\c\\x.py:12:3: S310 [*] a \\ b; c" "a/x.py:7:1: E501 long" "Found 2 errors.")
     scfa_pack(line "${line}")
@@ -900,7 +909,7 @@ elseif(CASE STREQUAL "path") # with home folders that are not there
   message("${SCFA_PATH_SCRIPT}")
 
 elseif(CASE STREQUAL "names") # that git gives to files, the first as it is and the others in quotes
-  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  include_steps()
   include("${SCFA_ROOT}/cmake/launch/change.cmake")
   scfa_git_names(names "src/a[1;.cpp\n\"src/a \\\"b\\\".cpp\"\n\"src/line\\nend.cpp\"\n\"src/back\\\\new.cpp\"\nsrc/x.cpp")
   foreach(name IN LISTS names)
@@ -909,7 +918,7 @@ elseif(CASE STREQUAL "names") # that git gives to files, the first as it is and 
   endforeach()
 
 elseif(CASE STREQUAL "stretch") # of a recorded game, as WORDS of `test replays` name it
-  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  include_steps()
   include("${SCFA_ROOT}/cmake/launch/stretch.cmake")
   scfa_read_stretch("test replays" first last rest ${WORDS})
   message("${first} to ${last}, and <${rest}>")
@@ -1013,7 +1022,7 @@ elseif(CASE STREQUAL "points") # which saved points of recorded games go when th
   try("one was never finished")
 
 elseif(CASE STREQUAL "points-settings") # what a person sets for them, KEPT and SHARE
-  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  include_steps()
   include("${SCFA_ROOT}/cmake/launch/stretch.cmake")
   set(SCFA_POINTS_KEPT 7) # the test's own, so that a change of the values fails no test
   set(SCFA_POINTS_SHARE 8)
@@ -1023,7 +1032,7 @@ elseif(CASE STREQUAL "points-settings") # what a person sets for them, KEPT and 
   message("${SCFA_POINTS_KEPT} points, ${SCFA_POINTS_SHARE}%")
 
 elseif(CASE STREQUAL "points-said") # what a run says of its points, whatever is in the line
-  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  include_steps()
   include("${SCFA_ROOT}/cmake/launch/stretch.cmake")
   function(file verb path out)
     if(verb STREQUAL "READ")
@@ -1099,7 +1108,7 @@ elseif(CASE STREQUAL "copies") # of saved points, when a run may write 102400 by
   message("${written} bytes, the largest ${largest}")
 
 elseif(CASE STREQUAL "old-python") # what a command and a part of `check` say of one that is older than its row
-  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  include_steps()
   include("${SCFA_ROOT}/cmake/launch/commands/check.cmake")
   macro(scfa_tool_of out system name key) # so that no version of ours stands in the test
     set(${out} 5.2)
@@ -1346,7 +1355,7 @@ elseif(CASE STREQUAL "scripts") # what `test dev scripts` says for changed files
   scfa_test_scripts()
   scfa_test_scripts(--all)
 elseif(CASE STREQUAL "compilers") # whether a build folder has the compiler that the next configure takes
-  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  include_steps()
   macro(file) # the one line of CMake's note about the compiler of the folder
     if("${ARGV0}" STREQUAL "GLOB")
       set(${ARGV1} note)
@@ -1374,7 +1383,7 @@ elseif(CASE STREQUAL "compilers") # whether a build folder has the compiler that
   folder("an own LLVM" /mine /mine)
 
 elseif(CASE STREQUAL "ninjas") # whether a build folder keeps its Ninja
-  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  include_steps()
   scfa_tool_of(release ALL ninja RELEASE)
   function(answer out status)
     set(${out} "" PARENT_SCOPE)
@@ -1398,7 +1407,7 @@ elseif(CASE STREQUAL "ninjas") # whether a build folder keeps its Ninja
   endforeach()
 
 elseif(CASE STREQUAL "options") # what configure gets for the game, for the tests and for a release
-  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  include_steps()
   set(SCFA_HOST macos-arm64)
   set(CMAKE_VERSION 4.4.0)
   function(scfa_machine_settings out)
@@ -1426,7 +1435,7 @@ elseif(CASE STREQUAL "options") # what configure gets for the game, for the test
   scfa_release_package(linux-x64 v3 2026.1.1 -DSCFA_MISSPELT=ON)
 
 elseif(CASE STREQUAL "objects") # which package keeps the object files of the one before, and never its settings
-  include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+  include_steps()
   include("${SCFA_ROOT}/cmake/launch/commands/package.cmake")
   function(scfa_print)
   endfunction()

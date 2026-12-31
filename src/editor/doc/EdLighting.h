@@ -11,13 +11,6 @@
 namespace scfa::editor
 {
   /**
-   * The map's lighting as the `.scmap` keeps it and the terrain resource gives it (Get/SetLightingMultiplier,
-   * SunDirection, SunAmbience, SunColor, ShadowFillColor, SpecularColor, Bloom, FogInfo). The fog is
-   * FAForeverMapEditor's colour, start and end: SFogInfo's first five floats as WRenViewport::FogOn reads them (the
-   * colour packed from the first three, the start from the fourth, the end from the fifth), whatever their names
-   * say.
-   */
-  /**
    * The sun's direction as the Lighting panel shows it (the mockup's): its azimuth, the angle round the vertical from
    * +x towards +z, and its elevation above the horizon, both in degrees.
    */
@@ -54,6 +47,13 @@ namespace scfa::editor
     direction[2] = static_cast<float>(std::cos(el) * std::sin(az));
   }
 
+  /**
+   * The map's lighting as the `.scmap` keeps it and the terrain resource gives it (Get/SetLightingMultiplier,
+   * SunDirection, SunAmbience, SunColor, ShadowFillColor, SpecularColor, Bloom, FogInfo). The fog is
+   * FAForeverMapEditor's colour, start and end: SFogInfo's first five floats as WRenViewport::FogOn reads them (the
+   * colour packed from the first three, the start from the fourth, the end from the fifth), whatever their names
+   * say.
+   */
   struct LightingState
   {
     float multiplier = 1.0f;

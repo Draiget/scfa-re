@@ -28,8 +28,12 @@ add_library(scfa_online STATIC
   PortMapping.cpp
   QrCode.cpp
   ReplayRelay.cpp
+  ReturnPlan.cpp
+  RunningMatch.cpp
   SeatMeeting.cpp
+  ServerReturn.cpp
   SimulatingProgram.cpp
+  SteamInvites.cpp
   SteamLink.cpp
   SteamNetwork.cpp
   "${PROJECT_SOURCE_DIR}/src/online/link/LinkWire.cpp"
@@ -49,6 +53,7 @@ scfa_faf_uid_key("${CMAKE_CURRENT_BINARY_DIR}/generated/online/FafUidKey.h")
 target_include_directories(scfa_online PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/generated")
 if(SCFA_PLATFORM_WINDOWS)
   target_sources(scfa_online PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/windows/FileLockWindows.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/windows/HttpWindows.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/windows/LocalSocketWindows.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/windows/ProcessWindows.cpp"
@@ -61,6 +66,7 @@ if(SCFA_PLATFORM_WINDOWS)
 else()
   # Linux and macOS: BSD sockets with Mbed TLS (the build's scfa_mbedtls, cmake/deps/libdatachannel).
   target_sources(scfa_online PRIVATE
+    "${PROJECT_SOURCE_DIR}/src/platform/posix/FileLockPosix.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/posix/HttpPosix.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/posix/LocalSocketPosix.cpp"
     "${PROJECT_SOURCE_DIR}/src/platform/posix/ProcessPosix.cpp"

@@ -674,6 +674,7 @@ void Table::MemberDeserialize(
   Table* loadedMetatable = metatable;
   (void)archive->ReadPointer(&loadedMetatable, &ownerRef);
   metatable = loadedMetatable;
+  global_reads::Forget(ownerState->l_G); // Added in our engine implementation: lua_GlobalCache
   LuaTableWritten(
     this
   ); // Added in our engine implementation (lua_GcCleanLists): the exact restore below bypasses luaH_set

@@ -412,9 +412,16 @@ namespace moho
 
   /**
    * Added in our engine implementation (issue #275): tells a launcher that passed `/rejoinoffer` that this client could
-   * come back to this game, with what it needs to start it so: this client's source.
+   * come back to this game, with what it needs to start it so: this client's source. `waitSeconds`: how long the match
+   * waits for one player, all absences together; 0: the disconnection delay decides; negative: not known, left out.
    */
-  void LAUNCHLINK_ReportRejoinOffer(const fa::string& localSource, const fa::string& seats);
+  void LAUNCHLINK_ReportRejoinOffer(const fa::string& localSource, const fa::string& seats, int waitSeconds);
+
+  /**
+   * Added in our engine implementation (issue #275): tells the launcher that started the game with `/rejoin` that it
+   * didn't get into the match, and whether another try can't help.
+   */
+  void LAUNCHLINK_ReportRejoinFailed(bool forGood, const fa::string& reason);
 
   /**
    * Changed in our engine implementation: creates the process-global launcher link with the in-game launcher as its

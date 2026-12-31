@@ -69,6 +69,14 @@ namespace scfa::gal
     kGpuFeatureEffectTextureList = 1U << 10U,
   };
 
+  /// Added in our engine implementation: how the draws take the picture of rates (`Device::SetCoarseShading`).
+  enum class CoarseShading : std::uint8_t
+  {
+    Off,   ///< every pixel is shaded
+    Pairs, ///< blocks of 2x2 at most, also where the picture says larger
+    Tiles, ///< as the picture says
+  };
+
   /**
    * PCI vendor id of NVIDIA, the only GPUs `kGpuPathMsdfCook` has run on (issue #309). AMD and Intel adapters keep
    * the CPU font cook until it has been checked there.
@@ -103,7 +111,8 @@ namespace scfa::gal
     /// `StructuredBuffer<T>` (`RWStructuredBuffer<T>` when shader-writable), `stride` bytes per element.
     Structured,
     /// Draw arguments: `{vertexCountPerInstance, instanceCount, startVertex, startInstance}` uint
-    /// quadruples a compute shader may write (`RWByteAddressBuffer`); `stride` must be 16.
+    /// quadruples a compute shader may write (`RWByteAddressBuffer`); `stride` must be 16. An indexed draw reads five
+    /// from its place on: `{indexCountPerInstance, instanceCount, startIndex, baseVertex, startInstance}`.
     IndirectArgs,
   };
 
@@ -286,7 +295,7 @@ namespace scfa::gal
    * from vertex buffers. With `indexBuffer`, `vertexCountPerInstance` indices
    * are read from it and SV_VertexID is the index value (base vertex 0). With
    * `indirectArgs` the counts are read from that buffer at
-   * `indirectArgsOffset` instead (non-indexed only).
+   * `indirectArgsOffset` instead, five of them with an `indexBuffer`.
    */
   struct GpuDrawCall
   {

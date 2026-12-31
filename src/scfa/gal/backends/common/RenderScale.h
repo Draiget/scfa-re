@@ -35,6 +35,9 @@ namespace scfa::gal
   /** The largest share of the window's width and height the world is drawn at. */
   inline constexpr float kLargestRenderShare = 2.0f;
 
+  /** The smallest one: a ninth of the pixels. Temporal anti-aliasing rebuilds the rest from the last frames. */
+  inline constexpr float kSmallestRenderShare = 1.0f / 3.0f;
+
   /** @brief Whether a share of the window is so close to 1 that the world is drawn at the window's size. */
   [[nodiscard]] constexpr bool DrawsAtWindowSize(
     const float share
@@ -44,14 +47,14 @@ namespace scfa::gal
   }
 
   /**
-   * Fraction of the window's width and height the world is drawn at, from `ren_RenderScale` (0.5 to
+   * Fraction of the window's width and height the world is drawn at, from `ren_RenderScale` (kSmallestRenderShare to
    * kLargestRenderShare; 1, or anything that is not a number, draws at the window's size and nothing extra).
    */
   [[nodiscard]] inline float RenderScaleFactorFor(
     const float requested
   ) noexcept
   {
-    return DrawsAtWindowSize(requested) ? 1.0f : std::clamp(requested, 0.5f, kLargestRenderShare);
+    return DrawsAtWindowSize(requested) ? 1.0f : std::clamp(requested, kSmallestRenderShare, kLargestRenderShare);
   }
 
   /**
@@ -96,7 +99,7 @@ namespace scfa::gal
     return std::max(share, 1.0f);
   }
 
-  /** About how many pixels of world Automatic (`ren_RenderScale` 0) draws at most: between 720p and 1080p. */
+  /** About how many pixels of world `ren_RenderScaleHighest` 0 (Automatic) draws at most: between 720p and 1080p. */
   inline constexpr float kAutomaticRenderPixels = 1.5e6f;
 
   /**
@@ -193,7 +196,7 @@ namespace scfa::gal
    *
    * The size chosen for full screen comes first, as if the display had been switched to it. The setting is a share of
    * that picture.
-   * @param setting `ren_RenderScale`: a share, 0 (Automatic) or below 0 (Default).
+   * @param setting REN_RenderScaleSetting: a share, 0 (Automatic) or below 0 (Default).
    * @param picture PictureShare of the window. Automatic takes the smaller of its own picture and this one.
    * @param windowWidth,windowHeight The window's size in pixels, from which Default works out its share.
    * @param viewWidth,viewHeight The view's size in pixels, which Automatic goes by.
@@ -220,11 +223,11 @@ namespace scfa::gal
   }
 
   /**
-   * @brief RenderScaleFactorFor's limits for a share of the window, taken from the picture that was chosen: from half
-   * of it to kLargestRenderShare.
+   * @brief RenderScaleFactorFor's limits for a share of the window, taken from the picture that was chosen: from
+   * kSmallestRenderShare of it to kLargestRenderShare.
    *
-   * The world is drawn at half of the picture at least, not at half of the window: a picture of 1280x720 on a display
-   * of 3840x2160 is a third of it, and must not be drawn at 1920x1080.
+   * The smallest share is one of the picture, not of the window: a picture of 960x540 on a display of 3840x2160 is a
+   * quarter of it, and must not be drawn at 1280x720.
    * @param requested RequestedRenderScale, or less.
    * @param picture PictureShare of the window.
    */

@@ -87,6 +87,7 @@ namespace scfa::online
       std::vector<std::string> regions; ///< the ones that take games now
       std::vector<MasterRoom> rooms;
       std::optional<MasterRoom> own; ///< the room the player is in, or was until it failed or closed
+      std::string ownCode;           ///< its join code; empty for a room from before this start of the game
       std::string refusal;           ///< why the last thing the player asked for didn't go; empty when it did
       bool busy = false;             ///< something the player asked for is on its way
     };
@@ -122,6 +123,7 @@ namespace scfa::online
       const char* method = "POST";
       std::string path;
       std::string body;
+      std::string code; ///< Enter: the room's join code
     };
 
     void Ask(Wish wish);

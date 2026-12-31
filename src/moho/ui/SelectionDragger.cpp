@@ -482,10 +482,6 @@ namespace moho
     }
   }
 
-  /**
-   * Initializes 2D dragger endpoint lanes from the shared invalid-screen
-   * sentinel and clears stretch activity state.
-   */
   /** Scalar-deleting-destructor variant. */
   SelectionDragger2D* SelectionDragger2D::DeleteWithFlag(
     const std::uint8_t deleteFlags
@@ -498,6 +494,10 @@ namespace moho
     return this;
   }
 
+  /**
+   * Initializes 2D dragger endpoint lanes from the shared invalid-screen
+   * sentinel and clears stretch activity state.
+   */
   SelectionDragger2D::SelectionDragger2D(
     CameraImpl* const camera,
     CWldSession* const session

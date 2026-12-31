@@ -543,6 +543,15 @@ namespace moho
     interpolationStateFresh = 1;
     interpolation = Clamp01(interpolation);
 
+    const bool placedBefore = placedFrame != 0u;
+    const bool newFrame = placedFrame != sFrameSerial;
+    if (newFrame) {
+      lastOrientation = curOrientation;
+      lastPosition = interpolatedPosition;
+      lastFrame = placedFrame;
+      placedFrame = sFrameSerial;
+    }
+
     const moho::math::Vector3f startPos = startTransform.pos_;
     const moho::math::Vector3f endPos = endTransform.pos_;
     interpolatedPosition.x = endPos.x + (startPos.x - endPos.x) * interpolation;
@@ -552,6 +561,10 @@ namespace moho
     moho::math::Quaternionf blendedOrientation{};
     QuatLERP(&startTransform.orient_, &endTransform.orient_, &blendedOrientation, interpolation);
     curOrientation = blendedOrientation;
+    if (!placedBefore) {
+      lastOrientation = curOrientation;
+      lastPosition = interpolatedPosition;
+    }
 
     if (hasStanceUpdatePending == 0) {
       return;

@@ -14,6 +14,7 @@
 #include "online/Json.h"
 #include "online/SeatMeeting.h"
 #include "online/SimulatingProgram.h"
+#include "online/SteamInvites.h"
 #include "update/Utf8Path.h"
 
 // Added in our engine implementation: see HostedGame.h.
@@ -237,7 +238,7 @@ namespace scfa::online
     }
     spec.window = platform::process::CurrentProcessId();
     spec.windowProgram = *own;
-    spec.windowArgs = platform::process::CurrentArgs();
+    spec.windowArgs = WithoutInvite(platform::process::CurrentArgs());
     if (!init.empty()) {
       spec.windowArgs = WithInitFile(std::move(spec.windowArgs), init);
     }

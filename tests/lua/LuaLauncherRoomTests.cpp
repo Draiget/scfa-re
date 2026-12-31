@@ -20,7 +20,9 @@ namespace
       LoadLauncherLang();
       Run(R"(
         LOG = function() end
+        widgets = {}
         function import(path)
+          if path == '/scfa/modules/lua/ui/launcher/widgets.lua' then return widgets end
           if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
           if path == '/scfa/modules/lua/ui/launcher/theme.lua' then
             return { Colors = { good = 'good', bad = 'bad', warn = 'warn', accent = 'accent', muted = 'muted' } }
@@ -112,5 +114,25 @@ namespace
     EXPECT_EQ(Str("return footer.color"), "bad");
     Run("room = Room('n') Follow(launcher)");
     EXPECT_EQ(Num("return opened"), 2.0) << "the same room again after leaving it";
+  }
+
+  TEST_F(
+    LuaLauncherRoom,
+    TheWindowOfTheRoomBeforeGivesWayToTheNewOnes
+  )
+  {
+    // An invite takes the player from one room straight into another: the title, the map and the places are the room's.
+    Run(R"(
+      closed, made = 0, 0
+      widgets.Modal = function() made = made + 1 error('no renderer') end
+      launcher = {}
+      box = { room = 'ab12', Close = function() closed = closed + 1 launcher.roomBox = false end }
+      launcher.roomBox = box
+      room = Room('yn')
+      same = Open(launcher) == box
+      room = Room('yn', { id = 'cd34' })
+      pcall(Open, launcher)
+    )");
+    EXPECT_TRUE(Bool("return same and closed == 1 and made == 1"));
   }
 } // namespace

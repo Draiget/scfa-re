@@ -120,6 +120,7 @@
 #include "moho/ui/EMauiScrollAxisTypeInfo.h"
 #include "moho/ui/IUIManager.h"
 #include "moho/ui/SelectionDragger.h"
+#include "moho/ui/UiPlacement.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/UserUnit.h"
 #include "moho/math/Box3.h"
@@ -1043,6 +1044,7 @@ static std::uint8_t func_SetMouseCapture(
   }
 
   (void)func_SetCurDragger(dragger);
+  moho::UI_DragStarts();
 
   if (originFrame != nullptr) {
     (void)func_SetMouseCapture(dragger != nullptr, originFrame->mEventHandler);

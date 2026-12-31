@@ -37,6 +37,7 @@ Folder: [`changelog/`](changelog/). Every release: what is new, changed, faster,
 | Page | File | What it covers |
 |---|---|---|
 | [Changelog](changelog/README.md) | `README.md` | Every release: what is new, changed, faster, fixed and removed, each entry with its commit. <sub>reference</sub> |
+| [What scfa-re changes compared with FAF's game](changelog/COMPARED_WITH_FAF.md) | `COMPARED_WITH_FAF.md` | Everything that differs from FAF's own exe, the biggest changes first, written to be posted as an announcement. <sub>report</sub> |
 
 ## Reference
 
@@ -59,6 +60,7 @@ Folder: [`playing/`](playing/). Features a player meets, and how to use them.
 |---|---|---|
 | [Forged Alliance (scfa-re) on a Mac](playing/MACOS.md) | `MACOS.md` | The Mac app: installing it, what it downloads, building it yourself. <sub>guide</sub> |
 | [Display, full screen and graphics card](playing/DISPLAY.md) | `DISPLAY.md` | Where the window goes, the full-screen modes, and which graphics card draws the game. <sub>guide</sub> |
+| [Arranging the interface](playing/ARRANGE_INTERFACE.md) | `ARRANGE_INTERFACE.md` | Giving each part of the match's interface a place and a size of its own. <sub>guide</sub> |
 | [Keyboard](playing/KEYBOARD.md) | `KEYBOARD.md` | The default keys on a laptop or a small keyboard without number pad and function row, and the rule for a new default key. <sub>guide</sub> |
 | [Performance panel](playing/PERFORMANCE_PANEL.md) | `PERFORMANCE_PANEL.md` | How fast the game runs, what it uses of the computer and what holds it back; what each number means, and its reading as JSON. <sub>guide</sub> |
 | [Benchmark](playing/BENCHMARK.md) | `BENCHMARK.md` | Measuring the frame rate in two battles that are always the same, and what the result says. <sub>guide</sub> |

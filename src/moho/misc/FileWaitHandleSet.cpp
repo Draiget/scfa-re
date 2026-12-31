@@ -150,64 +150,7 @@ namespace
     return LuaPlus::LuaStackObject(state, lua_gettop(state->m_state));
   }
 
-  /**
-   * Allocates raw storage for one-or-more zip-entry map nodes with overflow
-   * guard semantics.
-   */
   [[maybe_unused]]
-  /**
-   * Allocates raw storage for one-or-more file-info map nodes with overflow
-   * guard semantics.
-   */
-  /**
-   * Allocates raw storage for one file-info map node.
-   */
-  /**
-   * Returns the first zip-entry node whose key is not less than the canonical
-   * path.
-   */
-  /**
-   * Finds one exact canonical-path match in the zip-entry map and returns the
-   * map head sentinel when not found.
-   */
-  /**
-   * Returns the first file-info node whose key is not less than the canonical
-   * path.
-   */
-  /**
-   * Finds one exact canonical-path match in the file-info map and returns the
-   * map head sentinel when not found.
-   */
-  /**
-   * Allocates and initializes one file-info map node for insertion.
-   */
-  /**
-   * Allocates and initializes one file-info map head/sentinel node.
-   */
-  /**
-   * Returns the left-most descendant from one file-info tree node.
-   */
-  /**
-   * Returns the right-most descendant from one file-info tree node.
-   */
-  /**
-   * Moves one file-info iterator node to its in-order successor.
-   */
-  /**
-   * Moves one file-info iterator node to its in-order predecessor.
-   */
-  /**
-   * Returns the first file-info node whose key is greater than the canonical
-   * path.
-   */
-  /**
-   * Finds or creates one file-info cache record for the canonical path and
-   * returns a typed reference to the value payload.
-   */
-  /**
-   * Removes file-info cache nodes for one canonical key and returns the number
-   * of erased nodes.
-   */
   [[nodiscard]]
   bool HasWriteTime(
     const moho::SDiskFileInfo& info
@@ -400,22 +343,6 @@ namespace
     );
   }
 
-  /**
-   * Moves one zip-map iterator node to its in-order predecessor.
-   */
-  /**
-   * Advances one zip-map node iterator to its in-order successor.
-   */
-  /**
-   * Allocates and initializes one zip-entry map node for insertion.
-   */
-  /**
-   * Allocates and initializes one zip-entry map head/sentinel node.
-   */
-  /**
-   * Erases one half-open zip-map iterator range `[first, last)` and returns
-   * the first iterator not erased.
-   */
   /**
    * Every entry the given archive contributed to the mounted-file index. The map is keyed on the path, not on the
    * handle, so unmounting scans it, over and over, until the walk comes back empty.

@@ -195,12 +195,6 @@ namespace
     InitializeAllocationLog(pathToken->c_str());
   }
 
-  /**
-   * `scfa_crashtest <kind>` console command (deviation, documented): runs one
-   * crash path from inside the live game, where the sim and UI VMs exist -
-   * the report's Lua section then shows real frames instead of the empty
-   * registry a startup-only test produces.
-   */
   // Delayed /crashtest state (namespace scope so the crash thread function
   // can reach it).
   struct DelayedCrashRequest
@@ -246,6 +240,12 @@ namespace
     }
   }
 
+  /**
+   * `scfa_crashtest <kind>` console command (deviation, documented): runs one
+   * crash path from inside the live game, where the sim and UI VMs exist -
+   * the report's Lua section then shows real frames instead of the empty
+   * registry a startup-only test produces.
+   */
   void SC_ScfaCrashTest(
     const fa::vector<fa::string>& args
   )

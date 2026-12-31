@@ -29,6 +29,12 @@ on:
       - "src/moho/sim/SimKeyframe.h"
       - "src/moho/sim/SimKeyframeHeader.cpp"
       - "tests/sim/KeyframeFileTests.cpp"
+      - "src/scfa/gal/backends/d3d12/CommandRecorderD3D12.*"
+      - "src/scfa/gal/backends/d3d12/D3D12Core.h"
+      - "src/scfa/gal/backends/common/RepeatedState.h"
+      - "src/scfa/gal/PlacedResources.h"
+      - "src/platform/EnvNames.h"
+      - "tests/render/DrawThreadTests.cpp"
       - "tools/testwatch/**"
       - "tests/platform/TestWatchTests.cpp"
       - "tests/platform/TestEndTests.cpp"
@@ -47,6 +53,8 @@ on:
       - "tests/platform/OpenFileTests.cpp"
       - "src/legacy/math/**"
       - "tests/sim_math/X87BlockTests.cpp"
+      - "tests/sim_math/KnownAnswerTests.cpp"
+      - "tests/sim_math/StoredStepsTests.cpp"
       - "tools/x87-registers/**"
       - "CMakePresets.json"
       - "tests/CMakeLists.txt"
@@ -88,10 +96,11 @@ jobs:
           ccache: "true"
       - run: cmake -P tests/launch/on-windows.cmake
       - run: cmake --preset windows-x64-test
-      - run: cmake --build --preset windows-x64-test --target scfa_launch_tests scfa_keyframe_file_tests scfa_test_watch_tests scfa_test_end_tests scfa_keyboard_read_tests scfa_speed_tests scfa_nan_sign_tests
+      - run: cmake --build --preset windows-x64-test --target scfa_launch_tests scfa_keyframe_file_tests scfa_test_watch_tests scfa_test_end_tests scfa_keyboard_read_tests scfa_speed_tests scfa_nan_sign_tests scfa_draw_thread_tests
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -j 4 -R "^launch_"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^engine_objects$"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^release_notes$"
+      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^commit_reach$|^data_folder$|^plan_paths$"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^replays_tool$"
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^keyframe_file$"
       # The command `test` starts ctest through this program, which has code of its own for each system.
@@ -109,10 +118,16 @@ jobs:
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^clean_cache$"
       # The texts of numbers, against Windows' own functions: the other systems are held to the same table.
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^nan_sign$"
+      # Direct3D 12's commands on a second thread, on Windows' software device: no other job compiles them.
+      - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^draw_thread$"
+        env:
+          SCFA_WARP12_NEEDED: 1
       # When `scfa` leaves CMake out, with git, paths and file times as Windows has them.
       - run: ctest --test-dir build/windows-x64-test --output-on-failure --no-tests=error -R "^configured$"
       - run: cmake --preset clang-x86-release
       # scfa_difffuzz compares our mathematics with the original game's. Nobody has the original here, so it is only built:
       # a source it takes that was renamed or lost a function fails.
-      - run: cmake --build --preset clang-x86-release --target scfa_x87_block_tests scfa_nan_sign_tests scfa_difffuzz
-      - run: ctest --test-dir build/clang-x86-release --output-on-failure --no-tests=error -R "^x87_block$|^nan_sign$"
+      - run: cmake --build --preset clang-x86-release --target scfa_x87_block_tests scfa_nan_sign_tests scfa_difffuzz scfa_draw_thread_tests
+      - run: ctest --test-dir build/clang-x86-release --output-on-failure --no-tests=error -R "^x87_block$|^nan_sign$|^draw_thread$"
+        env:
+          SCFA_WARP12_NEEDED: 1

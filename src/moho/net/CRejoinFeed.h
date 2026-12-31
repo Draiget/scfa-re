@@ -183,6 +183,12 @@ namespace moho
   void REJOIN_ForgetManager(CClientManagerImpl& manager);
 
   /**
+   * Added in our engine implementation (issue #275), with `mLock` held: `seat`'s link is gone. A try to come back that
+   * it carried gets nothing more.
+   */
+  void REJOIN_NoteTryEnded(const CNetClient& seat);
+
+  /**
    * Added in our engine implementation (issue #275), with `mLock` held: `seat` has a new link and has not had its
    * backlog yet.
    */
@@ -247,8 +253,21 @@ namespace moho
   [[nodiscard]] std::expected<void, fa::string>
   REJOIN_BeginTakeover(const char* peers, std::vector<STakeoverSeat> seats, int localSeat, unsigned short localPort);
 
+  /**
+   * Added in our engine implementation (issue #275): tells `peer`, on its way back, which players have left the game.
+   * Its launcher may still count on one of them, and nobody would answer for that one.
+   */
+  void REJOIN_SendLeft(const CClientManagerImpl& manager, CNetClient& peer);
+
   /// Whether `REJOIN_BeginSetup` has started something `REJOIN_PollSetup` hasn't finished.
   [[nodiscard]] bool REJOIN_SetupPending();
+
+  /// Whether the last setup failed because a player won't give the seat (a vote, the wrong key): trying again won't
+  /// help.
+  [[nodiscard]] bool REJOIN_SeatRefused();
+
+  /// Ends a pending setup, as its failure would: the player doesn't wait for it any more.
+  void REJOIN_CancelSetup();
 
   /// How much of the recording has come, 0 to 1, or negative before its size is known.
   [[nodiscard]] float REJOIN_SetupProgress();

@@ -57,6 +57,14 @@ namespace scfa::netlink
 
     std::atomic<std::uint64_t> gCandidateIds{0}; // CandidateUtil.candidateIDFactory
 
+    std::string NewLinkId()
+    {
+      std::random_device random;
+      std::ostringstream text;
+      text << std::hex << random() << '-' << random();
+      return text.str();
+    }
+
     // The link that gathers its candidates on this thread, if any: libjuice then calls back from inside
     // juice_gather_candidates, with the link's lock held, on a thread that is not its own. Such a call neither places
     // the caller nor uses up the one placement its thread has.
@@ -359,6 +367,7 @@ namespace scfa::netlink
     : mOptions(std::move(options))
     , mCallbacks(std::move(callbacks))
     , mIn(std::make_unique<Internals>())
+    , mLinkId(NewLinkId())
   {
     if (mOptions.steam && mOptions.steamWanted) {
       WantSteam();
@@ -479,6 +488,9 @@ namespace scfa::netlink
       if (mClosed || !mOptions.steam) {
         return;
       }
+      if (!signal.link.empty()) {
+        NotePeerLinkLocked(out, signal.link);
+      }
       mPeerTakesSteam = true;
       mPeerWantsSteam = signal.want;
       wants = signal.want && mOptions.steamFromPeer;
@@ -514,6 +526,7 @@ namespace scfa::netlink
   {
     SteamSignal signal;
     signal.want = mSteamWanted;
+    signal.link = mLinkId;
     signal.iceKeys = mOptions.offerer && mSteamKeys == SteamKeys::Ice;
     if (mSteamWanted) {
       signal.address = mOptions.steam->LocalAddress();
@@ -532,6 +545,52 @@ namespace scfa::netlink
         mCallbacks.onSignalText(text);
       });
     }
+  }
+
+  // Every message after a peer's first offer names its link. Another name, or none in an offer after one was known, is
+  // a player who came back in a new game: nothing the two links agreed on about Steam is known there any more.
+  void Link::NotePeerLinkLocked(
+    Pending& out,
+    const std::string& id
+  )
+  {
+    if (mPeerLinkId.empty() || id == mPeerLinkId) {
+      mPeerLinkId = id;
+      return;
+    }
+    Log(out, "the peer came back with a new link, so Steam starts afresh with it");
+    mPeerLinkId = id;
+    const bool carried = mSteamReady.load();
+    DropSteamLocked(out);
+    if (carried && mCallbacks.onConnected) {
+      out.actions.push_back([this] {
+        mCallbacks.onConnected(IsConnected());
+      });
+    }
+    mPeerTakesSteam = false;
+    mPeerWantsSteam = false;
+    mPeerSteamAddress.clear();
+    mPeerSteamKey.reset();
+    mSteamKeyPair.Clear();
+    mSteamHelloSent = false;
+    mSteamSignalDue = mSteamWanted;
+    mSteamKeysOffered = false;
+    mSteamFailures = 0;
+    mSteamRetryAt.reset();
+    mSteamHoldEnds.reset();
+    mSteamKeys = SteamKeys::Open;
+    {
+      std::lock_guard laneLock(mLaneMutex);
+      mUseSteamChannelKeys = false;
+      if (mSteamChannelKeys) {
+        remote::net::WipeKey(mSteamChannelKeys->send);
+        remote::net::WipeKey(mSteamChannelKeys->receive);
+        mSteamChannelKeys.reset();
+      }
+    }
+    std::lock_guard gate(mSteamGateMutex);
+    mIceCarriedGame = false;
+    mSteamHold = mSteamWanted;
   }
 
   void Link::SettleSteamKeysLocked(
@@ -1307,6 +1366,9 @@ namespace scfa::netlink
     }
     // The answerer knows the offer; the offerer learns from the answer, and says so itself with its first signal.
     msg.fafSteam = mOptions.steam && mRemoteMarked && mOptions.steam->MayCome();
+    if (mRemoteMarked) {
+      msg.fafLink = mLinkId;
+    }
     for (Candidate& c : gathered) {
       if (!AllowedLocked(c.type, now)) {
         continue;
@@ -1338,6 +1400,7 @@ namespace scfa::netlink
     const Clock::time_point now
   )
   {
+    NotePeerLinkLocked(out, remote.fafLink);
     if (!mOptions.offerer) {
       // A new offer while busy: stop and answer it (PeerIceModule:303).
       if (mState != LinkState::New && mState != LinkState::Disconnected) {

@@ -1374,7 +1374,6 @@ namespace scfa::editor
       mGridStep = step;
     }
 
-    /** The Markers tool's connect mode: a click on a path node links it to the selection. */
     /** Draw chain (FAF Studio's chains.lua): each marker placed joins the chain named in the panel. */
     [[nodiscard]] bool DrawingChain() const noexcept
     {
@@ -1440,6 +1439,7 @@ namespace scfa::editor
     {
       (void)std::snprintf(mChainName, sizeof(mChainName), "%s", name.c_str());
     }
+    /** The Markers tool's connect mode: a click on a path node links it to the selection. */
     [[nodiscard]] bool ConnectPathNodes() const noexcept
     {
       return mConnectNodes;
@@ -1465,7 +1465,6 @@ namespace scfa::editor
       }
     }
 
-    /** How many objects the view has selected, for the Select tool's panel. */
     /** The Properties panel: the selection's active item (the view gives it each frame), and an edit it asks for. */
     void SetSelectionProperties(
       SelectionProperties properties
@@ -1618,10 +1617,6 @@ namespace scfa::editor
     {
       return mViewFrame;
     }
-    /**
-     * Where the minimap sits in the view, in the view's pixels (x, y, width, height; zero size when it isn't shown):
-     * the scene draws the map from above into it.
-     */
     /** The minimap's last copy as an image (0: none; the scene's view then draws under the frame every frame). */
     void SetMinimapImage(
       const std::uint64_t image
@@ -1633,6 +1628,10 @@ namespace scfa::editor
     {
       return mMinimapImage;
     }
+    /**
+     * Where the minimap sits in the view, in the view's pixels (x, y, width, height; zero size when it isn't shown):
+     * the scene draws the map from above into it.
+     */
     void SetMinimapRect(
       const float x,
       const float y,
@@ -1930,7 +1929,6 @@ namespace scfa::editor
       }
       return 0xFFFF00FFu;
     }
-    /** The view aids: the slope bands, the km grid with the centre lines, and the status bar's cursor and ruler. */
     /** The slope view's rule: mobile units by footprint, or structures by skirt and building rule, against a limit. */
     struct SlopeView
     {
@@ -2285,8 +2283,7 @@ namespace scfa::editor
       mInteropLinkNote = std::move(linkNote);
     }
     void DrawInteropWindow();
-    /** How many of each kind the map has now (the view gives them each frame), for Properties with nothing chosen. */
-    /** The map's counts as the view gave them last: 0 markers, 1 props, 2 units, 3 decals. */
+    /** How many of each kind the map has now, as the view gave them last: 0 markers, 1 props, 2 units, 3 decals. */
     [[nodiscard]] int MapCount(
       const int kind
     ) const noexcept
@@ -2383,6 +2380,7 @@ namespace scfa::editor
     {
       mArrangeMessage = std::move(message);
     }
+    /** The view aids: the slope bands, the km grid with the centre lines, and the status bar's cursor and ruler. */
     [[nodiscard]] bool ShowSlope() const noexcept
     {
       return mShowSlope;
@@ -2464,7 +2462,6 @@ namespace scfa::editor
       mTerrainTypeCode = code;
     }
 
-    /** The texture brush as the panel sets it: the brush's shape, the layer, the mode. */
     /**
      * The texture brush's stamp stroke (FAF Studio's stamp_paint): the brush's shape pressed into the layer as
      * separate dabs `spacing` of its width apart, each turned (at random or not), its size and place jittered.
@@ -2489,6 +2486,7 @@ namespace scfa::editor
       mMaskStamp = on;
       mMaskStampSpacing = std::clamp(spacing, 0.1f, 4.0f);
     }
+    /** The texture brush as the panel sets it: the brush's shape, the layer, the mode. */
     [[nodiscard]] MaskBrush CurrentMaskBrush() const noexcept
     {
       MaskBrush brush;
@@ -2759,7 +2757,6 @@ namespace scfa::editor
     {
       mGenApply = true;
     }
-    /** The preview the app made: an image (0: none), its share of the map, or why there is none. */
     /** Stratum recipes' extra asks (FAF Studio's recipes panel): Assign textures, Layered textures, Measure, Show. */
     enum class RecipeAsk
     {
@@ -2804,6 +2801,7 @@ namespace scfa::editor
       mRecipeShowImage = image;
       mRecipeShowText = std::move(text);
     }
+    /** The preview the app made: an image (0: none), its share of the map, or why there is none. */
     void SetGenPreview(
       const std::uint64_t image,
       const float coverage,
@@ -2880,7 +2878,6 @@ namespace scfa::editor
     {
       mOptimalTiles = tiles;
     }
-    /** The Texture sets section: the theme picked, what it would give, and what the panel asks. */
     /** Layers > Theme library (FAF Studio's themes): the list the app gives, and what the section asks. */
     struct StrataThemeAsk
     {
@@ -2928,6 +2925,7 @@ namespace scfa::editor
     {
       mStrataStatus = std::move(status);
     }
+    /** The Texture sets section: the theme picked, what it would give, and what the panel asks. */
     enum class ThemeOp : std::uint8_t
     {
       None,
@@ -2992,7 +2990,6 @@ namespace scfa::editor
       mMaskLayer = layer;
     }
 
-    /** The terrain brush as the panel sets it (Flatten's height is the stroke's, set by the viewport). */
     /** The brush with the hovered symmetry mode when one is hovered (the map's preview), else the current one. */
     [[nodiscard]] HeightBrush PreviewHeightBrush() const noexcept
     {
@@ -3002,6 +2999,7 @@ namespace scfa::editor
       }
       return brush;
     }
+    /** The terrain brush as the panel sets it (Flatten's height is the stroke's, set by the viewport). */
     [[nodiscard]] HeightBrush CurrentHeightBrush() const noexcept
     {
       HeightBrush brush;
@@ -3089,7 +3087,6 @@ namespace scfa::editor
     {
       return mAirbrush;
     }
-    /** What the last height stroke did (ground moved up and down), under the brush's sliders. */
     /** Why the Texture tool won't paint the chosen layer (empty: it will). */
     void SetPaintNote(
       std::string text
@@ -3097,6 +3094,7 @@ namespace scfa::editor
     {
       mPaintNote = std::move(text);
     }
+    /** What the last height stroke did (ground moved up and down), under the brush's sliders. */
     void SetStrokeStats(
       std::string text
     )
@@ -3173,7 +3171,6 @@ namespace scfa::editor
       mStampName = std::move(name);
     }
 
-    /** Test runs (`/symcheck`): the Terrain tool with this symmetry (the panel's index), then Check or Copy. */
     /** The symmetry alone (the tool stays): a graph build's own symmetry while it places its scatters. */
     void SetSymmetryOnly(
       const int index,
@@ -3187,6 +3184,7 @@ namespace scfa::editor
     {
       return mNWay;
     }
+    /** Test runs (`/symcheck`): the Terrain tool with this symmetry (the panel's index), then Check or Copy. */
     void SetSymmetry(
       const int index,
       const int turns

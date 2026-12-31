@@ -366,7 +366,7 @@ namespace
       LuaState* rootObjects = nullptr; // first round: the LuaPlus objects of this LuaState are roots too
       bool timing = false;             // SCFA_LUAGC_TIMING: participants count their busy and idle time
 #if defined(SCFA_WORKER_ORDER_CHECK)
-      bool inTurn = false;             // sim_WorkerOrderCheck: the participants run one after another, on one thread
+      bool inTurn = false; // sim_WorkerOrderCheck: the participants run one after another, on one thread
 #endif
     };
 
@@ -2276,6 +2276,9 @@ namespace
     const lu_mem size
   )
   {
+#if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
+    lua::gArenaRefusals.fetch_add(1u, std::memory_order_relaxed);
+#endif
     static std::atomic_flag reported = ATOMIC_FLAG_INIT;
     if (reported.test_and_set(std::memory_order_relaxed)) {
       return;
@@ -2383,17 +2386,13 @@ int lua_minimumnumstrings = 0x1F;
 int lua_minimumauxspace = 0;
 
 /**
- * The VM's single allocation choke point. A zero `size` frees, anything else resizes
- * through the global_State's realloc hook, and either way the allocated-byte counter
- * is adjusted by the same delta. Note the counter update runs even on the error
- * paths, not an oversight here.
- *
- * x64 port: the counter moves by `accountedOldSize`/`accountedSize`, the
- * sizes the x86 binary allocated, so collections run at the same points on
- * every build (LuaMemAccounting.h); on x86 they equal `oldsize`/`size`.
+ * The VM's single allocation choke point. A zero `size` frees, anything else resizes through the global_State's realloc
+ * hook, and either way the allocated-byte counter is adjusted by the same delta. Note the counter update runs even on
+ * the error paths, not an oversight here. x64 port: the counter moves by `accountedOldSize`/`accountedSize`, the sizes
+ * the x86 binary allocated, so collections run at the same points on every build (LuaMemAccounting.h); on x86 they
+ * equal `oldsize`/`size`. noexcept(false) is load-bearing: /EHc makes the compiler assume an extern "C" function cannot
+ * throw, and this one does.
  */
-// noexcept(false) is load-bearing: /EHc makes the compiler assume an extern "C"
-// function cannot throw, and this one does.
 void* luaM_realloc(
   lua_State* const state,
   void* const block,

@@ -140,10 +140,10 @@ namespace scfa::remote::client
     moho::CMarshaller mMarshaller;
     std::uint64_t mCommandsSent = 0;
     std::uint64_t mCommandsDropped = 0;
-    // Session requests (WP11.1).
     /** Sends the cameras held back by the rate limit once their interval has passed. */
     void FlushGeomCams(bool force);
     SLoopbackOptions mOptions;
+    // Session requests (WP11.1).
     std::uint64_t mArmyRequests = 0;
     std::uint64_t mArmyRefusals = 0;
     fa::vector<moho::GeomCamera3> mPendingCams;

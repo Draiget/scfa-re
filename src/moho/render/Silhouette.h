@@ -36,8 +36,6 @@ namespace moho
     void Init();
 
   public:
-    // The quad itself. `Init` assigns through boost::shared_ptr's operator= -
-    // that label is what pins the pointee type.
     /**
      * Draws the silhouette overlay into one render target and composites it
      * with the frame effect's `TSilhouette` technique.

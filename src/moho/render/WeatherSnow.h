@@ -419,6 +419,10 @@ technique TWeatherSnow
    * every noise at every pixel, as TWeatherSnow does.
    */
   inline constexpr char kWeatherSnowLeanSource[] = R"FX(
+// Where a colour is worked out for a block of 2x2 pixels (ren_WeatherSnowRate, SnowBlocks.h): how far the pixel whose
+// colour it is lies from the block's middle, in sides of the block.
+float4 WeatherSnowPlace = float4(0, 0, 0, 0);
+
 // How far from its block's middle a pixel may lie, world units squared, for the slow noises to be shared (the drift and
 // the swell), and for the ridges and lumps near the camera, times their strength: less where the glitter shows, whose
 // sharp points follow the smallest change of the normal.
@@ -466,6 +470,15 @@ float3 WeatherNoiseAt(float3 level, float3 bend, float2 d)
 
 float4 WeatherSnowLeanPS(VS_OUTPUT input) : COLOR
 {
+    // How many pixels this colour is for, across and down. For a block, everything is taken at the place of one of its
+    // pixels, on the same triangle: the shadow, the ground's normal and the noises are that pixel's own.
+    float2 side = max(abs(float2(ddx_fine(input.mPos.x), ddy_fine(input.mPos.y))), 1.0);
+    if (side.x > 1.5) {
+        float2 from = WeatherSnowPlace.xy;
+        input.mTexWT += from.x * ddx(input.mTexWT) + from.y * ddy(input.mTexWT);
+        input.mTexSS += from.x * ddx(input.mTexSS) + from.y * ddy(input.mTexSS);
+        input.mShadow += from.x * ddx(input.mShadow) + from.y * ddy(input.mShadow);
+    }
     float3 p = input.mTexWT.xzy;
     bool debugView = WeatherSnowParams.x > 0.5;
     float distanceToEye = distance(p, CameraPosition);
@@ -476,7 +489,7 @@ float4 WeatherSnowLeanPS(VS_OUTPUT input) : COLOR
     bool hasMap = WeatherSnowGround(p, input.mTexSS, near, ground, laid, mapped);
 
     // Every branch around a trade is taken by the whole block: it goes by what the block adds up to.
-    uint2 place = uint2(input.mPos.xy) & 1u;
+    uint2 place = uint2(input.mPos.xy / side) & 1u;
     float2 turn = QuadTurn(place);
     float2 middle = 0.25 * WeatherSnowBlockSum(float4(p.xz, 0, 0), turn).xy;
     float2 off = p.xz - middle;

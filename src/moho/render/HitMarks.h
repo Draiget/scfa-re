@@ -45,11 +45,6 @@ namespace moho
     return {cornerX + 0.5f * (sizeX * c - sizeZ * s), cornerZ + 0.5f * (sizeX * s + sizeZ * c)};
   }
 
-  /**
-   * Added in our engine implementation (`ren_HitMarks`): craters and burnt ground where weapons hit, kept for minutes.
-   * The game lays a scorch splat at each hit that fades within seconds; each one the player gets to see leaves a mark
-   * here. Client only: nothing of it is in the sim. Direct3D 12 and Vulkan.
-   */
   /** What a scorch leaves: the radius of its crater, and of burnt ground with no crater round that (0: none). */
   struct HitMarkSize
   {
@@ -106,6 +101,11 @@ namespace moho
 
   enum class HitMarkShaders : std::uint8_t;
 
+  /**
+   * Added in our engine implementation (`ren_HitMarks`): craters and burnt ground where weapons hit, kept for minutes.
+   * The game lays a scorch splat at each hit that fades within seconds; each one the player gets to see leaves a mark
+   * here. Client only: nothing of it is in the sim. Direct3D 12 and Vulkan.
+   */
   class HitMarks
   {
   public:

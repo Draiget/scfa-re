@@ -53,6 +53,7 @@
 #include "scfa/gal/PipelineDefer.h"
 #include "scfa/gal/PipelineWaits.h"
 #include "scfa/gal/PipelineList.h"
+#include "scfa/gal/RaySceneRefit.h"
 #include "scfa/gal/backends/common/BackgroundWorker.h"
 #include "scfa/gal/backends/common/PipelineMemo.h"
 #include "scfa/gal/backends/common/UsedTextureTable.h"
@@ -183,7 +184,7 @@ namespace scfa::gal
     bool ReadGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, void* out) override;
     void ReleaseBufferCopy(VertexBuffer& buffer) override;
     void ReleaseBufferCopy(IndexBuffer& buffer) override;
-    void CopyWrittenOnly(VertexBuffer& buffer) override;
+    void CopyWrittenOnly(VertexBuffer& buffer, bool writtenOnly) override;
     void PrepareToRead(RenderTarget& target) override;
     void CopyLockedRangeOnly(VertexBuffer& buffer) override;
     void CopyLockedRangeOnly(IndexBuffer& buffer) override;
@@ -482,8 +483,10 @@ namespace scfa::gal
     [[nodiscard]] ProgramState& StateFor(effects::EffectProgram& program);
     [[nodiscard]] VkDescriptorSet AllocateSet(VkDescriptorSetLayout layout);
     [[nodiscard]] VkDeviceSize ConstantAlignment() const noexcept;
-    /** A set 1 ($Globals) descriptor set reading `bytes` of `upload`. */
-    /** A set for $Globals in `upload`; with dynamic constants `offset` is the bind offset, otherwise 0. */
+    /**
+     * A set for set 1 ($Globals) that reads `bytes` of `upload`; with dynamic constants `offset` is the bind offset,
+     * otherwise 0.
+     */
     [[nodiscard]] VkDescriptorSet
     ConstantSet(const vulkan::UploadAllocation& upload, VkDeviceSize bytes, std::uint32_t& offset);
     /** Binds set 1 (the pass's $Globals) with the layout and offset of the frame's constant mode. */
@@ -754,7 +757,8 @@ namespace scfa::gal
     );
     void CreateRayTracingObjects();
     void ReleaseRayTracingObjects() noexcept;
-    bool BuildRayScene();
+    /** Builds the scene of mRayInstances, or fits the last one to them (`refit`, ren_RayRefit). */
+    bool BuildRayScene(bool refit);
 
     bool mRayTracingHardware = false; // ray queries are there, set up (mRayQuery) or not
     bool mRayQuery = false;
@@ -790,6 +794,10 @@ namespace scfa::gal
     std::unordered_map<RayGeometryId, RayGeometryVulkan> mRayGeometries;
     RayGeometryId mNextRayGeometry = 1U;
     std::vector<VkAccelerationStructureInstanceKHR> mRayInstances;
+    // Added in our engine implementation (ren_RayRefit): whether the next scene may be fitted onto the last one, and
+    // the scratch room that takes.
+    RaySceneAge mRaySceneAge;
+    VkDeviceSize mRayRefitScratch = 0U;
     // The top-level structure is kept while nothing it was built from changed: the instance list, the records and
     // the textures of the last build, and a count of the pieces made or destroyed since (a piece's memory can be
     // reused by another one at the same address, which the instance list alone would not show).

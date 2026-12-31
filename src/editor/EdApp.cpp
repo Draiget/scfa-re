@@ -779,11 +779,6 @@ namespace scfa::editor
       }
     }
 
-    /**
-     * The top-level frame: closing it closes the editor. The game would hand a close to its Lua UI instead
-     * (an "are you sure" dialog from the main menu's scripts, which the editor never starts), so the loop is
-     * ended here and the app's Destroy takes the windows down.
-     */
     /** The resize band along a caption-less edge, and what a maximised window hides off-screen on each side. */
     [[nodiscard]] int FrameBorder(
       const HWND window
@@ -929,6 +924,11 @@ namespace scfa::editor
       }
     }
 
+    /**
+     * The top-level frame: closing it closes the editor. The game would hand a close to its Lua UI instead
+     * (an "are you sure" dialog from the main menu's scripts, which the editor never starts), so the loop is
+     * ended here and the app's Destroy takes the windows down.
+     */
     LRESULT CALLBACK EditorFrameProc(
       const HWND window,
       const UINT message,
@@ -1215,10 +1215,6 @@ namespace scfa::editor
       }
       double mPropSwapUndoAt = 0.0;
 
-      /**
-       * Before a frame: the scale read from layout.ini at the first frame into the toolbar's, `/uiscale <x>` (test
-       * runs) once, then any change applied (sizes from the DPI style, fonts by FontScaleMain) and marked for saving.
-       */
       /** The themes: the built-ins and the settings folder's `themes\*.lua` (a first run leaves an example there). */
       void LoadThemeList()
       {
@@ -1388,6 +1384,10 @@ namespace scfa::editor
         );
       }
 
+      /**
+       * Before a frame: the scale read from layout.ini at the first frame into the toolbar's, `/uiscale <x>` (test
+       * runs) once, then any change applied (sizes from the DPI style, fonts by FontScaleMain) and marked for saving.
+       */
       void ApplyUiScale()
       {
         // The theme layout.ini names (read at the first frame), `/theme <name>` (test runs) once, then file changes.
@@ -2478,10 +2478,6 @@ namespace scfa::editor
         }
       }
 
-      /**
-       * The Generate workspace's terrain graph, each frame while its panels are shown: it runs on the view's ground,
-       * and what it asks (a preview on the map, a build, taking the preview off) goes to the view.
-       */
       /** The copies of a world point under a symmetry about the map's middle (none: an empty function). */
       LayoutImages LayoutImagesOf(
         const Symmetry symmetry,
@@ -5037,6 +5033,10 @@ namespace scfa::editor
         scfa::Logf("editor: convert layers: textures for %s written", shader.c_str());
       }
 
+      /**
+       * The Generate workspace's terrain graph, each frame while its panels are shown: it runs on the view's ground,
+       * and what it asks (a preview on the map, a build, taking the preview off) goes to the view.
+       */
       void DriveGenerate()
       {
         EdGenerate& generate = mShell->Generate();
@@ -6801,8 +6801,11 @@ namespace scfa::editor
       }
       /** Map > Regenerate preview: the lobby picture drawn anew from the heights, the sea and the markers. */
       [[nodiscard]] std::expected<std::string, std::string> RegeneratePreview();
-      /** The lobby preview painted at `side` (FAF Studio's preview.lua look): layers' colours, the map's sun, dots. */
-      /** What every picture of this map shares (heights and layer colours), kept while the look pictures are made. */
+      /**
+       * The lobby preview painted at `side` (FAF Studio's preview.lua look), by PaintPreview: layers' colours, the
+       * map's sun, dots. This is what every picture of this map shares (heights and layer colours), kept while the look
+       * pictures are made.
+       */
       struct PreviewGround
       {
         HeightImage heights;
@@ -8342,12 +8345,6 @@ namespace scfa::editor
       }
       std::string mR9Marker;
       /**
-       * `/r10test` (test runs): the eighth comparison's features, each logged: the view's cursor for the tools and an
-       * area's parts; Generate into the map with each preset (then undone); the map's own textures listed; the picked
-       * areas with the markers (duplicated together, arranged, following a drag); with `/meshtest`, the mesh drawn as
-       * models, the height field hidden in Mesh only and the pointer on the mesh.
-       */
-      /**
        * `/r11test` (test runs): the brush cursors for each brush kind and the marker pin; the texture browser's stars,
        * recent and list view as read from the tools file (`/toolsfile`), then a star, a recent texture and the list
        * view set (the file keeps them for the next run).
@@ -8416,6 +8413,12 @@ namespace scfa::editor
           break;
         }
       }
+      /**
+       * `/r10test` (test runs): the eighth comparison's features, each logged: the view's cursor for the tools and an
+       * area's parts; Generate into the map with each preset (then undone); the map's own textures listed; the picked
+       * areas with the markers (duplicated together, arranged, following a drag); with `/meshtest`, the mesh drawn as
+       * models, the height field hidden in Mesh only and the pointer on the mesh.
+       */
       int mR10Stage = 0;
       int mR10Frames = 0;
       void DriveRoundTenTest()

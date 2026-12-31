@@ -84,9 +84,6 @@ namespace
   moho::SAppIdentity gAppIdentity{};
   [[maybe_unused]] std::uint8_t gAqtimeInstrumentationMode = 1; // only written, as in the retail game
   std::once_flag gAppIdentityInitOnce;
-  // The one `CMovieManager` is the client's
-  // (moho/app/StartupClientHelpers.cpp); MOV_GetDuration asks
-  // moho::sMovieManagerPresent for it.
   /**
    * The loaded preferences. `USER_LoadPreferences` assigns its local `auto_ptr`
    * into it and `USER_GetPreferences` `reset`s it with defaults.
@@ -1593,6 +1590,7 @@ namespace moho
 // build.
 moho::SimCreatedRenderHook moho::sSimCreatedRenderHook = nullptr;
 moho::MapHeightsRenderHook moho::sMapHeightsRenderHook = nullptr;
+// The one `CMovieManager` is the client's (moho/app/StartupClientHelpers.cpp): MOV_GetDuration asks this for it.
 moho::MovieManagerPresentHook moho::sMovieManagerPresent = nullptr;
 
 // Added in our engine implementation (dedicated-server plan WPL.4): the

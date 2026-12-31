@@ -224,6 +224,9 @@ namespace
       scfa::server::SServerNetConfig config;
       config.listen = scfa::remote::net::SEndpoint(0x7F000001u, 0u); // the loopback address, any free port
       config.resumeBeats = kept;
+      config.absencesAddUp = mAwaySeconds > 0.0;
+      config.reconnectSeconds = mAwaySeconds > 0.0 ? mAwaySeconds : config.reconnectSeconds;
+      config.hostUid = mHosts ? kCarriedUid : 0;
       mNet = std::make_unique<scfa::server::CServerNet>(config);
       mNet->AddSeat(kCarriedUid, "carried", "token", mSeat.emplace(*mManager, kCarriedSource));
       if (asksForBeats) {
@@ -325,6 +328,8 @@ namespace
       return kinds;
     }
 
+    double mAwaySeconds = 0.0; // how long the player may be away in all; 0: no such rule
+    bool mHosts = false;       // the server runs on this player's PC and starts their new window
     std::optional<scfa::remote::CCarriedSeat> mSeat;
     std::unique_ptr<scfa::server::CServerNet> mNet;
     std::unique_ptr<scfa::remote::net::CClientLink> mLink;
@@ -510,6 +515,59 @@ namespace
     ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
     EXPECT_EQ(mNet->TakeReturned(), std::vector<std::int32_t>{kCarriedUid});
     EXPECT_EQ(Issued(), 1) << "one beat, and then the game stands again";
+  }
+
+  // On the server program every absence takes from one total, from the last word before it to the game that plays
+  // again.
+  TEST_F(
+    StandingGameWithLink,
+    AbsencesAddUpUntilTheSeatIsGone
+  )
+  {
+    const auto left = [this] {
+      return mNet->Seats().at(0).returnSeconds;
+    };
+    mAwaySeconds = 6.0;
+    ASSERT_NO_FATAL_FAILURE(Join(0u, true));
+    EXPECT_FALSE(left()) << "the lobby has no such time";
+    mNet->CloseLobby();
+    PumpFor(300ms);
+    ASSERT_TRUE(left());
+    EXPECT_NEAR(*left(), 6.0, 0.6);
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt)); // 1.5 s, in which its game loads
+    const double loading = *left();
+    EXPECT_LT(loading, 4.7);
+    const std::uint8_t loaded = static_cast<std::uint8_t>(scfa::remote::net::ESeatMessage::Loaded);
+    ASSERT_TRUE(mLink->SendReliable(&loaded, 1u));
+    PumpFor(200ms);
+    const double playing = *left();
+    PumpFor(1s);
+    EXPECT_NEAR(*left(), playing, 0.6) << "it plays";
+    // The second time it starts with the rest, and its game says nothing any more.
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    EXPECT_LT(*left(), playing - 1.0);
+    std::this_thread::sleep_for(6s);
+    const auto seat = mNet->Seats().at(0);
+    EXPECT_TRUE(seat.gone);
+    EXPECT_EQ(seat.returnSeconds, 0.0) << "gone because its time was used up";
+  }
+
+  // The server on the host's PC starts their new window itself: nobody's time runs while it loads.
+  TEST_F(
+    StandingGameWithLink,
+    TheSeatOfTheHostWhoseWindowCrashedHasNoTimeLimit
+  )
+  {
+    mAwaySeconds = 1.0;
+    mHosts = true;
+    ASSERT_NO_FATAL_FAILURE(Join(0u, true));
+    mNet->CloseLobby();
+    PumpFor(300ms);
+    ASSERT_NO_FATAL_FAILURE(ComeBack(std::nullopt));
+    std::this_thread::sleep_for(4s); // the new window says nothing while it loads
+    const auto seat = mNet->Seats().at(0);
+    EXPECT_FALSE(seat.gone);
+    EXPECT_FALSE(seat.returnSeconds) << "no time is told";
   }
 
   // The network itself issues nothing: without the request the view waits for as long as the game stands.

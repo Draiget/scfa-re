@@ -83,8 +83,8 @@ end
 --- The Mode and Links chips of `links` (ScfaNet_Links): how the game's players are linked, and by what.
 function LinkChips(links)
     local server = links.mode == 'server'
-    local mode = server and LangUI.T('Game server') or links.steam and LangUI.T('On Steam') or
-        links.mode and LangUI.T('Peer to peer') or '–'
+    local mode = server and LangUI.T('Game server') or links.steam and 'P2P (Steam)' or
+        links.mode and (links.links == 'none' and 'P2P' or 'P2P (ICE)') or '–'
     local overSteam, besideSteam = 0, 0
     for _, p in links.peers or {} do
         if p.connected and p.path == 'steam' then

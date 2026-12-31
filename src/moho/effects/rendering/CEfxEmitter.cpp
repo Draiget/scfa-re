@@ -6,6 +6,7 @@
 #include "legacy/math/X87Math.h"
 
 #include "moho/terrain/water/WaterMeshFeed.h"
+#include "moho/particles/MovementDust.h"
 #include "moho/terrain/water/PropellerWash.h"
 
 #include <algorithm>
@@ -1105,7 +1106,11 @@ namespace moho
         }
         particle.mBeginSize *= waterScale;
         particle.mEndSize *= waterScale;
-        CEffectWorld(*mManager).ParticleBuffer()->mParticles.push_back(particle);
+        auto* const buffer = CEffectWorld(*mManager).ParticleBuffer();
+        if (mGroundGroup && mEntityInfo.mParentBoneIndex == mAttachedBone) {
+          buffer->mGroundAttachments.push_back({buffer->mParticles.size(), mAttachedTo, mAttachedBone, mGroundGroup});
+        }
+        buffer->mParticles.push_back(particle);
       }
 
       emissionCursor += emissionStep;
@@ -1246,3 +1251,15 @@ namespace
 {
   moho::CEfxEmitterSerializer gCEfxEmitterSerializer;
 } // namespace
+
+void moho::CEfxEmitter::NoteAttachment(
+  const std::int32_t entity,
+  const int bone
+)
+{
+  if (mBlueprint && entity != -1 && bone >= 0) {
+    mGroundGroup = movementdust::GroundGroup(mBlueprint->BlueprintId.name.c_str());
+    mAttachedTo = entity;
+    mAttachedBone = bone;
+  }
+}

@@ -21,6 +21,7 @@
 #include "moho/render/EffectCover.h"
 #include "moho/render/HdrRenderer.h"
 #include "moho/render/ShadingRate.h"
+#include "moho/render/shadow/GroundSunOnce.h"
 #include "moho/render/ScreenCover.h"
 #include "moho/render/RenderScale.h"
 #include "moho/render/SmaaRenderer.h"
@@ -30,6 +31,7 @@
 #include "moho/render/UiBackdrop.h"
 #include "moho/render/WideBloomRenderer.h"
 #include "moho/particles/ParticleLowRes.h"
+#include "moho/particles/MovementDust.h"
 #include "moho/render/lighting/ModernLighting.h"
 #include "moho/render/lights/LightBinding.h"
 #include "moho/render/lights/LightDebugView.h"
@@ -66,15 +68,6 @@
 
 namespace
 {
-  /*
-   * Rebinds one `shared_ptr<TerrainCommon>` from a raw pointer and releases
-   * prior ownership. The real `boost::shared_ptr<TerrainCommon>::reset(T*)`
-   * this delegates to internally constructs a fresh `shared_count(T*)` control
-   * block before releasing the old one; this single call covers both.
-   *
-   * Callers call `mTerrain.reset(IRenTerrain::Create())`.
-   */
-
   // Added in our engine implementation: whether a world view drew on the head this frame; without one (the menus)
   // the glass panels have nothing behind them to blur.
   bool gWorldDrawnThisFrame = false;
@@ -1271,6 +1264,7 @@ void moho::WRenViewport::D3DWindowOnDeviceExit(
   } else {
     meshRenderer->Reset();
   }
+  moho::AmbientOcclusionRenderer::Get().ForgetFrames();
   ReleaseWaterBodyReflections();
   moho::water::ReleaseReflectionTargets(); // FAF: the Water Quality reflection targets are device resources too
   moho::water::ReleaseWaterReflections();  // and so is the copy of the scene depth the water reads
@@ -1387,6 +1381,7 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   moho::water::BeginWaterFrame(); // FAF: the water's feeds and step run once a frame (WaterSimulation.h)
   // Added in our engine implementation: this frame's hour, light, weather, fog and exposure (Environment.h).
   moho::Environment::Get().BeginFrame();
+  moho::AmbientOcclusionRenderer::Get().BeginFrame(); // Added in our engine implementation (ren_AoEveryOther)
 
   // Added in our engine implementation (moho::gViewportOnlyView): only that view drawn, the others kept
   // registered (the map editor's own view in front of a play's session).
@@ -1412,6 +1407,7 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
     }
   }
 
+  moho::AmbientOcclusionRenderer::Get().EndFrame();
   ++moho::snd_index;
 }
 
@@ -1691,10 +1687,6 @@ namespace
 } // namespace
 
 /**
- * Added in our engine implementation: one world view of `Render`'s per-view
- * loop. A view it skips returns.
- */
-/**
  * Added in our engine implementation (ren_Fxaa, ren_Sharpen, ren_Grade): anti-aliasing, sharpening and grading for a
  * world view on Direct3D 11, 12 and Vulkan, which have no multisampled back buffer.
  */
@@ -1850,6 +1842,10 @@ void moho::WRenViewport::RenderWorldViewPostEffects(
   }
 }
 
+/**
+ * Added in our engine implementation: one world view of `Render`'s per-view
+ * loop. A view it skips returns.
+ */
 void moho::WRenViewport::RenderWorldView(
   SWorldViewInfo* const worldView,
   const int head,
@@ -1952,6 +1948,13 @@ void moho::WRenViewport::RenderWorldView(
     sScaledWorldScope->Resume();
   }
   UpdateRenderViewportCoordinates();
+
+  // Added in our engine implementation (ren_LightsAhead): a worker chooses the frame's lights until BeginFrame below.
+  const moho::lights::FrameWorkScope lightsScope;
+  if (worldView->mTerrain) {
+    const scfa::gal::RenderProfileScope profileLights("LightsStart");
+    moho::lights::StartFrame(moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), *unjitteredCamera);
+  }
 
   // Render the atmosphere/cloud sky dome for this world view before the terrain
   // composite pass (guarded by the ren_SkyDome tuning flag).
@@ -2095,6 +2098,7 @@ void moho::WRenViewport::RenderWorldView(
     // Added in our engine implementation (ren_FarTrees)
     moho::FarTrees::Get().Choose(*mCam, mCam->viewport.r[1], moho::MeshAutoLodPixels(*mCam));
   }
+  moho::TemporalAA::Get().NoteUnits(*meshRenderer); // Added in our engine implementation (ren_TaaMotion)
   // A frame without a shadow map builds the ray-traced scene from this batch (ren_RayViewBatch).
   moho::RayScene::Instance().SubmitFromViewBatch(*meshRenderer, meshRenderer->meshes);
   // Added in our engine implementation (ren_HiddenUnits): units behind a hill, painted on the ground while the head's
@@ -2467,6 +2471,7 @@ void moho::WRenViewport::RenderWorldView(
   }
   {
     const scfa::gal::RenderProfileScope profileEffects("Effects");
+    moho::movementdust::View(worldView->mView->CameraGetZoom(), worldView->mView->GetMaxZoom());
     RenderEffects(false);
   }
   {
@@ -2705,6 +2710,7 @@ void moho::WRenViewport::Render(
     const scfa::gal::RenderProfileScope profileUiFrames("UiFrames");
     uiManager->RenderFrames(mHead, mPrimBatcher.get());
   }
+  moho::HdrRenderer::Get().EndHeadFrames(); // Added in our engine implementation (ren_HdrBeginRect)
 
   // Range-ring category filter, refreshed from the session's overlay filters
   // before any world view draws.
@@ -2924,12 +2930,15 @@ void moho::WRenViewport::RenderCompositeTerrain(
 )
 {
   moho::CD3DDevice* const device = moho::D3D_GetDevice();
+  moho::Shadow* const shadowContext =
+    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr;
+  // Added in our engine implementation (ren_GroundSunOnce): ahead of the scope below, so this one draw builds its
+  // pipeline in place; were it left out for a frame, the ground would be lit by a term that isn't there.
+  RenderGroundSun(terrain, shadowContext);
+
   device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
   device->SetColorWriteState(true, false);
   SetViewportToLocalScreen();
-
-  moho::Shadow* const shadowContext =
-    mShadowRenderer.mShadowFidelity != 0 && !ShadowsDisabledByEnv() ? &mShadowRenderer : nullptr;
 
   // Added in our engine implementation (ren_AsyncPipelines): the terrain and its decals draw every frame, so a
   // draw whose pipeline a worker is still building can wait a frame (scfa/gal/PipelineDefer.h); a decal or stratum
@@ -2965,6 +2974,37 @@ void moho::WRenViewport::RenderCompositeTerrain(
     RenderHitMarks(false);
   }
   terrain->DrawTerrainSkirt();
+}
+
+/**
+ * Added in our engine implementation (ren_GroundSunOnce): the ground's sun term into the alpha of the picture of its
+ * normals, by the ground's own triangles against the depth they left there.
+ */
+void moho::WRenViewport::RenderGroundSun(
+  TerrainCommon* const terrain,
+  moho::Shadow* const shadowContext
+)
+{
+  moho::groundsun::Drop();
+  if (
+    shadowContext == nullptr || !moho::ren_Terrain || !mPrimaryTargetLocks[mHead] ||
+    !moho::groundsun::Wanted(*shadowContext)
+  ) {
+    return;
+  }
+  const scfa::gal::RenderProfileScope profileSun("TerrainGroundSun"); // render profile: the ground's sun term
+  moho::CD3DDevice* const device = moho::D3D_GetDevice();
+  if (scfa::gal::Device* const galDevice = device->GetGalDevice(); galDevice != nullptr) {
+    (void)galDevice->ClearTextures(); // the target was the terrain effect's picture of the normals a frame ago
+  }
+  const std::int32_t head = mHead;
+  device->SetRenderTarget1(mPrimaryTargetLocks[head].get(), mDepthStencilLocks[head].get(), false, 0, 1.0f, 0);
+  device->SetColorWriteState(false, true);
+  SetViewportToLocalScreen();
+  if (terrain->DrawGroundSun(shadowContext)) {
+    moho::groundsun::Stored(*shadowContext);
+  }
+  device->SetColorWriteState(true, true);
 }
 
 /**
@@ -3623,6 +3663,7 @@ void moho::WRenViewport::TransformTerrainNormals()
 
   const std::int32_t head = mHead;
   device->SetRenderTarget1(mPrimaryTargetLocks[head].get(), mDepthStencilLocks[head].get(), false, 0, 1.0f, 0);
+  moho::groundsun::Drop(); // ren_GroundSunOnce: this pass writes the alpha that held the ground's sun term
 
   int headWidth = device->GetHeadWidth(static_cast<unsigned int>(head));
   int headHeight = device->GetHeadHeight(static_cast<unsigned int>(head));

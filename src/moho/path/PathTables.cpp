@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <functional>
 #include <new>
 #include <optional>
 #include <type_traits>
@@ -23,6 +24,7 @@
 
 #include "scfa/core/algorithms/AStarSearch.h"
 #include "scfa/core/reflection/SerializationError.h"
+#include "legacy/algorithms/Sort.h"
 #include "legacy/containers/Vector.h"
 #include "scfa/core/containers/DList.h"
 #include "scfa/core/containers/ReadArchive.h"
@@ -51,6 +53,7 @@
 #include "moho/sim/SimJobStream.h"
 #include "moho/sim/SimWorkerOrder.h"
 #include "moho/sim/SimWorkerPool.h"
+#include "moho/task/CLuaTask.h"
 #include "platform/SpinPause.h"
 #include "moho/ai/CAiPathFinderSearch.h"
 #include "moho/console/CConCommand.h"
@@ -218,6 +221,16 @@ namespace
   // asks for is kept.
   thread_local moho::IPathTraveler* tAheadTraveler = nullptr;
   thread_local std::vector<std::pair<std::uint32_t, bool>>* tAheadProbes = nullptr;
+#if SCFA_ARCH_64BIT // sim_PathAheadDirtyClusters
+  /// Where the search stood before the expansion it is in.
+  struct SAheadMark
+  {
+    std::int32_t mBudget = 0;
+    std::size_t mBuilt = 0;
+    std::size_t mAsked = 0;
+  };
+  thread_local SAheadMark* tAheadMark = nullptr;
+#endif
   // sim_ParallelPathCancel: on a sim worker, the running job's cancel flag (its result will never be taken).
   thread_local const std::atomic<bool>* tAheadCancel = nullptr;
 } // namespace
@@ -226,8 +239,9 @@ namespace moho
 {
   TConVar<bool> gTConVar_sim_PathFastSearch(
     "sim_PathFastSearch",
-    "Unit pathfinding calls the unit's edge tests directly and moves open-list entries once instead of swapping them "
-    "(same paths). 0 runs the search the original way.",
+    "Unit pathfinding calls the unit's edge tests directly and moves open-list entries once instead of swapping them, "
+    "and on 64-bit builds the search that joins path clusters keeps its records inside itself (same paths). 0 runs "
+    "the searches the original way.",
     &scfa::gAStarFastSearch
   );
 
@@ -312,6 +326,19 @@ namespace moho
      * worker, which leaves the traveler where it is linked (`CurrentTraveler` answers `tAheadTraveler`).
      */
     void BeginQueryAhead(IPathTraveler& traveler, PathTables& owner);
+
+    /// Added in our engine implementation (sim_PathAheadAcrossTicks): this search goes on where `serial` stands.
+    void CopySearchFrom(
+      const ImplBase& serial
+    )
+    {
+      CopyOpenAndNodes(serial);
+      mClosestCell = serial.mClosestCell;
+      mClosestDistance = serial.mClosestDistance;
+      mClusterMap = serial.mClusterMap;
+      mExpandCount = serial.mExpandCount;
+      mPathCap = serial.mPathCap;
+    }
 
     /**
      * Added in our engine implementation (sim_ParallelPath, sim_PathReplay): the end of `FinishQuery` with the path a
@@ -558,7 +585,11 @@ namespace moho
 
         const scfa::HaStar::Subcluster& subcluster = clusterMap.mLevels[level];
 #if SCFA_ARCH_64BIT
-        if (tReplayClusters != nullptr) [[unlikely]] { // sim_PathReplay: a cluster this search read
+        const scfa::HaStar::SPrivateCluster* own = nullptr; // sim_PathAheadDirtyClusters: only ever with the list below
+        if (tReplayClusters != nullptr && scfa::HaStar::tPrivateClusters != nullptr) [[unlikely]] {
+          own = scfa::HaStar::tPrivateClusters->Find(level, clusterX, clusterZ);
+        }
+        if (tReplayClusters != nullptr && own == nullptr) [[unlikely]] { // sim_PathReplay: a cluster this search read
           const std::uint32_t read = PackClusterRead(level, clusterX + clusterZ * subcluster.mWidth);
           // Neighbouring expansions read the same clusters: a repeat of the last few is not noted again.
           const std::size_t size = tReplayClusters->size();
@@ -578,7 +609,12 @@ namespace moho
         const scfa::HaStar::Cluster& slot = subcluster.mArray[clusterX + clusterZ * subcluster.mWidth];
         const std::optional<scfa::HaStar::Cluster> heldHandle =
           scfa::gAStarFastSearch ? std::nullopt : std::optional<scfa::HaStar::Cluster>(slot);
-        scfa::HaStar::Cluster::Data* const data = heldHandle.has_value() ? heldHandle->mData : slot.mData;
+        const scfa::HaStar::Cluster::Data* data = heldHandle.has_value() ? heldHandle->mData : slot.mData;
+#if SCFA_ARCH_64BIT // sim_PathAheadDirtyClusters
+        if (own != nullptr) [[unlikely]] {
+          data = own->Data();
+        }
+#endif
 
         const std::uint32_t nodeCount = (data != nullptr) ? data->mNodeCount : 0u;
         const scfa::HaStar::Cluster::Node* const nodes = (data != nullptr) ? data->mNodes : nullptr;
@@ -842,6 +878,13 @@ namespace moho
       if (cancel->load(std::memory_order_relaxed)) {
         return Step::BudgetExhausted;
       }
+#if SCFA_ARCH_64BIT // sim_PathAheadDirtyClusters
+      if (tAheadMark != nullptr) {
+        tAheadMark->mBudget = mBudget;
+        tAheadMark->mBuilt = scfa::HaStar::tPrivateClusters->mCount;
+        tAheadMark->mAsked = scfa::HaStar::tPrivateClusters->mAsked.size();
+      }
+#endif
     }
     --mBudget;
     ++mExpandCount;
@@ -2157,6 +2200,7 @@ namespace moho
       float mClosestDistance = 0.0f;
       bool mReachedGoal = false;
       bool mUsed = false;
+      bool mFromPass = false;               // reads of a pass run ahead are in it (counts)
       std::vector<std::uint64_t> mProbes;   // sorted by cell, one per cell
       std::vector<std::uint32_t> mClusters; // sorted, unique
       std::vector<SOCellPos> mCells;        // BuildPath's result
@@ -2172,6 +2216,7 @@ namespace moho
       bool mActive = false;
       bool mValid = false;
       bool mFound = false; // a record with these inputs was there when the search began (stats)
+      bool mFromPass = false;
       const CAiPathFinder* mFinder = nullptr;
       SReplayInputs mInputs{};
       std::uint32_t mEpoch = 0;
@@ -2211,6 +2256,9 @@ namespace moho
       std::uint64_t mChecked = 0;
       std::uint64_t mCheckedExpansions = 0;
       std::uint64_t mMismatches = 0;
+      std::uint64_t mPassRecorded = 0; // of the ones above, those with reads of a pass run ahead
+      std::uint64_t mPassTaken = 0;
+      std::uint64_t mPassChecked = 0;
     };
 
     struct SReplayTable
@@ -2325,7 +2373,7 @@ namespace moho
         "taken=%llu takenExp=%llu refusedEpoch=%llu refusedCluster=%llu refusedProbe=%llu refusedBudget=%llu "
         "probesAsked=%llu checked=%llu checkedExp=%llu mismatches=%llu refusedBudgetExp=%llu refusedClusterExp=%llu "
         "refusedProbeExp=%llu noRecordExp=%llu notRecordedCapCutExp=%llu notRecordedOtherExp=%llu evicted=%llu "
-        "bytes=%llu firstSeen=%llu heldMatched=%llu",
+        "bytes=%llu firstSeen=%llu heldMatched=%llu, of a pass run ahead: recorded=%llu taken=%llu checked=%llu",
         when,
         static_cast<unsigned long long>(s.mFinished),
         static_cast<unsigned long long>(s.mFinishedExpansions),
@@ -2352,7 +2400,10 @@ namespace moho
         static_cast<unsigned long long>(s.mEvicted),
         static_cast<unsigned long long>(ReplayTable().mBytes),
         static_cast<unsigned long long>(s.mFirstSeen),
-        static_cast<unsigned long long>(s.mHeldMatched)
+        static_cast<unsigned long long>(s.mHeldMatched),
+        static_cast<unsigned long long>(s.mPassRecorded),
+        static_cast<unsigned long long>(s.mPassTaken),
+        static_cast<unsigned long long>(s.mPassChecked)
       );
     }
 
@@ -2424,6 +2475,7 @@ namespace moho
       record.mClosestDistance = base.mClosestDistance;
       record.mReachedGoal = reachedGoal;
       record.mUsed = false;
+      record.mFromPass = recorder.mFromPass;
       // Exact-size copies: the recorder keeps its buffers, so no record holds the largest lists any search needed.
       record.mProbes = std::vector<std::uint64_t>(recorder.mProbes.begin(), recorder.mProbes.end());
       record.mClusters = std::vector<std::uint32_t>(recorder.mClusters.begin(), recorder.mClusters.end());
@@ -2454,6 +2506,7 @@ namespace moho
       }
       table.mBytes += listBytes(record);
       ++table.mStats.mRecorded;
+      table.mStats.mPassRecorded += record.mFromPass ? 1u : 0u;
 
       // Over the byte budget: the oldest other records give their storage back.
       for (std::size_t tries = 0; table.mBytes > kReplayMaxBytes && tries < table.mSlots.size(); ++tries) {
@@ -2550,6 +2603,7 @@ namespace moho
       base.mClosestDistance = record->mClosestDistance;
       budget = base.mBudget;
       ++stats.mTaken;
+      stats.mPassTaken += record->mFromPass ? 1u : 0u;
       stats.mTakenExpansions += static_cast<std::uint64_t>(record->mExpansions);
       const_cast<SReplayRecord*>(record)->mUsed = true;
       // FinishQueryWithCells copies the cells into the queue's result before the traveler's callback runs.
@@ -2569,6 +2623,7 @@ namespace moho
       recorder.mActive = false;
       recorder.mValid = false;
       recorder.mFound = tReplayLookupFound;
+      recorder.mFromPass = false;
       tReplayLookupFound = false;
       const bool recordIt = tReplayRecordIt;
       tReplayRecordIt = false;
@@ -2686,6 +2741,7 @@ namespace moho
         if (recorder->mExpect) {
           recorder->mExpect = false;
           ++table.mStats.mChecked;
+          table.mStats.mPassChecked += recorder->mExpected.mFromPass ? 1u : 0u;
           table.mStats.mCheckedExpansions += static_cast<std::uint64_t>(base.mExpandCount);
           const SReplayRecord& expected = recorder->mExpected;
           const bool same = expected.mExpansions == base.mExpandCount - recorder->mCuts && recorder->mCuts == 0 &&
@@ -2754,6 +2810,31 @@ namespace moho
     "With sim_ParallelPath: every search also runs on its turn, and a search run ahead that would have been taken is "
     "compared with it (PATHAHEAD mismatch lines; counts every 500 armies phases).",
     &sim_ParallelPathCheck
+  );
+
+  bool sim_PathAheadAcrossTicks = true;
+  TConVar<bool> gTConVar_sim_PathAheadAcrossTicks(
+    "sim_PathAheadAcrossTicks",
+    "With sim_ParallelPath: as the armies start to tick, each path queue's whole next turn (the search in flight and "
+    "the queued ones, up to its budget) runs ahead on the workers, and is taken on the turn while everything it read "
+    "is unchanged (same paths, same tick).",
+    &sim_PathAheadAcrossTicks
+  );
+
+  bool sim_PathAheadDirtyClusters = true;
+  TConVar<bool> gTConVar_sim_PathAheadDirtyClusters(
+    "sim_PathAheadDirtyClusters",
+    "With sim_PathAheadAcrossTicks: a pass run ahead that meets a cluster to rebuild builds it for itself and goes on; "
+    "on the turn the map's own rebuild takes what was computed (same paths, same tick).",
+    &sim_PathAheadDirtyClusters
+  );
+
+  bool sim_PathAheadAcrossTicksCheck = false;
+  TConVar<bool> gTConVar_sim_PathAheadAcrossTicksCheck(
+    "sim_PathAheadAcrossTicksCheck",
+    "With sim_PathAheadAcrossTicks: each search that would be taken runs on its turn as well and is compared, path or "
+    "whole search state (PATHPASS mismatch lines; counts every 500 armies phases).",
+    &sim_PathAheadAcrossTicksCheck
   );
 
   std::atomic<bool> gPathAheadActive{false};
@@ -2966,6 +3047,9 @@ namespace moho
       const LuaCFunctionPtr function
     )
     {
+      if (sim_PathAheadAcrossTicks && (function == &cfunc_ForkThread || function == &cfunc_KillThread)) {
+        return; // they only make or end a Lua thread and its task, which no search reads
+      }
       if (function == nullptr || !LUA_IsLibraryCFunction(function)) {
         PATH_AheadBarrier(EPathAheadWrite::LuaCall);
       }
@@ -3050,10 +3134,748 @@ namespace moho
       return nullptr;
     }
 
+    /// One search of a pass run ahead (sim_PathAheadAcrossTicks): the one in flight, or one a queued finder starts.
+    struct SPassPiece
+    {
+      CAiPathFinder* mFinder = nullptr;
+      SReplayInputs mInputs;       // what it reads from its finder, taken as the job was queued
+      std::int32_t mRecorded = -1; // >= 0: a record will probably serve it, with this many expansions; nothing runs
+      bool mBegins = false;        // it starts here (else: the search in flight goes on)
+      // Written by the job.
+      std::int32_t mBudgetBefore = 0;
+      std::int32_t mBudgetAfter = 0;
+      std::int32_t mExpandCount = 0;
+      std::int32_t mPathCap = 0;
+      SOCellPos mClosestCell{};
+      float mClosestDistance = 0.0f;
+      scfa::HaStar::ClusterMap* mClusterMap = nullptr;
+      PathQueue::ImplBase::Step mStep = PathQueue::ImplBase::Step::Continue;
+      bool mAtCluster = false; // it stands before an expansion that meets a cluster to rebuild
+      std::size_t mFirstProbe = 0;
+      std::size_t mFirstCluster = 0;
+      std::size_t mPrivate = 0; // which of the pass's private cluster lists, one per map
+      std::size_t mBuiltFrom = 0, mBuiltTo = 0;
+      std::size_t mAskedFrom = 0, mAskedTo = 0;
+      std::size_t mUsedFrom = 0, mUsedTo = 0; // earlier pieces' clusters
+      std::vector<SOCellPos> mCells; // BuildPath's result, of a search that ended
+    };
+
+    /// A queue's whole next `Work`, run ahead (sim_PathAheadAcrossTicks): the search in flight in the queue's own
+    /// state, the ones it starts in the pass's.
+    struct SPass
+    {
+      const PathQueue* mQueue = nullptr;
+      PathTables* mOwner = nullptr;
+      PathQueue::ImplBase* mSerial = nullptr; // the queue's own search
+      std::unique_ptr<PathQueue::ImplBase> mSearch =
+        std::make_unique<PathQueue::ImplBase>(); // of the searches it starts
+      std::unique_ptr<PathQueue::ImplBase> mCheckSearch = std::make_unique<PathQueue::ImplBase>(); // check mode
+      std::vector<SPassPiece> mPieces; // reused: the first mCount count
+      std::size_t mCount = 0;
+      std::size_t mRan = 0; // the job: how many pieces it finished or stopped in
+      std::vector<std::uint64_t> mProbes;
+      std::vector<std::uint32_t> mClusters;
+      std::vector<std::unique_ptr<scfa::HaStar::SPrivateClusters>> mPrivate; // sim_PathAheadDirtyClusters
+      std::size_t mPrivateUsed = 0;
+      bool mBuildClusters = false;
+      std::int32_t mBudget = 0;
+      std::int32_t mTicket = CSimJobStream::kRanInline;
+      std::uint32_t mDirtySerial = 0;
+      std::uint32_t mMapEpoch = 0;
+      std::size_t mTakeLimit = 0; // sim thread: pieces from here on had their finder written
+      bool mLaunched = false;
+      bool mContinues = false; // its first piece is a search in flight
+      // The search in flight goes on in the queue's own state, and is put back when it isn't taken.
+      PathQueue::ImplBase::SUndo mUndo;
+      std::int32_t mUndoBudget = 0;
+      std::int32_t mUndoExpandCount = 0;
+      SOCellPos mUndoClosestCell{};
+      float mUndoClosestDistance = 0.0f;
+      bool mTouched = false;                // the queue's own state is ahead of its turn
+      bool mSettledHere = false;            // the sim thread ran it at a barrier
+      std::atomic<std::size_t> mCurrent{0}; // 1 + the piece the job reads now, 0 before the first
+      std::atomic<std::size_t> mStopAt{0};  // the job starts no piece from here on
+      std::atomic<bool> mCancel{false};
+    };
+
+    /// Counts of the sim thread, for the line every 500 armies phases.
+    struct SPassStats
+    {
+      std::uint64_t mLaunched = 0, mWaited = 0, mDropped = 0;
+      std::uint64_t mTaken = 0, mTakenExpansions = 0, mTakenAtCluster = 0, mContinued = 0, mRecordsServed = 0;
+      std::uint64_t mNotFront = 0, mBudget = 0, mInputs = 0, mClusters = 0, mProbes = 0, mStale = 0, mRecordGone = 0;
+      std::uint64_t mPutBack = 0;
+      std::uint64_t mBarrierWaits = 0, mBarrierDrops = 0, mSettles = 0, mSettledHere = 0, mSettledRefused = 0;
+      std::uint64_t mBuilt = 0, mCheaper = 0, mBehind = 0;
+      std::uint64_t mChecked = 0, mMismatches = 0;
+    };
+    static SPassStats& PassStats()
+    {
+      static SPassStats stats;
+      return stats;
+    }
+    static inline std::vector<std::unique_ptr<SPass>> sPasses; // reused each phase, stable addresses
+
+    [[nodiscard]] static SPass* LaunchedPass(
+      const void* const queue
+    )
+    {
+      for (const std::unique_ptr<SPass>& pass : sPasses) {
+        if (pass->mLaunched && pass->mQueue == queue) {
+          return pass.get();
+        }
+      }
+      return nullptr;
+    }
+
+    /// The job: the pass as `Work` would run it; every read noted.
+    static void RunPass(
+      void* const context
+    )
+    {
+      SPass& pass = *static_cast<SPass*>(context);
+      if (pass.mCancel.load(std::memory_order_relaxed)) {
+#if defined(SCFA_WORKER_ORDER_CHECK)
+        worker_order::NoteCancelled(reinterpret_cast<const void*>(&RunPass));
+#endif
+        return;
+      }
+      std::int32_t budget = pass.mBudget;
+      try {
+        for (std::size_t at = 0; at < pass.mCount && budget > 0; ++at) {
+          SPassPiece& piece = pass.mPieces[at];
+          pass.mCurrent.store(at + 1, std::memory_order_seq_cst);
+          if (pass.mStopAt.load(std::memory_order_seq_cst) <= at) {
+            break;
+          }
+          piece.mBudgetBefore = budget;
+          piece.mFirstProbe = pass.mProbes.size();
+          piece.mFirstCluster = pass.mClusters.size();
+          piece.mAtCluster = false;
+          if (piece.mRecorded >= 0) {
+            if (budget <= piece.mRecorded) {
+              break;
+            }
+            budget -= piece.mRecorded;
+            piece.mBudgetAfter = budget;
+            ++pass.mRan;
+            continue;
+          }
+          tAheadTraveler = piece.mFinder;
+          tReplayProbes = &pass.mProbes;
+          tReplayClusters = &pass.mClusters;
+          tAheadCancel = &pass.mCancel;
+          scfa::HaStar::tClusterAhead = true;
+          scfa::HaStar::tClusterAheadStopped = false;
+          PathQueue::ImplBase& search = piece.mBegins ? *pass.mSearch : *pass.mSerial;
+          if (piece.mBegins) {
+            search.BeginQueryAhead(*piece.mFinder, *pass.mOwner);
+          } else {
+            pass.mUndoBudget = search.mBudget;
+            pass.mUndoExpandCount = search.mExpandCount;
+            pass.mUndoClosestCell = search.mClosestCell;
+            pass.mUndoClosestDistance = search.mClosestDistance;
+            search.NoteUndo(pass.mUndo);
+            pass.mTouched = true;
+          }
+          search.mBudget = budget;
+          scfa::HaStar::SPrivateClusters* own = nullptr;
+          SAheadMark mark;
+          if (pass.mBuildClusters) {
+            piece.mPrivate = 0;
+            while (piece.mPrivate < pass.mPrivateUsed && pass.mPrivate[piece.mPrivate]->mMap != search.mClusterMap) {
+              ++piece.mPrivate;
+            }
+            if (piece.mPrivate == pass.mPrivateUsed) {
+              if (pass.mPrivateUsed == pass.mPrivate.size()) {
+                pass.mPrivate.push_back(std::make_unique<scfa::HaStar::SPrivateClusters>());
+              }
+              pass.mPrivate[pass.mPrivateUsed++]->mMap = nullptr;
+            }
+            own = pass.mPrivate[piece.mPrivate].get();
+            own->Begin(*search.mClusterMap, pass.mClusters);
+            piece.mBuiltFrom = piece.mBuiltTo = own->mCount;
+            piece.mAskedFrom = piece.mAskedTo = own->mAsked.size();
+            piece.mUsedFrom = piece.mUsedTo = own->mUsed.size();
+            scfa::HaStar::tPrivateClusters = own;
+            tAheadMark = &mark;
+          }
+          PathQueue::ImplBase::Step step;
+          {
+            const TraversePassScope traversePass(piece.mFinder);
+            step = search.WorkOnce(search);
+          }
+          const bool atCluster = scfa::HaStar::tClusterAheadStopped;
+          LeaveSearch();
+          if (pass.mCancel.load(std::memory_order_relaxed)) {
+            break;
+          }
+          if (atCluster) {
+            // The expansion that met the cluster is given back: the search on its turn starts there.
+            search.mBudget = own != nullptr ? mark.mBudget : search.mBudget + 1;
+            --search.mExpandCount;
+            if (own != nullptr) {
+              own->mCount = mark.mBuilt;
+              own->mAsked.resize(mark.mAsked);
+            }
+          }
+          if (own != nullptr) {
+            piece.mBuiltTo = own->mCount;
+            piece.mAskedTo = own->mAsked.size();
+            piece.mUsedTo = own->mUsed.size();
+          }
+          {
+            std::uint32_t* const reads = pass.mClusters.data();
+            fa::sort(reads + piece.mFirstCluster, reads + pass.mClusters.size(), std::less<>{});
+            const auto first = pass.mClusters.begin() + static_cast<std::ptrdiff_t>(piece.mFirstCluster);
+            pass.mClusters.erase(std::unique(first, pass.mClusters.end()), pass.mClusters.end());
+          }
+          budget = search.mBudget;
+          piece.mBudgetAfter = budget;
+          piece.mExpandCount = search.mExpandCount;
+          piece.mPathCap = search.mPathCap;
+          piece.mClosestCell = search.mClosestCell;
+          piece.mClosestDistance = search.mClosestDistance;
+          piece.mClusterMap = search.mClusterMap;
+          piece.mStep = step;
+          piece.mAtCluster = atCluster;
+          ++pass.mRan;
+          if (step == PathQueue::ImplBase::Step::BudgetExhausted) {
+            break;
+          }
+          fa::vector<SOCellPos> cells;
+          (void)search.BuildPath(search.mClosestCell, cells);
+          piece.mCells.assign(cells.begin(), cells.end());
+        }
+      } catch (...) {
+        LeaveSearch(); // the pieces before the one that failed stand
+      }
+      pass.mSerial->EndUndo();
+    }
+
+    /// The search in flight stands again where the queue left it.
+    static void PutBack(
+      SPass& pass
+    ) noexcept
+    {
+      if (!pass.mTouched) {
+        return;
+      }
+      pass.mTouched = false;
+      PathQueue::ImplBase& search = *pass.mSerial;
+      search.Undo(pass.mUndo);
+      search.mBudget = pass.mUndoBudget;
+      search.mExpandCount = pass.mUndoExpandCount;
+      search.mClosestCell = pass.mUndoClosestCell;
+      search.mClosestDistance = pass.mUndoClosestDistance;
+      ++PassStats().mPutBack;
+    }
+
+    static void LeaveSearch() noexcept
+    {
+      tAheadTraveler = nullptr;
+      tReplayProbes = nullptr;
+      tReplayClusters = nullptr;
+      tAheadCancel = nullptr;
+      tAheadMark = nullptr;
+      scfa::HaStar::tPrivateClusters = nullptr;
+      scfa::HaStar::tClusterAhead = false;
+      scfa::HaStar::tClusterAheadStopped = false;
+    }
+
+    /// Queues one job per queue that has work, in the armies' order.
+    static void LaunchPasses(
+      Sim& sim
+    )
+    {
+      constexpr std::size_t kMaxPieces = 32;
+      if (!sim_PathAheadAcrossTicks || !scfa::AStarFlatNodeTableEnabled() || FLOW_LogLongSearches() > 0) {
+        return;
+      }
+      std::int32_t budget = 2500;
+      (void)ReadSimConVarValue<int>(&sim, "path_ArmyBudget", budget);
+      if (budget <= 0) {
+        return;
+      }
+      CSimJobStream& stream = CSimJobStream::Get();
+      const bool records = sim_PathReplay;
+      std::size_t used = 0;
+      for (CArmyImpl* const army : sim.mArmiesList) {
+        PathQueue* const queue = army != nullptr ? army->PathFinder : nullptr;
+        if (queue == nullptr || !queue->mImpl || queue->mImpl->mOwner == nullptr) {
+          continue;
+        }
+        PathQueue::Impl& impl = *queue->mImpl;
+        const bool continues = !impl.mBase.mTraveler.empty();
+        if (!continues && impl.mPendingTravelers.empty()) {
+          continue;
+        }
+        if (used == sPasses.size()) {
+          sPasses.push_back(std::make_unique<SPass>());
+        }
+        SPass* const pass = sPasses[used].get();
+        pass->mQueue = queue;
+        pass->mCount = 0;
+        pass->mContinues = continues;
+        const auto add = [&](IPathTraveler* const traveler, const bool begins) {
+          auto* const finder = dynamic_cast<CAiPathFinder*>(traveler);
+          if (finder == nullptr) {
+            return false;
+          }
+          if (pass->mCount == pass->mPieces.size()) {
+            pass->mPieces.emplace_back();
+          }
+          SPassPiece& piece = pass->mPieces[pass->mCount];
+          if (!CaptureReplayInputs(*finder, *impl.mOwner, piece.mInputs)) {
+            return false;
+          }
+          piece.mFinder = finder;
+          piece.mBegins = begins;
+          piece.mRecorded = -1;
+          if (begins && records) {
+            const SReplayRecord* const record = FindReplayRecord(piece.mInputs, HashReplayInputs(piece.mInputs));
+            piece.mRecorded = record != nullptr ? record->mExpansions : -1;
+          }
+          (void)scfa::HaStar::ClusterDirtyStampsFor(
+            *static_cast<const scfa::HaStar::ClusterMap*>(piece.mInputs.mClusterMap)
+          );
+          ++pass->mCount;
+          return true;
+        };
+        if (continues && !add(impl.mBase.mTraveler.front(), false)) {
+          continue;
+        }
+        for (IPathTraveler* const traveler : impl.mPendingTravelers) {
+          if (pass->mCount == kMaxPieces || !add(traveler, true)) {
+            break;
+          }
+        }
+        if (pass->mCount == 0) {
+          continue;
+        }
+        pass->mOwner = impl.mOwner;
+        pass->mSerial = &impl.mBase;
+        pass->mRan = 0;
+        pass->mProbes.clear();
+        pass->mClusters.clear();
+        pass->mPrivateUsed = 0;
+        pass->mBuildClusters = sim_PathAheadDirtyClusters;
+        pass->mBudget = budget;
+        pass->mDirtySerial = scfa::HaStar::gClusterDirtySerial;
+        pass->mMapEpoch = scfa::HaStar::gClusterMapEpoch;
+        pass->mSettledHere = false;
+        pass->mTakeLimit = pass->mCount;
+        pass->mCurrent.store(0, std::memory_order_relaxed);
+        pass->mStopAt.store(pass->mCount, std::memory_order_relaxed);
+        pass->mCancel.store(false, std::memory_order_relaxed);
+        pass->mTouched = false;
+        pass->mLaunched = true;
+        pass->mTicket = stream.Enqueue(&RunPass, pass);
+        ++PassStats().mLaunched;
+        ++used;
+      }
+      stream.Publish();
+    }
+
+    /// The sim thread is about to write `finder`: no job reads it any more, and no search of it is taken.
+    static void PassFinderWrite(
+      const CAiPathFinder& finder
+    )
+    {
+      SPass* const pass = LaunchedPass(static_cast<const PathQueue*>(finder.mPathQueueProxy));
+      if (pass == nullptr) {
+        return;
+      }
+      for (std::size_t at = 0; at < pass->mTakeLimit; ++at) {
+        if (pass->mPieces[at].mFinder != &finder) {
+          continue;
+        }
+        pass->mTakeLimit = at;
+        pass->mStopAt.store(at, std::memory_order_seq_cst);
+        if (pass->mCurrent.load(std::memory_order_seq_cst) > at) {
+          pass->mCancel.store(true, std::memory_order_relaxed); // in this search or a later one: of no use any more
+          CSimJobStream& stream = CSimJobStream::Get();
+          if (!stream.IsDone(pass->mTicket)) {
+            stream.Finish(pass->mTicket);
+          }
+        }
+        return;
+      }
+    }
+
+    /// Every launched pass ends now: those no worker has started run here, the last ones first.
+    static void SettlePasses()
+    {
+      CSimJobStream& stream = CSimJobStream::Get();
+      bool any = false;
+      for (std::size_t i = sPasses.size(); i > 0; --i) {
+        SPass& pass = *sPasses[i - 1];
+        if (pass.mLaunched && !stream.IsDone(pass.mTicket)) {
+          any = true;
+          const std::uint64_t before = stream.Stats().mStolen;
+          stream.Finish(pass.mTicket);
+          pass.mSettledHere = stream.Stats().mStolen != before;
+          PassStats().mSettledHere += pass.mSettledHere ? 1u : 0u;
+        }
+      }
+      PassStats().mSettles += any ? 1u : 0u;
+    }
+
+    /// The sim thread is about to write what searches read: the running passes end first.
+    static void PassBarrier(
+      const EPathAheadWrite cause
+    )
+    {
+      if (cause != EPathAheadWrite::ClusterMap) {
+        SettlePasses();
+        return;
+      }
+      // Inside a search of this thread: a pass no worker has started can't run here.
+      CSimJobStream& stream = CSimJobStream::Get();
+      for (const std::unique_ptr<SPass>& pass : sPasses) {
+        if (!pass->mLaunched || stream.IsDone(pass->mTicket)) {
+          continue;
+        }
+        if (stream.TryDrop(pass->mTicket)) {
+          pass->mLaunched = false;
+          ++PassStats().mBarrierDrops;
+          continue;
+        }
+        stream.Finish(pass->mTicket);
+        ++PassStats().mBarrierWaits;
+      }
+    }
+
+    /// Whether everything `piece` read is the same now.
+    [[nodiscard]] static bool PieceHolds(
+      const SPass& pass,
+      const std::size_t at
+    )
+    {
+      const SPassPiece& piece = pass.mPieces[at];
+      SReplayInputs now;
+      if (
+        !CaptureReplayInputs(*piece.mFinder, *pass.mOwner, now) ||
+        std::memcmp(&now, &piece.mInputs, sizeof(now)) != 0 || pass.mMapEpoch != scfa::HaStar::gClusterMapEpoch
+      ) {
+        ++PassStats().mInputs;
+        return false;
+      }
+      // Always asked, whatever was written since: the answers hang on the states, orders and layers of the units near a
+      // cell as well, and those change without a call of PATH_AheadBarrier.
+      const bool last = at + 1 == pass.mRan;
+      const auto& map = *static_cast<const scfa::HaStar::ClusterMap*>(piece.mInputs.mClusterMap);
+      const scfa::HaStar::ClusterDirtyStamps& stamps = scfa::HaStar::ClusterDirtyStampsFor(map);
+      const std::size_t clusters = last ? pass.mClusters.size() : pass.mPieces[at + 1].mFirstCluster;
+      for (std::size_t i = piece.mFirstCluster; i < clusters; ++i) {
+        const std::uint32_t read = pass.mClusters[i];
+        const int level = static_cast<int>(read >> 24);
+        const std::uint32_t index = read & 0x00FFFFFFu;
+        const std::vector<std::uint32_t>& row = stamps.mLevels[level];
+        const auto width = static_cast<std::uint32_t>(map.mLevels[level].mWidth);
+        if (
+          index >= row.size() || row[index] > pass.mDirtySerial ||
+          !scfa::HaStar::ClusterIsClean(map, level, static_cast<int>(index % width), static_cast<int>(index / width))
+        ) {
+          ++PassStats().mClusters;
+          return false;
+        }
+      }
+      const std::size_t probes = last ? pass.mProbes.size() : pass.mPieces[at + 1].mFirstProbe;
+      for (std::size_t i = piece.mFirstProbe; i < probes; ++i) {
+        const std::uint64_t probe = pass.mProbes[i];
+        const auto key = static_cast<std::uint32_t>(probe);
+        SOCellPos cell;
+        std::memcpy(&cell, &key, sizeof(cell));
+        if (piece.mFinder->CanTraverseCell(cell) != ((probe >> 32) != 0u)) {
+          ++PassStats().mProbes;
+          return false;
+        }
+      }
+      if (pass.mBuildClusters) {
+        const scfa::HaStar::SPrivateClusters& own = *pass.mPrivate[piece.mPrivate];
+        if (!own.UsedAreThere(piece.mUsedFrom, piece.mUsedTo) || !own.Holds(piece.mBuiltFrom, piece.mBuiltTo)) {
+          ++PassStats().mClusters;
+          return false;
+        }
+      }
+      return true;
+    }
+
+    /// sim_PathAheadAcrossTicksCheck: runs the piece's `expansions` on the queue's own state and compares; its clusters
+    /// are in the map by now.
+    static void CheckPiece(
+      const SPass& pass,
+      const std::size_t at,
+      PathQueue::ImplBase& base,
+      const std::int32_t expansions
+    )
+    {
+      const SPassPiece& piece = pass.mPieces[at];
+      const bool cut = piece.mStep == PathQueue::ImplBase::Step::BudgetExhausted;
+      // A search that ends, or stands before a cluster, needs one more than it spends to come that far.
+      base.mBudget = expansions + (cut && !piece.mAtCluster ? 0 : 1);
+      PathQueue::ImplBase::Step step;
+      {
+        const TraversePassScope traversePass(base.CurrentTraveler());
+        step = base.WorkOnce(base);
+      }
+      const std::int32_t left = base.mBudget;
+      if (piece.mAtCluster) {
+        --base.mExpandCount;
+      }
+      bool same = step == piece.mStep && left == (cut ? 0 : 1) && base.mExpandCount == piece.mExpandCount &&
+        base.mPathCap == piece.mPathCap && base.mClusterMap == piece.mClusterMap &&
+        std::memcmp(&base.mClosestCell, &piece.mClosestCell, sizeof(SOCellPos)) == 0 &&
+        std::memcmp(&base.mClosestDistance, &piece.mClosestDistance, sizeof(float)) == 0;
+      if (step == PathQueue::ImplBase::Step::BudgetExhausted) {
+        same = same && base.SameSearchAs(piece.mBegins ? *pass.mSearch : *pass.mCheckSearch);
+      } else {
+        fa::vector<SOCellPos> cells;
+        (void)base.BuildPath(base.mClosestCell, cells);
+        same = same && cells.size() == piece.mCells.size() &&
+          (cells.empty() || std::memcmp(&cells[0], piece.mCells.data(), cells.size() * sizeof(SOCellPos)) == 0);
+      }
+      ++PassStats().mChecked;
+      if (!same && ++PassStats().mMismatches <= 50u) {
+        scfa::Warnf(
+          "PATHPASS mismatch: piece %zu begins %d step %d/%d left %d of %d expansions %d/%d at cluster %d built %zu",
+          at,
+          piece.mBegins ? 1 : 0,
+          static_cast<int>(step),
+          static_cast<int>(piece.mStep),
+          static_cast<int>(left),
+          static_cast<int>(expansions),
+          static_cast<int>(base.mExpandCount),
+          static_cast<int>(piece.mExpandCount),
+          piece.mAtCluster ? 1 : 0,
+          piece.mBuiltTo - piece.mBuiltFrom
+        );
+      }
+    }
+
+    /**
+     * On the army's turn, before `Work`'s loop: takes the pass run ahead, search by search, while everything each read
+     * is the same now. Returns with `budget` and the queue as the loop would have left them there.
+     */
+    static void TakePass(
+      PathQueue& queue,
+      int& budget,
+      const bool records
+    )
+    {
+      if (!Phase().mActive) {
+        return;
+      }
+      SPass* const launched = LaunchedPass(&queue);
+      if (launched == nullptr) {
+        return;
+      }
+      SPass& pass = *launched;
+      pass.mLaunched = false; // taken or refused once
+      CSimJobStream& stream = CSimJobStream::Get();
+      if (!stream.IsDone(pass.mTicket)) {
+        if (stream.TryDrop(pass.mTicket)) {
+          ++PassStats().mDropped;
+          return;
+        }
+        stream.Finish(pass.mTicket);
+        ++PassStats().mWaited;
+      }
+      const auto handedOver = [] {
+        return PassStats().mTaken + PassStats().mRecordsServed;
+      };
+      const std::uint64_t before = handedOver();
+      TakePieces(pass, *queue.mImpl, budget, records);
+      PassStats().mSettledRefused += pass.mSettledHere && handedOver() - before < pass.mRan ? 1u : 0u;
+      PutBack(pass);
+    }
+
+    static void TakePieces(
+      SPass& pass,
+      PathQueue::Impl& impl,
+      int& budget,
+      const bool records
+    )
+    {
+      PathQueue::ImplBase& base = impl.mBase;
+      for (std::size_t at = 0; at < pass.mRan; ++at) {
+        if (at >= pass.mTakeLimit) {
+          ++PassStats().mStale;
+          return;
+        }
+        const SPassPiece& piece = pass.mPieces[at];
+        const IPathTraveler* const next = !base.mTraveler.empty() ? base.mTraveler.front()
+          : !impl.mPendingTravelers.empty()                       ? impl.mPendingTravelers.front()
+                                                                  : nullptr;
+        if (piece.mBegins != base.mTraveler.empty() || next != static_cast<const IPathTraveler*>(piece.mFinder)) {
+          ++PassStats().mNotFront;
+          return;
+        }
+        if (budget < piece.mBudgetBefore) { // more is fine: a cluster the pass rebuilt may be there already
+          ++PassStats().mBudget;
+          return;
+        }
+        const SReplayRecord* expected = nullptr;
+        if (piece.mBegins && records && PathQueueReplay::TryTake(impl, budget, expected)) {
+          ++PassStats().mRecordsServed;
+          continue; // the budgets are compared before the next one
+        }
+        if (piece.mRecorded >= 0) {
+          ++PassStats().mRecordGone;
+          return;
+        }
+        if (!PieceHolds(pass, at)) {
+          return;
+        }
+        const bool ended = piece.mStep != PathQueue::ImplBase::Step::BudgetExhausted;
+        const bool reached = piece.mStep == PathQueue::ImplBase::Step::GoalReached;
+        const bool check = sim_PathAheadAcrossTicksCheck;
+        if (piece.mBegins) {
+          if (check) {
+            base.BeginQuery(*piece.mFinder, *impl.mOwner);
+          } else {
+            base.mResultCells.clear();
+            base.mTraveler.push_back(static_cast<IPathTraveler*>(piece.mFinder));
+          }
+          if (records) {
+            PathQueueReplay::Begin(impl, expected);
+          }
+        }
+        // The clusters it rebuilt for itself: the map rebuilds them now, each for its usual charge unless it is there.
+        const std::size_t built = pass.mBuildClusters ? piece.mBuiltTo - piece.mBuiltFrom : 0u;
+        const std::int32_t expansions =
+          piece.mBudgetBefore - piece.mBudgetAfter - scfa::HaStar::kClusterCharge * static_cast<std::int32_t>(built);
+        std::int32_t left = budget - expansions;
+        if (built != 0u) {
+          SettlePasses();
+          left -= pass.mPrivate[piece.mPrivate]->Install(
+            piece.mAskedFrom, piece.mAskedTo, piece.mBuiltFrom, piece.mBuiltTo, check
+          );
+          PassStats().mBuilt += built;
+        }
+        SReplayRecorder* const recorder = PathQueueReplay::BeginPass(impl, records);
+        PathQueueReplay::EndPass();
+        if (recorder != nullptr) {
+          recorder->mFromPass = true;
+          const bool last = at + 1 == pass.mRan;
+          const auto probes = pass.mProbes.begin();
+          const auto clusters = pass.mClusters.begin();
+          recorder->mProbes.insert(
+            recorder->mProbes.end(),
+            probes + static_cast<std::ptrdiff_t>(piece.mFirstProbe),
+            last ? pass.mProbes.end() : probes + static_cast<std::ptrdiff_t>(pass.mPieces[at + 1].mFirstProbe)
+          );
+          recorder->mClusters.insert(
+            recorder->mClusters.end(),
+            clusters + static_cast<std::ptrdiff_t>(piece.mFirstCluster),
+            last ? pass.mClusters.end() : clusters + static_cast<std::ptrdiff_t>(pass.mPieces[at + 1].mFirstCluster)
+          );
+          for (std::size_t i = piece.mAskedFrom; pass.mBuildClusters && i < piece.mAskedTo; ++i) {
+            const auto& asked = pass.mPrivate[piece.mPrivate]->mAsked[i];
+            recorder->mClusters.push_back(
+              PackClusterRead(asked.mLevel, asked.mX + asked.mY * piece.mClusterMap->mLevels[asked.mLevel].mWidth)
+            );
+          }
+        }
+        if (!piece.mBegins) {
+          if (check) {
+            pass.mCheckSearch->CopySearchFrom(base);
+            PutBack(pass);
+          }
+          pass.mTouched = false; // the queue's own state is the one taken
+        }
+        if (check) {
+          CheckPiece(pass, at, base, expansions);
+        } else {
+          base.mExpandCount = piece.mExpandCount;
+          base.mPathCap = piece.mPathCap;
+          base.mClosestCell = piece.mClosestCell;
+          base.mClosestDistance = piece.mClosestDistance;
+          base.mClusterMap = piece.mClusterMap;
+        }
+        bool goesOn = piece.mAtCluster;
+        if (!ended && !goesOn && left > 0) {
+          // The clusters cost less than planned: the expansion that found the budget spent is given back.
+          ++left;
+          --base.mExpandCount;
+          goesOn = true;
+          ++PassStats().mCheaper;
+        }
+        base.mBudget = left;
+        budget = base.mBudget;
+        ++PassStats().mTaken;
+        PassStats().mContinued += piece.mBegins ? 0u : 1u;
+        PassStats().mTakenExpansions += static_cast<std::uint64_t>(piece.mBudgetBefore - piece.mBudgetAfter);
+        if (!ended) {
+          if (!check && piece.mBegins) {
+            base.SwapSearchWith(*pass.mSearch);
+          }
+          if (goesOn) {
+            ++PassStats().mTakenAtCluster;
+          } else {
+            PathQueueReplay::Cut(recorder);
+          }
+          return;
+        }
+        if (check) {
+          base.FinishQuery(reached);
+        } else {
+          base.FinishQueryWithCells(reached, piece.mCells);
+        }
+        std::vector<SOCellPos> cells(recorder != nullptr ? piece.mCells : std::vector<SOCellPos>());
+        PathQueueReplay::Finish(recorder, base, piece.mStep, cells);
+      }
+    }
+
+    static void ReportPasses()
+    {
+      const SPassStats& s = PassStats();
+      const auto n = [](const std::uint64_t value) {
+        return static_cast<unsigned long long>(value);
+      };
+      scfa::Logf(
+        "sim_PathAheadAcrossTicks: %llu passes run ahead, on the turn %llu not started, %llu waited for; %llu searches "
+        "taken (%llu expansions, %llu stand at a cluster), %llu left to a record; refused: finder written %llu, not "
+        "the next %llu, budget %llu, inputs %llu, clusters %llu, answers %llu, record gone %llu; %llu passes put back; "
+        "barriers: %llu ended every pass (%llu run here, %llu of them not all taken), %llu waited, %llu dropped; %llu "
+        "clusters built, %llu passes with budget left; %llu queued behind; checked %llu, mismatches %llu",
+        n(s.mLaunched),
+        n(s.mDropped),
+        n(s.mWaited),
+        n(s.mTaken),
+        n(s.mTakenExpansions),
+        n(s.mTakenAtCluster),
+        n(s.mRecordsServed),
+        n(s.mStale),
+        n(s.mNotFront),
+        n(s.mBudget),
+        n(s.mInputs),
+        n(s.mClusters),
+        n(s.mProbes),
+        n(s.mRecordGone),
+        n(s.mPutBack),
+        n(s.mSettles),
+        n(s.mSettledHere),
+        n(s.mSettledRefused),
+        n(s.mBarrierWaits),
+        n(s.mBarrierDrops),
+        n(s.mBuilt),
+        n(s.mCheaper),
+        n(s.mBehind),
+        n(s.mChecked),
+        n(s.mMismatches)
+      );
+    }
+
     static void Begin(
       Sim& sim
     )
     {
+      // CAiPathFinder::GetPathcap reads this setting on the workers: a sim makes a setting when it is first read, in a
+      // list every thread reads. Made with the switches off too, or a save would tell them apart.
+      std::int32_t unreachableSteps = 0;
+      (void)ReadSimConVarValue<int>(&sim, "path_UnreachableTimeoutSearchSteps", unreachableSteps);
       SPhase& phase = Phase();
       phase.mActive = false;
       phase.mUsed = 0;
@@ -3072,6 +3894,7 @@ namespace moho
       if (sim_ParallelPathWarm) {
         CSimJobStream::Get().Warm(); // the workers are awake before the first navigator queues its finder
       }
+      LaunchPasses(sim);
     }
 
     /// `finder` was just queued (CAiPathFinder::QueueSearch): its search goes to the workers.
@@ -3086,6 +3909,14 @@ namespace moho
       PathQueue* const queue = static_cast<PathQueue*>(finder.mPathQueueProxy);
       if (queue == nullptr || !queue->mImpl || queue->mImpl->mOwner == nullptr) {
         return;
+      }
+      // sim_PathAheadAcrossTicks: the queue's budget most likely goes to the searches before this one.
+      if (const SPass* const pass = LaunchedPass(queue); pass != nullptr) {
+        const bool done = CSimJobStream::Get().IsDone(pass->mTicket);
+        if (done ? pass->mRan != 0 && pass->mPieces[pass->mRan - 1].mBudgetAfter <= 0 : pass->mContinues) {
+          ++PassStats().mBehind;
+          return;
+        }
       }
       // sim_PathReplay hands a recorded search over on its turn (or runs it there when a read changed): no job.
       if (
@@ -3138,6 +3969,7 @@ namespace moho
       // write. `structural` (the rect history, the unit) once was the only case that waited; a plain field written
       // while a search still read it was a data race even though that result was never taken.
       (void)structural;
+      PassFinderWrite(finder);
       CSimJobStream& stream = CSimJobStream::Get();
       for (std::size_t i = phase.mUsed; i > 0; --i) {
         SJob& job = *phase.mJobs[i - 1];
@@ -3181,6 +4013,7 @@ namespace moho
       if (!phase.mActive || IsSimWorkerThread()) {
         return;
       }
+      PassBarrier(cause);
       CSimJobStream& stream = CSimJobStream::Get();
       if (sim_ParallelPathBarrierCancel && sim_ParallelPathCancel) {
         // Not waited for: every job not yet ended is dropped or stopped, and none is taken afterwards.
@@ -3209,7 +4042,14 @@ namespace moho
         return;
       }
       CancelStale(phase, true);
+      for (const std::unique_ptr<SPass>& pass : sPasses) {
+        pass->mCancel.store(true, std::memory_order_relaxed);
+        pass->mLaunched = false;
+      }
       CSimJobStream::Get().Close();
+      for (const std::unique_ptr<SPass>& pass : sPasses) {
+        PutBack(*pass); // its army never came to its queue
+      }
       for (std::size_t i = 0; i < phase.mUsed; ++i) {
         SJob& job = *phase.mJobs[i];
         if (job.mStopped) {
@@ -3224,6 +4064,7 @@ namespace moho
       scfa::HaStar::gClusterWriteHook = nullptr;
       LUA_SetCallGate(nullptr);
       if ((phase.mPhases % 500u) == 0u) {
+        ReportPasses();
         scfa::Logf(
           "sim_ParallelPath: %llu phases, %llu searches run ahead, %llu left to a record (%llu stopped at a dirty "
           "cluster, %llu finders "
@@ -3385,6 +4226,25 @@ namespace moho
     }
   };
 
+  SPathPassCounts PATH_PassCounts() noexcept
+  {
+    const auto& stats = PathQueueAhead::PassStats();
+    return {
+      .mTaken = stats.mTaken,
+      .mContinued = stats.mContinued,
+      .mBuilt = stats.mBuilt,
+      .mPutBack = stats.mPutBack,
+      .mFinderWritten = stats.mStale,
+      .mBudget = stats.mBudget,
+      .mClusters = stats.mClusters,
+      .mAnswers = stats.mProbes,
+      .mRecorded = ReplayTable().mStats.mPassRecorded,
+      .mRecordsTaken = ReplayTable().mStats.mPassTaken,
+      .mRecordsChecked = ReplayTable().mStats.mPassChecked,
+      .mRecordMismatches = ReplayTable().mStats.mMismatches,
+    };
+  }
+
   void PATH_BeginArmiesPhase(
     Sim& sim
   )
@@ -3429,6 +4289,11 @@ namespace moho
   std::atomic<bool> gPathAheadActive{false};
   struct PathQueueAhead
   {};
+
+  SPathPassCounts PATH_PassCounts() noexcept
+  {
+    return {};
+  }
 
   void PATH_BeginArmiesPhase(
     Sim&
@@ -3487,6 +4352,7 @@ namespace moho
 #if SCFA_ARCH_64BIT
     // Added in our engine implementation (sim_ParallelPath, PathAhead.h): the searches run ahead for this queue,
     // while each is the one the loop below would run and would end within the budget.
+    PathQueueAhead::TakePass(*this, budget, replayUsable);
     PathQueueAhead::Take(*this, budget);
 #endif
 

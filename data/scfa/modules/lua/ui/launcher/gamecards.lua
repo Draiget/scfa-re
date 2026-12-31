@@ -32,6 +32,10 @@ local kOtherMods = { coop = Mark('Co-op'), tutorials = Mark('Tutorials') }
 -- Reuse only the server snapshot. The list's order, selection, joinability and non-FAF
 -- lobbies are local to each refresh. Older engines always return a fresh list.
 function OpenGames(launcher)
+    if launcher.lastStatus and launcher.lastStatus.lobbyPaused then
+        launcher.openGames = nil
+        return {}
+    end
     local cache = launcher.openGames
     local games, revision = FafOnline_Games('open', cache and cache.revision)
     local now = GetSystemTimeSeconds()
@@ -317,7 +321,22 @@ end
 --- A game's map by name: its co-op mission's, else the map's on this computer, else its folder.
 function MapName(map)
     local mission = MissionOf(map)
-    return mission and mission.name or MapTitle(map)
+    local name = mission and mission.name or MapTitle(map)
+    local _, _, ver, tail = string.find(name or '', '^neroxis_map_generator_([%d%.]+)_([%w]+)')
+    if ver then
+        return 'Neroxis ' .. ver .. ' (' .. string.sub(tail, 1, 6) .. ')'
+    end
+    -- Clean up raw map folder fallbacks (e.g. "water_gap.v0003" -> "Water Gap", "astro_crater_battles" -> "Astro Crater Battles").
+    if not mission and type(name) == 'string' and
+        (string.find(name, '^[^%s]+%.v%d+$') or (not string.find(name, '%s') and string.find(name, '_'))) then
+        local clean = string.gsub(name, '%.v%d+$', '')
+        clean = string.gsub(clean, '_', ' ')
+        clean = string.gsub(clean, '(%a)([%w]*)', function(first, rest)
+            return string.upper(first) .. rest
+        end)
+        return clean
+    end
+    return name
 end
 
 --- The game's sim mods by name, in order: { {name, uid, missing}, ... }; missing: not on this computer.
@@ -355,6 +374,22 @@ function OpenFor(game)
     return T('%d h %02d', math.floor(seconds / 3600), math.mod(math.floor(seconds / 60), 60))
 end
 
+--- The featured mod on whose files the game starts again to join `game`, or nil when it is on them already.
+function StartsAgainOn(game, status)
+    if not game or not status then
+        return nil
+    end
+    local mod = game.source == 'server' and 'faf' or (game.featuredMod or '')
+    local loaded = status.loadedMod or ''
+    if mod == '' or mod == loaded then
+        return nil
+    end
+    if game.source == 'server' and (loaded == '' or import('/scfa/modules/lua/ui/launcher/switchmod.lua').Possible(mod)) then
+        return nil
+    end
+    return mod
+end
+
 --- Whether Join enters this game as an observer, as Observe does: an open FAF lobby, not co-op, whose player seats
 --- are all taken (FAF's lobby seats a joiner as an observer when no slot is free).
 function JoinAsObserver(game)
@@ -374,6 +409,10 @@ end
 --- Why this build can't play a game right now, or nil. `asObserver`: the Observe button's join. A full co-op game
 --- takes no one, as co-op needs a player slot; a game on our servers has no FAF lobby room to observe from.
 function WhyNotJoinable(game, status, asObserver)
+    if game.left then -- the match this player fell out of (returnmatch.lua)
+        return game.left.stage == 'returning' and T('Returning to the game') or
+            import('/scfa/modules/lua/ui/launcher/returnmatch.lua').RanOut(game.left) and T('The time to return has run out') or nil
+    end
     if asObserver and game.source == 'server' then
         return T('Joining as an observer is for FAF lobby games.')
     end
@@ -513,7 +552,7 @@ end
 --- The chips for how a game runs, each { key, label[, icon] }: :Set(key, counts) marks the chosen one and says how many
 --- games each has.
 function KindFilter(parent, kinds, onPick)
-    local row = Group(parent)
+    local row = Theme.Panel(parent, C.field, C.line, 'chip')
     row:DisableHitTest()
     LayoutHelpers.SetHeight(row, 34)
     row.chips = {}
@@ -521,29 +560,48 @@ function KindFilter(parent, kinds, onPick)
         local key, name = kind[1], kind[3]
         local before = row.chips[i - 1]
         local chip = Theme.Choice(row, T(kind[2]), 60, function() onPick(key) end)
-        LayoutHelpers.SetHeight(chip, 34)
+        LayoutHelpers.SetHeight(chip, 30)
         chip.key, chip.label = key, kind[2]
-        LayoutHelpers.AtTopIn(chip, row, 0)
-        chip.Left:Set(before and function() return before.Right() + Scale(6) end or row.Left)
-        local lead = 14
+        LayoutHelpers.AtTopIn(chip, row, 2)
+        chip.Left:Set(before and function() return before.Right() + Scale(2) end or function() return row.Left() + Scale(2) end)
+        local lead = 10
         if name then
-            local icon = Theme.Icon(chip, name, 16, C.muted, 2)
-            LayoutHelpers.AtLeftIn(icon, chip, 12)
+            local icon = Theme.Icon(chip, name, 15, C.muted, 2)
+            LayoutHelpers.AtLeftIn(icon, chip, 8)
             LayoutHelpers.AtVerticalCenterIn(icon, chip)
-            local paint = chip.Paint
+            local basePaint = chip.Paint
             chip.Paint = function(self, over)
-                paint(self, over)
+                basePaint(self, over)
+                if chip.selected then
+                    chip:SetColors(Theme.WithAlpha(C.accent, 0.16), Theme.WithAlpha(C.accent, 0.55))
+                    Theme.SetColor(chip.text, C.accent)
+                else
+                    chip:SetColors(over and Theme.WithAlpha(C.text, 0.06) or '00000000', '00000000')
+                    Theme.SetColor(chip.text, over and C.text or C.muted)
+                end
                 icon:SetIcon(name, chip.text.shownColor or C.muted)
             end
-            lead = 34
+            lead = 26
+        else
+            local basePaint = chip.Paint
+            chip.Paint = function(self, over)
+                basePaint(self, over)
+                if chip.selected then
+                    chip:SetColors(Theme.WithAlpha(C.accent, 0.16), Theme.WithAlpha(C.accent, 0.55))
+                    Theme.SetColor(chip.text, C.accent)
+                else
+                    chip:SetColors(over and Theme.WithAlpha(C.text, 0.06) or '00000000', '00000000')
+                    Theme.SetColor(chip.text, over and C.text or C.muted)
+                end
+            end
         end
         chip.text.Left:Set(function() return chip.Left() + Scale(lead) end)
-        chip.Width:Set(function() return chip.text.Width() + Scale(lead + 14) end)
+        chip.Width:Set(function() return chip.text.Width() + Scale(lead + 8) end)
         row.chips[i] = chip
     end
     -- From the chips' widths, not their edges: the toolbar asks for it before it places the row.
     row.Width:Set(function()
-        local width = Scale(6) * (table.getn(row.chips) - 1)
+        local width = Scale(4) + Scale(2) * (table.getn(row.chips) - 1)
         for _, chip in row.chips do
             width = width + chip.Width()
         end
@@ -653,8 +711,8 @@ function KindChip(parent)
     LayoutHelpers.SetHeight(chip, 24)
     chip.icons = {}
     for _, name in { 'server', 'p2p' } do
-        local icon = Theme.Icon(chip, name, 14, name == 'server' and C.accent or C.muted, 2.2)
-        LayoutHelpers.AtLeftIn(icon, chip, 8)
+        local icon = Theme.Icon(chip, name, 14, name == 'server' and C.accent or C.subtle, 2.2)
+        LayoutHelpers.AtLeftIn(icon, chip, name == 'server' and 8 or 2)
         LayoutHelpers.AtVerticalCenterIn(icon, chip)
         chip.icons[name] = icon
     end
@@ -670,10 +728,16 @@ function KindChip(parent)
         end
         local server = game.source == 'server'
         local label = Place(game)
+        local lead = server and 28 or 20
+        local tail = server and 8 or 2
+        LayoutHelpers.AtLeftIn(text, self, lead)
+        text.Right:Set(function() return self.Right() - Scale(tail) end)
         Theme.SetText(text, label)
-        self:SetColors(server and Theme.WithAlpha(C.accent, 0.1) or C.field,
-            server and Theme.WithAlpha(C.accent, 0.5) or C.line)
-        local want = math.ceil(text:GetStringAdvance(label)) + 2 + Scale(28 + 8)
+        Theme.SetColor(text, server and C.text or C.subtle)
+        -- Only server games get a framed pill; P2P is the default for FAF and stays quiet so cards stay scannable.
+        self:SetColors(server and Theme.WithAlpha(C.accent, 0.12) or C.clear,
+            server and Theme.WithAlpha(C.accent, 0.55) or C.clear)
+        local want = math.ceil(text:GetStringAdvance(label)) + 2 + Scale(lead + tail)
         self.Width:Set(math.max(Scale(40), math.min(want, self.roomRight and self.roomRight() - self.Left() or want)))
     end
     return chip
@@ -703,7 +767,8 @@ function NetworkKind(game)
 end
 
 --- `noRange`: without the rating it asks for, where a chip or a column says it.
-function GameTags(game, status, noRange)
+--- `noPassword`: without the Password chip, where a lock icon already marks the map preview.
+function GameTags(game, status, noRange, noPassword)
     local tags = {}
     if game.source ~= 'server' and game.featuredMod ~= '' and game.featuredMod ~= 'faf' then
         table.insert(tags, { ModShort(game.featuredMod), C.violet })
@@ -718,7 +783,7 @@ function GameTags(game, status, noRange)
     if game.simMods and game.simMods > 0 then
         table.insert(tags, { N(game.simMods, '%d sim mod', '%d sim mods'), C.warn })
     end
-    if game.password then
+    if game.password and not noPassword then
         table.insert(tags, { T('Password'), C.bad })
     end
     if game.visibility == 'friends' then
@@ -741,8 +806,7 @@ function DetailsPanel(parent, launcher, opts)
     local showcase = opts.showcase and not low
     local edge = low and 12 or 18
     local rowUnits = showcase and (Theme.Touch() and Theme.RowHeight() or 30) or 22
-    local panel = Theme.Panel(parent, C.panel, C.line)
-    Theme.Brackets(panel, C.accent)
+    local panel = Theme.Panel(parent, C.panel, C.lineStrong)
     if not low and not showcase then
         local caption = Theme.Caption(panel, T('Game details'), C.accent)
         LayoutHelpers.AtLeftTopIn(caption, panel, 18, 16)
@@ -789,7 +853,7 @@ function DetailsPanel(parent, launcher, opts)
     local mapFacts, factRows = nil, {}
     if showcase then
         frame.Width:Set(function()
-            return math.floor(math.min(Scale(196), content.Width() * 0.38, (content.Bottom() - content.Top()) * 0.3))
+            return math.floor(math.min(Scale(156), content.Width() * 0.34, (content.Bottom() - content.Top()) * 0.24))
         end)
         frame.Right:Set(function() return frame.Left() + frame.Width() end)
         frame.Height:Set(frame.Width)
@@ -831,7 +895,7 @@ function DetailsPanel(parent, launcher, opts)
         meta.Top:Set(function() return title.Bottom() + Scale(4) end)
     end
 
-    -- The share of the rating each team brings, as one bar.
+    -- The share of the rating each team brings, or TrueSkill win chance + game quality for two equal teams.
     local balanceCaption = Theme.Caption(content, T('Share of team rating'))
     balanceCaption.Left:Set(content.Left)
     local overBar = showcase and meta or mapLine
@@ -839,6 +903,11 @@ function DetailsPanel(parent, launcher, opts)
     local teamCount = Theme.Text(content, '', 11, C.subtle)
     teamCount.Right:Set(content.Right)
     teamCount.Top:Set(balanceCaption.Top)
+    panel.qualityText = Theme.Text(content, '', 11, C.good, true)
+    panel.qualityText.Left:Set(function()
+        return content.Left() + math.floor((content.Width() - panel.qualityText.Width()) / 2)
+    end)
+    panel.qualityText.Top:Set(balanceCaption.Top)
     local bar = Group(content)
     bar:DisableHitTest()
     bar.Left:Set(showcase and content.Left or mapLine.Left)
@@ -901,11 +970,12 @@ function DetailsPanel(parent, launcher, opts)
     roster.Bottom:Set(content.Bottom)
     local rosterRows = {}
     local rosterLines = {}
-    --- The lines the panel shows now, each `{ left, right }`, for the launcher's tests (/launcherservercardtest).
+    --- The lines the panel shows now, each `{ left, right, seatTiles? }`, for the launcher's tests
+    --- (/launcherservercardtest).
     panel.RosterLines = function(self)
         local out = {}
         for _, line in rosterLines do
-            table.insert(out, { tostring(line[1]), tostring(line[2]) })
+            table.insert(out, { tostring(line[1]), tostring(line[2]), seatTiles = line.seatTiles })
         end
         return out
     end
@@ -954,8 +1024,9 @@ function DetailsPanel(parent, launcher, opts)
     LayoutHelpers.AtBottomIn(join, panel, buttonsUp)
     -- Issue #753: into the lobby as an observer, a full one too (custom games only; co-op passes its own onJoin).
     local observe = nil
+    local giveUp, about = nil, nil
     if not opts.onJoin then
-        local iconOnly = showcase and not Theme.Touch() -- a finger has no hover to read the tip by
+        local iconOnly = false -- always show label beside the eye icon so its purpose is clear without hovering
         observe = Theme.Button(panel, iconOnly and '' or T('Observe'), function()
             launcher:JoinSelected(true)
         end, 'secondary', { height = low and 36 or 44, width = low and 104 or (iconOnly and 48 or 124),
@@ -976,13 +1047,28 @@ function DetailsPanel(parent, launcher, opts)
         observe.Right:Set(function() return panel.Right() - Scale(edge) end)
         LayoutHelpers.AtBottomIn(observe, panel, buttonsUp)
         join.Right:Set(function() return observe.Left() - Scale(8) end)
+        -- For the match this player fell out of: the way to give the seat up, and what a return does.
+        giveUp = Theme.Button(panel, T('Give up seat'), function()
+            if launcher.leftMatch then
+                import('/scfa/modules/lua/ui/launcher/returnmatch.lua').AskGiveUp(launcher, launcher.leftMatch)
+            end
+        end, 'secondary', { height = low and 36 or 44, width = low and 104 or 124 })
+        giveUp.Right:Set(observe.Right)
+        giveUp.Bottom:Set(observe.Bottom)
+        Theme.SetVisible(giveUp, false)
+        about = Theme.Paragraph(panel, 12, C.muted)
+        about.Left:Set(content.Left)
+        about.Right:Set(content.Right)
+        about.maxLines = low and 4 or 5
+        about.Bottom:Set(function() return content.Bottom() end)
+        about.Top:Set(function() return about.Bottom() - about.Height() end)
     else
         join.Right:Set(function() return panel.Right() - Scale(edge) end)
     end
-    panel.observe = observe
+    panel.observe, panel.giveUp = observe, giveUp
     local note = Theme.Cell(panel, 12, C.subtle)
     note.Left:Set(join.Left)
-    note.Right:Set(showcase and function() return panel.Right() - Scale(edge) end or join.Right)
+    note.Right:Set(function() return panel.Right() - Scale(edge) end) -- as wide as both buttons
     if showcase then
         note.Bottom:Set(function() return join.Top() - Scale(8) end)
     else
@@ -1002,7 +1088,7 @@ function DetailsPanel(parent, launcher, opts)
             row.Width:Set(function() return row.Right() - row.Left() end)
             row.start = row.Left
             if showcase then
-                -- A player's, seat's or mod's row stands on its own ground; an open seat's takes a click.
+                -- A player's or mod's row stands on its own ground; the open seats are tiles in one row without any.
                 row.start = function() return row.Left() + Scale(row.indent or 0) end
                 row.ground = Theme.Panel(row, C.field, C.line, 'row')
                 row.ground.Left:Set(row.Left)
@@ -1014,26 +1100,57 @@ function DetailsPanel(parent, launcher, opts)
                 row.games = Theme.Text(row, '', 12, C.muted)
                 LayoutHelpers.AtRightIn(row.games, row, 10)
                 LayoutHelpers.AtVerticalCenterIn(row.games, row)
-                row.plus = Theme.Icon(row, 'plus', 14, C.accent, 2.2)
-                LayoutHelpers.AtLeftIn(row.plus, row, 10)
-                LayoutHelpers.AtVerticalCenterIn(row.plus, row)
-                row.PaintGround = function(self)
-                    self.ground:SetColors(self.over and Theme.HoverOn(C.field) or C.field, self.over and C.accent or C.line)
-                end
-                row.seat = Theme.HitArea(row, function(self, event)
-                    if event.Type == 'WheelRotation' then
-                        roster:ScrollWheel(event)
-                        return true
-                    elseif event.Type == 'MouseEnter' or event.Type == 'MouseExit' then
-                        row.over = event.Type == 'MouseEnter'
-                        row:PaintGround()
-                    elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
-                        Theme.ClickSound()
-                        launcher:JoinSelected()
-                        return true
+                row.EnsureSeatBar = function(self)
+                    if self.seatBar then
+                        return self.seatBar
                     end
-                    return false
-                end)
+                    local bar = Group(self)
+                    bar:DisableHitTest()
+                    bar.Left:Set(self.Left)
+                    bar.Right:Set(self.Right)
+                    bar.Top:Set(self.Top)
+                    bar.Bottom:Set(self.Bottom)
+                    bar.Width:Set(self.Width)
+                    bar.Height:Set(self.Height)
+                    bar.Depth:Set(function() return self.Depth() + 1 end)
+                    bar.tiles = {}
+                    bar.more = Theme.Text(bar, '', 11, C.subtle, true)
+                    LayoutHelpers.AtVerticalCenterIn(bar.more, bar)
+                    self.seatBar = bar
+                    return bar
+                end
+                row.PaintSeatBar = function(self, open)
+                    local bar = self:EnsureSeatBar()
+                    local tileW, tileH, gap = 28, 22, 6
+                    local pitch = Scale(tileW + gap)
+                    local avail = math.max(Scale(tileW), self.Width() - Scale(4))
+                    local maxFit = math.max(1, math.floor((avail + Scale(gap)) / pitch))
+                    local overflow = open > maxFit
+                    local shown = overflow and math.max(1, maxFit - 1) or open
+                    local leftOver = open - shown
+                    for t = 1, math.max(shown, table.getn(bar.tiles)) do
+                        local tile = bar.tiles[t]
+                        if not tile and t <= shown then
+                            local idx = t
+                            tile = Theme.Panel(bar, C.clear, Theme.WithAlpha(C.lineStrong, 0.55), 'box')
+                            tile:DisableHitTest()
+                            LayoutHelpers.SetDimensions(tile, tileW, tileH)
+                            tile.Left:Set(function() return bar.Left() + (idx - 1) * Scale(tileW + gap) end)
+                            LayoutHelpers.AtVerticalCenterIn(tile, bar)
+                            tile.icon = Theme.Icon(tile, 'plus', 11, C.subtle, 2)
+                            LayoutHelpers.AtCenterIn(tile.icon, tile)
+                            bar.tiles[t] = tile
+                        end
+                        if tile then
+                            Theme.SetVisible(tile, t <= shown)
+                        end
+                    end
+                    Theme.SetVisible(bar.more, leftOver > 0)
+                    if leftOver > 0 then
+                        Theme.SetText(bar.more, '+' .. leftOver)
+                        bar.more.Left:Set(function() return bar.Left() + shown * Scale(tileW + gap) + Scale(4) end)
+                    end
+                end
             end
             row.left = Theme.Cell(row, 13, C.text)
             row.thumbnail = Widgets.Thumbnail(row, 18, row.start)
@@ -1054,9 +1171,96 @@ function DetailsPanel(parent, launcher, opts)
         return row
     end
 
+    -- Parts of ShowGame: one function may use no more than 32 locals of the functions around it (Lua 5.0).
+
+    --- For the match this player fell out of (`left`), or for any other game (false).
+    local function ShowLeft(left)
+        panel.leftShown = left and true or false
+        Theme.SetVisible(giveUp, panel.leftShown)
+        Theme.SetVisible(observe, not panel.leftShown)
+        local beside = left and giveUp or observe
+        join.Right:Set(function() return beside.Left() - Scale(8) end)
+        join:SetLabel(left and T('Return') or T('Join game'))
+        about:SetText(left and import('/scfa/modules/lua/ui/launcher/returnmatch.lua').About(left) or '')
+        roster.Bottom:Set(function() return content.Bottom() - (left and about.Height() + Scale(10) or 0) end)
+    end
+
+    local function ShowMap(map)
+        frame:SetMap(map)
+        local scenario = LocalScenario(map)
+        local mapText = MapName(map)
+        if showcase then
+            Theme.SetText(mapFacts, scenario and scenario.size and T('%d x %d km',
+                math.floor(scenario.size[1] / 51.2 + 0.5), math.floor(scenario.size[2] / 51.2 + 0.5)) or
+                (not scenario and T('not on this computer') or ''))
+            Theme.SetColor(mapFacts, (not scenario) and C.warn or C.muted)
+        elseif scenario and scenario.size then
+            mapText = mapText .. T('  -  %d x %d km', math.floor(scenario.size[1] / 51.2 + 0.5),
+                math.floor(scenario.size[2] / 51.2 + 0.5))
+        elseif not scenario then
+            mapText = mapText .. '  -  ' .. T('not on this computer')
+        end
+        Theme.SetText(mapLine, mapText)
+    end
+
+    --- The teams' shares of `total`, or TrueSkill win chance + game quality when two equal rated teams play.
+    local function ShowBar(rated, total, chance, quality)
+        local showBar = table.getn(rated) >= 2
+        Theme.SetVisible(balanceCaption, showBar and not low)
+        Theme.SetVisible(teamCount, showBar and not low)
+        Theme.SetVisible(panel.qualityText, showBar and not low and chance ~= nil)
+        Theme.SetVisible(bar, showBar)
+        if showBar then
+            if chance then
+                local firstPct = math.floor(chance * 100 + 0.5)
+                local c1 = Theme.TeamColors[math.mod((tonumber(rated[1].team) or 2) - 2, 8) + 1]
+                local c2 = Theme.TeamColors[math.mod((tonumber(rated[2].team) or 2) - 2, 8) + 1]
+                Theme.SetText(balanceCaption, T('%s: %d%%', TeamName(rated[1].team), firstPct))
+                Theme.SetColor(balanceCaption, c1)
+                Theme.SetText(teamCount, T('%s: %d%%', TeamName(rated[2].team), 100 - firstPct))
+                Theme.SetColor(teamCount, c2)
+                local q = math.floor((quality or 0) + 0.5)
+                Theme.SetText(panel.qualityText, T('Quality %d%%', q))
+                Theme.SetColor(panel.qualityText, q >= 80 and C.good or (q >= 60 and C.gold or C.bad))
+                bar.Height:Set(Scale(10))
+            else
+                Theme.SetText(balanceCaption, Theme.Upper(T('Share of team rating')))
+                Theme.SetColor(balanceCaption, C.subtle)
+                Theme.SetText(teamCount, N(table.getn(rated), '%d team', '%d teams'))
+                Theme.SetColor(teamCount, C.subtle)
+                bar.Height:Set(Scale(20))
+            end
+            local x = 0
+            local width = bar.Width()
+            for i, loopSegment in segments do
+                -- Lua 5.0 keeps one loop variable for every pass: the closures below need their own copy.
+                local segment = loopSegment
+                local team = rated[i]
+                Theme.SetVisible(segment, team ~= nil)
+                Theme.SetVisible(segment.label, team ~= nil and not chance)
+                if team then
+                    local share = chance and (i == 1 and chance or 1 - chance) or (team.total / total)
+                    local from, to = x, (i == table.getn(rated)) and width or math.floor(x + width * share)
+                    segment.Left:Set(function() return bar.Left() + from end)
+                    segment.Right:Set(function() return bar.Left() + to - (team ~= rated[table.getn(rated)] and Scale(2) or 0) end)
+                    segment.Width:Set(function() return segment.Right() - segment.Left() end)
+                    local color = Theme.TeamColors[math.mod((tonumber(team.team) or 2) - 2, 8) + 1]
+                    segment:SetSolidColor(color)
+                    Theme.SetText(segment.label, chance and '' or string.format('%d%%', math.floor(share * 100 + 0.5)))
+                    segment.label.Left:Set(function() return segment.Left() + Scale(6) end)
+                    x = to
+                end
+            end
+        end
+    end
+
     --- Not Show: that is the control's own, which SetVisible calls.
     panel.ShowGame = function(self, game, status, gone)
         local hasGame = game ~= nil
+        local left = hasGame and game.left or false
+        if about and self.leftShown ~= (left and true or false) then
+            ShowLeft(left)
+        end
         Theme.SetVisible(content, hasGame)
         Theme.SetVisible(sourceTag, hasGame)
         Theme.SetVisible(empty, not hasGame)
@@ -1079,7 +1283,9 @@ function DetailsPanel(parent, launcher, opts)
         sourceTag:SetTag(kindName, kindColor)
         Theme.SetText(title, game.title)
         local metaText
-        if game.source == 'server' and game.byPlayer then
+        if left then
+            metaText = T('Your game is still running')
+        elseif game.source == 'server' and game.byPlayer then
             metaText = game.state == 'open' and T('hosted by %s', game.host or '') or T('Started')
         elseif game.source == 'server' then
             metaText = game.state == 'open' and T('Waiting for players on %s', game.host or '') or
@@ -1093,7 +1299,7 @@ function DetailsPanel(parent, launcher, opts)
         local why = WhyNotJoinable(game, status)
         local busy = status.match == 'preparing' or (status.match == 'running' and not launcher.hosted)
         local server = game.source == 'server'
-        if showcase and not server then
+        if showcase and not server and not left then
             local parts = { game.ratingMin == nil and game.ratingMax == nil and T('Any rating') or
                 T('Rating %s', RangeText(game)) }
             if game.state ~= 'open' then
@@ -1110,7 +1316,7 @@ function DetailsPanel(parent, launcher, opts)
         end
         Theme.SetText(meta, metaText)
         if showcase then
-            join:SetLabel(server and T('Take a seat') or T('Join'))
+            join:SetLabel(left and T('Return') or server and T('Take a seat') or T('Join'))
             local facts = { { T('Players'), Seats(game) .. ' / ' .. (game.maxPlayers or 0) },
                 { OnNamedServer(game) and T('Server') or T('Host'), game.host or '' },
                 { T('Featured mod'), ModName((game.featuredMod or '') ~= '' and game.featuredMod or 'faf') },
@@ -1118,25 +1324,15 @@ function DetailsPanel(parent, launcher, opts)
             if server and (game.region or '') ~= '' then -- our servers run no sim mods
                 facts[4] = { T('Region'), game.region }
             end
+            if left then
+                facts = import('/scfa/modules/lua/ui/launcher/returnmatch.lua').Facts(left)
+            end
             for i, row in factRows do
                 Theme.SetText(row.name, facts[i][1])
                 row:SetValue(facts[i][2])
             end
         end
-        frame:SetMap(game.map)
-        local scenario = LocalScenario(game.map)
-        local mapText = MapName(game.map)
-        if showcase then
-            Theme.SetText(mapFacts, scenario and scenario.size and T('%d x %d km',
-                math.floor(scenario.size[1] / 51.2 + 0.5), math.floor(scenario.size[2] / 51.2 + 0.5)) or
-                (not scenario and T('not on this computer') or ''))
-        elseif scenario and scenario.size then
-            mapText = mapText .. T('  -  %d x %d km', math.floor(scenario.size[1] / 51.2 + 0.5),
-                math.floor(scenario.size[2] / 51.2 + 0.5))
-        elseif not scenario then
-            mapText = mapText .. '  -  ' .. T('not on this computer')
-        end
-        Theme.SetText(mapLine, mapText)
+        ShowMap(game.map)
 
         local teams = TeamFigures(game)
         local rated = {}
@@ -1148,7 +1344,12 @@ function DetailsPanel(parent, launcher, opts)
             end
         end
         local showBar = table.getn(rated) >= 2
-        local showHeads = game.source ~= 'server' -- our servers don't tell who sits where
+        local chance, quality = nil, nil
+        local first, second = TwoTeams(teams)
+        if first and table.getn(rated) == 2 and table.getn(first.players) == table.getn(second.players) then
+            chance, quality = Balance(first, second, game.ratingType)
+        end
+        local showHeads = game.source ~= 'server' and not left -- our servers don't tell who sits where
         if panel.barShown ~= showBar or panel.headsShown ~= showHeads then
             panel.barShown, panel.headsShown = showBar, showHeads
             PlaceRoster()
@@ -1156,48 +1357,20 @@ function DetailsPanel(parent, launcher, opts)
         if heads then
             Theme.SetVisible(heads, showHeads)
         end
-        Theme.SetVisible(balanceCaption, showBar and not low)
-        Theme.SetVisible(teamCount, showBar and not low)
-        Theme.SetVisible(bar, showBar)
-        if showBar then
-            Theme.SetText(teamCount, N(table.getn(rated), '%d team', '%d teams'))
-            local x = 0
-            local width = bar.Width()
-            for i, loopSegment in segments do
-                -- Lua 5.0 keeps one loop variable for every pass: the closures below need their own copy.
-                local segment = loopSegment
-                local team = rated[i]
-                Theme.SetVisible(segment, team ~= nil)
-                Theme.SetVisible(segment.label, team ~= nil)
-                if team then
-                    local share = team.total / total
-                    local from, to = x, (i == table.getn(rated)) and width or math.floor(x + width * share)
-                    segment.Left:Set(function() return bar.Left() + from end)
-                    segment.Right:Set(function() return bar.Left() + to - (team ~= rated[table.getn(rated)] and Scale(2) or 0) end)
-                    segment.Width:Set(function() return segment.Right() - segment.Left() end)
-                    local color = Theme.TeamColors[math.mod((tonumber(team.team) or 2) - 2, 8) + 1]
-                    segment:SetSolidColor(color)
-                    Theme.SetText(segment.label, string.format('%d%%', math.floor(share * 100 + 0.5)))
-                    segment.label.Left:Set(function() return segment.Left() + Scale(6) end)
-                    x = to
-                end
-            end
-        end
+        ShowBar(rated, total, chance, quality)
 
         -- Rows: a header per team, then its players; open seats at the end. FAF doesn't say which team an open seat is
         -- in, so the showcase has them under a title of their own.
         local lines = {}
         local function AddOpenSeats(into, open)
             if showcase and open > 0 and game.state == 'open' then
-                table.insert(into, { Theme.Upper(N(open, '%d open slot', '%d open slots')), '', C.accent, true })
-                local click = why == nil and not busy and not game.seated
-                for i = 1, math.min(open, 16) do -- a game has 16 armies at most, whatever the lobby says
-                    table.insert(into, { T('Open seat'), click and T('click to sit here') or '', C.accent, seat = true,
-                        click = click })
-                end
+                table.insert(into, { Theme.Upper(N(open, '%d open slot', '%d open slots')), '', C.subtle, true })
+                table.insert(into, { '', '', C.subtle, true, seatTiles = open })
             end
         end
-        if game.source == 'server' then
+        if left then
+            lines = import('/scfa/modules/lua/ui/launcher/returnmatch.lua').DetailLines(left, showcase)
+        elseif game.source == 'server' then
             table.insert(lines, { T('Seats taken'), T('%d of %d', game.players, game.maxPlayers), C.text })
             -- The download each player needs (the server's MatchRules.MinConnectionKBps), so a player can tell
             -- before joining whether their connection will keep up.
@@ -1222,9 +1395,9 @@ function DetailsPanel(parent, launcher, opts)
                 table.insert(lines, { Theme.Upper(TeamName(team.team)),
                     average and T('avg %d  total %d', average, math.floor(team.total + 0.5)) or '', color, true })
                 for _, player in team.players do
-                    local games = player.games and tostring(math.floor(player.games)) or ''
+                    local games = player.games and tostring(math.floor(player.games)) or '-'
                     table.insert(lines, { player.login .. (player.clan and player.clan ~= '' and (' [' .. player.clan .. ']') or ''),
-                        player.rating and tostring(math.floor(player.rating + 0.5)) or '', C.text,
+                        player.rating and tostring(math.floor(player.rating + 0.5)) or '-', C.text,
                         icon = player.friend and Theme.IconTexture('userCheck', 18, C.good) or nil, games = games,
                         player = { login = player.login, clan = player.clan or '', country = player.country,
                             color = RelationColor(player, launcher.me) } })
@@ -1237,10 +1410,20 @@ function DetailsPanel(parent, launcher, opts)
             AddOpenSeats(lines, open)
             local mods = SimMods(game)
             if table.getn(mods) > 0 then
-                table.insert(lines, { Theme.Upper(T('Sim mods')), tostring(table.getn(mods)), C.warn, true })
+                local missing = 0
                 for _, mod in mods do
+                    if mod.missing then
+                        missing = missing + 1
+                    end
+                end
+                local modSummary = missing > 0 and
+                    (tostring(table.getn(mods)) .. '  -  ' .. T('%d not on this computer', missing)) or
+                    tostring(table.getn(mods))
+                table.insert(lines, { Theme.Upper(T('Sim mods')), modSummary, C.warn, true })
+                for _, mod in mods do
+                    local fallbackIcon = Theme.IconTexture('mods', 16, mod.missing and C.warn or C.muted)
                     table.insert(lines, { mod.name, mod.missing and T('not installed') or '', mod.missing and C.warn or C.text,
-                        icon = mod.icon })
+                        icon = mod.icon or fallbackIcon, indentIcon = true })
                 end
             end
         end
@@ -1248,6 +1431,9 @@ function DetailsPanel(parent, launcher, opts)
             self.rosterKey = game.key
             roster.top = 1
             roster.paintedTop = nil
+            if rowScroller.SyncTo then
+                rowScroller:SyncTo(1)
+            end
         end
         rosterLines = lines
         roster:Paint()
@@ -1261,21 +1447,28 @@ function DetailsPanel(parent, launcher, opts)
         -- A full game still takes an observer: the note says so in place of "full".
         local hint = observe and not why and not busy and JoinAsObserver(game) and T('Full: Join as an observer.')
         local mine = MyRating(game, launcher.me)
-        local outside = showcase and not why and not Fits(game, launcher.me)
+        local outside = showcase and not left and not why and not Fits(game, launcher.me)
+        local restartsOn = not left and not why and not busy and StartsAgainOn(game, status) or nil
         if outside then
             hint = T("Your rating %d is outside this game's %s.", math.floor(mine), RangeText(game))
+        elseif restartsOn then
+            hint = T("Joining starts the game again on %s's files.", ModName(restartsOn))
         elseif showcase and not hint and not why and not busy and game.password then
             hint = T('Private game: Join asks for its password.')
         end
-        Theme.SetText(note, hint or why or (busy and T('A game is starting.') or
-            opts.joinHint or (opts.listed and opts.listed() and Theme.Clicks('Or double-click it in the list.')) or
-            Theme.Clicks('Or double-click its card.')))
-        Theme.SetColor(note, (why or outside) and C.warn or C.subtle)
+        Theme.SetText(note, hint or why or (busy and T('A game is starting.') or opts.joinHint or ''))
+        Theme.SetColor(note, (why or outside) and C.warn or (restartsOn and C.accent or C.subtle))
+        if left and not why then
+            local text, color = import('/scfa/modules/lua/ui/launcher/returnmatch.lua').SeatText(left)
+            Theme.SetText(note, text)
+            Theme.SetColor(note, color)
+        end
     end
 
     function roster:Paint(fromScroller)
         rowScroller:SyncPaint(fromScroller)
-        local slotCount = math.max(1, RosterFit() + 2)
+        -- Avoid painting a half-clipped button at rest; include extra rows only while scrolled.
+        local slotCount = math.max(1, RosterFit() + ((rowScroller.Scrolled and rowScroller:Scrolled()) and 2 or 0))
         for i = 1, math.max(slotCount, table.getn(rosterRows)) do
             local line = rosterLines[self.top + i - 1]
             if i <= slotCount then
@@ -1284,23 +1477,25 @@ function DetailsPanel(parent, launcher, opts)
                 if line then
                     if showcase then
                         local plain = line[4] -- a team's title: no ground, at the row's edge
-                        local indent = plain and 0 or (line.seat and 34 or 10)
+                        local indent = plain and 0 or 10
                         local rightRoom = plain and 0 or (line.player and 90 or 10)
                         if row.indent ~= indent or row.rightRoom ~= rightRoom then
                             row.indent, row.rightRoom = indent, rightRoom
                             local this = row
                             row.thumbnail.Left:Set(row.start)
-                            row.left.Left:Set(line.icon and row.afterIcon or row.start)
-                            row.player.Left:Set(line.icon and row.afterIcon or row.start)
+                            row.left.Left:Set((line.icon or line.indentIcon) and row.afterIcon or row.start)
+                            row.player.Left:Set((line.icon or line.indentIcon) and row.afterIcon or row.start)
                             row.right.Right:Set(function() return this.Right() - Scale(this.rightRoom) end)
                             row.rightText = nil
                         end
                         Theme.SetVisible(row.ground, not plain)
-                        row.over = row.over and line.click == true -- a refresh under the mouse keeps its light
-                        row:PaintGround()
                         Theme.SetText(row.games, line.games or '')
-                        Theme.SetVisible(row.plus, line.seat == true)
-                        Theme.SetVisible(row.seat, line.click == true)
+                        if line.seatTiles then
+                            row:PaintSeatBar(line.seatTiles)
+                            Theme.SetVisible(row.seatBar, true)
+                        elseif row.seatBar then
+                            Theme.SetVisible(row.seatBar, false)
+                        end
                     end
                     -- The name gives way to what's on the right ("not installed").
                     if row.rightText ~= line[2] then
@@ -1310,9 +1505,11 @@ function DetailsPanel(parent, launcher, opts)
                             return this.Right() - math.max(Scale(70), this.right.Width() + Scale(8 + (this.rightRoom or 0)))
                         end)
                     end
-                    if row.thumbnail.path ~= line.icon then
-                        row.left.Left:Set(line.icon and row.afterIcon or row.start)
-                        row.player.Left:Set(line.icon and row.afterIcon or row.start)
+                    local wantIcon = line.icon or line.indentIcon
+                    if row.indentIcon ~= (wantIcon and true or false) or row.thumbnail.path ~= line.icon then
+                        row.indentIcon = wantIcon and true or false
+                        row.left.Left:Set(wantIcon and row.afterIcon or row.start)
+                        row.player.Left:Set(wantIcon and row.afterIcon or row.start)
                     end
                     row.thumbnail:ShowPath(line.icon)
                     Theme.SetText(row.left, line.player and '' or line[1])
@@ -1340,9 +1537,9 @@ end
 -- each player with flag and rating, the open slots and the sim mods by name (FAF games; our servers' lobbies have no
 -- rated roster here).
 
-local kHoverDelay = 0.35
+local kHoverDelay = 0.55
 local kHoverRow = 22
-local kHoverMods = 16 -- mods named on the card; the rest are counted
+local kHoverMods = 6 -- mods named on the card; the rest are counted
 
 --- A country's flag as FAF ships them (/countries/<code>.dds, lower case), or nil.
 local function FlagFile(country)
@@ -1361,11 +1558,12 @@ local function TeamColor(team)
 end
 
 --- clicks(game), optional: what a click on the game does, for the card's last line; nil for none.
-function HoverCard(parent, launcher, clicks)
+--- bounds, optional: control the card must stay inside (e.g. the game grid, never overlapping the details panel).
+function HoverCard(parent, launcher, clicks, bounds)
     -- Opaque: what is under it (another game's row) would read through its text.
     local card = Theme.Panel(parent, Theme.Solid(), C.lineStrong, 'pop')
     card.Depth:Set(function() return parent.Depth() + 200 end)
-    Theme.Brackets(card, C.accent)
+    Theme.Brackets(card, Theme.WithAlpha(C.accent, 0.55))
     LayoutHelpers.SetDimensions(card, 10, 10)
     LayoutHelpers.AtLeftTopIn(card, parent, 0, 0)
     card:DisableHitTest(true)
@@ -1451,7 +1649,10 @@ function HoverCard(parent, launcher, clicks)
         local content = Group(self)
         content:DisableHitTest()
         self.content = content
-        local width = math.min(math.min(math.max(cell.Width(), Scale(560)), Scale(720)), parent.Width())
+        local area = bounds or parent
+        local teamCount = table.getn(game.teams or {})
+        local minHover = (teamCount <= 1 and Seats(game) <= 2) and Scale(380) or Scale(460)
+        local width = math.min(math.min(math.max(cell.Width(), minHover), Scale(540)), area.Width() - Scale(8))
         local pad = Scale(16)
         local inner = width - 2 * pad
         content.Left:Set(function() return self.Left() + pad end)
@@ -1506,7 +1707,7 @@ function HoverCard(parent, launcher, clicks)
         end
         local chance, quality = nil, nil
         local first, second = TwoTeams(teams)
-        if first and table.getn(rated) == 2 then
+        if first and table.getn(rated) == 2 and table.getn(first.players) == table.getn(second.players) then
             chance, quality = Balance(first, second, game.ratingType)
         end
         if chance then
@@ -1545,7 +1746,7 @@ function HoverCard(parent, launcher, clicks)
             end
             y = y + Scale(chance and 16 or 26)
             if chance and Seats(game) < (game.maxPlayers or 0) then
-                local note = Theme.Text(content, T('So far: open seats are not counted yet.'), 11, C.subtle)
+                local note = Theme.Text(content, T('Excluding open seats'), 11, C.subtle)
                 At(note, 0, y - Scale(4))
                 y = y + Scale(16)
             end
@@ -1553,6 +1754,12 @@ function HoverCard(parent, launcher, clicks)
 
         -- The teams side by side, two to a band; with two teams "VS" between them.
         local gap = Scale(36)
+        local vsLabel = T('VS')
+        if table.getn(teams) == 2 and not IsObservers(teams[2].team) then
+            local probe = Theme.Text(content, vsLabel, 13, C.subtle, true)
+            gap = math.max(gap, math.ceil(probe:GetStringAdvance(vsLabel)) + Scale(24))
+            probe:Destroy()
+        end
         local columnWidth = math.floor((inner - gap) / 2)
         local function TeamColumn(team, x, top)
             local color = TeamColor(team.team)
@@ -1596,8 +1803,8 @@ function HoverCard(parent, launcher, clicks)
                     star.Left:Set(function() return name.Right() + Scale(6) end)
                     star.Top:Set(function() return name.Top() + Scale(2) end)
                 end
-                local rating = Theme.Text(content, player.rating and tostring(math.floor(player.rating + 0.5)) or '', 13,
-                    C.muted)
+                local rating = Theme.Text(content, player.rating and tostring(math.floor(player.rating + 0.5)) or '-', 13,
+                    player.rating and C.muted or C.subtle)
                 rating.Right:Set(function() return content.Left() + x + columnWidth end)
                 rating.Top:Set(function() return content.Top() + thisTop + Scale(2) end)
                 rowTop = rowTop + Scale(kHoverRow)
@@ -1652,20 +1859,25 @@ function HoverCard(parent, launcher, clicks)
             line.Height:Set(1)
             y = y + Scale(22)
             local named = math.min(table.getn(mods), kHoverMods)
+            local singleMod = named == 1
             for index = 1, named do
                 local mod = mods[index]
-                local left = math.mod(index, 2) == 1 and 0 or (columnWidth + gap)
+                local left = (singleMod or math.mod(index, 2) == 1) and 0 or (columnWidth + gap)
+                local modWidth = singleMod and inner or columnWidth
                 local name = Theme.Cell(content, 13, mod.missing and C.warn or C.text)
                 if mod.icon then
                     local icon = Bitmap(content, mod.icon)
                     icon:DisableHitTest()
                     LayoutHelpers.SetDimensions(icon, 16, 16)
                     At(icon, left, y)
+                else
+                    local icon = Theme.Icon(content, 'mods', 14, mod.missing and C.warn or C.subtle)
+                    At(icon, left + Scale(1), y + Scale(1))
                 end
-                At(name, left + (mod.icon and Scale(20) or 0), y)
-                name.Right:Set(function() return content.Left() + left + columnWidth end)
+                At(name, left + Scale(20), y)
+                name.Right:Set(function() return content.Left() + left + modWidth end)
                 name:SetText(mod.name)
-                if math.mod(index, 2) == 0 or index == named then
+                if singleMod or math.mod(index, 2) == 0 or index == named then
                     y = y + Scale(20)
                 end
             end
@@ -1685,14 +1897,42 @@ function HoverCard(parent, launcher, clicks)
             y = y + Scale(24)
         end
 
-        -- Under the tile when it fits, else over it; never past the list's sides.
+        -- Never cover the hovered card, cursor, or details panel: clamp strictly inside `area`.
         local height = y + 2 * pad
         self.Width:Set(width)
         self.Height:Set(height)
-        local left = math.max(parent.Left(), math.min(cell.Left(), parent.Right() - width))
-        local top = cell.Bottom() + Scale(8)
-        if top + height > parent.Bottom() then
-            top = math.max(parent.Top(), cell.Top() - Scale(8) - height)
+        local gapEdge = Scale(8)
+        local belowTop = cell.Bottom() + gapEdge
+        local aboveTop = cell.Top() - gapEdge - height
+        local left = math.max(area.Left(), math.min(cell.Left(), area.Right() - width))
+        local top = belowTop
+        if belowTop + height <= area.Bottom() then
+            top = belowTop
+        elseif aboveTop >= area.Top() then
+            top = aboveTop
+        else
+            -- Too tall for above or below inside `area`: place beside the hovered card inside `area` when it fits,
+            -- otherwise allow extending into `parent` above/below (or to the wider side) so we never cover the cursor.
+            local rightSpace = area.Right() - (cell.Right() + gapEdge)
+            local leftSpace = (cell.Left() - gapEdge) - area.Left()
+            if rightSpace >= width then
+                left = cell.Right() + gapEdge
+                top = math.max(area.Top(), math.min(cell.Top(), area.Bottom() - height))
+            elseif leftSpace >= width then
+                left = cell.Left() - gapEdge - width
+                top = math.max(area.Top(), math.min(cell.Top(), area.Bottom() - height))
+            elseif belowTop + height <= parent.Bottom() - gapEdge then
+                top = belowTop
+            elseif aboveTop >= parent.Top() + gapEdge then
+                top = aboveTop
+            else
+                if rightSpace >= leftSpace then
+                    left = math.min(cell.Right() + gapEdge, parent.Right() - width)
+                else
+                    left = math.max(parent.Left(), cell.Left() - gapEdge - width)
+                end
+                top = math.max(parent.Top(), math.min(cell.Top(), parent.Bottom() - height))
+            end
         end
         self.Left:Set(left)
         self.Top:Set(top)

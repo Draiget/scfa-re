@@ -2266,6 +2266,8 @@ namespace
     host.ping = 41.5f;
     host.quiet = 0.25f;
     host.behind = 12.5f;
+    host.away = SRosterEntry::EAway::Returning;
+    host.awaySeconds = 45;
     SRosterEntry joiner = host;
     joiner.index = 1;
     joiner.name = "Joiner";
@@ -2273,6 +2275,8 @@ namespace
     joiner.sources = {1};
     joiner.connected = false;
     joiner.ejectedBy = {0};
+    joiner.away = SRosterEntry::EAway::None;
+    joiner.awaySeconds = 0;
     roster.entries = {host, joiner};
     BitWriter writer;
     roster.Encode(writer);
@@ -2281,16 +2285,22 @@ namespace
     const std::optional<SRoster> back = SRoster::Decode(reader);
     EXPECT_TRUE(back && *back == roster);
     // Issue #797 follow-up: the link lags follow the entries, a count byte and a float each (9 bytes for two). The
-    // message as a server from before them sent it ends there: every field but the lags, which stay 0.
-    const std::size_t entriesOnly = bytes.size() - 9u;
+    // message as a server from before them sent it ends there: every field but the lags, which stay 0. Who is away
+    // comes last, a count byte and one for each here; a server from before that ends at the lags.
+    const std::size_t withLags = bytes.size() - 3u;
+    const std::size_t entriesOnly = withLags - 9u;
     for (std::size_t length = 0; length < bytes.size(); ++length) {
       BitReader cut(std::span<const std::uint8_t>(bytes.data(), length));
       const std::optional<SRoster> part = SRoster::Decode(cut);
-      if (length == entriesOnly) {
+      if (length == entriesOnly || length == withLags) {
         SRoster older = roster;
-        older.entries[0].behind = 0.0f;
-        older.entries[1].behind = 0.0f;
-        EXPECT_TRUE(part && *part == older);
+        older.entries[0].away = SRosterEntry::EAway::None;
+        older.entries[0].awaySeconds = 0;
+        if (length == entriesOnly) {
+          older.entries[0].behind = 0.0f;
+          older.entries[1].behind = 0.0f;
+        }
+        EXPECT_TRUE(part && *part == older) << length;
       } else {
         EXPECT_FALSE(part) << length;
       }
@@ -2304,6 +2314,48 @@ namespace
     SRoster other = roster;
     other.entries[0].ping = 42.0f;
     EXPECT_TRUE(!(other == roster));
+  }
+
+  void TestAwayNotices()
+  {
+    // A player hears of another one who falls out of a server's match, once for each step; never of themselves.
+    using EAway = SRosterEntry::EAway;
+    using scfa::remote::AwayNotices;
+    using scfa::remote::SAwayNotice;
+    using EKind = SAwayNotice::EKind;
+    using Notices = std::vector<SAwayNotice>;
+    SRoster playing{};
+    playing.localIndex = 0;
+    SRosterEntry self{};
+    self.name = "Self";
+    SRosterEntry other{};
+    other.index = 1;
+    other.name = "Other";
+    playing.entries = {self, other};
+    EXPECT_EQ(AwayNotices({}, playing), Notices{}) << "the first roster of a match with everyone in it";
+
+    SRoster lost = playing;
+    lost.entries[1].away = EAway::Lost;
+    lost.entries[1].awaySeconds = 290;
+    EXPECT_EQ(AwayNotices(playing, lost), (Notices{{"Other", EKind::Lost, 290u}}));
+    EXPECT_EQ(AwayNotices({}, lost), (Notices{{"Other", EKind::Lost, 290u}})) << "one who came back meanwhile";
+    SRoster later = lost;
+    later.entries[1].awaySeconds = 280;
+    EXPECT_EQ(AwayNotices(lost, later), Notices{});
+
+    SRoster returning = lost;
+    returning.entries[1].away = EAway::Returning;
+    EXPECT_EQ(AwayNotices(lost, returning), (Notices{{"Other", EKind::Returning, 0u}}));
+    EXPECT_EQ(AwayNotices(returning, playing), (Notices{{"Other", EKind::Back, 0u}}));
+
+    SRoster gone = playing;
+    gone.entries[1].connected = false;
+    EXPECT_EQ(AwayNotices(lost, gone), (Notices{{"Other", EKind::Gone, 0u}}));
+    EXPECT_EQ(AwayNotices(playing, gone), Notices{}) << "one who left was never away";
+
+    SRoster own = playing;
+    own.entries[0].away = EAway::Returning;
+    EXPECT_EQ(AwayNotices(playing, own), Notices{});
   }
 
   void TestSeatRosterMessages()
@@ -2332,6 +2384,13 @@ namespace
     SRoster dropped = roster;
     dropped.entries[0].connected = false;
     EXPECT_FALSE(scfa::remote::SameBesidesTimes(roster, dropped));
+    SRoster away = roster;
+    away.entries[0].away = SRosterEntry::EAway::Lost;
+    away.entries[0].awaySeconds = 100;
+    EXPECT_FALSE(scfa::remote::SameBesidesTimes(roster, away)) << "the others hear of it at once";
+    SRoster later = away;
+    later.entries[0].awaySeconds = 90;
+    EXPECT_TRUE(scfa::remote::SameBesidesTimes(away, later));
 
     const std::string line = "hello";
     const std::span<const std::uint8_t> text(reinterpret_cast<const std::uint8_t*>(line.data()), line.size());
@@ -3593,6 +3652,14 @@ TEST(
 }
 TEST(
   Existing_Wire,
+  AwayNotices
+)
+{
+  TestAwayNotices();
+}
+
+TEST(
+  Existing_Wire,
   SeatRosterMessages
 )
 {
@@ -3937,8 +4004,13 @@ TEST(
   const std::vector<std::uint8_t> thirteen = make(8u, false);
   ASSERT_TRUE(ReadViewMessage(thirteen, view));
   EXPECT_EQ(view.paths[0], 11u);
+  ASSERT_EQ(view.movement.size(), 3u);
+  EXPECT_EQ(view.movement[0], 12u);
+  EXPECT_EQ(view.lanesSkipped, 0u);
+  ASSERT_TRUE(ReadViewMessage(make(9u, false), view));
   EXPECT_EQ(view.lanesSkipped, 1u);
   ASSERT_TRUE(ReadViewMessage(ten, view));
+  EXPECT_TRUE(view.movement.empty());
   EXPECT_TRUE(view.paths.empty()); // no path lane: no change
 
   EXPECT_FALSE(ReadViewMessage(make(2u, true), view)); // the effects lane cut short

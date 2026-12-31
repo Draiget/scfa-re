@@ -17275,6 +17275,22 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_CanSteamInvite",
+   "help": "bool FafOnline_CanSteamInvite() - whether Steam friends can be invited to the lobby or room this player is in now.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "bool"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_CancelServerRequest",
    "help": "bool, string FafOnline_CancelServerRequest() - cancels the player's request for a game on our servers.",
    "origin": "scfa-re",
@@ -17350,6 +17366,25 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_DisconnectLobby",
+   "help": "bool, string FafOnline_DisconnectLobby() - disconnects from FAF's lobby while keeping the sign-in token.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "bool"
+    },
+    {
+     "type": "string"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_FeaturedModFiles",
    "help": "bool, string FafOnline_FeaturedModFiles(mod) - whether the game can play on that featured mod (with a restart).",
    "origin": "scfa-re",
@@ -17420,6 +17455,18 @@
     }
    ],
    "signature": "notes",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafOnline_GiveUpRunningMatch",
+   "help": "FafOnline_GiveUpRunningMatch() - the player won't return to that match.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [],
+   "signature": "help",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -17918,6 +17965,18 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_PutRunningMatch",
+   "help": "FafOnline_PutRunningMatch() - not now: the match stays on screen but isn't asked about again.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_Queues",
    "help": "table FafOnline_Queues() - FAF's matchmaker queues and this player's search.",
    "origin": "scfa-re",
@@ -18046,7 +18105,7 @@
    "state": "user",
    "class": null,
    "name": "FafOnline_RetryLobby",
-   "help": "bool FafOnline_RetryLobby() - connects to FAF's lobby again now, when the connection failed.",
+   "help": "bool FafOnline_RetryLobby() - connects to FAF's lobby again now, when the connection failed or was disconnected.",
    "origin": "scfa-re",
    "since": "2026.11.016",
    "arguments": [],
@@ -18102,6 +18161,25 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_ReturnToMatch",
+   "help": "bool, string FafOnline_ReturnToMatch() - goes back to that match, or says why not.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "bool"
+    },
+    {
+     "type": "string"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_Room",
    "help": "table FafOnline_Room() - the room server's regions and the room this player is in, or nil without a room server.",
    "origin": "scfa-re",
@@ -18129,6 +18207,22 @@
     }
    ],
    "returns": [],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafOnline_RunningMatch",
+   "help": "table|nil FafOnline_RunningMatch() - the match the player's game crashed in, and whether they can return to it.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "table|nil"
+    }
+   ],
    "signature": "help",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
@@ -18422,6 +18516,52 @@
   {
    "state": "user",
    "class": null,
+   "name": "FafOnline_SteamFriends",
+   "help": "table|nil FafOnline_SteamFriends() - the player's Steam friends who are online, {{id, name, playing}, ...}, those in the game first; nil while Steam isn't connected.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "type": "table|nil"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafOnline_SteamInvite",
+   "help": "bool, string, bool, bool FafOnline_SteamInvite(id: string) - invites that Steam friend to the lobby or room this player is in, or says why not; then whether its password went along, and whether the friend is asked for it.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "id",
+     "type": "string"
+    }
+   ],
+   "returns": [
+    {
+     "type": "bool"
+    },
+    {
+     "type": "string"
+    },
+    {
+     "type": "bool"
+    },
+    {
+     "type": "bool"
+    }
+   ],
+   "signature": "help",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
    "name": "FafOnline_SteamState",
    "help": "string FafOnline_SteamState() - 'ready', 'starting', 'failed' or 'off': whether a game can run over Steam now.",
    "origin": "scfa-re",
@@ -18508,6 +18648,28 @@
     }
    ],
    "signature": "notes",
+   "file": "src/moho/app/OnlineLauncher.cpp"
+  },
+  {
+   "state": "user",
+   "class": null,
+   "name": "FafOnline_TakeSteamJoin",
+   "help": "table|nil FafOnline_TakeSteamJoin([look: bool]) - the game of the invite the player accepted in Steam last, once (with look it stays): {uid, server, password, friend, late}, late when it waited too long to be joined.",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "look",
+     "type": "bool",
+     "optional": true
+    }
+   ],
+   "returns": [
+    {
+     "type": "table|nil"
+    }
+   ],
+   "signature": "help",
    "file": "src/moho/app/OnlineLauncher.cpp"
   },
   {
@@ -22881,7 +23043,7 @@
    "returns": [
     {
      "type": "table",
-     "text": "the prediction, or `pending` while it is being made; `estimates` is true while its `throughput` and `p99` are only near the exact ones (`ui_SimSpeedCompact`), and `finishing` while those are still to come; nil without reference games"
+     "text": "the prediction, or `pending` while it is being made; `estimates` is true while its `throughput` and `p99` are only near the exact ones (`ui_SimSpeedCompact`), and `finishing` while those are still to come; `refused` is true when the system gave no thread for what is still to come, so ask again a little later; nil without reference games"
     }
    ],
    "signature": "notes",
@@ -22891,7 +23053,7 @@
    "state": "user",
    "class": null,
    "name": "ScfaUi_Backdrop",
-   "help": "ScfaUi_Backdrop(areas[, controls]) - the glass panels whose world is drawn blurred, each { left, top, right, bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft } in screen pixels, and the control of each, whose transitions the blur follows; returns whether the last frame drew a world behind the interface.",
+   "help": "ScfaUi_Backdrop(areas[, controls]) - the glass panels whose world is drawn blurred, each { left, top, right, bottom, cutTopLeft, cutTopRight, cutBottomRight, cutBottomLeft, gentle } in screen pixels (gentle 1: a weaker blur, for all of them), and the control of each, whose transitions the blur follows; returns whether the last frame drew a world behind the interface.",
    "origin": "scfa-re",
    "since": "2026.12.005",
    "arguments": [
@@ -25814,6 +25976,37 @@
   {
    "state": "user",
    "class": "CMauiControl",
+   "name": "GetScreenRect",
+   "help": "left, top, right, bottom = Control:GetScreenRect() - where the control is on the screen, its placement and those of the controls above it included",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [],
+   "returns": [
+    {
+     "name": "left",
+     "type": "number",
+     "text": "pixels from the window's left edge"
+    },
+    {
+     "name": "top",
+     "type": "number",
+     "text": "pixels from the window's top edge"
+    },
+    {
+     "name": "right",
+     "type": "number"
+    },
+    {
+     "name": "bottom",
+     "type": "number"
+    }
+   ],
+   "signature": "notes",
+   "file": "src/moho/ui/UiTransitionLua.cpp"
+  },
+  {
+   "state": "user",
+   "class": "CMauiControl",
    "name": "Hide",
    "help": "Control:Hide() -- stop rendering and hit testing the control",
    "origin": "game",
@@ -26062,6 +26255,37 @@
    "returns": [],
    "signature": "faf",
    "file": "src/moho/ui/CMauiControl.cpp"
+  },
+  {
+   "state": "user",
+   "class": "CMauiControl",
+   "name": "SetPlacement",
+   "help": "Control:SetPlacement(scale, x, y) - the control and its children are drawn at their layout times scale plus x, y (screen pixels), and the mouse finds them there, for good; 1, 0, 0 takes it back. Their layout stays: events and drags reach them with points in it",
+   "origin": "scfa-re",
+   "since": "next release",
+   "arguments": [
+    {
+     "name": "scale",
+     "type": "number",
+     "text": "the size, 0.1 to 10; 1 is the layout's"
+    },
+    {
+     "name": "x",
+     "type": "number",
+     "text": "pixels to the right, added after the scaling from the window's left edge"
+    },
+    {
+     "name": "y",
+     "type": "number",
+     "text": "pixels down, added after the scaling from the window's top edge"
+    }
+   ],
+   "returns": [],
+   "signature": "notes",
+   "text": "The layout stays as it is: `Left`, `Top` and what hangs on them don't change, so the control's own script goes on as before. The control and everything under it are drawn elsewhere and at another size, and the mouse finds them there. Placements of controls inside each other add up. It lasts until it is set again; `SetPlacement(1, 0, 0)` ends it.",
+   "example": "panel:SetPlacement(1.5, -0.5 * panel.Left(), -0.5 * panel.Top())",
+   "example_text": "The panel at half again its size, with its top left corner where it was.",
+   "file": "src/moho/ui/UiTransitionLua.cpp"
   },
   {
    "state": "user",

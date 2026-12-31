@@ -36,7 +36,20 @@ namespace
         function bar.Toggle() bar.pinned = not bar.pinned end
         function MouseSeenByTheBar() return (rawget(bar, 'GetMouseScreenPos') or GetMouseScreenPos)()[2] end
 
-        local files = {['/lua/ui/game/replay_timeline.lua'] = bar}
+        -- the player's own places (hud/places.lua): none, and nothing is being arranged
+        places = {
+          arranging = false,
+          own = {},
+          Arranging = function() return places.arranging end,
+          PlaceOf = function(part) return places.own[part] end,
+          Fixed = function(part) return places.arranging or places.own[part] ~= nil end,
+        }
+        local opened = setmetatable({OnScreen = function() return 0, 0, 0, 0 end}, StandIn)
+        local files = {
+          ['/lua/ui/game/replay_timeline.lua'] = bar,
+          ['/scfa/modules/lua/ui/hud/places.lua'] = places,
+          ['/scfa/modules/lua/ui/griff/opened.lua'] = opened,
+        }
         function DiskGetFileInfo(name) return files[name] end
         function import(name) return files[name] or New() end
         function SessionIsReplay() return true end
@@ -109,6 +122,43 @@ namespace
     EXPECT_GT(found, 0) << "the buttons' key frame";
   }
 
+  TEST_F(
+    LuaGriffHud,
+    GroupsShowsTheVisibilityOfTheCountsAndOnlySwitchesOnPress
+  )
+  {
+    Run(R"(
+      local others = import
+      local function Bitmap(parent, texture)
+        local control = others('bitmap')
+        control.texture = texture
+        function control:SetTexture(value) self.texture = value end
+        function control:DisableHitTest() self.passesTaps = true end
+        return control
+      end
+      drawings = 0
+      local function Symbol(name)
+        drawings = drawings + 1
+        return name
+      end
+      function import(name)
+        if name == '/lua/maui/bitmap.lua' then return {Bitmap = Bitmap} end
+        if name == '/scfa/modules/lua/ui/remaster/signs.lua' then return {Symbol = Symbol} end
+        return others(name)
+      end)");
+    LoadHud();
+    Run("Create(import('parent')) key = buttons.groups");
+    StandInsForFrame();
+    Run("Frame({}, 0.1, anchors, false, false)");
+    EXPECT_TRUE(Bool("return key.lit == false")) << "the order's edge would cover the symbol";
+    EXPECT_TRUE(Bool("return GroupsShown() and key.icon.passesTaps and key.icon.texture == 'groups'"));
+    Run("key:HandleEvent({Type = 'ButtonPress'}) key:HandleEvent({Type = 'ButtonRelease'})");
+    EXPECT_TRUE(Bool("return not GroupsShown() and key.icon.texture == 'groupsHidden'"));
+    Run("key:HandleEvent({Type = 'ButtonDClick'})");
+    EXPECT_TRUE(Bool("return GroupsShown() and key.icon.texture == 'groups'"));
+    EXPECT_EQ(Num("return drawings"), 2);
+  }
+
   // The mouse is where the last finger was, so a map moved down to the screen's bottom opened the bar.
   TEST_F(
     LuaGriffHud,
@@ -173,14 +223,39 @@ namespace
       local tickPlus = buttons.tickplus
       function tickPlus:Show() self.shown = true end
       function tickPlus:Hide() self.shown = false end)");
-    Run("Frame({}, 0.1, anchors, false, false, false)");
+    Run("Frame({}, 0.1, anchors, false, false)");
     EXPECT_EQ(Num("return said.n"), 30);
     EXPECT_EQ(Num("return said[30]"), 1) << "the plans it queued would never be built";
     EXPECT_EQ(Num("return said[20]"), 0) << "the tick takes the finger";
     EXPECT_FALSE(Bool("return buttons.tickplus.shown"));
-    Run("Frame({}, 0.1, anchors, false, false, true)");
+    Run("Frame({}, 0.1, anchors, false, true)");
     EXPECT_EQ(Num("return said[30]"), 0);
     EXPECT_TRUE(Bool("return buttons.tickplus.shown"));
+  }
+
+  // While the interface is arranged (hud/editor.lua) there is no draft, but its buttons have to be seen to be placed;
+  // and they stand still then, as where the player puts them is measured from there.
+  TEST_F(
+    LuaGriffHud,
+    TheDraftsButtonsShowWhileTheInterfaceIsArranged
+  )
+  {
+    StandInsForFrame();
+    Run(R"(
+      function IsDestroyed() return false end
+      function Griff_DraftPlans() return -1 end
+      for _, name in {'tick', 'cross', 'tickplus'} do
+        local button = buttons[name]
+        button.Show = function(self) self.shown = true end
+        button.Hide = function(self) self.shown = false end
+      end
+      function Shown() return tostring(buttons.tick.shown) .. tostring(buttons.cross.shown) .. tostring(buttons.tickplus.shown) end
+      Frame({}, 0.1, anchors, false, false))");
+    EXPECT_EQ(Str("return Shown()"), "falsefalsefalse");
+    Run("places.arranging = true Frame({}, 0.1, anchors, false, false)");
+    EXPECT_EQ(Str("return Shown()"), "truetruetrue");
+    EXPECT_EQ(Num("return table.getn(Pieces('draft'))"), 3);
+    EXPECT_EQ(Num("return table.getn(Pieces('rail'))"), 2);
   }
 
   // A key action runs at the press, which the touch layer doesn't hold: the press lights FAF's glow over its button at
@@ -210,16 +285,16 @@ namespace
       buttons.spreadattack:HandleEvent({Type = 'ButtonPress'}))");
     EXPECT_EQ(Str("return ran"), "spreadattack");
     EXPECT_NEAR(Num("return glow.alpha"), 0.4, 1e-6) << "the tap shows at once";
-    Run("Frame({}, 0.1, anchors, false, false, false)");
+    Run("Frame({}, 0.1, anchors, false, false)");
     EXPECT_NEAR(Num("return glow.alpha"), 0.28, 1e-6) << "it fades";
-    Run("for i = 1, 3 do Frame({}, 0.1, anchors, false, false, false) end");
+    Run("for i = 1, 3 do Frame({}, 0.1, anchors, false, false) end");
     EXPECT_EQ(Num("return glow.alpha"), 0.0);
     // An action that waits for a tap on the map lights its button, or Keys where it has none in the rail.
-    Run("waiting = 'spreadattack' Frame({}, 0.1, anchors, false, false, false)");
+    Run("waiting = 'spreadattack' Frame({}, 0.1, anchors, false, false)");
     EXPECT_TRUE(Bool("return buttons.spreadattack.lit == true and buttons.keys.lit == false"));
-    Run("waiting = 'cap' Frame({}, 0.1, anchors, false, false, false)");
+    Run("waiting = 'cap' Frame({}, 0.1, anchors, false, false)");
     EXPECT_TRUE(Bool("return buttons.spreadattack.lit == false and buttons.keys.lit == true"));
-    Run("waiting = false Frame({}, 0.1, anchors, false, false, false)");
+    Run("waiting = false Frame({}, 0.1, anchors, false, false)");
     EXPECT_TRUE(Bool("return buttons.spreadattack.lit == false and buttons.keys.lit == false"));
   }
 
@@ -235,13 +310,13 @@ namespace
       glow = buttons.box.glow
       function glow:SetAlpha(alpha) self.alpha = alpha end
       looks = 1 -- a finger on Box
-      Frame({}, 0.1, anchors, false, false, false))");
+      Frame({}, 0.1, anchors, false, false))");
     EXPECT_NEAR(Num("return glow.alpha"), 0.4, 1e-6);
-    Run("Frame({}, 0.1, anchors, false, false, false)");
+    Run("Frame({}, 0.1, anchors, false, false)");
     EXPECT_NEAR(Num("return glow.alpha"), 0.28, 1e-6) << "held, it pulses as FAF's";
-    Run("looks = 0 Frame({}, 0.1, anchors, false, false, false)");
+    Run("looks = 0 Frame({}, 0.1, anchors, false, false)");
     EXPECT_NEAR(Num("return glow.alpha"), 0.16, 1e-6) << "lifted, it fades from where it was";
-    Run("for i = 1, 2 do Frame({}, 0.1, anchors, false, false, false) end");
+    Run("for i = 1, 2 do Frame({}, 0.1, anchors, false, false) end");
     EXPECT_EQ(Num("return glow.alpha"), 0.0);
   }
 
@@ -335,7 +410,13 @@ namespace
           return {Pinned = function() return {} end, Waiting = function() return false end}
         end
         if name == '/scfa/modules/lua/ui/griff/opened.lua' then
-          return {Shows = function(control) return control.shown == true end}
+          return {
+            Shows = function(control) return control.shown == true end,
+            OnScreen = function(control)
+              if control == unitView and movedUnit then return unpack(movedUnit) end
+              return control.Left(), control.Top(), control.Right(), control.Bottom()
+            end,
+          }
         end
         return others(name)
       end)");
@@ -349,12 +430,18 @@ namespace
       Create(picture)
       row = groups[2]
       function At(windows)
-        Frame(windows or {}, 0.1, anchors, false, '', false, windows)
+        Frame(windows or {}, 0.1, anchors, false, false, windows)
         return row.Left() .. ' ' .. row.Top()
       end
       minimap = {0, 160, 250, 365})");
     EXPECT_EQ(Str("return At()"), "10 145");
     EXPECT_EQ(Str("return At(minimap)"), "10 367");
+    // Where the player put it, it stays (hud/places.lua).
+    EXPECT_EQ(Str("places.own.rail = true return At(minimap)"), "10 145");
+    EXPECT_EQ(Str("places.own.rail = nil return At(minimap)"), "10 367");
+    // The view of a unit that the player put under the minimap may come up there.
+    EXPECT_EQ(Str("places.own.unit, movedUnit = true, {10, 380, 340, 510} return At(minimap)"), "252 145");
+    EXPECT_EQ(Str("places.own.unit, movedUnit = nil, nil return At(minimap)"), "10 367");
     // A mission's speaker comes up under the minimap, and goes.
     EXPECT_EQ(
       Str(

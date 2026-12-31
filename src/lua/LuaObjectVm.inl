@@ -206,6 +206,7 @@ void luaF_freeproto(
   Proto* const proto
 )
 {
+  global_reads::Free(proto); // Added in our engine implementation: lua_GlobalCache
   luaM_freearray<Instruction>(state, proto->code, static_cast<lu_mem>(proto->sizecode));
   luaM_freearray<Proto*>(state, proto->p, static_cast<lu_mem>(proto->sizep));
   luaM_freearray<TObject>(state, proto->k, static_cast<lu_mem>(proto->sizek));
@@ -436,6 +437,9 @@ Proto* luaF_newproto(
   proto->numparams = 0;
   proto->is_vararg = 0;
   proto->maxstacksize = 0;
+#if SCFA_ARCH_64BIT          // lua_GlobalCache
+  global_reads::Init(proto); // Added in our engine implementation: lua_GlobalCache
+#else
   proto->reserved0 = 0;
   proto->reserved1 = 0;
   proto->reserved2 = 0;
@@ -444,6 +448,7 @@ Proto* luaF_newproto(
   proto->reserved5 = 0;
   proto->reserved6 = 0;
   proto->reserved7 = 0;
+#endif
   proto->reserved8 = 0;
   return proto;
 }
@@ -626,14 +631,6 @@ int luaV_tostring(
   return 1;
 }
 
-/**
- * Folds `total` stack values ending at `last` into one string. Each pass
- * takes the longest run of strings and numbers it can reach and joins them
- * through the shared scratch buffer in a single allocation, so `a..b..c`
- * does not build an intermediate. A pair that is not concatenable falls
- * back to `__concat`, which handles one pair at a time - hence the outer
- * loop.
- */
 // Lua's own `tostring` macro. `luaV_tostring` alone is NOT this test - it reports 0 for a value that is already a
 // string, because its job is only the number-to-string conversion.
 [[nodiscard]] static bool CoerceToStringInPlace(
@@ -644,6 +641,14 @@ int luaV_tostring(
   return slot->tt == LUA_TSTRING || luaV_tostring(state, slot) != 0;
 }
 
+/**
+ * Folds `total` stack values ending at `last` into one string. Each pass
+ * takes the longest run of strings and numbers it can reach and joins them
+ * through the shared scratch buffer in a single allocation, so `a..b..c`
+ * does not build an intermediate. A pair that is not concatenable falls
+ * back to `__concat`, which handles one pair at a time - hence the outer
+ * loop.
+ */
 void luaV_concat(
   lua_State* const state,
   int total,
@@ -893,6 +898,22 @@ constexpr int kHookEventCount = 3;
     return nullptr;
   }
   return &table->array[index - 1];
+}
+
+/// Added in our engine implementation (lua_TailDispatch): luaH_get for a number that `LuaArraySlot` doesn't find.
+[[nodiscard]] static inline const TObject* LuaNumberNode(
+  Table* const table,
+  const float number
+) noexcept
+{
+  const Node* node = &table->node[LuaHashModOdd(LuaFloatBitPattern(number + 1.0f), table)];
+  while (!node->KeyIs(LUA_TNUMBER) || node->KeyValue().n != number) {
+    node = node->Next();
+    if (node == nullptr) {
+      return &luaO_nilobject;
+    }
+  }
+  return &node->i_val;
 }
 
 namespace
@@ -2924,6 +2945,7 @@ void luaC_collectgarbage(
 
   checkSizes(state, deadmem);
   gc_update::LimitAfter(state->l_G, deadmem); // Added in our engine implementation: lua_GcSweepAfter
+  global_reads::Forget(state->l_G); // Added in our engine implementation: lua_GlobalCache
   luaC_callGCTM(state);
   timer.Lap(lua::GcTimer::kFinalize);
 }
@@ -3057,8 +3079,8 @@ const TObject* luaV_index(
 }
 
 /**
- * Handles indexing a value that is not a table. The per-type `__index` tag method wins if there is one; failing that
- * the value's whole metatable stands in as the handler, so `("x").upper` resolves through the string metatable.
+ * Handles indexing a value that is not a table: userdata by its metatable's `__index`, or in the metatable itself.
+ * Other values always in their type's metatable itself (`("x").upper`), whose own `__index` isn't asked.
  */
 const TObject* luaV_getnotable(
   lua_State* const state,
@@ -3169,6 +3191,7 @@ int lua_setmetatable(
   if (object->tt == LUA_TTABLE) {
     Table* const table = static_cast<Table*>(object->value.p);
     table->metatable = newMetatable;
+    global_reads::NoteChanged(state->l_G, table); // Added in our engine implementation: lua_GlobalCache
     LuaTableWritten(table);          // lua_GcCleanLists: the metatable is one of the table's edges
     LuaGcBarrierTable(state, table); // Added in our engine implementation
     applied = 1;
@@ -3495,6 +3518,7 @@ void f_luaopen(
   globalState->allocationTrackingEnabled = 0;
   globalState->hookmask = 0;
   globalState->allowhook = 1;
+  global_reads::Start(globalState); // Added in our engine implementation: lua_GlobalCache
   globalState->incrementalGc = 0u; // Added in our engine implementation: the shipped collector until asked otherwise
   globalState->basehookcount = 0;
   globalState->hookcount = 0;

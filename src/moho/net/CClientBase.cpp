@@ -354,16 +354,15 @@ void CClientBase::Process(
 
     // Added in our engine implementation: the hash this client reports for that stream,
     // when it sent one. Our own acks describe our own copy, so there is nothing to
-    // compare. Issue #285: with announcements on (net_PeerFeatures), a report counts only
-    // from a peer that announced OrderStreamCheck; reports before its announcement are
-    // skipped. Off, the message's size says it, as before. The bytes sent don't change
-    // either way.
+    // compare. Issue #285: a peer that announced what it supports (net_PeerFeatures) counts
+    // only with OrderStreamCheck in it. From one that announced nothing, an older build or one
+    // with announcements off, the message's size says it. The bytes sent don't change either way.
     CommandStreamCheck* const streamCheck = mManager->mStreamCheck.get();
-    const bool reportAnnounced = net_PeerFeatures == 0 ||
-      (mManager->mPeerFeatures != nullptr &&
-       mManager->mPeerFeatures->PeerSupports(mIndex, EPeerFeature::OrderStreamCheck));
+    const CPeerFeatures* const features = net_PeerFeatures != 0 ? mManager->mPeerFeatures.get() : nullptr;
+    const bool reportCounts = features == nullptr || !features->PeerAnnounced(mIndex) ||
+      features->PeerSupports(mIndex, EPeerFeature::OrderStreamCheck);
     if (
-      streamCheck != nullptr && this != mManager->mLocalClient && reportAnnounced &&
+      streamCheck != nullptr && this != mManager->mLocalClient && reportCounts &&
       static_cast<std::size_t>(msg.GetMessageSize()) >=
         sizeof(uint8_t) + sizeof(int32_t) + CommandStreamCheck::kAckDigestBytes
     ) {

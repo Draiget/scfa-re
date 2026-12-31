@@ -3,12 +3,14 @@
 // The session loader's scenarios (src/moho/sim/CWldSessionLoaderImpl.cpp): one whose load stopped at an error, with no
 // map, isn't handed out again; the next request for that map loads it afresh, as its file may be there by then.
 
+#include <atomic>
 #include <chrono>
 #include <thread>
 
 #include <gtest/gtest.h>
 
 #include "moho/sim/CWldSessionLoaderImpl.h"
+#include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/WldSessionInfo.h"
 
 namespace
@@ -127,5 +129,68 @@ namespace
     }
     ASSERT_TRUE(scenario->mLoaded);
     EXPECT_EQ(gLoadedValue, 42);
+  }
+
+  std::atomic<bool> gLetLoadEnd{false};
+
+  void LoadUntilTold(
+    moho::SWldScenarioInfo*,
+    moho::CBackgroundTaskControl*
+  )
+  {
+    while (!gLetLoadEnd) {
+      std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+  }
+
+  // A script that never comes back: the program's end hears of it instead of waiting for the thread.
+  TEST(
+    WldSessionLoader,
+    ALoadThatDoesntStopIsHeardOf
+  )
+  {
+    gLetLoadEnd = false;
+    moho::CWldSessionLoaderImpl loader;
+    fa::string mods;
+    moho::SWldScenarioInfo* const scenario = loader.GetScenarioInfo(kMap, &mods, true);
+    scenario->mLoadTask = moho::SWldScenarioLoadTask::Create("loader test", scenario, &LoadUntilTold);
+    loader.Update();
+    EXPECT_FALSE(loader.StopWithin(std::chrono::milliseconds(50)));
+    gLetLoadEnd = true;
+    EXPECT_TRUE(loader.StopWithin(std::chrono::seconds(10)));
+    loader.Finalize();
+  }
+
+  // The system refuses the worker for a while: the loader asks again at each update, tells for how long it has been
+  // refused, and loads once it gets the thread.
+  TEST(
+    WldSessionLoader,
+    ARefusedWorkerIsAskedForAgain
+  )
+  {
+    gLoadedValue = 0;
+    moho::CWldSessionLoaderImpl loader;
+    fa::string mods;
+    moho::SWldScenarioInfo* const scenario = loader.GetScenarioInfo(kMap, &mods, true);
+    scenario->mLoadTask = moho::SWldScenarioLoadTask::Create("loader test", scenario, &LoadAValue);
+
+    moho::sim_RefuseNeededThread = static_cast<int>(moho::ENeededThread::MapReader);
+    for (int update = 0; update < 5; ++update) {
+      EXPECT_NO_THROW(loader.Update());
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    moho::sim_RefuseNeededThread = 0;
+    EXPECT_GT(moho::WLD_MapReaderRefusedSeconds(), 0.03);
+    EXPECT_FALSE(scenario->mLoaded);
+    EXPECT_EQ(gLoadedValue, 0);
+
+    const auto giveUp = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+    while (!scenario->mLoaded && std::chrono::steady_clock::now() < giveUp) {
+      loader.Update();
+      std::this_thread::yield();
+    }
+    ASSERT_TRUE(scenario->mLoaded);
+    EXPECT_EQ(gLoadedValue, 42);
+    EXPECT_EQ(moho::WLD_MapReaderRefusedSeconds(), 0.0);
   }
 } // namespace

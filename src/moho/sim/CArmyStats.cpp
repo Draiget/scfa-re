@@ -162,6 +162,9 @@ namespace
   }
 
   /**
+   * Added in our engine implementation: the map is keyed on blueprint pointers, so it walks in heap-address order,
+   * which is not the same on Linux and Windows (or between allocators).
+   *
    * GUARDED(sim-parity): a map with pointers as keys is walked in an order that no address decides.
    * - **Place:**
    *   https://github.com/Draiget/scfa-re/blob/master/docs/platforms/order/containers-and-sorting.md#pointers-as-keys-of-a-map
@@ -170,10 +173,6 @@ namespace
    * - **Use:** a copy sorted by the number, as here.
    * - **Never:** a walk over a std::map or fa::set of pointers whose order can be seen.
    * - **Test:** ArmyStats.ASumDoesNotDependOnAddresses
-   */
-  /**
-   * Added in our engine implementation: the map is keyed on blueprint pointers, so it walks in heap-address order,
-   * which is not the same on Linux and Windows (or between allocators).
    */
   [[nodiscard]] fa::vector<std::pair<const moho::RUnitBlueprint*, float>> BlueprintStatsInOrdinalOrder(
     const moho::ArmyBlueprintStatTree& tree
@@ -232,22 +231,6 @@ namespace
   )
   {
     return stats.GetStat(statPath)->GetFloat(false);
-  }
-
-  // --- shared red-black erase mechanics --------------------------------------
-  //
-  // The per-blueprint stat map (`std::map<const RUnitBlueprint*, float>`) and the
-  // stat-path name index (`std::map<fa::string, CArmyStatItem*>`) are two
-  // instantiations of one MSVC8 `std::_Tree`, so the erase rebalance below is
-  // written once and shared by both node families through the `RotateRb*`
-  // overload set.
-
-  template <class TNode>
-  [[nodiscard]] bool IsRbNil(
-    const TNode* const node
-  ) noexcept
-  {
-    return node == nullptr || node->isNil != 0u;
   }
 
   /**

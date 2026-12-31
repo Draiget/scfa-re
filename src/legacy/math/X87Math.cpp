@@ -5,14 +5,14 @@
 #include "legacy/math/X87Block.h"
 #include "legacy/math/X87Routines.h"
 #include "platform/NanSign.h"
+#if SCFA_X87_KERNELS // sim_FmaMath
+#include "legacy/math/X87Fma.h"
+#endif
 
 #include <bit>
 #include <cmath>
+#include <cstring>
 #include <limits>
-
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
-#include <xmmintrin.h>
-#endif
 
 // GUARDED(sim-parity): all of this file:
 // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/rounding.md#x87-in-software
@@ -37,6 +37,17 @@ namespace fa
       unsigned short hardwareControlWord;
       SCFA_X87("fnstcw %[hardwareControlWord]\n", ([hardwareControlWord] "=m"(hardwareControlWord)));
       return hardwareControlWord;
+    }
+#endif
+
+#if SCFA_X87_KERNELS // sim_FmaMath
+    /** Whether the routines of X87Fma.h are taken: the switch and the processor's answer, in one compare. */
+    [[nodiscard]] bool FmaMathOn() noexcept
+    {
+      static_assert(sizeof(FmaMath) == sizeof(std::uint16_t));
+      std::uint16_t both;
+      std::memcpy(&both, &gFmaMath, sizeof(both));
+      return both == 0x0101u;
     }
 #endif
 
@@ -93,81 +104,105 @@ namespace fa
   } // namespace
 
   bool gSseIntRounding = true;
+  bool gKnownMathAnswers = true;
 
-#if !SCFA_SOFT_X87 || SCFA_ARCH_X86 || SCFA_ARCH_X64
+#if SCFA_X87_KERNELS // sim_FmaMath
+  FmaMath gFmaMath = {.wanted = true, .usable = x87::fma::Usable()};
+#else
+  FmaMath gFmaMath = {.wanted = true, .usable = false};
+#endif
+
+#if !SCFA_ARCH_ARM64 // X87Math.h holds the ARM64 conversions
+  namespace
+  {
+    /** `fistp` under the x87 default rounding (nearest even): on the unit, or on its software. */
+    [[nodiscard]] std::int32_t RoundOnX87(
+      const float value
+    ) noexcept
+    {
+#if SCFA_ARCH_X86
+      std::int32_t result;
+      SCFA_X87(
+        "flds %[value]\n"
+        "fistpl %[result]\n",
+        ([result] "=m"(result)),
+        [value] "m"(value)
+      );
+      return result;
+#elif SCFA_SOFT_X87
+      return x87::RoundToInt(value);
+#else
+      return msvc8_x87_round_to_int(value);
+#endif
+    }
+
+    /** The nearest whole number, less one below it; a NaN borrows too, its compare being unordered. */
+    [[nodiscard]] std::int32_t FloorOnX87(
+      const float value
+    ) noexcept
+    {
+      const float nearest = std::nearbyint(value);
+      const auto whole = static_cast<std::uint32_t>(RoundOnX87(nearest));
+      const std::uint32_t borrow = (value < nearest || std::isunordered(value, nearest)) ? 1u : 0u;
+      return static_cast<std::int32_t>(whole - borrow);
+    }
+
+    [[nodiscard]] std::int32_t CeilOnX87(
+      const float value
+    ) noexcept
+    {
+      const float nearest = std::nearbyint(value);
+      const auto whole = static_cast<std::uint32_t>(RoundOnX87(nearest));
+      const std::uint32_t carry = value > nearest ? 1u : 0u;
+      return static_cast<std::int32_t>(whole + carry);
+    }
+  } // namespace
+
+#if SCFA_ARCH_X86 || SCFA_ARCH_X64 // sim_SseIntRounding: X87Math.h converts with SSE, these are what 0 selects
+  std::int32_t detail::RoundToIntOnX87(
+    const float value
+  ) noexcept
+  {
+    return RoundOnX87(value);
+  }
+
+  std::int32_t detail::FloorToIntOnX87(
+    const float value
+  ) noexcept
+  {
+    return FloorOnX87(value);
+  }
+
+  std::int32_t detail::CeilToIntOnX87(
+    const float value
+  ) noexcept
+  {
+    return CeilOnX87(value);
+  }
+#else
+#if !SCFA_SOFT_X87
   std::int32_t RoundToInt(
     const float value
   ) noexcept
   {
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
-    // sim_SseIntRounding: `fistp` under the x87 default rounding (nearest even) and `cvtss2si` under the sim's MXCSR
-    // (0x1F80, nearest even) round a float alike, and both store 0x80000000 for NaN and out of range.
-    if (gSseIntRounding) {
-      return _mm_cvtss_si32(_mm_set_ss(value));
-    }
-#endif
-#if SCFA_ARCH_X86
-    std::int32_t result;
-    SCFA_X87(
-      "flds %[value]\n"
-      "fistpl %[result]\n",
-      ([result] "=m"(result)),
-      [value] "m"(value)
-    );
-    return result;
-#elif SCFA_SOFT_X87
-    return x87::RoundToInt(value);
-#else
-    return msvc8_x87_round_to_int(value);
-#endif
+    return RoundOnX87(value);
   }
 #endif
 
-#if !SCFA_ARCH_ARM64 // X87Math.h holds the ARM64 ones
   std::int32_t FloorToIntX87(
     const float value
   ) noexcept
   {
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
-    // sim_SseIntRounding: the nearest integer as an int (exact below 2^31, so `(float)whole` is `nearbyint(value)`),
-    // less one below it. A NaN gives 0x80000000 - 1 below; out of range `nearbyint` returns the value itself (no
-    // borrow), so the indefinite stays.
-    if (gSseIntRounding) {
-      if (value != value) {
-        return 0x7FFFFFFF;
-      }
-      const std::int32_t whole = _mm_cvtss_si32(_mm_set_ss(value));
-      if (whole == std::numeric_limits<std::int32_t>::min()) {
-        return whole;
-      }
-      return whole - (value < static_cast<float>(whole) ? 1 : 0);
-    }
-#endif
-    const float nearest = std::nearbyint(value);
-    const auto whole = static_cast<std::uint32_t>(RoundToInt(nearest));
-    const std::uint32_t borrow = (value < nearest || std::isunordered(value, nearest)) ? 1u : 0u;
-    return static_cast<std::int32_t>(whole - borrow);
+    return FloorOnX87(value);
   }
 
   std::int32_t CeilToIntX87(
     const float value
   ) noexcept
   {
-#if SCFA_ARCH_X86 || SCFA_ARCH_X64
-    // sim_SseIntRounding: as FloorToIntX87, plus one above the nearest integer; NaN and out of range keep 0x80000000.
-    if (gSseIntRounding) {
-      const std::int32_t whole = _mm_cvtss_si32(_mm_set_ss(value));
-      if (whole == std::numeric_limits<std::int32_t>::min()) {
-        return whole;
-      }
-      return whole + (value > static_cast<float>(whole) ? 1 : 0);
-    }
-#endif
-    const float nearest = std::nearbyint(value);
-    const auto whole = static_cast<std::uint32_t>(RoundToInt(nearest));
-    const std::uint32_t carry = value > nearest ? 1u : 0u;
-    return static_cast<std::int32_t>(whole + carry);
+    return CeilOnX87(value);
   }
+#endif
 #endif
 
 #if !SCFA_SOFT_X87 // X87MathSoft.h has the software ones, visible to their callers
@@ -333,6 +368,25 @@ namespace fa
   }
 #endif
 
+#if SCFA_X87_KERNELS // sim_SseBoxRadius
+  bool gSseBoxRadius = true;
+
+  AxisLanes detail::BoxRadiiOnX87(
+    const float* const boxLanes,
+    const AxisLanes axesX,
+    const AxisLanes axesY,
+    const AxisLanes axesZ
+  ) noexcept
+  {
+    AxisLanes radii;
+    for (int lane = 0; lane < 4; ++lane) {
+      const float axis[3] = {axesX[lane], axesY[lane], axesZ[lane]};
+      radii[lane] = BoxRadiusOnAxisX87(boxLanes, axis);
+    }
+    return radii;
+  }
+#endif
+
 #if SCFA_SOFT_X87 // X87MathSoft.h asks the software for most of them first
   double FmodOfCrt(
 #else
@@ -347,6 +401,17 @@ namespace fa
     if (x == 0.0 && y != 0.0 && std::isfinite(y)) {
       return 0.0;
     }
+    // sim_KnownMathAnswers: most angles of a game are in range already. The dividend is the remainder, and nothing is
+    // divided.
+    if (gKnownMathAnswers && platform::Abs(x) < platform::Abs(y)) {
+      return x;
+    }
+#if SCFA_X87_KERNELS // sim_FmaMath
+    // A remainder is exact, so one fused operation gives the C library's bits. It leaves out the operands below.
+    if (double remainder; FmaMathOn() && x87::fma::SmallRemainder(x, y, remainder)) [[likely]] {
+      return remainder;
+    }
+#endif
     // Added in our engine implementation (plan WPL.11): the domain errors as the Windows
     // x64 CRT answers them (probed: an infinite dividend gives the quiet NaN with its sign,
     // a zero divisor the positive one); glibc gives the negative NaN for both. NaN operands
@@ -635,6 +700,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::Sinf(x) : msvc8_x87_sinf(x);
 #else
     return msvc8_x87_sinf(x);
 #endif
@@ -654,6 +721,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::Cosf(x) : msvc8_x87_cosf(x);
 #else
     return msvc8_x87_cosf(x);
 #endif
@@ -663,6 +732,12 @@ namespace fa
     const float x
   ) noexcept
   {
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      const auto both = x87::fma::SinCosf(x); // the angle is reduced once for both
+      return {both.sine, both.cosine};
+    }
+#endif
     return {sinf(x), cosf(x)};
   }
 
@@ -681,6 +756,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::Tanf(x) : msvc8_x87_tanf(x);
 #else
     return msvc8_x87_tanf(x);
 #endif
@@ -703,6 +780,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::Atan2f(y, x) : msvc8_x87_atan2f(y, x);
 #else
     return msvc8_x87_atan2f(y, x);
 #endif
@@ -722,6 +801,18 @@ namespace fa
     const float secondX
   ) noexcept
   {
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      return x87::fma::Atan2Difference(firstY, firstX, secondY, secondX);
+    }
+#endif
+    // sim_KnownMathAnswers: without a second direction its angle is its y's zero, which leaves the first angle as it
+    // is stored, or the difference of two zeros. A NaN among the first operands stays with the unit.
+    if (gKnownMathAnswers && x87::known::AngleIsItsZero(secondY, secondX)) {
+      if (const float first = atan2f(firstY, firstX); first == first) [[likely]] {
+        return first - secondY;
+      }
+    }
 #if SCFA_ARCH_X86
     const float firstAngle = atan2f(firstY, firstX);
     float result;
@@ -750,6 +841,16 @@ namespace fa
     const float addend
   ) noexcept
   {
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      return x87::fma::Atan2Plus(y, x, addend);
+    }
+#endif
+    // sim_KnownMathAnswers: straight ahead the angle is y's zero, and the sum the addend's own bits or the sum of two
+    // zeros.
+    if (gKnownMathAnswers && x87::known::AngleIsItsZero(y, x) && x87::known::IsFinite(addend)) {
+      return y + addend;
+    }
 #if SCFA_ARCH_X86
     float result;
     SCFA_X87(
@@ -790,6 +891,8 @@ namespace fa
       [sinArg] "m"(sinArg)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::SinTimesCos(sinArg, cosArg) : msvc8_x87_sin_times_cos(sinArg, cosArg);
 #else
     return msvc8_x87_sin_times_cos(sinArg, cosArg);
 #endif
@@ -815,6 +918,8 @@ namespace fa
       [factor] "m"(factor)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::SinOfProductTimes(a, b, factor) : msvc8_x87_sin_of_product_times(a, b, factor);
 #else
     return msvc8_x87_sin_of_product_times(a, b, factor);
 #endif
@@ -877,6 +982,12 @@ namespace fa
       [t] "m"(t)
     );
 #else
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      x87::fma::SlerpSphericalBlend(outLanes, q1Lanes, rhsLanes, angle, oneMinusT, t);
+      return;
+    }
+#endif
     msvc8_x87_slerp_spherical_blend(outLanes, q1Lanes, rhsLanes, angle, oneMinusT, t);
 #endif
   }
@@ -905,6 +1016,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::IntrinsicExp(x) : msvc8_x87_intrinsic_exp(x);
 #else
     return msvc8_x87_intrinsic_exp(x);
 #endif
@@ -926,6 +1039,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::IntrinsicLn(x) : msvc8_x87_intrinsic_ln(x);
 #else
     return msvc8_x87_intrinsic_ln(x);
 #endif
@@ -947,6 +1062,8 @@ namespace fa
       [x] "m"(x)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::IntrinsicLog10(x) : msvc8_x87_intrinsic_log10(x);
 #else
     return msvc8_x87_intrinsic_log10(x);
 #endif
@@ -975,6 +1092,8 @@ namespace fa
       [base] "m"(base)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::IntrinsicLnQuotient(x, base) : msvc8_x87_intrinsic_ln_quotient(x, base);
 #else
     return msvc8_x87_intrinsic_ln_quotient(x, base);
 #endif
@@ -986,6 +1105,16 @@ namespace fa
     const float scale
   ) noexcept
   {
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      return x87::fma::ScaledLnQuotient(numerator, denominator, scale);
+    }
+#endif
+    // sim_KnownMathAnswers: equal operands have the quotient 1, whose logarithm fyl2x gives as +0, and the product is
+    // a zero with the scale's sign.
+    if (gKnownMathAnswers && x87::known::LogarithmIsZero(numerator, denominator, scale)) {
+      return platform::CopySign(0.0f, scale);
+    }
 #if SCFA_ARCH_X86
     float result;
     SCFA_X87(
@@ -1026,6 +1155,8 @@ namespace fa
       [firstArg] "m"(firstArg)
     );
     return result;
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    return FmaMathOn() ? x87::fma::CosTimesCos(firstArg, secondArg) : msvc8_x87_cos_times_cos(firstArg, secondArg);
 #else
     return msvc8_x87_cos_times_cos(firstArg, secondArg);
 #endif
@@ -1052,6 +1183,10 @@ namespace fa
     if (x >= -1.0f && x <= 1.0f) {
       return msvc8_x87_acosf(x);
     }
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn() && x >= -1.0f && x <= 1.0f) {
+      return x87::fma::Acosf(x);
+    }
 #endif
     return static_cast<float>(acos(static_cast<double>(x)));
   }
@@ -1063,6 +1198,10 @@ namespace fa
 #if SCFA_SOFT_X87
     if (x >= -1.0f && x <= 1.0f) {
       return msvc8_x87_asinf(x);
+    }
+#elif SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn() && x >= -1.0f && x <= 1.0f) {
+      return x87::fma::Asinf(x);
     }
 #endif
     return static_cast<float>(asin(static_cast<double>(x)));
@@ -1102,6 +1241,11 @@ namespace fa
     );
     return result;
 #else
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      return x87::fma::Acos(x);
+    }
+#endif
     return msvc8_x87_acos(x);
 #endif
   }
@@ -1149,6 +1293,11 @@ namespace fa
     );
     return result;
 #else
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      return x87::fma::Asin(x);
+    }
+#endif
     return msvc8_x87_asin(x);
 #endif
   }
@@ -1214,6 +1363,11 @@ namespace fa
     );
     return result;
 #else
+#if SCFA_X87_KERNELS // sim_FmaMath
+    if (FmaMathOn()) [[likely]] {
+      return x87::fma::Pow(x, y);
+    }
+#endif
     return msvc8_x87_pow(x, y);
 #endif
   }

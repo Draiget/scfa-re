@@ -11,6 +11,7 @@
 #include "lua/LuaGcEventLog.h"
 #include "lua/LuaGcSweepAfter.h"
 #include "moho/sim/SimBeatTimes.h"
+#include "moho/particles/MovementDust.h"
 #include "moho/sim/SyncWalkChunks.h"
 #include <vector>
 #include <algorithm>
@@ -22,6 +23,7 @@
 #include "moho/core/PartSlab.h"
 #include "moho/render/environment/EnvironmentLua.h"
 #include "moho/render/lights/SimLights.h"
+#include "moho/unit/UnitTickAhead.h"
 
 namespace moho
 {
@@ -46,6 +48,27 @@ namespace moho
     "of an x87 routine and a libm call (the same value for every float).",
     &fa::gSseIntRounding
   );
+  TConVar<bool> gTConVar_sim_FmaMath(
+    "sim_FmaMath",
+    "x64 processors with FMA: sine, cosine, arctangent, power, logarithm and remainder come from the software x87's "
+    "fast paths instead of the x87 unit's instructions (an Intel x87 unit's bits, in a fraction of the time).",
+    &fa::gFmaMath.wanted
+  );
+  TConVar<bool> gTConVar_sim_KnownMathAnswers(
+    "sim_KnownMathAnswers",
+    "An angle plus an offset, the difference of two angles, the scaled logarithm of a quotient and the remainder "
+    "answer a zero angle, equal operands and a dividend below its divisor by the x87 instruction's rule, in front of "
+    "the x87 unit or its software (the same bits).",
+    &fa::gKnownMathAnswers
+  );
+#if SCFA_X87_KERNELS // sim_SseBoxRadius
+  TConVar<bool> gTConVar_sim_SseBoxRadius(
+    "sim_SseBoxRadius",
+    "x64: the collision of two boxes projects them on four axes at once in SSE arithmetic instead of one axis in "
+    "each call of the x87 unit (the same bits for every box).",
+    &fa::gSseBoxRadius
+  );
+#endif
 
   bool sim_ParallelIntel = true;
   TConVar<bool> gTConVar_sim_ParallelIntel(
@@ -596,6 +619,26 @@ void Sim::Sync(
   // The particle buffer is *handed over*, not shared: the packet takes the
   // pointer and the sim is left with none, so the next beat starts a fresh
   // buffer.
+  // Added in our engine implementation (`ren_MovementDust`): with an army in focus another army's unit is drawn as its
+  // marker in that army's intel, under the marker's own id.
+  if (
+    const std::int32_t focus = mSyncFilter.focusArmy; mParticleBuffer != nullptr &&
+    !mParticleBuffer->mGroundAttachments.empty() && focus >= 0 && static_cast<std::size_t>(focus) < mArmiesList.size()
+  ) {
+    movementdust::NameAsDrawn(mParticleBuffer->mGroundAttachments, [this, focus](const std::int32_t id) {
+      Entity* const entity = mEntityDB->FindEntityById(static_cast<std::uint32_t>(id));
+      Unit* const unit = entity != nullptr ? entity->IsUnit() : nullptr;
+      if (unit == nullptr || unit->ArmyRef == nullptr) {
+        return -1;
+      }
+      if (unit->ArmyRef->mConstDat.mArmyIndex == focus) {
+        return id;
+      }
+      CAiReconDBImpl* const intel = mArmiesList[static_cast<std::size_t>(focus)]->GetReconDB();
+      const ReconBlip* const marker = intel != nullptr ? intel->ReconGetBlip(unit) : nullptr;
+      return marker != nullptr ? static_cast<std::int32_t>(marker->id_) : -1;
+    });
+  }
   outSyncData->mParticleBuffer = mParticleBuffer;
   mParticleBuffer.reset();
 
@@ -1753,6 +1796,29 @@ void Sim::NoteLoadTrace() const
 }
 
 /**
+ * Added in our engine implementation: takes back what a beat that ended with an error left with the sim workers. Each
+ * wait may report that error's next one, and only the first counts.
+ */
+void moho::SIM_EndBrokenBeat(
+  Sim& sim
+) noexcept
+{
+  const auto quietly = [](const auto& step) {
+    try {
+      step();
+    } catch (...) {}
+  };
+  quietly(&POSE_FinishStage);
+  quietly(&POSE_FinishStage); // an error in a queued update ends the first call before it has cleared its lists
+  quietly([&sim] {
+    MOTION_EndStage(sim);
+  });
+  quietly([] {
+    CSimWorkerPool::Get().FinishAsync();
+  });
+}
+
+/**
  * int Advances one simulation beat: updates rules/lua hooks, ticks armies/tasks, advances coord entities, drains
  * deferred destroys, and runs periodic checksum/GC maintenance.
  */
@@ -1894,8 +1960,12 @@ void Sim::AdvanceBeat(
       {
         SCFA_PROFILE_ZONE_NAMED("Sim::TaskStageA");
         MOTION_PrepareStage(*this); // Added in our engine implementation, sim_MotionPrepass
+#if SCFA_ARCH_64BIT
+        const CUnitTicksAhead ticksAhead(*this); // Added in our engine implementation, sim_UnitTicksAhead
+#endif
         TickTaskStage(&mTaskStageA);
-        MOTION_EndStage();
+        SIM_BreakAtBeat(static_cast<std::int32_t>(mCurBeat)); // here, as work is out on the sim workers
+        MOTION_EndStage(*this);
         POSE_FinishStage(); // Added in our engine implementation (sim_ParallelPose): every queued pose update done here
       }
     }

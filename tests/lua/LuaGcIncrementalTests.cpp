@@ -9,6 +9,8 @@
 #include <vector>
 #include <gtest/gtest.h>
 
+#include "lua/LuaArena.h"
+#include "lua/LuaError.h"
 #include "lua/LuaGcIncremental.h"
 #include "lua/LuaGcSwitches.h"
 #include "lua/LuaObject.h"
@@ -205,6 +207,105 @@ namespace
       103.0
     );
   }
+
+#if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
+  /// The range every Lua state shares is 2 GB at most: garbage goes before it is full, not after the game failed.
+  TEST_P(
+    IncrementalGc,
+    AFillingMemoryRangeStartsACollection
+  )
+  {
+    constexpr std::size_t kReserved = 2uz << 30;
+    EXPECT_EQ(lua::ArenaPressureAt(kReserved / 4u * 3u, kReserved), 0u);
+    EXPECT_EQ(lua::ArenaPressureAt(kReserved / 32u * 25u, kReserved), 1u);
+    EXPECT_EQ(lua::ArenaPressureAt(kReserved - 1u, kReserved), 7u);
+    EXPECT_EQ(lua::ArenaPressureAt(kReserved, kReserved), lua::kArenaAllTaken);
+
+    const std::uint32_t pressureBefore = lua::gArenaPressure.load();
+    const std::uint32_t refusalsBefore = lua::gArenaRefusals.load();
+    const auto frame = [this](const float seconds = 1.0f / 60.0f) {
+      lua::IncrementalGcFrameStep(L(), seconds);
+      L()->l_G->GCthreshold = 0xFFFFFFFFu; // the test alone starts cycles
+    };
+    lua::gArenaPressure = 0;
+    HoldAllocationSteps();
+    frame();
+    ASSERT_EQ(Stats().pressureCycles, 0u) << "room is left";
+
+    // Near the end: a cycle starts, once for each step the range grew.
+    lua::gArenaPressure = 1;
+    frame();
+    EXPECT_NE(Phase(), lua::IncrementalGcPhase::Pause);
+    EXPECT_EQ(Stats().pressureCycles, 1u);
+    lua::gArenaPressure = 2; // it grew on while that one runs: the next one follows it
+    frame();
+    EXPECT_EQ(Stats().pressureCycles, 1u);
+    FinishCycle(1u << 20);
+    frame();
+    EXPECT_EQ(Stats().pressureCycles, 2u);
+    FinishCycle(1u << 20);
+    frame();
+    EXPECT_EQ(Phase(), lua::IncrementalGcPhase::Pause) << "the range has not grown since";
+
+    // All of it taken: this frame frees everything it can.
+    const auto junk = [this] {
+      Run("local junk = {} for i = 1, 20000 do junk[i] = {i} end");
+    };
+    const lu_mem live = L()->l_G->nblocks;
+    junk();
+    ASSERT_GT(L()->l_G->nblocks, live + 1000000u);
+    lua::gArenaPressure = lua::kArenaAllTaken;
+    frame();
+    EXPECT_LT(L()->l_G->nblocks, live + 100000u);
+    EXPECT_EQ(Phase(), lua::IncrementalGcPhase::Pause);
+    EXPECT_EQ(Stats().pressureCycles, 3u);
+
+    // The range stays taken from now on, so the heap's own growth has to start the next cycles.
+    Run("local grown = {} for i = 1, 4500000 do grown[i] = i end"); // a table of 64 MB
+    lua::gArenaPressure = lua::kArenaAllTaken;                      // the real range grew for it and stored its own
+    ASSERT_GT(L()->l_G->nblocks, live + (60u << 20u));
+    frame();
+    EXPECT_NE(Phase(), lua::IncrementalGcPhase::Pause);
+    EXPECT_EQ(Stats().pressureCycles, 4u);
+    FinishCycle(1u << 20);
+    EXPECT_LT(L()->l_G->nblocks, live + 100000u);
+    frame();
+    EXPECT_EQ(Stats().pressureCycles, 4u);
+
+    // A refused allocation: a whole cycle in the next frame, at most once in half a minute.
+    static ReallocFunction sShipped = nullptr;
+    sShipped = L()->l_G->reallocFunc;
+    lua_pushcfunction(L(), [](lua_State* const state) -> int {
+      state->l_G->reallocFunc = [](void*, int, int, void*, const char*, unsigned int) -> void* {
+        return nullptr;
+      };
+      try {
+        lua_newtable(state);
+      } catch (const lua_MemError&) {
+        state->l_G->reallocFunc = sShipped;
+        throw;
+      }
+      return 0;
+    });
+    EXPECT_NE(LuaCallProtected(L(), 0, 0), 0);
+    L()->l_G->reallocFunc = sShipped;
+    lua_settop(L(), 0);
+    EXPECT_EQ(lua::gArenaRefusals.load(), refusalsBefore + 1u);
+    frame(31.0f);
+    junk();
+    lua::gArenaPressure = lua::kArenaAllTaken;
+    ++lua::gArenaRefusals;
+    const std::uint64_t cycles = Stats().pressureCycles;
+    frame();
+    EXPECT_EQ(Stats().pressureCycles, cycles) << "the first refusal ran one just now";
+    frame(31.0f);
+    EXPECT_LT(L()->l_G->nblocks, live + 100000u);
+    EXPECT_EQ(Stats().pressureCycles, cycles + 1u);
+
+    lua::gArenaPressure = pressureBefore;
+    lua::gArenaRefusals = refusalsBefore;
+  }
+#endif
 
   // The UI manager's request starts a cycle once the heap has grown a quarter over what the last cycle left alive, or
   // the twelfth time in a row; a cycle, however it began, starts the count again.

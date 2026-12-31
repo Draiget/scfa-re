@@ -13,6 +13,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "headless/SpyHeldProps.h"
 #include "remote/FrameWindow.h"
 #include "remote/ViewFrames.h"
 #include "remote/wire/IntelGridDelta.h"
@@ -39,7 +40,8 @@
 // be one the oracle lets that view have (`ResolveViewVisibility` publishes it and `CanViewSee`
 // passes; a record the sim no longer has is an orphan, WP7.7), and every entity a record names
 // (attachment parent and children, a unit's creator, selection inheritor, focus, guarded unit and
-// target blip) must be one the client holds. Each miss is a violation, counted by kind.
+// target blip) must be one the client holds. A destroyed prop, still in the sim or an orphan, must
+// be one the view held the beat before (SpyHeldProps.h). Each miss is a violation, counted by kind.
 
 namespace scfa::headless
 {
@@ -138,6 +140,7 @@ namespace scfa::headless
     std::vector<SChannel> mChannels;    // per army
     std::uint64_t mChannelFailures = 0; // frames that arrived and did not decode to the frame sent
     bool mSpyOn = false;
+    std::vector<CSpyHeldProps> mSpyProps; // per army
     std::uint64_t mSpyRecords = 0;
     std::uint64_t mSpyOutside = 0; // records the oracle does not let the view have
     std::array<std::uint64_t, 16> mSpyOutsideKinds{}; // by the id's family

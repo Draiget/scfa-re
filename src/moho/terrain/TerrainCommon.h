@@ -43,31 +43,16 @@ namespace moho
   };
 
   /**
-   * Base class for terrain rendering. Holds the shared decal mask texture
-   * loaded from `/textures/engine/decalMask.dds`.
-   *
-   * `~IRenTerrain` is the body that releases `mDecalMask`; the two are modelled
-   * as one class here.
-   *
-   * The 15 virtuals, in slot order, shared by all three fidelity classes:
-   * ~TerrainCommon, IsFidelity, Create, Init, Destroy, Func3 (unnamed), DrawTerrainDepth,
-   * CondDrawTerrainTechnique, DrawNormals, DrawTerrainNormal, DrawWaterLine, DrawWaterTerrain,
-   * DrawTerrainSkirt, DrawTerrain, DrawDirtyTerrain.
-   *
-   * All fifteen are declared here, in that order. Slots 3, 4, 7, 10 and 13 were
-   * previously left on the derived classes (`Init`, `Destroy`, `DrawWaterLine`
-   * as non-virtuals, `CondDrawTerrainTechnique` and `DrawTerrain` as *new*
-   * virtuals), which appended two fresh slots per derived class after slot 9
-   * and moved `DrawWaterTerrain`. Every one of those bodies is now in all three
-   * fidelity classes, so they are declared in the base and overridden below.
-   */
-  /**
    * The three terrain fidelity levels, as `graphics_Fidelity` encodes them.
    */
   inline constexpr std::int32_t kLowTerrainFidelity = 0;
   inline constexpr std::int32_t kMediumTerrainFidelity = 1;
   inline constexpr std::int32_t kHighTerrainFidelity = 2;
 
+  /**
+   * Base of the three terrain renderers. Holds the shared decal mask texture loaded from
+   * `/textures/engine/decalMask.dds`. All 15 virtuals are declared here, in the order of their slots.
+   */
   class TerrainCommon
   {
   public:
@@ -180,6 +165,17 @@ namespace moho
      * height-conforming quad over every entry of the terrain resource's debug dirty-rectangle list that overlaps.
      */
     virtual void DrawDirtyTerrain(CD3DPrimBatcher* batcher) = 0;
+
+    /**
+     * Added in our engine implementation (ren_GroundSunOnce): draws the ground's sun term into the bound target's
+     * alpha; false when this terrain has no such pass.
+     */
+    virtual bool DrawGroundSun(
+      Shadow* /*shadowContext*/
+    )
+    {
+      return false;
+    }
 
     std::shared_ptr<RD3DTextureResource> mDecalMask{};
   };

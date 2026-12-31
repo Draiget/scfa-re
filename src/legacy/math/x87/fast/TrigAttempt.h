@@ -62,8 +62,8 @@ namespace fa::x87::fast
    *
    * A zero factor gives an exact zero, which no rounding decision accepts. Its sign is the operands': a
    * cosine keeps the bound relative to itself, so its approximation has the right one.
+   * @{
    */
-  /// @{
   template <int kMarginScale = 1, Angles kAngles = Angles::Any>
   [[nodiscard, gnu::always_inline]] inline bool SinTimesCos(
     const float sinArg,

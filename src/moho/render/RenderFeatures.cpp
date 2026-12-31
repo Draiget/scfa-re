@@ -651,6 +651,11 @@ namespace moho::render
     return PresetLevel(feature, api, preset);
   }
 
+  DeviceClass CurrentDeviceClass()
+  {
+    return Gpu().device.deviceClass;
+  }
+
   void DecideRayTracing()
   {
     const DeviceVerdict& device = Gpu().device;

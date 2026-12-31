@@ -845,7 +845,7 @@ do
             follows = 'render_scale',
             type = 'toggle',
             default = 1,
-            tip = 'With 3D resolution on Automatic or below 100 %: one pass brings the world to the screen in '
+            tip = 'With 3D resolution on Adaptive or below 100 %: one pass brings the world to the screen in '
                 .. 'place of the upscale, its sharpening, the colour grading\'s and FXAA, much faster on a large screen '
                 .. 'such as a tablet\'s. '
                 .. 'The picture is a little softer and FXAA is left out; the interface stays sharp. SMAA, temporal '
@@ -1585,6 +1585,45 @@ do
     end
 end
 
+-- The launcher's own music (launcher.lua, Launcher:SetMusic): the music volume is one for the launcher and for games, so
+-- without this nobody could have a quiet launcher and music in a game. Right under that volume.
+do
+    for _, tab in options do
+        local items = type(tab) == 'table' and tab.items
+        if items and not HasOptionKey(items, 'scfa_menu_music') then
+            local at = nil
+            for index, item in items do
+                if item.key == 'music_volume' then
+                    at = index
+                end
+            end
+            if at then
+                table.insert(items, at + 1, {
+                    title = "Launcher music",
+                    key = 'scfa_menu_music',
+                    type = 'toggle',
+                    default = true,
+                    set = function(key, value, startup)
+                        -- At the start there is no launcher yet, and it reads the option itself.
+                        local launcher = not startup and
+                            import('/scfa/modules/lua/ui/launcher/launcher.lua').Current()
+                        if launcher then
+                            launcher:SetMusic(value)
+                        end
+                    end,
+                    custom = {
+                        states = {
+                            { text = "<LOC _On>", key = true },
+                            { text = "<LOC _Off>", key = false },
+                        },
+                    },
+                })
+                break
+            end
+        end
+    end
+end
+
 -- FAF's "Scale strategic icons" sets only ui_StrategicIconScale, so a missile in flight (nukes, anti-nukes,
 -- tactical missiles) kept its small icon beside the enlarged unit icons (issue #798). The option now sizes
 -- projectile icons too, at start and on Apply; the console can still set ui_ProjectileIconScale in between.
@@ -1979,6 +2018,31 @@ do
             end
             Row(group[1], group[2], 'toggle', 'hud', { states = states })
         end
+    end
+end
+
+-- Arrange the interface (/scfa/modules/lua/ui/hud/editor.lua): a button, not a value. A press of it calls `update` with
+-- 0 in every options window, as FAF's dialog does; any other value is one that a cancel or a reset puts back. First on the
+-- Interface tab, under its first header.
+do
+    local items = options.ui and options.ui.items
+    if items and not HasOptionKey(items, 'scfa_hud_arrange') and rawget(_G, 'moho')
+        and rawget(moho.control_methods, 'SetPlacement') then
+        table.insert(items, items[1] and items[1].type == 'header' and 2 or 1, {
+            title = "Arrange the interface",
+            key = 'scfa_hud_arrange',
+            type = 'button',
+            default = false,
+            tip = "Gives each part of the match's interface a place and a size of its own: drag it, and pull its corner to "
+                .. "make it larger or smaller. In a match the game goes on meanwhile, and what you change shows at once; in "
+                .. "the menus the parts are shown over a still map. Each layout of the interface keeps its own arrangement.",
+            update = function(control, value)
+                if value == 0 then
+                    import('/scfa/modules/lua/ui/hud/editor.lua').OpenFromOptions()
+                end
+            end,
+            custom = { text = "Arrange" },
+        })
     end
 end
 

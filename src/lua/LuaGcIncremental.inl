@@ -64,6 +64,8 @@ namespace lua::igc
     constexpr double kMaxStepSeconds = 0.0005;
     constexpr double kLateStepSeconds = 0.003;
     constexpr double kSmoothedFrameLimit = 0.1;     // a longer frame counts as this long in the smoothed frame time
+    constexpr double kRefusedCycleSeconds = 30.0;   // between whole cycles after a refused allocation, in frame time
+    constexpr lu_mem kPressureGrowth = 48u << 20u;  // a cycle starts after this much once the range is mostly taken
     constexpr lu_mem kClockCheckWork = 16u * 1024u; // a frame step reads the clock after this much work
 
     // Added in our engine implementation: a table with more slots than this (array and hash part) is traversed in
@@ -163,6 +165,10 @@ namespace lua::igc
       double cycleSeconds = 0.0; // frame time since the cycle began
       double smoothedFrame = 1.0 / 60.0;
       unsigned requestsSkipped = 0; // periodic requests passed over since the last cycle began
+      // What the last frame saw of the memory range (LuaArena.h), and the frame time since a refusal ran a cycle.
+      std::uint32_t arenaPressure = 0;
+      std::uint32_t arenaRefusals = 0;
+      double refusedSeconds = kRefusedCycleSeconds;
       bool busy = false;
       IncrementalGcStats stats{};
     };
@@ -1162,6 +1168,7 @@ namespace lua::igc
       ClearWeakTables(c.weakTables, c.weakChecked);
       ResetChecks(c);
       g->incrementalGc ^= kStateWhite1; // the flip: whatever is still white is dead
+      global_reads::Forget(g);          // lua_GlobalCache: before the sweep frees anything
       c.phase = IncrementalGcPhase::ForgetKeys;
       c.forgetIndex = 0;
       c.estimate = g->nblocks > finalizedSize ? g->nblocks - finalizedSize : 0u;
@@ -1886,6 +1893,48 @@ bool lua::IncrementalGcStep(
   return ended;
 }
 
+#if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
+namespace lua::igc
+{
+  /**
+   * Added in our engine implementation: garbage goes before the memory range of all Lua states is full. Past three
+   * quarters a cycle starts with each step of its growth and with each kPressureGrowth of this heap's own.
+   */
+  void AnswerArenaPressure(
+    Collector& c,
+    lua_State* const L,
+    const double frame
+  )
+  {
+    c.refusedSeconds += frame;
+    const std::uint32_t pressure = gArenaPressure.load(std::memory_order_relaxed);
+    if (pressure == 0u) {
+      return;
+    }
+    const std::uint32_t refusals = gArenaRefusals.load(std::memory_order_relaxed);
+    const bool filled = pressure != c.arenaPressure;
+    // What the range has taken it keeps, so once it is full only the heap's own growth tells how much waits.
+    const bool grown = std::uint64_t{c.g->nblocks} > std::uint64_t{c.estimate} + kPressureGrowth;
+    const bool refused = refusals != c.arenaRefusals && c.refusedSeconds >= kRefusedCycleSeconds;
+    if ((!filled && !grown && !refused) || c.busy || c.g->gcTraversalLockDepth != 0) {
+      return;
+    }
+    if (refused || (filled && pressure >= kArenaAllTaken)) {
+      // One whole cycle in this frame: a pause, but the next request may be the one that finds no room.
+      c.arenaPressure = pressure;
+      c.arenaRefusals = refusals;
+      c.refusedSeconds = 0.0;
+      ++c.stats.pressureCycles;
+      IncrementalGcFullCycle(L);
+    } else if (c.phase == IncrementalGcPhase::Pause) {
+      c.arenaPressure = pressure; // while a cycle runs this waits: what died since it began needs the next one
+      ++c.stats.pressureCycles;
+      IncrementalGcRequestCycle(L);
+    }
+  }
+} // namespace lua::igc
+#endif
+
 void lua::IncrementalGcFrameStep(
   lua_State* const L,
   const float seconds
@@ -1898,6 +1947,9 @@ void lua::IncrementalGcFrameStep(
   }
   const double frame = seconds > 0.0f ? static_cast<double>(seconds) : 0.0;
   c->smoothedFrame += (std::min(frame, kSmoothedFrameLimit) - c->smoothedFrame) / 16.0;
+#if INTPTR_MAX != INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
+  AnswerArenaPressure(*c, L, frame);
+#endif
   if (c->phase == IncrementalGcPhase::Pause) {
     if (!LuaGcThresholdReached(c->g)) {
       return; // between cycles a frame costs this test

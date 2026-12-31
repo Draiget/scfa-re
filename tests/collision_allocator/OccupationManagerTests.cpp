@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <limits>
 #include <memory>
 #include <new>
@@ -571,6 +572,181 @@ namespace
         EXPECT_GT(blockStamp(shape), before);
       }
     }
+  }
+
+  /// sim_GatherAreaStamps: what a grid gather reads of one candidate.
+  struct SeenCandidate
+  {
+    const moho::Entity* entity;
+    const moho::CColPrimitiveBase* primitive;
+    moho::math::AxisAlignedBox3f bounds;
+    moho::math::AxisAlignedBox3f shape;
+
+    [[nodiscard]] bool operator==(
+      const SeenCandidate& other
+    ) const noexcept
+    {
+      return entity == other.entity && primitive == other.primitive &&
+        std::memcmp(&bounds, &other.bounds, sizeof(bounds)) == 0 &&
+        std::memcmp(&shape, &other.shape, sizeof(shape)) == 0;
+    }
+  };
+
+  std::vector<SeenCandidate> SeeCandidates(
+    moho::EntityOccupationManager& manager,
+    const moho::CollisionDBRect& rect,
+    const moho::EEntityType flags
+  )
+  {
+    scfa::core::FastVectorN<moho::Entity*, 20> found;
+    (void)manager.GatherUnmarkedEntities(found, rect, flags);
+    std::vector<SeenCandidate> seen;
+    for (const moho::Entity* const entity : found) {
+      SeenCandidate candidate{entity, entity->CollisionExtents, entity->mAABox, {}};
+      if (entity->CollisionExtents != nullptr) {
+        candidate.shape = entity->CollisionExtents->GetBoundingBox();
+      }
+      seen.push_back(candidate);
+    }
+    return seen;
+  }
+
+  /**
+   * sim_GatherAreaStamps: units and props that move, change or lose their shape, come and go or enter their cells
+   * again, some past the map's edge. A prepared gather that counts as unchanged must find the same candidates with the
+   * same bounds and shapes in the same order; and most gathers must stay good after a change elsewhere.
+   */
+  TEST(
+    OccupationManagerGather,
+    AreaStampsNoticeEveryChangeAGatherCanSee
+  )
+  {
+    moho::EntityOccupationManager manager(1024, 512);
+    std::mt19937 random(90210u);
+    const auto pick = [&random](const int low, const int high) {
+      return low + static_cast<int>(random() % static_cast<std::uint32_t>(high - low + 1));
+    };
+    const auto makeBox = [&pick]() {
+      moho::math::Box3f shape{};
+      shape.Axis[0] = {1.0f, 0.0f, 0.0f};
+      shape.Axis[1] = {0.0f, 1.0f, 0.0f};
+      shape.Axis[2] = {0.0f, 0.0f, 1.0f};
+      shape.Extent[0] = static_cast<float>(pick(1, 9));
+      shape.Extent[1] = 1.0f;
+      shape.Extent[2] = static_cast<float>(pick(1, 9));
+      return shape;
+    };
+    const auto moveTo = [](moho::Entity& entity, const float x, const float z) {
+      moho::VTransform place = entity.mVarDat.mCurTransform;
+      place.pos_ = {x, 0.0f, z};
+      entity.SetPendingTransform(place, 0.0f);
+      entity.AdvanceCoords();
+    };
+    const auto make = [&](const int i) {
+      GridShapePtr entity = MakeGridShape(manager, i % 3 == 0 ? moho::ENTITYTYPE_Unit : moho::ENTITYTYPE_Prop);
+      entity->SetCollisionBoxShape(makeBox());
+      moveTo(*entity, static_cast<float>(pick(0, 1030)), static_cast<float>(pick(0, 518)));
+      return entity;
+    };
+    std::vector<GridShapePtr> entities;
+    for (int i = 0; i < 600; ++i) {
+      entities.push_back(make(i));
+    }
+
+    struct Prepared
+    {
+      moho::CollisionDBRect rect{};
+      moho::EEntityType flags = moho::ENTITYTYPE_Unit;
+      moho::SGatherArea area{};
+      std::vector<SeenCandidate> seen;
+    };
+    constexpr auto kBoth = static_cast<moho::EEntityType>(moho::ENTITYTYPE_Unit | moho::ENTITYTYPE_Prop);
+    int kept = 0;
+    int keptPastProps = 0;
+    int changed = 0;
+    for (int round = 0; round < 60; ++round) {
+      if (round == 30) {
+        manager.mAreaSerial = 1u << 30u; // the numbers start again
+      }
+      const moho::SGatherStart start = manager.BeginAreaStamps();
+      ASSERT_NE(start.mPeriod, 0u);
+      ASSERT_EQ(start.mSerial == 0u, round == 0 || round == 30);
+      std::vector<Prepared> gathers(150);
+      for (Prepared& gather : gathers) {
+        gather.rect.mStartX = static_cast<std::uint16_t>(pick(0, manager.mWidth - 1));
+        gather.rect.mStartZ = static_cast<std::uint16_t>(pick(0, manager.mHeight - 1));
+        gather.rect.mWidth = static_cast<std::uint16_t>(pick(1, 24));
+        gather.rect.mHeight = static_cast<std::uint16_t>(pick(1, 24));
+        gather.flags = pick(0, 1) == 0 ? moho::ENTITYTYPE_Unit : kBoth;
+        gather.area = manager.AreaOf(gather.rect);
+        ASSERT_TRUE(gather.area.mKnown);
+        gather.seen = SeeCandidates(manager, gather.rect, gather.flags);
+        ASSERT_TRUE(manager.AreaUnchanged(gather.area, gather.flags, start));
+        ASSERT_FALSE(manager.AreaUnchanged(gather.area, moho::ENTITYTYPE_Projectile, start));
+      }
+      bool unitsChanged = false;
+      for (int change = 0; change < 8; ++change) {
+        const std::size_t index = random() % entities.size();
+        moho::Entity& entity = *entities[index];
+        const moho::math::Vector3f from = entity.mVarDat.mCurTransform.pos_;
+        unitsChanged = unitsChanged || index % 3u == 0u;
+        switch (pick(0, 6)) {
+        case 0: // stays in its cells most of the time
+          moveTo(entity, from.x + 0.25f, from.z);
+          break;
+        case 1:
+          moveTo(entity, static_cast<float>(pick(0, 1030)), static_cast<float>(pick(0, 518)));
+          break;
+        case 2:
+          entity.SetCollisionBoxShape(makeBox());
+          break;
+        case 3:
+          entity.SetCollisionSphereShape({0.0f, 0.0f, 0.0f}, static_cast<float>(pick(1, 9)));
+          break;
+        case 4:
+          entity.SetCollisionShapeNone();
+          break;
+        case 5: // into the same cells again: first in their lists now
+          entity.Remove();
+          entity.Add();
+          break;
+        default:
+          entities[index].reset();
+          entities[index] = make(static_cast<int>(index));
+          break;
+        }
+        for (const Prepared& gather : gathers) {
+          const bool same = SeeCandidates(manager, gather.rect, gather.flags) == gather.seen;
+          if (manager.AreaUnchanged(gather.area, gather.flags, start)) {
+            ASSERT_TRUE(same) << "round " << round << ", change " << change;
+            ++kept;
+            keptPastProps += !unitsChanged && gather.flags == moho::ENTITYTYPE_Unit ? 1 : 0;
+          }
+          changed += same ? 0 : 1;
+        }
+      }
+      const moho::SGatherStart later = manager.BeginAreaStamps(); // what was prepared before it is no longer good
+      EXPECT_NE(later.mPeriod, start.mPeriod);
+      EXPECT_GT(later.mSerial, start.mSerial);
+      EXPECT_FALSE(manager.AreaUnchanged(gathers[0].area, kBoth, start));
+      EXPECT_TRUE(manager.AreaUnchanged(gathers[0].area, kBoth, later));
+      manager.EndAreaStamps();
+      EXPECT_FALSE(manager.AreaUnchanged(gathers[0].area, kBoth, later));
+      moveTo(*entities[0], 40.0f, 40.0f); // not noted, so nothing from before may count as unchanged later
+      EXPECT_NE(manager.BeginAreaStamps().mPeriod, later.mPeriod);
+      EXPECT_FALSE(manager.AreaUnchanged(gathers[0].area, kBoth, later));
+      manager.EndAreaStamps();
+    }
+    EXPECT_GT(kept, 40000); // of 72,000
+    EXPECT_GT(keptPastProps, 500);
+    EXPECT_GT(changed, 1000);
+
+    moho::CollisionDBRect wide{};
+    wide.mStartX = static_cast<std::uint16_t>(manager.mWidth); // past the edge: no known blocks
+    wide.mWidth = wide.mHeight = 2u;
+    EXPECT_FALSE(manager.AreaOf(wide).mKnown);
+    EXPECT_FALSE(manager.AreaUnchanged({}, kBoth, manager.BeginAreaStamps()));
+    entities.clear();
   }
 
   /// A patrol sweep without a sim: units belong to one of four made-up armies, and some entities never count.

@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "legacy/math/X87Math.h"
 #include "moho/sim/SimLuaPrivate.h"
+#include "moho/unit/UnitTickStamps.h"
 #include <utility>
 
 namespace
@@ -3076,6 +3077,7 @@ int moho::cfunc_EntityRemoveShooterL(
   Entity* const shooter = SCR_FromLua_Entity(shooterObject, state);
   if (shooter != nullptr) {
     (void)entity->mShooters.Remove(shooter);
+    UNIT_NoteOwnInput(*entity);
   }
 
   return 0;

@@ -176,7 +176,6 @@ namespace rules
     return texts;
   }
 
-  /** The number of the line at `at`. */
   /** The lines of a text, with their numbers. */
   inline std::vector<std::pair<int, std::string>> Lines(
     const std::string& text
@@ -190,6 +189,7 @@ namespace rules
     return lines;
   }
 
+  /** The number of the line at `at`. */
   inline int LineAt(
     const std::string& text,
     const std::size_t at

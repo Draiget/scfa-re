@@ -3078,7 +3078,7 @@ namespace
       // the walk's strict '>' from minus infinity never picks a depth that is NaN or minus infinity
       if (
         !(control->mDepth > scfa::nInf) || control->IsHidden() || control->IsHitTestDisabled() ||
-        !control->HitTest(x, y)
+        !moho::UI_HitsOnScreen(control, x, y)
       ) {
         continue;
       }
@@ -3113,7 +3113,7 @@ moho::CMauiControl* moho::CMauiControl::GetTopmostControl(
   for (CMauiControl* controlCursor = root; controlCursor != nullptr;
        controlCursor = controlCursor->DepthFirstSuccessor(root)) {
     ++visited;
-    if (controlCursor->IsHidden() || controlCursor->IsHitTestDisabled() || !controlCursor->HitTest(x, y)) {
+    if (controlCursor->IsHidden() || controlCursor->IsHitTestDisabled() || !UI_HitsOnScreen(controlCursor, x, y)) {
       continue;
     }
 
@@ -3156,14 +3156,22 @@ void moho::CMauiControl::PostEvent(
   // deletes are deferred by CMauiFrame::PurgeDeleted, frame deletes by
   // CUIManager's retired-frame list. Both key off MAUI_EventDispatchInProgress.
   CMauiControl* parentControl = mParent;
-  if (HandleEvent(eventData)) {
+  // Added in our engine implementation (UiPlacement.h): each control gets the point in its own layout
+  const auto handle = [&eventData](CMauiControl* const control) {
+    if (!UI_HasPlacements()) {
+      return control->HandleEvent(eventData);
+    }
+    const UiEventPlacement placement(control);
+    return control->HandleEvent(UI_EventInLayout(control, eventData));
+  };
+  if (handle(this)) {
     return;
   }
 
   while (parentControl != nullptr) {
     CMauiControl* const controlCursor = parentControl;
     parentControl = parentControl->mParent;
-    if (controlCursor->HandleEvent(eventData)) {
+    if (handle(controlCursor)) {
       break;
     }
   }

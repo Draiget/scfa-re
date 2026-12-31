@@ -798,8 +798,10 @@ namespace scfa::editor
     [[nodiscard]] PropSnapshot PropsNow() const;
     /** Puts a snapshot back as the map's props (the view rebuilds their meshes). */
     void RestoreProps(const PropSnapshot& props);
-    /** A prop edit ended: its before and the props now become the newest undo step. */
-    /** `ownStep` false: the change joins a step its caller ends (a terrain graph's Build). */
+    /**
+     * A prop edit ended: its before and the props now become the newest undo step. `ownStep` false: the change joins a
+     * step its caller ends (a terrain graph's Build).
+     */
     void PropsEdited(PropSnapshot before, bool ownStep = true);
     [[nodiscard]] std::vector<std::pair<PropSnapshot, PropSnapshot>>& PropUndo() noexcept
     {

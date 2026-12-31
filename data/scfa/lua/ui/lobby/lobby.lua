@@ -1907,8 +1907,12 @@ do
                 -- ready, and once more when figures that were estimates at first are exact.
                 if prediction and (prediction.pending or prediction.finishing) and not watching then
                     watching = true
-                    local finishing = prediction.finishing
+                    local finishing, refused = prediction.finishing, prediction.refused
                     ForkThread(function()
+                        -- The system gave no thread for it: ask again later, not at once.
+                        if refused then
+                            WaitSeconds(2)
+                        end
                         while SimSpeed.Busy(finishing) do
                             WaitSeconds(0.2)
                         end
@@ -1931,8 +1935,11 @@ do
             return p ~= nil and p.pending and 'predicting' or false
         end
 
+        local refreshDue = false -- a refresh is asked for and no other has happened since
+
         local function RefreshBars()
             predictedAt = -1
+            refreshDue = false
             if not GUI or not GUI.slots or not gameInfo then
                 return
             end
@@ -2080,6 +2087,32 @@ do
                 lobbyComm:BroadcastData({ Type = 'CPUBenchmark', Benchmarks = CPU_Benchmarks,
                     Curves = SimSpeed.Curves() })
             end
+        end
+
+        -- The host's FAF draws only the one slot when an AI comes or goes; the other players' predictions follow it too,
+        -- one refresh for all the slots drawn at once.
+        local function RefreshSoon()
+            if refreshDue then
+                return
+            end
+            refreshDue = true
+            ForkThread(function()
+                WaitFrames(1)
+                if refreshDue then
+                    pcall(RefreshBars)
+                end
+            end)
+        end
+        local setSlotInfo, clearSlotInfo = SetSlotInfo, ClearSlotInfo
+        SetSlotInfo = function(...)
+            local results = { setSlotInfo(unpack(arg)) }
+            RefreshSoon()
+            return unpack(results)
+        end
+        ClearSlotInfo = function(...)
+            local results = { clearSlotInfo(unpack(arg)) }
+            RefreshSoon()
+            return unpack(results)
         end
 
         -- The prediction follows the map, the players and the speed option.

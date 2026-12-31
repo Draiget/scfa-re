@@ -77,6 +77,9 @@ namespace scfa::netlink
     if (msg.fafSteam) {
       o.Set("fafSteam", true);
     }
+    if (!msg.fafLink.empty()) {
+      o.Set("fafLink", msg.fafLink);
+    }
     return WriteJson(o);
   }
 
@@ -94,6 +97,9 @@ namespace scfa::netlink
     }
     if (!signal.publicKey.empty()) {
       steam.Set("key", signal.publicKey);
+    }
+    if (!signal.link.empty()) {
+      steam.Set("link", signal.link);
     }
     if (signal.iceKeys) {
       steam.Set("iceKeys", true);
@@ -123,6 +129,7 @@ namespace scfa::netlink
     signal.haveYours = steam->Get("have").AsBool();
     signal.publicKey = steam->Get("key").AsString();
     signal.iceKeys = steam->Get("iceKeys").AsBool();
+    signal.link = steam->Get("link").AsString();
     return signal;
   }
 
@@ -151,6 +158,9 @@ namespace scfa::netlink
     }
     if (const JsonValue* steam = doc->Find("fafSteam"); steam != nullptr) {
       msg.fafSteam = steam->AsBool();
+    }
+    if (const JsonValue* link = doc->Find("fafLink"); link != nullptr) {
+      msg.fafLink = link->AsString();
     }
     for (const JsonValue& o : list.Items()) {
       Candidate c;

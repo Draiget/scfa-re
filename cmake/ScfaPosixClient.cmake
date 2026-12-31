@@ -114,13 +114,9 @@ else()
   scfa_write_licences(linux)
 endif()
 
-# SDL3, static. Its X11, Wayland, audio and input backends load their system libraries at run time.
-set(SDL_SHARED OFF CACHE BOOL "" FORCE)
-set(SDL_STATIC ON CACHE BOOL "" FORCE)
-set(SDL_TEST_LIBRARY OFF CACHE BOOL "" FORCE)
-set(SDL_TESTS OFF CACHE BOOL "" FORCE)
-set(SDL_EXAMPLES OFF CACHE BOOL "" FORCE)
-set(SDL_INSTALL OFF CACHE BOOL "" FORCE)
+# SDL3, static. Its X11, Wayland and audio backends load their system libraries at run time.
+include(ScfaSdl)
+scfa_choose_sdl_parts()
 include(ScfaKnownChecks) # its checks are most of the time of a first configure
 if(SCFA_PLATFORM_MACOS)
   enable_language(OBJC) # SDL3 does the same, but the compiler of its checks has to be known before
@@ -128,6 +124,7 @@ endif()
 scfa_load_checks("${SCFA_DEPENDENCIES_DIR}/SDL3")
 add_subdirectory("${SCFA_DEPENDENCIES_DIR}/SDL3" "${CMAKE_BINARY_DIR}/deps/SDL3" EXCLUDE_FROM_ALL SYSTEM)
 scfa_keep_checks("${SCFA_DEPENDENCIES_DIR}/SDL3")
+scfa_check_sdl_parts("${SCFA_DEPENDENCIES_DIR}/SDL3")
 
 # Dear ImGui with its SDL3 backends, for the developer windows (src/platform/sdl/ToolWindow.cpp).
 add_subdirectory("${PROJECT_SOURCE_DIR}/cmake/deps/imgui" "${CMAKE_BINARY_DIR}/deps/imgui")
@@ -314,7 +311,8 @@ add_test(NAME performance_reading COMMAND scfa_performance_reading_tests)
 # The interface's vector shapes (moho/ui/UiShape.h): their arithmetic alone, as the GPU repeats it; when the busy
 # spinner shows (moho/ui/UiBusy.h); which units show bars (moho/ui/UnitBars.h); and the list of interface images
 # prefetched while a game loads (moho/render/textures/UiTexturePrefetch.h); the range rings' grid
-# (moho/render/RangeField.h); and the draw passes' kept blocks (moho/ui/UiKeptBlocks.h).
+# (moho/render/RangeField.h); the draw passes' kept blocks (moho/ui/UiKeptBlocks.h); and where a control with a place
+# of its own is (moho/ui/UiPlacement.h).
 add_executable(scfa_ui_shape_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiShapeTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiShape.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiVecPackTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiVecPack.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiRasterCacheTests.cpp"
@@ -326,7 +324,8 @@ add_executable(scfa_ui_shape_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests
   "${PROJECT_SOURCE_DIR}/tests/ui/UnitBarsTests.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/RangeFieldTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/RangeField.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiKeptBlocksTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiKeptBlocks.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiQuietFramesTests.cpp"
-  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiQuietFrames.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiFrameListTests.cpp")
+  "${PROJECT_SOURCE_DIR}/src/moho/ui/UiQuietFrames.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiFrameListTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/ui/UiPlacementTests.cpp")
 target_include_directories(scfa_ui_shape_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_compile_options(scfa_ui_shape_tests PRIVATE "SHELL:-include platform/PlatformDefines.h")
 target_link_libraries(scfa_ui_shape_tests PRIVATE gtest_main)
@@ -450,7 +449,7 @@ list(JOIN _scfa_options " " _scfa_ffmpeg_cflags)
 if(SCFA_PLATFORM_MACOS)
   # The compiler's driver finds the SDK only through -isysroot (CMake passes CMAKE_OSX_SYSROOT to
   # its own targets, not to FFmpeg's configure); the same architecture and oldest macOS as the engine.
-  set(_scfa_ffmpeg_target_flags "${SCFA_MACOS_COMPILER_OPTION} -isysroot ${_scfa_macos_sdk} -arch ${CMAKE_OSX_ARCHITECTURES} -mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
+  set(_scfa_ffmpeg_target_flags "${SCFA_MACOS_COMPILER_OPTION} ${SCFA_MACOS_LINKER_OPTION} -isysroot ${_scfa_macos_sdk} -arch ${CMAKE_OSX_ARCHITECTURES} -mmacosx-version-min=${CMAKE_OSX_DEPLOYMENT_TARGET}")
   # The library keeps these options and the names of its sources. Neither may name this checkout, which others share the
   # library with: a debugger finds the sources from the checkout's folder.
   string(APPEND _scfa_ffmpeg_cflags " ${_scfa_ffmpeg_target_flags}")
@@ -703,6 +702,7 @@ endif()
 # headless links scfa_sim alone. Each optimized link looks whether they do run in that order:
 # https://github.com/Draiget/scfa-re/blob/master/cmake/ScfaStartOrder.cmake
 target_link_libraries(scfa_client PRIVATE scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux)
+scfa_carry_commit(scfa_client ${_scfa_build_arch})
 scfa_check_nan_sign(scfa_client SHARED_WITH_DRAWING)
 # hypot and hypotf as glibc 2.34 has them, for every object and library of the client: a new library needs nothing.
 target_sources(scfa_client PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/GlibcHypot.cpp")
@@ -820,6 +820,7 @@ endif()
 # New particles on their way into the pooled buffers and to the card (tests/particles, as Windows runs it).
 add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/particles/ParticleUploadTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/particles/PackedParticleTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/TrailGatherTests.cpp")
 target_include_directories(scfa_particle_upload_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_particle_upload_tests PRIVATE
@@ -874,12 +875,9 @@ set_target_properties(scfa_water_body_tracker_tests PROPERTIES FOLDER "Tests/Ren
 add_test(NAME water_body_tracker COMMAND scfa_water_body_tracker_tests)
 set_tests_properties(water_body_tracker PROPERTIES LABELS "Render")
 # The engine's own Lua hooks and effects, which the engine mounts from the `scfa` folder next to
-# the executable at /scfa, replaced on every build as the Windows build does (src/CMakeLists.txt).
-add_custom_command(TARGET scfa_client POST_BUILD
-  COMMAND "${CMAKE_COMMAND}" -E rm -rf "${CMAKE_CURRENT_BINARY_DIR}/scfa"
-  COMMAND "${CMAKE_COMMAND}" -E copy_directory "${PROJECT_SOURCE_DIR}/data/scfa"
-          "${CMAKE_CURRENT_BINARY_DIR}/scfa"
-  VERBATIM)
+# the executable at /scfa.
+include("${PROJECT_SOURCE_DIR}/cmake/ScfaDataFolder.cmake")
+scfa_stage_data_folder(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
 # scfa-lua.nx2, FAF UI Lua that scfa-re ships until FAF releases it (cmake/ScfaLuaArchive.cmake).
 include("${PROJECT_SOURCE_DIR}/cmake/ScfaLuaArchive.cmake")
 scfa_stage_fa_lua_archive(scfa_client "${CMAKE_CURRENT_BINARY_DIR}")
@@ -911,7 +909,7 @@ endif()
 if(SCFA_PLATFORM_MACOS) # MoltenVK and a source-built DXC: neither ships for macOS
   # DXC for this architecture and oldest macOS, which DxcGlue.cpp loads from beside the executable. Its messages hold
   # the names of its sources, which may not name this checkout either.
-  set(_scfa_dxc_flags "${SCFA_MACOS_COMPILER_OPTION} -w \"-ffile-prefix-map=${SCFA_DEPENDENCIES_DIR}/=dependencies/\" \"-ffile-prefix-map=<WORK>/=\"")
+  set(_scfa_dxc_flags "${SCFA_MACOS_COMPILER_OPTION} ${SCFA_MACOS_LINKER_OPTION} -w \"-ffile-prefix-map=${SCFA_DEPENDENCIES_DIR}/=dependencies/\" \"-ffile-prefix-map=<WORK>/=\"")
   string(REPLACE " Multi-Config" "" _scfa_dxc_generator "${CMAKE_GENERATOR}") # one configuration, and one place for it
   scfa_build_once(scfa_dxc_build
     NAME dxc

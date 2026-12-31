@@ -10,6 +10,7 @@
 #include "scfa/core/reflection/Reflection.h"
 #include "moho/render/camera/VTransform.h"
 #include "moho/sim/SimBlockLane.h"
+#include "moho/unit/UnitTickStamps.h"
 
 namespace scfa
 {
@@ -177,22 +178,6 @@ namespace moho
      */
 
   public:
-    /**
-     * Grows or shrinks the live range to `count` bones, filling any new slots
-     * with `fillValue`.
-     *
-     * This is the array's own operation. It was previously performed from
-     * outside by `ResizePoseBoneStorage`, which reinterpreted the four header
-     * pointers below as a runtime-view overlay and handed them to a free
-     * resize-fill helper. The mechanics are unchanged; they just live on the
-     * type that owns the pointers.
-     *
-     * The inline-storage rule is the one thing that makes this not a plain
-     * vector: `mOriginal` always points at `mInlineStorage`, so while
-     * `mBegin == mOriginal` the storage is the object's own single-slot window
-     * and must never be freed. (only `~CAniPose` read it back, into an object
-     * being destroyed, so it is not kept.)
-     */
     /// 11 bones of 0x4C bytes are 0x344.
     static constexpr std::size_t kBinaryLaneBones = 11u;
 
@@ -208,6 +193,10 @@ namespace moho
       return new CAniPoseBone[count];
     }
 
+    /**
+     * Grows or shrinks the live range to `count` bones, filling new slots with `fillValue`. While `mBegin == mOriginal`
+     * the storage is the object's own inline slot, which must never be freed.
+     */
     void resize(
       const std::size_t count,
       const CAniPoseBone& fillValue
@@ -378,8 +367,9 @@ namespace moho
     void NoteEdited() noexcept
     {
       ++mEditCount;
-      if (mEditWatch != nullptr) {
+      if (mEditWatch != nullptr && *mEditWatch == 0u) {
         *mEditWatch = 1u;
+        UNIT_NoteInputObject(mEditWatch);
       }
     }
 #endif

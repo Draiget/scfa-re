@@ -2,7 +2,7 @@
 
 # Lua: `FafOnline_` functions
 
-56 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+65 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## FafOnline_Avatar
 
@@ -73,6 +73,20 @@ Whether this game can start a server on this computer, or why not.
 1. `bool`
 2. `string`
 
+## FafOnline_CanSteamInvite
+
+```lua
+bool FafOnline_CanSteamInvite()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+Whether Steam friends can be invited to the lobby or room this player is in now.
+
+**Returns**
+
+1. `bool`
+
 ## FafOnline_Contacts
 
 ```lua
@@ -101,6 +115,21 @@ Show a launcher notification while another application has focus.
 
 1. `string` **title**: the notice's title
 2. `string` **text**: its text
+
+## FafOnline_DisconnectLobby
+
+```lua
+bool, string FafOnline_DisconnectLobby()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+Disconnects from FAF's lobby while keeping the sign-in token.
+
+**Returns**
+
+1. `bool`
+2. `string`
 
 ## FafOnline_FeaturedModFiles
 
@@ -158,6 +187,16 @@ Open and running games. With open and a revision, returns changed open games or 
 **Returns**
 
 1. `table`: the games, each with its `mods` and its `teams`, whose `players` have `login` and, once the lobby told us about them, `id`, `rating`, `games`, `country`, `clan`, `friend` and `foe`
+
+## FafOnline_GiveUpRunningMatch
+
+```lua
+FafOnline_GiveUpRunningMatch()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+The player won't return to that match.
 
 ## FafOnline_Host
 
@@ -502,6 +541,16 @@ Starts the game again on a replay's own game files (FafGameFiles_Prepare's init 
 1. `boolean` **ok**: true when it worked
 2. `string` **why**: the reason when it did not
 
+## FafOnline_PutRunningMatch
+
+```lua
+FafOnline_PutRunningMatch()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+Not now: the match stays on screen but isn't asked about again.
+
 ## FafOnline_Queues
 
 ```lua
@@ -596,7 +645,7 @@ boolean FafOnline_RetryLobby()
 
 *Interface · since 2026.11.016 · [source](../../../src/moho/app/OnlineLauncher.cpp)*
 
-Connects to FAF's lobby again now, when the connection failed.
+Connects to FAF's lobby again now, when the connection failed or was disconnected.
 
 **Returns**
 
@@ -631,6 +680,21 @@ On a replay's own game files, the init file the game goes back to; else nil.
 
 1. `string`: the init file's path; nil on the game's own files
 
+## FafOnline_ReturnToMatch
+
+```lua
+bool, string FafOnline_ReturnToMatch()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+Goes back to that match, or says why not.
+
+**Returns**
+
+1. `bool`
+2. `string`
+
 ## FafOnline_Room
 
 ```lua
@@ -658,6 +722,20 @@ In the player's room: 'ready', 'notready', 'start', 'leave' or 'forget'.
 **Arguments**
 
 1. `string` **what**
+
+## FafOnline_RunningMatch
+
+```lua
+table|nil FafOnline_RunningMatch()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+The match the player's game crashed in, and whether they can return to it.
+
+**Returns**
+
+1. `table|nil`
 
 ## FafOnline_Search
 
@@ -856,6 +934,41 @@ The in-game launcher's FAF sign-in, lobby and match state. Absent on the origina
 
 1. `table`: `signIn`, `login`, `lobby`, `server`, `match`, `matchGame`, `matchMessage`, `notice`, `loadedMod` and more
 
+## FafOnline_SteamFriends
+
+```lua
+table|nil FafOnline_SteamFriends()
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+The player's Steam friends who are online, {{id, name, playing}, ...}, those in the game first; nil while Steam isn't connected.
+
+**Returns**
+
+1. `table|nil`
+
+## FafOnline_SteamInvite
+
+```lua
+bool, string, bool, bool FafOnline_SteamInvite( string id )
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+Invites that Steam friend to the lobby or room this player is in, or says why not; then whether its password went along, and whether the friend is asked for it.
+
+**Arguments**
+
+1. `string` **id**
+
+**Returns**
+
+1. `bool`
+2. `string`
+3. `bool`
+4. `bool`
+
 ## FafOnline_SteamState
 
 ```lua
@@ -926,3 +1039,21 @@ What to do after a restart on another featured mod (once), or nil.
 **Returns**
 
 1. `table`: the action `FafOnline_RestartOn` was given, once; nil without one
+
+## FafOnline_TakeSteamJoin
+
+```lua
+table|nil FafOnline_TakeSteamJoin( [bool look] )
+```
+
+*Interface · since next release · [source](../../../src/moho/app/OnlineLauncher.cpp)*
+
+The game of the invite the player accepted in Steam last, once (with look it stays): {uid, server, password, friend, late}, late when it waited too long to be joined.
+
+**Arguments**
+
+1. `bool` **look** (optional)
+
+**Returns**
+
+1. `table|nil`

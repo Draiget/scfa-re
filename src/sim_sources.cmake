@@ -25,7 +25,7 @@ set(_scfa_client_only_patterns
   "^moho/terrain/"
   "^moho/mesh/"
   # Particle and beam drawing (the particle buffers the sim fills stay).
-  "^moho/particles/(BeamRenderHelpers|ParticleRenderBuckets|ParticleRenderWorkItem|CWorldParticles|ParticleEffectPatch|ParticleLowRes|ParticleMerge|ParticleMergePatch|ParticleTrim|ParticleTrimCache|ParticleTrimPatch)\\.cpp$"
+  "^moho/particles/(BeamRenderHelpers|ParticleRenderBuckets|ParticleRenderWorkItem|CWorldParticles|MovementDust|ParticleEffectPatch|ParticleLowRes|ParticleMerge|ParticleMergePatch|ParticleRampPatch|ParticleTrim|ParticleTrimCache|ParticleTrimPatch|PackedParticles)\\.cpp$"
   # Audio output (the sim's sound manager and parameters stay).
   "^moho/audio/(AudioEngine|AudioOutputWatch|CUserSoundManager|IUserSoundManager|XactClock|SofdecRuntime|SoundEngineResolve)\\.cpp$"
   # The script debugger's windows (Dear ImGui, issue #413).
@@ -33,7 +33,7 @@ set(_scfa_client_only_patterns
   # D3D device resources.
   "^moho/misc/ID3DDeviceResources\\.cpp$"
   # The user world: session, user-side armies, entities and units.
-  "^moho/sim/(CWldSession|ReplayTimeline|CWldSessionCommands|CWldSessionCore|CWldSessionRender|CWldSessionTypes|UICommandGraph|WldSessionControl|UserArmy|UserLuaArmies|UserLuaFiles|UserLuaQueries|UserLuaSession|UserLuaUi|UserLuaUnits|UserCommandIssue|UserCommandLuaFunctions|PlannedFactoryProxy|UserStartupRegistrations)\\.cpp$"
+  "^moho/sim/(BeatAhead|CWldSession|ReplayTimeline|CWldSessionCommands|CWldSessionCore|CWldSessionRender|CWldSessionTypes|UICommandGraph|WldSessionControl|UserArmy|UserLuaArmies|UserLuaFiles|UserLuaQueries|UserLuaSession|UserLuaUi|UserLuaUnits|UserCommandIssue|UserCommandLuaFunctions|PlannedFactoryProxy|UserStartupRegistrations)\\.cpp$"
   # The user Lua state's decals (CreateDecal, moho.userDecal_methods).
   "^moho/script/(ScriptedDecal|ScriptedDecalTypeInfo)\\.cpp$"
   # Particle textures' render-device half (GetTexture).

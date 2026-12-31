@@ -79,6 +79,10 @@ namespace
   {
     static const std::regex head(R"(^  ([a-z0-9-]+): *(#.*)?$)");
     static const std::regex step(R"(^      - (.*)$)");
+    // It reads the names of the changed files, and builds nothing that could be kept.
+    static const std::set<std::pair<std::string, std::string>> builds_nothing{
+      {".github/workflows/linux-client.yml", "reached"}
+    };
     Breaches breaches;
     for (const char* const file :
          {".github/workflows/linux-client.yml",
@@ -89,7 +93,10 @@ namespace
       std::string last;
       bool jobs = false;
       const auto end = [&] {
-        if (!job.empty() && !(last.starts_with("if: failure()\n") && last.contains("$/.github/actions/red-job\n"))) {
+        if (
+          !job.empty() && !builds_nothing.contains({file, job}) &&
+          !(last.starts_with("if: failure()\n") && last.contains("$/.github/actions/red-job\n"))
+        ) {
           breaches.push_back(
             {file,
              line_of_job,
@@ -172,9 +179,7 @@ namespace
     );
     ExpectFound(
       JobsThatForget,
-      Planted(
-        Checkout(), file, "\n  # The client as people get it", "\n      - run: true\n  # The client as people get it"
-      ),
+      Planted(Checkout(), file, "\n  # Whether this change can", "\n      - run: true\n  # Whether this change can"),
       file,
       what
     );

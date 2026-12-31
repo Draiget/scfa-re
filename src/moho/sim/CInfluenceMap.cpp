@@ -455,10 +455,6 @@ namespace
   }
 
   /**
-   * Serializes one reflected `vector<SThreat>` payload by writing count and
-   * then each threat-element lane.
-   */
-  /**
    * Load mirror of `SaveSThreatVectorArchive`: reads the element count, reserves, then reads that many reflected
    * `SThreat` values and replaces the destination vector's contents.
    */
@@ -498,6 +494,10 @@ namespace
     *vectorObject = loaded;
   }
 
+  /**
+   * Serializes one reflected `vector<SThreat>` payload by writing count and
+   * then each threat-element lane.
+   */
   void SaveSThreatVectorArchive(
     scfa::WriteArchive* const archive,
     void* const objectPtr,
@@ -1398,13 +1398,6 @@ namespace moho
   }
 
   /**
-   * Iterates the grid cells within `ring` of the cell containing `pos`,
-   * optionally clamped to the sim playable rect. For every cell with strictly
-   * positive per-type threat it appends one `{worldX, 0.0f, worldZ, threat}`
-   * record to `out` and folds `threat` (4 bytes) then `{worldX, 0, worldZ}` (12
-   * bytes) into the sim MD5 checksum context. Logs the final digest.
-   */
-  /**
    * Orders collected samples strongest-threat-first.
    */
   struct ThreatDescending
@@ -1418,6 +1411,13 @@ namespace moho
     }
   };
 
+  /**
+   * Iterates the grid cells within `ring` of the cell containing `pos`,
+   * optionally clamped to the sim playable rect. For every cell with strictly
+   * positive per-type threat it appends one `{worldX, 0.0f, worldZ, threat}`
+   * record to `out` and folds `threat` (4 bytes) then `{worldX, 0, worldZ}` (12
+   * bytes) into the sim MD5 checksum context. Logs the final digest.
+   */
   fa::vector<SPositionThreat>* CInfluenceMap::GetThreatsAroundPosition(
     fa::vector<SPositionThreat>& out,
     const moho::math::Vector3f& pos,

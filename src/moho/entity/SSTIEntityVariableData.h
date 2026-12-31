@@ -137,24 +137,24 @@ namespace moho
     std::uint8_t mIsBeingBuilt;
     std::uint8_t mIsDead;
     std::uint8_t mRequestRefreshUI;
+    /** Set by `Entity::Kill` so the client can tell a kill from an ordinary death. */
     std::uint8_t mDestroyedByKill;
     float mFractionComplete;
     float mCurImpactValue;
     EUserEntityVisibilityMode mVisibilityMode;
     moho::math::Vector3f mScale;
-    moho::math::Vector2f mScrollBeatStart;
-    moho::math::Vector2f mScrollBeatEnd;
-    std::shared_ptr<RScmResource> mScmResource;
-    scfa::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector;
-    CSndParams* mAmbientSound;
-    CSndParams* mRumbleSound;
-    /** Set by `Entity::Kill` so the client can tell a kill from an ordinary death. */
     /**
      * Texture-scroll UV at the start and at the end of the beat.
      * `UserEntity::GetInterpolatedScroll` renders
      * `start + (end - start) * alpha`, which is why every `Entity` mutator
      * shifts the end lane into the start lane before writing a new end.
      */
+    moho::math::Vector2f mScrollBeatStart;
+    moho::math::Vector2f mScrollBeatEnd;
+    std::shared_ptr<RScmResource> mScmResource;
+    scfa::fastvector_n<SSTIEntityAttachInfo, 1> mAuxValueVector;
+    CSndParams* mAmbientSound;
+    CSndParams* mRumbleSound;
     EntityAttributes mIntelAttributes;
   };
 

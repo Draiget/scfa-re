@@ -19,14 +19,14 @@ local ProfileFile = import('/scfa/modules/lua/ui/launcher/profilefile.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
 
--- An option's line, in units: a title and a line of help under it on the left, its control on the right. In a low
--- window (Theme.Low) the lines are closer and an option is half a line, and a header's line is only its text's.
-local kRoomy = { line = 58, header = 58, heading = 26, title = 6, titleSize = 14, about = 28, left = 12, right = 16,
-    controls = 420, button = 10, choice = 300, use = 160, track = 25, trackWidth = 226, trackRight = 90, grip = 12,
-    value = 18, valueSize = 14 }
+-- An option's line, in units: a title and up to two lines of help under it on the left, its control on the right. In a
+-- low window (Theme.Low) the lines are closer and an option is half a line, and a header's line is only its text's.
+local kRoomy = { line = 68, header = 52, heading = 22, title = 7, titleSize = 14, about = 29, left = 12, right = 16,
+    controls = 274, compactToggle = 172, button = 16, choice = 248, use = 152, track = 31, trackWidth = 176,
+    trackRight = 78, grip = 12, value = 24, valueSize = 14 }
 local kLow = { line = 40, header = 26, heading = 6, title = 3, titleSize = 13, about = 19, left = 8, right = 12,
-    controls = 174, button = 3, choice = 150, use = 130, track = 18, trackWidth = 112, trackRight = 56, grip = 16,
-    value = 11, valueSize = 13 }
+    controls = 174, compactToggle = 140, button = 3, choice = 150, use = 130, track = 18, trackWidth = 112,
+    trackRight = 56, grip = 16, value = 11, valueSize = 13 }
 
 local function Logic()
     return import('/lua/options/optionsLogic.lua')
@@ -159,13 +159,61 @@ local function SliderStep(item)
     return inc
 end
 
---- A slider's value as text: whole numbers unless its step is a fraction.
+--- Slider value units by option key, so percentages, multipliers and durations read clearly beside the bar.
+local kSliderUnits = {
+    camera_shake_intensity = '%',
+    music_volume = '%',
+    master_volume = '%',
+    fx_volume = '%',
+    vo_volume = '%',
+    snd_DistantSounds = '%',
+    keyboard_pan_accelerate_multiplier = 'x',
+    keyboard_rotate_accelerate_multiplier = 'x',
+    reclaim_overview_size_scale = 'x',
+    selection_sets_double_tap_decay = ' ms',
+    hotbuild_cycle_reset_time = ' ms',
+    painting_duration = ' s',
+    painting_duration_observing = ' s',
+    tooltip_delay = ' s',
+    replay_keyframe_spacing = ' s',
+    replay_keyframe_budget = ' MB',
+}
+
+--- A slider's value as text: whole numbers unless its step is a fraction, with its unit where known.
 local function SliderText(item, value)
     local inc = SliderStep(item)
-    if inc < 1 then
-        return string.format('%.2f', value or 0)
+    local num = inc < 1 and string.format('%.2f', value or 0) or tostring(math.floor((value or 0) + 0.5))
+    local unit = item and kSliderUnits[item.key] or ''
+    return num .. unit
+end
+
+local function IsOnState(state)
+    if not state then return false end
+    local k = state.key
+    if k == true or k == 'on' or k == 'On' or k == 'yes' or k == 'Yes' then
+        return true
     end
-    return tostring(math.floor((value or 0) + 0.5))
+    local raw = string.lower(tostring(state.text or ''))
+    return string.find(raw, '<loc _on>', 1, true) ~= nil or raw == 'on'
+end
+
+local function IsOffState(state)
+    if not state then return false end
+    local k = state.key
+    if k == false or k == 'off' or k == 'Off' or k == 'no' or k == 'No' then
+        return true
+    end
+    local raw = string.lower(tostring(state.text or ''))
+    return string.find(raw, '<loc _off>', 1, true) ~= nil or raw == 'off'
+end
+
+--- Normalizes binary On/Off toggles so Off is always on the left and On is always on the right.
+local function OrderedStates(item)
+    local states = item and item.custom and item.custom.states or {}
+    if table.getn(states) == 2 and IsOnState(states[1]) and IsOffState(states[2]) then
+        return { states[2], states[1] }
+    end
+    return states
 end
 
 --- Whether a toggle's state `key` is `value`. Names compare without case: FAF lists the languages in capitals
@@ -273,6 +321,16 @@ function Model(view)
             end
         end
         return count
+    end
+
+    --- A press of a button among the options (`type` 'button'). What it opens takes the options window's place, so
+    --- changes that wait for Apply come first: then nothing happens and the answer is false.
+    function view:Press(item)
+        if self:Changed() > 0 then
+            return false
+        end
+        item.update(nil, 0) -- what FAF's dialog gives it
+        return true
     end
 
     --- The changed options as `key=value`, in the keys' order: what the log says an apply changed.
@@ -384,12 +442,27 @@ function Build(launcher, page)
     local size = low and kLow or kRoomy
 
     -- A toggle's states side by side in its dropdown's place (the cells of Row), when it has two or three and each name
-    -- fits its cell; `shown` is marked, a locked toggle's cells are greyed. Returns whether they show.
+    -- fits its cell; `shown` is marked, a locked toggle's cells are greyed. Returns whether they show and total width.
     local function PaintSegments(row, item, shown, lockedWhy)
-        local states = item.custom and item.custom.states or {}
+        local states = OrderedStates(item)
         local count = table.getn(states)
         local gap = 4
-        local width = count > 0 and math.floor((size.choice - gap * (count - 1)) / count) or 0
+        -- Compact footprint for short 2-state toggles (Off / On, Yes / No) so titles and descriptions get more room.
+        local totalWidth = size.choice
+        if count == 2 then
+            local compactCell = math.floor((size.compactToggle - gap) / 2)
+            local fitsCompact = true
+            for s = 1, 2 do
+                local cell = row.segments[s]
+                if not cell or cell.text:GetStringAdvance(Text(states[s].text)) > Scale(compactCell - 14) then
+                    fitsCompact = false
+                end
+            end
+            if fitsCompact then
+                totalWidth = size.compactToggle
+            end
+        end
+        local width = count > 0 and math.floor((totalWidth - gap * (count - 1)) / count) or 0
         local fits = count >= 2 and count <= 3
         for s = 1, count do
             local cell = row.segments[s]
@@ -416,7 +489,7 @@ function Build(launcher, page)
                 cell:Paint(false)
             end
         end
-        return fits
+        return fits, fits and totalWidth or size.choice
     end
 
     view.sections = {}
@@ -514,7 +587,7 @@ function Build(launcher, page)
         { width = low and 90 or 120 })
     view.revert.Right:Set(function() return view.apply.Left() - Scale(10) end)
     view.revert.Top:Set(view.search.Top)
-    view.defaults = Theme.Button(page, T('Defaults'), function() view:Defaults() end, 'ghost',
+    view.defaults = Theme.Button(page, T('Defaults'), function() view:Defaults() end, 'secondary',
         { width = low and 90 or 120 })
     view.defaults.Right:Set(function() return view.revert.Left() - Scale(10) end)
     view.defaults.Top:Set(view.search.Top)
@@ -800,14 +873,44 @@ function Build(launcher, page)
         local function Right()
             return row.back.Right() + Scale(8)
         end
+        row.controlsReserve = size.controls
         row.title = Theme.Cell(area, size.titleSize, C.text)
         row.title.Left:Set(function() return row.back.Left() + Scale(size.left) end)
-        row.title.Right:Set(function() return Right() - Scale(size.controls) end)
+        row.title.Right:Set(function() return Right() - Scale(row.controlsReserve or size.controls) end)
         row.title.Top:Set(function() return top() + Scale(size.title) end)
-        row.about = Theme.Cell(area, 11, C.subtle)
-        row.about.Left:Set(row.title.Left)
-        row.about.Right:Set(row.title.Right)
-        row.about.Top:Set(function() return top() + Scale(size.about) end)
+        if low then
+            row.about = Theme.Cell(area, 11, C.subtle)
+            row.about.Left:Set(row.title.Left)
+            row.about.Right:Set(row.title.Right)
+            row.about.Top:Set(function() return top() + Scale(size.about) end)
+        else
+            row.about = Theme.Paragraph(area, 11, C.subtle)
+            row.about.maxLines = 2
+            row.about.Left:Set(row.title.Left)
+            row.about.Right:Set(row.title.Right)
+            row.about.Top:Set(function() return top() + Scale(size.about) end)
+        end
+        row.SetAbout = function(self, text, color)
+            if low then
+                Theme.SetText(self.about, FitLine(self.about, text))
+                Theme.SetColor(self.about, color or C.subtle)
+            else
+                local width = self.about.Width()
+                if self.aboutShown ~= text or self.aboutColor ~= (color or C.subtle) or self.aboutWidth ~= width then
+                    self.aboutShown = text
+                    self.aboutColor = color or C.subtle
+                    self.aboutWidth = width
+                    self.about:SetText(text, color or C.subtle)
+                end
+            end
+        end
+        row.SetReserve = function(self, reserve)
+            if self.controlsReserve ~= reserve then
+                self.controlsReserve = reserve
+                self.title.Right:Set(function() return Right() - Scale(reserve) end)
+                self.aboutWidth = nil -- force paragraph re-wrap on width change
+            end
+        end
         row.heading = Theme.Text(area, '', 12, C.accent, true)
         row.heading.Left:Set(row.back.Left)
         row.heading.Top:Set(function() return top() + Scale(size.heading) end)
@@ -819,7 +922,7 @@ function Build(launcher, page)
                 return
             end
             local items = {}
-            for _, state in item.custom and item.custom.states or {} do
+            for _, state in OrderedStates(item) do
                 table.insert(items, { Text(state.text), key = state.key,
                     color = SameState(state.key, view.pending[item.key]) and C.accent or C.text })
             end
@@ -1001,6 +1104,11 @@ function Build(launcher, page)
                         end)
                     end)
                 end)
+            elseif entry and entry.kind == 'item' and entry.item.type == 'button' then
+                if not view:Press(entry.item) then
+                    view.refused = entry.item
+                    view:Paint()
+                end
             elseif entry and entry.kind == 'android_files' then
                 SavePreferences()
                 local ok, why = ScfaAndroid_OpenGameFiles()
@@ -1096,6 +1204,7 @@ function Build(launcher, page)
             Theme.SetVisible(row.heading, kind == 'header')
             local isToggle = kind == 'item' and item.type == 'toggle'
             local isSlider = kind == 'item' and item.type == 'slider'
+            local isButton = kind == 'item' and item.type == 'button'
             Theme.SetVisible(row.choice, isToggle)
             if not isToggle then
                 for _, cell in row.segments do
@@ -1112,7 +1221,7 @@ function Build(launcher, page)
             end
             Theme.SetVisible(row.value, isSlider)
             Theme.SetVisible(row.sliderArea, isSlider)
-            Theme.SetVisible(row.use, kind == 'profile' or kind == 'manage' or isAction)
+            Theme.SetVisible(row.use, kind == 'profile' or kind == 'manage' or isAction or isButton)
             if kind == 'header' then
                 Theme.SetText(row.heading, Theme.Upper(entry.title))
             elseif kind == 'item' then
@@ -1120,18 +1229,15 @@ function Build(launcher, page)
                 local changed = value ~= self.current[item.key]
                 -- Another option decides this one for now: it shows the value that applies, dimmed, and why.
                 local lockedWhy, lockedValue = Locked(item, self.pending)
-                Theme.SetText(row.title, Text(item.title))
-                local help = lockedWhy and T(lockedWhy) or Help(item)
-                Theme.SetText(row.about, FitLine(row.about, help ~= '' and help or T('No description yet.')))
-                Theme.SetColor(row.about, C.subtle)
-                Theme.SetColor(row.title, lockedWhy and C.muted or (changed and C.accent or C.text))
-                row.back:SetSolidColor((changed and not lockedWhy) and Theme.WithAlpha(C.accent, 0.06) or C.clear)
+                local reserve = size.controls
                 if isToggle then
                     local shown = lockedWhy and lockedValue or value
                     row.choice:SetLabel(FitLine(row.choice.text, StateText(item, shown), Scale(size.choice - 32)))
                     row.choice:SetEnabled(not lockedWhy)
-                    PaintSegments(row, item, shown, lockedWhy)
+                    local _, segWidth = PaintSegments(row, item, shown, lockedWhy)
+                    reserve = segWidth + size.right + 16
                 elseif isSlider then
+                    reserve = size.trackWidth + size.trackRight + 18
                     local custom = item.custom or { min = 0, max = 1 }
                     local share = (custom.max > custom.min) and ((value or custom.min) - custom.min) / (custom.max - custom.min) or 0
                     share = math.max(0, math.min(1, share))
@@ -1140,25 +1246,40 @@ function Build(launcher, page)
                         return row.track.Left() + math.floor(row.track.Width() * share) - math.floor(row.knob.Width() / 2)
                     end)
                     Theme.SetText(row.value, SliderText(item, value))
+                elseif isButton then
+                    row.use:SetLabel(Text(item.custom.text))
+                    row.use:SetEnabled(not lockedWhy)
+                    if self.refused == item and self:Changed() > 0 then
+                        Theme.SetText(row.about, FitLine(row.about, T('Apply or revert your changes first.')))
+                        Theme.SetColor(row.about, C.bad)
+                    end
                 end
+                row:SetReserve(reserve)
+                Theme.SetText(row.title, Text(item.title))
+                local help = lockedWhy and T(lockedWhy) or Help(item)
+                row:SetAbout(help ~= '' and help or T('No description yet.'), C.subtle)
+                Theme.SetColor(row.title, lockedWhy and C.muted or (changed and C.accent or C.text))
+                row.back:SetSolidColor((changed and not lockedWhy) and Theme.WithAlpha(C.accent, 0.06) or C.clear)
             elseif kind == 'profile' then
+                row:SetReserve(size.use + size.right + 16)
                 Theme.SetText(row.title, entry.current and T('%s   (in use)', entry.title) or entry.title)
                 Theme.SetColor(row.title, entry.current and C.accent or C.text)
                 row.back:SetSolidColor(C.clear)
                 row.use:SetLabel(T('Use'))
                 row.use:SetEnabled(not launcher.hosted and not entry.current)
             elseif kind == 'manage' then
+                row:SetReserve(size.use + size.right + 16)
                 Theme.SetText(row.title, entry.title)
                 Theme.SetColor(row.title, C.muted)
                 row.back:SetSolidColor(C.clear)
                 row.use:SetLabel(T('Manage profiles'))
                 row.use:SetEnabled(not launcher.hosted)
             elseif isAction then
+                row:SetReserve(size.use + size.right + 16)
                 local said = self.fileSaid and self.fileSaid.kind == kind and self.fileSaid
                 Theme.SetText(row.title, entry.title)
                 Theme.SetColor(row.title, C.text)
-                Theme.SetText(row.about, FitLine(row.about, said and said.text or entry.about))
-                Theme.SetColor(row.about, said and (said.bad and C.bad or C.accent) or C.subtle)
+                row:SetAbout(said and said.text or entry.about, said and (said.bad and C.bad or C.accent) or C.subtle)
                 row.back:SetSolidColor(C.clear)
                 row.use:SetLabel(entry.button)
                 row.use:SetEnabled(not isFile or not launcher.hosted)

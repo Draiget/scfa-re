@@ -52,6 +52,7 @@
 #include "scfa/gal/OutputContext.hpp"
 #include "scfa/gal/PipelineList.h"
 #include "scfa/gal/PipelineWaits.h"
+#include "scfa/gal/RaySceneRefit.h"
 #include "scfa/gal/backends/common/BackgroundWorker.h"
 #include "scfa/gal/backends/common/PipelineMemo.h"
 #include "scfa/gal/backends/common/UsedTextureTable.h"
@@ -143,6 +144,7 @@ namespace scfa::gal
     void BeginScene() override;
     void EndScene() override;
     void Present() override;
+    bool EndFrame(bool paced) override;
     void SetCursor(const CursorContext* context) override;
     void InitCursor() override;
     int ShowCursor(bool show) override;
@@ -188,13 +190,13 @@ namespace scfa::gal
     void DispatchGpuProgram(const GpuDispatch& dispatch) override;
     [[nodiscard]] std::uint32_t GetShadingRateTile() const override;
     void SetShadingRates(GpuBuffer* rates, std::uint32_t tilesX, std::uint32_t tilesY, std::uint32_t rowBytes) override;
-    void SetCoarseShading(bool on) override;
+    void SetCoarseShading(CoarseShading how) override;
     void BeginProfileRegion(std::uint32_t region) override;
     void EndProfileRegion(std::uint32_t region) override;
     bool ReadGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, void* out) override;
     void ReleaseBufferCopy(VertexBuffer& buffer) override;
     void ReleaseBufferCopy(IndexBuffer& buffer) override;
-    void CopyWrittenOnly(VertexBuffer& buffer) override;
+    void CopyWrittenOnly(VertexBuffer& buffer, bool writtenOnly) override;
     void SetEffectTextureList(const std::shared_ptr<Texture>* textures, std::uint32_t count) override;
     void CopyLockedRangeOnly(VertexBuffer& buffer) override;
     void CopyLockedRangeOnly(IndexBuffer& buffer) override;
@@ -331,6 +333,18 @@ namespace scfa::gal
     /** The images of a head's swap chain: what its window shows. */
     [[nodiscard]] RenderTargetD3D12& ShownImages(std::size_t headIndex) const;
     void PresentSwapChains();
+    /** What a head's present came to: a chain that refuses is asked to be made again, a lost device ends here. */
+    void NotePresented(std::size_t headIndex, const dxgi::PresentResult& present);
+    /** Ends the list, has it executed and shown (`ahead`: by the draw thread, without waiting), starts the next one. */
+    void FinishFrame(bool ahead);
+    /** d3d_DrawThread and d3d_StateFilter for the next commands, and the log of SCFA_D3D12_LIST_TIME. */
+    void TakeUpRecorderSettings();
+    /** Waits for the draw thread and presents, on this thread. */
+    void ShowFromFrameThread();
+    /** The draw thread's part of `d3d_ShowAhead`: it touches the swap chains, the results and the event, no more. */
+    static void ShowOnDrawThread(void* device, bool executed) noexcept;
+    /** Returns once the draw thread has shown the frame given to it, and acts on what came of it. */
+    void WaitUntilShown();
     void CheckAvailableFormats(DeviceContext* context);
     void CreateBuiltInPipelines();
     void Shutdown() noexcept;
@@ -380,15 +394,16 @@ namespace scfa::gal
     void LogMemoryIfDue();
 
     // ---- ray tracing (RayTracingD3D12.cpp) -------------------------------------
-    /** Checks for DXR 1.1 and shader model 6.5 (before the root signature, which then gains the scene). */
     void CreateShadingRates();
     void ReleaseShadingRates() noexcept;
+    /** Checks for DXR 1.1 and shader model 6.5 (before the root signature, which then gains the scene). */
     void CreateRayTracing();
     void ReleaseRayTracing() noexcept;
     [[nodiscard]] bool EnsureRayScratch(std::uint64_t bytes);
     void RayBuildBarrier(ID3D12Resource* resource);
     void CollectRayFrees();
-    bool BuildRayScene();
+    /** Builds the scene of mRayInstanceDescs, or fits the last one to them (`refit`, ren_RayRefit). */
+    bool BuildRayScene(bool refit);
 
     // ---- GPU-driven programs (GpuDrivenD3D12.cpp) ------------------------------
     void CreateGpuDrivenObjects();
@@ -440,6 +455,14 @@ namespace scfa::gal
     void ExecuteRecorded(std::uint64_t serial, const char* during);
     Microsoft::WRL::ComPtr<ID3D12Fence> mFence;
     HANDLE mFenceEvent = nullptr;
+
+    // d3d_ShowAhead. Between the record and WaitUntilShown the swap chains belong to the draw thread.
+    bool mShownAhead = false;       // the last frame went to the draw thread: the next Present has nothing to show
+    bool mShowPending = false;      // and WaitUntilShown has not seen it through yet
+    std::uint64_t mShownSerial = 0; // signalled behind that present
+    std::atomic<bool> mShowDone{true};
+    HANDLE mShowEvent = nullptr;
+    std::vector<dxgi::PresentResult> mShowResults; // per head
     std::uint64_t mSubmittedSerial = 0;
     std::recursive_mutex mMutex;
 
@@ -570,6 +593,7 @@ namespace scfa::gal
     bool mTargetsDirty = true;
 
     // ---- ray tracing ------------------------------------------------------------
+
     /** Where one bottom-level structure lives inside the arena's buffers. */
     struct RayRange
     {
@@ -614,7 +638,7 @@ namespace scfa::gal
     std::uint32_t mRateTile = 0U;
     bool mLargeRates = false; ///< blocks of 4x4 too
     bool mRatesReady = false;
-    bool mCoarseShading = false;
+    CoarseShading mCoarseShading = CoarseShading::Off;
 
     bool mRayQuery = false;
     Microsoft::WRL::ComPtr<ID3D12Device5> mDevice5;
@@ -662,6 +686,10 @@ namespace scfa::gal
       D3D12_STATIC_SAMPLER_DESC& sampler
     );
     std::vector<D3D12_RAYTRACING_INSTANCE_DESC> mRayInstanceDescs;
+    // Added in our engine implementation (ren_RayRefit): whether the next scene may be fitted onto the last one, and
+    // the scratch room that takes.
+    RaySceneAge mRaySceneAge;
+    std::uint64_t mRayRefitScratchBytes = 0U;
     // The top-level structure is kept while nothing it was built from changed: the instance list, the records and
     // the textures of the last build, and a count of the pieces made or destroyed since (a piece's range can be
     // reused by another one at the same address, which the instance list alone would not show).
@@ -676,6 +704,7 @@ namespace scfa::gal
     bool mIntegratedGpu = false;                                       // memory shared with the processor (UMA)
     Microsoft::WRL::ComPtr<ID3D12RootSignature> mGpuRootSignatures[3]; // by GpuSampler
     Microsoft::WRL::ComPtr<ID3D12CommandSignature> mDrawIndirectSignature;
+    Microsoft::WRL::ComPtr<ID3D12CommandSignature> mDrawIndexedIndirectSignature;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> mGpuNullHeap;
     D3D12_CPU_DESCRIPTOR_HANDLE mNullBufferView{}; // unbound t0..t3
     D3D12_CPU_DESCRIPTOR_HANDLE mNullWriteView{};  // unbound u0..u1

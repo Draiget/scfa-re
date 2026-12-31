@@ -188,10 +188,6 @@ namespace moho
   }
 
   /**
-   * Rebinds the startup metatable-factory index lane for
-   * `CScrLuaMetatableFactory<UserUnit>` and returns that singleton.
-   */
-  /**
    * See the declaration in CommandIssueHelper.h.
    */
   UserCommandIssueLocalEvent::UserCommandIssueLocalEvent(

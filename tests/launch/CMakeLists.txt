@@ -298,6 +298,28 @@ add_test(NAME lost_files COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}
   "-DWORK=${CMAKE_BINARY_DIR}/lost-files-test" -P "${CMAKE_CURRENT_LIST_DIR}/lost-files.cmake")
 set_tests_properties(lost_files PROPERTIES LABELS "Launch")
 
+# A new commit links only the programs that people get again. It asks Ninja, and writes nothing.
+add_test(NAME commit_reach COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}"
+  -P "${CMAKE_CURRENT_LIST_DIR}/commit-reach.cmake")
+set_tests_properties(commit_reach PROPERTIES LABELS "Launch")
+
+# A build plan that takes something of this computer alone is refused: cmake/ScfaCheckPlanPaths.cmake.
+add_test(NAME plan_paths COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/plan-paths-test"
+  -P "${CMAKE_CURRENT_LIST_DIR}/plan-paths.cmake")
+set_tests_properties(plan_paths PROPERTIES LABELS "Launch")
+
+# A changed, added or removed file of data/scfa reaches the built game, with the real Ninja. It writes a few kB.
+add_test(NAME data_folder COMMAND "${CMAKE_COMMAND}" "-DBUILD=${CMAKE_BINARY_DIR}"
+  "-DWORK=${CMAKE_BINARY_DIR}/data-folder-test" -P "${CMAKE_CURRENT_LIST_DIR}/data-folder.cmake")
+set_tests_properties(data_folder PROPERTIES LABELS "Launch")
+
+# The sanitizers of the LLVM that the build has fetched. Elsewhere the build of `scfa test memory` itself shows it.
+if(SCFA_PLATFORM_MACOS)
+  add_test(NAME sanitizers_start COMMAND "${CMAKE_COMMAND}" "-DCOMPILER=${CMAKE_C_COMPILER}" "-DSDK=${CMAKE_OSX_SYSROOT}"
+    "-DWORK=${CMAKE_BINARY_DIR}/sanitizers-test" -P "${CMAKE_CURRENT_LIST_DIR}/sanitizers.cmake")
+  set_tests_properties(sanitizers_start PROPERTIES LABELS "Launch")
+endif()
+
 # Edits in the folder of a library outlive a new patch or release of it. A library of a few bytes, no download.
 add_test(NAME kept_edits COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/kept-edits-test"
   -P "${CMAKE_CURRENT_LIST_DIR}/kept-edits.cmake")
@@ -326,6 +348,15 @@ set_tests_properties(bring_tools PROPERTIES LABELS "Launch")
 add_test(NAME release_files COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/release-files-test"
   -P "${CMAKE_CURRENT_LIST_DIR}/release-files.cmake")
 set_tests_properties(release_files PROPERTIES LABELS "Launch")
+
+# FAF's Java client starts the Mac app and the Linux download through their launchers. Neither test needs a Mac or game files.
+if(UNIX)
+  add_test(NAME macos_launcher COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/macos-launcher-test"
+    -P "${CMAKE_CURRENT_LIST_DIR}/macos-launcher.cmake")
+  add_test(NAME faf_client_linux COMMAND "${CMAKE_COMMAND}" "-DWORK=${CMAKE_BINARY_DIR}/faf-client-linux-test"
+    -P "${CMAKE_CURRENT_LIST_DIR}/faf-client-linux.cmake")
+  set_tests_properties(macos_launcher faf_client_linux PROPERTIES LABELS "Launch")
+endif()
 
 # The program that plays recorded games, built by itself as `scfa test <how> replays` and the jobs at GitHub build it.
 add_test(NAME replays_tool COMMAND "${CMAKE_COMMAND}" -P "${PROJECT_SOURCE_DIR}/tools/replays/Build.cmake")

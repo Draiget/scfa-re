@@ -1,9 +1,11 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "remote/client/NetworkSimDriver.h"
+#include "moho/particles/MovementDust.h"
 #include "remote/ContentCheck.h"
 #include "remote/FocusAndCameras.h"
 #include "remote/SaveVoteMessages.h"
+#include "moho/app/OnlineLauncher.h"
 #include "moho/net/SessionSave.h"
 #include "moho/particles/SParticleBuffer.h"
 #include "moho/render/camera/GeomCamera3.h"
@@ -363,7 +365,6 @@ namespace scfa::remote::client
     SCarried& operator=(const SCarried&) = delete;
   };
 
-  /** docs/servers/CLIENT_SERVER.md "Own units on the client": each led unit's data as the session was last given it. */
   // A blueprint's walk clip (`Display.AnimationWalk`, `AnimationWalkRate`), bound to the skeleton last used.
   struct CNetworkSimDriver::SWalkClip
   {
@@ -374,6 +375,7 @@ namespace scfa::remote::client
     SAnimBinding binding;
   };
 
+  /** docs/servers/CLIENT_SERVER.md "Own units on the client": each led unit's data as the session was last given it. */
   struct CNetworkSimDriver::SOwnDelivered
   {
     // Issue #793: the unit ids the session holds, from the beats handed to it. The predictor knows ids from the
@@ -997,6 +999,14 @@ namespace scfa::remote::client
     // Led units unchanged this tick (omitted from `led` so poses aren't re-emitted, still led for effect rebasing).
     std::unordered_map<std::uint32_t, std::pair<moho::VTransform, moho::VTransform>> stillLed;
     std::vector<SLedOffset> offsets;
+    // The session is consuming this packet now. Invalidate the previous
+    // contact even if several packets are taken between two drawn frames.
+    const auto display = [&](std::uint32_t id, SSynthTransform& last, SSynthTransform& cur) {
+      const bool ledNow = mPredict.Display(id, last, cur);
+      if (mPredict.LastDisplayWasCorrection())
+        moho::movementdust::BreakTrail(id);
+      return ledNow;
+    };
     for (const moho::SUnitVariableUpdateEntry& entry : packet.mUnitUpdates) {
       if (mPredict.Knows(static_cast<std::uint32_t>(entry.mEntityId))) {
         mOwnDelivered->unitData.insert_or_assign(static_cast<std::uint32_t>(entry.mEntityId), entry.mVariableData);
@@ -1018,7 +1028,7 @@ namespace scfa::remote::client
       }
       SSynthTransform last;
       SSynthTransform cur;
-      if (mPredict.Display(id, last, cur)) {
+      if (display(id, last, cur)) {
         const moho::math::Vector3f dataPos = entry.mVariableData.mCurTransform.pos_;
         FromSynth(last, entry.mVariableData.mLastTransform);
         FromSynth(cur, entry.mVariableData.mCurTransform);
@@ -1038,7 +1048,7 @@ namespace scfa::remote::client
       if (held == delivered.end()) {
         return;
       }
-      if (!mPredict.Display(id, last, cur)) {
+      if (!display(id, last, cur)) {
         // No longer led without a packet update (e.g. `net_ClientPredict 0`): return the unit to its server transform
         // so the drawn unit and its rebased effects stay together.
         if (const auto data = mOwnDelivered->dataTransforms.find(id); data != mOwnDelivered->dataTransforms.end()) {
@@ -2018,6 +2028,13 @@ namespace scfa::remote::client
       mClientManager.ApplyRoster(*roster, [this](const int index, const scfa::MemBuffer<const char> data) {
         SendChat(index, data);
       });
+      for (const SAwayNotice& notice : AwayNotices(mRosterTold, *roster)) {
+        static constexpr const char* kNames[] = {"lost", "returning", "back", "gone"};
+        const char* const what = kNames[static_cast<std::size_t>(notice.kind)];
+        scfa::Logf("Server session: %s is %s (%u s kept).", notice.name.c_str(), what, notice.seconds);
+        moho::UI_NoteServerPlayerAway(notice.name.c_str(), what, static_cast<int>(notice.seconds));
+      }
+      mRosterTold = *roster;
       if (mRosters == 1u) {
         scfa::Logf(
           "server driver: roster from the server, %zu clients, this one %d",
@@ -2475,6 +2492,21 @@ namespace scfa::remote::client
     constexpr std::uint64_t kQuietUs = 1'000'000;
     constexpr std::uint64_t kQuietToldUs = 3'000'000;
     const std::uint64_t quietUs = mShutDown || mGameLeft ? 0u : ServerSessionQuietUs();
+    std::string why;
+    if (const EServerGameEnd end = ServerSessionEnd(&why); end != EServerGameEnd::None) {
+      // The server doesn't come back to this session: its silence is nobody's quiet time any more, so the Connectivity
+      // dialog closes, and the player reads what happened instead.
+      mClientManager.SetServerQuietMs(0.0f);
+      if (mServerGameEnd.Due(end, quietUs, !mPackets.empty(), mShutDown || mGameLeft)) {
+        const bool closed = end == EServerGameEnd::Closed;
+        scfa::Logf(
+          "Server session: the game can't go on here: %s.",
+          closed ? why.c_str() : "the link to the server is lost for good"
+        );
+        moho::UI_NoteServerGameLost(closed ? why.c_str() : "", !closed && moho::ONLINE_ServerMatchKept());
+      }
+      return;
+    }
     mClientManager.SetServerQuietMs(quietUs >= kQuietUs ? static_cast<float>(quietUs / 1000u) : 0.0f);
     if (quietUs < kQuietUs) {
       if (std::exchange(mServerQuietSaid, false) && !mGameLeft) {

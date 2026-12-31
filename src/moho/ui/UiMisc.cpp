@@ -1568,6 +1568,7 @@ namespace
    *
    * The doc string is empty in every one of them.
    */
+
   /**
    * Publishes CMauiBitmap's method table as `moho.bitmap_methods`.
    */

@@ -7,7 +7,6 @@
 
 #include "scfa/core/reflection/Reflection.h"
 #include "legacy/containers/Map.h"
-#include "legacy/containers/Tree.h"
 #include "legacy/containers/Vector.h"
 #include "moho/containers/BVIntSet.h"
 #include "moho/containers/TDatList.h"
@@ -32,13 +31,8 @@ namespace moho
   class Unit;
   struct CEntityDbBoundedPropQueueNode;
 
-  struct CEntityDbAllUnitsNode : fa::Tree<CEntityDbAllUnitsNode>
-  {
-    std::uint32_t key;
-    void* unitListNode; // points to intrusive unit list node
-    std::uint8_t color;
-    std::uint8_t isNil;
-  };
+  /** One node of `EntityDB::mAllUnits`; the walks over an id range hold pointers to two of them. */
+  using CEntityDbAllUnitsNode = fa::map<std::uint32_t, Entity*>::const_iterator::node_type;
 
   /**
    * Binary layout of
@@ -393,12 +387,6 @@ namespace moho
     static Unit* UnitFromAllUnitsNode(const CEntityDbAllUnitsNode* node) noexcept;
 
     /**
-     * The `mAllUnits` header sentinel, typed as the node view the family-boundary iterators walk. Never null: the map
-     * allocates its head in its constructor.
-     */
-    [[nodiscard]] CEntityDbAllUnitsNode* AllUnitsHead() const noexcept;
-
-    /**
      * Looks one entity id up in the all-units tree and returns the entity
      * stored in that node.
      */
@@ -448,9 +436,7 @@ namespace moho
     void SerSets(scfa::WriteArchive* archive);
 
   public:
-    // `std::map<moho::EntId, moho::Entity*>`. The node layout is the
-    // `CEntityDbAllUnitsNode` view below (`AllUnitsHead()` hands it out for the
-    // family-boundary iterators).
+    // `std::map<moho::EntId, moho::Entity*>`: every live entity by id.
     fa::map<std::uint32_t, Entity*> mAllUnits;
     // `std::map<unsigned int, moho::IdPool>`. Confirmed against
     // `scfa/core/containers/ArchiveSerialization.cpp` and `EntityDb.cpp`'s own

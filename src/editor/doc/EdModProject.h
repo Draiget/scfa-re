@@ -13,17 +13,6 @@
 namespace scfa::editor
 {
   /**
-   * A mod project (FAF Studio's mod projects, design §8 Assets and mods): a folder in the vault's `mods` folder, so
-   * the game lists it as a mod, with a generated `mod_info.lua` (a uid made once and kept), `editor_project.json`
-   * (the project's changes, so it reopens; the previous good copy kept as `.bak`) and one merge blueprint per changed
-   * unit: `units/<id>/<id>_unit.bp` with only the changed fields and `Merge = true`.
-   *
-   * A change's key is a path of the blueprint (`Economy.BuildCostMass`) or a weapon field by the weapon's label
-   * (`Weapon:<Label>.Damage`). FAF merges a merge blueprint into the game's one table by table
-   * (`lua/system/Blueprints.lua` StoreBlueprint, `table.merged`), so a weapon is written by its place in the unit's
-   * `Weapon` list (`Weapon = { [2] = { Damage = 50 } }`), found from its label when the project is written.
-   */
-  /**
    * A derived unit: a new unit id made from one of the game's units without copying a file. The project's blueprint
    * hook (`hook/lua/system/Blueprints.lua`, FAF's ModBlueprints chain) deep-copies the base unit's blueprint under the
    * new id, merges the derived unit's changes into it (weapons by their place, as merge blueprints do) and sets its
@@ -47,6 +36,17 @@ namespace scfa::editor
     bool operator==(const ModDerived&) const = default;
   };
 
+  /**
+   * A mod project (FAF Studio's mod projects, design §8 Assets and mods): a folder in the vault's `mods` folder, so
+   * the game lists it as a mod, with a generated `mod_info.lua` (a uid made once and kept), `editor_project.json`
+   * (the project's changes, so it reopens; the previous good copy kept as `.bak`) and one merge blueprint per changed
+   * unit: `units/<id>/<id>_unit.bp` with only the changed fields and `Merge = true`.
+   *
+   * A change's key is a path of the blueprint (`Economy.BuildCostMass`) or a weapon field by the weapon's label
+   * (`Weapon:<Label>.Damage`). FAF merges a merge blueprint into the game's one table by table
+   * (`lua/system/Blueprints.lua` StoreBlueprint, `table.merged`), so a weapon is written by its place in the unit's
+   * `Weapon` list (`Weapon = { [2] = { Damage = 50 } }`), found from its label when the project is written.
+   */
   struct ModProject
   {
     std::string name;
@@ -132,16 +132,16 @@ namespace scfa::editor
   /** A unit's weapon place in its `Weapon` list by label (1-based; 0 when it has no such weapon). */
   using ModWeaponIndex = std::function<int(const std::string& id, const std::string& label)>;
   /**
-   * A unit's merge blueprint (only its changes). A weapon change whose label the unit doesn't have is left out and
-   * named in `dropped`. Empty when the unit has no change left.
-   */
-  /**
    * Projectile changes (Studio's fxedit.lua) sit in `edits` under the projectile's blueprint id,
    * `/projectiles/<name>/<name>_proj.bp`: ModProjectileId tells them from unit ids.
    */
   [[nodiscard]] bool ModProjectileId(const std::string& id);
   [[nodiscard]] std::string ModProjectileFile(const std::string& id);
   [[nodiscard]] std::string ModMergeProjectile(const std::string& id, const std::map<std::string, double>& edits);
+  /**
+   * A unit's merge blueprint (only its changes). A weapon change whose label the unit doesn't have is left out and
+   * named in `dropped`. Empty when the unit has no change left.
+   */
   [[nodiscard]] std::string ModMergeBlueprint(
     const std::string& id,
     const std::map<std::string, double>& edits,

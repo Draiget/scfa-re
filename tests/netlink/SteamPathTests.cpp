@@ -301,7 +301,37 @@ namespace
       b.link->Close();
     }
 
+    /** The player at `end` is back in a new game after a crash: a new link that knows nothing. */
+    void ComeBack(
+      End& end,
+      const bool withSteam,
+      const bool hostTells
+    )
+    {
+      stop_ = true;
+      ticker_.join();
+      stop_ = false;
+      LinkOptions options = end.link->GetOptions();
+      end.link->Close();
+      options.steamWanted = false;
+      options.steamFromPeer = hostTells;
+      if (!withSteam) {
+        options.steam.reset();
+      }
+      End& other = &end == &a ? b : a;
+      end.link = std::make_unique<Link>(options, Callbacks(end, other, &end == &a ? "offerer 2" : "answerer 2"));
+      Tick();
+      end.link->Start();
+    }
+
     void Start()
+    {
+      Tick();
+      a.link->Start();
+      b.link->Start();
+    }
+
+    void Tick()
     {
       ticker_ = std::thread([this] {
         while (!stop_) {
@@ -310,8 +340,6 @@ namespace
           std::this_thread::sleep_for(10ms);
         }
       });
-      a.link->Start();
-      b.link->Start();
     }
 
     [[nodiscard]] bool BothOnSteam() const
@@ -437,12 +465,14 @@ namespace
     signal.publicKey = "abc";
     signal.haveYours = true;
     signal.iceKeys = true;
+    signal.link = "1f-2";
     const std::string text = ToJson(signal, 5, 6);
     const std::optional<SteamSignal> back = SteamSignalFromJson(text);
     ASSERT_TRUE(back);
     EXPECT_TRUE(back->want && back->haveYours && back->iceKeys);
     EXPECT_EQ(back->address, signal.address);
     EXPECT_EQ(back->publicKey, signal.publicKey);
+    EXPECT_EQ(back->link, signal.link);
 
     EXPECT_FALSE(SteamSignalFromJson("nonsense"));
     EXPECT_FALSE(SteamSignalFromJson(ToJson(CandidatesMessage{})));
@@ -451,6 +481,7 @@ namespace
     EXPECT_TRUE(SteamSignalFromJson(R"({"steam":{"want":"x","id":7,"key":[]}})"));
     // The Java adapter refuses fields it doesn't know, so none is there unless asked for.
     EXPECT_FALSE(ToJson(CandidatesMessage{}).contains("fafSteam"));
+    EXPECT_FALSE(ToJson(CandidatesMessage{}).contains("fafLink"));
   }
 
   // The host chose Steam; the one who joins learns it from the link.
@@ -550,6 +581,7 @@ namespace
     EXPECT_EQ(pair.b.steamSignals, 0);
     std::lock_guard lock(pair.b.mutex);
     EXPECT_FALSE(pair.b.candidates.contains("fafSteam"));
+    EXPECT_FALSE(pair.b.candidates.contains("fafLink"));
   }
 
   TEST(
@@ -659,6 +691,51 @@ namespace
       return pair.BothOnSteam();
     }, 70s));
     EXPECT_TRUE(pair.KeysFit());
+  }
+
+  // The other's link outlives the crash with the keys of the round before, which the new game never saw.
+  TEST(
+    SteamPath,
+    APlayerWhoComesBackGetsKeysThatFit
+  )
+  {
+    struct Case
+    {
+      bool offererBack;
+      bool withSteam;
+      bool hostTells;
+    };
+    for (const Case c :
+         {Case{true, true, true},
+          Case{false, true, true},
+          Case{true, true, false},
+          Case{false, true, false},
+          Case{true, false, false},
+          Case{false, false, false}}) {
+      SCOPED_TRACE(
+        std::string(c.offererBack ? "offerer" : "answerer") + (c.withSteam ? ", Steam" : ", no Steam") +
+        (c.hostTells ? ", told by the host" : "")
+      );
+      Pair pair(Wanted(Options()), Wanted(Options()), true, true);
+      pair.Start();
+      ASSERT_TRUE(Pair::WaitFor([&] {
+        return pair.BothOnSteam() && pair.a.link->GetState() == LinkState::Connected;
+      }, 25s));
+      ASSERT_TRUE(pair.GameFlows(5s) && pair.KeysFit());
+      pair.ComeBack(c.offererBack ? pair.a : pair.b, c.withSteam, c.hostTells);
+      EXPECT_TRUE(pair.GameFlows(45s));
+      EXPECT_TRUE(Pair::WaitFor([&] {
+        return pair.KeysFit();
+      }, 5s));
+      if (c.hostTells) {
+        EXPECT_TRUE(Pair::WaitFor([&] {
+          return pair.BothOnSteam();
+        }, 30s));
+        EXPECT_TRUE(pair.GameFlows(5s) && pair.KeysFit());
+      } else {
+        EXPECT_FALSE(pair.BothOnSteam());
+      }
+    }
   }
 
   TEST(

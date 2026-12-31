@@ -35,6 +35,16 @@ namespace scfa::remote::wire
     bool connected = true;               // no ejection pending
     std::vector<std::uint8_t> ejectedBy; // the clients asking to eject this one
 
+    /** Whether the player fell out of the match, which goes on and keeps the seat. */
+    enum class EAway : std::uint8_t
+    {
+      None,
+      Lost,      ///< no link
+      Returning, ///< linked again, not playing yet
+    };
+    EAway away = EAway::None;
+    std::uint32_t awaySeconds = 0; // away: how long the seat is still kept. Sent last, like `behind`
+
     [[nodiscard]] bool operator==(const SRosterEntry& other) const noexcept;
   };
 

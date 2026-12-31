@@ -13,6 +13,7 @@
 #include <cstdint>
 
 #include <memory>
+#include "moho/render/UnitMotion.h"
 #include "moho/render/camera/GeomCamera3.h"
 
 namespace scfa::gal
@@ -25,10 +26,12 @@ namespace scfa::gal
 
 namespace moho
 {
+  class MeshRenderer;
   struct ScaledWorldDepth;
 
   extern int ren_Taa;
   extern float ren_RenderScale;
+  extern int ren_TaaSharp;
 
   class TemporalAA
   {
@@ -59,6 +62,9 @@ namespace moho
       return mPending;
     }
 
+    /** The units of the view that moved since the last frame (ren_TaaMotion), once `meshes` holds its batch. */
+    void NoteUnits(const MeshRenderer& meshes);
+
     /** The end of a world view: a frame the resolve didn't take is dropped (its history isn't trusted). */
     void EndView() noexcept
     {
@@ -66,6 +72,7 @@ namespace moho
         mPending = false;
         mHistoryValid = false;
       }
+      EndWorldTextures();
     }
 
     /** A preview picture is being drawn (WRenViewport::RenderPreviewImage): no offset, no history. */
@@ -100,6 +107,9 @@ namespace moho
     void DrawResult(int x, int y, int width, int height);
 
   private:
+    /** Textures are read as their effects ask again: the interface and other views aren't rebuilt from several frames.
+     */
+    static void EndWorldTextures() noexcept;
     /** Both history buffers hold `width` x `height`; false when they can't. */
     [[nodiscard]] bool EnsureHistory(int width, int height);
     /** This frame's tiles for ren_ShadingRate, from the distances the last frame showed. */
@@ -117,9 +127,11 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
     // The history holds 16 bits a channel (ren_TaaPack).
     bool mPacked = false;
+    bool mSharp = false; // ren_TaaSharp
     std::shared_ptr<scfa::gal::GpuBuffer> mHistory[2];
     std::shared_ptr<scfa::gal::GpuBuffer> mHistoryDistance[2]; // each pixel's distance along the view (ren_TaaReject)
     std::uint32_t mHistoryCapacity = 0U;
+    UnitMotion mUnitMotion; // ren_TaaMotion
     int mHistoryWidth = 0;
     int mHistoryHeight = 0;
     int mCurrent = 0; // the history buffer the last resolve wrote
@@ -132,8 +144,9 @@ namespace moho
     int mHistoryTick = 0;
     float mHistoryEye[3]{};
     std::uint32_t mFrame = 0U;
-    float mScale = 1.0f; // ren_RenderScale this frame
-    int mLowWidth = 0;   // the area the world is drawn into this frame
+    std::uint32_t mFrameDrawn = 0U; // the number of the frame being drawn, whose offset it has
+    float mScale = 1.0f;            // ren_RenderScale this frame
+    int mLowWidth = 0;              // the area the world is drawn into this frame
     int mLowHeight = 0;
     float mJitterPixels[2]{}; // this frame's offset in drawn pixels (x right, y down)
     int mFullRect[4]{};       // the view's rectangle at full size

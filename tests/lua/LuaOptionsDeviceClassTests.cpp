@@ -425,8 +425,8 @@ namespace
     EXPECT_EQ(Num("return applied"), 4.0);
   }
 
-  // The menus can be in a window while the profile holds a full-screen mode (windowedmenu.lua). Alt+Enter, or the green
-  // button on macOS, goes to that mode and leaves it in the profile.
+  // The menus can be in a window while the profile holds a full-screen mode (windowedmenu.lua). Alt+Enter
+  // and system fullscreen toggles go to that mode.
   TEST_F(
     LuaOptionsDeviceClass,
     FullScreenFromAWindowedMenuTakesTheProfilesMode
@@ -435,8 +435,9 @@ namespace
     Run(R"(
       executed = {}
       function ConExecute(command) table.insert(executed, command) end
-      function GetPreference() return 'borderless' end
-      function SetPreference() end
+      local prefs = { scfa_fullscreen_mode = 'borderless' }
+      function GetPreference(key) return prefs[key] end
+      function SetPreference(key, value) prefs[key] = value end
       local baseImport = import
       function import(path)
         if string.find(path, 'windowedmenu') then return { OnPrimaryAdapterChanged = function() end } end
@@ -451,6 +452,13 @@ namespace
     // The command line set the window (/windowed): the profile's mode was not asked for, and stays as it is.
     Run("profile.options.primary_adapter = '1024,768,60' executed = {} ScfaToggleFullscreen(false, false)");
     EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter borderless");
+    EXPECT_EQ(Str("return profile.options.primary_adapter"), "1024,768,60");
+    // Tiling switches the same option to Windowed. Going fullscreen again restores the previous resolution.
+    Run("executed = {} ScfaToggleFullscreen(true, true)");
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter windowed");
+    EXPECT_EQ(Str("return profile.options.primary_adapter"), "windowed");
+    Run("executed = {} ScfaToggleFullscreen(false, true)");
+    EXPECT_EQ(Str("return executed[1]"), "SC_PrimaryAdapter 1024,768,60");
     EXPECT_EQ(Str("return profile.options.primary_adapter"), "1024,768,60");
   }
 } // namespace

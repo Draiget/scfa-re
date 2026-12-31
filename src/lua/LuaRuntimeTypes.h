@@ -215,6 +215,7 @@ struct Table
   // Added in our engine implementation (lua_GcCleanLists, LuaGcCleanLists.inl): `gcFlags` says
   // whether the table was written since its last traversal, and `gcListLow`/`gcListHigh` where
   // that traversal's child list is.
+  // Its bit 7 (lua_GlobalCache): `global_State::globalEpoch` counts this table's new keys.
   lu_byte gcFlags;
   lu_byte gcListLow;
   int8_t flags;      // Cached "missing TM" bitset.
@@ -359,6 +360,13 @@ inline void LuaTableInitGcList(
   table->gcListHigh = 0xFFFFu;
 }
 
+/// Added in our engine implementation (lua_GcCleanLists): the highest number of a list buffer, in bits 1 to 6 of
+/// `Table::gcFlags`. The next one is 1 again.
+constexpr lu_byte kTableListBuffers = 63u;
+
+/// Added in our engine implementation (lua_GlobalCache, LuaGlobalCache.inl): `Table::gcFlags`' bit 7.
+constexpr lu_byte kTableReadByCache = 0x80u;
+
 struct Udata
 {
   GCObject* next;
@@ -468,6 +476,7 @@ struct Proto
   lu_byte numparams;
   lu_byte is_vararg;
   lu_byte maxstacksize;
+#if INTPTR_MAX == INT32_MAX // lua_GlobalCache
   int32_t reserved0;
   int32_t reserved1;
   int32_t reserved2;
@@ -476,6 +485,18 @@ struct Proto
   int32_t reserved5;
   int32_t reserved6;
   int32_t reserved7;
+#else
+  // Added in our engine implementation (lua_GlobalCache, LuaGlobalCache.inl), not saved: where this function's reads of
+  // globals found their values, for one environment, while `global_State::globalEpoch` is `globalEpoch`.
+  std::uint32_t globalWait;                      // so many more reads without an answer here until it is filled
+  std::uint32_t* globalSlots;                    // per constant: the value's place as arena bits, 0 or 1: none
+  LuaPlus::ObjectPointer<const Table> globalEnv; // null: nothing is known
+  std::uint32_t globalEpoch;
+  LuaPlus::ObjectPointer<const LuaPlus::TObject> globalIndex; // the metatable's `__index`; null: not used
+  LuaPlus::ObjectPointer<const Table> globalHandler;          // the table that was there
+  LuaPlus::ObjectPointer<const Table> globalChecked; // lua_GlobalCacheCheck: the environment, with globalEnv null
+  std::uint32_t globalStarts;                        // times it was begun since the last collection
+#endif
   int64_t reserved8;
 
   /**
@@ -703,6 +724,11 @@ struct global_State
   lu_byte incrementalGc;                   // Added in our engine implementation: LuaGcIncremental.h's state bits.
   int32_t basehookcount;                   // Hook countdown reset value.
   int32_t hookcount;                       // Current hook countdown.
+#if INTPTR_MAX != INT32_MAX                // lua_GlobalCache
+  std::uint32_t globalEpoch;               // Added in our engine implementation: lua_GlobalCache, LuaGlobalCache.inl
+  std::uint32_t globalCollected;           // Added in our engine implementation: the epoch the last collection began
+  std::uint32_t globalAgain;               // Added in our engine implementation: the last wait after a read in vain
+#endif
   Hook hook;                               // Active debug hook callback.
 };
 

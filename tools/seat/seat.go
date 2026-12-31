@@ -162,6 +162,8 @@ type Seat struct {
 	contract *contractLink
 	bridge   *jarBridge
 	channel  *handoff.Channel // a handed-over game's handoff (handoff.go)
+	tokens   func() string    // its player's sign-ins to the stand-in lobby
+	returns  int              // how often its player came back to the match
 
 	// Native mode: what the lobby server said about the peers, and whether the
 	// next game to connect is one coming back (native.go).
@@ -390,11 +392,14 @@ func (c Config) launchArgs(link []string) []string {
 	args = append(args, link...)
 	args = append(args,
 		"/log", filepath.Join(c.RunDir, fmt.Sprintf("game-%d.log", c.UID)),
-		"/rejoinkeyfile", filepath.Join(c.RunDir, fmt.Sprintf("rejoin-%d.key", c.UID)),
 		// Always windowed: display preferences alone are not trusted to keep
 		// an instance off the whole screen.
 		"/windowed", strconv.Itoa(c.Window.Width), strconv.Itoa(c.Window.Height),
 	)
+	if c.Handoff == nil {
+		// A handed-over game's launcher names the key's file itself, one for each match.
+		args = append(args, "/rejoinkeyfile", filepath.Join(c.RunDir, fmt.Sprintf("rejoin-%d.key", c.UID)))
+	}
 	if c.AutoLobby {
 		args = append(args,
 			"/players", strconv.Itoa(c.Players),
@@ -541,7 +546,10 @@ func (s *Seat) RejoinElsewhere(peers string, source int) error {
 // that a player who is not this seat's gets nothing.
 func (s *Seat) Rejoin(peers string, source, keyOf int, launcher bool) error {
 	if s.cfg.Handoff != nil {
-		return fmt.Errorf("player %d: %w", s.cfg.UID, ErrHandoffRejoin)
+		if keyOf > 0 {
+			return fmt.Errorf("player %d: %w", s.cfg.UID, ErrHandoffRejoin)
+		}
+		return s.rejoinHandoff()
 	}
 	c, uid := s.cfg, s.cfg.UID
 	dir := c.Dir

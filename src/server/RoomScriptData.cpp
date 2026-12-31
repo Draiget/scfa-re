@@ -215,7 +215,6 @@ namespace scfa::server
       return static_cast<int>(number);
     }
 
-    /** A player's `OwnerID` (lobby.lua keeps peer ids as strings); nothing when it isn't a uid. */
     /** A slot's `Country` (FAF's lobby script, from /country) as an upper-case code of 2 or 3 letters, else empty. */
     [[nodiscard]] std::string CountryOf(
       SLuaBytesValue* const options
@@ -241,6 +240,7 @@ namespace scfa::server
       return code;
     }
 
+    /** A player's `OwnerID` (lobby.lua keeps peer ids as strings); nothing when it isn't a uid. */
     [[nodiscard]] std::optional<std::int32_t> OwnerOf(
       SLuaBytesValue* const options
     )

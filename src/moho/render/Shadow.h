@@ -20,14 +20,6 @@ namespace moho
   class ID3DVertexSheet;
 
   /**
-   * One viewport's shadow-map renderer: the render targets the shadow depth is
-   * drawn into, the light-space camera it is drawn with, and the fullscreen
-   * quad used by the blur passes.
-   *
-   * 8-byte aligned through mCamera: GeomCamera3's CGeomSolid3 planes are an
-   * 8-aligned fastvector_n.
-   */
-  /**
    * Added in our engine implementation (the map editor's mesh terrain): a height range the shadow map must also hold,
    * besides the height field's. Ground drawn as models (a mesh map's patches) can lie below or above the height
    * field, and the light camera fitted to the height field alone leaves it past its far plane, all in shadow. Empty
@@ -53,6 +45,14 @@ namespace moho
     const moho::math::Vector3f& sunDirection
   );
 
+  /**
+   * One viewport's shadow-map renderer: the render targets the shadow depth is
+   * drawn into, the light-space camera it is drawn with, and the fullscreen
+   * quad used by the blur passes.
+   *
+   * 8-byte aligned through mCamera: GeomCamera3's CGeomSolid3 planes are an
+   * 8-aligned fastvector_n.
+   */
   class Shadow
   {
   public:

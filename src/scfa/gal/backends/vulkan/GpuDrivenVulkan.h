@@ -59,9 +59,10 @@ namespace scfa::gal
     VkShaderModule mPixel = VK_NULL_HANDLE;
     VkShaderModule mCompute = VK_NULL_HANDLE;
     VkPipeline mComputePipeline = VK_NULL_HANDLE;
-    /** Draw pipelines by (colour format, depth format). */
-    /// By colour format, depth format and - for inheritDepthStencil programs - the engine's
-    /// depth-stencil state and stencil reference at the draw (else 0).
+    /**
+     * Draw pipelines by colour format, depth format and - for inheritDepthStencil programs - the engine's depth-stencil
+     * state and stencil reference at the draw (else 0).
+     */
     std::map<std::tuple<VkFormat, VkFormat, std::uint64_t>, VkPipeline> mPipelines;
   };
 } // namespace scfa::gal

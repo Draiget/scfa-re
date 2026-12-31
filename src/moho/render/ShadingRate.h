@@ -7,11 +7,14 @@
 // Ground that lies whole under snow shows through it by a seventh at most, yet its layers, shadows and decals cost as
 // much as on a summer's day. A card that shades by a picture of rates can work out one colour there for a block of
 // pixels. Each frame a compute pass says for each tile of the target whether it shows such ground alone, and the passes
-// of the ground's colour and its decals shade by that. The ground's normals stay fine, as the snow takes its relief
-// from them, and so do the snow itself, edges, depth and everything that stands on the ground.
+// of the ground's colour and its decals shade by that. Edges, depth and everything that stands on the ground stay fine.
+// The snow and the ground's normals, which give it its relief, work out one pixel of a block of 2x2 there, another one
+// each frame (ren_WeatherSnowRate, ren_WeatherSnowRateNormals, SnowBlocks.h).
 
 #include <cstdint>
 #include <memory>
+
+#include "moho/render/SnowBlocks.h"
 
 namespace scfa::gal
 {
@@ -37,6 +40,8 @@ namespace moho
     int drawnY = 0;
     int drawnWidth = 0;
     int drawnHeight = 0;
+    std::uint32_t number = 0U; ///< counts the frames, as the sub-pixel offsets do
+    float historyShare = 0.0f; ///< how much of the last frames the anti-aliasing keeps
   };
 
   class ShadingRate
@@ -53,6 +58,25 @@ namespace moho
       return mReady;
     }
 
+    /** The lying snow may work out one pixel of each 2x2 in the tiles (ren_WeatherSnowRate): SnowPlace's. */
+    [[nodiscard]] bool SnowBlocks() const noexcept
+    {
+      return mReady && mSnowBlocks;
+    }
+    [[nodiscard]] snowblocks::Place SnowPlace() const noexcept
+    {
+      return mSnowPlace;
+    }
+    /** The snow of this frame was drawn so, which the anti-aliasing has to know. */
+    void NoteSnowBlocks() noexcept
+    {
+      mSnowDrawn = SnowBlocks();
+    }
+    [[nodiscard]] bool SnowBlocksDrawn() const noexcept
+    {
+      return mReady && mSnowDrawn;
+    }
+
     /** Logs how many of the last tiles shade how coarsely; waits for the graphics card. */
     void Report();
 
@@ -66,13 +90,16 @@ namespace moho
     std::uint32_t mTilesY = 0U;
     std::uint32_t mRowWords = 0U;
     bool mReady = false;
+    bool mSnowBlocks = false;
+    bool mSnowDrawn = false;
+    snowblocks::Place mSnowPlace{};
   };
 
-  /** The draws inside shade as coarsely as the tiles say. */
+  /** The draws inside shade as coarsely as the tiles say; with `pairs` in blocks of 2x2 at most. */
   class ShadingRateScope
   {
   public:
-    ShadingRateScope();
+    explicit ShadingRateScope(bool pairs = false);
     ~ShadingRateScope();
     ShadingRateScope(const ShadingRateScope&) = delete;
     ShadingRateScope& operator=(const ShadingRateScope&) = delete;

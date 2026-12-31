@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "dee831f9af65421bd3dd2679dddc5f397de6355f",
+  "commit": "2793e2ddc0c141b48ed1ec1474b49005db4b374a",
   "areas": [
     {
       "name": "Speed",
@@ -312,6 +312,111 @@
           "pulls": [
             1370
           ]
+        },
+        {
+          "type": "faster",
+          "text": "With DirectX 12, battles run smoother, most of all zoomed out.",
+          "commits": [
+            "ac0afc642"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Battles run a little faster when shadow filtering is on.",
+          "commits": [
+            "bc3542bc7"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The game's scripts run a little faster on Macs and Android devices.",
+          "commits": [
+            "be5b3d564"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Standard ambient occlusion takes the graphics card less time, with the same picture while nothing moves.",
+          "commits": [
+            "c8c9b1d8e"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Fights run a little smoother: new explosions and smoke no longer hold up a frame.",
+          "commits": [
+            "5f4839b3c"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with many units run a little faster.",
+          "commits": [
+            "56614c800"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Big battles run faster on PCs with several CPU cores, because the paths of all armies are now searched on them.",
+          "commits": [
+            "55a79f496"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Ambient occlusion at Standard takes the graphics card less time, with the same picture.",
+          "commits": [
+            "4aa7a21fe"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Dynamic lights take less time on the graphics card, with the same picture.",
+          "commits": [
+            "d4942c539"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The height fog takes less time on the graphics card, with the same picture.",
+          "commits": [
+            "1884cf9ee"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Grass is drawn with less work for the graphics card, and looks the same.",
+          "commits": [
+            "1eb1412d2"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Snowy maps take less work from the graphics card with grass on, and look the same.",
+          "commits": [
+            "c47941f6a"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Winter maps run faster at 4K on graphics cards that can shade blocks of pixels at once.",
+          "commits": [
+            "52ab91851"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles run a little faster: the movement of ground units is worked out on several CPU cores.",
+          "commits": [
+            "f65e85f98"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Fights with much smoke and fire run faster on older graphics cards.",
+          "commits": [
+            "2793e2ddc"
+          ]
         }
       ]
     },
@@ -398,6 +503,27 @@
           "text": "An interface mod whose script loops for ever while a game loads is ended with an error instead of freezing the loading screen.",
           "commits": [
             "ebda6c8d8"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A game that can't start or stops loading now returns to the menu and says why, and Escape leaves the loading screen.",
+          "commits": [
+            "021ca7f31"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The interface frees unused memory before the game's 2 GB limit for scripts is reached.",
+          "commits": [
+            "09853a90f"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A game that stops with an error takes you back to the menu, and leaving a hung game no longer freezes the window.",
+          "commits": [
+            "910320f05"
           ]
         }
       ]
@@ -546,6 +672,116 @@
           "pulls": [
             1366
           ]
+        },
+        {
+          "type": "new",
+          "text": "When a player drops out and comes back, everyone sees what they are waiting for and how long, and the lobby has a setting for the longest wait.",
+          "commits": [
+            "49b9921f1"
+          ],
+          "pulls": [
+            275
+          ]
+        },
+        {
+          "type": "new",
+          "text": "If your game crashes in a match on our servers, the launcher asks at the next start whether you want to return to it, and shows how long the match still waits for you.",
+          "commits": [
+            "d5d17cf76"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "When an organiser stops a match, everyone reads who stopped it and why, and nobody is shown as the winner.",
+          "commits": [
+            "19849917d"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The score screen now shows who won: the winner reads Victory, no longer Defeat.",
+          "commits": [
+            "38346cd5b"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A lost player keeps the lobby's full time to come back when defeated players are watching the match.",
+          "commits": [
+            "8a9ea22ac"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Unit groups on the number keys are kept when you load a saved single-player game.",
+          "commits": [
+            "6d1ba885b"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The lobby, the host dialog and the network window now say whether a game between players runs as P2P (ICE) or P2P (Steam).",
+          "commits": [
+            "a4712d5a9"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The key settings show the key that you set, such as F1, and no longer Alt+1 in its place. The second key for small keyboards is listed after it.",
+          "commits": [
+            "2ceea84eb"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher's music can be turned off in the options (Launcher music), and the music in games plays on.",
+          "commits": [
+            "0a5e5ec3d"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The Groups button beside Plus shows three arrows. A slash means the group counts are hidden.",
+          "commits": [
+            "afc767832"
+          ],
+          "pulls": [
+            1393
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The launcher is calmer to look at, its background battle is easier to see, and changing the menu size keeps that battle running.",
+          "commits": [
+            "408d9a900"
+          ],
+          "pulls": [
+            1391
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Long games no longer slow down and use more and more memory with some interface mods.",
+          "commits": [
+            "8887b39c7"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Move every part of the match's interface to its own place and make it larger or smaller, under Options > Interface > Arrange the interface. It works during a match, with the mouse and with fingers.",
+          "commits": [
+            "d081cbc7d"
+          ],
+          "pulls": [
+            1397
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A lobby screen that broke once no longer brings the classic lobby for good; if you prefer that one, choose it again.",
+          "commits": [
+            "bea55d34b"
+          ]
         }
       ]
     },
@@ -652,6 +888,61 @@
           "pulls": [
             1372
           ]
+        },
+        {
+          "type": "new",
+          "text": "If your game crashes in a FAF match started from the in-game launcher, you can start it again and come back to the match, as long as every player runs this version.",
+          "commits": [
+            "b53fbe5fb"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "If your game crashes in a match that another player hosts on their own PC, the launcher now takes you back into it.",
+          "commits": [
+            "07ffa4ed8"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In a server match, a banner says when a player loses the connection and when they are back.",
+          "commits": [
+            "0c8a6d78e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The lobby's sim-speed forecast tries again by itself when the PC could not start it, instead of showing a question mark.",
+          "commits": [
+            "d26e4eb0f"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The sim-speed forecast in FAF's lobby screen updates right after the host adds or removes an AI.",
+          "commits": [
+            "700c63e3f"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "You can leave the FAF lobby and come back without signing out, from the account menu or the server menu.",
+          "commits": [
+            "e449a45a7"
+          ],
+          "pulls": [
+            1392
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In a lobby with many players the forecast of each player's game speed appears sooner.",
+          "commits": [
+            "4a1528d09"
+          ],
+          "pulls": [
+            779
+          ]
         }
       ]
     },
@@ -666,6 +957,13 @@
           ],
           "pulls": [
             897
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Watching a live replay no longer crashes the game when the system can't give it another thread; the replay ends there instead.",
+          "commits": [
+            "a3c321552"
           ]
         }
       ]
@@ -760,6 +1058,72 @@
           "text": "Target frame rate now keeps its rate and its sharpness when frame times vary",
           "commits": [
             "0ec41ce67"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "3D resolution above 100 % with a Target frame rate no longer costs a slower graphics card extra time",
+          "commits": [
+            "0531a3c26"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Target frame rate reacts at once when a battle comes into view, not after two seconds",
+          "commits": [
+            "352313880"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "With temporal anti-aliasing, a 3D resolution below 100 % looks nearly as sharp as full size.",
+          "commits": [
+            "54d7a38c3"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "3D resolution offers 33%; Adaptive goes that low at 4K and starts each game at a size your card can hold.",
+          "commits": [
+            "ec15f0c2f"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Turn on Movement Dust in Video options to see tracks, wheels and hovercraft raise dust that matches the ground.",
+          "commits": [
+            "6f602876b"
+          ],
+          "pulls": [
+            1390
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Temporal anti-aliasing keeps moving units as sharp as the ground, also at a smaller 3D resolution.",
+          "commits": [
+            "aeb188e34"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With Ambient Occlusion on, open slopes and the picture's edges are no longer too dark.",
+          "commits": [
+            "87d539b22"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Explosions, beams and engines light up the detailed water too, not only the ground.",
+          "commits": [
+            "175b6d522"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Detailed water no longer glitters in the sun where a hill stands in the way.",
+          "commits": [
+            "8f920f7d8"
           ]
         }
       ]
@@ -960,6 +1324,106 @@
           "pulls": [
             720
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "A player who came back after a crash is no longer reported as sending different orders.",
+          "commits": [
+            "feb04373f"
+          ],
+          "pulls": [
+            275
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In FAF's own client you can pick \"Built into the game\" as the ICE adapter, and the game then connects to the other players by itself.",
+          "commits": [
+            "27f0657c6"
+          ],
+          "pulls": [
+            711
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In games on our servers, your seat now waits 5 minutes in all for you after a crash, or as long as the lobby is set to, and the Connectivity window no longer covers the other players' screens meanwhile.",
+          "commits": [
+            "d94604b80"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "When a match does not let you back in, the game now tells you the real reason.",
+          "commits": [
+            "e0e078962"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In a match on a game server you are now told when another player drops out, how long their place is kept, and when they are back.",
+          "commits": [
+            "499fbcc70"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a crash you can return to the match even if another player has left it in the meantime.",
+          "commits": [
+            "a60f05e9e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "If a second player crashes while you are returning to a match, they can return as well.",
+          "commits": [
+            "d0765f8a5"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a crash you keep your place in a mixed-version match only if someone there has your version.",
+          "commits": [
+            "4855cda83"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "When two players come back to a match at the same moment, the game now says why that can't work yet.",
+          "commits": [
+            "f6bbbcda6"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "When the server of your match goes away for good, the game says so and lets you leave, instead of standing still.",
+          "commits": [
+            "dbb6d0228"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The time a match waits for a lost player no longer starts over after another player crashed.",
+          "commits": [
+            "246a5cac1"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A player whose game crashes while somebody else is still loading back into the match can return too.",
+          "commits": [
+            "f32923a7e"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "When the PC that simulates the game for you leaves and another one takes over, your orders no longer show up to a second late for a while.",
+          "commits": [
+            "a02e6d9eb"
+          ],
+          "pulls": [
+            721
+          ]
         }
       ]
     },
@@ -1044,6 +1508,23 @@
           "pulls": [
             1087
           ]
+        },
+        {
+          "type": "new",
+          "text": "On Apple silicon, you can start a custom game in the native Mac app from FAF Client.",
+          "commits": [
+            "480dffb2a"
+          ],
+          "pulls": [
+            1400
+          ]
+        },
+        {
+          "type": "new",
+          "text": "On Linux, FAF's own client can now start FAF, FAF Beta and FAF Develop games in this engine, without Wine.",
+          "commits": [
+            "dc0e22b89"
+          ]
         }
       ]
     },
@@ -1052,7 +1533,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**14 new Lua functions** for mods and interface scripts: `CLobby:SetOwnPrograms`, `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_MakeRoom`, `FafOnline_Room`, `FafOnline_RoomDo`, `FafOnline_SteamState`, `Griff_Attack` and 6 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**25 new Lua functions** for mods and interface scripts: `CLobby:SetOwnPrograms`, `CMauiControl:GetScreenRect`, `CMauiControl:SetPlacement`, `FafOnline_BringToFront`, `FafOnline_CanHostServerGame`, `FafOnline_CanSteamInvite`, `FafOnline_DisconnectLobby`, `FafOnline_GiveUpRunningMatch` and 17 more. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         },
         {
@@ -1122,6 +1603,23 @@
           "text": "`dbg_FreezeReportSeconds` sets after how many seconds a frozen window gets a report, 10 by default, 0 for none.",
           "commits": [
             "1ac747d44"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "New functions FafOnline_RunningMatch, FafOnline_ReturnToMatch, FafOnline_PutRunningMatch and FafOnline_GiveUpRunningMatch tell the launcher about the match a crash took the player out of.",
+          "commits": [
+            "f2265d615"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Control:SetPlacement(scale, x, y) draws a control and its children elsewhere and at another size without changing their layout, and Control:GetScreenRect() says where a control is on the screen.",
+          "commits": [
+            "d081cbc7d"
+          ],
+          "pulls": [
+            1397
           ]
         }
       ]
@@ -1204,6 +1702,65 @@
           "commits": [
             "dee831f9a"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "After a return to a server game, factory queues and your units' orders show again at once.",
+          "commits": [
+            "9df20a26b"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game no longer closes by itself now and then when Steam is open in another Windows account.",
+          "commits": [
+            "6825aef67"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "3D resolution has Adaptive: it holds your target frame rate and draws sharper when there is time to spare.",
+          "commits": [
+            "cf2678b78"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A minimized game whose simulation could not start goes back to the menu at once.",
+          "commits": [
+            "354c32fbf"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Jumping to another time in a replay no longer crashes the game now and then while its window is minimized.",
+          "commits": [
+            "bd4199ef2"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "You can invite Steam friends into your lobby, and they join without typing its password.",
+          "commits": [
+            "255a7d838"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "You can invite Steam friends into rooms and client-server lobbies as well, with the join code sent along.",
+          "commits": [
+            "0d570b770"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux, tiling the game or leaving full screen from the desktop keeps the picture in proportion and clicks on target, and the game no longer minimizes itself when you switch to another program.",
+          "commits": [
+            "ecbb4d797"
+          ],
+          "pulls": [
+            1388
+          ]
         }
       ]
     }
@@ -1237,6 +1794,33 @@
     "c1bd02a33",
     "79989acf3",
     "b518c4289",
-    "115a273db"
+    "115a273db",
+    "c20a9bb0f",
+    "c8e1d67dc",
+    "4c589d13b",
+    "297646e0d",
+    "876d57fe7",
+    "eb2a0272e",
+    "934f2dde4",
+    "66a421388",
+    "014d68af9",
+    "94b2005f6",
+    "1030e9776",
+    "be570efa0",
+    "8645cfde3",
+    "fcdda5514",
+    "cc4864ff1",
+    "abd6a4a8b",
+    "c516dcb01",
+    "27ca43f2a",
+    "e3367ef56",
+    "80cd47562",
+    "cf6ed4475",
+    "af2c95591",
+    "cafa9d65a",
+    "a811839dd",
+    "1d4d2e1e8",
+    "5971ef6fd",
+    "ae777b161"
   ]
 }

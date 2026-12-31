@@ -57,8 +57,10 @@ SCFA_LEAN_FUNCTION(Default);
 SCFA_LEAN_FUNCTION(ShortGetUpval);
 SCFA_LEAN_FUNCTION(ShortGetGlobal);
 SCFA_LEAN_FUNCTION(NextGetGlobal);
+SCFA_LEAN_FUNCTION(NoteGetGlobal);
 SCFA_LEAN_FUNCTION(ShortGetTable);
 SCFA_LEAN_FUNCTION(NextGetTable);
+SCFA_LEAN_FUNCTION(AbsentGetTable);
 SCFA_LEAN_FUNCTION(ShortSetTable);
 SCFA_LEAN_FUNCTION(ShortSelf);
 SCFA_LEAN_FUNCTION(NextSelf);
@@ -77,6 +79,7 @@ SCFA_LEAN_FUNCTION(CallEntry);
 SCFA_LEAN_FUNCTION(RetEntry);
 SCFA_LEAN_FUNCTION(WatchedCall);
 SCFA_LEAN_FUNCTION(WatchedStop);
+SCFA_LEAN_FUNCTION(EndScript);
 using LeanTailFunction = decltype(&LeanTailMove);
 
 static constexpr LeanTailFunction kLeanTailTargets[64] = {
@@ -94,6 +97,13 @@ static constexpr LeanTailFunction kLeanTailTargets[64] = {
   &LeanTailDefault,        &LeanTailDefault,       &LeanTailDefault,      &LeanTailDefault,  &LeanTailDefault,
   &LeanTailDefault,        &LeanTailDefault,       &LeanTailDefault,      &LeanTailDefault,
 };
+// What the dispatch reads: the same, except while the scripts of a simulation that nobody waits for have to end
+// (LuaScriptEnd.h).
+alignas(64) static constinit std::array<LeanTailFunction, lua::script_end::kJumpTableSize> gLeanTailLive = [] {
+  std::array<LeanTailFunction, lua::script_end::kJumpTableSize> targets{};
+  std::copy_n(kLeanTailTargets, targets.size(), targets.begin());
+  return targets;
+}();
 // Every instruction to LeanTailHook: what the dispatch reads after each call while a line or count hook is set, and in
 // a watched state, where that function goes on with the watched table. So the other states test nothing more.
 static constexpr LeanTailFunction kLeanTailHookTargets[64] = {
@@ -128,7 +138,7 @@ static constinit thread_local const void* gLeanTailWatched = nullptr; // set by 
 #define SCFA_LEAN_RELOAD()                                                                                             \
   do {                                                                                                                 \
     base = L->base;                                                                                                    \
-    dispatch = ((L->l_G->hookmask & kHookMaskNotPlain) != 0) ? kLeanTailHookTargets : kLeanTailTargets;                \
+    dispatch = ((L->l_G->hookmask & kHookMaskNotPlain) != 0) ? kLeanTailHookTargets : gLeanTailLive.data();            \
   } while (false)
 #define SCFA_LEAN_SAVEPC() (L->ci->savedpc = pc - 1)
 #define SCFA_LEAN_RB() (base + LuaGetArgB(i))
@@ -202,12 +212,15 @@ SCFA_LEAN_NEXT();
   return moho::lua_LeanIndex ? LuaLeanIndexString(L, t, key, &next) : nullptr;
 }
 
+// A global: `Short` takes it from the node that an earlier read remembered (lua_GlobalCache, LuaGlobalCache.inl),
+// `Next` looks it up, and every so often `Note` has the function remember where.
 SCFA_LEAN_SHORT(
   GetGlobal
 )
+const Proto* const proto = cl->p;
 const TObject* const value =
-  luaH_getstr(static_cast<Table*>(cl->g.value.p), static_cast<TString*>(k[LuaGetArgBx(i)].value.p));
-if (value->tt == LUA_TNIL) {
+  global_reads::Find(L->l_G, proto, proto->globalEnv, static_cast<Table*>(cl->g.value.p), LuaGetArgBx(i));
+if (value == nullptr) {
   SCFA_LEAN_GO_NEXT(GetGlobal);
 }
 *ra = *value;
@@ -217,12 +230,27 @@ SCFA_LEAN_NEXT();
 SCFA_LEAN_NEXT_STEP(
   GetGlobal
 )
-const TObject* const value = LeanNextIndex(L, &cl->g, &k[LuaGetArgBx(i)]);
-if (value == nullptr) [[unlikely]] {
-  SCFA_LEAN_SHARED(GetGlobal);
+if (--cl->p->globalWait == 0u) [[unlikely]] {
+  [[clang::musttail]] return LeanTailNoteGetGlobal(SCFA_LEAN_ARGS);
+}
+const TObject* const key = &k[LuaGetArgBx(i)];
+const TObject* value = luaH_getstr(static_cast<Table*>(cl->g.value.p), static_cast<TString*>(key->value.p));
+if (value->tt == LUA_TNIL) {
+  value = LeanNextIndex(L, &cl->g, key);
+  if (value == nullptr) [[unlikely]] {
+    SCFA_LEAN_SHARED(GetGlobal);
+  }
 }
 *ra = *value;
 SCFA_LEAN_NEXT();
+}
+
+SCFA_LEAN_FUNCTION(
+  NoteGetGlobal
+)
+{
+  global_reads::Note(L, cl, LuaGetArgBx(i));
+  [[clang::musttail]] return LeanTailNextGetGlobal(SCFA_LEAN_ARGS);
 }
 
 SCFA_LEAN_SHORT(
@@ -247,15 +275,40 @@ SCFA_LEAN_NEXT_STEP(
 const TObject* const table = SCFA_LEAN_RB();
 const TObject* const key = SCFA_LEAN_RKC();
 if (table->tt != LUA_TTABLE) [[unlikely]] {
-  SCFA_LEAN_SHARED(GetTable);
+  [[clang::musttail]] return LeanTailAbsentGetTable(SCFA_LEAN_ARGS);
 }
 const TObject* const value =
   (key->tt == LUA_TSTRING) ? LeanNextIndex(L, table, key) : LuaArraySlot(static_cast<Table*>(table->value.p), key);
 if (value == nullptr || (value->tt == LUA_TNIL && key->tt != LUA_TSTRING)) {
-  SCFA_LEAN_SHARED(GetTable);
+  [[clang::musttail]] return LeanTailAbsentGetTable(SCFA_LEAN_ARGS);
 }
 *ra = *value;
 SCFA_LEAN_NEXT();
+}
+
+/// A number key that isn't in the array, or any of nil: nil, when nothing behind the table has an `__index`.
+SCFA_LEAN_FUNCTION(
+  AbsentGetTable
+)
+{
+  constexpr int kNoIndexTagMethodFlag = 1 << kTmIndex;
+  const TObject* const table = SCFA_LEAN_RB();
+  const TObject* const key = SCFA_LEAN_RKC();
+  // What nil has by its type stands in for it. As in luaV_getnotable, an `__index` in that itself isn't asked.
+  const TObject* const asked = table->tt == LUA_TNIL ? &L->l_G->_defaultmetatypes[LUA_TNIL] : table;
+  if (asked->tt != LUA_TTABLE || key->tt != LUA_TNUMBER) {
+    SCFA_LEAN_SHARED(GetTable);
+  }
+  auto* const from = static_cast<Table*>(asked->value.p);
+  const TObject* value = LuaArraySlot(from, key);
+  if (value == nullptr) {
+    value = LuaNumberNode(from, key->value.n);
+  }
+  if (value->tt == LUA_TNIL && (from->metatable->flags & kNoIndexTagMethodFlag) == 0) {
+    SCFA_LEAN_SHARED(GetTable);
+  }
+  base[LuaGetArgA(i)] = *value;
+  SCFA_LEAN_NEXT();
 }
 
 SCFA_LEAN_SHORT(
@@ -552,6 +605,25 @@ SCFA_LEAN_FUNCTION(
   lua::script_watch::Stop(L); // an error, or nothing
   [[clang::musttail]] return kLeanTailWatchedTargets[LuaGetOpcode(i)](SCFA_LEAN_ARGS);
 }
+
+/// Every instruction of every state while the scripts of one simulation have to end.
+SCFA_LEAN_FUNCTION(
+  EndScript
+)
+{
+  SCFA_LEAN_SAVEPC();
+  lua::script_end::Stop(L); // an error in that simulation, else nothing
+  [[clang::musttail]] return kLeanTailTargets[LuaGetOpcode(i)](SCFA_LEAN_ARGS);
+}
+
+[[maybe_unused]] static const bool gLeanTailLiveAdded = [] {
+  lua::script_end::AddTable(
+    reinterpret_cast<void**>(gLeanTailLive.data()),
+    reinterpret_cast<void* const*>(&kLeanTailTargets[0]),
+    reinterpret_cast<void*>(&LeanTailEndScript)
+  );
+  return true;
+}();
 
 /// A fresh call: the call hook sees it before the first instruction.
 SCFA_LEAN_FUNCTION(
