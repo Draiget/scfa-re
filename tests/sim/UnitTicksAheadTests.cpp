@@ -27,6 +27,7 @@
 #include "lua/LuaObject.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiFormationInstance.h"
+#include "moho/ai/CAiNavigatorAir.h"
 #include "moho/ai/CAiPathSpline.h"
 #include "moho/ai/CAiSteeringImpl.h"
 #include "moho/ai/IAiNavigator.h"
@@ -88,7 +89,8 @@ namespace
     }
     bool FollowingLeader() const override
     {
-      return false;
+      return mAircraft != nullptr &&
+        moho::CAiNavigatorAir::FollowsLeader(*mAircraft, mAircraft->mInfoCache.mFormationLeadRef.GetObjectPtr());
     }
     void IgnoreFormation(
       bool
@@ -122,6 +124,8 @@ namespace
     {
       return false;
     }
+
+    const moho::Unit* mAircraft = nullptr; // whose navigator it is, or none for a unit on the ground
   };
 
   /**
@@ -226,9 +230,9 @@ namespace
       moho::SimBlockLane::SetNumber(formation, 1u);
       formation->mCommandType = moho::EUnitCommandType::UNITCOMMAND_FormMove;
       if (farGroupFirst) {
-        moho::SOffsetInfo far;
-        far.mCenter.x = 200.0f;
-        formation->mOffsetInfo[formation->GetLayer(&ground)].push_back(far);
+        moho::SOffsetInfo apart;
+        apart.mCenter.x = 200.0f;
+        formation->mOffsetInfo[formation->GetLayer(&ground)].push_back(apart);
       }
       for (moho::Unit* const unit : {&aircraft, &ground}) {
         formation->mUnits.push_back(moho::WeakPtr<moho::IUnit>(unit));
@@ -1364,6 +1368,66 @@ TEST_F(
     EXPECT_EQ(ahead, !change);
     EXPECT_EQ(counts.mOutOfDate, dropped + (change ? 1u : 0u)) << "the tick was computed ahead at all";
     EXPECT_EQ(counts.mStale, stale);
+  }
+}
+
+/**
+ * In the tick that changes an aircraft's leader its speed and heading are those of the new leader's group, computed
+ * ahead or not: its navigator still answers for the leader of the tick before.
+ */
+TEST_F(
+  UnitTicksAhead,
+  AnAircraftFollowsItsNewLeaderInTheTickThatChangesIt
+)
+{
+  enum class Leader
+  {
+    Nobody,
+    Itself,
+    Another,
+  };
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  for (const Leader before : {Leader::Nobody, Leader::Itself, Leader::Another}) {
+    for (const Leader now : {Leader::Itself, Leader::Another}) {
+      std::vector<unsigned char> heading;
+      for (const bool ordinary : {true, false}) { // the ordinary tick comes first
+        SCOPED_TRACE(
+          ::testing::Message() << "before " << static_cast<int>(before) << ", now " << static_cast<int>(now)
+                               << ", ordinary " << ordinary
+        );
+        World world(mBlueprint, kApart);
+        World elsewhere(mBlueprint, kApart);
+        moho::Unit& another = *elsewhere.first->unit;
+        another.mIsAir = true; // one on the ground keeps the aircraft's tick from being computed ahead
+        const Flight flight(world);
+        (void)Stage(world);
+        MixedFormationScene scene(world, false, false);
+        const auto unitOf = [&](const Leader leader) -> moho::Unit* {
+          return leader == Leader::Nobody ? nullptr : leader == Leader::Itself ? &scene.aircraft : &another;
+        };
+        scene.navigator.mAircraft = &scene.aircraft;
+        scene.aircraft.mInfoCache.mFormationLeadRef.Set(unitOf(before));
+        moho::SOffsetInfo& group = *scene.formation->GetOffsetInfo(&scene.aircraft);
+        group.mLeader.Set(unitOf(now));
+        group.mAvgDistToTarget = 2.0f;
+        moho::SUnitOffsetInfo& slot = group.mUnitOffsets[scene.aircraft.GetEntityId()];
+        slot.mTargetPos = {3.0f, 0.0f, 5.0f};
+        slot.mDistToTarget = 2.0f;
+
+        const std::uint64_t stale = counts.mStale;
+        moho::sim_UnitTicksAhead = !ordinary;
+        EXPECT_EQ(Stage(world), !ordinary);
+        moho::sim_UnitTicksAhead = true;
+        EXPECT_EQ(counts.mStale, stale);
+        const auto& cache = scene.aircraft.mInfoCache;
+        EXPECT_EQ(cache.mFormationLeadRef.GetObjectPtr(), unitOf(now));
+        EXPECT_EQ(cache.mFormationTopSpeed, 4.0f) << "at the average distance the group's whole speed";
+        if (ordinary) {
+          heading = BytesOf(cache.mFormationHeadingHint);
+        }
+        EXPECT_EQ(BytesOf(cache.mFormationHeadingHint), heading);
+      }
+    }
   }
 }
 

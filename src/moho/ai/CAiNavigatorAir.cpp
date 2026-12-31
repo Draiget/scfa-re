@@ -267,11 +267,15 @@ bool CAiNavigatorAir::FollowingLeader() const
     return false;
   }
 
-  Unit* const leaderUnit = mUnit->mInfoCache.mFormationLeadRef.GetObjectPtr();
-  if (leaderUnit) {
-    return leaderUnit != mUnit;
-  }
-  return true;
+  return FollowsLeader(*mUnit, mUnit->mInfoCache.mFormationLeadRef.GetObjectPtr());
+}
+
+bool CAiNavigatorAir::FollowsLeader(
+  const Unit& unit,
+  const Unit* const leader
+) noexcept
+{
+  return leader != &unit;
 }
 
 void CAiNavigatorAir::IgnoreFormation(
