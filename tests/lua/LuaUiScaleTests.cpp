@@ -692,6 +692,8 @@ namespace
               return build()
             end,
           }
+        elseif path == '/scfa/modules/lua/ui/windowlook.lua' then
+          return { Now = function() return 'original' end }
         elseif path == '/lua/ui/uiutil.lua' then
           return { MakeInputModal = function(c) return c end }
         end

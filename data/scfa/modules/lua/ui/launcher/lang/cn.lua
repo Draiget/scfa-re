@@ -32,6 +32,7 @@ Strings = {
     ['Usual battle'] = '普通战斗',
     ['Large battle'] = '大型战斗',
     ['Frames per second'] = '每秒帧数',
+    ['Opens the performance panel, which shows what holds the game back.'] = '打开性能面板，显示限制游戏速度的原因。',
     ['99 of 100 frames reach'] = '100 帧中有 99 帧达到',
     ['Longest frame'] = '最长的一帧',
     ['%.0f ms'] = '%.0f 毫秒',
@@ -1699,6 +1700,15 @@ Strings = {
     ['Sending APK: %s / %s'] = '正在发送 APK：%s / %s',
     ['Ready (%s, %s). Scan the QR code with your phone.'] = '就绪（%s，%s）。请用手机扫描 QR 码。',
     ['Scan the QR code with your phone camera to download the Android APK directly from this computer over Wi-Fi. Once downloaded, install it and press Transfer game files.'] = '请用手机相机扫描 QR 码，通过 Wi-Fi 直接从此电脑下载 Android APK。下载完成后请安装并点击“传输游戏文件”。',
+
+    -- Presets of the lobby (presetwindow.lua, presetlist.lua)
+    ['Last game'] = '上一局',
+    ['Rename'] = '重命名',
+    ['Rename the preset'] = '重命名预设',
+    ['Delete the preset "%s"?'] = '删除预设“%s”？',
+    ['Type a name for the preset.'] = '请输入预设名称。',
+    ['%s (not installed)'] = '%s（未安装）',
+    ['Setting'] = '设置',
 
     -- Unit restrictions (room/restrict.lua, restrictglass.lua)
     ['Factories and engineers'] = '工厂与工程师',

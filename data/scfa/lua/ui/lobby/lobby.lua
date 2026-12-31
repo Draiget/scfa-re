@@ -913,42 +913,42 @@ do
     api.SetMods = function(simMods, uiMods)
         OnModsChanged(simMods, uiMods)
     end
+    local WindowLook = import('/scfa/modules/lua/ui/windowlook.lua')
     --- The mod manager as FAF opens it: the host picks the game's mods, everyone else sees them and picks UI mods.
     api.OpenMods = function()
         if api.IsHost() then
-            import('/lua/ui/lobby/modsmanager.lua').CreateDialog(GUI, true, availableMods, OnModsChanged)
+            WindowLook.Open('mods', import('/lua/ui/lobby/modsmanager.lua').CreateDialog, GUI, true, availableMods, OnModsChanged)
         elseif GUI.gameoptionsButton then
-            GUI.gameoptionsButton.OnClick(GUI.gameoptionsButton)
+            WindowLook.Open('mods', GUI.gameoptionsButton.OnClick, GUI.gameoptionsButton)
         end
     end
     --- FAF's unit manager: the host changes the restrictions as the map dialog's Unit Manager does (they go out with
     --- SetGameOptions); everyone else sees them, as FAF's client button shows them.
     api.OpenRestrictions = function()
-        local unitsManager = import('/lua/ui/lobby/unitsmanager.lua')
-        if api.IsHost() then
-            unitsManager.CreateDialog(GUI, gameInfo.GameOptions.RestrictedCategories, function(restricted)
-                SetGameOptions({ RestrictedCategories = restricted })
-            end, function() end, true)
-        else
-            unitsManager.CreateDialog(GUI, gameInfo.GameOptions.RestrictedCategories, function() end, function() end, false)
-        end
+        local isHost = api.IsHost()
+        WindowLook.Open('restrictions', import('/lua/ui/lobby/unitsmanager.lua').CreateDialog, GUI,
+            gameInfo.GameOptions.RestrictedCategories, function(restricted)
+                if isHost then
+                    SetGameOptions({ RestrictedCategories = restricted })
+                end
+            end, function() end, isHost)
     end
     --- FAF's presets dialog (host only).
     api.OpenPresets = function()
         if api.IsHost() and not singlePlayer then
-            import('/lua/ui/lobby/presets.lua').CreateUI(GUI)
+            WindowLook.Open('presets', import('/lua/ui/lobby/presets.lua').CreateUI, GUI)
         end
     end
     --- FAF's window of saved skirmishes, as its lobby's own Load button opens it.
     api.OpenLoad = function()
         if singlePlayer and GUI.loadButton then
-            GUI.loadButton.OnClick(GUI.loadButton)
+            WindowLook.Open('saves', GUI.loadButton.OnClick, GUI.loadButton)
         end
     end
     --- FAF's own map and options dialog (the host's): every option page, presets and more.
     api.OpenAdvanced = function()
         if api.IsHost() and GUI.gameoptionsButton then
-            GUI.gameoptionsButton.OnClick(GUI.gameoptionsButton)
+            WindowLook.Open('advanced', GUI.gameoptionsButton.OnClick, GUI.gameoptionsButton)
         end
     end
     ScfaLobbyApi = api

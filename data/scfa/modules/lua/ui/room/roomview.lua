@@ -639,6 +639,7 @@ local function MakeSlotRow(view, parent, slot, layout)
         elseif event.Type == 'ButtonPress' and (event.Modifiers.Right or (event.Modifiers.Left and not row.player)) then
             Theme.ClickSound()
             if not event.Modifiers.Right then
+                Widgets.Clicks(event, view, slot)
                 view:OpenSlotMenuSoon(slot, row)
                 return true
             end
@@ -650,7 +651,9 @@ local function MakeSlotRow(view, parent, slot, layout)
             return true
         elseif event.Type == 'ButtonDClick' and event.Modifiers.Left and not row.player
             and not view:IsOutdated(row) then
-            view:TakeSeat(slot, row)
+            if Widgets.Clicks(event, view, slot) == 2 then
+                view:TakeSeat(slot, row)
+            end
             return true
         end
         return false
@@ -1626,8 +1629,11 @@ function LobbyView:WidenMapMarkers()
                 if event.Type == 'MouseEnter' or event.Type == 'MouseExit' then
                     marker.markerOverlay:OnRolloverEvent(event.Type == 'MouseEnter' and 'enter' or 'exit')
                 elseif pressed and event.Modifiers.Left then
-                    Theme.ClickSound()
-                    Click(event.Type == 'ButtonDClick')
+                    local clicks = Widgets.Clicks(event, view, slot)
+                    if clicks then
+                        Theme.ClickSound()
+                        Click(clicks == 2)
+                    end
                 elseif pressed and event.Modifiers.Right then
                     marker:OnRightClick()
                 else

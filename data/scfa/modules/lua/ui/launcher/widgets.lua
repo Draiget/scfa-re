@@ -1546,14 +1546,40 @@ function OpenModals()
     return count
 end
 
---- Whether a dialog on `root` or a list (Dropdown) is open: a screen that is built again takes both along.
+--- Whether a dialog on `root`, or on anything in it such as a window over a page, or a list (Dropdown) is open: a screen
+--- that is built again takes them along.
 function OpenOver(root)
     for _, cover in OpenCovers() do
-        if not cover.panel or cover.root == root then
+        local at = cover.root
+        if not cover.panel then
             return true
+        end
+        while at do
+            if at == root then
+                return true
+            end
+            at = at.GetParent and at:GetParent()
         end
     end
     return false
+end
+
+-- The row pressed last, of which list, and when.
+local pressed = setmetatable({}, { __mode = 'v' })
+local pressedAt = 0
+
+--- Which click of the mouse a press on the row `key` of `owner` is: 1, or 2 for the second one of a double click. False
+--- when the first one was on something else: a dialog's button closes it at once, and what was behind it gets the second.
+function Clicks(event, owner, key)
+    local now = GetSystemTimeSeconds()
+    local second = event.Type == 'ButtonDClick'
+    local same = pressed.owner == owner and now - pressedAt < 1
+    if second and not same then
+        return false
+    end
+    local count = second and pressed.key == key and 2 or 1
+    pressed.owner, pressed.key, pressedAt = owner, key, now
+    return count
 end
 
 --- Closes the newest open dialog or list, through its cover's Close where it has one, and says whether there was one:
@@ -2239,7 +2265,8 @@ end
 ---
 --- A click on a column's title sorts by it (SortState): by the column's text, or by key(item) of a column with
 --- sort = key. A column with sort = false doesn't. opts.sort = false: no sorting (a list with sections, or of one
---- column); opts.sort = name: remembered under that name. list.items stays in the caller's order, list.shown is the
+--- column); opts.sort = name: remembered under that name; opts.order(items, column, down): the caller's own order, by the
+--- title sorted by (nil: none), in place of the texts'. list.items stays in the caller's order, list.shown is the
 --- order on screen. opts.onHover(item, row): the row under the mouse (nil: none). opts.rowHeight: the units of a row
 --- that is only read (Theme.RowHeight otherwise). A column's least: the units it needs to be of use (when they don't
 --- all fit, columns go from the right).
@@ -2502,9 +2529,11 @@ function VirtualList(parent, columns, onPick, opts)
                 local context = event.Modifiers.Right and opts.onContext
                 if not event.Modifiers.Left and not context then return false end
                 local item = self.item
+                local clicks = Clicks(event, list, item.key)
+                if not clicks then return true end
                 list.selectedKey = item.key
                 list:Paint()
-                onPick(item, not context and event.Type == 'ButtonDClick', self)
+                onPick(item, not context and clicks == 2, self)
                 if context then context(item, self, event) end
                 return true
             end
@@ -2546,7 +2575,9 @@ function VirtualList(parent, columns, onPick, opts)
         end
         arranged, arrangedCount, arrangedBy = self.items, count, by
         self.shown = self.items
-        if by then
+        if opts.order then
+            self.shown = opts.order(self.items, by and self.sort.column or nil, self.sort.down)
+        elseif by then
             for _, column in columns do
                 if column[1] == self.sort.column and column.sort ~= false then
                     local key = column.sort

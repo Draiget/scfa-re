@@ -54,7 +54,9 @@ check("lobbies", all.every((lobby) => lobby.key === `${lobby.host}/${lobby.id}`)
 
 // ---------------------------------------------------------------- signed in as an organiser and a player (the mock provider)
 
-/** The authorization-code flow through the mock provider, the user picked at its authorize step: the session cookie. */
+/**
+ * The authorization-code flow through the mock provider, the user picked at its authorize step: the session cookie.
+ */
 async function signIn(uid: string): Promise<string> {
   const login = await fetch(`${base}/auth/login?return=/api/v1/me`, { redirect: "manual" });
   const authorize = login.headers.get("location");
