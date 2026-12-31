@@ -34,6 +34,7 @@ namespace moho
     int y = 0;
     int width = 0;
     int height = 0;
+    float surface = 0.f; ///< sea level for this view, or the ground lower bound
   };
 
   class RangeFieldRenderer
@@ -71,7 +72,7 @@ namespace moho
     }
 
     /** Draws what was added: over `bounds` of the ground, whose rings reach from `lowest` to `highest`. */
-    void Draw(const RangeFieldView& view, const RangeFieldBounds& bounds, float lowest, float highest, float surface);
+    void Draw(const RangeFieldView& view, const RangeFieldBounds& bounds, float lowest, float highest);
 
   private:
     [[nodiscard]] bool PrepareTargets(std::uint32_t pixels, std::uint32_t tiles);

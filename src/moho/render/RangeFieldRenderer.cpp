@@ -140,8 +140,7 @@ namespace moho
     const RangeFieldView& view,
     const RangeFieldBounds& bounds,
     const float lowest,
-    const float highest,
-    const float surface
+    const float highest
   )
   {
     mCollecting = false;
@@ -192,7 +191,7 @@ namespace moho
     constants.eye[2] = camera.inverseView.r[3].z;
     constants.heights[0] = lowest;
     constants.heights[1] = highest;
-    constants.heights[2] = surface;
+    constants.heights[2] = view.surface;
     constants.grid[0] = mField.Bounds().minX;
     constants.grid[1] = mField.Bounds().minZ;
     constants.grid[2] = 1.0f / mField.CellSize();

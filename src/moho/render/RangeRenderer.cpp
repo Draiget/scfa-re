@@ -2275,8 +2275,9 @@ namespace moho
     }
     // the template ends exactly at the highest ground: a point there found from the depth may round to just above it
     constexpr float kHeightRounding = 0.5f;
-    const float plane = surface ? terrain->GetWaterElevation() : sRingTemplateLowerHeight;
-    field.Draw(view, mGatheredBounds, sRingTemplateLowerHeight, sRingTemplateUpperHeight + kHeightRounding, plane);
+    RangeFieldView projected = view;
+    projected.surface = surface ? terrain->GetWaterElevation() : sRingTemplateLowerHeight;
+    field.Draw(projected, mGatheredBounds, sRingTemplateLowerHeight, sRingTemplateUpperHeight + kHeightRounding);
   }
 
   /**
