@@ -3,11 +3,11 @@
 #include "lua/LuaNameRecords.h"
 
 #include "lua/LuaObject.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdlib>
-#include <new>
 
 #if INTPTR_MAX != INT32_MAX
 namespace moho
@@ -23,10 +23,10 @@ namespace lua::name_records
   {
     Free(proto);
     const auto count = static_cast<std::size_t>(std::max(proto->sizek, 0));
-    void* const block =
-      std::malloc(std::max<std::size_t>(count * (sizeof(SRecord) + sizeof(LuaPlus::TObject)), sizeof(SRecord)));
+    const std::size_t bytes = std::max(count * (sizeof(SRecord) + sizeof(LuaPlus::TObject)), sizeof(SRecord));
+    void* const block = std::malloc(bytes);
     if (block == nullptr) {
-      throw std::bad_alloc();
+      scfa::MemoryRefused::Throw(bytes);
     }
     auto* const constants = reinterpret_cast<LuaPlus::TObject*>(static_cast<SRecord*>(block) + count);
     std::copy_n(proto->k, count, constants);
