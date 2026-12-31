@@ -39,6 +39,20 @@ namespace moho::groundmarks
       EXPECT_FALSE(leg.Touch(.002f, tolerance));
     }
 
+    TEST(
+      GroundMarks,
+      TinySolesStayProportionalAndWithinTheStance
+    )
+    {
+      const float scale = SoleScale(.0091f, .0162f, .62f);
+      EXPECT_GT(.0091f * scale, .05f);
+      EXPECT_LE(.0162f * scale, .1f);
+      EXPECT_FLOAT_EQ(scale, SoleScale(.0162f, .0091f, .62f));
+      EXPECT_FLOAT_EQ(1.f, SoleScale(.25f, .32f, 1.f));
+      EXPECT_FLOAT_EQ(1.f, SoleScale(.01f, .55f, .6f));
+      EXPECT_FLOAT_EQ(1.f, SoleScale(.01f, 0, .6f));
+    }
+
     struct Model
     {
       std::vector<SScmVertex> points;

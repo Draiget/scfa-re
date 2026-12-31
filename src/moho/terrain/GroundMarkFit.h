@@ -59,6 +59,22 @@ namespace moho::groundmarks
     return false;
   }
 
+  /** A short peg can be only a few pixels across even at unit zoom.
+   * Preserve the sole aspect ratio. Keep the long side within the stance
+   * and leave the measured area used by Lifetime alone. */
+  inline float SoleScale(
+    float width,
+    float length,
+    float span
+  )
+  {
+    if (!(width > 0 && length > 0 && span > 0))
+      return 1.f;
+    const float readable = .065f / std::min(width, length);
+    const float room = .16f * span / std::max(width, length);
+    return std::clamp(std::min(readable, room), 1.f, 7.f);
+  }
+
   inline float StrikeTolerance(
     float size
   )

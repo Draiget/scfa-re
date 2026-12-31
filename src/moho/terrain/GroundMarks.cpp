@@ -66,7 +66,8 @@ namespace moho::groundmarks
           for (int i = 0; i < 16; ++i) {
             const int u = x + i % 4, v = z + i / 4;
             const int depth = sample(u, v);
-            const int lip = u > 0 && v > 0 ? std::max(0, sample(u - 1, v - 1) - depth) : 0;
+            constexpr int offset = Height == kResolution ? 2 : 1;
+            const int lip = u >= offset && v >= offset ? std::max(0, sample(u - offset, v - offset) - depth) : 0;
             const int coverage = std::max(depth, lip * 4 / 5);
             const unsigned opacity = std::min(7, (coverage + 18) / 36);
             const unsigned code = opacity == 0 ? 1 : opacity == 7 ? 0 : 8 - opacity;
@@ -456,11 +457,8 @@ namespace moho::groundmarks
     {
       if (remaining <= 0)
         return;
-      // Keep a tiny toe or tyre from disappearing below one texel at
-      // normal viewing distance. Never widen it by more than three times.
-      width = std::clamp(.035f, width, width * 3.f);
-      if (brush->kind == Kind::Foot)
-        length = std::clamp(.035f, length, length * 3.f);
+      if (brush->kind != Kind::Foot)
+        width = std::clamp(.035f, width, width * 3.f);
       const float dx = fz * width * .5f, dz = -fx * width * .5f;
       fx *= length * .5f;
       fz *= length * .5f;
@@ -544,7 +542,10 @@ namespace moho::groundmarks
           const float norm = std::sqrt(forward.x * forward.x + forward.z * forward.z);
           const float contact = StrikeTolerance(size);
           if (sample.step.Touch(p.y - ground, contact) && norm > .3f && p.y - ground > -.12f * size - .06f) {
-            Place(p, forward.x / norm, forward.z / norm, width, length, pad.brush, life);
+            const float magnification = SoleScale(width, length, size);
+            Place(
+              p, forward.x / norm, forward.z / norm, width * magnification, length * magnification, pad.brush, life
+            );
           }
           continue;
         }
