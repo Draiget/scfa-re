@@ -5,6 +5,7 @@
 
 #include <utility>
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdlib>
 #include <limits>
@@ -2354,9 +2355,10 @@ namespace moho
      */
     void CountFormationIndexCheck()
     {
-      static std::uint64_t sChecked = 0u;
-      if ((++sChecked & 0xFFFFu) == 0u) {
-        scfa::Logf("FORMATIONINDEX checked %llu indexed answers", static_cast<unsigned long long>(sChecked));
+      static constinit std::atomic<std::uint64_t> sChecked{0u}; // workers ask too, while they prepare the units' ticks
+      const std::uint64_t checked = sChecked.fetch_add(1u, std::memory_order_relaxed) + 1u;
+      if ((checked & 0xFFFFu) == 0u) {
+        scfa::Logf("FORMATIONINDEX checked %llu indexed answers", static_cast<unsigned long long>(checked));
       }
     }
 
