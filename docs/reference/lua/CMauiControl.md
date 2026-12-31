@@ -24,7 +24,7 @@ Return whether child controls are clipped to this control's bounds
 number, number, number, number CMauiControl:GetScreenRect()
 ```
 
-*Interface · since next release · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
+*Interface · since 2026.12.007 · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
 
 Where the control is on the screen, its placement and those of the controls above it included
 
@@ -121,7 +121,7 @@ True: showing the parent leaves this control hidden when a script hid it, and sh
 CMauiControl:SetPlacement( number scale, number x, number y )
 ```
 
-*Interface · since next release · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
+*Interface · since 2026.12.007 · [source](../../../src/moho/ui/UiTransitionLua.cpp)*
 
 The control and its children are drawn at their layout times scale plus x, y (screen pixels), and the mouse finds them there, for good; 1, 0, 0 takes it back. Their layout stays: events and drags reach them with points in it
 

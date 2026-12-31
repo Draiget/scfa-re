@@ -81,7 +81,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`CLobby:FetchFromPeer`](lua/CLobby.md#clobbyfetchfrompeer) | Gets a map or sim mod that this player gives on the local network (ScfaLanShare_Give); a job for FafLibrary_Job.<br><sub>Arguments: `uid: string`, `asked: table` · Returns: `id: number \| nil`, `why: string`</sub> | 2026.12.006 |
 | [`CLobby:GetCarryPlan`](lua/CLobby.md#clobbygetcarryplan) | Who simulates and who is carried in the game this lobby would launch.<br><sub>Returns: `table`</sub> | 2026.12.005 |
 | [`CLobby:SetCarriedPlayers`](lua/CLobby.md#clobbysetcarriedplayers) | The lobby host's choice of a game in which only the fastest PCs simulate.<br><sub>Arguments: `on: boolean`</sub> | 2026.12.005 |
-| [`CLobby:SetOwnPrograms`](lua/CLobby.md#clobbysetownprograms) | The lobby host's choice of a game that every PC simulates in a program of its own.<br><sub>Arguments: `on`</sub> | next release |
+| [`CLobby:SetOwnPrograms`](lua/CLobby.md#clobbysetownprograms) | The lobby host's choice of a game that every PC simulates in a program of its own.<br><sub>Arguments: `on`</sub> | 2026.12.007 |
 
 ### CMauiBitmap
 
@@ -97,13 +97,13 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | Function | What it does | Since |
 |---|---|---|
 | [`CMauiControl:GetClip`](lua/CMauiControl.md#cmauicontrolgetclip) | Return whether child controls are clipped to this control's bounds<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
-| [`CMauiControl:GetScreenRect`](lua/CMauiControl.md#cmauicontrolgetscreenrect) | Where the control is on the screen, its placement and those of the controls above it included<br><sub>Returns: `left: number`, `top: number`, `right: number`, `bottom: number`</sub> | next release |
+| [`CMauiControl:GetScreenRect`](lua/CMauiControl.md#cmauicontrolgetscreenrect) | Where the control is on the screen, its placement and those of the controls above it included<br><sub>Returns: `left: number`, `top: number`, `right: number`, `bottom: number`</sub> | 2026.12.007 |
 | [`CMauiControl:IsTransitioning`](lua/CMauiControl.md#cmauicontrolistransitioning) | Whether a transition of this control runs<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
 | [`CMauiControl:SetClip`](lua/CMauiControl.md#cmauicontrolsetclip) | Clip child quads and lines (and axis-aligned glyphs) to this control's bounds<br><sub>Arguments: `clip: boolean`</sub> | 2026.12.005 |
 | [`CMauiControl:SetDrawApart`](lua/CMauiControl.md#cmauicontrolsetdrawapart) | True: a new draw begins with this control. For one that changes often, so that what is drawn before it can stay the last frame's (ui_DrawApart)<br><sub>Arguments: `apart`</sub> | 2026.12.006 |
 | [`CMauiControl:SetHideTransition`](lua/CMauiControl.md#cmauicontrolsethidetransition) | The transition Hide() plays before the control leaves the screen; IsHidden() is true at once<br><sub>Arguments: `spec: table \| nil`</sub> | 2026.12.005 |
 | [`CMauiControl:SetKeepHidden`](lua/CMauiControl.md#cmauicontrolsetkeephidden) | True: showing the parent leaves this control hidden when a script hid it, and showing this control while its parent is hidden lets it appear together with the parent<br><sub>Arguments: `keep: boolean`</sub> | 2026.12.006 |
-| [`CMauiControl:SetPlacement`](lua/CMauiControl.md#cmauicontrolsetplacement) | The control and its children are drawn at their layout times scale plus x, y (screen pixels), and the mouse finds them there, for good; 1, 0, 0 takes it back. Their layout stays: events and drags reach them with points in it<br><sub>Arguments: `scale: number`, `x: number`, `y: number`</sub> | next release |
+| [`CMauiControl:SetPlacement`](lua/CMauiControl.md#cmauicontrolsetplacement) | The control and its children are drawn at their layout times scale plus x, y (screen pixels), and the mouse finds them there, for good; 1, 0, 0 takes it back. Their layout stays: events and drags reach them with points in it<br><sub>Arguments: `scale: number`, `x: number`, `y: number`</sub> | 2026.12.007 |
 | [`CMauiControl:SetShowTransition`](lua/CMauiControl.md#cmauicontrolsetshowtransition) | The transition Show() plays (see Transition)<br><sub>Arguments: `spec: table \| nil`</sub> | 2026.12.005 |
 | [`CMauiControl:Transition`](lua/CMauiControl.md#cmauicontroltransition) | Fades, slides or scales the control and its children as drawn, in the engine: { alpha, x, y, scale, scalex, scaley (one side alone; each a target, or { from, to }), seconds = 0.2, delay = 0, ease = 'out' ('linear', 'in', 'inout', 'back'), notify = false (calls OnTransitionDone(self, leaving) at the end) }. Layout and hit test stay.<br><sub>Arguments: `spec: table`</sub> | 2026.12.005 |
 
@@ -193,26 +193,26 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | Function | What it does | Since |
 |---|---|---|
 | [`FafOnline_Avatar`](lua/FafOnline.md#fafonline_avatar) | The address of the picture FAF gave a player and its tip; nothing without.<br><sub>Arguments: `login: string` · Returns: `url: string`, `tip: string`</sub> | 2026.12.005 |
-| [`FafOnline_BringToFront`](lua/FafOnline.md#fafonline_bringtofront) | Brings the game's window up, or has its taskbar entry flash. | next release |
+| [`FafOnline_BringToFront`](lua/FafOnline.md#fafonline_bringtofront) | Brings the game's window up, or has its taskbar entry flash. | 2026.12.007 |
 | [`FafOnline_CancelServerRequest`](lua/FafOnline.md#fafonline_cancelserverrequest) | Cancels the player's request for a game on our servers.<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_CancelSignIn`](lua/FafOnline.md#fafonline_cancelsignin) | Stops waiting for the browser's approval. | 2026.11.016 |
-| [`FafOnline_CanHostServerGame`](lua/FafOnline.md#fafonline_canhostservergame) | Whether this game can start a server on this computer, or why not.<br><sub>Returns: `bool`, `string`</sub> | next release |
-| [`FafOnline_CanSteamInvite`](lua/FafOnline.md#fafonline_cansteaminvite) | Whether Steam friends can be invited to the lobby or room this player is in now.<br><sub>Returns: `bool`</sub> | next release |
+| [`FafOnline_CanHostServerGame`](lua/FafOnline.md#fafonline_canhostservergame) | Whether this game can start a server on this computer, or why not.<br><sub>Returns: `bool`, `string`</sub> | 2026.12.007 |
+| [`FafOnline_CanSteamInvite`](lua/FafOnline.md#fafonline_cansteaminvite) | Whether Steam friends can be invited to the lobby or room this player is in now.<br><sub>Returns: `bool`</sub> | 2026.12.007 |
 | [`FafOnline_Contacts`](lua/FafOnline.md#fafonline_contacts) | Friends and foes: online ones with login, country, clan and rating, others by id.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_DesktopNotice`](lua/FafOnline.md#fafonline_desktopnotice) | Show a launcher notification while another application has focus.<br><sub>Arguments: `title: string`, `text: string`</sub> | 2026.12.004 |
-| [`FafOnline_DisconnectLobby`](lua/FafOnline.md#fafonline_disconnectlobby) | Disconnects from FAF's lobby while keeping the sign-in token.<br><sub>Returns: `bool`, `string`</sub> | next release |
+| [`FafOnline_DisconnectLobby`](lua/FafOnline.md#fafonline_disconnectlobby) | Disconnects from FAF's lobby while keeping the sign-in token.<br><sub>Returns: `bool`, `string`</sub> | 2026.12.007 |
 | [`FafOnline_FeaturedModFiles`](lua/FafOnline.md#fafonline_featuredmodfiles) | Whether the game can play on that featured mod (with a restart).<br><sub>Arguments: `mod: string` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_ForgetServerRequest`](lua/FafOnline.md#fafonline_forgetserverrequest) | Drops a finished request once shown. | 2026.11.016 |
 | [`FafOnline_GameListReady`](lua/FafOnline.md#fafonline_gamelistready) | Whether FAF's lobby has supplied the first game list, even an empty one.<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
 | [`FafOnline_Games`](lua/FafOnline.md#fafonline_games) | Open and running games. With open and a revision, returns changed open games or nil and the current revision.<br><sub>Returns: `table`</sub> | 2026.11.016 |
-| [`FafOnline_GiveUpRunningMatch`](lua/FafOnline.md#fafonline_giveuprunningmatch) | The player won't return to that match. | next release |
+| [`FafOnline_GiveUpRunningMatch`](lua/FafOnline.md#fafonline_giveuprunningmatch) | The player won't return to that match. | 2026.12.007 |
 | [`FafOnline_Host`](lua/FafOnline.md#fafonline_host) | Hosts a P2P game on FAF; with steam, players who have Steam too are linked over it.<br><sub>Arguments: `options: table` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_HostedGame`](lua/FafOnline.md#fafonline_hostedgame) | The game this player hosts (running, status, listed, joining), or nil.<br><sub>Returns: `table`</sub> | 2026.12.004 |
 | [`FafOnline_HostServerGame`](lua/FafOnline.md#fafonline_hostservergame) | Hosts a game on a server this game starts, listed on the master server.<br><sub>Arguments: `options: table` · Returns: `ok: boolean`, `why: string`</sub> | 2026.12.004 |
 | [`FafOnline_Join`](lua/FafOnline.md#fafonline_join) | Asks FAF to join that game; the match starts in this game.<br><sub>Arguments: `uid: string`, `password: string` (optional) · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_JoinServer`](lua/FafOnline.md#fafonline_joinserver) | Joins a game on our servers or a player's, or says why not.<br><sub>Arguments: `key: string`, `code: string` (optional) · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_LiveReplay`](lua/FafOnline.md#fafonline_livereplay) | Check, start, poll or cancel a live replay.<br><sub>Arguments: `uid: string` (optional), `checkOnly: boolean` (optional) · Returns: `ok: boolean`, `why: string`</sub> | 2026.12.005 |
-| [`FafOnline_MakeRoom`](lua/FafOnline.md#fafonline_makeroom) | A room in which players gather for a game on our servers.<br><sub>Arguments: a table with `name`, `map`, `region`, `players`, `code` · Returns: `bool`, `string`</sub> | next release |
+| [`FafOnline_MakeRoom`](lua/FafOnline.md#fafonline_makeroom) | A room in which players gather for a game on our servers.<br><sub>Arguments: a table with `name`, `map`, `region`, `players`, `code` · Returns: `bool`, `string`</sub> | 2026.12.007 |
 | [`FafOnline_MatchProblem`](lua/FafOnline.md#fafonline_matchproblem) | The match's lobby couldn't start the game: logged, and the launcher shows it.<br><sub>Arguments: `text: string`</sub> | 2026.12.004 |
 | [`FafOnline_OpenSignInPage`](lua/FafOnline.md#fafonline_opensigninpage) | Hands FAF's sign-in page to the browser (again). | 2026.11.016 |
 | [`FafOnline_Party`](lua/FafOnline.md#fafonline_party) | This player's matchmaker party: owner, members, invites.<br><sub>Returns: `table`</sub> | 2026.11.016 |
@@ -224,7 +224,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`FafOnline_Player`](lua/FafOnline.md#fafonline_player) | What FAF's lobby said about a player: id, country, clan, avatar, ratings; or nil.<br><sub>Arguments: `login: string` · Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_Players`](lua/FafOnline.md#fafonline_players) | The players online in FAF's lobby whose login holds the text.<br><sub>Arguments: `text: string`, `limit: number` (optional) · Returns: `list: table`, `total: number`</sub> | 2026.11.016 |
 | [`FafOnline_PlayReplayOn`](lua/FafOnline.md#fafonline_playreplayon) | Starts the game again on a replay's own game files (FafGameFiles_Prepare's init file), playing the replay; quit this one after.<br><sub>Arguments: `init: string`, `replay: string` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
-| [`FafOnline_PutRunningMatch`](lua/FafOnline.md#fafonline_putrunningmatch) | Not now: the match stays on screen but isn't asked about again. | next release |
+| [`FafOnline_PutRunningMatch`](lua/FafOnline.md#fafonline_putrunningmatch) | Not now: the match stays on screen but isn't asked about again. | 2026.12.007 |
 | [`FafOnline_Queues`](lua/FafOnline.md#fafonline_queues) | FAF's matchmaker queues and this player's search.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_ReplayFilesDone`](lua/FafOnline.md#fafonline_replayfilesdone) | On a replay's own game files: the replay is over (or there is none), so the game goes back.<br><sub>Returns: `boolean`</sub> | 2026.11.016 |
 | [`FafOnline_RequestServerGame`](lua/FafOnline.md#fafonline_requestservergame) | Asks our control service for a game the player hosts.<br><sub>Arguments: `options: table` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
@@ -233,10 +233,10 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`FafOnline_RetryLobby`](lua/FafOnline.md#fafonline_retrylobby) | Connects to FAF's lobby again now, when the connection failed or was disconnected.<br><sub>Returns: `boolean`</sub> | 2026.11.016 |
 | [`FafOnline_ReturnFromReplayFiles`](lua/FafOnline.md#fafonline_returnfromreplayfiles) | On a replay's own game files: starts the game again on the files it was first started on; quit this one after.<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_ReturnInit`](lua/FafOnline.md#fafonline_returninit) | On a replay's own game files, the init file the game goes back to; else nil.<br><sub>Returns: `string`</sub> | 2026.11.016 |
-| [`FafOnline_ReturnToMatch`](lua/FafOnline.md#fafonline_returntomatch) | Goes back to that match, or says why not.<br><sub>Returns: `bool`, `string`</sub> | next release |
-| [`FafOnline_Room`](lua/FafOnline.md#fafonline_room) | The room server's regions and the room this player is in, or nil without a room server.<br><sub>Returns: `table`</sub> | next release |
-| [`FafOnline_RoomDo`](lua/FafOnline.md#fafonline_roomdo) | In the player's room: 'ready', 'notready', 'start', 'leave' or 'forget'.<br><sub>Arguments: `what: string`</sub> | next release |
-| [`FafOnline_RunningMatch`](lua/FafOnline.md#fafonline_runningmatch) | The match the player's game crashed in, and whether they can return to it.<br><sub>Returns: `table\|nil`</sub> | next release |
+| [`FafOnline_ReturnToMatch`](lua/FafOnline.md#fafonline_returntomatch) | Goes back to that match, or says why not.<br><sub>Returns: `bool`, `string`</sub> | 2026.12.007 |
+| [`FafOnline_Room`](lua/FafOnline.md#fafonline_room) | The room server's regions and the room this player is in, or nil without a room server.<br><sub>Returns: `table`</sub> | 2026.12.007 |
+| [`FafOnline_RoomDo`](lua/FafOnline.md#fafonline_roomdo) | In the player's room: 'ready', 'notready', 'start', 'leave' or 'forget'.<br><sub>Arguments: `what: string`</sub> | 2026.12.007 |
+| [`FafOnline_RunningMatch`](lua/FafOnline.md#fafonline_runningmatch) | The match the player's game crashed in, and whether they can return to it.<br><sub>Returns: `table\|nil`</sub> | 2026.12.007 |
 | [`FafOnline_Search`](lua/FafOnline.md#fafonline_search) | Starts or stops searching in a matchmaker queue.<br><sub>Arguments: `queue: string`, `on: boolean` · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_Server`](lua/FafOnline.md#fafonline_server) | The FAF server played on (name, title) and the servers there are, each with the account its kept sign-in is for. A name with '-ru' is the same server through FAF's relay in Russia.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_ServerGames`](lua/FafOnline.md#fafonline_servergames) | The games on our servers, from the control services in control-services.txt.<br><sub>Returns: `table`</sub> | 2026.11.016 |
@@ -249,21 +249,21 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`FafOnline_SignOut`](lua/FafOnline.md#fafonline_signout) | Forgets the kept sign-in and leaves FAF's lobby; with forgetBrowser also opens FAF's sign-out page in the browser. Returns ok, why.<br><sub>Arguments: `forgetBrowser: boolean` (optional) · Returns: `ok: boolean`, `why: string`</sub> | 2026.11.016 |
 | [`FafOnline_Social`](lua/FafOnline.md#fafonline_social) | The player's FAF friends and foes: {friends = {[id] = true}, foes = {...}}.<br><sub>Returns: `table`</sub> | 2026.11.016 |
 | [`FafOnline_Status`](lua/FafOnline.md#fafonline_status) | The in-game launcher's FAF sign-in, lobby and match state. Absent on the original executable.<br><sub>Returns: `table`</sub> | 2026.11.016 |
-| [`FafOnline_SteamFriends`](lua/FafOnline.md#fafonline_steamfriends) | The player's Steam friends who are online, {{id, name, playing}, ...}, those in the game first; nil while Steam isn't connected.<br><sub>Returns: `table\|nil`</sub> | next release |
-| [`FafOnline_SteamInvite`](lua/FafOnline.md#fafonline_steaminvite) | Invites that Steam friend to the lobby or room this player is in, or says why not; then whether its password went along, and whether the friend is asked for it.<br><sub>Arguments: `id: string` · Returns: `bool`, `string`, `bool`, `bool`</sub> | next release |
-| [`FafOnline_SteamState`](lua/FafOnline.md#fafonline_steamstate) | 'ready', 'starting', 'failed' or 'off': whether a game can run over Steam now.<br><sub>Returns: `string`</sub> | next release |
+| [`FafOnline_SteamFriends`](lua/FafOnline.md#fafonline_steamfriends) | The player's Steam friends who are online, {{id, name, playing}, ...}, those in the game first; nil while Steam isn't connected.<br><sub>Returns: `table\|nil`</sub> | 2026.12.007 |
+| [`FafOnline_SteamInvite`](lua/FafOnline.md#fafonline_steaminvite) | Invites that Steam friend to the lobby or room this player is in, or says why not; then whether its password went along, and whether the friend is asked for it.<br><sub>Arguments: `id: string` · Returns: `bool`, `string`, `bool`, `bool`</sub> | 2026.12.007 |
+| [`FafOnline_SteamState`](lua/FafOnline.md#fafonline_steamstate) | 'ready', 'starting', 'failed' or 'off': whether a game can run over Steam now.<br><sub>Returns: `string`</sub> | 2026.12.007 |
 | [`FafOnline_StopHostedGame`](lua/FafOnline.md#fafonline_stophostedgame) | Takes the hosted game off the list and ends its server. | 2026.12.004 |
 | [`FafOnline_SwitchTo`](lua/FafOnline.md#fafonline_switchto) | Mounts that featured mod's game files in place of the current ones, with no new start; the menus' Lua has to be built anew after.<br><sub>Arguments: `mod: string` · Returns: `ok: boolean`, `why: string`</sub> | 2026.12.005 |
 | [`FafOnline_TakeDiscordJoin`](lua/FafOnline.md#fafonline_takediscordjoin) | The FAF game (uid) a friend's Join click in Discord asked for, once.<br><sub>Returns: `string \| nil`</sub> | 2026.12.004 |
 | [`FafOnline_TakeResume`](lua/FafOnline.md#fafonline_takeresume) | What to do after a restart on another featured mod (once), or nil.<br><sub>Returns: `table`</sub> | 2026.11.016 |
-| [`FafOnline_TakeSteamJoin`](lua/FafOnline.md#fafonline_takesteamjoin) | The game of the invite the player accepted in Steam last, once (with look it stays): {uid, server, password, friend, late}, late when it waited too long to be joined.<br><sub>Arguments: `look: bool` (optional) · Returns: `table\|nil`</sub> | next release |
+| [`FafOnline_TakeSteamJoin`](lua/FafOnline.md#fafonline_takesteamjoin) | The game of the invite the player accepted in Steam last, once (with look it stays): {uid, server, password, friend, late}, late when it waited too long to be joined.<br><sub>Arguments: `look: bool` (optional) · Returns: `table\|nil`</sub> | 2026.12.007 |
 
 ### `Griff_` functions
 
 | Function | What it does | Since |
 |---|---|---|
 | [`Griff_Answer`](lua/Griff.md#griff_answer) | griff.lua's answer to the engine's question<br><sub>Arguments: `answer: number`</sub> | 2026.12.004 |
-| [`Griff_Attack`](lua/Griff.md#griff_attack) | What a route along these world places (x and z of each, from where it began to its end under the cursor) attacks: how many of its waypoints are walked, how many targets, whose x, y, z come into targets, and whether an attack-move to its end follows; nothing where it goes as drawn<br><sub>Arguments: `line`, `targets`</sub> | next release |
+| [`Griff_Attack`](lua/Griff.md#griff_attack) | What a route along these world places (x and z of each, from where it began to its end under the cursor) attacks: how many of its waypoints are walked, how many targets, whose x, y, z come into targets, and whether an attack-move to its end follows; nothing where it goes as drawn<br><sub>Arguments: `line`, `targets`</sub> | 2026.12.007 |
 | [`Griff_Box`](lua/Griff.md#griff_box) | The selection's units on the screen, for Griff's handle, and the map's view; count 0: nothing is selected<br><sub>Arguments: `count: number`, `middleX: number`, `middleY: number`, `left: number`, `top: number`, `right: number`, `bottom: number`, `viewLeft: number`, `viewTop: number`, `viewRight: number`, `viewBottom: number`</sub> | 2026.12.004 |
 | [`Griff_Draft`](lua/Griff.md#griff_draft) | Griff's draft opens with this building, or takes it for its next plans<br><sub>Arguments: `blueprintId: string`</sub> | 2026.12.004 |
 | [`Griff_DraftEnd`](lua/Griff.md#griff_draftend) | Griff's empty draft ends, as an order mode is armed | 2026.12.004 |
@@ -289,16 +289,16 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | Function | What it does | Since |
 |---|---|---|
 | [`ScfaAndroid_OpenGameFiles`](lua/ScfaAndroid.md#scfaandroid_opengamefiles) | Requests reopening Android's Game files setup screen after the game exits.<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.12.006 |
-| [`ScfaAndroid_SetAppLanguage`](lua/ScfaAndroid.md#scfaandroid_setapplanguage) | Updates Android's per-app locale to match the game language.<br><sub>Arguments: `code: string` · Returns: `bool`, `string`</sub> | next release |
-| [`ScfaAndroid_StartupLanguage`](lua/ScfaAndroid.md#scfaandroid_startuplanguage) | Returns Android UI language code and whether setup explicitly overrode it.<br><sub>Returns: `string`, `bool`</sub> | next release |
+| [`ScfaAndroid_SetAppLanguage`](lua/ScfaAndroid.md#scfaandroid_setapplanguage) | Updates Android's per-app locale to match the game language.<br><sub>Arguments: `code: string` · Returns: `bool`, `string`</sub> | 2026.12.007 |
+| [`ScfaAndroid_StartupLanguage`](lua/ScfaAndroid.md#scfaandroid_startuplanguage) | Returns Android UI language code and whether setup explicitly overrode it.<br><sub>Returns: `string`, `bool`</sub> | 2026.12.007 |
 
 ### `ScfaBenchmark_` functions
 
 | Function | What it does | Since |
 |---|---|---|
-| [`ScfaBenchmark_Measure`](lua/ScfaBenchmark.md#scfabenchmark_measure) | True begins to count frames; false ends that and returns { frames, seconds, fps, lowFps (what 99 % of the frames reach), longestMs, cardWait (the share of the time spent waiting for the graphics card, below 0 when not measured), worldShare, limit = 'card', 'processor', 'display' or 'unknown', hidden (the window was minimized or the game held meanwhile, so the numbers say nothing), renderer, card }, or nothing when no frames were being counted.<br><sub>Arguments: `on: boolean` · Returns: `table`</sub> | next release |
-| [`ScfaBenchmark_Start`](lua/ScfaBenchmark.md#scfabenchmark_start) | A benchmark begins: until ScfaBenchmark_Stop or the game's end there is no frame rate limit and no vertical sync, and the render resolution doesn't follow the frame rate. False without a renderer.<br><sub>Returns: `bool`</sub> | next release |
-| [`ScfaBenchmark_Stop`](lua/ScfaBenchmark.md#scfabenchmark_stop) | The benchmark ends: the player's frame rate limit and vertical sync are back. | next release |
+| [`ScfaBenchmark_Measure`](lua/ScfaBenchmark.md#scfabenchmark_measure) | True begins to count frames; false ends that and returns { frames, seconds, fps, lowFps (what 99 % of the frames reach), longestMs, cardWait (the share of the time spent waiting for the graphics card, below 0 when not measured), worldShare, limit = 'card', 'processor', 'display' or 'unknown', hidden (the window was minimized or the game held meanwhile, so the numbers say nothing), renderer, card }, or nothing when no frames were being counted.<br><sub>Arguments: `on: boolean` · Returns: `table`</sub> | 2026.12.007 |
+| [`ScfaBenchmark_Start`](lua/ScfaBenchmark.md#scfabenchmark_start) | A benchmark begins: until ScfaBenchmark_Stop or the game's end there is no frame rate limit and no vertical sync, and the render resolution doesn't follow the frame rate. False without a renderer.<br><sub>Returns: `bool`</sub> | 2026.12.007 |
+| [`ScfaBenchmark_Stop`](lua/ScfaBenchmark.md#scfabenchmark_stop) | The benchmark ends: the player's frame rate limit and vertical sync are back. | 2026.12.007 |
 
 ### `ScfaLanShare_` functions
 
@@ -397,7 +397,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`ScfaUi_LoadingInfo`](lua/ScfaUi.md#scfaui_loadinginfo) | The game that is loading: { replay, multiplayer, saved, player = this player's name, scenario = its scenario table, armies = { each army's setup, in order } }; nil when no game loads.<br><sub>Returns: `table`</sub> | 2026.12.005 |
 | [`ScfaUi_NativeLayout`](lua/ScfaUi.md#scfaui_nativelayout) | Whether ui.lua solves the layout of its builds in the engine (ui_NativeLayout).<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
 | [`ScfaUi_QuietFrames`](lua/ScfaUi.md#scfaui_quietframes) | Whether ui_QuietFrames leaves out calls now; wake = true counts a change only Lua knows of, so every control that asked (ScfaUi_FrameOnChange) is called in the next frame.<br><sub>Arguments: `wake: boolean` (optional) · Returns: `boolean`</sub> | 2026.12.005 |
-| [`ScfaUi_SetIcons`](lua/ScfaUi.md#scfaui_seticons) | The launcher's icons, SVG elements by name, for Bitmap:SetPicture('icon_&lt;name&gt;').<br><sub>Arguments: `icons: table`</sub> | next release |
+| [`ScfaUi_SetIcons`](lua/ScfaUi.md#scfaui_seticons) | The launcher's icons, SVG elements by name, for Bitmap:SetPicture('icon_&lt;name&gt;').<br><sub>Arguments: `icons: table`</sub> | 2026.12.007 |
 | [`ScfaUi_ShapesActive`](lua/ScfaUi.md#scfaui_shapesactive) | Whether Bitmap:SetShapes layers are drawn on this renderer; without it a bitmap draws its texture instead.<br><sub>Returns: `boolean`</sub> | 2026.12.005 |
 | [`ScfaUi_ShapeScale`](lua/ScfaUi.md#scfaui_shapescale) | Screen pixels per design unit for every Bitmap:SetShapes layer (the interface's scale), set when given.<br><sub>Arguments: `scale: number` (optional) · Returns: `number`</sub> | 2026.12.005 |
 | [`ScfaUi_SolveLayout`](lua/ScfaUi.md#scfaui_solvelayout) | The edges of a ui.lua build solved in one call: 19 rule numbers per node, the root's 6 and 4 inputs per node, 6 numbers per node into out.<br><sub>Arguments: `rules: table`, `inputs: table`, `scale: number`, `out: table` · Returns: `boolean`</sub> | 2026.12.005 |
