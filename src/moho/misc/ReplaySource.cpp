@@ -183,6 +183,21 @@ void moho::REPLAY_SetMatchRecording(
   sMatchRecording = std::move(recording);
 }
 
+void moho::CMatchStart::SetRecording(
+  std::shared_ptr<SMatchRecording> recording
+)
+{
+  mRecording = std::move(recording);
+}
+
+void moho::CMatchStart::Take()
+{
+  if (mRecording.has_value()) {
+    REPLAY_SetMatchRecording(std::move(*mRecording));
+    mRecording.reset();
+  }
+}
+
 std::expected<void, std::string> moho::REPLAY_SaveMatchRecording(
   const std::string& folder,
   const std::string& name,

@@ -247,7 +247,8 @@ namespace moho
    */
   fa::auto_ptr<scfa::Stream> VCR_CreateReplay(
     const SWldSessionInfo* const sessionInfo,
-    const scfa::StrArg name
+    const scfa::StrArg name,
+    CMatchStart& matchStart
   )
   {
     LaunchInfoBase* const launchInfoBase = sessionInfo != nullptr ? sessionInfo->mLaunchInfo.get() : nullptr;
@@ -288,7 +289,7 @@ namespace moho
       std::move(replayStream), *sessionInfo, sessionInfo->mIsMultiplayer && net_SessionSave != 0
     );
     if (replayStream != nullptr) {
-      REPLAY_SetMatchRecording(std::move(recording));
+      matchStart.SetRecording(std::move(recording));
     }
     return fa::auto_ptr<scfa::Stream>(replayStream.release());
   }

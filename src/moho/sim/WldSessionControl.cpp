@@ -443,6 +443,7 @@ namespace moho
     struct SEarlySimStart
     {
       ISTIDriver* driver = nullptr;
+      CMatchStart matchStart; // goes with the driver: to the session that takes it, or away with a load given up
       std::shared_ptr<LaunchInfoBase> launchClone;
       std::string language; // the launch info's, checked against the session's once that exists
     };
@@ -475,7 +476,8 @@ namespace moho
      * session stops being a recorded one.
      */
     [[nodiscard]] fa::auto_ptr<scfa::Stream> OpenReplaySink(
-      SWldSessionInfo& sessionInfo
+      SWldSessionInfo& sessionInfo,
+      CMatchStart& matchStart
     )
     {
       // Added in our engine implementation (issue #1473): the last match's replay isn't this one's. What starts a
@@ -484,13 +486,13 @@ namespace moho
       const bool match =
         !sessionInfo.mIsReplay && !SCFA_LaunchOptionOn(SCFA_SessionScenarioText(sessionInfo), "ScfaMenuBattle");
       if (match && !SIMULATE_PlaysMatch()) {
-        REPLAY_SetMatchRecording(nullptr);
+        matchStart.SetRecording(nullptr);
       }
       if (!sessionInfo.mIsBeingRecorded) {
         return fa::auto_ptr<scfa::Stream>(nullptr);
       }
       const fa::string defaultReplayName = Loc(USER_GetLuaState(), "<LOC Engine0030>LastGame");
-      fa::auto_ptr<scfa::Stream> sink = VCR_CreateReplay(&sessionInfo, defaultReplayName.c_str());
+      fa::auto_ptr<scfa::Stream> sink = VCR_CreateReplay(&sessionInfo, defaultReplayName.c_str(), matchStart);
       if (sink.get() == nullptr) {
         sessionInfo.mIsBeingRecorded = false;
       }
@@ -524,7 +526,8 @@ namespace moho
       sEarlySim.language = language;
 
       SCFA_BeginSession(sessionInfo->mIsReplay, moho::SCFA_SessionScenarioText(*sessionInfo));
-      fa::auto_ptr<scfa::Stream> replayStream = OpenReplaySink(*sessionInfo);
+      CMatchStart matchStart;
+      fa::auto_ptr<scfa::Stream> replayStream = OpenReplaySink(*sessionInfo, matchStart);
 
       STIMap* const launchMap = new STIMap(map->mTerrainRes->mMap);
       LaunchInfoBase* const launchInfo = sessionInfo->mLaunchInfo.get();
@@ -566,6 +569,7 @@ namespace moho
         scfa::remote::client::WrapForLoopback(driver, *rules, launchMap->GetBounds3D(), sessionInfo->mIsMultiplayer);
 #endif
       sEarlySim.driver = driver;
+      sEarlySim.matchStart = std::move(matchStart);
     }
 
     /**
@@ -677,8 +681,9 @@ namespace moho
       }
 
       fa::auto_ptr<scfa::Stream> replayStream(nullptr);
+      CMatchStart matchStart;
       if (!simStartedEarly) {
-        replayStream = OpenReplaySink(*sessionInfo);
+        replayStream = OpenReplaySink(*sessionInfo, matchStart);
       }
 
       {
@@ -705,6 +710,7 @@ namespace moho
           wldSession->mLaunchInfo = sEarlySim.launchClone;
         }
         driver = sEarlySim.driver;
+        matchStart = std::move(sEarlySim.matchStart);
         sEarlySim = SEarlySimStart{};
       } else {
         // The launch info keeps its own copy of the playable map so a restart can
@@ -810,6 +816,7 @@ namespace moho
         }
       }
       sSimDriver.reset(driver);
+      matchStart.Take(); // Added in our engine implementation (issue #1477): only now is it the last match
 
       gWldFrameAction = EWldFrameAction::Initialize;
       BeginLoadStep();

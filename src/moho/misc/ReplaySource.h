@@ -17,8 +17,8 @@ namespace scfa
 
 /**
  * Added in our engine implementation (issue #1473): where the replay of the match that plays, or of the last one, was
- * really written, for the interface's "Save Replay" (CopyCurrentReplay). Whoever starts a match says so once, after
- * the recording opened: the session (SessionStartup.cpp), or the part of the game that starts a simulating program,
+ * really written, for the interface's "Save Replay" (CopyCurrentReplay). Whoever starts a match says so once: the
+ * session when it takes the match's simulation (CMatchStart), or the part of the game that starts a simulating program,
  * which writes the replay itself (app/SimulateStart.cpp). Main thread only, but for `state`.
  */
 namespace moho
@@ -91,6 +91,26 @@ namespace moho
    * A match starts: its recording, or null when it has none on this computer. The one before is forgotten.
    */
   void REPLAY_SetMatchRecording(std::shared_ptr<SMatchRecording> recording);
+
+  /**
+   * A match that is loading, and its recording, held back until a session takes the match's simulation. A load given up
+   * before that leaves the match before it as it was (issue #1477).
+   */
+  class CMatchStart
+  {
+  public:
+    /**
+     * The match has this recording, or null: none on this computer. Never called: what loads is no match.
+     */
+    void SetRecording(std::shared_ptr<SMatchRecording> recording);
+    /**
+     * A session took the simulation: from now on Save Replay copies this match. Does nothing when no match loads.
+     */
+    void Take();
+
+  private:
+    std::optional<std::shared_ptr<SMatchRecording>> mRecording;
+  };
 
   /**
    * Copies the match's replay to `folder`, made when missing, as `name`. An error is a sentence for the player

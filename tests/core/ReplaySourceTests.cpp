@@ -47,19 +47,47 @@ namespace
     }
 
     /**
-     * A match starts and its recording opens at `target`, as VCR_CreateReplay does it.
+     * A match loads and its recording opens at `target`, as OpenReplaySink and VCR_CreateReplay do it.
+     */
+    [[nodiscard]] static std::unique_ptr<scfa::Stream> LoadMatch(
+      const std::string& target,
+      moho::CMatchStart& start
+    )
+    {
+      start.SetRecording(nullptr);
+      auto recording = moho::REPLAY_Recording(target);
+      std::unique_ptr<scfa::Stream> sink =
+        std::make_unique<scfa::FileStream>(target.c_str(), scfa::Stream::ModeSend, 0u, 4096);
+      sink = moho::REPLAY_WatchRecording(std::move(sink), recording);
+      start.SetRecording(std::move(recording));
+      return sink;
+    }
+
+    /**
+     * The same, and a session takes its simulation.
      */
     [[nodiscard]] static std::unique_ptr<scfa::Stream> StartMatch(
       const std::string& target
     )
     {
-      moho::REPLAY_SetMatchRecording(nullptr);
-      auto recording = moho::REPLAY_Recording(target);
-      std::unique_ptr<scfa::Stream> sink =
-        std::make_unique<scfa::FileStream>(target.c_str(), scfa::Stream::ModeSend, 0u, 4096);
-      sink = moho::REPLAY_WatchRecording(std::move(sink), recording);
-      moho::REPLAY_SetMatchRecording(std::move(recording));
+      moho::CMatchStart start;
+      auto sink = LoadMatch(target, start);
+      start.Take();
       return sink;
+    }
+
+    /**
+     * A match whose load is given up after its simulation started: the recording closes as it should, and no session
+     * took it.
+     */
+    void GiveUpLoad(
+      const std::string& target
+    ) const
+    {
+      moho::CMatchStart start;
+      auto sink = LoadMatch(target, start);
+      sink->Write(kOlder.data(), kOlder.size());
+      sink.reset();
     }
 
     [[nodiscard]] static std::string Refusal(
@@ -140,6 +168,72 @@ namespace
     before.reset();
     EXPECT_EQ(Refusal(Folder()), "This game has no replay on this computer.");
     EXPECT_TRUE(NothingKept());
+  }
+
+  /**
+   * Issue #1477: the recording of a load given up was saved as the match that had been played.
+   */
+  TEST_F(
+    ReplaySource,
+    ALoadGivenUpLeavesTheMatchBeforeIt
+  )
+  {
+    auto played = StartMatch(mDir.File("chosen.SCFAReplay"));
+    played->Write(kPlayed.data(), kPlayed.size());
+    played.reset();
+    GiveUpLoad(mDir.File("given-up.SCFAReplay"));
+    EXPECT_EQ(Refusal(Folder()), "saved");
+    EXPECT_EQ(ReadWholeFile(Folder() + "kept.SCFAReplay"), kPlayed);
+  }
+
+  TEST_F(
+    ReplaySource,
+    ALoadGivenUpIsNoMatch
+  )
+  {
+    GiveUpLoad(mDir.File("given-up.SCFAReplay"));
+    EXPECT_EQ(Refusal(Folder()), "This game has no replay on this computer.");
+    EXPECT_TRUE(NothingKept());
+  }
+
+  /**
+   * Both recorded under one name: the match's file is gone, and what stands there now isn't it.
+   */
+  TEST_F(
+    ReplaySource,
+    ALoadGivenUpInTheMatchsOwnFileIsNotSaved
+  )
+  {
+    using std::filesystem::last_write_time;
+    StartMatch(LastGame()).reset();
+    GiveUpLoad(LastGame());
+    last_write_time(LastGame(), last_write_time(LastGame()) + std::chrono::seconds(5)); // the clock's step
+    EXPECT_EQ(Refusal(Folder()), "The replay couldn't be copied.");
+    EXPECT_TRUE(NothingKept());
+  }
+
+  TEST_F(
+    ReplaySource,
+    AMatchIsTheLastOneOnceASessionTakesIt
+  )
+  {
+    StartMatch(mDir.File("chosen.SCFAReplay")).reset();
+    moho::CMatchStart start;
+    auto sink = LoadMatch(mDir.File("next.SCFAReplay"), start);
+    moho::CMatchStart taken = std::move(start); // from the early simulation to its session
+    start = moho::CMatchStart{};
+    taken.Take();
+    EXPECT_EQ(Refusal(Folder()), "The replay can be saved once the game has ended.");
+    sink->Write(kPlayed.data(), kPlayed.size());
+    sink.reset();
+    EXPECT_EQ(Refusal(Folder()), "saved");
+    EXPECT_EQ(ReadWholeFile(Folder() + "kept.SCFAReplay"), kPlayed);
+    moho::CMatchStart{}.Take(); // the battle behind the launcher, or a replay
+    EXPECT_EQ(Refusal(Folder()), "saved");
+    moho::CMatchStart unrecorded;
+    unrecorded.SetRecording(nullptr);
+    unrecorded.Take();
+    EXPECT_EQ(Refusal(Folder()), "This game has no replay on this computer.");
   }
 
   TEST_F(

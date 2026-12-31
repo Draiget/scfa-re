@@ -30,6 +30,7 @@ namespace moho
   class LaunchInfoBase;
   class CScrLuaInitForm;
   struct SWldSessionInfo;
+  class CMatchStart;
 
   /**
    * Opens and validates one saved-game file, then loads the serialized
@@ -85,9 +86,10 @@ namespace moho
 
   /**
    * Opens the replay sink for one session, writes the replay header, and hands the stream back for `SIM_CreateDriver`
-   * to record into.
+   * to record into. `matchStart` holds the recording for Save Replay until the session has its driver.
    */
-  [[nodiscard]] fa::auto_ptr<scfa::Stream> VCR_CreateReplay(const SWldSessionInfo* sessionInfo, scfa::StrArg name);
+  [[nodiscard]] fa::auto_ptr<scfa::Stream>
+  VCR_CreateReplay(const SWldSessionInfo* sessionInfo, scfa::StrArg name, CMatchStart& matchStart);
 
   /**
    * Loads replay file payload, reconstructs `LaunchInfoNew`, and creates one replay `SWldSessionInfo` bootstrap object.

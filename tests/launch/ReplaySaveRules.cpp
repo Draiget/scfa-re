@@ -5,8 +5,9 @@
  *
  * It once put the file's name together from the profile and LastGame, and gave the player an older match whenever the
  * last one was recorded somewhere else or not at all. The tests of moho/misc/ReplaySource.h hold what it does; these
- * rules hold that the game asks it: the script's function names no file, and every session forgets the match before it
- * where its recording opens.
+ * rules hold that the game asks it: the script's function names no file, every match that loads forgets the one before
+ * it where its recording opens, and that counts from where a session takes the simulation (issue #1477): a load given
+ * up once became the last match.
  */
 
 #include "Rules.h"
@@ -17,6 +18,9 @@ namespace
 {
   constexpr const char* kSave = "src/moho/sim/UserLuaFiles.cpp";
   constexpr const char* kSession = "src/moho/sim/WldSessionControl.cpp";
+  constexpr const char* kKeepsEarly = "sEarlySim.matchStart = std::move(matchStart);";
+  constexpr const char* kHandsOver = "matchStart = std::move(sEarlySim.matchStart);";
+  constexpr const char* kOpens = "src/moho/misc/SessionStartup.cpp";
 
   Breaches SaveReplayAsksForTheMatchsOwnFile(
     const Texts& texts
@@ -33,7 +37,7 @@ namespace
     const std::string& session = texts.at(kSession);
     const std::string open = "VCR_CreateReplay(";
     const std::size_t at = session.find(open);
-    const std::size_t forgets = session.find("REPLAY_SetMatchRecording(nullptr)");
+    const std::size_t forgets = session.find("matchStart.SetRecording(nullptr)");
     if (
       at == std::string::npos || forgets == std::string::npos || forgets > at ||
       session.find(open, at + 1) != std::string::npos
@@ -49,11 +53,45 @@ namespace
     return breaches;
   }
 
+  Breaches AMatchIsTheLastOneOnceASessionTakesIt(
+    const Texts& texts
+  )
+  {
+    constexpr const char* kWhy = "Save Replay copies a load that was given up as if it had been played";
+    constexpr const char* kWhatToDo = "Hold it in a CMatchStart, and let only WLD_DoLoading take it, after the driver";
+    Breaches breaches;
+    for (const char* const file : {kSession, kOpens}) {
+      if (texts.at(file).contains("REPLAY_SetMatchRecording(")) {
+        breaches.push_back({file, 1, "a recording is the last match's before a session has it", kWhy, kWhatToDo});
+      }
+    }
+    const std::string& session = texts.at(kSession);
+    const std::string take = ".Take();";
+    const std::size_t at = session.find(take);
+    static const std::regex kTaken(R"(sSimDriver\.reset\(driver\);\s+matchStart\.Take\(\);)");
+    if (!std::regex_search(session, kTaken) || session.find(take, at + 1) != std::string::npos) {
+      breaches.push_back({kSession, 1, "a match is taken somewhere else than with its driver", kWhy, kWhatToDo});
+    }
+    for (const char* const move : {kKeepsEarly, kHandsOver}) {
+      if (!session.contains(move)) {
+        breaches.push_back(
+          {kSession,
+           1,
+           "a match whose simulation started early never becomes the last one",
+           "the player gets an older match under the name of the one just played",
+           "Let its CMatchStart go with the driver: into sEarlySim, and from there to the session"}
+        );
+      }
+    }
+    return breaches;
+  }
+
   const Texts& Engine()
   {
     static const Texts texts = [] {
       Texts all;
       Read(all, "src/moho/sim", std::regex(R"(.*/(UserLuaFiles|WldSessionControl)\.cpp)"));
+      Read(all, "src/moho/misc", std::regex(R"(.*/SessionStartup\.cpp)"));
       return all;
     }();
     return texts;
@@ -87,9 +125,48 @@ namespace
     );
     ExpectFound(
       SaveReplayAsksForTheMatchsOwnFile,
-      Planted(Engine(), kSession, "REPLAY_SetMatchRecording(nullptr);", ""),
+      Planted(Engine(), kSession, "matchStart.SetRecording(nullptr);", ""),
       kSession,
       "OpenReplaySink"
     );
+  }
+
+  TEST(
+    ReplaySaveRules,
+    AMatchIsTheLastOneOnceASessionTakesIt
+  )
+  {
+    const Breaches breaches = AMatchIsTheLastOneOnceASessionTakesIt(Engine());
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+  }
+
+  TEST(
+    ReplaySaveRules,
+    AMatchIsTheLastOneOnceASessionTakesIt_FindsEachMistake
+  )
+  {
+    ExpectFound(
+      AMatchIsTheLastOneOnceASessionTakesIt,
+      Planted(Engine(), kOpens, "", "void Planted() { REPLAY_SetMatchRecording(std::move(recording)); }\n"),
+      kOpens,
+      "before a session has it"
+    );
+    ExpectFound(
+      AMatchIsTheLastOneOnceASessionTakesIt,
+      Planted(Engine(), kSession, "", "void Planted() { sEarlySim.matchStart.Take(); }\n"),
+      kSession,
+      "somewhere else"
+    );
+    ExpectFound(
+      AMatchIsTheLastOneOnceASessionTakesIt,
+      Planted(Engine(), kSession, "matchStart.Take();", ""),
+      kSession,
+      "somewhere else"
+    );
+    for (const char* const move : {kKeepsEarly, kHandsOver}) {
+      ExpectFound(
+        AMatchIsTheLastOneOnceASessionTakesIt, Planted(Engine(), kSession, move, ""), kSession, "started early"
+      );
+    }
   }
 } // namespace
