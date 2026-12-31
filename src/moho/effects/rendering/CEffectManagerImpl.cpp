@@ -929,10 +929,10 @@ namespace moho
     particle.mTypeTag.assign_owned("TLight");
     particle.mArmyIndex = armyIndex;
 
-    CParticleTexture* const primaryTexture = new (std::nothrow) CParticleTexture(primaryPath.c_str());
+    CParticleTexture* const primaryTexture = new CParticleTexture(primaryPath.c_str());
     (void)AssignCountedParticleTexturePtr(&particle.mTexture, primaryTexture);
 
-    CParticleTexture* const rampTexture = new (std::nothrow) CParticleTexture(rampPath.c_str());
+    CParticleTexture* const rampTexture = new CParticleTexture(rampPath.c_str());
     (void)AssignCountedParticleTexturePtr(&particle.mRampTexture, rampTexture);
 
     // Changed in our engine implementation (plan WP9.3): the sim's buffer, or a hosted manager's

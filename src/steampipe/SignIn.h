@@ -74,6 +74,27 @@ namespace scfa::steam
     {
       return mApproval;
     }
+    /**
+     * Whether Steam also accepts confirming the sign-in by e-mail link.
+     */
+    [[nodiscard]] bool MailApproval() const
+    {
+      return mMailApproval;
+    }
+    /**
+     * Steam's hint for the confirmation (such as the masked e-mail domain), when Steam sent one.
+     */
+    [[nodiscard]] const std::string& GuardHint() const
+    {
+      return mGuardHint;
+    }
+    /**
+     * Whether the last Ask saw the player interact with the sign-in on another device (such as scanning the QR).
+     */
+    [[nodiscard]] bool HadRemoteInteraction() const
+    {
+      return mHadInteraction;
+    }
 
     /**
      * Gives Steam the code; Problem::kCode when it is wrong, and another one can be tried.
@@ -100,12 +121,15 @@ namespace scfa::steam
     std::string mApi;
     std::string mQrLink;
     std::string mRequest;
+    std::string mGuardHint;
     std::uint64_t mClient = 0;
     std::uint64_t mSteamId = 0;
     std::chrono::milliseconds mPause{5000};
     bool mAppCode = false;
     bool mMailCode = false;
     bool mApproval = false;
+    bool mMailApproval = false;
+    bool mHadInteraction = false;
   };
 
   /**

@@ -266,6 +266,8 @@ target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/NetPos
 if(SCFA_PLATFORM_ANDROID)
   target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/Backtrace.cpp")
 endif()
+# The signals of a crash, which the diagnostics below and the replay runner take.
+target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/FatalSignals.cpp")
 # The crash diagnostics' headers on POSIX (plan WPL.5).
 target_sources(scfa_sim PRIVATE "${PROJECT_SOURCE_DIR}/src/scfa/core/diagnostics/posix/DiagnosticsPosix.cpp")
 # moho/misc/WinPlatform.cpp's platform services (call stacks, error text, message boxes) and
@@ -1119,8 +1121,12 @@ _scfa_linux_portable_test(scfa_adapter_pick_tests adapter_pick tests/gal/Adapter
 _scfa_linux_portable_test(scfa_command_line_words_tests command_line_words tests/startup/CommandLineWordsTests.cpp)
 _scfa_linux_portable_test(scfa_queue_reorder_tests queue_reorder tests/sim/QueueReorderPlanTests.cpp
   src/moho/ui/QueueReorderPlan.cpp)
+# Which engineers go along when a factory's waypoint is dragged.
+_scfa_linux_portable_test(scfa_waypoint_followers_tests waypoint_followers tests/ui/WaypointFollowersTests.cpp
+  src/moho/ui/WaypointFollowers.cpp)
 set_target_properties(scfa_command_line_words_tests PROPERTIES FOLDER "Tests/Startup")
 set_target_properties(scfa_queue_reorder_tests PROPERTIES FOLDER "Tests/Sim")
+set_target_properties(scfa_waypoint_followers_tests PROPERTIES FOLDER "Tests/UI")
 # The share of the window the 3D picture is drawn at.
 _scfa_linux_portable_test(scfa_render_share_tests render_share tests/renderscale/RenderShareTests.cpp)
 set_target_properties(scfa_render_share_tests PROPERTIES FOLDER "Tests/Render")
@@ -1128,8 +1134,9 @@ set_tests_properties(render_share PROPERTIES LABELS "Render")
 # Which state calls a recording command list already holds (d3d_StateFilter).
 _scfa_linux_portable_test(scfa_repeated_state_tests repeated_state tests/gal/RepeatedStateTests.cpp)
 _scfa_linux_portable_test(scfa_dynamic_resolution_tests dynamic_resolution tests/gal/DynamicResolutionTests.cpp)
-# Where the time of a slow frame went (d3d_SlowFrameLog).
-_scfa_linux_portable_test(scfa_slow_frame_tests slow_frame tests/gal/SlowFrameTests.cpp)
+# Where the time of a slow frame went (d3d_SlowFrameLog), and how many pictures wait for the display (ren_FramesAhead).
+_scfa_linux_portable_test(scfa_slow_frame_tests slow_frame tests/gal/SlowFrameTests.cpp
+  tests/gal/DisplayPaceTests.cpp)
 # What the long frame log says and how often (ren_LongFrameLog), and the thread behind ren_ReleaseThread.
 _scfa_linux_portable_test(scfa_long_frame_tests long_frame tests/gal/LongFrameTests.cpp
   src/scfa/gal/LongFrameLines.cpp)
@@ -1141,6 +1148,9 @@ _scfa_linux_portable_test(scfa_effect_cover_tests effect_cover_patch tests/rende
 # The particle patch reads its off switch with getenv_s, which the Windows stand-in header has here.
 target_include_directories(scfa_effect_cover_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
 target_compile_options(scfa_effect_cover_tests PRIVATE "SHELL:-include platform/PlatformDefines.h" "SHELL:-include Windows.h")
+# The techniques of mesh.fx that write the depth before they light, and which batches are drawn with them.
+_scfa_linux_portable_test(scfa_mesh_depth_first_tests mesh_depth_first tests/mesh/MeshDepthFirstTests.cpp
+  src/moho/mesh/MeshDepthFirstPatch.cpp)
 # The modern lighting, weather and wet ground shader texts and their patches.
 _scfa_linux_portable_test(scfa_modern_lighting_tests modern_lighting_patch tests/lighting/ModernLightingPatchTests.cpp
   tests/lighting/SkyIrradianceTests.cpp src/moho/render/lighting/ModernLightingPatch.cpp
@@ -1282,12 +1292,13 @@ _scfa_linux_portable_test(scfa_spirv_reflect_tests spirv_reflect
   tests/gal/SpirvReflectTests.cpp src/scfa/gal/effects/SpirvReflect.cpp)
 # ren_PipelineList's lines and the player's file (scfa/gal/PipelineList.h).
 _scfa_linux_portable_test(scfa_pipeline_list_tests pipeline_list
-  tests/gal/PipelineListTests.cpp src/scfa/gal/PipelineList.cpp)
+  tests/gal/PipelineListTests.cpp src/scfa/gal/PipelineList.cpp src/scfa/core/memory/MemoryRefusal.cpp)
 # What a driver did with the pipelines it was given (scfa/gal/PipelineBuildWatch.h).
 _scfa_linux_portable_test(scfa_pipeline_build_watch_tests pipeline_build_watch
-  tests/gal/PipelineBuildWatchTests.cpp src/scfa/gal/PipelineBuildWatch.cpp)
+  tests/gal/PipelineBuildWatchTests.cpp src/scfa/gal/PipelineBuildWatch.cpp src/scfa/core/memory/MemoryRefusal.cpp)
 # The order the shader workers take their jobs in (scfa/gal/effects/ShaderJobQueue.h).
-_scfa_linux_portable_test(scfa_shader_job_queue_tests shader_job_queue tests/gal/ShaderJobQueueTests.cpp)
+_scfa_linux_portable_test(scfa_shader_job_queue_tests shader_job_queue
+  tests/gal/ShaderJobQueueTests.cpp src/scfa/core/memory/MemoryRefusal.cpp)
 _scfa_linux_portable_test(scfa_sfd_parser_tests sfd_header_parser
   tests/movie/SfdHeaderParserTests.cpp src/moho/movie/sfd/SfdHeaderParser.cpp)
 _scfa_linux_portable_test(scfa_vulkan_surface_lifecycle_tests vulkan_surface_lifecycle

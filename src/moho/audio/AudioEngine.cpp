@@ -1282,12 +1282,12 @@ namespace moho
 
       AudioWaveBankLoaderBase* waveBankLoader = nullptr;
       if (streamingWaveBank) {
-        waveBankLoader = new (std::nothrow) AudioStreamingWaveBankLoader(impl);
+        waveBankLoader = new AudioStreamingWaveBankLoader(impl);
       } else {
-        waveBankLoader = new (std::nothrow) AudioInMemoryWaveBankLoader(impl);
+        waveBankLoader = new AudioInMemoryWaveBankLoader(impl);
       }
 
-      if (waveBankLoader != nullptr && waveBankLoader->Load(waveBankPath.c_str())) {
+      if (waveBankLoader->Load(waveBankPath.c_str())) {
         impl->mHandles.push_back(waveBankLoader);
         waveBankLoader = nullptr;
       }
@@ -1307,12 +1307,10 @@ namespace moho
       if (isOpen(impl->mBanks, soundBankPath, static_cast<AudioSoundBankLoader*>(nullptr))) {
         continue;
       }
-      auto* soundBankLoader = new (std::nothrow) AudioSoundBankLoader{};
-      if (soundBankLoader != nullptr) {
-        soundBankLoader->mEngine = impl;
-      }
+      auto* soundBankLoader = new AudioSoundBankLoader{};
+      soundBankLoader->mEngine = impl;
 
-      if (soundBankLoader != nullptr && soundBankLoader->Load(soundBankPath.c_str())) {
+      if (soundBankLoader->Load(soundBankPath.c_str())) {
         impl->mBanks.push_back(soundBankLoader);
         soundBankLoader = nullptr;
       }

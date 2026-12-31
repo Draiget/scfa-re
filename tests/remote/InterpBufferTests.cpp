@@ -5,6 +5,7 @@
 // (DisplayModel.h), on scripted view arrivals: steady, jittery, bursts behind a lost datagram, a lone late view, a cut.
 // No engine and no game: the model plays the session's clock as `CWldSession::SessionFrame` runs it.
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>

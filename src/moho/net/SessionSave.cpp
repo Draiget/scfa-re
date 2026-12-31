@@ -23,6 +23,7 @@
 #include <vector>
 
 #include <zstd.h>
+#include <zstd_errors.h>
 
 #include "CClientBase.h"
 #include "CClientManagerImpl.h"
@@ -36,6 +37,7 @@
 #include "scfa/core/containers/ReadArchive.h"
 #include "scfa/core/containers/WriteArchive.h"
 #include "scfa/core/diagnostics/BuildInfo.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
@@ -1749,6 +1751,9 @@ namespace moho
       }
       std::vector<char> raw(static_cast<std::size_t>(rawSize));
       const std::size_t size = ZSTD_decompress(raw.data(), raw.size(), packed.data(), packed.size());
+      if (ZSTD_getErrorCode(size) == ZSTD_error_memory_allocation) {
+        scfa::MemoryRefused::Throw(0); // Added in our engine implementation (issue #1415): no fault of the file
+      }
       if (ZSTD_isError(size) != 0u || size != raw.size()) {
         return {};
       }

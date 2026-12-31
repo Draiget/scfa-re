@@ -405,7 +405,7 @@ Arguments: dev      optimized, in the build folder of the game that `play dev`
            release  optimized: what a change has to pass
            debug    not optimized, so slow: to look for a fault, or for one
                     that only one of the two builds has
-           memory, races and coverage have a help of their own:
+           memory, races, coverage and shipped have a help of their own:
                     scfa help test memory
            Behind it the parts, or `changed` alone: the C++ tests, of the rest
            what the change against upstream's master reaches, and after a
@@ -640,6 +640,34 @@ Results:   Each finding, with its file and line. `format` corrects the layout.
 Exit:      0 when nothing was found and every program ran, else 1.
 ```
 
+### test shipped
+
+Systems: Linux, macOS, Windows
+
+```text
+test shipped [<part>...] [ctest options]: runs the tests on the code that people download
+
+Group:     Look for faults
+For:       A change to the simulation, to the compiler or to its options. The
+           tests of `test release` leave out the optimization across files,
+           as it takes long, so a fault that only this brings out passes them.
+           GitHub runs it every night.
+Runs:      The build of every test with the settings of the game that people
+           download, in a folder of its own, then all of them.
+Arguments: ctest's options: -R <regex> runs the tests whose name matches,
+           --rerun-failed those that failed last time.
+           --target windows-x86, on Windows: the 32-bit game, which has code
+           of its own.
+Example:   scfa test shipped -R lua
+Time:      The first build takes longer than that of `test`: some seventy
+           programs hold the whole engine. Later ones take from the linker's
+           cache what did not change.
+Results:   In build/<os>-<arch>-shipped/Testing/Temporary: LastTest.log with
+           the output of every test, LastTestsFailed.log with the names of
+           those that failed.
+Exit:      0 when no test failed, else not 0.
+```
+
 ## Make it faster
 
 ### perf
@@ -766,7 +794,7 @@ Runs:      First it shows what goes and how much space that frees, then it
            reports stay too: those in a build folder move to the checkout's
            folder.
 Arguments: mode...   only the build folders of these: play, dev, test,
-                     debug, coverage, profile, races, memory.
+                     debug, coverage, profile, races, memory, shipped.
            cache, unused and all are commands of their own:
            scfa help clean cache
            --dry-run, right after `clean`, shows all this and deletes nothing.

@@ -16,6 +16,7 @@
 #include "moho/resource/RResId.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace
 {
@@ -218,7 +219,7 @@ namespace
   )
   {
     if (requiredCount > 0x3FFFFFFFu) {
-      throw std::bad_alloc{};
+      scfa::MemoryRefused::ThrowForMany(requiredCount, sizeof(float));
     }
 
     if (requiredCount <= storage.capacity()) {

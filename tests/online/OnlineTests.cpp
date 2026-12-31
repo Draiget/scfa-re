@@ -3387,6 +3387,32 @@ TEST(
   EXPECT_EQ(faction("null"), 0);
 }
 
+/**
+ * FAF's server sends the id as a number, and null when it made no game (ladder_service.py).
+ */
+TEST(
+  OnlineLaunchArgs,
+  ACancelIsForTheMatchItNames
+)
+{
+  using namespace scfa::online;
+  const auto cancels = [](const std::string& cancel, const GameLaunch& launch) {
+    const auto message = ParseJson(cancel);
+    EXPECT_TRUE(message) << cancel;
+    return message && CancelsLaunch(*message, launch);
+  };
+  const auto launchMessage = ParseJson(R"({"command":"game_launch","uid":28350905,"mod":"faf"})");
+  ASSERT_TRUE(launchMessage);
+  const GameLaunch launch = ReadGameLaunch(*launchMessage);
+  EXPECT_TRUE(cancels(R"({"command":"match_cancelled","game_id":28350905})", launch));
+  EXPECT_FALSE(cancels(R"({"command":"match_cancelled","game_id":28350893})", launch));
+  EXPECT_FALSE(cancels(R"({"command":"match_cancelled","game_id":null})", launch));
+  EXPECT_FALSE(cancels(R"({"command":"match_cancelled"})", launch));
+  // No match here yet: a cancel names none, whatever it carries.
+  EXPECT_FALSE(cancels(R"({"command":"match_cancelled","game_id":null})", GameLaunch{}));
+  EXPECT_FALSE(cancels(R"({"command":"match_cancelled","game_id":""})", GameLaunch{}));
+}
+
 TEST(
   OnlineLaunchArgs,
   AMatchmakerGameGetsItsFactionTeamSpotAndOptions

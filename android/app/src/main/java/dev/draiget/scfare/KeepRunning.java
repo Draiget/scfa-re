@@ -68,6 +68,7 @@ public final class KeepRunning extends Service {
     private static final String TAG = "scfa-re";
     private static final String CHANNEL = "background";
     private static final String CHANNEL_DONE = "transfers";
+    private static final String CHANNEL_STEAM = "steam_signin";
     private static final int NOTIFICATION = 1;
     private static final int NOTIFICATION_DONE = 2;
     private static final long CHECK_MS = 30_000;
@@ -163,6 +164,35 @@ public final class KeepRunning extends Service {
         }
         try {
             manager.notify(NOTIFICATION_DONE, builder.build());
+        } catch (SecurityException ignored) {
+            // Notifications permission was denied; ignore silently.
+        }
+    }
+
+    /**
+     * Notifies the player when Steam sign-in finishes while they are in Steam's app, so a tap brings them back.
+     */
+    static void notifySteamSignedIn(Context context, String title, String text) {
+        NotificationManager manager = context.getSystemService(NotificationManager.class);
+        if (manager == null) {
+            return;
+        }
+        manager.createNotificationChannel(
+            new NotificationChannel(CHANNEL_STEAM, context.getString(R.string.steam_title),
+                NotificationManager.IMPORTANCE_HIGH));
+        Intent back = new Intent(context, SetupActivity.class)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        Notification notification = new Notification.Builder(context, CHANNEL_STEAM)
+            .setSmallIcon(R.drawable.notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(new Notification.BigTextStyle().bigText(text))
+            .setAutoCancel(true)
+            .setContentIntent(PendingIntent.getActivity(context, 3, back,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
+            .build();
+        try {
+            manager.notify(NOTIFICATION_DONE, notification);
         } catch (SecurityException ignored) {
             // Notifications permission was denied; ignore silently.
         }

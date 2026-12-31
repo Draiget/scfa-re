@@ -103,12 +103,44 @@ namespace moho::particletrim
   constexpr std::array<std::uint32_t, 2U> kHullLevels = {0U, 2U};
 
   /**
+   * How soft a texture is (`ren_ParticleCoarse`). A particle that is soft at its size on the screen is shaded once for
+   * a block of 2x2 pixels, which looks its texture up one mip level coarser. The most that can change of what its blend
+   * takes is what the texture's levels differ by from one to the next.
+   */
+  constexpr std::size_t kSoftLevels = 6U;
+  constexpr std::uint32_t kNeverSoft = 4095U; // pixels
+
+  /**
+   * What a level of a texture and the next coarser one differ by, in steps of 255, from the largest level on.
+   */
+  struct Softness
+  {
+    std::array<float, kSoftLevels> steps{}; // but for the few texels that differ most
+    std::uint32_t levels = 0U;              // measured; without any the particle is never soft
+
+    [[nodiscard]] bool operator==(const Softness&) const = default;
+  };
+
+  /**
+   * Measures the largest level of a texture; its coarser ones are made from it.
+   */
+  [[nodiscard]] Softness FindSoftness(const lights::Rgba8Image& image, Shown shown);
+
+  /**
+   * The least pixels on the screen, from side to side, of a particle whose texture has `texels` along its longer side,
+   * for which 2x2 shading changes it by `allowed` steps at most; kNeverSoft when no size does.
+   */
+  [[nodiscard]] std::uint32_t LeastSoftPixels(const Softness& softness, float texels, float allowed) noexcept;
+
+  /**
    * What is drawn of a texture.
    */
   struct Shape
   {
     std::array<Hull, kHullLevels.size()> hulls; // the close one, then the wide one
     float texels = 0.0F;                        // of a frame's longer side
+    Softness softness;
+    Shown shown = Shown::Unknown; // what `softness` was measured in
 
     [[nodiscard]] bool Trims() const noexcept
     {
@@ -137,9 +169,12 @@ namespace moho::particletrim
   constexpr std::uint32_t kVectors = 5U; // of four floats, of a particle's shape in the shader's table
 
   /**
-   * Writes `shape` as the vertex shader reads it, 4 * kVectors floats; nullptr for the square.
+   * Writes `shape` as the vertex shader reads it, 4 * kVectors floats; nullptr for the square. With `coarse` above 0,
+   * the steps of 255 a particle may change by, the last two hold from which sizes on it is shaded by blocks of 2x2
+   * pixels: two sizes in each, as 4096 * second + first, for particles at full strength, half, a quarter and an eighth.
+   * The first is below 0 when only the ramp's alpha makes a particle weaker, the second when its colour does as well.
    */
-  void WriteShape(const Shape* shape, float* out) noexcept;
+  void WriteShape(const Shape* shape, float* out, float coarse = 0.0F) noexcept;
 
   /**
    * A technique whose particles may be trimmed.

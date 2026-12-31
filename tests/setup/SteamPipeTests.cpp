@@ -1036,7 +1036,7 @@ TEST(
   WebApi api;
   api.Add(kBeginQr, QrBegun("https://s.team/q/1/first"));
   api.Add(kPoll, "");
-  api.Add(kPoll, ProtoWriter().Number(1, 4712).Bytes(2, "https://s.team/q/1/second").Text());
+  api.Add(kPoll, ProtoWriter().Number(1, 4712).Bytes(2, "https://s.team/q/1/second").Number(5, 1).Text());
   api.Add(kPoll, ProtoWriter().Bytes(2, "javascript:no").Text());
   api.Add(kPoll, Approved());
 
@@ -1045,17 +1045,20 @@ TEST(
   EXPECT_EQ(signIn.QrLink(), "https://s.team/q/1/first");
   EXPECT_EQ(signIn.Pause(), std::chrono::milliseconds(2500));
   EXPECT_FALSE(signIn.WantsCode());
+  EXPECT_FALSE(signIn.HadRemoteInteraction());
 
   auto asked = signIn.Ask();
   ASSERT_TRUE(asked);
   EXPECT_FALSE(*asked);
   EXPECT_EQ(signIn.QrLink(), "https://s.team/q/1/first");
+  EXPECT_FALSE(signIn.HadRemoteInteraction());
   EXPECT_EQ(api.Last(kPoll).numbers[1], 4711U);
   EXPECT_EQ(api.Last(kPoll).texts[2], "request");
 
   asked = signIn.Ask();
   ASSERT_TRUE(asked);
   EXPECT_FALSE(*asked);
+  EXPECT_TRUE(signIn.HadRemoteInteraction());
   EXPECT_EQ(signIn.QrLink(), "https://s.team/q/1/second");
 
   asked = signIn.Ask();
@@ -1150,6 +1153,11 @@ TEST(
   EXPECT_EQ(sent.numbers[4], 987654321U); // which of the account's keys it is
   EXPECT_EQ(sent.numbers.count(7), 1U);
   EXPECT_EQ(sent.numbers[7], 0U); // not a sign-in to keep
+  EXPECT_EQ(sent.numbers[12], 2U); // default qos_level
+  Fields details = Fields(sent.texts[9]);
+  EXPECT_EQ(details.numbers[2], 1U);  // platform_type: SteamClient
+  EXPECT_EQ(details.numbers[3], 16U); // os_type: Win10
+  EXPECT_EQ(details.numbers[4], 1U);  // gaming_device_type: StandardPC
   for (const auto& asked : api.Got()) {
     EXPECT_FALSE(asked.message.contains(password)) << asked.method;
     EXPECT_FALSE(asked.message.contains("battery")) << asked.method;
@@ -1182,7 +1190,7 @@ TEST(
   Fields sent = api.Last(kCode);
   EXPECT_EQ(sent.numbers[1], 0xF000000000000001ULL);
   EXPECT_EQ(sent.numbers[2], 76561197960265729ULL);
-  EXPECT_EQ(sent.texts[3], "abc12");
+  EXPECT_EQ(sent.texts[3], "ABC12");
   EXPECT_EQ(sent.numbers[4], 3U);
 
   const auto asked = signIn.Ask();
@@ -1205,6 +1213,8 @@ TEST(
   EXPECT_TRUE(signIn.WantsCode());
   EXPECT_TRUE(signIn.CodeByMail());
   EXPECT_FALSE(signIn.WantsApproval());
+  EXPECT_TRUE(signIn.MailApproval());
+  EXPECT_EQ(signIn.GuardHint(), "hint");
   ASSERT_TRUE(signIn.GiveCode("QRST5"));
   EXPECT_EQ(api.Last(kCode).numbers[4], 2U);
 }

@@ -571,7 +571,7 @@ end
 --- (Run); the handle not while FAF's UI is hidden, as the engine places none then (griff.lua Report). False once the
 --- handle cannot be drawn: griff.lua then reports no selection, so that the engine places no handle for a finger
 --- either.
-function Frame(hidden)
+function Frame(hidden, routeCount)
     local view = WorldView.viewLeft
     if pieces and pieces.view ~= view then
         Forget(pieces)
@@ -583,7 +583,8 @@ function Frame(hidden)
         end
         local units = Run('handle', Handle, pieces, hidden) or 0
         Run('ring', Ring, pieces)
-        Run('stroke', Stroke, pieces, units)
+        -- In the wheel layout no floating handle supplies the number of units for the waypoint width.
+        Run('stroke', Stroke, pieces, routeCount or units)
         Run('box', Box, pieces)
         Run('plans', Plans, pieces)
     end

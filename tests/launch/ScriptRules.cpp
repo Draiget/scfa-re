@@ -973,7 +973,8 @@ namespace
   }
 
   /**
-   * Builds of the tests in which the linker optimizes the engine again for each test program.
+   * Builds of the tests in which the linker optimizes the engine again for each test program. `test shipped` is made of
+   * what people download, so it does, and the linker's cache keeps what the programs have in common.
    */
   Breaches TestsOptimizedAtTheLink(
     const Texts& texts
@@ -991,7 +992,8 @@ namespace
       const bool tests = targets != nullptr && std::ranges::any_of(targets->items, [](const auto& target) {
         return target.text == "scfa_tests";
       });
-      if (!tests || !presets.launch.contains(configure) || !presets.On(configure, "THINLTO")) {
+      const bool shipped = presets.On(configure, "RELEASED") && presets.On(configure, "LINKER_CACHE");
+      if (!tests || !presets.launch.contains(configure) || !presets.On(configure, "THINLTO") || shipped) {
         continue;
       }
       breaches.push_back(
@@ -1026,6 +1028,14 @@ namespace
       kPresets,
       "ThinLTO"
     );
+    for (const char* const without : {R"("SCFA_MODE": "RELEASE")", R"("SCFA_MODE": "PLAY")"}) {
+      ExpectFound(
+        TestsOptimizedAtTheLink,
+        Planted(Checkout(), kPresets, R"("SCFA_MODE": "SHIPPED")", without),
+        kPresets,
+        "-shipped builds the tests with ThinLTO"
+      );
+    }
   }
 
   /**

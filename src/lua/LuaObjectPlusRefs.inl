@@ -1719,6 +1719,7 @@ namespace
       lua::GcTimer* const timer = lua::GcTimer::Current(); // SCFA_LUAGC_TIMING only
       const long long classifyStart = timer != nullptr ? lua::GcTimer::Now() : 0;
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         const std::size_t lanes = SweepLanes(used, pool.workerCount);
         const std::size_t grain = std::max<std::size_t>(lanes, 1u);
         pool.ParallelFor(used, grain, [&chunks, &strings, lanes](const std::size_t begin, const std::size_t end) {
@@ -1853,6 +1854,7 @@ namespace
       }
       const stringtable& strings = g->strt;
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::ScriptCollector);
         const std::size_t lanes = SweepLanes(used, pool.workerCount);
         const std::size_t grain = std::max<std::size_t>(lanes, 1u);
         pool.ParallelFor(used, grain, [&chunks, &strings, lanes](const std::size_t begin, const std::size_t end) {

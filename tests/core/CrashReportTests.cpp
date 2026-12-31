@@ -27,8 +27,12 @@
 #include <thread>
 #include <gtest/gtest.h>
 
+#include "CommitLimit.h"
 #include "lua/LuaObject.h"
+#include "lua/LuaPrimitives.h"
+#include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/core/utils/Global.h"
 
@@ -40,11 +44,11 @@
 #include <cstdlib>
 #include <dlfcn.h>
 #include <sys/resource.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "platform/posix/KeptSignalHandlers.h"
 #include "platform/posix/SystemPosix.h"
-#include "scfa/core/diagnostics/CrashHooks.h"
 #endif
 
 // Counts what a thread takes from glibc's heap: the program's own malloc is the one the C library calls too. The
@@ -205,7 +209,6 @@ namespace
     return text.str();
   }
 
-#if SCFA_PLATFORM_POSIX
   /**
    * The game may lie beside this program, and so may its crash reports: afterwards they are as before, and those that
    * name this program are gone.
@@ -250,7 +253,7 @@ namespace
       const std::filesystem::path& report
     )
     {
-      return ReadAll(report.c_str()).contains("scfa_core_tests"); // in its exe line, or in its stack
+      return ReadAll(report.string().c_str()).contains("scfa_core_tests"); // in its exe line, or in its stack
     }
 
     static std::set<std::filesystem::path> Reports()
@@ -276,7 +279,6 @@ namespace
     std::set<std::filesystem::path> before_;
     std::filesystem::path aside_;
   };
-#endif
 
   /**
    * A failed assertion, a fatal report from another thread while the assertion's is written, then the paths:
@@ -403,9 +405,195 @@ namespace
   }
 
 #endif
+  constexpr int kReported = 9;
+
+  /**
+   * The game's hooks and its die handler, without the window of the report.
+   */
+  void InstallAsTheGame()
+  {
+#if SCFA_PLATFORM_WINDOWS
+    (void)::SetEnvironmentVariableA("SCFA_MINIDUMP", "0");
+    scfa::diag::sCrashReportDialog = nullptr;
+#endif
+    scfa::diag::InstallCrtDiagnosticHooks();
+    (void)scfa::SetDieHandler([](const char* const message) {
+      scfa::diag::CrashReportContext context{};
+      context.reason = message;
+      scfa::diag::HandleFatalPath(context);
+      std::_Exit(kReported);
+    });
+    scfa::RefusalsEndTheProgram();
+  }
+
+  /**
+   * A way on which refused memory ends the game (issue #1415), and what the report says of it.
+   */
+  struct WayOut
+  {
+    const char* name;
+    void (*take)();
+    const char* reason;
+  };
+  constexpr WayOut kWaysOut[] = {
+    {"at the request itself",
+     [] {
+    try {
+      scfa::MemoryRefused::Throw(4321);
+    } catch (...) {}
+  },
+     "The system gave no memory: 4321 bytes were asked for"},
+    {"the main function",
+     [] {
+    try {
+      throw std::bad_alloc(); // of a library with a heap of its own
+    } catch (const std::bad_alloc& refusal) {
+      scfa::EndGameForRefusedMemory(refusal);
+    }
+  },
+     "The system gave no memory (how much was asked for is not known)"},
+    {"the border of the scripts",
+     [] {
+    const LuaPlus::LuaState vm(LuaPlus::LuaState::LIB_BASE);
+    lua_pushcclosure(vm.m_state, [](lua_State*) -> int {
+      throw std::bad_alloc();
+    }, 0);
+    (void)LuaCallProtected(vm.m_state, 0, 0);
+  },
+     "The system gave no memory (how much was asked for is not known)"},
+    {"with no memory for the report either",
+     [] {
+#if !__has_feature(address_sanitizer) && !__has_feature(thread_sanitizer)
+    const NoMemoryLeft none(sizeof(void*));
+    if (none.Holds()) {
+      for (int i = 0; i < 1'000'000; ++i) {
+        (void)::operator new(4096);
+      }
+    }
+#endif
+    scfa::MemoryRefused::Throw(4096); // macOS keeps to no limit, and a sanitizer needs memory of its own
+  },
+     "The system gave no memory: 4096 bytes were asked for"},
+    {"with none, in a function that promises no exception", []() noexcept {
+    const scfa::MayBeRefused without(scfa::RefusableRequest::LogLine); // so that the request itself ends nothing
+#if !__has_feature(address_sanitizer) && !__has_feature(thread_sanitizer)
+    const NoMemoryLeft none(sizeof(void*));
+    if (none.Holds()) {
+      for (int i = 0; i < 1'000'000; ++i) {
+        (void)::operator new(4096);
+      }
+    }
+#endif
+    scfa::MemoryRefused::Throw(4096);
+  }, "The system gave no memory"},
+  };
+
+  /**
+   * Whether the newest report gives `reason` for the end, in the line of its own, and no part of it is left out.
+   */
+  ::testing::AssertionResult ReportSays(
+    const std::string& reason
+  )
+  {
+    const std::string report = ReadAll(scfa::diag::CrashLatestReportPath());
+    constexpr const char* kLine = SCFA_PLATFORM_WINDOWS ? "Reason    : " : "\nreason: ";
+    return report.contains(kLine + reason) && !report.contains("is left out: there is no memory")
+      ? ::testing::AssertionSuccess()
+      : ::testing::AssertionFailure() << "the report: " << report;
+  }
 } // namespace
 
+/**
+ * As the game's exception filter does: it writes the report by itself, without any of the ways above.
+ */
+TEST(
+  CrashReportEndDeathTest,
+  AThreadWithoutMemoryDoesNotCutOffACrashsReport
+)
+{
+  GTEST_FLAG_SET(death_test_style, "threadsafe");
+  const OwnReports reports;
+  EXPECT_EXIT(
+    {
+      InstallAsTheGame();
+      (void)scfa::SetDieHandler([](const char*) {
+        std::_Exit(3);
+      });
+      if (!scfa::diag::WriteCrashReport({})) {
+        std::_Exit(4);
+      }
+      std::atomic<bool> asks{false};
+      std::thread([&asks] {
+        asks.store(true);
+        scfa::MemoryRefused::Throw(99);
+      }).detach();
+      while (!asks.load()) {
+        std::this_thread::yield();
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(300)); // the report's window is open meanwhile
+      std::_Exit(kReported);
+    },
+    ::testing::ExitedWithCode(kReported),
+    ""
+  );
+}
+
 #if SCFA_PLATFORM_WINDOWS
+/**
+ * Refused memory that no handler gets to (issue #1415). The files that the ended program leaves go again.
+ */
+TEST(
+  CrashReportDeathTest,
+  TheReportNamesTheMemoryThatWasRefused
+)
+{
+  GTEST_FLAG_SET(death_test_style, "threadsafe");
+  const std::filesystem::path latest = scfa::diag::CrashLatestReportPath();
+  const auto files = [&latest] {
+    std::set<std::filesystem::path> found;
+    for (const auto& file : std::filesystem::directory_iterator(latest.parent_path())) {
+      if (file.path().filename().string().starts_with("scfa_crash")) {
+        found.insert(file.path());
+      }
+    }
+    return found;
+  };
+  const std::set<std::filesystem::path> before = files();
+  EXPECT_EXIT(
+    {
+      (void)::SetEnvironmentVariableA("SCFA_MINIDUMP", "0");
+      scfa::diag::sCrashReportDialog = nullptr;
+      scfa::diag::InstallCrtDiagnosticHooks();
+      []() noexcept {
+        scfa::MemoryRefused::Throw(4321);
+      }();
+    },
+    ::testing::ExitedWithCode(3), // abort's
+    ""
+  );
+  const std::string report = ReadAll(latest.string().c_str());
+  EXPECT_NE(report.find("Reason    : The system gave no memory"), std::string::npos) << report;
+  EXPECT_NE(report.find("4321 bytes were asked for"), std::string::npos) << report;
+  for (const WayOut& way : kWaysOut) {
+    std::error_code none;
+    std::filesystem::remove(latest, none);
+    EXPECT_DEATH( // std::terminate ends it with abort, the others with kReported
+      {
+        InstallAsTheGame();
+        way.take();
+      },
+      ""
+    ) << way.name;
+    EXPECT_TRUE(ReportSays(way.reason)) << way.name;
+  }
+  for (const std::filesystem::path& file : files()) {
+    if (!before.contains(file)) {
+      std::error_code ignored;
+      std::filesystem::remove(file, ignored);
+    }
+  }
+}
+
 /**
  * The report stops each other thread to read its stack. A stopped thread may hold a lock that the stack walk takes.
  * Stands before the fatal report of the next test, after which none is written.
@@ -731,6 +919,26 @@ TEST_F(
 }
 
 /**
+ * What a compiler puts where the code may never come. On x86 the program would go on behind it.
+ */
+TEST_F(
+  CrashReportDeathTest,
+  ATrapIsACrash
+)
+{
+  EXPECT_EXIT(
+    {
+      scfa::diag::InstallCrtDiagnosticHooks();
+      __builtin_debugtrap();
+      ::_exit(0);
+    },
+    ::testing::KilledBySignal(SIGTRAP),
+    "FAF crashed; report: "
+  );
+  EXPECT_NE(Report().find("reason: SIGTRAP"), std::string::npos) << Report();
+}
+
+/**
  * A crash that broke the heap ends in the report's writer too.
  */
 TEST_F(
@@ -750,6 +958,64 @@ TEST_F(
   EXPECT_NE(DiagLog().find("crash: SIGSEGV"), std::string::npos) << DiagLog();
   EXPECT_NE(DiagLog().find("  #00 "), std::string::npos) << DiagLog();
   EXPECT_NE(Report().find("reason: SIGSEGV"), std::string::npos) << Report();
+}
+
+// Issue #1436: free() finds the damage while it holds the heap's lock, which it takes once a second thread has been
+// there. A handler that takes memory waits for itself then. The sanitizers find the second free before the heap does.
+#if !__has_feature(address_sanitizer) && !__has_feature(thread_sanitizer)
+TEST_F(
+  CrashReportDeathTest,
+  ABrokenHeapEndsTheProgramBeforeItsHooks
+)
+{
+  EXPECT_EXIT(
+    {
+      std::thread([] {}).join();
+      (void)::alarm(20); // stands still: ended by another signal, not by the time limit of the tests
+      void* volatile block = std::malloc(4096); // no small one, which each thread keeps for itself without the lock
+      std::free(block);
+      std::free(block);
+    },
+    [](const int status) { // macOS has its own for a broken heap
+    return WIFSIGNALED(status) && (WTERMSIG(status) == SIGABRT || WTERMSIG(status) == SIGTRAP);
+  },
+    "before the diagnostic hooks; stack:\n(.|\n)*0x"
+  );
+}
+#endif
+
+/**
+ * Refused memory that no handler gets to (issue #1415).
+ */
+TEST_F(
+  CrashReportDeathTest,
+  TheReportNamesTheMemoryThatWasRefused
+)
+{
+  EXPECT_EXIT(
+    {
+      scfa::diag::InstallCrtDiagnosticHooks();
+      []() noexcept {
+        scfa::MemoryRefused::Throw(4321);
+      }();
+    },
+    ::testing::KilledBySignal(SIGABRT),
+    ""
+  );
+  EXPECT_NE(Report().find("\nreason: The system gave no memory"), std::string::npos) << Report();
+  EXPECT_NE(Report().find("4321 bytes were asked for"), std::string::npos) << Report();
+  for (const WayOut& way : kWaysOut) {
+    std::error_code none;
+    std::filesystem::remove(scfa::diag::CrashLatestReportPath(), none);
+    EXPECT_DEATH( // std::terminate ends it with abort, the others with kReported
+      {
+        InstallAsTheGame();
+        way.take();
+      },
+      ""
+    ) << way.name;
+    EXPECT_TRUE(ReportSays(way.reason)) << way.name;
+  }
 }
 
 TEST_F(

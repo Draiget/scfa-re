@@ -29,6 +29,7 @@
 #include "scfa/core/containers/DList.h"
 #include "scfa/core/containers/ReadArchive.h"
 #include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "scfa/core/utils/Global.h"
 #include "moho/containers/TDatList.h"
@@ -3164,6 +3165,7 @@ namespace moho
       PathQueue::ImplBase& search = *tScratch;
       SQuery& query = job.mQuery;
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::WorkAhead);
         query.mInputs = SFinderInputs::Capture(*job.mFinder);
         tAheadTraveler = job.mFinder;
         tAheadProbes = &query.mProbes;
@@ -3342,6 +3344,7 @@ namespace moho
       }
       std::int32_t budget = pass.mBudget;
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::WorkAhead);
         for (std::size_t at = 0; at < pass.mCount && budget > 0; ++at) {
           SPassPiece& piece = pass.mPieces[at];
           pass.mCurrent.store(at + 1, std::memory_order_seq_cst);
@@ -4149,7 +4152,7 @@ namespace moho
       const std::uint64_t before = stream.Stats().mStolen + stream.Stats().mWaited;
       try {
         stream.FinishAll();
-      } catch (...) {}
+      } catch (...) {} // each search says itself what it goes on without
       if (stream.Stats().mStolen + stream.Stats().mWaited != before) {
         ++phase.mBarriers[static_cast<int>(cause)]; // it had searches to finish
       }

@@ -32,6 +32,7 @@
 #include "moho/ui/UiFrameList.h"
 #include "moho/ui/UiKeptBlocks.h"
 #include "moho/ui/UiQuietFrames.h"
+#include "moho/ui/ListRows.h"
 #include "moho/ui/UiStateTypes.h"
 #include "moho/math/Quaternion.h"
 
@@ -88,6 +89,10 @@ namespace moho
   class CMauiScrollbar;
   class CMauiText;
   class CUIMapPreview;
+  namespace mappicture
+  {
+    struct Order;
+  }
   class CMovie;
   class CD3DFont;
   class CD3DPrimBatcher;
@@ -383,7 +388,7 @@ namespace moho
     const auto modifiers = static_cast<std::uint32_t>(event.mModifiers);
     const bool control = (modifiers & static_cast<std::uint32_t>(MEM_Ctrl)) != 0u;
     const bool alt = (modifiers & static_cast<std::uint32_t>(MEM_Alt)) != 0u;
-    return event.mTypedText && event.mKeyCode >= 0x20 && event.mKeyCode != 0x7F && event.mKeyCode <= 0xFFFF &&
+    return event.mTypedText && event.mKeyCode >= 0x20 && event.mKeyCode != 0x7F && event.mKeyCode <= 0x10FFFF &&
       (!control || alt);
   }
 
@@ -1592,7 +1597,7 @@ namespace moho
     /**
      * Types one character over the current selection.
      */
-    void InsertChar(wchar_t character);
+    void InsertChar(char32_t character);
 
     /**
      * Deletes the current selection lane and inserts replacement UTF-8 text
@@ -2176,10 +2181,15 @@ namespace moho
     void DeleteItem(std::int32_t index);
 
     /**
-     * Converts one Y-coordinate lane to an item index lane using current
-     * top/scroll/font metrics and returns `-1` when no row is hit.
+     * The row at a height of the screen, or `-1` (ListRows.h).
      */
     [[nodiscard]] std::int32_t GetItem(float yCoordinate);
+
+    /**
+     * Added in our engine implementation (issue #1413): tells the scripts of every list whose row under the mouse has
+     * changed which one it is now.
+     */
+    static void TellRowsUnderMouse();
 
     /**
      * Logs item-list palette lanes and current-selection text state.
@@ -2211,10 +2221,36 @@ namespace moho
     std::uint32_t mHighlightBackgroundColor = 0;
     fa::vector<fa::string> mItems;
     std::int32_t mCurSelection = -1;
-    std::int32_t mHoverItem = -1;
     bool mShowSelection = false;
     bool mShowMouseoverItem = false;
-    std::int32_t mScrollPosition = 0;
+    /**
+     * Changed in our engine implementation (issue #1413): the rows' measures lie beside the place of the mouse, and
+     * the row under it is found from them for each picture.
+     */
+    ListRows mRows;
+    float mMouseY = 0.0f;         ///< where the mouse was last, while mMouseOver
+    std::int32_t mHoverItem = -1; ///< the row under the mouse, as drawn
+    std::int32_t mToldItem = -1;  ///< the row the script heard of last
+    bool mMouseOver = false;
+    bool mWaitsToTell = false; ///< in the queue of TellRowsUnderMouse
+
+    /**
+     * The mouse is over the list, at the event's place.
+     */
+    void NoteMouse(const SMauiEventData& eventData) noexcept;
+
+    /**
+     * Finds the row under the mouse, for a picture or a move, and queues the list for TellRowsUnderMouse when its
+     * script doesn't know it.
+     */
+    void FollowMouse();
+
+  private:
+    [[nodiscard]] std::int32_t RowUnderMouse();
+    /**
+     * Tells the script the row under the mouse when it doesn't know it. The script may destroy the list.
+     */
+    void TellRow();
   };
 
   class CMauiMesh : public CMauiControl
@@ -2708,6 +2744,29 @@ namespace moho
     // screen, which is where it showed up.
     // ---------------------------------------------------------------------
     std::shared_ptr<ID3DTextureSheet> mTexture;
+
+    // Added in our engine implementation: a map's stored picture has 256 pixels a side. Shown larger, a sharp one is
+    // made by other threads (MapPictureWork.h) and takes its place when it is ready.
+    /**
+     * Asks for the sharp picture that fits `covered` pixels of the display, or takes the one there is.
+     */
+    void ChooseSharpPicture(int stored, float covered);
+    /**
+     * Shows the sharp picture asked for once it is ready.
+     */
+    void TakeSharpPicture();
+    /**
+     * Back to the stored picture.
+     */
+    void DropSharpPicture();
+
+  private:
+    std::string mMapPath;
+    std::string mMapKey;         // PreviewKey; empty for a picture that isn't a map's
+    int mSharpSide = 0;          // the side chosen last, 0 for the stored picture
+    bool mAskOnceLoaded = false; // a game is loading, and a sharp picture would fit
+    std::shared_ptr<ID3DTextureSheet> mSharp;
+    std::shared_ptr<mappicture::Order> mOrder;
   };
 
   /**

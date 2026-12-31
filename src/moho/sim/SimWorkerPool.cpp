@@ -31,6 +31,7 @@
 #include "moho/core/ThreadPlacement.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/sim/SimWorkerOrder.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace moho
 {
@@ -239,6 +240,7 @@ namespace moho
       std::size_t grain = 1;
       std::size_t chunkCount = 0;
       SFpuControlState fpu{};
+      scfa::RefusalRule refusal;         ///< the waiting thread's
       std::int64_t workerDelayTicks = 0; // sim_WorkerJobDelayUs in QueryPerformanceCounter ticks
       bool helpers = false;              // StartHelpers: no chunks, each worker runs `fn` once with `count` as its tag
     };
@@ -316,6 +318,7 @@ namespace moho
           .grain = grain,
           .chunkCount = helpers ? 0u : (count + grain - 1u) / grain,
           .fpu = SFpuControlState::Capture(),
+          .refusal = scfa::RefusalRule::Here(),
           .helpers = helpers,
         };
         if (sim_WorkerJobDelayUs > 0) {
@@ -415,6 +418,7 @@ namespace moho
         }
 
         own.fpu.Apply();
+        const scfa::WithRefusalRule refusals(own.refusal);
 #if MOHO_SIM_AFFINITY_CHECKS
         if (!(SFpuControlState::Capture() == own.fpu)) {
           scfa::HandleAssertFailure(

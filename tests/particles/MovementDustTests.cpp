@@ -2,11 +2,69 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include <gtest/gtest.h>
 
+#include <algorithm>
+
 #include "moho/particles/MovementDust.h"
 #include "moho/particles/MovementDustProfile.h"
 
 namespace moho::movementdust
 {
+  TEST(
+    MovementDust,
+    ShorelineSpansTwoSurfaces
+  )
+  {
+    EXPECT_FALSE(Wet(17.5f, 17.5f));
+    EXPECT_FALSE(Wet(17.5f, 17.49f));
+    EXPECT_TRUE(Wet(17.5f, 17.44f));
+    EXPECT_EQ(WaterMode(true, false, false, true, false, 0), WaterContact::None);
+    EXPECT_EQ(WaterMode(true, false, false, true, true, .55f), WaterContact::Feet);
+    EXPECT_EQ(WaterMode(true, false, false, false, true, .25f), WaterContact::Feet);
+    EXPECT_EQ(WaterMode(true, false, false, false, true, .55f), WaterContact::Hull);
+    EXPECT_EQ(WaterMode(false, false, false, false, true, .12f), WaterContact::Hull);
+    EXPECT_EQ(WaterMode(false, false, true, false, true, .12f), WaterContact::None);
+    EXPECT_EQ(WaterMode(true, false, false, false, true, 1.f), WaterContact::None);
+    EXPECT_EQ(WaterMode(false, false, false, false, true, 1.2f), WaterContact::None);
+    EXPECT_EQ(WaterMode(false, true, false, false, true, 0), WaterContact::Hover);
+  }
+
+  TEST(
+    MovementDust,
+    ShipWakeComplementsExistingArms
+  )
+  {
+    EXPECT_EQ(WakeArm("BackWake") | WakeArm("LeftFrontWake") | WakeArm("RightFrontWake"), 7u);
+    EXPECT_EQ(WakeArm("BackWake") | WakeArm("BackWake"), 4u);
+    EXPECT_EQ(WakeArm("Idle"), 0u);
+    EXPECT_FLOAT_EQ(FoamCount(0, .4f, 0.f, 100), 0.f);
+    EXPECT_FLOAT_EQ(FoamCount(.28f, .4f, -1.f, 100), FoamCount(.28f, .4f, 0.f, 100));
+    EXPECT_LT(FoamCount(.28f, .4f, 1.f, 100), FoamCount(.28f, .4f, 0.f, 100));
+    EXPECT_LE(FoamCount(8.f, .24f, 0.f, 200), 2.4f);
+    EXPECT_GT(FoamCount(.28f, .4f, 1.f, 150), FoamCount(.28f, .4f, 1.f, 50));
+  }
+
+  TEST(
+    MovementDust,
+    WaterlineMatchesScaledModel
+  )
+  {
+    std::string_view last;
+    for (const auto& item : kSections) {
+      SCOPED_TRACE(item.mesh);
+      ASSERT_GT(item.mesh, last);
+      ASSERT_NE(Tune(item.mesh), nullptr);
+      last = item.mesh;
+      auto section = WaterSection(last);
+      EXPECT_FLOAT_EQ(section.middle, item.middle);
+      EXPECT_FLOAT_EQ(section.upper, item.upper);
+      EXPECT_GT(section.middle, 0.f);
+      EXPECT_LE(section.middle, 1.f);
+      EXPECT_GT(section.upper, 0.f);
+      EXPECT_LE(section.upper, 1.f);
+    }
+    EXPECT_FLOAT_EQ(WaterSection("unlisted").upper, .48f);
+  }
+
   TEST(
     MovementDust,
     OneSocketPerFoot
@@ -270,6 +328,31 @@ namespace moho::movementdust
         ASSERT_LE(quota, static_cast<int>(64 * kSlots));
         if (quota > 0)
           ASSERT_LT(quota / static_cast<int>(kSlots) + static_cast<int>(kLanes), static_cast<int>(available));
+        previous = quota;
+      }
+    }
+  }
+
+  TEST(
+    MovementDust,
+    OneBusyStrideStillFitsWithoutTakingTheWorldReserve
+  )
+  {
+    // A screen of walkers used 1,912 dust buffers just before a beat that needed about 4,500 particles.
+    EXPECT_GE(Budget(11000, 16384, 1912), 4500);
+    EXPECT_EQ(Budget(8191, 16384, 1912), 3466);
+    EXPECT_EQ(Budget(1100, 16384, 1912), 275);
+    EXPECT_EQ(Budget(4096, 4096, 900), 3066);
+    for (const unsigned available : {8191u, 8192u, 11000u}) {
+      int previous = 12800;
+      for (unsigned held = 0; held <= 2048; ++held) {
+        const int quota = Budget(available, 16384, held);
+        ASSERT_LE(quota, previous);
+        if (quota > 0) {
+          const auto needed = (static_cast<std::size_t>(quota) + kSlots - 1) / kSlots + kLanes;
+          ASSERT_LE(held + needed, 2048U);
+          ASSERT_LE(needed + 1024U, available);
+        }
         previous = quota;
       }
     }

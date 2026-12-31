@@ -3,6 +3,7 @@
 #include "moho/ai/CAiPathNavigator.h"
 #include "moho/ai/NavRangeStop.h"
 #include "moho/path/FlowField.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/reflection/SerializationError.h"
 #include "moho/sim/SimPrivate.h"
 
@@ -719,6 +720,9 @@ void Sim::SaveState(
     Sim::sType = scfa::LookupRType(typeid(Sim));
   }
 
+  // Added in our engine implementation (issue #1415): writing changes nothing in the simulation, as the script above
+  // may, so the game can go on without the file.
+  const scfa::MayBeRefused without(scfa::RefusableRequest::SavedGame);
   archive->Write(Sim::sType, this, ownerRef);
   archive->EndSection(false);
 }

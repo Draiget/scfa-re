@@ -46,6 +46,7 @@
 #include "scfa/core/streams/MemBufferStream.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/DisplayPace.h"
 #include "scfa/gal/DisplayedFrames.h"
 #include "scfa/gal/FitPass.h"
 #include "scfa/gal/OutputContext.hpp"
@@ -137,6 +138,7 @@ namespace scfa::gal
     void Reset(DeviceContext* context) override;
     void Reset() override;
     int TestCooperativeLevel() override;
+    void WaitForDisplay() override;
     void BeginScene() override;
     void EndScene() override;
     void Present() override;
@@ -181,6 +183,8 @@ namespace scfa::gal
     std::shared_ptr<GpuBuffer> CreateGpuBuffer(const GpuBufferDesc& desc) override;
     void UpdateGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, const void* data) override;
     std::shared_ptr<GpuProgram> CreateGpuProgram(const GpuProgramDesc& desc) override;
+    std::shared_ptr<RenderTarget>
+    CreateWritableTarget(std::uint32_t width, std::uint32_t height, GpuTargetFormat format) override;
     void DrawGpuProgram(const GpuDrawCall& call) override;
     void DispatchGpuProgram(const GpuDispatch& dispatch) override;
     void BeginProfileRegion(std::uint32_t region) override;
@@ -311,6 +315,8 @@ namespace scfa::gal
 
     struct SwapChain
     {
+      std::uint64_t presentNumber = 0U; ///< given out last; one that a refused present used up is not used again
+      std::uint64_t presented = 0U;     ///< the number of the last image presented
       VkSurfaceKHR surface = VK_NULL_HANDLE;
       VkSwapchainKHR swapchain = VK_NULL_HANDLE;
       VkFormat format = VK_FORMAT_UNDEFINED;
@@ -437,7 +443,12 @@ namespace scfa::gal
     /**
      * A device-local colour image with a view, usable as a target, a texture and a copy source or destination.
      */
-    RenderTargetVulkan::Buffer CreateColorTargetImage(VkFormat format, std::uint32_t width, std::uint32_t height);
+    RenderTargetVulkan::Buffer CreateColorTargetImage(
+      VkFormat format,
+      std::uint32_t width,
+      std::uint32_t height,
+      VkImageUsageFlags use = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT
+    );
     /**
      * The heads' targets. `sizes`: the size asked for each head; none at the start, when it is its window's.
      */
@@ -637,6 +648,14 @@ namespace scfa::gal
     [[nodiscard]] VkDescriptorSet
     PrepareGpuBindings(const GpuBindings& bindings, GpuSampler sampler, bool compute, bool ahead);
     /**
+     * The set of a program that writes targets (GpuProgramDesc::writesTargets), with their images ready for it.
+     */
+    [[nodiscard]] VkDescriptorSet PrepareGpuTargets(const GpuBindings& bindings);
+    /**
+     * An empty set of this layout from the frame's GPU-driven pools.
+     */
+    [[nodiscard]] VkDescriptorSet AllocateGpuSet(VkDescriptorSetLayout layout);
+    /**
      * Whether a dispatch with these bindings can run before the frame's own commands (ren_VulkanWorkAhead).
      */
     [[nodiscard]] bool DispatchMayGoAhead(const GpuBindings& bindings);
@@ -679,6 +698,14 @@ namespace scfa::gal
     bool mTessellationSupported = false; // Added in our engine implementation: tessellated passes draw only with it
     bool mDepthBiasClamp = false;        // the depthBiasClamp feature: pipelines keep the rasterizer state's clamp
     bool mMemoryBudget = false;          // VK_EXT_memory_budget enabled
+    /**
+     * VK_KHR_present_wait enabled: waits until the display has taken an image.
+     */
+    PFN_vkWaitForPresentKHR mWaitForPresent = nullptr;
+    DisplayWait mDisplayWait;
+    std::chrono::steady_clock::duration mCardWaited{}; ///< in WaitForDisplay, for the frame's gpuWaitMs
+    SilentDisplay mSilentDisplay;
+
     /**
      * VK_GOOGLE_display_timing enabled: which presented images reached the screen (CountDisplayedFrames).
      */
@@ -940,6 +967,11 @@ namespace scfa::gal
     VkDescriptorSetLayout mGpuSetLayout = VK_NULL_HANDLE;
     VkDescriptorSetLayout mGpuEmptySetLayout = VK_NULL_HANDLE; // set 1 of mGpuPipelineLayout, which no program uses
     VkPipelineLayout mGpuPipelineLayout = VK_NULL_HANDLE;
+    /**
+     * For programs that write targets: their images are set 1, the rest is as in mGpuPipelineLayout.
+     */
+    VkDescriptorSetLayout mGpuTargetSetLayout = VK_NULL_HANDLE;
+    VkPipelineLayout mGpuTargetPipelineLayout = VK_NULL_HANDLE;
     VkSampler mGpuSamplers[3]{};          // by GpuSampler
     vulkan::TrackedBuffer mGpuNullBuffer; // unbound t0..t3 and u0..u1
 

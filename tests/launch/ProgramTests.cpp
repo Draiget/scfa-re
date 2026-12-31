@@ -602,12 +602,65 @@ TEST(
   // Each way of `test` looks at them in the same place.
   const std::string dry =
     "-DSCFA_HOST=linux-x64 -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() + "\" -- --dry-run ";
-  for (const std::string command : {"test dev", "test release", "test races", "test memory", "test coverage"}) {
+  for (const std::string command :
+       {"test dev", "test release", "test races", "test memory", "test coverage", "test shipped"}) {
     EXPECT_TRUE(rules::Prints(dry + command + " -R").contains("-R needs <regex> behind it.")) << command;
     for (const std::string right : {"-R launch", "--rerun-failed", "-R \"a;b[c]d|e\" -E f"}) {
       const std::string said = rules::Prints(dry + command + " " + right);
       EXPECT_TRUE(said.contains("cmake --build")) << command << " " << right << ": " << said;
     }
+  }
+}
+
+/**
+ * A Windows computer builds the 32-bit game too: every step of `--target windows-x86` is that game's, and so is the
+ * line that repeats a test that failed. No other system builds it.
+ */
+TEST(
+  Programs,
+  TestTheOtherGameOfThisComputer
+)
+{
+  const auto says = [](const std::string& host, const std::string& words) {
+    return rules::Prints(
+      "-DSCFA_HOST=" + host + " -P \"" + (rules::kSource / "cmake/launch/scfa.cmake").generic_string() +
+      "\" -- --dry-run " + words
+    );
+  };
+  const std::string said = says("windows-x64", "test shipped --target windows-x86");
+  for (const char* const step : {"cmake --preset ", "cmake --build --preset ", "ctest --preset "}) {
+    EXPECT_TRUE(said.contains(step + std::string("windows-x86-shipped"))) << step << said;
+  }
+  EXPECT_FALSE(said.contains("windows-x64")) << said;
+  EXPECT_TRUE(says("windows-x64", "test shipped").contains("ctest --preset windows-x64-shipped"));
+  EXPECT_TRUE(says("windows-x64", "test dev --target windows-x86").contains("test shipped"));
+  EXPECT_TRUE(says("linux-x64", "test shipped --target windows-x86").contains("works for this computer, linux-x64"));
+
+  const std::filesystem::path script = rules::WorkFolder("made-for.cmake");
+  std::ofstream(script, std::ios::binary) << "set(SCFA_ROOT \"" + rules::kSource.generic_string() + R"(")
+set(SCFA_HOST windows-x64)
+include("${SCFA_ROOT}/cmake/launch/steps.cmake")
+include("${SCFA_ROOT}/cmake/launch/disk.cmake")
+set(SCFA_COMMAND scfa)
+set(SCFA_DRY_RUN ON)
+function(scfa_try_logged out)
+  set(${out} 0 PARENT_SCOPE)
+endfunction()
+function(again target)
+  scfa_make_for("${target}")
+  scfa_try_tests(status shipped "test shipped" "")
+  message(NOTICE "again: ${status_AGAIN}.")
+endfunction()
+again(windows-x86)
+again(windows-x64)
+scfa_configure_presets(folders)
+message(NOTICE "folders: ${folders};")
+)";
+  const std::string lines = rules::Prints("-P \"" + script.generic_string() + "\"");
+  EXPECT_TRUE(lines.contains("again: scfa test shipped --target windows-x86.")) << lines;
+  EXPECT_TRUE(lines.contains("again: scfa test shipped.")) << lines;
+  for (const char* const folder : {"windows-x64-shipped;", "windows-x86-shipped;"}) { // `clean` deletes these
+    EXPECT_TRUE(lines.contains(folder)) << lines;
   }
 }
 

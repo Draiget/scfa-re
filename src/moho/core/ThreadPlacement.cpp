@@ -617,7 +617,7 @@ namespace moho
     if (!placed && !sTold.exchange(true)) {
       try {
         scfa::Warnf("The system refused a network thread the class of the frame: packets may wait behind other work");
-      } catch (...) { // without memory the line is left out: a library's C code called this
+      } catch (...) { // a library's C code called this, and no error may reach it
       }
     }
   }

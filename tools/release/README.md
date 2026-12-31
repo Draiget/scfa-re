@@ -1,6 +1,6 @@
 # Nightly releases
 
-The [Nightly release workflow](../../.github/workflows/nightly-release.yml) publishes master's head as the latest release when that night's [Replay parity](../parity-data/README.md) run has new desyncs in at most 5 % of the replays it played. Replay parity takes about 5 h 30 min. Its nightly schedule is off, so no nightly is published by itself now: a release is built by starting this workflow by hand (`publish` ticked, `parity_run` naming a parity run).
+The [Nightly release workflow](../../.github/workflows/nightly-release.yml) publishes master's head as the latest release when that night's [Replay parity](../parity-data/README.md) run has new desyncs in at most 5 % of the replays it played, and the newest [Shipped tests](../../.github/workflows/shipped-tests.yml) on master passed. Replay parity takes about 5 h 30 min. Its nightly schedule is off, so no nightly is published by itself now: a release is built by starting this workflow by hand (`publish` ticked, `parity_run` naming a parity run).
 
 | Job | What it does |
 |---|---|
@@ -29,6 +29,8 @@ The notes say the same in one line ("Tested on FAF game version …"). The relea
 The game updates itself only from a signed release: with "Update automatically" on (the default) the launcher downloads the newest release's package and setup, checks the signature and each SHA-256, and starts that setup, which waits for the game to close, installs it with its undo, and starts the game again when the player chose Restart now (`src/moho/app/LauncherUpdates.cpp`, `data/scfa/modules/lua/ui/launcher/updates.lua`). The Android app only says that a release is out and opens its APK in the phone's browser, and Android takes it over the app when it is signed with the same key. A development build never installs a release over itself. Setup checks a release's `release.json` too when the release has one.
 
 [check/ParityGate.h](check/ParityGate.h) decides from the parity report: it divides the new desyncs (a `desync` verdict that the expected file doesn't list) by the replays that reached a checksum verdict (`pass`, `desync`, `expected-desync`), and cancels the release when that is more than 5 %, or when no replay reached one. Crashes, timeouts and other failures don't count. A release published with new failures says so in its notes and names them ([check/ReleaseNotes.h](check/ReleaseNotes.h)). A parity run that failed publishes nothing, and neither does a parity run started by hand, which may have played any commit or set.
+
+The `plan` job also asks how the newest finished Shipped tests on master ended ([shipped-form.js](../../.github/scripts/shipped-form.js), `release`): all tests on the code that people download. When they failed, never came to an end or are more than 7 days old, a release that starts by itself is not published. One started by hand goes on, and the run's summary says how the tests stand. It also says how many commits of the release those tests did not see.
 
 ## Notes for players
 

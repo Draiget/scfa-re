@@ -66,6 +66,7 @@
 #include "scfa/core/containers/String.h"
 #include "scfa/core/containers/ReadArchive.h"
 #include "scfa/core/containers/WriteArchive.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/reflection/BadRefCast.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "scfa/core/reflection/SerializationError.h"

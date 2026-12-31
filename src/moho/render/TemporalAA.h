@@ -101,9 +101,9 @@ namespace moho
 
     /**
      * Blends the frame (`copy`, the head's colour, also bound as the target) over the view at (`x`, `y`), `width` by
-     * `height`, with the history, and writes the result into the bound target, unless `composite` is false and the
-     * caller calls `DrawResult`. Reads the bound depth, or `worldDepth` where the world was drawn at another size than
-     * `copy` has it.
+     * `height`, with the history, and writes the result into the bound target, unless `composite` is false: then the
+     * caller reads `ResolvedFrame`, or calls `DrawResult` where there is none. Reads the bound depth, or `worldDepth`
+     * where the world was drawn at another size than `copy` has it.
      */
     [[nodiscard]] bool Resolve(
       scfa::gal::RenderTarget& copy,
@@ -114,6 +114,14 @@ namespace moho
       int height,
       bool composite = true
     );
+
+    /**
+     * What the last `Resolve` made, in a texture as large as its `copy` (ren_TaaTextures), or none.
+     */
+    [[nodiscard]] scfa::gal::RenderTarget* ResolvedFrame() const noexcept
+    {
+      return mFrameWritten ? mFrameOut.get() : nullptr;
+    }
 
     /**
      * Draws what the last `Resolve` made for this view into the bound target: colour and glow.
@@ -135,6 +143,16 @@ namespace moho
     void UpdateShadingRate();
 
     /**
+     * The compute program of `define` (none: the plain one) for the history as it is kept, `part` in its name.
+     */
+    [[nodiscard]] std::shared_ptr<scfa::gal::GpuProgram> MakeCompute(const char* part, const char* define) const;
+
+    /**
+     * `mFrameOut` in the size of `copy`, or any with `whole` false, when nothing is written into it.
+     */
+    [[nodiscard]] bool EnsureFrameOut(scfa::gal::RenderTarget& copy, bool whole);
+
+    /**
      * The program for a depth of another size than the frame, made when first asked for; false when it can't be.
      */
     [[nodiscard]] bool MakeApartCompute();
@@ -150,7 +168,12 @@ namespace moho
      * The history holds 16 bits a channel (ren_TaaPack).
      */
     bool mPacked = false;
-    bool mSharp = false; // ren_TaaSharp
+    bool mSharp = false;                                // ren_TaaSharp
+    int mTexturesAsked = 0;                             // ren_TaaTextures
+    int mTextures = 0;                                  // what the renderer and the programs made of it
+    std::shared_ptr<scfa::gal::RenderTarget> mFrameOut; // the resolved frame, for sharpening and grading
+    int mFrameOutSize[2]{};
+    bool mFrameWritten = false; // the last resolve wrote mFrameOut
     std::shared_ptr<scfa::gal::GpuBuffer> mHistory[2];
     std::shared_ptr<scfa::gal::GpuBuffer> mHistoryDistance[2]; // each pixel's distance along the view (ren_TaaReject)
     std::uint32_t mHistoryCapacity = 0U;

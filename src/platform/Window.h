@@ -208,6 +208,12 @@ namespace platform::window
    * Changes nothing and returns false where ChangesDisplayMode is false.
    */
   bool SetFullscreenMode(Handle window, int width, int height, int refreshHz);
+
+  /**
+   * The pictures a second of the mode that SetFullscreenMode gave the window's display, which the display's own rate
+   * does not name. 0 for a window and for a full screen in the desktop's mode.
+   */
+  [[nodiscard]] double FullscreenModeRate(Handle window);
   void Raise(Handle window);
   /**
    * Brings the window up for something that can't wait: shown again when minimized, in front where the system lets it,
@@ -279,6 +285,17 @@ namespace platform::window
    */
   void NoteEventsTaken() noexcept;
   [[nodiscard]] bool PollEvent(Event& event);
+  /**
+   * @brief Added in our engine implementation (issue #1413): whether a mouse move in `window` is the next event.
+   *
+   * Reads what the window system has queued, as HasEvents does, and takes nothing.
+   */
+  [[nodiscard]] bool NextEventMoves(Handle window);
+  /**
+   * @brief Added in our engine implementation (issue #1413): whether events are taken from the window system and wait
+   * here. Asks the system for nothing.
+   */
+  [[nodiscard]] bool HoldsEvents();
 
   /**
    * Sees every event before PollEvent returns it, and may change it; true keeps it from the engine. One filter.

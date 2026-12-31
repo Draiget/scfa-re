@@ -13,8 +13,10 @@
 #include <objbase.h>
 #else
 #include <csignal>
+#include <unistd.h>
 
 #include "platform/posix/Backtrace.h"
+#include "platform/posix/FatalSignals.h"
 #include "platform/posix/SystemPosix.h"
 #endif
 
@@ -55,6 +57,7 @@
 #include "moho/net/RejoinKey.h"
 #include "moho/path/FlowField.h"
 #include "moho/animation/CAniActor.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #if SCFA_SERVER_MODE
 #include "remote/AnimationTracks.h"
 #include "remote/SyncRouting.h"
@@ -130,7 +133,8 @@ namespace
   }
 #else
   /**
-   * The POSIX counterpart of the crash filter: a fatal signal is reported as a crash.
+   * The POSIX counterpart of the crash filter: a fatal signal is reported as a crash. It takes no memory and waits for
+   * no lock, as the crash may have come in the middle of either (platform/posix/FatalSignals.h).
    */
   void ReplayCrashSignal(
     const int signalNumber,
@@ -138,16 +142,25 @@ namespace
     void*
   )
   {
-    std::printf(
-      "[%s] CRASH signal %d at %p\n", gLabel.c_str(), signalNumber, info != nullptr ? info->si_addr : nullptr
-    );
-    std::fflush(stdout);
+    char line[512];
+    const auto write = [&line](const int length) {
+      const std::size_t most = sizeof(line) - 1; // a longer label is cut
+      (void)!::write(1, line, std::min(static_cast<std::size_t>(std::max(length, 0)), most));
+    };
+    const void* const address = info != nullptr ? info->si_addr : nullptr;
+    write(std::snprintf(line, sizeof(line), "[%s] CRASH signal %d at %p\n", gLabel.c_str(), signalNumber, address));
     void* frames[64];
     platform::posix::BacktraceSymbolsFd(frames, platform::posix::Backtrace(frames, 64), 1);
-    std::printf(
-      "[%s] VERDICT ended=False mismatches=%d crash=True\n", gLabel.c_str(), scfa::headless::ChecksumMismatchCount()
+    write(
+      std::snprintf(
+        line,
+        sizeof(line),
+        "[%s] VERDICT ended=False mismatches=%d crash=True\n",
+        gLabel.c_str(),
+        scfa::headless::ChecksumMismatchCount()
+      )
     );
-    EndProcess(kExitCrash);
+    std::_Exit(kExitCrash);
   }
 #endif
 
@@ -452,17 +465,13 @@ int HEADLESS_Main(
   ::SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
   ::SetUnhandledExceptionFilter(&ReplayCrashFilter);
 #else
-  {
-    struct sigaction action{};
-    action.sa_sigaction = &ReplayCrashSignal;
-    action.sa_flags = SA_SIGINFO;
-    sigemptyset(&action.sa_mask);
-    for (const int signalNumber : {SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT}) {
-      (void)::sigaction(signalNumber, &action, nullptr);
-    }
+  std::setvbuf(stdout, nullptr, _IOLBF, 0); // each line is out at once: a crash can't send on what waits in a buffer
+  if (const int refused = platform::posix::TakeSignals(&ReplayCrashSignal, 0); refused != 0) {
+    std::println("[headless] the system refused a handler for signal {}", refused);
   }
 #endif
   scfa::SetDieHandler(&ReplayDieHandler);
+  scfa::RefusalsEndTheProgram();
 
   // Issue #725: a key for the seat a match keeps for a carried player; its public half goes into the match file.
   if (moho::CFG_GetArgOption("--make-seat-key", 0, nullptr)) {

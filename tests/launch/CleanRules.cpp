@@ -24,7 +24,7 @@ namespace
     {kDisk,
      "scfa_configure_presets",
      "if",
-     {"name", "MATCHES", "^${SCFA_HOST}-"},
+     {"name", "MATCHES", "^(${systems})-"},
      "only the folders of the commands' own presets may go. The other folders below build/ are builds that somebody "
      "made by hand, such as build/macos-client"},
     {kDisk,

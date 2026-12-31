@@ -142,16 +142,16 @@ namespace moho
     SNetPacket* ReadPacket();
 
     [[nodiscard]]
-    SNetPacket* NewConnectPacket() const;
+    SNetPacket& NewConnectPacket() const;
 
     [[nodiscard]]
-    SNetPacket* NewAnswerPacket() const;
+    SNetPacket& NewAnswerPacket() const;
 
     [[nodiscard]]
-    SNetPacket* NewGoodbyePacket() const;
+    SNetPacket& NewGoodbyePacket() const;
 
     [[nodiscard]]
-    SNetPacket* NewPacket(bool inherit, int size, EPacketType state) const;
+    SNetPacket& NewPacket(bool inherit, int size, EPacketType state) const;
 
     void SendPacket(SNetPacket* packet);
 

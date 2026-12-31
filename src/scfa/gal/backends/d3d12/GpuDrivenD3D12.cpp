@@ -45,6 +45,22 @@ namespace scfa::gal
     constexpr std::uint32_t kExtraSlot = kDepthSlot + 1U;                      // t7, GpuBindings::extraTarget
     constexpr std::uint32_t kExtraTextureSlot = kExtraSlot + 1U;               // t8, GpuBindings::extraTexture
     constexpr std::uint32_t kReadSlots = kExtraTextureSlot + 1U;               // t0..t8
+    constexpr DXGI_FORMAT kWritableFormats[] = {DXGI_FORMAT_R8G8B8A8_UNORM};   // by GpuTargetFormat
+
+    /**
+     * Whether compute programs can write textures of `format` and shaders sample them.
+     */
+    [[nodiscard]] bool TakesTextureWrites(
+      ID3D12Device& device,
+      const DXGI_FORMAT format
+    ) noexcept
+    {
+      D3D12_FEATURE_DATA_FORMAT_SUPPORT support{format, D3D12_FORMAT_SUPPORT1_NONE, D3D12_FORMAT_SUPPORT2_NONE};
+      constexpr UINT kFirst = D3D12_FORMAT_SUPPORT1_TEXTURE2D | D3D12_FORMAT_SUPPORT1_SHADER_SAMPLE |
+        D3D12_FORMAT_SUPPORT1_TYPED_UNORDERED_ACCESS_VIEW;
+      return SUCCEEDED(device.CheckFeatureSupport(D3D12_FEATURE_FORMAT_SUPPORT, &support, sizeof(support))) &&
+        (support.Support1 & kFirst) == kFirst && (support.Support2 & D3D12_FORMAT_SUPPORT2_UAV_TYPED_STORE) != 0;
+    }
 
     /**
      * The Direct3D 12 device, while it exists (buffers can outlive it at exit).
@@ -270,7 +286,8 @@ namespace scfa::gal
 
   void DeviceD3D12::CreateGpuDrivenObjects()
   {
-    // One root signature per sampler kind: b0 root CBV, t0..t8 table, u0..u1 table, s0 static.
+    // One root signature per sampler kind: b0 root CBV, t0..t8 table, u0..u1 table, s0 static. And one more each for
+    // programs that write targets, whose second table goes on to u3.
     D3D12_DESCRIPTOR_RANGE reads{};
     reads.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
     reads.NumDescriptors = kReadSlots;
@@ -320,19 +337,23 @@ namespace scfa::gal
       desc.pParameters = parameters;
       desc.NumStaticSamplers = mRayQuery ? 2U : 1U;
       desc.pStaticSamplers = samplers;
-      ComPtr<ID3DBlob> serialized;
-      ComPtr<ID3DBlob> errors;
-      if (FAILED(mLibrary.serializeRootSignature(&desc, D3D_ROOT_SIGNATURE_VERSION_1, &serialized, &errors))) {
-        scfa::Warnf("D3D12: no root signature for GPU-driven programs; they stay off");
-        return;
+      for (const bool targets : {false, true}) {
+        writes.NumDescriptors = targets ? kGpuMaxWriteBuffers + kGpuMaxWriteTargets : kGpuMaxWriteBuffers;
+        ComPtr<ID3DBlob> serialized;
+        ComPtr<ID3DBlob> errors;
+        ComPtr<ID3D12RootSignature>& made = (targets ? mGpuTargetRootSignatures : mGpuRootSignatures)[kind];
+        if (FAILED(mLibrary.serializeRootSignature(&desc, D3D_ROOT_SIGNATURE_VERSION_1, &serialized, &errors))) {
+          scfa::Warnf("D3D12: no root signature for GPU-driven programs; they stay off");
+          return;
+        }
+        CheckHresult(
+          "GpuDrivenD3D12.cpp",
+          __LINE__,
+          mDevice->CreateRootSignature(
+            0U, serialized->GetBufferPointer(), serialized->GetBufferSize(), IID_PPV_ARGS(&made)
+          )
+        );
       }
-      CheckHresult(
-        "GpuDrivenD3D12.cpp",
-        __LINE__,
-        mDevice->CreateRootSignature(
-          0U, serialized->GetBufferPointer(), serialized->GetBufferSize(), IID_PPV_ARGS(&mGpuRootSignatures[kind])
-        )
-      );
     }
 
     D3D12_INDIRECT_ARGUMENT_DESC draw{};
@@ -357,11 +378,13 @@ namespace scfa::gal
     // Null views for unbound buffer slots (a texture-typed null view is not a buffer).
     D3D12_DESCRIPTOR_HEAP_DESC heapDesc{};
     heapDesc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
-    heapDesc.NumDescriptors = 2U;
+    heapDesc.NumDescriptors = 3U;
     CheckHresult("GpuDrivenD3D12.cpp", __LINE__, mDevice->CreateDescriptorHeap(&heapDesc, IID_PPV_ARGS(&mGpuNullHeap)));
     mNullBufferView = mGpuNullHeap->GetCPUDescriptorHandleForHeapStart();
     mNullWriteView = mNullBufferView;
     mNullWriteView.ptr += mDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    mNullTargetView = mNullWriteView;
+    mNullTargetView.ptr += mDevice->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     D3D12_SHADER_RESOURCE_VIEW_DESC nullView{};
     nullView.Format = DXGI_FORMAT_R32_UINT;
     nullView.ViewDimension = D3D12_SRV_DIMENSION_BUFFER;
@@ -373,11 +396,18 @@ namespace scfa::gal
     nullWrite.ViewDimension = D3D12_UAV_DIMENSION_BUFFER;
     nullWrite.Buffer.NumElements = 1U;
     mDevice->CreateUnorderedAccessView(nullptr, nullptr, &nullWrite, mNullWriteView);
+    D3D12_UNORDERED_ACCESS_VIEW_DESC nullTarget{};
+    nullTarget.Format = kWritableFormats[0];
+    nullTarget.ViewDimension = D3D12_UAV_DIMENSION_TEXTURE2D;
+    mDevice->CreateUnorderedAccessView(nullptr, nullptr, &nullTarget, mNullTargetView);
 
     // CopyVertexBufferRegion is CopyBufferRegion on the direct list.
     mGpuFeatures = kGpuFeatureVertexPulling | kGpuFeatureCompute | kGpuFeatureIndirectDraw | kGpuFeatureBufferCopy;
     // Hull and domain shaders are part of every feature level this device is created at (11_0 and up).
     mGpuFeatures |= kGpuFeatureTessellation;
+    if (TakesTextureWrites(*mDevice.Get(), kWritableFormats[static_cast<int>(GpuTargetFormat::Rgba8)])) {
+      mGpuFeatures |= kGpuFeatureTextureWrites;
+    }
     D3D12_FEATURE_DATA_ARCHITECTURE architecture{};
     mIntegratedGpu =
       SUCCEEDED(mDevice->CheckFeatureSupport(D3D12_FEATURE_ARCHITECTURE, &architecture, sizeof(architecture))) &&
@@ -419,6 +449,9 @@ namespace scfa::gal
   {
     mGpuFeatures = 0U;
     for (ComPtr<ID3D12RootSignature>& signature : mGpuRootSignatures) {
+      signature.Reset();
+    }
+    for (ComPtr<ID3D12RootSignature>& signature : mGpuTargetRootSignatures) {
       signature.Reset();
     }
     mDrawIndirectSignature.Reset();
@@ -576,12 +609,16 @@ namespace scfa::gal
     program->mDesc.sourceBytes = 0U;
 
     if (desc.computeEntry != nullptr) {
+      if (desc.writesTargets && (mGpuFeatures & kGpuFeatureTextureWrites) == 0U) {
+        return {};
+      }
       program->mComputeCode = CompileStage(desc, desc.computeEntry, L"cs_6_0");
       if (program->mComputeCode.empty()) {
         return {};
       }
       D3D12_COMPUTE_PIPELINE_STATE_DESC pipeline{};
-      pipeline.pRootSignature = mGpuRootSignatures[static_cast<int>(desc.sampler)].Get();
+      pipeline.pRootSignature =
+        (desc.writesTargets ? mGpuTargetRootSignatures : mGpuRootSignatures)[static_cast<int>(desc.sampler)].Get();
       pipeline.CS = {program->mComputeCode.data(), program->mComputeCode.size()};
       const std::lock_guard<std::recursive_mutex> lock(mMutex);
       if (FAILED(mDevice->CreateComputePipelineState(&pipeline, IID_PPV_ARGS(&program->mCompute)))) {
@@ -607,6 +644,47 @@ namespace scfa::gal
       }
     }
     return program;
+  }
+
+  std::shared_ptr<RenderTarget> DeviceD3D12::CreateWritableTarget(
+    const std::uint32_t width,
+    const std::uint32_t height,
+    const GpuTargetFormat format
+  )
+  {
+    if ((mGpuFeatures & kGpuFeatureTextureWrites) == 0U || width == 0U || height == 0U) {
+      return {};
+    }
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    D3D12_HEAP_PROPERTIES heap{};
+    heap.Type = D3D12_HEAP_TYPE_DEFAULT;
+    D3D12_RESOURCE_DESC desc{};
+    desc.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+    desc.Width = width;
+    desc.Height = height;
+    desc.DepthOrArraySize = 1U;
+    desc.MipLevels = 1U;
+    desc.Format = kWritableFormats[static_cast<int>(format)];
+    desc.SampleDesc.Count = 1U;
+    desc.Flags = D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+    std::vector<RenderTargetD3D12::Buffer> buffers(1U);
+    RenderTargetD3D12::Buffer& buffer = buffers.front();
+    CheckHresult(
+      "GpuDrivenD3D12.cpp",
+      __LINE__,
+      mDevice->CreateCommittedResource(
+        &heap, D3D12_HEAP_FLAG_NONE, &desc, kTextureRead, nullptr, IID_PPV_ARGS(&buffer.resource.resource)
+      )
+    );
+    static_cast<void>(buffer.resource.resource->SetName(
+      (L"writable target " + std::to_wstring(width) + L"x" + std::to_wstring(height)).c_str()
+    ));
+    buffer.resource.state = kTextureRead;
+    buffer.shaderResourceView = AllocateDescriptor(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    mDevice->CreateShaderResourceView(buffer.resource.resource.Get(), nullptr, buffer.shaderResourceView);
+    buffer.writeView = AllocateDescriptor(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    mDevice->CreateUnorderedAccessView(buffer.resource.resource.Get(), nullptr, nullptr, buffer.writeView);
+    return std::shared_ptr<RenderTarget>(new RenderTargetD3D12(std::move(buffers), nullptr));
   }
 
   ID3D12PipelineState* DeviceD3D12::GpuPipelineFor(
@@ -714,6 +792,7 @@ namespace scfa::gal
   void DeviceD3D12::PrepareGpuBindings(
     const GpuBindings& bindings,
     const bool compute,
+    const bool targets,
     D3D12_GPU_VIRTUAL_ADDRESS& constants,
     D3D12_GPU_DESCRIPTOR_HANDLE& readTable,
     D3D12_GPU_DESCRIPTOR_HANDLE& writeTable
@@ -724,7 +803,7 @@ namespace scfa::gal
     // constants already uploaded and a read table already allocated.
     D3D12_CPU_DESCRIPTOR_HANDLE cpu{};
     for (int attempt = 0; attempt < 3; ++attempt) {
-      readTable = AllocateTable(kReadSlots + kGpuMaxWriteBuffers, cpu);
+      readTable = AllocateTable(kReadSlots + kGpuMaxWriteBuffers + (targets ? kGpuMaxWriteTargets : 0U), cpu);
       const std::uint64_t epoch = mArenaEpoch;
       EnsureRayTables();
       if (epoch == mArenaEpoch) {
@@ -818,6 +897,26 @@ namespace scfa::gal
       destination.ptr += static_cast<SIZE_T>(slot) * increment;
       mDevice->CopyDescriptorsSimple(1U, destination, view, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
     }
+    for (std::uint32_t slot = 0U; targets && slot < kGpuMaxWriteTargets; ++slot) {
+      D3D12_CPU_DESCRIPTOR_HANDLE view = mNullTargetView;
+      if (auto* const target = static_cast<RenderTargetD3D12*>(bindings.writeTargets[slot])) {
+        RenderTargetD3D12::Buffer& buffer = target->Current();
+        if (buffer.writeView.ptr != 0U) {
+          view = buffer.writeView;
+          if (buffer.resource.state == D3D12_RESOURCE_STATE_UNORDERED_ACCESS) {
+            // Written before and not read since, so no transition puts the two writes in order.
+            D3D12_RESOURCE_BARRIER barrier{};
+            barrier.Type = D3D12_RESOURCE_BARRIER_TYPE_UAV;
+            barrier.UAV.pResource = buffer.resource.resource.Get();
+            mPendingBarriers.push_back(barrier);
+          }
+          Transition(buffer.resource, D3D12_RESOURCE_STATE_UNORDERED_ACCESS);
+        }
+      }
+      D3D12_CPU_DESCRIPTOR_HANDLE destination = writeCpu;
+      destination.ptr += static_cast<SIZE_T>(kGpuMaxWriteBuffers + slot) * increment;
+      mDevice->CopyDescriptorsSimple(1U, destination, view, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+    }
   }
 
   void DeviceD3D12::DrawGpuProgram(
@@ -836,7 +935,7 @@ namespace scfa::gal
     D3D12_GPU_VIRTUAL_ADDRESS constants = 0U;
     D3D12_GPU_DESCRIPTOR_HANDLE readTable{};
     D3D12_GPU_DESCRIPTOR_HANDLE writeTable{};
-    PrepareGpuBindings(call.bindings, false, constants, readTable, writeTable);
+    PrepareGpuBindings(call.bindings, false, false, constants, readTable, writeTable);
 
     // No upload may hand the commands to the GPU while the draw is half bound.
     struct Preparing
@@ -928,10 +1027,13 @@ namespace scfa::gal
     D3D12_GPU_VIRTUAL_ADDRESS constants = 0U;
     D3D12_GPU_DESCRIPTOR_HANDLE readTable{};
     D3D12_GPU_DESCRIPTOR_HANDLE writeTable{};
-    PrepareGpuBindings(dispatch.bindings, true, constants, readTable, writeTable);
+    const bool targets = program->mDesc.writesTargets;
+    PrepareGpuBindings(dispatch.bindings, true, targets, constants, readTable, writeTable);
     FlushBarriers();
 
-    mList->SetComputeRootSignature(mGpuRootSignatures[static_cast<int>(program->mDesc.sampler)].Get());
+    mList->SetComputeRootSignature(
+      (targets ? mGpuTargetRootSignatures : mGpuRootSignatures)[static_cast<int>(program->mDesc.sampler)].Get()
+    );
     mList->SetPipelineState(program->mCompute.Get());
     mList->SetComputeRootConstantBufferView(0U, constants);
     mList->SetComputeRootDescriptorTable(1U, readTable);
@@ -1071,14 +1173,19 @@ namespace scfa::gal
   )
   {
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
-    const CoarseShading coarse = mRatesReady ? how : CoarseShading::Off;
+    const bool ready = how == CoarseShading::Drawn ? mRateTile != 0U : mRatesReady;
+    const CoarseShading coarse = ready ? how : CoarseShading::Off;
     if (coarse == mCoarseShading) {
       return;
     }
     mCoarseShading = coarse;
-    mList->RSSetShadingRateImage(
-      coarse != CoarseShading::Off ? mRateImage.resource.Get() : nullptr, coarse == CoarseShading::Pairs
-    );
+    ApplyCoarseShading();
+  }
+
+  void DeviceD3D12::ApplyCoarseShading()
+  {
+    const bool image = mCoarseShading == CoarseShading::Pairs || mCoarseShading == CoarseShading::Tiles;
+    mList->RSSetShadingRateImage(image ? mRateImage.resource.Get() : nullptr, mCoarseShading);
   }
 
   // ---------------------------------------------------------------------------

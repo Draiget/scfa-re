@@ -3,6 +3,7 @@
 #pragma once
 
 #include "platform/PlatformDefines.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 #include <array>
 #include <atomic>
@@ -259,7 +260,7 @@ namespace lua
     {
       void* const block = LargeBufferAllocate(count * sizeof(T));
       if (block == nullptr) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::Throw(count * sizeof(T));
       }
       return static_cast<T*>(block);
     }

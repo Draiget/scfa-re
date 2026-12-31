@@ -709,6 +709,16 @@ scfa_library(dxsdk RELEASE jun10
   URL https://download.microsoft.com/download/A/E/7/AE743F1F-632B-4809-87A9-AA1BB3458E31/DXSDK_Jun10.exe
   SHA256 any 705271dc83bfee54d9b94e028426e288d5f070784b7446d164f48ecfbb2a02cb
   SHA256 contents f89eaea8edc4572e4caf3285f82ebc7f7fbe352d640eea0cb20ff9a9adb30e96)
+scfa_library(flatbuffers RELEASE 26.12.11
+  FREE "builds or checks, and is in nothing that a player gets"
+  NEWEST github:google/flatbuffers
+  LICENSE "Apache-2.0"
+  UNTOLD "only our own checks use it"
+  FOR "the facts that tools/architecture-guard keeps from one run to the next"
+  URL https://github.com/google/flatbuffers/archive/refs/tags/v<release>.tar.gz
+  FOLDER flatbuffers-<release>
+  FILE flatbuffers-<release>.tar.gz
+  SHA256 any e08a67d118193cde575ad720f8c153984cfa2309971343cf7196612e689cb301)
 scfa_library(googletest RELEASE 1.18.0
   FREE "builds or checks, and is in nothing that a player gets"
   NEWEST github:google/googletest

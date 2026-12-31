@@ -52,6 +52,7 @@
 #include "scfa/gal/PipelineDefer.h"
 #include "moho/render/GpuPathSettings.h"
 #include "platform/PlatformDefines.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace
 {
@@ -948,12 +949,104 @@ namespace moho
     return context != nullptr && scfa::gal::UsesD3D10EffectDialect(context->mDeviceType);
   }
 
+  bool ren_ParticleCoarse = true;
+  float ren_ParticleCoarseSteps = 6.0f;
+
+  TConVar<bool> gTConVar_ren_ParticleCoarse(
+    "ren_ParticleCoarse",
+    "Shade particles once for a block of 2x2 pixels where that can't be seen: those whose picture is soft at the size "
+    "they have on the screen, as smoke, dust and glows are. Sparks and other sharp ones, and the edges of all of them, "
+    "keep every pixel. On views of 5 million pixels and more (4K), with Direct3D 12 on cards that can shade in blocks, "
+    "and with ren_ParticleMerge and ren_ParticleTrim on. Turning it on in a game builds the particle effect anew.",
+    &ren_ParticleCoarse
+  );
+
+  TConVar<float> gTConVar_ren_ParticleCoarseSteps(
+    "ren_ParticleCoarseSteps",
+    "How much a particle that ren_ParticleCoarse shades in blocks may differ from one shaded for every pixel, in steps "
+    "of 255, but for a few of its pixels. The default is 6; 0 shades every pixel, 1000 nearly all particles in blocks.",
+    &ren_ParticleCoarseSteps
+  );
+
+  namespace
+  {
+    /**
+     * Added in our engine implementation (`ren_ParticleCoarse`): smaller views have too few pixels to save, and there a
+     * block of them is a larger part of the picture.
+     */
+    constexpr float kCoarseViewPixels = 5.0e6f;
+    bool sCoarseView = false;     // of the pass that is drawn now
+    bool sCoarseViewSeen = false; // of any so far
+
+    /**
+     * The steps of 255 that particles may change by in the pass that is drawn now; 0: every pixel is shaded.
+     */
+    [[nodiscard]] float CoarseSteps()
+    {
+      return sCoarseView && particlemerge::BuiltTechniques().coarse && ParticleCoarseWanted() ? ren_ParticleCoarseSteps
+                                                                                              : 0.0f;
+    }
+
+    /**
+     * While it lives, draws are shaded as coarsely as their vertex shader says.
+     */
+    class CoarseDraws
+    {
+    public:
+      explicit CoarseDraws(
+        scfa::gal::Device* const device
+      )
+        : mDevice(device)
+      {
+        if (mDevice != nullptr) {
+          mDevice->SetCoarseShading(scfa::gal::CoarseShading::Drawn);
+        }
+      }
+      CoarseDraws(const CoarseDraws&) = delete;
+      CoarseDraws& operator=(const CoarseDraws&) = delete;
+      ~CoarseDraws()
+      {
+        if (mDevice != nullptr) {
+          mDevice->SetCoarseShading(scfa::gal::CoarseShading::Off);
+        }
+      }
+
+    private:
+      scfa::gal::Device* mDevice; // nullptr: every pixel is shaded
+    };
+  } // namespace
+
+  bool ParticleCoarseWanted()
+  {
+    if (!ren_ParticleCoarse || !(ren_ParticleCoarseSteps > 0.0f) || !ParticleMergeWanted() || !ParticleTrimWanted()) {
+      return false;
+    }
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    if ((device->GetGpuDrivenFeatures() & scfa::gal::kGpuFeatureShadingRates) == 0U) {
+      return false;
+    }
+    if (sCoarseViewSeen) {
+      return true;
+    }
+    // Until a large view was drawn the window's size stands in, so that the effect is built once.
+    const scfa::gal::DeviceContext* const context = device->GetDeviceContext();
+    if (context == nullptr || context->GetHeadCount() <= 0) {
+      return false;
+    }
+    const scfa::gal::Head& head = context->GetHead(0U);
+    return static_cast<float>(head.mWidth) * static_cast<float>(head.mHeight) >= kCoarseViewPixels;
+  }
+
   void BindParticleTrimView()
   {
     if (ParticleTrimWanted() && particletrim::TechniquesBuilt()) {
       D3DVIEWPORT9 viewport{};
       scfa::gal::Device::GetInstance()->GetViewport(&viewport);
-      SetParticleTrimView(static_cast<float>(viewport.Width), static_cast<float>(viewport.Height));
+      const auto width = static_cast<float>(viewport.Width);
+      const auto height = static_cast<float>(viewport.Height);
+      SetParticleTrimView(width, height);
+      sCoarseView = width * height >= kCoarseViewPixels;
+      sCoarseViewSeen = sCoarseViewSeen || sCoarseView;
     }
   }
 
@@ -1158,6 +1251,7 @@ namespace moho
           context.vertexCount_ = asVertices ? ParticleVertices::VertexCount(wanted) : wanted;
           std::shared_ptr<scfa::gal::VertexBuffer> replacement;
           try {
+            const scfa::MayBeRefused without(scfa::RefusableRequest::EffectBatch);
             replacement = device->CreateVertexBuffer(&context);
           } catch (const scfa::gal::OutOfMemory&) {
             // A missing replacement below keeps the earlier passes and pauses further growth.
@@ -1549,11 +1643,13 @@ namespace moho
 
     /**
      * Added in our engine implementation (`ren_ParticleTrim`): what the bucket's particles are drawn as; nullptr for
-     * the square, also while their texture's shape is being worked out.
+     * the square, also while their texture's shape is being worked out. With `coarse` (`ren_ParticleCoarse`) also a
+     * shape that is the square, for how soft its texture is.
      */
     [[nodiscard]] const particletrim::Shape* ShapeOf(
       GatheredParticles& gathered,
-      const SParticleRenderBucket& bucket
+      const SParticleRenderBucket& bucket,
+      const bool coarse = false
     )
     {
       const std::uint32_t key =
@@ -1583,7 +1679,8 @@ namespace moho
             )
           : nullptr;
       }
-      return gathered.shape != nullptr && gathered.shape->Trims() ? gathered.shape : nullptr;
+      const particletrim::Shape* const shape = gathered.shape;
+      return shape != nullptr && (shape->Trims() || (coarse && shape->softness.levels != 0U)) ? shape : nullptr;
     }
 
     /**
@@ -1599,6 +1696,7 @@ namespace moho
       ParticleBuffer* quad = nullptr;
       std::uint32_t next = 0U;
       const bool trims = ParticleTrimWanted() && particletrim::TechniquesBuilt();
+      const float coarse = trims ? CoarseSteps() : 0.0f;
       constexpr std::size_t kShapeFloats = std::size_t{4U} * particletrim::kVectors;
       std::array<float, kShapeFloats * particlemerge::kMaxRuns> shapes; // of the runs, when it trims
       std::uint32_t run = 0U;
@@ -1618,8 +1716,8 @@ namespace moho
         }
         next = found->second.first + count;
         if (trims) {
-          const particletrim::Shape* const shape = ShapeOf(found->second, bucket);
-          particletrim::WriteShape(shape, shapes.data() + kShapeFloats * run++);
+          const particletrim::Shape* const shape = ShapeOf(found->second, bucket, coarse > 0.0f);
+          particletrim::WriteShape(shape, shapes.data() + kShapeFloats * run++, coarse);
           mesh = shape != nullptr ? ParticleMesh::Polygon : mesh;
         }
         if (start == nullptr) {
@@ -1658,6 +1756,7 @@ namespace moho
       const std::uint32_t waited = scfa::gal::gDeferredDraws;
       {
         const scfa::gal::PipelineDeferScope mayWait;
+        const CoarseDraws rates(coarse > 0.0f && mesh == ParticleMesh::Polygon ? store.device : nullptr);
         quad->RenderInstances(store.buffer, static_cast<int>(draw.count), static_cast<int>(start->first), mesh);
       }
       store.device->SetEffectTextureList(nullptr, 0U);
@@ -1754,6 +1853,7 @@ namespace moho
     if (store != nullptr && !sParticleGather.ahead.empty()) {
       ++store->gathers;
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::EffectBatch);
         PlanSharedDraws(*store);
         (void)WriteGatheredRuns(*store, sParticleGather.ahead.data(), sParticleGather.ahead.size());
       } catch (const scfa::gal::OutOfMemory&) {

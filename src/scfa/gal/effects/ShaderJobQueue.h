@@ -16,6 +16,8 @@
 #include <mutex>
 #include <utility>
 
+#include "scfa/core/memory/MemoryRefusal.h"
+
 namespace scfa::gal::effects
 {
   /**
@@ -82,6 +84,7 @@ namespace scfa::gal::effects
   ) noexcept
   {
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::Shader);
       try {
         job();
         return true;

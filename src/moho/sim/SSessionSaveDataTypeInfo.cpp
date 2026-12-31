@@ -7,6 +7,7 @@
 #include <typeinfo>
 
 #include "moho/sim/CWldSession.h"
+#include "scfa/core/reflection/NewObjectRef.h"
 
 #include "scfa/core/reflection/StaticInitPhase.h"
 
@@ -68,8 +69,7 @@ void SSessionSaveDataTypeInfo::Init()
 
 scfa::RRef SSessionSaveDataTypeInfo::NewRef()
 {
-  SSessionSaveData* const object = new (std::nothrow) SSessionSaveData();
-  return MakeSSessionSaveDataRef(object);
+  return scfa::NewObjectRef<SSessionSaveData>();
 }
 
 scfa::RRef SSessionSaveDataTypeInfo::CtrRef(

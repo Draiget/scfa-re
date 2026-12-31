@@ -1824,7 +1824,7 @@ namespace lua::igc
 
 bool lua::IncrementalGcEnable(
   lua_State* const L
-) noexcept
+)
 {
   using namespace lua::igc;
   global_State* const g = L->l_G;
@@ -1835,10 +1835,7 @@ bool lua::IncrementalGcEnable(
     return false;
   }
 
-  auto* const collector = new (std::nothrow) Collector{};
-  if (collector == nullptr) {
-    return false;
-  }
+  auto* const collector = new Collector{};
   collector->g = g;
   collector->estimate = g->nblocks;
   {

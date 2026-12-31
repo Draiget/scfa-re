@@ -89,6 +89,12 @@ namespace scfa::online
 
   [[nodiscard]] LaunchPlayer ReadLaunchPlayer(const JsonNode& record);
   [[nodiscard]] GameLaunch ReadGameLaunch(const JsonNode& message);
+
+  /**
+   * Whether FAF's match_cancelled names the game of `launch`. An id that is missing or null names none.
+   */
+  [[nodiscard]] bool CancelsLaunch(const JsonNode& message, const GameLaunch& launch);
+
   /**
    * The match's switches; `player` may be null (no record yet: the default rating pair).
    */

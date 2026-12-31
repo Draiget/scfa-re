@@ -9,6 +9,7 @@
 
 #if SCFA_ARCH_64BIT
 
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cmath>
@@ -27,6 +28,7 @@
 #include "lua/LuaObject.h"
 #include "moho/ai/CAiAttackerImpl.h"
 #include "moho/ai/CAiFormationInstance.h"
+#include "moho/ai/CAiNavigatorAir.h"
 #include "moho/ai/CAiPathSpline.h"
 #include "moho/ai/CAiSteeringImpl.h"
 #include "moho/ai/IAiNavigator.h"
@@ -88,7 +90,8 @@ namespace
     }
     bool FollowingLeader() const override
     {
-      return false;
+      return mAircraft != nullptr &&
+        moho::CAiNavigatorAir::FollowsLeader(*mAircraft, mAircraft->mInfoCache.mFormationLeadRef.GetObjectPtr());
     }
     void IgnoreFormation(
       bool
@@ -122,6 +125,8 @@ namespace
     {
       return false;
     }
+
+    const moho::Unit* mAircraft = nullptr; // whose navigator it is, or none for a unit on the ground
   };
 
   /**
@@ -199,6 +204,63 @@ namespace
 
     std::array<moho::Unit*, 2> units;
     moho::Unit& guarded;
+    void* memory = std::memset(
+      moho::SimBlockLane::AllocateObject(sizeof(moho::CAiFormationInstance)),
+      0,
+      sizeof(moho::CAiFormationInstance)
+    );
+    moho::CAiFormationInstance* formation;
+    StandingNavigator navigator;
+  };
+
+  /**
+   * The first unit, an aircraft, and the second, on the ground, move in one formation, each in a group of its own. With
+   * `farGroupFirst` a ground group far from both comes before the second unit's.
+   */
+  struct MixedFormationScene
+  {
+    MixedFormationScene(
+      World& world,
+      const bool overlap,
+      const bool farGroupFirst
+    )
+      : aircraft(*world.first->unit)
+      , ground(*world.second->unit)
+      , formation(new (memory) moho::CAiFormationInstance())
+    {
+      moho::SimBlockLane::SetNumber(formation, 1u);
+      formation->mCommandType = moho::EUnitCommandType::UNITCOMMAND_FormMove;
+      if (farGroupFirst) {
+        moho::SOffsetInfo apart;
+        apart.mCenter.x = 200.0f;
+        formation->mOffsetInfo[formation->GetLayer(&ground)].push_back(apart);
+      }
+      for (moho::Unit* const unit : {&aircraft, &ground}) {
+        formation->mUnits.push_back(moho::WeakPtr<moho::IUnit>(unit));
+        moho::SOffsetInfo group;
+        group.mSpeed = 4.0f;
+        moho::SUnitOffsetInfo& slot = group.mUnitOffsets[unit->GetEntityId()];
+        slot.mUnit.Set(unit);
+        slot.mLeaderPriority = 1;
+        const std::int32_t layer = formation->GetLayer(unit);
+        group.mCenter.x = layer == 0 && !overlap ? 100.0f : 0.0f;
+        formation->mOffsetInfo[layer].push_back(group);
+      }
+      aircraft.AiNavigator = &navigator;
+      aircraft.GuardedUnitRef.Set(&ground); // the shortest way to a formation without an order
+      ground.GuardFormation = formation;
+    }
+    ~MixedFormationScene()
+    {
+      ground.GuardFormation = nullptr;
+      aircraft.GuardedUnitRef.Set(nullptr);
+      aircraft.AiNavigator = nullptr;
+      formation->CFormationInstance::~CFormationInstance(); // the whole one leaves a formation database, too
+      moho::SimBlockLane::FreeObject(memory);
+    }
+
+    moho::Unit& aircraft;
+    moho::Unit& ground;
     void* memory = std::memset(
       moho::SimBlockLane::AllocateObject(sizeof(moho::CAiFormationInstance)),
       0,
@@ -1091,6 +1153,45 @@ TEST_F(
   }
 }
 
+/**
+ * Over a ground group of its formation an aircraft follows that group's leader, else its own group's.
+ */
+TEST_F(
+  UnitTicksAhead,
+  AnAircraftFollowsTheLeaderOfTheGroundGroupBelow
+)
+{
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  for (const bool overlap : {true, false}) {
+    for (const bool farGroupFirst : {false, true}) {
+      SCOPED_TRACE(::testing::Message() << "overlap " << overlap << ", far group first " << farGroupFirst);
+      World world(mBlueprint, kApart);
+      const Flight flight(world);
+      const MixedFormationScene scene(world, overlap, farGroupFirst);
+      const moho::Unit* const leader = overlap ? &scene.ground : &scene.aircraft;
+      moho::SOffsetInfo& own = *scene.formation->GetOffsetInfo(&scene.aircraft);
+      moho::SOffsetInfo& below = *scene.formation->GetOffsetInfo(&scene.ground);
+      const std::uint64_t stale = counts.mStale;
+      EXPECT_FALSE(
+        Stage(world, [&] {
+        EXPECT_FALSE(own.mLeader.HasValue()) << "a worker elected the group's leader";
+        EXPECT_FALSE(below.mLeader.HasValue()) << "a worker elected the ground group's leader";
+      })
+      ) << "the unit's own turn elects them";
+      EXPECT_TRUE(own.mLeader.HasValue());
+      EXPECT_EQ(below.mLeader.HasValue(), overlap);
+      EXPECT_EQ(flight.unit.mInfoCache.mFormationLeadRef.GetObjectPtr(), leader);
+      for (int tick = 0; tick < 3; ++tick) {
+        SCOPED_TRACE(tick);
+        const bool ahead = Stage(world);
+        EXPECT_EQ(ahead, !overlap) << "one that follows a ground unit ticks as before";
+        EXPECT_EQ(flight.unit.mInfoCache.mFormationLeadRef.GetObjectPtr(), leader);
+      }
+      EXPECT_EQ(counts.mStale, stale);
+    }
+  }
+}
+
 TEST_F(
   UnitTicksAhead,
   AFlightThatReadSomethingChangedSinceIsDropped
@@ -1268,6 +1369,66 @@ TEST_F(
     EXPECT_EQ(ahead, !change);
     EXPECT_EQ(counts.mOutOfDate, dropped + (change ? 1u : 0u)) << "the tick was computed ahead at all";
     EXPECT_EQ(counts.mStale, stale);
+  }
+}
+
+/**
+ * In the tick that changes an aircraft's leader its speed and heading are those of the new leader's group, computed
+ * ahead or not: its navigator still answers for the leader of the tick before.
+ */
+TEST_F(
+  UnitTicksAhead,
+  AnAircraftFollowsItsNewLeaderInTheTickThatChangesIt
+)
+{
+  enum class Leader
+  {
+    Nobody,
+    Itself,
+    Another,
+  };
+  const auto& counts = moho::UNIT_TicksAheadCounts();
+  for (const Leader before : {Leader::Nobody, Leader::Itself, Leader::Another}) {
+    for (const Leader now : {Leader::Itself, Leader::Another}) {
+      std::vector<unsigned char> heading;
+      for (const bool ordinary : {true, false}) { // the ordinary tick comes first
+        SCOPED_TRACE(
+          ::testing::Message() << "before " << static_cast<int>(before) << ", now " << static_cast<int>(now)
+                               << ", ordinary " << ordinary
+        );
+        World world(mBlueprint, kApart);
+        World elsewhere(mBlueprint, kApart);
+        moho::Unit& another = *elsewhere.first->unit;
+        another.mIsAir = true; // one on the ground keeps the aircraft's tick from being computed ahead
+        const Flight flight(world);
+        (void)Stage(world);
+        MixedFormationScene scene(world, false, false);
+        const auto unitOf = [&](const Leader leader) -> moho::Unit* {
+          return leader == Leader::Nobody ? nullptr : leader == Leader::Itself ? &scene.aircraft : &another;
+        };
+        scene.navigator.mAircraft = &scene.aircraft;
+        scene.aircraft.mInfoCache.mFormationLeadRef.Set(unitOf(before));
+        moho::SOffsetInfo& group = *scene.formation->GetOffsetInfo(&scene.aircraft);
+        group.mLeader.Set(unitOf(now));
+        group.mAvgDistToTarget = 2.0f;
+        moho::SUnitOffsetInfo& slot = group.mUnitOffsets[scene.aircraft.GetEntityId()];
+        slot.mTargetPos = {3.0f, 0.0f, 5.0f};
+        slot.mDistToTarget = 2.0f;
+
+        const std::uint64_t stale = counts.mStale;
+        moho::sim_UnitTicksAhead = !ordinary;
+        EXPECT_EQ(Stage(world), !ordinary);
+        moho::sim_UnitTicksAhead = true;
+        EXPECT_EQ(counts.mStale, stale);
+        const auto& cache = scene.aircraft.mInfoCache;
+        EXPECT_EQ(cache.mFormationLeadRef.GetObjectPtr(), unitOf(now));
+        EXPECT_EQ(cache.mFormationTopSpeed, 4.0f) << "at the average distance the group's whole speed";
+        if (ordinary) {
+          heading = BytesOf(cache.mFormationHeadingHint);
+        }
+        EXPECT_EQ(BytesOf(cache.mFormationHeadingHint), heading);
+      }
+    }
   }
 }
 

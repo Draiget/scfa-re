@@ -534,7 +534,6 @@ namespace moho
   {
   public:
     static void* operator new(std::size_t size);
-    static void* operator new(std::size_t size, std::nothrow_t) noexcept;
     static void operator delete(void* ptr, std::size_t size) noexcept;
 
     static void* operator new[](std::size_t) = delete;

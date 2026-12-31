@@ -63,6 +63,7 @@ interface WorkflowRun {
   conclusion: string | null;
   head_sha: string;
   html_url: string;
+  created_at: string;
 }
 
 interface Comment {
@@ -142,6 +143,7 @@ interface CommentContext {
 
 interface WorkflowRunContext {
   eventName: 'workflow_run' | 'workflow_dispatch';
+  actor: string;
   repo: Repo;
 }
 
@@ -150,6 +152,7 @@ interface WorkflowRunContext {
 interface Core {
   info(text: string): void;
   notice(text: string): void;
+  warning(text: string): void;
   setFailed(text: string): void;
   setOutput(name: string, value: string): void;
   summary: Summary;
@@ -171,7 +174,12 @@ interface Run<Context> {
 
 declare const __dirname: string;
 declare const console: { log(text: string): void; error(text: unknown): void };
-declare const process: { argv: string[]; exitCode?: number; exit(code: number): never };
+declare const process: {
+  argv: string[];
+  exitCode?: number;
+  exit(code: number): never;
+  cpuUsage(before?: { user: number; system: number }): { user: number; system: number };
+};
 declare function setTimeout(run: () => void, milliseconds: number): unknown;
 declare const module: { exports: any };
 declare const require: { (name: string): any; main: unknown };

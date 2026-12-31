@@ -227,6 +227,12 @@ namespace moho
   [[nodiscard]] bool ParticleRampWanted();
 
   /**
+   * Added in our engine implementation: whether particles that are soft at their size on the screen are shaded once for
+   * a block of 2x2 pixels (`ren_ParticleCoarse`), as far as the effect has the shader for it (ParticleTrim.h).
+   */
+  [[nodiscard]] bool ParticleCoarseWanted();
+
+  /**
    * Before the buckets of one pass are drawn: the size of what it draws into, for the above.
    */
   void BindParticleTrimView();

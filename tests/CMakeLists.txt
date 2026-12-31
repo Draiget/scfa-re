@@ -240,8 +240,9 @@ add_test(NAME dynamic_resolution COMMAND scfa_dynamic_resolution_tests)
 set_tests_properties(dynamic_resolution PROPERTIES LABELS "Render")
 
 # Added in our engine implementation (d3d_SlowFrameLog): where the time of a slow frame went
-# (src/scfa/gal/backends/common/SlowFrame.h), header-only, no device.
-add_executable(scfa_slow_frame_tests EXCLUDE_FROM_ALL gal/SlowFrameTests.cpp)
+# (src/scfa/gal/backends/common/SlowFrame.h), and how many finished pictures wait for the display
+# (src/scfa/gal/DisplayPace.h, issue #1413); header-only, no device.
+add_executable(scfa_slow_frame_tests EXCLUDE_FROM_ALL gal/SlowFrameTests.cpp gal/DisplayPaceTests.cpp)
 target_include_directories(scfa_slow_frame_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(scfa_slow_frame_tests PRIVATE gtest_main)
 set_target_properties(scfa_slow_frame_tests PROPERTIES FOLDER "Tests/Render")
@@ -515,6 +516,23 @@ target_link_libraries(scfa_image_codec_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_image_codec_tests PROPERTIES FOLDER "Tests/Existing")
 add_test(NAME image_codec COMMAND scfa_image_codec_tests)
 set_tests_properties(image_codec PROPERTIES LABELS "Existing")
+
+# Added in our engine implementation: the sharp pictures of maps for the lobby and the launcher
+# (src/moho/render/mappicture), without the rest of the engine, so that a pull request can build it.
+add_executable(scfa_map_picture_tests EXCLUDE_FROM_ALL ui/MapPictureTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/mappicture/MapPainter.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/mappicture/MapPictureFile.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/mappicture/MapPictureSharpen.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/mappicture/MapPictureWork.cpp
+  ${CMAKE_SOURCE_DIR}/src/scfa/gal/backends/common/BlockCompression.cpp)
+target_include_directories(scfa_map_picture_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_map_picture_tests PRIVATE cxx_std_23)
+target_compile_definitions(scfa_map_picture_tests PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
+target_compile_options(scfa_map_picture_tests PRIVATE /EHsc)
+target_link_libraries(scfa_map_picture_tests PRIVATE gtest_main)
+set_target_properties(scfa_map_picture_tests PROPERTIES FOLDER "Tests/UI")
+add_test(NAME map_picture COMMAND scfa_map_picture_tests)
+set_tests_properties(map_picture PROPERTIES LABELS "UI")
 
 # The DDS topology rule is shared with D3D11 and can be checked without D3DX/WARP.
 add_executable(scfa_texture_quality_tests EXCLUDE_FROM_ALL image_codec/TextureQualityTests.cpp)
@@ -816,14 +834,6 @@ set_target_properties(scfa_builder_arm_job_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME builder_arm_job COMMAND scfa_builder_arm_job_tests)
 set_tests_properties(builder_arm_job PROPERTIES LABELS "Sim")
 
-# Added in our engine implementation: what an actor keeps of a walk over its manipulators goes with everything that wakes
-# it (sim_PoseQueueKept).
-add_executable(scfa_pose_queue_kept_tests EXCLUDE_FROM_ALL sim/PoseQueueKeptTests.cpp)
-target_link_libraries(scfa_pose_queue_kept_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_pose_queue_kept_tests PROPERTIES FOLDER "Tests/Sim")
-add_test(NAME pose_queue_kept COMMAND scfa_pose_queue_kept_tests)
-set_tests_properties(pose_queue_kept PROPERTIES LABELS "Sim")
-
 # Added in our engine implementation: client-side transport cargo drop
 # pre-orders.
 add_executable(scfa_transport_preorder_tests EXCLUDE_FROM_ALL sim/TransportPreOrdersTests.cpp)
@@ -938,6 +948,16 @@ set_target_properties(scfa_queue_reorder_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME queue_reorder COMMAND scfa_queue_reorder_tests)
 set_tests_properties(queue_reorder PROPERTIES LABELS "Sim")
 
+# Added in our engine implementation: which engineers go along when a factory's waypoint is dragged. No engine objects:
+# the core knows no session, no window and no simulation.
+add_executable(scfa_waypoint_followers_tests EXCLUDE_FROM_ALL ui/WaypointFollowersTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/ui/WaypointFollowers.cpp)
+target_include_directories(scfa_waypoint_followers_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_waypoint_followers_tests PRIVATE gtest_main)
+set_target_properties(scfa_waypoint_followers_tests PROPERTIES FOLDER "Tests/UI")
+add_test(NAME waypoint_followers COMMAND scfa_waypoint_followers_tests)
+set_tests_properties(waypoint_followers PROPERTIES LABELS "UI")
+
 # Added in our engine implementation: an attack-move of factories alone is their rally point, any other script order
 # goes to every unit.
 add_executable(scfa_script_order_route_tests EXCLUDE_FROM_ALL sim/ScriptOrderRouteTests.cpp)
@@ -1008,40 +1028,52 @@ set_target_properties(scfa_task_stage_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME task_stage COMMAND scfa_task_stage_tests)
 set_tests_properties(task_stage PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# The sync walk in chunks (sim_SyncWalkChunks) and the array beside the dirty list (sim_DirtyEntityOrder).
-add_executable(scfa_sync_walk_chunks_tests EXCLUDE_FROM_ALL sim/SyncWalkChunksTests.cpp)
-target_link_libraries(scfa_sync_walk_chunks_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_sync_walk_chunks_tests PROPERTIES FOLDER "Tests/Sim")
-add_test(NAME sync_walk_chunks COMMAND scfa_sync_walk_chunks_tests)
-set_tests_properties(sync_walk_chunks PROPERTIES TIMEOUT 30 LABELS "Sim")
+# What only the 64-bit engine has: every case of these files stands inside `#if SCFA_ARCH_64BIT`, and a program without a
+# case fails (cmake/ScfaTests.cmake). Guard: PartRules in tests/launch/PartRules.cpp.
+if(SCFA_ARCH_64BIT)
+  # Added in our engine implementation: what an actor keeps of a walk over its manipulators goes with everything that wakes
+  # it (sim_PoseQueueKept).
+  add_executable(scfa_pose_queue_kept_tests EXCLUDE_FROM_ALL sim/PoseQueueKeptTests.cpp)
+  target_link_libraries(scfa_pose_queue_kept_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_pose_queue_kept_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME pose_queue_kept COMMAND scfa_pose_queue_kept_tests)
+  set_tests_properties(pose_queue_kept PROPERTIES LABELS "Sim")
 
-# The client's copy of the steering rule against the simulation's own (remote/client/PredictSteering.h).
-add_executable(scfa_predict_steering_tests EXCLUDE_FROM_ALL sim/PredictSteeringTests.cpp)
-target_link_libraries(scfa_predict_steering_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_predict_steering_tests PROPERTIES FOLDER "Tests/Sim")
-add_test(NAME predict_steering COMMAND scfa_predict_steering_tests)
-set_tests_properties(predict_steering PROPERTIES TIMEOUT 60 LABELS "Sim")
+  # The sync walk in chunks (sim_SyncWalkChunks) and the array beside the dirty list (sim_DirtyEntityOrder).
+  add_executable(scfa_sync_walk_chunks_tests EXCLUDE_FROM_ALL sim/SyncWalkChunksTests.cpp)
+  target_link_libraries(scfa_sync_walk_chunks_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_sync_walk_chunks_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME sync_walk_chunks COMMAND scfa_sync_walk_chunks_tests)
+  set_tests_properties(sync_walk_chunks PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# A ground unit's tick computed from its inputs against the ordinary tick.
-add_executable(scfa_unit_tick_split_tests EXCLUDE_FROM_ALL sim/UnitTickSplitTests.cpp)
-target_link_libraries(scfa_unit_tick_split_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_unit_tick_split_tests PROPERTIES FOLDER "Tests/Sim")
-add_test(NAME unit_tick_split COMMAND scfa_unit_tick_split_tests)
-set_tests_properties(unit_tick_split PROPERTIES TIMEOUT 30 LABELS "Sim")
+  # The client's copy of the steering rule against the simulation's own (remote/client/PredictSteering.h).
+  add_executable(scfa_predict_steering_tests EXCLUDE_FROM_ALL sim/PredictSteeringTests.cpp)
+  target_link_libraries(scfa_predict_steering_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_predict_steering_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME predict_steering COMMAND scfa_predict_steering_tests)
+  set_tests_properties(predict_steering PROPERTIES TIMEOUT 60 LABELS "Sim")
 
-# Ground ticks computed on the workers before the units' turns (sim_UnitTicksAhead), and what drops them.
-add_executable(scfa_unit_ticks_ahead_tests EXCLUDE_FROM_ALL sim/UnitTicksAheadTests.cpp)
-target_link_libraries(scfa_unit_ticks_ahead_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_unit_ticks_ahead_tests PROPERTIES FOLDER "Tests/Sim")
-add_test(NAME unit_ticks_ahead COMMAND scfa_unit_ticks_ahead_tests)
-set_tests_properties(unit_ticks_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+  # A ground unit's tick computed from its inputs against the ordinary tick.
+  add_executable(scfa_unit_tick_split_tests EXCLUDE_FROM_ALL sim/UnitTickSplitTests.cpp)
+  target_link_libraries(scfa_unit_tick_split_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_unit_tick_split_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME unit_tick_split COMMAND scfa_unit_tick_split_tests)
+  set_tests_properties(unit_tick_split PROPERTIES TIMEOUT 30 LABELS "Sim")
 
-# An army's recon tick with its units compared beforehand (sim_ReconTickAhead), and what drops that.
-add_executable(scfa_recon_tick_ahead_tests EXCLUDE_FROM_ALL sim/ReconTickAheadTests.cpp)
-target_link_libraries(scfa_recon_tick_ahead_tests PRIVATE scfa_engine gtest_main)
-set_target_properties(scfa_recon_tick_ahead_tests PROPERTIES FOLDER "Tests/Sim")
-add_test(NAME recon_tick_ahead COMMAND scfa_recon_tick_ahead_tests)
-set_tests_properties(recon_tick_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+  # Ground ticks computed on the workers before the units' turns (sim_UnitTicksAhead), and what drops them.
+  add_executable(scfa_unit_ticks_ahead_tests EXCLUDE_FROM_ALL sim/UnitTicksAheadTests.cpp)
+  target_link_libraries(scfa_unit_ticks_ahead_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_unit_ticks_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME unit_ticks_ahead COMMAND scfa_unit_ticks_ahead_tests)
+  set_tests_properties(unit_ticks_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+
+  # An army's recon tick with its units compared beforehand (sim_ReconTickAhead), and what drops that.
+  add_executable(scfa_recon_tick_ahead_tests EXCLUDE_FROM_ALL sim/ReconTickAheadTests.cpp)
+  target_link_libraries(scfa_recon_tick_ahead_tests PRIVATE scfa_engine gtest_main)
+  set_target_properties(scfa_recon_tick_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+  add_test(NAME recon_tick_ahead COMMAND scfa_recon_tick_ahead_tests)
+  set_tests_properties(recon_tick_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+endif()
 
 # A scenario whose map didn't load is loaded again on the next request; what a session's end leaves behind: nothing.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL sim/WldSessionLoaderTests.cpp
@@ -1459,6 +1491,7 @@ add_test(NAME editor_field COMMAND scfa_editor_field_tests)
 add_executable(scfa_editor_brush_tests EXCLUDE_FROM_ALL editor/HeightBrushTests.cpp editor/HeightHistoryTests.cpp editor/SymmetryCheckTests.cpp editor/HeightFileTests.cpp
   editor/NewMapTests.cpp ${CMAKE_SOURCE_DIR}/src/editor/doc/EdNewMap.cpp
   editor/PreviewTests.cpp ${CMAKE_SOURCE_DIR}/src/editor/doc/EdPreview.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/render/mappicture/MapPainter.cpp
   editor/MaskBrushTests.cpp editor/MaskEncodingTests.cpp editor/MaskBrushOptionsTests.cpp ${CMAKE_SOURCE_DIR}/src/editor/tools/EdMaskBrush.cpp
   editor/BrushLibraryTests.cpp ${CMAKE_SOURCE_DIR}/src/editor/tools/EdBrushLibrary.cpp
   editor/SymmetryFollowTests.cpp ${CMAKE_SOURCE_DIR}/src/editor/tools/EdSymmetryFollow.cpp
@@ -1597,8 +1630,9 @@ set_target_properties(scfa_shell_mouse_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME shell_mouse COMMAND scfa_shell_mouse_tests)
 set_tests_properties(shell_mouse PROPERTIES LABELS "Shell")
 
-# Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881): header-only, no window.
-add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL shell/QuitRequestTests.cpp)
+# Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881), and which of the waiting
+# events a picture takes (src/platform/shell/WaitingEvents.h, issue #1413): header-only, no window.
+add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL shell/QuitRequestTests.cpp shell/WaitingEventsTests.cpp)
 target_include_directories(scfa_quit_request_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_quit_request_tests PRIVATE gtest_main)
 set_target_properties(scfa_quit_request_tests PROPERTIES FOLDER "Tests/Shell")
@@ -1769,7 +1803,7 @@ add_test(NAME ui_shape COMMAND scfa_ui_shape_tests)
 set_tests_properties(ui_shape PROPERTIES LABELS "UI")
 
 # The cell under the cursor that the `Camera_Cursor_OCell` engine stat shows (moho/ui/CursorCell.h).
-add_executable(scfa_ui_cursor_tests EXCLUDE_FROM_ALL ui/CursorCellTests.cpp ui/TypedLetterTests.cpp)
+add_executable(scfa_ui_cursor_tests EXCLUDE_FROM_ALL ui/CursorCellTests.cpp ui/TypedLetterTests.cpp ui/ListRowsTests.cpp)
 target_link_libraries(scfa_ui_cursor_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_ui_cursor_tests PROPERTIES FOLDER "Tests/UI")
 add_test(NAME ui_cursor COMMAND scfa_ui_cursor_tests)
@@ -1853,8 +1887,11 @@ add_test(NAME particle_trim COMMAND scfa_particle_trim_tests)
 set_tests_properties(particle_trim PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: new particles on their way into the pooled buffers and to the card, by the
-# engine's own functions on a graphics device in main memory (tests/gal/RecordingDevice.h).
+# engine's own functions on a graphics device in main memory (tests/gal/RecordingDevice.h). On the same device: what the
+# game's paint does with a device that wants a reset, and who may read the last shadow map.
 add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL particles/ParticleUploadTests.cpp
+  render/PaintAndResetTests.cpp
+  render/ShadowOfFrameTests.cpp
   particles/PackedParticleTests.cpp
                particles/TrailGatherTests.cpp)
 target_link_libraries(scfa_particle_upload_tests PRIVATE scfa_engine gtest_main)
@@ -1927,6 +1964,17 @@ set_target_properties(scfa_mesh_bone_patch_tests PROPERTIES FOLDER "Tests/Render
 add_test(NAME mesh_bone_patch COMMAND scfa_mesh_bone_patch_tests)
 set_tests_properties(mesh_bone_patch PROPERTIES LABELS "Render")
 
+# Added in our engine implementation: the techniques of mesh.fx that write the depth before they light, and which batches
+# are drawn with them (src/moho/mesh/MeshDepthFirstPatch, MeshDepthFirst.h). SCFA_STOCK_FX_DIR as above.
+add_executable(scfa_mesh_depth_first_tests EXCLUDE_FROM_ALL mesh/MeshDepthFirstTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/mesh/MeshDepthFirstPatch.cpp)
+target_include_directories(scfa_mesh_depth_first_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_compile_features(scfa_mesh_depth_first_tests PRIVATE cxx_std_20)
+target_link_libraries(scfa_mesh_depth_first_tests PRIVATE gtest_main)
+set_target_properties(scfa_mesh_depth_first_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME mesh_depth_first COMMAND scfa_mesh_depth_first_tests)
+set_tests_properties(mesh_depth_first PROPERTIES LABELS "Render")
+
 # Added in our engine implementation: whether a unit's texture says where its team colour goes
 # (src/moho/mesh/TeamColourMask): pure bytes, no engine objects.
 add_executable(scfa_team_colour_mask_tests EXCLUDE_FROM_ALL mesh/TeamColourMaskTests.cpp
@@ -1965,7 +2013,7 @@ list(TRANSFORM _scfa_processors PREPEND "${CMAKE_SOURCE_DIR}/src/platform/")
 add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL render/PerformanceReadingTests.cpp
   render/FrameTimesTests.cpp
   render/PerformanceNetworkTests.cpp render/PerformanceHooksTests.cpp render/PerformanceJsonTests.cpp
-  render/DisplayedFramesTests.cpp render/PerformanceWordsTests.cpp render/PerformancePlaceTests.cpp render/FrameLimitTests.cpp
+  render/DisplayedFramesTests.cpp render/PerformanceWordsTests.cpp render/PerformancePlaceTests.cpp render/FrameLimitTests.cpp CppTextTests.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceWords.cpp
   ${CMAKE_SOURCE_DIR}/src/moho/render/PerformanceNetwork.cpp

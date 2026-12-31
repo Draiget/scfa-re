@@ -668,6 +668,7 @@ namespace
     RRuleGameRules* const rules
   )
   {
+    const scfa::RefusalEndsGame refusals; // as on the sim's own thread
     auto* const state = new LuaPlus::LuaState(LuaPlus::LuaState::LIB_BASE);
     lua::NameLuaVm(state->m_state, "Sim"); // diagnostics label only
 

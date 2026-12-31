@@ -18,6 +18,7 @@ set(SCFA_ENGINE_SOURCES
   moho/misc/RuntimeTuningGlobals.cpp
   moho/misc/StringUtils.cpp
   moho/misc/ID3DDeviceResources.cpp
+  scfa/core/memory/MemoryRefusal.cpp
   scfa/core/reflection/voidTypeInfo.cpp
   scfa/core/reflection/RIntegerTypes.cpp
   scfa/core/reflection/RBoolType.cpp
@@ -505,6 +506,8 @@ set(SCFA_ENGINE_SOURCES
   moho/app/WRefEditDialog.cpp
   moho/sim/UserCommandIssue.cpp
   moho/ui/UserQueueReorder.cpp
+  moho/ui/UserWaypointFollowers.cpp
+  moho/ui/WaypointFollowers.cpp
   moho/ui/QueueReorderPlan.cpp
   moho/sim/PlannedFactoryProxy.cpp
   moho/render/CDebugCanvasRender.cpp
@@ -827,6 +830,8 @@ set(SCFA_ENGINE_SOURCES
   moho/render/PerformanceReading.cpp
   moho/render/PerformanceWords.cpp
   moho/mesh/MeshBoneEffectPatch.cpp
+  moho/mesh/MeshDepthFirst.cpp
+  moho/mesh/MeshDepthFirstPatch.cpp
   moho/mesh/MeshBoneTextureSwitch.cpp
   moho/mesh/HardwareMeshBatch.cpp
   moho/mesh/MeshBatchKey.cpp
@@ -1137,6 +1142,10 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/CMauiMovie.cpp
   moho/ui/CMauiText.cpp
   moho/ui/CUIMapPreview.cpp
+  moho/render/mappicture/MapPainter.cpp
+  moho/render/mappicture/MapPictureFile.cpp
+  moho/render/mappicture/MapPictureSharpen.cpp
+  moho/render/mappicture/MapPictureWork.cpp
   moho/ui/CLuaWldUIProvider.cpp
   moho/ui/UiKeyMapping.cpp
   moho/ui/CMauiEventMapper.cpp

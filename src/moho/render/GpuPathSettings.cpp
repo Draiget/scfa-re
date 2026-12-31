@@ -108,9 +108,8 @@ namespace moho
       "d3d_ShowAhead",
       "Direct3D 12: 1 has the draw thread of d3d_DrawThread finish and show a frame right after its last "
       "draw, while the frame thread goes on with the interface; not with vertical sync, a frame limit, exclusive full "
-      "screen or the performance panel. 0 (default) shows it from the frame thread when the next frame starts. Taken "
-      "up at each "
-      "frame's end.",
+      "screen or the performance panel. 0 (default) shows it from the frame thread: a match's when the next frame "
+      "starts, a menu's at once. Taken up at each frame's end.",
       &scfa::gal::gD3D12ShowAhead
     );
 

@@ -8,6 +8,8 @@
 #include <fstream>
 #include <utility>
 
+#include "scfa/core/memory/MemoryRefusal.h"
+
 namespace scfa::gal
 {
   namespace
@@ -161,6 +163,7 @@ namespace scfa::gal
       return;
     }
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::CacheFile);
       std::ofstream file(mPath, std::ios::binary | std::ios::trunc);
       file << kDriver << mDriver << '\n';
       for (const auto& [line, build] : mBuilding) {

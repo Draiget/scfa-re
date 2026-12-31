@@ -293,6 +293,12 @@ namespace scfa::gal
       return false;
     }
     /**
+     * Added in our engine implementation (issue #1413): with vertical sync, returns once the display has taken enough
+     * of the shown pictures (scfa/gal/DisplayPace.h). The main loop calls it right before it takes the mouse's
+     * messages.
+     */
+    virtual void WaitForDisplay() {}
+    /**
      * Uploads the hardware cursor image.
      */
     virtual void SetCursor(const CursorContext* context) = 0;
@@ -408,6 +414,12 @@ namespace scfa::gal
      */
     virtual std::shared_ptr<GpuProgram> CreateGpuProgram(const GpuProgramDesc& desc);
     /**
+     * Added in our engine implementation: a colour target that compute programs write (`GpuBindings::writeTargets`) and
+     * shaders read (`targets`, `extraTarget`); no draw may go into it. Empty here and without kGpuFeatureTextureWrites.
+     */
+    virtual std::shared_ptr<RenderTarget>
+    CreateWritableTarget(std::uint32_t width, std::uint32_t height, GpuTargetFormat format);
+    /**
      * One vertex-pulling draw (GpuDrivenFeature::kGpuFeatureVertexPulling); no-op here.
      */
     virtual void DrawGpuProgram(const GpuDrawCall& call);
@@ -425,7 +437,8 @@ namespace scfa::gal
      */
     virtual void SetShadingRates(GpuBuffer* rates, std::uint32_t tilesX, std::uint32_t tilesY, std::uint32_t rowBytes);
     /**
-     * Whether the draws from here on shade as coarsely as the last `SetShadingRates` says, or 2x2 at most.
+     * Whether the draws from here on shade as coarsely as the last `SetShadingRates` says, or 2x2 at most, or as their
+     * vertex shader does (which needs kGpuFeatureShadingRates only).
      */
     virtual void SetCoarseShading(CoarseShading how);
     /**

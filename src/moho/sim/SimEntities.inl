@@ -681,9 +681,7 @@ int Sim::dbg(
     return 0;
   }
 
-  // No null test (`NewPtr` asserts its result); unlink, then link before the
-  // head.
-  sim->mDebugOverlays.push_back(CreateDebugOverlayInstance(*selectedType));
+  sim->mDebugOverlays.push_back(&RDebugOverlay::NewPtr(*selectedType));
 
   return 0;
 }

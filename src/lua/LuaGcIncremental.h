@@ -58,7 +58,7 @@ namespace lua
    * Moves a state just made by `lua_open` onto the incremental collector; false when it cannot be (a state with
    * global userdata, one with its own collector hook, or more incremental states than the table holds).
    */
-  bool IncrementalGcEnable(lua_State* L) noexcept;
+  bool IncrementalGcEnable(lua_State* L);
 
   /**
    * Puts a state back on the shipped collector, dropping any cycle under way (`lua_close`, `lua_setglobaluserdata`).

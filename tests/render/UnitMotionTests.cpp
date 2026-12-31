@@ -5,6 +5,7 @@
 // reads (src/moho/render/UnitMotionGrid.h). What the shader does with a unit is written out here on the processor:
 // `Before` is its WasOnUnit. The picture itself: FrameChainShaderTests.cpp, ADrivingUnitKeepsItsLines.
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdint>

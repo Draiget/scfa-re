@@ -428,6 +428,12 @@ TEST(
   EXPECT_EQ(ramps[1], (EffectAdditions{true, true, true, false, true, true}));
   EXPECT_EQ(ramps[2], (EffectAdditions{true, true, true, true, true, false}));
   EXPECT_EQ(ramps[3], (EffectAdditions{true, true, false, true, true, true}));
+
+  // The shading rates before all of them: nothing is made from those.
+  const std::vector<EffectAdditions> rates = moho::EffectAdditionFallbacks({true, true, true, true, true, true, true});
+  ASSERT_EQ(rates.size(), 127U);
+  EXPECT_EQ(rates[0], (EffectAdditions{true, true, true, true, true, true, false}));
+  EXPECT_EQ(rates[1], (EffectAdditions{true, true, true, true, false, true, true}));
   EXPECT_FALSE(ramps.back().Any());
 
   EXPECT_EQ(moho::EffectAdditionFallbacks({false, false, true}).size(), 1U);

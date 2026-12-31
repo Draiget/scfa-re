@@ -3,6 +3,7 @@
 // The incremental collector the two UI Lua states are created with (src/lua/LuaGcIncremental.h): cycles in steps,
 // weak tables, barriers against changes between steps, allocation pacing, the hand-over of the displayed state.
 
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <string>

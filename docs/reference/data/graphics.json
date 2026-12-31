@@ -974,7 +974,7 @@
      "key": "movement_dust",
      "from": "registry",
      "title": "Movement Dust",
-     "tip": "Ground dust from tracks, wheels, hovercraft and walking units. Higher settings make the same trail denser. Off keeps the ordinary movement effects.",
+     "tip": "Ground dust, shoreline spray and hovercraft wakes. Higher settings make dust denser. Off keeps the ordinary movement effects.",
      "console": "ren_MovementDust",
      "states": [
       {
@@ -1013,7 +1013,7 @@
       "Vulkan"
      ],
      "file": "src/moho/particles/MovementDust.cpp",
-     "help": "Dust in the colour of the ground behind tracked, wheeled, walking and hovering units on dry land. A higher value makes the same trail denser. Off keeps the game's own dust. No dust in rain, and snow where snow lies. Render only, never affects the game."
+     "help": "Dust in the colour of the ground behind tracked, wheeled, walking and hovering units on dry land. A higher value makes the same trail denser. Shallow water gets spray and hovercraft leave wakes. Off keeps the game's own dust. No dust in rain, and snow where snow lies. Render only, never affects the game."
     },
     {
      "key": "splat_stack",

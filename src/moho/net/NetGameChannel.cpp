@@ -269,7 +269,7 @@ namespace moho
 
     // An ACK still owed for a shipped packet (the handshake's ANSWER), so the peer's side completes as shipped.
     if (mInResponseTo != 0 && nowUs >= mSendBy.mTime) {
-      SendPacket(NewPacket(true, 0, PT_Ack));
+      SendPacket(&NewPacket(true, 0, PT_Ack));
     }
 
     std::vector<std::vector<std::uint8_t>> datagrams;
@@ -327,9 +327,9 @@ namespace moho
 
     // Goodbye as shipped, once the stream's end is acked.
     if (mScheduleDestroy && mSentShutdown && channel.ReliableUnacked() == 0) {
-      SNetPacket* const goodbye = NewGoodbyePacket();
+      SNetPacket& goodbye = NewGoodbyePacket();
       mDestroyed = true;
-      SendPacket(goodbye);
+      SendPacket(&goodbye);
       return -1;
     }
 

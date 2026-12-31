@@ -8,6 +8,10 @@ set(SCFA_HOWS "")
 set(SCFA_PARTS "")
 set(SCFA_CELL_SYSTEMS "")
 
+function(scfa_makes column)
+  set(SCFA_MAKES_${column} ${ARGN} PARENT_SCOPE)
+endfunction()
+
 function(scfa_system column target)
   set(SCFA_CELL_SYSTEMS ${SCFA_CELL_SYSTEMS} "${column}" PARENT_SCOPE)
   set(SCFA_TARGET_${column} "${target}" PARENT_SCOPE)
@@ -346,7 +350,7 @@ function(scfa_read_words out do)
       list(APPEND todo "${part}")
     endif()
   endforeach()
-  if(NOT target STREQUAL SCFA_HOST AND NOT do STREQUAL "package")
+  if(NOT target STREQUAL SCFA_HOST AND NOT do STREQUAL "package" AND NOT system IN_LIST SCFA_MAKES_${host})
     scfa_refuse_words("`${do}` works for this computer, ${SCFA_HOST}. For ${target} it needs one of those."
       "${do}" "${how}" "${host}" ${named})
   endif()
@@ -401,6 +405,27 @@ function(scfa_build_of profile do how)
   set(${profile} "${name}" PARENT_SCOPE)
 endfunction()
 
+# From here on the steps of the calling function build and test for <target>: this computer, or another system that it
+# builds for (scfa_makes). They use its presets and folders, and a line to type next names it.
+macro(scfa_make_for target)
+  set(SCFA_MADE_FOR "")
+  if(NOT "${target}" STREQUAL "${SCFA_HOST}")
+    set(SCFA_MADE_FOR " --target ${target}")
+    set(SCFA_COMPUTER "${SCFA_HOST}")
+    set(SCFA_HOST "${target}")
+  endif()
+endmacro()
+
+# Sets <out> to this computer and the other systems that it builds for, as the presets begin.
+function(scfa_made_here out)
+  scfa_cell_system(system "${SCFA_HOST}")
+  set(all "${SCFA_HOST}")
+  foreach(other IN LISTS SCFA_MAKES_${system})
+    list(APPEND all "${SCFA_TARGET_${other}}")
+  endforeach()
+  set(${out} "${all}" PARENT_SCOPE)
+endfunction()
+
 # Sets <out> to the words that build <profile> again and start nothing: of the table, so that they run.
 function(scfa_words_of_build out profile)
   scfa_cell_system(system "${SCFA_HOST}")
@@ -419,7 +444,7 @@ function(scfa_words_of_build out profile)
         if(some STREQUAL "") # as `build memory`, whose programs are the tests
           continue()
         elseif(do STREQUAL "test")
-          string(APPEND words " -N") # ctest only lists them
+          string(APPEND words " -N${SCFA_MADE_FOR}") # ctest only lists them
         endif()
         foreach(part IN LISTS SCFA_DEFAULT_${do})
           scfa_can(runs ${do} "${how}" "${part}" "${system}")

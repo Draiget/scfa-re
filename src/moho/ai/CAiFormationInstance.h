@@ -541,6 +541,12 @@ namespace moho
      */
     Unit* GetLeader(IUnit* unit, SOffsetInfo* info) override;
 
+    /**
+     * The group whose leader the units of `info`, a group of `layer`, follow: an air group that overlaps ground groups
+     * follows the first of them, any other group itself.
+     */
+    [[nodiscard]] SOffsetInfo& GetFollowedGroup(std::int32_t layer, SOffsetInfo& info);
+
     void AddUnit(IUnit* unit) override;
 
     void RemoveUnit(IUnit* unit) override;
@@ -749,7 +755,6 @@ namespace moho
      * reused, instead of the general allocator.
      */
     [[nodiscard]] static void* operator new(std::size_t size);
-    [[nodiscard]] static void* operator new(std::size_t size, const std::nothrow_t&) noexcept;
     [[nodiscard]] static void* operator new(
       std::size_t,
       void* const place
@@ -758,7 +763,6 @@ namespace moho
       return place;
     }
     static void operator delete(void* block, std::size_t size) noexcept;
-    static void operator delete(void* block, const std::nothrow_t&) noexcept;
     static void operator delete(
       void*,
       void*

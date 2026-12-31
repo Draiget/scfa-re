@@ -496,6 +496,10 @@ extern "C" int lua_resume(
   } catch (const lua::lua_Error& error) {
     RestoreCoroutineAfterError(state, error.what(), savedAllowHook);
     return error.code;
+  } catch (const std::bad_alloc& refusal) { // Added in our engine implementation (issue #1415)
+    scfa::RefusalRule::Meet(refusal);
+    RestoreCoroutineAfterError(state, refusal.what(), savedAllowHook);
+    return LUA_ERRRUN;
   } catch (const std::exception& error) {
     RestoreCoroutineAfterError(state, error.what(), savedAllowHook);
     return LUA_ERRRUN;

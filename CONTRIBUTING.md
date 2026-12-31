@@ -56,6 +56,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [A document links what changes](docs/rules/a-document-links-what-changes.md)
 - [A fault that can come back is refused by a check](docs/rules/a-fault-that-can-come-back-is-refused-by-a-check.md)
 - [A new module has declared borders](docs/rules/a-new-module-has-declared-borders.md)
+- [A module stays within its declared architecture](docs/rules/a-module-stays-within-its-declared-architecture.md): where a file goes, and what it may use.
 - [A program prints only what one acts on](docs/rules/a-program-prints-only-what-one-acts-on.md)
 - [A rule file is named by its rule](docs/rules/a-rule-file-is-named-by-its-rule.md)
 - [A rule is short, structured and linked](docs/rules/a-rule-is-short-structured-and-linked.md)

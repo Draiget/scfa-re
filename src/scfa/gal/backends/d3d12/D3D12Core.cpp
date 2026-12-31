@@ -10,6 +10,7 @@
 #include <mutex>
 #include <string>
 
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/gal/PlacedResources.h"
 #include "scfa/gal/backends/common/BackendErrors.h"
 
@@ -157,6 +158,7 @@ namespace scfa::gal::d3d12
   ) noexcept
   {
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::ReleaseList);
       std::vector<ComPtr<ID3D12Resource>> released;
       Retire(completedSerial, released);
     } catch (...) {
