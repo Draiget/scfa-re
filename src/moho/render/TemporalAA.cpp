@@ -138,6 +138,11 @@ namespace moho
       return result;
     }
 
+    /** ren_TaaHistory as the resolve takes it. */
+    [[nodiscard]] float HistoryShare()
+    {
+      return std::clamp(ren_TaaHistory, 0.0f, 0.97f);
+    }
   } // namespace
 
   void TemporalAA::EndWorldTextures() noexcept
@@ -279,6 +284,7 @@ namespace moho
     const float width = side(fullWidth);
     const float height = side(fullHeight);
     // Offsets of the Halton (2, 3) sequence, within the pixel; in clip space x grows right and y up.
+    mFrameDrawn = mFrame;
     const std::uint32_t step = (mFrame++ % (mSharp ? JitterPlaces(mScale) : 8U)) + 1U;
     mJitterPixels[0] = Halton(step, 2U) - 0.5f;
     mJitterPixels[1] = Halton(step, 3U) - 0.5f;
@@ -353,6 +359,8 @@ namespace moho
     frame.drawnY = mFullRect[1];
     frame.drawnWidth = mLowWidth;
     frame.drawnHeight = mLowHeight;
+    frame.number = mFrameDrawn;
+    frame.historyShare = HistoryShare();
     ShadingRate::Get().Update(*mDevice, frame);
   }
 
@@ -444,10 +452,13 @@ namespace moho
     constants.viewRect[1] = static_cast<float>(y);
     constants.viewRect[2] = static_cast<float>(width);
     constants.viewRect[3] = static_cast<float>(height);
-    constants.params[0] = std::clamp(ren_TaaHistory, 0.0f, 0.97f);
+    constants.params[0] = HistoryShare();
     constants.params[1] = mHistoryValid ? 1.0f : 0.0f;
     const bool upscaled = mLowWidth < width || mLowHeight < height;
     constants.params[2] = upscaled ? 1.0f : 0.0f;
+    if (const ShadingRate& rates = ShadingRate::Get(); !upscaled && rates.SnowBlocksDrawn()) {
+      constants.params[3] = snowblocks::Packed(rates.SnowPlace());
+    }
     constants.lowRect[0] = static_cast<float>(x);
     constants.lowRect[1] = static_cast<float>(y);
     constants.lowRect[2] = static_cast<float>(std::min(mLowWidth, width));

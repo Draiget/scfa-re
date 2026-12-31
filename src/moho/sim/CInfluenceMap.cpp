@@ -1303,6 +1303,71 @@ namespace moho
     InsertEntry(blipId, position, sourceBlueprint);
   }
 
+#if SCFA_ARCH_64BIT // sim_ReconTickAhead
+  void CInfluenceMap::UpdateBlipPositions(
+    const std::span<const SBlipPlace> places
+  )
+  {
+    const auto update = [this](const SBlipPlace& place) {
+      UpdateBlipPosition(
+        place.mBlipId, place.mPosition, static_cast<const RUnitBlueprint*>(place.mBlip->GetBlueprint())
+      );
+    };
+    if (!sim_ThreatBlipIndex) {
+      std::ranges::for_each(places, update);
+      return;
+    }
+    if (places.empty()) {
+      return;
+    }
+    (void)LookupBlipIndex(places.front().mBlipId); // makes the index when it is not there
+
+    // Three loads that wait for each other: the blip's place in the index, its cell, its entry.
+    constexpr std::size_t kIndexAhead = 12u;
+    constexpr std::size_t kCellAhead = 8u;
+    constexpr std::size_t kEntryAhead = 4u;
+    const auto cellOf = [&](const std::size_t i, SBlipIndexValue*& known) -> decltype(InfluenceGrid::entries)* {
+      known = i < places.size() ? mBlipIndex.Find(places[i].mBlipId) : nullptr;
+      return known != nullptr && known->mCell >= 0 && known->mCell < mTotal
+        ? &mMapEntries[static_cast<std::size_t>(known->mCell)].entries
+        : nullptr;
+    };
+    for (std::size_t i = 0u; i < places.size(); ++i) {
+      if (i + kIndexAhead < places.size()) {
+        mBlipIndex.Prefetch(places[i + kIndexAhead].mBlipId);
+      }
+      SBlipIndexValue* known = nullptr;
+      if (const auto* const entries = cellOf(i + kCellAhead, known)) {
+        __builtin_prefetch(entries);
+      }
+      if (const auto* const entries = cellOf(i + kEntryAhead, known); entries && known->mPlace < entries->size()) {
+        __builtin_prefetch(&entries->begin()[known->mPlace]);
+      }
+
+      const SBlipPlace& place = places[i];
+      auto* const entries = cellOf(i, known);
+      if (known == nullptr) {
+        continue;
+      }
+      if (entries == nullptr || known->mCell != VectorToCoords(place.mPosition)) {
+        update(place);
+        continue;
+      }
+      if (known->mPlace >= entries->size() || entries->begin()[known->mPlace].first != place.mBlipId) {
+        const auto found = entries->find(place.mBlipId);
+        if (found == entries->end()) {
+          continue;
+        }
+        known->mPlace = static_cast<std::uint32_t>(found - entries->begin());
+      }
+      InfluenceMapEntry& entry = entries->begin()[known->mPlace].second;
+      entry.threatStrength = 1.0f;
+      entry.decayTicks = 10;
+      entry.lastPosition = place.mPosition;
+    }
+  }
+#endif
+
   float CInfluenceMap::GetThreatRect(
     const int x,
     const int z,

@@ -24,6 +24,7 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/unit/core/IUnit.h"
 #include "moho/unit/core/Unit.h"
+#include "moho/unit/UnitTickStamps.h"
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "scfa/core/utils/Logging.h"
 #include "moho/math/Vector3f.h"
@@ -155,10 +156,35 @@ SteeringParams::SteeringParams(
   mRotateOnSpotThreshold = physics.RotateOnSpotThreshold;
 }
 
+SteeringParams::SteeringParams(
+  const RUnitBlueprintPhysics& physics,
+  const float turnMult,
+  const moho::math::Vector3f& sourcePosition,
+  const moho::math::Vector3f& destinationPosition,
+  const moho::math::Vector3f& forwardVector
+) noexcept
+  : SteeringParams(nullptr, sourcePosition, destinationPosition, forwardVector, 0.0f, true)
+{
+  mTurnRate = (physics.TurnRate * turnMult) * kDegreesToSteeringRadiansPerTick;
+  mTurnFacingRate = (physics.TurnFacingRate * turnMult) * kDegreesToSteeringRadiansPerTick;
+}
+
 namespace moho
 {
   SteeringParams BuildSteeringParamsFromTransform(
     Unit* const unit,
+    const VTransform& transform,
+    const moho::math::Vector3f& destination
+  ) noexcept
+  {
+    return BuildSteeringParamsFromTransform(
+      unit->GetBlueprint()->Physics, std::as_const(*unit).GetAttributes().turnMult, transform, destination
+    );
+  }
+
+  SteeringParams BuildSteeringParamsFromTransform(
+    const RUnitBlueprintPhysics& physics,
+    const float turnMult,
     const VTransform& transform,
     const moho::math::Vector3f& destination
   ) noexcept
@@ -174,7 +200,7 @@ namespace moho
     source.y = 0.0f;
     source.z = transform.pos_.z;
 
-    return SteeringParams(unit, source, destination, forward, 0.0f, true);
+    return SteeringParams(physics, turnMult, source, destination, forward);
   }
 } // namespace moho
 
@@ -681,6 +707,7 @@ int CAiPathSpline::Update(
   const int updateMode
 )
 {
+  UNIT_NoteOwnInput(*unit); // its motion points to the nodes, and new ones come to the same place
   ResetNodesToInline();
   nodes.Clear();
   mPathType = static_cast<EPathType>(updateMode);
@@ -941,6 +968,7 @@ void CAiPathSpline::Generate(
     return;
   }
 
+  UNIT_NoteOwnInput(*unit); // as in `Update`
   ResetNodesToInline();
   mPathType = static_cast<EPathType>(pathType);
   mCurrentNodeIndex = 0;

@@ -5,6 +5,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <vector>
 
 #include "scfa/core/containers/FlatGenerationMap.h"
@@ -31,6 +32,7 @@ namespace scfa
 namespace moho
 {
   class CArmyImpl;
+  class ReconBlip;
   class Sim;
   struct RUnitBlueprint;
 
@@ -270,6 +272,18 @@ namespace moho
       const RUnitBlueprint* sourceBlueprint
     );
 
+#if SCFA_ARCH_64BIT // sim_ReconTickAhead
+    struct SBlipPlace
+    {
+      std::uint32_t mBlipId;
+      moho::math::Vector3f mPosition;
+      ReconBlip* mBlip;
+    };
+    /// Added in our engine implementation: `UpdateBlipPosition` for each of `places` (different blips), asking for the
+    /// lines of the next ones ahead.
+    void UpdateBlipPositions(std::span<const SBlipPlace> places);
+#endif
+
     /**
      * Sums threat over a square neighborhood around `(x, z)` with optional
      * playable-rect restriction.
@@ -342,6 +356,7 @@ namespace moho
     struct SBlipIndexValue
     {
       std::int32_t mCell = 0;
+      std::uint32_t mPlace = 0u; // where its entry last was in that array (UpdateBlipPositions); a hint only
     };
     [[nodiscard]] const SBlipIndexValue* LookupBlipIndex(std::uint32_t blipId);
     void IndexBlip(std::uint32_t blipId, std::int32_t cellIndex);

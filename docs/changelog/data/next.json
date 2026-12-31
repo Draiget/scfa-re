@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "27ca43f2aa2e4143afb0737a30b987682e8db989",
+  "commit": "3542228f6efe17a4177249f3ca3677c368360182",
   "areas": [
     {
       "name": "Speed",
@@ -361,6 +361,111 @@
           "commits": [
             "55a79f496"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Ambient occlusion at Standard takes the graphics card less time, with the same picture.",
+          "commits": [
+            "4aa7a21fe"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Dynamic lights take less time on the graphics card, with the same picture.",
+          "commits": [
+            "d4942c539"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The height fog takes less time on the graphics card, with the same picture.",
+          "commits": [
+            "1884cf9ee"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Grass is drawn with less work for the graphics card, and looks the same.",
+          "commits": [
+            "1eb1412d2"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Snowy maps take less work from the graphics card with grass on, and look the same.",
+          "commits": [
+            "c47941f6a"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Winter maps run faster at 4K on graphics cards that can shade blocks of pixels at once.",
+          "commits": [
+            "52ab91851"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles run a little faster: the movement of ground units is worked out on several CPU cores.",
+          "commits": [
+            "f65e85f98"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Fights with much smoke and fire run faster on older graphics cards.",
+          "commits": [
+            "2793e2ddc"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Games with computer players simulate a little faster.",
+          "commits": [
+            "1cbf7f57d"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On computers with one or two processor cores, long games stutter less every few seconds.",
+          "commits": [
+            "e3b6f5611"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles with many aircraft run faster on computers with several processor cores.",
+          "commits": [
+            "e68d4b302"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Winter battles on flat maps close to the water level run faster on newer graphics cards.",
+          "commits": [
+            "0830a0ad4"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On newer graphics cards, snowy maps run faster at every picture size, not only at 4K.",
+          "commits": [
+            "63fa0437e"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Explosions and smoke are drawn with less work for the graphics card and the processor on 4K screens.",
+          "commits": [
+            "0316b969d"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Snowy battlefields full of craters run faster on newer graphics cards.",
+          "commits": [
+            "3542228f6"
+          ]
         }
       ]
     },
@@ -461,6 +566,13 @@
           "text": "The interface frees unused memory before the game's 2 GB limit for scripts is reached.",
           "commits": [
             "09853a90f"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A game that stops with an error takes you back to the menu, and leaving a hung game no longer freezes the window.",
+          "commits": [
+            "910320f05"
           ]
         }
       ]
@@ -712,6 +824,20 @@
           "pulls": [
             1397
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "A lobby screen that broke once no longer brings the classic lobby for good; if you prefer that one, choose it again.",
+          "commits": [
+            "bea55d34b"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Load skirmish, beside Skirmish in the menu, opens your saved skirmishes without making a room first.",
+          "commits": [
+            "fa7c8e3aa"
+          ]
         }
       ]
     },
@@ -862,6 +988,16 @@
           ],
           "pulls": [
             1392
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In a lobby with many players the forecast of each player's game speed appears sooner.",
+          "commits": [
+            "4a1528d09"
+          ],
+          "pulls": [
+            779
           ]
         }
       ]
@@ -1023,6 +1159,27 @@
           "text": "Temporal anti-aliasing keeps moving units as sharp as the ground, also at a smaller 3D resolution.",
           "commits": [
             "aeb188e34"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "With Ambient Occlusion on, open slopes and the picture's edges are no longer too dark.",
+          "commits": [
+            "87d539b22"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Explosions, beams and engines light up the detailed water too, not only the ground.",
+          "commits": [
+            "175b6d522"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Detailed water no longer glitters in the sun where a hill stands in the way.",
+          "commits": [
+            "8f920f7d8"
           ]
         }
       ]
@@ -1417,6 +1574,13 @@
           "pulls": [
             1400
           ]
+        },
+        {
+          "type": "new",
+          "text": "On Linux, FAF's own client can now start FAF, FAF Beta and FAF Develop games in this engine, without Wine.",
+          "commits": [
+            "dc0e22b89"
+          ]
         }
       ]
     },
@@ -1704,6 +1868,15 @@
     "cc4864ff1",
     "abd6a4a8b",
     "c516dcb01",
-    "27ca43f2a"
+    "27ca43f2a",
+    "e3367ef56",
+    "80cd47562",
+    "cf6ed4475",
+    "af2c95591",
+    "cafa9d65a",
+    "a811839dd",
+    "1d4d2e1e8",
+    "5971ef6fd",
+    "ae777b161"
   ]
 }

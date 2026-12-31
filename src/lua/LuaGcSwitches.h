@@ -48,10 +48,12 @@ namespace moho
   /// locals instead of a call per edge; the same marks and gray pushes in the same order.
   extern bool lua_GcReplayKernel;
 
-  /// Added in our engine implementation (`lua_GcUpdate`, 64-bit, only with sim workers): a sim collection brings the
-  /// last collection's marks up to date instead of marking the heap again (LuaGcUpdate.inl). The same objects kept and
-  /// freed in the same order.
+  /// Added in our engine implementation (`lua_GcUpdate`, 64-bit, with sim workers or `lua_GcUpdateAlone`): a sim
+  /// collection brings the last collection's marks up to date instead of marking the heap again (LuaGcUpdate.inl). The
+  /// same objects kept and freed in the same order.
   extern bool lua_GcUpdate;
+  /// Added in our engine implementation (`lua_GcUpdateAlone`): `lua_GcUpdate` also without sim workers.
+  extern bool lua_GcUpdateAlone;
   /// Added in our engine implementation (`lua_GcSetFinalizers`, with `lua_GcUpdate`): when all the userdata that a
   /// collection finalizes are sets of unit types, the collection's threads run their finalizers together. The same
   /// blocks freed, and those with a number of `SimBlockLane` in the same order.
@@ -99,6 +101,8 @@ namespace moho
     std::size_t room = 0;    // of these, the room: blocks of 2 MB
     long giveBacks = 0;      // times that a large collection's share of them went back
     std::int64_t byKeys = 0; // collections that looked for the keys they know in the table of array lengths
+    std::int64_t alone = 0;  // collections without workers
+    std::int64_t lost = 0;   // objects that lost their mark for a while, as their parent let go of them
   };
   [[nodiscard]] SLuaGcUpdateStats LuaGcUpdateGetStats() noexcept;
 

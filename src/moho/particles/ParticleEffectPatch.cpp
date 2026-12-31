@@ -3,8 +3,10 @@
 #include "moho/particles/ParticleEffectPatch.h"
 #include "platform/EnvNames.h"
 
+#include <bit>
 #include <cstddef>
 #include <cstdlib>
+#include <iterator>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -696,29 +698,29 @@ technique LRComposite
     const EffectAdditions& wanted
   )
   {
+    constexpr bool EffectAdditions::* kParts[] = {
+      &EffectAdditions::trim,
+      &EffectAdditions::merge,
+      &EffectAdditions::ramp,
+      &EffectAdditions::cover,
+      &EffectAdditions::vertices,
+      &EffectAdditions::lowResolution,
+    };
+    constexpr unsigned kAll = 1U << std::size(kParts);
     std::vector<EffectAdditions> order;
-    for (int dropped = 1; dropped <= 5; ++dropped) {
-      // bit 0 the polygons, 1 the merged techniques, 2 the cover, 3 the vertices, 4 the low resolution
-      for (int parts = 1; parts < 32; ++parts) {
-        const EffectAdditions out{
-          (parts & 16) != 0, (parts & 8) != 0, (parts & 4) != 0, (parts & 2) != 0, (parts & 1) != 0
-        };
-        if (
-          int{out.lowResolution} + int{out.vertices} + int{out.cover} + int{out.merge} + int{out.trim} != dropped ||
-          (out.lowResolution && !wanted.lowResolution) || (out.vertices && !wanted.vertices) ||
-          (out.cover && !wanted.cover) || (out.merge && !wanted.merge) || (out.trim && !wanted.trim)
-        ) {
-          continue; // drops another number of parts, or one that was not there
-        }
-        order.push_back(
-          EffectAdditions{
-            wanted.lowResolution && !out.lowResolution,
-            wanted.vertices && !out.vertices,
-            wanted.cover && !out.cover,
-            wanted.merge && !out.merge,
-            wanted.trim && !out.trim
+    for (int dropped = 1; dropped <= static_cast<int>(std::size(kParts)); ++dropped) {
+      for (unsigned parts = 1U; parts < kAll; ++parts) {
+        EffectAdditions less = wanted;
+        bool known = std::popcount(parts) == dropped;
+        for (std::size_t part = 0U; part < std::size(kParts); ++part) {
+          if ((parts >> part & 1U) != 0U) {
+            known = known && wanted.*kParts[part]; // a part that was not there can't be left out
+            less.*kParts[part] = false;
           }
-        );
+        }
+        if (known) {
+          order.push_back(less);
+        }
       }
     }
     return order;

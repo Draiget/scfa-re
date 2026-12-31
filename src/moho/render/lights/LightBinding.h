@@ -22,8 +22,10 @@
 namespace moho::lights
 {
   // Uploads `image` (skipped while it is empty and was empty) and binds the textures and parameters. With `uploadGrid`
-  // false the cell table and lists (`image.grid`) are not uploaded: the irradiance field does not read them.
-  void UpdateBinding(const LightGridImage& image, bool uploadGrid = true);
+  // false the cell table and lists (`image.grid`) are not uploaded: the irradiance field does not read them. With
+  // `uploadData` false the lights and casters aren't either, once the texture has been filled: the shaders read them in
+  // the lists' loops alone, and the field has buffers of its own.
+  void UpdateBinding(const LightGridImage& image, bool uploadGrid = true, bool uploadData = true);
 
   // Binds (or, when `frame` is not valid, switches off) the irradiance field the shaders sample:
   // docs/graphics/LIGHTING_V2.md.

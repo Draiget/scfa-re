@@ -85,6 +85,9 @@ namespace moho
     /** The same for the vertex shaders that draw particles as polygons (ParticleTrimWanted). */
     [[nodiscard]] bool TrimWanted();
 
+    /** The same for the ramp colours read in the vertex shaders (ParticleRampWanted). */
+    [[nodiscard]] bool RampWanted();
+
     /** Each frame. */
     bool ApplyLive();
 
@@ -112,6 +115,13 @@ namespace moho
 
     /** Whether `RenderBucket` may draw the bucket in its two-resolution passes in the call `Begin` started. */
     [[nodiscard]] bool MayTakeBucket(const SParticleRenderBucket& bucket) noexcept;
+
+    /**
+     * Added in our engine implementation (`ren_ParticleLowResAhead`): whether it will, worked out before the draws and
+     * kept for them. The buckets it won't are free to be gathered. Always true with the switch off, as nothing is
+     * known until the draw then.
+     */
+    [[nodiscard]] bool TakesBucket(SParticleRenderBucket& bucket, float frameValue, float frameAlpha);
 
     /** Which quads the next full-resolution draws take: only the small ones (the rest of a bucket whose large quads are
      * composited) or all. */

@@ -9,6 +9,7 @@
 #include <memory>
 
 #include "moho/render/AoEveryOther.h"
+#include "moho/render/AoOpenTiles.h"
 #include "moho/render/RayKernels.h"
 #include "moho/render/RayPoints.h"
 
@@ -27,6 +28,7 @@ namespace moho
   extern int ren_Ao;
   extern int ren_RayAo;
   extern int ren_AoEveryOther;
+  extern int ren_AoOpenTiles;
 
   /**
    * Added in our engine implementation (`ren_AmbientOcclusion`, `ren_Ao`): ambient occlusion, the darkening in
@@ -84,6 +86,12 @@ namespace moho
     /** The kernel that works out every other point, made when first asked for; null when it can't be. */
     [[nodiscard]] scfa::gal::GpuProgram* EveryOther();
 
+    /** ren_AoOpenTiles: that kernel, or the one for all points, with the marks; null when it can't be made. */
+    [[nodiscard]] scfa::gal::GpuProgram* Marking(bool everyOther);
+
+    /** ren_AoOpenTiles: the blur over the marked parts of a view alone; null when it can't be made. */
+    [[nodiscard]] scfa::gal::GpuProgram* TileComposite(bool inQuads);
+
     /** The pass that brings a coarser grid's points (ren_RayPoints) to the frame, made when a view first needs it. */
     [[nodiscard]] bool PreparePointComposite();
 
@@ -111,6 +119,11 @@ namespace moho
     RayPointBuffer mTerms;
     std::shared_ptr<scfa::gal::GpuProgram> mEveryOther;
     bool mEveryOtherTried = false;
+    std::shared_ptr<scfa::gal::GpuProgram> mMarking[2];        // for all points, and for every other one
+    std::shared_ptr<scfa::gal::GpuProgram> mTileComposites[2]; // each pixel by itself, and as mQuadComposite
+    bool mMarkingTried[2] = {};
+    bool mTileCompositesTried[2] = {};
+    AoMarkCount mMarks;
     AoFrameCount mFrames;
     View mViews[2];      // a screen split in two; a third view works out all its points
     RayKernels mKernels; // the traced occlusion's

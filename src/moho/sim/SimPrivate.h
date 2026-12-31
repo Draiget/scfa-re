@@ -178,6 +178,7 @@ using EntId = std::int32_t;
 namespace moho
 {
   int cfunc_ReconBlipGetSource(lua_State* luaContext); // ReconBlip.cpp, `ReconBlip:GetSource()`
+  int cfunc_ReconBlipGetBlueprint(lua_State* luaContext); // ReconBlip.cpp, `ReconBlip:GetBlueprint()`
 }
 
 namespace

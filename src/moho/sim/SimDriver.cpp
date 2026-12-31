@@ -21,12 +21,15 @@
 #include <cstring>
 #include <exception>
 #include <deque>
+#include <cstdlib>
 #include <functional>
 #include <limits>
 #include <mutex>
 #include <new>
+#include <stdexcept>
 #include <string>
 #include <system_error>
+#include <thread>
 #include <utility>
 #include <vector>
 
@@ -567,6 +570,27 @@ namespace
     sDriverFailures.push_back({driver, kind, why});
   }
 
+  // Added in our engine implementation: how long a stop may take (SIM_SetStopLimit). Main thread.
+  void GiveUpWithAnError()
+  {
+    scfa::Die(
+      "The game you left is still at work after two minutes and can't be stopped, so the program ends. "
+      "A script of a mod or of the map may never come back."
+    );
+  }
+  double sStopLimit = 120.0;
+  double sScriptPatience = 60.0; // SIM_SetScriptPatience
+  void (*sStopGiveUp)() = &GiveUpWithAnError;
+
+  // Added in our engine implementation: a test of what the program does when a game breaks.
+  int sim_BreakAtBeat = 0;
+  moho::TConVar<int> gTConVar_sim_BreakAtBeat(
+    "sim_BreakAtBeat",
+    "Debug: the simulation ends with an error at this beat, or, with a number below 0, stands still for ever at that "
+    "beat (0 = none).",
+    &sim_BreakAtBeat
+  );
+
   /// Ends a held request that will never be saved: its `Save` frees it.
   void FailBeatSave(
     moho::ISaveRequest* const request,
@@ -1105,7 +1129,9 @@ void CSimDriver::FinalizeSyncDispatchLocked(
   if (syncBeat >= oldestRetainedBeat && syncBeat < currentBeat) {
     SCFA_PROFILE_ZONE_NAMED("SyncDispatch::VerifyChecksum");
     const scfa::MD5Digest& expectedDigest = mSim->mSimHashes[syncBeat & 0x7F];
-    if (!IsZeroDigest(expectedDigest)) {
+    // Added in our engine implementation: a beat whose scripts were ended (StopStep) isn't the game's any more, so it
+    // tells the other players and the replay nothing.
+    if (!IsZeroDigest(expectedDigest) && mEndScripts.ended.load(std::memory_order_relaxed) == 0u) {
       mMarshaller->VerifyChecksum(expectedDigest, syncBeat);
     }
   }
@@ -1143,9 +1169,12 @@ void CSimDriver::ExecuteDispatchStepLocked(
   const ::lua::SGcSimTimes collectionTimesBefore = SIM_LoadTraceOn() ? ::lua::GcSimTimes() : ::lua::SGcSimTimes{};
 
   lock.unlock();
-  {
+  try {
     SCFA_PROFILE_ZONE_NAMED("SimTick::UpdateStates");
     mClientManager->UpdateStates(beatToDispatch);
+  } catch (...) {
+    SIM_EndBrokenBeat(*mSim); // or the last sync of the shutdown waits for the sim workers for ever
+    throw;
   }
   lock.lock();
 
@@ -1319,10 +1348,7 @@ void CSimDriver::DisconnectClients()
   MarkFirstConnectionActivityLocked();
 }
 
-/**
- * Stops worker threads, shuts down the sim, and releases the live sim object.
- */
-void CSimDriver::ShutDown()
+bool CSimDriver::StopStep()
 {
   fa::mutex::scoped_lock lock(mLock);
 
@@ -1337,36 +1363,105 @@ void CSimDriver::ShutDown()
     lock.lock();
   }
 
-  if (mCreateSimThread) {
-    mStopCreateSimThread = true;
+  if (!mCreateSimThread) {
+    return true;
+  }
+
+  // GUARDED(platform):
+  // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
+  const std::int64_t now =
+    std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+  if (!std::exchange(mStopCreateSimThread, true)) {
     mStateChanged.notify_all();
+    mStopLook = now;
+  }
+  if (mState == EDriverState::Stopped || mState == EDriverState::Failed) {
+    mEndRequest.reset();
+    return true;
+  }
 
-    // Added in our engine implementation: neither the making of a sim nor a beat can be told to stop, and a script of a
-    // mod or a map that never ends would hold the window for ever. A PC that slept meanwhile adds one second.
-    // GUARDED(platform):
-    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
-    using Clock = std::chrono::steady_clock;
-    constexpr Clock::duration kMostWait = std::chrono::minutes(2);
-    constexpr Clock::duration kMostPerLook = std::chrono::seconds(1);
-    Clock::duration waited{};
-    Clock::time_point look = Clock::now();
-    while (mState != EDriverState::Stopped && mState != EDriverState::Failed) {
-      const Clock::time_point now = Clock::now();
-      waited += std::min(now - look, kMostPerLook);
-      look = now;
-      if (waited > kMostWait) {
-        scfa::Die(
-          "The game you left is still at work after two minutes and can't be stopped, so the program ends. "
-          "A script of a mod or of the map may never come back."
-        );
-      }
-      lock.unlock();
-      // Added in our engine implementation: the stop notify doesn't end the sleep, so a short one keeps
-      // a replay seek from waiting up to 100 ms here.
-      PerformNextEvent(1);
-      lock.lock();
-    }
+  // Neither the making of a sim nor a beat can be told to stop, and a script of a mod or a map that never ends would
+  // hold the program for ever. A PC that slept meanwhile adds one second.
+  constexpr double kMostPerLook = 1.0;
+  constexpr double kSaveLimit = 120.0; // a slow disk takes its time
+  mStopSeconds += std::min(static_cast<double>(now - mStopLook) / 1000.0, kMostPerLook);
+  mStopLook = now;
+  const bool saving = mSaveGameRequest != nullptr && !mWantsToSave; // it writes to its end
+  if (mStopSeconds > sScriptPatience && !mEndRequest && !saving) {
+    scfa::Warnf("The game that was left is still at work after %.0f s: its scripts are ended.", mStopSeconds);
+    mEndRequest.emplace(mEndScripts);
+  }
+  if (mStopSeconds > (saving ? std::max(sStopLimit, kSaveLimit) : sStopLimit)) {
+    lock.unlock();
+    sStopGiveUp();
+  }
+  return false;
+}
 
+bool moho::SIM_StopStep(
+  ISTIDriver* const driver,
+  double* const seconds
+)
+{
+  auto* const own = dynamic_cast<CSimDriver*>(driver);
+  if (own == nullptr) {
+    return true;
+  }
+  const bool stopped = own->StopStep();
+  if (seconds != nullptr) {
+    *seconds = own->StopSeconds();
+  }
+  if (!stopped) {
+    own->BeatClients();
+  }
+  return stopped;
+}
+
+void moho::SIM_BreakAtBeat(
+  const std::int32_t beat
+)
+{
+  if (sim_BreakAtBeat == 0 || beat != std::abs(sim_BreakAtBeat)) [[likely]] {
+    return;
+  }
+  if (sim_BreakAtBeat > 0) {
+    throw std::runtime_error("broken by sim_BreakAtBeat");
+  }
+  for (;;) {
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+  }
+}
+
+void moho::SIM_SetScriptPatience(
+  const double seconds
+)
+{
+  sScriptPatience = seconds;
+}
+
+void moho::SIM_SetStopLimit(
+  const double seconds,
+  void (*const giveUp)()
+)
+{
+  sStopLimit = seconds;
+  sStopGiveUp = giveUp;
+}
+
+/**
+ * Stops worker threads, shuts down the sim, and releases the live sim object.
+ */
+void CSimDriver::ShutDown()
+{
+  // Added in our engine implementation: the stop notify doesn't end the sleep, so a short one keeps
+  // a replay seek from waiting up to 100 ms here.
+  while (!StopStep()) {
+    PerformNextEvent(1);
+  }
+
+  fa::mutex::scoped_lock lock(mLock);
+
+  if (mCreateSimThread) {
     lock.unlock();
     JoinAndDeleteThread(mCreateSimThread);
     lock.lock();
@@ -1398,6 +1493,7 @@ void CSimDriver::ThreadCreateSim()
   scfa::SetThreadName(kCurrentThreadId, "Sim");
   PlaceCurrentThread(EThreadRole::Sim);
   tIsSimThread = true; // Added in our engine implementation, see SimThreadRole.h
+  const ::lua::script_end::ThreadScope endable(mEndScripts); // Added in our engine implementation, see StopStep
 
   // The sim runs at reduced x87 precision so its arithmetic is bit-identical
   // on every machine in the game.
@@ -2377,6 +2473,12 @@ void CSimDriver::DrawNetworkStats(
   }
 }
 
+void CSimDriver::BeatClients()
+{
+  fa::mutex::scoped_lock lock(mLock);
+  mClientManager->DoBeat();
+}
+
 /**
  * Performs one client-manager beat, runs the client's event pump when the main thread waits, then sleeps alertably.
  */
@@ -2384,10 +2486,7 @@ DWORD CSimDriver::PerformNextEvent(
   const DWORD sleepMilliseconds
 )
 {
-  {
-    fa::mutex::scoped_lock lock(mLock);
-    mClientManager->DoBeat();
-  }
+  BeatClients();
 
   // Added in our engine implementation: the pump is the client's, and runs on the main thread only.
   APP_PumpEvents();

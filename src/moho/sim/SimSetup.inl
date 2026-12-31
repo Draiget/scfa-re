@@ -228,6 +228,11 @@ Sim::~Sim()
   lights::SimLightsOnSimDestroyed(this); // Lua dynamic lights (visual only, docs/graphics/DYNAMIC_LIGHTS.md)
   environment::SimOnDestroyed(this);     // what its scripts asked of the map environment (visual only)
 
+#if SCFA_ARCH_64BIT
+  UNIT_ReportSplitTicks(); // sim_UnitComputeCheck
+  UNIT_ReportTicksAhead(); // sim_UnitTicksAhead
+#endif
+
   // Stop the three task stages (disk-watcher + two sim task stages).
   mDiskWatcherTaskStage.Teardown();
   mTaskStageA.Teardown();

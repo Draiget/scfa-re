@@ -2,8 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "moho/animation/PoseJobs.h"
 
+#include <cstddef>
 #include <cstring>
 #include <cstdint>
+#include <new>
+#include <type_traits>
 #include <typeinfo>
 #include <vector>
 
@@ -236,6 +239,15 @@ namespace moho
       }
     }
 
+    /// Engine calls from Lua finish the queued updates first from now on.
+    void SetGate()
+    {
+      if (!sPoseJobs.mGateSet) {
+        LUA_SetCallGate(&PoseJobsGate);
+        sPoseJobs.mGateSet = true;
+      }
+    }
+
     /// Rotate, Slide, Slave, Animation and Storage read their own pose plus the inputs SPoseJobInputs copies; Aim and
     /// BuilderArm do on the ticks `IsPoseJobQuiet` accepts; any other manipulator reads other units or calls Lua.
     [[nodiscard]] bool IsOwnPoseManipulator(
@@ -251,15 +263,15 @@ namespace moho
         type == &typeid(CStorageManipulator);
     }
 
-    // Set by the last CanQueue walk (sim thread only): the unit walked; whether the actor has a
+    // Set by this thread's last CanQueue walk: the unit walked; whether the actor has a
     // storage manipulator, the one reader of the army economy inputs; its aim manipulators; its builder's aim target.
-    const Unit* sQueueUnit = nullptr;
-    bool sSawStorage = false;
-    moho::math::Vector3f sBuilderAim{};
-    std::uint32_t sAimCount = 0;
-    SPoseJobAim sAims[kPoseJobMaxAims]{};
-    std::uint8_t sKept = 0u;  // sim_PoseQueueKept: what the walk found so far; 0: nothing to keep
-    bool sAimsAtRest = false; // answered from what was kept, so sAims is empty
+    thread_local const Unit* sQueueUnit = nullptr;
+    thread_local bool sSawStorage = false;
+    thread_local std::uint32_t sAimCount = 0;
+    thread_local SPoseJobAim sAims[kPoseJobMaxAims]{};
+    thread_local moho::math::Vector3f sBuilderAim{};
+    thread_local std::uint8_t sKept = 0u;  // sim_PoseQueueKept: what the walk found so far; 0: nothing to keep
+    thread_local bool sAimsAtRest = false; // answered from what was kept, so sAims is empty
 
     /// sim_PoseQueueKept: one more manipulator of the walk, with its bit; once one's answer may change, nothing is
     /// kept.
@@ -355,6 +367,8 @@ namespace moho
     }
 #endif
 
+    /// Whether every enabled manipulator can run in a pose job. A worker that plans ahead asks too, so this only reads
+    /// the actor; the unit's turn keeps the answer that is left in sKept (KeepPoseAnswer).
     [[nodiscard]] bool CanQueue(
       const Unit& unit
     )
@@ -364,6 +378,7 @@ namespace moho
       sBuilderAim = moho::math::Vector3f::ZERO;
 #if SCFA_ARCH_64BIT
       if (!sim_ParallelPoseBinaryLane && unit.AniActor->mPoseInBinaryLane) {
+        sKept = 0u;
         return false;
       }
 #else
@@ -380,32 +395,48 @@ namespace moho
 #if SCFA_ARCH_64BIT
       // Added in our engine implementation (sim_PoseQueueKept): the answer of an earlier walk. Whatever could change it
       // wakes the actor, but for the builder's target.
-      CAniActor& actor = *unit.AniActor;
+      const CAniActor& actor = *unit.AniActor;
       const std::uint8_t kept = (sim_PoseQueueKept && sim_ParallelPoseQuietAim) ? actor.mPoseQueueKept : 0u;
       if (kept != 0u) {
         const bool armMoves = (kept & CAniActor::kPoseQueueArm) != 0u && unit.AiBuilder != nullptr &&
           !(unit.AiBuilder->BuilderGetAimTarget() == moho::math::Vector3f::ZERO);
         if (!armMoves) {
-          if (sim_PoseQueueKeptCheck) {
-            CheckKept(actor, kept);
-            sAimCount = 0;
-            sBuilderAim = moho::math::Vector3f::ZERO;
-          }
+          sKept = kept;
           sSawStorage = (kept & CAniActor::kPoseQueueStorage) != 0u;
           sAimsAtRest = true;
           return true;
         }
       }
       sKept = CAniActor::kPoseQueueYes;
-      const bool queueable = actor.AllEnabledManipulators(&IsQueueable);
-      actor.mPoseQueueKept = queueable ? sKept : std::uint8_t{0};
-      return queueable;
+      if (!actor.AllEnabledManipulators(&IsQueueable)) {
+        sKept = 0u;
+        return false;
+      }
+      return true;
 #else
       return unit.AniActor->AllEnabledManipulators(&IsQueueable);
 #endif
     }
 
 #if SCFA_ARCH_64BIT
+    /// sim_PoseQueueKept, in the unit's turn: `answer` (sKept of a CanQueue walk) is kept until something wakes the
+    /// actor. One that came from what was kept already stays, and is only checked.
+    void KeepPoseAnswer(
+      const Unit& unit,
+      const std::uint8_t answer,
+      const bool wasKept
+    )
+    {
+      if (!wasKept) {
+        unit.AniActor->mPoseQueueKept = answer;
+      } else if (sim_PoseQueueKeptCheck) {
+        sQueueUnit = &unit;
+        sSawStorage = false;
+        sAimCount = 0;
+        CheckKept(*unit.AniActor, answer);
+      }
+    }
+
     /// sim_PoseSleep: what `unit`'s actor's steady tests read of it (SPoseSleepInputs); zeros for a missing motion or
     /// builder, whose readers then change nothing.
     void CaptureSleepInputs(
@@ -517,6 +548,13 @@ namespace moho
     return tJobInputs != nullptr;
   }
 
+  bool POSE_ReachesOutside(
+    const Unit& unit
+  )
+  {
+    return !CanQueue(unit);
+  }
+
   void POSE_UpdateManipulators(
     Unit& unit
   )
@@ -572,6 +610,9 @@ namespace moho
       if (CSimJobStream::Get().IsOpen()) {
         ++sPoseJobs.mInline;
       }
+#if SCFA_ARCH_64BIT               // sim_PoseQueueKept
+      actor->mPoseQueueKept = 0u; // an arm that follows its target here is not at rest afterwards
+#endif
       actor->UpdateManipulators(unit.mPendingTransform);
       return;
     }
@@ -586,6 +627,9 @@ namespace moho
     job.mActor = actor;
     job.mTransform = unit.mPendingTransform;
     CaptureInputs(unit, job.mInputs);
+#if SCFA_ARCH_64BIT // sim_PoseQueueKept
+    KeepPoseAnswer(unit, sKept, sAimsAtRest);
+#endif
 
     const std::int32_t ticket = stream.Enqueue(&RunPoseJob, &job);
     if (ticket == CSimJobStream::kRanInline) {
@@ -595,11 +639,159 @@ namespace moho
     ++sPoseJobs.mJobCount;
     ++sPoseJobs.mQueued;
     RememberTicket(actor, ticket);
-    if (!sPoseJobs.mGateSet) {
-      LUA_SetCallGate(&PoseJobsGate);
-      sPoseJobs.mGateSet = true;
-    }
+    SetGate();
   }
+
+#if SCFA_ARCH_64BIT // sim_UnitTicksAhead
+  namespace
+  {
+    /// An update planned ahead: the job, and what the actor remembers of it for its sleep test.
+    struct SPosePlan
+    {
+      SPoseJob mJob;
+      SPoseSleepInputs mSleepInputs;
+      std::uint8_t mKept; // sim_PoseQueueKept: what the actor keeps once the plan is carried out
+    };
+    static_assert(sizeof(SPosePlan) <= kPosePlanBytes && alignof(SPosePlan) <= alignof(std::max_align_t));
+    static_assert(std::is_trivially_destructible_v<SPosePlan>);
+
+    void RunPlannedPoseJob(
+      void* const context
+    )
+    {
+      SPosePlan& plan = *static_cast<SPosePlan*>(context);
+      plan.mJob.mActor->mPoseAsleep = false;
+      plan.mJob.mActor->mPoseSleepInputs = plan.mSleepInputs;
+      RunPoseJob(&plan.mJob);
+    }
+
+    /// No aim manipulator of the job has a target, as all of them say when what was kept answers for them.
+    [[nodiscard]] bool AimsWithoutTarget(
+      const SPoseJobInputs& inputs
+    ) noexcept
+    {
+      for (std::uint32_t i = 0u; i < inputs.mAimCount; ++i) {
+        if (inputs.mAims[i].mTargetSet) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    /// The unit's sleep inputs as they are once its tick is written back.
+    void CapturePlannedSleepInputs(
+      const Unit& unit,
+      const SPosePlanMotion& after,
+      SPoseSleepInputs& inputs
+    )
+    {
+      CaptureSleepInputs(unit, inputs);
+      inputs.mVelocity = after.mVelocity;
+      inputs.mMotionForce = after.mForce;
+      inputs.mMotionYawTorque = after.mYawTorque;
+      inputs.mUnitBits = POSE_SleepUnitBits(unit.IsDead(), after.mStunned, unit.IsBeingBuilt());
+    }
+  } // namespace
+
+  EPosePlan POSE_PlanUpdate(
+    const Unit& unit,
+    const SPosePlanMotion& after,
+    void* const memory
+  )
+  {
+    CAniActor* const actor = unit.AniActor;
+    // A stun that ends or starts this tick changes what the aim manipulators do in the walk below.
+    if (
+      !sim_ParallelPose || !sim_PoseSleep || sim_PoseSleepCheck || actor->mPoseInBinaryLane ||
+      gAniBoneWriteHook != nullptr || gAniPoseUpdatedHook != nullptr ||
+      after.mStunned != (unit.mUnitVarDat.mStunTicks != 0)
+    ) {
+      return EPosePlan::None;
+    }
+    SPoseSleepInputs inputs{};
+    CapturePlannedSleepInputs(unit, after, inputs);
+    if (
+      actor->mPoseAsleep && actor->mPoseWatched && actor->mPoseEdited == 0u &&
+      SameSleepInputs(inputs, actor->mPoseSleepInputs) &&
+      std::memcmp(&actor->mSteadyWorld, &after.mWorld, sizeof(VTransform)) == 0
+    ) {
+      return EPosePlan::Asleep;
+    }
+    if (!CanQueue(unit) || sSawStorage) {
+      return EPosePlan::None; // the army's stock changes from turn to turn
+    }
+    SPosePlan& plan = *new (memory) SPosePlan;
+    plan.mSleepInputs = inputs;
+    plan.mKept = sKept;
+    plan.mJob.mActor = actor;
+    plan.mJob.mTransform = after.mWorld;
+    CaptureInputs(unit, plan.mJob.mInputs);
+    plan.mJob.mInputs.mVelocity = after.mVelocity;
+    plan.mJob.mInputs.mStunned = after.mStunned;
+    return EPosePlan::Job;
+  }
+
+  void POSE_RunPlan(
+    void* const memory
+  )
+  {
+    if (sPoseJobs.mJobCount == kJobCapacity) {
+      CloseStream();
+    }
+    const SPosePlan& plan = *static_cast<const SPosePlan*>(memory);
+    KeepPoseAnswer(*plan.mJob.mInputs.mUnit, plan.mKept, plan.mJob.mInputs.mAimsAtRest);
+    const std::int32_t ticket = CSimJobStream::Get().Enqueue(&RunPlannedPoseJob, memory);
+    if (ticket == CSimJobStream::kRanInline) {
+      ++sPoseJobs.mInline;
+      return;
+    }
+    ++sPoseJobs.mJobCount;
+    ++sPoseJobs.mQueued;
+    RememberTicket(plan.mJob.mActor, ticket);
+    SetGate();
+  }
+
+  const char* POSE_PlanDiffers(
+    const Unit& unit,
+    const EPosePlan kind,
+    const SPosePlanMotion& after,
+    const void* const memory
+  )
+  {
+    if (kind == EPosePlan::None) {
+      return nullptr; // the ordinary update runs in the unit's turn and decides for itself
+    }
+    alignas(std::max_align_t) std::byte now[kPosePlanBytes];
+    if (POSE_PlanUpdate(unit, after, now) != kind) {
+      return kind == EPosePlan::Asleep ? "pose at rest" : "pose update for a worker";
+    }
+    if (kind == EPosePlan::Asleep) {
+      return nullptr;
+    }
+    const auto& planned = *static_cast<const SPosePlan*>(memory);
+    const auto& live = *std::launder(reinterpret_cast<const SPosePlan*>(now));
+    if (!SameSleepInputs(planned.mSleepInputs, live.mSleepInputs)) {
+      return "pose sleep inputs";
+    }
+    const SPoseJobInputs& a = planned.mJob.mInputs;
+    const SPoseJobInputs& b = live.mJob.mInputs;
+    if (a.mDead != b.mDead || a.mBeingBuilt != b.mBeingBuilt || a.mHasEconomy) {
+      return "pose job inputs";
+    }
+    if (a.mAimsAtRest || b.mAimsAtRest) { // sim_PoseQueueKept: one of the two walks may have found it kept
+      return AimsWithoutTarget(a) && AimsWithoutTarget(b) ? nullptr : "aim manipulator";
+    }
+    if (a.mAimCount != b.mAimCount) {
+      return "pose job inputs";
+    }
+    for (std::uint32_t i = 0u; i < a.mAimCount; ++i) {
+      if (a.mAims[i].mManipulator != b.mAims[i].mManipulator || a.mAims[i].mTargetSet != b.mAims[i].mTargetSet) {
+        return "aim manipulator";
+      }
+    }
+    return nullptr;
+  }
+#endif
 
   void POSE_WaitFor(
     const CAniActor* const actor

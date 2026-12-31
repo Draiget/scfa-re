@@ -18,6 +18,7 @@
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/Device.hpp"
+#include "scfa/gal/DrawStatistics.h"
 #include "scfa/gal/Effect.hpp"
 #include "scfa/gal/EffectTechnique.hpp"
 #include "scfa/gal/GpuDriven.h"
@@ -25,6 +26,8 @@
 #include "moho/console/CConCommand.h"
 #include "moho/render/font/AppendCapped.h"
 #include "moho/render/GpuPathSettings.h"
+#include "moho/render/HdrRenderer.h"
+#include "moho/render/HeadDraws.h"
 #include "moho/render/ID3DRenderTarget.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/d3d/CD3DEffectTechnique.h"
@@ -836,6 +839,50 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   namespace
   {
     int gUiDrawIndex = 0; // render profile: the interface draws made this frame (main thread)
+
+    /** Added in our engine implementation (ren_HdrBeginUi): says where the head is drawn into while it lives. */
+    class PlacedDraws
+    {
+    public:
+      PlacedDraws(
+        const VMatrix4& composite,
+        const std::vector<MsdfUiQuad>& quads,
+        const std::uint32_t cacheMode
+      )
+        // The draws into a layer are part of the one laid over the head.
+        : mNotes(ren_HdrBeginUi != 0 && cacheMode != 3u && HeadDraws::Get().Watching())
+      {
+        if (!mNotes) {
+          return;
+        }
+        mBefore = scfa::gal::PendingDrawStatistics().drawCalls;
+        if (cacheMode != 0u) {
+          return; // into the raster cache: no pixel of the head
+        }
+        moho::math::Vector2i position{};
+        moho::math::Vector2i size{};
+        float nearest = 0.0f;
+        float farthest = 1.0f;
+        D3D_GetDevice()->GetView(&position, &size, &nearest, &farthest);
+        const ScreenRect view{position.x, position.y, position.x + size.x, position.y + size.y};
+        mRect = QuadsCover(&composite.r[0].x, quads.data(), quads.size(), view);
+      }
+
+      ~PlacedDraws()
+      {
+        if (mNotes) {
+          HeadDraws::Get().Note(scfa::gal::PendingDrawStatistics().drawCalls - mBefore, mRect);
+        }
+      }
+
+      PlacedDraws(const PlacedDraws&) = delete;
+      PlacedDraws& operator=(const PlacedDraws&) = delete;
+
+    private:
+      bool mNotes = false;
+      std::uint32_t mBefore = 0U;
+      ScreenRect mRect{};
+    };
   } // namespace
 
   MsdfTextGpuRenderer& MsdfTextGpuRenderer::Get()
@@ -1825,6 +1872,7 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
       profiler.AddCount(profiler.Counter(kQuadNames[drawIndex]), count);
       profiler.AddCount(profiler.Counter(kShapeNames[drawIndex]), shapeCount);
     }
+    const PlacedDraws placed(composite, mPending, cacheMode);
     if (cacheMode == 0u && ui_DrawLayers && count >= kLayerMinQuads && DrawThroughLayer(program, composite, alpha)) {
       mPending.clear();
       mPendingShapes.clear();

@@ -2581,10 +2581,11 @@ namespace scfa::gal
   }
 
   void DeviceVulkan::CopyWrittenOnly(
-    VertexBuffer& buffer
+    VertexBuffer& buffer,
+    const bool writtenOnly
   )
   {
-    static_cast<VertexBufferVulkan&>(buffer).Storage().MarkWrittenOnly();
+    static_cast<VertexBufferVulkan&>(buffer).Storage().MarkWrittenOnly(writtenOnly);
   }
 
   void DeviceVulkan::CopyLockedRangeOnly(

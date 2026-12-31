@@ -2,8 +2,10 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "CD3DPrimBatcher.h"
 
+#include "moho/render/HeadDraws.h"
 #include "moho/render/d3d/PrimClip.h"
 #include "moho/render/font/MsdfTextGpuRenderer.h"
+#include "scfa/gal/DrawStatistics.h"
 #include "scfa/gal/RenderProfiler.h"
 
 #include <algorithm>
@@ -925,7 +927,21 @@ namespace moho
 
     std::int32_t primitiveType = static_cast<std::int32_t>(runtime->mMode);
     CD3DDevice* const device = D3D_GetDevice();
+    const std::uint32_t drawsBefore = scfa::gal::PendingDrawStatistics().drawCalls;
     (void)device->DrawTriangleList(&vertexSheetView, &indexSheetView, &primitiveType);
+    // Added in our engine implementation (ren_HdrBeginRect): the interface frames under the world say where they are.
+    if (HeadDraws& headDraws = HeadDraws::Get(); headDraws.Watching()) {
+      moho::math::Vector2i position{};
+      moho::math::Vector2i size{};
+      float nearest = 0.0f;
+      float farthest = 1.0f;
+      device->GetView(&position, &size, &nearest, &farthest);
+      const ScreenRect view{position.x, position.y, position.x + size.x, position.y + size.y};
+      headDraws.Note(
+        scfa::gal::PendingDrawStatistics().drawCalls - drawsBefore,
+        PointsCover(&runtime->mComposite.r[0].x, runtime->mVertices.data(), runtime->mVertices.size(), view)
+      );
+    }
 
     runtime->mVertices.clear();
     runtime->mPrimitives.clear();

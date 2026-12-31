@@ -3,9 +3,10 @@
 // Part of LuaObject.cpp, included from LuaObjectVm.inl: `lua_GcUpdate`.
 
 /**
- * Added in our engine implementation (`lua_GcUpdate`, 64-bit, with sim workers): a sim collection brings the last
- * collection's marks up to date instead of marking the heap again. The objects kept, set aside for their finalizer and
- * freed, their order, the weak-table entries cleared and the removed keys forgotten are those of the full mark.
+ * Added in our engine implementation (`lua_GcUpdate`, 64-bit, with sim workers or `lua_GcUpdateAlone`): a sim
+ * collection brings the last collection's marks up to date instead of marking the heap again. The objects kept, set
+ * aside for their finalizer and freed, their order, the weak-table entries cleared and the removed keys forgotten are
+ * those of the full mark.
  *
  * Kept beside the heap between collections, for the one heap this names (`sHeap`):
  * - a mark bit per object, set for what the last collection kept through a reference;
@@ -25,9 +26,13 @@
  *    child, so parents never form a ring, and everything still marked hangs on a chain of references that exist now.
  *    Call that set K.
  * 3. An unmarked object with a count, or that a LuaObject names, is marked again. Those are found first, all of
- *    them, against K's counts alone; only then does marking go on from them and from the roots.
+ *    them, against K's counts alone; only then does marking go on from them and from the roots. They are all marked
+ *    before anything is walked: a coroutine reached first would else become the parent of what it only has on its stack
+ *    now, and all below that would lose its mark again when it goes on. The search in 6 prefers other parents as well.
  * 4. The weak-table clears, the userdata set aside and their marks, as the shipped mark orders them. After both
- * markings `KeepDroppedValues` asks for locals of dropped coroutines that functions use.
+ *    markings `KeepDroppedValues` asks for locals of dropped coroutines that functions use. The sets of unit types,
+ *    which die by the thousands, get no mark or count of their own (`HoldSet`), and finalized they go straight into the
+ *    kept list, from where the next collection frees them without reading them.
  * 5. The sweep asks only what lost its mark, what is new and what its header kept: everything else is marked, and stays
  *    where it is. New survivors are linked in front and get their slots in the array, those gone leave holes. The
  *    collectors free what goes together, and `ArenaFreeGathered` leaves the allocator's free lists as one free after
@@ -246,6 +251,8 @@ namespace gc_update
     Vector<Bits> twice;     // named by one more LuaObject
     Vector<Bits> staticChildren;
     Vector<Bits> held;
+    Vector<Bits> aside;                                              // userdata set aside, but for sets of unit types
+    Vector<Bits> heldMetatables;                                     // of those sets
     Vector<Bits> functions;                                          // functions that name an open upvalue
     Vector<Bits> weakWritten;                                        // weak tables a clear took a strong edge from
     Vector<Bits> shrink;                                             // threads whose stack is to be trimmed
@@ -272,6 +279,7 @@ namespace gc_update
     long long busy = 0; // SCFA_LUAGC_TIMING: this round's ticks, without the waits
     long long waited = 0;
     bool modeChanged = false;
+    std::size_t asideBytes = 0; // of the sets of unit types this thread set aside
   };
 
   /// One of the collector's lists as an array, oldest object first. An object keeps its slot until it goes.
@@ -281,7 +289,8 @@ namespace gc_update
     Vector<std::uint64_t> going; // a bit per slot, all clear between uses
     Vector<Bits> byHeader;       // unmarked objects their header kept
     std::size_t holes = 0;
-    std::size_t asked = 0; // this collection asks every slot from here on
+    std::size_t asked = 0;     // this collection asks every slot from here on
+    std::size_t finalized = 0; // of those so many hold sets of unit types that the last one finalized: no place yet
 
     [[nodiscard]] Bits Top() const noexcept
     {
@@ -367,6 +376,8 @@ namespace gc_update
   std::atomic<long> sFullMarks{0};
   std::atomic<long> sFailures{0};
   std::atomic<long> sSpreads{0};
+  std::atomic<std::int64_t> sAlone{0};
+  std::atomic<std::int64_t> sLost{0};
   std::atomic<long> sRereads{0};
   std::atomic<std::int64_t> sByKeys{0};
   std::atomic<long> sChecked{0};
@@ -455,6 +466,16 @@ namespace gc_update
     __atomic_store_n(&entry.parent, parent, __ATOMIC_RELAXED);
   }
 
+  /// A new list for a container while other threads ask for its memory ahead (`AskForReread`): whoever sees the list
+  /// sees its segment, too.
+  inline void StoreList(
+    Ref& list,
+    const Ref now
+  ) noexcept
+  {
+    __atomic_store_n(&list, now, __ATOMIC_RELEASE);
+  }
+
   [[nodiscard]] inline bool TestBit(
     std::uint64_t* const words,
     const std::size_t index
@@ -462,6 +483,8 @@ namespace gc_update
   {
     return (__atomic_load_n(&words[index >> 6], __ATOMIC_RELAXED) >> (index & 63u) & 1u) != 0u;
   }
+
+  bool sHelped = false; // this collection has workers: a round can call them
 
   /// True for the one caller that set it.
   [[nodiscard]] inline bool SetBit(
@@ -1299,7 +1322,7 @@ namespace gc_update
       }
       visited += count;
 
-      if (gray.size() <= kShareAbove) {
+      if (gray.size() <= kShareAbove || !sHelped) {
         continue;
       }
       if (shared.poolSize.load(std::memory_order_relaxed) != 0u) {
@@ -1438,7 +1461,7 @@ namespace gc_update
       p.busy = lua::GcTimer::Now() - p.busy - p.waited;
     };
     ++now.rounds;
-    if (work < kSmallWork || now.after) {
+    if (now.after || !now.pool.IsParallel() || work < kSmallWork) {
       ++now.alone;
       run(sParticipants[0]);
       now.busy += sParticipants[0].busy;
@@ -1609,8 +1632,9 @@ namespace gc_update
     if (writer.TakeBackIfSame(old)) {
       return;
     }
-    list = writer.Finish();
-    Exchange(p, old, list, bits);
+    const Ref now = writer.Finish();
+    StoreList(list, now);
+    Exchange(p, old, now, bits);
     DropList(old);
   }
 
@@ -1737,10 +1761,47 @@ namespace gc_update
       Entry& entry = EntryOf(big.table);
       const Ref old = entry.list;
       Exchange(p, old, first, big.table);
-      entry.list = first;
+      StoreList(entry.list, first);
       DropList(old);
     }
   };
+
+  /// Asks for a container that is read again soon: its entry and header first, then with `further` what those lead to.
+  inline void AskForReread(
+    const Bits bits,
+    const bool further
+  ) noexcept
+  {
+    if (!moho::lua_GcPrefetch) {
+      return;
+    }
+    const Entry& entry = EntryOf(bits);
+    const GCObject* const object = ObjectOf(bits);
+    if (!further) {
+      __builtin_prefetch(&entry);
+      __builtin_prefetch(object);
+      __builtin_prefetch(reinterpret_cast<const char*>(object) + 64);
+      return;
+    }
+    // Another thread may be giving the container a new list (`StoreList`); either one's memory will do.
+    if (const Ref list = __atomic_load_n(&entry.list, __ATOMIC_ACQUIRE); list > kEmptyList) {
+      const std::uint32_t* const words = ListAt(list);
+      __builtin_prefetch(words);
+      __builtin_prefetch(words + 16);
+    }
+    if (object->gch.tt == LUA_TTABLE) {
+      __builtin_prefetch(object->h.node);
+      __builtin_prefetch(object->h.array);
+    } else if (object->gch.tt == LUA_TTHREAD) {
+      const char* const stack = reinterpret_cast<const char*>(object->th.stack);
+      for (std::size_t line = 0; line < 4u; ++line) {
+        __builtin_prefetch(stack + line * 64u, 1);
+      }
+      __builtin_prefetch(object->th.base_ci);
+      __builtin_prefetch(reinterpret_cast<const char*>(object->th.base_ci) + 64);
+      __builtin_prefetch(object->th.stateUserData);
+    }
+  }
 
   void RereadWritten(
     const global_State* const g,
@@ -2099,6 +2160,7 @@ namespace gc_update
     kept.byHeader.clear();
     kept.holes = 0;
     kept.asked = 0;
+    kept.finalized = 0;
     Vector<std::size_t> ends; // one past the slot of each part's first object
     for (std::size_t at = size; const ListPart& part : parts) {
       ends.push_back(at);
@@ -2157,8 +2219,27 @@ namespace gc_update
   struct ListView
   {
     Vector<Bits> fresh;
+    std::vector<GCObject*> log; // instead of `fresh`: the log itself, oldest first
     GCObject* head = nullptr;
     std::atomic<bool> broken{false};
+
+    [[nodiscard]] std::size_t Size() const noexcept
+    {
+      return log.empty() ? fresh.size() : log.size();
+    }
+
+    [[nodiscard]] Bits At(
+      const std::size_t index
+    ) const noexcept
+    {
+      return log.empty() ? fresh[index] : lua::PointerBits(log[log.size() - 1u - index]);
+    }
+
+    void Clear() noexcept
+    {
+      fresh.clear();
+      log.clear();
+    }
 
     void Plan(
       const global_State* const g,
@@ -2166,6 +2247,7 @@ namespace gc_update
       GCObject* const listHead
     )
     {
+      Clear();
       head = listHead;
       broken.store(false, std::memory_order_relaxed);
       lua::gc_log::Log& made = lua::gc_log::Current();
@@ -2173,8 +2255,9 @@ namespace gc_update
       if (list == sweep_boundaries::kListObjects) {
         link_log::Log& log = link_log::tLog;
         elsewhere = elsewhere || log.g != g || log.objects.size() != LinkedSinceSweep(g, list);
-        fresh.resize(elsewhere ? 0u : log.objects.size());
-        std::transform(log.objects.rbegin(), log.objects.rbegin() + fresh.size(), fresh.begin(), lua::PointerBits);
+        if (!elsewhere) {
+          this->log.swap(log.objects);
+        }
         log.objects.clear();
       } else {
         elsewhere = elsewhere || sLinkedElsewhere;
@@ -2182,10 +2265,10 @@ namespace gc_update
         fresh.assign(linked.rbegin(), linked.rend());
         linked.clear();
       }
-      const Bits first = !fresh.empty() ? fresh.front() : sKept[list].Top();
+      const Bits first = Size() != 0u ? At(0u) : sKept[list].Top();
       broken.store(elsewhere || lua::PointerBits(head) != first, std::memory_order_relaxed);
       if (moho::lua_GcCheck && !elsewhere) {
-        Check(0u, fresh.size(), sKept[list]);
+        Check(0u, Size(), sKept[list]);
         if (broken.load(std::memory_order_relaxed)) {
           scfa::Warnf("[GCCHECK] lua_GcUpdate: the log of new objects of list %d misses some", static_cast<int>(list));
         }
@@ -2201,10 +2284,10 @@ namespace gc_update
     {
       for (std::size_t index = begin; index < end; ++index) {
         if (index + 8u < end) {
-          __builtin_prefetch(ObjectOf(fresh[index + 8u]));
+          __builtin_prefetch(ObjectOf(At(index + 8u)));
         }
-        const Bits next = index + 1u < fresh.size() ? fresh[index + 1u] : kept.Top();
-        if (lua::PointerBits(ObjectOf(fresh[index])->gch.next) != next) {
+        const Bits next = index + 1u < Size() ? At(index + 1u) : kept.Top();
+        if (lua::PointerBits(ObjectOf(At(index))->gch.next) != next) {
           broken.store(true, std::memory_order_relaxed);
           return;
         }
@@ -2222,7 +2305,7 @@ namespace gc_update
       if (!broken.load(std::memory_order_relaxed)) {
         return;
       }
-      fresh.clear();
+      Clear();
       const Bits top = sKept[list].Top();
       const GCObject* const stop = top != 0u ? ObjectOf(top) : nullptr;
       if (head == stop) {
@@ -2458,6 +2541,7 @@ namespace gc_update
           mFilter[bit >> 6] |= std::uint64_t{1} << (bit & 63u);
         }
         mLeft = sUnknown.size();
+        mThreads = false;
       }
       const std::size_t end = std::min(sRecent.size(), mAt + kPiece);
       for (; mAt < end; ++mAt) {
@@ -2478,11 +2562,12 @@ namespace gc_update
         ++mAt;
         while (words < stop) {
           const Bits owner = words[0] & kAddress;
+          const bool thread = (words[0] & 1u) != 0u;
           const std::uint32_t* const list = words + kListHeader;
           const std::uint32_t* const end = list + words[1];
           words = end;
-          if (owner == 0u) {
-            continue;
+          if (owner == 0u || (thread && !mThreads)) {
+            continue; // what a coroutine names it lets go soon: only when nothing else names it
           }
           for (const std::uint32_t* edge = list; edge < end; ++edge) {
             const std::size_t bit = IndexOf(*edge) & (kFilterBits - 1u);
@@ -2498,6 +2583,10 @@ namespace gc_update
             }
           }
         }
+        return;
+      }
+      if (!std::exchange(mThreads, true) && mLeft != 0u) {
+        mAt = 1;
         return;
       }
       ForgetRecent();
@@ -2625,6 +2714,7 @@ namespace gc_update
     std::size_t mAt = 0; // the step's next object, segment or slot
     std::size_t mCount = 0;
     std::size_t mLeft = 0; // objects without a parent
+    bool mThreads = false; // the second pass, for those only coroutines name
     std::size_t mList = 0;
     std::size_t mOut = 0;
     Vector<std::uint64_t> mFilter;
@@ -3085,7 +3175,7 @@ namespace gc_update
     }
     participant(sTidier);
     for (ListView& view : sViews) {
-      visit(view.fresh);
+      each(view.fresh, view.log);
     }
     for (Vector<Bits>& suspects : sSuspects) {
       visit(suspects);
@@ -3199,7 +3289,7 @@ namespace gc_update
       empty(sLengths.added);
     }
     for (ListView& view : sViews) {
-      empty(view.fresh);
+      empty(view.fresh, view.log);
     }
     GiveBackTables();
   }
@@ -3328,7 +3418,7 @@ namespace gc_update
     global_State* const g = now.g;
     now.written = sWrittenCount.load(std::memory_order_relaxed);
     for (KeptList& kept : sKept) {
-      kept.asked = kept.slots.size();
+      kept.asked = kept.slots.size() - kept.finalized;
     }
     sRootWalk.Plan(g, true);
 
@@ -3352,9 +3442,9 @@ namespace gc_update
     });
 
     const Vector<Bits>& threads = sKept[sweep_boundaries::kListThreads].slots;
-    Counter written{now.written, 16u, {}};
+    Counter written{now.written, 32u, {}};
     Counter functions{sFunctions.size(), 64u, {}};
-    Counter threadNext{threads.size() + 1u, 8u, {}};
+    Counter threadNext{threads.size() + 1u, 32u, {}};
     Counter pieces{sRootWalk.pieces.size(), 1u, {}};
     Counter held{sHeld.size(), 1024u, {}};
     Counter unknown{sUnknown.size(), 1024u, {}};
@@ -3366,6 +3456,12 @@ namespace gc_update
         sRootWalk.Run(p, index);
       });
       threadNext.Run([&](const std::size_t index) {
+        if (index + 8u < threads.size() && threads[index + 8u] != 0u && Marked(threads[index + 8u])) {
+          AskForReread(threads[index + 8u], false);
+        }
+        if (index + 3u < threads.size() && threads[index + 3u] != 0u && Marked(threads[index + 3u])) {
+          AskForReread(threads[index + 3u], true);
+        }
         if (index == threads.size()) {
           Reread(g, p, valtogco(g->mainthread), sMainList);
           ClearThreadTail(p, g->mainthread);
@@ -3375,8 +3471,11 @@ namespace gc_update
         }
       });
       written.Run([&](const std::size_t index) {
-        if (index + 4u < now.written) {
-          __builtin_prefetch(ObjectOf(sWrittenList[index + 4u]));
+        if (index + 8u < now.written) {
+          AskForReread(sWrittenList[index + 8u], false);
+        }
+        if (index + 3u < now.written && Marked(sWrittenList[index + 3u])) {
+          AskForReread(sWrittenList[index + 3u], true);
         }
         RereadWritten(g, p, big, sWrittenList[index]);
       });
@@ -3473,6 +3572,7 @@ namespace gc_update
     });
     Gather(sUndecided, &Participant::undecided);
     now.undecided = sUndecided.size();
+    sLost += static_cast<std::int64_t>(now.undecided);
     now.Lap("take back");
     return true;
   }
@@ -3544,6 +3644,15 @@ namespace gc_update
     MarkRound(now, now.full != nullptr ? kSmallWork : rootWork + rescued.size() * 8u, [&](Participant& p) {
       std::size_t begin = 0;
       std::size_t end = 0;
+      // All of them before anything is walked: a coroutine reached first would become the parent of what it only has on
+      // its stack now, and when it goes on, all below that loses its mark again.
+      while (rescuedNext.Take(begin, end)) {
+        for (std::size_t index = begin; index < end; ++index) {
+          if (Claim(p, rescued[index].edge, rescued[index].parent) && rescued[index].parent == kParentUnknown) {
+            p.unknown.push_back(rescued[index].edge);
+          }
+        }
+      }
       if (pieces.Take(begin, end)) { // first: a root is a parent that needs no search
         if (now.full != nullptr) {
           sRootWalk.Run(p, begin);
@@ -3733,12 +3842,22 @@ namespace gc_update
     }
   }
 
+  std::atomic<const scfa::RType*> sSetType{nullptr}; // of a set of unit types
+
+  /// Those among a part's dead objects that are finalized sets of unit types: they are freed without being read.
+  struct FinalizedRun
+  {
+    std::size_t begin = 0;
+    std::size_t end = 0;
+  };
+
   /// `freeobj` for what goes from one part, with an allocator that only gathers: these objects' freeing touches nothing
   /// but their own blocks. `JoinFreed` gives the blocks back.
   void FreePart(
     Participant& p,
     const std::size_t at,
-    const bool threads
+    const bool threads,
+    const FinalizedRun finalized
   )
   {
     global_State gathering{};
@@ -3753,6 +3872,17 @@ namespace gc_update
       dead.clear();
     }
     for (std::size_t index = 0; index < dead.size(); ++index) {
+      if (index == finalized.begin && index != finalized.end) {
+        const LuaBlockSize size = sizeudata(sSetType.load(std::memory_order_relaxed));
+        for (; index < finalized.end; ++index) {
+          if (index + 2u * kBlocksAhead < finalized.end) {
+            __builtin_prefetch(ObjectOf(dead[index + 2u * kBlocksAhead]), 1);
+          }
+          (void)luaM_reallocblock(&state, ObjectOf(dead[index]), size, {0u, 0u});
+        }
+        --index;
+        continue;
+      }
       if (index + 2u * kBlocksAhead < dead.size()) {
         __builtin_prefetch(ObjectOf(dead[index + 2u * kBlocksAhead]));
       }
@@ -3804,29 +3934,67 @@ namespace gc_update
     }
   }
 
+  /// What `SplitList` is asked to do besides splitting.
+  struct SplitPlan
+  {
+    bool last = false;    // the collection's last question to this list: note what stays without a mark
+    bool freeing = false; // free what goes at once (`FreePart`)
+    bool chain = false;   // link what goes from each part, in its order
+  };
+
+  /// What goes joins its part, linked to the one before it if `chain` says so.
+  inline void AddDead(
+    Vector<Bits>& dead,
+    const Bits bits,
+    const bool chain
+  )
+  {
+    if (chain && !dead.empty()) {
+      ObjectOf(dead.back())->gch.next = ObjectOf(bits);
+    }
+    dead.push_back(bits);
+  }
+
+  /// Asks whether an object goes; some questions also do something with it, as `p`.
+  template <class Goes>
+  [[nodiscard]] inline bool Asks(
+    Goes&& goes,
+    Participant& p,
+    const Bits bits
+  )
+  {
+    if constexpr (std::is_invocable_v<Goes, Participant&, Bits>) {
+      return goes(p, bits);
+    } else {
+      return goes(bits);
+    }
+  }
+
   /// Splits one part of the new objects of a list: what goes, and what stays, linked to each other.
   template <class Goes>
   void SplitFresh(
-    const Vector<Bits>& fresh,
+    Participant& p,
+    const ListView& fresh,
     const std::size_t at,
     const std::size_t perPart,
     Vector<Bits>& dead,
+    const bool chain,
     Goes&& goes
   )
   {
     SweepPart& part = sSweepParts[at];
     const std::size_t start = at * perPart;
-    const std::size_t stop = std::min(fresh.size(), start + perPart);
+    const std::size_t stop = std::min(fresh.Size(), start + perPart);
     Bits* out = sStays + start;
     Bits before = 0; // the last that stayed
     bool gap = false;
     for (std::size_t index = start; index < stop; ++index) {
-      if (index + 16u < stop && !Marked(fresh[index + 16u])) {
-        __builtin_prefetch(ObjectOf(fresh[index + 16u])); // its header decides
+      if (const Bits ahead = index + 16u < stop ? fresh.At(index + 16u) : 0u; ahead != 0u && !Marked(ahead)) {
+        __builtin_prefetch(ObjectOf(ahead)); // its header decides
       }
-      const Bits bits = fresh[index];
-      if (goes(bits)) {
-        dead.push_back(bits);
+      const Bits bits = fresh.At(index);
+      if (Asks(goes, p, bits)) {
+        AddDead(dead, bits, chain);
         gap = true;
         continue;
       }
@@ -3839,13 +4007,6 @@ namespace gc_update
     }
     part.live = static_cast<std::size_t>(out - sStays) - start;
   }
-
-  /// What `SplitList` is asked to do besides splitting.
-  struct SplitPlan
-  {
-    bool last = false;    // the collection's last question to this list: note what stays without a mark
-    bool freeing = false; // free what goes at once (`FreePart`)
-  };
 
   /// Splits a list into what stays and what `goes`. Returns how many of `sSweepParts` hold, in list order, what goes.
   /// `also(p)` runs in the first round.
@@ -3862,13 +4023,14 @@ namespace gc_update
   {
     KeptList& kept = sKept[list];
     Vector<Bits>& slots = kept.slots;
-    Vector<Bits>& fresh = sViews[list].fresh;
+    ListView& fresh = sViews[list];
+    const std::size_t made = fresh.Size();
     const bool threads = list == sweep_boundaries::kListThreads;
     const std::size_t perPart = threads ? kThreadsPerPart : kPerSweepPart;
     const std::size_t wordsPerPart = perPart / 64u; // of `KeptList::going`
     const std::size_t size = slots.size();
     const std::size_t words = size / 64u + 1u;
-    const std::size_t freshParts = (fresh.size() + perPart - 1u) / perPart;
+    const std::size_t freshParts = (made + perPart - 1u) / perPart;
     const std::size_t mostParts = freshParts + (words + wordsPerPart - 1u) / wordsPerPart;
     if (sSweepParts.size() < mostParts) {
       sSweepParts.resize(mostParts + mostParts / 2u);
@@ -3881,9 +4043,9 @@ namespace gc_update
       sSweepParts[at].live = 0;
       sSweepParts[at].refund = 0;
     }
-    if (sStaysSize < fresh.size()) {
+    if (sStaysSize < made) {
       GiveBack(sStays, std::exchange(sStaysSize, 0u) * sizeof(Bits));
-      const std::size_t most = fresh.size() + fresh.size() / 2u;
+      const std::size_t most = made + made / 2u;
       sStays = TakeMemory<Bits>(most * sizeof(Bits)); // each part touches its own
       if (sStays == nullptr) {
         throw std::bad_alloc();
@@ -3903,23 +4065,30 @@ namespace gc_update
     Counter freshNext{freshParts, 1u, {}};
     Counter suspectNext{suspects.size(), 128u, {}};
     Counter headerNext{oldByHeader.size(), 128u, {}};
-    Counter slotNext{size - kept.asked, 1024u, {}};
+    const bool known = plan.last;                               // that nothing in their headers keeps the finalized
+    const std::size_t passed = plan.last ? 0u : kept.finalized; // these wait for no finalizer
+    const std::size_t from = kept.asked + passed;
+    Counter slotNext{size - from, 1024u, {}};
     std::atomic<std::size_t> found{0};
-    const std::size_t work =
-      fresh.size() * 3u + suspects.size() * 2u + oldByHeader.size() * 2u + (size - kept.asked) + alsoWork;
+    const std::size_t work = made * 3u + suspects.size() * 2u + oldByHeader.size() * 2u + (size - from) + alsoWork;
     ForAll(now, work, [&](Participant& p) {
       freshNext.Run([&](const std::size_t at) {
-        SplitFresh(fresh, at, perPart, plan.freeing ? p.dying : sSweepParts[at].dead, goes);
+        SplitFresh(p, fresh, at, perPart, plan.freeing ? p.dying : sSweepParts[at].dead, plan.chain, goes);
         if (plan.freeing) {
-          FreePart(p, at, threads);
+          FreePart(p, at, threads, {});
         }
       });
       std::size_t count = 0;
       const auto ask = [&](const Bits bits, const std::size_t place) {
-        if (goes(bits)) {
+        if (Asks(goes, p, bits)) {
           count += SetBit(kept.going.data(), place) ? 1u : 0u;
-        } else if (plan.last && !Marked(bits)) {
-          p.byHeader.push_back(bits);
+        } else if (plan.last) {
+          if (place - kept.asked < kept.finalized) {
+            EntryOf(bits).place = static_cast<std::uint32_t>(place);
+          }
+          if (!Marked(bits)) {
+            p.byHeader.push_back(bits);
+          }
         }
       };
       const auto askObject = [&](const Bits bits) {
@@ -3938,9 +4107,21 @@ namespace gc_update
         askObject(oldByHeader[index]);
       });
       slotNext.Run([&](const std::size_t index) {
-        const std::size_t place = kept.asked + index;
-        if (place + 16u < size && slots[place + 16u] != 0u && !Marked(slots[place + 16u])) {
+        const std::size_t place = from + index;
+        if (
+          (!known || index + 16u >= kept.finalized) && place + 16u < size && slots[place + 16u] != 0u &&
+          !Marked(slots[place + 16u])
+        ) {
           __builtin_prefetch(ObjectOf(slots[place + 16u]));
+        }
+        if (known && index < kept.finalized) {
+          if (moho::lua_GcCheck && (ObjectOf(slots[place])->gch.marked & 0xF9u) != 0u) {
+            scfa::Warnf("[GCCHECK] lua_GcUpdate: a finalized set has a mark in its header");
+          }
+          if (!Marked(slots[place])) {
+            count += SetBit(kept.going.data(), place) ? 1u : 0u;
+            return;
+          }
         }
         if (slots[place] != 0u) {
           ask(slots[place], place);
@@ -3959,9 +4140,9 @@ namespace gc_update
       ends[at] = size + live;
     }
     if (plan.last) {
-      now.fresh += fresh.size();
-      now.freed += fresh.size() - live + going;
-      now.freedThreads += threads ? fresh.size() - live + going : 0u;
+      now.fresh += made;
+      now.freed += made - live + going;
+      now.freedThreads += threads ? made - live + going : 0u;
     }
     slots.resize(size + live);
     const auto isHole = [&](const std::size_t place) {
@@ -3975,12 +4156,17 @@ namespace gc_update
         const std::size_t stop = words - at * wordsPerPart;
         const std::size_t start = stop > wordsPerPart ? stop - wordsPerPart : 0u;
         std::size_t done = size; // everything from here on is linked
+        FinalizedRun run;
         for (std::size_t word = stop; word-- > start;) {
           for (std::uint64_t bits = kept.going[word]; bits != 0u;) {
             const unsigned bit = 63u - static_cast<unsigned>(std::countl_zero(bits));
             bits &= ~(std::uint64_t{1} << bit);
             const std::size_t place = word * 64u + bit;
-            dead.push_back(slots[place]);
+            if (known && place - kept.asked < kept.finalized) {
+              run.begin = run.begin == run.end ? dead.size() : run.begin;
+              run.end = dead.size() + 1u;
+            }
+            AddDead(dead, slots[place], plan.chain);
             if (place >= done) {
               continue;
             }
@@ -4000,7 +4186,7 @@ namespace gc_update
           }
         }
         if (plan.freeing) {
-          FreePart(p, freshParts + at, threads);
+          FreePart(p, freshParts + at, threads, run);
         }
       });
       placeNext.Run([&](const std::size_t at) {
@@ -4017,6 +4203,7 @@ namespace gc_update
       });
     });
     if (plan.last) {
+      kept.finalized = 0;
       Gather(kept.byHeader, &Participant::byHeader);
     }
     if (going != 0u) {
@@ -4058,7 +4245,7 @@ namespace gc_update
     }
     head = first != 0u ? ObjectOf(first) : nullptr;
     kept.asked = plan.last ? slots.size() : std::min(kept.asked, std::min(size, slots.size()));
-    fresh.clear();
+    fresh.Clear();
     return parts;
   }
 
@@ -4086,7 +4273,8 @@ namespace gc_update
       return true;
     }
     if ((edge & kEdgeString) == 0u) {
-      return false;
+      const GCObject* const object = ObjectOf(edge);
+      return object->gch.tt == LUA_TUSERDATA && (object->gch.marked & 0x1u) != 0u; // see `HoldSet`
     }
     if (Claim(p, edge, kParentHeld)) {
       p.held.push_back(edge);
@@ -4526,35 +4714,95 @@ namespace gc_update
     Gather(sWeak, &Participant::weakKept);
   }
 
+  [[nodiscard]] inline bool IsSet(
+    const GCObject* const object
+  ) noexcept
+  {
+    const scfa::RType* const type = object->u.type;
+    if (type == sSetType.load(std::memory_order_relaxed)) [[likely]] {
+      return true;
+    }
+    const scfa::RType* known = nullptr;
+    return type->dtrFunc_ == &moho::EntityCategoryTypeInfo::Destruct &&
+      (sSetType.compare_exchange_strong(known, type, std::memory_order_relaxed) || known == type);
+  }
+
+  /// A set of unit types is set aside for its finalizer, with the mark in its header alone: it names nothing but its
+  /// metatable. With thousands of them per collection that saves this one and the next several walks over them.
+  void HoldSet(
+    Participant& p,
+    GCObject* const object
+  )
+  {
+    if (Table* const metatable = object->u.metatable; metatable != nullptr && metatable != sDefaultMetatables[1]) {
+      const Bits edge = lua::PointerBits(metatable);
+      if (!Marked(edge) && (p.heldMetatables.empty() || p.heldMetatables.back() != edge)) {
+        p.heldMetatables.push_back(edge);
+      }
+    }
+    object->gch.marked |= 1u; // the header's mark, until its finalizer runs: one of the others may collect
+    p.asideBytes += static_cast<std::size_t>(LuaX86PayloadSize(object->u.type)); // see `SetAside`
+  }
+
   /// `luaC_separateudata` over the arrays, and the marks of what it set aside. Returns the dead bytes it counts.
   [[nodiscard]] std::size_t SetAside(
     Collection& now
   )
   {
     global_State* const g = now.g;
+    const bool sets = moho::lua_GcSetFinalizers;
+    std::atomic<bool> mixed{false};
+    const auto goes = [sets, &mixed](Participant& p, const Bits bits) {
+      GCObject* const object = ObjectOf(bits);
+      if (Marked(bits) || (object->gch.marked & 0x13u) != 0x02u) {
+        return false;
+      }
+      if (sets && IsSet(object)) {
+        HoldSet(p, object);
+      } else {
+        p.aside.push_back(bits);
+        if (!IsSet(object)) {
+          mixed.store(true, std::memory_order_relaxed);
+        }
+      }
+      return true;
+    };
+    SplitPlan plan;
+    plan.chain = true;
     const std::size_t parts =
-      SplitList(now, sweep_boundaries::kListUserdata, g->rootudata, SplitPlan{}, [](const Bits bits) {
-      return !Marked(bits) && (ObjectOf(bits)->gch.marked & 0x13u) == 0x02u;
-    }, 0u, [](Participant&) {});
+      SplitList(now, sweep_boundaries::kListUserdata, g->rootudata, plan, goes, 0u, [](Participant&) {});
 
-    Vector<Bits>& aside = sAside;
-    aside.clear();
+    sAside.clear();
     for (std::size_t at = 0; at < parts; ++at) {
-      aside.insert(aside.end(), sSweepParts[at].dead.begin(), sSweepParts[at].dead.end());
+      const Vector<Bits>& dead = sSweepParts[at].dead;
+      if (dead.empty()) {
+        continue;
+      }
+      (sAside.empty() ? g->tmudata : ObjectOf(sAside.back())->gch.next) = ObjectOf(dead.front());
+      sAside.insert(sAside.end(), dead.begin(), dead.end());
     }
-    const std::size_t count = aside.size();
-    sSetsAside = false;
-    if (count != 0u) {
-      g->tmudata = ObjectOf(aside.front()); // `Mark` found it empty
-      sSetsAside = ObjectOf(aside.front())->u.type->dtrFunc_ == &moho::EntityCategoryTypeInfo::Destruct;
+    if (!sAside.empty()) {
+      ObjectOf(sAside.back())->gch.next = nullptr;
     }
-    const scfa::RType* const sets = sSetsAside ? ObjectOf(aside.front())->u.type : nullptr;
-    std::atomic<bool> others{false};
+    Vector<Bits> others;
+    Gather(others, &Participant::aside);
+    sSetsAside = !sAside.empty() && !mixed.load(std::memory_order_relaxed);
+    Vector<Bits> metatables;
+    Gather(metatables, &Participant::heldMetatables);
+    for (const Bits edge : metatables) {
+      if (Claim(sParticipants[0], edge, kParentHeld)) {
+        sParticipants[0].held.push_back(edge);
+      }
+    }
+    std::size_t setBytes = 0;
+    for (Participant& p : sParticipants) {
+      setBytes += std::exchange(p.asideBytes, 0u);
+    }
     now.Lap("separate");
 
-    std::atomic<std::size_t> bytes{0};
-    Counter next{aside.size(), 64u, {}};
-    MarkRound(now, aside.size() * 3u, [&](Participant& p) {
+    std::atomic<std::size_t> bytes{setBytes};
+    Counter next{others.size(), 64u, {}};
+    MarkRound(now, others.size() * 3u, [&](Participant& p) {
       std::size_t begin = 0;
       std::size_t end = 0;
       if (!next.Take(begin, end)) {
@@ -4562,26 +4810,42 @@ namespace gc_update
       }
       std::size_t sum = 0;
       for (std::size_t index = begin; index < end; ++index) {
-        if (index + 8u < aside.size()) {
-          __builtin_prefetch(ObjectOf(aside[index + 8u]), 1);
+        if (index + 8u < others.size()) {
+          __builtin_prefetch(ObjectOf(others[index + 8u]), 1);
         }
-        GCObject* const object = ObjectOf(aside[index]);
+        GCObject* const object = ObjectOf(others[index]);
         // The payload's x86 size: deadmem is charged against nblocks (LuaMemAccounting.h).
         sum += static_cast<std::size_t>(LuaX86PayloadSize(object->u.type));
-        if (object->u.type != sets) [[unlikely]] {
-          others.store(true, std::memory_order_relaxed);
-        }
-        object->gch.next = index + 1u < count ? ObjectOf(aside[index + 1u]) : nullptr;
-        object->gch.marked |= 1u; // the header's mark, until its finalizer runs: one of the others may collect
-        if (Claim(p, aside[index], kParentHeld)) {
-          p.held.push_back(aside[index]);
+        object->gch.marked |= 1u; // as in `HoldSet`
+        if (Claim(p, others[index], kParentHeld)) {
+          p.held.push_back(others[index]);
         }
       }
       (void)bytes.fetch_add(sum, std::memory_order_relaxed);
       return true;
     });
-    sSetsAside = sSetsAside && !others.load(std::memory_order_relaxed);
     return bytes.load(std::memory_order_relaxed);
+  }
+
+  /// What `dead` holds without a mark needs no list any more.
+  void DropListsOfDead(
+    const Vector<Bits>& dead,
+    Counter& next
+  ) noexcept
+  {
+    next.Run([&dead](const std::size_t index) {
+      if (index + 8u < dead.size()) {
+        __builtin_prefetch(&EntryOf(dead[index + 8u]), 1);
+      }
+      const Bits bits = dead[index];
+      if (Marked(bits)) {
+        return;
+      }
+      Entry& entry = EntryOf(bits);
+      DropList(entry.list);
+      entry.list = kNoList;
+      ClearBit(sMode, IndexOf(bits));
+    });
   }
 
   /// Step 4, and what the marks being final settles: removed keys, dropped lists, the kept lists for next time.
@@ -4603,15 +4867,12 @@ namespace gc_update
     Gather(freshRemoved, &Participant::removed);
     Counter oldKeys{sRemoved.size(), 1024u, {}};
     Counter freshKeys{freshRemoved.size(), 1024u, {}};
-    std::array<Counter, sweep_boundaries::kListCount> suspectNext{
-      Counter{sSuspects[0].size(), 256u, {}},
-      Counter{sSuspects[1].size(), 256u, {}},
-      Counter{sSuspects[2].size(), 256u, {}}
+    std::array<Counter, sweep_boundaries::kListObjects> suspectNext{
+      Counter{sSuspects[0].size(), 256u, {}}, Counter{sSuspects[1].size(), 256u, {}}
     };
-    ForAll(
-      now,
-      sRemoved.size() + freshRemoved.size() + sSuspects[0].size() + sSuspects[1].size() + sSuspects[2].size(),
-      [&](Participant& p) {
+    // Those of the objects can wait for their sweep: until then nothing takes a dead one's address.
+    static_assert(sweep_boundaries::kListObjects + 1 == sweep_boundaries::kListCount);
+    ForAll(now, sRemoved.size() + freshRemoved.size() + sSuspects[0].size() + sSuspects[1].size(), [&](Participant& p) {
       const auto forget = [&p](const RemovedKey& key) {
         if (!Marked(key.owner)) {
           return;
@@ -4638,20 +4899,10 @@ namespace gc_update
       freshKeys.Run([&](const std::size_t index) {
         forget(freshRemoved[index]);
       });
-      for (int list = 0; list < sweep_boundaries::kListCount; ++list) {
-        suspectNext[list].Run([&](const std::size_t index) {
-          const Bits bits = sSuspects[list][index];
-          if (Marked(bits)) {
-            return;
-          }
-          Entry& entry = EntryOf(bits);
-          DropList(entry.list);
-          entry.list = kNoList;
-          ClearBit(sMode, IndexOf(bits));
-        });
+      for (int list = 0; list < sweep_boundaries::kListObjects; ++list) {
+        DropListsOfDead(sSuspects[list], suspectNext[list]);
       }
-    }
-    );
+    });
     sRemoved.clear();
     Gather(sRemoved, &Participant::removedKept);
 
@@ -4762,10 +5013,10 @@ namespace gc_update
     Collection& now = sNow;
     now = Collection{};
     now.last = lua::GcTimer::Current() != nullptr ? lua::GcTimer::Now() : 0;
+    const GcWorkerPoolInfo pool = parallel_mark::GetActiveGcPool();
+    const bool wanted = moho::lua_GcUpdate && (pool.IsParallel() || moho::lua_GcUpdateAlone) && HasRoom(g);
     sBackground.TakeForCollection();
     now.Lap("wait");
-    const GcWorkerPoolInfo pool = parallel_mark::GetActiveGcPool();
-    const bool wanted = moho::lua_GcUpdate && pool.IsParallel() && HasRoom(g);
     const bool possible = wanted && sKeepWeakTablesOf.load(std::memory_order_relaxed) != g &&
       g->tmudata == nullptr && // else inside a finalizer, with others waiting: the shipped mark's
       (g->userGCFunction == nullptr || g->userGCFunction == &LuaPlusGCFunction) &&
@@ -4806,7 +5057,9 @@ namespace gc_update
     now.g = g;
     now.state = state;
     now.pool = pool;
+    sHelped = pool.IsParallel();
     ++sCollections;
+    sAlone += sHelped ? 0 : 1;
     if (sParticipants.size() < pool.workerCount + 1u) {
       Vector<Participant> grown(pool.workerCount + 1u);
       std::move(sParticipants.begin(), sParticipants.end(), grown.begin());
@@ -4927,9 +5180,13 @@ namespace gc_update
     std::size_t countdown = 0;
     std::size_t made = 0;
 
+    bool kept = false; // they went into the kept list instead of the log
+
     explicit FinalizersOneByOne(
-      const global_State* const g
+      const global_State* const g,
+      const bool keeps
     )
+      : kept(keeps)
     {
       list.push_back(g->rootudata);
       const sweep_boundaries::HeapBoundaries* const b = sweep_boundaries::FindBoundaries(g);
@@ -4937,7 +5194,7 @@ namespace gc_update
         boundaries = b->linked[sweep_boundaries::kListUserdata];
         countdown = b->countdown[sweep_boundaries::kListUserdata];
       }
-      made = lua::gc_log::Current().made[lua::gc_log::kUserdata].size();
+      made = Noted().size();
       for (GCObject* object = g->tmudata; object != nullptr; object = object->gch.next) {
         list.insert(list.begin() + (list.size() - 1u), object);
         // A finalized set is empty: no storage, the rest as it was.
@@ -4960,6 +5217,14 @@ namespace gc_update
       std::reverse(list.begin(), list.end() - 1);
     }
 
+    [[nodiscard]] std::span<const Bits> Noted() const noexcept
+    {
+      if (kept) {
+        return sKept[sweep_boundaries::kListUserdata].slots;
+      }
+      return lua::gc_log::Current().made[lua::gc_log::kUserdata];
+    }
+
     void Compare(
       const global_State* const g,
       const std::vector<const unsigned int*>& went
@@ -4979,7 +5244,7 @@ namespace gc_update
         }
         object = object != nullptr ? object->gch.next : nullptr;
       }
-      const std::vector<Bits>& log = lua::gc_log::Current().made[lua::gc_log::kUserdata];
+      const std::span<const Bits> log = Noted();
       bool logged = log.size() == made + list.size() - 1u;
       for (std::size_t index = 0; logged && index + 1u < list.size(); ++index) {
         logged = log[log.size() - 1u - index] == lua::PointerBits(list[index]);
@@ -5010,15 +5275,21 @@ namespace gc_update
     lua_State* const state
   )
   {
-    constexpr std::size_t kFew = 512u; // below it the threads take longer to wake
     constexpr std::size_t kPerPart = 512u;
     global_State* const g = state->l_G;
     // Every Lua state comes here, on its own thread; what follows is the sim's.
-    if (!moho::IsSimThread() || sHeap.load(std::memory_order_relaxed) != g || !std::exchange(sSetsAside, false)) {
+    if (!moho::IsSimThread()) {
+      return false;
+    }
+    constexpr std::size_t kFew = 512u; // below it the threads take longer to wake
+    if (sHeap.load(std::memory_order_relaxed) != g || !std::exchange(sSetsAside, false)) {
       return false;
     }
     const std::size_t count = sAside.size();
     lua::gc_log::Log& log = lua::gc_log::Current();
+    // Only while the thread between two collections has a sweep to do does it leave the kept lists alone.
+    KeptList& kept = sKept[sweep_boundaries::kListUserdata];
+    const bool keeps = lua::gSweepAfterOf.load(std::memory_order_relaxed) == g;
     if (
       !moho::lua_GcSetFinalizers || count < kFew || g->tmudata != ObjectOf(sAside.front()) || log.g != g ||
       lua::gc_log::gLog.load(std::memory_order_relaxed) != &log
@@ -5035,20 +5306,24 @@ namespace gc_update
     try {
       sNoted.resize(std::max(sNoted.size(), count));
       sNotedOf.assign(parts, 0u);
+      if (keeps) {
+        kept.slots.reserve(kept.slots.size() + count);
+      }
       made.reserve(made.size() + count);
       if (b != nullptr) {
         std::vector<GCObject*>& linked = b->linked[sweep_boundaries::kListUserdata];
         linked.reserve(linked.size() + count / sweep_boundaries::kObjectsPerBoundary + 1u);
       }
       if (moho::lua_GcCheck) {
-        expected.emplace(g);
+        expected.emplace(g, keeps);
       }
     } catch (const std::bad_alloc&) {
       return false;
     }
 
     GCObject* const before = g->rootudata;
-    const auto part = [count, before](const std::size_t at) {
+    std::atomic<bool> plain{true}; // nothing but a mark keeps them
+    const auto part = [count, before, &plain](const std::size_t at) {
       const std::size_t start = at * kPerPart;
       const std::size_t stop = std::min(count, start + kPerPart);
       std::size_t noted = start;
@@ -5066,6 +5341,9 @@ namespace gc_update
         GCObject* const object = ObjectOf(sAside[index]);
         object->gch.next = index != 0u ? ObjectOf(sAside[index - 1u]) : before; // each goes in front of the list
         object->gch.marked &= 0xFCu;
+        if ((object->gch.marked & 0xF9u) != 0u) {
+          plain.store(false, std::memory_order_relaxed);
+        }
         if (
           const unsigned int* const words = WordsOutside(object);
           words != nullptr && moho::SimBlockLane::MayHoldNumber(words)
@@ -5098,7 +5376,12 @@ namespace gc_update
     g->rootudata = ObjectOf(sAside.back());
     state->top->value.p = g->rootudata; // the slot that held each while its finalizer ran
     state->top->tt = LUA_TUSERDATA;
-    made.insert(made.end(), sAside.begin(), sAside.end());
+    if (keeps && plain.load(std::memory_order_relaxed)) {
+      kept.slots.insert(kept.slots.end(), sAside.begin(), sAside.end());
+      kept.finalized = count;
+    } else {
+      made.insert(made.end(), sAside.begin(), sAside.end());
+    }
     if (b != nullptr) { // NoteLinked for each
       std::size_t& countdown = b->countdown[sweep_boundaries::kListUserdata];
       std::size_t at = countdown - 1u;
@@ -5380,8 +5663,18 @@ namespace gc_update
       if (fails == 1) {
         throw std::bad_alloc();
       }
+      const Vector<Bits>& suspects = sSuspects[sweep_boundaries::kListObjects];
+      Counter dropNext{suspects.size(), 256u, {}};
       sAfter.parts = SplitList(
-        sNow, sweep_boundaries::kListObjects, sAfter.head, SplitPlan{true, true}, kGoes, 0u, [](Participant&) {}
+        sNow,
+        sweep_boundaries::kListObjects,
+        sAfter.head,
+        SplitPlan{true, true},
+        kGoes,
+        suspects.size(),
+        [&](Participant&) {
+        DropListsOfDead(suspects, dropNext);
+      }
       );
       if (fails == 2) {
         throw std::bad_alloc();
@@ -5597,7 +5890,10 @@ namespace gc_update
     g->rootgc = classified;
     after = after && closed.empty(); // always: `CloseDropped` has closed those in use
     if (!after) {
-      parts = SplitList(now, kListObjects, g->rootgc, plan, kGoes, 0u, [](Participant&) {});
+      Counter dropNext{sSuspects[kListObjects].size(), 256u, {}};
+      parts = SplitList(now, kListObjects, g->rootgc, plan, kGoes, sSuspects[kListObjects].size(), [&](Participant&) {
+        DropListsOfDead(sSuspects[kListObjects], dropNext);
+      });
       KeptList& kept = sKept[kListObjects];
       for (; !closed.empty(); closed.pop_back()) {
         const Bits bits = closed.back();
@@ -5936,7 +6232,9 @@ moho::SLuaGcUpdateStats moho::LuaGcUpdateGetStats() noexcept
     gc_update::ScratchBytes(),
     gc_update::sGatherReady.load() * gc_update::kGatherBlock,
     static_cast<long>(gc_update::sGiveBacks.load()),
-    gc_update::sByKeys.load()
+    gc_update::sByKeys.load(),
+    gc_update::sAlone.load(),
+    gc_update::sLost.load()
   };
 #else
   return {};

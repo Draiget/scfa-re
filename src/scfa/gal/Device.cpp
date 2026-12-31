@@ -421,7 +421,7 @@ namespace scfa::gal
   {}
 
   void Device::SetCoarseShading(
-    bool
+    CoarseShading
   )
   {}
 
@@ -466,7 +466,8 @@ namespace scfa::gal
   )
   {}
   void Device::CopyWrittenOnly(
-    VertexBuffer&
+    VertexBuffer&,
+    bool
   )
   {}
   void Device::SetEffectTextureList(

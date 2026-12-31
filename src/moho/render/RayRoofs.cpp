@@ -19,10 +19,14 @@ namespace moho
       return static_cast<std::uint32_t>(((squares + 2) & ~1) * (squares + 1));
     }
 
-    constexpr std::uint32_t kMeshElements = (HalvesOf(RayRoofs::kMeshCells) + HalvesOf(RayRoofs::kMeshCells / 2)) / 2U;
+    constexpr std::uint32_t kMeshElements =
+      (HalvesOf(RayRoofs::kMeshCells) + HalvesOf(RayRoofs::kMeshCells / 2) + HalvesOf(RayRoofs::kMeshCells / 4)) / 2U;
 
     // How much narrower than a cell the shader's squares stay: its own margin on both sides, and the rounding.
     constexpr float kNarrower = 0.03f;
+
+    // The most parts the shader cuts a ray into; it traces one that needs more.
+    constexpr float kMostParts = 12.0f;
 
     /** `height` in 1/128 units, never less than it is. */
     [[nodiscard]] std::uint16_t RoundedUp(
@@ -40,11 +44,12 @@ namespace moho
     const std::uint16_t height
   )
   {
+    count = side < 1.0f ? 3U : 2U;
     std::size_t first = 0U;
-    for (std::size_t which = 0U; which < levels.size(); ++which) {
+    for (std::size_t which = 0U; which < count; ++which) {
       Level& level = levels[which];
-      level.across = which == 0U ? across : (across + 1) / 2;
-      level.down = which == 0U ? down : (down + 1) / 2;
+      level.across = which == 0U ? across : (levels[which - 1U].across + 1) / 2;
+      level.down = which == 0U ? down : (levels[which - 1U].down + 1) / 2;
       level.stride = (level.across + 2) & ~1;
       level.rows = level.down + 1;
       level.first = first;
@@ -59,21 +64,24 @@ namespace moho
     const int to
   )
   {
-    Level& fine = levels[0];
-    Level& wide = levels[1];
-    for (int z = from / 2; z <= to / 2; ++z) {
-      const std::uint16_t* const upper = fine.highest.data() + static_cast<std::size_t>(z * 2) * fine.across;
-      const std::uint16_t* const lower = z * 2 + 1 < fine.down ? upper + fine.across : upper;
-      std::uint16_t* const out = wide.highest.data() + static_cast<std::size_t>(z) * wide.across;
-      const int pairs = fine.across / 2;
-      for (int x = 0; x < pairs; ++x) {
-        out[x] = std::max(std::max(upper[x * 2], upper[x * 2 + 1]), std::max(lower[x * 2], lower[x * 2 + 1]));
-      }
-      if (pairs < wide.across) { // an odd last square stands alone
-        out[pairs] = std::max(upper[pairs * 2], lower[pairs * 2]);
+    for (std::size_t which = 1U; which < count; ++which) {
+      const Level& fine = levels[which - 1U];
+      Level& wide = levels[which];
+      const int shift = static_cast<int>(which);
+      for (int z = from >> shift; z <= to >> shift; ++z) {
+        const std::uint16_t* const upper = fine.highest.data() + static_cast<std::size_t>(z * 2) * fine.across;
+        const std::uint16_t* const lower = z * 2 + 1 < fine.down ? upper + fine.across : upper;
+        std::uint16_t* const out = wide.highest.data() + static_cast<std::size_t>(z) * wide.across;
+        const int pairs = fine.across / 2;
+        for (int x = 0; x < pairs; ++x) {
+          out[x] = std::max(std::max(upper[x * 2], upper[x * 2 + 1]), std::max(lower[x * 2], lower[x * 2 + 1]));
+        }
+        if (pairs < wide.across) { // an odd last square stands alone
+          out[pairs] = std::max(upper[pairs * 2], lower[pairs * 2]);
+        }
       }
     }
-    for (std::size_t which = 0U; which < levels.size(); ++which) {
+    for (std::size_t which = 0U; which < count; ++which) {
       const Level& level = levels[which];
       const int shift = static_cast<int>(which);
       // Cell n holds the squares n - 1 and n each way, so a changed row shows in its own cells and the next ones.
@@ -97,17 +105,31 @@ namespace moho
 
   RayRoofGrid RayRoofs::Map::Grid(
     const float reach,
-    const std::uint32_t firstElement
+    const std::uint32_t firstElement,
+    const bool closer
   ) const noexcept
   {
     RayRoofGrid grid{};
-    grid.size[3] = 1.0f;
     if (halves.empty()) {
+      grid.size[3] = 1.0f;
       return grid; // nothing there: no cell to look up
     }
-    const std::size_t which = reach > 4.0f * side ? 1U : 0U;
+    // Of the levels a unit and more wide, the second for rays longer than four cells of the first.
+    std::size_t which = side < 1.0f ? 1U : 0U;
+    float cell = side < 1.0f ? 2.0f * side : side;
+    if (reach > 4.0f * cell) {
+      ++which;
+      cell *= 2.0f;
+    }
+    if (closer) {
+      cell *= 0.5f;
+      if (which == 0U || reach > kMostParts * (cell - kNarrower)) {
+        return grid; // no such cells, or more of them on a ray than the shader looks at
+      }
+      --which;
+    }
     const Level& level = levels[which];
-    const float cell = which == 1U ? 2.0f * side : side;
+    grid.size[3] = 1.0f;
     grid.place[0] = corner[0] - cell;
     grid.place[1] = corner[1] - cell;
     grid.place[2] = 1.0f / cell;
@@ -200,7 +222,9 @@ namespace moho
     mBoxes.push_back(box);
   }
 
-  void RayRoofs::FinishMeshes()
+  void RayRoofs::FinishMeshes(
+    const float narrowest
+  )
   {
     mMeshes.halves.clear();
     if (!mMeshesKnown || mBoxes.empty()) {
@@ -214,7 +238,7 @@ namespace moho
       }
     }
     // The narrowest cells that cover them all, a power of two wide so that their edges are exact.
-    float side = 1.0f;
+    float side = narrowest;
     int squares[2]{};
     for (;; side *= 2.0f) {
       if (side > 4096.0f) {
@@ -286,19 +310,34 @@ namespace moho
     return runs;
   }
 
-  RayRoofGrids RayRoofs::For(
-    const float reach
+  RayRoofGrids RayRoofs::Grids(
+    const float reach,
+    const bool closer
   ) const noexcept
   {
     RayRoofGrids grids{};
     if (!mGroundTraced) {
       grids.ground.size[3] = 1.0f; // no ground is traced: nothing to meet
     } else if (mGroundKnown) {
-      grids.ground = mGround.Grid(reach, kMeshElements);
+      grids.ground = mGround.Grid(reach, kMeshElements, closer);
     }
     if (mMeshesKnown) {
-      grids.meshes = mMeshes.Grid(reach, 0U);
+      grids.meshes = mMeshes.Grid(reach, 0U, closer);
     }
     return grids;
+  }
+
+  RayRoofGrids RayRoofs::For(
+    const float reach
+  ) const noexcept
+  {
+    return Grids(reach, false);
+  }
+
+  RayRoofGrids RayRoofs::Closer(
+    const float reach
+  ) const noexcept
+  {
+    return Grids(reach, true);
   }
 } // namespace moho
