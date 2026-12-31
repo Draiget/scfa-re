@@ -474,7 +474,7 @@ Group:     Look for faults
 For:       Finding code that no test runs, for example the lines you changed.
 Runs:      The build of the profile coverage, which counts how often each line
            runs; every test, one for each hardware thread at a time; and
-           tools/coverage/report.sh. What does not build and tests that fail
+           tools/coverage/Report.cmake. What does not build and tests that fail
            stop neither the rest nor the report.
 Arguments: ctest's, as for test. -R <regex> counts only those tests;
            --rerun-failed adds to the counts of the run before. -N only

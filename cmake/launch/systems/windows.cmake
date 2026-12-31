@@ -58,8 +58,7 @@ set(SCFA_TOOLS_OF_SYSTEM "WINDOWS llvm")
 
 # The programs no build can do without.
 set(SCFA_BUILD_NEEDS ninja git)
-set(SCFA_MORE_NEEDS bash du)
-set(SCFA_NEEDED_FOR_bash "needed by `test coverage`")
+set(SCFA_MORE_NEEDS du)
 set(SCFA_NEEDED_FOR_du "needed by `clean`, which shows no sizes without it")
 
 # Sets <out> to the version of LLVM that a build here would take, "" without one.

@@ -1418,7 +1418,7 @@ The cache holds the engine and its dependencies, on Linux also the files of FFmp
 |---|---|
 | assertions, exceptions and the log (`__FILE__`) | `src/…` in place of the whole path |
 | debugger | `scfa debug debug` shows all sources, as `lldb -S <build folder>/lldbinit -- <program>` does. Without that file a debugger finds them when it is started in the checkout's root, or gets a breakpoint with a file's whole path, as editors set them |
-| coverage | `tools/coverage/report.sh` tells llvm-cov which checkout it is (`-compilation-dir`) |
+| coverage | `tools/coverage/Report.cmake` tells llvm-cov which checkout it is (`-compilation-dir`) |
 | AddressSanitizer | The one difference between a build with the cache and one without: it names the source of a global variable as the command does, `../../src/…` with the cache and the whole path without. Both are the same file, and a report shows the line from the debug information. With the cache a report also gives the line of a temporary variable |
 
 **The precompiled header** (`SCFA_PCH`) is made with the cache on only on Windows, and there only the engine's own. On macOS and Linux the compiler gets each source as one whole text (below). The objects are the same without it: 41 of 41 sources of the simulation gave the same bytes.

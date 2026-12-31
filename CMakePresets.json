@@ -94,7 +94,7 @@
     },
     {
       "name": "clang-x64-release-coverage",
-      "displayName": "clang-cl x64 with llvm-cov coverage counters (tools/coverage/report.sh)",
+      "displayName": "clang-cl x64 with llvm-cov coverage counters (tools/coverage/Report.cmake)",
       "inherits": "clang-x64-release",
       "cacheVariables": { "SCFA_MODE": "COVERAGE" }
     },
@@ -124,7 +124,7 @@
       "name": "linux-clang-x64-release-coverage",
       "warnings": { "dev": true, "deprecated": true },
       "errors": { "dev": true, "deprecated": true },
-      "displayName": "Linux clang x64 with llvm-cov coverage counters (tools/coverage/report.sh)",
+      "displayName": "Linux clang x64 with llvm-cov coverage counters (tools/coverage/Report.cmake)",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
       "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Linux" },

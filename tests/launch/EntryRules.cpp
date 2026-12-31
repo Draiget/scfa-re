@@ -234,7 +234,6 @@ namespace
     {".github/workflows/replay-check.yml", "builds the commit that somebody chose"},
     {".github/workflows/replay-parity.yml", "builds the commit that somebody chose"},
     {".github/workflows/windows-commands.yml", "builds only the rules"},
-    {"tools/coverage/report.sh", "`scfa coverage` starts it"},
     {"tools/test-lua-arena.sh", "a program of a few files, without the engine"},
   };
 

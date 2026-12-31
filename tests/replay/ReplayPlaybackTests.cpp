@@ -11,7 +11,7 @@
 //   SCFA_REPLAY_REJOIN the rejoin rehearsal on the first replay, `source:army:beat` (default 0:0:1500)
 //
 // A SCFA_COVERAGE build's headless writes its own counters (LLVM_PROFILE_FILE), so these games count in
-// tools/coverage/report.sh.
+// tools/coverage/Report.cmake.
 
 #include "platform/PlatformDefines.h"
 #include "platform/EnvNames.h"

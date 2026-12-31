@@ -162,6 +162,7 @@ namespace rules
             ".github/scripts/pr-sim-impact.js",
             "tools/release/Release.cmake",
             "tools/fa-lua/Refresh.cmake",
+            "tools/coverage/Report.cmake",
             "tools/release/linux/scfa-launch",
             "tools/release/windows/scfa-launch.cmake"}) {
         Read(

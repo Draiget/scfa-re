@@ -1064,6 +1064,7 @@ namespace
     R"(|cmake/ScfaPgoShare\.cmake scfa_pgo_matches batch)"                 // each of its programs has a line of its own
     R"(|cmake/launch/commands/profile\.cmake _scfa_profile_add files)"     // one for each process of one game
     R"(|tools/release/Release\.cmake (look|unpack|ask_git|read_log) ARGN)" // the packages or programs of one release
+    R"(|tools/coverage/Report\.cmake run_llvm ARGV)"                       // the lists that grow are in files
     R"(|tools/fa-lua/Refresh\.cmake ask_fa ARGN)" // four branches, and the pull requests that we wait for
     R"(|cmake/launch/steps\.cmake scfa_(try|run|run_logged|configure|build_profile|run_tests) ARGN)"
   };

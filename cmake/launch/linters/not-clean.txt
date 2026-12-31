@@ -54,7 +54,6 @@ ruff tests/shadow/ingame/perf.py
 ruff tests/shadow/ingame/pick_frames.py
 ruff tools/argorder/scan.py
 ruff tools/code-compare/compare_objs.py
-ruff tools/coverage/folders.py
 ruff tools/editor/gen_lua_api.py
 ruff tools/editor/icon_font/make_icon_font.py
 ruff tools/editor/package_editor.py
@@ -123,8 +122,6 @@ ruff-format tests/shadow/ingame/perf.py
 ruff-format tests/shadow/ingame/pick_frames.py
 ruff-format tools/argorder/scan.py
 ruff-format tools/code-compare/compare_objs.py
-ruff-format tools/coverage/folders.py
-ruff-format tools/coverage/test_executables.py
 ruff-format tools/editor/gen_lua_api.py
 ruff-format tools/editor/icon_font/make_icon_font.py
 ruff-format tools/linux/ntfs_upcase_table.py
@@ -174,7 +171,6 @@ ruff-format tools/simspeed/test_simspeed.py
 ruff-format tools/waterfall/make_streak.py
 ruff-format tools/waterrec.py
 ruff-format tools/watersimlab.py
-shellcheck tools/coverage/report.sh
 shellcheck tools/linux/toolchain.sh
 shellcheck tools/netcompare/carried.sh
 shellcheck tools/provision/cloud-init.sh.tmpl
@@ -182,7 +178,6 @@ shellcheck tools/release/linux/package.sh
 shellcheck tools/release/linux/scfa-launch
 shellcheck tools/release/macos/build.sh
 shellcheck tools/release/macos/launcher.sh
-shfmt tools/coverage/report.sh
 shfmt tools/linux/toolchain.sh
 shfmt tools/netcompare/carried.sh
 shfmt tools/provision/cloud-init.sh.tmpl

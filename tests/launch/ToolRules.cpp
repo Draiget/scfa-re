@@ -832,6 +832,7 @@ namespace
     {"id", "the shared cache belongs to one user"},
     {"ld", "Apple's linker, asked for its version"},
     {"llvm-ar", "libraries of ThinLTO objects"},
+    {"llvm-cov", "the report of `scfa test coverage`"},
     {"llvm-objcopy", "a libc++ of the build's own on Linux"},
     {"llvm-objdump", "the check of the x87 code"},
     {"llvm-profdata", "the counts of recorded games"},
