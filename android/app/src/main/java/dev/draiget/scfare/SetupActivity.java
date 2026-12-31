@@ -45,6 +45,7 @@ import java.net.SocketTimeoutException;
 import java.text.SimpleDateFormat;
 import java.util.Collections;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -909,14 +910,28 @@ public class SetupActivity extends Activity {
 
     /**
      * FAF's newest game files from FAF's servers alone, for a phone that has Forged Alliance's and no computer near.
+     * When FAF's files are already installed, verifies existing `.nx2` archives by CRC32 first so corrupted or missing
+     * packages are repaired in place without needing a PC or a FAF sign-in.
      */
     private void download() {
         if (busy || !GameFiles.storageAccessible(this)) {
             return;
         }
-        Set<String> broken = GameFiles.brokenFiles(this);
-        run(GameFiles.Kind.FAF, R.string.downloading, R.string.download_failed,
-            progress -> fromFaf(null, broken, progress), null);
+        boolean verifyExisting = GameFiles.ready(this, GameFiles.Kind.FAF);
+        run(GameFiles.Kind.FAF, R.string.downloading, R.string.download_failed, progress -> {
+            Set<String> broken = new HashSet<>(GameFiles.brokenFiles(this));
+            if (verifyExisting) {
+                broken.addAll(FafFiles.damagedArchives(GameFiles.faf(this), cancelled));
+                if (cancelled.get()) {
+                    return GameFiles.Result.of(GameFiles.Result.Status.CANCELLED);
+                }
+            }
+            GameFiles.Result result = fromFaf(null, broken, progress);
+            if (result.status == GameFiles.Result.Status.OK) {
+                GameFiles.verified(this, GameFiles.Kind.FAF);
+            }
+            return result;
+        }, null);
     }
 
     /**
@@ -2183,8 +2198,7 @@ public class SetupActivity extends Activity {
         Button fafInline = findViewById(R.id.faf_update_inline);
         if (fafInline != null) {
             boolean fafHasUpdate = FafFiles.isUpdateAvailable(installedFafVersion, latestFafVersion);
-            boolean showFafUpdate = !busy && faPresent && fafInstalled
-                && (fafHasUpdate || hasIssues(GameFiles.Kind.FAF) || latestFafVersion <= 0);
+            boolean showFafUpdate = !busy && faPresent && fafInstalled;
             fafInline.setVisibility(showFafUpdate ? View.VISIBLE : View.GONE);
             fafInline.setEnabled(canUseStorage);
             if (showFafUpdate) {

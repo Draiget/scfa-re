@@ -11,6 +11,8 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.CRC32;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -105,5 +107,41 @@ public class FafFilesTest {
         assertFalse(FafFiles.isUpdateAvailable(3841, 3840));
         assertTrue(FafFiles.isUpdateAvailable(3840, 3841));
         assertTrue(FafFiles.isUpdateAvailable(0, 3841));
+    }
+
+    @Test public void damagedArchivesFindsCorruptedNx2ByCrc() throws IOException {
+        assertTrue(FafFiles.damagedArchives(faf, new AtomicBoolean(false)).isEmpty());
+
+        byte[] payload = "ABCDEFGHIJKLMNOPQRSTUVWX".getBytes(StandardCharsets.UTF_8);
+        File units = new File(faf, "gamedata/units.nx2");
+        try (ZipOutputStream out = new ZipOutputStream(new FileOutputStream(units))) {
+            ZipEntry entry = new ZipEntry("stored.bin");
+            entry.setMethod(ZipEntry.STORED);
+            entry.setSize(payload.length);
+            entry.setCompressedSize(payload.length);
+            CRC32 crc = new CRC32();
+            crc.update(payload);
+            entry.setCrc(crc.getValue());
+            out.putNextEntry(entry);
+            out.write(payload);
+            out.closeEntry();
+        }
+        byte[] raw = Files.readAllBytes(units.toPath());
+        for (int i = 0; i <= raw.length - payload.length; i++) {
+            boolean match = true;
+            for (int j = 0; j < payload.length; j++) {
+                if (raw[i + j] != payload[j]) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) {
+                raw[i + 4] ^= 0xFF;
+                break;
+            }
+        }
+        Files.write(units.toPath(), raw);
+
+        assertEquals(Set.of("faf/gamedata/units.nx2"), FafFiles.damagedArchives(faf, new AtomicBoolean(false)));
     }
 }
