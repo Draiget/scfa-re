@@ -1072,7 +1072,7 @@ namespace moho
         }
         // Measure the actual mount, including the offset and bone
         // rotation. The two textures alone cannot tell port from starboard.
-        if (bowFade > 0.f) {
+        if (bowFade > 0.f && particle.mLifetime > 1.f) {
           const CEffectFollow ship(*this, mEntityInfo, false);
           if (ship) {
             const auto& p0 = ship.Current().pos_;
@@ -1086,19 +1086,22 @@ namespace moho
               const float strength = bowFade * age * speed2 / (speed2 + 0.0012f * size * size);
               const auto spread = moho::water::SpreadFront(strength, particle.mEndSize, particle.mLifetime);
               const float aim = side / std::sqrt(side * side * speed2 + 0.015f * size * size * speed2 * speed2);
-              // Wide-set mounts can disappear under the shoulder before
-              // the ramp opens. Carry their first crest out into the water.
-              // A centreline mount and a narrow bow keep the original origin.
+              // Leave the birth at the authored bone offset, under
+              // the flare. A broad bow carries the ripple forward as it
+              // emerges. Estimate its normal from the mount radius.
               const float forward = dx * (worldX - p0.x) + dz * (worldZ - p0.z);
               const float broad = moho::water::BowShoulder(side, forward);
-              const float reach = 0.23f * strength * broad * particle.mEndSize;
-              particle.mPos.x += (0.68f * dx * std::abs(aim) - dz * aim) * reach;
-              particle.mPos.z += (0.68f * dz * std::abs(aim) + dx * aim) * reach;
-              const float axis = aim * (1.f + 0.72f * broad);
-              particle.mDir.x -= dz * axis * spread.drift;
-              particle.mDir.z += dx * axis * spread.drift;
-              particle.mAccel.x -= dz * axis * spread.brake;
-              particle.mAccel.z += dx * axis * spread.brake;
+              const float speed = std::sqrt(speed2);
+              const float slope = forward / std::max(std::abs(side), 0.01f * size * speed);
+              const auto v = moho::water::ShedBow(speed, slope, strength * broad, spread.drift);
+              const float carry = v.forward / speed;
+              const float axis = aim * std::lerp(spread.drift, v.across, broad);
+              const float vx = dx * carry - dz * axis;
+              const float vz = dz * carry + dx * axis;
+              particle.mDir.x += vx;
+              particle.mDir.z += vz;
+              particle.mAccel.x -= vx * spread.decay;
+              particle.mAccel.z -= vz * spread.decay;
               particle.mBeginSize *= spread.begin;
               particle.mEndSize *= spread.end;
             }

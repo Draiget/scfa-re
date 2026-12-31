@@ -620,6 +620,66 @@ TEST(
 
 TEST(
   WaterlineGrid,
+  NarrowBladesDoNotPushTheBirthOutIntoEmptyWater
+)
+{
+  using namespace moho::water;
+  BowCuts hits{};
+  hits[0] = {-6.03f, -5.93f, -3.76f, -3.36f, -0.86f, -0.34f, 2.8f, 3.59f};
+  hits[1] = {-6.70f, -6.43f, -1.75f, -1.30f, 1.30f, 1.75f};
+  hits[2] = {-7.1f, -6.69f, -3.83f, -2.3f, -1.21f, -0.27f, 0.26f, 1.18f, 2.3f, 3.83f};
+  hits[3] = {-9.46f, -9.28f, -5.16f, -4.16f, -1.92f, -.54f, .51f, 1.89f, 4.16f, 5.16f};
+  const auto bow = BowContact(hits, 0.89f);
+  ASSERT_EQ(bow.station, 3u);
+  for (const auto& strip : bow.side) {
+    EXPECT_GT(strip.Root(false, 1.5f), 2.3f);
+    EXPECT_LT(strip.Root(false, 1.5f), 3.83f);
+    EXPECT_NEAR(strip.flare, 1.49f, 0.02f);
+  }
+}
+
+TEST(
+  WaterlineGrid,
+  BothRootsOnEachForkStartUnderThatStem
+)
+{
+  using namespace moho::water;
+  BowCuts hits{};
+  hits[0] = {-4.30f, -2.79f, 2.82f, 4.41f};
+  hits[1] = {-4.66f, -2.43f, 2.45f, 4.70f};
+  const auto bow = BowContact(hits, 1.13f);
+  ASSERT_EQ(bow.station, 1u);
+  EXPECT_FLOAT_EQ(bow.side[1].outer, 4.41f);
+  for (const auto& strip : bow.side) {
+    EXPECT_GT(strip.Root(true, 12.f), strip.inner);
+    EXPECT_LT(strip.Root(false, 12.f), strip.outer);
+    EXPECT_LT(strip.Root(true, 12.f), strip.Root(false, 12.f));
+    EXPECT_GT(strip.closing, 0.f);
+    EXPECT_GT(strip.flare, 0.f);
+  }
+  hits[0].pop_back();
+  hits[1].clear();
+  EXPECT_EQ(BowContact(hits, 1.f).station, 0u);
+}
+
+TEST(
+  WaterlineGrid,
+  ReleasedRippleRunsAftRelativeToTheShipAndSeparates
+)
+{
+  using namespace moho::water;
+  for (float slope : {0.3f, 1.5f, 2.5f}) {
+    const auto v = ShedBow(.30f, slope, 1.f, .08f);
+    EXPECT_LT(v.forward, .30f);
+    EXPECT_NEAR(v.across - slope * (.30f - v.forward), .052f, 1.e-5f);
+  }
+  const auto off = ShedBow(.30f, 1.f, 0.f, 0.f);
+  EXPECT_EQ(off.forward, 0.f);
+  EXPECT_EQ(off.across, 0.f);
+}
+
+TEST(
+  WaterlineGrid,
   FrontRipplesRetainTheirMaterialAndCoastToRest
 )
 {
@@ -641,7 +701,7 @@ TEST(
   const auto ship = SpreadFront(1.f, 4.f, 50.f);
   EXPECT_GT(ship.begin, ship.end);
   EXPECT_GT(ship.end, 1.f);
-  EXPECT_NEAR(ship.drift + ship.brake * 50.f, 0.f, 1e-6f);
+  EXPECT_NEAR(ship.drift - ship.drift * ship.decay * 50.f, 0.f, 1e-6f);
   EXPECT_NEAR(ship.drift * 50.f, SpreadFront(1.f, 4.f, 25.f).drift * 25.f, 1e-6f);
 }
 

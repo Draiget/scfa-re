@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include "moho/terrain/water/ShipWaterline.h"
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -19,7 +20,8 @@ namespace moho::water
     float mid, aft, end, contact;
     float nose = 0, gap = 0, gapFore = 0, gapShoulder = 0;
     // CPU only. A negative sample means no ripple was shed this frame.
-    float outerMount = 0.f, innerMount = 0.f;
+    BowSection mount{};
+    float advance = 0.f;
     float sample = -1.f;
     float visibility = 0.f;
   };

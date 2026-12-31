@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include <algorithm>
+#include <array>
+#include <vector>
 #include <cmath>
 #include <cstdint>
 #include <cctype>
@@ -63,8 +65,94 @@ namespace moho::water
        (!has("back") && !has("rear") && !has("stern") && (has("wake_left") || has("wake_right"))));
   }
 
-  // Only fill in missing mounts on broad or split bows. The attachment is
-  // the second measured section, just behind the tip, fixed in hull space.
+  struct WetStrip
+  {
+    float inner = 0.f, outer = 0.f;
+    float flare = 0.f, closing = 0.f;
+    float Width() const
+    {
+      return outer - inner;
+    }
+    // Both roots begin in the solid part of the section, even on a thin stem.
+    float Root(
+      bool channel,
+      float size
+    ) const
+    {
+      const float inset = std::min(0.38f * Width(), 0.24f * size);
+      return channel ? inner + inset : outer - inset;
+    }
+  };
+
+  struct BowSection
+  {
+    WetStrip side[2]{};
+    unsigned station = 0;
+  };
+
+  // Very broad bows can have separate blades or rails crossing the same
+  // section. Pair actual intersections before picking a strip on each side.
+  // Only run while building the mesh cache. A broken cut is skipped.
+  inline WetStrip BowStrip(
+    const std::vector<float>& hits,
+    float sign,
+    float step,
+    const WetStrip* previous = nullptr
+  )
+  {
+    WetStrip best;
+    if (hits.size() % 2 != 0)
+      return best;
+    float score = 0.f;
+    for (std::size_t j = 0; j < hits.size(); j += 2) {
+      const float a = sign * hits[j], b = sign * hits[j + 1];
+      WetStrip strip{std::max(0.f, std::min(a, b)), std::max(a, b)};
+      if (strip.Width() <= 0.f)
+        continue;
+      const float merit =
+        previous ? std::min(step, strip.Width()) - 0.4f * std::abs(strip.outer - previous->outer) : strip.Width();
+      if (merit > score) {
+        score = merit;
+        best = strip;
+      }
+    }
+    return best;
+  }
+
+  using BowCuts = std::array<std::vector<float>, 5>;
+  inline BowSection BowContact(
+    const BowCuts& cuts,
+    float step
+  )
+  {
+    BowSection result;
+    float width = 0.f;
+    if (!(step > 0.f))
+      return result;
+    for (unsigned i = 0; i < 4; ++i) {
+      BowSection pair{{BowStrip(cuts[i], -1.f, step), BowStrip(cuts[i], 1.f, step)}, i + 1};
+      const float both = std::min(pair.side[0].Width(), pair.side[1].Width());
+      if (both <= width)
+        continue;
+      width = both;
+      result = pair;
+      if (width >= step * 0.8f)
+        break;
+    }
+    if (!result.station)
+      return result;
+    for (unsigned i = 0; i < 2; ++i) {
+      auto& strip = result.side[i];
+      const auto next = BowStrip(cuts[result.station], i ? 1.f : -1.f, step, &strip);
+      if (next.Width() > 0.f) {
+        strip.flare = (next.outer - strip.outer) / step;
+        strip.closing = (strip.inner - next.inner) / step;
+      }
+    }
+    return result;
+  }
+
+  // Only fill in missing mounts on broad or split bows.
   inline bool NeedsFrontWake(
     bool mounted,
     bool fork,

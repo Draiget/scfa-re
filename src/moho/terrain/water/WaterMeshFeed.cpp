@@ -164,6 +164,7 @@ namespace moho::water
       float hi = 0.f;
       float half[32]{};
       float gap[32]{};
+      BowSection end[2]{};
     };
 
     // Intersect the model triangles once, including the span between their two
@@ -224,6 +225,7 @@ namespace moho::water
       result.lo = lo;
       result.hi = hi;
       WaterlineCut cuts[32]{};
+      BowCuts contacts[2];
       edges([&](float a, float p, float b, float q) {
         if (a > b) {
           std::swap(a, b);
@@ -241,9 +243,19 @@ namespace moho::water
           // only an actual crossing of the section is evidence of a second hull.
           if (x >= a && x < b) {
             cuts[i].Cross(side);
+            const int depth = std::min(i, 31 - i);
+            if (!result.mounted && depth >= 1 && depth <= 5)
+              contacts[i > 15][depth - 1].push_back(side);
           }
         }
       });
+      if (!result.mounted) {
+        for (unsigned i = 0; i < 2; ++i) {
+          for (auto& cut : contacts[i])
+            std::sort(cut.begin(), cut.end());
+          result.end[i] = BowContact(contacts[i], (hi - lo) / 32.f);
+        }
+      }
       for (int i = 0; i < 32; ++i) {
         result.gap[i] = cuts[i].Opening();
       }
@@ -533,12 +545,24 @@ namespace moho::water
         fork ? (gap(2) + 2.f * gap(3) + gap(4)) * 0.25f : 0.f,
         fork ? (gap(8) + 2.f * gap(9) + gap(10)) * 0.25f : 0.f
       };
-      if (NeedsFrontWake(shape.mounted, fork, beam, length) && speed2 > 0.0025f && dt > 0.f) {
+      const auto& section = shape.end[flow.sign > 0.f];
+      if (section.station && NeedsFrontWake(shape.mounted, fork, beam, length) && speed2 > 0.0025f && dt > 0.f) {
         const auto* bp = FrontWake(false);
         if (bp && ReleaseBow(flow.phase, dt, flow.bow, FrontKey(bp->EmitRateCurve, flow.sequence * 0.618034f))) {
           flow.sequence = std::fmod(flow.sequence + 1.f, 1024.f);
-          bow.outerMount = width(1);
-          bow.innerMount = fork ? gap(1) : 0.f;
+          const float across = shape.alongZ ? q[7] : q[9];
+          const float aspect = across / (shape.alongZ ? q[9] : q[7]);
+          bow.mount = section;
+          // Positive across is (-hz,hx). For a +Z bow this is local -X.
+          if (shape.alongZ == (flow.sign > 0.f))
+            std::swap(bow.mount.side[0], bow.mount.side[1]);
+          for (auto& strip : bow.mount.side) {
+            strip.inner *= across;
+            strip.outer *= across;
+            strip.flare *= aspect;
+            strip.closing *= aspect;
+          }
+          bow.advance = std::abs(axial) * 0.1f;
           bow.sample = flow.sequence;
         }
       }
@@ -858,9 +882,11 @@ namespace moho::water
       return;
     const float alpha = std::clamp(REN_GetSimDeltaSeconds(), 0.f, 1.f);
     const float heading = std::atan2(-b.hx, b.hz);
-    const float back = b.length * (1.5f / 32.f);
+    const float back = b.length * ((float(b.mount.station) + 0.5f) / 32.f);
     static SWorldParticle templates[2];
-    for (int i = 0; i < (b.innerMount > 0.f ? 4 : 2); ++i) {
+    const bool split = b.gap > 0.f && b.mount.side[0].inner > 0.f && b.mount.side[1].inner > 0.f;
+    for (int i = 0; i < (split ? 4 : 2); ++i) {
+      const auto& strip = b.mount.side[i % 2];
       const bool inside = i >= 2;
       const float side = i % 2 ? 1.f : -1.f;
       const float outward = inside ? -side : side;
@@ -868,7 +894,8 @@ namespace moho::water
       if (!bp.Flat || !bp.AlignToBone || bp.TextureName.empty() || bp.RampTextureName.empty())
         continue;
       const float drive = std::clamp(b.run * (1.f + outward * 0.55f * b.slip), 0.f, 1.f);
-      const float scale = FrontWakeScale(b.length, b.outerMount, b.innerMount, inside) * visibility * std::sqrt(drive);
+      const float scale =
+        FrontWakeScale(b.length, strip.outer, split ? strip.inner : 0.f, inside) * visibility * std::sqrt(drive);
       if (scale < 0.06f)
         continue;
       auto& source = templates[outward > 0.f];
@@ -885,8 +912,6 @@ namespace moho::water
       drop.mSortOrder = bp.SortOrder;
       drop.mBlendMode = static_cast<SWorldParticle::BlendMode>(bp.BlendMode);
       const float u = b.sample + float(i) * 0.31f;
-      const float across = side * (inside ? b.innerMount : b.outerMount);
-      drop.mPos = {b.x - back * b.hx - across * b.hz, b.level + efx_WaterOffset, b.z - back * b.hz + across * b.hx};
       const float speed = scale * FrontKey(bp.ZDirectionCurve, u) * FrontKey(bp.VelocityCurve, u);
       const float accel = scale * FrontKey(bp.ZAccelCurve, u);
       drop.mDir = {speed * b.hx, 0.f, speed * b.hz};
@@ -895,27 +920,24 @@ namespace moho::water
       drop.mBeginSize = scale * FrontKey(bp.StartSizeCurve, u * 0.75487767f);
       drop.mEndSize = scale * FrontKey(bp.EndSizeCurve, u);
       drop.mLifetime = FrontKey(bp.LifetimeCurve, u * 0.56984029f);
-      // A round bow turns its incident flow more towards the sides.
-      // Keep the smaller inner ripples inside their own half of the gap.
-      const float round = std::clamp((2.f * b.beam / b.length - 0.55f) * 3.f, 0.f, 1.f);
-      const float gain = std::min(1.f, drive * 1.7f) * (inside ? 0.34f : 1.f);
-      const auto spread = SpreadFront(gain, drop.mEndSize, drop.mLifetime);
-      // Virtual anchors are already on the measured hull. Let a short
-      // fore-and-aft component clear the flare on broad hulls.
-      const float flare = inside ? 0.f : round;
-      const float reach = drop.mEndSize * gain * (0.032f + 0.085f * flare);
-      drop.mPos.x += (b.hx - outward * b.hz * flare) * reach;
-      drop.mPos.z += (b.hz + outward * b.hx * flare) * reach;
-      const float axis = outward * (inside ? 0.62f : 0.85f + 0.70f * flare);
-      drop.mDir.x -= axis * b.hz * spread.drift;
-      drop.mDir.z += axis * b.hx * spread.drift;
-      drop.mAccel.x -= axis * b.hz * spread.brake;
-      drop.mAccel.z += axis * b.hx * spread.brake;
+      const float gain = std::min(1.f, drive * 1.7f);
+      const auto spread = SpreadFront(gain * (inside ? 0.34f : 1.f), drop.mEndSize, drop.mLifetime);
       drop.mBeginSize *= spread.begin;
       drop.mEndSize *= spread.end;
+      const float across = side * strip.Root(inside, drop.mBeginSize);
+      drop.mPos = {b.x - back * b.hx - across * b.hz, b.level + efx_WaterOffset, b.z - back * b.hz + across * b.hx};
+      if (drop.mLifetime <= 1.f)
+        continue;
+      const auto v = ShedBow(b.advance, inside ? strip.closing : strip.flare, gain, spread.drift);
+      const float towards = inside ? std::min(v.across, 1.5f * strip.inner / drop.mLifetime) : v.across;
+      const float dx = b.hx * v.forward - b.hz * outward * towards;
+      const float dz = b.hz * v.forward + b.hx * outward * towards;
+      drop.mDir.x += dx;
+      drop.mDir.z += dz;
+      drop.mAccel.x -= dx * spread.decay;
+      drop.mAccel.z -= dz * spread.decay;
       drop.mInterop = alpha;
-      if (drop.mLifetime > 0.f)
-        sWorldParticles.AddWorldParticle(drop, nullptr);
+      sWorldParticles.AddWorldParticle(drop, nullptr);
     }
   }
 

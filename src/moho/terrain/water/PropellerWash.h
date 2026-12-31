@@ -38,7 +38,7 @@ namespace moho::water
   // leaves with a lateral velocity that dies away over its own lifetime.
   struct FrontSpread
   {
-    float begin = 1.f, end = 1.f, drift = 0.f, brake = 0.f;
+    float begin = 1.f, end = 1.f, drift = 0.f, decay = 0.f;
   };
 
   inline FrontSpread SpreadFront(
@@ -51,7 +51,28 @@ namespace moho::water
       return {};
     const float a = std::min(strength, 1.f);
     const float speed = 0.78f * a * diameter / life;
-    return {1.f + 0.38f * a, 1.f + 0.16f * a, speed, -speed / life};
+    return {1.f + 0.38f * a, 1.f + 0.16f * a, speed, 1.f / life};
+  }
+
+  // Resolve the incident velocity onto the local waterline normal.
+  // Seen from the moving hull the remainder runs down its side. A
+  // small outward drift then separates the ripple from the shoulder.
+  // This is a launch velocity only. Never steer an old ripple with a turn.
+  struct BowVelocity
+  {
+    float forward, across;
+  };
+
+  inline BowVelocity ShedBow(
+    float speed,
+    float slope,
+    float gain,
+    float drift
+  )
+  {
+    const float k = std::clamp(slope, 0.f, 2.6f);
+    const float normal = speed * std::clamp(gain, 0.f, 1.f) * k / (1.f + k * k);
+    return {normal * k, normal + 0.65f * drift};
   }
 
   // The near wash and spacing adjustments belong to the stern.
