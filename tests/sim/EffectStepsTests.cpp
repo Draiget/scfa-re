@@ -206,4 +206,35 @@ namespace
     steps.BeginWalk();
     EXPECT_FALSE(steps.IsGone(NoEntity(1)));
   }
+
+  /**
+   * sim_EffectStepsOnWorkers: the sim thread hands an effect out without reading it, so its record has to say that its
+   * class may tick on a worker.
+   */
+  TEST(
+    EffectSteps,
+    OnlyARecordOfAnEmitterABeamOrATrailGoesToAWorker
+  )
+  {
+    moho::CEffectImpl effect; // of no class that may
+    CEffectSteps::SStep step;
+    step.mEffect = &effect;
+    EXPECT_FALSE(CEffectSteps::TicksOnWorkers(step)) << "not read yet: the effect itself answers";
+
+    CEffectSteps steps;
+    steps.Append(&effect);
+    steps.Read(steps.At(0u), 1u);
+    EXPECT_EQ(steps.At(0u).mKind, CEffectSteps::kOther);
+    EXPECT_FALSE(CEffectSteps::TicksOnWorkers(steps.At(0u)));
+
+    step.mKind = CEffectSteps::kOther;
+    step.mFlags = CEffectSteps::kWorkerClass;
+    EXPECT_TRUE(CEffectSteps::TicksOnWorkers(step));
+    for (const auto kind :
+         {CEffectSteps::kEmitter, CEffectSteps::kBeam, CEffectSteps::kEmitterAttached, CEffectSteps::kBeamFollow}) {
+      step.mKind = kind;
+      step.mFlags = 0u;
+      EXPECT_TRUE(CEffectSteps::TicksOnWorkers(step));
+    }
+  }
 } // namespace

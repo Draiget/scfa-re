@@ -138,18 +138,6 @@ namespace moho
     }
 
     /**
-     * The classes whose OnTick is known to write only the effect itself, the particle buffer and
-     * the destroyed list (through DestroyEffect on itself).
-     */
-    [[nodiscard]] bool TicksOnWorkers(
-      IEffect* const effect
-    )
-    {
-      const std::type_info& type = typeid(*effect);
-      return type == typeid(CEfxEmitter) || type == typeid(CEfxTrailEmitter) || type == typeid(CEfxBeam);
-    }
-
-    /**
      * Appends `source` to `target` one push_back at a time, as the serial walk does, and empties it.
      */
     template <class T>
@@ -679,7 +667,7 @@ namespace moho
     sEffectMemo.Begin();
     for (IEffect* const effect : mActiveEffects.owners()) {
       LoadEffectsAhead(sEffectMemo, effect);
-      if (!TicksOnWorkers(effect)) {
+      if (!EFFECT_TicksOnWorkers(*effect)) {
         return false;
       }
       sEffectTickSnapshot.push_back(effect);
@@ -764,17 +752,20 @@ namespace moho
       !dbg_Emitter && !dbg_Trail && tEffectTickChunk == nullptr;
 
     // Pass 1, in list order: the steps done on records; the rest are collected in list order. Each effect's step
-    // reads and writes only itself (TicksOnWorkers), so the record steps may run before the earlier effects' OnTick.
+    // reads and writes only itself (EFFECT_TicksOnWorkers), so the record steps may run before the earlier effects'
+    // OnTick.
     static std::vector<std::size_t> sSlots;
     sSlots.clear();
     sEffectTickSnapshot.clear();
     bool allOnWorkers = workers;
+    // sim_EffectStepsOnWorkers: the records' effects are written back and read again by the thread that ticks them.
+    const bool effectsElsewhere = workers && sim_EffectStepsOnWorkers;
     steps.mWalking = true;
     const std::size_t walked = steps.Size();
     constexpr std::size_t kAhead = 8u; // records
     for (std::size_t i = 0; i < walked; ++i) {
       if (sim_WalkMemo && i + kAhead < walked) {
-        steps.LoadAhead(i + kAhead);
+        steps.LoadAhead(i + kAhead, effectsElsewhere && allOnWorkers);
       }
       CEffectSteps::SStep& step = steps.At(i);
       if (step.mEffect == nullptr) {
@@ -783,8 +774,10 @@ namespace moho
       if (onRecords && steps.StepOnRecord(step, noCameras, lifetimeOnly, curTick)) {
         continue;
       }
-      steps.TakeBack(step);
-      if (allOnWorkers && !TicksOnWorkers(step.mEffect)) {
+      if (!effectsElsewhere) {
+        steps.TakeBack(step);
+      }
+      if (allOnWorkers && !CEffectSteps::TicksOnWorkers(step)) {
         allOnWorkers = false;
       }
       sEffectTickSnapshot.push_back(step.mEffect);
@@ -792,7 +785,14 @@ namespace moho
     }
 
     const std::size_t count = sEffectTickSnapshot.size();
-    if (allOnWorkers && count != 0u && count >= static_cast<std::size_t>(std::max(1, sim_ParallelEffectsMin))) {
+    const bool parallel =
+      allOnWorkers && count != 0u && count >= static_cast<std::size_t>(std::max(1, sim_ParallelEffectsMin));
+    if (effectsElsewhere && !parallel) {
+      for (const std::size_t slot : sSlots) {
+        steps.TakeBack(steps.At(slot));
+      }
+    }
+    if (parallel) {
       // As TickParallel: chunks of the collected effects on the workers, committed in chunk (list) order.
       CEfxEmitter::PrepareTickStats();
       CEfxTrailEmitter::PrepareTickStats();
@@ -800,7 +800,7 @@ namespace moho
       while (sEffectTickChunks.size() < chunkCount) {
         sEffectTickChunks.push_back(std::make_unique<SEffectTickChunk>());
       }
-      CSimWorkerPool::Get().ParallelFor(count, kEffectTickGrain, [](const std::size_t begin, const std::size_t end) {
+      const auto tickChunk = [&steps, effectsElsewhere, curTick](const std::size_t begin, const std::size_t end) {
         struct SChunkScope
         {
           explicit SChunkScope(
@@ -815,9 +815,17 @@ namespace moho
           }
         } scope(sEffectTickChunks[begin / kEffectTickGrain].get());
         for (std::size_t i = begin; i < end; ++i) {
-          sEffectTickSnapshot[i]->OnTick();
+          if (effectsElsewhere) {
+            CEffectSteps::SStep& step = steps.At(sSlots[i]);
+            steps.TakeBack(step);
+            sEffectTickSnapshot[i]->OnTick();
+            steps.Read(step, curTick); // one that ended is removed below, with its record
+          } else {
+            sEffectTickSnapshot[i]->OnTick();
+          }
         }
-      });
+      };
+      CSimWorkerPool::Get().ParallelFor(count, kEffectTickGrain, tickChunk);
       SParticleBuffer* target = nullptr;
       for (std::size_t i = 0; i < chunkCount; ++i) {
         SEffectTickChunk& chunk = *sEffectTickChunks[i];
@@ -842,7 +850,7 @@ namespace moho
       }
     }
     // Read the ticked effects again (those still active keep their slot: no compaction during the walk).
-    for (std::size_t j = 0; j < count; ++j) {
+    for (std::size_t j = effectsElsewhere && parallel ? count : 0u; j < count; ++j) {
       CEffectSteps::SStep& step = steps.At(sSlots[j]);
       if (step.mEffect == sEffectTickSnapshot[j]) {
         steps.Read(step, curTick);

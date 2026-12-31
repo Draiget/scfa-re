@@ -17,6 +17,7 @@ namespace moho
   extern bool sim_EffectSteps;
   extern bool sim_EffectStepsAttached;
   extern bool sim_EffectStepsTarget;
+  extern bool sim_EffectStepsOnWorkers;
 
   /**
    * Added in our engine implementation (`sim_EffectSteps`, 64-bit): the active effects of the sim's effect manager as
@@ -54,8 +55,8 @@ namespace moho
       float mTickCount = 0.0f;    // emitter EFFECT_TICKCOUNT
       std::uint32_t mLife = 0u;   // emitter mLife
       EKind mKind = kUnread;
-      std::uint8_t mOwned = 0u; // mLife / mLifetime are newer than the effect's
-      std::uint8_t mFlags = 0u; // kEmitIfVisible, kPosSettled, kBeamAttached
+      std::uint8_t mOwned = 0u;        // mLife / mLifetime are newer than the effect's
+      std::uint8_t mFlags = 0u;        // kEmitIfVisible, kPosSettled, kBeamAttached; of a kOther record: kWorkerClass
       std::uint8_t mFidelities = 0x7u; // the effect's mFidelities
       // sim_EffectStepsTarget: the entity an attached emitter or a following beam is on, so a record step reads no part
       // of the effect. No link: the address is looked up among the entities that are gone before it is used (IsGone).
@@ -66,6 +67,7 @@ namespace moho
     static constexpr std::uint8_t kEmitIfVisible = 1u; // EFFECT_EMITIFVISIBLE > 0
     static constexpr std::uint8_t kPosSettled = 2u; // the every-third-step position refresh already gave mPos its value
     static constexpr std::uint8_t kBeamAttached = 4u; // beam mNewAttachment
+    static constexpr std::uint8_t kWorkerClass = 8u;  // an emitter, a beam or a trail (EFFECT_TicksOnWorkers)
 
     /**
      * The table of `manager`, or null: only the sim's manager has one, and only while sim_EffectSteps is on.
@@ -112,9 +114,13 @@ namespace moho
     void Read(SStep& step, std::uint32_t curTick) noexcept;
     /**
      * Asks for what the step of the record at `index` will read: its entity, or its effect when that takes a full
-     * step.
+     * step (not when `effectsElsewhere`: another thread takes it).
      */
-    void LoadAhead(std::size_t index) const noexcept;
+    void LoadAhead(std::size_t index, bool effectsElsewhere) const noexcept;
+    /**
+     * EFFECT_TicksOnWorkers for the record's effect, which is read only when the record is not.
+     */
+    [[nodiscard]] static bool TicksOnWorkers(const SStep& step) noexcept;
     /**
      * Drops the empty slots when they are half of the table (between walks only): an empty slot costs the walk
      * next to nothing.
@@ -162,6 +168,12 @@ namespace moho
     std::vector<const Entity*> mGone;          // between the last two walks and in this one, sorted by address
     std::array<std::uint64_t, 64> mGoneBits{}; // a bit for each of mGone, by a hash of the address
   };
+
+  /**
+   * The classes whose OnTick is known to write only the effect itself, the particle buffer and the destroyed list
+   * (through DestroyEffect on itself).
+   */
+  [[nodiscard]] bool EFFECT_TicksOnWorkers(const IEffect& effect) noexcept;
 
   /**
    * Writes the effect's record back into it and marks it to be read again; nothing for an effect without one.
