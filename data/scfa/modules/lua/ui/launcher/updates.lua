@@ -424,6 +424,9 @@ function Updates:PollGameFiles()
     local started, why = FafGameFiles_Update()
     if started then
         self.gameFilesChecking = true
+        if self.launcher and self.launcher.EnsureMenuMovie then
+            self.launcher:EnsureMenuMovie()
+        end
     else
         -- On a replay's own files, or a start without FAF's init file: nothing to keep current this session.
         LOG('LAUNCHER: game files: no check: ' .. tostring(why))
