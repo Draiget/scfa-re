@@ -36,6 +36,7 @@
 #include "moho/entity/EntityCategoryReflection.h"
 #include "moho/entity/EntityDb.h"
 #include "moho/misc/LaunchInfoBase.h"
+#include "moho/path/PathAhead.h"
 #include "moho/path/PathTables.h"
 #include "moho/sim/ArmyUnitSetVectorReflection.h"
 #include "moho/sim/CEconStorage.h"
@@ -1005,22 +1006,6 @@ namespace
     delete platoon;
   }
 
-  /**
-   * Spends this tick's pathfinding allowance on the army's traveller queue.
-   * `CArmyImpl::PathFinder` holds the `PathQueue`.
-   */
-  void ProcessArmyPathQueueBudget(
-    void* const pathQueue,
-    int budget
-  )
-  {
-    if (pathQueue == nullptr) {
-      return;
-    }
-
-    static_cast<moho::PathQueue*>(pathQueue)->Work(budget);
-  }
-
 } // namespace
 
 namespace moho
@@ -1652,7 +1637,9 @@ namespace moho
     if (Simulation != nullptr) {
       (void)moho::ReadSimConVarValue<int>(Simulation, kConVarPathArmyBudget, pathBudget);
     }
-    ProcessArmyPathQueueBudget(PathFinder, pathBudget);
+    if (PathFinder != nullptr && Simulation != nullptr) {
+      PATH_ArmyWork(*Simulation, *PathFinder, pathBudget); // Added in our engine implementation (sim_PathWorkLater)
+    }
 
     RenderDebugPlayableRect();
 
@@ -1664,6 +1651,7 @@ namespace moho
     if (!renderAttackVectors || AiBrain == nullptr) {
       return;
     }
+    PATH_FinishArmyWork(); // the overlay shows the paths as they are after this turn
 
     int debugArmyIndex = -1;
     if (Simulation != nullptr) {

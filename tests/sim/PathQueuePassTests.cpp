@@ -21,6 +21,7 @@
 #include <gtest/gtest.h>
 
 #include "moho/ai/CAiPathFinder.h"
+#include "moho/ai/CAiPathNavigator.h"
 #include "moho/misc/Listener.h"
 #include "moho/path/PathAhead.h"
 #include "moho/path/PathTables.h"
@@ -34,6 +35,7 @@
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimConVarAccess.h"
 #include "moho/sim/SimJobStream.h"
+#include "moho/sim/SimSharedField.h"
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/SRuleFootprintsBlueprint.h"
 #include "moho/unit/CUnitMotion.h"
@@ -55,13 +57,20 @@ namespace
   constexpr int kArmies = 3;
   constexpr int kBudget = 400;
 
-  struct FinderDelete
+  struct PathDelete
   {
     void operator()(
       moho::CAiPathFinder* const finder
     ) const
     {
       SCFA_NONVIRTUAL_DESTROY(delete finder);
+    }
+
+    void operator()(
+      moho::CAiPathNavigator* const navigator
+    ) const
+    {
+      SCFA_NONVIRTUAL_DESTROY(delete navigator);
     }
   };
 
@@ -149,8 +158,117 @@ namespace
     }
 
     std::unique_ptr<moho::Unit> mUnit;
-    std::unique_ptr<moho::CAiPathFinder, FinderDelete> mFinder;
+    std::unique_ptr<moho::CAiPathFinder, PathDelete> mFinder;
     moho::SOCellPos mCell;
+
+  private:
+    moho::CUnitMotion mMotion;
+    std::size_t mNumber;
+    std::vector<std::string>& mLog;
+  };
+
+  /**
+   * A unit with its path navigator, which walks its paths cell by cell; what it asks and gets shows in the log.
+   */
+  class Strider
+  {
+  public:
+    Strider(
+      moho::Sim& sim,
+      moho::CArmyImpl& army,
+      moho::RUnitBlueprint& blueprint,
+      const moho::SOCellPos cell,
+      const std::size_t number,
+      std::vector<std::string>& log
+    )
+      : mUnit(scfa::tests::LoneUnit())
+      , mNumber(number)
+      , mLog(log)
+    {
+      mUnit->id_ = static_cast<moho::EntId>(number);
+      mUnit->SimulationRef = &sim;
+      mUnit->BluePrint = &blueprint;
+      mUnit->ArmyRef = &army;
+      mUnit->mVarDat.mLayerMask = moho::LAYER_Land;
+      mMotion.mUnit = mUnit.get();
+      mUnit->UnitMotion = &mMotion;
+      mUnit->mSpatialGrid = &sim.mOGrid->mEntityOccupationManager;
+      mUnit->SetCollisionSphereShape(Vector3f::Zero(), 1.0f);
+      StandAt(cell);
+      StandAt(cell);
+      NewNavigator();
+    }
+
+    ~Strider()
+    {
+      mNavigator.reset();
+      mUnit->SetCollisionShapeNone();
+      mUnit->UnitMotion = nullptr;
+      mUnit->ArmyRef = nullptr;
+      mUnit->SimulationRef = nullptr;
+    }
+
+    void NewNavigator()
+    {
+      mNavigator.reset();
+      mNavigator.reset(new moho::CAiPathNavigator(mUnit.get()));
+    }
+
+    void StandAt(
+      const moho::SOCellPos cell
+    )
+    {
+      mUnit->mVarDat.mLastTransform.pos_ = mUnit->mVarDat.mCurTransform.pos_;
+      mUnit->mVarDat.mCurTransform.pos_ = {static_cast<float>(cell.x) + 0.5f, 0.0f, static_cast<float>(cell.z) + 0.5f};
+      mUnit->UpdateCollision();
+    }
+
+    void GoTo(
+      const moho::SOCellPos goal
+    )
+    {
+      mNavigator->ResetPathState();
+      mNavigator->ConfigureGoal(moho::SAiNavigatorGoal(goal), true);
+      mNavigator->SetCurrentPosition(mUnit->GetPosition());
+      mNavigator->BeginThinking();
+    }
+
+    /**
+     * Its army's task stages come to it.
+     */
+    void Think()
+    {
+      if (mNavigator->mState != moho::AIPATHNAVSTATE_Idle && mNavigator->mState != moho::AIPATHNAVSTATE_Failed) {
+        mNavigator->UpdateCurrentPosition(mUnit->GetPosition());
+      }
+      std::string line = "unit " + std::to_string(mNumber) + " state " + std::to_string(mNavigator->mState) + " to " +
+        std::to_string(mNavigator->mTargetPos.x) + ',' + std::to_string(mNavigator->mTargetPos.z) + " states " +
+        std::to_string(mUnit->mUnitVarDat.mUnitStates) + " path";
+      for (const moho::SOCellPos* cell = mNavigator->mPath.start; cell != mNavigator->mPath.finish; ++cell) {
+        line += ' ' + std::to_string(cell->x) + ',' + std::to_string(cell->z);
+      }
+      mLog.push_back(line);
+    }
+
+    /**
+     * One cell nearer to its target, when no unit stands there.
+     */
+    void Move(
+      moho::COGrid& grid
+    )
+    {
+      moho::SOCellPos cell = mNavigator->mCurrentPos;
+      const auto sign = [](const int value) {
+        return (value > 0) - (value < 0);
+      };
+      cell.x = static_cast<std::int16_t>(cell.x + sign(mNavigator->mTargetPos.x - cell.x));
+      cell.z = static_cast<std::int16_t>(cell.z + sign(mNavigator->mTargetPos.z - cell.z));
+      const bool walks = mNavigator->mState == moho::AIPATHNAVSTATE_HasPath;
+      StandAt(walks && !moho::COGrid::UnitIsBlocked(cell, grid, mUnit.get(), 1) ? cell : mNavigator->mCurrentPos);
+    }
+
+    std::unique_ptr<moho::Unit> mUnit;
+    std::unique_ptr<moho::CAiPathNavigator, PathDelete> mNavigator;
 
   private:
     moho::CUnitMotion mMotion;
@@ -179,6 +297,7 @@ namespace
       new (&mSim->mArmiesList) decltype(mSim->mArmiesList)();
       mSim->mMapData = &mMap;
       mSim->mRngState = &mRandom;
+      mSim->mContext.Reset();
       mGrid = std::make_unique<moho::COGrid>(mSim);
       mSim->mOGrid = mGrid.get();
 
@@ -205,12 +324,24 @@ namespace
         army.PathFinder = new moho::PathQueue(mTables.get());
         mSim->mArmiesList.push_back(&army);
       }
-      auto* const budget = moho::FindSimConVarByName("path_ArmyBudget");
-      *static_cast<int*>(mSim->GetSimVar(budget)->GetValueStorage()) = kBudget;
+      SetBudget(kBudget);
+    }
+
+    /**
+     * What the passes plan with, and the turns of `Tick` spend.
+     */
+    void SetBudget(
+      const int budget
+    )
+    {
+      mBudget = budget;
+      auto* const setting = moho::FindSimConVarByName("path_ArmyBudget");
+      *static_cast<int*>(mSim->GetSimVar(setting)->GetValueStorage()) = budget;
     }
 
     ~World()
     {
+      mStriders.clear();
       mWalkers.clear();
       mArmies.clear(); // each with its queue
       for (moho::CSimConVarInstanceBase* const simVar : mSim->mSimVars) {
@@ -233,6 +364,69 @@ namespace
         )
       );
       return *mWalkers.back();
+    }
+
+    Strider& AddStrider(
+      const int army,
+      const moho::SOCellPos cell
+    )
+    {
+      mStriders.push_back(
+        std::make_unique<Strider>(
+          *mSim, *mArmies[static_cast<std::size_t>(army)], mBlueprint, cell, mStriders.size(), mLog
+        )
+      );
+      return *mStriders.back();
+    }
+
+    /**
+     * One tick of the units with navigators: they think as the armies tick, then walk.
+     */
+    void Tick(
+      const std::function<void()>& act = {},
+      const bool passesEndFirst = true
+    )
+    {
+      ++mSim->mCurTick;
+      Step([&] {
+        for (const std::unique_ptr<Strider>& strider : mStriders) {
+          strider->Think();
+        }
+        if (act) {
+          act();
+        }
+      }, {mBudget, mBudget, mBudget}, passesEndFirst);
+      for (const std::unique_ptr<Strider>& strider : mStriders) {
+        strider->Move(*mGrid);
+      }
+    }
+
+    /**
+     * One tick as the game runs it: each army's units think, then its queue has its turn, now or later in the phase.
+     * `act` runs before each army's turn. The log ends with the checksum, which holds every path in its order.
+     */
+    void TickArmyByArmy(
+      const std::function<void(int)>& act = {}
+    )
+    {
+      ++mSim->mCurTick;
+      moho::PATH_BeginArmiesPhase(*mSim);
+      for (int i = 0; i < kArmies; ++i) {
+        moho::PATH_BeforeArmyTick(static_cast<std::size_t>(i));
+        mSim->mContext.Update(&i, sizeof(i));
+        for (std::size_t at = static_cast<std::size_t>(i); at < mStriders.size(); at += kArmies) {
+          mStriders[at]->Think();
+        }
+        if (act) {
+          act(i);
+        }
+        moho::PATH_ArmyWork(*mSim, *mArmies[static_cast<std::size_t>(i)]->PathFinder, mBudget);
+      }
+      moho::PATH_EndArmiesPhase();
+      mLog.push_back("checksum " + std::string(mSim->mContext.Digest().ToString().c_str()));
+      for (const std::unique_ptr<Strider>& strider : mStriders) {
+        strider->Move(*mGrid);
+      }
     }
 
     void Wall(
@@ -271,14 +465,19 @@ namespace
           mLog.push_back("army " + std::to_string(i) + " has " + std::to_string(budget) + " left");
         }
       }
+      if (passesEndFirst) {
+        moho::CSimJobStream::Get().FinishAll(); // what the turns left to the rest of the phase
+      }
       moho::PATH_EndArmiesPhase();
       mLog.push_back("step");
     }
 
     std::vector<std::string> mLog;
     std::vector<std::unique_ptr<Walker>> mWalkers;
+    std::vector<std::unique_ptr<Strider>> mStriders;
 
   private:
+    int mBudget = kBudget;
     std::unique_ptr<scfa::tests::SimStorage> mSimStorage = std::make_unique<scfa::tests::SimStorage>();
     moho::Sim* mSim = reinterpret_cast<moho::Sim*>(mSimStorage->bytes);
     moho::STIMap mMap{static_cast<std::uint32_t>(kMapCells), static_cast<std::uint32_t>(kMapCells)};
@@ -310,6 +509,11 @@ namespace
     {
       moho::sim_ParallelPath = true;
       moho::sim_PathAheadAcrossTicks = true;
+      moho::sim_PathAheadAcrossTicksCheck = false;
+      moho::sim_PathAheadExpected = true;
+      moho::sim_PathAheadQueued = true;
+      moho::sim_PathWorkLater = true;
+      moho::sim_PathWorkLaterCheck = false;
       moho::sim_PathReplay = true;
       moho::sim_PathReplayCheck = false;
     }
@@ -415,6 +619,72 @@ namespace
     World& mWorld;
     std::mt19937 mRandom;
     int mGoals = 0;
+  };
+
+  /**
+   * Units with navigators in small yards: most goals are in another one, so the searches spend their whole cap, and
+   * the navigators ask again, right away or after a while.
+   */
+  struct Yards
+  {
+    explicit Yards(
+      World& world,
+      const std::uint32_t seed
+    )
+      : mWorld(world)
+      , mRandom(seed)
+    {
+      world.SetBudget(2500);
+      for (int line = 24; line < kMapCells - 8; line += 24) {
+        for (int from = 4; from < kMapCells - 8; from += 24) {
+          world.Wall({line, from, line + 1, from + (from % 48 == 4 ? 24 : 21)}); // every other wall has a gap
+          world.Wall({from, line, from + (from % 48 == 4 ? 21 : 24), line + 1});
+        }
+      }
+      for (int i = 0; i < kArmies * 5; ++i) {
+        world.AddStrider(i % kArmies, Cell());
+      }
+    }
+
+    [[nodiscard]] int Pick(
+      const int from,
+      const int to
+    )
+    {
+      return from + static_cast<int>(mRandom() % static_cast<unsigned>(to - from));
+    }
+
+    [[nodiscard]] moho::SOCellPos Cell()
+    {
+      const int x = Pick(5, kMapCells - 10);
+      const int z = Pick(5, kMapCells - 10);
+      return {static_cast<std::int16_t>(x), static_cast<std::int16_t>(z)};
+    }
+
+    [[nodiscard]] Strider& Any()
+    {
+      return *mWorld.mStriders[static_cast<std::size_t>(Pick(0, static_cast<int>(mWorld.mStriders.size())))];
+    }
+
+    void Orders()
+    {
+      for (const std::unique_ptr<Strider>& strider : mWorld.mStriders) {
+        const bool wanted = Pick(0, 60) == 0;
+        const moho::SOCellPos goal = Cell();
+        if (wanted) {
+          strider->GoTo(goal);
+          if (mInFormations) {
+            // A formation's units ask one after the other, each a few steps later.
+            strider->mNavigator->mPathRequestCountdown = Pick(1, 7);
+            moho::PATH_AheadWatch(*strider->mNavigator, strider->mNavigator->mPathRequestCountdown);
+          }
+        }
+      }
+    }
+
+    World& mWorld;
+    std::mt19937 mRandom;
+    bool mInFormations = false;
   };
 } // namespace
 
@@ -755,6 +1025,175 @@ TEST_P(
       EXPECT_GT(compared ? counts.mRecordsChecked : counts.mRecordsTaken, 0u);
     }
   }
+}
+
+/**
+ * sim_PathAheadExpected: the navigators ask for what their copies asked for, and get the same paths on the same turn.
+ */
+TEST_P(
+  PathQueuePass,
+  NavigatorsAskAsExpected
+)
+{
+  for (const bool compared : {false, true}) {
+    SCOPED_TRACE(compared ? "each search compared" : "searches handed over");
+    moho::sim_PathAheadAcrossTicksCheck = compared;
+    const moho::SPathPassCounts counts = ExpectSame([](World& world) {
+      Yards yards(world, 5u);
+      yards.mInFormations = true;
+      for (int tick = 0; tick < 800; ++tick) {
+        yards.Orders();
+        world.Tick();
+      }
+    });
+    EXPECT_GT(counts.mExpected, 50u);
+    EXPECT_GT(counts.mExpectedTaken, 50u);
+    EXPECT_GT(counts.mExpectedKept, 50u);
+    EXPECT_EQ(counts.mMismatches, 0u);
+  }
+}
+
+/**
+ * Between a navigator's expected search and its turn: other units' states change with no call, ground is built on,
+ * navigators get another goal or go away. Each has to matter, or it tested nothing.
+ */
+TEST_P(
+  PathQueuePass,
+  WhatAnExpectedSearchReadChangesBeforeTheTurn
+)
+{
+  for (const bool passesEndFirst : {false, true}) {
+    SCOPED_TRACE(passesEndFirst ? "after the passes" : "while they run");
+    const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
+      Yards yards(world, 17u);
+      yards.mInFormations = true;
+      for (int tick = 0; tick < 1000; ++tick) {
+        yards.Orders();
+        const auto disturb = [&] {
+          for (int i = 0; i < 2; ++i) {
+            yards.Any().mUnit->mUnitVarDat.mUnitStates ^= 1ull << moho::UNITSTATE_Attached;
+          }
+          if (yards.Pick(0, 3) == 0) {
+            const moho::SOCellPos cell = yards.Any().mNavigator->mCurrentPos;
+            world.Wall({cell.x + 2, cell.z - 1, cell.x + 3, cell.z + 2}, yards.Pick(0, 2) != 0);
+          }
+          if (yards.Pick(0, 4) == 0) {
+            yards.Any().GoTo(yards.Cell());
+          }
+          if (yards.Pick(0, 4) == 0) {
+            Strider& gone = yards.Any();
+            gone.NewNavigator();
+            gone.GoTo(yards.Cell());
+          }
+        };
+        world.Tick(disturb, passesEndFirst);
+        if (tick % 2 == 0) {
+          disturb();
+        }
+      }
+    });
+    EXPECT_GT(counts.mExpectedTaken, 20u);
+    if (passesEndFirst) {
+      EXPECT_GT(counts.mAnswers, 3u);
+      EXPECT_GT(counts.mClusters, 3u);
+    }
+  }
+}
+
+/**
+ * sim_PathWorkLater: a queue whose search still runs is served after later armies' steps, with the same paths and the
+ * same checksum.
+ */
+TEST_P(
+  PathQueuePass,
+  AQueueWaitsForItsSearch
+)
+{
+  for (const bool compared : {false, true}) {
+    SCOPED_TRACE(compared ? "answers compared" : "as in a game");
+    moho::sim_PathWorkLaterCheck = compared;
+    const moho::SPathPassCounts counts = ExpectSame([](World& world) {
+      Yards yards(world, 29u);
+      for (int tick = 0; tick < 400; ++tick) {
+        yards.Orders();
+        world.TickArmyByArmy();
+      }
+    });
+    EXPECT_GT(counts.mLater, 50u);
+    EXPECT_EQ(counts.mLaterMismatches, 0u);
+  }
+}
+
+/**
+ * While queues wait, the armies after them change what the searches read, give their units other goals and remove some:
+ * the queues are served before that.
+ */
+TEST_P(
+  PathQueuePass,
+  WhatAWaitingQueueReadsIsAboutToChange
+)
+{
+  const moho::SPathPassCounts counts = ExpectSame([](World& world) {
+    Yards yards(world, 31u);
+    for (int tick = 0; tick < 600; ++tick) {
+      yards.Orders();
+      world.TickArmyByArmy([&](const int army) {
+        if (army == 0) {
+          return;
+        }
+        switch (yards.Pick(0, 12)) {
+        case 0:
+        case 1: {
+          std::uint64_t& states = yards.Any().mUnit->mUnitVarDat.mUnitStates;
+          moho::SIM_SharedWrite(states, states ^ (1ull << moho::UNITSTATE_Attached));
+          break;
+        }
+        case 2: {
+          const moho::SOCellPos cell = yards.Any().mNavigator->mCurrentPos;
+          world.Wall({cell.x + 2, cell.z - 1, cell.x + 3, cell.z + 2}, yards.Pick(0, 2) != 0);
+          break;
+        }
+        case 3:
+          yards.Any().GoTo(yards.Cell());
+          break;
+        case 4: {
+          Strider& gone = yards.Any();
+          gone.NewNavigator();
+          gone.GoTo(yards.Cell());
+          break;
+        }
+        default:
+          break;
+        }
+      });
+    }
+  });
+  EXPECT_GT(counts.mLater, 50u);
+}
+
+/**
+ * A write that says nothing is what sim_PathWorkLaterCheck is for: it has to see one.
+ */
+TEST_P(
+  PathQueuePass,
+  AChangeNobodySpokeOfIsSeenByTheCheck
+)
+{
+  moho::sim_PathWorkLaterCheck = true;
+  const std::uint64_t before = moho::PATH_PassCounts().mLaterMismatches;
+  World world;
+  Yards yards(world, 29u);
+  for (int tick = 0; tick < 200; ++tick) {
+    yards.Orders();
+    world.TickArmyByArmy([&](const int army) {
+      if (army == 1) {
+        for (const std::unique_ptr<Strider>& strider : world.mStriders) {
+          strider->mUnit->mUnitVarDat.mUnitStates ^= 1ull << moho::UNITSTATE_Attached;
+        }
+      }
+    });
+  }
+  EXPECT_GT(moho::PATH_PassCounts().mLaterMismatches, before);
 }
 
 #endif // SCFA_ARCH_64BIT

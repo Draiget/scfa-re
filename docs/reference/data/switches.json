@@ -2871,6 +2871,54 @@
   },
   {
    "names": [
+    "sim_PathAheadExpected"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: a unit that waits for its next path search (a countdown of up to 10 ticks before it asks, or a pause after a search that failed) has that search run on the sim workers before it asks: the step in which it will ask is worked out on a copy of its navigator when the armies start to tick, one tick early where possible. On the turn the search is taken when the unit asks for exactly this one and everything it read still holds, otherwise it runs as usual. Same paths, same tick"
+  },
+  {
+   "names": [
+    "sim_PathAheadQueued"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: a path search that is queued while the armies tick, and was not expected, is handed to the sim workers at once, so that it has begun when its queue's turn comes. Same paths, same tick"
+  },
+  {
+   "names": [
+    "sim_PathWorkLater"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: an army's path queue whose next search still runs on a sim worker is left, and the next army ticks meanwhile; the queues left are served in the armies' order as soon as their searches are done, at the latest when the armies have ticked, and before the sim thread writes anything a search reads. What goes into the tick's checksum in between is put behind the queue's own part, so the checksum is the same. Same paths, same tick"
+  },
+  {
+   "names": [
+    "sim_PathWorkLaterCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathWorkLater`: the ground around the units and goals of a queue that is left is asked when it is left and again when it is served (`PATHLATER mismatch` lines)"
+  },
+  {
+   "names": [
     "sim_PathBackgroundAhead"
    ],
    "kind": "console variable",

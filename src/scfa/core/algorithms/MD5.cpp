@@ -85,6 +85,12 @@ namespace scfa
     size_t len
   )
   {
+    if (this == sHeld.load(std::memory_order_relaxed)) [[unlikely]] {
+      const auto* const bytes = static_cast<const std::uint8_t*>(ptr);
+      sHeldBytes->insert(sHeldBytes->end(), bytes, bytes + len);
+      return;
+    }
+
     // Accumulate total byte count
     size += static_cast<int64_t>(len);
 

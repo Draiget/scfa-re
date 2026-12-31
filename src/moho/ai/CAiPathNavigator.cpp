@@ -115,6 +115,11 @@ namespace
       return nullptr;
     }
 
+#if SCFA_ARCH_64BIT
+    if (gPathWorkWaits && unit->mVarDat.mUsingAltFootprint != enabled) {
+      PATH_FinishArmyWork(); // Added in our engine implementation (sim_PathWorkLater)
+    }
+#endif
     SIM_SharedWrite(unit->mVarDat.mUsingAltFootprint, static_cast<std::uint8_t>(enabled)); // searches ahead read it
     UNIT_NoteSeenInput(*unit);                                                             // pushes ask both footprints
     return unit;
@@ -865,6 +870,7 @@ CAiPathNavigator::CAiPathNavigator(
 
 CAiPathNavigator::~CAiPathNavigator()
 {
+  PATH_AheadUnwatch(*this); // Added in our engine implementation (sim_PathAheadExpected)
   DetachWeakUnit(mLeaderLink);
   mPath.FreeStorage();
 
@@ -973,6 +979,7 @@ void CAiPathNavigator::OnEvent(
 
     ++mPathSearchFailCount;
     mPathRetryDelayFrames = 10;
+    PATH_AheadWatch(*this, mPathRetryDelayFrames);
     return;
   }
 
@@ -1008,6 +1015,7 @@ void CAiPathNavigator::OnEvent(
         if (mPathSearchFailCount < 3) {
           ++mPathSearchFailCount;
           mPathRetryDelayFrames = 10;
+          PATH_AheadWatch(*this, mPathRetryDelayFrames);
           return;
         }
         SetState(AIPATHNAVSTATE_Failed);
@@ -1072,6 +1080,7 @@ void CAiPathNavigator::ConfigureGoal(
 
 void CAiPathNavigator::ResetPathState()
 {
+  PATH_BeforeNavigatorWrite(*this); // Added in our engine implementation (sim_PathWorkLater)
   // It deliberately leaves the repath threshold/tick, the
   // no-progress counter, the layer token, the forward-probe
   // flag, the last node index, the blocked cell and the request
@@ -1128,6 +1137,7 @@ void CAiPathNavigator::BeginThinking()
   // formation's members ask for paths staggered over ticks.
   Unit* const unit = mPathFinder->mUnit;
   if (unit == nullptr || unit->IsUnitState(UNITSTATE_TransportLoading) || unit->IsUnitState(UNITSTATE_WaitForFerry)) {
+    PATH_AheadWatch(*this, mPathRequestCountdown);
     return;
   }
 
@@ -1135,6 +1145,7 @@ void CAiPathNavigator::BeginThinking()
   if (formation != nullptr && formation->Contains(unit, false)) {
     mPathRequestCountdown = formation->GetPriority(unit, nullptr);
   }
+  PATH_AheadWatch(*this, mPathRequestCountdown);
 }
 
 void CAiPathNavigator::RequestPath(
@@ -1152,7 +1163,15 @@ void CAiPathNavigator::RequestPath(
     return;
   }
 
-  UpdateWaterFavorAltFootprintMode(*this);
+  if (mAskInto != nullptr) {
+    if (mLeaderBusy != 0u || mPathFinder->mAltFootprint != nullptr) {
+      return; // no search, or one after a choice of footprint that is written to the unit
+    }
+    mAskInto->CopySearchInputs(*mPathFinder);
+    mPathFinder = mAskInto;
+  } else {
+    UpdateWaterFavorAltFootprintMode(*this);
+  }
 
   PATH_AheadFinderWrite(*mPathFinder); // Added in our engine implementation (sim_ParallelPath)
   (void)WritePackedPathCellWordPair(
@@ -1161,6 +1180,10 @@ void CAiPathNavigator::RequestPath(
   mPathFinder->SetGoal(mGoal);
   PATH_AheadFinderWrite(*mPathFinder); // Added in our engine implementation (sim_ParallelPath)
   mPathFinder->mSearchType = AsSearchType(requestMode);
+  if (mAskInto != nullptr) {
+    mPathFinder->SetUpSearch();
+    return;
+  }
 
   Unit* const unit = GetOwningUnit(*this);
   if (mLeaderBusy == 0u) {
@@ -1182,14 +1205,18 @@ void CAiPathNavigator::RequestContinuationPath(
 )
 {
   if (mPath.CountInt() <= 0) {
-    ResetPathState();
+    if (mAskInto == nullptr) {
+      ResetPathState();
+    }
     return;
   }
 
   if (PackCell(mPath.start[0]) == PackCell(mCurrentPos)) {
     (void)ConsumePathPrefix(*this, 1);
     if (mPath.CountInt() <= 0) {
-      ResetPathState();
+      if (mAskInto == nullptr) {
+        ResetPathState();
+      }
       return;
     }
   }
@@ -1228,6 +1255,10 @@ void CAiPathNavigator::RequestContinuationPath(
   if (!mPathFinder || mPath.CountInt() <= 0) {
     return;
   }
+  if (mAskInto != nullptr) {
+    mAskInto->CopySearchInputs(*mPathFinder);
+    mPathFinder = mAskInto;
+  }
 
   PATH_AheadFinderWrite(*mPathFinder); // Added in our engine implementation (sim_ParallelPath)
   mPathFinder->mSearchType = AsSearchType(requestMode);
@@ -1236,6 +1267,10 @@ void CAiPathNavigator::RequestContinuationPath(
     &mPathFinder->mAnchorCell, static_cast<std::uint16_t>(mCurrentPos.x), static_cast<std::uint16_t>(mCurrentPos.z)
   );
   mPathFinder->SetGoal(BuildSingleCellGoal(mPath.start[0]));
+  if (mAskInto != nullptr) {
+    mPathFinder->SetUpSearch();
+    return;
+  }
   mPathFinder->QueueSearch();
 
   SetState(AIPATHNAVSTATE_PathEvent4);
@@ -1254,7 +1289,7 @@ void CAiPathNavigator::SetCurrentPosition(
 
   mCurrentPos = ToCellPos(position, *footprint);
 
-  if (mSim != nullptr) {
+  if (mSim != nullptr && mAskInto == nullptr) {
     mSim->Logf(
       "CAiPathNavigator::SetCurrentPosition() for 0x%08x:\n",
       static_cast<std::uint32_t>(mPathFinder->mUnit->GetEntityId())
@@ -1675,12 +1710,51 @@ void CAiPathNavigator::UpdateCurrentPosition(
       };
       if (UnitIsBlockedAt(goalWorldPos, unit, 1)) {
         mPathRetryDelayFrames = 10;
+        PATH_AheadWatch(*this, mPathRetryDelayFrames);
         return;
       }
     }
 
     RequestContinuationPath(2);
   }
+}
+
+/**
+ * Added in our engine implementation (sim_PathAheadExpected).
+ */
+bool CAiPathNavigator::WouldAsk(
+  CAiPathNavigator& copy,
+  CAiPathFinder& finder,
+  const std::int32_t stepsLeft
+) const
+{
+  const Unit* const unit = GetOwningUnit(*this);
+  if (unit == nullptr || unit->IsDead() || mPathFinder->mIsQueuedOnPathQueue != 0u) {
+    return false;
+  }
+  if ((mPathRequestCountdown > 0 ? mPathRequestCountdown : mPathRetryDelayFrames) != stepsLeft) {
+    return false;
+  }
+  copy.mPathFinder = mPathFinder;
+  copy.mAskInto = &finder;
+  copy.mState = mState;
+  copy.mPath.AssignCopy(mPath);
+  copy.mTargetPos = mTargetPos;
+  copy.mSim = mSim;
+  copy.mLeaderBusy = mLeaderBusy;
+  copy.mHasForwardProbe = mHasForwardProbe;
+  copy.mUseExtendedPathProbe = mUseExtendedPathProbe;
+  copy.mTargetWithinOneCell = mTargetWithinOneCell;
+  copy.mGoal = mGoal;
+  copy.SetCurrentPosition(unit->GetPosition());
+  if (mPathRequestCountdown > 0) {
+    copy.RequestPath(mPathRequestMode);
+  } else {
+    copy.RequestContinuationPath(2);
+  }
+  const bool asked = copy.mPathFinder == &finder;
+  copy.mPathFinder = nullptr;
+  return asked;
 }
 
 bool CAiPathNavigator::IsCellInGoal(

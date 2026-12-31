@@ -44,6 +44,10 @@ namespace moho
     struct Impl;
     struct ImplBase;
 
+  private:
+    bool WorkOn(int& budget, bool mayLeave);
+
+  public:
     /**
      * An empty queue with no `Impl`: the form reflection builds before a load
      * installs one. Inlined into `PathQueueTypeInfo::NewRef` and `::CtrRef`.
@@ -81,6 +85,12 @@ namespace moho
      * the work actually performed.
      */
     void Work(int& budget);
+
+    /**
+     * Added in our engine implementation (sim_PathWorkLater): as `Work`, but returns false as soon as the next search
+     * still runs ahead on a worker; called again with what is left of `budget` it goes on there.
+     */
+    [[nodiscard]] bool WorkWhileReady(int& budget);
 
     /**
      * Runs one path query for `traveller` to completion right now, on scratch

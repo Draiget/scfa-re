@@ -153,6 +153,16 @@ namespace moho
     void QueueSearch();
 
     /**
+     * Added in our engine implementation (sim_PathAheadExpected): `QueueSearch` without the queue.
+     */
+    void SetUpSearch();
+
+    /**
+     * Added in our engine implementation (sim_PathAheadExpected): takes over what a search reads from `other`.
+     */
+    void CopySearchInputs(const CAiPathFinder& other);
+
+    /**
      * Returns active footprint (alternate footprint while unit uses alternate footprint mode).
      */
     [[nodiscard]]

@@ -9,6 +9,8 @@
 namespace moho
 {
   class CAiPathFinder;
+  class CAiPathNavigator;
+  class PathQueue;
   class Sim;
 
   /**
@@ -70,6 +72,64 @@ namespace moho
   extern bool sim_PathAheadAcrossTicksCheck;
 
   /**
+   * `sim_PathAheadExpected` (with `sim_PathAheadAcrossTicks`): a navigator that waits out a countdown, before its first
+   * request or after a search that failed, will ask on a known tick. What it will ask for is worked out on a copy of it
+   * (`WouldAsk`) as the first army ticks, on that tick and on the one before, and searched on a copy of its path
+   * finder. On the turn that search is taken as one of a pass is: when the navigator did ask, for the same, and
+   * everything the search read is the same.
+   */
+  extern bool sim_PathAheadExpected;
+
+  /**
+   * `navigator` will most likely ask for a path in `steps` steps.
+   */
+  void PATH_AheadWatch(CAiPathNavigator& navigator, std::int32_t steps);
+
+  /**
+   * `navigator` goes away.
+   */
+  void PATH_AheadUnwatch(CAiPathNavigator& navigator);
+
+  /**
+   * `finder` goes away, and its unit may: no search on a copy of it reads the unit any more.
+   */
+  void PATH_AheadFinderGone(const CAiPathFinder& finder);
+
+  /**
+   * `sim_PathAheadQueued` (with `sim_PathAheadAcrossTicks`): a search that is queued while the armies tick runs ahead
+   * as one of a pass does, on a copy of its finder: writes to the finder wait for nothing, it rebuilds clusters for
+   * itself, and one that a worker still runs on its turn is waited for, as it is nearer to its end than a new one.
+   */
+  extern bool sim_PathAheadQueued;
+
+  /**
+   * `sim_PathWorkLater` (with `sim_PathAheadAcrossTicks`): on an army's turn whose next search a worker still runs, the
+   * armies after it tick first; the queues are served in the armies' order as their searches end, and at the latest
+   * when the armies phase ends or something they read or write is about to be used (PATH_FinishArmyWork). What the
+   * armies feed to the checksum meanwhile is held back behind what the queues feed to it.
+   *
+   * `sim_PathWorkLaterCheck`: the traversability around the waiting finders is asked when a queue is left waiting and
+   * again when it goes on (`PATHLATER mismatch` lines).
+   */
+  extern bool sim_PathWorkLater;
+  extern bool sim_PathWorkLaterCheck;
+
+  /**
+   * Serves `queue` on its army's turn, now or later in this armies phase.
+   */
+  void PATH_ArmyWork(Sim& sim, PathQueue& queue, int budget);
+
+  /**
+   * Every queue whose turn has passed is served now.
+   */
+  void PATH_FinishArmyWork();
+
+  /**
+   * Something other than its path queue is about to change `navigator`: its queue is served first if its turn passed.
+   */
+  void PATH_BeforeNavigatorWrite(const CAiPathNavigator& navigator);
+
+  /**
    * What the passes did so far (sim thread), for tests.
    */
   struct SPathPassCounts
@@ -86,6 +146,13 @@ namespace moho
     std::uint64_t mRecordsTaken = 0;     ///< of them, handed over to a later search
     std::uint64_t mRecordsChecked = 0;   ///< with sim_PathReplayCheck: of them, compared with the search
     std::uint64_t mRecordMismatches = 0; ///< with sim_PathReplayCheck: records that differ
+    std::uint64_t mExpected = 0;         ///< searches run ahead of being asked for (sim_PathAheadExpected)
+    std::uint64_t mExpectedTaken = 0;    ///< of them, handed over
+    std::uint64_t mExpectedOther = 0;    ///< of them, those whose navigator asked for something else
+    std::uint64_t mExpectedKept = 0;     ///< searches run in the armies phase before, still good in this one
+    std::uint64_t mMismatches = 0;       ///< with sim_PathAheadAcrossTicksCheck: searches that differ
+    std::uint64_t mLater = 0;            ///< turns that ended after a later army's tick (sim_PathWorkLater)
+    std::uint64_t mLaterMismatches = 0;  ///< with sim_PathWorkLaterCheck: answers that changed meanwhile
 
     [[nodiscard]] SPathPassCounts operator-(
       const SPathPassCounts& other
@@ -104,6 +171,13 @@ namespace moho
         mRecordsTaken - other.mRecordsTaken,
         mRecordsChecked - other.mRecordsChecked,
         mRecordMismatches - other.mRecordMismatches,
+        mExpected - other.mExpected,
+        mExpectedTaken - other.mExpectedTaken,
+        mExpectedOther - other.mExpectedOther,
+        mExpectedKept - other.mExpectedKept,
+        mMismatches - other.mMismatches,
+        mLater - other.mLater,
+        mLaterMismatches - other.mLaterMismatches,
       };
     }
   };
