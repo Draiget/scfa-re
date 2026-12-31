@@ -2161,6 +2161,7 @@ Strings = {
     ['Open slot'] = 'Свободно',
     ['Optimal'] = 'Оптим.',
     ['Option'] = 'Параметр',
+    ['Our lobby screen stopped working, so FAF\'s shows in this room.'] = 'Наш экран лобби сломался, поэтому в этой комнате открыт экран FAF.',
     ['Our server  -  %d of %d connected'] = 'Наш сервер  -  подключено %d из %d',
     ['Our server  -  waiting for players'] = 'Наш сервер  -  ждём игроков',
     ['%s  -  waiting for players'] = '%s  -  ждём игроков',

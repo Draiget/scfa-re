@@ -2,7 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // Entering a lobby from the launcher without a live FAF session: only an accepted join loads the room screen ahead
 // (data/scfa/modules/lua/ui/launcher/launcher.lua Join), and a new room paints on entry and again on its first frame
-// while the classic screen waits until ours is shown (data/scfa/modules/lua/ui/room/roomview.lua Create, SetClassic).
+// while the classic screen waits until ours is shown (data/scfa/modules/lua/ui/room/roomview.lua Create, ShowScreen),
+// and which of the two screens a room shows (roomscreen.lua).
 
 #include <fstream>
 #include <iterator>
@@ -23,6 +24,71 @@ namespace
     std::ifstream in(path, std::ios::binary);
     EXPECT_TRUE(in.good()) << path;
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+  }
+
+  /** roomscreen.lua as `roomScreen`, for the imports of the tests here. */
+  [[nodiscard]] std::string RoomScreen()
+  {
+    return "roomScreen = setmetatable({}, { __index = _G })\nlocal function Load()\n" +
+      ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomscreen.lua") +
+      "\nend\nsetfenv(Load, roomScreen)\nLoad()\n";
+  }
+
+  // Rooms of roomview.lua whose update fails while `broken` is set. `stored` is the profile, `writes` counts what is
+  // written to it, `buttons` are the last room's by their text, `notes` its texts.
+  constexpr const char* kRooms = R"LUA(
+    function LOG() end
+    function WARN() end
+    function IsDestroyed() return false end
+    function ForkThread(work) work() end
+    function HasCommandLineArg() return false end
+    local prop = setmetatable({ Set = function() end }, { __call = function() return 100 end })
+    function GetFrame()
+      return setmetatable({ SetNeedsFrameUpdate = function() end }, { __index = function() return prop end })
+    end
+    stored, writes = {}, 0
+    function import(path)
+      if path == '/scfa/modules/lua/ui/room/roomscreen.lua' then return roomScreen end
+      return setmetatable({
+        Colors = {}, Low = function() return false end, FrameUnits = function() return 1600, 900 end,
+        InvScaleNumber = function(n) return n end,
+        GetFromCurrentProfile = function(key) return stored[key] end,
+        SetToCurrentProfile = function(key, value) stored[key] = value writes = writes + 1 end,
+      }, { __index = function() return GetFrame end })
+    end
+  )LUA";
+  constexpr const char* kRoomsShown = R"LUA(
+    function LobbyView:BuildRows() if unbuildable then error('unbuildable') end end
+    function LobbyView:BuildMap() self.mapCard = GetFrame() end
+    function LobbyView:BuildMapList() end
+    function LobbyView:LayoutIsOld() return false end
+    function LobbyView:ChatFit() return self.chatFit end
+    Theme.Button = function(_, label, onClick)
+      local button = GetFrame()
+      button.Press = function() onClick(button) end
+      buttons[label] = button
+      return button
+    end
+    Theme.Text = function(_, text)
+      local note = GetFrame()
+      notes[text] = note
+      return note
+    end
+    Theme.SetVisible = function(control, visible) control.visible = visible end
+    function Open(skirmish)
+      buttons, notes = {}, {}
+      return Create({ GUI = GetFrame, NumSlots = function() return 8 end, IsHost = function() return false end,
+        IsSinglePlayer = function() return skirmish end, BindRatingHeader = function() end,
+        GameInfo = function() if broken then error('broken') end return { PlayerOptions = {} } end })
+    end
+    function Ours(room) return room.root.visible and not room.backButton.visible and not room.classic end
+    function Fafs(room) return not room.root.visible and room.backButton.visible and room.classic end
+    kNote = "Our lobby screen stopped working, so FAF's shows in this room."
+  )LUA";
+
+  [[nodiscard]] std::string RoomsShown()
+  {
+    return ReadLuaFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua") + kRoomsShown;
   }
 
   TEST_F(
@@ -71,6 +137,7 @@ namespace
     ANewRoomPaintsOnEntryAndOnItsFirstFrameWhileTheClassicScreenWaits
   )
   {
+    Run(RoomScreen());
     Run(R"LUA(
       function LOG() end
       local prop = setmetatable({ Set = function() end }, { __call = function() return 100 end })
@@ -78,9 +145,11 @@ namespace
         return setmetatable({ SetNeedsFrameUpdate = function(self) ticker = self end },
           { __index = function() return prop end })
       end
-      function import()
+      function import(path)
+        if path == '/scfa/modules/lua/ui/room/roomscreen.lua' then return roomScreen end
         return setmetatable({
-          Colors = {}, Low = function() return false end, GetFromCurrentProfile = function() return classic end,
+          Colors = {}, Low = function() return false end,
+          GetFromCurrentProfile = function() return { shared = classic } end,
           FrameUnits = function() return 1600, 900 end,
           InvScaleNumber = function(n) return n end,
         }, { __index = function() return GetFrame end })
@@ -117,8 +186,118 @@ namespace
       paints, classic = 0, true
       local room = Create(api)
       assert(paints == 0)
-      room:SetClassic(false)
+      room:ChooseScreen(false)
       assert(paints == 1)
+    )LUA");
+  }
+
+  // Issue #1410: a failed update shows FAF's screen in its own room, says so there, and stores nothing.
+  TEST_F(
+    LuaLobbyEntry,
+    AFailedUpdateIsForgottenWithItsRoom
+  )
+  {
+    Run(RoomScreen());
+    Run(kRooms);
+    Run(RoomsShown() + R"LUA(
+      for _, skirmish in { true, false } do
+        broken = true
+        local failed = Open(skirmish)
+        assert(Fafs(failed) and notes[kNote].visible, 'the failed room')
+        broken = false
+        failed:Refresh()
+        assert(Fafs(failed), 'the fallback lasts')
+        local new = Open(skirmish)
+        assert(Ours(new) and not notes[kNote].visible, 'the next room')
+      end
+      -- The way back tries once more: our screen when it works again, and FAF's again when it doesn't.
+      broken = true
+      local room = Open(true)
+      buttons['scfa-re lobby'].Press()
+      assert(Fafs(room) and notes[kNote].visible, 'still broken')
+      broken = false
+      buttons['scfa-re lobby'].Press()
+      assert(Ours(room) and not notes[kNote].visible, 'works again')
+    )LUA");
+  }
+
+  // The same for a screen that can't even be built, at the start or when the window changes its size: the line and a
+  // way back that builds it once more.
+  TEST_F(
+    LuaLobbyEntry,
+    AScreenThatIsNotBuiltSaysSoToo
+  )
+  {
+    Run(RoomScreen());
+    Run(kRooms);
+    Run(RoomsShown() + R"LUA(
+      for _, laidOutAgain in { false, true } do
+        unbuildable = false
+        local before = laidOutAgain and Open(true) or nil
+        if before then before.chatField = nil end -- its stand-in holds no text
+        unbuildable, writes = true, 0
+        local failed = before and Create(before.api, before) or Open(true)
+        assert(Fafs(failed) and notes[kNote].visible and not Current(), 'not built')
+        assert(writes == 0, 'written ' .. writes)
+        buttons['scfa-re lobby'].Press()
+        assert(not Current() and notes[kNote].visible, 'still not')
+        unbuildable = false
+        buttons['scfa-re lobby'].Press()
+        assert(Current() and Ours(Current()) and not notes[kNote].visible, 'built again')
+      end
+    )LUA");
+  }
+
+  TEST_F(
+    LuaLobbyEntry,
+    OnlyAClickStoresTheChoice
+  )
+  {
+    Run(RoomScreen());
+    Run(kRooms);
+    Run(RoomsShown() + R"LUA(
+      Open(true)
+      Open(false)
+      broken = true
+      Open(true)
+      broken = false
+      assert(writes == 0, 'written ' .. writes)
+      local room = Open(true)
+      buttons['Classic view'].Press()
+      assert(writes == 1 and Fafs(room) and not notes[kNote].visible, 'clicked, written ' .. writes)
+      assert(Fafs(Open(true)) and writes == 1, 'kept')
+      buttons['scfa-re lobby'].Press()
+      assert(writes == 2 and Ours(Open(true)), 'and back')
+    )LUA");
+  }
+
+  // A choice belongs to the kind of room it was made in, whichever comes first. What no click stored is no choice, the
+  // old key of every room included.
+  TEST_F(
+    LuaLobbyEntry,
+    AChoiceIsForItsKindOfRoom
+  )
+  {
+    Run(RoomScreen());
+    Run(kRooms);
+    Run(RoomsShown() + R"LUA(
+      for _, skirmish in { true, false } do
+        stored = {}
+        Open(skirmish)
+        buttons['Classic view'].Press()
+        assert(Fafs(Open(skirmish)) and Ours(Open(not skirmish)), 'one')
+        buttons['Classic view'].Press()
+        assert(Fafs(Open(skirmish)) and Fafs(Open(not skirmish)), 'both')
+        buttons['scfa-re lobby'].Press()
+        assert(Fafs(Open(skirmish)) and Ours(Open(not skirmish)), 'one again')
+      end
+      for _, odd in { true, 'yes', 1, {}, { skirmish = 'yes' } } do
+        stored = { scfa_lobby_classic = true, [roomScreen.kPreference] = odd }
+        assert(Ours(Open(true)) and Ours(Open(false)), 'odd ' .. tostring(odd))
+        assert(stored.scfa_lobby_classic == nil, 'the old choice stays')
+        buttons['Classic view'].Press()
+        assert(Fafs(Open(false)) and Ours(Open(true)), 'stored over ' .. tostring(odd))
+      end
     )LUA");
   }
 
@@ -127,13 +306,15 @@ namespace
     LoadSaveIsForASkirmishAndAHostAndNotForAJoiner
   )
   {
+    Run(RoomScreen());
     Run(R"LUA(
       function LOG() end
       local prop = setmetatable({ Set = function() end }, { __call = function() return 100 end })
       function GetFrame()
         return setmetatable({ SetNeedsFrameUpdate = function() end }, { __index = function() return prop end })
       end
-      function import()
+      function import(path)
+        if path == '/scfa/modules/lua/ui/room/roomscreen.lua' then return roomScreen end
         return setmetatable({
           Colors = {}, Low = function() return false end, Scale = function(n) return n end,
           GetFromCurrentProfile = function() return false end, FrameUnits = function() return 1600, 900 end,

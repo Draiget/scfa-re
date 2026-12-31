@@ -25,6 +25,7 @@ local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Glass = import('/scfa/modules/lua/ui/remaster/glass.lua')
 local Alerts = import('/scfa/modules/lua/ui/room/roomalerts.lua')
+local Screens = import('/scfa/modules/lua/ui/room/roomscreen.lua')
 local C = Theme.Colors
 
 local langMod
@@ -2388,6 +2389,42 @@ function LobbyView:LayoutIsOld()
     return not self.low and self:WantsTabs() ~= self.tight
 end
 
+--- Over FAF's screen: the way back here and, when ours has failed, the line that says so (ShowScreen). Built before the
+--- rest, so that they are there when the rest fails.
+function LobbyView:BuildWayBack(fafGui)
+    local root, view = self.root, self
+    local backButton = Theme.Button(fafGui, T('scfa-re lobby'), function()
+        view:ChooseScreen(false)
+    end, 'primary', { icon = 'arrowLeft', width = 170 })
+    LayoutHelpers.AtLeftTopIn(backButton, fafGui, 12, 12)
+    backButton.Depth:Set(function() return root.Depth() + 1 end)
+    self.backButton = backButton
+    -- On a ground of its own: in a low window FAF's own title is under it.
+    local ground = Theme.Panel(fafGui, C.page, C.line)
+    local note = Theme.Text(ground, T("Our lobby screen stopped working, so FAF's shows in this room."), 14, C.text)
+    ground.Left:Set(function() return backButton.Right() + Scale(8) end)
+    ground.Right:Set(function() return note.Right() + Scale(12) end)
+    ground.Top:Set(backButton.Top)
+    ground.Bottom:Set(backButton.Bottom)
+    Theme.SizeFromEdges(ground)
+    ground.Depth:Set(function() return root.Depth() + 1 end)
+    ground:DisableHitTest()
+    LayoutHelpers.AtLeftIn(note, ground, 12)
+    LayoutHelpers.AtVerticalCenterIn(note, ground)
+    note:DisableHitTest()
+    self.failedGround, self.failedNote = ground, note
+    for _, part in { backButton, ground, note } do
+        Theme.SetVisible(part, false)
+    end
+end
+
+--- Takes the screen away, the way back over FAF's included.
+function LobbyView:Remove()
+    for _, part in { self.root, self.backButton, self.failedGround } do
+        part:Destroy()
+    end
+end
+
 function LobbyView:Build()
     local api = self.api
     local view = self
@@ -2407,6 +2444,7 @@ function LobbyView:Build()
     self.depth = self.depth or GetFrame(0):GetTopmostDepth() + 1
     root.Depth:Set(self.depth)
     self.root = root
+    self:BuildWayBack(fafGui)
     Anim.Attach(root)
     -- Takes every click over FAF's screen underneath.
     local back = Theme.Rect(root, C.page)
@@ -2485,7 +2523,7 @@ function LobbyView:Build()
         leave.Bottom:Set(function() return root.Bottom() - Scale(at.foot) end)
     end
     local classic = Theme.Button(root, T('Classic view'), function()
-        view:SetClassic(true)
+        view:ChooseScreen(true)
     end, 'ghost', { icon = 'eye', width = 150 })
     classic.Right:Set(function()
         return low and (leave.Left() - Scale(10)) or (root.Right() - Scale(at.sides))
@@ -3275,15 +3313,6 @@ function LobbyView:Build()
         self.options.Bottom:Set(function() return optionsPanel.Bottom() - Scale(8) end)
     end
 
-    -- FAF's screen with a way back here, while classic view is on.
-    local backButton = Theme.Button(fafGui, T('scfa-re lobby'), function()
-        view:SetClassic(false)
-    end, 'primary', { icon = 'arrowLeft', width = 170 })
-    LayoutHelpers.AtLeftTopIn(backButton, fafGui, 12, 12)
-    backButton.Depth:Set(function() return root.Depth() + 1 end)
-    self.backButton = backButton
-    Theme.SetVisible(backButton, false)
-
     local ticker = Group(root)
     ticker:DisableHitTest()
     LayoutHelpers.SetDimensions(ticker, 1, 1)
@@ -3489,12 +3518,29 @@ function LobbyView:PlaceRows()
     end
 end
 
-function LobbyView:SetClassic(classic)
+--- The player's click on "Classic view", or on the way back: kept for rooms of this kind. After a failed update the way
+--- back gives our screen another try.
+function LobbyView:ChooseScreen(classic)
+    self.failed = false
+    self.screenChoices = Screens.Chosen(self.screenChoices, self.kind, classic)
+    Prefs.SetToCurrentProfile(Screens.kPreference, self.screenChoices)
+    if self.unbuilt and not classic then
+        ForkThread(function() Create(self.api, self) end) -- there is no screen to show: once more from the start
+        return
+    end
+    self:ShowScreen()
+end
+
+--- Shows our screen or FAF's, as roomscreen.lua says for this room.
+function LobbyView:ShowScreen()
+    local classic = Screens.ShowsClassic(self.screenChoices, self.kind, self.failed)
     if classic and self.browser then self.browser.Back() end
     self.classic = classic
-    Prefs.SetToCurrentProfile('scfa_lobby_classic', classic)
     Theme.SetVisible(self.root, not classic)
     Theme.SetVisible(self.backButton, classic)
+    for _, part in { self.failedGround, self.failedNote } do
+        Theme.SetVisible(part, classic and self.failed or false)
+    end
     if not classic then
         Theme.RepaintAll()
         self:Refresh()
@@ -3895,7 +3941,7 @@ function LobbyView:Refresh()
     if not ok and not self.failed then
         self.failed = true
         WARN('scfa-re lobby: the screen failed to update, FAF\'s screen shows instead: ' .. tostring(err))
-        self:SetClassic(true)
+        self:ShowScreen()
     end
 end
 
@@ -3935,8 +3981,9 @@ function Create(api, before)
     local typed = field and field.edit:GetText() or ''
     local typing = field and field.edit:GetCurrentFocusControl() == field.edit
     if current and current.root then
-        current.root:Destroy()
-        current.backButton:Destroy()
+        current:Remove()
+    elseif before and before.unbuilt then
+        before:Remove()
     end
     current = false
     before = before or {}
@@ -3946,7 +3993,18 @@ function Create(api, before)
     if field then
         Anim.Quiet(0.5) -- what was on screen already does not come in a second time
     end
-    view:Build()
+    view.kind = Screens.KindOf(api.IsSinglePlayer())
+    view.screenChoices = Screens.Stored(Prefs)
+    local built, why = pcall(view.Build, view)
+    if not built then
+        if not view.failedNote then
+            error(why, 0)
+        end
+        WARN('scfa-re lobby: the screen failed to build, FAF\'s screen shows instead: ' .. tostring(why))
+        view.failed, view.unbuilt = true, true
+        view:ShowScreen()
+        return view
+    end
     if typed ~= '' then
         view.chatField.edit:SetText(typed)
     end
@@ -3954,7 +4012,7 @@ function Create(api, before)
         view.chatField.edit:AcquireFocus()
     end
     current = view
-    view:SetClassic(Prefs.GetFromCurrentProfile('scfa_lobby_classic') and true or false)
+    view:ShowScreen()
     LOG('scfa-re lobby: shown')
     return view
 end

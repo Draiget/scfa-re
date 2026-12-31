@@ -1995,6 +1995,7 @@ Strings = {
     ['Open slot'] = 'Volné místo',
     ['Optimal'] = 'Optimální',
     ['Option'] = 'Volba',
+    ['Our lobby screen stopped working, so FAF\'s shows in this room.'] = 'Naše obrazovka lobby přestala fungovat, proto se v této místnosti zobrazuje ta od FAF.',
     ['Our server  -  %d of %d connected'] = 'Náš server  -  připojeno %d z %d',
     ['Our server  -  waiting for players'] = 'Náš server  -  čeká se na hráče',
     ['%s  -  waiting for players'] = '%s  -  čeká se na hráče',

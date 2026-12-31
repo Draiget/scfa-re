@@ -1980,6 +1980,7 @@ Strings = {
     ['Open slot'] = '빈 자리',
     ['Optimal'] = '최적',
     ['Option'] = '옵션',
+    ['Our lobby screen stopped working, so FAF\'s shows in this room.'] = '우리 로비 화면에 오류가 생겨 이 방에서는 FAF 화면을 표시합니다.',
     ['Our server  -  %d of %d connected'] = '서버  -  %d/%d 연결됨',
     ['Our server  -  waiting for players'] = '서버  -  플레이어 대기 중',
     ['%s  -  waiting for players'] = '%s  -  플레이어 대기 중',

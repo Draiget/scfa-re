@@ -1979,6 +1979,7 @@ Strings = {
     ['Open slot'] = '空位',
     ['Optimal'] = '最优',
     ['Option'] = '选项',
+    ['Our lobby screen stopped working, so FAF\'s shows in this room.'] = '我们的大厅界面出错了，因此本房间显示 FAF 的界面。',
     ['Our server  -  %d of %d connected'] = '本服务器  -  已连接 %d/%d',
     ['Our server  -  waiting for players'] = '本服务器  -  等待玩家',
     ['%s  -  waiting for players'] = '%s  -  等待玩家',
