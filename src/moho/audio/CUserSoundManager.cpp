@@ -644,11 +644,50 @@ namespace moho
     snd_SpewSound = CFG_GetArgOption("/spewsound", 0, nullptr);
   }
 
+  namespace
+  {
+    /** The launcher's music. It outlives the UI's Lua state, which each start and end of the menu battle makes anew. */
+    struct SLauncherMusicState
+    {
+      std::mutex lock;
+      std::weak_ptr<moho::AudioEngine> engine;
+      moho::IXACTCue* cue = nullptr;
+      bool keepOnNextStop = false;
+    };
+
+    SLauncherMusicState& LauncherMusic()
+    {
+      static SLauncherMusicState state;
+      return state;
+    }
+
+    void StopLauncherMusicLocked(
+      SLauncherMusicState& state
+    )
+    {
+      if (state.cue != nullptr) {
+        if (!state.engine.expired()) {
+          state.cue->Stop(1);
+          state.cue->Destroy();
+        }
+        state.cue = nullptr;
+      }
+      state.engine.reset();
+      state.keepOnNextStop = false;
+    }
+  } // namespace
+
   /**
    * Nothing of its own: the members go in reverse order, the duck and camera `CSndVar`s, the language tag, the three
    * engines, `mActiveLoops`, `mListenerArmy`, `mPendingDestroyCues`.
    */
-  CUserSoundManager::~CUserSoundManager() = default;
+  CUserSoundManager::~CUserSoundManager()
+  {
+    moho::SND_SetMusicKeepAlive(false);
+    SLauncherMusicState& music = LauncherMusic();
+    const std::lock_guard<std::mutex> guard(music.lock);
+    StopLauncherMusicLocked(music);
+  }
 
   bool snd_CreateEarly = true;
 
@@ -1735,6 +1774,19 @@ namespace moho
    */
   void CUserSoundManager::StopAllSounds()
   {
+    bool keepMusic = false;
+    {
+      SLauncherMusicState& music = LauncherMusic();
+      const std::lock_guard<std::mutex> guard(music.lock);
+      keepMusic = std::exchange(music.keepOnNextStop, false);
+    }
+    if (!keepMusic) {
+      SND_SetMusicKeepAlive(false);
+      SLauncherMusicState& music = LauncherMusic();
+      const std::lock_guard<std::mutex> guard(music.lock);
+      StopLauncherMusicLocked(music);
+    }
+
     const std::size_t handleCount = mSoundHandles.Size();
     for (std::size_t handleIndex = 0; handleIndex < handleCount; ++handleIndex) {
       SoundHandleRecord& record = mSoundHandles.start_[handleIndex];
@@ -1755,11 +1807,21 @@ namespace moho
 
     if (AudioEngine* const engine = mVoiceEngine.get(); engine != nullptr && engine->mImpl != nullptr) {
       if (IXACTEngine* const xactEngine = engine->mImpl->mInstance; xactEngine != nullptr) {
-        const std::uint16_t categoryId = xactEngine->GetCategory("Global");
-        if (categoryId == 0xFFFFu) {
-          scfa::Warnf("SND: StopAllSounds - Unknown Category [%s]", "Global");
+        if (!keepMusic) {
+          const std::uint16_t categoryId = xactEngine->GetCategory("Global");
+          if (categoryId == 0xFFFFu) {
+            scfa::Warnf("SND: StopAllSounds - Unknown Category [%s]", "Global");
+          } else {
+            xactEngine->Stop(categoryId, 0);
+          }
         } else {
-          xactEngine->Stop(categoryId, 0);
+          // Keep the launcher's Music cue running while closing a background menu battle.
+          for (const char* const name : {"Default", "World", "VO", "Interface", "Ambient"}) {
+            const std::uint16_t categoryId = xactEngine->GetCategory(name);
+            if (categoryId != 0xFFFFu) {
+              xactEngine->Stop(categoryId, 0);
+            }
+          }
         }
       }
     }
@@ -2597,6 +2659,84 @@ namespace moho
 
 namespace
 {
+  /** ScfaAudio_SetLauncherMusic: starts the music when it isn't playing, or stops it. */
+  int cfunc_SetLauncherMusic(
+    lua_State* const luaContext
+  )
+  {
+    LuaPlus::LuaState* const state = moho::SCR_ResolveBindingState(luaContext);
+    if (state == nullptr || state->m_state == nullptr) {
+      return 0;
+    }
+    const bool play = lua_gettop(state->m_state) >= 1 && lua_toboolean(state->m_state, 1) != 0 &&
+      !moho::CFG_GetArgOption("/nomusic", 0, nullptr);
+    moho::SLauncherMusicState& music = moho::LauncherMusic();
+    if (!play) {
+      moho::SND_SetMusicKeepAlive(false);
+      {
+        const std::lock_guard<std::mutex> guard(music.lock);
+        moho::StopLauncherMusicLocked(music);
+      }
+      lua_pushboolean(state->m_state, 1);
+      return 1;
+    }
+    auto* const userSound = static_cast<moho::CUserSoundManager*>(moho::USER_GetSound());
+    if (userSound == nullptr || !userSound->mVoiceEngine) {
+      lua_pushboolean(state->m_state, 0);
+      return 1;
+    }
+    bool started = false;
+    {
+      const std::lock_guard<std::mutex> guard(music.lock);
+      if (music.cue != nullptr && music.engine.lock() == userSound->mVoiceEngine) {
+        std::int32_t cueState = 0;
+        if (music.cue->GetState(&cueState) >= 0 && (cueState & (kCueStatePlaying | kCueStateStopped)) == 0) {
+          started = true;
+        }
+      }
+    }
+    if (!started) {
+      moho::SND_SetMusicKeepAlive(false);
+      const std::lock_guard<std::mutex> guard(music.lock);
+      moho::StopLauncherMusicLocked(music);
+      moho::CSndParams params(
+        fa::string("Music", 5u), fa::string("Main_Menu", 9u), nullptr, nullptr, userSound->mVoiceEngine
+      );
+      if (ParamsHasResolvedEngine(params)) {
+        moho::IXACTCue* cue = nullptr;
+        if (
+          moho::AudioEngine::Play(
+            ReadSndParamsBankId(params), &cue, userSound->mVoiceEngine.get(), ReadSndParamsCueId(params), 0
+          ) >= 0 &&
+          cue != nullptr
+        ) {
+          music.engine = userSound->mVoiceEngine;
+          music.cue = cue;
+          started = true;
+        }
+      }
+    }
+    moho::SND_SetMusicKeepAlive(started);
+    lua_pushboolean(state->m_state, started ? 1 : 0);
+    return 1;
+  }
+
+  /** ScfaAudio_KeepLauncherMusicOnExit: whether the next StopAllSounds leaves the music on. */
+  int cfunc_KeepLauncherMusicOnExit(
+    lua_State* const luaContext
+  )
+  {
+    LuaPlus::LuaState* const state = moho::SCR_ResolveBindingState(luaContext);
+    if (state == nullptr || state->m_state == nullptr) {
+      return 0;
+    }
+    const bool keep = lua_gettop(state->m_state) >= 1 && lua_toboolean(state->m_state, 1) != 0;
+    moho::SLauncherMusicState& music = moho::LauncherMusic();
+    const std::lock_guard<std::mutex> guard(music.lock);
+    music.keepOnNextStop = keep;
+    return 0;
+  }
+
   /**
    * Drives this file's Lua binder definitions.
    *
@@ -2623,6 +2763,24 @@ namespace
       (void)::moho::func_EnableWorldSounds_LuaFuncDef();
       (void)::moho::func_PlayTutorialVO_LuaFuncDef();
       (void)::moho::func_PlayVoice_LuaFuncDef();
+      static moho::CScrLuaBinder setLauncherMusic(
+        moho::SCR_UserLuaInitSet(),
+        "ScfaAudio_SetLauncherMusic",
+        &cfunc_SetLauncherMusic,
+        nullptr,
+        "<global>",
+        "bool ScfaAudio_SetLauncherMusic(on) - starts (idempotent) or stops the launcher menu music outside Lua VM "
+        "lifetime."
+      );
+      static moho::CScrLuaBinder keepLauncherMusicOnExit(
+        moho::SCR_UserLuaInitSet(),
+        "ScfaAudio_KeepLauncherMusicOnExit",
+        &cfunc_KeepLauncherMusicOnExit,
+        nullptr,
+        "<global>",
+        "void ScfaAudio_KeepLauncherMusicOnExit(keep) - keeps launcher menu music alive across the next StopAllSounds "
+        "call."
+      );
     }
   };
 

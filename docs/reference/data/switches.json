@@ -12776,7 +12776,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "Each beat's Lua `Sync` bytes. `tools/sync-routing/compare.py` compares a `--focus` run's with a player's routed ones, key by key"
+   "text": "Each beat's Lua `Sync` bytes. `scfa_replays sync-rules compare` compares a `--focus` run's with a player's routed ones, key by key"
   },
   {
    "names": [
@@ -12788,7 +12788,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "Each army's allies (`<beat> <army>:<ally>,...;...`, 0-based) on the first beat and on every beat they change. `tools/sync-routing/policy_gen.py observe` reads it next to the `--sync-dump` files of one replay's focus -1 run and one run per army"
+   "text": "Each army's allies (`<beat> <army>:<ally>,...;...`, 0-based) on the first beat and on every beat they change. `scfa_replays sync-rules observe` reads it next to the `--sync-dump` files of one replay's focus -1 run and one run per army"
   },
   {
    "names": [
@@ -12800,7 +12800,7 @@
    "default": "the compiled table",
    "startup": "",
    "applies": "",
-   "text": "Server-mode build, with `--lua-routing`: each `Sync` key is routed by this policy file instead of the table compiled into `src/remote/SyncRouting.cpp`, so a generated policy (`tools/sync-routing/policy_gen.py generate`) runs through `--spy` without a rebuild. The file is `# game-version: <n>` and one `<key>\t<route>` line per key; a bad line ends the run with exit code 4"
+   "text": "Server-mode build, with `--lua-routing`: each `Sync` key is routed by this policy file instead of the table compiled into `src/remote/SyncPolicy.cpp`, so a generated policy (`scfa_replays sync-rules generate`) runs through `--spy` without a rebuild. The file is `# game-version: <n>` and one `<key>\t<route>` line per key; a bad line ends the run with exit code 4"
   },
   {
    "names": [
@@ -12971,7 +12971,7 @@
    "default": "the compiled table",
    "startup": "",
    "applies": "",
-   "text": "The Lua `Sync` routing policy from this file (`tools/sync-routing/policy/<version>.tsv` is the accepted one of each FAF version, `tools/sync-routing/policy_gen.py` writes them) instead of the compiled table. It is for the one FAF version its `# game-version:` line names: on game data of another version the server refuses to host as `--unvalidated-policy` describes. A file that can't be read, or has a bad line, a repeated key or no version, is refused with exit code 4"
+   "text": "The Lua `Sync` routing policy from this file (`tools/sync-routing/policy/<version>.tsv` is the accepted one of each FAF version, `scfa_replays sync-rules generate` writes them) instead of the compiled table. It is for the one FAF version its `# game-version:` line names: on game data of another version the server refuses to host as `--unvalidated-policy` describes. A file that can't be read, or has a bad line, a repeated key or no version, is refused with exit code 4"
   },
   {
    "names": [
@@ -12995,7 +12995,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Hosts on game data of a FAF version the Sync routing policy is not validated on (`kSyncPolicyGameVersions` in `src/remote/SyncRouting.h`: 3835, 3840, 3841). Without it the server refuses such data with exit code 4, as on such a version a `Sync` key the policy does not know reaches observers only and the players' screens miss it"
+   "text": "Hosts on game data of a FAF version the Sync routing policy is not validated on (`kSyncPolicyGameVersions` in `src/remote/SyncPolicy.h`: 3835, 3840, 3841). Without it the server refuses such data with exit code 4, as on such a version a `Sync` key the policy does not know reaches observers only and the players' screens miss it"
   },
   {
    "names": [

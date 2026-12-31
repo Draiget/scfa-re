@@ -1516,9 +1516,13 @@ namespace
       function FafOnline_RestartOn() error('should switch in place') end
       session = 'menu'
       launcher = NewLauncher({ page = 'coop', root = { Destroy = noop }, StopSounds = noop, Refresh = noop })
+      films = 0
+      launcher.EnsureMenuMovie = function() films = films + 1 end
       SetCurrent(launcher)
       ok, why = launcher:PlayCoopAlone('scca_coop_e01')
     )");
+    // The menu film is asked for as the download starts, not only when it fails.
+    EXPECT_EQ(Num("return films"), 1.0);
     // Menu battle stays alive while downloading.
     EXPECT_TRUE(Bool("return ok == true and installs == 1 and exits == 0 and launcher.modInstall ~= nil"));
     EXPECT_TRUE(Bool("return launcher:Busy() == true"));

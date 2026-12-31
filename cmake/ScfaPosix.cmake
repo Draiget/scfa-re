@@ -676,11 +676,6 @@ target_compile_definitions(scfa_remote_tests PRIVATE SCFA_SERVER_MODE=1)
 set_property(SOURCE "${PROJECT_SOURCE_DIR}/tests/remote/SyncPolicyTests.cpp" APPEND PROPERTY COMPILE_DEFINITIONS
   SCFA_SYNC_POLICY_DIR="${PROJECT_SOURCE_DIR}/tools/sync-routing/policy")
 add_test(NAME remote_wire COMMAND scfa_remote_tests)
-# The Sync routing policy generator (tools/sync-routing/policy_gen.py) and its acceptance rule.
-find_program(SCFA_PYTHON3 NAMES python3 python)
-if(SCFA_PYTHON3)
-  add_test(NAME sync_policy_gen COMMAND "${SCFA_PYTHON3}" "${PROJECT_SOURCE_DIR}/tools/sync-routing/test_policy_gen.py")
-endif()
 
 # One argument in a command line as CommandLineToArgvW reads it back (src/platform/CommandLineQuote.h), and the
 # Win32 shim's GetCommandLine over it: started with an argument holding a space and one holding a quote.

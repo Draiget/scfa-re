@@ -112,7 +112,7 @@ namespace
   {
     Run(R"(
       currentView = { classic = false, observe = { name = 'room observe' } }
-      GUI.becomeObserver:OnClick()
+      GUI.becomeObserver:OnClick({ Right = true })
       GUI.scfaSeatList.Pick(GUI.scfaSeatList.seats[1])
     )");
     EXPECT_TRUE(Bool("return shown.anchor == currentView.observe"));

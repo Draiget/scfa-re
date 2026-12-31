@@ -20,6 +20,7 @@ set(SCFA_REMOTE_SOURCES
   remote/ViewPackets.cpp
   remote/ViewFrames.cpp
   remote/ViewLanes.cpp
+  remote/SyncPolicy.cpp
   remote/SyncRouting.cpp
   remote/UnknownContacts.cpp
   remote/ViewAudit.cpp

@@ -2641,10 +2641,30 @@ function LobbyView:Build()
         LayoutHelpers.AtTopIn(browse, root, 16)
         firstButton = browse
         Theme.Clip(self.title)
-        self.title.Width:Set(function()
-            return math.max(1, math.min(view.title:GetStringAdvance(view.title.shown or '') + Scale(3),
-                browse.Left() - view.title.Left() - Scale(12)))
-        end)
+        if self.glass and not tabbed then
+            -- In glass mode AtHorizontalCenterIn derives title.Left from title.Width, so clamping Width
+            -- from title.Left creates a LazyVar cycle. Keep the title centered when it fits and slide it
+            -- left only if the header buttons leave less space.
+            local function titleBounds()
+                return root.Left() + Scale(at.sides), browse.Left() - Scale(12)
+            end
+            self.title.Width:Set(function()
+                local roomLeft, roomRight = titleBounds()
+                return math.max(1, math.min(view.title:GetStringAdvance(view.title.shown or '') + Scale(3),
+                    roomRight - roomLeft))
+            end)
+            self.title.Left:Set(function()
+                local roomLeft, roomRight = titleBounds()
+                local width = view.title.Width()
+                local centered = root.Left() + (root.Width() - width) * 0.5
+                return math.max(roomLeft, math.min(centered, roomRight - width))
+            end)
+        else
+            self.title.Width:Set(function()
+                return math.max(1, math.min(view.title:GetStringAdvance(view.title.shown or '') + Scale(3),
+                    browse.Left() - view.title.Left() - Scale(12)))
+            end)
+        end
     end
     self.headerEnd = function()
         return firstButton and (firstButton.Left() - Scale(12)) or (root.Right() - Scale(at.sides))
@@ -2983,17 +3003,52 @@ function LobbyView:Build()
     end
     self:GlassButton(leave, true)
     self.observe = Theme.Button(actions, T('Observe'), function()
+        if view.actionTip then view.actionTip:Quiet() end
         view.autoSeat, view.requestedSeat = false, nil
         local button = api.GUI().becomeObserver
         if button then
             button.OnClick(button)
         end
     end, 'secondary', { height = 44, width = 130, icon = not (tabbed or short) and 'eye' or nil })
+    self.actionTip = Theme.Tip(self.root, 320)
+    local observeHandle = self.observe.HandleEvent
+    self.observe.HandleEvent = function(control, event)
+        if event.Type == 'MouseEnter' and not api.LocalSlot() then
+            view.actionTip:Say(T('Left-click: take the first open slot. Right-click: choose a slot.'), C.text, control)
+        elseif event.Type == 'MouseExit' then
+            view.actionTip:Quiet()
+        elseif event.Type == 'ButtonPress' and event.Modifiers.Right and control.enabled and not api.LocalSlot() then
+            view.actionTip:Quiet()
+            view.autoSeat, view.requestedSeat = false, nil
+            local button = api.GUI().becomeObserver
+            if button then
+                button.OnClick(button, { Right = true })
+            end
+            return true
+        end
+        return observeHandle(control, event)
+    end
     self.autoButton = Theme.Button(actions, T('Auto: off'), function()
         view.autoSeat = not view.autoSeat
         view.requestedSeat = nil
+        if view.actionTip then
+            view.actionTip:Say(view.autoSeat
+                and T('Auto-seat is on: you will take the first player slot that opens.')
+                or T('Auto-seat: automatically take the first player slot that opens.'), C.text, view.autoButton)
+        end
         view:Refresh()
     end, 'secondary', { height = 44, width = 112 })
+    local autoHandle = self.autoButton.HandleEvent
+    self.autoButton.HandleEvent = function(control, event)
+        if event.Type == 'MouseEnter' then
+            view.actionTip:Say(view.autoSeat
+                and T('Auto-seat is on: you will take the first player slot that opens.')
+                or T('Auto-seat: automatically take the first player slot that opens.'), C.text, control)
+        elseif event.Type == 'MouseExit' then
+            view.actionTip:Quiet()
+        end
+        return autoHandle(control, event)
+    end
     self.autoButton.Right:Set(function() return view.observe.Left() - Scale(10) end)
     LayoutHelpers.AtBottomIn(self.autoButton, actions, 0)
     self:GlassButton(self.autoButton, false)
@@ -4025,6 +4080,7 @@ function LobbyView:Refresh()
         -- Skirmish too: watching AIs play is allowed there (FAF's lobby always allows observers in a skirmish).
         local withAuto = UpdateAutoSeat(self, api, info, not mine and api.IsLocalObserver and api.IsLocalObserver())
         Theme.SetVisible(self.autoButton, withAuto)
+        if not withAuto and self.actionTip then self.actionTip:Quiet() end
         self.autoButton:SetLabel(self.autoSeat and T('Auto: on') or T('Auto: off'))
         self:PlaceObserve(withReady, withAuto)
         self.observe:SetEnabled(Enabled(fafGui.becomeObserver))
@@ -4139,6 +4195,117 @@ function OnClosed(text, leave, dialog)
     if dialog then dialog:Close() end
     if view.browser then view.browser.Back() end
     return true
+end
+
+--- Shows the styled exit confirmation dialog when the modern room screen is visible.
+--- Adapts copy for host / guest / /gpgnet and keeps matching button geometry in both Metal and Modern themes.
+--- Returns true when shown (or already open), false when FAF's classic screen shows instead.
+function ConfirmExit(onYes, onCancel)
+    local view = current
+    if not view or not view.root or view.classic or view.root:IsHidden() then
+        return false
+    end
+    if view.exitDialog and not IsDestroyed(view.exitDialog) then
+        return true
+    end
+    local gpgnet = HasCommandLineArg('/gpgnet')
+    local hosting = view.api and view.api.IsHost and view.api.IsHost() or false
+    local title, note, stayLabel, leaveLabel
+    if gpgnet then
+        title = T('Exit game lobby?')
+        note = hosting and T('The game will close and everyone will be disconnected.') or T('The game will close.')
+        stayLabel = T('Cancel')
+        leaveLabel = T('Exit')
+    elseif hosting then
+        title = T('Close lobby?')
+        note = T('Everyone in this lobby will be disconnected.')
+        stayLabel = T('Stay')
+        leaveLabel = T('Close lobby')
+    else
+        title = T('Leave lobby?')
+        note = T('Only you will leave. Others stay in the lobby.')
+        stayLabel = T('Stay')
+        leaveLabel = T('Leave')
+    end
+    local Look = import('/scfa/modules/lua/ui/launcher/look.lua')
+    local stayKind = Look.Metal() and 'primary' or 'secondary'
+    local cover
+    local function Close(run)
+        view.exitDialog = nil
+        if cover and not IsDestroyed(cover) then
+            cover:Destroy()
+        end
+        if run then
+            run()
+        end
+    end
+    cover = UI.Dialog(view.root, { width = 440, height = 160, children = {
+        { 'title', text = title, size = 16, at = { left = 24, top = 22 } },
+        { 'text', text = note, size = 13, color = C.muted,
+            at = { left = 24, top = 56, right = 24 } },
+        { 'rule', at = { left = 24, right = 24, bottom = 70 } },
+        { 'button', id = 'leave', label = leaveLabel, kind = 'danger', width = hosting and 136 or 116,
+            at = { right = 24, bottom = 18 }, onClick = function() Close(onYes) end },
+        { 'button', label = stayLabel, kind = stayKind, width = 116,
+            at = { leftOf = 'leave', gap = 12, bottom = 18 }, onClick = function() Close(onCancel) end },
+    } })
+    cover.Close = function() Close(onCancel) end
+    view.exitDialog = cover
+    return true
+end
+
+--- Shared lobby exit action: quits under /gpgnet, otherwise pops the lobby escape handler and calls ReturnToMenu(false).
+function LeaveLobby(returnToMenu)
+    local EscapeHandler = import('/lua/ui/dialogs/eschandler.lua')
+    if HasCommandLineArg('/gpgnet') then
+        EscapeHandler.SafeQuit()
+        return
+    end
+    EscapeHandler.PopEscapeHandler()
+    if type(returnToMenu) == 'function' then
+        returnToMenu(false)
+        return
+    end
+    local lobby = rawget(_G, '__modules') and __modules['/lua/ui/lobby/lobby.lua']
+    if lobby and lobby.ReturnToMenu then
+        lobby.ReturnToMenu(false)
+    else
+        EscapeHandler.SafeQuit()
+    end
+end
+
+--- Shows the styled connecting dialog while CreateLobby connects, in the launcher / modern room UI style.
+--- Pressing Esc or clicking Abort Connect calls onAbort; calling :Close() on the returned handle dismisses the
+--- dialog silently once connected.
+function ShowConnecting(onAbort, title, note)
+    local Look = import('/scfa/modules/lua/ui/launcher/look.lua')
+    local abortKind = Look.Metal() and 'primary' or 'secondary'
+    local cover
+    local function Close(run)
+        if cover and not IsDestroyed(cover) then
+            cover:Destroy()
+        end
+        if run then
+            run()
+        end
+    end
+    cover = UI.Dialog(GetFrame(0), { width = 440, height = 160, children = {
+        { 'title', id = 'title', text = title or T('Connecting...'), size = 16,
+            at = { left = 24, top = 22 } },
+        { 'loader', at = { rightOf = 'title', gap = 14, centerYOn = 'title' } },
+        { 'text', text = note or T('Joining the lobby...'), size = 13, color = C.muted,
+            at = { left = 24, top = 56, right = 24 } },
+        { 'rule', at = { left = 24, right = 24, bottom = 70 } },
+        { 'button', label = T('Abort Connect'), kind = abortKind, width = 156,
+            at = { right = 24, bottom = 18 }, onClick = function() Close(onAbort) end },
+    } })
+    -- Esc via Widgets.CloseNewest() calls cover:Close(), so cancel cleanly there.
+    cover.Close = function() Close(onAbort) end
+    -- The lobby calls GUI.connectdialog:Close() after connecting, so return a handle that dismisses silently.
+    return {
+        Close = function() Close() end,
+        Destroy = function() Close() end,
+    }
 end
 
 --- The launcher's screen test (launcher.lua TestWalk, in a skirmish lobby): the calls this screen's clicks make, as

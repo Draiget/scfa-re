@@ -578,7 +578,9 @@ int WINAPI WinMain(
     }
     // Changed in our engine implementation: through the CPU budget, so the worker pools size to the
     // one CPU (CpuBudget.h).
-    (void)moho::SetProcessCpus(selectedMask);
+    if (!moho::SetProcessCpus(selectedMask)) {
+      scfa::Logf("/singleproc: the system did not give every thread of the game the one CPU");
+    }
   }
 
   if (moho::CFG_GetArgOption("/purgecache", 0, nullptr)) {

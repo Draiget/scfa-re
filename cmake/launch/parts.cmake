@@ -466,6 +466,45 @@ endfunction()
 # The parts whose tests are C++ programs of one build. tools has others beside them (commands/test/tools.cmake).
 set(SCFA_CPP_PARTS game server headless editor tools)
 
+# Sets <out> to the parts that the test program <name> belongs to: those of each folder of tests/ that its sources <...>,
+# paths from the project's root, lie in, whatever their order. One without a source there stands in the table by its own
+# name. <homeless> gets the folders, or the name, that no row has.
+function(scfa_parts_of_program out homeless name)
+  set(homes "")
+  foreach(source IN LISTS ARGN)
+    if(source MATCHES "^tests/([^/]+)/")
+      list(APPEND homes "${CMAKE_MATCH_1}")
+    endif()
+  endforeach()
+  if(NOT homes)
+    set(homes "${name}")
+  endif()
+  list(REMOVE_DUPLICATES homes)
+  set(of "")
+  set(none "")
+  foreach(home IN LISTS homes)
+    get_property(parts GLOBAL PROPERTY SCFA_PARTS_OF_TESTS_${home})
+    if(NOT parts)
+      list(APPEND none "${home}")
+    endif()
+    list(APPEND of ${parts})
+  endforeach()
+  set(unknown "${of}")
+  list(REMOVE_ITEM unknown ${SCFA_CPP_PARTS})
+  if(unknown)
+    message(FATAL_ERROR "cmake/settings/parts.cmake gives tests/ folders of ${name} to \"${unknown}\", which has no C++ tests. "
+      "The parts that have some: ${SCFA_CPP_PARTS}.")
+  endif()
+  set(in_order "") # as SCFA_CPP_PARTS has them, so that the order of the sources shows nowhere
+  foreach(part IN LISTS SCFA_CPP_PARTS)
+    if(part IN_LIST of)
+      list(APPEND in_order "${part}")
+    endif()
+  endforeach()
+  set(${out} "${in_order}" PARENT_SCOPE)
+  set(${homeless} "${none}" PARENT_SCOPE)
+endfunction()
+
 # Sets <out> to the tests in the build folder <folder> that belong to the parts <...>, and <homeless> to those that no part
 # has. Which program is of which part, configure wrote (cmake/ScfaTests.cmake).
 function(scfa_choose_tests out homeless folder)

@@ -160,6 +160,53 @@ namespace scfa::replays
     }
   } // namespace
 
+  std::string StreamOf(
+    std::string bytes
+  )
+  {
+    if (!bytes.starts_with('{')) {
+      return bytes;
+    }
+    auto file = online::DecodeFafReplay(bytes);
+    if (!file) {
+      throw Failure(file.error());
+    }
+    return std::move(file->stream);
+  }
+
+  std::string AsVersion(
+    std::string stream,
+    std::string_view version
+  )
+  {
+    const std::string head = ReadHead(stream).version;
+    const std::size_t at = head.rfind('.') + 1;
+    if (version.size() != head.size() - at || version.find_first_not_of("0123456789") != std::string_view::npos) {
+      throw Failure(std::format("'{}' is no version in place of the one of '{}'", version, head));
+    }
+    return stream.replace(at, version.size(), version);
+  }
+
+  std::string OnMap(
+    std::string stream,
+    std::string_view from,
+    std::string_view to
+  )
+  {
+    if (from.empty() || from.size() != to.size()) {
+      throw Failure(std::format("'{}' and '{}' are not of one length", from, to));
+    }
+    std::size_t found = 0;
+    for (std::size_t at = stream.find(from); at != std::string::npos; at = stream.find(from, at + to.size())) {
+      stream.replace(at, to.size(), to);
+      ++found;
+    }
+    if (found == 0) {
+      throw Failure(std::format("the recording names no '{}'", from));
+    }
+    return stream;
+  }
+
   Head ReadHead(
     const std::string& stream
   )

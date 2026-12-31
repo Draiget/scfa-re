@@ -30,6 +30,9 @@ tests/samples/*.gz binary
 # The compact form of the lobby's reference games (tools/simspeed/README.md).
 data/scfa/simspeed/*.bin binary
 
+# The archive of the sim-speed study: its SHA-256 is published beside it.
+docs/measurements/*.zip binary
+
 # Stored call hashes (tests/replay_sets): binary, and the list keeps its LF.
 tests/replay_sets/*.sets binary
 tests/replay_sets/*.tsv text eol=lf

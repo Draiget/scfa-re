@@ -245,7 +245,7 @@ Whether ui_QuietFrames leaves out calls now; wake = true counts a change only Lu
 ScfaUi_SetIcons( table icons )
 ```
 
-*Interface · since next release · [source](../../../src/moho/ui/UiArtLua.cpp)*
+*Interface · since 2026.12.007 · [source](../../../src/moho/ui/UiArtLua.cpp)*
 
 The launcher's icons, SVG elements by name, for Bitmap:SetPicture('icon_<name>').
 

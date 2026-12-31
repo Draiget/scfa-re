@@ -122,14 +122,14 @@ jobs:
           build/replays-tool/scfa_replays plan --corpus "tools/parity-data/corpus/$GAME_VERSION.tsv.gz" --index cache/index
           --set core --slots 1 --budget-minutes 90 --out plan.json
       # The Sync routing policy is reviewed per FAF release (plan WPR.5, WPR.52): a game version without its policy
-      # file and review report (tools/sync-routing/policy/<version>.tsv, .review.txt, from policy_gen.py generate on
-      # that version's replays) is one nobody checked the routing of, so the check stops here until it is done.
+      # file and review report (tools/sync-routing/policy/<version>.tsv, .review.txt, from
+      # scfa_replays sync-rules generate on that version's replays) is one nobody checked the routing of, so the check stops here until it is done.
       - env:
           GAME_VERSION: ${{ steps.own.outputs.faf-game }}
         run: |
           for f in tools/sync-routing/policy/$GAME_VERSION.tsv tools/sync-routing/policy/$GAME_VERSION.review.txt; do
             if [ ! -f "$f" ]; then
-              echo "::error::$f is missing: the Sync routing policy of game version $GAME_VERSION was not reviewed (tools/sync-routing/policy_gen.py generate)"
+              echo "::error::$f is missing: the Sync routing policy of game version $GAME_VERSION was not reviewed (scfa_replays sync-rules generate, tools/replays/README.md)"
               exit 1
             fi
           done

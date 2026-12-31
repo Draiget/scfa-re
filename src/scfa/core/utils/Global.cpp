@@ -9,10 +9,8 @@
 #include <Windows.h>
 #if SCFA_PLATFORM_POSIX
 #include "platform/posix/SystemPosix.h"
-#endif
-#if SCFA_PLATFORM_LINUX // madvise(MADV_HUGEPAGE) is Linux's transparent huge page advice
 #include <cstdlib>
-#include <sys/mman.h>
+#include <sys/mman.h> // mmap; on Linux madvise(MADV_HUGEPAGE) too
 #endif
 #if defined(SCFA_BLOCKS_FROM_MALLOC)
 #include <cstdlib>

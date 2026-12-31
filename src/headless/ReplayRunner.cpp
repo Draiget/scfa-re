@@ -1657,7 +1657,7 @@ namespace scfa::headless
         }
         if (!options.syncAlliesPath.empty()) {
           // `<beat> <army>:<ally>,<ally>;...` (0-based armies, an army not listed with itself), the first beat and
-          // each one whose alliances differ from the last line's. tools/sync-routing/policy_gen.py reads it.
+          // each one whose alliances differ from the last line's. scfa_replays sync-rules observe reads it.
           static std::string sLastAllies;
           static bool sAlliesStarted = false;
           std::string allies;
