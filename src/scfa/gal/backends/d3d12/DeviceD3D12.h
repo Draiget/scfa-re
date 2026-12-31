@@ -457,6 +457,7 @@ namespace scfa::gal
 
     // ---- ray tracing (RayTracingD3D12.cpp) -------------------------------------
     void CreateShadingRates();
+    void ApplyCoarseShading();
     void ReleaseShadingRates() noexcept;
     /**
      * Checks for DXR 1.1 and shader model 6.5 (before the root signature, which then gains the scene).

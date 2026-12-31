@@ -102,13 +102,14 @@ namespace scfa::gal
   };
 
   /**
-   * Added in our engine implementation: how the draws take the picture of rates (`Device::SetCoarseShading`).
+   * Added in our engine implementation: what says how many pixels a draw shades at once (`Device::SetCoarseShading`).
    */
   enum class CoarseShading : std::uint8_t
   {
     Off,   ///< every pixel is shaded
     Pairs, ///< blocks of 2x2 at most, also where the picture says larger
     Tiles, ///< as the picture says
+    Drawn, ///< as the vertex shader's SV_ShadingRate says, without a picture
   };
 
   /**

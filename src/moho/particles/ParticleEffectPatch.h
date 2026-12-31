@@ -73,6 +73,7 @@ namespace moho
     bool merge = false;         // particlemerge::AddMergedParticleTechniques
     bool trim = false;          // particletrim::AddParticleTrim, before the merged techniques
     bool ramp = false;          // particleramp::AddParticleRamp, between the two
+    bool coarse = false;        // the merged techniques give a shading rate; nothing without `merge` and `trim`
 
     [[nodiscard]] bool Any() const noexcept
     {
@@ -83,7 +84,8 @@ namespace moho
 
   /**
    * Added in our engine implementation: what to build after `wanted` failed, one after the other: as few parts left out
-   * as possible, the polygons first, then the merged techniques, the ramps and the cover, and nothing added at the end.
+   * as possible, the shading rates first, then the polygons, the merged techniques, the ramps and the cover, and
+   * nothing added at the end.
    */
   [[nodiscard]] std::vector<EffectAdditions> EffectAdditionFallbacks(const EffectAdditions& wanted);
 

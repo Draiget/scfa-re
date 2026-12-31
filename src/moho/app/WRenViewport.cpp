@@ -2188,8 +2188,9 @@ void moho::WRenViewport::RenderWorldView(
   // A frame without a shadow map builds the ray-traced scene from this batch (ren_RayViewBatch).
   moho::RayScene::Instance().SubmitFromViewBatch(*meshRenderer, meshRenderer->meshes);
   // Added in our engine implementation (ren_HiddenUnits): units behind a hill, painted on the ground while the head's
-  // depth holds the ground alone, so every mesh, the water and the effects cover them as they cover the ground. Not in
-  // the map editor, which has no option to turn it off.
+  // depth holds the ground and the units written ahead of it (ren_MeshDepthAhead), whose own pass covers what is
+  // painted on them. So every mesh, the water and the effects cover them as they cover the ground. Not in the map
+  // editor, which has no option to turn it off.
   if (
     moho::HiddenUnits& hidden = moho::HiddenUnits::Get(); terrain != nullptr && moho::ren_Terrain &&
     moho::ren_TerrainSurface && !RenderAdditionsDisabled() && moho::ed_Hook == nullptr && hidden.IsActive()

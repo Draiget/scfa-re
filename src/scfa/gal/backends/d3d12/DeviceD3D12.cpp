@@ -1350,9 +1350,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     mTargetsDirty = true;
     mFrameStateDirty = true;
     if (mCoarseShading != CoarseShading::Off) {
-      mList->RSSetShadingRateImage(
-        mRateImage.resource.Get(), mCoarseShading == CoarseShading::Pairs
-      ); // a new list shades every pixel until told
+      ApplyCoarseShading(); // a new list shades every pixel until told
     }
   }
 

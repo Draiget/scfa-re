@@ -8262,6 +8262,32 @@
   },
   {
    "names": [
+    "ren_ParticleCoarse"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 12 on cards that can shade in blocks of pixels (variable rate shading, tier 2), on views of 5 million pixels and more (4K): a particle whose picture is soft at the size it has on the screen, as smoke, dust and glows are, has its colour worked out once for a block of 2x2 pixels in place of four times. How soft each texture is gets measured once, in the background, from what its mip levels differ by; from that comes the least size of a particle for which blocks change it by no more than `ren_ParticleCoarseSteps`. The strength the particle has at its age counts too: a faint one may be smaller. Sparks and other sharp ones keep every pixel, and in all of them the edges and what stands in front do. Drawn in the same order, with the same blends and without a pass of its own. Only for particles in shared draws, so it needs `ren_ParticleMerge` and `ren_ParticleTrim`. Vulkan, Direct3D 11, smaller views and other cards shade every pixel. Takes about 0.2 ms less of the card's time a frame in a 4K battle with every effect on (a TITAN). Turning it on in a game builds the effect anew",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleCoarseSteps"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "6",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "How much a particle that `ren_ParticleCoarse` shades in blocks may differ from one shaded for every pixel, in steps of 255 at its full strength, but for a few of its pixels. 0 shades every pixel, 1000 nearly every particle in blocks, for measuring what blocks can save at most",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
     "ren_ParticleLowRes"
    ],
    "kind": "console variable",

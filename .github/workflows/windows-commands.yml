@@ -39,6 +39,7 @@ on:
       - "src/scfa/gal/backends/d3d12/D3D12Core.h"
       - "src/scfa/gal/backends/d3d12/ShowAhead.h"
       - "src/scfa/gal/backends/common/RepeatedState.h"
+      - "src/scfa/gal/GpuDriven.h"
       - "src/scfa/gal/PlacedResources.h"
       - "src/platform/EnvNames.h"
       - "src/platform/PlatformDefines.h"

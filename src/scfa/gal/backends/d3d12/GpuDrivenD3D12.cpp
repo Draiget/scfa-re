@@ -1173,14 +1173,19 @@ namespace scfa::gal
   )
   {
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
-    const CoarseShading coarse = mRatesReady ? how : CoarseShading::Off;
+    const bool ready = how == CoarseShading::Drawn ? mRateTile != 0U : mRatesReady;
+    const CoarseShading coarse = ready ? how : CoarseShading::Off;
     if (coarse == mCoarseShading) {
       return;
     }
     mCoarseShading = coarse;
-    mList->RSSetShadingRateImage(
-      coarse != CoarseShading::Off ? mRateImage.resource.Get() : nullptr, coarse == CoarseShading::Pairs
-    );
+    ApplyCoarseShading();
+  }
+
+  void DeviceD3D12::ApplyCoarseShading()
+  {
+    const bool image = mCoarseShading == CoarseShading::Pairs || mCoarseShading == CoarseShading::Tiles;
+    mList->RSSetShadingRateImage(image ? mRateImage.resource.Get() : nullptr, mCoarseShading);
   }
 
   // ---------------------------------------------------------------------------

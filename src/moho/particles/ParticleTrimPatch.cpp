@@ -26,10 +26,11 @@ namespace moho::particletrim
      */
     constexpr std::string_view kDeclarations = R"HLSL(
 // ---- FAF: particles as polygons (ParticleTrim.h) ----
-float4 ScfaTrimHulls[@VECTORS@];                // five for each shape: the close hull, the wide one, their least sizes
+float4 ScfaTrimHulls[@VECTORS@];                // five for each shape: the close hull, the wide one, sizes (WriteShape)
 float4 ScfaTrimView = float4(1, 1, 0, 0);       // xy: half the viewport in pixels
 
 static uint scfaTrimRun = 0;                    // the particle's shape in the table
+static float scfaTrimSide = 0;                  // its least pixels from side to side, once ScfaTrimCorner ran
 
 // At least how many pixels a square is from side to side, wherever and in whichever direction on it. It has its middle
 // at `middle` and half of its sides are `across` and `along`, all three in clip space.
@@ -56,6 +57,7 @@ float ScfaTrimPixels(float4 middle, float4 across, float4 along)
 // each corner comes twice and two of the triangles are the square's.
 float2 ScfaTrimCorner(float number, float pixels)
 {
+	scfaTrimSide = pixels;
 	uint corner = (uint)(number - 1.5);
 	uint row = scfaTrimRun * 5;
 	float2 least = ScfaTrimHulls[row + 4].xy;

@@ -431,7 +431,8 @@ namespace scfa::gal
      */
     virtual void SetShadingRates(GpuBuffer* rates, std::uint32_t tilesX, std::uint32_t tilesY, std::uint32_t rowBytes);
     /**
-     * Whether the draws from here on shade as coarsely as the last `SetShadingRates` says, or 2x2 at most.
+     * Whether the draws from here on shade as coarsely as the last `SetShadingRates` says, or 2x2 at most, or as their
+     * vertex shader does (which needs kGpuFeatureShadingRates only).
      */
     virtual void SetCoarseShading(CoarseShading how);
     /**
