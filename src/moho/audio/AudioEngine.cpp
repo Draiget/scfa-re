@@ -15,12 +15,12 @@
 #include <limits>
 #include <map>
 #include <mutex>
-#include <thread>
 #include <new>
 #include <set>
 #include <stdexcept>
 #include <string>
 #include <system_error>
+#include <thread>
 #include <vector>
 #include <Windows.h>
 #include <mmreg.h>
@@ -586,13 +586,16 @@ namespace
   }
 
   /**
+   * Held around XACT's DoWork and Play, and while an engine is added, replaced or destroyed: other threads call DoWork
+   * too (`SND_FrameExtraDoWorkTick` while a map loads, `SND_KeepAliveLoop`). `sSoundConfiguration`'s destructor takes
+   * it at the program's end, after this file's later statics are gone.
+   */
+  [[clang::no_destroy]] std::mutex sAudioWorkLock;
+
+  /**
    * Appends one shared engine reference into the global sound-configuration
    * engine vector, growing storage and retaining shared ownership as needed.
    */
-  // Held around XACT DoWork(), Play(), engine registration, and AudioEngineImpl teardown,
-  // so no background DoWork or keepalive call reaches an engine being replaced or destroyed.
-  std::mutex sAudioWorkLock;
-
   void RegisterEngineRef(
     moho::SoundConfiguration& configuration,
     const std::shared_ptr<moho::AudioEngine>& engineRef
@@ -928,12 +931,34 @@ namespace
     return code == 0x8AC70017u || code == 0x88890004u;
   }
 
-  std::mutex sKeepAliveLifecycleLock;
-  std::mutex sKeepAliveWakeLock;
-  std::condition_variable sKeepAliveWakeCv;
+  /**
+   * SND_Shutdown stops the thread. The program can also end without that: then `~SoundConfiguration` keeps it away from
+   * the engines, and nothing waits for it, so what it works with is never destroyed.
+   */
+  [[clang::no_destroy]] std::mutex sKeepAliveLifecycleLock;
+  [[clang::no_destroy]] std::mutex sKeepAliveWakeLock;
+  [[clang::no_destroy]] std::condition_variable sKeepAliveWakeCv;
   bool sKeepAliveRunning = false;
-  std::thread sKeepAliveThread;
+  [[clang::no_destroy]] std::thread sKeepAliveThread;
 
+  bool KeepAliveRuns()
+  {
+    const std::lock_guard<std::mutex> wakeGuard(sKeepAliveWakeLock);
+    return sKeepAliveRunning;
+  }
+
+  /** After this the thread uses no engine any more. It ends by itself; the caller doesn't hold `sAudioWorkLock`. */
+  void KeepAliveLeavesTheEngines()
+  {
+    {
+      const std::lock_guard<std::mutex> wakeGuard(sKeepAliveWakeLock);
+      sKeepAliveRunning = false;
+    }
+    sKeepAliveWakeCv.notify_all();
+    const std::lock_guard<std::mutex> workGuard(sAudioWorkLock); // a DoWork under way comes to its end
+  }
+
+  /** Does XACT's work for the launcher's music while the main thread is busy, such as with loading the menu battle. */
   void SND_KeepAliveLoop()
   {
     const HRESULT comResult = ::CoInitializeEx(nullptr, COINIT_MULTITHREADED);
@@ -948,6 +973,9 @@ namespace
         }
       }
       const std::lock_guard<std::mutex> workGuard(sAudioWorkLock);
+      if (!KeepAliveRuns()) {
+        break; // stopped while it waited for the lock: the engines may be gone
+      }
       moho::SoundConfiguration* const configuration = moho::sSoundConfiguration.get();
       if (configuration == nullptr || configuration->mTime.ElapsedMilliseconds() <= 40.0f) {
         continue;
@@ -1593,6 +1621,9 @@ namespace moho
    */
   SoundConfiguration::~SoundConfiguration()
   {
+#if SCFA_PLATFORM_WINDOWS
+    KeepAliveLeavesTheEngines();
+#endif
     for (const std::shared_ptr<AudioEngine>& entry : mEngines) {
       AudioEngine* const engine = entry.get();
       if (engine == nullptr) {

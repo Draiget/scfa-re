@@ -3390,8 +3390,8 @@ function Launcher:InstallModAndRestart(mod, action)
         if self.Refresh then
             self:Refresh()
         end
-    self:EnsureMenuMovie()
     end
+    self:EnsureMenuMovie()
     ForkThread(function()
         local state = FafGameFiles_State()
         while state and state.state == 'working' and state.key == key do

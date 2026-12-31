@@ -644,34 +644,38 @@ namespace moho
     snd_SpewSound = CFG_GetArgOption("/spewsound", 0, nullptr);
   }
 
-  struct SLauncherMusicState
+  namespace
   {
-    std::mutex lock;
-    std::weak_ptr<moho::AudioEngine> engine;
-    moho::IXACTCue* cue = nullptr;
-    bool keepOnNextStop = false;
-  };
+    /** The launcher's music. It outlives the UI's Lua state, which each start and end of the menu battle makes anew. */
+    struct SLauncherMusicState
+    {
+      std::mutex lock;
+      std::weak_ptr<moho::AudioEngine> engine;
+      moho::IXACTCue* cue = nullptr;
+      bool keepOnNextStop = false;
+    };
 
-  SLauncherMusicState& LauncherMusic()
-  {
-    static SLauncherMusicState state;
-    return state;
-  }
-
-  void StopLauncherMusicLocked(
-    SLauncherMusicState& state
-  )
-  {
-    if (state.cue != nullptr) {
-      if (!state.engine.expired()) {
-        state.cue->Stop(1);
-        state.cue->Destroy();
-      }
-      state.cue = nullptr;
+    SLauncherMusicState& LauncherMusic()
+    {
+      static SLauncherMusicState state;
+      return state;
     }
-    state.engine.reset();
-    state.keepOnNextStop = false;
-  }
+
+    void StopLauncherMusicLocked(
+      SLauncherMusicState& state
+    )
+    {
+      if (state.cue != nullptr) {
+        if (!state.engine.expired()) {
+          state.cue->Stop(1);
+          state.cue->Destroy();
+        }
+        state.cue = nullptr;
+      }
+      state.engine.reset();
+      state.keepOnNextStop = false;
+    }
+  } // namespace
 
   /**
    * Nothing of its own: the members go in reverse order, the duck and camera `CSndVar`s, the language tag, the three
@@ -2655,15 +2659,7 @@ namespace moho
 
 namespace
 {
-  /**
-   * Drives this file's Lua binder definitions.
-   *
-   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
-   * it into its init-form set.
-   *
-   * This object is that call, and the source-level invocation that keeps these
-   * definitions off the linker's dead-strip list.
-   */
+  /** ScfaAudio_SetLauncherMusic: starts the music when it isn't playing, or stops it. */
   int cfunc_SetLauncherMusic(
     lua_State* const luaContext
   )
@@ -2725,6 +2721,7 @@ namespace
     return 1;
   }
 
+  /** ScfaAudio_KeepLauncherMusicOnExit: whether the next StopAllSounds leaves the music on. */
   int cfunc_KeepLauncherMusicOnExit(
     lua_State* const luaContext
   )
@@ -2740,6 +2737,15 @@ namespace
     return 0;
   }
 
+  /**
+   * Drives this file's Lua binder definitions.
+   *
+   * Each `func_*_LuaFuncDef` builds a function-local `CScrLuaBinder` and links
+   * it into its init-form set.
+   *
+   * This object is that call, and the source-level invocation that keeps these
+   * definitions off the linker's dead-strip list.
+   */
   struct CUserSoundManagerLuaFuncDefBootstrap
   {
     CUserSoundManagerLuaFuncDefBootstrap()
