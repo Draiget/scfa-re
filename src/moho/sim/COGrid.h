@@ -1,8 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 #include <vector>
 
 #include "scfa/core/containers/FastVector.h"
@@ -76,51 +78,58 @@ namespace moho
    */
   extern std::uint32_t gPropPlaceSerial;
   /**
-   * Added in our engine implementation (`sim_PatrolCandidates`): moves when the buckets are relinked at once
-   * or a grid goes away.
+   * Added in our engine implementation (`sim_PatrolCandidates`): moves when every kept prop block is out of date at
+   * once: the buckets were relinked, or a prop blueprint was registered again.
    */
-  extern std::uint32_t gPropPlaceGeneration;
+  extern std::atomic<std::uint32_t> gPropPlaceGeneration;
   extern bool sim_PatrolCandidates;
   extern bool sim_PatrolCandidatesCheck;
 
   /**
-   * Added in our engine implementation (`sim_PatrolCandidates`): a prop in the cells of a patrol leg's search box. It
-   * can't move or change its shape without a stamp of its blocks, so its position and box test are kept with it.
+   * Added in our engine implementation (`sim_PatrolCandidates`): what a prop's blueprint offers a patrol, as bits.
    */
-  struct SPatrolProp
+  enum EPropKind : std::uint32_t
   {
-    enum class EBoxTest : std::uint8_t
-    {
-      Open, // not tested yet
-      Hit,
-      Miss,
-    };
-
-    Entity* mEntity;
-    moho::math::Vector3f mPosition;
-    std::uint32_t mWalk;  // the walk position of its first cell in the walked rect
-    std::uint32_t mBlock; // that cell's block, counted within the walked rect
-    EBoxTest mBoxTest;
+    PROPKIND_Reclaimable = 1u << 0u,
+    PROPKIND_Energy = 1u << 1u, // reclaimable, and holds energy
+    PROPKIND_Mass = 1u << 2u,   // reclaimable, and holds mass
   };
 
   /**
-   * Added in our engine implementation (`sim_PatrolCandidates`): the props one patrol task keeps, in gather order.
+   * Added in our engine implementation (`sim_PatrolCandidates`): a prop linked into a block of 8 x 8 cells. It can't
+   * move or change its shape without a stamp of its blocks, so its position is kept with it.
    */
-  struct SPatrolProps
+  struct SBlockProp
+  {
+    Entity* mEntity;
+    moho::math::Vector3f mPosition;
+    std::uint32_t mKinds; // EPropKind bits
+  };
+
+  /**
+   * Added in our engine implementation (`sim_PatrolCandidates`): what the props of one block of 8 x 8 cells share.
+   */
+  struct SPropBlock
+  {
+    moho::math::AxisAlignedBox3f mPositions; // around their positions
+    moho::math::AxisAlignedBox3f mShapes;    // around their collision bounds
+    std::uint32_t mKinds = 0u;               // all their EPropKind bits
+    std::uint32_t mSerial = 0u;              // `gPropPlaceSerial` when it was filled
+    bool mFilled = false;
+  };
+
+  /**
+   * Added in our engine implementation (`sim_PatrolCandidates`): the search box of one patrol leg and its cells.
+   */
+  struct SPatrolArea
   {
     moho::math::Box3f mBox{};
     moho::math::AxisAlignedBox3f mBounds{};
     CollisionDBRect mRect{};
-    const EntityOccupationManager* mGrid = nullptr;
-    std::uint32_t mGeneration = 0u;
-    std::uint32_t mSerial = 0u;
     int mStartX = 0;
     int mStartZ = 0;
     int mCountX = 0;
     int mCountZ = 0;
-    bool mValid = false;
-    bool mHitsOnly = false; // for this box: too many props to keep untested, so only those that hit it are kept
-    std::vector<SPatrolProp> mProps;
   };
 
   /**
@@ -165,6 +174,13 @@ namespace moho
     const CollisionShapeBase& shape,
     std::uint32_t& walkIndex
   ) noexcept;
+
+  /**
+   * Added in our engine implementation (`sim_PatrolCandidates`): false only when no shape within `shapes` can hit
+   * `box`: one of the box's two level axes separates them, with room for rounding.
+   */
+  [[nodiscard]] bool
+  COGRID_BoxMayHitWithin(const moho::math::Box3f& box, const moho::math::AxisAlignedBox3f& shapes) noexcept;
 #endif
 
   struct EntityOccupationManager
@@ -226,16 +242,51 @@ namespace moho
     void StampPropCell(int bucketIndex) noexcept;
 
     /**
-     * Added in our engine implementation (`sim_PatrolCandidates`): brings `kept` up to date for its walked rect, from
-     * the blocks stamped since, or whole when it isn't valid. False when a prop's cells wrap at the grid's edge.
+     * Added in our engine implementation, 64-bit (`sim_PatrolCandidates`): the props of each block, filled when a
+     * patrol first looks there and again once the block is stamped. A prop is in every block it has a cell in.
      */
-    [[nodiscard]] bool UpdatePatrolProps(SPatrolProps& kept) const;
+    static constexpr int kPropBlockShift = 3; // 8 x 8 cells
+    std::vector<SPropBlock> mPropBlocks;
+    std::vector<std::vector<SBlockProp>> mBlockProps;
+    std::vector<std::pair<float, std::uint32_t>> mNearBlocks; // PATROL_FindNearest's working memory
+    std::uint32_t mPropBlockGeneration = 0u;
+
+    using PropKindsFn = std::uint32_t (*)(Entity&);
 
     /**
-     * Added in our engine implementation (`sim_PatrolCandidates`): `kept` as the props in the cells of `box` now. False
-     * when only the full gather can answer. Sim thread only.
+     * The cells of `box`; false when only the full gather can answer for them.
      */
-    [[nodiscard]] bool KeepPatrolProps(SPatrolProps& kept, const moho::math::Box3f& box);
+    [[nodiscard]] bool PatrolAreaOf(const moho::math::Box3f& box, SPatrolArea& area) const;
+
+    /**
+     * Makes the block table ready for a search: allocated, and nothing in it from before a relink of all buckets.
+     */
+    void BeginPropBlocks();
+
+    /**
+     * The props of block `index` as they are now.
+     */
+    const SPropBlock& UpdatePropBlock(
+      const std::uint32_t index,
+      const PropKindsFn kindsOf
+    )
+    {
+      SPropBlock& block = mPropBlocks[index];
+      if (!block.mFilled || mPropBlockStamps[index] > block.mSerial) {
+        FillPropBlock(index, kindsOf);
+      }
+      return block;
+    }
+    void FillPropBlock(std::uint32_t index, PropKindsFn kindsOf);
+    [[nodiscard]] int PropBlocksInRow() const noexcept
+    {
+      return (mWidth + (1 << kPropBlockShift) - 1) >> kPropBlockShift;
+    }
+
+    /**
+     * Whether a gather of `area` meets prop `a` before prop `b`; both have cells in it that don't wrap.
+     */
+    [[nodiscard]] bool GatherMeetsPropFirst(const SPatrolArea& area, const Entity& a, const Entity& b) const noexcept;
 
     /**
      * Added in our engine implementation, 64-bit (`sim_GatherAreaStamps`): for each block of 8 x 8 cells, the number of
@@ -458,19 +509,14 @@ namespace moho
 
 #if SCFA_ARCH_64BIT
     /**
-     * Added in our engine implementation (`sim_PatrolCandidates`): the props in the cells of `box` that `owner` (a
-     * patrol task) keeps, brought up to date; null when only the full gather can answer.
+     * Added in our engine implementation (`sim_PatrolCandidatesCheck`): compares the block table with a full gather's
+     * hits in `area` when the search read it, notes whether both gave the same answer, and logs each difference.
      */
-    [[nodiscard]] SPatrolProps* KeepPatrolProps(const moho::math::Box3f& box, const void* owner);
-    static void ReleasePatrolProps(const void* owner) noexcept;
-
-    /**
-     * Added in our engine implementation (`sim_PatrolCandidatesCheck`): compares `kept` with a full gather's hits,
-     * notes whether both gave the same answer, and logs each difference.
-     */
-    static void CheckPatrolProps(
-      const SPatrolProps& kept,
+    void CheckPatrolSearch(
+      const SPatrolArea& area,
       const scfa::core::FastVectorN<CollisionResult, 10>& fullHits,
+      EntityOccupationManager::PropKindsFn kindsOf,
+      bool readProps,
       bool sameAnswer
     );
 #endif

@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "legacy/math/X87Math.h"
 #include "lua/LuaCallGate.h"
+#include "moho/sim/COGrid.h"
 #include "moho/sim/SimLuaPrivate.h"
 #include "moho/unit/UnitTickStamps.h"
 #include <utility>
@@ -576,6 +577,9 @@ namespace
 
     RPropBlueprint* const blueprint = CreateOrGetPropBlueprintFromState(state, rules);
     RegisterBlueprintCategoryMembership(blueprint, rules, nullptr);
+#if SCFA_ARCH_64BIT         // sim_PatrolCandidates
+    ++gPropPlaceGeneration; // the kept props carry what their blueprints said
+#endif
     return 0;
   }
 

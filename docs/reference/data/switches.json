@@ -2687,7 +2687,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: a patrolling unit's reclaim/attack search picks its nearest candidate without testing every shape in its leg's box. It keeps the props in the cells of the box with their positions, while none entered, left or changed in the 8 x 8-cell blocks there (the grid stamps those blocks), and gathers only units it could pick. When those cells hold more than 4,096 props, as along a leg across a wooded map, each prop is tested once and only those that hit the box are kept. A candidate's shape is tested against the box last, only when the candidate is nearer than the best so far; a kept prop's answer is kept too. A unit as near as a prop wins or loses by the first cell the full gather meets it in, so the pick is the same"
+   "text": "64-bit: a patrolling unit's reclaim/attack search picks its nearest candidate without testing every shape in its leg's box. The grid keeps, for each block of 8 x 8 cells, its props with their positions, what their blueprints offer (reclaimable, energy, mass) and bounds around them; all patrols share these blocks, and one is filled again only after a prop entered, left or changed there. A search takes the blocks of its box by their least distance, leaves out those with nothing it wants or beside the leg, and stops when no block can hold a nearer prop. Then it gathers only units it could pick. A candidate's shape is tested against the box last, only when the candidate is nearer than the best so far. Among equally near ones the first the full gather meets wins, so the pick is the same"
   },
   {
    "names": [
@@ -2699,19 +2699,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `sim_PatrolCandidates`: the full gather answers every search; the pick and every kept prop are compared with it (`PATROLCAND mismatch` lines; a `PATROLCAND stats` line every 4096 searches)"
-  },
-  {
-   "names": [
-    "sim_PatrolBlockRefresh"
-   ],
-   "kind": "console variable",
-   "area": "Simulation",
-   "section": "Switches",
-   "default": "1",
-   "startup": "`/con`",
-   "applies": "live",
-   "text": "With `sim_PatrolCandidates`: when props changed in some of the 8 x 8-cell blocks a kept box walks, the kept list drops only the props first met in those blocks and gathers those blocks again (each prop at its first walked cell, merged in walk order), instead of the whole box; more than half the blocks changed rebuilds it whole. `sim_PatrolCandidatesCheck` compares these answers too"
+   "text": "With `sim_PatrolCandidates`: the full gather answers every search; the pick, and what the blocks keep of every prop it hits, are compared with it (`PATROLCAND mismatch` lines; a `PATROLCAND stats` line every 4096 searches)"
   },
   {
    "names": [
