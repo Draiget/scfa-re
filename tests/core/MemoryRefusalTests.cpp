@@ -534,7 +534,8 @@ TEST(
     try {
       throw std::runtime_error("an error in a script");
     } catch (const std::exception&) {}
-    if (::operator new(static_cast<std::size_t>(-1) / 4, std::nothrow) != nullptr) {
+    // A sanitizer ends the program at such a size with a report of its own.
+    if (kOwnBlocks && ::operator new(static_cast<std::size_t>(-1) / 4, std::nothrow) != nullptr) {
       std::_Exit(3); // the C++ library's sorts ask this way and do without
     }
     if (
