@@ -541,6 +541,12 @@ namespace moho
      */
     Unit* GetLeader(IUnit* unit, SOffsetInfo* info) override;
 
+    /**
+     * The group whose leader the units of `info`, a group of `layer`, follow: an air group that overlaps ground groups
+     * follows the first of them, any other group itself.
+     */
+    [[nodiscard]] SOffsetInfo& GetFollowedGroup(std::int32_t layer, SOffsetInfo& info);
+
     void AddUnit(IUnit* unit) override;
 
     void RemoveUnit(IUnit* unit) override;

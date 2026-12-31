@@ -19,9 +19,10 @@
 namespace platform::posix
 {
   /**
-   * The signals of a crash.
+   * The signals of a crash. A compiler's trap is SIGILL on x86 and SIGTRAP on ARM64, where macOS ends a program with
+   * a broken heap by one.
    */
-  inline constexpr std::array kFatalSignals{SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT};
+  inline constexpr std::array kFatalSignals{SIGSEGV, SIGBUS, SIGFPE, SIGILL, SIGABRT, SIGTRAP};
 
   using SignalHandler = void (*)(int signalNumber, siginfo_t* info, void* context);
 
