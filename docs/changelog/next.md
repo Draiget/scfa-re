@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-31 · up to [`fa7c8e3`](https://github.com/Draiget/scfa-re/commit/fa7c8e3aaaf941fcc801f4d8ad593aa6c5ce9930) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-31 · up to [`3542228`](https://github.com/Draiget/scfa-re/commit/3542228f6efe17a4177249f3ca3677c368360182) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 63 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 59 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 94
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 63 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 63 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 94
 
 ## Speed
 
@@ -65,6 +65,10 @@ On master, in no release yet. Last change 2026-12-31 · up to [`fa7c8e3`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Games with computer players simulate a little faster. <a href="https://github.com/Draiget/scfa-re/commit/1cbf7f57d" title="Commit 1cbf7f5"><img src="badges/commit.svg" alt="commit 1cbf7f5" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On computers with one or two processor cores, long games stutter less every few seconds. <a href="https://github.com/Draiget/scfa-re/commit/e3b6f5611" title="Commit e3b6f56"><img src="badges/commit.svg" alt="commit e3b6f56" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large battles with many aircraft run faster on computers with several processor cores. <a href="https://github.com/Draiget/scfa-re/commit/e68d4b302" title="Commit e68d4b3"><img src="badges/commit.svg" alt="commit e68d4b3" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Winter battles on flat maps close to the water level run faster on newer graphics cards. <a href="https://github.com/Draiget/scfa-re/commit/0830a0ad4" title="Commit 0830a0a"><img src="badges/commit.svg" alt="commit 0830a0a" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On newer graphics cards, snowy maps run faster at every picture size, not only at 4K. <a href="https://github.com/Draiget/scfa-re/commit/63fa0437e" title="Commit 63fa043"><img src="badges/commit.svg" alt="commit 63fa043" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Explosions and smoke are drawn with less work for the graphics card and the processor on 4K screens. <a href="https://github.com/Draiget/scfa-re/commit/0316b969d" title="Commit 0316b96"><img src="badges/commit.svg" alt="commit 0316b96" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Snowy battlefields full of craters run faster on newer graphics cards. <a href="https://github.com/Draiget/scfa-re/commit/3542228f6" title="Commit 3542228"><img src="badges/commit.svg" alt="commit 3542228" height="14" align="absmiddle"></a>
 
 ## Gameplay
 

@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "fa7c8e3aaaf941fcc801f4d8ad593aa6c5ce9930",
+  "commit": "3542228f6efe17a4177249f3ca3677c368360182",
   "areas": [
     {
       "name": "Speed",
@@ -437,6 +437,34 @@
           "text": "Large battles with many aircraft run faster on computers with several processor cores.",
           "commits": [
             "e68d4b302"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Winter battles on flat maps close to the water level run faster on newer graphics cards.",
+          "commits": [
+            "0830a0ad4"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "On newer graphics cards, snowy maps run faster at every picture size, not only at 4K.",
+          "commits": [
+            "63fa0437e"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Explosions and smoke are drawn with less work for the graphics card and the processor on 4K screens.",
+          "commits": [
+            "0316b969d"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Snowy battlefields full of craters run faster on newer graphics cards.",
+          "commits": [
+            "3542228f6"
           ]
         }
       ]
