@@ -8,12 +8,14 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
 #include <vector>
 
+#include "moho/render/FrameLimitRule.h"
 #include "platform/speed/SpeedKeeper.h"
 
 namespace
@@ -109,6 +111,97 @@ namespace
     std::shared_ptr<Record> record;
     bool gives;
     std::shared_ptr<std::atomic<bool>> stays = std::make_shared<std::atomic<bool>>(true);
+  };
+
+  /** Hears the frame rate as well; the keeper never asks it with 0, as on Android. */
+  struct RateStandIn final : Request
+  {
+    explicit RateStandIn(
+      const std::shared_ptr<Record>& record
+    )
+      : record(record)
+    {}
+
+    const char* Name() const override
+    {
+      return "rate";
+    }
+
+    bool TakesFrameRate() const override
+    {
+      return true;
+    }
+
+    Answer Ask(
+      const Need& need
+    ) override
+    {
+      record->Add("rate asks " + std::to_string(static_cast<int>(need.frameRate)));
+      mHeld = true;
+      return {true, "yes"};
+    }
+
+    void GiveBack() override
+    {
+      record->Add("rate gives back");
+      mHeld = false;
+    }
+
+    void Over() override
+    {
+      record->Add("rate has no match");
+    }
+
+    Answer Look() override
+    {
+      return mHeld ? Answer{true, "yes"} : Answer{false, "the game keeps to no rate of its own"};
+    }
+
+    std::shared_ptr<Record> record;
+    bool mHeld = false;
+  };
+
+  /** A request that takes no frame rate, and answers its first ask only when the test lets it. */
+  struct GatedOther final : Request
+  {
+    explicit GatedOther(
+      const std::shared_ptr<Record>& record
+    )
+      : record(record)
+    {}
+
+    const char* Name() const override
+    {
+      return "other";
+    }
+
+    Answer Ask(
+      const Need& need
+    ) override
+    {
+      record->Add("other asks " + std::to_string(static_cast<int>(need.frameRate)));
+      (void)record->Has("let other go", 60s);
+      record->Add("other answers");
+      return {true, "yes"};
+    }
+
+    void GiveBack() override
+    {
+      record->Add("other gives back");
+    }
+
+    void Over() override
+    {
+      record->Add("other has no match");
+    }
+
+    Answer Look() override
+    {
+      record->Add("other looks");
+      return {true, "yes"};
+    }
+
+    std::shared_ptr<Record> record;
   };
 
   /** A service that does not answer until the test lets it. */
@@ -365,4 +458,171 @@ TEST(
     EXPECT_TRUE(record->Has("log: one: held, yes"));
   }
   record->Add("let it go");
+}
+
+TEST(
+  SpeedRule,
+  TheFrameRateCountsWhileThePlayerIsHere
+)
+{
+  EXPECT_EQ(NeedOf({.playing = true, .here = true, .others = true, .frameRate = 60.0f}).frameRate, 60.0f);
+  EXPECT_EQ(NeedOf({.playing = true, .others = true, .frameRate = 60.0f}).frameRate, 0.0f);
+  EXPECT_EQ(NeedOf({.playing = true, .here = true, .saving = true, .frameRate = 60.0f}).frameRate, 0.0f);
+  EXPECT_EQ(NeedOf({.here = true, .frameRate = 60.0f}), Need{}) << "a menu";
+  EXPECT_EQ(NeedOf({.loading = true, .here = true, .frameRate = 60.0f}).frameRate, 0.0f)
+    << "a match that loads, or the battle behind the launcher";
+}
+
+TEST(
+  SpeedRule,
+  OnlyAFixedLimitIsTold
+)
+{
+  using moho::framelimit::FixedLimitOf;
+  EXPECT_FLOAT_EQ(FixedLimitOf(1, 0.0f), 30.0f) << "the player's own 30";
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, 0.0f), 60.0f);
+  EXPECT_FLOAT_EQ(FixedLimitOf(3, 0.0f), 90.0f);
+  EXPECT_FLOAT_EQ(FixedLimitOf(13, 0.0f), 100.0f);
+  for (const int displayLevel : {9, 10, 11, 12}) {
+    EXPECT_FLOAT_EQ(FixedLimitOf(displayLevel, 0.0f), 0.0f) << displayLevel;
+  }
+  EXPECT_FLOAT_EQ(FixedLimitOf(-1, 0.0f), 0.0f) << "no limit";
+  EXPECT_FLOAT_EQ(FixedLimitOf(0, 0.0f), 0.0f) << "no limit set yet";
+  EXPECT_FLOAT_EQ(FixedLimitOf(9, 45.0f), 45.0f) << "an exact limit wins over a display level";
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, 20000.0f), 10000.0f);
+  EXPECT_FLOAT_EQ(FixedLimitOf(9, std::numeric_limits<float>::quiet_NaN()), 0.0f);
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, std::numeric_limits<float>::infinity()), 60.0f);
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, -5.0f), 60.0f);
+}
+
+TEST(
+  SpeedRule,
+  NoFixedLimitIsToldWhileSavingOrBenchmarking
+)
+{
+  using moho::framelimit::FixedLimitOf;
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, 0.0f, false, false), 60.0f) << "neither gate";
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, 0.0f, true, false), 0.0f) << "saving power alone";
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, 0.0f, false, true), 0.0f) << "a benchmark alone";
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, 0.0f, true, true), 0.0f) << "both gates";
+}
+
+TEST(
+  SpeedKeeper,
+  ANewFrameRateIsOnlyForTheRequestThatTakesIt
+)
+{
+  const auto record = std::make_shared<Record>();
+  // The request that takes the rate first: the dispatch decides, not the order. The other request is held in its
+  // first ask while the rate changes, so its worker must process that change before it next looks.
+  Keeper keeper(SetupOf(record, std::make_unique<RateStandIn>(record), std::make_unique<GatedOther>(record)));
+  EXPECT_TRUE(keeper.TakesFrameRate());
+  Moment moment = kPlaying;
+  moment.frameRate = 60.0f;
+  keeper.Set(moment);
+  EXPECT_TRUE(record->Has("other asks 0")) << record->All();
+  EXPECT_TRUE(record->Has("rate asks 60"));
+  moment.frameRate = 30.0f;
+  keeper.Set(moment);
+  EXPECT_TRUE(record->Has("rate asks 30"));
+  record->Add("let other go");
+  EXPECT_TRUE(record->Has("other looks")) << record->All();
+  keeper.Stop(10s);
+  const std::string all = record->All();
+  EXPECT_FALSE(all.contains("other asks 60")) << all;
+  EXPECT_FALSE(all.contains("other asks 30")) << all;
+  EXPECT_EQ(all.find("other asks"), all.rfind("other asks")) << all;
+}
+
+TEST(
+  SpeedKeeper,
+  NoFrameRateIsTakenWhenNoRequestTakesIt
+)
+{
+  const auto record = std::make_shared<Record>();
+  Keeper keeper(SetupOf(record, std::make_unique<StandIn>("one", record)));
+  EXPECT_FALSE(keeper.TakesFrameRate());
+}
+
+TEST(
+  SpeedKeeper,
+  PowerSavingEndsTheFrameRate
+)
+{
+  const auto record = std::make_shared<Record>();
+  const auto saves = std::make_shared<std::atomic<bool>>(false);
+  Keeper::Setup setup = SetupOf(record, std::make_unique<RateStandIn>(record));
+  setup.saverWait = 60s;
+  setup.savesPower = [saves, record] {
+    record->Add("looks at the saver");
+    return saves->load();
+  };
+  Keeper keeper(std::move(setup));
+  Moment moment = kPlaying;
+  moment.frameRate = 60.0f;
+  const auto frames = [&](const std::string& until) {
+    for (int frame = 0; frame < 1000 && !record->All().contains(until); ++frame) {
+      keeper.Set(moment);
+      std::this_thread::sleep_for(10ms);
+    }
+    return record->All().contains(until);
+  };
+  EXPECT_TRUE(frames("rate asks 60"));
+  saves->store(true);
+  EXPECT_TRUE(frames("rate gives back")) << record->All();
+  keeper.Stop(10s);
+  EXPECT_FALSE(record->All().contains("rate asks 0")) << record->All();
+}
+
+TEST(
+  SpeedKeeper,
+  NoFixedLimitTellsNoFrameRate
+)
+{
+  const auto record = std::make_shared<Record>();
+  Keeper keeper(SetupOf(record, std::make_unique<RateStandIn>(record)));
+  Moment moment = kPlaying;
+  keeper.Set(moment);
+  EXPECT_TRUE(record->Has("log: rate: not held, the game keeps to no rate of its own")) << record->All();
+  EXPECT_FALSE(record->All().contains("rate asks 0")) << record->All();
+  moment.frameRate = 60.0f;
+  keeper.Set(moment);
+  EXPECT_TRUE(record->Has("rate asks 60"));
+  EXPECT_TRUE(record->Has("log: rate: held, yes"));
+  moment.frameRate = 0.0f;
+  keeper.Set(moment);
+  EXPECT_TRUE(record->Has("rate gives back")) << record->All();
+  const auto notHeldCount = [&] {
+    const std::string all = record->All();
+    const std::string text = "log: rate: not held";
+    int count = 0;
+    for (std::size_t at = all.find(text); at != std::string::npos; at = all.find(text, at + text.size())) {
+      ++count;
+    }
+    return count;
+  };
+  for (int frame = 0; frame < 1000 && notHeldCount() < 2; ++frame) {
+    std::this_thread::sleep_for(10ms);
+  }
+  EXPECT_GE(notHeldCount(), 2) << record->All();
+  keeper.Stop(10s);
+  EXPECT_FALSE(record->All().contains("rate asks 0")) << record->All();
+}
+
+TEST(
+  SpeedKeeper,
+  TheEndOfAMatchGivesBackTheFrameRate
+)
+{
+  const auto record = std::make_shared<Record>();
+  Keeper keeper(SetupOf(record, std::make_unique<RateStandIn>(record)));
+  Moment moment = kPlaying;
+  moment.frameRate = 60.0f;
+  keeper.Set(moment);
+  EXPECT_TRUE(record->Has("rate asks 60"));
+  EXPECT_TRUE(record->Has("log: rate: held, yes"));
+  keeper.Set({.here = true});
+  EXPECT_TRUE(record->Has("rate gives back"));
+  EXPECT_TRUE(record->Has("rate has no match"));
+  keeper.Stop(10s);
 }

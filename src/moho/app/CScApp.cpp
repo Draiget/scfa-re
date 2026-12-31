@@ -1806,6 +1806,8 @@ namespace
       moment.playing = underWay.playing;
       moment.here = underWay.here;
       moment.others = underWay.network;
+      // The fixed limit only, and only where a request takes a rate.
+      moment.frameRate = SpeedKeeper().TakesFrameRate() ? moho::FixedFrameLimitFps() : 0.0f;
     }
     SpeedKeeper().Set(moment);
   }

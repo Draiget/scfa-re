@@ -37,6 +37,32 @@ namespace moho::framelimit
     return level > 0 && level < kDisplayRate ? kLevelFps[static_cast<std::size_t>(level)] : 0.0f;
   }
 
+  /** The fixed limit alone: a valid `maxFps`, else a level that is no part of the display's rate; 0 = none. */
+  [[nodiscard]] inline float FixedLimitOf(
+    const int level,
+    const float maxFps
+  ) noexcept
+  {
+    if (maxFps > 0.0f && std::isfinite(maxFps)) {
+      return std::min(maxFps, 10000.0f);
+    }
+    return LimitOf(level, 0.0);
+  }
+
+  /** The fixed limit to tell, or none while the phone saves power or a benchmark runs: neither tells a rate to keep. */
+  [[nodiscard]] inline float FixedLimitOf(
+    const int level,
+    const float maxFps,
+    const bool savesBattery,
+    const bool benchmarkRuns
+  ) noexcept
+  {
+    if (savesBattery || benchmarkRuns) {
+      return 0.0f;
+    }
+    return FixedLimitOf(level, maxFps);
+  }
+
   /**
    * The shortest frame in milliseconds.
    * @param limitFps The limit, 0 = none.

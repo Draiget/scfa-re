@@ -22,6 +22,9 @@ namespace moho
   [[nodiscard]] float FrameLimitFps();
   // The same on a display of `displayHz`.
   [[nodiscard]] float FrameLimitFps(double displayHz);
+  // The fixed limit the player chose, or a new profile set: no part of the display's rate. 0 = none, also while the
+  // player saves the battery, which keeps the game to a limit that is not theirs.
+  [[nodiscard]] float FixedFrameLimitFps();
 
   // The main loop's shortest frame in milliseconds; 0 = none.
   [[nodiscard]] float FrameLimiterShortestFrameMs();

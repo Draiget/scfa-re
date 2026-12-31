@@ -23,6 +23,7 @@ namespace platform::speed
     bool stopping = false;
     bool done = false;
     bool silent = false; ///< the program ends without this thread
+    bool takesFrameRate = false;
     std::unique_ptr<Request> request;
     std::function<void(const std::string&)> tell;
     std::chrono::milliseconds look{};
@@ -56,6 +57,12 @@ namespace platform::speed
         bool gaveBack = false;
         if (due) {
           answer = request->Look();
+        } else if (need.speed && takesFrameRate && need.frameRate <= 0.0f) {
+          // A rate of 0 is never asked: what is held is given back, and no rate is told.
+          if (held) {
+            request->GiveBack();
+          }
+          answer = Request::Answer{false, "the game keeps to no rate of its own"};
         } else if (need.speed) {
           answer = request->Ask(need);
         } else {
@@ -131,6 +138,8 @@ namespace platform::speed
   {
     for (std::unique_ptr<Request>& request : setup.requests) {
       auto worker = std::make_shared<Worker>();
+      worker->takesFrameRate = request->TakesFrameRate();
+      mTakesFrameRate = mTakesFrameRate || worker->takesFrameRate;
       worker->request = std::move(request);
       worker->tell = setup.tell;
       worker->look = setup.look;
@@ -199,6 +208,9 @@ namespace platform::speed
     for (const std::shared_ptr<Worker>& worker : mWorkers) {
       const std::lock_guard<std::mutex> lock(worker->mutex);
       worker->wanted = need;
+      if (!worker->takesFrameRate) {
+        worker->wanted.frameRate = 0.0f;
+      }
       worker->started = worker->started || Start(worker);
       worker->wake.notify_all();
     }
