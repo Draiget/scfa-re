@@ -451,9 +451,10 @@ namespace moho
 
     /**
      * Stops all sounds in one named category when the category resolves in
-     * the XACT engine.
+     * the XACT engine. Added in our engine implementation: `immediately` cuts them off, without the fade-out their data
+     * asks for.
      */
-    void StopAllSounds(scfa::StrArg category);
+    void StopAllSounds(scfa::StrArg category, bool immediately = false);
 
     /**
      * Sets volume scalar for the named sound category.
@@ -465,6 +466,12 @@ namespace moho
      * helper `SetVolume` uses.
      */
     float GetVolume(scfa::StrArg category);
+
+    /**
+     * Added in our engine implementation: plays a category at `scale` of its volume. `GetVolume` keeps answering the
+     * volume itself, and the next `SetVolume` ends the scaling.
+     */
+    void ScaleVolume(scfa::StrArg category, float scale);
 
     /**
      * Updates listener transform for 3D cue calculations.

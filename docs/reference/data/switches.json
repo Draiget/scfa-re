@@ -3234,6 +3234,18 @@
   },
   {
    "names": [
+    "snd_GameOverFade"
+   ],
+   "kind": "console variable",
+   "area": "Sound",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Seconds the world's sounds (units, weapons, explosions, and ambience) take to fade out once a game or replay is over. They then stop, and a beat after the end (a single step, another focus army) starts none. The interface, music, and voices play on. A replay that seeks back has its sounds again. 0: as the original, whose unit loops play on until the session closes. Client only; the sim never reads it"
+  },
+  {
+   "names": [
     "lua_HookProbeCache"
    ],
    "kind": "console variable",
