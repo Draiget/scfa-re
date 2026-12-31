@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include "platform/PlatformDefines.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -123,7 +124,7 @@ namespace moho
           return pool.Allocate();
         }
       }
-      throw std::bad_alloc();
+      scfa::MemoryRefused::Throw(size);
     }
 
     void Deallocate(

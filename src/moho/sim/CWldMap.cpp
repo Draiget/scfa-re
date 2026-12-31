@@ -11,6 +11,7 @@
 #include <cstring>
 #include <memory>
 #include <new>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -18,6 +19,7 @@
 
 #include "scfa/core/containers/BitArray2D.h"
 #include "scfa/core/containers/String.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/streams/BinaryReader.h"
 #include "scfa/core/streams/BinaryWriter.h"
 #include "scfa/core/streams/Stream.h"
@@ -190,6 +192,7 @@ namespace moho
   )
   {
     (void)loadControl;
+    const scfa::RefusalEndsGame refusals; // Added in our engine implementation (issue #1415): as for the terrain
 
     std::uint32_t entryCount = 0;
     reader.ReadExact(entryCount);
@@ -593,6 +596,12 @@ namespace moho
     CBackgroundTaskControl& loadControl
   )
   {
+    // Added in our engine implementation (issue #1415): the load of a game asks for no more than the file holds, so a
+    // refusal is no fault of the map. A preview may be left out.
+    std::optional<scfa::RefusalEndsGame> refusals;
+    if (!previewOnly) {
+      refusals.emplace();
+    }
     Reset();
 
     fa::string resolvedPath;
@@ -621,9 +630,8 @@ namespace moho
       return false;
     }
 
-    auto* const newPreviewChunk = new (std::nothrow) RWldMapPreviewChunk();
-    ReplaceOwnedPreviewChunk(&mMapPreviewChunk, newPreviewChunk);
-    if (mMapPreviewChunk == nullptr || !mMapPreviewChunk->Load(reader, loadControl)) {
+    ReplaceOwnedPreviewChunk(&mMapPreviewChunk, new RWldMapPreviewChunk());
+    if (!mMapPreviewChunk->Load(reader, loadControl)) {
       return false;
     }
 

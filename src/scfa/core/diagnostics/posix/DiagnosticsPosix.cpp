@@ -26,6 +26,7 @@
 #include "platform/posix/Backtrace.h"
 #include "platform/posix/FatalSignals.h"
 #include "platform/posix/SystemPosix.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 #include <algorithm>
 #include <array>
@@ -462,7 +463,8 @@ namespace
   void OnTerminate()
   {
     scfa::diag::CrashReportContext context{};
-    context.reason = "std::terminate";
+    const char* const refusal = scfa::RefusalThatEnds();
+    context.reason = refusal != nullptr ? refusal : "std::terminate";
     scfa::diag::HandleFatalPath(context);
     std::abort();
   }
@@ -672,6 +674,9 @@ namespace scfa::diag
     }
     // Taken only once this call owns the writer, so a refused report takes nothing.
     const bool assertion = scfa::TakeAssertFailureReport();
+    if (!assertion) {
+      (void)scfa::BeginTheEnd(); // also of a crash that no other way announced
+    }
     tWritingReport = true;
     struct StateOnExit
     {
@@ -799,6 +804,7 @@ namespace scfa::diag
   {
     // First what needs the least, as the crash may have broken anything: the reason and this thread's stack, then the
     // log's last lines into its file.
+    (void)scfa::BeginTheEnd();
     DiagLine("crash: %s", context.reason != nullptr ? context.reason : "(unknown)");
     DiagLogStack("crash");
     scfa::FlushBackgroundLog();

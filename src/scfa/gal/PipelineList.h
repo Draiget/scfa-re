@@ -133,6 +133,7 @@ namespace scfa::gal
 
   private:
     void Read(std::string_view text);
+    void ReadOwn();
 
     std::deque<ListedPipeline> mWaiting;
     std::vector<ListedPipeline> mAside;

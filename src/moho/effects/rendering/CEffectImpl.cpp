@@ -159,7 +159,7 @@ namespace moho
       // `ReleaseCountedTexturePointerRangeAndClear`.
       //
       // No release lane is called on this path, which is the `else` below.
-      CParticleTexture* const texture = new (std::nothrow) CParticleTexture(paramName);
+      CParticleTexture* const texture = new CParticleTexture(paramName);
       AssignParticleTextureRef(mParticleTextures.start_[paramIndex], texture);
       return;
     }

@@ -39,6 +39,7 @@
 #include "TestInputLaunchPath.h"
 #include "TestInputSession.h"
 #include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/core/time/Timer.h"
 #include "IWinApp.h"
@@ -622,6 +623,7 @@ namespace
     // The full report first, before anything that can block or fail: all
     // threads, registers, modules, log tail. Everything after this line is
     // best-effort.
+    (void)scfa::BeginTheEnd(); // Added in our engine implementation (issue #1415): for the dump and the dialog too
     scfa::diag::CrashReportContext reportContext{};
     reportContext.exceptionInfo = exceptionInfo;
     (void)scfa::diag::WriteCrashReport(reportContext);

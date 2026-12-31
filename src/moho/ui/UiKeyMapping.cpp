@@ -39,9 +39,7 @@ namespace
     if (length > fa::string::maxCapGuard - destination.size()) {
       throw std::length_error("legacy string too long");
     }
-    if (!destination.append(text, length)) {
-      throw std::bad_alloc{};
-    }
+    (void)destination.append(text, length);
   }
 
   void AppendLegacyStringOrThrow(
@@ -53,9 +51,7 @@ namespace
     if (count > fa::string::maxCapGuard - destination.size()) {
       throw std::length_error("legacy string too long");
     }
-    if (!destination.append(count, value)) {
-      throw std::bad_alloc{};
-    }
+    (void)destination.append(count, value);
   }
 
   /**

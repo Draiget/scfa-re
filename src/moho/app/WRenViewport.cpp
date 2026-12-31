@@ -297,10 +297,8 @@ void moho::WRenViewport::AddWorldView(
   entry.mView = view;
   entry.mHead = head;
   entry.mDepth = depth;
-  entry.mTerrain.reset(IRenTerrain::Create());
-  if (entry.mTerrain) {
-    (void)entry.mTerrain->Create(REN_GetTerrainRes());
-  }
+  entry.mTerrain = IRenTerrain::Create();
+  (void)entry.mTerrain->Create(REN_GetTerrainRes());
 
   worldViews.insert(insertPos, entry);
 }
@@ -1378,10 +1376,8 @@ void moho::WRenViewport::D3DWindowOnDeviceRender()
   if (terrainEffectRebuilt || waterEffectRebuilt || lightsRebuilt) {
     for (SWorldViewInfo& worldView : mWorldViews) {
       if (worldView.mTerrain && moho::REN_GetTerrainRes() != nullptr) {
-        worldView.mTerrain.reset(IRenTerrain::Create());
-        if (worldView.mTerrain) {
-          (void)worldView.mTerrain->Create(REN_GetTerrainRes());
-        }
+        worldView.mTerrain = IRenTerrain::Create();
+        (void)worldView.mTerrain->Create(REN_GetTerrainRes());
       }
     }
   }
@@ -1495,10 +1491,8 @@ void moho::WRenViewport::RenderPreviewImage(
 
   SWorldViewInfo worldViewEntry{};
   worldViewEntry.mView = &previewView;
-  worldViewEntry.mTerrain.reset(moho::IRenTerrain::Create());
-  if (worldViewEntry.mTerrain) {
-    (void)worldViewEntry.mTerrain->Create(terrainRes);
-  }
+  worldViewEntry.mTerrain = moho::IRenTerrain::Create();
+  (void)worldViewEntry.mTerrain->Create(terrainRes);
 
   fa::vector<SWorldViewInfo> previewWorldViews{};
   previewWorldViews.push_back(worldViewEntry);
@@ -1985,11 +1979,9 @@ void moho::WRenViewport::RenderWorldView(
   // This is what makes graphics_Fidelity, which the Options screen changes
   // live, take effect in a running game: starting on Low and choosing High left
   // the Low terrain and water in place without it.
-  if (worldView->mTerrain && !worldView->mTerrain->IsFidelity(moho::graphics_Fidelity)) {
-    worldView->mTerrain.reset(IRenTerrain::Create());
-    if (worldView->mTerrain) {
-      (void)worldView->mTerrain->Create(REN_GetTerrainRes());
-    }
+  if (worldView->mTerrain && !worldView->mTerrain->IsFidelity(moho::TERRAIN_Fidelity())) {
+    worldView->mTerrain = IRenTerrain::Create();
+    (void)worldView->mTerrain->Create(REN_GetTerrainRes());
   }
 
   // Refresh mScreenPos/mScreenSize/mFullScreen from THIS view's camera before drawing it.

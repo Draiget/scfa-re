@@ -45,6 +45,7 @@ scfa_engine_parts(scfa_gal_tests
     moho/math/Vector4f.cpp
     platform/windows/LoaderLiftWindows.cpp
     scfa/core/containers/String.cpp
+    scfa/core/memory/MemoryRefusal.cpp
     scfa/core/utils/EmbeddedFiles.cpp
     scfa/core/utils/LocalCache.cpp
     scfa/core/utils/Logging.cpp

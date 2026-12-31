@@ -549,9 +549,6 @@ namespace moho
   )
   {
     void* const block = SimBlockLane::AllocateObject(size);
-    if (block == nullptr) {
-      throw std::bad_alloc();
-    }
     SimBlockLane::SetNumber(block, SimBlockLane::Take());
     return block;
   }

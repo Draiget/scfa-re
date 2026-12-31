@@ -23,6 +23,7 @@
 #include "platform/NanSign.h"
 #include "platform/SimulationThread.h"
 #include "platform/NumberText.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace moho
 {
@@ -1315,13 +1316,6 @@ namespace
     }
 
     return nullptr;
-  }
-
-  [[nodiscard]] RDebugOverlay* CreateDebugOverlayInstance(
-    scfa::RType& overlayType
-  )
-  {
-    return RDebugOverlay::NewPtr(overlayType);
   }
 
   void RemoveDebugOverlayInstance(

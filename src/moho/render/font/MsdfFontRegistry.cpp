@@ -25,6 +25,7 @@
 #endif
 
 #include "scfa/core/algorithms/SHA256.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/Logging.h"
 #include "moho/console/CConCommand.h"
@@ -164,8 +165,10 @@ namespace moho
       if (!in) {
         return false;
       }
-      const std::vector<char> bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
-      return MSDF_LoadCookedAtlas(bytes.data(), bytes.size(), options, atlas);
+      return scfa::AskForRefusable(scfa::RefusableRequest::CacheFile, [&] {
+        const std::vector<char> bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+        return MSDF_LoadCookedAtlas(bytes.data(), bytes.size(), options, atlas);
+      }).value_or(false);
     }
 
     /**
@@ -399,7 +402,9 @@ namespace moho
         atlas->mHeight,
         static_cast<long long>(std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count())
       );
-      WriteCache(cachePath, *atlas);
+      static_cast<void>(scfa::AskForRefusable(scfa::RefusableRequest::CacheFile, [&] {
+        WriteCache(cachePath, *atlas);
+      }));
       return atlas;
     }
 

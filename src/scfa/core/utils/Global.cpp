@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "Global.h"
 #include "platform/EnvNames.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/profiling/Profiler.h"
 #include "lua/LuaArena.h"
 
@@ -21,12 +22,14 @@
 #include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstdarg>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <cwchar>
 #include <new>
+#include <thread>
 #include <utility>
 #if !SCFA_PLATFORM_WINDOWS
 #include <pthread.h>
@@ -1938,7 +1941,90 @@ void scfa::Die(
   // Added in our engine implementation: a Die inside an assertion's die handler ends the process all the same,
   // so its report is a fatal one (TakeAssertFailureReport).
   tAssertReportPending = false;
+  (void)BeginTheEnd();
   InvokeDieHandler(msg.c_str());
+  __debugbreak();
+  while (true) {}
+}
+
+namespace
+{
+  /**
+   * What the crash report asks for, and the pages by which the stack grows meanwhile. The system counts it from the
+   * start and gives no page of it before one is written to.
+   */
+  constexpr std::size_t kReportBytes = std::size_t{4} << 20;
+  constinit std::atomic<void*> sForTheReport{nullptr};
+
+  constinit thread_local char tHere = 0;               ///< its place tells the threads apart
+  constinit std::atomic<const void*> sEndsOn{nullptr}; ///< `tHere` of the thread on which the program ends
+
+  [[nodiscard]] void* TakePages(
+    const std::size_t bytes
+  ) noexcept
+  {
+#if SCFA_PLATFORM_WINDOWS
+    return ::VirtualAlloc(nullptr, bytes, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+#else
+    void* const pages = ::mmap(nullptr, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    return pages != MAP_FAILED ? pages : nullptr;
+#endif
+  }
+} // namespace
+
+bool scfa::BeginTheEnd() noexcept
+{
+  if (tAssertReportPending) {
+    return true;
+  }
+  const void* none = nullptr;
+  const bool here = sEndsOn.compare_exchange_strong(none, &tHere) || none == &tHere;
+  if (void* const pages = sForTheReport.exchange(nullptr); pages != nullptr) {
+#if SCFA_PLATFORM_WINDOWS
+    (void)::VirtualFree(pages, 0, MEM_RELEASE);
+#else
+    (void)::munmap(pages, kReportBytes);
+#endif
+  }
+  return here;
+}
+
+void scfa::RefusalsEndTheProgram() noexcept
+{
+  if (sForTheReport.load() == nullptr) {
+    sForTheReport.store(TakePages(kReportBytes));
+  }
+  RefusalRule::SetForTheProgram(RefusalRule(&EndGameForRefusedMemory, RefusalRule::kLarge));
+}
+
+/**
+ * Beside `Die`, so that MemoryRefusal.cpp needs nothing of the engine. It asks for no memory itself; the report does,
+ * and without it the reason still reaches the error output.
+ */
+void scfa::EndGameForRefusedMemory(
+  const std::bad_alloc& refusal
+)
+{
+  const auto* const counted = dynamic_cast<const MemoryRefused*>(&refusal);
+  const MemoryRefused reason = counted != nullptr ? *counted : MemoryRefused(0);
+  if (sEndsOn.load() == &tHere) {
+    throw reason; // the report or its window asked
+  }
+  tAssertReportPending = false;
+  while (!BeginTheEnd()) {
+    std::this_thread::sleep_for(std::chrono::seconds(1));
+  }
+  const WithRefusalRule throwing{RefusalRule()};
+  try {
+    if (dieHandler == nullptr) {
+      throw reason; // to the error output
+    }
+    InvokeDieHandler(reason.what());
+  } catch (...) {
+    (void)std::fputs(reason.what(), stderr);
+    (void)std::fputc('\n', stderr);
+    std::abort();
+  }
   __debugbreak();
   while (true) {}
 }
@@ -1953,7 +2039,7 @@ void scfa::SetMemHook(
   gMemHook = hook;
 }
 
-extern "C" void* __cdecl malloc_0(std::uint32_t size);
+extern "C" void* __cdecl malloc_0(std::size_t size);
 
 /**
  * CRT thunk wrapper that forwards directly to `malloc_0`. This project links the DLL CRT, whose import library also
@@ -1963,14 +2049,15 @@ extern "C" void* __cdecl malloc_crt(
   size_t size
 )
 {
-  return malloc_0(static_cast<std::uint32_t>(size));
+  return malloc_0(size);
 }
 
 /**
- * Allocates from thread cache/small-block allocator or from large-region path.
+ * Allocates from thread cache/small-block allocator or from large-region path. The size is whole: cut to 32 bits, a
+ * request beyond 4 GB got a small block instead of a refusal (issue #1415).
  */
 extern "C" void* __cdecl malloc_0(
-  const std::uint32_t size
+  const std::size_t size
 )
 {
 #if SCFA_ARCH_64BIT
@@ -2000,14 +2087,14 @@ extern "C" void* __cdecl malloc_0(
     if (threadCache == kThreadCacheDisabled || threadCache == nullptr) {
       SmallBlockRequestLane request{};
       (void)ResetSmallBlockRequestLane(&request);
-      const std::uint32_t kind = GetSmallBlockIndex(size);
+      const std::uint32_t kind = GetSmallBlockIndex(static_cast<std::uint32_t>(size));
       // Fixed in our engine implementation: a thread without a cache takes from the lists all threads share.
       ::EnterCriticalSection(&gAllocatorSentinel);
       AllocateSmallBlocksAmount(&request, kind, 1, true);
       ::LeaveCriticalSection(&gAllocatorSentinel);
       allocation = request.head;
     } else {
-      const std::uint32_t kind = GetSmallBlockIndex(size);
+      const std::uint32_t kind = GetSmallBlockIndex(static_cast<std::uint32_t>(size));
       ThreadSmallBlockLane& lane = GetLane(threadCache, kind);
 
       // A lane that reports free blocks but has no chain to hand them out
@@ -2044,7 +2131,7 @@ extern "C" void* __cdecl malloc_0(
     }
   } else {
     ::EnterCriticalSection(&gAllocatorSentinel);
-    allocation = reinterpret_cast<SmallBlockNode*>(AllocateLargeRegion(size));
+    allocation = reinterpret_cast<SmallBlockNode*>(AllocateLargeRegion(static_cast<std::uint32_t>(size)));
     ::LeaveCriticalSection(&gAllocatorSentinel);
   }
 
@@ -2217,7 +2304,7 @@ extern "C" void* __cdecl realloc_0(
 )
 {
   if (pblock == nullptr) {
-    return malloc_0(static_cast<std::uint32_t>(newsize));
+    return malloc_0(newsize);
   }
 
   if (newsize == 0) {
@@ -2227,7 +2314,7 @@ extern "C" void* __cdecl realloc_0(
 
   const size_t previousSize = msize(pblock);
   if (newsize > previousSize) {
-    void* const grown = malloc_0(static_cast<std::uint32_t>(newsize));
+    void* const grown = malloc_0(newsize);
     if (grown == nullptr) {
       return nullptr;
     }
@@ -2239,7 +2326,7 @@ extern "C" void* __cdecl realloc_0(
   }
 
   if (newsize <= (previousSize >> 1u)) {
-    void* const shrunk = malloc_0(static_cast<std::uint32_t>(newsize));
+    void* const shrunk = malloc_0(newsize);
     if (shrunk == nullptr) {
       return nullptr;
     }
@@ -2265,7 +2352,7 @@ extern "C" void* __cdecl _expand(
 )
 {
   if (pblock == nullptr) {
-    return malloc_0(static_cast<std::uint32_t>(newsize));
+    return malloc_0(newsize);
   }
 
   if (newsize == 0) {
@@ -2288,9 +2375,71 @@ extern "C" void __cdecl free_crt(
   free_0(ptr);
 }
 
+namespace
+{
+  /**
+   * Asks again for as long as the installed new-handler reports that it freed memory. Null: refused.
+   */
+  template <class Ask>
+  [[nodiscard]] void* AskUntilRefused(
+    [[maybe_unused]] const std::size_t size,
+    const Ask& ask
+  )
+  {
+    for (;;) {
+      if (void* const block = ask()) {
+        return block;
+      }
+#if SCFA_PLATFORM_WINDOWS
+      if (_callnewh(size) == 0) {
+        return nullptr;
+      }
+#else
+      // Added in our engine implementation (dedicated-server plan WPL.5): `_callnewh`
+      // is MSVC's; this is what it does.
+      const std::new_handler handler = std::get_new_handler();
+      if (handler == nullptr) {
+        return nullptr;
+      }
+      handler();
+#endif
+    }
+  }
+
+  /**
+   * A block at an address of `alignment`, from the system's heap; FreeAligned gives it back.
+   */
+  [[nodiscard]] void* AskAligned(
+    const std::size_t size,
+    const std::align_val_t alignment
+  )
+  {
+    return AskUntilRefused(size, [size, alignment]() -> void* {
+#if SCFA_PLATFORM_WINDOWS
+      return ::_aligned_malloc(size, static_cast<std::size_t>(alignment));
+#else
+      void* block = nullptr;
+      const std::size_t least = std::max(static_cast<std::size_t>(alignment), sizeof(void*));
+      return ::posix_memalign(&block, least, std::max<std::size_t>(size, 1)) == 0 ? block : nullptr;
+#endif
+    });
+  }
+
+  void FreeAligned(
+    void* const block
+  ) noexcept
+  {
+#if SCFA_PLATFORM_WINDOWS
+    ::_aligned_free(block);
+#else
+    std::free(block);
+#endif
+  }
+} // namespace
+
 /**
  * Global `operator new`. Retries `malloc` (`malloc_crt`) for as long as the installed
- * new-handler keeps reporting that it freed memory, and throws `std::bad_alloc`
+ * new-handler keeps reporting that it freed memory, and throws `MemoryRefused`
  * once the handler gives up (or when none is installed).
  *
  * This override is what keeps C++ allocation on the engine allocator. MSVC's
@@ -2315,25 +2464,13 @@ SCFA_KEPT_FOR_LIBRARIES void* __cdecl operator new(
   const std::size_t size
 )
 {
-  for (;;) {
-    if (void* const block = malloc_crt(size)) {
-      return block;
-    }
-
-#if SCFA_PLATFORM_WINDOWS
-    if (_callnewh(size) == 0) {
-      throw std::bad_alloc{};
-    }
-#else
-    // Added in our engine implementation (dedicated-server plan WPL.5): `_callnewh`
-    // is MSVC's; this is what it does.
-    const std::new_handler handler = std::get_new_handler();
-    if (handler == nullptr) {
-      throw std::bad_alloc{};
-    }
-    handler();
-#endif
+  void* const block = AskUntilRefused(size, [size] {
+    return malloc_crt(size);
+  });
+  if (block == nullptr) {
+    scfa::MemoryRefused::Throw(size);
   }
+  return block;
 }
 
 SCFA_KEPT_FOR_LIBRARIES void __cdecl operator delete(
@@ -2380,8 +2517,8 @@ SCFA_KEPT_FOR_LIBRARIES void* __cdecl operator new[](
 }
 
 /**
- * The nothrow forms (fa::string grows through `new (std::nothrow)`, legacy/containers/String.cpp). The library's own
- * nothrow `new` already calls the scalar form above.
+ * The nothrow forms, for the C++ library alone: its sorts do without a buffer. The engine's own code asks through the
+ * throwing form (scfa/core/memory/MemoryRefusal.h).
  */
 SCFA_KEPT_FOR_LIBRARIES void* __cdecl operator new(
   const std::size_t size,
@@ -2389,8 +2526,10 @@ SCFA_KEPT_FOR_LIBRARIES void* __cdecl operator new(
 ) noexcept
 {
   try {
-    return ::operator new(size);
-  } catch (...) {
+    return AskUntilRefused(size, [size] {
+      return malloc_crt(size);
+    });
+  } catch (...) { // the new-handler's own answer
     return nullptr;
   }
 }
@@ -2400,11 +2539,7 @@ SCFA_KEPT_FOR_LIBRARIES void* __cdecl operator new[](
   const std::nothrow_t&
 ) noexcept
 {
-  try {
-    return ::operator new[](size);
-  } catch (...) {
-    return nullptr;
-  }
+  return ::operator new(size, std::nothrow);
 }
 
 SCFA_KEPT_FOR_LIBRARIES void __cdecl operator delete(
@@ -2421,6 +2556,104 @@ SCFA_KEPT_FOR_LIBRARIES void __cdecl operator delete[](
 ) noexcept
 {
   ::operator delete(ptr);
+}
+
+/**
+ * The forms for a type with a wider alignment than the heap's (a unit on its cache lines). The C++ library's own ones
+ * would refuse with a bare std::bad_alloc, past the rule of MemoryRefusal.h.
+ */
+SCFA_KEPT_FOR_LIBRARIES void* __cdecl operator new(
+  const std::size_t size,
+  const std::align_val_t alignment
+)
+{
+  void* const block = AskAligned(size, alignment);
+  if (block == nullptr) {
+    scfa::MemoryRefused::Throw(size);
+  }
+  return block;
+}
+
+SCFA_KEPT_FOR_LIBRARIES void* __cdecl operator new[](
+  const std::size_t size,
+  const std::align_val_t alignment
+)
+{
+  return ::operator new(size, alignment);
+}
+
+SCFA_KEPT_FOR_LIBRARIES void* __cdecl operator new(
+  const std::size_t size,
+  const std::align_val_t alignment,
+  const std::nothrow_t&
+) noexcept
+{
+  try {
+    return AskAligned(size, alignment);
+  } catch (...) { // the new-handler's own answer
+    return nullptr;
+  }
+}
+
+SCFA_KEPT_FOR_LIBRARIES void* __cdecl operator new[](
+  const std::size_t size,
+  const std::align_val_t alignment,
+  const std::nothrow_t&
+) noexcept
+{
+  return ::operator new(size, alignment, std::nothrow);
+}
+
+SCFA_KEPT_FOR_LIBRARIES void __cdecl operator delete(
+  void* const ptr,
+  std::align_val_t
+) noexcept
+{
+  FreeAligned(ptr);
+}
+
+SCFA_KEPT_FOR_LIBRARIES void __cdecl operator delete(
+  void* const ptr,
+  std::size_t,
+  std::align_val_t
+) noexcept
+{
+  FreeAligned(ptr);
+}
+
+SCFA_KEPT_FOR_LIBRARIES void __cdecl operator delete(
+  void* const ptr,
+  std::align_val_t,
+  const std::nothrow_t&
+) noexcept
+{
+  FreeAligned(ptr);
+}
+
+SCFA_KEPT_FOR_LIBRARIES void __cdecl operator delete[](
+  void* const ptr,
+  std::align_val_t
+) noexcept
+{
+  FreeAligned(ptr);
+}
+
+SCFA_KEPT_FOR_LIBRARIES void __cdecl operator delete[](
+  void* const ptr,
+  std::size_t,
+  std::align_val_t
+) noexcept
+{
+  FreeAligned(ptr);
+}
+
+SCFA_KEPT_FOR_LIBRARIES void __cdecl operator delete[](
+  void* const ptr,
+  std::align_val_t,
+  const std::nothrow_t&
+) noexcept
+{
+  FreeAligned(ptr);
 }
 #undef SCFA_KEPT_FOR_LIBRARIES
 #endif // !SCFA_THREAD_SANITIZER

@@ -62,19 +62,7 @@ namespace moho
   {                                                                                                                    \
     return ::moho::CPartSlab::Allocate(size);                                                                          \
   }                                                                                                                    \
-  static void* operator new(std::size_t size, const std::nothrow_t&) noexcept                                          \
-  {                                                                                                                    \
-    try {                                                                                                              \
-      return ::moho::CPartSlab::Allocate(size);                                                                        \
-    } catch (...) {                                                                                                    \
-      return nullptr;                                                                                                  \
-    }                                                                                                                  \
-  }                                                                                                                    \
   static void operator delete(void* block) noexcept                                                                    \
-  {                                                                                                                    \
-    ::moho::CPartSlab::Free(block);                                                                                    \
-  }                                                                                                                    \
-  static void operator delete(void* block, const std::nothrow_t&) noexcept                                             \
   {                                                                                                                    \
     ::moho::CPartSlab::Free(block);                                                                                    \
   }                                                                                                                    \

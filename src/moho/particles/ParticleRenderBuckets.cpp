@@ -52,6 +52,7 @@
 #include "scfa/gal/PipelineDefer.h"
 #include "moho/render/GpuPathSettings.h"
 #include "platform/PlatformDefines.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace
 {
@@ -1250,6 +1251,7 @@ namespace moho
           context.vertexCount_ = asVertices ? ParticleVertices::VertexCount(wanted) : wanted;
           std::shared_ptr<scfa::gal::VertexBuffer> replacement;
           try {
+            const scfa::MayBeRefused without(scfa::RefusableRequest::EffectBatch);
             replacement = device->CreateVertexBuffer(&context);
           } catch (const scfa::gal::OutOfMemory&) {
             // A missing replacement below keeps the earlier passes and pauses further growth.
@@ -1851,6 +1853,7 @@ namespace moho
     if (store != nullptr && !sParticleGather.ahead.empty()) {
       ++store->gathers;
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::EffectBatch);
         PlanSharedDraws(*store);
         (void)WriteGatheredRuns(*store, sParticleGather.ahead.data(), sParticleGather.ahead.size());
       } catch (const scfa::gal::OutOfMemory&) {

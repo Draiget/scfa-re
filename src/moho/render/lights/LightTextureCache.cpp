@@ -14,6 +14,7 @@
 #include <utility>
 #include <vector>
 
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Logging.h"
 #include "moho/misc/FileWaitHandleSet.h"
 
@@ -184,6 +185,7 @@ namespace moho::lights
           const auto started = std::chrono::steady_clock::now();
           Finished finished;
           try {
+            const scfa::MayBeRefused without(scfa::RefusableRequest::Picture);
             finished.entry = ReadTexture(path, finished.fileSize, finished.decoded);
           } catch (...) {
             finished.entry = TexEntry{};

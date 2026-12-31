@@ -52,6 +52,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/cmake/gates/FafGameVersion.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/LicenseLine.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/MathCalls.cpp"
+  "${PROJECT_SOURCE_DIR}/cmake/gates/NothrowNew.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/PlatformMacros.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/SharedFields.cpp"
   "${PROJECT_SOURCE_DIR}/cmake/gates/SourceLines.cpp"
@@ -171,6 +172,9 @@ set(_scfa_native
   PlatformMacros.TheNamesOfBeforeAreRefusedWithTheNewOne
   PlatformMacros.OurMacrosAndOtherLinesPass
   PlatformMacros.CoversTheProjectsCodeButTheHeader
+  NothrowNew.EachFormIsRefused
+  NothrowNew.OtherRequestsNamesAndCommentsPass
+  NothrowNew.CoversTheEngineButTheOperators
   SharedFields.DirectWritesAreRefused
   SharedFields.TheHelperReadsAndDeclarationsPass
   SharedFields.CoversTheSimulationButTheHelper

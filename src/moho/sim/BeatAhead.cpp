@@ -19,6 +19,7 @@
 #include "moho/particles/SParticleBuffer.h"
 #include "moho/sim/SimDriver.h"
 #include "moho/unit/core/Unit.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/profiling/Profiler.h"
 #include "scfa/core/utils/Global.h"
 
@@ -170,6 +171,7 @@ namespace
           std::shared_ptr<const PackedParticles> packed;
           try {
             SCFA_PROFILE_ZONE_NAMED("BeatAhead::Pack");
+            const scfa::MayBeRefused without(scfa::RefusableRequest::WorkAhead);
             packed = PackParticles({job->batch->mParticles.begin(), job->batch->mParticles.end()});
           } catch (const std::exception&) {
             // The frame does it, and has the error itself if there is one.

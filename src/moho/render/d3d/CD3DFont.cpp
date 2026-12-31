@@ -21,6 +21,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/core/utils/Global.h"
 #include "scfa/core/utils/LocalCache.h"
@@ -226,6 +227,15 @@ namespace moho
           return;
         }
         mDirty = false;
+        // Without memory for it the file stays as it is, until the next new glyph (issue #1415).
+        static_cast<void>(scfa::AskForRefusable(scfa::RefusableRequest::CacheFile, [this] {
+          SaveLocked();
+        }));
+      }
+
+    private:
+      void SaveLocked()
+      {
         const std::string path = PathLocked();
         if (path.empty()) {
           return;
@@ -257,7 +267,6 @@ namespace moho
         }
       }
 
-    private:
       [[nodiscard]] std::string PathLocked() const
       {
         const std::string& directory = scfa::LocalCacheDirectory();
@@ -270,9 +279,12 @@ namespace moho
           return;
         }
         mLoaded = true;
-        if (const std::string path = PathLocked(); !path.empty()) {
-          ReadFileLocked(path, mGlyphs);
-        }
+        // Without memory for the file its glyphs are drawn anew (issue #1415).
+        static_cast<void>(scfa::AskForRefusable(scfa::RefusableRequest::CacheFile, [this] {
+          if (const std::string path = PathLocked(); !path.empty()) {
+            ReadFileLocked(path, mGlyphs);
+          }
+        }));
       }
 
       /**
@@ -303,7 +315,11 @@ namespace moho
         std::unordered_map<std::uint64_t, SCachedGlyph>& glyphs
       )
       {
-        std::FILE* const in = std::fopen(path.c_str(), "rb");
+        const std::unique_ptr<std::FILE, decltype([](std::FILE* const file) {
+          (void)std::fclose(file);
+        })>
+          file(std::fopen(path.c_str(), "rb"));
+        std::FILE* const in = file.get();
         if (in == nullptr) {
           return;
         }
@@ -342,7 +358,6 @@ namespace moho
             }
           }
         }
-        std::fclose(in);
       }
 
       std::mutex mLock;

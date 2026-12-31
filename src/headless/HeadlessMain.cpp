@@ -57,6 +57,7 @@
 #include "moho/net/RejoinKey.h"
 #include "moho/path/FlowField.h"
 #include "moho/animation/CAniActor.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #if SCFA_SERVER_MODE
 #include "remote/AnimationTracks.h"
 #include "remote/SyncRouting.h"
@@ -470,6 +471,7 @@ int HEADLESS_Main(
   }
 #endif
   scfa::SetDieHandler(&ReplayDieHandler);
+  scfa::RefusalsEndTheProgram();
 
   // Issue #725: a key for the seat a match keeps for a carried player; its public half goes into the match file.
   if (moho::CFG_GetArgOption("--make-seat-key", 0, nullptr)) {

@@ -24,6 +24,7 @@
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/diagnostics/FirstUseText.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace scfa::diag
 {
@@ -276,12 +277,14 @@ namespace scfa::diag
 
     void DiagTerminateHandler()
     {
+      (void)scfa::BeginTheEnd();
       DiagLine("[CRTDIAG] std::terminate (uncaught exception or noexcept violation)");
       DiagLogStack("terminate");
       // The full fatal path: report, dump, dialog. After the dialog closes,
       // let the CRT's own terminate run so behaviour is unchanged.
       CrashReportContext reportContext{};
-      reportContext.reason = "std::terminate (uncaught exception or noexcept violation)";
+      const char* const refusal = scfa::RefusalThatEnds();
+      reportContext.reason = refusal != nullptr ? refusal : "std::terminate (uncaught exception or noexcept violation)";
       HandleFatalPath(reportContext);
       (void)std::signal(SIGABRT, SIG_DFL);
       std::abort();

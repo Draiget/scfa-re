@@ -1549,8 +1549,7 @@ void CMiniMapDragger::OnCurrentDraggerReplaced()
 }
 
 /**
- * Allocates one UIBuildDragger, runs its constructor with session/world-view/ camera lanes, then posts the dragger; on
- * allocation failure it posts a null dragger lane.
+ * Makes one UIBuildDragger over the session, the world view and the camera, and posts it.
  */
 static void func_NewUIBuildDragger(
   moho::CMauiFrame* const originFrame,
@@ -1560,14 +1559,7 @@ static void func_NewUIBuildDragger(
   moho::CBuildDragPreview* const worldView
 )
 {
-  auto* const storage = static_cast<moho::UIBuildDragger*>(::operator new(sizeof(moho::UIBuildDragger), std::nothrow));
-  if (storage != nullptr) {
-    auto* const dragger = new (storage) moho::UIBuildDragger(session, worldView, camera);
-    func_PostDragger(originFrame, dragger, eventData);
-    return;
-  }
-
-  func_PostDragger(originFrame, nullptr, eventData);
+  func_PostDragger(originFrame, new moho::UIBuildDragger(session, worldView, camera), eventData);
 }
 
 /**
@@ -1582,15 +1574,7 @@ static void func_NewCommandDragger(
   const moho::CmdId commandId
 )
 {
-  auto* const storage =
-    static_cast<moho::UICommandDragger*>(::operator new(sizeof(moho::UICommandDragger), std::nothrow));
-  if (storage != nullptr) {
-    auto* const dragger = new (storage) moho::UICommandDragger(session, camera, commandId);
-    func_PostDragger(originFrame, dragger, eventData);
-    return;
-  }
-
-  func_PostDragger(originFrame, nullptr, eventData);
+  func_PostDragger(originFrame, new moho::UICommandDragger(session, camera, commandId), eventData);
 }
 
 /**
@@ -1607,17 +1591,9 @@ static moho::ISelectionDragger* NewSelectionDragger(
   moho::ISelectionDragger* dragger = nullptr;
 
   if (moho::ui_DragSelect2D) {
-    auto* const storage =
-      static_cast<moho::SelectionDragger2D*>(::operator new(sizeof(moho::SelectionDragger2D), std::nothrow));
-    if (storage != nullptr) {
-      dragger = new (storage) moho::SelectionDragger2D(camera, session);
-    }
+    dragger = new moho::SelectionDragger2D(camera, session);
   } else {
-    auto* const storage =
-      static_cast<moho::SelectionDragger3D*>(::operator new(sizeof(moho::SelectionDragger3D), std::nothrow));
-    if (storage != nullptr) {
-      dragger = new (storage) moho::SelectionDragger3D(camera, session);
-    }
+    dragger = new moho::SelectionDragger3D(camera, session);
   }
 
   func_PostDragger(originFrame, dragger, eventData);
@@ -3365,12 +3341,8 @@ bool moho::CUIWorldView::HandleEvent(
     if (middleCommand.mMode != COMMOD_None) {
       middleCommand.HandleEvent(*mWldSession, false);
     } else {
-      auto* const storage = static_cast<CameraDragger*>(::operator new(sizeof(CameraDragger), std::nothrow));
-      IMauiDragger* dragger = nullptr;
-      if (storage != nullptr) {
-        dragger =
-          new (storage) CameraDragger(mCamera.get(), cursorInfo.mMouseScreenPos, this, &moho::CameraImpl::CameraPan);
-      }
+      IMauiDragger* const dragger =
+        new CameraDragger(mCamera.get(), cursorInfo.mMouseScreenPos, this, &moho::CameraImpl::CameraPan);
       func_PostDragger(GetRootFrame(), dragger, &eventData);
     }
     return false;
@@ -3453,12 +3425,7 @@ bool moho::CUIWorldView::HandleEvent(
           trackedCamera->TargetLocation(cursorInfo.mMouseWorldPos, 0.0f);
         }
 
-        auto* const storage = static_cast<CMiniMapDragger*>(::operator new(sizeof(CMiniMapDragger), std::nothrow));
-        IMauiDragger* miniMapDragger = nullptr;
-        if (storage != nullptr) {
-          miniMapDragger = new (storage) CMiniMapDragger(mCameraTrack);
-        }
-        func_PostDragger(GetRootFrame(), miniMapDragger, &eventData);
+        func_PostDragger(GetRootFrame(), new CMiniMapDragger(mCameraTrack), &eventData);
         return true;
       }
 

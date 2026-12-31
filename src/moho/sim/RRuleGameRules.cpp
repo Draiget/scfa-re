@@ -34,6 +34,7 @@
 #include "scfa/core/algorithms/MD5.h"
 #include "legacy/containers/Vector.h"
 #include "scfa/core/containers/String.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/reflection/Reflection.h"
 #include "scfa/core/time/Timer.h"
 #include "scfa/core/utils/Logging.h"
@@ -825,6 +826,8 @@ namespace moho
     CBackgroundTaskControl* const initHandler
   )
   {
+    // Added in our engine implementation: the simulation reads them, so a script here may not go on without memory.
+    const scfa::RefusalEndsGame refusals;
     auto* const storage = static_cast<RRuleGameRulesImpl*>(::operator new(sizeof(RRuleGameRulesImpl)));
 
     return new (storage) RRuleGameRulesImpl(activeMods, initHandler);

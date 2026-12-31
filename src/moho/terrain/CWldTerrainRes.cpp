@@ -32,6 +32,7 @@
 
 #include "scfa/core/containers/BitArray2D.h"
 #include "scfa/core/containers/String.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/streams/BinaryReader.h"
 #include "scfa/core/streams/BinaryWriter.h"
 #include "scfa/core/streams/Stream.h"
@@ -1411,7 +1412,7 @@ namespace moho
   {
     DropPrebuiltNormalMap(this); // Added in our engine implementation, for a map loaded and never drawn
     DropEncodedHeights(this);
-    ForgetWaterHiRes(this);      // Added in our engine implementation: the finer water map (ren_WaterHiRes)
+    ForgetWaterHiRes(this); // Added in our engine implementation: the finer water map (ren_WaterHiRes)
 
     // mDecalManager: virtual scalar-deleting dtor dispatch (delete p).
     if (mDecalManager != nullptr) {
@@ -3492,6 +3493,9 @@ namespace moho
     CBackgroundTaskControl& loadControl
   )
   {
+    // Added in our engine implementation (issue #1415): every size is held against the file before it is asked for, so
+    // a refusal is no fault of the map.
+    const scfa::RefusalEndsGame refusals;
 
     // The stratum-mask utility sheets are resolved through the device-resources
     // object captured at entry (mirrors the SetBackground/SetSkycube idiom), not
@@ -3898,6 +3902,7 @@ namespace moho
    */
   bool CWldTerrainRes::Finalize()
   {
+    const scfa::RefusalEndsGame refusals; // Added in our engine implementation (issue #1415): as in Load
 
     mBool = 0;
 

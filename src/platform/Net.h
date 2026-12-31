@@ -179,6 +179,47 @@ namespace platform::net
    * Closes `socket`; on POSIX this also ends its socket-event registration.
    */
   int CloseSocket(Socket socket) noexcept;
+
+  /**
+   * Holds an open socket until an object has taken it over, and closes it when none did.
+   */
+  class SocketOwner
+  {
+  public:
+    explicit SocketOwner(
+      const Socket socket
+    ) noexcept
+      : mSocket(socket)
+    {}
+    SocketOwner(const SocketOwner&) = delete;
+    SocketOwner& operator=(const SocketOwner&) = delete;
+    ~SocketOwner()
+    {
+      if (mSocket != kInvalidSocket) {
+        CloseSocket(mSocket);
+      }
+    }
+
+    /**
+     * @brief Makes the object that takes the socket over, from the socket and what else its constructor needs.
+     *
+     * @return The object. When the system gives no memory for it, MemoryRefused leaves the function and the socket is
+     * closed.
+     */
+    template <class Taker, class... Before>
+    [[nodiscard]] Taker* GiveTo(
+      Before&&... before
+    )
+    {
+      auto* const taker = new Taker(static_cast<Before&&>(before)..., mSocket);
+      mSocket = kInvalidSocket;
+      return taker;
+    }
+
+  private:
+    Socket mSocket;
+  };
+
   /**
    * Makes `socket` non-blocking: ioctlsocket(FIONBIO, 1) on Windows.
    */

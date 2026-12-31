@@ -20,6 +20,7 @@
 
 #include <zlib.h>
 #include <zstd.h>
+#include <zstd_errors.h>
 
 #include "CClientBase.h"
 #include "CClientManagerImpl.h"
@@ -2854,13 +2855,20 @@ fa::auto_ptr<SWldSessionInfo> moho::REJOIN_PollSetup(
     const char* const body = packed.data() + kPackedHeaderBytes;
     const std::size_t bodySize = packed.size() - kPackedHeaderBytes;
     bool unpacked = false;
+    bool noMemory = false; // Added in our engine implementation (issue #1415): no fault of the save that came
     if (static_cast<ERejoinPacking>(packed[0]) == ERejoinPacking::Zstd) {
-      unpacked = ZSTD_decompress(raw.data(), raw.size(), body, bodySize) == raw.size();
+      const std::size_t result = ZSTD_decompress(raw.data(), raw.size(), body, bodySize);
+      unpacked = result == raw.size();
+      noMemory = ZSTD_getErrorCode(result) == ZSTD_error_memory_allocation;
     } else {
       uLongf unpackedSize = static_cast<uLongf>(raw.size());
-      unpacked =
-        uncompress(raw.data(), &unpackedSize, reinterpret_cast<const Bytef*>(body), static_cast<uLong>(bodySize)) ==
-        Z_OK;
+      const int result =
+        uncompress(raw.data(), &unpackedSize, reinterpret_cast<const Bytef*>(body), static_cast<uLong>(bodySize));
+      unpacked = result == Z_OK;
+      noMemory = result == Z_MEM_ERROR;
+    }
+    if (noMemory) {
+      return refuse("There is not enough memory for the save of the game.");
     }
     if (
       unpacked && std::fwrite(raw.data(), raw.size(), 1u, file.get()) == 1u && std::fflush(file.get()) == 0 &&

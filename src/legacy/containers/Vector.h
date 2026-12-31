@@ -15,6 +15,8 @@
 #include <stdexcept>
 #include <vector>
 
+#include "scfa/core/memory/MemoryRefusal.h"
+
 namespace fa
 {
   namespace detail
@@ -166,7 +168,7 @@ namespace fa
     )
     {
       if (count != 0 && (static_cast<std::size_t>(0xFFFFFFFFu) / count) < sizeof(T)) {
-        throw std::bad_alloc();
+        scfa::MemoryRefused::ThrowForMany(count, sizeof(T));
       }
       return static_cast<T*>(::operator new(count * sizeof(T)));
     }

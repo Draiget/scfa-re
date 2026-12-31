@@ -97,6 +97,7 @@
 #include "editor/view/EdMapScene.h"
 #include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/gal/effects/EffectRuntime.h"
 #include "scfa/core/utils/Global.h"
@@ -17962,6 +17963,7 @@ namespace scfa::editor
     scfa::SetThreadName(0xFFFFFFFFU, "Main");
     scfa::diag::InstallCrtDiagnosticHooks({});
     (void)scfa::SetDieHandler(&EditorDieHandler);
+    scfa::RefusalsEndTheProgram();
     const AccessibilityKeys accessibilityKeys;
 
     // Started without arguments (a double click): FAF's game data is found as FAF Studio's start finds it, FAF's

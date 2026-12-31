@@ -4,6 +4,7 @@
 
 #include "scfa/gal/LongFrameLog.h"
 
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Logging.h"
 
 namespace scfa::gal
@@ -96,6 +97,7 @@ namespace scfa::gal
     constexpr std::chrono::seconds kGameRuns{2};
     if (sClock.lastStep != Clock::time_point{} && now - sClock.lastStep < kGameRuns + (now - sClock.frameStart)) {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::LogLine);
         const std::optional<std::string> line = sClock.lines.Frame(
           Milliseconds(now - sClock.frameStart),
           static_cast<double>(gLongFrameLog),

@@ -1291,12 +1291,13 @@ _scfa_linux_portable_test(scfa_spirv_reflect_tests spirv_reflect
   tests/gal/SpirvReflectTests.cpp src/scfa/gal/effects/SpirvReflect.cpp)
 # ren_PipelineList's lines and the player's file (scfa/gal/PipelineList.h).
 _scfa_linux_portable_test(scfa_pipeline_list_tests pipeline_list
-  tests/gal/PipelineListTests.cpp src/scfa/gal/PipelineList.cpp)
+  tests/gal/PipelineListTests.cpp src/scfa/gal/PipelineList.cpp src/scfa/core/memory/MemoryRefusal.cpp)
 # What a driver did with the pipelines it was given (scfa/gal/PipelineBuildWatch.h).
 _scfa_linux_portable_test(scfa_pipeline_build_watch_tests pipeline_build_watch
-  tests/gal/PipelineBuildWatchTests.cpp src/scfa/gal/PipelineBuildWatch.cpp)
+  tests/gal/PipelineBuildWatchTests.cpp src/scfa/gal/PipelineBuildWatch.cpp src/scfa/core/memory/MemoryRefusal.cpp)
 # The order the shader workers take their jobs in (scfa/gal/effects/ShaderJobQueue.h).
-_scfa_linux_portable_test(scfa_shader_job_queue_tests shader_job_queue tests/gal/ShaderJobQueueTests.cpp)
+_scfa_linux_portable_test(scfa_shader_job_queue_tests shader_job_queue
+  tests/gal/ShaderJobQueueTests.cpp src/scfa/core/memory/MemoryRefusal.cpp)
 _scfa_linux_portable_test(scfa_sfd_parser_tests sfd_header_parser
   tests/movie/SfdHeaderParserTests.cpp src/moho/movie/sfd/SfdHeaderParser.cpp)
 _scfa_linux_portable_test(scfa_vulkan_surface_lifecycle_tests vulkan_surface_lifecycle

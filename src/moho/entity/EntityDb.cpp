@@ -33,6 +33,7 @@
 #include "moho/sim/IdPool.h"
 #include "moho/sim/Sim.h"
 #include "moho/unit/core/Unit.h"
+#include "scfa/core/reflection/NewObjectRef.h"
 #include "scfa/core/reflection/StaticInitPhase.h"
 
 namespace moho
@@ -335,14 +336,7 @@ namespace
    */
   scfa::RRef EntityDbTypeInfo::NewRef()
   {
-    moho::EntityDB* entityDb = nullptr;
-    if (void* const storage = ::operator new(sizeof(moho::EntityDB), std::nothrow); storage != nullptr) {
-      entityDb = new (storage) moho::EntityDB();
-    }
-
-    scfa::RRef out{};
-    out = scfa::MakeRRef<moho::EntityDB>(entityDb);
-    return out;
+    return scfa::NewObjectRef<moho::EntityDB>();
   }
 
   /**

@@ -1251,7 +1251,11 @@ namespace scfa::gal
     cache.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
     cache.initialDataSize = savedPipelines.size();
     cache.pInitialData = savedPipelines.empty() ? nullptr : savedPipelines.data();
-    if (savedPipelines.empty() || Vk().vkCreatePipelineCache(mDevice, &cache, nullptr, &mPipelineCache) != VK_SUCCESS) {
+    const VkResult taken = Vk().vkCreatePipelineCache(mDevice, &cache, nullptr, &mPipelineCache);
+    if (taken == VK_ERROR_OUT_OF_HOST_MEMORY) {
+      mPipelineCacheFile.LeaveFile();
+    }
+    if (taken != VK_SUCCESS) {
       mPipelineCache = VK_NULL_HANDLE;
       cache.initialDataSize = 0U;
       cache.pInitialData = nullptr;

@@ -755,7 +755,6 @@ namespace moho
      * reused, instead of the general allocator.
      */
     [[nodiscard]] static void* operator new(std::size_t size);
-    [[nodiscard]] static void* operator new(std::size_t size, const std::nothrow_t&) noexcept;
     [[nodiscard]] static void* operator new(
       std::size_t,
       void* const place
@@ -764,7 +763,6 @@ namespace moho
       return place;
     }
     static void operator delete(void* block, std::size_t size) noexcept;
-    static void operator delete(void* block, const std::nothrow_t&) noexcept;
     static void operator delete(
       void*,
       void*

@@ -75,9 +75,7 @@ namespace moho
      * blocks, so the stage walk, which visits every thread each step.
      */
     [[nodiscard]] static void* operator new(std::size_t size);
-    [[nodiscard]] static void* operator new(std::size_t size, const std::nothrow_t&) noexcept;
     static void operator delete(void* block) noexcept;
-    static void operator delete(void* block, const std::nothrow_t&) noexcept;
     static void* operator new(
       std::size_t,
       void* where

@@ -5,6 +5,7 @@
 #include "moho/sim/ReplayTimeline.h"
 #include "lua/LuaGcEventLog.h"
 #include "moho/sim/SimBeatTimes.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/profiling/Profiler.h"
 #include "platform/Interlocked.h"
 #include "moho/core/PaceLog.h"
@@ -1130,7 +1131,13 @@ void CSimDriver::PreparePendingSaveRequestLocked(
     mPendingSaveName.clear();
     mSaveRequestUsesSuggestedName = true;
   } catch (const std::exception& ex) {
-    mPendingSaveName = ex.what();
+    // Changed in our engine implementation (issue #1415): the reason too is a text that may find no memory.
+    const auto told = scfa::AskForRefusable(scfa::RefusableRequest::SavedGame, [&] {
+      mPendingSaveName = ex.what();
+    });
+    if (!told.has_value()) {
+      mPendingSaveName.clear();
+    }
     mSaveRequestUsesSuggestedName = false;
   } catch (...) {
     mPendingSaveName.clear();
@@ -1229,6 +1236,7 @@ void CSimDriver::ExecuteDispatchStepLocked(
 )
 {
   SCFA_PROFILE_ZONE_NAMED("SimTick");
+  const scfa::RefusalEndsGame refusals; // Added in our engine implementation (issue #1415): Dispatch may call this too
   const int32_t beatToDispatch = mDispatchBeat;
   ++mDispatchBeat;
 
@@ -1570,6 +1578,7 @@ void CSimDriver::ShutDown()
 void CSimDriver::ThreadCreateSim()
 {
   PinThisThreadToOneNumaNodeIfRequested();
+  const scfa::RefusalEndsGame refusals; // Added in our engine implementation (issue #1415)
   scfa::SetThreadName(kCurrentThreadId, "Sim");
   PlaceCurrentThread(EThreadRole::Sim);
   tIsSimThread = true; // Added in our engine implementation, see SimThreadRole.h
@@ -1891,7 +1900,8 @@ void CSimDriver::Dispatch()
     ISaveRequest* request = mSaveGameRequest;
     SSaveGameDispatchData data{};
     data.useSuggestedName = mSaveRequestUsesSuggestedName;
-    data.saveName = mPendingSaveName;
+    data.saveName = std::move(mPendingSaveName); // Changed in our engine implementation (issue #1415): asks for nothing
+    mPendingSaveName.clear();
 
     mSaveGameRequest = nullptr;
     mWantsToSave = false;

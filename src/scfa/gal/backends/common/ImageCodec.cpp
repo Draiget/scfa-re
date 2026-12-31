@@ -32,6 +32,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/backends/dxgi/DxgiFormats.h"
 #include "scfa/gal/effects/EffectRuntime.h"
+#include "scfa/core/memory/MemoryRefusal.h"
 
 namespace scfa::gal::imaging
 {
@@ -475,7 +476,10 @@ namespace scfa::gal::imaging
         const std::lock_guard<std::mutex> lock(mMutex);
         if (!mListed) {
           mListed = true;
-          List();
+          // Without memory for the list the pictures that are not in it are decoded again.
+          static_cast<void>(scfa::AskForRefusable(scfa::RefusableRequest::CacheFile, [this] {
+            List();
+          }));
         }
         return mKeys.contains(key);
       }
@@ -500,6 +504,10 @@ namespace scfa::gal::imaging
         if (search == INVALID_HANDLE_VALUE) {
           return;
         }
+        const auto close = [](void* const handle) {
+          ::FindClose(handle);
+        };
+        std::unique_ptr<void, decltype(close)> closing(search, close);
         do {
           char* end = nullptr;
           const unsigned long long key = std::strtoull(found.cFileName, &end, 16);
@@ -507,16 +515,18 @@ namespace scfa::gal::imaging
             mKeys.insert(static_cast<std::uint64_t>(key));
           }
         } while (::FindNextFileA(search, &found) != FALSE);
-        ::FindClose(search);
+        closing.reset();
 #if SCFA_PLATFORM_WINDOWS
         if (gTextureCacheWarm && !mKeys.empty()) {
-          std::thread([directory, keys = std::vector<std::uint64_t>(mKeys.begin(), mKeys.end())] {
-            try {
-              WarmFiles(directory, keys);
-            } catch (...) {
-              // Out of memory: the rest is opened when it is needed. Nothing else catches on this thread.
-            }
-          }).detach();
+          try {
+            std::thread([directory, keys = std::vector<std::uint64_t>(mKeys.begin(), mKeys.end())] {
+              try {
+                WarmFiles(directory, keys);
+              } catch (...) {
+                // Out of memory: the rest is opened when it is needed. Nothing else catches on this thread.
+              }
+            }).detach();
+          } catch (const std::system_error&) {} // no thread now: the same
         }
 #endif
       }
@@ -531,6 +541,7 @@ namespace scfa::gal::imaging
       )
       {
         ::SetThreadPriority(::GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN);
+        const scfa::MayBeRefused without(scfa::RefusableRequest::CacheFile);
         LARGE_INTEGER start{}, end{}, frequency{};
         ::QueryPerformanceCounter(&start);
         for (const std::uint64_t key : keys) {
@@ -593,10 +604,13 @@ namespace scfa::gal::imaging
         outImage.arraySize = header.arraySize;
         outImage.cube = header.cube != 0U;
         outImage.volume = header.volume != 0U;
-        outImage.subresources.resize(header.subresourceCount);
+        // Without memory for the copy the picture is read again, by a reader that may need less.
+        ok = scfa::ResizeRefusable(scfa::RefusableRequest::CacheFile, outImage.subresources, header.subresourceCount) &&
+          scfa::ResizeRefusable(
+               scfa::RefusableRequest::CacheFile, outImage.bytes, static_cast<std::size_t>(header.byteCount)
+          );
         const DWORD subresourceBytes = static_cast<DWORD>(header.subresourceCount * sizeof(Image::Subresource));
-        outImage.bytes.resize(static_cast<std::size_t>(header.byteCount));
-        ok = ::ReadFile(file, outImage.subresources.data(), subresourceBytes, &read, nullptr) &&
+        ok = ok && ::ReadFile(file, outImage.subresources.data(), subresourceBytes, &read, nullptr) &&
           read == subresourceBytes &&
           ::ReadFile(file, outImage.bytes.data(), static_cast<DWORD>(outImage.bytes.size()), &read, nullptr) &&
           read == outImage.bytes.size();
@@ -877,6 +891,7 @@ namespace scfa::gal::imaging
     ) noexcept
     {
       try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::Picture);
         return ReadTgaPixels(data, bytes, outImage);
       } catch (const std::bad_alloc&) {
         return false;
@@ -895,6 +910,7 @@ namespace scfa::gal::imaging
       return false;
     }
     try {
+      const scfa::MayBeRefused without(scfa::RefusableRequest::Picture);
       return SUCCEEDED(WriteDds(tga, outDds));
     } catch (const std::bad_alloc&) {
       return false;
@@ -1025,14 +1041,20 @@ namespace scfa::gal::imaging
     if (SUCCEEDED(result) && !path.empty() && microseconds >= kDecodeCacheMinMicroseconds) {
       tLastDecodeRoute = d3dx ? "d3dx, cached for later sessions" : "directxtex, cached for later sessions";
       // Written on a background thread from a copy, so the frame does not wait for the disk.
-      auto copy = std::make_shared<Image>(outImage);
-      std::thread([path, key, copy] {
-        try {
-          WriteDecodeCache(path, key, *copy);
-        } catch (...) {
-          // Out of memory: decoded again in a later session. Nothing else catches on this thread.
-        }
-      }).detach();
+      // Without memory or a thread for it the picture is decoded again in a later session.
+      try {
+        const scfa::MayBeRefused without(scfa::RefusableRequest::CacheFile);
+        auto copy = std::make_shared<Image>(outImage);
+        std::thread([path, key, copy] {
+          try {
+            const scfa::MayBeRefused refusable(scfa::RefusableRequest::CacheFile);
+            WriteDecodeCache(path, key, *copy);
+          } catch (...) {
+            // Nothing else catches on this thread.
+          }
+        }).detach();
+      } catch (const std::bad_alloc&) {
+      } catch (const std::system_error&) {}
     }
     return result;
   }

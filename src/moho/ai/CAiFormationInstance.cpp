@@ -1931,17 +1931,6 @@ namespace moho
     const std::size_t size
   )
   {
-    if (void* const block = operator new(size, std::nothrow)) {
-      return block;
-    }
-    throw std::bad_alloc();
-  }
-
-  void* CAiFormationInstance::operator new(
-    const std::size_t size,
-    const std::nothrow_t&
-  ) noexcept
-  {
 #if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
     void* block = nullptr;
     {
@@ -1954,12 +1943,10 @@ namespace moho
     if (block == nullptr) {
       block = SimBlockLane::AllocateObject(size);
     }
-    if (block != nullptr) {
-      SimBlockLane::SetNumber(block, SimBlockLane::Take());
-    }
+    SimBlockLane::SetNumber(block, SimBlockLane::Take());
     return block;
 #else
-    return ::operator new(size, std::nothrow);
+    return ::operator new(size);
 #endif
   }
 
@@ -1975,20 +1962,10 @@ namespace moho
     SimBlockLane::Return(SimBlockLane::NumberOf(block));
     SimBlockLane::SetNumber(block, SimBlockLane::kNone);
     const std::scoped_lock lock(sFormationMemory.mLock);
-    try {
-      sFormationMemory.mFree.push_back(block);
-    } catch (...) {} // kept for good
+    sFormationMemory.mFree.push_back(block);
 #else
     ::operator delete(block);
 #endif
-  }
-
-  void CAiFormationInstance::operator delete(
-    void* const block,
-    const std::nothrow_t&
-  ) noexcept
-  {
-    operator delete(block, sizeof(CAiFormationInstance));
   }
 
   /**
