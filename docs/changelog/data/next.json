@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2026-12-31",
+  "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "54d55a2248699433fd16348c229441e1ded250a2",
+  "commit": "4e480955ec925f1af5a7e1ebae3d679592fa4ae5",
   "areas": [
     {
       "name": "Speed",
@@ -34,6 +34,13 @@
           "commits": [
             "72d3c7c1c"
           ]
+        },
+        {
+          "type": "faster",
+          "text": "Fights with much smoke and fire run a little faster where the graphics card is the limit.",
+          "commits": [
+            "3cfb61a13"
+          ]
         }
       ]
     },
@@ -60,6 +67,18 @@
           "text": "A room on our servers opens its lobby at once, and the launch takes everyone from it straight into the game.",
           "commits": [
             "8b3724600"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Graphics",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "With two monitors on Vulkan, the second picture no longer freezes after changes of the resolution.",
+          "commits": [
+            "4e480955e"
           ]
         }
       ]
@@ -93,6 +112,7 @@
     "85e39cc93",
     "477de4d5a",
     "b4018be8d",
-    "a5885d2d4"
+    "a5885d2d4",
+    "a58a88a6f"
   ]
 }

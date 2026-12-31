@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-31 · up to [`54d55a2`](https://github.com/Draiget/scfa-re/commit/54d55a2248699433fd16348c229441e1ded250a2) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`4e48095`](https://github.com/Draiget/scfa-re/commit/4e480955ec925f1af5a7e1ebae3d679592fa4ae5) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 4 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 1
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 2
 
 ## Speed
 
@@ -12,6 +12,7 @@ On master, in no release yet. Last change 2026-12-31 · up to [`54d55a2`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Games with AI players that use many scripts simulate a little faster. <a href="https://github.com/Draiget/scfa-re/commit/dfdbc6bbf" title="Commit dfdbc6b"><img src="badges/commit.svg" alt="commit dfdbc6b" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Giving a patrol order to a large group of units no longer causes a long pause. <a href="https://github.com/Draiget/scfa-re/commit/26a6f1764" title="Commit 26a6f17"><img src="badges/commit.svg" alt="commit 26a6f17" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On a Linux server or PC with every core busy, the short pause a few times a minute that came with cleaning up script memory is smaller. <a href="https://github.com/Draiget/scfa-re/commit/72d3c7c1c" title="Commit 72d3c7c"><img src="badges/commit.svg" alt="commit 72d3c7c" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fights with much smoke and fire run a little faster where the graphics card is the limit. <a href="https://github.com/Draiget/scfa-re/commit/3cfb61a13" title="Commit 3cfb61a"><img src="badges/commit.svg" alt="commit 3cfb61a" height="14" align="absmiddle"></a>
 
 ## Interface
 
@@ -20,6 +21,10 @@ On master, in no release yet. Last change 2026-12-31 · up to [`54d55a2`](https:
 ## Launcher
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> A room on our servers opens its lobby at once, and the launch takes everyone from it straight into the game. <a href="https://github.com/Draiget/scfa-re/commit/8b3724600" title="Commit 8b37246"><img src="badges/commit.svg" alt="commit 8b37246" height="14" align="absmiddle"></a>
+
+## Graphics
+
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With two monitors on Vulkan, the second picture no longer freezes after changes of the resolution. <a href="https://github.com/Draiget/scfa-re/commit/4e480955e" title="Commit 4e48095"><img src="badges/commit.svg" alt="commit 4e48095" height="14" align="absmiddle"></a>
 
 ## Network
 
