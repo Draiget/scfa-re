@@ -22,6 +22,15 @@ namespace moho::depthfirst
       &ren_TreeDepthFirst
     );
 
+    int ren_UnitDepthFirst = 1;
+    TConVar<int> gTConVar_ren_UnitDepthFirst(
+      "ren_UnitDepthFirst",
+      "Direct3D 12 / Vulkan: units and buildings write their depth first and light few of the parts that others hide "
+      "(1, the default, where they are large enough on the screen for it to pay; 2 always), or light their parts in "
+      "the order of the model (0). The picture is the same. Read at each batch.",
+      &ren_UnitDepthFirst
+    );
+
     using State = scfa::gal::Effect::TechniqueState;
 
     struct Copy
@@ -42,6 +51,17 @@ namespace moho::depthfirst
        "UndulatingNormalMappedAlphaDepthFirst",
        "UndulatingNormalMappedAlphaDepthFirst_HighFidelity",
        &ren_TreeDepthFirst},
+      {"Unit", "UnitDepthFirst", "UnitDepthFirst_HighFidelity", &ren_UnitDepthFirst},
+      {"Metal", "MetalDepthFirst", "MetalDepthFirst_HighFidelity", &ren_UnitDepthFirst},
+      {"Insect", "InsectDepthFirst", "InsectDepthFirst_HighFidelity", &ren_UnitDepthFirst},
+      {"Aeon", "AeonDepthFirst", "AeonDepthFirst_HighFidelity", &ren_UnitDepthFirst},
+      {"Seraphim", "SeraphimDepthFirst", "SeraphimDepthFirst_HighFidelity", &ren_UnitDepthFirst},
+      {"AeonCZAR", "AeonCZARDepthFirst", "AeonCZARDepthFirst_HighFidelity", &ren_UnitDepthFirst},
+      {"UEFNavy", "UEFNavyDepthFirst", "UEFNavyDepthFirst_HighFidelity", &ren_UnitDepthFirst},
+      {"CybranNavy", "CybranNavyDepthFirst", "CybranNavyDepthFirst_HighFidelity", &ren_UnitDepthFirst},
+      {"AeonNavy", "AeonNavyDepthFirst", "AeonNavyDepthFirst_HighFidelity", &ren_UnitDepthFirst},
+      {"SeraphimNavy", "SeraphimNavyDepthFirst", "SeraphimNavyDepthFirst_HighFidelity", &ren_UnitDepthFirst},
+      {"NomadsUnit", "NomadsUnitDepthFirst", "NomadsUnitDepthFirst_HighFidelity", &ren_UnitDepthFirst},
     };
     std::weak_ptr<scfa::gal::Effect> gEffect; // the one the states are of
   } // namespace

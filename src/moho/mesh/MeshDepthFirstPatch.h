@@ -11,6 +11,10 @@
  * Trees (ren_TreeDepthFirst): every pixel of the leaf cards was lit, and the ones the texture cuts out, most of them,
  * were dropped afterwards. The copy's first pass writes only the depth of the pixels that stay, the second lights
  * those at that depth. Both take their positions from one vertex shader marked `precise`, so the depths are equal.
+ *
+ * Units (ren_UnitDepthFirst): the first pass writes the whole model's depth without a pixel shader, a little farther
+ * than the model is. The unit's own pass, with the depth test it has, then lights few of the parts behind others. Its
+ * lighting is not touched, and the two passes don't rely on equal depths.
  */
 namespace moho::depthfirst
 {
@@ -25,4 +29,9 @@ namespace moho::depthfirst
    * Adds the trees' copies to `text`; leaves it unchanged and says why when it isn't as expected.
    */
   PatchResult PatchTreesDepthFirst(std::string& text);
+
+  /**
+   * Adds the units' copies; a technique that isn't as expected gets none, and `text` stays as it is when none does.
+   */
+  PatchResult PatchUnitsDepthFirst(std::string& text);
 } // namespace moho::depthfirst

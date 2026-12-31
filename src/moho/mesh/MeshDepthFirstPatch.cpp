@@ -110,6 +110,35 @@ float4 ScfaTreeDepthPS( NORMALMAPPED_VERTEX vertex ) : COLOR0
     return float4( 0, 0, 0, vertex.material.g * tex2D( albedoSampler, vertex.texcoord0.xy).a );
 }
 )FX";
+
+    /**
+     * The opaque units' techniques. The ones with more passes, a blend or a cut-out texture are drawn as they are.
+     */
+    constexpr const char* kUnits[] = {
+      "Unit",
+      "Metal",
+      "Insect",
+      "Aeon",
+      "Seraphim",
+      "AeonCZAR",
+      "UEFNavy",
+      "CybranNavy",
+      "AeonNavy",
+      "SeraphimNavy",
+      "NomadsUnit",
+    };
+    /**
+     * The unit's own pass sets nothing but its rasterizer, so it has to undo what the pass before it set.
+     */
+    constexpr std::string_view kUnitStates = "        AlphaBlendEnable = false; ColorWriteEnable = 0x0F;\n"
+                                             "        ZEnable = true; ZFunc = LessEqual; ZWriteEnable = true;\n";
+    /**
+     * Behind the model by far more than two pipelines' positions can differ, and by nothing one can see.
+     */
+    constexpr std::string_view kUnitDepthStates = "        AlphaState( AlphaBlend_Disable_Write_None )\n"
+                                                  "        RasterizerState( Rasterizer_Cull_CW )\n"
+                                                  "        DepthState( Depth_Enable )\n"
+                                                  "        DepthBias = 0.000002;\n";
   } // namespace
 
   PatchResult PatchTreesDepthFirst(
@@ -176,6 +205,49 @@ float4 ScfaTreeDepthPS( NORMALMAPPED_VERTEX vertex ) : COLOR0
       }
       added += "\n" + vertex + "\n\n" + technique + "\n";
       ++result.techniques;
+    }
+    text = source + added;
+    result.patched = true;
+    return result;
+  }
+
+  PatchResult PatchUnitsDepthFirst(
+    std::string& text
+  )
+  {
+    PatchResult result;
+    std::string source = text;
+    std::erase(source, '\r');
+    if (source.find("technique UnitDepthFirst_HighFidelity") != kNone) {
+      result.error = "the units' depth pass is in it already";
+      return result;
+    }
+    std::string added;
+    for (const char* const unit : kUnits) {
+      std::string technique = CopyTechnique(source, unit);
+      const std::size_t passAt = technique.find("pass P0\n");
+      std::string pass = passAt != kNone ? Block(technique, passAt) : std::string();
+      const std::size_t length = pass.size();
+      const std::size_t shaderAt = pass.find("VertexShader = ");
+      const std::size_t shaderEnd = pass.find(';', shaderAt);
+      const std::size_t states = pass.find("{\n");
+      if (
+        shaderAt == kNone || shaderEnd == kNone || states == kNone || Count(pass, "VertexShader = ") != 1U ||
+        Count(pass, "State(") != 1U || Count(pass, "(Rasterizer_Cull_CW)") + Count(pass, kCull) != 1U ||
+        Count(pass, "Enable = ") != 0U
+      ) {
+        continue;
+      }
+      const std::string depth = "pass PDepth\n    {\n" + std::string(kUnitDepthStates) + "\n        " +
+        pass.substr(shaderAt, shaderEnd + 1U - shaderAt) + "\n        PixelShader = null;\n    }\n\n    ";
+      pass.insert(states + 2U, kUnitStates);
+      technique.replace(passAt, length, depth + pass);
+      added += "\n" + technique + "\n";
+      ++result.techniques;
+    }
+    if (result.techniques == 0) {
+      result.error = "no unit technique is as expected";
+      return result;
     }
     text = source + added;
     result.patched = true;

@@ -9328,6 +9328,19 @@
   },
   {
    "names": [
+    "ren_UnitDepthFirst"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each mesh batch",
+   "text": "Direct3D 12 and Vulkan, high graphics: units and buildings are drawn in two passes. The first writes only their depth, a little behind the model, without a pixel shader; the second is their own pass, which then skips most parts that lie behind others. The picture is the same. 1: for batches large enough on the screen, by the measure of `ren_TreeDepthFirst`; 2: every batch; 0: one pass, as before. The opaque shaders only (`Unit`, `Metal`, `Insect`, `Aeon`, `Seraphim`, the navies, `AeonCZAR`, `NomadsUnit`): units being built, cloaked, stunned or with a personal shield keep theirs. Not in the water's mirror, nor with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_GeometryDebug"
    ],
    "kind": "console variable",

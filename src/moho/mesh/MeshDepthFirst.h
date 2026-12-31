@@ -7,9 +7,9 @@
 #include <string_view>
 
 /**
- * Added in our engine implementation (ren_TreeDepthFirst): which batches of models are drawn with the depth-first
- * copy of their technique (MeshDepthFirstPatch.h). The copy sends the triangles twice to light fewer pixels, so it is
- * for models that are large on the screen.
+ * Added in our engine implementation (ren_TreeDepthFirst, ren_UnitDepthFirst): which batches of models are drawn with
+ * the depth-first copy of their technique (MeshDepthFirstPatch.h). The copy sends the triangles twice to light fewer
+ * pixels, so it is for models that are large on the screen.
  */
 namespace moho
 {

@@ -1864,6 +1864,12 @@ technique EditorMeshFill
           } else {
             scfa::Warnf("%s: the trees' depth is not drawn first: %s", effectFilePath, trees.error.c_str());
           }
+          if (const depthfirst::PatchResult units = depthfirst::PatchUnitsDepthFirst(text); units.patched) {
+            depthFirstCopies = true;
+            scfa::Logf("%s: %d unit techniques can write their depth first", effectFilePath, units.techniques);
+          } else {
+            scfa::Warnf("%s: the units' depth is not drawn first: %s", effectFilePath, units.error.c_str());
+          }
           if (depthFirstCopies) {
             source = scfa::AllocMemBuffer(text.size());
             std::memcpy(source.data(), text.data(), text.size());

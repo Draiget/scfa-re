@@ -1359,7 +1359,8 @@ namespace moho
       }
       if (batchHandle) {
         batchHandle->SelectAutoLevel(bucket.first.mAutoLevel);
-        // Added in our engine implementation (ren_TreeDepthFirst): a copy of the technique may write the depth first.
+        // Added in our engine implementation (ren_TreeDepthFirst, ren_UnitDepthFirst): a copy of the
+        // technique may write the depth first.
         if (!mirrored) {
           const MeshInstance& first = *bucket.second.front();
           const Vector4f& plane = camera.viewport.r[1];
