@@ -86,6 +86,10 @@ final class SteamDownload implements SteamSignIn.Steam, AutoCloseable {
         pending = new Pending(signedIn, account != null ? account : "");
     }
 
+    static synchronized boolean hasPending() {
+        return pending != null;
+    }
+
     static synchronized Pending takePending() {
         Pending taken = pending;
         pending = null;

@@ -328,8 +328,7 @@ public final class SteamSignInActivity extends Activity {
     static void cancelActiveSignIn() {
         ActiveSignIn toCancel;
         synchronized (ACTIVE_LOCK) {
-            toCancel = active;
-            active = null;
+            toCancel = active; // cancel() clears it, and lets go of the network only for the one that was active
         }
         if (toCancel != null) {
             toCancel.cancel();
@@ -360,6 +359,10 @@ public final class SteamSignInActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (SteamDownload.hasPending()) {
+            finish(); // Steam accepted the sign-in while this page was being opened again: SetupActivity takes it
+            return;
+        }
         Window window = getWindow();
         if (window != null) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE);
