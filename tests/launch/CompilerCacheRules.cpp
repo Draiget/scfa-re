@@ -18,8 +18,10 @@ namespace
   constexpr const char* kWindows = "cmake/ScfaCompilerCacheWindows.cmake";
   constexpr const char* kHeaders = "cmake/ScfaPrecompiledHeaders.cmake";
 
-  // What decides which object is taken. One row for each setting, option and check, so that a failure says what it is
-  // for. https://ccache.dev/manual/latest.html#_configuration_options
+  /**
+   * What decides which object is taken. One row for each setting, option and check, so that a failure says what it is
+   * for. https://ccache.dev/manual/latest.html#_configuration_options
+   */
   const std::vector<Need> kNeeds{
     // ---- ccache's settings ----
     {kCache,
@@ -933,8 +935,10 @@ namespace
     return "";
   }
 
-  // Whoever changes how the cache compiles sees here, on each system and in each way to build, whether an object of
-  // the text is still the one of the files.
+  /**
+   * Whoever changes how the cache compiles sees here, on each system and in each way to build, whether an object of
+   * the text is still the one of the files.
+   */
   TEST(
     CompilerCacheRules,
     TheObjectOfTheTextIsTheOneOfTheFiles

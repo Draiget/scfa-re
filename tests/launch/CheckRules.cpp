@@ -814,7 +814,9 @@ namespace
       << said;
   }
 
-  // It deletes folders in a place that may hold other things, and its logs are all that tells why it failed.
+  /**
+   * It deletes folders in a place that may hold other things, and its logs are all that tells why it failed.
+   */
   TEST(
     CheckRules,
     TheCheckOfThePresetsDeletesItsOwnFolderAlone

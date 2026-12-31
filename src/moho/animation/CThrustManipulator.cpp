@@ -503,8 +503,10 @@ namespace moho
 
 namespace
 {
-  // See the Doxygen comment on the alias above for the full per-instantiation
-  // address list.
+  /**
+   * See the Doxygen comment on the alias above for the full per-instantiation
+   * address list.
+   */
   moho::CThrustManipulatorSerializer gCThrustManipulatorSerializer;
 
   [[nodiscard]] moho::CThrustManipulatorTypeInfo* AcquireCThrustManipulatorTypeInfo()

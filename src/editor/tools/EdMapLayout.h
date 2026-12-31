@@ -169,7 +169,9 @@ namespace scfa::editor
     [[nodiscard]] const LayoutLayer* Layer(int i) const;
     [[nodiscard]] LayoutLayer* LayerById(int id);
 
-    // The generator's settings.
+    /**
+     * The generator's settings.
+     */
     float base = 25.0f;  // ground height (units)
     float water = 20.0f; // water level (units)
     int seed = 1;
@@ -228,7 +230,9 @@ namespace scfa::editor
      */
     bool MoveLayer(int i, int dir);
 
-    // Painting (canvas cells; every tool paints the symmetry's copies too). A stroke wraps them for undo.
+    /**
+     * Painting (canvas cells; every tool paints the symmetry's copies too). A stroke wraps them for undo.
+     */
     bool BeginStroke(int i);
     /**
      * False when nothing changed (no undo step then).

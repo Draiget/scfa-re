@@ -1064,8 +1064,10 @@ fa::string moho::WIN_GetClipboardText()
 
 namespace
 {
-  // Added in our engine implementation (dedicated-server plan WPL.4, WPR.12):
-  // WIN_OkBox's box (moho/misc/WinPlatform.cpp), MB_SETFOREGROUND.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4, WPR.12):
+   * WIN_OkBox's box (moho/misc/WinPlatform.cpp), MB_SETFOREGROUND.
+   */
   void ShowOkBox(
     const scfa::StrArg caption,
     const scfa::StrArg text
@@ -1078,8 +1080,10 @@ namespace
 
   [[maybe_unused]] const bool gOkBoxPresenterSet = (moho::sOkBoxPresenter = &ShowOkBox, true);
 
-  // Added in our engine implementation (dedicated-server plan WPL.4): sAppExitMainLoop, what cfunc_EndLoggingStatsL
-  // (moho/misc/StatItem.cpp) did before the move.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4): sAppExitMainLoop, what cfunc_EndLoggingStatsL
+   * (moho/misc/StatItem.cpp) did before the move.
+   */
   void AppExitMainLoop()
   {
     if (gShellApp != nullptr) {
@@ -1089,8 +1093,10 @@ namespace
 
   [[maybe_unused]] const bool gAppExitMainLoopSet = (moho::sAppExitMainLoop = &AppExitMainLoop, true);
 
-  // Added in our engine implementation (dedicated-server plan WPL.4): the event pump
-  // CSimDriver::PerformNextEvent (moho/sim/SimDriver.cpp) ran before the move.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4): the event pump
+   * CSimDriver::PerformNextEvent (moho/sim/SimDriver.cpp) ran before the move.
+   */
   void AppPumpEvents()
   {
     // The game's windowless replay player (/replaykeyframes) has no shell: nothing to pump.
@@ -1115,8 +1121,10 @@ namespace
 
   [[maybe_unused]] const bool gAppPumpEventsSet = (moho::APP_SetEventPump(&AppPumpEvents), true);
 
-  // Added in our engine implementation (dedicated-server plan WPL.4): sAppPumpStep, the loop body of
-  // PausedMainThread::WaitUntilResumedAndDelete (moho/misc/PausedThread.cpp) before the move.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4): sAppPumpStep, the loop body of
+   * PausedMainThread::WaitUntilResumedAndDelete (moho/misc/PausedThread.cpp) before the move.
+   */
   bool AppPumpStep(
     bool& processIdle
   )

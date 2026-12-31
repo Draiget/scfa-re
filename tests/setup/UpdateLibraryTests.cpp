@@ -123,8 +123,10 @@ TEST(
   );
 }
 
-// The form other tools write, version 1 with the public key after the seed, reads as the same seed; a broken one
-// doesn't.
+/**
+ * The form other tools write, version 1 with the public key after the seed, reads as the same seed; a broken one
+ * doesn't.
+ */
 TEST(
   UpdateReleaseKey,
   ReadsVersion1PrivateKeyPem
@@ -167,7 +169,9 @@ TEST(
   EXPECT_FALSE(moho::CheckReleaseManifest(notJson, moho::SignEd25519(seed, notJson), key).has_value());
 }
 
-// The launcher's replay folders: FAF's own install and vault lines, the mod and version after them.
+/**
+ * The launcher's replay folders: FAF's own install and vault lines, the mod and version after them.
+ */
 TEST(
   UpdateFaPath,
   KeepsFafsLinesAndSetsTheVersion
@@ -231,8 +235,10 @@ TEST(
   EXPECT_EQ(scfa::update::ModFileHeaders({"bin", "x", "", "", "", "", 0}), "");
 }
 
-// A small request (a list, SHA256SUMS, release.json) reads its answer whole, and refuses one that won't end: more than
-// 16 MB, or an error status.
+/**
+ * A small request (a list, SHA256SUMS, release.json) reads its answer whole, and refuses one that won't end: more than
+ * 16 MB, or an error status.
+ */
 TEST(
   UpdateSmallRequest,
   ReadsTheAnswerAndRefusesOneTooBig

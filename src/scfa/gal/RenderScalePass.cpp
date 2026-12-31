@@ -15,8 +15,10 @@ namespace scfa::gal
 {
   namespace
   {
-    // gal render target format 2: B8G8R8A8, the back buffer's format (CD3DDevice's head targets use it too). Depth:
-    // format 3 (D24S8).
+    /**
+     * gal render target format 2: B8G8R8A8, the back buffer's format (CD3DDevice's head targets use it too). Depth:
+     * format 3 (D24S8).
+     */
     constexpr std::uint32_t kColorFormat = 2U;
     constexpr std::uint32_t kDepthFormat = 3U;
 

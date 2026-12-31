@@ -410,13 +410,17 @@ namespace scfa::remote
     [[nodiscard]] std::vector<SBlip>::iterator BlipAt(std::uint32_t id);
     [[nodiscard]] const SUnit* FindUnit(std::uint32_t id) const noexcept;
 
-    // Ascending ids. Each unit has its own address, so a beat whose units come and go moves only pointers.
+    /**
+     * Ascending ids. Each unit has its own address, so a beat whose units come and go moves only pointers.
+     */
     std::vector<std::unique_ptr<SUnit>> mUnits;
     std::vector<std::unique_ptr<SUnit>> mNext;
     std::vector<SBlip> mBlips;                                        // ascending ids
     std::unordered_map<const moho::CAniActor*, SHookState*> mByActor; // read by the hook during ticks
     bool mHooked = false;
-    // #118: units the hook marked this tick (each once), so a beat visits only these, new units and a sweep share.
+    /**
+     * #118: units the hook marked this tick (each once), so a beat visits only these, new units and a sweep share.
+     */
     std::vector<SUnit*> mMarked; // sized to the units before each tick
     std::atomic<std::size_t> mMarkedCount{0};
     std::vector<SUnit*> mNewUnits; // made by this beat's merge

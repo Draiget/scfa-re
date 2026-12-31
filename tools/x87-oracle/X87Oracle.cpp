@@ -63,7 +63,9 @@ namespace
     return value;
   }
 
-  // The precision control does not reach these instructions: they give 64 bits at any setting.
+  /**
+   * The precision control does not reach these instructions: they give 64 bits at any setting.
+   */
   Extended HardwareFsin(
     const Extended operand
   )
@@ -168,7 +170,9 @@ namespace
 
   // ---- the CPU ---------------------------------------------------------------------------------
 
-  // tests/x87_reference/hard-cases.txt as a string literal: cmake/ScfaX87.cmake writes the header.
+  /**
+   * tests/x87_reference/hard-cases.txt as a string literal: cmake/ScfaX87.cmake writes the header.
+   */
   constexpr std::string_view kHardCases =
 #include <x87-hard-cases.inc>
     ;

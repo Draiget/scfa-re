@@ -78,7 +78,9 @@ namespace
     EXPECT_EQ(chain.Last(0), chain.units[2].get());
   }
 
-  // The walk used to stop only at the unit it began with, so it never ended here.
+  /**
+   * The walk used to stop only at the unit it began with, so it never ended here.
+   */
   TEST(
     UnitRuleFixes,
     ACircleAheadOfTheUnitEndsToo
@@ -92,7 +94,9 @@ namespace
     EXPECT_EQ(chain.Last(0), chain.units[3].get());
   }
 
-  // What keeps a factory from closing a circle (Unit::SetGuardedUnit).
+  /**
+   * What keeps a factory from closing a circle (Unit::SetGuardedUnit).
+   */
   TEST(
     UnitRuleFixes,
     AChainKnowsTheUnitsInIt

@@ -145,7 +145,9 @@ TEST(
   differ("table: 21399C08", "function: 21399C08");
 }
 
-// Lua writes a table's entries in hash order, and a key holding an address is ordered by its digits.
+/**
+ * Lua writes a table's entries in hash order, and a key holding an address is ordered by its digits.
+ */
 TEST(
   StateDigest,
   EntriesCountInAnyOrder
@@ -188,7 +190,9 @@ TEST(
   );
 }
 
-// Bytes that are not one value are digested as they are, so they still tell two streams apart.
+/**
+ * Bytes that are not one value are digested as they are, so they still tell two streams apart.
+ */
 TEST(
   StateDigest,
   MalformedAndTrailingBytesStillCount

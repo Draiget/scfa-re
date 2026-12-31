@@ -159,8 +159,10 @@ namespace
     return out;
   }
 
-  // Dispatches to the reflection layer's own `PositionHistory` upcast rather
-  // than repeating the lookup-and-throw.
+  /**
+   * Dispatches to the reflection layer's own `PositionHistory` upcast rather
+   * than repeating the lookup-and-throw.
+   */
   [[nodiscard]] moho::PositionHistory* UpcastPositionHistoryOrThrow(
     const scfa::RRef& source
   )

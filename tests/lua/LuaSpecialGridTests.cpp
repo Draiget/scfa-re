@@ -51,8 +51,10 @@ namespace
     return {std::istreambuf_iterator<char>(in), {}};
   }
 
-  // A control's lazy values are calls that give a number; Set takes a number or a function. The grid's buttons are laid
-  // out from its left or its top, each from the one before, which it names in `after`.
+  /**
+   * A control's lazy values are calls that give a number; Set takes a number or a function. The grid's buttons are laid
+   * out from its left or its top, each from the one before, which it names in `after`.
+   */
   constexpr const char* kStandIns = R"(
     local function Var(value)
       local var = {}
@@ -127,8 +129,10 @@ namespace
     end
   )";
 
-  // The build menu's grid, 100 long: a narrow button takes 10 of it, a wide one 30. It runs in the chunk of the
-  // stand-ins and the grid, after them, with `vertical` set before.
+  /**
+   * The build menu's grid, 100 long: a narrow button takes 10 of it, a wide one 30. It runs in the chunk of the
+   * stand-ins and the grid, after them, with `vertical` set before.
+   */
   constexpr const char* kGrid = R"(
     grid = SpecialGrid({}, vertical)
     grid.Right:Set(100)
@@ -244,8 +248,10 @@ namespace
     });
   }
 
-  // The fourth doesn't fit beside a wide one, but the narrow ones after it still end inside the grid: they can't stay,
-  // as they are laid out from the fourth.
+  /**
+   * The fourth doesn't fit beside a wide one, but the narrow ones after it still end inside the grid: they can't stay,
+   * as they are laid out from the fourth.
+   */
   TEST_F(
     LuaSpecialGrid,
     ButtonsOfMixedWidthsLeaveNoneBehindTheFirstThatDoesntFit
@@ -284,7 +290,9 @@ namespace
     });
   }
 
-  // The construction panel clears the buttons when the grid's edge moves, wherever the grid is scrolled to.
+  /**
+   * The construction panel clears the buttons when the grid's edge moves, wherever the grid is scrolled to.
+   */
   TEST_F(
     LuaSpecialGrid,
     AScrolledGridFillsAgainAfterItsButtonsWereCleared

@@ -1984,7 +1984,9 @@ void moho::MAUI_UpdateTyping(
 
 namespace moho
 {
-  // Added in our engine implementation.
+  /**
+   * Added in our engine implementation.
+   */
   bool ui_CaretApart = true;
 
   TConVar<bool> gTConVar_ui_CaretApart(

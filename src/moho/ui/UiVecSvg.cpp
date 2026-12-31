@@ -261,7 +261,9 @@ namespace moho
         mAt = found + end.size();
       }
 
-      // comments, processing instructions, doctypes and spaces between elements
+      /**
+       * comments, processing instructions, doctypes and spaces between elements
+       */
       void Misc()
       {
         for (;;) {
@@ -1339,7 +1341,9 @@ namespace moho
       double opacityMul = 1.0;
       std::optional<double> blur;
       std::optional<std::pair<std::uint32_t, double>> group;
-      // the clip outline in force (its number and bounds): what is drawn under it shows only inside it
+      /**
+       * the clip outline in force (its number and bounds): what is drawn under it shows only inside it
+       */
       std::optional<std::pair<std::uint32_t, std::array<double, 4>>> clip;
 
       [[nodiscard]] const std::string* Get(

@@ -255,7 +255,9 @@ namespace scfa::headless
     std::string mResult;
     std::FILE* mBeatsFile = nullptr;
 
-    // Totals over all beats compared.
+    /**
+     * Totals over all beats compared.
+     */
     struct STotals
     {
       std::uint64_t beats = 0;
@@ -283,15 +285,19 @@ namespace scfa::headless
       std::uint64_t onScreen = 0;  // unit-beats inside the camera square (`SetCamera`)
       std::uint64_t onScreenOver = 0; // of them, drawn off by more than the limit
       double maxOnScreenError = 0.0;
-      // Plan WP8.5: unit-beats whose limbs move in lockstep (a bone under the pose's world transform moves more than
-      // 0.02 units or 2 degrees between its two poses), and of them those the client holds still (under a tenth of
-      // that): frozen limbs. All units, and inside the camera square.
+      /**
+       * Plan WP8.5: unit-beats whose limbs move in lockstep (a bone under the pose's world transform moves more than
+       * 0.02 units or 2 degrees between its two poses), and of them those the client holds still (under a tenth of
+       * that): frozen limbs. All units, and inside the camera square.
+       */
       std::uint64_t limbsMoving = 0;
       std::uint64_t limbsFrozen = 0;
       std::uint64_t limbsMovingOnScreen = 0;
       std::uint64_t limbsFrozenOnScreen = 0;
-      // Plan WP8.5: the frozen ones on screen by the client's playback: no tracks, tracks but no bone taken from
-      // them, bones taken from them.
+      /**
+       * Plan WP8.5: the frozen ones on screen by the client's playback: no tracks, tracks but no bone taken from
+       * them, bones taken from them.
+       */
       std::uint64_t frozenNoTracks = 0;
       std::uint64_t frozenNothingCovered = 0;
       std::uint64_t frozenCovered = 0;
@@ -349,7 +355,9 @@ namespace scfa::headless
     };
     std::vector<SWorst> mWorst; // the largest drawn errors, a heap of at most kWorstKept
     static constexpr std::size_t kWorstKept = 200;
-    // Per blueprint: unit-beats compared and over the limit, by cause.
+    /**
+     * Per blueprint: unit-beats compared and over the limit, by cause.
+     */
     struct SBlueprintCounts
     {
       std::uint64_t unitBeats = 0;

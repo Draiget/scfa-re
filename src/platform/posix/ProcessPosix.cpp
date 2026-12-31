@@ -42,8 +42,10 @@ extern char** environ;
 
 namespace platform::process
 {
-  // Start's launch, answering the new program's id (below, with Start). A quiet program's standard streams are
-  // /dev/null instead of the game's.
+  /**
+   * Start's launch, answering the new program's id (below, with Start). A quiet program's standard streams are
+   * /dev/null instead of the game's.
+   */
   static std::expected<pid_t, std::string>
   Launch(const std::string& program, const std::vector<std::string>& args, bool quiet);
 

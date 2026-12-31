@@ -35,15 +35,25 @@ namespace scfa::server
 {
   namespace
   {
-    // How long the thread sleeps with nothing arriving: the time a beat's news and a resend can wait.
+    /**
+     * How long the thread sleeps with nothing arriving: the time a beat's news and a resend can wait.
+     */
     constexpr int kWaitMilliseconds = 5;
-    // A stream message: type, 2 bytes of whole size, payload (moho/net/CMessage.h). The intake takes it from here.
+    /**
+     * A stream message: type, 2 bytes of whole size, payload (moho/net/CMessage.h). The intake takes it from here.
+     */
     constexpr std::size_t kCommandHeaderBytes = 3;
-    // About a minute of a big game's views: past this a player isn't keeping up, and holds memory for nothing.
+    /**
+     * About a minute of a big game's views: past this a player isn't keeping up, and holds memory for nothing.
+     */
     constexpr std::uint64_t kMaxUnackedViewBytes = 16u * 1024u * 1024u;
-    // Plan WPR.50: a participant counted away is heard again once something came this recently (keepalives: 0.25 s).
+    /**
+     * Plan WPR.50: a participant counted away is heard again once something came this recently (keepalives: 0.25 s).
+     */
     constexpr std::uint64_t kHeardAgainUs = 1'000'000u;
-    // Plan WP11.4: how often the roster is looked at, and how often ping and quiet time alone send it again.
+    /**
+     * Plan WP11.4: how often the roster is looked at, and how often ping and quiet time alone send it again.
+     */
     constexpr std::uint64_t kRosterCheckUs = 100'000u;
     constexpr std::uint64_t kRosterTimesUs = 1'000'000u;
 
@@ -117,9 +127,11 @@ namespace scfa::server
       return text;
     }
 
-    // Plan WP10.13 (docs/reference/SWITCHES.md, server): in a 10-minute 8v8 with two remote players, level 3 sent
-    // them 30.9 MB of datagrams for 2.9 s more of the network thread's CPU, level 1 32.8 MB for 1.2 s more, off 56.6
-    // MB. Level 3: the fewest bytes, and the cost is on the network thread, not the sim's.
+    /**
+     * Plan WP10.13 (docs/reference/SWITCHES.md, server): in a 10-minute 8v8 with two remote players, level 3 sent
+     * them 30.9 MB of datagrams for 2.9 s more of the network thread's CPU, level 1 32.8 MB for 1.2 s more, off 56.6
+     * MB. Level 3: the fewest bytes, and the cost is on the network thread, not the sim's.
+     */
     constexpr int kDefaultViewCompression = 3;
     constexpr int kMaxViewCompression = 19;
     std::int32_t srv_ViewCompression = kDefaultViewCompression;

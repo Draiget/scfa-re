@@ -14,7 +14,9 @@
 
 namespace moho
 {
-  // Added in our engine implementation (ren_RayPoints): see RayPoints.h.
+  /**
+   * Added in our engine implementation (ren_RayPoints): see RayPoints.h.
+   */
   int ren_RayPoints = 1;
   int ren_RayPointsMax = static_cast<int>(kRayPointsFullHd);
 

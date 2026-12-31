@@ -114,13 +114,15 @@ namespace moho
     );
 
   public:
-    // These are sheet handles held at the interface, not at a leaf type.
-    // `MeshMaterial::Create` fills five of them from
-    // `ID3DDeviceResources::GetTexture`, which yields `RD3DTextureResource`.
-    // `mEnvironmentSheet` additionally takes the terrain's per-environment
-    // lookup, a different concrete sheet. The one type that both producers and
-    // the `ShaderVar::GetTexture` consumer accept is their shared
-    // `ID3DTextureSheet` base.
+    /**
+     * These are sheet handles held at the interface, not at a leaf type.
+     * `MeshMaterial::Create` fills five of them from
+     * `ID3DDeviceResources::GetTexture`, which yields `RD3DTextureResource`.
+     * `mEnvironmentSheet` additionally takes the terrain's per-environment
+     * lookup, a different concrete sheet. The one type that both producers and
+     * the `ShaderVar::GetTexture` consumer accept is their shared
+     * `ID3DTextureSheet` base.
+     */
     fa::string mShaderAnnotation;
     std::shared_ptr<ID3DTextureSheet> mAlbedoSheet;
     std::shared_ptr<ID3DTextureSheet> mNormalsSheet;
@@ -129,10 +131,12 @@ namespace moho
     std::shared_ptr<ID3DTextureSheet> mSecondarySheet;
     std::shared_ptr<ID3DTextureSheet> mEnvironmentSheet;
     std::int32_t mShaderIndex;
-    // The two technique names the cartographic and depth passes resolve from
-    // `mShaderAnnotation` the first time they reach this material, each with
-    // the byte that records it was looked up -- an empty name is a valid,
-    // cached answer.
+    /**
+     * The two technique names the cartographic and depth passes resolve from
+     * `mShaderAnnotation` the first time they reach this material, each with
+     * the byte that records it was looked up -- an empty name is a valid,
+     * cached answer.
+     */
     fa::string mCartographicTechnique;
     fa::string mDepthTechnique;
     bool mCartographicTechniqueResolved;
@@ -489,7 +493,9 @@ namespace moho
     static constexpr std::uint8_t kDrawnBoxStances = 8;
 
   public:
-    // The TDatListItem<MeshInstance, void> base.
+    /**
+     * The TDatListItem<MeshInstance, void> base.
+     */
     SpatialDBEntry<MeshInstance> db;
     std::shared_ptr<Mesh> mesh;
     std::int32_t color;
@@ -509,8 +515,10 @@ namespace moho
     std::uint8_t hasStanceUpdatePending;
     std::uint8_t isStaticPose;
     std::uint8_t isLocked;
-    // Added in our engine implementation in the padding (ren_MeshPoseStill): curPose already holds
-    // startPose and endPose, which match, so blending them again would give the same pose.
+    /**
+     * Added in our engine implementation in the padding (ren_MeshPoseStill): curPose already holds
+     * startPose and endPose, which match, so blending them again would give the same pose.
+     */
     std::uint8_t poseStill{};
     std::shared_ptr<const CAniPose> startPose;
     std::shared_ptr<const CAniPose> endPose;
@@ -979,9 +987,11 @@ namespace moho
 
     MeshEnvironment meshEnvironment;
     MeshRendererMeshCacheTree meshCacheTree;
-    // Global/shared texture lanes loaded by LoadGlobalTextures. They are the
-    // owning resource handles, not the extracted `TextureD3D9`, so the lane
-    // type is `RD3DTextureResource`.
+    /**
+     * Global/shared texture lanes loaded by LoadGlobalTextures. They are the
+     * owning resource handles, not the extracted `TextureD3D9`, so the lane
+     * type is `RD3DTextureResource`.
+     */
     std::shared_ptr<RD3DTextureResource> dissolveTex;
     std::shared_ptr<RD3DTextureResource> meshEnvironmentTex;
     std::shared_ptr<RD3DTextureResource> anisotropiclookupTex;

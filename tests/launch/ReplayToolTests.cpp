@@ -137,8 +137,10 @@ namespace
     return Shown(verdict ? *verdict : course.WholeGame(1000), course);
   }
 
-  // The sim writes the line in its own words, and the program finds it by them. When only one of the two changed, each
-  // game that differed from its recording passed (https://github.com/Draiget/scfa-re/pull/864).
+  /**
+   * The sim writes the line in its own words, and the program finds it by them. When only one of the two changed, each
+   * game that differed from its recording passed (https://github.com/Draiget/scfa-re/pull/864).
+   */
   TEST_F(
     ReplayTool,
     AGameThatDiffersIsADesync
@@ -157,7 +159,9 @@ namespace
     );
   }
 
-  // Two players whose games had parted already: no build can match both.
+  /**
+   * Two players whose games had parted already: no build can match both.
+   */
   TEST_F(
     ReplayTool,
     ASplitOfTheLiveGameIsNoneOfOurs
@@ -194,8 +198,10 @@ namespace
 
   // ---- A stretch of a game ----
 
-  // What matches is no pass, and only a checksum that both sides have counts. The engine drops one that came too late,
-  // and says nothing that the program reads.
+  /**
+   * What matches is no pass, and only a checksum that both sides have counts. The engine drops one that came too late,
+   * and says nothing that the program reads.
+   */
   TEST_F(
     ReplayTool,
     AStretchThatMatchesIsNoPass
@@ -228,7 +234,9 @@ namespace
     EXPECT_EQ(judge(End(1000), "500 b\n550 d\n", {}), "stretch") << "Other left at beat 500";
   }
 
-  // B's game differs at beat 1000 and is another one from there on, so at 1050 only A counts.
+  /**
+   * B's game differs at beat 1000 and is another one from there on, so at 1050 only A counts.
+   */
   TEST_F(
     ReplayTool,
     WhoHasLeftIsNotCompared
@@ -343,8 +351,10 @@ namespace
     EXPECT_EQ(shared.Limits(0), "1000000000:499999950") << "Others write on the disk as well.";
   }
 
-  // headless packs a point while it saves it and stops at its limit by itself. The program keeps one only when headless
-  // called it whole.
+  /**
+   * headless packs a point while it saves it and stops at its limit by itself. The program keeps one only when headless
+   * called it whole.
+   */
   TEST_F(
     ReplayTool,
     OnlyAWholePointIsKept
@@ -446,8 +456,10 @@ namespace
     ) << full;
   }
 
-  // Whatever a fault of theirs may be: the system stops headless from filling the disk with one file, without a signal
-  // that would end it.
+  /**
+   * Whatever a fault of theirs may be: the system stops headless from filling the disk with one file, without a signal
+   * that would end it.
+   */
   TEST_F(
     ReplayTool,
     TheSystemLimitsTheFilesOfAStretch
@@ -502,8 +514,10 @@ namespace
     return Load(folder / "nothing.zip");
   }
 
-  // A damaged recording says nothing about the game in it. It is fetched again, and one that stays damaged fails the
-  // check by its name, as a version of M28AI that is not there does. Only what can never be played is left out.
+  /**
+   * A damaged recording says nothing about the game in it. It is fetched again, and one that stays damaged fails the
+   * check by its name, as a version of M28AI that is not there does. Only what can never be played is left out.
+   */
   TEST_F(
     ReplayTool,
     ADamagedRecordingIsFetchedAgainOrNamed
@@ -592,7 +606,9 @@ namespace
     EXPECT_EQ(Join(NamesIn(folder / "pool"), " "), "1.scfareplay");
   }
 
-  // Windows only begins to end a program when it is told to, and a big one takes a while.
+  /**
+   * Windows only begins to end a program when it is told to, and a big one takes a while.
+   */
   TEST_F(
     ReplayTool,
     AProgramHasEndedWhenItIsStopped
@@ -612,8 +628,10 @@ namespace
     }
   }
 
-  // A game that differs is stopped there. Its last words are read and its folder goes only when it has ended: until
-  // then Windows lets nobody delete what it writes.
+  /**
+   * A game that differs is stopped there. Its last words are read and its folder goes only when it has ended: until
+   * then Windows lets nobody delete what it writes.
+   */
   TEST_F(
     ReplayTool,
     AGameThatDiffersIsStoppedAndLeavesNothing
@@ -669,7 +687,9 @@ namespace
 
   // ---- Plans and reports ----
 
-  // The sets that are drawn stay the same ones: a failure that is new then means a change of the engine.
+  /**
+   * The sets that are drawn stay the same ones: a failure that is new then means a change of the engine.
+   */
   TEST_F(
     ReplayTool,
     ASeedDrawsTheReplaysThatItAlwaysDrew
@@ -736,7 +756,9 @@ namespace
       << report.text;
   }
 
-  // The list named only the game once, and any later desync of it passed.
+  /**
+   * The list named only the game once, and any later desync of it passed.
+   */
   TEST_F(
     ReplayTool,
     AKnownDesyncHidesNoOther
@@ -793,7 +815,9 @@ namespace
       "\n";
   }
 
-  // Only what was played to its end counts, and a change is the one of the replays that both runs timed.
+  /**
+   * Only what was played to its end counts, and a change is the one of the replays that both runs timed.
+   */
   TEST_F(
     ReplayTool,
     ATimedRunIsComparedReplayByReplay
@@ -979,7 +1003,9 @@ namespace
     EXPECT_EQ(LoadJson(tokens).String("access_token"), "one") << "One that is refused leaves the keys that there are.";
   }
 
-  // A key lasts an hour, and an export asks for longer than that.
+  /**
+   * A key lasts an hour, and an export asks for longer than that.
+   */
   TEST_F(
     ReplayTool,
     AnExportRenewsItsKeyAndABuildListsWhatCanBePlayed

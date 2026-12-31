@@ -17,7 +17,9 @@ namespace scfa::editor
 {
   namespace
   {
-    // Node layout in graph units.
+    /**
+     * Node layout in graph units.
+     */
     constexpr float kNodeW = 170.0f;
     constexpr float kHeader = 24.0f;
     constexpr float kRow = 20.0f;

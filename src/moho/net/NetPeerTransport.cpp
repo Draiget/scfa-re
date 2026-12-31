@@ -26,18 +26,24 @@ namespace moho
     constexpr std::size_t kMaxDelivered = 4096; // like the socket's receive buffer
     constexpr std::size_t kMaxHeld = 256;
 
-    // Built on first use and never destroyed: a connector's thread may use
-    // the table until it ends, and then deletes its connector, whose
-    // destructor forgets it here; both can happen while the process exits
-    // (the game's WinMain and the Linux client's main return without
-    // waiting for connector threads).
+    /**
+     * Built on first use and never destroyed: a connector's thread may use
+     * the table until it ends, and then deletes its connector, whose
+     * destructor forgets it here; both can happen while the process exits
+     * (the game's WinMain and the Linux client's main return without
+     * waiting for connector threads).
+     */
     struct TransportTable
     {
       std::mutex lock;
-      // Key nullptr: transports for every connector.
+      /**
+       * Key nullptr: transports for every connector.
+       */
       std::map<const CNetUDPConnector*, ConnectorEntry> connectors;
-      // For those: the connector that sent to the address first, and what
-      // arrived before it did.
+      /**
+       * For those: the connector that sent to the address first, and what
+       * arrived before it did.
+       */
       std::map<AddressKey, CNetUDPConnector*> anySender;
       std::map<AddressKey, std::vector<SNetDeliveredDatagram>> held;
     };
@@ -48,8 +54,10 @@ namespace moho
       return *table;
     }
 
-    // The table's lock held. The connector's destructor forgets its entry
-    // first, so a connector found in the table is alive.
+    /**
+     * The table's lock held. The connector's destructor forgets its entry
+     * first, so a connector found in the table is alive.
+     */
     void QueueLocked(
       TransportTable& table,
       CNetUDPConnector* connector,

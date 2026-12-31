@@ -203,7 +203,9 @@ TEST(
   }
 }
 
-// What the camera's movement already explains, or nobody could see, costs nothing.
+/**
+ * What the camera's movement already explains, or nobody could see, costs nothing.
+ */
 TEST(
   UnitMotionTests,
   WhatNeedNotBeAskedIsLeftOut
@@ -231,7 +233,9 @@ TEST(
   EXPECT_FALSE(grid.Finish()) << "smaller than a pixel";
 }
 
-// A unit that the camera stands in may show anywhere.
+/**
+ * A unit that the camera stands in may show anywhere.
+ */
 TEST(
   UnitMotionTests,
   AUnitAtTheCameraIsAskedEverywhere
@@ -246,7 +250,9 @@ TEST(
   EXPECT_EQ(Listed(grid, {kWidth - 1.0f, kHeight - 1.0f}).size(), 1U);
 }
 
-// A square full of units lists so many and no more, and each list holds units of its own.
+/**
+ * A square full of units lists so many and no more, and each list holds units of its own.
+ */
 TEST(
   UnitMotionTests,
   ACrowdedSquareListsAsManyAsItMay

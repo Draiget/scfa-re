@@ -6,7 +6,9 @@
 #include <cstddef>
 #include <cstdint>
 
-// Added in our engine implementation: the switches of the shipped collector's mark and sweep.
+/**
+ * Added in our engine implementation: the switches of the shipped collector's mark and sweep.
+ */
 namespace moho
 {
   /**

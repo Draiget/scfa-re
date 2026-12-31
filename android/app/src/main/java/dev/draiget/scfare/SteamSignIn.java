@@ -11,7 +11,9 @@ import java.util.concurrent.TimeUnit;
  * the page's taps wait for it in a queue.
  */
 final class SteamSignIn {
-    /** Steam's side (SteamDownload); each call gives DONE, WAITING or a Problem's number. */
+    /**
+     * Steam's side (SteamDownload); each call gives DONE, WAITING or a Problem's number.
+     */
     interface Steam {
         int startQr();
 
@@ -23,24 +25,34 @@ final class SteamSignIn {
 
         String qrLink();
 
-        /** The GUARD_ bits of a sign-in by password. */
+        /**
+         * The GUARD_ bits of a sign-in by password.
+         */
         int guard();
 
         long pauseMs();
     }
 
-    /** What the player sees, told on the thread that runs the sign-in. */
+    /**
+     * What the player sees, told on the thread that runs the sign-in.
+     */
     interface Page {
-        /** The QR code to show, beside the fields for name and password; null: it is no longer good. */
+        /**
+         * The QR code to show, beside the fields for name and password; null: it is no longer good.
+         */
         void qr(String link);
 
-        /** The password was right: how to confirm the sign-in, as GUARD_ bits. */
+        /**
+         * The password was right: how to confirm the sign-in, as GUARD_ bits.
+         */
         void confirm(int guard);
 
         void problem(SteamDownload.Problem problem);
     }
 
-    /** How often in a row Steam may not be reached before a sign-in ends: a phone changes its network meanwhile. */
+    /**
+     * How often in a row Steam may not be reached before a sign-in ends: a phone changes its network meanwhile.
+     */
     static final int MOST_MISSES = 5;
 
     private sealed interface Step {}
@@ -67,12 +79,16 @@ final class SteamSignIn {
         this.page = page;
     }
 
-    /** Begins again with a new QR code. */
+    /**
+     * Begins again with a new QR code.
+     */
     void newQr() {
         steps.add(new NewQr());
     }
 
-    /** Both as UTF-8; `password` is overwritten once Steam has it. */
+    /**
+     * Both as UTF-8; `password` is overwritten once Steam has it.
+     */
     void password(byte[] name, byte[] password) {
         steps.add(new Password(name, password));
     }
@@ -81,13 +97,17 @@ final class SteamSignIn {
         steps.add(new Code(code));
     }
 
-    /** From any thread: run returns once what it asks Steam has an answer. */
+    /**
+     * From any thread: run returns once what it asks Steam has an answer.
+     */
     void end() {
         ended = true;
         steps.add(new End());
     }
 
-    /** Signs in; true once Steam approved it, false when it was ended before. */
+    /**
+     * Signs in; true once Steam approved it, false when it was ended before.
+     */
     boolean run() {
         try {
             startQr();
@@ -147,7 +167,9 @@ final class SteamSignIn {
         }
     }
 
-    /** Whether Steam took the code. After a wrong one the sign-in waits on for another. */
+    /**
+     * Whether Steam took the code. After a wrong one the sign-in waits on for another.
+     */
     private boolean giveCode(String code) {
         int answer = steam.giveCode(code);
         if (answer == SteamDownload.DONE) {
@@ -188,7 +210,9 @@ final class SteamSignIn {
         return false;
     }
 
-    /** Back to the QR code and the fields, with why. */
+    /**
+     * Back to the QR code and the fields, with why.
+     */
     private void startOver(SteamDownload.Problem problem) {
         startQr();
         page.problem(problem);

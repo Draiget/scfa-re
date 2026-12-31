@@ -65,8 +65,10 @@ namespace
     std::uint32_t watching = 0u;
     std::map<std::int32_t, std::uint32_t> blips; // another army's unit: the views that draw its blip
     std::map<std::int32_t, std::int32_t> blipOf; // and that blip's sim id (plan WP9.3)
-    // Plan WP9.3: with `translate`, each view's lane names entities by its client's ids (`clientIds`: sim id -> the
-    // view's id; an id not in it maps to itself).
+    /**
+     * Plan WP9.3: with `translate`, each view's lane names entities by its client's ids (`clientIds`: sim id -> the
+     * view's id; an id not in it maps to itself).
+     */
     bool translate = false;
     std::map<std::int32_t, std::int32_t> clientIds[2];
     bool fresh[2]{};

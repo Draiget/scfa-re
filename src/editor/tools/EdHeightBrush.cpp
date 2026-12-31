@@ -13,19 +13,27 @@ namespace scfa::editor
 {
   namespace
   {
-    // Raise and Lower at full strength, in game units a second; Noise's amplitude likewise.
+    /**
+     * Raise and Lower at full strength, in game units a second; Noise's amplitude likewise.
+     */
     constexpr float kRaiseUnitsPerSecond = 30.0f;
     constexpr float kNoiseUnitsPerSecond = 15.0f;
-    // Smooth and Flatten at full strength close this share of the gap each second (capped at all of it).
+    /**
+     * Smooth and Flatten at full strength close this share of the gap each second (capped at all of it).
+     */
     constexpr float kBlendPerSecond = 8.0f;
-    // Sharpen grows the ground's detail by this share of its difference from the blur each second at full strength:
-    // it feeds on its own result, so Smooth's rate would multiply the relief some fifty times a second.
+    /**
+     * Sharpen grows the ground's detail by this share of its difference from the blur each second at full strength:
+     * it feeds on its own result, so Smooth's rate would multiply the relief some fifty times a second.
+     */
     constexpr float kSharpenPerSecond = 1.5f;
     constexpr float kErodeStepsPerSecond = 60.0f;
     constexpr float kWordsPerUnit = 128.0f;
     constexpr double kTwoPi = 6.283185307179586;
-    // N-way turns: copies are written this many samples past the brush's edge, since the heights a copy
-    // reads between samples (and their own turned-back samples) reach that far.
+    /**
+     * N-way turns: copies are written this many samples past the brush's edge, since the heights a copy
+     * reads between samples (and their own turned-back samples) reach that far.
+     */
     constexpr float kTurnRim = 2.0f;
 
     [[nodiscard]] bool NeedsSquare(
@@ -179,8 +187,10 @@ namespace scfa::editor
       return 1.0f - u * u * (3.0f - 2.0f * u);
     }
 
-    // FAF Studio's smooth value noise (EdBrush.h, terrain.lua): one hashed value in -1..1 per lattice point, blended
-    // with a smoothstep between them; a function of the sample and the seed only.
+    /**
+     * FAF Studio's smooth value noise (EdBrush.h, terrain.lua): one hashed value in -1..1 per lattice point, blended
+     * with a smoothstep between them; a function of the sample and the seed only.
+     */
     [[nodiscard]] float LatticeNoise(
       const int x,
       const int z,
@@ -248,7 +258,9 @@ namespace scfa::editor
       return norm > 0.0f ? total / norm : 0.0f;
     }
 
-    // FAF Studio's procedural brush shapes (brushes.lua), in doubles.
+    /**
+     * FAF Studio's procedural brush shapes (brushes.lua), in doubles.
+     */
     [[nodiscard]] double ShapeSmooth(
       const double a,
       const double b,
@@ -995,8 +1007,10 @@ namespace scfa::editor
 
     namespace erosion = scfa::editor::field::erosion;
 
-    // Studio puts down an erosion dab every so often along a stroke; here a step lasts a frame, so a dab's rounds of
-    // droplets and its deposit (the brush's ero settings) follow the step's time as if 15 dabs a second were put down.
+    /**
+     * Studio puts down an erosion dab every so often along a stroke; here a step lasts a frame, so a dab's rounds of
+     * droplets and its deposit (the brush's ero settings) follow the step's time as if 15 dabs a second were put down.
+     */
     constexpr double kErosionDabsPerSecond = 15.0;
 
     [[nodiscard]] int ErosionModeOf(

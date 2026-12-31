@@ -144,8 +144,10 @@ namespace
   constexpr int kPooledTrailSegmentBufferCount = 100;
   constexpr std::uint32_t kTrailSegmentCapacity = 100U;
 
-  // FAF FA-Binary-Patches #165 (Increase particle and segment render-buffer pool capacities):
-  // the pools `Init` fills, 4096 particle buffers (was 400) and 400 trail-segment buffers (was 100).
+  /**
+   * FAF FA-Binary-Patches #165 (Increase particle and segment render-buffer pool capacities):
+   * the pools `Init` fills, 4096 particle buffers (was 400) and 400 trail-segment buffers (was 100).
+   */
   constexpr int kLargePooledTrailSegmentBufferCount = 400;
 
   constexpr int kTrailVertexFormatToken = 12;

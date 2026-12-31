@@ -64,8 +64,10 @@
 #include "remote/client/RemoteClientManager.h"
 #endif
 
-// Added in our engine implementation: helpers shared with the file these
-// functions came from.
+/**
+ * Added in our engine implementation: helpers shared with the file these
+ * functions came from.
+ */
 namespace
 {
   [[nodiscard]] moho::SSavedGameHeader BuildSavedGameHeader(
@@ -1222,8 +1224,10 @@ namespace moho
 
   namespace
   {
-    // Added in our engine implementation (issue #575): the save module is linked by headless and the server too,
-    // which have neither.
+    /**
+     * Added in our engine implementation (issue #575): the save module is linked by headless and the server too,
+     * which have neither.
+     */
     struct SSessionSaveHooks
     {
       SSessionSaveHooks()

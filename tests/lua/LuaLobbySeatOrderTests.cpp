@@ -14,7 +14,9 @@ namespace
   class LuaLobbySeatOrder : public scfa_lua_tests::LuaLobbyHookFixture
   {
   protected:
-    // What the lobby's script uses of FAF's file.
+    /**
+     * What the lobby's script uses of FAF's file.
+     */
     const char* BeforeHook() const override
     {
       return R"(
@@ -255,7 +257,9 @@ namespace
     EXPECT_EQ(Num("return RowAt(2).slot"), 2.0);
   }
 
-  // A low window scrolls the list: its rows lie in a box that moves, and those out of sight are hidden.
+  /**
+   * A low window scrolls the list: its rows lie in a box that moves, and those out of sight are hidden.
+   */
   TEST_F(
     LuaLobbySeatOrder,
     AScrolledListHasTheSameOrder
@@ -280,7 +284,9 @@ namespace
     EXPECT_TRUE(Bool("return shift == 2 * room.rowPitch"));
   }
 
-  // A guest's list is filled as the players' options arrive, and the guest is another player.
+  /**
+   * A guest's list is filled as the players' options arrive, and the guest is another player.
+   */
   TEST_F(
     LuaLobbySeatOrder,
     HostAndGuestSeeTheSameList
@@ -337,7 +343,9 @@ namespace
     );
   }
 
-  // FAF's file puts its rows in the order of the seats when it makes them, and our script leaves them there.
+  /**
+   * FAF's file puts its rows in the order of the seats when it makes them, and our script leaves them there.
+   */
   TEST_F(
     LuaLobbySeatOrder,
     TheClassicListIsLeftAsFafMakesIt

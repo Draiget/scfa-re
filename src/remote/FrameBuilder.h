@@ -270,7 +270,9 @@ namespace scfa::remote
       std::uint32_t blueprint = 0;
       std::uint32_t tickCreated = 0;
       std::uint32_t records[SSharedUpdate::kModes]{kNoRecord, kNoRecord, kNoRecord};
-      // Issue #529: where the entity stood at its last update; a beat that starts elsewhere is a jump.
+      /**
+       * Issue #529: where the entity stood at its last update; a beat that starts elsewhere is a jump.
+       */
       std::array<float, 3> placedAt{};
       bool placed = false;
     };
@@ -846,8 +848,10 @@ namespace scfa::remote
     const wire::SContentTables& mTables;
     wire::SFrameCodec mCodec;
     std::uint32_t mOrphanBeats;
-    // The world in ascending id order, as frames list it. Plan WPR.35: one flat index over stable
-    // slots, so each beat's thousands of lookups and the frame's walk stay within a few arrays.
+    /**
+     * The world in ascending id order, as frames list it. Plan WPR.35: one flat index over stable
+     * slots, so each beat's thousands of lookups and the frame's walk stay within a few arrays.
+     */
     std::vector<SWorldEntry> mWorldIndex;
     scfa::core::ChunkedVector<const wire::SEntityRecord*> mWorldSlots; // a shared record or a local one
     std::vector<std::uint32_t> mFreeSlots;

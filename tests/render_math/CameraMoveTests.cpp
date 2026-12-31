@@ -94,7 +94,9 @@ namespace
     }
   }
 
-  // The camera of the mission Operation Trident (issue #1285).
+  /**
+   * The camera of the mission Operation Trident (issue #1285).
+   */
   TEST_F(
     CameraMove,
     OperationTridentsThirdMoveTurnsTheShortWay

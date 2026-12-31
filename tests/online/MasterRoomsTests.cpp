@@ -126,7 +126,9 @@ TEST(
   EXPECT_FALSE(room.AllReady()) << "one player is no game";
 }
 
-// The room's window has a row for each place.
+/**
+ * The room's window has a row for each place.
+ */
 TEST(
   MasterRooms,
   NoAnswerGivesARoomMorePlacesThanAGameHas
@@ -222,7 +224,9 @@ TEST(
   EXPECT_NE(rooms.Look().refusal.find("no longer in the room"), std::string::npos);
 }
 
-// The code goes along with an invite to the room, so it has to be the one of the room the player is in.
+/**
+ * The code goes along with an invite to the room, so it has to be the one of the room the player is in.
+ */
 TEST(
   MasterRooms,
   TheOwnRoomsCodeIsKnownOnlyFromEnteringIt

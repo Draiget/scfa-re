@@ -21,9 +21,13 @@ namespace scfa::gal
     constexpr std::uint32_t kAtiDeviceRadeonX800 = 10626U;
     constexpr std::uint32_t kAtiDeviceRadeonX850 = 10658U;
     constexpr std::uint32_t kAtiDeviceRadeonX1650 = 10754U;
-    // ATI's instancing switch: a surface format check for FOURCC 'INST'.
+    /**
+     * ATI's instancing switch: a surface format check for FOURCC 'INST'.
+     */
     constexpr D3DFORMAT kInstancingFourCC = static_cast<D3DFORMAT>(MAKEFOURCC('I', 'N', 'S', 'T'));
-    // bounds check (zero is rejected before the lookup).
+    /**
+     * bounds check (zero is rejected before the lookup).
+     */
     constexpr D3DPRIMITIVETYPE kTopologyPrimitiveTypes[6] = {
       D3DPT_POINTLIST,
       D3DPT_POINTLIST,
@@ -64,7 +68,9 @@ namespace scfa::gal
     std::uint32_t FormatToD3DFormat(std::uint32_t formatToken);
     std::uint32_t FormatGalToD3D(std::uint32_t mohoFormat);
 
-    // save paths index it directly.
+    /**
+     * save paths index it directly.
+     */
     constexpr D3DXIMAGE_FILEFORMAT kD3DXImageFileFormats[5] = {
       D3DXIFF_BMP,
       D3DXIFF_JPG,

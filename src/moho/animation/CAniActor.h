@@ -90,8 +90,10 @@ namespace moho
   class CAniActor
   {
   public:
-    // Added in our engine implementation (sim_UnitParts, 64-bit): a unit's first actor sits in the
-    // block behind the unit (moho/core/PartSlab.h).
+    /**
+     * Added in our engine implementation (sim_UnitParts, 64-bit): a unit's first actor sits in the
+     * block behind the unit (moho/core/PartSlab.h).
+     */
     SCFA_PART_SLAB_ALLOCATED
 
     CAniActor() = default;
@@ -211,7 +213,9 @@ namespace moho
     std::shared_ptr<CAniPose> mPriorPose;
     TDatList<IAniManipulator, void> mManipulatorsByPrecedence;
 
-    // Added in our engine implementation (sim_PoseQueueKept): the bits of mPoseQueueKept.
+    /**
+     * Added in our engine implementation (sim_PoseQueueKept): the bits of mPoseQueueKept.
+     */
     static constexpr std::uint8_t kPoseQueueYes = 1u;     // every one can run in a pose job, also at the next steps
     static constexpr std::uint8_t kPoseQueueStorage = 2u; // one reads the army's stored resources
     static constexpr std::uint8_t kPoseQueueAim = 4u;     // the aim manipulators have no target and stand still

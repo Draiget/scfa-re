@@ -19,8 +19,10 @@ namespace moho::water
       Still,   // nothing moves
     };
 
-    // Seconds of the water's own time out of sight. A look away of two seconds changes nothing, and after eight more
-    // about a twentieth of the foam of a wake is left (kFoamKept a step).
+    /**
+     * Seconds of the water's own time out of sight. A look away of two seconds changes nothing, and after eight more
+     * about a twentieth of the foam of a wake is left (kFoamKept a step).
+     */
     static constexpr float kPushed = 2.0f;
     static constexpr float kFading = 8.0f;
 

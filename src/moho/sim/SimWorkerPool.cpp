@@ -38,14 +38,20 @@ namespace moho
 
   namespace
   {
-    // More workers than usable CPUs only adds contention.
+    /**
+     * More workers than usable CPUs only adds contention.
+     */
     constexpr unsigned int kMaxWorkers = 64u;
 
-    // No setting gives this count: a pool that has it asks the system again at its next dispatch.
+    /**
+     * No setting gives this count: a pool that has it asks the system again at its next dispatch.
+     */
     constexpr unsigned int kAskAgain = ~0u;
 
-    // True on a thread while it is inside CSimWorkerPool::Run as the dispatcher, so a job body that
-    // calls Run again takes the serial path instead of deadlocking on its own dispatch.
+    /**
+     * True on a thread while it is inside CSimWorkerPool::Run as the dispatcher, so a job body that
+     * calls Run again takes the serial path instead of deadlocking on its own dispatch.
+     */
     thread_local bool tIsDispatchingSimJob = false;
 
     /**
@@ -242,7 +248,9 @@ namespace moho
     std::mutex errorMutex;
     std::exception_ptr firstError;
 
-    // StartAsync's dispatch, held until FinishAsync; touched only by the dispatching thread.
+    /**
+     * StartAsync's dispatch, held until FinishAsync; touched only by the dispatching thread.
+     */
     std::unique_lock<std::mutex> asyncDispatchLock;
     std::atomic<bool> asyncPending{false}; // also read by a thread that wants the workers to end
 

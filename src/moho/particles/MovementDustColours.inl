@@ -1,8 +1,10 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Rows in movement_dust.dds, followed by the lifetime, birth rate, size and motion of that material.
-// The first row is the fallback for maps with no surface classification.
+/**
+ * Rows in movement_dust.dds, followed by the lifetime, birth rate, size and motion of that material.
+ * The first row is the fallback for maps with no surface classification.
+ */
 inline constexpr Soil kSoil[] = {
   {1, 1, 56, .42f, 1.4f, 1.005818f, .18f, 1.037232f, .14f, 1.345344f, .29f, .15f, .03f, .012f, 9, true},
   {2, 2, 58, .42f, 1.5f, 1.017455f, .18f, 1.068984f, .14f, 1.386528f, .29f, .15f, .03f, .012f, 9, false},

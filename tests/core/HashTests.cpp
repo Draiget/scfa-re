@@ -84,8 +84,10 @@ namespace
     const char* sha256;
   };
 
-  // hashlib.md5 / hashlib.sha256 of BoundaryInput(size): the sizes that land just before, on and after the
-  // point where the length no longer fits (55/56) and where a block fills (63/64/65), once and twice.
+  /**
+   * hashlib.md5 / hashlib.sha256 of BoundaryInput(size): the sizes that land just before, on and after the
+   * point where the length no longer fits (55/56) and where a block fills (63/64/65), once and twice.
+   */
   constexpr BoundaryVector kBoundaryVectors[] = {
     {55u, "52c0e574e1198de5fe3f8f11440dcb1b", "e7313d333c272e639f790978283f9eb392e843d0f29b7016828bb1daa4aac70b"},
     {56u, "46c9907fc908ee68b1e7b8e71286a518", "4324d65f3c103567f5589c710bc08f8523f929a9272e3af36fc968e52abc6c27"},

@@ -69,7 +69,9 @@ namespace moho
     ~CConCommand();
   };
 
-  // Address-backed startup convar payloads.
+  /**
+   * Address-backed startup convar payloads.
+   */
   extern bool con_TestVarBool;
   extern int con_TestVar;
   extern std::uint8_t con_TestVarUByte;
@@ -94,9 +96,11 @@ namespace moho
   extern float ai_InitialEnergyCurrencyMax;
   extern float ai_InitialMassCurrencyMax;
 
-  // Console-tunable globals with no other subsystem owner (no consumer reads
-  // them yet; storage lives in CConCommand.cpp alongside the rest of this
-  // "no other home" bucket).
+  /**
+   * Console-tunable globals with no other subsystem owner (no consumer reads
+   * them yet; storage lives in CConCommand.cpp alongside the rest of this
+   * "no other home" bucket).
+   */
   extern float cam_TrackProjectileTimeout;
   extern bool dbg_MonitorAddressSpace;
   extern float dump_Rate;
@@ -124,8 +128,10 @@ namespace moho
   extern float ui_BuildPlaceTarmacAlpha;
   extern float ui_CommandClickScale;
   extern float ui_fuelbarHeight;
-  // Added in our engine implementation: planned factory ghost selection and
-  // pre-orders switch.
+  /**
+   * Added in our engine implementation: planned factory ghost selection and
+   * pre-orders switch.
+   */
   extern bool ui_FactoryPreOrders;
   [[nodiscard]] bool IsFactoryPreOrdersEnabled();
   void SetFactoryPreOrdersEnabled(bool enabled);

@@ -392,8 +392,10 @@ namespace
     scfa::gal::DepthStencilTargetContext mContext;
   };
 
-  // The map editor's particle preview draws soft particles over a depth target that no shader can read:
-  // there they need a copy of it, whatever the device allows.
+  /**
+   * The map editor's particle preview draws soft particles over a depth target that no shader can read:
+   * there they need a copy of it, whatever the device allows.
+   */
   TEST(
     SharedDepth,
     OnlyATargetMadeForSamplingIsReadInPlace
@@ -891,8 +893,10 @@ namespace
     }
   );
 
-  // Five buckets over 120 frames: they gain and lose particles, stand still, run dry and come back, and the store is
-  // full every few frames. After each frame's gathered draws the same state is drawn buffer by buffer.
+  /**
+   * Five buckets over 120 frames: they gain and lose particles, stand still, run dry and come back, and the store is
+   * full every few frames. After each frame's gathered draws the same state is drawn buffer by buffer.
+   */
   TEST_P(
     GatheredDraw,
     EachFrameSendsWhatTheBuffersSend

@@ -106,9 +106,11 @@ namespace moho
     ~XBackgroundTaskAborted() noexcept override;
   };
 
-  // The worker hands the entry point a control whose `mHandle` is the load
-  // control driving it, so progress reported from deep inside a load finds its
-  // way back.
+  /**
+   * The worker hands the entry point a control whose `mHandle` is the load
+   * control driving it, so progress reported from deep inside a load finds its
+   * way back.
+   */
   using WldScenarioLoadEntryFn = void (*)(SWldScenarioInfo*, CBackgroundTaskControl*);
 
   /**

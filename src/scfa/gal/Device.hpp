@@ -65,13 +65,19 @@ namespace scfa::gal
     fa::string swapChain;                     // e.g. "1280x720 flip-discard 3 buffers, tearing"
     bool vsync = false;
     std::uint32_t gpuDrivenFeatures = 0;
-    // The GPU shares the system's memory (an integrated or APU graphics chip): D3D12's UMA architecture, D3D11.3's
-    // unified memory option, Vulkan's integrated device type. False where the API can't say (Direct3D 9).
+    /**
+     * The GPU shares the system's memory (an integrated or APU graphics chip): D3D12's UMA architecture, D3D11.3's
+     * unified memory option, Vulkan's integrated device type. False where the API can't say (Direct3D 9).
+     */
     bool integratedGpu = false;
-    // The processor draws: a software renderer, Mesa's llvmpipe or Windows' WARP. The computer has no graphics card, as
-    // many a virtual machine, or none with a driver for the API.
+    /**
+     * The processor draws: a software renderer, Mesa's llvmpipe or Windows' WARP. The computer has no graphics card, as
+     * many a virtual machine, or none with a driver for the API.
+     */
     bool softwareRenderer = false;
-    // The GPU has the hardware to trace rays, whether the device set it up or not. Vulkan alone says it.
+    /**
+     * The GPU has the hardware to trace rays, whether the device set it up or not. Vulkan alone says it.
+     */
     bool rayTracingHardware = false;
   };
 

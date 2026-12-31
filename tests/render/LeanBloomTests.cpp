@@ -32,7 +32,9 @@ using Microsoft::WRL::ComPtr;
 
 namespace
 {
-  // frame.fx's bloom: what KnowsFrame looks for, and what the passes below run.
+  /**
+   * frame.fx's bloom: what KnowsFrame looks for, and what the passes below run.
+   */
   constexpr char kFrameText[] = R"fx(
 texture FrameTexture1;
 float BlurKernel[] = { -3, -2, -1,  0,  1,  2, 3, };
@@ -107,9 +109,11 @@ technique TFrameAdd
 }
 )fx";
 
-  // Stands in for the backends: a viewport lies half a pixel right and down, and the effect translator takes that back
-  // off in frame.fx's vertex shaders. ReadsPS gives the places the blurs read from. Exactly is 1: the software device
-  // cuts a filtered read that goes straight into 8 bits, where a graphics card rounds.
+  /**
+   * Stands in for the backends: a viewport lies half a pixel right and down, and the effect translator takes that back
+   * off in frame.fx's vertex shaders. ReadsPS gives the places the blurs read from. Exactly is 1: the software device
+   * cuts a filtered read that goes straight into 8 bits, where a graphics card rounds.
+   */
   constexpr char kFrameEntries[] = R"fx(
 float4 scfa_ViewportSize;
 float Exactly;
@@ -132,9 +136,11 @@ float4 BlurDown( Drawn d ) : SV_Target { return BlurVerticalPS(d.Pos, d.Tex1, d.
 float4 ReadsPS( Drawn d ) : SV_Target { return float4(d.Tex1 * float2(framewidth, frameheight), 0, 0); }
 )fx";
 
-  // The copy of the window at half its size, as the graphics layer's stretched copy draws it. Drawn into floats and
-  // rounded here: the software device cuts a filtered read that goes straight into 8 bits, where a graphics card
-  // rounds.
+  /**
+   * The copy of the window at half its size, as the graphics layer's stretched copy draws it. Drawn into floats and
+   * rounded here: the software device cuts a filtered read that goes straight into 8 bits, where a graphics card
+   * rounds.
+   */
   constexpr char kHalvePS[] = R"hlsl(
 Texture2D<float4> Picture : register(t4);
 SamplerState Linear : register(s0);
@@ -795,7 +801,9 @@ float4 HalvePS(float4 position : SV_Position) : SV_Target
     return TheGpu().Draw<std::uint8_t>(draw, window.width, window.height, &window);
   }
 
-  // Even sides, odd ones, and a narrow window whose last level is a pixel high.
+  /**
+   * Even sides, odd ones, and a narrow window whose last level is a pixel high.
+   */
   constexpr int kWindows[][2] = {{256, 144}, {213, 121}, {97, 35}};
 
   constexpr Look kLooks[] = {
@@ -894,7 +902,9 @@ TEST(
   }
 }
 
-// The window ends within one step of 255 of what frame.fx's passes and the separate wide glow leave.
+/**
+ * The window ends within one step of 255 of what frame.fx's passes and the separate wide glow leave.
+ */
 TEST(
   LeanBloom,
   SamePicture
@@ -904,7 +914,9 @@ TEST(
   CompareAll(FrameCode(kFrameText));
 }
 
-// The same against the game's own file.
+/**
+ * The same against the game's own file.
+ */
 TEST(
   LeanBloom,
   SamePictureAsTheGamesFile
@@ -918,8 +930,10 @@ TEST(
   CompareAll(FrameCode(stock));
 }
 
-// The mean of four texels often lies halfway between two steps. The shader takes those up, as Direct3D's rule for a
-// picture of 8 bits; a card whose copy takes them down has a glow a little darker with the switch off.
+/**
+ * The mean of four texels often lies halfway between two steps. The shader takes those up, as Direct3D's rule for a
+ * picture of 8 bits; a card whose copy takes them down has a glow a little darker with the switch off.
+ */
 TEST(
   LeanBloom,
   HalfStepsOfTheCopyMoveTheWindowLittle
@@ -940,7 +954,9 @@ TEST(
   EXPECT_LE(most, 5);
 }
 
-// A mod's own bloom keeps its passes.
+/**
+ * A mod's own bloom keeps its passes.
+ */
 TEST(
   LeanBloom,
   AnotherFrameEffectKeepsItsPasses

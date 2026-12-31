@@ -117,12 +117,16 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mClear;
     std::shared_ptr<scfa::gal::GpuProgram> mCull;
     std::shared_ptr<scfa::gal::GpuProgram> mDraw;
-    // the stones among the tufts (GroundStonesShader.h): small on screen, then near
+    /**
+     * the stones among the tufts (GroundStonesShader.h): small on screen, then near
+     */
     std::shared_ptr<scfa::gal::GpuProgram> mStoneDraw[2];
     std::shared_ptr<scfa::gal::GpuProgram> mStoneShadowDraw[2];
     std::shared_ptr<scfa::gal::Texture> mStoneTextures[3]; // rock, sandstone, snow
     bool mStoneTexturesTried = false;
-    // leaves (weeds, ferns), then stalks (blades, flowers)
+    /**
+     * leaves (weeds, ferns), then stalks (blades, flowers)
+     */
     std::shared_ptr<scfa::gal::GpuProgram> mPlantDraw[2];
     std::shared_ptr<scfa::gal::GpuProgram> mPlantShadowDraw[2];
     std::shared_ptr<scfa::gal::Texture> mPlantTextures[4]; // leafy weed, fern, blades, flowers

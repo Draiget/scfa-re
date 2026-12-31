@@ -341,8 +341,10 @@ namespace moho
     };
 
     std::unordered_map<const ParticleBuffer*, ParticleBufferShadow> sParticleShadows;
-    // The refracting particles', always kept: the frame copy they read is made only around them
-    // (ren_RefractionCopyRect).
+    /**
+     * The refracting particles', always kept: the frame copy they read is made only around them
+     * (ren_RefractionCopyRect).
+     */
     std::unordered_map<const ParticleBuffer*, ParticleBufferShadow> sRefractingParticles;
 
     constexpr std::int32_t kRefractingBlendMode = 5;
@@ -462,19 +464,25 @@ namespace moho
 
   namespace
   {
-    // Added in our engine implementation: consume a bucket linearly instead of
-    // moving its whole remaining vector after every 200-particle upload. The
-    // public one-batch entry point uses the same guard and keeps its
-    // consumed-prefix contract.
+    /**
+     * Added in our engine implementation: consume a bucket linearly instead of
+     * moving its whole remaining vector after every 200-particle upload. The
+     * public one-batch entry point uses the same guard and keeps its
+     * consumed-prefix contract.
+     */
     struct ParticlePendingCursor
     {
       fa::vector<SWorldParticle>& particles;
-      // Capture the switch once: a callback cannot change cursor semantics mid-call.
+      /**
+       * Capture the switch once: a callback cannot change cursor semantics mid-call.
+       */
       const bool linearUpload;
       std::size_t consumed = 0U;
 
-      // Vector3<float> is trivially copyable (moho/math/Vector3.h), so only the
-      // owning members can make a particle move throw: they are checked here.
+      /**
+       * Vector3<float> is trivially copyable (moho/math/Vector3.h), so only the
+       * owning members can make a particle move throw: they are checked here.
+       */
       static_assert(
         std::is_nothrow_move_assignable_v<decltype(SWorldParticle::mTexture)> &&
           std::is_nothrow_move_assignable_v<decltype(SWorldParticle::mRampTexture)> &&
@@ -965,11 +973,15 @@ namespace moho
       bool mirrored = false;    // `ren_ParticleBatch 2`: the store's `written` holds this run too
       // `ren_ParticleMerge`: the draw the bucket shares since the store's last gather, counted from 1; 0 for its own.
       std::uint32_t shared = 0U;
-      // And its technique among the merged ones, as looked up for `variantOf` (VariantKey).
+      /**
+       * And its technique among the merged ones, as looked up for `variantOf` (VariantKey).
+       */
       std::uint32_t variantOf = 0U;
       std::int32_t family = -1;
       std::uint32_t flags = 0U;
-      // `ren_ParticleTrim`: its technique, as looked up for `shownOf`, and the shape of its texture; none yet: nullptr.
+      /**
+       * `ren_ParticleTrim`: its technique, as looked up for `shownOf`, and the shape of its texture; none yet: nullptr.
+       */
       std::uint32_t shownOf = 0U;
       particletrim::Shown shown = particletrim::Shown::Unknown;
       bool animated = false;
@@ -1038,7 +1050,9 @@ namespace moho
       std::uint64_t compared = 0U;
       std::uint64_t differed = 0U;
 
-      // A smaller allocation can work immediately, even if the first allocation of the world failed.
+      /**
+       * A smaller allocation can work immediately, even if the first allocation of the world failed.
+       */
       void BackOff(
         const std::uint32_t size
       )

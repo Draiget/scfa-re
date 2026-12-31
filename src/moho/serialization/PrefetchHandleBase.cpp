@@ -22,8 +22,10 @@
 namespace
 {
   using PrefetchTypeMap = std::map<std::string, scfa::RType*, std::less<>>;
-  // Added in our engine implementation: keys registered by type_info at static init, resolved at first
-  // RES_FindPrefetchType.
+  /**
+   * Added in our engine implementation: keys registered by type_info at static init, resolved at first
+   * RES_FindPrefetchType.
+   */
   using PrefetchPendingMap = std::map<std::string, const std::type_info*, std::less<>>;
   [[nodiscard]] PrefetchPendingMap& GetPrefetchPendingMap()
   {

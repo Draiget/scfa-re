@@ -39,7 +39,9 @@ namespace
     std::string hook_;
   };
 
-  // FAF's file as it is: commander and T3 engineer entries share the tech tables, no drone entries.
+  /**
+   * FAF's file as it is: commander and T3 engineer entries share the tech tables, no drone entries.
+   */
   const char* const kFafFile = R"(
     local UEFT1Eng = { ['E'] = 'ueb1103', ['P'] = 'ueb1101' }
     local UEFT2Eng = { ['P'] = 'ueb1201' }
@@ -87,7 +89,9 @@ namespace
     EXPECT_TRUE(Bool("return buildModeKeys['uea0001'] == nil and buildModeKeys['uea0003'] == nil"));
   }
 
-  // buildmode.lua issues bmdata[bpid]['U'] as the upgrade when the selection can build it.
+  /**
+   * buildmode.lua issues bmdata[bpid]['U'] as the upgrade when the selection can build it.
+   */
   TEST_F(
     LuaBuildModeHook,
     EveryUpgradeGetsItsKey

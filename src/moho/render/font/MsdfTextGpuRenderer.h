@@ -345,7 +345,9 @@ namespace moho
       float rowTop = 0.0f;
       float rowU = 0.0f;
       int rowLen = 0;
-      // A bitmap's layers kept as one piece: `stackCount` shapes of mStackLayers from `stackFirst`, drawn in order.
+      /**
+       * A bitmap's layers kept as one piece: `stackCount` shapes of mStackLayers from `stackFirst`, drawn in order.
+       */
       bool stack = false;
       std::uint32_t stackFirst = 0u;
       std::uint32_t stackCount = 0u;
@@ -374,8 +376,10 @@ namespace moho
      */
     [[nodiscard]] bool TechniqueAllowsQuads();
 
-    // Added in our engine implementation (ui_DrawLayers): a large interface draw the same as last frame's is drawn
-    // once into a layer, premultiplied, and then shown as that layer laid over the screen on the tiles it covers.
+    /**
+     * Added in our engine implementation (ui_DrawLayers): a large interface draw the same as last frame's is drawn
+     * once into a layer, premultiplied, and then shown as that layer laid over the screen on the tiles it covers.
+     */
     struct DrawLayer
     {
       std::shared_ptr<ID3DRenderTarget> target;
@@ -418,12 +422,16 @@ namespace moho
     int mLayerHead = 0; // the head the interface draws into (DrawRasterCache's)
     std::shared_ptr<scfa::gal::GpuBuffer> mBuffer;
     std::shared_ptr<scfa::gal::GpuBuffer> mShapeBuffer;
-    // The vector pack as uploaded once (UiVecPack.h), and which UI_SetVecPack it holds; a one-element stand-in
-    // while there is none, so the slot is never empty.
+    /**
+     * The vector pack as uploaded once (UiVecPack.h), and which UI_SetVecPack it holds; a one-element stand-in
+     * while there is none, so the slot is never empty.
+     */
     std::shared_ptr<scfa::gal::GpuBuffer> mVecBuffer;
     std::shared_ptr<scfa::gal::GpuBuffer> mVecStandIn;
     std::uint32_t mVecGeneration = 0u;
-    // the Lua-made pictures' pack after the file pack in mVecBuffer (mVecCapacity words), as last uploaded
+    /**
+     * the Lua-made pictures' pack after the file pack in mVecBuffer (mVecCapacity words), as last uploaded
+     */
     std::shared_ptr<const UiVecPack> mLuaPack;
     std::uint32_t mLuaGeneration = ~0u;
     std::uint32_t mVecCapacity = 0u;
@@ -431,8 +439,10 @@ namespace moho
     std::vector<UiShapeGpu> mPendingShapes;
     bool mPendingDirect = false;   // a pending quad works a shape or picture out in the shader
     bool mPendingPictures = false; // and a picture among them (the shapes-only shader can't draw it)
-    // The streamed rings (ren_UiStreamBuffers): what the frame being recorded and those in flight used of each, and
-    // copied rings for a draw that would reach that.
+    /**
+     * The streamed rings (ren_UiStreamBuffers): what the frame being recorded and those in flight used of each, and
+     * copied rings for a draw that would reach that.
+     */
     static constexpr int kStreamFrames = 4;
     bool mStreamed = false;
     std::uint32_t mFrameQuads[kStreamFrames] = {};
@@ -452,7 +462,9 @@ namespace moho
     // makes a new object, so this compares by pointer once and by name only when that changes.
     std::shared_ptr<scfa::gal::EffectTechnique> mCheckedTechnique;
     bool mCheckedTechniqueAllowsQuads = false;
-    // The raster cache: its texture, what is in it, and the pieces to draw into it before the next pass.
+    /**
+     * The raster cache: its texture, what is in it, and the pieces to draw into it before the next pass.
+     */
     std::shared_ptr<ID3DRenderTarget> mCacheTarget;
     int mCacheTargetSide = 0; // the side mCacheTarget was made with
     std::shared_ptr<scfa::gal::RenderTarget> mCacheSurface;

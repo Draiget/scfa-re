@@ -68,7 +68,9 @@ namespace scfa::editor
      */
     void Register();
 
-    // The editor's thread.
+    /**
+     * The editor's thread.
+     */
     void SetArmed(bool armed);
     [[nodiscard]] bool Armed() const;
     /**
@@ -90,7 +92,9 @@ namespace scfa::editor
      */
     void Release();
 
-    // The sim's thread.
+    /**
+     * The sim's thread.
+     */
     void OnNewState(lua_State* state);
     void OnLine(lua_State* state, lua_Debug* ar);
 

@@ -166,8 +166,10 @@ namespace scfa
 
   namespace
   {
-    // RFC 1321 step `a = b + ((a + fn(b,c,d) + m + k) <<< S)` with the shift as
-    // a compile-time constant, so every rotate is a single `rol reg, imm`.
+    /**
+     * RFC 1321 step `a = b + ((a + fn(b,c,d) + m + k) <<< S)` with the shift as
+     * a compile-time constant, so every rotate is a single `rol reg, imm`.
+     */
     template <unsigned int S>
     [[nodiscard]] inline uint32_t Md5StepF(
       const uint32_t a,

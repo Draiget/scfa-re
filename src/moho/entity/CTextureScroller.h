@@ -44,14 +44,18 @@ namespace moho
     SScroller() noexcept;
 
     EScrollType mType;
-    // The `AddPingPongScroller` phase lengths; a manual scroller keeps its two speeds in the first two.
+    /**
+     * The `AddPingPongScroller` phase lengths; a manual scroller keeps its two speeds in the first two.
+     */
     float mPingSpeed1;
     float mPongSpeed1;
     float mPingSpeed2;
     float mPongSpeed2;
     moho::math::Vector2f mScroll1;
     moho::math::Vector2f mScroll2;
-    // `AddThreadScroller(sideDist, scrollMult)`.
+    /**
+     * `AddThreadScroller(sideDist, scrollMult)`.
+     */
     float mSideDist;
     float mScrollMult;
   };

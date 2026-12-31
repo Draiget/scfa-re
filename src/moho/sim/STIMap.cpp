@@ -72,7 +72,9 @@ namespace moho
 
 namespace
 {
-  // The inline block the shipped `fastvector_n` carries for terrain types.
+  /**
+   * The inline block the shipped `fastvector_n` carries for terrain types.
+   */
   constexpr std::size_t kTerrainTypeCount = 0x100u;
 
   /**
@@ -846,7 +848,9 @@ namespace
     return index;
   }
 
-  // The terrain-triangle tests sum every dot with the normal as (z + y) + x.
+  /**
+   * The terrain-triangle tests sum every dot with the normal as (z + y) + x.
+   */
   [[nodiscard]] float Dot3(
     const moho::math::Vector3f& a,
     const moho::math::Vector3f& b
@@ -864,7 +868,9 @@ namespace
     return Dot3(point, normal) - planeDistance;
   }
 
-  // The triangle's plane offset is summed (z + x) + y.
+  /**
+   * The triangle's plane offset is summed (z + x) + y.
+   */
   [[nodiscard]] float TrianglePlaneDistance(
     const moho::math::Vector3f& normal,
     const moho::math::Vector3f& basePoint
@@ -1139,9 +1145,11 @@ namespace moho
   {
     std::atomic<std::uint64_t> sHeightFieldRevision{0U};
 
-    // The revision of each field, found by its address: a slot is claimed once and kept. A new field at the address of
-    // a freed one takes its slot over with a higher revision (InitField). With no slot left, a field reads as the
-    // counter of all fields.
+    /**
+     * The revision of each field, found by its address: a slot is claimed once and kept. A new field at the address of
+     * a freed one takes its slot over with a higher revision (InitField). With no slot left, a field reads as the
+     * counter of all fields.
+     */
     struct FieldRevisionSlot
     {
       std::atomic<const CHeightField*> field{nullptr};
@@ -3349,9 +3357,11 @@ namespace moho
 
   namespace
   {
-    // Terrain samples in CHeightField are stored as quantized uint16 values;
-    // 1.0f world unit = 128 quantized units, so one sample scaled by 1/128
-    // (0.0078125f) gives the real elevation.
+    /**
+     * Terrain samples in CHeightField are stored as quantized uint16 values;
+     * 1.0f world unit = 128 quantized units, so one sample scaled by 1/128
+     * (0.0078125f) gives the real elevation.
+     */
     constexpr float kHeightSampleToWorld = 1.0f / 128.0f;
     [[maybe_unused]] constexpr int kWorldToCollisionCellShift = 2;
     [[maybe_unused]] constexpr int kCollisionCellMax = 0xFFFF;
@@ -3663,8 +3673,10 @@ namespace moho
       std::uint32_t depositEpoch = 0u;
       std::uint32_t waterEnabled = 0u;
       float waterElevation = 0.0f;
-      // Direct-mapped by the key's hash: a new check overwrites whatever shares its slot. A generation change
-      // empties every slot at once.
+      /**
+       * Direct-mapped by the key's hash: a new check overwrites whatever shares its slot. A generation change
+       * empties every slot at once.
+       */
       static constexpr std::size_t kSlots = 16384u;
       std::vector<SPlaceMemoEntry> entries;
       std::uint32_t generation = 1u;

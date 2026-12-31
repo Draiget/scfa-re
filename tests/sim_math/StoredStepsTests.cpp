@@ -175,7 +175,9 @@ TEST(
   EXPECT_NE(fa::MultiplyStored(0.0f, infinity), fa::MultiplyStored(0.0f, infinity));
 }
 
-// Each helper against the register's steps one by one, for every kind of lane.
+/**
+ * Each helper against the register's steps one by one, for every kind of lane.
+ */
 TEST(
   StoredSteps,
   AreTheRegisters

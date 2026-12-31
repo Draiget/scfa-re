@@ -58,7 +58,9 @@ final class SteamDialog implements SteamSignIn.Page {
     private boolean over; // closed, or its download is handed on
     private boolean asking; // Steam has the password or a code and hasn't answered yet
 
-    /** `approved` gets the download with its sign-in, on the page's thread, and closes it. */
+    /**
+     * `approved` gets the download with its sign-in, on the page's thread, and closes it.
+     */
     SteamDialog(Activity activity, Consumer<SteamDownload> approved) {
         this.activity = activity;
         this.approved = approved;
@@ -114,7 +116,9 @@ final class SteamDialog implements SteamSignIn.Page {
         }, "steam sign-in").start();
     }
 
-    /** Ends the sign-in, unless it is over already. */
+    /**
+     * Ends the sign-in, unless it is over already.
+     */
     void close() {
         if (!over) {
             over = true;
@@ -167,7 +171,9 @@ final class SteamDialog implements SteamSignIn.Page {
         });
     }
 
-    /** What the player does for a sign-in with the GUARD_ bits `guard`. */
+    /**
+     * What the player does for a sign-in with the GUARD_ bits `guard`.
+     */
     static int how(int guard) {
         boolean app = (guard & SteamDownload.GUARD_APPROVAL) != 0;
         if ((guard & SteamDownload.GUARD_CODE) == 0) {
@@ -195,7 +201,9 @@ final class SteamDialog implements SteamSignIn.Page {
         problem.setVisibility(View.VISIBLE);
     }
 
-    /** Runs `change` on the page's thread unless the sign-in is over. */
+    /**
+     * Runs `change` on the page's thread unless the sign-in is over.
+     */
     private void onPage(Runnable change) {
         activity.runOnUiThread(() -> {
             if (!over) {
@@ -254,7 +262,9 @@ final class SteamDialog implements SteamSignIn.Page {
         signIn.newQr();
     }
 
-    /** The QR code's link in Steam's app on this phone, or in what else opens it: Steam's page leads on from there. */
+    /**
+     * The QR code's link in Steam's app on this phone, or in what else opens it: Steam's page leads on from there.
+     */
     private void openSteam() {
         if (link == null) {
             return;
@@ -271,7 +281,9 @@ final class SteamDialog implements SteamSignIn.Page {
         }
     }
 
-    /** `text` as UTF-8, with no copy of it left behind. */
+    /**
+     * `text` as UTF-8, with no copy of it left behind.
+     */
     static byte[] utf8(CharSequence text) {
         CharBuffer chars = CharBuffer.allocate(text.length());
         for (int i = 0; i < text.length(); i++) {
@@ -291,7 +303,9 @@ final class SteamDialog implements SteamSignIn.Page {
         }
     }
 
-    /** `text` as a QR code of `size` pixels, black on white with its quiet edge; null when it is too long for one. */
+    /**
+     * `text` as a QR code of `size` pixels, black on white with its quiet edge; null when it is too long for one.
+     */
     private static Bitmap picture(String text, int size) {
         BitMatrix code;
         try {

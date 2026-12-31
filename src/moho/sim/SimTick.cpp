@@ -101,8 +101,10 @@ namespace
 
 namespace
 {
-  // Placeholder owner id stamped into a freshly appended extra-data record
-  // before the unit fills it in; the engine-wide "no entity" EntId marker.
+  /**
+   * Placeholder owner id stamped into a freshly appended extra-data record
+   * before the unit fills it in; the engine-wide "no entity" EntId marker.
+   */
   constexpr EntId kUnsetExtraUnitDataOwnerId = static_cast<EntId>(0xF0000000u);
 
   /**
@@ -1143,8 +1145,10 @@ void Sim::Sync(
 }
 namespace
 {
-  // Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/978): the economy as a PC holds it.
-  // The storage is no float, so it stays out of this.
+  /**
+   * Added in our engine implementation (https://github.com/Draiget/scfa-re/issues/978): the economy as a PC holds it.
+   * The storage is no float, so it stays out of this.
+   */
   [[nodiscard]] SEconTotals NansToPc(
     SEconTotals economy
   ) noexcept
@@ -1207,7 +1211,9 @@ namespace
       mUsed += size;
     }
 
-    // The same two as in scfa::MD5Context, for the same reason.
+    /**
+     * The same two as in scfa::MD5Context, for the same reason.
+     */
     template <typename Whole>
     void UpdateAsIs(
       const Whole& value
@@ -1422,14 +1428,20 @@ bool Sim::IsSyncLogOn() const noexcept
 
 namespace
 {
-  // Added in our engine implementation: the recon phase of AdvanceBeat on
-  // CSimWorkerPool.
+  /**
+   * Added in our engine implementation: the recon phase of AdvanceBeat on
+   * CSimWorkerPool.
+   */
   constexpr std::size_t kMaxParallelReconArmies = 32u;
 
-  // One fixup list per army slot; static so that no worker allocates (see SRefreshFixups).
+  /**
+   * One fixup list per army slot; static so that no worker allocates (see SRefreshFixups).
+   */
   CAiReconDBImpl::SRefreshFixups sReconRefreshFixups[kMaxParallelReconArmies];
 
-  // sim_ReconRefreshByBlip: below this many armies the walk would mostly pass blips of units the armies own.
+  /**
+   * sim_ReconRefreshByBlip: below this many armies the walk would mostly pass blips of units the armies own.
+   */
   constexpr std::size_t kReconWalkMinArmies = 3u;
 
   CAiReconDBImpl::SRefreshTarget sReconTargets[kMaxParallelReconArmies];
@@ -1693,8 +1705,10 @@ namespace
 // never set in the game.
 std::atomic<moho::SimBeforeBeatHook> moho::gSimBeforeBeat{nullptr};
 
-// Added in our engine implementation (moho/sim/SimBeatTimes.h): per-beat times for
-// headless --tick-times.
+/**
+ * Added in our engine implementation (moho/sim/SimBeatTimes.h): per-beat times for
+ * headless --tick-times.
+ */
 namespace
 {
   std::atomic<bool> gBeatTimesOn{false};
@@ -1743,7 +1757,9 @@ void moho::SIM_BeatTimeEnd(
   }
 }
 
-// Added in our engine implementation (moho/sim/SimBeatTimes.h): load records for headless --load-trace.
+/**
+ * Added in our engine implementation (moho/sim/SimBeatTimes.h): load records for headless --load-trace.
+ */
 namespace
 {
   std::atomic<bool> gLoadTraceOn{false};

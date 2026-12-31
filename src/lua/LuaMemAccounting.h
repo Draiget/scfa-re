@@ -361,7 +361,9 @@ void luaM_growvector(
 }
 
 #if SCFA_ARCH_X86
-// On x86 every accounted size is the real size, so x86 behaviour cannot drift.
+/**
+ * On x86 every accounted size is the real size, so x86 behaviour cannot drift.
+ */
 static_assert(kLuaX86Size<LuaPlus::TObject> == sizeof(LuaPlus::TObject));
 static_assert(kLuaX86Size<Node> == sizeof(Node));
 static_assert(kLuaX86Size<Table> == sizeof(Table));

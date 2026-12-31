@@ -21,9 +21,11 @@
 #include "moho/misc/StartupHelpers.h"
 
 #if SCFA_PLATFORM_WINDOWS
-// XACT's clock is patched through the KERNEL32 imports of its DLL. The Linux client's XACT is
-// FAudio, linked in, with no import table to patch (issue #258); SND_InstallXactClock does nothing
-// there.
+/**
+ * XACT's clock is patched through the KERNEL32 imports of its DLL. The Linux client's XACT is
+ * FAudio, linked in, with no import table to patch (issue #258); SND_InstallXactClock does nothing
+ * there.
+ */
 namespace
 {
   /**

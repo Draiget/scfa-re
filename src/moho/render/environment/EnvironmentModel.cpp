@@ -18,12 +18,16 @@ namespace moho::environment
      * The lowest the light's direction goes, as a sine: lower and shadows run across the whole map.
      */
     constexpr float kLowestLight = 0.17f;
-    // How bright level ground stays against noon, as the eye sees it: with the sun at the horizon, and with the
-    // sun a good way up. The sky makes up what the sun loses down to these.
+    /**
+     * How bright level ground stays against noon, as the eye sees it: with the sun at the horizon, and with the
+     * sun a good way up. The sky makes up what the sun loses down to these.
+     */
     constexpr float kDuskLight = 0.6f;
     constexpr float kLowSunLight = 0.85f;
-    // How much of the hour's colour that made-up sky light carries: the rest is white, as a sky's light is paler
-    // than the low sun's or the moon's.
+    /**
+     * How much of the hour's colour that made-up sky light carries: the rest is white, as a sky's light is paler
+     * than the low sun's or the moon's.
+     */
     constexpr float kSkyTint = 0.6f;
 
     [[nodiscard]] float Smooth(
@@ -91,8 +95,10 @@ namespace moho::environment
 
   namespace
   {
-    // The film curve of the HDR pass and the modern lighting, and the level its shares are worked out at: the
-    // brightness automatic exposure brings a frame to.
+    /**
+     * The film curve of the HDR pass and the modern lighting, and the level its shares are worked out at: the
+     * brightness automatic exposure brings a frame to.
+     */
     constexpr float kFilmLevel = 0.1f;
 
     [[nodiscard]] float Film(

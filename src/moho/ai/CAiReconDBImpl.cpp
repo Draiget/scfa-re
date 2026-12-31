@@ -141,8 +141,10 @@ namespace
     RefreshReconBlipIndex(owner, sourceEntityId);
   }
 
-  // Four `comiss`/`ja` rejections, so a coordinate that compares unordered
-  // (NaN) counts as inside.
+  /**
+   * Four `comiss`/`ja` rejections, so a coordinate that compares unordered
+   * (NaN) counts as inside.
+   */
   [[nodiscard]] bool IsInsideRectXZ(
     const moho::Rect2<int>& rect,
     const moho::math::Vector3f& pos
@@ -1204,7 +1206,9 @@ void CAiReconDBImpl::ReconTick(
 
 namespace
 {
-  // Entries ahead of the walk: the blip first, then, once its cache line has arrived, what it points to.
+  /**
+   * Entries ahead of the walk: the blip first, then, once its cache line has arrived, what it points to.
+   */
   constexpr std::size_t kBlipPrefetchFar = 12u;
   constexpr std::size_t kBlipPrefetchNear = 6u;
 

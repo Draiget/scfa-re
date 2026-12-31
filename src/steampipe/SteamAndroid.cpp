@@ -31,7 +31,9 @@ namespace
   using scfa::steam::Failure;
   using scfa::steam::Problem;
 
-  // The order of SteamDownload.java's Problem, which gets the number.
+  /**
+   * The order of SteamDownload.java's Problem, which gets the number.
+   */
   static_assert(
     static_cast<int>(Problem::kNetwork) == 0 && static_cast<int>(Problem::kPassword) == 1 &&
     static_cast<int>(Problem::kCode) == 2 && static_cast<int>(Problem::kTooMany) == 3 &&
@@ -40,7 +42,9 @@ namespace
     static_cast<int>(Problem::kStopped) == 8 && static_cast<int>(Problem::kRefused) == 9 &&
     static_cast<int>(Problem::kMalformed) == 10
   );
-  // SteamDownload.java's DONE and WAITING, beside the problems' numbers, and its GUARD_ bits.
+  /**
+   * SteamDownload.java's DONE and WAITING, beside the problems' numbers, and its GUARD_ bits.
+   */
   constexpr jint kDone = -1;
   constexpr jint kWaiting = -2;
   constexpr jint kGuardCode = 1;

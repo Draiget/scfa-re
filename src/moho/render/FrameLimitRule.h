@@ -9,8 +9,10 @@
 #include <cstdio>
 #include <string>
 
-// Added in our engine implementation (issues #962, #1186): which frame rate limit a setting means on a display. Numbers
-// alone, so tests/render/FrameLimitTests.cpp holds it without a window.
+/**
+ * Added in our engine implementation (issues #962, #1186): which frame rate limit a setting means on a display. Numbers
+ * alone, so tests/render/FrameLimitTests.cpp holds it without a window.
+ */
 namespace moho::framelimit
 {
   /**

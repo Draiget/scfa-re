@@ -161,7 +161,9 @@ namespace
     }
   }
 
-  // Registered before main, so before the first FrameSamplerMark: atexit runs the handlers last in, first out.
+  /**
+   * Registered before main, so before the first FrameSamplerMark: atexit runs the handlers last in, first out.
+   */
   const bool gExitCheck = [] {
     if (std::getenv(SCFA_ENV("FRAME_SAMPLER_DUMP")) == nullptr) {
       return false;

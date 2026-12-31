@@ -593,7 +593,9 @@ TEST(
   }
 }
 
-// A copy once re-inserted the source's values with the unique insert and lost every equal key.
+/**
+ * A copy once re-inserted the source's values with the unique insert and lost every equal key.
+ */
 TEST(
   FaMultiset,
   CopyKeepsDuplicates
@@ -903,7 +905,9 @@ TEST(
   EXPECT_TRUE(a.empty());
 }
 
-// Equal keys survive a copy, in their order (see FaMultiset.CopyKeepsDuplicates).
+/**
+ * Equal keys survive a copy, in their order (see FaMultiset.CopyKeepsDuplicates).
+ */
 TEST(
   FaMultimap,
   CopyKeepsDuplicates

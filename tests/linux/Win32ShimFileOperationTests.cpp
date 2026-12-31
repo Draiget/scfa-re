@@ -216,8 +216,10 @@ namespace
 
   constexpr WORD kQuiet = FOF_SILENT | FOF_NOCONFIRMATION | FOF_NOERRORUI;
 
-  // The save path as the engine builds it: '/' up to the documents folder, '\' below it, and the
-  // profile spelled in another case than on disk.
+  /**
+   * The save path as the engine builds it: '/' up to the documents folder, '\' below it, and the
+   * profile spelled in another case than on disk.
+   */
   TEST_F(
     ShellFileOperation,
     DeletesAFileNamedWithBackslashesAndAnotherCase
@@ -230,7 +232,9 @@ namespace
     EXPECT_TRUE(fs::exists(keep));
   }
 
-  // A profile's folders (RemoveProfileDirectories) go with everything in them.
+  /**
+   * A profile's folders (RemoveProfileDirectories) go with everything in them.
+   */
   TEST_F(
     ShellFileOperation,
     DeletesAFolderWithAllItHolds
@@ -268,8 +272,10 @@ namespace
     fs::remove(there, refused);
   }
 #else
-  // FOF_ALLOWUNDO, DISK_Recycle's flag: the file goes to the desktop's trash, with the info file a file
-  // manager restores it from, and a second file of the same name takes a free one.
+  /**
+   * FOF_ALLOWUNDO, DISK_Recycle's flag: the file goes to the desktop's trash, with the info file a file
+   * manager restores it from, and a second file of the same name takes a free one.
+   */
   TEST_F(
     ShellFileOperation,
     AllowUndoMovesToTheHomeTrash
@@ -295,8 +301,10 @@ namespace
     EXPECT_TRUE(fs::exists(Trash() + "/info/My Save.SCFAsave.2.trashinfo"));
   }
 
-  // DISK_Recycle with the path RemoveSpecialFile builds: the save is in the
-  // trash.
+  /**
+   * DISK_Recycle with the path RemoveSpecialFile builds: the save is in the
+   * trash.
+   */
   TEST_F(
     ShellFileOperation,
     DiskRecycleMovesASaveToTheTrash
@@ -308,7 +316,9 @@ namespace
     EXPECT_EQ(ReadAll(Trash() + "/files/My Save.SCFAsave"), "save");
   }
 
-  // A profile or save name in another script, as the engine passes it to DISK_Recycle (UTF-8).
+  /**
+   * A profile or save name in another script, as the engine passes it to DISK_Recycle (UTF-8).
+   */
   TEST_F(
     ShellFileOperation,
     DiskRecycleTakesANonAsciiName
@@ -328,9 +338,11 @@ namespace
 
 #endif
 
-  // A save, replay or profile on another file system than the home trash (a second disk, a USB
-  // stick): SCFA_TEST_OTHER_DISK or /dev/shm plays that disk, where it is a file system of its own (a container, most
-  // desktops); the home trash stays below the test's root in /tmp.
+  /**
+   * A save, replay or profile on another file system than the home trash (a second disk, a USB
+   * stick): SCFA_TEST_OTHER_DISK or /dev/shm plays that disk, where it is a file system of its own (a container, most
+   * desktops); the home trash stays below the test's root in /tmp.
+   */
   class ShellFileOperationOtherDisk : public ShellFileOperation
   {
   protected:
@@ -404,7 +416,9 @@ namespace
     std::vector<std::string> mCleanUp;
   };
 
-  // No shared trash there: the entry goes to <disk>/.Trash-<uid>, made for it.
+  /**
+   * No shared trash there: the entry goes to <disk>/.Trash-<uid>, made for it.
+   */
   TEST_F(
     ShellFileOperationOtherDisk,
     AllowUndoMovesToTheTrashOfItsOwnDisk
@@ -431,8 +445,10 @@ namespace
     }
   }
 
-  // An administrator's shared trash (<disk>/.Trash with the sticky bit): the entry goes to its
-  // <uid> folder.
+  /**
+   * An administrator's shared trash (<disk>/.Trash with the sticky bit): the entry goes to its
+   * <uid> folder.
+   */
   TEST_F(
     ShellFileOperationOtherDisk,
     AllowUndoUsesTheSharedTrashOfItsDisk
@@ -452,9 +468,11 @@ namespace
     ExpectInTrash(shared + "/" + mUid, "b.SCFAReplay", "shared");
   }
 
-  // Neither trash of that disk can be used (here a link planted where the user's would be): the
-  // file is deleted, as Windows deletes from a drive with no recycle bin, and nothing goes where the
-  // link points.
+  /**
+   * Neither trash of that disk can be used (here a link planted where the user's would be): the
+   * file is deleted, as Windows deletes from a drive with no recycle bin, and nothing goes where the
+   * link points.
+   */
   TEST_F(
     ShellFileOperationOtherDisk,
     AllowUndoDeletesWhenItsDiskHasNoUsableTrash
@@ -476,7 +494,9 @@ namespace
     EXPECT_FALSE(fs::exists(Trash() + "/files/c.SCFAsave"));
   }
 
-  // Without FOF_ALLOWUNDO a file on another disk is deleted, and no trash is made there.
+  /**
+   * Without FOF_ALLOWUNDO a file on another disk is deleted, and no trash is made there.
+   */
   TEST_F(
     ShellFileOperationOtherDisk,
     DeleteWithoutUndoLeavesNoTrash
@@ -491,8 +511,10 @@ namespace
     EXPECT_EQ(::lstat(trash.c_str(), &existing) == 0, hadTrash);
   }
 
-  // NTFS finds a name whatever the case of its letters, Latin or not ($UpCase): a Cyrillic profile
-  // and save, a Latin-1 letter, and a Greek one, spelled in another case than on disk.
+  /**
+   * NTFS finds a name whatever the case of its letters, Latin or not ($UpCase): a Cyrillic profile
+   * and save, a Latin-1 letter, and a Greek one, spelled in another case than on disk.
+   */
   TEST_F(
     ShellFileOperation,
     FindsNonLatinNamesInAnotherCase
@@ -545,8 +567,10 @@ namespace
     EXPECT_TRUE(fs::exists(kept));
   }
 
-  // NTFS keeps a letter outside ASCII apart from the ASCII one Unicode upper-cases it to: Windows 11
-  // finds no 'file' as 'fıle' (dotless i) and no 'save' as 'ſave' (long s).
+  /**
+   * NTFS keeps a letter outside ASCII apart from the ASCII one Unicode upper-cases it to: Windows 11
+   * finds no 'file' as 'fıle' (dotless i) and no 'save' as 'ſave' (long s).
+   */
   TEST_F(
     ShellFileOperation,
     DotlessIAndLongSStayOtherLetters
@@ -581,8 +605,10 @@ namespace
     EXPECT_TRUE(fs::exists(save));
   }
 
-  // Every pair Windows 11's NTFS was asked about (Test-Path of the upper form finding a file named
-  // with the lower one): the ones it folds are found here, the ones it keeps apart are not.
+  /**
+   * Every pair Windows 11's NTFS was asked about (Test-Path of the upper form finding a file named
+   * with the lower one): the ones it folds are found here, the ones it keeps apart are not.
+   */
   TEST_F(
     ShellFileOperation,
     LettersFoldAsNtfsFoldsThem
@@ -623,8 +649,10 @@ namespace
     }
   }
 
-  // A name on disk that isn't UTF-8 (Latin-1 "\xE4rger") is no letter: a UTF-8 request for "Ärger"
-  // or "ärger" doesn't find it, only its own bytes do.
+  /**
+   * A name on disk that isn't UTF-8 (Latin-1 "\xE4rger") is no letter: a UTF-8 request for "Ärger"
+   * or "ärger" doesn't find it, only its own bytes do.
+   */
   TEST_F(
     ShellFileOperation,
     ANameThatIsNotUtf8MatchesOnlyItself
@@ -673,8 +701,10 @@ namespace
     EXPECT_FALSE(fs::exists(latin1));
   }
 
-  // A folder's listing (FindFirstFile, _findfirst64) takes a wildcard as the delete does: letters in
-  // any case, Latin or not, and "*.*" for names with no dot too.
+  /**
+   * A folder's listing (FindFirstFile, _findfirst64) takes a wildcard as the delete does: letters in
+   * any case, Latin or not, and "*.*" for names with no dot too.
+   */
   TEST_F(
     ShellFileOperation,
     ListingsMatchNonLatinNamesInAnyCase
@@ -716,8 +746,10 @@ namespace
     EXPECT_EQ(all, (std::vector<std::string>{"Other", "\xD0\x98\xD0\xB3\xD1\x80\xD0\xBE\xD0\xBA"}));
   }
 
-  // A trash on that disk the user doesn't own (an administrator's or another user's, made before)
-  // is not used, and the file is deleted. Needs root to give a folder to another user.
+  /**
+   * A trash on that disk the user doesn't own (an administrator's or another user's, made before)
+   * is not used, and the file is deleted. Needs root to give a folder to another user.
+   */
   TEST_F(
     ShellFileOperationOtherDisk,
     AnotherUsersTrashIsNotUsed
@@ -740,8 +772,10 @@ namespace
     EXPECT_TRUE(fs::is_empty(trash));
   }
 
-  // A shared .Trash without the sticky bit, or one that is a link, is no shared trash: the entry
-  // goes to the user's own .Trash-<uid> of that disk.
+  /**
+   * A shared .Trash without the sticky bit, or one that is a link, is no shared trash: the entry
+   * goes to the user's own .Trash-<uid> of that disk.
+   */
   TEST_F(
     ShellFileOperationOtherDisk,
     ASharedTrashNeedsTheStickyBitAndARealFolder
@@ -775,9 +809,11 @@ namespace
     ExpectInTrash(own, "g.SCFAsave", "linked");
   }
 
-  // The documents folder linked to the other disk (a common way to keep saves on a second drive): a
-  // whole profile folder deleted through the link goes to that disk's trash, named where it really
-  // was.
+  /**
+   * The documents folder linked to the other disk (a common way to keep saves on a second drive): a
+   * whole profile folder deleted through the link goes to that disk's trash, named where it really
+   * was.
+   */
   TEST_F(
     ShellFileOperationOtherDisk,
     AProfileFolderThroughALinkGoesToItsDisksTrash
@@ -800,8 +836,10 @@ namespace
     EXPECT_NE(info.find("\nPath=" + relative + "\n"), std::string::npos) << info;
   }
 
-  // A home trash that can't take anything (here its folder is a file) doesn't stop a file on the
-  // other disk from going to that disk's trash; a file on the home trash's own disk is deleted then.
+  /**
+   * A home trash that can't take anything (here its folder is a file) doesn't stop a file on the
+   * other disk from going to that disk's trash; a file on the home trash's own disk is deleted then.
+   */
   TEST_F(
     ShellFileOperationOtherDisk,
     AnUnusableHomeTrashStillLeavesTheDisksTrash
@@ -823,9 +861,11 @@ namespace
     EXPECT_FALSE(fs::exists(onHome));
   }
 
-  // USER_PurgeAppCacheDir's "<cache>\*": every name in the folder, the folder itself stays. A pattern
-  // matches names whatever their case, "*.*" also names with no dot, and one that matches nothing is
-  // no failure.
+  /**
+   * USER_PurgeAppCacheDir's "<cache>\*": every name in the folder, the folder itself stays. A pattern
+   * matches names whatever their case, "*.*" also names with no dot, and one that matches nothing is
+   * no failure.
+   */
   TEST_F(
     ShellFileOperation,
     WildcardsDeleteTheMatchingNamesInTheirFolder
@@ -857,9 +897,11 @@ namespace
     EXPECT_EQ(DeleteW({Wide(mRoot + "/cache/*")}, kQuiet), 0);
   }
 
-  // A file that isn't there is an error, and the other sources of the list still go. The codes are
-  // what Windows 11's SHFileOperationW answers: 2 for a missing file, 0x7C for a pattern in a folder
-  // that isn't there.
+  /**
+   * A file that isn't there is an error, and the other sources of the list still go. The codes are
+   * what Windows 11's SHFileOperationW answers: 2 for a missing file, 0x7C for a pattern in a folder
+   * that isn't there.
+   */
   TEST_F(
     ShellFileOperation,
     AMissingSourceIsAnErrorAndTheOthersStillGo
@@ -871,7 +913,9 @@ namespace
     EXPECT_EQ(DeleteW({Wide(mRoot + "/nofolder/*")}, kQuiet), 0x7C);
   }
 
-  // The operations the engine doesn't use stay unsupported and touch nothing.
+  /**
+   * The operations the engine doesn't use stay unsupported and touch nothing.
+   */
   TEST_F(
     ShellFileOperation,
     OtherOperationsStayUnsupported
@@ -895,9 +939,11 @@ namespace
     EXPECT_FALSE(fs::exists(mRoot + "/b.txt"));
   }
 
-  // A documents folder that is a bind mount of the home trash's own file system (a sandbox or a
-  // container gives the game its folders so): a rename can't cross the mount, so the save is copied
-  // into the home trash, the one the desktop shows, and removed. Needs the right to mount.
+  /**
+   * A documents folder that is a bind mount of the home trash's own file system (a sandbox or a
+   * container gives the game its folders so): a rename can't cross the mount, so the save is copied
+   * into the home trash, the one the desktop shows, and removed. Needs the right to mount.
+   */
   TEST_F(
     ShellFileOperation,
     ABindMountedSaveGoesToTheHomeTrashByCopy
@@ -919,8 +965,10 @@ namespace
     EXPECT_FALSE(fs::exists(mRoot + "/Documents/.Trash-" + std::to_string(::getuid())));
   }
 
-  // A folder that is itself a mount point (another disk mounted at a profile's folder) is refused,
-  // with or without undo, and what is mounted there stays. Needs the right to mount.
+  /**
+   * A folder that is itself a mount point (another disk mounted at a profile's folder) is refused,
+   * with or without undo, and what is mounted there stays. Needs the right to mount.
+   */
   TEST_F(
     ShellFileOperation,
     AMountPointFolderIsNotDeleted
@@ -938,8 +986,10 @@ namespace
     EXPECT_EQ(ReadAll(mRoot + "/Documents/savegames/Player/a.SCFAsave"), "mounted");
   }
 
-  // Nor a folder with a file system mounted anywhere below it: deleting it, to the trash or not,
-  // would walk into that one and empty it. The folder and what is mounted stay.
+  /**
+   * Nor a folder with a file system mounted anywhere below it: deleting it, to the trash or not,
+   * would walk into that one and empty it. The folder and what is mounted stay.
+   */
   TEST_F(
     ShellFileOperation,
     AFolderWithAMountBelowIsNotDeleted

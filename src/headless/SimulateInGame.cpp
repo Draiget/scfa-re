@@ -128,7 +128,9 @@ namespace
   }
 
   class CSimulateInGame;
-  // The last one made, for `gStopEmbeddedSim`. Main thread only.
+  /**
+   * The last one made, for `gStopEmbeddedSim`. Main thread only.
+   */
   CSimulateInGame* sPart = nullptr;
 
   /**

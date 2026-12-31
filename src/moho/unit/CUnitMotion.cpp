@@ -91,7 +91,9 @@ namespace moho
   );
   namespace
   {
-    // Set while the check mode runs the full step, so that step does not take the short one.
+    /**
+     * Set while the check mode runs the full step, so that step does not take the short one.
+     */
     thread_local bool tMotionSleepFullStep = false;
   } // namespace
 #endif
@@ -134,9 +136,11 @@ namespace moho
       return lower + fa::MulTwisterWord(upper - lower, twister.NextUInt32()) * kInvTwoTo32;
     }
 
-    // Water surface used on maps that have no water at all: far enough below any
-    // real terrain that nothing is ever classified as submerged.
-    // Ticks of current velocity the water-exit transition endpoint is led by.
+    /**
+     * Water surface used on maps that have no water at all: far enough below any
+     * real terrain that nothing is ever classified as submerged.
+     * Ticks of current velocity the water-exit transition endpoint is led by.
+     */
     constexpr float kLayerExitLeadTicks = 10.0f;
 
     constexpr EUnitMotionCarrierEvent kUnitMotionCarrierEventRelativeHeight = static_cast<EUnitMotionCarrierEvent>(1);
@@ -164,8 +168,10 @@ namespace moho
       "Down",
       "Hover",
     };
-    // The turn table's only readers are the callback paths FAF patched out of
-    // SetMotionTurnEvent and CalcMoveAir, so it has no source counterpart.
+    /**
+     * The turn table's only readers are the callback paths FAF patched out of
+     * SetMotionTurnEvent and CalcMoveAir, so it has no source counterpart.
+     */
     constexpr std::size_t kUnitMotionScriptStateNameCount =
       sizeof(kUnitMotionScriptStateNames) / sizeof(kUnitMotionScriptStateNames[0]);
     constexpr std::size_t kUnitMotionScriptHorzEventNameCount =

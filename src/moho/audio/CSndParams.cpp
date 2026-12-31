@@ -57,7 +57,9 @@ namespace
    */
   fa::multimap<std::uint32_t, moho::CSndParams*> gSndParamsHashCache;
 
-  // The cache is an RB-tree keyed on the descriptor pointer.
+  /**
+   * The cache is an RB-tree keyed on the descriptor pointer.
+   */
   using SharedAmbientLoopMap = fa::map<moho::CSndParams*, moho::HSndEntityLoop*>;
 
   /**

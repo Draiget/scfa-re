@@ -25,10 +25,12 @@
 
 namespace
 {
-  // The registry is `moho::sBlueprintExtractors`, a map of
-  // `pair<const fa::string, RangeExtractor*>` -- a raw pointer, so the
-  // `unique_ptr` this file used to hold was not a container substitution forced
-  // by the value type, it was an invented ownership model.
+  /**
+   * The registry is `moho::sBlueprintExtractors`, a map of
+   * `pair<const fa::string, RangeExtractor*>` -- a raw pointer, so the
+   * `unique_ptr` this file used to hold was not a container substitution forced
+   * by the value type, it was an invented ownership model.
+   */
   using BlueprintExtractorRegistry = fa::map<fa::string, moho::RangeExtractor*>;
 
   [[nodiscard]] BlueprintExtractorRegistry& GetBlueprintExtractorRegistry()

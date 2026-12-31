@@ -52,9 +52,11 @@ namespace moho
       class Implementation final
       {
       public:
-        // The two annotation trees: integer annotations
-        // (`pair<const fa::string, std::int32_t>`) and string annotations
-        // (`pair<const fa::string, fa::string>`).
+        /**
+         * The two annotation trees: integer annotations
+         * (`pair<const fa::string, std::int32_t>`) and string annotations
+         * (`pair<const fa::string, fa::string>`).
+         */
         using IntAnnotationTree = fa::map<fa::string, std::int32_t>;
         using StringAnnotationTree = fa::map<fa::string, fa::string>;
 

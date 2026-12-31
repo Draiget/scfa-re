@@ -328,7 +328,9 @@ TEST(
   EXPECT_FALSE(record->All().contains("gives back"));
 }
 
-// A request keeps in mind what the player ended until the match is over, not until another window is in front.
+/**
+ * A request keeps in mind what the player ended until the match is over, not until another window is in front.
+ */
 TEST(
   SpeedKeeper,
   AMatchIsNotOverWhenThePlayerLeavesTheWindow

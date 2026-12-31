@@ -58,7 +58,9 @@ namespace
     int calls = 0;
   };
 
-  // Its step makes the task below it drop everything above, itself included, as a killed builder's command does.
+  /**
+   * Its step makes the task below it drop everything above, itself included, as a killed builder's command does.
+   */
   class SelfInterruptingTask final : public moho::CTask
   {
   public:
@@ -314,8 +316,10 @@ TEST(
 #endif
 
 #if SCFA_ARCH_64BIT
-// What sim_TaskSleep's users (land navigators, steering) rely on: an idle task is left out until it is woken, and then
-// runs where it would have run had it never left.
+/**
+ * What sim_TaskSleep's users (land navigators, steering) rely on: an idle task is left out until it is woken, and then
+ * runs where it would have run had it never left.
+ */
 TEST(
   TaskStage,
   SleepingTaskRunsAgainAtItsPlaceAfterAWake
@@ -358,8 +362,10 @@ TEST(
 #endif
 
 #if SCFA_ARCH_64BIT
-// Each unit's weapon tasks are walked in a small stage of their own inside the units' walk. Loading ahead across those
-// stages, and leaving waiting tasks out, must not change who runs when.
+/**
+ * Each unit's weapon tasks are walked in a small stage of their own inside the units' walk. Loading ahead across those
+ * stages, and leaving waiting tasks out, must not change who runs when.
+ */
 TEST(
   TaskStage,
   SmallStagesInsideAWalkRunTheSameWithAndWithoutTheirSwitches
@@ -385,7 +391,9 @@ TEST(
 #endif
 
 #if SCFA_ARCH_64BIT
-// What a walk loads ahead must be what the next walk reads eight threads later, across the small stages too.
+/**
+ * What a walk loads ahead must be what the next walk reads eight threads later, across the small stages too.
+ */
 TEST(
   TaskStage,
   NotesOfALastWalkNameTheThreadEightPlacesLater

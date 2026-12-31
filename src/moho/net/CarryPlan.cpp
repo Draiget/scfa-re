@@ -244,7 +244,9 @@ namespace moho
     return plan;
   }
 
-  // The bits of an offer's last byte.
+  /**
+   * The bits of an offer's last byte.
+   */
   constexpr std::uint8_t kOfferCanSimulate = 1u;
   constexpr std::uint8_t kOfferRelayed = 2u;
   constexpr std::uint8_t kOfferOverLinks = 4u;

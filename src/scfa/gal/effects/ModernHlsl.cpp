@@ -54,9 +54,11 @@ namespace scfa::gal::effects
   {
     static_assert(kShadowCascadeVectors == 9U, "ShadowCascadeDeclaration's array length");
 
-    // Added in our engine implementation (ren_ShadowCascades): the lighting shadow samplers' own type;
-    // see ShadowCascades.h. The shadow targets have one mip, so every lookup reads level 0 and needs no
-    // derivatives: a pixel's neighbours may sit in another tile.
+    /**
+     * Added in our engine implementation (ren_ShadowCascades): the lighting shadow samplers' own type;
+     * see ShadowCascades.h. The shadow targets have one mip, so every lookup reads level 0 and needs no
+     * derivatives: a pixel's neighbours may sit in another tile.
+     */
     constexpr const char* kShadowCascadeHelpers = R"hlsl(
 // ---- added in our engine implementation (ren_ShadowCascades): shadow lookups through the cascade atlas ----
 // HLSL converts between structs whose members match one for one, which would make every tex2D on this
@@ -126,14 +128,16 @@ float4 tex2Dgrad(scfa_shadow_sampler s, float2 uv, float2 dx, float2 dy) { retur
 
     static_assert(kRayShadowVectors == 9U, "RayShadowDeclaration's array length");
 
-    // Added in our engine implementation (ren_RayWaterReflections): water2.fx reflects the sky cubemap and a mirrored
-    // copy of the units. `scfa_ray_water` traces the reflected ray into the ray-traced scene (ground and meshes);
-    // where it meets something that is on the screen, it returns where (in the refraction copy's coordinates, the
-    // frame drawn before the water), how much to take of it (less towards the screen's edges) and how far along the
-    // view axis the hit lies; otherwise zero, and the sky stays. The call site mixes the copy's colour there into the
-    // sky reflection, after checking against the scene depth that the copy shows the hit there and not something
-    // nearer the camera (the copy holds what the camera sees: an occluder at that pixel would be mirrored in its
-    // place).
+    /**
+     * Added in our engine implementation (ren_RayWaterReflections): water2.fx reflects the sky cubemap and a mirrored
+     * copy of the units. `scfa_ray_water` traces the reflected ray into the ray-traced scene (ground and meshes);
+     * where it meets something that is on the screen, it returns where (in the refraction copy's coordinates, the
+     * frame drawn before the water), how much to take of it (less towards the screen's edges) and how far along the
+     * view axis the hit lies; otherwise zero, and the sky stays. The call site mixes the copy's colour there into the
+     * sky reflection, after checking against the scene depth that the copy shows the hit there and not something
+     * nearer the camera (the copy holds what the camera sees: an occluder at that pixel would be mirrored in its
+     * place).
+     */
     constexpr const char* kRayWaterScene = R"hlsl(
 [[vk::binding(0, 2)]] RaytracingAccelerationStructure scfa_RayScene : register(t0, space1);
 )hlsl";
@@ -326,9 +330,11 @@ float4 scfa_ray_water(float3 surface, float3 direction, float4x4 worldToClip, fl
       }
       return true;
     }
-    // Register numbers of the placeholder views a scfa_sampler carries for the
-    // dimensions its texture is never sampled in. The compiler removes them
-    // with the dead fields; ModernEffect consumers can check none survive.
+    /**
+     * Register numbers of the placeholder views a scfa_sampler carries for the
+     * dimensions its texture is never sampled in. The compiler removes them
+     * with the dead fields; ModernEffect consumers can check none survive.
+     */
     constexpr const char* kPrelude = R"hlsl(
 // ---- FAF effect layer prelude (generated) ----
 struct scfa_sampler
@@ -404,21 +410,25 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
 // ---- end of prelude ----
 )hlsl";
 
-    // Direct3D 9 shader math that Shader Model 6 lost. A NaN that reaches
-    // blending stores zero, so each of these shows as black pixels:
-    // - sqrt and rsqrt compile to rsq, which takes the absolute value of its
-    //   operand (normal reconstruction sqrt(1 - dot(xy, xy)));
-    // - pow with an integer literal exponent compiles to multiplications,
-    //   any other pow to log and exp, and log also takes the absolute value.
-    //   That is |x|^y, negated for an odd integer exponent. DXC turns every
-    //   exponent but 2 into log/exp of x and returns NaN for a negative x
-    //   (FresnelSchlick's pow(1 - dot(h, v), 5) when the dot rounds above 1).
+    /**
+     * Direct3D 9 shader math that Shader Model 6 lost. A NaN that reaches
+     * blending stores zero, so each of these shows as black pixels:
+     * - sqrt and rsqrt compile to rsq, which takes the absolute value of its
+     *   operand (normal reconstruction sqrt(1 - dot(xy, xy)));
+     * - pow with an integer literal exponent compiles to multiplications,
+     *   any other pow to log and exp, and log also takes the absolute value.
+     *   That is |x|^y, negated for an odd integer exponent. DXC turns every
+     *   exponent but 2 into log/exp of x and returns NaN for a negative x
+     *   (FresnelSchlick's pow(1 - dot(h, v), 5) when the dot rounds above 1).
+     */
     constexpr const char* kDirect3D9Math = R"hlsl(#define sqrt(x) sqrt(abs(x))
 #define rsqrt(x) rsqrt(abs(x))
 #define pow(x, y) (pow(abs(x), (y)) * (((x) < 0 && frac((y) * 0.5) == 0.5) ? -1 : 1))
 )hlsl";
 
-    // Diagnostics: SCFA_GAL_D3D10_MATH=1 keeps Shader Model 4 sqrt/rsqrt.
+    /**
+     * Diagnostics: SCFA_GAL_D3D10_MATH=1 keeps Shader Model 4 sqrt/rsqrt.
+     */
     [[nodiscard]] bool UseDirect3D9Math() noexcept
     {
       static const bool keepModern = [] {
@@ -428,7 +438,9 @@ float4 tex3Dlod(scfa_sampler s, float4 uv) { return s.t3.SampleLevel(s.s, uv.xyz
       return !keepModern;
     }
 
-    // Diagnostics: SCFA_GAL_NAN_CHECK=1 draws NaN or infinite pixel colours in magenta.
+    /**
+     * Diagnostics: SCFA_GAL_NAN_CHECK=1 draws NaN or infinite pixel colours in magenta.
+     */
     [[nodiscard]] bool NanCheckRequested() noexcept
     {
       static const bool requested = [] {

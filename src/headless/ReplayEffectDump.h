@@ -116,7 +116,9 @@ namespace scfa::headless
      */
     std::string Finish();
 
-    // moho::IEffectTickObserver
+    /**
+     * moho::IEffectTickObserver
+     */
     void OnEffectTicked(const moho::IEffect& effect, const moho::SEffectTick& tick) override;
     void OnEffectEnding(const moho::IEffect& effect, moho::EEffectEnd why) override;
     void OnEffectDestroyed(const moho::IEffect& effect) override;
@@ -206,7 +208,9 @@ namespace scfa::headless
     std::string mPrefix;
     std::int32_t mArmy;
     server::CEffectOpRecorder& mRecorder;
-    // The observer is called from the sim's workers too; recursive: the client's tick reports while `OnView` holds it.
+    /**
+     * The observer is called from the sim's workers too; recursive: the client's tick reports while `OnView` holds it.
+     */
     mutable std::recursive_mutex mLock;
     std::unordered_set<std::uint32_t> mViewReplacing; // this view's creates for an id the client holds
     std::unordered_set<std::uint32_t> mViewScript;    // this view's `DestroyByScript`s
@@ -224,8 +228,10 @@ namespace scfa::headless
     std::vector<std::uint32_t> mUntickedBeats; // beats the sim didn't tick (paused, or the game over), the first 20
     std::uint64_t mUnticked = 0;
     moho::Sim* mSim = nullptr;
-    // At each tick of a client effect with a place: the sim's sight of that point (`ReconCanDetect(point,
-    // RECON_LOSNow)`, the test a lockstep effect makes) against the client's (`CClientEffects::FocusArmyDetects`).
+    /**
+     * At each tick of a client effect with a place: the sim's sight of that point (`ReconCanDetect(point,
+     * RECON_LOSNow)`, the test a lockstep effect makes) against the client's (`CClientEffects::FocusArmyDetects`).
+     */
     std::uint64_t mSightChecks = 0;
     std::uint64_t mSightSimOnly = 0;    // the sim sees it, the client's grids don't
     std::uint64_t mSightClientOnly = 0; // the client's grids see it, the sim doesn't

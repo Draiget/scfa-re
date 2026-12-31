@@ -1272,8 +1272,10 @@ namespace moho
       }
     };
 
-    // The lists below bind every member of their struct by position: a new member stops the build here until it
-    // is listed, with the guard that protects it.
+    /**
+     * The lists below bind every member of their struct by position: a new member stops the build here until it
+     * is listed, with the guard that protects it.
+     */
     void ListFormation(
       const SUnitFormationFacts& facts,
       SMembers& list

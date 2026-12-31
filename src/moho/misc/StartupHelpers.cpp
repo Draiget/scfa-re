@@ -1625,18 +1625,24 @@ namespace moho
 // build.
 moho::SimCreatedRenderHook moho::sSimCreatedRenderHook = nullptr;
 moho::MapHeightsRenderHook moho::sMapHeightsRenderHook = nullptr;
-// The one `CMovieManager` is the client's (moho/app/StartupClientHelpers.cpp): MOV_GetDuration asks this for it.
+/**
+ * The one `CMovieManager` is the client's (moho/app/StartupClientHelpers.cpp): MOV_GetDuration asks this for it.
+ */
 moho::MovieManagerPresentHook moho::sMovieManagerPresent = nullptr;
 
-// Added in our engine implementation (dedicated-server plan WPL.4): the
-// `graphics_Fidelity` option stays with the sim side, whose effect manager
-// gates emitters by it (CEffectManagerImpl.cpp); the client's fidelity setup
-// writes it. Device caps and the options apply later.
+/**
+ * Added in our engine implementation (dedicated-server plan WPL.4): the
+ * `graphics_Fidelity` option stays with the sim side, whose effect manager
+ * gates emitters by it (CEffectManagerImpl.cpp); the client's fidelity setup
+ * writes it. Device caps and the options apply later.
+ */
 std::int32_t moho::graphics_Fidelity = 2;
 
 namespace
 {
-  // Here for a headless build too: a replay's checksums are the same at every level.
+  /**
+   * Here for a headless build too: a replay's checksums are the same at every level.
+   */
   moho::TConVar<int>
     gTConVar_graphics_Fidelity("graphics_Fidelity", "current graphics fidelity setting", &moho::graphics_Fidelity);
 } // namespace
@@ -1967,8 +1973,10 @@ void moho::APP_SetAqtimeInstrumentationMode(
  */
 namespace
 {
-  // Added in our engine implementation (in-game launcher plan, WP4): a launcher match's switches (CFG_SetLaunchArgs).
-  // Function-local statics, as CFG_GetArgOption can run while other files' globals are still being made.
+  /**
+   * Added in our engine implementation (in-game launcher plan, WP4): a launcher match's switches (CFG_SetLaunchArgs).
+   * Function-local statics, as CFG_GetArgOption can run while other files' globals are still being made.
+   */
   std::mutex& LaunchArgsLock()
   {
     static std::mutex lock;

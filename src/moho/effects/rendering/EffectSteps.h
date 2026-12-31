@@ -150,7 +150,9 @@ namespace moho
     [[nodiscard]] Entity* StepTarget(const SStep& step) const noexcept;
 
     std::vector<SStep> mSteps;
-    // An effect's record moves when Compact closes the gaps, so the effect keeps a slot that stays (mStepSlot).
+    /**
+     * An effect's record moves when Compact closes the gaps, so the effect keeps a slot that stays (mStepSlot).
+     */
     static constexpr std::uint32_t kNoSlot = 0xFFFFFFFFu;
     std::vector<std::uint32_t> mSlots;   // the slot of each record, beside mSteps
     std::vector<std::uint32_t> mIndices; // the record of each slot; of a free one, the next free one

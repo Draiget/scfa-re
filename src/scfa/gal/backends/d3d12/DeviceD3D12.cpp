@@ -76,8 +76,10 @@ namespace scfa::gal
       const char* value;
     };
 
-    // The Direct3D 10 effect dialect: DeviceD3D10::CreateEffect's twenty
-    // macros, plus one naming this backend.
+    /**
+     * The Direct3D 10 effect dialect: DeviceD3D10::CreateEffect's twenty
+     * macros, plus one naming this backend.
+     */
     constexpr MacroPair kInjectedMacros[] = {
       {"technique", "technique10"},
       {"VERSION", "DIRECT3D10"},
@@ -102,7 +104,9 @@ namespace scfa::gal
       {"DIRECT3D12", "1"},
     };
 
-    // D3D10's primitive topology per gal token.
+    /**
+     * D3D10's primitive topology per gal token.
+     */
     constexpr D3D_PRIMITIVE_TOPOLOGY kTopologyByToken[15] = {
       D3D_PRIMITIVE_TOPOLOGY_UNDEFINED,
       D3D_PRIMITIVE_TOPOLOGY_POINTLIST,
@@ -173,7 +177,9 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
       LUID adapter{};
     };
 
-    // Never destroyed: a builder still joinable at exit would terminate the process.
+    /**
+     * Never destroyed: a builder still joinable at exit would terminate the process.
+     */
     SEarlyDevice& EarlyDevice()
     {
       static auto* const early = new SEarlyDevice();
@@ -534,8 +540,10 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
   {
     const effects::TextureBinding kNoTextureBinding{};
 
-    // A slot's handles are copied only when they changed: each copy is an atomic increment, and a
-    // decal draw keeps all but a few of its effect's textures.
+    /**
+     * A slot's handles are copied only when they changed: each copy is an atomic increment, and a
+     * decal draw keeps all but a few of its effect's textures.
+     */
     void KeepBinding(
       effects::TextureBinding& slot,
       const effects::TextureBinding& binding

@@ -12,7 +12,9 @@ namespace scfa::release::version
 {
   namespace
   {
-    // The label compiled into every build: "scfa-re, Draiget & contributors, build 2026.11.016 x64" (BuildInfo.cpp).
+    /**
+     * The label compiled into every build: "scfa-re, Draiget & contributors, build 2026.11.016 x64" (BuildInfo.cpp).
+     */
     constexpr std::string_view kLabel = "Draiget & contributors, build ";
     constexpr std::size_t kLongestRest = 40; ///< of the label behind the version
 

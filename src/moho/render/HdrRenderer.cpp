@@ -227,12 +227,18 @@ namespace moho
 
   namespace
   {
-    // Render-target format token for R16G16B16A16_FLOAT (scfa/gal/backends/dxgi/DxgiFormats.cpp).
+    /**
+     * Render-target format token for R16G16B16A16_FLOAT (scfa/gal/backends/dxgi/DxgiFormats.cpp).
+     */
     constexpr int kFloatFrameFormat = 9;
-    // B8G8R8A8_UNORM: the interface mask.
+    /**
+     * B8G8R8A8_UNORM: the interface mask.
+     */
     constexpr int kMaskFormat = 2;
-    // The automatic exposure eases toward each frame's value at these rates per second: faster when the frame
-    // turns brighter, as an eye does.
+    /**
+     * The automatic exposure eases toward each frame's value at these rates per second: faster when the frame
+     * turns brighter, as an eye does.
+     */
     constexpr float kExposureBrighten = 1.2f;
     constexpr float kExposureDarken = 2.5f;
   } // namespace

@@ -631,8 +631,10 @@ int luaV_tostring(
   return 1;
 }
 
-// Lua's own `tostring` macro. `luaV_tostring` alone is NOT this test - it reports 0 for a value that is already a
-// string, because its job is only the number-to-string conversion.
+/**
+ * Lua's own `tostring` macro. `luaV_tostring` alone is NOT this test - it reports 0 for a value that is already a
+ * string, because its job is only the number-to-string conversion.
+ */
 [[nodiscard]] static bool CoerceToStringInPlace(
   lua_State* const state,
   StkId const slot
@@ -712,9 +714,11 @@ void luaV_concat(
 // lvm.c - the interpreter loop.
 // -----------------------------------------------------------------------
 
-// Instruction field positions. The operand range limits and MAXSTACK
-// already sit above with the symbolic executor's tables; only the field
-// offsets are new here.
+/**
+ * Instruction field positions. The operand range limits and MAXSTACK
+ * already sit above with the symbolic executor's tables; only the field
+ * offsets are new here.
+ */
 constexpr int kLuaSizeOp = 6;
 constexpr int kLuaSizeC = 9;
 constexpr int kLuaSizeB = 9;
@@ -723,8 +727,10 @@ constexpr int kLuaPosBx = kLuaPosC;
 constexpr int kLuaPosB = kLuaPosC + kLuaSizeC;
 constexpr int kLuaPosA = kLuaPosB + kLuaSizeB;
 
-// Opcodes. Stock Lua 5.0.2 with this fork's four extra bit operators
-// spliced in after OP_DIV, which shifts everything from there up by four.
+/**
+ * Opcodes. Stock Lua 5.0.2 with this fork's four extra bit operators
+ * spliced in after OP_DIV, which shifts everything from there up by four.
+ */
 enum LuaOpcode : int
 {
   kOpMove = 0,
@@ -768,9 +774,11 @@ enum LuaOpcode : int
   kOpClosure
 };
 
-// Tag-method slots. This fork has no TM_MODE and adds one per bit
-// operator, so TM_EQ lands at 3 and the arithmetic block runs 4..13 -
-// which is what global_State::tmname[18] is sized for.
+/**
+ * Tag-method slots. This fork has no TM_MODE and adds one per bit
+ * operator, so TM_EQ lands at 3 and the arithmetic block runs 4..13 -
+ * which is what global_State::tmname[18] is sized for.
+ */
 enum LuaTagMethod : int
 {
   kTmIndex = 0,
@@ -793,9 +801,11 @@ enum LuaTagMethod : int
   kTmCall
 };
 
-// CallInfo::state. Not the bit flags stock Lua uses - this fork stores a
-// small enumeration, read back from how luaV_execute and luaD_precall
-// write it.
+/**
+ * CallInfo::state. Not the bit flags stock Lua uses - this fork stores a
+ * small enumeration, read back from how luaV_execute and luaD_precall
+ * write it.
+ */
 constexpr int kFrameRunning = 0;   // a Lua frame executing here
 constexpr int kFrameCalling = 1;   // its callee's frame sits on top
 constexpr int kFrameSuspended = 2; // unwind out to the C caller
@@ -857,8 +867,10 @@ constexpr int kHookEventCount = 3;
   return o->tt == LUA_TNIL || (o->tt == LUA_TBOOLEAN && o->value.b == 0);
 }
 
-// The bit operators work on the 32-bit truncation of their operands and hand the result back as a number. A negative
-// result is re-read as unsigned first, so `-1 >> 0` is 4294967295 rather than -1.
+/**
+ * The bit operators work on the 32-bit truncation of their operands and hand the result back as a number. A negative
+ * result is re-read as unsigned first, so `-1 >> 0` is 4294967295 rather than -1.
+ */
 [[nodiscard]] static inline float LuaBitwiseResult(
   const std::int32_t value
 ) noexcept
@@ -867,8 +879,10 @@ constexpr int kHookEventCount = 3;
   return static_cast<float>(static_cast<double>(unsignedValue)); // exact widen, one rounding
 }
 
-// `fistp qword` under round-toward-zero, keeping the low dword. Results of the operators above are unsigned and reach
-// 2^32, where a direct float-to-int32 cast yields the 0x80000000 "integer indefinite" instead.
+/**
+ * `fistp qword` under round-toward-zero, keeping the low dword. Results of the operators above are unsigned and reach
+ * 2^32, where a direct float-to-int32 cast yields the 0x80000000 "integer indefinite" instead.
+ */
 [[nodiscard]] static inline std::int32_t LuaToBitwiseOperand(
   const float value
 ) noexcept
@@ -2250,9 +2264,11 @@ void luaD_poscall(
 
 namespace
 {
-  // Added in our engine implementation (LuaCallGate.h): this thread's gate, and how many threads
-  // have one, so the C-call path reads one shared word and reaches thread-local storage only
-  // while a gate is set.
+  /**
+   * Added in our engine implementation (LuaCallGate.h): this thread's gate, and how many threads
+   * have one, so the C-call path reads one shared word and reaches thread-local storage only
+   * while a gate is set.
+   */
   thread_local moho::LuaCallGate tLuaCallGate = nullptr;
   std::atomic<int> sLuaCallGateCount{0};
 

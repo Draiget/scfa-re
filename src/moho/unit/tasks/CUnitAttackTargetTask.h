@@ -212,8 +212,10 @@ namespace moho
     [[nodiscard]] bool UpdateAttacker(CAiTarget* desiredTarget);
 
   public:
-    // Are the bases: `CCommandTask`, the
-    // attacker-event listener and the command-event listener.
+    /**
+     * Are the bases: `CCommandTask`, the
+     * attacker-event listener and the command-event listener.
+     */
     CAiFormationInstance* mFormation;
     UnitWeapon* mWeapon;
     CAiTarget mTarget;

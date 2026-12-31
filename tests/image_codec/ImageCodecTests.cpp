@@ -43,7 +43,9 @@ namespace
     const char* name;
   };
 
-  // The formats dxgi::TextureFormatToDxgi creates, and the one D3DX11 decodes 32-bit files to.
+  /**
+   * The formats dxgi::TextureFormatToDxgi creates, and the one D3DX11 decodes 32-bit files to.
+   */
   constexpr NamedFormat kFormats[] = {
     {DXGI_FORMAT_B8G8R8A8_UNORM, "B8G8R8A8"},
     {DXGI_FORMAT_R8G8B8A8_UNORM, "R8G8B8A8"},
@@ -238,7 +240,9 @@ namespace
     }
   }
 
-  // The stratum masks: a file D3DX11 loaded as R8G8B8A8 going into a B8G8R8A8 engine texture.
+  /**
+   * The stratum masks: a file D3DX11 loaded as R8G8B8A8 going into a B8G8R8A8 engine texture.
+   */
   void TestSwizzleKeepsChannels(
     ImageCodec& codec
   )
@@ -258,8 +262,10 @@ namespace
     Check(same, "R8G8B8A8 reloaded as B8G8R8A8 keeps its channels");
   }
 
-  // A format D3DX11 may refuse to load as itself still has to be a readable file: one solid colour
-  // comes back as that colour in 8 bits per channel.
+  /**
+   * A format D3DX11 may refuse to load as itself still has to be a readable file: one solid colour
+   * comes back as that colour in 8 bits per channel.
+   */
   void TestB5G6R5FileIsReadable(
     ImageCodec& codec
   )
@@ -285,7 +291,9 @@ namespace
     Check(same, "a B5G6R5 file reads back as its colour in B8G8R8A8", detail);
   }
 
-  // A mask of another size: one solid colour stays that colour through the resize.
+  /**
+   * A mask of another size: one solid colour stays that colour through the resize.
+   */
   void TestResizeKeepsColour(
     ImageCodec& codec
   )
@@ -310,7 +318,9 @@ namespace
     Check(same, "a resized solid colour stays that colour");
   }
 
-  // The water map: the engine's texture is BC3 (gal format 12), the file's may not be.
+  /**
+   * The water map: the engine's texture is BC3 (gal format 12), the file's may not be.
+   */
   void TestReloadInBlockFormat(
     ImageCodec& codec
   )
@@ -349,8 +359,10 @@ namespace
     );
   }
 
-  // The original applies texture-quality skip only to 2D. Run both decode
-  // routes; RGB cubes always use D3DX, while full-chain BC cubes can load direct.
+  /**
+   * The original applies texture-quality skip only to 2D. Run both decode
+   * routes; RGB cubes always use D3DX, while full-chain BC cubes can load direct.
+   */
   void TestQualityKeepsCubeTopMip(
     ImageCodec& codec
   )
@@ -512,8 +524,10 @@ namespace
     });
   }
 
-  // A volume's channels come over in R8G8B8A8 order, and a file with part of a chain gets the rest built, whichever
-  // side is the longest. The built levels hold the colour of the file's last one.
+  /**
+   * A volume's channels come over in R8G8B8A8 order, and a file with part of a chain gets the rest built, whichever
+   * side is the longest. The built levels hold the colour of the file's last one.
+   */
   void TestVolumeKeepsColourAndGetsItsChain(
     ImageCodec& codec
   )
@@ -573,8 +587,10 @@ namespace
     });
   }
 
-  // The original's D3DX9 load, measured on d3dx9_35: a 2D DDS with more than one level drops min(skip, levels - 1) top
-  // levels and keeps the rest byte for byte; a one-level DDS and a PNG load whole.
+  /**
+   * The original's D3DX9 load, measured on d3dx9_35: a 2D DDS with more than one level drops min(skip, levels - 1) top
+   * levels and keeps the rest byte for byte; a one-level DDS and a PNG load whole.
+   */
   void TestQualitySkipFollowsD3dx9(
     ImageCodec& codec
   )

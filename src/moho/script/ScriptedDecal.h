@@ -93,8 +93,10 @@ namespace moho
      */
     moho::math::Vector3f mWorldPosition;
 
-    // Added in our engine implementation: the heading `SetOrientation` gave, in
-    // radians. Kept here because `SetTexture` replaces the terrain decal.
+    /**
+     * Added in our engine implementation: the heading `SetOrientation` gave, in
+     * radians. Kept here because `SetTexture` replaces the terrain decal.
+     */
     float mHeading;
   };
 

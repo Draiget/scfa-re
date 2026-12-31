@@ -59,14 +59,18 @@ namespace scfa::remote::wire
       return static_cast<std::int32_t>(value >> 1) ^ -static_cast<std::int32_t>(value & 1u);
     }
 
-    // Entities 11: a changed position or yaw goes as the step from the client's record when that is shorter,
-    // in exponential-Golomb codes of order k (k low bits always, small values in few bits). Horizontal moves of
-    // a unit run a few to a few dozen 1/64 steps a beat, height changes far fewer, turns a few hundredths of 2^16.
+    /**
+     * Entities 11: a changed position or yaw goes as the step from the client's record when that is shorter,
+     * in exponential-Golomb codes of order k (k low bits always, small values in few bits). Horizontal moves of
+     * a unit run a few to a few dozen 1/64 steps a beat, height changes far fewer, turns a few hundredths of 2^16.
+     */
     constexpr int kStepOrderXZ = 3;
     constexpr int kStepOrderY = 1;
     constexpr int kStepOrderYaw = 3;
-    // Entities 13 (#312): a full rotation's three 10-bit packed components (Quantize.cpp's PackQuaternion: the
-    // largest component's index in the low 2 bits, then the other three) step by a few units a beat.
+    /**
+     * Entities 13 (#312): a full rotation's three 10-bit packed components (Quantize.cpp's PackQuaternion: the
+     * largest component's index in the low 2 bits, then the other three) step by a few units a beat.
+     */
     constexpr int kStepOrderQuaternion = 1;
     constexpr int kQuaternionComponentBits = 10;
     constexpr std::uint32_t kQuaternionComponentMask = (1u << kQuaternionComponentBits) - 1u;

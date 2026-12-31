@@ -27,16 +27,22 @@
 namespace moho
 {
   class IWldTerrainRes;
-  // Defined in moho/app/WxRuntimeTypes.cpp and WRenViewport.cpp.
+  /**
+   * Defined in moho/app/WxRuntimeTypes.cpp and WRenViewport.cpp.
+   */
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
   [[nodiscard]] int REN_GetGameTick();
 
-  // Added in our engine implementation (ren_Taa): see TemporalAA.h.
+  /**
+   * Added in our engine implementation (ren_Taa): see TemporalAA.h.
+   */
   int ren_Taa = 0;
   float ren_TaaHistory = 0.9f;
   float ren_RenderScale = 1.0f;
   int ren_TaaReject = 1;
-  // Added in our engine implementation: the size of the history. See TemporalAAShader.h.
+  /**
+   * Added in our engine implementation: the size of the history. See TemporalAAShader.h.
+   */
   int ren_TaaPack = 1;
   int ren_TaaTiles = 1;
   int ren_TaaSharp = 1;

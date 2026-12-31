@@ -814,7 +814,9 @@ namespace scfa::editor
   }
   namespace
   {
-    // The function the editor keeps in a map's script for its effect decorations, between these two lines.
+    /**
+     * The function the editor keeps in a map's script for its effect decorations, between these two lines.
+     */
     constexpr const char* kEffectsBegin = "-- Map editor: effect decorations (markers of type 'Effect'). Written by "
                                           "the editor; edit the markers, not this.\n";
     constexpr const char* kEffectsEnd = "-- Map editor: end of effect decorations\n";
@@ -914,7 +916,9 @@ namespace scfa::editor
       return text;
     }
 
-    // A string value's text: 'x' as the saves write a bare string, else the value's own wrapper (STRING( 'x' )).
+    /**
+     * A string value's text: 'x' as the saves write a bare string, else the value's own wrapper (STRING( 'x' )).
+     */
     std::string StringText(
       const std::string& old,
       const std::string& value

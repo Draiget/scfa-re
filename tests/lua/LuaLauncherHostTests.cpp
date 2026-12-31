@@ -179,7 +179,9 @@ namespace
     }
   };
 
-  // A package without the server program offered it, and the game then ended at "no server program" (issue #830).
+  /**
+   * A package without the server program offered it, and the game then ended at "no server program" (issue #830).
+   */
   TEST_F(
     LuaLauncherHost,
     OnMyPcIsOfferedOnlyWhereAServerCanStart
@@ -192,7 +194,9 @@ namespace
     EXPECT_TRUE(Bool("return Places() == 'faf server own '"));
   }
 
-  // Steam is a place of its own while the game is connected to it, and the game it makes is a FAF game.
+  /**
+   * Steam is a place of its own while the game is connected to it, and the game it makes is a FAF game.
+   */
   TEST_F(
     LuaLauncherHost,
     AGameOverSteamIsAFafGame
@@ -220,7 +224,9 @@ namespace
     EXPECT_EQ(Num("return calls"), 0); // no server was asked for
   }
 
-  // The Maps page opens the dialog on its map, whatever the map filters of the last time were.
+  /**
+   * The Maps page opens the dialog on its map, whatever the map filters of the last time were.
+   */
   TEST_F(
     LuaLauncherHost,
     TheDialogOpensOnTheMapItIsAskedFor
@@ -250,7 +256,9 @@ namespace
     EXPECT_TRUE(Bool("return launcher.hostDialog.mapList.selectedKey == nil"));
   }
 
-  // After a new start on another mod's files Steam may connect later than FAF does.
+  /**
+   * After a new start on another mod's files Steam may connect later than FAF does.
+   */
   TEST_F(
     LuaLauncherHost,
     AGameOverSteamWaitsForSteamAfterANewStart
@@ -278,7 +286,9 @@ namespace
     EXPECT_TRUE(Bool("return sent ~= nil"));
   }
 
-  // Their row stands beside the dialog's title, and in German it covered the title.
+  /**
+   * Their row stands beside the dialog's title, and in German it covered the title.
+   */
   TEST_F(
     LuaLauncherHost,
     ThePlacesLeaveRoomForTheTitle
@@ -324,8 +334,10 @@ namespace
     EXPECT_EQ(Num("return quits"), 1.0);
   }
 
-  // On co-op's files a skirmish map has no start positions: after a co-op game was joined, the lobby had two closed
-  // slots.
+  /**
+   * On co-op's files a skirmish map has no start positions: after a co-op game was joined, the lobby had two closed
+   * slots.
+   */
   TEST_F(
     LuaLauncherHost,
     ASkirmishLeavesTheFilesOfCoopFirst
@@ -372,7 +384,9 @@ namespace
     EXPECT_EQ(Num("return opened + restarts * 10"), 1.0);
   }
 
-  // Issue #1411: the saved skirmishes, in the window the room's button opens, without a room first.
+  /**
+   * Issue #1411: the saved skirmishes, in the window the room's button opens, without a room first.
+   */
   TEST_F(
     LuaLauncherHost,
     TheLauncherOffersASavedSkirmish
@@ -407,8 +421,10 @@ namespace
     EXPECT_TRUE(Bool("return shown ~= nil"));
   }
 
-  // The player is signed in already when the menus come up on the other files, so a page asks while it is built: what
-  // was asked for waits until they stand.
+  /**
+   * The player is signed in already when the menus come up on the other files, so a page asks while it is built: what
+   * was asked for waits until they stand.
+   */
   TEST_F(
     LuaLauncherHost,
     WhatWasAskedForWaitsUntilTheMenusStand
@@ -424,7 +440,9 @@ namespace
     EXPECT_EQ(Str("return played"), "m");
   }
 
-  // A room is asked for with a region that has a server, the player's last one when it is among them.
+  /**
+   * A room is asked for with a region that has a server, the player's last one when it is among them.
+   */
   TEST_F(
     LuaLauncherHost,
     ARoomIsMadeInARegionThatHasAServer
@@ -471,7 +489,9 @@ namespace
     EXPECT_EQ(Str("return Places()"), "");
   }
 
-  // The files of the mod it went to are checked before the game is created, as the check before was for the others.
+  /**
+   * The files of the mod it went to are checked before the game is created, as the check before was for the others.
+   */
   TEST_F(
     LuaLauncherHost,
     AGameOnAnotherModsFilesIsHostedOnceTheyAreChecked
@@ -494,7 +514,9 @@ namespace
     EXPECT_TRUE(Bool("return hosts == 1 and hosted.mod == 'coop'"));
   }
 
-  // A change of files ends the menu battle first, and the page that asked for it goes with that.
+  /**
+   * A change of files ends the menu battle first, and the page that asked for it goes with that.
+   */
   TEST_F(
     LuaLauncherHost,
     WhatIsRefusedAfterTheMenuBattleIsSaid
@@ -553,7 +575,9 @@ namespace
     EXPECT_TRUE(Bool("return exits == 4 and string.find(said, '3842') ~= nil and string.find(said, 'in use') ~= nil"));
   }
 
-  // FAF's lobby takes no game from a player who searches: the page that asked says so, and the menu battle goes on.
+  /**
+   * FAF's lobby takes no game from a player who searches: the page that asked says so, and the menu battle goes on.
+   */
   TEST_F(
     LuaLauncherHost,
     NoGameIsHostedDuringASearch
@@ -573,8 +597,10 @@ namespace
     EXPECT_TRUE(Bool("return hosted == true and hosts == 1"));
   }
 
-  // Our servers run FAF's usual files. A game on another featured mod's connected to them as it was, so after a Nomads
-  // game its lobby came up with the Nomads' scripts.
+  /**
+   * Our servers run FAF's usual files. A game on another featured mod's connected to them as it was, so after a Nomads
+   * game its lobby came up with the Nomads' scripts.
+   */
   class LuaLauncherServerGame : public LuaLauncherHost
   {
   protected:
@@ -653,7 +679,9 @@ namespace
     EXPECT_TRUE(Bool("return ok == false and asks == 0 and string.find(why, refused) ~= nil"));
   }
 
-  // The server that the game starts on this PC runs on the files that the game has loaded.
+  /**
+   * The server that the game starts on this PC runs on the files that the game has loaded.
+   */
   TEST_F(
     LuaLauncherServerGame,
     AGameOnThisPcIsHostedOnTheServersFiles
@@ -692,7 +720,9 @@ namespace
     );
   }
 
-  // Co-op's files change in place, and the player's request goes on meanwhile: its join is the one that waits.
+  /**
+   * Co-op's files change in place, and the player's request goes on meanwhile: its join is the one that waits.
+   */
   TEST_F(
     LuaLauncherServerGame,
     ARequestThatIsReadyWaitsForTheJoinThatWentToTheFiles
@@ -709,7 +739,9 @@ namespace
     EXPECT_EQ(Num("return joins"), 1.0);
   }
 
-  // The files of a replay's version came, but a search began meanwhile: the next Watch still plays it on them.
+  /**
+   * The files of a replay's version came, but a search began meanwhile: the next Watch still plays it on them.
+   */
   TEST_F(
     LuaLauncherHost,
     ASearchDuringADownloadKeepsAReplaysOwnFiles
@@ -741,7 +773,9 @@ namespace
     EXPECT_TRUE(Bool("return played == 1 and watcher.ownFilesTried['r'] == true"));
   }
 
-  // FAF's matchmaker makes its matches on FAF's usual files alone: a match found on others ended for everybody in it.
+  /**
+   * FAF's matchmaker makes its matches on FAF's usual files alone: a match found on others ended for everybody in it.
+   */
   TEST_F(
     LuaLauncherHost,
     ASearchForAMatchGoesToTheUsualFilesFirst
@@ -809,8 +843,10 @@ namespace
     EXPECT_TRUE(Bool("return kept.method == 'SearchQueue' and kept.args[1] == 'tmm2v2'"));
   }
 
-  // On the usual files the search goes on, once the lobby has listed its queues; a player who lost the party on the way
-  // doesn't search alone.
+  /**
+   * On the usual files the search goes on, once the lobby has listed its queues; a player who lost the party on the way
+   * doesn't search alone.
+   */
   TEST_F(
     LuaLauncherHost,
     TheSearchGoesOnOnTheUsualFiles
@@ -850,7 +886,9 @@ namespace
     EXPECT_TRUE(Bool("return shown == 'matchmaking' and searched == nil and view.notice == nil"));
   }
 
-  // The leader of a party searches for everybody in it, also for a player whose game stands on co-op's files.
+  /**
+   * The leader of a party searches for everybody in it, also for a player whose game stands on co-op's files.
+   */
   TEST_F(
     LuaLauncherHost,
     TheLeadersSearchBringsAPartyMemberToTheUsualFiles
@@ -902,8 +940,10 @@ namespace
     EXPECT_TRUE(Bool("return string.find(view.notice, 'its files are missing') ~= nil"));
   }
 
-  // Co-op and FAF's usual game change places without a new start: the menus' Lua is made anew on the other files and
-  // goes on with what was asked for.
+  /**
+   * Co-op and FAF's usual game change places without a new start: the menus' Lua is made anew on the other files and
+   * goes on with what was asked for.
+   */
   TEST_F(
     LuaLauncherHost,
     ChangesTheFilesInPlaceWhereItCan
@@ -962,7 +1002,9 @@ namespace
     EXPECT_EQ(Num("return switches"), 1.0);
   }
 
-  // After a co-op game the Maps page and the Host game dialog host on FAF's usual files again.
+  /**
+   * After a co-op game the Maps page and the Host game dialog host on FAF's usual files again.
+   */
   TEST_F(
     LuaLauncherHost,
     AMapOfThePlayersOwnIsNotHostedOnTheFilesOfCoop
@@ -974,7 +1016,9 @@ namespace
     EXPECT_EQ(Str("return switchMod.ModForMaps({ loadedMod = '' })"), "");
   }
 
-  // One whose simulation breaks after it was shown comes back once, and then not again for this run of the program.
+  /**
+   * One whose simulation breaks after it was shown comes back once, and then not again for this run of the program.
+   */
   TEST_F(
     LuaLauncherHost,
     AMenuBattleThatBreaksTwiceIsNotStartedAgain
@@ -992,7 +1036,9 @@ namespace
     EXPECT_EQ(Num("return data.scfa_battle_starts.failed"), 0.0); // counted once, not also as never shown
   }
 
-  // What fails after the battle was left is the player's game, and they hear of it.
+  /**
+   * What fails after the battle was left is the player's game, and they hear of it.
+   */
   TEST_F(
     LuaLauncherHost,
     AGameThatFailsAfterTheMenuBattleIsNotTakenForIt
@@ -1032,8 +1078,10 @@ namespace
     EXPECT_EQ(Str("return message"), "Could not start the server: port in use");
   }
 
-  // FAF's lobby creates no game with a title outside ASCII, and the launcher's words are translated: with the Russian
-  // launcher the title it offered was refused, and no page said so.
+  /**
+   * FAF's lobby creates no game with a title outside ASCII, and the launcher's words are translated: with the Russian
+   * launcher the title it offered was refused, and no page said so.
+   */
   TEST_F(
     LuaLauncherHost,
     TheTitleIsOneThatFafTakes
@@ -1211,7 +1259,9 @@ namespace
     EXPECT_TRUE(Bool("return launcher.lastError == nil"));
   }
 
-  // A download takes a while: a lobby or a dialog the player opened meanwhile stays, and the next try switches.
+  /**
+   * A download takes a while: a lobby or a dialog the player opened meanwhile stays, and the next try switches.
+   */
   TEST_F(
     LuaLauncherHost,
     ADownloadedModDoesNotTakeThePlayerOutOfAnotherScreen
@@ -1249,7 +1299,9 @@ namespace
     EXPECT_TRUE(Bool("return ok == true and switches == 2 and launcher.lastError == nil"));
   }
 
-  // The Android app can't start itself again, so it gets no files that only a new start could use.
+  /**
+   * The Android app can't start itself again, so it gets no files that only a new start could use.
+   */
   TEST_F(
     LuaLauncherHost,
     AndroidDownloadsOnlyWhatItCanSwitchTo

@@ -164,7 +164,9 @@ namespace
     EXPECT_EQ(home.Ready(), 5u);
   }
 
-  // The console and the runner may be two programs.
+  /**
+   * The console and the runner may be two programs.
+   */
   TEST_F(
     ReplayRunner,
     AProgramReadsWhatAnotherWrites
@@ -282,7 +284,9 @@ namespace
     EXPECT_FALSE(home.Runner());
   }
 
-  // A suspended one doesn't hear that its runner died.
+  /**
+   * A suspended one doesn't hear that its runner died.
+   */
   TEST_F(
     ReplayRunner,
     EndsTheGamesOfARunnerThatWasKilled
@@ -313,7 +317,9 @@ namespace
 #endif
   }
 
-  // A broken program would else fail each recording of the pool.
+  /**
+   * A broken program would else fail each recording of the pool.
+   */
   TEST_F(
     ReplayRunner,
     PausesWhenNoGameStarts

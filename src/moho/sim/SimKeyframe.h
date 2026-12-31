@@ -61,12 +61,18 @@ namespace moho
     // a hole takes its next entry elsewhere, so the restored sim has to collect when the game did.
     std::uint64_t luaBlocks = 0;
     std::uint64_t luaThreshold = 0;
-    // The list of SimBlockLane in its order: the next formation, projectile or 11-bone pose takes its last number.
-    // Empty on x86, which has no such list.
+    /**
+     * The list of SimBlockLane in its order: the next formation, projectile or 11-bone pose takes its last number.
+     * Empty on x86, which has no such list.
+     */
     std::vector<std::uint64_t> laneNumbers;
-    // The archive itself has more for that list (`gSimArchiveHasLaneState`): false for a save of version 8 or 9.
+    /**
+     * The archive itself has more for that list (`gSimArchiveHasLaneState`): false for a save of version 8 or 9.
+     */
     bool hasLaneState = true;
-    // Only in those: the numbers live storage holds there, and the storage's size.
+    /**
+     * Only in those: the numbers live storage holds there, and the storage's size.
+     */
     std::vector<std::uint64_t> heldNumbers;
     std::vector<std::uint64_t> heldSizes;
   };

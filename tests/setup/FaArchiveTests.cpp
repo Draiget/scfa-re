@@ -177,7 +177,9 @@ TEST(
   EXPECT_EQ(FaPlaceOf("FA/gamedata/maps/x.scd"), (FaPlace{"FA", "gamedata", "maps/x.scd"}));
 }
 
-// No place for what isn't a file in the game's folders, nor for a path that would lead out of the unpack folder.
+/**
+ * No place for what isn't a file in the game's folders, nor for a path that would lead out of the unpack folder.
+ */
 TEST(
   FaArchive,
   NoPlaceOutsideTheGameFolders
@@ -202,7 +204,9 @@ TEST(
   }
 }
 
-// Forged Alliance's folders come out of an archive of the game's folder at any depth; its bin and the rest stay out.
+/**
+ * Forged Alliance's folders come out of an archive of the game's folder at any depth; its bin and the rest stay out.
+ */
 TEST(
   FaArchive,
   UnpacksTheGameFolders
@@ -222,7 +226,9 @@ TEST(
   EXPECT_EQ(ReadAll(dir / "part").size(), FaFolders().size()) << "something but the game's folders came out";
 }
 
-// An archive of what is in the game's folder, its gamedata at the top, works as one with the folder in it.
+/**
+ * An archive of what is in the game's folder, its gamedata at the top, works as one with the folder in it.
+ */
 TEST(
   FaArchive,
   UnpacksAnArchiveOfTheFoldersContents
@@ -237,7 +243,9 @@ TEST(
   EXPECT_EQ(ReadAll(result.folder), FaFolders());
 }
 
-// FAF's data folder is not Forged Alliance's: its gamedata holds FAF's .nx2 files, which come from FAF.
+/**
+ * FAF's data folder is not Forged Alliance's: its gamedata holds FAF's .nx2 files, which come from FAF.
+ */
 TEST(
   FaArchive,
   FafsDataFolderIsNotForgedAlliance
@@ -255,7 +263,9 @@ TEST(
   EXPECT_EQ(UnpackFa(archive, dir / "part", caller.Hooks()).end, FaUnpack::End::kNotFa);
 }
 
-// Beside FAF's data folder, Forged Alliance's is the one taken, whichever comes first.
+/**
+ * Beside FAF's data folder, Forged Alliance's is the one taken, whichever comes first.
+ */
 TEST(
   FaArchive,
   TakesForgedAllianceBesideFaf
@@ -275,7 +285,9 @@ TEST(
   EXPECT_EQ(ReadAll(result.folder), FaFolders());
 }
 
-// Of two folders with game data, the one with more is taken; of two with as much, the first in the archive.
+/**
+ * Of two folders with game data, the one with more is taken; of two with as much, the first in the archive.
+ */
 TEST(
   FaArchive,
   TakesTheFolderWithTheMostGameData
@@ -297,7 +309,9 @@ TEST(
   EXPECT_EQ(Read(first.folder / "gamedata" / "a.scd"), "first");
 }
 
-// Game data lies right in gamedata: a mod's .scd in a folder below it makes no Forged Alliance.
+/**
+ * Game data lies right in gamedata: a mod's .scd in a folder below it makes no Forged Alliance.
+ */
 TEST(
   FaArchive,
   GameDataLiesRightInGamedata
@@ -310,7 +324,9 @@ TEST(
   EXPECT_EQ(UnpackFa(archive, dir / "part", caller.Hooks()).end, FaUnpack::End::kNotFa);
 }
 
-// A path that would lead out of the unpack folder writes nothing, there or anywhere.
+/**
+ * A path that would lead out of the unpack folder writes nothing, there or anywhere.
+ */
 TEST(
   FaArchive,
   NothingLeavesTheUnpackFolder
@@ -329,7 +345,9 @@ TEST(
   EXPECT_EQ(ReadAll(dir.Path()).size(), FaFolders().size()) << "an escaped file was written";
 }
 
-// Links, devices and folders are no files: nothing is written for them, nor do they count as game data.
+/**
+ * Links, devices and folders are no files: nothing is written for them, nor do they count as game data.
+ */
 TEST(
   FaArchive,
   OnlyFilesAreWritten
@@ -343,7 +361,9 @@ TEST(
   EXPECT_TRUE(ReadAll(dir.Path()).empty());
 }
 
-// A file whose size the archive tells only after its data is written all the same, and again on the next run.
+/**
+ * A file whose size the archive tells only after its data is written all the same, and again on the next run.
+ */
 TEST(
   FaArchive,
   FilesOfUnknownSize
@@ -365,7 +385,9 @@ TEST(
   EXPECT_TRUE(again.dataRead.contains("FA/gamedata/units.scd")) << "a file of unknown size was taken as complete";
 }
 
-// A stopped import leaves what came, without the file it was writing; the next run keeps those and writes the rest.
+/**
+ * A stopped import leaves what came, without the file it was writing; the next run keeps those and writes the rest.
+ */
 TEST(
   FaArchive,
   AStoppedImportGoesOn
@@ -396,7 +418,9 @@ TEST(
   EXPECT_TRUE(again.dataRead.contains("FA/GameData/textures.scd"));
 }
 
-// A file of another size from an earlier run is written over.
+/**
+ * A file of another size from an earlier run is written over.
+ */
 TEST(
   FaArchive,
   AFileOfAnotherSizeIsWrittenOver
@@ -414,7 +438,9 @@ TEST(
   EXPECT_EQ(Read(result.folder / "gamedata" / "units.scd"), "units");
 }
 
-// A device without room for the next file says how much more it needs, counting the file there that goes.
+/**
+ * A device without room for the next file says how much more it needs, counting the file there that goes.
+ */
 TEST(
   FaArchive,
   NoRoomSaysHowMuchMore
@@ -443,7 +469,9 @@ TEST(
   EXPECT_EQ(fuller.bytes, 30u);
 }
 
-// A file that can't be written fails the import, or says how much more room it needs when the device filled up.
+/**
+ * A file that can't be written fails the import, or says how much more room it needs when the device filled up.
+ */
 TEST(
   FaArchive,
   AFileThatCantBeWritten
@@ -472,7 +500,9 @@ TEST(
   EXPECT_EQ(refused.bytes, 3u);
 }
 
-// A file of Forged Alliance's that needs a password stops the import with its name; one elsewhere doesn't.
+/**
+ * A file of Forged Alliance's that needs a password stops the import with its name; one elsewhere doesn't.
+ */
 TEST(
   FaArchive,
   EncryptedGameFiles
@@ -495,7 +525,9 @@ TEST(
   EXPECT_EQ(ReadAll(result.folder), FaFolders());
 }
 
-// An archive whose names need a password says so, where it can't be read at all.
+/**
+ * An archive whose names need a password says so, where it can't be read at all.
+ */
 TEST(
   FaArchive,
   EncryptedNames
@@ -511,7 +543,9 @@ TEST(
   EXPECT_EQ(locked.reason, "names encrypted");
 }
 
-// An archive that can't be read says why; a file whose data breaks off is removed.
+/**
+ * An archive that can't be read says why; a file whose data breaks off is removed.
+ */
 TEST(
   FaArchive,
   ReadErrors

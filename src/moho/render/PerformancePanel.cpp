@@ -104,7 +104,9 @@ namespace moho::perfpanel
     };
     Style sStyle;
 
-    // The colours of the score panel's meter for a frame rate that is good, fair and bad.
+    /**
+     * The colours of the score panel's meter for a frame rate that is good, fair and bad.
+     */
     constexpr std::uint32_t kGood = 0xFF8FE06Au;
     constexpr std::uint32_t kLow = 0xFFFFC04Au;
     constexpr std::uint32_t kVeryLow = 0xFFFF5A4Au;
@@ -215,7 +217,9 @@ namespace moho::perfpanel
       const CWldSession* session;
     };
     std::optional<DumpRequest> sDump;
-    // Finish waits for it. Its destructor would do so too late: exit() on Windows holds a lock that the thread needs.
+    /**
+     * Finish waits for it. Its destructor would do so too late: exit() on Windows holds a lock that the thread needs.
+     */
     [[clang::no_destroy]] std::future<void> sWriting;
 
     void ReportDump(

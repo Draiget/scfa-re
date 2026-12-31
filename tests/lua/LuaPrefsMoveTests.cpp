@@ -72,9 +72,11 @@ namespace
     EXPECT_EQ(Num("return writes"), 0);
   }
 
-  // Issue #572: the Options screen keeps its values in each profile's options. A release that skipped them left the
-  // player's choice under fafre_, and FAF's options logic saved the default under scfa_: the old choice still moves
-  // over a default, never over a value the player set since, and a key with no filled-in default keeps the new value.
+  /**
+   * Issue #572: the Options screen keeps its values in each profile's options. A release that skipped them left the
+   * player's choice under fafre_, and FAF's options logic saved the default under scfa_: the old choice still moves
+   * over a default, never over a value the player set since, and a key with no filled-in default keeps the new value.
+   */
   TEST_F(
     LuaPrefsMove,
     ProfileOptionsMoveAndAnOldChoiceReplacesAFilledInDefault

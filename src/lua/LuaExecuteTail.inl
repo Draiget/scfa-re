@@ -698,7 +698,9 @@ if (
 const StkId end = (LuaGetArgB(i) != 0) ? ra + LuaGetArgB(i) - 1 : L->top;
 L->ci->savedpc = pc;
 const Instruction* const call = caller->savedpc;
-// luaD_poscall
+/**
+ * luaD_poscall
+ */
 const int nresults = LuaGetArgC(*call) - 1;
 int wanted = nresults;
 StkId to = base - 1;

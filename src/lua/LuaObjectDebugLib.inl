@@ -609,8 +609,10 @@ int LuaDebugTrackAllocations(
   return 0;
 }
 
-// Each is the fixed header of the object, with the variable tail added
-// separately below.
+/**
+ * Each is the fixed header of the object, with the variable tail added
+ * separately below.
+ */
 constexpr std::size_t kLuaTableFixedBytes = 0x24;    // sizeof(Table)
 constexpr std::size_t kLuaCClosureFixedBytes = 0x40; // CClosure, TObject upvalues
 constexpr std::size_t kLuaLClosureFixedBytes = 0x1C; // LClosure, UpVal* upvalues

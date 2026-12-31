@@ -19,7 +19,9 @@ namespace
   namespace window = platform::window;
   namespace script = platform::window::test;
 
-  // A distinct keyboard id marks the explicit physical press, as a real device would.
+  /**
+   * A distinct keyboard id marks the explicit physical press, as a real device would.
+   */
   constexpr SDL_KeyboardID kPhysicalKeyboardId = 1;
 
   class ToolModifierRelease : public testing::Test
@@ -354,8 +356,10 @@ namespace
     }
   }
 
-  // Send through SDL to update its physical array, then direct the actual hardware edge to the
-  // next receiver without a focus-loss reset obscuring which receiver retires the first press.
+  /**
+   * Send through SDL to update its physical array, then direct the actual hardware edge to the
+   * next receiver without a focus-loss reset obscuring which receiver retires the first press.
+   */
   TEST_F(
     ToolModifierRelease,
     APhysicalShiftInAnotherReceiverCannotInheritTheFirstReceiversPress

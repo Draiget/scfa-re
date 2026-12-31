@@ -10,11 +10,13 @@
 #include <cstdint>
 #include <string>
 
-// Rivers, render side (docs/modding/RIVERS.md, stages S3 and S4): the pure arithmetic of a river's flow (the speed
-// from the height gradient and the depth, the texel the water pixel shader reads, the two phases of the scrolled
-// normals) and the source patch of water2.fx that scrolls the normals along it. Render only: nothing here is read by
-// the sim. No engine types, so the host tests (tests/water/RiverFlowTests.cpp) compile it as it is; the flow texture of
-// a map's rivers and the shader variables are RiverFlowBind.h's.
+/**
+ * Rivers, render side (docs/modding/RIVERS.md, stages S3 and S4): the pure arithmetic of a river's flow (the speed
+ * from the height gradient and the depth, the texel the water pixel shader reads, the two phases of the scrolled
+ * normals) and the source patch of water2.fx that scrolls the normals along it. Render only: nothing here is read by
+ * the sim. No engine types, so the host tests (tests/water/RiverFlowTests.cpp) compile it as it is; the flow texture of
+ * a map's rivers and the shader variables are RiverFlowBind.h's.
+ */
 namespace moho::water
 {
   /**

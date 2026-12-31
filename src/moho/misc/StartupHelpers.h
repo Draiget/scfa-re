@@ -374,7 +374,9 @@ namespace moho
    */
   [[nodiscard]] float MOV_GetVolume();
 
-  // Address-backed startup window defaults from FA globals.
+  /**
+   * Address-backed startup window defaults from FA globals.
+   */
   extern std::int32_t wnd_MinCmdLineWidth;
   extern std::int32_t wnd_MinCmdLineHeight;
   extern std::int32_t wnd_MinDragWidth;
@@ -382,7 +384,9 @@ namespace moho
   extern std::int32_t wnd_DefaultCreateWidth;
   extern std::int32_t wnd_DefaultCreateHeight;
 
-  // Address-backed startup flags from FA globals.
+  /**
+   * Address-backed startup flags from FA globals.
+   */
   extern std::int32_t graphics_Fidelity;
   extern std::int32_t graphics_FidelitySupported;
   extern std::int32_t shadow_Fidelity;

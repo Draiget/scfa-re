@@ -82,8 +82,10 @@ TEST(
   EXPECT_EQ(connection.written.substr(3), payload);
 }
 
-// The lobby's log lines name a peer by its address and never ask DNS, which would hold the game thread for seconds.
-// The loopback has a name on every PC, so a name that was asked for shows here.
+/**
+ * The lobby's log lines name a peer by its address and never ask DNS, which would hold the game thread for seconds.
+ * The loopback has a name on every PC, so a name that was asked for shows here.
+ */
 TEST(
   LobbyLog,
   APeerIsNamedByItsAddress

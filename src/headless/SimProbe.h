@@ -103,7 +103,9 @@ namespace scfa::headless
   {
     int sim = -1; // -1: not known, a build that didn't store it measured the curve
     int collections = -1;
-    // What the settings asked for when the system gave the numbers above; -1: not known, and taken for the same.
+    /**
+     * What the settings asked for when the system gave the numbers above; -1: not known, and taken for the same.
+     */
     int askedSim = -1;
     int askedCollections = -1;
     bool given = true; // false: nothing was asked of the system yet, and it may give fewer

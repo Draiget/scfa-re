@@ -31,7 +31,9 @@ namespace scfa::remote::net
 {
   namespace
   {
-    // Keeps what each hash is for apart, so no output of one can stand in for another.
+    /**
+     * Keeps what each hash is for apart, so no output of one can stand in for another.
+     */
     constexpr std::uint8_t kLabelProof = 1;
     constexpr std::uint8_t kLabelClientKey = 2;
     constexpr std::uint8_t kLabelServerKey = 3;

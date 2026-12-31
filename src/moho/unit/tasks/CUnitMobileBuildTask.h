@@ -69,8 +69,10 @@ namespace moho
       const moho::math::Vector3f& buildDirection
     );
 
-    // `CUnitMobileBuildTaskSerializer::Init`; see
-    // `moho/unit/tasks/CUnitMobileBuildTaskSerializer.cpp`.
+    /**
+     * `CUnitMobileBuildTaskSerializer::Init`; see
+     * `moho/unit/tasks/CUnitMobileBuildTaskSerializer.cpp`.
+     */
     static scfa::RType* sType;
 
     /**

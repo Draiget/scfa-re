@@ -216,7 +216,9 @@ namespace
     std::vector<ESeatMessage> mCame; // rosters left out
   };
 
-  // The seats begin as players who were in the game and are away: that must not pass for having loaded here.
+  /**
+   * The seats begin as players who were in the game and are away: that must not pass for having loaded here.
+   */
   TEST_F(
     FirstBeatWait,
     WaitsForAPlayerUntilItSaysHereThatItHasLoaded
@@ -244,8 +246,10 @@ namespace
     }));
   }
 
-  // A PC that loads may come late, or hang so long that its link times out: only the wait's own limit ends that. The
-  // game can begin before it has loaded, when the simulating player that waited for it went away.
+  /**
+   * A PC that loads may come late, or hang so long that its link times out: only the wait's own limit ends that. The
+   * game can begin before it has loaded, when the simulating player that waited for it went away.
+   */
   TEST_F(
     FirstBeatWait,
     NoPlayerIsAbsentWhileItsGameMayStillLoad
@@ -266,7 +270,9 @@ namespace
     EXPECT_TRUE(AbsenceCounts(seat, 1, false)) << "it has left";
   }
 
-  // The game loaded for a host that then went away: the other one waits for it too and must hear of it.
+  /**
+   * The game loaded for a host that then went away: the other one waits for it too and must hear of it.
+   */
   TEST_F(
     FirstBeatWait,
     TheNextHostHearsThatThePlayerHasLoaded
@@ -321,7 +327,9 @@ namespace
     other.Stop();
   }
 
-  // A game server hears it again after a lost link: nothing happens twice, and its verdict stands.
+  /**
+   * A game server hears it again after a lost link: nothing happens twice, and its verdict stands.
+   */
   TEST_F(
     FirstBeatWait,
     AGameServerTakesARepeatedReportWithoutEffect
@@ -368,7 +376,9 @@ namespace
     mNet->Stop(); // before the seat goes
   }
 
-  // The start given again is taken once; a later beat counts whenever it comes, also twice (a server set back).
+  /**
+   * The start given again is taken once; a later beat counts whenever it comes, also twice (a server set back).
+   */
   TEST_F(
     FirstBeatWait,
     TheGamesStartIsTakenOnce
@@ -391,7 +401,9 @@ namespace
     EXPECT_TRUE(wrong.TakesView(0u)) << "it was asked for again, as what is held isn't what the host sent";
   }
 
-  // A player that plays from another host and only checks this one's views loads for that host.
+  /**
+   * A player that plays from another host and only checks this one's views loads for that host.
+   */
   TEST_F(
     FirstBeatWait,
     DoesNotWaitForAPlayerWhoOnlyTakesTheChecks
@@ -426,7 +438,9 @@ namespace
     EXPECT_TRUE(mNet->TakeReturned().empty()) << "no whole view is asked for";
   }
 
-  // The player's PC is the faster one: the program's own simulation still loads.
+  /**
+   * The player's PC is the faster one: the program's own simulation still loads.
+   */
   TEST_F(
     FirstBeatWait,
     APlayerWhoComesBeforeTheFirstViewIsBuiltGetsItThen
@@ -462,7 +476,9 @@ namespace
     EXPECT_EQ(mCame, kStart);
   }
 
-  // The first beat goes out while the player who just came may still say what it holds.
+  /**
+   * The first beat goes out while the player who just came may still say what it holds.
+   */
   TEST_F(
     FirstBeatWait,
     APlayerWhoComesJustBeforeTheFirstBeatGetsAWholeView
@@ -482,7 +498,9 @@ namespace
     EXPECT_TRUE(mCame.empty());
   }
 
-  // Once the game runs, a player who comes gets a whole view of the next beat, as before.
+  /**
+   * Once the game runs, a player who comes gets a whole view of the next beat, as before.
+   */
   TEST_F(
     FirstBeatWait,
     APlayerWhoComesToARunningGameGetsAWholeView

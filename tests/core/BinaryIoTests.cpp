@@ -310,7 +310,9 @@ namespace
     EXPECT_EQ(reader.stream(), &stream);
     EXPECT_EQ(static_cast<const scfa::BinaryReader&>(reader).stream(), &stream);
   }
-  // Files and orders hold floats as a PC does (src/platform/NanSign.h).
+  /**
+   * Files and orders hold floats as a PC does (src/platform/NanSign.h).
+   */
   TEST(
     BinaryIo,
     AFloatLeavesAndComesAsAPcHoldsIt
@@ -374,11 +376,15 @@ namespace
   concept LeavesByItsBytes =
     requires(const scfa::BinaryWriter& writer, const Type* in) { writer.Write(in, sizeof(Type)); };
 
-  // A float that passes a gate on one way and not on the other changes its sign with each save.
+  /**
+   * A float that passes a gate on one way and not on the other changes its sign with each save.
+   */
   static_assert(!ComesByItsBytes<float> && !ComesByItsBytes<double> && !ComesByItsBytes<Mixed>);
   static_assert(!LeavesByItsBytes<float> && !LeavesByItsBytes<double> && !LeavesByItsBytes<Mixed>);
   static_assert(ComesByItsBytes<std::uint32_t> && ComesByItsBytes<char> && LeavesByItsBytes<std::uint8_t>);
-  // Its flags would lose their bits as floats, its value the right sign without: it has to go field by field.
+  /**
+   * Its flags would lose their bits as floats, its value the right sign without: it has to go field by field.
+   */
   static_assert(!platform::kNoFloats<Mixed> && !platform::kNoFloats<float> && !platform::kNoFloats<double>);
   static_assert(!platform::kFloatsAlone<Mixed> && !platform::kFloatsAlone<std::array<std::uint32_t, 2>>);
 

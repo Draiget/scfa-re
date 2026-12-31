@@ -110,9 +110,11 @@ namespace scfa::online
 #if defined(SCFA_PORT_MAPPING)
   namespace
   {
-    // libplum has one client per process: it starts with the first mapping and ends with the last, after the router
-    // was asked to remove it. Its callback finds the mapping by the token it was created with, so a mapping destroyed
-    // here is never reached from a late callback.
+    /**
+     * libplum has one client per process: it starts with the first mapping and ends with the last, after the router
+     * was asked to remove it. Its callback finds the mapping by the token it was created with, so a mapping destroyed
+     * here is never reached from a late callback.
+     */
     std::mutex gPlumLock;
     int gPlumUsers = 0;
     std::mutex gRegistryLock;

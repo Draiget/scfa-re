@@ -55,7 +55,9 @@ namespace
   class QuietUi final : public moho::IClientMgrUIInterface
   {};
 
-  // Keeps what a launcher is told about coming back.
+  /**
+   * Keeps what a launcher is told about coming back.
+   */
   class OfferUi final : public moho::IClientMgrUIInterface
   {
   public:
@@ -74,7 +76,9 @@ namespace
     }
   };
 
-  // A link that counts what is sent over it.
+  /**
+   * A link that counts what is sent over it.
+   */
   class CountingLink final : public moho::INetConnection
   {
   public:
@@ -147,7 +151,9 @@ TEST(
   EXPECT_EQ(even.Jitter(25.0f), 15.0f); // 15 5 5 15 sorted 5 5 15 15, element 2
 }
 
-// The player state names; a value past them prints as a number.
+/**
+ * The player state names; a value past them prints as a number.
+ */
 TEST(
   NetCore,
   PlayerStateNames
@@ -164,8 +170,10 @@ TEST(
   EXPECT_EQ(StateName(static_cast<ENetworkPlayerState>(9)), "9");
 }
 
-// Protocol names both ways: case-insensitive on the way in, domain_error for
-// anything else.
+/**
+ * Protocol names both ways: case-insensitive on the way in, domain_error for
+ * anything else.
+ */
 TEST(
   NetCore,
   ProtocolNamesRoundTrip
@@ -182,7 +190,9 @@ TEST(
   EXPECT_THROW((void)moho::NET_GetProtocolName(static_cast<ENetProtocolType>(7)), std::domain_error);
 }
 
-// Dotted addresses.
+/**
+ * Dotted addresses.
+ */
 TEST(
   NetCore,
   DottedAddressesRoundTrip
@@ -197,8 +207,10 @@ TEST(
   }
 }
 
-// The peer features announcement: kind 0, a format byte, the mask, then this build's name; anything shorter or of
-// another kind is not one.
+/**
+ * The peer features announcement: kind 0, a format byte, the mask, then this build's name; anything shorter or of
+ * another kind is not one.
+ */
 TEST(
   NetCore,
   PeerAnnouncementRoundTrips
@@ -234,8 +246,10 @@ TEST(
   EXPECT_EQ(read.build.size(), size - 12u);
 }
 
-// The names the lobby script reads in CLobby.GetPeers' `features`: one per known bit, none for a bit this build
-// doesn't know (a later build's).
+/**
+ * The names the lobby script reads in CLobby.GetPeers' `features`: one per known bit, none for a bit this build
+ * doesn't know (a later build's).
+ */
 TEST(
   NetCore,
   PeerFeatureNamesForTheLobbyScript
@@ -299,9 +313,11 @@ TEST(
   EXPECT_EQ(moho::PeerFeatureName(static_cast<EPeerFeature>(63)), nullptr);
 }
 
-// A feature for a player's own client (Queue Over Reclaim) asks EveryPlayerSupports: a game alone has it, a player who
-// never announced (FAF's own exe) takes it away, and a server game's manager, which has no lockstep clients and so
-// leaves EveryoneSupports no one to ask, never has it.
+/**
+ * A feature for a player's own client (Queue Over Reclaim) asks EveryPlayerSupports: a game alone has it, a player who
+ * never announced (FAF's own exe) takes it away, and a server game's manager, which has no lockstep clients and so
+ * leaves EveryoneSupports no one to ask, never has it.
+ */
 TEST(
   NetCore,
   EveryPlayerSupportsNeedsALockstepGame
@@ -406,9 +422,11 @@ TEST(
   EXPECT_EQ(ui.offers.size(), 2u); // nobody is left to come back to
 }
 
-// A lost link keeps the player's seat for a return; a player who quits is out. Both also when the message waited for a
-// returning client to catch up, which asks the same question afterwards. A try to come back that fails closes its link
-// as a player who quits does, and must not cost the seat.
+/**
+ * A lost link keeps the player's seat for a return; a player who quits is out. Both also when the message waited for a
+ * returning client to catch up, which asks the same question afterwards. A try to come back that fails closes its link
+ * as a player who quits does, and must not cost the seat.
+ */
 TEST(
   NetCore,
   OnlyALostLinkKeepsTheSeat
@@ -455,8 +473,10 @@ TEST(
   EXPECT_FALSE(remote.HoldsSeat(goodbye)); // plays again, and quits
 }
 
-// A save only loads in the build that wrote it. Where nobody else plays a player's build, that seat isn't kept and that
-// player's launcher hears of no way back; the others' seats are kept as ever.
+/**
+ * A save only loads in the build that wrote it. Where nobody else plays a player's build, that seat isn't kept and that
+ * player's launcher hears of no way back; the others' seats are kept as ever.
+ */
 TEST(
   NetCore,
   ASeatIsKeptOnlyForAPlayerWhoseBuildSomeoneElsePlays
@@ -503,9 +523,11 @@ TEST(
   moho::net_RejoinKeyframes = keyframes;
 }
 
-// A player who leaves closes every link. The others then send no more beats, and the player's own game still has to
-// reach the end that leaving asks for: the score screen waits for it. A paused game goes on first, as a paused sim runs
-// no tick and so sends no score.
+/**
+ * A player who leaves closes every link. The others then send no more beats, and the player's own game still has to
+ * reach the end that leaving asks for: the score screen waits for it. A paused game goes on first, as a paused sim runs
+ * no tick and so sends no score.
+ */
 TEST(
   NetCore,
   LeavingEndsThePlayersOwnGame
@@ -576,8 +598,10 @@ TEST(
   EXPECT_STREQ(moho::RejoinStageName(ERejoinStage::Back), "back");
 }
 
-// How long a match has waited for a player: every absence that ended with a rejoin counts, the next one goes on from
-// there, and a pause of the link that ended by itself doesn't.
+/**
+ * How long a match has waited for a player: every absence that ended with a rejoin counts, the next one goes on from
+ * there, and a pause of the link that ended by itself doesn't.
+ */
 TEST(
   NetCore,
   AbsencesOfAPlayerAddUp
@@ -603,8 +627,10 @@ TEST(
   EXPECT_FLOAT_EQ(peers.NoteAway(2, true, 9.0f, start), 0.0f);        // no such player
 }
 
-// Two players who crash in turn: a game that was started again has counted nothing, so the one that stayed tells it how
-// long everybody was away, itself included. The shortest count wins, and no number from outside breaks the count.
+/**
+ * Two players who crash in turn: a game that was started again has counted nothing, so the one that stayed tells it how
+ * long everybody was away, itself included. The shortest count wins, and no number from outside breaks the count.
+ */
 TEST(
   NetCore,
   AReturnedPlayerLearnsHowLongTheOthersWereAway
@@ -637,8 +663,10 @@ TEST(
   EXPECT_FLOAT_EQ(second.AwayTotal(0, start), 12.0f);
 }
 
-// What a client knows of its peers before any announcement: no features, the seats it ejected found by address,
-// a rejoin's stage as noted, the first ready time kept, and no proof accepted from a seat whose key never came.
+/**
+ * What a client knows of its peers before any announcement: no features, the seats it ejected found by address,
+ * a rejoin's stage as noted, the first ready time kept, and no proof accepted from a seat whose key never came.
+ */
 TEST(
   NetCore,
   PeerBookkeepingWithoutAnnouncements
@@ -675,9 +703,11 @@ TEST(
   EXPECT_FALSE(peers.CheckRejoinProof(5, 0, moho::SRejoinSignature{}));
 }
 
-// The seat key (issue #275). Run with `/rejoinkeyfile <file>` (ctest passes one in the build folder), so the test
-// never touches the key a real game keeps in the temp folder. A signature answers its own challenge, seat and peer
-// only, and a key read back from the file signs as the one made.
+/**
+ * The seat key (issue #275). Run with `/rejoinkeyfile <file>` (ctest passes one in the build folder), so the test
+ * never touches the key a real game keeps in the temp folder. A signature answers its own challenge, seat and peer
+ * only, and a key read back from the file signs as the one made.
+ */
 TEST(
   NetCore,
   SeatKeySignsOnlyItsOwnChallenge
@@ -720,8 +750,10 @@ TEST(
   std::filesystem::remove(file, ignored);
 }
 
-// A match's seat key is the one its players were given: a game with nobody else in it (the menu's speed test, its
-// battle, a replay) runs in the same program while the player is on the way back, and must not make another.
+/**
+ * A match's seat key is the one its players were given: a game with nobody else in it (the menu's speed test, its
+ * battle, a replay) runs in the same program while the player is on the way back, and must not make another.
+ */
 TEST(
   NetCore,
   AGameWithoutOtherPlayersLeavesTheSeatKeyAlone

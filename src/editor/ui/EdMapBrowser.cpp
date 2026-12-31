@@ -41,7 +41,9 @@ namespace scfa::editor
   namespace
   {
     constexpr int kPicture = 96;
-    // The old test switch's choices (`/vaultquery sort,players,size,ranked`), as the new filters.
+    /**
+     * The old test switch's choices (`/vaultquery sort,players,size,ranked`), as the new filters.
+     */
     const char* const kOldSorts[] =
       {"gamesPlayed", "latestVersion.updateTime", "latestVersion.createTime", "displayName"};
     const int kPlayersMin[] = {0, 2, 4, 6, 8, 10, 13};
@@ -110,7 +112,9 @@ namespace scfa::editor
 
   namespace
   {
-    // The mockup's ok and error colours (styles.css --ok, --err).
+    /**
+     * The mockup's ok and error colours (styles.css --ok, --err).
+     */
     const ImVec4 kGood(0x4F / 255.0f, 0xD1 / 255.0f, 0x8B / 255.0f, 1.0f);
     const ImVec4 kBad(1.0f, 0x6B / 255.0f, 0x6B / 255.0f, 1.0f);
 

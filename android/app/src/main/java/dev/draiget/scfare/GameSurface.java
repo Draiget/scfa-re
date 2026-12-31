@@ -23,7 +23,9 @@ final class GameSurface extends SDLSurface {
         super(context);
     }
 
-    /** Tells Android the frame rate the game keeps to, 0 for none. On the UI thread, as all of the surface's changes. */
+    /**
+     * Tells Android the frame rate the game keeps to, 0 for none. On the UI thread, as all of the surface's changes.
+     */
     void wantFrameRate(float framesPerSecond) {
         tellFrameRate(getHolder(), framesPerSecond);
     }
@@ -65,9 +67,13 @@ final class GameSurface extends SDLSurface {
         return taken;
     }
 
-    /** The move's fingers are all in SDL's queue (WindowSdlPosix.cpp). */
+    /**
+     * The move's fingers are all in SDL's queue (WindowSdlPosix.cpp).
+     */
     private static native void moveDone();
 
-    /** Android's pointer `pointerId` was a palm (WindowSdlPosix.cpp). */
+    /**
+     * Android's pointer `pointerId` was a palm (WindowSdlPosix.cpp).
+     */
     private static native void palm(int pointerId);
 }

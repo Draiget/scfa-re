@@ -272,9 +272,13 @@ namespace moho
     fa::auto_ptr<INetDatagramSocket> mSocket;
     int32_t hostedTime{0};
 
-    // Added in our engine implementation: who in the lobby runs our engine.
+    /**
+     * Added in our engine implementation: who in the lobby runs our engine.
+     */
     std::unique_ptr<CMatchLobbyPeerFeatures> mPeerFeatures;
-    // Added in our engine implementation (issue #722): who simulates in a game with carried players.
+    /**
+     * Added in our engine implementation (issue #722): who simulates in a game with carried players.
+     */
     std::unique_ptr<CMatchLobbyCarry> mCarry;
   };
 

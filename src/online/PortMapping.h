@@ -82,7 +82,9 @@ namespace scfa::online
   private:
     PortMapping() = default;
 
-    // A build without libplum, as Android's, has no use for these three.
+    /**
+     * A build without libplum, as Android's, has no use for these three.
+     */
     [[maybe_unused]] int mId = -1;
     [[maybe_unused]] std::uintptr_t mToken = 0; ///< how libplum's callback finds this mapping
     [[maybe_unused]] bool mUsesPlum = false;

@@ -114,8 +114,10 @@ namespace
 
   constexpr std::size_t kCategoryCacheSlots = 128;
 
-  // Per thread, so the sim's workers and the UI never share a slot; plain storage, so a lookup
-  // allocates nothing.
+  /**
+   * Per thread, so the sim's workers and the UI never share a slot; plain storage, so a lookup
+   * allocates nothing.
+   */
   thread_local SCategoryCacheSlot tCategoryCache[kCategoryCacheSlots];
 
   std::atomic<std::uint32_t> gCategoryTableGeneration{1u};

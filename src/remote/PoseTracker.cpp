@@ -1252,8 +1252,10 @@ namespace scfa::remote
     {
       wire::SUnitPose pose;
       std::size_t bytes = 0;
-      // 0: the client must drop the unit's pose, or stop playing it; 1: it plays tracks while its client plays none of
-      // it; 2: owed past kOwedMaxBeats; 3: the rest
+      /**
+       * 0: the client must drop the unit's pose, or stop playing it; 1: it plays tracks while its client plays none of
+       * it; 2: owed past kOwedMaxBeats; 3: the rest
+       */
       int rank = 3;
       float key = 0.0f; // rank 2: -age; ranks 1 and 3: the camera order
       std::uint32_t since = 0;

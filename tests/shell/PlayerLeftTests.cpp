@@ -78,7 +78,9 @@ TEST_F(
   EXPECT_EQ(Run(), "");
 }
 
-// The game may be busy for so long that SDL takes no more events.
+/**
+ * The game may be busy for so long that SDL takes no more events.
+ */
 TEST_F(
   PlayerLeft,
   AFullQueueDoesNotLoseIt

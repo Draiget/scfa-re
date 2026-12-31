@@ -185,8 +185,10 @@ namespace moho
     bool mVisible;
     std::uint32_t mLastUpdate;
     moho::math::Vector3f mPos;
-    // Last, as the largest member and the one that only a drawn emitter reads: the rest of the effect stays close
-    // together. As many curves as the inline window holds, so they never leave it.
+    /**
+     * Last, as the largest member and the one that only a drawn emitter reads: the rest of the effect stays close
+     * together. As many curves as the inline window holds, so they never leave it.
+     */
     scfa::fastvector_n<SEfxCurve, kEmitterCurveCount> mCurves;
   };
 } // namespace moho

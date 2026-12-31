@@ -128,7 +128,9 @@ TEST_F(
     << kNoGameMode << "the build makes the client outside the app bundle";
 }
 
-// The path in the README and in players' scripts.
+/**
+ * The path in the README and in players' scripts.
+ */
 TEST_F(
   MacGameModeBundle,
   TheBuildFoldersClientIsTheBundles
@@ -139,7 +141,9 @@ TEST_F(
     << kNoGameMode << kBuild / "scfa_client" << " is not the program in the app bundle";
 }
 
-// The engine looks for its own files beside its program.
+/**
+ * The engine looks for its own files beside its program.
+ */
 TEST_F(
   MacGameModeBundle,
   ReachesTheEnginesFiles
@@ -160,8 +164,10 @@ TEST_F(
   }
 }
 
-// What the game writes beside its program is beside the bundle, not in it.
-// The menu bar says it, and the Dock shows it: https://github.com/Draiget/scfa-re/issues/878
+/**
+ * What the game writes beside its program is beside the bundle, not in it.
+ * The menu bar says it, and the Dock shows it: https://github.com/Draiget/scfa-re/issues/878
+ */
 TEST_F(
   MacGameModeBundle,
   HasTheGamesNameAndIcon
@@ -177,7 +183,9 @@ TEST_F(
   EXPECT_TRUE(!error && bytes > 10'000U) << "the Dock shows a program without an icon: " << icon;
 }
 
-// The crash reports and the replays' keyframes go to the build folder, where `scfa` and the player look for them.
+/**
+ * The crash reports and the replays' keyframes go to the build folder, where `scfa` and the player look for them.
+ */
 TEST_F(
   MacGameModeBundle,
   WritesBesideTheBundle
@@ -186,8 +194,10 @@ TEST_F(
   EXPECT_EQ(platform::ProgramFolder((kBundle / "Contents/MacOS/scfa_client").string()), kBuild.string() + "/");
 }
 
-// Game Mode is on only while the game covers the display. SDL's dummy driver keeps the window off the screen; what the
-// engine asks of SDL is the same.
+/**
+ * Game Mode is on only while the game covers the display. SDL's dummy driver keeps the window off the screen; what the
+ * engine asks of SDL is the same.
+ */
 TEST(
   MacGameModeWindow,
   BorderlessFullScreenCoversTheDisplay

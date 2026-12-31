@@ -91,7 +91,9 @@ TEST(
   EXPECT_EQ(moho::UiDrawingInColors("$glow", "nomads").value(), moho::UiDrawingInColors("$glow", "uef").value());
 }
 
-// Every drawing in the repository can be drawn by the GPU, in the colours of every faction.
+/**
+ * Every drawing in the repository can be drawn by the GPU, in the colours of every faction.
+ */
 TEST(
   UiDrawings,
   EveryDrawingCompilesForEveryFaction
@@ -134,7 +136,9 @@ TEST(
   EXPECT_FALSE(moho::UiDrawingStretches(""));
 }
 
-// There is always a pack, also before any picture: the pictures that Lua makes are drawn only beside one.
+/**
+ * There is always a pack, also before any picture: the pictures that Lua makes are drawn only beside one.
+ */
 TEST(
   UiDrawings,
   IconsGoIntoThePackByName

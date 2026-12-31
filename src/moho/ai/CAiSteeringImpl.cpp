@@ -80,7 +80,9 @@ namespace
     return (static_cast<std::uint8_t>(value) & static_cast<std::uint8_t>(flag)) != 0u;
   }
 
-  // `moho::NormalizeVectorInto` by value.
+  /**
+   * `moho::NormalizeVectorInto` by value.
+   */
   [[nodiscard]] moho::math::Vector3f NormalizedOrZero(
     const moho::math::Vector3f& source
   ) noexcept
@@ -90,7 +92,9 @@ namespace
     return out;
   }
 
-  // The con-var instance's value, read raw.
+  /**
+   * The con-var instance's value, read raw.
+   */
   [[nodiscard]] float ReadSteeringAirTolerance(
     Sim* const sim
   )

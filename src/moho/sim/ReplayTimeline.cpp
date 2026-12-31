@@ -111,17 +111,29 @@ namespace moho
       &replay_KeyframeQuietDisk
     );
 
-    // Moves shorter than this say too little about the speed.
+    /**
+     * Moves shorter than this say too little about the speed.
+     */
     constexpr std::int32_t kMinTicksToMeasure = 50;
-    // A longer way than this from a keyframe plays forward in view: holding it would take too much memory.
+    /**
+     * A longer way than this from a keyframe plays forward in view: holding it would take too much memory.
+     */
     constexpr std::size_t kMaxHeldBeats = 3000;
-    // Beats that can't come for this long mean the replay has ended before its target.
+    /**
+     * Beats that can't come for this long mean the replay has ended before its target.
+     */
     constexpr double kFastForwardStallSeconds = 10.0;
-    // The first keyframe comes this early: loading it is quicker than starting the replay over, and thinning keeps it.
+    /**
+     * The first keyframe comes this early: loading it is quicker than starting the replay over, and thinning keeps it.
+     */
     constexpr std::int32_t kFirstKeyframeTick = 20;
-    // Keyframes this close are the same place as far as a move is concerned.
+    /**
+     * Keyframes this close are the same place as far as a move is concerned.
+     */
     constexpr std::int32_t kKeyframeSameSpotTicks = 60;
-    // However small the budget, these stay.
+    /**
+     * However small the budget, these stay.
+     */
     constexpr std::size_t kMinKeyframes = 4;
 
     using Clock = std::chrono::steady_clock;
@@ -169,7 +181,9 @@ namespace moho
     bool sRestarting = false;
     std::shared_ptr<std::FILE> sRestoreFile;
     SSimKeyframeHeader sRestoreHeader{};
-    // Keyframes hold the flattened rects only, so each new sim starts from the map as it loaded.
+    /**
+     * Keyframes hold the flattened rects only, so each new sim starts from the map as it loaded.
+     */
     std::unique_ptr<STIMap> sStartMap;
 
     std::int32_t sDeferredTarget = -1;
@@ -383,8 +397,10 @@ namespace moho
     std::filesystem::path sPrepareScanFrom;
     std::filesystem::path sPrepareScanTo;
 
-    // The hidden process's moments file (headless/ReplayMoments.h): how far the background thread has read it, the
-    // start of a line not yet complete, the lines read but not yet taken (under `sCompressLock`), and those taken.
+    /**
+     * The hidden process's moments file (headless/ReplayMoments.h): how far the background thread has read it, the
+     * start of a line not yet complete, the lines read but not yet taken (under `sCompressLock`), and those taken.
+     */
     std::uint64_t sMomentsRead = 0;
     std::string sMomentsPartial;
     std::vector<std::string> sMomentsFound;
@@ -655,8 +671,10 @@ namespace moho
     HANDLE sPrepareJob = nullptr;
     HANDLE sPrepareProcess = nullptr;
 #endif
-    // Killed, and its end not yet heard of: a slow disk can hold up even that, so nobody waits for it. Later beats ask
-    // for its end, and the next one starts after it. When the game ends first, the system takes it over.
+    /**
+     * Killed, and its end not yet heard of: a slow disk can hold up even that, so nobody waits for it. Later beats ask
+     * for its end, and the next one starts after it. When the game ends first, the system takes it over.
+     */
     bool sPrepareStopped = false;
     std::int32_t sPreparedTick = -1;
     bool sPrepareStartDue = false;

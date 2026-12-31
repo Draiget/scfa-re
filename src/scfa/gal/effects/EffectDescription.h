@@ -111,8 +111,10 @@ namespace scfa::gal::effects
     std::vector<StructMember> members;
   };
 
-  // State values use the Direct3D 11 / 12 enumerator values (they are the
-  // same in both); Vulkan translates them.
+  /**
+   * State values use the Direct3D 11 / 12 enumerator values (they are the
+   * same in both); Vulkan translates them.
+   */
   struct BlendDesc
   {
     bool alphaToCoverage = false;
@@ -203,8 +205,10 @@ namespace scfa::gal::effects
     std::string declaredType; // sampler, sampler2D, samplerCUBE, ...
     std::string texture;      // the parameter named by `Texture = <...>`
     Kind kind = Kind::Texture2D;
-    // Fields a sampler_state leaves out take the Direct3D 10/11 defaults, as
-    // the effect frameworks of those APIs (and so the D3D11 backend) give them.
+    /**
+     * Fields a sampler_state leaves out take the Direct3D 10/11 defaults, as
+     * the effect frameworks of those APIs (and so the D3D11 backend) give them.
+     */
     std::uint32_t filter = 0x15; // MIN_MAG_MIP_LINEAR
     std::uint8_t addressU = 3;   // CLAMP
     std::uint8_t addressV = 3;
@@ -251,17 +255,21 @@ namespace scfa::gal::effects
     std::optional<AlphaTestDesc> alphaTest; // set when the Direct3D 9 pass enables alpha testing
     ShaderReference vertexShader;
     ShaderReference pixelShader;
-    // Added in our engine implementation: `HullShader = compile hs_5_0 Factors()` names
-    // a plain function `float4 Factors(T a, T b, T c)` returning the tessellation
-    // factors of the edges opposite a, b and c and of the inside;
-    // `DomainShader = compile ds_5_0 Place(...)` names
-    // `R Place(float3 weights, T a, T b, T c, uniform ...)`, which places one generated
-    // point (`weights` are its barycentric weights of a, b and c). T is the vertex
-    // shader's output struct.
+    /**
+     * Added in our engine implementation: `HullShader = compile hs_5_0 Factors()` names
+     * a plain function `float4 Factors(T a, T b, T c)` returning the tessellation
+     * factors of the edges opposite a, b and c and of the inside;
+     * `DomainShader = compile ds_5_0 Place(...)` names
+     * `R Place(float3 weights, T a, T b, T c, uniform ...)`, which places one generated
+     * point (`weights` are its barycentric weights of a, b and c). T is the vertex
+     * shader's output struct.
+     */
     ShaderReference hullShader;
     ShaderReference domainShader;
-    // Set by GenerateModernHlsl when the pass named a hull or domain function it couldn't wrap: the pass has
-    // neither then, and its vertex shader (which feeds a patch) draws nothing useful on its own.
+    /**
+     * Set by GenerateModernHlsl when the pass named a hull or domain function it couldn't wrap: the pass has
+     * neither then, and its vertex shader (which feeds a patch) draws nothing useful on its own.
+     */
     bool tessellationDropped = false;
 
     [[nodiscard]] bool Tessellated() const noexcept

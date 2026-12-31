@@ -173,7 +173,9 @@ namespace scfa::gal
     bool GetRuntimeInfo(DeviceRuntimeInfo& out) override;
     void GetAdapterNames(std::vector<std::string>& outNames) const override;
 
-    // GPU-driven additions (GpuDrivenVulkan.cpp)
+    /**
+     * GPU-driven additions (GpuDrivenVulkan.cpp)
+     */
     [[nodiscard]] std::uint32_t GetGpuDrivenFeatures() const override;
     [[nodiscard]] std::uint32_t GetGpuDrivenVerified() const override;
     std::shared_ptr<GpuBuffer> CreateGpuBuffer(const GpuBufferDesc& desc) override;
@@ -202,7 +204,9 @@ namespace scfa::gal
      * Destroys a GPU program's modules and pipelines once the GPU is done with them.
      */
     void RetireProgram(GpuProgramVulkan& program);
-    // Ray tracing (RayTracingVulkan.cpp)
+    /**
+     * Ray tracing (RayTracingVulkan.cpp)
+     */
     RayGeometryId CreateRayGeometry(const RayGeometryDesc& desc) override;
     void DestroyRayGeometry(RayGeometryId geometry) override;
     bool SetRayInstances(
@@ -212,7 +216,9 @@ namespace scfa::gal
       std::uint32_t textureCount
     ) override;
 
-    // effects::PassBinder
+    /**
+     * effects::PassBinder
+     */
     void BindPass(effects::EffectProgram& program, std::uint32_t technique, std::uint32_t pass) override;
     void UnbindPass() override;
 
@@ -323,15 +329,21 @@ namespace scfa::gal
       bool scaled = false;
       std::uint32_t headWidth = 0; // the size the engine draws the head at
       std::uint32_t headHeight = 0;
-      // `images` as a target, for a head whose picture is fitted into them (IsFitted): made at the first Present after
-      // the swap chain was.
+      /**
+       * `images` as a target, for a head whose picture is fitted into them (IsFitted): made at the first Present after
+       * the swap chain was.
+       */
       std::shared_ptr<RenderTargetVulkan> windowImages;
-      // Out of date for the window, or suboptimal where SuboptimalSwapChainIsStale says so: made again at the
-      // window's size before the next acquire.
+      /**
+       * Out of date for the window, or suboptimal where SuboptimalSwapChainIsStale says so: made again at the
+       * window's size before the next acquire.
+       */
       bool stale = false;
-      // The surface went (VK_ERROR_SURFACE_LOST_KHR from an acquire, a present or a surface query), or no swap
-      // chain could be made again for it: TestCooperativeLevel lets go of it and takes the next. It goes with the
-      // surface (DestroySwapChain).
+      /**
+       * The surface went (VK_ERROR_SURFACE_LOST_KHR from an acquire, a present or a surface query), or no swap
+       * chain could be made again for it: TestCooperativeLevel lets go of it and takes the next. It goes with the
+       * surface (DestroySwapChain).
+       */
       bool surfaceLost = false;
       void* window = nullptr;
     };
@@ -699,8 +711,10 @@ namespace scfa::gal
     bool mAfterBindPools = false; ///< mTextureLayout's sets need update-after-bind pools (CreateLayouts)
     VkDescriptorSetLayout mConstantLayout = VK_NULL_HANDLE;
     VkPipelineLayout mPipelineLayout = VK_NULL_HANDLE;
-    // Added in our engine implementation (ren_VulkanDynamicConstants): set 1 as a dynamic uniform buffer,
-    // bound with an offset.
+    /**
+     * Added in our engine implementation (ren_VulkanDynamicConstants): set 1 as a dynamic uniform buffer,
+     * bound with an offset.
+     */
     VkDescriptorSetLayout mDynamicConstantLayout = VK_NULL_HANDLE;
     VkPipelineLayout mDynamicPipelineLayout = VK_NULL_HANDLE;
     bool mDynamicConstants = false; ///< latched from gVulkanDynamicConstants between frames
@@ -715,12 +729,16 @@ namespace scfa::gal
     std::map<std::pair<std::uint64_t, std::uint64_t>, VkShaderModule> mLinkedModules;
     std::unordered_map<std::uint64_t, effects::SpirvInterface> mInterfaces;
     std::unordered_map<std::string, VkPipeline> mPipelines;
-    // Added in our engine implementation (ren_AsyncPipelines, scfa/gal/PipelineDefer.h): pipelines building on
-    // worker threads, by key.
+    /**
+     * Added in our engine implementation (ren_AsyncPipelines, scfa/gal/PipelineDefer.h): pipelines building on
+     * worker threads, by key.
+     */
     std::unordered_map<std::string, PipelineBuild<VkPipeline>> mPendingPipelines;
     void CollectPendingPipelines() noexcept;
-    // Added in our engine implementation (ren_PipelineList, scfa/gal/PipelineList.h): the listed pipelines' builds
-    // have their own places, so that they never keep a draw's from starting.
+    /**
+     * Added in our engine implementation (ren_PipelineList, scfa/gal/PipelineList.h): the listed pipelines' builds
+     * have their own places, so that they never keep a draw's from starting.
+     */
     PipelineList mPipelineList;
     PipelineBuildWatch mBuildWatch;
     std::mutex mOneBuild; // kOnePipelineAtATime
@@ -780,7 +798,9 @@ namespace scfa::gal
     std::shared_ptr<IndexBuffer> mIndexBuffer;
     bool mPreparingDraw = false;
 
-    // Dynamic rendering: what the open rendering scope draws into.
+    /**
+     * Dynamic rendering: what the open rendering scope draws into.
+     */
     bool mRendering = false;
     bool mPassDropsDepth = false; ///< the pass doesn't store its depth, which no draw of it has written
     VkImageView mRenderingColor = VK_NULL_HANDLE;
@@ -823,8 +843,10 @@ namespace scfa::gal
       VkAccelerationStructureKHR structure = VK_NULL_HANDLE;
       VkDeviceAddress address = 0U;
       RayRange range;
-      // Added in our engine implementation (ren_RayAlphaMeshes): where an alpha-tested piece's indices and texture
-      // coordinates sit in mRayAttributes; ~0 for an opaque piece.
+      /**
+       * Added in our engine implementation (ren_RayAlphaMeshes): where an alpha-tested piece's indices and texture
+       * coordinates sit in mRayAttributes; ~0 for an opaque piece.
+       */
       VkDeviceSize indexOffset = ~0ULL;
       VkDeviceSize uvOffset = ~0ULL;
     };
@@ -862,15 +884,19 @@ namespace scfa::gal
     bool mRayTracingHardware = false; // ray queries are there, set up (mRayQuery) or not
     bool mRayQuery = false;
     VkDescriptorSetLayout mRayLayout = VK_NULL_HANDLE;
-    // mRayLayout's bindings (CreateLayouts), which the pipeline layouts that hold it count against the limits;
-    // none without ray queries.
+    /**
+     * mRayLayout's bindings (CreateLayouts), which the pipeline layouts that hold it count against the limits;
+     * none without ray queries.
+     */
     std::vector<VkDescriptorSetLayoutBinding> mRaySceneBindings;
     VkDescriptorPool mRayPool = VK_NULL_HANDLE;
     VkDescriptorSet mRaySet = VK_NULL_HANDLE;
-    // Added in our engine implementation (ren_RayAlphaMeshes): set 2's bindings 1-4 (RayTracingVulkan.cpp
-    // WriteRaySet): the alpha-tested pieces' indices and texture coordinates (host-visible storage buffer), one record
-    // per scene instance (index offset, uv offset, texture slot, 1 when alpha-tested), their textures, a linear
-    // wrapping sampler.
+    /**
+     * Added in our engine implementation (ren_RayAlphaMeshes): set 2's bindings 1-4 (RayTracingVulkan.cpp
+     * WriteRaySet): the alpha-tested pieces' indices and texture coordinates (host-visible storage buffer), one record
+     * per scene instance (index offset, uv offset, texture slot, 1 when alpha-tested), their textures, a linear
+     * wrapping sampler.
+     */
     RayBuffer mRayAttributes;
     std::vector<RayBuffer> mRayAttributesOld; // grown out of; retired once set 2 no longer points at them
     VkDeviceSize mRayAttributesUsed = 0U;
@@ -895,13 +921,17 @@ namespace scfa::gal
     std::unordered_map<RayGeometryId, RayGeometryVulkan> mRayGeometries;
     RayGeometryId mNextRayGeometry = 1U;
     std::vector<VkAccelerationStructureInstanceKHR> mRayInstances;
-    // Added in our engine implementation (ren_RayRefit): whether the next scene may be fitted onto the last one, and
-    // the scratch room that takes.
+    /**
+     * Added in our engine implementation (ren_RayRefit): whether the next scene may be fitted onto the last one, and
+     * the scratch room that takes.
+     */
     RaySceneAge mRaySceneAge;
     VkDeviceSize mRayRefitScratch = 0U;
-    // The top-level structure is kept while nothing it was built from changed: the instance list, the records and
-    // the textures of the last build, and a count of the pieces made or destroyed since (a piece's memory can be
-    // reused by another one at the same address, which the instance list alone would not show).
+    /**
+     * The top-level structure is kept while nothing it was built from changed: the instance list, the records and
+     * the textures of the last build, and a count of the pieces made or destroyed since (a piece's memory can be
+     * reused by another one at the same address, which the instance list alone would not show).
+     */
     std::uint64_t mRayGeometryChanges = 0U;
     std::uint64_t mRayBuiltChanges = ~0ULL;
     std::vector<VkAccelerationStructureInstanceKHR> mRayBuiltInstances;

@@ -10,13 +10,15 @@
 #include <utility>
 #include <vector>
 
-// Added in our engine implementation (`ren_FogCover`): which circles of vision the fog of war needs. The fog pass
-// counts, for each pixel, the circles it is in, and shows the map where the count isn't 0. Where units stand together,
-// one place is in a hundred circles, and every one of them is drawn over it. A circle whose whole area the others cover
-// changes nothing but the count, so it is left out.
-//
-// The area is cut into cells. A kept circle marks the cells that lie wholly in it, and a circle is left out when all
-// the cells it touches are marked: both err to the side of a circle too many, never one too few.
+/**
+ * Added in our engine implementation (`ren_FogCover`): which circles of vision the fog of war needs. The fog pass
+ * counts, for each pixel, the circles it is in, and shows the map where the count isn't 0. Where units stand together,
+ * one place is in a hundred circles, and every one of them is drawn over it. A circle whose whole area the others cover
+ * changes nothing but the count, so it is left out.
+ *
+ * The area is cut into cells. A kept circle marks the cells that lie wholly in it, and a circle is left out when all
+ * the cells it touches are marked: both err to the side of a circle too many, never one too few.
+ */
 namespace moho
 {
   /**

@@ -417,7 +417,9 @@ namespace moho
 
   // `WeakPtr<WeakObject>` stands for every `WeakPtr<T>`: the template adds no data to the node.
 
-  // The same layout in pointer units, checked on x64 too.
+  /**
+   * The same layout in pointer units, checked on x64 too.
+   */
   static_assert(sizeof(WeakPtrNode) == 2 * sizeof(void*), "WeakPtrNode must be two pointers");
   static_assert(sizeof(WeakPtr<WeakObject>) == sizeof(WeakPtrNode), "WeakPtr<T> must add no data to WeakPtrNode");
   static_assert(offsetof(WeakPtr<WeakObject>, ownerLinkSlot) == 0, "WeakPtr<T>::ownerLinkSlot must lead the node");

@@ -190,7 +190,9 @@ TEST(
   EXPECT_EQ(field.First({kCommander}, EUnitCommandType::UNITCOMMAND_FormAggressiveMove).size(), 1u);
 }
 
-// A tree gives energy and a rock mass: neither counts while its store is over three quarters full.
+/**
+ * A tree gives energy and a rock mass: neither counts while its store is over three quarters full.
+ */
 TEST(
   FirstTargets,
   AFullStoreLeavesOutWhatOnlyFillsIt
@@ -214,7 +216,9 @@ TEST(
   EXPECT_FLOAT_EQ(firstX(4000.0f, 600.0f), 0.0f); // a game's start: nothing to reclaim, the engineer drives on
 }
 
-// An enemy's unit that stands still counts at half its squared distance; a moving one and an ally's don't count.
+/**
+ * An enemy's unit that stands still counts at half its squared distance; a moving one and an ally's don't count.
+ */
 TEST(
   FirstTargets,
   AnEnemysStandingUnitCountsAtHalfItsDistance
@@ -237,7 +241,9 @@ TEST(
   EXPECT_FLOAT_EQ(first[0]->x, 5.0f);
 }
 
-// The sim leaves out what isn't a whole unit inside the playable area.
+/**
+ * The sim leaves out what isn't a whole unit inside the playable area.
+ */
 TEST(
   FirstTargets,
   NothingOutsideThePlayableAreaCounts

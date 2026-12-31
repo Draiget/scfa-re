@@ -15,7 +15,9 @@ namespace moho
 {
   class ID3DRenderTarget;
 
-  // ui_GlassBlur: 1 (default) blurs the world behind the Remastered UI look' glass panels; 0 draws it sharp.
+  /**
+   * ui_GlassBlur: 1 (default) blurs the world behind the Remastered UI look' glass panels; 0 draws it sharp.
+   */
   extern int ui_GlassBlur;
 
   /**

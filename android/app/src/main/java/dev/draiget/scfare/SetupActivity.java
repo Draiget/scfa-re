@@ -60,18 +60,28 @@ import java.util.concurrent.atomic.AtomicReference;
  * verify files, switch storage, or sync again.
  */
 public class SetupActivity extends Activity {
-    /** The action of an intent that asks for the page although the game files are there (GameFilesActivity). */
+    /**
+     * The action of an intent that asks for the page although the game files are there (GameFilesActivity).
+     */
     static final String ACTION_GAME_FILES = "dev.draiget.scfare.GAME_FILES";
-    /** Extra set by the transfer-complete notification's Play action to launch the game directly. */
+    /**
+     * Extra set by the transfer-complete notification's Play action to launch the game directly.
+     */
     static final String EXTRA_AUTO_PLAY = "dev.draiget.scfare.AUTO_PLAY";
-    /** Approximate space required for Forged Alliance (Steam install) + FAF files + reserve (decimal bytes). */
+    /**
+     * Approximate space required for Forged Alliance (Steam install) + FAF files + reserve (decimal bytes).
+     */
     private static final long ESTIMATED_GAME_BYTES = 10_000_000_000L;
 
-    /** The pickers' answers: a shared data folder or QR scanner. */
+    /**
+     * The pickers' answers: a shared data folder or QR scanner.
+     */
     private static final int CHOSE_STORAGE = 2;
     private static final int CHOSE_QR = 3;
     private static final int REQ_NOTIFICATIONS = 3;
-    /** The answer about the local network (LocalNetwork). */
+    /**
+     * The answer about the local network (LocalNetwork).
+     */
     private static final int REQ_LOCAL_NETWORK = 4;
     private static final String STATE_PENDING_STORAGE_PICK = "pendingStoragePick";
     private static final String STATE_QR_FOR_VERIFY = "qrForVerify";
@@ -80,10 +90,14 @@ public class SetupActivity extends Activity {
     private final AtomicBoolean cancelled = new AtomicBoolean();
     private volatile List<PcShare.Pc> lastFoundPcs = Collections.emptyList();
     private volatile PcShare.Offer activeOffer;
-    /** The question whether to take another computer (agreed), while it shows. */
+    /**
+     * The question whether to take another computer (agreed), while it shows.
+     */
     private Dialog question;
     private boolean pcTransferActive;
-    /** The sign-in to Steam, while it shows, and the download it led to, while that runs. */
+    /**
+     * The sign-in to Steam, while it shows, and the download it led to, while that runs.
+     */
     private SteamDialog steamSignIn;
     private SteamDownload steam;
     private boolean verifyingActive;
@@ -175,7 +189,9 @@ public class SetupActivity extends Activity {
         }
     }
 
-    /** Whether onCreate should skip the setup page and launch the game straight away. */
+    /**
+     * Whether onCreate should skip the setup page and launch the game straight away.
+     */
     static boolean shouldAutoPlay(boolean ready, boolean stayOnPage, String action, int flags) {
         return ready && !stayOnPage && !asksForPage(action, flags);
     }
@@ -195,7 +211,9 @@ public class SetupActivity extends Activity {
             && (flags & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0;
     }
 
-    /** A link from a computer's page while the page is open (the activity is singleTask). */
+    /**
+     * A link from a computer's page while the page is open (the activity is singleTask).
+     */
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
@@ -237,7 +255,9 @@ public class SetupActivity extends Activity {
         });
     }
 
-    /** Runs `then` once the player has answered whether the app may reach the local network, at once when it may. */
+    /**
+     * Runs `then` once the player has answered whether the app may reach the local network, at once when it may.
+     */
     private void askLocalNetwork(Runnable then) {
         if (LocalNetwork.allowed(this)) {
             then.run();
@@ -261,7 +281,9 @@ public class SetupActivity extends Activity {
         }
     }
 
-    /** Runs `take`, which reaches a computer on the local network, or says why it can't. */
+    /**
+     * Runs `take`, which reaches a computer on the local network, or says why it can't.
+     */
     private void onLocalNetwork(Runnable take) {
         askLocalNetwork(() -> {
             if (LocalNetwork.allowed(this)) {
@@ -688,7 +710,9 @@ public class SetupActivity extends Activity {
         update();
     }
 
-    /** `kind`'s row says whether its files are there, and what the last verification of them found. */
+    /**
+     * `kind`'s row says whether its files are there, and what the last verification of them found.
+     */
     private void sayState(GameFiles.Kind kind) {
         boolean ready = GameFiles.ready(this, kind);
         GameFiles.LastVerify last = ready ? GameFiles.lastVerify(this) : null;
@@ -733,7 +757,9 @@ public class SetupActivity extends Activity {
         return new PcShare.Pc(host, host, port);
     }
 
-    /** FAF's newest game files from FAF's servers alone, for a phone that has Forged Alliance's and no computer near. */
+    /**
+     * FAF's newest game files from FAF's servers alone, for a phone that has Forged Alliance's and no computer near.
+     */
     private void download() {
         if (busy || !GameFiles.storageAccessible(this)) {
             return;
@@ -743,7 +769,9 @@ public class SetupActivity extends Activity {
             progress -> fromFaf(null, broken, progress), null);
     }
 
-    /** FAF's newest game files, each package from the computer's share `pc` when it has FAF's (null: none). */
+    /**
+     * FAF's newest game files, each package from the computer's share `pc` when it has FAF's (null: none).
+     */
     private GameFiles.Result fromFaf(PcShare.Offer pc, Set<String> forcePaths, GameFiles.Progress progress) {
         String version;
         try {
@@ -761,7 +789,9 @@ public class SetupActivity extends Activity {
         }
     }
 
-    /** Forged Alliance's files with the player's own Steam account, then FAF's from FAF: no computer is needed. */
+    /**
+     * Forged Alliance's files with the player's own Steam account, then FAF's from FAF: no computer is needed.
+     */
     private void signInToSteam() {
         if (busy || !GameFiles.storageAccessible(this)) {
             return;
@@ -798,7 +828,9 @@ public class SetupActivity extends Activity {
         }, faf ? this::download : null);
     }
 
-    /** Whether the network in use may cost by the amount, as mobile data does. Android says so of no network too. */
+    /**
+     * Whether the network in use may cost by the amount, as mobile data does. Android says so of no network too.
+     */
     private boolean metered() {
         ConnectivityManager networks = getSystemService(ConnectivityManager.class);
         return networks.getActiveNetwork() != null && networks.isActiveNetworkMetered();
@@ -810,7 +842,9 @@ public class SetupActivity extends Activity {
             getString(metered ? R.string.steam_size_metered : R.string.steam_size, size), R.string.steam_start);
     }
 
-    /** Ends what the download from Steam waits for, on a thread of its own: closing the connection takes a moment. */
+    /**
+     * Ends what the download from Steam waits for, on a thread of its own: closing the connection takes a moment.
+     */
     private void stopSteam() {
         if (steam != null) {
             new Thread(steam::stop, "stop steam").start();
@@ -992,7 +1026,9 @@ public class SetupActivity extends Activity {
         dialog.show();
     }
 
-    /** The computers found, a selectable row each that fills in its address and focuses the PIN input. */
+    /**
+     * The computers found, a selectable row each that fills in its address and focuses the PIN input.
+     */
     private void list(LinearLayout found, TextView looking, List<PcShare.Pc> pcs, EditText address, EditText pin,
                       TextView problem, boolean[] manualAddress, boolean[] manualMode, boolean[] settingAddress,
                       String[] autoFilled, String[] selectedPcLabel, Runnable syncAddressVisibility,
@@ -1145,18 +1181,24 @@ public class SetupActivity extends Activity {
         receive(host, port, pin, withMods, wanted(GameFiles.Kind.FA), wanted(GameFiles.Kind.FAF), null);
     }
 
-    /** Whether a transfer brings `kind`: it lacks files, or no kind does, so the player asks for both again. */
+    /**
+     * Whether a transfer brings `kind`: it lacks files, or no kind does, so the player asks for both again.
+     */
     private boolean wanted(GameFiles.Kind kind) {
         return ready() || !GameFiles.ready(this, kind) || hasIssues(kind);
     }
 
-    /** Whether files of `kind` that the last verification or import found missing or damaged are still to come. */
+    /**
+     * Whether files of `kind` that the last verification or import found missing or damaged are still to come.
+     */
     private boolean hasIssues(GameFiles.Kind kind) {
         GameFiles.LastVerify last = GameFiles.lastVerify(this);
         return last != null && last.issues(kind) > 0;
     }
 
-    /** `verified`: the verification's session, for the repair it leads to; null asks the computer. */
+    /**
+     * `verified`: the verification's session, for the repair it leads to; null asks the computer.
+     */
     private void receive(String host, int port, String pin, boolean withMods, boolean fa, boolean faf,
                          PcShare.Offer verified) {
         if (busy) {
@@ -1232,7 +1274,9 @@ public class SetupActivity extends Activity {
         }
     }
 
-    /** The UI mods alone from a computer's share, for a phone that has the game files. */
+    /**
+     * The UI mods alone from a computer's share, for a phone that has the game files.
+     */
     private void receiveMods(String host, int port, String pin) {
         if (busy) {
             return;
@@ -1275,7 +1319,9 @@ public class SetupActivity extends Activity {
         });
     }
 
-    /** Names the UI mods that `mods` (receiveMods) left out, if any, or says why none came. */
+    /**
+     * Names the UI mods that `mods` (receiveMods) left out, if any, or says why none came.
+     */
     private void sayLeftOut(GameFiles.Result mods) {
         if (!mods.reason.isEmpty()) {
             boolean some = mods.status == GameFiles.Result.Status.OK;
@@ -1283,7 +1329,9 @@ public class SetupActivity extends Activity {
         }
     }
 
-    /** Says `message` until the player has read it, while the page shows. */
+    /**
+     * Says `message` until the player has read it, while the page shows.
+     */
     private void tell(String message) {
         if (!isFinishing() && !isDestroyed()) {
             new AlertDialog.Builder(this).setMessage(message).setPositiveButton(android.R.string.ok, null).show();
@@ -1338,14 +1386,18 @@ public class SetupActivity extends Activity {
         }
     }
 
-    /** Asks the player, on a job's thread, whether to take `other` for the computer at `missing`, and waits for it. */
+    /**
+     * Asks the player, on a job's thread, whether to take `other` for the computer at `missing`, and waits for it.
+     */
     private boolean agreed(String missing, PcShare.Pc other) {
         return agreed(R.string.share_title,
             getString(R.string.share_other_pc, missing, other.name, other.host + ":" + other.port),
             R.string.share_use_other);
     }
 
-    /** Asks the player, on a job's thread, and waits for the answer: true for the button `yes`. */
+    /**
+     * Asks the player, on a job's thread, and waits for the answer: true for the button `yes`.
+     */
     private boolean agreed(int title, String message, int yes) {
         CompletableFuture<Boolean> answer = new CompletableFuture<>();
         runOnUiThread(() -> {
@@ -1371,7 +1423,9 @@ public class SetupActivity extends Activity {
         return Math.round(units * getResources().getDisplayMetrics().density);
     }
 
-    /** run's `failed` for a job whose reasons are whole sentences. */
+    /**
+     * run's `failed` for a job whose reasons are whole sentences.
+     */
     private static final int WHOLE_REASON = 0;
 
     private interface Job {
@@ -1510,7 +1564,9 @@ public class SetupActivity extends Activity {
         }
     }
 
-    /** `kind`'s row says `text`, in the launcher's colour for how it stands (ready, a problem, or neither). */
+    /**
+     * `kind`'s row says `text`, in the launcher's colour for how it stands (ready, a problem, or neither).
+     */
     private void say(GameFiles.Kind kind, CharSequence text, int color) {
         TextView status = status(kind);
         status.setText(text);
@@ -1542,7 +1598,9 @@ public class SetupActivity extends Activity {
         changeHome(folder.getPath());
     }
 
-    /** `path` null: the app's own folder. */
+    /**
+     * `path` null: the app's own folder.
+     */
     private void changeHome(String path) {
         File old = GameFiles.home(this);
         GameFiles.setCustomHome(this, path);
@@ -1865,12 +1923,16 @@ public class SetupActivity extends Activity {
         cancel.setVisibility(busy ? View.VISIBLE : View.GONE);
     }
 
-    /** Both kinds of game files are on the phone. */
+    /**
+     * Both kinds of game files are on the phone.
+     */
     private boolean ready() {
         return GameFiles.ready(this, GameFiles.Kind.FA) && GameFiles.ready(this, GameFiles.Kind.FAF);
     }
 
-    /** Into the game. Until the player says no it asks about the local network, for games with players there. */
+    /**
+     * Into the game. Until the player says no it asks about the local network, for games with players there.
+     */
     private void play() {
         if (LocalNetwork.refused(this)) {
             startGame();
@@ -1879,7 +1941,9 @@ public class SetupActivity extends Activity {
         }
     }
 
-    /** The engine's own files in place first, then the game's activity in this task. */
+    /**
+     * The engine's own files in place first, then the game's activity in this task.
+     */
     private void startGame() {
         new Thread(() -> {
             try {

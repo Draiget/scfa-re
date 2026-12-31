@@ -54,7 +54,9 @@ namespace moho
       std::fprintf(sink, "map       : %s\n", sMap.data());
     }
 
-    // Early, between the registers and the stacks, beside the Sim section.
+    /**
+     * Early, between the registers and the stacks, beside the Sim section.
+     */
     const bool sGameSectionRegistered = (scfa::diag::AddCrashSection("Game", &WriteGameSection, 90), true);
 
     [[nodiscard]] std::string_view Trim(

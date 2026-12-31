@@ -312,8 +312,10 @@ namespace scfa::diag
       return logged.load(std::memory_order_relaxed) < limit && logged.fetch_add(1, std::memory_order_relaxed) < limit;
     }
 
-    // First-chance, log-only. Always continues the search, so the debugger still
-    // receives every exception exactly as before.
+    /**
+     * First-chance, log-only. Always continues the search, so the debugger still
+     * receives every exception exactly as before.
+     */
     LONG CALLBACK DiagVectoredHandler(
       EXCEPTION_POINTERS* const info
     )

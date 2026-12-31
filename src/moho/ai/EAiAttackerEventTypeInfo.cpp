@@ -72,8 +72,10 @@ void moho::register_EAiAttackerEventTypeInfo()
   (void)AcquireEAiAttackerEventTypeInfo();
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   register_EAiAttackerEventTypeInfo_eef8ca,
   moho::register_EAiAttackerEventTypeInfo

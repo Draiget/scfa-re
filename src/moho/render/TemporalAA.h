@@ -146,7 +146,9 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mApartCompute; // for a depth of another size, made when first needed
     bool mApartTried = false;
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
-    // The history holds 16 bits a channel (ren_TaaPack).
+    /**
+     * The history holds 16 bits a channel (ren_TaaPack).
+     */
     bool mPacked = false;
     bool mSharp = false; // ren_TaaSharp
     std::shared_ptr<scfa::gal::GpuBuffer> mHistory[2];
@@ -159,7 +161,9 @@ namespace moho
     bool mHistoryValid = false;
     bool mPending = false;
     bool mPreview = false;
-    // What the history belongs to: a different camera, map or an earlier game tick starts it over.
+    /**
+     * What the history belongs to: a different camera, map or an earlier game tick starts it over.
+     */
     const GeomCamera3* mHistoryCamera = nullptr;
     const void* mHistoryMap = nullptr;
     int mHistoryTick = 0;

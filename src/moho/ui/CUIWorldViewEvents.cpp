@@ -30,8 +30,10 @@
 #include "platform/sdl/TouchSdl.h"
 #include "platform/touch/TapTarget.h"
 
-// Added in our engine implementation (issue #480): placing a building by finger (CUIWorldView::HandleEvent), and what
-// the touch controls ask about the world view (TouchWorldView.h).
+/**
+ * Added in our engine implementation (issue #480): placing a building by finger (CUIWorldView::HandleEvent), and what
+ * the touch controls ask about the world view (TouchWorldView.h).
+ */
 namespace
 {
   namespace tap_target = platform::touch::tap_target;
@@ -363,7 +365,9 @@ namespace moho
 
 namespace
 {
-  // FAF community binary-patch addition (see CMauiControl::SetCustomRender).
+  /**
+   * FAF community binary-patch addition (see CMauiControl::SetCustomRender).
+   */
   constexpr const char* kCUIWorldViewSetCustomRenderHelpText = "WorldView:SetCustomRender(bool)";
   constexpr const char* kCUIWorldViewGetScreenPosHelpText = "(vector2f|nil) = GetScreenPos(unit)";
   constexpr const char* kAddBlinkyBoxHelpText = "AddBlinkyBox(entityId, onTime, offTime, totalTime)";

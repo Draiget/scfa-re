@@ -80,10 +80,12 @@ namespace mirror
   );
   float WrapPositiveModulo(float value, float range) noexcept;
 
-  // Fourth wave: the standalone build's copies of engine functions in TUs it
-  // does not compile. scfa_math_dump calls the engine's own definitions instead
-  // (DIFFFUZZ_ENGINE_LINKED in targets_math.cpp), except RATE_GameRateToSpeed
-  // and ProjectBoxOntoAxis, which the engine keeps in anonymous namespaces.
+  /**
+   * Fourth wave: the standalone build's copies of engine functions in TUs it
+   * does not compile. scfa_math_dump calls the engine's own definitions instead
+   * (DIFFFUZZ_ENGINE_LINKED in targets_math.cpp), except RATE_GameRateToSpeed
+   * and ProjectBoxOntoAxis, which the engine keeps in anonymous namespaces.
+   */
   int RATE_GameRateToSpeed(float rate);
   float QuantizeEdgeCost(float a, float b);
   /**

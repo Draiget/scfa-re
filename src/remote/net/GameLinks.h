@@ -452,7 +452,9 @@ namespace scfa::remote::net
       std::vector<PublicKey> usedPublics;
       std::vector<std::uint8_t> accept;
       bool lost = false;
-      // Plan WP10.13: the live channel's compressor, once its client offered; none before, or with compression off.
+      /**
+       * Plan WP10.13: the live channel's compressor, once its client offered; none before, or with compression off.
+       */
       std::unique_ptr<CStreamCompressor> compressor;
       bool offerSeen = false; // on the live channel
     };
@@ -868,7 +870,9 @@ namespace scfa::remote::net
     std::uint64_t mLastReadyGapUs = 0;
     std::uint64_t mLastHeardUs = 0; // the last datagram a channel took from the server, 0: none yet
     std::uint64_t mReliableSendsAtLoss = 0;
-    // Issue #529: every member above is the lock's; the pump thread takes it for each pass.
+    /**
+     * Issue #529: every member above is the lock's; the pump thread takes it for each pass.
+     */
     mutable std::mutex mLock;
     std::thread mPumpThread;
     std::atomic<bool> mStopPump{false};

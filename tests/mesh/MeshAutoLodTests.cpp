@@ -383,8 +383,10 @@ namespace
     EXPECT_FALSE(moho::autolod::IsWreckModel("", ""));
   }
 
-  // The ray-traced scene leaves out the wrecks past their blueprint's distance, so they may not share a batch with
-  // the near ones.
+  /**
+   * The ray-traced scene leaves out the wrecks past their blueprint's distance, so they may not share a batch with
+   * the near ones.
+   */
   TEST(
     MeshAutoLod,
     KeepsFarWrecksApartFromNearOnesInABatch

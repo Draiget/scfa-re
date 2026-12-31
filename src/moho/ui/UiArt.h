@@ -45,8 +45,10 @@ namespace moho::uiart
     int width = 0;
     int height = 0;
     std::vector<std::uint8_t> rgba;
-    // The size the UI lays the picture out at inside its 1-pixel border, when it is drawn finer than that; 0 when
-    // the picture's own size is its layout size. Added in our engine implementation.
+    /**
+     * The size the UI lays the picture out at inside its 1-pixel border, when it is drawn finer than that; 0 when
+     * the picture's own size is its layout size. Added in our engine implementation.
+     */
     int logicalWidth = 0;
     int logicalHeight = 0;
   };
@@ -77,7 +79,9 @@ namespace moho::uiart
     std::string document;
     float blur = 0.0f;
     float opacity = 1.0f;
-    // pixels left clear at each edge: the document is scaled to the rest (a UI picture's 1-pixel border)
+    /**
+     * pixels left clear at each edge: the document is scaled to the rest (a UI picture's 1-pixel border)
+     */
     int inset = 0;
   };
 

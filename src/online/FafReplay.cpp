@@ -121,7 +121,9 @@ namespace scfa::online
     return out;
   }
 
-  // What a value begins with: 0 float, 1 string, 2 nil, 3 bool, 4 table (its end is 5).
+  /**
+   * What a value begins with: 0 float, 1 string, 2 nil, 3 bool, 4 table (its end is 5).
+   */
   bool ReadLuaValue(
     const std::string& data,
     std::size_t& at,

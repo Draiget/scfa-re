@@ -14,7 +14,9 @@ namespace scfa::server
 {
   namespace
   {
-    // A `CMatchLobby` message: its type, then its whole size in 16 bits (moho/net/CMessage.h), then the payload.
+    /**
+     * A `CMatchLobby` message: its type, then its whole size in 16 bits (moho/net/CMessage.h), then the payload.
+     */
     constexpr std::size_t kMessageHeaderBytes = 3u;
 
     /**

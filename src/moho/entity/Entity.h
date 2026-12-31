@@ -1044,9 +1044,11 @@ namespace moho
      */
     [[nodiscard]] static const char* LayerToString(const ELayer layer) noexcept;
 
-    // Entity data begins after the CScriptObject (0x34), CTask (
-    // 0x18), CollisionShape<Entity> (0x14) and dirty-list node (
-    // 0x08) subobjects.
+    /**
+     * Entity data begins after the CScriptObject (0x34), CTask (
+     * 0x18), CollisionShape<Entity> (0x14) and dirty-list node (
+     * 0x08) subobjects.
+     */
     EntId id_;
 #if SCFA_ARCH_64BIT
     /**
@@ -1063,11 +1065,13 @@ namespace moho
     std::uint8_t mOnDestroyDispatched;
     std::uint8_t mInterfaceCreated;
 #if SCFA_ARCH_64BIT
-    // Added in our engine implementation (sim_HotHints, 64-bit): the padding after the flags above holds hints that
-    // let per-step checks skip a cache line. Each is set by every writer that may add and cleared only where the set
-    // was just seen empty.
-    // Bit kHintShooters: mShooters may hold entries. sim_TaskTickHint: kHintScroller, mScroller may be set;
-    // kHintAttached, the attachment may have a target. Other entities' tasks set bits: atomic_ref access.
+    /**
+     * Added in our engine implementation (sim_HotHints, 64-bit): the padding after the flags above holds hints that
+     * let per-step checks skip a cache line. Each is set by every writer that may add and cleared only where the set
+     * was just seen empty.
+     * Bit kHintShooters: mShooters may hold entries. sim_TaskTickHint: kHintScroller, mScroller may be set;
+     * kHintAttached, the attachment may have a target. Other entities' tasks set bits: atomic_ref access.
+     */
     std::uint8_t mShootersHint = 0u;
     std::uint8_t mGuardedByHint = 0u; // units: GuardedByList may hold entries
     std::uint8_t mAttrFlagsHint = 0u; // units: bit 0 valid, bit 1 reclaimable, bit 2 capturable (atomic_ref access)
@@ -1130,8 +1134,10 @@ namespace moho
     Motor* mMotor;
   };
 
-  // Defined here rather than in the class: the body reads `Entity::id_`,
-  // which needs `Entity` complete.
+  /**
+   * Defined here rather than in the class: the body reads `Entity::id_`,
+   * which needs `Entity` complete.
+   */
   template <class T>
   template <class Slot>
   Slot* EntitySetTemplate<T>::LowerBound(
@@ -1899,8 +1905,10 @@ namespace moho
    */
   int ENTSCR_ResolveBoneIndex(Entity* entity, LuaPlus::LuaStackObject& boneIdentifier, bool allowNilAndSpecialIndices);
 
-  // `SEntAttachInfo`'s weak link to its parent needs `Entity` complete: linking
-  // and decoding are the casts to and from the entity's `WeakObject`.
+  /**
+   * `SEntAttachInfo`'s weak link to its parent needs `Entity` complete: linking
+   * and decoding are the casts to and from the entity's `WeakObject`.
+   */
   inline SEntAttachInfo::SEntAttachInfo(
     Entity* const parent,
     const std::int32_t childBoneIndex,

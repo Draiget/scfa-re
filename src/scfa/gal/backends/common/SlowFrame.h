@@ -5,9 +5,11 @@
 #include <algorithm>
 #include <cstdint>
 
-// Added in our engine implementation: where the time of a slow frame went, worked out from the moments a device notes
-// for each frame. All moments are milliseconds on one clock, the graphics card's included. Used by the slow frame log
-// (`d3d_SlowFrameLog`).
+/**
+ * Added in our engine implementation: where the time of a slow frame went, worked out from the moments a device notes
+ * for each frame. All moments are milliseconds on one clock, the graphics card's included. Used by the slow frame log
+ * (`d3d_SlowFrameLog`).
+ */
 namespace scfa::gal
 {
   /**

@@ -117,8 +117,10 @@ namespace
     EXPECT_EQ(Classify(Computer(true, 128, 0, 0)).deviceClass, DeviceClass::Medium); // the system couldn't say
   }
 
-  // Mesa's llvmpipe on a notebook whose card has no Vulkan driver, and WARP in a virtual machine: neither is a card,
-  // whatever memory it says it has, how many processors there are or whether the computer runs on a battery.
+  /**
+   * Mesa's llvmpipe on a notebook whose card has no Vulkan driver, and WARP in a virtual machine: neither is a card,
+   * whatever memory it says it has, how many processors there are or whether the computer runs on a battery.
+   */
   TEST(
     DeviceClass,
     AComputerWhoseProcessorDrawsIsTheLowest
@@ -307,9 +309,11 @@ namespace
     EXPECT_EQ(StartingOptionKey(StartingOptionCount()), "");
   }
 
-  // What the releases started a new profile on. A profile holds it to this day, and it is no choice of the player's:
-  // each value is still the class's start, or FormerStartingStateKeys knows it. A release that changes a start adds its
-  // rows.
+  /**
+   * What the releases started a new profile on. A profile holds it to this day, and it is no choice of the player's:
+   * each value is still the class's start, or FormerStartingStateKeys knows it. A release that changes a start adds its
+   * rows.
+   */
   TEST(
     DeviceClass,
     EveryStartOfAReleaseIsStillKnown

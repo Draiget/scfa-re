@@ -70,9 +70,11 @@ namespace
     std::vector<std::string> args;
   };
 
-  // Plan WP12.2: what waits for the launcher's launcher link link. Started with /gpgnet and /connectserver, the game
-  // joins the server first and attaches to launcher link after; the server may launch before that link is up (seen: the
-  // launch came first and the launcher never heard `Launching`).
+  /**
+   * Plan WP12.2: what waits for the launcher's launcher link link. Started with /gpgnet and /connectserver, the game
+   * joins the server first and attaches to launcher link after; the server may launch before that link is up (seen: the
+   * launch came first and the launcher never heard `Launching`).
+   */
   std::vector<SLauncherMessage> sForLauncher;
   constexpr std::size_t kMaxForLauncher = 64;
   bool sInGameLauncherOwns = false; // Added in our engine implementation: SERVERROOM_StartForLauncher
@@ -138,8 +140,10 @@ namespace
   }
 
   class CServerRoomTask;
-  // Added in our engine implementation (in-game launcher): the session's lobby task, deleted when the session
-  // ends (SERVERROOM_End).
+  /**
+   * Added in our engine implementation (in-game launcher): the session's lobby task, deleted when the session
+   * ends (SERVERROOM_End).
+   */
   CServerRoomTask* sLobbyTask = nullptr;
 
   class CServerRoomTask final : public moho::CPullTask<CServerRoomTask>
@@ -178,8 +182,10 @@ namespace
     void CreateLobby(const SRoomSignal& signal);
     [[nodiscard]] LuaPlus::LuaObject LobbyMethod(const char* name) const;
 
-    // What onlineprovider.lua's `CreateLobby` returned (FAF's lobby module), as `CLauncherLink::mLobbyObject`. On
-    // the heap and never freed: it must not outlive the Lua state at exit.
+    /**
+     * What onlineprovider.lua's `CreateLobby` returned (FAF's lobby module), as `CLauncherLink::mLobbyObject`. On
+     * the heap and never freed: it must not outlive the Lua state at exit.
+     */
     LuaPlus::LuaObject* mLobby = nullptr;
     std::int32_t mHostUid = 0;
     bool mLostSaid = false;

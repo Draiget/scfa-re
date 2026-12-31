@@ -181,7 +181,9 @@ TEST(
   EXPECT_EQ(keptArgs[10], "--window-start");
 }
 
-// Issue #977: `/ownserver`, a match of the player alone on a server that no other computer reaches.
+/**
+ * Issue #977: `/ownserver`, a match of the player alone on a server that no other computer reaches.
+ */
 TEST(
   HostedGame,
   AnOwnTryHasOneSeatComputerPlayersAndNoLobby
@@ -237,7 +239,9 @@ TEST(
 }
 
 #if SCFA_PLATFORM_POSIX // the stand-in for the server is a shell script
-// net_KeepSimulating: the server of an own try chooses its port, and a new window has to find it there.
+/**
+ * net_KeepSimulating: the server of an own try chooses its port, and a new window has to find it there.
+ */
 TEST(
   HostedGame,
   TheNewWindowJoinsAnOwnTryAtThePortItsServerChose
@@ -286,7 +290,9 @@ TEST(
   EXPECT_NE(started.error().find("no server program"), std::string::npos);
 }
 
-// Issue #830: the launcher offers "On my PC" only where the server program is there and can be started.
+/**
+ * Issue #830: the launcher offers "On my PC" only where the server program is there and can be started.
+ */
 TEST(
   HostedGame,
   AServerIsAFileThatThisSystemStarts
@@ -313,9 +319,11 @@ TEST(
   std::filesystem::remove_all(folder, error);
 }
 
-// Issue #833: the game's folder and the data folder named with letters outside ASCII, "ü" and "я" together, so that
-// any single-byte code page lacks one. A stand-in server opens its match file and output folder and says its lobby is
-// open only when both arrived as written.
+/**
+ * Issue #833: the game's folder and the data folder named with letters outside ASCII, "ü" and "я" together, so that
+ * any single-byte code page lacks one. A stand-in server opens its match file and output folder and says its lobby is
+ * open only when both arrived as written.
+ */
 TEST(
   HostedGame,
   StartsFromFoldersNamedOutsideAscii
@@ -537,8 +545,10 @@ TEST(
   game.Stop();
 }
 
-// Issue #802: the server's outside address goes to the master with the listing, and the players on their way from the
-// master's answer to the server, both through the hosted game's folder.
+/**
+ * Issue #802: the server's outside address goes to the master with the listing, and the players on their way from the
+ * master's answer to the server, both through the hosted game's folder.
+ */
 TEST(
   HostedGame,
   PassesAddressesBetweenItsServerAndTheMaster
@@ -673,11 +683,13 @@ TEST(
   EXPECT_LT(std::chrono::steady_clock::now() - before, std::chrono::seconds(8));
 }
 
-// The real server program through HostedGame, for a run that has one (the CI's test run doesn't): SCFA_HOSTED_SERVER
-// (the program), SCFA_HOSTED_INIT (the game's init file), SCFA_HOSTED_SCENARIO, SCFA_HOSTED_FOLDER, SCFA_HOSTED_PORT,
-// SCFA_HOSTED_SECONDS (how long the server may run), SCFA_HOSTED_OWN_TRY=1 for the server of `/ownserver` (#977).
-// It waits for the lobby, writes the host's and the open seat's join lines to <folder>/joins.txt for players to take
-// (tools/server-probe), then waits for the server's end.
+/**
+ * The real server program through HostedGame, for a run that has one (the CI's test run doesn't): SCFA_HOSTED_SERVER
+ * (the program), SCFA_HOSTED_INIT (the game's init file), SCFA_HOSTED_SCENARIO, SCFA_HOSTED_FOLDER, SCFA_HOSTED_PORT,
+ * SCFA_HOSTED_SECONDS (how long the server may run), SCFA_HOSTED_OWN_TRY=1 for the server of `/ownserver` (#977).
+ * It waits for the lobby, writes the host's and the open seat's join lines to <folder>/joins.txt for players to take
+ * (tools/server-probe), then waits for the server's end.
+ */
 TEST(
   HostedGame,
   RealServerOpensItsLobbyAndEnds

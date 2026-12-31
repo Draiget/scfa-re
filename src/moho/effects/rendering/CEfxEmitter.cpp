@@ -51,22 +51,28 @@
 
 namespace moho
 {
-  // Debug console flags defined in EffectLuaStartupRegistrations.cpp / CWorldParticles.cpp.
+  /**
+   * Debug console flags defined in EffectLuaStartupRegistrations.cpp / CWorldParticles.cpp.
+   */
   extern bool dbg_Emitter;
   extern float efx_WaterOffset;
 
-  // Added in our engine implementation (dedicated-server plan WPL.4): defined here,
-  // beside the emitters that read it, rather than in moho/particles/CWorldParticles.cpp
-  // (particle drawing), which registers its console variable. Constant-initialised.
-  // Buckets at or below it draw in the pass before the water surface, buckets at or
-  // above it in the pass after. The stock ship-wake emitters use SortOrder -101, so they
-  // draw in both passes.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4): defined here,
+   * beside the emitters that read it, rather than in moho/particles/CWorldParticles.cpp
+   * (particle drawing), which registers its console variable. Constant-initialised.
+   * Buckets at or below it draw in the pass before the water surface, buckets at or
+   * above it in the pass after. The stock ship-wake emitters use SortOrder -101, so they
+   * draw in both passes.
+   */
   float efx_ParticleWaterSurface = -101.0F;
 } // namespace moho
 
 namespace
 {
-  // Engine-stat handle for "Render_ActiveEmitters", resolved once on first tick.
+  /**
+   * Engine-stat handle for "Render_ActiveEmitters", resolved once on first tick.
+   */
   moho::StatItem* sEngineStatRenderActiveEmitters = nullptr;
 
   [[nodiscard]] int CeilByRint(

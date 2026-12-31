@@ -32,17 +32,23 @@ using namespace moho;
 
 namespace
 {
-  // Received bytes waiting for the game thread to dispatch them. The window
-  // bounds what a peer has in flight, not what deflate expands it to, nor how
-  // far ahead of a stalled dispatcher it may run; real traffic stays far below.
+  /**
+   * Received bytes waiting for the game thread to dispatch them. The window
+   * bounds what a peer has in flight, not what deflate expands it to, nor how
+   * far ahead of a stalled dispatcher it may run; real traffic stays far below.
+   */
   constexpr std::size_t kMaxBufferedInputBytes = 16u * 1024u * 1024u;
 
-  // "No receiver for message type" warnings logged per connection.
+  /**
+   * "No receiver for message type" warnings logged per connection.
+   */
   constexpr std::uint32_t kMaxUnroutedMessageWarnings = 8;
 
-  // Added in our engine implementation (wld_PreciseSharedStart): connections holding a queued
-  // ready message that has not left yet, and the packet that carried it on each connection once
-  // it has (both guarded by the connector lock).
+  /**
+   * Added in our engine implementation (wld_PreciseSharedStart): connections holding a queued
+   * ready message that has not left yet, and the packet that carried it on each connection once
+   * it has (both guarded by the connector lock).
+   */
   struct SReadyCarrier
   {
     const CNetUDPConnection* mConnection;
@@ -51,9 +57,11 @@ namespace
   std::vector<const CNetUDPConnection*> gReadyAwaitingDeparture;
   std::vector<SReadyCarrier> gReadyCarriers;
 
-  // Added in our engine implementation, issue #529 (net_DuplicateGapMs): per connection, the DATA packets whose
-  // copy is due (oldest first) and when it last resent one. Every use but the destructor's holds the connector
-  // lock; the destructor may run on another thread, hence the table's own lock.
+  /**
+   * Added in our engine implementation, issue #529 (net_DuplicateGapMs): per connection, the DATA packets whose
+   * copy is due (oldest first) and when it last resent one. Every use but the destructor's holds the connector
+   * lock; the destructor may run on another thread, hence the table's own lock.
+   */
   struct SDuplicates
   {
     struct SDue
@@ -67,7 +75,9 @@ namespace
   struct SDuplicateTable
   {
     std::mutex mLock;
-    // Found and erased by connection, never walked: its order reaches nothing (and only send timing, never the sim).
+    /**
+     * Found and erased by connection, never walked: its order reaches nothing (and only send timing, never the sim).
+     */
     std::unordered_map<const CNetUDPConnection*, SDuplicates> mByConnection;
   };
   SDuplicateTable& Duplicates()

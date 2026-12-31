@@ -29,7 +29,9 @@
 namespace moho
 {
 
-  // Beat-scoped console toggles, defined in `moho/misc/RuntimeTuningGlobals.cpp`.
+  /**
+   * Beat-scoped console toggles, defined in `moho/misc/RuntimeTuningGlobals.cpp`.
+   */
   extern bool ren_FogOfWar;
   extern bool dbg_Metronome;
   extern bool wld_RunWithTheWind;
@@ -62,9 +64,11 @@ namespace moho
     return pending;
   }
   bool UI_SelectAnything = false;
-  // Added in our engine implementation (`ui_IconRecords`): counts applied sync beats on the
-  // user side, so the strategic-icon pass can tell that no entity changed since it last looked.
-  // Main thread only.
+  /**
+   * Added in our engine implementation (`ui_IconRecords`): counts applied sync beats on the
+   * user side, so the strategic-icon pass can tell that no entity changed since it last looked.
+   * Main thread only.
+   */
   std::uint64_t gUserSyncBeats = 0u;
   namespace
   {
@@ -542,8 +546,10 @@ namespace moho
   namespace
   {
 
-    // Engine test hook (`ui_TestHover`): an entity that stands in for the one under the cursor,
-    // so the hovered-unit paths can be exercised without moving the mouse.
+    /**
+     * Engine test hook (`ui_TestHover`): an entity that stands in for the one under the cursor,
+     * so the hovered-unit paths can be exercised without moving the mouse.
+     */
     WeakPtr<UserEntity> sTestHoveredEntity;
     bool sTestHoverActive = false;
 
@@ -1182,7 +1188,9 @@ namespace moho
       &wld_ParallelSyncPrep
     );
 
-    // Below this many updates a beat applies serially; chunk size for the parallel part.
+    /**
+     * Below this many updates a beat applies serially; chunk size for the parallel part.
+     */
     constexpr std::size_t kParallelSyncMinUpdates = 256u;
     constexpr std::size_t kParallelSyncGrain = 64u;
 
@@ -1727,8 +1735,10 @@ namespace moho
     }
   }
 
-  // Part of DoBeat. Sounds, particles, decals, camera shakes, waves and
-  // playable-area changes.
+  /**
+   * Part of DoBeat. Sounds, particles, decals, camera shakes, waves and
+   * playable-area changes.
+   */
   std::shared_ptr<const PackedParticles> CWldSession::ApplyBeatEffects(
     const SSyncData& beat,
     CameraImpl* const worldCamera,
@@ -1799,8 +1809,10 @@ namespace moho
     return packed;
   }
 
-  // Part of DoBeat. A new army grid means new armies; each lands in its own index slot, and the listener is re-seated
-  // afterwards because the focus army may now exist.
+  /**
+   * Part of DoBeat. A new army grid means new armies; each lands in its own index slot, and the listener is re-seated
+   * afterwards because the focus army may now exist.
+   */
   void CWldSession::ApplyBeatArmies(
     const SSyncData& beat
   )
@@ -1823,7 +1835,9 @@ namespace moho
     }
   }
 
-  // Part of DoBeat. New entities, then new units.
+  /**
+   * Part of DoBeat. New entities, then new units.
+   */
   void CWldSession::CreateBeatEntities(
     const SSyncData& beat
   )
@@ -1837,7 +1851,9 @@ namespace moho
     }
   }
 
-  // Part of DoBeat. A helper for every command the sim published this beat.
+  /**
+   * Part of DoBeat. A helper for every command the sim published this beat.
+   */
   void CWldSession::PublishBeatCommandDescriptors(
     const SSyncData& beat
   )
@@ -1856,8 +1872,10 @@ namespace moho
     }
   }
 
-  // Part of DoBeat. Unit and entity updates, erases, poses and deletes, in that
-  // order.
+  /**
+   * Part of DoBeat. Unit and entity updates, erases, poses and deletes, in that
+   * order.
+   */
   void CWldSession::UpdateBeatEntities(
     const SSyncData& beat
   )
@@ -1931,7 +1949,9 @@ namespace moho
     }
   }
 
-  // Part of DoBeat. Command variable data, then removed and released commands.
+  /**
+   * Part of DoBeat. Command variable data, then removed and released commands.
+   */
   void CWldSession::ApplyBeatCommandPackets(
     const SSyncData& beat
   )
@@ -1958,8 +1978,10 @@ namespace moho
     DeleteCommandIssueHelpers(*mCommandManager, beat.mPendingReleasedCommandIds);
   }
 
-  // Part of DoBeat. Hand the sim's Lua payload to the UI: last beat's table becomes `PreviousSync`, this beat's stream
-  // becomes `Sync`, then `OnSync()` runs.
+  /**
+   * Part of DoBeat. Hand the sim's Lua payload to the UI: last beat's table becomes `PreviousSync`, this beat's stream
+   * becomes `Sync`, then `OnSync()` runs.
+   */
   void CWldSession::HandSyncToUi(
     const SSyncData& beat
   )
@@ -1979,8 +2001,10 @@ namespace moho
     SIM_AddRestoredUiData(currentSync, mState, IsReplay != 0); // Added in our engine implementation (replay keyframes)
   }
 
-  // Part of DoBeat.
-  // Desyncs the sim found this beat: reported to FAF and shown, unless the orders were altered.
+  /**
+   * Part of DoBeat.
+   * Desyncs the sim found this beat: reported to FAF and shown, unless the orders were altered.
+   */
   void CWldSession::ReportBeatDesyncs(
     const SSyncData& beat
   )
@@ -2033,8 +2057,10 @@ namespace moho
     }
   }
 
-  // Part of DoBeat. Added in our engine implementation (issue #218), test only: `/exitattick N` quits the app at game
-  // tick N the way /exitongameover does.
+  /**
+   * Part of DoBeat. Added in our engine implementation (issue #218), test only: `/exitattick N` quits the app at game
+   * tick N the way /exitongameover does.
+   */
   void CWldSession::ExitAtTickIfAsked()
   {
     static int sExitAtTick = -2;
@@ -2050,8 +2076,10 @@ namespace moho
     }
   }
 
-  // Part of DoBeat. Every registered unit gets its beat. The stat is what the profiler reads as "how much work is one
-  // beat", so it is published even for an empty list.
+  /**
+   * Part of DoBeat. Every registered unit gets its beat. The stat is what the profiler reads as "how much work is one
+   * beat", so it is published even for an empty list.
+   */
   void CWldSession::TickBeatUnits(
     const std::int32_t takenCookie
   )
@@ -2094,8 +2122,10 @@ namespace moho
     }
   }
 
-  // Part of DoBeat. Both weak-set drains prune as they go. The orphan walk steps the cursor before it calls out,
-  // because `OrphanUpdate` can unlink the entity it was just handed; the visibility walk steps after.
+  /**
+   * Part of DoBeat. Both weak-set drains prune as they go. The orphan walk steps the cursor before it calls out,
+   * because `OrphanUpdate` can unlink the entity it was just handed; the visibility walk steps after.
+   */
   void CWldSession::UpdateOrphansAndVisibility()
   {
     for (auto orphan = mOrphans.begin(); orphan != mOrphans.end();) {

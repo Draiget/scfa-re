@@ -14,11 +14,15 @@ namespace scfa::editor
 {
   namespace
   {
-    // Paint and Erase at full strength move a weight this far a second; Smooth closes this share of the gap.
+    /**
+     * Paint and Erase at full strength move a weight this far a second; Smooth closes this share of the gap.
+     */
     constexpr float kWeightPerSecond = 3.0f * 255.0f;
     constexpr float kBlendPerSecond = 8.0f;
     constexpr double kTwoPi = 6.283185307179586;
-    // N-way turns: copies are written this many texels past the brush's edge.
+    /**
+     * N-way turns: copies are written this many texels past the brush's edge.
+     */
     constexpr float kTurnRim = 2.0f;
 
     /**

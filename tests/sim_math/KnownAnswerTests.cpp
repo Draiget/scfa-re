@@ -250,7 +250,9 @@ TEST(
   }
 }
 
-// A remainder is exact, so it has one right answer, the C library's: a dividend below its divisor is that answer.
+/**
+ * A remainder is exact, so it has one right answer, the C library's: a dividend below its divisor is that answer.
+ */
 TEST(
   KnownMathAnswers,
   ARemainderInRangeIsTheLibrarys

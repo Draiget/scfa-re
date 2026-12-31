@@ -352,7 +352,9 @@ namespace moho
       std::unordered_map<std::uint64_t, SCachedGlyph> mGlyphs;
     };
 
-    // Never destroyed: fonts outlive static destruction order.
+    /**
+     * Never destroyed: fonts outlive static destruction order.
+     */
     GlyphCacheStore& GlyphCache()
     {
       static auto* const store = new GlyphCacheStore();
@@ -624,18 +626,24 @@ namespace moho
       std::int32_t mPointSize = 0;
       std::shared_ptr<const SMsdfFontAtlas> mAtlas;
       std::optional<MsdfHeightMap> mHeightMap;
-      // A family from `LoadFont` (`mod:<hash>`): GDI never hears of it and draws the default font until the
-      // atlas arrives, and from then on the atlas's metrics and advances replace GDI's.
+      /**
+       * A family from `LoadFont` (`mod:<hash>`): GDI never hears of it and draws the default font until the
+       * atlas arrives, and from then on the atlas's metrics and advances replace GDI's.
+       */
       bool mIsMod = false;
       const SMsdfStrike* mStrike = nullptr; // into mAtlas: this size as a bitmap, when it has one
       std::shared_ptr<const SMsdfFontAtlas> mFallbackAtlas;
       std::optional<MsdfHeightMap> mFallbackHeightMap;
-      // The atlas page had no room for this mod font's atlas: it draws in the default font, with that font's
-      // advances too, rather than GDI's glyphs at the mod font's spacing. Its bitmaps of small sizes still apply.
+      /**
+       * The atlas page had no room for this mod font's atlas: it draws in the default font, with that font's
+       * advances too, rather than GDI's glyphs at the mod font's spacing. Its bitmaps of small sizes still apply.
+       */
       bool mNoPage = false;
-      // Added in our engine implementation (ren_MsdfAdvances): the face at kPreciseAdvanceScale times the size,
-      // made on first use, and whether the advances measured so far are its (1) or GDI's at the size (0); -1 before
-      // the first.
+      /**
+       * Added in our engine implementation (ren_MsdfAdvances): the face at kPreciseAdvanceScale times the size,
+       * made on first use, and whether the advances measured so far are its (1) or GDI's at the size (0); -1 before
+       * the first.
+       */
       HFONT mPreciseFont = nullptr;
       int mAdvanceMode = -1;
     };
@@ -813,11 +821,15 @@ namespace moho
     void PollModFontBinding(CD3DFont& font, MsdfBinding& binding);
     void InitializeGlyphPageCache(CD3DFont::SCharInfoPages& pages);
 
-    // Added in our engine implementation: the atlas page the last instanced string was drawn from, for
-    // CD3DFont::RenderRetained; null when it was drawn some other way.
+    /**
+     * Added in our engine implementation: the atlas page the last instanced string was drawn from, for
+     * CD3DFont::RenderRetained; null when it was drawn some other way.
+     */
     std::shared_ptr<CD3DDynamicTextureSheet> sInstancedPage;
 
-    // The current effect draws screen text (the primbatcher's screen text technique).
+    /**
+     * The current effect draws screen text (the primbatcher's screen text technique).
+     */
     [[nodiscard]] bool ScreenTextTechnique(
       CD3DEffect*& outEffect
     )

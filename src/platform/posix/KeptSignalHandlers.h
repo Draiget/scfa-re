@@ -55,7 +55,9 @@ namespace platform::posix
     }
 
   private:
-    // Those LLVM takes and every system here has.
+    /**
+     * Those LLVM takes and every system here has.
+     */
     static constexpr std::array kSignals{
       SIGHUP,
       SIGINT,

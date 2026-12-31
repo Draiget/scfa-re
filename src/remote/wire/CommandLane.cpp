@@ -14,16 +14,20 @@ namespace scfa::remote::wire
 {
   namespace
   {
-    // Past these a lane is damaged: no command has more units than the sim's entity ids allow in a beat's packet, and
-    // the Lua payload is a short table's text.
+    /**
+     * Past these a lane is damaged: no command has more units than the sim's entity ids allow in a beat's packet, and
+     * the Lua payload is a short table's text.
+     */
     constexpr std::uint32_t kMaxCount = 1u << 20;
     constexpr std::uint32_t kMaxScriptBytes = 1u << 16;
 
     constexpr std::uint8_t kTargetHasEntity = 1u;
     constexpr std::uint8_t kTargetHasPosition = 2u;
 
-    // A command id's top byte is its source (0x80 the sim's, else a player's), its low 24 bits a serial: rotated left
-    // by a byte, its varint is as short as its serial (two bytes up to 16383 a source).
+    /**
+     * A command id's top byte is its source (0x80 the sim's, else a player's), its low 24 bits a serial: rotated left
+     * by a byte, its varint is as short as its serial (two bytes up to 16383 a source).
+     */
     [[nodiscard]] constexpr std::uint32_t PackCommandId(
       const std::uint32_t id
     ) noexcept

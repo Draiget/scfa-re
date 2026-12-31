@@ -99,7 +99,9 @@ namespace scfa::editor
     static constexpr const char* kGfxAo = "GfxAo";
     static constexpr const char* kGfxTextureDetail = "GfxTextureDetail";
     static constexpr const char* kGfxAnisotropy = "GfxAnisotropy";
-    // FAF Studio's other graphics settings (graphics.lua): the game's fidelity, shadow distance, model detail, vsync.
+    /**
+     * FAF Studio's other graphics settings (graphics.lua): the game's fidelity, shadow distance, model detail, vsync.
+     */
     static constexpr const char* kGfxFidelity = "GfxFidelity";
     static constexpr const char* kGfxShadowDistance = "GfxShadowDistance";
     static constexpr const char* kGfxModelDetail = "GfxModelDetail";

@@ -29,19 +29,31 @@
 
 namespace moho
 {
-  // Added in our engine implementation: the ray-traced scene the water reflections, ray AO and bounce light trace.
+  /**
+   * Added in our engine implementation: the ray-traced scene the water reflections, ray AO and bounce light trace.
+   */
   int ren_RayWaterReflections = 0;
   float ren_RayWaterReach = 400.0f;
-  // Alpha-tested meshes (trees) in the scene too, tested against their texture where a ray meets them.
+  /**
+   * Alpha-tested meshes (trees) in the scene too, tested against their texture where a ray meets them.
+   */
   int ren_RayAlphaMeshes = 1;
-  // The traced ground takes one height sample every this many cells; 0 picks it from the map size.
+  /**
+   * The traced ground takes one height sample every this many cells; 0 picks it from the map size.
+   */
   int ren_RayTerrainStep = 0;
-  // The most triangles of meshes seen for the first time that go into the scene in one frame (see PiecesFor).
+  /**
+   * The most triangles of meshes seen for the first time that go into the scene in one frame (see PiecesFor).
+   */
   int ren_RayBuildBudget = 24000;
-  // A frame without a shadow map builds the scene from the view's own mesh batch instead of gathering the view a
-  // second time for it.
+  /**
+   * A frame without a shadow map builds the scene from the view's own mesh batch instead of gathering the view a
+   * second time for it.
+   */
   int ren_RayViewBatch = 1;
-  // Ambient and bounce light leave out the rays that stay above everything in the scene (RayRoofs.h).
+  /**
+   * Ambient and bounce light leave out the rays that stay above everything in the scene (RayRoofs.h).
+   */
   int ren_RayRoofs = 1;
   int ren_RayRoofsCloser = 1;
   int ren_RayRoofsAhead = 1;
@@ -116,8 +128,10 @@ namespace moho
     constexpr int kTerrainTileCells = 64;
     constexpr int kTerrainFullDetailCells = 1024;
 
-    // Tiles rehashed per frame after the heights change: 64 covers a 10 km map's whole field in one frame
-    // (65 x 65 samples a tile), and keeps an 81 km map's (257 x 257 a tile) to about 8 MB a frame.
+    /**
+     * Tiles rehashed per frame after the heights change: 64 covers a 10 km map's whole field in one frame
+     * (65 x 65 samples a tile), and keeps an 81 km map's (257 x 257 a tile) to about 8 MB a frame.
+     */
     constexpr std::size_t kTerrainTilesPerFrame = 64U;
 
     /**

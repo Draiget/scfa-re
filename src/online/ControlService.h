@@ -60,7 +60,9 @@ namespace scfa::online
      */
     std::string join;
     std::string watch;
-    // Added in our engine implementation: the viewer's own seat in the game that runs, for the way back after a crash.
+    /**
+     * Added in our engine implementation: the viewer's own seat in the game that runs, for the way back after a crash.
+     */
     bool seatLost = false; ///< the server lost the player's link and keeps the seat for a while (`you.lost`)
     bool seatGone = false; ///< the seat was given up: nobody comes back to it (`you.gone`)
     /**

@@ -490,7 +490,9 @@ namespace
     std::atomic<bool> left{false};
     std::thread worker;
   };
-  // Stopped before the end by `ONLINE_Shutdown`.
+  /**
+   * Stopped before the end by `ONLINE_Shutdown`.
+   */
   std::shared_ptr<ServerRequestJob> gServerRequest;
 
   /**
@@ -499,7 +501,9 @@ namespace
    * waits to join it (the server loads the game's files first).
    */
 #if SCFA_SERVER_MODE
-  // Stopped before the end by `ONLINE_Shutdown`.
+  /**
+   * Stopped before the end by `ONLINE_Shutdown`.
+   */
   std::unique_ptr<scfa::online::HostedGame> gHostedGame;
   bool gHostedJoinPending = false;
   bool gHostedLaunched = false; ///< its server launched the game here
@@ -529,13 +533,17 @@ namespace
     "Hosting needs net_StunCheck 1 for it. Read when hosting or joining starts.",
     &net_ServerPunch
   );
-  // Google's doesn't answer in Russia, and one answer alone can't tell whether players get through: ours is the spare.
+  /**
+   * Google's doesn't answer in Russia, and one answer alone can't tell whether players get through: ours is the spare.
+   */
   constexpr const char* kSpareStunServer = "faf-ru1.draiget.dev:3478";
   constexpr const char* kStunServers[] = {"stun.l.google.com:19302", "stun.cloudflare.com:3478"};
   std::chrono::steady_clock::time_point gHostedJoinSince;
 
-  // Issue #802: the meeting with the server of a player's game this one is joining. Its thread calls the control
-  // service, so it goes before that one does (`DropSeatMeeting`). Stopped before the end by `ONLINE_Shutdown`.
+  /**
+   * Issue #802: the meeting with the server of a player's game this one is joining. Its thread calls the control
+   * service, so it goes before that one does (`DropSeatMeeting`). Stopped before the end by `ONLINE_Shutdown`.
+   */
   std::unique_ptr<scfa::online::SeatMeeting> gSeatMeeting;
   std::string gSeatMeetingSaid; // the last line about it in the log
 
@@ -598,9 +606,11 @@ namespace
    */
   [[maybe_unused]] constexpr const char* kOwnGameKey = "player/own";
 
-  // A closing socket can outlive the account that opened it. Keep the one-viewer limit
-  // across sign-out and server changes without joining its HTTP or WebSocket work here.
-  // Stopped before the end by `ONLINE_JoinThreads`.
+  /**
+   * A closing socket can outlive the account that opened it. Keep the one-viewer limit
+   * across sign-out and server changes without joining its HTTP or WebSocket work here.
+   * Stopped before the end by `ONLINE_JoinThreads`.
+   */
   std::future<void> gClosingViewer;
 
   struct Service
@@ -661,7 +671,9 @@ namespace
      * Every player the lobby told us about (player_info), by login: ratings, country and clan for the game list.
      */
     std::map<std::string, LaunchPlayer> players;
-    // Map nodes keep their address across other inserts and erases. Drop the ID before erasing its player.
+    /**
+     * Map nodes keep their address across other inserts and erases. Drop the ID before erasing its player.
+     */
     std::map<std::string, const LaunchPlayer*> playersById;
 
     void ClearPlayers()
@@ -824,7 +836,9 @@ namespace
      */
     struct MatchMemory
     {
-      // The server game that runs.
+      /**
+       * The server game that runs.
+       */
       bool seen = false;     ///< its session began, and it was written down when the servers' list can give it back
       bool over = false;     ///< its session said that the game is over
       bool linkLost = false; ///< nothing came from its server lately: the seat waits there, however the session ends
@@ -1063,7 +1077,9 @@ namespace
       return handoff ? handoff->Token() : auth.AccessToken();
     }
 
-    // Token refresh and the initial HTTP handshake can still be running when the user clicks Cancel.
+    /**
+     * Token refresh and the initial HTTP handshake can still be running when the user clicks Cancel.
+     */
     void CancelLiveViewer()
     {
       if (liveViewer) {
@@ -1136,7 +1152,9 @@ namespace
     }
   };
 
-  // Stopped before the end by `ONLINE_Shutdown`.
+  /**
+   * Stopped before the end by `ONLINE_Shutdown`.
+   */
   std::unique_ptr<Service> gService;
 
   Service& TheService()
@@ -3014,8 +3032,10 @@ namespace
   }
 
 #if SCFA_PLATFORM_WINDOWS
-  // Windows only, as the tray icon that shows the notice (NetworkTray.cpp). Elsewhere the binding is missing, so the
-  // launcher sends no desktop notice and Options shows no "Windows notifications" switch (both check for it).
+  /**
+   * Windows only, as the tray icon that shows the notice (NetworkTray.cpp). Elsewhere the binding is missing, so the
+   * launcher sends no desktop notice and Options shows no "Windows notifications" switch (both check for it).
+   */
   int DesktopNoticeBody(
     lua_State* const L
   )
@@ -3427,7 +3447,9 @@ namespace
     return 0;
   }
 
-  // The launcher can show the first list on the next frame without polling the entire lobby status.
+  /**
+   * The launcher can show the first list on the next frame without polling the entire lobby status.
+   */
   int GameListReadyBody(
     lua_State* const L
   )
@@ -5646,7 +5668,9 @@ namespace
     }
   }
 
-  // Only a game in the signed-in player's public lobby feed can start a stream.
+  /**
+   * Only a game in the signed-in player's public lobby feed can start a stream.
+   */
   std::expected<void, std::string> StartLiveReplay(
     Service& s,
     const std::string& uid,

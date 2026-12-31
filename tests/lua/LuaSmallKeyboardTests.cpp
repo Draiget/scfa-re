@@ -292,9 +292,11 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
     ) << kHowTo;
   }
 
-  // With modifiers two keys can meet, such as Alt-F12 and Alt-NumPlus: a small keyboard has fewer free keys than there
-  // are cases. FAF's maps have no such two (below). Should one ever get them, the second is told and not lost in
-  // silence.
+  /**
+   * With modifiers two keys can meet, such as Alt-F12 and Alt-NumPlus: a small keyboard has fewer free keys than there
+   * are cases. FAF's maps have no such two (below). Should one ever get them, the second is told and not lost in
+   * silence.
+   */
   TEST_F(
     LuaSmallKeyboard,
     TwoThatMeetAreTold
@@ -492,7 +494,9 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
     }
   }
 
-  // What only some profiles and mods have.
+  /**
+   * What only some profiles and mods have.
+   */
   TEST_F(
     LuaSmallKeyboard,
     ItHoldsForUnusualKeysToo
@@ -574,7 +578,9 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
     }
   }
 
-  // F1 was set, and the settings showed Alt+1.
+  /**
+   * F1 was set, and the settings showed Alt+1.
+   */
   TEST_F(
     LuaSmallKeyboard,
     TheKeyThatThePlayerSetsIsTheOneThatIsShown
@@ -610,7 +616,9 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
     EXPECT_TRUE(Bool("return table.find(mapper.GetKeysByAction().patrol, 'F1') ~= nil"));
   }
 
-  // What each mistake looks like that somebody can make in the tables or in a map.
+  /**
+   * What each mistake looks like that somebody can make in the tables or in a map.
+   */
   TEST_F(
     LuaSmallKeyboard,
     EachMistakeIsTold

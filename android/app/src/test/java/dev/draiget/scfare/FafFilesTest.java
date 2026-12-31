@@ -19,7 +19,9 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.rules.TemporaryFolder;
 
-/** What a download of FAF's files gets, for a phone that holds version 3839 already. */
+/**
+ * What a download of FAF's files gets, for a phone that holds version 3839 already.
+ */
 public class FafFilesTest {
     private static final byte[] INIT = "-- init, the same for 3839 and 3840\n".getBytes(StandardCharsets.UTF_8);
 

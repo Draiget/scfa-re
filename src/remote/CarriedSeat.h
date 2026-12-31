@@ -84,8 +84,10 @@ namespace scfa::remote
     std::array<std::uint64_t, kOpCount> mRefused{};
   };
 
-  // Added in our engine implementation (issue #720): the seat of a simulating player's own player, whose game is a
-  // window beside the program that simulates for it. Its commands go into that program's stream as its own.
+  /**
+   * Added in our engine implementation (issue #720): the seat of a simulating player's own player, whose game is a
+   * window beside the program that simulates for it. Its commands go into that program's stream as its own.
+   */
   class COwnSeat final : public ISeat
   {
   public:

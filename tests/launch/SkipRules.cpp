@@ -165,8 +165,10 @@ namespace
     ExpectFound(LeftOutOfTheRacesUnsaid, texts, kRaces, "the race tests leave out core without its reason");
   }
 
-  // The game's effect files are not ours, so a machine may lack them, and some machine has to have them
-  // (https://github.com/Draiget/scfa-re/issues/1271).
+  /**
+   * The game's effect files are not ours, so a machine may lack them, and some machine has to have them
+   * (https://github.com/Draiget/scfa-re/issues/1271).
+   */
   constexpr const char* kReader = "tests/StockEffects.h";
   constexpr const char* kWorkflow = ".github/workflows/linux-client.yml";
 

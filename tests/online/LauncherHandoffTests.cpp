@@ -252,7 +252,9 @@ TEST(
   handoff.Stop();
 }
 
-// The handoff that tools/handoff is tested with too (tests/samples/README.md).
+/**
+ * The handoff that tools/handoff is tested with too (tests/samples/README.md).
+ */
 TEST(
   LauncherHandoff,
   TheSampleOfTheToolsIsWhatTheGameSendsAndTakes

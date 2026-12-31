@@ -51,12 +51,16 @@ namespace moho
   struct SSyncData;
   struct SExtraUnitData;
   struct UserCommandIssueHelper;
-  // The `moho::UserTarget` command-target payload (UserUnit.h). Only used as an
-  // incomplete by-const-ref parameter type here; ISSUE_SetCommandTarget's
-  // definition (Sim.cpp) and its callers need the full UserUnit.h include.
+  /**
+   * The `moho::UserTarget` command-target payload (UserUnit.h). Only used as an
+   * incomplete by-const-ref parameter type here; ISSUE_SetCommandTarget's
+   * definition (Sim.cpp) and its callers need the full UserUnit.h include.
+   */
   struct UserTarget;
-  // Opaque cross-TU handle to the runtime command-graph anchor-history object
-  // (see UserUnit.h). Only used as an incomplete pointer by the dock worker bridge.
+  /**
+   * Opaque cross-TU handle to the runtime command-graph anchor-history object
+   * (see UserUnit.h). Only used as an incomplete pointer by the dock worker bridge.
+   */
   enum EMauiEventModifier : std::uint32_t;
   class LaunchInfoBase;
   class RRuleGameRules;
@@ -111,9 +115,11 @@ namespace moho
 
     std::uint8_t mHitValid;
     moho::math::Vector3f mMouseWorldPos;
-    // Weak reference to the hovered entity: owner slot (points at
-    // `UserEntity::mIUnitChainHead`), next-in-owner. The copy ctor,
-    // `Copy` and dtor are this member's link/relink/unlink.
+    /**
+     * Weak reference to the hovered entity: owner slot (points at
+     * `UserEntity::mIUnitChainHead`), next-in-owner. The copy ctor,
+     * `Copy` and dtor are this member's link/relink/unlink.
+     */
     WeakPtr<UserEntity> mUnitHover;
     std::int32_t mIsDragger;
     moho::math::Vector2f mMouseScreenPos;
@@ -1133,8 +1139,10 @@ namespace moho
   extern bool UI_SelectAnything;
 
   extern float UI_StrategicProjectileLOD;
-  // Gates the mass/hydro resource splats CUIWorldView::Render draws through
-  // CWldSession::RenderResources. Ships enabled.
+  /**
+   * Gates the mass/hydro resource splats CUIWorldView::Render draws through
+   * CWldSession::RenderResources. Ships enabled.
+   */
   extern bool UI_RenResources;
   extern bool UI_RenProjectileIcons;
   extern bool UI_RenProjectileGlow;

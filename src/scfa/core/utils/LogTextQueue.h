@@ -72,7 +72,9 @@ namespace scfa
     }
 
   private:
-    // Both at once are taken in this order only.
+    /**
+     * Both at once are taken in this order only.
+     */
     std::mutex mWriteLock;
     mutable std::mutex mTextLock; // mPending
     std::string mPending;

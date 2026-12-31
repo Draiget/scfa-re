@@ -67,9 +67,11 @@ namespace scfa::headless
         std::fabs(a.orient_.z - b.orient_.z) < kRotationTolerance;
     }
 
-    // Per pose, the class of the manipulator that last changed each bone this beat (null: none).
-    // Written from the sim's threads, read when the pose's packet arrives; the packet keeps the
-    // pose alive, so its address is not reused while it is read.
+    /**
+     * Per pose, the class of the manipulator that last changed each bone this beat (null: none).
+     * Written from the sim's threads, read when the pose's packet arrives; the packet keeps the
+     * pose alive, so its address is not reused while it is read.
+     */
     std::mutex sWriterMutex;
     std::unordered_map<const moho::CAniPose*, std::vector<const char*>> sBoneWriters;
 
@@ -90,10 +92,12 @@ namespace scfa::headless
       }
     }
 
-    // Lua calls into manipulator bindings (`cfunc_*Manipulator*` and the `Create*` constructors),
-    // counted per C function; every other C function maps to an empty name and is skipped. Names
-    // come from the PDB the first time a function is seen (Windows only: on Linux nothing is
-    // named, so nothing is counted). Lua runs on the sim thread only.
+    /**
+     * Lua calls into manipulator bindings (`cfunc_*Manipulator*` and the `Create*` constructors),
+     * counted per C function; every other C function maps to an empty name and is skipped. Names
+     * come from the PDB the first time a function is seen (Windows only: on Linux nothing is
+     * named, so nothing is counted). Lua runs on the sim thread only.
+     */
     struct SLuaFunctionCalls
     {
       std::string name;

@@ -108,7 +108,9 @@ namespace moho
     [[nodiscard]] WeakSet<UserUnit> GetIdleFactories();
 
   public:
-    // The inherited `SSTIArmyConstantData` payload comes first.
+    /**
+     * The inherited `SSTIArmyConstantData` payload comes first.
+     */
     SSTIArmyVariableData mVarDat;
 
     /**

@@ -40,7 +40,9 @@ TEST(
   EXPECT_EQ(mesh.poseStill, 0u);
 }
 
-// Issue #1437: a building first seen as a memory is locked in the sync that makes its mesh, before any blend.
+/**
+ * Issue #1437: a building first seen as a memory is locked in the sync that makes its mesh, before any blend.
+ */
 TEST(
   MeshPose,
   AMeshLockedBeforeItsFirstBlendStandsAtItsPlaceInItsPose
@@ -75,8 +77,10 @@ TEST(
   EXPECT_EQ(mesh.curPose->mLocalTransform.pos_.x, 100.0f);
 }
 
-// Added in our engine implementation (issue #783): after a sync the unit's spatial box also holds the box the screen
-// shows until the next render, so the hover pick finds a moving unit where it is drawn; a box many stances old doesn't.
+/**
+ * Added in our engine implementation (issue #783): after a sync the unit's spatial box also holds the box the screen
+ * shows until the next render, so the hover pick finds a moving unit where it is drawn; a box many stances old doesn't.
+ */
 TEST(
   MeshPose,
   SpatialBoxHoldsTheDrawnBoxWhileItIsAFewStancesOld

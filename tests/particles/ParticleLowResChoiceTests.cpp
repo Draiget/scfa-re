@@ -67,7 +67,9 @@ TEST(
   EXPECT_TRUE(CanPay(1U, Price{0.0f, 0.0f, 3840.0f, 2160.0f})) << "a path that is forced on";
 }
 
-// What the short cut leaves out, the estimate would have left out too.
+/**
+ * What the short cut leaves out, the estimate would have left out too.
+ */
 TEST(
   ParticleLowResChoice,
   TheShortCutNeverLosesABucket

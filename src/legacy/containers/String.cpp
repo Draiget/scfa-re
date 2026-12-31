@@ -10,8 +10,10 @@
 #include <stdexcept>
 #include <utility>
 
-// All three converting constructors copy, which is what MSVC8's `std::basic_string` does: short input goes in the
-// inline buffer, anything longer gets a heap block of its own.
+/**
+ * All three converting constructors copy, which is what MSVC8's `std::basic_string` does: short input goes in the
+ * inline buffer, anything longer gets a heap block of its own.
+ */
 void fa::string::InitHeap(
   const char* const p,
   const std::size_t n
@@ -302,8 +304,10 @@ bool fa::string::equals_no_case(
   return true;
 }
 
-// MSVC8's `basic_string::_Copy`. The requested size is rounded up with `| 15` so the first heap block is a whole
-// allocation quantum, and a request that would grow the buffer by less than half is bumped to 1.5x instead.
+/**
+ * MSVC8's `basic_string::_Copy`. The requested size is rounded up with `| 15` so the first heap block is a whole
+ * allocation quantum, and a request that would grow the buffer by less than half is bumped to 1.5x instead.
+ */
 bool fa::string::ensure_capacity(
   const std::size_t need
 ) noexcept

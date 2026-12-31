@@ -68,7 +68,9 @@ namespace
   constexpr int kArmAt = 20;
   constexpr int kHourMs = 3'600'000;
 
-  // SNetPacketHeader's fields, as the link reads them from a datagram.
+  /**
+   * SNetPacketHeader's fields, as the link reads them from a datagram.
+   */
   constexpr std::size_t kSerialOffset = 5;
   constexpr std::size_t kInResponseToOffset = 7;
   constexpr std::size_t kSequenceOffset = 9;
@@ -108,7 +110,9 @@ namespace
     Resend,
   };
 
-  // What the link saw of one DATA sequence that A sent.
+  /**
+   * What the link saw of one DATA sequence that A sent.
+   */
   struct SSent
   {
     std::vector<std::uint16_t> serials; // the first send's, then each resend's
@@ -117,8 +121,10 @@ namespace
     int resends = 0;
   };
 
-  // Both ways of the link between A and B, and what it saw. Its lock is taken inside the connectors' sends, so a
-  // thread holding it calls nothing that takes a connector's lock but the sender's own (A's GetPing on A's thread).
+  /**
+   * Both ways of the link between A and B, and what it saw. Its lock is taken inside the connectors' sends, so a
+   * thread holding it calls nothing that takes a connector's lock but the sender's own (A's GetPing on A's thread).
+   */
   struct Link
   {
     std::mutex mutex;
@@ -155,7 +161,9 @@ namespace
     }
   };
 
-  // A to B: loses the first send of the first new DATA packet once the link is armed, and records every DATA send.
+  /**
+   * A to B: loses the first send of the first new DATA packet once the link is armed, and records every DATA send.
+   */
   struct ToB final : INetPeerTransport
   {
     std::shared_ptr<Link> link;
@@ -225,7 +233,9 @@ namespace
     }
   };
 
-  // B to A: passes B's datagrams, with mInResponseTo cleared or lost while a copy is due if the run asks.
+  /**
+   * B to A: passes B's datagrams, with mInResponseTo cleared or lost while a copy is due if the run asks.
+   */
   struct ToA final : INetPeerTransport
   {
     std::shared_ptr<Link> link;
@@ -257,8 +267,10 @@ namespace
     }
   };
 
-  // One way of a handshake: `dropAll` loses every datagram; with `holdConnect` the next CONNECT is kept back (and any
-  // after it lost) until Release() delivers it.
+  /**
+   * One way of a handshake: `dropAll` loses every datagram; with `holdConnect` the next CONNECT is kept back (and any
+   * after it lost) until Release() delivers it.
+   */
   struct HandshakePipe final : INetPeerTransport
   {
     CNetUDPConnector* to = nullptr;
@@ -355,7 +367,9 @@ namespace
     std::int64_t pingSamples = 0; // ping samples both sides took during the run
   };
 
-  // A sends `count` messages to B, one every `intervalMs`; the first new packet after message kArmAt is lost once.
+  /**
+   * A sends `count` messages to B, one every `intervalMs`; the first new packet after message kArmAt is lost once.
+   */
   Result RunRetransmit(
     const RunSetup& setup
   )
@@ -549,9 +563,11 @@ TEST(
   Check(r.repairAfterMs + 1.0 >= 5.0, "not before the 5 ms the mask waits after a send");
 }
 
-// The switch's timer alone: the link holds every later DATA packet back until the lost one goes again, so B can report
-// none of them, and the ordinary timer is an hour away. At the game's rate (a message every 66 ms) the timer resends
-// it a round trip after the send (net_FastResendPings of them, at least 10 ms), not earlier.
+/**
+ * The switch's timer alone: the link holds every later DATA packet back until the lost one goes again, so B can report
+ * none of them, and the ordinary timer is an hour away. At the game's rate (a message every 66 ms) the timer resends
+ * it a round trip after the send (net_FastResendPings of them, at least 10 ms), not earlier.
+ */
 TEST(
   Existing_FastRetransmit,
   TheRoundTripTimerResendsTheLostPacket
@@ -570,9 +586,11 @@ TEST(
   Check(r.repairAfterMs + 1.0 >= dueMs, "not before its round trip timer");
 }
 
-// Issue #529 (net_DuplicateGapMs, always on): every DATA packet gets a copy, and the lost packet's copy repairs the
-// loss. B's acknowledgements are lost while a copy is due, so none comes first however late A's thread runs, and the
-// ordinary timer is an hour away. A copy answers nothing (mInResponseTo 0), so it adds no ping sample.
+/**
+ * Issue #529 (net_DuplicateGapMs, always on): every DATA packet gets a copy, and the lost packet's copy repairs the
+ * loss. B's acknowledgements are lost while a copy is due, so none comes first however late A's thread runs, and the
+ * ordinary timer is an hour away. A copy answers nothing (mInResponseTo 0), so it adds no ping sample.
+ */
 TEST(
   Existing_FastRetransmit,
   EveryPacketGetsACopyAndTheCopyRepairsTheLoss
@@ -598,10 +616,12 @@ TEST(
   Check(r.pingSamples <= r.answeringDatagrams, "ping samples only from datagrams that answer one");
 }
 
-// The default gate (net_DuplicateLossySeconds 10): a packet gets a copy only when it leaves after a resend. The lost
-// packet is the first loss, so it gets none and waits for the ordinary timer, unless a late thread let the timer resend
-// an earlier packet first; then its copy may come before the resend, and either repairs it. A resend opens the gate,
-// and every DATA packet after it gets a copy.
+/**
+ * The default gate (net_DuplicateLossySeconds 10): a packet gets a copy only when it leaves after a resend. The lost
+ * packet is the first loss, so it gets none and waits for the ordinary timer, unless a late thread let the timer resend
+ * an earlier packet first; then its copy may come before the resend, and either repairs it. A resend opens the gate,
+ * and every DATA packet after it gets a copy.
+ */
 TEST(
   Existing_FastRetransmit,
   CopiesStartAfterTheFirstResend
@@ -637,8 +657,10 @@ namespace
     bool pendingAfter = false; // b made a new pending connection for a
   };
 
-  // Both sides connect to each other, as the game's peers do. b's datagrams are lost at first, so a keeps sending
-  // CONNECTs while b answers the first; one of them is kept back, b's ANSWER is let through.
+  /**
+   * Both sides connect to each other, as the game's peers do. b's datagrams are lost at first, so a keeps sending
+   * CONNECTs while b answers the first; one of them is kept back, b's ANSWER is let through.
+   */
   LateConnectResult RunLateConnect(
     const bool guard
   )

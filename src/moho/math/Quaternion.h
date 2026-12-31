@@ -420,8 +420,10 @@ namespace moho::math
       return *this;
     }
 
-    // The engine's own static forms. Their sqrt, sin, cos and acos are the float functions (std::sqrt(float), ...),
-    // unlike the members above.
+    /**
+     * The engine's own static forms. Their sqrt, sin, cos and acos are the float functions (std::sqrt(float), ...),
+     * unlike the members above.
+     */
     [[nodiscard]] static constexpr Quaternion Identity() noexcept
     {
       return Quaternion(Real(1), Real(0), Real(0), Real(0));
@@ -624,7 +626,9 @@ namespace moho::math
     static const Quaternion IDENTITY;
     static const Quaternion ZERO;
 
-    // Reflection (moho/math/MathReflection.cpp).
+    /**
+     * Reflection (moho/math/MathReflection.cpp).
+     */
     void MemberDeserialize(scfa::ReadArchive* archive);
     void MemberSerialize(scfa::WriteArchive* archive) const;
 

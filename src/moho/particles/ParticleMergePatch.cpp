@@ -9,8 +9,10 @@
 
 #include "scfa/gal/effects/EffectText.h"
 
-// Added in our engine implementation (`ren_ParticleMerge`): the shaders and techniques of ParticleMerge.h, written from
-// the effect's own.
+/**
+ * Added in our engine implementation (`ren_ParticleMerge`): the shaders and techniques of ParticleMerge.h, written from
+ * the effect's own.
+ */
 namespace moho::particlemerge
 {
   namespace

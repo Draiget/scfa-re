@@ -6,7 +6,9 @@
 
 namespace moho
 {
-  // Bloom-pass engine globals consumed by CBloomRenderer::DoBloom.
+  /**
+   * Bloom-pass engine globals consumed by CBloomRenderer::DoBloom.
+   */
   extern int ren_BloomBlurCount;
   extern ShaderVar shaderVarFrameGlowCopyAdd;
 } // namespace moho

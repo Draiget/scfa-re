@@ -528,7 +528,9 @@ namespace
     &moho::ren_ParallelCull
   );
 
-  // Below this many leaf groups the query runs on the calling thread.
+  /**
+   * Below this many leaf groups the query runs on the calling thread.
+   */
   constexpr std::size_t kParallelCullMinGroups = 8u;
 
   /**
@@ -1661,9 +1663,11 @@ namespace moho
     return static_cast<std::int32_t>(destination.size());
   }
 
-  // MSVC emits one out-of-line body per (template, element type),
-  // pointer-only-differing pairs onto one address apiece, which is why the
-  // export names only one of them.
+  /**
+   * MSVC emits one out-of-line body per (template, element type),
+   * pointer-only-differing pairs onto one address apiece, which is why the
+   * export names only one of them.
+   */
   class WaveGenerator;
   class ShoreCell;
   class CWldTerrainDecal;

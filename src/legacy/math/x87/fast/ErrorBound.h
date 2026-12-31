@@ -46,8 +46,10 @@ namespace fa::x87::fast
     }
   };
 
-  // Reduction adds nothing: Reduce() and the model take the same exact remainder by the 66-bit pi. Where they
-  // choose neighbouring quadrants the angle shifts by pi66/2 - pi/2, 2^-68.7: part of `evaluation`.
+  /**
+   * Reduction adds nothing: Reduce() and the model take the same exact remainder by the 66-bit pi. Where they
+   * choose neighbouring quadrants the angle shifts by pi66/2 - pi/2, 2^-68.7: part of `evaluation`.
+   */
   constexpr KernelError kSineError{47.0, 8.0};
   constexpr KernelError kCosineError{690.0, 4.0};
   constexpr KernelError kArctangentError{3074.0, 58.0}; ///< Atan2() for a store.

@@ -82,7 +82,9 @@ TEST(
   EXPECT_EQ(Count(source, "Out.mScfaRamp = ScfaRampAt"), 2U);
 }
 
-// The file's own shaders alone, and the merged techniques written from them.
+/**
+ * The file's own shaders alone, and the merged techniques written from them.
+ */
 TEST(
   ParticleRamp,
   TheMergedTechniquesCarryIt
@@ -102,7 +104,9 @@ TEST(
   EXPECT_FALSE(source.contains("@FADES@"));
 }
 
-// A file that isn't FAF's keeps its text to the letter.
+/**
+ * A file that isn't FAF's keeps its text to the letter.
+ */
 TEST(
   ParticleRamp,
   LeavesOtherFilesAlone

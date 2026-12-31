@@ -142,10 +142,12 @@ struct Node
     i_key = key;
   }
 #else
-  // Changed in our engine implementation on x64: the key's type tag and the chain link share one word,
-  // as a key's type needs 4 bits and the link is a distance within the table's node array (at most 2^24
-  // nodes, setnodevector), so a node takes 16 bytes rather than 20. Lookups return the address of
-  // `i_val`, so the value stays a whole TObject. nblocks still counts the x86 20 (LuaMemAccounting.h).
+  /**
+   * Changed in our engine implementation on x64: the key's type tag and the chain link share one word,
+   * as a key's type needs 4 bits and the link is a distance within the table's node array (at most 2^24
+   * nodes, setnodevector), so a node takes 16 bytes rather than 20. Lookups return the address of
+   * `i_val`, so the value stays a whole TObject. nblocks still counts the x86 20 (LuaMemAccounting.h).
+   */
   LuaPlus::TObject i_val;      // Hash value.
   LuaPlus::Value keyValue;     // Hash key's value.
   std::uint32_t keyTagAndLink; // Low 4 bits: key type, kDeadKeyTag for LUA_TNONE. The rest: signed distance, 0: the end
@@ -214,10 +216,12 @@ struct Table
   GCObject* next;
   lu_byte tt;
   lu_byte marked;
-  // Added in our engine implementation (lua_GcCleanLists, LuaGcCleanLists.inl): `gcFlags` says
-  // whether the table was written since its last traversal, and `gcListLow`/`gcListHigh` where
-  // that traversal's child list is.
-  // Its bit 7 (lua_GlobalCache): `global_State::globalEpoch` counts this table's new keys.
+  /**
+   * Added in our engine implementation (lua_GcCleanLists, LuaGcCleanLists.inl): `gcFlags` says
+   * whether the table was written since its last traversal, and `gcListLow`/`gcListHigh` where
+   * that traversal's child list is.
+   * Its bit 7 (lua_GlobalCache): `global_State::globalEpoch` counts this table's new keys.
+   */
   lu_byte gcFlags;
   lu_byte gcListLow;
   int8_t flags;      // Cached "missing TM" bitset.
@@ -463,9 +467,11 @@ struct LocVar
   int endpc;
 };
 
-// Proto's `int64_t reserved8` forces a natural 8-byte alignment, so any
-// `align(4)` here would be silently ignored (C4359). Don't add an alignment
-// specifier.
+/**
+ * Proto's `int64_t reserved8` forces a natural 8-byte alignment, so any
+ * `align(4)` here would be silently ignored (C4359). Don't add an alignment
+ * specifier.
+ */
 struct Proto
 {
   GCObject* next;
@@ -500,8 +506,10 @@ struct Proto
   int32_t reserved6;
   int32_t reserved7;
 #else
-  // Added in our engine implementation (lua_GlobalCache, LuaGlobalCache.inl), not saved: where this function's reads of
-  // globals found their values, for one environment, while `global_State::globalEpoch` is `globalEpoch`.
+  /**
+   * Added in our engine implementation (lua_GlobalCache, LuaGlobalCache.inl), not saved: where this function's reads of
+   * globals found their values, for one environment, while `global_State::globalEpoch` is `globalEpoch`.
+   */
   std::uint32_t globalWait;                      // so many more reads without an answer here until it is filled
   std::uint32_t* globalSlots;                    // per constant: the value's place as arena bits, 0 or 1: none
   LuaPlus::ObjectPointer<const Table> globalEnv; // null: nothing is known
@@ -604,8 +612,10 @@ struct UpVal
 
 // luaF_newupval points `v` at the upvalue's own `value`.
 
-// Shares its header with CClosure: tt/marked are single bytes like every other
-// collectable, followed by nupvalues/isC.
+/**
+ * Shares its header with CClosure: tt/marked are single bytes like every other
+ * collectable, followed by nupvalues/isC.
+ */
 struct LClosure
 {
   GCObject* next;
@@ -703,9 +713,11 @@ struct GCState
   NamedUpvalues* named; // Added in our engine implementation: this mark's
 };
 
-// The struct previously modelled the head region four bytes short (no
-// `tmudata` lane), which pushed `buff` through `_defaultmetatypes` onto the
-// wrong slots and made `_registry`/`_defaultmeta` alias each other's halves.
+/**
+ * The struct previously modelled the head region four bytes short (no
+ * `tmudata` lane), which pushed `buff` through `_defaultmetatypes` onto the
+ * wrong slots and made `_registry`/`_defaultmeta` alias each other's halves.
+ */
 struct global_State
 {
   stringtable strt;                        // Interned string table.

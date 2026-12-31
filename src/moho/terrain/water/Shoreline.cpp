@@ -83,8 +83,10 @@ namespace
   };
   static_assert(sizeof(ShorelineMeshRecord) == 0x18, "ShorelineMeshRecord size must be 0x18");
 
-  // Room for three triangles of the last cell past the cap check stays inside
-  // the sheet.
+  /**
+   * Room for three triangles of the last cell past the cap check stays inside
+   * the sheet.
+   */
   constexpr std::int32_t kMaxShorelineTriangles = 65000;
 
   void WriteShorelineMeshRecord(
@@ -268,7 +270,9 @@ namespace
 namespace moho
 {
   bool ren_Shoreline = false;
-  // pass vanished in blocks along far coasts. 0 = never fade (SpatialEntryLess: mFadeOut <= 0 entries do not fade).
+  /**
+   * pass vanished in blocks along far coasts. 0 = never fade (SpatialEntryLess: mFadeOut <= 0 entries do not fade).
+   */
   float ren_ShorelineCutoff = 0.0f; // stock default: 1000
 
   bool ren_ShorelineMemo = true;

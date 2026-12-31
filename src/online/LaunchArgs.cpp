@@ -14,7 +14,9 @@ namespace scfa::online
 {
   namespace
   {
-    // The TrueSkill starting pair, which describes an unrated player (launcher.rs DEFAULT_MEAN, DEFAULT_DEVIATION).
+    /**
+     * The TrueSkill starting pair, which describes an unrated player (launcher.rs DEFAULT_MEAN, DEFAULT_DEVIATION).
+     */
     constexpr double kDefaultMean = 1500.0;
     constexpr double kDefaultDeviation = 500.0;
 

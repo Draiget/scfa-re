@@ -62,9 +62,11 @@ namespace difffuzz
       unsigned rowTimeoutSeconds = 300;
     };
 
-    // A comma-separated substring filter, as difffuzz's --filter: a token
-    // matches when the row name contains it (compared at the token's length,
-    // so the token needs no terminator of its own).
+    /**
+     * A comma-separated substring filter, as difffuzz's --filter: a token
+     * matches when the row name contains it (compared at the token's length,
+     * so the token needs no terminator of its own).
+     */
     [[nodiscard]] bool Matches(
       const char* name,
       const char* filter

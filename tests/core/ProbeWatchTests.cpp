@@ -116,7 +116,9 @@ namespace
     return registers;
   }
 
-  // The probed functions: not inlined, and unlike each other, so that the linker does not fold them into one.
+  /**
+   * The probed functions: not inlined, and unlike each other, so that the linker does not fold them into one.
+   */
   __declspec(noinline) int Probed(
     const int value
   )
@@ -248,7 +250,9 @@ TEST_F(
   other.join();
 }
 
-// Each of the four debug registers covers its own 4 bytes and nothing behind them.
+/**
+ * Each of the four debug registers covers its own 4 bytes and nothing behind them.
+ */
 TEST_F(
   ProbeWatch,
   FourWatchesEachCoverTheirOwnBytes
@@ -274,7 +278,9 @@ TEST_F(
   }
 }
 
-// An offset from an address that is no multiple of 4: the start of the watch lies before that address.
+/**
+ * An offset from an address that is no multiple of 4: the start of the watch lies before that address.
+ */
 TEST_F(
   ProbeWatch,
   AWatchThatStartsBeforeItsBaseIsNamedByItsAddress
@@ -292,7 +298,9 @@ TEST_F(
   ) << log;
 }
 
-// Memory that goes away between the write and its report: the report says so, and the program goes on.
+/**
+ * Memory that goes away between the write and its report: the report says so, and the program goes on.
+ */
 TEST_F(
   ProbeWatch,
   AReportOnMemoryThatIsGoneDoesNotCrash
@@ -335,7 +343,9 @@ TEST_F(
   EXPECT_NE(Section().find("watch " + Hex(watched) + ": 1 report(s)"), std::string::npos) << Section();
 }
 
-// A probe in a DLL's start code asks while its thread holds the loader's lock, and no new thread begins until then.
+/**
+ * A probe in a DLL's start code asks while its thread holds the loader's lock, and no new thread begins until then.
+ */
 TEST_F(
   ProbeWatch,
   ARequestUnderTheLoadersLockComesBack
@@ -358,7 +368,9 @@ TEST_F(
   EXPECT_EQ(AnyWatchIsOn(), armed);
 }
 
-// Threads that write at once: each report gets a line of its own and is counted.
+/**
+ * Threads that write at once: each report gets a line of its own and is counted.
+ */
 TEST_F(
   ProbeWatch,
   ThreadsThatReportAtOnceLoseNothing
@@ -436,7 +448,9 @@ TEST_F(
   EXPECT_NE(section.find("probe " + Hex(site) + " hit 2\n", armed), std::string::npos) << section;
 }
 
-// The watch a probe arms is on in the thread that hit the probe, after the handler has returned.
+/**
+ * The watch a probe arms is on in the thread that hit the probe, after the handler has returned.
+ */
 TEST_F(
   ProbeWatch,
   AProbeArmsItsWatchInTheThreadThatHitIt
@@ -465,7 +479,9 @@ TEST_F(
   EXPECT_TRUE(std::regex_search(section.substr(armed), line)) << section;
 }
 
-// The game's own end-to-end check (/crashtest watch): arms a watch on a local and writes it.
+/**
+ * The game's own end-to-end check (/crashtest watch): arms a watch on a local and writes it.
+ */
 TEST_F(
   ProbeWatch,
   SelfTestRunsThroughTheWholeWatchPath

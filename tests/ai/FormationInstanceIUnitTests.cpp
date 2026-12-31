@@ -20,8 +20,10 @@
 
 namespace
 {
-  // Sits in front of the stub's IUnit part, as UserUnit's own members do, so the IUnit part is not at
-  // offset 0 and the stub is not a Unit. The words are no valid pointer, so reading one as Unit's fails.
+  /**
+   * Sits in front of the stub's IUnit part, as UserUnit's own members do, so the IUnit part is not at
+   * offset 0 and the stub is not a Unit. The words are no valid pointer, so reading one as Unit's fails.
+   */
   struct PrimaryPadBase
   {
     virtual ~PrimaryPadBase() = default;
@@ -253,8 +255,10 @@ TEST(
   EXPECT_EQ(formation->UnitCount(), 0);
 }
 
-// Dragging to turn a formation preview calls SetOrientation every frame (CFormation::UpdateOrientation),
-// and the next GetFormationPosition from the preview drawing rebuilds the plan from the UI's units.
+/**
+ * Dragging to turn a formation preview calls SetOrientation every frame (CFormation::UpdateOrientation),
+ * and the next GetFormationPosition from the preview drawing rebuilds the plan from the UI's units.
+ */
 TEST(
   FormationInstanceIUnitTests,
   RebuildsAfterTurnAndScaleWhenNotUnit
@@ -311,7 +315,9 @@ TEST(
 }
 
 #if SCFA_ARCH_64BIT
-// sim_FormationIndex: the flat table answers every key it holds and none it does not, across growth.
+/**
+ * sim_FormationIndex: the flat table answers every key it holds and none it does not, across growth.
+ */
 TEST(
   FormationInstanceIUnitTests,
   FlatIndexFindsWhatItHolds
@@ -335,8 +341,10 @@ TEST(
   EXPECT_FALSE(inserted);
 }
 
-// sim_FormationIndex: with the unit-list index (40 units) Contains answers what the scan of mUnits answers, through
-// removals, a re-add, a dead unit pruned by AddUnit, a destroyed unit and a unit outside the formation.
+/**
+ * sim_FormationIndex: with the unit-list index (40 units) Contains answers what the scan of mUnits answers, through
+ * removals, a re-add, a dead unit pruned by AddUnit, a destroyed unit and a unit outside the formation.
+ */
 TEST(
   FormationInstanceIUnitTests,
   LinkIndexAnswersAsTheScan

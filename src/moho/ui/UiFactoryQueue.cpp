@@ -53,7 +53,9 @@ namespace
 
   constexpr const char* kFactoryQueueChangedModule = "/lua/ui/game/gamemain.lua";
   constexpr const char* kFactoryQueueChangedCallback = "OnQueueChanged";
-  // Preserved verbatim rather than regenerated from the import path.
+  /**
+   * Preserved verbatim rather than regenerated from the import path.
+   */
   constexpr const char* kFactoryQueueChangedWarning =
     "Failure while running '/lua/ui/game/construction.lua:OnQueueChanged': %s";
 

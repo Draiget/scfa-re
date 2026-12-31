@@ -114,7 +114,9 @@ namespace scfa::remote::client
     // screen would draw sliding across), and the longest.
     std::uint64_t largeSteps = 0;
     double largestStep = 0.0;
-    // Changes whose position the sim reached without a step of motion (`SEntityRecord::jumped`): shown at once.
+    /**
+     * Changes whose position the sim reached without a step of motion (`SEntityRecord::jumped`): shown at once.
+     */
     std::uint64_t jumps = 0;
     std::uint64_t unitJumps = 0;      // of them on units (a unit is rarely warped: few should be)
     double maxOrientationError = 0.0; // shown versus packet, degrees between the two rotations
@@ -217,8 +219,10 @@ namespace scfa::remote::client
       std::vector<wire::SPoseBone> poseBones; // the lane's values as this client holds them (differences add to them)
       const void* poseSkeleton = nullptr;
       bool poseMoving = false;
-      // Plan WP8.5: the animations it plays itself (each with its origin in this client's beats) and a byte per bone
-      // taken from them instead of `poseBones`.
+      /**
+       * Plan WP8.5: the animations it plays itself (each with its origin in this client's beats) and a byte per bone
+       * taken from them instead of `poseBones`.
+       */
       struct STrack
       {
         wire::SPoseTrack sent;
@@ -324,17 +328,23 @@ namespace scfa::remote::client
       std::shared_ptr<moho::CAniPose> pose; // a unit's, with `SetNoSim`
       bool isUnit = false;
       bool removed = false; // the last frame removed it (`orRemoved`)
-      // Plan WP8.5: the animations it plays itself and the bones it takes from them (a pose dump's breakdown).
+      /**
+       * Plan WP8.5: the animations it plays itself and the bones it takes from them (a pose dump's breakdown).
+       */
       std::uint32_t poseTracks = 0;
       std::uint32_t poseCoveredBones = 0;
       bool poseClockStill = false; // every track it plays steps 0 (its playback stands still)
-      // A unit's multipliers of its blueprint's speed, acceleration (and brake) and turn rate, as the sim scales its
-      // steering by them (a buff, an upgrade); 1 for anything else.
+      /**
+       * A unit's multipliers of its blueprint's speed, acceleration (and brake) and turn rate, as the sim scales its
+       * steering by them (a buff, an upgrade); 1 for anything else.
+       */
       float speedMult = 1.0f;
       float accelerationMult = 1.0f;
       float turnMult = 1.0f;
-      // The sim holds the unit where it is whatever it is ordered: immobile, stunned, or its orders blocked (a
-      // commander while it warps in).
+      /**
+       * The sim holds the unit where it is whatever it is ordered: immobile, stunned, or its orders blocked (a
+       * commander while it warps in).
+       */
       bool waits = false;
       bool idle = false; // a unit with no order in its queue
     };

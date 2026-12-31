@@ -83,7 +83,9 @@ namespace
     typeInfo.bases_ = fa::vector<scfa::RField>{};
   }
 
-  // Then the inlined floor or ceil.
+  /**
+   * Then the inlined floor or ceil.
+   */
   [[nodiscard]] std::int32_t FloorScaledToGridCell(
     const std::int32_t value,
     const float reciprocal
@@ -367,7 +369,9 @@ namespace moho
 
   namespace
   {
-    // Added in our engine implementation (sim_ParallelIntel): this thread's held writes, when it defers them.
+    /**
+     * Added in our engine implementation (sim_ParallelIntel): this thread's held writes, when it defers them.
+     */
     thread_local std::vector<CIntelGrid::SDeferredWrite>* tDeferredWrites = nullptr;
   } // namespace
 
@@ -464,8 +468,10 @@ namespace moho
 
   namespace
   {
-    // Limits of the row-major traversal: inputs where `gridPos.z +/- leg` cannot overflow and the per-column and
-    // per-row buffers fit.
+    /**
+     * Limits of the row-major traversal: inputs where `gridPos.z +/- leg` cannot overflow and the per-column and
+     * per-row buffers fit.
+     */
     constexpr std::int32_t kRowMajorMaxColumns = 1024;
     constexpr std::int32_t kRowMajorMaxRows = 1024;
     constexpr std::int32_t kRowMajorMaxRadius = 1 << 15;

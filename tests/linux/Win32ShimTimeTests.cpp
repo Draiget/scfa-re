@@ -99,9 +99,11 @@ TEST(
   EXPECT_EQ(time.wMilliseconds, 0);
 }
 
-// The shim takes the zone's offset at the instant itself, as it does for every date (Windows takes the current
-// one): winter, UTC-8. The unsigned arithmetic took the offset of a date in May 60425, daylight time where the C
-// library applies the rule that far ahead (glibc, bionic).
+/**
+ * The shim takes the zone's offset at the instant itself, as it does for every date (Windows takes the current
+ * one): winter, UTC-8. The unsigned arithmetic took the offset of a date in May 60425, daylight time where the C
+ * library applies the rule that far ahead (glibc, bionic).
+ */
 TEST_F(
   LocalFileTime,
   AnInstantBefore1970TakesItsOwnOffset

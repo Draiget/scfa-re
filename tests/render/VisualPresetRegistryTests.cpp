@@ -89,7 +89,9 @@ namespace
     }
   }
 
-  // 3D resolution's Default is stored and set as -1, which RenderScale.h draws at DefaultRenderShare.
+  /**
+   * 3D resolution's Default is stored and set as -1, which RenderScale.h draws at DefaultRenderShare.
+   */
   TEST(
     VisualPresetRegistry,
     ANewProfileOnAComputerSetsTheDefaultRenderResolution
@@ -106,7 +108,9 @@ namespace
 #endif
   }
 
-  // Each percentage of 3D resolution is stored as itself and sets that share, above 100 % too.
+  /**
+   * Each percentage of 3D resolution is stored as itself and sets that share, above 100 % too.
+   */
   TEST(
     VisualPresetRegistry,
     ThreeDResolutionGoesFromAThirdToTwice
@@ -130,8 +134,10 @@ namespace
     EXPECT_EQ(highest, 200.0f);
   }
 
-  // Adaptive is one state of 3D resolution. What it holds and how far up it goes are the two rows under it, which offer
-  // no state that would turn it off.
+  /**
+   * Adaptive is one state of 3D resolution. What it holds and how far up it goes are the two rows under it, which offer
+   * no state that would turn it off.
+   */
   TEST(
     VisualPresetRegistry,
     AdaptiveHoldsAFrameRateUpToAHighestResolution
@@ -160,7 +166,9 @@ namespace
     }
   }
 
-  // Issue #1113: "resolution", "size" and "frame rate" each stand for one thing, and no title says "scale".
+  /**
+   * Issue #1113: "resolution", "size" and "frame rate" each stand for one thing, and no title says "scale".
+   */
   TEST(
     OptionNames,
     EveryFeatureSaysWhatItChanges
@@ -188,7 +196,9 @@ namespace
     EXPECT_EQ(TitleFault("Grayscale", Quantity::Other), "") << "another word";
   }
 
-  // A key no state has would quietly leave the registered default, on a Low device the unlimited one.
+  /**
+   * A key no state has would quietly leave the registered default, on a Low device the unlimited one.
+   */
   TEST(
     VisualPresetRegistry,
     EveryClassStartsOnAStateTheFeatureHas
@@ -297,7 +307,9 @@ namespace
     EXPECT_EQ(occlusion->after, hills->key);
   }
 
-  // The exposure row is the player's own: it starts at the map's brightness, and no preset moves it.
+  /**
+   * The exposure row is the player's own: it starts at the map's brightness, and no preset moves it.
+   */
   TEST(
     VisualPresetRegistry,
     TheExposureRowStartsAtNormalAndNoPresetSetsIt
@@ -335,8 +347,10 @@ namespace
     EXPECT_TRUE(Supported(*waterSim, Api::Vulkan));
   }
 
-  // Medium, what a phone starts on, may use Fast enlarging: a pass of the preset that rules it out costs a phone much
-  // of its frame rate, as the colour grade did for a while.
+  /**
+   * Medium, what a phone starts on, may use Fast enlarging: a pass of the preset that rules it out costs a phone much
+   * of its frame rate, as the colour grade did for a while.
+   */
   TEST(
     VisualPresetRegistry,
     MediumLeavesFastScalingOn

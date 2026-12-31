@@ -10,8 +10,10 @@ namespace moho
 namespace
 {
   using moho::EUnitState;
-  // Sentinel entity id for ground-target commands (mirrors the value in
-  // CCommandLuaFunctionRegistrations.cpp).
+  /**
+   * Sentinel entity id for ground-target commands (mirrors the value in
+   * CCommandLuaFunctionRegistrations.cpp).
+   */
   constexpr std::int32_t kGroundTargetEntitySentinel = -0x10000000;
 
   /**

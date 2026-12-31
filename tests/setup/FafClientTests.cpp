@@ -120,7 +120,9 @@ TEST_F(
   EXPECT_FALSE(Exists(mData / "client.prefs.scfa-new"));
 }
 
-// -y alone, as the game's updater runs setup, changes nothing in another program's settings.
+/**
+ * -y alone, as the game's updater runs setup, changes nothing in another program's settings.
+ */
 TEST_F(
   FafClientTest,
   AsksFirst
@@ -131,7 +133,9 @@ TEST_F(
   EXPECT_EQ(Read(prefs), Prefs(""));
 }
 
-// The question: Enter and yes set it, no and an input that ended leave it.
+/**
+ * The question: Enter and yes set it, no and an input that ended leave it.
+ */
 TEST_F(
   FafClientTest,
   TakesTheAnswer
@@ -176,7 +180,9 @@ TEST_F(
   EXPECT_EQ(Read(prefs), own);
 }
 
-// The client writes its settings as it closes, over whatever was changed meanwhile.
+/**
+ * The client writes its settings as it closes, over whatever was changed meanwhile.
+ */
 TEST_F(
   FafClientTest,
   ChangesNothingWhileTheClientRuns
@@ -233,7 +239,9 @@ TEST_F(
 }
 
 #if SCFA_PLATFORM_WINDOWS
-// While FAF's own exe plays, only the wrapper is in use: Windows would remove the rest and stop at it.
+/**
+ * While FAF's own exe plays, only the wrapper is in use: Windows would remove the rest and stop at it.
+ */
 TEST_F(
   FafClientTest,
   WaitsForAGameOfTheWrapper
@@ -256,7 +264,9 @@ TEST_F(
 }
 #endif
 
-// An update keeps the setting, and a release from before the wrapper keeps the program that the client starts.
+/**
+ * An update keeps the setting, and a release from before the wrapper keeps the program that the client starts.
+ */
 TEST_F(
   FafClientTest,
   UpdatesKeepTheClientsProgram
@@ -279,7 +289,9 @@ TEST_F(
   EXPECT_FALSE(Exists(s.installDir / kWrapName));
 }
 
-// The client reads the setting with Java's String.format, where a percent sign is written twice.
+/**
+ * The client reads the setting with Java's String.format, where a percent sign is written twice.
+ */
 TEST_F(
   FafClientTest,
   AFolderWithAPercentSign

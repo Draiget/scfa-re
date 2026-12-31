@@ -11,7 +11,9 @@
 
 namespace
 {
-  // Every pixel lies in a mark and every mark in a tile, with none left over, also where the size is no multiple of 16.
+  /**
+   * Every pixel lies in a mark and every mark in a tile, with none left over, also where the size is no multiple of 16.
+   */
   TEST(
     AoOpenTiles,
     MarksAndTilesCoverAViewOnce
@@ -30,7 +32,9 @@ namespace
     EXPECT_EQ(moho::AoTileVertices(960U, 540U), 6U * 120U * 68U);
   }
 
-  // A draw never gets the number of the one before, nor 0, which no draw has, and each is the same as a float.
+  /**
+   * A draw never gets the number of the one before, nor 0, which no draw has, and each is the same as a float.
+   */
   TEST(
     AoOpenTiles,
     EachDrawHasItsOwnNumber

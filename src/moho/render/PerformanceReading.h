@@ -92,7 +92,9 @@ namespace moho::perfpanel
     double lossPercent = -1.0;
     unsigned reconnects = 0;
 
-    // What it sends is shown a few steps late, so that a late packet is no gap (net_ClientInterp).
+    /**
+     * What it sends is shown a few steps late, so that a late packet is no gap (net_ClientInterp).
+     */
     std::uint64_t lateViews = 0;
     double late95Ms = 0.0;    ///< 95 of 100 come at most this late
     std::uint64_t madeUp = 0; ///< steps shown by guess
@@ -100,7 +102,9 @@ namespace moho::perfpanel
     double waitedSeconds = 0.0;
     std::uint64_t catchUps = 0;
 
-    // Our own units move before the server's answer comes (net_ClientPredict).
+    /**
+     * Our own units move before the server's answer comes (net_ClientPredict).
+     */
     bool predicts = false;
     std::uint64_t corrections = 0;
     double correctionMean = 0.0; ///< in units of the map
