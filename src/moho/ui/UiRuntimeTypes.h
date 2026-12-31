@@ -366,7 +366,9 @@ namespace moho
     std::int32_t mRawKeyCode = 0;
     EMauiEventModifier mModifiers = MEM_None;
     CScriptObject* mSource = nullptr;
-    // Added in our engine implementation: mKeyCode is a typed character, not an EMauiKeyCode.
+    /**
+     * Added in our engine implementation: mKeyCode is a typed character, not an EMauiKeyCode.
+     */
     bool mTypedText = false;
   };
 
@@ -604,8 +606,10 @@ namespace moho
     void ReleaseDrag(const SMauiEventData* eventData);
 
   public:
-    // The vptr and `WeakObject::weakLinkHead_` both belong to the
-    // `IMauiDragger` base; this class's own storage follows.
+    /**
+     * The vptr and `WeakObject::weakLinkHead_` both belong to the
+     * `IMauiDragger` base; this class's own storage follows.
+     */
     CWldSession* mWldSession = nullptr;
     CBuildDragPreview* mWldView = nullptr;
     CameraImpl* mCam = nullptr;
@@ -662,8 +666,10 @@ namespace moho
     void OnCurrentDraggerReplaced() override;
 
   public:
-    // The vptr and WeakObject::weakLinkHead_ both belong to the
-    // IMauiDragger base; this class's own storage follows.
+    /**
+     * The vptr and WeakObject::weakLinkHead_ both belong to the
+     * IMauiDragger base; this class's own storage follows.
+     */
     CWldSession* mSession = nullptr;
     CameraImpl* mCam = nullptr;
     CmdId mCommandId{};
@@ -1280,13 +1286,17 @@ namespace moho
     [[nodiscard]] static CMauiControl* GetTopmostControl(CMauiControl* root, float x, float y);
 
   public:
-    // The TDatListItem<CMauiControl, void> base - this control's node in its
-    // parent's `mChildrenList` - comes right after the CScriptObject, and the
-    // control's own state follows it. The constructor builds these in this
-    // order and the destructor tears them down in reverse, the list node last.
+    /**
+     * The TDatListItem<CMauiControl, void> base - this control's node in its
+     * parent's `mChildrenList` - comes right after the CScriptObject, and the
+     * control's own state follows it. The constructor builds these in this
+     * order and the destructor tears them down in reverse, the list node last.
+     */
     CMauiControl* mParent;
     TDatList<CMauiControl, void> mChildrenList;
-    // Layout lazy vars, published to Lua as Left/Right/Top/Bottom/Width/Height/Depth.
+    /**
+     * Layout lazy vars, published to Lua as Left/Right/Top/Bottom/Width/Height/Depth.
+     */
     CScriptLazyVar_float mLeftLV;
     CScriptLazyVar_float mRightLV;
     CScriptLazyVar_float mTopLV;
@@ -2846,8 +2856,10 @@ namespace moho
      * destructor), and member destruction deletes it last.
      */
     std::unique_ptr<CameraImpl> mCamera;
-    // The viewport rect `DoRender` last pushed to the camera: left/top and then
-    // the Width/Height lazy vars.
+    /**
+     * The viewport rect `DoRender` last pushed to the camera: left/top and then
+     * the Width/Height lazy vars.
+     */
     float mCachedViewLeft = -1.0f;
     float mCachedViewTop = -1.0f;
     float mCachedViewWidth = -1.0f;
@@ -5288,8 +5300,10 @@ namespace moho
    */
   CScrLuaInitForm* func_CMauiTextSetDropShadow_LuaFuncDef();
 
-  // Additions made in our engine implementation: draw scale of a text control, and
-  // fonts from mods (issue #304).
+  /**
+   * Additions made in our engine implementation: draw scale of a text control, and
+   * fonts from mods (issue #304).
+   */
   int cfunc_CMauiTextSetTextScale(lua_State* luaContext);
   int cfunc_CMauiTextSetTextScaleL(LuaPlus::LuaState* state);
   CScrLuaInitForm* func_CMauiTextSetTextScale_LuaFuncDef();

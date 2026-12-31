@@ -115,7 +115,9 @@ namespace
     }
   }
 
-  // An error from before stays, as the C library leaves it.
+  /**
+   * An error from before stays, as the C library leaves it.
+   */
   TEST(
     NumberText,
     ANumberInsideLeavesErrnoAlone
@@ -260,7 +262,9 @@ namespace
 
   constexpr const char* kFlags[] = {"", "#", "0", "+", " ", "-", "#0", "-0", "+0", "# ", "#+"};
 
-  // Thousands of forms, so a hash for each conversion stands for its texts: the ones that Windows' own library gives.
+  /**
+   * Thousands of forms, so a hash for each conversion stands for its texts: the ones that Windows' own library gives.
+   */
   TEST(
     NumberText,
     EveryFormGivesTheTextOfWindows
@@ -349,7 +353,9 @@ namespace
     }
   }
 
-  // One float of 43,000 with each sign and size, in the two forms that scripts and the engine write most.
+  /**
+   * One float of 43,000 with each sign and size, in the two forms that scripts and the engine write most.
+   */
   TEST(
     NumberText,
     FloatsAreWrittenAndReadAsOnWindows

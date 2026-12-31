@@ -7,7 +7,9 @@
 #include <cstring>
 #include <iterator>
 
-// Pure bytes: a test builds this file alone.
+/**
+ * Pure bytes: a test builds this file alone.
+ */
 namespace moho::teamcolour
 {
   namespace

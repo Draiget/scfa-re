@@ -27,7 +27,9 @@ namespace
     }
   };
 
-  // ISO/IEC 18004 table 9, level M, by version.
+  /**
+   * ISO/IEC 18004 table 9, level M, by version.
+   */
   constexpr std::array<Blocks, 10> kLevelM = {{
     {0, 0, 0, 0, 0},
     {10, 1, 16, 0, 0},
@@ -41,7 +43,9 @@ namespace
     {22, 3, 36, 2, 37},
   }};
   constexpr int kMaxVersion = 9;
-  // Annex E: the alignment patterns' centres on each axis, version / 7 + 2 of them from version 2 on.
+  /**
+   * Annex E: the alignment patterns' centres on each axis, version / 7 + 2 of them from version 2 on.
+   */
   constexpr std::array<std::array<int, 3>, 10> kAlignment = {{
     {},
     {},

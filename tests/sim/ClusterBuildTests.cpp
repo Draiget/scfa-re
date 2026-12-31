@@ -61,8 +61,10 @@ namespace
     return origins;
   }
 
-  // Open interior, every other cell open along each border: five runs per edge, 20 boundary contacts before
-  // duplicates are removed, more than the 16 the node list holds inline.
+  /**
+   * Open interior, every other cell open along each border: five runs per edge, 20 boundary contacts before
+   * duplicates are removed, more than the 16 the node list holds inline.
+   */
   scfa::HaStar::OccupationData AlternatingBorderWindow()
   {
     scfa::HaStar::OccupationData data{};
@@ -112,8 +114,10 @@ TEST(
   EXPECT_EQ(nodes, expected);
 }
 
-// Added in our engine implementation (sim_PathBackgroundAhead): the plan names the clusters the background work
-// rebuilds, in its order, and leaves the same budget, beat after beat, also after a dirty rect lands mid-scan.
+/**
+ * Added in our engine implementation (sim_PathBackgroundAhead): the plan names the clusters the background work
+ * rebuilds, in its order, and leaves the same budget, beat after beat, also after a dirty rect lands mid-scan.
+ */
 TEST(
   ClusterBackgroundPlan,
   NamesTheRebuildsInOrderForEveryBudget
@@ -144,8 +148,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation (sim_PathBackgroundAhead): with the plan's answers set, the rebuild takes them
-// instead of asking the source and ends with the same clusters as a rebuild that read them itself.
+/**
+ * Added in our engine implementation (sim_PathBackgroundAhead): with the plan's answers set, the rebuild takes them
+ * instead of asking the source and ends with the same clusters as a rebuild that read them itself.
+ */
 TEST(
   ClusterBackgroundPlan,
   PlannedAnswersReplaceTheReads
@@ -199,8 +205,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation (sim_PathBackgroundAhead): the nodes and edges computed ahead build the same
-// cluster as ClusterBuild, for an open, a split and an empty window.
+/**
+ * Added in our engine implementation (sim_PathBackgroundAhead): the nodes and edges computed ahead build the same
+ * cluster as ClusterBuild, for an open, a split and an empty window.
+ */
 TEST(
   ClusterBackgroundPlan,
   PartsBuildTheSameCluster
@@ -291,7 +299,9 @@ namespace
   };
 
   using SmallNode = scfa::AStarNode<SmallCell>;
-  // Four inline nodes, so the test also runs past them and past the inline index.
+  /**
+   * Four inline nodes, so the test also runs past them and past the inline index.
+   */
   using SmallTable =
     scfa::AStarSmallNodeTable<SmallCell, SmallNode, fa::hash_compare<SmallCell, SmallCellLess>, SmallCellKey, 4>;
 
@@ -441,8 +451,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation (sim_PathFastSearch): a key that differs from a stored one in a single bit is
-// another cell, also where the search for it walks past the stored one.
+/**
+ * Added in our engine implementation (sim_PathFastSearch): a key that differs from a stored one in a single bit is
+ * another cell, also where the search for it walks past the stored one.
+ */
 TEST(
   AStarSmallNodeTable,
   TellsKeysApartByEachBit
@@ -470,8 +482,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation (sim_PathFastSearch): the clusters of levels 2 and 3 are the same bytes
-// whichever node table their search used, on open, broken and mostly closed ground.
+/**
+ * Added in our engine implementation (sim_PathFastSearch): the clusters of levels 2 and 3 are the same bytes
+ * whichever node table their search used, on open, broken and mostly closed ground.
+ */
 TEST(
   ClusterBuild,
   SubclustersAreTheSameWithEitherNodeTable

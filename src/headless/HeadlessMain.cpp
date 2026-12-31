@@ -63,9 +63,11 @@
 
 namespace
 {
-  // Exit codes: 0 every recorded checksum matched and the replay reached its end; 1 at least
-  // one mismatch; 2 the replay did not reach its end in time; 3 a crash or fatal error;
-  // 4 bad arguments, or the replay could not be loaded or needs sim fixes this build doesn't have.
+  /**
+   * Exit codes: 0 every recorded checksum matched and the replay reached its end; 1 at least
+   * one mismatch; 2 the replay did not reach its end in time; 3 a crash or fatal error;
+   * 4 bad arguments, or the replay could not be loaded or needs sim fixes this build doesn't have.
+   */
   constexpr int kExitMatched = 0;
   constexpr int kExitMismatch = 1;
   constexpr int kExitIncomplete = 2;

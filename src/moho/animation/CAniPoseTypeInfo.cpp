@@ -223,8 +223,10 @@ void moho::register_CAniPoseTypeInfoStartup()
   (void)AcquireCAniPoseTypeInfo();
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   register_CAniPoseTypeInfoStartup_e9036b,
   moho::register_CAniPoseTypeInfoStartup

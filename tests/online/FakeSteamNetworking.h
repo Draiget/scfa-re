@@ -47,7 +47,9 @@ namespace fakesteam
     static constexpr std::uint64_t kFirstAccount = 76561190000000000ull;
     static constexpr std::uint16_t kFirstPort = 41300;
 
-    // What it answers, and what it saw.
+    /**
+     * What it answers, and what it saw.
+     */
     std::atomic<int> relay{api::kAvailabilityCurrent};
     std::atomic<int> certificate{api::kAvailabilityCurrent};
     std::atomic<bool> cut{false}; ///< nothing gets through, as when Steam's relays are gone
@@ -268,7 +270,9 @@ namespace fakesteam
       return true;
     }
 
-    // Not used by the engine.
+    /**
+     * Not used by the engine.
+     */
     api::HSteamListenSocket CreateListenSocketIP(
       const void*,
       int,

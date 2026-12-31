@@ -259,8 +259,10 @@ namespace moho
       return it;
     }
 
-    // Pruning dead entries is the only write a const walk makes; it is
-    // invisible through the interface, so the tree is `mutable`.
+    /**
+     * Pruning dead entries is the only write a const walk makes; it is
+     * invisible through the interface, so the tree is `mutable`.
+     */
     mutable set_type mSet;
   };
 } // namespace moho

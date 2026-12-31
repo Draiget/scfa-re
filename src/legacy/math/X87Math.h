@@ -59,8 +59,10 @@ namespace fa
    * `static_cast<int>(floor(x))` is undefined there.
    */
 #if SCFA_ARCH_ARM64
-  // Inline: the grid and terrain code converts coordinates in hot loops, and a call costs more than the conversion.
-  // Inside the int range the original's frndint, borrow and fistp are floor (one fcvtms) and ceil (one fcvtps).
+  /**
+   * Inline: the grid and terrain code converts coordinates in hot loops, and a call costs more than the conversion.
+   * Inside the int range the original's frndint, borrow and fistp are floor (one fcvtms) and ceil (one fcvtps).
+   */
   [[nodiscard]] inline std::int32_t FloorToIntX87(
     const float value
   ) noexcept
@@ -313,7 +315,9 @@ namespace fa
     float sourceLengthSq
   ) noexcept;
 
-  // Terrain interpolation uses the simulation's 24-bit x87 arithmetic.
+  /**
+   * Terrain interpolation uses the simulation's 24-bit x87 arithmetic.
+   */
   [[nodiscard]] float BilinearHeight(float h00, float h01, float h10, float h11, float fracX, float fracZ) noexcept;
 
   [[nodiscard]] float
@@ -350,10 +354,14 @@ namespace fa
   [[nodiscard]] float tanf(float x) noexcept;
   [[nodiscard]] float atanf(float x) noexcept;
   [[nodiscard]] float atan2f(float y, float x) noexcept;
-  // First angle is stored as float; the second stays in x87 through subtraction.
+  /**
+   * First angle is stored as float; the second stays in x87 through subtraction.
+   */
   [[nodiscard]] float Atan2Difference(float firstY, float firstX, float secondY, float secondX) noexcept;
-  // Inlined `fsin`/`fcos` results stay unrounded on the x87 stack and only their product rounds, under 24-bit precision
-  // control: sin(sinArg) * cos(cosArg) and cos(firstArg) * cos(secondArg).
+  /**
+   * Inlined `fsin`/`fcos` results stay unrounded on the x87 stack and only their product rounds, under 24-bit precision
+   * control: sin(sinArg) * cos(cosArg) and cos(firstArg) * cos(secondArg).
+   */
   [[nodiscard]] float Atan2Plus(float y, float x, float addend) noexcept;
   [[nodiscard]] float SinTimesCos(float sinArg, float cosArg) noexcept;
   [[nodiscard]] float SinOfProductTimes(float a, float b, float factor) noexcept;
@@ -482,9 +490,11 @@ namespace fa
    */
   [[nodiscard]] float VectorLengthZYXX87(const float* lanes) noexcept;
 
-  // Plan WPL.11: no generic forward to the host's libm. Any other argument type is an error
-  // here instead of a host call (or a silent conversion to the float overloads above); the
-  // caller picks the engine function or, outside the sim, `std::` by name.
+  /**
+   * Plan WPL.11: no generic forward to the host's libm. Any other argument type is an error
+   * here instead of a host call (or a silent conversion to the float overloads above); the
+   * caller picks the engine function or, outside the sim, `std::` by name.
+   */
   template <class T>
     requires(!std::is_same_v<T, float>)
   float sin(T x) = delete;

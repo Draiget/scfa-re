@@ -1430,8 +1430,10 @@ void ReconBlip::UpdateVisibility()
     static_cast<std::uint8_t>(focusArmy != -1 && mReconDat[static_cast<std::size_t>(focusArmy)].mNeedsFlush != 0u);
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   PreregisterReconBlipPointerType_a752bd,
   PreregisterReconBlipPointerType

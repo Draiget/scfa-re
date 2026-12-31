@@ -57,7 +57,9 @@ namespace
   constexpr const char* kSetOverlayFiltersHelpText = "SetOverlayFilters(list)";
   constexpr const char* kTeamColorModeHelpText = "TeamColorMode(bool)";
 
-  // Help texts of the sim functions the user state registers too (moho/sim/Sim.cpp).
+  /**
+   * Help texts of the sim functions the user state registers too (moho/sim/Sim.cpp).
+   */
   constexpr const char* kGetTimeForProfileHelpText = "(OriginTime)";
   constexpr const char* kGetDepositsAroundPointHelpText = "(X, Z, Radius, Type)";
 

@@ -229,9 +229,11 @@ TEST(
   }
 }
 
-// sim_FmaMath: the fast paths give an Intel x87 unit's bits, so on an Intel processor the switch changes no result of
-// the functions it turns. Every case of every routine: scfa_x87_fma_check. On another processor the unit itself rounds
-// some last bits in another way, and scfa_x87_fma_tests compares the fast paths with the model there.
+/**
+ * sim_FmaMath: the fast paths give an Intel x87 unit's bits, so on an Intel processor the switch changes no result of
+ * the functions it turns. Every case of every routine: scfa_x87_fma_check. On another processor the unit itself rounds
+ * some last bits in another way, and scfa_x87_fma_tests compares the fast paths with the model there.
+ */
 TEST(
   SimKernels,
   FmaMathMatchesAnIntelX87Unit

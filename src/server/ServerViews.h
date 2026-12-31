@@ -250,7 +250,9 @@ namespace scfa::server
     std::vector<std::size_t> mLuaResyncs; // plan WP14.1: returning players' views, for the next `OnLuaRouterBeat`
     std::mutex mScoreLock;
     std::vector<std::int32_t> mScoreHistories; // issue #190: players owed the score history (`SendScoreHistory`)
-    // Issue #538, under mScoreLock: the game's end for the next `OnLuaRouterBeat` (`EndGame`).
+    /**
+     * Issue #538, under mScoreLock: the game's end for the next `OnLuaRouterBeat` (`EndGame`).
+     */
     std::optional<std::vector<std::pair<std::int32_t, std::string>>> mGameEnd;
     std::uint32_t mViewMask = 0u;
     std::uint32_t mAsleep = 0u; // `SleepArmy`: registered armies whose views are not built yet
@@ -268,8 +270,10 @@ namespace scfa::server
     std::atomic<std::uint64_t> mTableBytes{0}; // summed over the players
     std::atomic<std::uint64_t> mTableRecords{0};
     remote::wire::CSessionTableWriters mSessionTables; // what every view's records name (`EnableSessionTables`)
-    // Plan WP9.1 step 3 (`EnableEffectOps`). `mEffectBeat` is written on the sim thread in `OnViewFrames`, before the
-    // beat's views start, and only read by them; each player's names and lane are its own job's.
+    /**
+     * Plan WP9.1 step 3 (`EnableEffectOps`). `mEffectBeat` is written on the sim thread in `OnViewFrames`, before the
+     * beat's views start, and only read by them; each player's names and lane are its own job's.
+     */
     struct SEffectReceiver
     {
       CEffectLaneNames names; // every op to every view
@@ -289,8 +293,10 @@ namespace scfa::server
     std::uint64_t mEffectOpsTaken = 0;
     std::uint64_t mEffectOpBytes = 0; // the beats' ops once (without names), as every view gets them
     std::uint32_t mEffectMaxBeatBytes = 0;
-    // The decals and sounds lanes: written on the sim thread in `OnViewFrames`, before the beat's views start, and
-    // only read by them, as the effects lane.
+    /**
+     * The decals and sounds lanes: written on the sim thread in `OnViewFrames`, before the beat's views start, and
+     * only read by them, as the effects lane.
+     */
     struct SDecalCache
     {
       std::uint32_t created = 0;

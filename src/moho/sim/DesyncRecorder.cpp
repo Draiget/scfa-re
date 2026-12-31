@@ -144,7 +144,9 @@ namespace moho
       bool mMismatch = false;
     };
 
-    // The user side's facts and the published dump path; any thread.
+    /**
+     * The user side's facts and the published dump path; any thread.
+     */
     std::mutex sSharedMutex;
     std::string sMapName;
     std::string sGameMods;
@@ -504,7 +506,9 @@ namespace moho
 
   struct CDesyncRecorder::Impl
   {
-    // Sim thread.
+    /**
+     * Sim thread.
+     */
     std::string mText;
     SFpuControlState mBeatFpu{};
     unsigned int mBeatWorkers = 0;
@@ -542,7 +546,9 @@ namespace moho
     bool mDumpWritten = false;
     std::unique_ptr<CDesyncDumpZip> mZip;
 
-    // Queue.
+    /**
+     * Queue.
+     */
     std::mutex mQueueMutex;
     std::condition_variable mQueueSignal;
     std::deque<std::function<void()>> mQueue;

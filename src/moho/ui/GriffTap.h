@@ -16,7 +16,9 @@
 
 namespace moho::griff::tap
 {
-  // TouchInput::kRail bits: the rail has Box and Plus (FAF's orders panel has the attack-move).
+  /**
+   * TouchInput::kRail bits: the rail has Box and Plus (FAF's orders panel has the attack-move).
+   */
   constexpr int kRailBox = 1;
   constexpr int kRailQueue = 2;
 

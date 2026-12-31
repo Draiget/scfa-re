@@ -135,8 +135,10 @@ TEST(
   EXPECT_EQ(std::string(frame.data(), frame.size()), expected);
 }
 
-// The legacy launch's link in both directions over a real socket: what the adapter writes, the game reads as the same
-// command (NET_ReadSocketCommand), and the game's own frames read back whole on the adapter's end.
+/**
+ * The legacy launch's link in both directions over a real socket: what the adapter writes, the game reads as the same
+ * command (NET_ReadSocketCommand), and the game's own frames read back whole on the adapter's end.
+ */
 TEST_F(
   TcpStream,
   GpgNetCommandsGoBothWaysWholeAndInStep
@@ -181,8 +183,10 @@ TEST_F(
   EXPECT_STREQ(got[0].mStr.c_str(), "Lobby");
 }
 
-// The adapter closing between commands is a clean end (the link's ConnectionShutdown); closing inside one throws
-// (CommunicationError).
+/**
+ * The adapter closing between commands is a clean end (the link's ConnectionShutdown); closing inside one throws
+ * (CommunicationError).
+ */
 TEST_F(
   TcpStream,
   GpgNetTellsACleanCloseFromOneInsideACommand
@@ -203,7 +207,9 @@ TEST_F(
   EXPECT_THROW((void)moho::NET_ReadSocketCommand(*game, name, got), scfa::BinaryReader::PrematureEOF);
 }
 
-// 3 KB: its first bytes come with the length's read, and the rest, under 2 KB, with one more receive into the buffer.
+/**
+ * 3 KB: its first bytes come with the length's read, and the rest, under 2 KB, with one more receive into the buffer.
+ */
 TEST_F(
   TcpStream,
   AnArgumentWhoseRestFitsTheBufferArrivesWhole
@@ -216,8 +222,10 @@ TEST_F(
   EXPECT_TRUE(ArrivesWhole("Lobby"));
 }
 
-// 2 KB of which the buffer holds nothing: the argument before it, 8 bytes short of 2 KB, and the two lengths fill
-// the stream's first receive, so all of the 2 KB come straight from the socket.
+/**
+ * 2 KB of which the buffer holds nothing: the argument before it, 8 bytes short of 2 KB, and the two lengths fill
+ * the stream's first receive, so all of the 2 KB come straight from the socket.
+ */
 TEST_F(
   TcpStream,
   AnArgumentOf2KbWithNothingOfItBufferedArrivesWhole
@@ -231,8 +239,10 @@ TEST_F(
   EXPECT_TRUE(ArrivesWhole("Lobby")) << "the stream is in step after it";
 }
 
-// 4 KB, as a peer's ICE candidates can be in native mode: 2 KB or more are left after the buffer's part wherever
-// it starts.
+/**
+ * 4 KB, as a peer's ICE candidates can be in native mode: 2 KB or more are left after the buffer's part wherever
+ * it starts.
+ */
 TEST_F(
   TcpStream,
   AnArgumentOf4KbArrivesWhole
@@ -244,8 +254,10 @@ TEST_F(
   EXPECT_TRUE(ArrivesWhole("Lobby")) << "the stream is in step after it";
 }
 
-// 64 KB, which the launcher writes while the game reads: as many receives straight from the socket as the loopback
-// hands over, then the rest through the buffer.
+/**
+ * 64 KB, which the launcher writes while the game reads: as many receives straight from the socket as the loopback
+ * hands over, then the rest through the buffer.
+ */
 TEST_F(
   TcpStream,
   AnArgumentOf64KbWrittenWhileTheGameReadsArrivesWhole
@@ -265,8 +277,10 @@ TEST_F(
   EXPECT_TRUE(ArrivesWhole("Lobby")) << "the stream is in step after it";
 }
 
-// A live replay's client takes a message at a time without blocking (CReplayClient::Start, CMessage::Read), adding
-// each read's count to the message's position: a sim callback of 4 KB, then a beat, arrive whole and in step.
+/**
+ * A live replay's client takes a message at a time without blocking (CReplayClient::Start, CMessage::Read), adding
+ * each read's count to the message's position: a sim callback of 4 KB, then a beat, arrive whole and in step.
+ */
 TEST_F(
   TcpStream,
   ALiveReplaysMessageOf4KbArrivesWholeWithoutBlocking
@@ -298,9 +312,11 @@ TEST_F(
   }
 }
 
-// A live replay's 6 KB sim callback that arrives in two parts: the read without blocking stops in the middle of the
-// receive straight into the message, once the socket has nothing more, and the bytes it took there count. The rest
-// and the beat after it then arrive whole and in step.
+/**
+ * A live replay's 6 KB sim callback that arrives in two parts: the read without blocking stops in the middle of the
+ * receive straight into the message, once the socket has nothing more, and the bytes it took there count. The rest
+ * and the beat after it then arrive whole and in step.
+ */
 TEST_F(
   TcpStream,
   ALiveReplaysMessageInTwoPartsStaysInStep

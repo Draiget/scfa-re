@@ -449,7 +449,9 @@ namespace
     EXPECT_EQ(Write(&WritePrimitives, WriterKind::FastSink), ExpectedPrimitives());
   }
 
-  // A list's length is the file's word: more items than it has bytes left are refused before memory is taken for them.
+  /**
+   * A list's length is the file's word: more items than it has bytes left are refused before memory is taken for them.
+   */
   TEST_F(
     ScfaBinaryArchive,
     AListLongerThanTheFileIsRefused
@@ -649,8 +651,10 @@ namespace
     EXPECT_EQ(bytes, once + once);
   }
 
-  // The archive keeps the numbers of the types it met last in fewer places than there are types here: each keeps its
-  // own number, whichever came before it.
+  /**
+   * The archive keeps the numbers of the types it met last in fewer places than there are types here: each keeps its
+   * own number, whichever came before it.
+   */
   TEST_F(
     ScfaBinaryArchive,
     EveryTypeKeepsItsNumber
@@ -1272,7 +1276,9 @@ namespace
     EXPECT_EQ(less(scfa::RRef{high, intType}, scfa::RRef{low, floatType}), intFirst);
     EXPECT_EQ(less(scfa::RRef{low, floatType}, scfa::RRef{high, intType}), !intFirst);
   }
-  // At the end of the text nothing is read, and the old value stays as it is, a NaN with its sign too.
+  /**
+   * At the end of the text nothing is read, and the old value stays as it is, a NaN with its sign too.
+   */
   TEST(
     ScfaTextArchive,
     AFloatThatIsNotThereLeavesTheOldOne

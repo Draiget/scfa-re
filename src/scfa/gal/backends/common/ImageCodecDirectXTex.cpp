@@ -130,7 +130,9 @@ namespace scfa::gal::imaging
     }
 #endif
 
-    // Luminance expands to grey RGBA as D3DX11 does (a plain R8 would read as red).
+    /**
+     * Luminance expands to grey RGBA as D3DX11 does (a plain R8 would read as red).
+     */
     constexpr DirectX::DDS_FLAGS kDdsFlags = DirectX::DDS_FLAGS_EXPAND_LUMINANCE;
 
     HRESULT LoadFile(

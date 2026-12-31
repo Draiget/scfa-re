@@ -9,12 +9,14 @@
 
 #include "moho/render/lights/LightFieldHistory.h"
 
-// Added in our engine implementation (ren_LightFieldLean): which tiles of the light field a frame works out, and the
-// lights and shadow casters near each. A tile is 8 x 8 cells of one layer, a thread group of the field's pass. A tile
-// no light reaches holds the heights, the sun and zeroes: once it is written it stays until one of them changes or the
-// window moves. A tile the view doesn't show isn't read, so it can wait until it is shown.
-//
-// Pure C++, so the choice is tested without a device.
+/**
+ * Added in our engine implementation (ren_LightFieldLean): which tiles of the light field a frame works out, and the
+ * lights and shadow casters near each. A tile is 8 x 8 cells of one layer, a thread group of the field's pass. A tile
+ * no light reaches holds the heights, the sun and zeroes: once it is written it stays until one of them changes or the
+ * window moves. A tile the view doesn't show isn't read, so it can wait until it is shown.
+ *
+ * Pure C++, so the choice is tested without a device.
+ */
 namespace moho::lights
 {
   inline constexpr std::uint32_t kFieldLayers = 5U;
@@ -23,17 +25,27 @@ namespace moho::lights
   inline constexpr std::uint32_t kFieldBlockTiles =
     4U; // per side of a block, which has its lists of lights and casters
   inline constexpr std::uint32_t kFieldMaxBlocks = kFieldMaxTiles / kFieldBlockTiles;
-  // The work list: four words for each block (first light, lights, first caster, casters), then a word a group.
+  /**
+   * The work list: four words for each block (first light, lights, first caster, casters), then a word a group.
+   */
   inline constexpr std::uint32_t kFieldWorkItems = kFieldMaxBlocks * kFieldMaxBlocks * 4U;
-  // Heights of the layers over the ground (the first) and over the surface: kLH of the field's HLSL.
+  /**
+   * Heights of the layers over the ground (the first) and over the surface: kLH of the field's HLSL.
+   */
   inline constexpr float kFieldLayerHeights[kFieldLayers] = {0.5f, 0.3f, 3.0f, 10.0f, 30.0f};
-  // World units round the view in which lit tiles are kept up to date, every other frame: the least the window has
-  // round it. What enters the view has a shadow that came to rest, and a mirrored unit beside the view finds its light.
+  /**
+   * World units round the view in which lit tiles are kept up to date, every other frame: the least the window has
+   * round it. What enters the view has a shadow that came to rest, and a mirrored unit beside the view finds its light.
+   */
   inline constexpr float kFieldViewMargin = 24.0f;
-  // The field runs once for each large view of a frame. A shadow outlives this many runs for views that don't show it.
+  /**
+   * The field runs once for each large view of a frame. A shadow outlives this many runs for views that don't show it.
+   */
   inline constexpr std::uint8_t kFieldRunsAway = 3U;
 
-  // How much of ren_LightFieldLean a frame does.
+  /**
+   * How much of ren_LightFieldLean a frame does.
+   */
   enum FieldLean : int
   {
     kFieldLeanOff = 0,

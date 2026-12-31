@@ -63,11 +63,15 @@ namespace moho
 
     ReadFunction mRead;
     ClockFunction mClock;
-    // The answer and when it was read. `Publish` stores the count, then the time with release; a caller
-    // loads the time with acquire, then the count, so it never pairs a time with an older count.
+    /**
+     * The answer and when it was read. `Publish` stores the count, then the time with release; a caller
+     * loads the time with acquire, then the count, so it never pairs a time with an older count.
+     */
     std::atomic<unsigned int> mCount{0}; // 0: not read yet
     std::atomic<std::int64_t> mReadNs{0};
-    // One reader of the OS at a time, so an older answer never replaces a newer one.
+    /**
+     * One reader of the OS at a time, so an older answer never replaces a newer one.
+     */
     std::mutex mRefreshMutex;
   };
 

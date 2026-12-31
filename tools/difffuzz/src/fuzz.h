@@ -139,12 +139,16 @@ namespace difffuzz
     const char* outLayout; // e.g. "dest[3] ret"
     void (*gen)(Rng&, std::uint32_t* in);
     void (*retail)(const std::uint32_t* in, std::uint32_t* out);
-    // Null in the standalone difffuzz build for a row whose engine class it
-    // cannot compile (targets_sim.cpp): retail's outputs only, which
-    // scfa_math_dump checks.
+    /**
+     * Null in the standalone difffuzz build for a row whose engine class it
+     * cannot compile (targets_sim.cpp): retail's outputs only, which
+     * scfa_math_dump checks.
+     */
     void (*ours)(const std::uint32_t* in, std::uint32_t* out);
-    // Integer output words (math_randomseed's seed): a NaN-looking word is a
-    // value, never canonicalised or tallied as a NaN payload.
+    /**
+     * Integer output words (math_randomseed's seed): a NaN-looking word is a
+     * value, never canonicalised or tallied as a NaN payload.
+     */
     bool rawOutputs = false;
   };
 

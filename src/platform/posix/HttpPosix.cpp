@@ -537,7 +537,9 @@ namespace platform::http
         return false;
       }
 
-      // Mbed TLS calls these only from inside a call made under mLock.
+      /**
+       * Mbed TLS calls these only from inside a call made under mLock.
+       */
       static int BioSend(
         void* self,
         const unsigned char* data,

@@ -68,8 +68,10 @@ using LPSTR = char*;
 using LPCSTR = const char*;
 using LPWSTR = wchar_t*;
 using PWSTR = wchar_t*;
-// Not a struct _GUID: with -fms-extensions clang declares one itself, and up to clang 21 (the NDK's) one that a
-// precompiled header defines is an incomplete type for the sources that take the header.
+/**
+ * Not a struct _GUID: with -fms-extensions clang declares one itself, and up to clang 21 (the NDK's) one that a
+ * precompiled header defines is an incomplete type for the sources that take the header.
+ */
 struct ScfaGuid
 {
   std::uint32_t Data1;
@@ -171,7 +173,9 @@ union ULARGE_INTEGER
   std::uint64_t QuadPart;
 };
 
-// -1, 0 or 1 as the first time is earlier than, equal to or later than the second.
+/**
+ * -1, 0 or 1 as the first time is earlier than, equal to or later than the second.
+ */
 inline LONG CompareFileTime(
   const FILETIME* const first,
   const FILETIME* const second
@@ -306,7 +310,9 @@ DWORD GetCurrentThreadId();
 HANDLE GetCurrentThread();
 HANDLE GetCurrentProcess();
 DWORD GetCurrentProcessId();
-// Ends this process at once with `exitCode` (std::_Exit); other processes fail with ERROR_INVALID_HANDLE.
+/**
+ * Ends this process at once with `exitCode` (std::_Exit); other processes fail with ERROR_INVALID_HANDLE.
+ */
 BOOL TerminateProcess(HANDLE process, UINT exitCode);
 void Sleep(DWORD milliseconds);
 DWORD SleepEx(DWORD milliseconds, BOOL alertable);
@@ -321,7 +327,9 @@ using PAPCFUNC = void (*)(ULONG_PTR parameter);
 HANDLE OpenThread(DWORD desiredAccess, BOOL inheritHandle, DWORD threadId);
 DWORD QueueUserAPC(PAPCFUNC function, HANDLE thread, ULONG_PTR data);
 
-// Shared objects, through the dynamic loader.
+/**
+ * Shared objects, through the dynamic loader.
+ */
 HMODULE GetModuleHandleA(const char* moduleName);
 HMODULE GetModuleHandleW(const wchar_t* moduleName); // null: the executable's load address
 HMODULE LoadLibraryA(const char* fileName);
@@ -486,7 +494,9 @@ inline UINT timeEndPeriod(
   return TIMERR_NOERROR;
 }
 
-// A Win32 error as an HRESULT (FACILITY_WIN32).
+/**
+ * A Win32 error as an HRESULT (FACILITY_WIN32).
+ */
 inline HRESULT HRESULT_FROM_WIN32(
   const unsigned long error
 ) noexcept
@@ -524,9 +534,11 @@ struct BITMAPINFOHEADER
 static_assert(sizeof(BITMAPFILEHEADER) == 14, "BITMAPFILEHEADER has its Windows size");
 static_assert(sizeof(BITMAPINFOHEADER) == 40, "BITMAPINFOHEADER has its Windows size");
 
-// GetFileInformationByHandleEx(FileStorageInfo): the sector sizes unbuffered reads align to. The
-// POSIX files read through the page cache, so there is no sector size to report: it fails, and
-// callers keep their defaults.
+/**
+ * GetFileInformationByHandleEx(FileStorageInfo): the sector sizes unbuffered reads align to. The
+ * POSIX files read through the page cache, so there is no sector size to report: it fails, and
+ * callers keep their defaults.
+ */
 enum FILE_INFO_BY_HANDLE_CLASS
 {
   FileStorageInfo = 16
@@ -925,8 +937,10 @@ struct WIN32_FILE_ATTRIBUTE_DATA
 BOOL GetFileAttributesExW(const wchar_t* path, GET_FILEEX_INFO_LEVELS level, void* information);
 BOOL GetFileAttributesExA(const char* path, GET_FILEEX_INFO_LEVELS level, void* information);
 
-// Directory search: the last component of the name is a '*'/'?' wildcard, matched without regard
-// to case as on Windows; the folder part goes through the shim's case resolution.
+/**
+ * Directory search: the last component of the name is a '*'/'?' wildcard, matched without regard
+ * to case as on Windows; the folder part goes through the shim's case resolution.
+ */
 struct WIN32_FIND_DATAA
 {
   DWORD dwFileAttributes;
@@ -955,7 +969,9 @@ struct WIN32_FIND_DATAW
   wchar_t cFileName[MAX_PATH];
   wchar_t cAlternateFileName[14];
 };
-// The A search with UTF-8 names, widened (wchar_t is UTF-32 here).
+/**
+ * The A search with UTF-8 names, widened (wchar_t is UTF-32 here).
+ */
 HANDLE FindFirstFileW(const wchar_t* fileName, WIN32_FIND_DATAW* found);
 BOOL FindNextFileW(HANDLE search, WIN32_FIND_DATAW* found);
 BOOL FindClose(HANDLE search);
@@ -1023,8 +1039,10 @@ struct SYSTEM_LOGICAL_PROCESSOR_INFORMATION_EX
   };
 };
 void GetCurrentProcessorNumberEx(PROCESSOR_NUMBER* number);
-// One processor group (group 0, the CPUs the kernel numbers 0..63): the group affinity is
-// the thread's affinity mask, and the ideal processor is a hint Linux has no call for.
+/**
+ * One processor group (group 0, the CPUs the kernel numbers 0..63): the group affinity is
+ * the thread's affinity mask, and the ideal processor is a hint Linux has no call for.
+ */
 BOOL SetThreadGroupAffinity(HANDLE thread, const GROUP_AFFINITY* affinity, GROUP_AFFINITY* previous);
 BOOL SetThreadIdealProcessorEx(HANDLE thread, PROCESSOR_NUMBER* ideal, PROCESSOR_NUMBER* previous);
 BOOL GetNumaProcessorNode(UCHAR processor, UCHAR* nodeNumber);
@@ -1071,12 +1089,16 @@ inline int* _errno() noexcept
   return &errno;
 }
 
-// The calling thread's return addresses, skipping the innermost `skip` frames (this function's
-// own frame not counted), as Windows' RtlCaptureStackBackTrace; no hash.
+/**
+ * The calling thread's return addresses, skipping the innermost `skip` frames (this function's
+ * own frame not counted), as Windows' RtlCaptureStackBackTrace; no hash.
+ */
 USHORT RtlCaptureStackBackTrace(DWORD skip, DWORD count, void** frames, DWORD* hash);
 
-// The MSVC CRT's getenv_s: *required is the value's length with its terminator, 0 when the variable is unset (the
-// buffer then holds ""); ERANGE when the buffer is too small for it.
+/**
+ * The MSVC CRT's getenv_s: *required is the value's length with its terminator, 0 when the variable is unset (the
+ * buffer then holds ""); ERANGE when the buffer is too small for it.
+ */
 inline int getenv_s(
   std::size_t* const required,
   char* const buffer,
@@ -1133,9 +1155,13 @@ BOOL ReleaseCapture();
 HWND GetCapture();
 HWND SetFocus(HWND window);
 HWND GetFocus();
-// The window that has the user's input: the focused one, as the window system reports it.
+/**
+ * The window that has the user's input: the focused one, as the window system reports it.
+ */
 HWND GetForegroundWindow();
-// A debugger (ptrace tracer) is attached; TracerPid in /proc/self/status.
+/**
+ * A debugger (ptrace tracer) is attached; TracerPid in /proc/self/status.
+ */
 BOOL IsDebuggerPresent();
 void DebugBreak();
 BOOL ShowWindow(HWND window, int command);
@@ -1158,19 +1184,27 @@ BOOL SetWindowPos(HWND window, HWND insertAfter, int x, int y, int width, int he
 #define SW_SHOW 5
 #define SW_MINIMIZE 6
 #define SW_RESTORE 9
-// Waits for the handles or for window-system events, as Windows waits for them or for window messages: WAIT_OBJECT_0 +
-// count means the window system has events (it calls platform::posix::WakeMessageWait, Win32WindowPosix.h).
+/**
+ * Waits for the handles or for window-system events, as Windows waits for them or for window messages: WAIT_OBJECT_0 +
+ * count means the window system has events (it calls platform::posix::WakeMessageWait, Win32WindowPosix.h).
+ */
 DWORD MsgWaitForMultipleObjectsEx(DWORD count, const HANDLE* handles, DWORD milliseconds, DWORD wakeMask, DWORD flags);
 SHORT GetKeyState(int virtualKey);
 SHORT GetAsyncKeyState(int virtualKey);
 HCURSOR SetCursor(HCURSOR cursor);
 int ShowCursor(BOOL show);
-// Frees a cursor the window system made (platform::posix::gCreateCursorHook).
+/**
+ * Frees a cursor the window system made (platform::posix::gCreateCursorHook).
+ */
 BOOL DestroyIcon(HICON icon);
-// Confines the cursor to `rect` (screen coordinates), or frees it for null.
+/**
+ * Confines the cursor to `rect` (screen coordinates), or frees it for null.
+ */
 BOOL ClipCursor(const RECT* rect);
-// Monitors, as the window system reports them (platform::posix::SetMonitors, Win32WindowPosix.h);
-// MonitorFromPoint fails while none is known.
+/**
+ * Monitors, as the window system reports them (platform::posix::SetMonitors, Win32WindowPosix.h);
+ * MonitorFromPoint fails while none is known.
+ */
 struct MONITORINFO
 {
   DWORD cbSize;
@@ -1185,12 +1219,16 @@ struct MONITORINFO
 HMONITOR MonitorFromPoint(POINT point, DWORD flags);
 HMONITOR MonitorFromWindow(HWND window, DWORD flags);
 BOOL GetMonitorInfoW(HMONITOR monitor, MONITORINFO* info);
-// Window state the main loop and the title bar use, answered from the window system's reports.
+/**
+ * Window state the main loop and the title bar use, answered from the window system's reports.
+ */
 BOOL IsIconic(HWND window);
 #define GA_PARENT 1u
 #define GA_ROOT 2u
 #define GA_ROOTOWNER 3u
-// The window system's windows are top-level: the root of a window is the window itself.
+/**
+ * The window system's windows are top-level: the root of a window is the window itself.
+ */
 HWND GetAncestor(HWND window, UINT flags);
 BOOL SetWindowTextA(HWND window, const char* text);
 BOOL SetWindowTextW(HWND window, const wchar_t* text);

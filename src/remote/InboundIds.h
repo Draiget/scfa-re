@@ -192,7 +192,9 @@ namespace scfa::remote
   private:
     using EntitySet = moho::BVSet<moho::EntId, moho::EntIdUniverse>;
 
-    // Each returns false, having counted and logged the drop, for an id that is refused.
+    /**
+     * Each returns false, having counted and logged the drop, for an id that is refused.
+     */
     [[nodiscard]] bool Entity(const char* message, std::uint32_t& id);
     [[nodiscard]] bool Command(const char* message, std::uint32_t& id);
     [[nodiscard]] bool Target(const char* message, moho::SSTITarget& target);

@@ -17,15 +17,21 @@ namespace moho
 
   class IWldTerrainRes;
 
-  // Active render-time terrain resource accessor (defined in WxRuntimeTypes.cpp)
-  // — returns `sWldMap->mTerrainRes` or nullptr when no map/terrain.
+  /**
+   * Active render-time terrain resource accessor (defined in WxRuntimeTypes.cpp)
+   * — returns `sWldMap->mTerrainRes` or nullptr when no map/terrain.
+   */
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
 
-  // Mesh-pass inclusion flags read by MeshRenderer::Batch.
+  /**
+   * Mesh-pass inclusion flags read by MeshRenderer::Batch.
+   */
   bool ren_MeshSkinned = true;
   bool ren_MeshStatic = true;
 
-  // Shadow depth bias read by MeshRenderer::ConfigureShader's shadow lane.
+  /**
+   * Shadow depth bias read by MeshRenderer::ConfigureShader's shadow lane.
+   */
   float ren_ShadowBias = 0.005f;
 
   ShadowCasterRegion gShadowCasterRegion{};
@@ -1072,7 +1078,9 @@ namespace moho
 
   namespace
   {
-    // mesh.fx's depth technique of an ordinary mesh: the clip-space z as a colour, no alpha test
+    /**
+     * mesh.fx's depth technique of an ordinary mesh: the clip-space z as a colour, no alpha test
+     */
     constexpr const char* kPlainDepthTechnique = "Depth";
 
     /**

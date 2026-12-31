@@ -22,8 +22,10 @@ namespace scfa::online
   {
     constexpr std::size_t kMaxWaitingMessages = 1000;
 
-    // launched_at is on FAF's clock. Anchor the countdown to the upgrade response's HTTP Date, so
-    // changing the PC clock cannot skip the delay. A proxy may omit Date; only then use local UTC.
+    /**
+     * launched_at is on FAF's clock. Anchor the countdown to the upgrade response's HTTP Date, so
+     * changing the PC clock cannot skip the delay. A proxy may omit Date; only then use local UTC.
+     */
     double LobbyTime(
       const std::string& date
     )

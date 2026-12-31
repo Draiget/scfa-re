@@ -374,7 +374,9 @@ namespace moho
    */
   [[nodiscard]] float MOV_GetVolume();
 
-  // Address-backed startup window defaults from FA globals.
+  /**
+   * Address-backed startup window defaults from FA globals.
+   */
   extern std::int32_t wnd_MinCmdLineWidth;
   extern std::int32_t wnd_MinCmdLineHeight;
   extern std::int32_t wnd_MinDragWidth;
@@ -382,7 +384,9 @@ namespace moho
   extern std::int32_t wnd_DefaultCreateWidth;
   extern std::int32_t wnd_DefaultCreateHeight;
 
-  // Address-backed startup flags from FA globals.
+  /**
+   * Address-backed startup flags from FA globals.
+   */
   extern std::int32_t graphics_Fidelity;
   extern std::int32_t graphics_FidelitySupported;
   extern std::int32_t shadow_Fidelity;
@@ -935,6 +939,13 @@ namespace moho
    * the persisted prefs file with the newly written snapshot.
    */
   void USER_SavePreferences();
+
+  /**
+   * Disables further preference saves in this process (for example after a
+   * replacement process has been spawned on restart) so a slow shutdown cannot
+   * overwrite newer preferences written by the new process.
+   */
+  void USER_SuppressPreferenceSaves(bool suppress) noexcept;
 
   /**
    * Returns `/maps/<map>/<map>_scenario.lua` for plain map tokens, or the

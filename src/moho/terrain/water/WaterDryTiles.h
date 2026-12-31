@@ -178,8 +178,10 @@ namespace moho::water
       return ((tile % kSide) + kSide) % kSide;
     }
 
-    // Whether all height samples the cells of a tile lie between are above the water, by more than the shader's
-    // blending can lose.
+    /**
+     * Whether all height samples the cells of a tile lie between are above the water, by more than the shader's
+     * blending can lose.
+     */
     template <class RawAt>
     [[nodiscard]] static bool IsDry(
       const RawAt& rawAt,

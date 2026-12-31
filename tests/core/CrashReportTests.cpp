@@ -406,8 +406,10 @@ namespace
 } // namespace
 
 #if SCFA_PLATFORM_WINDOWS
-// The report stops each other thread to read its stack. A stopped thread may hold a lock that the stack walk takes.
-// Stands before the fatal report of the next test, after which none is written.
+/**
+ * The report stops each other thread to read its stack. A stopped thread may hold a lock that the stack walk takes.
+ * Stands before the fatal report of the next test, after which none is written.
+ */
 TEST(
   CrashReport,
   EndsWhileAnotherThreadHoldsTheHeapLock
@@ -728,7 +730,9 @@ TEST_F(
   EXPECT_NE(Report().find("reason: SIGABRT"), std::string::npos) << Report();
 }
 
-// A crash that broke the heap ends in the report's writer too.
+/**
+ * A crash that broke the heap ends in the report's writer too.
+ */
 TEST_F(
   CrashReportDeathTest,
   ACrashInTheReportLeavesTheReasonAndTheStack
@@ -767,7 +771,9 @@ TEST_F(
   EXPECT_NE(Report().find("== Stack =="), std::string::npos) << Report();
 }
 
-// Whatever keeps the engine from opening the report's stream at the start.
+/**
+ * Whatever keeps the engine from opening the report's stream at the start.
+ */
 TEST_F(
   CrashReportDeathTest,
   AReportIsWrittenWithoutAStreamFromTheStart
@@ -787,8 +793,10 @@ TEST_F(
 }
 
 #if CORE_TESTS_COUNT_HEAP
-// The crash may have broken the heap, or have stopped a thread that holds its lock: then a report that takes memory
-// hangs or ends early.
+/**
+ * The crash may have broken the heap, or have stopped a thread that holds its lock: then a report that takes memory
+ * hangs or ends early.
+ */
 TEST_F(
   CrashReportDeathTest,
   TheReportLeavesTheHeapAlone
@@ -837,8 +845,10 @@ TEST_F(
 #endif
 
 #if SCFA_PLATFORM_POSIX
-// The shader compiler takes the crash signals at its first compile, long after the hooks were installed. A function of
-// the C library stands for its handler here.
+/**
+ * The shader compiler takes the crash signals at its first compile, long after the hooks were installed. A function of
+ * the C library stands for its handler here.
+ */
 TEST(
   KeptSignalHandlers,
   AreTakenBackFromTheLibraryThatTookThem
@@ -876,7 +886,9 @@ TEST(
 }
 #endif
 
-// A file more in a signed Mac app breaks its signature.
+/**
+ * A file more in a signed Mac app breaks its signature.
+ */
 TEST(
   CrashReport,
   LiesBesideTheProgramButNotInAMacApp

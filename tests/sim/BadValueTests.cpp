@@ -283,8 +283,10 @@ namespace
     }
   }
 
-  // The simulation's own list of sources (src/sim_sources.cmake) once left the beam's out: `SetBeamParam` worked in the
-  // game and raised an error on a game server and in headless.
+  /**
+   * The simulation's own list of sources (src/sim_sources.cmake) once left the beam's out: `SetBeamParam` worked in the
+   * game and raised an error on a game server and in headless.
+   */
   TEST(
     BadValues,
     ScriptsCanNameTheParametersOfEveryEffect

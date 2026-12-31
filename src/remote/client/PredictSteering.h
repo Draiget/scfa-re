@@ -28,14 +28,18 @@ namespace scfa::remote::client
     bool leads = false;        // may be shown ahead at all (mobile, not winged, not attached)
     bool idle = false;         // no order in its queue in the newest view
     bool waits = false;        // the sim holds it where it is, whatever it is ordered (`SHeldView::waits`)
-    // An aircraft that isn't winged: flown by the sim's hover rule, with its blueprint's `Air.KMove` and
-    // `Air.KMoveDamping`; `maxSpeed` is its `Air.MaxAirspeed`. `airborne`: in the air layer in the newest view.
+    /**
+     * An aircraft that isn't winged: flown by the sim's hover rule, with its blueprint's `Air.KMove` and
+     * `Air.KMoveDamping`; `maxSpeed` is its `Air.MaxAirspeed`. `airborne`: in the air layer in the newest view.
+     */
     bool hover = false;
     bool airborne = false;
     float airMove = 0.0f;
     float airDamping = 0.0f;
-    // A unit the simulation's steering drives (`StartSteering`, `StepSteering`): everything on the ground and on water.
-    // False: the values below aren't given, and the unit is turned to its target and driven along its nose.
+    /**
+     * A unit the simulation's steering drives (`StartSteering`, `StepSteering`): everything on the ground and on water.
+     * False: the values below aren't given, and the unit is turned to its target and driven along its nose.
+     */
     bool steered = false;
     bool facesSlowly = false; // a hovercraft: its body follows the way it is steered at `turnFacingDegrees`
     bool rotatesOnSpot = false;

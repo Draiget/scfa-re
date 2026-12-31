@@ -93,7 +93,9 @@ TEST(
   }).join();
 }
 
-// On Windows these come from one pool, and the device's pipelines, which a frame may wait for, are built on it.
+/**
+ * On Windows these come from one pool, and the device's pipelines, which a frame may wait for, are built on it.
+ */
 TEST(
   GiveWay,
   ALaterJobOfTheSamePoolHasItsFullPriority

@@ -233,9 +233,11 @@ namespace
     }
 
     std::recursive_mutex mLock{};
-    // A list, which is an O(1) unlink here. As a vector, each eviction shifted
-    // every retained entry - on every log line, since `EnableLogHistory(100)`
-    // runs at startup.
+    /**
+     * A list, which is an O(1) unlink here. As a vector, each eviction shifted
+     * every retained entry - on every log line, since `EnableLogHistory(100)`
+     * runs at startup.
+     */
     fa::list<Entry> mEntries{};
     std::int32_t mMaxMessages = 0;
     std::int32_t mMessageCount = 0;

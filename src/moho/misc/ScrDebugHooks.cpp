@@ -42,7 +42,9 @@ namespace
 
     std::mutex hookBindingMutex;
     std::mutex singleStepMutex;
-    // Recursive: their sections call into preferences, Lua and the debug window.
+    /**
+     * Recursive: their sections call into preferences, Lua and the debug window.
+     */
     std::recursive_mutex breakpointMutex;
     std::recursive_mutex pausedQueueMutex;
 

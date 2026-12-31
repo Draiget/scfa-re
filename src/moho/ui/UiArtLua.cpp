@@ -246,7 +246,9 @@ namespace
     return value;
   }
 
-  // The text of a file in the mounted folders and archives (/scfa/...), or nothing when there is no such file.
+  /**
+   * The text of a file in the mounted folders and archives (/scfa/...), or nothing when there is no such file.
+   */
   std::optional<std::string> ReadMountedText(
     const std::string& path
   )
@@ -269,8 +271,10 @@ namespace
     return std::string(bytes.mBegin, bytes.mEnd);
   }
 
-  // A game texture (a mounted path) as a PNG data URL, decoded once; empty when it can't be read. `path#64` is scaled
-  // to 64 x 64 pixels first, as the drawing itself would only pick texels out of a larger one.
+  /**
+   * A game texture (a mounted path) as a PNG data URL, decoded once; empty when it can't be read. `path#64` is scaled
+   * to 64 x 64 pixels first, as the drawing itself would only pick texels out of a larger one.
+   */
   std::string TextureDataUrl(
     const std::string& path
   )
@@ -320,8 +324,10 @@ namespace
     return url;
   }
 
-  // `document` with each href that names a mounted file (href="/textures/...") swapped for the picture's data URL, so
-  // an SVG layer can mask and colour the game's own textures (a faction's sign in a player's colour).
+  /**
+   * `document` with each href that names a mounted file (href="/textures/...") swapped for the picture's data URL, so
+   * an SVG layer can mask and colour the game's own textures (a faction's sign in a player's colour).
+   */
   std::string LinkTextures(
     std::string document
   )
@@ -427,7 +433,9 @@ namespace
     return out;
   }
 
-  // Added in our engine implementation: `picture` alone in a pack, for the CPU rasterizer; null when it won't pack.
+  /**
+   * Added in our engine implementation: `picture` alone in a pack, for the CPU rasterizer; null when it won't pack.
+   */
   std::shared_ptr<const moho::UiVecPack> OnePicturePack(
     const moho::UiVecCompiled& picture
   )
@@ -662,8 +670,10 @@ namespace
     });
   }
 
-  // Added in our engine implementation: the glass as Lua told it last, at rest, with the control each piece belongs
-  // to; UI_MoveBackdropAreas gives it the transitions of that control.
+  /**
+   * Added in our engine implementation: the glass as Lua told it last, at rest, with the control each piece belongs
+   * to; UI_MoveBackdropAreas gives it the transitions of that control.
+   */
   struct RestingGlass
   {
     moho::UiBackdropArea area;
@@ -790,8 +800,10 @@ namespace
     return ok;
   }
 
-  // Added in our engine implementation: the control each entry of a list (by the list's table) was found to be last
-  // call, so a list read every frame skips the `_c_object` lookup and type checks for an entry still on the same table.
+  /**
+   * Added in our engine implementation: the control each entry of a list (by the list's table) was found to be last
+   * call, so a list read every frame skips the `_c_object` lookup and type checks for an entry still on the same table.
+   */
   bool ui_EdgesMemo = true;
   moho::TConVar<bool> gTConVar_ui_EdgesMemo(
     "ui_EdgesMemo",
@@ -800,8 +812,10 @@ namespace
     &ui_EdgesMemo
   );
 
-  // Added in our engine implementation (ui_EdgesKeep): 1 keeps the values a list's call last wrote to `out` and
-  // writes only those that differ, instead of reading every one back from `out`.
+  /**
+   * Added in our engine implementation (ui_EdgesKeep): 1 keeps the values a list's call last wrote to `out` and
+   * writes only those that differ, instead of reading every one back from `out`.
+   */
   bool ui_EdgesKeep = true;
   moho::TConVar<bool> gTConVar_ui_EdgesKeep(
     "ui_EdgesKeep",
@@ -810,11 +824,15 @@ namespace
     &ui_EdgesKeep
   );
 
-  // ui_EdgesCopy hands Lua a control's float layout copy where it read the lazy var's number: the two must be one type
+  /**
+   * ui_EdgesCopy hands Lua a control's float layout copy where it read the lazy var's number: the two must be one type
+   */
   static_assert(std::is_same_v<lua_Number, float>, "ui_EdgesCopy needs Lua numbers to be floats");
 
-  // Added in our engine implementation (ui_EdgesCopy): 1 reads a control's edges and depth from its own copy of its
-  // layout while that copy is current, instead of from the five lazy vars' tables.
+  /**
+   * Added in our engine implementation (ui_EdgesCopy): 1 reads a control's edges and depth from its own copy of its
+   * layout while that copy is current, instead of from the five lazy vars' tables.
+   */
   bool ui_EdgesCopy = true;
   moho::TConVar<bool> gTConVar_ui_EdgesCopy(
     "ui_EdgesCopy",
@@ -824,7 +842,9 @@ namespace
     &ui_EdgesCopy
   );
 
-  // Added in our engine implementation: the check for ui_EdgesKeep
+  /**
+   * Added in our engine implementation: the check for ui_EdgesKeep
+   */
   bool ui_EdgesKeepVerify = false;
   int gEdgesKeepWarnings = 0;
   moho::TConVar<bool> gTConVar_ui_EdgesKeepVerify(
@@ -840,8 +860,10 @@ namespace
     std::vector<const void*> items;
     std::vector<moho::WeakPtr<moho::CMauiControl>> controls;
     std::uint64_t used = 0;
-    // ui_EdgesKeep: the `out` table last written, the call that wrote it and, per shown entry, its item table and six
-    // numbers as written there
+    /**
+     * ui_EdgesKeep: the `out` table last written, the call that wrote it and, per shown entry, its item table and six
+     * numbers as written there
+     */
     const void* out = nullptr;
     std::uint64_t stamp = 0;
     std::vector<const void*> keptItems;
@@ -849,8 +871,10 @@ namespace
   };
   [[clang::no_destroy]] std::unordered_map<const void*, EdgesMemo> gEdgesMemos;
   std::uint64_t gEdgesCalls = 0;
-  // every call's number by the `out` table it wrote, whatever the switches: a list's kept values hold only while no
-  // other call (another list on the same table, or one with the switches off) wrote that table since
+  /**
+   * every call's number by the `out` table it wrote, whatever the switches: a list's kept values hold only while no
+   * other call (another list on the same table, or one with the switches off) wrote that table since
+   */
   [[clang::no_destroy]] std::unordered_map<const void*, std::uint64_t> gEdgesOutStamps;
   std::uint64_t gEdgesStamp = 0;
 
@@ -1065,7 +1089,9 @@ namespace
     return 3;
   }
 
-  // Added in our engine implementation: Bitmap:SetBars bars as one GPU shape list per lane
+  /**
+   * Added in our engine implementation: Bitmap:SetBars bars as one GPU shape list per lane
+   */
   bool ui_GraphBars = true;
 
   moho::TConVar<bool> gTConVar_ui_GraphBars(

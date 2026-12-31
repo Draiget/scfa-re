@@ -668,11 +668,13 @@ technique TWeatherSnowLeanTess
     return true;
   }
 
-  // Added in our engine implementation (ren_Weather with ren_TerrainTessellation, Direct3D 12 and Vulkan): the snow
-  // pass's tessellated twin, TWeatherSnowTess, drawn instead of TWeatherSnow while the terrain is tessellated. The
-  // domain shader raises the snow over the original ground by its depth (deeper in the drifts, filling the cracks the
-  // tessellated ground sinks into), and the pass writes depth: drawn after the units, the snow covers their feet where
-  // it lies deeper, and the ambient occlusion that follows sees its rims.
+  /**
+   * Added in our engine implementation (ren_Weather with ren_TerrainTessellation, Direct3D 12 and Vulkan): the snow
+   * pass's tessellated twin, TWeatherSnowTess, drawn instead of TWeatherSnow while the terrain is tessellated. The
+   * domain shader raises the snow over the original ground by its depth (deeper in the drifts, filling the cracks the
+   * tessellated ground sinks into), and the pass writes depth: drawn after the units, the snow covers their feet where
+   * it lies deeper, and the ambient occlusion that follows sees its rims.
+   */
   inline constexpr char kWeatherSnowTessSource[] = R"FX(
 // Snow depth, world units: the least over covered ground, the most in a full drift, and the lumps' share near the camera.
 static const float WeatherSnowTessThin = 0.04;

@@ -41,7 +41,9 @@ namespace moho
 {
   namespace
   {
-    // Placement used when neither `/threadplacement` nor the console variable says otherwise.
+    /**
+     * Placement used when neither `/threadplacement` nor the console variable says otherwise.
+     */
     constexpr int kDefaultThreadPlacement = 0;
 
     struct SLogicalCpu

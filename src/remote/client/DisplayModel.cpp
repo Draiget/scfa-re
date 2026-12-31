@@ -19,7 +19,9 @@ namespace scfa::remote::client
 {
   namespace
   {
-    // `wld_SkewRateAdjustBase` and `wld_SkewRateAdjustMax`'s defaults (RuntimeTuningGlobals.cpp).
+    /**
+     * `wld_SkewRateAdjustBase` and `wld_SkewRateAdjustMax`'s defaults (RuntimeTuningGlobals.cpp).
+     */
     constexpr double kSkewBase = 1.03;
     constexpr double kSkewMax = 1.15;
     constexpr double kBeatSeconds = 0.1; // speed 0

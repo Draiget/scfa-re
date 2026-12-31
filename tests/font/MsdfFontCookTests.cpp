@@ -1042,8 +1042,10 @@ TEST(
   }
 }
 
-// The interface's faces take Arial's box at their size, their capitals on Arial's rows (Exo 2: capitals 690 of
-// 1000 units; Arial's box as the system gives it at 10, 12 and 18 pixels, capitals 1467 of 2048).
+/**
+ * The interface's faces take Arial's box at their size, their capitals on Arial's rows (Exo 2: capitals 690 of
+ * 1000 units; Arial's box as the system gives it at 10, 12 and 18 pixels, capitals 1467 of 2048).
+ */
 TEST(
   InterfaceLineBox,
   CapitalsLandOnArialsRows

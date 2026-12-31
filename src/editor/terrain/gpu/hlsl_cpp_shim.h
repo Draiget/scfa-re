@@ -634,7 +634,9 @@ EMU_VEC_BINARY(
 )
 #undef EMU_VEC_BINARY
 
-// vector with a scalar (HLSL promotes the scalar)
+/**
+ * vector with a scalar (HLSL promotes the scalar)
+ */
 template <class V, class = decltype(V::kN)>
 inline V min(
   V a,

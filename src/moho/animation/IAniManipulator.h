@@ -49,8 +49,10 @@ namespace moho
   class IAniManipulator : public CScriptEvent
   {
   public:
-    // Added in our engine implementation (sim_UnitParts, 64-bit): one made for a unit while its part scope is
-    // open sits in the block behind the unit (moho/core/PartSlab.h).
+    /**
+     * Added in our engine implementation (sim_UnitParts, 64-bit): one made for a unit while its part scope is
+     * open sits in the block behind the unit (moho/core/PartSlab.h).
+     */
     SCFA_PART_SLAB_ALLOCATED
     /**
      * Builds script-event base state and initializes intrusive ordering links
@@ -133,10 +135,12 @@ namespace moho
     TDatListItem<IAniManipulator, void> mActorOrderLink;
     bool mEnabled;
 #if SCFA_ARCH_64BIT
-    // Added in our engine implementation (sim_PoseSteadySkip, 64-bit), in the padding before mOwnerActor: this
-    // manipulator's place among the enabled ones in its actor's last full pose update
-    // (`CAniActor::mFullPoseUpdates` then, and the index), and what that update wrote into the pose (a type's
-    // own code, kPoseWriteUnknown when not known).
+    /**
+     * Added in our engine implementation (sim_PoseSteadySkip, 64-bit), in the padding before mOwnerActor: this
+     * manipulator's place among the enabled ones in its actor's last full pose update
+     * (`CAniActor::mFullPoseUpdates` then, and the index), and what that update wrote into the pose (a type's
+     * own code, kPoseWriteUnknown when not known).
+     */
     std::uint8_t mPoseRunIndex = 0u;
     std::uint8_t mPoseWriteKind = kPoseWriteUnknown;
     std::uint32_t mPoseRunStamp = 0u;

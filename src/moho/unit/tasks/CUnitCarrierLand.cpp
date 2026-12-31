@@ -18,15 +18,19 @@
 
 namespace
 {
-  // Distance added to the reservation's drop index when placing the standoff
-  // point the flyer approaches from, in world units.
+  /**
+   * Distance added to the reservation's drop index when placing the standoff
+   * point the flyer approaches from, in world units.
+   */
   constexpr float kApproachStandoffPadding = 20.0f;
 
-  // `EUnitMotionCarrierEvent` is an opaque reflected enum in this tree (only
-  // its size is registered, never enumerator names), so the two values
-  // the landing sequence drives are spelled as named constants — matching the
-  // `kUnitMotionCarrierEventRelativeHeight` lane CUnitMotion::GetElevation
-  // already reads.
+  /**
+   * `EUnitMotionCarrierEvent` is an opaque reflected enum in this tree (only
+   * its size is registered, never enumerator names), so the two values
+   * the landing sequence drives are spelled as named constants — matching the
+   * `kUnitMotionCarrierEventRelativeHeight` lane CUnitMotion::GetElevation
+   * already reads.
+   */
   constexpr moho::EUnitMotionCarrierEvent kCarrierEventHoldRelativeHeight =
     static_cast<moho::EUnitMotionCarrierEvent>(1);
   constexpr moho::EUnitMotionCarrierEvent kCarrierEventDescendToDeck = static_cast<moho::EUnitMotionCarrierEvent>(2);

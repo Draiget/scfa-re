@@ -45,10 +45,12 @@ namespace moho
   struct RTrailBlueprint;
   struct REffectBlueprint;
 
-  // Forward declaration needed here (rather than only at its full definition
-  // further below) because `EntityCategoryLookupTable`'s
-  // constructor takes a `const RRuleGameRulesImpl*` parameter -- a pointer
-  // to an incomplete type is a legal declaration.
+  /**
+   * Forward declaration needed here (rather than only at its full definition
+   * further below) because `EntityCategoryLookupTable`'s
+   * constructor takes a `const RRuleGameRulesImpl*` parameter -- a pointer
+   * to an incomplete type is a legal declaration.
+   */
   class RRuleGameRules;
   class RRuleGameRulesImpl;
 
@@ -98,7 +100,9 @@ namespace moho
   struct EntityCategoryLookupTable
   {
     CategoryLookupMap mCategoryMap;
-    // An alignment hole sits ahead of the 8-aligned fallback set; it is not a field.
+    /**
+     * An alignment hole sits ahead of the 8-aligned fallback set; it is not a field.
+     */
     EntityCategorySet mCategoryFallback;
     RRuleGameRules* mRules;
 

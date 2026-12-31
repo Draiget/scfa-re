@@ -51,7 +51,9 @@ namespace scfa::gal
 
 namespace
 {
-  // Depth-stencil format the shadow map's companion buffer is created with.
+  /**
+   * Depth-stencil format the shadow map's companion buffer is created with.
+   */
   constexpr int kShadowDepthStencilFormat = 3;
 
   struct BlinkyBoxListNode
@@ -76,8 +78,10 @@ namespace moho
 
   class IWldTerrainRes;
 
-  // Defined in moho/app/WxRuntimeTypes.cpp; folds in both the map and terrain
-  // null checks.
+  /**
+   * Defined in moho/app/WxRuntimeTypes.cpp; folds in both the map and terrain
+   * null checks.
+   */
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
 
   namespace
@@ -101,7 +105,9 @@ namespace moho
      */
     constexpr int kShadowSizeLimitD3D9 = 2048;
 
-    // The box lengths the stable fit used last frame, per axis.
+    /**
+     * The box lengths the stable fit used last frame, per axis.
+     */
     float sShadowStableWidth = 0.0f;
     float sShadowStableHeight = 0.0f;
 
@@ -307,9 +313,11 @@ namespace moho
       return shadowfilter::WantedMapSize(ren_ShadowSize, CascadeAtlasWanted());
     }
 
-    // The shadow renderers whose targets are the atlas. Each also holds two more blur quads: the blur
-    // covers only the tiles a frame draws, tile 0 alone or the top row, and these read just that part of
-    // the atlas (the shadow renderer's own quad reads all).
+    /**
+     * The shadow renderers whose targets are the atlas. Each also holds two more blur quads: the blur
+     * covers only the tiles a frame draws, tile 0 alone or the top row, and these read just that part of
+     * the atlas (the shadow renderer's own quad reads all).
+     */
     struct CascadeAtlas
     {
       const Shadow* shadow = nullptr;
@@ -347,8 +355,10 @@ namespace moho
       return tileSize - (2 * kCascadeGutter);
     }
 
-    // This frame's finer tiles, built by PrepareLightCamera and drawn by RenderShadowMap right after it,
-    // and the box lengths each one's stable fit held last frame (as sShadowStableWidth for the whole map).
+    /**
+     * This frame's finer tiles, built by PrepareLightCamera and drawn by RenderShadowMap right after it,
+     * and the box lengths each one's stable fit held last frame (as sShadowStableWidth for the whole map).
+     */
     struct CascadeFrame
     {
       int finer = 0;
@@ -1137,8 +1147,10 @@ namespace moho
       PublishCascades(vectors);
     }
 
-    // Added in our engine implementation: a frame without a shadow map (shadows off, or zoomed out past them) builds
-    // the ray scene from the view's own batch, so ray water, ambient occlusion and bounce light don't need shadows.
+    /**
+     * Added in our engine implementation: a frame without a shadow map (shadows off, or zoomed out past them) builds
+     * the ray scene from the view's own batch, so ray water, ambient occlusion and bounce light don't need shadows.
+     */
     void SubmitRaysWithoutShadowMap(
       const GeomCamera3& viewCamera
     )

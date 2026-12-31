@@ -420,7 +420,9 @@ namespace scfa::remote
      */
     struct SHeldView
     {
-      // What the client holds is the world's record, unless the view's differs (`ownSlot`).
+      /**
+       * What the client holds is the world's record, unless the view's differs (`ownSlot`).
+       */
       scfa::core::ChunkedVector<wire::SEntityRecord> own; // in the view's ids
       std::vector<std::uint32_t> ownSlot;                 // per slot: index into `own`, or `kNoOwn`
       std::vector<std::uint32_t> ownFree;                 // elements of `own` no slot uses

@@ -103,7 +103,9 @@ namespace scfa::headless
       return mPreparing;
     }
 
-    // Called by the request.
+    /**
+     * Called by the request.
+     */
     void OnFailed(std::uint32_t beat, const std::string& error);
     void OnPacked(std::uint32_t beat, std::uint64_t rawBytes, std::uint64_t packedBytes, double saveSeconds);
     void OnPrepared(std::uint32_t beat, double saveSeconds);

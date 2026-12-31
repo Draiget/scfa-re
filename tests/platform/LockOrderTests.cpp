@@ -83,8 +83,10 @@ namespace
   class LockOrder : public testing::Test
   {};
 
-  // Not std::shared_mutex: libc++ builds it from a mutex that is free again while the lock is held, so the runtime sees
-  // no order. src/platform/posix gives SRWLOCK as a reader and writer lock that it does see.
+  /**
+   * Not std::shared_mutex: libc++ builds it from a mutex that is free again while the lock is held, so the runtime sees
+   * no order. src/platform/posix gives SRWLOCK as a reader and writer lock that it does see.
+   */
   using Locks = testing::Types<std::mutex, std::recursive_mutex, fa::mutex, fa::recursive_mutex, SlimLock, Section>;
   TYPED_TEST_SUITE(LockOrder, Locks);
 } // namespace

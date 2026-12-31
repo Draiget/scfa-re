@@ -35,23 +35,35 @@ namespace
   namespace link = scfa::online::link;
   using scfa::online::PhoneShareFile;
 
-  // Forged Alliance's folders the game reads (src/update/FaArchive.h, GameFiles.FA_FOLDERS in the app).
+  /**
+   * Forged Alliance's folders the game reads (src/update/FaArchive.h, GameFiles.FA_FOLDERS in the app).
+   */
   constexpr std::array<std::string_view, 5> kGameFolders = {"gamedata", "fonts", "sounds", "movies", "maps"};
-  // FAF's packages the app downloads (FafFiles.PACKAGES in the app).
+  /**
+   * FAF's packages the app downloads (FafFiles.PACKAGES in the app).
+   */
   constexpr std::array<std::string_view, 10> kFafPackages =
     {"effects", "env", "etc", "loc", "lua", "meshes", "mods", "projectiles", "textures", "units"};
   constexpr std::size_t kMaxHead = 8 * 1024;
-  // The app takes eight files at once (PcShare.AT_ONCE); a phone whose Wi-Fi dropped comes back while its lost
-  // connections still wait for their timeout here.
+  /**
+   * The app takes eight files at once (PcShare.AT_ONCE); a phone whose Wi-Fi dropped comes back while its lost
+   * connections still wait for their timeout here.
+   */
   constexpr std::size_t kMaxConnections = 32;
-  // Of one address: a phone that showed the PIN (eight files at once after two drops, and a few connections that
-  // have their answer and are about to end), and anybody else (a browser opens a few at once).
+  /**
+   * Of one address: a phone that showed the PIN (eight files at once after two drops, and a few connections that
+   * have their answer and are about to end), and anybody else (a browser opens a few at once).
+   */
   constexpr std::size_t kMaxFromPhone = 28;
   constexpr std::size_t kMaxFromStranger = 6;
-  // Threads that serve connections, those included that take no place any more but whose last bytes still go out.
+  /**
+   * Threads that serve connections, those included that take no place any more but whose last bytes still go out.
+   */
   constexpr std::size_t kMaxThreads = 64;
   constexpr std::size_t kChunk = 1 << 20;
-  // The Android app's package (android/app/build.gradle), which the page's link opens.
+  /**
+   * The Android app's package (android/app/build.gradle), which the page's link opens.
+   */
   constexpr std::string_view kAppPackage = "dev.draiget.scfare";
 
   std::string Lower(

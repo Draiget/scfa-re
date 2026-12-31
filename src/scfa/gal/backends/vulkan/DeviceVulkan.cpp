@@ -86,11 +86,15 @@ namespace scfa::gal
       const char* value;
     };
 
-    // Android's queue takes a picture only when the card is done with the one before it, so a slow card holds the frame
-    // thread in the present, before a frame slot runs out.
+    /**
+     * Android's queue takes a picture only when the card is done with the one before it, so a slow card holds the frame
+     * thread in the present, before a frame slot runs out.
+     */
     constexpr bool kPresentWaitsForCard = SCFA_PLATFORM_ANDROID != 0;
 
-    // The Direct3D 10 effect dialect (see DeviceD3D12), plus one naming this backend.
+    /**
+     * The Direct3D 10 effect dialect (see DeviceD3D12), plus one naming this backend.
+     */
     constexpr MacroPair kInjectedMacros[] = {
       {"technique", "technique10"},
       {"VERSION", "DIRECT3D10"},
@@ -115,7 +119,9 @@ namespace scfa::gal
       {"VULKAN", "1"},
     };
 
-    // D3D10's primitive topology per gal token.
+    /**
+     * D3D10's primitive topology per gal token.
+     */
     constexpr VkPrimitiveTopology kTopologyByToken[15] = {
       VK_PRIMITIVE_TOPOLOGY_MAX_ENUM,
       VK_PRIMITIVE_TOPOLOGY_POINT_LIST,
@@ -219,7 +225,9 @@ namespace scfa::gal
       return std::max<std::uint32_t>(bits & 0x3FFFFFFFU, 1U);
     }
 
-    // D3D11/12 enumerators (as the effect description keeps them) -> Vulkan.
+    /**
+     * D3D11/12 enumerators (as the effect description keeps them) -> Vulkan.
+     */
     [[nodiscard]] VkBlendFactor BlendFactor(
       const std::uint8_t blend
     ) noexcept
@@ -460,8 +468,10 @@ namespace scfa::gal
   {
     const effects::TextureBinding kNoTextureBinding{};
 
-    // A slot's handles are copied only when they changed: each copy is an atomic increment, and a
-    // decal draw keeps all but a few of its effect's textures.
+    /**
+     * A slot's handles are copied only when they changed: each copy is an atomic increment, and a
+     * decal draw keeps all but a few of its effect's textures.
+     */
     void KeepBinding(
       effects::TextureBinding& slot,
       const effects::TextureBinding& binding

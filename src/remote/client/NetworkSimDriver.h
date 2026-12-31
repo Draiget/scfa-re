@@ -355,12 +355,16 @@ namespace scfa::remote::client
     std::uint64_t mEffectSkipsLogged = 0;
     std::unique_ptr<LuaPlus::LuaState> mEmptySyncLua; // makes the `Sync` table's bytes for a view with no Lua lane
     std::vector<std::uint8_t> mEmptySync;
-    // Every army's constants (index, names, civilian), as the sim's first packet gives them (`Sim::Sync`
-    // `mNewGrids`), made from the launch's army setups; given with the first packet, which makes the session's armies.
+    /**
+     * Every army's constants (index, names, civilian), as the sim's first packet gives them (`Sim::Sync`
+     * `mNewGrids`), made from the launch's army setups; given with the first packet, which makes the session's armies.
+     */
     std::vector<moho::SSTIArmyConstantData> mArmyConstants;
     bool mArmiesGiven = false;
-    // The session's resource deposits (it takes them from every packet, and its map draws them): an empty set for a
-    // packet the view client gave none (the session tables' deposits are the packets' from the first view on).
+    /**
+     * The session's resource deposits (it takes them from every packet, and its map draws them): an empty set for a
+     * packet the view client gave none (the session tables' deposits are the packets' from the first view on).
+     */
     std::shared_ptr<moho::CSimResources> mResources;
     const moho::CHeightField* mSeedHeights = nullptr; // copied into the view client when it is made
     std::uint64_t mTablesBad = 0;
@@ -371,8 +375,10 @@ namespace scfa::remote::client
     std::uint64_t mChatReceived = 0;
     std::uint64_t mChatBad = 0;
     std::deque<std::unique_ptr<moho::SSyncData>> mPackets;
-    // Plan WP10.9, WPR.14: the view buffer (InterpBuffer.h): each packet's stamp (in `mPackets`' order), what made-up
-    // beats show (BeatSynthesis.h), and the fields of the last real packet a made-up one repeats.
+    /**
+     * Plan WP10.9, WPR.14: the view buffer (InterpBuffer.h): each packet's stamp (in `mPackets`' order), what made-up
+     * beats show (BeatSynthesis.h), and the fields of the last real packet a made-up one repeats.
+     */
     CInterpBuffer mInterp;
     CBeatSynthesizer mSynth;
     CGameTick mGameTick;    // the packets' `mCurTick` and `mAdvanced` from the buffer's beat counts
@@ -410,10 +416,14 @@ namespace scfa::remote::client
     std::uint64_t mTargetChangesLogged = 0;
     SInterpConfig mBufferSwitches; // the switches as last read
     bool mBufferConfigured = false;
-    // Added in our engine implementation: the display is taking a backlog of views at once (`UpdateCatchUp`).
+    /**
+     * Added in our engine implementation: the display is taking a backlog of views at once (`UpdateCatchUp`).
+     */
     bool mCatchingUp = false;
     std::uint64_t mCatchUps = 0;
-    // Views waiting for their beat's Lua lane (`LuaSync`, sent once the server's `Sync` for the beat is routed).
+    /**
+     * Views waiting for their beat's Lua lane (`LuaSync`, sent once the server's `Sync` for the beat is routed).
+     */
     struct SPendingView
     {
       std::vector<std::uint8_t> message;
@@ -444,8 +454,10 @@ namespace scfa::remote::client
     CStartOnce mStart;
     std::uint64_t mLuaMissing = 0;
     HANDLE mAvailable = nullptr;
-    // Plan WP11.5 (#178): the server's beats as they arrive and as the session shows them, for the log's rates; the
-    // display's pace (`GetSimSpeed`) is the view buffer's since plan WP10.9.
+    /**
+     * Plan WP11.5 (#178): the server's beats as they arrive and as the session shows them, for the log's rates; the
+     * display's pace (`GetSimSpeed`) is the view buffer's since plan WP10.9.
+     */
     static constexpr std::int64_t kTargetBacklog = 1;
     CBeatClock mClock{kTargetBacklog};
     std::int32_t mLastBeat = -1;
@@ -458,9 +470,11 @@ namespace scfa::remote::client
     std::uint64_t mViewsBad = 0;
     std::uint64_t mCommandsSent = 0;
     std::uint64_t mAnswers[3] = {};
-    // Plan WP3.7 (#99): a command's UI edits last until the data shown is of the beat the server applies it in, which
-    // its `CommandAnswer` tells later (`mCookies`). Each command sent also remembers the beat shown then; each answer
-    // gives how far ahead of it the command went in (the predictor's lead, `PredictLead`).
+    /**
+     * Plan WP3.7 (#99): a command's UI edits last until the data shown is of the beat the server applies it in, which
+     * its `CommandAnswer` tells later (`mCookies`). Each command sent also remembers the beat shown then; each answer
+     * gives how far ahead of it the command went in (the predictor's lead, `PredictLead`).
+     */
     CCommandCookies mCookies;
     std::deque<std::int32_t> mSentAtShown; // per command sent, unanswered: the beat shown when it went
     COrderKeeper mOrders;                  // issue #721: the orders not surely in the game yet

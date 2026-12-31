@@ -67,7 +67,9 @@ namespace moho
      * Before a view's passes: the strikes due in what it shows begin, and their light on it is worked out.
      */
     void FollowStorm(const GeomCamera3& camera, float zoom);
-    // How much snow lies, 0 to 1 (it builds up and melts over ren_WeatherRampSeconds).
+    /**
+     * How much snow lies, 0 to 1 (it builds up and melts over ren_WeatherRampSeconds).
+     */
     [[nodiscard]] float SnowCover() const noexcept
     {
       return mClock.Snow();
@@ -95,7 +97,9 @@ namespace moho
      */
     [[nodiscard]] static std::array<float, 3> SnowInShadow(const IWldTerrainRes& terrain);
 
-    // How far lying snow stands over the ground at most, in world units (WeatherSnowDepthAt in WeatherSnow.h).
+    /**
+     * How far lying snow stands over the ground at most, in world units (WeatherSnowDepthAt in WeatherSnow.h).
+     */
     [[nodiscard]] float SnowHeight() const noexcept
     {
       return mClock.Snow() * 0.155f;
@@ -191,7 +195,9 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mComposite;
     std::shared_ptr<scfa::gal::GpuProgram> mSpecular; // the wet surface's reflected light, added
     std::shared_ptr<scfa::gal::GpuProgram> mPrecipitation;
-    // ren_WeatherSurfaceTiles: what stands over the ground and the tiles to draw, the surface there, and its one draw
+    /**
+     * ren_WeatherSurfaceTiles: what stands over the ground and the tiles to draw, the surface there, and its one draw
+     */
     std::shared_ptr<scfa::gal::GpuProgram> mMarkTiles;
     std::shared_ptr<scfa::gal::GpuProgram> mSurfaceMarked;
     std::shared_ptr<scfa::gal::GpuProgram> mTiles;

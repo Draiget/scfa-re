@@ -864,8 +864,10 @@ end
     WriteSetups();
   }
 
-  // play_setups.ini: a [last] section and a [map <key>] section per map that keeps its own setup, each with
-  // opponents=solo|ai, ai=<key>, faction=<key>|random, fog=0|1, slot=<n from 1>, aicount=<n, 0 all>, prebuilt=0|1.
+  /**
+   * play_setups.ini: a [last] section and a [map <key>] section per map that keeps its own setup, each with
+   * opponents=solo|ai, ai=<key>, faction=<key>|random, fog=0|1, slot=<n from 1>, aicount=<n, 0 all>, prebuilt=0|1.
+   */
   void EdPlay::ReadSetups()
   {
     mMapSetups.clear();

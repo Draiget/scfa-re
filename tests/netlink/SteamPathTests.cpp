@@ -492,7 +492,9 @@ namespace
     EXPECT_FALSE(ToJson(CandidatesMessage{}).contains("fafLink"));
   }
 
-  // The host chose Steam; the one who joins learns it from the link.
+  /**
+   * The host chose Steam; the one who joins learns it from the link.
+   */
   TEST(
     SteamPath,
     TheGameRunsOverSteamWhenBothHaveIt
@@ -546,8 +548,10 @@ namespace
     }
   }
 
-  // Only the host's word moves a game to Steam: another player who wants it doesn't learn the account, and doesn't wait
-  // long for the no.
+  /**
+   * Only the host's word moves a game to Steam: another player who wants it doesn't learn the account, and doesn't wait
+   * long for the no.
+   */
   TEST(
     SteamPath,
     APeerWhoIsNotTheHostGetsNoSteamAccount
@@ -575,7 +579,9 @@ namespace
     }
   }
 
-  // The Java adapter, as far as our side can tell: no mark in the ufrag.
+  /**
+   * The Java adapter, as far as our side can tell: no mark in the ufrag.
+   */
   TEST(
     SteamPath,
     AForeignPeerGetsNothingOfOurs
@@ -640,7 +646,9 @@ namespace
     EXPECT_TRUE(pair.KeysFit());
   }
 
-  // Steam alone carries a game whose players can't reach each other directly.
+  /**
+   * Steam alone carries a game whose players can't reach each other directly.
+   */
   TEST(
     SteamPath,
     ConnectsWhereIceCannot
@@ -658,7 +666,9 @@ namespace
     EXPECT_TRUE(pair.KeysFit());
   }
 
-  // One player's game has its result before the other's, which still needs the last beats.
+  /**
+   * One player's game has its result before the other's, which still needs the last beats.
+   */
   TEST(
     SteamPath,
     TheFirstResultCutsNobodyOff
@@ -677,7 +687,9 @@ namespace
     EXPECT_TRUE(pair.GameFlows(5s));
   }
 
-  // The answerer settled on Steam's keys, the offerer never heard it and settles on ICE's.
+  /**
+   * The answerer settled on Steam's keys, the offerer never heard it and settles on ICE's.
+   */
   TEST(
     SteamPath,
     ALostLastWordLeavesBothWithTheSameKeys
@@ -701,7 +713,9 @@ namespace
     EXPECT_TRUE(pair.KeysFit());
   }
 
-  // The other's link outlives the crash with the keys of the round before, which the new game never saw.
+  /**
+   * The other's link outlives the crash with the keys of the round before, which the new game never saw.
+   */
   TEST(
     SteamPath,
     APlayerWhoComesBackGetsKeysThatFit

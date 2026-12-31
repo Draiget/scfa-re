@@ -263,7 +263,9 @@ namespace moho
     float mExposureGain = 1.0f;
     float mExposureKey = 1.0f;
     environment::HourLook mLook;
-    // The map's own sun and the hour's, both of length 1, and the hour's colour against the map's.
+    /**
+     * The map's own sun and the hour's, both of length 1, and the hour's colour against the map's.
+     */
     float mMapSun[3]{0.0f, 1.0f, 0.0f};
     float mHourSun[3]{0.0f, 1.0f, 0.0f};
     float mSunScale[3]{1.0f, 1.0f, 1.0f};
@@ -274,7 +276,9 @@ namespace moho
     environment::WeatherNow mHostNow; // the host's weather now, for a kind the host picked or kinds that take turns
     float mWeatherRamp = 60.0f;
 
-    // The light: two copies, so a thread that is still reading last frame's is not written under.
+    /**
+     * The light: two copies, so a thread that is still reading last frame's is not written under.
+     */
     environment::Sky mSky[2];
     int mPublished = 0;
     bool mSkyValid = false;

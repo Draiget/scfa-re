@@ -435,7 +435,9 @@ namespace
     EXPECT_EQ(Num("return ScfaLobbyApi.NumSlots()"), 16);
   }
 
-  // The room screen over it: the note in the picture's place, and the map as if it had always been there afterwards.
+  /**
+   * The room screen over it: the note in the picture's place, and the map as if it had always been there afterwards.
+   */
   TEST_F(
     LuaLobbyMap,
     TheRoomShowsHowFarItIsThenTheMap

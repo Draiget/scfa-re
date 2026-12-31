@@ -39,7 +39,9 @@ namespace scfa::gal::effects
 {
   namespace
   {
-    // Bump when the generated HLSL or the compile options change meaning.
+    /**
+     * Bump when the generated HLSL or the compile options change meaning.
+     */
     constexpr const char* kLayerVersion = "faf effect layer 2"; // 2: hull and domain stages
 
     struct CacheHeader

@@ -438,8 +438,10 @@ TEST_P(
   EXPECT_GT(counts.mBuilt, 50u);
 }
 
-// Another unit's state, written by the engine with no script call and no unit moved: a search that went around the unit
-// must not be handed over once the unit no longer counts, nor one that went through it once it does.
+/**
+ * Another unit's state, written by the engine with no script call and no unit moved: a search that went around the unit
+ * must not be handed over once the unit no longer counts, nor one that went through it once it does.
+ */
 TEST_P(
   PathQueuePass,
   ANeighboursStateChangesBeforeTheTurn
@@ -477,7 +479,9 @@ TEST_P(
   }
 }
 
-// The same in a crowd, where searches also stop in the middle.
+/**
+ * The same in a crowd, where searches also stop in the middle.
+ */
 TEST_P(
   PathQueuePass,
   TheStatesInACrowdChangeBeforeTheTurns
@@ -499,7 +503,9 @@ TEST_P(
   EXPECT_GT(counts.mTaken, 50u);
 }
 
-// Ground that is built on, or freed, while the passes run or after them.
+/**
+ * Ground that is built on, or freed, while the passes run or after them.
+ */
 TEST_P(
   PathQueuePass,
   BuildingsGoUpWhileAPassRuns
@@ -528,7 +534,9 @@ TEST_P(
   }
 }
 
-// A finder that is destroyed, sent elsewhere, or sent there again, between its search and the turn.
+/**
+ * A finder that is destroyed, sent elsewhere, or sent there again, between its search and the turn.
+ */
 TEST_P(
   PathQueuePass,
   AFinderIsDestroyedOrQueuedAgainBeforeTheTurn
@@ -570,7 +578,9 @@ TEST_P(
   }
 }
 
-// An army that doesn't come to its queue leaves it as it was, also in the middle of a search.
+/**
+ * An army that doesn't come to its queue leaves it as it was, also in the middle of a search.
+ */
 TEST_P(
   PathQueuePass,
   AnArmyThatDoesNotComeFindsItsQueueAsItWas
@@ -591,7 +601,9 @@ TEST_P(
   EXPECT_GT(counts.mTaken, 50u);
 }
 
-// A turn with less to spend than the pass had, or with more.
+/**
+ * A turn with less to spend than the pass had, or with more.
+ */
 TEST_P(
   PathQueuePass,
   ATurnWithAnotherBudgetThanThePass
@@ -612,8 +624,10 @@ TEST_P(
   EXPECT_GT(counts.mTaken, 50u);
 }
 
-// Two units cross the same ground to rebuild in one pass: the first search rebuilds the cluster for both, and the
-// record of each has to know it. With a wall in it later, neither old path may be handed over.
+/**
+ * Two units cross the same ground to rebuild in one pass: the first search rebuilds the cluster for both, and the
+ * record of each has to know it. With a wall in it later, neither old path may be handed over.
+ */
 TEST_P(
   PathQueuePass,
   TwoSearchesOfAPassReadTheSameNewCluster
@@ -663,9 +677,11 @@ TEST_P(
   EXPECT_GT(paths[0].size(), 100u) << "the closed gap has to matter: " << paths[0];
 }
 
-// Units of two armies ask for the same path. The ground changes after the passes; the first army's search runs again on
-// its turn and is recorded, and that record serves the second army. The next search of that army's pass read the old
-// ground out of what the first one had rebuilt, and must not be handed over.
+/**
+ * Units of two armies ask for the same path. The ground changes after the passes; the first army's search runs again on
+ * its turn and is recorded, and that record serves the second army. The next search of that army's pass read the old
+ * ground out of what the first one had rebuilt, and must not be handed over.
+ */
 TEST_P(
   PathQueuePass,
   ARecordServesTheFirstSearchOfAPass
@@ -706,8 +722,10 @@ TEST_P(
   EXPECT_GE(counts.mClusters, 1u);
 }
 
-// Records are kept and replaced on one army's turn while the passes of the others still run, on ground
-// that changes all the time. Every record is also compared with the search it stands for.
+/**
+ * Records are kept and replaced on one army's turn while the passes of the others still run, on ground
+ * that changes all the time. Every record is also compared with the search it stands for.
+ */
 TEST_P(
   PathQueuePass,
   RecordsAreReplacedWhilePassesRun

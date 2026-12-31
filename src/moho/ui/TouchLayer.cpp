@@ -44,7 +44,9 @@
 #include "platform/touch/TouchInput.h"
 #include "platform/touch/Undo.h"
 
-// The window system's touch host (src/platform/sdl/TouchSdl.h).
+/**
+ * The window system's touch host (src/platform/sdl/TouchSdl.h).
+ */
 namespace host = platform::window::touch;
 
 namespace

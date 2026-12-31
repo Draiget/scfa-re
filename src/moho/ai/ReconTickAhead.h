@@ -120,7 +120,9 @@ namespace moho
      */
     [[nodiscard]] const SBlock* TakeBlock(std::size_t block) noexcept;
 
-    // Counted for the log, on the sim thread.
+    /**
+     * Counted for the log, on the sim thread.
+     */
     struct SCounts
     {
       std::uint64_t mTicks = 0u;

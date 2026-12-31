@@ -131,7 +131,9 @@ namespace scfa::editor
       }
     }
 
-    // Colours as VS Code's dark theme has them, which most mappers know.
+    /**
+     * Colours as VS Code's dark theme has them, which most mappers know.
+     */
     ImU32 ColourOf(
       const LuaSpanKind kind
     )

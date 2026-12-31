@@ -277,7 +277,9 @@ TEST(
   EXPECT_EQ(program->Entries(0U, 1U).pixel, program->Entries(0U, 2U).pixel);
 }
 
-// ren_PipelineList writes an entry down by its call and looks for it in a later start.
+/**
+ * ren_PipelineList writes an entry down by its call and looks for it in a later start.
+ */
 TEST(
   GalEffectProgram,
   AnEntryIsFoundByItsCall

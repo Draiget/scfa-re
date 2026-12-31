@@ -55,11 +55,15 @@ namespace moho
 
   namespace
   {
-    // Jobs the stream holds before it closes and opens again (a beat queues one per moving unit).
+    /**
+     * Jobs the stream holds before it closes and opens again (a beat queues one per moving unit).
+     */
     constexpr std::uint32_t kCapacity = 1u << 16;
 
-    // Rounds an idle worker spins before it sleeps; a beat queues a job every few microseconds, and
-    // waking a sleeper is a system call on the sim thread.
+    /**
+     * Rounds an idle worker spins before it sleeps; a beat queues a job every few microseconds, and
+     * waking a sleeper is a system call on the sim thread.
+     */
     constexpr unsigned int kSpinRounds = 16384u;
 
     constexpr std::size_t kCacheLine = 64u;
@@ -98,7 +102,9 @@ namespace moho
       return static_cast<std::uint32_t>(next >> 32u);
     }
 
-    // One cache line per slot: the sim thread writes the next slot while a worker runs this one.
+    /**
+     * One cache line per slot: the sim thread writes the next slot while a worker runs this one.
+     */
     struct alignas(
       kCacheLine
     ) Slot
@@ -126,7 +132,9 @@ namespace moho
   {
     std::vector<Slot> slots = std::vector<Slot>(kCapacity);
 
-    // Written by the sim thread only.
+    /**
+     * Written by the sim thread only.
+     */
     bool open = false;
     std::uint32_t epoch = 0;           // bumped by every Open; a ticket is (epoch << 16) | index
     std::uint32_t finishedPrefix = 0;  // every job below this index is done
@@ -145,15 +153,19 @@ namespace moho
     std::uint32_t earlyEnd = 0; // sim_WorkerOrderCheck, odd: the published jobs below this index have run
 #endif
 
-    // Separate lines: the sim thread writes `published`, the workers fight over `next`.
+    /**
+     * Separate lines: the sim thread writes `published`, the workers fight over `next`.
+     */
     alignas(kCacheLine) std::atomic<std::uint32_t> published{0}; // jobs the workers may take
     // The round, then the next job a worker claims. A claim compares both, so a worker of an earlier round gets nothing
     // and leaves: Close waits for the jobs only, never for a worker to wake up and go.
     alignas(kCacheLine) std::atomic<std::uint64_t> next{std::uint64_t{1} << 32u};
-    // A worker about to sleep counts itself in `sleepers`, then looks at `published` once more; the
-    // sim thread stores `published`, then looks at `sleepers` (all seq_cst). One of the two sees
-    // the other, so a job is never left with every worker asleep. `signal` is what they sleep on,
-    // bumped only when someone sleeps.
+    /**
+     * A worker about to sleep counts itself in `sleepers`, then looks at `published` once more; the
+     * sim thread stores `published`, then looks at `sleepers` (all seq_cst). One of the two sees
+     * the other, so a job is never left with every worker asleep. `signal` is what they sleep on,
+     * bumped only when someone sleeps.
+     */
     alignas(kCacheLine) std::atomic<std::uint32_t> signal{0};
     std::atomic<unsigned int> sleepers{0};
 

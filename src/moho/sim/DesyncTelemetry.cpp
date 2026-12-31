@@ -73,8 +73,10 @@ namespace moho
     &telemetry_Endpoint
   );
 
-  // The desync server's upload token. It ships with every build, so it is no secret: it only keeps
-  // casual junk out. Reading what arrived needs the server's read token, which never leaves it.
+  /**
+   * The desync server's upload token. It ships with every build, so it is no secret: it only keeps
+   * casual junk out. Reading what arrived needs the server's read token, which never leaves it.
+   */
   fa::string telemetry_Token = "faf-ckSHHu7NnIZu3HNnseugwrGz";
 
   TConVar<fa::string> gTConVar_telemetry_Token(

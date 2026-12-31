@@ -120,8 +120,10 @@ namespace scfa::remote::client
     std::uint64_t gridLanes = 0;
     std::uint64_t gridFailures = 0;
     std::uint64_t blueprintsKnown = 0;
-    // The server's tables by name (`ContentNames`), once taken: how many of their blueprints and meshes this client's
-    // rules don't have (entities naming those aren't shown).
+    /**
+     * The server's tables by name (`ContentNames`), once taken: how many of their blueprints and meshes this client's
+     * rules don't have (entities naming those aren't shown).
+     */
     bool serverContent = false;
     std::uint64_t blueprintsMissing = 0;
     std::uint64_t meshesMissing = 0;
@@ -345,7 +347,9 @@ namespace scfa::remote::client
     CClientEffects::LeadFn mEffectLead; // `SetEffectLead`, kept for `HostEffects`
     std::function<void(const SViewMessage&, const moho::SSyncData&)> mFrameApplied; // `SetFrameAppliedHandler`
     wire::CDecalLaneReceiver mDecals;
-    // The sim's loops as this client plays them: a handle of its own for each (the user side keeps the cue in it).
+    /**
+     * The sim's loops as this client plays them: a handle of its own for each (the user side keeps the cue in it).
+     */
     std::unordered_map<std::uint32_t, moho::HSound*> mLoops;
     std::vector<std::pair<std::uint32_t, moho::HSound*>> mStoppedLoops; // freed some beats after their stop
     struct SAsyncDecoder;

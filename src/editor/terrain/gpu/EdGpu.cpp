@@ -419,8 +419,10 @@ namespace scfa::editor::gpu
 {
   namespace
   {
-    // d3dcompiler is loaded at run time (d3dcompiler_47.dll, else _43): no link dependency. The flags are written out
-    // so the old d3dcompiler.h of the June 2010 SDK is not needed.
+    /**
+     * d3dcompiler is loaded at run time (d3dcompiler_47.dll, else _43): no link dependency. The flags are written out
+     * so the old d3dcompiler.h of the June 2010 SDK is not needed.
+     */
     constexpr UINT kCompileOptimizationLevel3 = 1u << 15;
     constexpr UINT kCompileEnableStrictness = 1u << 11;
     using PFN_D3DCompile_ = HRESULT(WINAPI*)(

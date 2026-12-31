@@ -132,7 +132,9 @@ namespace moho
     CountedObject() noexcept;
 
   public:
-    // Intrusive reference counter used by `CountedPtr<T>`-style ownership paths.
+    /**
+     * Intrusive reference counter used by `CountedPtr<T>`-style ownership paths.
+     */
     std::int32_t mRefCount;
   };
 } // namespace moho

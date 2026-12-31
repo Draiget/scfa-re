@@ -355,7 +355,9 @@ TEST_F(
   EXPECT_FALSE(CanBuildAt({kPlace.x + 1.0f, kPlace.z}));
 }
 
-// Only in a lockstep game whose every player announces it, so nobody on FAF's own exe is at a disadvantage.
+/**
+ * Only in a lockstep game whose every player announces it, so nobody on FAF's own exe is at a disadvantage.
+ */
 TEST_F(
   BuildPlacement,
   ADyingStructureLeavesItsPlaceOnlyWhereEveryPlayerHasTheFeature
@@ -401,8 +403,10 @@ TEST_F(
   EXPECT_TRUE(CanBuildAt());
 }
 
-// As in the original, dead or alive: nothing beside the place, and nothing the player doesn't see now (a structure
-// remembered under the fog of war), blocks it.
+/**
+ * As in the original, dead or alive: nothing beside the place, and nothing the player doesn't see now (a structure
+ * remembered under the fog of war), blocks it.
+ */
 TEST_F(
   BuildPlacement,
   AStructureBesideThePlaceOrOutOfSightNeverBlocks
@@ -423,7 +427,9 @@ TEST_F(
   }
 }
 
-// The place of a dying structure is free for one order: a building already queued there blocks the next.
+/**
+ * The place of a dying structure is free for one order: a building already queued there blocks the next.
+ */
 TEST_F(
   BuildPlacement,
   ABuildingAlreadyQueuedOverADyingStructureBlocksTheNext
@@ -569,7 +575,9 @@ TEST_F(
   ExpectAt(Goes(kPlace.x + 1.3f, kPlace.z), kUnchanged);
 }
 
-// The first of these is what a row of clicks on one structure does: each queued building takes its place.
+/**
+ * The first of these is what a row of clicks on one structure does: each queued building takes its place.
+ */
 TEST_F(
   SnapBlockedBuildings,
   AQueuedBuildingIsInTheWayAndANeighbourLikeAStandingOne
@@ -591,8 +599,10 @@ TEST_F(
   ExpectAt(Goes(kPlace.x + 1.3f, kPlace.z), kUnchanged);
 }
 
-// The edge of the map, 2 cells wide, takes no building: with only that in the way the building stays where it is, and
-// a neighbour's place there is not offered.
+/**
+ * The edge of the map, 2 cells wide, takes no building: with only that in the way the building stays where it is, and
+ * a neighbour's place there is not offered.
+ */
 TEST_F(
   SnapBlockedBuildings,
   TheMapsEdgeIsNoNeighbour
@@ -605,7 +615,9 @@ TEST_F(
   EXPECT_NE(place.x, 0.0f);
 }
 
-// Nearer places beside the one in the way, which gives nothing, and one beside the generator further off.
+/**
+ * Nearer places beside the one in the way, which gives nothing, and one beside the generator further off.
+ */
 TEST_F(
   SnapBlockedBuildings,
   ANeighbourThatGainsComesFirst
@@ -638,7 +650,9 @@ TEST_F(
   standing.mArmy = nullptr;
 }
 
-// A building that is begun is a unit and still an order: it counts once.
+/**
+ * A building that is begun is a unit and still an order: it counts once.
+ */
 TEST_F(
   SnapBlockedBuildings,
   ABuildingThatIsBegunCountsOnce
@@ -649,7 +663,9 @@ TEST_F(
   EXPECT_EQ(Near(*mStructure).size(), 1u);
 }
 
-// With Queue Over Dying Structures a dead one is in nobody's way: the building leaves the living one only.
+/**
+ * With Queue Over Dying Structures a dead one is in nobody's way: the building leaves the living one only.
+ */
 TEST_F(
   SnapBlockedBuildings,
   WhatAnotherSwitchLetsABuildingOverIsNoNeighbour
@@ -862,7 +878,9 @@ TEST_F(
   EXPECT_FALSE(engineer.HoldsOrders());
 }
 
-// Without the feature an order goes out as ever, and nothing else with it.
+/**
+ * Without the feature an order goes out as ever, and nothing else with it.
+ */
 TEST_F(
   HeldOrders,
   NothingWaitsWithoutTheFeature
@@ -994,7 +1012,9 @@ TEST_F(
   EXPECT_FALSE(mDriver.mSent[2].mClearsQueue);
 }
 
-// A template or a dragged line is a run of orders, the first without Shift perhaps, the others behind it.
+/**
+ * A template or a dragged line is a run of orders, the first without Shift perhaps, the others behind it.
+ */
 TEST_F(
   HeldOrders,
   WhatComesAfterItWaitsBehindItAndNothingIsLost
@@ -1067,7 +1087,9 @@ TEST_F(
   ExpectBuild(mDriver.mSent[1], kPlace, {&first, &second, &third});
 }
 
-// One of them had another place to wait for first. The common order has waited since it was given all the same.
+/**
+ * One of them had another place to wait for first. The common order has waited since it was given all the same.
+ */
 TEST_F(
   HeldOrders,
   AGroupWaitsNoLongerThanItsFirstEngineer
@@ -1147,7 +1169,9 @@ TEST_F(
   EXPECT_EQ(mDriver.mSent.size(), 1u);
 }
 
-// The simulation would drop what it is told; that is as it was.
+/**
+ * The simulation would drop what it is told; that is as it was.
+ */
 TEST_F(
   HeldOrders,
   AUnitThatTakesNoOrdersAtTheClickHoldsNone
@@ -1165,7 +1189,9 @@ TEST_F(
   ExpectBuild(mDriver.mSent[0], kPlace, {&loaded, &foreign});
 }
 
-// The interface's button for idle engineers.
+/**
+ * The interface's button for idle engineers.
+ */
 TEST_F(
   HeldOrders,
   AnEngineerIsNotIdleWhileItHoldsAnOrder
@@ -1186,7 +1212,9 @@ TEST_F(
   EXPECT_EQ(idleEngineers(), 1u);
 }
 
-// It is held for one reason alone, and not for ever. When that ends the order goes out, and the simulation decides.
+/**
+ * It is held for one reason alone, and not for ever. When that ends the order goes out, and the simulation decides.
+ */
 TEST_F(
   HeldOrders,
   ItGoesOutWhenThereIsNothingLeftToWaitFor
@@ -1228,7 +1256,9 @@ TEST_F(
   }
 }
 
-// What the player saw accepted is not lost when the switch goes off meanwhile, or the feature does.
+/**
+ * What the player saw accepted is not lost when the switch goes off meanwhile, or the feature does.
+ */
 TEST_F(
   HeldOrders,
   ItStillWaitsWhenTheFeatureEndsMeanwhile
@@ -1319,7 +1349,9 @@ TEST_F(
   ExpectBuild(mDriver.mSent.back(), kFree, {&engineer});
 }
 
-// The simulation has it already and would drop it there, so it can't be dragged onto a dying structure.
+/**
+ * The simulation has it already and would drop it there, so it can't be dragged onto a dying structure.
+ */
 TEST_F(
   HeldOrders,
   AnOrderTheSimulationHasIsNotDraggedOntoADyingStructure
@@ -1349,7 +1381,9 @@ TEST_F(
   EXPECT_TRUE(CanBuildAt({kPlace.x + 4.0f, kPlace.z}));
 }
 
-// Queue Over Reclaim (`ui_QueueOverReclaim`) for what waits behind a held order.
+/**
+ * Queue Over Reclaim (`ui_QueueOverReclaim`) for what waits behind a held order.
+ */
 TEST_F(
   HeldOrders,
   AReclaimThatWaitsFreesThePlaceOfItsStructure
@@ -1380,7 +1414,9 @@ TEST_F(
   );
 }
 
-// A drag that aims an attack anew takes the last order back each time.
+/**
+ * A drag that aims an attack anew takes the last order back each time.
+ */
 TEST_F(
   HeldOrders,
   TakingBackTheLastOrderTakesTheHeldOne
@@ -1399,7 +1435,9 @@ TEST_F(
   EXPECT_NE(GetUserUnitManagerLastQueuedHelper(engineer.GetCommandQueue()), nullptr);
 }
 
-// Kept with the transport pre-orders, but another matter than their switch, and never sent as cargo's.
+/**
+ * Kept with the transport pre-orders, but another matter than their switch, and never sent as cargo's.
+ */
 TEST_F(
   HeldOrders,
   ItStaysHeldWhateverTheTransportPreOrdersDo
@@ -1431,7 +1469,9 @@ TEST_F(
   EXPECT_TRUE(engineer.HoldsOrders());
 }
 
-// What it was told on board goes out when it is set down, and finds the body still there.
+/**
+ * What it was told on board goes out when it is set down, and finds the body still there.
+ */
 TEST_F(
   HeldOrders,
   AnEngineerThatATransportSetsDownWaitsToo
@@ -1454,7 +1494,9 @@ TEST_F(
   EXPECT_EQ(mDriver.mSent[1].mOrder.mCommandType, Order::UNITCOMMAND_Move);
 }
 
-// It is on the ground, but its orders from on board still wait for the others of its squad.
+/**
+ * It is on the ground, but its orders from on board still wait for the others of its squad.
+ */
 TEST_F(
   HeldOrders,
   WithoutShiftItReplacesWhatTheTransportsCargoWasTold
@@ -1472,7 +1514,9 @@ TEST_F(
   ExpectBuild(mDriver.mSent[0], kPlace, {&engineer});
 }
 
-// The next game, or a loaded one, hands out the same unit ids again.
+/**
+ * The next game, or a loaded one, hands out the same unit ids again.
+ */
 TEST_F(
   HeldOrders,
   NothingIsHeldPastTheSession

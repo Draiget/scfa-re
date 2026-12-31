@@ -500,7 +500,9 @@ namespace scfa::remote
     std::vector<std::pair<std::size_t, std::int32_t>> mMoves;  // view, army: at the next sync
     std::vector<std::size_t> mResyncs;
     std::vector<std::size_t> mScoreHistories; // views owed the score history at the next sync (`SendScoreHistory`)
-    // Issue #538: the results the next beat's `Sync` ends the game with (`RequestGameEnd`); empty: none asked.
+    /**
+     * Issue #538: the results the next beat's `Sync` ends the game with (`RequestGameEnd`); empty: none asked.
+     */
     std::vector<std::pair<std::int32_t, std::string>> mGameEndResults;
     bool mGameEndAsked = false;
     LuaPlus::LuaObject mRecallCooldown; // `ArmyRecallRequestCooldown`, unwrapped

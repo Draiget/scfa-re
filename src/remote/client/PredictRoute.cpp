@@ -280,7 +280,9 @@ namespace scfa::remote::client
 
   namespace
   {
-    // The sim's occupancy caps (moho::EOccupancyCaps); GuessRoute.cpp checks they agree.
+    /**
+     * The sim's occupancy caps (moho::EOccupancyCaps); GuessRoute.cpp checks they agree.
+     */
     constexpr std::uint8_t kCapLand = 0x1u;
     constexpr std::uint8_t kCapSeabed = 0x2u;
     constexpr std::uint8_t kCapSub = 0x4u;

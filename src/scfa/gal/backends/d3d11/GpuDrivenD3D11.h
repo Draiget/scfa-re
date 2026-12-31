@@ -124,7 +124,9 @@ namespace scfa::gal
     Microsoft::WRL::ComPtr<ID3D11Device> mDevice;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> mImmediate;
     std::uint32_t mFeatures = 0U;
-    // Added in our engine implementation: dynamic structured buffers can be mapped without overwrite (D3D11.1).
+    /**
+     * Added in our engine implementation: dynamic structured buffers can be mapped without overwrite (D3D11.1).
+     */
     bool mNoOverwriteViews = false;
     Microsoft::WRL::ComPtr<ID3D11Buffer> mConstants;
     ProfileFrame mProfileFrames[kProfileFrames];

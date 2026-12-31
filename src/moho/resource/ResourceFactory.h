@@ -26,18 +26,18 @@ namespace moho
     virtual void Init() = 0;
 
     /**
-     * Slot 1. `ResourceManager::LoadRequest` calls it with the request's type
+     * `ResourceManager::LoadRequest` calls it with the request's type
      * when nothing was prefetched.
      */
     virtual std::shared_ptr<void> Load(scfa::StrArg path, const scfa::RType* type) = 0;
 
     /**
-     * Slot 2. The prefetch thread calls it with `mPrefetchType`.
+     * The prefetch thread calls it with `mPrefetchType`.
      */
     virtual std::shared_ptr<void> Preload(scfa::StrArg path, const scfa::RType* type) = 0;
 
     /**
-     * Slot 3. `ResourceManager::LoadRequest` calls it when the prefetch thread
+     * `ResourceManager::LoadRequest` calls it when the prefetch thread
      * already produced `prefetchData`.
      */
     virtual std::shared_ptr<void> LoadFrom(

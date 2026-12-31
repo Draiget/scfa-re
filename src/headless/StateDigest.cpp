@@ -81,7 +81,9 @@ namespace scfa::headless
       digest.Add(transform.pos_.z);
     }
 
-    // `LuaObject::ToByteStream`'s tags.
+    /**
+     * `LuaObject::ToByteStream`'s tags.
+     */
     constexpr std::uint8_t kTagNumber = 0;
     constexpr std::uint8_t kTagString = 1;
     constexpr std::uint8_t kTagNil = 2;

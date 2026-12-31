@@ -139,7 +139,9 @@ namespace
   bool sAddressSpaceMonitorInitialized = false;
   bool sAddressSpaceMonitorEnabled = false;
 
-  // Added in our engine implementation: why no graphics device could be made, a line for each renderer tried.
+  /**
+   * Added in our engine implementation: why no graphics device could be made, a line for each renderer tried.
+   */
   std::string sDeviceFailures;
   scfa::time::Timer sAddressSpaceMonitorTimer{};
 
@@ -375,8 +377,10 @@ namespace
     return moho::USER_GetSaveGameDir() + loadPath + "." + moho::USER_GetSaveGameExt();
   }
 
-  // Added in our engine implementation: the device builds its shaders before the options are applied. The profile's
-  // choices that patch them are read first, so each is built once (mesh.fx takes half a minute on Direct3D 11).
+  /**
+   * Added in our engine implementation: the device builds its shaders before the options are applied. The profile's
+   * choices that patch them are read first, so each is built once (mesh.fx takes half a minute on Direct3D 11).
+   */
   void ApplyProfileShaderOptions(
     const scfa::gal::DeviceApi api
   )
@@ -468,7 +472,9 @@ namespace
 
   bool wld_EarlyCommandLineSession = true;
 
-  // A game on one of our servers was started in this process; never in a build without server mode.
+  /**
+   * A game on one of our servers was started in this process; never in a build without server mode.
+   */
   [[nodiscard]] bool ServerSessionStarted()
   {
 #if SCFA_SERVER_MODE
@@ -1083,10 +1089,14 @@ namespace
     return value.equals_no_case("borderless");
   }
 
-  // Issue #566: the frame starts borderless full screen at its display's own mode (SetUpBorderlessHead).
+  /**
+   * Issue #566: the frame starts borderless full screen at its display's own mode (SetUpBorderlessHead).
+   */
   bool sStartBorderless = false;
 
-  // Issue #566: the display `/monitor N` or `/display N` names, from 1; 0 without one.
+  /**
+   * Issue #566: the display `/monitor N` or `/display N` names, from 1; 0 without one.
+   */
   [[nodiscard]] int CommandLineDisplay()
   {
     fa::vector<fa::string> args;
@@ -1099,8 +1109,10 @@ namespace
     return 0;
   }
 
-  // Issue #566: the chosen display's entry, or the primary display's when none is chosen. False before the window
-  // system knows a display.
+  /**
+   * Issue #566: the chosen display's entry, or the primary display's when none is chosen. False before the window
+   * system knows a display.
+   */
   [[nodiscard]] bool ChosenDisplayInfo(
     platform::window::DisplayInfo* const outInfo
   )
@@ -1296,7 +1308,9 @@ namespace moho
 {
   namespace
   {
-    // Issue #566: the Display option as SC_Display set it in this session; -1 until then.
+    /**
+     * Issue #566: the Display option as SC_Display set it in this session; -1 until then.
+     */
     int sChosenDisplay = -1;
   } // namespace
 
@@ -1522,7 +1536,9 @@ namespace
     &wld_FrameClockOpening
   );
 
-  // Added in our engine implementation: the log says what slow frames were busy with (FrameSampler.h).
+  /**
+   * Added in our engine implementation: the log says what slow frames were busy with (FrameSampler.h).
+   */
   moho::TConVar<int> gTConVar_dbg_FrameSampler(
     "dbg_FrameSampler",
     "A frame of this many milliseconds and more is looked into: the log says which functions the main thread was in, "
@@ -1552,8 +1568,10 @@ namespace
   }();
 #endif
 
-  // Added in our engine implementation, debugging aid: tags the frame sampler's stack
-  // dump (FrameSampler.h).
+  /**
+   * Added in our engine implementation, debugging aid: tags the frame sampler's stack
+   * dump (FrameSampler.h).
+   */
   moho::TConVar<int> gTConVar_dbg_FrameSamplerPhase(
     "dbg_FrameSamplerPhase",
     "With SCFA_FRAME_SAMPLER and SCFA_FRAME_SAMPLER_DUMP set: samples taken while this is not 0 are counted by whole "
@@ -1562,7 +1580,9 @@ namespace
     &scfa::diag::dbg_FrameSamplerPhase
   );
 
-  // Added in our engine implementation (FreezeWatch.h).
+  /**
+   * Added in our engine implementation (FreezeWatch.h).
+   */
   moho::TConVar<int> gTConVar_dbg_FreezeReportSeconds(
     "dbg_FreezeReportSeconds",
     "Windows: when the window doesn't respond for so many seconds in a match, what every thread does is written to "
@@ -2958,15 +2978,21 @@ bool CScApp::AppDoSuppressWindowsKeys() const
   return supcomFrame->IsApplicationActive();
 }
 
-// Added in our engine implementation (the map editor, src/editor): empty in the game. CScApp.h
-// says what it does.
+/**
+ * Added in our engine implementation (the map editor, src/editor): empty in the game. CScApp.h
+ * says what it does.
+ */
 std::vector<scfa::gal::DeviceApi> moho::gAppRenderers;
 
-// Added in our engine implementation (the map editor, src/editor): false in the game. CScApp.h
-// says what it does.
+/**
+ * Added in our engine implementation (the map editor, src/editor): false in the game. CScApp.h
+ * says what it does.
+ */
 bool moho::gAppWindowed = false;
 bool moho::gAppIdleClock = false;
 
-// Added in our engine implementation (the map editor, src/editor): null in the game. CScApp.h
-// says what it does.
+/**
+ * Added in our engine implementation (the map editor, src/editor): null in the game. CScApp.h
+ * says what it does.
+ */
 void (*moho::gAppBeforeDeviceCreate)(scfa::gal::DeviceContext& context, void* frameWindow) = nullptr;

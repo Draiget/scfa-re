@@ -80,12 +80,16 @@ namespace
   scfa::mem_hook_t gMemHook = nullptr;
 
 #if !SCFA_ARCH_64BIT
-  // The original's allocator, for the 32-bit game alone: a 64-bit one allocates from the pool and the system heap
-  // below.
+  /**
+   * The original's allocator, for the 32-bit game alone: a 64-bit one allocates from the pool and the system heap
+   * below.
+   */
   constexpr std::uint32_t kPageShift = 12u;
   constexpr std::uint32_t kPageSizeBytes = (1u << kPageShift);
-  // One owner per 4 KiB page in the x86 address space, including LAA addresses.
-  // The coalescing limit is exclusive: page 0x100000 is beyond 4 GiB.
+  /**
+   * One owner per 4 KiB page in the x86 address space, including LAA addresses.
+   * The coalescing limit is exclusive: page 0x100000 is beyond 4 GiB.
+   */
   constexpr std::uint32_t kMaxPageIndex = 0x100000u;
   constexpr std::uint32_t kPageOwnerMapBytes = 0x400000u;
   static_assert(kPageOwnerMapBytes / 4u == kMaxPageIndex);
@@ -309,13 +313,15 @@ namespace
   // `malloc_0`/`free_0`/`msize`, so bypassing those three keeps allocation and
   // release on the same heap.
 
-  // SCFA_HIGHMEM=1 (x64 port test mode). With a large-address-aware image,
-  // every free region below 4 GB is reserved from the TLS callback, before
-  // the CRT starts, and the engine's system heap is a private heap created
-  // afterwards. Every later allocation, thread stack and DLL then lands
-  // above 4 GB, so a pointer still squeezed through a 32-bit word faults on
-  // first use instead of silently aliasing. Without large-address support
-  // the process cannot use memory above 2 GB at all, so the mode is skipped.
+  /**
+   * SCFA_HIGHMEM=1 (x64 port test mode). With a large-address-aware image,
+   * every free region below 4 GB is reserved from the TLS callback, before
+   * the CRT starts, and the engine's system heap is a private heap created
+   * afterwards. Every later allocation, thread stack and DLL then lands
+   * above 4 GB, so a pointer still squeezed through a 32-bit word faults on
+   * first use instead of silently aliasing. Without large-address support
+   * the process cannot use memory above 2 GB at all, so the mode is skipped.
+   */
   struct HighMemoryReservation
   {
     bool requested = false;
@@ -406,11 +412,13 @@ namespace
   }
 #endif
 
-  // While a system heap serves every engine block the engine allocator never
-  // starts, so its counters stay zero and the `Heap_*` engine stats would read
-  // 0B. The bytes of the live engine blocks are counted here instead, at the
-  // size the heap actually handed out (`HeapSize`), so a block adds and removes
-  // the same amount.
+  /**
+   * While a system heap serves every engine block the engine allocator never
+   * starts, so its counters stay zero and the `Heap_*` engine stats would read
+   * 0B. The bytes of the live engine blocks are counted here instead, at the
+   * size the heap actually handed out (`HeapSize`), so a block adds and removes
+   * the same amount.
+   */
   std::atomic<std::size_t> gSystemHeapBytesInUse{0u};
 
   [[nodiscard]] std::size_t SystemHeapSize(void* ptr) noexcept;
@@ -1861,8 +1869,10 @@ void scfa::LogHighMemoryReservation()
 
 namespace
 {
-  // Set while HandleAssertFailure runs the die handler on this thread, until a crash report takes it
-  // (scfa::TakeAssertFailureReport).
+  /**
+   * Set while HandleAssertFailure runs the die handler on this thread, until a crash report takes it
+   * (scfa::TakeAssertFailureReport).
+   */
   thread_local bool tAssertReportPending = false;
 } // namespace
 

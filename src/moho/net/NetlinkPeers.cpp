@@ -38,22 +38,28 @@ namespace moho
   {
     namespace nl = scfa::netlink;
 
-    // Issue #799: the clock the game packets' round trips are timed with.
+    /**
+     * Issue #799: the clock the game packets' round trips are timed with.
+     */
     std::int64_t SteadyMicros()
     {
       return std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now().time_since_epoch())
         .count();
     }
 
-    // Issue #322: the game protocol's counts on one link, for the network panel.
-    // Sends count on the game's thread, arrivals on libjuice's.
+    /**
+     * Issue #322: the game protocol's counts on one link, for the network panel.
+     * Sends count on the game's thread, arrivals on libjuice's.
+     */
     struct PeerCounters
     {
       std::mutex mutex;
       nl::GameCounters counts;
     };
 
-    // The game's datagrams to one peer go into its link.
+    /**
+     * The game's datagrams to one peer go into its link.
+     */
     struct LinkTransport final : INetPeerTransport
     {
       std::shared_ptr<nl::Link> link;
@@ -71,7 +77,9 @@ namespace moho
         link->Send(data, size);
       }
 
-      // Game channel (net_GameChannel): the link says whether both ends offered it.
+      /**
+       * Game channel (net_GameChannel): the link says whether both ends offered it.
+       */
       [[nodiscard]] bool OffersGameChannel(
         scfa::remote::net::ChannelKeys& keys,
         bool& keyed
@@ -90,7 +98,9 @@ namespace moho
       std::shared_ptr<PeerCounters> counters;
     };
 
-    // Issue #322: the latest network log lines, for the network panel.
+    /**
+     * Issue #322: the latest network log lines, for the network panel.
+     */
     class NetLogLines final : public scfa::LogTarget
     {
     public:
@@ -148,8 +158,10 @@ namespace moho
         mLauncherLink = gpgnet;
       }
 
-      // Issue #274: native mode, the launcher talks to the game directly. Link
-      // options come from the command line and the launcher's messages.
+      /**
+       * Issue #274: native mode, the launcher talks to the game directly. Link
+       * options come from the command line and the launcher's messages.
+       */
       void StartNative(
         const std::weak_ptr<CLauncherLink>& gpgnet,
         const std::string& bindAddress,
@@ -186,8 +198,10 @@ namespace moho
         return mNative;
       }
 
-      // Issue #322: what the network panel shows. Statistics are read with the
-      // links' own locks, outside mMutex.
+      /**
+       * Issue #322: what the network panel shows. Statistics are read with the
+       * links' own locks, outside mMutex.
+       */
       [[nodiscard]] SNetlinkSnapshot Snapshot()
       {
         SNetlinkSnapshot out;
@@ -283,7 +297,9 @@ namespace moho
         mHostOnSteam = steam;
       }
 
-      // A new game session begins: over Steam when this player hosts it so. A joiner learns it from the host's link.
+      /**
+       * A new game session begins: over Steam when this player hosts it so. A joiner learns it from the host's link.
+       */
       void BeginGame(
         const bool hosting,
         const std::int64_t host = 0
@@ -299,7 +315,9 @@ namespace moho
         }
       }
 
-      // A peer's game runs over Steam: so do this player's links to the others.
+      /**
+       * A peer's game runs over Steam: so do this player's links to the others.
+       */
       void OnSteamGame()
       {
         std::vector<std::shared_ptr<nl::Link>> links;
@@ -315,8 +333,10 @@ namespace moho
         }
       }
 
-      // The launcher's IceServers: a list of {urls, username, credential}, or
-      // the API's session object holding one under "servers" or "iceServers".
+      /**
+       * The launcher's IceServers: a list of {urls, username, credential}, or
+       * the API's session object holding one under "servers" or "iceServers".
+       */
       void SetIceServers(
         const std::string& json
       )
@@ -583,7 +603,9 @@ namespace moho
         return mLauncherLink.lock();
       }
 
-      // mMutex held.
+      /**
+       * mMutex held.
+       */
       void StartTickerLocked()
       {
         if (mTicker.joinable()) {
@@ -594,7 +616,9 @@ namespace moho
         });
       }
 
-      // Link timers, restarts and every callback but onData run here.
+      /**
+       * Link timers, restarts and every callback but onData run here.
+       */
       void TickLoop()
       {
         PlaceNetworkThread();
@@ -637,7 +661,9 @@ namespace moho
       std::map<std::int64_t, std::unique_ptr<EnginePeer>> mPeers;
     };
 
-    // net_LogTraffic: what actually goes to ICE, with the lane's copies.
+    /**
+     * net_LogTraffic: what actually goes to ICE, with the lane's copies.
+     */
     void LogLinkTraffic(
       const int beat
     )

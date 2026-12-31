@@ -155,6 +155,7 @@
    "pages": [
     {"file": "measurements/PERFORMANCE.md", "title": "Performance", "kind": "report", "about": "How fast the engine simulates and draws against the original game, and what each speed-up gave."},
     {"file": "measurements/PERFORMANCE_AUDIT.md", "title": "Performance audit of the render stack", "kind": "report", "about": "What each render feature cost on three renderers, November 2026."},
+    {"file": "measurements/SIM_SPEED_FORECAST.md", "title": "Will this game slow down? The maths of the lobby's forecast", "kind": "report", "about": "The article behind the sim speed shown in the lobby, in English and Russian: the model, its tests and its limits."},
     {"file": "measurements/RESEARCH_PERF_BOTTLENECKS.md", "title": "Simulation bottlenecks", "kind": "report", "about": "Where a simulation tick's time goes, and what the speed-up experiments found."},
     {"file": "measurements/NETWORK_MEASUREMENTS.md", "title": "Network: four ways to connect, a model of each, and bench measurements", "kind": "report", "about": "The four ways to connect players compared on simulated networks, with a model that predicts each figure."},
     {"file": "measurements/NETWORK_COMPARISON.md", "title": "Four ways to connect: the same games, the same networks", "kind": "report", "about": "Whole 4-player games played four ways on the same simulated networks."},

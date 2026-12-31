@@ -62,7 +62,9 @@ namespace
     }
   };
 
-  // The game's main window, on a window of the test's own.
+  /**
+   * The game's main window, on a window of the test's own.
+   */
   class SizedFrame final : public ShellFrame
   {
   public:
@@ -74,8 +76,10 @@ namespace
     }
   };
 
-  // The player can't drag the game's window smaller than its interface has a layout for (issue #880). A size that the
-  // game sets, as with /windowed 1280 720, stays as it is.
+  /**
+   * The player can't drag the game's window smaller than its interface has a layout for (issue #880). A size that the
+   * game sets, as with /windowed 1280 720, stays as it is.
+   */
   TEST_F(
     WindowScript,
     AFrameTellsTheWindowSystemItsSmallestSize
@@ -123,7 +127,9 @@ namespace
     ShellFrame().SetSizeHints(1024, 768); // without a window it only remembers them
   }
 
-  // A borrowed modifier contributes to the effective mask. Its physical edges must still be delivered once.
+  /**
+   * A borrowed modifier contributes to the effective mask. Its physical edges must still be delivered once.
+   */
   TEST_F(
     WindowScript,
     BorrowedShiftPhysicalUpStillPollsAndPhysicalCtrlOutlivesRelease
@@ -782,7 +788,9 @@ namespace
     }
   }
 
-  // A side release can be accepted or refused. Both paths must preserve the opposite side.
+  /**
+   * A side release can be accepted or refused. Both paths must preserve the opposite side.
+   */
   TEST_F(
     WindowScript,
     ReleasingOneModifierSideKeepsTheGenericKeyWhileTheOtherSideStaysDown
@@ -1016,7 +1024,9 @@ namespace
   }
 
 #if !SCFA_PLATFORM_WINDOWS
-  // The dummy driver counts desktop reads. Empty text means the diagnostics were unavailable.
+  /**
+   * The dummy driver counts desktop reads. Empty text means the diagnostics were unavailable.
+   */
   TEST_F(
     WindowScript,
     NetworkPanelLogCopyWritesPrivateNonemptyTextWithoutTouchingTheDesktop

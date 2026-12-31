@@ -154,11 +154,13 @@ namespace difffuzz
     }
   };
 
-  // The values file (plan WPL.26): retail's actual outputs for a few dozen
-  // inputs per target, one line each, `target iteration in-words -> out-words`
-  // in hex (the format of scfa_math_dump --lines). difffuzz --values writes it
-  // from retail and scfa_math_dump --values runs our function on each line's
-  // inputs, so a difference names the input and both values.
+  /**
+   * The values file (plan WPL.26): retail's actual outputs for a few dozen
+   * inputs per target, one line each, `target iteration in-words -> out-words`
+   * in hex (the format of scfa_math_dump --lines). difffuzz --values writes it
+   * from retail and scfa_math_dump --values runs our function on each line's
+   * inputs, so a difference names the input and both values.
+   */
   inline void WriteValueLine(
     std::FILE* out,
     const char* name,

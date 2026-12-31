@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "d1021e8b70fd00c4a3ca609098dad545d7404be9",
+  "commit": "82b7a404f2d8add3f77eab4f9a57a7b192ad092c",
   "areas": [
     {
       "name": "Speed",
@@ -573,6 +573,16 @@
           "text": "A game that stops with an error takes you back to the menu, and leaving a hung game no longer freezes the window.",
           "commits": [
             "910320f05"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In replays and as an observer, buildings no longer disappear or show parts of later upgrades after you switch to another player's view.",
+          "commits": [
+            "23d5a1cf8"
+          ],
+          "pulls": [
+            1437
           ]
         }
       ]
@@ -1190,6 +1200,26 @@
           "text": "Detailed water no longer glitters in the sun where a hill stands in the way.",
           "commits": [
             "8f920f7d8"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Movement Dust now follows individual feet on dry ground.",
+          "commits": [
+            "82b7a404f"
+          ],
+          "pulls": [
+            1408
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Ships that walk ashore leave smaller, longer-lasting dust trails.",
+          "commits": [
+            "82b7a404f"
+          ],
+          "pulls": [
+            1408
           ]
         }
       ]
@@ -1852,6 +1882,16 @@
           "pulls": [
             1388
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Restarting the game preserves newer preferences reliably, retries brief file locks when saving, and prevents unsupported values from breaking Game.prefs.",
+          "commits": [
+            "fe8e943e6"
+          ],
+          "pulls": [
+            1419
+          ]
         }
       ]
     }
@@ -1912,6 +1952,7 @@
     "a811839dd",
     "1d4d2e1e8",
     "5971ef6fd",
-    "ae777b161"
+    "ae777b161",
+    "cab694df4"
   ]
 }

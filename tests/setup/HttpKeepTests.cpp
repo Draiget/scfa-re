@@ -218,7 +218,9 @@ TEST(
 #endif
 }
 
-// A server may close a connection nobody uses at any time: the next request finds out, and goes over a new one.
+/**
+ * A server may close a connection nobody uses at any time: the next request finds out, and goes over a new one.
+ */
 TEST(
   HttpKeep,
   AClosedConnectionIsReplaced
@@ -234,7 +236,9 @@ TEST(
   EXPECT_EQ(server.connections.load(), 3);
 }
 
-// The server's goodbye and the next request cross on the way: the request got no answer, and goes out again.
+/**
+ * The server's goodbye and the next request cross on the way: the request got no answer, and goes out again.
+ */
 TEST(
   HttpKeep,
   ARequestThatMetAClosingConnectionGoesOutAgain
@@ -250,7 +254,9 @@ TEST(
   EXPECT_EQ(server.connections.load(), 3);
 }
 
-// Once: a server that never answers is an error, not a loop.
+/**
+ * Once: a server that never answers is an error, not a loop.
+ */
 TEST(
   HttpKeep,
   AServerThatNeverAnswersIsAnError
@@ -262,7 +268,9 @@ TEST(
   EXPECT_LE(server.connections.load(), 4); // Windows itself tries a request again too
 }
 
-// The rest of an answer that broke off, or was left unread, never ends up in the next one.
+/**
+ * The rest of an answer that broke off, or was left unread, never ends up in the next one.
+ */
 TEST(
   HttpKeep,
   NothingOfTheLastAnswerIsLeft

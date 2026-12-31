@@ -311,7 +311,9 @@ namespace moho::math::simd
   {
     return vbslq_f32(vreinterpretq_u32_f32(mask), a, b);
   }
-  // vminq/vmaxq return NaN when either lane is NaN; the scalar select doesn't.
+  /**
+   * vminq/vmaxq return NaN when either lane is NaN; the scalar select doesn't.
+   */
   [[nodiscard]] inline Float4 Min(
     const Float4 a,
     const Float4 b

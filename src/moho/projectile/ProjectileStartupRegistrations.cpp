@@ -55,9 +55,11 @@ namespace moho
 {
   bool dbg_Projectile = false;
   scfa::RType* CProjectileAttributes::sType = nullptr;
-  // Both halves' `sType` storage is `inline static` on the templates in
-  // moho/misc/ManyToOneBroadcaster.h now; this file only registers them
-  // (register_ManyToOne{Broadcaster,Listener}_EProjectileImpactEvent_TypeInfo).
+  /**
+   * Both halves' `sType` storage is `inline static` on the templates in
+   * moho/misc/ManyToOneBroadcaster.h now; this file only registers them
+   * (register_ManyToOne{Broadcaster,Listener}_EProjectileImpactEvent_TypeInfo).
+   */
   CScrLuaMetatableFactory<Projectile> CScrLuaMetatableFactory<Projectile>::sInstance{};
 } // namespace moho
 

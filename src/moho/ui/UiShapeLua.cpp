@@ -16,10 +16,14 @@ namespace moho
 {
   namespace
   {
-    // A shape's numbers are design units around a control: anything past this is a mistake, and a NaN or a huge
-    // value would give a quad that covers the screen (or none) every frame.
+    /**
+     * A shape's numbers are design units around a control: anything past this is a mistake, and a NaN or a huge
+     * value would give a quad that covers the screen (or none) every frame.
+     */
     constexpr float kMaxMagnitude = 16384.0f;
-    // Widths and blurs set how far a shape's quad reaches past its box (UiShapeBuild).
+    /**
+     * Widths and blurs set how far a shape's quad reaches past its box (UiShapeBuild).
+     */
     constexpr float kMaxReach = 256.0f;
 
     bool Usable(

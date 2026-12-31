@@ -168,7 +168,9 @@ namespace moho
     int mRecordingPeer;
     int mPeersReported = 0;
     int32_t mSkippedBeats = 0;
-    // Issue #725: this client takes a kept seat. Seats and command sources differ, and some seats have no player.
+    /**
+     * Issue #725: this client takes a kept seat. Seats and command sources differ, and some seats have no player.
+     */
     bool mTakeover = false;
     bool mTakeoverStuck = false;
     /**
@@ -177,17 +179,25 @@ namespace moho
     [[nodiscard]] bool IsPeer(const CClientBase* client) const;
     std::chrono::steady_clock::time_point mReportedAt{};
     std::chrono::steady_clock::time_point mBackAt{};
-    // Added in our engine implementation: the bytes each peer has sent that wait here, against kMaxPeerBytes.
+    /**
+     * Added in our engine implementation: the bytes each peer has sent that wait here, against kMaxPeerBytes.
+     */
     std::vector<std::size_t> mPeerBytes;
     [[nodiscard]] bool TakesMore(const CNetClient& peer, std::size_t bytes);
-    // Per reporting peer: its dispatched beat, and the queued beat of every client.
+    /**
+     * Per reporting peer: its dispatched beat, and the queued beat of every client.
+     */
     std::vector<int32_t> mPeerDispatched;
     std::vector<std::vector<int32_t>> mPeerQueued;
-    // Per peer, each client's stream position there: where that peer's copy of the client's
-    // stream starts. It can be past the peer's dispatched beat after a multi-beat Advance
-    // (issue #275). Empty when the peer's build doesn't send it.
+    /**
+     * Per peer, each client's stream position there: where that peer's copy of the client's
+     * stream starts. It can be past the peer's dispatched beat after a multi-beat Advance
+     * (issue #275). Empty when the peer's build doesn't send it.
+     */
     std::vector<std::vector<int32_t>> mPeerStreamDispatched;
-    // [peer][client]: what that peer holds of that client's stream.
+    /**
+     * [peer][client]: what that peer holds of that client's stream.
+     */
     std::vector<std::vector<std::unique_ptr<scfa::PipeStream>>> mBacklog;
     std::vector<std::vector<CMessage>> mHeldIncoming;
   };

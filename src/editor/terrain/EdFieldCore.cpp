@@ -1951,7 +1951,9 @@ namespace scfa::editor::field
       });
     }
 
-    // exact Euclidean distance transform (Felzenszwalb and Huttenlocher), squared distances in samples
+    /**
+     * exact Euclidean distance transform (Felzenszwalb and Huttenlocher), squared distances in samples
+     */
     constexpr double kFar = 1e20;
 
     void Edt1D(

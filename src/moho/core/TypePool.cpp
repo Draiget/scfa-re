@@ -38,7 +38,9 @@ namespace moho
       std::atomic_flag& mFlag;
     };
 
-    // Blocks per chunk: about 64 KB of objects, at least 64 of them.
+    /**
+     * Blocks per chunk: about 64 KB of objects, at least 64 of them.
+     */
     [[nodiscard]] std::size_t ChunkBlocks(
       const std::size_t blockSize
     ) noexcept

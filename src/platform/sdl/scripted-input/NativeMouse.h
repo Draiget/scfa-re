@@ -9,7 +9,9 @@ namespace platform::window::test::steps
 {
   struct InputState;
 
-  // SDL reports absolute mouse events under the global ID.
+  /**
+   * SDL reports absolute mouse events under the global ID.
+   */
   inline constexpr SDL_MouseID kAbsoluteMouseId = 0;
 
   struct MouseButtonReceipt

@@ -45,8 +45,10 @@ clang++: error: linker command failed with exit code 1 (use -v to see invocation
 )text");
 }
 
-// The error itself stays, also between more lines than the output shows
-// (https://github.com/Draiget/scfa-re/issues/1340).
+/**
+ * The error itself stays, also between more lines than the output shows
+ * (https://github.com/Draiget/scfa-re/issues/1340).
+ */
 TEST(
   Failures,
   OfALongFailureKeepTheError
@@ -72,8 +74,10 @@ TEST(
   );
 }
 
-// Of a program with a failed test only that one, of a crash the test it came in, and everything of a program that
-// failed though its tests passed: there a sanitizer has spoken. A skipped test did not fail.
+/**
+ * Of a program with a failed test only that one, of a crash the test it came in, and everything of a program that
+ * failed though its tests passed: there a sanitizer has spoken. A skipped test did not fail.
+ */
 TEST(
   Failures,
   OfTestsAreTheOutputOfThoseThatFailed
@@ -102,8 +106,10 @@ WARNING: ThreadSanitizer: data race (pid=1)
 )text");
 }
 
-// Each way in which ctest writes the end of a program that did not pass, on each system: with the seconds right behind
-// the word from 100 on, and on Windows with the code of an abort on a line of its own.
+/**
+ * Each way in which ctest writes the end of a program that did not pass, on each system: with the seconds right behind
+ * the word from 100 on, and on Windows with the code of an abort on a line of its own.
+ */
 TEST(
   Failures,
   NameEveryWayInWhichAProgramEnds
@@ -126,8 +132,10 @@ FAILED: test abort_windows_late (Exit code 0xc0000374)
 )text");
 }
 
-// After a build that failed, the tests of what did not build are named with it already. One that did not run for
-// another reason is still a failure of its own.
+/**
+ * After a build that failed, the tests of what did not build are named with it already. One that did not run for
+ * another reason is still a failure of its own.
+ */
 TEST(
   Failures,
   ATestThatDidNotRunSaysWhy

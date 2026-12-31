@@ -38,16 +38,24 @@ namespace scfa::remote
     std::uint16_t port{};
     std::string token;
     std::int32_t uid{}; // `/serveruid`: the player the token was made for (the handshake names both)
-    // The player's own name, as the launcher they signed in with knows it: their name in a player-hosted lobby, where
-    // the server's is the seat's ("Player 2"). Empty: the server's.
+    /**
+     * The player's own name, as the launcher they signed in with knows it: their name in a player-hosted lobby, where
+     * the server's is the seat's ("Player 2"). Empty: the server's.
+     */
     std::string playerName;
-    // Issue #721, `/fallbackserver`: a second simulating player that serves this player too, as address and port; the
-    // game goes on with it when its own host falls silent. Empty: none.
+    /**
+     * Issue #721, `/fallbackserver`: a second simulating player that serves this player too, as address and port; the
+     * game goes on with it when its own host falls silent. Empty: none.
+     */
     std::string fallback;
-    // Issue #721: the players whose PCs `endpoint` and `fallback` are, for messages. Empty: their addresses.
+    /**
+     * Issue #721: the players whose PCs `endpoint` and `fallback` are, for messages. Empty: their addresses.
+     */
     std::string hostName;
     std::string fallbackName;
-    // Issue #720: another player's PC simulates for this one, which has no simulating program of its own.
+    /**
+     * Issue #720: another player's PC simulates for this one, which has no simulating program of its own.
+     */
     bool carried = false;
   };
 

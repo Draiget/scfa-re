@@ -378,8 +378,10 @@ namespace
    */
   scfa::PrimitiveSerHelper<moho::EPathPointState, int> gEPathPointStatePrimitiveSerializer;
 
-  // Constructing it runs MSVC's compiler-generated dynamic initializer for this
-  // global (__xc_a-reachable).
+  /**
+   * Constructing it runs MSVC's compiler-generated dynamic initializer for this
+   * global (__xc_a-reachable).
+   */
   moho::CPathPointSerializer gCPathPointSerializer;
 
   scfa::RType* gFastVectorCPathPointType = nullptr;
@@ -1647,11 +1649,13 @@ void moho::register_FastVectorCPathPointType()
 
 namespace
 {
-  // `ECollisionTypePrimitiveSerializer`, `SCollisionInfoSerializer`,
-  // `EPathPointStatePrimitiveSerializer`, and `CPathPointSerializer` are now
-  // genuine namespace-scope globals (declared above), so their constructors
-  // already run unconditionally at static-init time; this bootstrap no
-  // longer needs to force them.
+  /**
+   * `ECollisionTypePrimitiveSerializer`, `SCollisionInfoSerializer`,
+   * `EPathPointStatePrimitiveSerializer`, and `CPathPointSerializer` are now
+   * genuine namespace-scope globals (declared above), so their constructors
+   * already run unconditionally at static-init time; this bootstrap no
+   * longer needs to force them.
+   */
   struct CPathPointReflectionBootstrap
   {
     CPathPointReflectionBootstrap()

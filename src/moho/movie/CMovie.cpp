@@ -45,8 +45,10 @@ namespace moho
       std::int32_t noSupply = 0;
     };
 
-    // Legacy compatibility parameters. The independent backend ignores the
-    // caller arena; CMovie retains its work-buffer field to preserve layout.
+    /**
+     * Legacy compatibility parameters. The independent backend ignores the
+     * caller arena; CMovie retains its work-buffer field to preserve layout.
+     */
     using SofdecCreateParams = ::moho::MwsfcreCreateParams;
 
     constexpr std::int32_t kSofdecStatFailed = 4;

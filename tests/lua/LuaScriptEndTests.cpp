@@ -105,7 +105,9 @@ namespace
     ExpectEnded("while true do coroutine.resume(coroutine.create(function() while true do end end)) end");
   }
 
-  // A line or count hook has an instruction table of its own.
+  /**
+   * A line or count hook has an instruction table of its own.
+   */
   TEST_F(
     LuaScriptEnd,
     AScriptWithADebugHookEndsToo

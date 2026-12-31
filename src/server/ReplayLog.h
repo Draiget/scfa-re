@@ -46,7 +46,9 @@ namespace scfa::server
   private:
     mutable std::mutex mLock;
     std::vector<std::uint8_t> mBytes;
-    // Each write's end offset and time, in order: times only grow, so the bytes old enough end at one of these.
+    /**
+     * Each write's end offset and time, in order: times only grow, so the bytes old enough end at one of these.
+     */
     std::vector<std::pair<std::size_t, std::uint64_t>> mMarks;
     bool mFinished = false;
   };

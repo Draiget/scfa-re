@@ -51,7 +51,9 @@ namespace moho
       return (a << 24) | (rgb & 0x00FFFFFFu);
     }
 
-    // A filled circle centred at x, y (screen pixels) of `radius`.
+    /**
+     * A filled circle centred at x, y (screen pixels) of `radius`.
+     */
     [[nodiscard]] UiShapeLayer Dot(
       const float x,
       const float y,
@@ -68,7 +70,9 @@ namespace moho
       layer.mFillBottom = color;
       return layer;
     }
-    // What Lua told the engine (ScfaUi_BusyBox): the control the box hangs under, the words, the look.
+    /**
+     * What Lua told the engine (ScfaUi_BusyBox): the control the box hangs under, the words, the look.
+     */
     struct BusyBoxSpec
     {
       WeakPtr<CMauiControl> mAnchor;

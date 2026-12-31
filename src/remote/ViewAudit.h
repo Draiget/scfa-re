@@ -155,7 +155,9 @@ namespace scfa::remote
 
     std::array<std::atomic<std::uint64_t>, static_cast<std::size_t>(EViewAuditIncident::Count)> mIncidents{};
     std::mutex mLogLock;
-    // The sim thread's.
+    /**
+     * The sim thread's.
+     */
     std::vector<SPendingId> mPending;
     std::uint64_t mUnroutedSeen = 0;
     std::uint64_t mLuaViewBeats = 0;

@@ -209,7 +209,9 @@ namespace moho
       float sunColor[3]{1.0f, 1.0f, 1.0f};
       float ambient[3]{0.3f, 0.3f, 0.3f};
       float sky[3]{0.56f, 0.67f, 0.89f};
-      // The map's light as the terrain effect gets it, for the snow on units.
+      /**
+       * The map's light as the terrain effect gets it, for the snow on units.
+       */
       float mapSun[3]{1.0f, 1.0f, 1.0f};
       float mapAmbience[3]{0.3f, 0.3f, 0.3f};
       float shadowFill[3]{0.0f, 0.0f, 0.0f};
@@ -262,8 +264,10 @@ namespace moho
 
   namespace
   {
-    // Direct3D 9 has no readable depth buffer or vertex pulling. Use the depth test on the
-    // terrain mesh, a patch of the water plane and indexed quads from the existing batcher.
+    /**
+     * Direct3D 9 has no readable depth buffer or vertex pulling. Use the depth test on the
+     * terrain mesh, a patch of the water plane and indexed quads from the existing batcher.
+     */
     struct WeatherVariables
     {
       ShaderVar ground{}, snowParams{}, snowTint{}, snowPlace{}, wetLook{}, box{}, fall{}, pixels{}, color{}, water{};
@@ -291,8 +295,10 @@ namespace moho
 
     using Vertex = CD3DPrimBatcher::Vertex;
 
-    // Generate seeds once. Only the shader moves the drops. Limit the upload on the legacy path,
-    // where each drop travels through the vertex sheet four times instead of being instanced.
+    /**
+     * Generate seeds once. Only the shader moves the drops. Limit the upload on the legacy path,
+     * where each drop travels through the vertex sheet four times instead of being instanced.
+     */
     const Vertex* DropSeeds(
       const std::uint32_t count
     )

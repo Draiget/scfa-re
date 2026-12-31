@@ -64,7 +64,9 @@ namespace moho
     float mPoints[8] = {}; // line points x0 y0 .. x3 y3; a circle's centre x, y and radius
   };
   static_assert(sizeof(UiShapeGpu) == 160, "UiShapeGpu must match the shader's UiShape");
-  // the shader reads the same fields in the same order (kUiShapeHlsl's struct UiShape)
+  /**
+   * the shader reads the same fields in the same order (kUiShapeHlsl's struct UiShape)
+   */
   static_assert(offsetof(UiShapeGpu, mCorners) == 16 && offsetof(UiShapeGpu, mFillTop) == 48);
   static_assert(offsetof(UiShapeGpu, mCoreColor) == 64 && offsetof(UiShapeGpu, mEdgeColor) == 100);
   static_assert(offsetof(UiShapeGpu, mKind) == 120 && offsetof(UiShapeGpu, mPoints) == 128);
@@ -150,17 +152,23 @@ namespace moho
     float mRight = 0.0f;
     float mBottom = 0.0f;
     UiShapeGpu mShape{};
-    // Added in our engine implementation: a diagonal two-point line's quad turned along it (screen x, y of the
-    // top-left, top-right, bottom-right and bottom-left corners), so the shader runs only near the line; the
-    // rectangle above still bounds it and sets the shape's local origin.
+    /**
+     * Added in our engine implementation: a diagonal two-point line's quad turned along it (screen x, y of the
+     * top-left, top-right, bottom-right and bottom-left corners), so the shader runs only near the line; the
+     * rectangle above still bounds it and sets the shape's local origin.
+     */
     bool mOriented = false;
     float mCorners[8] = {};
-    // Added in our engine implementation: a box that draws nothing deep inside (no fill, scan lines or shadow) has
-    // this screen rectangle (left, top, right, bottom) cut out, and is drawn as four strips around it.
+    /**
+     * Added in our engine implementation: a box that draws nothing deep inside (no fill, scan lines or shadow) has
+     * this screen rectangle (left, top, right, bottom) cut out, and is drawn as four strips around it.
+     */
     bool mHasHole = false;
     float mHole[4] = {};
-    // Added in our engine implementation: a filled box's middle (screen left, top, right, bottom) where every band,
-    // halo and the shadow's edge add exactly nothing, so UiShapeInteriorShade gives what UiShapeShade gives there.
+    /**
+     * Added in our engine implementation: a filled box's middle (screen left, top, right, bottom) where every band,
+     * halo and the shadow's edge add exactly nothing, so UiShapeInteriorShade gives what UiShapeShade gives there.
+     */
     bool mHasInterior = false;
     float mInterior[4] = {};
   };

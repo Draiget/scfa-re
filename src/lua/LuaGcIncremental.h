@@ -111,10 +111,12 @@ namespace lua
 
   namespace igc
   {
-    // The mark bits of a state on this collector (Lua 5.1's lgc.h colours). The shipped collector uses bits 0x01
-    // (marked), 0x02 (a userdata's pending finalizer; a table's weak keys), 0x04 (a table's weak values) and 0x10
-    // (fixed): 0x02, 0x04 and 0x10 keep their meaning here, and the colours take bits the shipped collector never sets,
-    // so no object of a state on the shipped collector is ever black.
+    /**
+     * The mark bits of a state on this collector (Lua 5.1's lgc.h colours). The shipped collector uses bits 0x01
+     * (marked), 0x02 (a userdata's pending finalizer; a table's weak keys), 0x04 (a table's weak values) and 0x10
+     * (fixed): 0x02, 0x04 and 0x10 keep their meaning here, and the colours take bits the shipped collector never sets,
+     * so no object of a state on the shipped collector is ever black.
+     */
     inline constexpr lu_byte kWhite0 = 0x20u;
     inline constexpr lu_byte kWhite1 = 0x40u;
     inline constexpr lu_byte kWhiteBits = kWhite0 | kWhite1;

@@ -314,7 +314,9 @@ namespace
     EXPECT_TRUE(Bool("return first.item.key == 'new' and first.color == 'clear' and writes == 3"));
   }
 
-  // The rows of a ring move with their items, so each has to stand at its item's place, with the light at the mouse's.
+  /**
+   * The rows of a ring move with their items, so each has to stand at its item's place, with the light at the mouse's.
+   */
   TEST_F(
     LuaLauncherWidgets,
     ARingOfRowsShowsEachItemAtItsPlaceAndTheLightUnderTheMouse
@@ -549,7 +551,9 @@ namespace
     EXPECT_TRUE(Bool("return not handled and target == nil"));
   }
 
-  // A panel at 100,100 of 1000 by 600 on a 1920 by 1080 screen, its header the band above y 180, at least 940 by 460.
+  /**
+   * A panel at 100,100 of 1000 by 600 on a 1920 by 1080 screen, its header the band above y 180, at least 940 by 460.
+   */
   constexpr const char* kMovablePanel = R"(
     panel = Control()
     panel:Place(100, 100, 1000, 600)
@@ -567,7 +571,9 @@ namespace
     end
   )";
 
-  // Issue #1411: the tabs under Play, one more than before, end inside their row in the longest language.
+  /**
+   * Issue #1411: the tabs under Play, one more than before, end inside their row in the longest language.
+   */
   TEST_F(
     LuaLauncherWidgets,
     TheTabsOfAStripStandCloserWhereTheirRowIsShort
@@ -766,7 +772,9 @@ namespace
     EXPECT_EQ(Str("return small.panel.Width() .. 'x' .. small.panel.Height()"), "400x300");
   }
 
-  // At one depth the older dialog's controls would lie over the newer one and take its clicks and taps.
+  /**
+   * At one depth the older dialog's controls would lie over the newer one and take its clicks and taps.
+   */
   TEST_F(
     LuaLauncherWidgets,
     ADialogOpensOverThoseOpenOnTheSameScreen
@@ -789,8 +797,10 @@ namespace
     EXPECT_EQ(Num("return options.Depth()"), 510.0);
   }
 
-  // Esc, and Back on a phone: one thing at a time, the newest first, and a dialog with more to end than its controls
-  // through its own Close. One that went with its screen counts no more.
+  /**
+   * Esc, and Back on a phone: one thing at a time, the newest first, and a dialog with more to end than its controls
+   * through its own Close. One that went with its screen counts no more.
+   */
   TEST_F(
     LuaLauncherWidgets,
     EscClosesTheNewestDialogFirstAndThenNothing
@@ -889,7 +899,9 @@ namespace
     EXPECT_GT(Num("return list.first"), Num("return after"));
   }
 
-  // An area can hold more than its rows, a heading say: the list knows the height of a row, for the drag and the fling.
+  /**
+   * An area can hold more than its rows, a heading say: the list knows the height of a row, for the drag and the fling.
+   */
   TEST_F(
     LuaLauncherWidgets,
     AFingerMovesAListByTheHeightOfItsRows
@@ -1050,8 +1062,10 @@ namespace
     EXPECT_FLOAT_EQ(Num("return afterJump"), Num("return jumpedPos"));
   }
 
-  // The lobby opened FAF's new patch notes while its room was still being built: the room took the motion over, and the
-  // list of versions, its rows still clear, stayed empty.
+  /**
+   * The lobby opened FAF's new patch notes while its room was still being built: the room took the motion over, and the
+   * list of versions, its rows still clear, stayed empty.
+   */
   TEST_F(
     LuaLauncherWidgets,
     RowsThatFadeInArriveWhenAnotherScreenTakesTheMotion
@@ -1163,7 +1177,9 @@ namespace
     EXPECT_NEAR(Num("return d60"), Num("return d120"), 2.0);
   }
 
-  // A page 800 units wide from 36, 100; its strip of pages above it ends at 236.
+  /**
+   * A page 800 units wide from 36, 100; its strip of pages above it ends at 236.
+   */
   constexpr const char* kPage = R"(
     page = Control()
     page:Place(36, 100, 800, 300)
@@ -1216,7 +1232,9 @@ namespace
     EXPECT_EQ(Str("return list.Top() .. ',' .. detail.Top()"), "142,142");
   }
 
-  // Thirty cards of 240 by 150 units, ten apart, over 1000 by 500.
+  /**
+   * Thirty cards of 240 by 150 units, ten apart, over 1000 by 500.
+   */
   TEST_F(
     LuaLauncherWidgets,
     CardsKeepTheirSizeAndFillALowWindowsAreaAndScrollToTheLastRow
@@ -2049,8 +2067,10 @@ namespace
     )");
   }
 
-  // The lobby's row of an empty seat opens its list by the first click; a slow double click's second one comes to the
-  // list's cover.
+  /**
+   * The lobby's row of an empty seat opens its list by the first click; a slow double click's second one comes to the
+   * list's cover.
+   */
   TEST_F(
     LuaLauncherWidgets,
     ADropdownPassesOnTheSecondClickOfALeftDoubleClickAndCloses
@@ -2148,7 +2168,9 @@ namespace
     )");
   }
 
-  // `source` as a quoted Lua string.
+  /**
+   * `source` as a quoted Lua string.
+   */
   std::string QuotedLua(
     const std::string& source
   )
@@ -2168,7 +2190,9 @@ namespace
     return out + "\"";
   }
 
-  // look.lua: Metal on a desktop, Modern on Android; the player's choice, then /launcherlook, decide over that.
+  /**
+   * look.lua: Metal on a desktop, Modern on Android; the player's choice, then /launcherlook, decide over that.
+   */
   TEST_F(
     LuaLauncherWidgets,
     TheLauncherLookFollowsThePlatformThenThePlayersChoiceThenTheFlag
@@ -2270,8 +2294,10 @@ namespace
     EXPECT_EQ(Num("return reopened"), 1.0);
   }
 
-  // gamemenu.lua OwnOptions: ours with the remastered look on or off; the game's own Options and Key bindings only
-  // where the game menu is the game's own too (Launcher-style menus) and with /fafmenu.
+  /**
+   * gamemenu.lua OwnOptions: ours with the remastered look on or off; the game's own Options and Key bindings only
+   * where the game menu is the game's own too (Launcher-style menus) and with /fafmenu.
+   */
   TEST_F(
     LuaLauncherWidgets,
     GameOptionsAreOursUnlessTheMenusAreTheGamesOwn
@@ -2330,7 +2356,9 @@ namespace
     EXPECT_FALSE(Bool("onScreen = false return menu.ReopenOptions()"));
   }
 
-  // The loader of FAF's player pictures, alone: every way a download can end.
+  /**
+   * The loader of FAF's player pictures, alone: every way a download can end.
+   */
   TEST_F(
     LuaLauncherWidgets,
     PlayerPicturesAreAskedForOnceRetriedAfterAFailureAndStopAskingWhenThereIsNone

@@ -117,8 +117,10 @@ namespace moho
      */
     [[nodiscard]] bool SendToCard(int end);
 
-    // Added in our engine implementation: every lock writes here, once per particle. The card's own buffer takes the
-    // instances only for a draw of this buffer alone; a gathered draw copies them from here.
+    /**
+     * Added in our engine implementation: every lock writes here, once per particle. The card's own buffer takes the
+     * instances only for a draw of this buffer alone; a gathered draw copies them from here.
+     */
     std::unique_ptr<Instanced[]> mInstances;
     int mOnCard = 0; // how many leading instances the card's buffer holds
 

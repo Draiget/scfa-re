@@ -442,9 +442,11 @@ float4 PSCube( float3 dir : TEXCOORD0 ) : COLOR0 { return texCUBE( AnySampler, d
   EXPECT_TRUE(Contains(hlsl, "SamplerState scfa_smp_Unbound : register(s2);"));
 }
 
-// Added in our engine implementation (ren_ShadowCascades): the lighting shadow samplers read through the
-// cascade atlas, the blur samplers on the same texture don't, and a sampler passed on whole keeps the
-// plain type.
+/**
+ * Added in our engine implementation (ren_ShadowCascades): the lighting shadow samplers read through the
+ * cascade atlas, the blur samplers on the same texture don't, and a sampler passed on whole keeps the
+ * plain type.
+ */
 TEST(
   GalModernHlsl,
   ShadowLookupSamplersReadThroughTheCascadeAtlas
@@ -496,8 +498,10 @@ float4 PassPS( float2 uv : TEXCOORD0 ) : COLOR0 { return Look( shadowSampler, uv
   gShadowCascadesBlocked.store(false);
 }
 
-// Added in our engine implementation (tessellation): a pass naming a hull and a domain function gets attributed
-// entry points around them, with the vertex shader's output as the patch's control point.
+/**
+ * Added in our engine implementation (tessellation): a pass naming a hull and a domain function gets attributed
+ * entry points around them, with the vertex shader's output as the patch's control point.
+ */
 TEST(
   GalModernHlsl,
   TessellatedPassesGetHullAndDomainEntries
@@ -526,8 +530,10 @@ TEST(
   EXPECT_TRUE(Contains(hlsl, "Factors(scfa_patch[0], scfa_patch[1], scfa_patch[2])"));
 }
 
-// A hull shader without its domain shader (or the reverse) is not a tessellated pass: the pass keeps neither
-// and is marked, so the engine's load check refuses it rather than drawing patch points as triangles.
+/**
+ * A hull shader without its domain shader (or the reverse) is not a tessellated pass: the pass keeps neither
+ * and is marked, so the engine's load check refuses it rather than drawing patch points as triangles.
+ */
 TEST(
   GalModernHlsl,
   AHullShaderWithoutItsDomainShaderDropsBoth
@@ -548,7 +554,9 @@ TEST(
   ));
 }
 
-// A domain function that doesn't take the weights and three points can't be wrapped: both stages go.
+/**
+ * A domain function that doesn't take the weights and three points can't be wrapped: both stages go.
+ */
 TEST(
   GalModernHlsl,
   ADomainFunctionWithTheWrongParametersDropsTheTessellation
@@ -574,8 +582,10 @@ TEST(
   EXPECT_TRUE(HasNote(generated.modern.notes, "technique Tessellated: Place needs 4 varying parameters"));
 }
 
-// Added in our engine implementation (ren_TextureAnisotropy): only a trilinear sampler that wraps both ways
-// turns anisotropic.
+/**
+ * Added in our engine implementation (ren_TextureAnisotropy): only a trilinear sampler that wraps both ways
+ * turns anisotropic.
+ */
 TEST(
   GalTextureFiltering,
   OnlyTiledTrilinearSamplersTurnAnisotropic
@@ -614,7 +624,9 @@ TEST(
   gTextureAnisotropy = saved;
 }
 
-// ren_TaaSharp: while the world is drawn smaller than it is shown, the same textures are read finer, and no others.
+/**
+ * ren_TaaSharp: while the world is drawn smaller than it is shown, the same textures are read finer, and no others.
+ */
 TEST(
   GalTextureFiltering,
   ASmallerWorldReadsItsTiledTexturesFiner
@@ -644,7 +656,9 @@ TEST(
   gTextureAnisotropy = anisotropy;
 }
 
-// The same rule on the numbers a Direct3D 11 sampler state carries (Effects 11 samplers take it, EffectSamplersD3D11).
+/**
+ * The same rule on the numbers a Direct3D 11 sampler state carries (Effects 11 samplers take it, EffectSamplersD3D11).
+ */
 TEST(
   GalTextureFiltering,
   RuleIsDecidedOnTheSamplerDescriptionAlone

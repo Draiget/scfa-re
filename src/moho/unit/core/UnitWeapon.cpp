@@ -519,8 +519,10 @@ namespace
 
 namespace moho
 {
-  // Added in our engine implementation (dedicated-server plan WPL.4), declared in
-  // ID3DDeviceResources.h.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4), declared in
+   * ID3DDeviceResources.h.
+   */
   DeviceTextureLookupHook sDeviceTextureLookup = nullptr;
 
   scfa::RType* UnitWeapon::sType = nullptr;

@@ -139,8 +139,10 @@ TEST(
   });
 }
 
-// A pixel under the clouds' rows blends samples that all point down, and a pixel in them reads no sample past the
-// march.
+/**
+ * A pixel under the clouds' rows blends samples that all point down, and a pixel in them reads no sample past the
+ * march.
+ */
 TEST(
   SkyRowsTests,
   TheCloudsReadOnlySamplesThatWereMarched
@@ -168,7 +170,9 @@ TEST(
   });
 }
 
-// Looking straight down there is neither sky nor cloud; looking up there is sky in every row.
+/**
+ * Looking straight down there is neither sky nor cloud; looking up there is sky in every row.
+ */
 TEST(
   SkyRowsTests,
   StraightDownAndUp
@@ -184,7 +188,9 @@ TEST(
   EXPECT_EQ(up.cloudSamples, 270);
 }
 
-// A matrix that is not a view's (not a number) leaves the whole view to the sky.
+/**
+ * A matrix that is not a view's (not a number) leaves the whole view to the sky.
+ */
 TEST(
   SkyRowsTests,
   ABrokenMatrixCutsNothing

@@ -119,7 +119,9 @@ TEST(
   EXPECT_EQ(seen.requests[0].Header("authorization"), "Bearer secret");
 }
 
-// A sign-in's POST holds the refresh token: no other server gets it.
+/**
+ * A sign-in's POST holds the refresh token: no other server gets it.
+ */
 TEST(
   HttpRedirect,
   ABodyNeverGoesToAnotherServer
@@ -160,7 +162,9 @@ TEST(
   EXPECT_EQ(platform::http::HeadersForOtherServer(""), "");
 }
 
-// A caller that may give a large upload up (Call::stop, the launcher's bug report) sends the same bytes, in pieces.
+/**
+ * A caller that may give a large upload up (Call::stop, the launcher's bug report) sends the same bytes, in pieces.
+ */
 TEST(
   HttpBody,
   ALargeOneArrivesWholeOrIsGivenUp

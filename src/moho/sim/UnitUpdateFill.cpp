@@ -40,8 +40,10 @@ namespace moho
       EntId mEntityId = 0;
     };
 
-    // Static, so recording a fill never allocates (that would shift the sim heap). A packet with
-    // more records than this sends the rest down the serial path.
+    /**
+     * Static, so recording a fill never allocates (that would shift the sim heap). A packet with
+     * more records than this sends the rest down the serial path.
+     */
     constexpr std::size_t kMaxUnitUpdateFills = 1u << 16;
     SUnitUpdateFill sUnitUpdateFills[kMaxUnitUpdateFills];
     std::size_t sUnitUpdateFillCount = 0;
@@ -65,8 +67,10 @@ namespace moho
     std::size_t sEntityUpdateFillCount = 0;
     SSyncData* sActiveSyncData = nullptr;
 
-    // Records per worker chunk. Fills are independent, so this only sets the dispatch overhead;
-    // it never depends on the worker count.
+    /**
+     * Records per worker chunk. Fills are independent, so this only sets the dispatch overhead;
+     * it never depends on the worker count.
+     */
     constexpr std::size_t kUnitUpdateFillGrain = 128;
   } // namespace
 

@@ -130,8 +130,10 @@ namespace platform::speed
       Answer mHeld;
     };
 
-    // Windows 11 2024 has an energy saver that also a computer on mains power can have on: GUID_ENERGY_SAVER_STATUS of
-    // winnt.h, which older SDKs lack.
+    /**
+     * Windows 11 2024 has an energy saver that also a computer on mains power can have on: GUID_ENERGY_SAVER_STATUS of
+     * winnt.h, which older SDKs lack.
+     */
     constexpr GUID kEnergySaver{0x550e8400, 0xe29b, 0x41d4, {0xa7, 0x16, 0x44, 0x66, 0x55, 0x44, 0x00, 0x00}};
     constexpr int kNotTold = -1;
     std::atomic<int> sEnergySaver{kNotTold}; ///< 0 it is off

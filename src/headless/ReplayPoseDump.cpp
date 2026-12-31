@@ -27,11 +27,15 @@ namespace scfa::headless
   {
     constexpr double kOverDistance = 0.05; // world units: a drawn bone this far off is a visible difference
     constexpr double kOverDegrees = 2.0;
-    // A pose kept out of sight: its played bones stop at the quantised value of what was drawn, no further apart.
+    /**
+     * A pose kept out of sight: its played bones stop at the quantised value of what was drawn, no further apart.
+     */
     constexpr double kKeptDistance = 0.01;
     constexpr double kKeptDegrees = 0.5;
-    // The poses' world transforms this far apart: the cause is where they stand (above the position quantiser's
-    // 1/64 a side, up to 0.027 across).
+    /**
+     * The poses' world transforms this far apart: the cause is where they stand (above the position quantiser's
+     * 1/64 a side, up to 0.027 across).
+     */
     constexpr double kWorldCause = 0.03;
     constexpr float kSamples[3] = {0.0f, 0.5f, 1.0f};
 

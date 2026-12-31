@@ -40,7 +40,9 @@ namespace
   constexpr std::uint32_t kWorkWords = 1U << 17U;
   constexpr float kSea = 28.0f;
 
-  // cbuffer FieldConstants, as LightField.cpp fills it.
+  /**
+   * cbuffer FieldConstants, as LightField.cpp fills it.
+   */
   struct Constants
   {
     float origin[4]{};
@@ -62,7 +64,9 @@ namespace
     Bodies,
   };
 
-  // What one frame has in it; the window's origin in tiles.
+  /**
+   * What one frame has in it; the window's origin in tiles.
+   */
   struct Frame
   {
     int tileX = 4;
@@ -194,7 +198,9 @@ namespace
         mPixel != nullptr;
     }
 
-    // Works the frame out in both ways; returns by how much the two atlases differ where the view reads them.
+    /**
+     * Works the frame out in both ways; returns by how much the two atlases differ where the view reads them.
+     */
     [[nodiscard]] Difference Play(
       const Frame& frame
     )
@@ -534,7 +540,9 @@ namespace
     int mLastZ = 0;
   };
 
-  // Lights of every kind over the hills, some under the water.
+  /**
+   * Lights of every kind over the hills, some under the water.
+   */
   [[nodiscard]] std::vector<float> Lights(
     const int count,
     const std::uint32_t seed
@@ -562,7 +570,9 @@ namespace
     return lights;
   }
 
-  // One light near the middle of the window, over the ground or water.
+  /**
+   * One light near the middle of the window, over the ground or water.
+   */
   [[nodiscard]] std::vector<float> OneLight(
     const float x
   )
@@ -584,7 +594,9 @@ namespace
     return casters;
   }
 
-  // The last bits of a half float, and of the sums, whose order may differ.
+  /**
+   * The last bits of a half float, and of the sums, whose order may differ.
+   */
   void ExpectSame(
     const Difference& difference
   )
@@ -594,7 +606,9 @@ namespace
     EXPECT_LT(difference.sun, 0.002f);
   }
 
-  // A battle's worth of changes: dark, one light, many, a window that moves, a sun that moves, dark again.
+  /**
+   * A battle's worth of changes: dark, one light, many, a window that moves, a sun that moves, dark again.
+   */
   [[nodiscard]] std::vector<Frame> Changes()
   {
     std::vector<Frame> frames;

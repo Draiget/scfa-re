@@ -58,8 +58,10 @@ namespace
     }
   };
 
-  // The first account from this one on whose port is free: the parts of this program run beside each other, each with
-  // accounts of its own.
+  /**
+   * The first account from this one on whose port is free: the parts of this program run beside each other, each with
+   * accounts of its own.
+   */
   std::unique_ptr<Networking> FreeAccount(
     const std::uint64_t first
   )
@@ -82,7 +84,9 @@ namespace
       ASSERT_TRUE(b.Attach(&steamB, &steamB));
     }
 
-    // Before the networks: they outlive every call into them.
+    /**
+     * Before the networks: they outlive every call into them.
+     */
     std::unique_ptr<Networking> accountA = FreeAccount(101);
     std::unique_ptr<Networking> accountB = FreeAccount(accountA->Account() - Networking::kFirstAccount + 1);
     Networking& steamA = *accountA;

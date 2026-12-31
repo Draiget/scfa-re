@@ -46,7 +46,9 @@ namespace moho
   struct SPerArmyReconInfo
   {
     std::uint8_t mNeedsFlush;
-    // Changed in our engine implementation: what every refresh reads and writes, first.
+    /**
+     * Changed in our engine implementation: what every refresh reads and writes, first.
+     */
     std::uint8_t mMaybeDead;
     std::uint32_t mReconFlags;
     union
@@ -573,14 +575,20 @@ namespace moho
 
     WeakPtr<Unit> mCreator;
 #if SCFA_ARCH_64BIT
-    // One army's bit changes on the sim thread while workers refresh the records of the others.
+    /**
+     * One army's bit changes on the sim thread while workers refresh the records of the others.
+     */
     std::uint32_t mKnownByArmies = 0u;
-    // Added in our engine implementation (sim_ReconRefreshSkip): bit a = army a's record already holds what a
-    // by-blip refresh would write for a source unit equal to the summary below, and holds no poses. Any other
-    // writer of the record (flags, the per-army refresh) clears the bit; workers and the sim thread change it,
-    // so it is atomic.
+    /**
+     * Added in our engine implementation (sim_ReconRefreshSkip): bit a = army a's record already holds what a
+     * by-blip refresh would write for a source unit equal to the summary below, and holds no poses. Any other
+     * writer of the record (flags, the per-army refresh) clears the bit; workers and the sim thread change it,
+     * so it is atomic.
+     */
     std::uint32_t mReconSynced = 0u;
-    // The source unit's values the synced records hold (bit for bit), written only by the by-blip refresh.
+    /**
+     * The source unit's values the synced records hold (bit for bit), written only by the by-blip refresh.
+     */
     float mSumHealth = 0.0f;
     float mSumMaxHealth = 0.0f;
     float mSumFraction = 0.0f;
@@ -614,16 +622,20 @@ namespace moho
      */
     std::uint8_t mNameCurrent = 0u;
 #endif
-    // Changed in our engine implementation: the jam offset and the stale flag next to the source, as
-    // every step's Refresh reads the offset.
+    /**
+     * Changed in our engine implementation: the jam offset and the stale flag next to the source, as
+     * every step's Refresh reads the offset.
+     */
     moho::math::Vector3f mJamOffset;
     std::uint8_t mDeleteWhenStale;
 #if SCFA_ARCH_64BIT
-    // Added in our engine implementation (sim_BlipPoseHint), in what was padding before the records: bit a = army a's
-    // record may hold a pose handle. Every write of a record's pose handles sets its bit (the per-army refresh and
-    // both handle exchanges; a new blip and a load start with all bits set); only the by-blip refresh clears a bit,
-    // after reading both handles of that record empty. Workers of different armies set bits at once, so it is changed
-    // atomically.
+    /**
+     * Added in our engine implementation (sim_BlipPoseHint), in what was padding before the records: bit a = army a's
+     * record may hold a pose handle. Every write of a record's pose handles sets its bit (the per-army refresh and
+     * both handle exchanges; a new blip and a load start with all bits set); only the by-blip refresh clears a bit,
+     * after reading both handles of that record empty. Workers of different armies set bits at once, so it is changed
+     * atomically.
+     */
     std::uint32_t mPoseMay = ~0u;
 #endif
     // Changed in our engine implementation: the per-army records' vector and the fake flag next to the

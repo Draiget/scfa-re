@@ -125,7 +125,9 @@ namespace platform::touch
     [[nodiscard]] bool OnDeposit(int id) const;
 
   private:
-    // The game's numbers (Griff.cpp PublishDraft): a head, then each place's.
+    /**
+     * The game's numbers (Griff.cpp PublishDraft): a head, then each place's.
+     */
     static constexpr int kOpenAt = 0;
     static constexpr int kPicksDepositAt = 1;
     static constexpr int kPlanCountAt = 2;

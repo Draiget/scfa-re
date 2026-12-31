@@ -26,8 +26,10 @@ namespace moho
      */
     SParticleBuffer();
 
-    // Sparse drawing metadata. Placement at a bone, an impact, and an emitter
-    // attached for its whole life can all use the same texture and blueprint.
+    /**
+     * Sparse drawing metadata. Placement at a bone, an impact, and an emitter
+     * attached for its whole life can all use the same texture and blueprint.
+     */
     struct GroundAttachment
     {
       std::size_t index;
@@ -40,7 +42,9 @@ namespace moho
     fa::vector<SWorldTrail> mTrails;
     fa::vector<SWorldBeam> mBeams;
     fa::vector<SWorldLight> mLights; // added in our engine implementation: Lua lights of this tick (visual only)
-    // Added in our engine implementation: what the sim's scripts ask of the map environment (visual only).
+    /**
+     * Added in our engine implementation: what the sim's scripts ask of the map environment (visual only).
+     */
     fa::vector<SWorldEnvironment> mEnvironment;
   };
 } // namespace moho

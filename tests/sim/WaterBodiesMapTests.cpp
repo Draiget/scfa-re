@@ -592,7 +592,9 @@ TEST(
   EXPECT_FLOAT_EQ(map->SurfaceIntersection(under, &hit).y, 30.0f);
 }
 
-// Levels that are no multiple of 1/128 are stored rounded: a ray into the lowest, flat reach still meets the water.
+/**
+ * Levels that are no multiple of 1/128 are stored rounded: a ray into the lowest, flat reach still meets the water.
+ */
 TEST(
   WaterRiversMap,
   RaysHitAFlatReachAtAnyLevel
@@ -620,7 +622,9 @@ TEST(
   }
 }
 
-// Steep lines meet thin water.
+/**
+ * Steep lines meet thin water.
+ */
 TEST(
   WaterRiversMap,
   SteepRaysMeetThinWater
@@ -641,7 +645,9 @@ TEST(
   }
 }
 
-// A line that is no line (a camera can make one) comes back: no water is found on it, and nothing hangs.
+/**
+ * A line that is no line (a camera can make one) comes back: no water is found on it, and nothing hangs.
+ */
 TEST(
   WaterRiversMap,
   ALineWithoutADirectionDoesNotHang

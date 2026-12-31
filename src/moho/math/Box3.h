@@ -156,7 +156,9 @@ namespace moho::math
       return true;
     }
 
-    // Reflection (moho/collision/CColPrimitiveBox3f.cpp).
+    /**
+     * Reflection (moho/collision/CColPrimitiveBox3f.cpp).
+     */
     void MemberDeserialize(scfa::ReadArchive* archive);
     void MemberSerialize(scfa::WriteArchive* archive) const;
   };

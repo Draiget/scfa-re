@@ -87,8 +87,10 @@ namespace x87_reference
       }
     }
 
-    // The recorded bits are a PC's. A routine takes and gives numbers as the engine holds them, with the other sign for
-    // a NaN on ARM64 (platform/NanSign.h).
+    /**
+     * The recorded bits are a PC's. A routine takes and gives numbers as the engine holds them, with the other sign for
+     * a NaN on ARM64 (platform/NanSign.h).
+     */
     template <class T>
     [[nodiscard]] T Argument(
       const std::uint64_t bits
@@ -176,7 +178,9 @@ namespace x87_reference
       }
     }
 
-    // q1[4], rhs[4], angle, oneMinusT, t
+    /**
+     * q1[4], rhs[4], angle, oneMinusT, t
+     */
     void EvaluateSlerp(
       const Implementation& x87,
       const Inputs& in,
@@ -191,7 +195,9 @@ namespace x87_reference
       Put(lanes, out);
     }
 
-    // vector[3], maxLength, lengthSq
+    /**
+     * vector[3], maxLength, lengthSq
+     */
     void EvaluateScaleMaxLength(
       const Implementation& x87,
       const Inputs& in,
@@ -204,7 +210,9 @@ namespace x87_reference
       Put(lanes, out);
     }
 
-    // vector[3], lengthSq, length
+    /**
+     * vector[3], lengthSq, length
+     */
     void EvaluateScaleToLength(
       const Implementation& x87,
       const Inputs& in,
@@ -218,7 +226,9 @@ namespace x87_reference
       Put(lanes, out);
     }
 
-    // vector[3], scale
+    /**
+     * vector[3], scale
+     */
     void EvaluateScale(
       const Implementation& x87,
       const Inputs& in,
@@ -231,7 +241,9 @@ namespace x87_reference
       Put(lanes, out);
     }
 
-    // vector[3], target[3], the vector's squared length
+    /**
+     * vector[3], target[3], the vector's squared length
+     */
     void EvaluateScaleToLengthOf(
       const Implementation& x87,
       const Inputs& in,
@@ -245,7 +257,9 @@ namespace x87_reference
       Put(lanes, out);
     }
 
-    // box[15], axis[3]
+    /**
+     * box[15], axis[3]
+     */
     void EvaluateBoxRadius(
       const Implementation& x87,
       const Inputs& in,
@@ -308,7 +322,9 @@ namespace x87_reference
       Put((x87.*Member)(Register(in, 0), Register(in, 2)), out);
     }
 
-    // The constants fldln2 and fldlg2 load, rounded to nearest.
+    /**
+     * The constants fldln2 and fldlg2 load, rounded to nearest.
+     */
     constexpr Extended kLn2{0xB17217F7D1CF79ACull, 0x3FFE};
     constexpr Extended kLg2{0x9A209A84FBCFF799ull, 0x3FFD};
 
@@ -322,7 +338,9 @@ namespace x87_reference
       Put(x87.fyl2x(Y, Register(in, 0)), out);
     }
 
-    // fpatan on the operands asin and acos form from x; both implementations take the same ones.
+    /**
+     * fpatan on the operands asin and acos form from x; both implementations take the same ones.
+     */
     template <bool Cosine>
     void EvaluateArcOperands(
       const Implementation& x87,

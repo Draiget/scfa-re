@@ -43,7 +43,9 @@ namespace
     return value;
   }
 
-  // A node index as ui.lua writes it (0-based, -1 for none), or -2 when it is no whole number.
+  /**
+   * A node index as ui.lua writes it (0-based, -1 for none), or -2 when it is no whole number.
+   */
   int Index(
     const float value
   )

@@ -31,7 +31,9 @@ namespace scfa::replays
   using Corpus = std::map<long long, Game>;
   [[nodiscard]] Corpus ReadCorpus(const fs::path& path);
 
-  // One list for every game version: a run keeps the ids that its version's corpus holds (PR_REPLAY_CHECK.md).
+  /**
+   * One list for every game version: a run keeps the ids that its version's corpus holds (PR_REPLAY_CHECK.md).
+   */
   [[nodiscard]] std::span<const long long> CoreSet();
   [[nodiscard]] std::span<const long long> ExtendedSet(); ///< without the core set
 

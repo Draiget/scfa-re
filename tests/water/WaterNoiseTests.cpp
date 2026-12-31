@@ -74,7 +74,9 @@ namespace
 {
   constexpr unsigned kSide = 128U;
 
-  // the cells: some near the middle of the map, some thousands away on either side
+  /**
+   * the cells: some near the middle of the map, some thousands away on either side
+   */
   constexpr char kRun[] = R"HLSL(
 RWStructuredBuffer<float4> Out : register(u0);
 [numthreads(128, 1, 1)] void Main(uint3 id : SV_DispatchThreadID)
@@ -276,7 +278,9 @@ void Main(uint3 id : SV_DispatchThreadID)
     }
   }
 
-  // Numbers that change slowly from cell to cell along an axis show as streaks.
+  /**
+   * Numbers that change slowly from cell to cell along an axis show as streaks.
+   */
   TEST(
     ExactNoise,
     NoStreaksAlongAnAxis

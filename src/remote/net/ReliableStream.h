@@ -229,13 +229,17 @@ namespace scfa::remote::net
     std::uint64_t mRepeatFirstGapUs = 30'000;
     std::uint64_t mNowUs = 0;
     bool mRepeatsActive = true;
-    // Repeats only while this little is in flight: game beats are tens of bytes; a large order or a save would be
-    // sent several times over on an uplink it already fills.
+    /**
+     * Repeats only while this little is in flight: game beats are tens of bytes; a large order or a save would be
+     * sent several times over on an uplink it already fills.
+     */
     std::uint64_t mRepeatMaxInFlight = 0;
     std::deque<Repeat> mRepeatQueue;
     std::uint64_t mBytesRepeated = 0;
-    // Issue #529, timeout copies (SetTimeoutCopy): lost ranges counted by the timeout and not yet resent, and the
-    // resent ones waiting for their copy.
+    /**
+     * Issue #529, timeout copies (SetTimeoutCopy): lost ranges counted by the timeout and not yet resent, and the
+     * resent ones waiting for their copy.
+     */
     struct Copy
     {
       std::uint64_t begin = 0;

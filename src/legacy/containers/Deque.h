@@ -414,7 +414,9 @@ namespace fa
       return global % kBlockSize;
     }
 
-    // Returns a pointer to element for logical index n (0.._Mysize), assumes node exists for read.
+    /**
+     * Returns a pointer to element for logical index n (0.._Mysize), assumes node exists for read.
+     */
     T* ptr_at(
       size_type logical_index
     ) const
@@ -427,7 +429,9 @@ namespace fa
       return base + within;
     }
 
-    // Ensures node for write at logical index exists (allocates node storage if needed).
+    /**
+     * Ensures node for write at logical index exists (allocates node storage if needed).
+     */
     void ensure_node_for_write(
       size_type logical_index
     )

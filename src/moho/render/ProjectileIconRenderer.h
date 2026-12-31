@@ -93,7 +93,9 @@ namespace moho
     std::uint32_t mSlotCapacity = 0U;
     std::vector<ViewStream> mStreams;
 
-    // The pending icons and the textures they use, by first use.
+    /**
+     * The pending icons and the textures they use, by first use.
+     */
     const void* mViewKey = nullptr;
     std::vector<ProjectileIconInstance> mPending;
     std::vector<std::shared_ptr<CD3DBatchTexture>> mTextures;

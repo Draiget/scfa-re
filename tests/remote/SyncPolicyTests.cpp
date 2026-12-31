@@ -93,7 +93,9 @@ TEST(
   }
 }
 
-// The committed policy file is what the compiled table says: a change to one without the other fails here.
+/**
+ * The committed policy file is what the compiled table says: a change to one without the other fails here.
+ */
 TEST(
   SyncPolicy,
   CommittedPolicyIsTheCompiledTable
@@ -117,8 +119,10 @@ TEST(
   }
 }
 
-// A voice cue the sim writes at focus -1 (a map's voice-over through `ScenarioFramework.Dialogue`) is written by every
-// lockstep client; an army's own cues come from its brain's thread, which runs under that army's view.
+/**
+ * A voice cue the sim writes at focus -1 (a map's voice-over through `ScenarioFramework.Dialogue`) is written by every
+ * lockstep client; an army's own cues come from its brain's thread, which runs under that army's view.
+ */
 TEST(
   SyncPolicy,
   VoiceReachesEveryPlayer
@@ -130,7 +134,9 @@ TEST(
   EXPECT_EQ(scfa::remote::RouteOfSyncKey("ChatMessages", known), ESyncRoute::Chat);
 }
 
-// `ChatReachesFocus` is 3840's `ChatUtils.IsLocalRecipient`, case by case (armies 0-based here).
+/**
+ * `ChatReachesFocus` is 3840's `ChatUtils.IsLocalRecipient`, case by case (armies 0-based here).
+ */
 TEST(
   SyncPolicy,
   ChatReachesWhomIsLocalRecipientLetsThrough
@@ -155,8 +161,10 @@ TEST(
   EXPECT_FALSE(ChatReachesFocus(0, 0, EChatTo::Other, -1, true));
 }
 
-// A string `to` as `IsLocalRecipient` reads it: 3841's Notify lines (`'notify'`) reach the sender and its allies, as
-// `'allies'` does; anything else no player.
+/**
+ * A string `to` as `IsLocalRecipient` reads it: 3841's Notify lines (`'notify'`) reach the sender and its allies, as
+ * `'allies'` does; anything else no player.
+ */
 TEST(
   SyncPolicy,
   ChatNotifyLinesReachTheSenderAndAllies
@@ -177,7 +185,9 @@ TEST(
   EXPECT_TRUE(ChatReachesFocus(-1, 2, ChatToOfText("notify"), -1, false));
 }
 
-// A policy file in use answers every lookup; the compiled table stays as it is.
+/**
+ * A policy file in use answers every lookup; the compiled table stays as it is.
+ */
 TEST(
   SyncPolicy,
   LoadedPolicyAnswersLookups

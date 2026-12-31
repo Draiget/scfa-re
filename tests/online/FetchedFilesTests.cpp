@@ -99,7 +99,9 @@ namespace
     EXPECT_EQ(Place(files, false), mFolders.own) << "the player chose it";
   }
 
-  // FAF's init file mounts these for the maps and mods in the player's folders, and knows no other folder.
+  /**
+   * FAF's init file mounts these for the maps and mods in the player's folders, and knows no other folder.
+   */
   TEST_F(
     FetchedFiles,
     WhatLaysInAFolderOfTheGamesLanguageComesBack
@@ -143,7 +145,9 @@ namespace
     return documents / moho::PathFromUtf8(games) / "Gas Powered Games" / "Supreme Commander Forged Alliance";
   }
 
-  // A phone had one of these for each language its game was played in.
+  /**
+   * A phone had one of these for each language its game was played in.
+   */
   TEST_F(
     FetchedFiles,
     SavesOfEveryLanguageMoveToOneFolder
@@ -179,7 +183,9 @@ namespace
     EXPECT_EQ(moho::fetched::BringSaves(mRoot / "none" / "My Games" / "a" / "b", false), 0u);
   }
 
-  // The original game still reads the folder of its language.
+  /**
+   * The original game still reads the folder of its language.
+   */
   TEST_F(
     FetchedFiles,
     SavesTheOriginalGameMayUseAreCopiedOnce
@@ -215,7 +221,9 @@ namespace
     EXPECT_FALSE(std::filesystem::exists(mine / "savegames" / "Ann" / "seton (Eigene Spiele).SCFASave"));
   }
 
-  // Players linked the names to one folder themselves.
+  /**
+   * Players linked the names to one folder themselves.
+   */
   TEST_F(
     FetchedFiles,
     ALinkToTheSameFolderIsNoOtherFolder
@@ -275,7 +283,9 @@ namespace
     EXPECT_FALSE(std::filesystem::exists(mFolders.cache / "seton.part"));
   }
 
-  // The player chose it now: a copy in the cache would only take room, and come back once theirs is removed.
+  /**
+   * The player chose it now: a copy in the cache would only take room, and come back once theirs is removed.
+   */
   TEST_F(
     FetchedFiles,
     WhatThePlayerGetsTakesTheCachedCopyAway
@@ -302,7 +312,9 @@ namespace
     EXPECT_FALSE(moho::fetched::Whole(mFolders.cache / "nowhere"));
   }
 
-  // Windows, Linux and macOS have one folder for both.
+  /**
+   * Windows, Linux and macOS have one folder for both.
+   */
   TEST_F(
     FetchedFiles,
     WithoutACacheAllIsThePlayers

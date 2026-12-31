@@ -15,7 +15,9 @@ namespace platform::speed
 {
   namespace
   {
-    // android.app.GameState
+    /**
+     * android.app.GameState
+     */
     constexpr jint kNoGame = 1;
     constexpr jint kCanBeInterrupted = 2;
     constexpr jint kCanNotBeInterrupted = 3;
@@ -87,7 +89,9 @@ namespace platform::speed
         return true;
       }
 
-      // The keeper never asks this with a rate of 0: it gives back what is held instead.
+      /**
+       * The keeper never asks this with a rate of 0: it gives back what is held instead.
+       */
       [[nodiscard]] Answer Ask(
         const Need& need
       ) override

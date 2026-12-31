@@ -48,9 +48,11 @@ namespace moho
     [[nodiscard]] static bool operator()(const SReconKey& lhs, const SReconKey& rhs) noexcept;
   };
 
-  // The value is `pair<const SReconKey, ReconBlip*>`, and the size guard is that
-  // value type's `max_size`. The insert links at the leaf without an
-  // equivalence probe, so this is a multimap, not a map.
+  /**
+   * The value is `pair<const SReconKey, ReconBlip*>`, and the size guard is that
+   * value type's `max_size`. The insert links at the leaf without an
+   * equivalence probe, so this is a multimap, not a map.
+   */
   using ReconBlipMap = fa::multimap<SReconKey, ReconBlip*, SReconKeyLess>;
 
   /**

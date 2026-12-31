@@ -33,8 +33,10 @@ namespace
   using particle_trim::Rgba8Image;
 
   constexpr int kRamp = 7;
-  // A card weighs the texels in 256 steps. In other triangles the place of a pixel rounds to another step now and then,
-  // for each particle over the pixel; WholeSquaresInOtherTrianglesDifferAsMuch has the proof.
+  /**
+   * A card weighs the texels in 256 steps. In other triangles the place of a pixel rounds to another step now and then,
+   * for each particle over the pixel; WholeSquaresInOtherTrianglesDifferAsMuch has the proof.
+   */
   constexpr float kRounding = 0.012F;
 
   /**

@@ -8,8 +8,10 @@
 
 #include "scfa/gal/effects/EffectText.h"
 
-// Added in our engine implementation (`ren_ParticleTrim`): the vertex shaders of ParticleTrim.h, made from the effect's
-// own, and the techniques they may be used in.
+/**
+ * Added in our engine implementation (`ren_ParticleTrim`): the vertex shaders of ParticleTrim.h, made from the effect's
+ * own, and the techniques they may be used in.
+ */
 namespace moho::particletrim
 {
   namespace
@@ -19,7 +21,9 @@ namespace moho::particletrim
     std::vector<Technique> sBuilt;
     std::uint32_t sVersion = 0U;
 
-    // Before the vertex shaders. The polygon's mesh has 2 to 9 where the square's has a corner's x of -1 or 1.
+    /**
+     * Before the vertex shaders. The polygon's mesh has 2 to 9 where the square's has a corner's x of -1 or 1.
+     */
     constexpr std::string_view kDeclarations = R"HLSL(
 // ---- FAF: particles as polygons (ParticleTrim.h) ----
 float4 ScfaTrimHulls[@VECTORS@];                // five for each shape: the close hull, the wide one, their least sizes
@@ -67,7 +71,9 @@ float2 ScfaTrimCorner(float number, float pixels)
 
 )HLSL";
 
-    // Behind WorldVS's rotation; @TURN@ is what the shader itself turns the corner with.
+    /**
+     * Behind WorldVS's rotation; @TURN@ is what the shader itself turns the corner with.
+     */
     constexpr std::string_view kBillboard = "// Billboard the quads.";
     constexpr std::string_view kWorldVS = R"HLSL(if( Corner.x > 1.5 )
 		{

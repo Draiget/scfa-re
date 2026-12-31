@@ -34,7 +34,9 @@ namespace scfa::gal
 
   namespace
   {
-    // Bindings of the GPU-driven descriptor set (GpuDrivenVulkan.h).
+    /**
+     * Bindings of the GPU-driven descriptor set (GpuDrivenVulkan.h).
+     */
     constexpr std::uint32_t kConstantBinding = 0U;
     constexpr std::uint32_t kFirstReadBinding = 1U;     // t0..t3
     constexpr std::uint32_t kFirstTextureBinding = 5U;  // t4..t5

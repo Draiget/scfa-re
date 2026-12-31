@@ -15,7 +15,9 @@
 
 namespace scfa::remote::client
 {
-  // PredictRoute.cpp's cap values are the sim's.
+  /**
+   * PredictRoute.cpp's cap values are the sim's.
+   */
   static_assert(std::to_underlying(moho::EOccupancyCaps::OC_LAND) == 0x1u);
   static_assert(std::to_underlying(moho::EOccupancyCaps::OC_SEABED) == 0x2u);
   static_assert(std::to_underlying(moho::EOccupancyCaps::OC_SUB) == 0x4u);

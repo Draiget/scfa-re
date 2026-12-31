@@ -76,12 +76,16 @@
 #include "moho/ui/UiPrivate.h"
 #include "moho/unit/core/UserUnit.h"
 
-// The window system's touch host (src/platform/sdl/TouchSdl.h).
+/**
+ * The window system's touch host (src/platform/sdl/TouchSdl.h).
+ */
 namespace host = platform::window::touch;
 
 namespace moho
 {
-  // CWldSessionRender.cpp's: the size of the strategic icons (FAF's option strat_icon_scale).
+  /**
+   * CWldSessionRender.cpp's: the size of the strategic icons (FAF's option strat_icon_scale).
+   */
   extern float ui_StrategicIconScale;
 } // namespace moho
 
@@ -123,7 +127,9 @@ namespace
     return units.size() == 1 ? std::optional<int>(static_cast<int>(units.front()->mParams.mEntityId)) : std::nullopt;
   }
 
-  // TouchInput::kStep: a tap's step on its ladder.
+  /**
+   * TouchInput::kStep: a tap's step on its ladder.
+   */
   constexpr int kStepTap = 0;
   constexpr int kStepAgain = 1;
   constexpr int kStepAllOfType = 2;
@@ -132,7 +138,9 @@ namespace
   constexpr int kStepTypeInView = 5;
   constexpr int kStepGroupAgain = 6;
 
-  // TouchInput::kTap: what a tap was, for its ladder.
+  /**
+   * TouchInput::kTap: what a tap was, for its ladder.
+   */
   constexpr int kTapUi = 1;
   constexpr int kTapOwn = 2;
   constexpr int kTapGround = 3;
@@ -140,13 +148,17 @@ namespace
   constexpr int kTapOther = 5;
   constexpr int kTapGroup = 6;
 
-  // The stroke's ends (platform::touch::stroke::kEnd) that the game decides, and its flag for FAF's attack-move armed;
-  // griff.lua's StrokeKind answers the others.
+  /**
+   * The stroke's ends (platform::touch::stroke::kEnd) that the game decides, and its flag for FAF's attack-move armed;
+   * griff.lua's StrokeKind answers the others.
+   */
   constexpr int kEndPanel = 8;
   constexpr int kEndMinimap = 9;
   constexpr int kEndAttackMove = 64;
 
-  // What the game says to the touch layer (moho::griff::input::Said).
+  /**
+   * What the game says to the touch layer (moho::griff::input::Said).
+   */
   constexpr int kSaidTap = moho::griff::input::kSaidTap;
   constexpr int kSaidGroupStored = moho::griff::input::kSaidGroupStored;
   constexpr int kSaidCommitted = moho::griff::input::kSaidCommitted;
@@ -157,8 +169,10 @@ namespace
   constexpr int kSaidDraftRest = moho::griff::input::kSaidDraftRest;
   constexpr int kSaidDistributes = moho::griff::input::kSaidDistributes;
 
-  // The hints: griff.lua's Hint words them where FAF prints its own messages. The control groups' (10 to 12) come from
-  // their hook, the stroke's Cancelled from the touch layer.
+  /**
+   * The hints: griff.lua's Hint words them where FAF prints its own messages. The control groups' (10 to 12) come from
+   * their hook, the stroke's Cancelled from the touch layer.
+   */
   constexpr int kHintNoFreeResource = 1;
   constexpr int kHintTaken = 2;
   constexpr int kHintFull = 3;
@@ -173,12 +187,16 @@ namespace
   constexpr int kHintNotUndone = 15;
   constexpr int kHintNotDeleted = 16;
 
-  // A draft gesture's phase (TouchInput::kDraftShow, kDraftEnd, kDraftAbort).
+  /**
+   * A draft gesture's phase (TouchInput::kDraftShow, kDraftEnd, kDraftAbort).
+   */
   constexpr int kDraftShow = 0;
   constexpr int kDraftEnd = 1;
   constexpr int kDraftAbort = 2;
 
-  // The answer of TapKind in griff.lua.
+  /**
+   * The answer of TapKind in griff.lua.
+   */
   constexpr int kOwnUnit = 1;
   constexpr int kSelection = 2;
   constexpr int kUnitUnder = 4;
@@ -200,10 +218,14 @@ namespace
    */
   constexpr moho::griff::tap::RestLook kRestDistribute = moho::griff::tap::RestLook::kFormation;
 
-  // griff.lua's yes and no for Ask, whose 0 is no answer.
+  /**
+   * griff.lua's yes and no for Ask, whose 0 is no answer.
+   */
   constexpr int kYes = 2;
 
-  // The answer of Pulls in griff.lua.
+  /**
+   * The answer of Pulls in griff.lua.
+   */
   constexpr int kPullsEnemies = 1;
   constexpr int kPullsWrecks = 2;
 
@@ -995,7 +1017,9 @@ namespace
     std::unordered_set<int> again;
   };
 
-  // What kSaidUndone says an undo did.
+  /**
+   * What kSaidUndone says an undo did.
+   */
   constexpr int kUndoneWhole = 0;
   constexpr int kUndoneInPart = 1;
   constexpr int kNotUndone = 2;
@@ -1028,7 +1052,9 @@ namespace
   std::mutex gDraftShownMutex;
   std::vector<float> gDraftShown{0};
 
-  // platform::touch::Draft's numbers: a plan's flags, and how many numbers come before the plans and for each.
+  /**
+   * platform::touch::Draft's numbers: a plan's flags, and how many numbers come before the plans and for each.
+   */
   constexpr float kPlanNewest = 1;
   constexpr float kPlanOnDeposit = 2;
   constexpr float kPlanTaken = 4;
@@ -1335,7 +1361,9 @@ namespace
     gDraftShown = std::move(shown);
   }
 
-  // The flags of a place Griff_Plans gives griffmap.lua, which draws it as the ghost of FAF's build preview.
+  /**
+   * The flags of a place Griff_Plans gives griffmap.lua, which draws it as the ghost of FAF's build preview.
+   */
   constexpr int kGhostNewest = 1;
   constexpr int kGhostTaken = 2;
   constexpr int kGhostLine = 4;

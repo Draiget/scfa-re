@@ -160,7 +160,9 @@ namespace fa
 #endif
   }
 
-  // boost's do_lock: take the OS lock, count, and give back the extra level so the OS lock is held once.
+  /**
+   * boost's do_lock: take the OS lock, count, and give back the extra level so the OS lock is held once.
+   */
   void recursive_mutex::lock()
   {
 #if SCFA_PLATFORM_WINDOWS
@@ -176,7 +178,9 @@ namespace fa
 #endif
   }
 
-  // boost's do_unlock: the OS lock goes when the count reaches zero.
+  /**
+   * boost's do_unlock: the OS lock goes when the count reaches zero.
+   */
   void recursive_mutex::unlock()
   {
     if (--mCount == 0) {
@@ -188,7 +192,9 @@ namespace fa
     }
   }
 
-  // boost's do_unlock(cv_state&): keep the count, release every level.
+  /**
+   * boost's do_unlock(cv_state&): keep the count, release every level.
+   */
   void recursive_mutex::begin_wait(
     cv_state& state
   )
@@ -200,7 +206,9 @@ namespace fa
 #endif
   }
 
-  // boost's do_lock(cv_state&): take the lock back and restore the count.
+  /**
+   * boost's do_lock(cv_state&): take the lock back and restore the count.
+   */
   void recursive_mutex::end_wait(
     cv_state& state
   )

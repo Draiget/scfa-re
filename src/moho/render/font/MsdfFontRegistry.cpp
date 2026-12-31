@@ -48,9 +48,13 @@ namespace moho
     constexpr int kCookThreads = 2;
     constexpr std::size_t kMaxModFontsPerSession = 16u;
     constexpr std::uintmax_t kMaxFontCacheBytes = 512u * 1024u * 1024u;
-    // Starts that ended while a mod's font was cooking, before the font is taken for the cause and refused.
+    /**
+     * Starts that ended while a mod's font was cooking, before the font is taken for the cause and refused.
+     */
     constexpr int kMaxUnfinishedCooks = 2;
-    // Part of the cache key: raise it when the cook's output changes for the same font and options.
+    /**
+     * Part of the cache key: raise it when the cook's output changes for the same font and options.
+     */
     constexpr std::uint32_t kCookVersion = 5u;
 
     std::atomic<bool> gCancelCooks{false};

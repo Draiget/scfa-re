@@ -201,7 +201,9 @@ namespace
     )");
   }
 
-  // FAF's build groups as getUnitKeyGroups gives them: a key's own ("Shields") beside those of one kind.
+  /**
+   * FAF's build groups as getUnitKeyGroups gives them: a key's own ("Shields") beside those of one kind.
+   */
   constexpr const char* kTechs = R"(
       __blueprints = {}
       for id, tech in { ueb1301 = 3, ueb1201 = 2, ueb1101 = 1, ueb1102 = 1, ueb4301 = 3, ueb4202 = 2, ueb4203 = 2,
@@ -260,7 +262,9 @@ namespace
     )");
   }
 
-  // The hook of FAF's hotbuild.lua over a stand-in for the parts of FAF's cycle that it uses.
+  /**
+   * The hook of FAF's hotbuild.lua over a stand-in for the parts of FAF's cycle that it uses.
+   */
   TEST_F(
     LuaHotbuildSets,
     QuickTapsOnABuildIconGoThroughItsTechs

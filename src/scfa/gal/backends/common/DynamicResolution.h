@@ -11,12 +11,14 @@
 
 #include "scfa/gal/backends/common/RenderScale.h"
 
-// Added in our engine implementation: a render resolution that follows the frame rate. The world is already drawn at
-// a share of the view and rebuilt to full size by the temporal resolve (RenderScale.h, `ren_RenderScale`); here that
-// share is chosen frame by frame so the card keeps a frame rate the player asked for. The share goes down only when
-// the frame is late and the frame thread spent part of it waiting for the card, so a frame the processor made late
-// never costs sharpness, and it goes back up as soon as the card has time to spare. A smaller share that does not
-// shorten the frame (a display's refresh paces it) is taken back.
+/**
+ * Added in our engine implementation: a render resolution that follows the frame rate. The world is already drawn at
+ * a share of the view and rebuilt to full size by the temporal resolve (RenderScale.h, `ren_RenderScale`); here that
+ * share is chosen frame by frame so the card keeps a frame rate the player asked for. The share goes down only when
+ * the frame is late and the frame thread spent part of it waiting for the card, so a frame the processor made late
+ * never costs sharpness, and it goes back up as soon as the card has time to spare. A smaller share that does not
+ * shorten the frame (a display's refresh paces it) is taken back.
+ */
 namespace scfa::gal
 {
   /**
@@ -386,8 +388,10 @@ namespace scfa::gal
       Larger,  // a larger share tried while smaller ones gain nothing
     };
 
-    // The middle one of the last `count` frame times: a stall, and the short frames that catch up after it, stay
-    // out of it.
+    /**
+     * The middle one of the last `count` frame times: a stall, and the short frames that catch up after it, stay
+     * out of it.
+     */
     [[nodiscard]] float TypicalRecent(
       const std::uint32_t count
     ) const noexcept
@@ -404,8 +408,10 @@ namespace scfa::gal
       return sorted[have / 2U];
     }
 
-    // The mean of the last kRecentFrames without the three shortest and the three longest: half as uneven as the middle
-    // one, and what a display's early and late frames come to is its refresh.
+    /**
+     * The mean of the last kRecentFrames without the three shortest and the three longest: half as uneven as the middle
+     * one, and what a display's early and late frames come to is its refresh.
+     */
     [[nodiscard]] float SteadyRecent() const noexcept
     {
       constexpr std::uint32_t kLeftOut = 3U;
@@ -422,8 +428,10 @@ namespace scfa::gal
       return sum / static_cast<float>(kRecentFrames - 2U * kLeftOut);
     }
 
-    // The pace that a change is measured against. The mean still holds the frames of before a sudden load: once each of
-    // the last few is longer than it, they are the pace, or the gain of the smaller share would look like none.
+    /**
+     * The pace that a change is measured against. The mean still holds the frames of before a sudden load: once each of
+     * the last few is longer than it, they are the pace, or the gain of the smaller share would look like none.
+     */
     [[nodiscard]] float PaceOfNow(
       const float steadyMs
     ) const noexcept
@@ -435,7 +443,9 @@ namespace scfa::gal
       return shortest > steadyMs ? TypicalRecent(kJudgedFrames) : steadyMs;
     }
 
-    // How far the judged frames lie apart, without the shortest and the longest.
+    /**
+     * How far the judged frames lie apart, without the shortest and the longest.
+     */
     [[nodiscard]] float SpreadOfJudged() const noexcept
     {
       float sorted[kJudgedFrames];

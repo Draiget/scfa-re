@@ -24,10 +24,14 @@ namespace moho
     constexpr std::uint32_t kMeshElements =
       (HalvesOf(RayRoofs::kMeshCells) + HalvesOf(RayRoofs::kMeshCells / 2) + HalvesOf(RayRoofs::kMeshCells / 4)) / 2U;
 
-    // How much narrower than a cell the shader's squares stay: its own margin on both sides, and the rounding.
+    /**
+     * How much narrower than a cell the shader's squares stay: its own margin on both sides, and the rounding.
+     */
     constexpr float kNarrower = 0.03f;
 
-    // The most parts the shader cuts a ray into; it traces one that needs more.
+    /**
+     * The most parts the shader cuts a ray into; it traces one that needs more.
+     */
     constexpr float kMostParts = 12.0f;
 
     /**

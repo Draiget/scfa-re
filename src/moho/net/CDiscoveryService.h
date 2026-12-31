@@ -77,9 +77,11 @@ namespace moho
     void AddDiscoveredGame(const DiscoveredGameRecord& newRecord);
 
   public:
-    // The two task subobjects, placement-built by the constructor. Sized from
-    // CTask (0x18 / 0x1C on x86) so the x64 build, where CTask is larger, does
-    // not overrun the members that follow.
+    /**
+     * The two task subobjects, placement-built by the constructor. Sized from
+     * CTask (0x18 / 0x1C on x86) so the x64 build, where CTask is larger, does
+     * not overrun the members that follow.
+     */
     alignas(CTask) std::uint8_t mPullTaskStorage[sizeof(CTask)]{};
     alignas(CTask) std::uint8_t mPushTaskStorage
       [(sizeof(CTask) + sizeof(std::int32_t) + alignof(CTask) - 1) / alignof(CTask) * alignof(CTask)]{};

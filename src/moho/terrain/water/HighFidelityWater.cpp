@@ -59,8 +59,10 @@ namespace moho
     constexpr int kFresnelLookupTextureFormatToken = 17;
     constexpr float kFresnelLookupInvDimensionMinusOne = 1.0f / 127.0f;
 
-    // The projected grid of the wave simulation (WaterSimulation.h): vertices that only carry their screen position (u,
-    // v), 255 x 255 of them, the most the 16-bit indices reach (65,025 of 65,536).
+    /**
+     * The projected grid of the wave simulation (WaterSimulation.h): vertices that only carry their screen position (u,
+     * v), 255 x 255 of them, the most the 16-bit indices reach (65,025 of 65,536).
+     */
     constexpr int kGridSide = 255;
     static_assert(kGridSide - 1 == water::kSurfaceGridCells);
     CD3DVertexSheet* gGridVertexSheet = nullptr;
@@ -93,8 +95,10 @@ namespace moho
       return {halfWidth * 2.0f, halfHeight * 2.0f};
     }
 
-    // Builds the projected grid once (and again after a device reset released it). A vertex's position is (u, 0, v) and
-    // its uv (u, v): the water vertex shader reads the uv as the place on the screen.
+    /**
+     * Builds the projected grid once (and again after a device reset released it). A vertex's position is (u, 0, v) and
+     * its uv (u, v): the water vertex shader reads the uv as the place on the screen.
+     */
     bool EnsureWaterGrid()
     {
       if (gGridVertexSheet != nullptr && gGridIndexSheet != nullptr) {
@@ -213,9 +217,11 @@ namespace moho
       return lookupTexture;
     }
 
-    // Added in our engine implementation (ren_WaterDetail): water_hd.fx's noise texture (`WaterHdNoise`), 256x256
-    // 8-bit RGBA, the format the terrain's noise fill uses. One per process, released with the Fresnel lookup
-    // texture in Destroy().
+    /**
+     * Added in our engine implementation (ren_WaterDetail): water_hd.fx's noise texture (`WaterHdNoise`), 256x256
+     * 8-bit RGBA, the format the terrain's noise fill uses. One per process, released with the Fresnel lookup
+     * texture in Destroy().
+     */
     constexpr int kWaterHdNoiseTextureSize = 256;
     constexpr int kWaterHdNoiseTextureFormat = 2;
     std::shared_ptr<ID3DTextureSheet> sWaterHdNoiseTexture{};

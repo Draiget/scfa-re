@@ -111,8 +111,10 @@ TEST(
   }
 }
 
-// ui_GlassFromWorld: the world's own picture lies in the top left of its target, and what is beside it is no part of
-// it.
+/**
+ * ui_GlassFromWorld: the world's own picture lies in the top left of its target, and what is beside it is no part of
+ * it.
+ */
 TEST(
   GlassBlur,
   APartIsReadLikeAPictureOfItsOwn

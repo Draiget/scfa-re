@@ -67,8 +67,10 @@ namespace
 
   constexpr const char* kSerializationHeaderPath = __FILE__;
 
-  // Defined further below (needs ResolveTypeByAnyName, defined later still); forward-declared so
-  // `EntityAttributesSerializerHelper::Init` below can call it -- inline member bodies are a complete-class context.
+  /**
+   * Defined further below (needs ResolveTypeByAnyName, defined later still); forward-declared so
+   * `EntityAttributesSerializerHelper::Init` below can call it -- inline member bodies are a complete-class context.
+   */
   [[nodiscard]] scfa::RType* ResolveEntityAttributesType();
 
   struct EntityAttributesSerializerHelper : public scfa::SerHelperBase
@@ -747,7 +749,9 @@ namespace moho
     Finish();
   }
 
-  // Cached reflected `SSTIEntityAttachInfo` lane.
+  /**
+   * Cached reflected `SSTIEntityAttachInfo` lane.
+   */
   scfa::RType* SSTIEntityAttachInfo::sType = nullptr;
 } // namespace moho
 

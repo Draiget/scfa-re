@@ -162,7 +162,9 @@ namespace scfa::editor
      */
     std::set<int> mMoving;
     PinHit mLinkFrom;
-    // The palette popup: where it opened (graph units) and the pin a new node links to.
+    /**
+     * The palette popup: where it opened (graph units) and the pin a new node links to.
+     */
     float mPopupX = 0.0f;
     float mPopupY = 0.0f;
     PinHit mPopupPin;

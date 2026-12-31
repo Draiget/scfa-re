@@ -57,11 +57,13 @@ namespace scfa::gal
      */
     void DefineMacro(const char* name, const char* value);
 
-    // The three constructors in ContextInterfaces.cpp fix the state: `mSourceType`
-    // is 0 for the default context and 2 for the payload one, then `mUseCache`,
-    // the two `fa::string` lanes and one `MemBuffer<char>` - `mData.px`,
-    // `mData.pi` (the lane that takes `add_ref_copy()` and `release()`),
-    // `mBegin`, `mEnd`. The macro vector closes the object.
+    /**
+     * The three constructors in ContextInterfaces.cpp fix the state: `mSourceType`
+     * is 0 for the default context and 2 for the payload one, then `mUseCache`,
+     * the two `fa::string` lanes and one `MemBuffer<char>` - `mData.px`,
+     * `mData.pi` (the lane that takes `add_ref_copy()` and `release()`),
+     * `mBegin`, `mEnd`. The macro vector closes the object.
+     */
     std::uint32_t mSourceType{};
     bool mUseCache{};
     fa::string mSourcePath;

@@ -45,7 +45,9 @@ namespace moho
   [[nodiscard]] bool
   WLD_GetEarlySimInputs(const SWldScenarioInfo* scenario, RRuleGameRules** outRules, CWldMap** outMap) noexcept;
 
-  // Every virtual below except the destructor is pure.
+  /**
+   * Every virtual below except the destructor is pure.
+   */
   class IWldSessionLoader
   {
   protected:
@@ -131,9 +133,11 @@ namespace moho
     TDatListItem<SWldScenarioInfo, void> mScenarioHead;
     SWldScenarioInfo* mGameData;
     SWldScenarioInfo* mActiveLoadScenario;
-    // Added in our engine implementation (issue #779): a loader for a sim beside the game's, the sim-speed probe's. Its
-    // loads skip SessionInit.lua, which calls into the game's UI, and leave the process-wide early sim inputs and
-    // prepared sim Lua state, which are the game's next session's.
+    /**
+     * Added in our engine implementation (issue #779): a loader for a sim beside the game's, the sim-speed probe's. Its
+     * loads skip SessionInit.lua, which calls into the game's UI, and leave the process-wide early sim inputs and
+     * prepared sim Lua state, which are the game's next session's.
+     */
     bool mBackground = false;
   };
 

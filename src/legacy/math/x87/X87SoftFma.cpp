@@ -414,7 +414,9 @@ namespace fa::x87::fma
     return CosTimesCosRare(firstArg, secondArg);
   }
 
-  // As x87::SmallRemainder, which leaves it out where the fused multiply-add is a call of the C library.
+  /**
+   * As x87::SmallRemainder, which leaves it out where the fused multiply-add is a call of the C library.
+   */
   bool SmallRemainder(
     const double x,
     const double y,

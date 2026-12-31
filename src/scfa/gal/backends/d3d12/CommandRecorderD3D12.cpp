@@ -25,8 +25,10 @@ namespace scfa::gal::d3d12
 {
   namespace
   {
-    // A block is handed to the draw thread once it holds this much, so the replay runs alongside the recording
-    // instead of after it: about forty draws.
+    /**
+     * A block is handed to the draw thread once it holds this much, so the replay runs alongside the recording
+     * instead of after it: about forty draws.
+     */
     constexpr std::size_t kPublishBytes = 8U * 1024U;
     constexpr std::size_t kBlockBytes = 64U * 1024U;
     constexpr std::size_t kFreeBlocks = 16U;
@@ -102,7 +104,9 @@ namespace scfa::gal::d3d12
       list->RSSetShadingRateImage(image);
     }
 
-    // The records. A record with a count is followed by that many elements.
+    /**
+     * The records. A record with a count is followed by that many elements.
+     */
     struct ResetRecord
     {
       ID3D12CommandAllocator* allocator;

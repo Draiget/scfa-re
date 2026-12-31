@@ -160,7 +160,9 @@ namespace moho
     TEffect* Link(TEffect* effect);
 
     IEffectHost& mHost;
-    // Looked up by effect and erased at its purge, never walked: its order reaches nothing, and no sim has one.
+    /**
+     * Looked up by effect and erased at its purge, never walked: its order reaches nothing, and no sim has one.
+     */
     std::unordered_map<const IEffect*, SFollows> mFollows;
     std::function<void(const IEffect&)> mEnded;
   };

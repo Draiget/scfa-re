@@ -201,8 +201,10 @@ TEST_F(
   });
 }
 
-// A flying unit aims at its last waypoint for as long as it has one; with none left it sleeps, whatever a land unit
-// would have to do.
+/**
+ * A flying unit aims at its last waypoint for as long as it has one; with none left it sleeps, whatever a land unit
+ * would have to do.
+ */
 TEST_F(
   SteeringSleep,
   AFlyingUnitSleepsOnlyWithoutWaypoints
@@ -247,7 +249,9 @@ TEST_F(
   });
 }
 
-// Another unit's path crosses the standing one: the prediction goes into the standing unit's record.
+/**
+ * Another unit's path crosses the standing one: the prediction goes into the standing unit's record.
+ */
 TEST_F(
   SteeringSleep,
   APredictedCollisionWakesTheUnitInTheWay

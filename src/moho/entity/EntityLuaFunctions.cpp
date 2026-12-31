@@ -8,7 +8,9 @@
 
 namespace
 {
-  // _c_CreateEntity global Lua factory.
+  /**
+   * _c_CreateEntity global Lua factory.
+   */
   constexpr const char* kCreateEntityName = "_c_CreateEntity";
   constexpr const char* kCreateEntityHelpText = "_c_CreateEntity(spec)";
 } // namespace

@@ -196,7 +196,9 @@ namespace
     std::atomic<int> preloads{0};
   };
 
-  // Built before main, as the engine's factories are: they wait in the manager's pending list until activation.
+  /**
+   * Built before main, as the engine's factories are: they wait in the manager's pending list until activation.
+   */
   CountingFactory<NamedProbe> gNamedFactory;
   CountingFactory<OtherNamedProbe> gOtherNamedFactory;
   ThrowingFactory gThrowingFactory;
@@ -399,8 +401,10 @@ TEST_F(
   EXPECT_EQ(gDecodeFactory.loads, 0) << "the failed decode is kept; the file isn't read again without its bytes";
 }
 
-// One record for a name, whatever the case of its letters, and its type: the manager's index by name finds the record
-// its ordered set holds, and no other.
+/**
+ * One record for a name, whatever the case of its letters, and its type: the manager's index by name finds the record
+ * its ordered set holds, and no other.
+ */
 TEST_F(
   ResourceManagerThrowingLoad,
   ANameInAnotherCaseIsTheSameResourceAndAnotherTypeIsAnother
@@ -428,7 +432,9 @@ TEST_F(
   EXPECT_EQ(gNamedFactory.loads, 2);
 }
 
-// The two prefetch entries find the same record as a request does, in whatever case each spells the name.
+/**
+ * The two prefetch entries find the same record as a request does, in whatever case each spells the name.
+ */
 TEST_F(
   ResourceManagerThrowingLoad,
   APrefetchAndARequestInAnotherCaseAreOfOneRecord

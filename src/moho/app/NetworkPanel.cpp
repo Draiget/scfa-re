@@ -46,7 +46,9 @@ namespace moho
       &net_ShowPanel
     );
 
-    // Window messages the panel reads (winuser.h values; this file stays free of windows.h).
+    /**
+     * Window messages the panel reads (winuser.h values; this file stays free of windows.h).
+     */
     constexpr unsigned kMouseMove = 0x0200;
     constexpr unsigned kLeftDown = 0x0201;
     constexpr unsigned kLeftUp = 0x0202;
@@ -106,8 +108,10 @@ namespace moho
       Click click;
     };
 
-    // What the player did, shared by the window procedure (main thread) and the
-    // draw (render thread).
+    /**
+     * What the player did, shared by the window procedure (main thread) and the
+     * draw (render thread).
+     */
     struct PanelState
     {
       std::mutex mutex;
@@ -138,7 +142,9 @@ namespace moho
       return state;
     }
 
-    // Only the interactive panel has a scale override. The server stats overlay always follows ui_scale.
+    /**
+     * Only the interactive panel has a scale override. The server stats overlay always follows ui_scale.
+     */
     [[nodiscard]] float UiScale(
       const bool panel = false
     )
@@ -159,8 +165,10 @@ namespace moho
       return NETPANEL_Scale(percent, value.IsNumber() ? std::optional<double>(value.GetNumber()) : std::nullopt);
     }
 
-    // A monospaced face that draws smooth: Consolas from Windows' fonts folder, given to the MSDF registry like the
-    // game's own font files (issue #306), so the panel's text comes from an atlas as the interface's does.
+    /**
+     * A monospaced face that draws smooth: Consolas from Windows' fonts folder, given to the MSDF registry like the
+     * game's own font files (issue #306), so the panel's text comes from an atlas as the interface's does.
+     */
     [[nodiscard]] const char* PanelFace()
     {
       static const bool registered = [] {
@@ -208,7 +216,9 @@ namespace moho
       return columns > 3 ? text.substr(0, static_cast<std::size_t>(columns - 3)) + "..." : text.substr(0, 0);
     }
 
-    // The panel as lines of a character grid (Courier New is monospaced).
+    /**
+     * The panel as lines of a character grid (Courier New is monospaced).
+     */
     struct Item
     {
       int column = 0;
@@ -267,7 +277,9 @@ namespace moho
         Text(text, color);
       }
 
-      // "[ label ]"; wraps to a new line when it doesn't fit.
+      /**
+       * "[ label ]"; wraps to a new line when it doesn't fit.
+       */
       void Button(
         const std::string& label,
         const Click& click,
@@ -286,7 +298,9 @@ namespace moho
         mColumn += width + 1;
       }
 
-      // Buttons flush right on the current line.
+      /**
+       * Buttons flush right on the current line.
+       */
       void RightButtons(
         const std::vector<std::pair<std::string, Click>>& buttons
       )
@@ -663,7 +677,9 @@ namespace moho
       state.flashUntil = Clock::now() + std::chrono::seconds(4);
     }
 
-    // A click on the panel. Main thread; no panel lock held.
+    /**
+     * A click on the panel. Main thread; no panel lock held.
+     */
     void Apply(
       const Click& click,
       void* const window

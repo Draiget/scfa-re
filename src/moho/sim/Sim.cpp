@@ -614,7 +614,9 @@ namespace
     return nullptr;
   }
 
-  // Same pattern as `Unit::PredictAheadBomb`'s earlier fix.
+  /**
+   * Same pattern as `Unit::PredictAheadBomb`'s earlier fix.
+   */
   VTransform BuildUnitSpawnTransform(
     const SCoordsVec2& pos,
     const float heading
@@ -697,7 +699,9 @@ namespace moho
      */
     explicit PathPreviewFinder(CArmyImpl* owningArmy) noexcept;
 
-    // moho::IPathTraveler overrides.
+    /**
+     * moho::IPathTraveler overrides.
+     */
     [[nodiscard]] const SFootprint* GetFootprint() const override;
     [[nodiscard]] bool CanTraverseCell(const SOCellPos& cellPos) const override;
     [[nodiscard]] bool IsInBounds(const SOCellPos& fromCell, const SOCellPos& toCell, float* edgeCost) const override;
@@ -1241,7 +1245,9 @@ namespace
     return entity.mVarDat.mIsDead == 0u && entity.DestroyQueuedFlag == 0u && entity.mOnDestroyDispatched == 0u;
   }
 
-  // Every walk below goes forward from the head, as `Sim::dbg` does for both rings.
+  /**
+   * Every walk below goes forward from the head, as `Sim::dbg` does for both rings.
+   */
   [[nodiscard]] auto RegisteredDebugOverlayClasses()
   {
     return GetDbgOverlays().owners_member<RDebugOverlayClass, &RDebugOverlayClass::mOverlayClassLink>();

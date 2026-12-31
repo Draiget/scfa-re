@@ -201,8 +201,10 @@ namespace moho
 
     [[nodiscard]] bool Allocate(int w, int h, Slot& slot);
 
-    // Keys run to a few hundred bytes (a shape's whole record): hashed eight bytes at a time, and looked up as the
-    // caller's bytes without copying them into a string first.
+    /**
+     * Keys run to a few hundred bytes (a shape's whole record): hashed eight bytes at a time, and looked up as the
+     * caller's bytes without copying them into a string first.
+     */
     struct KeyHash
     {
       using is_transparent = void;
@@ -221,8 +223,10 @@ namespace moho
     };
 
     std::unordered_map<std::string, Entry, KeyHash, KeyEqual> mEntries;
-    // A ticket names its piece by a place here and the serial given when the piece took it; a forgotten piece's place
-    // is handed on with a new serial, so its tickets end without a look at memory that was freed.
+    /**
+     * A ticket names its piece by a place here and the serial given when the piece took it; a forgotten piece's place
+     * is handed on with a new serial, so its tickets end without a look at memory that was freed.
+     */
     struct Handle
     {
       Entry* entry = nullptr; // stays at its address in the map until erased
@@ -237,11 +241,15 @@ namespace moho
     std::vector<std::string> mQueuedKeys;
     std::vector<Queued> mQueued;
     std::uint32_t mFrame = 1u;
-    // changes whenever a held entry may have moved (start over, cleared); process-wide, so a cache made anew (a new
-    // device) never repeats an older one's
+    /**
+     * changes whenever a held entry may have moved (start over, cleared); process-wide, so a cache made anew (a new
+     * device) never repeats an older one's
+     */
     std::uint32_t mEpoch = NextEpoch();
     [[nodiscard]] static std::uint32_t NextEpoch();
-    // shelves: rows of pieces of about one height, filled left to right
+    /**
+     * shelves: rows of pieces of about one height, filled left to right
+     */
     struct Shelf
     {
       int y = 0;

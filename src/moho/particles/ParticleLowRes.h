@@ -2,32 +2,34 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Large particles in a lower-resolution target (docs/graphics/RENDERER_BACKENDS.md, "Large particles in a
-// lower-resolution target").
-//
-// The explosions of the game are a few hundred quads of 100,000 pixels and more, drawn over each other with blending:
-// 100 and more screens of overdraw, which costs blend/ROP bandwidth and nothing else. This path draws the quads at or
-// above a size threshold into a half (or quarter) resolution target and composites it onto the scene; everything
-// smaller stays at full resolution.
-//
-// How (all of it behind the effect patch of ParticleEffectPatch.h, so Direct3D 11, 12 and Vulkan and nothing else):
-//   - the scene depth is copied (the scene's own depth stays a depth output) and downsampled once per RenderEffects
-//     call (the farthest depth of each low-resolution pixel's footprint, into the depth buffer of the low-resolution
-//     target);
-//   - the large quads of a bucket are drawn into a cleared accumulation target with the `_LR` techniques (depth tested
-//     by the hardware), the target is composited onto the scene with a depth-aware upsample, then the small quads of
-//     the same bucket are drawn at full resolution;
-//   - only buckets with enough large quads from this camera take part (an estimate kept per pooled particle buffer);
-//     the others draw once at full resolution exactly as before;
-//   - one instanced draw per bucket is issued twice from the same data; the vertex shader collapses the quads of the
-//     other size class (the size is a function of the instance data and the camera only, so both draws agree on which
-//     quad is which).
-// The soft particles (docs/graphics/RENDERER_BACKENDS.md, "Soft particles") share this file's runtime because they need
-// the same thing: a sampled copy of the scene depth, taken once per RenderEffects call before the particle pass, and
-// the patched particle effect. They work with the low-resolution path off or on (the low-resolution passes read the
-// same copy at full resolution). ADD and the "over" blends (ALPHABLEND, PREMODALPHA) accumulate as
-// ParticleEffectPatch.h says, which is exact up to the 8 bit rounding of the accumulation (a half float target while
-// the scene is one, ren_Hdr). MODULATE*, REFRACT and TLight buckets are not touched.
+/**
+ * Large particles in a lower-resolution target (docs/graphics/RENDERER_BACKENDS.md, "Large particles in a
+ * lower-resolution target").
+ *
+ * The explosions of the game are a few hundred quads of 100,000 pixels and more, drawn over each other with blending:
+ * 100 and more screens of overdraw, which costs blend/ROP bandwidth and nothing else. This path draws the quads at or
+ * above a size threshold into a half (or quarter) resolution target and composites it onto the scene; everything
+ * smaller stays at full resolution.
+ *
+ * How (all of it behind the effect patch of ParticleEffectPatch.h, so Direct3D 11, 12 and Vulkan and nothing else):
+ *   - the scene depth is copied (the scene's own depth stays a depth output) and downsampled once per RenderEffects
+ *     call (the farthest depth of each low-resolution pixel's footprint, into the depth buffer of the low-resolution
+ *     target);
+ *   - the large quads of a bucket are drawn into a cleared accumulation target with the `_LR` techniques (depth tested
+ *     by the hardware), the target is composited onto the scene with a depth-aware upsample, then the small quads of
+ *     the same bucket are drawn at full resolution;
+ *   - only buckets with enough large quads from this camera take part (an estimate kept per pooled particle buffer);
+ *     the others draw once at full resolution exactly as before;
+ *   - one instanced draw per bucket is issued twice from the same data; the vertex shader collapses the quads of the
+ *     other size class (the size is a function of the instance data and the camera only, so both draws agree on which
+ *     quad is which).
+ * The soft particles (docs/graphics/RENDERER_BACKENDS.md, "Soft particles") share this file's runtime because they need
+ * the same thing: a sampled copy of the scene depth, taken once per RenderEffects call before the particle pass, and
+ * the patched particle effect. They work with the low-resolution path off or on (the low-resolution passes read the
+ * same copy at full resolution). ADD and the "over" blends (ALPHABLEND, PREMODALPHA) accumulate as
+ * ParticleEffectPatch.h says, which is exact up to the 8 bit rounding of the accumulation (a half float target while
+ * the scene is one, ren_Hdr). MODULATE*, REFRACT and TLight buckets are not touched.
+ */
 namespace moho
 {
   struct GeomCamera3;

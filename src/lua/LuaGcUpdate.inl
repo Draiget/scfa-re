@@ -312,7 +312,9 @@ namespace gc_update
 
   // What `sBackground`'s thread works with is `no_destroy`: the thread may still run when the program ends.
 
-  // The heap the kept data is about. Null, set under `sBackground`'s lock: the memory they take is given back.
+  /**
+   * The heap the kept data is about. Null, set under `sBackground`'s lock: the memory they take is given back.
+   */
   std::atomic<const global_State*> sHeap{nullptr};
   lu_mem sHeapBlocks = 0;              // its `nblocks` at its last collection
   const global_State* sLast = nullptr; // the last heap a sim collection was about; only compared
@@ -3500,8 +3502,10 @@ namespace gc_update
     GiveBackTables();
   }
 
-  // A mark found no room for its lists, or the side tables would take too much. A try can cost a full mark, so the next
-  // one waits until the heap is a quarter smaller, or the lists may take more.
+  /**
+   * A mark found no room for its lists, or the side tables would take too much. A try can cost a full mark, so the next
+   * one waits until the heap is a quarter smaller, or the lists may take more.
+   */
   lu_mem sNoRoomFrom = 0; // `nblocks` from which on none is made; 0: there was room
   std::size_t sNoRoomLimit = 0;
 
@@ -3975,7 +3979,9 @@ namespace gc_update
 
   // ---- the lists: what stays and what goes
 
-  // New objects per part: few enough that what is read to split them still lies in the cache when it is freed.
+  /**
+   * New objects per part: few enough that what is read to split them still lies in the cache when it is freed.
+   */
   constexpr std::size_t kPerSweepPart = 4096u;
   constexpr std::size_t kThreadsPerPart = 512u; // each is three blocks, and there are far fewer of them
 

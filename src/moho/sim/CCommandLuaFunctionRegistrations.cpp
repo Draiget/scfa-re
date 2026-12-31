@@ -128,8 +128,10 @@ namespace
   constexpr const char* kIssueDestroySelfHelpText = "IssueDestroySelf";
   constexpr const char* kIssueUpgradeHelpText = "IssueUpgrade";
   constexpr const char* kIssueBuildFactoryHelpText = "IssueBuildFactory";
-  // Used by the build-count argument parser shared by IssueBuildFactory (and
-  // sibling Lua build callbacks).
+  /**
+   * Used by the build-count argument parser shared by IssueBuildFactory (and
+   * sibling Lua build callbacks).
+   */
   constexpr const char* kLuaInvalidCountWarning = "Invalid count in %s; wanted a number but found a %s";
   constexpr const char* kIssueMoveOffFactoryInvalidTargetError =
     "IssueMoveOffFactory: The given target point is invalid.";
@@ -703,7 +705,9 @@ namespace moho
    */
   int cfunc_IssueTransportUnloadSpecificL(LuaPlus::LuaState* state);
 
-  // Shared Sim.cpp helper as UNIT_IssueCommand.
+  /**
+   * Shared Sim.cpp helper as UNIT_IssueCommand.
+   */
   [[nodiscard]] CUnitCommand* IssueCommandToSelectedUnits(
     Sim* sim,
     EntitySetTemplate<Unit>& selectedUnits,

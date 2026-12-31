@@ -166,7 +166,9 @@ namespace
     EXPECT_EQ(Str("return shown"), "Ctrl-Q");
   }
 
-  // A row says the key that is set, and after it the one that works beside it.
+  /**
+   * A row says the key that is set, and after it the one that works beside it.
+   */
   TEST_F(
     LuaKeysPage,
     ARowShowsTheKeyThatIsSetFirst

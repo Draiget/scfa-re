@@ -34,12 +34,16 @@ namespace moho
     static scfa::RType* sPointerType;
 
 #if SCFA_ARCH_64BIT
-    // Added in our engine implementation: what a walk reads and writes of every thread it visits comes first, so that
-    // with the list links it is one cache line (the pool's blocks start on one).
+    /**
+     * Added in our engine implementation: what a walk reads and writes of every thread it visits comes first, so that
+     * with the list links it is one cache line (the pool's blocks start on one).
+     */
     CTask* mTaskTop;
     int mPendingFrames;
     bool mStaged;
-    // sim_TaskSleep: whether it left its stage's walk.
+    /**
+     * sim_TaskSleep: whether it left its stage's walk.
+     */
     bool mAsleep = false;            // out of the walk until a wake
     bool mRejoin : 1 = false;        // woken, waiting to rejoin the walk at its place
     bool mCheckAsleep : 1 = false;   // sim_TaskSleepCheck: it would be asleep (the walk still runs it)
@@ -47,8 +51,10 @@ namespace moho
     bool mSleepRequest = false;      // set by its task's run: every run until a wake would do nothing
     // sim_TaskSleep: its place in the walk (the main list is always in this order).
     std::uint64_t mOrderKey = 0;
-    // task_WalkAhead: the thread that came a few places behind this one in the last walk, and its task. Only the
-    // prefetch instruction gets these and the notes, so it does not matter whether they still exist.
+    /**
+     * task_WalkAhead: the thread that came a few places behind this one in the last walk, and its task. Only the
+     * prefetch instruction gets these and the notes, so it does not matter whether they still exist.
+     */
     const void* mAheadThread = nullptr;
     const void* mAheadTask = nullptr;
 
@@ -58,7 +64,9 @@ namespace moho
     // sleep); in check mode, the walk at which it would run.
     std::uint32_t mSleepDue = 0;
     std::uint32_t mCheckDue = 0;
-    // task_WalkAhead: what that task noted (TaskWalkNote), up to the first null.
+    /**
+     * task_WalkAhead: what that task noted (TaskWalkNote), up to the first null.
+     */
     static constexpr std::size_t kNotes = 5u;
     const void* mAheadNotes[kNotes] = {};
 
@@ -238,11 +246,13 @@ namespace moho
     TDatList<CTaskThread, void> mStagedThreads;
     bool mActive{true};
 #if SCFA_ARCH_64BIT
-    // Added in our engine implementation (sim_TaskSleep): threads whose task's runs would do nothing until something
-    // wakes them leave the walk; a woken one rejoins it at its own place, so every run that happens comes in the order
-    // and frame it would without them leaving.
-    // Up to the counts of the timed sleepers lies what a walk needs when nobody wakes: every unit's attacker has a
-    // small stage of its own that is walked each step.
+    /**
+     * Added in our engine implementation (sim_TaskSleep): threads whose task's runs would do nothing until something
+     * wakes them leave the walk; a woken one rejoins it at its own place, so every run that happens comes in the order
+     * and frame it would without them leaving.
+     * Up to the counts of the timed sleepers lies what a walk needs when nobody wakes: every unit's attacker has a
+     * small stage of its own that is walked each step.
+     */
     bool mWalking = false;        // in UserFrame
     bool mWoken = false;          // a thread may wait in mRejoinNow or mRejoinNext
     bool mCheckNoted = false;     // sim_EntitySubsetsCheck: a thread may have a mCheckDue

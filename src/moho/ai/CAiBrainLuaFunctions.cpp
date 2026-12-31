@@ -116,8 +116,10 @@ namespace
   constexpr const char* kAiBrainCheckBlockingTerrainName = "CheckBlockingTerrain";
   constexpr const char* kAiBrainCheckBlockingTerrainArcNone = "none";
   constexpr const char* kAiBrainCheckBlockingTerrainArcLow = "low";
-  // The cumulative sum {0.707, 1.0, 0.707, 0.0} is a half-sine arc-height
-  // profile.
+  /**
+   * The cumulative sum {0.707, 1.0, 0.707, 0.0} is a half-sine arc-height
+   * profile.
+   */
   constexpr float kAiBrainCheckBlockingTerrainArcSteps[] = {0.707f, 0.293f, -0.293f, -0.707f};
   constexpr float kAiBrainCheckBlockingTerrainStartYLift = 1.0f;
   constexpr float kAiBrainCheckBlockingTerrainEndYLift = 0.5f;
@@ -155,8 +157,10 @@ namespace
   constexpr const char* kAiBrainSetUpAttackVectorsToArmyHelpText = "CAiBrain:SetUpAttackVectorsToArmy()";
   constexpr const char* kAiBrainPickBestAttackVectorName = "PickBestAttackVector";
   constexpr const char* kAiBrainPickBestAttackVectorHelpText = "CAiBrain:PickBestAttackVector()";
-  // Binary string literals: the arg-count Warnf and the two user-callback error
-  // strings emitted by CAiBrain::PickBestAttackVector.
+  /**
+   * Binary string literals: the arg-count Warnf and the two user-callback error
+   * strings emitted by CAiBrain::PickBestAttackVector.
+   */
   constexpr const char* kAiBrainPickBestAttackVectorArgCountWarning =
     "CAiBrain::PickBestAttackVector failed: 6 or 8 arguments are expected, but 7 given.";
   constexpr const char* kAiBrainBuildPlatoonName = "BuildPlatoon";

@@ -123,7 +123,9 @@ namespace
     EXPECT_EQ(Str("return economy.placed"), "1 0 0");
   }
 
-  // FAF lays a panel out by an edge of the window. So is its place: another window keeps it as far from there.
+  /**
+   * FAF lays a panel out by an edge of the window. So is its place: another window keeps it as far from there.
+   */
   TEST_F(
     LuaHudPlaces,
     AnotherWindowKeepsThePlaceAtItsEdge
@@ -150,8 +152,10 @@ namespace
     EXPECT_EQ(Num("return Places.To(5, 0, 355, 88, 0, 0, 0.01).scale"), Num("return Places.Least"));
   }
 
-  // The multifunction panel's pictures hang beside it, and so do the lists that it opens: they go with it from the
-  // first frame, and a list that would open outside the window moves the part so far that it is inside.
+  /**
+   * The multifunction panel's pictures hang beside it, and so do the lists that it opens: they go with it from the
+   * first frame, and a list that would open outside the window moves the part so far that it is inside.
+   */
   TEST_F(
     LuaHudPlaces,
     WhatHangsBesideAPanelGoesWithItAndStaysInTheWindow
@@ -190,7 +194,9 @@ namespace
     EXPECT_EQ(Str("return again.placed"), "1 100 -70");
   }
 
-  // Each of FAF's layouts puts the parts at other edges, so each has places of its own, kept in the profile.
+  /**
+   * Each of FAF's layouts puts the parts at other edges, so each has places of its own, kept in the profile.
+   */
   TEST_F(
     LuaHudPlaces,
     TheProfileKeepsThePlacesOfEachLayout
@@ -213,7 +219,9 @@ namespace
     EXPECT_TRUE(Bool("return profile.scfa_hud_places.bottom == nil and profile.scfa_hud_places.left ~= nil"));
   }
 
-  // The layout key changes FAF's layout during a match (Alt and an arrow): what was moved in the old one goes back.
+  /**
+   * The layout key changes FAF's layout during a match (Alt and an arrow): what was moved in the old one goes back.
+   */
   TEST_F(
     LuaHudPlaces,
     TheLayoutKeyBringsThePlacesOfTheNewLayout
@@ -231,7 +239,9 @@ namespace
     EXPECT_EQ(Str("return orders.placed"), "1 0 0");
   }
 
-  // The profile is a file that a player can edit.
+  /**
+   * The profile is a file that a player can edit.
+   */
   TEST_F(
     LuaHudPlaces,
     APlaceThatMakesNoSenseIsNone
@@ -264,8 +274,10 @@ namespace
     EXPECT_EQ(Str("return orders.placed"), "1 0 0");
   }
 
-  // The menus have no match's interface: the parts are where FAF's layouts put them, and only their places are kept.
-  // The launcher's battle has panels, but they are not to be touched.
+  /**
+   * The menus have no match's interface: the parts are where FAF's layouts put them, and only their places are kept.
+   * The launcher's battle has panels, but they are not to be touched.
+   */
   TEST_F(
     LuaHudPlaces,
     InTheMenusOnlyThePlacesAreKept

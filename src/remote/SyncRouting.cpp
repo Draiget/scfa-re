@@ -33,7 +33,9 @@ namespace scfa::remote
 {
   namespace
   {
-    // `LuaObject::ToByteStream`'s tags.
+    /**
+     * `LuaObject::ToByteStream`'s tags.
+     */
     constexpr std::uint8_t kTagNumber = 0;
     constexpr std::uint8_t kTagString = 1;
     constexpr std::uint8_t kTagTableBegin = 4;
@@ -792,7 +794,9 @@ namespace scfa::remote
 
   namespace
   {
-    // `--sync-policy`'s table, and views of its keys for `SyncKeyRoutes`. Set once before any routing.
+    /**
+     * `--sync-policy`'s table, and views of its keys for `SyncKeyRoutes`. Set once before any routing.
+     */
     std::optional<SSyncPolicy> sLoadedPolicy;
     std::vector<SSyncKeyRoute> sLoadedRoutes;
 

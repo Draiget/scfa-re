@@ -75,7 +75,9 @@ namespace
     }
   };
 
-  // Stopped before the end by `OWNSERVER_Stop`.
+  /**
+   * Stopped before the end by `OWNSERVER_Stop`.
+   */
   std::unique_ptr<SState> sState;
 
   /**

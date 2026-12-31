@@ -24,8 +24,10 @@ namespace
 {
   using scfa_lua_tests::Contains;
 
-  // The first minute after `Watch` allows six times this, and an end halves the next one's down to a second at least,
-  // or to the limit itself when that is shorter.
+  /**
+   * The first minute after `Watch` allows six times this, and an end halves the next one's down to a second at least,
+   * or to the limit itself when that is shorter.
+   */
   constexpr float kLimit = 0.05f;
   constexpr double kLongerThanAnyLimit = 0.05 * 6 + 0.4;
 

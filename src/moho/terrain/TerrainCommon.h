@@ -19,9 +19,11 @@ namespace moho
   class CD3DDynamicTextureSheet;
   class CD3DIndexSheet;
   class CD3DVertexSheet;
-  // Slot 7's argument block. Its single owning definition lives in
-  // MediumFidelityTerrain.h, which includes this header, so it can only be
-  // named here by forward declaration - it is passed by const reference.
+  /**
+   * Slot 7's argument block. Its single owning definition lives in
+   * MediumFidelityTerrain.h, which includes this header, so it can only be
+   * named here by forward declaration - it is passed by const reference.
+   */
   struct STerrainTechniqueDrawParams;
   class CWldTerrainDecal;
 

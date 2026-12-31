@@ -181,7 +181,9 @@ namespace scfa::headless
     (void)packet.mStream->VirtSeek(scfa::Stream::ModeReceive, scfa::Stream::OriginBegin, 0);
   }
 
-  // {entity id: {mass, position} | false}: what the script's reclaim labels are made of.
+  /**
+   * {entity id: {mass, position} | false}: what the script's reclaim labels are made of.
+   */
   void CBotTeamView::TakeProps(
     const LuaPlus::LuaObject& reclaim,
     const int beat

@@ -14,13 +14,17 @@
 #include "platform/GiveWay.h"
 #include "scfa/core/utils/Logging.h"
 
-// Added in our engine implementation (`ren_ParticleTrim`): the shapes of the particle textures the game draws, each
-// worked out once, from its file, on a thread of its own.
+/**
+ * Added in our engine implementation (`ren_ParticleTrim`): the shapes of the particle textures the game draws, each
+ * worked out once, from its file, on a thread of its own.
+ */
 namespace moho::particletrim
 {
   namespace
   {
-    // A texture's file, what its blend shows, its frames, and the levels the card lacks.
+    /**
+     * A texture's file, what its blend shows, its frames, and the levels the card lacks.
+     */
     using Key = std::tuple<std::string, Shown, std::uint16_t, std::uint16_t, std::uint32_t>;
 
     /**
@@ -160,7 +164,9 @@ namespace moho::particletrim
       std::thread mThread;
     };
 
-    // Stopped before the end by `StopShapes`.
+    /**
+     * Stopped before the end by `StopShapes`.
+     */
     Shapes sShapes;
   } // namespace
 

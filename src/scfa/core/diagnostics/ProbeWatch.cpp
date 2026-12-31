@@ -33,8 +33,10 @@ namespace scfa::diag
   namespace
   {
 
-    // The Watch section is always registered (it writes nothing when no
-    // probe or watch was ever armed).
+    /**
+     * The Watch section is always registered (it writes nothing when no
+     * probe or watch was ever armed).
+     */
     void WriteProbeWatchSectionAdapter(
       std::FILE* const sink,
       const CrashSectionInfo& info
@@ -120,15 +122,19 @@ namespace scfa::diag
       int hitCount = 0;
     };
 
-    // All state lives here. The dormant fast path is one relaxed load of
-    // sAnythingArmed inside the debug-exception branch of the vectored
-    // handler - zero cost on any non-debug exception.
+    /**
+     * All state lives here. The dormant fast path is one relaxed load of
+     * sAnythingArmed inside the debug-exception branch of the vectored
+     * handler - zero cost on any non-debug exception.
+     */
     struct ProbeWatchState
     {
       Watches watches = {};
       Probe probes[kMaxProbes] = {};
 
-      // Ring log, mirrored into the crash report and scfa_diag.log.
+      /**
+       * Ring log, mirrored into the crash report and scfa_diag.log.
+       */
       char log[kMaxLogLines][160] = {};
       std::uint32_t logLines = 0; // ever written; each takes its place in the ring from this
 

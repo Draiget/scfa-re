@@ -8,15 +8,17 @@
 #include <string_view>
 #include <utility>
 
-// Added in our engine implementation (ren_WeatherSnowRateNormals): source-level patch of FAF's terrain.fx, with
-// terrain_tess.fx on its end or without, that lets the ground's normals be worked out once for a block of 2x2 pixels
-// under lying snow, which is drawn in the same blocks (moho/render/SnowBlocks.h).
-//
-// The normal is then the one of the pixel whose snow is worked out in this frame: the shader moves its coordinates from
-// the middle of the block to that pixel, and reads its textures one mip level finer, as the steps between two blocks
-// are twice those between two pixels. Drawn pixel by pixel the shaders give what they gave, bit for bit.
-//
-// Pure text in, text out. A source the patch does not recognise is left untouched, and the normals keep every pixel.
+/**
+ * Added in our engine implementation (ren_WeatherSnowRateNormals): source-level patch of FAF's terrain.fx, with
+ * terrain_tess.fx on its end or without, that lets the ground's normals be worked out once for a block of 2x2 pixels
+ * under lying snow, which is drawn in the same blocks (moho/render/SnowBlocks.h).
+ *
+ * The normal is then the one of the pixel whose snow is worked out in this frame: the shader moves its coordinates from
+ * the middle of the block to that pixel, and reads its textures one mip level finer, as the steps between two blocks
+ * are twice those between two pixels. Drawn pixel by pixel the shaders give what they gave, bit for bit.
+ *
+ * Pure text in, text out. A source the patch does not recognise is left untouched, and the normals keep every pixel.
+ */
 namespace moho::terrain
 {
   /**

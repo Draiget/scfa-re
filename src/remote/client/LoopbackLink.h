@@ -49,7 +49,9 @@ namespace scfa::remote::client
      */
     std::uint32_t orientationTolerance = 0;
 
-    // Session requests as a server takes them (WP11.1). The defaults change nothing.
+    /**
+     * Session requests as a server takes them (WP11.1). The defaults change nothing.
+     */
     static constexpr int kNoArmyLock = -2;
     /**
      * The view's army as the server fixes it: a request for another is refused.
@@ -151,11 +153,15 @@ namespace scfa::remote::client
     std::uint64_t mRebuildFailures = 0;
     std::uint64_t mTableFailures = 0;
     std::uint64_t mTableBytes = 0; // session-table records (the reliable stream)
-    // Beat stamps and the client's clock (WP11.5).
+    /**
+     * Beat stamps and the client's clock (WP11.5).
+     */
     std::int32_t mServerSimRate = 0;
     std::chrono::steady_clock::time_point mStart = std::chrono::steady_clock::now();
     CBeatClock mClock;
-    // The roster (WP11.4).
+    /**
+     * The roster (WP11.4).
+     */
     wire::SRoster mSentRoster;
     bool mHaveSentRoster = false;
     std::uint32_t mRosterBeat = 0; // beats since the last roster sent

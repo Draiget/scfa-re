@@ -2412,7 +2412,9 @@ namespace
 #pragma warning(disable : 4297)
 #endif
 extern "C" {
-// Both hooks reach the engine's small-block allocator, and both of those are engine code, not CRT.
+/**
+ * Both hooks reach the engine's small-block allocator, and both of those are engine code, not CRT.
+ */
 void* __cdecl realloc_0(void* pblock, std::size_t newsize);
 void __cdecl free_crt(void* ptr);
 
@@ -2452,7 +2454,9 @@ void __cdecl luaHelper_FreeFunction(
 #endif
 }
 
-// Allocator hooks and tuning knobs
+/**
+ * Allocator hooks and tuning knobs
+ */
 ReallocFunction luaHelper_Realloc = &luaHelper_ReallocFunction;
 FreeFunction luaHelper_Free = &luaHelper_FreeFunction;
 void* luaHelper_memData = nullptr;

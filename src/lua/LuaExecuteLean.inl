@@ -4,7 +4,9 @@
 // by LuaObjectVm.inl after LuaExecute<kThreaded>, whose handlers it repeats. Off, nothing here
 // runs.
 
-// luaD_precall's numbers for a C function's frame: the stack slots it guarantees and its CallInfo::state.
+/**
+ * luaD_precall's numbers for a C function's frame: the stack slots it guarantees and its CallInfo::state.
+ */
 constexpr int kLeanMinCStackSlots = 20;
 constexpr int kLeanFrameCFunction = 3;
 

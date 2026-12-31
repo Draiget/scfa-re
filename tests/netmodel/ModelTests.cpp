@@ -246,8 +246,10 @@ namespace
     );
   }
 
-  // The figures of docs/measurements rest on the model, so a change that moves these has to say so there. They are what
-  // the program gave when the documents were written.
+  /**
+   * The figures of docs/measurements rest on the model, so a change that moves these has to say so there. They are what
+   * the program gave when the documents were written.
+   */
   TEST(
     NetModel,
     PredictsWhatItPredictedForTheDocuments

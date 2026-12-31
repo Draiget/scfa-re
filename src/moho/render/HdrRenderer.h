@@ -217,11 +217,15 @@ namespace moho
     // per head (0, 1), each metering its own view: one element, exposure, average, target, written
     std::shared_ptr<scfa::gal::GpuBuffer> mExposure[2];
     bool mExposureRestart[2] = {true, true};
-    // SetMeterArea: the map's corners in normalized device coordinates, and whether they hold this view's
+    /**
+     * SetMeterArea: the map's corners in normalized device coordinates, and whether they hold this view's
+     */
     float mMeterArea[12]{};
     bool mMeterAreaSet = false;
     float mMeterSettle = 0.0f;
-    // ren_HdrBloom: halvings of the float frame, the light above white (WideBloomShader.h)
+    /**
+     * ren_HdrBloom: halvings of the float frame, the light above white (WideBloomShader.h)
+     */
     static constexpr int kBloomLevels = 5;
     struct BloomLevel
     {
@@ -236,12 +240,16 @@ namespace moho
     std::chrono::steady_clock::time_point mExposureTime[2]{};
     int mWidth = 0;
     int mHeight = 0;
-    // Outside a view: the float frame and the float frame copy. Inside one: the head's own lock and the view's
-    // own frame copy, which `EndView` swaps back.
+    /**
+     * Outside a view: the float frame and the float frame copy. Inside one: the head's own lock and the view's
+     * own frame copy, which `EndView` swaps back.
+     */
     std::shared_ptr<ID3DRenderTarget> mScene;
     std::shared_ptr<CD3DRenderTarget> mCopy;
     std::shared_ptr<CD3DRenderTarget>* mCopySlot = nullptr;
-    // NoteHeadCleared: the cleared target, what the float frame is cleared to, and the frame's draws until then.
+    /**
+     * NoteHeadCleared: the cleared target, what the float frame is cleared to, and the frame's draws until then.
+     */
     std::weak_ptr<ID3DRenderTarget> mClearedHead;
     std::uint32_t mClearedColor = 0U;
     std::uint32_t mClearedDraws = 0U;

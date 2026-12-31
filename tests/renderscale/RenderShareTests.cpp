@@ -17,7 +17,9 @@ namespace
   using scfa::gal::RenderScaleWithin;
   using scfa::gal::RequestedRenderScale;
 
-  // The picture each window gets on Default, as DefaultRenderShare's table says.
+  /**
+   * The picture each window gets on Default, as DefaultRenderShare's table says.
+   */
   TEST(
     RenderShare,
     DefaultIsThreeQuartersButAtLeastFullHd
@@ -72,8 +74,10 @@ namespace
     EXPECT_FLOAT_EQ(asked(0.0f, 0.3f), 0.3f); // the smaller of the two
   }
 
-  // The last limit is a third of the chosen picture. As a part of the window it drew a small picture larger than asked
-  // for.
+  /**
+   * The last limit is a third of the chosen picture. As a part of the window it drew a small picture larger than asked
+   * for.
+   */
   TEST(
     RenderShare,
     AThirdOfThePictureIsTheLeast
@@ -101,7 +105,9 @@ namespace
     EXPECT_EQ(width(2.0f, 3840, 2160, 1920, 1080), 3840U);
   }
 
-  // A larger world takes a quarter of the graphics memory at most: with more, Windows moves textures out of the card.
+  /**
+   * A larger world takes a quarter of the graphics memory at most: with more, Windows moves textures out of the card.
+   */
   TEST(
     RenderShare,
     ALargerWorldFitsTheCard

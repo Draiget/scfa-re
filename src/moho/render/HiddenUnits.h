@@ -56,7 +56,9 @@ namespace moho
     void ReleaseTargets();
 
   private:
-    // Which units of a view are asked next whether the ground hides them.
+    /**
+     * Which units of a view are asked next whether the ground hides them.
+     */
     struct ViewRound
     {
       int head;

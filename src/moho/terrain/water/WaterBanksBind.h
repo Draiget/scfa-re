@@ -2,9 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Banks of the water bodies, render side: the console variables and the binding of the patched water effect (the pure
-// parts, the source patch and the growth of a river's banks, are WaterBanks.h's; docs/graphics/WATER_SIMULATION.md,
-// "Banks"). Render only.
+/**
+ * Banks of the water bodies, render side: the console variables and the binding of the patched water effect (the pure
+ * parts, the source patch and the growth of a river's banks, are WaterBanks.h's; docs/graphics/WATER_SIMULATION.md,
+ * "Banks"). Render only.
+ */
 namespace moho::water
 {
   /**

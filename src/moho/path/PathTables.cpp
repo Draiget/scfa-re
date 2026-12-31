@@ -139,7 +139,9 @@ namespace
     moho::PathReachedNodes reached;
   };
 
-  // Path queues run on the sim thread; thread_local keeps any other caller apart.
+  /**
+   * Path queues run on the sim thread; thread_local keeps any other caller apart.
+   */
   thread_local TraverseCache tTraverseCache;
 
   /**
@@ -190,9 +192,11 @@ namespace
   }
 
 #if SCFA_ARCH_64BIT
-  // Added in our engine implementation (sim_PathReplay, PathQueueReplay below): while a recorded search's
-  // pass runs, where its traversability answers and cluster reads are noted; and where FinishQuery copies the
-  // cells it hands over.
+  /**
+   * Added in our engine implementation (sim_PathReplay, PathQueueReplay below): while a recorded search's
+   * pass runs, where its traversability answers and cluster reads are noted; and where FinishQuery copies the
+   * cells it hands over.
+   */
   thread_local std::vector<std::uint64_t>* tReplayProbes = nullptr;
   thread_local std::vector<std::uint32_t>* tReplayClusters = nullptr;
   thread_local std::vector<moho::SOCellPos>* tReplayCellsOut = nullptr;
@@ -228,9 +232,11 @@ namespace
     return tTraverseCache.mFinder;
   }
 
-  // Added in our engine implementation (sim_ParallelPath, PathAhead.h): on a sim worker running a search ahead, the
-  // traveler it serves (the queue's in-flight list is not touched) and where every traversability answer the search
-  // asks for is kept.
+  /**
+   * Added in our engine implementation (sim_ParallelPath, PathAhead.h): on a sim worker running a search ahead, the
+   * traveler it serves (the queue's in-flight list is not touched) and where every traversability answer the search
+   * asks for is kept.
+   */
   thread_local moho::IPathTraveler* tAheadTraveler = nullptr;
   thread_local std::vector<std::pair<std::uint32_t, bool>>* tAheadProbes = nullptr;
 #if SCFA_ARCH_64BIT // sim_PathAheadDirtyClusters
@@ -245,7 +251,9 @@ namespace
   };
   thread_local SAheadMark* tAheadMark = nullptr;
 #endif
-  // sim_ParallelPathCancel: on a sim worker, the running job's cancel flag (its result will never be taken).
+  /**
+   * sim_ParallelPathCancel: on a sim worker, the running job's cancel flag (its result will never be taken).
+   */
   thread_local const std::atomic<bool>* tAheadCancel = nullptr;
 } // namespace
 
@@ -971,8 +979,10 @@ namespace moho
      */
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
-    // The `PathTables` this queue searches: `BeginQuery` picks each
-    // traveler's cluster map out of it.
+    /**
+     * The `PathTables` this queue searches: `BeginQuery` picks each
+     * traveler's cluster map out of it.
+     */
     PathTables* mOwner;
     scfa::DList<IPathTraveler> mPendingTravelers;
     ImplBase mBase;
@@ -1697,8 +1707,10 @@ namespace moho
    */
   namespace
   {
-    // Added in our engine implementation, flow-field pathing: the near-goal search cap, 200 + 32 *
-    // distance^2 expansions.
+    /**
+     * Added in our engine implementation, flow-field pathing: the near-goal search cap, 200 + 32 *
+     * distance^2 expansions.
+     */
     constexpr std::int32_t kNearGoalCapBase = 200;
     constexpr std::int32_t kNearGoalCapPerCellSq = 32;
   } // namespace
@@ -2270,7 +2282,9 @@ namespace moho
       std::int32_t mCuts = 0; // passes it ran out of budget in
       std::vector<std::uint64_t> mProbes;
       std::vector<std::uint32_t> mClusters;
-      // sim_PathReplayCheck: the record this search would have been handed, to compare when it ends.
+      /**
+       * sim_PathReplayCheck: the record this search would have been handed, to compare when it ends.
+       */
       bool mExpect = false;
       SReplayRecord mExpected;
     };
@@ -3083,7 +3097,9 @@ namespace moho
       bool mActive = false;                     // the armies tick, jobs may be queued
       std::vector<std::unique_ptr<SJob>> mJobs; // stable addresses; reused across phases
       std::size_t mUsed = 0;
-      // counts, sim thread
+      /**
+       * counts, sim thread
+       */
       std::uint64_t mPhases = 0;
       std::uint64_t mQueued = 0;
       std::uint64_t mSkippedRecorded = 0; // sim_ParallelPathSkipRecorded: a record with the same inputs was there
@@ -3217,7 +3233,9 @@ namespace moho
       SReplayInputs mInputs;       // what it reads from its finder, taken as the job was queued
       std::int32_t mRecorded = -1; // >= 0: a record will probably serve it, with this many expansions; nothing runs
       bool mBegins = false;        // it starts here (else: the search in flight goes on)
-      // Written by the job.
+      /**
+       * Written by the job.
+       */
       std::int32_t mBudgetBefore = 0;
       std::int32_t mBudgetAfter = 0;
       std::int32_t mExpandCount = 0;
@@ -5005,8 +5023,10 @@ namespace moho
     FLOW_InvalidateRect(dirtyRect);
   }
 
-  // Static cached RType slot for the placeholder `PathQueue` type;
-  // populated lazily by `scfa::RRef_PathQueue` via cached lookup.
+  /**
+   * Static cached RType slot for the placeholder `PathQueue` type;
+   * populated lazily by `scfa::RRef_PathQueue` via cached lookup.
+   */
   scfa::RType* PathQueue::sType = nullptr;
 } // namespace moho
 

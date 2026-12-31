@@ -23,7 +23,9 @@ namespace
     return text;
   }
 
-  // The game's network window (data/scfa/modules/lua/ui/game/netglass.lua): what its Mode and Links chips say.
+  /**
+   * The game's network window (data/scfa/modules/lua/ui/game/netglass.lua): what its Mode and Links chips say.
+   */
   class LuaNetworkWindow : public scfa_lua_tests::LuaFixture
   {};
 

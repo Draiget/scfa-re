@@ -343,9 +343,11 @@ namespace
 } // namespace
 
 #if SCFA_ARCH_64BIT // sim_PathAheadDirtyClusters: the undo list
-// A search that ran ahead and is not taken stands where it stood: every node, parent, cost, open list slot and handle,
-// also when the pass built clusters for itself on the way, and the map was not touched. It then ends as one that never
-// ran ahead.
+/**
+ * A search that ran ahead and is not taken stands where it stood: every node, parent, cost, open list slot and handle,
+ * also when the pass built clusters for itself on the way, and the map was not touched. It then ends as one that never
+ * ran ahead.
+ */
 TEST(
   PathPassAhead,
   ASearchThatIsNotTakenStandsWhereItStood
@@ -406,8 +408,10 @@ TEST(
 }
 #endif
 
-// A pass run ahead over ground to rebuild ends where the search on its turn ends, and the map then rebuilds the same
-// clusters for the same charge from what the pass computed.
+/**
+ * A pass run ahead over ground to rebuild ends where the search on its turn ends, and the map then rebuilds the same
+ * clusters for the same charge from what the pass computed.
+ */
 TEST(
   PathPassAhead,
   ClustersBuiltAheadAreTheOnesTheMapBuilds
@@ -457,7 +461,9 @@ TEST(
   EXPECT_GT(installed, 500u);
 }
 
-// Ground that changes between the pass and its turn is noticed, whether the map rebuilt the cluster since or not.
+/**
+ * Ground that changes between the pass and its turn is noticed, whether the map rebuilt the cluster since or not.
+ */
 TEST(
   PathPassAhead,
   ChangedGroundRefusesTheClustersBuiltAhead

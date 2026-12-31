@@ -108,7 +108,9 @@ namespace
     EXPECT_EQ(Str("return Result()"), "game ru | app RU | pushed 1");
   }
 
-  // The game falls back to English and saves that; the next starts must not turn the app to English with it.
+  /**
+   * The game falls back to English and saves that; the next starts must not turn the app to English with it.
+   */
   TEST_F(
     LuaAndroidLanguage,
     ALanguageTheGameLacksStaysInTheApp
@@ -142,7 +144,9 @@ namespace
     EXPECT_EQ(Str("return Result()"), "game de | app DE | pushed 1");
   }
 
-  // The player chose English in the game (language.lua told the app): that choice isn't the fall-back's.
+  /**
+   * The player chose English in the game (language.lua told the app): that choice isn't the fall-back's.
+   */
   TEST_F(
     LuaAndroidLanguage,
     AnEnglishChosenInTheGameStaysWhenTheLanguageArrives

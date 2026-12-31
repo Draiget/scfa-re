@@ -200,7 +200,9 @@ TEST(
   EXPECT_EQ(Refused("play dev server --ais 15 --map scmp_009"), "");
 }
 
-// "Only these again: ..." stands under a build that failed, so it has to be a line that runs and makes the same build.
+/**
+ * "Only these again: ..." stands under a build that failed, so it has to be a line that runs and makes the same build.
+ */
 TEST(
   PartRules,
   ABuildThatFailedNamesALineThatRuns
@@ -228,7 +230,9 @@ TEST(
   }
 }
 
-// `package app` alone is Android's: it is the part that says so, and not a value that is called the same.
+/**
+ * `package app` alone is Android's: it is the part that says so, and not a value that is called the same.
+ */
 TEST(
   PartRules,
   OnlyThePartAppMeansAndroid
@@ -241,7 +245,9 @@ TEST(
   EXPECT_TRUE(value.contains("There is no folder") && !value.contains("android-arm64")) << value;
 }
 
-// Whoever types a command as it was called before reads what it is called now, and nothing starts.
+/**
+ * Whoever types a command as it was called before reads what it is called now, and nothing starts.
+ */
 TEST(
   PartRules,
   AnOldSpellingIsAnsweredWithTheNewOne
@@ -265,7 +271,9 @@ TEST(
   }
 }
 
-// A part that is asked for alone starts its own tests and no others, in each way.
+/**
+ * A part that is asked for alone starts its own tests and no others, in each way.
+ */
 TEST(
   PartRules,
   EachPartStartsOnlyItsOwnTests
@@ -290,7 +298,9 @@ TEST(
   }
 }
 
-// A selection that leaves nothing to run, or that would drop a part somebody named, ends the command before it starts.
+/**
+ * A selection that leaves nothing to run, or that would drop a part somebody named, ends the command before it starts.
+ */
 TEST(
   PartRules,
   WhatWasNamedRunsOrIsRefused
@@ -311,7 +321,9 @@ TEST(
   }
 }
 
-// ctest before 3.29 reads no names from a file, so it gets them as a pattern.
+/**
+ * ctest before 3.29 reads no names from a file, so it gets them as a pattern.
+ */
 TEST(
   PartRules,
   AnOlderCtestGetsTheSameTests
@@ -323,7 +335,9 @@ TEST(
   );
 }
 
-// ctest's own --rerun-failed passes over the parts and over -R, and runs every test when none failed.
+/**
+ * ctest's own --rerun-failed passes over the parts and over -R, and runs every test when none failed.
+ */
 TEST(
   PartRules,
   OnlyWhatFailedAndWasAskedForRunsAgain
@@ -338,8 +352,10 @@ TEST(
   EXPECT_TRUE(again("online").contains("nothing to run again"));
 }
 
-// ctest lists a test without its program when that is not built. Left out of the chosen parts, it would count as
-// passed.
+/**
+ * ctest lists a test without its program when that is not built. Left out of the chosen parts, it would count as
+ * passed.
+ */
 TEST(
   PartRules,
   ATestWhoseProgramDidNotBuildIsNamed
@@ -352,7 +368,9 @@ TEST(
   );
 }
 
-// The log of a workflow is all that one can read of it: tmp/logs is gone with the machine.
+/**
+ * The log of a workflow is all that one can read of it: tmp/logs is gone with the machine.
+ */
 TEST(
   PartRules,
   AWorkflowShowsWhatFailed
@@ -364,7 +382,9 @@ TEST(
   EXPECT_TRUE(said.contains("Expected equality of these values:") && said.contains("Which is: 6")) << said;
 }
 
-// Without a terminal: what a script or an assistant reads.
+/**
+ * Without a terminal: what a script or an assistant reads.
+ */
 TEST(
   PartRules,
   OutputIsShort

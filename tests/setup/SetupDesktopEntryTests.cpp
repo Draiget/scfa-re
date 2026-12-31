@@ -189,7 +189,9 @@ TEST_F(
   EXPECT_TRUE(Exists(mDesktop));
 }
 
-// xdg-user-dirs says "$HOME/" for a folder that the player switched off.
+/**
+ * xdg-user-dirs says "$HOME/" for a folder that the player switched off.
+ */
 TEST_F(
   SetupDesktopEntries,
   WithoutADesktopOnlyTheMenuGetsOne
@@ -256,7 +258,9 @@ TEST_F(
   EXPECT_TRUE(Exists(mDesktop));
 }
 
-// The installs from before setup made an entry on the desktop, whose record names only the menu's.
+/**
+ * The installs from before setup made an entry on the desktop, whose record names only the menu's.
+ */
 TEST_F(
   SetupDesktopEntries,
   AnUpdateOfAnOlderInstallPutsNothingOnTheDesktop
@@ -280,8 +284,10 @@ TEST_F(
   EXPECT_EQ(record->shortcuts, Lines{mMenu.string()});
 }
 
-// A player who linked the menu's entry to the desktop has one entry before and after, and an uninstall leaves no link
-// to nothing behind.
+/**
+ * A player who linked the menu's entry to the desktop has one entry before and after, and an uninstall leaves no link
+ * to nothing behind.
+ */
 TEST_F(
   SetupDesktopEntries,
   ALinkToTheMenusEntryBecomesAnEntry
@@ -307,7 +313,9 @@ TEST_F(
   }
 }
 
-// ~/Desktop as a link to the desktop's real folder: the entry that the record names by the link is the new one too.
+/**
+ * ~/Desktop as a link to the desktop's real folder: the entry that the record names by the link is the new one too.
+ */
 TEST_F(
   SetupDesktopEntries,
   AnEntryUnderAnotherNameOfItsFolderStays

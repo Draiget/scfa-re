@@ -296,11 +296,15 @@ scfa::RRef CMatchLobby::GetDerivedObjectRef()
 
 namespace
 {
-  // Added in our engine implementation (issue #215): live CMatchLobby objects,
-  // for LOBBY_IsActive.
+  /**
+   * Added in our engine implementation (issue #215): live CMatchLobby objects,
+   * for LOBBY_IsActive.
+   */
   std::atomic<int> sLiveLobbies{0};
-  // Added in our engine implementation, server mode (plan WP2.8): the lobby made over the server session's
-  // connector, while it lives.
+  /**
+   * Added in our engine implementation, server mode (plan WP2.8): the lobby made over the server session's
+   * connector, while it lives.
+   */
   moho::CMatchLobby* sServerSessionLobby = nullptr;
 } // namespace
 

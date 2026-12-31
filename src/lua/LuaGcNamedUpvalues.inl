@@ -17,9 +17,11 @@
  */
 struct NamedUpvalues
 {
-  // In an open upvalue's mark byte, only while one mark runs. Meanwhile the marking thread and its pool alone read that
-  // byte, and no other test of theirs asks for this bit: 0 or not (an open upvalue has 1 as well), 0x01, 0x11, and the
-  // sweeps' 0xF9 afterwards. Saves, keyframes and the crash dump don't read the byte.
+  /**
+   * In an open upvalue's mark byte, only while one mark runs. Meanwhile the marking thread and its pool alone read that
+   * byte, and no other test of theirs asks for this bit: 0 or not (an open upvalue has 1 as well), 0x01, 0x11, and the
+   * sweeps' 0xF9 afterwards. Saves, keyframes and the crash dump don't read the byte.
+   */
   static constexpr lu_byte kNamed = 0x04u;
 
   std::vector<UpVal*> noted;

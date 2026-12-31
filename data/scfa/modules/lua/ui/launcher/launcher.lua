@@ -3477,14 +3477,12 @@ function Launcher:RestartOn(mod, action, installed)
     if first then
         return false, first
     end
+    -- It saves the preferences before the next game starts, and this one saves none after that.
     local ok, why = FafOnline_RestartOn(mod, action)
     if not ok then
         return false, T("Can't switch to %s: %s", ModName(mod), EngineSays(why))
     end
     LOG('LAUNCHER: starting again on ' .. mod .. ' to ' .. tostring(action.kind))
-    if rawget(_G, 'SavePreferences') then
-        SavePreferences()
-    end
     -- In the next frame: the dialog or page that asked still goes on and repaints its controls.
     ForkThread(function()
         self:StopSounds()

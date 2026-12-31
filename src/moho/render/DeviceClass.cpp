@@ -51,9 +51,11 @@ namespace moho::render
       const char* key;
     };
 
-    // What new profiles started on in an earlier version, where kStartingOptions has another value now. The game writes
-    // every option of a new profile down, so such a value is no choice of the player's. Whoever changes a start above
-    // adds the old one here: DeviceClassTests.cpp holds what the releases had and fails without it.
+    /**
+     * What new profiles started on in an earlier version, where kStartingOptions has another value now. The game writes
+     * every option of a new profile down, so such a value is no choice of the player's. Whoever changes a start above
+     * adds the old one here: DeviceClassTests.cpp holds what the releases had and fails without it.
+     */
     constexpr FormerStart kFormerStarts[] = {
       {"render_scale", DeviceClass::Medium, "100"}, // up to 2026.12.004
       {"render_scale", DeviceClass::High, "100"},

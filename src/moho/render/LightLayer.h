@@ -150,8 +150,10 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mOver;
     std::shared_ptr<scfa::gal::GpuProgram> mFactorInQuads; // ren_LightLayerQuads: the two with the points read once
     std::shared_ptr<scfa::gal::GpuProgram> mOverInQuads;
-    // ren_LightFuse: which cells between the points no light reaches, and the four above that ask it and take the
-    // clouds' shadows along
+    /**
+     * ren_LightFuse: which cells between the points no light reaches, and the four above that ask it and take the
+     * clouds' shadows along
+     */
     std::shared_ptr<scfa::gal::GpuProgram> mOpen;
     std::shared_ptr<scfa::gal::GpuProgram> mOpenShared; // ren_LightOpenShared: the same cells, shared reads
     std::shared_ptr<scfa::gal::GpuProgram> mFactorFused;

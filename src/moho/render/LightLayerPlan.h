@@ -4,10 +4,12 @@
 
 #include <cstdint>
 
-// Added in our engine implementation (`ren_LightLayer`): which call of a view draws the light layer (LightLayer.h).
-// Ambient light, the lamps and bounce light are drawn by three calls in that order with nothing drawn between them, so
-// the last of them that runs can put the light of all three on the frame. Header only:
-// tests/render/LightLayerPlanTests.cpp.
+/**
+ * Added in our engine implementation (`ren_LightLayer`): which call of a view draws the light layer (LightLayer.h).
+ * Ambient light, the lamps and bounce light are drawn by three calls in that order with nothing drawn between them, so
+ * the last of them that runs can put the light of all three on the frame. Header only:
+ * tests/render/LightLayerPlanTests.cpp.
+ */
 namespace moho
 {
   /**

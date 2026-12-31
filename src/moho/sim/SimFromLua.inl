@@ -458,8 +458,10 @@ namespace moho
   }
   namespace
   {
-    // Per-cell displacement gate shared by both search phases. (cellCenterX, cellCenterZ) is the candidate
-    // footprint-center; on success writes the reserved rect and returns true.
+    /**
+     * Per-cell displacement gate shared by both search phases. (cellCenterX, cellCenterZ) is the candidate
+     * footprint-center; on success writes the reserved rect and returns true.
+     */
     [[nodiscard]] bool TryDisplacementCell(
       Sim& sim,
       COGrid& oGrid,
@@ -506,8 +508,10 @@ namespace moho
       return true;
     }
 
-    // Phase 1: integer DDA line walk from the blocker toward a point pushed 3x the rect extent along the escape
-    // direction, reconstructed from struct_Line (step=1) + the walk.
+    /**
+     * Phase 1: integer DDA line walk from the blocker toward a point pushed 3x the rect extent along the escape
+     * direction, reconstructed from struct_Line (step=1) + the walk.
+     */
     [[nodiscard]] bool TryPlaceAlongLine(
       Sim& sim,
       COGrid& oGrid,
@@ -567,8 +571,10 @@ namespace moho
       }
     }
 
-    // Phase 2: expanding square-ring perimeter scan (900-cell cap), ring stride
-    // 4*max(sizeX,sizeZ).
+    /**
+     * Phase 2: expanding square-ring perimeter scan (900-cell cap), ring stride
+     * 4*max(sizeX,sizeZ).
+     */
     [[nodiscard]] bool TryPlaceInRing(
       Sim& sim,
       COGrid& oGrid,

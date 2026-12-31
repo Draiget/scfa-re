@@ -141,8 +141,10 @@ namespace
     RefreshReconBlipIndex(owner, sourceEntityId);
   }
 
-  // Four `comiss`/`ja` rejections, so a coordinate that compares unordered
-  // (NaN) counts as inside.
+  /**
+   * Four `comiss`/`ja` rejections, so a coordinate that compares unordered
+   * (NaN) counts as inside.
+   */
   [[nodiscard]] bool IsInsideRectXZ(
     const moho::Rect2<int>& rect,
     const moho::math::Vector3f& pos
@@ -495,12 +497,15 @@ namespace moho
    * (`ReconBlip::SyncInterface`), so only those keep their units' pose handles. Every other army's record takes a
    * pose handle only for the poses x86 always holds (11 bones, `POSE_HoldClientHandles`), whose frees decide later
    * addresses there; the others' handles would only be counted up and down each step for a record nobody reads.
+   * Off by default: a replay's viewer or an observer changes the focus army between steps, and the new army's records
+   * are then read as they are. A building it only remembers would never get its last seen pose back.
    */
-  bool sim_ReconPosesFocusOnly = true;
+  bool sim_ReconPosesFocusOnly = false;
   TConVar<bool> gTConVar_sim_ReconPosesFocusOnly(
     "sim_ReconPosesFocusOnly",
     "In the game client, only the focus army's recon records keep their units' pose handles; other armies' records "
-    "keep none (x86: only 11-bone poses). Off: every army's records keep them. Never changes the game.",
+    "keep none (x86: only 11-bone poses). Off (the default): every army's records keep them, so units look right as "
+    "soon as the viewed army changes. Never changes the game.",
     &sim_ReconPosesFocusOnly
   );
 
@@ -1201,7 +1206,9 @@ void CAiReconDBImpl::ReconTick(
 
 namespace
 {
-  // Entries ahead of the walk: the blip first, then, once its cache line has arrived, what it points to.
+  /**
+   * Entries ahead of the walk: the blip first, then, once its cache line has arrived, what it points to.
+   */
   constexpr std::size_t kBlipPrefetchFar = 12u;
   constexpr std::size_t kBlipPrefetchNear = 6u;
 

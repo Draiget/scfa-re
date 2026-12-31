@@ -289,11 +289,13 @@ namespace
     return breaches;
   }
 
-  // Others build a release tag of this repository for their players with
-  //   cmake --preset clang-x64-release -DSCFA_EXPECT_VERSION=<tag>
-  //   cmake --build --preset clang-x64-release --target scfa_main
-  // on a clean Windows with LLVM, Visual Studio's libraries and ninja. They learn of a new name only
-  // when their release fails, and of a setting that moved out of the preset never.
+  /**
+   * Others build a release tag of this repository for their players with
+   *   cmake --preset clang-x64-release -DSCFA_EXPECT_VERSION=<tag>
+   *   cmake --build --preset clang-x64-release --target scfa_main
+   * on a clean Windows with LLVM, Visual Studio's libraries and ninja. They learn of a new name only
+   * when their release fails, and of a setting that moved out of the preset never.
+   */
   const std::vector<Need> kCallOfOthers{
     {"cmake/ScfaBuildInfo.cmake",
      "",
@@ -1027,7 +1029,9 @@ namespace
     }
   }
 
-  // The script plants a missing answer, two that are as good as each other and an unknown value in each dimension.
+  /**
+   * The script plants a missing answer, two that are as good as each other and an unknown value in each dimension.
+   */
   TEST(
     OptimizeRules,
     TheRowsOfTheSettingsAnswerForEachSystem

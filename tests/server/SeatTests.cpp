@@ -375,7 +375,9 @@ namespace
     return out;
   }
 
-  // Where an order's target id lies: header, one unit in the set, command ids, type, index, target's kind.
+  /**
+   * Where an order's target id lies: header, one unit in the set, command ids, type, index, target's kind.
+   */
   constexpr std::size_t kOrderTargetAt = 3u + 8u + 8u + 1u + 4u + 1u;
 
   /**
@@ -567,9 +569,11 @@ namespace
     (void)game.Available();
     Check(game.manager->IsEveryoneReady(), "and starts when they have");
   }
-  // Issue #719: a game in which some players don't simulate. The local client and the two seats stand for the
-  // simulating players (a seat's `AppendFromServer` is what a simulating peer's stream delivers); sources 3 and 4
-  // are carried players'.
+  /**
+   * Issue #719: a game in which some players don't simulate. The local client and the two seats stand for the
+   * simulating players (a seat's `AppendFromServer` is what a simulating peer's stream delivers); sources 3 and 4
+   * are carried players'.
+   */
   constexpr std::uint32_t kCarriedOneSource = 3u;
   constexpr std::uint32_t kCarriedTwoSource = 4u;
 
@@ -774,7 +778,9 @@ namespace
     );
   }
 
-  // Issue #725: the game keeps a fourth seat for the first carried player.
+  /**
+   * Issue #725: the game keeps a fourth seat for the first carried player.
+   */
   constexpr std::int32_t kKeptSeat = 3;
 
   struct STakeoverGame : SCarryGame
@@ -1107,8 +1113,10 @@ namespace
     Check(!other->ApplyTakeoverRoster(roster.data(), roster.size()), "and so is one for another seat");
   }
 
-  // Issue #721: how many of a carried player's orders are in the game is the same on every simulating player, whoever
-  // put them in, and those refused or dropped have their number too.
+  /**
+   * Issue #721: how many of a carried player's orders are in the game is the same on every simulating player, whoever
+   * put them in, and those refused or dropped have their number too.
+   */
   void EverySimulatingPlayerCountsACarriedPlayersOrders()
   {
     SCarryGame game;
@@ -1323,8 +1331,10 @@ namespace
     );
   }
 
-  // Issue #720: a carried player's commands come to its host as a server game's player's come to the server, and
-  // go into the host's own stream under the carried player's source.
+  /**
+   * Issue #720: a carried player's commands come to its host as a server game's player's come to the server, and
+   * go into the host's own stream under the carried player's source.
+   */
   void AHostTakesACarriedPlayersCommands()
   {
     using scfa::remote::net::ECommandAnswer;
@@ -1417,8 +1427,10 @@ namespace
     Check(game.manager->mLocalClient->NoEjectionPending(), "the host itself stays in the game");
   }
 
-  // Issue #720: a simulating player's own game window sends its commands to the program that simulates for it, and
-  // they go into that program's stream as its own.
+  /**
+   * Issue #720: a simulating player's own game window sends its commands to the program that simulates for it, and
+   * they go into that program's stream as its own.
+   */
   void ASimulatingPlayersOwnGameGivesItsOrders()
   {
     using scfa::remote::net::ECommandAnswer;
@@ -1668,7 +1680,9 @@ TEST(
   LoadedCountsForTheStart();
 }
 
-// Plan WP2.13, WPR.51: the lobby relay (server/RoomRelay.h).
+/**
+ * Plan WP2.13, WPR.51: the lobby relay (server/RoomRelay.h).
+ */
 namespace
 {
   using scfa::server::CRoomRelay;
@@ -1844,7 +1858,9 @@ TEST(
   EXPECT_EQ(relay.Count(ERoomRelayVerdict::Closed), 2u);
 }
 
-// Plan WPR.49: the lobby's script data as the relay reads it (server/RoomScriptData.h).
+/**
+ * Plan WPR.49: the lobby's script data as the relay reads it (server/RoomScriptData.h).
+ */
 namespace
 {
   using scfa::server::SLuaBytesValue;
@@ -1962,7 +1978,9 @@ TEST(
   EXPECT_FALSE(scfa::server::ParseLuaBytes(deep, back));
 }
 
-// Plan WP15.4: the server's pause count written into a `Sync` table's bytes, nothing else of it changed.
+/**
+ * Plan WP15.4: the server's pause count written into a `Sync` table's bytes, nothing else of it changed.
+ */
 TEST(
   RoomScriptData,
   SetTableNumberChangesOneNumber
@@ -2035,7 +2053,9 @@ TEST(
   EXPECT_FALSE(scfa::server::PinGameOptions(garbage, pinned));
 }
 
-// Plan WP17.6: an organiser-run lobby's player readies up and nothing else.
+/**
+ * Plan WP17.6: an organiser-run lobby's player readies up and nothing else.
+ */
 namespace
 {
   SLuaBytesValue LuaBoolean(
@@ -2113,7 +2133,9 @@ TEST(
   EXPECT_EQ(scfa::server::LimitPlayerScript(garbage), EPlayerScript::Refused);
 }
 
-// A joining player's lobby says who they are, not where they sit.
+/**
+ * A joining player's lobby says who they are, not where they sit.
+ */
 TEST(
   RoomScriptData,
   JoiningSetsNoSlotOrTeam
@@ -2140,7 +2162,9 @@ TEST(
   EXPECT_EQ(back.Field("PlayerOptions")->keys.size(), 1u);
 }
 
-// Lua keeps the last value of a key written twice, a reader here the first: such a table isn't read at all.
+/**
+ * Lua keeps the last value of a key written twice, a reader here the first: such a table isn't read at all.
+ */
 TEST(
   RoomScriptData,
   AKeyTwiceIsRefused
@@ -2225,7 +2249,9 @@ TEST(
   EXPECT_EQ(Relay(player, 1002, LobbyBody(1001, script(move)), 1u).verdict, ERoomRelayVerdict::Forward);
 }
 
-// Plan WP17.2: where each participant sits (as the host's lobby says) and who is ready, for the control service.
+/**
+ * Plan WP17.2: where each participant sits (as the host's lobby says) and who is ready, for the control service.
+ */
 TEST(
   RoomRelay,
   ReadsSlotsAndReadyForTheControlService
@@ -2297,8 +2323,10 @@ TEST(
   EXPECT_TRUE(relay.TakeReadyChanges().empty());
 }
 
-// The flag: each player's Country as the host's slot messages carry it (FAF's lobby script sets it from the player's
-// own /country), for the control service and dashboard; nobody but the host sets it, and only a 2-3 letter code.
+/**
+ * The flag: each player's Country as the host's slot messages carry it (FAF's lobby script sets it from the player's
+ * own /country), for the control service and dashboard; nobody but the host sets it, and only a 2-3 letter code.
+ */
 TEST(
   RoomRelay,
   ReadsEachPlayersCountryFromTheHost
@@ -2381,7 +2409,9 @@ TEST(
   );
 }
 
-// Plan WP17.1: a player-hosted lobby's host keeps a host's powers; nobody else gets them.
+/**
+ * Plan WP17.1: a player-hosted lobby's host keeps a host's powers; nobody else gets them.
+ */
 TEST(
   RoomRelay,
   PlayerHostedLobbyLetsOnlyTheHostEject
@@ -2476,7 +2506,9 @@ TEST(
   EXPECT_EQ(relay.OptionsPinned(), 1u);
 }
 
-// Plan WP17.8: the mods a player's game runs, and the UI mods a match allows.
+/**
+ * Plan WP17.8: the mods a player's game runs, and the UI mods a match allows.
+ */
 TEST(
   ContentCheck,
   ModReportsAndTheUiModPolicy
@@ -2516,7 +2548,9 @@ TEST(
   EXPECT_TRUE(scfa::remote::UiModsOutside(mods, {"ui-allowed", "ui-extra"}).empty());
 }
 
-// Plan WP2.6: content reports (remote/ContentCheck.h).
+/**
+ * Plan WP2.6: content reports (remote/ContentCheck.h).
+ */
 TEST(
   ContentCheck,
   ReportsAndVerdicts
@@ -2581,7 +2615,9 @@ TEST(
   EXPECT_TRUE(scfa::remote::ReadModUids(std::string(none.begin(), none.end())).empty());
 }
 
-// Plan WP2.2, WP2.12: the server's lobby signals (remote/net/RoomSignals.h, server/RoomSignaller.h).
+/**
+ * Plan WP2.2, WP2.12: the server's lobby signals (remote/net/RoomSignals.h, server/RoomSignaller.h).
+ */
 namespace
 {
   using scfa::remote::net::ERoomSignal;
@@ -2656,7 +2692,9 @@ TEST(
   EXPECT_FALSE(scfa::remote::net::DecodeRoomSignal(longName, out));
 }
 
-// The map a player-hosted lobby's host picks, to the server.
+/**
+ * The map a player-hosted lobby's host picks, to the server.
+ */
 TEST(
   RoomSignals,
   AMapPickIsItsKindThenTheScenario
@@ -2679,7 +2717,9 @@ TEST(
   EXPECT_FALSE(scfa::remote::net::IsMapPick(scfa::remote::net::EncodeLaunchRequest(message), back));
 }
 
-// The server runs the scenario file a host names, so only a map's own is one.
+/**
+ * The server runs the scenario file a host names, so only a map's own is one.
+ */
 TEST(
   RoomSignals,
   AMapsFolderComesFromItsScenarioOnly
@@ -2769,7 +2809,9 @@ TEST(
   EXPECT_TRUE(out.empty());
 }
 
-// The host picked another map (--host-maps), then went: who hosts next starts the lobby on that map.
+/**
+ * The host picked another map (--host-maps), then went: who hosts next starts the lobby on that map.
+ */
 TEST(
   RoomSignaller,
   TheNextHostStartsOnTheMapPicked
@@ -2787,7 +2829,9 @@ TEST(
   EXPECT_EQ(SignalsTo(out, 1002), (std::vector<std::string>{"1 0 Bo /maps/n/n_scenario.lua"}));
 }
 
-// Plan WPR.50: logical-host succession.
+/**
+ * Plan WPR.50: logical-host succession.
+ */
 TEST(
   RoomSignaller,
   TheNextInTheMatchTakesOverAndEveryoneStartsAgain
@@ -2894,7 +2938,9 @@ TEST(
   EXPECT_TRUE(SignalsTo(out, 1002).empty());
 }
 
-// A participant who left the lobby, or whom its host turned away, joins it again as anyone would, while it is open.
+/**
+ * A participant who left the lobby, or whom its host turned away, joins it again as anyone would, while it is open.
+ */
 TEST(
   RoomSignaller,
   OneWhoLeftJoinsAgain
@@ -2941,10 +2987,12 @@ TEST(
   EXPECT_EQ(signaller.InLobby(), 0u);
 }
 
-// Plan WP2.13, WP12.1: the client's relay connector (remote/client/ServerRelayConnector.h) against the server's relay
-// and signals in one process. `CMatchLobby` isn't in this build, so the test makes its calls as the signals ask: the
-// host accepts each participant it is told of (`ConnectToPeer`), a joiner connects to the host and sends Join on
-// ConnMade.
+/**
+ * Plan WP2.13, WP12.1: the client's relay connector (remote/client/ServerRelayConnector.h) against the server's relay
+ * and signals in one process. `CMatchLobby` isn't in this build, so the test makes its calls as the signals ask: the
+ * host accepts each participant it is told of (`ConnectToPeer`), a joiner connects to the host and sends Join on
+ * ConnMade.
+ */
 namespace
 {
   using scfa::remote::CMatchLobbyInbox;
@@ -3256,10 +3304,12 @@ TEST(
   EXPECT_EQ(channelA.connectorsGone, 1);
 }
 
-// What `CMatchLobby::Reconnect` does after a loss: it asks for a new connection to the peer, then schedules the lost
-// one's destroy. The new one must be another object (the peer keeps it; the lost one is freed after its destroy), and a
-// connection made for a participant who left, or after the channel went, waits quietly instead of reporting a loss
-// again (a loss on a pending connection is one the lobby takes as impossible).
+/**
+ * What `CMatchLobby::Reconnect` does after a loss: it asks for a new connection to the peer, then schedules the lost
+ * one's destroy. The new one must be another object (the peer keeps it; the lost one is freed after its destroy), and a
+ * connection made for a participant who left, or after the channel went, waits quietly instead of reporting a loss
+ * again (a loss on a pending connection is one the lobby takes as impossible).
+ */
 TEST(
   RelayConnector,
   AReconnectAfterALossGetsANewConnectionThatWaitsQuietly
@@ -3311,8 +3361,10 @@ TEST(
   connector->Destroy();
 }
 
-// A joiner's lobby closes when its host's connection is lost ("host disconnected"), and with it the connector, while
-// the connector delivers that loss: the connector goes at the end of its pass and delivers nothing more.
+/**
+ * A joiner's lobby closes when its host's connection is lost ("host disconnected"), and with it the connector, while
+ * the connector delivers that loss: the connector goes at the end of its pass and delivers nothing more.
+ */
 TEST(
   RelayConnector,
   TheLobbyMayGoWhileItsConnectorDelivers
@@ -3348,7 +3400,9 @@ TEST(
   EXPECT_EQ(channel.connectorsGone, 1);
 }
 
-// A host that serves its save paces itself by what the link still holds, shared by the players it goes to.
+/**
+ * A host that serves its save paces itself by what the link still holds, shared by the players it goes to.
+ */
 TEST(
   RelayConnector,
   ItsConnectionsSayWhatIsUnsent
@@ -3366,8 +3420,10 @@ TEST(
   connector->Destroy();
 }
 
-// Issue #773: the session's channel is freed while the lobby holding the connector lives on (the launcher took over
-// after a lost link): the connector reads and sends nothing more, ends each connection once, and can still go.
+/**
+ * Issue #773: the session's channel is freed while the lobby holding the connector lives on (the launcher took over
+ * after a lost link): the connector reads and sends nothing more, ends each connection once, and can still go.
+ */
 TEST(
   RelayConnector,
   TheChannelMayGoBeforeTheLobby
@@ -3400,7 +3456,9 @@ TEST(
   EXPECT_EQ(kept.connectorsGone, 1);
 }
 
-// Plan WP2.14: the host's launch against the match (server/RoomSignaller.h).
+/**
+ * Plan WP2.14: the host's launch against the match (server/RoomSignaller.h).
+ */
 TEST(
   LaunchCheck,
   TheMatchsMapAndSeatsAndNoSimMods
@@ -3429,7 +3487,9 @@ TEST(
   EXPECT_NE(CheckLaunch(SLaunchFacts{match.scenario, {1001, 1003}, 1}, withMods).find("slots"), std::string::npos);
 }
 
-// Where the host may pick the map (--host-maps), another than the match's launches when the server can play it.
+/**
+ * Where the host may pick the map (--host-maps), another than the match's launches when the server can play it.
+ */
 TEST(
   LaunchCheck,
   AnotherMapWhereTheHostMayPick
@@ -3481,7 +3541,9 @@ TEST(
   EXPECT_EQ(CheckMap(pick, match), "");
 }
 
-// FAF's lobby makes observers of the players past the new map's slots, and a server's game has none.
+/**
+ * FAF's lobby makes observers of the players past the new map's slots, and a server's game has none.
+ */
 TEST(
   LaunchCheck,
   TheHostHearsWhenNotEverybodyCanPlay
@@ -3496,7 +3558,9 @@ TEST(
   );
 }
 
-// A launch may leave the match's seats empty (the map's slots decide), down to MatchRules.MinPlayers.
+/**
+ * A launch may leave the match's seats empty (the map's slots decide), down to MatchRules.MinPlayers.
+ */
 TEST(
   LaunchCheck,
   MinPlayersLeavesSeatsEmpty
@@ -3549,7 +3613,9 @@ TEST(
   EXPECT_FALSE(scfa::remote::net::IsLaunchRequest(scfa::remote::net::EncodeRoomSignal(SRoomSignal{}), back));
 }
 
-// Plan WP11 step 3: a client's view is its own frame and its team's, less the team's blips of its own units.
+/**
+ * Plan WP11 step 3: a client's view is its own frame and its team's, less the team's blips of its own units.
+ */
 TEST(
   ViewMerge,
   OwnAndTeamLessBlipsOfOwnUnits
@@ -3590,9 +3656,11 @@ TEST(
   EXPECT_EQ(merged.entities.size(), 2u);
 }
 
-// Beat after beat the client writes the merged frame over records it held before. What comes out has to be the merge of
-// the same two frames into a fresh one, while units come, go, move and change hands between the two frames, and while
-// the team goes away and comes back.
+/**
+ * Beat after beat the client writes the merged frame over records it held before. What comes out has to be the merge of
+ * the same two frames into a fresh one, while units come, go, move and change hands between the two frames, and while
+ * the team goes away and comes back.
+ */
 TEST(
   ViewMerge,
   DecodesOwnAndTeamFramesOverHeldRecords
@@ -3700,7 +3768,9 @@ TEST(
   }
 }
 
-// Plan WP10.7: a server-mode player's sim-speed limit: lockstep's formula over the median view cost, and its message.
+/**
+ * Plan WP10.7: a server-mode player's sim-speed limit: lockstep's formula over the median view cost, and its message.
+ */
 TEST(
   SpeedLimit,
   LockstepsFormulaAndTheMessage
@@ -3763,7 +3833,9 @@ TEST(
   );
 }
 
-// Plan WP11.1: SetArmyIndex's request and answer, and the cameras SetGeomCams sends.
+/**
+ * Plan WP11.1: SetArmyIndex's request and answer, and the cameras SetGeomCams sends.
+ */
 TEST(
   FocusAndCameras,
   MessagesRoundTrip
@@ -3789,9 +3861,11 @@ TEST(
   EXPECT_FALSE(scfa::remote::DecodeCameras(cut, back));
 }
 
-// Plan WP10.7 step 2: a link that falls further behind holds the game a step at a time; one that catches up lets go
-// halfway to the requested speed every two calm windows; one that is far but steady (its delay, not its throughput)
-// never holds it.
+/**
+ * Plan WP10.7 step 2: a link that falls further behind holds the game a step at a time; one that catches up lets go
+ * halfway to the requested speed every two calm windows; one that is far but steady (its delay, not its throughput)
+ * never holds it.
+ */
 TEST(
   LinkSpeed,
   FallingBehindHoldsTheGameSteadyDelayDoesNot
@@ -4478,8 +4552,10 @@ TEST(
   EXPECT_EQ(loud.Differing(), 0u);
 }
 
-// A carried player's game that starts again in the middle of the game: a whole view, then what follows it, against the
-// checks of a second host that is ahead of it or behind.
+/**
+ * A carried player's game that starts again in the middle of the game: a whole view, then what follows it, against the
+ * checks of a second host that is ahead of it or behind.
+ */
 TEST(
   Host_Checks,
   AGameThatComesBackAgreesWithTheSecondHostFromItsFirstView
@@ -4570,7 +4646,9 @@ TEST(
   }
 }
 
-// One host counts more records than the check on the beats between is made for, the other one fewer.
+/**
+ * One host counts more records than the check on the beats between is made for, the other one fewer.
+ */
 TEST(
   Host_Checks,
   HostsThatCheckAtDifferentBeatsAreStillCompared

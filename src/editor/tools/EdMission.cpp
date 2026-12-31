@@ -1503,7 +1503,9 @@ namespace scfa::editor
       out += indent + "]";
     }
 
-    // String-aware reading of the mission file: text (Raw Lua, dialogue lines) may hold braces and brackets.
+    /**
+     * String-aware reading of the mission file: text (Raw Lua, dialogue lines) may hold braces and brackets.
+     */
     std::size_t SkipString(
       const std::string& t,
       std::size_t at

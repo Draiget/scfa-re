@@ -54,7 +54,9 @@ namespace
   using moho::InitGridTraversalLine;
   using moho::IsGridTraversalBeyondEnd;
 
-  // One collision cell spans 4 world units, so world -> cell is a shift by 2.
+  /**
+   * One collision cell spans 4 world units, so world -> cell is a shift by 2.
+   */
   inline constexpr int kWorldToCollisionCellShift = 2;
 } // namespace
 
@@ -1270,8 +1272,10 @@ namespace moho
 
   namespace
   {
-    // Expose the mask explicitly so behavior code can keep using named bits
-    // instead of raw hex.
+    /**
+     * Expose the mask explicitly so behavior code can keep using named bits
+     * instead of raw hex.
+     */
     constexpr std::uint8_t kTerrainOccupancyMask = std::to_underlying(EOccupancyCaps::OC_LAND) |
       std::to_underlying(EOccupancyCaps::OC_SEABED) | std::to_underlying(EOccupancyCaps::OC_SUB);
   } // namespace
@@ -1401,13 +1405,17 @@ namespace moho
 
   namespace
   {
-    // Inline window of the stack-local gather buffers below. A gather fills the
-    // buffer in the same order whatever its capacity (the inline/heap choice
-    // only decides where the elements live), so a larger window changes nothing
-    // but the malloc/free pair. These locals are not part of any struct layout.
+    /**
+     * Inline window of the stack-local gather buffers below. A gather fills the
+     * buffer in the same order whatever its capacity (the inline/heap choice
+     * only decides where the elements live), so a larger window changes nothing
+     * but the malloc/free pair. These locals are not part of any struct layout.
+     */
     constexpr std::size_t kGatherInlineCapacity = 256u;
     constexpr std::size_t kGatherBinaryCapacity = 20u;
-    // `UnitIsBlocked`'s `CollisionResult` buffer (10 inline slots).
+    /**
+     * `UnitIsBlocked`'s `CollisionResult` buffer (10 inline slots).
+     */
     constexpr std::size_t kUnitBlockedInlineCapacity = 32u;
 
     /**
@@ -2162,14 +2170,18 @@ namespace moho
     return false;
   }
 
-  // Rotates a vector by a quaternion (defined in Sim.cpp) — same free helper the
-  // sibling manipulator/formation TUs forward-declare.
+  /**
+   * Rotates a vector by a quaternion (defined in Sim.cpp) — same free helper the
+   * sibling manipulator/formation TUs forward-declare.
+   */
   moho::math::Vector3f*
   MultQuadVec(moho::math::Vector3f* dest, const moho::math::Vector3f* vec, const moho::math::Quaternionf* quat);
 
-  // Quaternion rotating a movement direction 90 degrees about +Y (built from a
-  // 45-degree half-angle) — quat_45deg1 (register_quat_45deg1). Stored (w, x,
-  // y, z): cos(pi/4)=sin(pi/4)=0.70710677.
+  /**
+   * Quaternion rotating a movement direction 90 degrees about +Y (built from a
+   * 45-degree half-angle) — quat_45deg1 (register_quat_45deg1). Stored (w, x,
+   * y, z): cos(pi/4)=sin(pi/4)=0.70710677.
+   */
   constexpr moho::math::Quaternionf kSweptPathCrossRotation{0.70710677f, 0.0f, 0.70710677f, 0.0f};
 
   /**

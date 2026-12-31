@@ -150,7 +150,9 @@ namespace moho
     static fa::string sTypeDesc[10];
 
   public:
-    // Is the `WeakObject` base's `weakLinkHead_`.
+    /**
+     * Is the `WeakObject` base's `weakLinkHead_`.
+     */
     IWldTerrainRes* mTerrainRes;
     SpatialDBEntry<CWldTerrainDecal> mEntry;
     std::uint32_t mVecIndex;

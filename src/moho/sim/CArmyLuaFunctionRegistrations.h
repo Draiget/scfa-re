@@ -60,7 +60,9 @@ namespace moho
    */
   int func_GetColorIndex(int packedColor);
 
-  // Underlying Lua function-definition publishers referenced by this thunk pack.
+  /**
+   * Underlying Lua function-definition publishers referenced by this thunk pack.
+   */
   CScrLuaInitForm* func_ListArmies_LuaFuncDef();
   CScrLuaInitForm* func_GetArmyBrain_LuaFuncDef();
   CScrLuaInitForm* func_SetArmyStart_LuaFuncDef();

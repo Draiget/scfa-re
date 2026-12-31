@@ -12,7 +12,9 @@
 
 namespace platform::window::test::steps
 {
-  // Only the window thread can acquire or restore this process-wide SDL setting.
+  /**
+   * Only the window thread can acquire or restore this process-wide SDL setting.
+   */
   struct MouseCaptureHint
   {
     std::optional<std::string> previous;
@@ -41,8 +43,10 @@ namespace platform::window::test::steps
     SDL_Keymod delivered = SDL_KMOD_NONE;
   };
 
-  // Main thread only. These are facts about admitted input. The frame loop, log callback,
-  // commands, clipboard and dialogs have no place in a keyboard or pointer operation.
+  /**
+   * Main thread only. These are facts about admitted input. The frame loop, log callback,
+   * commands, clipboard and dialogs have no place in a keyboard or pointer operation.
+   */
   struct InputState
   {
     SDL_WindowID mainWindow = 0;
@@ -51,7 +55,9 @@ namespace platform::window::test::steps
     platform::window::sdl::TestInputQueue queue;
     std::optional<std::string> missingWindow;
     const char* stepFailure = nullptr;
-    // Diagnostics are emitted only after every owned input and prepared answer has been retired.
+    /**
+     * Diagnostics are emitted only after every owned input and prepared answer has been retired.
+     */
     SDL_Keycode firstRejectedKeyRelease = SDLK_UNKNOWN;
     SDL_MouseButtonFlags rejectedMouseReleases = 0;
     std::array<HeldMouseButton, 3> heldMouseButtons{};

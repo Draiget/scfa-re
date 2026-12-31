@@ -28,8 +28,10 @@ namespace scfa::gal
   class RenderProfiler
   {
   public:
-    // Room for every pass and scope a game opens (more than 128 region and 64 counter names by 2026-12-24) with
-    // headroom; a name past the limit is added to the last slot, which makes that slot's numbers wrong.
+    /**
+     * Room for every pass and scope a game opens (more than 128 region and 64 counter names by 2026-12-24) with
+     * headroom; a name past the limit is added to the last slot, which makes that slot's numbers wrong.
+     */
     static constexpr std::uint32_t kMaxRegions = 256U;
     static constexpr std::uint32_t kMaxCounters = 128U;
     static constexpr std::uint32_t kMaxReportHooks = 4U;
@@ -158,7 +160,9 @@ namespace scfa::gal
       std::uint64_t pixels = 0U;
       std::uint64_t primitives = 0U;
       std::uint32_t statisticsSamples = 0U;
-      // CPU-only regions (CpuProfileScope): the slowest call of the interval.
+      /**
+       * CPU-only regions (CpuProfileScope): the slowest call of the interval.
+       */
       bool cpuOnly = false;
       std::int64_t maxCallTicks = 0;
     };

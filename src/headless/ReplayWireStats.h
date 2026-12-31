@@ -68,7 +68,9 @@ namespace scfa::headless
     scfa::remote::wire::SFrameCodec mCodec;
     scfa::remote::CViewFrameBuilder mBuilder;
     scfa::remote::wire::SViewFrame mPrevious;
-    // The same frames without the yaw form and without the unit block, for comparison.
+    /**
+     * The same frames without the yaw form and without the unit block, for comparison.
+     */
     scfa::remote::wire::SViewFrame mPreviousNoYaw;
     scfa::remote::wire::SViewFrame mPreviousNoUnits;
     std::uint64_t mDeltaBytesNoYaw = 0;

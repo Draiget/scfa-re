@@ -17,7 +17,9 @@ namespace scfa::online
 {
   namespace
   {
-    // A game of a whole day still ends by itself; the program's own limit is for runs nobody watches.
+    /**
+     * A game of a whole day still ends by itself; the program's own limit is for runs nobody watches.
+     */
     constexpr int kLimitMinutes = 24 * 60;
     constexpr int kBeatMs = 100; // the game's ten beats a second
 

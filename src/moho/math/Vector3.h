@@ -280,8 +280,10 @@ namespace moho::math
       return c;
     }
 
-    // Static forms the engine's code calls. Their square roots are float sqrt (std::sqrt(float)), unlike Length()
-    // above.
+    /**
+     * Static forms the engine's code calls. Their square roots are float sqrt (std::sqrt(float)), unlike Length()
+     * above.
+     */
     [[nodiscard]] static constexpr Vector3 Zero() noexcept
     {
       return Vector3();
@@ -481,7 +483,9 @@ namespace moho::math
 
     static const Vector3 ZERO;
 
-    // Reflection (moho/math/MathReflection.cpp).
+    /**
+     * Reflection (moho/math/MathReflection.cpp).
+     */
     void MemberDeserialize(scfa::ReadArchive* archive);
     void MemberSerialize(scfa::WriteArchive* archive) const;
 

@@ -202,7 +202,9 @@ namespace
      "scfa_run(\"\" nice cmake)"},
   };
 
-  // The words of a script stand in one line here, so each program is asked for right before its options.
+  /**
+   * The words of a script stand in one line here, so each program is asked for right before its options.
+   */
   const std::vector<Never> kGivesUp{
     {R"(.*\.(sh|ya?ml|psm?1))",
      "sh",
@@ -1026,8 +1028,10 @@ namespace
     );
   }
 
-  // Lists that look as if they grew, and do not. A function that only hands its arguments on is here too: its callers
-  // are looked at themselves.
+  /**
+   * Lists that look as if they grew, and do not. A function that only hands its arguments on is here too: its callers
+   * are looked at themselves.
+   */
   const std::regex kShortLists{
     R"(cmake/ScfaBuildOnceRun\.cmake run_recipe (environment|ARGN))" // the few variables that a recipe names
     R"(|cmake/ScfaApplySettings\.cmake _scfa_try_processor options)" // a processor's, and three rows of exact.cmake

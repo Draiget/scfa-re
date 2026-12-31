@@ -57,7 +57,9 @@ namespace
   using LoopNode = moho::TDatListItem<moho::HSound, void>;
   using LoopList = moho::TDatList<moho::HSound, void>;
 
-  // XACTENGINE_E_INSTANCELIMITFAILTOPLAY: the cue's or its category's instance limit refused the play.
+  /**
+   * XACTENGINE_E_INSTANCELIMITFAILTOPLAY: the cue's or its category's instance limit refused the play.
+   */
   constexpr int kXactErrInstanceLimitFailToPlay = static_cast<int>(0x8AC70008u);
   constexpr int kCueStatePlaying = 16;
   constexpr int kCueStateStopped = 32;
@@ -66,10 +68,14 @@ namespace
   constexpr moho::ELayer kLayerSeabed = static_cast<moho::ELayer>(2);
   constexpr moho::ELayer kLayerSub = static_cast<moho::ELayer>(4);
   constexpr const char* kWorldCameraName = "WorldCamera";
-  // Units, weapons, explosions, and ambience; not the interface, the music, or voices.
+  /**
+   * Units, weapons, explosions, and ambience; not the interface, the music, or voices.
+   */
   constexpr const char* kWorldCategory = "World";
 
-  // Above this listener metric no entity loop is started.
+  /**
+   * Above this listener metric no entity loop is started.
+   */
   constexpr float kEntityLoopListenerCutoff = 200.0f;
   constexpr const char* kAngleVariableName = "Angle";
   constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
@@ -305,9 +311,11 @@ namespace
     return LoopList::owner_from_member_node<moho::HSound, &moho::HSound::mSimLoopLink>(node);
   }
 
-  // Added in our engine implementation: the engine each script sound handle's cue plays on
-  // (CUserSoundManager::CreateScriptSound). Only the user thread, which plays and releases script
-  // sounds, uses it; never destroyed, as a manager may outlive static destruction.
+  /**
+   * Added in our engine implementation: the engine each script sound handle's cue plays on
+   * (CUserSoundManager::CreateScriptSound). Only the user thread, which plays and releases script
+   * sounds, uses it; never destroyed, as a manager may outlive static destruction.
+   */
   using PlaybackEngineMap = std::unordered_map<const moho::HSound*, std::weak_ptr<moho::AudioEngine>>;
 
   [[nodiscard]] PlaybackEngineMap& PlaybackEngines()
@@ -319,13 +327,17 @@ namespace
   struct ScriptSoundPlayback
   {
     std::shared_ptr<moho::AudioEngine> engine;
-    // The handle has a cue but its engine has none left: it was shut down (AudioSetLanguage)
-    // or is gone, and its cues went with it.
+    /**
+     * The handle has a cue but its engine has none left: it was shut down (AudioSetLanguage)
+     * or is gone, and its cues went with it.
+     */
     bool orphaned = false;
   };
 
-  // Added in our engine implementation: the engine to ask whether a script sound handle's cue has
-  // finished, the one it plays on.
+  /**
+   * Added in our engine implementation: the engine to ask whether a script sound handle's cue has
+   * finished, the one it plays on.
+   */
   [[nodiscard]] ScriptSoundPlayback ScriptSoundEngine(
     const moho::HSound& sound
   )
@@ -338,8 +350,10 @@ namespace
     return playback;
   }
 
-  // Added in our engine implementation: an orphaned handle's cue went with its engine, so it is neither stopped nor
-  // destroyed through FACT or XACT.
+  /**
+   * Added in our engine implementation: an orphaned handle's cue went with its engine, so it is neither stopped nor
+   * destroyed through FACT or XACT.
+   */
   void DestroyOrphanedCue(
     [[maybe_unused]] moho::IXACTCue* const cue
   )
@@ -647,9 +661,11 @@ namespace moho
 
   namespace
   {
-    // Added in our engine implementation (snd_CreateEarly): the build USER_StartSoundEarly started,
-    // and the work queued for it. Never destroyed: a builder still joinable at exit would terminate
-    // the process.
+    /**
+     * Added in our engine implementation (snd_CreateEarly): the build USER_StartSoundEarly started,
+     * and the work queued for it. Never destroyed: a builder still joinable at exit would terminate
+     * the process.
+     */
     struct SEarlySound
     {
       std::mutex lock;

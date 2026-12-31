@@ -859,7 +859,9 @@ namespace
     army.PathCapacityBoth = ReadScenarioGlobalInt(sim, "ScenarioInfo.pathcap_both", army.PathCapacityBoth);
   }
 
-  // The getter's copy holds one reference; the field takes its own and `source` lets go at return.
+  /**
+   * The getter's copy holds one reference; the field takes its own and `source` lets go at return.
+   */
   void AssignRetainedReconGrid(
     std::shared_ptr<moho::CIntelGrid>& destination,
     const std::shared_ptr<moho::CIntelGrid>& source
