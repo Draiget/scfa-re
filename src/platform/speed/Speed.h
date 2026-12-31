@@ -29,7 +29,7 @@ namespace platform::speed
     bool loading = false; ///< a match loads
     bool others = false;  ///< others wait, so the match can't be stopped
     bool match = false;   ///< a match loads or runs, also when it needs no speed now
-    float frameRate = 0.0f; ///< Moment's, while the player is here; only for a request that takes it
+    float frameRate = 0.0f; ///< Moment's, while the match runs and the player is here; only for a request that takes it
 
     [[nodiscard]] bool operator==(const Need&) const = default;
   };
@@ -52,7 +52,7 @@ namespace platform::speed
       .loading = moment.loading,
       .others = moment.others,
       .match = true,
-      .frameRate = moment.here ? moment.frameRate : 0.0f
+      .frameRate = moment.here && moment.playing ? moment.frameRate : 0.0f
     };
   }
 

@@ -8,6 +8,7 @@
 #include <atomic>
 #include <chrono>
 #include <condition_variable>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -472,6 +473,8 @@ TEST(
   EXPECT_EQ(NeedOf({.playing = true, .others = true, .frameRate = 60.0f}).frameRate, 0.0f);
   EXPECT_EQ(NeedOf({.playing = true, .here = true, .saving = true, .frameRate = 60.0f}).frameRate, 0.0f);
   EXPECT_EQ(NeedOf({.here = true, .frameRate = 60.0f}), Need{}) << "a menu";
+  EXPECT_EQ(NeedOf({.loading = true, .here = true, .frameRate = 60.0f}).frameRate, 0.0f)
+    << "a match that loads, or the battle behind the launcher";
 }
 
 TEST(
@@ -491,6 +494,9 @@ TEST(
   EXPECT_FLOAT_EQ(FixedLimitOf(0, 0.0f), 0.0f) << "no limit set yet";
   EXPECT_FLOAT_EQ(FixedLimitOf(9, 45.0f), 45.0f) << "an exact limit wins over a display level";
   EXPECT_FLOAT_EQ(FixedLimitOf(2, 20000.0f), 10000.0f);
+  EXPECT_FLOAT_EQ(FixedLimitOf(9, std::numeric_limits<float>::quiet_NaN()), 0.0f);
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, std::numeric_limits<float>::infinity()), 60.0f);
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, -5.0f), 60.0f);
 }
 
 TEST(

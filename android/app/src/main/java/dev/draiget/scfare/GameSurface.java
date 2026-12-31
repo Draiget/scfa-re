@@ -43,7 +43,7 @@ final class GameSurface extends SDLSurface {
         }
         try {
             surface.setFrameRate(framesPerSecond, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
-        } catch (IllegalStateException | IllegalArgumentException e) {
+        } catch (RuntimeException e) { // the rate is only a wish: no answer of Android to it ends the game
             if (!frameRateErrorTold) {
                 frameRateErrorTold = true;
                 Log.w(TAG, "couldn't tell Android a frame rate of " + framesPerSecond + " a second", e);

@@ -151,7 +151,7 @@ namespace moho
   float FixedFrameLimitFps()
   {
     ApplyCommandLine();
-    if (REN_BenchmarkRuns()) {
+    if (REN_BenchmarkRuns() || platform::power::SavesBattery()) {
       return 0.0f;
     }
     return framelimit::FixedLimitOf(ren_FpsLimit, ren_MaxFps);
