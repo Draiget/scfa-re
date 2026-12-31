@@ -113,7 +113,7 @@ namespace
     std::shared_ptr<std::atomic<bool>> stays = std::make_shared<std::atomic<bool>>(true);
   };
 
-  /** Hears the frame rate as well, and holds nothing at no rate, as the Android request does. */
+  /** Hears the frame rate as well; the keeper never asks it with 0, as on Android. */
   struct RateStandIn final : Request
   {
     explicit RateStandIn(
@@ -137,10 +137,6 @@ namespace
     ) override
     {
       record->Add("rate asks " + std::to_string(static_cast<int>(need.frameRate)));
-      if (need.frameRate <= 0.0f) {
-        mHeld = false;
-        return {false, "the game keeps to no rate of its own"};
-      }
       mHeld = true;
       return {true, "yes"};
     }
@@ -500,6 +496,18 @@ TEST(
 }
 
 TEST(
+  SpeedRule,
+  NoFixedLimitIsToldWhileSavingOrBenchmarking
+)
+{
+  using moho::framelimit::FixedLimitOf;
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, 0.0f, false, false), 60.0f) << "neither gate";
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, 0.0f, true, false), 0.0f) << "saving power alone";
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, 0.0f, false, true), 0.0f) << "a benchmark alone";
+  EXPECT_FLOAT_EQ(FixedLimitOf(2, 0.0f, true, true), 0.0f) << "both gates";
+}
+
+TEST(
   SpeedKeeper,
   ANewFrameRateIsOnlyForTheRequestThatTakesIt
 )
@@ -528,7 +536,7 @@ TEST(
 
 TEST(
   SpeedKeeper,
-  NoRateIsWorkedOutWithoutARequestThatTakesIt
+  NoFrameRateIsTakenWhenNoRequestTakesIt
 )
 {
   const auto record = std::make_shared<Record>();
@@ -575,14 +583,15 @@ TEST(
   Keeper keeper(SetupOf(record, std::make_unique<RateStandIn>(record)));
   Moment moment = kPlaying;
   keeper.Set(moment);
-  EXPECT_TRUE(record->Has("rate asks 0"));
-  EXPECT_TRUE(record->Has("log: rate: not held, the game keeps to no rate of its own"));
+  EXPECT_TRUE(record->Has("log: rate: not held, the game keeps to no rate of its own")) << record->All();
+  EXPECT_FALSE(record->All().contains("rate asks 0")) << record->All();
   moment.frameRate = 60.0f;
   keeper.Set(moment);
   EXPECT_TRUE(record->Has("rate asks 60"));
+  EXPECT_TRUE(record->Has("log: rate: held, yes"));
   moment.frameRate = 0.0f;
   keeper.Set(moment);
-  EXPECT_TRUE(record->Has("log: rate: held, yes"));
+  EXPECT_TRUE(record->Has("rate gives back")) << record->All();
   const auto notHeldCount = [&] {
     const std::string all = record->All();
     const std::string text = "log: rate: not held";
@@ -596,6 +605,8 @@ TEST(
     std::this_thread::sleep_for(10ms);
   }
   EXPECT_GE(notHeldCount(), 2) << record->All();
+  keeper.Stop(10s);
+  EXPECT_FALSE(record->All().contains("rate asks 0")) << record->All();
 }
 
 TEST(

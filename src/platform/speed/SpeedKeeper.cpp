@@ -57,6 +57,12 @@ namespace platform::speed
         bool gaveBack = false;
         if (due) {
           answer = request->Look();
+        } else if (need.speed && takesFrameRate && need.frameRate <= 0.0f) {
+          // A rate of 0 is never asked: what is held is given back, and no rate is told.
+          if (held) {
+            request->GiveBack();
+          }
+          answer = Request::Answer{false, "the game keeps to no rate of its own"};
         } else if (need.speed) {
           answer = request->Ask(need);
         } else {

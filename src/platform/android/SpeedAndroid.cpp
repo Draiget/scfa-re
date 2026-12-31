@@ -83,19 +83,13 @@ namespace platform::speed
         return true;
       }
 
+      // The keeper never asks this with a rate of 0: it gives back what is held instead.
       [[nodiscard]] Answer Ask(
         const Need& need
       ) override
       {
-        if (need.frameRate <= 0.0f) {
-          if (mHeld.held) {
-            GiveBack(); // the keeper gives back only what is held after this answer
-          }
-          mHeld = {false, "the game keeps to no rate of its own"};
-        } else {
-          mHeld = Want(need.frameRate) ? Answer{true, std::format("the game keeps to {:g} a second", need.frameRate)}
-                                       : Answer{false, "Android did not take it"};
-        }
+        mHeld = Want(need.frameRate) ? Answer{true, std::format("Android was asked for {:g} a second", need.frameRate)}
+                                     : Answer{false, "Android did not take it"};
         return mHeld;
       }
 

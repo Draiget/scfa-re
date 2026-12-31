@@ -2123,7 +2123,7 @@
    "default": "1",
    "startup": "`/askforspeed 0` or `/con`",
    "applies": "live",
-   "text": "While a match or a replay loads or runs, and the player is in its window or other computers wait for this one, the game asks the system for what it gives a game. Windows: full speed and the 1 ms timer also behind another window, and a computer that stays awake. Linux: GameMode, or without it the performance power profile. Android: the state of the game. Nothing is asked of a computer that saves power, and everything is given back when the match is over. The log lines start with `System:` and name what is held"
+   "text": "While a match or a replay loads or runs, and the player is in its window or other computers wait for this one, the game asks the system for what it gives a game. Windows: full speed and the 1 ms timer also behind another window, and a computer that stays awake. Linux: GameMode, or without it the performance power profile. Android: the state of the game, and the fixed frame rate limit the game keeps to (`ren_FpsLimit` or `ren_MaxFps`), so Android can run the display at a rate that fits it; the frame rate is told from the start of play until the player leaves the match, its results included; a rate taken from the display is not told, and nothing is told while the phone saves power. Nothing is asked of a computer that saves power, and everything is given back when the match is over. The log lines start with `System:` and name what is held"
   },
   {
    "names": [

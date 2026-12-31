@@ -49,6 +49,20 @@ namespace moho::framelimit
     return LimitOf(level, 0.0);
   }
 
+  /** The fixed limit to tell, or none while the phone saves power or a benchmark runs: neither tells a rate to keep. */
+  [[nodiscard]] inline float FixedLimitOf(
+    const int level,
+    const float maxFps,
+    const bool savesBattery,
+    const bool benchmarkRuns
+  ) noexcept
+  {
+    if (savesBattery || benchmarkRuns) {
+      return 0.0f;
+    }
+    return FixedLimitOf(level, maxFps);
+  }
+
   /**
    * The shortest frame in milliseconds.
    * @param limitFps The limit, 0 = none.
