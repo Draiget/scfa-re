@@ -9,7 +9,7 @@
     <string name="fa">Forged Alliance</string>
     <string name="fa_hint">Nenalezeno</string>
     <string name="fa_repair_unfinished">Poškozeno · oprava nedokončena</string>
-    <string name="faf">Herní soubory FAF</string>
+    <string name="faf">Soubory FAF</string>
     <string name="faf_hint">Nenalezeno</string>
     <string name="faf_download">Stáhnout soubory FAF (asi 700 MB)</string>
     <string name="faf_update">Ověřit / aktualizovat</string>

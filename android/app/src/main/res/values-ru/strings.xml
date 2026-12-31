@@ -9,7 +9,7 @@
     <string name="fa">Forged Alliance</string>
     <string name="fa_hint">Не найден</string>
     <string name="fa_repair_unfinished">Повреждено · ремонт не завершён</string>
-    <string name="faf">Файлы игры FAF</string>
+    <string name="faf">Файлы FAF</string>
     <string name="faf_hint">Не найдены</string>
     <string name="faf_download">Скачать файлы FAF (около 700 МБ)</string>
     <string name="faf_update">Проверить / обновить</string>
