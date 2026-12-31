@@ -1023,6 +1023,30 @@
   },
   {
    "names": [
+    "task_WalkAheadUnits"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `task_WalkAhead`: a unit's tick notes its motion, velocity, animation and resource lines, so the walk also loads those of the units a few places ahead (same order)"
+  },
+  {
+   "names": [
+    "task_QuietStages"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_TaskSleep` and `sim_SubsetTimedWaits`: the walk of a task stage in which every thread sleeps past this step ends at once (each unit's attacker has a stage of its own that is walked every step), and the threads whose wait ends in a walk are loaded together before they rejoin it (same order)"
+  },
+  {
+   "names": [
     "sim_TaskThreadPool"
    ],
    "kind": "console variable",
@@ -1043,7 +1067,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: a task whose next runs would change nothing (an idle land navigator) leaves its stage's walk until a wake, and rejoins the walk at its own place, so every run that happens comes in the same order and frame; not while the sync log is on"
+   "text": "64-bit: a task whose next runs would change nothing (a land or air navigator without a goal) leaves its stage's walk until a wake, and rejoins the walk at its own place, so every run that happens comes in the same order and frame; not while the sync log is on"
   },
   {
    "names": [
@@ -1056,6 +1080,30 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "64-bit, with `sim_TaskSleep`: the steering task of a unit with nowhere to go (no path, waypoint, push, collision, stun or immobile state) leaves its stage's walk as well, until one of these changes. Its runs would write nothing. `sim_TaskSleepCheck` also checks it. A unit already asleep when `ren_Steering` goes on draws no line until it is woken; `sim_TaskSleep 0` brings them all back"
+  },
+  {
+   "names": [
+    "sim_DispatchSleep"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_TaskSleep`: the task that hands a unit its orders leaves its stage's walk while the unit's order queue is empty, and comes back at its own place when the queue is written with an order in it. `sim_TaskSleepCheck` also checks it"
+  },
+  {
+   "names": [
+    "sim_FireSleep"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_TaskSleep` and `sim_SubsetTimedWaits`: a weapon's fire task leaves its attacker's walk while it counts the steps to its next shot (one wait instead of a visit per step), and while the weapon is loaded and has no target. A new target, the loss of one and a switch of the weapon bring it back at its own place with the steps it still had. `sim_TaskSleepCheck` and `sim_EntitySubsetsCheck` also check it"
   },
   {
    "names": [
@@ -1091,7 +1139,7 @@
    "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit check mode for `sim_EntitySubsets`: the full walks run as with the switch off, and any difference from what the subsets would do is logged as `SUBSETS-CHECK` (a waiting task thread whose wait was written without a wake; an army's unit-cap total that differs from the walk's)"
+   "text": "64-bit check mode for `sim_EntitySubsets`: the full walks run as with the switch off, and any difference from what the subsets would do is logged as `SUBSETS-CHECK` (a waiting task thread whose wait was written without a wake; an army's unit-cap total that differs from the walk's; a decal the walk leaves out though a visit would change it, or whose copy differs from it, see `sim_DecalGates`; an entity set left out of the clearing of destroyed entities that is not empty, see `sim_IdleEntitySets`)"
   },
   {
    "names": [
@@ -1116,6 +1164,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "64-bit, with `sim_EntitySubsets`: an army's unit-cap total (asked by every army every tick and before every unit is made) is summed from a kept list of its units' cap costs in id order, each unit read once after it is stored or its NoCost state is written, instead of reading every unit (the same single-precision sum, stopping where the walk stops)"
+  },
+  {
+   "names": [
+    "sim_IdleEntitySets"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: the entity set of a patrolling unit joins the sets that every step clears of destroyed entities only when an entity goes into it; until then it waits in a list of its own, where nothing has to be cleared (a set loses its members on its own, so the order of the sets doesn't matter). `sim_EntitySubsetsCheck` compares"
   },
   {
    "names": [
@@ -1464,6 +1524,18 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "With `sim_EffectSteps`, beams step on their records in the lifetime-only effect mode too (headless and the server, where nobody draws effects); that mode changes nothing in a beam's own step. Off: beams run their full step every tick there, as before"
+  },
+  {
+   "names": [
+    "sim_EffectStepsOnWorkers"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_EffectSteps` and workers: the worker that runs an effect's full step also writes its record back before and reads it again after, so the sim thread does not touch the effects it hands out (same effects, in the same order)"
   },
   {
    "names": [
@@ -1859,7 +1931,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "the walks over the dirty entities (the coordinate pass and the sync) ask for the next entities' lines while the current one is handled"
+   "text": "the walks over the dirty entities (the coordinate pass and the sync) ask for the next entities' lines while the current one is handled; so do the loop that resets the units' resource counters each beat and the threat map's walk over the blips"
   },
   {
    "names": [
@@ -2043,6 +2115,18 @@
   },
   {
    "names": [
+    "sim_DecalGates"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_DecalSettledSkip`: the decal walk keeps the army flags, last step and place on the map of the decals it still visits in lists of its own, in the walk's order, and reads a decal only when the visit changes it. `sim_EntitySubsetsCheck` compares every copy with its decal"
+  },
+  {
+   "names": [
     "sim_FormationIndex"
    ],
    "kind": "console variable",
@@ -2051,7 +2135,19 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: a formation of 16 or more units answers which of its groups holds a unit (and that group's slot for it) from an index by entity id, and whether its unit list links a unit from an index by address (each hit checked against its link), instead of walking every group's map and the whole list; the indexes are rebuilt after the groups or the list change. The formation update works out the leader's heading error and off-slot test once per group instead of once per unit. Smaller formations keep the walks. Same answers, same results"
+   "text": "64-bit: a formation of `sim_FormationIndexMin` or more units answers which of its groups holds a unit (and that group's slot for it) from an index by entity id, and whether its unit list links a unit from an index by address (each hit checked against its link), instead of walking every group's map and the whole list; the indexes are rebuilt after the groups or the list change. The formation update works out the leader's heading error and off-slot test once per group instead of once per unit. Smaller formations keep the walks. Same answers, same results"
+  },
+  {
+   "names": [
+    "sim_FormationIndexMin"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "2",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_FormationIndex`: the smallest number of units a formation needs to answer from its indexes. 16 is the size from before smaller ones had them"
   },
   {
    "names": [
