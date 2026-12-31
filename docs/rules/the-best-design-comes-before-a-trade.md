@@ -10,11 +10,12 @@ A quick patch cures the case that somebody saw. The others of its kind stay, and
 
 1. Name the **class** of the fault, not the one case.
 2. Cure it in the layer that **owns** it, once for all its users.
-3. Compare at least two designs by correctness, equal results for every player, speed, and what a reader has to know.
+3. Compare at least two designs by correctness, equal results for every player, speed, and what a reader has to know. Judged by correctness, equal results, cause cured in its owning layer, speed and clarity — never by precedent alone; a new version keeps every duty of the old one not explicitly removed, compared before delivery.
 4. **Measure** speed before and after, in the program that players get.
 5. What depends on the machine (cores, memory, the size of a piece of work) is **read or measured there**, never written into the code.
 6. A trade is left? Show by a test or a source why both cannot be had.
 7. Leave nothing "for now". What has to wait gets an issue, and the comment links it.
+8. Three ways at least, the ideal among them, each with its weak point and what would prove it wrong; the assumption the choice hangs on proven first, by the cheapest separating measure. An unreached ideal is never settled silently: say what is missing, why, and what it would take.
 
 ## Example
 

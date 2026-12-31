@@ -7,7 +7,8 @@
 //
 // GUARDED(checks): two things need a maintainer's word when somebody without write access brings them.
 //   1. A change to an existing file of GUARDS: the checks themselves, the settings that decide speed and equal results,
-//      the references that results are compared with, the workflows.
+//      the references that results are compared with, the workflows. A new one too, but below tests/, where only those of
+//      SHOWN_WHEN_NEW count.
 //   2. An added line of SILENCERS anywhere: it switches a check off for one place.
 //   Why: https://github.com/Draiget/scfa-re/blob/master/docs/rules/a-change-to-a-check-needs-a-maintainer.md
 //   To accept: read those changes, then set the label `guards: accepted`. Only people who may triage can set it. A new
@@ -25,9 +26,14 @@ const GUARDS = [
   [/^tests\/((math_dump|replay_sets|x87_reference)\/|(?!.*(CMakeLists|README)\.txt$).*\.(txt|tsv|csv|json|sets|dat|bin)$)/, 'results that others are compared with'],
   [/^docs\/rules\//, 'a rule of the project'],
   [/^(tools|tests)\/plan\//, 'what says which checks a change needs'],
+  [/^(tools|tests)\/architecture-guard\//, 'what holds the modules to their architecture'],
+  [/(^|\/)architecture\.module$/, 'the architecture that a module declares'],
   [/^tools\/(parity-data|replay-parity|replays|sync-routing|linux)\//, 'what plays the recorded games, and with which compiler'],
   [/(^|\/)(\.clang-tidy|[._]clang-format|\.shellcheckrc|\.editorconfig|\.gitattributes|\.?ruff\.toml|pyproject\.toml)$/, 'the settings of a linter'],
 ];
+
+// Of these a new file below tests/ is shown too: it permits something, or stands in for a test that finds a fault.
+const SHOWN_WHEN_NEW = /^tests\/architecture-guard\/|(^|\/)architecture\.module$/;
 
 const NEVER_SILENT = 'docs/rules/every-program-fails-early-loudly-and-never-stalls.md';
 /** @type {[RegExp, string, RegExp?][]} */
@@ -241,7 +247,8 @@ function weakened(files) {
     const names = [file.previous_filename, file.filename].filter((name) => name !== undefined);
     const guard = GUARDS.find(([path]) => names.some((name) => path.test(name)));
     // A new test takes nothing away. A new file elsewhere can: CMake, the linters and GitHub find theirs by themselves.
-    if (guard && !(file.status === 'added' && file.filename.startsWith('tests/'))) {
+    const isNewTest = file.status === 'added' && file.filename.startsWith('tests/') && !SHOWN_WHEN_NEW.test(file.filename);
+    if (guard && !isNewTest) {
       found.push(`${names.join(' -> ')} (${file.status}): ${guard[1]}`);
     }
     if (!isShown(file)) {
@@ -349,11 +356,23 @@ if (require.main === module) {
     'cmake/settings/new.cmake', 'CMakeLists.txt', 'tests/launch/new.sh', 'tests/linux/ToolchainCheck.cpp', 'tests/sim_math/known_macos-arm64.txt',
     'tests/sim_math/golden.txt', 'tests/math_types/golden.txt', 'tests/math_dump/retail_values.txt', 'tests/linux/libm_allowlist.txt', 'tests/replay/zoo/golden_26930624.txt',
     'tests/replay_sets/26881085.tsv', 'tools/parity-data/desynced/3841.txt', 'tools/replays/Shard.cpp', 'tools/sync-routing/policy/3841.tsv', 'tools/linux/toolchain.sh', 'cmake/ScfaCompilerCache.cmake',
-    'tools/plan/policy.json', 'tools/plan/Plan.cpp', 'tests/plan/PlanTests.cpp']) {
+    'tools/plan/policy.json', 'tools/plan/Plan.cpp', 'tests/plan/PlanTests.cpp',
+    'tools/architecture-guard/core/checks/structure/place/FileLiesInAPart.cpp', 'tools/architecture-guard/architecture.module',
+    'tools/architecture-guard/CMakeLists.txt', 'tests/architecture-guard/itself/OwnTreeTests.cpp', 'tools/another/architecture.module', 'architecture.module']) {
     expect(`${path} modified`, stranger([from(path, 'modified', 'x')]), true);
   }
   for (const path of ['scfa', 'scfa.cmd', 'tests/launch/EntryRules.cpp', '.github/workflows/command.yml', 'docs/rules/one-command-does-each-task.md']) {
     expect(`${path} modified`, stranger([from(path, 'modified', 'x')]), true);
+  }
+  for (const path of ['tests/architecture-guard/growth/New.h', 'tests/architecture-guard/CMakeLists.txt', 'tools/architecture-guard/core/New.cpp',
+    'architecture.module', 'src/new/architecture.module', 'tests/new/architecture.module']) {
+    expect(`${path} added`, stranger([from(path, 'added', 'x')]), true);
+    expect(`${path} removed`, stranger([{ filename: path, status: 'removed', changes: 1, patch: '-x' }]), true);
+    expect(`${path} renamed away`, stranger([{ filename: 'x.md', previous_filename: path, status: 'renamed', changes: 0 }]), true);
+    expect(`${path} renamed to`, stranger([{ filename: path, previous_filename: 'x.md', status: 'renamed', changes: 0 }]), true);
+  }
+  for (const path of ['tests/launch/New.cpp', 'tests/architecture-guards.md', 'tests/new/architecture.module.md']) {
+    expect(`${path} added`, stranger([from(path, 'added', 'x')]), false);
   }
   for (const path of ['cmake/settings/new.cmake', '.github/workflows/new.yml']) expect(`${path} added`, stranger([from(path, 'added', 'x')]), true);
   /** @type {[string, string, boolean][]} */

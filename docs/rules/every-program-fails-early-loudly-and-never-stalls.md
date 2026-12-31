@@ -8,7 +8,7 @@ A silent fallback turns one fault into a wrong result somewhere else, and the se
 
 ## How
 
-1. **Fail fast.** Check input, versions and settings before the work begins.
+1. **Fail first.** [What is known early is checked first](../development/principles/what-is-known-early-is-checked-first.md): input, versions and settings before the work begins.
 2. **Fail loud.** The message names what failed, the value found, the value needed and the next step. The exit code is not 0.
 3. **No silent fallback.** Another way is taken only when its result is right too, and the log says which one and why. No empty `catch`, no ignored result, no default in place of a missing value.
 4. **Observable.** A long step shows [a sign of life](a-program-prints-only-what-one-acts-on.md). Its log is kept when it fails.

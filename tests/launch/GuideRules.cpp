@@ -32,6 +32,7 @@ namespace
       Read(all, "tests/launch", std::regex(R"(.*\.(cpp|h))"));
       Read(all, "tests", std::regex(R"(.*/CMakeLists\.txt)"));
       Read(all, "tools/docs", std::regex(R"(.*\.py)"));
+      Read(all, "tools/architecture-guard", std::regex(R"(.*\.cmake)"));
       for (const char* const part : {"README.md", "tests", "tools"}) {
         Read(all, part, std::regex(R"(.*\.md)"));
       }
