@@ -54,6 +54,24 @@ namespace
 
   TEST(
     SlowFrame,
+    AWaitForThePictureDueIsTheCardsToo
+  )
+  {
+    Frames frames;
+    frames.slow.submitted = 13.0;
+    frames.slow.earlyCardWait = 8.0;
+    frames.slow.presentBegin = 13.0;
+    frames.slow.presentEnd = 13.3;
+    frames.slow.waitBegin = 16.3;
+    const SlowFrameParts parts = frames.Explain();
+    EXPECT_NEAR(parts.wait, 8.0, 1e-9);
+    EXPECT_NEAR(parts.present, 0.3, 1e-9);
+    EXPECT_NEAR(parts.ownWork, 8.0, 1e-9);
+    EXPECT_EQ(parts.cause, SlowFrameCause::CardBusy);
+  }
+
+  TEST(
+    SlowFrame,
     ACardThatDoesNotStartQueuedWork
   )
   {

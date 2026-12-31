@@ -35,6 +35,7 @@
 #include "scfa/core/utils/Global.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/DisplayPace.h"
 #include "scfa/gal/Error.hpp"
 #include "scfa/gal/LongFrameLog.h"
 #if SCFA_PLATFORM_WINDOWS // the Direct3D 12 backend: Windows only (issue #255)
@@ -1912,6 +1913,12 @@ void CScApp::Main()
     curTime.Reset();
   }
 
+  // Added in our engine implementation (issue #1413); a battle behind the launcher is a menu's picture.
+  const double displayHz = moho::APP_DisplayRate();
+  scfa::gal::gShownScene = {
+    moho::WLD_GetFrameAction() == moho::EWldFrameAction::Playing && !moho::REN_BackdropActive(),
+    displayHz > 0.0 ? 1000.0 / displayHz : 0.0
+  };
   // Added in our engine implementation
   moho::REN_BenchmarkFrame(moho::WLD_GetActiveSession() != nullptr, isMinimized != 0, frameSeconds);
 

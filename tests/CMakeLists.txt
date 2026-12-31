@@ -240,8 +240,9 @@ add_test(NAME dynamic_resolution COMMAND scfa_dynamic_resolution_tests)
 set_tests_properties(dynamic_resolution PROPERTIES LABELS "Render")
 
 # Added in our engine implementation (d3d_SlowFrameLog): where the time of a slow frame went
-# (src/scfa/gal/backends/common/SlowFrame.h), header-only, no device.
-add_executable(scfa_slow_frame_tests EXCLUDE_FROM_ALL gal/SlowFrameTests.cpp)
+# (src/scfa/gal/backends/common/SlowFrame.h), and how many finished pictures wait for the display
+# (src/scfa/gal/DisplayPace.h, issue #1413); header-only, no device.
+add_executable(scfa_slow_frame_tests EXCLUDE_FROM_ALL gal/SlowFrameTests.cpp gal/DisplayPaceTests.cpp)
 target_include_directories(scfa_slow_frame_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_link_libraries(scfa_slow_frame_tests PRIVATE gtest_main)
 set_target_properties(scfa_slow_frame_tests PROPERTIES FOLDER "Tests/Render")
@@ -1629,8 +1630,9 @@ set_target_properties(scfa_shell_mouse_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME shell_mouse COMMAND scfa_shell_mouse_tests)
 set_tests_properties(shell_mouse PROPERTIES LABELS "Shell")
 
-# Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881): header-only, no window.
-add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL shell/QuitRequestTests.cpp)
+# Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881), and which of the waiting
+# events a picture takes (src/platform/shell/WaitingEvents.h, issue #1413): header-only, no window.
+add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL shell/QuitRequestTests.cpp shell/WaitingEventsTests.cpp)
 target_include_directories(scfa_quit_request_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_quit_request_tests PRIVATE gtest_main)
 set_target_properties(scfa_quit_request_tests PROPERTIES FOLDER "Tests/Shell")
@@ -1801,7 +1803,7 @@ add_test(NAME ui_shape COMMAND scfa_ui_shape_tests)
 set_tests_properties(ui_shape PROPERTIES LABELS "UI")
 
 # The cell under the cursor that the `Camera_Cursor_OCell` engine stat shows (moho/ui/CursorCell.h).
-add_executable(scfa_ui_cursor_tests EXCLUDE_FROM_ALL ui/CursorCellTests.cpp ui/TypedLetterTests.cpp)
+add_executable(scfa_ui_cursor_tests EXCLUDE_FROM_ALL ui/CursorCellTests.cpp ui/TypedLetterTests.cpp ui/ListRowsTests.cpp)
 target_link_libraries(scfa_ui_cursor_tests PRIVATE scfa_engine gtest_main)
 set_target_properties(scfa_ui_cursor_tests PROPERTIES FOLDER "Tests/UI")
 add_test(NAME ui_cursor COMMAND scfa_ui_cursor_tests)

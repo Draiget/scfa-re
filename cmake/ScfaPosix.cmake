@@ -1134,8 +1134,9 @@ set_tests_properties(render_share PROPERTIES LABELS "Render")
 # Which state calls a recording command list already holds (d3d_StateFilter).
 _scfa_linux_portable_test(scfa_repeated_state_tests repeated_state tests/gal/RepeatedStateTests.cpp)
 _scfa_linux_portable_test(scfa_dynamic_resolution_tests dynamic_resolution tests/gal/DynamicResolutionTests.cpp)
-# Where the time of a slow frame went (d3d_SlowFrameLog).
-_scfa_linux_portable_test(scfa_slow_frame_tests slow_frame tests/gal/SlowFrameTests.cpp)
+# Where the time of a slow frame went (d3d_SlowFrameLog), and how many pictures wait for the display (ren_FramesAhead).
+_scfa_linux_portable_test(scfa_slow_frame_tests slow_frame tests/gal/SlowFrameTests.cpp
+  tests/gal/DisplayPaceTests.cpp)
 # What the long frame log says and how often (ren_LongFrameLog), and the thread behind ren_ReleaseThread.
 _scfa_linux_portable_test(scfa_long_frame_tests long_frame tests/gal/LongFrameTests.cpp
   src/scfa/gal/LongFrameLines.cpp)

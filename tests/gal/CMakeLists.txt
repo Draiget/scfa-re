@@ -34,6 +34,7 @@ add_executable(scfa_gal_tests EXCLUDE_FROM_ALL
   PipelineDeferTests.cpp
   PipelineBuildWatchTests.cpp
   PipelineListTests.cpp
+  SwapChainTests.cpp
   WindowsCursorTests.cpp
 )
 include(ScfaEngineParts)

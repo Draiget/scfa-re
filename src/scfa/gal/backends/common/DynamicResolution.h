@@ -23,8 +23,8 @@ namespace scfa::gal
 {
   /**
    * What the last presented frame took: written by the device when it presents, read by whoever paces the picture.
-   * `gpuWaitMs` is how long the frame thread stood waiting for the card to free a frame slot (a wait for the display
-   * in the present is not counted); below 0 the device does not measure it.
+   * `gpuWaitMs` is how long the frame thread stood waiting for the card, to free a frame slot or to finish the picture
+   * that the display takes next (a wait for the display itself is not counted); below 0 the device does not measure it.
    */
   struct FramePacing
   {

@@ -881,14 +881,22 @@ TEST_F(
   ExpectArea(FrameArea(), windowed, "a window");
   EXPECT_FALSE(platform::window::CoverDisplay(window));
   EXPECT_FALSE(platform::window::CoverDisplay(nullptr));
+  const double desktopRate = moho::APP_DisplayRate();
+  EXPECT_EQ(platform::window::FullscreenModeRate(window), 0.0) << "a window has the desktop's mode";
+  EXPECT_EQ(platform::window::FullscreenModeRate(nullptr), 0.0);
 
   // A mode of the game's own changes the display too, and is SDL's to look after.
   ASSERT_TRUE(platform::window::SetFullscreenMode(window, 1024, 768, 120));
   RunMainLoop();
+  const double modeRate = platform::window::FullscreenModeRate(window);
+  EXPECT_GT(modeRate, 0.0);
+  EXPECT_DOUBLE_EQ(moho::APP_DisplayRate(), modeRate);
   EXPECT_FALSE(platform::window::CoverDisplay(window));
   EXPECT_EQ(gDisplay.switches, 1);
 
   ASSERT_NO_FATAL_FAILURE(GoFullscreen());
+  EXPECT_EQ(platform::window::FullscreenModeRate(window), 0.0) << "it covers the desktop, in the desktop's mode";
+  EXPECT_DOUBLE_EQ(moho::APP_DisplayRate(), desktopRate);
   SwitchDisplay(2560, 1440);
   moho::sMainWindow = nullptr;
   RunMainLoop();

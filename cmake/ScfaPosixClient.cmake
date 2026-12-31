@@ -333,7 +333,7 @@ add_test(NAME ui_shape COMMAND scfa_ui_shape_tests)
 # The tables Lua passes to Bitmap:SetShapes and Control:Transition, the transitions' easing curves, and when a set of
 # a layout value changes nothing (moho/ui/UiLazyVar.h), read with the Lua VM from scfa_sim.
 add_executable(scfa_ui_lua_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/UiTransitionTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/ui/TypedLetterTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/ui/TypedLetterTests.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/ListRowsTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/ui/UiShapeLuaTests.cpp" "${PROJECT_SOURCE_DIR}/src/moho/ui/UiTransitionSpec.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiShapeLua.cpp" "${PROJECT_SOURCE_DIR}/tests/ui/UiLazyVarTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/ui/UiLazyVar.cpp")
@@ -653,8 +653,10 @@ set_target_properties(scfa_typing_keys_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME typing_keys COMMAND scfa_typing_keys_tests)
 set_tests_properties(typing_keys PROPERTIES LABELS "Shell")
 
-# Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881): header-only, no window.
-add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/shell/QuitRequestTests.cpp")
+# Which ways to close the game ask first (src/platform/shell/QuitRequest.h, issue #881), and which of the waiting
+# events a picture takes (src/platform/shell/WaitingEvents.h, issue #1413): header-only, no window.
+add_executable(scfa_quit_request_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/shell/QuitRequestTests.cpp" "${PROJECT_SOURCE_DIR}/tests/shell/WaitingEventsTests.cpp")
 target_include_directories(scfa_quit_request_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
 target_link_libraries(scfa_quit_request_tests PRIVATE gtest_main)
 set_target_properties(scfa_quit_request_tests PROPERTIES FOLDER "Tests/Shell")

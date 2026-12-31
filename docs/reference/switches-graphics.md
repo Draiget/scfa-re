@@ -378,6 +378,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_FarTreesPixels` | With `ren_FarTrees`: how many pixels across the narrowest tree is that is still drawn<br><sub>Default: 1 · At start: `/con` · Applies: each frame</sub> |
 | `ren_FogClusterEps` | With `ren_FogCover`: circles of vision that nearly cover each other are drawn as one, whose radius may grow by this many map units (at most 5 %)<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_FogCover` | With `ren_GpuFog`: the fog of war leaves out each circle of vision that others cover wholly, so an army that stands together draws few<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_FramesAhead` | With vertical sync: how many finished pictures may wait for the display, 1 or 2<br><sub>Default: 0 · At start: `/con` · Applies: live</sub> |
 | `ren_FrustumCacheLodInterval` | That refresh interval, in seconds<br><sub>Default: 2.0 · At start: `/con` · Applies: live</sub> |
 | `ren_FrustumCacheLodUnits` | From this many entities in view, a camera's unit lists refresh every `ren_FrustumCacheLodInterval` s<br><sub>Default: 20000 · At start: `/con` · Applies: live</sub> |
 | `ren_GeometryDebug` | The geometry debug view: each model's team colour shows the triangle list it is drawn with (white: all its own triangles; green, yellow, orange, red: `ren_MeshAutoLod`'s first to fourth coarser list), the ground is ...<br><sub>Default: 0 · At start: `/con`, or Ctrl+Shift+F10 in the game window · Applies: live</sub> |

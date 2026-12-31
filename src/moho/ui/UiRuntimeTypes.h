@@ -32,6 +32,7 @@
 #include "moho/ui/UiFrameList.h"
 #include "moho/ui/UiKeptBlocks.h"
 #include "moho/ui/UiQuietFrames.h"
+#include "moho/ui/ListRows.h"
 #include "moho/ui/UiStateTypes.h"
 #include "moho/math/Quaternion.h"
 
@@ -2180,10 +2181,15 @@ namespace moho
     void DeleteItem(std::int32_t index);
 
     /**
-     * Converts one Y-coordinate lane to an item index lane using current
-     * top/scroll/font metrics and returns `-1` when no row is hit.
+     * The row at a height of the screen, or `-1` (ListRows.h).
      */
     [[nodiscard]] std::int32_t GetItem(float yCoordinate);
+
+    /**
+     * Added in our engine implementation (issue #1413): tells the scripts of every list whose row under the mouse has
+     * changed which one it is now.
+     */
+    static void TellRowsUnderMouse();
 
     /**
      * Logs item-list palette lanes and current-selection text state.
@@ -2215,10 +2221,36 @@ namespace moho
     std::uint32_t mHighlightBackgroundColor = 0;
     fa::vector<fa::string> mItems;
     std::int32_t mCurSelection = -1;
-    std::int32_t mHoverItem = -1;
     bool mShowSelection = false;
     bool mShowMouseoverItem = false;
-    std::int32_t mScrollPosition = 0;
+    /**
+     * Changed in our engine implementation (issue #1413): the rows' measures lie beside the place of the mouse, and
+     * the row under it is found from them for each picture.
+     */
+    ListRows mRows;
+    float mMouseY = 0.0f;         ///< where the mouse was last, while mMouseOver
+    std::int32_t mHoverItem = -1; ///< the row under the mouse, as drawn
+    std::int32_t mToldItem = -1;  ///< the row the script heard of last
+    bool mMouseOver = false;
+    bool mWaitsToTell = false; ///< in the queue of TellRowsUnderMouse
+
+    /**
+     * The mouse is over the list, at the event's place.
+     */
+    void NoteMouse(const SMauiEventData& eventData) noexcept;
+
+    /**
+     * Finds the row under the mouse, for a picture or a move, and queues the list for TellRowsUnderMouse when its
+     * script doesn't know it.
+     */
+    void FollowMouse();
+
+  private:
+    [[nodiscard]] std::int32_t RowUnderMouse();
+    /**
+     * Tells the script the row under the mouse when it doesn't know it. The script may destroy the list.
+     */
+    void TellRow();
   };
 
   class CMauiMesh : public CMauiControl

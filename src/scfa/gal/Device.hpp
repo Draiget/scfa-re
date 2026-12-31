@@ -293,6 +293,12 @@ namespace scfa::gal
       return false;
     }
     /**
+     * Added in our engine implementation (issue #1413): with vertical sync, returns once the display has taken enough
+     * of the shown pictures (scfa/gal/DisplayPace.h). The main loop calls it right before it takes the mouse's
+     * messages.
+     */
+    virtual void WaitForDisplay() {}
+    /**
      * Uploads the hardware cursor image.
      */
     virtual void SetCursor(const CursorContext* context) = 0;

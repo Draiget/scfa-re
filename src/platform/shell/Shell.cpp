@@ -18,6 +18,7 @@
 #include "platform/Window.h"
 #include "platform/sdl/TestInput.h"
 
+#include "platform/shell/WaitingEvents.h"
 #include "platform/shell/app.h"
 #include "platform/shell/dc.h"
 #include "platform/shell/event.h"
@@ -1128,6 +1129,50 @@ void ShellApp::Dispatch()
   if (platform::window::PollEvent(event)) {
     Deliver(event);
   }
+}
+
+bool ShellApp::DispatchWaiting()
+{
+  struct Source
+  {
+    bool HasEvents() const
+    {
+      return platform::window::HasEvents();
+    }
+    bool Poll(
+      platform::window::Event& event
+    ) const
+    {
+      return platform::window::PollEvent(event);
+    }
+    bool IsMove(
+      const platform::window::Event& event
+    ) const
+    {
+      return event.type == platform::window::EventType::MouseMove;
+    }
+    bool SameWindow(
+      const platform::window::Event& one,
+      const platform::window::Event& other
+    ) const
+    {
+      return one.window == other.window;
+    }
+    platform::shell::NextEvent After(
+      const platform::window::Event& event
+    ) const
+    {
+      if (platform::window::NextEventMoves(event.window)) {
+        return platform::shell::NextEvent::Move;
+      }
+      return Holds() ? platform::shell::NextEvent::Other : platform::shell::NextEvent::None;
+    }
+    bool Holds() const
+    {
+      return platform::window::HoldsEvents();
+    }
+  };
+  return platform::shell::TakeWaitingEvents<platform::window::Event>(Source{}, &ShellApp::Deliver);
 }
 
 void ShellApp::Deliver(

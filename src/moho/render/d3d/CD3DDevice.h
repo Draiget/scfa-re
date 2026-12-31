@@ -382,6 +382,11 @@ namespace moho
     void RebindContext(scfa::gal::DeviceContext& context);
 
     /**
+     * Added in our engine implementation (issue #1413): a rebind takes the images of a picture that waits to be shown.
+     */
+    static void LosePicture();
+
+    /**
      * Tears down current device-bound resources and cursor/output state.
      */
     virtual void Destroy();
@@ -453,6 +458,20 @@ namespace moho
      */
     void Paint();
 
+    /**
+     * Added in our engine implementation (issue #1413): the main loop's frame starts (D3D_BeginFrame). `draws`: with a
+     * picture to be drawn. When that can't begin, this frame's Paint is left out: one try a frame.
+     */
+    void BeginFrame(bool draws);
+
+    /**
+     * Added in our engine implementation (issue #1413): the first half of Paint, which the main loop calls before it
+     * takes the messages. `showKept`: a picture is drawn in this frame, so the last one is shown now.
+     *
+     * @return False when nothing can be drawn.
+     */
+    bool BeginPicture(bool showKept);
+
     [[nodiscard]] bool IsCursorPixelSourceReady() const;
     [[nodiscard]] bool IsCursorShowing() const;
     [[nodiscard]] bool ShouldDrawViewportBackground() const;
@@ -477,6 +496,7 @@ namespace moho
      * What the last context bind (`SetRenViewport`/`InitContext`) left.
      */
     Readiness mReadiness;
+    bool mFrameFailed = false; ///< BeginFrame could not begin this frame's picture
     /**
      * Whether the last `Paint` found the device lost.
      */
@@ -568,6 +588,18 @@ namespace moho
    * Draws the frame Refresh marked, if any. Returns whether it did.
    */
   bool D3D_RunDirectPaint();
+
+  /**
+   * Added in our engine implementation (issue #1413): a frame's start when a picture is to be drawn. Shows the one that
+   * a match kept, then waits, with vertical sync, until the next can go to the display without a detour through a
+   * queue. Right before the messages, so that the next picture shows where the mouse is then.
+   */
+  void D3D_BeginFrame();
+
+  /**
+   * Added in our engine implementation (issue #1413): whether a picture was drawn since the last call.
+   */
+  [[nodiscard]] bool D3D_TakePainted() noexcept;
 
   /**
    * Enumerates and registers runtime font files for D3D text rendering.

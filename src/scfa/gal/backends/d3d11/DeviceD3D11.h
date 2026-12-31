@@ -117,6 +117,7 @@ namespace scfa::gal
     void Reset(DeviceContext* context) override;
     void Reset() override;
     int TestCooperativeLevel() override;
+    void WaitForDisplay() override;
     void BeginScene() override;
     void EndScene() override;
     void Present() override;
@@ -310,6 +311,9 @@ namespace scfa::gal
     dxgi::Factory mFactory;
     std::uint32_t mAdapterIndex = 0;
     std::vector<std::unique_ptr<dxgi::SwapChain>> mSwapChains;
+    DisplayWait mDisplayWait;
+    [[nodiscard]] dxgi::SwapChainDesc DescribeChain(const Head& head) const;
+    void PresentSwapChains(bool vsync);
     Microsoft::WRL::ComPtr<ID3D11Device> mDevice;
     Microsoft::WRL::ComPtr<ID3D11DeviceContext> mImmediate;
     D3D_FEATURE_LEVEL mFeatureLevel = D3D_FEATURE_LEVEL_10_0;
@@ -342,6 +346,7 @@ namespace scfa::gal
      * three times in a row at most for each head.
      */
     bool mRecoverRequested = false;
+    dxgi::AskOnce mAskedToFollow;               // the first head's chain, for the display's signal
     std::vector<bool> mRecoverHeads;            // per head: its chain is made again by the next Reset
     std::vector<std::uint32_t> mHeadRecoveries; // per head: Resets asked for since its last present that went through
     bool mTracing = false;

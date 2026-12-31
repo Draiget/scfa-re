@@ -47,6 +47,7 @@
 #include "scfa/core/streams/MemBufferStream.h"
 #include "scfa/gal/Device.hpp"
 #include "scfa/gal/DeviceContext.hpp"
+#include "scfa/gal/DisplayPace.h"
 #include "scfa/gal/DisplayedFrames.h"
 #include "scfa/gal/FitPass.h"
 #include "scfa/gal/OutputContext.hpp"
@@ -147,6 +148,12 @@ namespace scfa::gal
     void EndScene() override;
     void Present() override;
     bool EndFrame(bool paced) override;
+    void WaitForDisplay() override;
+    /**
+     * Added in our engine implementation (issue #1413): the display takes no picture that the card has not finished, so
+     * this part of the wait for the display is a wait for the card (FramePacing::gpuWaitMs, the performance panel).
+     */
+    void WaitForCardBeforeDisplay(int allowed);
     void SetCursor(const CursorContext* context) override;
     void InitCursor() override;
     int ShowCursor(bool show) override;
@@ -554,6 +561,8 @@ namespace scfa::gal
     std::uint32_t mFrameIndex = 0;
     std::uint64_t mFrameCount = 0;
     d3d12::FramePacingLog mFramePacingLog; // d3d_SlowFrameLog
+    DisplayWait mDisplayWait;
+    std::chrono::steady_clock::duration mCardWaited{}; ///< by WaitForCardBeforeDisplay, for the frame's gpuWaitMs
     DisplayFrameSample mDisplayBaseline{};
 
     struct Garbage
@@ -859,8 +868,7 @@ namespace scfa::gal
     bool mRecoverRequested = false;
     std::vector<bool> mRecoverHeads;            // per head: its chain is made again by the next Reset
     std::vector<std::uint32_t> mHeadRecoveries; // per head: Resets asked for since its last present that went through
-    std::vector<std::uint32_t> mTriedImages;    // the number of images FollowSwapImages last asked a head's chain for
-    bool mChainsUndrawn = false;                // made again just before Present: that one Present is left out
+    std::vector<dxgi::AskOnce> mAskedImages;    // per head: FollowSwapImages' images and display signal
     bool mDredEnabled = false;
     /**
      * With DRED: numbered markers around each draw, dispatch and copy, written

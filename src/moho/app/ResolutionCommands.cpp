@@ -900,15 +900,9 @@ namespace moho
     if (sMainWindow == nullptr) {
       return 0.0;
     }
-    // A full screen with a mode of its own runs at that mode's rate, which the desktop's does not name.
-    if (scfa::gal::Device::IsReady()) {
-      const scfa::gal::DeviceContext* const context = scfa::gal::Device::GetInstance()->GetDeviceContext();
-      if (
-        context != nullptr && context->GetHeadCount() > 0 && !context->GetHead(0).mWindowed &&
-        context->GetHead(0).framesPerSecond > 0u
-      ) {
-        return static_cast<double>(context->GetHead(0).framesPerSecond);
-      }
+    auto* const window = static_cast<ShellTopLevelWindow*>(sMainWindow)->GetPlatformWindow();
+    if (const double rate = platform::window::FullscreenModeRate(window); rate > 0.0) {
+      return rate;
     }
     static unsigned sDisplaysSeen = 0u;
     static unsigned sWindowsSeen = 0u;
@@ -923,8 +917,7 @@ namespace moho
     sDisplaysSeen = displays;
     sWindowsSeen = windows;
     const std::vector<platform::window::DisplayInfo> all = platform::window::ListDisplays();
-    const int display =
-      platform::window::DisplayOfWindow(static_cast<ShellTopLevelWindow*>(sMainWindow)->GetPlatformWindow());
+    const int display = platform::window::DisplayOfWindow(window);
     sRate = display >= 1 && display <= static_cast<int>(all.size())
       ? all[static_cast<std::size_t>(display - 1)].refreshHz
       : 0.0;

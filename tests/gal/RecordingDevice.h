@@ -202,6 +202,7 @@ namespace scfa::gal::recording
     std::function<void(std::uint32_t)> beforeVertexFormat;            // called with the format's code
     std::function<void(DeviceContext&)> onReset;                      // without it a reset throws
     std::function<void()> onPresent;
+    bool showsAhead = false;  // each picture is shown when it is drawn, as by d3d_ShowAhead
     int cooperativeLevel = 0; // 0 fine, 1 wants a reset, 2 lost
     std::uint32_t verifiedPaths = 0U;
     std::uint32_t features = 0U; // of the kGpuFeature... bits
@@ -393,6 +394,12 @@ namespace scfa::gal::recording
       if (onPresent) {
         onPresent();
       }
+    }
+    bool EndFrame(
+      bool
+    ) override
+    {
+      return showsAhead;
     }
     void SetCursor(
       const CursorContext*

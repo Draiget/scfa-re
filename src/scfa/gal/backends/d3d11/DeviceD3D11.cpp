@@ -35,6 +35,7 @@
 #include "scfa/core/containers/String.h"
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/CubeRenderTargetContext.hpp"
+#include "scfa/gal/FrameCounters.h"
 #include "scfa/gal/CursorContext.hpp"
 #include "scfa/gal/DepthStencilTargetContext.hpp"
 #include "scfa/gal/DrawContext.hpp"
@@ -547,13 +548,12 @@ namespace scfa::gal
   )
   {
     mSwapChains.clear();
-    const bool allowFlip = !CommandLineHas("/d3d11blt");
     for (int headIndex = 0; headIndex < context.GetHeadCount(); ++headIndex) {
       const Head& head = context.GetHead(static_cast<std::uint32_t>(headIndex));
 
       // `Head::mWindowed` is a full-screen flag: the D3D10 backend writes
       // DXGI's Windowed as its negation (`BuildSwapChainDescFromHead`).
-      const dxgi::SwapChainDesc desc = dxgi::DescribeHeadChain(head, 2U, allowFlip);
+      const dxgi::SwapChainDesc desc = DescribeChain(head);
 
       auto swapChain = std::make_unique<dxgi::SwapChain>();
       CheckHresult("DeviceD3D11.cpp", __LINE__, swapChain->Create(mFactory, mDevice.Get(), desc));
@@ -1972,24 +1972,27 @@ namespace scfa::gal
       }
     }
 
-    // What each chain has to do. Vsync is only the present interval: when no
-    // chain changes (a vsync or anti-aliasing option, a resolution set again)
-    // the back buffers stay as they are and nothing is released or flushed.
-    const bool allowFlip = !CommandLineHas("/d3d11blt");
+    // What each chain has to do. When no chain changes (an anti-aliasing option,
+    // a resolution set again) the back buffers stay as they are and nothing is
+    // released or flushed.
     std::vector<dxgi::SwapChainDesc> wanted;
     bool anyChange = force;
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
-      wanted.push_back(
-        dxgi::DescribeHeadChain(mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex)), 2U, allowFlip)
-      );
+      wanted.push_back(DescribeChain(mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex))));
       const dxgi::SwapChainDesc& desc = wanted.back();
+      // Added in our engine implementation (issue #1413): only a chain that is made anew gets or loses the display's
+      // signal.
+      forceHead[headIndex] = forceHead[headIndex] ||
+        (mSwapChains[headIndex]->AskedToFollowDisplay() != desc.followsDisplay &&
+         !dxgi::IsWindowMinimized(desc.window));
       const dxgi::ResetAction action = dxgi::PlanReset(
         mSwapChains[headIndex]->State(),
         dxgi::ChainState{desc.width, desc.height, desc.fullscreen, desc.fullscreen ? desc.refreshHz : 0U},
         dxgi::IsWindowMinimized(desc.window),
         false
       );
-      anyChange = anyChange || action != dxgi::ResetAction::None || headIndex >= mHeadOutputContexts.size() ||
+      anyChange = anyChange || forceHead[headIndex] || action != dxgi::ResetAction::None ||
+        headIndex >= mHeadOutputContexts.size() ||
         !dxgi::HasTheImageItAsksFor(
                     mDeviceContext.GetHead(static_cast<std::uint32_t>(headIndex)),
                     desc,
@@ -2251,11 +2254,64 @@ namespace scfa::gal
     }
     const bool vsync = mDeviceContext.mVSync;
     bool flipModel = false;
+    PresentSwapChains(vsync);
+    // Added in our engine implementation (issue #1413): `ren_FramesAhead` or vertical sync changed whether the chain
+    // has the display's signal, so the next Reset, which this asks for, makes it anew.
+    if (!mSwapChains.empty()) {
+      const dxgi::SwapChainDesc desc = DescribeChain(mDeviceContext.GetHead(0U));
+      if (
+        mAskedToFollow.MustAsk(
+          mSwapChains.front()->AskedToFollowDisplay() ? 1U : 0U,
+          desc.followsDisplay ? 1U : 0U,
+          !dxgi::IsWindowMinimized(desc.window)
+        )
+      ) {
+        mRecoverRequested = true;
+      }
+    }
+    for (const std::unique_ptr<dxgi::SwapChain>& swapChain : mSwapChains) {
+      flipModel = flipModel || swapChain->IsFlipModel();
+    }
+    // A flip-model present unbinds the back buffer from the output merger;
+    // D3D9 and D3D10 keep it bound, and the engine does not rebind it.
+    if (flipModel) {
+      BindOutputContext();
+    }
+  }
+
+  void DeviceD3D11::WaitForDisplay()
+  {
+    if (!mDeviceContext.mVSync || mSwapChains.empty()) {
+      return;
+    }
+    const DisplayWaitScope displayWait;
+    mDisplayWait.Run([this](const int allowed) {
+      return mSwapChains.front()->WaitForDisplay(allowed);
+    });
+  }
+
+  dxgi::SwapChainDesc DeviceD3D11::DescribeChain(
+    const Head& head
+  ) const
+  {
+    dxgi::SwapChainDesc desc = dxgi::DescribeHeadChain(head, 2U, !CommandLineHas("/d3d11blt"));
+    desc.followsDisplay =
+      mDeviceContext.mVSync && FollowsDisplay(gFramesAhead) && desc.allowFlipModel && !desc.fullscreen;
+    return desc;
+  }
+
+  void DeviceD3D11::PresentSwapChains(
+    const bool vsync
+  )
+  {
     mRecoverHeads.resize(mSwapChains.size(), false);
     mHeadRecoveries.resize(mSwapChains.size(), 0U);
     for (std::size_t headIndex = 0U; headIndex < mSwapChains.size(); ++headIndex) {
       const std::unique_ptr<dxgi::SwapChain>& swapChain = mSwapChains[headIndex];
       const dxgi::PresentResult present = swapChain->Present(vsync);
+      if (vsync && headIndex == 0U && present.status == dxgi::PresentStatus::Presented) {
+        mDisplayWait.Shown();
+      }
       switch (present.status) {
       case dxgi::PresentStatus::Presented:
       case dxgi::PresentStatus::Occluded: // success: nothing is shown and Present did not wait
@@ -2285,12 +2341,6 @@ namespace scfa::gal
         d3d11::ThrowHresult("DeviceD3D11.cpp", __LINE__, present.result);
         break;
       }
-      flipModel = flipModel || swapChain->IsFlipModel();
-    }
-    // A flip-model present unbinds the back buffer from the output merger;
-    // D3D9 and D3D10 keep it bound, and the engine does not rebind it.
-    if (flipModel) {
-      BindOutputContext();
     }
   }
 

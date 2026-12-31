@@ -118,6 +118,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/backends/common/ImageCodec.h"
 #include "scfa/gal/Device.hpp"
+#include "scfa/gal/DisplayPace.h"
 #include "scfa/gal/Error.hpp"
 #include "scfa/gal/RenderProfiler.h"
 #include "imgui.h"
@@ -12044,6 +12045,7 @@ namespace scfa::editor
         const scfa::gal::RenderProfileScope profileGame("GameMain");
         const EdPerf::Scope perfGame("game frame (view, sound, sim)");
         mGame.Main();
+        scfa::gal::gShownScene.world = true; // the map is drawn, with or without a play
       }
       if (std::string report; EdPerf::Get().EndFrame(frameSeconds, report)) {
         scfa::Logf("editor: %s", report.c_str());
