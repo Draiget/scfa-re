@@ -32,6 +32,7 @@ Thanks for helping. This engine has one job above all others: play every game ex
 - **Replay parity**: uses the upstream replay cache and protected game data.
 - **Scam comments**: hides comments on upstream issues and pull requests.
 - **Shipped form**: opens and closes the upstream issue about builds that fail on master.
+- **Sign a release**: signs an upstream release with the project's key.
 - **Tool updates**: updates the upstream issue that tracks new tool releases.
 
 ## Build, test and check with the commands

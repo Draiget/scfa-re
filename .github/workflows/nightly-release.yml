@@ -647,7 +647,7 @@ jobs:
           cmake -P tools/release/Release.cmake notes zips notes.md player-notes.md
           cat notes.md >> "$GITHUB_STEP_SUMMARY"
       # The signature the game and setup check before they install a release by themselves. Without the key the
-      # release still goes out, and players are told an update exists instead of getting it installed.
+      # release still goes out, but the game and setup refuse to install it until sign-release.yml has signed it.
       # The signing tool is the engine's own code (src/update/ReleaseSigning.h, tools/release-sign).
       - env:
           RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }} # zizmor: ignore[secrets-outside-env] # the repository has no environments

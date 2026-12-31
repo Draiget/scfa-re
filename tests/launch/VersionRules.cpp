@@ -205,6 +205,7 @@ namespace
       {R"(cmake/launch/commands/update\.cmake)", "the mods of the player, in the version that their author gives"},
       {R"(cmake/launch/with\.cmake|tests/launch/on-windows\.cmake)", "commits of the project itself"},
       {R"(tools/release/macos/build\.sh|\.github/workflows/nightly-release\.yml)", "commits of the project itself"},
+      {R"(\.github/workflows/sign-release\.yml)", "the list of files of a release of ours, which it signs"},
       {R"(tools/linux/toolchain\.sh|\.github/actions/(android|windows)-build/get-\w+\.(sh|ps1))",
        "a tool by its row, compared with the digest there"},
       {R"(tools/(deploy/deploy-remote\.ps1|provision/cloud-init\.sh\.tmpl))", "asks a server of ours how it is"},
