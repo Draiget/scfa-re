@@ -152,7 +152,12 @@ namespace architecture_guard
         {whole()
            .With<IncludeFact>("x/a/A.h", kLine)
            .With<IncludeFact>("map", kLine)
-           .File("x/b/x/a/A.h")}, // it may be the other one, and is refused for that
+           .File("x/b/deeper/x/a/A.h")}, // it may be the other one, and is refused for that
+        {whole()
+           .With<IncludeFact>("x/a/A.h", kLine)
+           .With<IncludeFact>("map", kLine)
+           .File("x/b/x/a/A.h"), // it is the other one, which lies beside the file
+         {SampleModule::Refused(5, "unused", "x/a", "A.h"), SampleModule::Refused(8, "unused", "x/b", "x/a")}},
         {whole().With<IncludeFact>("x/a/A.h", kLine), {SampleModule::Refused(7, "unused", "x/b", "map")}},
         {whole().With<IncludeFact>("map", kLine),
          {SampleModule::Refused(5, "unused", "x/a", "A.h"), SampleModule::Refused(8, "unused", "x/b", "x/a")}},

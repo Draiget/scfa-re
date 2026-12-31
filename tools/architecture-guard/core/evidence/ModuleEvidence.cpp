@@ -136,8 +136,10 @@ namespace architecture_guard
       // From the folder of the file, but for `<>`, from the module's root, and from each folder above that.
       if (!angled) {
         look(FolderOf(from.path));
+        if (!fits.empty()) {
+          return Reach::OwnFile; // every compiler looks beside the file first
+        }
       }
-      const bool isBeside = !fits.empty();
       for (std::string_view folder = module.declaration.root;; folder = FolderOf(folder)) {
         look(folder);
         if (folder.empty()) {
@@ -145,9 +147,7 @@ namespace architecture_guard
         }
       }
       const bool isWhole = !fits.empty();
-      if (!isBeside) { // a compiler looks beside the file first; then the order of its search paths decides
-        byName.EachThatEndsSo(LastSteps(path), take);
-      }
+      byName.EachThatEndsSo(LastSteps(path), take); // the order of the search paths decides between them
       if (!isWhole) {
         return fits.empty() ? Reach::Outside : Reach::Shortened;
       }

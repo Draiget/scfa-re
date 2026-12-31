@@ -136,6 +136,13 @@ namespace architecture_guard
            SampleModule::RefusedIn("x/b/B.h", 7, "unclear", "x/b", other)}
         };
       };
+      const auto beside = [](const bool angledSo) {
+        return SampleModule("module m\nlayer x\npart x/a")
+          .File("A.h")
+          .File("x/a/A.h")
+          .File("x/a/B.h")
+          .With<IncludeFact>("A.h", 2, angledSo);
+      };
       // In angle brackets a compiler does not look beside the file that includes.
       const auto angled = [&](const std::string_view path) {
         return Sample{
@@ -171,11 +178,8 @@ namespace architecture_guard
         unclear("x/a/A.h", "x/c/X/A/a.h", true),
         unclear("sample/x/a/A.h", "x/c/sample/x/a/A.h", true),
         unclear("x\\b/.././a/A.h", "x/c/x/a/A.h", true),
-        {SampleModule("module m\nlayer x\npart x/a")
-           .File("A.h")
-           .File("x/a/A.h")
-           .File("x/a/B.h")
-           .With<IncludeFact>("A.h", 2),
+        {beside(false)},
+        {beside(true),
          {SampleModule::RefusedIn("x/a/B.h", 2, "unclear", "x/a", "A.h"),
           SampleModule::RefusedIn("x/a/B.h", 2, "unclear", "x/a", "x/a/A.h")}},
       };
