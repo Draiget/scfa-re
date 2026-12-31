@@ -573,4 +573,52 @@ float4 LayerOverFusedInQuadsPS(float4 position : SV_Position) : SV_Target
     return LayerOverClouds(position, ambient, lamps, bounce, clouds);
 }
 )hlsl";
+
+  // ren_LightOpenShared: a thread group of LayerOpenSharedCS makes this many elements each way.
+  inline constexpr std::uint32_t kLayerOpenShared = 4U;
+
+  // LayerOpenCS with the points read once for sixteen elements; goes after the source above.
+  inline constexpr char kLightLayerOpenSharedShaderSource[] = R"hlsl(
+groupshared uint OpenLit[19 * 2]; // a bit for each point that takes or gives light, two words a row of 35 points
+
+// 4x4 elements ask 35x19 points between them, where each of its own would ask 11x7.
+[numthreads(64, 1, 1)]
+void LayerOpenSharedCS(uint3 group : SV_GroupID, uint thread : SV_GroupIndex)
+{
+    if (thread < 38u) {
+        OpenLit[thread] = 0u;
+    }
+    GroupMemoryBarrierWithGroupSync();
+    const int2 size = int2(BufferSize.xy);
+    const int2 first = int2(group.xy) * int2(32, 16) - 2; // the first cell lies before the first point
+    [unroll]
+    for (uint turn = 0; turn < 11; ++turn) {
+        const uint asked = min(thread + turn * 64u, 35u * 19u - 1u); // the last turn asks the last point more than once
+        const uint2 at = uint2(asked % 35u, asked / 35u);
+        const int2 place = clamp(first + int2(at), int2(0, 0), size - 1);
+        const uint4 stored = LayerInput[place.y * size.x + place.x];
+        if ((stored.x >> 24) != 255u || (stored.z | stored.w) != 0u) {
+            InterlockedOr(OpenLit[at.y * 2u + (at.x >> 5)], 1u << (at.x & 31u));
+        }
+    }
+    GroupMemoryBarrierWithGroupSync();
+    const uint2 blocks = LayerOpenSize();
+    const uint2 within = uint2(thread & 3u, thread >> 2);
+    const uint2 id = group.xy * 4u + within;
+    if (thread >= 16u || id.x >= blocks.x || id.y >= blocks.y) {
+        return;
+    }
+    const uint shift = within.x * 8u;
+    uint rows[7];
+    [unroll]
+    for (uint y = 0; y < 7; ++y) {
+        const uint word = (within.y * 4u + y) * 2u;
+        const uint lit = (OpenLit[word] >> shift) | ((OpenLit[word + 1u] << (31u - shift)) << 1);
+        rows[y] = ~(lit | (lit >> 1) | (lit >> 2) | (lit >> 3)) & 255u;
+    }
+    LayerOpenOut[id.y * blocks.x + id.x] =
+        (rows[0] & rows[1] & rows[2] & rows[3]) | ((rows[1] & rows[2] & rows[3] & rows[4]) << 8) |
+        ((rows[2] & rows[3] & rows[4] & rows[5]) << 16) | ((rows[3] & rows[4] & rows[5] & rows[6]) << 24);
+}
+)hlsl";
 } // namespace moho

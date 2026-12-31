@@ -4,6 +4,9 @@
 #include <atomic>
 #include <vector>
 
+#include "moho/misc/EconomyMath.h"
+#include "moho/sim/GroundView.h"
+#include "moho/unit/SurfaceMotionMath.h"
 #include "moho/core/PartSlab.h"
 #include "moho/sim/FafGameVersion.h"
 #include "moho/sim/ReconBlip.h"
@@ -355,6 +358,7 @@ namespace
 
     IFormationInstance* const guardFormation = unit->GuardFormation;
     unit->GuardFormation = nullptr;
+    UNIT_NoteSeenInput(*unit); // its guards' ticks read it
     delete guardFormation;
   }
 

@@ -132,9 +132,11 @@ set(SCFA_ENGINE_SOURCES
   scfa/core/reflection/ReflectionTypes.cpp
   lua/LuaTableIterator.cpp
   lua/LuaDump.cpp
+  lua/LuaJoinedOps.cpp
   lua/LuaError.cpp
   lua/LuaObject.cpp
   lua/LuaParser.cpp
+  lua/LuaScriptEnd.cpp
   lua/LuaScriptWatch.cpp
   lua/LuaObjectTypeInfo.cpp
   lua/LuaRuntimeTypeInfo.cpp
@@ -302,6 +304,7 @@ set(SCFA_ENGINE_SOURCES
   moho/particles/CWorldParticles.cpp
   moho/render/lights/LightCollector.cpp
   moho/render/lights/LightField.cpp
+  moho/render/lights/LightFieldPlan.cpp
   moho/render/lights/LightGrid.cpp
   moho/render/lights/LightEffectPatch.cpp
   moho/render/lights/LightBinding.cpp
@@ -643,6 +646,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ai/CAiPersonalitySerializer.cpp
   moho/ai/CAiPersonalityTypeInfo.cpp
   moho/ai/CAiReconDBImpl.cpp
+  moho/ai/ReconTickAhead.cpp
   moho/ai/CAiPersonality.cpp
   moho/ai/CAiPersonalityLuaFunctionThunks.cpp
   moho/sim/ReconBlipTypeInfo.cpp
@@ -701,6 +705,9 @@ set(SCFA_ENGINE_SOURCES
   moho/unit/Broadcaster.cpp
   moho/unit/CUnitMotion.cpp
   moho/unit/MotionPrepass.cpp
+  moho/unit/UnitTickAhead.cpp
+  moho/unit/UnitTickCapture.cpp
+  moho/unit/UnitTickCompute.cpp
   moho/unit/tasks/CBuildTaskHelperTypeInfo.cpp
   moho/unit/tasks/CUnitCaptureTask.cpp
   moho/unit/tasks/CUnitMobileBuildTaskTypeInfo.cpp
@@ -839,6 +846,8 @@ set(SCFA_ENGINE_SOURCES
   moho/particles/ParticleLowRes.cpp
   moho/particles/ParticleMerge.cpp
   moho/particles/ParticleMergePatch.cpp
+  moho/particles/ParticleRamp.h
+  moho/particles/ParticleRampPatch.cpp
   moho/particles/ParticleTrim.cpp
   moho/particles/ParticleTrimCache.cpp
   moho/particles/ParticleTrimPatch.cpp

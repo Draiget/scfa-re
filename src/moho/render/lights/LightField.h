@@ -49,6 +49,9 @@ namespace moho::lights
   // hill faces); 1: it does. The sun shadow on meshes and water is not affected.
   extern int ren_DynLightsTerrainSunShadow;
 
+  // Which parts of the field a frame works out (LightFieldPlan.h); 0: all of it.
+  extern int ren_LightFieldLean;
+
   // Elevation of the terrain at x, z; `context` is whatever the caller needs (the height field).
   using ElevationFunction = float (*)(const void* context, float x, float z);
   // One raw height sample (the engine's uint16, 1 / 128 world unit), clamped to the map.
@@ -60,7 +63,8 @@ namespace moho::lights
     const void* context = nullptr;
     ElevationFunction elevation = nullptr;
     HeightSampleFunction sample = nullptr;
-    std::uint32_t width = 0; // height samples (the map is width - 1 units wide)
+    const std::uint16_t* samples = nullptr; // all of them, row by row; null: asked for one by one
+    std::uint32_t width = 0;                // height samples (the map is width - 1 units wide)
     std::uint32_t height = 0;
     std::uint64_t revision = 0;  // changes when the heights do (HeightFieldRevision)
     float waterElevation = 0.0f; // the sea
@@ -93,8 +97,29 @@ namespace moho::lights
   };
 
   // Fits the field to the camera's view of the ground, uploads the lights of `image` and runs the compute and the copy
-  // into the atlas.
+  // into the atlas: the three steps below.
   bool UpdateField(const GeomCamera3& camera, const LightGridImage& image, const FieldTerrain& terrain);
+
+  // Whether the field runs whatever the lights are: it carries the sun's shadow.
+  [[nodiscard]] bool FieldRunsWithoutLights(const FieldTerrain& terrain);
+
+  // The window of the view and the ground in it, and all the field needs of the device before it knows the lights;
+  // false: no field this frame. The field of the frame before stays the current one until RunField.
+  bool PrepareField(const GeomCamera3& camera, const FieldTerrain& terrain);
+
+  // Which cells the lights of `image` need worked out. Touches no device, so a worker may do it: between PrepareField
+  // and RunField this is the only one to use the field's state.
+  void PlanField(const LightGridImage& image);
+
+  // Whether a field is prepared and hasn't run.
+  [[nodiscard]] bool FieldPrepared();
+
+  // Uploads the lights and the plan and runs them; the field is the current one from here on. False: there is none.
+  bool RunField(const LightGridImage& image);
+
+  // A view without a field of its own is drawn and may read any part of this one: for some frames the field is worked
+  // out outside its own view as well (ren_LightFieldLean 4).
+  void NoteOtherView();
 
   const FieldFrame& CurrentField();
 
@@ -115,6 +140,7 @@ namespace moho::lights
     float cellSize = 0.0f;
     std::uint32_t cells = 0;
     std::uint32_t lights = 0;
+    std::uint32_t tiles = 0; // groups of 8 x 8 cells the last frame worked out
   };
   const FieldStats& GetFieldStats();
 } // namespace moho::lights

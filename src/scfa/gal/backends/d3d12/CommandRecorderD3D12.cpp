@@ -16,6 +16,7 @@
 namespace scfa::gal
 {
   int gD3D12DrawThread = 1;
+  int gD3D12ShowAhead = 0;
   int gD3D12StateFilter = 1;
   int gD3D12DepthShared = 2;
 } // namespace scfa::gal
@@ -70,6 +71,7 @@ namespace scfa::gal::d3d12
       ClearDepthStencilView,
       BuildRaytracingAccelerationStructure,
       RSSetShadingRateImage,
+      Call,
     };
 
     struct RecordHeader
@@ -78,10 +80,11 @@ namespace scfa::gal::d3d12
       std::uint32_t payloadBytes; // rounded up to 8
     };
 
-    /** The image alone says how coarse a tile shades; without one every pixel is shaded. */
+    /** The image says how coarse a tile shades, with `pairs` 2x2 at most; without one every pixel is shaded. */
     void ApplyShadingRateImage(
       ID3D12GraphicsCommandList5* const list,
-      ID3D12Resource* const image
+      ID3D12Resource* const image,
+      const bool pairs
     )
     {
       if (list == nullptr) {
@@ -89,9 +92,11 @@ namespace scfa::gal::d3d12
       }
       const D3D12_SHADING_RATE_COMBINER combiners[2] = {
         D3D12_SHADING_RATE_COMBINER_PASSTHROUGH,
-        image != nullptr ? D3D12_SHADING_RATE_COMBINER_OVERRIDE : D3D12_SHADING_RATE_COMBINER_PASSTHROUGH,
+        image == nullptr ? D3D12_SHADING_RATE_COMBINER_PASSTHROUGH
+          : pairs        ? D3D12_SHADING_RATE_COMBINER_MIN
+                         : D3D12_SHADING_RATE_COMBINER_OVERRIDE,
       };
-      list->RSSetShadingRate(D3D12_SHADING_RATE_1X1, combiners);
+      list->RSSetShadingRate(image != nullptr && pairs ? D3D12_SHADING_RATE_2X2 : D3D12_SHADING_RATE_1X1, combiners);
       list->RSSetShadingRateImage(image);
     }
 
@@ -105,6 +110,11 @@ namespace scfa::gal::d3d12
     {
       std::uint64_t serial;
     };
+    struct CallRecord
+    {
+      CommandRecorder::QueueCall function;
+      void* context;
+    };
     struct HeapsRecord
     {
       UINT count;
@@ -113,6 +123,11 @@ namespace scfa::gal::d3d12
     struct PointerRecord
     {
       void* object;
+    };
+    struct RateImageRecord
+    {
+      void* image;
+      std::uint32_t pairs;
     };
     struct MarkerRecord
     {
@@ -575,6 +590,7 @@ namespace scfa::gal::d3d12
       "ClearDepthStencilView",
       "BuildRaytracingAccelerationStructure",
       "RSSetShadingRateImage",
+      "Call",
     };
     return index < std::size(kNames) ? kNames[index] : "?";
   }
@@ -702,6 +718,19 @@ namespace scfa::gal::d3d12
       return;
     }
     static_cast<void>(Append(static_cast<std::uint32_t>(Op::Execute), 0U));
+    Written();
+  }
+
+  void CommandRecorder::Call(
+    const QueueCall function,
+    void* const context
+  )
+  {
+    if (!mThreaded) {
+      function(context, true);
+      return;
+    }
+    Store(Append(static_cast<std::uint32_t>(Op::Call), sizeof(CallRecord)), CallRecord{function, context});
     Written();
   }
 
@@ -1255,15 +1284,19 @@ namespace scfa::gal::d3d12
   }
 
   void CommandRecorder::RSSetShadingRateImage(
-    ID3D12Resource* const image
+    ID3D12Resource* const image,
+    const bool pairs
   )
   {
     if (!mThreaded) {
       const TimedCall timed(mTimed, mCalls, mCallTicks);
-      ApplyShadingRateImage(mList5, image);
+      ApplyShadingRateImage(mList5, image, pairs);
       return;
     }
-    Store(Append(static_cast<std::uint32_t>(Op::RSSetShadingRateImage), sizeof(PointerRecord)), PointerRecord{image});
+    Store(
+      Append(static_cast<std::uint32_t>(Op::RSSetShadingRateImage), sizeof(RateImageRecord)),
+      RateImageRecord{image, pairs ? 1U : 0U}
+    );
     Written();
   }
 
@@ -1522,6 +1555,11 @@ namespace scfa::gal::d3d12
       case Op::Signal:
         NoteFailure(mQueue->Signal(mFence, As<SignalRecord>(payload).serial));
         break;
+      case Op::Call: {
+        const auto& record = As<CallRecord>(payload);
+        record.function(record.context, mListClosed);
+        break;
+      }
       case Op::SetDescriptorHeaps: {
         const auto& record = As<HeapsRecord>(payload);
         mList->SetDescriptorHeaps(record.count, record.heaps);
@@ -1639,9 +1677,11 @@ namespace scfa::gal::d3d12
       case Op::OMSetBlendFactor:
         mList->OMSetBlendFactor(As<BlendFactorRecord>(payload).factor);
         break;
-      case Op::RSSetShadingRateImage:
-        ApplyShadingRateImage(mList5, static_cast<ID3D12Resource*>(As<PointerRecord>(payload).object));
+      case Op::RSSetShadingRateImage: {
+        const auto& record = As<RateImageRecord>(payload);
+        ApplyShadingRateImage(mList5, static_cast<ID3D12Resource*>(record.image), record.pairs != 0U);
         break;
+      }
       case Op::OMSetStencilRef:
         mList->OMSetStencilRef(As<ValueRecord>(payload).value);
         break;

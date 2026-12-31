@@ -53,9 +53,10 @@ permissions:
   contents: read
 
 concurrency:
-  # The run of the night has a group of its own: a push would end it.
+  # The run of the night has a group of its own, so that no push takes its place in the queue.
   group: asan-${{ inputs.ref || github.ref }}${{ github.event_name == 'schedule' && '-nightly' || '' }}
-  cancel-in-progress: true
+  # Master's pushes each finish, and the newest one waits: on a busy day, cancelling left none that did.
+  cancel-in-progress: false
 
 cache-mode: read
 jobs:

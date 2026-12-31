@@ -7,11 +7,14 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <thread>
 
 #include <gtest/gtest.h>
 
 #include "NoRules.h"
+#include "lua/LuaObject.h"
+#include "lua/LuaPrimitives.h"
 #include "moho/misc/LaunchInfoBase.h"
 #include "moho/net/CClientManagerImpl.h"
 #include "moho/sim/SimArchiveMode.h"
@@ -33,6 +36,22 @@ namespace
     }
   };
 
+  /** Rules whose script never comes back, as one of a mod may. */
+  class EndlessRules final : public scfa::tests::NoRules
+  {
+  public:
+    void ExportToLuaState(
+      LuaPlus::LuaState* const state
+    ) override
+    {
+      constexpr std::string_view kSource = "while true do end";
+      lua_State* const raw = state->GetCState();
+      if (luaL_loadbuffer(raw, kSource.data(), kSource.size(), "=endless") == 0) {
+        lua_call(raw, 0, 0);
+      }
+    }
+  };
+
   class TestLaunch final : public moho::LaunchInfoBase
   {
   public:
@@ -44,7 +63,7 @@ namespace
 
   // On the heap, as in the game.
   std::unique_ptr<moho::CSimDriver> MakeDriver(
-    StoppingRules& rules
+    moho::RRuleGameRules& rules
   )
   {
     const auto launch = std::make_shared<TestLaunch>();
@@ -124,5 +143,28 @@ namespace
     EXPECT_FALSE(moho::gSimExactArchive.load());
     moho::SIM_DropKeyframeRestore(); // nothing left to end
     moho::gSimBeatOrigin.store(0);
+  }
+
+  // A game that is left waits for the sim's thread: a script that never comes back held the program for two minutes.
+  TEST(
+    SimDriverState,
+    AScriptThatNeverComesBackEndsWhenItsGameIsLeft
+  )
+  {
+    EndlessRules rules;
+    moho::SIM_SetScriptPatience(3.0); // as a player's program has it
+    const std::unique_ptr<moho::CSimDriver> driver = MakeDriver(rules);
+    const auto begin = std::chrono::steady_clock::now();
+    EXPECT_FALSE(driver->StopStep()); // comes back at once, so the window goes on
+    EXPECT_LT(std::chrono::steady_clock::now() - begin, std::chrono::seconds(1));
+    while (!driver->StopStep()) {
+      ASSERT_LT(std::chrono::steady_clock::now() - begin, std::chrono::seconds(30));
+      std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    EXPECT_GE(driver->StopSeconds(), 3.0); // a long beat has its time
+    EXPECT_EQ(driver->DiagDriverState(), moho::EDriverState::Failed);
+    driver->ShutDown();
+    moho::SIM_SetScriptPatience(60.0);
+    EXPECT_TRUE(moho::SIM_StopStep(nullptr));
   }
 } // namespace

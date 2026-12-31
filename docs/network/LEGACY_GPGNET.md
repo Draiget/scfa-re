@@ -4,7 +4,7 @@ FAF's Java client starts the original game with `/gpgnet 127.0.0.1:<port>`: the 
 
 In this mode the game's own network ([LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)) is off: the adapter, not the engine, decides how fast and how reliably the game's packets travel. The game says so in the lobby (see [The notice](#the-notice)).
 
-The client can also start the game with `/nativenet` beside `/gpgnet`: its ICE adapter setting "Built into the game" (FAForever/downlords-faf-client#3627). It then runs no adapter. It serves GPGNet itself and passes the lobby server's messages on, and the game runs the peer links ([LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)). The client offers it for an exe whose version resource has `ScfaNativeNetwork` = `gpgnet`. The notice isn't shown then, and a game started that way can return to its match after a crash (`/rejoin`).
+The client can also start the game with `/nativenet` beside `/gpgnet`: its ICE adapter setting "Built into the game" (FAForever/downlords-faf-client#3627). It then runs no adapter. It serves GPGNet itself and passes the lobby server's messages on, and the game runs the peer links ([LAUNCHER_NATIVE_NETWORK.md](LAUNCHER_NATIVE_NETWORK.md)). The client uses it only when `bin/ForgedAlliance.exe` in FAF's data folder has `ScfaNativeNetwork` = `gpgnet` in its version resource, and takes the Java adapter otherwise. FAF's own exe has none, so a start through the wrapper or `scfa-launch` below always gets the adapter: the client doesn't ask the engine behind them. The notice isn't shown then, and a game started that way can return to its match after a crash (`/rejoin`).
 
 ## Who may start the game this way
 

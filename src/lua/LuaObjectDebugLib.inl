@@ -342,7 +342,7 @@ const char* LuaDebugBuildOpcodeText(
   const std::span<char> outputBuffer
 )
 {
-  const Instruction instruction = proto->code[instructionIndex];
+  const Instruction instruction = lua::joined_ops::Plain(proto->code[instructionIndex]);
   const auto opcode = static_cast<unsigned int>(instruction) & kLuaOpcodeMask;
   const int sourceLine = proto->lineinfo != nullptr ? proto->lineinfo[instructionIndex] : 0;
   std::snprintf(outputBuffer.data(), outputBuffer.size(), "(%4d) %4d - ", sourceLine, instructionIndex);

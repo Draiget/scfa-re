@@ -82,6 +82,9 @@ namespace moho
   public:
     static scfa::RType* sType;
 
+    /// Call after a change of `mStatus` or `mIgnoreFormation`, which the unit's tick reads.
+    void NoteNavigatorInput() const noexcept;
+
     Unit* mUnit;
     std::uint8_t mIgnoreFormation;
     EAiNavigatorStatus mStatus;

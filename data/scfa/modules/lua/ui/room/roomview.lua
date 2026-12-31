@@ -25,6 +25,8 @@ local Remaster = import('/scfa/modules/lua/ui/remaster/remaster.lua')
 local Frame = import('/scfa/modules/lua/ui/remaster/frame.lua')
 local Glass = import('/scfa/modules/lua/ui/remaster/glass.lua')
 local Alerts = import('/scfa/modules/lua/ui/room/roomalerts.lua')
+local Screens = import('/scfa/modules/lua/ui/room/roomscreen.lua')
+local Actions = import('/scfa/modules/lua/ui/room/roomactions.lua')
 local C = Theme.Colors
 
 local langMod
@@ -1311,7 +1313,8 @@ function LobbyView:GlassButton(button, red, size, label)
     button:SetColors(button.fill, button.line)
     button:OnGlass()
     if button.text then
-        button.text:SetFont(Glass.TitleFont, size or 18)
+        button.face = Glass.TitleFont
+        button.text:SetFont(button.face, size or 18)
         if label then
             button.text:SetText(label)
         end
@@ -2388,6 +2391,42 @@ function LobbyView:LayoutIsOld()
     return not self.low and self:WantsTabs() ~= self.tight
 end
 
+--- Over FAF's screen: the way back here and, when ours has failed, the line that says so (ShowScreen). Built before the
+--- rest, so that they are there when the rest fails.
+function LobbyView:BuildWayBack(fafGui)
+    local root, view = self.root, self
+    local backButton = Theme.Button(fafGui, T('scfa-re lobby'), function()
+        view:ChooseScreen(false)
+    end, 'primary', { icon = 'arrowLeft', width = 170 })
+    LayoutHelpers.AtLeftTopIn(backButton, fafGui, 12, 12)
+    backButton.Depth:Set(function() return root.Depth() + 1 end)
+    self.backButton = backButton
+    -- On a ground of its own: in a low window FAF's own title is under it.
+    local ground = Theme.Panel(fafGui, C.page, C.line)
+    local note = Theme.Text(ground, T("Our lobby screen stopped working, so FAF's shows in this room."), 14, C.text)
+    ground.Left:Set(function() return backButton.Right() + Scale(8) end)
+    ground.Right:Set(function() return note.Right() + Scale(12) end)
+    ground.Top:Set(backButton.Top)
+    ground.Bottom:Set(backButton.Bottom)
+    Theme.SizeFromEdges(ground)
+    ground.Depth:Set(function() return root.Depth() + 1 end)
+    ground:DisableHitTest()
+    LayoutHelpers.AtLeftIn(note, ground, 12)
+    LayoutHelpers.AtVerticalCenterIn(note, ground)
+    note:DisableHitTest()
+    self.failedGround, self.failedNote = ground, note
+    for _, part in { backButton, ground, note } do
+        Theme.SetVisible(part, false)
+    end
+end
+
+--- Takes the screen away, the way back over FAF's included.
+function LobbyView:Remove()
+    for _, part in { self.root, self.backButton, self.failedGround } do
+        part:Destroy()
+    end
+end
+
 function LobbyView:Build()
     local api = self.api
     local view = self
@@ -2407,6 +2446,7 @@ function LobbyView:Build()
     self.depth = self.depth or GetFrame(0):GetTopmostDepth() + 1
     root.Depth:Set(self.depth)
     self.root = root
+    self:BuildWayBack(fafGui)
     Anim.Attach(root)
     -- Takes every click over FAF's screen underneath.
     local back = Theme.Rect(root, C.page)
@@ -2485,7 +2525,7 @@ function LobbyView:Build()
         leave.Bottom:Set(function() return root.Bottom() - Scale(at.foot) end)
     end
     local classic = Theme.Button(root, T('Classic view'), function()
-        view:SetClassic(true)
+        view:ChooseScreen(true)
     end, 'ghost', { icon = 'eye', width = 150 })
     classic.Right:Set(function()
         return low and (leave.Left() - Scale(10)) or (root.Right() - Scale(at.sides))
@@ -2500,38 +2540,17 @@ function LobbyView:Build()
     LayoutHelpers.AtTopIn(self.presets, root, at.buttons)
     -- The host is known when FAF builds its screen (Hosting, or the link to the host made), and never changes.
     local hostsGame = api.IsHost()
-    local withPresets = hostsGame and not api.IsSinglePlayer()
-    self.withPresets = withPresets and not tabbed
-    Theme.SetVisible(self.presets, self.withPresets)
-    -- Multiplayer saves (issue #576): the host can continue a saved game; the engine's lobby hook does the rest.
-    local restore = api.Restore
-    local withRestore = withPresets and restore and true or false
-    -- A skirmish has the same button for its saved games, as FAF's lobby does (#1188).
     local skirmish = api.IsSinglePlayer()
-    local withLoad = skirmish or withRestore
-    self.loadSave = Theme.Button(root, T('Load save'), function()
-        if skirmish then
-            api.OpenLoad()
-        else
-            view:OpenSaves()
-        end
-    end, 'ghost', { icon = 'upload', width = 130 })
-    self.loadSave.Right:Set(function()
-        -- Presets is hidden in a skirmish: no gap for it.
-        return (withPresets and view.presets.Left() or classic.Left()) - Scale(10)
-    end)
-    LayoutHelpers.AtTopIn(self.loadSave, root, at.buttons)
-    Theme.SetVisible(self.loadSave, withLoad and not tabbed)
-    local firstButton = withLoad and self.loadSave or (withPresets and self.presets or classic)
+    local has = Actions.Of({ skirmish = skirmish, host = hostsGame, saves = api.Restore and true or false })
+    self.withPresets = has.presets == 'tool' and not tabbed
+    Theme.SetVisible(self.presets, self.withPresets)
+    local firstButton = has.presets == 'tool' and self.presets or classic
     if tabbed then
         firstButton = low and leave or nil
         -- What is seldom needed, behind one button.
         local items = {}
-        if withPresets then
+        if has.presets == 'tool' then
             table.insert(items, { T('Presets'), button = self.presets })
-        end
-        if withLoad then
-            table.insert(items, { T('Load save'), button = self.loadSave })
         end
         if tight and LayoutHelpers.InvScaleNumber(root.Height()) >= 768 then
             table.insert(items, { T('Classic view'), button = classic })
@@ -2545,7 +2564,7 @@ function LobbyView:Build()
             firstButton = more
         end
     end
-    if hostsGame then
+    if has.fillAI == 'tool' then
         local nextButton = firstButton
         self.fillAI = Theme.Button(root, T('Fill with AI'), function()
             OpenAiFillMenu(api, view.fillAI)
@@ -2574,28 +2593,6 @@ function LobbyView:Build()
         self.title.Width:Set(function()
             return math.max(1, math.min(view.title:GetStringAdvance(view.title.shown or '') + Scale(3),
                 browse.Left() - view.title.Left() - Scale(12)))
-        end)
-    end
-    -- Test switch: /loadsavepress presses Load save 5 s after the screen is built, then the newest save in the list,
-    -- each through its button's own click handler, as a host would. A skirmish's list is FAF's window: only the press.
-    if withLoad and HasCommandLineArg('/loadsavepress') then
-        ForkThread(function()
-            WaitSeconds(5)
-            if view.root and not IsDestroyed(view.root) then
-                LOG('LOBBY SCREEN: test: pressing Load save')
-                view.loadSave.onClick(view.loadSave)
-                if skirmish then
-                    return
-                end
-                WaitSeconds(2)
-                local first = view.saveButtons and view.saveButtons[1]
-                if first then
-                    LOG('LOBBY SCREEN: test: choosing ' .. tostring(first.saveLabel))
-                    first.onClick(first)
-                else
-                    LOG('LOBBY SCREEN: test: no save to choose')
-                end
-            end
         end)
     end
     self.headerEnd = function()
@@ -2846,6 +2843,15 @@ function LobbyView:Build()
     actions.Height:Set(Scale(44))
     actions.Width:Set(function() return actions.Right() - actions.Left() end)
     self.actions = actions
+    -- What the row has room for: Load save's name, and the icons of Ready and Observe. The widths are the buttons' own
+    -- (Load save's 180 or 130, Launch, Observe, Ready), which narrow a little before a name goes (FitActions).
+    local loads = has.load == 'start'
+    local loadNamed = self.glass and 180 or 130
+    local besideLoad = 200 + (self.glass and 160 or 130) + (skirmish and 0 or 140)
+    local wide = LayoutHelpers.InvScaleNumber(actions.Width()) - (skirmish and 20 or 30)
+    self.loadNamed = loads and wide >= (loadNamed + besideLoad) * (tabbed and 0.7 or 0.85)
+    self.loadWidth = self.loadNamed and loadNamed or 44
+    local short = not tabbed and wide < (besideLoad + (loads and self.loadWidth or 0)) * 0.9
     -- Its dots show at once; the launch (FAF's checks, then the game's load) starts two frames later.
     self.launch = Theme.Button(actions, T('Launch game'), function()
         view.launch:SetBusy(true)
@@ -2870,13 +2876,60 @@ function LobbyView:Build()
     end
     self.ready = Theme.Button(actions, T('Ready'), function()
         api.ToggleReady()
-    end, 'secondary', { height = 44, width = 140, icon = not tabbed and 'check' or nil })
-    self.ready.Right:Set(function() return view.launch.Left() - Scale(10) end)
+    end, 'secondary', { height = 44, width = 140, icon = not (tabbed or short) and 'check' or nil })
+    -- Going on with a saved game, beside starting this one: a skirmish's saves are FAF's window, a host's the
+    -- multiplayer ones (issue #576; the engine's lobby hook does the rest). Its icon alone where the row has no room for
+    -- its name.
+    self.loadSave = false
+    if loads then
+        self.loadSave = Theme.Button(actions, self.loadNamed and T('Load save') or '', function()
+            view.loadTip:Quiet() -- the window that opens may take the mouse without a word to the button
+            if skirmish then
+                api.OpenLoad()
+            else
+                view:OpenSaves()
+            end
+        end, 'secondary', { height = 44, width = self.loadWidth, icon = not (tabbed and self.loadNamed) and 'folder' or nil })
+        self.loadSave.Right:Set(function() return view.launch.Left() - Scale(10) end)
+        LayoutHelpers.AtBottomIn(self.loadSave, actions, 0)
+        self.loadTip = Theme.Tip(self.root, 260)
+        self.loadSave.onHover = function(over)
+            if over then
+                view.loadTip:Say(T('Continue a saved game'), C.text, view.loadSave)
+            else
+                view.loadTip:Quiet()
+            end
+        end
+    end
+    -- Test switch: /loadsavepress presses Load save 5 s after the screen is built, then the newest save in the list,
+    -- each through its button's own click handler, as a host would. A skirmish's list is FAF's window: only the press.
+    if self.loadSave and HasCommandLineArg('/loadsavepress') then
+        ForkThread(function()
+            WaitSeconds(5)
+            if view.root and not IsDestroyed(view.root) then
+                LOG('LOBBY SCREEN: test: pressing Load save')
+                view.loadSave.onClick(view.loadSave)
+                if skirmish then
+                    return
+                end
+                WaitSeconds(2)
+                local first = view.saveButtons and view.saveButtons[1]
+                if first then
+                    LOG('LOBBY SCREEN: test: choosing ' .. tostring(first.saveLabel))
+                    first.onClick(first)
+                else
+                    LOG('LOBBY SCREEN: test: no save to choose')
+                end
+            end
+        end)
+    end
+    self.ready.Right:Set(function() return (view.loadSave or view.launch).Left() - Scale(10) end)
     LayoutHelpers.AtBottomIn(self.ready, actions, 0)
-    -- three buttons share a tight window's narrow column
-    local actionSize = tight and withOthers and (LayoutHelpers.InvScaleNumber(root.Width()) < 1000 and 12 or 14) or 18
-    self:GlassButton(self.launch, false, actionSize, T('Launch Game'))
-    self:GlassButton(self.ready, false, actionSize)
+    self:GlassButton(self.launch, false, nil, T('Launch Game'))
+    self:GlassButton(self.ready, false)
+    if self.loadSave then
+        self:GlassButton(self.loadSave, false)
+    end
     self:GlassButton(leave, true)
     self.observe = Theme.Button(actions, T('Observe'), function()
         view.autoSeat, view.requestedSeat = false, nil
@@ -2884,7 +2937,7 @@ function LobbyView:Build()
         if button then
             button.OnClick(button)
         end
-    end, 'secondary', { height = 44, width = 130, icon = not tabbed and 'eye' or nil })
+    end, 'secondary', { height = 44, width = 130, icon = not (tabbed or short) and 'eye' or nil })
     self.autoButton = Theme.Button(actions, T('Auto: off'), function()
         view.autoSeat = not view.autoSeat
         view.requestedSeat = nil
@@ -2892,11 +2945,12 @@ function LobbyView:Build()
     end, 'secondary', { height = 44, width = 112 })
     self.autoButton.Right:Set(function() return view.observe.Left() - Scale(10) end)
     LayoutHelpers.AtBottomIn(self.autoButton, actions, 0)
-    self:GlassButton(self.autoButton, false, actionSize)
+    self:GlassButton(self.autoButton, false)
     Theme.SetVisible(self.autoButton, false)
     self:PlaceObserve(true, false)
     LayoutHelpers.AtBottomIn(self.observe, actions, 0)
-    self:GlassButton(self.observe, false, actionSize)
+    self:GlassButton(self.observe, false)
+    self:FitActions()
     -- Who the game waits for, over the buttons.
     self.waiting = Theme.Cell(low and rightCol or root, 12, C.muted)
     if low then
@@ -3275,15 +3329,6 @@ function LobbyView:Build()
         self.options.Bottom:Set(function() return optionsPanel.Bottom() - Scale(8) end)
     end
 
-    -- FAF's screen with a way back here, while classic view is on.
-    local backButton = Theme.Button(fafGui, T('scfa-re lobby'), function()
-        view:SetClassic(false)
-    end, 'primary', { icon = 'arrowLeft', width = 170 })
-    LayoutHelpers.AtLeftTopIn(backButton, fafGui, 12, 12)
-    backButton.Depth:Set(function() return root.Depth() + 1 end)
-    self.backButton = backButton
-    Theme.SetVisible(backButton, false)
-
     local ticker = Group(root)
     ticker:DisableHitTest()
     LayoutHelpers.SetDimensions(ticker, 1, 1)
@@ -3313,25 +3358,52 @@ function LobbyView:PlaceObserve(besideReady, withAuto)
         return
     end
     self.observeBesideReady, self.withAuto = besideReady, withAuto
-    local neighbour = besideReady and self.ready or self.launch
+    local neighbour = besideReady and self.ready or self.loadSave or self.launch
     self.observe.Right:Set(function() return neighbour.Left() - Scale(10) end)
-    local actions = self.actions
-    local observeWidth = self.glass and 160 or 130 -- the glass's title face is wider than the plain one
-    local wanted = besideReady and (340 + observeWidth) or (200 + observeWidth) -- the shown buttons' widths together
-    local gaps = besideReady and 20 or 10
-    if withAuto then
-        wanted = wanted + 112
-        gaps = gaps + 10
+    -- Launch keeps its place for whoever doesn't host, too.
+    self.actionRow = { { self.launch, 200 }, { self.observe, self.glass and 160 or 130 } } -- the glass's face is wider
+    if self.loadSave then
+        table.insert(self.actionRow, { self.loadSave, self.loadWidth })
     end
-    local function Narrowed(width)
-        return function()
-            return math.floor(math.min(Scale(width), (actions.Width() - Scale(gaps)) * width / wanted))
+    if besideReady then
+        table.insert(self.actionRow, { self.ready, 140 })
+    end
+    if withAuto then
+        table.insert(self.actionRow, { self.autoButton, 112 })
+    end
+end
+
+local kActionSizes = { glass = { 18, 17, 16, 15, 14, 13, 12, 11, 10, 9 }, plain = { 13, 12, 11, 10, 9 } }
+
+--- The widths of the lower row's buttons and the one size of their labels, by what the labels of now need (Share in
+--- roomactions.lua). A label alone changes it: Ready becomes Not ready, Observe Take a slot.
+function LobbyView:FitActions()
+    local room = self.actions.Width() - (table.getn(self.actionRow) - 1) * Scale(10)
+    local buttons, shares, fitted = {}, {}, tostring(room)
+    for _, entry in self.actionRow do
+        local button, width = entry[1], Scale(entry[2])
+        local text = button.text
+        if text then
+            local around = Scale(28) + (button.icon and button.icon.Width() + Scale(8) or 0)
+            table.insert(buttons, button)
+            table.insert(shares, { width, function(size)
+                text:SetFont(button.face, size)
+                return text:GetStringAdvance(text:GetText()) + around
+            end })
+            fitted = fitted .. '|' .. text:GetText()
+        else
+            room = room - width -- an icon alone does not narrow
         end
     end
-    self.launch.Width:Set(Narrowed(200))
-    self.ready.Width:Set(Narrowed(140))
-    self.observe.Width:Set(Narrowed(observeWidth))
-    self.autoButton.Width:Set(Narrowed(112))
+    if self.actionsFitted == fitted then
+        return
+    end
+    self.actionsFitted = fitted
+    local _, widths = import('/scfa/modules/lua/ui/room/roomactions.lua').Share(shares, room,
+        kActionSizes[self.glass and 'glass' or 'plain'])
+    for i, button in buttons do
+        button.Width:Set(widths[i])
+    end
 end
 
 --- One row a start position of the map: made again when a new map has another number of them.
@@ -3489,12 +3561,29 @@ function LobbyView:PlaceRows()
     end
 end
 
-function LobbyView:SetClassic(classic)
+--- The player's click on "Classic view", or on the way back: kept for rooms of this kind. After a failed update the way
+--- back gives our screen another try.
+function LobbyView:ChooseScreen(classic)
+    self.failed = false
+    self.screenChoices = Screens.Chosen(self.screenChoices, self.kind, classic)
+    Prefs.SetToCurrentProfile(Screens.kPreference, self.screenChoices)
+    if self.unbuilt and not classic then
+        ForkThread(function() Create(self.api, self) end) -- there is no screen to show: once more from the start
+        return
+    end
+    self:ShowScreen()
+end
+
+--- Shows our screen or FAF's, as roomscreen.lua says for this room.
+function LobbyView:ShowScreen()
+    local classic = Screens.ShowsClassic(self.screenChoices, self.kind, self.failed)
     if classic and self.browser then self.browser.Back() end
     self.classic = classic
-    Prefs.SetToCurrentProfile('scfa_lobby_classic', classic)
     Theme.SetVisible(self.root, not classic)
     Theme.SetVisible(self.backButton, classic)
+    for _, part in { self.failedGround, self.failedNote } do
+        Theme.SetVisible(part, classic and self.failed or false)
+    end
     if not classic then
         Theme.RepaintAll()
         self:Refresh()
@@ -3890,12 +3979,13 @@ function LobbyView:Refresh()
         self:PlaceObserve(withReady, withAuto)
         self.observe:SetEnabled(Enabled(fafGui.becomeObserver))
         self.observe:SetLabel(mine and T('Observe') or T('Take a slot'))
+        self:FitActions()
         self:TakeObserveWish(api, mine ~= nil, fafGui.becomeObserver)
     end)
     if not ok and not self.failed then
         self.failed = true
         WARN('scfa-re lobby: the screen failed to update, FAF\'s screen shows instead: ' .. tostring(err))
-        self:SetClassic(true)
+        self:ShowScreen()
     end
 end
 
@@ -3935,8 +4025,9 @@ function Create(api, before)
     local typed = field and field.edit:GetText() or ''
     local typing = field and field.edit:GetCurrentFocusControl() == field.edit
     if current and current.root then
-        current.root:Destroy()
-        current.backButton:Destroy()
+        current:Remove()
+    elseif before and before.unbuilt then
+        before:Remove()
     end
     current = false
     before = before or {}
@@ -3946,7 +4037,18 @@ function Create(api, before)
     if field then
         Anim.Quiet(0.5) -- what was on screen already does not come in a second time
     end
-    view:Build()
+    view.kind = Screens.KindOf(api.IsSinglePlayer())
+    view.screenChoices = Screens.Stored(Prefs)
+    local built, why = pcall(view.Build, view)
+    if not built then
+        if not view.failedNote then
+            error(why, 0)
+        end
+        WARN('scfa-re lobby: the screen failed to build, FAF\'s screen shows instead: ' .. tostring(why))
+        view.failed, view.unbuilt = true, true
+        view:ShowScreen()
+        return view
+    end
     if typed ~= '' then
         view.chatField.edit:SetText(typed)
     end
@@ -3954,7 +4056,7 @@ function Create(api, before)
         view.chatField.edit:AcquireFocus()
     end
     current = view
-    view:SetClassic(Prefs.GetFromCurrentProfile('scfa_lobby_classic') and true or false)
+    view:ShowScreen()
     LOG('scfa-re lobby: shown')
     return view
 end

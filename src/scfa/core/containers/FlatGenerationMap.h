@@ -61,6 +61,14 @@ namespace scfa::core
       }
     }
 
+    /** Asks for the line `Find(key)` reads first. */
+    void Prefetch(
+      const std::uint32_t key
+    ) const noexcept
+    {
+      __builtin_prefetch(&mSlots[Bucket(key)]);
+    }
+
     /** Stores `value` for `key`, which must not be in the map. */
     TValue& Insert(
       const std::uint32_t key,

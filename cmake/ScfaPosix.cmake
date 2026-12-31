@@ -852,9 +852,11 @@ scfa_need_math_check(scfa_sim_libm_gate ${_scfa_programs})
 # The software x87's objects (legacy/math/x87) call nothing but the compiler's own support: a
 # host math library's results differ between hosts, and a call in a fast path costs more than the path.
 # - __udivti3 and the like: 128-bit integers, in the compiler's runtime.
+# - __start_asan_globals and __stop_asan_globals: the ends of AddressSanitizer's table of globals, from the linker.
 if(NOT SCFA_ARCH_X86 OR SCFA_SOFT_X87)
   set(_scfa_x87_soft_calls "__float(un)?tidf|__u?(div|mod)ti3|bzero|mem(cpy|set|move)")
-  string(APPEND _scfa_x87_soft_calls "|_GLOBAL_OFFSET_TABLE_|__stack_chk_(fail|guard)|__(asan|tsan|ubsan|llvm)_.*")
+  string(APPEND _scfa_x87_soft_calls "|_GLOBAL_OFFSET_TABLE_|__stack_chk_(fail|guard)")
+  string(APPEND _scfa_x87_soft_calls "|__(asan|tsan|ubsan|llvm)_.*|__(start|stop)_asan_globals")
   if(SCFA_ARCH_X64)
     # sim_FmaMath: what a fast path of X87SoftFma.cpp leaves undecided goes to a routine of fa::x87 in another object.
     string(APPEND _scfa_x87_soft_calls "|_ZN2fa3x87[0-9]+[A-Za-z0-9]+E[A-Za-z0-9_]*")
@@ -1041,6 +1043,26 @@ set_target_properties(scfa_predict_steering_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME predict_steering COMMAND scfa_predict_steering_tests)
 set_tests_properties(predict_steering PROPERTIES TIMEOUT 60 LABELS "Sim")
 
+# A ground unit's tick computed from its captured inputs, and the ticks computed on the sim workers
+# (sim_UnitTicksAhead), against the ordinary tick.
+add_executable(scfa_unit_tick_split_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/UnitTickSplitTests.cpp")
+target_link_libraries(scfa_unit_tick_split_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_unit_tick_split_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME unit_tick_split COMMAND scfa_unit_tick_split_tests)
+set_tests_properties(unit_tick_split PROPERTIES TIMEOUT 30 LABELS "Sim")
+add_executable(scfa_unit_ticks_ahead_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/UnitTicksAheadTests.cpp")
+target_link_libraries(scfa_unit_ticks_ahead_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_unit_ticks_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME unit_ticks_ahead COMMAND scfa_unit_ticks_ahead_tests)
+set_tests_properties(unit_ticks_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+
+# An army's recon tick with its units compared beforehand (sim_ReconTickAhead), and what drops that.
+add_executable(scfa_recon_tick_ahead_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/ReconTickAheadTests.cpp")
+target_link_libraries(scfa_recon_tick_ahead_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_recon_tick_ahead_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME recon_tick_ahead COMMAND scfa_recon_tick_ahead_tests)
+set_tests_properties(recon_tick_ahead PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # Intel grid writes held on worker threads and made later, grouped by grid (sim_ParallelIntel).
 add_executable(scfa_intel_grid_deferred_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/IntelGridDeferredTests.cpp")
 target_link_libraries(scfa_intel_grid_deferred_tests PRIVATE scfa_sim gtest_main)
@@ -1128,10 +1150,12 @@ _scfa_linux_portable_test(scfa_modern_lighting_tests modern_lighting_patch tests
 # Units behind the ground (ren_HiddenUnits): which materials count and the pass's constants; its shader runs on Windows.
 _scfa_linux_portable_test(scfa_hidden_units_tests hidden_units tests/render/HiddenUnitsTests.cpp)
 # How many points the ray-traced passes trace over a view (ren_RayPoints); its filter's shader runs on Windows.
-_scfa_linux_portable_test(scfa_ray_points_tests ray_points tests/render/RayPointsGridTests.cpp)
+_scfa_linux_portable_test(scfa_ray_points_tests ray_points tests/render/RayPointsGridTests.cpp
+  tests/render/RaySceneRefitTests.cpp)
 # The ground's shaders read only the layers that show (ren_TerrainStrataSkip): the patch of terrain.fx, text in, text out.
 _scfa_linux_portable_test(scfa_terrain_strata_tests terrain_strata_patch
-  tests/terrain/TerrainStrataPatchTests.cpp src/moho/terrain/TerrainStrataPatch.cpp
+  tests/terrain/TerrainStrataPatchTests.cpp tests/terrain/TerrainNormalsBlocksTests.cpp
+  src/moho/terrain/TerrainStrataPatch.cpp
   src/moho/terrain/TerrainDecalPatch.cpp src/moho/render/lighting/ModernLightingPatch.cpp
   src/moho/render/lights/LightTexture.cpp src/moho/render/shadow/ShadowEffectPatch.cpp
   src/moho/render/lights/LightEffectPatch.cpp src/moho/terrain/water/TerrainWaterLevelPatch.cpp
@@ -1160,8 +1184,10 @@ foreach(_scfa_source WaterEffectPatchTests RiverFlowTests WaterBankTests)
 endforeach()
 _scfa_linux_portable_test(scfa_particle_tests particle_effect_patch tests/particles/ParticleEffectPatchTests.cpp
   tests/particles/MovementDustTests.cpp
+  tests/particles/ParticleLowResChoiceTests.cpp
   src/moho/particles/ParticleEffectPatch.cpp)
 _scfa_linux_portable_test(scfa_particle_merge_tests particle_merge tests/particles/ParticleMergeTests.cpp
+  tests/particles/ParticleRampTests.cpp src/moho/particles/ParticleRampPatch.cpp
   src/moho/particles/ParticleMerge.cpp src/moho/particles/ParticleMergePatch.cpp
   src/moho/particles/ParticleEffectPatch.cpp src/moho/render/EffectCoverPatch.cpp src/scfa/gal/effects/EffectText.cpp)
 target_include_directories(scfa_particle_merge_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/platform/posix/win32")
@@ -1197,20 +1223,24 @@ add_test(NAME shadow_filter_patch COMMAND scfa_shadow_tests)
 add_test(NAME dynamic_lights_stock COMMAND scfa_light_tests --stock)
 add_test(NAME shadow_filter_stock COMMAND scfa_shadow_tests --stock)
 set_tests_properties(dynamic_lights_stock shadow_filter_stock PROPERTIES SKIP_RETURN_CODE 77)
-# Which call of a view draws the light layer (ren_LightLayer); its shaders run on Windows.
-_scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightLayerPlanTests.cpp)
-# Which rows of a view the computed sky shows in (ren_SkySimRows) and the rectangle that holds the interface drawn in the
-# world (ren_HdrUiRect); the passes' shaders run on Windows.
+# Which call of a view draws the light layer (ren_LightLayer), and which tiles of the light field a frame works out
+# (ren_LightFieldLean); their shaders run on Windows.
+_scfa_linux_portable_test(scfa_light_layer_tests light_layer tests/render/LightLayerPlanTests.cpp
+  tests/render/LightFieldPlanTests.cpp src/moho/render/lights/LightFieldPlan.cpp)
+# Which rows of a view the computed sky shows in (ren_SkySimRows) and the rectangles that hold the interface drawn in the
+# world (ren_HdrUiRect) and under it (ren_HdrBeginRect); the passes' shaders run on Windows.
 _scfa_linux_portable_test(scfa_frame_chain_tests frame_chain tests/render/SkyRowsTests.cpp
-  tests/render/ScreenCoverTests.cpp)
+  tests/render/ScreenCoverTests.cpp tests/render/HeadDrawsTests.cpp)
 # The kept heights of the sea bed, which units reach under water (ren_WaterUnitShapes) and which views show any; the water's shaders run on
 # Windows.
 _scfa_linux_portable_test(scfa_water_shapes_tests water_shapes tests/water/BedHeightsTests.cpp
   tests/water/UnderWaterTests.cpp tests/water/WaterInViewTests.cpp)
 # The circles of vision the fog of war leaves out (ren_FogCover), and which points of the ambient occlusion a frame may
-# take from the one before (ren_AoEveryOther); the moving units that the temporal anti-aliasing reads (ren_TaaMotion).
+# take from the one before (ren_AoEveryOther), and how many marks and tiles its blur has (ren_AoOpenTiles); the moving
+# units that the temporal anti-aliasing reads (ren_TaaMotion).
 _scfa_linux_portable_test(scfa_vision_cover_tests vision_cover tests/render/VisionCoverTests.cpp
-  tests/render/GroundSunMathTests.cpp tests/render/AoEveryOtherTests.cpp tests/render/UnitMotionTests.cpp)
+  tests/render/GroundSunMathTests.cpp tests/render/AoEveryOtherTests.cpp tests/render/AoOpenTilesTests.cpp
+  tests/render/UnitMotionTests.cpp tests/render/SnowBlocksTests.cpp)
 # The /NUMA node search with the CPU counts large Linux hosts report (issue #639).
 _scfa_linux_portable_test(scfa_numa_node_search_tests numa_node_search tests/sim/NumaNodeSearchTests.cpp)
 # Which units an order of FAF's orders panel goes to: factories alone get an attack-move as their rally point.

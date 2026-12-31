@@ -63,9 +63,9 @@ namespace scfa::gal
     float rectY = 0.0f;
     float rectWidth = 0.0f;
     float rectHeight = 0.0f;
-    float radius = 1.5f;     ///< world units the horizon search reaches
-    float intensity = 1.0f;  ///< 1 = the occlusion as computed; more darkens further
-    float power = 1.6f;      ///< shapes the occlusion: more contrast in the creases, less on open ground
+    float radius = 1.5f;    ///< world units the horizon search reaches
+    float intensity = 1.0f; ///< 1 = the occlusion as computed; more darkens further
+    float power = 1.6f;     ///< shapes the occlusion: more contrast in the creases, less on open ground
     /// Added in our engine implementation: the depth part of a tap's distance counts (1 + this) times in its falloff,
     /// so neighbours far in front or behind (needles, leaves) stop counting sooner.
     float thinOccluders = 2.0f;
@@ -270,11 +270,14 @@ float AoSampleZ(float2 position, float2 texelSize)
     return AoViewZ(lerp(lerp(d00, d10, w.x), lerp(d01, d11, w.x), w.y));
 }
 
+// Whether a depth is known at a position: up to the middles of the view's outermost pixels.
+float AoInView(float2 position) { return all(position >= uRect.xy + 0.5) && all(position <= uRect.xy + uRect.zw - 0.5) ? 1.0 : 0.0; }
+
 float2 AoComputePS(AoVertex v) : SV_Target0
 {
     int2 aoPixel = AoPixel(v.position);
-    int2 p = int2(float2(aoPixel) * uSize.x);
-    float d = scfa_depth.Load(int3(AoClampToRect(p), 0));
+    int2 p = AoClampToRect(int2(float2(aoPixel) * uSize.x));
+    float d = scfa_depth.Load(int3(p, 0));
     if (d >= 0.99999)
         return float2(AO_OPEN, 1.0);
     float z = AoViewZ(d);
@@ -284,8 +287,13 @@ float2 AoComputePS(AoVertex v) : SV_Target0
     // View-space normal from the depth differences, taking the nearer neighbour on each axis so it does not smear over silhouettes.
     float zl = AoViewZAt(p + int2(-1, 0)); float zr = AoViewZAt(p + int2(1, 0));
     float zu = AoViewZAt(p + int2(0, -1)); float zd = AoViewZAt(p + int2(0, 1));
-    float3 dx = abs(zr - z) < abs(zl - z) ? AoViewPosAt(p + int2(1, 0), zr) - P : P - AoViewPosAt(p + int2(-1, 0), zl);
-    float3 dy = abs(zd - z) < abs(zu - z) ? AoViewPosAt(p + int2(0, 1), zd) - P : P - AoViewPosAt(p + int2(0, -1), zu);
+    int2 firstPixel = int2(uRect.xy);
+    int2 lastPixel = int2(uRect.xy + uRect.zw) - 1;
+    // At the view's edge the neighbour outside of it reads as this pixel's own depth: there the one inside counts, if it is of this surface.
+    bool right = p.x <= firstPixel.x ? abs(zr - z) < 0.05 * z : (p.x < lastPixel.x ? abs(zr - z) < abs(zl - z) : abs(zl - z) >= 0.05 * z);
+    bool down = p.y <= firstPixel.y ? abs(zd - z) < 0.05 * z : (p.y < lastPixel.y ? abs(zd - z) < abs(zu - z) : abs(zu - z) >= 0.05 * z);
+    float3 dx = right ? AoViewPosAt(p + int2(1, 0), zr) - P : P - AoViewPosAt(p + int2(-1, 0), zl);
+    float3 dy = down ? AoViewPosAt(p + int2(0, 1), zd) - P : P - AoViewPosAt(p + int2(0, -1), zu);
     float3 N = cross(dx, dy);
     float nl = length(N);
     if (nl < 1.0e-12)
@@ -315,14 +323,17 @@ float2 AoComputePS(AoVertex v) : SV_Target0
     scfa_depth.GetDimensions(depthSize.x, depthSize.y);
     float2 texelSize = 1.0 / depthSize;
     float visibility = 0.0;
+    float3 sideVec = normalize(cross(V, float3(0.0, 1.0, 0.0)));
+    float3 upVec = cross(sideVec, V);
     [loop] for (int slice = 0; slice < slices; slice++)
     {
         float phi = (float(slice) + noiseSlice) / float(slices) * AO_PI;
         float sinPhi, cosPhi;
         sincos(phi, sinPhi, cosPhi);
-        float2 omega = float2(cosPhi, -sinPhi);
-        float3 directionVec = float3(cosPhi, sinPhi, 0.0);
-        float3 orthoDirectionVec = directionVec - dot(directionVec, V) * V;
+        // The slices stand evenly around the line of sight, not around the view's axis: away from the middle of the picture those differ, and
+        // slices that crowd to one side darken an open slope. The taps go where the slice crosses the screen.
+        float3 orthoDirectionVec = cosPhi * sideVec + sinPhi * upVec;
+        float2 omega = normalize(orthoDirectionVec.xy - orthoDirectionVec.z * P.xy / P.z) * float2(1.0, -1.0);
         float3 axisVec = normalize(cross(orthoDirectionVec, V));
         float3 projectedNormal = N - axisVec * dot(N, axisVec);
         float projectedLength = length(projectedNormal);
@@ -363,8 +374,9 @@ float2 AoComputePS(AoVertex v) : SV_Target0
             // The falloff counts the depth difference (1 + uSize.z) times: a tap far in front is thin, not a wall.
             float reach0 = length(float3(delta0.xy, delta0.z * (1.0 + uSize.z)));
             float reach1 = length(float3(delta1.xy, delta1.z * (1.0 + uSize.z)));
-            shc0 = lerp(low0, shc0, saturate(reach0 * falloffMul + falloffAdd));
-            shc1 = lerp(low1, shc1, saturate(reach1 * falloffMul + falloffAdd));
+            // Nothing is known past the edge of the view: such a tap finds nothing.
+            shc0 = lerp(low0, shc0, saturate(reach0 * falloffMul + falloffAdd) * AoInView(s0));
+            shc1 = lerp(low1, shc1, saturate(reach1 * falloffMul + falloffAdd) * AoInView(s1));
             horizonCos0 = max(horizonCos0, shc0);
             horizonCos1 = max(horizonCos1, shc1);
         }

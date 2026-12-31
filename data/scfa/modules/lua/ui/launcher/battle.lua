@@ -213,6 +213,22 @@ local function Starts()
     return type(value) == 'table' and value or { started = 0, failed = 0, shown = false }
 end
 
+--- The front end's launcher, after a game that failed and before FrontEnd: whether that was the battle, which nobody
+--- asked for (`loading` stays set while it runs, and whoever ends it clears that). Two that broke after they were shown
+--- and the launcher stops starting it, as with one that never shows.
+function Broke()
+    if not loading then
+        return false
+    end
+    local starts = Starts()
+    if starts.shown then
+        starts.broke = (starts.broke or 0) + 1
+        SetFrontEndData(kStartsKey, starts)
+        WARN('MENU BATTLE: its simulation broke (' .. starts.broke .. ' times)')
+    end
+    return true
+end
+
 --- Whether the game running now is the launcher's battle.
 function InBattle()
     local active = rawget(_G, 'SessionIsActive')
@@ -272,7 +288,8 @@ function MayStart()
     if match ~= 'idle' and match ~= 'failed' then
         return false
     end
-    return Wanted() and Starts().failed < 2
+    local starts = Starts()
+    return Wanted() and starts.failed < 2 and (starts.broke or 0) < 2
 end
 
 --- Starts the battle (from the front end's launcher). False when it can't.

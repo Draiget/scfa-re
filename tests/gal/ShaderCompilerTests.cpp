@@ -620,7 +620,10 @@ TEST(
     L"0"
   };
   for (const auto shaders :
-       {moho::HitMarkShaders::Plain, moho::HitMarkShaders::OwnerFirst, moho::HitMarkShaders::DepthInTheDraw}) {
+       {moho::HitMarkShaders::Plain,
+        moho::HitMarkShaders::OwnerFirst,
+        moho::HitMarkShaders::DepthInTheDraw,
+        moho::HitMarkShaders::InBlocks}) {
     const std::string source = moho::HitMarksSource(shaders);
     for (const auto& [entry, profile] :
          {std::pair<const char*, const wchar_t*>{"MarkVS", L"vs_6_0"},
@@ -634,7 +637,8 @@ TEST(
       ASSERT_TRUE(spirv.succeeded) << spirv.messages;
       EXPECT_TRUE(IsSpirv(spirv.code));
       if (std::string_view(entry) != "MarkVS") {
-        const bool inTheDraw = shaders == moho::HitMarkShaders::DepthInTheDraw;
+        const bool inTheDraw =
+          shaders == moho::HitMarkShaders::DepthInTheDraw || shaders == moho::HitMarkShaders::InBlocks;
         const bool reads = (compiler.ReflectTextureSlots(dxil.code) & (1ULL << 6U)) != 0U;
         EXPECT_EQ(reads, (std::string_view(entry) == "MarkPS") == inTheDraw) << "the depth target, t6";
       }

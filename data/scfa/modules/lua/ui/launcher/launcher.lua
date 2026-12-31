@@ -4301,6 +4301,16 @@ function Launcher:LoadMission()
     end)
 end
 
+--- The skirmishes saved in battle, without a new room first: the window that the room's Load save opens.
+function Launcher:LoadSkirmish()
+    if Battle.Leave('LoadSkirmish', {}) or self:LeaveMissionFiles('LoadSkirmish') then
+        return
+    end
+    self:OpenScreen(Mark('Skirmish'), function(host, back)
+        import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog(host, back)
+    end)
+end
+
 --- The game's own tutorial, as its campaign screen starts it.
 function Launcher:PlayTutorial()
     if Battle.Leave('PlayTutorial', {}) or self:LeaveMissionFiles('PlayTutorial') then
@@ -6051,6 +6061,7 @@ local function BuildTopBar(launcher, body)
         Theme.SizeFromEdges(back)
         back:DisableHitTest()
         strip.tabs = Widgets.Tabs(strip, entries, onPick)
+        strip.tabs.fits = true
         strip.tabs.onHover = function(key)
             if launcher.pendingPages[key] then launcher.preloadHint = key end
         end
@@ -6073,7 +6084,8 @@ local function BuildTopBar(launcher, body)
     -- Play's modes: custom games (FAF's and our servers'), skirmish, campaign, LAN.
     launcher.playStrip = Strip({
         { 'online', T('Custom games') }, { 'matchmaking', T('Matchmaking') }, { 'coop', T('Campaign') },
-        { 'training', T('Training') }, { 'skirmish', T('Skirmish') }, { 'lan', T('LAN') },
+        { 'training', T('Training') }, { 'skirmish', T('Skirmish') }, { 'loadskirmish', T('Load skirmish') },
+        { 'lan', T('LAN') },
     }, function(key)
         if key == 'matchmaking' or key == 'training' then
             launcher:ShowPage(key)
@@ -6081,6 +6093,8 @@ local function BuildTopBar(launcher, body)
             launcher:Campaign()
         elseif key == 'skirmish' then
             launcher:Skirmish()
+        elseif key == 'loadskirmish' then
+            launcher:LoadSkirmish()
         elseif key == 'lan' then
             launcher:Lan()
         else
@@ -6698,7 +6712,7 @@ local function Build(launcher)
     end
     -- The same for a game whose simulation didn't start, but not for the menu's background battle.
     local failedTitle, failedWhy = import('/scfa/modules/lua/ui/failedgame.lua').Take()
-    if failedTitle and not Battle.Loading() then
+    if failedTitle and not Battle.Broke() then
         launcher.notify:Add('game', failedTitle, failedWhy)
     end
 end
@@ -6714,7 +6728,7 @@ function OpenHostedMenu(root, back, switch, dock)
         return false, reason
     end
     menu.Exit = back
-    menu.OpenScreen, menu.Skirmish, menu.CampaignScreen = Stay, Stay, Stay
+    menu.OpenScreen, menu.Skirmish, menu.LoadSkirmish, menu.CampaignScreen = Stay, Stay, Stay, Stay
     menu.OpenHostDialog, menu.HostRequest, menu.Join = Stay, Stay, Stay
     menu.StartTutorial, menu.WatchReplay, menu.PreviewUnit = Stay, Stay, Stay
     menu.SetServer, menu.SignOut = Stay, Stay

@@ -959,7 +959,7 @@ namespace moho
     };
     // Added in our engine implementation (`ren_ParticleBatch`): the buckets this call draws take their new particles
     // and send their gathered copies to the card first, all uploads before all draws. Not those the two-resolution
-    // path may take: it draws them buffer by buffer.
+    // path takes: it draws them buffer by buffer.
     if (moho::ParticleBatchActive()) {
       // `ren_ParticleMerge`: what may share a draw with the bucket before it. The layer at the surface is drawn below
       // it and above it, so it stays apart from the layers that are drawn once; a bucket left to the two-resolution
@@ -976,7 +976,10 @@ namespace moho
         }
         const float layer = bucketKey.sortScalar;
         const bool soft = particlePass && ParticleLowResEligible(*bucket);
-        if (particlePass && moho::particlelowres::MayTakeBucket(*bucket)) {
+        if (
+          particlePass && moho::particlelowres::MayTakeBucket(*bucket) &&
+          moho::particlelowres::TakesBucket(*bucket, static_cast<float>(tick), frameAlpha)
+        ) {
           joins = false;
         } else if (
           const bool alike = (layer == waterSurface) == (lastLayer == waterSurface) && (lastSoft || !soft);
