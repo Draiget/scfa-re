@@ -10,6 +10,7 @@
 
 #include <memory>
 #include "legacy/containers/Vector.h"
+#include "moho/mesh/MeshDepthFirst.h"
 
 namespace scfa::gal
 {
@@ -120,6 +121,7 @@ namespace moho
     std::vector<IndexRange> mAutoLevelRanges;
     IndexRange mDrawRange{};
     std::uint8_t mDrawLevel = 0U;
+    depthfirst::OwnPassDrawn mOwnPassDrawn; // added in our engine implementation (ren_MeshDepthAhead)
   };
 
   /**

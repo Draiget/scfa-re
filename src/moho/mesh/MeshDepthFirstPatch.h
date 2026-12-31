@@ -15,6 +15,9 @@
  * Units (ren_UnitDepthFirst): the first pass writes the whole model's depth without a pixel shader, a little farther
  * than the model is. The unit's own pass, with the depth test it has, then lights few of the parts behind others. Its
  * lighting is not touched, and the two passes don't rely on equal depths.
+ *
+ * Units ahead of the ground (ren_MeshDepthAhead): `<name>DepthAhead` holds such a first pass alone. It is drawn before
+ * the ground, and the original technique lights the unit in its usual place.
  */
 namespace moho::depthfirst
 {
@@ -31,7 +34,7 @@ namespace moho::depthfirst
   PatchResult PatchTreesDepthFirst(std::string& text);
 
   /**
-   * Adds the units' copies; a technique that isn't as expected gets none, and `text` stays as it is when none does.
+   * Adds the units' two copies each; a technique that isn't as expected gets none, and `text` stays when none does.
    */
   PatchResult PatchUnitsDepthFirst(std::string& text);
 } // namespace moho::depthfirst

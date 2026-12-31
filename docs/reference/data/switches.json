@@ -9341,6 +9341,19 @@
   },
   {
    "names": [
+    "ren_MeshDepthAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each view",
+   "text": "Direct3D 12 and Vulkan, high graphics: the largest units and buildings write their depth before the ground is drawn, so the ground's colour, its decals and splats are not worked out under them; they are then drawn in their place with their own technique, not with the copy of `ren_UnitDepthFirst`. 1: the 16 largest batches of those large enough on the screen, by the measure of `ren_TreeDepthFirst`; 2: the 16 largest whatever their size; 0: the ground first, as before. The shaders of `ren_UnitDepthFirst` only. A batch goes ahead once its own pass was drawn, so a unit whose shaders are still being built is never missing over a hole in the ground. A view that shows range rings or craters on the ground (`ren_HitMarks`) keeps the old order, as those are drawn by the ground's depth around a pixel; so do the map editor, `ren_Terrain 0` and wireframe. Grass tufts within a few pixels of a unit's outline may differ slightly where the edge of a decal lies under it. Profile row `MeshDepthAhead`. Not with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_GeometryDebug"
    ],
    "kind": "console variable",

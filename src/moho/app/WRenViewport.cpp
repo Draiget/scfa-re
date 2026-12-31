@@ -42,6 +42,7 @@
 #include "moho/render/WreckGround.h"
 #include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/mesh/MeshBoneEffectPatch.h"
+#include "moho/mesh/MeshDepthFirst.h"
 #include "moho/render/GeometryDebug.h"
 #include "moho/render/PerformanceHooks.h"
 #include "moho/sim/STIMap.h"
@@ -2026,6 +2027,30 @@ void moho::WRenViewport::RenderWorldView(
     mShadowRenderer.ForgetMap(); // the units below are drawn, but no map for them
     moho::lights::SetSunShadowCamera(mShadowRenderer.mCamera.inverseViewProjection, false);
   }
+  moho::MeshRenderer* const meshRenderer = moho::MeshRenderer::GetInstance();
+  moho::CWldSession* const rangeSession = moho::WLD_GetActiveSession();
+  moho::CameraImpl* const rangeCamera = worldView->mView->GetCamera();
+  const auto rangesShow = [&] {
+    return rangeSession != nullptr && rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui &&
+      mRangeRenderer.GatherInView(
+        rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds()
+      );
+  };
+  std::optional<bool> rangesKnown; // looked for ahead of the ground already
+  // Rebuild the global mesh-renderer batch map for this frame/view before the
+  // mesh draw passes below. The Vector4f fade-plane argument is the second row
+  // of the camera viewport matrix (`viewport.r[1]`).
+  bool meshesBatched = false;
+  const auto batchMeshes = [&] {
+    meshRenderer->Batch(
+      moho::REN_GetGameTick(),
+      moho::REN_GetSimDeltaSeconds(),
+      *mCam,
+      mCam->viewport.r[1],
+      moho::MeshAutoLodPixels(*mCam)
+    );
+    meshesBatched = true;
+  };
 
   // ren_Terrain off (map scripts that draw their ground as meshes) still runs this block: the terrain's draws skip
   // themselves, while the render context keeps the camera the water passes below read, and the meshes keep shadows.
@@ -2074,6 +2099,25 @@ void moho::WRenViewport::RenderWorldView(
 
     FogOn(worldView->mView->CameraGetZoom());
     if (moho::ren_TerrainSurface) {
+      // Added in our engine implementation (ren_MeshDepthAhead): the rings and the craters are drawn by the depth of
+      // the ground around a pixel, so a view that shows some keeps its units for after them.
+      const moho::IWldTerrainRes* const groundRes = moho::REN_GetTerrainRes();
+      if (
+        moho::depthfirst::AheadWanted() && moho::ren_Terrain && !moho::ren_ShowSkeletons && !moho::ren_ShowWireframe &&
+        !RenderAdditionsDisabled() && moho::ed_Hook == nullptr && groundRes != nullptr && groundRes->mMap != nullptr &&
+        !moho::HitMarks::Get().MayShowOnGround(*mCam, *groundRes->mMap, mScreenSize.y)
+      ) {
+        rangesKnown = rangesShow();
+        if (!*rangesKnown) {
+          const scfa::gal::RenderProfileScope profileAhead("MeshDepthAhead");
+          batchMeshes();
+          moho::CD3DDevice* const device = moho::D3D_GetDevice();
+          device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+          SetViewportToLocalScreen();
+          device->SetColorWriteState(true, true); // as RenderMeshes(0x14) draws them
+          meshRenderer->RenderDepthAhead(0x14, *mCam);
+        }
+      }
       const scfa::gal::RenderProfileScope profileTerrain("Terrain");
       RenderCompositeTerrain(terrain);
     }
@@ -2087,12 +2131,7 @@ void moho::WRenViewport::RenderWorldView(
   // the minimap and in cartographic mode but never in the ordinary 3D view.
   // FAF's patch calls its replacement of `RangeRenderer::Render` here; ours
   // already covers all of that, so it is called directly.
-  moho::CWldSession* const rangeSession = moho::WLD_GetActiveSession();
-  moho::CameraImpl* const rangeCamera = worldView->mView->GetCamera();
-  const bool drawRanges = rangeSession != nullptr && rangeCamera != nullptr && moho::ren_Ranges && moho::ren_Ui &&
-    mRangeRenderer.GatherInView(
-      rangeSession, rangeCamera, static_cast<unsigned int>(head), moho::REN_GetSimDeltaSeconds()
-    );
+  const bool drawRanges = rangesKnown.has_value() ? *rangesKnown : rangesShow();
   moho::Weather& weather = moho::Weather::Get();
   const bool weatherActive = terrain != nullptr && weather.IsActive();
   if (weatherActive) {
@@ -2135,19 +2174,11 @@ void moho::WRenViewport::RenderWorldView(
     moho::HdrRenderer::Get().EndInterface();
   }
 
-  // Rebuild the global mesh-renderer batch map for this frame/view before the
-  // mesh draw passes below. The Vector4f fade-plane argument is the second row
-  // of the camera viewport matrix (`viewport.r[1]`).
-  moho::MeshRenderer* const meshRenderer = moho::MeshRenderer::GetInstance();
   {
     const scfa::gal::RenderProfileScope profileMeshBatch("MeshBatch");
-    meshRenderer->Batch(
-      moho::REN_GetGameTick(),
-      moho::REN_GetSimDeltaSeconds(),
-      *mCam,
-      mCam->viewport.r[1],
-      moho::MeshAutoLodPixels(*mCam)
-    );
+    if (!meshesBatched) {
+      batchMeshes();
+    }
     // Added in our engine implementation (ren_FarTrees)
     moho::FarTrees::Get().Choose(*mCam, mCam->viewport.r[1], moho::MeshAutoLodPixels(*mCam));
   }

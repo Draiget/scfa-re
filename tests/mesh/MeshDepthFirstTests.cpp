@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <string>
+#include <vector>
 
 #include <gtest/gtest.h>
 
@@ -145,6 +146,19 @@ namespace
     EXPECT_EQ(shader(depth, "VertexShader = "), shader(own, "VertexShader = ")) << copy;
     const std::string original = Block(text, "technique " + name + "_HighFidelity\n");
     EXPECT_EQ(shader(own, "PixelShader = "), shader(original, "PixelShader = ")) << copy;
+    // The twin that goes ahead of the ground: the depth alone, one pass, behind the model from every side.
+    const std::string ahead = Block(text, "technique " + name + "DepthAhead_HighFidelity\n");
+    ASSERT_FALSE(ahead.empty()) << name;
+    EXPECT_NE(ahead.find("abstractTechnique = \"" + name + "DepthAhead\""), std::string::npos) << ahead;
+    EXPECT_NE(ahead.find("fidelity = FIDELITY_HIGH;"), std::string::npos) << ahead;
+    EXPECT_NE(ahead.find("AlphaState( AlphaBlend_Disable_Write_None )"), std::string::npos) << ahead;
+    EXPECT_NE(ahead.find("RasterizerState( Rasterizer_Cull_CW )"), std::string::npos) << ahead;
+    EXPECT_NE(ahead.find("DepthState( Depth_Enable )"), std::string::npos) << ahead;
+    EXPECT_NE(ahead.find(" DepthBias = 0.00001;"), std::string::npos) << ahead;
+    EXPECT_NE(ahead.find(" SlopeScaleDepthBias = 1.0;"), std::string::npos) << ahead;
+    EXPECT_NE(ahead.find("PixelShader = null;"), std::string::npos) << ahead;
+    EXPECT_EQ(Count(ahead, "pass P"), 1U) << ahead;
+    EXPECT_EQ(shader(ahead, "VertexShader = "), shader(original, "VertexShader = ")) << ahead;
   }
 
   void ExpectTreeCopy(
@@ -256,6 +270,9 @@ TEST(
   EXPECT_EQ(Braces(text), 0L);
   ExpectUnitCopy(text, "Unit");
   ExpectUnitCopy(text, "UEFNavy");
+  for (const char* const stays : {"AeonDepthAhead", "InsectDepthAhead", "MetalDepthAhead"}) {
+    EXPECT_EQ(text.find(stays), std::string::npos) << stays;
+  }
   EXPECT_EQ(text.find("AeonDepthFirst"), std::string::npos);
   EXPECT_EQ(text.find("InsectDepthFirst"), std::string::npos);
   EXPECT_EQ(text.find("MetalDepthFirst"), std::string::npos);
@@ -296,6 +313,47 @@ TEST(
   static_assert(Applies(1, BatchSize{1U, 328.0f, 6182U}));
   static_assert(!Applies(1, BatchSize{1U, 164.0f, 6182U}));
   static_assert(!Applies(1, BatchSize{200U, 40.0f, 800U}));
+}
+
+TEST(
+  MeshDepthFirst,
+  LargestGoAhead
+)
+{
+  using moho::depthfirst::Area;
+  using moho::depthfirst::BatchSize;
+  using moho::depthfirst::LeastOfLargest;
+  static_assert(Area(BatchSize{3U, 10.0f, 50U}) == 300.0f);
+  std::vector<float> areas{5.0f, 40.0f, 10.0f, 30.0f, 20.0f};
+  EXPECT_EQ(LeastOfLargest(areas, 2U), 30.0f);
+  EXPECT_EQ(LeastOfLargest(areas, 4U), 10.0f);
+  // all of them fit
+  EXPECT_EQ(LeastOfLargest(areas, 5U), 0.0f);
+  EXPECT_EQ(LeastOfLargest(areas, 16U), 0.0f);
+  EXPECT_EQ(LeastOfLargest({}, 16U), 0.0f);
+}
+
+TEST(
+  MeshDepthFirst,
+  AheadOnceItsOwnPassWasDrawn
+)
+{
+  moho::depthfirst::OwnPassDrawn drawn;
+  EXPECT_FALSE(drawn.Has(0U)); // no key is not a key
+  EXPECT_FALSE(drawn.Has(7U));
+  drawn.Note(7U);
+  drawn.Note(7U);
+  EXPECT_TRUE(drawn.Has(7U));
+  EXPECT_FALSE(drawn.Has(0U));
+  // Two views with targets of different formats don't push each other out; a third format forgets the oldest.
+  drawn.Note(8U);
+  drawn.Note(7U);
+  EXPECT_TRUE(drawn.Has(7U));
+  EXPECT_TRUE(drawn.Has(8U));
+  drawn.Note(9U);
+  EXPECT_FALSE(drawn.Has(7U));
+  EXPECT_TRUE(drawn.Has(8U));
+  EXPECT_TRUE(drawn.Has(9U));
 }
 
 TEST(

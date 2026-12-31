@@ -139,6 +139,14 @@ float4 ScfaTreeDepthPS( NORMALMAPPED_VERTEX vertex ) : COLOR0
                                                   "        RasterizerState( Rasterizer_Cull_CW )\n"
                                                   "        DepthState( Depth_Enable )\n"
                                                   "        DepthBias = 0.000002;\n";
+    /**
+     * Ahead of the ground a pixel the model's own pass missed would show the sky: farther behind it, more so where a
+     * triangle is seen from its edge.
+     */
+    constexpr std::string_view kUnitAheadStates = "        AlphaState( AlphaBlend_Disable_Write_None )\n"
+                                                  "        RasterizerState( Rasterizer_Cull_CW )\n"
+                                                  "        DepthState( Depth_Enable )\n"
+                                                  "        DepthBias = 0.00001; SlopeScaleDepthBias = 1.0;\n";
   } // namespace
 
   PatchResult PatchTreesDepthFirst(
@@ -238,11 +246,16 @@ float4 ScfaTreeDepthPS( NORMALMAPPED_VERTEX vertex ) : COLOR0
       ) {
         continue;
       }
-      const std::string depth = "pass PDepth\n    {\n" + std::string(kUnitDepthStates) + "\n        " +
-        pass.substr(shaderAt, shaderEnd + 1U - shaderAt) + "\n        PixelShader = null;\n    }\n\n    ";
+      const std::string shaders =
+        "\n        " + pass.substr(shaderAt, shaderEnd + 1U - shaderAt) + "\n        PixelShader = null;\n    }\n";
+      const std::string depth = "pass PDepth\n    {\n" + std::string(kUnitDepthStates) + shaders + "\n    ";
       pass.insert(states + 2U, kUnitStates);
       technique.replace(passAt, length, depth + pass);
       added += "\n" + technique + "\n";
+      const std::string name(unit);
+      added += "\ntechnique " + name + "DepthAhead_HighFidelity\n<\n    string abstractTechnique = \"" + name +
+        "DepthAhead\";\n    int fidelity = FIDELITY_HIGH;\n>\n{\n    pass P0\n    {\n" + std::string(kUnitAheadStates) +
+        shaders + "}\n";
       ++result.techniques;
     }
     if (result.techniques == 0) {
