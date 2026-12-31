@@ -48,7 +48,12 @@ namespace moho::movementdust
     if (freeBuffers <= reserve + kLanes || held + kLanes >= cap)
       return 0;
     const auto room = std::min(freeBuffers - reserve - kLanes, cap - held - kLanes);
-    return static_cast<int>(std::min({64 * kSlots, room * kSlots / 6, (freeBuffers - reserve - kLanes) * kSlots / 32}));
+    // Packed feet can all lift on the same beat. With the full dust allowance and half the world pool free,
+    // let a beat use a third of the remaining dust room. Keep the same reserve and world limit.
+    const std::size_t beats = cap == 2048 && freeBuffers >= capacity / 2 ? 3 : 6;
+    return static_cast<int>(
+      std::min({64 * kSlots, room * kSlots / beats, (freeBuffers - reserve - kLanes) * kSlots / 32})
+    );
   }
 
   constexpr bool StartOver(

@@ -277,6 +277,31 @@ namespace moho::movementdust
 
   TEST(
     MovementDust,
+    OneBusyStrideStillFitsWithoutTakingTheWorldReserve
+  )
+  {
+    // A screen of walkers used 1,912 dust buffers just before a beat that needed about 4,500 particles.
+    EXPECT_GE(Budget(11000, 16384, 1912), 4500);
+    EXPECT_EQ(Budget(8191, 16384, 1912), 3466);
+    EXPECT_EQ(Budget(1100, 16384, 1912), 275);
+    EXPECT_EQ(Budget(4096, 4096, 900), 3066);
+    for (const unsigned available : {8191u, 8192u, 11000u}) {
+      int previous = 12800;
+      for (unsigned held = 0; held <= 2048; ++held) {
+        const int quota = Budget(available, 16384, held);
+        ASSERT_LE(quota, previous);
+        if (quota > 0) {
+          const auto needed = (static_cast<std::size_t>(quota) + kSlots - 1) / kSlots + kLanes;
+          ASSERT_LE(held + needed, 2048U);
+          ASSERT_LE(needed + 1024U, available);
+        }
+        previous = quota;
+      }
+    }
+  }
+
+  TEST(
+    MovementDust,
     IgnoreCorrectionsAndNeverBridgeLostSight
   )
   {
