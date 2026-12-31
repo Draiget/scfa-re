@@ -207,7 +207,6 @@ namespace
       {R"(tools/release/macos/build\.sh|\.github/workflows/nightly-release\.yml)", "commits of the project itself"},
       {R"(tools/linux/toolchain\.sh|\.github/actions/(android|windows)-build/get-\w+\.(sh|ps1))",
        "a tool by its row, compared with the digest there"},
-      {R"(tools/netcompare/Dockerfile|android/map_java\.py)", "a library by its row, with its digest"},
       {R"(tools/(deploy/deploy-remote\.ps1|provision/cloud-init\.sh\.tmpl))", "asks a server of ours how it is"},
       {R"(cmake/ScfaNetwork\.cmake|scripts/perf/vault_scan\.py|tools/(replay-parity|server-shadow)/\w+\.py|\.github/workflows/parity-prewarm\.yml)",
        "replays and data of FAF, which people play and nobody builds with"},

@@ -483,8 +483,8 @@ cmake --build --preset android-arm64-release --target scfa_client
 cd android && ./gradlew assembleRelease
 ```
 
-For generated maps the APK includes a headless Android build of OpenJDK. The Gradle build uses Python 3 to fetch
-and check the archives of `LIBRARY map-java` in [`tools.cmake`](cmake/settings/tools.cmake),
+For generated maps the APK includes a headless Android build of OpenJDK. The Gradle build fetches
+and checks the archives of `LIBRARY map-java` in [`tools.cmake`](cmake/settings/tools.cmake),
 from [MojoLauncher's Android OpenJDK build](https://github.com/MojoLauncher/android-openjdk-build-17-25).
 The app unpacks the runtime into its private code cache only when a replay or match first needs it. Allow about
 150 MiB for that copy, plus the generator and its maps. Each generator downloads once from

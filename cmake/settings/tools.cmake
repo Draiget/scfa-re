@@ -784,13 +784,16 @@ scfa_library(map-java RELEASE faac2844d29d8d1419bf8bd9e291317641dbca47
   PROOF "the maps that it makes have to be the same for every player of a match"
   NEWEST commit:MojoLauncher/jre-download:components/jre-25
   LICENSE "GPL-2.0 with Classpath exception"
-  UNTOLD "it brings its own notices, which android/map_java.py packs with it"
-  FOR "Android: runs the map generator (android/map_java.py)"
+  UNTOLD "it brings its own notices, which cmake/ScfaMapJava.cmake packs with it"
+  FOR "Android: runs the map generator (cmake/ScfaMapJava.cmake)"
   URL universal https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/universal.tar.xz
+  FILE universal map-java-<short>-universal.tar.xz
   SHA256 universal b499d888d76a9c5d8fa16dad6515db3b3a706446c79d3bad5981f84cf09f3fab
   URL bin-arm64 https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/bin-arm64.tar.xz
+  FILE bin-arm64 map-java-<short>-bin-arm64.tar.xz
   SHA256 bin-arm64 d72f8a4a6d48b170ee26638aa3c31970518cbc2af809df1eed024c5882fb7e09
   URL bin-x86_64 https://raw.githubusercontent.com/MojoLauncher/jre-download/<release>/components/jre-25/bin-x86_64.tar.xz
+  FILE bin-x86_64 map-java-<short>-bin-x86_64.tar.xz
   SHA256 bin-x86_64 36084873a2cecb700c396012c4d9aa92e83197668b8aef55b7d422e1859810f0)
 # The browser of whoever reads the website fetches it (tools/docs/website.py).
 scfa_library(mermaid RELEASE 13.0.0
