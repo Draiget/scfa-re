@@ -195,6 +195,18 @@
   },
   {
    "names": [
+    "lua_GcBetweenYields"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (that thread's next work)",
+   "text": "With `lua_GcUpdate`, on Linux and Android: the thread that works between two sim collections (`SimGcBetween`) waits for its turn when the sim's thread wakes it, instead of taking the processor from it (`SCHED_BATCH`; its share stays equal). The sim wakes it inside a step, so on a machine with no free processor that step waited for a whole piece of the other thread's work. The same work done. 0: as any other thread"
+  },
+  {
+   "names": [
     "lua_GcVerify"
    ],
    "kind": "console variable",

@@ -89,6 +89,7 @@
 #include "moho/console/CConCommand.h"
 #if SCFA_PLATFORM_POSIX
 #include "platform/posix/NativePath.h"
+#include "platform/posix/SystemPosix.h"
 
 #include <sys/stat.h>
 #include <unistd.h>

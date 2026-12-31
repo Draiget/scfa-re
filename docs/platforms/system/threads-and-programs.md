@@ -47,7 +47,7 @@ The threads of the frame and of the simulation come first.
 
 | | |
 |---|---|
-| **Place** | [`ThreadPlacement.h`](../../../src/moho/core/ThreadPlacement.h), [`CpuBudget.cpp`](../../../src/moho/core/CpuBudget.cpp), [`PaceLog.cpp`](../../../src/moho/core/PaceLog.cpp), [`Thread.cpp`](../../../src/moho/core/Thread.cpp), [`ThreadPlacement.cpp`](../../../src/moho/core/ThreadPlacement.cpp), [`SimDriver.cpp`](../../../src/moho/sim/SimDriver.cpp) |
+| **Place** | [`ThreadPlacement.h`](../../../src/moho/core/ThreadPlacement.h), [`LuaGcUpdate.inl`](../../../src/lua/LuaGcUpdate.inl), [`CpuBudget.cpp`](../../../src/moho/core/CpuBudget.cpp), [`PaceLog.cpp`](../../../src/moho/core/PaceLog.cpp), [`Thread.cpp`](../../../src/moho/core/Thread.cpp), [`ThreadPlacement.cpp`](../../../src/moho/core/ThreadPlacement.cpp), [`SimDriver.cpp`](../../../src/moho/sim/SimDriver.cpp) |
 | **Simulation** | it cannot reach it |
 | **Differs** | Windows has priorities and groups of processors, Linux and Android a nice value and a set of processors, macOS classes of work. |
 | **Right** | the frame and the simulation run first, and no result follows from it. |

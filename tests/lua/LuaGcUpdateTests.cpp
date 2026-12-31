@@ -22,6 +22,15 @@
 
 #include <gtest/gtest.h>
 
+#include "platform/PlatformDefines.h"
+
+#if SCFA_PLATFORM_LINUX
+#include <filesystem>
+#include <fstream>
+
+#include <sched.h>
+#endif
+
 #include "LuaTestSupport.h"
 #include "lua/LuaArena.h"
 #include "lua/LuaGcSweepAfter.h"
@@ -1593,6 +1602,68 @@ namespace
     }
     EXPECT_TRUE(Same(heap[0], heap[1]));
   }
+
+#if SCFA_PLATFORM_LINUX // SCHED_BATCH
+  /**
+   * The policy the system has for the thread between two collections; -1: there is none.
+   */
+  [[nodiscard]] int PolicyBetween()
+  {
+    for (const auto& task : std::filesystem::directory_iterator("/proc/self/task")) {
+      std::string name;
+      if (std::getline(std::ifstream(task.path() / "comm"), name) && name == "SimGcBetween") {
+        return ::sched_getscheduler(std::stoi(task.path().filename().string()));
+      }
+    }
+    return -1;
+  }
+
+  /**
+   * lua_GcBetweenYields: the thread that works between two collections doesn't push the one aside that wakes it. The
+   * switch works while the game runs, and the heap is the same either way.
+   */
+  TEST_F(
+    LuaGcUpdate,
+    TheThreadBetweenYieldsWhenItWakes
+  )
+  {
+    if (::sched_getscheduler(0) != SCHED_OTHER) {
+      GTEST_SKIP() << "the whole program runs with another policy";
+    }
+    const bool before = moho::lua_GcBetweenYields;
+    std::vector<int> heap[3];
+    int way = 0;
+    for (const bool yields : {true, false, true}) {
+      moho::lua_GcBetweenYields = yields;
+      EXPECT_EQ(
+        Compared([&](LuaState& state) {
+        Run(state, kSizedProgram);
+        StepEnds(state);
+        const auto turn = [&] {
+          Run(state, "round(200)");
+          StepEnds(state);
+          StepEnds(state);
+        };
+        for (int i = 0; i < 40; ++i) {
+          turn();
+          AddCounts(state, heap[way]);
+        }
+        const int wanted = yields ? SCHED_BATCH : SCHED_OTHER;
+        for (int i = 0; i < 2000 && PolicyBetween() != wanted; ++i) { // it looks when it next gets a core
+          turn();
+          std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        EXPECT_EQ(PolicyBetween(), wanted) << yields;
+      }),
+        0
+      ) << first;
+      ++way;
+    }
+    moho::lua_GcBetweenYields = before;
+    EXPECT_TRUE(Same(heap[0], heap[1]));
+    EXPECT_TRUE(Same(heap[0], heap[2]));
+  }
+#endif
 
   /**
    * The other thread gets no core before the step that takes the sweep over: the heap's own thread sweeps.

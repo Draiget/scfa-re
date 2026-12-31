@@ -1764,6 +1764,18 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation: `lua_GcBetweenYields`, see LuaGcSwitches.h. Live (its next work).
+   */
+  bool lua_GcBetweenYields = true;
+
+  TConVar<bool> gTConVar_lua_GcBetweenYields(
+    "lua_GcBetweenYields",
+    "With lua_GcUpdate, on Linux: the thread that works between two sim Lua collections doesn't push the sim's thread "
+    "aside when that one wakes it (same work, same results).",
+    &lua_GcBetweenYields
+  );
+
+  /**
    * Added in our engine implementation: `lua_GcSideMarks`, see LuaGcSwitches.h and
    * LuaGcSideMarks.inl. Live (next collection).
    */

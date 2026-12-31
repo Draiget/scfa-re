@@ -555,13 +555,13 @@ struct Proto
   lu_byte tt;
   lu_byte marked;
 #if INTPTR_MAX == INT32_MAX // lua_NameRecords
-  LuaPlus::TObject* k; // Constant table.
-  Instruction* code;   // Bytecode stream.
-  Proto** p;           // Nested function prototypes.
-  int* lineinfo;       // PC -> source line map.
-  LocVar* locvars;     // Local debug names/ranges.
-  TString** upvalues;  // Upvalue names.
-  TString* source;     // Defining chunk name.
+  LuaPlus::TObject* k;      // Constant table.
+  Instruction* code;        // Bytecode stream.
+  Proto** p;                // Nested function prototypes.
+  int* lineinfo;            // PC -> source line map.
+  LocVar* locvars;          // Local debug names/ranges.
+  TString** upvalues;       // Upvalue names.
+  TString* source;          // Defining chunk name.
   int sizeupvalues;
   int sizek;
   int sizecode;
@@ -865,7 +865,7 @@ struct global_State
   std::uint32_t globalCollected;           // Added in our engine implementation: the epoch the last collection began
   std::uint32_t globalAgain;               // Added in our engine implementation: the last wait after a read in vain
 #endif
-  Hook hook;                               // Active debug hook callback.
+  Hook hook; // Active debug hook callback.
 };
 
 struct alignas(
@@ -968,4 +968,3 @@ template <class T>
     return reinterpret_cast<GCObject*>(object);
   }
 }
-

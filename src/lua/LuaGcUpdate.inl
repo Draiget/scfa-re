@@ -3174,6 +3174,22 @@ namespace gc_update
         sChunksReady.load(std::memory_order_relaxed) < sChunksWanted.load(std::memory_order_relaxed);
     }
 
+    /**
+     * `lua_GcBetweenYields`, asked before each piece. The sim's thread wakes this one inside its step, and on a full
+     * machine the system gives the woken one the processor at once: the step then waits for a whole piece of work.
+     */
+    void ChooseClaim() noexcept
+    {
+#if SCFA_PLATFORM_LINUX // system/threads-and-programs#urgency-of-a-thread
+      // SCHED_BATCH: its share stays equal, only the claim at a wake goes.
+      using platform::posix::ThreadWork;
+      const bool yields = moho::lua_GcBetweenYields;
+      if (yields != mYields && platform::posix::SetThreadWork(yields ? ThreadWork::Loader : ThreadWork::Sim)) {
+        mYields = yields;
+      }
+#endif
+    }
+
     void Main(
       const moho::SThreadPlacement placement
     )
@@ -3197,6 +3213,7 @@ namespace gc_update
         const bool release = HasMemoryToRelease();
         const bool sweep = !release && std::exchange(mSweep, false);
         lock.unlock();
+        ChooseClaim();
         if (release) {
           ReleasePiece();
         } else if (sweep) {
@@ -3220,8 +3237,9 @@ namespace gc_update
     std::atomic<bool> mHurry{false}; // a collection waits
     bool mBusy = false;              // with a piece
     bool mStarted = false;
-    bool mSweep = false; // to be done, before anything else
-    int mMissed = 0;     // collections in a row that found the work undone
+    bool mSweep = false;  // to be done, before anything else
+    bool mYields = false; // the thread's own: what `ChooseClaim` last asked for
+    int mMissed = 0;      // collections in a row that found the work undone
     EState mState = EState::Runs;
     std::thread mThread;
   };

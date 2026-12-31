@@ -91,6 +91,11 @@ namespace moho
    */
   extern int lua_GcSweepAfter;
   /**
+   * Added in our engine implementation (`lua_GcBetweenYields`, Linux and Android): the thread between two collections
+   * doesn't take the processor from the sim's thread that wakes it, but waits for its turn. The same work done.
+   */
+  extern bool lua_GcBetweenYields;
+  /**
    * For tests: how many sweeps were finished after their collection.
    */
   extern std::atomic<std::size_t> gLuaGcSweepsAfter;
