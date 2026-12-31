@@ -4,6 +4,7 @@
 #include "moho/render/CDecalBuffer.h"
 #include "moho/core/WalkMemo.h"
 #include "moho/sim/SimBlockLane.h"
+#include "moho/sim/SyncWalkChunks.h"
 
 #include <algorithm>
 #include <cmath>
@@ -85,6 +86,20 @@ namespace
         SetArmyVisibilityFlag(handle, allyIndex);
       }
     }
+  }
+
+  /**
+   * Added in our engine implementation (sim_SkipUnreadSync): which army sees a decal decides only what a packet says
+   * of it, so a program that reads no packet doesn't ask. The check of the walk still does.
+   */
+  [[nodiscard]]
+  bool TracksWhoSeesDecals()
+  {
+#if SCFA_ARCH_64BIT
+    return SYNC_WritesRecords() || sim_EntitySubsetsCheck;
+#else
+    return true;
+#endif
   }
 } // namespace
 
@@ -179,6 +194,10 @@ CDecalHandle* CDecalBuffer::CreateHandle(
 
   if (handle->mInfo.mStartTick != 0u) {
     mStartTickBuckets[handle->mInfo.mStartTick].insert(handle);
+  }
+
+  if (!TracksWhoSeesDecals()) {
+    return handle;
   }
 
   CArmyImpl** const armiesBegin = mSim->mArmiesList.begin();
@@ -537,7 +556,30 @@ void CDecalBuffer::CleanupTick()
       };
 
 #if SCFA_ARCH_64BIT
-      if (sim_DecalSettledSkip) {
+      if (!TracksWhoSeesDecals()) { // only the number of new decals is the simulation's
+        const auto walkOver = [&newDecals](CDecalHandle& handle) {
+          newDecals += handle.mWalked ? 0u : 1u;
+          handle.mWalked = true;
+        };
+        if (!mActiveValid) {
+          for (CDecalHandleListNode* node = mHandleListHead.mNext; node != listHeadNode; node = node->mNext) {
+            walkOver(*CDecalHandle::FromListNode(node));
+          }
+        } else {
+          for (const SActiveDecal& decal : mActive) { // every walk empties it: those made since the last one
+            if (decal.mHandle != nullptr) {
+              walkOver(*decal.mHandle);
+            }
+          }
+        }
+        mActive.clear();
+        mActiveGates.clear();
+        mActiveGone = 0u;
+        mActiveValid = true;
+        // If a check of the packets begins during the game, every decal is back in the walk. Splats whose first ticks
+        // are over by then stay unseen, as only those ticks show them to an army.
+        mSettledArmies = 0u;
+      } else if (sim_DecalSettledSkip) {
         // Every bit a visit can set: rotating army r (non-civilian, index < 32) sets the bit of each army allied
         // with it. A decal holding all of them, or a splat past its first ticks, whose focus state matches, is left
         // as it is by every visit.

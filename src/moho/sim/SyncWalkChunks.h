@@ -23,7 +23,8 @@ namespace moho
 
   /**
    * Added in our engine implementation (64-bit): a program in which nobody reads the packets' unit, entity and order
-   * records says so with `SYNC_SetRecordsRead(false)`, and the sync then writes none. They are read by default.
+   * records says so with `SYNC_SetRecordsRead(false)`, and the sync then writes none, nor does anything work out which
+   * army sees which ground decal. They are read by default.
    */
   extern bool sim_SkipUnreadSync;
   void SYNC_SetRecordsRead(bool read) noexcept;

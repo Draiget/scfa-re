@@ -3,12 +3,14 @@
 //
 // Whether a new formation counts as the one a unit still remembers: only when the sim's own order says so, never
 // because of the memory it got or of the thread that freed something else.
+#include <algorithm>
 #include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <map>
 #include <memory>
+#include <numeric>
 #include <random>
 #include <sstream>
 #include <thread>
@@ -38,6 +40,7 @@
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/SimThreadRole.h"
+#include "moho/sim/SyncWalkChunks.h"
 #include "moho/sim/STIMap.h"
 #include "moho/task/CTaskThread.h"
 #include "moho/unit/CUnitCommand.h"
@@ -514,6 +517,14 @@ TEST_F(
   }
   EXPECT_EQ(play(counts, 0, counts.size()), running) << "the player's own view";
   EXPECT_EQ(play(counts, 1, counts.size()), running) << "a view that shows none of them";
+#if SCFA_ARCH_64BIT // sim_SkipUnreadSync
+  moho::SYNC_SetRecordsRead(false);
+  EXPECT_EQ(play(counts, -1, counts.size()), running) << "a program that reads no packet";
+  for (std::size_t loaded = 1u; loaded < counts.size(); ++loaded) {
+    EXPECT_EQ(play(counts, -1, loaded), running) << "the same program, loaded in tick " << 10u + loaded;
+  }
+  moho::SYNC_SetRecordsRead(true);
+#endif
   sim->mArmiesList = {};
 }
 
@@ -542,9 +553,14 @@ TEST_F(
   }
 
   using Seen = std::vector<std::uint32_t>;
+  std::vector<std::vector<SimBlockLane::Number>> numbers; // the free ones after each step of the last `play`
   const auto play = [&](const bool settled, const bool gates) {
     moho::sim_DecalSettledSkip = settled;
     moho::sim_DecalGates = gates;
+    std::vector<SimBlockLane::Number> plenty(1000u); // once none is left, new ones differ from play to play
+    std::iota(plenty.begin(), plenty.end(), 1u);
+    SimBlockLane::SetFreeNumbers(std::move(plenty));
+    numbers.clear();
     std::mt19937 random(7);
     for (std::size_t i = 0; i < armies.size(); ++i) {
       armies[i].mVarDat.mAllies = {};
@@ -559,7 +575,7 @@ TEST_F(
     moho::CDecalBuffer buffer(sim);
     for (int step = 0; step < 700; ++step) {
       ++sim->mCurTick;
-      const auto made = random() % 4u;
+      const auto made = random() % 8u; // more than 4 new decals in a walk take a number
       for (std::uint32_t n = 0; n < made; ++n) {
         moho::SDecalInfo info;
         info.mPos = {static_cast<float>(random() % 250u), 10.0f, static_cast<float>(random() % 250u)};
@@ -589,6 +605,7 @@ TEST_F(
         sim->mSyncFilter.focusArmy = static_cast<std::int32_t>(random() % 6u) - 1;
       }
       buffer.CleanupTick();
+      numbers.push_back(SimBlockLane::FreeNumbers());
       fa::vector<moho::SDecalInfo> shown;
       fa::vector<std::uint32_t> hidden;
       buffer.SwapVectors(&shown, &hidden);
@@ -611,6 +628,7 @@ TEST_F(
     return seen;
   };
   const std::vector<Seen> full = play(false, false);
+  const auto fullNumbers = numbers;
   std::size_t shown = 0u;
   for (const Seen& now : full) {
     shown += now.front() != ~0u ? 1u : 0u;
@@ -618,6 +636,28 @@ TEST_F(
   EXPECT_GT(shown, 100u) << "steps that show a decal";
   EXPECT_TRUE(play(true, false) == full);
   EXPECT_TRUE(play(true, true) == full);
+  EXPECT_TRUE(numbers == fullNumbers) << "the walk that leaves visits out";
+#if SCFA_ARCH_64BIT // sim_SkipUnreadSync: the same decals live in the same steps, and nothing is shown or hidden
+  moho::SYNC_SetRecordsRead(false);
+  const std::vector<Seen> unread = play(true, true);
+  EXPECT_NE(fullNumbers.front(), fullNumbers.back()) << "new decals take numbers in this game";
+  EXPECT_TRUE(numbers == fullNumbers) << "the program that reads no packet";
+  EXPECT_FALSE(numbers.back().empty());
+  moho::SYNC_SetRecordsRead(true);
+  ASSERT_EQ(unread.size(), full.size());
+  for (std::size_t step = 0u; step < full.size(); ++step) {
+    const Seen& now = unread[step];
+    ASSERT_GE(now.size(), 2u);
+    EXPECT_TRUE(now[0] == ~0u && now[1] == ~0u) << "step " << step;
+    const Seen& read = full[step];
+    const auto shownEnd = std::find(read.begin(), read.end(), ~0u);
+    auto left = std::find(shownEnd + 1, read.end(), ~0u) + 1;
+    ASSERT_EQ(read.end() - left, now.end() - (now.begin() + 2)) << "step " << step;
+    for (std::size_t i = 2u; i < now.size(); i += 3u, left += 3) {
+      EXPECT_EQ(now[i], *left) << "step " << step;
+    }
+  }
+#endif
   moho::sim_DecalSettledSkip = true;
   moho::sim_DecalGates = true;
   for (moho::CArmyImpl& army : armies) {

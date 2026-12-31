@@ -50,8 +50,8 @@ namespace moho
   bool sim_SkipUnreadSync = true;
   TConVar<bool> gTConVar_sim_SkipUnreadSync(
     "sim_SkipUnreadSync",
-    "Headless only, when nothing it was asked for reads them: a beat's packet gets no unit, entity and order records "
-    "(64-bit; same sim).",
+    "Headless only, when nothing it was asked for reads them: a beat's packet gets no unit, entity and order records, "
+    "and nothing works out who sees which decal (64-bit; same sim).",
     &sim_SkipUnreadSync
   );
 

@@ -1403,7 +1403,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "next game",
-   "text": "64-bit, headless only: when nothing it was asked for reads them (`--keep-client-data`, server views, saves, keyframes, every dump or check of the packets and the measured step times of `--tick-times` and `--load-trace` do), a beat's packet gets no unit, entity and order records, and the units' copies of what a client is shown aren't refreshed. The changed entities still leave their list and finished orders are still deleted, so the simulation is the same. The game and the server always write the records. 0: headless always writes them"
+   "text": "64-bit, headless only: when nothing it was asked for reads them (`--keep-client-data`, server views, saves, keyframes, every dump or check of the packets and the measured step times of `--tick-times` and `--load-trace` do), a beat's packet gets no unit, entity and order records, the units' copies of what a client is shown aren't refreshed, and nothing works out which army sees which ground decal. The changed entities still leave their list and finished orders are still deleted, and decals still end in the same step, so the simulation is the same. The game and the server always write the records. 0: headless always writes them"
   },
   {
    "names": [
@@ -12691,7 +12691,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Headless leaves out what only a client reads: a model's vertices and indices once its bounds and skeleton are computed (`RScmResource::DropGeometry`), the blueprint copy in the session's Lua state, the rules' own blueprint tables once the sim has its copy, every file read from an archive (`CZipFile::SetKeepEntryData`; it is read again when asked again), everything an effect does but run out its lifetime (`EFFECT_SetLifetimeOnly`: no particles, no curves, no position history on the entity it follows), the mesh and pose handles the sync blocks and recon records keep for a client (`POSE_SetKeepClientHandles`; on x86 those of 11-bone poses stay, as when those are freed is sim state there), the records a beat's packet has of each unit, entity and order (`sim_SkipUnreadSync`), and the decoding of Lua `Sync` tables that cannot name `GameEnded`. This keeps them all, to compare memory or results. The game always keeps them."
+   "text": "Headless leaves out what only a client reads: a model's vertices and indices once its bounds and skeleton are computed (`RScmResource::DropGeometry`), the blueprint copy in the session's Lua state, the rules' own blueprint tables once the sim has its copy, every file read from an archive (`CZipFile::SetKeepEntryData`; it is read again when asked again), everything an effect does but run out its lifetime (`EFFECT_SetLifetimeOnly`: no particles, no curves, no position history on the entity it follows), the mesh and pose handles the sync blocks and recon records keep for a client (`POSE_SetKeepClientHandles`; on x86 those of 11-bone poses stay, as when those are freed is sim state there), the records a beat's packet has of each unit, entity and order and which army sees each ground decal (`sim_SkipUnreadSync`), and the decoding of Lua `Sync` tables that cannot name `GameEnded`. This keeps them all, to compare memory or results. The game always keeps them."
   },
   {
    "names": [
