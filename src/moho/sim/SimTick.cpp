@@ -749,12 +749,13 @@ void Sim::Sync(
   CUnitUpdateFills unitUpdateFills(outSyncData);
   bool walkPrepared = false;
   bool walkInChunks = false; // sim_SyncWalkChunks
+  const bool withRecords = SYNC_WritesRecords();
 #if SCFA_ARCH_64BIT
   {
     // sim_SyncUnitDelta: short unit records only for the game's own session, and not on a focus change, which
     // republishes every unit.
     // sim_SyncEntityDelta uses the same gate: the game's own session reads short entity records too.
-    bool shortAllowed = !SyncUnitDeltaBlocked() && !focusArmyChanged;
+    bool shortAllowed = withRecords && !SyncUnitDeltaBlocked() && !focusArmyChanged;
 #if SCFA_SERVER_MODE
     {
       const std::lock_guard<std::mutex> deltaLock(sSyncObserverLock);
@@ -777,7 +778,7 @@ void Sim::Sync(
 #endif
 #if SCFA_ARCH_64BIT // sim_SyncWalkChunks
   {
-    bool chunksAllowed = !focusArmyChanged && unitUpdateFills.Active();
+    bool chunksAllowed = withRecords && !focusArmyChanged && unitUpdateFills.Active();
 #if SCFA_SERVER_MODE
     {
       const std::lock_guard<std::mutex> chunksLock(sSyncObserverLock); // an observer is told entity by entity
@@ -787,7 +788,7 @@ void Sim::Sync(
     walkInChunks = chunksAllowed && PrepareSyncChunks(*this);
   }
 #endif
-  if (!walkInChunks && sim_ParallelUnitSyncRefresh && CSimWorkerPool::ParallelEnabled()) {
+  if (withRecords && !walkInChunks && sim_ParallelUnitSyncRefresh && CSimWorkerPool::ParallelEnabled()) {
     static std::vector<Unit*> sSyncUnits;
     sSyncUnits.clear();
     sSyncWalk.clear();
@@ -832,7 +833,12 @@ void Sim::Sync(
   std::unique_lock<std::mutex> observerLock(sSyncObserverLock);
   CSyncObserver* const observer = sSyncObserver;
 #endif
-  if (focusArmyChanged) {
+#if SCFA_ARCH_64BIT // sim_SkipUnreadSync
+  if (!withRecords) {
+    syncedEntityCount = SettleDirtyEntities(*this);
+  } else
+#endif
+    if (focusArmyChanged) {
     // That also drains the dirty list for props, projectiles and script
     // entities; walking units only left those linked into the next beat, so a
     // replay viewer switching focus army changed the sim checksum.
@@ -978,7 +984,7 @@ void Sim::Sync(
     mEntityDB->Purge();
   }
   if (mCommandDB != nullptr) {
-    mCommandDB->PublishSyncData(outSyncData, focusArmyChanged);
+    mCommandDB->PublishSyncData(outSyncData, focusArmyChanged, withRecords);
   }
 #if SCFA_SERVER_MODE
   // Added in our engine implementation (plan WP5.14): a server's views take the beat's command records

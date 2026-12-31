@@ -141,6 +141,26 @@ CSyncObserver* Sim::SyncObserver() noexcept
 #endif
 
 /**
+ * Added in our engine implementation (sim_SkipUnreadSync). On x86 the memory that the records and their poses take is
+ * part of the simulation, so they are always written there.
+ */
+bool moho::SYNC_WritesRecords()
+{
+#if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
+  if (!sim_SkipUnreadSync || SYNC_RecordsRead() || sim_SyncWalkCheck || sim_SyncUnitDeltaCheck) {
+    return true;
+  }
+#if SCFA_SERVER_MODE
+  return Sim::SyncObserver() != nullptr;
+#else
+  return false;
+#endif
+#else
+  return true;
+#endif
+}
+
+/**
  * Builds one checksum-log file path as `<prefix>beat%05d.log`.
  */
 [[nodiscard]] static fa::string FormatBeatLogFilePath(

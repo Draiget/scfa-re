@@ -534,6 +534,7 @@ Unit::Unit(
   AniActor->GetPoseShared()->SetWorldTransform(GetCurrentTransform());
   VarDat().mPriorSharedPose = AniActor->GetPriorPoseShared();
   VarDat().mSharedPose = AniActor->GetPoseShared();
+  DropUnreadPoses();
 
   // --- motion, navigator, steering ---------------------------------------
   // RULEUMT_None and RULEUMT_Special both leave the unit immobile; every value

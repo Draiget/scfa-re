@@ -3067,6 +3067,17 @@ namespace moho
 #endif
   }
 
+  void Entity::SettleUnsynced()
+  {
+    if (mQueueRelinkBlocked != 0u) {
+      return; // units, projectiles and blips stay in it for life
+    }
+    if (const Prop* const prop = IsProp(); prop != nullptr && !prop->IsAtRest()) {
+      return;
+    }
+    UnlinkDirty();
+  }
+
   void Entity::AdvanceCoordsOwn(
     CollisionShapeBase::DeferredRelink& relink
   )

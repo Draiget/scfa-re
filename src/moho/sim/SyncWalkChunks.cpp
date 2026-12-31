@@ -3,6 +3,7 @@
 #include "moho/sim/SyncWalkChunks.h"
 
 #include <array>
+#include <atomic>
 #include <cstring>
 #include <memory>
 #include <span>
@@ -46,7 +47,51 @@ namespace moho
     &sim_SyncWalkCheck
   );
 
+  bool sim_SkipUnreadSync = true;
+  TConVar<bool> gTConVar_sim_SkipUnreadSync(
+    "sim_SkipUnreadSync",
+    "Headless only, when nothing it was asked for reads them: a beat's packet gets no unit, entity and order records "
+    "(64-bit; same sim).",
+    &sim_SkipUnreadSync
+  );
+
+  namespace
+  {
+    std::atomic<bool> sSyncRecordsRead{true};
+  }
+
+  void SYNC_SetRecordsRead(
+    const bool read
+  ) noexcept
+  {
+    sSyncRecordsRead.store(read, std::memory_order_relaxed);
+  }
+
+  bool SYNC_RecordsRead() noexcept
+  {
+    return sSyncRecordsRead.load(std::memory_order_relaxed);
+  }
+
 #if SCFA_ARCH_64BIT // sim_SyncWalkChunks
+  std::int32_t SettleDirtyEntities(
+    Sim& sim
+  )
+  {
+    constexpr std::size_t kAhead = 8u;
+    const std::span<Entity* const> entities = sim.mDirtyOrder.Entries(); // leaving only empties an entity's place
+    std::int32_t visited = 0;
+    for (std::size_t index = 0; index < entities.size(); ++index) {
+      if (index + kAhead < entities.size() && entities[index + kAhead] != nullptr) {
+        __builtin_prefetch(&entities[index + kAhead]->mQueueRelinkBlocked);
+      }
+      if (Entity* const entity = entities[index]; entity != nullptr) {
+        entity->SettleUnsynced();
+        ++visited;
+      }
+    }
+    return visited;
+  }
+
   namespace
   {
     constexpr std::size_t kGrain = 64u;
