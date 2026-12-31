@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "5908e1a0e635349ef252798ecd0619f8c9f16371",
+  "commit": "4a1528d0986031b87a020ae02f38e1cfa575d527",
   "areas": [
     {
       "name": "Speed",
@@ -497,6 +497,13 @@
           "commits": [
             "09853a90f"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "A game that stops with an error takes you back to the menu, and leaving a hung game no longer freezes the window.",
+          "commits": [
+            "910320f05"
+          ]
         }
       ]
     },
@@ -897,6 +904,16 @@
           ],
           "pulls": [
             1392
+          ]
+        },
+        {
+          "type": "new",
+          "text": "In a lobby with many players the forecast of each player's game speed appears sooner.",
+          "commits": [
+            "4a1528d09"
+          ],
+          "pulls": [
+            779
           ]
         }
       ]
