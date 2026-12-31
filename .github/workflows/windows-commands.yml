@@ -17,7 +17,7 @@ on:
       - "scfa"
       - "scfa.cmd"
       - "tools/release/windows/scfa-launch.cmake"
-      - "scripts/perf/**"
+      - "tools/sampler/**"
       - "tests/launch/**"
       - "tests/CppText.h"
       - "tools/replays/**" # the launch tests compile it, and these files of the engine with it

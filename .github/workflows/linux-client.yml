@@ -26,6 +26,7 @@ on:
       - "tools/replays/**" # and this one
       - "tools/frames/**"
       - "tools/code-compare/**"
+      - "tools/sampler/**"
       - "tools/fa-lua/**" # the archive packer the client's scfa-lua.nx2 is made with
       - "tools/sync-routing/**" # the sync policies that scfa_remote_tests and scfa_launch_tests read
       - "tools/predict-replay/**" # scfa_predict_replay_tests

@@ -702,7 +702,9 @@ Results:   tmp/perf/<date and time>-<letters>.txt, one for each run; the last
            lines name it. On macOS the calls of each thread as a tree and,
            under "Sort by top of stack", the functions by the time they took;
            on Linux only the functions, for all threads of one name together;
-           on Windows those of the main and of the sim thread, and the frames.
+           on Windows those of the main and of the sim thread, and the frames;
+           beside it the calls of every thread as .folded, for a flame graph or
+           for build/sampler-tool/scfa_sampler, which says who calls what.
 Exit:      The game's own status, or that of the step that failed; 1 when the
            game ended well and there is no report.
 ```
