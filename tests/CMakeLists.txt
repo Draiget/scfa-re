@@ -1873,9 +1873,10 @@ set_tests_properties(particle_trim PROPERTIES LABELS "Render")
 
 # Added in our engine implementation: new particles on their way into the pooled buffers and to the card, by the
 # engine's own functions on a graphics device in main memory (tests/gal/RecordingDevice.h). On the same device: what the
-# game's paint does with a device that wants a reset.
+# game's paint does with a device that wants a reset, and who may read the last shadow map.
 add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL particles/ParticleUploadTests.cpp
   render/PaintAndResetTests.cpp
+  render/ShadowOfFrameTests.cpp
   particles/PackedParticleTests.cpp
                particles/TrailGatherTests.cpp)
 target_link_libraries(scfa_particle_upload_tests PRIVATE scfa_engine gtest_main)

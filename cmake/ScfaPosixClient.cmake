@@ -836,6 +836,7 @@ endif()
 # game's paint does with a device that wants a reset.
 add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/render/PaintAndResetTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/ShadowOfFrameTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/ParticleUploadTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/PackedParticleTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/TrailGatherTests.cpp")

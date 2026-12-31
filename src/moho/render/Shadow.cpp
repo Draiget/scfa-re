@@ -533,6 +533,7 @@ namespace moho
   {
     mShadowFidelity = 0;
     mShadowBlurEnabled = false;
+    mHoldsFrame = false;
 
     mShadowMap.reset();
     mBlurTargetA.reset();
@@ -1462,6 +1463,7 @@ namespace moho
   )
   {
     if (!ren_Shadows) {
+      ForgetMap();
       SubmitRaysWithoutShadowMap(viewCamera);
       return;
     }
@@ -1494,6 +1496,7 @@ namespace moho
 
     IWldTerrainRes* const terrainRes = REN_GetTerrainRes();
     if (terrainRes == nullptr) {
+      ForgetMap();
       return;
     }
 
@@ -1510,6 +1513,14 @@ namespace moho
       cameraValid ? SkySim::Get().CloudsOverShadowMap(mCamera.viewProjection) : std::array<float, 16>{}
     );
     RenderShadowMap(terrain, viewCamera);
+    mHoldsFrame = mShadowFidelity != 0;
+  }
+
+  void Shadow::ForgetMap()
+  {
+    mHoldsFrame = false;
+    mShadowCameraValid = false;
+    PublishNoCascades();
   }
 
 } // namespace moho
