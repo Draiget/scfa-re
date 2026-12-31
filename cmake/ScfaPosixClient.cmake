@@ -1165,6 +1165,15 @@ endif()
 set_target_properties(scfa_quit_queue_tests PROPERTIES FOLDER "Tests/Shell")
 add_test(NAME quit_queue COMMAND scfa_quit_queue_tests)
 set_tests_properties(quit_queue PROPERTIES LABELS "Shell")
+# The window's mouse capture goes with the Maui event mapper that took it (moho/ui/CMauiEventMapper.cpp), as Windows runs
+# it (tests/CMakeLists.txt): here over the capture of platform/posix/Win32WindowPosix.cpp, which needs no window.
+add_executable(scfa_ui_capture_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/ui/MouseCaptureTests.cpp")
+target_include_directories(scfa_ui_capture_tests PRIVATE "${PROJECT_SOURCE_DIR}/src")
+target_link_libraries(scfa_ui_capture_tests PRIVATE
+  scfa_sim scfa_client_objs scfa_client_dxc scfa_client_imaging scfa_directxtex_linux gtest_main)
+set_target_properties(scfa_ui_capture_tests PROPERTIES FOLDER "Tests/UI")
+add_test(NAME ui_capture COMMAND scfa_ui_capture_tests)
+set_tests_properties(ui_capture PROPERTIES LABELS "UI")
 if(SCFA_PLATFORM_MACOS) # MoltenVK comes with the client
   # The engine and SDL load the same Vulkan library, wherever the client is started (tests/vulkan). Only the start of
   # the window layer, the loader and what these two call, so that a workflow builds it in minutes. What they name of the
