@@ -71,6 +71,24 @@ namespace moho
     /** How many of the rings added reach into `bounds`; those of a kept shape count once. */
     [[nodiscard]] std::size_t RingsNear(const RangeFieldBounds& bounds) const;
 
+    /** A non-zero minimum range over the sea may cross the view. */
+    [[nodiscard]] bool HasSeaMinimum(
+      const RangeFieldBounds& bounds,
+      const auto& afloat
+    ) const
+    {
+      for (const auto& ring : mRings) {
+        const float r = ring.edges[1];
+        if (
+          ring.edges[0] > 0.f && r > ring.edges[0] && ring.centerX + r >= bounds.minX &&
+          ring.centerX - r <= bounds.maxX && ring.centerZ + r >= bounds.minZ && ring.centerZ - r <= bounds.maxZ &&
+          afloat(ring.centerX, ring.centerZ)
+        )
+          return true;
+      }
+      return false;
+    }
+
     /** Whether the edge band of any ring added may show in `bounds`: false off to the side and deep inside every ring.
      */
     [[nodiscard]] bool AnyEdgeIn(const RangeFieldBounds& bounds) const;

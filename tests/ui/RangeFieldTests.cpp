@@ -238,3 +238,22 @@ namespace
     EXPECT_FALSE(field.Build({0.0f, 0.0f, 10.0f, 10.0f}));
   }
 } // namespace
+
+TEST(
+  RangeField,
+  OnlyAnInViewMinimumAtSeaNeedsTheSurface
+)
+{
+  RangeField field;
+  const moho::RangeFieldBounds view{-13.f, -13.f, 13.f, 13.f};
+  const auto afloat = [](float x, float) {
+    return x >= 0.f;
+  };
+  field.Begin();
+  Add(field, {{0.f, 0.f, 0.f, 45.f}, {-1.f, 0.f, 10.f, 45.f}, {25.f, 0.f, 10.f, 45.f}}, 0.12f, kBlue);
+  EXPECT_FALSE(field.HasSeaMinimum(view, afloat));
+  Add(field, {{0.f, 0.f, 10.f, 45.f}}, 0.12f, kBlue);
+  EXPECT_TRUE(field.HasSeaMinimum(view, afloat));
+  field.Begin();
+  EXPECT_FALSE(field.HasSeaMinimum(view, afloat));
+}

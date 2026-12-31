@@ -49,6 +49,7 @@
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/CWldMap.h"
 #include "moho/sim/CWldSession.h"
+#include "moho/sim/STIMap.h"
 #include "moho/sim/SFootprint.h"
 #include "moho/sim/UserArmy.h"
 #include "moho/ui/GriffSkirts.h"
@@ -2189,6 +2190,15 @@ namespace moho
     );
   }
 
+  // An ordinary ocean has one plane. Keep the existing projection on
+  // maps with separate lakes and rivers, and in cartographic views.
+  static bool SingleSea(
+    const IWldTerrainRes* terrain
+  )
+  {
+    return terrain && terrain->mMap && terrain->IsWaterEnabled() && !terrain->mMap->HasWaterBodies();
+  }
+
   bool RangeRenderer::GatherInView(
     CWldSession* const worldSession,
     CameraImpl* const camera,
@@ -2198,12 +2208,12 @@ namespace moho
   {
     mGathered = false;
     RangeFieldRenderer& field = RangeFieldRenderer::Get();
-    if (!field.IsActive() && (!range_ViewCull || mShowsFor > 0)) {
+    IWldTerrainRes* const terrain = REN_GetTerrainRes();
+    if (!field.IsActive(SingleSea(terrain)) && (!range_ViewCull || mShowsFor > 0)) {
       --mShowsFor; // RenderInView gathers again here: with rings in view, look only now and then
       return true;
     }
     RangeViewFootprint footprint{};
-    IWldTerrainRes* const terrain = REN_GetTerrainRes();
     if (
       camera == nullptr || terrain == nullptr || range_Fill ||
       !BuildGroundFootprint(camera->CameraGetView(), terrain->GetHeightField(), footprint)
@@ -2253,16 +2263,20 @@ namespace moho
   {
     // the original's optional fill (`range_Fill`) blends each batch over the ones before it
     RangeFieldRenderer& field = RangeFieldRenderer::Get();
-    if (
-      !std::exchange(mGathered, false) || view.camera == nullptr || !field.IsActive() ||
-      !field.Worthwhile(mGatheredBounds)
-    ) {
+    const bool gathered = std::exchange(mGathered, false) && view.camera != nullptr;
+    const auto* terrain = REN_GetTerrainRes();
+    const bool surface = gathered && SingleSea(terrain) && terrain->GetHeightField() &&
+      field.Field().HasSeaMinimum(mGatheredBounds, [terrain](float x, float z) {
+      return terrain->GetHeightField()->GetElevation(x, z) < terrain->GetWaterElevation();
+    });
+    if (!gathered || !field.IsActive(surface) || (!surface && !field.Worthwhile(mGatheredBounds))) {
       Render(worldSession, camera, viewportHeadIndex, alpha);
       return;
     }
     // the template ends exactly at the highest ground: a point there found from the depth may round to just above it
     constexpr float kHeightRounding = 0.5f;
-    field.Draw(view, mGatheredBounds, sRingTemplateLowerHeight, sRingTemplateUpperHeight + kHeightRounding);
+    const float plane = surface ? terrain->GetWaterElevation() : sRingTemplateLowerHeight;
+    field.Draw(view, mGatheredBounds, sRingTemplateLowerHeight, sRingTemplateUpperHeight + kHeightRounding, plane);
   }
 
   /**
