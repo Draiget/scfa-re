@@ -31,6 +31,7 @@
 #include "scfa/gal/TextureContext.h"
 #include "moho/console/CConCommand.h"
 #include "moho/mesh/MeshBoneEffectPatch.h"
+#include "moho/mesh/MeshDepthFirstPatch.h"
 #include "moho/render/EffectCover.h"
 #include "moho/render/EffectCoverPatch.h"
 #include "moho/render/GroundSlope.h"
@@ -1845,6 +1846,29 @@ technique EditorMeshFill
             scfa::Warnf("Weather: %s's normals can't be drawn in blocks under snow", effectFilePath);
           }
         }
+        // Added in our engine implementation (MeshDepthFirstPatch.h): copies of mesh.fx's techniques that write the
+        // depth before they light. On the text as it is built, after the passes of the other patches, which the
+        // copies take over; its hash names the cache.
+        const scfa::MemBuffer<char> withoutCopies = source;
+        bool depthFirstCopies = false;
+        if (
+          deviceContext != nullptr && std::strcmp(mName.c_str(), "mesh") == 0 &&
+          (deviceContext->mDeviceType == scfa::gal::DeviceApi::Direct3D12 ||
+           deviceContext->mDeviceType == scfa::gal::DeviceApi::Vulkan) &&
+          !water::TerrainWaterLevelsAdditionsDisabled()
+        ) {
+          std::string text(source.data(), source.Size());
+          if (const depthfirst::PatchResult trees = depthfirst::PatchTreesDepthFirst(text); trees.patched) {
+            depthFirstCopies = true;
+            scfa::Logf("%s: %d tree techniques can write their depth first", effectFilePath, trees.techniques);
+          } else {
+            scfa::Warnf("%s: the trees' depth is not drawn first: %s", effectFilePath, trees.error.c_str());
+          }
+          if (depthFirstCopies) {
+            source = scfa::AllocMemBuffer(text.size());
+            std::memcpy(source.data(), text.data(), text.size());
+          }
+        }
         // the snow pass's text is ours, not a file whose date the cache checks: its hash names its cache
         char snowVariant[24]{};
         if (snowAppend) {
@@ -1923,7 +1947,16 @@ technique EditorMeshFill
           }
         }
         if (!builtWithBones) {
-          buildFrom(source, "");
+          try {
+            buildFrom(source, "");
+          } catch (const std::exception& exception) {
+            if (!depthFirstCopies) {
+              throw;
+            }
+            mEffect.reset();
+            scfa::Warnf("%s: %s; built without the depth-first techniques", effectFilePath, exception.what());
+            buildFrom(withoutCopies, "");
+          }
         }
         if (std::strcmp(mName.c_str(), "mesh") == 0) {
           meshbones::SetPatched(builtWithBones);

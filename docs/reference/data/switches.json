@@ -9315,6 +9315,19 @@
   },
   {
    "names": [
+    "ren_TreeDepthFirst"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "each mesh batch",
+   "text": "Direct3D 12 and Vulkan, high graphics: near trees are drawn in two passes. The first writes only the depth of the leaf pixels that stay, the second lights the pixels at that depth, so the cut-out parts of the leaf cards and the leaves behind others are not lit; the picture is the same. 1: for batches large enough on the screen (a model at least 16 squared pixels across for each of its triangles, the batch 40,000 in all); 2: every batch; 0: every pixel of the leaf cards is lit and cut out afterwards, as before. Not in the water's mirror, nor with `SCFA_NO_RENDER_ADDITIONS=1`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_GeometryDebug"
    ],
    "kind": "console variable",

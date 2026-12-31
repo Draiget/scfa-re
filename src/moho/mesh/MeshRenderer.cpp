@@ -7,6 +7,7 @@
 #include "scfa/gal/PipelineDefer.h"
 #include "scfa/gal/RenderProfiler.h"
 #include "moho/console/CConCommand.h"
+#include "moho/mesh/MeshDepthFirst.h"
 #include "moho/render/HiddenUnitsShader.h"
 #include "moho/render/ShadowCascadeFit.h"
 #include "moho/render/lights/LightBinding.h"
@@ -1358,6 +1359,22 @@ namespace moho
       }
       if (batchHandle) {
         batchHandle->SelectAutoLevel(bucket.first.mAutoLevel);
+        // Added in our engine implementation (ren_TreeDepthFirst): a copy of the technique may write the depth first.
+        if (!mirrored) {
+          const MeshInstance& first = *bucket.second.front();
+          const Vector4f& plane = camera.viewport.r[1];
+          const Vector3f& place = first.interpolatedPosition;
+          const float distance = place.x * plane.x + place.y * plane.y + place.z * plane.z + plane.w;
+          const depthfirst::BatchSize size{
+            bucket.second.size(),
+            autolod::PixelsAcross(first.sphere.Radius, distance, MeshAutoLodPixels(camera)),
+            static_cast<std::uint32_t>(std::max(batchHandle->DrawnTriangles(), 0))
+          };
+          const fa::string& name = lod->mat.mShaderAnnotation;
+          if (const char* const copy = depthfirst::TechniqueFor(*meshEffect, {name.c_str(), name.size()}, size)) {
+            device->SelectTechnique(copy);
+          }
+        }
         batchHandle->Render(bucket.second, mirrored);
       }
     }

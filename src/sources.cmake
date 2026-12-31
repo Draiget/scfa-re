@@ -829,6 +829,8 @@ set(SCFA_ENGINE_SOURCES
   moho/render/PerformanceReading.cpp
   moho/render/PerformanceWords.cpp
   moho/mesh/MeshBoneEffectPatch.cpp
+  moho/mesh/MeshDepthFirst.cpp
+  moho/mesh/MeshDepthFirstPatch.cpp
   moho/mesh/MeshBoneTextureSwitch.cpp
   moho/mesh/HardwareMeshBatch.cpp
   moho/mesh/MeshBatchKey.cpp
