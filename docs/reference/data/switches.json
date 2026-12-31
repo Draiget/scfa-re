@@ -471,6 +471,18 @@
   },
   {
    "names": [
+    "lua_SortByKeys"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `lua_FastSort`: an order function that only compares the same number of its two arguments (`return a.Distance < b.Distance`, or a field of a field, or the elements themselves, either way round) is read instead of run, and each element's number is read once. The same comparisons in the same order over these numbers, so the same table, also for equal numbers and NaN, and the same stack slots. A list of fewer than 8 elements, an element without that number in the table itself, `<=`, any other step in the function, a hook and a due collection take the way of `lua_FastSort`, and so do the interface's scripts in a game with a window, whose running time is watched. 0: always that way"
+  },
+  {
+   "names": [
     "lua_FastFactoryLookup"
    ],
    "kind": "console variable",

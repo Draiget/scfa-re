@@ -1446,6 +1446,20 @@ namespace moho
     &lua_FastSort
   );
 
+  /**
+   * Added in our engine implementation: `lua_SortByKeys`. With lua_FastSort: an order function that only compares the
+   * same number of its two arguments is read, not run, and each number once (LuaTableSortKeys.inl).
+   */
+  bool lua_SortByKeys = true;
+  std::atomic<std::uint32_t> gLuaSortsByKeys{0u}; // sorts done that way, for the tests
+
+  TConVar<bool> gTConVar_lua_SortByKeys(
+    "lua_SortByKeys",
+    "With lua_FastSort: table.sort reads each element's number once when its order function only compares that number "
+    "(the same table and the same comparisons, without running the function for each).",
+    &lua_SortByKeys
+  );
+
   TConVar<bool> gTConVar_lua_LeanCCall(
     "lua_LeanCCall",
     "With lua_LeanInterpreter, open a C function's call frame in the interpreter instead of luaD_precall "

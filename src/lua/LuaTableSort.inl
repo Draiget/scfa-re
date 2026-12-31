@@ -226,12 +226,4 @@ namespace table_sort
     }
   }
 } // namespace table_sort
-
-static void LuaTableFastSort(
-  lua_State* const state,
-  const int count
-)
-{
-  table_sort::Sort(state, 1, count);
-}
 } // extern "C++"

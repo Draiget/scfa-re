@@ -300,8 +300,10 @@ namespace moho
   extern bool lua_FastTableLength; // LuaObjectBaseLib.inl
   extern bool lua_GlobalCache;     // LuaObjectBaseLib.inl
   extern bool lua_GlobalCacheCheck;
-  extern bool lua_Profile; // LuaObjectBaseLib.inl
-  extern bool lua_FastSort; // LuaObjectBaseLib.inl
+  extern bool lua_Profile;    // LuaObjectBaseLib.inl
+  extern bool lua_FastSort;   // LuaObjectBaseLib.inl
+  extern bool lua_SortByKeys; // LuaObjectBaseLib.inl
+  extern std::atomic<std::uint32_t> gLuaSortsByKeys;
 } // namespace moho
 
 namespace
@@ -726,7 +728,8 @@ static void LuaTableFastSort(lua_State* state, int count);
 
 #include "LuaObjectVm.inl"
 
-#include "LuaTableSort.inl" // Added in our engine implementation: lua_FastSort
+#include "LuaTableSort.inl"     // Added in our engine implementation: lua_FastSort
+#include "LuaTableSortKeys.inl" // Added in our engine implementation: lua_SortByKeys
 
 #include "LuaObjectSerialize.inl"
 
