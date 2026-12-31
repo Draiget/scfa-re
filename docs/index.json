@@ -143,9 +143,9 @@
   {
    "title": "Project rules",
    "folder": "rules",
-   "about": "The rules the build, the commands and the checks follow, one page for each.",
+   "about": "The rules the code, the build, the commands and the checks follow, one page for each.",
    "pages": [
-    {"file": "rules/", "title": "rules/", "kind": "reference", "about": "The project's build and tooling rules, one short page each."}
+    {"file": "rules/", "title": "rules/", "kind": "reference", "about": "The project's rules for code, build and tools, one short page each."}
    ]
   },
   {

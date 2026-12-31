@@ -50,9 +50,12 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 
 - **[Every fact has one source of truth](docs/rules/every-fact-has-one-source-of-truth.md)**: the main rule. Many of the others apply it.
 - [A change to a check needs a maintainer](docs/rules/a-change-to-a-check-needs-a-maintainer.md)
+- [A check is never weakened](docs/rules/a-check-is-never-weakened.md)
 - [A command deletes for good](docs/rules/a-command-deletes-for-good.md)
 - [A command says what it does and guesses nothing](docs/rules/a-command-says-what-it-does-and-guesses-nothing.md)
 - [A document links what changes](docs/rules/a-document-links-what-changes.md)
+- [A fault that can come back is refused by a check](docs/rules/a-fault-that-can-come-back-is-refused-by-a-check.md)
+- [A new module has declared borders](docs/rules/a-new-module-has-declared-borders.md)
 - [A program prints only what one acts on](docs/rules/a-program-prints-only-what-one-acts-on.md)
 - [A rule file is named by its rule](docs/rules/a-rule-file-is-named-by-its-rule.md)
 - [A rule is short, structured and linked](docs/rules/a-rule-is-short-structured-and-linked.md)
@@ -73,6 +76,7 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - **[One command does each task](docs/rules/one-command-does-each-task.md)**: where a new command goes, and what refuses a second way.
 - [Released games are built by the package command](docs/rules/released-games-are-built-by-the-package-command.md)
 - [The best design comes before a trade](docs/rules/the-best-design-comes-before-a-trade.md)
+- [What the project has is used before new code is written](docs/rules/what-the-project-has-is-used-before-new-code-is-written.md)
 - [Workflows take versions and settings from their source](docs/rules/workflows-take-versions-and-settings-from-their-source.md)
 
 ## What every pull request needs

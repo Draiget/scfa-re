@@ -64,5 +64,6 @@ if(_bad)
   message(FATAL_ERROR
     "headless imports ${_bad_text}: simulation code reaches UI, graphics or audio code. "
     "Find the object with the reference (debug build: dumpbin /imports, or grep the objects) "
-    "and split it as src/sim_sources.cmake describes; do not widen cmake/HeadlessImports.cmake.")
+    "and split it as src/sim_sources.cmake describes; do not widen cmake/HeadlessImports.cmake. "
+    "Why: docs/rules/a-new-module-has-declared-borders.md")
 endif()

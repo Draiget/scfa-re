@@ -16,7 +16,7 @@ The documentation of scfa-re. Each subject has its folder, and each page is list
 | [Game servers](#game-servers) | [`servers/`](servers/) | Games where one server runs the simulation, and the services around it. |
 | [Development](#development) | [`development/`](development/) | Getting a build, how the engine is put together, the commands, and the replay checks a change has to pass. |
 | [Platforms](#platforms) | [`platforms/`](platforms/) | Where the system, the processor, the compiler or a library could change a result of the simulation, and the one way to write each such place. |
-| [Project rules](#project-rules) | [`rules/`](rules/) | The rules the build, the commands and the checks follow, one page for each. |
+| [Project rules](#project-rules) | [`rules/`](rules/) | The rules the code, the build, the commands and the checks follow, one page for each. |
 | [Measurements and studies](#measurements-and-studies) | [`measurements/`](measurements/) | Numbers taken at a date, and experiments with their results. A report says what was true when it was measured. |
 
 [For agents and tools](#for-agents-and-tools): the same content as JSON.
@@ -163,11 +163,11 @@ Folder: [`platforms/`](platforms/). Where the system, the processor, the compile
 
 ## Project rules
 
-Folder: [`rules/`](rules/). The rules the build, the commands and the checks follow, one page for each.
+Folder: [`rules/`](rules/). The rules the code, the build, the commands and the checks follow, one page for each.
 
 | Page | File | What it covers |
 |---|---|---|
-| [rules/](rules/) | `rules/` | The project's build and tooling rules, one short page each. <sub>reference</sub> |
+| [rules/](rules/) | `rules/` | The project's rules for code, build and tools, one short page each. <sub>reference</sub> |
 
 ## Measurements and studies
 

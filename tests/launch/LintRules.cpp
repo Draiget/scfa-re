@@ -131,7 +131,8 @@ namespace
                (*it)[1].str() + " is off for all files",
                "nobody learns any more of a fault that it finds: hidden failures, wrong quotes, a status that nobody "
                "reads and actions without a digest reached this project through such gaps",
-               std::string("Correct the place, or switch it off there with the reason. ") + kSection}
+               std::string("Correct the place, or switch it off there with the reason. ") + kSection +
+                 "; docs/rules/a-check-is-never-weakened.md says why"}
             );
           }
         }
