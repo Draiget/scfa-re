@@ -23,8 +23,10 @@
 // the cache of a map's grown banks are WaterBanksBind.cpp's and WaterBodySurfaces.cpp's.
 namespace moho::water
 {
-  /// The reach of the banks of a body, default and largest: world units past a river's half width, cells from a lake's
-  /// water.
+  /**
+   * The reach of the banks of a body, default and largest: world units past a river's half width, cells from a lake's
+   * water.
+   */
   inline constexpr int kBankReachDefault = 8;
   inline constexpr int kBankReachMax = 32;
 

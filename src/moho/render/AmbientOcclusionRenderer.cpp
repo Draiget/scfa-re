@@ -238,13 +238,19 @@ namespace moho
     };
     static_assert(sizeof(AoConstants) == 752, "AoConstants matches the shader's cbuffer");
 
-    /** Terrain-shadow cells across the larger side of the map at most. */
+    /**
+     * Terrain-shadow cells across the larger side of the map at most.
+     */
     constexpr std::int32_t kTerrainShadowCells = 1024;
 
-    /** Frames a view's points are kept after its last one: a switch tried back and forth doesn't make them anew. */
+    /**
+     * Frames a view's points are kept after its last one: a switch tried back and forth doesn't make them anew.
+     */
     constexpr std::uint64_t kViewRestFrames = 240U;
 
-    /** What the points of the standard kernel are worked out with in this frame. */
+    /**
+     * What the points of the standard kernel are worked out with in this frame.
+     */
     [[nodiscard]] AoView ViewWith(
       const AoConstants& constants,
       const GeomCamera3& camera,
@@ -279,7 +285,9 @@ namespace moho
       return view;
     }
 
-    /** A pass that multiplies the frame with the occlusion; `source` has to outlive the description. */
+    /**
+     * A pass that multiplies the frame with the occlusion; `source` has to outlive the description.
+     */
     [[nodiscard]] scfa::gal::GpuProgramDesc CompositeDesc(
       const char* const name,
       const std::string& source,

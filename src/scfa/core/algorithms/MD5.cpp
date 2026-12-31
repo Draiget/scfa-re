@@ -220,7 +220,9 @@ namespace scfa
       return b + std::rotl(a + (c ^ (b | ~d)) + m + k, S);
     }
 
-    /// The table-driven form of `ProcessBlock` (RFC 1321 order), kept behind `md5_UnrolledBlocks`.
+    /**
+     * The table-driven form of `ProcessBlock` (RFC 1321 order), kept behind `md5_UnrolledBlocks`.
+     */
     void ProcessBlockLoop(
       scfa::MD5Digest& out,
       const uint32_t (&M)[16]
@@ -274,8 +276,10 @@ namespace scfa
     }
   } // namespace
 
-  /// Added in our engine implementation: the unrolled `ProcessBlock` (default) or the
-  /// table-driven loop. Live.
+  /**
+   * Added in our engine implementation: the unrolled `ProcessBlock` (default) or the
+   * table-driven loop. Live.
+   */
   bool md5_UnrolledBlocks = true;
 
   /**

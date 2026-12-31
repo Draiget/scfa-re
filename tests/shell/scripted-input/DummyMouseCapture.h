@@ -23,7 +23,9 @@ namespace scripted_input
     bool (*previous)(SDL_Window*) = nullptr;
   };
 
-  /** Between SDL and its dummy driver: refuses to end the relative mode so many times. */
+  /**
+   * Between SDL and its dummy driver: refuses to end the relative mode so many times.
+   */
   struct DummyRelativeMouse
   {
     explicit DummyRelativeMouse(unsigned refusals);

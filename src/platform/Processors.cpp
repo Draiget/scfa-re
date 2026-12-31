@@ -20,7 +20,9 @@ namespace platform::processors
     // A stacked cache makes 96 MB of 32. Halves of 16 and 8 MB are on chips whose halves nobody tells apart.
     constexpr double kLargeCache = 2.5;
 
-    /** Processors of about one speed, the fastest group first. */
+    /**
+     * Processors of about one speed, the fastest group first.
+     */
     [[nodiscard]] std::vector<Members> BySpeed(
       const std::vector<Traits>& traits
     )

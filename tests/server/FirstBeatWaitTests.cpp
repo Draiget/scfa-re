@@ -82,7 +82,9 @@ namespace
       mNet->Stop();
     }
 
-    /** Messages of beat `beat`, each its kind and the beat. */
+    /**
+     * Messages of beat `beat`, each its kind and the beat.
+     */
     void Queue(
       const std::vector<ESeatMessage>& kinds,
       const std::uint8_t beat = 0u
@@ -93,7 +95,9 @@ namespace
       }
     }
 
-    /** The player's link, once it is up, starts with what its game had said on the one before (`ServerConnect`). */
+    /**
+     * The player's link, once it is up, starts with what its game had said on the one before (`ServerConnect`).
+     */
     void SayAgain(
       const scfa::remote::client::CSaidToHost& said
     )
@@ -134,7 +138,9 @@ namespace
       ASSERT_TRUE(mLink->SendReliable(&message, 1u));
     }
 
-    /** Pumps the link, keeping what came, until `done`; false after five seconds. */
+    /**
+     * Pumps the link, keeping what came, until `done`; false after five seconds.
+     */
     template <typename TDone>
     [[nodiscard]] bool Until(
       TDone&& done
@@ -177,7 +183,9 @@ namespace
       }
     }
 
-    /** The seat as the program's main thread reads it, once `mark` holds for it. */
+    /**
+     * The seat as the program's main thread reads it, once `mark` holds for it.
+     */
     template <typename TMark>
     [[nodiscard]] std::optional<CServerNet::SSeatState> SeatWhen(
       TMark&& mark

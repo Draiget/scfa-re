@@ -54,7 +54,9 @@ namespace
     int previousDepth;
   };
 
-  /** Registered on construction (LogTarget(true)); keeps the messages that carry the marker. */
+  /**
+   * Registered on construction (LogTarget(true)); keeps the messages that carry the marker.
+   */
   class CapturingTarget final : public scfa::LogTarget
   {
   public:
@@ -83,7 +85,9 @@ namespace
     std::vector<Seen> mSeen;
   };
 
-  /** The next allocation of this thread fails once. */
+  /**
+   * The next allocation of this thread fails once.
+   */
   thread_local bool tFailAllocation = false;
 
   void FailingAllocationHook(
@@ -98,7 +102,9 @@ namespace
     }
   }
 
-  /** Short enough to be copied without an allocation: the first one after the throw is the log's note about it. */
+  /**
+   * Short enough to be copied without an allocation: the first one after the throw is the log's note about it.
+   */
   struct ShortError : std::exception
   {
     const char* what() const noexcept override
@@ -107,7 +113,9 @@ namespace
     }
   };
 
-  /** Throws for its line, with no memory left for the note about it. */
+  /**
+   * Throws for its line, with no memory left for the note about it.
+   */
   class BrokenTarget final : public scfa::LogTarget
   {
   public:

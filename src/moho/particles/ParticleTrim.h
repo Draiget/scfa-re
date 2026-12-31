@@ -39,7 +39,9 @@ namespace moho::particletrim
   constexpr std::uint32_t kSteps = 2048U;    // across the square, in PackCorner
   constexpr std::uint32_t kMostFrames = 64U; // of a texture, each way
 
-  /** Which texels a blend shows. */
+  /**
+   * Which texels a blend shows.
+   */
   enum class Shown : std::uint8_t
   {
     Unknown, // the square is drawn
@@ -49,7 +51,9 @@ namespace moho::particletrim
     Either,  // those with one of them: the colour is added, and the alpha takes the ground away
   };
 
-  /** The particles' frames in the texture: `across` frames of an animation and `down` strips of them. */
+  /**
+   * The particles' frames in the texture: `across` frames of an animation and `down` strips of them.
+   */
   struct Frames
   {
     std::uint16_t across = 1U;
@@ -58,7 +62,9 @@ namespace moho::particletrim
     [[nodiscard]] bool operator==(const Frames&) const = default;
   };
 
-  /** A polygon in the square, (0, 0) to (1, 1), convex; the last corner is repeated when it has fewer than eight. */
+  /**
+   * A polygon in the square, (0, 0) to (1, 1), convex; the last corner is repeated when it has fewer than eight.
+   */
   struct Hull
   {
     std::array<float, kCorners> corners; // PackCorner; the first below 0: the square
@@ -74,7 +80,9 @@ namespace moho::particletrim
     }
   };
 
-  /** A corner in one float, which holds it exactly: x and y in kSteps from 0 to kSteps. */
+  /**
+   * A corner in one float, which holds it exactly: x and y in kSteps from 0 to kSteps.
+   */
   [[nodiscard]] constexpr float PackCorner(
     const std::uint32_t x,
     const std::uint32_t y
@@ -82,13 +90,19 @@ namespace moho::particletrim
   {
     return static_cast<float>(x + 4096U * y);
   }
-  /** Its two coordinates, 0 to 1. */
+  /**
+   * Its two coordinates, 0 to 1.
+   */
   [[nodiscard]] std::pair<double, double> UnpackCorner(float corner) noexcept;
 
-  /** How far a hull goes: down to which mip level a particle that is drawn with it may read. */
+  /**
+   * How far a hull goes: down to which mip level a particle that is drawn with it may read.
+   */
   constexpr std::array<std::uint32_t, 2U> kHullLevels = {0U, 2U};
 
-  /** What is drawn of a texture. */
+  /**
+   * What is drawn of a texture.
+   */
   struct Shape
   {
     std::array<Hull, kHullLevels.size()> hulls; // the close one, then the wide one
@@ -98,7 +112,9 @@ namespace moho::particletrim
     {
       return hulls[0].Trims();
     }
-    /** The least pixels on the screen, from side to side, of a square that `hulls[hull]` may stand for. */
+    /**
+     * The least pixels on the screen, from side to side, of a square that `hulls[hull]` may stand for.
+     */
     [[nodiscard]] float LeastPixels(std::size_t hull) const noexcept;
   };
 
@@ -118,10 +134,14 @@ namespace moho::particletrim
 
   constexpr std::uint32_t kVectors = 5U; // of four floats, of a particle's shape in the shader's table
 
-  /** Writes `shape` as the vertex shader reads it, 4 * kVectors floats; nullptr for the square. */
+  /**
+   * Writes `shape` as the vertex shader reads it, 4 * kVectors floats; nullptr for the square.
+   */
   void WriteShape(const Shape* shape, float* out) noexcept;
 
-  /** A technique whose particles may be trimmed. */
+  /**
+   * A technique whose particles may be trimmed.
+   */
   struct Technique
   {
     std::string name;
@@ -135,11 +155,15 @@ namespace moho::particletrim
    */
   bool AddParticleTrim(std::string& source, std::uint32_t runs, std::vector<Technique>& techniques);
 
-  /** The techniques of the effect that is loaded now, set as it is built. */
+  /**
+   * The techniques of the effect that is loaded now, set as it is built.
+   */
   void SetBuiltTechniques(std::vector<Technique> techniques);
   [[nodiscard]] const Technique* FindTechnique(std::string_view name) noexcept;
   [[nodiscard]] bool TechniquesBuilt() noexcept;
-  /** Counts the calls of SetBuiltTechniques. */
+  /**
+   * Counts the calls of SetBuiltTechniques.
+   */
   [[nodiscard]] std::uint32_t BuiltVersion() noexcept;
 
   /**
@@ -148,6 +172,8 @@ namespace moho::particletrim
    */
   [[nodiscard]] const Shape* FindShapeOf(std::string_view file, Shown shown, Frames frames, std::uint32_t skipped);
 
-  /** At the end of the game: the thread that works them out ends. */
+  /**
+   * At the end of the game: the thread that works them out ends.
+   */
   void StopShapes();
 } // namespace moho::particletrim

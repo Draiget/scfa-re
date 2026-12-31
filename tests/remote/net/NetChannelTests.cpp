@@ -79,17 +79,27 @@ namespace
     std::uint64_t jitterUs = 0;       // extra delay, uniform in [0, jitter]: reorders
     double loss = 0.0;
     double duplicate = 0.0;
-    /** [begin, end) times when everything is dropped both ways. */
+    /**
+     * [begin, end) times when everything is dropped both ways.
+     */
     std::vector<std::pair<std::uint64_t, std::uint64_t>> partitions;
-    /** A to B only: an uplink that sends this many bytes a ms, one datagram after another; 0: no limit. */
+    /**
+     * A to B only: an uplink that sends this many bytes a ms, one datagram after another; 0: no limit.
+     */
     double uplinkBytesPerMs = 0.0;
-    /** Issue #529: that uplink's queue in us; a datagram that would wait longer is dropped (drop-tail); 0: never. */
+    /**
+     * Issue #529: that uplink's queue in us; a datagram that would wait longer is dropped (drop-tail); 0: never.
+     */
     std::uint64_t uplinkQueueUs = 0;
-    /** Issue #529: [begin, end) times B reads and sends nothing (a client busy loading); what reaches it waits. */
+    /**
+     * Issue #529: [begin, end) times B reads and sends nothing (a client busy loading); what reaches it waits.
+     */
     std::vector<std::pair<std::uint64_t, std::uint64_t>> receiverStalls;
   };
 
-  /** Two channels, A and B, joined by the simulated link, stepped 1 ms at a time. */
+  /**
+   * Two channels, A and B, joined by the simulated link, stepped 1 ms at a time.
+   */
   struct Pair
   {
     NetChannel a;
@@ -443,7 +453,9 @@ namespace
     }
   }
 
-  /** Sends `count` messages each way and runs until both arrive or `limitMs` passes. */
+  /**
+   * Sends `count` messages each way and runs until both arrive or `limitMs` passes.
+   */
   bool RunReliable(
     Pair& pair,
     const int count,

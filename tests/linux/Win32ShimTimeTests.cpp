@@ -38,7 +38,9 @@ namespace
     return out;
   }
 
-  /** US Pacific time as a POSIX rule, which needs no zoneinfo files; TZ is restored afterwards. */
+  /**
+   * US Pacific time as a POSIX rule, which needs no zoneinfo files; TZ is restored afterwards.
+   */
   class LocalFileTime : public ::testing::Test
   {
   protected:

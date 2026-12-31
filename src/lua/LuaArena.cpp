@@ -39,8 +39,10 @@ namespace
   constexpr std::uint8_t kLargeStart = 0xFEu;
   constexpr std::uint8_t kLargeInside = 0xFFu;
 
-  /// Class sizes: 16..64 by 8, 80..256 by 16, then 8 classes each by 32, 64, ... 2048 up to 16 KB. A free
-  /// block holds two links, so 16 is the floor. The fine steps keep what packing saved on table headers.
+  /**
+   * Class sizes: 16..64 by 8, 80..256 by 16, then 8 classes each by 32, 64, ... 2048 up to 16 KB. A free
+   * block holds two links, so 16 is the floor. The fine steps keep what packing saved on table headers.
+   */
   [[nodiscard]] constexpr std::uint32_t ClassBytes(
     const std::uint32_t sizeClass
   ) noexcept
@@ -102,7 +104,9 @@ namespace
     std::uint32_t looseCount = 0;
   };
 
-  /// Added in our engine implementation: whether a thread's blocks go back when it ends.
+  /**
+   * Added in our engine implementation: whether a thread's blocks go back when it ends.
+   */
   enum class ThreadState : std::uint8_t
   {
     New,     // its first block, taken or freed, makes it Listed
@@ -205,7 +209,9 @@ namespace
 
   constexpr std::size_t kHugePageCommitBytes = 2u * 1024u * 1024u;
 
-  /// lua_ArenaHugePages on Linux, unless SCFA_LUA_HUGEPAGES=0 (read at the first commit).
+  /**
+   * lua_ArenaHugePages on Linux, unless SCFA_LUA_HUGEPAGES=0 (read at the first commit).
+   */
   [[nodiscard]] bool HugePagesWanted() noexcept
   {
 #if SCFA_PLATFORM_LINUX // transparent huge pages are a Linux feature
@@ -219,7 +225,9 @@ namespace
 #endif
   }
 
-  /// A call of its own: with its branch in TakeSpans, that would lose its counts in the stored profile.
+  /**
+   * A call of its own: with its branch in TakeSpans, that would lose its counts in the stored profile.
+   */
   [[gnu::noinline]] void ReportGrowth() noexcept
   {
     lua::gArenaPressure.store(lua::ArenaPressureAt(gCommittedBytes, gReserveBytes), std::memory_order_relaxed);
@@ -263,7 +271,9 @@ namespace
     return endBytes <= gCommittedBytes;
   }
 
-  /// Takes `spans` new spans. Caller holds gSpanLock.
+  /**
+   * Takes `spans` new spans. Caller holds gSpanLock.
+   */
   [[nodiscard]] std::size_t TakeSpans(
     const std::size_t spans
   ) noexcept
@@ -417,7 +427,9 @@ namespace
   };
   thread_local ThreadExitGuard tExitGuard;
 
-  /// Constructs this thread's exit guard. A thread that only frees needs one too.
+  /**
+   * Constructs this thread's exit guard. A thread that only frees needs one too.
+   */
   [[gnu::cold, gnu::noinline]] void Register(
     ThreadLists& lists
   ) noexcept

@@ -183,7 +183,9 @@ namespace
       }
     }
   }
-  /** Everything a free changes: the calling thread's lists, the shared ones, the free runs, and the blocks. */
+  /**
+   * Everything a free changes: the calling thread's lists, the shared ones, the free runs, and the blocks.
+   */
   struct ArenaState
   {
     ThreadLists mine;
@@ -216,7 +218,9 @@ namespace
     }
   };
 
-  /** The order in which the free blocks would be handed out, with a 0 behind each batch, and the free runs. */
+  /**
+   * The order in which the free blocks would be handed out, with a 0 behind each batch, and the free runs.
+   */
   std::vector<std::uintptr_t> FreeOrder()
   {
     std::vector<std::uintptr_t> order;

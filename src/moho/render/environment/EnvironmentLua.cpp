@@ -20,7 +20,9 @@ namespace moho::environment
   {
     constexpr const char* kWeatherNames[4] = {"clear", "rain", "snow", "storm"};
 
-    /** Reads one environment table; every value it reads is popped again. */
+    /**
+     * Reads one environment table; every value it reads is popped again.
+     */
     struct Reader
     {
       lua_State* L;
@@ -44,7 +46,9 @@ namespace moho::environment
         problems += what;
       }
 
-      /** Pushes `table[key]`; false, with nothing pushed, when it is nil. */
+      /**
+       * Pushes `table[key]`; false, with nothing pushed, when it is nil.
+       */
       [[nodiscard]] bool Get(
         const int table,
         const char* const key
@@ -99,7 +103,9 @@ namespace moho::environment
         return ok;
       }
 
-      /** A colour as { r, g, b }. */
+      /**
+       * A colour as { r, g, b }.
+       */
       bool Colour(
         const int table,
         const char* const where,
@@ -158,7 +164,9 @@ namespace moho::environment
         return ok;
       }
 
-      /** Names every string key of `table` that is not in `known`. */
+      /**
+       * Names every string key of `table` that is not in `known`.
+       */
       void Unknown(
         const int table,
         const char* const where,
@@ -182,7 +190,9 @@ namespace moho::environment
         }
       }
 
-      /** Pushes the table `table[key]`; false, with nothing pushed, when it is absent or no table. */
+      /**
+       * Pushes the table `table[key]`; false, with nothing pushed, when it is absent or no table.
+       */
       [[nodiscard]] bool Section(
         const int table,
         const char* const key

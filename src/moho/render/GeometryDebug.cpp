@@ -47,14 +47,18 @@ namespace moho::geomdebug
     std::uint32_t sGroundVertices = 0;
     bool sGroundMadeCoarser = false;
 
-    /// The cells of the ground's mesh one camera's terrain last made.
+    /**
+     * The cells of the ground's mesh one camera's terrain last made.
+     */
     struct GroundView
     {
       const GeomCamera3* camera = nullptr;
       std::vector<GroundCell> cells;
       std::array<std::uint32_t, kLevelColors> byLevel{};
     };
-    /// A session has a main view, perhaps a second one, and the minimap's.
+    /**
+     * A session has a main view, perhaps a second one, and the minimap's.
+     */
     constexpr std::size_t kGroundViews = 4;
     std::vector<GroundView> sGroundViews;
     std::size_t sGroundFilling = 0;

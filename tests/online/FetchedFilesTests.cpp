@@ -50,7 +50,9 @@ namespace
       return moho::fetched::Place(mFolders, files, forGame);
     }
 
-    /** A map's archive of one version, unpacked; its folder. */
+    /**
+     * A map's archive of one version, unpacked; its folder.
+     */
     [[nodiscard]] std::filesystem::path Install(
       const std::string& terrain,
       const bool forGame
@@ -130,7 +132,9 @@ namespace
     EXPECT_TRUE(moho::fetched::BringBack(mRoot / "none" / "My Games" / product).empty());
   }
 
-  /** `<Documents>/<games>/<Company>/<Product>` */
+  /**
+   * `<Documents>/<games>/<Company>/<Product>`
+   */
   std::filesystem::path GameFolder(
     const std::filesystem::path& documents,
     const char* const games

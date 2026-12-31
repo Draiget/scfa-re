@@ -128,7 +128,9 @@ namespace
     EXPECT_TRUE(badWidth.ReadBits(33) == 0u && !badWidth.Ok());
   }
 
-  /** The bit-at-a-time writer the wire format was defined with: the byte-wise one must match it. */
+  /**
+   * The bit-at-a-time writer the wire format was defined with: the byte-wise one must match it.
+   */
   [[nodiscard]] std::vector<std::uint8_t> ReferenceWrite(
     const std::vector<std::pair<std::uint32_t, int>>& writes
   )
@@ -369,7 +371,9 @@ namespace
 
   const SFrameCodec kCodec{SPositionQuantizer::ForMap(1024.0f, 1024.0f), 1u << 12};
 
-  /** Random walk of an entity population: creations, removals, partial changes. */
+  /**
+   * Random walk of an entity population: creations, removals, partial changes.
+   */
   class CFrameGenerator
   {
   public:
@@ -759,7 +763,9 @@ namespace
     return DecodeFrame(reader, baseline, codec, out);
   }
 
-  /** What the client does with consecutive decoded frames (WPR.38). */
+  /**
+   * What the client does with consecutive decoded frames (WPR.38).
+   */
   [[nodiscard]] SViewFrame ApplyDelta(
     const SViewFrame& before,
     const SFrameDelta& delta,
@@ -2576,7 +2582,9 @@ namespace
     }
   }
 
-  /** The cell-at-a-time encoder the grid delta was defined with: the word-skipping one must match it. */
+  /**
+   * The cell-at-a-time encoder the grid delta was defined with: the word-skipping one must match it.
+   */
   [[nodiscard]] std::vector<std::uint8_t> ReferenceGridDelta(
     const SGridBits& current,
     const SGridBits* baseline
@@ -2841,7 +2849,9 @@ namespace
     EXPECT_EQ(theirs.entities[1].id, 0x30500001u);
   }
 
-  /** Records what reaches the sim side of `CInboundIdTranslator`. */
+  /**
+   * Records what reaches the sim side of `CInboundIdTranslator`.
+   */
   class CRecordingSink final : public moho::ICommandSink
   {
   public:

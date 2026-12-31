@@ -59,8 +59,10 @@ namespace
   using scfa::gates::Failure;
   using scfa::gates::Words;
 
-  /// Windows refuses to open, move or delete a file while a virus scanner reads it, which it does for a moment after
-  /// each new one: takes `step` again for up to 2 seconds, until it says that it was not refused.
+  /**
+   * Windows refuses to open, move or delete a file while a virus scanner reads it, which it does for a moment after
+   * each new one: takes `step` again for up to 2 seconds, until it says that it was not refused.
+   */
   template <typename Step>
   void WhenFree(
     const Step& step
@@ -271,7 +273,9 @@ namespace
     }
   };
 
-  /** The words <name>=<value> of the command. */
+  /**
+   * The words <name>=<value> of the command.
+   */
   class Options
   {
   public:
@@ -313,7 +317,9 @@ namespace
     std::map<std::string, std::string> values_;
   };
 
-  /** GitHub shows a line that begins so beside the place that it names. */
+  /**
+   * GitHub shows a line that begins so beside the place that it names.
+   */
   bool OnGitHub()
   {
     const char* const actions = std::getenv("GITHUB_ACTIONS");
@@ -337,7 +343,8 @@ namespace
     return finds.empty();
   }
 
-  /** The checks of a pull request, which read the sources: whether nothing is refused, or nothing when <check> is none.
+  /**
+   * The checks of a pull request, which read the sources: whether nothing is refused, or nothing when <check> is none.
    */
   std::optional<bool> PassesInSources(
     scfa::gates::System& system,
@@ -381,7 +388,9 @@ namespace
     return std::nullopt;
   }
 
-  /** Looks, prints, and says whether nothing is refused. */
+  /**
+   * Looks, prints, and says whether nothing is refused.
+   */
   bool Passes(
     scfa::gates::System& system,
     const std::string& check,

@@ -125,7 +125,9 @@ namespace scfa::remote::client
   {
   public:
     using HeightAt = std::function<float(float x, float z)>;
-    /** The playable area's lowest x and z, then its highest. */
+    /**
+     * The playable area's lowest x and z, then its highest.
+     */
     using PlayableArea = std::function<std::array<float, 4>()>;
 
     void SetConfig(const SPredictConfig& config) noexcept;
@@ -163,7 +165,9 @@ namespace scfa::remote::client
     {
       mWayUnsure = std::move(wayUnsure);
     }
-    /** Whether unit `id` may stand at (x, z), for what the client knows of the ground. Without it, anywhere. */
+    /**
+     * Whether unit `id` may stand at (x, z), for what the client knows of the ground. Without it, anywhere.
+     */
     using GroundTest = std::function<bool(std::uint32_t id, float x, float z)>;
     void SetGroundTest(
       GroundTest stands
@@ -171,21 +175,27 @@ namespace scfa::remote::client
     {
       mStands = std::move(stands);
     }
-    /** Where units may go: the simulation stops them at this border. */
+    /**
+     * Where units may go: the simulation stops them at this border.
+     */
     void SetPlayableArea(
       PlayableArea area
     )
     {
       mPlayable = std::move(area);
     }
-    /** The water's level at a place, for units that float (`SPredictMotion::floats`); without it there is no water. */
+    /**
+     * The water's level at a place, for units that float (`SPredictMotion::floats`); without it there is no water.
+     */
     void SetWater(
       HeightAt water
     )
     {
       mWater = std::move(water);
     }
-    /** The terrain ground-following units stand on; without it their height is carried from the data. */
+    /**
+     * The terrain ground-following units stand on; without it their height is carried from the data.
+     */
     void SetHeights(
       HeightAt heights
     )
@@ -204,14 +214,18 @@ namespace scfa::remote::client
      * tick in it (a pause, the game over): it takes no game time, and led units hold their place through it.
      */
     void EndServerBeat(std::int32_t beat, bool ticked = true);
-    /** The unit is gone (dead, given away, no longer this player's). */
+    /**
+     * The unit is gone (dead, given away, no longer this player's).
+     */
     void Forget(std::uint32_t id);
     /**
      * Issue #795: the route the server's navigator has for own unit `id` at real beat `beat`, as corners (world x, z),
      * the first the point it steers at; empty: none. Units carried on past the newest view follow it.
      */
     void OnServerPath(std::int32_t beat, std::uint32_t id, std::span<const std::array<float, 2>> corners);
-    /** Every unit's route is gone (the server sends them all again). */
+    /**
+     * Every unit's route is gone (the server sends them all again).
+     */
     void ForgetPaths();
 
     /**
@@ -222,7 +236,9 @@ namespace scfa::remote::client
      */
     struct SSentCommand
     {
-      /** A target a unit goes for before the order's point, and how near to it the unit surely has to come. */
+      /**
+       * A target a unit goes for before the order's point, and how near to it the unit surely has to come.
+       */
       struct SFirstTarget
       {
         float x = 0.0f;
@@ -267,9 +283,13 @@ namespace scfa::remote::client
      * the first of its queue in the views (`firstInViews`). An edit of any other order leaves it as it is.
      */
     [[nodiscard]] bool ActsOn(std::uint32_t id, std::int32_t order, bool firstInViews) const;
-    /** The server's answer for the oldest command not yet answered: the beat it went in, or none (refused, dropped). */
+    /**
+     * The server's answer for the oldest command not yet answered: the beat it went in, or none (refused, dropped).
+     */
     void OnCommandAnswered(std::optional<std::int32_t> beat);
-    /** Issue #721: `count` answered commands went to another host: their answers come again, before all others. */
+    /**
+     * Issue #721: `count` answered commands went to another host: their answers come again, before all others.
+     */
     void OnCommandsSentAgain(std::size_t count);
 
     /**
@@ -277,21 +297,29 @@ namespace scfa::remote::client
      * Then `Display` for each own unit. A tick with no display time (a catch-up beat) holds every unit where it was.
      */
     void BeginDisplay(std::int32_t displayBeat, std::int32_t leadBeats, bool advanced);
-    /** What to show for `id` at this tick: the session draws it from `last` to `cur`. False: not one of ours. */
+    /**
+     * What to show for `id` at this tick: the session draws it from `last` to `cur`. False: not one of ours.
+     */
     [[nodiscard]] bool Display(std::uint32_t id, SSynthTransform& last, SSynthTransform& cur);
-    /** True if the last Display call broke the unit's drawn trail (including a return to the server pose). */
+    /**
+     * True if the last Display call broke the unit's drawn trail (including a return to the server pose).
+     */
     [[nodiscard]] bool LastDisplayWasCorrection() const
     {
       return mDisplayCorrection;
     }
-    /** Every unit `Display` has a transform for. */
+    /**
+     * Every unit `Display` has a transform for.
+     */
     void ForEachUnit(const std::function<void(std::uint32_t)>& visit) const;
     /**
      * The lead from the last answers' leads: their lower median, answers a stalled link held back (over 2 seconds)
      * left out. With fewer than three the first guess counts as one more.
      */
     [[nodiscard]] static std::int32_t LeadFromAnswers(std::span<const std::int32_t> leads);
-    /** Whether the predictor knows `id` (it gets display transforms). */
+    /**
+     * Whether the predictor knows `id` (it gets display transforms).
+     */
     [[nodiscard]] bool Knows(
       std::uint32_t id
     ) const
@@ -299,7 +327,9 @@ namespace scfa::remote::client
       return mUnits.contains(id);
     }
 
-    /** The ground point of `id`'s newest order goal; false: none. For `net_ClientPredictTrace`. */
+    /**
+     * The ground point of `id`'s newest order goal; false: none. For `net_ClientPredictTrace`.
+     */
     [[nodiscard]] bool NewestGoal(
       const std::uint32_t id,
       float& x,
@@ -315,17 +345,22 @@ namespace scfa::remote::client
       return true;
     }
 
-    /** Where `id` stands at `beat` with what the client knows now (no offset); false: unknown. For the tests. */
+    /**
+     * Where `id` stands at `beat` with what the client knows now (no offset); false: unknown. For the tests.
+     */
     [[nodiscard]] bool RawAt(std::uint32_t id, std::int32_t beat, SSynthTransform& out) const;
     /**
      * Where the screen will draw `id` at `beat`: its prediction there with the correction it is shown with now. False:
      * not a unit that is led (not ours, or one `Display` leaves to the data).
      */
     [[nodiscard]] bool LeadAt(std::uint32_t id, std::int32_t beat, SSynthTransform& out) const;
-    /** The lead `id` was last shown with, in beats: the units' own, or a hover aircraft's share of it. For the probe.
+    /**
+     * The lead `id` was last shown with, in beats: the units' own, or a hover aircraft's share of it. For the probe.
      */
     [[nodiscard]] float ShownLeadOf(std::uint32_t id) const;
-    /** Whether `id` is currently clamped by `adaptiveCrowdHorizon` (Variant C). For diagnostics/tests. */
+    /**
+     * Whether `id` is currently clamped by `adaptiveCrowdHorizon` (Variant C). For diagnostics/tests.
+     */
     [[nodiscard]] bool IsCrowdClamped(
       std::uint32_t id
     ) const
@@ -333,7 +368,9 @@ namespace scfa::remote::client
       const auto found = mUnits.find(id);
       return found != mUnits.end() && found->second.crowdHoldTicks > 0;
     }
-    /** The lead the last display tick showed own units with, in beats past the beat displayed. */
+    /**
+     * The lead the last display tick showed own units with, in beats past the beat displayed.
+     */
     [[nodiscard]] std::int32_t ShownLead() const noexcept
     {
       return mLedReal - mLowestReal;
@@ -355,7 +392,9 @@ namespace scfa::remote::client
     {
       return mReactionBeats;
     }
-    /** The beat own units are shown at this tick (the display's beat and the lead). */
+    /**
+     * The beat own units are shown at this tick (the display's beat and the lead).
+     */
     [[nodiscard]] std::int32_t LedBeat() const noexcept
     {
       return mLedReal;
@@ -383,7 +422,9 @@ namespace scfa::remote::client
       std::int32_t beat = 0;
       SSynthTransform at;
     };
-    /** An order a unit follows in the prediction: where to, and from which beat. */
+    /**
+     * An order a unit follows in the prediction: where to, and from which beat.
+     */
     struct SGoal
     {
       EGoal kind = EGoal::Move;
@@ -510,20 +551,29 @@ namespace scfa::remote::client
      * is at its goal with the order, and the unit doesn't move.
      */
     [[nodiscard]] bool StandsAt(const SUnit& unit, const SSynthTransform& at, float x, float z) const;
-    /** The server's transform of `unit` at `beat` (its latest at or before); false: none that old. */
+    /**
+     * The server's transform of `unit` at `beat` (its latest at or before); false: none that old.
+     */
     [[nodiscard]] static bool AuthAt(const SUnit& unit, std::int32_t beat, SSynthTransform& out);
-    /** The server's newest transform of `unit` before `beat`, and how many beats before it lies; 0: none. */
+    /**
+     * The server's newest transform of `unit` before `beat`, and how many beats before it lies; 0: none.
+     */
     [[nodiscard]] static std::int32_t AuthBefore(const SUnit& unit, std::int32_t beat, SSynthTransform& out);
-    /** An aircraft's velocity over its last step up to `beat` (world units a second); false: the data doesn't say. */
+    /**
+     * An aircraft's velocity over its last step up to `beat` (world units a second); false: the data doesn't say.
+     */
     [[nodiscard]] bool HoverStepAt(const SUnit& unit, std::int32_t beat, float& vx, float& vz) const;
     [[nodiscard]] bool Raw(const SUnit& unit, std::int32_t beat, SSynthTransform& out) const;
-    /** `Raw` for an aircraft that isn't winged: past the newest view, the sim's hover rule towards its order's point.
+    /**
+     * `Raw` for an aircraft that isn't winged: past the newest view, the sim's hover rule towards its order's point.
      */
     [[nodiscard]] bool RawHover(const SUnit& unit, std::int32_t beat, SSynthTransform& out) const;
     // The place a hover aircraft in a group flies at, read from its last steps on the order: `goal` only guesses it.
     // False: it hasn't flown on the order for long enough, or its views are missing.
     [[nodiscard]] bool HoverSlot(const SUnit& unit, const SGoal& goal, std::int32_t acts, float& x, float& z) const;
-    /** The velocity a hover aircraft wanted, in the middle of some steps: it points to its place. */
+    /**
+     * The velocity a hover aircraft wanted, in the middle of some steps: it points to its place.
+     */
     struct SHoverWant
     {
       float atX = 0.0f; ///< where the aircraft was then
@@ -534,13 +584,21 @@ namespace scfa::remote::client
     };
     // From the last steps up to the view of beat `last`. False: a view of them is missing.
     [[nodiscard]] bool HoverWantAt(const SUnit& unit, std::int32_t last, SHoverWant& out) const;
-    /** `Raw` between two beats (`beat` plus `part` of the next), interpolating position and orientation. */
+    /**
+     * `Raw` between two beats (`beat` plus `part` of the next), interpolating position and orientation.
+     */
     [[nodiscard]] bool RawBetween(const SUnit& unit, std::int32_t beat, float part, SSynthTransform& out) const;
-    /** Whether a hover aircraft is shown ahead now: flying level on a move or a Stop of this client's. */
+    /**
+     * Whether a hover aircraft is shown ahead now: flying level on a move or a Stop of this client's.
+     */
     [[nodiscard]] bool HoverLed(const SUnit& unit) const;
-    /** `Display` for a hover aircraft. */
+    /**
+     * `Display` for a hover aircraft.
+     */
     [[nodiscard]] bool DisplayHover(SUnit& unit, SSynthTransform& last, SSynthTransform& cur);
-    /** `Raw` between two beats, places and facing. */
+    /**
+     * `Raw` between two beats, places and facing.
+     */
     [[nodiscard]] bool RawSteered(const SUnit& unit, std::int32_t beat, float part, SSynthTransform& out) const;
     /**
      * The lead to show a steered unit with: all of it from the tick of a new order on, `bridges` while the views don't
@@ -562,20 +620,29 @@ namespace scfa::remote::client
       const SSynthTransform& raw,
       SSynthTransform& shown
     ) const;
-    /** `Display` for a unit steered as the server steers it. */
+    /**
+     * `Display` for a unit steered as the server steers it.
+     */
     [[nodiscard]] bool DisplaySteered(SUnit& unit, SSynthTransform& last, SSynthTransform& cur);
-    /** The lead to show `unit` with this tick, on its way to `wanted` (its drawn pace changes by a part of a beat). */
+    /**
+     * The lead to show `unit` with this tick, on its way to `wanted` (its drawn pace changes by a part of a beat).
+     */
     [[nodiscard]] float LeadTowards(const SUnit& unit, float wanted, std::int32_t gap) const;
-    /** Holds the newest view against what was predicted of it: hands the unit over to the views, or takes it back. */
+    /**
+     * Holds the newest view against what was predicted of it: hands the unit over to the views, or takes it back.
+     */
     void Foretold(SUnit& unit);
-    /** Whether `unit` has a lead of its own (`SUnit::lead`), not the display's. */
+    /**
+     * Whether `unit` has a lead of its own (`SUnit::lead`), not the display's.
+     */
     [[nodiscard]] bool LeadsAlone(
       const SUnit& unit
     ) const noexcept
     {
       return unit.motion.hover || SteersAsServer(unit);
     }
-    /** Issue #795: a moving unit's drawn facing turned to its drawn step (no sideways slide while a correction fades).
+    /**
+     * Issue #795: a moving unit's drawn facing turned to its drawn step (no sideways slide while a correction fades).
      */
     void
     FaceDrawnStep(SUnit& unit, std::int32_t beat, float fracLead, const SSynthTransform& raw, SSynthTransform& shown);
@@ -584,7 +651,9 @@ namespace scfa::remote::client
      * differs from its motion just before that beat (it turned, braked or got going).
      */
     [[nodiscard]] bool ReactedSince(const SUnit& unit, std::int32_t beat) const;
-    /** Whether `unit` went straight on at an even pace over the three beats before `beat`. */
+    /**
+     * Whether `unit` went straight on at an even pace over the three beats before `beat`.
+     */
     [[nodiscard]] bool SteadyBefore(const SUnit& unit, std::int32_t beat) const;
     // Whether the newest view still has the goal straight behind the unit (`SGoal::sideOpen`).
     [[nodiscard]] bool SideStillOpen(const SUnit& unit, const SGoal& goal) const;
@@ -604,53 +673,79 @@ namespace scfa::remote::client
      * the unit up to a sixth of a unit off, differently each view.
      */
     [[nodiscard]] float SteadyStep(const SUnit& unit, std::int32_t beat) const;
-    /** Whether `unit` is steered by the simulation's rule (`SPredictConfig::steerAsServer`). */
+    /**
+     * Whether `unit` is steered by the simulation's rule (`SPredictConfig::steerAsServer`).
+     */
     [[nodiscard]] bool SteersAsServer(
       const SUnit& unit
     ) const noexcept
     {
       return mConfig.steerAsServer && unit.motion.steered && !unit.motion.hover;
     }
-    /** Whether the unit may stand at (x, z): inside the border, on ground it can be on. */
+    /**
+     * Whether the unit may stand at (x, z): inside the border, on ground it can be on.
+     */
     [[nodiscard]] bool MayStand(const SUnit& unit, float x, float z) const;
-    /** Brings `unit.steering` to the newest beat: the steering of `goal`, the order the data shows it acting on. */
+    /**
+     * Brings `unit.steering` to the newest beat: the steering of `goal`, the order the data shows it acting on.
+     */
     void FollowSteering(SUnit& unit, const SGoal& goal) const;
     /**
      * Whether the server's unit has a newer order's point by `beat`, a beat after that order went in: its last one's
      * route's end doesn't stop it any more, and it goes on as it was steered until it acts on the new one.
      */
     [[nodiscard]] static bool Replaced(const SUnit& unit, const SGoal& goal, std::int32_t beat);
-    /** What the server steers `unit` at on `goal` at `beat` from (x, z): the next corner of its route, or the order's
-     * point. */
+    /**
+     * What the server steers `unit` at on `goal` at `beat` from (x, z): the next corner of its route, or the order's
+     * point.
+     */
     [[nodiscard]] SSteerTarget
     SteersAt(const SUnit& unit, const SGoal& goal, std::int32_t beat, float x, float z) const;
-    /** The share of its speed the water at (x, z) leaves `motion` (`WadingShare`); 1 without the terrain. */
+    /**
+     * The share of its speed the water at (x, z) leaves `motion` (`WadingShare`); 1 without the terrain.
+     */
     [[nodiscard]] float WadingAt(const SPredictMotion& motion, float x, float z) const;
-    /** Whether the server's navigator is done with the route `along`, steered at its corner `at`, from (x, z). */
+    /**
+     * Whether the server's navigator is done with the route `along`, steered at its corner `at`, from (x, z).
+     */
     [[nodiscard]] static bool
     RouteReached(const SGoal& goal, std::span<const std::array<float, 2>> along, std::size_t at, float x, float z);
-    /** The server's route for `goal` as `unit` is steered by it now; empty: none, or none it goes by yet. */
+    /**
+     * The server's route for `goal` as `unit` is steered by it now; empty: none, or none it goes by yet.
+     */
     [[nodiscard]] std::span<const std::array<float, 2>> RouteFor(const SUnit& unit, const SGoal& goal) const;
-    /** The first beat whose place shows the unit acting on `stop`, a Stop goal. */
+    /**
+     * The first beat whose place shows the unit acting on `stop`, a Stop goal.
+     */
     [[nodiscard]] std::int32_t StopShownFrom(const SGoal& stop) const noexcept;
-    /** The goal a unit follows at `beat` in the prediction, null when none. */
+    /**
+     * The goal a unit follows at `beat` in the prediction, null when none.
+     */
     [[nodiscard]] const SGoal* GoalAt(const SUnit& unit, std::int32_t beat) const;
     void Trim(SUnit& unit) const;
-    /** How many real beats up to `real` had no game time. */
+    /**
+     * How many real beats up to `real` had no game time.
+     */
     [[nodiscard]] std::int32_t Stood(std::int32_t real) const noexcept;
-    /** Real beat `real` in game time: the beats before it that ticked (later ones than the newest count as ticking). */
+    /**
+     * Real beat `real` in game time: the beats before it that ticked (later ones than the newest count as ticking).
+     */
     [[nodiscard]] std::int32_t Tick(
       const std::int32_t real
     ) const noexcept
     {
       return real - Stood(real);
     }
-    /** Whether the game stands as far as the client knows: the newest real beat had no game time. */
+    /**
+     * Whether the game stands as far as the client knows: the newest real beat had no game time.
+     */
     [[nodiscard]] bool Standing() const noexcept
     {
       return !mStood.empty() && mStood.back()[1] == mNewestReal;
     }
-    /** The game time an order that goes in at `real` acts from: in a beat without game time, the next that ticks. */
+    /**
+     * The game time an order that goes in at `real` acts from: in a beat without game time, the next that ticks.
+     */
     [[nodiscard]] std::int32_t OrderTick(std::int32_t real) const noexcept;
 
     struct SCrowdEntry

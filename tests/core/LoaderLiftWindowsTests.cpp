@@ -28,7 +28,9 @@
 
 namespace
 {
-  /** A loader of the given priority that sleeps on another thread until its end. */
+  /**
+   * A loader of the given priority that sleeps on another thread until its end.
+   */
   class SleepingLoader
   {
   public:
@@ -78,7 +80,9 @@ namespace
     std::thread mThread; // the last: it uses the rest
   };
 
-  /** A thread of the given priority that waits for `loader` until told to leave, which it does by an exception. */
+  /**
+   * A thread of the given priority that waits for `loader` until told to leave, which it does by an exception.
+   */
   class Waiter
   {
   public:
@@ -213,7 +217,9 @@ namespace
     int value;
   };
 
-  /** The resource type of the test's factory: the factory is found by it. */
+  /**
+   * The resource type of the test's factory: the factory is found by it.
+   */
   class LiftProbeTypeInfo final : public scfa::RType
   {
   public:
@@ -235,7 +241,9 @@ namespace
     }
   };
 
-  /** The preload stays on its thread until the test's go. */
+  /**
+   * The preload stays on its thread until the test's go.
+   */
   class LiftFactory final : public moho::ResourceFactory<LiftProbe>
   {
   public:

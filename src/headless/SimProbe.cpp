@@ -63,7 +63,9 @@ namespace
   std::mutex gOutcomeLock;
   std::string gOutcome;
 
-  /** Ends a run: its outcome for PROBE_State, and the probe no longer running. */
+  /**
+   * Ends a run: its outcome for PROBE_State, and the probe no longer running.
+   */
   void Finish(
     const char* const outcome
   )
@@ -77,7 +79,9 @@ namespace
     gRunning.store(false);
   }
 
-  /** The probe's thread; one still running when the process ends is stopped and waited for. */
+  /**
+   * The probe's thread; one still running when the process ends is stopped and waited for.
+   */
   struct SProbeThread
   {
     std::thread thread;
@@ -94,7 +98,9 @@ namespace
   // Stopped before the end by `gStopBackgroundSim`, which is PROBE_StopAndWait.
   SProbeThread gProbe;
 
-  /** The engine's Lua serialization of a replay header value (VCR reads it back). */
+  /**
+   * The engine's Lua serialization of a replay header value (VCR reads it back).
+   */
   class LuaBytes
   {
   public:
@@ -178,7 +184,9 @@ namespace
     out += value.out;
   }
 
-  /** The ticks the script needs, as mkprobe.schedule_ticks. */
+  /**
+   * The ticks the script needs, as mkprobe.schedule_ticks.
+   */
   [[nodiscard]] int ScheduleTicks()
   {
     int ticks = 5 + kMeasure + 2;
@@ -191,7 +199,9 @@ namespace
     return ticks + 40;
   }
 
-  /** The probe replay, as tools/simspeed/mkprobe.py writes it with --root /scfa/maps/scfa_probe. */
+  /**
+   * The probe replay, as tools/simspeed/mkprobe.py writes it with --root /scfa/maps/scfa_probe.
+   */
   [[nodiscard]] std::string ProbeReplay()
   {
     std::string steps;
@@ -334,7 +344,9 @@ namespace
   using scfa::headless::SProbeStepMark;
   using scfa::headless::SProbeStepResult;
 
-  /** The script's `PROBE STEP` and `PROBE END` lines, which it logs from the probe's sim thread. */
+  /**
+   * The script's `PROBE STEP` and `PROBE END` lines, which it logs from the probe's sim thread.
+   */
   class ProbeLogWatch final : public scfa::LogTarget
   {
   public:
@@ -369,7 +381,9 @@ namespace
       }
     }
 
-    /** The beat `step` ended at, or -1. */
+    /**
+     * The beat `step` ended at, or -1.
+     */
     [[nodiscard]] int EndOf(
       const int step
     )
@@ -458,7 +472,9 @@ namespace
     std::fclose(file);
   }
 
-  /** How a run of the probe's replay ended. */
+  /**
+   * How a run of the probe's replay ended.
+   */
   enum class ERunEnd
   {
     Done,    // the whole replay, or as far as it was asked to go
@@ -467,7 +483,9 @@ namespace
     Failed,
   };
 
-  /** Plays the probe's replay once from its start, to the end of its last step or the time limit. */
+  /**
+   * Plays the probe's replay once from its start, to the end of its last step or the time limit.
+   */
   ERunEnd PlayProbe(
     const std::filesystem::path& replay,
     const std::chrono::steady_clock::time_point started,

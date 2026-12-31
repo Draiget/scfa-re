@@ -45,7 +45,9 @@ namespace scfa::remote::client
       return a.pos_ == b.pos_ && a.orient_ == b.orient_;
     }
 
-    /** Whether two transforms match closely enough that rebasing would be a no-op (handles `q` == `-q`). */
+    /**
+     * Whether two transforms match closely enough that rebasing would be a no-op (handles `q` == `-q`).
+     */
     [[nodiscard]] bool NearlySameTransform(
       const moho::VTransform& a,
       const moho::VTransform& b
@@ -62,7 +64,9 @@ namespace scfa::remote::client
         nearf(a.orient_.y, b.orient_.y * sign, 1e-5f) && nearf(a.orient_.z, b.orient_.z * sign, 1e-5f);
     }
 
-    /** Rebase a world-space point from `baked` space onto `target` space. */
+    /**
+     * Rebase a world-space point from `baked` space onto `target` space.
+     */
     [[nodiscard]] moho::math::Vector3f RebasePoint(
       const moho::math::Vector3f& point,
       const moho::VTransform& bakedInv,
@@ -76,7 +80,9 @@ namespace scfa::remote::client
       return out;
     }
 
-    /** Rotate a direction/tangent vector from `baked` orientation into `target` orientation (no translation). */
+    /**
+     * Rotate a direction/tangent vector from `baked` orientation into `target` orientation (no translation).
+     */
     [[nodiscard]] moho::math::Vector3f RebaseDirection(
       const moho::math::Vector3f& direction,
       moho::VTransform bakedInv,
@@ -88,7 +94,9 @@ namespace scfa::remote::client
       return RebasePoint(direction, bakedInv, target);
     }
 
-    /** The values an op carries, as a vector (`count` of them from `at`), or null when it has fewer. */
+    /**
+     * The values an op carries, as a vector (`count` of them from `at`), or null when it has fewer.
+     */
     [[nodiscard]] const float* Values(
       const wire::SEffectLaneOp& op,
       const std::size_t at,

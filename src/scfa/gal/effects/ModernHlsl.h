@@ -53,7 +53,9 @@ namespace scfa::gal::effects
     Texture3D,
   };
 
-  /** A texture parameter's view in one dimension, on register t<slot>. */
+  /**
+   * A texture parameter's view in one dimension, on register t<slot>.
+   */
   struct TextureSlot
   {
     std::string parameter;
@@ -61,7 +63,9 @@ namespace scfa::gal::effects
     std::uint32_t slot = 0;
   };
 
-  /** One compiled entry point. */
+  /**
+   * One compiled entry point.
+   */
   struct ShaderEntry
   {
     ShaderStage stage = ShaderStage::Vertex;
@@ -71,7 +75,9 @@ namespace scfa::gal::effects
     std::string alphaTest{}; // Added in our engine implementation: "|alphatest(5,128)", the test its code has, or empty
   };
 
-  /** One member of a struct parameter, relative to the start of its element. */
+  /**
+   * One member of a struct parameter, relative to the start of its element.
+   */
   struct ConstantMember
   {
     std::uint32_t offset = 0;
@@ -84,7 +90,9 @@ namespace scfa::gal::effects
     ScalarType scalarType = ScalarType::Float;
   };
 
-  /** Where one parameter lives in $Globals (row-major packing, -Zpr). */
+  /**
+   * Where one parameter lives in $Globals (row-major packing, -Zpr).
+   */
   struct ConstantSlot
   {
     std::uint32_t parameter = 0;         // index into EffectDescription::parameters
@@ -115,11 +123,15 @@ namespace scfa::gal::effects
     std::vector<std::string> notes;
   };
 
-  /** Registers the generated views and samplers stay below. */
+  /**
+   * Registers the generated views and samplers stay below.
+   */
   inline constexpr std::uint32_t kMaxTextureSlots = 64;
   inline constexpr std::uint32_t kMaxSamplerSlots = 64;
 
-  /** Added in our engine implementation: the registers of an effect's texture array, the last of the views'. */
+  /**
+   * Added in our engine implementation: the registers of an effect's texture array, the last of the views'.
+   */
   inline constexpr std::uint32_t kTextureListSlot = 16;
   inline constexpr std::uint32_t kTextureListSize = kMaxTextureSlots - kTextureListSlot;
 
@@ -129,6 +141,8 @@ namespace scfa::gal::effects
    */
   [[nodiscard]] ModernEffect GenerateModernHlsl(std::string_view source, EffectDescription& description);
 
-  /** HLSL packing of the numeric parameters, in declaration order. */
+  /**
+   * HLSL packing of the numeric parameters, in declaration order.
+   */
   [[nodiscard]] ConstantLayout ComputeConstantLayout(const EffectDescription& description);
 } // namespace scfa::gal::effects

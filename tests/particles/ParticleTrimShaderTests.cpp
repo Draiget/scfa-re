@@ -37,7 +37,9 @@ namespace
   // for each particle over the pixel; WholeSquaresInOtherTrianglesDifferAsMuch has the proof.
   constexpr float kRounding = 0.012F;
 
-  /** The textures of the scene, with the frames each has: soft spots, a streak, sparks, a sheet of frames. */
+  /**
+   * The textures of the scene, with the frames each has: soft spots, a streak, sparks, a sheet of frames.
+   */
   struct Sheet
   {
     Frames frames;
@@ -101,7 +103,9 @@ namespace
     bool runs = false; // one draw with a run for each technique (ParticleMerge.h)
   };
 
-  /** The polygon a particle is drawn as. */
+  /**
+   * The polygon a particle is drawn as.
+   */
   enum class Cut
   {
     Hull,
@@ -146,7 +150,9 @@ namespace
       gpu.SetTexture(kRamp, ForTheCard({ramp}));
     }
 
-    /** Draws the technique's particles with each texture, as squares and as polygons, and compares the pictures. */
+    /**
+     * Draws the technique's particles with each texture, as squares and as polygons, and compares the pictures.
+     */
     void Compare(
       const std::string& name,
       const float size,
@@ -254,7 +260,9 @@ namespace
       return particles;
     }
 
-    /** The shader's table for the shape of a texture. */
+    /**
+     * The shader's table for the shape of a texture.
+     */
     [[nodiscard]] const std::vector<float>& TableOf(
       const std::size_t sheet,
       const Shown shown,

@@ -493,7 +493,9 @@ namespace
   std::unique_ptr<scfa::Stream> sLiveReplay;
   fa::string sLiveReplayWaits;
 
-  /// Opens a live game's stream when it isn't open yet. False: its first bytes aren't here after `wait`.
+  /**
+   * Opens a live game's stream when it isn't open yet. False: its first bytes aren't here after `wait`.
+   */
   [[nodiscard]] bool LiveReplayReady(
     const fa::string& line,
     const std::chrono::milliseconds wait
@@ -519,8 +521,10 @@ namespace
     return true;
   }
 
-  /// Added in our engine implementation: `/replay` with FAF's .fafreplay plays the replay stream inside it (decoded as
-  /// the launcher's Replays page decodes it; its map and mods must already be installed).
+  /**
+   * Added in our engine implementation: `/replay` with FAF's .fafreplay plays the replay stream inside it (decoded as
+   * the launcher's Replays page decodes it; its map and mods must already be installed).
+   */
   [[nodiscard]] fa::auto_ptr<moho::SWldSessionInfo> SetupCommandLineReplay(
     const fa::string& given,
     fa::string* const failureReason
@@ -624,7 +628,9 @@ namespace
     (void)moho::UI_StartSplashScreens();
   }
 
-  /// The session of the replay `given` begins; one that is refused leaves the player at the main menu, told why.
+  /**
+   * The session of the replay `given` begins; one that is refused leaves the player at the main menu, told why.
+   */
   void BeginCommandLineReplay(
     const fa::string& given
   )
@@ -671,7 +677,9 @@ namespace
     BeginCommandLineReplay(args[0]);
   }
 
-  /// Added in our engine implementation: a frame of the wait StartReplayFromCommandLine began, if it did.
+  /**
+   * Added in our engine implementation: a frame of the wait StartReplayFromCommandLine began, if it did.
+   */
   void WaitForLiveReplay()
   {
     if (sLiveReplayWaits.empty()) {
@@ -1145,7 +1153,9 @@ namespace
     return x != kNoPlace && y != kNoPlace ? platform::window::DisplayAtPoint(x, y) : 0;
   }
 
-  /** @brief The client size of the game's window as the profile saved it, in pixels, or that of a first start. */
+  /**
+   * @brief The client size of the game's window as the profile saved it, in pixels, or that of a first start.
+   */
   [[nodiscard]] moho::ScreenExtent SizeOfNewWindow(
     moho::IUserPrefs* const preferences
   )
@@ -1748,7 +1758,9 @@ namespace
     &sc_AskForSpeed
   );
 
-  /** Added in our engine implementation: what the game and its launcher have under way now. */
+  /**
+   * Added in our engine implementation: what the game and its launcher have under way now.
+   */
   [[nodiscard]] moho::UnderWay WhatIsUnderWay()
   {
     using moho::EWldFrameAction;
@@ -1775,7 +1787,9 @@ namespace
     return underWay;
   }
 
-  /** Added in our engine implementation (issue #931): asks the system for speed, stopped by CScApp::Destroy. */
+  /**
+   * Added in our engine implementation (issue #931): asks the system for speed, stopped by CScApp::Destroy.
+   */
   [[nodiscard]] platform::speed::Keeper& SpeedKeeper()
   {
     [[clang::no_destroy]] static platform::speed::Keeper keeper(
@@ -1813,7 +1827,9 @@ namespace
   }
 
 #if SCFA_PLATFORM_ANDROID // a phone stops an app the player leaves (platform/Background.h)
-  /** Added in our engine implementation: says what would have to go on if the player left the app now. */
+  /**
+   * Added in our engine implementation: says what would have to go on if the player left the app now.
+   */
   void TellWhatGoesOn(
     const moho::UnderWay& underWay
   )
@@ -2103,7 +2119,9 @@ namespace
     EndWithoutTheRest();
   }
 
-  /** The same for a simulation. The player closed the program, so no error window comes. */
+  /**
+   * The same for a simulation. The player closed the program, so no error window comes.
+   */
   void EndWithoutTheSim()
   {
     scfa::Warnf("The simulation doesn't stop, the program ends without it.");
@@ -2210,7 +2228,9 @@ namespace
     }
   }
 
-  /** Added in our engine implementation: a gal device API's name for the log. */
+  /**
+   * Added in our engine implementation: a gal device API's name for the log.
+   */
   [[nodiscard]] const char* DeviceApiLogName(
     const scfa::gal::DeviceApi api
   ) noexcept

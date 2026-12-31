@@ -32,7 +32,8 @@ namespace moho::terrain
     std::string error; // why nothing was patched, when `patched` is false
   };
 
-  /** `check` gives a skipped layer a glaring colour instead of 0: the picture stays the same only if the skip is right.
+  /**
+   * `check` gives a skipped layer a glaring colour instead of 0: the picture stays the same only if the skip is right.
    */
   TerrainStrataPatchResult PatchTerrainStrataSkip(std::string& source, bool check);
 } // namespace moho::terrain

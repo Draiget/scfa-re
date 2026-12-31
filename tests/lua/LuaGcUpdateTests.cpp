@@ -45,7 +45,9 @@ namespace
   using LuaPlus::LuaObject;
   using LuaPlus::LuaState;
 
-  /** Counts the differences lua_GcCheck reports, and what a sweep finds wrong with its places to split the lists at. */
+  /**
+   * Counts the differences lua_GcCheck reports, and what a sweep finds wrong with its places to split the lists at.
+   */
   class CheckLog
   {
   public:
@@ -66,7 +68,9 @@ namespace
     CheckLog(const CheckLog&) = delete;
     CheckLog& operator=(const CheckLog&) = delete;
 
-    /** Makes the listener before the first test, while no other thread can log. */
+    /**
+     * Makes the listener before the first test, while no other thread can log.
+     */
     struct Attach final : testing::Environment
     {
       void SetUp() override
@@ -80,7 +84,9 @@ namespace
     std::string first;
 
   private:
-    /** Stays until the end, as a pool's threads may still log their start when a test's own is gone. */
+    /**
+     * Stays until the end, as a pool's threads may still log their start when a test's own is gone.
+     */
     struct Target final : scfa::LogTarget
     {
       Target()
@@ -127,7 +133,9 @@ namespace
   [[maybe_unused]] const testing::Environment* const sAttach =
     testing::AddGlobalTestEnvironment(new CheckLog::Attach); // the framework deletes it
 
-  /** A userdata payload whose destructor, the finalizer, notes its id. */
+  /**
+   * A userdata payload whose destructor, the finalizer, notes its id.
+   */
   std::vector<int> sFinalized;
   std::function<void(int)> sOnFinalize; // the rest of the finalizer
 
@@ -166,7 +174,9 @@ namespace
   };
 
 #if SCFA_ARCH_64BIT
-  /// The type of the sim's unit category sets. It outlives every state, as in the game.
+  /**
+   * The type of the sim's unit category sets. It outlives every state, as in the game.
+   */
   moho::EntityCategoryTypeInfo& SetType()
   {
     static moho::EntityCategoryTypeInfo type;
@@ -229,10 +239,14 @@ namespace
     function round(n) for i = 1, n do ops[rnd(table.getn(ops))]() end collectgarbage() end
   )";
 
-  /// kProgram for the tests that compare the heap's size between two states.
+  /**
+   * kProgram for the tests that compare the heap's size between two states.
+   */
   const std::string kSizedProgram = std::string("named = true ") + kProgram;
 
-  /** Whether two runs gave the same numbers; else says where they part. */
+  /**
+   * Whether two runs gave the same numbers; else says where they part.
+   */
   testing::AssertionResult Same(
     const std::vector<int>& one,
     const std::vector<int>& other
@@ -247,7 +261,9 @@ namespace
                                        << (at.in2 != other.end() ? *at.in2 : -1);
   }
 
-  /** Waits for the thread between two collections to give all memory back. */
+  /**
+   * Waits for the thread between two collections to give all memory back.
+   */
   [[nodiscard]] bool MemoryIsGone()
   {
     const auto end = std::chrono::steady_clock::now() + std::chrono::seconds(20);
@@ -259,7 +275,9 @@ namespace
 
   struct LuaGcUpdate : testing::Test
   {
-    /** Runs `body(state)` as the sim, with workers, every collection compared; returns the differences. */
+    /**
+     * Runs `body(state)` as the sim, with workers, every collection compared; returns the differences.
+     */
     template <class Body>
     int Compared(
       Body&& body
@@ -287,8 +305,10 @@ namespace
       ASSERT_EQ(LuaCallProtected(lua, 0, 0), 0) << lua_tostring(lua, -1);
     }
 
-    /// Small collections until memory went back `times` times. A fixed number of them isn't enough: while the thread
-    /// between them gets no core, each can mark a whole table again, and then it counts as a large one.
+    /**
+     * Small collections until memory went back `times` times. A fixed number of them isn't enough: while the thread
+     * between them gets no core, each can mark a whole table again, and then it counts as a large one.
+     */
     void CollectUntilGivenBack(
       LuaState& state,
       const long times
@@ -300,7 +320,9 @@ namespace
       }
     }
 
-    /// The collectors' pool ends its threads, and starts new ones when it is asked for some.
+    /**
+     * The collectors' pool ends its threads, and starts new ones when it is asked for some.
+     */
     static void EndCollectors()
     {
       moho::lua_GcWorkers = 0;
@@ -678,7 +700,9 @@ namespace
     EXPECT_EQ(Stats().fullMarks, 1);
   }
 
-  /// The table in which `table.insert` notes how long a table is, and how many entries it has.
+  /**
+   * The table in which `table.insert` notes how long a table is, and how many entries it has.
+   */
   Table* LengthsOf(
     LuaState& state
   )
@@ -1184,7 +1208,9 @@ namespace
   }
 #endif
 
-  /// A step of the sim that runs `state` ends.
+  /**
+   * A step of the sim that runs `state` ends.
+   */
   void StepEnds(
     LuaState& state
   )
@@ -1192,7 +1218,9 @@ namespace
     lua::SimStepEnded(&state);
   }
 
-  /// Whether the last collection left its object list to be swept later.
+  /**
+   * Whether the last collection left its object list to be swept later.
+   */
   [[nodiscard]] bool SweepWaits(
     LuaState& state
   )
@@ -1210,8 +1238,10 @@ namespace
     to.push_back(static_cast<int>(state.GetCState()->l_G->GCthreshold));
   }
 
-  /// How a test of `lua_GcSweepAfter` runs: the first way is what the others are compared with. With lua_GcCheck every
-  /// other sweep ends in its collection, so that the other checks see what it left.
+  /**
+   * How a test of `lua_GcSweepAfter` runs: the first way is what the others are compared with. With lua_GcCheck every
+   * other sweep ends in its collection, so that the other checks see what it left.
+   */
   struct SweepWay
   {
     int after = 0;
@@ -1810,7 +1840,9 @@ namespace
     EXPECT_GT(Stats().checked, 40);
   }
 
-  /** The memory beside the heap once the thread that makes it ready has stopped. */
+  /**
+   * The memory beside the heap once the thread that makes it ready has stopped.
+   */
   [[nodiscard]] std::size_t SettledMemory()
   {
     std::size_t memory = moho::LuaGcUpdateGetStats().memory;
@@ -2410,7 +2442,9 @@ namespace
     EXPECT_LE(Stats().fullMarks, 3); // else the logs are not what the collections go by
   }
 
-  /** Workers for collections off the sim's thread, as the interface has them; `sOn` turns them on. */
+  /**
+   * Workers for collections off the sim's thread, as the interface has them; `sOn` turns them on.
+   */
   struct OtherWorkers
   {
     static inline bool sOn = false;
@@ -2658,7 +2692,9 @@ namespace
     end
   )";
 
-  /// Plays kDropped, `heap` gets its size after every collection.
+  /**
+   * Plays kDropped, `heap` gets its size after every collection.
+   */
   void PlayDropped(
     LuaState& state,
     std::vector<int>& heap
@@ -2750,7 +2786,9 @@ namespace
     end
   )";
 
-  /// The collectors a sim has.
+  /**
+   * The collectors a sim has.
+   */
   struct SCollector
   {
     const char* name;
@@ -3682,7 +3720,9 @@ namespace
     ) << first;
   }
 
-  /** Compiles `source`, a function's text, and calls it with the value on top of the stack, which it pops. */
+  /**
+   * Compiles `source`, a function's text, and calls it with the value on top of the stack, which it pops.
+   */
   void Give(
     lua_State* const lua,
     const std::string& source
@@ -3695,7 +3735,9 @@ namespace
     ASSERT_EQ(LuaCallProtected(lua, 1, 0), 0) << lua_tostring(lua, -1);
   }
 
-  /** Pushes the global `name` below the value on top. */
+  /**
+   * Pushes the global `name` below the value on top.
+   */
   void Under(
     lua_State* const lua,
     const char* const name
@@ -3705,7 +3747,9 @@ namespace
     lua_insert(lua, -2);
   }
 
-  /** The value on top as an object, popped. */
+  /**
+   * The value on top as an object, popped.
+   */
   [[nodiscard]] LuaObject Popped(
     LuaState& state
   )
@@ -3715,7 +3759,9 @@ namespace
     return value;
   }
 
-  /** One way to store the value on top of the stack where only that place holds it; it pops the value. */
+  /**
+   * One way to store the value on top of the stack where only that place holds it; it pops the value.
+   */
   struct Way
   {
     const char* name;
@@ -4151,7 +4197,9 @@ namespace
     EXPECT_LE(Stats().fullMarks, 1);
   }
 
-  /// The list of `state`'s LuaObjects.
+  /**
+   * The list of `state`'s LuaObjects.
+   */
   std::vector<const LuaObject*> ObjectsOf(
     const LuaState& state
   )
@@ -4224,9 +4272,11 @@ namespace
     EXPECT_EQ(Stats().failures, 0);
   }
 
-  /// Runs `use(second, held)` and then closes `second` on another thread, while this one, which collected `second`
-  /// before, collects `state`. The two share only relaxed atomics up to then: the race build must see each write to the
-  /// same word.
+  /**
+   * Runs `use(second, held)` and then closes `second` on another thread, while this one, which collected `second`
+   * before, collects `state`. The two share only relaxed atomics up to then: the race build must see each write to the
+   * same word.
+   */
   template <class Run, class Use>
   void UseCollectedStateElsewhere(
     LuaState& state,
@@ -4332,7 +4382,9 @@ namespace
     ) << first;
   }
 
-  /// A C function whose upvalue is a number until `lua_tostring` or `lua_strlen` makes a text of it, in place.
+  /**
+   * A C function whose upvalue is a number until `lua_tostring` or `lua_strlen` makes a text of it, in place.
+   */
   template <class Convert>
   void PushNumberKeeper(
     lua_State* const lua,

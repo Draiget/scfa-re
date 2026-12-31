@@ -26,8 +26,10 @@
 // there.
 namespace
 {
-  /// The process clock starts here, not at 0: XACT treats a zero timestamp as
-  /// "never set".
+  /**
+   * The process clock starts here, not at 0: XACT treats a zero timestamp as
+   * "never set".
+   */
   constexpr LONGLONG kClockBaseSeconds = 60;
 
   struct XactClockOrigin
@@ -43,7 +45,9 @@ namespace
   XactClockOrigin sOrigin{};
   std::once_flag sOriginOnce;
 
-  /// The clock Windows reports, moved forward by the test offset.
+  /**
+   * The clock Windows reports, moved forward by the test offset.
+   */
   [[nodiscard]] LONGLONG ReadSystemCounter()
   {
     LARGE_INTEGER counter{};
@@ -69,8 +73,10 @@ namespace
     return ReadSystemTicks() - sOrigin.mTicksAtStart + static_cast<DWORD>(kClockBaseSeconds * 1000);
   }
 
-  /// Test only (`/realtickcount` with SCFA_TEST_TICK_OFFSET_DAYS): the system
-  /// clock as a machine up that many days longer would report it.
+  /**
+   * Test only (`/realtickcount` with SCFA_TEST_TICK_OFFSET_DAYS): the system
+   * clock as a machine up that many days longer would report it.
+   */
   BOOL WINAPI QueryShiftedSystemCounter(
     LARGE_INTEGER* const counter
   )
@@ -118,7 +124,9 @@ namespace
     return reinterpret_cast<T*>(reinterpret_cast<char*>(module) + rva);
   }
 
-  /// Rewrites the module's KERNEL32 import slots named in `replacements`.
+  /**
+   * Rewrites the module's KERNEL32 import slots named in `replacements`.
+   */
   int PatchKernel32Imports(
     const HMODULE module,
     const std::span<ImportReplacement> replacements

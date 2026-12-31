@@ -34,22 +34,32 @@ TString* luaS_newlstr(
   return newlstr(hashValue, state, source, length);
 }
 
-/// Captures one pattern may hold open at once (upstream `MAXCAPTURES`).
-/// `start_capture` raises "too many captures" on the 33rd.
+/**
+ * Captures one pattern may hold open at once (upstream `MAXCAPTURES`).
+ * `start_capture` raises "too many captures" on the 33rd.
+ */
 constexpr int MAXCAPTURES = 32;
 
-/// A capture that has been opened by `(` but not yet closed by `)`.
+/**
+ * A capture that has been opened by `(` but not yet closed by `)`.
+ */
 constexpr int CAP_UNFINISHED = -1;
 
-/// A position capture, `()`, which yields an index rather than a slice.
+/**
+ * A position capture, `()`, which yields an index rather than a slice.
+ */
 constexpr int CAP_POSITION = -2;
 
-/// The pattern matcher's working state, threaded through every `match*`
-/// helper below - upstream's `MatchState` from lstrlib.c.
+/**
+ * The pattern matcher's working state, threaded through every `match*`
+ * helper below - upstream's `MatchState` from lstrlib.c.
+ */
 struct MatchState
 {
-  /// Where one capture began, and how long it is - or one of the two
-  /// sentinels above, which is why `len` is signed.
+  /**
+   * Where one capture began, and how long it is - or one of the two
+   * sentinels above, which is why `len` is signed.
+   */
   struct Capture
   {
     const char* init;

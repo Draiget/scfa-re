@@ -196,7 +196,9 @@ int luaB_loadfile_mounted(
   return 2;
 }
 
-/** Added in our engine implementation: `dofile` beside `luaB_loadfile_mounted`. */
+/**
+ * Added in our engine implementation: `dofile` beside `luaB_loadfile_mounted`.
+ */
 int luaB_dofile_mounted(
   lua_State* const state
 )
@@ -360,7 +362,9 @@ constexpr int kCallInfoStateInC = 2;
  */
 constexpr int kCallInfoStateRunningLuaFrame = 3;
 
-/** Argument C of an instruction: bits 6..14. */
+/**
+ * Argument C of an instruction: bits 6..14.
+ */
 [[nodiscard]] constexpr int GetInstructionArgC(
   const Instruction instruction
 )
@@ -1390,7 +1394,9 @@ namespace moho
     &lua_GlobalCache
   );
 
-  /// Added in our engine implementation: a test mode of lua_GlobalCache.
+  /**
+   * Added in our engine implementation: a test mode of lua_GlobalCache.
+   */
   bool lua_GlobalCacheCheck = false;
 
   TConVar<bool> gTConVar_lua_GlobalCacheCheck(
@@ -1660,7 +1666,9 @@ namespace moho
     &lua_GcUpdate
   );
 
-  /// Added in our engine implementation: `lua_GcSetFinalizers`, see LuaGcSwitches.h. Live (next collection).
+  /**
+   * Added in our engine implementation: `lua_GcSetFinalizers`, see LuaGcSwitches.h. Live (next collection).
+   */
   bool lua_GcSetFinalizers = true;
   std::atomic<std::size_t> gLuaGcSetsFinalized{0};
 
@@ -1671,7 +1679,9 @@ namespace moho
     &lua_GcSetFinalizers
   );
 
-  /// Added in our engine implementation: `lua_GcUpdateAlone`, see LuaGcSwitches.h. Live (next collection).
+  /**
+   * Added in our engine implementation: `lua_GcUpdateAlone`, see LuaGcSwitches.h. Live (next collection).
+   */
   bool lua_GcUpdateAlone = true;
 
   TConVar<bool> gTConVar_lua_GcUpdateAlone(
@@ -1680,7 +1690,9 @@ namespace moho
     &lua_GcUpdateAlone
   );
 
-  /// Added in our engine implementation: `lua_GcSweepAfter`, see LuaGcSwitches.h. Live (next collection).
+  /**
+   * Added in our engine implementation: `lua_GcSweepAfter`, see LuaGcSwitches.h. Live (next collection).
+   */
   int lua_GcSweepAfter = 2;
   std::atomic<std::size_t> gLuaGcSweepsAfter{0};
   std::atomic<int> gLuaGcSweepAfterFails{0};
@@ -1790,7 +1802,9 @@ namespace moho
 } // namespace moho
 
 extern "C++" {
-/** Added in our engine implementation. */
+/**
+ * Added in our engine implementation.
+ */
 void LuaLeanCheckFrame(
   const CallInfo* const ci,
   const char* const where
@@ -1892,8 +1906,10 @@ namespace
     }
   };
 
-  /// The sim's pool for a collection: the collectors' own when `lua_GcWorkers` asks for more threads than the sim
-  /// workers have (added in our engine implementation), else the sim workers.
+  /**
+   * The sim's pool for a collection: the collectors' own when `lua_GcWorkers` asks for more threads than the sim
+   * workers have (added in our engine implementation), else the sim workers.
+   */
   [[nodiscard]] GcWorkerPoolInfo SimGcPool() noexcept
   {
     const unsigned int simWorkers = moho::CSimWorkerPool::Get().WorkerCount();
@@ -1906,7 +1922,9 @@ namespace
 
   namespace gc_verify
   {
-    /// Whether this thread's collection is checked: only the sim's are, as the reference below is one per process.
+    /**
+     * Whether this thread's collection is checked: only the sim's are, as the reference below is one per process.
+     */
     constinit thread_local bool tEnabled = false;
 
     [[nodiscard]] bool Enabled() noexcept
@@ -2014,7 +2032,9 @@ namespace
       }
     }
 
-    /// The serial reference of one propagation, taken before the parallel one runs.
+    /**
+     * The serial reference of one propagation, taken before the parallel one runs.
+     */
     struct MarkReference
     {
       std::vector<GCObject*> objects;

@@ -11,7 +11,9 @@ namespace moho
   {
     constexpr std::uint16_t kUnknown = 0xFFFFU; // higher than any ray
 
-    /** Halves of a level of `squares` squares each way: a row and a column more, and an even row. */
+    /**
+     * Halves of a level of `squares` squares each way: a row and a column more, and an even row.
+     */
     [[nodiscard]] constexpr std::uint32_t HalvesOf(
       const int squares
     ) noexcept
@@ -28,7 +30,9 @@ namespace moho
     // The most parts the shader cuts a ray into; it traces one that needs more.
     constexpr float kMostParts = 12.0f;
 
-    /** `height` in 1/128 units, never less than it is. */
+    /**
+     * `height` in 1/128 units, never less than it is.
+     */
     [[nodiscard]] std::uint16_t RoundedUp(
       const float height
     ) noexcept

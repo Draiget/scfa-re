@@ -23,7 +23,9 @@
 
 namespace scfa::remote::client
 {
-  /** One view as it came: its beat, the server's stamp of it and this side's clock, in seconds. */
+  /**
+   * One view as it came: its beat, the server's stamp of it and this side's clock, in seconds.
+   */
   struct SViewArrival
   {
     std::int32_t beat = 0;
@@ -38,7 +40,9 @@ namespace scfa::remote::client
     Buffered, // `CInterpBuffer` with the given config
   };
 
-  /** Issue #529: when the display started showing one real beat. */
+  /**
+   * Issue #529: when the display started showing one real beat.
+   */
   struct SBeatShown
   {
     std::int32_t beat = 0;
@@ -66,7 +70,8 @@ namespace scfa::remote::client
     std::vector<SBeatShown> shown; // every real beat the display took, in order
   };
 
-  /** Issue #717: one long frame of the game's thread: the first that starts at `atSeconds` (arrivals' clock) or later.
+  /**
+   * Issue #717: one long frame of the game's thread: the first that starts at `atSeconds` (arrivals' clock) or later.
    */
   struct SLongFrame
   {
@@ -90,6 +95,8 @@ namespace scfa::remote::client
     bool linkThread = true
   );
 
-  /** One line of a run's counts, for logs: `label: stalls ..., jumps ..., ...`. */
+  /**
+   * One line of a run's counts, for logs: `label: stalls ..., jumps ..., ...`.
+   */
   [[nodiscard]] std::string DescribeDisplayRun(const char* label, const SDisplayRun& run);
 } // namespace scfa::remote::client

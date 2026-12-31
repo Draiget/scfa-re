@@ -122,7 +122,9 @@ namespace moho
     };
     static_assert(sizeof(TaaConstants) == 256, "TaaConstants matches the shader's cbuffer");
 
-    /** The radical inverse of `index` in `base`: the Halton sequence, 0 to 1. */
+    /**
+     * The radical inverse of `index` in `base`: the Halton sequence, 0 to 1.
+     */
     [[nodiscard]] float Halton(
       std::uint32_t index,
       const std::uint32_t base
@@ -138,7 +140,9 @@ namespace moho
       return result;
     }
 
-    /** ren_TaaHistory as the resolve takes it. */
+    /**
+     * ren_TaaHistory as the resolve takes it.
+     */
     [[nodiscard]] float HistoryShare()
     {
       return std::clamp(ren_TaaHistory, 0.0f, 0.97f);

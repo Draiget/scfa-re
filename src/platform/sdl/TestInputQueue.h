@@ -28,13 +28,17 @@ namespace platform::window::sdl
     Uint32 firstRejectedType = 0;
     Uint64 lastIssuedTimestamp = 0;
 
-    /** A new script may start while the last release is still queued. */
+    /**
+     * A new script may start while the last release is still queued.
+     */
     void Reset() noexcept
     {
       *this = {.lastIssuedTimestamp = lastIssuedTimestamp};
     }
 
-    /** Every automatic stamp follows earlier presses, even when SDL's clock has not advanced. */
+    /**
+     * Every automatic stamp follows earlier presses, even when SDL's clock has not advanced.
+     */
     [[nodiscard]] Uint64 NextTimestamp() const noexcept
     {
       const Uint64 next = lastIssuedTimestamp + (lastIssuedTimestamp != std::numeric_limits<Uint64>::max());
@@ -74,7 +78,9 @@ namespace platform::window::sdl
       return false;
     }
 
-    /** @brief Compare the scripted fields before and after SDL callbacks, excluding padding. */
+    /**
+     * @brief Compare the scripted fields before and after SDL callbacks, excluding padding.
+     */
     [[nodiscard]] static bool MatchesSubmission(
       const SDL_Event& requested,
       const SDL_Event& actual

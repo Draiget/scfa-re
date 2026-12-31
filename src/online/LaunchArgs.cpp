@@ -50,7 +50,9 @@ namespace scfa::online
       }
     }
 
-    /** A rating as the clients write it: whole numbers without decimals (launcher.rs keeps them as i32). */
+    /**
+     * A rating as the clients write it: whole numbers without decimals (launcher.rs keeps them as i32).
+     */
     std::string RatingText(
       const double value
     )
@@ -72,7 +74,9 @@ namespace scfa::online
       return static_cast<int>(value->number);
     }
 
-    /** The faction of a matchmaker game: a number from FAF's lobby server, a name from its game service. */
+    /**
+     * The faction of a matchmaker game: a number from FAF's lobby server, a name from its game service.
+     */
     std::optional<int> ReadFaction(
       const JsonNode& node
     )

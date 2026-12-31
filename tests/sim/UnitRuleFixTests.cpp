@@ -16,7 +16,9 @@ namespace
 {
   using scfa::tests::LoneUnit;
 
-  /// Four units; `assist(a, b)` makes unit a assist unit b. The links go before the units do.
+  /**
+   * Four units; `assist(a, b)` makes unit a assist unit b. The links go before the units do.
+   */
   struct Chain
   {
     std::array<std::unique_ptr<moho::Unit>, 4> units{LoneUnit(), LoneUnit(), LoneUnit(), LoneUnit()};

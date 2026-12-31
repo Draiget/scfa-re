@@ -36,7 +36,9 @@ namespace
     return lhs.mBoneIndex < rhs.mBoneIndex;
   }
 
-  /** The floats of a bone's record: its rest transform, and its place and rotation in the parent. */
+  /**
+   * The floats of a bone's record: its rest transform, and its place and rotation in the parent.
+   */
   struct SScmBoneFloats
   {
     float mBasisRow0[4]; // row 0: x,y,z used, w padding

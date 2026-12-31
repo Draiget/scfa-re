@@ -54,7 +54,9 @@ namespace
   using Vec3 = moho::math::Vector3f;
   using Entities = BVSet<EntId, EntIdUniverse>;
 
-  /// An order the simulation got.
+  /**
+   * An order the simulation got.
+   */
   struct SSent
   {
     std::vector<std::uint32_t> mUnits;
@@ -62,7 +64,9 @@ namespace
     bool mClearsQueue;
   };
 
-  /// The driver of a game whose clients are `mClients`. It writes down the orders and the ones taken back.
+  /**
+   * The driver of a game whose clients are `mClients`. It writes down the orders and the ones taken back.
+   */
   class CClientsDriver final : public ISTIDriver
   {
   public:
@@ -138,7 +142,9 @@ namespace
     // clang-format on
   };
 
-  /// The link to another player, who hears nothing: the tests put what that one says into `CPeerFeatures` themselves.
+  /**
+   * The link to another player, who hears nothing: the tests put what that one says into `CPeerFeatures` themselves.
+   */
   class CDeafLink final : public INetConnection
   {
   public:
@@ -157,13 +163,17 @@ namespace
   CClientsDriver* sDriver = nullptr;
 
   constexpr std::int32_t kMapSize = 128;
-  /// Where the building goes, and the one that stands there.
+  /**
+   * Where the building goes, and the one that stands there.
+   */
   constexpr SCoordsVec2 kPlace{64.0f, 64.0f};
 
   class BuildPlacement : public ::testing::Test
   {
   protected:
-    /// Outlives the clients of `mDriver`, which unlink from it.
+    /**
+     * Outlives the clients of `mDriver`, which unlink from it.
+     */
     CDeafLink mLink;
     CClientsDriver mDriver;
     SessionSimDriverHook mGameDriver{sSessionSimDriver};
@@ -228,7 +238,9 @@ namespace
       mDriver.mClients->CreateLocalClient("local", 0, 1, 0);
     }
 
-    /// With a player who announces nothing, as one on FAF's own exe.
+    /**
+     * With a player who announces nothing, as one on FAF's own exe.
+     */
     void PlayWithARetailPlayer()
     {
       mDriver.mClients.reset(CLIENT_CreateClientManager(2, nullptr, 0, true));
@@ -236,7 +248,9 @@ namespace
       mDriver.mClients->CreateNullClient("retail", 1, 2, 1);
     }
 
-    /// With a player who announces `feature` alone; this client announces all it has.
+    /**
+     * With a player who announces `feature` alone; this client announces all it has.
+     */
     void PlayWithAPlayerWhoHas(
       const EPeerFeature feature
     )
@@ -254,13 +268,17 @@ namespace
       clients.mPeerFeatures->Receive(clients, *other, message);
     }
 
-    /// A server game's client manager has no lockstep clients.
+    /**
+     * A server game's client manager has no lockstep clients.
+     */
     void PlayOnAServer()
     {
       mDriver.mClients.reset(CLIENT_CreateClientManager(0, nullptr, 0, false));
     }
 
-    /// A unit in sight, alive and finished; the session owns it.
+    /**
+     * A unit in sight, alive and finished; the session owns it.
+     */
     UserUnit& Put(
       const RUnitBlueprint& blueprint,
       const SCoordsVec2 at
@@ -430,8 +448,10 @@ TEST_F(
 
 namespace
 {
-  /// Snap Blocked Buildings (`ui_SnapBlockedBuildings`): the structure stands at `kPlace`, 4 by 4 cells, and a second
-  /// one is placed near it.
+  /**
+   * Snap Blocked Buildings (`ui_SnapBlockedBuildings`): the structure stands at `kPlace`, 4 by 4 cells, and a second
+   * one is placed near it.
+   */
   class SnapBlockedBuildings : public BuildPlacement
   {
   protected:
@@ -457,7 +477,9 @@ namespace
       BuildPlacement::TearDown();
     }
 
-    /// Where the structure goes with the cursor there: `{0, 0}` where the cursor stays the one who says.
+    /**
+     * Where the structure goes with the cursor there: `{0, 0}` where the cursor stays the one who says.
+     */
     [[nodiscard]] SCoordsVec2 Goes(
       const float x,
       const float z
@@ -467,7 +489,9 @@ namespace
       return place ? SCoordsVec2{place->x, place->z} : SCoordsVec2{0.0f, 0.0f};
     }
 
-    /// Gives what it is beside cheaper upkeep, and has some itself.
+    /**
+     * Gives what it is beside cheaper upkeep, and has some itself.
+     */
     void MakeGenerator(
       const RUnitBlueprint& blueprint
     )
@@ -492,7 +516,9 @@ namespace
       return neighbours;
     }
 
-    /// An order for the structure that the simulation has.
+    /**
+     * An order for the structure that the simulation has.
+     */
     void Queue(
       const SCoordsVec2 at
     )
@@ -643,15 +669,21 @@ namespace
   using Ids = std::vector<std::uint32_t>;
 
   constexpr std::int32_t kNoDrag = -1;
-  /// Where an engineer can build on `kPlace`: 5 of build distance, 1 of its own size and 4 of the building's.
+  /**
+   * Where an engineer can build on `kPlace`: 5 of build distance, 1 of its own size and 4 of the building's.
+   */
   constexpr float kReach = 10.0f;
   constexpr SCoordsVec2 kNear{kPlace.x + 8.0f, kPlace.z};
   constexpr SCoordsVec2 kFar{kPlace.x + 40.0f, kPlace.z};
-  /// A place beside the first, and free ground.
+  /**
+   * A place beside the first, and free ground.
+   */
   constexpr SCoordsVec2 kPlace2{64.0f, 80.0f};
   constexpr SCoordsVec2 kFree{64.0f, 40.0f};
 
-  /// A game with the switch on, engineers of the player's and dying structures.
+  /**
+   * A game with the switch on, engineers of the player's and dying structures.
+   */
   class HeldOrders : public BuildPlacement
   {
   protected:
@@ -697,7 +729,9 @@ namespace
       return unit;
     }
 
-    /// The simulation deletes a unit.
+    /**
+     * The simulation deletes a unit.
+     */
     void Remove(
       UserUnit& unit
     )
@@ -762,7 +796,9 @@ namespace
       }
     }
 
-    /// The simulation is through with the unit's orders.
+    /**
+     * The simulation is through with the unit's orders.
+     */
     static void Finish(
       UserUnit& unit
     )

@@ -104,7 +104,9 @@ namespace moho
     void Tick(std::int32_t tick);
 
   protected:
-    /// The two textures and their names, from the blueprint.
+    /**
+     * The two textures and their names, from the blueprint.
+     */
     void MakeInputs() override;
 
   public:

@@ -150,7 +150,9 @@ namespace scfa::online
       }
     }
 
-    /** The interfaces are going: Steam closes the connection itself. */
+    /**
+     * The interfaces are going: Steam closes the connection itself.
+     */
     void Fail()
     {
       open_ = false;

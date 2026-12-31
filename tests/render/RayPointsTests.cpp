@@ -56,7 +56,9 @@ namespace
     Box{{487.0f, 0.0f, 510.0f}, {487.2f, 8.0f, 510.2f}},
   };
 
-  /** The ground's height: flat, or hills up to `hills` high drawn as two triangles a world unit, as the terrain is. */
+  /**
+   * The ground's height: flat, or hills up to `hills` high drawn as two triangles a world unit, as the terrain is.
+   */
   [[nodiscard]] float GroundAt(
     const float hills,
     const float x,
@@ -79,7 +81,9 @@ namespace
                  : a + v * (corner(i, j + 1.0f) - a) + u * (d - corner(i, j + 1.0f));
   }
 
-  /** Where the ray from `from` along `to` first meets the ground or a box: its length in `to`, 0 the sky. */
+  /**
+   * Where the ray from `from` along `to` first meets the ground or a box: its length in `to`, 0 the sky.
+   */
   [[nodiscard]] float Meet(
     const Point& from,
     const float hills,
@@ -113,7 +117,9 @@ namespace
     return nearest < 1.0e29f ? nearest : 0.0f;
   }
 
-  /** The light at a place: units take none away, the ground loses up to 0.6 of it over two units around the hull. */
+  /**
+   * The light at a place: units take none away, the ground loses up to 0.6 of it over two units around the hull.
+   */
   [[nodiscard]] float LightAt(
     const Point& at
   )
@@ -181,7 +187,9 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
     int top = kTop;
   };
 
-  /** The boxes on ground with `hills`, seen from `distance` times the usual one. */
+  /**
+   * The boxes on ground with `hills`, seen from `distance` times the usual one.
+   */
   [[nodiscard]] Scene MakeScene(
     const float hills = 0.0f,
     const float distance = 1.0f,
@@ -343,8 +351,10 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
       return programs.compute != nullptr && programs.vertex != nullptr && programs.pixel != nullptr;
     }
 
-    /** The light the pass gives each pixel of the view, a point every `step` pixels at (`placeX`, `placeY`) of its
-     * block. */
+    /**
+     * The light the pass gives each pixel of the view, a point every `step` pixels at (`placeX`, `placeY`) of its
+     * block.
+     */
     [[nodiscard]] std::vector<float> Draw(
       const Scene& scene,
       const std::uint32_t step,
@@ -520,7 +530,9 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
     return errors;
   }
 
-  /** How much the light varies over the view, as a standard deviation. */
+  /**
+   * How much the light varies over the view, as a standard deviation.
+   */
   [[nodiscard]] double Spread(
     const Scene& scene,
     const std::vector<float>& light

@@ -22,7 +22,9 @@
 
 namespace scfa::gal::effects
 {
-  /** Anisotropy for tiled trilinear textures, 2 to 16; 0 or 1 leaves every sampler as its effect wrote it. */
+  /**
+   * Anisotropy for tiled trilinear textures, 2 to 16; 0 or 1 leaves every sampler as its effect wrote it.
+   */
   extern int gTextureAnisotropy;
 
   /**
@@ -32,8 +34,10 @@ namespace scfa::gal::effects
   constexpr int kTextureDetails = 4;
   extern int gTextureDetail;
 
-  /** The detail for a world drawn at `share` of its size and rebuilt from several frames: about log2(share) - 0.5, and
-   *  one and a half levels at most, because still finer ones are further from the picture at full size. */
+  /**
+   * The detail for a world drawn at `share` of its size and rebuilt from several frames: about log2(share) - 0.5, and
+   * one and a half levels at most, because still finer ones are further from the picture at full size.
+   */
   [[nodiscard]] inline int TextureDetailOf(
     const float share
   )
@@ -46,7 +50,9 @@ namespace scfa::gal::effects
     );
   }
 
-  /** The rule, on a sampler's description alone: trilinear (`filter` 0x15, D3D11_FILTER_MIN_MAG_MIP_LINEAR). */
+  /**
+   * The rule, on a sampler's description alone: trilinear (`filter` 0x15, D3D11_FILTER_MIN_MAG_MIP_LINEAR).
+   */
   [[nodiscard]] inline bool TakesTextureAnisotropy(
     const std::uint32_t filter,
     const std::uint32_t addressU,
@@ -75,7 +81,9 @@ namespace scfa::gal::effects
     return desc;
   }
 
-  /** With the anisotropy and the detail of the pass that is drawn now. */
+  /**
+   * With the anisotropy and the detail of the pass that is drawn now.
+   */
   [[nodiscard]] inline SamplerDesc WithTextureFiltering(
     const SamplerDesc& desc
   )

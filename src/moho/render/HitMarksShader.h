@@ -710,7 +710,9 @@ float4 MarkPS(MarkVertex input) : SV_Target
 }
 )hlsl";
 
-  /** Added in our engine implementation (`ren_HitMarksLean`, `ren_HitMarksRate`): the ways the shaders are built. */
+  /**
+   * Added in our engine implementation (`ren_HitMarksLean`, `ren_HitMarksRate`): the ways the shaders are built.
+   */
   enum class HitMarkShaders : std::uint8_t
   {
     Plain,          // as without the switch
@@ -719,7 +721,9 @@ float4 MarkPS(MarkVertex input) : SV_Target
     InBlocks,       // that, and a colour may be for a block of 2x2 pixels of lying snow
   };
 
-  /** The whole HLSL of one of them. */
+  /**
+   * The whole HLSL of one of them.
+   */
   [[nodiscard]] inline std::string HitMarksSource(
     const HitMarkShaders shaders
   )
@@ -737,7 +741,9 @@ float4 MarkPS(MarkVertex input) : SV_Target
     return source + SCFA_SNOW_BLOCKS_HLSL + kGroundPatchShaderSource + kHitMarksShaderSource;
   }
 
-  /** The compute entry that fills the buffer `MarkPS` reads: per pixel of the view, or per block of 8x8 pixels. */
+  /**
+   * The compute entry that fills the buffer `MarkPS` reads: per pixel of the view, or per block of 8x8 pixels.
+   */
   [[nodiscard]] inline const char* HitMarksFillEntry(
     const HitMarkShaders shaders
   )

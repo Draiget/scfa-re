@@ -69,7 +69,9 @@ namespace moho
       &ren_LobbyEnvironment
     );
 
-    /** A game option's text, as the lobby sent it; empty when the game has none. */
+    /**
+     * A game option's text, as the lobby sent it; empty when the game has none.
+     */
     [[nodiscard]] std::string OptionText(
       const LuaPlus::LuaObject& options,
       const char* const key

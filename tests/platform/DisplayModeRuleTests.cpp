@@ -61,7 +61,9 @@ namespace
     return missing;
   }
 
-  /** Where `text` (Source::text) gives SDL a display mode; `nullptr` there is full screen at the display's own. */
+  /**
+   * Where `text` (Source::text) gives SDL a display mode; `nullptr` there is full screen at the display's own.
+   */
   std::vector<std::size_t> CallsWithAMode(
     const std::string& text
   )
@@ -190,7 +192,9 @@ namespace
     FAIL() << "platform/sdl/WindowSdl.cpp was not read";
   }
 
-  /** The whitespace-free text of `path` between `from` and the next `to` after it; empty where either is missing. */
+  /**
+   * The whitespace-free text of `path` between `from` and the next `to` after it; empty where either is missing.
+   */
   [[nodiscard]] std::string RegionOf(
     const std::string_view path,
     const std::string_view from,

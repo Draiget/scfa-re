@@ -29,13 +29,17 @@
 
 namespace
 {
-  /** Two values side by side in memory. */
+  /**
+   * Two values side by side in memory.
+   */
   struct Neighbours
   {
     std::uint32_t watched; ///< What the watch covers and its report shows.
     std::uint32_t behind;  ///< Never 0, so that a report which reads on into it shows another value.
   };
-  /** Aligned to 8 bytes, so that a read which is too wide stays inside it. */
+  /**
+   * Aligned to 8 bytes, so that a read which is too wide stays inside it.
+   */
   alignas(8) volatile Neighbours gPair = {0, 7};
 
   std::string Hex(
@@ -74,7 +78,9 @@ namespace
     return text.str();
   }
 
-  /** What the log holds since <address> was last armed as the first watch; it keeps earlier tests' reports too. */
+  /**
+   * What the log holds since <address> was last armed as the first watch; it keeps earlier tests' reports too.
+   */
   std::string LogSinceArmed(
     const std::uintptr_t address
   )
@@ -84,7 +90,9 @@ namespace
     return (armed != std::string::npos) ? section.substr(armed) : std::string();
   }
 
-  /** The calling thread's debug registers as the system holds them, which only another thread can read. */
+  /**
+   * The calling thread's debug registers as the system holds them, which only another thread can read.
+   */
   CONTEXT DebugRegistersOfThisThread()
   {
     const HANDLE self = ::OpenThread(THREAD_GET_CONTEXT | THREAD_SUSPEND_RESUME, FALSE, ::GetCurrentThreadId());
@@ -125,7 +133,9 @@ namespace
     gTaken = at;
   }
 
-  /** The page the next write's report finds unreadable. */
+  /**
+   * The page the next write's report finds unreadable.
+   */
   void* gPageToClose = nullptr;
 
   LONG CALLBACK ClosePageBeforeTheReport(
@@ -139,7 +149,9 @@ namespace
     return EXCEPTION_CONTINUE_SEARCH;
   }
 
-  /** Whether a debug register of the thread is on; only another thread can read them. */
+  /**
+   * Whether a debug register of the thread is on; only another thread can read them.
+   */
   bool AnyWatchIsOn(
     const DWORD watchedThread = ::GetCurrentThreadId()
   )
@@ -159,7 +171,9 @@ namespace
     return (context.Dr7 & 0xFF) != 0;
   }
 
-  /** A watch left on would stop whatever uses its memory after the test. */
+  /**
+   * A watch left on would stop whatever uses its memory after the test.
+   */
   struct ProbeWatch : testing::Test
   {
     void TearDown() override

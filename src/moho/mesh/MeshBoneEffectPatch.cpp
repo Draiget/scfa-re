@@ -73,7 +73,9 @@ float4 ScfaBoneRot( int index)
       return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_';
     }
 
-    /** The end of `anim.y + boneIndex[0]` when it begins at `at` (spaces around the plus are free), else npos. */
+    /**
+     * The end of `anim.y + boneIndex[0]` when it begins at `at` (spaces around the plus are free), else npos.
+     */
     [[nodiscard]] std::size_t BoneIndexEnd(
       const std::string& text,
       const std::size_t at

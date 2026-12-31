@@ -52,7 +52,9 @@ namespace moho
 
     CEntityDbBoundedPropQueueNode& operator=(const CEntityDbBoundedPropQueueNode&) noexcept = default;
 
-    /** Builds one bounded-prop queue node value from its four logical fields. */
+    /**
+     * Builds one bounded-prop queue node value from its four logical fields.
+     */
     CEntityDbBoundedPropQueueNode(
       const std::int32_t priority,
       const std::int32_t boundedTick,

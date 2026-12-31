@@ -432,40 +432,70 @@ namespace moho
      */
     void ReleaseHeadWriterLocks(std::size_t headIndex);
 
-    /** FAF instrumentation - not a function; non-virtual, so the vtable and layout are unchanged. */
+    /**
+     * FAF instrumentation - not a function; non-virtual, so the vtable and layout are unchanged.
+     */
     void PublishDrawStatistics();
 
   public:
-    /// Whether `Paint` should clear instead of rendering the viewport.
+    /**
+     * Whether `Paint` should clear instead of rendering the viewport.
+     */
     std::uint8_t mClearEnabled;
-    /// Set once a context bind (`SetRenViewport`/`InitContext`) succeeded.
+    /**
+     * Set once a context bind (`SetRenViewport`/`InitContext`) succeeded.
+     */
     std::uint8_t mInitialized;
-    /// The viewport bound by `SetRenViewport`; `Paint` renders through it.
+    /**
+     * The viewport bound by `SetRenViewport`; `Paint` renders through it.
+     */
     WRenViewport* mViewport;
-    /// Last state handed to `ShowCursor`.
+    /**
+     * Last state handed to `ShowCursor`.
+     */
     std::uint8_t mShowingCursor;
-    /// Cleared by `SetRenViewport` once a real viewport owns the background.
+    /**
+     * Cleared by `SetRenViewport` once a real viewport owns the background.
+     */
     std::uint8_t mDrawViewportBackground;
-    /// Copy of `d3d_ForceSoftwareVP || d3d_ForceDirect3DDebugEnabled`.
+    /**
+     * Copy of `d3d_ForceSoftwareVP || d3d_ForceDirect3DDebugEnabled`.
+     */
     std::uint8_t mSoftwareVP;
-    /// Copy of `d3d_ForceDirect3DDebugEnabled`.
+    /**
+     * Copy of `d3d_ForceDirect3DDebugEnabled`.
+     */
     std::uint8_t mDirectDebug;
-    /// Guard so `BeginScene`/`EndScene` run at most once per scene.
+    /**
+     * Guard so `BeginScene`/`EndScene` run at most once per scene.
+     */
     std::uint8_t mSceneStarted;
     CD3DDeviceResources mResources;
-    /// Render-target writer locks, one per head (`GetWriterLock1`).
+    /**
+     * Render-target writer locks, one per head (`GetWriterLock1`).
+     */
     std::shared_ptr<ID3DRenderTarget> mRenderTargetLocks[2];
-    /// Depth-stencil writer locks, one per head (`GetWriterLock2`).
+    /**
+     * Depth-stencil writer locks, one per head (`GetWriterLock2`).
+     */
     std::shared_ptr<ID3DDepthStencil> mDepthStencilLocks[2];
-    /// Retained generic handle lanes mirrored by `Func16`/`Func17`.
+    /**
+     * Retained generic handle lanes mirrored by `Func16`/`Func17`.
+     */
     std::shared_ptr<void> mWriterLockContext1;
     std::shared_ptr<void> mWriterLockContext2;
-    /// The device's own default render target/depth stencil (`SetRenViewport`).
+    /**
+     * The device's own default render target/depth stencil (`SetRenViewport`).
+     */
     std::shared_ptr<CD3DRenderTarget> mRenderTarget;
     std::shared_ptr<CD3DDepthStencil> mDepthStencil;
-    /// Effect selected by `SetCurEffect`; null-checks gate technique passes.
+    /**
+     * Effect selected by `SetCurEffect`; null-checks gate technique passes.
+     */
     CD3DEffect* mCurEffect;
-    /// Hotspot + texture of the hardware cursor (`SetCursor`/`InitContext`).
+    /**
+     * Hotspot + texture of the hardware cursor (`SetCursor`/`InitContext`).
+     */
     scfa::gal::CursorContext mCursorContext;
   };
 
@@ -494,10 +524,14 @@ namespace moho
    */
   extern bool ren_DirectPaint;
 
-  /** A frame is waiting for D3D_RunDirectPaint, so the main loop must not wait for messages. */
+  /**
+   * A frame is waiting for D3D_RunDirectPaint, so the main loop must not wait for messages.
+   */
   [[nodiscard]] bool D3D_IsDirectPaintPending() noexcept;
 
-  /** Draws the frame Refresh marked, if any. Returns whether it did. */
+  /**
+   * Draws the frame Refresh marked, if any. Returns whether it did.
+   */
   bool D3D_RunDirectPaint();
 
   /**

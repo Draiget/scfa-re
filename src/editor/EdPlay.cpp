@@ -285,7 +285,9 @@ if not rawget(_G, '__EditorLoadingView') then
 end
 )lua";
 
-    /** "AI: Easy" for "<LOC lobui_0347>AI: Easy". */
+    /**
+     * "AI: Easy" for "<LOC lobui_0347>AI: Easy".
+     */
     std::string WithoutLocTag(
       std::string text
     )
@@ -989,7 +991,9 @@ end
 
   namespace
   {
-    /** The built-in profiles, in the menu's order. */
+    /**
+     * The built-in profiles, in the menu's order.
+     */
     const char* const kBuiltInProfiles[] =
       {"Solo sandbox", "You vs 1 AI", "2 v 2 with AI", "Free for all with AI", "Watch 4 AI"};
   } // namespace

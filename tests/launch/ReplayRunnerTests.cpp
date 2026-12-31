@@ -33,7 +33,9 @@ namespace
 
   constexpr std::string_view kInit = "path = {}\nif custom_vault_path then\n\tLOG('x')\n"
                                      "\tLoadVaultContent(custom_vault_path)\nend\n";
-  /** A game of an hour, at which the vault has it. */
+  /**
+   * A game of an hour, at which the vault has it.
+   */
   constexpr const char* kHour = ", \"launched_at\": 1000, \"game_end\": 4600, \"featured_mod_versions\": {\"1\": 3841}";
 
   class ReplayRunner : public testing::Test
@@ -54,7 +56,9 @@ namespace
       Configure({});
     }
 
-    /** Writes config.json for the stand-in, with these words for it. */
+    /**
+     * Writes config.json for the stand-in, with these words for it.
+     */
     void Configure(
       const Words& words,
       const std::string& more = ""
@@ -77,7 +81,9 @@ namespace
       );
     }
 
-    /** Puts a recording into the pool that can be played. */
+    /**
+     * Puts a recording into the pool that can be played.
+     */
     void Pool(
       long long id,
       long long players = 2
@@ -88,7 +94,9 @@ namespace
       home.Add(Pooled{.id = id, .players = players, .beats = 1000, .map = "a_map"});
     }
 
-    /** Looks at everything until the runner ends, or for half a minute. */
+    /**
+     * Looks at everything until the runner ends, or for half a minute.
+     */
     static bool Ends(
       HomeRunner& runner
     )

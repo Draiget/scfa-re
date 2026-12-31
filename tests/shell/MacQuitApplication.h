@@ -17,7 +17,9 @@ namespace mac_quit_test
   };
 
   [[nodiscard]] QuitApplication& Application();
-  /** @brief Run the platform's hook installer only if the dummy driver left the application slot empty. */
+  /**
+   * @brief Run the platform's hook installer only if the dummy driver left the application slot empty.
+   */
   [[nodiscard]] bool InstallOnStandIn(void (*install)());
   void RequestQuit();
 } // namespace mac_quit_test

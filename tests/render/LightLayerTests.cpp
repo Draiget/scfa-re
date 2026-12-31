@@ -275,7 +275,9 @@ namespace
       context->ClearState();
     }
 
-    /** LayerOpenCS over `points`, or LayerOpenSharedCS (`shared`): which of the cells between them no light reaches. */
+    /**
+     * LayerOpenCS over `points`, or LayerOpenSharedCS (`shared`): which of the cells between them no light reaches.
+     */
     template <class T>
     void FindOpen(
       const std::string& source,
@@ -340,7 +342,9 @@ namespace
       return staging;
     }
 
-    /** What a composite leaves of the scene's frame; `twice` blends 2 * output * frame, else the output replaces it. */
+    /**
+     * What a composite leaves of the scene's frame; `twice` blends 2 * output * frame, else the output replaces it.
+     */
     template <class T>
     [[nodiscard]] Picture Composite(
       const std::string& source,
@@ -457,7 +461,9 @@ namespace
     return constants;
   }
 
-  /** The points of `scene` with their surfaces, as LayerSurfaceCS leaves them. */
+  /**
+   * The points of `scene` with their surfaces, as LayerSurfaceCS leaves them.
+   */
   [[nodiscard]] Buffer Surfaces(
     const Runner& runner,
     const Scene& scene,
@@ -471,7 +477,9 @@ namespace
     return points;
   }
 
-  /** Light put into every point: on level ground `ground`'s, on the box's sides and top none. */
+  /**
+   * Light put into every point: on level ground `ground`'s, on the box's sides and top none.
+   */
   [[nodiscard]] std::string FillSource(
     const char* const ambient,
     const char* const lamps,
@@ -485,7 +493,9 @@ namespace
       bounce + "), LayerColor(" + lamps + "));\n}\n";
   }
 
-  /** The lamps' curve as LightsOverPS has it. */
+  /**
+   * The lamps' curve as LightsOverPS has it.
+   */
   [[nodiscard]] std::array<float, 3> Over(
     const std::array<float, 3>& lit,
     const std::array<float, 3>& light,
@@ -967,7 +977,9 @@ namespace
     Twice,   // GpuBlend::MultiplyDouble
   };
 
-  /** One of the draws that follow each other onto the frame. */
+  /**
+   * One of the draws that follow each other onto the frame.
+   */
   struct Pass
   {
     std::string source;
@@ -978,7 +990,9 @@ namespace
     Onto onto = Onto::Replace;
   };
 
-  /** The view's pixels after `passes` in turn on the scene's frame, of half floats or 8 bits a channel. */
+  /**
+   * The view's pixels after `passes` in turn on the scene's frame, of half floats or 8 bits a channel.
+   */
   [[nodiscard]] Picture DrawInTurn(
     const Runner& runner,
     const Scene& scene,
@@ -1080,7 +1094,9 @@ namespace
     return picture;
   }
 
-  /** What a pass reads: the elements of `values`. */
+  /**
+   * What a pass reads: the elements of `values`.
+   */
   template <class T>
   [[nodiscard]] ComPtr<ID3D11ShaderResourceView> Elements(
     const Runner& runner,
@@ -1131,7 +1147,9 @@ namespace
     return LayerSource() + moho::kLightLayerFusedShaderSource;
   }
 
-  /** The clouds' factor on the frame for every second pixel, as CloudShadowCS leaves it: soft patches, none between. */
+  /**
+   * The clouds' factor on the frame for every second pixel, as CloudShadowCS leaves it: soft patches, none between.
+   */
   [[nodiscard]] std::vector<std::array<float, 4>> CloudTerms()
   {
     constexpr int kAcross = (kWidth + 1) / 2;
@@ -1147,7 +1165,9 @@ namespace
     return terms;
   }
 
-  /** Points whose light lies in patches, with open ground between them. */
+  /**
+   * Points whose light lies in patches, with open ground between them.
+   */
   [[nodiscard]] std::string PatchesSource(
     const bool lamps
   )

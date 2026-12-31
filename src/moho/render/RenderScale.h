@@ -70,7 +70,9 @@ namespace moho
     scfa::gal::RenderScaleRect resolved; ///< the scaled targets' part that the last resolved view was drawn into
   };
 
-  /** The depth of a view's world where it was drawn into targets of another size than the view's. */
+  /**
+   * The depth of a view's world where it was drawn into targets of another size than the view's.
+   */
   struct ScaledWorldDepth
   {
     scfa::gal::DepthStencilTarget* target = nullptr; ///< none: the bound depth is the world's own
@@ -141,7 +143,9 @@ namespace moho
   // sharpen) and forgets them. Run after REN_EndScaledWorld.
   void REN_ResolveScaledWorld(ScaledWorldFrame& frame, scfa::gal::Device& device, float sharpness);
 
-  /** The depth of the view that REN_ResolveScaledWorld drew last in this frame. */
+  /**
+   * The depth of the view that REN_ResolveScaledWorld drew last in this frame.
+   */
   [[nodiscard]] ScaledWorldDepth REN_ResolvedWorldDepth(const ScaledWorldFrame& frame);
 
   // Frees every scaled target (a device reset or exit).

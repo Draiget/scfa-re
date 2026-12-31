@@ -21,7 +21,9 @@ namespace
   using scfa::remote::client::PlanRoute;
   using scfa::remote::client::SRouteRequest;
 
-  /** A wall of blocked cells at x = 5 for z in [-10, 10]; every other cell is free. */
+  /**
+   * A wall of blocked cells at x = 5 for z in [-10, 10]; every other cell is free.
+   */
   [[nodiscard]] bool OpenButWall(
     const std::int32_t x,
     const std::int32_t z
@@ -30,7 +32,9 @@ namespace
     return !(x == 5 && z >= -10 && z <= 10);
   }
 
-  /** Whether the straight line from a to b keeps off the wall, sampled finely (a unit's centre, half a cell wide). */
+  /**
+   * Whether the straight line from a to b keeps off the wall, sampled finely (a unit's centre, half a cell wide).
+   */
   [[nodiscard]] bool MissesWall(
     const std::array<float, 2>& a,
     const std::array<float, 2>& b

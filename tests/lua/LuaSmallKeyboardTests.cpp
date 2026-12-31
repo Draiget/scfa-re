@@ -105,7 +105,9 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
       Run("mapper = Module(faf_mapper, hook)");
     }
 
-    /** A player with FAF's preset and no keys of their own. */
+    /**
+     * A player with FAF's preset and no keys of their own.
+     */
     void Choose(
       const std::string& preset
     )
@@ -114,7 +116,9 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
       Run("logged, profile = {}, { UserKeyMapName = preset }; faf = modules[preset].defaultKeyMap");
     }
 
-    /** The names of all keys, as the set `names`, and the eight ways to hold the modifiers. */
+    /**
+     * The names of all keys, as the set `names`, and the eight ways to hold the modifiers.
+     */
     void Names()
     {
       Give("source", LuaFile(SCFA_TEST_LUA_DIR "/faf-keymap/keyNames.lua"));
@@ -123,7 +127,9 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
                'Ctrl-Shift-Alt-' } end)");
     }
 
-    /** What the page's table "The second keys" and the three presets have otherwise; empty when they say the same. */
+    /**
+     * What the page's table "The second keys" and the three presets have otherwise; empty when they say the same.
+     */
     [[nodiscard]] std::string ThePageHasOtherwise(
       const std::string& page
     )
@@ -168,7 +174,9 @@ The design, how to change:  docs/playing/KEYBOARD.md)";
         return table.concat(wrong, ', '))");
     }
 
-    /** The keys of the page's table, "F5 Alt+5" on a line of its own for each. */
+    /**
+     * The keys of the page's table, "F5 Alt+5" on a line of its own for each.
+     */
     [[nodiscard]] static std::string KeysOfThePage(
       const std::string& page
     )

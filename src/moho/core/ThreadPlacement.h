@@ -93,7 +93,9 @@ namespace moho
    */
   void PlaceCurrentThread(const SThreadPlacement& placement);
 
-  /// Places the calling thread by its role.
+  /**
+   * Places the calling thread by its role.
+   */
   void PlaceCurrentThread(EThreadRole role, unsigned int index = 0);
 
   /**
@@ -122,7 +124,9 @@ namespace moho
    */
   void LockAssignedProcessCpus();
 
-  /// True when `LockAssignedProcessCpus` found the process confined.
+  /**
+   * True when `LockAssignedProcessCpus` found the process confined.
+   */
   [[nodiscard]] bool ProcessCpusAreLocked() noexcept;
 
 #if SCFA_PLATFORM_ANDROID // a phone's cores differ in speed, and Android sets an app's threads on others

@@ -25,7 +25,9 @@ namespace
     return all;
   }
 
-  /** The room a text takes, in letters: one of Chinese or Korean is as wide as two. */
+  /**
+   * The room a text takes, in letters: one of Chinese or Korean is as wide as two.
+   */
   std::size_t WidthOf(
     const std::string& text
   )

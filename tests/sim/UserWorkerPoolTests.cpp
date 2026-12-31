@@ -14,7 +14,9 @@
 
 namespace
 {
-  /// The pieces of one job. A record outlives its job by some others, so a worker that comes too late is seen in it.
+  /**
+   * The pieces of one job. A record outlives its job by some others, so a worker that comes too late is seen in it.
+   */
   struct SRecord
   {
     std::size_t count = 0;

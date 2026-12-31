@@ -6,7 +6,9 @@
 
 namespace
 {
-  /** What cmake/launch/failures.cmake prints for tests/launch/logs/`log`. */
+  /**
+   * What cmake/launch/failures.cmake prints for tests/launch/logs/`log`.
+   */
   std::string Failures(
     const std::string& log,
     const std::string& settings = ""

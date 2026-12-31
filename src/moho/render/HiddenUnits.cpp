@@ -73,11 +73,15 @@ namespace moho
     constexpr int kUnitDepthFormat = 9; // half float: the clip-space z of a unit runs up to the far plane
     constexpr int kDepthFormat = 3;     // the head's own depth and stencil format
 
-    /** The map's ground for IsBehindGround: the height field and its tiers of lowest and highest heights. */
+    /**
+     * The map's ground for IsBehindGround: the height field and its tiers of lowest and highest heights.
+     */
     class GroundBounds
     {
     public:
-      /** `stride`: the world units between the samples of the copy the shader reads (GroundHeights). */
+      /**
+       * `stride`: the world units between the samples of the copy the shader reads (GroundHeights).
+       */
       GroundBounds(
         const CHeightField& field,
         const std::int32_t stride

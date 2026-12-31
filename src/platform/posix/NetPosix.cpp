@@ -149,7 +149,9 @@ namespace platform::net
       }
     }
 
-    /// Records errno as the thread's socket error and returns what a failed call returns.
+    /**
+     * Records errno as the thread's socket error and returns what a failed call returns.
+     */
     int Fail() noexcept
     {
       tLastError = WinsockErrorFromErrno(errno);
@@ -192,7 +194,9 @@ namespace platform::net
         return *sPoller;
       }
 
-      /// Whether any socket is selected: the re-arm calls skip the lock while none is.
+      /**
+       * Whether any socket is selected: the re-arm calls skip the lock while none is.
+       */
       [[nodiscard]] bool Active() const noexcept
       {
         return mCount.load(std::memory_order_acquire) != 0;
@@ -224,7 +228,9 @@ namespace platform::net
         return true;
       }
 
-      /// The accepted socket takes the listener's event and conditions, as in Winsock.
+      /**
+       * The accepted socket takes the listener's event and conditions, as in Winsock.
+       */
       void Inherit(
         const Socket listener,
         const Socket accepted
@@ -254,7 +260,9 @@ namespace platform::net
         }
       }
 
-      /// Ends every selection that signals `event`, before the event is closed.
+      /**
+       * Ends every selection that signals `event`, before the event is closed.
+       */
       void ForgetEvent(
         const EventHandle event
       )
@@ -275,7 +283,9 @@ namespace platform::net
         }
       }
 
-      /// Re-enables the selected conditions among `conditions` on `socket`.
+      /**
+       * Re-enables the selected conditions among `conditions` on `socket`.
+       */
       void Rearm(
         const Socket socket,
         const long conditions

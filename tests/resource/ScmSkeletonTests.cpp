@@ -139,7 +139,9 @@ namespace
     return std::make_shared<moho::RScmResource>("/units/test/test_lod0.scm", MakeModelFile());
   }
 
-  /** An animation of two bones and three frames, of the version before 5 whose rotations are turned in place. */
+  /**
+   * An animation of two bones and three frames, of the version before 5 whose rotations are turned in place.
+   */
   std::vector<char> MakeAnimation()
   {
     constexpr std::size_t kAt = sizeof(moho::SScaHeader) + 12u; // the names in between
@@ -158,7 +160,9 @@ namespace
     return bytes;
   }
 
-  /** `bytes` with the 32-bit word at `at` replaced. */
+  /**
+   * `bytes` with the 32-bit word at `at` replaced.
+   */
   std::vector<char> With(
     std::vector<char> bytes,
     const std::size_t at,
@@ -169,7 +173,9 @@ namespace
     return bytes;
   }
 
-  /** What `load` makes of a file with these bytes. */
+  /**
+   * What `load` makes of a file with these bytes.
+   */
   template <class Load>
   auto LoadedFrom(
     const std::vector<char>& bytes,

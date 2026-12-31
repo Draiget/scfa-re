@@ -38,38 +38,64 @@ namespace scfa::gal
   class RenderTarget;
   class Texture;
 
-  /** Capability bits of `Device::GetGpuDrivenFeatures()`. */
+  /**
+   * Capability bits of `Device::GetGpuDrivenFeatures()`.
+   */
   enum GpuDrivenFeature : std::uint32_t
   {
-    /// `CreateGpuBuffer`, `UpdateGpuBuffer`, `CreateGpuProgram` with a vertex and pixel entry, `DrawGpuProgram`.
+    /**
+     * `CreateGpuBuffer`, `UpdateGpuBuffer`, `CreateGpuProgram` with a vertex and pixel entry, `DrawGpuProgram`.
+     */
     kGpuFeatureVertexPulling = 1U << 0U,
-    /// `CreateGpuProgram` with a compute entry, writable buffers, `DispatchGpuProgram`.
+    /**
+     * `CreateGpuProgram` with a compute entry, writable buffers, `DispatchGpuProgram`.
+     */
     kGpuFeatureCompute = 1U << 1U,
-    /// `GpuDrawCall::indirectArgs`.
+    /**
+     * `GpuDrawCall::indirectArgs`.
+     */
     kGpuFeatureIndirectDraw = 1U << 2U,
-    /// `BeginProfileRegion` / `EndProfileRegion` measure GPU time.
+    /**
+     * `BeginProfileRegion` / `EndProfileRegion` measure GPU time.
+     */
     kGpuFeatureTimestamps = 1U << 3U,
-    /// `Device::CopyVertexBufferRegion` copies on the GPU.
+    /**
+     * `Device::CopyVertexBufferRegion` copies on the GPU.
+     */
     kGpuFeatureBufferCopy = 1U << 4U,
-    /// Effect passes with hull and domain shaders draw (added in our engine implementation,
-    /// ren_TerrainTessellation).
+    /**
+     * Effect passes with hull and domain shaders draw (added in our engine implementation,
+     * ren_TerrainTessellation).
+     */
     kGpuFeatureTessellation = 1U << 5U,
-    /** Inline ray queries in pixel and compute shaders against `SetRayInstances`' scene (RayTracing.h). */
+    /**
+     * Inline ray queries in pixel and compute shaders against `SetRayInstances`' scene (RayTracing.h).
+     */
     kGpuFeatureRayQuery = 1U << 6U,
-    /** `GetTexture2D` may run on any thread: it decodes through the image codec, not the device (added in our engine
-     *  implementation, ui_TexturePrefetch). */
+    /**
+     * `GetTexture2D` may run on any thread: it decodes through the image codec, not the device (added in our engine
+     * implementation, ui_TexturePrefetch).
+     */
     kGpuFeatureThreadedImageDecode = 1U << 7U,
-    /// Added in our engine implementation: `SetShadingRates`, `SetCoarseShading` (a picture of how many pixels each
-    /// tile of the target shades at once).
+    /**
+     * Added in our engine implementation: `SetShadingRates`, `SetCoarseShading` (a picture of how many pixels each
+     * tile of the target shades at once).
+     */
     kGpuFeatureShadingRates = 1U << 8U,
-    /// The same with one colour for a block of 4x4 pixels; else 2x2 is the largest.
+    /**
+     * The same with one colour for a block of 4x4 pixels; else 2x2 is the largest.
+     */
     kGpuFeatureLargeShadingRates = 1U << 9U,
-    /** `Device::SetEffectTextureList`: an effect's shaders pick their textures from a list by number (added in our
-     *  engine implementation, ren_ParticleMerge). */
+    /**
+     * `Device::SetEffectTextureList`: an effect's shaders pick their textures from a list by number (added in our
+     * engine implementation, ren_ParticleMerge).
+     */
     kGpuFeatureEffectTextureList = 1U << 10U,
   };
 
-  /// Added in our engine implementation: how the draws take the picture of rates (`Device::SetCoarseShading`).
+  /**
+   * Added in our engine implementation: how the draws take the picture of rates (`Device::SetCoarseShading`).
+   */
   enum class CoarseShading : std::uint8_t
   {
     Off,   ///< every pixel is shaded
@@ -108,11 +134,15 @@ namespace scfa::gal
 
   enum class GpuBufferKind : std::uint8_t
   {
-    /// `StructuredBuffer<T>` (`RWStructuredBuffer<T>` when shader-writable), `stride` bytes per element.
+    /**
+     * `StructuredBuffer<T>` (`RWStructuredBuffer<T>` when shader-writable), `stride` bytes per element.
+     */
     Structured,
-    /// Draw arguments: `{vertexCountPerInstance, instanceCount, startVertex, startInstance}` uint
-    /// quadruples a compute shader may write (`RWByteAddressBuffer`); `stride` must be 16. An indexed draw reads five
-    /// from its place on: `{indexCountPerInstance, instanceCount, startIndex, baseVertex, startInstance}`.
+    /**
+     * Draw arguments: `{vertexCountPerInstance, instanceCount, startVertex, startInstance}` uint
+     * quadruples a compute shader may write (`RWByteAddressBuffer`); `stride` must be 16. An indexed draw reads five
+     * from its place on: `{indexCountPerInstance, instanceCount, startIndex, baseVertex, startInstance}`.
+     */
     IndirectArgs,
   };
 
@@ -123,13 +153,17 @@ namespace scfa::gal
     std::uint32_t capacity = 0U; ///< elements
     GpuBufferKind kind = GpuBufferKind::Structured;
     bool shaderWrite = false; ///< a compute shader writes it (u0..u1)
-    /// Added in our engine implementation: rewritten often, each update into a range the GPU no longer reads (a
-    /// ring): kept in memory the CPU writes and the GPU reads directly, so an update is a copy on the CPU with no
-    /// GPU copy or barrier between draws (Direct3D 12, Vulkan, Direct3D 11.1). Not with shaderWrite or IndirectArgs.
+    /**
+     * Added in our engine implementation: rewritten often, each update into a range the GPU no longer reads (a
+     * ring): kept in memory the CPU writes and the GPU reads directly, so an update is a copy on the CPU with no
+     * GPU copy or barrier between draws (Direct3D 12, Vulkan, Direct3D 11.1). Not with shaderWrite or IndirectArgs.
+     */
     bool cpuStreamed = false;
   };
 
-  /** One GPU buffer. Contents persist until overwritten by `UpdateGpuBuffer` or a compute shader. */
+  /**
+   * One GPU buffer. Contents persist until overwritten by `UpdateGpuBuffer` or a compute shader.
+   */
   class GpuBuffer
   {
   public:
@@ -159,16 +193,24 @@ namespace scfa::gal
     Multiply,   ///< src * dst in colour; mask alpha off, it takes src
     Darken,     ///< the lower of src and dst in colour; mask alpha off, it takes src
     Brighten,   ///< src * dst + dst in colour: the colour times (1 + src), past the target's 0..1 output clamp
-    /// Added in our engine implementation: src + dst * (1 - srcAlpha) in colour and alpha, for a premultiplied
-    /// colour drawn over a premultiplied target (the layers of one raster cache piece).
+    /**
+     * Added in our engine implementation: src + dst * (1 - srcAlpha) in colour and alpha, for a premultiplied
+     * colour drawn over a premultiplied target (the layers of one raster cache piece).
+     */
     PremultipliedOver,
-    /// Added in our engine implementation: 2 * src * dst in colour, so one draw both darkens and brightens (up to
-    /// twice); mask alpha off, it takes src.
+    /**
+     * Added in our engine implementation: 2 * src * dst in colour, so one draw both darkens and brightens (up to
+     * twice); mask alpha off, it takes src.
+     */
     MultiplyDouble,
-    /// Added in our engine implementation: src * (1 - dst) + dst in colour, so src fills the room between dst and
-    /// white and a target of 0..1 never passes it; mask alpha off, it takes src.
+    /**
+     * Added in our engine implementation: src * (1 - dst) + dst in colour, so src fills the room between dst and
+     * white and a target of 0..1 never passes it; mask alpha off, it takes src.
+     */
     Screen,
-    /// Added in our engine implementation: src + dst in colour and alpha.
+    /**
+     * Added in our engine implementation: src + dst in colour and alpha.
+     */
     Sum,
   };
 
@@ -204,7 +246,9 @@ namespace scfa::gal
     GpuCompare func = GpuCompare::Always;
   };
 
-  /** Stencil test of a program; front faces are the clockwise ones. */
+  /**
+   * Stencil test of a program; front faces are the clockwise ones.
+   */
   struct GpuStencil
   {
     bool enable = false;
@@ -237,17 +281,23 @@ namespace scfa::gal
     GpuCompare depthFunc = GpuCompare::LessEqual;
     bool depthClip = true; ///< clip to the near/far planes, as D3D9 always does
     GpuStencil stencil{};
-    /// Keep the depth-stencil state already bound instead of the four fields above: the program
-    /// stands in for an effect pass that sets none of its own. D3D12/Vulkan, which bake depth into
-    /// the pipeline, take it from the engine's current depth state at the draw.
+    /**
+     * Keep the depth-stencil state already bound instead of the four fields above: the program
+     * stands in for an effect pass that sets none of its own. D3D12/Vulkan, which bake depth into
+     * the pipeline, take it from the engine's current depth state at the draw.
+     */
     bool inheritDepthStencil = false;
     bool cullBackFaces = false;
     GpuSampler sampler = GpuSampler::PointClamp;
-    /// On D3D12, prepare the draw pipeline for the bound colour and depth targets when creating the program.
+    /**
+     * On D3D12, prepare the draw pipeline for the bound colour and depth targets when creating the program.
+     */
     bool prepareForBoundTargets = false;
   };
 
-  /** One compiled program with its fixed render state. */
+  /**
+   * One compiled program with its fixed render state.
+   */
   class GpuProgram
   {
   public:
@@ -268,24 +318,34 @@ namespace scfa::gal
     std::uint32_t constantBytes = 0U;             ///< a multiple of 16, at most `kGpuMaxConstantBytes`
     GpuBuffer* readBuffers[kGpuMaxReadBuffers]{}; ///< t0..t3
     Texture* textures[kGpuMaxTextures]{};         ///< t4..t5
-    /// t4..t5 where `textures` leaves the slot empty: a colour target's current buffer, read as a
-    /// texture (Direct3D 11, 12 and Vulkan). It must not be the target the call draws into.
+    /**
+     * t4..t5 where `textures` leaves the slot empty: a colour target's current buffer, read as a
+     * texture (Direct3D 11, 12 and Vulkan). It must not be the target the call draws into.
+     */
     RenderTarget* targets[kGpuMaxTextures]{};
-    /// Added in our engine implementation: t7 (Vulkan binding 11, `[[vk::binding(11, 0)]]` in HLSL), one more colour
-    /// target read as a texture (Direct3D 11, 12 and Vulkan); not the target the call draws into.
+    /**
+     * Added in our engine implementation: t7 (Vulkan binding 11, `[[vk::binding(11, 0)]]` in HLSL), one more colour
+     * target read as a texture (Direct3D 11, 12 and Vulkan); not the target the call draws into.
+     */
     RenderTarget* extraTarget = nullptr;
-    /// Added in our engine implementation: t8 (Vulkan binding 12, `[[vk::binding(12, 0)]]` in HLSL), one more texture
-    /// (Direct3D 11, 12 and Vulkan).
+    /**
+     * Added in our engine implementation: t8 (Vulkan binding 12, `[[vk::binding(12, 0)]]` in HLSL), one more texture
+     * (Direct3D 11, 12 and Vulkan).
+     */
     Texture* extraTexture = nullptr;
     GpuBuffer* writeBuffers[kGpuMaxWriteBuffers]{}; ///< u0..u1, compute only
-    /// t6 (Vulkan binding 10): the depth target bound when the call runs, as `Texture2D<float>`.
-    /// Direct3D 12 and Vulkan create their head depth targets readable; anywhere else t6 reads 0.
-    /// For dispatches, and for a draw that leaves the depth as it is where Device::SamplesBoundDepth: any other draw
-    /// would read the target it also writes.
+    /**
+     * t6 (Vulkan binding 10): the depth target bound when the call runs, as `Texture2D<float>`.
+     * Direct3D 12 and Vulkan create their head depth targets readable; anywhere else t6 reads 0.
+     * For dispatches, and for a draw that leaves the depth as it is where Device::SamplesBoundDepth: any other draw
+     * would read the target it also writes.
+     */
     bool readBoundDepth = false;
-    /// t6 (Vulkan binding 10) read from this depth target, created sampled (`DepthStencilTargetContext::field0x10_`),
-    /// instead of the bound one; wins over `readBoundDepth`. The call must not bind it for drawing: a pass that reads a
-    /// depth target it draws apart from (ambient occlusion into targets of its own) binds none.
+    /**
+     * t6 (Vulkan binding 10) read from this depth target, created sampled (`DepthStencilTargetContext::field0x10_`),
+     * instead of the bound one; wins over `readBoundDepth`. The call must not bind it for drawing: a pass that reads a
+     * depth target it draws apart from (ambient occlusion into targets of its own) binds none.
+     */
     DepthStencilTarget* depthTarget = nullptr;
   };
 

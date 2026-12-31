@@ -33,7 +33,9 @@ namespace
   using scfa::tests::LoneUnit;
   using scfa::tests::SimStorage;
 
-  /// A land unit with its motion and steering; the steering's task runs in `stage`.
+  /**
+   * A land unit with its motion and steering; the steering's task runs in `stage`.
+   */
   struct SteeredUnit
   {
     SteeredUnit(
@@ -110,7 +112,9 @@ namespace
       return *mUnit->steering.mOwnerThread;
     }
 
-    /// `write` must bring the sleeping task back.
+    /**
+     * `write` must bring the sleeping task back.
+     */
     void ExpectWake(
       const char* const what,
       const std::function<void()>& write
@@ -123,7 +127,9 @@ namespace
       EXPECT_TRUE(!Thread().mAsleep || Thread().mRejoin);
     }
 
-    /// With `write` made behind the wakes' back, the check of sim_TaskSleepCheck must see that there is work.
+    /**
+     * With `write` made behind the wakes' back, the check of sim_TaskSleepCheck must see that there is work.
+     */
     void ExpectInput(
       const char* const what,
       const std::function<void()>& write

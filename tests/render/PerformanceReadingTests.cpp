@@ -20,7 +20,9 @@ namespace
 
   constexpr std::uint64_t kGigabyte = 1024ull * 1024ull * 1024ull;
 
-  /** `count` frames of `ms` each, one after the other from `at` on. Returns when the last one was presented. */
+  /**
+   * `count` frames of `ms` each, one after the other from `at` on. Returns when the last one was presented.
+   */
   double Play(
     History& history,
     double at,
@@ -210,7 +212,9 @@ namespace
     }
   }
 
-  /** Everything the panel can show, so that a word without its row in the document is found. */
+  /**
+   * Everything the panel can show, so that a word without its row in the document is found.
+   */
   Reading Full()
   {
     Reading reading;
@@ -412,7 +416,9 @@ namespace
     EXPECT_EQ(free.target, 0.0) << "nobody has set a line";
   }
 
-  /** A second of equal frames, and a card that worked for `gpuMs` in each. */
+  /**
+   * A second of equal frames, and a card that worked for `gpuMs` in each.
+   */
   Reading ReadFrames(
     const Frame& like,
     const double gpuMs
@@ -897,7 +903,9 @@ namespace
     EXPECT_EQ(Find(served, "Packet loss")->number, "0.2");
   }
 
-  /** `count` processors of one speed and cache, each with the name when the system has one. */
+  /**
+   * `count` processors of one speed and cache, each with the name when the system has one.
+   */
   void Put(
     std::vector<platform::processors::Traits>& into,
     const std::size_t count,
@@ -909,7 +917,9 @@ namespace
     into.insert(into.end(), count, {.speed = speed, .cache = megabytes * 1024 * 1024, .name = name});
   }
 
-  /** "Performance 8, Efficiency 16". */
+  /**
+   * "Performance 8, Efficiency 16".
+   */
   [[nodiscard]] std::string Sorted(
     const std::vector<platform::processors::Traits>& traits
   )

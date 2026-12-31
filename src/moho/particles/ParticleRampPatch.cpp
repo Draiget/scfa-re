@@ -49,7 +49,9 @@ float4 ScfaRampAt(float2 uv)
       return bare;
     }
 
-    /** Where `word` stands on its own with a bracket behind it, from `from` on; npos when it doesn't. */
+    /**
+     * Where `word` stands on its own with a bracket behind it, from `from` on; npos when it doesn't.
+     */
     [[nodiscard]] std::size_t FindCall(
       const std::string_view source,
       const std::string_view word,
@@ -65,7 +67,9 @@ float4 ScfaRampAt(float2 uv)
       return kNone;
     }
 
-    /** The braces around a function's body, whose name is at `name`; {npos, npos} when `name` is not a definition. */
+    /**
+     * The braces around a function's body, whose name is at `name`; {npos, npos} when `name` is not a definition.
+     */
     struct Body
     {
       std::size_t open = kNone;
@@ -87,7 +91,9 @@ float4 ScfaRampAt(float2 uv)
       return close != kNone ? Body{open, close} : Body{};
     }
 
-    /** Whether the pixel shader's alpha is the ramp's times something, or its colour is by then multiplied by it. */
+    /**
+     * Whether the pixel shader's alpha is the ramp's times something, or its colour is by then multiplied by it.
+     */
     [[nodiscard]] bool FadesWithTheRamp(
       const std::string_view source,
       std::string_view shader,
@@ -119,7 +125,9 @@ float4 ScfaRampAt(float2 uv)
         bare == "{return" + std::string(kProduct) + "}";
     }
 
-    /** What stands in `pass`, without white space, between `from` and `to`. */
+    /**
+     * What stands in `pass`, without white space, between `from` and `to`.
+     */
     [[nodiscard]] std::string_view Between(
       const std::string_view pass,
       const std::string_view from,
@@ -131,7 +139,9 @@ float4 ScfaRampAt(float2 uv)
       return end != kNone ? pass.substr(at + from.size(), end - at - from.size()) : std::string_view{};
     }
 
-    /** Whether `inData` at `at` is what a vertex shader of a particle handed on: the last parameter of that name. */
+    /**
+     * Whether `inData` at `at` is what a vertex shader of a particle handed on: the last parameter of that name.
+     */
     [[nodiscard]] bool TakesAParticle(
       const std::string_view source,
       std::size_t at
@@ -153,7 +163,9 @@ float4 ScfaRampAt(float2 uv)
       return false;
     }
 
-    /** `true` or `false`, for the vertex shader compiled at `call` in one of the file's passes. */
+    /**
+     * `true` or `false`, for the vertex shader compiled at `call` in one of the file's passes.
+     */
     [[nodiscard]] std::string_view FadesArgument(
       const std::string_view source,
       const std::size_t call

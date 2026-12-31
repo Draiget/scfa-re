@@ -1013,7 +1013,9 @@ namespace scfa::diag
 
   namespace
   {
-    /** Holds what else uses DbgHelp (gCrashReportHook) while a report names functions; after a fatal one, for good. */
+    /**
+     * Holds what else uses DbgHelp (gCrashReportHook) while a report names functions; after a fatal one, for good.
+     */
     class SymbolsAlone
     {
     public:

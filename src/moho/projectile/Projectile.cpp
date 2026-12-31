@@ -613,7 +613,9 @@ namespace moho
     return mLauncherWeak.GetObjectPtr();
   }
 
-  /** Sets the projectile expiration tick to `mCurTick + round(seconds * 10.0f)`, not truncation. */
+  /**
+   * Sets the projectile expiration tick to `mCurTick + round(seconds * 10.0f)`, not truncation.
+   */
   void Projectile::SetLifetime(
     const float lifetimeSeconds
   )

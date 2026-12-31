@@ -485,7 +485,9 @@ moho::CRotateManipulator::SRotateStep moho::CRotateManipulator::NextRotateStep()
   return SRotateStep{angle, speed, signal};
 }
 
-/** Added in our engine implementation (sim_PoseSteadySkip). */
+/**
+ * Added in our engine implementation (sim_PoseSteadySkip).
+ */
 std::uint8_t moho::CRotateManipulator::EvaluatePoseStep(
   bool& outSteady
 ) const

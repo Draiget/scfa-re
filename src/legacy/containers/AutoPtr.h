@@ -35,7 +35,9 @@ namespace fa
       : px_(p)
     {}
 
-    /** Takes the pointer from `r`, which is null afterwards. */
+    /**
+     * Takes the pointer from `r`, which is null afterwards.
+     */
     auto_ptr(
       auto_ptr& r
     )
@@ -143,7 +145,9 @@ namespace fa
       return p;
     }
 
-    /** Deletes the object held, unless it is `p` itself, and holds `p`. */
+    /**
+     * Deletes the object held, unless it is `p` itself, and holds `p`.
+     */
     void reset(
       T* p = 0
     )

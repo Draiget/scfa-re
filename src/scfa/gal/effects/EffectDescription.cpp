@@ -238,7 +238,9 @@ namespace scfa::gal::effects
       return (found != kValues.end()) ? found->second : fallback;
     }
 
-    /** "BlendEnable [ 0 ]" -> ("blendenable", 0). */
+    /**
+     * "BlendEnable [ 0 ]" -> ("blendenable", 0).
+     */
     [[nodiscard]] std::pair<std::string, int> FieldName(
       std::string_view field
     )
@@ -285,7 +287,9 @@ namespace scfa::gal::effects
       return !keepPacks;
     }
 
-    /** The alpha-channel form of a colour blend factor (D3D11/12 enumerators). */
+    /**
+     * The alpha-channel form of a colour blend factor (D3D11/12 enumerators).
+     */
     [[nodiscard]] std::uint8_t AlphaFactor(
       const std::uint8_t factor
     ) noexcept
@@ -574,7 +578,9 @@ namespace scfa::gal::effects
       return {Trim(text.substr(0U, open)), std::move(annotations)};
     }
 
-    /** "compile vs_4_1 Function ( a , b )" or "CompileShader ( vs_4_0 , Function ( ) )". */
+    /**
+     * "compile vs_4_1 Function ( a , b )" or "CompileShader ( vs_4_0 , Function ( ) )".
+     */
     [[nodiscard]] ShaderReference ParseShaderReference(
       const std::string& value
     )
@@ -660,7 +666,9 @@ namespace scfa::gal::effects
 
   namespace
   {
-    /** A `struct` item: its members with their types. The name joins `structs`, which ParseType reads. */
+    /**
+     * A `struct` item: its members with their types. The name joins `structs`, which ParseType reads.
+     */
     [[nodiscard]] StructType ParseStruct(
       const Item& item,
       std::vector<std::string>& structs
@@ -702,7 +710,9 @@ namespace scfa::gal::effects
       return structType;
     }
 
-    /** A sampler declaration with a body: its name, type, source range and states. */
+    /**
+     * A sampler declaration with a body: its name, type, source range and states.
+     */
     [[nodiscard]] SamplerDesc ParseSampler(
       const Item& item
     )
@@ -727,7 +737,9 @@ namespace scfa::gal::effects
       return sampler;
     }
 
-    /** One `pass` of a technique: its state objects, shaders and assignments; what it can't use goes to `notes`. */
+    /**
+     * One `pass` of a technique: its state objects, shaders and assignments; what it can't use goes to `notes`.
+     */
     [[nodiscard]] Pass ParsePass(
       const Item& passItem,
       const std::string& techniqueName,
@@ -984,7 +996,9 @@ namespace scfa::gal::effects
   {
     constexpr std::string_view kWhitespace = " \t\r\n";
 
-    /** The source with comments and preprocessor lines (and their continuations) blanked out. */
+    /**
+     * The source with comments and preprocessor lines (and their continuations) blanked out.
+     */
     [[nodiscard]] std::string WithoutCommentsAndDirectives(
       const std::string_view source
     )
@@ -1026,7 +1040,9 @@ namespace scfa::gal::effects
       return text;
     }
 
-    /** Each `<keyword> Name [< annotations >] { body }` block in `text`, in order. */
+    /**
+     * Each `<keyword> Name [< annotations >] { body }` block in `text`, in order.
+     */
     [[nodiscard]] std::vector<std::pair<std::string, std::string_view>> NamedBlocks(
       const std::string_view text,
       const std::string_view keyword

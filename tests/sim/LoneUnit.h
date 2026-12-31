@@ -14,7 +14,9 @@
 
 namespace scfa::tests
 {
-  /// A unit in no game, constructed as a load does it.
+  /**
+   * A unit in no game, constructed as a load does it.
+   */
   inline std::unique_ptr<moho::Unit> LoneUnit()
   {
     const auto noSim = std::make_shared<std::istringstream>("0"); // the null pointer's marker

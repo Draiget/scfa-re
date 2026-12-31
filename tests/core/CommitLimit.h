@@ -9,7 +9,9 @@
 
 #include <cstddef>
 
-/** While it lives, the process may commit <spare> bytes more than at its start. */
+/**
+ * While it lives, the process may commit <spare> bytes more than at its start.
+ */
 class CommitLimit
 {
 public:
@@ -68,7 +70,9 @@ private:
   bool mHolds = false;
 };
 
-/** The address space the process has reserved or committed. It allocates nothing. */
+/**
+ * The address space the process has reserved or committed. It allocates nothing.
+ */
 [[nodiscard]] inline std::size_t TakenAddressSpace()
 {
   std::size_t taken = 0;

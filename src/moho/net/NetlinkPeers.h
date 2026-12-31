@@ -46,7 +46,9 @@ namespace moho
     bool onSteam = false; // the game's datagrams go over Steam; localType and remoteType are the spare ICE link's
     bool steamRelayed = false;
 
-    /** Whether the way the game's datagrams take goes through a relay. */
+    /**
+     * Whether the way the game's datagrams take goes through a relay.
+     */
     [[nodiscard]] bool Relayed() const
     {
       return connected && (onSteam ? steamRelayed : localType == "relay" || remoteType == "relay");
@@ -99,7 +101,9 @@ namespace moho
   // the game links every peer itself (docs/network/LAUNCHER_NATIVE_NETWORK.md).
   [[nodiscard]] bool NATIVENET_Enabled();
 
-  /** What this game's own links are made with, for a program that makes links to the same players. */
+  /**
+   * What this game's own links are made with, for a program that makes links to the same players.
+   */
   struct SNativeNetSetup
   {
     std::string iceServers;  // JSON as the launcher sent it, credentials included; empty: none
@@ -107,7 +111,9 @@ namespace moho
     bool forceRelay = false;
   };
 
-  /** Nothing when this game has no links of its own: a LAN game, or a launcher's adapter runs them. Any thread. */
+  /**
+   * Nothing when this game has no links of its own: a LAN game, or a launcher's adapter runs them. Any thread.
+   */
   [[nodiscard]] std::optional<SNativeNetSetup> NATIVENET_GetSetup();
 
   // After GameState Idle (CLauncherLink::Connected). Main thread.

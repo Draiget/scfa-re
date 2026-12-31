@@ -197,7 +197,9 @@ namespace
 {
   moho::ILuaThreadRouting* sThreadRouting = nullptr;
 
-  /** Around one resume of a thread that belongs to one player. */
+  /**
+   * Around one resume of a thread that belongs to one player.
+   */
   struct SThreadRoutingScope
   {
     moho::ILuaThreadRouting* routing;

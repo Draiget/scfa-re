@@ -117,6 +117,8 @@ namespace scfa::netlink
   // setIceServers' list of {urls|url, username, credential}. Each URL may be "turn:h:p?transport=udp" or
   // "turn://h:p?transport=udp" (the Java adapter only takes the second, contract §2); stun: likewise.
   std::vector<IceServer> ParseIceServers(const JsonValue& list);
-  /** The list itself: `servers` as it is, or an object's "servers" or "iceServers"; null when it holds no list. */
+  /**
+   * The list itself: `servers` as it is, or an object's "servers" or "iceServers"; null when it holds no list.
+   */
   [[nodiscard]] const JsonValue* IceServerList(const JsonValue& servers);
 } // namespace scfa::netlink

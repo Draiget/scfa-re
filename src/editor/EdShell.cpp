@@ -2829,7 +2829,9 @@ namespace scfa::editor
 
   namespace
   {
-    /** The folder FAF would give a map of this title: lower case, letters and digits, `_` between words, `.v0001`. */
+    /**
+     * The folder FAF would give a map of this title: lower case, letters and digits, `_` between words, `.v0001`.
+     */
     std::string FolderForTitle(
       const char* const title
     )

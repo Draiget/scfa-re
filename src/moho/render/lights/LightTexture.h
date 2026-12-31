@@ -21,7 +21,9 @@ namespace moho::lights
     std::vector<std::uint8_t> rgba; // width * height * 4, row-major, R G B A
   };
 
-  /** Which way a channel goes that lies between two of the 256 steps. */
+  /**
+   * Which way a channel goes that lies between two of the 256 steps.
+   */
   enum class Rounding : std::uint8_t
   {
     Down,

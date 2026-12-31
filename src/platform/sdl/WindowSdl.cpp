@@ -1059,7 +1059,9 @@ namespace platform::window
   static constexpr const char* kSmallestWidthProperty = "scfa.window.smallest_width";
   static constexpr const char* kSmallestHeightProperty = "scfa.window.smallest_height";
 
-  /** Tells SDL the smallest size a player can drag to, but no larger than <width> x <height>: SDL enlarges to it. */
+  /**
+   * Tells SDL the smallest size a player can drag to, but no larger than <width> x <height>: SDL enlarges to it.
+   */
   static void LimitDragging(
     SDL_Window* const window,
     const int width,

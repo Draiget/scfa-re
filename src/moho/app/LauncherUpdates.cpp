@@ -187,19 +187,25 @@ namespace
     std::string message;        ///< why it failed
     std::string key;            ///< what it was asked for: the release tag, "<mod>-<version>"
     std::string result;         ///< ready: the staging folder, the init file
-    /// An update: the FAF game versions its release.json says (faf_game_versions): tested by its parity run, covered
-    /// by its replay checks, and the newest whose engine patches it carries (0 when unknown).
+    /**
+     * An update: the FAF game versions its release.json says (faf_game_versions): tested by its parity run, covered
+     * by its replay checks, and the newest whose engine patches it carries (0 when unknown).
+     */
     std::vector<int> tested;
     std::vector<int> replayChecked;
     int latest = 0;
-    /// The file downloading now, which of how many, and, while the network is down, why and when it goes again.
+    /**
+     * The file downloading now, which of how many, and, while the network is down, why and when it goes again.
+     */
     std::string item;
     int index = 0;
     int count = 0;
     std::string waitWhy;
     std::chrono::steady_clock::time_point waitUntil;
 
-    /** The file downloading now: its name, which of how many (1-based; 0 of 0 for one file alone). */
+    /**
+     * The file downloading now: its name, which of how many (1-based; 0 of 0 for one file alone).
+     */
     void Item(
       const std::string& name,
       const int index_,
@@ -234,7 +240,9 @@ namespace
   // Stopped before the end by `UPDATES_Shutdown`.
   Task gLatest; ///< FAF's latest game files staged for the next start (FafGameFiles_Update)
 
-  /** Starts `work` on its own thread unless `task` is busy; its answer is the task's result, or why it failed. */
+  /**
+   * Starts `work` on its own thread unless `task` is busy; its answer is the task's result, or why it failed.
+   */
   bool StartTask(
     Task& task,
     const std::string& key,
@@ -379,7 +387,9 @@ namespace
   // ---------------------------------------------------------------------------------------------------------------
   // Updates.
 
-  /** The package this build installs from: release.json's `package` names (tools/release/check/Manifest.h). */
+  /**
+   * The package this build installs from: release.json's `package` names (tools/release/check/Manifest.h).
+   */
   const char* PackageSystem()
   {
 #if SCFA_PLATFORM_WINDOWS && SCFA_ARCH_64BIT
@@ -395,7 +405,9 @@ namespace
 #endif
   }
 
-  /** The setup release.json lists for this system (`setup`), and its file name. */
+  /**
+   * The setup release.json lists for this system (`setup`), and its file name.
+   */
   const char* SetupSystem()
   {
 #if SCFA_PLATFORM_WINDOWS
@@ -418,7 +430,9 @@ namespace
     return ExeFolder() / ".scfa-re-update";
   }
 
-  /** Whether this build may install a release by itself, and why not. */
+  /**
+   * Whether this build may install a release by itself, and why not.
+   */
   std::expected<void, std::string> CanInstall()
   {
     if (PackageSystem()[0] == '\0') {
@@ -464,7 +478,9 @@ namespace
     return found != assets.end() ? &*found : nullptr;
   }
 
-  /** The download and checks of one release into its staging folder (ScfaUpdate_Start's thread). */
+  /**
+   * The download and checks of one release into its staging folder (ScfaUpdate_Start's thread).
+   */
   std::expected<std::string, std::string> StageRelease(
     Task& task,
     const std::string& tag,
@@ -619,7 +635,8 @@ namespace
     return 1;
   }
 
-  /** state = ScfaUpdate_State(): {state = idle|working|ready|failed, step, message, key = tag, result, received,
+  /**
+   * state = ScfaUpdate_State(): {state = idle|working|ready|failed, step, message, key = tag, result, received,
    * total}.
    */
   int StateBody(
@@ -772,7 +789,9 @@ namespace
   // ---------------------------------------------------------------------------------------------------------------
   // Game files of other FAF game versions.
 
-  /** FAF's own featured mods; any other one plays on top of `faf`'s files (GameUpdaterImpl.java). */
+  /**
+   * FAF's own featured mods; any other one plays on top of `faf`'s files (GameUpdaterImpl.java).
+   */
   bool IsBaseMod(
     const std::string& mod
   )
@@ -785,7 +804,9 @@ namespace
     return moho::ONLINE_CacheFolder() / "gamefiles";
   }
 
-  /** The file list of `mod` at `version` ("latest" or a number) from FAF's API, with the player's sign-in. */
+  /**
+   * The file list of `mod` at `version` ("latest" or a number) from FAF's API, with the player's sign-in.
+   */
   std::expected<std::vector<ModFile>, std::string> ModFiles(
     const std::string& mod,
     const std::string& version
@@ -798,7 +819,9 @@ namespace
     return scfa::update::FetchModFiles(moho::ONLINE_ApiBase(), *token, mod, version);
   }
 
-  /** A copy of a file with that MD5 that is already on this computer: FAF's folders, our other game file folders. */
+  /**
+   * A copy of a file with that MD5 that is already on this computer: FAF's folders, our other game file folders.
+   */
   std::filesystem::path LocalCopy(
     const ModFile& file
   )
@@ -820,7 +843,9 @@ namespace
     return {};
   }
 
-  /** `fa_path.lua` for our folder: FAF's own lines for the install and the vault, with this mod and version. */
+  /**
+   * `fa_path.lua` for our folder: FAF's own lines for the install and the vault, with this mod and version.
+   */
   std::expected<std::string, std::string> FaPath(
     const std::string& mod,
     const int version
@@ -839,7 +864,9 @@ namespace
     return faPath;
   }
 
-  /** FafGameFiles_Prepare's thread: the files of `mod` at `version` laid out as FAF does, and its init file. */
+  /**
+   * FafGameFiles_Prepare's thread: the files of `mod` at `version` laid out as FAF does, and its init file.
+   */
   std::expected<std::string, std::string> PrepareFiles(
     Task& task,
     const std::string& mod,
@@ -1028,7 +1055,9 @@ namespace
     return "staged " + std::to_string(version);
   }
 
-  /** The featured mod this game runs if `init` is one of FAF's init files (not a replay's own). */
+  /**
+   * The featured mod this game runs if `init` is one of FAF's init files (not a replay's own).
+   */
   std::expected<std::string, std::string> ValidateFafInit(
     const std::filesystem::path& init
   )
@@ -1171,8 +1200,10 @@ namespace
     return moho::PathToUtf8(finalInit);
   }
 
-  /** started, why = FafGameFiles_InstallMod(mod): installs another featured mod's latest files alongside the loaded
-   * one. */
+  /**
+   * started, why = FafGameFiles_InstallMod(mod): installs another featured mod's latest files alongside the loaded
+   * one.
+   */
   int InstallModBody(
     lua_State* const L
   )
@@ -1204,7 +1235,9 @@ namespace
     return 2;
   }
 
-  /** started. */
+  /**
+   * started.
+   */
   int UpdateBody(
     lua_State* const L
   )
@@ -1268,7 +1301,9 @@ namespace
     return 1;
   }
 
-  /** The number at the end of a replay's engine line, "Supreme Commander v1.50.3841" -> 3841; 0 when none. */
+  /**
+   * The number at the end of a replay's engine line, "Supreme Commander v1.50.3841" -> 3841; 0 when none.
+   */
   int VersionNumber(
     const std::string& line
   )

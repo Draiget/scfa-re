@@ -728,8 +728,10 @@ namespace moho
     return &binder;
   }
 
-  /// Added in our engine implementation: a script error for an infinite or undefined number, which would spread from
-  /// the projectile's movement to everything it touches.
+  /**
+   * Added in our engine implementation: a script error for an infinite or undefined number, which would spread from
+   * the projectile's movement to everything it touches.
+   */
   static void RequireFinite(
     LuaPlus::LuaState* const state,
     const char* const helpText,

@@ -26,7 +26,9 @@ namespace
   using moho::build_snap::Shift;
   using scfa::Rect2f;
 
-  /// A square skirt around a middle on the build grid: FAF's skirts start at half cells.
+  /**
+   * A square skirt around a middle on the build grid: FAF's skirts start at half cells.
+   */
   [[nodiscard]] Rect2f Square(
     const float x,
     const float z,
@@ -45,7 +47,9 @@ namespace
     return {rect.x0 + shift.x, rect.z0 + shift.z, rect.x1 + shift.x, rect.z1 + shift.z};
   }
 
-  /// Where a building of `size` goes with the cursor at `x`, `z`: the middle of the best place, or the cell it picked.
+  /**
+   * Where a building of `size` goes with the cursor at `x`, `z`: the middle of the best place, or the cell it picked.
+   */
   [[nodiscard]] Shift Goes(
     const float size,
     const float x,

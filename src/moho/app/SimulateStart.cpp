@@ -174,7 +174,9 @@ namespace
       });
     }
 
-    /** Once a frame; does nothing when the relay runs on its own thread. */
+    /**
+     * Once a frame; does nothing when the relay runs on its own thread.
+     */
     void Pump()
     {
       if (!mThread.joinable()) {
@@ -203,7 +205,9 @@ namespace
       mConnector->Push();
     }
 
-    /** Issue #720: from here on this PC's part of the game's datagrams travels over the lobby's links. */
+    /**
+     * Issue #720: from here on this PC's part of the game's datagrams travels over the lobby's links.
+     */
     [[nodiscard]] scfa::remote::net::CCarryTunnel& OpenTunnel(
       const scfa::remote::net::IpAddress& local
     )
@@ -281,7 +285,9 @@ namespace
       Take(from, payload + 1, size - 1u);
     }
 
-    /** One link offer of player `from`'s program, as its number and its text: left for this PC's program. */
+    /**
+     * One link offer of player `from`'s program, as its number and its text: left for this PC's program.
+     */
     void Take(
       const std::int32_t from,
       const char* const payload,
@@ -437,7 +443,9 @@ namespace
     return std::chrono::duration<double>(Clock::now() - since).count();
   }
 
-  /** The address this PC's game joins its own program at: the loopback one, or the one its sockets are held to. */
+  /**
+   * The address this PC's game joins its own program at: the loopback one, or the one its sockets are held to.
+   */
   [[nodiscard]] std::string OwnAddress()
   {
     const char* const held = std::getenv(SCFA_ENV("SERVER_LOCAL_ADDRESS"));
@@ -511,7 +519,9 @@ namespace
     return args;
   }
 
-  /** Where player `uid`'s simulating program has its match, output, log and recording. */
+  /**
+   * Where player `uid`'s simulating program has its match, output, log and recording.
+   */
   [[nodiscard]] std::expected<std::filesystem::path, std::string> ProgramFolder(
     const std::int32_t uid
   )
@@ -534,7 +544,9 @@ namespace
     return root / std::to_string(uid);
   }
 
-  /** `text` as the whole of `file`; false, with a warning, when it can't be written. */
+  /**
+   * `text` as the whole of `file`; false, with a warning, when it can't be written.
+   */
   [[nodiscard]] bool WriteFileFor(
     const std::filesystem::path& file,
     const std::string& text
@@ -646,7 +658,9 @@ namespace
     return std::unique_ptr<scfa::online::ISimulatingPart>(std::move(*program));
   }
 
-  /** Where this game's replay goes, as a game that simulates itself writes it; empty when that has no place. */
+  /**
+   * Where this game's replay goes, as a game that simulates itself writes it; empty when that has no place.
+   */
   [[nodiscard]] std::string ReplayTarget()
   {
     try {

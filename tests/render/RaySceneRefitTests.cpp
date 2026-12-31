@@ -40,7 +40,9 @@ namespace
     return RayPiecesOnlyMoved(before.data(), now.data(), before.size());
   }
 
-  /** Puts the switch back when a test ends. */
+  /**
+   * Puts the switch back when a test ends.
+   */
   struct RefitsKept
   {
     int was = scfa::gal::gRayRefits;

@@ -1353,7 +1353,9 @@ void CAiSteeringImpl::UpdatePath(
   }
 }
 
-/** Skips dead, being-built, destroy-queued and submerged owners, clears the collision state. */
+/**
+ * Skips dead, being-built, destroy-queued and submerged owners, clears the collision state.
+ */
 void CAiSteeringImpl::CheckCollisions()
 {
   if (!mOwnerUnit) {
@@ -1586,7 +1588,9 @@ namespace
     &sim_SteeringSleep
   );
 
-  /// Whether every run of the task from now on changes nothing until something calls `AI_WakeSteering`.
+  /**
+   * Whether every run of the task from now on changes nothing until something calls `AI_WakeSteering`.
+   */
   [[nodiscard]] bool IsSteeringIdle(
     const CAiSteeringImpl& steering
   ) noexcept
@@ -1607,7 +1611,9 @@ namespace
       !unit->IsUnitState(UNITSTATE_Immobile) && unit->mUnitVarDat.mStunTicks == 0;
   }
 
-  /// sim_TaskSleepCheck: a task that asked to sleep runs on, and must still have nothing to do unless it was woken.
+  /**
+   * sim_TaskSleepCheck: a task that asked to sleep runs on, and must still have nothing to do unless it was woken.
+   */
   [[gnu::noinline]] void CheckSteeringAsleep(
     const CAiSteeringImpl& steering
   ) noexcept
@@ -1626,7 +1632,9 @@ namespace
     thread->mCheckAsleep = false;
   }
 
-  /// Never inlined, like the check: `Execute` keeps the shape its stored build profile was recorded with.
+  /**
+   * Never inlined, like the check: `Execute` keeps the shape its stored build profile was recorded with.
+   */
   [[gnu::noinline]] void SleepIfIdle(
     const CAiSteeringImpl& steering
   ) noexcept

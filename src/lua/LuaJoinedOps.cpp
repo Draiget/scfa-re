@@ -61,7 +61,9 @@ namespace lua::joined_ops
       Return,
     };
 
-    /// What `code[pc]` is here; Other past the end.
+    /**
+     * What `code[pc]` is here; Other past the end.
+     */
     Kind KindAt(
       const Proto& proto,
       const int pc
@@ -107,7 +109,9 @@ namespace lua::joined_ops
       }
     }
 
-    /// The joined opcode for the instruction at `pc`, or kNone.
+    /**
+     * The joined opcode for the instruction at `pc`, or kNone.
+     */
     int Choose(
       const Proto& proto,
       const int pc

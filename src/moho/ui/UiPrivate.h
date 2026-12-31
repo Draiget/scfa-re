@@ -496,8 +496,10 @@ namespace
   [[maybe_unused]] std::int32_t CountBitmapFramePatternEntries(const moho::CMauiBitmap* bitmap) noexcept;
   [[maybe_unused]] std::uint32_t EnableBitmapAnimationIfMultipleTextures(moho::CMauiBitmap* bitmap) noexcept;
 
-  /// The state a control's layout lazy vars are created in: the control's
-  /// Lua object's, or none.
+  /**
+   * The state a control's layout lazy vars are created in: the control's
+   * Lua object's, or none.
+   */
   [[maybe_unused]] [[nodiscard]] LuaPlus::LuaState* LuaStateOf(
     const LuaPlus::LuaObject* const luaObject
   ) noexcept
@@ -588,7 +590,9 @@ namespace
 
   using CMauiControlListNode = moho::TDatListItem<moho::CMauiControl, void>;
 
-  /// The control one node of a parent's `mChildrenList` is the base of.
+  /**
+   * The control one node of a parent's `mChildrenList` is the base of.
+   */
   [[maybe_unused]] [[nodiscard]] moho::CMauiControl* ControlFromParentListNode(
     CMauiControlListNode* node
   ) noexcept
@@ -733,14 +737,20 @@ namespace
   constexpr std::int32_t kPostDraggerRightButton = 3;
 } // namespace
 
-/// The dragger that owns the mouse until it is released or replaced. A
-/// weak link, so a dragger that deletes itself drops out of it.
+/**
+ * The dragger that owns the mouse until it is released or replaced. A
+ * weak link, so a dragger that deletes itself drops out of it.
+ */
 extern moho::WeakPtr<IMauiDragger> sCurrentDragger;
-/// Added in our engine implementation: the control the drag ends with (PostDragger's `owner`); empty for none.
+/**
+ * Added in our engine implementation: the control the drag ends with (PostDragger's `owner`); empty for none.
+ */
 extern moho::WeakPtr<moho::CMauiControl> sCurrentDraggerOwner;
 extern std::int32_t sCurrentDraggerKeycode;
 extern std::uint8_t sMouseIsCaptured;
-/// Added in our engine implementation: the mapper that took the capture, so that no other one lets it go at its end.
+/**
+ * Added in our engine implementation: the mapper that took the capture, so that no other one lets it go at its end.
+ */
 extern const moho::CMauiEventMapper* sMouseCaptureOwner;
 extern std::uint8_t sMouseIsScrubbing;
 extern POINT sMouseMoveStart;
@@ -1081,8 +1091,10 @@ namespace ui_detail
   {
     return moho::sCurrentBuildQueue;
   }
-  /// One `AddCommandFeedbackBlip` mesh: shown for `mDuration` seconds, aged by
-  /// `UI_UpdateCommandFeedbackBlips`.
+  /**
+   * One `AddCommandFeedbackBlip` mesh: shown for `mDuration` seconds, aged by
+   * `UI_UpdateCommandFeedbackBlips`.
+   */
   struct SCommandFeedbackBlip final
   {
     moho::MeshInstance* mMeshInstance;

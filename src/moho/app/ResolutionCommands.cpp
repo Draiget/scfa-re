@@ -39,7 +39,9 @@
 
 namespace
 {
-  /// Help text of the `SC_PrimaryAdapter` console command.
+  /**
+   * Help text of the `SC_PrimaryAdapter` console command.
+   */
   constexpr const char* kConsoleStartupSCPrimaryAdapterDescription = "";
 
   moho::CConFunc gCConFunc_SC_PrimaryAdapter(
@@ -48,13 +50,17 @@ namespace
     &moho::SC_PrimaryAdapter
   );
 
-  /// Help text of the `SC_VerticalSync` console command.
+  /**
+   * Help text of the `SC_VerticalSync` console command.
+   */
   constexpr const char* kConsoleStartupSCVerticalSyncDescription = "";
 
   moho::CConFunc
     gCConFunc_SC_VerticalSync("SC_VerticalSync", kConsoleStartupSCVerticalSyncDescription, &moho::SC_VerticalSync);
 
-  /// Help text of the `SC_ToggleCursorClip` console command.
+  /**
+   * Help text of the `SC_ToggleCursorClip` console command.
+   */
   constexpr const char* kConsoleStartupSCToggleCursorClipDescription =
     "Set the cursor clip to either the pre-launch clip or the current clip";
 
@@ -64,7 +70,9 @@ namespace
     &moho::SC_ToggleCursorClip
   );
 
-  /// Help text of the `SC_SecondaryAdapter` console command.
+  /**
+   * Help text of the `SC_SecondaryAdapter` console command.
+   */
   constexpr const char* kConsoleStartupSCSecondaryAdapterDescription = "";
 
   moho::CConFunc gCConFunc_SC_SecondaryAdapter(
@@ -73,23 +81,29 @@ namespace
     &moho::SC_SecondaryAdapter
   );
 
-  /** Added in our engine implementation (issue #566). */
+  /**
+   * Added in our engine implementation (issue #566).
+   */
   moho::CConFunc gCConFunc_SC_Display(
     "SC_Display",
     "SC_Display <n>: full screen on display n (from 1), 0 for the display the window is on",
     &moho::SC_Display
   );
 
-  /// Style bits observed at the "argument is literally `windowed`" branch's
-  /// `SetWindowStyleFlag` call site: decodes to
-  /// `wxCAPTION | wxCLIP_CHILDREN | wxSYSTEM_MENU | wxMINIMIZE_BOX | wxMAXIMIZE_BOX | wxRESIZE_BORDER`
-  /// - a real bordered, resizable frame.
+  /**
+   * Style bits observed at the "argument is literally `windowed`" branch's
+   * `SetWindowStyleFlag` call site: decodes to
+   * `wxCAPTION | wxCLIP_CHILDREN | wxSYSTEM_MENU | wxMINIMIZE_BOX | wxMAXIMIZE_BOX | wxRESIZE_BORDER`
+   * - a real bordered, resizable frame.
+   */
   constexpr long kBorderedAdapterStyle = 0x20400E40;
 
-  /// Style bits observed at the "argument is anything else" branch's
-  /// `SetWindowStyleFlag` call site: decodes to `wxBORDER_NONE | wxSYSTEM_MENU`
-  /// - a borderless popup-style frame used for an explicit `width,height,fps`
-  /// resolution request.
+  /**
+   * Style bits observed at the "argument is anything else" branch's
+   * `SetWindowStyleFlag` call site: decodes to `wxBORDER_NONE | wxSYSTEM_MENU`
+   * - a borderless popup-style frame used for an explicit `width,height,fps`
+   * resolution request.
+   */
   constexpr long kBorderlessAdapterStyle = 0x200800;
 
   // Added in our engine implementation (issue #879): see APP_FitsResolution.
@@ -142,10 +156,14 @@ namespace
 
   moho::WaitingMode sWaitingMode;
 
-  /** @brief The request that waited and is asked for again now (APP_TakeUpWaitingMode). */
+  /**
+   * @brief The request that waited and is asked for again now (APP_TakeUpWaitingMode).
+   */
   std::optional<moho::ModeRequest> sAskedAgain;
 
-  /** @brief Puts a mode off until the space has opened or closed. It replaces one that waits already. */
+  /**
+   * @brief Puts a mode off until the space has opened or closed. It replaces one that waits already.
+   */
   void WaitWithMode(
     const std::string& mode,
     const bool leavesSpace,
@@ -597,7 +615,9 @@ namespace moho
     SetupSecondaryAdapterSettings(adapterNotCommandLineOverridden);
   }
 
-  /** @brief SC_PrimaryAdapter's argument for full screen with the present picture size, where that is a space. */
+  /**
+   * @brief SC_PrimaryAdapter's argument for full screen with the present picture size, where that is a space.
+   */
   static fa::string ModeOfPicture()
   {
     ScreenExtent picture;
@@ -607,7 +627,9 @@ namespace moho
     return fa::string(mode.c_str());
   }
 
-  /** @brief Brings the window, or the full screen, to the display APP_ChosenDisplay names. */
+  /**
+   * @brief Brings the window, or the full screen, to the display APP_ChosenDisplay names.
+   */
   static void MoveToChosenDisplay()
   {
     const int number = APP_ChosenDisplay();

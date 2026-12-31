@@ -48,7 +48,9 @@ namespace moho
       Visit,   // the ordinary turn, with `mFlags`
     };
 
-    /// 64 units of the walk. The words and places of the Same and Refresh units are packed, in the units' order.
+    /**
+     * 64 units of the walk. The words and places of the Same and Refresh units are packed, in the units' order.
+     */
     struct SBlock
     {
       static constexpr std::size_t kWords = 4u; // what UpdateBlip gives the checksum for one blip
@@ -61,19 +63,29 @@ namespace moho
       std::array<ReconBlip*, kBlockUnits> mVisited; // the blip of each Visit unit, or null; only to ask for its lines
     };
 
-    /// Readies `db`'s next ReconTick and returns the number of blocks for `Prepare` (0: the ordinary walk).
+    /**
+     * Readies `db`'s next ReconTick and returns the number of blocks for `Prepare` (0: the ordinary walk).
+     */
     [[nodiscard]] std::size_t Start(const CAiReconDBImpl& db);
 
-    /// Prepares one block, unless another thread was there first or it is stopped. For any thread; does not throw.
+    /**
+     * Prepares one block, unless another thread was there first or it is stopped. For any thread; does not throw.
+     */
     void Prepare(std::size_t block);
 
-    /// Nothing prepared counts any more, and no block begins. The caller still waits for those in progress. Sim thread.
+    /**
+     * Nothing prepared counts any more, and no block begins. The caller still waits for those in progress. Sim thread.
+     */
     void Stop();
 
-    /// Stop, and waits for the blocks in progress.
+    /**
+     * Stop, and waits for the blocks in progress.
+     */
     void StopAndWait();
 
-    /// The places the current block's units leave in `map`, until `WritePlaces` (Stop calls it, too).
+    /**
+     * The places the current block's units leave in `map`, until `WritePlaces` (Stop calls it, too).
+     */
     void KeepPlaces(
       CInfluenceMap* const map,
       const std::span<const CInfluenceMap::SBlipPlace> places
@@ -84,7 +96,9 @@ namespace moho
     }
     void WritePlaces();
 
-    /// Whether what is prepared counts for `db` right now.
+    /**
+     * Whether what is prepared counts for `db` right now.
+     */
     [[nodiscard]] bool Serves(
       const CAiReconDBImpl& db
     ) const noexcept
@@ -92,14 +106,18 @@ namespace moho
       return mServed == &db;
     }
 
-    /// The version of the unit list the blocks were cut from.
+    /**
+     * The version of the unit list the blocks were cut from.
+     */
     [[nodiscard]] std::uint32_t UnitsVersion() const noexcept
     {
       return mUnitsVersion;
     }
 
-    /// Block `block`; while a worker is at it, prepares blocks behind it. Null when it is now the caller's to do the
-    /// ordinary way.
+    /**
+     * Block `block`; while a worker is at it, prepares blocks behind it. Null when it is now the caller's to do the
+     * ordinary way.
+     */
     [[nodiscard]] const SBlock* TakeBlock(std::size_t block) noexcept;
 
     // Counted for the log, on the sim thread.
@@ -134,9 +152,13 @@ namespace moho
 
   extern CReconTickAhead gReconTickAhead;
 
-  /// What `RefreshBlip` would find for `unit`'s blip in army `armyIndex`'s record: true when it changes nothing.
+  /**
+   * What `RefreshBlip` would find for `unit`'s blip in army `armyIndex`'s record: true when it changes nothing.
+   */
   [[nodiscard]] bool RECON_RecordIsFresh(const ReconBlip& blip, const Unit& unit, std::int32_t armyIndex);
-  /// The false blips `unit`'s jammer shows now.
+  /**
+   * The false blips `unit`'s jammer shows now.
+   */
   [[nodiscard]] int RECON_JammerBlips(const Unit& unit) noexcept;
 #endif
 } // namespace moho

@@ -30,7 +30,9 @@ namespace
   constexpr Moment kPlaying{.playing = true, .here = true};
   constexpr Moment kAwayFromOthers{.playing = true, .others = true};
 
-  /** What happened, in its order, from any thread. */
+  /**
+   * What happened, in its order, from any thread.
+   */
   class Record
   {
   public:
@@ -43,7 +45,9 @@ namespace
       mChanged.notify_all();
     }
 
-    /** Waits until `text` was added, at most ten seconds. */
+    /**
+     * Waits until `text` was added, at most ten seconds.
+     */
     [[nodiscard]] bool Has(
       const std::string& text,
       const std::chrono::milliseconds most = 10s
@@ -113,7 +117,9 @@ namespace
     std::shared_ptr<std::atomic<bool>> stays = std::make_shared<std::atomic<bool>>(true);
   };
 
-  /** Hears the frame rate as well; the keeper never asks it with 0, as on Android. */
+  /**
+   * Hears the frame rate as well; the keeper never asks it with 0, as on Android.
+   */
   struct RateStandIn final : Request
   {
     explicit RateStandIn(
@@ -161,7 +167,9 @@ namespace
     bool mHeld = false;
   };
 
-  /** A request that takes no frame rate, and answers its first ask only when the test lets it. */
+  /**
+   * A request that takes no frame rate, and answers its first ask only when the test lets it.
+   */
   struct GatedOther final : Request
   {
     explicit GatedOther(
@@ -204,7 +212,9 @@ namespace
     std::shared_ptr<Record> record;
   };
 
-  /** A service that does not answer until the test lets it. */
+  /**
+   * A service that does not answer until the test lets it.
+   */
   struct Deaf final : Request
   {
     explicit Deaf(

@@ -43,16 +43,24 @@ namespace scfa::editor
     std::map<std::string, double> values; // the ones that differ from the solver's defaults
   };
 
-  /** The three solvers, each with its own settings and the ones they share (variation, ridges, range, volume). */
+  /**
+   * The three solvers, each with its own settings and the ones they share (variation, ridges, range, volume).
+   */
   [[nodiscard]] const std::vector<ErosionSolver>& ErosionSolvers();
   [[nodiscard]] const ErosionSolver* FindErosionSolver(const std::string& id);
-  /** Mountain, Hills, Canyon, Alpine, Desert, River valley. */
+  /**
+   * Mountain, Hills, Canyon, Alpine, Desert, River valley.
+   */
   [[nodiscard]] const std::vector<ErosionPreset>& ErosionPresets();
 
   using ErosionValues = std::map<std::string, double>;
-  /** A solver's settings at their defaults. */
+  /**
+   * A solver's settings at their defaults.
+   */
   [[nodiscard]] ErosionValues ErosionDefaults(const ErosionSolver& solver);
-  /** A preset's settings: the solver's defaults with the preset's own on top. */
+  /**
+   * A preset's settings: the solver's defaults with the preset's own on top.
+   */
   [[nodiscard]] ErosionValues ErosionPresetValues(const ErosionPreset& preset);
 
   /**
@@ -61,8 +69,10 @@ namespace scfa::editor
    */
   [[nodiscard]] ErosionValues ErosionOpValues(const ErosionSolver& solver, const ErosionValues& values, double step);
 
-  /** The preview's step: the smallest that keeps the coarse grid within `most` samples a side, one dividing the map's
-   * cells when one of the next three does. */
+  /**
+   * The preview's step: the smallest that keeps the coarse grid within `most` samples a side, one dividing the map's
+   * cells when one of the next three does.
+   */
   [[nodiscard]] int ErosionPreviewStep(int width, int height, int most = 257);
 
   /**
@@ -79,7 +89,9 @@ namespace scfa::editor
     std::vector<float> accum;
   };
 
-  /** Raw amounts as a 0..1 mask: over their mean plus three deviations, clamped, then to the power `gamma`. */
+  /**
+   * Raw amounts as a 0..1 mask: over their mean plus three deviations, clamped, then to the power `gamma`.
+   */
   [[nodiscard]] std::vector<float> ErosionNormalised(const std::vector<float>& raw, float gamma);
 
   /**

@@ -18,28 +18,41 @@
 
 namespace moho
 {
-  /** `text` with each colour it names in the light of `faction`; one that is not known is taken as UEF. An error names
-   *  a colour that there is not. */
+  /**
+   * `text` with each colour it names in the light of `faction`; one that is not known is taken as UEF. An error names
+   * a colour that there is not.
+   */
   [[nodiscard]] std::expected<std::string, std::string>
   UiDrawingInColors(std::string_view text, std::string_view faction);
 
-  /** Whether a drawing fills its control. One that keeps its proportions is not for the pack, which stretches it. */
+  /**
+   * Whether a drawing fills its control. One that keeps its proportions is not for the pack, which stretches it.
+   */
   [[nodiscard]] bool UiDrawingStretches(std::string_view text);
 
-  /** The SVG document of a launcher's icon: `body` on a 24-unit square, its lines 2 units wide in the control's colour.
+  /**
+   * The SVG document of a launcher's icon: `body` on a 24-unit square, its lines 2 units wide in the control's colour.
    */
   [[nodiscard]] std::string UiIconDocument(std::string_view body);
 
-  /** Whether there is a pack to draw from; makes one of what is there so far. The pictures that Lua makes while the
-   *  interface runs need it too. */
+  /**
+   * Whether there is a pack to draw from; makes one of what is there so far. The pictures that Lua makes while the
+   * interface runs need it too.
+   */
   bool UI_EnsureVecPack();
 
-  /** The launcher's icons, by name and body, for the pack. The same ones again change nothing. */
+  /**
+   * The launcher's icons, by name and body, for the pack. The same ones again change nothing.
+   */
   void UI_SetPackIcons(std::span<const std::pair<std::string, std::string>> icons);
 
-  /** Has the drawings of `faction` in the pack, read from the mounted files the first time. */
+  /**
+   * Has the drawings of `faction` in the pack, read from the mounted files the first time.
+   */
   void UI_AddFactionDrawings(std::string_view faction);
 
-  /** Whether picture `name` ("svg/uef/...") was read but cannot be drawn; the log says why. */
+  /**
+   * Whether picture `name` ("svg/uef/...") was read but cannot be drawn; the log says why.
+   */
   [[nodiscard]] bool UI_DrawingFailed(std::string_view name);
 } // namespace moho

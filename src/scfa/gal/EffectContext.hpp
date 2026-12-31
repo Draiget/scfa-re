@@ -52,7 +52,9 @@ namespace scfa::gal
      */
     virtual ~EffectContext();
 
-    /** Adds one effect-macro key/value pair to this context's macro vector. */
+    /**
+     * Adds one effect-macro key/value pair to this context's macro vector.
+     */
     void DefineMacro(const char* name, const char* value);
 
     // The three constructors in ContextInterfaces.cpp fix the state: `mSourceType`

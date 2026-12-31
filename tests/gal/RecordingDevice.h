@@ -31,7 +31,9 @@
  */
 namespace scfa::gal::recording
 {
-  /** One `VertexBuffer::Lock`, in bytes. */
+  /**
+   * One `VertexBuffer::Lock`, in bytes.
+   */
   struct BufferLock
   {
     std::size_t offset = 0;
@@ -147,7 +149,9 @@ namespace scfa::gal::recording
     }
   };
 
-  /** One indexed draw, with what was bound for it. */
+  /**
+   * One indexed draw, with what was bound for it.
+   */
   struct IndexedDraw
   {
     struct Stream
@@ -502,7 +506,9 @@ namespace scfa::gal::recording
       mBound.textureList.assign(textures, textures + count);
     }
 
-    /** Off when `onDraw` takes what it needs itself: the buffers of a large scene are not copied per draw then. */
+    /**
+     * Off when `onDraw` takes what it needs itself: the buffers of a large scene are not copied per draw then.
+     */
     bool keepContents = true;
     std::function<void(const IndexedDraw&)> onDraw;
 
@@ -511,7 +517,9 @@ namespace scfa::gal::recording
     IndexedDraw mBound;
   };
 
-  /** A technique of one pass that tells the device its name while it draws. */
+  /**
+   * A technique of one pass that tells the device its name while it draws.
+   */
   class RecordedTechnique final : public EffectTechnique
   {
   public:
@@ -575,7 +583,9 @@ namespace scfa::gal::recording
     RecordingDevice& mDevice;
   };
 
-  /** A variable that keeps the last vectors it was given. What no test needed yet throws. */
+  /**
+   * A variable that keeps the last vectors it was given. What no test needed yet throws.
+   */
   class RecordedVectors final : public EffectVariable
   {
   public:
@@ -694,7 +704,9 @@ namespace scfa::gal::recording
     fa::string mName;
   };
 
-  /** An effect that has a technique of every name, and the variables a test gives it. */
+  /**
+   * An effect that has a technique of every name, and the variables a test gives it.
+   */
   class RecordedEffect final : public Effect
   {
   public:

@@ -18,7 +18,9 @@ namespace moho
   class CMauiControl;
   struct SMauiEventData;
 
-  /** A point p of the layout is on the screen at p * scale + (x, y), in pixels. */
+  /**
+   * A point p of the layout is on the screen at p * scale + (x, y), in pixels.
+   */
   struct UiPlacement
   {
     float mScale = 1.0f;
@@ -43,7 +45,9 @@ namespace moho
     {
       return math::Vector2f((x - mX) / mScale, (y - mY) / mScale);
     }
-    /** This one, and then `outer`, that of a control above it. */
+    /**
+     * This one, and then `outer`, that of a control above it.
+     */
     [[nodiscard]] UiPlacement Under(
       const UiPlacement& outer
     ) const noexcept
@@ -52,16 +56,24 @@ namespace moho
     }
   };
 
-  /** Whether any control has one: all else here costs nothing until then. */
+  /**
+   * Whether any control has one: all else here costs nothing until then.
+   */
   [[nodiscard]] bool UI_HasPlacements() noexcept;
 
-  /** The one of `control`, its own and those of the controls above it together. */
+  /**
+   * The one of `control`, its own and those of the controls above it together.
+   */
   [[nodiscard]] UiPlacement UI_PlacementOf(const CMauiControl* control) noexcept;
 
-  /** Whether the point of the screen lies on `control`, as CMauiControl::HitTest asks for one of the layout. */
+  /**
+   * Whether the point of the screen lies on `control`, as CMauiControl::HitTest asks for one of the layout.
+   */
   [[nodiscard]] bool UI_HitsOnScreen(CMauiControl* control, float x, float y);
 
-  /** `event` as `control` gets it: with its point in the layout. */
+  /**
+   * `event` as `control` gets it: with its point in the layout.
+   */
   [[nodiscard]] SMauiEventData UI_EventInLayout(const CMauiControl* control, const SMauiEventData& event) noexcept;
 
   /**
@@ -80,9 +92,13 @@ namespace moho
     UiPlacement mBefore;
   };
 
-  /** A drag starts (func_PostDragger). */
+  /**
+   * A drag starts (func_PostDragger).
+   */
   void UI_DragStarts() noexcept;
 
-  /** `event` as the drag gets it. */
+  /**
+   * `event` as the drag gets it.
+   */
   [[nodiscard]] SMauiEventData UI_EventForDrag(const SMauiEventData& event) noexcept;
 } // namespace moho

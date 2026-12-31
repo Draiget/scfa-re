@@ -23,8 +23,10 @@ namespace
   constexpr const char* kPrefetchSetResetHelpText = "CPrefetchSet:Reset()";
   constexpr const char* kExpectedPrefetchSetError = "A game object is required. (Did you use '.' where ':' belongs?)";
 
-  /// The kinds of pictures. Only a program that draws registers them; headless and the game server have nothing to
-  /// load.
+  /**
+   * The kinds of pictures. Only a program that draws registers them; headless and the game server have nothing to
+   * load.
+   */
   [[nodiscard]] bool IsPictureKind(
     const char* const prefetchKind
   ) noexcept

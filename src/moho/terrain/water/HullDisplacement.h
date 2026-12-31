@@ -227,8 +227,10 @@ namespace moho::water
     }
   }
 
-  /// Everything that decides the bins of a body: where it stands, how it is turned and scaled, the level of the water
-  /// at its place and the shape its columns come from (`shape` is any pointer that is the same for the same shape).
+  /**
+   * Everything that decides the bins of a body: where it stands, how it is turned and scaled, the level of the water
+   * at its place and the shape its columns come from (`shape` is any pointer that is the same for the same shape).
+   */
   struct BodyPose
   {
     float values[11] = {};

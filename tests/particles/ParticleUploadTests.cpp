@@ -82,7 +82,9 @@ namespace
 
   using InstanceBytes = std::vector<std::uint8_t>;
 
-  /** A particle whose every value differs from the others', so that two swapped ones show. */
+  /**
+   * A particle whose every value differs from the others', so that two swapped ones show.
+   */
   [[nodiscard]] SWorldParticle Particle(
     const int id,
     const float life = kLife
@@ -106,7 +108,9 @@ namespace
     return particle;
   }
 
-  /** What the vertex shader reads for `Particle(id)`, in the order of its vertex format, put in at `frame`. */
+  /**
+   * What the vertex shader reads for `Particle(id)`, in the order of its vertex format, put in at `frame`.
+   */
   [[nodiscard]] InstanceBytes Expected(
     const int id,
     const float frame
@@ -162,7 +166,9 @@ namespace
     return ids;
   }
 
-  /** A pool of `buffers` buffers and buckets that take from it. */
+  /**
+   * A pool of `buffers` buffers and buckets that take from it.
+   */
   class Pool
   {
   public:
@@ -195,7 +201,9 @@ namespace
       return bucket;
     }
 
-    /** How many buffers no bucket holds. */
+    /**
+     * How many buffers no bucket holds.
+     */
     [[nodiscard]] std::size_t Free()
     {
       std::vector<ParticleBuffer*> taken;
@@ -210,7 +218,9 @@ namespace
       return count;
     }
 
-    /** The buffer taken next. */
+    /**
+     * The buffer taken next.
+     */
     [[nodiscard]] ParticleBuffer& Next()
     {
       return *mBuffers.back();
@@ -222,7 +232,9 @@ namespace
     std::vector<std::unique_ptr<SParticleRenderBucket>> mBuckets;
   };
 
-  /** Lets `count` particles with ids from `first` wait in the bucket; `texture` is both of their textures. */
+  /**
+   * Lets `count` particles with ids from `first` wait in the bucket; `texture` is both of their textures.
+   */
   void AddPending(
     SParticleRenderBucket& bucket,
     const int count,
@@ -249,7 +261,9 @@ namespace
     return *static_cast<const ParticleBuffer*>(item.mParticleBuffer);
   }
 
-  /** The ids of everything that was put into the bucket's buffers, oldest first. */
+  /**
+   * The ids of everything that was put into the bucket's buffers, oldest first.
+   */
   [[nodiscard]] std::vector<int> UploadedIds(
     const SParticleRenderBucket& bucket
   )
@@ -263,7 +277,9 @@ namespace
     return ids;
   }
 
-  /** A texture that says when it is deleted. */
+  /**
+   * A texture that says when it is deleted.
+   */
   class LoggedTexture final : public CParticleTexture
   {
   public:
@@ -286,7 +302,9 @@ namespace
     std::vector<int>& mDeleted;
   };
 
-  /** Puts the recording device in place, and the switches back afterwards. */
+  /**
+   * Puts the recording device in place, and the switches back afterwards.
+   */
   class ParticleTest : public testing::Test
   {
   protected:
@@ -308,7 +326,9 @@ namespace
       SetParticleVerticesReady(false);
     }
 
-    /** Calls `call` each time a buffer is used for the first time, with how many were before it. */
+    /**
+     * Calls `call` each time a buffer is used for the first time, with how many were before it.
+     */
     template <class Call>
     void OnNewBuffer(
       Call call
@@ -329,7 +349,9 @@ namespace
     const int mVertices = ren_ParticleVertices;
   };
 
-  /** Each test runs with `ren_ParticleLinearUpload` off and on: both give the same buffers. */
+  /**
+   * Each test runs with `ren_ParticleLinearUpload` off and on: both give the same buffers.
+   */
   class ParticleUpload : public ParticleTest, public testing::WithParamInterface<int>
   {
   protected:
@@ -349,7 +371,9 @@ namespace
     }
   );
 
-  /** A depth target without a card: what it was made with. */
+  /**
+   * A depth target without a card: what it was made with.
+   */
   class DepthTarget final : public scfa::gal::DepthStencilTarget
   {
   public:
@@ -612,7 +636,9 @@ namespace
     EXPECT_EQ(deleted, Sequence(0, 802));
   }
 
-  /** Lets the waiting particles of the bucket wait as packed runs of `each` instead (`wld_BeatAhead`). */
+  /**
+   * Lets the waiting particles of the bucket wait as packed runs of `each` instead (`wld_BeatAhead`).
+   */
   void PackPending(
     SParticleRenderBucket& bucket,
     const std::size_t each
@@ -688,7 +714,9 @@ namespace
     EXPECT_TRUE(bucket.pendingParticles.empty());
   }
 
-  /** The particles of one draw, one behind the other, whichever way it hands them to the card. */
+  /**
+   * The particles of one draw, one behind the other, whichever way it hands them to the card.
+   */
   [[nodiscard]] InstanceBytes DrawnParticles(
     const IndexedDraw& draw
   )
@@ -729,7 +757,9 @@ namespace
     return ids;
   }
 
-  /** Adds an effect that has the techniques, and what each draw sent. */
+  /**
+   * Adds an effect that has the techniques, and what each draw sent.
+   */
   class ParticleDraw : public ParticleTest
   {
   protected:
@@ -756,7 +786,9 @@ namespace
       ParticleTest::TearDown();
     }
 
-    /** What drawing the prepared buckets sends to the card, with `batch` as `ren_ParticleBatch`. */
+    /**
+     * What drawing the prepared buckets sends to the card, with `batch` as `ren_ParticleBatch`.
+     */
     [[nodiscard]] InstanceBytes Draw(
       const std::vector<SParticleRenderBucket*>& buckets,
       const int batch
@@ -773,7 +805,9 @@ namespace
       return std::move(sent);
     }
 
-    /** A frame's uploads, as `CWorldParticles::RenderEffects` does them. */
+    /**
+     * A frame's uploads, as `CWorldParticles::RenderEffects` does them.
+     */
     static void Prepare(
       const std::vector<SParticleRenderBucket*>& buckets,
       const int batch,
@@ -842,7 +876,9 @@ namespace
     EXPECT_EQ(techniques, (std::vector<std::string>{"Test_ALPHABLEND"})); // one draw for the three
   }
 
-  /** `ren_ParticleBatch`, and whether its particles are drawn as plain vertices (`ren_ParticleVertices`). */
+  /**
+   * `ren_ParticleBatch`, and whether its particles are drawn as plain vertices (`ren_ParticleVertices`).
+   */
   class GatheredDraw : public ParticleDraw, public testing::WithParamInterface<std::pair<int, int>>
   {};
 
@@ -1293,7 +1329,9 @@ namespace
     EXPECT_TRUE(ParticleBatchActive());
   }
 
-  /** A texture sheet with a texture of its own that nobody may use. */
+  /**
+   * A texture sheet with a texture of its own that nobody may use.
+   */
   class NamedSheet final : public RD3DTextureResource
   {
   public:
@@ -1318,7 +1356,9 @@ namespace
     void* mPlace = nullptr;
   };
 
-  /** `ren_ParticleMerge` on a device that can do it, with merged techniques for two blends of the tag Test. */
+  /**
+   * `ren_ParticleMerge` on a device that can do it, with merged techniques for two blends of the tag Test.
+   */
   class MergedDraw : public ParticleDraw
   {
   protected:
@@ -1364,7 +1404,9 @@ namespace
       ParticleDraw::TearDown();
     }
 
-    /** Finds each particle's bucket by its id, and compares what the shaders would look up with it. */
+    /**
+     * Finds each particle's bucket by its id, and compares what the shaders would look up with it.
+     */
     void CheckTable(
       const IndexedDraw& draw
     )
@@ -1554,7 +1596,9 @@ namespace
     EXPECT_EQ(techniques, std::vector<std::string>(2, "MergedAlpha"));
   }
 
-  /** `ren_ParticleTrim` with the two techniques, and textures of which a different part shows. */
+  /**
+   * `ren_ParticleTrim` with the two techniques, and textures of which a different part shows.
+   */
   class TrimmedDraw : public MergedDraw
   {
   protected:
@@ -1611,7 +1655,9 @@ namespace
       std::filesystem::remove_all(folder, error);
     }
 
-    /** The corners are numbered from 2, and the triangles use them all. */
+    /**
+     * The corners are numbered from 2, and the triangles use them all.
+     */
     static void CheckFan(
       const IndexedDraw& draw
     )
@@ -1633,7 +1679,9 @@ namespace
       }
     }
 
-    /** What the shader's table should have for a texture. */
+    /**
+     * What the shader's table should have for a texture.
+     */
     [[nodiscard]] std::vector<float> TableOf(
       const std::size_t sheet,
       const particletrim::Shown shown,
@@ -1647,7 +1695,9 @@ namespace
       return floats;
     }
 
-    /** Draws until the thread has the shapes of all; the ids that were drawn last. */
+    /**
+     * Draws until the thread has the shapes of all; the ids that were drawn last.
+     */
     std::vector<int> DrawTrimmed(
       const std::vector<SParticleRenderBucket*>& buckets
     )
@@ -1762,7 +1812,9 @@ namespace
     EXPECT_EQ(corners.back(), 4U) << "one shape can't hold for both";
   }
 
-  /** The game's own world of particles, with the effect among the device's. */
+  /**
+   * The game's own world of particles, with the effect among the device's.
+   */
   class WorldParticles : public ParticleDraw
   {
   protected:
@@ -1922,7 +1974,9 @@ namespace
     EXPECT_EQ(sWorldParticles.AcquireParticleBuffer(), extra);
   }
 
-  /** The game's trails, on its own buffers of a hundred segments each: `ren_TrailBatch` and what the card gets. */
+  /**
+   * The game's trails, on its own buffers of a hundred segments each: `ren_TrailBatch` and what the card gets.
+   */
   class WorldTrails : public WorldParticles
   {
   protected:
@@ -1941,7 +1995,9 @@ namespace
       ren_TrailBatch = mBatch;
     }
 
-    /** Trail segments with ids from `first`: the id is where they start. */
+    /**
+     * Trail segments with ids from `first`: the id is where they start.
+     */
     void Add(
       const int count,
       const int first,
@@ -1958,7 +2014,9 @@ namespace
       }
     }
 
-    /** The ids of the segments drawn in a frame, in the order the card draws them. */
+    /**
+     * The ids of the segments drawn in a frame, in the order the card draws them.
+     */
     [[nodiscard]] const std::vector<int>& Draw(
       const float frame
     )

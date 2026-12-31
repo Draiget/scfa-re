@@ -65,7 +65,9 @@ namespace scfa::headless
     void Uninstall();
 
     [[nodiscard]] std::string Summary() const;
-    /** Frames that did not encode, or decoded to another frame (should stay 0). */
+    /**
+     * Frames that did not encode, or decoded to another frame (should stay 0).
+     */
     [[nodiscard]] std::uint64_t Failures() const noexcept
     {
       std::uint64_t unheld = 0;
@@ -76,13 +78,17 @@ namespace scfa::headless
         mSpyTold + unheld;
     }
 
-    /** The spy client's checks (`--spy`). */
+    /**
+     * The spy client's checks (`--spy`).
+     */
     void EnableSpy() noexcept
     {
       mSpyOn = true;
     }
 
-    /** The simulated channel (`--view-loss`, `--view-ack-delay`); off at 0 % loss and 0 beats. */
+    /**
+     * The simulated channel (`--view-loss`, `--view-ack-delay`); off at 0 % loss and 0 beats.
+     */
     void SetChannel(
       std::uint32_t lossPercent,
       std::uint32_t ackDelayBeats
@@ -102,7 +108,9 @@ namespace scfa::headless
     void SendOverChannel(std::size_t army, const remote::wire::SViewFrame& frame, std::uint32_t beat);
     void Spy(const moho::Sim& sim, std::size_t army, const remote::wire::SViewFrame& held);
 
-    /** One view's simulated channel. */
+    /**
+     * One view's simulated channel.
+     */
     struct SChannel
     {
       remote::CServerFrameWindow server;

@@ -26,15 +26,21 @@ struct lua_State;
 
 namespace lua::script_watch
 {
-  /** The bit of a global_State's hookmask that marks a watched state. No hook uses it. */
+  /**
+   * The bit of a global_State's hookmask that marks a watched state. No hook uses it.
+   */
   inline constexpr unsigned char kWatchedBit = 0x40;
 
   class Watcher;
 
-  /** The game with a window says so on the thread that runs its interface. Elsewhere nothing is ever watched. */
+  /**
+   * The game with a window says so on the thread that runs its interface. Elsewhere nothing is ever watched.
+   */
   void WatchThisThread();
 
-  /** From here on scripts of `state`, which this thread runs, are watched. Nothing on a thread that isn't watched. */
+  /**
+   * From here on scripts of `state`, which this thread runs, are watched. Nothing on a thread that isn't watched.
+   */
   void Watch(lua_State* state);
 
   /**
@@ -55,7 +61,9 @@ namespace lua::script_watch
 
   namespace detail
   {
-    /// One watched thread: where its scripts are, written by it and read by the one that looks.
+    /**
+     * One watched thread: where its scripts are, written by it and read by the one that looks.
+     */
     struct SThread
     {
       std::atomic<std::uint64_t> call{0};        // counts the outermost calls into Lua
@@ -67,10 +75,14 @@ namespace lua::script_watch
     extern constinit thread_local SThread* tThread; // null: this thread's scripts aren't watched
   } // namespace detail
 
-  /** Whether calls into this state are watched now: a watched state, on a watched thread, with the limit on. */
+  /**
+   * Whether calls into this state are watched now: a watched state, on a watched thread, with the limit on.
+   */
   [[nodiscard]] bool Watching(const lua_State* state) noexcept;
 
-  /** One call into Lua while `Watching`, by the frame of the interpreter that runs it. */
+  /**
+   * One call into Lua while `Watching`, by the frame of the interpreter that runs it.
+   */
   class CallScope
   {
   public:
@@ -100,7 +112,9 @@ namespace lua::script_watch
     bool mWasInEngineFunction;
   };
 
-  /** The interpreter tells when a watched script calls an engine function, and when that function has returned. */
+  /**
+   * The interpreter tells when a watched script calls an engine function, and when that function has returned.
+   */
   inline void InEngineFunction(
     const bool now
   ) noexcept
@@ -108,7 +122,9 @@ namespace lua::script_watch
     detail::tThread->inEngineFunction.store(now, std::memory_order_relaxed);
   }
 
-  /** Whether a script of this watched thread has to end. */
+  /**
+   * Whether a script of this watched thread has to end.
+   */
   [[nodiscard]] inline bool StopWanted() noexcept
   {
     return detail::tThread->stopWanted.load(std::memory_order_relaxed);
@@ -129,6 +145,8 @@ namespace lua::script_watch
    */
   void Stop(lua_State* state);
 
-  /** How many of this thread's scripts were ended: a caller that sees it rise knows why its script failed. */
+  /**
+   * How many of this thread's scripts were ended: a caller that sees it rise knows why its script failed.
+   */
   [[nodiscard]] std::uint32_t Stops() noexcept;
 } // namespace lua::script_watch

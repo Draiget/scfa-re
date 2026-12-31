@@ -20,7 +20,9 @@ namespace
   using scfa::headless::SIMSPEED_ReportJson;
   using scfa::headless::SSimSpeedReportGame;
 
-  /** A game of `beats` beats from tick `firstBeat`: `ms(beat)` each, one collection every 70, a load every 10. */
+  /**
+   * A game of `beats` beats from tick `firstBeat`: `ms(beat)` each, one collection every 70, a load every 10.
+   */
   template <typename TMs, typename TUnits>
   std::vector<SSimLoadRecord> Game(
     const std::uint32_t beats,

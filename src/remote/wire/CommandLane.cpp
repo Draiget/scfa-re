@@ -153,7 +153,9 @@ namespace scfa::remote::wire
         }
         return FloatFromWire(bits);
       }
-      /** A count of elements each at least `minBytes` long: past the lane's end is damage. */
+      /**
+       * A count of elements each at least `minBytes` long: past the lane's end is damage.
+       */
       std::uint32_t Count(
         const std::size_t minBytes
       ) noexcept

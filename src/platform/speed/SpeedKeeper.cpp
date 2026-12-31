@@ -13,7 +13,9 @@
 
 namespace platform::speed
 {
-  /** One request and its thread, which owns it together with the keeper. */
+  /**
+   * One request and its thread, which owns it together with the keeper.
+   */
   struct Keeper::Worker
   {
     std::mutex mutex;
@@ -28,7 +30,9 @@ namespace platform::speed
     std::function<void(const std::string&)> tell;
     std::chrono::milliseconds look{};
 
-    /** With the lock held, so that no line comes after `silent`. */
+    /**
+     * With the lock held, so that no line comes after `silent`.
+     */
     void Tell(
       const std::string& line
     ) const
@@ -98,7 +102,9 @@ namespace platform::speed
     }
   };
 
-  /** Whether the computer saves power, looked at by a thread of its own while a match runs. */
+  /**
+   * Whether the computer saves power, looked at by a thread of its own while a match runs.
+   */
   struct Keeper::Saver
   {
     std::mutex mutex;
@@ -159,7 +165,9 @@ namespace platform::speed
 
   namespace
   {
-    /** Runs `Run` on a thread that owns what it works on. False when the system gives no thread. */
+    /**
+     * Runs `Run` on a thread that owns what it works on. False when the system gives no thread.
+     */
     template <class Work>
     [[nodiscard]] bool Start(
       const std::shared_ptr<Work>& work

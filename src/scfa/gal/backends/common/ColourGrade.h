@@ -8,7 +8,9 @@
 // can apply it: moho's PostShader.h, and Fast enlarging's one pass (RenderScale.h).
 namespace scfa::gal
 {
-  /** What the shader's ColourGrade takes; all 0 leaves the picture as it is. */
+  /**
+   * What the shader's ColourGrade takes; all 0 leaves the picture as it is.
+   */
   struct ColourGradeValues
   {
     float vibrance = 0.0f;
@@ -16,7 +18,9 @@ namespace scfa::gal
     float film = 0.0f; ///< the share of colour the film grade keeps; 0: not the film grade
   };
 
-  /** Film grade: dull colours lose this much of their saturation (strong ones, such as team colours, little). */
+  /**
+   * Film grade: dull colours lose this much of their saturation (strong ones, such as team colours, little).
+   */
   inline constexpr float kFilmVibrance = -0.25f;
 
   /**

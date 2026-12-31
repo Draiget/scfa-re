@@ -16,7 +16,9 @@ namespace scfa::release::version
     constexpr std::string_view kLabel = "Draiget & contributors, build ";
     constexpr std::size_t kLongestRest = 40; ///< of the label behind the version
 
-    /** A text as the version resource of Windows has it: two bytes for each character. */
+    /**
+     * A text as the version resource of Windows has it: two bytes for each character.
+     */
     std::string Wide(
       std::string_view text
     )
@@ -37,7 +39,9 @@ namespace scfa::release::version
         letter == '.' || letter == '-';
     }
 
-    /** The versions in the labels of a program, each once. */
+    /**
+     * The versions in the labels of a program, each once.
+     */
     std::set<std::string> Labelled(
       std::string_view bytes
     )
@@ -57,7 +61,9 @@ namespace scfa::release::version
       return found;
     }
 
-    /** Each text from <base> to "-dirty" without anything else between that a version cannot have. */
+    /**
+     * Each text from <base> to "-dirty" without anything else between that a version cannot have.
+     */
     Words Dirty(
       std::string_view bytes,
       std::string_view base,
@@ -85,7 +91,9 @@ namespace scfa::release::version
       return found;
     }
 
-    /** The four numbers of the version of a tag: 2026.11.017 is 2026, 11, 17, 0. */
+    /**
+     * The four numbers of the version of a tag: 2026.11.017 is 2026, 11, 17, 0.
+     */
     std::array<std::uint16_t, 4> NumbersOf(
       const std::string& tag
     )

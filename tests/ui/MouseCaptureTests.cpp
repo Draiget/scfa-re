@@ -13,7 +13,9 @@
 
 namespace
 {
-  /** A window of this thread to take the capture with; the POSIX stand-in keeps any handle. */
+  /**
+   * A window of this thread to take the capture with; the POSIX stand-in keeps any handle.
+   */
   class CaptureWindow
   {
   public:

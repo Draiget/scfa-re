@@ -32,8 +32,10 @@ namespace
   class WorkerOrder : public testing::Test
   {
   protected:
-    /// The first line makes the log. Made on a worker, ThreadSanitizer reports it: it cannot see std::call_once, which
-    /// is in the C++ library.
+    /**
+     * The first line makes the log. Made on a worker, ThreadSanitizer reports it: it cannot see std::call_once, which
+     * is in the C++ library.
+     */
     static void SetUpTestSuite()
     {
       scfa::Logf("worker order tests\n");
@@ -58,7 +60,9 @@ namespace
     }
   };
 
-  /// What one dispatch did: the pieces in the order they ran, how often each item ran, and on how many other threads.
+  /**
+   * What one dispatch did: the pieces in the order they ran, how often each item ran, and on how many other threads.
+   */
   struct SSeen
   {
     std::vector<std::size_t> pieces;
@@ -101,7 +105,9 @@ namespace
     return seen.pieces;
   }
 
-  /// A phase that breaks the contract: each item mixes into one value they all share.
+  /**
+   * A phase that breaks the contract: each item mixes into one value they all share.
+   */
   [[nodiscard]] std::uint64_t OrderDependent()
   {
     std::uint64_t mixed = 1u;
@@ -113,7 +119,9 @@ namespace
     return mixed;
   }
 
-  /// The same work by the contract: each item writes its own slot, the caller mixes them in item order.
+  /**
+   * The same work by the contract: each item writes its own slot, the caller mixes them in item order.
+   */
   [[nodiscard]] std::uint64_t OrderFree()
   {
     std::vector<std::uint64_t> own(kItems);

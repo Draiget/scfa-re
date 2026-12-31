@@ -321,7 +321,9 @@ namespace moho
       std::vector<Line> mLines;
     };
 
-    /** Plan WP10.10: a server-mode game's bytes from the server by lane: the last seconds' rate and the total. */
+    /**
+     * Plan WP10.10: a server-mode game's bytes from the server by lane: the last seconds' rate and the total.
+     */
     [[nodiscard]] bool BuildServerLanes(
       Builder& b
     )

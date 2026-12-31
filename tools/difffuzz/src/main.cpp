@@ -176,9 +176,11 @@ namespace
     _mm_setcsr(gMxcsr);
   }
 
-  /// The generators run under the Windows default control word 0x027F (53-bit
-  /// precision), as scfa_math_dump runs them on every platform: under _PC_24 the
-  /// x87 rounds their double arithmetic, and their inputs would differ.
+  /**
+   * The generators run under the Windows default control word 0x027F (53-bit
+   * precision), as scfa_math_dump runs them on every platform: under _PC_24 the
+   * x87 rounds their double arithmetic, and their inputs would differ.
+   */
   void SetGeneratorFpEnv() noexcept
   {
     unsigned short cw = 0x027F;
@@ -195,8 +197,10 @@ namespace
     return cw;
   }
 
-  /// x87 stack depth (8 - number of empty tag slots), to catch an unbalanced
-  /// call on either side.
+  /**
+   * x87 stack depth (8 - number of empty tag slots), to catch an unbalanced
+   * call on either side.
+   */
   [[nodiscard]] int X87Depth() noexcept
   {
     unsigned short sw;
@@ -300,9 +304,11 @@ namespace
     return true;
   }
 
-  /// Any input word outside the range where x87 _PC_24 and SSE single
-  /// arithmetic can only agree: denormal, inf, NaN, or a magnitude whose
-  /// square/product leaves the float exponent range.
+  /**
+   * Any input word outside the range where x87 _PC_24 and SSE single
+   * arithmetic can only agree: denormal, inf, NaN, or a magnitude whose
+   * square/product leaves the float exponent range.
+   */
   [[nodiscard]] bool InputsExtreme(
     const u32* in,
     const int n

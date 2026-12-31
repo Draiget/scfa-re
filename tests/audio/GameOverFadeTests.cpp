@@ -209,7 +209,9 @@ namespace
       return -1;
     }
 
-    /** How often the world's sounds were stopped at once, without the fade-out their data asks for. */
+    /**
+     * How often the world's sounds were stopped at once, without the fade-out their data asks for.
+     */
     [[nodiscard]] int WorldStops() const
     {
       int stops = 0;
@@ -280,7 +282,9 @@ namespace
       }
     }
 
-    /** Whether a beat that asks for a unit's one-shot sound gets as far as playing it. */
+    /**
+     * Whether a beat that asks for a unit's one-shot sound gets as far as playing it.
+     */
     [[nodiscard]] bool ABeatPlaysItsSounds()
     {
       mManager->mRecentOneShotKeys.Clear();

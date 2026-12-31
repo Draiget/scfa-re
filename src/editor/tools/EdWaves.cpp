@@ -237,7 +237,9 @@ namespace scfa::editor
         return true;
       }
 
-      /** `name = value` at the top of the file. */
+      /**
+       * `name = value` at the top of the file.
+       */
       bool Assignment(
         const std::string& name,
         LuaValue& out

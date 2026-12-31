@@ -49,7 +49,9 @@ namespace scfa::replays
       return value;
     }
 
-    /** Behind the next <end>. */
+    /**
+     * Behind the next <end>.
+     */
     std::size_t After(
       const std::string& stream,
       std::size_t at,
@@ -63,7 +65,9 @@ namespace scfa::replays
       return found + 1;
     }
 
-    /** Behind the table at <at>, which has its size before it. */
+    /**
+     * Behind the table at <at>, which has its size before it.
+     */
     std::size_t AfterTable(
       const std::string& stream,
       std::size_t at
@@ -76,7 +80,9 @@ namespace scfa::replays
       return at + 4 + static_cast<std::size_t>(size);
     }
 
-    /** Hands out each message from <at> on, with the place behind it, until <each> has enough. */
+    /**
+     * Hands out each message from <at> on, with the place behind it, until <each> has enough.
+     */
     void EachMessage(
       const std::string& stream,
       std::size_t at,
@@ -100,7 +106,9 @@ namespace scfa::replays
       }
     }
 
-    /** The table that the lobby wrote at <at>; an empty one when it can't be read. */
+    /**
+     * The table that the lobby wrote at <at>; an empty one when it can't be read.
+     */
     JsonNode ScenarioAt(
       const std::string& stream,
       std::size_t at

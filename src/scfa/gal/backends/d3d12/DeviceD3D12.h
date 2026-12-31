@@ -82,7 +82,9 @@ namespace scfa::gal
     DeviceD3D12();
     ~DeviceD3D12() override;
 
-    /** Brings the device up for `context`; throws a gal Error on any failure. */
+    /**
+     * Brings the device up for `context`; throws a gal Error on any failure.
+     */
     void Setup(DeviceContext* context);
 
     void* GetLog() override;
@@ -181,7 +183,9 @@ namespace scfa::gal
     // GPU-driven additions (GpuDrivenD3D12.cpp)
     [[nodiscard]] std::uint32_t GetGpuDrivenFeatures() const override;
     [[nodiscard]] std::uint32_t GetGpuDrivenVerified() const override;
-    /** `kGpuPathMsdfCook` for an NVIDIA adapter, else 0 (issue #309). */
+    /**
+     * `kGpuPathMsdfCook` for an NVIDIA adapter, else 0 (issue #309).
+     */
     [[nodiscard]] std::uint32_t MsdfCookVerified() const;
     std::shared_ptr<GpuBuffer> CreateGpuBuffer(const GpuBufferDesc& desc) override;
     void UpdateGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, const void* data) override;
@@ -230,7 +234,9 @@ namespace scfa::gal
     {
       return mDevice.Get();
     }
-    /** Added in our engine implementation (gal::gPlacedResources): where static buffers are placed. */
+    /**
+     * Added in our engine implementation (gal::gPlacedResources): where static buffers are placed.
+     */
     [[nodiscard]] d3d12::PlacedHeapAllocator& PlacedBuffers() noexcept
     {
       return mPlacedBuffers;
@@ -243,7 +249,9 @@ namespace scfa::gal
     {
       return mMutex;
     }
-    /** The submission the commands being recorded belong to. */
+    /**
+     * The submission the commands being recorded belong to.
+     */
     [[nodiscard]] std::uint64_t RecordingSerial() const noexcept
     {
       return mSubmittedSerial + 1U;
@@ -252,25 +260,35 @@ namespace scfa::gal
     [[nodiscard]] d3d12::UploadAllocation AllocateUpload(std::uint64_t bytes, std::uint64_t alignment);
     void Transition(d3d12::TrackedResource& resource, D3D12_RESOURCE_STATES state);
     void FlushBarriers();
-    /** Copies `bytes` of `data` into `destination` at `offset` (a default-heap buffer). */
+    /**
+     * Copies `bytes` of `data` into `destination` at `offset` (a default-heap buffer).
+     */
     void UploadBuffer(d3d12::TrackedResource& destination, std::uint64_t offset, const void* data, std::uint64_t bytes);
-    /** Uploads one subresource of a texture, rows `rowPitch` bytes apart in `data`. */
+    /**
+     * Uploads one subresource of a texture, rows `rowPitch` bytes apart in `data`.
+     */
     void UploadSubresource(
       d3d12::TrackedResource& destination,
       std::uint32_t subresource,
       const void* data,
       std::uint32_t rowPitch
     );
-    /** Reads one subresource back (submits and waits for the GPU). */
+    /**
+     * Reads one subresource back (submits and waits for the GPU).
+     */
     void ReadSubresource(
       d3d12::TrackedResource& source,
       std::uint32_t subresource,
       std::vector<std::uint8_t>& bytes,
       std::uint32_t& rowPitch
     );
-    /** Reads a whole 2D texture (every level of every slice) into `image`. */
+    /**
+     * Reads a whole 2D texture (every level of every slice) into `image`.
+     */
     void ReadTexture(d3d12::TrackedResource& source, imaging::Image& image);
-    /** Keeps `resource` and frees `descriptors` once the GPU is done with the commands recorded so far. */
+    /**
+     * Keeps `resource` and frees `descriptors` once the GPU is done with the commands recorded so far.
+     */
     void Retire(Microsoft::WRL::ComPtr<ID3D12Resource> resource);
     void RetireSharedRange(Microsoft::WRL::ComPtr<IUnknown> range);
     void RetireDescriptor(D3D12_DESCRIPTOR_HEAP_TYPE type, D3D12_CPU_DESCRIPTOR_HANDLE handle);
@@ -287,7 +305,9 @@ namespace scfa::gal
       effects::RasterizerDesc rasterizer;
     };
 
-    /** Everything a pass fixed when it began (BindPass). */
+    /**
+     * Everything a pass fixed when it began (BindPass).
+     */
     struct BoundPass
     {
       bool valid = false;
@@ -320,36 +340,58 @@ namespace scfa::gal
     void CreateDevice();
     void CreateQueueAndFrames();
     void CreateRootSignature();
-    /** The swap chain a head asks for, with the images `d3d_SwapImages` sets. */
+    /**
+     * The swap chain a head asks for, with the images `d3d_SwapImages` sets.
+     */
     [[nodiscard]] dxgi::SwapChainDesc DescribeChain(const Head& head) const;
-    /** Has the chains made again when their number of images changed, through the Reset made for a lost device. */
+    /**
+     * Has the chains made again when their number of images changed, through the Reset made for a lost device.
+     */
     void FollowSwapImages();
     void CreateSwapChains(const DeviceContext& context);
     void CreateRenderTargets();
     void BindDefaultOutput();
     void ReleaseRenderTargets() noexcept;
-    /** Submits what is recorded and waits until the GPU has finished everything. */
+    /**
+     * Submits what is recorded and waits until the GPU has finished everything.
+     */
     void DrainGpu() noexcept;
-    /** The images of a head's swap chain: what its window shows. */
+    /**
+     * The images of a head's swap chain: what its window shows.
+     */
     [[nodiscard]] RenderTargetD3D12& ShownImages(std::size_t headIndex) const;
     void PresentSwapChains();
-    /** What a head's present came to: a chain that refuses is asked to be made again, a lost device ends here. */
+    /**
+     * What a head's present came to: a chain that refuses is asked to be made again, a lost device ends here.
+     */
     void NotePresented(std::size_t headIndex, const dxgi::PresentResult& present);
-    /** Ends the list, has it executed and shown (`ahead`: by the draw thread, without waiting), starts the next one. */
+    /**
+     * Ends the list, has it executed and shown (`ahead`: by the draw thread, without waiting), starts the next one.
+     */
     void FinishFrame(bool ahead);
-    /** d3d_DrawThread and d3d_StateFilter for the next commands, and the log of SCFA_D3D12_LIST_TIME. */
+    /**
+     * d3d_DrawThread and d3d_StateFilter for the next commands, and the log of SCFA_D3D12_LIST_TIME.
+     */
     void TakeUpRecorderSettings();
-    /** Waits for the draw thread and presents, on this thread. */
+    /**
+     * Waits for the draw thread and presents, on this thread.
+     */
     void ShowFromFrameThread();
-    /** The draw thread's part of `d3d_ShowAhead`: it touches the swap chains, the results and the event, no more. */
+    /**
+     * The draw thread's part of `d3d_ShowAhead`: it touches the swap chains, the results and the event, no more.
+     */
     static void ShowOnDrawThread(void* device, bool executed) noexcept;
-    /** Returns once the draw thread has shown the frame given to it, and acts on what came of it. */
+    /**
+     * Returns once the draw thread has shown the frame given to it, and acts on what came of it.
+     */
     void WaitUntilShown();
     void CheckAvailableFormats(DeviceContext* context);
     void CreateBuiltInPipelines();
     void Shutdown() noexcept;
 
-    /** Closes and executes the recording list; `wait` blocks until the GPU finished it. */
+    /**
+     * Closes and executes the recording list; `wait` blocks until the GPU finished it.
+     */
     void Submit(bool wait);
     void BeginRecording();
     void WaitForSerial(std::uint64_t serial);
@@ -360,28 +402,40 @@ namespace scfa::gal
      * before CollectCompleted can hand out or release the upload memory the snapshot was taken into.
      */
     bool CarryBoundPass();
-    /** Binds the current pass again when its texture table is in a view arena since started over. */
+    /**
+     * Binds the current pass again when its texture table is in a view arena since started over.
+     */
     void RefreshStalePass();
 
     [[nodiscard]] ProgramState& StateFor(effects::EffectProgram& program);
     [[nodiscard]] ID3D12PipelineState* PipelineFor(const BoundPass& pass, D3D12_PRIMITIVE_TOPOLOGY_TYPE topologyType);
     [[nodiscard]] bool PrepareDraw(std::uint32_t topologyToken);
-    /** Whether a draw with this state can change the depth-stencil target. */
+    /**
+     * Whether a draw with this state can change the depth-stencil target.
+     */
     [[nodiscard]] static bool WritesDepth(const effects::DepthStencilDesc& state) noexcept;
-    /** The state a depth target takes for shaders to read it. */
+    /**
+     * The state a depth target takes for shaders to read it.
+     */
     [[nodiscard]] static D3D12_RESOURCE_STATES DepthReadState(const DepthStencilTargetD3D12& depth) noexcept;
     void BindTargets(bool writesDepth = true);
     [[nodiscard]] D3D12_GPU_DESCRIPTOR_HANDLE AllocateTable(std::uint32_t count, D3D12_CPU_DESCRIPTOR_HANDLE& cpu);
     [[nodiscard]] D3D12_GPU_DESCRIPTOR_HANDLE SamplerTable(const std::vector<effects::SamplerDesc>& samplers);
     void TransitionSampled(const std::vector<effects::TextureBinding>& bindings);
-    /** Writes the registers from `written` on of the table at `cpu`: null views, and the texture list where asked. */
+    /**
+     * Writes the registers from `written` on of the table at `cpu`: null views, and the texture list where asked.
+     */
     void WriteTableRest(D3D12_CPU_DESCRIPTOR_HANDLE cpu, std::uint32_t written, bool list);
     void ResetState();
     void Trace(const char* format, ...);
     void LogDebugMessages();
-    /** CheckHresult, logging the device-removed reason and breadcrumbs first when the device is gone. */
+    /**
+     * CheckHresult, logging the device-removed reason and breadcrumbs first when the device is gone.
+     */
     void CheckDeviceHresult(int line, HRESULT result, const char* during);
-    /** Logs why the device was removed, its debug messages and DRED breadcrumbs / page fault (once). */
+    /**
+     * Logs why the device was removed, its debug messages and DRED breadcrumbs / page fault (once).
+     */
     void ReportDeviceRemoved(const char* during);
     /**
      * With DRED on: a marker naming the draw, dispatch or copy recorded next (its breadcrumb context), and a numbered
@@ -396,19 +450,25 @@ namespace scfa::gal
     // ---- ray tracing (RayTracingD3D12.cpp) -------------------------------------
     void CreateShadingRates();
     void ReleaseShadingRates() noexcept;
-    /** Checks for DXR 1.1 and shader model 6.5 (before the root signature, which then gains the scene). */
+    /**
+     * Checks for DXR 1.1 and shader model 6.5 (before the root signature, which then gains the scene).
+     */
     void CreateRayTracing();
     void ReleaseRayTracing() noexcept;
     [[nodiscard]] bool EnsureRayScratch(std::uint64_t bytes);
     void RayBuildBarrier(ID3D12Resource* resource);
     void CollectRayFrees();
-    /** Builds the scene of mRayInstanceDescs, or fits the last one to them (`refit`, ren_RayRefit). */
+    /**
+     * Builds the scene of mRayInstanceDescs, or fits the last one to them (`refit`, ren_RayRefit).
+     */
     bool BuildRayScene(bool refit);
 
     // ---- GPU-driven programs (GpuDrivenD3D12.cpp) ------------------------------
     void CreateGpuDrivenObjects();
     void ReleaseGpuDrivenObjects() noexcept;
-    /** Uploads b0 and fills the SRV and UAV tables of one GPU-driven call. */
+    /**
+     * Uploads b0 and fills the SRV and UAV tables of one GPU-driven call.
+     */
     void PrepareGpuBindings(
       const GpuBindings& bindings,
       bool compute,
@@ -417,7 +477,9 @@ namespace scfa::gal
       D3D12_GPU_DESCRIPTOR_HANDLE& writeTable
     );
     [[nodiscard]] ID3D12PipelineState* GpuPipelineFor(GpuProgramD3D12& program);
-    /** Closes the frame's timestamps (before Present) and collects finished frames. */
+    /**
+     * Closes the frame's timestamps (before Present) and collects finished frames.
+     */
     void EndProfileFrame();
     void CollectProfileFrames();
 
@@ -451,7 +513,9 @@ namespace scfa::gal
     // (CommandRecorderD3D12.h). mList2 and mList4 are the same recorder, set while the list has those interfaces.
     d3d12::CommandRecorder mRecorder;
     d3d12::CommandRecorder* mList = &mRecorder;
-    /** Closes the list, executes it and signals `serial` behind it. */
+    /**
+     * Closes the list, executes it and signals `serial` behind it.
+     */
     void ExecuteRecorded(std::uint64_t serial, const char* during);
     Microsoft::WRL::ComPtr<ID3D12Fence> mFence;
     HANDLE mFenceEvent = nullptr;
@@ -519,7 +583,9 @@ namespace scfa::gal
     // worker threads, by key.
     std::unordered_map<std::string, std::future<Microsoft::WRL::ComPtr<ID3D12PipelineState>>> mPendingPipelines;
     void WaitForPendingPipelines() noexcept;
-    /** Everything mPipelines' string key is built from; see PipelineMemo. */
+    /**
+     * Everything mPipelines' string key is built from; see PipelineMemo.
+     */
     struct PipelineInputs
     {
       std::uint64_t vertexKey;
@@ -536,7 +602,9 @@ namespace scfa::gal
       D3D12_PRIMITIVE_TOPOLOGY_TYPE topologyType;
     };
     PipelineMemo<PipelineInputs, ID3D12PipelineState*> mPipelineMemo;
-    /** A pipeline's description with copies of everything it points at, so that a worker can build it later. */
+    /**
+     * A pipeline's description with copies of everything it points at, so that a worker can build it later.
+     */
     struct PipelineJob;
     using PipelineFuture = std::future<Microsoft::WRL::ComPtr<ID3D12PipelineState>>;
     [[nodiscard]] static std::string PipelineKey(const PipelineInputs& inputs);
@@ -594,7 +662,9 @@ namespace scfa::gal
 
     // ---- ray tracing ------------------------------------------------------------
 
-    /** Where one bottom-level structure lives inside the arena's buffers. */
+    /**
+     * Where one bottom-level structure lives inside the arena's buffers.
+     */
     struct RayRange
     {
       std::uint32_t chunk = 0U;
@@ -602,7 +672,9 @@ namespace scfa::gal
       std::uint64_t bytes = 0U;
       D3D12_GPU_VIRTUAL_ADDRESS address = 0U;
     };
-    /** Large buffers holding the bottom-level structures, with first-fit holes. */
+    /**
+     * Large buffers holding the bottom-level structures, with first-fit holes.
+     */
     struct RayArena
     {
       struct Chunk
@@ -671,14 +743,18 @@ namespace scfa::gal
     std::uint64_t mRayTablesFrame = ~0ULL;
     std::uint64_t mRayTablesEpoch = ~0ULL;
     bool AppendRayAttributes(const void* data, std::uint64_t bytes, std::uint64_t& offset);
-    /** Writes the scene's records into mRayRecordsBuffer (in queue order after the draws that read the old ones). */
+    /**
+     * Writes the scene's records into mRayRecordsBuffer (in queue order after the draws that read the old ones).
+     */
     void WriteRayRecords();
     /**
      * The frame's texture table (rebuilt when the frame or the view heap changed) and the textures in the read state.
      */
     void EnsureRayTables();
     void BindRayRoot(bool compute);
-    /** Fills the alpha-test root parameters from `first` and the sampler; returns how many parameters. */
+    /**
+     * Fills the alpha-test root parameters from `first` and the sampler; returns how many parameters.
+     */
     std::uint32_t AppendRayRootParameters(
       D3D12_ROOT_PARAMETER* parameters,
       std::uint32_t first,

@@ -348,7 +348,9 @@ namespace
 
 namespace moho
 {
-  /// FAF FA-Binary-Patches #165 switch: 0 brings back the original pool sizes. Read when the pools are filled.
+  /**
+   * FAF FA-Binary-Patches #165 switch: 0 brings back the original pool sizes. Read when the pools are filled.
+   */
   int ren_RefractionCopyRect = 1;
   TConVar<int> gTConVar_ren_RefractionCopyRect(
     "ren_RefractionCopyRect",
@@ -367,8 +369,10 @@ namespace moho
     &ren_LargeParticlePools
   );
 
-  /// Added in our engine implementation: the particles of one beat added per frame at most (0: all at
-  /// once, as the original).
+  /**
+   * Added in our engine implementation: the particles of one beat added per frame at most (0: all at
+   * once, as the original).
+   */
   int ren_ParticlesPerFrame = 6000;
   TConVar<int> gTConVar_ren_ParticlesPerFrame(
     "ren_ParticlesPerFrame",
@@ -380,7 +384,9 @@ namespace moho
 
   namespace
   {
-    /** What AddParticlesOverFrames left. Client only, main thread. */
+    /**
+     * What AddParticlesOverFrames left. Client only, main thread.
+     */
     struct WaitingParticles
     {
       std::shared_ptr<const SParticleBuffer> batch;
@@ -391,8 +397,10 @@ namespace moho
     WaitingParticles sWaitingParticles;
   } // namespace
 
-  /// Added in our engine implementation: switch for AddWorldParticle's cached-bucket shortcut
-  /// (ParticleMatchesBucketKey). Live.
+  /**
+   * Added in our engine implementation: switch for AddWorldParticle's cached-bucket shortcut
+   * (ParticleMatchesBucketKey). Live.
+   */
   bool ren_ParticleKeyShortcut = true;
   TConVar<bool> gTConVar_ren_ParticleKeyShortcut(
     "ren_ParticleKeyShortcut",
@@ -403,8 +411,10 @@ namespace moho
 
 namespace
 {
-  /// Added in our engine implementation: whether `texture`'s already resolved resource is the handle `keyHandle` holds
-  /// (the raw pointer `AreParticleBucketKeysEquivalent` compares).
+  /**
+   * Added in our engine implementation: whether `texture`'s already resolved resource is the handle `keyHandle` holds
+   * (the raw pointer `AreParticleBucketKeysEquivalent` compares).
+   */
   [[nodiscard]] bool ParticleTextureMatchesKey(
     const moho::CParticleTexture* const texture,
     const moho::TextureSheetHandle& keyHandle

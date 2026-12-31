@@ -48,18 +48,28 @@ namespace moho
   struct SMsdfGlyphGeometry;
   struct SMsdfGlyphStrip;
 
-  /// `ren_GpuText`: draw MSDF text through MsdfTextGpuRenderer when the backend can (-1 auto, 1 force, 0 never).
+  /**
+   * `ren_GpuText`: draw MSDF text through MsdfTextGpuRenderer when the backend can (-1 auto, 1 force, 0 never).
+   */
   extern int ren_GpuText;
-  /// `ren_GpuUiQuads`: image quads join the same draw as the text; off, each break between them is a draw.
+  /**
+   * `ren_GpuUiQuads`: image quads join the same draw as the text; off, each break between them is a draw.
+   */
   extern bool ren_GpuUiQuads;
   extern bool ren_GpuUiRgbaQuads;
   extern bool ren_UiSvgPictures;
-  /// `ren_UiShapeInterior`: a filled box's middle is shaded by the shader's short path (UiShapeQuad::mInterior).
+  /**
+   * `ren_UiShapeInterior`: a filled box's middle is shaded by the shader's short path (UiShapeQuad::mInterior).
+   */
   extern bool ren_UiShapeInterior;
-  /// `ren_UiRasterCache`: unchanging vector shapes and pictures are drawn once into a texture and read from it.
+  /**
+   * `ren_UiRasterCache`: unchanging vector shapes and pictures are drawn once into a texture and read from it.
+   */
   extern bool ren_UiRasterCache;
 
-  /** One quad (`QuadInstance` in the shader). Corners in `DrawQuad` order. */
+  /**
+   * One quad (`QuadInstance` in the shader). Corners in `DrawQuad` order.
+   */
   struct MsdfUiQuad
   {
     float mX[4] = {};
@@ -77,10 +87,12 @@ namespace moho
   };
   static_assert(sizeof(MsdfUiQuad) == 96, "MsdfUiQuad must match QuadInstance");
 
-  /// `ui_RetainedDraw`: a control's vector pieces read from the raster cache are queued again as they were while
-  /// nothing they are made from changed, instead of being worked out and looked up each frame.
-  /// `ren_UiShapeMergeMiddles`: two filled boxes of one control too large for the raster cache, with only hollow
-  /// layers between them, draw their shared middle in one pass (CMauiBitmap::QueueShapeLayers).
+  /**
+   * `ui_RetainedDraw`: a control's vector pieces read from the raster cache are queued again as they were while
+   * nothing they are made from changed, instead of being worked out and looked up each frame.
+   * `ren_UiShapeMergeMiddles`: two filled boxes of one control too large for the raster cache, with only hollow
+   * layers between them, draw their shared middle in one pass (CMauiBitmap::QueueShapeLayers).
+   */
   extern bool ren_UiShapeMergeMiddles;
 
   extern bool ui_RetainedDraw;
@@ -141,7 +153,9 @@ namespace moho
     float cursor[3] = {};
   };
 
-  /** Added in our engine implementation (ui_KeptBlocks): the quads of neighbouring controls, in one draw's order. */
+  /**
+   * Added in our engine implementation (ui_KeptBlocks): the quads of neighbouring controls, in one draw's order.
+   */
   struct MsdfKeptQuads final : UiKeptContent
   {
     std::vector<MsdfUiQuad> quads;
@@ -156,7 +170,9 @@ namespace moho
   public:
     [[nodiscard]] static MsdfTextGpuRenderer& Get();
 
-    /** `ren_GpuText` is on and the backend can draw this path (creates it on first use). */
+    /**
+     * `ren_GpuText` is on and the backend can draw this path (creates it on first use).
+     */
     [[nodiscard]] bool IsActive();
 
     /**
@@ -165,7 +181,9 @@ namespace moho
      */
     [[nodiscard]] bool BeginString(CD3DPrimBatcher& batcher, const std::shared_ptr<CD3DDynamicTextureSheet>& page);
 
-    /** Queues one screen-space glyph strip with its clip already applied. */
+    /**
+     * Queues one screen-space glyph strip with its clip already applied.
+     */
     void QueueGlyphStrip(
       const SMsdfGlyphGeometry& geometry,
       const SMsdfGlyphStrip& strip,
@@ -243,19 +261,33 @@ namespace moho
     void EndPiece();
     [[nodiscard]] bool PieceKept() const;
     [[nodiscard]] bool AppendPiece(MsdfKeptQuads& into) const;
-    /** The piece's quads are `kept`'s from `at` on, which moves past them. */
+    /**
+     * The piece's quads are `kept`'s from `at` on, which moves past them.
+     */
     [[nodiscard]] bool PieceMatches(const MsdfKeptQuads& kept, std::size_t& at) const;
-    /** Something was drawn that can't be queued again. */
+    /**
+     * Something was drawn that can't be queued again.
+     */
     void PieceNotKept();
-    /** The piece's glyphs read `page`. */
+    /**
+     * The piece's glyphs read `page`.
+     */
     void PieceReads(const std::shared_ptr<CD3DDynamicTextureSheet>& page);
-    /** What kept quads read is still there and they can join the list now. */
+    /**
+     * What kept quads read is still there and they can join the list now.
+     */
     [[nodiscard]] bool KeptUsable(CD3DPrimBatcher& batcher, const MsdfKeptQuads& kept);
-    /** Queues kept quads that are KeptUsable again. */
+    /**
+     * Queues kept quads that are KeptUsable again.
+     */
     void QueueKept(CD3DPrimBatcher& batcher, const MsdfKeptQuads& kept);
-    /** The batcher's view is a resting one (UiRestingView) until this is called again: false when it moves. */
+    /**
+     * The batcher's view is a resting one (UiRestingView) until this is called again: false when it moves.
+     */
     void SetViewRests(bool rests) noexcept;
-    /** The settings kept quads depend on, in one number. */
+    /**
+     * The settings kept quads depend on, in one number.
+     */
     [[nodiscard]] static std::uint64_t KeptSwitches();
 
     /**
@@ -271,7 +303,9 @@ namespace moho
     [[nodiscard]] bool
     ReplayText(CD3DPrimBatcher& batcher, const std::shared_ptr<CD3DDynamicTextureSheet>& page, MsdfRetained& retained);
 
-    /** Draws the pending quads. */
+    /**
+     * Draws the pending quads.
+     */
     void Flush();
 
     /**
@@ -280,11 +314,15 @@ namespace moho
      */
     void DrawRasterCache(int head);
 
-    /** Added in our engine implementation: a frame was presented (the streamed rings' frame window moves on). */
+    /**
+     * Added in our engine implementation: a frame was presented (the streamed rings' frame window moves on).
+     */
     void FramePresented();
 
   private:
-    /** A piece to draw into the raster cache: the shape or picture, and where its pixels start on the screen. */
+    /**
+     * A piece to draw into the raster cache: the shape or picture, and where its pixels start on the screen.
+     */
     struct CacheJob
     {
       UiShapeQuad shape{};
@@ -313,17 +351,27 @@ namespace moho
       std::uint32_t stackCount = 0u;
     };
 
-    /** Draws the pending quads with `program`, `composite` and `cacheMode` (the shader's CacheMode). */
+    /**
+     * Draws the pending quads with `program`, `composite` and `cacheMode` (the shader's CacheMode).
+     */
     void DrawPending(scfa::gal::GpuProgram* program, const VMatrix4& composite, float alpha, std::uint32_t cacheMode);
-    /** The view of `batcher`, for reading pieces from the raster cache under it; nothing for one that moves them. */
+    /**
+     * The view of `batcher`, for reading pieces from the raster cache under it; nothing for one that moves them.
+     */
     [[nodiscard]] std::optional<UiRestingView> CacheView(const CD3DPrimBatcher& batcher) const;
-    /** Pending quads keep to one batcher and its matrices. */
+    /**
+     * Pending quads keep to one batcher and its matrices.
+     */
     void PrepareFor(CD3DPrimBatcher& batcher);
-    /** The file pack `pack` and the Lua-made pictures' pack on the GPU as they are now; false when it can't be. */
+    /**
+     * The file pack `pack` and the Lua-made pictures' pack on the GPU as they are now; false when it can't be.
+     */
     [[nodiscard]] bool UploadVecPacks(const UiVecPack& pack);
     void Push(const MsdfUiQuad& quad);
     void PushRange(const std::vector<MsdfUiQuad>& quads);
-    /** The current technique is the interface's, so quads may join the list. */
+    /**
+     * The current technique is the interface's, so quads may join the list.
+     */
     [[nodiscard]] bool TechniqueAllowsQuads();
 
     // Added in our engine implementation (ui_DrawLayers): a large interface draw the same as last frame's is drawn
@@ -340,10 +388,14 @@ namespace moho
       int width = 0;
       int height = 0;
     };
-    /** What a draw of the pending quads depends on: the quads, shapes, matrices, programs and textures. */
+    /**
+     * What a draw of the pending quads depends on: the quads, shapes, matrices, programs and textures.
+     */
     [[nodiscard]] std::uint64_t
     DrawKey(const scfa::gal::GpuProgram* program, const VMatrix4& composite, float alpha) const;
-    /** Draws the pending quads through a layer; false when they are to be drawn directly this frame. */
+    /**
+     * Draws the pending quads through a layer; false when they are to be drawn directly this frame.
+     */
     [[nodiscard]] bool DrawThroughLayer(scfa::gal::GpuProgram* program, const VMatrix4& composite, float alpha);
     [[nodiscard]] bool
     BuildLayer(DrawLayer& layer, scfa::gal::GpuProgram* program, const VMatrix4& composite, float alpha);
@@ -430,15 +482,21 @@ namespace moho
     bool mSupported = false;
   };
 
-  /** Set while quads are pending, so the calls that have to flush cost one load when none are. */
+  /**
+   * Set while quads are pending, so the calls that have to flush cost one load when none are.
+   */
   extern bool gMsdfTextPending;
 
   void MSDF_FlushPendingTextSlow();
 
-  /** Added in our engine implementation: MsdfTextGpuRenderer::DrawRasterCache, once the path exists. */
+  /**
+   * Added in our engine implementation: MsdfTextGpuRenderer::DrawRasterCache, once the path exists.
+   */
   void MSDF_DrawRasterCache(int head);
 
-  /** Added in our engine implementation: MsdfTextGpuRenderer::FramePresented. */
+  /**
+   * Added in our engine implementation: MsdfTextGpuRenderer::FramePresented.
+   */
   void MSDF_FramePresented();
 
   inline void MSDF_FlushPendingText()

@@ -54,7 +54,9 @@ namespace global_reads
     proto->globalStarts = 0u;
   }
 
-  /// Leaves none: lua_GcCheck frees what is dead once on trial before lua_GcSweepAfter does.
+  /**
+   * Leaves none: lua_GcCheck frees what is dead once on trial before lua_GcSweepAfter does.
+   */
   static inline void Free(
     Proto* const proto
   ) noexcept
@@ -62,7 +64,9 @@ namespace global_reads
     std::free(std::exchange(proto->globalSlots, nullptr));
   }
 
-  /// A new epoch. Without a branch, as NoteChanged: one would cost its callers their stored profile.
+  /**
+   * A new epoch. Without a branch, as NoteChanged: one would cost its callers their stored profile.
+   */
   static inline void Forget(
     global_State* const g
   ) noexcept
@@ -71,7 +75,9 @@ namespace global_reads
     g->globalCollected = g->globalEpoch;
   }
 
-  /// `table` gets a new key, and new nodes if it is full, or another metatable.
+  /**
+   * `table` gets a new key, and new nodes if it is full, or another metatable.
+   */
   static inline void NoteChanged(
     global_State* const g,
     const Table* const table
@@ -82,7 +88,9 @@ namespace global_reads
       static_cast<std::uint32_t>(table->gcFlags >> 7u) & static_cast<std::uint32_t>(g->globalEpoch != kLastEpoch);
   }
 
-  /// The value of constant `index` as remembered for the environment `known`; null: the usual lookup.
+  /**
+   * The value of constant `index` as remembered for the environment `known`; null: the usual lookup.
+   */
   [[clang::always_inline]] static inline const TObject* Find(
     const global_State* const g,
     const Proto* const proto,
@@ -108,7 +116,9 @@ namespace global_reads
     return value->tt != LUA_TNIL ? value : nullptr;
   }
 
-  /// lua_GlobalCacheCheck: a remembered value against the lookup.
+  /**
+   * lua_GlobalCacheCheck: a remembered value against the lookup.
+   */
   static void Check(
     lua_State* const L,
     const LClosure* const cl,
@@ -136,7 +146,9 @@ namespace global_reads
     }
   }
 
-  /// Where a read of constant `index` finds its value, as `Proto::globalSlots` keeps it.
+  /**
+   * Where a read of constant `index` finds its value, as `Proto::globalSlots` keeps it.
+   */
   static std::uint32_t Look(
     lua_State* const L,
     Proto* const proto,
@@ -171,8 +183,10 @@ namespace global_reads
     return lua::PointerBits(value);
   }
 
-  /// A read of constant `index` that found nothing remembered, once `globalWait` has run out: remembers it. The wait
-  /// it sets counts this read too, which the usual lookup makes afterwards.
+  /**
+   * A read of constant `index` that found nothing remembered, once `globalWait` has run out: remembers it. The wait
+   * it sets counts this read too, which the usual lookup makes afterwards.
+   */
   [[gnu::noinline, maybe_unused]] static void Note(
     lua_State* const L,
     const LClosure* const cl,

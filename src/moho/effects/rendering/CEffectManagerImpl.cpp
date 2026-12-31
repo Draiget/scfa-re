@@ -91,7 +91,9 @@ namespace moho
      */
     StatItem* sEngineStatRenderActiveEmitters = nullptr;
 
-    /// sim_ParallelEffects: what one chunk of effect ticks produced, committed after the chunk.
+    /**
+     * sim_ParallelEffects: what one chunk of effect ticks produced, committed after the chunk.
+     */
     struct SEffectTickChunk
     {
       SParticleBuffer mParticles;       // the chunk's particle, trail and beam appends
@@ -113,7 +115,9 @@ namespace moho
     // window's thread while a sim in this process may walk its own.
     CWalkMemo sHostedEffectMemo;
 
-    /// Asks for the lines an emitter's tick reads (a beam's are among them) of the effect 8 places ahead.
+    /**
+     * Asks for the lines an emitter's tick reads (a beam's are among them) of the effect 8 places ahead.
+     */
     void LoadEffectsAhead(
       CWalkMemo& memo,
       const IEffect* const effect
@@ -125,8 +129,10 @@ namespace moho
       }
     }
 
-    /// The classes whose OnTick is known to write only the effect itself, the particle buffer and
-    /// the destroyed list (through DestroyEffect on itself).
+    /**
+     * The classes whose OnTick is known to write only the effect itself, the particle buffer and
+     * the destroyed list (through DestroyEffect on itself).
+     */
     [[nodiscard]] bool TicksOnWorkers(
       IEffect* const effect
     )
@@ -135,7 +141,9 @@ namespace moho
       return type == typeid(CEfxEmitter) || type == typeid(CEfxTrailEmitter) || type == typeid(CEfxBeam);
     }
 
-    /// Appends `source` to `target` one push_back at a time, as the serial walk does, and empties it.
+    /**
+     * Appends `source` to `target` one push_back at a time, as the serial walk does, and empties it.
+     */
     template <class T>
     void AppendInOrder(
       fa::vector<T>& target,

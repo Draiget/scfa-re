@@ -49,7 +49,9 @@ namespace scfa::online
       return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     }
 
-    /** The host part of a link ("wss://ws.faforever.com/?verify=x" -> "ws.faforever.com"). */
+    /**
+     * The host part of a link ("wss://ws.faforever.com/?verify=x" -> "ws.faforever.com").
+     */
     std::string HostOf(
       const std::string& url
     )
@@ -81,7 +83,9 @@ namespace scfa::online
       return value->number;
     }
 
-    /** The number `count` digits at `at` write; nothing when one of them isn't a digit. */
+    /**
+     * The number `count` digits at `at` write; nothing when one of them isn't a digit.
+     */
     std::optional<int> ReadDigits(
       const std::string_view text,
       const std::size_t at,
@@ -151,9 +155,13 @@ namespace scfa::online
       return zone[0] == '+' ? seconds - offset : seconds + offset;
     }
 
-    /// The request_id of a game_host or game_join, which FAF's message broker names when it refuses the message.
+    /**
+     * The request_id of a game_host or game_join, which FAF's message broker names when it refuses the message.
+     */
     constexpr const char* kGameRequestId = "scfa-game";
-    /// restore_game_session's own, so that its refusal is told from a game_join's.
+    /**
+     * restore_game_session's own, so that its refusal is told from a game_join's.
+     */
     constexpr const char* kRestoreRequestId = "scfa-restore";
 
     FafGame ReadGame(

@@ -185,7 +185,9 @@ namespace
 
   // ------------------------------------------------------------------- inputs
 
-  /** splitmix64 seeded from the case name: the same inputs on every platform. */
+  /**
+   * splitmix64 seeded from the case name: the same inputs on every platform.
+   */
   struct Inputs
   {
     std::uint64_t state;
@@ -220,7 +222,9 @@ namespace
       return lo + (hi - lo) * Unit();
     }
 
-    /** One float: edge values, several magnitudes, raw bit patterns (quiet NaNs only) and exact halves. */
+    /**
+     * One float: edge values, several magnitudes, raw bit patterns (quiet NaNs only) and exact halves.
+     */
     float F()
     {
       static const std::uint32_t kEdge[] = {
@@ -257,7 +261,9 @@ namespace
       }
     }
 
-    /** A finite float in [-lo, lo]: geometry inputs that are mostly well formed. */
+    /**
+     * A finite float in [-lo, lo]: geometry inputs that are mostly well formed.
+     */
     float G(
       const float lo = 1000.0f
     )
@@ -313,7 +319,9 @@ namespace
       return Q(w, x, y, z);
     }
 
-    /** A unit vector normalised with the test's own arithmetic, so neither type set computes the input. */
+    /**
+     * A unit vector normalised with the test's own arithmetic, so neither type set computes the input.
+     */
     V3 Unit3()
     {
       for (;;) {
@@ -354,7 +362,9 @@ namespace
       }
     }
 
-    /** An oriented box with an orthonormal frame from the test's own arithmetic. */
+    /**
+     * An oriented box with an orthonormal frame from the test's own arithmetic.
+     */
     B3 Box3()
     {
       const V3 a = Unit3();
@@ -443,7 +453,9 @@ namespace
     );
   }
 
-  /// MakeSegment3fFromEndpoints (src/moho/math/Segment3.cpp), whose sums name the values that each part comes from.
+  /**
+   * MakeSegment3fFromEndpoints (src/moho/math/Segment3.cpp), whose sums name the values that each part comes from.
+   */
   mt::Segment3f SegmentBetween(
     const V3& a,
     const V3& b
@@ -968,7 +980,9 @@ namespace
     return SegmentBetween(a, b);
   }
 
-  /** A point near `centre`: about half the query cases then touch the shape around it. */
+  /**
+   * A point near `centre`: about half the query cases then touch the shape around it.
+   */
   V3 Near(
     Inputs& in,
     const V3& centre,
@@ -1286,7 +1300,9 @@ namespace
 {
   std::string gGoldenPath;
 
-  /** Compares every case with the golden file; returns the number of differences and prints the first ones. */
+  /**
+   * Compares every case with the golden file; returns the number of differences and prints the first ones.
+   */
   int CompareWithGolden(
     const std::vector<std::string>& lines,
     int& checked,
@@ -1456,7 +1472,9 @@ TEST(
 
 namespace
 {
-  /** A number that a simulation can have: small and large ones of both signs, and zeros of both. */
+  /**
+   * A number that a simulation can have: small and large ones of both signs, and zeros of both.
+   */
   float Number(
     std::uint32_t& random
   )

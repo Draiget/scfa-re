@@ -83,7 +83,9 @@ namespace fa
 #elif SCFA_ARCH_X86 || SCFA_ARCH_X64 // sim_SseIntRounding
   namespace detail
   {
-    /// What sim_SseIntRounding 0 selects: the conversions on the x87 unit, or on its software.
+    /**
+     * What sim_SseIntRounding 0 selects: the conversions on the x87 unit, or on its software.
+     */
     [[nodiscard]] std::int32_t RoundToIntOnX87(float value) noexcept;
     [[nodiscard]] std::int32_t FloorToIntOnX87(float value) noexcept;
     [[nodiscard]] std::int32_t CeilToIntOnX87(float value) noexcept;
@@ -195,7 +197,9 @@ namespace fa
    */
   void ScaleVectorByMaxLengthX87(float& x, float& y, float& z, float maxLength) noexcept;
 
-  /** QuatToAxisAndAngle is the same chain with length 1 (`fld1; fdivrp`). */
+  /**
+   * QuatToAxisAndAngle is the same chain with length 1 (`fld1; fdivrp`).
+   */
   void ScaleVectorToLengthX87(float* destLanes, const float* sourceLanes, float lengthSq, float targetLength) noexcept;
 
   /**
@@ -210,7 +214,9 @@ namespace fa
    */
   [[nodiscard]] float BoxRadiusOnAxisX87(const float* boxLanes, const float* axisLanes) noexcept;
 #if SCFA_SOFT_X87 // math/rounding#x87-in-software
-  /// As many axes as BoxRadiiOnAxesX87() takes at once: the software projects four in the time of one.
+  /**
+   * As many axes as BoxRadiiOnAxesX87() takes at once: the software projects four in the time of one.
+   */
   using AxisLanes = x87::FloatLanes;
   [[nodiscard]] inline AxisLanes BoxRadiiOnAxesX87(
     const float* const boxLanes,
@@ -222,8 +228,10 @@ namespace fa
     return x87::BoxRadiiOnAxes(boxLanes, axesX, axesY, axesZ);
   }
 #elif SCFA_X87_KERNELS // sim_SseBoxRadius
-  /// Added in our engine implementation: four axes in the SSE arithmetic of legacy/math/x87, which gives the x87
-  /// unit's bits for each or leaves it to the exact routine. Off: every axis in its own call of the x87 unit.
+  /**
+   * Added in our engine implementation: four axes in the SSE arithmetic of legacy/math/x87, which gives the x87
+   * unit's bits for each or leaves it to the exact routine. Off: every axis in its own call of the x87 unit.
+   */
   using AxisLanes = x87::FloatLanes;
   extern bool gSseBoxRadius;
   namespace detail
@@ -244,7 +252,9 @@ namespace fa
     return detail::BoxRadiiOnX87(boxLanes, axesX, axesY, axesZ);
   }
 #else
-  /// The x87 unit projects one axis at a time.
+  /**
+   * The x87 unit projects one axis at a time.
+   */
   using AxisLanes = float;
   [[nodiscard]] inline AxisLanes BoxRadiiOnAxesX87(
     const float* const boxLanes,
@@ -333,7 +343,9 @@ namespace fa
     float cosine;
   };
 #endif
-  /// sinf(x) and cosf(x). The software x87 reduces the angle once for both.
+  /**
+   * sinf(x) and cosf(x). The software x87 reduces the angle once for both.
+   */
   [[nodiscard]] SineCosine SinCosX87(float x) noexcept;
   [[nodiscard]] float tanf(float x) noexcept;
   [[nodiscard]] float atanf(float x) noexcept;
@@ -378,17 +390,23 @@ namespace fa
    * what the x86 CRT's own float overloads do.
    */
   [[nodiscard]] float asinf(float x) noexcept;
-  /// `acos(double)` below, its result stored as a float.
+  /**
+   * `acos(double)` below, its result stored as a float.
+   */
   [[nodiscard]] float acosf(float x) noexcept;
-  /// The MSVC8 CRT's `acos` (`_CIacos`): its x87 body for |x| <= 1, at the caller's
-  /// precision on x86, which is 24 bits in the game, and at 24 bits elsewhere.
+  /**
+   * The MSVC8 CRT's `acos` (`_CIacos`): its x87 body for |x| <= 1, at the caller's
+   * precision on x86, which is 24 bits in the game, and at 24 bits elsewhere.
+   */
   [[nodiscard]] double acos(double x) noexcept;
   /**
    * The MSVC8 CRT's `asin` (`_CIasin`).
    * |x| <= 1 takes the x87 body: atan2(x, sqrt((1 + x) * (1 - x))), whose adds.
    */
   [[nodiscard]] double asin(double x) noexcept;
-  /// `asin(double)` above, its result stored as a float. asinf() is another function: it never takes the x87 body.
+  /**
+   * `asin(double)` above, its result stored as a float. asinf() is another function: it never takes the x87 body.
+   */
   [[nodiscard]] float AsinfX87(float x) noexcept;
   /**
    * The MSVC8 CRT's `pow` (`_CIpow`). A

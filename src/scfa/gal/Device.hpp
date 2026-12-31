@@ -137,7 +137,9 @@ namespace scfa::gal
      * (slot 6) calls it too. Both shipped backends leave it empty.
      */
     virtual void Func1() const = 0;
-    /** Replaces `outModes` with the display modes of adapter `adapterIndex` as `{width, height, refresh}` triples. */
+    /**
+     * Replaces `outModes` with the display modes of adapter `adapterIndex` as `{width, height, refresh}` triples.
+     */
     virtual void GetModesForAdapter(fa::vector<HeadAdapterMode>& outModes, int adapterIndex) = 0;
     /**
      * Returns the output context of head `headIndex` - its back-buffer colour target and depth/stencil target - or
@@ -379,28 +381,46 @@ namespace scfa::gal
     // backend compiles unchanged and a caller that asks `GetGpuDrivenFeatures()`
     // first keeps its original path.
 
-    /** The `GpuDrivenFeature` bits this backend implements; 0 here. */
+    /**
+     * The `GpuDrivenFeature` bits this backend implements; 0 here.
+     */
     [[nodiscard]] virtual std::uint32_t GetGpuDrivenFeatures() const;
-    /** The `GpuDrivenPath` bits this backend has passed parity on (auto turns those on); 0 here. */
+    /**
+     * The `GpuDrivenPath` bits this backend has passed parity on (auto turns those on); 0 here.
+     */
     [[nodiscard]] virtual std::uint32_t GetGpuDrivenVerified() const;
-    /** A buffer shaders read (and, with `shaderWrite`, compute shaders write); empty here. */
+    /**
+     * A buffer shaders read (and, with `shaderWrite`, compute shaders write); empty here.
+     */
     virtual std::shared_ptr<GpuBuffer> CreateGpuBuffer(const GpuBufferDesc& desc);
-    /** Overwrites elements [firstElement, firstElement + count) of `buffer` from `data`. */
+    /**
+     * Overwrites elements [firstElement, firstElement + count) of `buffer` from `data`.
+     */
     virtual void UpdateGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, const void* data);
-    /** Compiles an engine-owned HLSL program; empty here and on a compile error. */
+    /**
+     * Compiles an engine-owned HLSL program; empty here and on a compile error.
+     */
     virtual std::shared_ptr<GpuProgram> CreateGpuProgram(const GpuProgramDesc& desc);
-    /** One vertex-pulling draw (GpuDrivenFeature::kGpuFeatureVertexPulling); no-op here. */
+    /**
+     * One vertex-pulling draw (GpuDrivenFeature::kGpuFeatureVertexPulling); no-op here.
+     */
     virtual void DrawGpuProgram(const GpuDrawCall& call);
-    /** One compute dispatch (GpuDrivenFeature::kGpuFeatureCompute); no-op here. */
+    /**
+     * One compute dispatch (GpuDrivenFeature::kGpuFeatureCompute); no-op here.
+     */
     virtual void DispatchGpuProgram(const GpuDispatch& dispatch);
-    /** Pixels a side of the tiles `SetShadingRates` works in (GpuDrivenFeature::kGpuFeatureShadingRates); 0 here. */
+    /**
+     * Pixels a side of the tiles `SetShadingRates` works in (GpuDrivenFeature::kGpuFeatureShadingRates); 0 here.
+     */
     [[nodiscard]] virtual std::uint32_t GetShadingRateTile() const;
     /**
      * Takes how coarsely each tile of the target shades: one byte a tile, rows `rowBytes` (a multiple of 256) apart,
      * 0 every pixel, 5 blocks of 2x2, 10 of 4x4 (kGpuFeatureLargeShadingRates). Null forgets them.
      */
     virtual void SetShadingRates(GpuBuffer* rates, std::uint32_t tilesX, std::uint32_t tilesY, std::uint32_t rowBytes);
-    /** Whether the draws from here on shade as coarsely as the last `SetShadingRates` says, or 2x2 at most. */
+    /**
+     * Whether the draws from here on shade as coarsely as the last `SetShadingRates` says, or 2x2 at most.
+     */
     virtual void SetCoarseShading(CoarseShading how);
     /**
      * Brackets one `RenderProfiler` region with GPU timestamps (GpuDrivenFeature::kGpuFeatureTimestamps); the backend
@@ -408,7 +428,9 @@ namespace scfa::gal
      */
     virtual void BeginProfileRegion(std::uint32_t region);
     virtual void EndProfileRegion(std::uint32_t region);
-    /** Fills `out` with the backend, adapter and memory state (`ren_Info`); false here. */
+    /**
+     * Fills `out` with the backend, adapter and memory state (`ren_Info`); false here.
+     */
     virtual bool GetRuntimeInfo(DeviceRuntimeInfo& out);
     /**
      * Copies elements [firstElement, firstElement + count) of `buffer` into `out`, waiting for the GPU to finish
@@ -433,14 +455,18 @@ namespace scfa::gal
      */
     virtual bool CopyDepthStencil(DepthStencilTarget& destination, DepthStencilTarget& source);
 
-    /** Added in our engine implementation: whether a draw that writes no depth may sample the depth target it tests
-     *  against; else it needs a copy. */
+    /**
+     * Added in our engine implementation: whether a draw that writes no depth may sample the depth target it tests
+     * against; else it needs a copy.
+     */
     [[nodiscard]] virtual bool SamplesBoundDepth() const noexcept
     {
       return false;
     }
 
-    /** Added in our engine implementation: whether it may do so with `depth`, which has to be made for sampling. */
+    /**
+     * Added in our engine implementation: whether it may do so with `depth`, which has to be made for sampling.
+     */
     [[nodiscard]] bool SamplesDepth(const std::shared_ptr<DepthStencilTarget>& depth) const;
 
     /**
@@ -482,7 +508,9 @@ namespace scfa::gal
      * builds the ray-tracing structure of one piece of geometry and returns its handle, or 0 (here, and when it fails).
      */
     virtual RayGeometryId CreateRayGeometry(const RayGeometryDesc& desc);
-    /** Frees a piece once no frame in flight still reads it; nothing here. */
+    /**
+     * Frees a piece once no frame in flight still reads it; nothing here.
+     */
     virtual void DestroyRayGeometry(RayGeometryId geometry);
     /**
      * The placed pieces the next draws trace against, replacing the last list; `count` 0 empties the scene. False when

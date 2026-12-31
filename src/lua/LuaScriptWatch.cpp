@@ -92,7 +92,9 @@ namespace lua::script_watch
     std::atomic<bool> sInterfaceIsWatched{false};
     std::atomic<bool> sLoadingIsWatched{false};
 
-    /** This thread's, which has to be watched. */
+    /**
+     * This thread's, which has to be watched.
+     */
     [[nodiscard]] SWatched& ThisThread() noexcept
     {
       return static_cast<SWatched&>(*detail::tThread);
@@ -142,7 +144,9 @@ namespace lua::script_watch
       return std::max(halved, std::min(seconds, kLeastSeconds));
     }
 
-    /** Where the script is and who called it, one line each. */
+    /**
+     * Where the script is and who called it, one line each.
+     */
     [[nodiscard]] std::string Places(
       lua_State* const state
     )
@@ -166,11 +170,15 @@ namespace lua::script_watch
     }
   } // namespace
 
-  /** The thread that looks: it only adds up time and points the jump tables, and never touches a Lua state. */
+  /**
+   * The thread that looks: it only adds up time and points the jump tables, and never touches a Lua state.
+   */
   class Watcher
   {
   public:
-    /** Looks at the thread that makes it, whose record is `thread`. */
+    /**
+     * Looks at the thread that makes it, whose record is `thread`.
+     */
     explicit Watcher(
       SWatched& thread
     )

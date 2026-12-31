@@ -149,15 +149,21 @@ namespace
     indexSheet->Unlock();
   }
 
-  /// Fixed-point scale of the 16-bit terrain height grid (1/128).
+  /**
+   * Fixed-point scale of the 16-bit terrain height grid (1/128).
+   */
   constexpr float kHeightWordScale = 0.0078125f;
 
-  /// Vertex colour of the dirty-terrain overlay quads (opaque white; the tint
-  /// comes from the batch texture). `mov ..., -1`.
+  /**
+   * Vertex colour of the dirty-terrain overlay quads (opaque white; the tint
+   * comes from the batch texture). `mov ..., -1`.
+   */
   constexpr std::uint32_t kDirtyRectVertexColor = 0xFFFFFFFFu;
 
-  /// Solid-colour batch texture the dirty-terrain overlay is drawn with:
-  /// half-transparent magenta (0x8000FFFF).
+  /**
+   * Solid-colour batch texture the dirty-terrain overlay is drawn with:
+   * half-transparent magenta (0x8000FFFF).
+   */
   constexpr std::uint32_t kDirtyRectOverlayColor = 0x8000FFFFu;
 
   /**
@@ -233,8 +239,10 @@ namespace moho
   extern bool ren_ShowNormals;
   extern bool ren_GenerateMesh;
 
-  /// Added in our engine implementation: a frame whose only change is the decals keeps the
-  /// terrain mesh. Live.
+  /**
+   * Added in our engine implementation: a frame whose only change is the decals keeps the
+   * terrain mesh. Live.
+   */
   bool ren_TerrainDecalRefresh = true;
   TConVar<bool> gTConVar_ren_TerrainDecalRefresh(
     "ren_TerrainDecalRefresh",
@@ -346,7 +354,9 @@ namespace moho
       &ren_WeatherSnowRateNormals
     );
 
-    /** Which pixel of a block the ground's normals are worked out for (TerrainNormalsBlocks.h). */
+    /**
+     * Which pixel of a block the ground's normals are worked out for (TerrainNormalsBlocks.h).
+     */
     ShaderVar& NormalsPlace()
     {
       static ShaderVar sPlace;

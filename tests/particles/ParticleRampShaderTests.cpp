@@ -30,7 +30,9 @@ namespace
   constexpr int kPicture = 1;
   constexpr int kRamp = 2;
 
-  /** Noise whose alpha is 0 in the right half: a particle past the middle of its life shows by its colour alone. */
+  /**
+   * Noise whose alpha is 0 in the right half: a particle past the middle of its life shows by its colour alone.
+   */
   [[nodiscard]] Level FadedRamp()
   {
     std::mt19937 random(5U);
@@ -44,7 +46,9 @@ namespace
     return level;
   }
 
-  /** The techniques of the shipped file and our twins that draw one kind of particle, by the names in the file. */
+  /**
+   * The techniques of the shipped file and our twins that draw one kind of particle, by the names in the file.
+   */
   [[nodiscard]] std::vector<std::string> TechniquesOf(
     const std::string& source,
     const std::string& tag
@@ -58,7 +62,9 @@ namespace
     return names;
   }
 
-  /** One technique of `source` with and without the change; `mesh` is what its vertex shader is made for. */
+  /**
+   * One technique of `source` with and without the change; `mesh` is what its vertex shader is made for.
+   */
   void CompareTechnique(
     Gpu& gpu,
     const std::string& source,
@@ -114,7 +120,9 @@ namespace
     }
   }
 
-  /** Every technique of the first of `tags` and of the lights, and the usual blends of the others. */
+  /**
+   * Every technique of the first of `tags` and of the lights, and the usual blends of the others.
+   */
   void Compare(
     const std::string& original,
     const std::vector<std::string>& tags

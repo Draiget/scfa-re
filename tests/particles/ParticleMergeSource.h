@@ -143,7 +143,9 @@ float4 LightPS(WORLD_OUTPUT inData) : COLOR
       vertexShader + ";\n\t\tPixelShader = compile ps_2_0 " + pixelShader + ";\n\t}\n}\n";
   }
 
-  /** The effect: five tags in the five blends, and three techniques that can't be merged. */
+  /**
+   * The effect: five tags in the five blends, and three techniques that can't be merged.
+   */
   [[nodiscard]] inline std::string Source()
   {
     constexpr const char* kTags[][2] = {

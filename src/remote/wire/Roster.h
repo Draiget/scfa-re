@@ -35,7 +35,9 @@ namespace scfa::remote::wire
     bool connected = true;               // no ejection pending
     std::vector<std::uint8_t> ejectedBy; // the clients asking to eject this one
 
-    /** Whether the player fell out of the match, which goes on and keeps the seat. */
+    /**
+     * Whether the player fell out of the match, which goes on and keeps the seat.
+     */
     enum class EAway : std::uint8_t
     {
       None,
@@ -56,7 +58,9 @@ namespace scfa::remote::wire
     std::vector<SRosterEntry> entries;
 
     void Encode(BitWriter& writer) const;
-    /** Empty when malformed; never reads out of bounds or allocates past the limits. */
+    /**
+     * Empty when malformed; never reads out of bounds or allocates past the limits.
+     */
     [[nodiscard]] static std::optional<SRoster> Decode(BitReader& reader);
 
     [[nodiscard]] bool operator==(const SRoster& other) const noexcept;

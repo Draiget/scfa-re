@@ -1041,7 +1041,9 @@ namespace moho
     return 0;
   }
 
-  /** Applies one insta-hit's impact. If the beam struck a projectile, detonate it (Projectile::Impact). */
+  /**
+   * Applies one insta-hit's impact. If the beam struck a projectile, detonate it (Projectile::Impact).
+   */
   void ApplyInstaHitDamageAndTrackShot(
     CollisionBeamHelper& helper,
     UnitWeapon& weapon

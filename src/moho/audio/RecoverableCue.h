@@ -236,7 +236,9 @@ namespace moho
       return true;
     }
 
-    /** Gives up on a cue `Restore` couldn't make again: the game sees it stopped. */
+    /**
+     * Gives up on a cue `Restore` couldn't make again: the game sees it stopped.
+     */
     void Abandon()
     {
       mStopped = true;

@@ -70,7 +70,9 @@ namespace scfa::headless
       return Distance(pa, pb);
     }
 
-    /** Degrees between two rotations (w, x, y, z), either sign. */
+    /**
+     * Degrees between two rotations (w, x, y, z), either sign.
+     */
     [[nodiscard]] double Degrees(
       const float* const a,
       const float* const b
@@ -108,7 +110,9 @@ namespace scfa::headless
       out.rot[3] = transform.orient_.z;
     }
 
-    /** The bones of the pose `unit` ends its beat with, under the pose's world transform. */
+    /**
+     * The bones of the pose `unit` ends its beat with, under the pose's world transform.
+     */
     [[nodiscard]] std::span<const CReplayPoseDump::SDrawnBone> EndPose(
       const CReplayPoseDump::SDrawnUnit& unit
     ) noexcept
@@ -116,7 +120,9 @@ namespace scfa::headless
       return std::span(unit.local).subspan(unit.hasPose ? unit.bones : 0u);
     }
 
-    /** How far two poses of as many bones are apart at most. */
+    /**
+     * How far two poses of as many bones are apart at most.
+     */
     struct SApart
     {
       double distance = 0.0;

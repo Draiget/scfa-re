@@ -35,7 +35,9 @@ namespace
     std::uint32_t mRadius;
   };
 
-  /// Adds, subtracts and moves over several grids, some circles past the map's edges.
+  /**
+   * Adds, subtracts and moves over several grids, some circles past the map's edges.
+   */
   std::vector<SOp> MakeOps(
     const std::uint32_t seed,
     const std::size_t count
@@ -108,7 +110,9 @@ namespace
 #endif
   }
 
-  /// The merge in the coordinate pass: every list in order, a stable sort by grid, then each grid's group.
+  /**
+   * The merge in the coordinate pass: every list in order, a stable sort by grid, then each grid's group.
+   */
   void ApplyGrouped(
     const std::vector<std::vector<Write>>& lists,
     const bool groupsBackwards

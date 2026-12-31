@@ -140,7 +140,9 @@ namespace
       return code;
     }
 
-    /** A structured buffer of `elements` of `stride` bytes; without `data` it holds no numbers. */
+    /**
+     * A structured buffer of `elements` of `stride` bytes; without `data` it holds no numbers.
+     */
     [[nodiscard]] Buffer MakeBuffer(
       const std::uint32_t stride,
       const std::size_t elements,
@@ -208,7 +210,9 @@ namespace
       context->ClearState();
     }
 
-    /** Draws a pass over the view (these rows and columns of it) of a target that starts as `before`. */
+    /**
+     * Draws a pass over the view (these rows and columns of it) of a target that starts as `before`.
+     */
     [[nodiscard]] std::vector<Colour> Draw(
       const std::string& source,
       const char* const vertexEntry,
@@ -375,7 +379,9 @@ namespace
     return sGpu;
   }
 
-  /** A number from 0 to 1 that looks random, the same on every run. */
+  /**
+   * A number from 0 to 1 that looks random, the same on every run.
+   */
   [[nodiscard]] float Noise(
     const std::uint32_t seed
   )
@@ -414,7 +420,9 @@ namespace
 
   constexpr float kEye[3] = {120.0f, 60.0f, 90.0f};
 
-  /** A camera over the ground, looking down by `pitch`; `moved` is how far its eye lies beside kEye. */
+  /**
+   * A camera over the ground, looking down by `pitch`; `moved` is how far its eye lies beside kEye.
+   */
   struct Camera
   {
     DirectX::XMMATRIX viewProjection{};
@@ -436,7 +444,8 @@ namespace
     }
   };
 
-  /** The depth of the whole target: level ground at 0, sky past its end, and blocks standing nearer in front of both.
+  /**
+   * The depth of the whole target: level ground at 0, sky past its end, and blocks standing nearer in front of both.
    */
   [[nodiscard]] std::vector<float> MakeDepth(
     const Camera& camera
@@ -468,7 +477,9 @@ namespace
     return depth;
   }
 
-  /** A picture of smooth shapes with hard edges and some grain, 0 to 1. */
+  /**
+   * A picture of smooth shapes with hard edges and some grain, 0 to 1.
+   */
   [[nodiscard]] std::vector<Colour> MakePicture(
     const std::uint32_t seed
   )
@@ -491,7 +502,9 @@ namespace
     return picture;
   }
 
-  /** The picture in 8 bits a channel, as a window's target holds it. */
+  /**
+   * The picture in 8 bits a channel, as a window's target holds it.
+   */
   [[nodiscard]] std::vector<Colour> Rounded(
     std::vector<Colour> picture
   )
@@ -504,7 +517,9 @@ namespace
     return picture;
   }
 
-  /** The view's part of a picture row by row, as the anti-aliasing's buffer holds it. */
+  /**
+   * The view's part of a picture row by row, as the anti-aliasing's buffer holds it.
+   */
   [[nodiscard]] std::vector<Colour> ViewOf(
     const std::vector<Colour>& picture
   )
@@ -615,13 +630,17 @@ namespace
 
   // --- views of a target ---------------------------------------------------------------------------------------------
 
-  /** A view in the target: where it starts and how large it is. */
+  /**
+   * A view in the target: where it starts and how large it is.
+   */
   struct PostView
   {
     int left, top, width, height;
   };
 
-  /** The largest difference of two pictures over the whole target, in steps of 255. */
+  /**
+   * The largest difference of two pictures over the whole target, in steps of 255.
+   */
   [[nodiscard]] float StepsApart(
     const std::vector<Colour>& a,
     const std::vector<Colour>& b
@@ -914,8 +933,10 @@ TEST(
 
 namespace
 {
-  /** Height fog and haze over the terrain of MakeDepth, light and shade in patches, before a sky ring of `sky` if
-   * given. */
+  /**
+   * Height fog and haze over the terrain of MakeDepth, light and shade in patches, before a sky ring of `sky` if
+   * given.
+   */
   struct FogScene
   {
     static constexpr int kAcross = (kWidth + 1) / 2;
@@ -966,7 +987,9 @@ namespace
       c.resize(c.size() + 256U, 0.0f);
     }
 
-    /** The samples `compute` makes, `each` elements of `stride` bytes for one. */
+    /**
+     * The samples `compute` makes, `each` elements of `stride` bytes for one.
+     */
     [[nodiscard]] Buffer Terms(
       const char* const compute,
       const std::uint32_t stride,
@@ -990,7 +1013,9 @@ namespace
       return terms;
     }
 
-    /** The highest and the lowest sun height of each tile (ren_AtmosphereSunTiles). */
+    /**
+     * The highest and the lowest sun height of each tile (ren_AtmosphereSunTiles).
+     */
     [[nodiscard]] Buffer Bounds() const
     {
       const int across = (static_cast<int>(bindings.constants[48]) + 7) / 8;
@@ -1003,7 +1028,9 @@ namespace
       return bounds;
     }
 
-    /** The blend `pixel` of `terms`, with the view at (`left`, `top`) of the target. */
+    /**
+     * The blend `pixel` of `terms`, with the view at (`left`, `top`) of the target.
+     */
     [[nodiscard]] std::vector<Colour> Blended(
       const Buffer& terms,
       const char* const pixel,
@@ -1023,7 +1050,9 @@ namespace
     }
   };
 
-  /** What a blend adds to the picture and takes from it. */
+  /**
+   * What a blend adds to the picture and takes from it.
+   */
   [[nodiscard]] Colour Added(
     const Colour& v
   )
@@ -1398,10 +1427,14 @@ TEST(
 
 namespace
 {
-  /** As the ground of a map lights itself. */
+  /**
+   * As the ground of a map lights itself.
+   */
   constexpr const char* kGroundOver = "c = DynLightsOver(c, own, light, own * dynGroundBright.yzw);";
 
-  /** Grey ground of `own` colour that shows `lit`, under a warm light of each strength, drawn by the lines `over`. */
+  /**
+   * Grey ground of `own` colour that shows `lit`, under a warm light of each strength, drawn by the lines `over`.
+   */
   [[nodiscard]] std::vector<Colour> LitGround(
     const float own,
     const float lit,
@@ -1928,7 +1961,9 @@ TEST(
 
 namespace
 {
-  /** What a world of fine lines shows at a place, in pixels of the view. */
+  /**
+   * What a world of fine lines shows at a place, in pixels of the view.
+   */
   [[nodiscard]] float FineLines(
     const float x,
     const float y
@@ -1940,7 +1975,9 @@ namespace
 
   constexpr int kResolveFrames = 60;
 
-  /** How far a picture is from the wanted one, and how much a pixel changes from one frame to the next, in 255ths. */
+  /**
+   * How far a picture is from the wanted one, and how much a pixel changes from one frame to the next, in 255ths.
+   */
   struct ResolveResult
   {
     double error;
@@ -2114,7 +2151,9 @@ TEST(
 
 namespace
 {
-  /** Ripples three to six pixels apart, as wind-blown snow has, at a place in pixels of the view. */
+  /**
+   * Ripples three to six pixels apart, as wind-blown snow has, at a place in pixels of the view.
+   */
   [[nodiscard]] float Ripples(
     const float x,
     const float y
@@ -2131,7 +2170,9 @@ namespace
     BlocksUntold, // the resolve takes them for every pixel's own
   };
 
-  /** The view after `frames` frames in which the camera moves by `pan` pixels each. */
+  /**
+   * The view after `frames` frames in which the camera moves by `pan` pixels each.
+   */
   [[nodiscard]] std::vector<Colour> ResolvedRipples(
     const std::string& defines,
     const Shaded shaded,
@@ -2210,7 +2251,9 @@ namespace
     return TheGpu().Read<Colour>(history);
   }
 
-  /** The mean step between neighbours in a row, and how far `picture` is from `wanted`, in 255ths, inside the view. */
+  /**
+   * The mean step between neighbours in a row, and how far `picture` is from `wanted`, in 255ths, inside the view.
+   */
   [[nodiscard]] std::pair<double, double> DetailAndError(
     const std::vector<Colour>& picture,
     const std::vector<Colour>& wanted
@@ -2280,7 +2323,9 @@ TEST(
 
 namespace
 {
-  /** How far the resolve's picture is from the wanted one, in 255ths, on a unit, along its outline and behind it. */
+  /**
+   * How far the resolve's picture is from the wanted one, in 255ths, on a unit, along its outline and behind it.
+   */
   struct UnitResult
   {
     double inside = 0.0;
@@ -2784,7 +2829,9 @@ namespace
   constexpr int kMap = 256;
   constexpr float kWaterLevel = 3.0f;
 
-  /** One view of the map and the weather over it. */
+  /**
+   * One view of the map and the weather over it.
+   */
   struct WeatherCase
   {
     const char* name;
@@ -2835,7 +2882,9 @@ namespace
     return std::lerp(over, under, z - baseZ) + strays;
   }
 
-  /** How far along the ray from `eye` the first dome or box stands, or `along` when none is nearer. */
+  /**
+   * How far along the ray from `eye` the first dome or box stands, or `along` when none is nearer.
+   */
   [[nodiscard]] float WeatherThings(
     const std::vector<std::uint16_t>& raw,
     const float (&eye)[3],
@@ -2885,7 +2934,9 @@ namespace
     return nearest;
   }
 
-  /** The largest difference of a colour between two pictures, in display levels, and how many pixels differ by more. */
+  /**
+   * The largest difference of a colour between two pictures, in display levels, and how many pixels differ by more.
+   */
   struct WeatherOff
   {
     float largest = 0.0f;
@@ -3210,8 +3261,10 @@ TEST(
 // --- the snow on the ground ---------------------------------------------------------------------------------------
 namespace
 {
-  /** What the ground's snow reads of terrain.fx, made up: a mesh of a grid's triangles over hills, a normal map with
-   * ripples, a shadow with soft edges. The view is `View.x` wide and `View.y` high at one unit from the eye. */
+  /**
+   * What the ground's snow reads of terrain.fx, made up: a mesh of a grid's triangles over hills, a normal map with
+   * ripples, a shadow with soft edges. The view is `View.x` wide and `View.y` high at one unit from the eye.
+   */
   constexpr char kSnowGround[] = R"hlsl(
 #pragma pack_matrix(row_major)
 float4x4 ViewProjection;
@@ -3281,7 +3334,9 @@ VS_OUTPUT GroundVS(uint id : SV_VertexID)
     float limit = 0.6f; // levels of 255
   };
 
-  /** What the HDR pass's curve (`packed` as WeatherSnowParams.w) shows of a picture; the picture itself without one. */
+  /**
+   * What the HDR pass's curve (`packed` as WeatherSnowParams.w) shows of a picture; the picture itself without one.
+   */
   [[nodiscard]] std::vector<Colour> Developed(
     std::vector<Colour> picture,
     const float packed
@@ -3305,7 +3360,9 @@ VS_OUTPUT GroundVS(uint id : SV_VertexID)
     return picture;
   }
 
-  /** The snow's text without the techniques, which only the effect layers read. */
+  /**
+   * The snow's text without the techniques, which only the effect layers read.
+   */
   [[nodiscard]] std::string WithoutTechnique(
     const std::string_view source
   )
@@ -3316,7 +3373,9 @@ VS_OUTPUT GroundVS(uint id : SV_VertexID)
 
 namespace
 {
-  /** The camera, the ground and the light of a case, for a view of `across` by `down` pixels. */
+  /**
+   * The camera, the ground and the light of a case, for a view of `across` by `down` pixels.
+   */
   [[nodiscard]] Bindings SnowScene(
     const SnowCase& now,
     const int across = kWidth,
@@ -3659,7 +3718,9 @@ namespace
   constexpr std::uint32_t kGrassTufts = 1U << 17U;
   constexpr std::uint32_t kGrassBehind = 65536U + 32768U; // room for stones and plants behind the tufts
 
-  /** Hills between about 18 and 34 with steep sides, in 1/128 units as the engine holds them. */
+  /**
+   * Hills between about 18 and 34 with steep sides, in 1/128 units as the engine holds them.
+   */
   [[nodiscard]] const std::vector<std::uint16_t>& FieldHeights()
   {
     static const std::vector<std::uint16_t> sHeights = [] {
@@ -3816,7 +3877,9 @@ namespace
     }
   };
 
-  /** Everything the grass's passes read but the frame. */
+  /**
+   * Everything the grass's passes read but the frame.
+   */
   struct GrassInputs
   {
     Buffer heights;
@@ -3862,7 +3925,9 @@ namespace
     }
   };
 
-  /** The lit ground: meadow, dry earth and white patches, some of it brighter than a window can show. */
+  /**
+   * The lit ground: meadow, dry earth and white patches, some of it brighter than a window can show.
+   */
   [[nodiscard]] std::vector<Colour> GroundPicture()
   {
     std::vector<Colour> picture;
@@ -3899,7 +3964,9 @@ namespace
     std::size_t groups = 0;
   };
 
-  /** Runs the engine's rings over the ground as GrassCover::Render does, all of each square or what the view shows. */
+  /**
+   * Runs the engine's rings over the ground as GrassCover::Render does, all of each square or what the view shows.
+   */
   [[nodiscard]] GrassLists ListGrass(
     const GrassScene& scene,
     const GrassView& view,
@@ -4371,7 +4438,9 @@ namespace
 
   using Points = std::vector<DirectX::XMFLOAT2>; // light and distance
 
-  /** Open ground with a box on it, sky behind, from a camera at `eye`. */
+  /**
+   * Open ground with a box on it, sky behind, from a camera at `eye`.
+   */
   struct OcclusionScene
   {
     moho::AoView view;
@@ -4385,7 +4454,9 @@ namespace
       return static_cast<std::size_t>(across) * static_cast<std::size_t>(down);
     }
 
-    /** The constants of a draw whose marks have this number (ren_AoOpenTiles), 0 for none. */
+    /**
+     * The constants of a draw whose marks have this number (ren_AoOpenTiles), 0 for none.
+     */
     [[nodiscard]] std::vector<float> Marked(
       const float mark
     ) const
@@ -4395,7 +4466,9 @@ namespace
       return marked;
     }
 
-    /** The elements the terms take, with the marks where there are any. */
+    /**
+     * The elements the terms take, with the marks where there are any.
+     */
     [[nodiscard]] std::size_t Elements(
       const float mark
     ) const
@@ -4478,7 +4551,9 @@ namespace
     return scene;
   }
 
-  /** The terms of all points. With `mark` the marks too (ren_AoOpenTiles), over what `left` holds. */
+  /**
+   * The terms of all points. With `mark` the marks too (ren_AoOpenTiles), over what `left` holds.
+   */
   [[nodiscard]] Points EveryPoint(
     const OcclusionScene& scene,
     const float mark = 0.0f,
@@ -4499,12 +4574,16 @@ namespace
     return TheGpu().Read<DirectX::XMFLOAT2>(terms);
   }
 
-  /** The frames of one view with ren_AoEveryOther 1, as AmbientOcclusionRenderer draws them. */
+  /**
+   * The frames of one view with ren_AoEveryOther 1, as AmbientOcclusionRenderer draws them.
+   */
   class EveryOtherFrames
   {
   public:
-    /** The next frame. With `mark`, the light of every point the last one left is kMark; with `number`, the frame's
-     *  marks have that one (ren_AoOpenTiles). */
+    /**
+     * The next frame. With `mark`, the light of every point the last one left is kMark; with `number`, the frame's
+     * marks have that one (ren_AoOpenTiles).
+     */
     [[nodiscard]] Points Draw(
       const OcclusionScene& scene,
       const bool mark = false,
@@ -4543,7 +4622,9 @@ namespace
       return TheGpu().Read<DirectX::XMFLOAT2>(terms);
     }
 
-    /** Whether the last frame worked out the point in any case. */
+    /**
+     * Whether the last frame worked out the point in any case.
+     */
     [[nodiscard]] bool Fresh(
       const std::size_t point
     ) const
@@ -4553,7 +4634,9 @@ namespace
       );
     }
 
-    /** What the last frame left of a point it worked out, for the next one. */
+    /**
+     * What the last frame left of a point it worked out, for the next one.
+     */
     [[nodiscard]] DirectX::XMFLOAT2 Kept(
       const std::size_t point
     ) const
@@ -4574,7 +4657,9 @@ namespace
     Points mKept[2];
   };
 
-  /** How many numbers of the two differ in any bit. */
+  /**
+   * How many numbers of the two differ in any bit.
+   */
   [[nodiscard]] std::size_t Unlike(
     const Points& a,
     const Points& b
@@ -4726,7 +4811,9 @@ TEST(
 // all of it.
 namespace
 {
-  /** The picture's numbers as a half-float target holds them. */
+  /**
+   * The picture's numbers as a half-float target holds them.
+   */
   [[nodiscard]] std::vector<std::array<DirectX::PackedVector::HALF, 4>> Halves(
     const std::vector<Colour>& picture
   )
@@ -4742,7 +4829,9 @@ namespace
     return halves;
   }
 
-  /** `terms` put on `frame`: over the whole view, or with `mark` over the parts whose mark has that number. */
+  /**
+   * `terms` put on `frame`: over the whole view, or with `mark` over the parts whose mark has that number.
+   */
   [[nodiscard]] std::vector<Colour> Occluded(
     const OcclusionScene& scene,
     const Points& terms,
@@ -4781,7 +4870,9 @@ namespace
     );
   }
 
-  /** The marks that the terms call for: each 8x8 pixels with one that reads a point with less than all of the light. */
+  /**
+   * The marks that the terms call for: each 8x8 pixels with one that reads a point with less than all of the light.
+   */
   [[nodiscard]] std::vector<bool> MarksFor(
     const OcclusionScene& scene,
     const Points& terms
@@ -4803,7 +4894,9 @@ namespace
     return marks;
   }
 
-  /** The checks for one view: the marks are the ones the terms call for, and the picture is that of the whole draw. */
+  /**
+   * The checks for one view: the marks are the ones the terms call for, and the picture is that of the whole draw.
+   */
   void ExpectSameInTiles(
     const OcclusionScene& scene,
     const Points& terms,

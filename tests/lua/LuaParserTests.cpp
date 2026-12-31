@@ -18,7 +18,9 @@ namespace
   class LuaParser : public scfa_lua_tests::LuaFixture
   {
   protected:
-    /** The load error of `source`; a test failure when it loads. */
+    /**
+     * The load error of `source`; a test failure when it loads.
+     */
     std::string LoadError(
       const std::string& source
     )

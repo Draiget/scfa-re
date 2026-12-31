@@ -27,7 +27,9 @@ namespace scfa::remote::client
      * on for the whole grace it walked a second's way before the data took it back.
      */
     constexpr std::int32_t kApproachGraceBeats = 3;
-    /** An approach is predicted for a unit at least this far out of its reach (world units). */
+    /**
+     * An approach is predicted for a unit at least this far out of its reach (world units).
+     */
     constexpr float kApproachMargin = 1.0f;
     /**
      * A Stop needs no path search: the sim's tick after the beat it goes in runs it, and that tick's view shows the
@@ -37,7 +39,9 @@ namespace scfa::remote::client
      */
     constexpr std::int32_t kStopReactionBeats = 1;
     constexpr std::int32_t kStopFirstBrakeSteps = 2;
-    /** Steps `SteadyStep` takes the mean of, and how far apart two steps of a steady unit come off the wire. */
+    /**
+     * Steps `SteadyStep` takes the mean of, and how far apart two steps of a steady unit come off the wire.
+     */
     constexpr std::int32_t kSteadySteps = 4;
     constexpr float kSteadyStepSpread = 2.1f / 64.0f;
     /**
@@ -46,15 +50,23 @@ namespace scfa::remote::client
      */
     constexpr float kReactedStep = 0.2f;
     constexpr float kReactedTurnRadians = 10.0f * (std::numbers::pi_v<float> / 180.0f);
-    /** The same, for the first beat the change began at (FirstChangedStep). */
+    /**
+     * The same, for the first beat the change began at (FirstChangedStep).
+     */
     constexpr float kChangedStep = 0.05f;
     constexpr float kChangedTurnRadians = 2.0f * (std::numbers::pi_v<float> / 180.0f);
-    /** How many of the last orders ReactionBeats takes the median of. */
+    /**
+     * How many of the last orders ReactionBeats takes the median of.
+     */
     constexpr std::size_t kReactionWindow = 9;
-    /** A goal is dropped this long after it went in, or once the unit stands this close to it. */
+    /**
+     * A goal is dropped this long after it went in, or once the unit stands this close to it.
+     */
     constexpr std::int32_t kGoalLifeBeats = 300;
     constexpr float kArrived = 1.0f;
-    /** Most beats the prediction carries a unit on past the newest view. */
+    /**
+     * Most beats the prediction carries a unit on past the newest view.
+     */
     constexpr std::int32_t kMostPredictedBeats = 32;
     // A hover aircraft's step into this many beats after an order goes in is the first the order shapes (measured on
     // gunships): the second beat from rest, the next beat when it is flying already.
@@ -103,7 +115,9 @@ namespace scfa::remote::client
     constexpr float kHoverClimbKept = 0.9f;
     // An aircraft's speed is read over at most this many beats between two views that came.
     constexpr std::int32_t kHoverMostGap = 3;
-    /** World units between members of a group moved together, for the radius its shape is pulled into. */
+    /**
+     * World units between members of a group moved together, for the radius its shape is pulled into.
+     */
     constexpr float kGroupSpacing = 2.5f;
     /**
      * How much a correction may lengthen the step a display tick draws: this share of the prediction's own step, and
@@ -292,7 +306,9 @@ namespace scfa::remote::client
       return {q.w / length, q.x / length, q.y / length, q.z / length};
     }
 
-    /** `q` scaled towards no rotation: `fraction` 1 keeps it, 0 is none (normalised linear blend, short way). */
+    /**
+     * `q` scaled towards no rotation: `fraction` 1 keeps it, 0 is none (normalised linear blend, short way).
+     */
     [[nodiscard]] SQuat Fade(
       const SQuat& q,
       const float fraction
@@ -304,7 +320,9 @@ namespace scfa::remote::client
       );
     }
 
-    /** A turn of `radians` about the world's up axis. */
+    /**
+     * A turn of `radians` about the world's up axis.
+     */
     [[nodiscard]] SQuat AboutUp(
       const float radians
     ) noexcept
@@ -312,7 +330,9 @@ namespace scfa::remote::client
       return {std::cos(radians * 0.5f), 0.0f, std::sin(radians * 0.5f), 0.0f};
     }
 
-    /** The heading of the transform's forward (+z) axis on the ground, radians from +z towards +x. */
+    /**
+     * The heading of the transform's forward (+z) axis on the ground, radians from +z towards +x.
+     */
     [[nodiscard]] float YawOf(
       const SQuat& q
     ) noexcept
@@ -399,7 +419,9 @@ namespace scfa::remote::client
       return best;
     }
 
-    /** Where the prediction stands in its walk: place, speed (per second), facing and heading (radians). */
+    /**
+     * Where the prediction stands in its walk: place, speed (per second), facing and heading (radians).
+     */
     struct SWalk
     {
       float x = 0.0f;
@@ -409,7 +431,9 @@ namespace scfa::remote::client
       float heading = 0.0f;
     };
 
-    /** How far it is from (x, z) to corner `at` of a route and from there to its end. */
+    /**
+     * How far it is from (x, z) to corner `at` of a route and from there to its end.
+     */
     [[nodiscard]] float RouteLeft(
       const std::span<const std::array<float, 2>> along,
       const std::size_t at,

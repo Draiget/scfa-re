@@ -38,7 +38,9 @@ namespace
   // The longest absence taken from another player's count, which can be any number.
   constexpr float kLongestAway = 86400.0f;
 
-  /// Another player who is still in the game.
+  /**
+   * Another player who is still in the game.
+   */
   [[nodiscard]] bool IsOtherPlayer(
     const CClientManagerImpl& manager,
     const CClientBase* const client
@@ -47,7 +49,9 @@ namespace
     return client != nullptr && client != manager.mLocalClient && !client->mEjected && !client->mEjectPending;
   }
 
-  /// The players still in the game, this one included.
+  /**
+   * The players still in the game, this one included.
+   */
   [[nodiscard]] int CountPlayers(
     const CClientManagerImpl& manager
   )

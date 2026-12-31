@@ -50,10 +50,14 @@ namespace scfa::remote::client
     bool fogOfWar = true;
   };
 
-  /** Reads a whole `GameInfo` message (its kind byte first). */
+  /**
+   * Reads a whole `GameInfo` message (its kind byte first).
+   */
   [[nodiscard]] bool ReadGameInfo(std::span<const std::uint8_t> message, SServerGameInfo& out);
 
-  /** One `View` message, as spans into its bytes: beat, entity counts, then the five lanes. */
+  /**
+   * One `View` message, as spans into its bytes: beat, entity counts, then the five lanes.
+   */
   struct SViewMessage
   {
     std::uint32_t beat = 0;
@@ -85,7 +89,9 @@ namespace scfa::remote::client
    */
   [[nodiscard]] bool ReadViewMessage(std::span<const std::uint8_t> message, SViewMessage& out);
 
-  /** One `SessionTables` message, its record as a span into its bytes. */
+  /**
+   * One `SessionTables` message, its record as a span into its bytes.
+   */
   struct STablesMessage
   {
     std::uint32_t beat = 0;
@@ -93,7 +99,9 @@ namespace scfa::remote::client
     std::span<const std::uint8_t> record; // empty with a reset
   };
 
-  /** Reads a whole `SessionTables` message (its kind byte first). */
+  /**
+   * Reads a whole `SessionTables` message (its kind byte first).
+   */
   [[nodiscard]] bool ReadTablesMessage(std::span<const std::uint8_t> message, STablesMessage& out);
 
   /**
@@ -137,7 +145,9 @@ namespace scfa::remote::client
   class CServerViewClient
   {
   public:
-    /** `rules`: the client's own, from its own load of the match's map and mods; must outlive this. */
+    /**
+     * `rules`: the client's own, from its own load of the match's map and mods; must outlive this.
+     */
     CServerViewClient(moho::RRuleGameRules& rules, const SServerGameInfo& info);
 
     /**
@@ -147,7 +157,8 @@ namespace scfa::remote::client
      */
     bool UseServerContent(moho::RRuleGameRules& rules, const wire::SContentTables& tables);
 
-    /** One view into `packet`'s entity lanes (a fresh packet: nothing else to start from), and its army and grid lanes.
+    /**
+     * One view into `packet`'s entity lanes (a fresh packet: nothing else to start from), and its army and grid lanes.
      */
     bool Apply(const SViewMessage& view, moho::SSyncData& packet);
 
@@ -163,19 +174,25 @@ namespace scfa::remote::client
      */
     [[nodiscard]] bool IsDecodeReady(std::uint32_t beat) const noexcept;
 
-    /** False when the system refused the decode thread: `Apply` decodes each view itself then. */
+    /**
+     * False when the system refused the decode thread: `Apply` decodes each view itself then.
+     */
     [[nodiscard]] bool DecodesAhead() const noexcept
     {
       return mDecoder != nullptr;
     }
 
-    /** What the decode thread spent on the view last applied, hashes included; 0 when `Apply` decoded it itself. */
+    /**
+     * What the decode thread spent on the view last applied, hashes included; 0 when `Apply` decoded it itself.
+     */
     [[nodiscard]] double DecodeMs() const noexcept
     {
       return mDecodeMs;
     }
 
-    /** Joins the background decode thread if running. */
+    /**
+     * Joins the background decode thread if running.
+     */
     void StopDecoder() noexcept;
     /**
      * A `SessionTables` message (plan WP11 step 4): the sounds, names, deposits and terrain edits the views after it
@@ -217,12 +234,16 @@ namespace scfa::remote::client
     {
       return mRebuilder->Stats();
     }
-    /** Plan WP10.9: what the client holds, as the session was last given it (for a made-up beat). */
+    /**
+     * Plan WP10.9: what the client holds, as the session was last given it (for a made-up beat).
+     */
     [[nodiscard]] const CSyncRebuilder& Rebuilder() const noexcept
     {
       return *mRebuilder;
     }
-    /** The last merged frame shown. */
+    /**
+     * The last merged frame shown.
+     */
     [[nodiscard]] const wire::SViewFrame* Shown() const noexcept
     {
       return mRebuilder->Baseline();
@@ -262,7 +283,9 @@ namespace scfa::remote::client
      * run on this client over `world`'s cameras and map, tick once each view, and their particles.
      */
     void HostEffects(moho::RRuleGameRules& rules, SEffectHostWorld world);
-    /** The hosted effects (`HostEffects`), or null. */
+    /**
+     * The hosted effects (`HostEffects`), or null.
+     */
     [[nodiscard]] const CClientEffects* Hosted() const noexcept
     {
       return mHosted.get();
@@ -271,7 +294,9 @@ namespace scfa::remote::client
     {
       return mHosted.get();
     }
-    /** Where the hosted effects that follow an own unit place it (`CClientEffects::SetLead`). */
+    /**
+     * Where the hosted effects that follow an own unit place it (`CClientEffects::SetLead`).
+     */
     void SetEffectLead(CClientEffects::LeadFn lead);
     /**
      * Added in our engine implementation: `applied(view, packet)` once a view's frame is in `packet`, before its
@@ -287,9 +312,13 @@ namespace scfa::remote::client
     ~CServerViewClient();
 
   private:
-    /** The decals and sounds lanes into the packet's `mAddDecals`, `mRemoveDecals` and `mAudioRequests`. */
+    /**
+     * The decals and sounds lanes into the packet's `mAddDecals`, `mRemoveDecals` and `mAudioRequests`.
+     */
     void ApplyDecalsAndSounds(const SViewMessage& view, moho::SSyncData& packet);
-    /** Whether the frame shown holds an entity with this id; `orRemoved`: or the one before it did. */
+    /**
+     * Whether the frame shown holds an entity with this id; `orRemoved`: or the one before it did.
+     */
     [[nodiscard]] bool HoldsEntity(std::int32_t id, bool orRemoved) const;
 
     using SEffectTarget = CEffectCountTarget<

@@ -154,7 +154,9 @@ namespace scfa::remote::client
       uint32_t focusArmy,
       const moho::BVSet<moho::EntId, moho::EntIdUniverse>& entities
     ) override;
-    /** No sim on this side: null (`WEmitterWx` and the other callers check). */
+    /**
+     * No sim on this side: null (`WEmitterWx` and the other callers check).
+     */
     moho::Sim* ProcessEvents() override;
     void ReleaseInterlockRef() override;
     void RequestSaveGame(moho::ISaveRequest* request) override;
@@ -168,9 +170,13 @@ namespace scfa::remote::client
     }
 
   private:
-    /** One message from the server for the session, read from the link at `arrival`. */
+    /**
+     * One message from the server for the session, read from the link at `arrival`.
+     */
     void Take(const std::vector<std::uint8_t>& message, const SMessageArrival& arrival);
-    /** Issue #190: the server's silence as the other players' quiet time, and the UI told once past 3 s. */
+    /**
+     * Issue #190: the server's silence as the other players' quiet time, and the UI told once past 3 s.
+     */
     void NoteServerQuiet();
     /**
      * The packet for one view: its entity lanes rebuilt, the beat's fields and its Lua `Sync` table (`lua`). `arrival`:
@@ -187,35 +193,55 @@ namespace scfa::remote::client
      * held; frames that differ are asked for whole.
      */
     void CompareWithCheck(const SViewCheck& check);
-    /** Added in our engine implementation (issue #721): the player is told when two hosts of this game differ. */
+    /**
+     * Added in our engine implementation (issue #721): the player is told when two hosts of this game differ.
+     */
     void NoteHostsDiffer();
-    /** The server's tables by name (`ContentNames`) into the views; said once when they differ from the client's. */
+    /**
+     * The server's tables by name (`ContentNames`) into the views; said once when they differ from the client's.
+     */
     void UseServerContent(const wire::SContentTables& tables);
-    /** Sends one command message (`CMarshaller` built it) as a `Command` frame. */
+    /**
+     * Sends one command message (`CMarshaller` built it) as a `Command` frame.
+     */
     void SendCommandFrame(moho::CMessage& message);
     /**
      * A queued order the player changes or takes back (`only`: for that unit alone): the frame sent next takes the
      * units that hold it off what was predicted for them, so none is driven on to a place it isn't sent to any more.
      */
     void TakeOffPrediction(moho::CmdId id, std::optional<std::uint32_t> only = std::nullopt);
-    /** Issue #721: the orders `mOrders` has to go, as far as the link takes them. */
+    /**
+     * Issue #721: the orders `mOrders` has to go, as far as the link takes them.
+     */
     void SendOrders();
-    /** Issue #721: the link has this session now (a message came over it). */
+    /**
+     * Issue #721: the link has this session now (a message came over it).
+     */
     void NoteOrderSession(std::uint32_t session);
-    /** Issue #721: the orders that get no answer, or a second one, leave or join the pairing. */
+    /**
+     * Issue #721: the orders that get no answer, or a second one, leave or join the pairing.
+     */
     void TakeOrderChange(const COrderKeeper::SChange& change);
-    /** Plan WP10.9: the view buffer's switches (`net_ClientInterp*`, `net_ClientExtrapolateBeats`), read live. */
+    /**
+     * Plan WP10.9: the view buffer's switches (`net_ClientInterp*`, `net_ClientExtrapolateBeats`), read live.
+     */
     void ConfigureBuffer();
-    /** Tells the session how many waiting beats to take at once: none unless the display fell far behind them. */
+    /**
+     * Tells the session how many waiting beats to take at once: none unless the display fell far behind them.
+     */
     void UpdateCatchUp();
     /**
      * Plan WP10.9: a view's packet as the buffer stamps it: a catch-up beat gets no display time, and the first beat
      * with display time after made-up ones starts each entity from where the screen showed it.
      */
     void StampView(const SViewMessage& view, moho::SSyncData& packet, const SMessageArrival& arrival);
-    /** Added in our engine implementation: keeps a view's beams for the beats made up after it. */
+    /**
+     * Added in our engine implementation: keeps a view's beams for the beats made up after it.
+     */
     void KeepBeams(moho::SSyncData& packet);
-    /** Plan WP10.9: a made-up beat at `stamp`'s display tick, from what the client holds (BeatSynthesis.h). */
+    /**
+     * Plan WP10.9: a made-up beat at `stamp`'s display tick, from what the client holds (BeatSynthesis.h).
+     */
     void QueueSynthesized(const SBeatStamp& stamp);
     /**
      * docs/servers/CLIENT_SERVER.md "Own units on the client": a real view's own units into the predictor
@@ -241,13 +267,17 @@ namespace scfa::remote::client
       float toZ,
       std::vector<std::array<float, 2>>& corners
     );
-    /** The packet the session takes now: the player's own units at the predictor's places. */
+    /**
+     * The packet the session takes now: the player's own units at the predictor's places.
+     */
     void PredictOwnUnits(
       moho::SSyncData& packet,
       const SBeatStamp& stamp,
       const std::vector<SHostedEffectSpan>& effectSpans
     );
-    /** Issue #793: the units the beat erases or deletes leave the session's ids, with what was kept of them. */
+    /**
+     * Issue #793: the units the beat erases or deletes leave the session's ids, with what was kept of them.
+     */
     void ForgetSessionUnits(const moho::SSyncData& packet);
     /**
      * Led own units' poses placed where the predictor shows them, with the bones of the led beat when the view buffer
@@ -275,20 +305,31 @@ namespace scfa::remote::client
       const std::pair<moho::VTransform, moho::VTransform>& at,
       moho::CAniPose& pose
     );
-    /** `blueprint`'s walk clip bound to `skeleton`, null when it has none this client plays. */
+    /**
+     * `blueprint`'s walk clip bound to `skeleton`, null when it has none this client plays.
+     */
     [[nodiscard]] SWalkClip* WalkClipOf(const moho::REntityBlueprint* blueprint, const moho::CAniSkel* skeleton);
-    /** The predictor's switches (`net_ClientPredict*`), read live. */
+    /**
+     * The predictor's switches (`net_ClientPredict*`), read live.
+     */
     void ConfigurePredictor();
-    /** How far past the newest view a command sent now goes in: the median of the last answers' leads. */
+    /**
+     * How far past the newest view a command sent now goes in: the median of the last answers' leads.
+     */
     [[nodiscard]] std::int32_t PredictLead() const;
-    /** Plan WP10.9: the view buffer's state to the network panel. */
+    /**
+     * Plan WP10.9: the view buffer's state to the network panel.
+     */
     void RecordBuffer(double now) const;
     void LogSummary(const char* when) const;
     void LogEffects(const char* when, const SEffectApplyCounts& counts) const;
-    /** Plan WP11.4: chat for a roster client goes through the server; for this player's own client, straight to its UI.
+    /**
+     * Plan WP11.4: chat for a roster client goes through the server; for this player's own client, straight to its UI.
      */
     void SendChat(int clientIndex, const scfa::MemBuffer<const char>& data);
-    /** A chat line the server relayed, from the client `senderIndex`, to the UI as a lockstep peer's would come. */
+    /**
+     * A chat line the server relayed, from the client `senderIndex`, to the UI as a lockstep peer's would come.
+     */
     void DeliverChat(int senderIndex, std::span<const std::uint8_t> payload);
 
     moho::RRuleGameRules& mRules;
@@ -383,7 +424,9 @@ namespace scfa::remote::client
       double readGap = 0.0;            // `SMessageArrival::readGap` of the view itself
       std::optional<SMessageArrival> complete; // when nothing more was to come for it; none: not yet
 
-      /** All of the beat was here with the message read at `arrival`; a later one changes nothing. */
+      /**
+       * All of the beat was here with the message read at `arrival`; a later one changes nothing.
+       */
       void CompleteAt(
         const SMessageArrival& arrival
       )
@@ -430,7 +473,9 @@ namespace scfa::remote::client
     std::uint64_t mLuaTablesLogged = 0;
   };
 
-  /** Plan WP2.8: this player's part of the server's launch, as the session starter worked it out. */
+  /**
+   * Plan WP2.8: this player's part of the server's launch, as the session starter worked it out.
+   */
   struct SServerLaunch
   {
     std::string playerName;
@@ -439,16 +484,22 @@ namespace scfa::remote::client
     unsigned int source = 0;
   };
 
-  /** The session starter: the next session is a server session, this player's part of it as given. */
+  /**
+   * The session starter: the next session is a server session, this player's part of it as given.
+   */
   void SetServerLaunch(const SServerLaunch& launch);
-  /** A server session's launch was set: `WLD_DoLoading` makes the network driver, not a sim. */
+  /**
+   * A server session's launch was set: `WLD_DoLoading` makes the network driver, not a sim.
+   */
   [[nodiscard]] bool HasServerLaunch() noexcept;
   /**
    * Added in our engine implementation (in-game launcher): the server session ended; the next session
    * is a lockstep one.
    */
   void ClearServerLaunch() noexcept;
-  /** `WLD_DoLoading`, in a server session: the driver, over the session's rules and its map's heights (may be null). */
+  /**
+   * `WLD_DoLoading`, in a server session: the driver, over the session's rules and its map's heights (may be null).
+   */
   [[nodiscard]] moho::ISTIDriver* CreateServerSessionDriver(
     moho::RRuleGameRules& rules,
     const moho::LaunchInfoBase& launch,

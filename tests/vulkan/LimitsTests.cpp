@@ -99,7 +99,9 @@ namespace
     return set;
   }
 
-  /** A hand-made copy of the ray-traced scene's set that DeviceVulkan::CreateLayouts makes with ray queries. */
+  /**
+   * A hand-made copy of the ray-traced scene's set that DeviceVulkan::CreateLayouts makes with ray queries.
+   */
   std::vector<VkDescriptorSetLayoutBinding> RaySceneSet()
   {
     return {
@@ -111,7 +113,9 @@ namespace
     };
   }
 
-  /** A hand-made copy of the effects' set 0 that DeviceVulkan::CreateLayouts makes: 64 textures, then 64 samplers. */
+  /**
+   * A hand-made copy of the effects' set 0 that DeviceVulkan::CreateLayouts makes: 64 textures, then 64 samplers.
+   */
   std::vector<VkDescriptorSetLayoutBinding> EffectTextureSet()
   {
     std::vector<VkDescriptorSetLayoutBinding> set;

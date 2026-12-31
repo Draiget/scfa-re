@@ -70,7 +70,9 @@ namespace moho::lights
 
   // Called when the user sync of a beat adds its particle buffer to the world particles (CWldSession); `beatTick` is
   // the tick of that beat.
-  /// With `packed`, the same batch sorted, each look is worked out once.
+  /**
+   * With `packed`, the same batch sorted, each look is worked out once.
+   */
   void FeedParticleBuffer(const SParticleBuffer& batch, int beatTick, const PackedParticles* packed = nullptr);
 
   // Called once per rendered frame after MeshRenderer::Batch: the glowing unit and projectile meshes on screen become

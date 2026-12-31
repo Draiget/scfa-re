@@ -17,7 +17,9 @@ namespace platform::linux_desktop
     using Connection = void; // DBusConnection
     struct Message;
 
-    /** DBusError, whose first two members are for its users. */
+    /**
+     * DBusError, whose first two members are for its users.
+     */
     struct Error
     {
       const char* name = nullptr;
@@ -26,7 +28,9 @@ namespace platform::linux_desktop
       void* padding = nullptr;
     };
 
-    /** DBusMessageIter, which belongs to libdbus; it has 72 bytes, and this has room to spare. */
+    /**
+     * DBusMessageIter, which belongs to libdbus; it has 72 bytes, and this has room to spare.
+     */
     struct Cursor
     {
       alignas(std::max_align_t) std::byte bytes[256];
@@ -59,7 +63,9 @@ namespace platform::linux_desktop
       bool complete = false;
     };
 
-    /** libdbus, once for the process, and never closed: its threads' state lives in it. */
+    /**
+     * libdbus, once for the process, and never closed: its threads' state lives in it.
+     */
     [[nodiscard]] const Library& Bus()
     {
       static const Library library = [] {
@@ -95,7 +101,9 @@ namespace platform::linux_desktop
       return library;
     }
 
-    /** Takes the words out of an error, which has some. */
+    /**
+     * Takes the words out of an error, which has some.
+     */
     [[nodiscard]] std::string Words(
       Error& error
     )

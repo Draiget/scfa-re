@@ -28,7 +28,9 @@ TEST(
 #if SCFA_PLATFORM_LINUX // _LINUX: menu entries, and the desktop's
 namespace
 {
-  /** A home folder with a desktop of its own name, as a German system has it, and a `gio` that only takes notes. */
+  /**
+   * A home folder with a desktop of its own name, as a German system has it, and a `gio` that only takes notes.
+   */
   class SetupDesktopEntries : public SetupTest
   {
   protected:
@@ -60,7 +62,9 @@ namespace
       SetupTest::TearDown();
     }
 
-    /** The `gio` on PATH: writes its arguments down and ends with this code. */
+    /**
+     * The `gio` on PATH: writes its arguments down and ends with this code.
+     */
     void Gio(
       const int code
     )
@@ -74,7 +78,9 @@ namespace
       std::filesystem::permissions(gio, std::filesystem::perms::owner_all);
     }
 
-    /** One run of setup with a package of this version: as the player starts it, or as the game's updater does. */
+    /**
+     * One run of setup with a package of this version: as the player starts it, or as the game's updater does.
+     */
     void Run(
       const System& s,
       const std::string& version,
@@ -117,7 +123,9 @@ namespace
     return (std::filesystem::status(file).permissions() & perms::owner_exec) != perms::none;
   }
 
-  /** The lines of an entry that start with `key`=. */
+  /**
+   * The lines of an entry that start with `key`=.
+   */
   std::vector<std::string> Values(
     const std::filesystem::path& entry,
     const std::string& key

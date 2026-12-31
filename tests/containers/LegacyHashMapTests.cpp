@@ -34,7 +34,9 @@ namespace
     return out;
   }
 
-  /** Every element of the table is found at its own node, and the reference agrees. */
+  /**
+   * Every element of the table is found at its own node, and the reference agrees.
+   */
   [[nodiscard]] ::testing::AssertionResult LookupsAgree(
     fa::hash_map<int, int>& m,
     const std::unordered_map<int, int>& ref,

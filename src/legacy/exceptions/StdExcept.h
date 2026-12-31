@@ -75,8 +75,10 @@ namespace fa
     string mStr; // the message, by value
   };
 
-  /// Tags that give each instantiation its own type and vtable, matching the
-  /// two classes MSVC8 declares separately.
+  /**
+   * Tags that give each instantiation its own type and vtable, matching the
+   * two classes MSVC8 declares separately.
+   */
   struct logic_error_tag
   {};
 

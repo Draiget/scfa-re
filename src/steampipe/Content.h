@@ -18,7 +18,9 @@ namespace scfa::steam
   using Sha1 = std::array<std::uint8_t, 20>;
   using DepotKey = std::array<std::uint8_t, 32>;
 
-  /** The largest chunk accepted, packed or not; Steam's are 1 MB. */
+  /**
+   * The largest chunk accepted, packed or not; Steam's are 1 MB.
+   */
   inline constexpr std::uint32_t kMostChunk = 16U << 20;
 
   struct ManifestChunk
@@ -45,7 +47,9 @@ namespace scfa::steam
   };
 
   [[nodiscard]] Sha1 Sha1Of(std::string_view bytes);
-  /** `bytes` as lowercase hex. */
+  /**
+   * `bytes` as lowercase hex.
+   */
   [[nodiscard]] std::string Hex(std::string_view bytes);
   [[nodiscard]] std::string Hex(const Sha1& sha);
 
@@ -61,10 +65,14 @@ namespace scfa::steam
    */
   [[nodiscard]] bool IsSafePath(std::string_view path);
 
-  /** A chunk's bytes from what the server sent; the error when they aren't the ones `chunk` names. */
+  /**
+   * A chunk's bytes from what the server sent; the error when they aren't the ones `chunk` names.
+   */
   [[nodiscard]] std::expected<std::string, std::string>
   OpenChunk(std::string_view sent, const DepotKey& key, const ManifestChunk& chunk);
 
-  /** What Steam encrypts with a key: the first 16 bytes hold the start value, AES-256 in ECB; the rest AES-256-CBC. */
+  /**
+   * What Steam encrypts with a key: the first 16 bytes hold the start value, AES-256 in ECB; the rest AES-256-CBC.
+   */
   [[nodiscard]] std::expected<std::string, std::string> Decrypt(std::string_view sealed, const DepotKey& key);
 } // namespace scfa::steam

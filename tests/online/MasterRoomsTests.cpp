@@ -32,7 +32,9 @@ namespace
       R"("members":[{"uid":10,"name":"Ann","ready":true},{"uid":11,"name":"Bo","ready":false}]})";
   }
 
-  /** Answers by "METHOD /path"; what isn't there is refused with "no <call>". */
+  /**
+   * Answers by "METHOD /path"; what isn't there is refused with "no <call>".
+   */
   class Master
   {
   public:
@@ -45,7 +47,9 @@ namespace
       mAnswers[call] = answer;
     }
 
-    /** No call gets its answer while the lock is held. */
+    /**
+     * No call gets its answer while the lock is held.
+     */
     std::unique_lock<std::mutex> Hold()
     {
       return std::unique_lock<std::mutex>(mLock);

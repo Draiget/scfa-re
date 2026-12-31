@@ -886,7 +886,9 @@ namespace moho
     }
   }
 
-  /** Deserializes one batch payload from `reader` at the given map version. The wire format is:. */
+  /**
+   * Deserializes one batch payload from `reader` at the given map version. The wire format is:.
+   */
   void CartographicDecalBatch::Read(
     const std::uint32_t version,
     scfa::BinaryReader& reader
@@ -1268,8 +1270,10 @@ namespace moho
 
   namespace
   {
-    /// Added in our engine implementation: `WaterBodiesGeneration` of the map the textures
-    /// were last built for.
+    /**
+     * Added in our engine implementation: `WaterBodiesGeneration` of the map the textures
+     * were last built for.
+     */
     std::uint32_t sCartographicWaterBodies = 0;
   } // namespace
 
@@ -1614,7 +1618,9 @@ namespace moho
     technique->EndTechnique();
   }
 
-  /// FAF FA-Binary-Patches #158 (Minimap performance improvements): `ren_MinimapRanges`, FAF's own name.
+  /**
+   * FAF FA-Binary-Patches #158 (Minimap performance improvements): `ren_MinimapRanges`, FAF's own name.
+   */
   bool ren_MinimapRanges = true;
   TConVar<bool> gTConVar_ren_MinimapRanges(
     "ren_MinimapRanges",
@@ -1623,7 +1629,9 @@ namespace moho
     &ren_MinimapRanges
   );
 
-  /// FAF FA-Binary-Patches #158 switch: 1 brings back the debug overlays drawn into the minimap.
+  /**
+   * FAF FA-Binary-Patches #158 switch: 1 brings back the debug overlays drawn into the minimap.
+   */
   bool ren_MinimapDebugOverlays = false;
   TConVar<bool> gTConVar_ren_MinimapDebugOverlays(
     "ren_MinimapDebugOverlays",
@@ -1633,7 +1641,9 @@ namespace moho
     &ren_MinimapDebugOverlays
   );
 
-  /// Added in our engine implementation: how often the minimap is drawn anew.
+  /**
+   * Added in our engine implementation: how often the minimap is drawn anew.
+   */
   int ren_MinimapFps = 60;
   TConVar<int> gTConVar_ren_MinimapFps(
     "ren_MinimapFps",
@@ -1646,7 +1656,9 @@ namespace moho
 
   namespace
   {
-    /// Added in our engine implementation (`ren_MinimapFps`): the minimap's last drawn picture on one head.
+    /**
+     * Added in our engine implementation (`ren_MinimapFps`): the minimap's last drawn picture on one head.
+     */
     struct MinimapKeep
     {
       ID3DDeviceResources::RenderTargetHandle picture;
@@ -1660,7 +1672,9 @@ namespace moho
     };
     std::array<MinimapKeep, 4> sMinimapKeep;
 
-    /// The view's rectangle on the head, or false when it is not wholly on it or too small to be worth keeping.
+    /**
+     * The view's rectangle on the head, or false when it is not wholly on it or too small to be worth keeping.
+     */
     [[nodiscard]] bool MinimapPlace(
       const D3DVIEWPORT9& viewport,
       const scfa::gal::Head& head,
@@ -1683,7 +1697,9 @@ namespace moho
       return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom;
     }
 
-    /// Releases the kept pictures with the rest of the minimap's device objects.
+    /**
+     * Releases the kept pictures with the rest of the minimap's device objects.
+     */
     void DropMinimapKeeps()
     {
       for (MinimapKeep& keep : sMinimapKeep) {

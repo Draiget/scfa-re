@@ -156,7 +156,9 @@ namespace scfa::gal::effects
 
     std::atomic<void (*)(std::uint32_t entry)> gPrepareFault{nullptr}; // EffectProgram::SetPrepareFaultForTests
 
-    /** One line for a shader whose preparation threw. Dropped when the log finds no memory for it. */
+    /**
+     * One line for a shader whose preparation threw. Dropped when the log finds no memory for it.
+     */
     void LogUnprepared(
       const std::string& effect,
       const std::string& entry,

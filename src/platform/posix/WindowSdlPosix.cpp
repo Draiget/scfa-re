@@ -330,7 +330,9 @@ namespace
     return called && taken;
   }
 
-  /** The launcher's worker owns the Java Process until it exits, even when the game closes during generation. */
+  /**
+   * The launcher's worker owns the Java Process until it exits, even when the game closes during generation.
+   */
   std::expected<int, std::string> GenerateMapHook(
     const std::string& jar,
     const std::string& name,
@@ -382,7 +384,9 @@ namespace
     return result;
   }
 
-  /// What goes on once the player has left the app (platform::background::Set), and whether they are in it.
+  /**
+   * What goes on once the player has left the app (platform::background::Set), and whether they are in it.
+   */
   platform::background::Need gGoesOn = platform::background::Need::Nothing;
   bool gPlayerIsHere = true;
   bool gPlayerCameBack = false; ///< since TakeGraphicsReset asked last

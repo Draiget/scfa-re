@@ -11,7 +11,9 @@
 // whatever they run on. Every lane writes, reads, compares and sums its floats by these two.
 namespace scfa::remote::wire
 {
-  /** The bits of the engine's `value` as a message or a sum holds them: a PC's. */
+  /**
+   * The bits of the engine's `value` as a message or a sum holds them: a PC's.
+   */
   [[nodiscard]] inline std::uint32_t FloatToWire(
     const float value
   ) noexcept
@@ -19,7 +21,9 @@ namespace scfa::remote::wire
     return std::bit_cast<std::uint32_t>(platform::NanToPc(value));
   }
 
-  /** The engine's float from the `bits` of a message, which are a PC's. */
+  /**
+   * The engine's float from the `bits` of a message, which are a PC's.
+   */
   [[nodiscard]] inline float FloatFromWire(
     const std::uint32_t bits
   ) noexcept

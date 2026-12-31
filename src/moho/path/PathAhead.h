@@ -35,11 +35,15 @@ namespace moho
    */
   extern bool sim_ParallelPath;
 
-  /// `sim_ParallelPathCheck`: the searches still run ahead, but every search runs on its turn as well and a kept one
-  /// that would have been taken is compared with it (`PATHAHEAD mismatch` lines, counts every 500 armies phases).
+  /**
+   * `sim_ParallelPathCheck`: the searches still run ahead, but every search runs on its turn as well and a kept one
+   * that would have been taken is compared with it (`PATHAHEAD mismatch` lines, counts every 500 armies phases).
+   */
   extern bool sim_ParallelPathCheck;
 
-  /// `sim_ParallelPathNoWait`, `sim_ParallelPathWarm`, `sim_ParallelPathCancel` (docs/reference/SWITCHES.md).
+  /**
+   * `sim_ParallelPathNoWait`, `sim_ParallelPathWarm`, `sim_ParallelPathCancel` (docs/reference/SWITCHES.md).
+   */
   extern bool sim_ParallelPathNoWait;
   extern bool sim_ParallelPathWarm;
   extern bool sim_ParallelPathCancel;
@@ -65,7 +69,9 @@ namespace moho
   extern bool sim_PathAheadDirtyClusters;
   extern bool sim_PathAheadAcrossTicksCheck;
 
-  /// What the passes did so far (sim thread), for tests.
+  /**
+   * What the passes did so far (sim thread), for tests.
+   */
   struct SPathPassCounts
   {
     std::uint64_t mTaken = 0;         ///< searches handed over
@@ -103,26 +109,40 @@ namespace moho
   };
   [[nodiscard]] SPathPassCounts PATH_PassCounts() noexcept;
 
-  /// Before the armies tick (sim thread).
+  /**
+   * Before the armies tick (sim thread).
+   */
   void PATH_BeginArmiesPhase(Sim& sim);
 
-  /// Before army `armyIndex` ticks: its job is finished or dropped.
+  /**
+   * Before army `armyIndex` ticks: its job is finished or dropped.
+   */
   void PATH_BeforeArmyTick(std::size_t armyIndex);
 
-  /// After the armies tick: every job finished or dropped, the kept searches forgotten.
+  /**
+   * After the armies tick: every job finished or dropped, the kept searches forgotten.
+   */
   void PATH_EndArmiesPhase();
 
-  /// `finder` was just queued on its army's path queue (end of CAiPathFinder::QueueSearch): its search may run ahead.
+  /**
+   * `finder` was just queued on its army's path queue (end of CAiPathFinder::QueueSearch): its search may run ahead.
+   */
   void PATH_AheadQueued(CAiPathFinder& finder);
 
-  /// The sim thread is about to write `finder`: a search of it running ahead finishes first and is not taken.
-  /// `structural`: a list or unit the search walks changes, so a running search finishes first.
+  /**
+   * The sim thread is about to write `finder`: a search of it running ahead finishes first and is not taken.
+   * `structural`: a list or unit the search walks changes, so a running search finishes first.
+   */
   void PATH_AheadFinderWrite(const CAiPathFinder& finder, bool structural = false);
 
-  /// True while jobs may be running (sim thread writes it, any thread reads it).
+  /**
+   * True while jobs may be running (sim thread writes it, any thread reads it).
+   */
   extern std::atomic<bool> gPathAheadActive;
 
-  /// What makes the sim thread wait for the searches running ahead (counted per cause).
+  /**
+   * What makes the sim thread wait for the searches running ahead (counted per cause).
+   */
   enum class EPathAheadWrite : int
   {
     ClusterMap = 0,
@@ -130,10 +150,14 @@ namespace moho
     UnitGrid = 2,
   };
 
-  /// Out of line part of PATH_AheadBarrier.
+  /**
+   * Out of line part of PATH_AheadBarrier.
+   */
   void PATH_AheadBarrierSlow(EPathAheadWrite cause) noexcept;
 
-  /// The sim thread is about to write what a search running ahead may read: those searches finish first.
+  /**
+   * The sim thread is about to write what a search running ahead may read: those searches finish first.
+   */
   inline void PATH_AheadBarrier(
     const EPathAheadWrite cause
   ) noexcept

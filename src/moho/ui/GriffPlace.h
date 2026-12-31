@@ -32,8 +32,10 @@ namespace moho::griff::place
     }
   };
 
-  /// The map's view less what covers it: FAF's panels, the minimap, the touch scheme's buttons. Nothing is free in one
-  /// made empty.
+  /**
+   * The map's view less what covers it: FAF's panels, the minimap, the touch scheme's buttons. Nothing is free in one
+   * made empty.
+   */
   class FreeMap
   {
   public:
@@ -60,8 +62,10 @@ namespace moho::griff::place
       });
     }
 
-    /// Whether the disc of `radius` about this middle lies within the view and touches none of its covers, however
-    /// small they are: a finger anywhere on a handle there is on the free map.
+    /**
+     * Whether the disc of `radius` about this middle lies within the view and touches none of its covers, however
+     * small they are: a finger anywhere on a handle there is on the free map.
+     */
     [[nodiscard]] bool DiscFree(
       const float x,
       const float y,
@@ -84,8 +88,10 @@ namespace moho::griff::place
       });
     }
 
-    /// The middle nearest (`x`, `y`) of a disc of `radius` that DiscFree takes, with its middle within `bounds`, in
-    /// `foundX` and `foundY`; false where there is none, or where (`x`, `y`) lies outside the bounds.
+    /**
+     * The middle nearest (`x`, `y`) of a disc of `radius` that DiscFree takes, with its middle within `bounds`, in
+     * `foundX` and `foundY`; false where there is none, or where (`x`, `y`) lies outside the bounds.
+     */
     [[nodiscard]] bool NearestDiscFree(
       const float x,
       const float y,
@@ -173,26 +179,36 @@ namespace moho::griff::place
 
   struct Sizes
   {
-    /// How far from its middle a finger is on the handle.
+    /**
+     * How far from its middle a finger is on the handle.
+     */
     float reach = 0;
-    /// From its middle to the nearest edge of the group's units: its radius and a gap.
+    /**
+     * From its middle to the nearest edge of the group's units: its radius and a gap.
+     */
     float apart = 0;
-    /// From its middle to the tip of its arrow at a group elsewhere.
+    /**
+     * From its middle to the tip of its arrow at a group elsewhere.
+     */
     float arrowReach = 0;
   };
 
   struct Spot
   {
     bool shown = false;
-    /// Not beside the group: the handle points at it.
+    /**
+     * Not beside the group: the handle points at it.
+     */
     bool off = false;
     float x = 0;
     float y = 0;
   };
 
-  /// How far the free map reaches from the view's middle, left, up and right, to what covers it or the view's edge:
-  /// where Griff keeps a word for the player (its hints), under FAF's top bar and clear of the panels at its sides. The
-  /// view's where its middle is covered, and nothing where the view is none.
+  /**
+   * How far the free map reaches from the view's middle, left, up and right, to what covers it or the view's edge:
+   * where Griff keeps a word for the player (its hints), under FAF's top bar and clear of the panels at its sides. The
+   * view's where its middle is covered, and nothing where the view is none.
+   */
   struct Cross
   {
     float left = 0;
@@ -225,8 +241,10 @@ namespace moho::griff::place
     return cross;
   }
 
-  /// For a group in view, above its units (`units`, their middle at `middleX`, `middleY`), and where the map has no
-  /// room there below, right, left.
+  /**
+   * For a group in view, above its units (`units`, their middle at `middleX`, `middleY`), and where the map has no
+   * room there below, right, left.
+   */
   [[nodiscard]] inline Spot Place(
     const FreeMap& free,
     const Sizes& sizes,

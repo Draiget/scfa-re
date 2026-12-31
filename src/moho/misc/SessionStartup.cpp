@@ -93,7 +93,9 @@ namespace
     header.mLaunchInfo = session->mLaunchInfo;
     return header;
   }
-  /// `<save>.NEW`, and with a number behind it when this program has used that one before.
+  /**
+   * `<save>.NEW`, and with a number behind it when this program has used that one before.
+   */
   [[nodiscard]] fa::string MakeTempSavePath(
     const fa::string& basePath
   )
@@ -204,7 +206,9 @@ namespace moho
 {
   namespace
   {
-    /** Added in our engine implementation (issue #275): where a recording goes that has no file. */
+    /**
+     * Added in our engine implementation (issue #275): where a recording goes that has no file.
+     */
     class CNoReplayFile final : public scfa::Stream
     {
     public:
@@ -1157,8 +1161,10 @@ namespace moho
 
 namespace
 {
-  /// Added in our engine implementation (plan WPL.4): the localised local-client name VCR_SetupReplaySession
-  /// (moho/misc/ReplaySessionSetup.cpp) asks for.
+  /**
+   * Added in our engine implementation (plan WPL.4): the localised local-client name VCR_SetupReplaySession
+   * (moho/misc/ReplaySessionSetup.cpp) asks for.
+   */
   [[nodiscard]] fa::string LocalizedReplayLocalClientName()
   {
     return moho::Loc(moho::USER_GetLuaState(), "<LOC Engine0031>Local");

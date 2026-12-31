@@ -30,7 +30,9 @@ namespace
   constexpr std::uint32_t kProjectile = moho::ENTITYTYPE_Projectile;
   constexpr std::uint32_t kEntity = moho::ENTITYTYPE_Entity;
 
-  /** One registered object, as the oracle sees it. */
+  /**
+   * One registered object, as the oracle sees it.
+   */
   struct SOracleEntry
   {
     moho::MeshInstance* owner = nullptr;

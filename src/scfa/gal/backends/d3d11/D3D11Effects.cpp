@@ -47,7 +47,9 @@ namespace scfa::gal
       ThrowError(file, line, message);
     }
 
-    /** Reads one annotation of `owner` (a technique or a variable). */
+    /**
+     * Reads one annotation of `owner` (a technique or a variable).
+     */
     template <class Owner, class Read>
     bool ReadAnnotation(
       Owner* const owner,

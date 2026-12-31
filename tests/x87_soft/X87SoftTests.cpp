@@ -36,7 +36,9 @@ namespace
     return std::bit_cast<float>(b);
   }
 
-  /// Random floats: any bit pattern, or values in the game's ranges, or near powers of two.
+  /**
+   * Random floats: any bit pattern, or values in the game's ranges, or near powers of two.
+   */
   class Inputs
   {
   public:

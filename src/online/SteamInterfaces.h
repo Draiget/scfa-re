@@ -35,11 +35,17 @@ namespace scfa::online::steamapi
   inline constexpr const char* kClientVersion = "SteamClient020";
   inline constexpr const char* kAppsVersion = "STEAMAPPS_INTERFACE_VERSION008";
 
-  /** k_iSteamFriendsCallbacks + 31: the overlay opened or closed; its first byte is m_bActive. */
+  /**
+   * k_iSteamFriendsCallbacks + 31: the overlay opened or closed; its first byte is m_bActive.
+   */
   inline constexpr int kGameOverlayActivated = 331;
-  /** k_iSteamFriendsCallbacks + 37: the player clicked Join on an invite or on a friend (GameJoinRequested). */
+  /**
+   * k_iSteamFriendsCallbacks + 37: the player clicked Join on an invite or on a friend (GameJoinRequested).
+   */
   inline constexpr int kGameJoinRequested = 337;
-  /** k_iSteamUtilsCallbacks + 4: Steam is closing. */
+  /**
+   * k_iSteamUtilsCallbacks + 4: Steam is closing.
+   */
   inline constexpr int kSteamShutdown = 704;
 
   // Valve packs its callback structures to 8 on Windows and to 4 elsewhere (steamclientpublic.h,
@@ -58,7 +64,9 @@ namespace scfa::online::steamapi
   };
 #pragma pack(pop)
 
-  /** ISteamClient, "SteamClient020": slots 0 to 23. */
+  /**
+   * ISteamClient, "SteamClient020": slots 0 to 23.
+   */
   class [[clang::lto_visibility_public]] ISteamClient
   {
   public:
@@ -91,7 +99,9 @@ namespace scfa::online::steamapi
     ~ISteamClient() = default;
   };
 
-  /** ISteamApps, "STEAMAPPS_INTERFACE_VERSION008": slots 0 to 6. */
+  /**
+   * ISteamApps, "STEAMAPPS_INTERFACE_VERSION008": slots 0 to 6.
+   */
   class [[clang::lto_visibility_public]] ISteamApps
   {
   public:
@@ -109,7 +119,9 @@ namespace scfa::online::steamapi
 
   inline constexpr const char* kFriendsVersion = "SteamFriends017";
 
-  /** CSteamID. A class with constructors, as Valve's: on Windows functions then give it back in the same way. */
+  /**
+   * CSteamID. A class with constructors, as Valve's: on Windows functions then give it back in the same way.
+   */
   struct SteamId
   {
     SteamId()
@@ -124,7 +136,9 @@ namespace scfa::online::steamapi
   };
   static_assert(sizeof(SteamId) == 8);
 
-  /** FriendGameInfo_t: what a friend plays now. */
+  /**
+   * FriendGameInfo_t: what a friend plays now.
+   */
   struct FriendGame
   {
     std::uint64_t game = 0; ///< CGameID: the app id, for a game of Steam's
@@ -135,15 +149,23 @@ namespace scfa::online::steamapi
   };
   static_assert(sizeof(FriendGame) == 24);
 
-  /** k_EFriendFlagImmediate: the player's friends, without open requests, blocked accounts and group members. */
+  /**
+   * k_EFriendFlagImmediate: the player's friends, without open requests, blocked accounts and group members.
+   */
   inline constexpr int kFriendsOnly = 4;
-  /** EPersonaState: 0 offline, 7 invisible, between them online, busy, away and so on. */
+  /**
+   * EPersonaState: 0 offline, 7 invisible, between them online, busy, away and so on.
+   */
   inline constexpr int kPersonaOffline = 0;
   inline constexpr int kPersonaInvisible = 7;
-  /** k_cchMaxRichPresenceValueLength, with the closing zero; an invite's text has the same limit. */
+  /**
+   * k_cchMaxRichPresenceValueLength, with the closing zero; an invite's text has the same limit.
+   */
   inline constexpr int kPresenceValueSize = 256;
 
-  /** GameRichPresenceJoinRequested_t: the text of the invite, or of the friend's "connect" rich presence. */
+  /**
+   * GameRichPresenceJoinRequested_t: the text of the invite, or of the friend's "connect" rich presence.
+   */
   struct GameJoinRequested
   {
     std::uint64_t person; ///< 0 when it didn't come through a friend
@@ -151,7 +173,9 @@ namespace scfa::online::steamapi
   };
   static_assert(sizeof(GameJoinRequested) == 264);
 
-  /** ISteamFriends, "SteamFriends017": slots 0 to 49. */
+  /**
+   * ISteamFriends, "SteamFriends017": slots 0 to 49.
+   */
   class [[clang::lto_visibility_public]] ISteamFriends
   {
   public:
@@ -217,23 +241,33 @@ namespace scfa::online::steamapi
   using HSteamNetConnection = std::uint32_t;
   using HSteamNetPollGroup = std::uint32_t;
 
-  /** ESteamNetworkingAvailability: below 0 a problem, 100 ready, between them on the way. */
+  /**
+   * ESteamNetworkingAvailability: below 0 a problem, 100 ready, between them on the way.
+   */
   inline constexpr int kAvailabilityNeverTried = 1;
   inline constexpr int kAvailabilityCurrent = 100;
 
-  /** ESteamNetworkingConnectionState. */
+  /**
+   * ESteamNetworkingConnectionState.
+   */
   inline constexpr int kConnectionConnecting = 1;
   inline constexpr int kConnectionFindingRoute = 2;
   inline constexpr int kConnectionConnected = 3;
 
-  /** SteamNetConnectionInfo_t::m_nFlags: the packets go through Valve's relays. */
+  /**
+   * SteamNetConnectionInfo_t::m_nFlags: the packets go through Valve's relays.
+   */
   inline constexpr int kConnectionRelayed = 16;
 
-  /** k_nSteamNetworkingSend_*. */
+  /**
+   * k_nSteamNetworkingSend_*.
+   */
   inline constexpr int kSendUnreliableNoNagle = 1;
   inline constexpr int kSendReliableNoNagle = 9;
 
-  /** ESteamNetworkingConfigValue, those set here, and k_ESteamNetworkingConfig_Int32. */
+  /**
+   * ESteamNetworkingConfigValue, those set here, and k_ESteamNetworkingConfig_Int32.
+   */
   inline constexpr int kConfigTimeoutInitial = 24;
   inline constexpr int kConfigTimeoutConnected = 25;
   inline constexpr int kConfigSymmetricConnect = 37;
@@ -241,7 +275,9 @@ namespace scfa::online::steamapi
   inline constexpr int kConfigInt32 = 1;
 
 #pragma pack(push, 1)
-  /** SteamNetworkingIdentity: who a peer is. */
+  /**
+   * SteamNetworkingIdentity: who a peer is.
+   */
   struct NetIdentity
   {
     static constexpr int kSteamId = 16;
@@ -259,7 +295,9 @@ namespace scfa::online::steamapi
 #else
 #pragma pack(push, 4)
 #endif
-  /** SteamNetConnectionInfo_t. */
+  /**
+   * SteamNetConnectionInfo_t.
+   */
   struct NetConnectionInfo
   {
     NetIdentity remote;
@@ -278,7 +316,9 @@ namespace scfa::online::steamapi
   };
   static_assert(sizeof(NetConnectionInfo) == 696);
 
-  /** SteamNetConnectionRealTimeStatus_t. */
+  /**
+   * SteamNetConnectionRealTimeStatus_t.
+   */
   struct NetConnectionStatus
   {
     int state;
@@ -289,7 +329,9 @@ namespace scfa::online::steamapi
   };
   static_assert(sizeof(NetConnectionStatus) == 120);
 
-  /** SteamNetworkingMessage_t: Steam's memory, given back with release(message). */
+  /**
+   * SteamNetworkingMessage_t: Steam's memory, given back with release(message).
+   */
   struct NetMessage
   {
     void* data;
@@ -311,7 +353,9 @@ namespace scfa::online::steamapi
   static_assert(sizeof(NetMessage) == (sizeof(void*) == 8 ? 216 : 208));
 #endif
 
-  /** SteamNetworkingConfigValue_t. */
+  /**
+   * SteamNetworkingConfigValue_t.
+   */
   struct NetConfigValue
   {
     int value;
@@ -325,7 +369,9 @@ namespace scfa::online::steamapi
   static_assert(sizeof(NetConfigValue) == 16);
 #pragma pack(pop)
 
-  /** ISteamNetworkingSockets, "SteamNetworkingSockets012": slots 0 to 23. */
+  /**
+   * ISteamNetworkingSockets, "SteamNetworkingSockets012": slots 0 to 23.
+   */
   class [[clang::lto_visibility_public]] ISteamNetworkingSockets
   {
   public:
@@ -381,7 +427,9 @@ namespace scfa::online::steamapi
     ~ISteamNetworkingSockets() = default;
   };
 
-  /** ISteamNetworkingUtils, "SteamNetworkingUtils004": slots 0 to 7. */
+  /**
+   * ISteamNetworkingUtils, "SteamNetworkingUtils004": slots 0 to 7.
+   */
   class [[clang::lto_visibility_public]] ISteamNetworkingUtils
   {
   public:

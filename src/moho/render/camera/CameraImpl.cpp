@@ -1326,7 +1326,9 @@ void moho::CameraImpl::ClampTargetPos()
 
 namespace moho
 {
-  /// FAF FA-Binary-Patches #170 switch: 1 brings back the terrain snap of the free camera's focus.
+  /**
+   * FAF FA-Binary-Patches #170 switch: 1 brings back the terrain snap of the free camera's focus.
+   */
   bool cam_FreeClampFocus = false;
   TConVar<bool> gTConVar_cam_FreeClampFocus(
     "cam_FreeClampFocus",

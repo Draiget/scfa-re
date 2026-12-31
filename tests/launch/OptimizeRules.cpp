@@ -77,7 +77,9 @@ namespace
 
   // ---- Which presets have them ----
 
-  /** A preset that turns a switch by itself, against its mode: each one with its reason. */
+  /**
+   * A preset that turns a switch by itself, against its mode: each one with its reason.
+   */
   const std::map<std::string, std::set<std::string>> kOwnSwitches{
     {"clang-x64-release-server", {"SCFA_PROFILE", "SCFA_RELEASED"}}, // the profile is of the game without server mode
     {"clang-x86-release-server", {"SCFA_PROFILE", "SCFA_RELEASED"}},
@@ -85,7 +87,9 @@ namespace
     {"release-base", {"SCFA_WARNINGS_AS_ERRORS"}}, // no package without it, whatever the folder says
   };
 
-  /** CMake only prints its warnings, in the middle of hundreds of lines, unless the preset makes errors of them. */
+  /**
+   * CMake only prints its warnings, in the middle of hundreds of lines, unless the preset makes errors of them.
+   */
   Breaches PresetsThatPassWarningsOfCMake(
     const Texts& texts
   )
@@ -113,7 +117,8 @@ namespace
     return breaches;
   }
 
-  /** Each preset <system>-release builds what people get, has a twin -plain for comparing, and no preset decides alone.
+  /**
+   * Each preset <system>-release builds what people get, has a twin -plain for comparing, and no preset decides alone.
    */
   Breaches PresetsThatDecideAlone(
     const Texts& texts
@@ -166,7 +171,9 @@ namespace
 
   // ---- That the options stand in one place ----
 
-  /** Options of the compiler or the linker outside cmake/settings, by file, with why they cannot stand there. */
+  /**
+   * Options of the compiler or the linker outside cmake/settings, by file, with why they cannot stand there.
+   */
   struct Elsewhere
   {
     std::regex file;
@@ -232,7 +239,9 @@ namespace
     return std::regex_match(file, check) && !std::regex_search(text, gives);
   }
 
-  /** Each option that a file of the build names is a row of cmake/settings, or stands in the list above. */
+  /**
+   * Each option that a file of the build names is a row of cmake/settings, or stands in the list above.
+   */
   Breaches OptionsInOtherPlaces(
     const Texts& texts
   )
@@ -444,7 +453,9 @@ namespace
     return breaches;
   }
 
-  /** Classes of ours with a base I<Name> that the engine does not declare: it is a library's interface. */
+  /**
+   * Classes of ours with a base I<Name> that the engine does not declare: it is a library's interface.
+   */
   Breaches SharedInterfaces(
     const Texts& texts
   )
@@ -534,7 +545,9 @@ namespace
     return breaches;
   }
 
-  /** The brace that opens the class or function around `from`; npos when there is none. */
+  /**
+   * The brace that opens the class or function around `from`; npos when there is none.
+   */
   std::size_t BraceAround(
     const std::string& text,
     std::size_t from
@@ -550,7 +563,9 @@ namespace
     return from;
   }
 
-  /** Every name behind the colon of a class: what some class of the engine implements or extends. */
+  /**
+   * Every name behind the colon of a class: what some class of the engine implements or extends.
+   */
   std::set<std::string> Implemented(
     const Texts& texts
   )
@@ -775,7 +790,9 @@ namespace
     "the row before does it",
   };
 
-  /** An optimization that is left out for another reason than those, without the issue of the fault behind it. */
+  /**
+   * An optimization that is left out for another reason than those, without the issue of the fault behind it.
+   */
   Breaches FaultsWithoutAnIssue(
     const Texts& texts
   )
@@ -848,7 +865,9 @@ namespace
     EXPECT_TRUE(FaultsWithoutAnIssue(named).empty());
   }
 
-  /** Pairs of a system and a processor that people get, though nobody has played the recorded games with them. */
+  /**
+   * Pairs of a system and a processor that people get, though nobody has played the recorded games with them.
+   */
   Breaches PairsThatNobodyPlayed(
     const Texts& texts
   )
@@ -895,7 +914,9 @@ namespace
     EXPECT_TRUE(PairsThatNobodyPlayed({{file, games + "\"4 5 6 (https://example.org/x)\")\n"}}).empty());
   }
 
-  /** On Android SCFA_PLATFORM_LINUX is on as well: a condition says whether that system is meant too. */
+  /**
+   * On Android SCFA_PLATFORM_LINUX is on as well: a condition says whether that system is meant too.
+   */
   Breaches LinuxThatForgetsAndroid(
     const Texts& texts
   )
@@ -1016,7 +1037,9 @@ namespace
     EXPECT_NE(said.find("cmake/settings is right"), std::string::npos) << said;
   }
 
-  /** Each profile in cmake/pgo without the file that says what the compiler found in it when it was recorded. */
+  /**
+   * Each profile in cmake/pgo without the file that says what the compiler found in it when it was recorded.
+   */
   Breaches ProfilesNobodyCanCompare(
     const Texts& texts
   )
@@ -1061,7 +1084,9 @@ namespace
 
   constexpr const char* kTools = "cmake/settings/tools.cmake";
 
-  /** Each profile that a release takes and that another major version of LLVM recorded than the one that builds it. */
+  /**
+   * Each profile that a release takes and that another major version of LLVM recorded than the one that builds it.
+   */
   Breaches ProfilesOfAnotherCompiler(
     const Texts& texts
   )
@@ -1217,7 +1242,9 @@ namespace
     return breaches;
   }
 
-  /** On macOS ThreadSanitizer looks at the order of locks and speaks of it only with both of these options. */
+  /**
+   * On macOS ThreadSanitizer looks at the order of locks and speaks of it only with both of these options.
+   */
   constexpr std::array kLockOrderOptions = {"detect_deadlocks=1", "ignore_noninstrumented_modules=0"};
 
   Breaches LockOrderUnsaid(
@@ -1389,7 +1416,9 @@ namespace
     return breaches;
   }
 
-  /** What gives the linker the runtime of AddressSanitizer on Windows in an order in which no program links. */
+  /**
+   * What gives the linker the runtime of AddressSanitizer on Windows in an order in which no program links.
+   */
   Breaches RuntimeInTheWrongPlace(
     const Texts& texts
   )
@@ -1644,7 +1673,9 @@ namespace
     );
   }
 
-  /** The sources of these tests and the list of those that also run in a build that looks for wrong memory. */
+  /**
+   * The sources of these tests and the list of those that also run in a build that looks for wrong memory.
+   */
   const Texts& LaunchTests()
   {
     static const Texts texts = [] {
@@ -1655,7 +1686,9 @@ namespace
     return texts;
   }
 
-  /** ctest counts the program as one test, so a case that lost its name there would be missed by nobody. */
+  /**
+   * ctest counts the program as one test, so a case that lost its name there would be missed by nobody.
+   */
   Breaches NativeCasesWithoutTheirNames(
     const Texts& tests
   )

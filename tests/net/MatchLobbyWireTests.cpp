@@ -19,7 +19,9 @@ using namespace moho;
 
 namespace
 {
-  /// Keeps what is written to it.
+  /**
+   * Keeps what is written to it.
+   */
   class RecordingConnection final : public INetConnection
   {
   public:

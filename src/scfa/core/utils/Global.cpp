@@ -37,8 +37,10 @@
 #include "legacy/containers/SlabAllocator.h"
 #include "legacy/containers/String.h"
 
-/// A ThreadSanitizer build (SCFA_TSAN): its runtime brings its own global `new` and `delete` (pulled in with the
-/// aligned forms) and must see every allocation, so the engine's replacements below are left out and the pool is off.
+/**
+ * A ThreadSanitizer build (SCFA_TSAN): its runtime brings its own global `new` and `delete` (pulled in with the
+ * aligned forms) and must see every allocation, so the engine's replacements below are left out and the pool is off.
+ */
 #if defined(__SANITIZE_THREAD__)
 #define SCFA_THREAD_SANITIZER 1
 #elifdef __has_feature
@@ -50,9 +52,11 @@
 #define SCFA_THREAD_SANITIZER 0
 #endif
 
-/// AddressSanitizer on Windows passes over HeapAlloc, so its build takes the engine's blocks from malloc: the row
-/// engine-blocks of cmake/settings/diagnose.cmake. Without it a fault in such a block would go unseen, and with it a
-/// released game would have another allocator.
+/**
+ * AddressSanitizer on Windows passes over HeapAlloc, so its build takes the engine's blocks from malloc: the row
+ * engine-blocks of cmake/settings/diagnose.cmake. Without it a fault in such a block would go unseen, and with it a
+ * released game would have another allocator.
+ */
 #if SCFA_PLATFORM_WINDOWS
 #if defined(__SANITIZE_ADDRESS__)
 #define SCFA_WATCHED_BLOCKS 1
@@ -66,7 +70,9 @@
 #endif
 #endif
 
-/// Same class either way; `mem_SmallBlockIndexTable` (registered in Sim.cpp).
+/**
+ * Same class either way; `mem_SmallBlockIndexTable` (registered in Sim.cpp).
+ */
 bool scfa::mem_SmallBlockIndexTable = true;
 
 namespace
@@ -387,8 +393,10 @@ namespace
 #endif // SCFA_PLATFORM_WINDOWS
 
 #if !defined(SCFA_BLOCKS_FROM_MALLOC)
-  /// The heap the x64 allocator path draws from: the SCFA_HIGHMEM private heap
-  /// when that mode is active, the process heap otherwise.
+  /**
+   * The heap the x64 allocator path draws from: the SCFA_HIGHMEM private heap
+   * when that mode is active, the process heap otherwise.
+   */
   [[nodiscard]] HANDLE EngineSystemHeap() noexcept
   {
     if (gHighMemoryReservation.engineHeap != nullptr) {
@@ -471,7 +479,9 @@ namespace
     constexpr std::size_t kSpanCount = kReserveBytes / kSpanBytes;
     constexpr std::uint32_t kClassCount = 48u;
 
-    /// Class sizes: 16..256 by 16, then 8 classes each by 32, 64, 128 and 256 up to 4096.
+    /**
+     * Class sizes: 16..256 by 16, then 8 classes each by 32, 64, 128 and 256 up to 4096.
+     */
     [[nodiscard]] constexpr std::uint32_t ClassBytes(
       const std::uint32_t sizeClass
     ) noexcept
@@ -487,7 +497,9 @@ namespace
     static_assert(ClassBytes(0) == 16u && ClassBytes(15) == 256u && ClassBytes(16) == 288u);
     static_assert(ClassBytes(23) == 512u && ClassBytes(31) == 1024u && ClassBytes(47) == 4096u);
 
-    /// Blocks moved between a thread and the global lists at a time.
+    /**
+     * Blocks moved between a thread and the global lists at a time.
+     */
     [[nodiscard]] constexpr std::uint32_t BatchBlocks(
       const std::uint32_t sizeClass
     ) noexcept
@@ -533,7 +545,9 @@ namespace
       std::uint32_t looseCount = 0;
     };
 
-    /// Added in our engine implementation: whether a thread's blocks go back when it ends.
+    /**
+     * Added in our engine implementation: whether a thread's blocks go back when it ends.
+     */
     enum class ThreadState : std::uint8_t
     {
       New,     // its first block, taken or freed, makes it Listed
@@ -558,7 +572,9 @@ namespace
     GlobalClassLists gGlobal[kClassCount];
     constinit thread_local ThreadLists tLists{};
 
-    /// `/smallpool 0` on the command line (read here, before anything else runs) or SCFA_SMALLPOOL=0.
+    /**
+     * `/smallpool 0` on the command line (read here, before anything else runs) or SCFA_SMALLPOOL=0.
+     */
     [[nodiscard]] bool TurnedOff() noexcept
     {
 #if defined(__SANITIZE_ADDRESS__) || SCFA_THREAD_SANITIZER
@@ -585,8 +601,10 @@ namespace
       return *cursor == L'0';
     }
 
-    /// Linux: the range is committed in 2 MB steps advised for huge pages, unless SCFA_SMALLPOOL_HUGEPAGES=0. A
-    /// 1 MB step got small pages: the kernel gives a huge one only where all 2 MB of it may be used.
+    /**
+     * Linux: the range is committed in 2 MB steps advised for huge pages, unless SCFA_SMALLPOOL_HUGEPAGES=0. A
+     * 1 MB step got small pages: the kernel gives a huge one only where all 2 MB of it may be used.
+     */
     [[nodiscard]] bool HugePagesWanted() noexcept
     {
 #if SCFA_PLATFORM_LINUX // transparent huge pages are a Linux feature
@@ -652,7 +670,9 @@ namespace
       }
     }
 
-    /// A new span of `sizeClass` blocks, linked into one list; null when the range is used up.
+    /**
+     * A new span of `sizeClass` blocks, linked into one list; null when the range is used up.
+     */
     [[nodiscard]] FreeBlock* CarveSpan(
       const std::uint32_t sizeClass,
       std::uint32_t& outCount
@@ -698,7 +718,9 @@ namespace
       return head;
     }
 
-    /// Takes a batch (or the loose blocks, or a new span) for this thread's empty list.
+    /**
+     * Takes a batch (or the loose blocks, or a new span) for this thread's empty list.
+     */
     [[nodiscard]] FreeBlock* Refill(
       const std::uint32_t sizeClass,
       std::uint32_t& outCount
@@ -720,7 +742,9 @@ namespace
       return (taken != nullptr) ? taken : CarveSpan(sizeClass, outCount);
     }
 
-    /// Hands the first BatchBlocks(class) blocks of this thread's list to the global lists.
+    /**
+     * Hands the first BatchBlocks(class) blocks of this thread's list to the global lists.
+     */
     void ReturnBatch(
       ThreadLists& lists,
       const std::uint32_t sizeClass
@@ -743,7 +767,9 @@ namespace
       ::ReleaseSRWLockExclusive(&global.lock);
     }
 
-    /// Hands every block of this thread's lists to the global lists (thread exit).
+    /**
+     * Hands every block of this thread's lists to the global lists (thread exit).
+     */
     void ReturnAll(
       ThreadLists& lists
     ) noexcept
@@ -771,7 +797,9 @@ namespace
       }
     }
 
-    /// Returns the thread's blocks when it exits; frees after that go straight to the global lists.
+    /**
+     * Returns the thread's blocks when it exits; frees after that go straight to the global lists.
+     */
     struct ThreadExitGuard
     {
       ~ThreadExitGuard()
@@ -784,7 +812,9 @@ namespace
     };
     thread_local ThreadExitGuard tExitGuard;
 
-    /// Constructs this thread's exit guard. A thread that only frees needs one too.
+    /**
+     * Constructs this thread's exit guard. A thread that only frees needs one too.
+     */
     [[gnu::cold, gnu::noinline]] void Register(
       ThreadLists& lists
     ) noexcept
@@ -856,8 +886,10 @@ namespace
     }
   } // namespace small_pool
 
-  /// `scfa::GetHeapInfo` for the system-heap path. Every figure is the engine's own live bytes; `inSmallBlocks` is 0,
-  /// so `Heap_TotalCheck` (`inSmallBlocks + inUse`) still equals `Heap_Total`.
+  /**
+   * `scfa::GetHeapInfo` for the system-heap path. Every figure is the engine's own live bytes; `inSmallBlocks` is 0,
+   * so `Heap_TotalCheck` (`inSmallBlocks + inUse`) still equals `Heap_Total`.
+   */
   void FillSystemHeapStats(
     scfa::HeapStats& stats
   ) noexcept

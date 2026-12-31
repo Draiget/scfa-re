@@ -10,15 +10,21 @@
 
 namespace scfa::editor
 {
-  /** The lobby preview's side in pixels. */
+  /**
+   * The lobby preview's side in pixels.
+   */
   constexpr int kPreviewSide = 256;
 
-  /** A dot drawn on the preview: a start position, a mass or hydrocarbon point. */
+  /**
+   * A dot drawn on the preview: a start position, a mass or hydrocarbon point.
+   */
   struct PreviewDot
   {
     float x = 0.0f;
     float z = 0.0f;
-    /** 0xAARRGGBB. */
+    /**
+     * 0xAARRGGBB.
+     */
     std::uint32_t colour = 0xFFFFFFFFu;
     float radius = 3.0f;
   };
@@ -26,10 +32,14 @@ namespace scfa::editor
   struct PreviewOptions
   {
     bool water = false;
-    /** The sea's level in game units. */
+    /**
+     * The sea's level in game units.
+     */
     float waterLevel = 0.0f;
     std::vector<PreviewDot> dots;
-    /** The picture's side (256: the map file's; 512 for an export, as FAF Studio's preview.lua). */
+    /**
+     * The picture's side (256: the map file's; 512 for an export, as FAF Studio's preview.lua).
+     */
     int side = kPreviewSide;
     /**
      * Studio's look: the ground's colour from the texture layers at a world point (0..255 each; false: the height

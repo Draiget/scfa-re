@@ -97,7 +97,9 @@ namespace
     throw std::out_of_range("string offset not valid");
   }
 
-  /** `a` followed by `b`; the room for both is taken at once. */
+  /**
+   * `a` followed by `b`; the room for both is taken at once.
+   */
   [[nodiscard]] fa::string Concat(
     const std::string_view a,
     const std::string_view b
@@ -110,7 +112,9 @@ namespace
     return out;
   }
 
-  /** Whether `p` points into `[first, last]`. */
+  /**
+   * Whether `p` points into `[first, last]`.
+   */
   [[nodiscard]] bool PointsInto(
     const char* const p,
     const char* const first,

@@ -58,10 +58,14 @@ namespace moho
     }
   };
 
-  /** The render-bucket map. */
+  /**
+   * The render-bucket map.
+   */
   using ParticleBucketMap = fa::map<SParticleBucketKey, SParticleRenderBucket*, ParticleBucketKeyLess>;
 
-  /** Same ordering for the trail buckets. */
+  /**
+   * Same ordering for the trail buckets.
+   */
   struct TrailBucketKeyLess
   {
     [[nodiscard]] static bool operator()(
@@ -220,10 +224,14 @@ namespace moho
   private:
     friend void DestroyWorldParticlesSingleton();
 
-    /** The render bucket of `particle`, made when there is none. */
+    /**
+     * The render bucket of `particle`, made when there is none.
+     */
     [[nodiscard]] SParticleRenderBucket& BucketOf(const SWorldParticle& particle);
 
-    /** Lets each group wait in its bucket, as one run. */
+    /**
+     * Lets each group wait in its bucket, as one run.
+     */
     void AddPackedGroups(const std::shared_ptr<const PackedParticles>& packed);
 
     /**
@@ -234,7 +242,9 @@ namespace moho
      */
     fa::list<ParticleBuffer*> mParticleBuffers;
     fa::list<ParticleBuffer*> mAvailableParticleBuffers;
-    /** Pooled trail-segment vertex buffers. */
+    /**
+     * Pooled trail-segment vertex buffers.
+     */
     fa::set<STrailSegmentBuffer*> mTrailSegmentPool;
 
     /**

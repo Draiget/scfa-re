@@ -13,7 +13,9 @@
 
 namespace scfa::remote::client
 {
-  /** How a unit moves, from its blueprint's `Physics` (speeds per second, turn rates in degrees per second). */
+  /**
+   * How a unit moves, from its blueprint's `Physics` (speeds per second, turn rates in degrees per second).
+   */
   struct SPredictMotion
   {
     float maxSpeed = 0.0f;
@@ -56,7 +58,9 @@ namespace scfa::remote::client
     [[nodiscard]] bool operator==(const SPredictMotion& other) const noexcept = default;
   };
 
-  /** What a steered unit is doing. */
+  /**
+   * What a steered unit is doing.
+   */
   enum class ESteering : std::uint8_t
   {
     Drive,        // forward, at its target
@@ -68,7 +72,9 @@ namespace scfa::remote::client
     Rest          // come to a stop where it was going; it sets off again only while its target is out of reach
   };
 
-  /** A steered unit's motion between two beats. */
+  /**
+   * A steered unit's motion between two beats.
+   */
   struct SSteering
   {
     float vx = 0.0f; // the last beat's step, world units
@@ -80,7 +86,9 @@ namespace scfa::remote::client
     bool starts = false;    // no beat steered yet
   };
 
-  /** What `StepSteering` steers at: the way from the unit to it, and how far the unit still has to go in all. */
+  /**
+   * What `StepSteering` steers at: the way from the unit to it, and how far the unit still has to go in all.
+   */
   struct SSteerTarget
   {
     float dx = 0.0f;
@@ -91,10 +99,14 @@ namespace scfa::remote::client
     float wading = 1.0f;     // the share of its speed it has where it is (`WadingShare`)
   };
 
-  /** Whether the unit may stand (dx, dz) off the place it has before a step. Empty: it may anywhere. */
+  /**
+   * Whether the unit may stand (dx, dz) off the place it has before a step. Empty: it may anywhere.
+   */
   using SteerFits = std::function<bool(float dx, float dz)>;
 
-  /** The share of its speed a unit has in water `depth` deep: a ship that can walk ashore slows down off the beach. */
+  /**
+   * The share of its speed a unit has in water `depth` deep: a ship that can walk ashore slows down off the beach.
+   */
   [[nodiscard]] float WadingShare(const SPredictMotion& motion, float depth) noexcept;
 
   /**

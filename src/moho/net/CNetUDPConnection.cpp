@@ -812,7 +812,9 @@ bool CNetUDPConnection::ProcessAckInternal(
   return true;
 }
 
-/** Added in our engine implementation (issue #237). */
+/**
+ * Added in our engine implementation (issue #237).
+ */
 void CNetUDPConnection::FastRetransmitFromMask(
   const uint16_t expected,
   const uint32_t earlyMask

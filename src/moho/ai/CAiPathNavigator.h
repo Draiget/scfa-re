@@ -133,7 +133,9 @@ namespace moho
     [[nodiscard]]
     bool TryAdvanceTargetPoint();
 
-    /// Every change of `mState` but the construction and a load.
+    /**
+     * Every change of `mState` but the construction and a load.
+     */
     void SetState(EAiPathNavigatorState state);
 
   public:

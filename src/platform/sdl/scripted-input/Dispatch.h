@@ -9,7 +9,9 @@ namespace platform::window::test::steps
 {
   struct InputState;
 
-  /** Window thread only. The poller selects its scripted route at session boundaries. */
+  /**
+   * Window thread only. The poller selects its scripted route at session boundaries.
+   */
   using SelectDispatch = void (*)(InputState* active);
   void SetDispatchSelector(SelectDispatch select);
   [[nodiscard]] InputState* Receiving() noexcept;

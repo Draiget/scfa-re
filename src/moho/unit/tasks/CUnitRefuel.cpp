@@ -60,7 +60,9 @@ namespace
     return unit.mVarDat.mHealth == unit.mVarDat.mMaxHealth;
   }
 
-  /** Local +Z ("forward") of an orientation, in world space. */
+  /**
+   * Local +Z ("forward") of an orientation, in world space.
+   */
   [[nodiscard]] moho::math::Vector3f OrientationForwardAxis(
     const moho::math::Quaternionf& orientation
   ) noexcept

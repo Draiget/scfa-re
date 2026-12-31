@@ -14,7 +14,9 @@
 
 namespace fa::x87::detail
 {
-  /// A float or double register value, exact; a NaN keeps its quiet bit as it is in memory.
+  /**
+   * A float or double register value, exact; a NaN keeps its quiet bit as it is in memory.
+   */
   [[nodiscard]] inline Ext FromBinary(
     const u64 bits,
     const int mantissaBits,
@@ -41,7 +43,9 @@ namespace fa::x87::detail
     return Finite(negative, biased - bias, kIntegerBit | (fraction << (63 - mantissaBits)));
   }
 
-  /// fld m32 / m64: exact; a signalling NaN is quieted.
+  /**
+   * fld m32 / m64: exact; a signalling NaN is quieted.
+   */
   [[nodiscard]] inline Ext Load(
     const float value
   ) noexcept
@@ -58,8 +62,10 @@ namespace fa::x87::detail
     return a.cls == Class::NaN ? Quiet(a) : a;
   }
 
-  /// A memory operand of an arithmetic instruction (fmul m32, fadd m32, fdivr m32, ...): read
-  /// as it is, so a signalling NaN stays signalling for the NaN rules.
+  /**
+   * A memory operand of an arithmetic instruction (fmul m32, fadd m32, fdivr m32, ...): read
+   * as it is, so a signalling NaN stays signalling for the NaN rules.
+   */
   [[nodiscard]] inline Ext Operand(
     const float value
   ) noexcept
@@ -67,7 +73,9 @@ namespace fa::x87::detail
     return FromBinary(std::bit_cast<std::uint32_t>(value), 23, 8);
   }
 
-  /// fild m32: exact.
+  /**
+   * fild m32: exact.
+   */
   [[nodiscard]] inline Ext LoadInteger(
     const std::int32_t value
   ) noexcept
@@ -81,7 +89,9 @@ namespace fa::x87::detail
     return Finite(negative, 63 - leading, magnitude << leading);
   }
 
-  /// fstp m32 / m64: one rounding to the format, with its denormals and overflow to infinity.
+  /**
+   * fstp m32 / m64: one rounding to the format, with its denormals and overflow to infinity.
+   */
   [[nodiscard]] inline u64 ToBinary(
     const Ext& a,
     const int mantissaBits,

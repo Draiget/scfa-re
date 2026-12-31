@@ -43,7 +43,9 @@ namespace scfa::steam::test
   using scfa::setup::test::Response;
   using scfa::setup::test::TestServer;
 
-  /** Why something failed; nothing when it worked. */
+  /**
+   * Why something failed; nothing when it worked.
+   */
   template <typename Value>
   std::optional<Problem> Why(
     const std::expected<Value, Failure>& result
@@ -52,7 +54,9 @@ namespace scfa::steam::test
     return result ? std::nullopt : std::optional(result.error().problem);
   }
 
-  /** Far above what a busy computer needs, and below the 20 and 25 seconds that a wait which nothing ends takes. */
+  /**
+   * Far above what a busy computer needs, and below the 20 and 25 seconds that a wait which nothing ends takes.
+   */
   constexpr std::chrono::seconds kSoon{12};
 
   class Stopwatch
@@ -104,7 +108,9 @@ namespace scfa::steam::test
     return bits;
   }
 
-  /** `size` bytes that no packer makes smaller, others for each `seed`. */
+  /**
+   * `size` bytes that no packer makes smaller, others for each `seed`.
+   */
   inline std::string Noise(
     const std::uint32_t seed,
     const std::size_t size
@@ -188,7 +194,9 @@ namespace scfa::steam::test
     return key;
   }
 
-  /** Whole blocks encrypted as Steam does it: the start value in ECB, then the blocks in CBC. */
+  /**
+   * Whole blocks encrypted as Steam does it: the start value in ECB, then the blocks in CBC.
+   */
   inline std::string SealBlocks(
     const std::string& blocks,
     const DepotKey& key
@@ -232,7 +240,9 @@ namespace scfa::steam::test
     return scfa::online::WriteZip({{"z", bytes}}).value_or(std::string());
   }
 
-  /** The "VSZa" packing: a mark and a checksum, Zstandard, then a checksum, the size, four bytes and "zsv". */
+  /**
+   * The "VSZa" packing: a mark and a checksum, Zstandard, then a checksum, the size, four bytes and "zsv".
+   */
   inline std::string AsVzstd(
     const std::string& bytes
   )
@@ -244,7 +254,9 @@ namespace scfa::steam::test
     return "VSZa" + U32(1) + packed + U32(1) + U32(static_cast<std::uint32_t>(bytes.size())) + U32(0) + "zsv";
   }
 
-  /** The "VZa" packing around an LZMA stream: `properties` are LZMA's own five bytes. */
+  /**
+   * The "VZa" packing around an LZMA stream: `properties` are LZMA's own five bytes.
+   */
   inline std::string AsVzip(
     const std::string& properties,
     const std::string& stream,
@@ -279,7 +291,9 @@ namespace scfa::steam::test
       .Text();
   }
 
-  /** A file as a manifest lists it. */
+  /**
+   * A file as a manifest lists it.
+   */
   struct Listed
   {
     std::string name;
@@ -308,7 +322,9 @@ namespace scfa::steam::test
     return U32(mark) + U32(static_cast<std::uint32_t>(bytes.size())) + bytes;
   }
 
-  /** A manifest as a content server has it before the zip, from the messages of its files. */
+  /**
+   * A manifest as a content server has it before the zip, from the messages of its files.
+   */
   inline std::string ManifestOf(
     const std::vector<std::string>& files,
     const bool sealedNames = false
@@ -330,7 +346,9 @@ namespace scfa::steam::test
 
   // --- Steam's web API ----------------------------------------------------------------------------------------------
 
-  /** A message's fields, for a look at what was sent: the last value of each. */
+  /**
+   * A message's fields, for a look at what was sent: the last value of each.
+   */
   struct Fields
   {
     explicit Fields(
@@ -350,7 +368,9 @@ namespace scfa::steam::test
     std::map<std::uint32_t, std::string> texts;
   };
 
-  /** Steam's web API: each method answers what the test put in `answers`, the last answer again and again. */
+  /**
+   * Steam's web API: each method answers what the test put in `answers`, the last answer again and again.
+   */
   class WebApi
   {
   public:
@@ -380,7 +400,9 @@ namespace scfa::steam::test
       const std::lock_guard<std::mutex> guard(mLock);
       mAnswers[method].push_back(std::move(response));
     }
-    /** An answer with Steam's result in its header, as the real API gives it. */
+    /**
+     * An answer with Steam's result in its header, as the real API gives it.
+     */
     void Add(
       const std::string& method,
       const std::string& message,
@@ -395,7 +417,9 @@ namespace scfa::steam::test
       const std::lock_guard<std::mutex> guard(mLock);
       return mGot;
     }
-    /** The message last sent to `method`. */
+    /**
+     * The message last sent to `method`.
+     */
     [[nodiscard]] Fields Last(
       const std::string& method
     )
@@ -459,7 +483,9 @@ namespace scfa::steam::test
     TestServer mServer;
   };
 
-  /** An RSA key as Steam has one for each account. */
+  /**
+   * An RSA key as Steam has one for each account.
+   */
   class RsaKey
   {
   public:
@@ -534,7 +560,8 @@ namespace scfa::steam::test
 
   // --- Steam's packet connection ------------------------------------------------------------------------------------
 
-  /** One of Steam's servers for one client: answers each packet with the WebSocket messages the test's `answer` gives.
+  /**
+   * One of Steam's servers for one client: answers each packet with the WebSocket messages the test's `answer` gives.
    */
   class PacketServer
   {
@@ -586,7 +613,9 @@ namespace scfa::steam::test
       return "ws://127.0.0.1:" + std::to_string(mPort) + "/cmsocket/";
     }
 
-    /** Ends the connection without a goodbye, as a lost network does. Also from inside `answer`. */
+    /**
+     * Ends the connection without a goodbye, as a lost network does. Also from inside `answer`.
+     */
     void Drop()
     {
       const std::lock_guard<std::mutex> guard(mLock);
@@ -720,7 +749,9 @@ namespace scfa::steam::test
       return true;
     }
 
-    /** The next binary message; false once the client closed or the connection ended. */
+    /**
+     * The next binary message; false once the client closed or the connection ended.
+     */
     static bool ReadMessage(
       const scfa::online::link::SocketHandle client,
       std::string& message
@@ -799,7 +830,9 @@ namespace scfa::steam::test
 
   // --- A depot and its content server -------------------------------------------------------------------------------
 
-  /** A depot being filled by a test: its file list, and its parts as a content server holds them. */
+  /**
+   * A depot being filled by a test: its file list, and its parts as a content server holds them.
+   */
   struct TestDepot
   {
     explicit TestDepot(
@@ -811,7 +844,9 @@ namespace scfa::steam::test
       manifest.depot = id;
     }
 
-    /** A file made of `parts`; each one is packed another way. */
+    /**
+     * A file made of `parts`; each one is packed another way.
+     */
     void Add(
       const std::string& path,
       const std::vector<std::string>& parts
@@ -840,7 +875,9 @@ namespace scfa::steam::test
     std::map<std::string, std::string> sent; ///< path -> what the server sends
   };
 
-  /** A content server on 127.0.0.1. */
+  /**
+   * A content server on 127.0.0.1.
+   */
   class ContentServer
   {
   public:
@@ -862,7 +899,9 @@ namespace scfa::steam::test
       return mServer.Url();
     }
 
-    /** What each path was asked for. */
+    /**
+     * What each path was asked for.
+     */
     [[nodiscard]] std::map<std::string, int> Asked()
     {
       const std::lock_guard<std::mutex> guard(mLock);
@@ -877,7 +916,9 @@ namespace scfa::steam::test
       return all;
     }
 
-    /** Ends the wait of a server that `holds`. */
+    /**
+     * Ends the wait of a server that `holds`.
+     */
     void LetGo()
     {
       const std::lock_guard<std::mutex> guard(mLock);

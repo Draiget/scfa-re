@@ -111,7 +111,9 @@ namespace
       LoadModule("gamecards", std::string(SCFA_LAUNCHER_LUA_DIR) + "/gamecards.lua");
     }
 
-    /** Runs the launcher's source with `checks` after it. */
+    /**
+     * Runs the launcher's source with `checks` after it.
+     */
     void RunInLauncher(
       const std::string& checks
     )

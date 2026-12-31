@@ -97,7 +97,9 @@ namespace
     std::function<bool(std::int32_t)> lost;   // whether a beat's view never comes; none: every view comes
     std::function<void(std::int32_t)> onBeat; // what else a beat's view brings (a route), before the beat ends
 
-    /** The client at wall beat `now`: views up to `now - latency` came; the display ticks once. */
+    /**
+     * The client at wall beat `now`: views up to `now - latency` came; the display ticks once.
+     */
     void Tick(
       const std::int32_t now
     )
@@ -139,7 +141,9 @@ namespace
     }
   };
 
-  /** The server moves the unit from (0, 0) along +x at full speed from beat `start` on. */
+  /**
+   * The server moves the unit from (0, 0) along +x at full speed from beat `start` on.
+   */
   [[nodiscard]] std::function<SSynthTransform(std::int32_t)> MovesFrom(
     const std::int32_t start,
     const float speedPerSecond = kSpeed
@@ -391,7 +395,9 @@ TEST(
 
 namespace
 {
-  /** How far the effects' place for each view's beat lands from the unit drawn when that beat is shown. */
+  /**
+   * How far the effects' place for each view's beat lands from the unit drawn when that beat is shown.
+   */
   struct SEffectGaps
   {
     float leadMean = 0.0f; // asking `LeadAt` when the view arrives, as the effects do
@@ -447,7 +453,9 @@ namespace
     return gaps;
   }
 
-  /** The server moves the unit along +x from beat 0 and turns it to +z at beat `turn` (a re-order the data shows). */
+  /**
+   * The server moves the unit along +x from beat 0 and turns it to +z at beat `turn` (a re-order the data shows).
+   */
   [[nodiscard]] std::function<SSynthTransform(std::int32_t)> MovesThenTurns(
     const std::int32_t turn
   )
@@ -1567,7 +1575,9 @@ TEST(
 
 namespace
 {
-  /** Issue #795: each display tick's step on the move, its angle off the drawn facing, and how the run ended. */
+  /**
+   * Issue #795: each display tick's step on the move, its angle off the drawn facing, and how the run ended.
+   */
   struct STurnSlide
   {
     std::vector<float> slides; // degrees, ticks whose step is at least 30% of a full-speed one
@@ -1769,7 +1779,9 @@ TEST(
 
 namespace
 {
-  /** What a run showed: the furthest place along +x, how far it was drawn going back, the largest step, the end. */
+  /**
+   * What a run showed: the furthest place along +x, how far it was drawn going back, the largest step, the end.
+   */
   struct STravel
   {
     float most = 0.0f;
@@ -1778,7 +1790,9 @@ namespace
     float last = 0.0f;
   };
 
-  /** Ticks `rig` from wall beat `from` to before `to`, with `at` called first each beat, and sums what it showed. */
+  /**
+   * Ticks `rig` from wall beat `from` to before `to`, with `at` called first each beat, and sums what it showed.
+   */
   STravel Travel(
     SRig& rig,
     const std::int32_t from,
@@ -1810,7 +1824,9 @@ namespace
   constexpr std::int32_t kStopClick = 40;
   constexpr std::int32_t kStopApplied = 42;
 
-  /** A unit at full speed along +x that the server brings to a stand in the beat after `kStopApplied`. */
+  /**
+   * A unit at full speed along +x that the server brings to a stand in the beat after `kStopApplied`.
+   */
   [[nodiscard]] std::function<SSynthTransform(std::int32_t)> StoppedAtTheOrder()
   {
     const auto moving = MovesFrom(0);
@@ -1986,7 +2002,9 @@ TEST(
 
 namespace
 {
-  /** A server whose game stands from beat `paused` up to `resumed`: `inGameTime` at the beats that ticked. */
+  /**
+   * A server whose game stands from beat `paused` up to `resumed`: `inGameTime` at the beats that ticked.
+   */
   [[nodiscard]] std::function<SSynthTransform(std::int32_t)> PausedBetween(
     std::function<SSynthTransform(std::int32_t)> inGameTime,
     const std::int32_t paused,
@@ -1998,7 +2016,9 @@ namespace
     };
   }
 
-  /** Whether the sim ticked in a beat of that server. */
+  /**
+   * Whether the sim ticked in a beat of that server.
+   */
   [[nodiscard]] std::function<bool(std::int32_t)> TicksOutside(
     const std::int32_t paused,
     const std::int32_t resumed
@@ -2592,7 +2612,9 @@ TEST(
 
 namespace
 {
-  /** What a run showed of a unit the server turned off its way: the gaps to the server's place at the beat shown. */
+  /**
+   * What a run showed of a unit the server turned off its way: the gaps to the server's place at the beat shown.
+   */
   struct SOffGoal
   {
     float largestGap = 0.0f;
@@ -3125,7 +3147,9 @@ TEST(
 
 namespace
 {
-  /** A gunship: an aircraft that isn't winged, in the air. */
+  /**
+   * A gunship: an aircraft that isn't winged, in the air.
+   */
   [[nodiscard]] SPredictMotion Gunship()
   {
     SPredictMotion motion;
@@ -3195,7 +3219,9 @@ namespace
     std::uint64_t snaps = 0;
   };
 
-  /** Plays `track` to a client that clicks at wall beat `click` (`send`), ticking to `until`. */
+  /**
+   * Plays `track` to a client that clicks at wall beat `click` (`send`), ticking to `until`.
+   */
   [[nodiscard]] SHoverRun PlayHover(
     const std::vector<SSynthTransform>& track,
     const SPredictMotion& motion,
@@ -5206,7 +5232,9 @@ TEST(
 
 namespace
 {
-  /** A hover tank that backs up as fast as it drives, and to a target within 6 units behind it all the way. */
+  /**
+   * A hover tank that backs up as fast as it drives, and to a target within 6 units behind it all the way.
+   */
   [[nodiscard]] SPredictMotion HoverTank()
   {
     SPredictMotion motion;
@@ -5225,7 +5253,9 @@ namespace
     return motion;
   }
 
-  /** The same on tracks: its body points the way it is steered. */
+  /**
+   * The same on tracks: its body points the way it is steered.
+   */
   [[nodiscard]] SPredictMotion TrackedTank()
   {
     SPredictMotion motion = HoverTank();
@@ -5249,7 +5279,9 @@ namespace
     std::uint64_t snaps = 0;
   };
 
-  /** Whether `c` steps back against the step from `a` to `b` (one of less than a hundredth of a unit is a stand). */
+  /**
+   * Whether `c` steps back against the step from `a` to `b` (one of less than a hundredth of a unit is a stand).
+   */
   [[nodiscard]] bool StepsBack(
     const SSynthTransform& a,
     const SSynthTransform& b,
@@ -5425,7 +5457,9 @@ TEST(
 
 namespace
 {
-  /** What the screen showed of a tracked tank driving along +z that is sent off at wall beat 30, and the predictor. */
+  /**
+   * What the screen showed of a tracked tank driving along +z that is sent off at wall beat 30, and the predictor.
+   */
   struct SSentOff
   {
     SRig rig;
@@ -5435,7 +5469,9 @@ namespace
     std::uint64_t handedOver = 0;
   };
 
-  /** How `SendOff`'s unit goes when the order comes. */
+  /**
+   * How `SendOff`'s unit goes when the order comes.
+   */
   struct SSentFrom
   {
     float pace = 0.34f;            // its step
@@ -6039,7 +6075,9 @@ namespace
     return mostOff;
   }
 
-  /** That for each of `intervals` between two orders, with a hover tank or a tracked one. */
+  /**
+   * That for each of `intervals` between two orders, with a hover tank or a tracked one.
+   */
   void ExpectRoutedAsServer(
     const scfa::remote::client::SPredictMotion& motion,
     const std::initializer_list<std::int32_t> intervals,

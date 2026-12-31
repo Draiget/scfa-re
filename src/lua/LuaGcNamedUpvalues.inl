@@ -30,7 +30,9 @@ struct NamedUpvalues
   NamedUpvalues(const NamedUpvalues&) = delete;
   NamedUpvalues& operator=(const NamedUpvalues&) = delete;
 
-  /// Nothing has been freed yet: the sweep comes after the mark.
+  /**
+   * Nothing has been freed yet: the sweep comes after the mark.
+   */
   ~NamedUpvalues()
   {
     for (UpVal* const upvalue : noted) {
@@ -55,8 +57,10 @@ struct NamedUpvalues
     }
   }
 
-  /// Once a propagation is through: `mark(value)` for each noted upvalue of a thread the sweep will free. True when one
-  /// of them marked something new. `kept(object)` is the sweep's test.
+  /**
+   * Once a propagation is through: `mark(value)` for each noted upvalue of a thread the sweep will free. True when one
+   * of them marked something new. `kept(object)` is the sweep's test.
+   */
   template <class Kept, class Mark>
   [[nodiscard]] bool MarkValues(
     const global_State* const g,
@@ -89,8 +93,10 @@ struct NamedUpvalues
     return any;
   }
 
-  /// After the last propagation: closes them, and `link(object)` puts each on the heap's list as a marked object.
-  /// `luaE_freethread` finds only the others.
+  /**
+   * After the last propagation: closes them, and `link(object)` puts each on the heap's list as a marked object.
+   * `luaE_freethread` finds only the others.
+   */
   template <class Kept, class Link>
   void Close(
     Kept&& kept,
@@ -106,7 +112,9 @@ struct NamedUpvalues
     }
   }
 
-  /// `luaF_close` for the open upvalues of `thread` that are `wanted`; `link(object)` puts each on its new list.
+  /**
+   * `luaF_close` for the open upvalues of `thread` that are `wanted`; `link(object)` puts each on its new list.
+   */
   template <class Wanted, class Link>
   static void CloseOf(
     lua_State* const thread,

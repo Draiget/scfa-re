@@ -50,7 +50,9 @@ namespace moho
       BYTE mNumber = 0;
     };
 
-    /// One physical core: its logical processors (SMT siblings), first one first.
+    /**
+     * One physical core: its logical processors (SMT siblings), first one first.
+     */
     struct SPhysicalCore
     {
       std::vector<SLogicalCpu> mLogical;
@@ -73,7 +75,9 @@ namespace moho
     SPlacementPlan sPlan;
     bool sProcessCpusLocked = false;
 
-    /// The `RelationProcessorCore` / `RelationNumaNode` records, or an empty buffer.
+    /**
+     * The `RelationProcessorCore` / `RelationNumaNode` records, or an empty buffer.
+     */
     [[nodiscard]] std::vector<unsigned char> QueryProcessorRelation(
       const LOGICAL_PROCESSOR_RELATIONSHIP relation
     )
@@ -124,7 +128,9 @@ namespace moho
       return text;
     }
 
-    /// Reads the topology and makes the plan; logs it once.
+    /**
+     * Reads the topology and makes the plan; logs it once.
+     */
     void BuildPlan()
     {
       // Only the processors this process may run on, in the group the process started in.
@@ -261,7 +267,9 @@ namespace moho
       );
     }
 
-    /// Several threads may ask at once: the first one to fill the setting in stores, the others take its value.
+    /**
+     * Several threads may ask at once: the first one to fill the setting in stores, the others take its value.
+     */
     [[nodiscard]] int ResolvePlacementMode()
     {
       std::atomic_ref<int> setting(sys_ThreadPlacement);
@@ -278,7 +286,9 @@ namespace moho
       return mode;
     }
 
-    /// Worker `index` of a pool: one physical core per worker while cores last, then their siblings.
+    /**
+     * Worker `index` of a pool: one physical core per worker while cores last, then their siblings.
+     */
     [[nodiscard]] SLogicalCpu WorkerCpu(
       const bool simPool,
       const unsigned int index
@@ -363,7 +373,9 @@ namespace moho
   {
     bool sys_FastCores = false; // on only once a device shows a gain; the ratings are logged either way
 
-    /// The threads that draw and simulate, by PlaceCurrentThread, while they run.
+    /**
+     * The threads that draw and simulate, by PlaceCurrentThread, while they run.
+     */
     struct GameThreads
     {
       std::mutex mutex;
@@ -376,7 +388,9 @@ namespace moho
       return *games;
     }
 
-    /// Counts the calling thread among them until it ends: the kernel gives an ended thread's id to a later one.
+    /**
+     * Counts the calling thread among them until it ends: the kernel gives an ended thread's id to a later one.
+     */
     void MarkGameThread()
     {
       struct Mark

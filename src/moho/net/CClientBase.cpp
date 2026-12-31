@@ -520,7 +520,9 @@ void CClientBase::ApplyIncomingGameSpeedRequest(
   }
 }
 
-/** The third parameter goes straight to `WriteSetCommandSourceMessage`, which reads and writes it as a dword. */
+/**
+ * The third parameter goes straight to `WriteSetCommandSourceMessage`, which reads and writes it as a dword.
+ */
 void CClientBase::UpdateState(
   const int beat,
   CommandSourceId* const lastEmittedSource,

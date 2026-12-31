@@ -93,7 +93,9 @@ namespace scfa::gal
       }
     }
 
-    /** D3DX11CreateTextureFromMemory; the pictures it faults on go through DirectXTex (D3dx11Texture.h). */
+    /**
+     * D3DX11CreateTextureFromMemory; the pictures it faults on go through DirectXTex (D3dx11Texture.h).
+     */
     HRESULT CreateTexture(
       ID3D11Device* const device,
       const void* const data,
@@ -231,7 +233,9 @@ namespace scfa::gal
       }
     }
 
-    /** Case-insensitive search of the process command line for `option`. */
+    /**
+     * Case-insensitive search of the process command line for `option`.
+     */
     [[nodiscard]] bool CommandLineHas(
       const char* const option
     )
@@ -351,7 +355,9 @@ namespace scfa::gal
       }
     }
 
-    /** The first lines of a compiler message, short enough for a dialog. */
+    /**
+     * The first lines of a compiler message, short enough for a dialog.
+     */
     [[nodiscard]] std::string TrimCompilerMessage(
       ID3DBlob* const errors
     )
@@ -1285,7 +1291,9 @@ namespace scfa::gal
 
   namespace
   {
-    /** HLSL type of one input element: float/uint/int and its component count. */
+    /**
+     * HLSL type of one input element: float/uint/int and its component count.
+     */
     [[nodiscard]] std::string ElementType(
       const DXGI_FORMAT format
     )

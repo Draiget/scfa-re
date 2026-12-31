@@ -37,13 +37,17 @@ namespace
     std::initializer_list<Operands> cases;
   };
 
-  /// Operands whose approximation lies so close to a rounding midpoint that only the exact model settles
-  /// them, found by a search of two billion operands per routine or by `scfa_x87_fast_proof --hard-cases`.
+  /**
+   * Operands whose approximation lies so close to a rounding midpoint that only the exact model settles
+   * them, found by a search of two billion operands per routine or by `scfa_x87_fast_proof --hard-cases`.
+   */
   const HardCases kHardCases[] = {
 #include "X87FastHardCases.inc"
   };
 
-  /// The counting twin of the routine's entry, or null.
+  /**
+   * The counting twin of the routine's entry, or null.
+   */
   [[nodiscard]] Routine::Exact CountedEntry(
     const std::string_view name
   ) noexcept
@@ -136,7 +140,9 @@ namespace
     return (random >> 32) % 2 == 0 ? size : -size;
   }
 
-  /// Zero, or a random mantissa with an exponent within two of the given one.
+  /**
+   * Zero, or a random mantissa with an exponent within two of the given one.
+   */
   [[nodiscard]] float SmallFactor(
     const Word index,
     const Word slot,

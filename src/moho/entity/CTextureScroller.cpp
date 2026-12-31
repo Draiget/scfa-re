@@ -310,7 +310,9 @@ namespace moho
     }
   }
 
-  /// Runs `SCROLL_Advance` on this scroller and its entity.
+  /**
+   * Runs `SCROLL_Advance` on this scroller and its entity.
+   */
   void CTextureScroller::Tick()
   {
     if (mEntity == nullptr) {

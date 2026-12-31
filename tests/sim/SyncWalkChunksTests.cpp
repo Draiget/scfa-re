@@ -29,7 +29,9 @@
 
 namespace
 {
-  /// A unit in no game, constructed as a load does it.
+  /**
+   * A unit in no game, constructed as a load does it.
+   */
   std::unique_ptr<moho::Unit> LoneUnit()
   {
     const auto noSim = std::make_shared<std::istringstream>("0"); // the null pointer's marker
@@ -39,7 +41,9 @@ namespace
     return std::unique_ptr<moho::Unit>(static_cast<moho::Unit*>(result.mInfo.object));
   }
 
-  /// What a client reads of one record.
+  /**
+   * What a client reads of one record.
+   */
   struct SSeen
   {
     moho::EntId id;
@@ -81,7 +85,9 @@ namespace
     }
   };
 
-  /// What the walk without chunks does for one unit (Sim::Sync).
+  /**
+   * What the walk without chunks does for one unit (Sim::Sync).
+   */
   void WalkOne(
     moho::Unit& unit,
     moho::SSyncData& packet
@@ -151,8 +157,10 @@ namespace
       moho::POSE_SetKeepClientHandles(mKeptHandles);
     }
 
-    /// The same mix of units each time: short and whole records, units synced one by one, and units that publish
-    /// nothing; some moved to the list's end, some gone from it.
+    /**
+     * The same mix of units each time: short and whole records, units synced one by one, and units that publish
+     * nothing; some moved to the list's end, some gone from it.
+     */
     void Arrange()
     {
       for (std::size_t i = 0; i < kUnits; ++i) {

@@ -326,7 +326,9 @@ TEST(
 
 namespace
 {
-  /** A game that lets players come back, as the launcher starts one. The switch is off by default. */
+  /**
+   * A game that lets players come back, as the launcher starts one. The switch is off by default.
+   */
   class RejoinOn
   {
   public:

@@ -82,7 +82,9 @@ namespace
     return inet_ntop(AF_INET, &address, text, sizeof(text)) != nullptr ? std::string(text) : std::string();
   }
 
-  /** The address the default route leaves from: a UDP socket "connected" to an outside address, which sends nothing. */
+  /**
+   * The address the default route leaves from: a UDP socket "connected" to an outside address, which sends nothing.
+   */
   std::string DefaultRouteAddress()
   {
     link::SocketHandle s = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
@@ -142,7 +144,9 @@ namespace
     return -1;
   }
 
-  /** A query part with its %XX and + undone; a % without two hex digits stays as it is. */
+  /**
+   * A query part with its %XX and + undone; a % without two hex digits stays as it is.
+   */
   std::string PercentDecode(
     const std::string_view text
   )
@@ -271,7 +275,9 @@ namespace
       .count();
   }
 
-  /** Ends a connection: `sending` lets the peer read the answer to its end, otherwise both ways stop at once. */
+  /**
+   * Ends a connection: `sending` lets the peer read the answer to its end, otherwise both ways stop at once.
+   */
   void ShutDown(
     const link::SocketHandle s,
     const bool sending
@@ -504,7 +510,9 @@ struct scfa::online::PhoneShare::Impl
 {
   PhoneShareSettings settings;
   std::uint64_t total = 0;
-  /** Random for each start, as LocalSend's is over HTTP: the app tells two computers of one name apart by it. */
+  /**
+   * Random for each start, as LocalSend's is over HTTP: the app tells two computers of one name apart by it.
+   */
   std::string fingerprint;
   link::SocketHandle listener = link::kInvalidSocket;
   std::uint16_t port = 0;
@@ -519,9 +527,13 @@ struct scfa::online::PhoneShare::Impl
     std::thread thread;
     link::SocketHandle socket = link::kInvalidSocket;
     std::string address;
-    /** It showed the PIN or a session. */
+    /**
+     * It showed the PIN or a session.
+     */
     std::atomic<bool> phone{false};
-    /** It has to end: another connection needs its place. */
+    /**
+     * It has to end: another connection needs its place.
+     */
     std::atomic<bool> dropped{false};
     /**
      * Its last answer goes out. Set before the peer can see that answer's end, as the peer may open its next connection
@@ -530,19 +542,25 @@ struct scfa::online::PhoneShare::Impl
     std::atomic<bool> leaving{false};
     std::atomic<bool> done{false};
 
-    /** Whether it counts among those that an address, and the share, may hold. */
+    /**
+     * Whether it counts among those that an address, and the share, may hold.
+     */
     bool TakesAPlace() const
     {
       return !dropped.load() && !leaving.load();
     }
   };
-  /** Only the accept thread changes it, and Stop once that thread has ended. */
+  /**
+   * Only the accept thread changes it, and Stop once that thread has ended.
+   */
   std::list<Connection> connections;
 
   struct SessionState
   {
     std::string address;
-    /** Its address began a newer one: it ends with its last running download, unless its phone goes on with it. */
+    /**
+     * Its address began a newer one: it ends with its last running download, unless its phone goes on with it.
+     */
     bool replaced = false;
     bool hasPlan = false;
     std::uint64_t plannedTotal = 0;
@@ -555,19 +573,29 @@ struct scfa::online::PhoneShare::Impl
 
   mutable std::mutex stateLock;
   std::map<std::string, SessionState> sessions;
-  /** Wrong PINs, by address and in all; the same one again is no new try. */
+  /**
+   * Wrong PINs, by address and in all; the same one again is no new try.
+   */
   std::map<std::string, std::set<std::string>> wrongPins;
   int wrongPinsInAll = 0;
-  /** The addresses that showed the PIN. */
+  /**
+   * The addresses that showed the PIN.
+   */
   std::set<std::string> phones;
-  /** Those that took the app and are still to ask for the files: the share waits for them. */
+  /**
+   * Those that took the app and are still to ask for the files: the share waits for them.
+   */
   std::set<std::string> newPhones;
   std::string stopped;
   std::string phone;
-  /** When a request came or a connection ended: the idle time counts from there, and not while a file goes out. */
+  /**
+   * When a request came or a connection ended: the idle time counts from there, and not while a file goes out.
+   */
   std::chrono::steady_clock::time_point lastActive;
   std::atomic<std::uint64_t> sent{0};
-  /** Per file, whether it went out to its last byte; a resumed file counts once its rest has gone. */
+  /**
+   * Per file, whether it went out to its last byte; a resumed file counts once its rest has gone.
+   */
   std::vector<bool> whole;
   int filesSent = 0;
   std::uint64_t apkSize = 0;
@@ -577,8 +605,10 @@ struct scfa::online::PhoneShare::Impl
   std::atomic<bool> announcing{false};
   std::atomic<std::int64_t> lastTransferMs{0};
 
-  /** Whether a phone said it has everything, and no other one still downloads, is open or is to come; `stateLock` is
-   * held. */
+  /**
+   * Whether a phone said it has everything, and no other one still downloads, is open or is to come; `stateLock` is
+   * held.
+   */
   bool AllEnded() const
   {
     if (!newPhones.empty()) {
@@ -594,7 +624,9 @@ struct scfa::online::PhoneShare::Impl
     return anyDone;
   }
 
-  /** Counts a download of `session` that ended, whole or not. */
+  /**
+   * Counts a download of `session` that ended, whole or not.
+   */
   void EndDownload(
     const std::string& session
   )
@@ -629,7 +661,9 @@ struct scfa::online::PhoneShare::Impl
     wake.notify_all();
   }
 
-  /** Joins the connections that ended, or all of them after shutting their sockets. */
+  /**
+   * Joins the connections that ended, or all of them after shutting their sockets.
+   */
   void Reap(
     const bool all
   )
@@ -842,7 +876,9 @@ struct scfa::online::PhoneShare::Impl
     return EPin::Wrong;
   }
 
-  /** A connection's last answer. */
+  /**
+   * A connection's last answer.
+   */
   void Answer(
     Connection& connection,
     const int status,
@@ -855,7 +891,9 @@ struct scfa::online::PhoneShare::Impl
     Respond(connection.socket, status, reason, type, body);
   }
 
-  /** A connection's last answer, one without a body. */
+  /**
+   * A connection's last answer, one without a body.
+   */
   void AnswerHead(
     Connection& connection,
     const std::string& head
@@ -962,8 +1000,10 @@ struct scfa::online::PhoneShare::Impl
     });
   }
 
-  /** A request from the phone, one that knew the PIN or holds a session: the launcher names it, and the idle time
-   * starts again. */
+  /**
+   * A request from the phone, one that knew the PIN or holds a session: the launcher names it, and the idle time
+   * starts again.
+   */
   void Seen(
     Connection& connection
   )
@@ -1042,7 +1082,9 @@ struct scfa::online::PhoneShare::Impl
     return true;
   }
 
-  /** Sends a file; `keep` once all of it went out and the connection can take the next request. */
+  /**
+   * Sends a file; `keep` once all of it went out and the connection can take the next request.
+   */
   bool Download(
     Connection& connection,
     const PhoneShareRequest& request,
@@ -1183,7 +1225,9 @@ struct scfa::online::PhoneShare::Impl
     return true;
   }
 
-  /** Records the phone's actual planned download bytes and file count after incremental verification. */
+  /**
+   * Records the phone's actual planned download bytes and file count after incremental verification.
+   */
   bool TransferPlan(
     Connection& connection,
     const PhoneShareRequest& request
@@ -1242,7 +1286,9 @@ struct scfa::online::PhoneShare::Impl
     return true;
   }
 
-  /** Marks an active transfer session as cleanly finished (`done=true`) or cancelled (`done=false`). */
+  /**
+   * Marks an active transfer session as cleanly finished (`done=true`) or cancelled (`done=false`).
+   */
   bool TransferNotice(
     Connection& connection,
     const PhoneShareRequest& request,
@@ -1275,7 +1321,9 @@ struct scfa::online::PhoneShare::Impl
     return true;
   }
 
-  /** Sends the optional APK at GET /apk?pin=<PIN>, supporting Range requests. */
+  /**
+   * Sends the optional APK at GET /apk?pin=<PIN>, supporting Range requests.
+   */
   bool ServeApk(
     Connection& connection,
     const PhoneShareRequest& request
@@ -1376,7 +1424,9 @@ struct scfa::online::PhoneShare::Impl
     return true;
   }
 
-  /** The page a phone's camera opens from the QR code: with the PIN in its address, the link into the app. */
+  /**
+   * The page a phone's camera opens from the QR code: with the PIN in its address, the link into the app.
+   */
   bool Page(
     Connection& connection,
     const PhoneShareRequest& request

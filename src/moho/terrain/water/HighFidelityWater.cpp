@@ -220,7 +220,9 @@ namespace moho
     constexpr int kWaterHdNoiseTextureFormat = 2;
     std::shared_ptr<ID3DTextureSheet> sWaterHdNoiseTexture{};
 
-    /** A 32-bit integer hash (Chris Wellons' lowbias32): every input bit changes about half the output bits. */
+    /**
+     * A 32-bit integer hash (Chris Wellons' lowbias32): every input bit changes about half the output bits.
+     */
     [[nodiscard]] constexpr std::uint32_t WaterHdNoiseHash(
       std::uint32_t value
     ) noexcept

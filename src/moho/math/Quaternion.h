@@ -50,7 +50,9 @@ namespace moho::math
       , y(fy)
       , z(fz)
     {}
-    /** The rotation by `angle` radians about the unit `axis` (FromAxisAngle). */
+    /**
+     * The rotation by `angle` radians about the unit `axis` (FromAxisAngle).
+     */
     Quaternion(
       const Vector3<Real>& axis,
       const Real angle
@@ -123,7 +125,9 @@ namespace moho::math
 
     // -------------------------------------------------------- comparison
 
-    /** Bitwise, as memcmp. */
+    /**
+     * Bitwise, as memcmp.
+     */
     [[nodiscard]] bool operator==(
       const Quaternion& q
     ) const noexcept
@@ -160,7 +164,9 @@ namespace moho::math
       }
       return Quaternion(w - q.w, x - q.x, y - q.y, z - q.z);
     }
-    /** Hamilton product (not commutative). */
+    /**
+     * Hamilton product (not commutative).
+     */
     [[nodiscard]] constexpr Quaternion operator*(
       const Quaternion& q
     ) const noexcept
@@ -189,7 +195,9 @@ namespace moho::math
         w * q.z + z * q.w + x * q.y - y * q.x
       );
     }
-    /** `s * component`, the scalar first. */
+    /**
+     * `s * component`, the scalar first.
+     */
     [[nodiscard]] constexpr Quaternion operator*(
       const Real s
     ) const noexcept
@@ -208,7 +216,9 @@ namespace moho::math
     {
       return q * s;
     }
-    /** Multiplies by `1 / s`; all components FLT_MAX when `s` is zero. */
+    /**
+     * Multiplies by `1 / s`; all components FLT_MAX when `s` is zero.
+     */
     [[nodiscard]] constexpr Quaternion operator/(
       const Real s
     ) const noexcept
@@ -240,7 +250,9 @@ namespace moho::math
     {
       return *this = *this - q;
     }
-    /** `component * s`, the component first. */
+    /**
+     * `component * s`, the component first.
+     */
     constexpr Quaternion& operator*=(
       const Real s
     ) noexcept
@@ -287,7 +299,9 @@ namespace moho::math
       dot += z * q.z;
       return dot;
     }
-    /** Scales to unit length and returns the old length; above the zero tolerance only, else zeroes. */
+    /**
+     * Scales to unit length and returns the old length; above the zero tolerance only, else zeroes.
+     */
     Real Normalize() noexcept
     {
       Real length = Length();
@@ -299,7 +313,9 @@ namespace moho::math
       }
       return length;
     }
-    /** Conjugate over the squared norm (accumulated from +0); zero when the norm isn't positive. */
+    /**
+     * Conjugate over the squared norm (accumulated from +0); zero when the norm isn't positive.
+     */
     [[nodiscard]] constexpr Quaternion Inverse() const noexcept
     {
       Real norm = Real(0);
@@ -369,7 +385,9 @@ namespace moho::math
       }
       return out;
     }
-    /** cos(angle/2) + sin(angle/2) * axis, through double sin/cos. `axis` must be unit length. */
+    /**
+     * cos(angle/2) + sin(angle/2) * axis, through double sin/cos. `axis` must be unit length.
+     */
     Quaternion& FromAxisAngle(
       const Vector3<Real>& axis,
       const Real angle
@@ -433,7 +451,9 @@ namespace moho::math
     {
       return q.Conjugate();
     }
-    /** Conjugate over the squared norm; the identity for a zero quaternion. */
+    /**
+     * Conjugate over the squared norm; the identity for a zero quaternion.
+     */
     [[nodiscard]] static constexpr Quaternion Inverse(
       const Quaternion& q
     ) noexcept
@@ -445,7 +465,9 @@ namespace moho::math
       const Real inv = Real(1) / lsq;
       return Quaternion(q.w * inv, platform::Minus(q.x) * inv, platform::Minus(q.y) * inv, platform::Minus(q.z) * inv);
     }
-    /** Hamilton product with the engine's term order (see the file comment). */
+    /**
+     * Hamilton product with the engine's term order (see the file comment).
+     */
     [[nodiscard]] static constexpr Quaternion Multiply(
       const Quaternion& a,
       const Quaternion& b
@@ -509,7 +531,9 @@ namespace moho::math
         sz * cy * cx - cz * sy * sx
       );
     }
-    /** Normalised linear interpolation along the shorter arc; the identity when the result is near zero. */
+    /**
+     * Normalised linear interpolation along the shorter arc; the identity when the result is near zero.
+     */
     [[nodiscard]] static Quaternion Nlerp(
       const Quaternion& a,
       const Quaternion& b,
@@ -533,7 +557,9 @@ namespace moho::math
       }
       return out;
     }
-    /** Rotation matrix, row-major: m[row][column]. */
+    /**
+     * Rotation matrix, row-major: m[row][column].
+     */
     constexpr void ToMat3(
       Real m[3][3]
     ) const noexcept
@@ -552,7 +578,9 @@ namespace moho::math
       m[2][1] = yz + wx;
       m[2][2] = Real(1) - (xx2 + yy2);
     }
-    /** Spherical interpolation of the normalised inputs along the shorter arc; Nlerp when they are within `eps`. */
+    /**
+     * Spherical interpolation of the normalised inputs along the shorter arc; Nlerp when they are within `eps`.
+     */
     [[nodiscard]] static Quaternion Slerp(
       const Quaternion& a,
       const Quaternion& b,
@@ -627,7 +655,9 @@ namespace moho::math
     sizeof(Quaternionf) == 16 && std::is_standard_layout_v<Quaternionf> && std::is_trivially_copyable_v<Quaternionf>
   );
 
-  /** `quat`'s rotation matrix (ToMat3) times `vec`, into `dest`; returns `dest` (null stays null). */
+  /**
+   * `quat`'s rotation matrix (ToMat3) times `vec`, into `dest`; returns `dest` (null stays null).
+   */
   inline Vector3f* MultiplyQuaternionVector(
     Vector3f* const dest,
     const Vector3f& vec,

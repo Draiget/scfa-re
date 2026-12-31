@@ -749,7 +749,9 @@ struct LuaProfileRecord
   std::int64_t invocationCount;
 };
 
-/// Where the record sits inside each of the two callable objects.
+/**
+ * Where the record sits inside each of the two callable objects.
+ */
 constexpr std::size_t kCClosureProfileOffset = 0x18;
 constexpr std::size_t kProtoProfileOffset = 0x48;
 

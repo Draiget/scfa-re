@@ -10,7 +10,9 @@
  */
 namespace moho::economy_math
 {
-  /// The share of a request that was granted, at most 1.
+  /**
+   * The share of a request that was granted, at most 1.
+   */
   template <class Value>
   [[nodiscard]] inline float LimitingRate(
     const Value& requested,
@@ -36,7 +38,9 @@ namespace moho::economy_math
     return limitingRate;
   }
 
-  /// Takes up to `desired` out of `granted` and returns what was taken.
+  /**
+   * Takes up to `desired` out of `granted` and returns what was taken.
+   */
   template <class Value>
   [[nodiscard]] inline Value Withdraw(
     Value& granted,
@@ -52,7 +56,9 @@ namespace moho::economy_math
     return taken;
   }
 
-  /// One tick's production of a unit that makes `perSecond` at full rate.
+  /**
+   * One tick's production of a unit that makes `perSecond` at full rate.
+   */
   template <class Value>
   [[nodiscard]] inline Value ProducedThisTick(
     const Value& perSecond,

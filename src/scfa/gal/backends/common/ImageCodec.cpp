@@ -522,7 +522,9 @@ namespace scfa::gal::imaging
       }
 
 #if SCFA_PLATFORM_WINDOWS
-      /** Opens and closes every cached file once, on a background thread (`gTextureCacheWarm`). */
+      /**
+       * Opens and closes every cached file once, on a background thread (`gTextureCacheWarm`).
+       */
       static void WarmFiles(
         const std::string& directory,
         const std::vector<std::uint64_t>& keys
@@ -682,7 +684,9 @@ namespace scfa::gal::imaging
   {
     thread_local const char* tLastDecodeRoute = "none";
 
-    /** The files the decoders read by their own signatures: DDS, PNG, BMP, JPG. */
+    /**
+     * The files the decoders read by their own signatures: DDS, PNG, BMP, JPG.
+     */
     [[nodiscard]] bool HasImageSignature(
       const std::uint8_t* const data,
       const std::size_t bytes
@@ -693,7 +697,9 @@ namespace scfa::gal::imaging
         (bytes >= 2U && data[0] == 'B' && data[1] == 'M') || (bytes >= 2U && data[0] == 0xFFU && data[1] == 0xD8U);
     }
 
-    /** A TGA colour (15, 16, 24 or 32 bits, or 8-bit grey) as B8G8R8A8; `alphaBit` is a 16-bit value's top bit. */
+    /**
+     * A TGA colour (15, 16, 24 or 32 bits, or 8-bit grey) as B8G8R8A8; `alphaBit` is a 16-bit value's top bit.
+     */
     [[nodiscard]] std::uint32_t TgaColour(
       const std::uint8_t* const pixel,
       const std::uint32_t bits,
@@ -861,7 +867,9 @@ namespace scfa::gal::imaging
       return true;
     }
 
-    /** ReadTgaPixels, false when the size the header gives can't be allocated. */
+    /**
+     * ReadTgaPixels, false when the size the header gives can't be allocated.
+     */
     [[nodiscard]] bool ReadTga(
       const std::uint8_t* const data,
       const std::size_t bytes,

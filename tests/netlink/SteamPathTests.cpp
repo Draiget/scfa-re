@@ -33,7 +33,9 @@ namespace
 
   class Path;
 
-  /** Steam's side of the two accounts: joins paths that connected to each other and carries their datagrams. */
+  /**
+   * Steam's side of the two accounts: joins paths that connected to each other and carries their datagrams.
+   */
   class Net
   {
   public:
@@ -301,7 +303,9 @@ namespace
       b.link->Close();
     }
 
-    /** The player at `end` is back in a new game after a crash: a new link that knows nothing. */
+    /**
+     * The player at `end` is back in a new game after a crash: a new link that knows nothing.
+     */
     void ComeBack(
       End& end,
       const bool withSteam,
@@ -346,7 +350,9 @@ namespace
     {
       return a.link->GetStats().onSteam && b.link->GetStats().onSteam;
     }
-    /** What a game connection opened now would get: both ends keyed, with keys that fit together. */
+    /**
+     * What a game connection opened now would get: both ends keyed, with keys that fit together.
+     */
     [[nodiscard]] bool KeysFit() const
     {
       scfa::remote::net::ChannelKeys atA{};
@@ -357,7 +363,9 @@ namespace
         std::memcmp(&atA.send, &atB.receive, sizeof(atA.send)) == 0 &&
         std::memcmp(&atA.receive, &atB.send, sizeof(atA.receive)) == 0;
     }
-    /** Sends until a datagram of each end has reached the other since the call. */
+    /**
+     * Sends until a datagram of each end has reached the other since the call.
+     */
     [[nodiscard]] bool GameFlows(
       const std::chrono::milliseconds most
     )

@@ -83,7 +83,9 @@ namespace moho
       return spec;
     }
 
-    /** ScfaUi_BusyBox(control|nil, text, remastered, lightArgb) */
+    /**
+     * ScfaUi_BusyBox(control|nil, text, remastered, lightArgb)
+     */
     int BusyBoxBody(
       LuaPlus::LuaState* const state
     )

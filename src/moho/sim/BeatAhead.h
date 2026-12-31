@@ -20,7 +20,9 @@ namespace moho
  */
 namespace moho::beat_ahead
 {
-  /** A beat that will be queued for the frame. On the thread that made it, before anyone else has it. */
+  /**
+   * A beat that will be queued for the frame. On the thread that made it, before anyone else has it.
+   */
   void Queued(const SSyncData& beat);
 
   /**
@@ -37,6 +39,8 @@ namespace moho::beat_ahead
    */
   void GiveBack(std::unique_ptr<SSyncData> beat, std::shared_ptr<const PackedParticles> packed);
 
-  /** Drops everything, as the session ends or a replay goes to another sim. Main thread. */
+  /**
+   * Drops everything, as the session ends or a replay goes to another sim. Main thread.
+   */
   void Clear();
 } // namespace moho::beat_ahead

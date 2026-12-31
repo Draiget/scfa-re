@@ -45,7 +45,9 @@ namespace
   constexpr const char* kKeep = "$/.github/actions/keep-compiled-code";
   constexpr const char* kWhy = "the cache of 10 GB fills with what nobody reads, and what each build reads goes first";
 
-  /** A step that reads or saves an entry: what it uses, its key and its paths, one behind the other. */
+  /**
+   * A step that reads or saves an entry: what it uses, its key and its paths, one behind the other.
+   */
   struct Entry
   {
     std::string file;
@@ -240,11 +242,13 @@ namespace
     return breaches;
   }
 
-  /** The mode of each workflow: `read` where a job touches the cache, `none` where none does, and `write` only in a job
+  /**
+   * The mode of each workflow: `read` where a job touches the cache, `none` where none does, and `write` only in a job
    * that saves through the one saving action, takes the commit of its run and is started by an event that nobody from
    * outside can cause on the default branch. It reads the one form in which the workflows are written, and refuses
    * another. What the modes allow:
-   * https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching */
+   * https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching
+   */
   Breaches CacheModes(
     const Texts& checkout
   )
@@ -374,7 +378,8 @@ namespace
     return breaches;
   }
 
-  /** The rows of cmake/settings/cache.cmake against the steps that save: each kind has its row with who saves it, all
+  /**
+   * The rows of cmake/settings/cache.cmake against the steps that save: each kind has its row with who saves it, all
    * rows together are below what GitHub gives, and the workflow that deletes starts behind each one that saves often.
    */
   Breaches KindsWithoutARow(
@@ -469,7 +474,9 @@ namespace
     return breaches;
   }
 
-  /** A workflow that compiles through the cache takes the code by our action, saves by ours, and is one of two. */
+  /**
+   * A workflow that compiles through the cache takes the code by our action, saves by ours, and is one of two.
+   */
   Breaches CompiledCodeElsewhere(
     const Texts& checkout
   )
@@ -508,8 +515,10 @@ namespace
     return breaches;
   }
 
-  /** The lists behind `paths:` of a workflow, one for each event that has its own, and whether a form stands there that
-   * this rule cannot read. */
+  /**
+   * The lists behind `paths:` of a workflow, one for each event that has its own, and whether a form stands there that
+   * this rule cannot read.
+   */
   std::pair<std::vector<std::vector<std::string>>, bool> Filters(
     const std::string& text
   )

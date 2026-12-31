@@ -14,7 +14,9 @@
 
 namespace scfa::steam
 {
-  /** A protocol buffer message being written. */
+  /**
+   * A protocol buffer message being written.
+   */
   class ProtoWriter
   {
   public:
@@ -34,7 +36,9 @@ namespace scfa::steam
     std::string mText;
   };
 
-  /** One field of a message: `number` for a varint or fixed one, `bytes` (into the message) for the others. */
+  /**
+   * One field of a message: `number` for a varint or fixed one, `bytes` (into the message) for the others.
+   */
   struct ProtoField
   {
     std::uint32_t field = 0;
@@ -42,7 +46,9 @@ namespace scfa::steam
     std::string_view bytes;
   };
 
-  /** Reads a message field by field; it ends at the message's end or at the first byte that makes no sense. */
+  /**
+   * Reads a message field by field; it ends at the message's end or at the first byte that makes no sense.
+   */
   class ProtoReader
   {
   public:
@@ -53,7 +59,9 @@ namespace scfa::steam
     {}
 
     [[nodiscard]] bool Next(ProtoField& field);
-    /** Whether the reading stopped at something that is no message. */
+    /**
+     * Whether the reading stopped at something that is no message.
+     */
     [[nodiscard]] bool Broken() const
     {
       return mBroken;
@@ -67,7 +75,9 @@ namespace scfa::steam
     bool mBroken = false;
   };
 
-  /** One message of a connection to Steam. */
+  /**
+   * One message of a connection to Steam.
+   */
   struct Packet
   {
     std::uint32_t kind = 0;
@@ -87,22 +97,32 @@ namespace scfa::steam
    */
   [[nodiscard]] bool DecodePackets(std::string_view message, std::vector<Packet>& out);
 
-  /** A value or a block of Valve's KeyValues text. */
+  /**
+   * A value or a block of Valve's KeyValues text.
+   */
   struct KeyValues
   {
     std::string key;
     std::string value;
     std::vector<KeyValues> blocks;
 
-    /** The entry `name` of this block, or null. */
+    /**
+     * The entry `name` of this block, or null.
+     */
     [[nodiscard]] const KeyValues* Find(std::string_view name) const;
-    /** The value of the entry `name`, empty without it. */
+    /**
+     * The value of the entry `name`, empty without it.
+     */
     [[nodiscard]] std::string Value(std::string_view name) const;
   };
 
-  /** `text`'s entries as the blocks of an unnamed one; nothing for text that isn't KeyValues. */
+  /**
+   * `text`'s entries as the blocks of an unnamed one; nothing for text that isn't KeyValues.
+   */
   [[nodiscard]] std::optional<KeyValues> ParseKeyValues(std::string_view text);
 
-  /** `gzip` unpacked, or nothing when it is damaged or holds more than `most` bytes. */
+  /**
+   * `gzip` unpacked, or nothing when it is damaged or holds more than `most` bytes.
+   */
   [[nodiscard]] std::optional<std::string> Gunzip(std::string_view gzip, std::size_t most);
 } // namespace scfa::steam

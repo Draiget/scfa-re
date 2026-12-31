@@ -414,7 +414,9 @@ namespace moho
     }
   }
 
-  /** Reports whether a transportable unit is about to head for this ferry. */
+  /**
+   * Reports whether a transportable unit is about to head for this ferry.
+   */
   bool CUnitFerryTask::HasNewUnit()
   {
     Unit* const ferryUnit = mFerryUnit.GetObjectPtr();
@@ -497,7 +499,9 @@ namespace moho
     return true;
   }
 
-  /** Materializes the command list describing this ferry's route. */
+  /**
+   * Materializes the command list describing this ferry's route.
+   */
   void CUnitFerryTask::GetUnitCommands(
     fa::vector<WeakPtr<CUnitCommand>>& outCommands
   )
@@ -557,7 +561,9 @@ namespace moho
     }
   }
 
-  /** Waiting-phase worker: advances the ferry along its route. */
+  /**
+   * Waiting-phase worker: advances the ferry along its route.
+   */
   void CUnitFerryTask::MoveToNextRoutePoint()
   {
     ScopedRouteCommandVector routeCommands{};
@@ -592,7 +598,9 @@ namespace moho
     mTaskState = TASKSTATE_Starting;
   }
 
-  /** Starting-phase worker: unloads cargo at the current route point. */
+  /**
+   * Starting-phase worker: unloads cargo at the current route point.
+   */
   void CUnitFerryTask::IssueUnloadAtRoutePoint()
   {
     ScopedRouteCommandVector routeCommands{};
@@ -624,7 +632,9 @@ namespace moho
     mTaskState = TASKSTATE_Processing;
   }
 
-  /** Processing-phase worker: heads back to the previous route point. */
+  /**
+   * Processing-phase worker: heads back to the previous route point.
+   */
   void CUnitFerryTask::MoveToPreviousRoutePoint()
   {
     if (mCommandIndex > 0) {

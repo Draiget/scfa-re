@@ -368,10 +368,14 @@ namespace
 
 namespace
 {
-  /** Registers itself at start-up, and the template's own destructor takes it out of its list. */
+  /**
+   * Registers itself at start-up, and the template's own destructor takes it out of its list.
+   */
   scfa::PrimitiveSerHelper<moho::ECollisionType, int> gECollisionTypePrimitiveSerializer;
 
-  /** Registers itself at start-up, and the template's own destructor takes it out of its list. */
+  /**
+   * Registers itself at start-up, and the template's own destructor takes it out of its list.
+   */
   scfa::PrimitiveSerHelper<moho::EPathPointState, int> gEPathPointStatePrimitiveSerializer;
 
   // Constructing it runs MSVC's compiler-generated dynamic initializer for this
@@ -1485,7 +1489,9 @@ const scfa::RIndexed* FastVectorCPathPointTypeInfo::IsIndexed() const
   return this;
 }
 
-/** Records the element byte-size (16 = `sizeof(scfa::fastvector< moho::CPathPoint>)`), version 1. */
+/**
+ * Records the element byte-size (16 = `sizeof(scfa::fastvector< moho::CPathPoint>)`), version 1.
+ */
 void FastVectorCPathPointTypeInfo::Init()
 {
   size_ = sizeof(scfa::core::FastVectorInline<moho::CPathPoint>);

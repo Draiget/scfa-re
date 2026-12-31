@@ -20,7 +20,9 @@ namespace platform::speed
     constexpr jint kCanBeInterrupted = 2;
     constexpr jint kCanNotBeInterrupted = 3;
 
-    /** False when the app did not take it. */
+    /**
+     * False when the app did not take it.
+     */
     [[nodiscard]] bool Say(
       const bool loading,
       const jint mode
@@ -69,7 +71,9 @@ namespace platform::speed
       Answer mHeld;
     };
 
-    /** The frame rate that the game keeps to, so that Android can choose a rate of the display that fits it. */
+    /**
+     * The frame rate that the game keeps to, so that Android can choose a rate of the display that fits it.
+     */
     class FrameRate final : public Request
     {
     public:
@@ -99,14 +103,18 @@ namespace platform::speed
         mHeld = {};
       }
 
-      /** Android has no call that says what became of the wish. */
+      /**
+       * Android has no call that says what became of the wish.
+       */
       [[nodiscard]] Answer Look() override
       {
         return mHeld;
       }
 
     private:
-      /** False when the app did not take it. */
+      /**
+       * False when the app did not take it.
+       */
       [[nodiscard]] static bool Want(
         const float framesPerSecond
       )

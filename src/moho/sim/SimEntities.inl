@@ -435,7 +435,9 @@ void Sim::ProcessInfoPair(
   }
 }
 
-/** Cheat-gated: calls the global Lua function `functionName` with `args` and restores the stack top. */
+/**
+ * Cheat-gated: calls the global Lua function `functionName` with `args` and restores the stack top.
+ */
 void Sim::ExecuteLuaInSim(
   const char* const functionName,
   const LuaPlus::LuaObject& args

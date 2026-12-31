@@ -281,7 +281,9 @@ namespace
     return point;
   }
 
-  /// A river along z = 100: 40 above x = 60, 38 at the lip x = 100, then 30 below the fall (28 at x = 140).
+  /**
+   * A river along z = 100: 40 above x = 60, 38 at the lip x = 100, then 30 below the fall (28 at x = 140).
+   */
   SWaterBodyDesc RiverBody(
     const bool withFall
   )
@@ -366,7 +368,9 @@ namespace
   constexpr std::uint8_t kSub = 0x4;
   constexpr std::uint8_t kWater = 0x8;
 
-  /// The footprints of scfa_repo/fa/lua/footprints.lua, one per class of mover.
+  /**
+   * The footprints of scfa_repo/fa/lua/footprints.lua, one per class of mover.
+   */
   struct SNamedFootprint
   {
     const char* name;

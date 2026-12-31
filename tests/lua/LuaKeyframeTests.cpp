@@ -123,8 +123,10 @@ namespace
     EXPECT_EQ(restoredWithoutTable.mLuaUnitList.m_state, nullptr);
   }
 
-  /// Saves a waiting coroutine with a function that uses its local, loads both, drops the coroutine and collects.
-  /// Returns what the function then finds in the local.
+  /**
+   * Saves a waiting coroutine with a function that uses its local, loads both, drops the coroutine and collects.
+   * Returns what the function then finds in the local.
+   */
   std::string LocalOfADroppedCoroutineAfterALoad()
   {
     std::string found;
@@ -204,8 +206,10 @@ namespace
     moho::lua_GcCheck = check;
   }
 
-  /// Saves a coroutine that waits in the middle of joined instructions, loads it with `loader` and lets it end. Returns
-  /// the save's bytes.
+  /**
+   * Saves a coroutine that waits in the middle of joined instructions, loads it with `loader` and lets it end. Returns
+   * the save's bytes.
+   */
   std::string SavedAndLoaded(
     const bool saver,
     const bool loader

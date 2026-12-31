@@ -30,7 +30,9 @@ namespace scfa::remote::client
     constexpr std::size_t kMostSearched = 24000;
     constexpr std::size_t kLeastSearched = 64;
 
-    /** The footprint the sim uses for an entity: its alternate one while either flag says so (Entity::GetFootprint). */
+    /**
+     * The footprint the sim uses for an entity: its alternate one while either flag says so (Entity::GetFootprint).
+     */
     [[nodiscard]] const moho::SFootprint& ActiveFootprint(
       const moho::REntityBlueprint& blueprint,
       const moho::SSTIEntityVariableData* const data

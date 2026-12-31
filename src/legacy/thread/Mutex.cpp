@@ -16,7 +16,9 @@ namespace fa
   namespace
   {
 #if SCFA_PLATFORM_WINDOWS
-    /** boost's new_critical_section (mutex.inl): a heap CRITICAL_SECTION, initialized. */
+    /**
+     * boost's new_critical_section (mutex.inl): a heap CRITICAL_SECTION, initialized.
+     */
     void* NewCriticalSection()
     {
       auto* const criticalSection = new CRITICAL_SECTION;
@@ -47,7 +49,9 @@ namespace fa
       ::LeaveCriticalSection(static_cast<CRITICAL_SECTION*>(criticalSection));
     }
 #else
-    /** A recursive pthread mutex, as the Windows critical section is. */
+    /**
+     * A recursive pthread mutex, as the Windows critical section is.
+     */
     void InitRecursive(
       pthread_mutex_t* const mutex
     )

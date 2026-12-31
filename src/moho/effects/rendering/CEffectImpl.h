@@ -93,7 +93,9 @@ namespace moho
     static scfa::RType* StaticGetClass();
 
   protected:
-    /// Added in our engine implementation: which inputs are still to be made (NeedInputs).
+    /**
+     * Added in our engine implementation: which inputs are still to be made (NeedInputs).
+     */
     enum class EInputs : std::uint8_t
     {
       Made = 0,
@@ -101,10 +103,14 @@ namespace moho
       All = 2,
     };
 
-    /// Makes the inputs from the blueprint; an effect that leaves nothing for later has none to make.
+    /**
+     * Makes the inputs from the blueprint; an effect that leaves nothing for later has none to make.
+     */
     virtual void MakeInputs();
 
-    /// At the end of a constructor: whether the inputs wait for their first use.
+    /**
+     * At the end of a constructor: whether the inputs wait for their first use.
+     */
     void LeaveInputs();
 
   public:

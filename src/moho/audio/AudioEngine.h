@@ -150,7 +150,9 @@ namespace moho
   class [[clang::lto_visibility_public]] IXACTWaveBank
   {
   public:
-    /** VTable slot 0. */
+    /**
+     * VTable slot 0.
+     */
     virtual void __stdcall Destroy() = 0;
   };
 
@@ -310,8 +312,10 @@ namespace moho
     SoundConfiguration() noexcept;
 
     scfa::time::Timer mTime;
-    /// `fa::vector<boost::shared_ptr<AudioEngine>>` members; formerly hand-written over an `AudioEngineRef`
-    /// `{engine, control block}` pair in AudioEngine.cpp.
+    /**
+     * `fa::vector<boost::shared_ptr<AudioEngine>>` members; formerly hand-written over an `AudioEngineRef`
+     * `{engine, control block}` pair in AudioEngine.cpp.
+     */
     fa::vector<std::shared_ptr<AudioEngine>> mEngines;
     scfa::MemBuffer<char> mGlobalSettingsBuffer;
     std::uint8_t mNoSound;
@@ -569,9 +573,13 @@ namespace moho
    */
   void SND_Mute(bool doMute);
 
-  /** Added in our engine implementation: why the sound is muted; it is while any reason holds. */
+  /**
+   * Added in our engine implementation: why the sound is muted; it is while any reason holds.
+   */
   constexpr std::uint32_t kSndMuteMinimized = 1u << 0;
-  /** The map editor: its window isn't the one in front. */
+  /**
+   * The map editor: its window isn't the one in front.
+   */
   constexpr std::uint32_t kSndMuteUnfocused = 1u << 1;
 
   /**

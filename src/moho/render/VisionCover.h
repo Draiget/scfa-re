@@ -19,7 +19,9 @@
 // the cells it touches are marked: both err to the side of a circle too many, never one too few.
 namespace moho
 {
-  /// A square of `Side` by `Side` cells, a bit for each: it lies wholly in a kept circle. Places are in cells.
+  /**
+   * A square of `Side` by `Side` cells, a bit for each: it lies wholly in a kept circle. Places are in cells.
+   */
   template <int Side>
   class VisionCells
   {
@@ -35,14 +37,18 @@ namespace moho
       float radius;
     };
 
-    /// Cells of a row, or rows, from `first` to `last`; none when `last` is the smaller.
+    /**
+     * Cells of a row, or rows, from `first` to `last`; none when `last` is the smaller.
+     */
     struct Span
     {
       int first;
       int last;
     };
 
-    /// No cell of the first `rows` rows is marked.
+    /**
+     * No cell of the first `rows` rows is marked.
+     */
     void Clear(
       const int rows
     )
@@ -58,7 +64,9 @@ namespace moho
       return mRows[static_cast<std::size_t>(row)];
     }
 
-    /// Whether every cell that the circle touches is marked.
+    /**
+     * Whether every cell that the circle touches is marked.
+     */
     [[nodiscard]] bool Covers(
       const Circle& circle
     ) const
@@ -78,7 +86,9 @@ namespace moho
       return true;
     }
 
-    /// Marks the cells that lie wholly in both circles.
+    /**
+     * Marks the cells that lie wholly in both circles.
+     */
     void Mark(
       const Circle& one,
       const Circle& other
@@ -105,7 +115,9 @@ namespace moho
       }
     }
 
-    /// The rows the circle touches.
+    /**
+     * The rows the circle touches.
+     */
     [[nodiscard]] static Span RowsOf(
       const Circle& circle
     )
@@ -122,7 +134,9 @@ namespace moho
       return {std::max(static_cast<int>(std::floor(from)), 0), std::min(static_cast<int>(std::floor(to)), Side - 1)};
     }
 
-    /// Half the width of a circle `away` from its middle, less than 0 beyond it.
+    /**
+     * Half the width of a circle `away` from its middle, less than 0 beyond it.
+     */
     [[nodiscard]] static float HalfWidth(
       const Circle& circle,
       const float away
@@ -132,7 +146,9 @@ namespace moho
       return squared >= 0.0f ? std::sqrt(squared) : -1.0f;
     }
 
-    /// Calls `visit(word, bits)` for the span's words until it says false; whether it never did.
+    /**
+     * Calls `visit(word, bits)` for the span's words until it says false; whether it never did.
+     */
     template <class Visit>
     static bool ForWords(
       const Span span,
@@ -235,18 +251,26 @@ namespace moho
 
   private:
     static constexpr int kSide = 1024;
-    /// Cells along a side of a block. Most circles of an army are found covered by the blocks, 64 cells at once.
+    /**
+     * Cells along a side of a block. Most circles of an army are found covered by the blocks, 64 cells at once.
+     */
     static constexpr int kBlock = 8;
     using Cells = VisionCells<kSide>;
     using Blocks = VisionCells<kSide / kBlock>;
     using Circle = Cells::Circle;
 
-    /// The circle is drawn with 45 corners: this share of its radius is inside all its edges (cos(pi / 45) = 0.99756).
+    /**
+     * The circle is drawn with 45 corners: this share of its radius is inside all its edges (cos(pi / 45) = 0.99756).
+     */
     static constexpr float kInsideEdges = 0.9975f;
-    /// What rounding may do to a place in cells.
+    /**
+     * What rounding may do to a place in cells.
+     */
     static constexpr float kSlack = 0.01f;
 
-    /// A circle that holds the emitter's at every moment between its two.
+    /**
+     * A circle that holds the emitter's at every moment between its two.
+     */
     template <class Emitter>
     [[nodiscard]] static Circle Around(
       const Emitter& emitter
@@ -309,7 +333,9 @@ namespace moho
       return {(x - mLeft) * mPerUnit, (z - mTop) * mPerUnit, radius * mPerUnit};
     }
 
-    /// Whether `outer` contains `inner` in full (accounting for the 45-gon edge factor `kInsideEdges`).
+    /**
+     * Whether `outer` contains `inner` in full (accounting for the 45-gon edge factor `kInsideEdges`).
+     */
     template <class DrawnCircle>
     [[nodiscard]] static bool CircleCovers(
       const DrawnCircle& outer,
@@ -430,7 +456,9 @@ namespace moho
       std::swap(mOrder, mUnique);
     }
 
-    /// Goes through the circles in their order and keeps those that those before them don't cover.
+    /**
+     * Goes through the circles in their order and keeps those that those before them don't cover.
+     */
     template <class Emitter>
     void Choose(
       const std::vector<Emitter>& emitters
@@ -463,7 +491,9 @@ namespace moho
       }
     }
 
-    /// Marks the blocks at the circle whose cells are all marked.
+    /**
+     * Marks the blocks at the circle whose cells are all marked.
+     */
     void MarkBlocks(
       const Circle& circle
     )

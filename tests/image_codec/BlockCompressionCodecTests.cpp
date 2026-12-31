@@ -26,7 +26,9 @@ namespace
   using scfa::gal::vulkan::DecodedOnCpu;
   using scfa::gal::vulkan::HeldTextureFormat;
 
-  /** An 8x6 level BC encodes exactly: per 4x4 block two RGB565 colours, and alphas BC2 and BC3 keep as they are. */
+  /**
+   * An 8x6 level BC encodes exactly: per 4x4 block two RGB565 colours, and alphas BC2 and BC3 keep as they are.
+   */
   std::vector<std::uint8_t> ExactLevel(
     const DXGI_FORMAT format
   )

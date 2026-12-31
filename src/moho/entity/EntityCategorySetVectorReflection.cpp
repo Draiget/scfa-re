@@ -20,7 +20,9 @@ namespace
     return &sInstance;
   }
 
-  /** Loads a `vector<EntityCategorySet>` payload and replaces destination storage. */
+  /**
+   * Loads a `vector<EntityCategorySet>` payload and replaces destination storage.
+   */
   void LoadEntityCategorySetVector(
     scfa::ReadArchive* archive,
     void* objectPtr,

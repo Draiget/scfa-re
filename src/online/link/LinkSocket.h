@@ -201,7 +201,9 @@ namespace scfa::online::link
     0;
 #endif
 
-  /** macOS: no SIGPIPE from this socket (SO_NOSIGPIPE). Call it on every socket made or accepted. */
+  /**
+   * macOS: no SIGPIPE from this socket (SO_NOSIGPIPE). Call it on every socket made or accepted.
+   */
   inline void NoSigPipe(
     [[maybe_unused]] const SocketHandle s
   )

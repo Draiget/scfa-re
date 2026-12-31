@@ -90,8 +90,10 @@ namespace moho::water
       bool bound{false};
     };
 
-    /// Never destroyed: the effect unlinks its shader vars on its own schedule, and the sheet must not outlive the
-    /// device at exit.
+    /**
+     * Never destroyed: the effect unlinks its shader vars on its own schedule, and the sheet must not outlive the
+     * device at exit.
+     */
     State& GetState()
     {
       static State* const state = new State();

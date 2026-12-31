@@ -368,7 +368,9 @@ namespace scfa::online
 
   namespace
   {
-    /** A player-hosted game's id as the service makes them: 'g' and hex digits. */
+    /**
+     * A player-hosted game's id as the service makes them: 'g' and hex digits.
+     */
     [[nodiscard]] bool IsGameId(
       const std::string& id
     )
@@ -484,7 +486,9 @@ namespace scfa::online
 
   namespace
   {
-    /** A request's <host>/<id> as the service makes them: letters, digits, '-', '_' and '.' around one '/'. */
+    /**
+     * A request's <host>/<id> as the service makes them: letters, digits, '-', '_' and '.' around one '/'.
+     */
     [[nodiscard]] bool IsRequestRef(
       const std::string& ref
     )

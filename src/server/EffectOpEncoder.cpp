@@ -417,7 +417,9 @@ namespace scfa::server
 
   namespace
   {
-    /** Copies ops field by field (`AppendForClient`); `Ok` false once a field runs past the end. */
+    /**
+     * Copies ops field by field (`AppendForClient`); `Ok` false once a field runs past the end.
+     */
     class COpCopier
     {
     public:
@@ -450,7 +452,9 @@ namespace scfa::server
         return mIn[mAt++];
       }
 
-      /** A varint, copied. */
+      /**
+       * A varint, copied.
+       */
       std::uint32_t Varint() noexcept
       {
         const std::uint32_t value = Read();
@@ -460,7 +464,9 @@ namespace scfa::server
         return value;
       }
 
-      /** An entity field: the value + 1 as a varint, translated. */
+      /**
+       * An entity field: the value + 1 as a varint, translated.
+       */
       void Entity()
       {
         const auto entity = static_cast<std::int32_t>(Read() - 1u);
@@ -470,7 +476,9 @@ namespace scfa::server
         }
       }
 
-      /** The effect's id, translated. */
+      /**
+       * The effect's id, translated.
+       */
       void Effect()
       {
         const std::uint32_t id = Read();
@@ -479,7 +487,9 @@ namespace scfa::server
         }
       }
 
-      /** A name field: its entry + 1 (0 none) as a varint, translated. Returns it as it was. */
+      /**
+       * A name field: its entry + 1 (0 none) as a varint, translated. Returns it as it was.
+       */
       std::uint32_t Name(
         const EEffectNameTable table
       )

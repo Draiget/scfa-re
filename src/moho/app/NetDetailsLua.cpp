@@ -61,7 +61,9 @@ namespace
     lua_settable(L, -3);
   }
 
-  /** The lane a link's game traffic takes, as the F11 panel names it. */
+  /**
+   * The lane a link's game traffic takes, as the F11 panel names it.
+   */
   const char* LaneName(
     const moho::SNetlinkPeerInfo& p
   )
@@ -75,9 +77,11 @@ namespace
     return "off";
   }
 
-  /** table = ScfaNet_Links(): { mode = 'server'|'peer', links = 'native'|'adapter'|'none', steam, peers = { {id, login,
-   *  state, connected, path, localType, remoteType, rtt, lane, sent, resends, copies, received, lost, loss}, ... },
-   *  announced = { [client] = bool }, native = { [client] = bool } } (clients 1-based, as GetSessionClients). */
+  /**
+   * table = ScfaNet_Links(): { mode = 'server'|'peer', links = 'native'|'adapter'|'none', steam, peers = { {id, login,
+   * state, connected, path, localType, remoteType, rtt, lane, sent, resends, copies, received, lost, loss}, ... },
+   * announced = { [client] = bool }, native = { [client] = bool } } (clients 1-based, as GetSessionClients).
+   */
   int LinksBody(
     lua_State* const L
   )

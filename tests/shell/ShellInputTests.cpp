@@ -255,7 +255,9 @@ namespace
       platform::window::Shutdown();
     }
 
-    /// Empties the queue as the game's loop does. Returns the resizes of the window.
+    /**
+     * Empties the queue as the game's loop does. Returns the resizes of the window.
+     */
     std::vector<platform::window::Event> Resizes() const
     {
       std::vector<platform::window::Event> resizes;

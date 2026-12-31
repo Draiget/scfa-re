@@ -23,7 +23,9 @@ namespace
     return std::to_string(platform::touch::ToInt(value));
   }
 
-  /// Writes down what the game gets, and runs the timer when a test says time has passed.
+  /**
+   * Writes down what the game gets, and runs the timer when a test says time has passed.
+   */
   struct Recorder final : PageInput::Mouse
   {
     std::vector<std::string> events;

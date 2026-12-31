@@ -127,7 +127,9 @@ namespace platform::window
   void Maximize(Handle window);
   void Minimize(Handle window);
   void Restore(Handle window);
-  /** @brief What became of a window that goes in or out of full screen. */
+  /**
+   * @brief What became of a window that goes in or out of full screen.
+   */
   enum class FullscreenChange : std::uint8_t
   {
     Done,    ///< it is as asked
@@ -314,16 +316,22 @@ namespace platform::window
     int height = 0;
     int pixelWidth = 0;
     int pixelHeight = 0;
-    /// The pictures a second that the display really shows (platform/RefreshRate.h), 164.99 for example; the most of
-    /// them where the rate varies. The rate of a mode is another thing: DisplayMode::refreshHz.
+    /**
+     * The pictures a second that the display really shows (platform/RefreshRate.h), 164.99 for example; the most of
+     * them where the rate varies. The rate of a mode is another thing: DisplayMode::refreshHz.
+     */
     double refreshHz = 0.0;
     bool primary = false;
   };
   [[nodiscard]] std::vector<DisplayInfo> ListDisplays();
-  /// Counts the changes of the displays while the program runs: one added, removed, moved or turned, or its own mode
-  /// changed. A mode the game sets for its window does not count.
+  /**
+   * Counts the changes of the displays while the program runs: one added, removed, moved or turned, or its own mode
+   * changed. A mode the game sets for its window does not count.
+   */
   [[nodiscard]] unsigned DisplaysVersion();
-  /// Counts the moves of any window of the program from one display to another.
+  /**
+   * Counts the moves of any window of the program from one display to another.
+   */
   [[nodiscard]] unsigned WindowDisplaysVersion();
   // `number` when that display exists, else the primary display's number; 0 when no display is known.
   [[nodiscard]] int ResolveDisplay(int number);

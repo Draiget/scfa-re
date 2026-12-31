@@ -124,7 +124,9 @@ namespace moho
      */
     int MotionTick() override;
 
-    /** Added in our engine implementation: whether what this projectile hit last tick is gone or no longer collides. */
+    /**
+     * Added in our engine implementation: whether what this projectile hit last tick is gone or no longer collides.
+     */
     [[nodiscard]] bool HitTargetIsGone();
 
     /**
@@ -156,7 +158,9 @@ namespace moho
     // layout-identical; `InstanceCounter<Projectile>` is a base (declared after
     // `Entity`) and takes no bytes.
     WeakPtr<Entity> mLauncherWeak;
-    /** World-space velocity in units per tick; integrated every `MotionTick`. */
+    /**
+     * World-space velocity in units per tick; integrated every `MotionTick`.
+     */
     moho::math::Vector3f mVelocity;
     moho::math::Vector3f mLocalAngularVelocity;
     moho::math::Vector3f mScaleVelocity;
@@ -201,16 +205,22 @@ namespace moho
     moho::math::Vector3f mCachedAimPoint;
     bool mKeepLastAimLatch;
 
-    /** Earliest hit found this tick, and what it hit; both reset by `Impact()`. */
+    /**
+     * Earliest hit found this tick, and what it hit; both reset by `Impact()`.
+     */
     moho::math::Vector3f mImpactPosition;
 
     std::int32_t mBounceLimit;
 
-    /** Terrain-bounce state: the tick the projectile met the ground, and the bounce normal. */
+    /**
+     * Terrain-bounce state: the tick the projectile met the ground, and the bounce normal.
+     */
     std::int32_t mGroundTick;
     float mBounceVelocityDamping;
 
-    /** Zig-zag jitter applied by `UpdateTracking`, re-rolled when the tick is reached. */
+    /**
+     * Zig-zag jitter applied by `UpdateTracking`, re-rolled when the tick is reached.
+     */
     std::int32_t mZigZagNextTick;
     moho::math::Vector3f mZigZagRandomOffset;
 

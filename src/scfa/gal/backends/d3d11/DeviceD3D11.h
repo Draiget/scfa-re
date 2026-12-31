@@ -53,7 +53,9 @@ namespace scfa::gal
     DeviceD3D11();
     ~DeviceD3D11() override;
 
-    /** Brings the device up for `context`; throws a gal Error on any failure. */
+    /**
+     * Brings the device up for `context`; throws a gal Error on any failure.
+     */
     void Setup(DeviceContext* context);
 
     void* GetLog() override;
@@ -109,7 +111,9 @@ namespace scfa::gal
     ) override;
     std::weak_ptr<void>*
     Func7(std::weak_ptr<void>* outWeakHandle, std::shared_ptr<void> temporarySharedHandle) override;
-    /** Resizes every head's swap chain to the context's head sizes and rebuilds the back-buffer targets. */
+    /**
+     * Resizes every head's swap chain to the context's head sizes and rebuilds the back-buffer targets.
+     */
     void Reset(DeviceContext* context) override;
     void Reset() override;
     int TestCooperativeLevel() override;
@@ -150,7 +154,9 @@ namespace scfa::gal
     // GPU-driven additions (scfa/gal/GpuDriven.h), implemented by GpuDrivenD3D11.
     [[nodiscard]] std::uint32_t GetGpuDrivenFeatures() const override;
     [[nodiscard]] std::uint32_t GetGpuDrivenVerified() const override;
-    /** `kGpuPathMsdfCook` for an NVIDIA adapter, else 0 (issue #309). */
+    /**
+     * `kGpuPathMsdfCook` for an NVIDIA adapter, else 0 (issue #309).
+     */
     [[nodiscard]] std::uint32_t MsdfCookVerified() const;
     std::shared_ptr<GpuBuffer> CreateGpuBuffer(const GpuBufferDesc& desc) override;
     void UpdateGpuBuffer(GpuBuffer& buffer, std::uint32_t firstElement, std::uint32_t count, const void* data) override;
@@ -180,13 +186,19 @@ namespace scfa::gal
       return mTracing;
     }
     void Trace(const char* format, ...);
-    /** Diagnostics: writes the bound colour target to SCFA_GAL_DUMP_DIR. */
+    /**
+     * Diagnostics: writes the bound colour target to SCFA_GAL_DUMP_DIR.
+     */
     void DumpBoundTarget(const char* label);
 
-    /** The vertex shader of the pass just applied (EffectTechniqueD3D11::BeginPass). */
+    /**
+     * The vertex shader of the pass just applied (EffectTechniqueD3D11::BeginPass).
+     */
     void SetPassVertexShader(const void* bytecode, SIZE_T length);
 
-    /** As DeviceD3D10::SupportsVertexTextureFormat: any 2D-sampleable format. */
+    /**
+     * As DeviceD3D10::SupportsVertexTextureFormat: any 2D-sampleable format.
+     */
     [[nodiscard]] bool SupportsVertexTextureFormat(std::uint32_t textureFormat);
 
     [[nodiscard]] ID3D11Device* NativeDevice() const noexcept
@@ -202,7 +214,9 @@ namespace scfa::gal
       return *mPipelineState;
     }
 
-    /** Encodes `resource` as image file format `d3dxFormat` (D3DX11_IMAGE_FILE_FORMAT). */
+    /**
+     * Encodes `resource` as image file format `d3dxFormat` (D3DX11_IMAGE_FILE_FORMAT).
+     */
     HRESULT EncodeTexture(ID3D11Resource* resource, int d3dxFormat, ID3D10Blob** outBlob);
 
   private:
@@ -216,7 +230,9 @@ namespace scfa::gal
     void ReleaseRenderTargets() noexcept;
     void BindDefaultOutput();
     void FlushImmediate() noexcept;
-    /** Logs why and ends the process: nothing can be drawn on a removed device. */
+    /**
+     * Logs why and ends the process: nothing can be drawn on a removed device.
+     */
     void ExitOnDeviceRemoved(HRESULT result, const char* during);
     void Shutdown() noexcept;
     void BindOutputContext();
@@ -276,7 +292,9 @@ namespace scfa::gal
       const char* cachePath
     );
 
-    /** (sampler name, texture parameter) pairs of an effect's source, for anisotropic filtering (EffectD3D11.h). */
+    /**
+     * (sampler name, texture parameter) pairs of an effect's source, for anisotropic filtering (EffectD3D11.h).
+     */
     [[nodiscard]] std::vector<std::pair<std::string, std::string>> SamplerTextures(
       const char* source,
       std::size_t sourceBytes,

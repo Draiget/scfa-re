@@ -24,7 +24,9 @@ namespace moho
    */
   void WLD_HoldSessionScripts(bool hold) noexcept;
 
-  /** Added in our engine implementation (`wld_EarlyCommandLineSession`): while held. */
+  /**
+   * Added in our engine implementation (`wld_EarlyCommandLineSession`): while held.
+   */
   void WLD_HoldDeviceUse(bool hold) noexcept;
 
   /**

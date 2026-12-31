@@ -63,7 +63,9 @@ namespace moho
      */
     void Set(const moho::math::Quaternionf& quat, const moho::math::Vector3f& vec);
 
-    /** Identity. */
+    /**
+     * Identity.
+     */
     static VMatrix4 Identity()
     {
       VMatrix4 m{};
@@ -79,7 +81,9 @@ namespace moho
      */
     static const VMatrix4 sIdentity;
 
-    /** Set translation (last row). */
+    /**
+     * Set translation (last row).
+     */
     void SetTranslation(
       float tx,
       float ty,
@@ -89,7 +93,9 @@ namespace moho
       r[3] = {tx, ty, tz, 1.0f};
     }
 
-    /** Get translation (last row). */
+    /**
+     * Get translation (last row).
+     */
     [[nodiscard]]
     Vector4f GetTranslationRow() const
     {
@@ -99,7 +105,9 @@ namespace moho
 // GUARDED(sim-parity):
 // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/math/simd.md#intrinsics-beside-the-owner
 #if MOHO_USE_SSE2
-    /** Compile-time splat: Lane is template immediate for _mm_shuffle_ps. */
+    /**
+     * Compile-time splat: Lane is template immediate for _mm_shuffle_ps.
+     */
     template <int Lane>
     static MOHO_FORCEINLINE __m128 splat(
       __m128 v

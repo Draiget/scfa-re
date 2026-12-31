@@ -363,7 +363,9 @@ namespace
 {
   namespace net = scfa::online::link;
 
-  /** A stand-in for the master server on 127.0.0.1: takes every listing and keeps the map the last one names. */
+  /**
+   * A stand-in for the master server on 127.0.0.1: takes every listing and keeps the map the last one names.
+   */
   class StandInMaster
   {
   public:
@@ -398,7 +400,9 @@ namespace
       return "http://127.0.0.1:" + std::to_string(mPort);
     }
 
-    /** Waits up to 20 s for a listing on `map`. */
+    /**
+     * Waits up to 20 s for a listing on `map`.
+     */
     [[nodiscard]] bool Listed(
       const std::string& map
     )
@@ -416,7 +420,9 @@ namespace
       return false;
     }
 
-    /** Every answer from now on names these players on their way (issue #802), as JSON; empty: no such member. */
+    /**
+     * Every answer from now on names these players on their way (issue #802), as JSON; empty: no such member.
+     */
     void SetPeers(
       std::string json
     )
@@ -425,7 +431,9 @@ namespace
       mPeers = std::move(json);
     }
 
-    /** The server's outside addresses in the last listing. */
+    /**
+     * The server's outside addresses in the last listing.
+     */
     [[nodiscard]] std::vector<std::string> Punch()
     {
       std::lock_guard<std::mutex> guard(mLock);

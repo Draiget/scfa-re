@@ -763,7 +763,9 @@ namespace moho
     return cfunc_CAnimationManipulatorSetBoneEnabledL(moho::SCR_ResolveBindingState(luaContext));
   }
 
-  /** Publishes the `CAnimationManipulator:SetBoneEnabled(bone, value, include_decscendants=true)` Lua binder. */
+  /**
+   * Publishes the `CAnimationManipulator:SetBoneEnabled(bone, value, include_decscendants=true)` Lua binder.
+   */
   CScrLuaInitForm* func_CAnimationManipulatorSetBoneEnabled_LuaFuncDef()
   {
     static CScrLuaBinder binder(
@@ -1117,8 +1119,10 @@ namespace moho
       return animationTime;
     }
 
-    /// `UpdateTriggeredState` without the signal: whether the clip is done at
-    /// `animationTime`.
+    /**
+     * `UpdateTriggeredState` without the signal: whether the clip is done at
+     * `animationTime`.
+     */
     [[nodiscard]] bool ShouldSignalAt(
       const CAnimationManipulator& manipulator,
       const float animationTime
@@ -1132,7 +1136,9 @@ namespace moho
       return missingAnimation || zeroRate || (!manipulator.mLooping && (reachedStart || reachedEnd));
     }
 
-    /// The clip position, in frames, of `animationTime`.
+    /**
+     * The clip position, in frames, of `animationTime`.
+     */
     [[nodiscard]] float FramePositionAt(
       const AnimationClipHeader& clip,
       const float animationTime
@@ -1165,7 +1171,9 @@ namespace moho
   }
 
 #if SCFA_ARCH_64BIT
-  /** Added in our engine implementation (sim_PoseSteadySkip). */
+  /**
+   * Added in our engine implementation (sim_PoseSteadySkip).
+   */
   bool CAnimationManipulator::IsPoseSteady() const
   {
     const std::uint8_t lastKind = mPoseWriteKind;

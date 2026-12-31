@@ -368,8 +368,10 @@ namespace moho
 
   namespace
   {
-    /// The bucket tree's key order: by the texture's control block, and what
-    /// `owner_before` compares.
+    /**
+     * The bucket tree's key order: by the texture's control block, and what
+     * `owner_before` compares.
+     */
     [[nodiscard]] bool TextureOwnerBefore(
       const std::shared_ptr<ID3DTextureSheet>& lhs,
       const std::shared_ptr<ID3DTextureSheet>& rhs
@@ -1750,7 +1752,9 @@ namespace moho
     [[nodiscard]] TNode* PrevTreeNode(TNode* node);
   } // namespace
 
-  /** The per-frame command-graph render pass. */
+  /**
+   * The per-frame command-graph render pass.
+   */
   void UICommandGraph::DrawCommandGraphMesh(
     const GeomCamera3& camera,
     CD3DPrimBatcher& batcher,
@@ -2175,7 +2179,9 @@ namespace moho
       return parent;
     }
 
-    /** Predecessor mirror of `NextTreeNode` above. */
+    /**
+     * Predecessor mirror of `NextTreeNode` above.
+     */
     template <typename TNode>
     [[nodiscard]] TNode* PrevTreeNode(
       TNode* node

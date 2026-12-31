@@ -45,7 +45,9 @@ namespace
     return Building{"ueb5101", 1, 1, 0, 0, 1, 1, Deposit::kNone};
   }
 
-  /// FAF's own check, as the game asks it: everything free, or nothing.
+  /**
+   * FAF's own check, as the game asks it: everything free, or nothing.
+   */
   bool Anywhere(
     const Building&,
     float,
@@ -76,7 +78,9 @@ namespace
     }
   }
 
-  /// A draft of generators with plans at these places.
+  /**
+   * A draft of generators with plans at these places.
+   */
   Draft Generators(
     const std::vector<Place>& places
   )

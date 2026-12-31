@@ -53,7 +53,9 @@ namespace
     return false;
   }
 
-  /** Makes predictions whose p99 is the player count: negative while an estimate. */
+  /**
+   * Makes predictions whose p99 is the player count: negative while an estimate.
+   */
   struct SMade
   {
     std::atomic<int> quick{0};

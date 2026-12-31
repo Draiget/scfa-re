@@ -169,7 +169,9 @@ namespace moho
      * that offers it (NetPeerTransport.h).
      */
     [[nodiscard]] bool InGameChannel() const;
-    /** One game channel datagram from this connection's peer. Caller holds the connector lock. */
+    /**
+     * One game channel datagram from this connection's peer. Caller holds the connector lock.
+     */
     void ProcessGameChannelDatagram(const std::uint8_t* data, std::size_t size);
     /**
      * Issue #805: what the game channel took from the peer and what it turned away, by reason, and its state; empty
@@ -183,15 +185,25 @@ namespace moho
      * its ack, with its first send's serial and answering nothing, without touching its resend timer or count.
      */
     void SendDuplicate(SNetPacket* packet, std::int64_t nowUs);
-    /** net_DuplicateGapMs: the copies that are due go out; ms to the next one, -1 for none. */
+    /**
+     * net_DuplicateGapMs: the copies that are due go out; ms to the next one, -1 for none.
+     */
     int SendDueDuplicates(std::int64_t nowUs);
-    /** Game channel: starts it when the transport offers it; whether the stream now goes on it. */
+    /**
+     * Game channel: starts it when the transport offers it; whether the stream now goes on it.
+     */
     bool StartGameChannel();
-    /** Game channel: SendData's established state; the next wake in ms. */
+    /**
+     * Game channel: SendData's established state; the next wake in ms.
+     */
     int GameChannelSendData(std::int64_t nowUs);
-    /** Stream bytes from the peer, in order (a DATA packet's payload, or the game channel's). */
+    /**
+     * Stream bytes from the peer, in order (a DATA packet's payload, or the game channel's).
+     */
     void ConsumeInputBytes(const char* data, std::size_t size);
-    /** The peer's end of stream (an empty DATA packet, or the game channel's end marker). */
+    /**
+     * The peer's end of stream (an empty DATA packet, or the game channel's end marker).
+     */
     void ConsumeEndOfInput();
 
     void AdoptPacket(const SNetPacket* packet);

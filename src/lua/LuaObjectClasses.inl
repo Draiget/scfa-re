@@ -2117,7 +2117,9 @@ namespace
   bool ReadScrValue(LuaObject& out, LuaState* state, const scfa::BinaryReader* reader, int tablesLeft);
 } // namespace
 
-/** Deserializes one tagged Lua payload from a binary stream and recursively rebuilds nested table key/value pairs. */
+/**
+ * Deserializes one tagged Lua payload from a binary stream and recursively rebuilds nested table key/value pairs.
+ */
 void LuaObject::SCR_FromByteStream(
   LuaObject& out,
   LuaState* state,

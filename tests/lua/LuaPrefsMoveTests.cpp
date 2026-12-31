@@ -16,7 +16,9 @@ namespace
   class LuaPrefsMove : public scfa_lua_tests::LuaFixture
   {
   protected:
-    /** Runs userInit.lua over the preferences `prefs` (a Lua table constructor) sets up. */
+    /**
+     * Runs userInit.lua over the preferences `prefs` (a Lua table constructor) sets up.
+     */
     void RunUserInit(
       const std::string& prefs
     )

@@ -252,7 +252,9 @@ namespace moho
       std::int32_t topographicSamples
     );
 
-    /** Paints the cartographic terrain into the currently bound offscreen frame: clears it to opaque black. */
+    /**
+     * Paints the cartographic terrain into the currently bound offscreen frame: clears it to opaque black.
+     */
     void RenderTerrainStage0(const GeomCamera3& camera, bool mirrored);
 
     /**
@@ -325,7 +327,9 @@ namespace moho
    */
   std::int32_t InsertCartographicDecalBatchCopy(const CartographicDecalBatch& sourceBatch, Cartographic& owner);
 
-  /// Added in our engine implementation (water bodies): whether the cartographic textures were
-  /// built for other water bodies than `map` has now, so the view initializes them again.
+  /**
+   * Added in our engine implementation (water bodies): whether the cartographic textures were
+   * built for other water bodies than `map` has now, so the view initializes them again.
+   */
   [[nodiscard]] bool CartographicWaterBodiesStale(const STIMap& map) noexcept;
 } // namespace moho

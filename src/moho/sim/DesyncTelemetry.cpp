@@ -104,26 +104,42 @@ namespace moho
 
   namespace
   {
-    /// `/notelemetry`, read at startup.
+    /**
+     * `/notelemetry`, read at startup.
+     */
     bool gRefused = false;
-    /// The run sends no desync or crash record, not even an earlier run's (`/nobugreport` without `/telemetry`).
+    /**
+     * The run sends no desync or crash record, not even an earlier run's (`/nobugreport` without `/telemetry`).
+     */
     std::atomic<bool> gSimSpeedOnly{false};
 
-    /// A record is posted when queued, with the next record (the game end), and at the next start.
+    /**
+     * A record is posted when queued, with the next record (the game end), and at the next start.
+     */
     constexpr int kMaxAttempts = 3;
-    /// A dump upload, posted the same way, gets up to four more starts: a receiver that is down
-    /// during the game would otherwise get one try after it.
+    /**
+     * A dump upload, posted the same way, gets up to four more starts: a receiver that is down
+     * during the game would otherwise get one try after it.
+     */
     constexpr int kMaxFileAttempts = 6;
     constexpr int kTimeoutMs = 3000;
-    /// Sending or answering a dump upload, which can be megabytes.
+    /**
+     * Sending or answering a dump upload, which can be megabytes.
+     */
     constexpr int kFileTimeoutMs = 30000;
-    /// An outbox body that is a file to upload, not a JSON record (those start with `{`).
+    /**
+     * An outbox body that is a file to upload, not a JSON record (those start with `{`).
+     */
     constexpr const char kFilePrefix[] = "file:";
     constexpr std::size_t kMaxOutboxRecords = 32;
-    /// One outbox per process (`scfa_telemetry_outbox_<pid>.txt`), so two games logging to one
-    /// folder don't overwrite each other's; a starting sender takes over every other one there.
+    /**
+     * One outbox per process (`scfa_telemetry_outbox_<pid>.txt`), so two games logging to one
+     * folder don't overwrite each other's; a starting sender takes over every other one there.
+     */
     constexpr const char kOutboxPrefix[] = "scfa_telemetry_outbox_";
-    /// What a build before 2026-12-08 named its outbox: still read, so no record is lost across the update.
+    /**
+     * What a build before 2026-12-08 named its outbox: still read, so no record is lost across the update.
+     */
     constexpr const char kOldOutboxPrefix[] = "faf_telemetry_outbox_";
 
     struct SOutboxEntry
@@ -140,8 +156,10 @@ namespace moho
       std::string mPath;
     };
 
-    /// `appendLogs`: the collector's `/v1/logs` goes after the path unless it ends with it; a dump
-    /// endpoint is posted to as given.
+    /**
+     * `appendLogs`: the collector's `/v1/logs` goes after the path unless it ends with it; a dump
+     * endpoint is posted to as given.
+     */
     [[nodiscard]] bool ParseEndpoint(
       const std::string& url,
       SEndpoint& out,
@@ -185,8 +203,10 @@ namespace moho
       return !out.mHost.empty() && out.mPort > 0 && out.mPort < 65536;
     }
 
-    /// What one POST carries besides the body: its type, any further header lines
-    /// (`Name: value\r\n` each) and the send/receive timeout.
+    /**
+     * What one POST carries besides the body: its type, any further header lines
+     * (`Name: value\r\n` each) and the send/receive timeout.
+     */
     struct SPostKind
     {
       const char* mContentType = "application/json";
@@ -195,8 +215,10 @@ namespace moho
     };
 
 #if SCFA_PLATFORM_WINDOWS // system/network#web-request
-    /// WinHTTP, loaded at the first post: the import table stays as it is, so the headless exe's
-    /// allowed-DLL check (cmake/HeadlessImports.cmake) still holds.
+    /**
+     * WinHTTP, loaded at the first post: the import table stays as it is, so the headless exe's
+     * allowed-DLL check (cmake/HeadlessImports.cmake) still holds.
+     */
     struct SWinHttp
     {
       decltype(&::WinHttpOpen) Open = nullptr;
@@ -254,7 +276,9 @@ namespace moho
       return out;
     }
 
-    /// The HTTP status of one POST, or 0 when the request failed.
+    /**
+     * The HTTP status of one POST, or 0 when the request failed.
+     */
     [[nodiscard]] int Post(
       SWinHttp& http,
       const SEndpoint& endpoint,
@@ -342,7 +366,9 @@ namespace moho
     struct SWinHttp
     {};
 
-    /// Plain HTTP over a socket; https needs the Windows build (no TLS library here).
+    /**
+     * Plain HTTP over a socket; https needs the Windows build (no TLS library here).
+     */
     [[nodiscard]] int Post(
       SWinHttp&,
       const SEndpoint& endpoint,
@@ -424,8 +450,10 @@ namespace moho
       return files;
     }
 
-    /// Whether the process that owns `file` (its pid follows the prefix) still runs: two clients
-    /// that share a /log folder must not take each other's records.
+    /**
+     * Whether the process that owns `file` (its pid follows the prefix) still runs: two clients
+     * that share a /log folder must not take each other's records.
+     */
     [[nodiscard]] bool OwnerRunning(
       const std::filesystem::path& file,
       const unsigned long self
@@ -453,7 +481,9 @@ namespace moho
 #endif
     }
 
-    /// The `resource` part every request carries: the process, not the player.
+    /**
+     * The `resource` part every request carries: the process, not the player.
+     */
     [[nodiscard]] std::string ResourceJson()
     {
       CTelemetryAttributes resource;
@@ -474,7 +504,9 @@ namespace moho
       return "{\"attributes\":[" + resource.Json() + "]}";
     }
 
-    /// The sender: one thread, started by the first record or by a non-empty outbox at startup.
+    /**
+     * The sender: one thread, started by the first record or by a non-empty outbox at startup.
+     */
     class CSender
     {
     public:
@@ -497,8 +529,10 @@ namespace moho
         mSignal.notify_one();
       }
 
-      /// Waits until every queued record had its attempt, or `timeout` passed. On a timeout the process may exit next:
-      /// the sender stops posting.
+      /**
+       * Waits until every queued record had its attempt, or `timeout` passed. On a timeout the process may exit next:
+       * the sender stops posting.
+       */
       void WaitIdle(
         const std::chrono::milliseconds timeout
       )
@@ -674,7 +708,9 @@ namespace moho
         );
       }
 
-      /// The file an outbox entry uploads, or empty for a record.
+      /**
+       * The file an outbox entry uploads, or empty for a record.
+       */
       [[nodiscard]] static std::string UploadFile(
         const SOutboxEntry& entry
       )
@@ -684,7 +720,9 @@ namespace moho
           : std::string();
       }
 
-      /// A dump leaves the disk with its outbox entry; the recorder's zip stays.
+      /**
+       * A dump leaves the disk with its outbox entry; the recorder's zip stays.
+       */
       static void RemoveUploadFile(
         const SOutboxEntry& entry
       )
@@ -767,7 +805,9 @@ namespace moho
 
   namespace
   {
-    /// The bytes of the UTF-8 character that starts at `at`, a byte of 0x80 or more; 0 when it isn't one.
+    /**
+     * The bytes of the UTF-8 character that starts at `at`, a byte of 0x80 or more; 0 when it isn't one.
+     */
     [[nodiscard]] std::size_t Utf8Length(
       const std::string& text,
       const std::size_t at

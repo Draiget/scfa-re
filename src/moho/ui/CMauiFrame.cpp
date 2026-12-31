@@ -97,7 +97,9 @@ namespace
     }
   }
 
-  /** The key and name of the script function `control` runs as OnFrame. */
+  /**
+   * The key and name of the script function `control` runs as OnFrame.
+   */
   OnFrameSite& FindOnFrameSite(
     moho::CMauiControl* const control
   )
@@ -155,7 +157,9 @@ namespace
     return sites.emplace(key, std::move(site)).first->second;
   }
 
-  /** Runs one control's frame call under the profiler and returns the ticks the call itself took. */
+  /**
+   * Runs one control's frame call under the profiler and returns the ticks the call itself took.
+   */
   std::int64_t ProfiledControlFrame(
     moho::CMauiControl* const control,
     const float deltaSeconds
@@ -700,7 +704,9 @@ namespace moho
 
   namespace
   {
-    /** Records and draws a pass's kept blocks (UiKeptBlocks.h) with the instanced interface renderer. */
+    /**
+     * Records and draws a pass's kept blocks (UiKeptBlocks.h) with the instanced interface renderer.
+     */
     class KeptBlockClient final : public UiKeptClient
     {
     public:
@@ -760,7 +766,9 @@ namespace moho
       UiEffectBatch& mEffects;
     };
 
-    /** Its layout is read here, also when it drew nothing, so a later change is reported (LookChanged). */
+    /**
+     * Its layout is read here, also when it drew nothing, so a later change is reported (LookChanged).
+     */
     [[nodiscard]] bool LayoutWatched(
       CMauiControl& control
     )
@@ -769,7 +777,9 @@ namespace moho
       return control.mLayoutValid && !control.mLayoutObserverFailed;
     }
 
-    /** The control's class draws from its members and layout alone, so it draws the same until one changes. */
+    /**
+     * The control's class draws from its members and layout alone, so it draws the same until one changes.
+     */
     [[nodiscard]] bool DrawsFromItsState(
       CMauiControl& control
     )
@@ -798,7 +808,9 @@ namespace moho
       return LayoutWatched(control);
     }
 
-    /** A plain group: it draws nothing, so nothing it is told changes a block it lies in. */
+    /**
+     * A plain group: it draws nothing, so nothing it is told changes a block it lies in.
+     */
     [[nodiscard]] bool DrawsNothing(
       const CMauiControl& control
     )

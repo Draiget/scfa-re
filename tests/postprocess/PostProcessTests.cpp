@@ -1067,7 +1067,9 @@ namespace
     bool onSnow = false; // the marks lie on snow, with a unit two world units tall standing there (InUnit)
     float packed = 0.0f; // which pixel of a block of 2x2 its colour is of (snowblocks::Packed)
 
-    /** The pixels of the view that show the unit; its sides cut through blocks of 2x2. */
+    /**
+     * The pixels of the view that show the unit; its sides cut through blocks of 2x2.
+     */
     static constexpr bool InUnit(
       const int x,
       const int y
@@ -1076,7 +1078,9 @@ namespace
       return x >= 61 && x < 84 && y >= 50 && y < 93;
     }
 
-    /** `blocks`: each pixel gets what a colour for its block of 2x2 gives it, as a card that shades so does. */
+    /**
+     * `blocks`: each pixel gets what a colour for its block of 2x2 gives it, as a card that shades so does.
+     */
     bool Init(
       const moho::HitMarkShaders built = moho::HitMarkShaders::Plain,
       const bool blocks = false
@@ -1121,7 +1125,9 @@ float4 BlocksPS(MarkVertex input) : SV_Target
         SUCCEEDED(device->CreatePixelShader(pixel->GetBufferPointer(), pixel->GetBufferSize(), nullptr, &pixelShader));
     }
 
-    /** A large blast's burnt ground, as HitMarks::Add makes it, at the middle of the view plus `x`, `z`. */
+    /**
+     * A large blast's burnt ground, as HitMarks::Add makes it, at the middle of the view plus `x`, `z`.
+     */
     static Mark Wide(
       const float x,
       const float z,
@@ -1432,7 +1438,9 @@ TEST(
 
 namespace
 {
-  /** Craters of all ages dug into one another, one in five hardly there any more, and wide burnt ground under some. */
+  /**
+   * Craters of all ages dug into one another, one in five hardly there any more, and wide burnt ground under some.
+   */
   std::vector<MarkedGround::Mark> ShelledField()
   {
     std::mt19937 random(20261230U);
@@ -1457,7 +1465,9 @@ namespace
     return field;
   }
 
-  /** Runs one compute program of the marks on `run`'s device; what it wrote into its buffer of `values`. */
+  /**
+   * Runs one compute program of the marks on `run`'s device; what it wrote into its buffer of `values`.
+   */
   std::vector<std::uint32_t> Compute(
     MarkedGround& run,
     const std::string& source,

@@ -17,7 +17,9 @@
 
 namespace
 {
-  /// A deterministic occupancy per cluster origin, recording the order the clusters are asked for.
+  /**
+   * A deterministic occupancy per cluster origin, recording the order the clusters are asked for.
+   */
   class RecordingSource final : public scfa::HaStar::IOccupationSource
   {
   public:
@@ -229,7 +231,9 @@ TEST(
 
 namespace
 {
-  /// Sets `sim_PathFastSearch`'s variable for one scope.
+  /**
+   * Sets `sim_PathFastSearch`'s variable for one scope.
+   */
   class FastSearchScope
   {
   public:
@@ -298,7 +302,9 @@ namespace
     float mTag;
   };
 
-  /// Random finds, inserts and clears against a std::map; `keys` is how many different keys are drawn.
+  /**
+   * Random finds, inserts and clears against a std::map; `keys` is how many different keys are drawn.
+   */
   void CheckSmallTableAgainstAMap(
     const unsigned keys,
     const unsigned seed
@@ -348,7 +354,9 @@ namespace
     }
   }
 
-  /// A square of cells, each closed with the chance `closedPerMille`, cut into the 9x9 windows of level 1.
+  /**
+   * A square of cells, each closed with the chance `closedPerMille`, cut into the 9x9 windows of level 1.
+   */
   class RandomGround
   {
   public:
@@ -389,7 +397,9 @@ namespace
     std::vector<bool> mOpen;
   };
 
-  /// The clusters one level up: each from its 4x4 children, `side` children along an edge.
+  /**
+   * The clusters one level up: each from its 4x4 children, `side` children along an edge.
+   */
   [[nodiscard]] std::vector<scfa::HaStar::Cluster> BuildParents(
     const std::vector<scfa::HaStar::Cluster>& children,
     const int side,

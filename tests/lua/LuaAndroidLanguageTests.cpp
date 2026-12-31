@@ -59,7 +59,9 @@ namespace
         end)");
     }
 
-    /** One start of the game: FAF's userInit.lua reads the saved language, then the hook runs. */
+    /**
+     * One start of the game: FAF's userInit.lua reads the saved language, then the hook runs.
+     */
     void Start()
     {
       Run(R"(

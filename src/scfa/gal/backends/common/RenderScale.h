@@ -32,13 +32,19 @@
 //   covers of each.
 namespace scfa::gal
 {
-  /** The largest share of the window's width and height the world is drawn at. */
+  /**
+   * The largest share of the window's width and height the world is drawn at.
+   */
   inline constexpr float kLargestRenderShare = 2.0f;
 
-  /** The smallest one: a ninth of the pixels. Temporal anti-aliasing rebuilds the rest from the last frames. */
+  /**
+   * The smallest one: a ninth of the pixels. Temporal anti-aliasing rebuilds the rest from the last frames.
+   */
   inline constexpr float kSmallestRenderShare = 1.0f / 3.0f;
 
-  /** @brief Whether a share of the window is so close to 1 that the world is drawn at the window's size. */
+  /**
+   * @brief Whether a share of the window is so close to 1 that the world is drawn at the window's size.
+   */
   [[nodiscard]] constexpr bool DrawsAtWindowSize(
     const float share
   ) noexcept
@@ -99,7 +105,9 @@ namespace scfa::gal
     return std::max(share, 1.0f);
   }
 
-  /** About how many pixels of world `ren_RenderScaleHighest` 0 (Automatic) draws at most: between 720p and 1080p. */
+  /**
+   * About how many pixels of world `ren_RenderScaleHighest` 0 (Automatic) draws at most: between 720p and 1080p.
+   */
   inline constexpr float kAutomaticRenderPixels = 1.5e6f;
 
   /**
@@ -116,7 +124,9 @@ namespace scfa::gal
     return pixels > kAutomaticRenderPixels ? std::sqrt(kAutomaticRenderPixels / pixels) : 1.0f;
   }
 
-  /** @brief The share of each side of the window that Default (`ren_RenderScale` below 0) draws, before its limit. */
+  /**
+   * @brief The share of each side of the window that Default (`ren_RenderScale` below 0) draws, before its limit.
+   */
   inline constexpr float kDefaultRenderShare = 0.75f;
 
   /**
@@ -147,7 +157,9 @@ namespace scfa::gal
     return std::min(1.0f, std::max(kDefaultRenderShare, fullHd));
   }
 
-  /** @brief The size chosen for the 3D picture as a share of the window's, for each side: 1 without such a size. */
+  /**
+   * @brief The size chosen for the 3D picture as a share of the window's, for each side: 1 without such a size.
+   */
   struct PictureSizeShare
   {
     float ofWindow = 1.0f;
@@ -256,7 +268,9 @@ namespace scfa::gal
     return enabled && taa == 0 && (aa == 0 || aa == 1) && sharpen >= 0.0f && sharpen <= 0.25f && scaleSharpness >= 0.0f;
   }
 
-  /** Size of the scaled target for a window extent: rounded up, at least 1. */
+  /**
+   * Size of the scaled target for a window extent: rounded up, at least 1.
+   */
   [[nodiscard]] inline std::uint32_t RenderScaleExtent(
     const std::uint32_t extent,
     const float factor
@@ -266,7 +280,9 @@ namespace scfa::gal
     return std::max(1U, static_cast<std::uint32_t>(scaled));
   }
 
-  /** Integer pixel rectangle (x, y, width, height). */
+  /**
+   * Integer pixel rectangle (x, y, width, height).
+   */
   struct RenderScaleRect
   {
     int x = 0;
@@ -304,7 +320,9 @@ namespace scfa::gal
     return rect;
   }
 
-  /** The b0 block of the programs (float4s, so every backend lays it out alike). */
+  /**
+   * The b0 block of the programs (float4s, so every backend lays it out alike).
+   */
   struct RenderScaleConstants
   {
     float source[4]; ///< texels of the scaled target: x, y, width, height of the region that is upscaled

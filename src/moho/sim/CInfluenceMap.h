@@ -94,7 +94,9 @@ namespace moho
     float economyInfluence;
     float unknownInfluence;
 
-    /** The fourteen fields in declaration order, for the archive. */
+    /**
+     * The fourteen fields in declaration order, for the archive.
+     */
     [[nodiscard]] std::array<float*, 14> Fields() noexcept;
 
     void Clear() noexcept;
@@ -279,8 +281,10 @@ namespace moho
       moho::math::Vector3f mPosition;
       ReconBlip* mBlip;
     };
-    /// Added in our engine implementation: `UpdateBlipPosition` for each of `places` (different blips), asking for the
-    /// lines of the next ones ahead.
+    /**
+     * Added in our engine implementation: `UpdateBlipPosition` for each of `places` (different blips), asking for the
+     * lines of the next ones ahead.
+     */
     void UpdateBlipPositions(std::span<const SBlipPlace> places);
 #endif
 
@@ -351,8 +355,10 @@ namespace moho
     void UpsertBlipCell(std::uint32_t blipId, std::int32_t cellIndex);
     void RemoveBlipCell(std::uint32_t blipId);
 #if SCFA_ARCH_64BIT
-    /// Added in our engine implementation (sim_ThreatBlipIndex): what `mBlipCells` holds for a blip. The entry
-    /// itself is found in that cell's sorted array: entries move when their cell changes.
+    /**
+     * Added in our engine implementation (sim_ThreatBlipIndex): what `mBlipCells` holds for a blip. The entry
+     * itself is found in that cell's sorted array: entries move when their cell changes.
+     */
     struct SBlipIndexValue
     {
       std::int32_t mCell = 0;
@@ -387,25 +393,33 @@ namespace moho
     BlipCellMap mBlipCells;
     fa::vector<InfluenceGrid> mMapEntries;
 #if SCFA_ARCH_64BIT
-    /// Added in our engine implementation (sim_ThreatBlipIndex): `mBlipCells` again as a flat table, with each blip's
-    /// entry node, so a blip's position update finds its entry without walking two trees. Built from the trees on
-    /// first use and after a load (`mBlipIndexValid`), then kept in step by every change to `mBlipCells`. The trees
-    /// stay what is saved and walked; tree nodes don't move, so the entry pointers hold until the entry is erased,
-    /// which always drops the blip's `mBlipCells` record too.
+    /**
+     * Added in our engine implementation (sim_ThreatBlipIndex): `mBlipCells` again as a flat table, with each blip's
+     * entry node, so a blip's position update finds its entry without walking two trees. Built from the trees on
+     * first use and after a load (`mBlipIndexValid`), then kept in step by every change to `mBlipCells`. The trees
+     * stay what is saved and walked; tree nodes don't move, so the entry pointers hold until the entry is erased,
+     * which always drops the blip's `mBlipCells` record too.
+     */
     scfa::core::FlatGenerationMap<SBlipIndexValue> mBlipIndex{8};
     bool mBlipIndexValid = false;
-    /// Added in our engine implementation (sim_ThreatZeroCells): 1 for a cell whose per-army threat rows `Update`
-    /// left all zero; the next `Update` need not clear them again. Only `Update` writes those rows; empty after
-    /// construction or a load.
+    /**
+     * Added in our engine implementation (sim_ThreatZeroCells): 1 for a cell whose per-army threat rows `Update`
+     * left all zero; the next `Update` need not clear them again. Only `Update` writes those rows; empty after
+     * construction or a load.
+     */
     std::vector<std::uint8_t> mCellThreatsZero;
 #endif
   };
 
-  /// Added in our engine implementation: see `CInfluenceMap::mBlipIndex`
-  /// (64-bit).
+  /**
+   * Added in our engine implementation: see `CInfluenceMap::mBlipIndex`
+   * (64-bit).
+   */
   extern bool sim_ThreatBlipIndex;
-  /// Added in our engine implementation: see `CInfluenceMap::mCellThreatsZero`
-  /// (64-bit).
+  /**
+   * Added in our engine implementation: see `CInfluenceMap::mCellThreatsZero`
+   * (64-bit).
+   */
   extern bool sim_ThreatZeroCells;
 } // namespace moho
 

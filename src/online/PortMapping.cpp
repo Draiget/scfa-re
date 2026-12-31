@@ -23,7 +23,9 @@ namespace scfa::online
   {
     std::atomic<PortMappingLog> gLog{nullptr};
 
-    /** The kind of an address that is no IPv4 one. */
+    /**
+     * The kind of an address that is no IPv4 one.
+     */
     [[nodiscard]] EAddressKind ClassifyIpv6(
       const remote::net::IpAddress& ip
     )

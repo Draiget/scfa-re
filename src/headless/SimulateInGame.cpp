@@ -97,7 +97,9 @@ namespace
 #endif
   };
 
-  /** Plays the game to its end; returns how it ended, for the log and the player. */
+  /**
+   * Plays the game to its end; returns how it ended, for the log and the player.
+   */
   [[nodiscard]] std::string Play(
     scfa::headless::SReplayOptions options
   )
@@ -129,7 +131,9 @@ namespace
   // The last one made, for `gStopEmbeddedSim`. Main thread only.
   CSimulateInGame* sPart = nullptr;
 
-  /** The simulating part on threads of this process. Every call comes from the main thread. */
+  /**
+   * The simulating part on threads of this process. Every call comes from the main thread.
+   */
   class CSimulateInGame final : public scfa::online::ISimulatingPart
   {
   public:
@@ -255,7 +259,9 @@ namespace
     std::thread mThread;
   };
 
-  /** The options the program would read from its command line for `spec`. */
+  /**
+   * The options the program would read from its command line for `spec`.
+   */
   [[nodiscard]] std::expected<scfa::headless::SReplayOptions, std::string> OptionsOf(
     const scfa::online::SimulatingProgramSpec& spec
   )

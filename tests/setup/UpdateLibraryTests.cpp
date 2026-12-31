@@ -47,7 +47,9 @@ namespace
     return "-----BEGIN PRIVATE KEY-----\n" + Base64(der) + "\n-----END PRIVATE KEY-----\n";
   }
 
-  /** `seed` as `openssl genpkey -algorithm ed25519` writes a private key. */
+  /**
+   * `seed` as `openssl genpkey -algorithm ed25519` writes a private key.
+   */
   std::string PrivateKeyPem(
     const moho::Ed25519Key& seed
   )
@@ -57,7 +59,9 @@ namespace
     return PemOf(der);
   }
 
-  /** `seed` as a version 1 OneAsymmetricKey with its [1] public key (RFC 8410 section 10.3), the DER bytes. */
+  /**
+   * `seed` as a version 1 OneAsymmetricKey with its [1] public key (RFC 8410 section 10.3), the DER bytes.
+   */
   std::string PrivateKeyV1Der(
     const moho::Ed25519Key& seed
   )

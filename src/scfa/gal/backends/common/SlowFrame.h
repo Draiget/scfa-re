@@ -10,7 +10,9 @@
 // (`d3d_SlowFrameLog`).
 namespace scfa::gal
 {
-  /** The moments of one frame. */
+  /**
+   * The moments of one frame.
+   */
   struct FrameMoments
   {
     std::uint64_t number = 0U;
@@ -55,7 +57,9 @@ namespace scfa::gal
     return "";
   }
 
-  /** The parts of one slow frame, in milliseconds. */
+  /**
+   * The parts of one slow frame, in milliseconds.
+   */
   struct SlowFrameParts
   {
     double wall = 0.0;        ///< start of the frame to the start of the next

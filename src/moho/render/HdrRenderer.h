@@ -91,7 +91,9 @@ namespace moho
      */
     void NoteHeadCleared(int head);
 
-    /** The interface frames under the world views are drawn. */
+    /**
+     * The interface frames under the world views are drawn.
+     */
     void EndHeadFrames() noexcept;
 
     /**
@@ -109,7 +111,9 @@ namespace moho
      */
     bool EndView(bool intoFrameCopy = false);
 
-    /** Restores the head and the frame copy without drawing, for a view whose frame is dropped by an error. */
+    /**
+     * Restores the head and the frame copy without drawing, for a view whose frame is dropped by an error.
+     */
     void DropView() noexcept;
 
     /**
@@ -120,7 +124,9 @@ namespace moho
     void BeginInterface(const ScreenCover* cover = nullptr);
     void EndInterface();
 
-    /** Added in our engine implementation (`ren_HdrUiRect`): whether a cover given to `BeginInterface` is used now. */
+    /**
+     * Added in our engine implementation (`ren_HdrUiRect`): whether a cover given to `BeginInterface` is used now.
+     */
     [[nodiscard]] bool TakesCover() const noexcept;
 
     /**
@@ -136,13 +142,17 @@ namespace moho
      */
     void SetMeterArea(const float* corners, float settle) noexcept;
 
-    /** Whether the float frame is bound now (between `BeginView` and `EndView`): light above white is kept. */
+    /**
+     * Whether the float frame is bound now (between `BeginView` and `EndView`): light above white is kept.
+     */
     [[nodiscard]] bool InView() const noexcept
     {
       return mInView;
     }
 
-    /** Whether `EndView` mapped a frame with a tone curve since the last call; asked once per head and frame. */
+    /**
+     * Whether `EndView` mapped a frame with a tone curve since the last call; asked once per head and frame.
+     */
     [[nodiscard]] bool TakeMapped() noexcept
     {
       return std::exchange(mMapped, false);
@@ -164,21 +174,31 @@ namespace moho
       }
     };
 
-    /** Whether `ren_Hdr` is on and the last device it was tried on could draw it. */
+    /**
+     * Whether `ren_Hdr` is on and the last device it was tried on could draw it.
+     */
     [[nodiscard]] bool Runs() const noexcept;
 
-    /** Whether a device can draw the world into a floating-point frame (`ren_Hdr`): asks only, and makes nothing. */
+    /**
+     * Whether a device can draw the world into a floating-point frame (`ren_Hdr`): asks only, and makes nothing.
+     */
     [[nodiscard]] static bool DeviceCanDraw(scfa::gal::Device& device);
 
   private:
     [[nodiscard]] bool IsSupported();
     [[nodiscard]] bool EnsureTargets(int width, int height);
-    /** Whether this view's interface passes are marked at all. */
+    /**
+     * Whether this view's interface passes are marked at all.
+     */
     [[nodiscard]] bool MarksInterface() const noexcept;
-    /** Meters the float frame and eases the automatic exposure; whether `mExposure` holds it for this frame. */
+    /**
+     * Meters the float frame and eases the automatic exposure; whether `mExposure` holds it for this frame.
+     */
     [[nodiscard]] bool
     MeterExposure(scfa::gal::RenderTarget* scene, scfa::gal::RenderTarget* mask, const float view[4], bool area);
-    /** Spreads the float frame's light above white into the bloom levels; the largest one, or null without bloom. */
+    /**
+     * Spreads the float frame's light above white into the bloom levels; the largest one, or null without bloom.
+     */
     [[nodiscard]] scfa::gal::RenderTarget* Bloom(scfa::gal::RenderTarget* scene);
     [[nodiscard]] bool EnsureBloomLevels();
 

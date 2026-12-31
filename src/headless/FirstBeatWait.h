@@ -10,7 +10,9 @@
 
 namespace scfa::headless
 {
-  /** The first beat waits for this served player: it is in the game, plays from here and hasn't said that it loaded. */
+  /**
+   * The first beat waits for this served player: it is in the game, plays from here and hasn't said that it loaded.
+   */
   [[nodiscard]] inline bool FirstBeatWaitsFor(
     const server::CServerNet::SSeatState& seat
   ) noexcept

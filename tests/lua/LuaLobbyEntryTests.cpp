@@ -26,7 +26,9 @@ namespace
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
   }
 
-  /** A file of the room as a table of the test's, for the imports there. */
+  /**
+   * A file of the room as a table of the test's, for the imports there.
+   */
   [[nodiscard]] std::string RoomModule(
     const std::string& table,
     const std::string& file
@@ -37,7 +39,9 @@ namespace
       ")\nLoad() end\n";
   }
 
-  /** roomscreen.lua and roomactions.lua as `roomScreen` and `roomActions`. */
+  /**
+   * roomscreen.lua and roomactions.lua as `roomScreen` and `roomActions`.
+   */
   [[nodiscard]] std::string RoomScreen()
   {
     return RoomModule("roomScreen", "roomscreen.lua") + RoomModule("roomActions", "roomactions.lua");

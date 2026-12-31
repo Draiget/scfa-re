@@ -918,7 +918,9 @@ CScrLuaInitForm* moho::func_CAiBrainCreateUnitNearSpot_LuaFuncDef()
   return &binder;
 }
 
-/** `brain:CreateResourceBuildingNearest(structureName, posX, posY)` worker. */
+/**
+ * `brain:CreateResourceBuildingNearest(structureName, posX, posY)` worker.
+ */
 int moho::cfunc_CAiBrainCreateResourceBuildingNearestL(
   LuaPlus::LuaState* const state
 )

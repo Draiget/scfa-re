@@ -164,7 +164,9 @@ TEST(
 
 namespace
 {
-  /** Saves one blip's recon record and loads it back, in exact (multiplayer save) or retail mode. */
+  /**
+   * Saves one blip's recon record and loads it back, in exact (multiplayer save) or retail mode.
+   */
   moho::SPerArmyReconInfo RoundTripReconInfo(
     const moho::SPerArmyReconInfo& saved,
     const bool exact

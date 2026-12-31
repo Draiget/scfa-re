@@ -83,7 +83,9 @@ end
       }
     }
 
-    /** A script's path inside its archive ("lua/sim/score.lua"), or Lua's short name. */
+    /**
+     * A script's path inside its archive ("lua/sim/score.lua"), or Lua's short name.
+     */
     [[nodiscard]] std::string SourceName(
       const lua_Debug& frame
     )

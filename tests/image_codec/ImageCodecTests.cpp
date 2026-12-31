@@ -63,7 +63,9 @@ namespace
     {DXGI_FORMAT_R32G32B32A32_FLOAT, "R32G32B32A32F"},
   };
 
-  /** Fills the image with varied bytes that survive a format round trip: no NaN, X8 opaque. */
+  /**
+   * Fills the image with varied bytes that survive a format round trip: no NaN, X8 opaque.
+   */
   void FillPattern(
     Image& image
   )
@@ -121,7 +123,9 @@ namespace
     return image;
   }
 
-  /** The reload UpdateSurface does: the destination's format, size and level count. */
+  /**
+   * The reload UpdateSurface does: the destination's format, size and level count.
+   */
   [[nodiscard]] HRESULT Reload(
     ImageCodec& codec,
     const std::vector<std::uint8_t>& file,
@@ -140,7 +144,9 @@ namespace
     return codec.Decode(file.data(), file.size(), options, out);
   }
 
-  /** Levels under 4x4 of a block format are left out: D3DX11's round trip changes their bytes. */
+  /**
+   * Levels under 4x4 of a block format are left out: D3DX11's round trip changes their bytes.
+   */
   [[nodiscard]] bool SameLevels(
     const Image& a,
     const Image& b
@@ -190,7 +196,9 @@ namespace
     return true;
   }
 
-  /** True when this D3DX11 can't load the format even from a file it wrote itself. */
+  /**
+   * True when this D3DX11 can't load the format even from a file it wrote itself.
+   */
   [[nodiscard]] bool D3dxRefusesFormat(
     ImageCodec& codec,
     const Image& source
@@ -403,7 +411,9 @@ namespace
     scfa::gal::imaging::gDdsDirectLoad = oldDirect;
   }
 
-  /** An uncompressed B8G8R8A8 DDS volume, each level filled with `pixel(level)`; WriteDds doesn't encode volumes. */
+  /**
+   * An uncompressed B8G8R8A8 DDS volume, each level filled with `pixel(level)`; WriteDds doesn't encode volumes.
+   */
   template <typename Pixel>
   [[nodiscard]] std::vector<std::uint8_t> MakeVolumeDds(
     const std::uint32_t width,
@@ -445,7 +455,9 @@ namespace
     return file;
   }
 
-  /** The codec decodes with d3dx11_43.dll only where it is installed: DirectXTex is asked on every machine. */
+  /**
+   * The codec decodes with d3dx11_43.dll only where it is installed: DirectXTex is asked on every machine.
+   */
   template <typename Test>
   void WithBothDecoders(
     ImageCodec& codec,
@@ -631,7 +643,9 @@ namespace
     }
   }
 
-  /** Encode, which is D3DX11's writer where it has one: the same texels come back either way. */
+  /**
+   * Encode, which is D3DX11's writer where it has one: the same texels come back either way.
+   */
   void TestEncodeMatchesWriteDds(
     ImageCodec& codec
   )
@@ -690,7 +704,9 @@ namespace
     return bytes;
   }
 
-  /** An 8x8 picture on which Microsoft's 64-bit d3dx11_43.dll faults as it compresses its second level. */
+  /**
+   * An 8x8 picture on which Microsoft's 64-bit d3dx11_43.dll faults as it compresses its second level.
+   */
   void TestPictureD3dxFaultsOn(
     ImageCodec& codec
   )
@@ -712,7 +728,9 @@ namespace
     );
   }
 
-  /** A TGA file, its size, and its pixels as B8G8R8A8 rows from the top (null: the file is refused). */
+  /**
+   * A TGA file, its size, and its pixels as B8G8R8A8 rows from the top (null: the file is refused).
+   */
   struct TgaCase
   {
     const char* what;

@@ -19,16 +19,22 @@ namespace scfa::remote::client
   class CCommandCookies
   {
   public:
-    /// The server's answer is the last beat closed when the order came, so the sim runs the order in the next one.
+    /**
+     * The server's answer is the last beat closed when the order came, so the sim runs the order in the next one.
+     */
     static constexpr std::int32_t kBeatsAfterAnswer = 1;
 
-    /** A command was sent. */
+    /**
+     * A command was sent.
+     */
     void Sent() noexcept
     {
       ++mSent;
     }
 
-    /** The last command sent, 0 before the first. */
+    /**
+     * The last command sent, 0 before the first.
+     */
     [[nodiscard]] std::int32_t Cookie() const noexcept
     {
       return mSent;
@@ -62,7 +68,9 @@ namespace scfa::remote::client
       }
     }
 
-    /** The newest cookie whose command the data of `beat` holds. */
+    /**
+     * The newest cookie whose command the data of `beat` holds.
+     */
     [[nodiscard]] std::int32_t Taken(
       const std::int32_t beat
     ) noexcept

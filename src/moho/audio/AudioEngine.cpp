@@ -287,7 +287,9 @@ namespace
     return category != nullptr && *category != '\0';
   }
 
-  /** Finds one category-volume slot by category id or inserts a defaulted slot (`1.0f`) and returns its volume lane. */
+  /**
+   * Finds one category-volume slot by category id or inserts a defaulted slot (`1.0f`) and returns its volume lane.
+   */
   [[nodiscard]] float* FindOrInsertCategoryVolume(
     fa::map<std::uint16_t, float>& map,
     const std::uint16_t category
@@ -992,14 +994,16 @@ namespace moho
    */
   const char* func_SoundErrorCodeToMsg(int errorCode);
 
-  /// What `IXACTEngine::GetFinalMixFormat` writes is a `WAVEFORMATEXTENSIBLE`,
-  /// and `<mmreg.h>` is already included above, so this is the platform's own
-  /// struct rather than a local restatement of it.
-  ///
-  /// XACT wrote the trailing GUID sixteen bytes past the end of the stack
-  /// object, and `/RTC` stopped startup on "Run-Time Check Failure #2 - Stack
-  /// around the variable 'finalMixFormat' was corrupted". The asserts below are
-  /// kept because that is the failure they catch.
+  /**
+   * What `IXACTEngine::GetFinalMixFormat` writes is a `WAVEFORMATEXTENSIBLE`,
+   * and `<mmreg.h>` is already included above, so this is the platform's own
+   * struct rather than a local restatement of it.
+   *
+   * XACT wrote the trailing GUID sixteen bytes past the end of the stack
+   * object, and `/RTC` stopped startup on "Run-Time Check Failure #2 - Stack
+   * around the variable 'finalMixFormat' was corrupted". The asserts below are
+   * kept because that is the failure they catch.
+   */
   static_assert(
     offsetof(WAVEFORMATEXTENSIBLE, dwChannelMask) == 0x14,
     "WAVEFORMATEXTENSIBLE::dwChannelMask offset must be 0x14"

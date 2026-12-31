@@ -166,7 +166,9 @@ static constinit thread_local const void* gLeanTailWatched = nullptr; // set by 
 #define SCFA_LEAN_ALSO(name)
 #define SCFA_LEAN_END }
 
-/// LuaLeanIndex apart from the handlers, which then keep nothing across a call on their fast path.
+/**
+ * LuaLeanIndex apart from the handlers, which then keep nothing across a call on their fast path.
+ */
 [[gnu::noinline]] static const TObject* LeanTailIndex(
   lua_State* const L,
   const TObject* const t,
@@ -209,7 +211,9 @@ SCFA_LEAN_NEXT();
     [[maybe_unused]] const StkId ra = base + LuaGetArgA(i);
 #define SCFA_LEAN_GO_NEXT(name) [[clang::musttail]] return LeanTailNext##name(SCFA_LEAN_ARGS)
 
-/// The value of a string key that `t` itself lacks, from its `__index` table; null when that takes more steps.
+/**
+ * The value of a string key that `t` itself lacks, from its `__index` table; null when that takes more steps.
+ */
 [[clang::always_inline]] static inline const TObject* LeanNextIndex(
   lua_State* const L,
   const TObject* const t,
@@ -294,7 +298,9 @@ if (value == nullptr || (value->tt == LUA_TNIL && key->tt != LUA_TSTRING)) {
 SCFA_LEAN_NEXT();
 }
 
-/// A number key that isn't in the array, or any of nil: nil, when nothing behind the table has an `__index`.
+/**
+ * A number key that isn't in the array, or any of nil: nil, when nothing behind the table has an `__index`.
+ */
 SCFA_LEAN_FUNCTION(
   AbsentGetTable
 )
@@ -475,7 +481,9 @@ SCFA_LEAN_COMPARED(c->value.n >= b->value.n);
 #define SCFA_LUA_JOINED_FETCH() (i = *pc++)
 #define SCFA_LUA_JOINED_GO(name) [[clang::musttail]] return LeanTail##name(SCFA_LEAN_ARGS)
 
-/// The value of the table read `i`, whose key is of a known kind, or null.
+/**
+ * The value of the table read `i`, whose key is of a known kind, or null.
+ */
 [[clang::always_inline]] static inline const TObject* LeanReadName(
   const Instruction i,
   const StkId base,
@@ -604,7 +612,9 @@ SCFA_LUA_JOINED(AddRegister) { SCFA_LUA_JOINED_ADD(); SCFA_LUA_JOINED_FETCH(); S
 SCFA_LUA_JOINED(AddLess) { SCFA_LUA_JOINED_ADD(); SCFA_LUA_JOINED_FETCH(); SCFA_LUA_JOINED_GO(ShortLt); }
 // clang-format on
 
-/// `x == true`: Join has looked that the second operand is the value just loaded, and the first is another one.
+/**
+ * `x == true`: Join has looked that the second operand is the value just loaded, and the first is another one.
+ */
 SCFA_LUA_JOINED(
   BoolEqual
 )
@@ -627,7 +637,9 @@ SCFA_LUA_JOINED(
 #undef SCFA_LUA_JOINED_ADD
 #undef SCFA_LUA_JOINED_TEST
 
-/// The first or next instruction of the running frame, whose function is `running`; no hook is set.
+/**
+ * The first or next instruction of the running frame, whose function is `running`; no hook is set.
+ */
 #define SCFA_LEAN_ENTER(running, at)                                                                                   \
   do {                                                                                                                 \
     LClosure* const entered = (running);                                                                               \
@@ -743,8 +755,10 @@ SCFA_LEAN_FUNCTION(
   return LuaExecuteLean<false, true, true>(L);
 }
 
-/// OP_CALL and OP_TAILCALL of a watched state. LeanTailHook runs after an engine function, but not after a built-in in
-/// place, which is therefore made here.
+/**
+ * OP_CALL and OP_TAILCALL of a watched state. LeanTailHook runs after an engine function, but not after a built-in in
+ * place, which is therefore made here.
+ */
 SCFA_LEAN_FUNCTION(
   WatchedCall
 )
@@ -765,7 +779,9 @@ SCFA_LEAN_FUNCTION(
   [[clang::musttail]] return kLeanTailTargets[LuaGetOpcode(i)](SCFA_LEAN_ARGS);
 }
 
-/// Every instruction of a watched state while a script has to end.
+/**
+ * Every instruction of a watched state while a script has to end.
+ */
 SCFA_LEAN_FUNCTION(
   WatchedStop
 )
@@ -775,7 +791,9 @@ SCFA_LEAN_FUNCTION(
   [[clang::musttail]] return kLeanTailWatchedTargets[LuaGetOpcode(i)](SCFA_LEAN_ARGS);
 }
 
-/// Every instruction of every state while the scripts of one simulation have to end.
+/**
+ * Every instruction of every state while the scripts of one simulation have to end.
+ */
 SCFA_LEAN_FUNCTION(
   EndScript
 )
@@ -794,7 +812,9 @@ SCFA_LEAN_FUNCTION(
   return true;
 }();
 
-/// A fresh call: the call hook sees it before the first instruction.
+/**
+ * A fresh call: the call hook sees it before the first instruction.
+ */
 SCFA_LEAN_FUNCTION(
   CallEntry
 )
@@ -805,7 +825,9 @@ SCFA_LEAN_FUNCTION(
   SCFA_LEAN_RETENTRY();
 }
 
-/// The frame is set up: its function, its constants and where it goes on.
+/**
+ * The frame is set up: its function, its constants and where it goes on.
+ */
 SCFA_LEAN_FUNCTION(
   RetEntry
 )
@@ -820,7 +842,9 @@ SCFA_LEAN_FUNCTION(
   );
 }
 
-/// luaV_execute by tail calls.
+/**
+ * luaV_execute by tail calls.
+ */
 static TObject* LuaExecuteTail(
   lua_State* const L
 )

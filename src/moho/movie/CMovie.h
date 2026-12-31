@@ -28,46 +28,74 @@ namespace moho
 
     virtual ~IMovie() = default;
 
-    /// Slot 1.
+    /**
+     * Slot 1.
+     */
     virtual bool OpenMovie(const char* path) = 0;
 
-    /// Slot 2.
+    /**
+     * Slot 2.
+     */
     virtual void Dispose() = 0;
 
-    /// Slot 3.
+    /**
+     * Slot 3.
+     */
     virtual bool PlayMovie() = 0;
 
-    /// Slot 4.
+    /**
+     * Slot 4.
+     */
     virtual bool Stop() = 0;
 
-    /// Slot 5.
+    /**
+     * Slot 5.
+     */
     virtual void StartMoviePlaybackFromName() = 0;
 
-    /// Slot 6.
+    /**
+     * Slot 6.
+     */
     [[nodiscard]] virtual bool IsLoaded() = 0;
 
-    /// Slot 7.
+    /**
+     * Slot 7.
+     */
     [[nodiscard]] virtual bool HasPlaybackFinished() = 0;
 
-    /// Slot 8.
+    /**
+     * Slot 8.
+     */
     virtual void UpdatePlaybackFrame() = 0;
 
-    /// Slot 9.
+    /**
+     * Slot 9.
+     */
     [[nodiscard]] virtual std::int32_t GetWidth() const = 0;
 
-    /// Slot 10.
+    /**
+     * Slot 10.
+     */
     [[nodiscard]] virtual std::int32_t GetHeight() const = 0;
 
-    /// Slot 11.
+    /**
+     * Slot 11.
+     */
     [[nodiscard]] virtual std::int32_t GetFrameCount() = 0;
 
-    /// Slot 12.
+    /**
+     * Slot 12.
+     */
     [[nodiscard]] virtual float GetFrameRate() = 0;
 
-    /// Slot 13.
+    /**
+     * Slot 13.
+     */
     [[nodiscard]] virtual const fa::string* GetSubtitleText() = 0;
 
-    /// Slot 14.
+    /**
+     * Slot 14.
+     */
     virtual std::shared_ptr<ID3DTextureSheet>* GetTextureSheetHandle(std::shared_ptr<ID3DTextureSheet>* outHandle) = 0;
   };
 

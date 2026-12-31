@@ -43,7 +43,9 @@ namespace
   EntitySetTemplateUnitVectorTypeBootstrap gEntitySetTemplateUnitVectorTypeBootstrap;
 } // namespace
 
-/** Builds one reflected reference for `EntitySetTemplate<Unit>`. */
+/**
+ * Builds one reflected reference for `EntitySetTemplate<Unit>`.
+ */
 scfa::RRef* scfa::MakeUnitSetDerivedRef(
   scfa::RRef* const outRef,
   moho::EntitySetTemplate<moho::Unit>* const value

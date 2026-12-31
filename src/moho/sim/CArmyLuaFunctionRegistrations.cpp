@@ -151,7 +151,9 @@ namespace moho
     return &sGameColorsObject;
   }
 
-  /** int idx Resolves one configured player color entry by index and decodes it into packed ARGB. */
+  /**
+   * int idx Resolves one configured player color entry by index and decodes it into packed ARGB.
+   */
   std::uint32_t GetPlayerColor(
     const int idx
   )
@@ -161,7 +163,9 @@ namespace moho
     return ResolvePlayerColorByIndex(colorState, idx);
   }
 
-  /** int idx Resolves one configured army color entry by index and decodes it into packed ARGB. */
+  /**
+   * int idx Resolves one configured army color entry by index and decodes it into packed ARGB.
+   */
   std::uint32_t GetArmyColor(
     const int idx
   )

@@ -34,7 +34,9 @@ namespace scfa::server
     }
   } // namespace
 
-  /** Decoder, translator and marshaller in a row: what comes out of the last goes on the seat being served. */
+  /**
+   * Decoder, translator and marshaller in a row: what comes out of the last goes on the seat being served.
+   */
   struct CSeatIntake::SDecoding
   {
     explicit SDecoding(

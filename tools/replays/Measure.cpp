@@ -109,7 +109,9 @@ namespace scfa::replays
       Set(out, "quarter_mean_ms", online::JsonArray(std::move(quarters)));
     }
 
-    /** The words of a line as numbers, from the second on. Those from <real> on are written with a point. */
+    /**
+     * The words of a line as numbers, from the second on. Those from <real> on are written with a point.
+     */
     JsonNode Numbers(
       const Words& words,
       std::size_t count,

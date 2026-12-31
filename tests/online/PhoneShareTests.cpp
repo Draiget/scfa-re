@@ -91,7 +91,9 @@ namespace
     std::string head;
     std::string body;
 
-    /** A header's value; empty without it. */
+    /**
+     * A header's value; empty without it.
+     */
     std::string Header(
       const std::string& name
     ) const
@@ -105,11 +107,15 @@ namespace
     }
   };
 
-  /** A connection to the share on 127.0.0.1, which takes one request after another. */
+  /**
+   * A connection to the share on 127.0.0.1, which takes one request after another.
+   */
   class Connection
   {
   public:
-    /** From `from`, another address of this computer's, when it names one. */
+    /**
+     * From `from`, another address of this computer's, when it names one.
+     */
     explicit Connection(
       const std::uint16_t port,
       const std::string& from = {}
@@ -145,7 +151,9 @@ namespace
       return mSocket != net::kInvalidSocket && net::SendAll(mSocket, request.data(), request.size());
     }
 
-    /** Whether the share closed the connection within `wait`. */
+    /**
+     * Whether the share closed the connection within `wait`.
+     */
     bool Closed(
       const std::chrono::milliseconds wait
     )
@@ -157,7 +165,9 @@ namespace
       return ::recv(mSocket, &byte, 1, 0) <= 0;
     }
 
-    /** The next answer, as long as its Content-Length says; status 0 when the share closed the connection instead. */
+    /**
+     * The next answer, as long as its Content-Length says; status 0 when the share closed the connection instead.
+     */
     Reply Read()
     {
       Reply reply;
@@ -185,13 +195,17 @@ namespace
       return read;
     }
 
-    /** Whether the share closes it, with nothing more to read: it waits for that. */
+    /**
+     * Whether the share closes it, with nothing more to read: it waits for that.
+     */
     bool Closed()
     {
       return mReceived.empty() && !More() && !mTimedOut;
     }
 
-    /** Whether the last read ended without bytes and without the connection's end. */
+    /**
+     * Whether the last read ended without bytes and without the connection's end.
+     */
     bool TimedOut() const
     {
       return mTimedOut;
@@ -214,7 +228,9 @@ namespace
     bool mTimedOut = false;
   };
 
-  /** Sends `request` as it is on a connection of its own, which the share closes after its answer. */
+  /**
+   * Sends `request` as it is on a connection of its own, which the share closes after its answer.
+   */
   Reply Ask(
     const std::uint16_t port,
     const std::string& request
@@ -255,7 +271,9 @@ namespace
     return Ask(port, "POST " + target + " HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n\r\n");
   }
 
-  /** A share of two files, one of them empty, on 127.0.0.1 and a free port, with the PIN 123456. */
+  /**
+   * A share of two files, one of them empty, on 127.0.0.1 and a free port, with the PIN 123456.
+   */
   class Share : public ::testing::Test
   {
   protected:
@@ -290,7 +308,9 @@ namespace
       ASSERT_NE(port, 0);
     }
 
-    /** prepare-download with the right PIN: the session for the downloads. */
+    /**
+     * prepare-download with the right PIN: the session for the downloads.
+     */
     std::string Session()
     {
       const Reply reply = Post(port, "/api/localsend/v2/prepare-download?pin=123456");
@@ -1151,7 +1171,9 @@ TEST_F(
 
 namespace
 {
-  /** A share that holds each connection's thread as it ends, until the test is over. */
+  /**
+   * A share that holds each connection's thread as it ends, until the test is over.
+   */
   class ShareThatHoldsEndedConnections : public Share
   {
   protected:
@@ -1173,7 +1195,9 @@ namespace
       Share::TearDown();
     }
 
-    /** Opens a connection, sends `request` and reads the answer to its end; the connection stays open here. */
+    /**
+     * Opens a connection, sends `request` and reads the answer to its end; the connection stays open here.
+     */
     void AskOnANewConnection(
       const std::string& request,
       const int status
@@ -1186,7 +1210,9 @@ namespace
       ASSERT_EQ(last.status, status) << "connection " << connections.size();
     }
 
-    /** With one place left: the second one gets an answer only when the first has given its place up. */
+    /**
+     * With one place left: the second one gets an answer only when the first has given its place up.
+     */
     void AskTwice(
       const std::string& request,
       const int status
@@ -1198,7 +1224,9 @@ namespace
 
     std::vector<std::unique_ptr<Connection>> connections;
     Reply last;
-    /** Whether a connection is held once it is closed, or before, with its last answer out. */
+    /**
+     * Whether a connection is held once it is closed, or before, with its last answer out.
+     */
     std::atomic<bool> holdClosed{false};
     std::atomic<bool> over{false};
   };

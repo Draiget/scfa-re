@@ -260,8 +260,10 @@ namespace scfa::editor::gpu
 
   namespace
   {
-    /** One-sided kernel k[0..r] of a symmetric normalised kernel: a private copy of MakeKernel in EdFieldCore.cpp (same
-     * arithmetic, so the weights are the same bits). */
+    /**
+     * One-sided kernel k[0..r] of a symmetric normalised kernel: a private copy of MakeKernel in EdFieldCore.cpp (same
+     * arithmetic, so the weights are the same bits).
+     */
     std::vector<float> MakeKernel(
       const bool gauss,
       const double sigmaOrRadius,
