@@ -79,7 +79,7 @@ jobs:
         if: steps.form.outputs.shipped == 'true'
         shell: bash
         env:
-          SCFA_LINKER_CACHE_SIZE: 950m
+          SCFA_LINKER_CACHE_SIZE: 700m # about 235 MB in GitHub's cache, within its row in cmake/settings/cache.cmake
         run: |
           mkdir -p build/android-arm64-release/red
           cmake --preset android-arm64-release -DSCFA_POSIX_CLIENT=ON -DSCFA_COMPILER_CACHE=ON -DSCFA_LINKER_CACHE=ON |& tee build/android-arm64-release/red/configure.txt
