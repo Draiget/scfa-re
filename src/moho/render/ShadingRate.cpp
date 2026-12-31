@@ -35,9 +35,8 @@ namespace moho
     TConVar<int> gTConVar_ren_WeatherSnowRate(
       "ren_WeatherSnowRate",
       "ren_Weather snow on the ground with ren_ShadingRate at work: in its tiles the snow works out the colour of one "
-      "pixel of each block of 2x2, another one each frame, and ren_Taa puts them together: 1 in pictures of 1800 lines "
-      "and more (default), 2 in every picture, 0 every pixel in every frame. Not while the world is drawn at another "
-      "size than the view.",
+      "pixel of each block of 2x2, another one each frame, and ren_Taa puts them together (default 1). 0: every "
+      "pixel in every frame. Not while the world is drawn at another size than the view.",
       &ren_WeatherSnowRate
     );
 
@@ -180,7 +179,7 @@ namespace moho
     mTilesY = tilesY;
     mRowWords = rowWords;
     const bool viewSize = frame.drawnWidth == frame.viewWidth && frame.drawnHeight == frame.viewHeight;
-    mSnowBlocks = snowblocks::Wanted(ren_WeatherSnowRate, frame.drawnHeight, viewSize, frame.historyShare);
+    mSnowBlocks = snowblocks::Wanted(ren_WeatherSnowRate, viewSize, frame.historyShare);
     mSnowPlace = snowblocks::PlaceOf(frame.number);
     mSnowDrawn = false;
     mReady = true;

@@ -13,8 +13,6 @@
 
 namespace moho::snowblocks
 {
-  /** From this many lines on, a block of two pixels a side is as fine as a pixel of a 1080-line picture. */
-  inline constexpr int kFewestLines = 1800;
   /** The anti-aliasing keeps at least this share of its history, or the blocks would show. */
   inline constexpr float kLeastHistory = 0.5f;
   /** Sub-pixel offsets of a world drawn at the view's size (JitterPlaces). */
@@ -58,11 +56,10 @@ namespace moho::snowblocks
   /** The snow may be drawn in blocks: `setting` is ren_WeatherSnowRate, `history` what the anti-aliasing keeps. */
   [[nodiscard]] constexpr bool Wanted(
     const int setting,
-    const int lines,
     const bool viewSize,
     const float history
   ) noexcept
   {
-    return viewSize && history >= kLeastHistory && (setting >= 2 || (setting == 1 && lines >= kFewestLines));
+    return setting > 0 && viewSize && history >= kLeastHistory;
   }
 } // namespace moho::snowblocks
