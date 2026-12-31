@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.Color;
@@ -42,28 +43,277 @@ import java.util.Map;
 
 /**
  * Full-screen portrait sign-in page for Steam (SteamSignIn). Kept separate from SetupActivity so the setup page stays
- * in landscape and never gets squished on return. Credentials go to Steam alone and are never written to disk; Google
+ * in landscape and never gets squished on return. The in-progress sign-in lives outside the activity (ActiveSignIn), so
+ * returning via the launcher icon (which clears activities above singleTask SetupActivity) reopens this page on the
+ * same waiting sign-in instead of dropping it. Credentials go to Steam alone and are never written to disk; Google
  * Autofill and password managers are enabled on the username and password fields.
  */
-public final class SteamSignInActivity extends Activity implements SteamSignIn.Page {
+public final class SteamSignInActivity extends Activity {
     private static final String TAG = "scfa";
     private static final String STEAM_APP = "com.valvesoftware.android.steam.community";
     private static final int QR_DP = 132;
 
-    private SteamDownload steam;
-    private SteamSignIn signIn;
+    private static final Object ACTIVE_LOCK = new Object();
+    private static ActiveSignIn active;
+
+    private record UiState(boolean qrMode, boolean qrWaiting, boolean qrScanned, String link, boolean confirming,
+                           int guard, String guardHint, boolean asking, int problemText, boolean clearPassword) {}
+
+    /**
+     * In-progress Steam sign-in held outside the Activity lifecycle so returning through SetupActivity (singleTask)
+     * resumes the waiting Steam Guard / QR session.
+     */
+    private static final class ActiveSignIn implements SteamSignIn.Page {
+        private final Context appContext;
+        private final SteamDownload steam;
+        private final SteamSignIn signIn;
+        private SteamSignInActivity attached;
+        private boolean finished;
+        private boolean qrMode;
+        private boolean qrWaiting;
+        private boolean qrScanned;
+        private String link;
+        private boolean confirming;
+        private int guard;
+        private String guardHint = "";
+        private boolean asking;
+        private int problemText;
+
+        ActiveSignIn(Context appContext) {
+            this.appContext = appContext.getApplicationContext();
+            this.steam = new SteamDownload();
+            this.signIn = new SteamSignIn(steam, this, false);
+            // Approving sign-in in Steam's app leaves this one, whose network Android cuts otherwise.
+            KeepRunning.need(this.appContext, KeepRunning.Need.NETWORK);
+            new Thread(() -> {
+                boolean signedIn = false;
+                try {
+                    signedIn = signIn.run();
+                } finally {
+                    finishSession(signedIn);
+                }
+            }, "steam sign-in").start();
+        }
+
+        private UiState snapshot(boolean clearPassword) {
+            return new UiState(qrMode, qrWaiting, qrScanned, link, confirming, guard, guardHint, asking, problemText,
+                clearPassword);
+        }
+
+        UiState attach(SteamSignInActivity page) {
+            synchronized (ACTIVE_LOCK) {
+                attached = page;
+                return snapshot(false);
+            }
+        }
+
+        void detach(SteamSignInActivity page) {
+            synchronized (ACTIVE_LOCK) {
+                if (attached == page) {
+                    attached = null;
+                }
+            }
+        }
+
+        void cancel() {
+            synchronized (ACTIVE_LOCK) {
+                finished = true;
+                attached = null;
+                if (active == this) {
+                    active = null;
+                }
+            }
+            KeepRunning.need(appContext, KeepRunning.Need.NOTHING);
+            signIn.end();
+        }
+
+        void submitPassword(byte[] nameBytes, byte[] passwordBytes) {
+            synchronized (ACTIVE_LOCK) {
+                problemText = 0;
+                asking = true;
+            }
+            signIn.password(nameBytes, passwordBytes);
+            push(false);
+        }
+
+        void submitCode(String guardCode) {
+            synchronized (ACTIVE_LOCK) {
+                problemText = 0;
+                asking = true;
+            }
+            signIn.code(guardCode);
+            push(false);
+        }
+
+        void startQr() {
+            synchronized (ACTIVE_LOCK) {
+                qrMode = true;
+                confirming = false;
+                qrWaiting = true;
+                qrScanned = false;
+                problemText = 0;
+                link = null;
+            }
+            signIn.newQr();
+            push(false);
+        }
+
+        void backToPassword() {
+            synchronized (ACTIVE_LOCK) {
+                qrMode = false;
+                qrWaiting = false;
+                qrScanned = false;
+                confirming = false;
+                asking = false;
+                link = null;
+                problemText = 0;
+            }
+            signIn.cancelQr();
+            push(false);
+        }
+
+        @Override
+        public void qr(String shown) {
+            synchronized (ACTIVE_LOCK) {
+                link = shown;
+                qrMode = true;
+                qrWaiting = false;
+                confirming = false;
+                asking = false;
+                if (shown == null) {
+                    qrScanned = false;
+                }
+            }
+            push(false);
+        }
+
+        @Override
+        public void passwordForm() {
+            synchronized (ACTIVE_LOCK) {
+                qrMode = false;
+                qrWaiting = false;
+                qrScanned = false;
+                confirming = false;
+                asking = false;
+                link = null;
+            }
+            push(false);
+        }
+
+        @Override
+        public void qrScanned() {
+            synchronized (ACTIVE_LOCK) {
+                qrScanned = true;
+            }
+            push(false);
+        }
+
+        @Override
+        public void confirm(int newGuard) {
+            String hint = steam.guardHint();
+            synchronized (ACTIVE_LOCK) {
+                confirming = true;
+                asking = false;
+                link = null;
+                problemText = 0;
+                guard = newGuard;
+                guardHint = hint != null ? hint : "";
+            }
+            push(false);
+        }
+
+        @Override
+        public void problem(SteamDownload.Problem met) {
+            Log.w(TAG, "signing in to Steam", steam.why());
+            boolean clearPassword;
+            synchronized (ACTIVE_LOCK) {
+                asking = false;
+                clearPassword = !confirming && met == SteamDownload.Problem.PASSWORD;
+                if (met.text != 0) {
+                    problemText = met.text;
+                }
+            }
+            push(clearPassword);
+        }
+
+        private void push(boolean clearPassword) {
+            SteamSignInActivity page;
+            UiState state;
+            synchronized (ACTIVE_LOCK) {
+                if (finished || attached == null) {
+                    return;
+                }
+                page = attached;
+                state = snapshot(clearPassword);
+            }
+            page.deliver(state);
+        }
+
+        private void finishSession(boolean signedIn) {
+            SteamSignInActivity page;
+            synchronized (ACTIVE_LOCK) {
+                finished = true;
+                page = attached;
+                attached = null;
+                if (active == this) {
+                    active = null;
+                }
+            }
+            KeepRunning.need(appContext, KeepRunning.Need.NOTHING);
+            if (signedIn) {
+                String account = steam.accountName();
+                SteamDownload.setPending(steam, account);
+                if (KeepRunning.inBackground()) {
+                    KeepRunning.notifySteamSignedIn(appContext,
+                        appContext.getString(R.string.steam_signed_in_title),
+                        appContext.getString(R.string.steam_signed_in_text, account));
+                }
+                if (page != null) {
+                    page.runOnUiThread(page::onSignInCompleted);
+                }
+            } else {
+                // Closed only after signIn.run() exits, never while native code is active.
+                steam.close();
+            }
+        }
+    }
+
+    static boolean hasActiveSignIn() {
+        synchronized (ACTIVE_LOCK) {
+            return active != null && !active.finished;
+        }
+    }
+
+    static void cancelActiveSignIn() {
+        ActiveSignIn toCancel;
+        synchronized (ACTIVE_LOCK) {
+            toCancel = active;
+            active = null;
+        }
+        if (toCancel != null) {
+            toCancel.cancel();
+        }
+    }
+
+    private static ActiveSignIn obtainActive(Context appContext) {
+        synchronized (ACTIVE_LOCK) {
+            if (active == null || active.finished) {
+                active = new ActiveSignIn(appContext);
+            }
+            return active;
+        }
+    }
+
+    private ActiveSignIn session;
     private EditText name;
     private EditText password;
     private EditText code;
     private Button go;
     private TextView problem;
-    private String link;
-    private boolean qrMode;
-    private boolean qrScanned;
-    private boolean confirming;
-    private volatile boolean over;
-    private boolean asking;
+    private String shownQrLink;
+    private UiState uiState = new UiState(false, false, false, null, false, 0, "", false, 0, false);
     private boolean handedOff;
+    private boolean cancelledByUser;
     private boolean autofillCommitted;
 
     @Override
@@ -76,14 +326,13 @@ public final class SteamSignInActivity extends Activity implements SteamSignIn.P
                 | WindowManager.LayoutParams.SOFT_INPUT_STATE_HIDDEN);
         }
         try {
-            steam = new SteamDownload();
+            session = obtainActive(getApplicationContext());
         } catch (UnsatisfiedLinkError e) {
             Toast.makeText(this, getString(R.string.download_failed, String.valueOf(e.getMessage())),
                 Toast.LENGTH_LONG).show();
             finish();
             return;
         }
-        signIn = new SteamSignIn(steam, this, false);
         setContentView(R.layout.dialog_steam);
         View backdrop = findViewById(R.id.steam_backdrop);
         View card = findViewById(R.id.steam_card);
@@ -125,7 +374,7 @@ public final class SteamSignInActivity extends Activity implements SteamSignIn.P
 
             @Override
             public void afterTextChanged(Editable s) {
-                update();
+                updateButtons();
             }
         };
         for (EditText field : new EditText[] {name, password, code}) {
@@ -140,41 +389,21 @@ public final class SteamSignInActivity extends Activity implements SteamSignIn.P
         password.setOnEditorActionListener((view, actionId, event) -> done(actionId));
         code.setOnEditorActionListener((view, actionId, event) -> done(actionId));
         go.setOnClickListener(view -> go());
-        findViewById(R.id.steam_use_qr).setOnClickListener(view -> showQrMode());
+        findViewById(R.id.steam_use_qr).setOnClickListener(view -> session.startQr());
         findViewById(R.id.steam_copy_link).setOnClickListener(view -> copyLink());
         findViewById(R.id.steam_confirm_open).setOnClickListener(view -> openSteamApp());
-        findViewById(R.id.steam_new_code).setOnClickListener(view -> newQr());
-        findViewById(R.id.steam_back).setOnClickListener(view -> showPasswordMode());
+        findViewById(R.id.steam_new_code).setOnClickListener(view -> session.startQr());
+        findViewById(R.id.steam_back).setOnClickListener(view -> session.backToPassword());
         findViewById(R.id.steam_cancel).setOnClickListener(view -> cancel());
 
-        // Approving sign-in in Steam's app leaves this one, whose network Android cuts otherwise.
-        KeepRunning.need(this, KeepRunning.Need.NETWORK);
-        update();
-        final SteamDownload session = steam;
-        new Thread(() -> {
-            boolean signedIn = false;
-            try {
-                signedIn = signIn.run();
-            } finally {
-                if (signedIn && !over) {
-                    runOnUiThread(() -> {
-                        if (!ended(session)) {
-                            session.close();
-                        }
-                    });
-                } else {
-                    // Closed only after signIn.run() exits, never from onDestroy() while native code is active.
-                    session.close();
-                }
-            }
-        }, "steam sign-in").start();
+        applyState(session.attach(this), null);
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         KeepRunning.entered(this);
-        if (handedOff) {
+        if (handedOff || !hasActiveSignIn()) {
             finish();
         }
     }
@@ -186,127 +415,117 @@ public final class SteamSignInActivity extends Activity implements SteamSignIn.P
     }
 
     @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        cancel();
+    }
+
+    @Override
     protected void onDestroy() {
-        if (!over) {
-            over = true;
-            KeepRunning.need(this, KeepRunning.Need.NOTHING);
-            if (signIn != null) {
-                signIn.end();
-            }
+        if (session != null) {
+            session.detach(this);
         }
-        if (!handedOff) {
+        if (cancelledByUser) {
+            cancelActiveSignIn();
             cancelAutofill();
+            forget();
+        } else if (!handedOff) {
+            // Transient destroy (e.g. launcher icon reopening singleTask SetupActivity): keep ActiveSignIn running.
             forget();
         }
         super.onDestroy();
     }
 
     private void cancel() {
+        cancelledByUser = true;
+        cancelActiveSignIn();
         setResult(RESULT_CANCELED);
         finish();
     }
 
-    /**
-     * Hands `session` to SetupActivity if this page is still active; returns true if ownership moved.
-     */
-    private boolean ended(SteamDownload session) {
-        if (!over && !isFinishing() && !isDestroyed()) {
-            over = true;
-            handedOff = true;
-            boolean saveCredentials = !qrMode && !typed(name).isEmpty() && password.getText().length() > 0;
-            String account = session.accountName();
-            SteamDownload.setPending(session, account);
-            KeepRunning.need(this, KeepRunning.Need.NOTHING);
-            if (KeepRunning.inBackground()) {
-                KeepRunning.notifySteamSignedIn(this,
-                    getString(R.string.steam_signed_in_title),
-                    getString(R.string.steam_signed_in_text, account));
-            }
-            if (saveCredentials) {
-                // Commit right before finish() without clearing fields, so Android saves the real values.
-                commitAutofill();
-            } else {
-                cancelAutofill();
-                forget();
-            }
-            setResult(RESULT_OK);
-            finish();
-            return true;
+    private void onSignInCompleted() {
+        if (handedOff || isFinishing() || isDestroyed()) {
+            return;
         }
-        return false;
+        handedOff = true;
+        boolean saveCredentials = !uiState.qrMode() && !typed(name).isEmpty() && password.getText().length() > 0;
+        if (saveCredentials) {
+            // Commit right before finish() without clearing fields, so Android saves the real values.
+            commitAutofill();
+        } else {
+            cancelAutofill();
+            forget();
+        }
+        setResult(RESULT_OK);
+        finish();
     }
 
-    @Override
-    public void qr(String shown) {
-        Bitmap picture = shown != null ? picture(shown, dp(QR_DP)) : null;
-        onPage(() -> {
-            link = shown;
-            qrMode = true;
-            confirming = false;
-            asking = false;
+    private void deliver(UiState state) {
+        Bitmap qrBitmap = state.qrMode() && state.link() != null ? picture(state.link(), dp(QR_DP)) : null;
+        runOnUiThread(() -> {
+            if (!handedOff && !isFinishing() && !isDestroyed()) {
+                applyState(state, qrBitmap);
+            }
+        });
+    }
+
+    private void applyState(UiState state, Bitmap preRenderedQr) {
+        boolean enteredConfirm = state.confirming() && !uiState.confirming();
+        uiState = state;
+        if (state.clearPassword()) {
+            password.setText("");
+        }
+        if (state.qrMode() && !state.confirming()) {
             ImageView image = findViewById(R.id.steam_qr);
-            image.setImageBitmap(picture);
-            image.setVisibility(picture != null ? View.VISIBLE : View.INVISIBLE);
-            findViewById(R.id.steam_qr_waiting).setVisibility(View.GONE);
-            findViewById(R.id.steam_new_code).setVisibility(shown == null ? View.VISIBLE : View.GONE);
-            if (shown == null) {
-                qrScanned = false;
+            if (state.link() != null) {
+                if (!state.link().equals(shownQrLink)) {
+                    Bitmap qrBitmap = preRenderedQr != null ? preRenderedQr : picture(state.link(), dp(QR_DP));
+                    image.setImageBitmap(qrBitmap);
+                    shownQrLink = state.link();
+                }
+                image.setVisibility(View.VISIBLE);
+            } else {
+                shownQrLink = null;
+                image.setImageBitmap(null);
+                image.setVisibility(View.INVISIBLE);
             }
-            if (!qrScanned) {
-                setQrHint(R.string.steam_qr_hint, R.color.muted);
+            findViewById(R.id.steam_qr_waiting).setVisibility(state.qrWaiting() ? View.VISIBLE : View.GONE);
+            findViewById(R.id.steam_new_code).setVisibility(
+                !state.qrWaiting() && state.link() == null ? View.VISIBLE : View.GONE);
+            setQrHint(state.qrScanned() ? R.string.steam_qr_scanned : R.string.steam_qr_hint,
+                state.qrScanned() ? R.color.good : R.color.muted);
+        }
+        if (state.confirming()) {
+            String text = getString(how(state.guard()));
+            boolean isMail = (state.guard() & (SteamDownload.GUARD_MAIL | SteamDownload.GUARD_MAIL_APPROVAL)) != 0;
+            if (isMail && !state.guardHint().isEmpty()) {
+                text += " (" + state.guardHint() + ")";
             }
-        });
-    }
-
-    @Override
-    public void passwordForm() {
-        onPage(() -> {
-            qrMode = false;
-            qrScanned = false;
-            confirming = false;
-            asking = false;
-            link = null;
-        });
-    }
-
-    @Override
-    public void qrScanned() {
-        onPage(() -> {
-            qrScanned = true;
-            setQrHint(R.string.steam_qr_scanned, R.color.good);
-        });
+            ((TextView) findViewById(R.id.steam_confirm_how)).setText(text);
+            boolean wantsCode = (state.guard() & SteamDownload.GUARD_CODE) != 0;
+            boolean usesApp = (state.guard() & SteamDownload.GUARD_APPROVAL) != 0
+                || (wantsCode && (state.guard() & SteamDownload.GUARD_MAIL) == 0);
+            findViewById(R.id.steam_confirm_open).setVisibility(usesApp ? View.VISIBLE : View.GONE);
+            code.setVisibility(wantsCode ? View.VISIBLE : View.GONE);
+            if (enteredConfirm) {
+                code.setText("");
+                if (wantsCode) {
+                    code.requestFocus();
+                }
+            }
+        }
+        if (state.problemText() != 0) {
+            say(state.problemText());
+        } else {
+            problem.setVisibility(View.GONE);
+        }
+        updateButtons();
     }
 
     private void setQrHint(int text, int color) {
         TextView hint = findViewById(R.id.steam_qr_hint);
         hint.setText(text);
         hint.setTextColor(getColor(color));
-    }
-
-    @Override
-    public void confirm(int guard) {
-        String hint = steam.guardHint();
-        onPage(() -> {
-            confirming = true;
-            asking = false;
-            link = null;
-            problem.setVisibility(View.GONE);
-            String text = getString(how(guard));
-            boolean isMail = (guard & (SteamDownload.GUARD_MAIL | SteamDownload.GUARD_MAIL_APPROVAL)) != 0;
-            if (isMail && !hint.isEmpty()) {
-                text += " (" + hint + ")";
-            }
-            ((TextView) findViewById(R.id.steam_confirm_how)).setText(text);
-            boolean wantsCode = (guard & SteamDownload.GUARD_CODE) != 0;
-            boolean usesApp = (guard & SteamDownload.GUARD_APPROVAL) != 0
-                || (wantsCode && (guard & SteamDownload.GUARD_MAIL) == 0);
-            findViewById(R.id.steam_confirm_open).setVisibility(usesApp ? View.VISIBLE : View.GONE);
-            code.setText("");
-            code.setVisibility(wantsCode ? View.VISIBLE : View.GONE);
-            if (wantsCode) {
-                code.requestFocus();
-            }
-        });
     }
 
     /**
@@ -323,37 +542,14 @@ public final class SteamSignInActivity extends Activity implements SteamSignIn.P
         return app ? R.string.steam_confirm_app_or_code : R.string.steam_confirm_code;
     }
 
-    @Override
-    public void problem(SteamDownload.Problem met) {
-        if (steam != null) {
-            Log.w(TAG, "signing in to Steam", steam.why());
-        }
-        onPage(() -> {
-            asking = false;
-            if (!confirming && met == SteamDownload.Problem.PASSWORD) {
-                password.setText("");
-            }
-            if (met.text != 0) {
-                say(met.text);
-            }
-        });
-    }
-
     private void say(int text) {
         problem.setText(text);
         problem.setVisibility(View.VISIBLE);
     }
 
-    private void onPage(Runnable change) {
-        runOnUiThread(() -> {
-            if (!over && !isFinishing() && !isDestroyed()) {
-                change.run();
-                update();
-            }
-        });
-    }
-
-    private void update() {
+    private void updateButtons() {
+        boolean qrMode = uiState.qrMode();
+        boolean confirming = uiState.confirming();
         show(R.id.steam_password_panel, !qrMode && !confirming);
         show(R.id.steam_qr_panel, qrMode && !confirming);
         show(R.id.steam_confirm, confirming);
@@ -361,9 +557,9 @@ public final class SteamSignInActivity extends Activity implements SteamSignIn.P
         show(R.id.steam_back, qrMode || confirming);
         go.setText(confirming ? R.string.steam_code_send : R.string.steam_sign_in);
         go.setVisibility(qrMode || (confirming && code.getVisibility() != View.VISIBLE) ? View.GONE : View.VISIBLE);
-        go.setEnabled(!asking && (confirming ? !typed(code).isEmpty()
+        go.setEnabled(!uiState.asking() && (confirming ? !typed(code).isEmpty()
             : !typed(name).isEmpty() && password.getText().length() > 0));
-        findViewById(R.id.steam_copy_link).setEnabled(link != null);
+        findViewById(R.id.steam_copy_link).setEnabled(uiState.link() != null);
     }
 
     private void show(int view, boolean shown) {
@@ -385,60 +581,23 @@ public final class SteamSignInActivity extends Activity implements SteamSignIn.P
     }
 
     private void go() {
-        problem.setVisibility(View.GONE);
-        asking = true;
-        if (confirming) {
-            signIn.code(typed(code));
+        if (uiState.confirming()) {
+            String guardCode = typed(code);
             code.setText("");
+            session.submitCode(guardCode);
         } else {
-            signIn.password(typed(name).getBytes(StandardCharsets.UTF_8), utf8(password.getText()));
             // Keep the password in the field until Steam accepts it so AutofillManager.commit() sees the real value.
+            session.submitPassword(typed(name).getBytes(StandardCharsets.UTF_8), utf8(password.getText()));
         }
-        update();
-    }
-
-    private void waitingForQr() {
-        qrScanned = false;
-        problem.setVisibility(View.GONE);
-        link = null;
-        findViewById(R.id.steam_qr).setVisibility(View.INVISIBLE);
-        findViewById(R.id.steam_new_code).setVisibility(View.GONE);
-        findViewById(R.id.steam_qr_waiting).setVisibility(View.VISIBLE);
-        setQrHint(R.string.steam_qr_hint, R.color.muted);
-    }
-
-    private void showQrMode() {
-        qrMode = true;
-        confirming = false;
-        waitingForQr();
-        update();
-        signIn.newQr();
-    }
-
-    private void showPasswordMode() {
-        qrMode = false;
-        qrScanned = false;
-        confirming = false;
-        asking = false;
-        link = null;
-        problem.setVisibility(View.GONE);
-        update();
-        signIn.cancelQr();
-    }
-
-    private void newQr() {
-        waitingForQr();
-        update();
-        signIn.newQr();
     }
 
     private void copyLink() {
-        if (link == null) {
+        if (uiState.link() == null) {
             return;
         }
         ClipboardManager clipboard = getSystemService(ClipboardManager.class);
         if (clipboard != null) {
-            clipboard.setPrimaryClip(ClipData.newPlainText("Steam QR", link));
+            clipboard.setPrimaryClip(ClipData.newPlainText("Steam QR", uiState.link()));
             Toast.makeText(this, R.string.steam_link_copied, Toast.LENGTH_SHORT).show();
         }
     }

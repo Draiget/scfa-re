@@ -79,9 +79,12 @@ final class GameFiles {
     private static final String KEY_HOME_PATH = "home_path";
     private static final String KEY_VERIFY_HOME = "verify_home";
     private static final String KEY_VERIFY_TIME = "verify_time";
+    private static final String KEY_VERIFY_FA_TIME = "verify_fa_time";
+    private static final String KEY_VERIFY_FAF_TIME = "verify_faf_time";
     private static final String KEY_VERIFY_FA_ISSUES = "verify_fa_issues";
     private static final String KEY_VERIFY_FAF_ISSUES = "verify_faf_issues";
     private static final String KEY_VERIFY_BROKEN = "verify_broken";
+    private static final String REPAIR_MARKER = ".steam_repair";
     private static final Pattern FA_PATH_LINE = Pattern.compile("(?m)^(fa_path\\s*=\\s*)\"((?:\\\\.|[^\"\\\\])*)\"");
 
     // How unpackArchive ended: FaUnpack::End's numbers (src/update/FaArchive.h).
@@ -508,15 +511,38 @@ final class GameFiles {
         return new File(new File(faf(context), "bin"), "init_faf.lua");
     }
 
+    static boolean hasFaFiles(File homeDir) {
+        return homeDir != null && new File(new File(homeDir, "fa"), "gamedata").isDirectory();
+    }
+
+    static File repairMarker(File faFolder) {
+        return new File(faFolder, REPAIR_MARKER);
+    }
+
+    static boolean hasUnfinishedFaRepair(File faFolder) {
+        return faFolder != null && repairMarker(faFolder).exists();
+    }
+
+    static boolean hasUnfinishedFaRepair(Context context) {
+        return storageAccessible(context) && hasUnfinishedFaRepair(fa(context));
+    }
+
+    static boolean faReady(File faFolder) {
+        return faFolder != null
+            && !whole(faFolder).exists()
+            && !hasUnfinishedFaRepair(faFolder)
+            && new File(faFolder, "gamedata").isDirectory();
+    }
+
     static boolean ready(Context context, Kind kind) {
         if (!storageAccessible(context)) {
             return false;
         }
-        if (whole(folder(context, kind)).exists()) {
-            return false; // old and new files are mixed until the last one is in place (finish)
-        }
         if (kind == Kind.FA) {
-            return new File(fa(context), "gamedata").isDirectory();
+            return faReady(fa(context));
+        }
+        if (whole(faf(context)).exists()) {
+            return false; // old and new files are mixed until the last one is in place (finish)
         }
         return initFile(context).isFile() && new File(faf(context), "fa_path.lua").isFile();
     }
@@ -570,6 +596,7 @@ final class GameFiles {
             deleteTree(place);
             rename(file, place);
         }
+        repairMarker(folder).delete();
         deleteTree(whole);
     }
 
@@ -653,7 +680,8 @@ final class GameFiles {
                 }
             }
 
-            boolean incremental = !hasPendingImport(fa) && new File(fa, "gamedata").isDirectory();
+            boolean incremental = !hasPendingImport(fa) && !hasUnfinishedFaRepair(fa)
+            && new File(fa, "gamedata").isDirectory();
             List<Entry> neededFiles = files;
             if (incremental) {
                 neededFiles = new ArrayList<>();
@@ -857,7 +885,8 @@ final class GameFiles {
          */
         static final int UNKNOWN = -1;
 
-        final long timeMs;
+        final long faTimeMs;
+        final long fafTimeMs;
         final int faIssues;
         final int fafIssues;
         /**
@@ -868,10 +897,19 @@ final class GameFiles {
         final Set<String> broken;
 
         LastVerify(long timeMs, int faIssues, int fafIssues, Set<String> broken) {
-            this.timeMs = timeMs;
+            this(timeMs, timeMs, faIssues, fafIssues, broken);
+        }
+
+        LastVerify(long faTimeMs, long fafTimeMs, int faIssues, int fafIssues, Set<String> broken) {
+            this.faTimeMs = faTimeMs;
+            this.fafTimeMs = fafTimeMs;
             this.faIssues = faIssues;
             this.fafIssues = fafIssues;
             this.broken = broken;
+        }
+
+        long timeMs(Kind kind) {
+            return kind == Kind.FA ? faTimeMs : fafTimeMs;
         }
 
         int issues(Kind kind) {
@@ -891,7 +929,7 @@ final class GameFiles {
             int issues = leftOut.isEmpty() ? UNKNOWN : leftOut.size();
             int fa = kind == Kind.FA ? issues : faIssues;
             int faf = kind == Kind.FAF ? issues : fafIssues;
-            return fa == UNKNOWN && faf == UNKNOWN ? null : new LastVerify(timeMs, fa, faf, still);
+            return fa == UNKNOWN && faf == UNKNOWN ? null : new LastVerify(faTimeMs, fafTimeMs, fa, faf, still);
         }
 
         LastVerify verified(Kind kind, long nowMs) {
@@ -901,9 +939,11 @@ final class GameFiles {
                     still.add(path);
                 }
             }
+            long faTime = kind == Kind.FA ? nowMs : faTimeMs;
+            long fafTime = kind == Kind.FAF ? nowMs : fafTimeMs;
             int fa = kind == Kind.FA ? 0 : faIssues;
             int faf = kind == Kind.FAF ? 0 : fafIssues;
-            return new LastVerify(nowMs, fa, faf, still);
+            return new LastVerify(faTime, fafTime, fa, faf, still);
         }
     }
 
@@ -916,9 +956,12 @@ final class GameFiles {
     }
 
     private static void save(Context context, LastVerify verify) {
+        long latest = Math.max(verify.faTimeMs, verify.fafTimeMs);
         context.getSharedPreferences(STORAGE_PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_VERIFY_HOME, home(context).getPath())
-            .putLong(KEY_VERIFY_TIME, verify.timeMs)
+            .putLong(KEY_VERIFY_TIME, latest)
+            .putLong(KEY_VERIFY_FA_TIME, verify.faTimeMs)
+            .putLong(KEY_VERIFY_FAF_TIME, verify.fafTimeMs)
             .putInt(KEY_VERIFY_FA_ISSUES, verify.faIssues)
             .putInt(KEY_VERIFY_FAF_ISSUES, verify.fafIssues)
             .putStringSet(KEY_VERIFY_BROKEN, verify.broken)
@@ -926,7 +969,7 @@ final class GameFiles {
     }
 
     /**
-     * Records that `kind` was verified with zero issues, keeping the other kind's verification state.
+     * Records that `kind` was verified with zero issues, keeping the other kind's verification state and timestamp.
      */
     static void verified(Context context, Kind kind) {
         if (context == null) {
@@ -936,8 +979,9 @@ final class GameFiles {
         long now = System.currentTimeMillis();
         LastVerify updated = last != null
             ? last.verified(kind, now)
-            : new LastVerify(now, kind == Kind.FA ? 0 : LastVerify.UNKNOWN,
-                kind == Kind.FAF ? 0 : LastVerify.UNKNOWN, Collections.emptySet());
+            : new LastVerify(kind == Kind.FA ? now : 0L, kind == Kind.FAF ? now : 0L,
+                kind == Kind.FA ? 0 : LastVerify.UNKNOWN, kind == Kind.FAF ? 0 : LastVerify.UNKNOWN,
+                Collections.emptySet());
         save(context, updated);
     }
 
@@ -976,7 +1020,10 @@ final class GameFiles {
         if (timeMs <= 0 || !home(context).getPath().equals(savedHome)) {
             return null;
         }
-        return new LastVerify(timeMs, prefs.getInt(KEY_VERIFY_FA_ISSUES, 0), prefs.getInt(KEY_VERIFY_FAF_ISSUES, 0),
+        long faTimeMs = prefs.contains(KEY_VERIFY_FA_TIME) ? prefs.getLong(KEY_VERIFY_FA_TIME, 0L) : timeMs;
+        long fafTimeMs = prefs.contains(KEY_VERIFY_FAF_TIME) ? prefs.getLong(KEY_VERIFY_FAF_TIME, 0L) : timeMs;
+        return new LastVerify(faTimeMs, fafTimeMs, prefs.getInt(KEY_VERIFY_FA_ISSUES, 0),
+            prefs.getInt(KEY_VERIFY_FAF_ISSUES, 0),
             new HashSet<>(prefs.getStringSet(KEY_VERIFY_BROKEN, Collections.emptySet())));
     }
 
@@ -987,6 +1034,8 @@ final class GameFiles {
         context.getSharedPreferences(STORAGE_PREFS, Context.MODE_PRIVATE).edit()
             .remove(KEY_VERIFY_HOME)
             .remove(KEY_VERIFY_TIME)
+            .remove(KEY_VERIFY_FA_TIME)
+            .remove(KEY_VERIFY_FAF_TIME)
             .remove(KEY_VERIFY_FA_ISSUES)
             .remove(KEY_VERIFY_FAF_ISSUES)
             .remove(KEY_VERIFY_BROKEN)
@@ -1023,6 +1072,7 @@ final class GameFiles {
         List<ArchiveCheck> archivesToVerify = new ArrayList<>();
 
         File faDir = new File(home, "fa");
+        boolean faRepairUnfinished = hasUnfinishedFaRepair(faDir);
         File fafDir = fafDirForHome(home);
         String fafPrefix = fafDir.getName() + "/";
         boolean hasFaScdInOffer = false;
@@ -1067,7 +1117,8 @@ final class GameFiles {
                     brokenPaths.add(displayPath);
                     repairBytes += Math.max(0L, shared.size);
                 }
-            } else if (!target.canRead() || (!isFafPackage && target.length() != shared.size)) {
+            } else if (!target.canRead() || (!isFafPackage && target.length() != shared.size)
+                || (faRepairUnfinished && shared.name.startsWith("fa/"))) {
                 brokenPaths.add(displayPath);
                 repairBytes += Math.max(0L, shared.size);
             } else if (isZipArchiveName(target.getName())) {
@@ -1300,7 +1351,8 @@ final class GameFiles {
         if (!gamedata) {
             return null;
         }
-        boolean incremental = !hasPendingImport(fa) && new File(fa, "gamedata").isDirectory();
+        boolean incremental = !hasPendingImport(fa) && !hasUnfinishedFaRepair(fa)
+            && new File(fa, "gamedata").isDirectory();
         if (!incremental) {
             return new ReceivePlan(false, files);
         }
@@ -1463,6 +1515,7 @@ final class GameFiles {
     /**
      * Checks an already-installed Forged Alliance folder directly against Steam's manifest by SHA-1 and downloads only
      * missing or corrupted chunks in place. Unrelated files (such as bin/ or fa_path.lua) are left untouched.
+     * Writes an unfinished-repair marker before modifying `fa/` and removes it only when Steam returns DONE.
      */
     static Result verifyFromSteam(Context context, SteamDownload steam, String language, BooleanSupplier metered,
                                   SteamSize size, Progress checking, Progress progress, AtomicBoolean cancelled) {
@@ -1481,11 +1534,11 @@ final class GameFiles {
                     return Result.of(Result.Status.CANCELLED);
                 }
                 boolean[] costsNow = {false};
-                int end = steam.verify(fa, ROOM_KEPT, (done, total, looking) -> {
+                int end = runMarkedFaRepair(fa, () -> steam.verify(fa, ROOM_KEPT, (done, total, looking) -> {
                     (looking ? checking : progress).copied(done, total);
                     costsNow[0] = !paid && metered.getAsBoolean();
                     return !cancelled.get() && !costsNow[0];
-                });
+                }));
                 if (end == SteamDownload.DONE) {
                     verified(context, Kind.FA);
                     return Result.of(Result.Status.OK);
@@ -1494,9 +1547,25 @@ final class GameFiles {
                     return steamFailed(context, steam, end, cancelled);
                 }
             }
-        } catch (RuntimeException e) {
+        } catch (IOException | RuntimeException e) {
             return Result.failed(context.getString(R.string.verify_failed, String.valueOf(e.getMessage())));
         }
+    }
+
+    /**
+     * Marks `fa` as having an unfinished in-place repair before `verify` runs, removing the marker only on DONE.
+     */
+    static int runMarkedFaRepair(File fa, java.util.function.IntSupplier verify) throws IOException {
+        makeFolder(fa);
+        File marker = repairMarker(fa);
+        if (!marker.exists()) {
+            writeText(marker, STEAM);
+        }
+        int end = verify.getAsInt();
+        if (end == SteamDownload.DONE) {
+            marker.delete();
+        }
+        return end;
     }
 
     private static Result steamFailed(Context context, SteamDownload steam, int answer, AtomicBoolean cancelled) {

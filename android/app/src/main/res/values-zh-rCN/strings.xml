@@ -8,9 +8,11 @@
     <string name="game_runs">游戏正在运行：请先退出</string>
     <string name="fa">Forged Alliance</string>
     <string name="fa_hint">未找到</string>
+    <string name="fa_repair_unfinished">已损坏 · 修复未完成</string>
     <string name="faf">FAF 游戏文件</string>
     <string name="faf_hint">未找到</string>
     <string name="faf_download">下载 FAF 文件（约 700 MB）</string>
+    <string name="faf_update">更新 FAF 文件</string>
     <string name="faf_version_status">v%1$d · %2$s</string>
     <string name="faf_update_to">更新至 v%1$d</string>
     <string name="play">开始游戏</string>
@@ -141,6 +143,7 @@
     <string name="storage_create_message">在存储根目录创建 /sdcard/SCFA？游戏文件、模组和录像将在重装后保留。</string>
     <string name="storage_create_button">创建 /sdcard/SCFA</string>
     <string name="storage_found_verify_message">在 %1$s 中发现了游戏文件。建议通过电脑或 Steam 验证以确保没有缺失或损坏。</string>
+    <string name="storage_found_verify_pc_message">在 %1$s 中发现了游戏文件。建议与电脑验证以确保没有缺失或损坏。</string>
     <string name="storage_found_verify_button">与电脑验证</string>
     <string name="storage_found_verify_steam_button">通过 Steam 验证</string>
     <string name="storage_found_skip">跳过验证并直接使用</string>
@@ -162,7 +165,7 @@
     <string name="steam_copy_link">复制链接</string>
     <string name="steam_link_copied">已复制 Steam 链接</string>
     <string name="steam_qr_scanned">已扫描二维码 — 请在 Steam 应用中批准</string>
-    <string name="steam_no_app">本手机上没有应用能打开 Steam 链接：请用另一部手机上的 Steam 应用扫描此码，或输入帐户名称和密码</string>
+    <string name="steam_no_app">本手机未安装 Steam 应用：请在其他设备上批准登录或查看 Steam 令牌代码</string>
     <string name="steam_new_code">新二维码</string>
     <string name="steam_account_heading">帐户名称和密码</string>
     <string name="steam_name">Steam 帐户名称</string>
@@ -181,6 +184,7 @@
     <string name="steam_downloading">正在从 Steam 下载</string>
     <string name="steam_size">将从 Steam 下载 %1$s。中断的下载下次会继续。</string>
     <string name="steam_size_metered">将从 Steam 下载 %1$s。此网络可能像移动数据一样按流量计费：建议使用 Wi-Fi。中断的下载下次会继续。</string>
+    <string name="steam_verify_metered">在按流量计费的网络上验证 Forged Alliance 可能会下载缺失或损坏的文件（最多 %1$s）。建议使用 Wi-Fi。</string>
     <string name="steam_start">下载</string>
     <string name="steam_problem_network">无法连接 Steam：请检查网络连接</string>
     <string name="steam_problem_password">帐户名称或密码错误</string>

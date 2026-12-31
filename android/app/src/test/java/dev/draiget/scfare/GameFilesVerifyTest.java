@@ -624,10 +624,57 @@ public class GameFilesVerifyTest {
         assertEquals("FAF's files are still verified", 0, fafWhole.issues(GameFiles.Kind.FAF));
 
         GameFiles.LastVerify steamVerified = found.verified(GameFiles.Kind.FA, 99L);
-        assertEquals(99L, steamVerified.timeMs);
+        assertEquals(99L, steamVerified.timeMs(GameFiles.Kind.FA));
+        assertEquals("FAF keeps its own verification timestamp", 5L, steamVerified.timeMs(GameFiles.Kind.FAF));
         assertEquals(0, steamVerified.issues(GameFiles.Kind.FA));
         assertEquals(1, steamVerified.issues(GameFiles.Kind.FAF));
         assertEquals(java.util.Set.of("faf/gamedata/lua.nx2"), steamVerified.broken);
+    }
+
+    @Test public void cancelledSteamVerifyLeavesUnfinishedMarkerUntilDone() throws IOException {
+        File home = folder.newFolder("steam-cancel");
+        File fa = new File(home, "fa");
+        File faGamedata = new File(fa, "gamedata");
+        File faSounds = new File(fa, "sounds");
+        File fafBin = new File(home, "faf/bin");
+        assertTrue(faGamedata.mkdirs());
+        assertTrue(faSounds.mkdirs());
+        assertTrue(fafBin.mkdirs());
+
+        File unitsScd = new File(faGamedata, "units.scd");
+        writeZip(unitsScd, "u.lua", "return 1\n", ZipEntry.DEFLATED);
+        File soundFile = new File(faSounds, "ui.xwb");
+        Files.write(soundFile.toPath(), new byte[16]); // pre-allocated zeros, right length
+        File initFaf = new File(fafBin, "init_faf.lua");
+        Files.write(initFaf.toPath(), "-- init\n".getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(home, "faf/fa_path.lua").toPath(),
+            ("fa_path = \"" + fa.getPath().replace("\\", "\\\\") + "\"\n").getBytes(StandardCharsets.UTF_8));
+
+        assertTrue(GameFiles.faReady(fa));
+
+        int cancelled = GameFiles.runMarkedFaRepair(fa, () -> SteamDownload.Problem.STOPPED.ordinal());
+        assertEquals(SteamDownload.Problem.STOPPED.ordinal(), cancelled);
+        assertTrue(GameFiles.hasUnfinishedFaRepair(fa));
+        assertFalse("unfinished repair must block ready()", GameFiles.faReady(fa));
+
+        PcShare.Offer offer = new PcShare.Offer("PC", "127.0.0.1", PcShare.PORT, "sess-steam-cancel",
+            java.util.Arrays.asList(
+                new PcShare.Shared("1", "fa/gamedata/units.scd", unitsScd.length()),
+                new PcShare.Shared("2", "fa/sounds/ui.xwb", soundFile.length()),
+                new PcShare.Shared("3", "faf/bin/init_faf.lua", initFaf.length())));
+
+        GameFiles.ReceivePlan pcPlan = GameFiles.buildReceivePlan(fa, offer, null);
+        assertNotNull(pcPlan);
+        assertFalse("PC transfer must not trust zero-filled files incrementally", pcPlan.incremental);
+
+        GameFiles.VerifyResult pcVerify = GameFiles.verifyHomeAgainstOffer(home, offer, null, new AtomicBoolean(false));
+        assertFalse("PC verify must not pass while Steam repair is unfinished", pcVerify.isOk());
+        assertTrue(pcVerify.brokenPaths.contains("fa/sounds/ui.xwb"));
+
+        int completed = GameFiles.runMarkedFaRepair(fa, () -> SteamDownload.DONE);
+        assertEquals(SteamDownload.DONE, completed);
+        assertFalse(GameFiles.hasUnfinishedFaRepair(fa));
+        assertTrue(GameFiles.faReady(fa));
     }
 
     @Test public void forgetPartsRemovesOnlyTheBrokenFilesDownloads() throws IOException {

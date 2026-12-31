@@ -8,9 +8,11 @@
     <string name="game_runs">Le jeu est en cours : quittez-le d\'abord</string>
     <string name="fa">Forged Alliance</string>
     <string name="fa_hint">Introuvable</string>
+    <string name="fa_repair_unfinished">Endommagé · réparation inachevée</string>
     <string name="faf">Fichiers du jeu FAF</string>
     <string name="faf_hint">Introuvables</string>
     <string name="faf_download">Télécharger les fichiers FAF (environ 700 Mo)</string>
+    <string name="faf_update">Mettre à jour les fichiers FAF</string>
     <string name="faf_version_status">v%1$d · %2$s</string>
     <string name="faf_update_to">Mettre à jour vers v%1$d</string>
     <string name="play">Jouer</string>
@@ -141,6 +143,7 @@
     <string name="storage_create_message">Créer /sdcard/SCFA à la racine du stockage ? Les fichiers du jeu, mods et replays seront conservés après réinstallation.</string>
     <string name="storage_create_button">Créer /sdcard/SCFA</string>
     <string name="storage_found_verify_message">Des fichiers du jeu ont été trouvés dans %1$s. Nous recommandons de les vérifier avec votre PC ou Steam afin de vous assurer qu\'il ne manque rien.</string>
+    <string name="storage_found_verify_pc_message">Des fichiers du jeu ont été trouvés dans %1$s. Nous recommandons de les vérifier avec votre PC afin de vous assurer qu\'il ne manque rien.</string>
     <string name="storage_found_verify_button">Vérifier avec le PC</string>
     <string name="storage_found_verify_steam_button">Vérifier avec Steam</string>
     <string name="storage_found_skip">ignorer la vérification et utiliser tel quel</string>
@@ -162,7 +165,7 @@
     <string name="steam_copy_link">Copier le lien</string>
     <string name="steam_link_copied">Lien Steam copié</string>
     <string name="steam_qr_scanned">QR scanné — appuyez sur Approuver dans l\'app Steam</string>
-    <string name="steam_no_app">Rien sur ce téléphone n\'ouvre le lien de Steam : scannez le code avec l\'application Steam d\'un autre téléphone, ou saisissez nom et mot de passe</string>
+    <string name="steam_no_app">L\'application Steam n\'est pas installée sur ce téléphone : approuvez la connexion ou relevez le code Steam Guard sur un autre appareil</string>
     <string name="steam_new_code">Nouveau code QR</string>
     <string name="steam_account_heading">Nom et mot de passe</string>
     <string name="steam_name">Nom du compte Steam</string>
@@ -181,6 +184,7 @@
     <string name="steam_downloading">Téléchargement depuis Steam</string>
     <string name="steam_size">%1$s seront téléchargés depuis Steam. Un téléchargement interrompu reprend la fois suivante.</string>
     <string name="steam_size_metered">%1$s seront téléchargés depuis Steam. Ce réseau peut facturer les données, comme les données mobiles : préférez le Wi-Fi. Un téléchargement interrompu reprend la fois suivante.</string>
+    <string name="steam_verify_metered">Vérifier Forged Alliance sur un réseau limité peut télécharger les fichiers manquants ou endommagés (jusqu\'à %1$s). Préférez le Wi-Fi.</string>
     <string name="steam_start">Télécharger</string>
     <string name="steam_problem_network">Steam est injoignable : vérifiez la connexion Internet</string>
     <string name="steam_problem_password">Le nom du compte ou le mot de passe est incorrect</string>

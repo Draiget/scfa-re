@@ -8,9 +8,11 @@
     <string name="game_runs">Hra běží: nejprve ji ukončete</string>
     <string name="fa">Forged Alliance</string>
     <string name="fa_hint">Nenalezeno</string>
+    <string name="fa_repair_unfinished">Poškozeno · oprava nedokončena</string>
     <string name="faf">Herní soubory FAF</string>
     <string name="faf_hint">Nenalezeno</string>
     <string name="faf_download">Stáhnout soubory FAF (asi 700 MB)</string>
+    <string name="faf_update">Aktualizovat soubory FAF</string>
     <string name="faf_version_status">v%1$d · %2$s</string>
     <string name="faf_update_to">Aktualizovat na v%1$d</string>
     <string name="play">Hrát</string>
@@ -141,6 +143,7 @@
     <string name="storage_create_message">Vytvořit /sdcard/SCFA v kořenovém adresáři úložiště? Herní soubory, mody a záznamy zůstanou po přeinstalaci.</string>
     <string name="storage_create_button">Vytvořit /sdcard/SCFA</string>
     <string name="storage_found_verify_message">V %1$s byly nalezeny herní soubory. Doporučujeme je ověřit s PC nebo přes Steam, zda nic nechybí ani není poškozeno.</string>
+    <string name="storage_found_verify_pc_message">V %1$s byly nalezeny herní soubory. Doporučujeme je ověřit s PC, zda nic nechybí ani není poškozeno.</string>
     <string name="storage_found_verify_button">Ověřit s PC</string>
     <string name="storage_found_verify_steam_button">Ověřit přes Steam</string>
     <string name="storage_found_skip">přeskočit ověření a použít tak, jak je</string>
@@ -162,7 +165,7 @@
     <string name="steam_copy_link">Kopírovat odkaz</string>
     <string name="steam_link_copied">Odkaz Steam zkopírován</string>
     <string name="steam_qr_scanned">QR naskenován — klepněte na Schválit v aplikaci Steam</string>
-    <string name="steam_no_app">Nic v tomto telefonu odkaz Steamu neotevře: naskenujte kód aplikací Steam v jiném telefonu, nebo zadejte jméno a heslo</string>
+    <string name="steam_no_app">Aplikace Steam v tomto telefonu není nainstalována: potvrďte přihlášení nebo zjistěte kód Steam Guard na jiném zařízení</string>
     <string name="steam_new_code">Nový QR kód</string>
     <string name="steam_account_heading">Jméno a heslo</string>
     <string name="steam_name">Název účtu Steam</string>
@@ -181,6 +184,7 @@
     <string name="steam_downloading">Stahování ze Steamu</string>
     <string name="steam_size">Ze Steamu se stáhne %1$s. Přerušené stahování bude příště pokračovat.</string>
     <string name="steam_size_metered">Ze Steamu se stáhne %1$s. V této síti mohou být data placená, jako mobilní data: lepší je Wi-Fi. Přerušené stahování bude příště pokračovat.</string>
+    <string name="steam_verify_metered">Ověření Forged Alliance v placené síti může stáhnout chybějící nebo poškozené soubory (až %1$s). Lepší je Wi-Fi.</string>
     <string name="steam_start">Stáhnout</string>
     <string name="steam_problem_network">Steam není dostupný: zkontrolujte připojení k internetu</string>
     <string name="steam_problem_password">Název účtu nebo heslo je chybné</string>

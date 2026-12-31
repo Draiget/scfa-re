@@ -8,9 +8,11 @@
     <string name="game_runs">The game is running: exit it first</string>
     <string name="fa">Forged Alliance</string>
     <string name="fa_hint">Not found</string>
+    <string name="fa_repair_unfinished">Damaged · repair unfinished</string>
     <string name="faf">FAF\'s game files</string>
     <string name="faf_hint">Not found</string>
     <string name="faf_download">Download FAF\'s files (about 700 MB)</string>
+    <string name="faf_update">Update FAF\'s files</string>
     <string name="faf_version_status">v%1$d · %2$s</string>
     <string name="faf_update_to">Update to v%1$d</string>
     <string name="play">Play</string>
@@ -141,6 +143,7 @@
     <string name="storage_create_message">Create /sdcard/SCFA in device storage root? Game files, mods and replays will survive reinstalls.</string>
     <string name="storage_create_button">Create /sdcard/SCFA</string>
     <string name="storage_found_verify_message">Game files were found in %1$s. We recommend verifying them with your PC or Steam to make sure nothing is missing or corrupted.</string>
+    <string name="storage_found_verify_pc_message">Game files were found in %1$s. We recommend verifying them with your PC to make sure nothing is missing or corrupted.</string>
     <string name="storage_found_verify_button">Verify with PC</string>
     <string name="storage_found_verify_steam_button">Verify with Steam</string>
     <string name="storage_found_skip">skip verification and use as is</string>
@@ -162,7 +165,7 @@
     <string name="steam_copy_link">Copy link</string>
     <string name="steam_link_copied">Steam link copied</string>
     <string name="steam_qr_scanned">QR scanned — tap Approve in Steam\'s app</string>
-    <string name="steam_no_app">Nothing on this phone opens Steam\'s link: scan the code with Steam\'s app on another phone, or enter name and password</string>
+    <string name="steam_no_app">Steam\'s app isn\'t installed on this phone: approve the sign-in or read the Steam Guard code on another device</string>
     <string name="steam_new_code">New QR code</string>
     <string name="steam_account_heading">Name &amp; password</string>
     <string name="steam_name">Steam account name</string>
@@ -181,6 +184,7 @@
     <string name="steam_downloading">Downloading from Steam</string>
     <string name="steam_size">%1$s will be downloaded from Steam. A download that breaks off goes on next time.</string>
     <string name="steam_size_metered">%1$s will be downloaded from Steam. This network may charge for data, as mobile data does: Wi-Fi is better. A download that breaks off goes on next time.</string>
+    <string name="steam_verify_metered">Checking Forged Alliance on a metered network may download missing or damaged files (up to %1$s). Wi-Fi is better.</string>
     <string name="steam_start">Download</string>
     <string name="steam_problem_network">Steam can\'t be reached: check the internet connection</string>
     <string name="steam_problem_password">The account name or the password is wrong</string>

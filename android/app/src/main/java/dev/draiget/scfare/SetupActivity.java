@@ -440,6 +440,19 @@ public class SetupActivity extends Activity {
 
     private void showFoundFilesDialog(File folder, boolean showOther, Runnable onSkip) {
         String label = compactFolderLabel(folder.getPath());
+        if (!GameFiles.hasFaFiles(folder)) {
+            showFolderPromptDialog(
+                R.string.storage_found_title,
+                getString(R.string.storage_found_verify_pc_message, label),
+                getString(R.string.storage_found_verify_button),
+                null,
+                getString(R.string.storage_found_skip),
+                showOther,
+                () -> applyAndVerifyStorage(folder),
+                null,
+                onSkip);
+            return;
+        }
         boolean preferSteam = signedInSteam != null;
         showFolderPromptDialog(
             R.string.storage_found_title,
@@ -832,6 +845,10 @@ public class SetupActivity extends Activity {
      * `kind`'s row says whether its files are there, and what the last verification of them found.
      */
     private void sayState(GameFiles.Kind kind) {
+        if (kind == GameFiles.Kind.FA && GameFiles.hasUnfinishedFaRepair(this)) {
+            say(kind, getText(R.string.fa_repair_unfinished), R.color.bad);
+            return;
+        }
         boolean ready = GameFiles.ready(this, kind);
         if (kind == GameFiles.Kind.FAF) {
             installedFafVersion = ready ? FafFiles.installedVersion(this) : 0;
@@ -844,9 +861,12 @@ public class SetupActivity extends Activity {
             text = getText(ready ? R.string.ready : hint(kind));
             color = ready ? R.color.good : R.color.muted;
         } else {
-            String stamp = new SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(new Date(last.timeMs));
+            long verifiedAt = last.timeMs(kind);
+            String stamp = verifiedAt > 0
+                ? new SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(new Date(verifiedAt))
+                : "";
             if (issues == 0) {
-                text = getString(R.string.verify_last_ok, stamp);
+                text = stamp.isEmpty() ? getText(R.string.ready) : getString(R.string.verify_last_ok, stamp);
                 color = R.color.good;
             } else {
                 text = getString(R.string.verify_last_issues, issues, stamp);
@@ -936,7 +956,7 @@ public class SetupActivity extends Activity {
             return;
         }
         if (signedInSteam != null) {
-            boolean verifyOnly = GameFiles.ready(this, GameFiles.Kind.FA);
+            boolean verifyOnly = GameFiles.ready(this, GameFiles.Kind.FA) || GameFiles.hasUnfinishedFaRepair(this);
             startSignedInSteamDownload(verifyOnly);
             return;
         }
@@ -994,7 +1014,7 @@ public class SetupActivity extends Activity {
             if (!paid || meteredAgreed.get()) {
                 return true;
             }
-            boolean ok = agreedToSize(bytes, true);
+            boolean ok = agreedToSize(bytes, true, verifyOnly);
             if (ok) {
                 meteredAgreed.set(true);
             }
@@ -1029,10 +1049,12 @@ public class SetupActivity extends Activity {
         return networks.getActiveNetwork() != null && networks.isActiveNetworkMetered();
     }
 
-    private boolean agreedToSize(long bytes, boolean metered) {
+    private boolean agreedToSize(long bytes, boolean metered, boolean verifyOnly) {
         String size = Formatter.formatShortFileSize(this, bytes);
-        return agreed(R.string.steam_title,
-            getString(metered ? R.string.steam_size_metered : R.string.steam_size, size), R.string.steam_start);
+        int message = verifyOnly ? R.string.steam_verify_metered
+            : (metered ? R.string.steam_size_metered : R.string.steam_size);
+        int yes = verifyOnly ? R.string.verify_start_button : R.string.steam_start;
+        return agreed(R.string.steam_title, getString(message, size), yes);
     }
 
     /**
@@ -1829,8 +1851,13 @@ public class SetupActivity extends Activity {
             refreshStorageAndStatuses();
             if (pendingSteamVerify) {
                 pendingSteamVerify = false;
-                signInToSteam();
+                if (GameFiles.ready(this, GameFiles.Kind.FA) || GameFiles.hasUnfinishedFaRepair(this)) {
+                    signInToSteam();
+                }
             }
+        } else if (!busy && !recreatingForLocale && SteamSignInActivity.hasActiveSignIn()) {
+            startActivity(new Intent(this, SteamSignInActivity.class));
+            return;
         } else {
             pendingSteamVerify = false;
         }
@@ -1871,6 +1898,7 @@ public class SetupActivity extends Activity {
         } else {
             stopImport();
             closeSteamSignIn();
+            SteamSignInActivity.cancelActiveSignIn();
         }
         pages--;
         super.onDestroy();
@@ -2111,6 +2139,8 @@ public class SetupActivity extends Activity {
         boolean storageNeedsAccess = GameFiles.isCustomHome(this) && !GameFiles.hasAllFilesAccess();
         boolean canUseStorage = !busy && GameFiles.storageAccessible(this);
         boolean faInstalled = GameFiles.ready(this, GameFiles.Kind.FA);
+        boolean faRepairUnfinished = GameFiles.hasUnfinishedFaRepair(this);
+        boolean faPresent = faInstalled || faRepairUnfinished;
         boolean fafInstalled = GameFiles.ready(this, GameFiles.Kind.FAF);
         boolean isReady = faInstalled && fafInstalled;
         boolean steamReady = signedInSteam != null;
@@ -2128,10 +2158,10 @@ public class SetupActivity extends Activity {
         scanQr.setEnabled(canUseStorage);
         pcChoose.setText(isReady ? R.string.pc_mods_button : R.string.pc_pin_button);
         if (pcHeading != null) {
-            pcHeading.setText(faInstalled ? R.string.setup_maintenance_heading : R.string.setup_install_heading);
+            pcHeading.setText(faPresent ? R.string.setup_maintenance_heading : R.string.setup_install_heading);
         }
         if (pcHint != null) {
-            pcHint.setVisibility(faInstalled ? View.GONE : View.VISIBLE);
+            pcHint.setVisibility(faPresent ? View.GONE : View.VISIBLE);
         }
         stylePrimary(scanQr, pcPrimary && hasCamera);
         stylePrimary(pcChoose, pcPrimary && !hasCamera);
@@ -2142,7 +2172,7 @@ public class SetupActivity extends Activity {
         findViewById(R.id.lang_toggle).setEnabled(!busy);
         Button verify = findViewById(R.id.verify_files);
         if (verify != null) {
-            verify.setVisibility(faInstalled ? View.VISIBLE : View.GONE);
+            verify.setVisibility(faPresent ? View.VISIBLE : View.GONE);
             verify.setEnabled(canUseStorage);
         }
         Button faf = findViewById(R.id.faf_download);
@@ -2152,21 +2182,24 @@ public class SetupActivity extends Activity {
         stylePrimary(faf, fafDownloadPrimary);
         Button fafInline = findViewById(R.id.faf_update_inline);
         if (fafInline != null) {
-            boolean showFafUpdate = !busy && faInstalled && fafInstalled
-                && FafFiles.isUpdateAvailable(installedFafVersion, latestFafVersion);
+            boolean fafHasUpdate = FafFiles.isUpdateAvailable(installedFafVersion, latestFafVersion);
+            boolean showFafUpdate = !busy && faPresent && fafInstalled
+                && (fafHasUpdate || hasIssues(GameFiles.Kind.FAF) || latestFafVersion <= 0);
             fafInline.setVisibility(showFafUpdate ? View.VISIBLE : View.GONE);
             fafInline.setEnabled(canUseStorage);
             if (showFafUpdate) {
-                fafInline.setText(getString(R.string.faf_update_to, latestFafVersion));
+                fafInline.setText(fafHasUpdate
+                    ? getString(R.string.faf_update_to, latestFafVersion)
+                    : getString(R.string.faf_update));
             }
         }
         TextView steamHeading = findViewById(R.id.steam_heading);
         if (steamHeading != null) {
-            steamHeading.setText(faInstalled ? R.string.verify_files : R.string.verify_via_steam);
+            steamHeading.setText(faPresent ? R.string.verify_files : R.string.verify_via_steam);
         }
         TextView steamHint = findViewById(R.id.steam_hint);
         if (steamHint != null) {
-            steamHint.setVisibility(!faInstalled && !steamReady ? View.VISIBLE : View.GONE);
+            steamHint.setVisibility(!faPresent && !steamReady ? View.VISIBLE : View.GONE);
         }
         View steamAccountBar = findViewById(R.id.steam_account_bar);
         if (steamAccountBar != null) {
@@ -2174,7 +2207,7 @@ public class SetupActivity extends Activity {
             if (steamReady) {
                 View spacer = findViewById(R.id.steam_account_spacer);
                 if (spacer != null) {
-                    spacer.setVisibility(faInstalled ? View.VISIBLE : View.GONE);
+                    spacer.setVisibility(faPresent ? View.VISIBLE : View.GONE);
                 }
                 TextView accountView = findViewById(R.id.steam_account);
                 if (accountView != null) {
@@ -2192,7 +2225,7 @@ public class SetupActivity extends Activity {
         steamDownload.setVisibility(View.VISIBLE);
         steamDownload.setEnabled(canUseStorage);
         stylePrimary(steamDownload, steamPrimary);
-        if (faInstalled) {
+        if (faPresent) {
             steamDownload.setText(R.string.verify_via_steam);
         } else {
             steamDownload.setText(steamReady ? R.string.steam_start : R.string.steam_login_button);

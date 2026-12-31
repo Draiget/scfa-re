@@ -8,9 +8,11 @@
     <string name="game_runs">Игра запущена: сначала выйдите из неё</string>
     <string name="fa">Forged Alliance</string>
     <string name="fa_hint">Не найден</string>
+    <string name="fa_repair_unfinished">Повреждено · ремонт не завершён</string>
     <string name="faf">Файлы игры FAF</string>
     <string name="faf_hint">Не найдены</string>
     <string name="faf_download">Скачать файлы FAF (около 700 МБ)</string>
+    <string name="faf_update">Обновить файлы FAF</string>
     <string name="faf_version_status">v%1$d · %2$s</string>
     <string name="faf_update_to">Обновить до v%1$d</string>
     <string name="play">Играть</string>
@@ -141,6 +143,7 @@
     <string name="storage_create_message">Создать папку /sdcard/SCFA в корне хранилища? Файлы игры, моды и реплеи сохранятся при переустановке.</string>
     <string name="storage_create_button">Создать /sdcard/SCFA</string>
     <string name="storage_found_verify_message">В %1$s уже есть файлы игры. Желательно проверить их с ПК или через Steam, чтобы убедиться, что все файлы на месте и не повреждены.</string>
+    <string name="storage_found_verify_pc_message">В %1$s уже есть файлы игры. Желательно провести верификацию с ПК, чтобы убедиться, что все файлы на месте и не повреждены.</string>
     <string name="storage_found_verify_button">Проверить с ПК</string>
     <string name="storage_found_verify_steam_button">Проверить со Steam</string>
     <string name="storage_found_skip">пропустить проверку и использовать как есть</string>
@@ -162,7 +165,7 @@
     <string name="steam_copy_link">Скопировать ссылку</string>
     <string name="steam_link_copied">Ссылка Steam скопирована</string>
     <string name="steam_qr_scanned">QR отсканирован — нажмите «Подтвердить» в приложении Steam</string>
-    <string name="steam_no_app">На этом телефоне нечем открыть ссылку Steam: отсканируйте код приложением Steam на другом телефоне или введите логин и пароль</string>
+    <string name="steam_no_app">На этом телефоне нет приложения Steam: подтвердите вход или посмотрите код Steam Guard на другом устройстве</string>
     <string name="steam_new_code">Новый QR-код</string>
     <string name="steam_account_heading">Логин и пароль</string>
     <string name="steam_name">Логин Steam</string>
@@ -181,6 +184,7 @@
     <string name="steam_downloading">Загрузка из Steam</string>
     <string name="steam_size">Из Steam будет скачано %1$s. Прерванная загрузка продолжится в следующий раз.</string>
     <string name="steam_size_metered">Из Steam будет скачано %1$s. В этой сети трафик может быть платным, как мобильный: лучше Wi-Fi. Прерванная загрузка продолжится в следующий раз.</string>
+    <string name="steam_verify_metered">Проверка Forged Alliance в сети с платным трафиком может скачать недостающие или повреждённые файлы (до %1$s). Лучше Wi-Fi.</string>
     <string name="steam_start">Скачать</string>
     <string name="steam_problem_network">Нет связи со Steam: проверьте интернет</string>
     <string name="steam_problem_password">Неверный логин или пароль</string>
