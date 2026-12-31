@@ -1097,7 +1097,7 @@ namespace
   )
   {
     static const std::set<std::string> keywords{
-      "NAME", "TITLE", "FOLDER", "FILES", "COMMAND", "ENVIRONMENT", "INPUTS", "ASK"
+      "NAME", "TITLE", "FOLDER", "FILES", "COMMAND", "ENVIRONMENT", "INPUTS", "ASK", "CROSS"
     };
     std::vector<OnceCall> calls;
     for (const Command& command : CommandsOf(texts, R"((cmake|tests)/.*(\.cmake|CMakeLists\.txt)|CMakeLists\.txt)")) {
