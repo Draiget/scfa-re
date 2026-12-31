@@ -63,6 +63,7 @@ interface WorkflowRun {
   conclusion: string | null;
   head_sha: string;
   html_url: string;
+  created_at: string;
 }
 
 interface Comment {
@@ -142,6 +143,7 @@ interface CommentContext {
 
 interface WorkflowRunContext {
   eventName: 'workflow_run' | 'workflow_dispatch';
+  actor: string;
   repo: Repo;
 }
 
@@ -150,6 +152,7 @@ interface WorkflowRunContext {
 interface Core {
   info(text: string): void;
   notice(text: string): void;
+  warning(text: string): void;
   setFailed(text: string): void;
   setOutput(name: string, value: string): void;
   summary: Summary;

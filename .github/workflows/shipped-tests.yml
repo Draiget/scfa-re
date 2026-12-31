@@ -2,7 +2,8 @@ name: Shipped tests
 
 # Every test on the code that people download: with the recorded profile and ThinLTO. The tests of a pull request run
 # without both, so a fault that only the optimizer brings out passes there. Each night, and by hand. shipped-form.yml
-# opens an issue when it fails. As a person runs it: `scfa test shipped`.
+# opens an issue when it fails, and nightly-release.yml publishes nothing by itself then. As a person runs it:
+# `scfa test shipped`.
 on:
   schedule:
     - cron: '15 2 * * *'
