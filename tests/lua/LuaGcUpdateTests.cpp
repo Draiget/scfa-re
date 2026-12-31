@@ -40,6 +40,11 @@ namespace moho
   extern bool lua_LeanInterpreter; // LuaObjectBaseLib.inl
 }
 
+namespace moho
+{
+  extern bool lua_Profile; // LuaObjectBaseLib.inl
+} // namespace moho
+
 namespace
 {
   using LuaPlus::LuaObject;
@@ -1443,8 +1448,8 @@ namespace
         Compared([&](LuaState& state) {
         std::vector<int>& to = seen[after != 0 ? 1 : 0];
         Run(state, kSizedProgram);
-        // debug.profiledata lists the functions with a count here (`LuaProfileRecord`).
-        static_cast<std::uint32_t*>(state.GetGlobal("print").m_object.value.p)[6] = 1u;
+        moho::lua_Profile = true;
+        Run(state, "debug.profiledata()");   // begins the profile, which lists the functions called from here on
         Run(state, "round(100) round(100)"); // a heap's first collection is the shipped one
         for (int turn = 0; turn < 10; ++turn) {
           const auto count = [&](const std::string& objects) {
@@ -1477,6 +1482,7 @@ namespace
       }),
         0
       ) << first;
+      moho::lua_Profile = false;
     }
     EXPECT_TRUE(Same(seen[0], seen[1]));
   }

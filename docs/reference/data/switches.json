@@ -371,7 +371,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live (next store)",
-   "text": "A list without named entries that is full and gets its next element grows to the size that the count of its elements would give, without that count; and `LuaObject::SetNumber(index, …)` changes a number that the list already holds in place, without the general store. The same tables and memory requests. 0: every growth counts the elements by size, every number goes through `luaV_settable`"
+   "text": "A list without named entries that is full and gets its next element grows to the size that the count of its elements would give, without that count; `LuaObject::SetNumber(index, …)` changes a number that the list already holds in place, without the general store; a constructor (`{ x, y, z }`) puts its elements into the new table at once; and a read of a number that a table lacks has the memory where the next number would be fetched ahead, for scripts that look around a place. The same tables and memory requests. 0: every growth counts the elements by size, every number goes through `luaV_settable`"
   },
   {
    "names": [

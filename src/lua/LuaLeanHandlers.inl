@@ -769,6 +769,12 @@ SCFA_LEAN_ALSO(
 
   SCFA_LEAN_SAVEPC();
   const int batchBase = bc & ~static_cast<int>(kLuaFieldsPerFlushM1);
+  if (n > 0 && batchBase + n <= table->sizearray && moho::lua_QuickTables) {
+    LuaTableWritten(table);
+    LuaGcBarrierTable(L, table);
+    std::copy_n(ra + 1, n, table->array + batchBase);
+    n = 0;
+  }
   for (; n > 0; --n) {
     *luaH_setnum(L, table, batchBase + n) = ra[n];
     LuaTableWritten(table);      // lua_GcCleanLists

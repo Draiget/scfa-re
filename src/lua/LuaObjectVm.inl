@@ -918,16 +918,31 @@ constexpr int kHookEventCount = 3;
   if (key->tt != LUA_TNUMBER) {
     return nullptr;
   }
+  // A number that no int holds, or that is none, gives an index outside every array or one that isn't equal to it.
   const float number = key->value.n;
-  const int size = table->sizearray;
-  if (!(number >= 1.0f && number <= static_cast<float>(size))) {
-    return nullptr;
-  }
-  const int index = static_cast<int>(number);
-  if (static_cast<float>(index) != number || index > size) {
+#if SCFA_ARCH_X64
+  const int index = _mm_cvttss_si32(_mm_set_ss(number));
+#else
+  const int index = fa::TruncateToInt(number);
+#endif
+  if (
+    static_cast<unsigned int>(index) - 1u >= static_cast<unsigned int>(table->sizearray) ||
+    static_cast<float>(index) != number
+  ) {
     return nullptr;
   }
   return &table->array[index - 1];
+}
+
+/**
+ * Added in our engine implementation: the node where the search for a number in a table's hash part begins.
+ */
+[[nodiscard]] static inline Node* LuaNumberMainNode(
+  Table* const table,
+  const float number
+) noexcept
+{
+  return &table->node[LuaHashModOdd(LuaFloatBitPattern(number + 1.0f), table)];
 }
 
 /**
@@ -938,7 +953,7 @@ constexpr int kHookEventCount = 3;
   const float number
 ) noexcept
 {
-  const Node* node = &table->node[LuaHashModOdd(LuaFloatBitPattern(number + 1.0f), table)];
+  const Node* node = LuaNumberMainNode(table, number);
   while (!node->KeyIs(LUA_TNUMBER) || node->KeyValue().n != number) {
     node = node->Next();
     if (node == nullptr) {

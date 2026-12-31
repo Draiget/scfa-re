@@ -139,5 +139,28 @@ namespace
       EXPECT_EQ(named.valueHash, static_cast<const TString*>(lua::PointerFromBits(named.value))->hash);
     }
   }
+
+  /**
+   * `pairs` and `for k, v in t` find the global `next` through the string that a function remembers. When that string
+   * was freed, its memory may be another name by now, here that of another global.
+   */
+  TEST_F(
+    LuaNameRecords,
+    TheGlobalNextIsToldByItsText
+  )
+  {
+    (void)Run("function asked() local f = pairs({}) local n = 0 for k, v in { 5, 6 } do n = n + v end return f, n end");
+    const LuaPlus::LuaObject function = state.GetGlobal("asked");
+    Proto* const proto = static_cast<Proto*>(static_cast<GCObject*>(function.m_object.value.p)->cl.l.p);
+    EXPECT_EQ(Str("local f, n = asked() return tostring(f == next) .. n"), "true11");
+    for (const char* const other : {"type", "next"}) {
+      lua_pushstring(L(), other);
+      const auto* const string = static_cast<const TString*>((L()->top - 1)->value.p);
+      proto->nextName = LuaPointerWord(string);
+      proto->nextHash = static_cast<std::uint32_t>(string->hash);
+      lua_settop(L(), -2);
+      EXPECT_EQ(Str("local f, n = asked() return tostring(f == next) .. n"), "true11") << other;
+    }
+  }
 #endif
 } // namespace

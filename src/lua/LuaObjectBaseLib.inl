@@ -1495,14 +1495,16 @@ namespace moho
 
   /**
    * Added in our engine implementation: `lua_QuickTables`: a list that gets its next element grows without a count of
-   * its elements by size, and the engine changes a number that a table's array part holds in place.
+   * its elements by size, the engine changes a number that a table's array part holds in place, a new list takes its
+   * elements at once, and a read of a number that a table lacks fetches the next number's place ahead.
    */
   bool lua_QuickTables = true;
 
   TConVar<bool> gTConVar_lua_QuickTables(
     "lua_QuickTables",
-    "Grow a full list by its next element without counting it by size first, and have the engine change numbers in "
-    "lists in place (the same tables).",
+    "Grow a full list by its next element without counting it by size first, have the engine change numbers in lists "
+    "in place, fill new lists at once, and fetch ahead where a script looks through numbers that a table lacks (the "
+    "same tables and values).",
     &lua_QuickTables
   );
 

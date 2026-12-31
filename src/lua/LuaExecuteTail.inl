@@ -383,6 +383,11 @@ SCFA_LEAN_FUNCTION(
   auto* const from = static_cast<Table*>(asked->value.p);
   const TObject* value = LuaArraySlot(from, key);
   if (value == nullptr) {
+    // lua_QuickTables: a script that looks for something around a place asks for the next number next, whose node lies
+    // elsewhere.
+    if (moho::lua_QuickTables) {
+      __builtin_prefetch(LuaNumberMainNode(from, key->value.n + 1.0f));
+    }
     value = LuaNumberNode(from, key->value.n);
   }
   if (value->tt == LUA_TNIL && (from->metatable->flags & kNoIndexTagMethodFlag) == 0) {
@@ -640,8 +645,8 @@ SCFA_LEAN_COMPARED(c->value.n >= b->value.n);
 
 #define SCFA_LUA_JOINED_MISSED(kind) SCFA_LUA_JOINED_MISSED_##kind()
 #define SCFA_LUA_JOINED_MISSED_Name() SCFA_LUA_JOINED_GO(MissedName)
-#define SCFA_LUA_JOINED_MISSED_Number() SCFA_LUA_JOINED_GO(NextGetTable)
-#define SCFA_LUA_JOINED_MISSED_Register() SCFA_LUA_JOINED_GO(NextGetTable)
+#define SCFA_LUA_JOINED_MISSED_Number() SCFA_LUA_JOINED_GO(AbsentGetTable)
+#define SCFA_LUA_JOINED_MISSED_Register() SCFA_LUA_JOINED_GO(MissedRegister)
 #define SCFA_LUA_JOINED_READ(kind)                                                                                     \
   do {                                                                                                                 \
     const TObject* const value = LeanRead##kind(i, base, k);                                                           \
@@ -715,6 +720,19 @@ SCFA_LEAN_FUNCTION(
 {
   if (LeanNamed(k, LuaGetArgC(i) - kLuaMaxStack).name == 0u) {
     SCFA_LUA_JOINED_GO(ShortGetTable);
+  }
+  SCFA_LUA_JOINED_GO(NextGetTable);
+}
+
+/**
+ * A read by a register that found no value: a number needn't look in the array first.
+ */
+SCFA_LEAN_FUNCTION(
+  MissedRegister
+)
+{
+  if (SCFA_LEAN_RKC()->tt == LUA_TNUMBER) {
+    SCFA_LUA_JOINED_GO(AbsentGetTable);
   }
   SCFA_LUA_JOINED_GO(NextGetTable);
 }

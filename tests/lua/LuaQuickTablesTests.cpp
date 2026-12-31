@@ -170,6 +170,94 @@ namespace
     }
   }
 
+  /**
+   * Each way that a script reads t[number], against rawget: numbers at the ends of the array, between two elements, out
+   * of every int's range and none at all, in tables with a list, with a hash part and with both.
+   */
+  TEST_F(
+    LuaQuickTables,
+    ANumberIsFoundWhereverItIs
+  )
+  {
+    for (const bool quick : {false, true}) {
+      moho::lua_QuickTables = quick;
+      EXPECT_EQ(
+        Str(R"lua(
+        local huge = 1
+        for i = 1, 130 do huge = huge * 2 end
+        local numbers = { 0, -0, 1, 2, 3, 4, 5, 7, 8, 9, 16, 17, 100, 101, 1.5, 0.5, 0.99999994, 3.9999998, 8.000001,
+          -1, -2, -100, 16777216, 16777218, 2147483520, 2147483648, 4294967296, 4294967297, -2147483648, huge, -huge,
+          huge - huge }
+        local tables = { {}, { 1 }, { 1, 2, 3 }, { 1, nil, 3, nil, 5, 6, nil, 8 }, { [0] = 5, [-1] = 6, [1.5] = 7 },
+          { 1, 2, 3, [100] = 4, [101] = 5, [3.9999998] = 6, [16777216] = 7, [4294967296] = 8, [huge] = 9 }, {} }
+        for i = 1, 300 do tables[7][i * 3] = i end
+        local wrong, found = '', 0
+        for which, t in tables do
+          for i, x in numbers do
+            local real = rawget(t, x)
+            local zero, u = 0, t
+            local at = { u, t }
+            if t[x] ~= real then wrong = wrong .. ' register ' .. which .. ':' .. tostring(x) end
+            if t[x + zero] ~= real then wrong = wrong .. ' sum ' .. which .. ':' .. tostring(x) end
+            if at[1][x] ~= real then wrong = wrong .. ' second ' .. which .. ':' .. tostring(x) end
+            if real ~= nil then found = found + 1 end
+          end
+          for i = -5, 950 do
+            if t[i] ~= rawget(t, i) then wrong = wrong .. ' ' .. which .. ':' .. i end
+          end
+          if t[1] ~= rawget(t, 1) or t[3] ~= rawget(t, 3) or t[8] ~= rawget(t, 8) or t[9] ~= rawget(t, 9) or
+            t[1.5] ~= rawget(t, 1.5) or t[0] ~= rawget(t, 0) or t[100] ~= rawget(t, 100) then
+            wrong = wrong .. ' constant ' .. which
+          end
+        end
+        return wrong .. ';' .. (found == 24 and 'found' or found)
+      )lua"),
+        ";found"
+      );
+    }
+  }
+
+  /**
+   * A constructor gives the same table at once as element by element: with holes, more than one batch, names, the
+   * results of a call at the end and too many of them for the size that it was made with.
+   */
+  TEST_F(
+    LuaQuickTables,
+    AConstructorGivesTheSameTable
+  )
+  {
+    std::string numbers;
+    for (int count = 1; count <= 70; ++count) {
+      numbers += std::to_string(count) + (count % 9 == 0 ? ", nil, " : ", ");
+    }
+    for (const std::string& text :
+         {std::string("1, 2, 3"),
+          std::string("1, nil, 'c'"),
+          std::string("nil, nil"),
+          std::string("{}, 2; x = 5, 7"),
+          std::string("(three())"),
+          std::string("three()"),
+          std::string("1, three()"),
+          std::string("[1] = 9, 5, 6"),
+          std::string("[4] = 1, three()"),
+          numbers,
+          numbers + "three()"}) {
+      std::string plain;
+      for (const bool quick : {false, true}) {
+        moho::lua_QuickTables = quick;
+        const LuaPlus::LuaObject table =
+          Run(("local function three() return 'a', 'b', 'c' end local t = { " + text +
+               " } for i, v in t do if type(v) == 'table' then t[i] = 'table' end end return t")
+                .c_str());
+        if (quick) {
+          EXPECT_EQ(plain, Shape(table)) << text;
+        } else {
+          plain = Shape(table);
+        }
+      }
+    }
+  }
+
   TEST_F(
     LuaQuickTables,
     ANameOfTheEngineIsToldByItsText
