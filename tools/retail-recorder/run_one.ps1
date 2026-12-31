@@ -7,7 +7,8 @@
 #                 game (0xC0000005), which is what the bisect searches for.
 # Optionally captures the fault under cdb when the run dies.
 #
-# usage: run_one.ps1 -Spec <spec.bin> -Out <table.txt> [-Capture <cdb.txt>] [-TimeoutSec 900] [-Tag <label>] [-MaxAttempts 3]
+# usage: run_one.ps1 -Spec <spec.bin> -Out <table.txt> [-Capture <cdb.txt>] [-TimeoutSec 900] [-Tag <label>]
+#        [-MaxAttempts 3] [-Game <ForgedAlliance.exe>]
 param(
     [Parameter(Mandatory = $true)][string]$Spec,
     [Parameter(Mandatory = $true)][string]$Out,
@@ -16,12 +17,12 @@ param(
     [string]$Tag = "run",
     [switch]$Probe,
     [int]$MaxAttempts = 3,
+    [string]$Game = 'C:\ProgramData\FAForever\bin\ForgedAlliance.exe', # the original game: the hooks fit no other
     [string]$IsolatedRun = "" # tools/cmd/isolated-run, built; without it this script builds it
 )
 $ErrorActionPreference = 'Continue'
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $recorder = Join-Path $here 'build\recorder.exe'
-$game = 'C:\ProgramData\FAForever\bin\ForgedAlliance.exe'
 $replay = 'G:\projects\faf-main\tmp\parity\pool\26902315.scfareplay'
 $work = Join-Path $here 'bisect'
 New-Item -ItemType Directory -Force $work | Out-Null
@@ -50,9 +51,11 @@ if ($IsolatedRun -eq "") {
     Push-Location (Join-Path $here '..'); & go build -o $IsolatedRun ./cmd/isolated-run; Pop-Location
     if ($LASTEXITCODE -ne 0) { throw 'isolated-run does not build, the game is not started' }
 }
-$isolated = @('-root', (Join-Path $work "user_$Tag"), '-game', $game, '--')
-$gameArgs = @('{game}', '/init', 'init_parity.lua', '/nobugreport', '/replay', $replay, '/replayid', '26902315',
-    '/nosound', '/nomovie', '/windowed', '640', '480', '/log', $gameLog)
+$stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
+$original = @('-game', $Game, '--')
+function Isolated([string]$start) { return @('-root', (Join-Path $work "user_${Tag}_${stamp}_$start")) + $original }
+$gameArgs = '{game} /windowed 640 480 /init init_parity.lua /nobugreport /nosound /nomovie /replay'.Split(' ')
+$gameArgs += @($replay, '/replayid', '26902315', '/log', $gameLog)
 
 function CountHeartbeats([string]$logPath) {
   if (-not (Test-Path $logPath)) { return 0 }
@@ -60,6 +63,7 @@ function CountHeartbeats([string]$logPath) {
 }
 
 for ($attempt = 1; $attempt -le $MaxAttempts; ++$attempt) {
+    $isolated = Isolated $attempt
     & $IsolatedRun @isolated $recorder $Out $TimeoutSec $gameLog @gameArgs 2>&1 |
         Tee-Object -Variable recorderOut | Out-Null
     $code = $LASTEXITCODE
@@ -85,6 +89,7 @@ if ($code -ne 0 -and $code -ne 124 -and $Capture -ne "" -and (Test-Path 'C:\Prog
     $cdbLog = Join-Path $work "cdb_log_$Tag.txt"
     Set-Content -Path $cdbCmd -Value ".logopen $cdbLog", 'sxe -c "g" av', 'g', 'r', 'kv 25', 'dds esp L30', 'q'
     $cdb = 'C:\Program Files (x86)\Windows Kits\10\Debuggers\x86\cdb.exe'
+    $isolated = Isolated 'capture'
     & $IsolatedRun @isolated $cdb -g -G -cf $cdbCmd -o $recorder $Out 300 - @gameArgs 2>&1 |
         Out-File -Encoding utf8 $Capture
     "[capture] $Capture" | Write-Host

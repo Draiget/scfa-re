@@ -119,6 +119,12 @@ func run(root, prefs, dir, exe string, steam, check bool, most time.Duration, ar
 		return refused, err
 	}
 	defer job.Close()
+	// A second game would start with the first one's preferences and write over its replay and log.
+	started, err := os.OpenFile(filepath.Join(profile.Root, "started"), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
+	if err != nil {
+		return refused, fmt.Errorf("%s has served a game already, give each game a -root of its own: %w", root, err)
+	}
+	_ = started.Close()
 	// A bare init name is the one beside the game; the game itself runs from a copy.
 	for i := 0; i+1 < len(args); i++ {
 		if strings.EqualFold(args[i], "/init") && !filepath.IsAbs(args[i+1]) {

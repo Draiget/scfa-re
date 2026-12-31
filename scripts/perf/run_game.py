@@ -25,9 +25,10 @@ game_args = ["/init", "init.lua", "/nobugreport", *game_args]
 if "/windowed" not in [a.lower() for a in game_args]:
     game_args += ["/windowed", "1920", "1080"]
 limit = "%ds" % (seconds + 10)
+profile = os.path.join(outdir, time.strftime("user_%Y%m%d_%H%M%S"))  # each game has one of its own
 # It ends the game after its time, and says at the end whether the player's own files changed.
 game = subprocess.Popen(
-    [isolated, "-root", outdir, "-timeout", limit, "--", exe, *game_args, "/log", log],
+    [isolated, "-root", profile, "-timeout", limit, "--", exe, *game_args, "/log", log],
     stdout=subprocess.PIPE,
     text=True,
 )

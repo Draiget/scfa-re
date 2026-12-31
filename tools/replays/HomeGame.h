@@ -107,6 +107,7 @@ namespace scfa::replays
     Watch::time_point looked_ = Watch::now();
     double gameSeconds_ = 0;
     bool suspended_ = false;
+    GameProfile profile_; ///< goes after the program that uses it
     std::unique_ptr<Program> program_;
   };
 

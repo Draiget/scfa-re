@@ -15,7 +15,7 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $test = "$bin\scfa\lua\test"
 $out = [IO.Path]::GetFullPath($(if ($env:FEATAB_OUT) { $env:FEATAB_OUT } else { "$here\..\..\out" }))
 $dump = "$out\featab_${Tag}_$Api"
-$user = "$out\featab_user_${Tag}_$Api"
+$user = "$out\featab_user_${Tag}_${Api}_$(Get-Date -Format 'yyyyMMdd_HHmmss')" # each game has one of its own
 $isolated = "$out\isolated-run.exe"
 Push-Location "$here\..\..\tools"; & go build -o $isolated ./cmd/isolated-run; Pop-Location
 if ($LASTEXITCODE -ne 0) { throw 'isolated-run does not build, the game is not started' }
@@ -44,6 +44,8 @@ $isolatedArgs = @('-root', $user) + $(if ($Prefs) { @('-prefs', $Prefs) } else {
 $gameArgs = $isolatedArgs + @('--', "$bin\$Exe.exe", '/init', 'C:/ProgramData/FAForever/bin/init_faf.lua',
     '/nobugreport', '/log', $log, "/$Api", '/windowed', "$Width", "$Height", '/nomovie', '/nosound',
     '/seed', '7', '/noai', '/faction', '1', '/map', $Map, '/con', "ren_DynLights=0$ExtraCon") + $ExtraArgs
+# Start-Process joins them with spaces
+$gameArgs = $gameArgs | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }
 $runLog = "$out\featab_${Tag}_$Api.run"
 $p = Start-Process -FilePath $isolated -PassThru -NoNewWindow -RedirectStandardOutput $runLog -ArgumentList $gameArgs
 $deadline = (Get-Date).AddSeconds($Timeout)
