@@ -38,6 +38,7 @@
 #include "FrameSpaces.h"
 #include "TestInputLaunchPath.h"
 #include "TestInputSession.h"
+#include "scfa/core/diagnostics/CrashHooks.h"
 #include "scfa/core/diagnostics/CrashReport.h"
 #include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Logging.h"
@@ -546,6 +547,12 @@ namespace
       WriteCrashRecordLine(
         "CRASH: fault is %s+0x%zX (module base %p)", moduleName, offset, static_cast<void*>(faultModule)
       );
+    }
+
+    if (!scfa::diag::DiagSymbolsReady()) { // dbghelp walks the stack too, and ends the program without memory
+      scfa::Logf("CRASH callstack: in the crash report; there is no memory for the symbols.");
+      WriteCrashRecordLine("CRASH callstack: in the crash report; there is no memory for the symbols.");
+      return;
     }
 
     std::uintptr_t stackFrames[64]{};

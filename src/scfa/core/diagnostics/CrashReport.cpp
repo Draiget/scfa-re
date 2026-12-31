@@ -14,11 +14,14 @@
 #include <psapi.h>
 #include <tlhelp32.h>
 
+#include <algorithm>
+#include <array>
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <span>
 
 #include "scfa/core/utils/BackgroundLogFile.h"
 #include "scfa/core/diagnostics/BuildInfo.h"
@@ -604,8 +607,9 @@ namespace scfa::diag
     }
 
     /**
-     * How a stack is read and its addresses are named. WithoutLoader takes neither dbghelp's symbols nor the loader
-     * lock, which a frozen thread may hold for good: "module+0x<offset>", for the build's symbols.
+     * How a stack is read and its addresses are named. WithoutLoader takes neither dbghelp's symbols, for
+     * which there may be no memory, nor the loader lock, which a frozen thread may hold for good:
+     * "module+0x<offset>", for the build's symbols.
      */
     enum class StackNames : std::uint8_t
     {
@@ -670,7 +674,7 @@ namespace scfa::diag
       CONTEXT& context,
       std::uintptr_t* frames,
       const PREAD_PROCESS_MEMORY_ROUTINE64 readMemory,
-      const StackNames names = StackNames::Symbols
+      const StackNames names
     )
     {
       std::uint32_t count = 0;
@@ -725,7 +729,7 @@ namespace scfa::diag
       const std::uint32_t threadId,
       const std::uintptr_t* frames,
       const std::uint32_t frameCount,
-      const StackNames names = StackNames::Symbols
+      const StackNames names
     )
     {
       ReportLine(sink, "[%s] tid=%u frames=%u", tag, threadId, frameCount);
@@ -742,7 +746,8 @@ namespace scfa::diag
 
     void WriteFaultingThreadStack(
       std::FILE* const sink,
-      const CrashReportContext& context
+      const CrashReportContext& context,
+      const StackNames names
     )
     {
       ReportLine(sink, "");
@@ -753,8 +758,8 @@ namespace scfa::diag
         // this IS the faulting thread.
         CONTEXT contextCopy = *context.exceptionInfo->ContextRecord;
         std::uintptr_t frames[kMaxFramesPerThread] = {};
-        const std::uint32_t frameCount = CaptureThreadFrames(::GetCurrentThread(), contextCopy, frames, nullptr);
-        WriteThreadStackLines(sink, "fault", ::GetCurrentThreadId(), frames, frameCount);
+        const std::uint32_t frameCount = CaptureThreadFrames(::GetCurrentThread(), contextCopy, frames, nullptr, names);
+        WriteThreadStackLines(sink, "fault", ::GetCurrentThreadId(), frames, frameCount, names);
       } else {
         ReportLine(sink, "[fault] no SEH context; see scfa_diag.log [STACK] records");
       }
@@ -854,8 +859,9 @@ namespace scfa::diag
       const CrashReportContext& context
     )
     {
-      WriteFaultingThreadStack(sink, context);
-      WriteOtherThreads(sink, 0, false, StackNames::Symbols);
+      const StackNames names = DiagSymbolsReady() ? StackNames::Symbols : StackNames::WithoutLoader;
+      WriteFaultingThreadStack(sink, context, names);
+      WriteOtherThreads(sink, 0, false, names);
     }
 
     // ------------------------------------------------------------------
@@ -868,30 +874,32 @@ namespace scfa::diag
     {
       ReportLine(sink, "");
       ReportLine(sink, "--- Modules ---");
-      HANDLE snapshot = ::CreateToolhelp32Snapshot(TH32CS_SNAPMODULE | TH32CS_SNAPMODULE32, ::GetCurrentProcessId());
-      if (snapshot == INVALID_HANDLE_VALUE) {
-        ReportLine(sink, "snapshot failed: %lu", ::GetLastError());
-        return;
-      }
-
-      MODULEENTRY32W module{};
-      module.dwSize = sizeof(module);
-      if (::Module32FirstW(snapshot, &module) == FALSE) {
+      // A snapshot asks the system for memory, and without any it ended the program here, the report unfinished. These
+      // calls only read the loader's list.
+      const HANDLE process = ::GetCurrentProcess();
+      std::array<HMODULE, 512> modules{};
+      DWORD bytes = 0;
+      if (::K32EnumProcessModules(process, modules.data(), sizeof(modules), &bytes) == FALSE) {
         ReportLine(sink, "module enumeration failed: %lu", ::GetLastError());
-        (void)::CloseHandle(snapshot);
         return;
       }
-
-      do {
+      const std::size_t count = bytes / sizeof(HMODULE);
+      for (const HMODULE module : std::span(modules).first(std::min(count, modules.size()))) {
+        MODULEINFO info{};
+        std::array<wchar_t, MAX_PATH> name{};
+        (void)::K32GetModuleInformation(process, module, &info, sizeof(info));
+        (void)::K32GetModuleBaseNameW(process, module, name.data(), static_cast<DWORD>(name.size()));
         ReportLine(
           sink,
           "%016llX %8lu %ls",
-          static_cast<unsigned long long>(reinterpret_cast<std::uintptr_t>(module.modBaseAddr)),
-          module.modBaseSize,
-          module.szModule
+          static_cast<unsigned long long>(reinterpret_cast<std::uintptr_t>(module)),
+          info.SizeOfImage,
+          name.data()
         );
-      } while (::Module32NextW(snapshot, &module) != FALSE);
-      (void)::CloseHandle(snapshot);
+      }
+      if (count > modules.size()) {
+        ReportLine(sink, "and %zu more", count - modules.size());
+      }
     }
 
     /**
@@ -1303,8 +1311,8 @@ namespace scfa::diag
     ReportLine(part.Sink(), "");
     const bool first = look == FreezeLook::First;
     ReportLine(part.Sink(), "--- Threads, %s ---", first ? "first look, without function names" : "2 s later");
-    const StackNames names = first ? StackNames::WithoutLoader : StackNames::Symbols;
     const SymbolsAlone alone(!first, true);
+    const StackNames names = first || !DiagSymbolsReady() ? StackNames::WithoutLoader : StackNames::Symbols;
     WriteOtherThread(part.Sink(), "window", windowThread, true, names);
     WriteOtherThreads(part.Sink(), windowThread, true, names);
   }

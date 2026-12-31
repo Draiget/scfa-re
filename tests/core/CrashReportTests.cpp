@@ -14,6 +14,7 @@
 
 #include "platform/PlatformDefines.h"
 
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -592,6 +593,93 @@ TEST(
       std::filesystem::remove(file, ignored);
     }
   }
+}
+
+/**
+ * Ends with kReported when the window after the report opens.
+ */
+#if !__has_feature(address_sanitizer) && !__has_feature(thread_sanitizer)
+[[noreturn]] static void CrashWithoutMemory()
+{
+  InstallAsTheGame();
+  (void)::SetEnvironmentVariableA("SCFA_MINIDUMP", "1");
+  scfa::diag::sCrashReportDialog = [](const char*) {
+    std::_Exit(kReported);
+  };
+  CONTEXT context{};
+  ::RtlCaptureContext(&context);
+  EXCEPTION_RECORD record{};
+  record.ExceptionCode = EXCEPTION_ACCESS_VIOLATION;
+  record.ExceptionAddress = reinterpret_cast<void*>(&ReadAll);
+  EXCEPTION_POINTERS pointers{&record, &context};
+  scfa::diag::CrashReportContext crash{};
+  crash.exceptionInfo = &pointers;
+  const NoMemoryLeft none(sizeof(void*));
+  if (none.Holds()) {
+    scfa::diag::HandleFatalPath(crash);
+  }
+  std::_Exit(4);
+}
+#endif
+
+/**
+ * A crash of its own in a program that has used up its memory. The stack comes without function names; the dump and the
+ * window follow the report.
+ */
+TEST(
+  CrashReportEndDeathTest,
+  ACrashWithoutMemoryHasItsStackAndGetsToTheWindow
+)
+{
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
+  GTEST_SKIP() << "a sanitizer needs memory of its own";
+#else
+  GTEST_FLAG_SET(death_test_style, "threadsafe");
+  const OwnReports reports;
+  EXPECT_EXIT(CrashWithoutMemory(), ::testing::ExitedWithCode(kReported), "");
+  const std::string report = ReadAll(scfa::diag::CrashLatestReportPath());
+  EXPECT_TRUE(report.contains("[fault]   #03 ")) << report;
+  EXPECT_FALSE(report.contains(".cpp:")) << "a name from the symbols, for which there was no memory: " << report;
+  EXPECT_TRUE(report.contains(" ntdll.dll")) << report;
+#endif
+}
+
+/**
+ * The list was cut off with the program's end: the system's snapshot of the modules needs memory.
+ */
+TEST(
+  CrashReport,
+  NamesTheModulesWithoutMemory
+)
+{
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
+  GTEST_SKIP() << "a sanitizer needs memory of its own";
+#else
+  std::FILE* const list = std::tmpfile();
+  ASSERT_NE(list, nullptr);
+  std::array<char, 4096> buffer{};
+  ASSERT_EQ(std::setvbuf(list, buffer.data(), _IOFBF, buffer.size()), 0);
+  bool held = false;
+  bool symbols = true;
+  {
+    const NoMemoryLeft none(sizeof(void*));
+    held = none.Holds();
+    symbols = scfa::diag::DiagSymbolsReady();
+    scfa::diag::WriteModuleList(list);
+  }
+  EXPECT_TRUE(held);
+  EXPECT_FALSE(symbols) << "the system's symbol library ends a program that has no memory for it";
+  EXPECT_TRUE(scfa::diag::DiagSymbolsReady()) << "with memory the stacks have names";
+  std::string text(64 * 1024, '\0');
+  std::rewind(list);
+  text.resize(std::fread(text.data(), 1, text.size(), list));
+  (void)std::fclose(list);
+
+  std::array<char, MAX_PATH> program{};
+  ASSERT_NE(::GetModuleFileNameA(nullptr, program.data(), MAX_PATH), 0U);
+  EXPECT_TRUE(text.contains(std::filesystem::path(program.data()).filename().string())) << text;
+  EXPECT_TRUE(text.contains("ntdll.dll")) << text;
+#endif
 }
 
 /**
