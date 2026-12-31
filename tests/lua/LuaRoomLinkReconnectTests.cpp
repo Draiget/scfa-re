@@ -48,6 +48,7 @@ namespace
                 GameInfo = function() return {PlayerOptions = players} end,
                 LocalPlayerID = function() return 1 end,
                 IsSinglePlayer = function() return false end,
+                SlotMenu = function() return {'remove_to_kik'}, {'Kick Player'} end,
             },
             links = {mode = 'peer', links = 'native', peers = {{id = '77', login = 'Other'}, peer}},
             OpenSlotMenu = function(self, slot) slotMenu = slot end,
@@ -312,7 +313,7 @@ TEST_F(
 {
   Run(R"(
     function ScfaNet_ReconnectPeer(id) error('unexpected reconnect') end
-    assert(not click(100, 'wide', true) and not slotMenu)
+    assert(click(100, 'wide', true) and slotMenu == 2 and not menu) -- the link has no left click of its own
     local function slotClick(x, layout)
         assert(click(x, layout) and slotMenu == 2 and not menu)
     end

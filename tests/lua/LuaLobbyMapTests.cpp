@@ -457,6 +457,7 @@ namespace
     )");
     LoadModule("lobbyweather", std::string(SCFA_LAUNCHER_LUA_DIR) + "/../lobby/lobbyweather.lua");
     Run("lobbyImports['/scfa/modules/lua/ui/lobby/lobbyweather.lua'] = lobbyweather");
+    Run("lobbyImports['/scfa/modules/lua/ui/room/mapmarks.lua'] = { Fit = function() end }");
     LoadModule("room", std::string(SCFA_LAUNCHER_LUA_DIR) + "/../room/roomview.lua");
     Run(R"(
       local Room

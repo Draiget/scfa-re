@@ -2,6 +2,8 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "editor/doc/EdNewMap.h"
 #include "editor/doc/EdPreview.h"
+#include "editor/tools/EdHeightFile.h"
+#include "moho/render/mappicture/MapPainter.h"
 
 #include <gtest/gtest.h>
 
@@ -27,6 +29,18 @@ namespace scfa::editor
       return image;
     }
 
+    /**
+     * The ramp's picture.
+     */
+    std::vector<std::uint32_t> Painted(
+      moho::mappicture::PaintOptions options
+    )
+    {
+      const HeightImage ramp = Ramp();
+      options.side = kPreviewSide;
+      return moho::mappicture::Paint({ramp.width, ramp.height, ramp.words}, 512.0f, 256.0f, options);
+    }
+
     std::uint32_t At(
       const std::vector<std::uint32_t>& pixels,
       const int x,
@@ -42,11 +56,11 @@ namespace scfa::editor
     AMapThatIsntSquareIsCentred
   )
   {
-    const PreviewFrame f = PreviewFrameOf(512.0f, 256.0f);
+    const moho::mappicture::Frame f = moho::mappicture::FrameOf(512.0f, 256.0f, kPreviewSide);
     EXPECT_FLOAT_EQ(f.scale, 2.0f);
     EXPECT_FLOAT_EQ(f.offsetX, 0.0f);
     EXPECT_FLOAT_EQ(f.offsetZ, 64.0f);
-    const std::vector<std::uint32_t> pixels = PreviewPixels(Ramp(), 512.0f, 256.0f, {});
+    const std::vector<std::uint32_t> pixels = Painted({});
     ASSERT_EQ(pixels.size(), static_cast<std::size_t>(kPreviewSide * kPreviewSide));
     EXPECT_EQ(At(pixels, 128, 10), 0xFF000000u) << "above the map: black";
     EXPECT_EQ(At(pixels, 128, 250), 0xFF000000u) << "below it";
@@ -58,11 +72,11 @@ namespace scfa::editor
     WaterIsBlueAndPeaksAreLight
   )
   {
-    PreviewOptions options;
+    moho::mappicture::PaintOptions options;
     options.water = true;
     options.waterLevel = 30.0f;
     options.dots.push_back({500.0f, 128.0f, 0xFFFF0000u, 2.0f});
-    const std::vector<std::uint32_t> pixels = PreviewPixels(Ramp(), 512.0f, 256.0f, options);
+    const std::vector<std::uint32_t> pixels = Painted(options);
     const std::uint32_t sea = At(pixels, 5, 128);
     EXPECT_GT(sea & 0xFFu, (sea >> 16) & 0xFFu) << "the west, under the sea: more blue than red";
     const std::uint32_t peak = At(pixels, 240, 100);

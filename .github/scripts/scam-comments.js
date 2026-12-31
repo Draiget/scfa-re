@@ -143,11 +143,32 @@ if (require.main === module) {
   const samples = Object.entries(scams).flatMap(([why, texts]) => texts.map((text) => [why, text]));
   const wrong = [...samples, ...others.map((text) => ['', text])].filter(([why, text]) => scam(fill(text)) !== why).map(([why, text]) => `"${scam(fill(text))}" instead of "${why}": ${text}`);
 
-  // The greatest length that GitHub takes, made to be slow. The first took hours before the gaps had their limits.
+  /**
+   * The milliseconds that the processor works on <text>. The clock would also count what a busy computer does for others.
+   * @param {string} text
+   */
+  const work = (text) => {
+    const start = process.cpuUsage();
+    scam(text);
+    const { user, system } = process.cpuUsage(start);
+    return (user + system) / 1000;
+  };
+  // The greatest length that GitHub takes, made to be slow. The first took hours before the gaps had their limits. With
+  // them four times the text is about four times the work, on a fast computer and on a slow one; without one it is eight
+  // times and more, which a part of the text shows already.
   for (const slow of ['curl '.repeat(4400) + '|'.repeat(43500), 'curl '.repeat(200) + '|'.repeat(1000) + '\u3316'.repeat(63500), `${fill('<GET> a ')}`.repeat(10900), 'sudo -a '.repeat(8000), 'curl a.sh '.repeat(6500), 'curl a.sh; '.repeat(5900), 'https://a.zip '.repeat(4600), 'pass: '.repeat(10900)]) {
-    const start = Date.now();
-    scam(slow);
-    if (Date.now() - start > 20000) wrong.push(`takes ${Date.now() - start} ms: ${slow.slice(0, 20)}...`);
+    let before = Infinity;
+    for (const share of [16, 4, 1]) {
+      const part = slow.slice(0, slow.length / share);
+      const most = Math.max(500, before * 6.5);
+      let took = work(part);
+      if (took > most) took = Math.min(took, work(part)); // something else may have disturbed the first
+      if (took > most) {
+        wrong.push(`1/${share} of "${slow.slice(0, 12)}..." is ${Math.round(took)} ms of work, and a quarter of that was ${Math.round(before)}`);
+        break;
+      }
+      before = took;
+    }
   }
 
   // Only strangers are judged, and only a scam is hidden, as spam. What the event brought is old and must not count.

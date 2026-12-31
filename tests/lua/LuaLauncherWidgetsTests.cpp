@@ -97,7 +97,12 @@ namespace
                        label.Width:Set(function() error('a cut label without a width') end)
                      end,
                      Rect = function(parent, color) local rect = Control() rect.parent = parent rect.color = color return rect end,
-                     Panel = function() return Control() end, Title = function() return Control() end, HitArea = Noop,
+                     Solid = function() return 'solid' end,
+                     Panel = function(_, fill)
+                       lastPanel = Control()
+                       lastPanel.fill = fill
+                       return lastPanel
+                     end, Title = function() return Control() end, HitArea = Noop,
                      SizeFromEdges = function() end, Brackets = function() end, WheelArea = function() end,
                      ChosenText = function() return 'chosen' end,
                      WheelNotches = function(event) return event.WheelRotation > 0 and -1 or 1 end }
@@ -2127,6 +2132,37 @@ namespace
     EXPECT_EQ(Num("return After('ButtonPress', 'Left')"), 0.0);
     EXPECT_EQ(Num("return After('ButtonDClick', 'Right')"), 0.0);
     EXPECT_EQ(Num("return After('ButtonDClick', 'Left')"), 1.0);
+  }
+
+  TEST_F(
+    LuaLauncherWidgets,
+    ADropdownStandsWhereItWasAskedForAndInsideTheScreen
+  )
+  {
+    Run(R"(
+      local make = Control
+      function Control()
+          local control = make()
+          control.SetNeedsFrameUpdate = function() end
+          return control
+      end
+      function ScrollMark() return { Update = function() end } end
+      function screen:GetTopmostDepth() return 1 end
+      local arrow = Control()
+      function Place(left, opts)
+          arrow:Place(left, 100, 40, 28)
+          opts.width = 260
+          Dropdown(arrow, { { 'Occupy' } }, function() end, opts)
+          assert(lastPanel.fill == 'solid') -- nothing behind it shines through
+          return lastPanel.Left() .. ' ' .. lastPanel.Right() .. ' ' .. lastPanel.Top()
+      end
+    )");
+    EXPECT_EQ(Str("return Place(800, {})"), "800 1060 130");
+    EXPECT_EQ(Str("return Place(800, { alignRight = true })"), "580 840 130");
+    EXPECT_EQ(Str("return Place(100, { alignRight = true })"), "0 260 130");
+    EXPECT_EQ(Str("return Place(1880, { alignRight = true })"), "1648 1908 130");
+    EXPECT_EQ(Str("return Place(100, { mouseX = 700, mouseY = 500 })"), "700 960 502");
+    EXPECT_EQ(Str("return Place(100, { mouseX = 1900, mouseY = 1070 })"), "1648 1908 1032");
   }
 
   TEST_F(

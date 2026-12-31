@@ -294,7 +294,7 @@ add_executable(scfa_performance_reading_tests EXCLUDE_FROM_ALL
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceHooksTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformanceJsonTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/DisplayedFramesTests.cpp"
-  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/PerformanceWordsTests.cpp" "${PROJECT_SOURCE_DIR}/tests/CppTextTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/PerformancePlaceTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/render/FrameLimitTests.cpp"
   "${PROJECT_SOURCE_DIR}/src/moho/render/PerformanceReading.cpp"
@@ -404,6 +404,21 @@ target_include_directories(scfa_block_compression_tests PRIVATE
   "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
 target_link_libraries(scfa_block_compression_tests PRIVATE gtest_main)
 add_test(NAME block_compression COMMAND scfa_block_compression_tests)
+
+# The sharp pictures of maps for the lobby and the launcher (moho/render/mappicture), without a window or a device.
+add_executable(scfa_map_picture_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/ui/MapPictureTests.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPainter.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPictureFile.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPictureSharpen.cpp"
+  "${PROJECT_SOURCE_DIR}/src/moho/render/mappicture/MapPictureWork.cpp"
+  "${PROJECT_SOURCE_DIR}/src/scfa/gal/backends/common/BlockCompression.cpp")
+target_include_directories(scfa_map_picture_tests PRIVATE
+  "${PROJECT_SOURCE_DIR}/src" "${SCFA_DEPENDENCIES_DIR}/DirectX-Headers/include/directx")
+target_compile_options(scfa_map_picture_tests PRIVATE -pthread "SHELL:-include platform/PlatformDefines.h")
+target_link_options(scfa_map_picture_tests PRIVATE -pthread)
+target_link_libraries(scfa_map_picture_tests PRIVATE gtest_main)
+add_test(NAME map_picture COMMAND scfa_map_picture_tests)
 
 # Movies (moho/movie/sfd): the FFmpeg and the parts of it that Windows compiles too (cmake/deps/ffmpeg/Options.cmake). Here
 # its own configure and make build them as static libraries, with the pinned compiler and position-independent code for the
@@ -817,8 +832,11 @@ if(NOT SCFA_PLATFORM_ANDROID)
   add_test(NAME simulate_in_game COMMAND scfa_simulate_in_game_tests)
   set_tests_properties(simulate_in_game PROPERTIES LABELS "Startup")
 endif()
-# New particles on their way into the pooled buffers and to the card (tests/particles, as Windows runs it).
+# New particles on their way into the pooled buffers and to the card (tests/particles, as Windows runs it), and what the
+# game's paint does with a device that wants a reset.
 add_executable(scfa_particle_upload_tests EXCLUDE_FROM_ALL
+  "${PROJECT_SOURCE_DIR}/tests/render/PaintAndResetTests.cpp"
+  "${PROJECT_SOURCE_DIR}/tests/render/ShadowOfFrameTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/ParticleUploadTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/PackedParticleTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/particles/TrailGatherTests.cpp")
