@@ -1374,7 +1374,7 @@ Engine switches work as in the game: `/init`, `/log`, `/synclog`, `/simworkers`,
 | In it | What | Each under a digest of |
 |---|---|---|
 | `downloads/` | the archives that configure downloads, and the pinned commit of each submodule | itself |
-| `built/` | the sources of FFmpeg, on every system, and what takes long to make: on macOS FFmpeg, DXC and which of SDL3's configure checks succeed | all that decides the result: sources, patches, compiler, SDK, options, tools |
+| `built/` | the sources of FFmpeg, on every system, and what takes long to make: on macOS and for Android FFmpeg and DXC, on macOS also which of SDL3's configure checks succeed | all that decides the result: sources, patches, compiler, SDK, options, tools |
 | `built/thinlto-<digest>` | what ThinLTO compiled in the linker: [Linker cache](#linker-cache) | LLVM's version; the linker gives each part in it a digest of its own |
 
 Compiled code is shared too, by ccache in a folder of its own: [Compiler cache](#compiler-cache).
@@ -1390,8 +1390,8 @@ Compiled code is shared too, by ccache in a folder of its own: [Compiler cache](
 
 | Step | Files in the build folder | Made again when one of these changes |
 |---|---|---|
-| FFmpeg, the movie decoder (macOS) | `deps/ffmpeg/result/` | its sources, its options, the compiler, the SDK, macOS |
-| DXC, the shader compiler (macOS) | `deps/dxc/result/` | the same of DXC, and the version of CMake or of Apple's Python |
+| FFmpeg, the movie decoder (macOS, Android) | `deps/ffmpeg/result/` | its sources, its options, the compiler, the SDK, macOS; for Android the NDK in place of the SDK, and the compiler of the computer that builds |
+| DXC, the shader compiler (macOS, Android) | `deps/dxc/result/` | the same of DXC, and the version of CMake or of the system's Python |
 
 - **After an edit by hand in `dependencies/`,** delete the step's `result/`: the next build looks at everything in the table again. Otherwise it looks only after a change of the step's call or of the pinned version of a dependency, because reading all sources at every build would cost seconds each time.
 - **A file that is lost:** each build compares the names and sizes of all files in `result/` with those that the step left there. When one is gone, also a header that nothing in the build names, all of them come again.
@@ -1405,7 +1405,7 @@ Compiled code is shared too, by ccache in a folder of its own: [Compiler cache](
 
 That holds also for debugging, the checks of memory and races, and, on macOS and Linux, the recording of a profile; on Windows a recorded profile names each source by its whole path, so that build goes without the cache. The build for coverage takes nothing from it on any system: clang counts the regions of its report in the lines of the text that it gets, which here is not the source alone. Without ccache the build is the same, only slower.
 
-The cache holds the engine and its dependencies, on Linux also the files of FFmpeg, which its own `make` compiles; on macOS FFmpeg and DXC come from the [shared cache](#shared-cache).
+The cache holds the engine and its dependencies, on Linux also the files of FFmpeg, which its own `make` compiles; on macOS and for Android FFmpeg and DXC come from the [shared cache](#shared-cache).
 
 **What must be equal for a hit:** the compiler with its libraries and configuration files (their content, not their time), the version of the macOS SDK, the options, the text of the source and of all that it includes as it was written, with every space and comment. The build gives ccache every setting that decides this, so neither a configuration file of ccache made for other projects nor a variable changes it. clang's configuration files are looked for and read at each compile, in the folders that it names itself; with one that leads to another file (`@more.cfg`) or names a profile or a plugin, each source is compiled without the cache. Seen from the build folder, the files must have the same names: a build folder directly in `build/` finds what another one there has compiled.
 
@@ -1532,7 +1532,7 @@ The configure compiles this program once, from [`ScfaCompile.cpp`](../../cmake/S
 
 - **The same game:** the linker names each part by a digest of all that it is compiled from, so the program has the same bytes with and without the cache.
 - **Never in the way:** the linker checks nothing that it takes and gives up when it cannot write there. So each link runs through [`ScfaLinkCached.cmake`](../../cmake/ScfaLinkCached.cmake): when a link with the cache fails, it links again without it, and only that link decides. If it succeeds, the cache begins anew. A part that a power failure cut short has lost its table of symbols, which stands at its end, so the link with it fails.
-- **Its size:** the linker deletes by the policy in that script: beyond 4 GB, or with Apple's linker beyond 5 % of the free space, and what a month did not use. `clean cache` empties it, and `clean unused` deletes the one of an LLVM that no checkout uses any more.
+- **Its size:** the linker deletes by the policy in that script: beyond 4 GB, or with Apple's linker beyond 5 % of the free space, and what a month did not use. `SCFA_LINKER_CACHE_SIZE` (a CMake option or a variable of the terminal, such as `700m`) sets another limit than the 4 GB, not with Apple's linker. `clean cache` empties it, and `clean unused` deletes the one of an LLVM that no checkout uses any more.
 - **A build for others** has it off, as the compiler cache.
 - Guard: [`LinkerCacheRules.cpp`](../../tests/launch/LinkerCacheRules.cpp).
 - To change it: link the game without the cache, with an empty one and with a full one. The three programs must have the same bytes, also after a change of one source file.

@@ -19,7 +19,9 @@ scfa_cache_kind(go- WRITER game-hosting.yml MOST 250) # steps.go.outputs.key: th
 # ---- Compiled code ----
 # One entry for each job that takes it, from its last run on master that compiled enough. What ships and what plays
 # recorded games compiles everything itself.
-scfa_cache_kind(objects- WRITER linux-client.yml asan.yml MOST 1500 NEWEST_OF "^objects-[a-z]+-")
+scfa_cache_kind(objects- WRITER linux-client.yml asan.yml android-client.yml MOST 1500 NEWEST_OF "^objects-[a-z]+-")
+scfa_cache_kind(android-scfa-cache- WRITER android-client.yml MOST 150 NEWEST_OF "^android-scfa-cache-")
+scfa_cache_kind(android-thinlto- WRITER android-client.yml MOST 250 NEWEST_OF "^android-thinlto-")
 
 # ---- What the replay checks play ----
 # An entry has all of the one before it and what came since, so its name ends with a count.

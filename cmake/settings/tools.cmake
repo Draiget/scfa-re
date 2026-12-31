@@ -907,3 +907,5 @@ scfa_workflow_writes(asan "container: ubuntu:"
   "it seldom builds another commit than its own, and a job in front that reads the image would delay each run")
 scfa_workflow_writes(replay-check "-DSCFA_CALL_HASH_BUILD=ON"
   "it also builds commits from before a preset that has it")
+scfa_workflow_writes(android-client "-DSCFA_LINKER_CACHE=ON"
+  "the shipped Android client keeps RELEASE mode (which has no LINKER_CACHE) while caching ThinLTO objects to cut link time from ~6m to ~30s")

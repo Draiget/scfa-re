@@ -488,7 +488,9 @@ namespace
     const Texts& checkout
   )
   {
-    static const std::set<std::string> known = {".github/workflows/linux-client.yml", ".github/workflows/asan.yml"};
+    static const std::set<std::string> known = {
+      ".github/workflows/linux-client.yml", ".github/workflows/asan.yml", ".github/workflows/android-client.yml"
+    };
     constexpr const char* kDesync = "an object of other code there is a desync that nobody looks for";
     const auto count = [](const std::string& text, const std::string& part) {
       int times = 0;
@@ -1058,7 +1060,7 @@ TEST(
     SCOPED_TRACE(to);
     ExpectFound(KindsWithoutARow, Planted(Checkout(), file, from, to), file, part);
   };
-  expect(kKinds, "MOST 1500", "MOST 2500", "its rows allow 10805 MB of 10240");
+  expect(kKinds, "MOST 1500", "MOST 2500", "its rows allow 11205 MB of 10240");
   expect(kKinds, "WRITER linux-client.yml asan.yml ", "WRITER asan.yml ", "the row of objects- names other workflows");
   expect(kKinds, "scfa_cache_kind(retail- ", "scfa_cache_kind(other- ", "nobody saves other-");
   const std::string save = "save-cache\n        with:\n          path: dependencies/.downloads\n          key: ";

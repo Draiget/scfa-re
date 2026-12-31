@@ -810,6 +810,8 @@ namespace
    * The programs that a build may start by name, and what for. Its own compiler and CMake come from the toolchain.
    */
   const std::map<std::string, std::string> kPrograms{
+    {"c++", "the build computer's C++ compiler, asked for its version for Android DXC's host table generators"},
+    {"cc", "the build computer's C compiler, asked for its version for Android FFmpeg and DXC host tools"},
     {"ccache", "keeps the compiled code"},
     {"chmod", "the shared cache belongs to one user"},
     {"clang", "the compiler of the build computer"},
