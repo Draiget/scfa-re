@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cerrno>
 #include <chrono>
 #include <thread>
 
@@ -125,8 +126,12 @@ namespace moho
   ) noexcept
   {
     const bool set = ::SetProcessAffinityMask(::GetCurrentProcess(), static_cast<DWORD_PTR>(mask)) != FALSE;
+    const int error = errno; // the caller reads it after a refusal (EAGAIN: a list of threads stayed incomplete)
     if (CacheEnabled()) {
       (void)sProcessCpuBudget.Refresh();
+    }
+    if (!set) {
+      errno = error; // Refresh set it to the result of its own reading
     }
     return set;
   }

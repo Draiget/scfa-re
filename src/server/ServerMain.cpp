@@ -4651,9 +4651,11 @@ int main(
   // `SetProcessAffinityMask` (2-23 on the Linux test server); headless locks the same way (`--cpus`).
   {
     std::string cpuList;
-    if (ReadOption("--cpus", cpuList) && !moho::AssignProcessCpus(cpuList.c_str())) {
-      std::println("--cpus {}: not CPUs this process may run on", cpuList);
-      return kExitBadInput;
+    if (ReadOption("--cpus", cpuList)) {
+      if (const auto assigned = moho::AssignProcessCpus(cpuList.c_str()); !assigned) {
+        std::println("--cpus {}: {}", cpuList, assigned.error());
+        return kExitBadInput;
+      }
     }
     moho::LockAssignedProcessCpus();
     if (moho::ProcessCpusAreLocked()) {

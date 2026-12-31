@@ -700,20 +700,27 @@ int HEADLESS_Main(
   }
   {
     std::string cpuList;
-    if (ReadOption("--cpus", cpuList) && !moho::AssignProcessCpus(cpuList.c_str())) {
-      bad = true;
+    bool refused = false;
+    if (ReadOption("--cpus", cpuList)) {
+      if (const auto assigned = moho::AssignProcessCpus(cpuList.c_str()); !assigned) {
+        std::println("[{}] --cpus {}: {}", gLabel, cpuList, assigned.error());
+        bad = true;
+        refused = true;
+      }
     }
-    moho::LockAssignedProcessCpus();
-    if (moho::ProcessCpusAreLocked()) {
-      DWORD_PTR processMask = 0;
-      DWORD_PTR systemMask = 0;
-      (void)::GetProcessAffinityMask(::GetCurrentProcess(), &processMask, &systemMask);
-      std::println(
-        "[{}] assigned CPU mask {:x} of {:x}; scripts cannot change it",
-        gLabel,
-        static_cast<unsigned long long>(processMask),
-        static_cast<unsigned long long>(systemMask)
-      );
+    if (!refused) {
+      moho::LockAssignedProcessCpus();
+      if (moho::ProcessCpusAreLocked()) {
+        DWORD_PTR processMask = 0;
+        DWORD_PTR systemMask = 0;
+        (void)::GetProcessAffinityMask(::GetCurrentProcess(), &processMask, &systemMask);
+        std::println(
+          "[{}] assigned CPU mask {:x} of {:x}; scripts cannot change it",
+          gLabel,
+          static_cast<unsigned long long>(processMask),
+          static_cast<unsigned long long>(systemMask)
+        );
+      }
     }
   }
   options.viewBenchCheck = moho::CFG_GetArgOption("--view-bench-check", 0, nullptr);
