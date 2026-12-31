@@ -2247,8 +2247,10 @@ namespace moho
     mGathered = false;
     RangeFieldRenderer& field = RangeFieldRenderer::Get();
     IWldTerrainRes* const terrain = REN_GetTerrainRes();
-    if (!field.IsActive(mSeaWatch.Looks() && SingleSea(terrain)) && (!range_ViewCull || mShowsFor > 0)) {
-      --mShowsFor; // RenderInView gathers again here: with rings in view, look only now and then
+    // RenderInView gathers again where the volumes draw the rings: with some in view, look only now and then. Without
+    // `range_ViewCull` only a ring that has to lie on the sea is worth a look.
+    const bool worthALook = range_ViewCull || field.IsActive(SingleSea(terrain));
+    if (!field.IsActive() && (!worthALook || mLook.Skips())) {
       return true;
     }
     RangeViewFootprint footprint{};
@@ -2277,9 +2279,8 @@ namespace moho
       field.Field().HasSeaMinimum(mGatheredBounds, [terrain, ground](const float x, const float z) {
       return ground->GetElevation(x, z) < terrain->GetWaterElevation();
     });
-    mSeaWatch.Note(mSeaMinimum);
     const bool shows = field.Field().AnyEdgeIn(mGatheredBounds);
-    mShowsFor = shows ? 15 : 0;
+    mLook.Note(shows, mSeaMinimum && field.IsActive(true));
     return shows || !range_ViewCull;
   }
 

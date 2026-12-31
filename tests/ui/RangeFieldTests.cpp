@@ -278,25 +278,55 @@ namespace
 
 TEST(
   RangeField,
-  OneViewWithASeaMinimumKeepsBothLooking
+  EveryViewGetsItsTurnToFindASeaMinimum
 )
 {
-  moho::SeaMinimumWatch watch;
-  EXPECT_FALSE(watch.Looks());
-  watch.Note(false);
-  EXPECT_FALSE(watch.Looks());
-  // two views side by side, only one of them over the ships
-  for (int frame = 0; frame < 100; ++frame) {
-    watch.Note(true);
-    EXPECT_TRUE(watch.Looks());
-    watch.Note(false);
-    EXPECT_TRUE(watch.Looks());
+  for (int views = 1; views <= 4; ++views) {
+    for (int ship = 0; ship < views; ++ship) {
+      moho::RangeLook look;
+      // every view shows rings, only one of them has the ship, which is selected later
+      const auto frame = [&](const bool selected) {
+        int looked = 0;
+        for (int view = 0; view < views; ++view) {
+          if (!look.Skips()) {
+            look.Note(true, selected && view == ship);
+            ++looked;
+          }
+        }
+        return looked;
+      };
+      int looked = 0;
+      for (int i = 0; i < 170; ++i) {
+        looked += frame(false);
+      }
+      EXPECT_EQ(looked, 10 * views) << views << " views";
+      int frames = 0;
+      while (!look.SeaSeen() && frames < 100) {
+        frame(true);
+        ++frames;
+      }
+      EXPECT_LE(frames, moho::RangeLook::kSkipped + 1) << views << " views, ship in " << ship;
+      for (int i = 0; i < 50; ++i) {
+        EXPECT_EQ(frame(true), views); // no view goes back to the volumes meanwhile
+      }
+      for (int i = 0; i < 50; ++i) {
+        frame(false);
+      }
+      EXPECT_FALSE(look.SeaSeen());
+    }
   }
-  // the ships are deselected: the views stop looking
-  for (int view = 0; view < moho::SeaMinimumWatch::kViews; ++view) {
-    watch.Note(false);
+}
+
+TEST(
+  RangeField,
+  WithNoRingInViewEveryViewLooks
+)
+{
+  moho::RangeLook look;
+  for (int i = 0; i < 40; ++i) {
+    EXPECT_FALSE(look.Skips());
+    look.Note(false, false);
   }
-  EXPECT_FALSE(watch.Looks());
 }
 
 TEST(

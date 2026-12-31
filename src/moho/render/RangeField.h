@@ -45,27 +45,43 @@ namespace moho
   };
 
   /**
-   * Whether the views still have to look for a minimum range at sea. One view that has it keeps every view looking for
-   * a while, so two views side by side don't switch each other's rings back and forth.
+   * In which views the rings are gathered ahead where the volumes draw them: while some are in view, one view in 17,
+   * and every view for a while after one had a minimum range at sea. All world views of a window share it. 17 has no
+   * divisor up to four views, so each of them gets its turn.
    */
-  class SeaMinimumWatch
+  class RangeLook
   {
   public:
-    static constexpr int kViews = 32;
+    static constexpr int kSkipped = 16;
+    static constexpr int kSeaViews = 32;
 
+    /**
+     * Counts this view when it is skipped.
+     */
+    [[nodiscard]] bool Skips() noexcept
+    {
+      if (mSeaViews > 0 || mSkips == 0) {
+        return false;
+      }
+      --mSkips;
+      return true;
+    }
+    [[nodiscard]] bool SeaSeen() const noexcept
+    {
+      return mSeaViews > 0;
+    }
     void Note(
-      const bool seen
+      const bool shows,
+      const bool seaMinimum
     ) noexcept
     {
-      mViews = seen ? kViews : std::max(mViews - 1, 0);
-    }
-    [[nodiscard]] bool Looks() const noexcept
-    {
-      return mViews > 0;
+      mSkips = shows ? kSkipped : 0;
+      mSeaViews = seaMinimum ? kSeaViews : std::max(mSeaViews - 1, 0);
     }
 
   private:
-    int mViews = 0;
+    int mSkips = 0;
+    int mSeaViews = 0;
   };
 
   class RangeField
