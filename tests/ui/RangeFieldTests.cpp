@@ -163,6 +163,39 @@ namespace
 
   TEST(
     RangeField,
+    OverlappingSeaRangesKeepBothBandsAtPixelPrecision
+  )
+  {
+    RangeField field;
+    field.Begin();
+    const moho::RangeFieldBounds bounds{0.f, 0.f, 360.f, 250.f};
+    std::vector<SRangeExtractionPayload> fleet;
+    for (int i = 0; i < 144; ++i)
+      fleet.push_back({56.f + 22.f * (i % 12), 35.f + 16.f * (i / 12), 10.f, 45.f});
+    Add(field, fleet, .8f, kRed);
+    Add(field, {{175.f, 100.f, 11.f, 29.f}}, .6f, kBlue);
+    ASSERT_TRUE(field.Build(bounds));
+    const auto full = field.CellsAcross();
+    ASSERT_TRUE(field.Build(bounds, true));
+    EXPECT_LT(field.CellsAcross(), full);
+    int hits = 0;
+    EXPECT_EQ(Mismatches(field, bounds, 25000, hits), 0);
+    EXPECT_GT(hits, 0);
+
+    const auto mid = field.CellsAcross();
+    field.Begin();
+    fleet.clear();
+    for (int i = 0; i < 1024; ++i)
+      fleet.push_back({80.f + 6.f * (i % 32), 35.f + 5.f * (i / 32), 10.f, 25.f});
+    Add(field, fleet, .6f, kBlue);
+    ASSERT_TRUE(field.Build(bounds, true));
+    EXPECT_LT(field.CellsAcross(), mid);
+    EXPECT_EQ(Mismatches(field, bounds, 10000, hits), 0);
+    EXPECT_GT(hits, 0);
+  }
+
+  TEST(
+    RangeField,
     TellsWhetherAnEdgeShowsInView
   )
   {

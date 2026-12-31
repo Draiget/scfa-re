@@ -170,7 +170,8 @@ namespace moho
   }
 
   bool RangeField::Build(
-    const RangeFieldBounds& bounds
+    const RangeFieldBounds& bounds,
+    bool surface
   )
   {
     const float width = bounds.maxX - bounds.minX;
@@ -184,6 +185,11 @@ namespace moho
     mBounds = bounds;
     // a little over the exact share, so the last cell holds the far edge
     mCellSize = std::max(width, depth) / static_cast<float>(kMaxCellsAcross) * 1.0001f;
+    // When hundreds of naval ranges overlap, most of the work is
+    // binning circles whose edges another ship covers. Use fewer cells for
+    // these fleets. The shader still tests each candidate at the pixel.
+    if (surface && mRings.size() >= 128u)
+      mCellSize *= mRings.size() >= 1024u ? 4.f : 2.f;
     mAcross = std::clamp(static_cast<std::uint32_t>(std::ceil(width / mCellSize)), 1u, kMaxCellsAcross);
     mDown = std::clamp(static_cast<std::uint32_t>(std::ceil(depth / mCellSize)), 1u, kMaxCellsAcross);
     const std::size_t cellCount = static_cast<std::size_t>(mAcross) * mDown;

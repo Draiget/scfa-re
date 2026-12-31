@@ -151,7 +151,7 @@ namespace moho
     }
     {
       const scfa::gal::CpuProfileScope profile("RangeFieldBuild");
-      if (!mField.Build(bounds)) {
+      if (!mField.Build(bounds, view.surface > lowest)) {
         return;
       }
     }

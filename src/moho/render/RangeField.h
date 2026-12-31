@@ -96,7 +96,7 @@ namespace moho
     /**
      * Sorts what was added into cells over `bounds`. False when there is nothing to draw there or too much to index.
      */
-    [[nodiscard]] bool Build(const RangeFieldBounds& bounds);
+    [[nodiscard]] bool Build(const RangeFieldBounds& bounds, bool surface = false);
 
     /**
      * The color of the ring at a ground point, as the shader finds it; -1 for none, else the group's index.
