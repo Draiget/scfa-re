@@ -159,7 +159,8 @@ jobs:
             # The job stream's atomics on a weakly ordered CPU: every job runs once, many rounds over.
             bin/scfa_jobstream_tests --gtest_repeat=20
             bin/scfa_nan_sign_tests
-            bin/scfa_path_reached_nodes_tests
+            # Path searches run on workers while the armies tick: the same weakly ordered CPU.
+            bin/scfa_path_reached_nodes_tests --gtest_repeat=3
             bin/scfa_sim_block_lane_tests
             bin/scfa_task_stage_tests
             # Workers fill one packet together: the same weakly ordered CPU, many rounds over.
@@ -170,7 +171,7 @@ jobs:
             bin/scfa_recon_tick_ahead_tests --gtest_repeat=20
             # Of the Lua tests, those that need none of the game's Lua files. The collector's threads share marks and lists:
             # the same weakly ordered CPU.
-            bin/scfa_lua_tests --gtest_fail_if_no_test_selected --gtest_filter='*LuaNanSign*:LuaGcUpdate.*:LuaGcDroppedCoroutines.*:LuaFastBuiltins.*:LuaTailDispatch.*:LuaJoinedOps.*:LuaKeyframe.*:LuaBaseLib*:LuaStringLib.*'
+            bin/scfa_lua_tests --gtest_fail_if_no_test_selected --gtest_filter='*LuaNanSign*:LuaGcUpdate.*:LuaGcDroppedCoroutines.*:LuaFastBuiltins.*:LuaTailDispatch.*:LuaJoinedOps.*:LuaKeyframe.*:LuaNameRecords.*:LuaProfile.*:LuaQuickCategories.*:LuaQuickTables.*:LuaBaseLib*:LuaStringLib.*'
           } |& tee bin/red/tests.txt
       - if: failure()
         uses: $/.github/actions/tools
