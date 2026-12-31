@@ -233,22 +233,6 @@ namespace
     return stats.GetStat(statPath)->GetFloat(false);
   }
 
-  // --- shared red-black erase mechanics --------------------------------------
-  //
-  // The per-blueprint stat map (`std::map<const RUnitBlueprint*, float>`) and the
-  // stat-path name index (`std::map<fa::string, CArmyStatItem*>`) are two
-  // instantiations of one MSVC8 `std::_Tree`, so the erase rebalance below is
-  // written once and shared by both node families through the `RotateRb*`
-  // overload set.
-
-  template <class TNode>
-  [[nodiscard]] bool IsRbNil(
-    const TNode* const node
-  ) noexcept
-  {
-    return node == nullptr || node->isNil != 0u;
-  }
-
   /**
    * Scoped owner for one stack-local blueprint-stat map.
    */

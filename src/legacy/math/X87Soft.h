@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
+#include <bit>
 #include <cstdint>
 #if defined(__SSE__)
 #include <xmmintrin.h>
@@ -39,6 +40,39 @@
  */
 namespace fa::x87
 {
+  /**
+   * Operands whose result the instructions give by rule, without a calculation, and which a game sends more often
+   * than any other: docs/development/X87_MATH.md, "What a game sends most". Every way to a routine asks them first.
+   */
+  namespace known
+  {
+    [[nodiscard]] inline bool IsFinite(
+      const float x
+    ) noexcept
+    {
+      return __builtin_fabsf(x) < __builtin_inff();
+    }
+
+    /// Whether fpatan gives y itself as the angle: a zero y, with a finite x that is not negative, a zero too.
+    [[nodiscard]] inline bool AngleIsItsZero(
+      const float y,
+      const float x
+    ) noexcept
+    {
+      return y == 0.0f && std::bit_cast<std::uint32_t>(x) < 0x7F800000u;
+    }
+
+    /// Whether the quotient is 1, whose logarithm fyl2x gives as +0: the product is a zero with the scale's sign.
+    [[nodiscard]] inline bool LogarithmIsZero(
+      const float numerator,
+      const float denominator,
+      const float scale
+    ) noexcept
+    {
+      return numerator == denominator && numerator != 0.0f && IsFinite(numerator) && IsFinite(scale);
+    }
+  } // namespace known
+
   // GUARDED(speed): every routine declared up to the matching pop is `hot`, every exact fallback `cold`.
   //   Why: the routines then lie together in .text.hot, away from the exact model they rarely need, and the
   //     compiler never weighs a routine's size against its speed. No difference measured on an Apple M4.

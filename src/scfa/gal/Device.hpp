@@ -274,6 +274,17 @@ namespace scfa::gal
      */
     virtual void Present() = 0;
     /**
+     * Added in our engine implementation: called when a frame is drawn. True when the device finishes and shows it now
+     * (Direct3D 12's `d3d_ShowAhead`): the next Present then only takes the outcome. `paced`: a frame limit is set.
+     */
+    virtual bool EndFrame(
+      const bool paced
+    )
+    {
+      static_cast<void>(paced);
+      return false;
+    }
+    /**
      * Uploads the hardware cursor image.
      */
     virtual void SetCursor(const CursorContext* context) = 0;
@@ -389,8 +400,8 @@ namespace scfa::gal
      * 0 every pixel, 5 blocks of 2x2, 10 of 4x4 (kGpuFeatureLargeShadingRates). Null forgets them.
      */
     virtual void SetShadingRates(GpuBuffer* rates, std::uint32_t tilesX, std::uint32_t tilesY, std::uint32_t rowBytes);
-    /** Whether the draws from here on shade as coarsely as the last `SetShadingRates` says. */
-    virtual void SetCoarseShading(bool on);
+    /** Whether the draws from here on shade as coarsely as the last `SetShadingRates` says, or 2x2 at most. */
+    virtual void SetCoarseShading(CoarseShading how);
     /**
      * Brackets one `RenderProfiler` region with GPU timestamps (GpuDrivenFeature::kGpuFeatureTimestamps); the backend
      * reports the times back to `RenderProfiler::AddGpuTime`. No-ops here.
@@ -448,9 +459,9 @@ namespace scfa::gal
 
     /**
      * Added in our engine implementation (ren_CopyWrittenOnly): draws of this dynamic buffer only read bytes written
-     * since its last discard lock, which may be several frames old.
+     * since its last discard lock, which may be several frames old. `writtenOnly` false takes that back.
      */
-    virtual void CopyWrittenOnly(VertexBuffer& buffer);
+    virtual void CopyWrittenOnly(VertexBuffer& buffer, bool writtenOnly = true);
 
     /**
      * Added in our engine implementation (ren_ParticleMerge; GpuDrivenFeature::kGpuFeatureEffectTextureList): the 2D

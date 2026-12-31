@@ -41,6 +41,7 @@
 #include "moho/unit/core/UnitWeakPtrReflection.h"
 #include "moho/unit/core/SUnitConstructionParams.h"
 #include "moho/unit/core/Unit.h"
+#include "moho/unit/UnitTickStamps.h"
 
 using namespace moho;
 
@@ -748,6 +749,7 @@ void CUnitCommand::RemoveUnit(
       CountedObject* formationObject = static_cast<CountedObject*>(mFormationInstance);
       ReleaseIntrusiveRefcountedObject(formationObject);
       mFormationInstance = nullptr;
+      UNIT_NoteInputObject(this);
     }
   }
 
@@ -773,6 +775,7 @@ void CUnitCommand::RemoveUnit(
       CountedObject* formationObject = static_cast<CountedObject*>(mFormationInstance);
       ReleaseIntrusiveRefcountedObject(formationObject);
       mFormationInstance = nullptr;
+      UNIT_NoteInputObject(this);
     }
   }
 }
@@ -803,6 +806,7 @@ void CUnitCommand::FormRemoveUnit(
   CountedObject* formationObject = static_cast<CountedObject*>(formationInstance);
   ReleaseIntrusiveRefcountedObject(formationObject);
   command->mFormationInstance = nullptr;
+  UNIT_NoteInputObject(command);
 }
 
 /**
@@ -971,6 +975,7 @@ void CUnitCommand::Move(
   }
 
   AssignFormationInstanceRef(command->mFormationInstance, newFormation);
+  UNIT_NoteInputObject(command);
   if (command->mFormationInstance != nullptr) {
     command->mFormationInstance->SetScale(command->mConstDat.unk1);
   }
@@ -1079,6 +1084,7 @@ CUnitCommand::~CUnitCommand()
  */
 void CUnitCommand::DestroyInternal()
 {
+  UNIT_NoteInputObject(this);
   // The ferry beacon this command spawned. The overlay this replaced
   // read the lane as a `WeakPtr<Entity>`, which handed `Destroy` the `Unit`
   // address itself, eight bytes short of the `Entity` subobject.

@@ -622,6 +622,7 @@ TEST(
   EXPECT_EQ(TextureDetailOf(0.99f), 0);
   EXPECT_EQ(TextureDetailOf(0.75f), 2);
   EXPECT_EQ(TextureDetailOf(0.5f), 3);
+  EXPECT_EQ(TextureDetailOf(1.0f / 3.0f), 3) << "two whole levels finer is further from the full picture";
   EXPECT_EQ(TextureDetailOf(0.0f), kTextureDetails - 1);
 
   const int anisotropy = std::exchange(gTextureAnisotropy, 8);

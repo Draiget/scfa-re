@@ -51,6 +51,8 @@ namespace
             return { Quiet = function() quiet = true end }
           elseif path == '/lua/user/prefs.lua' then
             return { GetFromCurrentProfile = function() return false end }
+          elseif path == '/scfa/modules/lua/ui/room/roomscreen.lua' then
+            return { KindOf = function() return 'shared' end, Stored = function() return nil end }
           elseif path == '/lua/maui/text.lua' then
             return { WrapText = WrapText }
           end
@@ -513,25 +515,27 @@ namespace
       end
       function LobbyView:Build()
         self.root, self.backButton = Control(), Control()
+        self.failedGround, self.failedNote = Control(), Control()
         self.depth = self.depth or 40
         self.chatField = { edit = {
           text = '', GetText = function(edit) return edit.text end, SetText = function(edit, text) edit.text = text end,
           AcquireFocus = function(edit) focused = edit end, GetCurrentFocusControl = function() return focused end } }
       end
-      function LobbyView:SetClassic() end
+      function LobbyView:ShowScreen() end
 
-      local first = Create({})
+      local api = { IsSinglePlayer = function() return false end }
+      local first = Create(api)
       assert(not quiet and not first.side and focused == nil)
       first.side, first.unread, first.linkStates = 'map', 2, { ['7'] = 'relay' }
       first.chat[1] = 'hello'
-      local second = Create({}, first)
+      local second = Create(api, first)
       assert(first.root.gone and quiet and second.depth == 40 and second.unread == 2 and second.side == 'map')
       assert(second.linkStates['7'] == 'relay' and second.chat[1] == 'hello' and focused == nil)
 
       -- a message half typed: its text and the keyboard stay, with the chat in front
       second.chatField.edit.text = 'half a mess'
       focused = second.chatField.edit
-      local third = Create({}, second)
+      local third = Create(api, second)
       assert(third.chatField.edit.text == 'half a mess' and focused == third.chatField.edit and third.side == 'chat')
     )");
   }

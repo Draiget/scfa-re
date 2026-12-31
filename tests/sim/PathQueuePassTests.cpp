@@ -1,0 +1,724 @@
+// scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
+// Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+// The armies' path queues with their passes run ahead (sim_PathAheadAcrossTicks), on real queues, finders and units
+// without a game: whatever happens between a pass and its army's turn, the same units get the same paths on the same
+// turn, for the same budget, as from the queues without passes.
+
+#include "scfa/core/reflection/Reflection.h"
+
+#if SCFA_ARCH_64BIT
+
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <functional>
+#include <memory>
+#include <new>
+#include <random>
+#include <string>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "moho/ai/CAiPathFinder.h"
+#include "moho/misc/Listener.h"
+#include "moho/path/PathAhead.h"
+#include "moho/path/PathTables.h"
+#include "moho/path/SNavGoal.h"
+#include "moho/resource/blueprints/RUnitBlueprint.h"
+#include "moho/sim/CArmyImpl.h"
+#include "moho/sim/COGrid.h"
+#include "moho/sim/CRandomStream.h"
+#include "moho/sim/CSimConVarInstanceBase.h"
+#include "moho/sim/STIMap.h"
+#include "moho/sim/Sim.h"
+#include "moho/sim/SimConVarAccess.h"
+#include "moho/sim/SimJobStream.h"
+#include "moho/sim/SimWorkerPool.h"
+#include "moho/sim/SRuleFootprintsBlueprint.h"
+#include "moho/unit/CUnitMotion.h"
+#include "moho/unit/core/Unit.h"
+#include "scfa/core/algorithms/AStarSearch.h"
+#include "LoneUnit.h"
+
+namespace moho
+{
+  extern bool sim_PathReplay;
+  extern bool sim_PathReplayCheck;
+} // namespace moho
+
+namespace
+{
+  using moho::math::Vector3f;
+
+  constexpr int kMapCells = 128;
+  constexpr int kArmies = 3;
+  constexpr int kBudget = 400;
+
+  struct FinderDelete
+  {
+    void operator()(
+      moho::CAiPathFinder* const finder
+    ) const
+    {
+      SCFA_NONVIRTUAL_DESTROY(delete finder);
+    }
+  };
+
+  /// A unit with its path finder; every path it gets goes into the log.
+  class Walker final : public moho::Listener<const moho::SNavPath&>
+  {
+  public:
+    Walker(
+      moho::Sim& sim,
+      moho::CArmyImpl& army,
+      moho::RUnitBlueprint& blueprint,
+      const moho::SOCellPos cell,
+      const std::size_t number,
+      std::vector<std::string>& log
+    )
+      : mUnit(scfa::tests::LoneUnit())
+      , mCell(cell)
+      , mNumber(number)
+      , mLog(log)
+    {
+      const Vector3f position{static_cast<float>(cell.x) + 0.5f, 0.0f, static_cast<float>(cell.z) + 0.5f};
+      mUnit->SimulationRef = &sim;
+      mUnit->BluePrint = &blueprint;
+      mUnit->ArmyRef = &army;
+      mUnit->mVarDat.mLayerMask = moho::LAYER_Land;
+      mUnit->mVarDat.mCurTransform.pos_ = position;
+      mUnit->mVarDat.mLastTransform.pos_ = position;
+      mMotion.mUnit = mUnit.get();
+      mUnit->UnitMotion = &mMotion;
+      mUnit->mSpatialGrid = &sim.mOGrid->mEntityOccupationManager;
+      mUnit->SetCollisionSphereShape(Vector3f::Zero(), 1.0f);
+      NewFinder();
+    }
+
+    ~Walker()
+    {
+      mFinder.reset();
+      mUnit->SetCollisionShapeNone();
+      mUnit->UnitMotion = nullptr;
+      mUnit->ArmyRef = nullptr;
+      mUnit->SimulationRef = nullptr;
+    }
+
+    void NewFinder()
+    {
+      mFinder.reset();
+      mFinder.reset(new moho::CAiPathFinder());
+      mFinder->SetUnit(mUnit.get());
+      mFinder->AddListener(this);
+    }
+
+    void GoTo(
+      const moho::SOCellPos goal
+    )
+    {
+      moho::PATH_AheadFinderWrite(*mFinder);
+      mFinder->mAnchorCell = {static_cast<std::uint16_t>(mCell.x), static_cast<std::uint16_t>(mCell.z)};
+      mFinder->mSearchType = moho::AIPATHSEARCH_Leader; // the units standing in the way count
+      mFinder->SetGoal(moho::SNavGoal(goal));
+      mFinder->QueueSearch();
+    }
+
+    /// `GoTo` without the last searches' rectangles, which are part of what a record stands for.
+    void GoToAfresh(
+      const moho::SOCellPos goal
+    )
+    {
+      mFinder->ClearRectHistory();
+      GoTo(goal);
+    }
+
+    void OnEvent(
+      const moho::SNavPath& path
+    ) override
+    {
+      std::string line = "unit " + std::to_string(mNumber) + (mFinder->mHasPathResult != 0u ? " gets" : " ends with");
+      for (const moho::SOCellPos* cell = path.start; cell != path.finish; ++cell) {
+        line += ' ' + std::to_string(cell->x) + ',' + std::to_string(cell->z);
+      }
+      mLog.push_back(line);
+    }
+
+    std::unique_ptr<moho::Unit> mUnit;
+    std::unique_ptr<moho::CAiPathFinder, FinderDelete> mFinder;
+    moho::SOCellPos mCell;
+
+  private:
+    moho::CUnitMotion mMotion;
+    std::size_t mNumber;
+    std::vector<std::string>& mLog;
+  };
+
+  /// A goal no earlier test asked for: the records outlive a world, and the next one may stand at the same address.
+  [[nodiscard]] std::int16_t NewGoal()
+  {
+    static int goals = 0;
+    return static_cast<std::int16_t>(88 + goals++ % 32);
+  }
+
+  /// Three armies with path queues on one map.
+  class World
+  {
+  public:
+    World()
+    {
+      new (&mSim->mSimVars) decltype(mSim->mSimVars)();
+      new (&mSim->mArmiesList) decltype(mSim->mArmiesList)();
+      mSim->mMapData = &mMap;
+      mSim->mRngState = &mRandom;
+      mGrid = std::make_unique<moho::COGrid>(mSim);
+      mSim->mOGrid = mGrid.get();
+
+      moho::SNamedFootprint footprint;
+      footprint.mSizeX = footprint.mSizeZ = 1u;
+      footprint.mOccupancyCaps = moho::EOccupancyCaps::OC_LAND;
+      footprint.mMaxSlope = 1.0f;
+      footprint.mIndex = 0;
+      mFootprints.mFootprints.push_back(footprint);
+      mTables = std::make_unique<moho::PathTables>(mFootprints, mGrid.get(), kMapCells, kMapCells);
+      mSim->mPathTables = mTables.get();
+
+      mBlueprint.mFootprint = mBlueprint.mAltFootprint = mFootprints.mFootprints.front();
+      mBlueprint.Physics.ResolvedFootprint = &mFootprints.mFootprints.front();
+      mBlueprint.Physics.MotionType = moho::RULEUMT_Land;
+      mBlueprint.Physics.MaxSpeed = 1.0f;
+      mBlueprint.mSizeX = mBlueprint.mSizeY = mBlueprint.mSizeZ = 1.0f;
+
+      for (int i = 0; i < kArmies; ++i) {
+        mArmies.push_back(std::make_unique<moho::CArmyImpl>());
+        moho::CArmyImpl& army = *mArmies.back();
+        army.Simulation = mSim;
+        army.PathCapacityLand = army.PathCapacitySea = army.PathCapacityBoth = 2000;
+        army.PathFinder = new moho::PathQueue(mTables.get());
+        mSim->mArmiesList.push_back(&army);
+      }
+      auto* const budget = moho::FindSimConVarByName("path_ArmyBudget");
+      *static_cast<int*>(mSim->GetSimVar(budget)->GetValueStorage()) = kBudget;
+    }
+
+    ~World()
+    {
+      mWalkers.clear();
+      mArmies.clear(); // each with its queue
+      for (moho::CSimConVarInstanceBase* const simVar : mSim->mSimVars) {
+        delete simVar;
+      }
+      using SimVars = decltype(mSim->mSimVars);
+      mSim->mSimVars.~SimVars();
+      using Armies = decltype(mSim->mArmiesList);
+      mSim->mArmiesList.~Armies();
+    }
+
+    Walker& Add(
+      const int army,
+      const moho::SOCellPos cell
+    )
+    {
+      mWalkers.push_back(
+        std::make_unique<Walker>(
+          *mSim, *mArmies[static_cast<std::size_t>(army)], mBlueprint, cell, mWalkers.size(), mLog
+        )
+      );
+      return *mWalkers.back();
+    }
+
+    void Wall(
+      const scfa::Rect2i& rect,
+      const bool stands = true
+    )
+    {
+      if (stands) {
+        mGrid->ExecuteOccupy(moho::EOccupancyCaps::OC_LAND, rect);
+      } else {
+        mGrid->ReleaseOccupy(moho::EOccupancyCaps::OC_LAND, rect);
+      }
+    }
+
+    /// One armies phase: `act` runs between the passes and the armies' turns; `budgets` below 0 keep an army away.
+    void Step(
+      const std::function<void()>& act = {},
+      const std::vector<int>& budgets = {kBudget, kBudget, kBudget},
+      const bool passesEndFirst = true
+    )
+    {
+      moho::PATH_BeginArmiesPhase(*mSim);
+      if (passesEndFirst) {
+        moho::CSimJobStream::Get().FinishAll();
+      }
+      if (act) {
+        act();
+      }
+      for (int i = 0; i < kArmies; ++i) {
+        moho::PATH_BeforeArmyTick(static_cast<std::size_t>(i));
+        int budget = budgets[static_cast<std::size_t>(i)];
+        if (budget >= 0) {
+          mArmies[static_cast<std::size_t>(i)]->PathFinder->Work(budget);
+          mLog.push_back("army " + std::to_string(i) + " has " + std::to_string(budget) + " left");
+        }
+      }
+      moho::PATH_EndArmiesPhase();
+      mLog.push_back("step");
+    }
+
+    std::vector<std::string> mLog;
+    std::vector<std::unique_ptr<Walker>> mWalkers;
+
+  private:
+    std::unique_ptr<scfa::tests::SimStorage> mSimStorage = std::make_unique<scfa::tests::SimStorage>();
+    moho::Sim* mSim = reinterpret_cast<moho::Sim*>(mSimStorage->bytes);
+    moho::STIMap mMap{static_cast<std::uint32_t>(kMapCells), static_cast<std::uint32_t>(kMapCells)};
+    moho::CRandomStream mRandom{1u};
+    moho::SRuleFootprintsBlueprint mFootprints;
+    moho::RUnitBlueprint mBlueprint{nullptr, moho::RResId{}};
+    std::unique_ptr<moho::COGrid> mGrid;
+    std::unique_ptr<moho::PathTables> mTables;
+    std::vector<std::unique_ptr<moho::CArmyImpl>> mArmies;
+  };
+
+  /// The parameter: whether finished searches are recorded and handed over to later ones (sim_PathReplay).
+  class PathQueuePass : public ::testing::TestWithParam<bool>
+  {
+  protected:
+    void SetUp() override
+    {
+      if (!scfa::AStarFlatNodeTableEnabled()) {
+        GTEST_SKIP() << "a pass runs ahead only with the flat node table";
+      }
+      moho::sim_Workers = 2;
+      ASSERT_TRUE(moho::CSimWorkerPool::ParallelEnabled());
+      moho::CSimJobStream::Get().Warm();
+    }
+
+    void TearDown() override
+    {
+      moho::sim_ParallelPath = true;
+      moho::sim_PathAheadAcrossTicks = true;
+      moho::sim_PathReplay = true;
+      moho::sim_PathReplayCheck = false;
+    }
+
+    /// Plays `play` without anything run ahead or recorded, then with passes; the logs must be the same. What the
+    /// passes did.
+    static moho::SPathPassCounts ExpectSame(
+      const std::function<void(World&)>& play
+    )
+    {
+      moho::SPathPassCounts counts;
+      const auto run = [&](const bool ahead) {
+        moho::sim_ParallelPath = ahead;
+        moho::sim_PathAheadAcrossTicks = ahead;
+        moho::sim_PathReplay = ahead && GetParam();
+        World world;
+        const moho::SPathPassCounts before = moho::PATH_PassCounts();
+        play(world);
+        counts = moho::PATH_PassCounts() - before; // before the queues go: they take the counts of the records along
+        return world.mLog;
+      };
+      const std::vector<std::string> serial = run(false);
+      const std::vector<std::string> ahead = run(true);
+      EXPECT_EQ(serial.size(), ahead.size());
+      for (std::size_t i = 0; i < serial.size() && i < ahead.size(); ++i) {
+        if (serial[i] != ahead[i]) {
+          ADD_FAILURE() << "line " << i << " serial: " << serial[i] << "\n  with passes: " << ahead[i];
+          break;
+        }
+      }
+      EXPECT_EQ(counts.mRecordMismatches, 0u);
+      return counts;
+    }
+  };
+
+  INSTANTIATE_TEST_SUITE_P(Records, PathQueuePass, ::testing::Bool(), [](const ::testing::TestParamInfo<bool>& info) {
+    return info.param ? "Kept" : "Off";
+  });
+
+  /// A map with walls, five units an army; each unit with nothing to do gets a goal now and then.
+  struct Crowd
+  {
+    explicit Crowd(
+      World& world,
+      const std::uint32_t seed
+    )
+      : mWorld(world)
+      , mRandom(seed)
+    {
+      for (int i = 0; i < 90; ++i) {
+        const int x = Pick(4, kMapCells - 20);
+        const int z = Pick(4, kMapCells - 20);
+        const bool along = Pick(0, 2) != 0;
+        world.Wall({x, z, x + (along ? Pick(4, 14) : 1), z + (along ? 1 : Pick(4, 14))});
+      }
+      for (int i = 0; i < kArmies * 5; ++i) {
+        world.Add(i % kArmies, {static_cast<std::int16_t>(58 + i % 5 * 3), static_cast<std::int16_t>(58 + i / 5 * 3)});
+      }
+    }
+
+    [[nodiscard]] int Pick(
+      const int from,
+      const int to
+    )
+    {
+      return from + static_cast<int>(mRandom() % static_cast<unsigned>(to - from));
+    }
+
+    /// A goal; with mGoals set, one of so many, or no search would ever repeat another.
+    [[nodiscard]] moho::SOCellPos Cell()
+    {
+      if (mGoals > 0) {
+        const int goal = Pick(0, mGoals);
+        return {static_cast<std::int16_t>(20 + goal * 37 % 88), static_cast<std::int16_t>(15 + goal * 53 % 97)};
+      }
+      const int x = Pick(3, kMapCells - 3);
+      const int z = Pick(3, kMapCells - 3);
+      return {static_cast<std::int16_t>(x), static_cast<std::int16_t>(z)};
+    }
+
+    [[nodiscard]] Walker& Any()
+    {
+      return *mWorld.mWalkers[static_cast<std::size_t>(Pick(0, static_cast<int>(mWorld.mWalkers.size())))];
+    }
+
+    void Orders()
+    {
+      for (const std::unique_ptr<Walker>& walker : mWorld.mWalkers) {
+        const bool wanted = Pick(0, 3) == 0;
+        const moho::SOCellPos goal = Cell();
+        if (wanted && walker->mFinder->mIsQueuedOnPathQueue == 0u) {
+          walker->GoTo(goal);
+        }
+      }
+    }
+
+    World& mWorld;
+    std::mt19937 mRandom;
+    int mGoals = 0;
+  };
+} // namespace
+
+// Nothing disturbs the passes: they are taken, also searches that go on over several steps.
+TEST_P(
+  PathQueuePass,
+  TheSamePathsOnTheSameTurn
+)
+{
+  const moho::SPathPassCounts counts = ExpectSame([](World& world) {
+    Crowd crowd(world, 7u);
+    crowd.mGoals = GetParam() ? 6 : 0;
+    for (int step = 0; step < 150; ++step) {
+      world.Step([&] {
+        crowd.Orders();
+      });
+    }
+  });
+  EXPECT_GT(counts.mTaken, 50u); // or it tested nothing
+  EXPECT_GT(counts.mContinued, 20u);
+  EXPECT_GT(counts.mBuilt, 50u);
+}
+
+// Another unit's state, written by the engine with no script call and no unit moved: a search that went around the unit
+// must not be handed over once the unit no longer counts, nor one that went through it once it does.
+TEST_P(
+  PathQueuePass,
+  ANeighboursStateChangesBeforeTheTurn
+)
+{
+  constexpr std::uint64_t kAttached = 1ull << moho::UNITSTATE_Attached;
+  for (const bool attached : {false, true}) {
+    SCOPED_TRACE(attached ? "attached until the turn" : "attached at the turn");
+    std::vector<std::string> logs[2];
+    for (const bool changes : {false, true}) {
+      const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
+        Walker& walker = world.Add(0, {40, 40});
+        Walker& other = world.Add(1, {44, 40});
+        world.Wall({44, 30, 45, 38});
+        world.Wall({44, 43, 45, 50});
+        const std::uint64_t states = attached ? kAttached : 0u;
+        other.mUnit->mUnitVarDat.mUnitStates = states;
+        walker.GoTo({50, 40});
+        for (int step = 0; step < 20; ++step) {
+          world.Step(); // the clusters are built
+        }
+        walker.GoTo({50, 40});
+        world.Step([&] {
+          if (changes) {
+            other.mUnit->mUnitVarDat.mUnitStates = states ^ kAttached;
+          }
+        });
+        logs[changes ? 1 : 0] = world.mLog;
+      });
+      if (!GetParam()) { // a record of the first search is asked before the pass
+        EXPECT_EQ(counts.mAnswers, changes ? 1u : 0u);
+      }
+    }
+    EXPECT_NE(logs[0], logs[1]) << "the state has to matter for the path";
+  }
+}
+
+// The same in a crowd, where searches also stop in the middle.
+TEST_P(
+  PathQueuePass,
+  TheStatesInACrowdChangeBeforeTheTurns
+)
+{
+  const moho::SPathPassCounts counts = ExpectSame([](World& world) {
+    Crowd crowd(world, 91u);
+    crowd.mGoals = GetParam() ? 6 : 0;
+    for (int step = 0; step < 200; ++step) {
+      world.Step([&] {
+        for (int i = 0; i < 3; ++i) {
+          crowd.Any().mUnit->mUnitVarDat.mUnitStates ^= 1ull << moho::UNITSTATE_Attached;
+        }
+        crowd.Orders();
+      });
+    }
+  });
+  EXPECT_GT(counts.mAnswers, 3u);
+  EXPECT_GT(counts.mTaken, 50u);
+}
+
+// Ground that is built on, or freed, while the passes run or after them.
+TEST_P(
+  PathQueuePass,
+  BuildingsGoUpWhileAPassRuns
+)
+{
+  for (const bool passesEndFirst : {false, true}) {
+    SCOPED_TRACE(passesEndFirst ? "after the passes" : "while they run");
+    const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
+      Crowd crowd(world, 21u);
+      crowd.mGoals = GetParam() ? 6 : 0;
+      for (int step = 0; step < 150; ++step) {
+        world.Step([&] {
+          for (int i = 0; i < 2; ++i) {
+            const int x = crowd.Pick(4, kMapCells - 10);
+            const int z = crowd.Pick(4, kMapCells - 10);
+            world.Wall({x, z, x + 3, z + 3}, crowd.Pick(0, 2) != 0);
+          }
+          crowd.Orders();
+        }, {kBudget, kBudget, kBudget}, passesEndFirst);
+      }
+    });
+    if (passesEndFirst) {
+      EXPECT_GT(counts.mClusters, 5u);
+      EXPECT_GT(counts.mTaken, 50u);
+    }
+  }
+}
+
+// A finder that is destroyed, sent elsewhere, or sent there again, between its search and the turn.
+TEST_P(
+  PathQueuePass,
+  AFinderIsDestroyedOrQueuedAgainBeforeTheTurn
+)
+{
+  for (const bool passesEndFirst : {false, true}) {
+    SCOPED_TRACE(passesEndFirst ? "after the passes" : "while they run");
+    const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
+      Crowd crowd(world, 33u);
+      crowd.mGoals = GetParam() ? 6 : 0;
+      for (int step = 0; step < 200; ++step) {
+        world.Step([&] {
+          Walker& gone = crowd.Any();
+          if (gone.mFinder->mIsQueuedOnPathQueue != 0u) {
+            gone.NewFinder();
+          }
+          Walker& again = crowd.Any();
+          const moho::SOCellPos goal = crowd.Cell();
+          if (again.mFinder->mIsQueuedOnPathQueue != 0u) {
+            again.GoTo(goal);
+            if (crowd.Pick(0, 2) != 0) {
+              gone.GoTo(goal); // the new finder may stand where the old one stood
+            }
+          }
+          Walker& same = crowd.Any();
+          if (same.mFinder->mIsQueuedOnPathQueue != 0u) {
+            const moho::SNavGoal& to = same.mFinder->mGoal;
+            same.GoTo({static_cast<std::int16_t>(to.minX), static_cast<std::int16_t>(to.minZ)});
+          }
+          crowd.Orders();
+        }, {kBudget, kBudget, kBudget}, passesEndFirst);
+      }
+    });
+    if (passesEndFirst) {
+      EXPECT_GT(counts.mFinderWritten, 5u);
+      EXPECT_GT(counts.mPutBack, 5u);
+      EXPECT_GT(counts.mTaken, 50u);
+    }
+  }
+}
+
+// An army that doesn't come to its queue leaves it as it was, also in the middle of a search.
+TEST_P(
+  PathQueuePass,
+  AnArmyThatDoesNotComeFindsItsQueueAsItWas
+)
+{
+  const moho::SPathPassCounts counts = ExpectSame([](World& world) {
+    Crowd crowd(world, 45u);
+    crowd.mGoals = GetParam() ? 6 : 0;
+    for (int step = 0; step < 200; ++step) {
+      std::vector<int> budgets(kArmies, kBudget);
+      budgets[static_cast<std::size_t>(crowd.Pick(0, kArmies))] = -1;
+      world.Step([&] {
+        crowd.Orders();
+      }, budgets);
+    }
+  });
+  EXPECT_GT(counts.mPutBack, 10u);
+  EXPECT_GT(counts.mTaken, 50u);
+}
+
+// A turn with less to spend than the pass had, or with more.
+TEST_P(
+  PathQueuePass,
+  ATurnWithAnotherBudgetThanThePass
+)
+{
+  const moho::SPathPassCounts counts = ExpectSame([](World& world) {
+    Crowd crowd(world, 57u);
+    crowd.mGoals = GetParam() ? 6 : 0;
+    for (int step = 0; step < 200; ++step) {
+      std::vector<int> budgets(kArmies, kBudget);
+      budgets[static_cast<std::size_t>(crowd.Pick(0, kArmies))] = crowd.Pick(1, 2 * kBudget);
+      world.Step([&] {
+        crowd.Orders();
+      }, budgets);
+    }
+  });
+  EXPECT_GT(counts.mBudget, 5u);
+  EXPECT_GT(counts.mTaken, 50u);
+}
+
+// Two units cross the same ground to rebuild in one pass: the first search rebuilds the cluster for both, and the
+// record of each has to know it. With a wall in it later, neither old path may be handed over.
+TEST_P(
+  PathQueuePass,
+  TwoSearchesOfAPassReadTheSameNewCluster
+)
+{
+  const std::int16_t goal = NewGoal();
+  const std::uint64_t before = moho::PATH_PassCounts().mRecorded;
+  std::uint64_t recorded = 0;
+  std::vector<std::string> paths;
+  const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
+    world.Wall({68, 4, 69, 42}); // a wall with a gap in the cluster at (64, 40), farther than cells are asked
+    world.Wall({68, 46, 69, 100});
+    Walker& first = world.Add(0, {34, 43});
+    Walker& second = world.Add(0, {34, 44});
+    const auto ask = [&](const bool both) {
+      // Queued on a turn the army doesn't take, so that the next step's pass has them all.
+      world.Step([&] {
+        if (both) {
+          first.GoToAfresh({goal, 43});
+        }
+        second.GoToAfresh({goal, 44});
+      }, {-1, kBudget, kBudget});
+      for (int step = 0; step < 12; ++step) {
+        world.Step();
+      }
+    };
+    ask(true); // seen once: the next ones are recorded
+    world.Wall({70, 41, 71, 42});
+    ask(true); // the cluster is rebuilt ahead; both are recorded
+    recorded = moho::PATH_PassCounts().mRecorded - before;
+    world.Wall({68, 42, 69, 46});
+    paths.clear();
+    const std::size_t from = world.mLog.size();
+    ask(false);
+    for (std::size_t i = from; i < world.mLog.size(); ++i) {
+      if (world.mLog[i].starts_with("unit ")) {
+        paths.push_back(world.mLog[i]);
+      }
+    }
+    world.Wall({68, 42, 69, 46}, false);
+    ask(true);
+  });
+  EXPECT_GE(counts.mTaken, 4u);
+  EXPECT_GE(counts.mBuilt, 1u);
+  EXPECT_EQ(recorded, GetParam() ? 2u : 0u);
+  ASSERT_EQ(paths.size(), 1u);
+  EXPECT_GT(paths[0].size(), 100u) << "the closed gap has to matter: " << paths[0];
+}
+
+// Units of two armies ask for the same path. The ground changes after the passes; the first army's search runs again on
+// its turn and is recorded, and that record serves the second army. The next search of that army's pass read the old
+// ground out of what the first one had rebuilt, and must not be handed over.
+TEST_P(
+  PathQueuePass,
+  ARecordServesTheFirstSearchOfAPass
+)
+{
+  const std::int16_t goal = NewGoal();
+  const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
+    world.Wall({68, 4, 69, 42}); // a wall with two gaps, in the clusters at (64, 40) and (64, 56)
+    world.Wall({68, 46, 69, 58});
+    world.Wall({68, 62, 69, 124});
+    Walker& twin = world.Add(0, {34, 43});
+    Walker& first = world.Add(1, {34, 43});
+    Walker& second = world.Add(1, {34, 44});
+    for (const std::unique_ptr<Walker>& walker : world.mWalkers) { // they stand in no one's way
+      walker->mUnit->mUnitVarDat.mUnitStates = 1ull << moho::UNITSTATE_Attached;
+    }
+    const std::vector<int> enough(kArmies, 10 * kBudget);
+    const auto ask = [&](const bool all, const std::function<void()>& afterThePasses) {
+      world.Step([&] { // queued on a turn no army takes, so that the next step's passes have them all
+        twin.GoToAfresh({goal, 43});
+        if (all) {
+          first.GoToAfresh({goal, 43});
+          second.GoToAfresh({goal, 44});
+        }
+      }, {-1, -1, -1});
+      world.Step(afterThePasses, enough);
+      world.Step({}, enough);
+    };
+    ask(false, {}); // seen once: the twin's next search is recorded
+    world.Wall({70, 41, 71, 42});
+    ask(true, [&] {
+      world.Wall({68, 42, 69, 46});
+    });
+    ask(true, {});
+  });
+  EXPECT_GE(counts.mTaken, 1u);
+  EXPECT_GE(counts.mBuilt, 1u);
+  EXPECT_GE(counts.mClusters, 1u);
+}
+
+// Records are kept and replaced on one army's turn while the passes of the others still run, on ground
+// that changes all the time. Every record is also compared with the search it stands for.
+TEST_P(
+  PathQueuePass,
+  RecordsAreReplacedWhilePassesRun
+)
+{
+  for (const bool compared : {false, true}) {
+    SCOPED_TRACE(compared ? "each record compared" : "records handed over");
+    moho::sim_PathReplayCheck = compared;
+    const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
+      Crowd crowd(world, 63u);
+      crowd.mGoals = 3;
+      for (int step = 0; step < 300; ++step) {
+        world.Step([&] {
+          crowd.Orders();
+        }, {kBudget, kBudget, kBudget}, step % 2 == 0); // every other step the turns meet running passes
+        for (int i = 0; i < 2; ++i) {                   // between the steps: the passes begin on ground to rebuild
+          const int x = crowd.Pick(4, kMapCells - 10);
+          const int z = crowd.Pick(4, kMapCells - 10);
+          world.Wall({x, z, x + 2, z + 2}, crowd.Pick(0, 2) != 0);
+        }
+      }
+    });
+    EXPECT_GT(counts.mTaken, 50u);
+    EXPECT_GT(counts.mBuilt, 50u);
+    if (GetParam()) {
+      EXPECT_GT(counts.mRecorded, 10u);
+      EXPECT_GT(compared ? counts.mRecordsChecked : counts.mRecordsTaken, 0u);
+    }
+  }
+}
+
+#endif // SCFA_ARCH_64BIT

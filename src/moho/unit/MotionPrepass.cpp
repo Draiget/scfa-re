@@ -162,6 +162,11 @@ namespace moho
     }
   }
 
+  std::size_t MOTION_NotedQueries() noexcept
+  {
+    return sNoted.size();
+  }
+
   void MOTION_EndStage(
     Sim& sim
   )
@@ -234,6 +239,11 @@ namespace moho
     Sim&
   )
   {}
+
+  std::size_t MOTION_NotedQueries() noexcept
+  {
+    return 0u;
+  }
 
   void MOTION_NoteQuery(
     const CUnitMotion&

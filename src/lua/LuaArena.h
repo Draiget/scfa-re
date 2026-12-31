@@ -80,6 +80,25 @@ namespace lua
    */
   extern std::atomic<void (*)(std::size_t committedBytes) noexcept> gArenaGrown;
 
+  /**
+   * Added in our engine implementation: how close the range is to its end, for the interface's collector. 0 until three
+   * quarters of it are taken, then one more with each further thirty-second (64 MB of 2 GB); it never goes down.
+   */
+  extern std::atomic<std::uint32_t> gArenaPressure;
+  /// The requests refused because the range was full.
+  extern std::atomic<std::uint32_t> gArenaRefusals;
+  /// `gArenaPressure` once all of the range was taken: from then on only freed blocks are handed out.
+  inline constexpr std::uint32_t kArenaAllTaken = 8;
+
+  [[nodiscard]] constexpr std::uint32_t ArenaPressureAt(
+    const std::size_t committedBytes,
+    const std::size_t reservedBytes
+  ) noexcept
+  {
+    const std::size_t parts = reservedBytes != 0u ? committedBytes / (reservedBytes / 32u) : 0u;
+    return parts > 24u ? static_cast<std::uint32_t>(parts - 24u) : 0u;
+  }
+
   /** Memory for the lists one thread fills. It stays the lists' until ArenaFreeGathered returns. */
   struct ArenaFreeMemory
   {

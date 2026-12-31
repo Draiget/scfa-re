@@ -41,6 +41,7 @@
 #include "moho/sim/STIMap.h"
 #include "moho/sim/GridTraversalLine.h"
 #include "moho/sim/SimThreadRole.h"
+#include "moho/unit/UnitTickStamps.h"
 #include "scfa/core/reflection/StaticInitPhase.h"
 #include "platform/NanSign.h"
 
@@ -1278,6 +1279,7 @@ namespace moho
     const int rectWidth = rect.x1 - rect.x0;
     const int rectHeight = rect.z1 - rect.z0;
 
+    PATH_AheadBarrier(EPathAheadWrite::ClusterMap); // the searches running ahead read these bits
     if ((capsBits & kTerrainOccupancyMask) != 0u) {
       terrainOccupation.FillRect(rect.x0, rect.z0, rectWidth, rectHeight, true);
     }
@@ -1285,6 +1287,7 @@ namespace moho
       waterOccupation.FillRect(rect.x0, rect.z0, rectWidth, rectHeight, true);
     }
     sim->mPathTables->DirtyClusters(rect);
+    UNIT_NoteGround(rect);
   }
 
   /**
@@ -1300,6 +1303,7 @@ namespace moho
     const int rectWidth = rect.x1 - rect.x0;
     const int rectHeight = rect.z1 - rect.z0;
 
+    PATH_AheadBarrier(EPathAheadWrite::ClusterMap); // the searches running ahead read these bits
     if ((capsBits & kTerrainOccupancyMask) != 0u) {
       terrainOccupation.FillRect(rect.x0, rect.z0, rectWidth, rectHeight, false);
     }
@@ -1307,6 +1311,7 @@ namespace moho
       waterOccupation.FillRect(rect.x0, rect.z0, rectWidth, rectHeight, false);
     }
     sim->mPathTables->DirtyClusters(rect);
+    UNIT_NoteGround(rect);
   }
 
   namespace

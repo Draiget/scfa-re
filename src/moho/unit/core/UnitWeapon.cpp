@@ -67,6 +67,7 @@
 #include "moho/sim/SimStartupRegistrations.h"
 #include "scfa/core/containers/ArchiveSerialization.h"
 #include "moho/sim/SimConVarAccess.h"
+#include "moho/unit/UnitTickStamps.h"
 
 namespace
 {
@@ -3287,6 +3288,9 @@ namespace moho
       mUnit != nullptr ? mUnit->AniActor : nullptr
     ); // Added in our engine implementation (sim_PoseSleep): aim input
 #endif
+    if (mUnit != nullptr) {
+      UNIT_NoteOwnInput(*mUnit); // its body may turn to the target
+    }
 
     MaintainTargetBlip(*this);
 

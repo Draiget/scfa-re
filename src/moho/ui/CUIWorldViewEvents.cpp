@@ -26,6 +26,7 @@
 #include <exception>
 
 #include "moho/ui/TouchWorldView.h"
+#include "moho/ui/UiPlacement.h"
 #include "platform/sdl/TouchSdl.h"
 #include "platform/touch/TapTarget.h"
 
@@ -152,15 +153,17 @@ namespace
     return nullptr;
   }
 
+  /** Where the control is on the screen, which is not where its layout has it once it was given a placement. */
   [[nodiscard]] tap_target::Box BoxOf(
     moho::CMauiControl* const control
   )
   {
+    const moho::UiPlacement placement = moho::UI_PlacementOf(control);
     return tap_target::Box{
-      control->Layout(moho::CMauiControl::kLayoutLeft),
-      control->Layout(moho::CMauiControl::kLayoutTop),
-      control->Layout(moho::CMauiControl::kLayoutRight),
-      control->Layout(moho::CMauiControl::kLayoutBottom)
+      control->Layout(moho::CMauiControl::kLayoutLeft) * placement.mScale + placement.mX,
+      control->Layout(moho::CMauiControl::kLayoutTop) * placement.mScale + placement.mY,
+      control->Layout(moho::CMauiControl::kLayoutRight) * placement.mScale + placement.mX,
+      control->Layout(moho::CMauiControl::kLayoutBottom) * placement.mScale + placement.mY
     };
   }
 
@@ -306,16 +309,17 @@ namespace moho
           continue;
         }
         // Its Top and Bottom only where it may be the one, as the engine's own hit test reads them (Nearest::MayWant).
-        const float left = control->Layout(moho::CMauiControl::kLayoutLeft);
-        const float right = control->Layout(moho::CMauiControl::kLayoutRight);
+        const UiPlacement placement = UI_PlacementOf(control);
+        const float left = control->Layout(moho::CMauiControl::kLayoutLeft) * placement.mScale + placement.mX;
+        const float right = control->Layout(moho::CMauiControl::kLayoutRight) * placement.mScale + placement.mX;
         if (!nearest.MayWant(left, right)) {
           continue;
         }
         const tap_target::Box box{
           left,
-          control->Layout(moho::CMauiControl::kLayoutTop),
+          control->Layout(moho::CMauiControl::kLayoutTop) * placement.mScale + placement.mY,
           right,
-          control->Layout(moho::CMauiControl::kLayoutBottom)
+          control->Layout(moho::CMauiControl::kLayoutBottom) * placement.mScale + placement.mY
         };
         if (nearest.Wants(box) && IsLive(control, plainHandler)) {
           // What a press there finds has to be it or a part of it, not what lies over it.

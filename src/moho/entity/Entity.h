@@ -13,6 +13,7 @@
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "../script/CScriptObject.h"
 #include "../task/CTask.h"
+#include "Coords.h"
 #include "EntityId.h"
 #include "scfa/core/containers/FastVector.h"
 #include "scfa/core/containers/Rect2.h"
@@ -35,6 +36,7 @@
 #include "moho/math/Vector2.h"
 #include "moho/math/Vector3.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
+#include "moho/unit/UnitTickStamps.h"
 
 struct lua_State;
 
@@ -115,21 +117,9 @@ namespace moho
     int boneIndex
   );
 
-  /**
-   * Builds an orientation quaternion whose forward axis follows `direction`,
-   * with fixed fallback quaternions for zero-length and vertical vectors.
-   */
-  [[nodiscard]] moho::math::Quaternionf COORDS_Orient(const moho::math::Vector3f& direction) noexcept;
-
   [[nodiscard]] float COORDS_Pitch(const moho::math::Vector3f& velocity) noexcept;
 
   [[nodiscard]] float COORDS_Pitch(const moho::math::Quaternionf& orientation) noexcept;
-
-  /**
-   * Tilts `orientation` so its local up-axis follows `surfaceNormal` while
-   * preserving heading by pre-multiplying one shortest-arc tilt quaternion.
-   */
-  void COORDS_Tilt(moho::math::Quaternionf* orientation, moho::math::Vector3f surfaceNormal) noexcept;
 
   /**
    * Parses one layer-name string and returns the matching `ELayer` value,
@@ -1075,6 +1065,9 @@ namespace moho
     ) noexcept
     {
       std::atomic_ref<std::uint8_t>(mShootersHint).fetch_or(bits, std::memory_order_relaxed);
+      if ((bits & ~kHintChildren) != 0) {
+        UNIT_NoteOwnInput(*this); // the bit may have been set before, and what is behind it still changed
+      }
     }
     void ClearTaskHint(
       const std::uint8_t bits

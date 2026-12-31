@@ -10,6 +10,8 @@
 #include <cstdlib>
 #include <memory>
 #include <optional>
+#include <utility>
+#include <vector>
 
 #include "scfa/core/utils/Logging.h"
 #include "scfa/gal/DepthStencilTarget.hpp"
@@ -27,6 +29,7 @@
 #include "moho/console/CConCommand.h"
 #include "moho/misc/StartupHelpers.h"
 #include "moho/particles/ParticleEffectPatch.h"
+#include "moho/particles/ParticleLowResChoice.h"
 #include "moho/particles/ParticleRenderBuckets.h"
 #include "moho/render/CRenFrame.h"
 #include "moho/render/RenderFeatures.h"
@@ -42,6 +45,7 @@ namespace moho
   float ren_ParticleLowResMinMpix = 150.0f;
   float ren_ParticleLowResMinOverdraw = 14.0f;
   float ren_ParticleLowResMinViewport = 5.0f;
+  int ren_ParticleLowResAhead = 1;
   int ren_SoftParticles = 1;
   float ren_SoftParticleScale = 1.0f;
   float ren_ParticleDiscard = -1.0f;
@@ -189,6 +193,14 @@ namespace moho
       &ren_ParticleLowResMinOverdraw
     );
 
+    TConVar<int> gTConVar_ren_ParticleLowResAhead(
+      "ren_ParticleLowResAhead",
+      "Which particle buckets ren_ParticleLowRes takes is worked out before the particles are drawn, so all the others "
+      "are drawn gathered, merged and trimmed (ren_ParticleBatch, ren_ParticleMerge, ren_ParticleTrim) on a large view "
+      "too. The picture stays the same. 1 (the default); 0 draws every bucket it might take buffer by buffer.",
+      &ren_ParticleLowResAhead
+    );
+
     [[nodiscard]] bool EnvironmentValue(
       const char* const name,
       double& value
@@ -301,6 +313,8 @@ namespace moho
                           // 2*s*scale/d pixels wide
       std::optional<scfa::gal::RenderProfileScope> accumScope; // SCFA_GPU_PROFILE: the accumulation draws of a run
       std::uint32_t runs = 0U;
+      bool ahead = false; // TakesBucket was asked for the buckets of this call, and `taken` are those it said yes to
+      std::vector<std::pair<const SParticleRenderBucket*, LargeQuadStats>> taken;
       // SCFA_PARTICLE_LOWRES_DEBUG: what this call found and took (large quads' pixels by the estimate, composite
       // rectangles).
       float callLargePixels = 0.0f;
@@ -404,6 +418,7 @@ namespace moho
     bool sBuiltVertices = false;
     bool sBuiltMerge = false;
     bool sBuiltTrim = false;
+    bool sBuiltRamp = false;
 
     [[nodiscard]] bool ViewportCanTakeLowRes()
     {
@@ -818,13 +833,23 @@ namespace moho
       return sBuiltTrim;
     }
 
+    bool RampWanted()
+    {
+      sBuiltRamp = ParticleRampWanted();
+      return sBuiltRamp;
+    }
+
     bool ApplyLive()
     {
       const bool wanted = PatchWantedNow();
       const bool vertices = ParticleVerticesWanted(); // turned off, their techniques may stay: nothing selects them
       const bool merge = ParticleMergeWanted();
       const bool trim = ParticleTrimWanted();
-      if (wanted == sBuiltWanted && (!vertices || sBuiltVertices) && (!merge || sBuiltMerge) && (!trim || sBuiltTrim)) {
+      const bool ramp = ParticleRampWanted();
+      if (
+        wanted == sBuiltWanted && ramp == sBuiltRamp && (!vertices || sBuiltVertices) && (!merge || sBuiltMerge) &&
+        (!trim || sBuiltTrim)
+      ) {
         return false;
       }
       scfa::gal::Device* const galDevice = scfa::gal::Device::GetInstance();
@@ -838,6 +863,7 @@ namespace moho
       sBuiltVertices = vertices;
       sBuiltMerge = merge;
       sBuiltTrim = trim;
+      sBuiltRamp = ramp;
       const auto started = std::chrono::steady_clock::now();
       const bool rebuilt = static_cast<CD3DDeviceResources*>(resources)->ReloadEffectNamed("particle");
       scfa::Logf(
@@ -865,6 +891,8 @@ namespace moho
       state.softActive = false;
       state.softBound = false;
       state.sceneCopyFresh = false;
+      state.ahead = false;
+      state.taken.clear();
       const int mode = Mode();
       const float softDistance = SoftDistance();
       NoteViewport(mode); // before any early return: it is what decides whether the effect gets the patch at all
@@ -988,11 +1016,8 @@ namespace moho
       BindSceneDepth(state, true);
     }
 
-    // Whether one bucket whose large quads are estimated as `stats` is worth the cost of its passes: it must hold
-    // `ren_ParticleLowResMinMpix` million pixels of large quads (the fill saved has to exceed the fixed cost of the.
-    static bool WorthIt(
-      const LargeQuadStats& stats
-    )
+    // What a bucket's large quads have to come to before its passes are worth their cost, on the call's viewport.
+    static Price CurrentPrice()
     {
       static const float envMinimum = [] {
         double value = 0.0;
@@ -1004,20 +1029,13 @@ namespace moho
       }();
       const float minimum = envMinimum >= 0.0f ? envMinimum : ren_ParticleLowResMinMpix;
       const float overdraw = envOverdraw >= 0.0f ? envOverdraw : ren_ParticleLowResMinOverdraw;
-      if (stats.count == 0U || stats.pixels < minimum * 1.0e6f) {
-        return false;
-      }
-      if (overdraw <= 0.0f) {
-        return true;
-      }
       const State& state = GetState();
-      const float width = std::max(
-        std::min(stats.right, static_cast<float>(state.savedViewport.Width)) - std::max(stats.left, 0.0f), 1.0f
-      );
-      const float height = std::max(
-        std::min(stats.bottom, static_cast<float>(state.savedViewport.Height)) - std::max(stats.top, 0.0f), 1.0f
-      );
-      return stats.pixels >= overdraw * width * height;
+      return {
+        minimum * 1.0e6f,
+        overdraw,
+        static_cast<float>(state.savedViewport.Width),
+        static_cast<float>(state.savedViewport.Height)
+      };
     }
 
     // Opens the accumulation of one bucket whose large quads are estimated as `stats`: switches to the accumulation
@@ -1171,9 +1189,19 @@ namespace moho
       // classes, textures) stays that of the full-resolution pass. (One composite for several buckets drew every small
       // quad over every large one, which moved the picture.)
       LargeQuadStats stats;
-      ParticleBucketLargeStats(bucket, state.gate, frameValue + frameAlpha, stats);
-      NoteBucket(bucket, stats);
-      if (!WorthIt(stats) || !BeginAccumulate(stats)) {
+      bool takes = false;
+      if (state.ahead) {
+        const auto found = std::find_if(state.taken.begin(), state.taken.end(), [&bucket](const auto& one) {
+          return one.first == &bucket;
+        });
+        takes = found != state.taken.end();
+        stats = takes ? found->second : stats;
+      } else {
+        ParticleBucketLargeStats(bucket, state.gate, frameValue + frameAlpha, stats);
+        NoteBucket(bucket, stats);
+        takes = Pays(stats, CurrentPrice());
+      }
+      if (!takes || !BeginAccumulate(stats)) {
         DrawParticleBucket(bucket, ParticleDrawPass::Normal);
         return true;
       }
@@ -1190,6 +1218,31 @@ namespace moho
     {
       const State& state = GetState();
       return state.active && state.lowActive && ParticleLowResEligible(bucket);
+    }
+
+    bool TakesBucket(
+      SParticleRenderBucket& bucket,
+      const float frameValue,
+      const float frameAlpha
+    )
+    {
+      if (ren_ParticleLowResAhead <= 0) {
+        return true;
+      }
+      State& state = GetState();
+      state.ahead = true;
+      const Price price = CurrentPrice();
+      if (!PrepareParticleBucket(bucket, frameValue) || !CanPay(ParticleBucketCount(bucket), price)) {
+        return false;
+      }
+      LargeQuadStats stats;
+      ParticleBucketLargeStats(bucket, state.gate, frameValue + frameAlpha, stats);
+      NoteBucket(bucket, stats);
+      if (!Pays(stats, price)) {
+        return false;
+      }
+      state.taken.emplace_back(&bucket, stats);
+      return true;
     }
 
     void End()

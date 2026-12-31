@@ -5,6 +5,7 @@
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaError.h"
 #include "lua/LuaGcIncremental.h"
+#include "lua/LuaJoinedOps.h"
 #include "lua/LuaParser.h"
 #include "lua/LuaMemAccounting.h"
 #include "lua/LuaUndump.h"
@@ -3117,6 +3118,7 @@ namespace
 
     Proto* const parsedProto =
       (parser->bin != 0) ? luaU_undump(state, parser->z, &parser->buff) : luaY_parser(state, parser->z, &parser->buff);
+    lua::joined_ops::JoinAll(parsedProto);
 
     LClosure* const closure = luaF_newLclosure(state, 0, &state->_gt);
     const int closureTypeTag = static_cast<int>(reinterpret_cast<const CClosure*>(closure)->tt);

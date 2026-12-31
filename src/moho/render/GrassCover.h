@@ -14,6 +14,7 @@ namespace scfa::gal
   class Device;
   class GpuBuffer;
   class GpuProgram;
+  class IndexBuffer;
   class RenderTarget;
   class Texture;
 } // namespace scfa::gal
@@ -90,6 +91,8 @@ namespace moho
     bool LoadStoneTextures();
     /** The same for the plants. */
     bool LoadPlantTextures();
+    /** The indices one tuft is drawn by; null without them. */
+    [[nodiscard]] std::shared_ptr<scfa::gal::IndexBuffer> MakeTuftIndices() const;
     bool CopyHead(std::shared_ptr<CD3DRenderTarget>& into);
 
     scfa::gal::Device* mDevice = nullptr;
@@ -109,6 +112,7 @@ namespace moho
     bool mPlantTexturesTried = false;
     double mDrawnAt = 0.0; // seconds, when the tufts were last listed
     std::shared_ptr<scfa::gal::GpuBuffer> mArgs;
+    std::shared_ptr<scfa::gal::IndexBuffer> mTuftIndices; // ren_GrassBladeIndices
     std::shared_ptr<scfa::gal::GpuBuffer> mTufts;
     std::uint32_t mTuftCapacity = 0U;
     std::uint32_t mHeightsShape = 0U; // GroundHeights::Shape the tufts' memory was made with
@@ -117,6 +121,8 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mCarpetProgram; // the meadow past the tufts: a factor per pixel
     std::shared_ptr<scfa::gal::GpuProgram> mCarpetGround;  // what it needs of the ground under the tufts
     std::shared_ptr<scfa::gal::GpuProgram> mCarpetDraw;    // multiplies the frame by it
+    std::shared_ptr<scfa::gal::GpuProgram> mCarpetTiles;   // both again for ren_GrassCarpetTiles
+    std::shared_ptr<scfa::gal::GpuProgram> mCarpetTilesDraw;
     std::shared_ptr<scfa::gal::GpuBuffer> mCarpet;
     std::uint32_t mCarpetCapacity = 0U;
     std::shared_ptr<scfa::gal::GpuBuffer> mMask;

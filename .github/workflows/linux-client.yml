@@ -46,6 +46,7 @@ on:
       - "CMakePresets.json"
       - "**/*.cmake"
       - ".github/workflows/linux-client.yml"
+      - ".github/scripts/shipped-form.js" # which changes wait for the released client
       - ".github/workflows/check-files.yml" # runs the rules for each pull request; without it only this job has them
       - ".github/workflows/nightly-release.yml" # scfa_launch_tests looks at the steps of a release
       - ".github/workflows/x87-reference.yml" # scfa_x87_workflow_tests reads it
@@ -127,10 +128,34 @@ jobs:
           name: linux-client-tests
           again: ./scfa test release
 
-  # The client as people get it: with the profile, ThinLTO and direct virtual calls.
+  # Whether this change can break the form that people get in a way of its own: .github/scripts/shipped-form.js.
+  reached:
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read # the names of the changed files
+    outputs:
+      shipped: ${{ steps.form.outputs.shipped }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: form
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          retries: 3
+          script: |-
+            const { reaches } = require('./.github/scripts/shipped-form.js');
+            await reaches({ github, context, core });
+
+  # The client as people get it: with the profile, ThinLTO and direct virtual calls. Master always builds it, and
+  # shipped-form.yml opens an issue when that fails.
   released-client:
     cache-mode: write # what it compiled and the client's size, from master's runs
-    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
+    needs: reached
+    if: (github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch') && needs.reached.outputs.shipped != 'false'
     runs-on: ubuntu-26.04
     container: ubuntu:22.04@sha256:f8094bc50f643efc04935a4bc01e4050c7e117cfaefc6653c8215aa876f7762f
     steps:

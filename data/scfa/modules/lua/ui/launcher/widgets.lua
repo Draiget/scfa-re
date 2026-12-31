@@ -74,12 +74,14 @@ function RowScroller(owner, content, opts)
     owner.scrollOffset = owner.scrollOffset or math.max(0, owner.top - 1)
     local wheelStep = opts.wheelStep or 2.5
 
-    local function MaxOffset()
-        return math.max(0, (opts.total() or 0) - (opts.exactShown() or 1))
-    end
-
     local function PitchPx()
         return math.max(1, opts.pitch())
+    end
+
+    local function MaxOffset()
+        local raw = (opts.total() or 0) - (opts.exactShown() or 1)
+        -- Suppress phantom 1-8 px scrollbars caused by fractional row rounding.
+        return raw * PitchPx() > Scale(8) and raw or 0
     end
     owner.PixelsPerRow = PitchPx -- for a finger on it (FollowFinger)
 
@@ -526,6 +528,20 @@ function Tabs(parent, entries, onPick)
     tabs:DisableHitTest()
     LayoutHelpers.SetHeight(tabs, Theme.Low() and 36 or 40)
     tabs.items = {}
+    -- Between two tabs: 28 units, or for a strip that ends at an edge of its own (`tabs.fits`) as many as there is room
+    -- for in this language, down to 10.
+    local function Gap()
+        if not tabs.fits then
+            return Scale(28)
+        end
+        local words = 0
+        for _, tab in tabs.items do
+            local count = tab.count.Width()
+            words = words + tab.label.Width() + (count > 0 and count + Scale(8) or 0)
+        end
+        local room = (tabs.Right() - tabs.Left() - words) / math.max(1, table.getn(tabs.items) - 1)
+        return math.max(Scale(10), math.min(Scale(28), math.floor(room)))
+    end
     for i, entry in entries do
         local key = entry[1]
         local tab = Group(tabs)
@@ -546,7 +562,7 @@ function Tabs(parent, entries, onPick)
             tab.Left:Set(tabs.Left)
         else
             local before = tabs.items[i - 1]
-            tab.Left:Set(function() return before.Right() + Scale(28) end)
+            tab.Left:Set(function() return before.Right() + Gap() end)
         end
         -- The quiet line the mouse lights under a tab not chosen, where the strip's own line would lie.
         tab.underline = Theme.Lightable(Theme.Underline(tab, true))
@@ -693,6 +709,17 @@ function ListAndDetails(page, top, over, width, opts)
     area.Top:Set(Under)
     area.Bottom:Set(function() return page.Bottom() - Scale(opts.foot or 0) end)
     Theme.SizeFromEdges(area)
+    if opts.backing then
+        local back = Theme.Panel(area, Theme.WithAlpha('ff04080a', 0.56), C.line, 'panel')
+        back.Left:Set(area.Left)
+        back.Right:Set(area.Right)
+        back.Top:Set(function() return area.Top() - Scale(6) end)
+        back.Bottom:Set(function() return area.Bottom() + Scale(4) end)
+        Theme.SizeFromEdges(back)
+        back.Depth:Set(function() return area.Depth() end)
+        back:DisableHitTest()
+        area.backing = back
+    end
     return area, detail
 end
 
@@ -2418,6 +2445,10 @@ function VirtualList(parent, columns, onPick, opts)
                 cell = Theme.Tag(row, '', C.muted)
                 cell.Left:Set(leftEdges[c])
                 cell.roomRight = rightEdges[c] -- what the tag may take: its column, as a text cell's
+            elseif column.kind == 'icon' then
+                cell = Theme.Icon(row, column.icon or 'star', 14, column[4] or C.gold)
+                cell.Left:Set(leftEdges[c])
+                cell.roomRight = rightEdges[c]
             else
                 cell = Theme.Cell(row, 13, column[4] or C.text)
                 cell.Left:Set(leftEdges[c])
@@ -2602,6 +2633,18 @@ function VirtualList(parent, columns, onPick, opts)
                     end
                     -- Not in a column left out for want of room.
                     Theme.SetVisible(cell, badge ~= nil and room > 0)
+                elseif column.kind == 'icon' then
+                    local spec = column[3](item)
+                    local cell = row.cells[c]
+                    local room = cell.roomRight() - cell.Left()
+                    if spec and room > 0 then
+                        if type(spec) == 'table' then
+                            cell:SetIcon(spec[1] or column.icon or 'star', spec[2] or column[4] or C.gold)
+                        else
+                            cell:SetIcon(column.icon or 'star', column[4] or C.gold)
+                        end
+                    end
+                    Theme.SetVisible(cell, spec and room > 0 or false)
                 else
                     if column.thumbnail then
                         row.thumbnail:ShowPath(column.thumbnail(item))
@@ -2612,7 +2655,7 @@ function VirtualList(parent, columns, onPick, opts)
             end
         else
             for c, column in columns do
-                if column.kind == 'player' or column.kind == 'badge' then
+                if column.kind == 'player' or column.kind == 'badge' or column.kind == 'icon' then
                     Theme.SetVisible(row.cells[c], false)
                 else
                     if column.thumbnail then
@@ -3085,6 +3128,10 @@ function Popover(anchor, width, height)
     end
     popover.HandleEvent = function(self, event)
         if event.Type == 'ButtonPress' or event.Type == 'ButtonDClick' then
+            local x, y = event.MouseX, event.MouseY
+            if x >= panel.Left() and x <= panel.Right() and y >= panel.Top() and y <= panel.Bottom() then
+                return true -- click/double-click landed inside the popover; never dismiss it
+            end
             popover:Close()
             return true
         end

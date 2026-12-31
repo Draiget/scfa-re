@@ -730,3 +730,23 @@ void moho::UI_UpdateRejoinScreen(
     scfa::Warnf("Error running '/lua/ui/uimain.lua:UpdateRejoinScreen': %s", error.what());
   }
 }
+
+void moho::UI_UpdateLeavingScreen(
+  const float seconds
+)
+{
+  CUIManager* const manager = g_UIManager;
+  LuaPlus::LuaState* const state = manager != nullptr ? manager->mLuaState : nullptr;
+  if (state == nullptr) {
+    return;
+  }
+
+  try {
+    const LuaPlus::LuaObject module = SCR_Import(state, "/scfa/modules/lua/ui/game/leaving.lua");
+    const LuaPlus::LuaObject updateObj = module["Update"];
+    LuaPlus::LuaFunction<void> update(updateObj);
+    update(seconds);
+  } catch (const fa::runtime_error& error) {
+    scfa::Warnf("Error running '/scfa/modules/lua/ui/game/leaving.lua:Update': %s", error.what());
+  }
+}

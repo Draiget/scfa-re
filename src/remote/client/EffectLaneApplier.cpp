@@ -191,7 +191,8 @@ namespace scfa::remote::client
 
   bool CEffectLaneApplier::Apply(
     const std::span<const std::uint8_t> lane,
-    const bool whole
+    const bool whole,
+    const std::span<const std::uint8_t> movement
   )
   {
     mLast = SEffectApplyCounts{};
@@ -217,6 +218,14 @@ namespace scfa::remote::client
       mTarget.Unticked();
     }
     const bool ok = mReader.Read(lane, mOps);
+    // Without the optional lane (including older servers), retain every
+    // emitter. A flag cannot turn other kinds of op into an attachment.
+    if (ok && !movement.empty() && movement.size() <= (mOps.size() + 7) / 8) {
+      for (std::size_t i = 0; i < mOps.size() && i / 8 < movement.size(); ++i) {
+        mOps[i].landMovement =
+          mOps[i].op == moho::EEffectOp::CreateAttachedEmitter && (movement[i / 8] & (1u << (i % 8)));
+      }
+    }
     mLast.badLanes += ok ? 0u : 1u;
     mLast.lanes += mOps.empty() ? 0u : 1u;
     mMostOps = std::max<std::uint64_t>(mMostOps, mOps.size());

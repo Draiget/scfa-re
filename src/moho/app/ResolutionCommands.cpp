@@ -284,6 +284,7 @@ namespace moho
       // Added in our engine implementation (issue #566): `borderless` is full screen at the
       // display's own mode.
       const bool fullscreenIsSpace = singleHead && !platform::window::ChangesDisplayMode();
+      const bool followsFrame = singleHead && platform::window::kFollowsSystemFullscreen;
       const bool borderlessAsked = valueToken->view() == "borderless" || fullscreenIsSpace;
       platform::window::Handle const platformWindow = mainWindow->GetPlatformWindow();
       // The last mode asked for counts, so one that waits is dropped. Its window may be out of a space already.
@@ -327,11 +328,11 @@ namespace moho
       }
 
       if (head.mWindowed) {
-        // A full-screen space keeps the window's border and size box (CScApp::CreateAppFrame).
-        mainWindow->SetWindowStyleFlag(fullscreenIsSpace ? kBorderedAdapterStyle : kBorderlessAdapterStyle);
+        // Keep the underlying window resizable when the system can tile it (CScApp::CreateAppFrame).
+        mainWindow->SetWindowStyleFlag(followsFrame ? kBorderedAdapterStyle : kBorderlessAdapterStyle);
         // The player opened the space by the system's own way (moho/app/FrameFollow.h): it stays where it is, and a
         // zoomed window comes back zoomed.
-        const bool frameIsAhead = fullscreenIsSpace && !wasFullscreen && platform::window::IsFullscreen(platformWindow);
+        const bool frameIsAhead = followsFrame && !wasFullscreen && platform::window::IsFullscreen(platformWindow);
         if (!frameIsAhead) {
           mainWindow->Maximize(false);
         }
@@ -432,8 +433,13 @@ namespace moho
           }
         }
       } else {
-        // Changed in our engine implementation (issue #505): give the display its desktop mode back before the
-        // frame gets its border.
+        // On Linux the window manager may already have placed the window, even on the first exit from fullscreen. On
+        // Wayland it always has: the start gave the window its saved size (CScApp::CreateAppFrame).
+        const bool frameIsBack = (leavesSpace && sWindowBeforeFullscreen) ||
+          (platform::window::kWindowManagerSizesFrame && singleHead && wasFullscreen &&
+           (sWindowBeforeFullscreen || !platform::window::IsFullscreen(platformWindow) ||
+            platform::window::CompositorPlacesWindows()));
+        // Give the display its desktop mode back before the frame gets its border (#505).
         const auto left = platform::window::SetFullscreen(platformWindow, false);
         if (fullscreenIsSpace && !GoOnAfter(left, valueToken->c_str(), leavesSpace, wasFullscreen, platformWindow)) {
           sDeviceLock = false;
@@ -442,17 +448,16 @@ namespace moho
         if (fullscreenIsSpace) {
           REN_SetPictureSize(picture.width, picture.height);
         }
-        // A closed space gives the window its size and place back (moho/app/FrameFollow.h), and they are not always
-        // the saved ones (`/windowed`).
+        mainWindow->SetWindowStyleFlag(kBorderedAdapterStyle);
+        // SetWindowStyleFlag syncs the SDL window. Use the restored frame when there was one.
+        // Requesting the saved size again can race the window manager's resize on exit from fullscreen.
         int frameX = 0;
         int frameY = 0;
         int frameWidth = 0;
         int frameHeight = 0;
-        const bool frameIsBack = leavesSpace && sWindowBeforeFullscreen;
         if (frameIsBack) {
           platform::window::GetBounds(platformWindow, &frameX, &frameY, &frameWidth, &frameHeight);
         }
-        mainWindow->SetWindowStyleFlag(kBorderedAdapterStyle);
 
         IUserPrefs* const preferences = USER_GetPreferences();
         // Added in our engine implementation: restore and clamp window position when
@@ -717,20 +722,20 @@ namespace moho
 
   void APP_GiveWayToOtherPrograms()
   {
+#if SCFA_PLATFORM_WINDOWS // On Linux the window manager and SDL handle focus loss.
     if (sMainWindow == nullptr || !sResolution.Known() || platform::window::OwnDialog::IsOpen()) {
       return;
     }
-#if SCFA_PLATFORM_WINDOWS
     // A message box of Windows' in front of the game is the game's own too.
     DWORD process = 0;
     (void)::GetWindowThreadProcessId(::GetForegroundWindow(), &process);
     if (process == ::GetCurrentProcessId()) {
       return;
     }
-#endif
     if (platform::window::ListDisplays().size() == 1) {
       platform::window::Minimize(sMainWindow->GetPlatformWindow());
     }
+#endif
   }
 
   bool APP_FitFullscreenHeadToFrame()

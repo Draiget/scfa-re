@@ -71,6 +71,7 @@ namespace scfa::server
       bool positioned = false; // `CreateEmitter`: at a point
       bool placed = false;     // `CreateEmitterAtBone`/`AtEntity`: placed at its entity once, not following it
       bool ended = false;      // destroyed this beat; leaves at the next `TakeBeat`
+      bool landMovement = false;
       bool kept = false;       // its create and setters are kept, to send it later
       std::uint8_t nameCount = 0;
       std::array<SEffectBeatName, 2> names{}; // the create's names
@@ -212,7 +213,8 @@ namespace scfa::server
       bool fresh,
       const Holds& holds,
       std::vector<std::uint8_t>& lane,
-      const ClientId& clientId = {}
+      const ClientId& clientId = {},
+      std::vector<std::uint8_t>* movement = nullptr
     );
 
     /** The live effects the view's client was ever sent, by the encoder's id: the id it knows each by. */

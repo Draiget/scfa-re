@@ -952,6 +952,7 @@ function Button(parent, label, onClick, kind, opts)
     end
     button.enabled = true
     button.text = text
+    button.face = frame and Fonts.title or kind == 'primary' and Fonts.bold or Fonts.body -- its label's
     button.icon = icon
     button.frame = frame
     -- `ease`: the mouse came or went, so the light fades; any other paint puts it where it belongs at once.
@@ -963,23 +964,27 @@ function Button(parent, label, onClick, kind, opts)
             if not light then
                 frame:Set(frame.base .. (over and '_over' or ''))
             end
-            button:SetAlpha(button.enabled and 1 or 0.45, true)
+            -- Hide the glowing glass frame when disabled so disabled primary/danger buttons read unmistakably flat.
+            frame:Show(button.enabled and not button:IsHidden())
+            button:SetAlpha(1, true)
         end
         if light then
             light:Light(over, not ease)
         end
-        -- on RepaintAll's list only while lit: a page that left with the mouse on the button returns unlit
-        if over then
+        -- on RepaintAll's list while lit, or while a disabled glass frame must stay hidden across parent :Show()
+        if over or (frame and not button.enabled) then
             Paintable(button)
         elseif not button.brackets then
             Unpaintable(button)
         end
         if not button.enabled then
-            if not frame then
+            if frame then
+                button:SetColors(Colors.raised, Colors.line)
+            else
                 button:SetColors(kind == 'primary' and Colors.raised or style.fill,
                     kind == 'primary' and Colors.line or style.line)
             end
-            textColor = frame and style.text or Colors.subtle
+            textColor = Colors.subtle
         else
             button:SetColors(style.fill, style.line)
             if over and style.hoverText then
@@ -1416,7 +1421,7 @@ function Checkbox(parent, label, onToggle)
             row:Paint(true)
         elseif event.Type == 'MouseExit' then
             row:Paint(false)
-        elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+        elseif (event.Type == 'ButtonPress' or event.Type == 'ButtonDClick') and event.Modifiers.Left then
             ClickSound()
             row.on = not row.on
             onToggle(row)
@@ -1469,7 +1474,7 @@ function Choice(parent, label, width, onPick)
             choice:Paint(true)
         elseif event.Type == 'MouseExit' then
             choice:Paint(false)
-        elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
+        elseif (event.Type == 'ButtonPress' or event.Type == 'ButtonDClick') and event.Modifiers.Left then
             ClickSound()
             onPick(choice)
             return true

@@ -752,10 +752,16 @@ namespace
       );
       return;
     }
-    scfa::Logf(
-      "GPGNET: legacy launch, the FAF client's ICE adapter at %s runs the lobby; the game's own network is off",
-      endpoint.c_str()
-    );
+    if (moho::NATIVENET_Enabled()) {
+      scfa::Logf(
+        "GPGNET: legacy launch, the FAF client at %s runs the lobby; the game links every peer itself", endpoint.c_str()
+      );
+    } else {
+      scfa::Logf(
+        "GPGNET: legacy launch, the FAF client's ICE adapter at %s runs the lobby; the game's own network is off",
+        endpoint.c_str()
+      );
+    }
 
     LuaPlus::LuaState* const state = moho::USER_GetLuaState();
     moho::IUIManager* const uiManager = moho::UI_GetManager();
@@ -1137,6 +1143,23 @@ namespace
     const int x = preferences != nullptr ? preferences->GetInteger(fa::string("Windows.Main.x"), kNoPlace) : kNoPlace;
     const int y = preferences != nullptr ? preferences->GetInteger(fa::string("Windows.Main.y"), kNoPlace) : kNoPlace;
     return x != kNoPlace && y != kNoPlace ? platform::window::DisplayAtPoint(x, y) : 0;
+  }
+
+  /** @brief The client size of the game's window as the profile saved it, in pixels, or that of a first start. */
+  [[nodiscard]] moho::ScreenExtent SizeOfNewWindow(
+    moho::IUserPrefs* const preferences
+  )
+  {
+    const int display = DisplayOfNewWindow(preferences);
+    const moho::ScreenExtent first = moho::APP_FirstWindowSize(display);
+    if (preferences == nullptr) {
+      return first;
+    }
+    return moho::APP_SavedWindowSize(
+      display,
+      {preferences->GetInteger(fa::string("Windows.Main.width"), first.width),
+       preferences->GetInteger(fa::string("Windows.Main.height"), first.height)}
+    );
   }
 
   /**
@@ -2058,12 +2081,11 @@ void CScApp::Main()
 namespace
 {
   /**
-   * Added in our engine implementation: a map's load that never comes back can't be ended alone, so the program ends
-   * with it, once the preferences and the log are written.
+   * Added in our engine implementation: a map's load or a simulation that never comes back can't be ended alone, so the
+   * program ends with it, once the preferences and the log are written.
    */
-  [[noreturn]] void EndWithoutTheLoad()
+  [[noreturn]] void EndWithoutTheRest()
   {
-    scfa::Warnf("A map's load doesn't stop, the program ends without it. A script of the map or a mod may never end.");
     moho::USER_SavePreferences();
     ::ClipCursor(nullptr);
     scfa::FlushBackgroundLog();
@@ -2071,6 +2093,19 @@ namespace
     ::TerminateProcess(::GetCurrentProcess(), 1u);
 #endif
     std::_Exit(1);
+  }
+
+  [[noreturn]] void EndWithoutTheLoad()
+  {
+    scfa::Warnf("A map's load doesn't stop, the program ends without it. A script of the map or a mod may never end.");
+    EndWithoutTheRest();
+  }
+
+  /** The same for a simulation. The player closed the program, so no error window comes. */
+  void EndWithoutTheSim()
+  {
+    scfa::Warnf("The simulation doesn't stop, the program ends without it.");
+    EndWithoutTheRest();
   }
 } // namespace
 
@@ -2095,6 +2130,7 @@ void CScApp::Destroy()
   moho::perfpanel::Finish();      // Added in our engine implementation (ren_PerformanceDump)
   moho::REN_SaveGlyphCache(true); // Added in our engine implementation (ren_GlyphCache)
   moho::SCR_FlushUiScriptChunkCache(true); // Added in our engine implementation (res_UiScriptChunkCache)
+  moho::SIM_SetStopLimit(15.0, &EndWithoutTheSim); // Added in our engine implementation
   moho::WLD_Teardown();
   moho::ONLINE_Shutdown(); // Added in our engine implementation (in-game launcher), before launcher link goes
   moho::SIMULATE_Stop();   // Added in our engine implementation (issue #720): this PC's simulating program ends too
@@ -2457,15 +2493,7 @@ namespace
         }
       } else {
         primaryHead->mWindowed = false;
-        const fa::string widthKey("Windows.Main.width");
-        const fa::string heightKey("Windows.Main.height");
-        const int display = DisplayOfNewWindow(preferences);
-        moho::ScreenExtent size = moho::APP_FirstWindowSize(display);
-        if (preferences != nullptr) {
-          size = moho::APP_SavedWindowSize(
-            display, {preferences->GetInteger(widthKey, size.width), preferences->GetInteger(heightKey, size.height)}
-          );
-        }
+        const moho::ScreenExtent size = SizeOfNewWindow(preferences);
         primaryHead->mWidth = static_cast<std::uint32_t>(size.width);
         primaryHead->mHeight = static_cast<std::uint32_t>(size.height);
       }
@@ -2704,9 +2732,9 @@ bool CScApp::CreateAppFrame(
 
   try {
     scfa::gal::Head& primaryHead = context.GetHead(0);
-    // Where full screen is a space, the frame stays a window with a border that can be resized: without one the
-    // system refuses its own ways out (Ctrl+Cmd+F).
-    const bool plainFrame = platform::window::ChangesDisplayMode() || context.GetHeadCount() > 1;
+    // SDL hides the border in fullscreen. Keep the underlying window resizable so it accepts the compositor's
+    // first tiled size on exit and macOS allows Ctrl+Cmd+F.
+    const bool plainFrame = !platform::window::kFollowsSystemFullscreen || context.GetHeadCount() > 1;
     const std::int32_t frameStyle = primaryHead.mWindowed && plainFrame ? kFullscreenFrameStyle : kWindowedFrameStyle;
 
     const ShellSize primarySize{
@@ -2715,15 +2743,28 @@ bool CScApp::CreateAppFrame(
     };
 
     frame = nullptr;
-    supcomFrame = new WSupComFrame(title.c_str(), position, primarySize, frameStyle);
+    // Give the compositor a surface at the output size from the first frame. The requested picture can be
+    // smaller, in which case APP_FitFullscreenHeadToFrame fits it after SDL has entered fullscreen.
+    ShellSize frameSize = primarySize;
+    if (platform::window::kWindowManagerSizesFrame && primaryHead.mWindowed && !plainFrame) {
+      platform::window::DisplayInfo display;
+      if (ChosenDisplayInfo(&display) && display.width > 0 && display.height > 0) {
+        frameSize = {display.width, display.height};
+      }
+    }
+    supcomFrame = new WSupComFrame(title.c_str(), position, frameSize, frameStyle);
 
     if (primaryHead.mWindowed) {
       supcomFrame->Show(false);
-      if (!plainFrame) {
+      if (!plainFrame && !platform::window::ChangesDisplayMode()) {
         // The space opens from the window once it is shown, so it is a window that fits on the display.
         const moho::ScreenExtent first =
           moho::APP_FirstWindowSize(platform::window::DisplayAtPoint(position.x, position.y));
         supcomFrame->SetClientSize(first.width, first.height);
+      } else if (!plainFrame && platform::window::CompositorPlacesWindows()) {
+        // The size the window has outside its tile. Asked for after full screen, it would replace the tile's.
+        const moho::ScreenExtent window = SizeOfNewWindow(moho::USER_GetPreferences());
+        supcomFrame->SetClientSize(window.width, window.height);
       } else if (!platform::window::ChangesDisplayMode()) {
         supcomFrame->SetClientSize(
           primarySize.x, primarySize.y

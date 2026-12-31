@@ -194,7 +194,8 @@ namespace
   }
 
   // The options dialog calls the `set` of both pre-game sizes when Apply is pressed: one rebuild follows, a frame
-  // later, and none at startup or in a match; a background battle hands the rebuild to the launcher's return path.
+  // later, and none at startup or in a match; over a loading or running background battle the scale applies in place
+  // without leaving the battle.
   TEST_F(
     LuaUiScale,
     AChosenMenuSizeAppliesOnceAndOnlyInTheMenus
@@ -209,12 +210,24 @@ namespace
     Run("OnMenuChosen('menu_scale', 1.5) OnMenuChosen('menu_text_scale', 0)");
     EXPECT_EQ(Num("return table.getn(threads)"), 1.0);
     Run("threads[1]()");
-    EXPECT_EQ(Str("return table.concat(leaves, ',')"), "Options");
+    EXPECT_EQ(Str("return table.concat(leaves, ',')"), "");
     EXPECT_EQ(Num("return layout"), 1.5);
+    EXPECT_EQ(Num("return launcherRebuilds"), 0.0);
 
-    // Over a background battle the launcher's return path rebuilds, so the scale isn't applied here.
-    Run("threads = {} battleOwnsScreen = true options.menu_scale = 1 OnMenuChosen('menu_scale', 1) threads[1]()");
-    EXPECT_EQ(Num("return layout"), 1.5);
+    // Over a running background battle the launcher rebuilds in place without calling Battle.Leave.
+    Run("threads = {} active = true inBattle = true options.menu_scale = 1 OnMenuChosen('menu_scale', 1) threads[1]()");
+    EXPECT_EQ(Str("return table.concat(leaves, ',')"), "");
+    EXPECT_EQ(Num("return layout"), 1.0);
+    EXPECT_EQ(Num("return launcherRebuilds"), 1.0);
+
+    // While the background battle is still loading the new scale is saved without tearing down the load.
+    Run(
+      "threads = {} active = false inBattle = false battleLoading = true launcherRebuilds = 0 "
+      "options.menu_scale = 1.25 OnMenuChosen('menu_scale', 1.25) threads[1]()"
+    );
+    EXPECT_EQ(Str("return table.concat(leaves, ',')"), "");
+    EXPECT_EQ(Num("return layout"), 1.25);
+    EXPECT_EQ(Num("return launcherRebuilds"), 0.0);
   }
 
   TEST_F(

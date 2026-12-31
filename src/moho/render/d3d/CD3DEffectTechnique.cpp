@@ -50,6 +50,7 @@
 #include "moho/particles/ParticleEffectPatch.h"
 #include "moho/particles/ParticleLowRes.h"
 #include "moho/particles/ParticleMerge.h"
+#include "moho/particles/ParticleRamp.h"
 #include "moho/particles/ParticleTrim.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/render/ID3DTextureSheet.h"
@@ -64,6 +65,7 @@
 #include "moho/terrain/TerrainDecalEarlyOut.h"
 #include "moho/terrain/TerrainTessellation.h"
 #include "moho/terrain/TerrainDecalPatch.h"
+#include "moho/terrain/TerrainNormalsBlocks.h"
 #include "moho/terrain/TerrainStrataPatch.h"
 #include "moho/terrain/TerrainStrataSkip.h"
 #include "moho/terrain/water/TerrainWaterLevelPatch.h"
@@ -1592,6 +1594,7 @@ technique EditorMeshFill
       //     from the ones that are there by then.
       //   - ParticleTrim.h (`ren_ParticleTrim`): the vertex shaders that draw particles as polygons, before the merged
       //     techniques, which are written from them.
+      //   - ParticleRamp.h (`ren_ParticleRampOnce`): the ramp colour read in the vertex shaders, between those two.
       EffectAdditions built;
       particlemerge::Techniques merged;
       std::vector<particletrim::Technique> trimmed;
@@ -1674,6 +1677,12 @@ technique EditorMeshFill
             trimmed.size()
           );
         }
+        if (wanted.ramp) {
+          built.ramp = particleramp::AddParticleRamp(text);
+          scfa::Logf(
+            "ParticleRamp: %s %s", effectBaseName.c_str(), built.ramp ? "patched" : "not patched, not as known"
+          );
+        }
         if (wanted.merge) {
           built.merge = particlemerge::AddMergedParticleTechniques(text, merged);
           scfa::Logf(
@@ -1702,7 +1711,8 @@ technique EditorMeshFill
             particleEffect && particlelowres::VerticesWanted(),
             effectcover::Wanted(),
             particleEffect && particlelowres::MergeWanted(),
-            particleEffect && particlelowres::TrimWanted()
+            particleEffect && particlelowres::TrimWanted(),
+            particleEffect && particlelowres::RampWanted()
           }
         );
       } else {
@@ -1820,6 +1830,17 @@ technique EditorMeshFill
             scfa::Warnf("Weather: the patched %s lacks what the snow pass reads; no ground snow pass", effectFilePath);
           }
         }
+        // Added in our engine implementation (ren_WeatherSnowRateNormals): the ground's normals under the snow in the
+        // same blocks as the snow. On the text as it is built, whose hash names the cache.
+        if (snowAppend && snowQuads && deviceContext->mDeviceType == scfa::gal::DeviceApi::Direct3D12) {
+          std::string text(source.data(), source.Size());
+          if (terrain::PatchNormalsInBlocks(text)) {
+            source = scfa::AllocMemBuffer(text.size());
+            std::memcpy(source.data(), text.data(), text.size());
+          } else {
+            scfa::Warnf("Weather: %s's normals can't be drawn in blocks under snow", effectFilePath);
+          }
+        }
         // the snow pass's text is ours, not a file whose date the cache checks: its hash names its cache
         char snowVariant[24]{};
         if (snowAppend) {
@@ -1856,8 +1877,8 @@ technique EditorMeshFill
           const fa::string cachePath = cacheDirectory + "/" + mName + terrainLevelVariant.c_str() +
             shadowVariant.c_str() + lightVariant.c_str() + (built.lowResolution ? ".lowres" : "") +
             (built.vertices ? ".vertices" : "") + (built.cover ? (frameEffect ? ".bloomroom1" : ".cover1") : "") +
-            (built.merge ? ".merged" : "") + (built.trim ? ".trim1" : "") + waterVariant.c_str() + weatherVariant +
-            snowVariant + extraVariant + textVariant + variant + engineVersion;
+            (built.merge ? ".merged" : "") + (built.trim ? ".trim1" : "") + (built.ramp ? ".ramp1" : "") +
+            waterVariant.c_str() + weatherVariant + snowVariant + extraVariant + textVariant + variant + engineVersion;
           SDiskFileInfo cacheInfo{};
           const bool useCachePayload = waitHandleSet->GetFileInfo(cachePath.c_str(), &cacheInfo, false);
           const scfa::gal::EffectContext context(useCachePayload, mFile.c_str(), cachePath.c_str(), text, effectMacros);
@@ -2220,7 +2241,7 @@ technique EditorMeshFill
             const lights::EffectPatchResult patch = lights::PatchWaterEffect(lit);
             if (patch.patched) {
               text = std::move(lit);
-              tags += ".waterl1";
+              tags += ".waterl2";
               scfa::Logf("DynLights: %s patched, the water is lit by the light field", effectBaseName.c_str());
             } else {
               scfa::Warnf("DynLights: %s not patched: %s", effectBaseName.c_str(), patch.error.c_str());
@@ -2472,14 +2493,15 @@ technique EditorMeshFill
               return had && !has ? what : "";
             };
             scfa::Warnf(
-              "%s: %s; building it without%s%s%s%s%s",
+              "%s: %s; building it without%s%s%s%s%s%s",
               effectFilePath,
               exception.what(),
               dropped(wanted.lowResolution, less.lowResolution, " [low-resolution and soft particles]"),
               dropped(wanted.vertices, less.vertices, " [particles as plain vertices]"),
               dropped(wanted.cover, less.cover, " [effects that cover bright ground]"),
               dropped(wanted.merge, less.merge, " [particle buckets in one draw]"),
-              dropped(wanted.trim, less.trim, " [particles as polygons]")
+              dropped(wanted.trim, less.trim, " [particles as polygons]"),
+              dropped(wanted.ramp, less.ramp, " [ramp colours read once a corner]")
             );
             assembleAdditions(less);
           }

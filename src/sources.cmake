@@ -132,9 +132,11 @@ set(SCFA_ENGINE_SOURCES
   scfa/core/reflection/ReflectionTypes.cpp
   lua/LuaTableIterator.cpp
   lua/LuaDump.cpp
+  lua/LuaJoinedOps.cpp
   lua/LuaError.cpp
   lua/LuaObject.cpp
   lua/LuaParser.cpp
+  lua/LuaScriptEnd.cpp
   lua/LuaScriptWatch.cpp
   lua/LuaObjectTypeInfo.cpp
   lua/LuaRuntimeTypeInfo.cpp
@@ -302,6 +304,7 @@ set(SCFA_ENGINE_SOURCES
   moho/particles/CWorldParticles.cpp
   moho/render/lights/LightCollector.cpp
   moho/render/lights/LightField.cpp
+  moho/render/lights/LightFieldPlan.cpp
   moho/render/lights/LightGrid.cpp
   moho/render/lights/LightEffectPatch.cpp
   moho/render/lights/LightBinding.cpp
@@ -329,7 +332,6 @@ set(SCFA_ENGINE_SOURCES
   scfa/core/diagnostics/ProbeWatch.cpp
   scfa/core/diagnostics/FrameSampler.cpp
   scfa/core/diagnostics/FreezeWatch.cpp
-  scfa/core/diagnostics/BuildInfo.cpp
   scfa/core/diagnostics/CommandLineRedact.cpp
   lua/LuaCrashDump.cpp
   lua/LuaMemAccounting.cpp
@@ -644,6 +646,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ai/CAiPersonalitySerializer.cpp
   moho/ai/CAiPersonalityTypeInfo.cpp
   moho/ai/CAiReconDBImpl.cpp
+  moho/ai/ReconTickAhead.cpp
   moho/ai/CAiPersonality.cpp
   moho/ai/CAiPersonalityLuaFunctionThunks.cpp
   moho/sim/ReconBlipTypeInfo.cpp
@@ -702,6 +705,9 @@ set(SCFA_ENGINE_SOURCES
   moho/unit/Broadcaster.cpp
   moho/unit/CUnitMotion.cpp
   moho/unit/MotionPrepass.cpp
+  moho/unit/UnitTickAhead.cpp
+  moho/unit/UnitTickCapture.cpp
+  moho/unit/UnitTickCompute.cpp
   moho/unit/tasks/CBuildTaskHelperTypeInfo.cpp
   moho/unit/tasks/CUnitCaptureTask.cpp
   moho/unit/tasks/CUnitMobileBuildTaskTypeInfo.cpp
@@ -836,9 +842,12 @@ set(SCFA_ENGINE_SOURCES
   moho/effects/rendering/CEffectImplSerializer.cpp
   moho/particles/CParticleTextureCountedPtr.cpp
   moho/particles/ParticleEffectPatch.cpp
+  moho/particles/MovementDust.cpp
   moho/particles/ParticleLowRes.cpp
   moho/particles/ParticleMerge.cpp
   moho/particles/ParticleMergePatch.cpp
+  moho/particles/ParticleRamp.h
+  moho/particles/ParticleRampPatch.cpp
   moho/particles/ParticleTrim.cpp
   moho/particles/ParticleTrimCache.cpp
   moho/particles/ParticleTrimPatch.cpp
@@ -1043,6 +1052,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/WreckGround.cpp
   moho/render/GroundInterface.cpp
   moho/render/HiddenUnits.cpp
+  moho/render/UnitMotion.cpp
   moho/render/DynamicLights.cpp
   moho/render/ShadingRate.cpp
   moho/render/TemporalAA.cpp
@@ -1114,6 +1124,7 @@ set(SCFA_ENGINE_SOURCES
   moho/ui/UiKeptBlocks.cpp
   moho/ui/UiQuietFrames.cpp
   moho/ui/UiRasterCache.cpp
+  moho/ui/UiPlacement.cpp
   moho/ui/UiTransition.cpp
   moho/ui/UiTransitionSpec.cpp
   moho/ui/UiTransitionLua.cpp

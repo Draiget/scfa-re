@@ -768,7 +768,7 @@ namespace
     {"tools/release/linux/scfa-launch",
      "",
      "sh",
-     {"$program", "/init", "$init/bin/init_faf.lua", "$@"},
+     {"$program", "/init", "$init/bin/init_$mod.lua", "$@"},
      "the game would start without FAF's files, which hold the rules that the other players have"},
     {"tools/release/linux/scfa-launch",
      "",

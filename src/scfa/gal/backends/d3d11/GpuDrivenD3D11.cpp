@@ -572,15 +572,20 @@ namespace scfa::gal
     if (call.indexBuffer != nullptr) {
       auto* const indices = static_cast<IndexBufferD3D11*>(call.indexBuffer);
       mImmediate->IASetIndexBuffer(indices->GetBuffer(), indices->GetIndexFormat(), 0U);
+    }
+    if (call.indirectArgs != nullptr) {
+      ID3D11Buffer* const arguments = static_cast<GpuBufferD3D11*>(call.indirectArgs)->Buffer();
+      if (call.indexBuffer != nullptr) {
+        mImmediate->DrawIndexedInstancedIndirect(arguments, call.indirectArgsOffset);
+      } else {
+        mImmediate->DrawInstancedIndirect(arguments, call.indirectArgsOffset);
+      }
+      RecordDraw(0U, 0U);
+    } else if (call.indexBuffer != nullptr) {
       mImmediate->DrawIndexedInstanced(call.vertexCountPerInstance, call.instanceCount, 0U, 0, call.firstInstance);
       RecordDraw(
         (call.vertexCountPerInstance / 3U) * call.instanceCount, call.vertexCountPerInstance * call.instanceCount
       );
-    } else if (call.indirectArgs != nullptr) {
-      mImmediate->DrawInstancedIndirect(
-        static_cast<GpuBufferD3D11*>(call.indirectArgs)->Buffer(), call.indirectArgsOffset
-      );
-      RecordDraw(0U, 0U);
     } else {
       mImmediate->DrawInstanced(call.vertexCountPerInstance, call.instanceCount, 0U, call.firstInstance);
       RecordDraw(

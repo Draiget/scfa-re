@@ -112,6 +112,16 @@ namespace particle_gpu
       EXPECT_EQ(text.find(read) != std::string::npos, text.contains("Texture2D ScfaTextureList[8]"));
       ReplaceAll(text, read, choice + "\t}\n\treturn 0;");
     }
+    std::string ramp = "[forcecase] switch (scfaMergeRamp)\n\t{\n";
+    for (int texture = 0; texture < kTextureCount; ++texture) {
+      const std::string number = std::to_string(texture);
+      ramp += "\tcase " + number + ": return ScfaTextureList[" + number + "].SampleLevel(ScfaListSampler, uv, 0);\n";
+    }
+    ReplaceAll(
+      text,
+      "return ScfaTextureList[NonUniformResourceIndex(scfaMergeRamp)].SampleLevel(scfa_smp_ParticleSampler1, uv, 0);",
+      ramp + "\t}\n\treturn 0;"
+    );
     return text;
   }
 
@@ -126,7 +136,8 @@ namespace particle_gpu
   enum class Mesh
   {
     Square,
-    Polygon, // of eight corners, which the vertex shader places (ParticleTrim.h)
+    Polygon,  // of eight corners, which the vertex shader places (ParticleTrim.h)
+    Vertices, // four plain vertices each, which put their particle together from what they read (AddParticleVertices)
   };
 
   /** What a draw has to do with the marks, one for each sample of the picture. */
@@ -243,7 +254,8 @@ namespace particle_gpu
       const Marks marks = Marks::None
     )
     {
-      const std::string vertexSource = WithEntry(source, pass.vertexShader);
+      const bool plain = mesh == Mesh::Vertices;
+      const std::string vertexSource = WithEntry(source, pass.vertexShader, plain);
       const ComPtr<ID3DBlob> vertex = Compile(vertexSource, EntryOf(pass.vertexShader), "vs_5_0");
       const ComPtr<ID3DBlob> pixel = Compile(source, EntryOf(pass.pixelShader), "ps_5_0");
       if (vertex == nullptr || pixel == nullptr || instances.empty()) {
@@ -274,9 +286,21 @@ namespace particle_gpu
         {"TEXCOORD", 4, DXGI_FORMAT_R32G32B32_FLOAT, 1, 68, D3D11_INPUT_PER_INSTANCE_DATA, 1},
         {"TEXCOORD", 5, DXGI_FORMAT_R32G32B32_FLOAT, 1, 80, D3D11_INPUT_PER_INSTANCE_DATA, 1},
       };
+      std::vector<D3D11_INPUT_ELEMENT_DESC> elements(std::begin(kLayout), std::end(kLayout));
+      if (plain) {
+        elements.clear();
+        for (UINT input = 0U; input <= 10U; ++input) {
+          const DXGI_FORMAT format = input < 10U ? DXGI_FORMAT_R32G32B32A32_FLOAT : DXGI_FORMAT_R32G32_FLOAT;
+          elements.push_back({"TEXCOORD", input, format, 0U, input * 16U, D3D11_INPUT_PER_VERTEX_DATA, 0U});
+        }
+      }
       ComPtr<ID3D11InputLayout> layout;
       ASSERT_TRUE(SUCCEEDED(mDevice->CreateInputLayout(
-        kLayout, static_cast<UINT>(std::size(kLayout)), vertex->GetBufferPointer(), vertex->GetBufferSize(), &layout
+        elements.data(),
+        static_cast<UINT>(elements.size()),
+        vertex->GetBufferPointer(),
+        vertex->GetBufferSize(),
+        &layout
       )));
       // The engine's two meshes: a square's corners, or eight numbers from 2 on; a fan of triangles from the first.
       const bool polygon = mesh == Mesh::Polygon;
@@ -288,6 +312,24 @@ namespace particle_gpu
       for (std::uint16_t corner = 2U; corner < places.size() / 2U; ++corner) {
         fan.insert(fan.end(), {std::uint16_t{0U}, static_cast<std::uint16_t>(corner - 1U), corner});
       }
+      const std::size_t count = instances.size() / kInstanceFloats;
+      if (plain) {
+        // A record is six floats a vertex, and its last vertex reads from its start: the first three begin before it.
+        constexpr std::size_t kRecord = 24U;
+        constexpr std::size_t kBefore = 18U;
+        places.assign(kBefore + count * kRecord + kBefore, 0.0F);
+        fan.clear();
+        for (std::size_t record = 0U; record < count; ++record) {
+          std::copy_n(
+            instances.begin() + static_cast<std::ptrdiff_t>(record * kInstanceFloats),
+            kInstanceFloats,
+            places.begin() + static_cast<std::ptrdiff_t>(kBefore + record * kRecord)
+          );
+          for (const int corner : {0, 1, 2, 0, 2, 3}) {
+            fan.push_back(static_cast<std::uint16_t>(record * 4U + static_cast<std::size_t>(corner)));
+          }
+        }
+      }
       const ComPtr<ID3D11Buffer> corners =
         MakeBuffer(places.data(), places.size() * sizeof(float), D3D11_BIND_VERTEX_BUFFER);
       const ComPtr<ID3D11Buffer> indices =
@@ -295,7 +337,7 @@ namespace particle_gpu
       const ComPtr<ID3D11Buffer> data =
         MakeBuffer(instances.data(), instances.size() * sizeof(float), D3D11_BIND_VERTEX_BUFFER);
       ID3D11Buffer* const buffers[] = {corners.Get(), data.Get()};
-      constexpr UINT kStrides[] = {2U * sizeof(float), kInstanceFloats * sizeof(float)};
+      const UINT kStrides[] = {(plain ? 6U : 2U) * UINT{sizeof(float)}, kInstanceFloats * sizeof(float)};
       constexpr UINT kOffsets[] = {0U, 0U};
       mContext->IASetInputLayout(layout.Get());
       mContext->IASetVertexBuffers(0U, 2U, buffers, kStrides, kOffsets);
@@ -330,9 +372,7 @@ namespace particle_gpu
       mContext->OMSetDepthStencilState(depthStencilState.Get(), 1U);
       mContext->OMSetRenderTargets(1U, mTargetView.GetAddressOf(), marks != Marks::None ? mMarks.Get() : nullptr);
       mContext->Begin(mStatistics.Get());
-      mContext->DrawIndexedInstanced(
-        static_cast<UINT>(fan.size()), static_cast<UINT>(instances.size() / kInstanceFloats), 0U, 0, 0U
-      );
+      mContext->DrawIndexedInstanced(static_cast<UINT>(fan.size()), plain ? 1U : static_cast<UINT>(count), 0U, 0, 0U);
       mContext->End(mStatistics.Get());
       D3D11_QUERY_DATA_PIPELINE_STATISTICS statistics{};
       while (mContext->GetData(mStatistics.Get(), &statistics, sizeof(statistics), 0U) == S_FALSE) {}
@@ -376,7 +416,8 @@ namespace particle_gpu
     /** Adds the entry point of a vertex shader called with arguments, as an effect file's `compile` makes it. */
     [[nodiscard]] static std::string WithEntry(
       const std::string& source,
-      const std::string& call
+      const std::string& call,
+      const bool plain
     )
     {
       const std::string entry = EntryOf(call);
@@ -384,6 +425,17 @@ namespace particle_gpu
       const std::string arguments = call.substr(open + 1U, call.rfind(')') - open - 1U);
       if (arguments.empty()) {
         return source;
+      }
+      if (plain) {
+        std::string inputs;
+        std::string names;
+        for (int input = 0; input <= 10; ++input) {
+          const std::string number = std::to_string(input);
+          inputs += (input < 10 ? "float4 i" : "float2 i") + number + " : TEXCOORD" + number + ", ";
+          names += "i" + number + ", ";
+        }
+        return source + "\nWORLD_OUTPUT " + entry + "(" + inputs + "uint v : SV_VertexID)\n{\n\treturn " +
+          call.substr(0U, open) + "(" + names + "v, " + arguments + ");\n}\n";
       }
       return source + "\nWORLD_OUTPUT " + entry +
         "(float2 a : POSITION0, float4 b : POSITION1, float2 c : TEXCOORD0, float4 d : TEXCOORD1, "
@@ -473,6 +525,11 @@ namespace particle_gpu
       };
       constexpr Known kKnown[] = {
         {"AlphaBlend_SrcAlpha_InvSrcAlpha_Write_RGB", D3D11_BLEND_SRC_ALPHA, D3D11_BLEND_INV_SRC_ALPHA, 7U},
+        {"AlphaBlend_SrcAlpha_InvSrcAlpha_Write_RGBA", D3D11_BLEND_SRC_ALPHA, D3D11_BLEND_INV_SRC_ALPHA, 15U},
+        {"AlphaBlend_Zero_InvSrcColor_Write_RGBA", D3D11_BLEND_ZERO, D3D11_BLEND_INV_SRC_COLOR, 15U},
+        {"AlphaBlend_InvDestColor_InvSrcColor_Write_RGBA", D3D11_BLEND_INV_DEST_COLOR, D3D11_BLEND_INV_SRC_COLOR, 15U},
+        {"AlphaBlend_SrcAlpha_One_Write_RGBA", D3D11_BLEND_SRC_ALPHA, D3D11_BLEND_ONE, 15U},
+        {"AlphaBlend_One_InvSrcAlpha_Write_RGBA", D3D11_BLEND_ONE, D3D11_BLEND_INV_SRC_ALPHA, 15U},
         {"AlphaBlend_Zero_InvSrcColor", D3D11_BLEND_ZERO, D3D11_BLEND_INV_SRC_COLOR, 15U},
         {"AlphaBlend_InvDestColor_InvSrcColor", D3D11_BLEND_INV_DEST_COLOR, D3D11_BLEND_INV_SRC_COLOR, 15U},
         {"AlphaBlend_SrcAlpha_One", D3D11_BLEND_SRC_ALPHA, D3D11_BLEND_ONE, 15U},
@@ -518,10 +575,12 @@ namespace particle_gpu
         if (bound.Type == D3D_SIT_CBUFFER) {
           BindConstants(*reflection->GetConstantBufferByName(bound.Name), bound.BindPoint, vertex);
         } else if (bound.Type == D3D_SIT_SAMPLER) {
-          ASSERT_FALSE(vertex);
-          mContext->PSSetSamplers(bound.BindPoint, 1U, mSampler.GetAddressOf());
+          if (vertex) {
+            mContext->VSSetSamplers(bound.BindPoint, 1U, mSampler.GetAddressOf());
+          } else {
+            mContext->PSSetSamplers(bound.BindPoint, 1U, mSampler.GetAddressOf());
+          }
         } else if (bound.Type == D3D_SIT_TEXTURE) {
-          ASSERT_FALSE(vertex);
           for (UINT place = 0U; place < bound.BindCount; ++place) {
             ID3D11ShaderResourceView* view = mDepth.Get();
             if (name.starts_with("ScfaTextureList")) {
@@ -531,10 +590,16 @@ namespace particle_gpu
               view = at < textures.size() ? mTextures[static_cast<std::size_t>(textures[at])].Get() : nullptr;
             } else if (name.starts_with("Particle")) {
               view = mTextures[static_cast<std::size_t>(textures[name.contains('1') ? 1U : 0U])].Get();
+            } else if (name.starts_with("Background")) {
+              view = mTextures[static_cast<std::size_t>(kTextureCount - 1)].Get();
             } else {
               ASSERT_TRUE(name.contains("Depth")) << name;
             }
-            mContext->PSSetShaderResources(bound.BindPoint + place, 1U, &view);
+            if (vertex) {
+              mContext->VSSetShaderResources(bound.BindPoint + place, 1U, &view);
+            } else {
+              mContext->PSSetShaderResources(bound.BindPoint + place, 1U, &view);
+            }
           }
         }
       }

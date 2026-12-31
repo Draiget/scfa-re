@@ -35,6 +35,7 @@ namespace
   bool sResizePending = false;
   int sResizeFailures = 0;
   scfa::time::Timer sResizeTimer;
+  bool sFrameTookFullscreen = false; // since the game's mode became full screen (FollowNow)
 #endif
 
   // The system-menu items CScApp's AppendLuaDebuggerSystemMenu adds.
@@ -145,9 +146,9 @@ namespace
    * @brief Whether the game's mode follows a full screen that the player opens and closes by the system's own ways
    * (moho/app/FrameFollow.h). Never in the map editor, whose device follows its window's size in full screen too.
    */
-  [[nodiscard]] bool FullscreenIsSpace()
+  [[nodiscard]] bool FollowsSystemFullscreen()
   {
-    return !platform::window::ChangesDisplayMode() && !moho::gAppWindowed;
+    return platform::window::kFollowsSystemFullscreen && !moho::gAppWindowed;
   }
 
   /** @brief Whether the system shows the main window full screen, whoever asked for it; false without one. */
@@ -171,7 +172,7 @@ namespace
     return activeContext != nullptr && activeContext->GetHeadCount() > 0;
 #else
     return activeContext != nullptr && activeContext->GetHeadCount() > 0 && !activeContext->GetHead(0).mWindowed &&
-      !(FullscreenIsSpace() && FrameIsFullscreen());
+      !(FollowsSystemFullscreen() && FrameIsFullscreen());
 #endif
   }
 
@@ -179,14 +180,19 @@ namespace
   /** @brief FollowFrame for the frame and the device as they are now; Window without a device or with two heads. */
   [[nodiscard]] moho::FrameFollow FollowNow()
   {
-    if (!FullscreenIsSpace() || moho::ren_Viewport == nullptr || !scfa::gal::Device::IsReady()) {
+    if (!FollowsSystemFullscreen() || moho::ren_Viewport == nullptr || !scfa::gal::Device::IsReady()) {
       return moho::FrameFollow::Window;
     }
     const scfa::gal::DeviceContext* const context = scfa::gal::Device::GetInstance()->GetDeviceContext();
     if (context == nullptr || context->GetHeadCount() != 1) {
       return moho::FrameFollow::Window;
     }
-    return moho::FollowFrame(FrameIsFullscreen(), context->GetHead(0).mWindowed);
+    const bool frameFullscreen = FrameIsFullscreen();
+    const bool gameFullscreen = context->GetHead(0).mWindowed;
+    sFrameTookFullscreen = frameFullscreen || (gameFullscreen && sFrameTookFullscreen);
+    // macOS says when a space was refused (APP_WaitForFullscreenStart); a window manager just does nothing.
+    const bool frameTookIt = !platform::window::kWindowManagerSizesFrame || sFrameTookFullscreen;
+    return moho::FollowFrame(frameFullscreen, gameFullscreen, frameTookIt);
   }
 #endif
 
@@ -507,7 +513,7 @@ bool WSupComFrame::FollowClientSize()
   const ShellSize clientSize = GetClientSize();
   const bool maximized = IsMaximized();
   // A device that lost its targets at a change of mode has the size already, and nothing to draw into.
-  const bool unbound = FullscreenIsSpace() && moho::APP_DeviceUnbound();
+  const bool unbound = FollowsSystemFullscreen() && moho::APP_DeviceUnbound();
   const bool sizeChanged = unbound || clientSize.x != headWidth || clientSize.y != headHeight;
   if (!sizeChanged && (maximized ? 1 : 0) == mPersistedMaximizeSync) {
     return true;

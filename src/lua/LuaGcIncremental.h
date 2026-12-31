@@ -38,6 +38,7 @@ namespace lua
     std::uint64_t allocationSteps = 0;   // steps the state's own allocations drove
     std::uint64_t frameSteps = 0;        // steps a frame drove
     std::uint64_t fullCycles = 0;        // whole cycles in one call (collectgarbage())
+    std::uint64_t pressureCycles = 0;    // cycles started, or run whole, because the Lua memory range filled up
     std::uint64_t barriers = 0;          // write barriers that found a black object
     std::uint64_t tablePieces = 0;       // pieces of big tables traversed outside the atomic phase
     std::uint64_t tableScansDropped = 0; // big tables stored into while traversed in pieces, left to the atomic phase
@@ -73,7 +74,8 @@ namespace lua
 
   /**
    * The displayed state's share of one frame (`seconds` long): the work the cycle under way owes by now, bounded in
-   * work and time (see kFrameCycleSeconds). Starts no cycle unless the heap has grown past its threshold.
+   * work and time (see kFrameCycleSeconds). Starts no cycle unless the heap has grown past its threshold, or the
+   * memory range all Lua states share (LuaArena.h) comes near its end; all of it taken, it runs a whole cycle at once.
    */
   void IncrementalGcFrameStep(lua_State* L, float seconds);
 

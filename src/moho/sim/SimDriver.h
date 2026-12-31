@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <functional>
 #include <new>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -23,6 +24,7 @@
 #include "legacy/containers/Deque.h"
 #include "legacy/containers/String.h"
 #include "legacy/containers/Vector.h"
+#include "lua/LuaScriptEnd.h"
 #include "moho/command/CmdDefs.h"
 #include "moho/command/SSTICommandConstantData.h"
 #include "moho/command/SSTICommandVariableData.h"
@@ -661,9 +663,26 @@ namespace moho
       mCarriedSpeedLimit.store(limit, std::memory_order_relaxed);
     }
 
+    /**
+     * Added in our engine implementation: asks the sim's threads to stop, and says whether they have. A beat goes to
+     * its end first; a script that holds one for too long is ended (SIM_SetScriptPatience). `ShutDown` waits until it
+     * says so, and a window that wants to go on drawing asks once a frame instead (SIM_StopStep).
+     */
+    [[nodiscard]] bool StopStep();
+    [[nodiscard]] double StopSeconds() const noexcept
+    {
+      return mStopSeconds;
+    }
+    /** Added in our engine implementation: the network's part of a wait for the sim. */
+    void BeatClients();
+
   private:
     std::atomic<int32_t> mCarriedSpeedLimit{kNoCarriedSpeedLimit};
     int32_t mReportedSimRate = 10; // what the lockstep game was last told (`CLIMSG_IntParam`)
+    lua::script_end::SWish mEndScripts;
+    std::optional<lua::script_end::Request> mEndRequest; // while the sim's scripts have to end
+    double mStopSeconds = 0.0;                           // since the first StopStep
+    std::int64_t mStopLook = 0;                          // the last one's time
   };
 
   /**
@@ -684,6 +703,36 @@ namespace moho
     const std::shared_ptr<LaunchInfoBase>& launchInfo,
     uint32_t commandSourceId
   );
+
+  /**
+   * Added in our engine implementation: one step of a stop that nothing waits for. The first asks the sim behind
+   * `driver` to stop; true once its threads have, or when it has none here. `ShutDown` then takes no time to speak of.
+   * `seconds`, when given, is how long the stop has taken so far.
+   */
+  [[nodiscard]] bool SIM_StopStep(ISTIDriver* driver, double* seconds = nullptr);
+
+  /**
+   * Added in our engine implementation: how long a sim that has to stop may go on before its scripts are ended
+   * (LuaScriptEnd.h). A minute, as a server or a replay run still reads what the last beat gives; a player's program
+   * takes less.
+   */
+  void SIM_SetScriptPatience(double seconds);
+
+  /**
+   * Added in our engine implementation: what happens to a sim that doesn't stop, not even its scripts: after `seconds`
+   * the program calls `giveUp`, which doesn't return. Two minutes and an error window when nobody says otherwise, and
+   * never less than two minutes while a save is being written.
+   */
+  void SIM_SetStopLimit(double seconds, void (*giveUp)());
+
+  /**
+   * Added in our engine implementation: takes back what a beat that ended with an error left with the sim workers: they
+   * must be free, and off the sim's objects, before anything else uses either. On the thread that ran the beat.
+   */
+  void SIM_EndBrokenBeat(Sim& sim) noexcept;
+
+  /** Added in our engine implementation (sim_BreakAtBeat): ends or holds this beat on purpose, when it is the one. */
+  void SIM_BreakAtBeat(std::int32_t beat);
 
   /** Added in our engine implementation: why a driver's sim never gives another beat. */
   enum class EDriverFailure : std::uint8_t

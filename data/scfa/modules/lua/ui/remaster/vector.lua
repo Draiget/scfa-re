@@ -401,6 +401,9 @@ local Kinds = {
     end },
 }
 
+-- The launcher's window (OpenHoloShapes): without shapes it is the window that fills the screen.
+Kinds.holo_open = Kinds.holo_full
+
 -- The glass of a notched window (Notched): its body below and above the notches, and the strips beside them.
 local function NotchedGlass(W, H, c, nt, dp)
     local m = W / 2
@@ -421,6 +424,7 @@ local GlassShapes = {
     menuwin = function(W, H) return NotchedGlass(W, H, 18, 110, 6) end,
     holo = HoloGlass,
     holo_full = HoloGlass,
+    holo_open = HoloGlass,
     c_economy = function(W, H) return { { 2, 6, W - 8, H - 13, 10 } } end,
     c_mfd = function(W, H) return { { 6, 5, W - 14, H - 13, 9 } } end,
     c_tabs = function(W, H) return { { 11, 11, W - 23, H - 22, 26 } } end,
@@ -677,6 +681,16 @@ local function HoloShapes(T, S, W)
         S.Coat(ins, 23, '05090b', 0.3, notch) }
 end
 
+-- The launcher's own window over its battle: hardly any glass, as the pages' panels have theirs, and a calmer light.
+local function OpenHoloShapes(T, S, W)
+    local ins = S.In(0, 0, 0, 0)
+    local notch = { math.min(260, W * 0.22), 7 }
+    local uef = T.glow == Palettes.uef.glow
+    return { S.Panel(ins, 23, { notch = notch, glass = 0.04, shadow = 0.25 }),
+        S.Panel(ins, 23, { notch = notch, glass = 0, shadow = 0, wash = 16, washAlpha = uef and 0.18 or 0.14,
+            tube = 1.2, k = 0.55 }) }
+end
+
 local ShapeKinds = {
     tl = function(T, S, W, H)
         local ins = S.In(0, 0, 0, 0)
@@ -833,6 +847,7 @@ local ShapeKinds = {
         return layers
     end,
     holo_full = HoloShapes,
+    holo_open = OpenHoloShapes,
 }
 
 -- The game menu's glass button (HButton): a notched light ring fed from the metal at its ends, an inner box.
@@ -846,13 +861,13 @@ local function HButtonShapes(T, S, W, H, rimColor, over, flat)
     local ins = S.In(0, 0, 0, 0)
     local notch = { nt, 4 }
     local face = flat and S.Fill(ins, c, '050a0c', 0.5, notch) or S.Panel(ins, c, { notch = notch, glass = 0.55, shadow = 0.3, soft = true })
-    local ring = S.Panel(ins, c, { notch = notch, glass = 0, shadow = 0, wash = 14,
-        washAlpha = L.glow == Palettes.uef.glow and 0.5 or 0.34, tube = 1.2, k = 0.7 })
-    ring.fill = A(rim, over and 0.42 or 0.13)
-    ring.washColor, ring.core, ring.glow = A(L.glow, 1), A(L.core, 1), A(L.glow, 1)
-    local feedL = S.Bracket(false, c, 0, 0, -1, c, 2.4)
-    local feedR = S.Bracket(true, -c, 0, 0, 1, c, 2.4)
-    feedL.core, feedL.glow, feedR.core, feedR.glow = A(L.core, 1), A(L.glow, 1), A(L.core, 1), A(L.glow, 1)
+    local ring = S.Panel(ins, c, { notch = notch, glass = 0, shadow = 0, wash = 8,
+        washAlpha = L.glow == Palettes.uef.glow and 0.22 or 0.18, tube = 1.0, k = 0.38 })
+    ring.fill = A(rim, over and 0.28 or 0.10)
+    ring.washColor, ring.core, ring.glow = A(L.glow, 1), A(L.core, 0.85), A(L.glow, 0.9)
+    local feedL = S.Bracket(false, c, 0, 0, -1, c, 2.0)
+    local feedR = S.Bracket(true, -c, 0, 0, 1, c, 2.0)
+    feedL.core, feedL.glow, feedR.core, feedR.glow = A(L.core, 0.72), A(L.glow, 0.75), A(L.core, 0.72), A(L.glow, 0.75)
     local inner = S.In(p * 1.8, p, p * 3.6, p * 2)
     local box = S.Fill(inner, 6, '05090b', flat and 0.84 or 0.3)
     box.line, box.core = 1, A(rim, 0.5)

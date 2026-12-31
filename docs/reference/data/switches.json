@@ -27,6 +27,42 @@
   },
   {
    "names": [
+    "sim_ReconTickAhead"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_ReconOverlap` (and instead of `sim_ReconQueryCache`): while an army's `ReconTick` runs, sim workers compare each unit with what the army's blip of it holds. Where nothing changed the sim thread only writes the checksum words, in the ordinary order; a unit with a change gets its ordinary turn (same recon). Before the tick's Lua calls an engine function or collects garbage, everything prepared is dropped and the rest of the walk is the ordinary one. The log counts the units of each kind every 5000 ticks"
+  },
+  {
+   "names": [
+    "sim_ReconTickAheadCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit check mode for `sim_ReconTickAhead`: every unit also gets its ordinary turn, and what was prepared is compared with what it did (`RECONAHEAD wrong` lines name the beat, army and unit); the log counts every 500 ticks"
+  },
+  {
+   "names": [
+    "sim_ReconTickAheadMin"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "256",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: `sim_ReconTickAhead` is only used from this many units on"
+  },
+  {
+   "names": [
     "sim_ReconOverlap"
    ],
    "kind": "console variable",
@@ -35,7 +71,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `sim_ParallelRecon`, the blip refreshes of the armies before the beat's `ReconTick` army run on sim workers while that `ReconTick` runs on the sim thread, instead of before it. Its C++ writes nothing the refreshes read; before its Lua calls any engine function (the Lua libraries and `ReconBlip:GetSource` excepted) or collects garbage, the refreshes are finished and their handle releases applied. The log counts overlaps and early finishes every 5000 overlaps"
+   "text": "With `sim_ParallelRecon`, the blip refreshes of the armies before the beat's `ReconTick` army run on sim workers while that `ReconTick` runs on the sim thread, instead of before it. Its C++ writes nothing the refreshes read; before its Lua calls any engine function (the Lua libraries and the reads that scripts answer an intel event with excepted: `GetSource`, `GetPosition`, `GetBlueprint`, `GetAIBrain`) or collects garbage, the refreshes are finished and their handle releases applied. The log counts overlaps and early finishes every 5000 overlaps"
   },
   {
    "names": [
@@ -119,7 +155,19 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live (next collection)",
-   "text": "64-bit, with sim workers: a sim collection updates the marks of the last one instead of marking the heap again. Only objects written, created or let go since then are read again; for every other container the references it held are kept in lists beside the heap. The same objects are kept and freed, in the same order, and the same finalizers run. Peaks at about 205 MB more in a large game against AIs and about 105 MB more in a full 12-player game, until the game ends or the switch goes off; what only a large collection needed, as those right after a game's load, goes back after 8 that need less than a quarter of it. The replay viewer's hidden keyframe process (`replay_PrepareKeyframes`) always runs with 1, as it doesn't get the game's console variables: a player's 0 changes only the game itself. In that large game the process peaks at about 1005 MB instead of 815 and is done 3.5 % sooner. What it keeps aims at no more than 1/32 of the computer's memory, at most 512 MB (8 GB: about 256 MB): before a collection its tables and the lists kept from the last one are counted against that, while it marks its lists alone, so both together can come to more for a while. A heap that needs more marks in full until it is a quarter smaller. A heap's first collection after a start or a load runs as with 0; the second, one after a table's `__mode` changed, and any that lacks room for its lists mark in full. 0: every collection marks in full"
+   "text": "64-bit, with sim workers (without them see `lua_GcUpdateAlone`): a sim collection updates the marks of the last one instead of marking the heap again. Only objects written, created or let go since then are read again; for every other container the references it held are kept in lists beside the heap. The same objects are kept and freed, in the same order, and the same finalizers run. Peaks at about 205 MB more in a large game against AIs and about 105 MB more in a full 12-player game, until the game ends or the switch goes off; what only a large collection needed, as those right after a game's load, goes back after 8 that need less than a quarter of it. The replay viewer's hidden keyframe process (`replay_PrepareKeyframes`) always runs with 1, as it doesn't get the game's console variables: a player's 0 changes only the game itself. In that large game the process peaks at about 1005 MB instead of 815 and is done 3.5 % sooner. What it keeps aims at no more than 1/32 of the computer's memory, at most 512 MB (8 GB: about 256 MB): before a collection its tables and the lists kept from the last one are counted against that, while it marks its lists alone, so both together can come to more for a while. A heap that needs more marks in full until it is a quarter smaller. A heap's first collection after a start or a load runs as with 0; the second, one after a table's `__mode` changed, and any that lacks room for its lists mark in full. 0: every collection marks in full"
+  },
+  {
+   "names": [
+    "lua_GcUpdateAlone"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next collection)",
+   "text": "`lua_GcUpdate` also without sim workers: the sim thread updates the marks alone. The thread between two collections then runs too, to prepare the next one and to sweep (`lua_GcSweepAfter`). The same objects are kept and freed, in the same order, and it takes the same memory beside the heap as with workers, 80 to 200 MB in a long game; a server short of memory that runs each game on one CPU can turn it off. The game's second collection marks everything and builds the lists, so that one takes longer than without it. Measured on one CPU, a game against AIs and one with 12 players: the step with the collection 76 to 25 and 52 to 19 ms, the step two later, in which the freeing ends, 12 and 8 ms more, the others about 1 % more, the mean step 4.8 and 1.7 % less. 0: without workers every collection marks in full"
   },
   {
    "names": [
@@ -131,7 +179,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live (next collection)",
-   "text": "With `lua_GcUpdate`: a script's unit category sets (`categories.LAND * categories.MOBILE`) are the only userdata that die in great numbers, 20,900 per collection in a game against AIs, and their finalizer runs no script and only gives a block of memory back. When a collection finalizes nothing else, and 512 or more, its threads share that work. The same blocks are freed; those that may hold a number of `SimBlockLane` are freed on the sim thread, in the order of the finalizers. With any other userdata among them they go one by one as before"
+   "text": "With `lua_GcUpdate`: a script's unit category sets (`categories.LAND * categories.MOBILE`) are the only userdata that die in great numbers, 20,900 per collection in a game against AIs, and their finalizer runs no script and only gives a block of memory back. When a collection finalizes nothing else, and 512 or more, its threads share that work. The same blocks are freed; those that may hold a number of `SimBlockLane` are freed on the sim thread, in the order of the finalizers. With any other userdata among them they go one by one as before. The collection also spends less on them: they get no mark or entry of their own while they wait, and the next collection frees them without reading them again"
   },
   {
    "names": [
@@ -276,6 +324,18 @@
    "startup": "`/con`",
    "applies": "live (next Lua call)",
    "text": "With `lua_LeanInterpreter`, in builds whose compiler has `musttail` and `preserve_none` (x64 and ARM64, not x86): each instruction's handler is a function of its own that jumps to the next one's, instead of a part of one large function. The same steps and results. `lua_LeanInterpreterCheck` turns it off"
+  },
+  {
+   "names": [
+    "lua_JoinedOps"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "scripts loaded from then on",
+   "text": "With `lua_TailDispatch`: instructions that often follow each other in a script (`a.b.c`, `list[i][j]`, `f(x)`, `x == true`) run as one, through opcodes that Lua leaves free, so the processor jumps less between the interpreter's functions. Only the first instruction's opcode changes, when a script is loaded: saves, `string.dump`, hooks, error texts and lines stay the same, as does what each instruction does. A `lua_JoinedOps:` log line counts the joined places"
   },
   {
    "names": [
@@ -576,6 +636,18 @@
    "startup": "`/con`",
    "applies": "when the thread is started",
    "text": "Debug only: acts as if the system refused a thread that a game needs, each time the game starts it, also after the worker pools gave up theirs: 1 the simulation's, 2 the one that issues its beats, 3 the one that loads the rules and the map, 4 the map's own load, 5 the desync recorder's, 6 the one for a replay's keyframe files, 7 the one that waits for more of a live replay. With 1, 2 and 3, and with 5 when `sim_DesyncRecorder` is on, the game is left for the menu, which says why, and headless and a game server end with an error; with 4 the map loads after the rules; with 6 the keyframe files wait; with 7 a live replay ends at the last beat that came"
+  },
+  {
+   "names": [
+    "sim_BreakAtBeat"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "next beat",
+   "text": "Debug only: the simulation ends with an error at this beat, as a fault in the engine or a mod may end it, and the game is left for the menu, which says why. A number below 0 lets it stand still for ever at that beat instead: what the program does when the player leaves such a game. 0 = none. Not for a game with others: they go on without this player"
   },
   {
    "names": [
@@ -1103,7 +1175,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Per-tick walks over all units and recon blips read flat lists instead of the entity-id tree (same order)"
+   "text": "Per-tick walks over all units and recon blips, and the search for one of them by its id, read flat lists instead of the entity-id tree (same order, same answers)"
   },
   {
    "names": [
@@ -1212,6 +1284,78 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "64-bit check mode for `sim_MotionPrepass`: every taken gather is compared with the gather run in the unit's turn, which is then the one used (`MOTIONPREP mismatch` lines)"
+  },
+  {
+   "names": [
+    "sim_UnitComputeCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit check mode for the formulas behind `sim_UnitTicksAhead`: each ground unit's and aircraft's tick is computed first, then runs as before, and everything it left is compared bit by bit (`UNITCOMPUTE difference` lines name the unit, beat and field); every 500 beats and at the end the log counts the ticks that could be split, and why the others could not. It needs every tick as before, so `sim_UnitTicksAhead` is off while it is on, and `sim_UnitTicksAheadCheck` then checks nothing (the log warns)"
+  },
+  {
+   "names": [
+    "sim_UnitTicksAhead"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: right before the units' turns, sim workers compute the ticks of the ground units, of hovering units (`sim_UnitTicksAheadHover`) and of aircraft in the air (`sim_UnitTicksAheadAir`), from copied inputs (when `sim_Workers` > 1: with one worker a step gained nothing). In its turn a unit writes its result back when nothing it was computed from has changed since; otherwise, and for a tick that calls a script or takes a rare path, the ordinary tick runs (same results)"
+  },
+  {
+   "names": [
+    "sim_UnitTicksAheadAir"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_UnitTicksAhead`: the ticks of aircraft in the air are computed ahead, too, and count toward `sim_UnitTicksAheadMin`. An aircraft with a target, one that lands or starts, or one that comes from or goes to a carrier ticks as before (same results)"
+  },
+  {
+   "names": [
+    "sim_UnitTicksAheadCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit check mode for `sim_UnitTicksAhead`: in its turn each computed unit's inputs are read again and compared bit by bit, and the tick is computed again (`UNITAHEAD stale` lines name the unit, beat and field that changed without a mark); every 500 beats and at the end the log counts the results written back, dropped, and dropped without need"
+  },
+  {
+   "names": [
+    "sim_UnitTicksAheadHover"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_UnitTicksAhead`: the ticks of hovering units are computed ahead, too, and count toward `sim_UnitTicksAheadMin`. Every fifth step they draw random numbers for their wobble and tick as before (same results)"
+  },
+  {
+   "names": [
+    "sim_UnitTicksAheadMin"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "384",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit: `sim_UnitTicksAhead` only starts its workers when at least this many units had a dear tick in each of the last two: ground units that moved, hovering units and aircraft in the air. With ground units alone, up to 768 no gain could be measured (-0.2 +- 0.5 ms of a step), above that steps got 4 to 6 ms shorter with 4 workers"
   },
   {
    "names": [
@@ -1667,7 +1811,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: a recon blip keeps its fake flag and whether its unit name is empty next to its source link, so the recon checks read no other line for them; the refresh skips the server's underlay path copy (two ids) when there are no paths"
+   "text": "64-bit: a recon blip keeps its fake flag and whether it holds its unit's name as it is now next to its source link, so the recon checks read no other line for them; the refresh skips the server's underlay path copy (two ids) when there are no paths"
   },
   {
    "names": [
@@ -1775,7 +1919,43 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "x86/x64: the float-to-int conversions the sim takes from the x87 (`RoundToInt`, `FloorToIntX87`, `CeilToIntX87`: map cells, grid positions, tick counts) use SSE's `cvtss2si` instead of an x87 routine with its control-word loads and, for floor and ceil, a libm `nearbyint` call. Under the sim's MXCSR (0x1F80) both round to nearest even and both give 0x80000000 for NaN and out of range; floor of a NaN stays 0x7FFFFFFF. `scfa_sim_math_tests` compares the two on every 251st float (all 2^32 with `SCFA_SSEINT_STRIDE=1`)"
+   "text": "x86/x64: the float-to-int conversions the sim takes from the x87 (`RoundToInt`, `FloorToIntX87`, `CeilToIntX87`, `TruncateToInt`: map cells, grid positions, tick counts) are a few SSE instructions in the caller instead of a call to an x87 routine with its control-word loads and, for floor and ceil, a libm `nearbyint` call. `RoundToInt` is `cvtss2si`, which under the sim's MXCSR (0x1F80) rounds to nearest even as `fistp` does; floor, ceil and the cast are `cvttss2si`, with one step down or up for a fraction. Both instructions give 0x80000000 for NaN and out of range, so the cast needs no range compare; floor of a NaN stays 0x7FFFFFFF. `scfa_sim_math_tests` compares the two on every 251st float (all 2^32 with `SCFA_SSEINT_STRIDE=1`, in parts side by side with `SCFA_SSEINT_PART=<k>/<n>`)"
+  },
+  {
+   "names": [
+    "sim_FmaMath"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "x64 (Windows, Linux, Android), on a processor with FMA3 and AVX: sine, cosine, tangent, arctangent, arccosine, arcsine, power, exponential, logarithm, their products and the remainder (`fa::sinf`, `atan2f`, `pow`, `fmod` and their neighbours in `X87Math.h`) come from the software x87's fast paths, compiled for the fused multiply-add, instead of the x87 unit's instructions, in a fraction of their time. A fast path gives the bits of an Intel x87 unit or leaves the call to the exact model of that unit, so on an Intel processor the switch changes no result. An AMD processor's own unit rounds a few last bits in another way, so there the switch chooses between Intel's bits (on) and that processor's own (off): the one switch that can change a result, and only there. A processor without FMA3 keeps the unit. `scfa_x87_fma_check` compares the fast paths with Intel's stored results on every case of the sets in `tests/x87_reference/digests.txt`, and `scfa_sim_math_tests` the functions with the switch on and off ([x87 math](../development/X87_MATH.md#x86-64-with-fma))"
+  },
+  {
+   "names": [
+    "sim_SseBoxRadius"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "x64 (Windows, Linux, Android): the collision of two oriented boxes projects them on four axes at once in SSE arithmetic (the software x87's `BoxRadiiOnAxes`) instead of one axis in each call of an x87 routine, which loads the control word twice. A lane whose products may have left the float range goes to the exact model, so each radius has the x87 unit's bits; `scfa_sim_math_tests` compares the two on a million boxes, the ends of the float range, zeros and NaNs among them. Off: each axis on the x87 unit ([x87 math](../development/X87_MATH.md#x86-64-with-fma))"
+  },
+  {
+   "names": [
+    "sim_KnownMathAnswers"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Four functions of `X87Math.h` answer the operands that a rule of their x87 instruction decides, in front of the x87 unit's routine (the 32-bit engine, an x64 processor without FMA3, `sim_FmaMath` 0) or the software's (ARM64): `Atan2Plus` with a zero `y` and an `x` that is not negative gives that zero plus the offset, `Atan2Difference` without a second direction the first angle, `ScaledLnQuotient` of equal operands a zero with the scale's sign, and `fmod` of a dividend smaller than its divisor the dividend. A game sends such operands in 95 of 100 calls of the first, 27 of the second and 51 of the third; on the unit the first and the third then take 4 ns in place of 33 to 36, the second 45 in place of 75. The fast paths of `sim_FmaMath` have the same rules without this switch. `scfa_sim_math_tests` compares the functions with the switch on and off on a sample of the floats in each operand that a rule reads (all 2^32 with `SCFA_KNOWN_PART=<k>/<n>`), and does so in the 32-bit engine too ([x87 math](../development/X87_MATH.md#x86-64-with-fma))"
   },
   {
    "names": [
@@ -2111,7 +2291,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Unit pathfinding calls the unit's edge tests (bounds, rect filter, distance estimate, goal) directly instead of through the vtable and tests bounds before working out an edge's cost, walks a cluster's edges without taking a counted handle, and moves open-list entries once instead of swapping them at every heap step. Same paths; 0 runs the search the original way"
+   "text": "Unit pathfinding calls the unit's edge tests (bounds, rect filter, distance estimate, goal) directly instead of through the vtable and tests bounds before working out an edge's cost, walks a cluster's edges without taking a counted handle, and moves open-list entries once instead of swapping them at every heap step. On 64-bit builds the search that joins sixteen path clusters into the one above them keeps its records and their index inside itself, up to 128 cells without an allocation, instead of in a `hash_map` (a list head, a bucket array and a node per cell for every cluster built); it only finds and inserts, so the clusters are the same. Same paths; 0 runs the searches the original way"
   },
   {
    "names": [
@@ -2472,6 +2652,42 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "With `sim_ParallelPath`: the sim job stream opens when the armies start to tick, so the workers wait for the first search instead of being woken by it. Same paths"
+  },
+  {
+   "names": [
+    "sim_PathAheadAcrossTicks"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_ParallelPath`: when the armies start to tick, one job per path queue with work runs the queue's whole next turn (the search in flight and up to 31 queued ones, within `path_ArmyBudget`) on the sim workers. The search in flight goes on in the queue's own state with a list that puts it back. On the army's turn each search is taken while it is the next one, its finder was not written, its inputs are the same, and every cluster and traversability answer it read is the same when asked again; the first one that fails and all after it run as with the switch off. A pass no worker has started by then is dropped, and nothing is ahead of its turn when the armies phase ends. Counts every 500 armies phases. Same paths, same tick"
+  },
+  {
+   "names": [
+    "sim_PathAheadDirtyClusters"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: a pass that meets a cluster to rebuild builds it for itself, for the usual charge, and goes on; on the turn the map rebuilds the same clusters in the same order and takes what was computed. Off: the pass stops there and the queue goes on from that expansion. Same paths, same tick"
+  },
+  {
+   "names": [
+    "sim_PathAheadAcrossTicksCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_PathAheadAcrossTicks`: each search that would be taken also runs on its turn and is compared, its path or the whole search state, and each cluster built ahead is built again (`PATHPASS mismatch` lines; counts every 500 armies phases)"
   },
   {
    "names": [
@@ -3218,7 +3434,7 @@
    "kind": "console variable",
    "area": "Interface",
    "section": "Switches",
-   "default": "0",
+   "default": "1",
    "startup": "`/con`",
    "applies": "next prediction",
    "text": "The lobby's sim-speed prediction (issue #779) reads `data/scfa/simspeed/reference.bin`, a compact form of its reference games. For each 10 game seconds that file holds a range the true value can't leave, on any PC. Only where a range leaves a question open are the original beats of `reference.txt` worked out. Speed, chance, times and share below +0 are the same as with 0. The slowest beats (p99) and the game time per real time can't be read from the ranges: the tooltip leaves their line out until the same thread has worked them out from the original beats, which takes as long as the whole prediction does with 0. When the file is missing, damaged, of another version, made from another `reference.txt` or gives another answer than the original beats, the log says so and the original is used"
@@ -4042,6 +4258,19 @@
   },
   {
    "names": [
+    "ren_MovementDust"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con` or Options > Video > Movement Dust",
+   "applies": "live",
+   "text": "Terrain-coloured dust where visible moving vehicles meet the ground. Off (0) keeps the game's own dust. Choose 50, 75, 100, 125, 150 or 200 percent for the new trails. Rain suppresses dry dust and snow cover changes it to snow. The nearest units get the available particle budget first. Trails stop at icon zoom.",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_ParticlesPerFrame"
    ],
    "kind": "console variable",
@@ -4349,7 +4578,20 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live (the history starts over)",
-   "text": "With `ren_Taa`: 1 the last frames are read with a Catmull-Rom filter wherever the camera moved by a part of a pixel, so the picture stays sharper in motion, and a pixel that stands still keeps fine lines. While the world is drawn smaller than the view (`ren_RenderScale`) its tiled textures are also read finer (`mipLodBias` by the size, on Direct3D 12 and Vulkan), the sub-pixel offsets take up to 32 places in turn instead of 8, and a pixel without history gets its colour from the nine drawn samples round it. Against the picture at full size that leaves about a third less error at 67 % and a quarter less at 50 %, for up to 8 more reads a pixel while the camera moves (`TheSharpResolveIsNearerToTheFullSize`). 0 bilinear reads, 8 offsets and the nearest sample, as before",
+   "text": "With `ren_Taa`: 1 the last frames are read with a Catmull-Rom filter wherever the camera moved by a part of a pixel, so the picture stays sharper in motion, and a pixel that stands still keeps fine lines. While the world is drawn smaller than the view (`ren_RenderScale`) its tiled textures are also read finer (`mipLodBias` by the size, one and a half levels at most, on Direct3D 12 and Vulkan), the sub-pixel offsets take up to 32 places in turn instead of 8 (8 again below 0.45, where more only flicker), and a pixel without history gets its colour from the nine drawn samples round it. Against the picture at full size that leaves about a third less error at 67 % and a quarter less at 50 %, for up to 8 more reads a pixel while the camera moves (`TheSharpResolveIsNearerToTheFullSize`). 0 bilinear reads, 8 offsets and the nearest sample, as before",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
+    "ren_TaaMotion"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_Taa`: 1 a unit that moves reads the last frames where it was a frame ago. Before, everything read them where the ground was, so the lines on a driving or turning unit were lost and its edges went jagged, the more the smaller the world is drawn (`ren_RenderScale`). In the test's scene (`ADrivingUnitKeepsItsLines`) a driving unit is about half as far from the ideal picture as before, and the ground behind it no worse. The units that moved, by a hundredth of a pixel or more and at least three pixels across, are listed by squares of 16x16 pixels, up to 24 a square, each as the box round its mesh with the height of the ground or water under it, which stands still; what turns or walks within the box follows the body, and what reaches out of the box, projectiles, trees and effects follow the camera. A frame in which no unit in view moved asks nothing. 0 is as before",
    "group": "Sharpness and frame rate"
   },
   {
@@ -4362,7 +4604,7 @@
    "default": "4",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates (variable-rate shading tier 2: GeForce RTX 20 and GTX 16 on, Radeon RX 6000 on; the log says \"coarser shading by tiles\"; tried on a TITAN RTX only): ground that lies whole under snow, which hides all but a seventh of it, works out its layers, shadows and decals once for a block of pixels: 4 for blocks of 4x4 (2x2 where the card has no larger), 2 for 2x2, 0 for every pixel. A compute pass finds the tiles of 16x16 pixels (8x8 on some cards) that show such ground alone, from the map's heights: not on steep land, not in the strip at the water that stays bare, and only once the snow is nearly complete. The ground's normals, which give the snow its relief, the snow itself, edges, depth and everything that stands on the ground stay as fine as before. With a `ren_RenderScale` above 1 every pixel is worked out. `ren_ShadingRateReport` logs how many tiles shade how",
+   "text": "Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates (variable-rate shading tier 2: GeForce RTX 20 and GTX 16 on, Radeon RX 6000 on; the log says \"coarser shading by tiles\"; tried on a TITAN RTX only): ground that lies whole under snow, which hides all but a seventh of it, works out its layers, shadows and decals once for a block of pixels: 4 for blocks of 4x4 (2x2 where the card has no larger), 2 for 2x2, 0 for every pixel. A compute pass finds the tiles of 16x16 pixels (8x8 on some cards) that show such ground alone, from the map's heights: not on steep land, not in the strip at the water that stays bare, and only once the snow is nearly complete. Edges, depth and everything that stands on the ground stay as fine as before, and so do the ground's normals, which give the snow its relief, and the snow itself (with `ren_WeatherSnowRate` and `ren_WeatherSnowRateNormals` once a few frames are put together). With a `ren_RenderScale` above 1 every pixel is worked out. `ren_ShadingRateReport` logs how many tiles shade how",
    "group": "Renderer and graphics card"
   },
   {
@@ -4399,9 +4641,9 @@
    "area": "Graphics",
    "section": "Switches",
    "default": "1; a new profile starts on -1 (`ren_DeviceClass` 2 or 3; on Android 1) or 0 (`ren_DeviceClass` 0 or 1)",
-   "startup": "`/con`, `/renderscale default\\|adaptive\\|200\\|150\\|125\\|100\\|85\\|75\\|67\\|50`, and Options > Video > 3D resolution",
+   "startup": "`/con`, `/renderscale default\\|adaptive\\|200\\|150\\|125\\|100\\|85\\|75\\|67\\|50\\|33`, and Options > Video > 3D resolution",
    "applies": "live",
-   "text": "The share of the view's width and height the world is drawn at (0.5 to 2; 1 draws at full size, on macOS at the size chosen in Primary Adapter ([Display](../playing/DISPLAY.md#macos-the-display-keeps-its-mode)); below 0, Default, takes 75 % of each side, but at least 1920x1080 and at most the full size, which it keeps while `ren_Hdr` draws without `ren_Taa`; 0, Adaptive, goes by the frame time: `ren_RenderScaleFps`, `ren_RenderScaleHighest`), the one setting of two ways to draw smaller and one to draw larger. Above 1, on Direct3D 11, 12 and Vulkan, the world is drawn into larger targets, up to 8192 pixels a side (4096 on Android) and about a quarter of the graphics memory (the log says the size), and each view is averaged into the back buffer, without `ren_RenderScaleSharpness`; `ren_Taa`, `ren_Fxaa` and the other post effects then run on that picture at the window's size. The work grows with the square: 2 draws four times the pixels. Below 1, with `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.5 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size. Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Adaptive with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs. With `ren_Hdr`, the float frame is made the scaled size while the world is drawn scaled, and is tone mapped into the scaled colour target before the upscale; at 1 it works as before.",
+   "text": "The share of the view's width and height the world is drawn at (0.33 to 2; 1 draws at full size, on macOS at the size chosen in Primary Adapter ([Display](../playing/DISPLAY.md#macos-the-display-keeps-its-mode)); below 0, Default, takes 75 % of each side, but at least 1920x1080 and at most the full size, which it keeps while `ren_Hdr` draws without `ren_Taa`; 0, Adaptive, goes by the frame time: `ren_RenderScaleFps`, `ren_RenderScaleHighest`), the one setting of two ways to draw smaller and one to draw larger. Above 1, on Direct3D 11, 12 and Vulkan, the world is drawn into larger targets, up to 8192 pixels a side (4096 on Android) and about a quarter of the graphics memory (the log says the size), and each view is averaged into the back buffer, without `ren_RenderScaleSharpness`; `ren_Taa`, `ren_Fxaa` and the other post effects then run on that picture at the window's size. The work grows with the square: 2 draws four times the pixels. Below 1, with `ren_Taa` running (Direct3D 12 and Vulkan): the world is drawn at this share of the view's width and height (0.33 to 1) into the top-left of the view, as a split view is (the passes and the water's refraction mapping follow the camera's viewport), and the TAA pass rebuilds the full view from it and the history (temporal upscaling): each output pixel takes the nearest drawn sample, weighted by its distance to the pixel's centre once the offset is taken out, and the reprojected history clipped to that sample's neighbourhood; alpha (the glow amount, the water mask) comes from the nearest drawn sample. The interface, strategic icons and the post passes run at full size; the camera's per-pixel rows stay the full view's, so selection brackets and footprints keep their size on screen. The world is drawn smaller only when the full-size history exists and the post passes will run. Known limits: unit silhouettes (`ren_UnitSilhouette`, off by default) are drawn at full size against the smaller depth and come out misplaced; markers sized from the viewport's width (projectile arcs) come out up to 1 / scale thicker. 1 draws at full size. Without it (`ren_Taa` off, or Direct3D 11 where it cannot run): the 3D world is drawn into smaller targets and each world view is upscaled into the back buffer (an edge-adaptive Lanczos-style kernel, sharpened by `ren_RenderScaleSharpness`) when its world is done; the post effects (`ren_Fxaa`, `ren_Sharpen`, `ren_Grade`) then run on the upscaled view, at the window's size (on Android, Adaptive with `ren_RenderScaleFast` replaces the upscale and these with one pass), and the view's overlays, the cartographic views, the bloom and the interface stay native. Render only: the camera and the simulation are untouched. The upscaled path is off while a frame dump (`dump_Frames`) runs. With `ren_Hdr`, the float frame is made the scaled size while the world is drawn scaled, and is tone mapped into the scaled colour target before the upscale; at 1 it works as before.",
    "group": "Sharpness and frame rate"
   },
   {
@@ -4467,6 +4709,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_Atmosphere` without `ren_AtmosphereVolume`: how high the hills' shade reaches is kept for cells of a few world units, and each of the 16 steps along the view read four of them. 1: the highest and the lowest of each 8x8 cells are kept too, and a step reads its four only where these leave open whether it is lit; 0 reads them at every step. The picture is the same, bit for bit",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_AtmosphereLean"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_AtmosphereSunTiles`: 1 what the 16 steps along the view share is worked out once a sample. The fog thins by the same factor from one step to the next, the light let through is one product, of which only the sunlit part is summed, and the colour of the sky at the horizon is looked up once in place of three times. 0 works each out at every step. Not where the fog's height is under an 80th of the map's range of heights. The picture is the same up to the rounding of sums, far under a step of 255",
    "group": "Sky, fog and weather"
   },
   {
@@ -4663,6 +4918,58 @@
    "applies": "live",
    "text": "1 the irradiance field, 0 the light grid with a loop per pixel",
    "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_LightFieldLean"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "4",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Which tiles (8 x 8 cells of a layer) of the irradiance field a frame works out and copies into its atlas. The field of every step is the same but for the rounding of the sums; among many lights a shadow ray may pick another one. 0 all of them, every frame. Each step adds to the one before: 1 only tiles that hold light or changed (a tile without light keeps its heights and its sun until the ground, the sun or the window moves); 2 the lights and shadow casters near each block of 4 x 4 tiles are listed on the CPU, so a tile no longer looks through all of them; 3 a light is left out of the layers it is too low or too high to reach; 4 only tiles the view shows, and those up to 24 units round it: the lit ones every other frame while the window stays in place. The number of tiles is in the log line of `ren_DynLightsLog`; the passes are `LightField`, `LightFieldCopy` and `LightFieldHeights` (the map's heights, when they changed) under `SCFA_GPU_PROFILE`. [LIGHTING_V2.md](../graphics/LIGHTING_V2.md)",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_LightsAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A worker thread of `user_Workers` chooses the lights of the frame from the pool and lays out their data and the shadow casters, while the main thread draws the sky, the ground's normals and the shadows; the main thread takes the result just before the ground is drawn, or does the work itself when no worker has begun it. The lights are the same. 0 does it on the main thread at that point. In `SCFA_GPU_PROFILE`'s table `LightsCollect` and `LightsGrid` then have no time, and `LightsWait` is what the main thread still waited. Needs `ren_DynLights`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_LightFieldAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_LightsAhead`, the worker that chose the lights goes on with the plan of the light field (`ren_LightFieldLean`): which tiles the frame works out, and the lights and shadow casters near each. The main thread fits the field to the view and uploads changed heights before it gives the work away, and uploads the lights and the plan and starts the passes after it. The field is the same. Only while the field also carries the sun's shadow (`ren_DynLightsSunShadows`), as it then runs whether there are lights or not. 0 makes the plan on the main thread",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_LightDataLean"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The texture with the lights and shadow casters of the frame (256 KB) is uploaded only in a frame without the light field. The ground's, units' and water's shaders read it where they go through a cell's list of lights, and with a field they don't; the field's own pass reads the lights from a buffer. 0 uploads it every frame",
+   "group": "Renderer and graphics card"
   },
   {
    "names": [
@@ -4944,6 +5251,19 @@
   },
   {
    "names": [
+    "ren_LightOpenShared"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The small compute pass of `ren_LightFuse 2` that marks the cells whose 4x4 points take and give no light (`LayerOpen` in the render profile). 1: a thread group reads the 35x19 points of 32x16 cells once and its threads share them, 0: each 8x4 cells read their 11x7 points on their own, one after another, as before. The marks are the same bits",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_LightFuse"
    ],
    "kind": "console variable",
@@ -4957,6 +5277,19 @@
   },
   {
    "names": [
+    "ren_RayRefit"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "15",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Everything that traces rays (`ren_RayAo`, `ren_RayBounce`, `ren_RayWaterReflections`): what happens to the ray-traced scene in a frame in which the same pieces only moved, none of them more than 2 units along an axis. Above 0: the boxes of the last scene are fitted to the new places, for so many frames in a row, and then the scene is built anew; a piece that comes, goes, jumps or changes its model has it built at once. 0: the scene is built in every frame in which something moved, as before. Rays meet the same things either way, so the picture is the same; `RayScene` in the render profile is the time it takes, and `AoKernel` and `BounceKernel` show whether rays find their way as fast through fitted boxes",
+   "group": "Shadows"
+  },
+  {
+   "names": [
     "ren_RayRoofs"
    ],
    "kind": "console variable",
@@ -4966,6 +5299,32 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_RayAo` and `ren_RayBounce`: which rays are traced. 1: a map keeps how high the ray-traced scene reaches in cells over the map (ground and meshes apart, everything rounded up), and a ray that stays above every cell it crosses isn't traced, as it would meet nothing; a point none of whose rays can meet anything also traces no ray up to the ground and looks up no sun shadow. The picture is the same. 0: every ray is traced, as before",
+   "group": "Shadows"
+  },
+  {
+   "names": [
+    "ren_RayRoofsCloser"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayRoofs`: a second look at the rays that the cells of the map don't rule out. 1: such a ray is held against cells half as wide before it is traced: those of a unit (the traced ground's own squares) for `ren_RayBounce`, half a unit for the meshes with `ren_RayAo`, as long as the meshes of the scene lie within 128 units each way. A ray left out would have met nothing, so the picture is the same. The map of the meshes takes the CPU a little longer and up to 4 times the upload. 0: one look, as before",
+   "group": "Shadows"
+  },
+  {
+   "names": [
+    "ren_RayRoofsAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_RayRoofs`: a worker of the main thread's pool (`user_Workers`) lays the frame's meshes out in the map of heights while the main thread draws the shadow map; the first kernel that reads the map waits for it and writes it to the card. 0: the main thread does it as soon as it has gathered the scene. The map is the same. The work timed alone, 1300 pieces over 125 units: 0.02 ms for their boxes, 0.07-0.09 ms for the cells, 0.015 ms to compare and keep them",
    "group": "Shadows"
   },
   {
@@ -4992,6 +5351,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "The standard kernel of `ren_Ao` (`AoKernel` in the render profile). 1: a frame works out every other point, in the pattern of a chessboard, and takes those between them from the frame before, which worked them out. A point is found where it was in the last frame, and its value is taken only when a surface lay there at the distance it should have; otherwise it is worked out too. No value is older than one frame. A frame works out all points when its view doesn't go on from the last one: the first frame, another size or 3D resolution, a changed setting, a jump of the camera or of the game's time, a frame without the view. With the camera and the scene at rest the picture is the same. 0: every point in every frame, as before. GTAO (Low to High), the ray-traced occlusion (`ren_RayAo`) and `ren_AoProbe` work out all points with both values, and so does a third view on the screen. The last frame's points take 4.1 MB for a 1920x1080 view and 16.6 MB for 3840x2160; as much is no longer kept for GTAO where it doesn't run",
+   "group": "Ambient occlusion"
+  },
+  {
+   "names": [
+    "ren_AoOpenTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The blur that puts the standard occlusion of `ren_Ao` on the frame (`AoComposite` in the render profile). 1: the kernel marks which parts of the view, 8x8 pixels each, one of its points darkens, and the blur is drawn as a rectangle for each 16x16 pixels, round the marked parts in them. Where all points around keep all of the light, as on open ground, nothing is drawn: the pixel would be multiplied with 1. The picture is the same. 0: one draw over the whole view, as before. The marks lie behind the points in the same buffer (253 KB for a 1920x1080 view, 1 MB for 3840x2160). GTAO (Low to High), the ray-traced occlusion (`ren_RayAo`) and `ren_AoProbe` draw the whole view with both values, and so do a map's preview and a third view on the screen while `ren_AoEveryOther` is on",
    "group": "Ambient occlusion"
   },
   {
@@ -6333,6 +6705,32 @@
   },
   {
    "names": [
+    "ren_HdrBeginRect"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HdrBeginClear` on Direct3D 12 and Vulkan, in frames where the interface drew something under the world (the minimap's window in a game). 1: the float frame starts cleared and takes only the rectangle of the head those pictures can cover. 0: the whole head is copied into it, as before. The whole head is copied also when something else than the interface's own pictures was drawn there (without `ren_HdrBeginUi` also a shape or text), or with `ren_RenderScale` under 1. The picture is the same",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_HdrBeginUi"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HdrBeginRect`: the interface's shapes, text and pictures come from a drawing path of their own (`ren_GpuText`), which did not say where on the screen it drew, so a single shape under the world, the minimap's window for one, made the float frame take the whole head. 1: it says so too, and the frame still takes only the rectangle; what it draws into the store of ready-made shapes is known to touch nothing of the head. 0: the whole head, as before. The picture is the same",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
     "ren_RefractionCopyRect"
    ],
    "kind": "console variable",
@@ -6377,10 +6775,23 @@
    "kind": "console variable",
    "area": "Graphics",
    "section": "Switches",
-   "default": "0.5",
+   "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_RenderScaleFps`: the smallest share of the view it may choose, 0.5 to 1. A larger floor keeps the picture sharper and gives up the frame rate sooner",
+   "text": "`ren_RenderScaleFps`: the smallest share of the picture it may choose (the window, or the smaller size chosen in Primary Adapter), 0.33 to 1. 0 goes by the picture's size: what leaves 960x540 pixels, which is 0.5 at 1920x1080 and below, 0.375 at 2560x1440 and 0.33 (1280x720 pixels) at 3840x2160. A larger floor keeps the picture sharper and gives up the frame rate sooner; 0.5 is the fixed one of before",
+   "group": "Sharpness and frame rate"
+  },
+  {
+   "names": [
+    "ren_RenderScaleFpsStart"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "at the next start of a game",
+   "text": "`ren_RenderScaleFps`: 1 a game starts at the share the last one had 10 to 15 seconds after its start, so a slow graphics card does not begin each one with late frames at full size. The profile keeps that one share with the card, its API, the window's size and the frame rate to hold (`scfa_adaptive_start`); when one of them is another, and for a replay that is joined further along, the largest share is the start. Until a frame is late the share is tried larger twice a second, and when it climbed by more than 4 % it was too small (another program on the card then, or heavier effects): the next game starts at the largest share. 0: always the largest share, as before",
    "group": "Sharpness and frame rate"
   },
   {
@@ -6736,6 +7147,19 @@
   },
   {
    "names": [
+    "ren_HitMarksRate"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_HitMarks` on snowy ground, with `ren_HitMarksLean` and `ren_WeatherSnowRate` at work (Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates): in the tiles where the snow is worked out for one pixel of each block of 2x2, craters and burnt ground on the snow are worked out for the same pixel, and `ren_Taa` puts the pixels together as it does the snow's. Units and buildings that stand in a crater keep their outline pixel by pixel. Marks that lie under the snow are worked out as coarsely as the ground they lie on (`ren_ShadingRate`). 0: every pixel in every frame",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
     "ren_ShieldRipples"
    ],
    "kind": "console variable",
@@ -6859,6 +7283,19 @@
   },
   {
    "names": [
+    "ren_GrassCarpetTiles"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_GrassCarpet` is drawn only in the tiles of 16x16 pixels that hold some of it, and ground white with snow is told by its colour before its height and the map's layers are read; 0 draws every pixel far enough and reads the ground under all of them. The picture is the same",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
     "ren_GrassCullView"
    ],
    "kind": "console variable",
@@ -6868,6 +7305,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_Grass` looks for tufts, stones and plants only in the cells of ground the view can show; 0 in the whole square round the camera. The same ones are drawn",
+   "group": "Terrain and props"
+  },
+  {
+   "names": [
+    "ren_GrassBladeIndices"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Grass`'s tufts are drawn by a list of indices, so each corner of a blade is worked out once and not once per triangle that meets there: 7 vertices a blade and not 15; 0 every triangle's own. The picture is the same",
    "group": "Terrain and props"
   },
   {
@@ -7089,6 +7539,32 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "`ren_Weather` snow on the ground, Direct3D 12 and Vulkan: how the snow is worked out; the picture is the same. 1: each pixel works out two of the eight slow noises the snow is made of, at the middle of its 2x2 block of pixels, and the block shares them; the fine grain, the glitter and bare ground cost nothing where none shows. Where the pixels of a block lie too far apart for that (a flat view, a low resolution seen close) every pixel works out all of them. 0: every pixel works out everything. Direct3D 9 and 11 always take the old way",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_WeatherSnowRate"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_Weather` snow on the ground, where `ren_ShadingRate` works (Direct3D 12 with `ren_Taa`, on graphics cards that shade by a picture of rates): in the tiles of the picture where only ground lies that is whole under snow, the snow works out one colour for a block of 2x2 pixels: that of one of the four, another one each frame. `ren_Taa` takes it for that pixel alone and leaves the others their history, so a still picture is as fine as with every pixel worked out (after about 32 frames; at once after a jump of the camera, whose first frame works out every pixel). Ground that just came into view shows a smooth mix of the colours around until then, and the edge of a shadow that moves over the snow trails by a few pixels more. Edges of units, trees and land and everything drawn over the snow keep every pixel; the ground's normals follow `ren_WeatherSnowRateNormals`. 0: every pixel in every frame. Not while the world is drawn at another size than the view (`ren_RenderScale`), without `ren_WeatherSnowQuads`, or with `ren_TaaHistory` under 0.5",
+   "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_WeatherSnowRateNormals"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `ren_WeatherSnowRate` at work, on ground with the two original kinds of terrain shader (`TTerrain`, `TTerrainXP`; tessellated or not): the ground's normals, which give the snow its relief, are worked out once for the same blocks of 2x2 pixels, for the very pixel whose snow is worked out in that frame, with the ground's normal maps read as finely as for one pixel. So the snow gets the normal it would have had. The newer terrain shaders of maps keep a normal for every pixel. 0: a normal for every pixel",
    "group": "Sky, fog and weather"
   },
   {
@@ -7444,6 +7920,19 @@
   },
   {
    "names": [
+    "ren_UiRasterCacheMoved"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Interface: a part that the player gave a place and a size of its own (`Control:SetPlacement`, Options > Interface > Arrange the interface) reads its shapes and pictures from the raster cache, drawn once at the size it has on the screen. A part that is being pulled larger has another size each frame, so its pieces are kept once the size has stayed for 0.2 s. 0: they are worked out per pixel in every frame, as under a running transition. An Android tablet (Mali, Vulkan, 2560x1536) with all eleven parts moved and at 115 %, paused: 16.0 to 16.4 instead of 27.9 to 28.5 ms on the graphics card, 59 to 60 instead of 35 FPS, as with none moved. The two pictures differ by at most 5 of 255 (Direct3D 12, over a plain ground).",
+   "group": "Interface drawing"
+  },
+  {
+   "names": [
     "ren_UiRasterCacheRestPlaces"
    ],
    "kind": "console variable",
@@ -7656,7 +8145,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Direct3D 12: gathered particle buckets (`ren_ParticleBatch`) that follow one another and have the same blend, depth and raster state are drawn with one instanced draw instead of one each. The shaders find each particle's bucket by its number in the draw, and with it the bucket's two textures in a list of up to 48, its drag flag and its technique, so the same particles are blended in the same order; one draw takes up to 64 buckets. particle.fx gets a merged technique for each such state, written from its own shaders as it is built; until these are compiled the buckets are drawn one by one. Lights (`TLight...`), refracting particles, the buckets the two-resolution path (`ren_ParticleLowRes`) may take, and techniques of a mod whose shaders take other parameters keep their own draws. Without gathered particles, with `ren_ParticleVertices` and with the other backends nothing changes. Turning it on in a game builds the effect anew. 0 draws bucket by bucket. 2 is as 1, with the number of buckets and draws in the log now and then (`ParticleMerge:`)",
+   "text": "Direct3D 12: gathered particle buckets (`ren_ParticleBatch`) that follow one another and have the same blend, depth and raster state are drawn with one instanced draw instead of one each. The shaders find each particle's bucket by its number in the draw, and with it the bucket's two textures in a list of up to 48, its drag flag and its technique, so the same particles are blended in the same order; one draw takes up to 64 buckets. particle.fx gets a merged technique for each such state, written from its own shaders as it is built; until these are compiled the buckets are drawn one by one. Lights (`TLight...`), refracting particles, the buckets the two-resolution path (`ren_ParticleLowRes`) takes, and techniques of a mod whose shaders take other parameters keep their own draws. Without gathered particles, with `ren_ParticleVertices` and with the other backends nothing changes. Turning it on in a game builds the effect anew. 0 draws bucket by bucket. 2 is as 1, with the number of buckets and draws in the log now and then (`ParticleMerge:`)",
    "group": "Particles and effects"
   },
   {
@@ -7669,7 +8158,20 @@
    "default": "1 (0 on Android)",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Direct3D 11, 12 and Vulkan: gathered particles (`ren_ParticleBatch`) are drawn as polygons of up to eight corners round the part of their texture that shows, in place of whole squares, so the card shades fewer empty pixels. What is cut off is what adds exactly nothing, in every frame and strip the shader can show and in each mip level it reads. Inside the polygon a pixel may differ by a step or two of 255, as the card's filter rounds a little differently in other triangles. Each texture has two polygons: a close one for particles at least 1.25 times as large on the screen as a frame of their texture, and a wider one down to a quarter of that; smaller ones stay squares. Over FAF's own effects the first leaves 69% of the square and the second 77%, on average. A thread works them out as the textures come up, and the square is drawn until then. The square also stays with textures that fill it, animated ones whose particles don't all have the same frames, refracting particles, lights (`TLight...`), the buckets the two-resolution path (`ren_ParticleLowRes`) may take, `ren_ParticleVertices`, and techniques of a mod whose shaders are written another way. In a large fight on a GTX 1060 at 1920x1080 the particles take 1.05 ms of the card in place of 1.7. Works with the merged draws of `ren_ParticleMerge` and adds no draw. Turning it on in a game builds the effect anew. The log says how much of the squares is drawn, after every 32 textures (`ParticleTrim:`)",
+   "text": "Direct3D 11, 12 and Vulkan: gathered particles (`ren_ParticleBatch`) are drawn as polygons of up to eight corners round the part of their texture that shows, in place of whole squares, so the card shades fewer empty pixels. What is cut off is what adds exactly nothing, in every frame and strip the shader can show and in each mip level it reads. Inside the polygon a pixel may differ by a step or two of 255, as the card's filter rounds a little differently in other triangles. Each texture has two polygons: a close one for particles at least 1.25 times as large on the screen as a frame of their texture, and a wider one down to a quarter of that; smaller ones stay squares. Over FAF's own effects the first leaves 69% of the square and the second 77%, on average. A thread works them out as the textures come up, and the square is drawn until then. The square also stays with textures that fill it, animated ones whose particles don't all have the same frames, refracting particles, lights (`TLight...`), the buckets the two-resolution path (`ren_ParticleLowRes`) takes, `ren_ParticleVertices`, and techniques of a mod whose shaders are written another way. In a large fight on a GTX 1060 at 1920x1080 the particles take 1.05 ms of the card in place of 1.7. Works with the merged draws of `ren_ParticleMerge` and adds no draw. Turning it on in a game builds the effect anew. The log says how much of the squares is drawn, after every 32 textures (`ParticleTrim:`)",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleRampOnce"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1 (0 on Android)",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan: a particle's colour is its picture times its ramp, a second texture with the colour over its life. All pixels of a particle read the ramp at the same place, so the vertex shader reads it, once for each corner, and hands the colour on. Particles whose ramp has come to alpha 0 are left out, in the blends where nothing of them shows then (ALPHABLEND, ADD and the lights): many effects fade out long before their particles end. The picture stays the same. A particle.fx written in another way keeps its own shaders. Measured on a GTX 1060 (1080p, a paused fight with much smoke and fire), the card's time a frame: the close view goes from 17.1 to 15.8 ms with Direct3D 12 and from 12.2 to 10.9 ms with Direct3D 11, the usual height from 13.1 to 12.7 ms and from 8.2 to 7.7 ms; with Vulkan, and far out with all three, there is no difference. Not timed on a phone's card, so off on Android. Changing it in a game builds the effect anew",
    "group": "Particles and effects"
   },
   {
@@ -7748,6 +8250,19 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "Millions of pixels the viewport needs before the low-resolution path runs at all (1600x900 is 1.44, 2560x1440 3.7, 3840x2160 8.3): below that the full-resolution fill of even a nuke costs less than the passes (RX 7900 XTX). 0 = no condition. Env `SCFA_PARTICLE_LOWRES_MINVIEWPORT`",
+   "group": "Particles and effects"
+  },
+  {
+   "names": [
+    "ren_ParticleLowResAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "Direct3D 11, 12 and Vulkan, where the two-resolution path of `ren_ParticleLowRes` may run (a view of `ren_ParticleLowResMinViewport` million pixels and more, so at 4K): which buckets it takes is worked out before the particles are drawn. The others, all of them in most fights, are then drawn gathered, merged and as polygons (`ren_ParticleBatch`, `ren_ParticleMerge`, `ren_ParticleTrim`), as on a smaller view. A bucket too small to pay even if each of its particles filled the view is passed over without an estimate. 0 draws each bucket the path might take buffer by buffer, as whole squares. The same particles in the same order either way. Test: [ParticleLowResChoiceTests.cpp](../../tests/particles/ParticleLowResChoiceTests.cpp)",
    "group": "Particles and effects"
   },
   {
@@ -8026,6 +8541,19 @@
    "startup": "`/con`",
    "applies": "first world particle (startup)",
    "text": "Start with 4096 particle buffers and 400 trail-segment buffers (FAF FA-Binary-Patches #165). When exhausted, the particle pool grows one buffer at a time to 16384 and reuses them until teardown. Trails stay fixed. 0 keeps the original fixed 400 and 100. Excess particles and trail segments are dropped at the limits",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_TrailCopyWritten"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "as a buffer is filled anew",
+   "text": "Direct3D 12 and Vulkan: a pooled buffer of 100 trail pieces (20.8 KB) is copied into upload memory for every frame that draws it. Its pieces are written one behind the other and a draw reads only written ones, so only the filled part is copied. 0 copies the whole buffer. Has no effect with `ren_CopyWrittenOnly` 0",
    "group": "Renderer and graphics card"
   },
   {
@@ -8929,7 +9457,20 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "between frames",
-   "text": "Direct3D 12: writes the device's commands (draws, state, copies, barriers, ray-tracing builds) into a stream that a second thread replays into the command list, in the same order, while the frame thread prepares the next ones; the frame is still presented from the frame thread, after the replay. 1 does so when the game may use four CPUs or more, 2 always, 0 records them on the frame thread. GTX 1060 at High, 1080p, a battle on a busy computer, off and on: 171 and 186 frames a second from above, 156 and 178 zoomed out; the frame thread's work 5.2 and 3.9 ms a frame. Held to four CPUs 173 and 190, the slowest 1 % of frames 12.9 and 9.8 ms. Tried on NVIDIA cards only. A test draws the same frames both ways and compares every byte. `SCFA_D3D12_LIST_TIME=1` (environment) logs every 600 frames the calls and the time the command list takes, on which thread, and the calls of each kind",
+   "text": "Direct3D 12: writes the device's commands (draws, state, copies, barriers, ray-tracing builds) into a stream that a second thread replays into the command list, in the same order, while the frame thread prepares the next ones; `d3d_ShowAhead` says which thread presents the frame. 1 does so when the game may use four CPUs or more, 2 always, 0 records them on the frame thread. GTX 1060 at High, 1080p, a battle on a busy computer, off and on: 171 and 186 frames a second from above, 156 and 178 zoomed out; the frame thread's work 5.2 and 3.9 ms a frame. Held to four CPUs 173 and 190, the slowest 1 % of frames 12.9 and 9.8 ms. Tried on NVIDIA cards only. A test draws the same frames both ways and compares every byte. `SCFA_D3D12_LIST_TIME=1` (environment) logs every 600 frames the calls and the time the command list takes, on which thread, and the calls of each kind",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "d3d_ShowAhead"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "at each frame's end",
+   "text": "Direct3D 12, with `d3d_DrawThread` on: a frame is finished and presented by the draw thread right after its last draw, while the frame thread goes on with the interface, the camera and the simulation's news; the frame thread waits for it before it draws again. 0: the frame thread waits for the replay and presents when the next frame starts, so a finished frame lies through all of that first. The picture is the same and reaches the screen earlier. Presented from the frame thread as before with vertical sync, a frame limit (the limiter's even spacing stays), exclusive full screen, the performance panel or `d3d_SlowFrameLog`. In a battle at 1080p on a TITAN RTX the present took 0.37 ms of the frame thread and the wait for the replay 0.24 ms a frame. A test checks that the present comes behind its list and before its signal; the presents themselves are not tested",
    "group": "Renderer and graphics card"
   },
   {
@@ -10906,7 +11447,7 @@
    "default": "—",
    "startup": "command line",
    "applies": "startup only",
-   "text": "The legacy launch: FAF's Java client and its ICE adapter run the lobby over GPGNet, as for the original game ([LEGACY_GPGNET.md](../network/LEGACY_GPGNET.md)). Taken for any featured mod from any build, never with `/scfahandoff`, `/nativenet`, `/rejoin` or `/connectserver`"
+   "text": "The legacy launch: FAF's Java client and its ICE adapter run the lobby over GPGNet, as for the original game ([LEGACY_GPGNET.md](../network/LEGACY_GPGNET.md)). With `/nativenet` the client runs no adapter and the game links every peer itself. Taken for any featured mod from any build, never with `/scfahandoff` or `/connectserver`, and with `/rejoin` only when `/nativenet` is there too"
   },
   {
    "names": [

@@ -31,6 +31,7 @@
 #include "moho/render/UiBackdrop.h"
 #include "moho/render/WideBloomRenderer.h"
 #include "moho/particles/ParticleLowRes.h"
+#include "moho/particles/MovementDust.h"
 #include "moho/render/lighting/ModernLighting.h"
 #include "moho/render/lights/LightBinding.h"
 #include "moho/render/lights/LightDebugView.h"
@@ -67,15 +68,6 @@
 
 namespace
 {
-  /*
-   * Rebinds one `shared_ptr<TerrainCommon>` from a raw pointer and releases
-   * prior ownership. The real `boost::shared_ptr<TerrainCommon>::reset(T*)`
-   * this delegates to internally constructs a fresh `shared_count(T*)` control
-   * block before releasing the old one; this single call covers both.
-   *
-   * Callers call `mTerrain.reset(IRenTerrain::Create())`.
-   */
-
   // Added in our engine implementation: whether a world view drew on the head this frame; without one (the menus)
   // the glass panels have nothing behind them to blur.
   bool gWorldDrawnThisFrame = false;
@@ -1957,6 +1949,13 @@ void moho::WRenViewport::RenderWorldView(
   }
   UpdateRenderViewportCoordinates();
 
+  // Added in our engine implementation (ren_LightsAhead): a worker chooses the frame's lights until BeginFrame below.
+  const moho::lights::FrameWorkScope lightsScope;
+  if (worldView->mTerrain) {
+    const scfa::gal::RenderProfileScope profileLights("LightsStart");
+    moho::lights::StartFrame(moho::REN_GetGameTick(), moho::REN_GetSimDeltaSeconds(), *unjitteredCamera);
+  }
+
   // Render the atmosphere/cloud sky dome for this world view before the terrain
   // composite pass (guarded by the ren_SkyDome tuning flag).
   if (moho::ren_SkyDome) {
@@ -2099,6 +2098,7 @@ void moho::WRenViewport::RenderWorldView(
     // Added in our engine implementation (ren_FarTrees)
     moho::FarTrees::Get().Choose(*mCam, mCam->viewport.r[1], moho::MeshAutoLodPixels(*mCam));
   }
+  moho::TemporalAA::Get().NoteUnits(*meshRenderer); // Added in our engine implementation (ren_TaaMotion)
   // A frame without a shadow map builds the ray-traced scene from this batch (ren_RayViewBatch).
   moho::RayScene::Instance().SubmitFromViewBatch(*meshRenderer, meshRenderer->meshes);
   // Added in our engine implementation (ren_HiddenUnits): units behind a hill, painted on the ground while the head's
@@ -2471,6 +2471,7 @@ void moho::WRenViewport::RenderWorldView(
   }
   {
     const scfa::gal::RenderProfileScope profileEffects("Effects");
+    moho::movementdust::View(worldView->mView->CameraGetZoom(), worldView->mView->GetMaxZoom());
     RenderEffects(false);
   }
   {
@@ -2709,6 +2710,7 @@ void moho::WRenViewport::Render(
     const scfa::gal::RenderProfileScope profileUiFrames("UiFrames");
     uiManager->RenderFrames(mHead, mPrimBatcher.get());
   }
+  moho::HdrRenderer::Get().EndHeadFrames(); // Added in our engine implementation (ren_HdrBeginRect)
 
   // Range-ring category filter, refreshed from the session's overlay filters
   // before any world view draws.

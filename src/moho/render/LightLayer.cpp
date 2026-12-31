@@ -31,6 +31,7 @@ namespace moho
   int ren_LightCopySkip = 2;
   int ren_LightLayerQuads = 1;
   int ren_LightFuse = 2;
+  int ren_LightOpenShared = 1;
 
   extern bool ren_Terrain;
 
@@ -66,6 +67,13 @@ namespace moho
       "the frame too, and the fog of ren_Atmosphere is blurred with fewer steps; 2 (the default) also leaves out "
       "ground no light reaches, found by a small pass before it; 0 as before.",
       &ren_LightFuse
+    );
+
+    TConVar<int> gTConVar_ren_LightOpenShared(
+      "ren_LightOpenShared",
+      "The small pass of ren_LightFuse 2 that finds ground no light reaches: 1 (the default) neighbouring cells share "
+      "the points they read, 0 each reads all of its own, as before. The cells found are the same.",
+      &ren_LightOpenShared
     );
 
     /** Must match the cbuffer in LightLayerShader.h. */
@@ -169,6 +177,12 @@ namespace moho
         surface.sourceBytes = fused.size();
         surface.computeEntry = "LayerOpenCS";
         mOpen = device->CreateGpuProgram(surface);
+        const std::string shared = fused + kLightLayerOpenSharedShaderSource;
+        surface.name = "LightLayerOpenShared";
+        surface.source = shared.c_str();
+        surface.sourceBytes = shared.size();
+        surface.computeEntry = "LayerOpenSharedCS";
+        mOpenShared = device->CreateGpuProgram(surface);
         draw.source = fused.c_str();
         draw.sourceBytes = fused.size();
         draw.name = "LightLayerOverFused";
@@ -397,13 +411,15 @@ namespace moho
       return nullptr;
     }
     scfa::gal::GpuDispatch dispatch{};
-    dispatch.program = mOpen.get();
+    const bool shared = ren_LightOpenShared > 0 && mOpenShared != nullptr;
+    const std::uint32_t each = shared ? kLayerOpenShared : 8U; // elements a thread group makes, each way
+    dispatch.program = (shared ? mOpenShared : mOpen).get();
     dispatch.bindings.constants = constants;
     dispatch.bindings.constantBytes = constantBytes;
     dispatch.bindings.readBuffers[0] = mPoints;
     dispatch.bindings.writeBuffers[1] = cells;
-    dispatch.groupsX = (across + 7U) / 8U;
-    dispatch.groupsY = (down + 7U) / 8U;
+    dispatch.groupsX = (across + each - 1U) / each;
+    dispatch.groupsY = (down + each - 1U) / each;
     const scfa::gal::RenderProfileScope scope("LayerOpen"); // render profile: the cells without light
     mDevice->DispatchGpuProgram(dispatch);
     return cells;

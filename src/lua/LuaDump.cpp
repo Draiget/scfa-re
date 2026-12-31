@@ -1,5 +1,6 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
+#include "lua/LuaJoinedOps.h"
 #include "lua/LuaUndump.h"
 
 #include <cstddef>
@@ -151,7 +152,10 @@ namespace LuaPlus
     )
     {
       LuaDumpInt(prototype->sizecode, dumpState);
-      LuaDumpBlock(prototype->code, static_cast<std::size_t>(prototype->sizecode) * sizeof(Instruction), dumpState);
+      for (int at = 0; at < prototype->sizecode; ++at) {
+        const Instruction instruction = lua::joined_ops::Plain(prototype->code[at]);
+        LuaDumpBlock(&instruction, sizeof(instruction), dumpState);
+      }
     }
 
     /**

@@ -148,6 +148,18 @@ namespace moho
       source.clear();
     }
 
+    void AppendParticles(
+      SParticleBuffer& target,
+      SParticleBuffer& produced
+    )
+    {
+      // A chunk uses local indices. Rebase them before appending its particles.
+      for (auto& source : produced.mGroundAttachments)
+        source.index += target.mParticles.size();
+      AppendInOrder(target.mGroundAttachments, produced.mGroundAttachments);
+      AppendInOrder(target.mParticles, produced.mParticles);
+    }
+
     [[nodiscard]] fa::string BuildParticleTexturePath(
       const fa::string& textureName,
       const char* const defaultPath
@@ -314,7 +326,8 @@ namespace moho
     Entity* const entity,
     const int boneIndex,
     const char* const blueprintName,
-    const int armyIndex
+    const int armyIndex,
+    const bool movement
   )
   {
     Sim* const sim = GetSim();
@@ -329,6 +342,9 @@ namespace moho
     );
 
     effect->SetBone(entity, boneIndex);
+    if (movement) {
+      static_cast<CEfxEmitter*>(effect)->NoteAttachment(EffectOpEntity(entity), boneIndex);
+    }
 
     // Plan WP9.1: recorded once the effect exists and is attached.
     EFFECT_Op(
@@ -337,7 +353,8 @@ namespace moho
        .entity = EffectOpEntity(entity),
        .bone = boneIndex,
        .army = armyIndex,
-       .blueprint = EffectOpBlueprint(blueprint)}
+       .blueprint = EffectOpBlueprint(blueprint),
+       .landMovement = movement}
     );
 
     return effect;
@@ -696,7 +713,7 @@ namespace moho
       if (target == nullptr) {
         target = mSim->GetParticleBuffer(); // created on first use, as the first serial append would
       }
-      AppendInOrder(target->mParticles, produced.mParticles);
+      AppendParticles(*target, produced);
       AppendInOrder(target->mTrails, produced.mTrails);
       AppendInOrder(target->mBeams, produced.mBeams);
     }
@@ -795,7 +812,7 @@ namespace moho
         if (target == nullptr) {
           target = mSim->GetParticleBuffer();
         }
-        AppendInOrder(target->mParticles, produced.mParticles);
+        AppendParticles(*target, produced);
         AppendInOrder(target->mTrails, produced.mTrails);
         AppendInOrder(target->mBeams, produced.mBeams);
       }

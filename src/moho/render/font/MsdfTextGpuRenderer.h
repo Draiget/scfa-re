@@ -24,6 +24,7 @@
 #include <vector>
 
 #include <memory>
+#include <optional>
 #include "moho/math/VMatrix4.h"
 #include "moho/render/d3d/CD3DPrimBatcher.h"
 #include "moho/ui/UiKeptBlocks.h"
@@ -87,6 +88,31 @@ namespace moho
   extern bool ui_DrawLayers;
 
   /**
+   * Added in our engine implementation: a view that only makes everything larger or smaller and moves it, for good (a
+   * control with a place of its own, moho/ui/UiPlacement.h): point p is on the screen at p * scale + (x, y). The raster
+   * cache keeps its pieces at their size there, so that they are read texel by pixel as under none.
+   */
+  struct UiRestingView
+  {
+    float scale = 1.0f;
+    float x = 0.0f;
+    float y = 0.0f;
+    [[nodiscard]] float X(
+      const float value
+    ) const noexcept
+    {
+      return value * scale + x;
+    }
+    [[nodiscard]] float Y(
+      const float value
+    ) const noexcept
+    {
+      return value * scale + y;
+    }
+    bool operator==(const UiRestingView&) const = default;
+  };
+
+  /**
    * Added in our engine implementation: the quads one control queued when every piece came from the raster cache,
    * with the cache tickets they read, to queue again unchanged (MsdfTextGpuRenderer::Replay).
    */
@@ -95,6 +121,7 @@ namespace moho
     std::vector<MsdfUiQuad> quads;
     std::vector<UiRasterCache::Ticket> tickets;
     scfa::Rect2f clip{};
+    UiRestingView view; // the pieces it reads were drawn for this one
     bool clipped = false;
     bool valid = false;
   };
@@ -226,6 +253,8 @@ namespace moho
     [[nodiscard]] bool KeptUsable(CD3DPrimBatcher& batcher, const MsdfKeptQuads& kept);
     /** Queues kept quads that are KeptUsable again. */
     void QueueKept(CD3DPrimBatcher& batcher, const MsdfKeptQuads& kept);
+    /** The batcher's view is a resting one (UiRestingView) until this is called again: false when it moves. */
+    void SetViewRests(bool rests) noexcept;
     /** The settings kept quads depend on, in one number. */
     [[nodiscard]] static std::uint64_t KeptSwitches();
 
@@ -266,8 +295,9 @@ namespace moho
       std::uint32_t color = 0u;
       float rect[4] = {};                     // a picture's left, top, right, bottom on the screen
       float uv[4] = {0.0f, 0.0f, 1.0f, 1.0f}; // the part of the picture shown there
-      float originX = 0.0f;
+      float originX = 0.0f; // of the piece on the screen, where `view` puts what `shape` and `rect` give
       float originY = 0.0f;
+      UiRestingView view;
       bool strip = false; // only the part of the shape in `rect`: a border strip of a box too large to keep whole
       // A box's middle as one row of texels, one per screen row (it changes only down the box): `rowLen` of them
       // from screen row `rowTop`, read at local x `rowU`; with `hasUnder`, `under`'s middle under it.
@@ -285,6 +315,8 @@ namespace moho
 
     /** Draws the pending quads with `program`, `composite` and `cacheMode` (the shader's CacheMode). */
     void DrawPending(scfa::gal::GpuProgram* program, const VMatrix4& composite, float alpha, std::uint32_t cacheMode);
+    /** The view of `batcher`, for reading pieces from the raster cache under it; nothing for one that moves them. */
+    [[nodiscard]] std::optional<UiRestingView> CacheView(const CD3DPrimBatcher& batcher) const;
     /** Pending quads keep to one batcher and its matrices. */
     void PrepareFor(CD3DPrimBatcher& batcher);
     /** The file pack `pack` and the Lua-made pictures' pack on the GPU as they are now; false when it can't be. */
@@ -380,6 +412,7 @@ namespace moho
     bool mCacheFailed = false; // its texture could not be made: everything is drawn directly
     MsdfRetained* mRetaining = nullptr; // BeginRetain's record, and whether all it got came from the cache
     bool mRetainCached = false;
+    bool mViewRests = false; // SetViewRests
     // ui_KeptBlocks: the piece being noted: its quads are mPending's from `first` on while `draw` is the draw's number
     struct Piece
     {

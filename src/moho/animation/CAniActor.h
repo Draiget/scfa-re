@@ -12,6 +12,7 @@
 #include "scfa/core/utils/SharedPtrUtils.h"
 #include "moho/containers/TDatList.h"
 #include "moho/render/camera/VTransform.h"
+#include "moho/unit/UnitTickStamps.h"
 
 namespace scfa
 {
@@ -323,6 +324,7 @@ namespace moho
     if (actor != nullptr) {
       actor->mPoseAsleep = false;
       actor->mPoseQueueKept = 0u; // Added in our engine implementation (sim_PoseQueueKept)
+      UNIT_NoteInputObject(&actor->mPoseEdited);
     }
   }
 

@@ -45,6 +45,8 @@ namespace moho
    */
   void SetSnowGroundBuilt(bool built, bool quads);
   [[nodiscard]] bool SnowGroundBuilt();
+  /** The lying snow of this view is drawn in blocks of 2x2 pixels where only it shows (ren_WeatherSnowRate). */
+  [[nodiscard]] bool SnowInBlocks();
 
   class Weather
   {
@@ -53,6 +55,8 @@ namespace moho
 
     /** `ren_Weather` is on, or wetness or snow from earlier weather is still fading; and the renderer can draw it. */
     [[nodiscard]] bool IsActive();
+    /** Whether rain or a thunderstorm is active locally. */
+    [[nodiscard]] bool Raining() const;
     /** Before a view's passes: the strikes due in what it shows begin, and their light on it is worked out. */
     void FollowStorm(const GeomCamera3& camera, float zoom);
     // How much snow lies, 0 to 1 (it builds up and melts over ren_WeatherRampSeconds).
@@ -91,7 +95,8 @@ namespace moho
       scfa::gal::GpuBuffer* heights = nullptr; ///< the map's heights, two 16-bit samples a word; null: nowhere
       std::int32_t width = 0;
       std::int32_t height = 0;
-      float from = 0.0f; ///< how high over the strip the waves keep bare, world units
+      float water = 0.0f;  ///< the water's level: a strip above it stays bare
+      float amount = 0.0f; ///< how much snow lies, 0..1
     };
     /** As the last frame drew it on `device`. */
     [[nodiscard]] SnowedGround GroundUnderSnow(const scfa::gal::Device& device) const;

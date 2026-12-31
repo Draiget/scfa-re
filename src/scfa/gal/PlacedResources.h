@@ -94,6 +94,14 @@ namespace scfa::gal
   extern int gD3D12DrawThread;
 
   /**
+   * Added in our engine implementation: with a draw thread, a Direct3D 12 frame is finished and shown by it right after
+   * the frame's last draw, while the frame thread goes on with the interface and the camera. 0: the frame thread shows
+   * it when the next frame starts. When it applies: backends/d3d12/ShowAhead.h. Console variable `d3d_ShowAhead`
+   * (moho), taken up at each frame's end.
+   */
+  extern int gD3D12ShowAhead;
+
+  /**
    * Added in our engine implementation: the Direct3D 12 device leaves out a state call that repeats what the command
    * list already holds (the same pipeline, vertex and index buffers, root arguments, topology, blend factor, stencil
    * reference, viewport and scissor as the call before). The device sets all of them for every draw. 0: every call

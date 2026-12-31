@@ -161,6 +161,7 @@ scfa_tool(ALL python RELEASE 3.15.3
   TAG python/cpython v<release>
   JUDGED PSF-2026-54 "a second answer behind the first one: urllib.request, which our scripts call, closes after each"
   JUDGED PSF-2026-56 "in ssl.get_server_certificate, which nothing here calls"
+  JUDGED CVE-2026-159501 "in asyncio, which no script here uses"
   # The builds of Python that uv installs. The jobs take theirs with actions/setup-python, which compares no digest: it only
   # runs scripts there.
   URL linux-x64 https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-<release>+20261215-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz
@@ -386,6 +387,7 @@ scfa_library(ffmpeg RELEASE 9.1
   JUDGED CVE-2026-156392,CVE-2026-156393,CVE-2026-156394,CVE-2026-156395,CVE-2026-156396,CVE-2026-156397 "in libavfilter, which is not built"
   JUDGED CVE-2026-156398,CVE-2026-156401,CVE-2026-156402,CVE-2026-156403,CVE-2026-156404,CVE-2026-156405 "in libavfilter, which is not built"
   JUDGED CVE-2026-156406,CVE-2026-156408,CVE-2026-156411,CVE-2026-156412,CVE-2026-156416 "in libavfilter, which is not built"
+  JUDGED CVE-2026-161862,CVE-2026-161863,CVE-2026-161864,CVE-2026-161865,CVE-2026-161866 "in libavfilter, which is not built"
   JUDGED CVE-2026-58049 "in the RASC decoder, which is not built"
   JUDGED CVE-2026-155675 "in the setts bitstream filter, which is not built"
   JUDGED CVE-2026-150646 "needs parameters for the scaler. FfmpegSfdDecoder.cpp gives none, and scales bilinear"

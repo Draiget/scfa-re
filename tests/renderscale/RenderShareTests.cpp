@@ -72,10 +72,11 @@ namespace
     EXPECT_FLOAT_EQ(asked(0.0f, 0.3f), 0.3f); // the smaller of the two
   }
 
-  // The last limit is half of the chosen picture. As half of the window it drew a small picture larger than asked for.
+  // The last limit is a third of the chosen picture. As a part of the window it drew a small picture larger than asked
+  // for.
   TEST(
     RenderShare,
-    HalfOfThePictureIsTheLeast
+    AThirdOfThePictureIsTheLeast
   )
   {
     const auto width = [](const float setting, const int window, const int height, const int chosen, const int tall) {
@@ -88,10 +89,10 @@ namespace
     EXPECT_EQ(width(-1.0f, 3840, 2160, 1280, 720), 1280U);
     EXPECT_EQ(width(1.0f, 3840, 2160, 1280, 720), 1280U);
     EXPECT_EQ(width(0.5f, 3840, 2160, 1920, 1080), 960U);
-    EXPECT_EQ(width(0.25f, 3840, 2160, 1920, 1080), 960U);
+    EXPECT_EQ(width(0.25f, 3840, 2160, 1920, 1080), 640U);
     // Without a chosen size the limits are those of the window.
     EXPECT_EQ(width(-1.0f, 3840, 2160, 0, 0), 2880U);
-    EXPECT_EQ(width(0.25f, 3840, 2160, 0, 0), 1920U);
+    EXPECT_EQ(width(0.25f, 3840, 2160, 0, 0), 1280U);
     EXPECT_EQ(width(0.9995f, 3840, 2160, 0, 0), 3840U);
     // Above 100 %, twice the picture is the most.
     EXPECT_EQ(width(1.5f, 1920, 1080, 0, 0), 2880U);

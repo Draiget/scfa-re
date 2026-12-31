@@ -89,7 +89,6 @@
   },
   "math/simd": {
    "src/legacy/math/Libm.cpp": 1,
-   "src/legacy/math/X87Math.cpp": 3,
    "src/legacy/math/X87Soft.h": 1,
    "src/moho/animation/CAnimationManipulator.cpp": 8
   },

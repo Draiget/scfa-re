@@ -98,6 +98,7 @@ namespace
                      Rect = function(parent, color) local rect = Control() rect.parent = parent rect.color = color return rect end,
                      Panel = function() return Control() end, Title = function() return Control() end, HitArea = Noop,
                      SizeFromEdges = function() end, Brackets = function() end, WheelArea = function() end,
+                     ChosenText = function() return 'chosen' end,
                      WheelNotches = function(event) return event.WheelRotation > 0 and -1 or 1 end }
           elseif path == '/scfa/modules/lua/ui/launcher/avatars.lua' then
             -- avatarOf: login -> address; avatarFiles: address -> the picture once it is there
@@ -140,13 +141,15 @@ namespace
               function image:SetTexture(texture) self.texture = texture self.loads = self.loads + 1 end
               return image
             end }
+          elseif path == '/scfa/modules/lua/ui/launcher/look.lua' then
+            return { Metal = function() return false end, Modern = function() return false end }
           elseif path == '/lua/maui/group.lua' then
             return { Group = Control }
           elseif path == '/lua/lazyvar.lua' then
             return { Create = Var }
           elseif path == '/lua/maui/layouthelpers.lua' then
             return { SetHeight = Noop, AtLeftIn = Noop, AtVerticalCenterIn = Noop, FillParent = Noop, AtCenterIn = Noop,
-                     InvScaleNumber = function(n) return n end,
+                     ScaleNumber = function(n) return n end, InvScaleNumber = function(n) return n end,
                      SetWidth = function(control, width) control.Width:Set(width) end,
                      SetDimensions = function(control, width, height)
                        if control.Width then control.Width:Set(width) control.Height:Set(height) end
@@ -563,6 +566,42 @@ namespace
       return panel.Left() .. ',' .. panel.Top() .. ',' .. panel.Width() .. ',' .. panel.Height()
     end
   )";
+
+  // Issue #1411: the tabs under Play, one more than before, end inside their row in the longest language.
+  TEST_F(
+    LuaLauncherWidgets,
+    TheTabsOfAStripStandCloserWhereTheirRowIsShort
+  )
+  {
+    Run(R"LUA(
+      local tabs = Tabs(screen, { { 'a', 'A' }, { 'b', 'B' }, { 'c', 'C' }, { 'd', 'D' } }, Noop)
+      function tabs:IsHidden() return false end
+      for _, tab in tabs.items do
+        tab.label.Left:Set(tab.Left)
+        tab.label.Width:Set(100)
+      end
+      local function Gaps(room, first)
+        tabs.Left:Set(0)
+        tabs.Right:Set(room)
+        local ends = tabs.items[4].Right()
+        local gap = tabs.items[2].Left() - tabs.items[1].Right()
+        assert(tabs.items[4].Left() - tabs.items[3].Right() == gap)
+        return gap, ends
+      end
+      -- A page's own tabs say nothing of their room: always the same.
+      assert(Gaps(300) == 28)
+      tabs.fits = true
+      assert(Gaps(1000) == 28)
+      local gap, ends = Gaps(460)
+      assert(gap == 20 and ends == 460, gap .. ' ' .. ends)
+      assert(Gaps(300) == 10)
+      -- The number of open games beside the first takes its room too.
+      tabs.items[1].count.Width:Set(22)
+      tabs:Set('a', { a = 12 })
+      gap, ends = Gaps(490)
+      assert(gap == 20 and ends <= 490, gap .. ' ' .. ends)
+    )LUA");
+  }
 
   TEST_F(
     LuaLauncherWidgets,

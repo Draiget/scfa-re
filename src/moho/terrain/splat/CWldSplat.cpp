@@ -1246,16 +1246,7 @@ namespace moho
       return;
     }
 
-    // against each node's value (isNil), tracks the last-visited
-    // node and descent direction, and on reaching a leaf either returns the
-    // existing equal node with second=false (duplicate area, matching this loop's
-    // "if (seenAreas.insert(area).second)" guard) or calls buy_node+link
-    // (insert_at, below) and returns the fresh node with second=true. Was wrongly
-    // classified external_dependency ("all-external-callees thunk... no engine
-    // references") -- the body is pure std::set<float> RB-tree descent with no
-    // third-party calls at all. Reached directly from seenAreas.insert(area)
-    // below.
-    // Calls buy_node then repairs red-red violations.
+    // Each area counts once, however many decals have it.
     std::set<float> seenAreas;
     std::vector<float> distinctAreas;
 

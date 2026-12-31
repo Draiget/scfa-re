@@ -187,6 +187,11 @@ local function GameScale()
     return display and MatchScale(display) or 1
 end
 
+--- The layout scale a match gets in the current window: what the menus show of its interface is measured by it.
+function OfMatch()
+    return Effective(GameScale())
+end
+
 --- The menus' scale: the profile's `menu_scale`; before it has one the display's where the match follows it, else the
 --- match's. The profile is a file the player can edit: anything but a number counts as unset.
 local function MenuScale()
@@ -450,9 +455,13 @@ local function RebuildMainMenu()
     if opened and Dialog.ScfaWhenClosed and Dialog.ScfaWhenClosed(RebuildMainMenu) then
         return true
     end
-    -- Over the launcher's battle (a session runs under it) the launcher alone is built again there (battle.lua).
+    -- Over the launcher's battle (loading or running under it) the launcher updates in place without killing the battle.
+    local Battle = import('/scfa/modules/lua/ui/launcher/battle.lua')
+    if Battle.Loading() then
+        return true
+    end
     if SessionIsActive() then
-        return import('/scfa/modules/lua/ui/launcher/battle.lua').RebuildLauncher()
+        return Battle.RebuildLauncher()
     end
     if not (mainMenuVisible or optionsFromMainMenu) then
         return false
@@ -588,7 +597,8 @@ function OnMenuChosen(key, value, startup)
     ForkThread(function()
         WaitSeconds(0)
         menuPending = false
-        if inMenu and not import('/scfa/modules/lua/ui/launcher/battle.lua').Leave('Options') then
+        if inMenu then
+            -- Apply in place over a loading or running background battle so changing menu scale does not tear it down.
             Apply(GameScale())
         end
     end)

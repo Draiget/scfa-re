@@ -123,7 +123,13 @@ namespace
       Run(std::string(std::istreambuf_iterator<char>(switchMod), {}) + R"(
         switchMod = { ModForMaps = ModForMaps, Possible = Possible, Switch = Switch, TakeAction = TakeAction })");
       Run(std::string(std::istreambuf_iterator<char>(battle), {}) + R"(
-        battle = { Leave = Leave, TakePending = TakePending, Loading = Loading, InBattle = InBattle }
+        battle = { Leave = Leave, TakePending = TakePending, Loading = Loading, InBattle = InBattle, Broke = Broke,
+          FrontEnd = FrontEnd, MayStart = MayStart }
+        function BattleShows() -- as Start and OnGameUI leave it
+          loading = true
+          data.scfa_battle_starts = { started = 1, failed = 0, shown = true,
+            broke = data.scfa_battle_starts and data.scfa_battle_starts.broke }
+        end
         function StartLoading() loading = true end
       )");
       Run(std::string(std::istreambuf_iterator<char>(launcher), {}) + R"(
@@ -156,7 +162,6 @@ namespace
         function NewLauncher(fields) return setmetatable(fields, Launcher) end
         function SetCurrent(launcher) current = launcher end
         function Current() return current end
-        function AgainOn(game, status) return StartsAgainOn(game, status) end
         function Resume()
           session = nil
           local action = Battle.TakePending()
@@ -357,6 +362,41 @@ namespace
     EXPECT_EQ(Num("return opened + restarts * 10"), 1.0);
     Run("refusal = 'a match is running' On('coop'):Skirmish()");
     EXPECT_EQ(Num("return opened + restarts * 10"), 1.0);
+  }
+
+  // Issue #1411: the saved skirmishes, in the window the room's button opens, without a room first.
+  TEST_F(
+    LuaLauncherHost,
+    TheLauncherOffersASavedSkirmish
+  )
+  {
+    Run(R"(
+      ForkThread = noop
+      local imports = import
+      function import(path)
+        if path ~= '/lua/ui/dialogs/saveload.lua' then return imports(path) end
+        return { CreateLoadDialog = function(host, back, kind) shown = { host, back, kind or 'skirmish' } end }
+      end
+      function FafOnline_Status() return { loadedMod = loaded } end
+      function FafOnline_RestartOn(mod, action) restarts, asked = restarts + 1, action return true end
+      function On(mod)
+        loaded, restarts, shown = mod, 0, nil
+        launcher = NewLauncher({ page = 'online', StopSounds = noop, ShowPage = noop,
+          OpenScreen = function(self, name, open) open('the screen', 'the way back') end })
+        return launcher
+      end
+      On('faf'):LoadSkirmish())");
+    EXPECT_EQ(Str("return table.concat(shown, ', ')"), "the screen, the way back, skirmish");
+    // From co-op's files it goes to the usual ones first, and on with it there.
+    Run("On('coop'):LoadSkirmish()");
+    EXPECT_EQ(Num("return restarts"), 1.0);
+    EXPECT_TRUE(Bool("return shown == nil and asked.what == 'LoadSkirmish'"));
+    Run(R"(
+      function GetSystemTimeSeconds() return 10 end
+      On('faf')
+      launcher.resume, launcher.resumeSince = asked, 0
+      launcher:ResumeWithoutLobby())");
+    EXPECT_TRUE(Bool("return shown ~= nil"));
   }
 
   // The player is signed in already when the menus come up on the other files, so a page asks while it is built: what
@@ -661,23 +701,6 @@ namespace
     EXPECT_EQ(Num("return joins"), 1.0);
   }
 
-  TEST_F(
-    LuaLauncherServerGame,
-    ANewStartIsAnnouncedBeforeTheClick
-  )
-  {
-    Run("server, nomads = { source = 'server', featuredMod = '' }, { source = 'faf', featuredMod = 'nomads' }");
-    Run("function FafOnline_SwitchTo() return true end");
-    Run("function Said(game, mod) loaded = mod return tostring(AgainOn(game, { loadedMod = mod })) end");
-    EXPECT_EQ(Str("return Said(server, 'nomads')"), "faf");
-    EXPECT_EQ(Str("return Said(server, 'fafdevelop')"), "faf");
-    EXPECT_EQ(Str("return Said(server, 'coop')"), "nil"); // in place
-    EXPECT_EQ(Str("return Said(server, 'faf')"), "nil");
-    EXPECT_EQ(Str("return Said(server, '')"), "nil");
-    EXPECT_EQ(Str("return Said(nomads, 'faf')"), "nomads");
-    EXPECT_EQ(Str("return Said(nomads, 'nomads')"), "nil");
-  }
-
   // The files of a replay's version came, but a search began meanwhile: the next Watch still plays it on them.
   TEST_F(
     LuaLauncherHost,
@@ -728,6 +751,9 @@ namespace
       function import(path)
         if path == '/scfa/modules/lua/ui/launcher/lang.lua' then return launcherLang end
         if path == '/lua/user/prefs.lua' then return real(path) end
+        if path == '/scfa/modules/lua/ui/remaster/vector.lua' then
+          return { Palette = function() return { glow = '000000', core = '000000', dim = '000000', soft = '000000' } end }
+        end
         return Any()
       end)");
     Run(std::string(std::istreambuf_iterator<char>(matchPage), {}) + R"(
@@ -938,6 +964,35 @@ namespace
     EXPECT_EQ(Str("return switchMod.ModForMaps({ loadedMod = 'tutorials' })"), "faf");
     EXPECT_EQ(Str("return switchMod.ModForMaps({ loadedMod = 'fafbeta' })"), "fafbeta");
     EXPECT_EQ(Str("return switchMod.ModForMaps({ loadedMod = '' })"), "");
+  }
+
+  // One whose simulation breaks after it was shown comes back once, and then not again for this run of the program.
+  TEST_F(
+    LuaLauncherHost,
+    AMenuBattleThatBreaksTwiceIsNotStartedAgain
+  )
+  {
+    Run("WARN = noop function FafOnline_Status() return { match = 'idle' } end Wanted = function() return true end");
+    Run("RestoreSound, Backdrop = noop, noop BattleShows()");
+    EXPECT_TRUE(Bool("return battle.Broke()"));
+    Run("battle.FrontEnd()");
+    EXPECT_TRUE(Bool("return not battle.Broke() and battle.MayStart()")); // what breaks now is another game
+    Run("BattleShows()");
+    EXPECT_TRUE(Bool("return battle.Broke()"));
+    Run("battle.FrontEnd()");
+    EXPECT_FALSE(Bool("return battle.MayStart()"));
+    EXPECT_EQ(Num("return data.scfa_battle_starts.failed"), 0.0); // counted once, not also as never shown
+  }
+
+  // What fails after the battle was left is the player's game, and they hear of it.
+  TEST_F(
+    LuaLauncherHost,
+    AGameThatFailsAfterTheMenuBattleIsNotTakenForIt
+  )
+  {
+    Run("BattleShows() session = 'menu' battle.Leave('HostRequest', {})");
+    EXPECT_FALSE(Bool("return battle.Broke()"));
+    EXPECT_TRUE(Bool("return data.scfa_battle_starts.broke == nil"));
   }
 
   TEST_F(

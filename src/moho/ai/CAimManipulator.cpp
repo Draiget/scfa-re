@@ -792,9 +792,7 @@ bool moho::CAimManipulator::ManipulatorUpdate()
 
   bool isWeaponLabelMatch = false;
   if (weapon != nullptr) {
-    fa::string weaponLabel;
-    (void)weapon->GetLabel(&weaponLabel);
-    isWeaponLabelMatch = (_stricmp(weaponLabel.c_str(), this->mLabel.c_str()) == 0);
+    isWeaponLabelMatch = (_stricmp(weapon->mLabel.c_str(), this->mLabel.c_str()) == 0);
   }
 
   if (isWeaponLabelMatch) {

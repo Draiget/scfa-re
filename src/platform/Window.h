@@ -173,6 +173,13 @@ namespace platform::window
 #endif
   }
 
+  // The window manager can toggle fullscreen independently of the game's display option, even without a resize.
+  inline constexpr bool kWindowManagerSizesFrame = SCFA_PLATFORM_LINUX && !SCFA_PLATFORM_ANDROID;
+  inline constexpr bool kFollowsSystemFullscreen = SCFA_PLATFORM_MACOS || kWindowManagerSizesFrame;
+
+  // Wayland: the compositor places and tiles windows, and a size asked for afterwards replaces the tile's.
+  [[nodiscard]] bool CompositorPlacesWindows();
+
   // Full screen at a resolution other than the display's own, the display switches to it and the window covers it. The
   // desktop mode comes back when the window leaves it (SetFullscreen false, or this call with the desktop's size).
   // Changes nothing and returns false where ChangesDisplayMode is false.

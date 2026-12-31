@@ -31,6 +31,17 @@ namespace scfa::server
     const std::string* text = nullptr;
   };
 
+  // Optional view lane 13. Bit i refers to op i of this client's effects
+  // lane, after filtering and including any re-sends. Omit trailing zeros.
+  inline void MarkLandMovement(
+    std::vector<std::uint8_t>& bits,
+    std::size_t i
+  )
+  {
+    bits.resize(i / 8 + 1);
+    bits.back() |= static_cast<std::uint8_t>(1u << (i % 8));
+  }
+
   /** Plan WP9.2: one op of a beat, where its bytes are and what routing it to the views needs. */
   struct SEffectBeatOp
   {
@@ -38,6 +49,7 @@ namespace scfa::server
     std::uint32_t size = 0;
     moho::EEffectOp op = moho::EEffectOp::Count;
     std::uint8_t nameCount = 0;
+    bool landMovement = false;
     std::uint32_t id = 0;                   // the effect's (not for `CreateLightParticle`)
     std::int32_t entity = -1;               // the entities it names: creates, `SetEntity`, `SetBone`
     std::int32_t entity2 = -1;              // a beam's other end
@@ -178,6 +190,7 @@ namespace scfa::server
       std::uint32_t floatOffset = 0;
       std::uint32_t floatCount = 0;
       std::uint32_t armies = ~0u;
+      bool landMovement = false;
     };
 
     struct SEffectEntry

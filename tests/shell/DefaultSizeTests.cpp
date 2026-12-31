@@ -99,6 +99,20 @@ namespace
     EXPECT_EQ(FollowFrame(false, true), FrameFollow::LeaveFullscreen);
   }
 
+  // A window manager that is slow, or has no full screen, gets no "windowed" written into the player's profile.
+  TEST(
+    FrameFollow,
+    AFrameThatNeverTookFullScreenWasNotTakenOutOfIt
+  )
+  {
+    using moho::FollowFrame;
+    using moho::FrameFollow;
+    EXPECT_EQ(FollowFrame(false, true, false), FrameFollow::Picture);
+    EXPECT_EQ(FollowFrame(false, true, true), FrameFollow::LeaveFullscreen);
+    EXPECT_EQ(FollowFrame(true, false, true), FrameFollow::EnterFullscreen);
+    EXPECT_EQ(FollowFrame(false, false, false), FrameFollow::Window);
+  }
+
   TEST(
     FrameFollow,
     ADeviceThatLostItsTargetsIsTriedAgain
@@ -244,9 +258,9 @@ namespace
     EXPECT_FLOAT_EQ(PictureShare(3840, 2160, 3840, 2160).ofWindow, 1.0f);
     EXPECT_FLOAT_EQ(PictureShare(3840, 2160, 1920, 1080).ofWindow, 1.0f); // never more than the window
     EXPECT_FLOAT_EQ(PictureShare(0, 0, 3840, 2160).ofWindow, 1.0f);       // none chosen
-    // 1024x768 of a 3840x2160 display is less than the scaler takes: it draws half of each side.
-    EXPECT_LT(PictureShare(1024, 768, 3840, 2160).ofWindow, 0.5f);
-    EXPECT_FLOAT_EQ(scfa::gal::RenderScaleFactorFor(PictureShare(1024, 768, 3840, 2160).ofWindow), 0.5f);
+    // 1024x768 of a 3840x2160 display is less than the scaler takes: it draws a third of each side.
+    EXPECT_LT(PictureShare(1024, 768, 3840, 2160).ofWindow, 1.0f / 3.0f);
+    EXPECT_FLOAT_EQ(scfa::gal::RenderScaleFactorFor(PictureShare(1024, 768, 3840, 2160).ofWindow), 1.0f / 3.0f);
   }
 
   TEST(

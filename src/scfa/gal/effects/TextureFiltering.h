@@ -29,10 +29,11 @@ namespace scfa::gal::effects
    * Added in our engine implementation (`ren_TaaSharp`): how much finer the same textures are read while the world is
    * drawn smaller than it is shown, in half mip levels. Its passes set it, 0 everywhere else.
    */
-  constexpr int kTextureDetails = 5;
+  constexpr int kTextureDetails = 4;
   extern int gTextureDetail;
 
-  /** The detail for a world drawn at `share` of its size and rebuilt from several frames: about log2(share) - 0.5. */
+  /** The detail for a world drawn at `share` of its size and rebuilt from several frames: about log2(share) - 0.5, and
+   *  one and a half levels at most, because still finer ones are further from the picture at full size. */
   [[nodiscard]] inline int TextureDetailOf(
     const float share
   )
@@ -40,7 +41,9 @@ namespace scfa::gal::effects
     if (!(share < 0.99f)) {
       return 0;
     }
-    return std::clamp(static_cast<int>(std::lround(1.0f - 2.0f * std::log2(std::max(share, 0.01f)))), 1, 4);
+    return std::clamp(
+      static_cast<int>(std::lround(1.0f - 2.0f * std::log2(std::max(share, 0.01f)))), 1, kTextureDetails - 1
+    );
   }
 
   /** The rule, on a sampler's description alone: trilinear (`filter` 0x15, D3D11_FILTER_MIN_MAG_MIP_LINEAR). */

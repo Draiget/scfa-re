@@ -226,14 +226,6 @@ namespace
 
   void EnsureSoundCounterStat(moho::StatItem*& slot, const char* statPath);
 
-  // The record's three tracked-entity lanes *are* the set object; keep the
-  // aliasing view pinned to them so a layout change fails loudly here.
-
-  /**
-   * Inserts one entity id into a loop-handle tracked-entity tree and returns
-   * whether this was a new key.
-   */
-
   /**
    * Binds cue/owner lanes for one active sound-handle slot, inserts the
    * tracked entity id into that slot tree, and increments active-loop stats.

@@ -4004,8 +4004,13 @@ TEST(
   const std::vector<std::uint8_t> thirteen = make(8u, false);
   ASSERT_TRUE(ReadViewMessage(thirteen, view));
   EXPECT_EQ(view.paths[0], 11u);
+  ASSERT_EQ(view.movement.size(), 3u);
+  EXPECT_EQ(view.movement[0], 12u);
+  EXPECT_EQ(view.lanesSkipped, 0u);
+  ASSERT_TRUE(ReadViewMessage(make(9u, false), view));
   EXPECT_EQ(view.lanesSkipped, 1u);
   ASSERT_TRUE(ReadViewMessage(ten, view));
+  EXPECT_TRUE(view.movement.empty());
   EXPECT_TRUE(view.paths.empty()); // no path lane: no change
 
   EXPECT_FALSE(ReadViewMessage(make(2u, true), view)); // the effects lane cut short

@@ -12,6 +12,8 @@ Choose **Options → Gameplay → Touch controls** on devices where the game han
 
 Outside a game the fingers are the [menus'](#menus) with either scheme. Every size below is in millimetres of the glass: the layer measures the screen from what the system says of it (`src/platform/touch/ScreenSize.h`, from the display modes and densities `GameActivity.screenNumbers` reports), and where the system can't say, it can't measure and the fingers stay SDL's mouse. A finger that starts to do something else (a hold, a rest, a group stored) gives a short buzz where the device can.
 
+The rail and the draft's tick and cross can be moved and made larger or smaller, as every part of FAF's interface can: [Arranging the interface](ARRANGE_INTERFACE.md).
+
 ## Fingers as a mouse
 
 The mouse the game was made for, on the glass (`src/platform/touch/TouchInput.h`). What a gesture is shows only after it began, so until then only the cursor's place goes to the game.
