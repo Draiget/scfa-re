@@ -41,9 +41,10 @@ namespace architecture_guard
       },
       Refusal{
         "unclear",
-        "`{subject}` includes `{object}`, and two files of the module fit",
+        "`{subject}` may reach `{object}` by this include, and another file of the module fits it too",
         "Which one is taken depends on the options of the compiler.",
-        "Write the path from the module's root, and give one of the two files another name."
+        "Write the path from the module's root. When another file's path still ends like it, rename or move one of the "
+        "two."
       },
       Refusal{
         "shortened",
@@ -75,7 +76,7 @@ namespace architecture_guard
         if (inclusion.reach == Reach::Unreadable) {
           refuse("unreadable", {});
         } else if (inclusion.reach == Reach::Unclear) {
-          refuse("unclear", module.names.Spelled(inclusion.path));
+          continue; // below, once for each file that fits
         } else if (inclusion.reach == Reach::Shortened) {
           refuse("shortened", module.names.Spelled(inclusion.path));
         } else {
@@ -93,6 +94,16 @@ namespace architecture_guard
           }
         }
       }
+      for (const auto& fit : module.fits) {
+        const auto& inclusion = module.inclusions[fit.inclusion];
+        if (inclusion.reach == Reach::Unclear) {
+          const auto& from = module.files[inclusion.from].path;
+          const auto& to = module.files[fit.file].path;
+          verdict.Refuse(
+            "unclear", from, inclusion.line, module.PartOf(inclusion.from).folder, InModule(declaration, to)
+          );
+        }
+      }
     }
 
     std::vector<Sample> Samples()
@@ -102,7 +113,6 @@ namespace architecture_guard
           .File("x/a/A.h")
           .File("x/a/Inner.h")
           .File("x/c/C.h")
-          .File("x/c/x/a/A.h")
           .File("x/d/D.h")
           .File("x/b/B.h")
           .With<IncludeFact>(path, 7);
@@ -110,6 +120,21 @@ namespace architecture_guard
       const auto refused =
         [&](const std::string_view path, const std::string_view refusal, const std::string_view object) {
         return Sample{with(path), {SampleModule::RefusedIn("x/b/B.h", 7, refusal, "x/b", object)}};
+      };
+      // Beside the file that includes a compiler looks first. Else the order of its search paths chooses.
+      const auto crowded = [](const std::string_view path, const std::string_view other, const bool angledSo) {
+        return SampleModule("module m\nlayer x\npart x/a\npublic A.h\npart x/b\nuse x/a\npart x/c")
+          .File("x/a/A.h")
+          .File(other)
+          .File("x/b/B.h")
+          .With<IncludeFact>(path, 7, angledSo);
+      };
+      const auto unclear = [&](const std::string_view path, const std::string_view other, const bool angledSo) {
+        return Sample{
+          crowded(path, other, angledSo),
+          {SampleModule::RefusedIn("x/b/B.h", 7, "unclear", "x/b", "x/a/A.h"),
+           SampleModule::RefusedIn("x/b/B.h", 7, "unclear", "x/b", other)}
+        };
       };
       // In angle brackets a compiler does not look beside the file that includes.
       const auto angled = [&](const std::string_view path) {
@@ -138,12 +163,21 @@ namespace architecture_guard
         refused("x/a/a.H", "shortened", "x/a/a.H"),
         angled("B.h"),
         angled("../a/A.h"),
+        angled("..\\a\\A.h"),
+        {crowded("../a/A.h", "x/c/x/a/A.h", false)},
+        {crowded("x/a/A.h", "x/c/xx/a/A.h", true)},
+        unclear("x/a/A.h", "x/c/x/a/A.h", false),
+        unclear("x/a/A.h", "x/c/x/a/A.h", true),
+        unclear("x/a/A.h", "x/c/X/A/a.h", true),
+        unclear("sample/x/a/A.h", "x/c/sample/x/a/A.h", true),
+        unclear("x\\b/.././a/A.h", "x/c/x/a/A.h", true),
         {SampleModule("module m\nlayer x\npart x/a")
            .File("A.h")
            .File("x/a/A.h")
            .File("x/a/B.h")
            .With<IncludeFact>("A.h", 2),
-         {SampleModule::RefusedIn("x/a/B.h", 2, "unclear", "x/a", "A.h")}},
+         {SampleModule::RefusedIn("x/a/B.h", 2, "unclear", "x/a", "A.h"),
+          SampleModule::RefusedIn("x/a/B.h", 2, "unclear", "x/a", "x/a/A.h")}},
       };
     }
   } // namespace

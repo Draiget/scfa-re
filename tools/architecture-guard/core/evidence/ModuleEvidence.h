@@ -34,17 +34,26 @@ namespace architecture_guard
     OwnFile,
     Outside,
     Unreadable, ///< Nobody can read which file the line names.
-    Unclear,    ///< Two files of the module fit.
+    Unclear,    ///< More than one file of the module fits, and the search paths of a compiler choose.
     Shortened   ///< No file from here, but a file of the module ends so: only a compiler's search path knows.
   };
 
   struct Inclusion
   {
     std::size_t from; ///< Which file.
-    std::size_t to;   ///< Which file, for OwnFile, Unclear and Shortened.
+    std::size_t to;   ///< Which file, for OwnFile and Shortened.
     Name path;
     int line;
     Reach reach;
+  };
+
+  /**
+   * A file of the module that an inclusion may mean: one row for an OwnFile, more for an Unclear one.
+   */
+  struct Fit
+  {
+    std::size_t inclusion;
+    std::size_t file;
   };
 
   /**
@@ -67,6 +76,7 @@ namespace architecture_guard
     const FactShelf& facts;
     std::vector<ModuleFile> files; ///< By their paths.
     std::vector<Inclusion> inclusions;
+    std::vector<Fit> fits;
     std::vector<OutsideLink> outsideLinks;
 
     const Part& PartOf(

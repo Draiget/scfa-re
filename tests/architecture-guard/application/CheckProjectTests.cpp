@@ -136,6 +136,76 @@ TEST(
 
 TEST(
   ArchitectureGuardRun,
+  AFileThatFitsAnIncludeOfOthersTooIsNamedBesideTheFirst
+)
+{
+  // Which of the two a compiler takes depends on the order of its search paths, which nobody declares.
+  RunInMemory run;
+  auto& tree = run.tree;
+  tree.Write(
+    "clock/architecture.module",
+    "module clock\nduty   Shows the time.\n"
+    "layer  core\nduty   Computes.\npart   core/time\nduty   Adds times.\npublic Time.h\n"
+    "layer  outer\nduty   Draws.\npart   outer/private/core/time\nduty   Is nobody else's.\n"
+    "part   outer/face\nduty   Is seen.\nuse    core/time\n"
+  );
+  tree.Write("clock/core/time/Time.h", "");
+  tree.Write("clock/outer/private/core/time/Zone.h", "");
+  tree.Write("clock/outer/face/Angled.cpp", "#include <core/time/Time.h>\n");
+  tree.Write("clock/outer/face/Quoted.cpp", "#include \"core/time/Time.h\"\n");
+  EXPECT_EQ(LinesOf(run.Check()), Lines{});
+
+  const std::string other = "clock/outer/private/core/time/Time.h";
+  const Lines both{
+    "clock/outer/face/Angled.cpp:1 unclear outer/face > core/time/Time.h",
+    "clock/outer/face/Angled.cpp:1 unclear outer/face > outer/private/core/time/Time.h",
+    "clock/outer/face/Quoted.cpp:1 unclear outer/face > core/time/Time.h",
+    "clock/outer/face/Quoted.cpp:1 unclear outer/face > outer/private/core/time/Time.h"
+  };
+  tree.Write(other, "");
+  EXPECT_EQ(LinesOf(run.Check()), both);
+  EXPECT_EQ(tree.read, Lines{other}) << "the files that include it have not changed, their answer has";
+  EXPECT_EQ(LinesOf(run.CheckAnew()), both);
+
+  tree.Remove(other);
+  EXPECT_EQ(LinesOf(run.Check()), Lines{});
+  EXPECT_EQ(tree.read, Lines{});
+}
+
+TEST(
+  ArchitectureGuardRun,
+  AFileThatNoReaderKnowsIsJudgedByItsNameAlone
+)
+{
+  auto run = Pond();
+  auto& declaration = run.tree.TextOf("pond/architecture.module");
+  run.tree.Write("pond/architecture.module", declaration.insert(declaration.find("layer"), "file   CMakeLists.txt\n"));
+  run.tree.Write("pond/CMakeLists.txt", "add_library(pond)\n");
+  const auto outcome = run.Check();
+  EXPECT_EQ(LinesOf(outcome), Lines{});
+  EXPECT_EQ(outcome.counts.looked, 4U);
+  EXPECT_EQ(outcome.counts.read, 3U);
+  EXPECT_FALSE(std::ranges::contains(run.tree.read, "pond/CMakeLists.txt"));
+}
+
+TEST(
+  ArchitectureGuardRun,
+  AFileThatCannotBeReadOutweighsARefusal
+)
+{
+  auto run = Pond();
+  run.tree.Write("pond/water/deep/New.cpp", "#include \"shore/reed/Reed.cpp\"\n");
+  EXPECT_EQ(ResultOf(run.Check()), Result::Refused);
+  run.tree.Write("pond/water/deep/Locked.cpp", "");
+  run.tree.Lock("pond/water/deep/Locked.cpp");
+  const auto outcome = run.Check();
+  EXPECT_EQ(LinesOf(outcome), Lines{"pond/water/deep/New.cpp:1 forbidden-part water/deep > shore/reed"});
+  EXPECT_EQ(outcome.hindrances, (std::vector<Hindrance>{{Obstacle::UnreadFile, "pond/water/deep/Locked.cpp"}}));
+  EXPECT_EQ(ResultOf(outcome), Result::NotJudged);
+}
+
+TEST(
+  ArchitectureGuardRun,
   NothingToJudgeIsNoPass
 )
 {

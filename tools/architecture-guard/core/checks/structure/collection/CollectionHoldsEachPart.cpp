@@ -56,12 +56,12 @@ namespace architecture_guard
       const std::size_t part
     )
     {
-      return std::ranges::any_of(module.inclusions, [&](const Inclusion& inclusion) {
-        const auto& from = module.files[inclusion.from];
-        if (inclusion.reach != Reach::OwnFile || from.part != collector || module.files[inclusion.to].part != part) {
+      return std::ranges::any_of(module.fits, [&](const Fit& fit) {
+        const auto& from = module.files[module.inclusions[fit.inclusion].from];
+        if (from.part != collector || module.files[fit.file].part != part) {
           return false;
         }
-        const auto name = Stem(module.files[inclusion.to].path);
+        const auto name = Stem(module.files[fit.file].path);
         return std::ranges::any_of(module.facts.Of<WordFact>(from.id), [&](const WordFact& word) {
           return !word.text && module.names.Spelled(word.word) == name;
         });
@@ -112,6 +112,8 @@ namespace architecture_guard
       const std::vector leftOut{SampleModule::Refused(7, "left-out", "y", "x/b")};
       return {
         {module().With<IncludeFact>("x/b/B.h", 2).With<WordFact>("B", 5, false)},
+        // it may be the other one, and is refused for that
+        {module().With<IncludeFact>("x/b/B.h", 2).With<WordFact>("B", 5, false).File("x/a/x/b/B.h")},
         {SampleModule("module m\nlayer x\npart x/a").File("x/a/A.h"), {}, false},
         {module(), leftOut},
         {module().With<IncludeFact>("x/b/B.h", 2), leftOut},

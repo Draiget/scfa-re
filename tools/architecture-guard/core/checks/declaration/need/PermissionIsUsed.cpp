@@ -78,16 +78,19 @@ namespace architecture_guard
       if (std::ranges::any_of(module.outsideLinks, isDeclared)) {
         return true;
       }
-      return std::ranges::any_of(module.inclusions, [&](const Inclusion& inclusion) {
-        const auto from = module.files[inclusion.from].part;
-        if (entry.word == "header") {
-          return isUser(from) && inclusion.reach == Reach::Outside &&
+      if (entry.word == "header") {
+        return std::ranges::any_of(module.inclusions, [&](const Inclusion& inclusion) {
+          return isUser(module.files[inclusion.from].part) && inclusion.reach == Reach::Outside &&
             module.names.Spelled(inclusion.path) == entry.value;
-        }
-        if (inclusion.reach != Reach::OwnFile || from == module.files[inclusion.to].part) {
+        });
+      }
+      // Of an include that is refused as unclear nobody may say that it needs no permission.
+      return std::ranges::any_of(module.fits, [&](const Fit& fit) {
+        const auto from = module.files[module.inclusions[fit.inclusion].from].part;
+        const auto& to = module.files[fit.file];
+        if (from == to.part) {
           return false;
         }
-        const auto& to = module.files[inclusion.to];
         if (entry.word == "public") {
           return to.part == entry.at && LastNameOf(to.path) == entry.value;
         }
@@ -146,6 +149,10 @@ namespace architecture_guard
       return {
         {whole().With<IncludeFact>("x/a/A.h", kLine).With<IncludeFact>("map", kLine)},
         {SampleModule("module m"), {}, false},
+        {whole()
+           .With<IncludeFact>("x/a/A.h", kLine)
+           .With<IncludeFact>("map", kLine)
+           .File("x/b/x/a/A.h")}, // it may be the other one, and is refused for that
         {whole().With<IncludeFact>("x/a/A.h", kLine), {SampleModule::Refused(7, "unused", "x/b", "map")}},
         {whole().With<IncludeFact>("map", kLine),
          {SampleModule::Refused(5, "unused", "x/a", "A.h"), SampleModule::Refused(8, "unused", "x/b", "x/a")}},

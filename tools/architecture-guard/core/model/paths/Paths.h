@@ -31,6 +31,11 @@ namespace architecture_guard
   bool IsSameButForCase(std::string_view one, std::string_view other);
 
   /**
+   * `name` with small letters for the large ones, the same for all names that IsSameButForCase takes for one.
+   */
+  std::string InSmallLetters(std::string_view name);
+
+  /**
    * `path` without `folder` in front, for a path that lies below it.
    */
   std::string_view PathWithin(std::string_view path, std::string_view folder);

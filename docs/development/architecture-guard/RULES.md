@@ -1,6 +1,6 @@
 # The rules and the words of a declaration
 
-What a file `architecture.module` can say, and everything that is refused, with its cause and its cure. The checker writes this page from its own rules: `cmake -P tools/architecture-guard/Check.cmake page`. How a module joins: [A module declares its architecture](README.md).
+What a file `architecture.module` can say, and everything that is refused, with its cause and its cure. The checker writes this page from its own rules: `cmake -P tools/architecture-guard/Check.cmake page`. How a module joins: [Architecture guard: draw the border once](README.md).
 
 In the texts, `{subject}` and `{object}` stand for what a finding names.
 
@@ -84,7 +84,7 @@ An include between parts follows the permissions of the declaration.
 | **forbidden-part**: `{subject}` includes a file of `{object}`, which it is not permitted to use | A dependency that nobody decided binds the two parts together, and in the wrong direction it makes the inner one depend on the outer. | Take the file out again. When the part needs something from further outside, let it own the contract, and the outer part fulfil it. When it needs a part further inside, declare `use` for that part. |
 | **private-header**: `{subject}` includes `{object}`, which its part does not offer to others | The inside of a part could no longer be changed alone. | Include a public header of that part, or offer this one with `public` when it is meant for others. |
 | **unreadable**: `{subject}` names the file that it includes by a macro or by `#include_next` | Nobody can read which part it reaches. | Write the path itself, behind `#include`. |
-| **unclear**: `{subject}` includes `{object}`, and two files of the module fit | Which one is taken depends on the options of the compiler. | Write the path from the module's root, and give one of the two files another name. |
+| **unclear**: `{subject}` may reach `{object}` by this include, and another file of the module fits it too | Which one is taken depends on the options of the compiler. | Write the path from the module's root. When another file's path still ends like it, rename or move one of the two. |
 | **shortened**: `{subject}` includes `{object}`, which only a search path of the compiler can find | The path does not say which part it reaches. | Write the path from the module's root, with the letters as the file has them. |
 
 ### outside-header-is-declared

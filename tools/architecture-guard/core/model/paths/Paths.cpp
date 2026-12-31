@@ -6,6 +6,16 @@
 
 namespace architecture_guard
 {
+  namespace
+  {
+    char SmallLetter(
+      const char c
+    )
+    {
+      return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
+    }
+  } // namespace
+
   std::string_view FolderOf(
     const std::string_view path
   )
@@ -34,10 +44,16 @@ namespace architecture_guard
     const std::string_view other
   )
   {
-    const auto lower = [](const char c) {
-      return c >= 'A' && c <= 'Z' ? static_cast<char>(c - 'A' + 'a') : c;
-    };
-    return std::ranges::equal(one, other, {}, lower, lower);
+    return std::ranges::equal(one, other, {}, SmallLetter, SmallLetter);
+  }
+
+  std::string InSmallLetters(
+    const std::string_view name
+  )
+  {
+    std::string small(name);
+    std::ranges::transform(small, small.begin(), SmallLetter);
+    return small;
   }
 
   std::string_view PathWithin(

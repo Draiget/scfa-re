@@ -9,6 +9,7 @@
 #include "core/model/paths/Paths.h"
 
 #include <algorithm>
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -38,55 +39,119 @@ namespace architecture_guard
     }
 
     /**
-     * `path` without the steps in front that only lead through folders.
+     * The steps of `path` that every search path keeps: none of `.` and `..`, and `/` for `\`.
      */
-    std::string_view LastSteps(
-      std::string_view path
+    std::string LastSteps(
+      const std::string_view path
     )
     {
-      while (path.starts_with("./") || path.starts_with("../")) {
-        path = path.substr(path.find('/') + 1);
+      std::string last(path);
+      std::ranges::replace(last, '\\', '/');
+      if (last.starts_with('/')) {
+        return last; // no search path stands before it
       }
-      return path;
+      const auto written = std::exchange(last, {});
+      for (std::size_t at = 0; at < written.size();) {
+        const auto end = std::min(written.find('/', at), written.size());
+        const auto step = std::string_view(written).substr(at, end - at);
+        at = end + 1;
+        if (step == "..") {
+          last.resize(FolderOf(last).size());
+        } else if (!step.empty() && step != ".") {
+          last += last.empty() ? "" : "/";
+          last += step;
+        }
+      }
+      return last;
     }
 
-    std::pair<Reach, std::size_t> Led(
+    /**
+     * The files of a module by their last names in small letters, so that an include asks only those of its own name.
+     */
+    class FilesByName
+    {
+    public:
+      explicit FilesByName(
+        const std::vector<ModuleFile>& files
+      )
+        : files_(files)
+      {
+        named_.reserve(files.size());
+        for (std::size_t file = 0; file < files.size(); ++file) {
+          named_.emplace_back(InSmallLetters(LastNameOf(files[file].path)), file);
+        }
+        std::ranges::sort(named_);
+      }
+
+      /**
+       * Calls `take` with each file whose path ends in `end`, in the order of their paths.
+       */
+      void EachThatEndsSo(
+        const std::string_view end,
+        const auto& take
+      ) const
+      {
+        for (const auto& [name, file] :
+             std::ranges::equal_range(named_, InSmallLetters(LastNameOf(end)), {}, &Named::first)) {
+          if (EndsSo(files_[file].path, end)) {
+            take(file);
+          }
+        }
+      }
+
+    private:
+      using Named = std::pair<std::string, std::size_t>;
+
+      const std::vector<ModuleFile>& files_;
+      std::vector<Named> named_;
+    };
+
+    /**
+     * What an include leads to. Fills `fits` with the files of the module that it can mean, the likeliest first.
+     */
+    Reach Led(
       const ModuleEvidence& module,
+      const FilesByName& byName,
       const ModuleFile& from,
       const std::string_view path,
-      const bool angled
+      const bool angled,
+      std::vector<std::size_t>& fits
     )
     {
+      fits.clear();
       if (path.empty()) {
-        return {Reach::Unreadable, kNone};
+        return Reach::Unreadable;
       }
-      // From the folder of the file, but for `<>`, from the module's root, and from each folder above that.
-      std::size_t found = kNone;
+      const auto take = [&](const std::size_t file) {
+        if (!std::ranges::contains(fits, file)) {
+          fits.push_back(file);
+        }
+      };
       const auto look = [&](const std::string_view folder) {
         const auto joined = JoinedPath(folder, path);
-        const auto file = joined ? FileAt(module.files, *joined) : kNone;
-        const bool another = file != kNone && found != kNone && file != found;
-        found = file == kNone ? found : file;
-        return another;
+        if (const auto file = joined ? FileAt(module.files, *joined) : kNone; file != kNone) {
+          take(file);
+        }
       };
-      bool unclear = !angled && look(FolderOf(from.path));
+      // From the folder of the file, but for `<>`, from the module's root, and from each folder above that.
+      if (!angled) {
+        look(FolderOf(from.path));
+      }
+      const bool isBeside = !fits.empty();
       for (std::string_view folder = module.declaration.root;; folder = FolderOf(folder)) {
-        unclear = look(folder) || unclear;
+        look(folder);
         if (folder.empty()) {
           break;
         }
       }
-      if (found != kNone) {
-        return {unclear ? Reach::Unclear : Reach::OwnFile, found};
+      const bool isWhole = !fits.empty();
+      if (!isBeside) { // a compiler looks beside the file first; then the order of its search paths decides
+        byName.EachThatEndsSo(LastSteps(path), take);
       }
-      std::string written(LastSteps(path));
-      std::ranges::replace(written, '\\', '/');
-      const auto file = std::ranges::find_if(module.files, [&](const ModuleFile& own) {
-        return EndsSo(own.path, written);
-      });
-      return file == module.files.end()
-        ? std::pair{Reach::Outside, kNone}
-        : std::pair{Reach::Shortened, static_cast<std::size_t>(file - module.files.begin())};
+      if (!isWhole) {
+        return fits.empty() ? Reach::Outside : Reach::Shortened;
+      }
+      return fits.size() == 1 ? Reach::OwnFile : Reach::Unclear;
     }
 
     struct Defined
@@ -171,19 +236,26 @@ namespace architecture_guard
     std::vector<ModuleFile> files
   )
   {
-    ModuleEvidence module{declaration, words, names, facts, std::move(files), {}, {}};
+    ModuleEvidence module{declaration, words, names, facts, std::move(files), {}, {}, {}};
     std::ranges::sort(module.files, {}, &ModuleFile::path);
     for (auto& file : module.files) {
       file.part = PartIn(declaration, FolderOf(InModule(declaration, file.path)));
     }
+    const FilesByName byName(module.files);
+    std::vector<std::size_t> fits;
     for (std::size_t from = 0; from < module.files.size(); ++from) {
       const auto& file = module.files[from];
       if (file.part == kNone) {
         continue; // it has no permissions to judge its includes by, and is refused for its place
       }
       for (const auto& include : facts.Of<IncludeFact>(file.id)) {
-        const auto [reach, to] = Led(module, file, names.Spelled(include.path), include.angled);
-        module.inclusions.push_back({from, to, include.path, include.line, reach});
+        const auto reach = Led(module, byName, file, names.Spelled(include.path), include.angled, fits);
+        if (reach == Reach::OwnFile || reach == Reach::Unclear) {
+          for (const auto each : fits) {
+            module.fits.push_back({module.inclusions.size(), each});
+          }
+        }
+        module.inclusions.push_back({from, fits.empty() ? kNone : fits.front(), include.path, include.line, reach});
       }
     }
     const auto defined = DefinedOfTheDeclared(module);
