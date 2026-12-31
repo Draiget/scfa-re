@@ -240,13 +240,14 @@ void moho::WWinLogTextBuilder::WriteUtf8Text(
 }
 
 /**
- * Emits one decoded wide code-point.
+ * Emits one code point that was read from UTF-8.
  */
 void moho::WWinLogTextBuilder::WriteDecodedCodePoint(
-  const wchar_t codePoint
+  const char32_t codePoint
 )
 {
-  WriteCodePoint(codePoint);
+  const scfa::CodePointUnits<wchar_t> units{codePoint};
+  WriteWideText(std::wstring(units.data, units.count));
 }
 
 /**
@@ -669,7 +670,7 @@ std::wstring moho::WWinLogWindow::BuildFormattedCommittedLineText(
   const std::size_t continuationIndent =
     mBufferedLines.size() * kReplayIndentWidth + timestampWidth + severityPrefix.size();
   bool continuationLine = false;
-  wchar_t decodedCodePoint = 0;
+  char32_t decodedCodePoint = 0;
   const char* cursor = scfa::STR_DecodeUtf8Char(line.text.c_str(), decodedCodePoint);
   while (decodedCodePoint != 0) {
     if (continuationLine) {
@@ -678,7 +679,7 @@ std::wstring moho::WWinLogWindow::BuildFormattedCommittedLineText(
     }
 
     lineBuilder.WriteDecodedCodePoint(decodedCodePoint);
-    if (decodedCodePoint == L'\n') {
+    if (decodedCodePoint == U'\n') {
       continuationLine = true;
     }
 

@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-31 · up to [`579f152`](https://github.com/Draiget/scfa-re/commit/579f1529a72a5fd9736ec01057a5c1d8a2ec242c) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-31 · up to [`18e0006`](https://github.com/Draiget/scfa-re/commit/18e000615f449d812133ccc4c91e2ea839bec13a) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 71 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 63 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 107
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 71 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 63 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 108
 
 ## Speed
 
@@ -283,5 +283,6 @@ On master, in no release yet. Last change 2026-12-31 · up to [`579f152`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Jumping to another time in a replay no longer crashes the game now and then while its window is minimized. <a href="https://github.com/Draiget/scfa-re/commit/bd4199ef2" title="Commit bd4199e"><img src="badges/commit.svg" alt="commit bd4199e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> On Linux, tiling the game or leaving full screen from the desktop keeps the picture in proportion and clicks on target, and the game no longer minimizes itself when you switch to another program. [#1388](https://github.com/Draiget/scfa-re/pull/1388) <a href="https://github.com/Draiget/scfa-re/commit/ecbb4d797" title="Commit ecbb4d7"><img src="badges/commit.svg" alt="commit ecbb4d7" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Restarting the game preserves newer preferences reliably, retries brief file locks when saving, and prevents unsupported values from breaking Game.prefs. [#1419](https://github.com/Draiget/scfa-re/pull/1419) <a href="https://github.com/Draiget/scfa-re/commit/fe8e943e6" title="Commit fe8e943"><img src="badges/commit.svg" alt="commit fe8e943" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Settings, saves and replays are found again when a folder or file name has an emoji or a rare character. <a href="https://github.com/Draiget/scfa-re/commit/8a9440fed" title="Commit 8a9440f"><img src="badges/commit.svg" alt="commit 8a9440f" height="14" align="absmiddle"></a>
 
 [All versions](README.md)

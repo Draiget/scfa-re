@@ -59,16 +59,16 @@ namespace moho
     CD3DFont* Release(std::int32_t destroyNow);
 
     /**
-     * wchar_t Returns cached glyph metrics/texture info for one UTF-16 codepoint, building the glyph page/atlas data on
-     * first use.
+     * Returns the metrics and texture of one code point, building them on first use. The reference holds until the next
+     * call.
      */
-    const SCharInfo& GetCharInfo(wchar_t chText);
+    const SCharInfo& GetCharInfo(char32_t chText);
 
     /**
      * Added in our engine implementation (ren_GlyphAdvanceOnly): GetCharInfo(chText).mAdvance without
      * building the glyph for it.
      */
-    [[nodiscard]] float GetCharAdvance(wchar_t chText);
+    [[nodiscard]] float GetCharAdvance(char32_t chText);
 
     /**
      * float, float Draws one UTF-8 string along caller-provided axis vectors and returns the final pen position.
