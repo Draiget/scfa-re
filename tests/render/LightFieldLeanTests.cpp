@@ -745,7 +745,8 @@ namespace
   )
   {
     for (const int lean : {kFieldLeanView, kFieldLeanRest}) {
-      Fields fields(Water::Sea, 1.0f, kFieldLeanView);
+      SCOPED_TRACE(lean);
+      Fields fields(Water::Sea, 1.0f, lean);
       ASSERT_TRUE(fields.Ready());
       std::uint32_t groups = 0;
       for (int number = 0; number < 14; ++number) {
