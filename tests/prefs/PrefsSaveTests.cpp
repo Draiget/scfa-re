@@ -69,6 +69,22 @@ TEST(
 
 TEST(
   PrefsSave,
+  AReplacementThatFailsLeavesTheOldOneAlone
+)
+{
+  // A file can't take a folder's place on any system, so every attempt fails.
+  const std::filesystem::path file = OwnPreferencesFile();
+  std::filesystem::create_directories(file / "old");
+
+  moho::USER_SavePreferences();
+  EXPECT_TRUE(std::filesystem::is_directory(file / "old"));
+  const auto left = std::distance(std::filesystem::directory_iterator(file.parent_path()), {});
+  EXPECT_EQ(left, 1) << "the new file is still there";
+  std::filesystem::remove_all(file.parent_path());
+}
+
+TEST(
+  PrefsSave,
   NothingIsSavedOnceTheNextGameHasStarted
 )
 {
