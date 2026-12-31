@@ -10,7 +10,7 @@ In short:
 - Each computer measures once how long a beat of the simulation takes with a growing number of units. The lobby sends that small curve instead of a single score.
 - The forecast compares the setup with 65 recorded games and scales their beat times to each computer. A game slows down when 100 beats in a row take longer than the speed allows.
 - The first answer comes from a compact form of those games. Where that form can't decide, the program reads the original beats, so the decision is the same as with the full data. `ui_SimSpeedCompact` in [the switches](../reference/SWITCHES.md) turns the form off.
-- Two forecasts that would read the running match are described as well. They are experiments and not part of the game.
+- Forecasts that would read the running match are described as well. They are experiments and not part of the game. None of them is shown to state its chances within 5 percentage points in every range. A test on matches nobody has read yet is planned in writing and has not been run.
 
 Limits to keep in mind:
 
