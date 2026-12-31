@@ -102,12 +102,6 @@ namespace moho
     SSTIEntityVariableData& operator=(const SSTIEntityVariableData& rhs);
 
     /**
-     * Copies one variable payload lane from this object into `destination`
-     * and returns the destination pointer.
-     */
-    SSTIEntityVariableData* cpy(SSTIEntityVariableData* destination) const;
-
-    /**
      * Deserializes replicated variable payload lanes using reflection RTTI.
      * Rejects serializer versions older than 2.
      */
@@ -129,6 +123,10 @@ namespace moho
      */
     ELayer mLayerMask;
     std::uint8_t mUsingAltFootprint;
+    /**
+     * A script forces the second footprint (`Unit:ForceAltFootprint`). Changed in our engine implementation: every copy
+     * of the record takes it along.
+     */
     std::uint8_t mUsingAltFootprintSecondary;
     std::uint8_t mVisibilityHidden;
     VTransform mCurTransform;
@@ -142,7 +140,7 @@ namespace moho
     std::uint8_t mIsDead;
     std::uint8_t mRequestRefreshUI;
     /**
-     * Set by `Entity::Kill` so the client can tell a kill from an ordinary death.
+     * Would tell a kill from an ordinary death. Nothing sets it, so a copy of the record starts with 0 too.
      */
     std::uint8_t mDestroyedByKill;
     float mFractionComplete;
