@@ -206,7 +206,7 @@ void luaF_freeproto(
   Proto* const proto
 )
 {
-  global_reads::Free(proto); // Added in our engine implementation: lua_GlobalCache
+  global_reads::Free(proto);      // Added in our engine implementation: lua_GlobalCache
   lua::name_records::Free(proto); // Added in our engine implementation: lua_NameRecords
   luaM_freearray<Instruction>(state, proto->code, static_cast<lu_mem>(proto->sizecode));
   luaM_freearray<Proto*>(state, proto->p, static_cast<lu_mem>(proto->sizep));
@@ -920,6 +920,7 @@ constexpr int kHookEventCount = 3;
   }
   // A number that no int holds, or that is none, gives an index outside every array or one that isn't equal to it.
   const float number = key->value.n;
+  // GUARDED(sim-parity): equal results, shown by LuaQuickTables.ANumberIsFoundWhereverItIs.
 #if SCFA_ARCH_X64
   const int index = _mm_cvttss_si32(_mm_set_ss(number));
 #else
@@ -3020,7 +3021,7 @@ void luaC_collectgarbage(
 
   checkSizes(state, deadmem);
   gc_update::LimitAfter(state->l_G, deadmem); // Added in our engine implementation: lua_GcSweepAfter
-  global_reads::Forget(state->l_G); // Added in our engine implementation: lua_GlobalCache
+  global_reads::Forget(state->l_G);           // Added in our engine implementation: lua_GlobalCache
   luaC_callGCTM(state);
   timer.Lap(lua::GcTimer::kFinalize);
 }
@@ -3269,8 +3270,8 @@ int lua_setmetatable(
     Table* const table = static_cast<Table*>(object->value.p);
     table->metatable = newMetatable;
     global_reads::NoteChanged(state->l_G, table); // Added in our engine implementation: lua_GlobalCache
-    LuaTableWritten(table);          // lua_GcCleanLists: the metatable is one of the table's edges
-    LuaGcBarrierTable(state, table); // Added in our engine implementation
+    LuaTableWritten(table);                       // lua_GcCleanLists: the metatable is one of the table's edges
+    LuaGcBarrierTable(state, table);              // Added in our engine implementation
     applied = 1;
   } else if (object->tt == LUA_TUSERDATA) {
     static_cast<Udata*>(object->value.p)->metatable = newMetatable;
@@ -3601,7 +3602,7 @@ void f_luaopen(
   globalState->hookmask = 0;
   globalState->allowhook = 1;
   global_reads::Start(globalState); // Added in our engine implementation: lua_GlobalCache
-  globalState->incrementalGc = 0u; // Added in our engine implementation: the shipped collector until asked otherwise
+  globalState->incrementalGc = 0u;  // Added in our engine implementation: the shipped collector until asked otherwise
   globalState->basehookcount = 0;
   globalState->hookcount = 0;
   globalState->hook = nullptr;

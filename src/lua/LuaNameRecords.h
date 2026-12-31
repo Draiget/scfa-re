@@ -38,7 +38,7 @@ namespace lua::name_records
     return reinterpret_cast<SRecord*>(runConstants)[-1 - index];
   }
 
-#if INTPTR_MAX != INT32_MAX
+#if INTPTR_MAX != INT32_MAX // lua_NameRecords
   /**
    * For a function whose constants are complete.
    */

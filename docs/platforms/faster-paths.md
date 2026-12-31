@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-99 switches, 40 of them named by a test.
+102 switches, 43 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -18,10 +18,11 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `lua_GcLeafSkip` | [`LuaGcSideMarks.inl`](../../src/lua/LuaGcSideMarks.inl) 1 | games only |
 | `lua_GcSideMarks` | [`LuaGcSideMarks.inl`](../../src/lua/LuaGcSideMarks.inl) 1 | [`LuaGcUpdateTests.cpp`](../../tests/lua/LuaGcUpdateTests.cpp) |
 | `lua_GcUpdate` | [`LuaGcLinkLog.cpp`](../../src/lua/LuaGcLinkLog.cpp) 1, [`LuaGcLinkLog.h`](../../src/lua/LuaGcLinkLog.h) 1, [`LuaGcUpdate.inl`](../../src/lua/LuaGcUpdate.inl) 2 | [`LuaGcUpdateTests.cpp`](../../tests/lua/LuaGcUpdateTests.cpp), [`LuaKeyframeTests.cpp`](../../tests/lua/LuaKeyframeTests.cpp) |
-| `lua_GlobalCache` | [`LuaGlobalCache.inl`](../../src/lua/LuaGlobalCache.inl) 1, [`LuaObjectVm.inl`](../../src/lua/LuaObjectVm.inl) 1, [`LuaRuntimeTypes.h`](../../src/lua/LuaRuntimeTypes.h) 2 | [`LuaGcUpdateTests.cpp`](../../tests/lua/LuaGcUpdateTests.cpp), [`LuaGlobalCacheTests.cpp`](../../tests/lua/LuaGlobalCacheTests.cpp) |
-| `lua_JoinedOps` | [`LuaJoinedOps.cpp`](../../src/lua/LuaJoinedOps.cpp) 1 | [`LuaJoinedOpsTests.cpp`](../../tests/lua/LuaJoinedOpsTests.cpp), [`LuaKeyframeTests.cpp`](../../tests/lua/LuaKeyframeTests.cpp) |
+| `lua_GlobalCache` | [`LuaGlobalCache.inl`](../../src/lua/LuaGlobalCache.inl) 1, [`LuaObjectVm.inl`](../../src/lua/LuaObjectVm.inl) 1, [`LuaRuntimeTypes.h`](../../src/lua/LuaRuntimeTypes.h) 1 | [`LuaGcUpdateTests.cpp`](../../tests/lua/LuaGcUpdateTests.cpp), [`LuaGlobalCacheTests.cpp`](../../tests/lua/LuaGlobalCacheTests.cpp) |
+| `lua_JoinedOps` | [`LuaJoinedOps.cpp`](../../src/lua/LuaJoinedOps.cpp) 1 | [`LuaJoinedOpsTests.cpp`](../../tests/lua/LuaJoinedOpsTests.cpp), [`LuaKeyframeTests.cpp`](../../tests/lua/LuaKeyframeTests.cpp), [`LuaNameRecordsTests.cpp`](../../tests/lua/LuaNameRecordsTests.cpp) |
 | `lua_LeanInterpreter` | [`LuaObject.cpp`](../../src/lua/LuaObject.cpp) 2 | [`LuaDebugLibTests.cpp`](../../tests/lua/LuaDebugLibTests.cpp), [`LuaGcUpdateTests.cpp`](../../tests/lua/LuaGcUpdateTests.cpp), [`LuaJoinedOpsTests.cpp`](../../tests/lua/LuaJoinedOpsTests.cpp), [`LuaNanSignTests.cpp`](../../tests/lua/LuaNanSignTests.cpp), [`LuaTailDispatchTests.cpp`](../../tests/lua/LuaTailDispatchTests.cpp) |
-| `lua_TailDispatch` | [`LuaExecuteTail.inl`](../../src/lua/LuaExecuteTail.inl) 1, [`LuaJoinedOps.cpp`](../../src/lua/LuaJoinedOps.cpp) 1 | [`LuaDebugLibTests.cpp`](../../tests/lua/LuaDebugLibTests.cpp), [`LuaFastBuiltinsTests.cpp`](../../tests/lua/LuaFastBuiltinsTests.cpp), [`LuaGlobalCacheTests.cpp`](../../tests/lua/LuaGlobalCacheTests.cpp), [`LuaJoinedOpsTests.cpp`](../../tests/lua/LuaJoinedOpsTests.cpp), [`LuaScriptEndTests.cpp`](../../tests/lua/LuaScriptEndTests.cpp), [`LuaScriptWatchTests.cpp`](../../tests/lua/LuaScriptWatchTests.cpp), [`LuaTailDispatchTests.cpp`](../../tests/lua/LuaTailDispatchTests.cpp) |
+| `lua_NameRecords` | [`LuaNameRecords.cpp`](../../src/lua/LuaNameRecords.cpp) 1, [`LuaNameRecords.h`](../../src/lua/LuaNameRecords.h) 1, [`LuaRuntimeTypes.h`](../../src/lua/LuaRuntimeTypes.h) 1 | [`LuaNameRecordsTests.cpp`](../../tests/lua/LuaNameRecordsTests.cpp), [`LuaQuickTablesTests.cpp`](../../tests/lua/LuaQuickTablesTests.cpp) |
+| `lua_TailDispatch` | [`LuaExecuteTail.inl`](../../src/lua/LuaExecuteTail.inl) 1, [`LuaJoinedOps.cpp`](../../src/lua/LuaJoinedOps.cpp) 1 | [`LuaDebugLibTests.cpp`](../../tests/lua/LuaDebugLibTests.cpp), [`LuaFastBuiltinsTests.cpp`](../../tests/lua/LuaFastBuiltinsTests.cpp), [`LuaGlobalCacheTests.cpp`](../../tests/lua/LuaGlobalCacheTests.cpp), [`LuaJoinedOpsTests.cpp`](../../tests/lua/LuaJoinedOpsTests.cpp), [`LuaProfileTests.cpp`](../../tests/lua/LuaProfileTests.cpp), [`LuaScriptEndTests.cpp`](../../tests/lua/LuaScriptEndTests.cpp), [`LuaScriptWatchTests.cpp`](../../tests/lua/LuaScriptWatchTests.cpp), [`LuaTailDispatchTests.cpp`](../../tests/lua/LuaTailDispatchTests.cpp) |
 | `map_HeightErrorWide` | [`STIMap.cpp`](../../src/moho/sim/STIMap.cpp) 2 | [`MathTypesTests.cpp`](../../tests/math_types/MathTypesTests.cpp) |
 | `res_ZipKeepData` | [`CZipFile.cpp`](../../src/moho/misc/CZipFile.cpp) 1 | games only |
 | `sim_AnimKernel` | [`AnimKernel.h`](../../src/moho/animation/AnimKernel.h) 1, [`CAnimationManipulator.cpp`](../../src/moho/animation/CAnimationManipulator.cpp) 1 | games only |
@@ -57,12 +58,14 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_MotionPrepass` | [`Entity.cpp`](../../src/moho/entity/Entity.cpp) 1, [`COGrid.cpp`](../../src/moho/sim/COGrid.cpp) 2, [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 1, [`CUnitMotion.h`](../../src/moho/unit/CUnitMotion.h) 1, [`MotionPrepass.cpp`](../../src/moho/unit/MotionPrepass.cpp) 1 | games only |
 | `sim_MotionSleep` | [`CAiAttackerImpl.cpp`](../../src/moho/ai/CAiAttackerImpl.cpp) 1, [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 3 | games only |
 | `sim_MotionSleepCheck` | [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 2 | games only |
-| `sim_ParallelPath` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 2 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
+| `sim_ParallelPath` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 3 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
 | `sim_ParallelPose` | [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 1 | games only |
 | `sim_ParallelPoseBinaryLane` | [`CAniActor.cpp`](../../src/moho/animation/CAniActor.cpp) 1, [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 2 | games only |
 | `sim_ParallelPoseQuietAim` | [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 1 | games only |
 | `sim_PathAheadDirtyClusters` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 4 | [`PathPassAheadTests.cpp`](../../tests/sim/PathPassAheadTests.cpp) |
-| `sim_PathReplay` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 17 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
+| `sim_PathAheadExpected` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 1 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
+| `sim_PathReplay` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 16 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
+| `sim_PathWorkLater` | [`CAiPathNavigator.cpp`](../../src/moho/ai/CAiPathNavigator.cpp) 1, [`SimSharedField.h`](../../src/moho/sim/SimSharedField.h) 1 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
 | `sim_PatrolCandidates` | [`COGrid.cpp`](../../src/moho/sim/COGrid.cpp) 5, [`COGrid.h`](../../src/moho/sim/COGrid.h) 2, [`CUnitPatrolTask.cpp`](../../src/moho/unit/tasks/CUnitPatrolTask.cpp) 4, [`PatrolSearch.h`](../../src/moho/unit/tasks/PatrolSearch.h) 1 | [`OccupationManagerTests.cpp`](../../tests/collision_allocator/OccupationManagerTests.cpp) |
 | `sim_PatrolCandidatesCheck` | [`COGrid.h`](../../src/moho/sim/COGrid.h) 2, [`CUnitPatrolTask.cpp`](../../src/moho/unit/tasks/CUnitPatrolTask.cpp) 1 | games only |
 | `sim_PoseDeltaRest` | [`CAniDefaultSkel.cpp`](../../src/moho/animation/CAniDefaultSkel.cpp) 1, [`CAniPose.cpp`](../../src/moho/animation/CAniPose.cpp) 7, [`CAniPose.h`](../../src/moho/animation/CAniPose.h) 6, [`CAniPoseTypeInfo.cpp`](../../src/moho/animation/CAniPoseTypeInfo.cpp) 1, [`CAniSkel.cpp`](../../src/moho/animation/CAniSkel.cpp) 1, [`CAniSkel.h`](../../src/moho/animation/CAniSkel.h) 1, [`UnitBuildQueries.inl`](../../src/moho/unit/core/UnitBuildQueries.inl) 1 | games only |

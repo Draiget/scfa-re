@@ -378,7 +378,7 @@ inline std::uint32_t LuaPointerWord(
   const void* const pointer
 ) noexcept
 {
-#if INTPTR_MAX == INT32_MAX
+#if INTPTR_MAX == INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
   return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(pointer));
 #else
   return lua::PointerBits(pointer);
@@ -554,7 +554,7 @@ struct Proto
   GCObject* next;
   lu_byte tt;
   lu_byte marked;
-#if INTPTR_MAX == INT32_MAX
+#if INTPTR_MAX == INT32_MAX // lua_NameRecords
   LuaPlus::TObject* k; // Constant table.
   Instruction* code;   // Bytecode stream.
   Proto** p;           // Nested function prototypes.

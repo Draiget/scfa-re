@@ -3999,12 +3999,16 @@ namespace moho
           ++stats.mExpectedDropped;
           return ETake::No;
         }
-        const auto before = std::chrono::steady_clock::now();
-        stream.Finish(pass->mTicket);
-        ++stats.mExpectedWaited;
-        stats.mExpectedWaitNs += static_cast<std::uint64_t>(
-          std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - before).count()
-        );
+        // GUARDED(platform):
+        // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-of-the-engine
+        {
+          const auto before = std::chrono::steady_clock::now();
+          stream.Finish(pass->mTicket);
+          ++stats.mExpectedWaited;
+          stats.mExpectedWaitNs += static_cast<std::uint64_t>(
+            std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - before).count()
+          );
+        }
       }
       pass->mLaunched = false; // taken or refused once
       const std::uint64_t taken = stats.mTaken;

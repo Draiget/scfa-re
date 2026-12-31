@@ -39,7 +39,7 @@ The marks name 71 tests.
 | System | Tests |
 |---|---:|
 | Linux x64 | 69 |
-| Android x64 | 33 |
+| Android x64 | 34 |
 | ARM64 with Android's C library | 29 |
 | Windows x64 | 64 |
 | Windows x64 on demand | 3 |

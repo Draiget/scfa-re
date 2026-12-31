@@ -16,6 +16,8 @@ namespace lua::profile
 {
   namespace
   {
+    // GUARDED(sim-parity):
+    // https://github.com/Draiget/scfa-re/blob/master/docs/platforms/system/time.md#clock-in-a-script
     using Clock = std::chrono::steady_clock;
 
     constexpr unsigned char kCallAndReturn = 0x03;
