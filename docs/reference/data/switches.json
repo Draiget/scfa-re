@@ -1127,7 +1127,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit, with `task_WalkAhead`: a unit's tick notes its motion, velocity, animation and resource lines, so the walk also loads those of the units a few places ahead (same order)"
+   "text": "64-bit, with `task_WalkAhead`: a unit's tick notes its motion, velocity, animation and resource lines, so the walk also loads those of the units a few places ahead (same order), with the further lines of a unit and of its animation that nearly every tick reads"
   },
   {
    "names": [
@@ -1919,7 +1919,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "64-bit: intel grids keep a bit per cell (cell not zero) next to the cell counts, written by the same rasters; the point visibility tests read the bit, an eighth of the memory. Rectangle tests still read the counts"
+   "text": "64-bit: intel grids keep a bit per cell (cell not zero) next to the cell counts, written by the same rasters; the visibility tests of points and of rectangles read the bits, an eighth of the memory; a rectangle reads the count itself only where the bit is set"
   },
   {
    "names": [
@@ -2447,7 +2447,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Recon blip lookup by entity id through a hash index instead of the blip map walk"
+   "text": "Recon blip lookup by entity id through a flat table (one cache line for most lookups) instead of the blip map walk"
   },
   {
    "names": [
@@ -2688,6 +2688,42 @@
    "startup": "`/con`",
    "applies": "live",
    "text": "64-bit builds (x64, Apple silicon): occupation-grid gathers (weapon target searches, units around a point) skip the 4x4 cells that hold no entity, found 64 at a time from a bitmap kept with the cells; same results, same order. x86 walks every cell"
+  },
+  {
+   "names": [
+    "sim_GatherProjectileCells"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_GatherOccupiedCells`: a gather that asks only for projectiles visits only the grid cells that hold one, found from a bitmap of its own; a cell that only lies under shields is not walked. Same projectiles, same order"
+  },
+  {
+   "names": [
+    "sim_TargetRayLast"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "A weapon's target search tests whether the ground blocks the shot only for a candidate that would become the best one so far, after the cheaper tests, instead of for every candidate. The test reads the terrain and changes nothing, so the same target comes out"
+  },
+  {
+   "names": [
+    "sim_TargetRayLastCheck"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "With `sim_TargetRayLast`, also runs every target search the other way and logs `TARGETRAY mismatch` when the chosen target or the random numbers drawn differ (slow; for tests)"
   },
   {
    "names": [

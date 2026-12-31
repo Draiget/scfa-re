@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-104 switches, 46 of them named by a test.
+105 switches, 48 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -50,9 +50,10 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_FormationIndexMin` | [`CAiFormationInstance.cpp`](../../src/moho/ai/CAiFormationInstance.cpp) 1, [`CAiFormationInstance.h`](../../src/moho/ai/CAiFormationInstance.h) 2 | games only |
 | `sim_GatherAreaStamps` | [`Entity.cpp`](../../src/moho/entity/Entity.cpp) 1, [`COGrid.cpp`](../../src/moho/sim/COGrid.cpp) 1, [`COGrid.h`](../../src/moho/sim/COGrid.h) 1, [`MotionPrepass.cpp`](../../src/moho/unit/MotionPrepass.cpp) 1 | [`OccupationManagerTests.cpp`](../../tests/collision_allocator/OccupationManagerTests.cpp) |
 | `sim_GatherOccupiedCells` | [`COGrid.cpp`](../../src/moho/sim/COGrid.cpp) 4, [`COGrid.h`](../../src/moho/sim/COGrid.h) 1 | [`OccupationManagerTests.cpp`](../../tests/collision_allocator/OccupationManagerTests.cpp) |
+| `sim_GatherProjectileCells` | [`COGrid.h`](../../src/moho/sim/COGrid.h) 1 | [`OccupationManagerTests.cpp`](../../tests/collision_allocator/OccupationManagerTests.cpp) |
 | `sim_HotHints` | [`Entity.cpp`](../../src/moho/entity/Entity.cpp) 4, [`Entity.h`](../../src/moho/entity/Entity.h) 2, [`ReconBlip.cpp`](../../src/moho/sim/ReconBlip.cpp) 1, [`SimLuaFunctions.cpp`](../../src/moho/sim/SimLuaFunctions.cpp) 1, [`UnitFormationOccupy.inl`](../../src/moho/unit/core/UnitFormationOccupy.inl) 1, [`UnitGuard.inl`](../../src/moho/unit/core/UnitGuard.inl) 1, [`UnitSave.cpp`](../../src/moho/unit/core/UnitSave.cpp) 1, [`UnitState.inl`](../../src/moho/unit/core/UnitState.inl) 1 | games only |
 | `sim_IdleEntitySets` | [`EntityDb.cpp`](../../src/moho/entity/EntityDb.cpp) 3, [`EntityDb.h`](../../src/moho/entity/EntityDb.h) 1 | [`SimBlockLaneTests.cpp`](../../tests/sim/SimBlockLaneTests.cpp) |
-| `sim_IntelGridBits` | [`CIntelGrid.cpp`](../../src/moho/sim/CIntelGrid.cpp) 9, [`CIntelGrid.h`](../../src/moho/sim/CIntelGrid.h) 2 | games only |
+| `sim_IntelGridBits` | [`CIntelGrid.cpp`](../../src/moho/sim/CIntelGrid.cpp) 10, [`CIntelGrid.h`](../../src/moho/sim/CIntelGrid.h) 2 | [`IntelGridDeferredTests.cpp`](../../tests/sim/IntelGridDeferredTests.cpp) |
 | `sim_IntelSettledSkip` | [`CIntel.cpp`](../../src/moho/entity/intel/CIntel.cpp) 5, [`CIntel.h`](../../src/moho/entity/intel/CIntel.h) 1, [`SimLuaFunctions.cpp`](../../src/moho/sim/SimLuaFunctions.cpp) 2 | games only |
 | `sim_MotionLoadEarly` | [`UnitMotionTick.cpp`](../../src/moho/unit/core/UnitMotionTick.cpp) 2 | games only |
 | `sim_MotionPrepass` | [`Entity.cpp`](../../src/moho/entity/Entity.cpp) 1, [`COGrid.cpp`](../../src/moho/sim/COGrid.cpp) 2, [`CUnitMotion.cpp`](../../src/moho/unit/CUnitMotion.cpp) 1, [`CUnitMotion.h`](../../src/moho/unit/CUnitMotion.h) 1, [`MotionPrepass.cpp`](../../src/moho/unit/MotionPrepass.cpp) 1 | games only |
@@ -117,4 +118,4 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `task_QuietStages` | [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 1, [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 1 | [`TaskStageTests.cpp`](../../tests/sim/TaskStageTests.cpp) |
 | `task_WalkAhead` | [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 3 | games only |
 | `task_WalkAheadNested` | [`LAiAttackerImpl.cpp`](../../src/moho/ai/LAiAttackerImpl.cpp) 1, [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 1, [`CFireWeaponTask.cpp`](../../src/moho/unit/tasks/CFireWeaponTask.cpp) 1 | [`TaskStageTests.cpp`](../../tests/sim/TaskStageTests.cpp) |
-| `task_WalkAheadUnits` | [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 1, [`UnitMotionTick.cpp`](../../src/moho/unit/core/UnitMotionTick.cpp) 1 | games only |
+| `task_WalkAheadUnits` | [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 1, [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 2, [`UnitMotionTick.cpp`](../../src/moho/unit/core/UnitMotionTick.cpp) 1 | games only |
