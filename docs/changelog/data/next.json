@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "87e3368742611d04363eed0aada2ec77b5364657",
+  "commit": "fa7c8e3aaaf941fcc801f4d8ad593aa6c5ce9930",
   "areas": [
     {
       "name": "Speed",
@@ -802,6 +802,13 @@
           "text": "A lobby screen that broke once no longer brings the classic lobby for good; if you prefer that one, choose it again.",
           "commits": [
             "bea55d34b"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Load skirmish, beside Skirmish in the menu, opens your saved skirmishes without making a room first.",
+          "commits": [
+            "fa7c8e3aa"
           ]
         }
       ]
