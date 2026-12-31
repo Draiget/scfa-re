@@ -17,6 +17,7 @@
 #include <new>
 #include <random>
 #include <string>
+#include <tuple>
 #include <string_view>
 #include <vector>
 
@@ -541,18 +542,24 @@ namespace
   };
 
   /**
-   * The parameter: whether finished searches are recorded and handed over to later ones (sim_PathReplay).
+   * The parameters: whether finished searches are recorded and handed over to later ones (sim_PathReplay), and whether
+   * a queue may wait for its search (sim_PathWorkLater; off is how the game ships).
    */
-  class PathQueuePass : public ::testing::TestWithParam<bool>
+  class PathQueuePass : public ::testing::TestWithParam<std::tuple<bool, bool>>
   {
   protected:
+    [[nodiscard]] static bool Records()
+    {
+      return std::get<0>(GetParam());
+    }
+
     void SetUp() override
     {
       if (!scfa::AStarFlatNodeTableEnabled()) {
         GTEST_SKIP() << "a pass runs ahead only with the flat node table";
       }
       moho::sim_Workers = 2;
-      moho::sim_PathWorkLater = true; // off by default, and tested all the same
+      moho::sim_PathWorkLater = std::get<1>(GetParam());
       ASSERT_TRUE(moho::CSimWorkerPool::ParallelEnabled());
       moho::CSimJobStream::Get().Warm();
     }
@@ -582,7 +589,7 @@ namespace
       const auto run = [&](const bool ahead) {
         moho::sim_ParallelPath = ahead;
         moho::sim_PathAheadAcrossTicks = ahead;
-        moho::sim_PathReplay = ahead && GetParam();
+        moho::sim_PathReplay = ahead && Records();
         World world;
         const moho::SPathPassCounts before = moho::PATH_PassCounts();
         play(world);
@@ -603,9 +610,26 @@ namespace
     }
   };
 
-  INSTANTIATE_TEST_SUITE_P(Records, PathQueuePass, ::testing::Bool(), [](const ::testing::TestParamInfo<bool>& info) {
-    return info.param ? "Kept" : "Off";
-  });
+  /**
+   * The tests of the waiting queues themselves.
+   */
+  class PathQueueLater : public PathQueuePass
+  {};
+
+  std::string NameOf(
+    const ::testing::TestParamInfo<std::tuple<bool, bool>>& info
+  )
+  {
+    return std::string(std::get<0>(info.param) ? "Kept" : "Off") + (std::get<1>(info.param) ? "Later" : "");
+  }
+
+  INSTANTIATE_TEST_SUITE_P(Records, PathQueuePass, ::testing::Combine(::testing::Bool(), ::testing::Bool()), NameOf);
+  INSTANTIATE_TEST_SUITE_P(
+    Records,
+    PathQueueLater,
+    ::testing::Combine(::testing::Bool(), ::testing::Values(true)),
+    NameOf
+  );
 
   /**
    * A map with walls, five units an army; each unit with nothing to do gets a goal now and then.
@@ -748,7 +772,7 @@ TEST_P(
 {
   const moho::SPathPassCounts counts = ExpectSame([](World& world) {
     Crowd crowd(world, 7u);
-    crowd.mGoals = GetParam() ? 6 : 0;
+    crowd.mGoals = Records() ? 6 : 0;
     for (int step = 0; step < 150; ++step) {
       world.Step([&] {
         crowd.Orders();
@@ -793,7 +817,7 @@ TEST_P(
         });
         logs[changes ? 1 : 0] = world.mLog;
       });
-      if (!GetParam()) { // a record of the first search is asked before the pass
+      if (!Records()) { // a record of the first search is asked before the pass
         EXPECT_EQ(counts.mAnswers, changes ? 1u : 0u);
       }
     }
@@ -811,7 +835,7 @@ TEST_P(
 {
   const moho::SPathPassCounts counts = ExpectSame([](World& world) {
     Crowd crowd(world, 91u);
-    crowd.mGoals = GetParam() ? 6 : 0;
+    crowd.mGoals = Records() ? 6 : 0;
     for (int step = 0; step < 200; ++step) {
       world.Step([&] {
         for (int i = 0; i < 3; ++i) {
@@ -837,7 +861,7 @@ TEST_P(
     SCOPED_TRACE(passesEndFirst ? "after the passes" : "while they run");
     const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
       Crowd crowd(world, 21u);
-      crowd.mGoals = GetParam() ? 6 : 0;
+      crowd.mGoals = Records() ? 6 : 0;
       for (int step = 0; step < 150; ++step) {
         world.Step([&] {
           for (int i = 0; i < 2; ++i) {
@@ -868,7 +892,7 @@ TEST_P(
     SCOPED_TRACE(passesEndFirst ? "after the passes" : "while they run");
     const moho::SPathPassCounts counts = ExpectSame([&](World& world) {
       Crowd crowd(world, 33u);
-      crowd.mGoals = GetParam() ? 6 : 0;
+      crowd.mGoals = Records() ? 6 : 0;
       for (int step = 0; step < 200; ++step) {
         world.Step([&] {
           Walker& gone = crowd.Any();
@@ -910,7 +934,7 @@ TEST_P(
 {
   const moho::SPathPassCounts counts = ExpectSame([](World& world) {
     Crowd crowd(world, 45u);
-    crowd.mGoals = GetParam() ? 6 : 0;
+    crowd.mGoals = Records() ? 6 : 0;
     for (int step = 0; step < 200; ++step) {
       std::vector<int> budgets(kArmies, kBudget);
       budgets[static_cast<std::size_t>(crowd.Pick(0, kArmies))] = -1;
@@ -933,7 +957,7 @@ TEST_P(
 {
   const moho::SPathPassCounts counts = ExpectSame([](World& world) {
     Crowd crowd(world, 57u);
-    crowd.mGoals = GetParam() ? 6 : 0;
+    crowd.mGoals = Records() ? 6 : 0;
     for (int step = 0; step < 200; ++step) {
       std::vector<int> budgets(kArmies, kBudget);
       budgets[static_cast<std::size_t>(crowd.Pick(0, kArmies))] = crowd.Pick(1, 2 * kBudget);
@@ -994,7 +1018,7 @@ TEST_P(
   });
   EXPECT_GE(counts.mTaken, 4u);
   EXPECT_GE(counts.mBuilt, 1u);
-  EXPECT_EQ(recorded, GetParam() ? 2u : 0u);
+  EXPECT_EQ(recorded, Records() ? 2u : 0u);
   ASSERT_EQ(paths.size(), 1u);
   EXPECT_GT(paths[0].size(), 100u) << "the closed gap has to matter: " << paths[0];
 }
@@ -1072,7 +1096,7 @@ TEST_P(
     });
     EXPECT_GT(counts.mTaken, 50u);
     EXPECT_GT(counts.mBuilt, 50u);
-    if (GetParam()) {
+    if (Records()) {
       EXPECT_GT(counts.mRecorded, 10u);
       EXPECT_GT(compared ? counts.mRecordsChecked : counts.mRecordsTaken, 0u);
     }
@@ -1157,7 +1181,7 @@ TEST_P(
  * same checksum.
  */
 TEST_P(
-  PathQueuePass,
+  PathQueueLater,
   AQueueWaitsForItsSearch
 )
 {
@@ -1181,7 +1205,7 @@ TEST_P(
  * the queues are served before that.
  */
 TEST_P(
-  PathQueuePass,
+  PathQueueLater,
   WhatAWaitingQueueReadsIsAboutToChange
 )
 {
@@ -1305,7 +1329,7 @@ namespace
 // While queues wait, scripts and tasks of the armies after them read what the queues write: the queues are served
 // before that. With the check every queue waits as long as nothing serves it, however fast its searches are.
 TEST_P(
-  PathQueuePass,
+  PathQueueLater,
   WhatAWaitingQueueWritesIsRead
 )
 {
@@ -1401,7 +1425,7 @@ TEST_P(
  * units reads: its queue is served on its turn.
  */
 TEST_P(
-  PathQueuePass,
+  PathQueueLater,
   AUnitThatFavoursWaterIsNotLeftWaiting
 )
 {
@@ -1430,7 +1454,7 @@ TEST_P(
  * A write that says nothing is what sim_PathWorkLaterCheck is for: it has to see one.
  */
 TEST_P(
-  PathQueuePass,
+  PathQueueLater,
   AChangeNobodySpokeOfIsSeenByTheCheck
 )
 {
