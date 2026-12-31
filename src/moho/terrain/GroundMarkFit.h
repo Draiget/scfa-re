@@ -99,12 +99,16 @@ namespace moho::groundmarks
   inline float DisplayScale(
     Kind kind,
     float width,
-    float pixel
+    float pixel,
+    bool fractured = false
   )
   {
     if (!(width > 0 && pixel > 0 && pixel < 1.f))
       return 1.f;
     const bool foot = kind == Kind::Foot;
+    // Cracks share a tile with the sole, which occupies only its centre.
+    if (foot && fractured)
+      return std::clamp(18.f * pixel / width, 1.f, 3.2f);
     const float pixels = foot ? 10.f : 8.f;
     const float limit = foot ? 2.4f : kind == Kind::Wheel ? 2.f : 1.75f;
     return std::clamp(pixels * pixel / width, 1.f, limit);
@@ -136,7 +140,11 @@ namespace moho::groundmarks
     const float span2 = x * x + z * z;
     const float cross = std::abs(ax * dz - az * dx);
     // Keep the centre of the previous end within a tenth of the groove.
-    return span2 <= limit * limit && cross <= .18f * dot && cross * cross <= .01f * width * width * span2;
+    // Two samples may overshoot the target slightly. Stopping just short
+    // of it would double the quad count at common cruising speeds.
+    const float maximum = std::min(2.5f, limit * 1.5f);
+    return ax * ax + az * az < limit * limit && span2 <= maximum * maximum && cross <= .18f * dot &&
+      cross * cross <= .01f * width * width * span2;
   }
 
   inline float StrikeTolerance(
@@ -162,6 +170,102 @@ namespace moho::groundmarks
     float span = 0;
     float area = 0;
   };
+
+  // A small peg can carry a very large walker. Keep its measured contact
+  // for lifetime and landing, but show the ground breaking around it.
+  inline float FractureDiameter(
+    const Contact& pad,
+    float span
+  )
+  {
+    if (pad.kind != Kind::Foot || !(pad.area > 0 && span > 0 && pad.width > 0 && pad.length > 0))
+      return 0;
+    if (pad.area > .003f * span * span || std::max(pad.width, pad.length) > .16f * span)
+      return 0;
+    return .24f * span;
+  }
+
+  // Rasterise once per fitted foot. A single tile carries both the sole
+  // and the thin, forked cracks. Keep a transparent border for the atlas.
+  inline Sole FracturedSole(
+    const Contact& pad,
+    float diameter
+  )
+  {
+    constexpr int n = kResolution;
+    Sole mask{};
+    if (!(diameter > 0 && pad.width > 0 && pad.length > 0))
+      return mask;
+    const float scale = std::clamp(
+      .26f * diameter / std::min(pad.width, pad.length),
+      1.f,
+      std::max(1.f, .48f * diameter / std::max(pad.width, pad.length))
+    );
+    const auto texel = [&](int i, float length) {
+      return std::clamp(static_cast<int>(n * .5f + (i + .5f - n * .5f) * length * scale / diameter), 1, n - 2);
+    };
+    int cx = 0, cz = 0, closest = n * n;
+    for (int z = 0; z < n; ++z) {
+      for (int x = 0; x < n; ++x) {
+        if (!pad.sole[z][x])
+          continue;
+        const int u = texel(x, pad.width), v = texel(z, pad.length);
+        mask[v].set(u);
+        // The centre of a split toe can be air. Start on a real sole pixel.
+        const int dx = u - n / 2, dz = v - n / 2, d = dx * dx + dz * dz;
+        if (d < closest) {
+          closest = d;
+          cx = u;
+          cz = v;
+        }
+      }
+    }
+    if (closest == n * n)
+      return mask;
+    auto line = [&](int x, int z, int u, int v) {
+      const int steps = std::max(std::abs(u - x), std::abs(v - z));
+      for (int j = 1; j <= steps; ++j) {
+        const int a = x + (u - x) * j / steps, b = z + (v - z) * j / steps;
+        if (a > 0 && a < n - 1 && b > 0 && b < n - 1)
+          mask[b].set(a);
+      }
+    };
+    // Local, repeatable variation. No call to the game's random stream.
+    unsigned seed = 17u + 31u * static_cast<unsigned>(pad.bone);
+    auto next = [&]() {
+      seed = seed * 1664525u + 1013904223u;
+      return seed >> 16;
+    };
+    constexpr int tips[12][2] = {
+      {14, 0},
+      {12, 7},
+      {7, 12},
+      {0, 14},
+      {-7, 12},
+      {-12, 7},
+      {-14, 0},
+      {-12, -7},
+      {-7, -12},
+      {0, -14},
+      {7, -12},
+      {12, -7}
+    };
+    const unsigned start = next() % 12;
+    for (unsigned j = 0; j < 5; ++j) {
+      const auto& tip = tips[(start + j * 12 / 5 + next() % 2) % 12];
+      const int length = 10 + static_cast<int>(next() % 5);
+      const int dx = tip[0] * length / 14, dz = tip[1] * length / 14;
+      const int bend = next() % 2 ? 1 : -1;
+      const int x = cx + dx / 2 - bend * dz / 6, z = cz + dz / 2 + bend * dx / 6;
+      const int u = cx + 3 * dx / 4, v = cz + 3 * dz / 4;
+      line(cx, cz, x, z);
+      line(x, z, u, v);
+      line(u, v, cx + dx + bend * dz / 8, cz + dz - bend * dx / 8);
+      if (j % 2 == 0)
+        line(x, z, x + dx / 4 - bend * dz / 3, z + dz / 4 + bend * dx / 3);
+    }
+    return mask;
+  }
 
   /** World units in, game ticks out. A wider stance alone does not make a heavier print. */
   inline int Lifetime(

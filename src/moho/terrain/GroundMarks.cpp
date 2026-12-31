@@ -5,6 +5,7 @@
 
 #include <unordered_set>
 #include <unordered_map>
+#include <utility>
 
 #include "lua/LuaTableIterator.h"
 
@@ -93,7 +94,8 @@ namespace moho::groundmarks
 
     Texture Footprint(
       const Texture& source,
-      const Sole& sole
+      const Sole& sole,
+      bool fractured
     )
     {
       if (!source || source->mWidth != 64 || source->mHeight != 64)
@@ -101,7 +103,8 @@ namespace moho::groundmarks
       return Relief<32>([&](int u, int v) -> int {
         if (!sole[v][u] || u == 0 || v == 0 || u == 31 || v == 31)
           return 0;
-        return 84 + source->GetAlphaAt(u + 16, v + 16) * 2 / 3;
+        const int grain = source->GetAlphaAt(u + 16, v + 16);
+        return fractured ? 148 + grain * 2 / 5 : 84 + grain * 2 / 3;
       });
     }
 
@@ -137,8 +140,53 @@ namespace moho::groundmarks
     {
       Texture texture;
       Kind kind;
+      bool fractured = false;
       const scfa::Rect2f* rect = nullptr;
       unsigned view = 0;
+    };
+
+    // The render loop typically draws the same tick several times. Keep
+    // one complete batch only while the camera is still. Never keep a
+    // pointer into the terrain renderer's output or the atlas across views.
+    struct Batch
+    {
+      std::vector<CWldSplat::SplatVertex> vertices;
+      std::vector<std::pair<Brush*, scfa::Rect2f>> textures;
+      std::array<float, 31> previous{};
+
+      bool SameView(
+        const GeomCamera3& camera
+      )
+      {
+        // Exactly the inputs used by distance, pixel width and sphere culling.
+        const auto& planes = camera.solid2.planes_;
+        if (planes.Size() != 6)
+          return false;
+        const auto& p = camera.tranform.pos_;
+        const auto& r = camera.viewport.r[2];
+        std::array<float, 31> key{p.x, p.y, p.z, r.x, r.y, r.z, r.w};
+        std::size_t i = 7;
+        for (const auto& plane : planes) {
+          key[i++] = plane.Normal.x;
+          key[i++] = plane.Normal.y;
+          key[i++] = plane.Normal.z;
+          key[i++] = plane.Constant;
+        }
+        return std::exchange(previous, key) == key;
+      }
+
+      bool SameAtlas(
+        CD3DTextureBatcher& atlas
+      ) const
+      {
+        // An atlas restart can move UVs even without a simulation tick.
+        for (const auto& [brush, old] : textures) {
+          const auto* r = atlas.AddTexture(brush->texture);
+          if (!r || r->x0 != old.x0 || r->z0 != old.z0 || r->x1 != old.x1 || r->z1 != old.z1)
+            return false;
+        }
+        return true;
+      }
     };
 
     struct Pad
@@ -332,6 +380,7 @@ namespace moho::groundmarks
     std::unordered_multimap<const RScmResource*, Rig> rigs;
     std::unordered_map<std::uint32_t, Trail> trails;
     std::vector<Stamp> marks;
+    Batch batch;
     // Open strip handles are indices, so vector growth is safe. Compaction
     // invalidates all of them. The next segment still starts at sample.last.
     std::uint32_t epoch = 1;
@@ -399,6 +448,7 @@ namespace moho::groundmarks
       for (const auto& contact : layout.contacts) {
         Point centre(contact.x, contact.y, contact.z), forward(0, 0, 1);
         auto* brush = contact.kind == Kind::Wheel ? &tyres : &tracks;
+        const float diameter = FractureDiameter(contact, rig.span);
         if (contact.kind == Kind::Foot) {
           const auto* bone = skeleton->GetBone(contact.bone);
           if (!bone)
@@ -427,14 +477,24 @@ namespace moho::groundmarks
           forward = bone->mBoneTransform.orient_.Rotate(forward);
           if (!print)
             print = CD3DBatchTexture::FromFile("/env/common/splats/CommanderPrint_albedo.dds", 0);
-          auto shape = Footprint(print, contact.sole);
+          const auto sole = diameter > 0 ? FracturedSole(contact, diameter) : contact.sole;
+          auto shape = Footprint(print, sole, diameter > 0);
           if (!shape)
             continue;
-          brush = brushes.emplace_back(std::make_unique<Brush>(Brush{std::move(shape), Kind::Foot})).get();
+          brush =
+            brushes.emplace_back(std::make_unique<Brush>(Brush{std::move(shape), Kind::Foot, diameter > 0})).get();
         }
         if (!brush->texture)
           continue;
-        rig.pads.push_back({contact.kind, contact.bone, centre, forward, contact.width, contact.length, brush});
+        rig.pads.push_back(
+          {contact.kind,
+           contact.bone,
+           centre,
+           forward,
+           diameter > 0 ? diameter : contact.width,
+           diameter > 0 ? diameter : contact.length,
+           brush}
+        );
         rig.area += contact.area;
       }
       return &rig;
@@ -558,7 +618,7 @@ namespace moho::groundmarks
       c[2] = right;
       c[3] = left;
       mark.reach = std::max(width, run);
-      mark.filled = run / limit;
+      mark.filled = std::min(1.f, run / limit);
       mark.tick = tick;
       Include(mark);
       return true;
@@ -677,6 +737,7 @@ namespace moho::groundmarks
     )
     {
       if (tick != owner->mGameTick) {
+        batch.vertices.clear();
         std::erase_if(trails, [&](const auto& entry) {
           return entry.second.seen != tick;
         });
@@ -703,6 +764,8 @@ namespace moho::groundmarks
       )
         return;
       cameras.push_back(&camera);
+      // A second view may add to the same history within a tick.
+      batch.vertices.clear();
       auto* db = owner->GetEntitySpatialDbStorage();
       if (!db)
         return;
@@ -795,6 +858,7 @@ namespace moho::groundmarks
       return;
     const auto revision = HeightFieldRevision(h.map->GetHeightField());
     if (h.revision != revision) {
+      h.batch.vertices.clear();
       h.revision = revision;
       h.ceiling = std::numeric_limits<float>::lowest();
       for (auto& mark : h.marks)
@@ -803,6 +867,18 @@ namespace moho::groundmarks
     }
     if (camera.tranform.pos_.y > h.ceiling)
       return;
+    auto& batch = h.batch;
+    const auto start = output.Size();
+    bool capture = h.marks.size() >= 256 && batch.SameView(camera);
+    if (
+      capture && !batch.vertices.empty() && (start + batch.vertices.size()) / 4 <= budget.available &&
+      batch.SameAtlas(*atlas)
+    ) {
+      output.InsertAt(output.end(), batch.vertices.data(), batch.vertices.data() + batch.vertices.size());
+      return;
+    }
+    batch.vertices.clear();
+    batch.textures.clear();
     ++h.view;
     // GeomCamera3 already divides the view width by the viewport width.
     const auto& row = camera.viewport.r[2];
@@ -819,23 +895,29 @@ namespace moho::groundmarks
         continue;
       moho::math::Sphere3f sphere{};
       sphere.Center = p;
-      sphere.Radius = mark.reach * 2.5f;
+      sphere.Radius = mark.reach * (mark.brush->fractured ? 3.f : 2.5f);
       if (!camera.solid2.Intersects(sphere))
         continue;
-      if (output.Size() / 4 >= budget.available && !TryGrowSplatOutput(output, budget))
+      if (output.Size() / 4 >= budget.available && !TryGrowSplatOutput(output, budget)) {
+        capture = false;
         break;
+      }
       auto& brush = *mark.brush;
       if (brush.view != h.view) {
         brush.rect = atlas->AddTexture(brush.texture);
         brush.view = h.view;
+        if (capture && brush.rect)
+          batch.textures.emplace_back(&brush, *brush.rect);
       }
-      if (!brush.rect)
+      if (!brush.rect) {
+        capture = false;
         continue;
+      }
       const auto& r = *brush.rect;
       const float fade = std::min(1.f, 3.f * (1 - distance / (farDistance * farDistance)));
       const float alpha = Opacity(age, mark.life) * fade * (brush.kind == Kind::Wheel ? .97f : .90f);
       const float pixel = p.x * row.x + p.y * row.y + p.z * row.z + row.w;
-      const float extra = (DisplayScale(brush.kind, mark.width, pixel) - 1.f) * .5f;
+      const float extra = (DisplayScale(brush.kind, mark.width, pixel, brush.fractured) - 1.f) * .5f;
       const int opposite = brush.kind == Kind::Foot ? 2 : 1;
       const float endV = r.z0 + (r.z1 - r.z0) * mark.filled;
       for (int j = 0; j < 4; ++j) {
@@ -848,6 +930,8 @@ namespace moho::groundmarks
         output.PushBack(v);
       }
     }
+    if (capture && output.Size() != start)
+      batch.vertices.assign(output.data() + start, output.data() + output.Size());
   }
   template void Append<1000>(
     CDecalManager&,

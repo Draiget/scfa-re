@@ -393,6 +393,16 @@ namespace moho::groundmarks
     }
     TEST(
       GroundMarks,
+      CruisingSpeedCanCoverTheRestOfAStrip
+    )
+    {
+      const float length = StripLength(.12f, .16f);
+      EXPECT_TRUE(CanExtend(.31f, 0, .31f, 0, .12f, length));
+      EXPECT_FALSE(CanExtend(.62f, 0, .31f, 0, .12f, length));
+      EXPECT_FALSE(CanExtend(2.3f, 0, .3f, 0, 1.f, 2.5f));
+    }
+    TEST(
+      GroundMarks,
       ScreenWidthIsBoundedAndOnlyRaisedAtDistance
     )
     {
@@ -400,9 +410,57 @@ namespace moho::groundmarks
       EXPECT_NEAR(DisplayScale(Kind::Wheel, .12f, .0225f), 1.5f, .001f);
       EXPECT_FLOAT_EQ(DisplayScale(Kind::Wheel, .12f, .06f), 2.f);
       EXPECT_FLOAT_EQ(DisplayScale(Kind::Foot, .04f, .1f), 2.4f);
+      EXPECT_FLOAT_EQ(DisplayScale(Kind::Foot, .15f, .035f, true), 3.2f);
+      EXPECT_FLOAT_EQ(DisplayScale(Kind::Foot, 1.92f, .035f, true), 1.f);
       EXPECT_FLOAT_EQ(DisplayScale(Kind::Track, .1f, .2f), 1.75f);
       EXPECT_FLOAT_EQ(DisplayScale(Kind::Track, .1f, -1.f), 1.f);
     }
+    TEST(
+      GroundMarks,
+      ASmallSupportingPatchScalesTheFractureWithTheChassis
+    )
+    {
+      Contact pad{Kind::Foot, 3, 0, 0, 0, .015f, .025f, .0003f};
+      EXPECT_NEAR(FractureDiameter(pad, 1.f), .24f, .0001f);
+      EXPECT_NEAR(FractureDiameter(pad, 5.f), 1.2f, .0001f);
+      EXPECT_FLOAT_EQ(FractureDiameter(pad, .2f), 0);
+      pad.kind = Kind::Wheel;
+      EXPECT_FLOAT_EQ(FractureDiameter(pad, 1.f), 0);
+      pad.kind = Kind::Foot;
+      pad.length = .25f;
+      EXPECT_FLOAT_EQ(FractureDiameter(pad, 1.f), 0);
+      pad.length = .09f;
+      pad.width = .1f;
+      pad.area = .008f;
+      EXPECT_FLOAT_EQ(FractureDiameter(pad, 1.f), 0);
+    }
+
+    TEST(
+      GroundMarks,
+      CracksKeepTheContactAndAnEmptyAtlasBorder
+    )
+    {
+      Contact pad{Kind::Foot, 7, 0, 0, 0, .015f, .025f, .0003f};
+      const float diameter = FractureDiameter(pad, 1.f);
+      EXPECT_EQ(FracturedSole(pad, diameter), Sole{});
+      pad.sole[16].set(16);
+      const auto mask = FracturedSole(pad, diameter);
+      EXPECT_TRUE(mask[16][16]);
+      EXPECT_TRUE(mask.front().none());
+      EXPECT_TRUE(mask.back().none());
+      int distant = 0;
+      for (int z = 0; z < kResolution; ++z) {
+        EXPECT_FALSE(mask[z][0] || mask[z][kResolution - 1]);
+        for (int x = 0; x < kResolution; ++x)
+          if (mask[z][x] && std::max(std::abs(x - 16), std::abs(z - 16)) >= 8)
+            ++distant;
+      }
+      EXPECT_GT(distant, 5);
+      EXPECT_EQ(mask, FracturedSole(pad, diameter));
+      ++pad.bone;
+      EXPECT_NE(mask, FracturedSole(pad, diameter));
+    }
+
     TEST(
       GroundMarks,
       RequiresLiftBetweenStrikes
