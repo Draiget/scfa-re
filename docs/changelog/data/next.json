@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "67e98515799023c09dfc78c4dfa6cbed47255503",
+  "commit": "0ba130d223d724a58c4e1168e2c79a7e1c99c142",
   "areas": [
     {
       "name": "Speed",
@@ -74,6 +74,18 @@
           "text": "A room on our servers opens its lobby at once, and the launch takes everyone from it straight into the game.",
           "commits": [
             "8b3724600"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Replays",
+      "entries": [
+        {
+          "type": "fixed",
+          "text": "Save Replay keeps your last match when you leave the next game while its map still loads.",
+          "commits": [
+            "0ba130d22"
           ]
         }
       ]

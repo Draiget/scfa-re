@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`67e9851`](https://github.com/Draiget/scfa-re/commit/67e98515799023c09dfc78c4dfa6cbed47255503) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`0ba130d`](https://github.com/Draiget/scfa-re/commit/0ba130d223d724a58c4e1168e2c79a7e1c99c142) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 4
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 5
 
 ## Speed
 
@@ -22,6 +22,10 @@ On master, in no release yet. Last change 2027-01-01 · up to [`67e9851`](https:
 ## Launcher
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> A room on our servers opens its lobby at once, and the launch takes everyone from it straight into the game. <a href="https://github.com/Draiget/scfa-re/commit/8b3724600" title="Commit 8b37246"><img src="badges/commit.svg" alt="commit 8b37246" height="14" align="absmiddle"></a>
+
+## Replays
+
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Save Replay keeps your last match when you leave the next game while its map still loads. <a href="https://github.com/Draiget/scfa-re/commit/0ba130d22" title="Commit 0ba130d"><img src="badges/commit.svg" alt="commit 0ba130d" height="14" align="absmiddle"></a>
 
 ## Graphics
 
