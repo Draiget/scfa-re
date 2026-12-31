@@ -100,7 +100,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `GetSimTicksPerSecond` | Returns: `number` |  |
 | `GetSpecialFileInfo` | Get information on a profile based file, nil if unable to find<br><sub>Arguments: `profileName: string`, `basename: string`, `type: string` · Returns: `table`</sub> |  |
 | `GetSpecialFilePath` | Given the base name of a special file, retuns the complete path<br><sub>Arguments: `profilename: string`, `filename: string`, `type: string` · Returns: `string`</sub> |  |
-| `GetSpecialFiles` | Returns a table of strings which are the names of files in special locations (currently SaveFile, Replay)<br><sub>Arguments: `type: string` · Returns: `{ extension: string, directory: string, files: table<string, string[]> }`</sub> |  |
+| [`GetSpecialFiles`](lua/globals-interface.md#getspecialfiles) | Returns a table of strings which are the names of files in special locations (currently SaveFile, Replay)<br><sub>Arguments: `type: string` · Returns: `{ extension: string, directory: string, files: table<string, string[]> }`</sub> |  |
 | `GetSpecialFolder` | Arguments: `type: string` · Returns: `string` |  |
 | [`GetSurfaceHeight`](lua/globals-interface.md#getsurfaceheight) | The height of the ground or of the water above it; nil outside a game. Engine addition.<br><sub>Arguments: `x: number`, `z: number` · Returns: `number`</sub> | 2026.12.006 |
 | `GetSystemTime` | Returns a formatted string displaying the System time<br><sub>Returns: `string`</sub> |  |

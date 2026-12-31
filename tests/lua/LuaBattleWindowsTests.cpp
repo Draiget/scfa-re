@@ -39,6 +39,7 @@ namespace
         available = true
         modules = {
           ['/scfa/modules/lua/ui/game/glasswin.lua'] = { Available = function() return available end },
+          ['/scfa/modules/lua/ui/windowlook.lua'] = { Now = function() return available and 'battle' or 'original' end },
           ['/scfa/modules/lua/ui/uiscale.lua'] = { Fitted = function(_, _, build) build() end },
           ['/lua/factions.lua'] = { Factions = { { DefaultSkin = 'uef' }, { DefaultSkin = 'aeon' } },
             FactionIndexMap = { uef = 1, aeon = 2 } },

@@ -434,9 +434,13 @@ function Entry(content, cell, launcher, mode, inset)
             light:Light(false)
         elseif (event.Type == 'ButtonPress' or event.Type == 'ButtonDClick') and event.Modifiers.Left and
             launcher.leftMatch then
+            local clicks = Widgets.Clicks(event, entry, launcher.leftMatch.key)
+            if not clicks then
+                return true
+            end
             Theme.ClickSound()
             launcher:SelectGame('left:' .. launcher.leftMatch.key)
-            if event.Type == 'ButtonDClick' then
+            if clicks == 2 then
                 launcher:ReturnToMatch()
             end
             return true

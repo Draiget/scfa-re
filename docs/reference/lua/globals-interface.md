@@ -2,7 +2,7 @@
 
 # Lua: Global functions (interface)
 
-26 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
+27 functions this engine adds or changes. [All of them](../lua-added.md) · [the reference](../README.md)
 
 ## GetConsoleVariable
 
@@ -176,6 +176,39 @@ The replay's length in ticks; 0 when not known.
 **Returns**
 
 1. `number`: the replay's length in ticks; 0 when not known
+
+## GetSpecialFiles
+
+```lua
+{ extension: string, directory: string, files: table<string, string[]> } GetSpecialFiles(
+    string type
+)
+```
+
+*Interface · in the original game · [source](../../../src/moho/sim/UserLuaFiles.cpp)*
+
+Returns a table of strings which are the names of files in special locations (currently SaveFile, Replay)
+
+**Changed in 2026.12.007:** the table also has `info`: by profile, at each name's place in `files`, the record that `GetSpecialFileInfo` returns for that file. A window that shows dates needs no call for each file.
+
+**Arguments**
+
+1. `string` **type**
+
+**Returns**
+
+1. `{ extension: string, directory: string, files: table<string, string[]> }`
+
+**Example**
+
+```lua
+local data = GetSpecialFiles('Replay')
+for profile, names in data.files do
+    for i, name in names do
+        LOG(profile, name, data.info[profile][i].SizeBytes)
+    end
+end
+```
 
 ## GetSurfaceHeight
 

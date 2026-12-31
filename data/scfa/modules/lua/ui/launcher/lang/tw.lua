@@ -1701,6 +1701,15 @@ Strings = {
     ['Ready (%s, %s). Scan the QR code with your phone.'] = '已就緒（%s，%s）。請用手機掃描 QR 碼。',
     ['Scan the QR code with your phone camera to download the Android APK directly from this computer over Wi-Fi. Once downloaded, install it and press Transfer game files.'] = '使用手機相機掃描 QR 碼，即可透過 Wi-Fi 直接從此電腦下載 Android APK。下載並安裝後，請按下「傳送遊戲檔案」。',
 
+    -- Presets of the lobby (presetwindow.lua, presetlist.lua)
+    ['Last game'] = '上一局',
+    ['Rename'] = '重新命名',
+    ['Rename the preset'] = '重新命名預設',
+    ['Delete the preset "%s"?'] = '刪除預設「%s」？',
+    ['Type a name for the preset.'] = '請輸入預設名稱。',
+    ['%s (not installed)'] = '%s（未安裝）',
+    ['Setting'] = '設定',
+
     -- Unit restrictions (room/restrict.lua, restrictglass.lua)
     ['Factories and engineers'] = '工廠與工程師',
     ['Defences and weapons'] = '防禦與武器',

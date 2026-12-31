@@ -9,7 +9,11 @@
 
 #include <gtest/gtest.h>
 
+#include <chrono>
+#include <filesystem>
+#include <fstream>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -322,4 +326,46 @@ TEST(
   EXPECT_FALSE(moho::CFG_ParseResolutionTriple("1920,1080,60,1", &resolution));
   EXPECT_FALSE(moho::CFG_ParseResolutionTriple("", &resolution));
   EXPECT_FALSE(moho::CFG_ParseResolutionTriple("1,2,3", nullptr));
+}
+
+/**
+ * The save windows take each file's time and size from here and ask for no file by itself.
+ */
+TEST(
+  StartupPath,
+  SpecialFilesAreListedByProfileWithTheirTimeAndSize
+)
+{
+  namespace fs = std::filesystem;
+  const fs::path root = fs::temp_directory_path() / "scfa_special_files";
+  fs::remove_all(root);
+  fs::create_directories(root / "Ann");
+  fs::create_directories(root / "Bob");
+  const auto write = [&](const char* const name, const std::size_t size, const int minutesAgo) {
+    std::ofstream(root / name, std::ios::binary) << std::string(size, 'x');
+    fs::last_write_time(root / name, fs::file_time_type::clock::now() - std::chrono::minutes(minutesAgo));
+  };
+  write("Ann/old.SCFASaveGame", 7, 60);
+  write("Ann/new.SCFASaveGame", 5, 1);
+  write("Ann/other.txt", 3, 1);
+  write("outside.SCFASaveGame", 3, 1);
+
+  fa::map<fa::string, fa::vector<moho::SSpecialFile>> files;
+  moho::USER_ListSpecialFiles(root.string() + "/", "SCFASaveGame", files);
+  fs::remove_all(root);
+
+  ASSERT_EQ(files.count("Ann"), 1u);
+  const auto& ann = files["Ann"];
+  ASSERT_EQ(ann.size(), 2u);
+  const bool oldFirst = Str(ann[0].name) == "old.SCFASaveGame";
+  const moho::SSpecialFile& older = ann[oldFirst ? 0 : 1];
+  const moho::SSpecialFile& newer = ann[oldFirst ? 1 : 0];
+  EXPECT_EQ(Str(older.name), "old.SCFASaveGame");
+  EXPECT_EQ(Str(newer.name), "new.SCFASaveGame");
+  EXPECT_EQ(older.size, 7u);
+  EXPECT_EQ(newer.size, 5u);
+  constexpr std::uint64_t kMinute = 60ull * 10'000'000ull; // of the file time's 100 ns
+  EXPECT_NEAR(static_cast<double>(newer.written - older.written), static_cast<double>(59 * kMinute), 1.0 * kMinute);
+  EXPECT_EQ(older.attributes & 0x10u, 0u); // a folder's mark
+  EXPECT_TRUE(files["Bob"].empty());
 }

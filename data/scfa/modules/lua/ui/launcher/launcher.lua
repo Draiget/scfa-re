@@ -268,6 +268,7 @@ local HoverCard = GameCards.HoverCard
 
 -- The shared pieces (widgets.lua).
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local WindowLook = import('/scfa/modules/lua/ui/windowlook.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local LocalScenario = Widgets.LocalScenario
 local MapTitle = Widgets.MapTitle
@@ -851,9 +852,12 @@ local function GameGrid(parent, launcher)
                             end
                         end
                     elseif (event.Type == 'ButtonPress' or event.Type == 'ButtonDClick') and event.Modifiers.Left then
-                        Theme.ClickSound()
-                        launcher:SelectGame(item.key)
-                        if event.Type == 'ButtonDClick' then
+                        local clicks = Widgets.Clicks(event, grid, item.key)
+                        if clicks then
+                            Theme.ClickSound()
+                            launcher:SelectGame(item.key)
+                        end
+                        if clicks == 2 then
                             launcher:JoinSelected()
                         end
                         return true
@@ -4120,8 +4124,9 @@ function Launcher:JoinGame(game, asObserver, password)
 end
 
 
---- Hides the launcher while one of FAF's screens is open over it; `back` shows it again.
-function Launcher:OpenScreen(name, open, stopMusic)
+--- Hides the launcher while one of FAF's screens is open over it (overPage: a window, with the page behind it); `back`
+--- shows it again.
+function Launcher:OpenScreen(name, open, stopMusic, overPage)
     -- A screen's builder doesn't outlive the battle: the front end's launcher opens on this page, one click from it.
     if Battle.Leave('ShowPage', { self.page }) then
         return
@@ -4130,7 +4135,10 @@ function Launcher:OpenScreen(name, open, stopMusic)
     if stopMusic then
         self:StopSounds()
     end
-    self.body:Hide()
+    if not overPage then
+        self.body:Hide()
+    end
+    -- the menus are not built again under a screen, which would go with them
     import('/scfa/modules/lua/ui/uiscale.lua').SetMainMenuVisible(false)
     local host = Group(self.root, 'launcher screen ' .. name)
     LayoutHelpers.FillParent(host, self.root)
@@ -4291,14 +4299,14 @@ function Launcher:LeaveMissionFiles(what, map)
     return ok
 end
 
---- The missions saved in battle (FAF's load dialog, in the updated look our window).
+--- The missions saved in battle (FAF's load dialog, in the menus' look).
 function Launcher:LoadMission()
     if Battle.Leave('LoadMission', {}) or self:LeaveMissionFiles('LoadMission') then
         return
     end
     self:OpenScreen(Mark('Campaign'), function(host, back)
-        import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog(host, back, 'CampaignSave')
-    end)
+        WindowLook.Open('saves', import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog, host, back, 'CampaignSave')
+    end, false, true)
 end
 
 --- The skirmishes saved in battle, without a new room first: the window that the room's Load save opens.
@@ -4307,8 +4315,8 @@ function Launcher:LoadSkirmish()
         return
     end
     self:OpenScreen(Mark('Skirmish'), function(host, back)
-        import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog(host, back)
-    end)
+        WindowLook.Open('saves', import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog, host, back)
+    end, false, true)
 end
 
 --- The game's own tutorial, as its campaign screen starts it.
@@ -4525,7 +4533,7 @@ function Launcher:Lan()
         return
     end
     self:OpenScreen('Multiplayer LAN', function(host, back)
-        import('/lua/ui/lobby/gameselect.lua').CreateUI(host, back)
+        WindowLook.Open('lan', import('/lua/ui/lobby/gameselect.lua').CreateUI, host, back)
     end)
 end
 
@@ -4538,8 +4546,8 @@ function Launcher:Replays()
     end
     ConExecute('rep_PlayAnyVersion true')
     self:OpenScreen('Replays', function(host, back)
-        import('/lua/ui/dialogs/replay.lua').CreateDialog(host, true, back)
-    end)
+        WindowLook.Open('replays', import('/lua/ui/dialogs/replay.lua').CreateDialog, host, true, back)
+    end, false, true)
 end
 
 --- The engine's name for the FAF server played on and the way to it (servers.lua).
@@ -4699,10 +4707,10 @@ function Launcher:ProfileMenu(anchor)
             end
         elseif item.key == 'manage' then
             launcher:OpenScreen('Profiles', function(host, back)
-                import('/lua/ui/dialogs/profile.lua').CreateDialog(function()
+                WindowLook.Open('profiles', import('/lua/ui/dialogs/profile.lua').CreateDialog, function()
                     ForkThread(back)
                 end, host)
-            end)
+            end, false, true)
         elseif item.key ~= current then
             UseProfile(item.key)
             launcher:Refresh()
@@ -5197,7 +5205,7 @@ function Launcher:Mods()
         -- manager takes it: editable, no other players, no callback, so Save stores the choice itself
         -- (SetSelectedMods). Back here once its popup is gone, a tick later, as its Close destroys it after
         -- OnClosed.
-        local dialog = import('/lua/ui/lobby/modsmanager.lua').CreateDialog(host, true, {}, nil)
+        local dialog = WindowLook.Open('mods', import('/lua/ui/lobby/modsmanager.lua').CreateDialog, host, true, {}, nil)
         if dialog then
             local onDestroy = dialog.OnDestroy
             dialog.OnDestroy = function(self)
@@ -5219,7 +5227,7 @@ function Launcher:Options()
     local UiScale = import('/scfa/modules/lua/ui/uiscale.lua')
     self:OpenScreen('Options', function(host, back)
         UiScale.SetOptionsFromMainMenu(true)
-        import('/lua/ui/dialogs/options.lua').CreateDialog(host, function()
+        WindowLook.Open('options', import('/lua/ui/dialogs/options.lua').CreateDialog, host, function()
             UiScale.SetOptionsFromMainMenu(false)
             back()
         end)
@@ -8831,6 +8839,7 @@ function TestWalk()
                 for _, row in current.coopView.games.rows do
                     if row.item and row.item.title == 'a map FAF has no mission for' then
                         Step('co-op: double-click on ' .. row.item.title)
+                        row:HandleEvent({ Type = 'ButtonPress', Modifiers = { Left = true } })
                         row:HandleEvent({ Type = 'ButtonDClick', Modifiers = { Left = true } })
                         return
                     end
