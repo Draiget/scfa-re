@@ -399,6 +399,18 @@
   },
   {
    "names": [
+    "lua_QuickCategories"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`a + b`, `a - b` and `a * b` of two unit categories in a script: the new category is made empty and the operation writes its words straight into it. The same category, with one memory request instead of three. 0: the words are built on the side, copied into a result and copied again into the script's object"
+  },
+  {
+   "names": [
     "lua_FastTableLength"
    ],
    "kind": "console variable",
