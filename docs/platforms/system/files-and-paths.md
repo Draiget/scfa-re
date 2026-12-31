@@ -60,7 +60,7 @@ The files of a folder come in one order.
 
 | | |
 |---|---|
-| **Place** | [`String.cpp`](../../../src/scfa/core/containers/String.cpp) |
+| **Place** | [`String.cpp`](../../../src/scfa/core/containers/String.cpp), [`StartupHelpers.cpp`](../../../src/moho/misc/StartupHelpers.cpp) |
 | **Differs** | NTFS sorts them without regard to case, other file systems give them in any order. |
 | **Right** | that of NTFS. |
 | **Use** | scfa::STR\_FileNameOrderLess on each list of files. |
