@@ -174,7 +174,7 @@ namespace scfa::headless
     : mPath(path)
   {
     moho::gAniBoneWriteHook = &RecordBoneWrite;
-    gLuaCFunctionCallHook = &RecordLuaCall;
+    LUA_SetCFunctionCallHook(&RecordLuaCall);
     if (fopen_s(&mFile, path.c_str(), "w") != 0) {
       mFile = nullptr;
       return;
@@ -185,7 +185,7 @@ namespace scfa::headless
   CReplayBoneStats::~CReplayBoneStats()
   {
     moho::gAniBoneWriteHook = nullptr;
-    gLuaCFunctionCallHook = nullptr;
+    LUA_SetCFunctionCallHook(nullptr);
     if (mFile != nullptr) {
       std::fclose(mFile);
     }

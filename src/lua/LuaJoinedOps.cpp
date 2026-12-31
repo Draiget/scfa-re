@@ -3,6 +3,7 @@
 #include "lua/LuaJoinedOps.h"
 
 #include "legacy/containers/String.h"
+#include "lua/LuaNameRecords.h"
 #include "lua/LuaObject.h"
 #include "scfa/core/utils/Logging.h"
 
@@ -162,8 +163,9 @@ namespace lua::joined_ops
 
   void Join(
     Proto* const proto
-  ) noexcept
+  )
   {
+    name_records::Make(proto);
 #if SCFA_ARCH_64BIT // lua_JoinedOps
     const bool on = moho::lua_JoinedOps && moho::lua_TailDispatch;
 #else
@@ -192,7 +194,7 @@ namespace lua::joined_ops
 
   void JoinAll(
     Proto* const proto
-  ) noexcept
+  )
   {
     Join(proto);
     for (int n = 0; n < proto->sizep; ++n) {

@@ -80,7 +80,8 @@ namespace lua::joined_ops
 
   /**
    * Joins what can be joined in a loaded function, or in it and all inside it; with the switch off, nothing.
+   * Also makes the name records (LuaNameRecords.h), which the interpreter with these opcodes reads in any case.
    */
-  void Join(Proto* proto) noexcept;
-  void JoinAll(Proto* proto) noexcept;
+  void Join(Proto* proto);
+  void JoinAll(Proto* proto);
 } // namespace lua::joined_ops

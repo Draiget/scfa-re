@@ -1215,6 +1215,18 @@ void LuaObject::SetNumber(
   lua_State* const lstate = GetActiveCState();
   Ensure(lstate != nullptr, "active lua state");
 
+  // Added in our engine implementation (lua_QuickTables): luaV_settable for a value that the array part holds.
+  if (m_object.tt == LUA_TTABLE && moho::lua_QuickTables) {
+    Table* const table = static_cast<Table*>(m_object.value.p);
+    if (index >= 1 && index <= table->sizearray && table->array[index - 1].tt != LUA_TNIL) {
+      table->flags = 0;
+      LuaSetWholeNumber(&table->array[index - 1], platform::NanToPc(value));
+      LuaTableWritten(table);
+      LuaGcBarrierTable(lstate, table);
+      return;
+    }
+  }
+
   TObject val{};
   val.tt = LUA_TNUMBER;
   val.value.n = platform::NanToPc(value);
@@ -1799,11 +1811,38 @@ const TObject* LuaObject::RawSlotByName(
     luaG_typeerror(lstate, &m_object, "index");
   }
 
+  // The string that this thread found last for the same name. Where the table has it as a key it is a live string, and
+  // its text tells whether its memory was used again; else it is looked for by its text as before.
+  static thread_local struct
+  {
+    const char* name = nullptr;
+    const TString* string = nullptr;
+    std::uint32_t word = 0;
+    std::uint32_t hash = 0;
+  } last;
+  Table* const table = static_cast<Table*>(m_object.value.p);
+  if (last.name == name && moho::lua_NameRecords) {
+    const Node* node = &table->node[last.hash & ((1u << table->lsizenode) - 1u)];
+    do {
+      if (
+        node->KeyIs(LUA_TSTRING) && static_cast<std::uint32_t>(node->KeyValue().b) == last.word &&
+        node->i_val.tt != LUA_TNIL
+      ) {
+        if (std::strcmp(last.string->str, name) == 0 && last.string->len == std::strlen(name)) {
+          return &node->i_val;
+        }
+        break;
+      }
+      node = node->Next();
+    } while (node != nullptr);
+  }
+
   const TString* const internedKey = FindInternedString(lstate, name);
   if (internedKey == nullptr) {
     return nullptr;
   }
-  return luaH_getstr(static_cast<Table*>(m_object.value.p), const_cast<TString*>(internedKey));
+  last = {name, internedKey, LuaPointerWord(internedKey), static_cast<std::uint32_t>(internedKey->hash)};
+  return luaH_getstr(table, const_cast<TString*>(internedKey));
 }
 
 /**
@@ -2077,7 +2116,7 @@ void LuaObject::Register(
   Ensure(closureState != nullptr, "closure state");
 
   Closure* const closure = luaF_newCclosure(closureState, tagMethod);
-  closure->c.f = value;
+  LuaSetCFunction(closure->c, value);
   closureState->top -= tagMethod;
 
   for (int upvalueIndex = tagMethod - 1; upvalueIndex >= 0; --upvalueIndex) {

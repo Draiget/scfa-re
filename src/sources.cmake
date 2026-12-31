@@ -134,6 +134,8 @@ set(SCFA_ENGINE_SOURCES
   lua/LuaTableIterator.cpp
   lua/LuaDump.cpp
   lua/LuaJoinedOps.cpp
+  lua/LuaNameRecords.cpp
+  lua/LuaProfile.cpp
   lua/LuaError.cpp
   lua/LuaObject.cpp
   lua/LuaParser.cpp

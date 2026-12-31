@@ -1481,6 +1481,57 @@ namespace moho
   );
 
   /**
+   * Added in our engine implementation: `lua_QuickCalls`, with `lua_TailDispatch`: calls of engine functions have an
+   * instruction of their own, and more built-ins run in place (LuaExecuteCalls.inl).
+   */
+  bool lua_QuickCalls = true;
+
+  TConVar<bool> gTConVar_lua_QuickCalls(
+    "lua_QuickCalls",
+    "With lua_TailDispatch, call engine functions the short way, and run pairs, math.sin, cos, atan, sqrt, min and max "
+    "and the loops over a table inside the interpreter (the same results).",
+    &lua_QuickCalls
+  );
+
+  /**
+   * Added in our engine implementation: `lua_QuickTables`: a list that gets its next element grows without a count of
+   * its elements by size, and the engine changes a number that a table's array part holds in place.
+   */
+  bool lua_QuickTables = true;
+
+  TConVar<bool> gTConVar_lua_QuickTables(
+    "lua_QuickTables",
+    "Grow a full list by its next element without counting it by size first, and have the engine change numbers in "
+    "lists in place (the same tables).",
+    &lua_QuickTables
+  );
+
+  /**
+   * Added in our engine implementation: `lua_Profile`, what `debug.profiledata` does (LuaProfile.h).
+   */
+  bool lua_Profile = false;
+
+  TConVar<bool> gTConVar_lua_Profile(
+    "lua_Profile",
+    "The next debug.profiledata() of a script begins to count and time all calls of functions, and later ones report "
+    "them, for the reports of /lua/system/profile.lua. Off, it returns an empty table and nothing is measured.",
+    &lua_Profile
+  );
+
+  /**
+   * Added in our engine implementation: `lua_NameRecords`, with `lua_TailDispatch`: a constant name's hash lies beside
+   * it (LuaNameRecords.h). It is read when a function is loaded.
+   */
+  bool lua_NameRecords = true;
+
+  TConVar<bool> gTConVar_lua_NameRecords(
+    "lua_NameRecords",
+    "With lua_TailDispatch, a script function keeps what a lookup needs of each name it uses beside the name (the same "
+    "results). Holds for the scripts loaded from then on.",
+    &lua_NameRecords
+  );
+
+  /**
    * Added in our engine implementation: `lua_TailDispatch`, with `lua_LeanInterpreter`: a function for each instruction
    * instead of one loop (LuaExecuteTail.inl). 32-bit x86 has only the loop.
    */

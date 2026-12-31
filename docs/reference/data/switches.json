@@ -299,7 +299,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live (next Lua call)",
-   "text": "With `lua_LeanInterpreter`: a call of the built-in `type`, `next`, `math.floor` or `math.abs` runs in the interpreter without a call frame. The same results, invocation counts and stack slots; an unusual argument, a call or return hook or a full stack takes the call. 0: calls them"
+   "text": "With `lua_LeanInterpreter`: a call of the built-in `type`, `next`, `math.floor` or `math.abs` runs in the interpreter without a call frame. The same results and stack slots; an unusual argument, a call or return hook or a full stack takes the call. 0: calls them"
   },
   {
    "names": [
@@ -339,6 +339,54 @@
   },
   {
    "names": [
+    "lua_QuickCalls"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "live (next Lua call)",
+   "text": "With `lua_TailDispatch`: a script's call of an engine function has an instruction of its own that opens the frame and takes the results in place. With `lua_FastBuiltins`, `pairs`, `math.sin`, `cos`, `atan`, `sqrt`, `min` and `max` also run in the interpreter without a frame, and with `lua_InlineNext` a loop over a table keeps its place in the table. The same results, errors and stack slots; an unusual argument, a hook, a due collection or a full stack takes the longer way. 0: calls go through `lua_LeanCCall`"
+  },
+  {
+   "names": [
+    "lua_NameRecords"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1; x86: never used",
+   "startup": "`/con`",
+   "applies": "scripts loaded from then on",
+   "text": "With `lua_TailDispatch`: a script function keeps the hash of each name it uses (`t.name`, `t:name()`) beside the name, so a read doesn't go to the string for it, and the string that a read gave last with its hash, for `t[Module.name]`. The key is still compared in the table at each read, so a wrong hash only costs a second lookup. The engine's own look at an object's `_c_object` remembers its string the same way, told by its text. The records lie outside the memory that Lua counts and aren't saved. 0: the hash comes from the string"
+  },
+  {
+   "names": [
+    "lua_QuickTables"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live (next store)",
+   "text": "A list without named entries that is full and gets its next element grows to the size that the count of its elements would give, without that count; and `LuaObject::SetNumber(index, …)` changes a number that the list already holds in place, without the general store. The same tables and memory requests. 0: every growth counts the elements by size, every number goes through `luaV_settable`"
+  },
+  {
+   "names": [
+    "lua_Profile"
+   ],
+   "kind": "console variable",
+   "area": "Lua",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`",
+   "applies": "at the next `debug.profiledata()`",
+   "text": "What a script's `debug.profiledata()` does, which FAF's `/lua/system/profile.lua` reports from. 1: the first call in a Lua state begins to count and time all calls of functions there, and later ones return, for each function, the seconds from its calls to its returns, in itself, in engine functions, in script functions and waiting in a coroutine, and its calls. 0: the next call ends that, and it returns an empty table, as in the shipped game; then nothing is counted or asked anywhere. The times differ from PC to PC, so a script of the simulation must not act on them"
+  },
+  {
+   "names": [
     "lua_FastBindings"
    ],
    "kind": "console variable",
@@ -347,7 +395,7 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "Engine calls from Lua find the engine object behind a Lua object (its `_c_object` field) by reading the table slot directly, without the temporary Lua references the original builds and unlinks again, and each thread remembers the base offset a reflected type cast found for each pair of types. The same object comes back and nothing is allocated in the Lua heap either way"
+   "text": "Engine calls from Lua find the engine object behind a Lua object (its `_c_object` field) by reading the table slot directly, without the temporary Lua references the original builds and unlinks again, and each thread remembers the reflected type of each class of script object and the base offset a reflected type cast found for each pair of types. The same object comes back and nothing is allocated in the Lua heap either way"
   },
   {
    "names": [

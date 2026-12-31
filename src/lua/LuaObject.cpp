@@ -47,6 +47,8 @@
 #include "LuaGcSwitches.h"
 #include "LuaGcLinkLog.h"
 #include "LuaJoinedOps.h"
+#include "LuaNameRecords.h"
+#include "LuaProfile.h"
 #include "LuaMemAccounting.h"
 #include "LuaObjectLinks.h"
 #include "LuaScriptEnd.h"
@@ -291,9 +293,13 @@ namespace moho
   extern bool lua_JoinedOps;       // LuaObjectBaseLib.inl
   extern bool lua_InlineNext;      // LuaObjectBaseLib.inl
   extern bool lua_FastBuiltins;    // LuaObjectBaseLib.inl
+  extern bool lua_QuickCalls;      // LuaObjectBaseLib.inl
+  extern bool lua_QuickTables;     // LuaObjectBaseLib.inl
+  extern bool lua_NameRecords;     // LuaObjectBaseLib.inl
   extern bool lua_FastTableLength; // LuaObjectBaseLib.inl
   extern bool lua_GlobalCache;     // LuaObjectBaseLib.inl
   extern bool lua_GlobalCacheCheck;
+  extern bool lua_Profile; // LuaObjectBaseLib.inl
 } // namespace moho
 
 namespace
@@ -672,6 +678,11 @@ lua_State* lua_newthread(
   ++state->top;
   return newThread;
 }
+
+/**
+ * Added in our engine implementation (lua_QuickCalls): the function of a C closure, and which built-in it is.
+ */
+static void LuaSetCFunction(CClosure& closure, lua_CFunction function) noexcept;
 
 extern "C++" {
 /**

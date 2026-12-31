@@ -207,6 +207,7 @@ void luaF_freeproto(
 )
 {
   global_reads::Free(proto); // Added in our engine implementation: lua_GlobalCache
+  lua::name_records::Free(proto); // Added in our engine implementation: lua_NameRecords
   luaM_freearray<Instruction>(state, proto->code, static_cast<lu_mem>(proto->sizecode));
   luaM_freearray<Proto*>(state, proto->p, static_cast<lu_mem>(proto->sizep));
   luaM_freearray<TObject>(state, proto->k, static_cast<lu_mem>(proto->sizek));
@@ -439,6 +440,9 @@ Proto* luaF_newproto(
   proto->maxstacksize = 0;
 #if SCFA_ARCH_64BIT          // lua_GlobalCache
   global_reads::Init(proto); // Added in our engine implementation: lua_GlobalCache
+  proto->runConstants = nullptr;
+  proto->nextName = 0;
+  proto->nextHash = 0;
 #else
   proto->reserved0 = 0;
   proto->reserved1 = 0;
@@ -448,8 +452,8 @@ Proto* luaF_newproto(
   proto->reserved5 = 0;
   proto->reserved6 = 0;
   proto->reserved7 = 0;
-#endif
   proto->reserved8 = 0;
+#endif
   return proto;
 }
 
@@ -514,6 +518,18 @@ void luaD_callhook(
   constexpr int kMinCStackSlots = 20;
 
   global_State* const globalState = state->l_G;
+  // Added in our engine implementation (lua_Profile): a profiled state comes here at each call and return, and its
+  // scripts' hook sees only what they asked for.
+  if (lua::profile::IsOn(globalState) && (event == LUA_HOOKCALL || event == LUA_HOOKRET || event == LUA_HOOKTAILRET)) {
+    if (event == LUA_HOOKCALL) {
+      lua::profile::NoteCall(state);
+    } else if (event == LUA_HOOKRET) {
+      lua::profile::NoteReturn(state);
+    }
+    if ((lua::profile::HookMask(globalState) & (event == LUA_HOOKCALL ? LUA_MASKCALL : LUA_MASKRET)) == 0) {
+      return;
+    }
+  }
   const Hook hook = globalState->hook;
   if (hook == nullptr || globalState->allowhook == 0) {
     return;
@@ -934,8 +950,82 @@ constexpr int kHookEventCount = 3;
 
 namespace
 {
-  inline void RunLuaCallGate(moho::LuaCFunctionPtr function); // below, with luaD_precall
+  /**
+   * Added in our engine implementation (LuaCallGate.h): this thread's gate, and how many threads have one or a hook for
+   * engine functions, so that a call reads one shared word and the rest only while one is set.
+   */
+  thread_local moho::LuaCallGate tLuaCallGate = nullptr;
+  std::atomic<int> sLuaCallWatchers{0};
+
+  inline void RunLuaCallGate(
+    const moho::LuaCFunctionPtr function
+  )
+  {
+    if (sLuaCallWatchers.load(std::memory_order_relaxed) != 0) {
+      if (const moho::LuaCallGate gate = tLuaCallGate; gate != nullptr) {
+        gate(function);
+      }
+    }
+  }
 } // namespace
+
+static LuaCFunctionCallHook gLuaCFunctionCallHook = nullptr;
+
+void LUA_SetCFunctionCallHook(
+  const LuaCFunctionCallHook hook
+) noexcept
+{
+  sLuaCallWatchers.fetch_add(static_cast<int>(hook != nullptr) - static_cast<int>(gLuaCFunctionCallHook != nullptr));
+  gLuaCFunctionCallHook = hook;
+}
+
+/**
+ * Added in our engine implementation: what luaD_precall asks before it calls a C function.
+ */
+static inline void LuaBeforeCCall(
+  const lua_CFunction function
+)
+{
+  if (sLuaCallWatchers.load(std::memory_order_relaxed) != 0) [[unlikely]] {
+    RunLuaCallGate(function);
+    if (gLuaCFunctionCallHook != nullptr) {
+      gLuaCFunctionCallHook(function);
+    }
+  }
+}
+
+static void LuaSetCFunction(
+  CClosure& closure,
+  const lua_CFunction function
+) noexcept
+{
+  struct Builtin
+  {
+    lua_CFunction function;
+    LuaBuiltinKind kind;
+  };
+  static constexpr Builtin kBuiltins[] = {
+    {&luaB_type, kBuiltinType},
+    {&luaB_next, kBuiltinNext},
+    {&luaB_pairs, kBuiltinPairs},
+    {&math_floor, kBuiltinFloor},
+    {&math_abs, kBuiltinAbs},
+    {&math_sin, kBuiltinSin},
+    {&math_cos, kBuiltinCos},
+    {&math_atan, kBuiltinAtan},
+    {&math_sqrt, kBuiltinSqrt},
+    {&math_min, kBuiltinMin},
+    {&math_max, kBuiltinMax},
+  };
+  static_assert(std::size(kBuiltins) + 1 == kBuiltinKinds);
+  closure.f = function;
+  closure.builtinKind = kBuiltinNone;
+  for (const Builtin& builtin : kBuiltins) {
+    if (builtin.function == function) {
+      closure.builtinKind = builtin.kind;
+    }
+  }
+}
 
 /**
  * Added in our engine implementation (lua_ThreadedDispatch): what luaH_next does from the slot after `index`
@@ -959,8 +1049,7 @@ namespace
       }
     }
     if (index < sizearray) {
-      key->tt = LUA_TNUMBER;
-      key->value.n = static_cast<float>(index + 1);
+      LuaSetWholeNumber(key, static_cast<float>(index + 1));
       key[1] = table->array[index];
       return 1;
     }
@@ -976,7 +1065,7 @@ namespace
       return 0;
     }
   }
-  key[0] = nodeBase[nodeIndex].Key();
+  LuaSetWhole(key, nodeBase[nodeIndex].KeyTag(), static_cast<std::uint32_t>(nodeBase[nodeIndex].KeyValue().b));
   key[1] = nodeBase[nodeIndex].i_val;
   return 1;
 }
@@ -1020,22 +1109,6 @@ namespace
 }
 
 /**
- * Added in our engine implementation: what luaD_precall counts and asks before it calls a C function.
- */
-static inline void LuaCountCCall(
-  Closure* const closure
-)
-{
-  std::uint32_t& invocationsLow = reinterpret_cast<std::uint32_t&>(closure->c.upvalue_m1[0].tt);
-  std::uint32_t& invocationsHigh = reinterpret_cast<std::uint32_t&>(closure->c.upvalue_m1[0].value.b);
-  const std::uint32_t previousLow = invocationsLow++;
-  if (invocationsLow < previousLow) {
-    ++invocationsHigh;
-  }
-  RunLuaCallGate(closure->c.f);
-}
-
-/**
  * Added in our engine implementation (lua_FastBuiltins): OP_CALL of the built-in type, next, math.floor or math.abs in
  * place, with the slots a C call would leave. False, with nothing changed, when the call must be made.
  */
@@ -1066,10 +1139,8 @@ static inline void LuaCountCCall(
   int produced = 1;
   if (isType) {
     TObject* const last = L->top - 1; // luaB_type names the last argument, in its slot
-    LuaCountCCall(closure);
-    TString* const typeName = L->l_G->typenames[last->tt];
-    last->tt = static_cast<int>(typeName->tt);
-    last->value.p = typeName;
+    RunLuaCallGate(f);
+    LuaSetWhole(last, LUA_TSTRING, LuaPointerWord(L->l_G->typenames[last->tt]));
     from = last;
   } else if (f == &luaB_next) {
     if (ra[1].tt != LUA_TTABLE) {
@@ -1084,7 +1155,7 @@ static inline void LuaCountCCall(
     if (!LuaNextInPlace(table, key, index)) {
       return false;
     }
-    LuaCountCCall(closure);
+    RunLuaCallGate(f);
     if (LuaNextFrom(table, index, key) != 0) {
       produced = 2;
     } else {
@@ -1095,12 +1166,12 @@ static inline void LuaCountCCall(
     if (ra[1].tt != LUA_TNUMBER) {
       return false;
     }
-    LuaCountCCall(closure);
+    RunLuaCallGate(f);
     const double value = static_cast<double>(platform::NanFromPc(ra[1].value.n)); // as luaL_checknumber gives it
     TObject* const pushed = L->top;
-    pushed->value.n =
-      platform::NanToPc(static_cast<float>((f == &math_floor) ? std::floor(value) : platform::Abs(value)));
-    pushed->tt = LUA_TNUMBER;
+    LuaSetWholeNumber(
+      pushed, platform::NanToPc(static_cast<float>((f == &math_floor) ? std::floor(value) : platform::Abs(value)))
+    );
     from = pushed;
   }
 
@@ -1153,7 +1224,7 @@ static inline void LuaCountCCall(
 
   // luaD_call and luaD_precall up to the C function.
   ++L->nCcalls;
-  LuaCountCCall(closure);
+  RunLuaCallGate(closure->c.f);
 
   // luaB_next: lua_next over (state, control), then the nil it pushes at the end.
   int produced = 2;
@@ -2265,36 +2336,12 @@ void luaD_poscall(
   state->top = result;
 }
 
-namespace
-{
-  /**
-   * Added in our engine implementation (LuaCallGate.h): this thread's gate, and how many threads
-   * have one, so the C-call path reads one shared word and reaches thread-local storage only
-   * while a gate is set.
-   */
-  thread_local moho::LuaCallGate tLuaCallGate = nullptr;
-  std::atomic<int> sLuaCallGateCount{0};
-
-  inline void RunLuaCallGate(
-    const moho::LuaCFunctionPtr function
-  )
-  {
-    if (sLuaCallGateCount.load(std::memory_order_relaxed) != 0) {
-      if (const moho::LuaCallGate gate = tLuaCallGate; gate != nullptr) {
-        gate(function);
-      }
-    }
-  }
-} // namespace
-
 /**
  * Opens a call frame. A Lua closure gets its stack reserved and returns
  * null, telling the caller to run the interpreter; a C closure is invoked
  * here and its first result returned. Anything else is routed through
  * `__call` first.
  */
-LuaCFunctionCallHook gLuaCFunctionCallHook = nullptr;
-
 StkId luaD_precall(
   lua_State* const state,
   StkId func
@@ -2352,11 +2399,7 @@ StkId luaD_precall(
     ci->reserved2 = 0;
 
     if (moho::lua_LeanInterpreter) {
-      // The same stores through a local pointer: the loop above writes `state->top` back on every
-      // slot, as the compiler cannot tell the tag store from it.
-      for (StkId slot = state->top; slot < ci->top; ++slot) {
-        slot->tt = LUA_TNIL;
-      }
+      LuaClearSlots(state->top, ci->top);
     } else {
       for (; state->top < ci->top; ++state->top) {
         state->top->tt = LUA_TNIL;
@@ -2364,8 +2407,6 @@ StkId luaD_precall(
     }
 
     state->top = ci->top;
-    // Per-proto invocation counter (reserved8).
-    reinterpret_cast<std::uint32_t&>(proto->reserved8) += 1u;
     return nullptr;
   }
 
@@ -2391,25 +2432,11 @@ StkId luaD_precall(
 
   Closure* const closure = static_cast<Closure*>(state->base[-1].value.p);
 
-  // The two words at upvalue_m1[0] are one 64-bit invocation counter this fork
-  // keeps per C closure. It is the same field `func_profiledata` reports as
-  // LuaProfileRecord::invocationCount; an assert there ties the two views of it
-  // together.
-  std::uint32_t& invocationsLow = reinterpret_cast<std::uint32_t&>(closure->c.upvalue_m1[0].tt);
-  std::uint32_t& invocationsHigh = reinterpret_cast<std::uint32_t&>(closure->c.upvalue_m1[0].value.b);
-  const std::uint32_t previousLow = invocationsLow++;
-  if (invocationsLow < previousLow) {
-    ++invocationsHigh;
-  }
-
 #if defined(TRACY_ENABLE)
   // Profile builds: one zone per engine function Lua calls, named by its binder.
   SCFA_PROFILE_ZONE_TRANSIENT(scfa::profiling::LuaCFunctionName(reinterpret_cast<const void*>(closure->c.f)));
 #endif
-  RunLuaCallGate(closure->c.f); // Added in our engine implementation, LuaCallGate.h
-  if (const LuaCFunctionCallHook hook = gLuaCFunctionCallHook; hook != nullptr) {
-    hook(closure->c.f);
-  }
+  LuaBeforeCCall(closure->c.f); // Added in our engine implementation, LuaCallGate.h
 
   const int produced = closure->c.f(state);
   return state->top - produced;
@@ -3322,6 +3349,7 @@ Closure* luaF_newCclosure(
   closure->c.upvalue_m1[0].value.p = nullptr;
 
   closure->c.nupvalues = static_cast<lu_byte>(nelems);
+  closure->c.builtinKind = kBuiltinNone; // Added in our engine implementation: LuaSetCFunction
   return closure;
 }
 
@@ -3675,6 +3703,9 @@ void lua_close(
 {
   lua_State* const mainThread = state->l_G->mainthread;
 
+  if (lua::profile::IsOn(mainThread->l_G)) { // Added in our engine implementation: lua_Profile
+    lua::profile::Stop(mainThread->l_G);
+  }
   // Added in our engine implementation: a cycle under way is dropped and the teardown runs as the shipped one.
   lua::IncrementalGcDisable(mainThread);
 
@@ -3713,9 +3744,9 @@ void moho::LUA_SetCallGate(
   const LuaCallGate previous = tLuaCallGate;
   tLuaCallGate = gate;
   if (previous == nullptr && gate != nullptr) {
-    sLuaCallGateCount.fetch_add(1, std::memory_order_relaxed);
+    sLuaCallWatchers.fetch_add(1, std::memory_order_relaxed);
   } else if (previous != nullptr && gate == nullptr) {
-    sLuaCallGateCount.fetch_sub(1, std::memory_order_relaxed);
+    sLuaCallWatchers.fetch_sub(1, std::memory_order_relaxed);
   }
 }
 
@@ -3951,6 +3982,10 @@ int lua_sethook(
   globalState->hook = hook;
   globalState->basehookcount = count;
   globalState->hookcount = globalState->basehookcount;
+  if (lua::profile::IsOn(globalState)) { // Added in our engine implementation: lua_Profile
+    lua::profile::SetHookMask(globalState, mask);
+    return 1;
+  }
   globalState->hookmask = static_cast<lu_byte>(mask | (globalState->hookmask & lua::script_watch::kWatchedBit));
   return 1;
 }
@@ -3972,6 +4007,9 @@ int lua_gethookmask(
   lua_State* const state
 )
 {
+  if (lua::profile::IsOn(state->l_G)) { // Added in our engine implementation: lua_Profile
+    return lua::profile::HookMask(state->l_G);
+  }
   return state->l_G->hookmask & ~lua::script_watch::kWatchedBit;
 }
 
