@@ -319,6 +319,7 @@ It has 10 GB for the whole repository, and what was not read for longest goes fi
 | **What ships and what plays recorded games compiles everything itself** | an object of other code there is a desync with every other player | `ActionsCacheRules.OnlyTheseJobsTakeCompiledCode` |
 | **No program that a build made is stored** | the replay check played with the `headless` of before a change, as its key left out a file that the sources are made from | the same rule; a check builds what it tests |
 | **What a build reads is in its path filter,** also outside the folders of the sources | a change is checked by nobody | `ActionsCacheRules.WhatABuildReadsIsInItsFilter` reads the files' names from `cmake/` |
+| **What a test includes is in the path filter of its workflow,** for the three that build a few programs only | a change of a header breaks a test that nobody ran | `ActionsCacheRules.WhatATestCompilesIsInItsFilter` follows the includes from the programs' own files |
 
 ## What a red check keeps
 
