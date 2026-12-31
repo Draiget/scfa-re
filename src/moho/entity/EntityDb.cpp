@@ -32,9 +32,11 @@
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/IdPool.h"
 #include "moho/sim/Sim.h"
+#include "moho/task/CTaskThread.h"
 #include "moho/unit/core/Unit.h"
 #include "scfa/core/reflection/NewObjectRef.h"
 #include "scfa/core/reflection/StaticInitPhase.h"
+#include "scfa/core/utils/Logging.h"
 
 namespace moho
 {
@@ -549,6 +551,15 @@ namespace moho
   void EntityDB::Purge()
   {
     PurgeRegisteredEntitySets(*this);
+#if SCFA_ARCH_64BIT // sim_IdleEntitySets
+    if (sim_EntitySubsetsCheck) {
+      for (auto* node = mIdleEntitySets.mNext; node != &mIdleEntitySets; node = node->mNext) {
+        if (!static_cast<EntitySetBase*>(node)->Empty()) {
+          scfa::Warnf("SUBSETS-CHECK: an entity set that counts as empty holds an entity");
+        }
+      }
+    }
+#endif
 
     // The value and the successor both come out of the node before it is freed,
     // and the entity is destroyed only after the walk has moved on: `~Entity`
@@ -1146,6 +1157,27 @@ namespace moho
     set.ListLinkBefore(&mRegisteredEntitySets);
   }
 
+  bool sim_IdleEntitySets = true;
+  TConVar<bool> gTConVar_sim_IdleEntitySets(
+    "sim_IdleEntitySets",
+    "64-bit: the entity set of a patrolling unit joins the sets that every tick clears of destroyed entities only when "
+    "an entity goes into it (same sim; sim_EntitySubsetsCheck compares).",
+    &sim_IdleEntitySets
+  );
+
+  void EntityDB::RegisterIdleEntitySet(
+    EntitySetBase& set
+  ) noexcept
+  {
+#if SCFA_ARCH_64BIT
+    if (sim_IdleEntitySets) {
+      set.ListLinkBefore(&mIdleEntitySets);
+      return;
+    }
+#endif
+    RegisterEntitySet(set);
+  }
+
   void EntityDB::SerEntities(
     scfa::ReadArchive* const archive
   )
@@ -1230,6 +1262,11 @@ namespace moho
     for (auto* node = mRegisteredEntitySets.mNext; node != &mRegisteredEntitySets; node = node->mNext) {
       archive->WritePointer(static_cast<EntitySetBase*>(node), scfa::TrackedPointerState::Unowned, NullOwnerRef());
     }
+#if SCFA_ARCH_64BIT // sim_IdleEntitySets: a loaded game has them all with the others
+    for (auto* node = mIdleEntitySets.mNext; node != &mIdleEntitySets; node = node->mNext) {
+      archive->WritePointer(static_cast<EntitySetBase*>(node), scfa::TrackedPointerState::Unowned, NullOwnerRef());
+    }
+#endif
 
     archive->WritePointer(static_cast<EntitySetBase*>(nullptr), scfa::TrackedPointerState::Unowned, NullOwnerRef());
   }

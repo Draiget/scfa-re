@@ -122,6 +122,7 @@ namespace moho
     Unit* mCur;
   };
 
+  extern bool sim_IdleEntitySets;
   extern bool sim_EntityFlatLists;
 
   /**
@@ -461,6 +462,12 @@ namespace moho
     void RegisterEntitySet(EntitySetBase& set) noexcept;
 
     /**
+     * Added in our engine implementation (sim_IdleEntitySets): registers an empty set whose owner calls
+     * `RegisterEntitySet` again before the first entity goes in.
+     */
+    void RegisterIdleEntitySet(EntitySetBase& set) noexcept;
+
+    /**
      * Loads EntityDB-owned entity/id-pool/set payload lanes from a read archive.
      */
     void MemberDeserialize(scfa::ReadArchive* archive);
@@ -522,6 +529,11 @@ namespace moho
     CEntityFlatList mFlatBlips;
 #if SCFA_ARCH_64BIT
     CUnitCapLists mUnitCaps; // Added in our engine implementation (sim_SubsetUnitCap)
+    /**
+     * Added in our engine implementation (sim_IdleEntitySets): live entity sets that hold nothing, which `Purge` need
+     * not look at. Whoever puts the first entity into one moves it to `mRegisteredEntitySets`.
+     */
+    TDatList<EntitySetBase, void> mIdleEntitySets;
 #endif
 
   private:

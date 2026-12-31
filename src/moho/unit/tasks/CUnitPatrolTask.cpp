@@ -184,7 +184,7 @@ namespace moho
     // Link the per-army membership node into the sim entity DB's registered-set
     // list.
     EntityDB* const entityDb = unit->SimulationRef->mEntityDB;
-    mMembership.ListLinkBefore(&entityDb->mRegisteredEntitySets);
+    entityDb->RegisterIdleEntitySet(mMembership);
 
     // When a formation instance is bound, splice the formation-status listener
     // into that instance's broadcaster ring. The ring is `IFormationInstance`'s
@@ -835,6 +835,9 @@ namespace moho
       }
     }
 
+    if (mMembership.Empty()) {
+      mUnit->SimulationRef->mEntityDB->RegisterEntitySet(mMembership); // sim_IdleEntitySets
+    }
     (void)mMembership.Add(reclaimCandidate);
     CAiTarget reclaimTarget{};
     reclaimTarget.UpdateTarget(reclaimCandidate);

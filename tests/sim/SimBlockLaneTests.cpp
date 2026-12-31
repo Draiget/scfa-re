@@ -3,11 +3,13 @@
 //
 // Whether a new formation counts as the one a unit still remembers: only when the sim's own order says so, never
 // because of the memory it got or of the thread that freed something else.
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <map>
 #include <memory>
+#include <random>
 #include <sstream>
 #include <thread>
 #include <typeinfo>
@@ -17,21 +19,26 @@
 
 #include "LoneUnit.h"
 #include "legacy/containers/Map.h"
+#include "lua/LuaObject.h"
 #include "moho/ai/CAiFormationDBImpl.h"
 #include "moho/ai/CAiFormationInstance.h"
+#include "moho/ai/CAiReconDBImpl.h"
 #include "moho/ai/IAiCommandDispatchImpl.h"
 #include "moho/animation/CAniPose.h"
 #include "moho/containers/BVIntSet.h"
+#include "moho/entity/EntityDb.h"
 #include "moho/render/CDecalBuffer.h"
 #include "moho/render/CDecalHandle.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/CArmyImpl.h"
+#include "moho/sim/CIntelGrid.h"
 #include "moho/sim/IdPool.h"
 #include "moho/sim/Sim.h"
 #include "moho/sim/SimArchiveMode.h"
 #include "moho/sim/SimBlockLane.h"
 #include "moho/sim/SimKeyframe.h"
 #include "moho/sim/SimThreadRole.h"
+#include "moho/sim/STIMap.h"
 #include "moho/task/CTaskThread.h"
 #include "moho/unit/CUnitCommand.h"
 #include "moho/unit/CUnitCommandQueue.h"
@@ -470,7 +477,7 @@ TEST_F(
         decal.mCreatedAtTick = sim->mCurTick;
         decal.mArmyVisibilityFlags = 1u;
         decal.mListNode.ListLinkBefore(&buffer.mHandleListHead);
-        decal.mActiveNode.ListLinkBefore(&buffer.mActiveHead);
+        buffer.NoteNewDecal(decal);
       }
       if (i == loaded) {
         moho::gSimExactArchive.store(true);
@@ -509,6 +516,153 @@ TEST_F(
   EXPECT_EQ(play(counts, 1, counts.size()), running) << "a view that shows none of them";
   sim->mArmiesList = {};
 }
+
+/**
+ * sim_DecalGates and sim_DecalSettledSkip leave out visits that change nothing: every decal has the flags, and is shown
+ * and hidden in the steps, that a visit to each in every step gives.
+ */
+TEST_F(
+  BlockLane,
+  DecalsLeftOutOfTheWalkAreAsAFullWalkLeavesThem
+)
+{
+  const auto storage = std::make_unique<scfa::tests::SimStorage>();
+  auto* const sim = reinterpret_cast<moho::Sim*>(storage->bytes);
+  moho::STIMap map(257u, 257u);
+  LuaPlus::LuaState script{LuaPlus::LuaState::LIB_BASE}; // each decal has an object in it
+  sim->mMapData = &map;
+  sim->mLuaState = &script;
+  std::array<moho::CArmyImpl, 5> armies;
+  std::array<std::unique_ptr<moho::CAiReconDBImpl>, 5> recon;
+  for (std::size_t i = 0; i < armies.size(); ++i) {
+    armies[i].Simulation = sim;
+    armies[i].mConstDat.mArmyIndex = static_cast<std::int32_t>(i);
+    armies[i].mConstDat.mIsCivilian = i == 4u ? 1u : 0u;
+    sim->mArmiesList.push_back(&armies[i]);
+  }
+
+  using Seen = std::vector<std::uint32_t>;
+  const auto play = [&](const bool settled, const bool gates) {
+    moho::sim_DecalSettledSkip = settled;
+    moho::sim_DecalGates = gates;
+    std::mt19937 random(7);
+    for (std::size_t i = 0; i < armies.size(); ++i) {
+      armies[i].mVarDat.mAllies = {};
+      (void)armies[i].mVarDat.mAllies.Add(static_cast<unsigned int>(i));
+      recon[i] = std::make_unique<moho::CAiReconDBImpl>(&armies[i], true);
+      armies[i].AiReconDb = recon[i].get();
+    }
+    sim->mCurTick = 100u;
+    sim->mSyncFilter.focusArmy = 0;
+    std::vector<Seen> seen;
+    std::vector<moho::CDecalHandle*> decals;
+    moho::CDecalBuffer buffer(sim);
+    for (int step = 0; step < 700; ++step) {
+      ++sim->mCurTick;
+      const auto made = random() % 4u;
+      for (std::uint32_t n = 0; n < made; ++n) {
+        moho::SDecalInfo info;
+        info.mPos = {static_cast<float>(random() % 250u), 10.0f, static_cast<float>(random() % 250u)};
+        info.mSize = {4.0f, 1.0f, 4.0f};
+        info.mArmy = random() % 6u; // 5: no army
+        info.mIsSplat = static_cast<std::uint8_t>(random() % 2u);
+        info.mStartTick = random() % 3u == 0u ? sim->mCurTick + 5u + random() % 40u : 0u;
+        decals.push_back(buffer.CreateHandle(info));
+      }
+      if (!decals.empty() && random() % 3u == 0u) {
+        const std::size_t gone = random() % decals.size();
+        if (decals[gone]->mInfo.mStartTick == 0u) { // the buffer ends the others itself
+          buffer.DestroyHandle(decals[gone]);
+          decals.erase(decals.begin() + static_cast<std::ptrdiff_t>(gone));
+        }
+      }
+      if (random() % 4u == 0u) { // someone looks somewhere, for good
+        const moho::math::Vector3f place{
+          static_cast<float>(random() % 250u), 10.0f, static_cast<float>(random() % 250u)
+        };
+        recon[random() % 5u]->mVisionGrid->AddCircle(place, 6u);
+      }
+      if (random() % 40u == 0u) {
+        (void)armies[random() % 5u].mVarDat.mAllies.Add(random() % 5u);
+      }
+      if (random() % 60u == 0u) {
+        sim->mSyncFilter.focusArmy = static_cast<std::int32_t>(random() % 6u) - 1;
+      }
+      buffer.CleanupTick();
+      fa::vector<moho::SDecalInfo> shown;
+      fa::vector<std::uint32_t> hidden;
+      buffer.SwapVectors(&shown, &hidden);
+      Seen& now = seen.emplace_back();
+      for (const moho::SDecalInfo& decal : shown) {
+        now.push_back(decal.mObj);
+      }
+      now.push_back(~0u);
+      now.insert(now.end(), hidden.begin(), hidden.end());
+      now.push_back(~0u);
+      decals.clear(); // the buffer deleted those whose time was over: take the ones it has
+      for (auto* node = buffer.mHandleListHead.mNext; node != &buffer.mHandleListHead; node = node->mNext) {
+        moho::CDecalHandle* const decal = moho::CDecalHandle::FromListNode(node);
+        decals.push_back(decal);
+        now.push_back(decal->mInfo.mObj);
+        now.push_back(decal->mArmyVisibilityFlags);
+        now.push_back(decal->mVisibleInFocus);
+      }
+    }
+    return seen;
+  };
+  const std::vector<Seen> full = play(false, false);
+  std::size_t shown = 0u;
+  for (const Seen& now : full) {
+    shown += now.front() != ~0u ? 1u : 0u;
+  }
+  EXPECT_GT(shown, 100u) << "steps that show a decal";
+  EXPECT_TRUE(play(true, false) == full);
+  EXPECT_TRUE(play(true, true) == full);
+  moho::sim_DecalSettledSkip = true;
+  moho::sim_DecalGates = true;
+  for (moho::CArmyImpl& army : armies) {
+    army.AiReconDb = nullptr;
+    army.Simulation = nullptr;
+  }
+  sim->mArmiesList = {};
+  sim->mLuaState = nullptr;
+  sim->mMapData = nullptr;
+}
+
+#if SCFA_ARCH_64BIT
+/**
+ * sim_IdleEntitySets: a set that counts as empty is not among those Purge clears, and joins them before it is filled.
+ */
+TEST_F(
+  BlockLane,
+  AnIdleEntitySetJoinsThePurgedOnesBeforeItIsFilled
+)
+{
+  const auto count = [](const auto& ring) {
+    std::size_t sets = 0u;
+    for (const auto* node = ring.mNext; node != &ring; node = node->mNext) {
+      ++sets;
+    }
+    return sets;
+  };
+  moho::EntityDB entities;
+  {
+    moho::EntitySetTemplate<moho::Unit> filled, idle, plain;
+    entities.RegisterEntitySet(filled);
+    entities.RegisterIdleEntitySet(idle);
+    EXPECT_EQ(count(entities.mRegisteredEntitySets), 1u);
+    EXPECT_EQ(count(entities.mIdleEntitySets), 1u);
+    entities.RegisterEntitySet(idle);
+    EXPECT_EQ(count(entities.mRegisteredEntitySets), 2u);
+    EXPECT_EQ(count(entities.mIdleEntitySets), 0u);
+    moho::sim_IdleEntitySets = false;
+    entities.RegisterIdleEntitySet(plain);
+    moho::sim_IdleEntitySets = true;
+    EXPECT_EQ(count(entities.mRegisteredEntitySets), 3u);
+  }
+  EXPECT_EQ(count(entities.mRegisteredEntitySets), 0u) << "a set leaves its ring when it dies";
+}
+#endif
 
 /**
  * The tasks keep no reference to the formation: the unit's queue must end them before the order frees it.
