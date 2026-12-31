@@ -335,6 +335,18 @@ namespace moho::water
   }
 
   /**
+   * A walker or a tank stands on its model's origin, a ship reaches below it. Without this the feet of a unit that
+   * wades ashore count as a broad or split bow.
+   */
+  inline bool HullFloats(
+    bool mounted,
+    float draught
+  )
+  {
+    return mounted || draught > 0.07f;
+  }
+
+  /**
    * The lift at the bow follows a local waterline. Do not discard a circular
    * hull simply because its beam is close to its length.
    */

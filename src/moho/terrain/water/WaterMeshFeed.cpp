@@ -172,6 +172,7 @@ namespace moho::water
       bool alongZ = true;
       float lo = 0.f;
       float hi = 0.f;
+      float draught = 0.f; // how far the model reaches below its origin
       float half[32]{};
       float gap[32]{};
       BowSection end[2]{};
@@ -200,6 +201,8 @@ namespace moho::water
       const auto* ix = scm_file::GetIndices(mesh);
       if (!v || !ix)
         return result;
+      for (std::uint32_t i = 0; i < mesh.mVertexCount; ++i)
+        result.draught = std::max(result.draught, -v[i].mLocalPositionY);
       // On a near-circular model an outrigger can be wider than the ship is long.
       // In that case keep the usual forward axis rather than turning the waterline sideways.
       result.alongZ = foot.nz * foot.cellZ >= 0.8f * foot.nx * foot.cellX;
@@ -502,6 +505,8 @@ namespace moho::water
         entry.sliced = true;
       }
       const auto& shape = entry.waterline;
+      if (!HullFloats(shape.mounted, shape.draught * q[8]))
+        return;
       const float length = (shape.hi - shape.lo) * (shape.alongZ ? q[9] : q[7]);
       if (!(length > 0.f))
         return;

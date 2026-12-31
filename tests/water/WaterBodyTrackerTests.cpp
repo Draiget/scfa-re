@@ -976,6 +976,19 @@ TEST(
 }
 
 TEST(
+  WaterlineGrid,
+  WadingLandUnitsHaveNoBow
+)
+{
+  using namespace moho::water;
+  // the deepest walker and the shallowest ship of the game, in world units
+  EXPECT_FALSE(HullFloats(false, 0.f));
+  EXPECT_FALSE(HullFloats(false, 0.037f));
+  EXPECT_TRUE(HullFloats(false, 0.105f));
+  EXPECT_TRUE(HullFloats(true, 0.f));
+}
+
+TEST(
   PropellerWash,
   LeavesBowEmittersAndCloseSpacedPuffsAlone
 )
