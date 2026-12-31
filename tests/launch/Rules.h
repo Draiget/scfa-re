@@ -161,6 +161,7 @@ namespace rules
             "scripts/perf/sampler64.py",
             ".github/scripts/pr-sim-impact.js",
             "tools/release/Release.cmake",
+            "tools/fa-lua/Refresh.cmake",
             "tools/release/linux/scfa-launch",
             "tools/release/windows/scfa-launch.cmake"}) {
         Read(

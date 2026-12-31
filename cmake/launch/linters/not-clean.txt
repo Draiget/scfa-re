@@ -58,8 +58,6 @@ ruff tools/coverage/folders.py
 ruff tools/editor/gen_lua_api.py
 ruff tools/editor/icon_font/make_icon_font.py
 ruff tools/editor/package_editor.py
-ruff tools/fa-lua/refresh.py
-ruff tools/fa-lua/test_refresh.py
 ruff tools/linux/ntfs_upcase_table.py
 ruff tools/netbench/fourway.py
 ruff tools/netbench/report.py
@@ -129,8 +127,6 @@ ruff-format tools/coverage/folders.py
 ruff-format tools/coverage/test_executables.py
 ruff-format tools/editor/gen_lua_api.py
 ruff-format tools/editor/icon_font/make_icon_font.py
-ruff-format tools/fa-lua/refresh.py
-ruff-format tools/fa-lua/test_refresh.py
 ruff-format tools/linux/ntfs_upcase_table.py
 ruff-format tools/netbench/fourway.py
 ruff-format tools/netbench/report.py

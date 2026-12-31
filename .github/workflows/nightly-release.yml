@@ -187,7 +187,7 @@ jobs:
             echo "$system=$jobs" | tee -a "$GITHUB_OUTPUT"
           done
 
-  # scfa-lua.nx2 made for FAF's files of tonight: tools/fa-lua/refresh.py merges the pull requests in
+  # scfa-lua.nx2 made for FAF's files of tonight: tools/fa-lua/Refresh.cmake merges the pull requests in
   # data/fa-lua/sources.txt onto FAF's deploy branches again, so a FAF release that changed one of the
   # files gets the fix rebuilt for it instead of losing it until someone runs the script. A merge that
   # conflicts leaves that file out for that FAF version. The summary lists what differs from the commit;
@@ -201,13 +201,20 @@ jobs:
         with:
           ref: ${{ needs.plan.outputs.sha }}
           persist-credentials: false
-      - uses: $/.github/actions/python
+      - uses: $/.github/actions/tools
+      # A commit from before the refresh was in CMake gets this workflow's, and is refreshed with its own list and patches.
+      - run: |
+          if [ ! -f tools/fa-lua/Refresh.cmake ]; then
+            git fetch --quiet --depth 1 origin "$GITHUB_WORKFLOW_SHA"
+            git checkout --quiet "$GITHUB_WORKFLOW_SHA" -- tools/fa-lua/Refresh.cmake cmake/ScfaNetwork.cmake \
+              cmake/ScfaPolicy.cmake cmake/settings/tools.cmake
+          fi
       - name: Refresh data/fa-lua from FAForever/fa
         continue-on-error: true
         run: |
           git clone --quiet --filter=blob:none --no-checkout https://github.com/FAForever/fa.git "$RUNNER_TEMP/fa"
           status=0
-          python3 tools/fa-lua/refresh.py --fa "$RUNNER_TEMP/fa" > refresh.log 2>&1 || status=$?
+          cmake "-DFA=$RUNNER_TEMP/fa" -P tools/fa-lua/Refresh.cmake > refresh.log 2>&1 || status=$?
           cat refresh.log
           # 3: written, with conflicts left out. Anything else failed, maybe half-way: the commit's data.
           if [ "$status" -ne 0 ] && [ "$status" -ne 3 ]; then
@@ -222,12 +229,12 @@ jobs:
             case $status in
               0) ;;
               3) echo "Merge conflicts: the files named above are left out for those FAF branches." ;;
-              *) echo "refresh.py failed ($status): the builds use the commit's data/fa-lua." ;;
+              *) echo "Refresh.cmake failed ($status): the builds use the commit's data/fa-lua." ;;
             esac
             if git diff --quiet -- data/fa-lua && [ -z "$(git ls-files --others --exclude-standard data/fa-lua)" ]; then
               echo "Same as the commit's data/fa-lua."
             else
-              echo "Differs from the commit's data/fa-lua (run tools/fa-lua/refresh.py and commit it):"
+              echo "Differs from the commit's data/fa-lua (run tools/fa-lua/Refresh.cmake and commit it):"
               echo '```'
               git diff --stat -- data/fa-lua
               git ls-files --others --exclude-standard data/fa-lua

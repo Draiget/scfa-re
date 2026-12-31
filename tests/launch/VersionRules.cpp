@@ -169,7 +169,7 @@ namespace
       {R"(src/moho/app/MapGenerator\.cpp)", {kDigest}, "each release of the map generator that a replay may name", ""},
       {R"(data/fa-lua/manifest\.txt)",
        {kDigest},
-       "what tools/fa-lua/refresh.py took from FAF's branches, file by file",
+       "what tools/fa-lua/Refresh.cmake took from FAF's branches, file by file",
        ""},
       {R"(cmake/Scfa(PgoNames|FafUidKey)\.cmake)",
        {kDigest},

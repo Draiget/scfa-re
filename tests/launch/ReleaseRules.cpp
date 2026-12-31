@@ -447,8 +447,8 @@ namespace
     expect(kNightly, "package $env:WORDS.Split(\" \")", "package game", "a job types `scfa package game` itself");
     expect(
       kNightly,
-      "      - uses: $/.github/actions/tools\n",
-      "      - uses: $/.github/actions/python\n",
+      "      - uses: $/.github/actions/tools\n        with:\n",
+      "      - uses: $/.github/actions/python\n        with:\n",
       "bring the pinned tools"
     );
     for (const std::string system : {"windows", "linux", "android", "macos"}) {
@@ -619,7 +619,7 @@ namespace
   }
 
   /**
-   * The files that Release.cmake loads, by itself or through others, and that a release of an old commit lacks.
+   * The files that the programs of the nightly load, by themselves or through others, and that an old commit lacks.
    */
   Breaches FilesThatAnOlderCommitLacks(
     const Texts& texts
@@ -627,36 +627,41 @@ namespace
   {
     static const std::regex loaded(R"re("\$\{CMAKE_CURRENT_(?:FUNCTION_)?LIST_DIR\}/([^"$]+\.cmake)")re");
     const std::string& workflow = texts.at(kNightly);
-    const std::size_t begin = workflow.find("git checkout --quiet \"$GITHUB_WORKFLOW_SHA\"");
-    if (begin == std::string::npos) {
-      return {
-        {kNightly, 1, "fetches no program for an older commit", kUnseen, "Put the step of the job `release` back"}
-      };
-    }
-    const std::string fetched = workflow.substr(begin, workflow.find("\n          fi\n", begin) - begin) + "\n";
     Breaches breaches;
-    std::set<std::string> seen;
-    std::vector<std::string> files{"tools/release/Release.cmake"};
-    while (!files.empty()) {
-      const std::string file = files.back();
-      files.pop_back();
-      if (!seen.insert(file).second) {
+    for (const std::string program : {"tools/release/Release.cmake", "tools/fa-lua/Refresh.cmake"}) {
+      const std::size_t begin = workflow.find("git checkout --quiet \"$GITHUB_WORKFLOW_SHA\" -- " + program + " ");
+      if (begin == std::string::npos) {
+        breaches.push_back(
+          {kNightly, 1, "fetches no " + program + " for an older commit", kUnseen, "Put the step that fetches it back"}
+        );
         continue;
       }
-      if (!std::regex_search(fetched, std::regex("\\s" + std::regex_replace(file, std::regex("[.]"), "[.]") + "\\s"))) {
-        breaches.push_back(
-          {kNightly,
-           LineAt(workflow, begin),
-           "a release of an older commit does not get " + file,
-           "tools/release/Release.cmake loads it, so the job would stop before the packages are looked at",
-           "Add it to the files that `git checkout` takes there"}
-        );
-      }
-      const std::string& text = texts.at(file);
-      for (std::sregex_iterator at(text.begin(), text.end(), loaded), end; at != end; ++at) {
-        files.push_back(
-          (std::filesystem::path(file).parent_path() / (*at)[1].str()).lexically_normal().generic_string()
-        );
+      const std::string fetched = workflow.substr(begin, workflow.find("\n          fi\n", begin) - begin) + "\n";
+      std::set<std::string> seen;
+      std::vector<std::string> files{program};
+      while (!files.empty()) {
+        const std::string file = files.back();
+        files.pop_back();
+        if (!seen.insert(file).second) {
+          continue;
+        }
+        if (!std::regex_search(
+              fetched, std::regex("\\s" + std::regex_replace(file, std::regex("[.]"), "[.]") + "\\s")
+            )) {
+          breaches.push_back(
+            {kNightly,
+             LineAt(workflow, begin),
+             "a release of an older commit does not get " + file,
+             program + " loads it, so its job would stop there",
+             "Add it to the files that `git checkout` takes there"}
+          );
+        }
+        const std::string& text = texts.at(file);
+        for (std::sregex_iterator at(text.begin(), text.end(), loaded), end; at != end; ++at) {
+          files.push_back(
+            (std::filesystem::path(file).parent_path() / (*at)[1].str()).lexically_normal().generic_string()
+          );
+        }
       }
     }
     return breaches;
@@ -692,10 +697,18 @@ namespace
     );
     ExpectFound(
       FilesThatAnOlderCommitLacks,
-      Planted(Checkout(), kNightly, "\"$GITHUB_WORKFLOW_SHA\"", "x"),
+      Planted(Checkout(), kNightly, "cmake/ScfaNetwork.cmake \\\n", "\\\n"),
       kNightly,
-      "no program"
+      "cmake/ScfaNetwork.cmake"
     );
+    for (const std::string program : {"tools/release/Release.cmake", "tools/fa-lua/Refresh.cmake"}) {
+      ExpectFound(
+        FilesThatAnOlderCommitLacks,
+        Planted(Checkout(), kNightly, "\"$GITHUB_WORKFLOW_SHA\" -- " + program, "x"),
+        kNightly,
+        "no " + program
+      );
+    }
   }
 
   TEST(
