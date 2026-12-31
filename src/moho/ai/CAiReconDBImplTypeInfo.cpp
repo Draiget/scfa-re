@@ -540,8 +540,10 @@ void moho::register_RMultiMapType_SReconKey_ReconBlipPtr()
   (void)preregister_RMultiMapType_SReconKey_ReconBlipPtr();
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   register_CAiReconDBImplTypeInfo_049ac2,
   moho::register_CAiReconDBImplTypeInfo

@@ -71,7 +71,9 @@ namespace scfa::editor
       return mBrowser;
     }
 
-    // What the window's menu bar shows and changes.
+    /**
+     * What the window's menu bar shows and changes.
+     */
     bool& ShowTools() noexcept
     {
       return mShowTools;
@@ -999,7 +1001,9 @@ namespace scfa::editor
     std::vector<bool> mWorkspaceBuilt;
     bool mWorkspaceStarted = false;
     std::string mStatusSelection;
-    // The start screen (ui/EdHomePage.cpp).
+    /**
+     * The start screen (ui/EdHomePage.cpp).
+     */
     void DrawHome(float top, float bottom);
     void DrawHomePage();
     void DrawHomeRecent();
@@ -1010,7 +1014,9 @@ namespace scfa::editor
      */
     void DrawHistoryPanel();
     bool mShowHistory = false;
-    // The Script panel's check as you type: the text it last checked, when it was last typed in, the typos found.
+    /**
+     * The Script panel's check as you type: the text it last checked, when it was last typed in, the typos found.
+     */
     std::size_t mScriptCheckedHash = 0;
     double mScriptTypedAt = 0.0;
     std::vector<EdLuaTypo> mScriptTypos;
@@ -1311,7 +1317,9 @@ namespace scfa::editor
     bool mLightingEditing = false;
     WaterState mLightingWaterBefore; // the water, when the lighting sun turns its sun too
     bool mLightingMovedWater = false;
-    // The Sky and Reflection cubes sections: the panel's copies while a control is held, and their befores.
+    /**
+     * The Sky and Reflection cubes sections: the panel's copies while a control is held, and their befores.
+     */
     SkyboxState mSky;
     SkyboxState mSkyBefore;
     bool mSkyEditing = false;

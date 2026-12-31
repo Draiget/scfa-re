@@ -124,8 +124,10 @@ TEST(
   EXPECT_FALSE(scfa::headless::PROBE_ParseCurve(scfa::headless::PROBE_FormatCurve(single), back));
 }
 
-// Every cut, as the names of the build and the CPU, both in the text, decide what any one cut hits. A cut in the last
-// number of a second or later step leaves the text of a whole curve, so it is accepted; every other one is refused.
+/**
+ * Every cut, as the names of the build and the CPU, both in the text, decide what any one cut hits. A cut in the last
+ * number of a second or later step leaves the text of a whole curve, so it is accepted; every other one is refused.
+ */
 TEST(
   SimProbeCurve,
   RefusesTextCutShortUnlessACurveIsLeft

@@ -368,7 +368,9 @@ namespace
     return *p == '\0';
   }
 
-  // Plan WPR.23: the `--path-spelling` file, and the pairs it already holds.
+  /**
+   * Plan WPR.23: the `--path-spelling` file, and the pairs it already holds.
+   */
   std::atomic<std::FILE*> sPathSpellingTrace{nullptr};
   std::mutex sPathSpellingLock;
   std::unordered_set<std::string> sPathSpellingSeen;
@@ -3272,7 +3274,9 @@ BOOL GetFileAttributesExW(
 
 namespace
 {
-  // One FindFirstFileA search: the folder and the wildcard its entries are matched against.
+  /**
+   * One FindFirstFileA search: the folder and the wildcard its entries are matched against.
+   */
   struct Win32FindSearch
   {
     DIR* directory = nullptr;
@@ -3280,7 +3284,9 @@ namespace
     std::string pattern; // the last component of the request, '*' and '?' wildcards
   };
 
-  // The next entry of `search` that matches its pattern, case-insensitively as on Windows.
+  /**
+   * The next entry of `search` that matches its pattern, case-insensitively as on Windows.
+   */
   [[nodiscard]] bool NextMatch(
     Win32FindSearch& search,
     WIN32_FIND_DATAA* const found
@@ -3660,9 +3666,11 @@ int _findclose(
   return 0;
 }
 
-// The MSVC CRT's copies of the command line (moho::CFG_GetArgs and the startup helpers read
-// them). glibc passes argc and argv to the initialisers in .init_array, so they are set before
-// any of the engine's static initialisers or main run.
+/**
+ * The MSVC CRT's copies of the command line (moho::CFG_GetArgs and the startup helpers read
+ * them). glibc passes argc and argv to the initialisers in .init_array, so they are set before
+ * any of the engine's static initialisers or main run.
+ */
 int __argc = 0;
 char** __argv = nullptr;
 

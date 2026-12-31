@@ -507,7 +507,9 @@ namespace
     EXPECT_NEAR(reading.longestMs, 10.0, 1e-3);
   }
 
-  // A game at 1.5 times its speed, with a step of 20 ms every tenth of a second, until `now`; a pause makes no steps.
+  /**
+   * A game at 1.5 times its speed, with a step of 20 ms every tenth of a second, until `now`; a pause makes no steps.
+   */
   struct TestGame
   {
     History history;
@@ -931,7 +933,9 @@ namespace
     return text;
   }
 
-  // Shapes of processors, not readings of real ones: classes on Windows, clocks or capacities on Linux, names on macOS.
+  /**
+   * Shapes of processors, not readings of real ones: classes on Windows, clocks or capacities on Linux, names on macOS.
+   */
   TEST(
     Processors,
     EveryShapeOfProcessorHasItsKinds

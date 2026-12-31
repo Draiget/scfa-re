@@ -13,15 +13,21 @@ namespace moho
 {
   namespace
   {
-    // Boundaries kept per stream. Acks arrive within the game's latency, a few
-    // dozen beats at most; a report older than this cannot be checked.
+    /**
+     * Boundaries kept per stream. Acks arrive within the game's latency, a few
+     * dozen beats at most; a report older than this cannot be checked.
+     */
     constexpr std::size_t kMaxBoundaries = 4096;
 
-    // Reports about beats this client has not reached, per stream. Honest
-    // reporters are a few beats ahead; anything past this is dropped.
+    /**
+     * Reports about beats this client has not reached, per stream. Honest
+     * reporters are a few beats ahead; anything past this is dropped.
+     */
     constexpr std::size_t kMaxPendingReports = 1024;
 
-    // Beat order with wrap, as the client code compares beats.
+    /**
+     * Beat order with wrap, as the client code compares beats.
+     */
     [[nodiscard]] bool BeatBefore(
       const std::uint32_t lhs,
       const std::uint32_t rhs

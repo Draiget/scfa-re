@@ -31,7 +31,9 @@ using Microsoft::WRL::ComPtr;
 
 namespace
 {
-  // Odd sizes: the last blocks of a coarse grid are cut by the view's edge.
+  /**
+   * Odd sizes: the last blocks of a coarse grid are cut by the view's edge.
+   */
   constexpr int kWidth = 641;
   constexpr int kHeight = 363;
   constexpr int kLeft = 5; // the view's place in the target
@@ -132,7 +134,9 @@ namespace
     return 0.4f + 0.6f * std::min(std::sqrt(dx * dx + dz * dz) / 2.0f, 1.0f);
   }
 
-  // LightAt, for the shader.
+  /**
+   * LightAt, for the shader.
+   */
   constexpr char kLight[] = R"hlsl(
 float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
 {
@@ -147,7 +151,9 @@ float TracedOcclusion(float3 center, float3 normal, float spin, float distance)
 }
 )hlsl";
 
-  // cbuffer AoConstants, as AmbientOcclusionRenderer.cpp fills it.
+  /**
+   * cbuffer AoConstants, as AmbientOcclusionRenderer.cpp fills it.
+   */
   struct Constants
   {
     float inverseViewProjection[16]{};
@@ -594,7 +600,9 @@ TEST(
   }
 }
 
-// ren_AoReadOnce, and the sun's reach looked up only where something occludes (ren_RayRoofs).
+/**
+ * ren_AoReadOnce, and the sun's reach looked up only where something occludes (ren_RayRoofs).
+ */
 TEST(
   RayPointsFilter,
   GivesTheSameLightWithoutTheReadsLeftOut
@@ -625,8 +633,10 @@ TEST(
   }
 }
 
-// The kernel that reads the screen's depth: the blur whose pixels share their reads gives the same light, at the view's
-// odd right and lower edges too.
+/**
+ * The kernel that reads the screen's depth: the blur whose pixels share their reads gives the same light, at the view's
+ * odd right and lower edges too.
+ */
 TEST(
   StandardOcclusion,
   GivesTheSameLightWithTheBlurInBlocks
@@ -660,8 +670,10 @@ TEST(
   }
 }
 
-// The same with GTAO's result handed over: at full size every pixel takes its own value of it, at half size the terms
-// do.
+/**
+ * The same with GTAO's result handed over: at full size every pixel takes its own value of it, at half size the terms
+ * do.
+ */
 TEST(
   StandardOcclusion,
   GivesTheSameLightWithTheBlurInBlocksOverGtao

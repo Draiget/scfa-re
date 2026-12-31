@@ -33,7 +33,9 @@
 
 namespace moho
 {
-  // Added in our engine implementation (ren_Atmosphere): see Atmosphere.h.
+  /**
+   * Added in our engine implementation (ren_Atmosphere): see Atmosphere.h.
+   */
   int ren_Atmosphere = 0;
   float ren_AtmosphereDensity = 0.012f;
   float ren_AtmosphereFogHeight = 8.0f;

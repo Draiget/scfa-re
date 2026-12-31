@@ -9,7 +9,9 @@ namespace moho::lightning
 {
   namespace
   {
-    // The land is cut into squares, and each holds at most one strike ready per slot of game time.
+    /**
+     * The land is cut into squares, and each holds at most one strike ready per slot of game time.
+     */
     constexpr float kCell = 128.0f;
     constexpr double kSlot = 8.0;
     constexpr float kChance = 0.8f;      // that a square has a strike in a slot

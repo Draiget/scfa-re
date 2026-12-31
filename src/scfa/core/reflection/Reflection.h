@@ -379,7 +379,6 @@ namespace scfa
     virtual ~RObject() noexcept;
   };
 
-  // template<class T>
   class RRef
   {
   public:
@@ -1501,13 +1500,15 @@ namespace scfa
   class RType : public RObject
   {
   public:
-    // The two construct hooks are what let a type decide how its instances come
-    // into being across an archive, instead of being default-built and then
-    // filled in field by field. `CSndParams` is the clearest case: its save hook
-    // writes an `SParamKey` and clears the write-members flag, and its load hook
-    // reads that key back and returns the *shared* descriptor from
-    // `FindOrCreateSndParamsByKey`, so both sides of a sync stream keep pointing
-    // at one registered descriptor per (cue, bank, cutoff, rpc) tuple.
+    /**
+     * The two construct hooks are what let a type decide how its instances come
+     * into being across an archive, instead of being default-built and then
+     * filled in field by field. `CSndParams` is the clearest case: its save hook
+     * writes an `SParamKey` and clears the write-members flag, and its load hook
+     * reads that key back and returns the *shared* descriptor from
+     * `FindOrCreateSndParamsByKey`, so both sides of a sync stream keep pointing
+     * at one registered descriptor per (cue, bank, cutoff, rpc) tuple.
+     */
     using save_construct_args_func_t =
       void (*)(WriteArchive* archive, void* object, int version, RRef* ownerRef, SerSaveConstructArgsResult* result);
     using save_func_t = void (*)(WriteArchive*, void*, int, RRef*);
@@ -3038,8 +3039,10 @@ namespace scfa
     *outValue = std::static_pointer_cast<T>(tracked.sharedPtr);
     return this;
   }
-  // Declared ahead of its definition below: WritePointer names it with explicit template arguments, so it has to be
-  // visible where WritePointer is defined, not only where it is instantiated.
+  /**
+   * Declared ahead of its definition below: WritePointer names it with explicit template arguments, so it has to be
+   * visible where WritePointer is defined, not only where it is instantiated.
+   */
   template <class T>
   [[nodiscard]] RRef MakeRRef(T* value);
 

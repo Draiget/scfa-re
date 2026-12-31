@@ -349,7 +349,6 @@ namespace moho
      */
     void WriteToSocket(const char* name, const fa::vector<SNetCommandArg>& args);
 
-    // boost::shared_ptr<CLauncherLink> mSelf;
     fa::mutex mLock;
     DWORD mConnectionState{0};
     fa::deque<SNetCommand> mCommands;

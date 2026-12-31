@@ -28,10 +28,12 @@
 #include "moho/render/lights/LightTextureCache.h"
 #include "moho/resource/CParticleTexture.h"
 
-// The feeds of the light pool that read the effect records of the sim (docs/graphics/DYNAMIC_LIGHTS.md, "Sources of
-// light"): what each effect draws is measured, not declared, so a modded effect lights up the same way a stock one
-// does. Colour comes from the effect textures (the DDS files are read here, see LightTexture.h): the hue of the texture
-// times the ramp at the particle age. Render side only.
+/**
+ * The feeds of the light pool that read the effect records of the sim (docs/graphics/DYNAMIC_LIGHTS.md, "Sources of
+ * light"): what each effect draws is measured, not declared, so a modded effect lights up the same way a stock one
+ * does. Colour comes from the effect textures (the DDS files are read here, see LightTexture.h): the hue of the texture
+ * times the ramp at the particle age. Render side only.
+ */
 namespace moho::lights
 {
   namespace
@@ -43,9 +45,11 @@ namespace moho::lights
                                           // (smoke, dust); the census showed fire at 0.25
     constexpr float kGlowEnergyCap =
       4.0f; // energy of one merged light (a fireball is hundreds of sprites; sprites of one cell add up)
-    // A muzzle flash is a small additive sprite that lives a tick or two: the size model gives it a radius of 3 and an
-    // energy of about 0.1, which lights nothing (a Cybran point defence fired in the dark with the ground around it
-    // unlit). Sprites this short and this big or more are flashes.
+    /**
+     * A muzzle flash is a small additive sprite that lives a tick or two: the size model gives it a radius of 3 and an
+     * energy of about 0.1, which lights nothing (a Cybran point defence fired in the dark with the ground around it
+     * unlit). Sprites this short and this big or more are flashes.
+     */
     constexpr float kFlashLifeTicks = 5.0f;
     constexpr float kFlashMinSize = 0.25f;
     constexpr float kFlashBoost = 4.0f;
@@ -68,11 +72,15 @@ namespace moho::lights
       return handle.tex != nullptr ? std::string(handle.tex->mTexturePath.c_str()) : std::string();
     }
 
-    // Warm white of a light whose texture cannot be read: the colour the first patch used (255, 215, 160).
+    /**
+     * Warm white of a light whose texture cannot be read: the colour the first patch used (255, 215, 160).
+     */
     constexpr float kFallbackRgb[3] = {1.0f, 0.843f, 0.627f};
 
-    // Colour of a texture times a colour of the effect (ramp texel, vertex colour), with the white taken out and the
-    // brightest channel brought to 1; `brightness` is what the brightest channel was before (0..1).
+    /**
+     * Colour of a texture times a colour of the effect (ramp texel, vertex colour), with the white taken out and the
+     * brightest channel brought to 1; `brightness` is what the brightest channel was before (0..1).
+     */
     void LightChroma(
       const float (&tint)[3],
       const float (&other)[3],
@@ -96,8 +104,10 @@ namespace moho::lights
       }
     }
 
-    // Fills the colour of `e` from the texture's tint (its average colour with the white reduced) and, when there is a
-    // ramp, its curve over the life at row `rampV`: chroma of tint x ramp colour.
+    /**
+     * Fills the colour of `e` from the texture's tint (its average colour with the white reduced) and, when there is a
+     * ramp, its curve over the life at row `rampV`: chroma of tint x ramp colour.
+     */
     void FillColour(
       Emission& e,
       const TexEntry* texture,
@@ -233,7 +243,9 @@ namespace moho::lights
       return h;
     }
 
-    // Sprites of one beat that are one light: the strongest of them stands for the cell, the others add as energy.
+    /**
+     * Sprites of one beat that are one light: the strongest of them stands for the cell, the others add as energy.
+     */
     struct GlowCell
     {
       Emission e;
@@ -265,8 +277,10 @@ namespace moho::lights
       // light is like
       SWorldBeam beam;
       Emission light;
-      // trails only: where the head has been, newest last, so the light can cover the trail behind the head and not
-      // just its last segment
+      /**
+       * trails only: where the head has been, newest last, so the light can cover the trail behind the head and not
+       * just its last segment
+       */
       std::vector<TrailPoint> history;
     };
     std::vector<Followed> gFollowedBeams;
@@ -290,8 +304,10 @@ namespace moho::lights
       return dx * dx + dy * dy + dz * dz;
     }
 
-    // The key of the object this record continues, or a new one. `startAgainstEnd`: compare the new start with the old
-    // end (a trail grows from its last point), else with the old start (a beam keeps its muzzle).
+    /**
+     * The key of the object this record continues, or a new one. `startAgainstEnd`: compare the new start with the old
+     * end (a trail grows from its last point), else with the old start (a beam keeps its muzzle).
+     */
     std::uint64_t Follow(
       std::vector<Followed>& list,
       const float (&start)[3],
@@ -332,7 +348,9 @@ namespace moho::lights
       return best->key;
     }
 
-    // The beam of the last beat that this record continues (same texture, same muzzle), or a new one.
+    /**
+     * The beam of the last beat that this record continues (same texture, same muzzle), or a new one.
+     */
     Followed* FollowBeam(
       std::vector<Followed>& list,
       const float (&start)[3],

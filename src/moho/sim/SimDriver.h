@@ -421,7 +421,9 @@ namespace moho
      */
     [[nodiscard]] std::shared_ptr<LaunchInfoBase> GetLaunchInfo() const;
 
-    // Slot order matches ISTIDriver; addresses here are CSimDriver override entrypoints.
+    /**
+     * Slot order matches ISTIDriver; addresses here are CSimDriver override entrypoints.
+     */
     void DisconnectClients() override;
     void ShutDown() override;
     CClientManagerImpl* GetClientManager() override;
@@ -631,58 +633,82 @@ namespace moho
      * the driver's pending one, when it has none.
      */
     void PromoteWaitingSaveLocked();
-    // Local source-side adapter for removed out-param command-cookie returns.
+    /**
+     * Local source-side adapter for removed out-param command-cookie returns.
+     */
     static void JoinAndDeleteThread(fa::thread*& thread);
 
   private:
-    // The five owners below are smart pointers, not raw ones. `~CSimDriver`'s
-    // body ends after the two `CloseHandle`s. The constructor's unwind funclets
-    // destroy the same members through their smart-pointer destructors when a
-    // later initialiser throws.
+    /**
+     * The five owners below are smart pointers, not raw ones. `~CSimDriver`'s
+     * body ends after the two `CloseHandle`s. The constructor's unwind funclets
+     * destroy the same members through their smart-pointer destructors when a
+     * later initialiser throws.
+     */
     std::unique_ptr<Sim> mSim;
     fa::auto_ptr<CClientManagerImpl> mClientManager;
     fa::auto_ptr<scfa::Stream> mStream;
     std::shared_ptr<LaunchInfoBase> mLaunchInfo;
     uint32_t mCommandSourceId = 0;
     int32_t mLastDequeuedBeat = -1;
-    // `mDispatchBeat`, `mNextIssueBeat` and `mState` change only with `mLock` held; the Diag readouts take no lock.
+    /**
+     * `mDispatchBeat`, `mNextIssueBeat` and `mState` change only with `mLock` held; the Diag readouts take no lock.
+     */
     std::atomic<int32_t> mDispatchBeat = 1;
-    // The next beat the issue thread will hand to the marshaller. The command
-    // methods hand this same number back to their caller as the "cookie" for
-    // the command they just issued - it is the beat that command lands on.
+    /**
+     * The next beat the issue thread will hand to the marshaller. The command
+     * methods hand this same number back to their caller as the "cookie" for
+     * the command they just issued - it is the beat that command lands on.
+     */
     std::atomic<int32_t> mNextIssueBeat = 1;
     std::unique_ptr<CMarshaller> mMarshaller;
     std::unique_ptr<CDecoder> mDecoder;
-    // Constructed and destroyed in place: `boost::mutex::mutex`, `~mutex`.
+    /**
+     * Constructed and destroyed in place: `boost::mutex::mutex`, `~mutex`.
+     */
     fa::mutex mLock;
     fa::thread* mSimThread = nullptr;
     int32_t mOutstandingRequests = 1;
     scfa::time::Timer mTimer;
     HANDLE mConnectionEvent = nullptr;
-    // Compiler-inserted alignment before 8-byte cycle timestamp.
+    /**
+     * Compiler-inserted alignment before 8-byte cycle timestamp.
+     */
     int64_t mLastSyncCycleTime = 0;
     bool mStopSimThread = false;
-    // Compiler-inserted alignment before 8-byte cycle timestamp.
+    /**
+     * Compiler-inserted alignment before 8-byte cycle timestamp.
+     */
     int64_t mFirstCommandCycleTime = 0;
     bool mSimBusy = false;
-    // Compiler-inserted alignment before pointer.
+    /**
+     * Compiler-inserted alignment before pointer.
+     */
     fa::thread* mCreateSimThread = nullptr;
     bool mStopCreateSimThread = false;
-    // Compiler-inserted alignment before boost::condition.
+    /**
+     * Compiler-inserted alignment before boost::condition.
+     */
     fa::condition mStateChanged;
     std::atomic<EDriverState> mState = EDriverState::Startup;
     SSyncDataQueue mSyncDataQueue;
     HANDLE mSyncDataAvailableEvent = nullptr;
     bool mInterlockedMode = false;
-    // Compiler-inserted alignment before int32.
+    /**
+     * Compiler-inserted alignment before int32.
+     */
     int32_t mInterlockRefCount = 0;
     SSyncFilter mPendingSyncFilter;
     SSyncFilter mActiveSyncFilter;
     ISaveRequest* mSaveGameRequest = nullptr;
     bool mWantsToSave = false;
-    // Compiler-inserted alignment before 4-byte aligned flag group.
+    /**
+     * Compiler-inserted alignment before 4-byte aligned flag group.
+     */
     alignas(4) bool mSaveRequestUsesSuggestedName = false;
-    // Compiler-inserted alignment before string.
+    /**
+     * Compiler-inserted alignment before string.
+     */
     fa::string mPendingSaveName;
     NetSpeeds mSimSpeedSamples;
     int32_t mCurrentSimRate = 10;

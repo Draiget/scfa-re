@@ -31,8 +31,10 @@ namespace
 {
   struct AllocationTrace;
   thread_local AllocationTrace* activeTrace = nullptr;
-  // Only the outermost new/delete entry point counts: the array forms forward
-  // to the scalar ones, and that inner call must not show up as a second one.
+  /**
+   * Only the outermost new/delete entry point counts: the array forms forward
+   * to the scalar ones, and that inner call must not show up as a second one.
+   */
   thread_local int traceDepth = 0;
 
   struct AllocationTrace
@@ -151,7 +153,9 @@ extern "C" void __wrap__ZdaPv(
 
 namespace
 {
-  // These cases execute the actual engine manager and its ordinary allocator.
+  /**
+   * These cases execute the actual engine manager and its ordinary allocator.
+   */
   void CheckBucketsChunksAndRepeatedGrowth(
     const int requested
   )
@@ -185,9 +189,11 @@ namespace
     EXPECT_EQ(manager.mAllBlocks.size(), expected / 8192);
   }
 
-  // A plain loop rather than INSTANTIATE_TEST_SUITE_P: gtest 1.15's macro
-  // declares a tuple it only reads in decltype, which clang reports as
-  // -Wunused-variable on Linux, where gtest's headers are not system headers.
+  /**
+   * A plain loop rather than INSTANTIATE_TEST_SUITE_P: gtest 1.15's macro
+   * declares a tuple it only reads in decltype, which clang reports as
+   * -Wunused-variable on Linux, where gtest's headers are not system headers.
+   */
   TEST(
     OccupationManagerGrowth,
     BucketsChunksAndRepeatedGrowth

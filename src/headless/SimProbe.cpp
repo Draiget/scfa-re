@@ -42,8 +42,10 @@
 
 namespace
 {
-  // The probe's workload, as tools/simspeed/mkprobe.py's defaults: unit steps, ticks between spawning and measuring,
-  // measured ticks per step, forced collections per step, the mix and how many units a tick creates.
+  /**
+   * The probe's workload, as tools/simspeed/mkprobe.py's defaults: unit steps, ticks between spawning and measuring,
+   * measured ticks per step, forced collections per step, the mix and how many units a tick creates.
+   */
   constexpr int kSteps[] = {500, 1500, 3000, 5000, 8000};
   constexpr int kSettle = 30;
   constexpr int kMeasure = 80;
@@ -95,7 +97,9 @@ namespace
     }
   };
 
-  // Stopped before the end by `gStopBackgroundSim`, which is PROBE_StopAndWait.
+  /**
+   * Stopped before the end by `gStopBackgroundSim`, which is PROBE_StopAndWait.
+   */
   SProbeThread gProbe;
 
   /**

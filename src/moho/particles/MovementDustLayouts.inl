@@ -1,9 +1,11 @@
 // scfa-re: Supreme Commander: Forged Alliance engine reconstruction.
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Artist tuning, keyed by the mesh resource rather than a unit id. Offsets and
-// widths are in world units at the reference scale. A layout is used only if
-// the skeleton has all the specified anchors. Empty names denote root offsets.
+/**
+ * Artist tuning, keyed by the mesh resource rather than a unit id. Offsets and
+ * widths are in world units at the reference scale. A layout is used only if
+ * the skeleton has all the specified anchors. Empty names denote root offsets.
+ */
 inline constexpr Outlet kOutlets[] = {
   // bal0206
   {"Exhaust_L", .5401362f, 0, .02697277f, -.08102043f},

@@ -7,7 +7,9 @@ struct SDL_Window;
 
 namespace scripted_input
 {
-  // Only one SDL mouse exists. The test restores its dummy driver before SDL quits.
+  /**
+   * Only one SDL mouse exists. The test restores its dummy driver before SDL quits.
+   */
   struct DummyMouseCapture
   {
     DummyMouseCapture();

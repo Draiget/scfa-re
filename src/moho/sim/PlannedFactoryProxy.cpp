@@ -30,7 +30,9 @@
 
 namespace moho
 {
-  // Defined with `ISSUE_Command` (UserCommandIssue.cpp); `T* const` parameters, see CWldSessionCommands.cpp.
+  /**
+   * Defined with `ISSUE_Command` (UserCommandIssue.cpp); `T* const` parameters, see CWldSessionCommands.cpp.
+   */
   [[nodiscard]] std::uint32_t*
   AllocatePackedCommandIdFromManager(CommandManager* const commandManager, std::uint32_t* const outCommandId) noexcept;
 

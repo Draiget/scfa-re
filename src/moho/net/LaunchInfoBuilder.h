@@ -76,7 +76,9 @@ namespace moho
   {
     std::int32_t uid = 0;
     std::int32_t hostUid = 0;
-    // Filled by `BuildLaunchInfo`:
+    /**
+     * Filled by `BuildLaunchInfo`:
+     */
     fa::string name;
     std::uint32_t commandSource = 0xFFu;
     std::int32_t army = -1; // -1: an observer

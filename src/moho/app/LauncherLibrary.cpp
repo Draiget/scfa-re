@@ -271,7 +271,9 @@ namespace
   };
 
   std::mutex gJobsLock;
-  // Stopped before the end by `LIBRARY_Shutdown`.
+  /**
+   * Stopped before the end by `LIBRARY_Shutdown`.
+   */
   std::map<int, std::shared_ptr<Job>> gJobs;
   int gNextJob = 1;
   std::set<std::string> gPartsInUse; ///< the part files jobs download into now (under gJobsLock)
@@ -521,8 +523,10 @@ namespace
   // ---------------------------------------------------------------------------------------------------------------
   // Replays on this computer.
 
-  // Emit each row while the directory entry still holds the size and timestamp returned by
-  // enumeration. Reopening every path for both fields is expensive on large Windows libraries.
+  /**
+   * Emit each row while the directory entry still holds the size and timestamp returned by
+   * enumeration. Reopening every path for both fields is expensive on large Windows libraries.
+   */
   void ListFolder(
     lua_State* const L,
     const std::filesystem::path& folder,

@@ -236,8 +236,10 @@ namespace scfa::headless
 #endif
     }
 
-    // The game logs every recorded checksum that differs from the sim's as
-    // "Beat N checksum does not match: <sim> (sim) != <recorded> (<player>)." (moho/sim/SimChecksumMessage.h).
+    /**
+     * The game logs every recorded checksum that differs from the sim's as
+     * "Beat N checksum does not match: <sim> (sim) != <recorded> (<player>)." (moho/sim/SimChecksumMessage.h).
+     */
     class ChecksumLogWatch final : public scfa::LogTarget
     {
     public:
@@ -277,8 +279,10 @@ namespace scfa::headless
 
     ChecksumLogWatch* gChecksumWatch = nullptr;
 
-    // The world session's client-manager callbacks (chat, disconnects, speed changes) have no
-    // one to tell here; the client manager calls some of them without a null check.
+    /**
+     * The world session's client-manager callbacks (chat, disconnects, speed changes) have no
+     * one to tell here; the client manager calls some of them without a null check.
+     */
     class ReplayClientEvents final : public moho::IClientMgrUIInterface
     {};
 
@@ -1298,8 +1302,10 @@ namespace scfa::headless
       moho::CSimDriver* driver{nullptr};
       std::shared_ptr<moho::LaunchInfoBase> launch;
       std::string map;
-      // Each army's command sources and whether it is out of the game, from the last published beat, as the client's
-      // UserArmy list gives them to the vote (SessionStartup.cpp): a defeated player isn't asked.
+      /**
+       * Each army's command sources and whether it is out of the game, from the last published beat, as the client's
+       * UserArmy list gives them to the vote (SessionStartup.cpp): a defeated player isn't asked.
+       */
       std::vector<moho::SSessionSaveArmy> armies;
     };
     static SLiveSaveWorld sLiveSaveWorld;

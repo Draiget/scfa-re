@@ -2,9 +2,11 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 
-// Where the wave simulation takes a source: only over water, at the level of the place. Pure functions with the map's
-// lookups passed in, so that the game (STIMap::GetWaterElevationAt, the height field) and the headless lab
-// (tools/watersimlab, `gate`) run the same decision.
+/**
+ * Where the wave simulation takes a source: only over water, at the level of the place. Pure functions with the map's
+ * lookups passed in, so that the game (STIMap::GetWaterElevationAt, the height field) and the headless lab
+ * (tools/watersimlab, `gate`) run the same decision.
+ */
 namespace moho::water
 {
   /**

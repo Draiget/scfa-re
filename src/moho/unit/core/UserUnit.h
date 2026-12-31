@@ -46,9 +46,11 @@ namespace moho
   class UserEntity;
   struct UserCommandIssueHelper;
   class UserCommandQueue;
-  // Opaque cross-TU handle to the runtime user command-issue helper / command-graph
-  // anchor-history object (same binary object surfaced under two names). Used only as
-  // an incomplete pointer by the IssueDockCommand worker.
+  /**
+   * Opaque cross-TU handle to the runtime user command-issue helper / command-graph
+   * anchor-history object (same binary object surfaced under two names). Used only as
+   * an incomplete pointer by the IssueDockCommand worker.
+   */
   class UserUnitWeapon;
   class IUnit;
   class CWldSession;
@@ -623,8 +625,10 @@ namespace moho
 
   [[nodiscard]] EUnitCommandType ResolveCommandIssueHelperCommandType(const UserCommandIssueHelper& helper) noexcept;
 
-  // Exposes the file-local func_GetEntitiesUnderCursor to the other TUs that walk a command's units: rebuilds the
-  // helper's cursor set when dirty and returns it.
+  /**
+   * Exposes the file-local func_GetEntitiesUnderCursor to the other TUs that walk a command's units: rebuilds the
+   * helper's cursor set when dirty and returns it.
+   */
   [[nodiscard]] WeakSet<UserUnit>* ResolveCommandIssueCursorEntities(UserCommandIssueHelper& helper) noexcept;
 
   /**

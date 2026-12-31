@@ -26,8 +26,10 @@
 extern "C++" {
 namespace side_marks
 {
-  // During a collection that marks in the bitmap. Per thread: the user VM collects on another thread
-  // with the shipped marks meanwhile.
+  /**
+   * During a collection that marks in the bitmap. Per thread: the user VM collects on another thread
+   * with the shipped marks meanwhile.
+   */
   inline thread_local bool sActive = false;
   inline bool sDirty = false; // bits may be set (a collection did not reach End)
   inline std::uintptr_t sBase = 0;
@@ -296,7 +298,9 @@ namespace side_marks
   {
 #if INTPTR_MAX != INT32_MAX // lua_GcLeafSkip
     constexpr std::size_t kBits = (std::size_t{2} << 30) >> 4;
-    // kBits / 64 words, taken once; another thread's first write to a table may come at that moment.
+    /**
+     * kBits / 64 words, taken once; another thread's first write to a table may come at that moment.
+     */
     inline std::atomic<std::uint64_t*> sWords{nullptr};
     inline std::uintptr_t sBase = 0; // set before `sWords`
     inline std::atomic<bool> sValid{false};
@@ -310,8 +314,10 @@ namespace side_marks
     inline std::array<Candidate, 8> sCandidates{}; // empty-list tables by metatable, this collection
     inline std::uint64_t sSkipped = 0;
     inline std::uint64_t sSet = 0;
-    // One past the highest word a bit was ever set in since the last clear (sim thread): a clear zeroes only the
-    // words below it, so the 16 MB reserve is committed only as far as the Lua range reaches.
+    /**
+     * One past the highest word a bit was ever set in since the last clear (sim thread): a clear zeroes only the
+     * words below it, so the 16 MB reserve is committed only as far as the Lua range reaches.
+     */
     inline std::size_t sWordsUsed = 0;
 
     /**
@@ -519,8 +525,10 @@ namespace side_marks
     constexpr std::uint32_t kInvalid = 0xFFFFFFu;
     constexpr std::uint32_t kEmpty = 0xFFFFFEu;
     constexpr std::uint32_t kMaxOffset = 0xFFFFFDu;
-    // An entry is a value's 32 pointer bits (8-aligned) with its kind in the low 3 bits: what the
-    // value's tag says, so graying it needs no read of the object.
+    /**
+     * An entry is a value's 32 pointer bits (8-aligned) with its kind in the low 3 bits: what the
+     * value's tag says, so graying it needs no read of the object.
+     */
     constexpr std::uint32_t kString = 0u;
     constexpr std::uint32_t kTable = 1u;
     constexpr std::uint32_t kClosure = 2u; // C or Lua: both keep gclist at cl.c.gclist
@@ -559,9 +567,11 @@ namespace side_marks
     using Buffer = std::vector<std::uint32_t, lua::LargeBufferAllocator<std::uint32_t>>;
     inline Buffer sCurrent;
     inline Buffer sNext;
-    // A clean table's list stays where it is, and new lists are appended to sCurrent; only when more
-    // than half of sCurrent is garbage (lists of tables since written or freed) does a collection
-    // copy every list it uses into sNext, in traversal order, under a new generation.
+    /**
+     * A clean table's list stays where it is, and new lists are appended to sCurrent; only when more
+     * than half of sCurrent is garbage (lists of tables since written or freed) does a collection
+     * copy every list it uses into sNext, in traversal order, under a new generation.
+     */
     inline bool sCompacting = false;
     inline std::size_t sLive = 0;     // entries the running collection's tables use
     inline std::size_t sLiveLast = 0; // the same for the last collection

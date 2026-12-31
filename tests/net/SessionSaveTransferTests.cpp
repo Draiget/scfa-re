@@ -376,8 +376,10 @@ TEST_F(
   }
 }
 
-// What a player's own game makes of the asking player's "everyone agreed" (SESSIONSAVE_CheckCommit). Players 0 to 3;
-// 0 asks, 1 is this game, 3 dropped out unless a test says otherwise.
+/**
+ * What a player's own game makes of the asking player's "everyone agreed" (SESSIONSAVE_CheckCommit). Players 0 to 3;
+ * 0 asks, 1 is this game, 3 dropped out unless a test says otherwise.
+ */
 namespace
 {
   SSaveCommitView Rehost()
@@ -462,8 +464,10 @@ TEST(
   EXPECT_EQ(SESSIONSAVE_CheckCommit(view), ESaveCommitCheck::Refuse);
 }
 
-// A restore's lobby numbers command sources by slot; the restore puts them back in the saved numbering by name
-// (SESSIONSAVE_SavedSourceNumbers, issue #580).
+/**
+ * A restore's lobby numbers command sources by slot; the restore puts them back in the saved numbering by name
+ * (SESSIONSAVE_SavedSourceNumbers, issue #580).
+ */
 namespace
 {
   std::vector<SMultiplayerSavePlayer> FourSaved(

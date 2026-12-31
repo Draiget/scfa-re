@@ -15,8 +15,10 @@
 
 namespace moho
 {
-  // Added in our engine implementation (dedicated-server plan WPL.4), declared in
-  // CD3DBatchTexture.h.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4), declared in
+   * CD3DBatchTexture.h.
+   */
   BatchTextureFromFileHook sBatchTextureFromFile = nullptr;
 
   scfa::RType* REntityBlueprint::sType = nullptr;
@@ -86,7 +88,9 @@ namespace moho
 
   namespace
   {
-    // The inlined float ceil; the low byte is stored.
+    /**
+     * The inlined float ceil; the low byte is stored.
+     */
     [[nodiscard]] std::uint8_t RoundExtentUpToCellCount(
       const float extent
     ) noexcept

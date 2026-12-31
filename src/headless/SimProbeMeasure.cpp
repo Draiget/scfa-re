@@ -9,8 +9,10 @@
 
 namespace
 {
-  // Per step, the mean of its second half's regular beats over its first half's on an undisturbed PC, from the
-  // baseline: the median of 60 runs on 20 CI machines (tools/simspeed/probe.py HALVES_TREND, the same numbers).
+  /**
+   * Per step, the mean of its second half's regular beats over its first half's on an undisturbed PC, from the
+   * baseline: the median of 60 runs on 20 CI machines (tools/simspeed/probe.py HALVES_TREND, the same numbers).
+   */
   constexpr double kHalvesTrend[] = {1.470, 0.993, 1.176, 0.840, 1.093, 0.959};
 
   [[nodiscard]] double Mean(

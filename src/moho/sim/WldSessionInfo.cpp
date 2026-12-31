@@ -25,7 +25,9 @@ namespace moho
 {
   namespace
   {
-    // scfa::SetThreadName's "the thread calling me" id.
+    /**
+     * scfa::SetThreadName's "the thread calling me" id.
+     */
     constexpr unsigned int kCurrentThreadId = 0xFFFFFFFFu;
 
     struct ScopedLoadControlLock
@@ -132,7 +134,9 @@ namespace moho
         return first && Clock::now() - last < kLongestPause;
       }
     };
-    // The sim-speed probe has a loader of its own on its thread.
+    /**
+     * The sim-speed probe has a loader of its own on its thread.
+     */
     thread_local SMapReaderRefusals sMapReaderRefusals;
   } // namespace
 

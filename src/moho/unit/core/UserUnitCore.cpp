@@ -35,7 +35,9 @@ bool moho::ui_QueueOverDying = false;
 
 namespace
 {
-  // Client-side transport pre-order state, keyed by entity id so `sizeof(UserUnit)` stays 0x3E8.
+  /**
+   * Client-side transport pre-order state, keyed by entity id so `sizeof(UserUnit)` stays 0x3E8.
+   */
   std::unordered_map<std::uint32_t, std::vector<moho::SSTICommandIssueData>> sTransportPreOrders;
   std::unordered_map<std::uint32_t, moho::math::Vector3f> sSelectionBracketPositionOverrides;
   std::unordered_map<std::int32_t, std::uint32_t> sDispatchedPreOrderBuilders;
@@ -193,7 +195,9 @@ namespace
     return (unit->mUnitVarDat.mUnitStates & stateMask) != 0u;
   }
 
-  // `UserEntity::mVisionHandle`, reached from a `UserUnit*`.
+  /**
+   * `UserEntity::mVisionHandle`, reached from a `UserUnit*`.
+   */
   [[nodiscard]] VisionDB::Handle*& GetUserUnitVisionHandle(
     UserUnit* const self
   ) noexcept

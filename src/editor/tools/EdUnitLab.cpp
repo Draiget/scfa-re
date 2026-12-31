@@ -18,8 +18,10 @@ namespace scfa::editor
       int decimals;
     };
 
-    // Studio's UNIT_FIELDS and the storage the native blueprint has. Production, upkeep and the shield's health and
-    // regeneration are only in the blueprint's Lua table (EdUnitLabPanel::ReadUnit reads them there).
+    /**
+     * Studio's UNIT_FIELDS and the storage the native blueprint has. Production, upkeep and the shield's health and
+     * regeneration are only in the blueprint's Lua table (EdUnitLabPanel::ReadUnit reads them there).
+     */
     const FieldDef kUnitFields[] = {
       {"Economy.BuildCostMass", "Mass cost", "Economy", 0},
       {"Economy.BuildCostEnergy", "Energy cost", "Economy", 0},

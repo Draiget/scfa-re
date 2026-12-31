@@ -43,7 +43,9 @@ namespace moho::geomdebug
 
   namespace
   {
-    // The ground's mesh is made again only when the view moves, so its numbers outlive the frame's counts.
+    /**
+     * The ground's mesh is made again only when the view moves, so its numbers outlive the frame's counts.
+     */
     std::uint32_t sGroundVertices = 0;
     bool sGroundMadeCoarser = false;
 
@@ -67,7 +69,9 @@ namespace moho::geomdebug
     bool sIconsHidden = false;
     bool sIconsBefore = true;
 
-    // Light, so the models on the ground keep the colours of their own key.
+    /**
+     * Light, so the models on the ground keep the colours of their own key.
+     */
     constexpr std::uint32_t kGroundFill = 0x20000000u;
     constexpr std::uint32_t kGroundEdge = 0xB0000000u;
     constexpr std::uint32_t kBackdrop = 0xD0000000u;

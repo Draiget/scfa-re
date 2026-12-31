@@ -54,8 +54,10 @@ TEST(
   EXPECT_THROW((void)moho::FILE_Ext(nullptr), moho::XFileError);
 }
 
-// The base is everything after the last '/' or '\\'; stripping cuts at the
-// base's last dot.
+/**
+ * The base is everything after the last '/' or '\\'; stripping cuts at the
+ * base's last dot.
+ */
 TEST(
   StartupPath,
   BaseIsTheLastSegment
@@ -71,7 +73,9 @@ TEST(
   EXPECT_THROW((void)moho::FILE_Base("", false), moho::XFileError);
 }
 
-// A forced extension replaces the one there; an empty one removes it.
+/**
+ * A forced extension replaces the one there; an empty one removes it.
+ */
 TEST(
   StartupPath,
   ForcedExtensionReplacesTheOneThere
@@ -85,7 +89,9 @@ TEST(
   EXPECT_THROW((void)moho::FILE_ForcedExt("", "lua"), moho::XFileError);
 }
 
-// A suggested extension is added only when the path has none, with one dot.
+/**
+ * A suggested extension is added only when the path has none, with one dot.
+ */
 TEST(
   StartupPath,
   SuggestedExtensionOnlyFillsAGap
@@ -98,7 +104,9 @@ TEST(
   EXPECT_EQ(Str(moho::FILE_SuggestedExt("save", "")), "save");
 }
 
-// Left as a known difference.
+/**
+ * Left as a known difference.
+ */
 TEST(
   StartupPath,
   DISABLED_EmptyPathThrowsLikeRetail
@@ -109,7 +117,9 @@ TEST(
   EXPECT_THROW((void)moho::FILE_HasUNC(""), moho::XFileError);
 }
 
-// GetDrive counts from A=1.
+/**
+ * GetDrive counts from A=1.
+ */
 TEST(
   StartupPath,
   PathKindsAreReadFromTheFirstCharacters
@@ -146,9 +156,11 @@ TEST(
   EXPECT_THROW((void)moho::GetDrive(""), moho::XFileError);
 }
 
-// Collapsing: separators become '/', "." goes, ".." takes the previous segment. A
-// ".." with nothing to take stays and clears `success`, except at an absolute root,
-// where it is dropped.
+/**
+ * Collapsing: separators become '/', "." goes, ".." takes the previous segment. A
+ * ".." with nothing to take stays and clears `success`, except at an absolute root,
+ * where it is dropped.
+ */
 TEST(
   StartupPath,
   CollapseResolvesDotSegments
@@ -176,9 +188,11 @@ TEST(
   EXPECT_THROW((void)Collapse(""), moho::XFileError);
 }
 
-// Resolving a path against a base folder: the base must be absolute, a trailing '/'
-// on either goes, an absolute path keeps the base's drive, and a drive or UNC path is
-// returned as it is.
+/**
+ * Resolving a path against a base folder: the base must be absolute, a trailing '/'
+ * on either goes, an absolute path keeps the base's drive, and a drive or UNC path is
+ * returned as it is.
+ */
 TEST(
   StartupPath,
   MakeAbsoluteJoinsWithTheBase
@@ -206,9 +220,11 @@ TEST(
   EXPECT_THROW((void)MakeAbsolute("x", ""), moho::XFileError);
 }
 
-// The folder part: up to the last '/', but only when a dot follows it (a file name); a
-// path without one is taken as a folder already and loses only a trailing '/'. A drive
-// root keeps its '/'.
+/**
+ * The folder part: up to the last '/', but only when a dot follows it (a file name); a
+ * path without one is taken as a folder already and loses only a trailing '/'. A drive
+ * root keeps its '/'.
+ */
 TEST(
   StartupPath,
   DirPrefixTreatsADotlessLeafAsAFolder
@@ -225,10 +241,12 @@ TEST(
   EXPECT_THROW((void)moho::FILE_DirPrefix(""), moho::XFileError);
 }
 
-// The folder of a file named by its system path, as InternalSaveGame makes its save's folder: a drive or UNC path
-// keeps its own, and a path of the game's own ('/' and no drive) is refused. Added in our engine implementation: on
-// POSIX a system path starts with '/' and has no drive, as the Linux client's save path does (the documents folder,
-// then the folders USER_GetAppDocDir joins with backslashes).
+/**
+ * The folder of a file named by its system path, as InternalSaveGame makes its save's folder: a drive or UNC path
+ * keeps its own, and a path of the game's own ('/' and no drive) is refused. Added in our engine implementation: on
+ * POSIX a system path starts with '/' and has no drive, as the Linux client's save path does (the documents folder,
+ * then the folders USER_GetAppDocDir joins with backslashes).
+ */
 TEST(
   StartupPath,
   DirOfASystemPath
@@ -248,7 +266,9 @@ TEST(
   EXPECT_THROW((void)moho::FILE_Dir(""), moho::XFileError);
 }
 
-// The errno texts.
+/**
+ * The errno texts.
+ */
 TEST(
   StartupPath,
   ErrnoTexts
@@ -264,8 +284,10 @@ TEST(
   }
 }
 
-// A bare map name becomes its scenario file; anything with a separator is taken
-// as a path already.
+/**
+ * A bare map name becomes its scenario file; anything with a separator is taken
+ * as a path already.
+ */
 TEST(
   StartupPath,
   MapNameBecomesItsScenarioFile
@@ -277,7 +299,9 @@ TEST(
   EXPECT_EQ(Str(moho::FindMapScenario("")), "");
 }
 
-// "width,height,fps" (atoi each); anything but three tokens is refused.
+/**
+ * "width,height,fps" (atoi each); anything but three tokens is refused.
+ */
 TEST(
   StartupPath,
   ResolutionTripleNeedsThreeFields

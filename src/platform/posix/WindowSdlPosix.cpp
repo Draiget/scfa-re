@@ -124,7 +124,9 @@ namespace
     }
   }
 
-  // The first window made is the main one, the cursor clip's window.
+  /**
+   * The first window made is the main one, the cursor clip's window.
+   */
   SDL_Window* gMainWindow = nullptr;
 
   void ClipCursor(
@@ -408,9 +410,11 @@ namespace
     }
   }
 
-  // The player leaves the app or comes back. The engine's log says when, with the phone's time: a game Android ended in
-  // between stops in the middle of whatever it did. SDL gives these events to its watchers alone, on the game's thread,
-  // before it holds that thread.
+  /**
+   * The player leaves the app or comes back. The engine's log says when, with the phone's time: a game Android ended in
+   * between stops in the middle of whatever it did. SDL gives these events to its watchers alone, on the game's thread,
+   * before it holds that thread.
+   */
   bool SDLCALL OnLeaving(
     void*,
     SDL_Event* const event
@@ -569,7 +573,9 @@ namespace platform::window::sdl
     platform::posix::ForgetWindow(window);
   }
 
-  // What GetWindowRect, GetClientRect and the cursor's screen position answer from.
+  /**
+   * What GetWindowRect, GetClientRect and the cursor's screen position answer from.
+   */
   void OnWindowRectChanged(
     SDL_Window* const window
   )
@@ -764,7 +770,9 @@ namespace platform::window::sdl
     return window;
   }
 
-  // No child windows: the engine's child windows share their parent's (Shell.cpp).
+  /**
+   * No child windows: the engine's child windows share their parent's (Shell.cpp).
+   */
   SDL_Window* CreateChild(
     SDL_Window* const parent,
     const int x,
@@ -878,8 +886,10 @@ namespace platform::window::sdl
 } // namespace platform::window::sdl
 
 #if SCFA_PLATFORM_ANDROID // the app's Java side: the surface marks its touch events (GameSurface.java), KeepRunning
-// The game's surface (android/app's GameSurface) marks what SDL does not pass on of its touch events, on the thread
-// that gives SDL the fingers, around SDL's own events of that touch event (platform/sdl/TouchSdl.h).
+/**
+ * The game's surface (android/app's GameSurface) marks what SDL does not pass on of its touch events, on the thread
+ * that gives SDL the fingers, around SDL's own events of that touch event (platform/sdl/TouchSdl.h).
+ */
 extern "C" JNIEXPORT void JNICALL Java_dev_draiget_scfare_GameSurface_moveDone(
   JNIEnv*,
   jclass

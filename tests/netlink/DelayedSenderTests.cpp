@@ -136,7 +136,9 @@ TEST(
   link.sender.Close(other);
 }
 
-// Issue #913: the program stops the sender before its static objects go.
+/**
+ * Issue #913: the program stops the sender before its static objects go.
+ */
 TEST(
   NetlinkDelayedSender,
   AStoppedSenderSendsNothingAndTakesNothing

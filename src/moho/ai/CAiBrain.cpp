@@ -1840,8 +1840,10 @@ moho::math::Vector3f* moho::CAiBrain::CenterOfArmy(
   return outPosition;
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   preregister_BuildReserveMapTypeInfo_f3fc29,
   preregister_BuildReserveMapTypeInfo

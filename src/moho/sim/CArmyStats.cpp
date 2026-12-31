@@ -809,8 +809,10 @@ namespace moho
     return item;
   }
 
-  // Added in our engine implementation (dedicated-server plan WPL.4), declared
-  // in CArmyStats.h.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4), declared
+   * in CArmyStats.h.
+   */
   SnapshotDirectoryPrompt sSnapshotDirectoryPrompt = nullptr;
 
   /**

@@ -300,8 +300,10 @@ namespace scfa::gal::d3d11
       {"min", "MIN"},
       {"max", "MAX"},
     };
-    // D3D9 culls the named winding; with FrontCounterClockwise = FALSE the
-    // clockwise faces are the front ones.
+    /**
+     * D3D9 culls the named winding; with FrontCounterClockwise = FALSE the
+     * clockwise faces are the front ones.
+     */
     const std::map<std::string, std::string> kCullModes = {{"none", "NONE"}, {"cw", "FRONT"}, {"ccw", "BACK"}};
     const std::map<std::string, std::string> kFillModes =
       {{"solid", "SOLID"}, {"wireframe", "WIREFRAME"}, {"point", "SOLID"}};

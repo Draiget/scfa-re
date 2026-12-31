@@ -37,7 +37,9 @@ using Microsoft::WRL::ComPtr;
 
 namespace
 {
-  // Odd sizes: the last blocks of the grid are cut by the view's edge.
+  /**
+   * Odd sizes: the last blocks of the grid are cut by the view's edge.
+   */
   constexpr int kWidth = 401;
   constexpr int kHeight = 243;
   constexpr int kLeft = 5; // the view's place in the target
@@ -62,7 +64,9 @@ namespace
   };
   static_assert(sizeof(LayerConstants) == 160);
 
-  // cbuffer LightConstants, as DynamicLights.cpp fills it.
+  /**
+   * cbuffer LightConstants, as DynamicLights.cpp fills it.
+   */
   struct LightConstants
   {
     float inverseViewProjection[16]{};
@@ -762,8 +766,10 @@ TEST(
   }
 }
 
-// Under strong lamps by night dark ground shows its look at noon and bright ground a little over half of it, whichever
-// way the lamps get onto the frame: by their own pass, or in the layer, every pixel alone or four together.
+/**
+ * Under strong lamps by night dark ground shows its look at noon and bright ground a little over half of it, whichever
+ * way the lamps get onto the frame: by their own pass, or in the layer, every pixel alone or four together.
+ */
 TEST(
   LightLayerDraw,
   LampsLeaveBrightGroundDarkAtNight
@@ -856,8 +862,10 @@ TEST(
   EXPECT_FALSE(moho::QuadsShareSamples(0, 0, 0, 0, 0));
 }
 
-// Every point has light of its own, up to a lamp's 60, so a point left out, taken twice or weighed for another pixel
-// shows; the two ways may only differ by the rounding of their sums.
+/**
+ * Every point has light of its own, up to a lamp's 60, so a point left out, taken twice or weighed for another pixel
+ * shows; the two ways may only differ by the rounding of their sums.
+ */
 TEST(
   LightLayerQuads,
   GiveTheLightEveryPixelGathersAlone
@@ -1234,7 +1242,9 @@ TEST(
   }
 }
 
-// Cells that share the points they read are the same cells, for every rest a view's points leave in a group of 32x16.
+/**
+ * Cells that share the points they read are the same cells, for every rest a view's points leave in a group of 32x16.
+ */
 TEST(
   LightLayerFused,
   FindsTheSameCellsWithSharedReads
@@ -1273,8 +1283,10 @@ TEST(
   }
 }
 
-// One draw with the clouds' shadows in it leaves the frame of the two draws after each other: with and without lamps,
-// with and without clouds, for views and points whose pixels share their reads and for others.
+/**
+ * One draw with the clouds' shadows in it leaves the frame of the two draws after each other: with and without lamps,
+ * with and without clouds, for views and points whose pixels share their reads and for others.
+ */
 TEST(
   LightLayerFused,
   LeavesTheFrameOfTheTwoDraws

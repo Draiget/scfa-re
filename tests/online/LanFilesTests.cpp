@@ -139,7 +139,9 @@ TEST(
   }
 }
 
-// A home network can have a range of the internet's: the player's own card says so.
+/**
+ * A home network can have a range of the internet's: the player's own card says so.
+ */
 TEST(
   LanFiles,
   TheNetworkOfAnOwnAddressIsLocal
@@ -166,7 +168,9 @@ TEST(
   EXPECT_FALSE(OnLocalNetwork("203.0.113.1", open));
 }
 
-// What the system says of its cards: each has a prefix, and the addresses that Share to phone shows are local.
+/**
+ * What the system says of its cards: each has a prefix, and the addresses that Share to phone shows are local.
+ */
 TEST(
   LanFiles,
   EachOwnAddressIsLocal

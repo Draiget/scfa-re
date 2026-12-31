@@ -272,7 +272,9 @@ namespace scfa
    */
   extern bool md5_UnrolledBlocks;
 
-  // MD5 works on 64-byte blocks; the last 8 bytes of the final block hold the message length.
+  /**
+   * MD5 works on 64-byte blocks; the last 8 bytes of the final block hold the message length.
+   */
   static_assert(sizeof(MD5Digest) == 16, "MD5Digest must be 16 bytes");
   static_assert(offsetof(MD5Block, size) == 56, "MD5Block.size must be at +56");
   static_assert(sizeof(MD5Block) == 64, "MD5Block must be 64 bytes");

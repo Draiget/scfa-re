@@ -862,8 +862,10 @@ TEST(
   EXPECT_EQ(Tracked::badAccesses, 0);
 }
 
-// emplace_back and push_back(T&&) grew the storage before they built the new element, so an
-// argument that refers into the vector was read after it was destroyed and freed.
+/**
+ * emplace_back and push_back(T&&) grew the storage before they built the new element, so an
+ * argument that refers into the vector was read after it was destroyed and freed.
+ */
 TEST(
   FaVector,
   EmplaceBackOfAnOwnElementAtCapacity

@@ -33,12 +33,16 @@ namespace moho
     constexpr unsigned int kMaxUserWorkers = 32u;
     constexpr unsigned int kDefaultUserWorkers = 6u;
 
-    // Set on pool workers, and on the dispatcher while it runs chunks, so a nested dispatch runs
-    // serially instead of waiting on itself.
+    /**
+     * Set on pool workers, and on the dispatcher while it runs chunks, so a nested dispatch runs
+     * serially instead of waiting on itself.
+     */
     thread_local bool tInsideUserJob = false;
 
-    // Static initialisation runs on the main thread. (`THREAD_InitInvoke`, which would record it
-    // too, has no caller.)
+    /**
+     * Static initialisation runs on the main thread. (`THREAD_InitInvoke`, which would record it
+     * too, has no caller.)
+     */
     const DWORD sDispatcherThreadId = ::GetCurrentThreadId();
   } // namespace
 

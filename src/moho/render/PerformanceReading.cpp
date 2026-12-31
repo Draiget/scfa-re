@@ -72,15 +72,19 @@ namespace moho::perfpanel
       return (last.gameTick - first.gameTick) / seconds / kTicksPerSecond;
     }
 
-    // From which share of its target a time is late. A frame is a little longer than its limit now and then, and nobody
-    // sees it; at twice the time a whole frame is missing. What a thread has to do has no such room: past its target it
-    // is what holds the game back.
+    /**
+     * From which share of its target a time is late. A frame is a little longer than its limit now and then, and nobody
+     * sees it; at twice the time a whole frame is missing. What a thread has to do has no such room: past its target it
+     * is what holds the game back.
+     */
     constexpr double kFrameLate = 1.25;
     constexpr double kFrameMissing = 2.0;
     constexpr double kWorkLate = 0.8;
     constexpr double kWorkTooLate = 1.0;
 
-    // What a computer could hold above this is only "fast enough", unless even more was asked for.
+    /**
+     * What a computer could hold above this is only "fast enough", unless even more was asked for.
+     */
     constexpr double kMostSpeed = 10.0;
 
     /**
@@ -966,7 +970,9 @@ namespace moho::perfpanel
       });
     }
 
-    // The bounds that the game's other network windows have (connglass.lua).
+    /**
+     * The bounds that the game's other network windows have (connglass.lua).
+     */
     constexpr double kPingLate = 150.0;
     constexpr double kPingTooLate = 300.0;
     constexpr double kLossSome = 1.0;

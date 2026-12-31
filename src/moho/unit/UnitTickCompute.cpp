@@ -29,7 +29,9 @@ namespace moho
     template <class T>
     struct SIsComplete<T, std::void_t<decltype(sizeof(T))>> : std::true_type
     {};
-    // This file works from its input alone. An include that brings one of these in would let it reach the live sim.
+    /**
+     * This file works from its input alone. An include that brings one of these in would let it reach the live sim.
+     */
     static_assert(!SIsComplete<Unit>::value && !SIsComplete<Entity>::value && !SIsComplete<Sim>::value);
     static_assert(!SIsComplete<CUnitMotion>::value && !SIsComplete<COGrid>::value && !SIsComplete<CArmyImpl>::value);
 

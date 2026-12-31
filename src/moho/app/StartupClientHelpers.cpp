@@ -92,8 +92,10 @@ extern char** __argv;
 
 using namespace moho;
 
-// Added in our engine implementation: helpers shared with the file these
-// functions came from.
+/**
+ * Added in our engine implementation: helpers shared with the file these
+ * functions came from.
+ */
 namespace
 {
   constexpr char kApplyMethodName[] = "Apply";
@@ -175,10 +177,12 @@ namespace
     }
   };
 
-  // The dedup is an RB-tree of `Resolution`, built on the stack by
-  // `SetupPrimaryAdapterSettings` and `SetupSecondaryAdapterSettings` and torn
-  // down when they return. The tree only suppresses repeats -- the option
-  // states are published in the adapter's own order as the scan walks it.
+  /**
+   * The dedup is an RB-tree of `Resolution`, built on the stack by
+   * `SetupPrimaryAdapterSettings` and `SetupSecondaryAdapterSettings` and torn
+   * down when they return. The tree only suppresses repeats -- the option
+   * states are published in the adapter's own order as the scan walks it.
+   */
   using AdapterModeDedup = fa::set<moho::Resolution, ResolutionLess>;
 
   [[nodiscard]] bool IsModeAboveWindowMinimum(
@@ -484,13 +488,17 @@ std::int32_t moho::wnd_MinCmdLineWidth = 1024;
 std::int32_t moho::wnd_MinCmdLineHeight = 720;
 std::int32_t moho::wnd_MinDragWidth = 1024;
 std::int32_t moho::wnd_MinDragHeight = 768;
-// Changed in our engine implementation: 1024x768 in the original game, which used the pair as the smallest size of a
-// full screen too (kSmallestScreen).
+/**
+ * Changed in our engine implementation: 1024x768 in the original game, which used the pair as the smallest size of a
+ * full screen too (kSmallestScreen).
+ */
 std::int32_t moho::wnd_DefaultCreateWidth = moho::kDefaultScreen.width;
 std::int32_t moho::wnd_DefaultCreateHeight = moho::kDefaultScreen.height;
 
-// graphics_Fidelity: moho/misc/StartupHelpers.cpp (CEffectManagerImpl reads it).
-// Device caps and the options apply later.
+/**
+ * graphics_Fidelity: moho/misc/StartupHelpers.cpp (CEffectManagerImpl reads it).
+ * Device caps and the options apply later.
+ */
 std::int32_t moho::graphics_FidelitySupported = 2;
 std::int32_t moho::shadow_Fidelity = 2;
 std::int32_t moho::shadow_FidelitySupported = 3;
@@ -1578,9 +1586,11 @@ void moho::SetupAntiAliasingSettings()
  */
 namespace moho
 {
-  // Declared in StartupHelpers.h. Derived by Sim::Create_exxt from the loaded
-  // heightmap's sample range and read by RangeRenderer::Init and
-  // VisionRenderer::Init when they build their ring geometry.
+  /**
+   * Declared in StartupHelpers.h. Derived by Sim::Create_exxt from the loaded
+   * heightmap's sample range and read by RangeRenderer::Init and
+   * VisionRenderer::Init when they build their ring geometry.
+   */
   float patch_maxMapHeight = 0.0f;
   float patch_minMapHeight = 0.0f;
 

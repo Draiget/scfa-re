@@ -569,8 +569,10 @@ namespace moho
 
 namespace
 {
-  // See the Doxygen comment on the alias above for the full per-instantiation
-  // address list.
+  /**
+   * See the Doxygen comment on the alias above for the full per-instantiation
+   * address list.
+   */
   moho::CStorageManipulatorSerializer gCStorageManipulatorSerializer;
 
   struct CStorageManipulatorTypeInfoStartupBootstrap

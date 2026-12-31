@@ -222,8 +222,10 @@ namespace
     return sType;
   }
 
-  // The serializer works on the `Broadcaster` secondary base. So this is a base
-  // cast, not pointer arithmetic -- let the compiler compute the adjustment.
+  /**
+   * The serializer works on the `Broadcaster` secondary base. So this is a base
+   * cast, not pointer arithmetic -- let the compiler compute the adjustment.
+   */
   [[nodiscard]] void* BroadcasterSubobjectPtr(
     CUnitCommand* const command
   ) noexcept

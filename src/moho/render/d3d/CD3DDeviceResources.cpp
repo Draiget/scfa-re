@@ -674,8 +674,10 @@ namespace moho
     mEffects.push_back(replacementEffect);
   }
 
-  // It goes through ReloadEffectFile. Fine at a map load; it is not for a per-frame path (a terrain rebuild, a map with
-  // water bodies after one without, or toggling ren_TerrainWaterLevels, pays it once).
+  /**
+   * It goes through ReloadEffectFile. Fine at a map load; it is not for a per-frame path (a terrain rebuild, a map with
+   * water bodies after one without, or toggling ren_TerrainWaterLevels, pays it once).
+   */
   bool CD3DDeviceResources::ReloadEffectNamed(
     const char* const effectName
   )

@@ -543,7 +543,9 @@ TEST(
   EXPECT_TRUE(GameIsGone(ran, false));
 }
 
-// The first list can be the one without the match: that must not end the way back.
+/**
+ * The first list can be the one without the match: that must not end the way back.
+ */
 TEST(
   ReturnPlan,
   OneListOfGamesDoesNotSayAMatchIsOver

@@ -26,16 +26,24 @@ using namespace moho;
 
 namespace
 {
-  // kind, format, mask. A build name follows; a later format adds fields after it.
+  /**
+   * kind, format, mask. A build name follows; a later format adds fields after it.
+   */
   constexpr std::uint8_t kAnnounceFormat = 1;
   constexpr std::size_t kAnnounceFixedBytes = 2u + sizeof(std::uint64_t);
   constexpr std::uint8_t kBuildBits = sizeof(void*) * 8u;
 
-  // Loading a large map shows no progress for a while, so this is generous.
+  /**
+   * Loading a large map shows no progress for a while, so this is generous.
+   */
   constexpr std::chrono::seconds kRejoinSilenceSeconds{60};
-  // The other stages report every second.
+  /**
+   * The other stages report every second.
+   */
   constexpr std::chrono::seconds kRejoinReportingSilenceSeconds{20};
-  // The longest absence taken from another player's count, which can be any number.
+  /**
+   * The longest absence taken from another player's count, which can be any number.
+   */
   constexpr float kLongestAway = 86400.0f;
 
   /**

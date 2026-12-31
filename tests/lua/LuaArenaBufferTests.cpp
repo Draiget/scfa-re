@@ -10,8 +10,10 @@
 
 namespace
 {
-  // Linux maps a large buffer itself, in steps of 2 MB. The scripts' collector reads its bits from such buffers, so
-  // each one has to come zeroed, from everywhere.
+  /**
+   * Linux maps a large buffer itself, in steps of 2 MB. The scripts' collector reads its bits from such buffers, so
+   * each one has to come zeroed, from everywhere.
+   */
   TEST(
     LuaArenaBuffer,
     ComesZeroedInEverySizeAlsoWhenItIsTakenAgain

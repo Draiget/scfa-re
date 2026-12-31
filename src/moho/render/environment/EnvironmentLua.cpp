@@ -266,7 +266,9 @@ namespace moho::environment
       return kWeatherNames[std::min<std::uint8_t>(static_cast<std::uint8_t>(kind), 3U)];
     }
 
-    // What each sim's scripts asked, and a number that is new for every change in the process.
+    /**
+     * What each sim's scripts asked, and a number that is new for every change in the process.
+     */
     struct SimAsked
     {
       Spec spec;

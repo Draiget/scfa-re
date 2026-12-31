@@ -306,9 +306,11 @@ namespace
     }
   }
 
-  // A full lap of -4 results means all remaining entities are waiting for attachment targets that cannot
-  // advance in this walk. Skip only complete laps, up to the first counter that would wrap. The normal walk
-  // then retires the waits in their original order, including ties and threads that retried more often.
+  /**
+   * A full lap of -4 results means all remaining entities are waiting for attachment targets that cannot
+   * advance in this walk. Skip only complete laps, up to the first counter that would wrap. The normal walk
+   * then retires the waits in their original order, including ties and threads that retried more often.
+   */
   void SkipBlockedLaps(
     TDatList<CTaskThread, void>& threads
   )

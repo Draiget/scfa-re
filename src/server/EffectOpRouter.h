@@ -194,8 +194,10 @@ namespace scfa::server
       SBlips blips{};
     };
 
-    // By id, in id order: a view is sent the effects it gains in this order, and two machines must send the same
-    // bytes (issue #718). A hash map walks in an order that differs between standard libraries.
+    /**
+     * By id, in id order: a view is sent the effects it gains in this order, and two machines must send the same
+     * bytes (issue #718). A hash map walks in an order that differs between standard libraries.
+     */
     std::map<std::uint32_t, SLive> mLive;
     std::vector<std::uint32_t> mEnding;                   // ended this beat; they leave at the next `TakeBeat`
     std::vector<std::uint32_t> mPositioned;               // live positioned effects not yet seen by every view

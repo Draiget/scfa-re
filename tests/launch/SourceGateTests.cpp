@@ -331,7 +331,9 @@ namespace
     }
   }
 
-  // Two files, one of them gone, and an added line that looks like the head of a file.
+  /**
+   * Two files, one of them gone, and an added line that looks like the head of a file.
+   */
   constexpr const char* kDiff = "diff --git a/src/a.cpp b/src/a.cpp\n"
                                 "--- a/src/a.cpp\n"
                                 "+++ b/src/a.cpp\n"

@@ -230,8 +230,10 @@ namespace
     moho::ClearAllGatheredTrails();
   }
 
-  // Seconds spent inside the backend's Present since the last stats line
-  // (FAF instrumentation, see DrawStatisticsLog).
+  /**
+   * Seconds spent inside the backend's Present since the last stats line
+   * (FAF instrumentation, see DrawStatisticsLog).
+   */
   double sPresentSeconds = 0.0;
 
   /**
@@ -1683,8 +1685,10 @@ namespace moho
 
   namespace
   {
-    // Added in our engine implementation (dedicated-server plan WPL.4): sDeviceTextureLookup (ID3DDeviceResources.h),
-    // the call cfunc_UnitWeaponDoInstaHitL made before the move.
+    /**
+     * Added in our engine implementation (dedicated-server plan WPL.4): sDeviceTextureLookup (ID3DDeviceResources.h),
+     * the call cfunc_UnitWeaponDoInstaHitL made before the move.
+     */
     void LookupDeviceTexture(
       ID3DDeviceResources::TextureResourceHandle& outTexture,
       const char* const name

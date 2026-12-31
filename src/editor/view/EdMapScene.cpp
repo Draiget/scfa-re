@@ -293,8 +293,10 @@ namespace scfa::editor
     mOverlaysDrawn = true;
   }
 
-  // The constructor and destructor come after EdMiniMapView and EdMainView: they destroy the unique_ptr members, and
-  // C++23's constexpr unique_ptr instantiates that delete where it is first used, so the views must be complete there.
+  /**
+   * The constructor and destructor come after EdMiniMapView and EdMainView: they destroy the unique_ptr members, and
+   * C++23's constexpr unique_ptr instantiates that delete where it is first used, so the views must be complete there.
+   */
   EdMapScene::EdMapScene(
     EdDocument& document
   )

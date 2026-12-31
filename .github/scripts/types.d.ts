@@ -12,7 +12,9 @@ interface Label {
   name: string;
 }
 
-/** Null or without a login: the account was deleted. */
+/**
+ * Null or without a login: the account was deleted.
+ */
 type Actor = { login?: string; type?: string } | null;
 
 interface ChangedFile {
@@ -38,7 +40,9 @@ interface ListedPullRequest {
   labels: Label[];
 }
 
-/** One that was asked for by its number. */
+/**
+ * One that was asked for by its number.
+ */
 interface PullRequest extends ListedPullRequest {
   mergeable: boolean | null; // null: not worked out yet
   changed_files: number;
@@ -49,7 +53,9 @@ interface ListedIssue {
   title: string;
 }
 
-/** `conclusion` is null while it runs: https://docs.github.com/en/rest/actions/workflow-runs */
+/**
+ * `conclusion` is null while it runs: https://docs.github.com/en/rest/actions/workflow-runs
+ */
 interface WorkflowRun {
   id: number;
   name: string;

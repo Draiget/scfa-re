@@ -314,8 +314,10 @@ void moho::register_VectorRUnitBlueprintWeaponType()
   (void)preregister_VectorRUnitBlueprintWeaponType();
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   preregister_VectorRUnitBlueprintWeaponType_8f3a7d,
   moho::preregister_VectorRUnitBlueprintWeaponType

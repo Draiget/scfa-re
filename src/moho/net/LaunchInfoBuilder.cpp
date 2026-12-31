@@ -27,8 +27,10 @@ namespace moho
 {
   namespace
   {
-    // Client indices (0..255) and command source ids (0..254; 0xFF is "none") are single bytes
-    // on the wire.
+    /**
+     * Client indices (0..255) and command source ids (0..254; 0xFF is "none") are single bytes
+     * on the wire.
+     */
     constexpr std::int32_t kMaxLaunchClients = 0x100;
     constexpr std::size_t kMaxLaunchCommandSources = 0xFF;
     constexpr std::uint32_t kInvalidCommandSourceId = 0xFFu;

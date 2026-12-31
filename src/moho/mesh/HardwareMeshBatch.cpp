@@ -888,8 +888,10 @@ namespace moho
     }
   }
 
-  // Added in our engine implementation (ren_ModernProps): missiles, some units and effects draw with the shaders of
-  // trees and rocks. Their folder tells them apart.
+  /**
+   * Added in our engine implementation (ren_ModernProps): missiles, some units and effects draw with the shaders of
+   * trees and rocks. Their folder tells them apart.
+   */
   static bool DrawsLikePropButIsNone(
     const fa::string& annotation,
     const RScmResource& model

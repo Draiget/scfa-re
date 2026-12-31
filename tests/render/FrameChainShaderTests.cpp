@@ -59,7 +59,9 @@ using Microsoft::WRL::ComPtr;
 
 namespace
 {
-  // Odd sizes, and a view that lies inside its target.
+  /**
+   * Odd sizes, and a view that lies inside its target.
+   */
   constexpr int kWidth = 213;
   constexpr int kHeight = 121;
   constexpr int kLeft = 5;
@@ -656,7 +658,9 @@ namespace
     return worst * 255.0f;
   }
 
-  // A whole window (even origin), a view of a split screen at an odd place, one at an even place with odd sides.
+  /**
+   * A whole window (even origin), a view of a split screen at an odd place, one at an even place with odd sides.
+   */
   constexpr PostView kPostViews[] =
     {{0, 0, kTargetWidth, kTargetHeight}, {kLeft, kTop, kWidth, kHeight}, {6, 4, 201, 97}};
 } // namespace
@@ -691,8 +695,10 @@ TEST(
   }
 }
 
-// Leaving out the places where the noise can't make a cloud changes no bit of the march, whatever share of the sky the
-// clouds cover.
+/**
+ * Leaving out the places where the noise can't make a cloud changes no bit of the march, whatever share of the sky the
+ * clouds cover.
+ */
 TEST(
   FrameChainShaderTests,
   CloudsWithoutTheirEmptyPlacesAreTheSame
@@ -738,7 +744,9 @@ TEST(
   }
 }
 
-// The blend up with samples shared by 2x2 pixels gives what reading all of them at every pixel gives.
+/**
+ * The blend up with samples shared by 2x2 pixels gives what reading all of them at every pixel gives.
+ */
 TEST(
   FrameChainShaderTests,
   CloudsBlendedInQuadsAreTheSame
@@ -782,7 +790,9 @@ TEST(
   EXPECT_LT(worst, 0.4f / 255.0f); // a pixel at the edge of a cloud may be left out on one side: under 1/1000 cover
 }
 
-// The clouds marched and blended in their rows alone are the clouds of the whole view.
+/**
+ * The clouds marched and blended in their rows alone are the clouds of the whole view.
+ */
 TEST(
   FrameChainShaderTests,
   TheCloudsShowOnlyInTheirRows
@@ -822,8 +832,10 @@ TEST(
   }
 }
 
-// The clouds' shadows without the places where no cloud can be are those of every place, over hills with things
-// standing on them, from the heights the game's camera takes at 3840x2160.
+/**
+ * The clouds' shadows without the places where no cloud can be are those of every place, over hills with things
+ * standing on them, from the heights the game's camera takes at 3840x2160.
+ */
 TEST(
   FrameChainShaderTests,
   CloudShadowsWithoutTheEmptyAreTheSame
@@ -1084,7 +1096,9 @@ TEST(
   EXPECT_LT(worst, 0.25f / 255.0f);
 }
 
-// The samples read once for four pixels give the fog that every pixel gathers alone, up to the rounding of the sums.
+/**
+ * The samples read once for four pixels give the fog that every pixel gathers alone, up to the rounding of the sums.
+ */
 TEST(
   FrameChainShaderTests,
   FogInQuadsIsTheSameFog
@@ -1117,8 +1131,10 @@ TEST(
   EXPECT_LT(worst, 1.0e-5f);
 }
 
-// Packed samples shared by the four pixels of a block: the fog of packed samples that every pixel gathers alone, up to
-// the rounding of the sums, and that of the wide samples to well under a step of an 8-bit picture.
+/**
+ * Packed samples shared by the four pixels of a block: the fog of packed samples that every pixel gathers alone, up to
+ * the rounding of the sums, and that of the wide samples to well under a step of an 8-bit picture.
+ */
 TEST(
   FrameChainShaderTests,
   PackedFogInQuadsIsTheSameFog
@@ -1150,8 +1166,10 @@ TEST(
   EXPECT_LT(packing, 0.25f / 255.0f);
 }
 
-// The fog whose rows are traded whole (ren_LightFuse) is that of the pixels that trade every sum, also in the columns
-// and rows at the view's edge, where samples past it are its last ones again.
+/**
+ * The fog whose rows are traded whole (ren_LightFuse) is that of the pixels that trade every sum, also in the columns
+ * and rows at the view's edge, where samples past it are its last ones again.
+ */
 TEST(
   FrameChainShaderTests,
   PackedFogByRowsIsTheSameFog
@@ -1185,8 +1203,10 @@ TEST(
   EXPECT_LT(edge, 0.5f / 255.0f);
 }
 
-// Sun heights looked up only where the tiles' highest and lowest leave a step open give the same samples, bit for bit:
-// for patches of light and shade, for hills, on a map whose last tiles are cut, and with the sun down.
+/**
+ * Sun heights looked up only where the tiles' highest and lowest leave a step open give the same samples, bit for bit:
+ * for patches of light and shade, for hills, on a map whose last tiles are cut, and with the sun down.
+ */
 TEST(
   FrameChainShaderTests,
   FogByTilesIsTheSameFog
@@ -1241,8 +1261,10 @@ TEST(
   }
 }
 
-// ren_AtmosphereLean: what the steps along a view share worked out once gives the same samples as working it out at
-// each, up to rounding.
+/**
+ * ren_AtmosphereLean: what the steps along a view share worked out once gives the same samples as working it out at
+ * each, up to rounding.
+ */
 TEST(
   FrameChainShaderTests,
   FogMarchedLeanIsTheSameFog
@@ -1314,7 +1336,9 @@ TEST(
   static_assert(!moho::AtmosphereFallFits(256.0f, 0.5f));
 }
 
-// Where the pass is left out as empty, drawing it changes no pixel; just inside either limit it still shows.
+/**
+ * Where the pass is left out as empty, drawing it changes no pixel; just inside either limit it still shows.
+ */
 TEST(
   FrameChainShaderTests,
   FogLeftOutIsEmpty
@@ -1342,8 +1366,10 @@ TEST(
   }
 }
 
-// Whatever way the view looks past a low sun, fog in an HDR view is no brighter than the sky at its horizon, and the
-// sun's colour stays in it. Without HDR it is lit as before: over that sky, up to the composite's limit of white.
+/**
+ * Whatever way the view looks past a low sun, fog in an HDR view is no brighter than the sky at its horizon, and the
+ * sun's colour stays in it. Without HDR it is lit as before: over that sky, up to the composite's limit of white.
+ */
 TEST(
   FrameChainShaderTests,
   FogStaysUnderTheSky
@@ -1387,8 +1413,10 @@ TEST(
   }
 }
 
-// Before a night sky fog darkens what is behind it no more than fog of that sky's own colour would, to under a step of
-// an 8-bit picture: blue light held to the brightest channel of the sky is a little darker than the sky.
+/**
+ * Before a night sky fog darkens what is behind it no more than fog of that sky's own colour would, to under a step of
+ * an 8-bit picture: blue light held to the brightest channel of the sky is a little darker than the sky.
+ */
 TEST(
   FrameChainShaderTests,
   FogAtNightIsNoDarkerThanTheSky
@@ -1537,8 +1565,10 @@ TEST(
   }
 }
 
-// Snow by night: a light takes it a little over half way up to the look the snow pass gives it at noon. The lines are
-// the snow pass's own.
+/**
+ * Snow by night: a light takes it a little over half way up to the look the snow pass gives it at noon. The lines are
+ * the snow pass's own.
+ */
 TEST(
   FrameChainShaderTests,
   LightsShowSnowAtNightWellBelowNoon
@@ -1571,8 +1601,10 @@ TEST(
   }
 }
 
-// A composite that does not hand its own colour out, under modern lighting: that lighting adds the map's light up in
-// linear light, so by night the division by the classic sum gives a colour several times too bright.
+/**
+ * A composite that does not hand its own colour out, under modern lighting: that lighting adds the map's light up in
+ * linear light, so by night the division by the classic sum gives a colour several times too bright.
+ */
 TEST(
   FrameChainShaderTests,
   LightsShowAModernCompositeAtNightAsByDay
@@ -1603,8 +1635,10 @@ TEST(
 
 // --- the interface in an HDR frame -------------------------------------------------------------------------------
 
-// Marked and cut in a rectangle round what changed, over a mask filled with "nothing changed", mask and frame are those
-// of the whole view.
+/**
+ * Marked and cut in a rectangle round what changed, over a mask filled with "nothing changed", mask and frame are those
+ * of the whole view.
+ */
 TEST(
   FrameChainShaderTests,
   TheInterfaceMarkedInItsRectangleIsMarkedTheSame
@@ -1672,7 +1706,9 @@ TEST(
   EXPECT_EQ(different, 0);
 }
 
-// Darkening cuts the pixels that multiplying cuts, to 1 where that gave up to 1/255 less, and leaves the others alone.
+/**
+ * Darkening cuts the pixels that multiplying cuts, to 1 where that gave up to 1/255 less, and leaves the others alone.
+ */
 TEST(
   FrameChainShaderTests,
   DarkeningCutsWhatMultiplyingDid
@@ -1735,8 +1771,10 @@ TEST(
 
 // --- the finished picture -----------------------------------------------------------------------------------------
 
-// FXAA straight into the frame copy and sharpening from there: the picture and the glow amount are those of the two
-// passes that each read a copy of the window.
+/**
+ * FXAA straight into the frame copy and sharpening from there: the picture and the glow amount are those of the two
+ * passes that each read a copy of the window.
+ */
 TEST(
   FrameChainShaderTests,
   FxaaIntoTheFrameCopyIsFxaaIntoTheWindow
@@ -1798,8 +1836,10 @@ TEST(
   }
 }
 
-// Sharpening and grading of a copy that holds the picture inside the view only: the same picture as from a copy of the
-// window, the glow amount beside it, and nothing read from beside the view.
+/**
+ * Sharpening and grading of a copy that holds the picture inside the view only: the same picture as from a copy of the
+ * window, the glow amount beside it, and nothing read from beside the view.
+ */
 TEST(
   FrameChainShaderTests,
   SharpeningTheFrameCopyIsSharpeningTheWindow
@@ -1869,7 +1909,9 @@ TEST(
   }
 }
 
-// The anti-aliasing gives the same picture and distances with a group's neighbourhoods read once.
+/**
+ * The anti-aliasing gives the same picture and distances with a group's neighbourhoods read once.
+ */
 TEST(
   FrameChainShaderTests,
   TheResolveFromTilesIsTheResolve
@@ -2610,8 +2652,10 @@ TEST(
   }
 }
 
-// Which tiles ren_ShadingRate shades coarsely: those that show ground whole under snow alone. Not steep land, not the
-// strip at the water, not where a hole reaches down to it, and nothing beyond the map or in the sky.
+/**
+ * Which tiles ren_ShadingRate shades coarsely: those that show ground whole under snow alone. Not steep land, not the
+ * strip at the water, not where a hole reaches down to it, and nothing beyond the map or in the sky.
+ */
 TEST(
   FrameChainShaderTests,
   OnlyGroundWholeUnderSnowIsShadedCoarsely
@@ -2745,8 +2789,10 @@ TEST(
   }
 }
 
-// ren_RenderScale above 1: the frame is shrunk to the view and the depth is still the larger world's. With a depth of
-// twice the size whose four pixels say what the view's one does, the picture and the distances are the same.
+/**
+ * ren_RenderScale above 1: the frame is shrunk to the view and the depth is still the larger world's. With a depth of
+ * twice the size whose four pixels say what the view's one does, the picture and the distances are the same.
+ */
 TEST(
   FrameChainShaderTests,
   TheResolveReadsTheDepthOfALargerWorld
@@ -2825,7 +2871,9 @@ TEST(
 
 namespace
 {
-  // ren_WeatherSurfaceTiles: a map of 256 x 256 units with hills, a lake and things standing on it.
+  /**
+   * ren_WeatherSurfaceTiles: a map of 256 x 256 units with hills, a lake and things standing on it.
+   */
   constexpr int kMap = 256;
   constexpr float kWaterLevel = 3.0f;
 
@@ -2998,9 +3046,11 @@ void SlopeErrorCS(uint3 id : SV_DispatchThreadID)
   EXPECT_LT(largest, 1.5e-4f);
 }
 
-// An upright wall looks up as much as down, and the last bit of its slope decides which: the passes that need a slope
-// must round alike, which a driver only promises for arithmetic marked precise. The software device rounds every pass
-// alike and would not show the difference.
+/**
+ * An upright wall looks up as much as down, and the last bit of its slope decides which: the passes that need a slope
+ * must round alike, which a driver only promises for arithmetic marked precise. The software device rounds every pass
+ * alike and would not show the difference.
+ */
 TEST(
   WeatherSurfaceTiles,
   SlopesRoundAlikeInEveryPass
@@ -3035,8 +3085,10 @@ void SlopeOnlyCS(uint3 id : SV_DispatchThreadID)
   EXPECT_GT(exact, 20);
 }
 
-// The surface worked out from the marks, in the marked tiles alone and drawn at once, leaves the frame as the whole
-// view worked out pixel by pixel and drawn whole does.
+/**
+ * The surface worked out from the marks, in the marked tiles alone and drawn at once, leaves the frame as the whole
+ * view worked out pixel by pixel and drawn whole does.
+ */
 TEST(
   WeatherSurfaceTiles,
   SamePicture
@@ -3510,8 +3562,10 @@ void PixelsCS(uint3 id : SV_DispatchThreadID)
   EXPECT_GT(taken, static_cast<std::uint32_t>(4 * kWidth * kHeight)) << "enough tiles for the test to mean something";
 }
 
-// Where the check of ren_ShadingRate takes level ground as whole under snow, the snow hides it whole however strongly
-// the relief of the ground's layers tilts what it lies on: near the water it stays thin longest there.
+/**
+ * Where the check of ren_ShadingRate takes level ground as whole under snow, the snow hides it whole however strongly
+ * the relief of the ground's layers tilts what it lies on: near the water it stays thin longest there.
+ */
 TEST(
   FrameChainShaderTests,
   GroundTakenAsSnowedIsHiddenWhole
@@ -3561,8 +3615,10 @@ void RuleCS(uint3 id : SV_DispatchThreadID)
   EXPECT_EQ(found[52U * 2U], kAll) << "1.3 over the water";
 }
 
-// The snow drawn from noises a block of pixels shares is the snow that works out every noise at every pixel, close to
-// the ground and far from it, thawing, along water, without a normal map, on a 4K screen's pixels and larger ones.
+/**
+ * The snow drawn from noises a block of pixels shares is the snow that works out every noise at every pixel, close to
+ * the ground and far from it, thawing, along water, without a normal map, on a 4K screen's pixels and larger ones.
+ */
 TEST(
   WeatherSnowQuads,
   SamePicture
@@ -3634,8 +3690,10 @@ TEST(
   }
 }
 
-// A colour of the snow worked out for a block of 2x2 pixels is the one its named pixel has with every pixel worked out:
-// a picture of half the size stands in for the blocks, its pixels told that they are two wide.
+/**
+ * A colour of the snow worked out for a block of 2x2 pixels is the one its named pixel has with every pixel worked out:
+ * a picture of half the size stands in for the blocks, its pixels told that they are two wide.
+ */
 TEST(
   WeatherSnowBlocks,
   TheColourIsThatOfOnePixel
@@ -3761,8 +3819,10 @@ namespace
     float heading;
   };
 
-  // From high up, close, low over the hills with sky, straight down, among the hills, and where the carpet begins in
-  // the middle of the view.
+  /**
+   * From high up, close, low over the hills with sky, straight down, among the hills, and where the carpet begins in
+   * the middle of the view.
+   */
   constexpr GrassScene kGrassScenes[] = {
     {{128.0f, 70.0f, 60.0f}, 1.0f, 0.3f},
     {{128.0f, 70.0f, 128.0f}, 1.0f, 2.4f},
@@ -3786,7 +3846,9 @@ namespace
     float half = 0.0f;
     float carpetFrom = 0.0f;
 
-    // places in the constants, in floats
+    /**
+     * places in the constants, in floats
+     */
     static constexpr std::size_t kGrid = 40;
     static constexpr std::size_t kLook = 56;
 
@@ -4087,7 +4149,9 @@ TEST(
   }
 }
 
-// A tuft drawn by its indices, which name each corner of a blade once, is the tuft drawn vertex by vertex.
+/**
+ * A tuft drawn by its indices, which name each corner of a blade once, is the tuft drawn vertex by vertex.
+ */
 TEST(
   GrassBladeIndices,
   SamePicture
@@ -4139,8 +4203,10 @@ TEST(
   }
 }
 
-// The part left out holds no meadow past the tufts, and what the pass needs of the ground's colour is the same kept
-// before the tufts as read from a copy without them.
+/**
+ * The part left out holds no meadow past the tufts, and what the pass needs of the ground's colour is the same kept
+ * before the tufts as read from a copy without them.
+ */
 TEST(
   GrassCarpetFar,
   SamePicture
@@ -4215,8 +4281,10 @@ TEST(
   EXPECT_GE(cut, 4);
 }
 
-// Drawn in the tiles that hold some carpet, the meadow past the tufts is the one drawn over the whole of its part: with
-// the ground's colour kept and read, over the map's layers, over ground white with snow, and without layers.
+/**
+ * Drawn in the tiles that hold some carpet, the meadow past the tufts is the one drawn over the whole of its part: with
+ * the ground's colour kept and read, over the map's layers, over ground white with snow, and without layers.
+ */
 TEST(
   GrassCarpetTiles,
   SamePicture
@@ -4299,7 +4367,9 @@ TEST(
   EXPECT_GT(shown, 1000U);
 }
 
-// The marks of the decals are the same from the target itself, whatever light it holds, as from its copy in 8 bits.
+/**
+ * The marks of the decals are the same from the target itself, whatever light it holds, as from its copy in 8 bits.
+ */
 TEST(
   GrassDecalCopies,
   SameMarks
@@ -4352,8 +4422,10 @@ TEST(
   EXPECT_LE(worst, 1.0e-4f);
 }
 
-// ren_AoProbe: 1 reads as many depths as the occlusion's kernel does, all within four pixels of the point; 2 reads one
-// and leaves every point unoccluded at its own distance.
+/**
+ * ren_AoProbe: 1 reads as many depths as the occlusion's kernel does, all within four pixels of the point; 2 reads one
+ * and leaves every point unoccluded at its own distance.
+ */
 TEST(
   FrameChainShaderTests,
   TheOcclusionProbesReadWhatTheySay
@@ -4426,8 +4498,10 @@ TEST(
   }
 }
 
-// ren_AoEveryOther: a frame of the standard occlusion that works out half of its points and takes the others from the
-// frame before.
+/**
+ * ren_AoEveryOther: a frame of the standard occlusion that works out half of its points and takes the others from the
+ * frame before.
+ */
 namespace
 {
   constexpr int kPointsAcross = (kWidth + 1) / 2;
@@ -4697,8 +4771,10 @@ TEST(
   }
 }
 
-// What a frame took over is not there for the next one: marked light is gone a frame later, and only points between
-// the fresh ones ever have it.
+/**
+ * What a frame took over is not there for the next one: marked light is gone a frame later, and only points between
+ * the fresh ones ever have it.
+ */
 TEST(
   OcclusionEveryOther,
   NothingIsTakenOverTwice
@@ -4734,7 +4810,9 @@ TEST(
   }
 }
 
-// Where a box came or went, the points are worked out: none has the light of what was there before.
+/**
+ * Where a box came or went, the points are worked out: none has the light of what was there before.
+ */
 TEST(
   OcclusionEveryOther,
   WhatCameIntoViewIsWorkedOut
@@ -4768,8 +4846,10 @@ TEST(
   EXPECT_GT(uncovered, 50U);
 }
 
-// A camera that moves: most points are still taken over, each keeps its own distance, and their light is close to what
-// the kernel gives there.
+/**
+ * A camera that moves: most points are still taken over, each keeps its own distance, and their light is close to what
+ * the kernel gives there.
+ */
 TEST(
   OcclusionEveryOther,
   AMovingCameraFindsTheSameSurfaces
@@ -4807,8 +4887,10 @@ TEST(
   }
 }
 
-// ren_AoOpenTiles: the occlusion's blur over the parts of the view that the kernel marked, against the same blur over
-// all of it.
+/**
+ * ren_AoOpenTiles: the occlusion's blur over the parts of the view that the kernel marked, against the same blur over
+ * all of it.
+ */
 namespace
 {
   /**
@@ -4942,8 +5024,10 @@ namespace
     }
   }
 
-  // A view at an odd place, whose pixels blur one by one, two at even places, whose blocks share their reads, and two
-  // beside each other; no size is a multiple of a tile.
+  /**
+   * A view at an odd place, whose pixels blur one by one, two at even places, whose blocks share their reads, and two
+   * beside each other; no size is a multiple of a tile.
+   */
   constexpr PostView kOcclusionViews[] =
     {{kLeft, kTop, kWidth, kHeight}, {6, 4, 201, 97}, {2, 8, 211, 118}, {0, 0, 110, 125}, {110, 0, 109, 125}};
 } // namespace
@@ -4968,7 +5052,9 @@ TEST(
   }
 }
 
-// ren_AoEveryOther: what a frame takes over from the one before sets its marks too.
+/**
+ * ren_AoEveryOther: what a frame takes over from the one before sets its marks too.
+ */
 TEST(
   OcclusionOpenTiles,
   PointsTakenOverAreMarked
@@ -4994,8 +5080,10 @@ TEST(
   }
 }
 
-// ren_FxaaQuads: a block's four pixels sharing the reads that look for an edge smooth the picture as if each did all of
-// them, over soft shapes, over noise around the least contrast that counts, and over sharp shapes full of ties.
+/**
+ * ren_FxaaQuads: a block's four pixels sharing the reads that look for an edge smooth the picture as if each did all of
+ * them, over soft shapes, over noise around the least contrast that counts, and over sharp shapes full of ties.
+ */
 TEST(
   FrameChainShaderTests,
   FxaaInBlocksIsFxaaPixelByPixel

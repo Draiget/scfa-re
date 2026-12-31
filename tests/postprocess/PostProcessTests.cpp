@@ -274,8 +274,10 @@ namespace
       return ToImage(Read(out));
     }
 
-    // PostPS over a grey image: sharpening 0..1 (negative: off), vibrance, contrast, film colour (0: off). Alpha is
-    // not written by the program.
+    /**
+     * PostPS over a grey image: sharpening 0..1 (negative: off), vibrance, contrast, film colour (0: off). Alpha is
+     * not written by the program.
+     */
     std::vector<std::uint8_t> PostBytes(
       const std::vector<std::uint8_t>& bytes,
       const float sharpen,
@@ -328,8 +330,10 @@ namespace
   constexpr float kDark = 0.1f;
   constexpr float kLight = 0.9f;
 
-  // A half-plane: light where y > slope * x + offset (pixel coordinates, y down). Returns the aliased image and the
-  // exact coverage image.
+  /**
+   * A half-plane: light where y > slope * x + offset (pixel coordinates, y down). Returns the aliased image and the
+   * exact coverage image.
+   */
   void SlantedEdge(
     const float slope,
     const float offset,
@@ -356,8 +360,10 @@ namespace
     }
   }
 
-  // Mean absolute error against the exact image over the pixels within `band` rows of the line (away from the image
-  // border).
+  /**
+   * Mean absolute error against the exact image over the pixels within `band` rows of the line (away from the image
+   * border).
+   */
   double BandError(
     const Image& image,
     const Image& exact,
@@ -629,8 +635,10 @@ TEST_F(
   );
 }
 
-// The film grade (ren_Grade 2: vibrance -0.25, colour 0.85) calms colour, dull colours most, and lifts dark tones a
-// little while pure black (the map's edge, the shroud) stays black.
+/**
+ * The film grade (ren_Grade 2: vibrance -0.25, colour 0.85) calms colour, dull colours most, and lifts dark tones a
+ * little while pure black (the map's edge, the shroud) stays black.
+ */
 TEST_F(
   PostProcessShaders,
   FilmGradeCalmsDullColoursMoreThanTeamColours
@@ -717,8 +725,10 @@ TEST_F(
   Check(after < 0.9 * before, "FXAA moves a slanted edge closer to the exact coverage");
 }
 
-// The HDR pass (its exposure meter included), the bloom's halvings and the sky's cloud shadows compile at every entry
-// point, as the grass does below: a compile error would only show as a pass that silently stays off.
+/**
+ * The HDR pass (its exposure meter included), the bloom's halvings and the sky's cloud shadows compile at every entry
+ * point, as the grass does below: a compile error would only show as a pass that silently stays off.
+ */
 TEST(
   HdrBloomSkyShaders,
   EveryEntryCompiles
@@ -770,8 +780,10 @@ TEST(
   }
 }
 
-// The masks as each terrain shader reads them: the original and half-range shaders through saturate(2m - 1), the 1xx
-// and 2xx ones with the eighth stratum as roughness, not a layer.
+/**
+ * The masks as each terrain shader reads them: the original and half-range shaders through saturate(2m - 1), the 1xx
+ * and 2xx ones with the eighth stratum as roughness, not a layer.
+ */
 TEST(
   StratumMaskRange,
   FollowsTheTerrainShaders
@@ -796,9 +808,11 @@ TEST(
   EXPECT_TRUE(moho::TERRAIN_BlendsSecondMask("Terrain301"));
 }
 
-// Grass grows where the map's layers are grass, not where the lit colour looks green: a shadow or a light takes none
-// away. Layers without a texture count for nothing, and snow over a grass layer keeps it bare. Rock layers lay pebbles
-// unless the ground looks green.
+/**
+ * Grass grows where the map's layers are grass, not where the lit colour looks green: a shadow or a light takes none
+ * away. Layers without a texture count for nothing, and snow over a grass layer keeps it bare. Rock layers lay pebbles
+ * unless the ground looks green.
+ */
 TEST(
   GrassCoverShader,
   PlacesByTheLayerMasks
@@ -825,8 +839,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation: a stone's or a plant's shadow is a flat quad over ground that is not flat. Held
-// only centimetres off it, parts of it sink into the ground, and which parts changes as the camera moves: it blinks.
+/**
+ * Added in our engine implementation: a stone's or a plant's shadow is a flat quad over ground that is not flat. Held
+ * only centimetres off it, parts of it sink into the ground, and which parts changes as the camera moves: it blinks.
+ */
 TEST(
   GroundStonesShader,
   HoldsItsShadowOffTheGround
@@ -841,8 +857,10 @@ TEST(
   EXPECT_NE(plants.find("return StoneShadowOf(vertex, plant,"), std::string_view::npos);
 }
 
-// Added in our engine implementation: snow whitens the ground, and a stone must neither move nor change its size with
-// it, so nothing that places one may read the ground's colour or the snow on it (`cover` is only its look).
+/**
+ * Added in our engine implementation: snow whitens the ground, and a stone must neither move nor change its size with
+ * it, so nothing that places one may read the ground's colour or the snow on it (`cover` is only its look).
+ */
 TEST(
   GrassCoverShader,
   StonesLieWhereTheMapPutsThem
@@ -862,8 +880,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation: the shaders of what is laid on the ground compile (ren_WreckGround,
-// ren_HitMarks).
+/**
+ * Added in our engine implementation: the shaders of what is laid on the ground compile (ren_WreckGround,
+ * ren_HitMarks).
+ */
 TEST(
   GroundPatchShaders,
   EveryEntryCompiles
@@ -906,7 +926,9 @@ TEST(
   }
 }
 
-// Added in our engine implementation: the shaders of the waves on shield domes compile (ren_ShieldRipples).
+/**
+ * Added in our engine implementation: the shaders of the waves on shield domes compile (ren_ShieldRipples).
+ */
 TEST(
   ShieldRippleShaders,
   EveryEntryCompiles
@@ -923,8 +945,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation: every entry point of ren_Grass's shaders compiles (the engine builds them with
-// DXC for Direct3D 12 and Vulkan; this compiler catches the same mistakes in the shared HLSL).
+/**
+ * Added in our engine implementation: every entry point of ren_Grass's shaders compiles (the engine builds them with
+ * DXC for Direct3D 12 and Vulkan; this compiler catches the same mistakes in the shared HLSL).
+ */
 TEST(
   GrassCoverShader,
   EveryEntryCompiles
@@ -974,7 +998,9 @@ TEST(
   }
 }
 
-// A crater lies in the middle of the scorch the game laid, which is stored by a corner of its turned square.
+/**
+ * A crater lies in the middle of the scorch the game laid, which is stored by a corner of its turned square.
+ */
 TEST(
   HitMarks,
   LieInTheMiddleOfTheScorch
@@ -992,8 +1018,10 @@ TEST(
   EXPECT_NEAR(std::hypot(wide[0], wide[1]), 42.4264f, 1.0e-3f);
 }
 
-// Falling snow covers a mark on the ground as it covers the ground, so such a mark isn't thinned; a hit on lying snow
-// shows at once and is buried by the snow that falls after it.
+/**
+ * Falling snow covers a mark on the ground as it covers the ground, so such a mark isn't thinned; a hit on lying snow
+ * shows at once and is buried by the snow that falls after it.
+ */
 TEST(
   HitMarks,
   SnowCoversThemAsItFalls
@@ -1010,8 +1038,10 @@ TEST(
   EXPECT_FLOAT_EQ(moho::HitMarkThroughSnow(0.95f, 0.4f, 0.0f), 0.0f);
 }
 
-// A shell digs as wide as it burns; a nuke's scorch, sixty across, leaves a crater no wider than a large bomb's and
-// burnt ground with no crater that keeps inside the scorch the game would have laid.
+/**
+ * A shell digs as wide as it burns; a nuke's scorch, sixty across, leaves a crater no wider than a large bomb's and
+ * burnt ground with no crater that keeps inside the scorch the game would have laid.
+ */
 TEST(
   HitMarks,
   LargeBlastsDigSmallAndBurnWide
@@ -1034,8 +1064,10 @@ TEST(
 
 namespace
 {
-  // The marks' own shaders over ground of one colour, level unless `uneven`, seen from straight above, with the blend
-  // the engine draws them with. The ground's colour and the depth are what MarkDepthCS would have copied.
+  /**
+   * The marks' own shaders over ground of one colour, level unless `uneven`, seen from straight above, with the blend
+   * the engine draws them with. The ground's colour and the depth are what MarkDepthCS would have copied.
+   */
   struct MarkedGround
   {
     static constexpr int kPixels = 160;
@@ -1395,9 +1427,11 @@ TEST(
   EXPECT_LT(furthest, 0.02f) << "of the ground's own colour";
 }
 
-// Added in our engine implementation: soot only takes light away. Where large blasts overlap on grass, which has
-// little blue, no channel gets brighter than the ground was, and the grass doesn't turn blue: three blasts, and
-// sixteen, where some have more neighbours than the twelve a mark can list.
+/**
+ * Added in our engine implementation: soot only takes light away. Where large blasts overlap on grass, which has
+ * little blue, no channel gets brighter than the ground was, and the grass doesn't turn blue: three blasts, and
+ * sixteen, where some have more neighbours than the twelve a mark can list.
+ */
 TEST(
   HitMarkShaders,
   OverlappingBlastsLeaveGrassNoBluer
@@ -1574,9 +1608,11 @@ TEST(
   }
 }
 
-// Added in our engine implementation (ren_HitMarksRate): a colour for a block of 2x2 pixels is the one the pixel in
-// turn gets when every pixel is worked out. A unit's pixels get none, and the ground beside it in the same block still
-// gets its mark: that of one of the block's pixels of ground.
+/**
+ * Added in our engine implementation (ren_HitMarksRate): a colour for a block of 2x2 pixels is the one the pixel in
+ * turn gets when every pixel is worked out. A unit's pixels get none, and the ground beside it in the same block still
+ * gets its mark: that of one of the block's pixels of ground.
+ */
 TEST(
   HitMarkShaders,
   ABlockTakesThePixelInTurnAndLeavesUnitsOut
@@ -1653,8 +1689,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation (ren_HitMarksRate): the marks follow the snow they lie on, or the ground under it,
-// and only in a frame whose anti-aliasing knows of the blocks.
+/**
+ * Added in our engine implementation (ren_HitMarksRate): the marks follow the snow they lie on, or the ground under it,
+ * and only in a frame whose anti-aliasing knows of the blocks.
+ */
 TEST(
   HitMarks,
   ShadedAsCoarselyAsWhatTheyLieOn
@@ -1670,8 +1708,10 @@ TEST(
   EXPECT_EQ(moho::HitMarkShadingOf(0, false, true, true), EveryPixel);
 }
 
-// Added in our engine implementation (ren_HitMarksLean): the pass with a thread per block keeps the same colours of the
-// ground as the one that copies the depth too, bit for bit, in views whose last blocks are cut and that begin anywhere.
+/**
+ * Added in our engine implementation (ren_HitMarksLean): the pass with a thread per block keeps the same colours of the
+ * ground as the one that copies the depth too, bit for bit, in views whose last blocks are cut and that begin anywhere.
+ */
 TEST(
   HitMarkShaders,
   AThreadPerBlockKeepsTheSameGround
@@ -1746,8 +1786,10 @@ TEST(
   }
 }
 
-// Added in our engine implementation (ren_HitMarksLean): a pixel given up from the distances alone is one the whole
-// formula gives up too, for the rims' own noise and for the most any two rims could differ.
+/**
+ * Added in our engine implementation (ren_HitMarksLean): a pixel given up from the distances alone is one the whole
+ * formula gives up too, for the rims' own noise and for the most any two rims could differ.
+ */
 TEST(
   HitMarkShaders,
   APixelGivenUpFirstWouldNotBeDrawn

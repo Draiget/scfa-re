@@ -64,11 +64,15 @@ namespace moho
       const Sim* mSim = nullptr;
       CEffectSteps* mSteps = nullptr;
     };
-    // The sim's manager, normally one; a short array, looked up by manager.
+    /**
+     * The sim's manager, normally one; a short array, looked up by manager.
+     */
     std::vector<SOwner> sOwners;
 
-    // Added in our engine implementation (issue #720): a manager with no sim (CHostedEffectManager) never has steps,
-    // and its thread may run beside a sim's, whose list it leaves alone.
+    /**
+     * Added in our engine implementation (issue #720): a manager with no sim (CHostedEffectManager) never has steps,
+     * and its thread may run beside a sim's, whose list it leaves alone.
+     */
     [[nodiscard]] bool MayOwnSteps(
       const IEffectManager* const manager
     ) noexcept

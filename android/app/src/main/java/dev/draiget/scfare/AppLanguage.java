@@ -31,7 +31,9 @@ enum AppLanguage {
     final String bcp47Tag;
     final String shortLabel;
     final String nativeName;
-    /** Steam's name of it, for Forged Alliance's texts and speech there; English for one Steam has none in. */
+    /**
+     * Steam's name of it, for Forged Alliance's texts and speech there; English for one Steam has none in.
+     */
     final String steamName;
 
     AppLanguage(String gameCode, String bcp47Tag, String shortLabel, String nativeName, String steamName) {
@@ -42,13 +44,17 @@ enum AppLanguage {
         this.steamName = steamName;
     }
 
-    /** Maps a game localization code (or common BCP-47 alias) to a supported language, falling back to {@link #US}. */
+    /**
+     * Maps a game localization code (or common BCP-47 alias) to a supported language, falling back to {@link #US}.
+     */
     static AppLanguage fromGameCode(String code) {
         AppLanguage known = knownGameCode(code);
         return known != null ? known : US;
     }
 
-    /** As {@link #fromGameCode}, but null for a language the app has no texts in (FAF ships Tamazight, "TZM"). */
+    /**
+     * As {@link #fromGameCode}, but null for a language the app has no texts in (FAF ships Tamazight, "TZM").
+     */
     static AppLanguage knownGameCode(String code) {
         if (code == null) {
             return null;
@@ -114,7 +120,9 @@ enum AppLanguage {
         return CN;
     }
 
-    /** The language currently applied to the Android UI. */
+    /**
+     * The language currently applied to the Android UI.
+     */
     static AppLanguage current(Context context) {
         LocaleManager locales = context.getSystemService(LocaleManager.class);
         if (locales != null) {
@@ -126,13 +134,17 @@ enum AppLanguage {
         return fromGameCode(context.getString(R.string.lang_button));
     }
 
-    /** Records an explicit language pick on the setup screen so the next game start applies it over Game.prefs. */
+    /**
+     * Records an explicit language pick on the setup screen so the next game start applies it over Game.prefs.
+     */
     static void chooseInSetup(Context context, AppLanguage lang) {
         prefs(context).edit().putString(KEY_PENDING_GAME_LANG, lang.gameCode).apply();
         applyAppLocale(context, lang);
     }
 
-    /** Updates Android's per-app locale to match a language chosen in the game; one the app lacks changes nothing. */
+    /**
+     * Updates Android's per-app locale to match a language chosen in the game; one the app lacks changes nothing.
+     */
     static void syncFromGame(Context context, String gameCode) {
         AppLanguage target = knownGameCode(gameCode);
         if (target == null) {

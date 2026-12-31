@@ -65,7 +65,9 @@
 #include "moho/math/VMatrix4.h"
 #include "moho/render/camera/VTransform.h"
 
-// The cases are written against these names.
+/**
+ * The cases are written against these names.
+ */
 namespace mt = moho::math;
 namespace scalar
 {
@@ -278,8 +280,10 @@ namespace
       return Range(-lo, lo);
     }
 
-    // Each component is drawn into a named local, last component first: the order clang-cl evaluated
-    // `V3(F(), F(), F())` in when the golden file was written.
+    /**
+     * Each component is drawn into a named local, last component first: the order clang-cl evaluated
+     * `V3(F(), F(), F())` in when the golden file was written.
+     */
     V2 Vec2()
     {
       const float y = F();
@@ -1273,7 +1277,9 @@ namespace
     return failures;
   }
 
-  // Constant evaluation takes the scalar path of the same functions.
+  /**
+   * Constant evaluation takes the scalar path of the same functions.
+   */
   static_assert((moho::math::Vector3f(1.0f, 2.0f, 3.0f) + moho::math::Vector3f(0.5f, 0.25f, 0.125f)).z == 3.125f);
   static_assert((moho::math::Vector3f(1.0f, 2.0f, 3.0f) * 2.0f).y == 4.0f);
   static_assert(moho::math::Vector3f(1.0f, 2.0f, 3.0f).Dot(moho::math::Vector3f(4.0f, 5.0f, 6.0f)) == 32.0f);
@@ -1437,8 +1443,10 @@ namespace moho
   extern bool map_HeightErrorWide;
 }
 
-// How far each square of the terrain's detail levels is from the ground, four samples at a time (x64) and one at a
-// time, and the same on every system: the simulation finds what a shot hits with it.
+/**
+ * How far each square of the terrain's detail levels is from the ground, four samples at a time (x64) and one at a
+ * time, and the same on every system: the simulation finds what a shot hits with it.
+ */
 TEST(
   MathTypes,
   TheTerrainsErrorHasOneResult
@@ -1533,7 +1541,9 @@ TEST(
 }
 
 #if SCFA_ARCH_X64
-// x64 moves four bones of an animation at a time, every other processor one.
+/**
+ * x64 moves four bones of an animation at a time, every other processor one.
+ */
 TEST(
   MathTypes,
   FourBonesMoveAsEachAlone
@@ -1591,9 +1601,11 @@ TEST(
 }
 #endif
 
-// The simulation steers units with these four, so their bits are those that the axis and the angle give through the C
-// library, as the original computes them. The sines and cosines lie millions of double ulps from where a float rounds
-// the other way, so the library of any system on which this runs has to give the same floats.
+/**
+ * The simulation steers units with these four, so their bits are those that the axis and the angle give through the C
+ * library, as the original computes them. The sines and cosines lie millions of double ulps from where a float rounds
+ * the other way, so the library of any system on which this runs has to give the same floats.
+ */
 TEST(
   MathTypes,
   YawConstantsAreTheRotationsTheyName

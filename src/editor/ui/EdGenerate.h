@@ -80,7 +80,9 @@ namespace scfa::editor
       }
     }
 
-    // Test runs (`/gentest`).
+    /**
+     * Test runs (`/gentest`).
+     */
     bool OpenShipped(const std::string& id);
     /**
      * A saved graph (`.fafgraph.json`) opened (test runs: `/gentest file:<path>`).

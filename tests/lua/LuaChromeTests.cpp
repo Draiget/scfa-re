@@ -51,7 +51,9 @@ namespace
     }
   };
 
-  // One file for all four factions: the skin says whose colours it is drawn in.
+  /**
+   * One file for all four factions: the skin says whose colours it is drawn in.
+   */
   TEST_F(
     LuaChrome,
     AButtonIsDrawnInTheSkinsColours
@@ -70,7 +72,9 @@ namespace
     EXPECT_EQ(Str("return drawn.layer.faction"), "uef");
   }
 
-  // The game's mass and energy buttons change size from state to state; the drawn ones keep one.
+  /**
+   * The game's mass and energy buttons change size from state to state; the drawn ones keep one.
+   */
   TEST_F(
     LuaChrome,
     TheMassAndEnergyButtonsKeepOneSize
@@ -94,7 +98,9 @@ namespace
     EXPECT_TRUE(Bool("return Chrome.Swap({}, '/textures/ui/uef/game/medium-btn/medium_btn_up.dds') == nil"));
   }
 
-  // The construction panel's small keys: each has a sign, dimmed while the key can't be used.
+  /**
+   * The construction panel's small keys: each has a sign, dimmed while the key can't be used.
+   */
   TEST_F(
     LuaChrome,
     TheConstructionKeysSignsAreDrawn
@@ -124,9 +130,11 @@ namespace
     }
   }
 
-  // Two boxes that touch in the layout are one plate, whoever they belong to. Once the player gave one of them a place
-  // of its own (hud/places.lua) they are drawn apart: each gets its frame, and the moved one's hangs in it and goes
-  // with it.
+  /**
+   * Two boxes that touch in the layout are one plate, whoever they belong to. Once the player gave one of them a place
+   * of its own (hud/places.lua) they are drawn apart: each gets its frame, and the moved one's hangs in it and goes
+   * with it.
+   */
   TEST_F(
     LuaChrome,
     APartWithAPlaceOfItsOwnHasItsOwnFrame
@@ -197,8 +205,10 @@ namespace
     EXPECT_NE(apart.find("100+150;"), std::string::npos) << apart;
   }
 
-  // Every picture of the game that the look had a texture for finds a drawing: a file of data/scfa/svg, a frame of
-  // chrome.lua's Parts or a sign of pingart.lua.
+  /**
+   * Every picture of the game that the look had a texture for finds a drawing: a file of data/scfa/svg, a frame of
+   * chrome.lua's Parts or a sign of pingart.lua.
+   */
   TEST_F(
     LuaChrome,
     EachPictureOfTheLookIsDrawn

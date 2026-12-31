@@ -18,7 +18,9 @@ namespace scfa::replays
 {
   namespace fs = std::filesystem;
 
-  // Text here is UTF-8. A path made of one by itself would be read in the code page of Windows.
+  /**
+   * Text here is UTF-8. A path made of one by itself would be read in the code page of Windows.
+   */
   [[nodiscard]] fs::path PathOf(std::string_view text);
   /**
    * <path> with slashes.

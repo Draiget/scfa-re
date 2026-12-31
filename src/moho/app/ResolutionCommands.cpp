@@ -106,7 +106,9 @@ namespace
    */
   constexpr long kBorderlessAdapterStyle = 0x200800;
 
-  // Added in our engine implementation (issue #879): see APP_FitsResolution.
+  /**
+   * Added in our engine implementation (issue #879): see APP_FitsResolution.
+   */
   bool wnd_SwitchDisplayMode = false;
   moho::TConVar<bool> gTConVar_wnd_SwitchDisplayMode(
     "wnd_SwitchDisplayMode",
@@ -116,15 +118,21 @@ namespace
     &wnd_SwitchDisplayMode
   );
 
-  // The resolution of the picture that the device fits into the window (APP_TakeResolution); none for Borderless
-  // window, for a window, and where the display switches to the resolution.
+  /**
+   * The resolution of the picture that the device fits into the window (APP_TakeResolution); none for Borderless
+   * window, for a window, and where the display switches to the resolution.
+   */
   moho::ScreenExtent sResolution;
 
-  // The size of the window that the device's images were made for (APP_BindDevice); none while it has no area
-  // (minimized). A fitted head doesn't tell it: its size is the picture's.
+  /**
+   * The size of the window that the device's images were made for (APP_BindDevice); none while it has no area
+   * (minimized). A fitted head doesn't tell it: its size is the picture's.
+   */
   moho::ScreenExtent sBoundWindow;
 
-  // Head 0 in full screen without a mode of its own: a picture of that resolution, or of the window's own pixels.
+  /**
+   * Head 0 in full screen without a mode of its own: a picture of that resolution, or of the window's own pixels.
+   */
   void SizeFullscreenHead(
     scfa::gal::Head& head,
     const moho::ScreenExtent window
@@ -144,14 +152,20 @@ namespace
   constexpr const char* kSupComFrameHeightPreferenceKey = "Windows.Main.height";
   constexpr const char* kLockFullscreenCursorOptionKey = "lock_fullscreen_cursor_to_window";
 
-  // The frame was a window before it went full screen in this session, so the window system has a size and place to
-  // give back; one that started full screen has only the display's.
+  /**
+   * The frame was a window before it went full screen in this session, so the window system has a size and place to
+   * give back; one that started full screen has only the display's.
+   */
   bool sWindowBeforeFullscreen = false;
 
-  // What APP_BindDevice came to last.
+  /**
+   * What APP_BindDevice came to last.
+   */
   bool sBindFailed = false;
 
-  // Set while the game takes its full screen up again (the toggle, another display) and nobody names a mode anew.
+  /**
+   * Set while the game takes its full screen up again (the toggle, another display) and nobody names a mode anew.
+   */
   bool sTakesUpFullscreen = false;
 
   moho::WaitingMode sWaitingMode;
@@ -213,8 +227,10 @@ namespace
     return false;
   }
 
-  // The size of the 3D picture a full screen from the command line (`/fullscreen`, `/borderless`) has, for the whole
-  // session: the options say nothing of it. Read at the first change of mode, when the start's is still set.
+  /**
+   * The size of the 3D picture a full screen from the command line (`/fullscreen`, `/borderless`) has, for the whole
+   * session: the options say nothing of it. Read at the first change of mode, when the start's is still set.
+   */
   const std::optional<moho::ScreenExtent>& PictureOfCommandLine(
     const bool fullscreen
   )
@@ -669,7 +685,9 @@ namespace moho
 
   namespace
   {
-    // APP_FollowDisplays looks the window's display up again: Display was chosen anew.
+    /**
+     * APP_FollowDisplays looks the window's display up again: Display was chosen anew.
+     */
     bool sDisplayChosenAnew = true;
   } // namespace
 

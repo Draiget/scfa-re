@@ -206,7 +206,9 @@ namespace LuaPlus
 #if INTPTR_MAX == INT32_MAX // order/containers-and-sorting#pointers-as-keys-of-a-script
   using ValuePointer = void*;
 #else
-  // It reads and assigns as the pointer it holds.
+  /**
+   * It reads and assigns as the pointer it holds.
+   */
   class ValuePointer
   {
   public:
@@ -282,7 +284,9 @@ namespace LuaPlus
   template <class T>
   using ObjectPointer = T*;
 #else
-  // A field naming a Lua object or a block a Lua object owns, in 4 bytes on x64 (LuaArena.h).
+  /**
+   * A field naming a Lua object or a block a Lua object owns, in 4 bytes on x64 (LuaArena.h).
+   */
   template <class T>
   class ObjectPointer
   {
@@ -320,7 +324,9 @@ namespace LuaPlus
     int b;
   };
 
-  // lua.org/source/5.0/lobject.h.html#TObject
+  /**
+   * lua.org/source/5.0/lobject.h.html#TObject
+   */
   struct TObject
   {
     int tt;

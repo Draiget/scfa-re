@@ -17,7 +17,9 @@ namespace
   constexpr const char* kNames = "docs/rules/a-rule-file-is-named-by-its-rule.md says how";
   constexpr const char* kForm = "docs/rules/a-rule-is-short-structured-and-linked.md says how";
 
-  // The largest file, a table of links, has 2.2 KB. One that needs more says something twice, or holds two rules.
+  /**
+   * The largest file, a table of links, has 2.2 KB. One that needs more says something twice, or holds two rules.
+   */
   constexpr std::size_t kBytes = 2400;
 
   const std::vector<std::string> kParts{"Why", "How", "Example", "Guard", "Exception"};

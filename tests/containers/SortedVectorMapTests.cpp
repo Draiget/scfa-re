@@ -10,8 +10,10 @@
 
 namespace
 {
-  // A cell of the threat map holds its blips in this map on 64 bits and in the tree on 32: both have the same blips in
-  // the same order after each step.
+  /**
+   * A cell of the threat map holds its blips in this map on 64 bits and in the tree on 32: both have the same blips in
+   * the same order after each step.
+   */
   TEST(
     SortedVectorMap,
     HoldsThePairsOfTheTreeInItsOrder

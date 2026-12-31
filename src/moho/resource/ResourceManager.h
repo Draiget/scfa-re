@@ -94,7 +94,9 @@ namespace moho
     }
   };
 
-  // The record itself is the element.
+  /**
+   * The record itself is the element.
+   */
   using ResourceRecordSet = fa::set<ResourceRecord, ResourceRecordLess>;
 
   /**

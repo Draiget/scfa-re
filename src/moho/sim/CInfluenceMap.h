@@ -76,9 +76,11 @@ namespace moho
     static scfa::RType* sType;
     [[nodiscard]] static scfa::RType* StaticGetClass();
 
-    // Lane order is `EThreatType - 1` (Overall/OverallNotAssigned share the first lane). Update writes
-    // every structure into `influenceStructures`, non-mex structures also into `influenceStructuresNotMex`,
-    // land units into `landInfluence` and fliers into `airInfluence`.
+    /**
+     * Lane order is `EThreatType - 1` (Overall/OverallNotAssigned share the first lane). Update writes
+     * every structure into `influenceStructures`, non-mex structures also into `influenceStructuresNotMex`,
+     * land units into `landInfluence` and fliers into `airInfluence`.
+     */
     float overallInfluence;
     float influenceStructures;
     float influenceStructuresNotMex;
@@ -204,9 +206,11 @@ namespace moho
   public:
     // GUARDED(sim-parity): equal results, shown by SortedVectorMap.HoldsThePairsOfTheTreeInItsOrder.
 #if SCFA_ARCH_64BIT
-    // Changed in our engine implementation (64-bit): the blips in key order in one array, so the per-update walk
-    // and the blip lookups read consecutive memory instead of a tree node per blip. Saved through the tree form
-    // (same stream).
+    /**
+     * Changed in our engine implementation (64-bit): the blips in key order in one array, so the per-update walk
+     * and the blip lookups read consecutive memory instead of a tree node per blip. Saved through the tree form
+     * (same stream).
+     */
     scfa::core::SortedVectorMap<std::uint32_t, InfluenceMapEntry> entries;
 #else
     fa::map<std::uint32_t, InfluenceMapEntry> entries;

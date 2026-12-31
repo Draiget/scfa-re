@@ -36,8 +36,10 @@ namespace
   using moho::SFlowFieldKey;
   using moho::SOCellPos;
 
-  // The A*'s step table (PathTables.cpp): 4 straight steps, then 4 diagonals, each allowed only when both straight
-  // steps beside it are open.
+  /**
+   * The A*'s step table (PathTables.cpp): 4 straight steps, then 4 diagonals, each allowed only when both straight
+   * steps beside it are open.
+   */
   constexpr int kStepX[8] = {0, -1, 0, 1, -1, -1, 1, 1};
   constexpr int kStepZ[8] = {-1, 0, 1, 0, -1, 1, 1, -1};
   constexpr std::uint32_t kStepGate[8] = {0u, 0u, 0u, 0u, 3u, 6u, 12u, 9u};
@@ -509,7 +511,9 @@ TEST(
   CheckField(field, traveler);
 }
 
-// Saved before its first cell, half built and complete, a field goes on as if it had not been.
+/**
+ * Saved before its first cell, half built and complete, a field goes on as if it had not been.
+ */
 TEST(
   FlowFieldGrid,
   GoesOnFromAnExactSave
@@ -542,8 +546,10 @@ TEST(
   }
 }
 
-// The numbers of a save are checked, as in the rest of an exact load: with four bytes of it overwritten, a field is
-// refused, or it still builds to its end inside its window.
+/**
+ * The numbers of a save are checked, as in the rest of an exact load: with four bytes of it overwritten, a field is
+ * refused, or it still builds to its end inside its window.
+ */
 TEST(
   FlowFieldGrid,
   ADamagedSaveIsRefusedOrHarmless
@@ -585,7 +591,9 @@ TEST(
   EXPECT_GT(refused, 0);
 }
 
-// The records of units held by a crowd belong to the save too: a formation one tick short of settling settles then.
+/**
+ * The records of units held by a crowd belong to the save too: a formation one tick short of settling settles then.
+ */
 TEST(
   CrowdRecords,
   GoOnFromAnExactSave
@@ -601,8 +609,10 @@ TEST(
   moho::NAV_ResetSession();
 }
 
-// All four tables are in the save, and come back from it: every record makes the save longer, and a save made after the
-// load has the same bytes.
+/**
+ * All four tables are in the save, and come back from it: every record makes the save longer, and a save made after the
+ * load has the same bytes.
+ */
 TEST(
   CrowdRecords,
   EveryTableIsInAnExactSave
@@ -633,8 +643,10 @@ TEST(
   moho::NAV_ResetSession();
 }
 
-// The cells on a goal's edge are those a walk over the whole rectangle finds, in its order, for every small size, an
-// empty and a turned rectangle; the walk ends at the first cell taken.
+/**
+ * The cells on a goal's edge are those a walk over the whole rectangle finds, in its order, for every small size, an
+ * empty and a turned rectangle; the walk ends at the first cell taken.
+ */
 TEST(
   GoalEdge,
   IsTheEdgeOfTheWholeWalkInItsOrder
@@ -672,8 +684,10 @@ TEST(
   }
 }
 
-// An aircraft's goal cell is the one a walk over the whole rectangle finds, maxima exclusive: every small size, empty
-// and turned rectangles, distances that tie, and cells past what a cell coordinate can hold.
+/**
+ * An aircraft's goal cell is the one a walk over the whole rectangle finds, maxima exclusive: every small size, empty
+ * and turned rectangles, distances that tie, and cells past what a cell coordinate can hold.
+ */
 TEST(
   GoalEdge,
   TheNearestCellIsThatOfTheWholeWalk

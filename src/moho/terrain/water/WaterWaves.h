@@ -5,12 +5,14 @@
 #include <cmath>
 #include <cstdint>
 
-// Added in our engine implementation.
-//
-// The waves of the sea, drawn from a seed: headings, lengths, phases and heights. They are drawn here, once, and go to
-// the wave programs as constants (WaterSimulation.cpp, and the headless lab in tools/watersimlab). Drawn in the shader
-// they came from a hash that depends on how the driver rounds, so a program compiled anew showed another sea, and
-// every pixel drew all of them again.
+/**
+ * Added in our engine implementation.
+ *
+ * The waves of the sea, drawn from a seed: headings, lengths, phases and heights. They are drawn here, once, and go to
+ * the wave programs as constants (WaterSimulation.cpp, and the headless lab in tools/watersimlab). Drawn in the shader
+ * they came from a hash that depends on how the driver rounds, so a program compiled anew showed another sea, and
+ * every pixel drew all of them again.
+ */
 namespace moho::water
 {
   /**
@@ -45,7 +47,9 @@ namespace moho::water
     return 6.2832f * WaterHash(seed, 91.7f);
   }
 
-  // As the wave programs' constants hold it.
+  /**
+   * As the wave programs' constants hold it.
+   */
   struct WaveTable
   {
     static constexpr int kShoreWaves = 10;

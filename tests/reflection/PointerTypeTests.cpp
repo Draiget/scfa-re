@@ -166,8 +166,10 @@ namespace
     // clang-format on
   }
 
-  // Suspected gap on Linux: several pointer types (SimArmy*, Shield*, CDecalHandle*, CAcquireTargetTask*, ...) register
-  // lazily on their first GetPointerType call (e.g. Shield.cpp).
+  /**
+   * Suspected gap on Linux: several pointer types (SimArmy*, Shield*, CDecalHandle*, CAcquireTargetTask*, ...) register
+   * lazily on their first GetPointerType call (e.g. Shield.cpp).
+   */
   bool UnfinishedOnLinux(
     const scfa::RType* const type
   )

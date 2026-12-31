@@ -11,23 +11,25 @@
 #include <utility>
 #include <vector>
 
-// Added in our engine implementation (`ren_ParticleTrim`): a particle drawn as a polygon of up to eight corners round
-// the part of its texture that shows, in place of the whole square, whose empty corners the card shades for nothing.
-//
-// What may be cut off is what adds exactly nothing: the hull holds every place of the texture where the lookup can
-// give anything but 0, in each of the frames and strips the shader can show and in each mip level it reads. So the
-// picture is the square's, whatever the ramp, the blend and the target's format. Only a card's filter, which weighs
-// texels in 256 steps, may round a place in the texture to the next step in the polygon's triangles.
-//   - A lookup mixes texels up to half a texel away, in the level it reads: each texel that isn't 0 counts that much
-//     larger, round the texture's edges as well, as the lookup may wrap there.
-//   - A pixel at the polygon's edge is shaded at its middle, which may lie outside when it has several samples, and an
-//     anisotropic lookup reads along the pixel's length: the hull is larger by both.
-//   - The coarser the level, the farther all that reaches, so a texture has two hulls: a close one for particles that
-//     are at least as large on the screen as their texture, which read the largest level only, and a wider one for
-//     those down to a quarter of that. The vertex shader picks, and gives smaller ones the whole square.
-// Particles whose blend, texture or shader isn't known keep the square.
-//
-// ParticleTrimPatch.cpp writes the vertex shaders, ParticleTrimCache.cpp works the hulls out off the frame thread.
+/**
+ * Added in our engine implementation (`ren_ParticleTrim`): a particle drawn as a polygon of up to eight corners round
+ * the part of its texture that shows, in place of the whole square, whose empty corners the card shades for nothing.
+ *
+ * What may be cut off is what adds exactly nothing: the hull holds every place of the texture where the lookup can
+ * give anything but 0, in each of the frames and strips the shader can show and in each mip level it reads. So the
+ * picture is the square's, whatever the ramp, the blend and the target's format. Only a card's filter, which weighs
+ * texels in 256 steps, may round a place in the texture to the next step in the polygon's triangles.
+ *   - A lookup mixes texels up to half a texel away, in the level it reads: each texel that isn't 0 counts that much
+ *     larger, round the texture's edges as well, as the lookup may wrap there.
+ *   - A pixel at the polygon's edge is shaded at its middle, which may lie outside when it has several samples, and an
+ *     anisotropic lookup reads along the pixel's length: the hull is larger by both.
+ *   - The coarser the level, the farther all that reaches, so a texture has two hulls: a close one for particles that
+ *     are at least as large on the screen as their texture, which read the largest level only, and a wider one for
+ *     those down to a quarter of that. The vertex shader picks, and gives smaller ones the whole square.
+ * Particles whose blend, texture or shader isn't known keep the square.
+ *
+ * ParticleTrimPatch.cpp writes the vertex shaders, ParticleTrimCache.cpp works the hulls out off the frame thread.
+ */
 namespace moho::lights
 {
   struct Rgba8Image;

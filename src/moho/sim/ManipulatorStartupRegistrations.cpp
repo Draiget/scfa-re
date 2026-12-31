@@ -52,13 +52,15 @@ namespace
   std::int32_t gRecoveredCScrLuaMetatableFactoryCStorageManipulatorIndex = 0;
   std::int32_t gRecoveredCScrLuaMetatableFactoryCThrustManipulatorIndex = 0;
 
-  // F59B34 (moho.manipulator_methods) is republished at a second list
-  // position by register_sim_SimInits_mForms_off_F59B34_mFactory. The
-  // CScrLuaClassBinder that owns that slot is already constructed (and
-  // self-linked via its own ctor) by register_sim_SimInits_mForms_offVariant9
-  // below, so this lane only needs to record/restore the prior list head -
-  // relinking the anchor itself is deliberately suppressed, see
-  // RegisterRecoveredSimInitLinkerLane.
+  /**
+   * F59B34 (moho.manipulator_methods) is republished at a second list
+   * position by register_sim_SimInits_mForms_off_F59B34_mFactory. The
+   * CScrLuaClassBinder that owns that slot is already constructed (and
+   * self-linked via its own ctor) by register_sim_SimInits_mForms_offVariant9
+   * below, so this lane only needs to record/restore the prior list head -
+   * relinking the anchor itself is deliberately suppressed, see
+   * RegisterRecoveredSimInitLinkerLane.
+   */
   moho::CScrLuaInitForm* gRecoveredSimLuaInitFormPrev_off_F59B34_mFactory = nullptr;
   moho::CScrLuaInitForm* gRecoveredSimLuaInitFormAnchor_off_F59B34_mFactory = nullptr;
 

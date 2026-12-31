@@ -158,8 +158,10 @@ namespace moho
    */
   extern bool sim_LogfGate;
 
-  // Keep local id aliases visible even when transitive Entity typedef visibility
-  // is disrupted during partial IntelliSense parses.
+  /**
+   * Keep local id aliases visible even when transitive Entity typedef visibility
+   * is disrupted during partial IntelliSense parses.
+   */
   using EntId = std::int32_t;
   struct EntIdUniverse;
 
@@ -181,9 +183,11 @@ namespace moho
   class EntitySetTemplate;
   struct RUnitBlueprint;
   class CScrLuaInitForm;
-  // Full definition lives in moho/render/camera/CameraImpl.h; only used here
-  // as the element type of a fa::vector<T> member (SimDriver.h forward-
-  // declares it the same way for SSyncData::mFollowCameras).
+  /**
+   * Full definition lives in moho/render/camera/CameraImpl.h; only used here
+   * as the element type of a fa::vector<T> member (SimDriver.h forward-
+   * declares it the same way for SSyncData::mFollowCameras).
+   */
   struct SCamFollowParams;
   struct SCamShakeParams;
 
@@ -1063,7 +1067,9 @@ namespace moho
      */
     void SerializeSaveBody(scfa::WriteArchive* archive);
 
-    // CArmyImpl binary methods read several Sim internals directly.
+    /**
+     * CArmyImpl binary methods read several Sim internals directly.
+     */
     friend class CArmyImpl;
     friend void SimSerializerLoadThunk(scfa::ReadArchive* archive, void* objectPtr, int, scfa::RRef*);
     friend void SimSerializerSaveThunk(scfa::WriteArchive* archive, void* objectPtr, int, scfa::RRef*);
@@ -1071,9 +1077,11 @@ namespace moho
   public:
     static scfa::RType* sType;
 
-    // Global "current sim" singleton. Set by Sim::Create right after the
-    // instance is constructed and cleared by ~Sim. Distinct from the Lua
-    // global-userdata pointer installed via lua_setglobaluserdata.
+    /**
+     * Global "current sim" singleton. Set by Sim::Create right after the
+     * instance is constructed and cleared by ~Sim. Distinct from the Lua
+     * global-userdata pointer installed via lua_setglobaluserdata.
+     */
     static Sim* sInstance;
 
     /**
@@ -1129,8 +1137,10 @@ namespace moho
     bool mCheatsEnabled;
     fa::vector<int> mCheaters;
     uint32_t mCurBeat;
-    // Set in AdvanceBeat, cleared in Sync.
-    // Acts as a "processed this beat" latch rather than beat counter state.
+    /**
+     * Set in AdvanceBeat, cleared in Sync.
+     * Acts as a "processed this beat" latch rather than beat counter state.
+     */
     bool mDidProcess;
     uint32_t mCurTick;
     CRandomStream* mRngState;
@@ -1156,9 +1166,11 @@ namespace moho
     uint32_t mNextCommandSerial;
     std::shared_ptr<SParticleBuffer> mParticleBuffer;
 #if SCFA_ARCH_64BIT
-    // Added in our engine implementation (sim_UnitFlagLists): the units the two per-tick flag passes need,
-    // instead of walking every unit. Valid only while mUnitFlagListsValid; a tick that finds them invalid runs
-    // the full passes and starts them again (first tick, after a load, after the switch was off).
+    /**
+     * Added in our engine implementation (sim_UnitFlagLists): the units the two per-tick flag passes need,
+     * instead of walking every unit. Valid only while mUnitFlagListsValid; a tick that finds them invalid runs
+     * the full passes and starts them again (first tick, after a load, after the switch was off).
+     */
     std::vector<Unit*> mBeatAccumulated;        // units with Unit::mInBeatAccumulated set
     std::vector<std::uint32_t> mKillCleanupIds; // ids of units that set mNeedsKillCleanup (may repeat or be stale)
     bool mUnitFlagListsValid = false;
@@ -1185,8 +1197,10 @@ namespace moho
     fa::vector<SCamShakeParams> mSyncCamShake;
     fa::vector<SUpgradeNotifyPair> mAllyUpgradeNotifications;
     fa::vector<SPendingPoseCopy> mPendingPoseCopies;
-    // Accumulated map-rect lists. FlattenMapRect push_back's the clamped flatten rect into both; the
-    // Sim map-data serializer streams them element-wise.
+    /**
+     * Accumulated map-rect lists. FlattenMapRect push_back's the clamped flatten rect into both; the
+     * Sim map-data serializer streams them element-wise.
+     */
     fa::vector<scfa::Rect2i> mCachedMapRects;
     fa::vector<scfa::Rect2i> mLoadedMapRects;
     fa::vector<fa::string> mPrintField;
@@ -1205,8 +1219,10 @@ namespace moho
     bool mRequestXMLArmyStatsSubmit;
     int32_t mSyncArmy;
     bool mDidSync;
-    // Sync packing reservation counters captured from the previous frame. Used
-    // by helper calls from Sim::Sync.
+    /**
+     * Sync packing reservation counters captured from the previous frame. Used
+     * by helper calls from Sim::Sync.
+     */
     SSyncSizes mSyncSizes;      // the last packet's lane sizes, reserved on the next one
     int32_t mSyncReserveUnused; // observed initialized, not yet referenced
     SSyncFilter mSyncFilter;

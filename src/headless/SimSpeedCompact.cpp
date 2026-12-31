@@ -24,9 +24,11 @@ namespace
   constexpr std::uint32_t kMaxBeats = 1'000'000u;
   constexpr std::size_t kMedianBeats = 24; // the median a client's speed comes from
   constexpr std::size_t kHeldBeats = static_cast<std::size_t>(kSimSpeedSlowBeats);
-  // Beats before a beat that its held time rests on: the 99 before it, and the 23 before those that the oldest one's
-  // median rests on. So a stretch's times rest on up to two stretches before it, and neighbours share beats: their
-  // ranges are each true, but they aren't independent.
+  /**
+   * Beats before a beat that its held time rests on: the 99 before it, and the 23 before those that the oldest one's
+   * median rests on. So a stretch's times rest on up to two stretches before it, and neighbours share beats: their
+   * ranges are each true, but they aren't independent.
+   */
   constexpr std::size_t kReach = kHeldBeats + kMedianBeats - 2;
   static_assert(kReach == 122);
   constexpr std::size_t kSlowestGroups = 16;
@@ -34,13 +36,15 @@ namespace
   constexpr std::size_t kCollectionGroups = 24;
   constexpr double kHeapStepKb = 16.0;
   constexpr double kNoBound = std::numeric_limits<double>::infinity();
-  // Ranges are widened by this share before a question counts as answered. It has to be more than all rounding between
-  // a range and the exact calculation, each as a share of the time:
-  // - a reference game's ratio is a float made from a power of two; another PC's C library may give the next float;
-  // - fewer than 40 roundings of doubles: the typical curve 5, times the ratio 6, the PC's curve 6, their ratio 12, the
-  //   exact beat 7, the products with the ratio and this margin 3 and less; no term is negative, so none grows;
-  // - the engine's speed rule moves its line by 1e-9 dB, and rounds a logarithm.
-  // Together 1.2e-7. It costs 0.0000043 dB of a range's width, against 0.003 dB for a step of the file.
+  /**
+   * Ranges are widened by this share before a question counts as answered. It has to be more than all rounding between
+   * a range and the exact calculation, each as a share of the time:
+   * - a reference game's ratio is a float made from a power of two; another PC's C library may give the next float;
+   * - fewer than 40 roundings of doubles: the typical curve 5, times the ratio 6, the PC's curve 6, their ratio 12, the
+   *   exact beat 7, the products with the ratio and this margin 3 and less; no term is negative, so none grows;
+   * - the engine's speed rule moves its line by 1e-9 dB, and rounds a logarithm.
+   * Together 1.2e-7. It costs 0.0000043 dB of a range's width, against 0.003 dB for a step of the file.
+   */
   constexpr double kSlack = 1.0e-6;
   constexpr double kRounding = 0x1p-23 + 40.0 * 0x1p-53 + 1.1e-9 * 0.2302585092994046; // the last: dB to a share
   static_assert(kSlack > 8.0 * kRounding);

@@ -22,7 +22,9 @@
 #include "platform/sdl/TouchSdl.h"
 #include "platform/touch/ListDrag.h"
 
-// The window system's touch host (src/platform/sdl/TouchSdl.h).
+/**
+ * The window system's touch host (src/platform/sdl/TouchSdl.h).
+ */
 namespace host = platform::window::touch;
 
 namespace

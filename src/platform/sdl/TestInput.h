@@ -86,17 +86,25 @@ namespace platform::window::test
    */
   void TickWhilePaused();
 
-  // While a running script has moved the mouse: the script's cursor in desktop pixels, for the
-  // places that ask the desktop for the cursor. False otherwise. Main thread.
+  /**
+   * While a running script has moved the mouse: the script's cursor in desktop pixels, for the
+   * places that ask the desktop for the cursor. False otherwise. Main thread.
+   */
   [[nodiscard]] bool GetScriptMouseScreenPosition(int& x, int& y);
 
-  // True while a `hold` step holds the modifier a Windows virtual-key code names (shift, control,
-  // menu/alt, either side). Main thread.
+  /**
+   * True while a `hold` step holds the modifier a Windows virtual-key code names (shift, control,
+   * menu/alt, either side). Main thread.
+   */
   [[nodiscard]] bool IsModifierHeld(int virtualKey);
 
-  // A line the engine logged, for `waitlog` steps. Any thread.
+  /**
+   * A line the engine logged, for `waitlog` steps. Any thread.
+   */
   void NoteLogLine(const char* utf8Line);
 
-  // The prepared test answer, consumed once. An empty answer cancels the dialog.
+  /**
+   * The prepared test answer, consumed once. An empty answer cancels the dialog.
+   */
   [[nodiscard]] std::optional<std::string> TakeFolderPickAnswer();
 } // namespace platform::window::test

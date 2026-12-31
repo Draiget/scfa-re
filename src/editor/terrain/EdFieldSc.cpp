@@ -503,8 +503,10 @@ namespace scfa::editor::field
       return ang >= kPi / 2.0 ? r : r * std::sin(ang);
     }
 
-    // The result at every sample is a function of the source and the group alone: copy      the value of the point's
-    // image inside the master wedge.
+    /**
+     * The result at every sample is a function of the source and the group alone: copy      the value of the point's
+     * image inside the master wedge.
+     */
     std::expected<void, std::string> OpSymmetrize(
       const OpArgs& a,
       Grid& out

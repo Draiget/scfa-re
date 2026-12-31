@@ -194,7 +194,9 @@ TEST_F(
   }
 }
 
-// GameMode's own library and daemon.
+/**
+ * GameMode's own library and daemon.
+ */
 TEST_F(
   SpeedLinux,
   TheRealGameModeHasTheProgramWhileItIsHeld
@@ -225,7 +227,9 @@ TEST_F(
   EXPECT_EQ(status(), 0);
 }
 
-// power-profiles-daemon.
+/**
+ * power-profiles-daemon.
+ */
 TEST_F(
   SpeedLinux,
   ThePerformanceProfileIsHeldUntilItIsGivenBack

@@ -146,7 +146,9 @@ namespace
     EXPECT_EQ(mNews.size(), 1u);
   }
 
-  // Each mount keeps the file system before it for good, and the lobby's host may be another than this PC's player.
+  /**
+   * Each mount keeps the file system before it for good, and the lobby's host may be another than this PC's player.
+   */
   TEST_F(
     HostedMaps,
     AScenarioThatIsNotThereMountsNothing
@@ -260,8 +262,10 @@ namespace
     return spots;
   }
 
-  // The game starts without the host's launch (the lobby's time ran out): two players in seats 3 and 7 fit on a map of
-  // two start spots, and who isn't in has no army.
+  /**
+   * The game starts without the host's launch (the lobby's time ran out): two players in seats 3 and 7 fit on a map of
+   * two start spots, and who isn't in has no army.
+   */
   TEST(
     HostedSeats,
     PlayersTakeTheFirstSlotsOfAnotherMap
@@ -356,7 +360,9 @@ TEST(
   EXPECT_EQ(SpectatorDelaySeconds(match, std::nullopt), 1800.0);
 }
 
-// How long a player may be away in all: the match's rule, else the lobby option, else 5 minutes; off is FAF's delay.
+/**
+ * How long a player may be away in all: the match's rule, else the lobby option, else 5 minutes; off is FAF's delay.
+ */
 TEST(
   RejoinWait,
   TheRuleThenTheOptionThenFiveMinutes

@@ -96,7 +96,9 @@ namespace moho
       SLaneCounts mCounts; // records of its stretches, and room for one of each kind per entity synced after one
     };
 
-    // Kept from packet to packet: the records of chunk c start at c * kGrain, its stretches at c * (kGrain + 1).
+    /**
+     * Kept from packet to packet: the records of chunk c start at c * kGrain, its stretches at c * (kGrain + 1).
+     */
     std::vector<SRecord> sRecords;
     std::vector<SStretch> sStretches;
     std::vector<SChunk> sChunks;

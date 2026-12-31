@@ -109,7 +109,9 @@ namespace
     EXPECT_TRUE(Bool("return warned == nil")) << Str("return tostring(warned)");
   }
 
-  // Griff Enhanced: two fingers' second tap brings the selection back and runs FAF's zoom-pop at the fingers' place.
+  /**
+   * Griff Enhanced: two fingers' second tap brings the selection back and runs FAF's zoom-pop at the fingers' place.
+   */
   TEST_F(
     LuaGriffCamera,
     TwoFingersSecondTapPopsAtTheirPlaceWithTheSelectionBack
@@ -144,7 +146,9 @@ namespace
     EXPECT_TRUE(Bool("return popped == 3"));
   }
 
-  // The jump to the selection, the group's double tap, leaves a cutscene's camera alone too.
+  /**
+   * The jump to the selection, the group's double tap, leaves a cutscene's camera alone too.
+   */
   TEST_F(
     LuaGriffCamera,
     TheJumpToTheGroupWaitsForTheCutscene
@@ -162,9 +166,11 @@ namespace
     EXPECT_TRUE(Bool("return camera.moves == 1 and camera.focus[1] == 30 and camera.focus[3] == 40"));
   }
 
-  // The selection's box on the screen, which the handle stands beside, holds a tall unit's body, not the ground about
-  // its feet alone. Here the camera leans: ten pixels a length across, and up eight for one of height, with the head
-  // shifted by two; what is 30 up or higher is behind it.
+  /**
+   * The selection's box on the screen, which the handle stands beside, holds a tall unit's body, not the ground about
+   * its feet alone. Here the camera leans: ten pixels a length across, and up eight for one of height, with the head
+   * shifted by two; what is 30 up or higher is behind it.
+   */
   TEST_F(
     LuaGriffCamera,
     ATallUnitsBoxHoldsItsBody
@@ -210,7 +216,9 @@ namespace
     );
   }
 
-  // The box as the engine gets it each frame, on a view that begins at (40, 30) of the picture.
+  /**
+   * The box as the engine gets it each frame, on a view that begins at (40, 30) of the picture.
+   */
   TEST_F(
     LuaGriffCamera,
     TheReportHoldsAllOfTheSelectionInThePicture

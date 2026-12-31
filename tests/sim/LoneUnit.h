@@ -26,8 +26,10 @@ namespace scfa::tests
     return std::unique_ptr<moho::Unit>(static_cast<moho::Unit*>(result.mInfo.object));
   }
 
-  // A real Sim needs a map, rules and scripts to construct; these tests use zeroed storage with the fields set that
-  // the steering, the motion and the grid read.
+  /**
+   * A real Sim needs a map, rules and scripts to construct; these tests use zeroed storage with the fields set that
+   * the steering, the motion and the grid read.
+   */
   struct SimStorage
   {
     alignas(moho::Sim) std::byte bytes[sizeof(moho::Sim)]{};

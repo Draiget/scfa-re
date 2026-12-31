@@ -35,8 +35,10 @@ namespace scfa::server
     const std::string* text = nullptr;
   };
 
-  // Optional view lane 13. Bit i refers to op i of this client's effects
-  // lane, after filtering and including any re-sends. Omit trailing zeros.
+  /**
+   * Optional view lane 13. Bit i refers to op i of this client's effects
+   * lane, after filtering and including any re-sends. Omit trailing zeros.
+   */
   inline void MarkLandMovement(
     std::vector<std::uint8_t>& bits,
     std::size_t i
@@ -76,8 +78,10 @@ namespace scfa::server
     std::vector<SEffectBeatName> names; // every name the ops refer to, once, in first-use order
     std::vector<SEffectBeatOp> list;    // plan WP9.2: each op of `ops`, in order
     std::vector<std::uint32_t> ended;   // plan WP9.2: effects destroyed this beat (any destroy, derived ones too)
-    // Plan WP9.5: the sim ticked its effects this beat. A beat it didn't (paused, the game over) goes to each view as
-    // the unticked lane (remote/wire/EffectLane.h) when it has no op, so a client holds its effects as the sim does.
+    /**
+     * Plan WP9.5: the sim ticked its effects this beat. A beat it didn't (paused, the game over) goes to each view as
+     * the unticked lane (remote/wire/EffectLane.h) when it has no op, so a client holds its effects as the sim does.
+     */
     bool ticked = true;
   };
 

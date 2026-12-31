@@ -102,8 +102,10 @@ namespace scfa::gal
       };
     }
 
-    // Added in our engine implementation. Diagnostics: with SCFA_GAL_SHADER_DIR set, `<program name>.hlsl` in that
-    // folder replaces the program's built-in source, so a shader is tuned without a rebuild.
+    /**
+     * Added in our engine implementation. Diagnostics: with SCFA_GAL_SHADER_DIR set, `<program name>.hlsl` in that
+     * folder replaces the program's built-in source, so a shader is tuned without a rebuild.
+     */
     [[nodiscard]] std::string ReplacementSource(
       const GpuProgramDesc& desc
     )
@@ -244,8 +246,10 @@ namespace scfa::gal
     }
   }
 
-  // A program can go while the command list being recorded still draws with it (the map editor drops its UI program
-  // before the device shuts down, with the last frame recorded and not yet submitted).
+  /**
+   * A program can go while the command list being recorded still draws with it (the map editor drops its UI program
+   * before the device shuts down, with the last frame recorded and not yet submitted).
+   */
   GpuProgramD3D12::~GpuProgramD3D12()
   {
     if (DeviceD3D12* const device = ActiveDevice()) {

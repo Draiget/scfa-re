@@ -868,8 +868,10 @@ namespace moho::uiart
     std::map<std::string, std::shared_ptr<const DeferredPicture>> sDeferred;
     std::map<std::string, std::string> sVecSources; // memory path -> vector pack name (RegisterVecSource)
 
-    // The pictures' memory: each request draws a new one (every size a panel rests at, every faction and scale), so
-    // past a budget the ones read or drawn longest ago are dropped; asked for again, they are drawn again.
+    /**
+     * The pictures' memory: each request draws a new one (every size a panel rests at, every faction and scale), so
+     * past a budget the ones read or drawn longest ago are dropped; asked for again, they are drawn again.
+     */
     std::size_t sBudgetBytes = sizeof(void*) == 4 ? std::size_t{96} << 20 : std::size_t{384} << 20;
     struct Use
     {

@@ -175,8 +175,10 @@ namespace moho
 
   struct SCollisionInfo
   {
-    // The unit on collision course. It was an `SCollisionLink` look-alike read
-    // through a `WeakPtr<IUnit>` cast.
+    /**
+     * The unit on collision course. It was an `SCollisionLink` look-alike read
+     * through a `WeakPtr<IUnit>` cast.
+     */
     WeakPtr<Unit> mUnit;
     moho::math::Vector3f mPos;
     ECollisionType mCollisionType;

@@ -131,8 +131,10 @@ namespace moho::movementdust
       std::uint32_t seed = 1;
     };
 
-    // This sequence is private to one visible trail. A different camera, a skipped
-    // beat or a particle limit can never advance another unit's random stream.
+    /**
+     * This sequence is private to one visible trail. A different camera, a skipped
+     * beat or a particle limit can never advance another unit's random stream.
+     */
     float Random(
       Trail& trail
     )
@@ -170,7 +172,9 @@ namespace moho::movementdust
       std::unordered_map<const RUnitBlueprint*, Rig> rigs;
       std::unordered_map<std::uint32_t, Trail> moving;
       scfa::fastvector<UserEntity*> visible{};
-      // Each viewport owns its camera. Keep identities only for the current beat.
+      /**
+       * Each viewport owns its camera. Keep identities only for the current beat.
+       */
       std::vector<const GeomCamera3*> views;
       std::array<CountedPtr_CParticleTexture, 24> textures;
       std::vector<Candidate> candidates;
@@ -210,7 +214,9 @@ namespace moho::movementdust
       --s.remaining;
     }
 
-    // Use the selected model's resource name, irrespective of the mod or faction folder.
+    /**
+     * Use the selected model's resource name, irrespective of the mod or faction folder.
+     */
     bool LoadRig(
       const RUnitBlueprint& bp,
       const CAniSkel& skel,
@@ -258,7 +264,9 @@ namespace moho::movementdust
       return name.find(token) != std::string_view::npos;
     }
 
-    // Prefer the contact bones of a walking mesh to generic exhausts.
+    /**
+     * Prefer the contact bones of a walking mesh to generic exhausts.
+     */
     Rig Infer(
       const RUnitBlueprint& bp,
       const CAniPose& pose
@@ -525,8 +533,10 @@ namespace moho::movementdust
         ramp->mTextureResource = std::move(fresh);
     }
 
-    // The short leading puff from the front of a track has a different
-    // size and lifetime from the continuous plume at the rear.
+    /**
+     * The short leading puff from the front of a track has a different
+     * size and lifetime from the continuous plume at the rear.
+     */
     void Tread(
       State& state,
       Trail& trail,
@@ -687,8 +697,10 @@ namespace moho::movementdust
       }
     }
 
-    // Only some surfaces throw loose fragments. They have their own cadence,
-    // independent of both the speed compensation and the optical density.
+    /**
+     * Only some surfaces throw loose fragments. They have their own cadence,
+     * independent of both the speed compensation and the optical density.
+     */
     void Scatter(
       State& state,
       Trail& trail,
@@ -768,8 +780,10 @@ namespace moho::movementdust
       return map.GetWaterElevationAt(p.x, p.z);
     }
 
-    // The UI copy of the final blueprint describes the same groups used by
-    // Unit:CreateTerrainTypeEffects. Nothing reaches into a simulation Lua state.
+    /**
+     * The UI copy of the final blueprint describes the same groups used by
+     * Unit:CreateTerrainTypeEffects. Nothing reaches into a simulation Lua state.
+     */
     void ReadAttachments(
       Rig& rig,
       const RUnitBlueprint& bp,
@@ -951,10 +965,12 @@ namespace moho::movementdust
       return !Wet(water, Ground(*s.map, p)) || water - p.y < rig->height;
     }
 
-    // The renderer only interpolates the skin palette. Exhausts and other
-    // helper bones can follow that range, leaving curPose's composite cached
-    // at spawn. Recover the contact relative to each displayed stance, then
-    // attach it to the root the renderer actually draws (including prediction).
+    /**
+     * The renderer only interpolates the skin palette. Exhausts and other
+     * helper bones can follow that range, leaving curPose's composite cached
+     * at spawn. Recover the contact relative to each displayed stance, then
+     * attach it to the root the renderer actually draws (including prediction).
+     */
     Point Socket(
       const MeshInstance& mesh,
       int bone,
@@ -1341,8 +1357,10 @@ namespace moho::movementdust
     return true;
   }
 
-  // Decide on the presentation thread, with the same sight and attachment
-  // checks whether the worker packed this beat or the frame is drawing it directly.
+  /**
+   * Decide on the presentation thread, with the same sight and attachment
+   * checks whether the worker packed this beat or the frame is drawing it directly.
+   */
   static void ForEachReplacement(
     const SParticleBuffer& batch,
     const std::size_t first,

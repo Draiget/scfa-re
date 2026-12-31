@@ -24,7 +24,9 @@ namespace moho
 
 namespace
 {
-  // Every case is a function whose results, or error, go into the text; `dump` also shows a function's locals.
+  /**
+   * Every case is a function whose results, or error, go into the text; `dump` also shows a function's locals.
+   */
   constexpr const char* kScript = R"lua(
     local out = {}
     local function show(v)
@@ -162,8 +164,10 @@ namespace
     EXPECT_EQ(plain, With(true, true));
   }
 
-  // What a call leaves on the stack, stale slots above the top too: the collector reads those. Every case runs on a
-  // thread of its own that begins at a chosen distance from the stack's end, once with calls and once in place.
+  /**
+   * What a call leaves on the stack, stale slots above the top too: the collector reads those. Every case runs on a
+   * thread of its own that begins at a chosen distance from the stack's end, once with calls and once in place.
+   */
   constexpr const char* kStackCases = R"lua(
     local t = { 5, 6, k = 7 }
     local empty = {}

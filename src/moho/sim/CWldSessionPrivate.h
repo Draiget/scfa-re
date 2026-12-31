@@ -389,8 +389,10 @@ namespace moho
     using DrawNodeMap = fa::hash_map<UserCommandIssueHelper*, UICommandGraphDrawNode>;
     using DrawNodePair = std::pair<UICommandGraphDrawNode*, UICommandGraphDrawNode*>;
 
-    // The original pair hash combines both pointer words before the VC8
-    // Park-Miller step. Ordering always compares the complete pointers.
+    /**
+     * The original pair hash combines both pointer words before the VC8
+     * Park-Miller step. Ordering always compares the complete pointers.
+     */
     struct EdgeKeyHashCompare
     {
       static constexpr std::size_t bucket_size = 4;

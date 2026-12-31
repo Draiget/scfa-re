@@ -26,7 +26,9 @@ namespace
     return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
   }
 
-  /** A folder of the test's own, and the preferences file in it that a save goes to. */
+  /**
+   * A folder of the test's own, and the preferences file in it that a save goes to.
+   */
   std::filesystem::path OwnPreferencesFile()
   {
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();

@@ -1059,8 +1059,10 @@ namespace
 {
   using RetainInputs = std::uint32_t[12];
 
-  // Added in our engine implementation: queues the bitmap's record again when `inputs` made it, else runs `queue`
-  // (which queues the pieces anew) recording into it. True when the pieces were drawn either way.
+  /**
+   * Added in our engine implementation: queues the bitmap's record again when `inputs` made it, else runs `queue`
+   * (which queues the pieces anew) recording into it. True when the pieces were drawn either way.
+   */
   template <class Queue>
   bool QueueRetained(
     moho::CD3DPrimBatcher& batcher,

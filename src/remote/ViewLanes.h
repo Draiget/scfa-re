@@ -152,8 +152,10 @@ namespace scfa::remote
       bool ok;
       const wire::BitWriter* team = nullptr;  // the player's team's frame, with teams and not cut from it
       const wire::BitWriter* poses = nullptr; // with `EnablePoses`: the units' bones (wire/PoseLane.h)
-      // Plan WP5.14, with `EnableCommandRecords`: the command-records lane's bytes (wire/CommandLane.h), and what it
-      // says (for checks).
+      /**
+       * Plan WP5.14, with `EnableCommandRecords`: the command-records lane's bytes (wire/CommandLane.h), and what it
+       * says (for checks).
+       */
       const std::vector<std::uint8_t>* commands = nullptr;
       const wire::SCommandLane* commandLane = nullptr;
       std::size_t teamEntities = 0;
@@ -395,8 +397,10 @@ namespace scfa::remote
     std::vector<SClient> mClients;
     std::vector<std::size_t> mFreshBeforeViews; // `RequestFresh` before `mClients` exist
     std::uint32_t mCheckEvery = kCheckEveryBeats;
-    // Plan WP5.14 (`EnableCommandRecords`). The book is written on the sim thread in `OnCommandsPublished`, read by the
-    // views' work after `mCommandBeat` names their beat (under `mCommandLock`).
+    /**
+     * Plan WP5.14 (`EnableCommandRecords`). The book is written on the sim thread in `OnCommandsPublished`, read by the
+     * views' work after `mCommandBeat` names their beat (under `mCommandLock`).
+     */
     std::unique_ptr<CCommandBook> mCommandBook;
     std::mutex mCommandLock;
     std::condition_variable mCommandReady;

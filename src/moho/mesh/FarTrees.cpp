@@ -31,7 +31,9 @@ namespace moho
       &ren_FarTreesPixels
     );
 
-    // The row in Options > Video. Each frame reads the switch.
+    /**
+     * The row in Options > Video. Each frame reads the switch.
+     */
     const bool gRegisteredFeature = [] {
       render::Feature feature;
       feature.key = "far_trees";

@@ -757,13 +757,15 @@ extern POINT sMouseMoveStart;
 extern POINT sMouseScrubDelta;
 extern bool sInvertMidMouseScrub;
 extern POINT sMouseScrubAnchor;
-// Added in our engine implementation: where the latest
-// SetCursorPos(sMouseScrubAnchor) actually put the cursor, re-read after every
-// warp. Under DPI scaling, or when the anchor falls outside the window's
-// ClipCursor rect, the cursor lands elsewhere, and not always on the same spot;
-// measuring against the requested anchor counted that gap as mouse motion on
-// every warp (a tiny drag spun the camera by hundreds of pixels). Where the
-// warp lands exactly, this equals the anchor and nothing changes.
+/**
+ * Added in our engine implementation: where the latest
+ * SetCursorPos(sMouseScrubAnchor) actually put the cursor, re-read after every
+ * warp. Under DPI scaling, or when the anchor falls outside the window's
+ * ClipCursor rect, the cursor lands elsewhere, and not always on the same spot;
+ * measuring against the requested anchor counted that gap as mouse motion on
+ * every warp (a tiny drag spun the camera by hundreds of pixels). Where the
+ * warp lands exactly, this equals the anchor and nothing changes.
+ */
 extern POINT sMouseScrubLanded;
 
 extern fa::vector<moho::WeakPtr<moho::CMauiControl>> sInputCapture;
@@ -891,8 +893,10 @@ namespace
 // there).
 void func_OnCommandDragEnd(moho::SMauiEventData* eventData, std::int32_t commandId, LuaPlus::LuaState* state);
 
-// Forward declaration: defined later in this file (see its own doc comment
-// there).
+/**
+ * Forward declaration: defined later in this file (see its own doc comment
+ * there).
+ */
 [[maybe_unused]] static void func_OnCommandDragBegin(LuaPlus::LuaState* state);
 
 /**

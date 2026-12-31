@@ -19,7 +19,9 @@
 
 namespace moho
 {
-  // Forward declarations
+  /**
+   * Forward declarations
+   */
   class INetNATTraversalProvider;
   class CNetUDPConnector;
 
@@ -289,13 +291,17 @@ namespace moho
     bool mReceivedEndOfInput{false};
     bool mDispatchedEndOfInput{false};
     CMessage mMessage;
-    // Messages dispatched with no receiver registered; only the first few are
-    // logged, so a peer cannot flood the log.
+    /**
+     * Messages dispatched with no receiver registered; only the first few are
+     * logged, so a peer cannot flood the log.
+     */
     uint32_t mUnroutedMessageCount{0};
     bool mScheduleDestroy{false};
     bool mDestroyed{false};
     bool mClosed{false};
-    // Set once the locally injected LOBMSG_ConnMade has been dispatched.
+    /**
+     * Set once the locally injected LOBMSG_ConnMade has been dispatched.
+     */
     bool mDispatchedConnMade{false};
     int64_t mTotalBytesQueued{0};
     int64_t mTotalBytesSent{0};

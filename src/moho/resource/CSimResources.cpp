@@ -120,9 +120,11 @@ namespace
 
   struct DepositTypeIndex
   {
-    // Fixed storage: building the index allocates nothing and cannot throw, so it moves no other data
-    // and never leaves a half-built index (review of fb95ab1b0). A list with more deposits of one type
-    // than this takes the scan.
+    /**
+     * Fixed storage: building the index allocates nothing and cannot throw, so it moves no other data
+     * and never leaves a half-built index (review of fb95ab1b0). A list with more deposits of one type
+     * than this takes the scan.
+     */
     static constexpr std::size_t kCapacity = 512;
     std::uint32_t count = 0;
     bool usable = false;

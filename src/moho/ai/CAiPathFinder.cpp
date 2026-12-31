@@ -1021,8 +1021,10 @@ HPathCell CAiPathFinder::LastPathCell(
   };
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   preregister_RBroadcasterRType_NavPath_d4632f,
   preregister_RBroadcasterRType_NavPath

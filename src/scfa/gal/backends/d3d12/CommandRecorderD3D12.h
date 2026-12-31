@@ -272,7 +272,9 @@ namespace scfa::gal::d3d12
     bool mThreaded = false;
     bool mTimed = false;
     bool mFiltering = false;
-    // What the list is known to hold since its last Reset, as the calls were made (not as they were replayed).
+    /**
+     * What the list is known to hold since its last Reset, as the calls were made (not as they were replayed).
+     */
     RepeatedState mBound;         // the frame thread's
     std::uint64_t mFiltered = 0U; // the frame thread's
     Block mWriting;               // the frame thread's alone until published

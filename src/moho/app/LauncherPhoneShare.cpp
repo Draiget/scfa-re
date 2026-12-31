@@ -48,7 +48,9 @@
 
 namespace
 {
-  // The one share; Lua calls it on the game's thread only. Stopped before the end by `PHONESHARE_Shutdown`.
+  /**
+   * The one share; Lua calls it on the game's thread only. Stopped before the end by `PHONESHARE_Shutdown`.
+   */
   scfa::online::PhoneShare gShare;
   bool gApkOnly = false;
 
@@ -160,7 +162,9 @@ namespace
     }
   };
 
-  // Stopped before the end by `PHONESHARE_Shutdown`.
+  /**
+   * Stopped before the end by `PHONESHARE_Shutdown`.
+   */
   ApkTask gApk;
 
   std::uint64_t FileSizeOrZero(

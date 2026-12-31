@@ -40,9 +40,11 @@
 
 using namespace moho;
 
-// a path node may lie from the unit's cell and still be taken as the next
-// target point (`TryAdvanceTargetPoint`); Lua sets it through
-// `SetNavigatorPersonalPosMaxDistance`.
+/**
+ * a path node may lie from the unit's cell and still be taken as the next
+ * target point (`TryAdvanceTargetPoint`); Lua sets it through
+ * `SetNavigatorPersonalPosMaxDistance`.
+ */
 float moho::gNavigatorPersonalPosMaxDistance = 50.0f;
 
 namespace
@@ -385,16 +387,20 @@ namespace
     ++path.finish;
   }
 
-  // Fractional probe points inside a grid cell, used to place the endpoints of a
-  // clearance walk. A straight step only has to clear the middle of its lane; a
-  // diagonal step has to clear both cells it squeezes between, so it is walked
-  // twice with the probe pushed against opposite corners.
+  /**
+   * Fractional probe points inside a grid cell, used to place the endpoints of a
+   * clearance walk. A straight step only has to clear the middle of its lane; a
+   * diagonal step has to clear both cells it squeezes between, so it is walked
+   * twice with the probe pushed against opposite corners.
+   */
   constexpr float kCellProbeLowCorner = 0.1f;
   constexpr float kCellProbeHighCorner = 0.9f;
   constexpr float kCellProbeCentre = 0.5f;
 
-  // The clearance walk visits every cell the segment crosses, so it steps one
-  // whole grid cell at a time.
+  /**
+   * The clearance walk visits every cell the segment crosses, so it steps one
+   * whole grid cell at a time.
+   */
   constexpr std::int32_t kClearanceWalkStep = 1;
 
   /**

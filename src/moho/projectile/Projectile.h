@@ -81,8 +81,10 @@ namespace moho
      */
     ~Projectile() override;
 
-    // On x64 a projectile takes a number from the list formations take theirs from (see SimBlockLane); x86 takes its
-    // memory from the engine allocator's 896-byte class, which formations use too.
+    /**
+     * On x64 a projectile takes a number from the list formations take theirs from (see SimBlockLane); x86 takes its
+     * memory from the engine allocator's 896-byte class, which formations use too.
+     */
     [[nodiscard]] static void* operator new(std::size_t size);
     [[nodiscard]] static void* operator new(
       std::size_t,
@@ -147,16 +149,18 @@ namespace moho
     void MemberSerialize(scfa::WriteArchive* archive) const;
 
   public:
-    // Single-listener impact-event notifier: one intrusive weak node aimed at
-    // the `CAcquireTargetTask` that fired this projectile, bound by
-    // `CAiAttackerImpl::TransmitProjectileImpactEvent` and read back by
-    // `Impact()`, which dispatches the chained listener's OnEvent
-    // with the per-category event code.
-    //
-    // RTTI declares this a *base* rather than a member, followed by the empty
-    // `InstanceCounter<Projectile>` base. Modelling it as the first member is
-    // layout-identical; `InstanceCounter<Projectile>` is a base (declared after
-    // `Entity`) and takes no bytes.
+    /**
+     * Single-listener impact-event notifier: one intrusive weak node aimed at
+     * the `CAcquireTargetTask` that fired this projectile, bound by
+     * `CAiAttackerImpl::TransmitProjectileImpactEvent` and read back by
+     * `Impact()`, which dispatches the chained listener's OnEvent
+     * with the per-category event code.
+     *
+     * RTTI declares this a *base* rather than a member, followed by the empty
+     * `InstanceCounter<Projectile>` base. Modelling it as the first member is
+     * layout-identical; `InstanceCounter<Projectile>` is a base (declared after
+     * `Entity`) and takes no bytes.
+     */
     WeakPtr<Entity> mLauncherWeak;
     /**
      * World-space velocity in units per tick; integrated every `MotionTick`.
@@ -169,7 +173,9 @@ namespace moho
      * found by `CheckCollision` occurred; 1.0 means "no hit this tick".
      */
     float mImpactInterpolation;
-    // The eight blueprint physics flags, one byte each, in blueprint order.
+    /**
+     * The eight blueprint physics flags, one byte each, in blueprint order.
+     */
     bool mCollideSurface;
     bool mDoCollision;
     bool mTrackTarget;

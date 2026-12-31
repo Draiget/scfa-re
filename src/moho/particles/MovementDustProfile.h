@@ -11,8 +11,10 @@
 
 namespace moho::movementdust
 {
-  // Both the merged run and the skipped indices are in original beat order.
-  // Walk just this run, even when more than one resource path resolved to its bucket.
+  /**
+   * Both the merged run and the skipped indices are in original beat order.
+   * Walk just this run, even when more than one resource path resolved to its bucket.
+   */
   inline void KeepPackedParticles(
     std::span<const std::uint32_t> order,
     std::span<const std::uint32_t> skip,
@@ -28,9 +30,11 @@ namespace moho::movementdust
     }
   }
 
-  // A frame may need all ordinary buffers for guns and impacts. Beyond
-  // the reserve taper the intake, nearest units first, before running dry.
-  // Each material / icon-distance bin can leave one partially filled tail.
+  /**
+   * A frame may need all ordinary buffers for guns and impacts. Beyond
+   * the reserve taper the intake, nearest units first, before running dry.
+   * Each material / icon-distance bin can leave one partially filled tail.
+   */
   constexpr std::size_t kLanes = 32;
   constexpr std::size_t kSlots = 200;
   constexpr int Budget(
@@ -59,8 +63,10 @@ namespace moho::movementdust
     return travelledSquared > reach * reach;
   }
 
-  // On a slow frame keep the fraction owed to low-rate contacts but
-  // neither draw a line across the missed poses nor pay back the gap.
+  /**
+   * On a slow frame keep the fraction owed to low-rate contacts but
+   * neither draw a line across the missed poses nor pay back the gap.
+   */
   constexpr int ContactTicks(
     int elapsed
   )
@@ -78,8 +84,10 @@ namespace moho::movementdust
     return x * x + z * z > .000001f && lastX * lastX + lastZ * lastZ > .000001f && x * lastX + z * lastZ > 0.f;
   }
 
-  // A named footfall is already at the ground. On a plain articulated
-  // leg take its last link, without adding the knee, hip or toes as feet.
+  /**
+   * A named footfall is already at the ground. On a plain articulated
+   * leg take its last link, without adding the knee, hip or toes as feet.
+   */
   constexpr int ContactRank(
     std::string_view name
   )
@@ -100,8 +108,10 @@ namespace moho::movementdust
     return has("kickup") ? 2 : has("exhaust") ? 1 : 0;
   }
 
-  // Visit each link at most once per descendant when caching a new rig.
-  // A bad parent index or a loop must not take the renderer with it.
+  /**
+   * Visit each link at most once per descendant when caching a new rig.
+   * A bad parent index or a loop must not take the renderer with it.
+   */
   inline void DropUpperLinks(
     std::span<int> ranks,
     auto&& parentOf
@@ -140,8 +150,10 @@ namespace moho::movementdust
     return stepSquared > .000001f ? 9 : std::max(0, remaining - elapsed);
   }
 
-  // Whether a unit travels: by its own state, or for another army's, which may not show one, by the steps drawn. A
-  // walker's hull holds still in part of each stride, so a stride that has begun counts too.
+  /**
+   * Whether a unit travels: by its own state, or for another army's, which may not show one, by the steps drawn. A
+   * walker's hull holds still in part of each stride, so a stride that has begun counts too.
+   */
   constexpr bool Travels(
     bool stateSaysSo,
     bool otherArmy,

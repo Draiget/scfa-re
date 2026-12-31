@@ -353,9 +353,11 @@ TEST_F(
   EXPECT_TRUE(mVfs->mReplacements.empty());
 }
 
-// The launcher's game-file update without a restart (moho/misc/GameFilesUpdate.h, DISK_RemountGameData): a mounted
-// archive is open with FILE_SHARE_DELETE, so it can be renamed aside, and deleted, while it is mounted; a file system
-// built after that opens the new file at the same path, serves its entries, and reports the entries that changed.
+/**
+ * The launcher's game-file update without a restart (moho/misc/GameFilesUpdate.h, DISK_RemountGameData): a mounted
+ * archive is open with FILE_SHARE_DELETE, so it can be renamed aside, and deleted, while it is mounted; a file system
+ * built after that opens the new file at the same path, serves its entries, and reports the entries that changed.
+ */
 TEST(
   ArchiveReplacedOnDisk,
   AFileSystemBuiltAfterTheSwapReadsTheNewArchive

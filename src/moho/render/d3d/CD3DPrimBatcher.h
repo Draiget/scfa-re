@@ -266,8 +266,10 @@ namespace moho
     std::uint8_t mResetComposite = 0;
     std::uint8_t mRebuildComposite = 0;
     float mAlphaMultiplier = 1.0f;
-    // Added in our engine implementation: the 32-bit atlas the small uncompressed pictures share (`ren_UiRgbaAtlas`),
-    // made on first use.
+    /**
+     * Added in our engine implementation: the 32-bit atlas the small uncompressed pictures share (`ren_UiRgbaAtlas`),
+     * made on first use.
+     */
     std::shared_ptr<CD3DTextureBatcher> mRgbaAtlas{};
     bool mHasClipRect = false;
     scfa::Rect2f mClipRect{};

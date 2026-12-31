@@ -153,7 +153,9 @@ namespace fa::x87::detail
     return std::bit_cast<double>(ToBinary(a, 52, 11));
   }
 
-  // The x87 constant loads.
+  /**
+   * The x87 constant loads.
+   */
   constexpr Ext kFldLn2 = Finite(false, -1, kFldLn2Significand);
   constexpr Ext kFldLg2 = Finite(false, -2, kFldLg2Significand);
   constexpr Ext kFldL2e = Finite(false, 0, kFldL2eSignificand);

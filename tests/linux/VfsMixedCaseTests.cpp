@@ -108,8 +108,10 @@ namespace
     delete vfs;
   }
 
-  // The reporter's check through the Lua functions themselves: DiskFindFiles, then DiskGetFileInfo's
-  // SizeBytes for each listed file.
+  /**
+   * The reporter's check through the Lua functions themselves: DiskFindFiles, then DiskGetFileInfo's
+   * SizeBytes for each listed file.
+   */
   TEST_F(
     VfsMixedCase,
     DiskFindFilesFromLua

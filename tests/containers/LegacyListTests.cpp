@@ -320,9 +320,11 @@ TEST(
   EXPECT_EQ(b.size(), 2u);
 }
 
-// splice(where, *this, first, last) with where == last used to link the range into a cycle that
-// was no longer reachable from the head: {1, 2, 3}, splice(it(3), self, it(1), it(3)) left
-// begin..end = {3} with size() 3. std::list and MSVC8's leave the list as it is.
+/**
+ * splice(where, *this, first, last) with where == last used to link the range into a cycle that
+ * was no longer reachable from the head: {1, 2, 3}, splice(it(3), self, it(1), it(3)) left
+ * begin..end = {3} with size() 3. std::list and MSVC8's leave the list as it is.
+ */
 TEST(
   FaList,
   SpliceBeforeTheRangeEndIsANoOp

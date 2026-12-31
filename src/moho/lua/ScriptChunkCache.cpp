@@ -67,7 +67,9 @@ namespace moho
 
 namespace
 {
-  // Bump when the file's layout changes; the compiler itself is keyed by the executable.
+  /**
+   * Bump when the file's layout changes; the compiler itself is keyed by the executable.
+   */
   constexpr char kMagic[8] = {'F', 'A', 'F', 'L', 'U', 'A', 'C', '2'};
   constexpr std::uint64_t kMaxFileBytes = 512ULL << 20U;
 
@@ -339,8 +341,10 @@ namespace
       return directory.empty() ? std::string() : directory + mFileName;
     }
 
-    // magic, executable identity, checksum of the rest, then per chunk: key (first, second, bytes), the code's length,
-    // the writes since it was last used, then the code. A file whose checksum does not match is not used at all.
+    /**
+     * magic, executable identity, checksum of the rest, then per chunk: key (first, second, bytes), the code's length,
+     * the writes since it was last used, then the code. A file whose checksum does not match is not used at all.
+     */
     void Read()
     {
       const std::string path = Path();

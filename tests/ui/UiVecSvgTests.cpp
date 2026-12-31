@@ -20,7 +20,9 @@
 #include "moho/ui/UiVecRaster.h"
 #include "moho/ui/UiVecSvg.h"
 
-// Added in our engine implementation: the compiler of the interface's SVG pictures.
+/**
+ * Added in our engine implementation: the compiler of the interface's SVG pictures.
+ */
 namespace
 {
   std::string Svg(
@@ -47,7 +49,9 @@ namespace
     return q.p[0] == q.p[1] && q.p[1] == q.p[2];
   }
 
-  // the picture as a one-picture pack, as the GPU would read it
+  /**
+   * the picture as a one-picture pack, as the GPU would read it
+   */
   moho::UiVecPack PackOf(
     moho::UiVecCompiled picture
   )
@@ -411,7 +415,9 @@ TEST(
 
 namespace
 {
-  // `svg` compiled onto a `width` x `height` texture inside its 1-pixel border, as the interface's pictures are
+  /**
+   * `svg` compiled onto a `width` x `height` texture inside its 1-pixel border, as the interface's pictures are
+   */
   moho::UiVecPack TexturePack(
     const std::string& svg,
     const int width,

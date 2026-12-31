@@ -80,7 +80,9 @@
 
 #include <SDL3/SDL.h>
 
-// SDL takes ownership of the same temporary allocation as it does for real text commits.
+/**
+ * SDL takes ownership of the same temporary allocation as it does for real text commits.
+ */
 extern "C" const char* SDL_CreateTemporaryString(const char* text);
 
 namespace
@@ -95,8 +97,10 @@ namespace
     Release
   };
 
-  // A tick starts after the application has drained its events. A command may run another
-  // such tick in the debugger. Its yield must stop all the command frames above it.
+  /**
+   * A tick starts after the application has drained its events. A command may run another
+   * such tick in the debugger. Its yield must stop all the command frames above it.
+   */
   struct DispatchBatch
   {
     bool pendingInput = false;
@@ -108,7 +112,9 @@ namespace
 
   struct Script
   {
-    // Read by NoteLogLine on any thread that logs; written by Start and Tick on the main thread.
+    /**
+     * Read by NoteLogLine on any thread that logs; written by Start and Tick on the main thread.
+     */
     std::atomic<bool> active{false};
     platform::window::test::CommandRunner runCommand = nullptr;
     steps::InputState input;
@@ -118,14 +124,18 @@ namespace
     std::vector<std::string> lines;
     Uint64 resumeAtMs = 0;
     bool pickedFolder = false;
-    // waitlog
+    /**
+     * waitlog
+     */
     std::mutex waitMutex;
     std::string waitText;
     bool waitSeen = false;
     bool finalMainCloseWait = false;
     Uint64 waitDeadlineMs = 0;
     platform::window::test::ScriptClock waitClock = nullptr;
-    // frames
+    /**
+     * frames
+     */
     std::string framesLabel;
     int framesLeft = 0;
     Uint64 lastFrameNs = 0;
@@ -173,7 +183,9 @@ namespace
     return true;
   }
 
-  // What follows the first word.
+  /**
+   * What follows the first word.
+   */
   [[nodiscard]] std::string Rest(
     const std::string& line
   )
@@ -311,8 +323,10 @@ namespace
     return verb == "move" || verb == "wheel" || ChangesButtons(verb);
   }
 
-  // Dispatch before changing state that a handler can poll or entering a nested pump.
-  // Switching mouse mode in a button handler can flush later motion already in the queue.
+  /**
+   * Dispatch before changing state that a handler can poll or entering a nested pump.
+   * Switching mouse mode in a button handler can flush later motion already in the queue.
+   */
   [[nodiscard]] bool NeedsDispatch(
     const DispatchBatch& batch,
     const std::string_view verb
@@ -329,7 +343,9 @@ namespace
       verb == "getclip" || (batch.beforeNextMouse && IsMouseStep(verb)) || (batch.pendingWheel && ChangesButtons(verb));
   }
 
-  // Runs one step; false when the script waits before the next.
+  /**
+   * Runs one step; false when the script waits before the next.
+   */
   bool RunStep(
     Script& script,
     const std::string& line,
@@ -473,8 +489,10 @@ namespace
     return true;
   }
 
-  // Stop may be called outside a tick. Its release callbacks cannot start a replacement
-  // while the previous script still owns input, even after the log receiver sees it inactive.
+  /**
+   * Stop may be called outside a tick. Its release callbacks cannot start a replacement
+   * while the previous script still owns input, even after the log receiver sees it inactive.
+   */
   struct PumpScope
   {
     Script& script;

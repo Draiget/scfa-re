@@ -10,15 +10,17 @@
 #include <string_view>
 #include <vector>
 
-// Added in our engine implementation (`ren_ParticleMerge`): gathered particle buckets that follow one another and draw
-// with the same blend, depth and raster state go to the card in one instanced draw. What else tells the buckets apart
-// (the two textures, the drag flag, the vertex and the pixel shader) is looked up per bucket: the shaders find the run
-// of instances they are in from the instance's number, and with it the bucket's textures in a list of up to 48.
-//
-// Buckets only join their neighbours, so every particle keeps its place in the order they are blended in.
-//
-// AddMergedParticleTechniques (ParticleMergePatch.cpp) writes the shaders from the ones particle.fx has, when the
-// effect is built; a technique it doesn't know keeps its own draws. ParticleRenderBuckets.cpp gathers and draws.
+/**
+ * Added in our engine implementation (`ren_ParticleMerge`): gathered particle buckets that follow one another and draw
+ * with the same blend, depth and raster state go to the card in one instanced draw. What else tells the buckets apart
+ * (the two textures, the drag flag, the vertex and the pixel shader) is looked up per bucket: the shaders find the run
+ * of instances they are in from the instance's number, and with it the bucket's textures in a list of up to 48.
+ *
+ * Buckets only join their neighbours, so every particle keeps its place in the order they are blended in.
+ *
+ * AddMergedParticleTechniques (ParticleMergePatch.cpp) writes the shaders from the ones particle.fx has, when the
+ * effect is built; a technique it doesn't know keeps its own draws. ParticleRenderBuckets.cpp gathers and draws.
+ */
 namespace moho::particlemerge
 {
   constexpr std::uint32_t kMaxRuns = 64U;        // buckets in one draw; the shaders' search takes exactly this many
@@ -109,7 +111,9 @@ namespace moho::particlemerge
     std::uint32_t count = 0U; // particles
     std::uint32_t runs = 0U;
     std::uint32_t textures = 0U;
-    // Two floats a run, as the shaders read them: its first particle and PackRun.
+    /**
+     * Two floats a run, as the shaders read them: its first particle and PackRun.
+     */
     std::array<float, 2U * kMaxRuns> table;
     std::array<TextureSource, kMaxTextures> sources;
   };

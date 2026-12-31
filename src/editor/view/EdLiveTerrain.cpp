@@ -37,7 +37,9 @@ namespace scfa::editor
 
     std::mutex gMutex;
     std::vector<Patch> gQueue;
-    // Set on the editor's thread, read on the sim's (ApplyQueued).
+    /**
+     * Set on the editor's thread, read on the sim's (ApplyQueued).
+     */
     std::atomic<bool> gNoReseat{false};
     std::atomic<bool> gNoPathDirty{false};
 

@@ -105,8 +105,10 @@ void moho::register_SSessionSaveDataTypeInfoStartup()
   (void)AcquireSSessionSaveDataTypeInfo();
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   register_SSessionSaveDataTypeInfoStartup_c53156,
   moho::register_SSessionSaveDataTypeInfoStartup

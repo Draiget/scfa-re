@@ -37,7 +37,9 @@ namespace moho
 
   struct ArmyPool
   {
-    // The army's platoons, with inline storage for the first eight.
+    /**
+     * The army's platoons, with inline storage for the first eight.
+     */
     scfa::fastvector_n<CPlatoon*, 8> platoons;
   };
 
@@ -185,8 +187,10 @@ namespace moho
     void SerializePlatoons(scfa::WriteArchive* archive) const;
 
   public:
-    // The replicated IArmy payload (mConstDat / mVarDat, see IArmy.h) comes
-    // first. This class's own state starts here.
+    /**
+     * The replicated IArmy payload (mConstDat / mVarDat, see IArmy.h) comes
+     * first. This class's own state starts here.
+     */
     Sim* Simulation;
     CAiBrain* AiBrain;
     CAiReconDBImpl* AiReconDb;
@@ -195,7 +199,9 @@ namespace moho
     CInfluenceMap* InfluenceMap;
     PathQueue* PathFinder;
     ArmyPool PlatoonPool;
-    // One cached unit set per category bit index.
+    /**
+     * One cached unit set per category bit index.
+     */
     fa::vector<EntitySetTemplate<Unit>> UnitCategorySets;
     std::uint32_t UnitCategoryBaseIndex;
     std::uint32_t UnitCategoryMaxIndex;

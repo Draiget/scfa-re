@@ -249,7 +249,9 @@ namespace
     return order;
   }
 
-  // The same blocks freed one by one and gathered by several threads: every free list in the same order.
+  /**
+   * The same blocks freed one by one and gathered by several threads: every free list in the same order.
+   */
   TEST_F(
     LuaArenaReuse,
     GatheredFreesKeepTheOrder
@@ -366,8 +368,10 @@ void operator delete(
   std::free(block);
 }
 
-// Keep the replacement allocation family paired, including GoogleTest's
-// nothrow temporary-buffer path (for example std::stable_sort).
+/**
+ * Keep the replacement allocation family paired, including GoogleTest's
+ * nothrow temporary-buffer path (for example std::stable_sort).
+ */
 void* operator new[](
   std::size_t bytes
 )

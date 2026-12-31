@@ -29,9 +29,11 @@ namespace moho
   {
     ENTITYTYPE_Unit = 0x0100,
     ENTITYTYPE_Prop = 0x0200,
-    // `Projectile::Projectile` passes 0x400 to the Entity ctor and
-    // `CAiAttackerImpl::TrackToTarget` gathers projectiles with 0x400; the
-    // script-created `Entity(LuaObject, ...)` ctor registers 0x800.
+    /**
+     * `Projectile::Projectile` passes 0x400 to the Entity ctor and
+     * `CAiAttackerImpl::TrackToTarget` gathers projectiles with 0x400; the
+     * script-created `Entity(LuaObject, ...)` ctor registers 0x800.
+     */
     ENTITYTYPE_Projectile = 0x0400,
     ENTITYTYPE_Entity = 0x0800,
   };

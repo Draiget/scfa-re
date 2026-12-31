@@ -16,7 +16,9 @@ namespace moho
 {
   namespace
   {
-    // Declarations, inserted ahead of `struct WORLD_OUTPUT` (the vertex shaders use them).
+    /**
+     * Declarations, inserted ahead of `struct WORLD_OUTPUT` (the vertex shaders use them).
+     */
     constexpr std::string_view kDeclarations = R"HLSL(
 // ---- FAF: large particles in a lower-resolution target (ParticleLowRes.cpp) ---------------------------------------------------
 float4 LRParams = float4(0, 100000, 0, 0); // x: 0 every quad, 1 only the small ones, 2 only the large ones; y: threshold in pixels^2 at full resolution; zw: half the viewport size
@@ -88,12 +90,14 @@ float LRViewZ(float depth)
 
 )HLSL";
 
-    // Inserted after WorldPS (the techniques that use them come before the end of the file): the pixel shaders of the
-    // soft particles. The particle's depth is its own fragment's, the scene's is the copy taken before the particle
-    // pass (LRSceneDepthTexture), so the gap is a distance along the view axis in world units whatever the projection.
-    // The fade is a smoothstep of the gap over the soft-edge distance: 0 where the quad meets the geometry, 1 once it
-    // is that far in front. ADD and ALPHABLEND blend with the source alpha, so the alpha is scaled; PREMODALPHA has the
-    // alpha in the colour already, so the whole colour is scaled.
+    /**
+     * Inserted after WorldPS (the techniques that use them come before the end of the file): the pixel shaders of the
+     * soft particles. The particle's depth is its own fragment's, the scene's is the copy taken before the particle
+     * pass (LRSceneDepthTexture), so the gap is a distance along the view axis in world units whatever the projection.
+     * The fade is a smoothstep of the gap over the soft-edge distance: 0 where the quad meets the geometry, 1 once it
+     * is that far in front. ADD and ALPHABLEND blend with the source alpha, so the alpha is scaled; PREMODALPHA has the
+     * alpha in the colour already, so the whole colour is scaled.
+     */
     constexpr std::string_view kSoftShaders = R"HLSL(
 
 // ---- FAF: soft particles (ParticleLowRes.cpp) ---------------------------------------------------------------------------------
@@ -162,7 +166,9 @@ PS_OUTPUT WorldPSFaintPremod(WORLD_OUTPUT inData)
 
 )HLSL";
 
-    // Appended at the end of the file (everything it uses is declared above).
+    /**
+     * Appended at the end of the file (everything it uses is declared above).
+     */
     constexpr std::string_view kShaders = R"HLSL(
 
 // ---- FAF: large particles in a lower-resolution target (ParticleLowRes.cpp) ---------------------------------------------------
@@ -320,8 +326,10 @@ technique LRComposite
 }
 )HLSL";
 
-    // The farthest scene depth in the (2n-1)^2 footprint around the full-resolution pixel a low-resolution pixel sits
-    // on; n is the scale.
+    /**
+     * The farthest scene depth in the (2n-1)^2 footprint around the full-resolution pixel a low-resolution pixel sits
+     * on; n is the scale.
+     */
     std::string DownsampleShader(
       const int scale
     )

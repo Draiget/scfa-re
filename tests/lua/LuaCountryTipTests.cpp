@@ -312,7 +312,9 @@ namespace
     }
   }
 
-  // A page with room for some lines shows a longer text elsewhere in full: the options' help beside its row (#1074).
+  /**
+   * A page with room for some lines shows a longer text elsewhere in full: the options' help beside its row (#1074).
+   */
   TEST_F(
     LuaCountryTip,
     AParagraphSaysWhetherItsTextFitted
@@ -511,8 +513,10 @@ namespace
     EXPECT_TRUE(Bool("return tip.destroyed"));
   }
 
-  // A game with carried players (lobby.lua's ScfaLobbyApi.CarryPart and CarryNote): the row of a carried player says
-  // so in its sim speed cell, and the cell's tip begins with the player's part in the game.
+  /**
+   * A game with carried players (lobby.lua's ScfaLobbyApi.CarryPart and CarryNote): the row of a carried player says
+   * so in its sim speed cell, and the cell's tip begins with the player's part in the game.
+   */
   TEST_F(
     LuaCountryTip,
     ACarriedPlayersRowSaysCarriedAndItsSimSpeedTipSaysWhoCarriesIt
@@ -567,7 +571,9 @@ namespace
     EXPECT_TRUE(Bool("return rows[2].parts.cpuText.shownColor ~= Theme.Colors.accent"));
   }
 
-  // UpdateBenchmark in lobby.lua sends a PC's curve only with a score beside it, and both come from the engine.
+  /**
+   * UpdateBenchmark in lobby.lua sends a PC's curve only with a score beside it, and both come from the engine.
+   */
   TEST_F(
     LuaCountryTip,
     TheLobbysCpuScoreIsTheEnginesForItsCurve
@@ -587,7 +593,9 @@ namespace
     EXPECT_EQ(Str("return tostring(SimSpeed.LocalValue())"), "nil");
   }
 
-  // The lowest speed is one held for 10 seconds, so a game that swings around its middle speed can hold none below it.
+  /**
+   * The lowest speed is one held for 10 seconds, so a game that swings around its middle speed can hold none below it.
+   */
   TEST_F(
     LuaCountryTip,
     TheSimSpeedTextNeverSaysAGameDropsToASpeedAboveItsMiddleOne
@@ -618,7 +626,9 @@ namespace
     EXPECT_EQ(Str("return SimSpeed.Headline(Estimate(-3, -1))"), "Sim speed estimate: -3");
   }
 
-  // The first answer's estimates can be a tenth off, so they aren't shown; the lobby asks again for the exact figures.
+  /**
+   * The first answer's estimates can be a tenth off, so they aren't shown; the lobby asks again for the exact figures.
+   */
   TEST_F(
     LuaCountryTip,
     TheSimSpeedTextLeavesEstimatesOutUntilTheyAreExact

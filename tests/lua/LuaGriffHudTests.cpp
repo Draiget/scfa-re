@@ -91,8 +91,10 @@ namespace
     }
   };
 
-  // Each texture of the engine's own that the HUD names (/scfa/...) is in data/scfa, which the game mounts at /scfa:
-  // without it a button is a plain square.
+  /**
+   * Each texture of the engine's own that the HUD names (/scfa/...) is in data/scfa, which the game mounts at /scfa:
+   * without it a button is a plain square.
+   */
   TEST_F(
     LuaGriffHud,
     TheEnginesOwnTexturesAreInItsData
@@ -163,7 +165,9 @@ namespace
     EXPECT_EQ(Num("return drawings"), 2);
   }
 
-  // The mouse is where the last finger was, so a map moved down to the screen's bottom opened the bar.
+  /**
+   * The mouse is where the last finger was, so a map moved down to the screen's bottom opened the bar.
+   */
   TEST_F(
     LuaGriffHud,
     AFingerAtTheBottomLeavesTheTimelineBarAlone
@@ -188,8 +192,10 @@ namespace
     EXPECT_FALSE(Bool("return bar.pinned"));
   }
 
-  // Putting an action in or out makes the key actions' rows anew; a failure there costs them alone, as when the rail
-  // is made, instead of leaving destroyed rows for each frame to show, which stops the rail.
+  /**
+   * Putting an action in or out makes the key actions' rows anew; a failure there costs them alone, as when the rail
+   * is made, instead of leaving destroyed rows for each frame to show, which stops the rail.
+   */
   TEST_F(
     LuaGriffHud,
     KeyActionsThatFailWhenMadeAnewCostThemAlone
@@ -215,8 +221,10 @@ namespace
     EXPECT_TRUE(Bool("return warned ~= nil and string.find(warned, 'no actions') ~= nil"));
   }
 
-  // The touch layer does not know the builders' orders: where the tick with Plus's + does not show, the HUD says it
-  // aside, which leaves a finger on its place to the map.
+  /**
+   * The touch layer does not know the builders' orders: where the tick with Plus's + does not show, the HUD says it
+   * aside, which leaves a finger on its place to the map.
+   */
   TEST_F(
     LuaGriffHud,
     TheTickWithPlusTakesAFingerOnlyWhereItShows
@@ -237,8 +245,10 @@ namespace
     EXPECT_TRUE(Bool("return buttons.tickplus.shown"));
   }
 
-  // While the interface is arranged (hud/editor.lua) there is no draft, but its buttons have to be seen to be placed;
-  // and they stand still then, as where the player puts them is measured from there.
+  /**
+   * While the interface is arranged (hud/editor.lua) there is no draft, but its buttons have to be seen to be placed;
+   * and they stand still then, as where the player puts them is measured from there.
+   */
   TEST_F(
     LuaGriffHud,
     TheDraftsButtonsShowWhileTheInterfaceIsArranged
@@ -262,8 +272,10 @@ namespace
     EXPECT_EQ(Num("return table.getn(Pieces('rail'))"), 2);
   }
 
-  // A key action runs at the press, which the touch layer doesn't hold: the press lights FAF's glow over its button at
-  // its brightest, and it fades within a third of a second, so that the player sees the tap was taken.
+  /**
+   * A key action runs at the press, which the touch layer doesn't hold: the press lights FAF's glow over its button at
+   * its brightest, and it fades within a third of a second, so that the player sees the tap was taken.
+   */
   TEST_F(
     LuaGriffHud,
     AKeyActionLightsUpAtATapAndFades
@@ -302,8 +314,10 @@ namespace
     EXPECT_TRUE(Bool("return buttons.spreadattack.lit == false and buttons.keys.lit == false"));
   }
 
-  // A finger on Box lights its glow at its brightest at once, which a quick tap wouldn't reach rising from nothing, and
-  // after the lift it fades from where it was.
+  /**
+   * A finger on Box lights its glow at its brightest at once, which a quick tap wouldn't reach rising from nothing, and
+   * after the lift it fades from where it was.
+   */
   TEST_F(
     LuaGriffHud,
     AFingerOnBoxLightsItAtOnceAndItFadesAfterTheLift
@@ -324,7 +338,9 @@ namespace
     EXPECT_EQ(Num("return glow.alpha"), 0.0);
   }
 
-  // The rail is 212 by 150 at (10, 145), on a picture of 1280 by 768 whose lowest 120 are FAF's panels'.
+  /**
+   * The rail is 212 by 150 at (10, 145), on a picture of 1280 by 768 whose lowest 120 are FAF's panels'.
+   */
   TEST_F(
     LuaGriffHud,
     TheRailStandsBesideAWindowOnItsPlace
@@ -355,7 +371,9 @@ namespace
     EXPECT_EQ(Str("return Rail({0, 160, 250, 365}, 1280, 648, {{0, 200, 700, 648}, {0, 200, 700, 648}})"), "10 145");
   }
 
-  // The rail in a layout that reckons: FAF's edges as MAUI's, values or functions of others, at a scale of its own.
+  /**
+   * The rail in a layout that reckons: FAF's edges as MAUI's, values or functions of others, at a scale of its own.
+   */
   TEST_F(
     LuaGriffHud,
     TheRailMovesForTheMinimapAndGoesBackAtTheScaleOfThen
@@ -460,7 +478,9 @@ namespace
     EXPECT_EQ(Str("scale = 2 return At()"), "20 290");
   }
 
-  // opened.lua: the minimap is a window the player may keep open, a popup is not.
+  /**
+   * opened.lua: the minimap is a window the player may keep open, a popup is not.
+   */
   TEST_F(
     LuaGriffHud,
     WhatThePlayerOpenedTellsItsWindowsApart
@@ -491,7 +511,9 @@ namespace
     EXPECT_EQ(Str("minimap.hidden = true return Said()"), "1 opened, windows");
   }
 
-  // The hook of FAF's windows: the rail moves beside each but the chat's, by the names FAF gives them.
+  /**
+   * The hook of FAF's windows: the rail moves beside each but the chat's, by the names FAF gives them.
+   */
   TEST_F(
     LuaGriffHud,
     TheChatIsNoWindowTheRailMovesBeside
@@ -515,8 +537,10 @@ namespace
     EXPECT_EQ(Str("return Beside('chat_window')"), "false");
   }
 
-  // opened.lua MenuBoxes includes modal/dropdown covers and opened panels, excluding noMenu windows (minimap) and
-  // fading-out panels (`scfaLeaving`).
+  /**
+   * opened.lua MenuBoxes includes modal/dropdown covers and opened panels, excluding noMenu windows (minimap) and
+   * fading-out panels (`scfaLeaving`).
+   */
   TEST_F(
     LuaGriffHud,
     OpenedMenuBoxesIncludesDialogsAndDropdownsAndExcludesMinimap
@@ -549,7 +573,9 @@ namespace
     EXPECT_EQ(Str("return SaidMenu()"), "10 20 300 400 400 120 836 540");
   }
 
-  // window.lua hook works for Touch_Screen() even when Griff_Wanted() is false, and marks only minimap as noMenu.
+  /**
+   * window.lua hook works for Touch_Screen() even when Griff_Wanted() is false, and marks only minimap as noMenu.
+   */
   TEST_F(
     LuaGriffHud,
     WindowHookExcludesOnlyMinimapFromMenuBoxesAndWorksWithoutGriff

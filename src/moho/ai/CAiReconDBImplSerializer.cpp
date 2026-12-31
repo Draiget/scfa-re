@@ -93,8 +93,10 @@ void moho::register_SReconKeyTypeInfo()
   (void)PreregisterSReconKeyTypeInfo();
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   register_SReconKeyTypeInfo_e639f8,
   moho::register_SReconKeyTypeInfo

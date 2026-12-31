@@ -358,8 +358,10 @@ TEST(
   RecordProperty("kept", std::to_string(keptOffers));
 }
 
-// The bound that leaves an edge out without reading its cost, for every offset two nodes of a cluster can have and
-// every cost bucket: the four-lane distance is the scalar one bit for bit, and no edge is cheaper than it.
+/**
+ * The bound that leaves an edge out without reading its cost, for every offset two nodes of a cluster can have and
+ * every cost bucket: the four-lane distance is the scalar one bit for bit, and no edge is cheaper than it.
+ */
 TEST(
   PathReachedNodes,
   NoEdgeCostsLessThanTheFourLaneBound
@@ -417,8 +419,10 @@ TEST(
   EXPECT_EQ(wrong, 0u);
 }
 
-// A cluster that comes back in the same pass with another number of nodes has nothing reached and its own positions;
-// one with the same number keeps what was reached.
+/**
+ * A cluster that comes back in the same pass with another number of nodes has nothing reached and its own positions;
+ * one with the same number keeps what was reached.
+ */
 TEST(
   PathReachedNodes,
   AnotherNodeCountStartsTheClusterAfresh
@@ -463,7 +467,9 @@ TEST(
   }
 }
 
-// Emptying the memory keeps its room, so passes after the largest one allocate nothing.
+/**
+ * Emptying the memory keeps its room, so passes after the largest one allocate nothing.
+ */
 TEST(
   PathReachedNodes,
   ClearKeepsTheRoom

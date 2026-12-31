@@ -28,8 +28,10 @@
 #include <map>
 #include <mutex>
 
-// constant buffer structs of the kernels: the very files the kernels include (so the layouts cannot differ); inside a
-// namespace that has the HLSL scalar type names
+/**
+ * constant buffer structs of the kernels: the very files the kernels include (so the layouts cannot differ); inside a
+ * namespace that has the HLSL scalar type names
+ */
 namespace scfa::editor::gpu::hk
 {
   using uint = std::uint32_t;

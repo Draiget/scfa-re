@@ -111,11 +111,13 @@ namespace
   constexpr const char* kSetDirectionalAnimHelpText = "AnimationManipulator:SetDirectionalAnim(bool)";
   constexpr const char* kPlayAnimHelpText = "AnimManipulator:PlayAnim(entity, animName, looping=false)";
 
-  // The SCA file header record, read in place from the loaded file bytes
-  // (pointer-free on-disk data, so the same layout on every architecture).
-  // `moho::SScaHeader` (RScaResource.h) describes the same record, but its
-  // +0x08/+0x10 names (boneCount/keysPerBone) are really the frame count and
-  // the bone-track count, as the frame stride shows.
+  /**
+   * The SCA file header record, read in place from the loaded file bytes
+   * (pointer-free on-disk data, so the same layout on every architecture).
+   * `moho::SScaHeader` (RScaResource.h) describes the same record, but its
+   * +0x08/+0x10 names (boneCount/keysPerBone) are really the frame count and
+   * the bone-track count, as the frame stride shows.
+   */
   struct AnimationClipHeader
   {
     char mMagic[4]; // "ANIM"
@@ -126,8 +128,10 @@ namespace
     std::uint32_t mBoneNameTableOffset; // from the header start; NUL-separated names
   };
 
-  // The loaded SCA image: `RScaResource::mStart` is the file header, `RScaResource::mEnd` the animation
-  // section (a 28-byte root transform, then the frames).
+  /**
+   * The loaded SCA image: `RScaResource::mStart` is the file header, `RScaResource::mEnd` the animation
+   * section (a 28-byte root transform, then the frames).
+   */
   [[nodiscard]] const AnimationClipHeader* ScaClipHeader(
     const moho::RScaResource& resource
   ) noexcept
@@ -135,7 +139,9 @@ namespace
     return reinterpret_cast<const AnimationClipHeader*>(resource.mStart);
   }
 
-  // Frame `index` of a clip: the animation section starts with a 28-byte root transform.
+  /**
+   * Frame `index` of a clip: the animation section starts with a 28-byte root transform.
+   */
   [[nodiscard]] const moho::SScaAnimKey* AnimationFrameKeys(
     const moho::RScaResource& resource,
     const std::uint32_t boneTrackCount,

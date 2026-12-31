@@ -38,7 +38,9 @@
 
 #include "platform/posix/SystemPosix.h"
 
-// The MSVC CRT's copies of the command line (platform/posix/Win32Shim.cpp), which the engine reads.
+/**
+ * The MSVC CRT's copies of the command line (platform/posix/Win32Shim.cpp), which the engine reads.
+ */
 extern int __argc;
 extern char** __argv;
 
@@ -76,7 +78,9 @@ namespace
 } // namespace
 #endif
 
-// Set by headless/GameEntry.cpp, as in the Windows game (moho/app/WinMain.cpp defines it there).
+/**
+ * Set by headless/GameEntry.cpp, as in the Windows game (moho/app/WinMain.cpp defines it there).
+ */
 int (*gGameReplayPlayerMain)(int argc, char** argv) = nullptr;
 
 namespace

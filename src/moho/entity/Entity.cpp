@@ -807,8 +807,10 @@ namespace moho
     cloak = EncodeIntelRangeLane(blueprint->Intel.CloakFieldRadius);
   }
 
-  // Added in our engine implementation (sim_EntityPool, sim_EntityPools): see EntityPool and EntityMemoryManager. With
-  // sim_EntityPools on, a size that has a slab pool comes from a 64 KB slab; everything else goes through EntityPool.
+  /**
+   * Added in our engine implementation (sim_EntityPool, sim_EntityPools): see EntityPool and EntityMemoryManager. With
+   * sim_EntityPools on, a size that has a slab pool comes from a 64 KB slab; everything else goes through EntityPool.
+   */
   void* Entity::operator new(
     std::size_t size
   )

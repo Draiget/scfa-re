@@ -21,7 +21,9 @@ namespace
     }
   };
 
-  // Every drawing is one the engine's vector format holds: the GPU draws it, no picture is made of it.
+  /**
+   * Every drawing is one the engine's vector format holds: the GPU draws it, no picture is made of it.
+   */
   TEST_F(
     LuaSigns,
     TheEngineDrawsEverySignAsAVector
@@ -51,7 +53,9 @@ namespace
     }
   }
 
-  // A small sign of the game is drawn wherever it is shown, in every skin's folder, inside its texture's edges.
+  /**
+   * A small sign of the game is drawn wherever it is shown, in every skin's folder, inside its texture's edges.
+   */
   TEST_F(
     LuaSigns,
     TheGamesSmallSignsAreDrawn
@@ -122,7 +126,9 @@ namespace
     ));
   }
 
-  // The game's own screen shows where the engine has no drawings, and for the rest of a rejoin when the new one fails.
+  /**
+   * The game's own screen shows where the engine has no drawings, and for the rest of a rejoin when the new one fails.
+   */
   TEST_F(
     LuaSigns,
     TheReconnectScreenFallsBackToTheGamesOwn
@@ -148,8 +154,10 @@ namespace
     EXPECT_EQ(Str("return calls .. warned"), "transfer1 catchingUp0 -1 1");
   }
 
-  // The panel over a game that ends slowly stands in the middle of the screen, in the new look and in the game's own,
-  // says after ten seconds that the program can be closed, and goes when the simulation has stopped.
+  /**
+   * The panel over a game that ends slowly stands in the middle of the screen, in the new look and in the game's own,
+   * says after ten seconds that the program can be closed, and goes when the simulation has stopped.
+   */
   TEST_F(
     LuaSigns,
     TheLeavingPanelStandsInTheScreensMiddle

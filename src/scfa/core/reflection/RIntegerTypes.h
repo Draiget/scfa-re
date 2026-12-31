@@ -42,14 +42,18 @@ public:
   bool SetLexical(const scfa::RRef& ref, const char* str) const override;
 };
 
-// Concrete instantiations - signed
+/**
+ * Concrete instantiations - signed
+ */
 using RIntType_char = RIntType<char>;
 using RIntType_schar = RIntType<signed char>;
 using RIntType_short = RIntType<short>;
 using RIntType_int = RIntType<int>;
 using RIntType_long = RIntType<long>;
 
-// Concrete instantiations - unsigned
+/**
+ * Concrete instantiations - unsigned
+ */
 using RIntType_uchar = RIntType<unsigned char>;
 using RIntType_ushort = RIntType<unsigned short>;
 using RIntType_uint = RIntType<unsigned int>;

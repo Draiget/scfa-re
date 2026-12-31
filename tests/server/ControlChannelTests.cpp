@@ -183,7 +183,9 @@ TEST(
   }
 }
 
-// Plan WP17.2: what the listener reads of a request (server/ControlListener.h).
+/**
+ * Plan WP17.2: what the listener reads of a request (server/ControlListener.h).
+ */
 TEST(
   ControlListener,
   ParsesFlatRequests

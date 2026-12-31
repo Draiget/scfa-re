@@ -28,7 +28,9 @@ namespace
 {
   using scfa::update::FaUnpack;
 
-  // GameFiles.java's UNPACK_ numbers.
+  /**
+   * GameFiles.java's UNPACK_ numbers.
+   */
   static_assert(
     static_cast<int>(FaUnpack::End::kDone) == 0 && static_cast<int>(FaUnpack::End::kNotFa) == 1 &&
     static_cast<int>(FaUnpack::End::kEncrypted) == 2 && static_cast<int>(FaUnpack::End::kNoRoom) == 3 &&

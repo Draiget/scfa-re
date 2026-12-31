@@ -6,8 +6,10 @@
 #include "platform/EnvNames.h"
 
 #if !SCFA_PLATFORM_WINDOWS
-// The sampler suspends the main thread and walks its stack with DbgHelp: Windows only. The Linux
-// client (issue #255) marks frames for nothing.
+/**
+ * The sampler suspends the main thread and walks its stack with DbgHelp: Windows only. The Linux
+ * client (issue #255) marks frames for nothing.
+ */
 void scfa::diag::FrameSamplerMark(
   bool
 )
@@ -61,8 +63,10 @@ namespace scfa::diag
     constexpr std::uint32_t kCallerChainDepth = 10;
     constexpr double kSummarySeconds = 30.0;
 #if SCFA_ARCH_X64
-    // A deeper stack is cut after kStackCopyWords: the walk stops there and keeps the frames it has. Behind the copy
-    // lie kStackCopyRoom zero words, so unwinding a little past its end reads Rip 0, not heap data.
+    /**
+     * A deeper stack is cut after kStackCopyWords: the walk stops there and keeps the frames it has. Behind the copy
+     * lie kStackCopyRoom zero words, so unwinding a little past its end reads Rip 0, not heap data.
+     */
     constexpr std::size_t kStackCopyWords = 256 * 1024 / sizeof(std::uintptr_t);
     constexpr std::size_t kStackCopyRoom = 64;
 #endif

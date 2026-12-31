@@ -58,9 +58,11 @@ extern "C" char __executable_start; // the GNU linkers' symbol for the image's f
 #endif
 
 #if SCFA_PLATFORM_MACOS // NSFileManager's trashItem
-// The Objective-C runtime, for the one call in MoveToSystemTrash. Its own headers cannot be included: their BOOL is a
-// bool, and that of our <Windows.h>, which each file of the engine gets (platform/PosixCompat.h), an int.
-// https://developer.apple.com/documentation/objectivec/objective-c_runtime
+/**
+ * The Objective-C runtime, for the one call in MoveToSystemTrash. Its own headers cannot be included: their BOOL is a
+ * bool, and that of our <Windows.h>, which each file of the engine gets (platform/PosixCompat.h), an int.
+ * https://developer.apple.com/documentation/objectivec/objective-c_runtime
+ */
 extern "C" {
 void* objc_getClass(const char* name);
 void* sel_registerName(const char* name);
@@ -187,7 +189,9 @@ namespace platform::posix
       static ProcessSet* const process = new ProcessSet(); // never deleted: threads outlive static teardown
       return *process;
     }
-    // Read before main starts, when the only thread has the process's set.
+    /**
+     * Read before main starts, when the only thread has the process's set.
+     */
     [[maybe_unused]] const bool sProcessSetRead = (static_cast<void>(Process()), true);
 
     /**
@@ -969,7 +973,9 @@ namespace platform::posix
 
   namespace
   {
-    // What a child of StartBehind ends with when its program did not start, as a shell's 126 and 127.
+    /**
+     * What a child of StartBehind ends with when its program did not start, as a shell's 126 and 127.
+     */
     constexpr int kNotLowered = 125;
     constexpr int kNoFolder = 126;
     constexpr int kNoProgram = 127;

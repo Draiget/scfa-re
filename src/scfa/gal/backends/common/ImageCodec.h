@@ -76,7 +76,9 @@ namespace scfa::gal::imaging
     None = 1,    // D3DX11_FILTER_NONE: the image keeps its size, the rest is transparent black
   };
 
-  // Hashed as raw bytes into the decode cache key: keep every field 4 bytes, so no padding.
+  /**
+   * Hashed as raw bytes into the decode cache key: keep every field 4 bytes, so no padding.
+   */
   struct DecodeOptions
   {
     std::uint32_t skipMipLevels = 0;          // texture quality: top levels to drop (TextureQuality.h)

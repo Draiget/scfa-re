@@ -130,8 +130,10 @@ namespace
     }
   }
 
-  // Parallel fog-of-war collection: expand the top of the tree until there are this many
-  // independent subtrees, and run them in chunks of this many.
+  /**
+   * Parallel fog-of-war collection: expand the top of the tree until there are this many
+   * independent subtrees, and run them in chunks of this many.
+   */
   constexpr std::size_t kVisionParallelMinSubtrees = 64u;
   constexpr std::size_t kVisionParallelTargetSubtrees = 512u;
   constexpr std::size_t kVisionParallelGrain = 32u;

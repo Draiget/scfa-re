@@ -196,8 +196,10 @@ TEST(
   EXPECT_TRUE(Read("near").contains("is not refused with `Is it --dry-run?`"));
 }
 
-// `with <pull requests>` is read in one place for every command. One that cannot take it has to say what to type, else
-// the reader hands the words on and the command makes something else of them.
+/**
+ * `with <pull requests>` is read in one place for every command. One that cannot take it has to say what to type, else
+ * the reader hands the words on and the command makes something else of them.
+ */
 namespace
 {
   std::set<std::string> CommandsWithoutAnAnswer(
@@ -225,7 +227,9 @@ namespace
 
 namespace
 {
-  // Behind `with 947` a hint is typed with it again, so one that names a command without it would be refused.
+  /**
+   * Behind `with 947` a hint is typed with it again, so one that names a command without it would be refused.
+   */
   std::set<std::string> HintsThatWouldBeRefused(
     const rules::Texts& texts
   )
@@ -290,7 +294,9 @@ TEST(
   EXPECT_EQ(CommandsWithoutAnAnswer(table + "\nset(SCFA_WITHOUT_play \"\")\n"), std::set<std::string>{"play"});
 }
 
-// The reader keeps the flags in the order in which they stand, so a command could make something of that.
+/**
+ * The reader keeps the flags in the order in which they stand, so a command could make something of that.
+ */
 TEST(
   LineRules,
   TheOrderOfFlagsChangesNoStep

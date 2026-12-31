@@ -39,7 +39,9 @@ public class GameActivity extends SDLActivity {
     // The wanted frame rate, kept on the UI thread alone: a surface made later is told it.
     private float frameRate;
 
-    /** Whether the game runs: it ends with the process it was started in (onDestroy). */
+    /**
+     * Whether the game runs: it ends with the process it was started in (onDestroy).
+     */
     static boolean runs() {
         return running;
     }
@@ -87,25 +89,33 @@ public class GameActivity extends SDLActivity {
         return new GameSurface(context);
     }
 
-    /** The engine's ShareLogs (platform/Process.h, through JNI from its thread): the logs to the share sheet. */
+    /**
+     * The engine's ShareLogs (platform/Process.h, through JNI from its thread): the logs to the share sheet.
+     */
     public boolean shareLogs() {
         Logs.share(this, null);
         return true;
     }
 
-    /** Called from Options > Game files so the setup screen opens cleanly once this game process ends. */
+    /**
+     * Called from Options > Game files so the setup screen opens cleanly once this game process ends.
+     */
     public boolean openGameFiles() {
         reopenSetup = true;
         runOnUiThread(this::launchRestartToSetup);
         return true;
     }
 
-    /** Returns the Android UI language code for engine startup (prefixed with '!' when explicitly changed in setup). */
+    /**
+     * Returns the Android UI language code for engine startup (prefixed with '!' when explicitly changed in setup).
+     */
     public String startupLanguage() {
         return AppLanguage.takeStartupLanguage(this);
     }
 
-    /** Updates Android's per-app locale to match the game's language choice, where the app has it. */
+    /**
+     * Updates Android's per-app locale to match the game's language choice, where the app has it.
+     */
     public boolean setAppLanguage(String code) {
         runOnUiThread(() -> AppLanguage.syncFromGame(this, code));
         return true;
@@ -124,27 +134,37 @@ public class GameActivity extends SDLActivity {
         overridePendingTransition(0, 0);
     }
 
-    /** Called on the launcher's map worker. It owns the process and stops it on timeout or shutdown. */
+    /**
+     * Called on the launcher's map worker. It owns the process and stops it on timeout or shutdown.
+     */
     public Process startMapGenerator(String jar, String name, String maps, String log) throws IOException {
         return MapGenerator.start(this, jar, name, maps, log);
     }
 
-    /** Whether Reset graphics brought the player back to a game that runs (src/platform/Background.h, as shareLogs). */
+    /**
+     * Whether Reset graphics brought the player back to a game that runs (src/platform/Background.h, as shareLogs).
+     */
     public boolean takeGraphicsReset() {
         return ResetGraphicsActivity.takeRequest(this);
     }
 
-    /** What goes on once the player has left the app (src/platform/Background.h, from the engine's thread). */
+    /**
+     * What goes on once the player has left the app (src/platform/Background.h, from the engine's thread).
+     */
     public void keepRunning(int need) {
         runOnUiThread(() -> KeepRunning.need(this, KeepRunning.Need.values()[need]));
     }
 
-    /** The name the save dialog opened next starts with (WindowSdlPosix.cpp, from the engine's thread). */
+    /**
+     * The name the save dialog opened next starts with (WindowSdlPosix.cpp, from the engine's thread).
+     */
     public void nameNextSave(String name) {
         saveName = name;
     }
 
-    /** SDL's save dialog has no name for the file (SDL 3.4 leaves it out on Android): the player would type one. */
+    /**
+     * SDL's save dialog has no name for the file (SDL 3.4 leaves it out on Android): the player would type one.
+     */
     @Override
     public void startActivityForResult(Intent intent, int requestCode, Bundle options) {
         // Once: a later save dialog that didn't name its file (the log window's, say) starts empty.
@@ -155,7 +175,9 @@ public class GameActivity extends SDLActivity {
         super.startActivityForResult(intent, requestCode, options);
     }
 
-    /** The touch layer's buzz (WindowSdlPosix.cpp, from the engine's thread): a hold, a rest, a group stored. */
+    /**
+     * The touch layer's buzz (WindowSdlPosix.cpp, from the engine's thread): a hold, a rest, a group stored.
+     */
     public void buzz() {
         runOnUiThread(() -> {
             if (mSurface != null) {
@@ -177,12 +199,16 @@ public class GameActivity extends SDLActivity {
         }
     }
 
-    /** Detaches and clears SDL's hidden editor so the next text session starts with a clean IME buffer. */
+    /**
+     * Detaches and clears SDL's hidden editor so the next text session starts with a clean IME buffer.
+     */
     public void clearTextInput() {
         runOnUiThread(this::detachTextEdit);
     }
 
-    /** Replaces SDL's hidden editor with a fresh {@link ScfaTextEdit} (new view/field id and empty InputConnection). */
+    /**
+     * Replaces SDL's hidden editor with a fresh {@link ScfaTextEdit} (new view/field id and empty InputConnection).
+     */
     public void prepareTextInput(boolean showNow, int inputType, int x, int y, int w, int h) {
         runOnUiThread(() -> {
             if (mLayout == null) {
@@ -239,12 +265,16 @@ public class GameActivity extends SDLActivity {
         return getSystemService(GameManager.class).getGameMode();
     }
 
-    /** What goes on in the game, for Android (SpeedAndroid.cpp): `mode` is one of GameState's MODE_... numbers. */
+    /**
+     * What goes on in the game, for Android (SpeedAndroid.cpp): `mode` is one of GameState's MODE_... numbers.
+     */
     public void gameState(boolean loading, int mode) {
         getSystemService(GameManager.class).setGameState(new GameState(loading, mode));
     }
 
-    /** The frame rate that the game keeps to, 0 for none (SpeedAndroid.cpp, from a thread of its own). */
+    /**
+     * The frame rate that the game keeps to, 0 for none (SpeedAndroid.cpp, from a thread of its own).
+     */
     public void wantFrameRate(float framesPerSecond) {
         runOnUiThread(() -> {
             frameRate = framesPerSecond;
@@ -254,18 +284,24 @@ public class GameActivity extends SDLActivity {
         });
     }
 
-    /** The wanted rate, for GameSurface when its surface is made (UI thread). */
+    /**
+     * The wanted rate, for GameSurface when its surface is made (UI thread).
+     */
     float wantedFrameRate() {
         return frameRate;
     }
 
-    /** Whether the phone saves power, all of it or in this game (SpeedAndroid.cpp). */
+    /**
+     * Whether the phone saves power, all of it or in this game (SpeedAndroid.cpp).
+     */
     public boolean savesPower() {
         PowerManager power = getSystemService(PowerManager.class);
         return gameMode() == GameManager.GAME_MODE_BATTERY || (power != null && power.isPowerSaveMode());
     }
 
-    /** Android's thermal status for the engine's match log. */
+    /**
+     * Android's thermal status for the engine's match log.
+     */
     public int thermalStatus() {
         PowerManager power = getSystemService(PowerManager.class);
         return power == null ? -1 : power.getCurrentThermalStatus();

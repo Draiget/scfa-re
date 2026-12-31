@@ -81,7 +81,9 @@ namespace moho
     };
 
   protected:
-    // Slots 5-9 in MeshBatch vtable (implemented by concrete batchers).
+    /**
+     * Slots 5-9 in MeshBatch vtable (implemented by concrete batchers).
+     */
     virtual void PrepareBatch(std::int32_t instanceCount) = 0;
     virtual void BindBuffers() = 0;
     virtual void EndBatch() = 0;
@@ -239,16 +241,26 @@ namespace moho
     void ReleaseGpuResources() noexcept;
 
   public:
-    // Static (all-instances) GPU vertex buffer built in Initialize.
+    /**
+     * Static (all-instances) GPU vertex buffer built in Initialize.
+     */
     std::shared_ptr<scfa::gal::VertexBuffer> mStaticVertexBuffer;
-    // Dynamic (per-instance) GPU vertex buffer grown by PrepareBatch.
-    // FAF: stays empty; the records go to the shared instance ring buffer.
+    /**
+     * Dynamic (per-instance) GPU vertex buffer grown by PrepareBatch.
+     * FAF: stays empty; the records go to the shared instance ring buffer.
+     */
     std::shared_ptr<scfa::gal::VertexBuffer> mDynamicVertexBuffer;
-    // CPU scratch buffer for per-instance vertex staging.
+    /**
+     * CPU scratch buffer for per-instance vertex staging.
+     */
     void* mScratchVertexData = nullptr;
-    // Added in our engine implementation (ren_WreckGlow): the mesh is a wreck's, by its shader.
+    /**
+     * Added in our engine implementation (ren_WreckGlow): the mesh is a wreck's, by its shader.
+     */
     bool mIsWreckage = false;
-    // Added in our engine implementation (ren_ModernProps): a missile's, unit's or effect's mesh, not a map's.
+    /**
+     * Added in our engine implementation (ren_ModernProps): a missile's, unit's or effect's mesh, not a map's.
+     */
     bool mIsNoProp = false;
     /**
      * Added in our engine implementation: names this batch in the instances whose bones a frame wrote for it; an

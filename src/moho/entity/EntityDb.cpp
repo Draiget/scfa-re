@@ -85,8 +85,10 @@ namespace moho
 
 namespace
 {
-  // Packed EntId layout used by family/source allocation:
-  // [31..28]=family, [27..20]=source index, [19..0]=serial.
+  /**
+   * Packed EntId layout used by family/source allocation:
+   * [31..28]=family, [27..20]=source index, [19..0]=serial.
+   */
   constexpr moho::EEntityIdBitMask kEntityIdFamilySourceMask =
     moho::EEntityIdBitMask::Family | moho::EEntityIdBitMask::Source;
   constexpr std::uint32_t kEntityIdFamilySourceMaskRaw = moho::ToMask(kEntityIdFamilySourceMask);

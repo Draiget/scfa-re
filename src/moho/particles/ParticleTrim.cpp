@@ -293,7 +293,9 @@ namespace moho::particletrim
 
   namespace
   {
-    // The level a card reads isn't exact: the least size of a square is that much above the one the level begins at.
+    /**
+     * The level a card reads isn't exact: the least size of a square is that much above the one the level begins at.
+     */
     constexpr double kLevelSlack = 1.25;
 
     [[nodiscard]] double Texels(

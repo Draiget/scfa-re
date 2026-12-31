@@ -72,7 +72,9 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mLeanCompute; // ren_AtmosphereLean
     std::shared_ptr<scfa::gal::GpuProgram> mPackedLeanCompute;
     std::shared_ptr<scfa::gal::GpuProgram> mBounds;
-    // ren_AtmosphereVolume: the volume's programs and its two buffers (cells, then the summed cells).
+    /**
+     * ren_AtmosphereVolume: the volume's programs and its two buffers (cells, then the summed cells).
+     */
     std::shared_ptr<scfa::gal::GpuProgram> mFroxels;
     std::shared_ptr<scfa::gal::GpuProgram> mFroxelSum;
     std::shared_ptr<scfa::gal::GpuProgram> mFroxelApply;
@@ -99,7 +101,9 @@ namespace moho
     float mLowGround = 0.0f;   // the map's low ground: a fifth of its samples lie under it
     float mHeightRange = 0.0f; // highest sample less lowest
     bool mBaked = false;
-    // A change of the same field (a building's flattened ground, the map editor's brush) repacks it a slice a frame.
+    /**
+     * A change of the same field (a building's flattened ground, the map editor's brush) repacks it a slice a frame.
+     */
     std::vector<std::uint32_t> mPacked; // the heights as uploaded, two samples per element
     bool mRepacking = false;
     std::uint64_t mRepackRevision = 0U; // the revision the repack under way reads

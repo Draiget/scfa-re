@@ -51,7 +51,9 @@ namespace moho::groundsun
 
     bool gStored = false;
 
-    // Written on every call: an effect built again starts with its own value.
+    /**
+     * Written on every call: an effect built again starts with its own value.
+     */
     void SetReuse(
       const bool on
     )

@@ -267,9 +267,11 @@ namespace
     EXPECT_EQ(Str("return other.options.touch_scheme"), "griff");
   }
 
-  // FAF puts some of a profile's own values into console commands too, beside its options (its overlay filters and
-  // range rings: ConExecute(key .. ' ' .. tostring(value))), and the console runs what follows a ';' as a command of
-  // its own. A table goes into none whole: FAF's escaped notify messages stay.
+  /**
+   * FAF puts some of a profile's own values into console commands too, beside its options (its overlay filters and
+   * range rings: ConExecute(key .. ' ' .. tostring(value))), and the console runs what follows a ';' as a command of
+   * its own. A table goes into none whole: FAF's escaped notify messages stay.
+   */
   TEST_F(
     LuaLauncherProfileFile,
     AnImportLeavesOutWhatCouldEndACommandOutsideTheOptionsToo

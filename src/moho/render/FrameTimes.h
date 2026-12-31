@@ -10,9 +10,11 @@
 
 #include "moho/render/FrameRateRules.h"
 
-// Added in our engine implementation (issue #1355): what a benchmark says about the frames it counted. Numbers alone,
-// so tests/render/FrameTimesTests.cpp holds them without a window. The slowest frames and the limit are named by the
-// rules of the performance panel, so the two never disagree.
+/**
+ * Added in our engine implementation (issue #1355): what a benchmark says about the frames it counted. Numbers alone,
+ * so tests/render/FrameTimesTests.cpp holds them without a window. The slowest frames and the limit are named by the
+ * rules of the performance panel, so the two never disagree.
+ */
 namespace moho::benchmark
 {
   struct Result

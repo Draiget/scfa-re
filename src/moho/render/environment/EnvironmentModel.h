@@ -71,7 +71,9 @@ namespace moho::environment
   {
     std::uint32_t given = 0U;
 
-    // Time of day.
+    /**
+     * Time of day.
+     */
     std::uint32_t cycle = 1U; // 1: the hour runs with game time from `hour`; 0: it stays at `hour`
     float hour = 10.0f;       // 0 to 24; 12 is noon, when the sun stands where the map put it
     float dayMinutes = 30.0f; // minutes of game time a whole day and night take
@@ -80,7 +82,9 @@ namespace moho::environment
     float nightColour[3] = {0.62f, 0.74f, 1.0f};
     float duskColour[3] = {1.0f, 0.56f, 0.32f};
 
-    // Weather: one kind, or a programme of steps (the programme wins while it has steps).
+    /**
+     * Weather: one kind, or a programme of steps (the programme wins while it has steps).
+     */
     Weather weather = Weather::Clear;
     float weatherAmount = 1.0f;
     float weatherRamp = 60.0f; // seconds for the ground to get wet or snowed over
@@ -88,7 +92,9 @@ namespace moho::environment
     std::uint32_t stepCount = 0U;
     std::array<WeatherStep, kMaxWeatherSteps> steps{};
 
-    // Fog (the height fog and haze of ren_Atmosphere).
+    /**
+     * Fog (the height fog and haze of ren_Atmosphere).
+     */
     float fogDensity = 1.0f;                 // times the player's density, 0 to 4
     float fogHeight = 0.0f;                  // world units the fog stands over the low ground; 0 keeps the player's
     float fogColour[3] = {1.0f, 1.0f, 1.0f}; // tints the fog's own colour

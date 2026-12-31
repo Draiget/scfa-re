@@ -210,7 +210,9 @@ namespace fa
       return is_sso() ? myRes == 15U : bx.ptr != nullptr;
     }
 
-    // ReSharper disable once IdentifierTypo
+    /**
+     * ReSharper disable once IdentifierTypo
+     */
     static constexpr std::size_t npos = static_cast<std::size_t>(-1);
 
     /**

@@ -150,19 +150,27 @@ namespace moho
       std::string path;
       Clock::time_point lastLocalAsk{};
       bool askedBefore{false};
-      // The asking player's own decisions, taken on the main thread.
+      /**
+       * The asking player's own decisions, taken on the main thread.
+       */
       bool wantEnd{false};
       ESaveVoteEnd endReason{ESaveVoteEnd::Failed};
-      // Issue #580, "Save and rehost": the players who dropped out. Every player ejects them once all agree, and saves
-      // at the beat where their game leaves them (the eject's agreed cut), before the sim hands their army away.
+      /**
+       * Issue #580, "Save and rehost": the players who dropped out. Every player ejects them once all agree, and saves
+       * at the beat where their game leaves them (the eject's agreed cut), before the sim hands their army away.
+       */
       bool rehost{false};
       std::vector<int> dropped;
-      // This player's yes to a rehost, kept back until this game has lost the dropped players too.
+      /**
+       * This player's yes to a rehost, kept back until this game has lost the dropped players too.
+       */
       bool yesWaits{false};
     };
 
-    // Set by the driver's check when the cut save was taken (issue #580): a cut that passes without it means the save
-    // missed it.
+    /**
+     * Set by the driver's check when the cut save was taken (issue #580): a cut that passes without it means the save
+     * missed it.
+     */
     std::atomic<bool> sCutTaken{false};
 
     std::mutex sLock;
@@ -1956,7 +1964,9 @@ namespace moho
   namespace
   {
     void PrepareRestoreOrThrow(SWldSessionInfo& sessionInfo);
-    // `/restoresave` is taken by the first multiplayer game of the process only.
+    /**
+     * `/restoresave` is taken by the first multiplayer game of the process only.
+     */
     bool sRestoreArgTaken = false;
   } // namespace
 
@@ -2281,18 +2291,24 @@ namespace moho
 
   namespace
   {
-    // A save file passed over the lobby link to a player who hasn't got it (issue #576). The player asks for a window
-    // of chunks from an offset (SaveWant); the host sends them (SaveChunk) and the player asks for the next window
-    // once the last chunk of this one is in, so a link never holds more than one window. Lobby messages run on the
-    // main thread, as does Lua.
+    /**
+     * A save file passed over the lobby link to a player who hasn't got it (issue #576). The player asks for a window
+     * of chunks from an offset (SaveWant); the host sends them (SaveChunk) and the player asks for the next window
+     * once the last chunk of this one is in, so a link never holds more than one window. Lobby messages run on the
+     * main thread, as does Lua.
+     */
     constexpr std::size_t kChunkBytes = 60000u; // a lobby message stays below 64 KiB
     constexpr std::size_t kWindowChunks = 8u;
     constexpr std::uint64_t kMaxTransferBytes = 512ull << 20;
     constexpr std::size_t kIdBytes = 16u;
-    // A player who asks for more while this much is still unsent isn't taking what they asked for: a player who waits
-    // for each window, as ours do, has none of it unsent.
+    /**
+     * A player who asks for more while this much is still unsent isn't taking what they asked for: a player who waits
+     * for each window, as ours do, has none of it unsent.
+     */
     constexpr std::size_t kMaxUnsentBytes = 2u * kChunkBytes * kWindowChunks;
-    // Nothing came for this long: the ask is repeated.
+    /**
+     * Nothing came for this long: the ask is repeated.
+     */
     constexpr int kAskAgainSeconds = 15;
 
     struct SServedSave

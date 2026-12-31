@@ -196,7 +196,9 @@ TEST(
   }
 }
 
-// Checks only that nothing crashes: there is no thread whose priority could be read.
+/**
+ * Checks only that nothing crashes: there is no thread whose priority could be read.
+ */
 TEST(
   LoaderLift,
   AnEndedLoaderAndNoLoaderAreLeftAlone

@@ -23,7 +23,9 @@ namespace moho
   {
     struct SVoteState
     {
-      // The sim's thread only.
+      /**
+       * The sim's thread only.
+       */
       CStateVote vote;
       std::vector<char> late;        // bytes for the recording, taken by the decoder after the message it decodes
       bool holdCurrent = false;      // the report being decoded stays out of the recording for now

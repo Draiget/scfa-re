@@ -365,8 +365,10 @@ namespace
      "scfa_list_file(build/macos-client \"\")"},
   };
 
-  // It runs without the commands' own files. What it deletes has a name that it has just made up, or that says so
-  // itself.
+  /**
+   * It runs without the commands' own files. What it deletes has a name that it has just made up, or that says so
+   * itself.
+   */
   const std::vector<Never> kLinuxLauncher{
     {"tools/release/linux/scfa-launch",
      "sh",

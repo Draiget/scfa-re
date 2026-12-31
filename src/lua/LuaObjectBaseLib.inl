@@ -1230,8 +1230,10 @@ void lua_settable(
 
 namespace
 {
-  // LUA_CFUNCTION (6) and LUA_TFUNCTION (7) are adjacent tags differing only in
-  // the low bit.
+  /**
+   * LUA_CFUNCTION (6) and LUA_TFUNCTION (7) are adjacent tags differing only in
+   * the low bit.
+   */
   [[nodiscard]] constexpr bool IsCallableTag(
     const int tag
   ) noexcept

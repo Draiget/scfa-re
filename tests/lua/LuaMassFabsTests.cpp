@@ -12,8 +12,10 @@
 
 namespace
 {
-  // FAF's file as far as the hook sees it: its locals, and a panel 104 wide it puts where the player had it. A window
-  // `wide` units across at `scale`, with the tabs, 180 by 72 units, at its top centre.
+  /**
+   * FAF's file as far as the hook sees it: its locals, and a panel 104 wide it puts where the player had it. A window
+   * `wide` units across at `scale`, with the tabs, 180 by 72 units, at its top centre.
+   */
   constexpr const char* kFafsFile = R"(
     local function Value(first)
       local value = { [1] = first }

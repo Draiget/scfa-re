@@ -32,7 +32,9 @@ namespace moho
   {
     constexpr float kSecondsPerLine = 60.0f;
 
-    // The main thread's; the sim's ticks are behind the mutex.
+    /**
+     * The main thread's; the sim's ticks are behind the mutex.
+     */
     std::vector<float> sFrames;
     std::vector<float> sBeats;
     double sSeconds = 0;

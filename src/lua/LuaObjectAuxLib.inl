@@ -382,8 +382,10 @@ int luaopen_base(
   return 0;
 }
 
-// luaV_gettable and the two paths below are mutually recursive: a metatable
-// whose __index is itself a table sends the lookup back around.
+/**
+ * luaV_gettable and the two paths below are mutually recursive: a metatable
+ * whose __index is itself a table sends the lookup back around.
+ */
 const TObject* luaV_getnotable(lua_State* state, const TObject* t, const TObject* key, int loop);
 const TObject* luaV_index(lua_State* state, const TObject* t, const TObject* key, int loop);
 
@@ -878,7 +880,9 @@ const char* lua_tostring(
   return result;
 }
 
-// Defined in LuaParser.cpp, alongside f_parser and SParser.
+/**
+ * Defined in LuaParser.cpp, alongside f_parser and SParser.
+ */
 int luaD_protectedparser(lua_State* L, ZIO* z, int bin);
 
 /**
@@ -928,15 +932,19 @@ int lua_dump(
   return 1;
 }
 
-// One block of a file being loaded. luaL_loadfile keeps this on its own
-// stack and hands it to lua_load as the reader's state.
+/**
+ * One block of a file being loaded. luaL_loadfile keeps this on its own
+ * stack and hands it to lua_load as the reader's state.
+ */
 struct LuaLoadFileState
 {
   FILE* f;
   char buff[512];
 };
 
-// The whole of a string being loaded, handed over in one go.
+/**
+ * The whole of a string being loaded, handed over in one go.
+ */
 struct LuaLoadStringState
 {
   const char* s;

@@ -113,8 +113,10 @@ namespace moho
   class CAiPathFinder : public IPathTraveler, public Broadcaster<const SNavPath&>
   {
   public:
-    // Added in our engine implementation (sim_TypePools): its own dense pool; always deleted as a CAiPathFinder (no
-    // virtual destructor)
+    /**
+     * Added in our engine implementation (sim_TypePools): its own dense pool; always deleted as a CAiPathFinder (no
+     * virtual destructor)
+     */
     SCFA_TYPE_POOLED(
       CAiPathFinder
     )

@@ -66,7 +66,9 @@ namespace
     return lhs.x0 < rhs.x1 && rhs.x0 < lhs.x1 && lhs.z0 < rhs.z1 && rhs.z0 < lhs.z1;
   }
 
-  // `fistp` (round to nearest), then `movsx word`.
+  /**
+   * `fistp` (round to nearest), then `movsx word`.
+   */
   [[nodiscard]] std::int32_t GridCoordFromWorldCenter(
     const float worldCoord,
     const std::uint8_t footprintSize
@@ -75,8 +77,10 @@ namespace
     return static_cast<std::int16_t>(std::lrintf(worldCoord - (static_cast<float>(footprintSize) * 0.5f)));
   }
 
-  // The goal anchor cell placed on the map surface by COORDS_ToWorldPos
-  // (terrain, or the water plane for non-seabed footprints).
+  /**
+   * The goal anchor cell placed on the map surface by COORDS_ToWorldPos
+   * (terrain, or the water plane for non-seabed footprints).
+   */
   [[nodiscard]] moho::math::Vector3f GoalCellToWorldPos(
     const Unit& unit,
     const SAiNavigatorGoal& goal

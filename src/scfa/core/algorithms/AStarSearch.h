@@ -131,8 +131,10 @@ namespace scfa
       return mEntries[0].mNode;
     }
 
-    // Added in our engine implementation (replay keyframes): the heap as it is, entry order
-    // and handles included.
+    /**
+     * Added in our engine implementation (replay keyframes): the heap as it is, entry order
+     * and handles included.
+     */
     [[nodiscard]] const fa::vector<Entry>& Entries() const noexcept
     {
       return mEntries;

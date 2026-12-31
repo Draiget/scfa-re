@@ -32,8 +32,10 @@
 #include "scfa/core/utils/Logging.h"
 #include "legacy/containers/Vector.h"
 
-// Added in our engine implementation: helpers shared with the file these
-// functions came from.
+/**
+ * Added in our engine implementation: helpers shared with the file these
+ * functions came from.
+ */
 using moho::AppendWideRangePreservingOverlap;
 using moho::AppendWideSubstringRangeClamped;
 using moho::AssignWideStringFromNullTerminatedInput;

@@ -57,7 +57,9 @@ private:
     return ::SetInformationJobObject(mJob, JobObjectExtendedLimitInformation, &info, sizeof(info)) != FALSE;
   }
 
-  // A stack page is committed at its first use, and a C++ throw uses many: under the limit that would end the process.
+  /**
+   * A stack page is committed at its first use, and a C++ throw uses many: under the limit that would end the process.
+   */
   [[gnu::noinline]] static void CommitStack()
   {
     volatile char pages[256 * 1024];

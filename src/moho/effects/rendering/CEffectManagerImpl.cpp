@@ -43,8 +43,10 @@
 
 namespace moho
 {
-  // Debug console flags defined in EffectLuaStartupRegistrations.cpp. Each makes its effect class
-  // draw into the sim's debug canvas, which the effect tick on workers does not support.
+  /**
+   * Debug console flags defined in EffectLuaStartupRegistrations.cpp. Each makes its effect class
+   * draw into the sim's debug canvas, which the effect tick on workers does not support.
+   */
   extern bool dbg_EfxBeams;
   extern bool dbg_Emitter;
   extern bool dbg_Trail;
@@ -100,7 +102,9 @@ namespace moho
       std::vector<IEffect*> mDestroyed; // its DestroyEffect calls, in call order
     };
 
-    // Effects per chunk. Chunk boundaries depend only on this and the effect count.
+    /**
+     * Effects per chunk. Chunk boundaries depend only on this and the effect count.
+     */
     constexpr std::size_t kEffectTickGrain = 32;
 
     thread_local SEffectTickChunk* tEffectTickChunk = nullptr;
@@ -108,11 +112,15 @@ namespace moho
     std::vector<IEffect*> sEffectTickSnapshot;
     std::vector<std::unique_ptr<SEffectTickChunk>> sEffectTickChunks;
 
-    // Added in our engine implementation (sim_WalkMemo): the order the effects were
-    // walked in last time.
+    /**
+     * Added in our engine implementation (sim_WalkMemo): the order the effects were
+     * walked in last time.
+     */
     CWalkMemo sEffectMemo;
-    // Added in our engine implementation (issue #720): the same for a manager with no sim, whose effects tick on the
-    // window's thread while a sim in this process may walk its own.
+    /**
+     * Added in our engine implementation (issue #720): the same for a manager with no sim, whose effects tick on the
+     * window's thread while a sim in this process may walk its own.
+     */
     CWalkMemo sHostedEffectMemo;
 
     /**
@@ -258,7 +266,9 @@ namespace moho
       effect.Interpolate();
     }
 
-    // Plan WP9.1 (EffectOps.h): an op names a blueprint by its id.
+    /**
+     * Plan WP9.1 (EffectOps.h): an op names a blueprint by its id.
+     */
     [[nodiscard]] const char* EffectOpBlueprint(
       const REffectBlueprint* const blueprint
     ) noexcept
@@ -520,7 +530,9 @@ namespace moho
     effect->ListLinkBefore(&mDestroyedEffects);
   }
 
-  // Plan WP9.1 (EffectOps.h): null in the game.
+  /**
+   * Plan WP9.1 (EffectOps.h): null in the game.
+   */
   EffectOpHook gEffectOpHook = nullptr;
 
   const char* EffectOpName(

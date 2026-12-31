@@ -317,8 +317,10 @@ namespace
       return image;
     }
 
-    // Upscales the `source` rectangle of `input` into the `dest` rectangle of a fresh target of `outWidth` x
-    // `outHeight` (cleared to `clear`).
+    /**
+     * Upscales the `source` rectangle of `input` into the `dest` rectangle of a fresh target of `outWidth` x
+     * `outHeight` (cleared to `clear`).
+     */
     Image RunUpscale(
       const Image& input,
       const RenderScaleRect& source,
@@ -350,8 +352,10 @@ namespace
   // ---- the scene
   // -----------------------------------------------------------------------------------------------------------------------------
 
-  // The truth at full resolution: a flat grey left third, a ramp, a diagonal black/white edge and a thin dark line on
-  // white.
+  /**
+   * The truth at full resolution: a flat grey left third, a ramp, a diagonal black/white edge and a thin dark line on
+   * white.
+   */
   float Truth(
     const double x,
     const double y,
@@ -376,8 +380,10 @@ namespace
     return distance < 0.65 ? 0.1f : 1.0f;
   }
 
-  // Box-filtered render of the truth at `width` x `height` (what a rasteriser produces after anti-aliasing), 4x4
-  // samples per pixel, as a grey image.
+  /**
+   * Box-filtered render of the truth at `width` x `height` (what a rasteriser produces after anti-aliasing), 4x4
+   * samples per pixel, as a grey image.
+   */
   Image Render(
     const int width,
     const int height,
@@ -404,7 +410,9 @@ namespace
     return image;
   }
 
-  // Plain bilinear upscale of `source` to `width` x `height`, the baseline the upscaler has to beat.
+  /**
+   * Plain bilinear upscale of `source` to `width` x `height`, the baseline the upscaler has to beat.
+   */
   Image Bilinear(
     const Image& source,
     const int width,
@@ -538,7 +546,9 @@ namespace
     );
   }
 
-  // A view rectangle that does not start at the origin lands where it should, and nothing outside it is touched.
+  /**
+   * A view rectangle that does not start at the origin lands where it should, and nothing outside it is touched.
+   */
   void TestOffsetRectangle(
     Runner& runner
   )
@@ -675,7 +685,9 @@ TEST(
   TestArithmetic();
 }
 
-// ren_RenderScale 0, Automatic: the world keeps to about 1.5 million pixels on any screen.
+/**
+ * ren_RenderScale 0, Automatic: the world keeps to about 1.5 million pixels on any screen.
+ */
 TEST(
   RenderScale,
   AutomaticCapsThePixelsNotTheShare
@@ -698,8 +710,10 @@ TEST(
   EXPECT_FLOAT_EQ(AutomaticRenderScale(0.0f, 0.0f), 1.0f); // a window that isn't there yet
 }
 
-// Backdrop mode (src/moho/render/Backdrop.h): the launcher's battle behind its pages is drawn at fewer frames and a
-// smaller scale, never at more than the player's own settings, and unchanged when the mode is off.
+/**
+ * Backdrop mode (src/moho/render/Backdrop.h): the launcher's battle behind its pages is drawn at fewer frames and a
+ * smaller scale, never at more than the player's own settings, and unchanged when the mode is off.
+ */
 TEST(
   RenderScale,
   BackdropModeOnlyLowersTheCost
@@ -729,9 +743,11 @@ TEST(
   EXPECT_FLOAT_EQ(REN_BackdropScaleFor(true, 1.0f / 3.0f, 0.5f), 1.0f / 3.0f); // the player's own 33 %
 }
 
-// Fast enlarging stands in only for the light settings it replaces: FXAA or none, Sharpening Low or off, no TAA, and
-// not the diagnostic sharpness. The pass grades the colours itself, so the grade doesn't matter. Any scale below 1 may
-// use it: a player who picks a small one wants speed.
+/**
+ * Fast enlarging stands in only for the light settings it replaces: FXAA or none, Sharpening Low or off, no TAA, and
+ * not the diagnostic sharpness. The pass grades the colours itself, so the grade doesn't matter. Any scale below 1 may
+ * use it: a player who picks a small one wants speed.
+ */
 TEST(
   RenderScale,
   FastScaleOnlyOverLightPostSettings
@@ -746,7 +762,9 @@ TEST(
   EXPECT_FALSE(CanUseFastScale(true, 0, 1, 0.25f, -1.0f));
 }
 
-// What the console's values make of the grade, for this pass and moho's PostRenderer alike.
+/**
+ * What the console's values make of the grade, for this pass and moho's PostRenderer alike.
+ */
 TEST(
   RenderScale,
   GradeValues
@@ -825,7 +843,9 @@ TEST_F(
   TestSharpen(runner);
 }
 
-// Bloom takes the glow from the frame's alpha: it comes through both passes, each pixel with its nearest texel's.
+/**
+ * Bloom takes the glow from the frame's alpha: it comes through both passes, each pixel with its nearest texel's.
+ */
 TEST_F(
   RenderScaleShaders,
   GlowComesThrough
@@ -848,8 +868,10 @@ TEST_F(
   }
 }
 
-// A world drawn larger than its view: each pixel is the average of what it covers, held against the same sum here. The
-// view is a part of both targets, so a texel or a pixel beside it that came in would show.
+/**
+ * A world drawn larger than its view: each pixel is the average of what it covers, held against the same sum here. The
+ * view is a part of both targets, so a texel or a pixel beside it that came in would show.
+ */
 TEST_F(
   RenderScaleShaders,
   ShrinkAveragesWhatAPixelCovers
@@ -916,7 +938,9 @@ TEST_F(
   }
 }
 
-// The pass reads only its own view's texels: an edge at the view's border keeps out the grey around it.
+/**
+ * The pass reads only its own view's texels: an edge at the view's border keeps out the grey around it.
+ */
 TEST_F(
   RenderScaleShaders,
   FastScaleStaysInItsView
@@ -963,8 +987,10 @@ TEST_F(
   }
 }
 
-// The one pass grades the picture as the usual passes' last one does (ColourGrade.h), and leaves alpha, the glow,
-// alone.
+/**
+ * The one pass grades the picture as the usual passes' last one does (ColourGrade.h), and leaves alpha, the glow,
+ * alone.
+ */
 TEST_F(
   RenderScaleShaders,
   FastScaleGradingMatchesPost

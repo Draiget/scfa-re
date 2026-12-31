@@ -68,8 +68,10 @@ namespace
     ownerUnit->RunScript(kOnFerryPointSetScriptName);
   }
 
-  // IsInCategory("FACTORY"), a non-null AiBuilder, then IsMobile -- the flag is set only when
-  // it returns false.
+  /**
+   * IsInCategory("FACTORY"), a non-null AiBuilder, then IsMobile -- the flag is set only when
+   * it returns false.
+   */
   [[nodiscard]] bool IsStationaryFactoryWithBuilder(
     const moho::Unit* const unit
   )
@@ -106,7 +108,9 @@ namespace
     }
   }
 
-  // Owns the teardown of one local route-command vector.
+  /**
+   * Owns the teardown of one local route-command vector.
+   */
   struct ScopedRouteCommandVector
   {
     fa::vector<moho::WeakPtr<moho::CUnitCommand>> commands{};

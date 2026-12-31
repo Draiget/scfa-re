@@ -29,11 +29,13 @@ namespace moho
   {
     const char* mBoneName;
     std::int32_t mParentBoneIndex;
-    // The bone's rest transform in parent space. CAnimationManipulator::
-    // MoveManipulator inverts it, and CAniDefaultSkel seeds the orientation's
-    // scalar lane with 1.0f, the identity quaternion. Layout is orient_
-    // (w,x,y,z) then pos_, exactly the SCM bone record's rotation lanes followed
-    // by its position lanes, which CAniSkel's loader copies verbatim.
+    /**
+     * The bone's rest transform in parent space. CAnimationManipulator::
+     * MoveManipulator inverts it, and CAniDefaultSkel seeds the orientation's
+     * scalar lane with 1.0f, the identity quaternion. Layout is orient_
+     * (w,x,y,z) then pos_, exactly the SCM bone record's rotation lanes followed
+     * by its position lanes, which CAniSkel's loader copies verbatim.
+     */
     VTransform mLocalTransform;
     VTransform mBoneTransform;
     float mBoundsMinX;

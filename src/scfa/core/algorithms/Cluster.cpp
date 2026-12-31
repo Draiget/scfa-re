@@ -466,10 +466,12 @@ namespace scfa::HaStar
       return mOccupationData.Contains(occupationData);
     }
 
-    // Layout-transparent: `ClusterCache::FetchCluster` (below) is
-    // handle-forwarding only and never reaches in here, so there is no
-    // encapsulation to buy by hiding these - keeping them public lets
-    // the offset asserts below run as ordinary namespace-scope checks.
+    /**
+     * Layout-transparent: `ClusterCache::FetchCluster` (below) is
+     * handle-forwarding only and never reaches in here, so there is no
+     * encapsulation to buy by hiding these - keeping them public lets
+     * the offset asserts below run as ordinary namespace-scope checks.
+     */
     ClusterInternalCache<scfa::HaStar::OccupationData> mOccupationData;
     ClusterInternalCache<scfa::HaStar::SubclusterData> mSubclusterData;
   };
@@ -509,12 +511,16 @@ namespace
   constexpr std::array<float, 8> kOctileStepCost = {1.0f, 1.0f, 1.0f, 1.0f, 1.414f, 1.414f, 1.414f, 1.414f};
   constexpr std::array<std::int8_t, 8> kOctileRowDelta = {-1, 0, 1, 0, -1, 1, 1, -1};
   constexpr std::array<std::int8_t, 8> kOctileColDelta = {0, -1, 0, 1, -1, -1, 1, 1};
-  // Diagonal neighbours (k>=4) may only relax once both of their orthogonal
-  // neighbours have already been settled this expansion; orthogonals (k<4)
-  // have no prerequisite.
+  /**
+   * Diagonal neighbours (k>=4) may only relax once both of their orthogonal
+   * neighbours have already been settled this expansion; orthogonals (k<4)
+   * have no prerequisite.
+   */
   constexpr std::array<std::uint8_t, 8> kNeighborPrereqMask = {0u, 0u, 0u, 0u, 3u, 6u, 12u, 9u};
 
-  // 9x9 expansion grid: cell (row z, column x) lives at grid[9*z + x].
+  /**
+   * 9x9 expansion grid: cell (row z, column x) lives at grid[9*z + x].
+   */
   constexpr std::int32_t kEdgeSearchGridSpan = 9;
   constexpr std::int32_t kEdgeSearchGridCells = kEdgeSearchGridSpan * kEdgeSearchGridSpan; // 81
 
@@ -971,8 +977,10 @@ namespace scfa::HaStar
       public scfa::AStarSearch<SubclusterCell, SubclusterSearch, SubclusterCellTraits, false, SubclusterNodeTable>
     {
     public:
-      // The merge is a plain shortest-path relaxation: no heuristic, no
-      // closest-cell tracking.
+      /**
+       * The merge is a plain shortest-path relaxation: no heuristic, no
+       * closest-cell tracking.
+       */
       [[nodiscard]] float GetHeuristicCost(
         const SubclusterCell&
       ) const noexcept
@@ -1269,8 +1277,10 @@ namespace scfa::HaStar
     DestroySubclusterStorage(*this);
   }
 
-  // Added in our engine implementation (sim_PathReplay): the dirty stamps of the maps a recorded path
-  // search read (Cluster.h).
+  /**
+   * Added in our engine implementation (sim_PathReplay): the dirty stamps of the maps a recorded path
+   * search read (Cluster.h).
+   */
   std::uint32_t gClusterDirtySerial = 0u;
   std::uint32_t gClusterMapEpoch = 0u;
   void (*gClusterMapGoneHook)() = nullptr;

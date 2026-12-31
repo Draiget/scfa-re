@@ -202,8 +202,10 @@ void moho::register_EntitySetTemplateUnitVectorTypeStartup()
   (void)register_EntitySetTemplateUnitVectorType();
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   register_EntitySetTemplateUnitVectorType_50022b,
   moho::register_EntitySetTemplateUnitVectorType

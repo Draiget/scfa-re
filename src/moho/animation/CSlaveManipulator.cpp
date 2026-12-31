@@ -68,8 +68,10 @@ namespace
     return out;
   }
 
-  // See the Doxygen comment on the declaration (CSlaveManipulator.h) for the
-  // full per-instantiation address list.
+  /**
+   * See the Doxygen comment on the declaration (CSlaveManipulator.h) for the
+   * full per-instantiation address list.
+   */
   moho::CSlaveManipulatorSerializer gCSlaveManipulatorSerializer;
 
   [[nodiscard]] moho::CSlaveManipulatorTypeInfo* AcquireCSlaveManipulatorTypeInfo()

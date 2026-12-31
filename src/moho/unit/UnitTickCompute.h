@@ -225,13 +225,17 @@ namespace moho
     bool mHasHeadCommand;
     bool mCollisionsOff;
 
-    // The unit's attributes.
+    /**
+     * The unit's attributes.
+     */
     float mMoveSpeedMult;
     float mAccelerationMult;
     float mTurnMult;
     float mRegenRate;
 
-    // Hints that say "may have", where the unit was just seen to have none.
+    /**
+     * Hints that say "may have", where the unit was just seen to have none.
+     */
     std::uint8_t mEmptyTaskHints;
     bool mGuardedByEmpty;
     bool mEconomyEventsEmpty;
@@ -249,19 +253,25 @@ namespace moho
     CPathPoint mWaypoint;
     bool mNavigatorIdle;
 
-    // A weapon whose target the body turns to.
+    /**
+     * A weapon whose target the body turns to.
+     */
     bool mHasSlavedTarget;
     bool mSlavedWeaponKnown; // the weapon has a blueprint
     float mSlavedArcRange;
     moho::math::Vector3f mSlavedTargetPosition;
 
-    // What the collision box touches now (`mGathers`), else what it touched when the unit last looked.
+    /**
+     * What the collision box touches now (`mGathers`), else what it touched when the unit last looked.
+     */
     bool mGathers;
     bool mClearsContacts; // the unit looks, but may not gather this tick
     std::uint32_t mContactCount;
     SUnitContact mContacts[kMaxContacts];
 
-    // The economy.
+    /**
+     * The economy.
+     */
     bool mConsumes; // the unit has a request and its consumption is on
     bool mHasRequest;
     bool mProduces;
@@ -313,7 +323,9 @@ namespace moho
   {
     static constexpr std::size_t kMaxPushes = 12u;
 
-    // The unit's new state.
+    /**
+     * The unit's new state.
+     */
     bool mScrolls;
     SScrollState mScroll;
     SOpaqueHandle mFormationLayer;
@@ -334,7 +346,9 @@ namespace moho
     bool mClearsGuardedByHint;
     bool mClearsEconomyHint;
 
-    // What it does to others, in this order.
+    /**
+     * What it does to others, in this order.
+     */
     SOpaqueHandle mFormationLeader; // the unit's link to its leader
     bool mRelinksContacts;          // the links to the contacts are dropped and, with `mLinksContacts`, made anew
     bool mLinksContacts;

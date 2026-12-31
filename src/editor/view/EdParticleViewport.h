@@ -113,7 +113,9 @@ namespace scfa::editor
     std::uint64_t mImage = 0;
     moho::ID3DDeviceResources::RenderTargetHandle mTarget;
     moho::ID3DDeviceResources::DepthStencilHandle mDepth;
-    // The targets a resize replaced: the frame's panels were built with their image, so they live one frame more.
+    /**
+     * The targets a resize replaced: the frame's panels were built with their image, so they live one frame more.
+     */
     moho::ID3DDeviceResources::RenderTargetHandle mRetired;
     moho::ID3DDeviceResources::DepthStencilHandle mRetiredDepth;
   };

@@ -13,7 +13,9 @@ namespace scfa::editor
 {
   namespace
   {
-    // The Emitter node's parameters, in order.
+    /**
+     * The Emitter node's parameters, in order.
+     */
     enum EmitterParam : std::size_t
     {
       kName,
@@ -30,7 +32,9 @@ namespace scfa::editor
       kMed,
       kHigh,
     };
-    // The Emitter node's inputs: the 21 curves, then the texture and the ramp.
+    /**
+     * The Emitter node's inputs: the 21 curves, then the texture and the ramp.
+     */
     constexpr int kTexturePin = kEmitterCurveCount;
     constexpr int kRampPin = kEmitterCurveCount + 1;
 

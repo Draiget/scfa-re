@@ -11,7 +11,9 @@ namespace scfa::replays
 {
   namespace
   {
-    // The names that report.json has for the numbers of headless's lines, in their order.
+    /**
+     * The names that report.json has for the numbers of headless's lines, in their order.
+     */
     constexpr std::array kSpyNames =
       {"keys", "view_beats", "no_route", "outside", "raw", "undecoded", "unmarked", "unrouted_writes", "guard"};
     constexpr std::array kSpyFailing = {"outside", "raw", "undecoded", "guard"};

@@ -506,10 +506,14 @@ namespace
     }
   );
 
-  // The same bytes: what the comparison itself loses.
+  /**
+   * The same bytes: what the comparison itself loses.
+   */
   constexpr double kExact = 1e-6;
 
-  // The rounding of three steps, and the 1/256 of a pixel a card places its reads with.
+  /**
+   * The rounding of three steps, and the 1/256 of a pixel a card places its reads with.
+   */
   constexpr double kRounding = 3.0;
 } // namespace
 

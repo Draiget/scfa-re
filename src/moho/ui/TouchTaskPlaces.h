@@ -9,7 +9,9 @@
 
 namespace moho::touch::task
 {
-  // A task's argument (host::Task): two places of the picture go in it.
+  /**
+   * A task's argument (host::Task): two places of the picture go in it.
+   */
   using Argument = std::uint64_t;
 
   /**

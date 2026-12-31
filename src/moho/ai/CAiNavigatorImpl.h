@@ -24,8 +24,10 @@ namespace moho
     public InstanceCounter<CAiNavigatorImpl>
   {
   public:
-    // Added in our engine implementation (sim_UnitParts, 64-bit): a unit's own one sits in the
-    // block behind the unit (moho/core/PartSlab.h).
+    /**
+     * Added in our engine implementation (sim_UnitParts, 64-bit): a unit's own one sits in the
+     * block behind the unit (moho/core/PartSlab.h).
+     */
     SCFA_PART_SLAB_ALLOCATED
 
     CAiNavigatorImpl();

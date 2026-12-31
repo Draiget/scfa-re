@@ -28,9 +28,11 @@ bool ScfaStratumShown(float weight)
 
 )HLSL";
 
-    // The blend functions of terrain.fx whose result at weight 0 doesn't depend on the layer or its height, as their
-    // text without spaces. In a file that has another text under one of these names, the layers blended with it are
-    // left as they are.
+    /**
+     * The blend functions of terrain.fx whose result at weight 0 doesn't depend on the layer or its height, as their
+     * text without spaces. In a file that has another text under one of these names, the layers blended with it are
+     * left as they are.
+     */
     struct Blend
     {
       const char* name;

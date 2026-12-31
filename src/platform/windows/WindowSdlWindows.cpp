@@ -61,8 +61,10 @@ namespace
   LRESULT CALLBACK
   SubclassProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam, UINT_PTR subclassId, DWORD_PTR referenceData);
 
-  // The SDL child window of ours (the viewport) at a screen point in `window`'s client area, or null. Only `window`'s
-  // own children are looked at, so another program's window in front (an overlay) doesn't hide the viewport.
+  /**
+   * The SDL child window of ours (the viewport) at a screen point in `window`'s client area, or null. Only `window`'s
+   * own children are looked at, so another program's window in front (an overlay) doesn't hide the viewport.
+   */
   [[nodiscard]] HWND OwnChildAt(
     HWND const window,
     const POINT screenPoint
@@ -81,8 +83,10 @@ namespace
     return ::GetWindowSubclass(child, &SubclassProc, kSubclassId, &reference) != FALSE ? child : nullptr;
   }
 
-  // The child windows' class procedure. SDL reports a child's wheel itself and then calls this; DefWindowProc passed
-  // the wheel on to the frame, which SDL reported again for the frame.
+  /**
+   * The child windows' class procedure. SDL reports a child's wheel itself and then calls this; DefWindowProc passed
+   * the wheel on to the frame, which SDL reported again for the frame.
+   */
   LRESULT CALLBACK ChildWindowProc(
     HWND const window,
     UINT const message,
@@ -367,8 +371,10 @@ namespace platform::window::sdl
     return HwndOf(window);
   }
 
-  // A Win32 child window, as the 2.4.2 window library made the engine's child windows (the viewport), handed to SDL to
-  // report its input (SDL_PROP_WINDOW_CREATE_WIN32_HWND_POINTER).
+  /**
+   * A Win32 child window, as the 2.4.2 window library made the engine's child windows (the viewport), handed to SDL to
+   * report its input (SDL_PROP_WINDOW_CREATE_WIN32_HWND_POINTER).
+   */
   SDL_Window* CreateChild(
     SDL_Window* const parent,
     const int x,

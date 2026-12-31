@@ -61,7 +61,9 @@ namespace scfa::gal::effects
     }
 
   private:
-    // A lambda, as the standard library's member functions may not have their address taken.
+    /**
+     * A lambda, as the standard library's member functions may not have their address taken.
+     */
     static constexpr auto IsEmpty = [](const std::deque<Job>& jobs) noexcept {
       return jobs.empty();
     };

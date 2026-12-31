@@ -106,7 +106,9 @@ namespace
   constexpr std::uint32_t kPrivate = 6;
   constexpr std::uint32_t kBuiltInPosition = 0;
 
-  // Result ids.
+  /**
+   * Result ids.
+   */
   enum : std::uint32_t
   {
     kFloat = 1,

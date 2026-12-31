@@ -228,7 +228,9 @@ static void TestSwitchAndHybridSafety()
   std::println("TestSwitchAndHybridSafety passed.");
 }
 
-// The checks abort on failure (TEST_ASSERT), worker threads included, which fails the run.
+/**
+ * The checks abort on failure (TEST_ASSERT), worker threads included, which fails the run.
+ */
 TEST(
   FixedSlabPool,
   BasicAllocation
@@ -279,8 +281,10 @@ TEST(
   TestSwitchAndHybridSafety();
 }
 
-// The entity pool's blocks (MemoryPool): on a cache line in 64-bit builds, side by side on x86, never overlapping,
-// every one owned by the pool, also across chunks and for a block size that is no multiple of the alignment.
+/**
+ * The entity pool's blocks (MemoryPool): on a cache line in 64-bit builds, side by side on x86, never overlapping,
+ * every one owned by the pool, also across chunks and for a block size that is no multiple of the alignment.
+ */
 TEST(
   MemoryPool,
   BlocksArePlacedAndOwned
@@ -316,8 +320,10 @@ TEST(
   EXPECT_EQ(pool.Allocate(), freed);
 }
 
-// Chunks that come at mixed addresses, as in a game where several pools and everything else share one heap: every block
-// is owned by its own pool and by no other.
+/**
+ * Chunks that come at mixed addresses, as in a game where several pools and everything else share one heap: every block
+ * is owned by its own pool and by no other.
+ */
 TEST(
   MemoryPool,
   ChunksAtMixedAddressesAreOwned

@@ -122,8 +122,10 @@ namespace
     }
 
   private:
-    // What the functions work on. `odd` has methods that are called in the middle of a read, a sum and a comparison:
-    // one fails, one collects, one waits inside a coroutine, which is an error there.
+    /**
+     * What the functions work on. `odd` has methods that are called in the middle of a read, a sum and a comparison:
+     * one fails, one collects, one waits inside a coroutine, which is an error there.
+     */
     static constexpr const char* kStart = R"lua(
 function empty() end
 weak = setmetatable({}, { __mode = 'v' })
@@ -543,8 +545,10 @@ end
     }
   }
 
-  // A compiled chunk from somewhere else may hold opcodes that Lua has no meaning for: they do nothing, as without the
-  // switch, and never run as joined ones.
+  /**
+   * A compiled chunk from somewhere else may hold opcodes that Lua has no meaning for: they do nothing, as without the
+   * switch, and never run as joined ones.
+   */
   TEST_F(
     LuaJoinedOps,
     ForeignOpcodesAreNotJoined
