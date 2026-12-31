@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-31 · up to [`961e007`](https://github.com/Draiget/scfa-re/commit/961e007c065ef7d89a0dd0e3aad531c7beaed003) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-31 · up to [`bea55d3`](https://github.com/Draiget/scfa-re/commit/bea55d34bd7014bd4a88aa23d4d87f0a3603260e) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 62 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 54 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 93
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 62 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 54 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 94
 
 ## Speed
 
@@ -108,6 +108,7 @@ On master, in no release yet. Last change 2026-12-31 · up to [`961e007`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Unit groups on the number keys are kept when you load a saved single-player game. <a href="https://github.com/Draiget/scfa-re/commit/6d1ba885b" title="Commit 6d1ba88"><img src="badges/commit.svg" alt="commit 6d1ba88" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The key settings show the key that you set, such as F1, and no longer Alt+1 in its place. The second key for small keyboards is listed after it. <a href="https://github.com/Draiget/scfa-re/commit/2ceea84eb" title="Commit 2ceea84"><img src="badges/commit.svg" alt="commit 2ceea84" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Long games no longer slow down and use more and more memory with some interface mods. <a href="https://github.com/Draiget/scfa-re/commit/8887b39c7" title="Commit 8887b39"><img src="badges/commit.svg" alt="commit 8887b39" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> A lobby screen that broke once no longer brings the classic lobby for good; if you prefer that one, choose it again. <a href="https://github.com/Draiget/scfa-re/commit/bea55d34b" title="Commit bea55d3"><img src="badges/commit.svg" alt="commit bea55d3" height="14" align="absmiddle"></a>
 
 ## Launcher
 

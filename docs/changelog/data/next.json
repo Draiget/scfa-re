@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "961e007c065ef7d89a0dd0e3aad531c7beaed003",
+  "commit": "bea55d34bd7014bd4a88aa23d4d87f0a3603260e",
   "areas": [
     {
       "name": "Speed",
@@ -760,6 +760,13 @@
           ],
           "pulls": [
             1397
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "A lobby screen that broke once no longer brings the classic lobby for good; if you prefer that one, choose it again.",
+          "commits": [
+            "bea55d34b"
           ]
         }
       ]
@@ -1798,6 +1805,8 @@
     "af2c95591",
     "cafa9d65a",
     "a811839dd",
-    "1d4d2e1e8"
+    "1d4d2e1e8",
+    "5971ef6fd",
+    "ae777b161"
   ]
 }
