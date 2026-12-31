@@ -44,8 +44,6 @@ ruff scripts/perf/sampler64.py
 ruff scripts/perf/simsplit.py
 ruff scripts/perf/speedkeys.py
 ruff scripts/perf/vault_scan.py
-ruff scripts/server/focus_gate.py
-ruff scripts/server/view_packets_compare.py
 ruff tests/featab/frames.py
 ruff tests/lights/ingame/analyze.py
 ruff tests/lights/ingame/probe.py
@@ -86,8 +84,6 @@ ruff tools/scenarios/water-levels/make_map.py
 ruff tools/scenarios/water-levels/scmap.py
 ruff tools/scenarios/water-rivers/make_junction_map.py
 ruff tools/scenarios/water-rivers/make_map.py
-ruff tools/server-i2/i2.py
-ruff tools/server-shadow/shadow.py
 ruff tools/simspeed/lobby.py
 ruff tools/simspeed/mkprobe.py
 ruff tools/simspeed/predict.py
@@ -110,8 +106,6 @@ ruff-format scripts/perf/sampler64.py
 ruff-format scripts/perf/simsplit.py
 ruff-format scripts/perf/speedkeys.py
 ruff-format scripts/perf/vault_scan.py
-ruff-format scripts/server/focus_gate.py
-ruff-format scripts/server/view_packets_compare.py
 ruff-format tests/featab/frames.py
 ruff-format tests/lights/ingame/analyze.py
 ruff-format tests/lights/ingame/probe.py
@@ -152,8 +146,6 @@ ruff-format tools/scenarios/water-levels/make_map.py
 ruff-format tools/scenarios/water-levels/scmap.py
 ruff-format tools/scenarios/water-rivers/make_junction_map.py
 ruff-format tools/scenarios/water-rivers/make_map.py
-ruff-format tools/server-i2/i2.py
-ruff-format tools/server-shadow/shadow.py
 ruff-format tools/simspeed/lobby.py
 ruff-format tools/simspeed/lobby_vectors.py
 ruff-format tools/simspeed/mkprobe.py

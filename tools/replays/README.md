@@ -21,6 +21,9 @@ The first line takes half a minute once, and does nothing when no source of the 
 | `stage` | Gathers what the games of a plan need into one folder, for the jobs on Windows | `Stage` |
 | `sets` | Makes the replays of [tests/replay_sets](../../tests/replay_sets/README.md) ready for the recorder of call hashes | `Stage`, `Prepare` |
 | `shard` | Plays the replays of one shard, some at a time, and writes a line for each into `results.jsonl`. With `--stretch` it looks at a few beats only, and starts from a point that an earlier run saved. With `--perf` it times them, on Linux | `Shard`, `Prepare`, `Course`, `Stretch`, `Measure` |
+| `views` | Plays each replay for nobody and once for each army, and compares them: [the focus gate](../../docs/servers/FOCUS_GATE.md) | `Views` |
+| `server-game` | Plays the recording of a game server's game again, with other builds of `headless`, and compares each beat with what the server computed; or holds the logs of the original game against it. The verdict goes into the server's `result.json` | `ServerGame` |
+| `server-watch` | Does that while the game still runs, from another computer, and tells the server at the first difference | `ServerGame` |
 | `report` | Merges the results, writes `report.md` and `report.json`, and fails for a new difference, crash or error | `Report` |
 | `perf-report` | How fast the replays of a timed run (`shard --perf`) were, alone or against another run: `perf.md`, `perf.html`, `perf.json` and `perf.csv` | `PerfReport` |
 | `charts` | Draws the charts of a whole run that the README shows | `Charts` |

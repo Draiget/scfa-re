@@ -136,7 +136,7 @@ namespace scfa::replays
       notes.push_back(std::format("stopped at the job's time limit at beat {}", std::max(0LL, beat)));
       return "not-run";
     }
-    if (crashed_.value_or(true)) {
+    if (Crashed()) {
       notes.push_back(std::format("exit code {}{}", exitCode, crashed_ ? "" : ", no verdict"));
       return "crash";
     }

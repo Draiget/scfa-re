@@ -1635,15 +1635,15 @@ namespace
       }
     }
     // Plan WP16.1 (I2): per-beat digests beside the replay, in headless's formats, so the game's replay played back
-    // elsewhere (Windows x64, x86) compares beat by beat (tools/server-i2): `--digests` the sim's own checksum digest
-    // of every checksummed beat, `--state-digests` what the sim published each beat. The checksums the server records
-    // in its replay are ignored on playback (source 255), hence the side files. `--checksum-period` is
+    // elsewhere (Windows x64, x86) compares beat by beat (`scfa_replays server-game`): `--digests` the sim's own
+    // checksum digest of every checksummed beat, `--state-digests` what the sim published each beat. The checksums the
+    // server records in its replay are ignored on playback (source 255), hence the side files. `--checksum-period` is
     // `sim_ChecksumPeriod` (it changes only the checksum, never the sim); 1 digests every beat.
     std::string digestPath;
     std::string stateDigestPath;
     (void)ReadOption("--digests", digestPath);
     (void)ReadOption("--state-digests", stateDigestPath);
-    // Plan WP13.3: the same checksums live, as `checksum` control events, for a shadow verifier (tools/server-shadow)
+    // Plan WP13.3: the same checksums live, as `checksum` control events, for a verifier (`scfa_replays server-watch`)
     // that re-simulates the game as a referee and compares them as they come.
     const bool checksumEvents = moho::CFG_GetArgOption("--checksum-events", 0, nullptr);
     if (ReadOption("--checksum-period", text)) {
@@ -4116,7 +4116,7 @@ namespace
               control->Reply(request.id, {});
             }
           } else if (request.op == "verifier") {
-            // Plan WP13.3: a shadow verifier's verdict (tools/server-shadow): `name`, `count` the beat, `results` ok,
+            // Plan WP13.3: a verifier's verdict (`scfa_replays server-watch`): `name`, `count` the beat, `results` ok,
             // mismatch or stopped, `reason` the detail. A mismatch is the admin's alert: a console line and an event.
             const std::string& verdict = request.results;
             if (verdict != "ok" && verdict != "mismatch" && verdict != "stopped") {

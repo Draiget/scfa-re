@@ -109,24 +109,6 @@ job and each game are.)";
       }
     }
 
-    std::vector<Shard::Item> ItemsOf(
-      const JsonNode& plan,
-      long long number
-    )
-    {
-      for (const JsonNode& shard : Need(plan, "shards").items) {
-        if (WholeIn(shard, "shard") != number) {
-          continue;
-        }
-        std::vector<Shard::Item> items;
-        for (const JsonNode& one : Need(shard, "replays").items) {
-          items.push_back({WholeIn(one, "id"), WholeIn(one, "ticks"), WholeIn(one, "players"), WholeIn(one, "est")});
-        }
-        return items;
-      }
-      throw Failure(std::format("the plan has no shard {}", number));
-    }
-
     /**
      * Writes a line `<replay> <digest>` for every replay that can be played, and plays none.
      */
@@ -171,6 +153,24 @@ job and each game are.)";
       return settings;
     }
   } // namespace
+
+  std::vector<Shard::Item> ItemsOf(
+    const JsonNode& plan,
+    long long number
+  )
+  {
+    for (const JsonNode& shard : Need(plan, "shards").items) {
+      if (WholeIn(shard, "shard") != number) {
+        continue;
+      }
+      std::vector<Shard::Item> items;
+      for (const JsonNode& one : Need(shard, "replays").items) {
+        items.push_back({WholeIn(one, "id"), WholeIn(one, "ticks"), WholeIn(one, "players"), WholeIn(one, "est")});
+      }
+      return items;
+    }
+    throw Failure(std::format("the plan has no shard {}", number));
+  }
 
   int ShardCommand(
     const Words& words

@@ -46,6 +46,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/SkipRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ThreadRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SourceGateTests.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/ServerGameTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/SyncRulesTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ToolRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/UpdateRules.cpp"

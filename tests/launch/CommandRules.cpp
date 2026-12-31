@@ -720,7 +720,7 @@ namespace
      {"NOT", "verdict", "STREQUAL", "stretch"},
      "a game that differs in the stretch, or was never compared, would count as one that matches"},
     {"cmake/launch/replays.cmake",
-     "scfa_play_replays",
+     "scfa_ready_replays",
      "file",
      {"SHA256", "${file}", "digest"},
      "the recorded games would be played on old files of the game: a changed one can keep its size and its second"},

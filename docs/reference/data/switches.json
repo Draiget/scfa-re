@@ -12751,7 +12751,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "With `--view-packets`: one line per record of that army's packet, `beat lane id digest` (lanes `c` creations, `u` unit creations, `e` entity updates, `n` unit updates, `d` deletes, `x` erases), so two runs can be compared record by record. `scripts/server/view_packets_compare.py <folder>` compares each unfocused run with the run focused on the same army and, for every beat that differs, lists the records missing from the routed packet, extra in it, or changed. `--view-packets-entries-every <n>` writes the records of every nth beat only (a 14-minute 1v1 already writes about 130 MB per run); the lane digests still cover every beat"
+   "text": "With `--view-packets`: one line per record of that army's packet, `beat lane id digest` (lanes `c` creations, `u` unit creations, `e` entity updates, `n` unit updates, `d` deletes, `x` erases), so two runs can be compared record by record. `scfa_replays views --compare packets --records <n>` ([focus gate](../servers/FOCUS_GATE.md)) plays both and, for every beat that differs, lists the records missing from the routed packet, extra in it, or changed. `--view-packets-entries-every <n>` writes the records of every nth beat only (a 14-minute 1v1 already writes about 130 MB per run); the lane digests still cover every beat"
   },
   {
    "names": [
@@ -13052,7 +13052,7 @@
    "default": "—",
    "startup": "",
    "applies": "",
-   "text": "Server-mode build; turns on `--oracle-check`. Every beat, one line `beat army entities visible digest` per army the oracle is asked about: every army when unfocused (`--focus -1`, as the server asks), the focus army otherwise. The digest covers every entity's id, publication, visibility mode and `CanViewSee`. `scripts/server/oracle_digest_compare.py <unfocused> <focused>...` checks that each army's answers from the unfocused run equal those from the run focused on it"
+   "text": "Server-mode build; turns on `--oracle-check`. Every beat, one line `beat army entities visible digest` per army the oracle is asked about: every army when unfocused (`--focus -1`, as the server asks), the focus army otherwise. The digest covers every entity's id, publication, visibility mode and `CanViewSee`. `scfa test release replays --views oracle` checks that each army's answers from the unfocused run equal those from the run focused on it"
   },
   {
    "names": [
@@ -13527,7 +13527,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Per-beat digests beside the replay, in headless's formats (`beat md5` of the sim's checksum on each checksummed beat; `beat digest` of what the sim published, `src/headless/StateDigest.h`). `tools/server-i2/i2.py` plays the server's replay with other builds (Windows x64, x86) at the same period and compares both files beat by beat; the checksums the server records in its replay are ignored on playback (source 255), hence the side files"
+   "text": "Per-beat digests beside the replay, in headless's formats (`beat md5` of the sim's checksum on each checksummed beat; `beat digest` of what the sim published, `src/headless/StateDigest.h`). `scfa_replays server-game` ([tools/replays](../../tools/replays/README.md)) plays the server's replay with other builds (Windows x64, x86) at the same period and compares both files beat by beat; the checksums the server records in its replay are ignored on playback (source 255), hence the side files"
   },
   {
    "names": [
@@ -13539,7 +13539,7 @@
    "default": "off",
    "startup": "",
    "applies": "",
-   "text": "Each checksummed beat's MD5 (as `--digests` writes it) also goes out as a `checksum` control event (`beat`, `md5`), to `--control` and `--rest` watchers, for a shadow verifier: `tools/server-shadow/shadow.py` plays the game live as a referee (`MatchReferees`, `--observe`) with headless (`--replay gpgnet://<server>:<port>/<token> --digests`, flushed per line for a `gpgnet://` replay) and compares both as they come. It reports with the `verifier` op (`name`, `count` the beat, `results` `ok` / `mismatch` / `stopped`, `reason`): the server sends a `verifier` event, and a mismatch prints `VERIFIER <name>: MISMATCH at beat <n>: ...`, the admin's alert. At the default checksum period (every 50 beats) that is one event every 5 s"
+   "text": "Each checksummed beat's MD5 (as `--digests` writes it) also goes out as a `checksum` control event (`beat`, `md5`), to `--control` and `--rest` watchers, for a verifier: `scfa_replays server-watch` plays the game live as a referee (`MatchReferees`, `--observe`) with headless (`--replay gpgnet://<server>:<port>/<token> --digests`, flushed per line for a `gpgnet://` replay) and compares both as they come. It reports with the `verifier` op (`name`, `count` the beat, `results` `ok` / `mismatch` / `stopped`, `reason`): the server sends a `verifier` event, and a mismatch prints `VERIFIER <name>: MISMATCH at beat <n>: ...`, the admin's alert. At the default checksum period (every 50 beats) that is one event every 5 s"
   },
   {
    "names": [

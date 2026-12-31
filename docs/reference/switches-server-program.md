@@ -8,7 +8,7 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 |---|---|
 | `--allow-sim-mods` | Runs the sim mods the match's `GameMods` names, and lets a player-hosted lobby launch with sim mods<br><sub>Default: off</sub> |
 | `--away-pause-seconds <n>` | With `--listen`: when a player loses the connection the game pauses for them, from a budget of this many seconds each player has for the whole game, and resumes when they're back or their budget is spent<br><sub>Default: 0</sub> |
-| `--checksum-events` | Each checksummed beat's MD5 (as `--digests` writes it) also goes out as a `checksum` control event (`beat`, `md5`), to `--control` and `--rest` watchers, for a shadow verifier: `tools/server-shadow/shadow.py` plays the ...<br><sub>Default: off</sub> |
+| `--checksum-events` | Each checksummed beat's MD5 (as `--digests` writes it) also goes out as a `checksum` control event (`beat`, `md5`), to `--control` and `--rest` watchers, for a verifier: `scfa_replays server-watch` plays the game live ...<br><sub>Default: off</sub> |
 | `--checksum-period <beats>` | How often the sim takes its checksum<br><sub>Default: 50 (`sim_ChecksumPeriod`)</sub> |
 | `--control <ip:port>` | The control API, for the control service only: TCP, up to 4 connections at once (an event stream beside requests), each proving the key<br><sub>Default: off</sub> |
 | `--control-key <file>` | With `--control`: the control key, 64 hex digits |

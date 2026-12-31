@@ -605,13 +605,23 @@ Arguments: dev         the player of the games is optimized, without
            both: cmake/settings/points.cmake. The last lines say what a run
            took, or why it saved none. `clean unused` and `clean cache`
            delete points.
+           --views <what>    Instead of the players' checksums it compares a
+                       server's game with the players' own: each game is
+                       played for nobody and once for each army, and has to
+                       be the same on every beat. After a change to the
+                       simulation, or to what a server sends. <what> is
+                       checksum: of the simulation
+                       oracle:   that, and what a server lets each army see
+                       packets:  that, and what a server sends each army;
+                                 it plays twice as many games
 Example:   scfa test release replays core
            scfa test debug replays 28257003 --around 2:12
 Time:      The build, then at least as long as the longest game. A line every
            half a minute shows how far each game is. The first run also downloads.
 Results:   In tmp/replays/dev, release or debug: report/report.md, results/results.jsonl, and the log
            of each replay that failed in results/logs. Those of a
-           stretch are in its folder stretch: stretch.jsonl and logs. The
+           stretch are in its folder stretch: stretch.jsonl and logs. Of
+           --views the folder views has the games that differ. The
            downloads stay in tmp/replays for the next run.
 Exit:      0 when every replay was compared and none failed that is not known
            to fail; else not 0, and the last lines say how to repeat only the
