@@ -368,7 +368,7 @@ namespace moho
    */
   CD3DDevice::CD3DDevice()
     : mClearEnabled(0)
-    , mInitialized(0)
+    , mReadiness(Readiness::None)
     , mViewport(nullptr)
     , mShowingCursor(1)
     , mDrawViewportBackground(1)
@@ -401,68 +401,79 @@ namespace moho
     }
 
     try {
-      mInitialized = 0;
-
-      scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
-      const int headCount = context->GetHeadCount();
-      const std::size_t lockHeadCount = std::min(static_cast<std::size_t>(headCount), std::size(mRenderTargetLocks));
-
-      // false = rebind, not shutdown: keep the batchers, only Reset the mesh
-      // renderer. Everything else the viewport holds is released either way,
-      // which is what lets `Reset`'s `IDirect3DDevice9::Reset` succeed.
-      if (mViewport != nullptr) {
-        mViewport->D3DWindowOnDeviceExit(false);
-      }
-
-      const moho::SD3DDeviceEvent deviceExitEvent{1u, false};
-      BroadcastEvent(deviceExitEvent);
-      ResetResourcesForContextTransition(mResources, false);
-      ResetWorldParticleBuffers();
-
-      for (std::size_t headIndex = 0U; headIndex < lockHeadCount; ++headIndex) {
-        ReleaseHeadWriterLocks(headIndex);
-      }
-
-      if (device != nullptr) {
-        device->Reset(context);
-      }
-
-      for (std::size_t headIndex = 0U; headIndex < lockHeadCount; ++headIndex) {
-        if (device == nullptr) {
-          break;
-        }
-
-        // Slot 7, then a copy of the head's output context.
-        const scfa::gal::OutputContext outputContext =
-          *device->GetHeadOutputContext(static_cast<unsigned int>(headIndex));
-
-        mRenderTargetLocks[headIndex].reset(new moho::CD3DRenderTarget(this, outputContext.surface));
-        mDepthStencilLocks[headIndex].reset(new moho::CD3DDepthStencil(this, outputContext.depthStencil));
-      }
-
-      mResources.InitResources(false);
-
-      if (mViewport != nullptr) {
-        mViewport->D3DWindowOnDeviceInit(false);
-      }
-
-      const moho::SD3DDeviceEvent deviceInitEvent{0u, false};
-      BroadcastEvent(deviceInitEvent);
-
-      for (int headIndex = 1; headIndex < headCount; ++headIndex) {
-        const scfa::gal::Head& head = context->GetHead(static_cast<unsigned int>(headIndex));
-        ::ShowWindow(static_cast<HWND>(head.mWindow), SW_SHOWNORMAL);
-      }
-
-      if (mCursorContext.texture_.get() != nullptr && device != nullptr) {
-        device->SetCursor(&mCursorContext);
-      }
-
-      mInitialized = 1;
+      RebindContext(*context);
     } catch (const scfa::gal::Error& error) {
       scfa::Warnf("%s(%d) %s", error.GetFile(), error.GetLine(), error.what());
     }
-    return mInitialized != 0;
+    return mReadiness == Readiness::Ready;
+  }
+
+  /**
+   * Lets go of all that belongs to the old context, resets the device and makes it all again. Both halves may run
+   * again after a failure: what is gone is let go of once more, without effect.
+   */
+  void CD3DDevice::RebindContext(
+    scfa::gal::DeviceContext& context
+  )
+  {
+    mReadiness = Readiness::Failed;
+
+    scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
+    const int headCount = context.GetHeadCount();
+    const std::size_t lockHeadCount = std::min(static_cast<std::size_t>(headCount), std::size(mRenderTargetLocks));
+
+    // false = rebind, not shutdown: keep the batchers, only Reset the mesh
+    // renderer. Everything else the viewport holds is released either way,
+    // which is what lets `Reset`'s `IDirect3DDevice9::Reset` succeed.
+    if (mViewport != nullptr) {
+      mViewport->D3DWindowOnDeviceExit(false);
+    }
+
+    const moho::SD3DDeviceEvent deviceExitEvent{1u, false};
+    BroadcastEvent(deviceExitEvent);
+    ResetResourcesForContextTransition(mResources, false);
+    ResetWorldParticleBuffers();
+
+    for (std::size_t headIndex = 0U; headIndex < lockHeadCount; ++headIndex) {
+      ReleaseHeadWriterLocks(headIndex);
+    }
+
+    if (device != nullptr) {
+      device->Reset(&context);
+    }
+
+    for (std::size_t headIndex = 0U; headIndex < lockHeadCount; ++headIndex) {
+      if (device == nullptr) {
+        break;
+      }
+
+      // Slot 7, then a copy of the head's output context.
+      const scfa::gal::OutputContext outputContext =
+        *device->GetHeadOutputContext(static_cast<unsigned int>(headIndex));
+
+      mRenderTargetLocks[headIndex].reset(new moho::CD3DRenderTarget(this, outputContext.surface));
+      mDepthStencilLocks[headIndex].reset(new moho::CD3DDepthStencil(this, outputContext.depthStencil));
+    }
+
+    mResources.InitResources(false);
+
+    if (mViewport != nullptr) {
+      mViewport->D3DWindowOnDeviceInit(false);
+    }
+
+    const moho::SD3DDeviceEvent deviceInitEvent{0u, false};
+    BroadcastEvent(deviceInitEvent);
+
+    for (int headIndex = 1; headIndex < headCount; ++headIndex) {
+      const scfa::gal::Head& head = context.GetHead(static_cast<unsigned int>(headIndex));
+      ::ShowWindow(static_cast<HWND>(head.mWindow), SW_SHOWNORMAL);
+    }
+
+    if (mCursorContext.texture_.get() != nullptr && device != nullptr) {
+      device->SetCursor(&mCursorContext);
+    }
+
+    mReadiness = Readiness::Ready;
   }
 
   /**
@@ -472,7 +483,7 @@ namespace moho
   void CD3DDevice::Destroy()
   {
     try {
-      mInitialized = 0;
+      mReadiness = Readiness::None;
       // true = app shutdown: the batchers and the map-imager border go too, and
       // the mesh renderer is fully shut down rather than reset.
       if (mViewport != nullptr) {
@@ -615,7 +626,7 @@ namespace moho
     if (mViewport != nullptr) {
       mViewport->D3DWindowOnDeviceInit(true);
     }
-    mInitialized = 1u;
+    mReadiness = Readiness::Ready;
   }
 
   /**
@@ -1593,7 +1604,7 @@ namespace moho
    */
   void CD3DDevice::Paint()
   {
-    if (mInitialized == 0 || !scfa::gal::Device::IsReady() || mViewport == nullptr) {
+    if (mReadiness == Readiness::None || !scfa::gal::Device::IsReady() || mViewport == nullptr) {
       return;
     }
 
@@ -1615,12 +1626,14 @@ namespace moho
     scfa::gal::Device* const device = scfa::gal::Device::GetInstance();
     try {
       const int coop = device->TestCooperativeLevel();
-      if (coop == 2) {
+      mLost = coop == 2;
+      if (mLost) {
         return;
       }
-      if (coop == 1) {
-        scfa::gal::DeviceContext* const context = device->GetDeviceContext();
-        (void)InitContext(context);
+      // Changed in our engine implementation: a rebind that fails ends the frame here, as any other error of a frame
+      // does. It let go of what the frame would be shown and drawn with; the next frame tries again.
+      if (coop == 1 || mReadiness != Readiness::Ready) {
+        RebindContext(*device->GetDeviceContext());
       }
 
       const auto presentStart = std::chrono::steady_clock::now();

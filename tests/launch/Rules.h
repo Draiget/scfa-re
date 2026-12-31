@@ -4,6 +4,7 @@
 // What the architecture tests of the launch commands and of the caches have in common.
 #pragma once
 
+#include "../CppText.h"
 #include "online/Json.h"
 #include "platform/PlatformDefines.h"
 
@@ -230,52 +231,11 @@ namespace rules
   )
   {
     std::vector<Token> tokens;
-    int line = 1;
-    bool first = true; // on its line
-    const auto word = [](const char letter) {
-      return std::isalnum(static_cast<unsigned char>(letter)) != 0 || letter == '_';
-    };
-    for (std::size_t at = 0; at < text.size();) {
-      const char sign = text[at];
-      std::size_t end = at + 1;
-      if (sign == '\n') {
-        first = true;
-        ++line;
-        ++at;
-        continue;
+    cpp_text::Reader reader(text);
+    while (const auto piece = reader.Next()) {
+      if (!piece->directive && (piece->kind == cpp_text::Kind::Name || piece->kind == cpp_text::Kind::Sign)) {
+        tokens.push_back({std::string(piece->whole), piece->line});
       }
-      if (std::isspace(static_cast<unsigned char>(sign)) != 0) {
-        ++at;
-        continue;
-      }
-      if (text.compare(at, 2, "//") == 0) {
-        end = text.find('\n', at);
-      } else if (text.compare(at, 2, "/*") == 0) {
-        end = text.find("*/", at + 2);
-        end += end == std::string::npos ? 0 : 2;
-      } else if (sign == '#' && first) {
-        do {
-          end = text.find('\n', end + 1);
-        } while (end != std::string::npos && text[end - 1] == '\\');
-      } else if (text.compare(at, 2, "R\"") == 0) {
-        const std::size_t open = text.find('(', at);
-        end = open == std::string::npos ? open : text.find(")" + text.substr(at + 2, open - at - 2) + "\"", open);
-        end += end == std::string::npos ? 0 : open - at;
-      } else if (sign == '"' || (sign == '\'' && (at == 0 || !word(text[at - 1])))) { // not the ' in 1'000
-        while (end < text.size() && text[end] != sign && text[end] != '\n')
-          end += text[end] == '\\' ? 2 : 1;
-        ++end;
-      } else {
-        while (word(sign) && end < text.size() && word(text[end]))
-          ++end;
-        tokens.push_back({text.substr(at, end - at), line});
-      }
-      first = false;
-      end = std::min(end, text.size());
-      line += static_cast<int>(std::count(
-        text.begin() + static_cast<std::ptrdiff_t>(at), text.begin() + static_cast<std::ptrdiff_t>(end), '\n'
-      ));
-      at = end;
     }
     return tokens;
   }

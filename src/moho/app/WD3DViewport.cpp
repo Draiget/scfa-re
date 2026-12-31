@@ -8,8 +8,6 @@
 #include "moho/render/GeometryDebug.h"
 #include "platform/Window.h"
 
-#include <cmath>
-
 // ---------------------------------------------------------------------------
 // WD3DViewport
 // ---------------------------------------------------------------------------
@@ -310,12 +308,13 @@ namespace
     // to the panel, with the release that ends them; the game never sees them. Moves still
     // reach the game.
     if (const unsigned message = MouseMessageOf(event); message != 0) {
-      const int wheel = event.type == EventType::MouseWheel ? static_cast<int>(std::lround(event.wheel * 120.0f)) : 0;
       // Added in our engine implementation (ren_PerformancePanel): its tabs and its keys, and nothing else of it.
       if (moho::perfpanel::OnMouse(message, static_cast<float>(event.x), static_cast<float>(event.y))) {
         return true;
       }
-      return moho::NETPANEL_OnMouse(platform::window::NativeHandle(event.window), message, event.x, event.y, wheel);
+      return moho::NETPANEL_OnMouse(
+        platform::window::NativeHandle(event.window), message, event.x, event.y, event.wheel
+      );
     }
     return false;
   }

@@ -40,6 +40,7 @@
 #include <cstdlib>
 #include <dlfcn.h>
 #include <sys/resource.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #include "platform/posix/KeptSignalHandlers.h"
@@ -731,6 +732,26 @@ TEST_F(
 }
 
 /**
+ * What a compiler puts where the code may never come. On x86 the program would go on behind it.
+ */
+TEST_F(
+  CrashReportDeathTest,
+  ATrapIsACrash
+)
+{
+  EXPECT_EXIT(
+    {
+      scfa::diag::InstallCrtDiagnosticHooks();
+      __builtin_debugtrap();
+      ::_exit(0);
+    },
+    ::testing::KilledBySignal(SIGTRAP),
+    "FAF crashed; report: "
+  );
+  EXPECT_NE(Report().find("reason: SIGTRAP"), std::string::npos) << Report();
+}
+
+/**
  * A crash that broke the heap ends in the report's writer too.
  */
 TEST_F(
@@ -751,6 +772,30 @@ TEST_F(
   EXPECT_NE(DiagLog().find("  #00 "), std::string::npos) << DiagLog();
   EXPECT_NE(Report().find("reason: SIGSEGV"), std::string::npos) << Report();
 }
+
+// Issue #1436: free() finds the damage while it holds the heap's lock, which it takes once a second thread has been
+// there. A handler that takes memory waits for itself then. The sanitizers find the second free before the heap does.
+#if !__has_feature(address_sanitizer) && !__has_feature(thread_sanitizer)
+TEST_F(
+  CrashReportDeathTest,
+  ABrokenHeapEndsTheProgramBeforeItsHooks
+)
+{
+  EXPECT_EXIT(
+    {
+      std::thread([] {}).join();
+      (void)::alarm(20); // stands still: ended by another signal, not by the time limit of the tests
+      void* volatile block = std::malloc(4096); // no small one, which each thread keeps for itself without the lock
+      std::free(block);
+      std::free(block);
+    },
+    [](const int status) { // macOS has its own for a broken heap
+    return WIFSIGNALED(status) && (WTERMSIG(status) == SIGABRT || WTERMSIG(status) == SIGTRAP);
+  },
+    "before the diagnostic hooks; stack:\n(.|\n)*0x"
+  );
+}
+#endif
 
 TEST_F(
   CrashReportDeathTest,

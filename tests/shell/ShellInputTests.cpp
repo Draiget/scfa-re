@@ -223,6 +223,32 @@ TEST_F(
 }
 
 /**
+ * Issue #1439: SDL gives a turn sideways as a wheel event whose vertical part is 0. It must not spend half a unit.
+ */
+TEST_F(
+  ShellInput,
+  ZeroVerticalWheelPreservesRemainder
+)
+{
+  Turn(*second, 1.0f); // nothing left over from another test
+  for (const float direction : {1.0f, -1.0f}) {
+    const int whole = direction > 0.0f ? 8 : -8;
+    first->turned = second->turned = 0;
+    Turn(*first, direction / 16.0f); // 7.5 units
+    EXPECT_EQ(first->turned, whole);
+    for (int step = 0; step < 3; ++step) {
+      Turn(*first, 0.0f);
+      Turn(*second, 0.0f);
+    }
+    EXPECT_EQ(first->turned, whole);
+    Turn(*first, direction / 16.0f); // the other half
+    EXPECT_EQ(first->turned, direction > 0.0f ? 15 : -15);
+    EXPECT_EQ(second->turned, 0);
+  }
+  EXPECT_EQ(first->emptyTurns + second->emptyTurns, 0);
+}
+
+/**
  * Issue #1329: the layout changes while a key is held, and its release names another letter.
  */
 TEST_F(

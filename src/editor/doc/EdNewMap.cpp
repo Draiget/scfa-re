@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "editor/doc/EdNewMap.h"
 #include "editor/doc/EdPreview.h"
+#include "moho/render/mappicture/MapPainter.h"
 
 #include <algorithm>
 #include <cmath>
@@ -338,7 +339,7 @@ namespace scfa::editor
   {
     const float width = static_cast<float>(NewMapWidth(settings));
     const float depth = static_cast<float>(NewMapDepth(settings));
-    const PreviewFrame frame = PreviewFrameOf(width, depth);
+    const moho::mappicture::Frame frame = moho::mappicture::FrameOf(width, depth, kPreviewSide);
     const bool underSea = settings.sea && settings.height < settings.seaLevel;
     const std::uint32_t ground = underSea ? 0xFF2E5A8Cu : 0xFF5E7F3Au;
     // The map's square at its longer side's scale, centred; around it black.

@@ -443,8 +443,8 @@ function Updates:SafeToRebuild()
     if options and options.pending and options:Changed() > 0 then
         return false
     end
-    -- The battle loading (or its load flag still up on the front end it just left to): once it runs, or is gone.
-    if Battle.Loading and Battle.Loading() and not Battle.InBattle() then
+    -- The battle loads, or was left for something the front end does next: once it runs, or is gone.
+    if not Battle.Settled() then
         return false
     end
     local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}

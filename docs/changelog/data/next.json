@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "a84e4dc03ef4d72021ab348029767bf1c14ca733",
+  "commit": "c2d8f29bb40935de20fa5ab5ef57eb5ef70e5e79",
   "areas": [
     {
       "name": "Speed",
@@ -862,6 +862,55 @@
           "commits": [
             "0bb337474"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "On touch screens the controls change at the start and end of a match again, even after a timer glitch.",
+          "commits": [
+            "18bbced58"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Opening Skirmish while the battle behind the menu runs no longer sends the menu into an endless loop.",
+          "commits": [
+            "aa29df8e8"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "In the room, one click on any part of a slot opens its menu at the mouse at once; pointing at one shows its map start.",
+          "commits": [
+            "a0768cbe4"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Start positions, mass and hydrocarbon points on the room's map picture are now big enough to find on large screens.",
+          "commits": [
+            "055969c90"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "The map's picture in the room and in the map list is sharp on large displays instead of a stretched small one.",
+          "commits": [
+            "518c37ff0"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "On a touchpad, lists no longer jump while you swipe sideways, and slow scrolling works on the network panel.",
+          "commits": [
+            "fb2edfd03"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Engineers waiting at a factory's attack-move rally point follow it when you drag it elsewhere.",
+          "commits": [
+            "c296341bc"
+          ]
         }
       ]
     },
@@ -1234,6 +1283,20 @@
           ],
           "pulls": [
             1408
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The game no longer crashes when Direct3D 9 cannot recover the display at once; it tries again.",
+          "commits": [
+            "9efcbb4d1"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Switching shadows off during a game no longer leaves the last shadows on the ground.",
+          "commits": [
+            "473f88b0f"
           ]
         }
       ]
@@ -1660,6 +1723,13 @@
           "pulls": [
             1432
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "On Linux and macOS the game ends with a crash report when its memory is damaged, instead of standing still for ever.",
+          "commits": [
+            "0ae2feea3"
+          ]
         }
       ]
     },
@@ -1972,6 +2042,9 @@
     "4decd2d7b",
     "b4f7115e4",
     "755f05d44",
-    "78ca0bf3e"
+    "78ca0bf3e",
+    "6cdfd4d21",
+    "b0b73eaa5",
+    "c2d8f29bb"
   ]
 }
