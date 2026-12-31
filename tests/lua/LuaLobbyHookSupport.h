@@ -22,6 +22,7 @@ namespace scfa_lua_tests
     function WARN() end
     function SPEW() end
     lobbyImports = {}
+    lobbyImports['/scfa/modules/lua/ui/windowlook.lua'] = { Open = function(_, open, ...) return open(unpack(arg)) end }
     function import(path) return lobbyImports[path] or {} end
     function HasCommandLineArg() return false end
     function GetCommandLineArg() return nil end

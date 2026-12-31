@@ -15,6 +15,7 @@ local Lang = import('/scfa/modules/lua/ui/launcher/lang.lua')
 local T, N = Lang.T, Lang.N
 local Anim = import('/scfa/modules/lua/ui/launcher/anim.lua')
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local WindowLook = import('/scfa/modules/lua/ui/windowlook.lua')
 local ProfileFile = import('/scfa/modules/lua/ui/launcher/profilefile.lua')
 local C = Theme.Colors
 local Scale = Theme.Scale
@@ -1095,15 +1096,15 @@ function Build(launcher, page)
                 Look.FollowProfile()
             elseif entry and entry.kind == 'manage' then
                 launcher:OpenScreen('Profiles', function(host, back)
-                    import('/lua/ui/dialogs/profile.lua').CreateDialog(function()
+                    WindowLook.Open('profiles', import('/lua/ui/dialogs/profile.lua').CreateDialog, function()
                         ForkThread(function()
                             back()
                             view:Load()
                             view:Refresh()
                             Look.FollowProfile()
                         end)
-                    end)
-                end)
+                    end, host)
+                end, false, true)
             elseif entry and entry.kind == 'item' and entry.item.type == 'button' then
                 if not view:Press(entry.item) then
                     view.refused = entry.item

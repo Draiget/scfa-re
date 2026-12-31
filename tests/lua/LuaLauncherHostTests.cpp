@@ -80,6 +80,8 @@ namespace
           if path == '/scfa/modules/lua/ui/launcher/look.lua' then
             return { Platform = function() return android and 'android' or 'windows' end } end
           if path == '/scfa/modules/lua/ui/launcher/widgets.lua' then return widgets end
+          if path == '/scfa/modules/lua/ui/windowlook.lua' then
+            return { Open = function(_, open, ...) return open(unpack(arg)) end } end
           if path == '/scfa/modules/lua/ui/launcher/gamecards.lua' then
             return { FeaturedMods = {}, ModName = function(mod) return mod end,
               ForgetModFiles = function(mod) forgotMod = mod end,

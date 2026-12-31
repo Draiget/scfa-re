@@ -913,14 +913,33 @@ namespace moho
   [[nodiscard]] fa::string USER_GetScreenshotDir();
 
   /**
-   * ESpecialFileType, std::string &, std::string &, std::map<std::string,std::vector<std::string>> & Resolves
-   * special-file directory/extension lanes and groups matching profile-scoped filenames by profile name.
+   * Added in our engine implementation: a file of a special folder, as the folder's listing gives it.
+   */
+  struct SSpecialFile
+  {
+    fa::string name;               // with its extension
+    std::uint64_t written = 0u;    // a FILETIME: 100 ns since 1601, UTC
+    std::uint32_t size = 0u;       // the lower 32 bits of its bytes
+    std::uint32_t attributes = 0u; // FILE_ATTRIBUTE_*
+  };
+
+  /**
+   * The folder and extension of a type of special files, and the files in it by the profile they belong to.
    */
   void USER_GetSpecialFiles(
     ESpecialFileType specialFileType,
     std::string& outDirectory,
     std::string& outExtension,
-    fa::map<fa::string, fa::vector<fa::string>>& outFilesByProfile
+    fa::map<fa::string, fa::vector<SSpecialFile>>& outFilesByProfile
+  );
+
+  /**
+   * The files with `extension` in the folders of `directory`, which ends with a separator, by the folder's name.
+   */
+  void USER_ListSpecialFiles(
+    const std::string& directory,
+    const std::string& extension,
+    fa::map<fa::string, fa::vector<SSpecialFile>>& outFilesByProfile
   );
 
   /**

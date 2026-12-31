@@ -2,7 +2,7 @@
 
 Shows how fast the game runs, what it uses of your computer and what holds it back. It is drawn and measured by the engine; nothing of it reaches the simulation, so every player may use it in every game.
 
-It takes the place of the frame rate that stood in the score panel.
+With the Remastered UI look, the score panel shows the frame rate all the time, at the right end of the line with the map's name. It is the same number as **FPS** here, and a click on it opens and closes this panel.
 
 **To open and close it:** `/`, on the number pad or beside the right Shift. Shift+F11 opens the large window on the tab Network, and closes it. On a touch screen: **Keys** > **Speed and load**. In the console: `ren_PerformancePanel`.
 
