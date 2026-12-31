@@ -3,6 +3,7 @@
 // Added in our engine implementation (#1313): a preferences file whose write failed never replaces the good one.
 
 #include <chrono>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -12,8 +13,10 @@
 #include <gtest/gtest.h>
 
 #include "../FailedWrite.h"
+#include "platform/PlatformDefines.h"
 #include "scfa/core/containers/String.h"
 #include "lua/LuaObject.h"
+#include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/misc/StartupHelpers.h"
 
 namespace
@@ -29,11 +32,14 @@ namespace
   /**
    * A folder of the test's own, and the preferences file in it that a save goes to.
    */
-  std::filesystem::path OwnPreferencesFile()
+  std::filesystem::path OwnPreferencesFile(
+    const std::u8string& ending = {}
+  )
   {
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    const std::filesystem::path folder =
+    std::filesystem::path folder =
       std::filesystem::temp_directory_path() / ("scfa-prefs-save-" + std::to_string(stamp));
+    folder += ending;
     std::filesystem::create_directories(folder);
     const std::filesystem::path file = folder / "Game.prefs";
     const fa::string path = scfa::STR_WideToUtf8(file.wstring().c_str());
@@ -129,3 +135,60 @@ TEST(
   lua_pop(L, 1);
   std::filesystem::remove_all(file.parent_path());
 }
+
+/**
+ * An emoji in the folder's name: the text of the path leads back to the file that was written.
+ */
+TEST(
+  PrefsSave,
+  ThePathWithAnEmojiIsReadAgain
+)
+{
+  const std::filesystem::path file = OwnPreferencesFile(u8" \U0001F600");
+  moho::IUserPrefs* const prefs = moho::USER_GetPreferences();
+  prefs->SetInteger(fa::string("prefs_save_emoji"), 7);
+  moho::USER_SavePreferences();
+  EXPECT_TRUE(std::filesystem::exists(file));
+
+  LuaPlus::LuaState* const state = prefs->GetPreferenceTable().GetActiveState();
+  LuaPlus::LuaObject read;
+  read.AssignNewTable(state, 0, 0);
+  EXPECT_TRUE(moho::SCR_LuaDoFile(state, prefs->GetStr2()->c_str(), &read));
+  EXPECT_EQ(read["prefs_save_emoji"].GetInteger(), 7);
+  std::filesystem::remove_all(file.parent_path());
+}
+
+#if SCFA_PLATFORM_POSIX // Windows gives its folder of settings whatever a test says
+/**
+ * Two starts with an emoji in the folder of the settings.
+ */
+TEST(
+  PrefsSave,
+  SettingsUnderAnEmojiOutliveTwoStarts
+)
+{
+  const std::filesystem::path file = OwnPreferencesFile(u8" \U0001F600");
+  const std::filesystem::path home = file.parent_path();
+  const char* const oldHome = std::getenv("HOME");
+  const std::string homeBefore = oldHome != nullptr ? oldHome : "";
+  ASSERT_EQ(::setenv("HOME", home.c_str(), 1), 0);
+  ASSERT_EQ(::unsetenv("XDG_DATA_HOME"), 0);
+
+  for (int start = 0; start < 3; ++start) {
+    moho::USER_LoadPreferences(fa::string("Game.prefs"));
+    EXPECT_EQ(moho::USER_GetPreferences()->GetInteger(fa::string("starts"), 0), start);
+    moho::USER_GetPreferences()->SetInteger(fa::string("starts"), start + 1);
+    moho::USER_SavePreferences();
+  }
+  int bad = 0;
+  int kept = 0;
+  for (const auto& entry : std::filesystem::recursive_directory_iterator(home)) {
+    bad += entry.path().extension() == ".bad" ? 1 : 0;
+    kept += entry.path().filename() == "Game.prefs" ? 1 : 0;
+  }
+  EXPECT_EQ(bad, 0);
+  EXPECT_EQ(kept, 1);
+  ::setenv("HOME", homeBefore.c_str(), 1);
+  std::filesystem::remove_all(home);
+}
+#endif
