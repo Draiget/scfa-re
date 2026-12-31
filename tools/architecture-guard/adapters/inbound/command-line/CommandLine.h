@@ -28,11 +28,15 @@ namespace architecture_guard
                                       "architecture-guard explain\n"
                                       "ends with 0: passed, 1: refused, 2: not judged\n";
 
-  /** Nothing when the words, those behind the program's name, are none of the two commands. */
+  /**
+   * Nothing when the words, those behind the program's name, are none of the two commands.
+   */
   std::optional<Command> CommandOf(std::span<const std::string_view> words);
 
   int StatusOf(Result result);
 
-  /** Has `check` do what `command` says, and returns the status. */
+  /**
+   * Has `check` do what `command` says, and returns the status.
+   */
   int Follow(const Command& command, ProjectCheck& check);
 } // namespace architecture_guard

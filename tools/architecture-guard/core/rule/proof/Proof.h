@@ -46,9 +46,13 @@ namespace architecture_guard
     std::size_t samples = 0;
   };
 
-  /** Judges every sample of every rule. `words` are those of all rules. */
+  /**
+   * Judges every sample of every rule. `words` are those of all rules.
+   */
   ProofResult Prove(std::span<const Rule> rules, std::span<const Word> words);
 
-  /** The words of all rules, in their order. */
+  /**
+   * The words of all rules, in their order.
+   */
   std::vector<Word> WordsOf(std::span<const Rule> rules);
 } // namespace architecture_guard

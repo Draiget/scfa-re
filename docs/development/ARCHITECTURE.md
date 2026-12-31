@@ -2,8 +2,6 @@
 
 How the engine is put together, in diagrams. Each view answers one question; the pages linked under each one go into the details.
 
-For new and changed code, start with [Hexagonal architecture with data-oriented design](architecture/hexagonal-architecture-with-data-oriented-design.md).
-
 1. [Programs and services](#1-programs-and-services): what gets built, and what it talks to.
 2. [Source layers](#2-source-layers): which folder may use which.
 3. [Threads](#3-threads): what runs where in the game process.
@@ -107,7 +105,6 @@ flowchart TB
 - **Sim code is everything that changes the game's result.** It must stay bit for bit equal to retail; CONTRIBUTING.md lists the sim folders and the rules for changing them. Render, UI and audio only read what the sim publishes.
 - **`moho/net` is the retail lockstep network**; `netlink`, `remote` and `online` are this engine's additions on top of it, and leave the lockstep packets as retail sends them.
 - **`platform`** is the only place that names an operating system; everything above it uses `SCFA_PLATFORM_WINDOWS` / `_POSIX` (`src/platform/PlatformDefines.h`).
-- **A tool can declare its layers itself**, in a file `architecture.module`, and is then held to them: [A module declares its architecture](architecture-guard/README.md).
 
 ## 3. Threads
 

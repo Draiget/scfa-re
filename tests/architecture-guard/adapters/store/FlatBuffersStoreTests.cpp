@@ -48,7 +48,9 @@ namespace
     FlatBuffersStore(place, program).Keep(std::vector{kFirst, kSecond}, facts.names, facts.shelf);
   }
 
-  /** Whether the first file comes back; when it does, it must be whole. */
+  /**
+   * Whether the first file comes back; when it does, it must be whole.
+   */
   bool ComesBack(
     StoredBytes& place,
     const std::string& program = "program 1"
@@ -69,7 +71,9 @@ namespace
     return true;
   }
 
-  /** `text` with the digest that its bytes have now, as somebody would write it who means to. */
+  /**
+   * `text` with the digest that its bytes have now, as somebody would write it who means to.
+   */
   std::string Sealed(
     std::string text
   )
@@ -214,7 +218,9 @@ TEST(
   EXPECT_FALSE(ComesBack(place));
 }
 
-/** The digest is right in each case, so that nothing but the verifier and the look at the facts can refuse. */
+/**
+ * The digest is right in each case, so that nothing but the verifier and the look at the facts can refuse.
+ */
 TEST(
   ArchitectureGuardStore,
   ReadsNothingBesideAFileWhoseOffsetsAreWrong

@@ -56,7 +56,9 @@ namespace architecture_guard
       return found == kNowhere ? text.size() : found + end.size();
     }
 
-    /** Behind the text or character that begins with the mark at `at`. It ends at the end of its line at the latest. */
+    /**
+     * Behind the text or character that begins with the mark at `at`. It ends at the end of its line at the latest.
+     */
     std::size_t EndOfText(
       const std::string_view text,
       std::size_t at
@@ -122,7 +124,9 @@ namespace architecture_guard
       return text.substr(at, end - at);
     }
 
-    /** One file on its way into facts. */
+    /**
+     * One file on its way into facts.
+     */
     class CppFile
     {
     public:
@@ -184,7 +188,9 @@ namespace architecture_guard
         first_ = false;
       }
 
-      /** `at` stands behind the `#`. The rest of a line that includes nothing is read like any code. */
+      /**
+       * `at` stands behind the `#`. The rest of a line that includes nothing is read like any code.
+       */
       std::size_t Directive(
         std::size_t at
       )
@@ -199,7 +205,9 @@ namespace architecture_guard
           : at + directive_.size();
       }
 
-      /** What a directive says is no part of the code around it. */
+      /**
+       * What a directive says is no part of the code around it.
+       */
       void EndDirective()
       {
         if (!isInDirective_) {
@@ -241,7 +249,9 @@ namespace architecture_guard
         reach_.Macro(head, body);
       }
 
-      /** Takes down the header whose name begins at `at`, and returns the place behind it. */
+      /**
+       * Takes down the header whose name begins at `at`, and returns the place behind it.
+       */
       std::size_t Header(
         std::size_t at,
         const bool isNext ///< `#include_next`: which file it is depends on the folders that the compiler searches.

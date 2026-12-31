@@ -22,7 +22,9 @@ namespace architecture_guard
   struct FileSight
   {
     FileKind kind = FileKind::Gone;
-    /** The same as long as the content is the same. Empty when that cannot be told, so that nobody relies on it. */
+    /**
+     * The same as long as the content is the same. Empty when that cannot be told, so that nobody relies on it.
+     */
     std::string state;
 
     bool operator==(const FileSight&) const = default;
@@ -32,11 +34,17 @@ namespace architecture_guard
   {
   public:
     virtual ~SourceTree() = default;
-    /** All files of the project, from its root and with `/`. */
+    /**
+     * All files of the project, from its root and with `/`.
+     */
     virtual std::vector<std::string> Names() = 0;
-    /** What the file is, without reading it. */
+    /**
+     * What the file is, without reading it.
+     */
     virtual FileSight Look(const std::string& path) = 0;
-    /** The text of the file, or nothing when it cannot be read. */
+    /**
+     * The text of the file, or nothing when it cannot be read.
+     */
     virtual std::optional<std::string> Text(const std::string& path) = 0;
   };
 } // namespace architecture_guard

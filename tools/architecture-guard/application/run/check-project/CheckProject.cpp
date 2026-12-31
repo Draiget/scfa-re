@@ -15,7 +15,9 @@ namespace architecture_guard
 {
   namespace
   {
-    /** What keeps the modules from being judged at all, or lets one be missed. */
+    /**
+     * What keeps the modules from being judged at all, or lets one be missed.
+     */
     void FindHindrances(
       const Gathered& gathered,
       const std::span<const std::string> needed,

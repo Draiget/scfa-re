@@ -16,7 +16,9 @@ namespace architecture_guard
 {
   namespace
   {
-    /** Reads each file at most once, however many modules it belongs to. Made when each reader has laid its tables. */
+    /**
+     * Reads each file at most once, however many modules it belongs to. Made when each reader has laid its tables.
+     */
     class FileFacts
     {
     public:
@@ -35,7 +37,9 @@ namespace architecture_guard
         , outcome_(outcome)
       {}
 
-      /** The file with its facts on the shelf. Without a number when it is gone. */
+      /**
+       * The file with its facts on the shelf. Without a number when it is gone.
+       */
       std::pair<FileKind, ModuleFile> Of(
         const std::string& path
       )

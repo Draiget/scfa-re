@@ -18,7 +18,9 @@ namespace architecture_guard::growth
   class ChangedTree final : public SourceTree
   {
   public:
-    /** @param change The new text of each file that is written, and nothing for one that is deleted. */
+    /**
+     * @param change The new text of each file that is written, and nothing for one that is deleted.
+     */
     ChangedTree(
       SourceTree& before,
       std::map<std::string, std::optional<std::string>> change

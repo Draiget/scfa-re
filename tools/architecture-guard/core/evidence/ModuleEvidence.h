@@ -26,7 +26,9 @@ namespace architecture_guard
     std::size_t part = kNone;
   };
 
-  /** What an include leads to. */
+  /**
+   * What an include leads to.
+   */
   enum class Reach : std::uint8_t
   {
     OwnFile,
@@ -45,7 +47,9 @@ namespace architecture_guard
     Reach reach;
   };
 
-  /** A declaration by hand whose other side does not lie in the same part. */
+  /**
+   * A declaration by hand whose other side does not lie in the same part.
+   */
   struct OutsideLink
   {
     std::size_t from; ///< Which file.
@@ -73,7 +77,9 @@ namespace architecture_guard
     }
   };
 
-  /** `files` are those below the module's root, but for its declaration. */
+  /**
+   * `files` are those below the module's root, but for its declaration.
+   */
   ModuleEvidence EvidenceOf(
     const Declaration& declaration,
     std::span<const Word> words,

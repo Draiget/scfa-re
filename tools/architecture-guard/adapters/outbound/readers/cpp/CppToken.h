@@ -36,7 +36,9 @@ namespace architecture_guard
     }
   };
 
-  /** What a macro is called by. */
+  /**
+   * What a macro is called by.
+   */
   struct MacroHead
   {
     std::string_view name;
@@ -50,7 +52,9 @@ namespace architecture_guard
   inline constexpr std::array<std::string_view, 2> kPragmaInCode{"_Pragma", "__pragma"};
   inline constexpr std::string_view kExtern = "extern";
 
-  /** All of them. */
+  /**
+   * All of them.
+   */
   inline constexpr auto kByHand = [] {
     std::array<std::string_view, kAssembler.size() + kImported.size() + kByAttribute.size() + kPragmaInCode.size() + 1>
       all{kExtern};

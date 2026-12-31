@@ -18,7 +18,9 @@ namespace architecture_guard
   {
   };
 
-  /** Each text once. A pool that is moved keeps its texts where they are. */
+  /**
+   * Each text once. A pool that is moved keeps its texts where they are.
+   */
   class NamePool
   {
   public:
@@ -28,12 +30,18 @@ namespace architecture_guard
     NamePool(const NamePool&) = delete; ///< The numbers point into the texts of this pool.
     NamePool& operator=(const NamePool&) = delete;
 
-    /** Takes a copy of `text` when it is new. */
+    /**
+     * Takes a copy of `text` when it is new.
+     */
     Name Keep(std::string_view text);
-    /** Takes no copy: `text` has to stay where it is for as long as the pool is asked. */
+    /**
+     * Takes no copy: `text` has to stay where it is for as long as the pool is asked.
+     */
     Name Refer(std::string_view text);
     std::string_view Spelled(Name name) const;
-    /** How many texts there are. Their numbers count from 0. */
+    /**
+     * How many texts there are. Their numbers count from 0.
+     */
     std::size_t Size() const;
 
   private:

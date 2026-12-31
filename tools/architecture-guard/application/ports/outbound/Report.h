@@ -16,7 +16,9 @@ namespace architecture_guard
   {
   public:
     virtual ~Report() = default;
-    /** @param rules Those that were asked: their texts say what a finding means. */
+    /**
+     * @param rules Those that were asked: their texts say what a finding means.
+     */
     virtual void Tell(const Outcome& outcome, std::span<const Rule> rules) = 0;
     virtual void Explain(std::span<const Rule> rules) = 0;
   };

@@ -11,7 +11,9 @@
 
 namespace architecture_guard
 {
-  /** Bytes that begin where a number of eight bytes may lie, so that the numbers in them are read in place. */
+  /**
+   * Bytes that begin where a number of eight bytes may lie, so that the numbers in them are read in place.
+   */
   class AlignedBytes
   {
   public:
@@ -36,9 +38,13 @@ namespace architecture_guard
   {
   public:
     virtual ~StoredBytes() = default;
-    /** All of them. None when nothing lies there, when they are more than `most`, or when they cannot be read whole. */
+    /**
+     * All of them. None when nothing lies there, when they are more than `most`, or when they cannot be read whole.
+     */
     virtual AlignedBytes Read(std::size_t most) = 0;
-    /** Puts `bytes` in place of those that lie there, all at once: whoever reads meanwhile gets the old or the new. */
+    /**
+     * Puts `bytes` in place of those that lie there, all at once: whoever reads meanwhile gets the old or the new.
+     */
     virtual void Write(std::span<const std::uint8_t> bytes) = 0;
   };
 } // namespace architecture_guard

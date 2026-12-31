@@ -6,7 +6,6 @@
 
 - **Use:** [`CSimWorkerPool`](../../../src/moho/sim/SimWorkerPool.h) and [`CSimJobStream`](../../../src/moho/sim/SimJobStream.h): each job writes what is its own, and the results are taken in the order of the items.
 - **Never:** a thread of its own for the simulation, or a comparison with the address of an object that may be gone.
-- **Never:** `std::hardware_destructive_interference_size` in a sim, file or network layout (its value is implementation-defined: [cppreference](https://cppreference.net/cpp/thread/hardware_destructive_interference_size.html)), nor a worker count from libc++ `hardware_concurrency()` where allowed CPUs matter (pinned libc++ counts online processors, not affinity or cgroup limits: [source](https://github.com/llvm/llvm-project/blob/llvmorg-23.1.7/libcxx/src/thread.cpp), [pinned version](../../../cmake/settings/tools.cmake)); read allowed CPUs from the OS.
 - **Why:** every computer has other cores and other memory, and each run another timing.
 - **Check:** [`SharedFields.h`](../../../cmake/gates/SharedFields.h) refuses a direct write to a field that several threads read.
 

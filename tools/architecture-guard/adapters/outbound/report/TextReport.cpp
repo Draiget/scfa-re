@@ -62,7 +62,9 @@ namespace architecture_guard
       return {place + finding.subject + " " + finding.object + code, {}};
     }
 
-    /** Tells the findings, those with the same advice together and the advice once. */
+    /**
+     * Tells the findings, those with the same advice together and the advice once.
+     */
     void TellAll(
       std::ostream& out,
       const std::span<const Finding> findings,

@@ -81,7 +81,9 @@ namespace architecture_guard
       }
     };
 
-    /** Whether a name of the code could hold `value`: names and the words of texts end at any other sign. */
+    /**
+     * Whether a name of the code could hold `value`: names and the words of texts end at any other sign.
+     */
     bool IsOfLetters(
       const std::string_view value
     )

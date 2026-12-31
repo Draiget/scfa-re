@@ -28,7 +28,9 @@ namespace
   constexpr std::string_view kNoCounts =
     " modules: 0, files in them: 0, read: 0, rules: 0, samples that prove them: 0.\n";
 
-  /** How many enumerators the program's own code gives `type`, so that no list here has to name the last one. */
+  /**
+   * How many enumerators the program's own code gives `type`, so that no list here has to name the last one.
+   */
   int CountOf(
     const std::string& type,
     const std::string& file

@@ -33,7 +33,9 @@ namespace
     return text.replace(at, old.size(), with);
   }
 
-  /** The codes of the refusals after `plant` changed the tree, each once. */
+  /**
+   * The codes of the refusals after `plant` changed the tree, each once.
+   */
   std::set<std::string> RefusedAfter(
     void (*plant)(TreeInMemory&)
   )
@@ -49,7 +51,9 @@ namespace
 
   const std::regex kReaderWritten(R"(\b(?:class|struct)\s+(\w+)[^;{]*:[^;{]*\bLanguageReader\b)");
 
-  /** What the parts of the rules declare or define and the collection of the rules does not name. */
+  /**
+   * What the parts of the rules declare or define and the collection of the rules does not name.
+   */
   std::set<std::string> RulesLeftOut(
     TreeInMemory& tree
   )
@@ -89,7 +93,9 @@ namespace
     return leftOut;
   }
 
-  /** The names that `form` finds in the code of the program. */
+  /**
+   * The names that `form` finds in the code of the program.
+   */
   std::set<std::string> NamesWritten(
     TreeInMemory& tree,
     const std::regex& form

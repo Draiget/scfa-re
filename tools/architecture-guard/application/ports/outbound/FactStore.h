@@ -21,12 +21,16 @@ namespace architecture_guard
     FileId id;
   };
 
-  /** What one check recalls: it puts the facts on the shelf, and the names into the pool, that it was opened for. */
+  /**
+   * What one check recalls: it puts the facts on the shelf, and the names into the pool, that it was opened for.
+   */
   class FactSession
   {
   public:
     virtual ~FactSession() = default;
-    /** Puts the facts of `file` on the shelf, when they are kept for exactly this state. */
+    /**
+     * Puts the facts of `file` on the shelf, when they are kept for exactly this state.
+     */
     virtual bool Recall(const KeptFile& file) = 0;
   };
 
@@ -41,7 +45,9 @@ namespace architecture_guard
      *              kept, for every file.
      */
     virtual std::unique_ptr<FactSession> Open(NamePool& names, FactShelf& facts) = 0;
-    /** Keeps the facts of `files`, and of no others. */
+    /**
+     * Keeps the facts of `files`, and of no others.
+     */
     virtual void Keep(std::span<const KeptFile> files, const NamePool& names, const FactShelf& facts) = 0;
   };
 } // namespace architecture_guard

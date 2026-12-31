@@ -73,7 +73,9 @@ namespace
   using Gaps = std::vector<ProofGap>;
   using Places = std::vector<std::pair<ProofGap, std::string>>;
 
-  /** The gaps of `rules`, each with its place. */
+  /**
+   * The gaps of `rules`, each with its place.
+   */
   Places PlacesOf(
     const std::span<const Rule> rules
   )

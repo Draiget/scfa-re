@@ -28,20 +28,28 @@ namespace architecture_guard
   {
   };
 
-  /** A piece of a fact as a number, for a store: a name's number, yes or no, or up to 32 bits of a whole number. */
+  /**
+   * A piece of a fact as a number, for a store: a name's number, yes or no, or up to 32 bits of a whole number.
+   */
   using FactCell = std::uint32_t;
 
-  /** What a table can write as numbers and read again as it was: names, whole numbers of any width, and yes-or-no. */
+  /**
+   * What a table can write as numbers and read again as it was: names, whole numbers of any width, and yes-or-no.
+   */
   template <class Field>
   concept IsFieldOfAFact = std::same_as<Field, Name> || std::same_as<Field, bool> ||
     (std::integral<Field> && std::in_range<Field>(0) && sizeof(Field) <= sizeof(std::uint64_t));
 
-  /** The names that the cells of a store count. */
+  /**
+   * The names that the cells of a store count.
+   */
   class CountedNames
   {
   public:
     virtual ~CountedNames() = default;
-    /** @param number Of a cell that fits. */
+    /**
+     * @param number Of a cell that fits.
+     */
     virtual Name Named(FactCell number) = 0;
   };
 
@@ -50,11 +58,17 @@ namespace architecture_guard
   public:
     virtual ~AnyFactTable() = default;
     virtual std::string_view Kind() const = 0;
-    /** Adds the facts of `file` to `cells`, one behind another. Its names are the numbers that their pool gave them. */
+    /**
+     * Adds the facts of `file` to `cells`, one behind another. Its names are the numbers that their pool gave them.
+     */
     virtual void Write(FileId file, std::vector<FactCell>& cells) const = 0;
-    /** Whether `cells` are whole facts of this kind, when there are `names` names to count. */
+    /**
+     * Whether `cells` are whole facts of this kind, when there are `names` names to count.
+     */
     virtual bool Fits(std::span<const FactCell> cells, std::size_t names) const = 0;
-    /** Adds the facts that `cells` are. They fit. */
+    /**
+     * Adds the facts that `cells` are. They fit.
+     */
     virtual void Take(FileId file, std::span<const FactCell> cells, CountedNames& names) = 0;
   };
 
@@ -180,7 +194,9 @@ namespace architecture_guard
       }
     }
 
-    /** The number in the first cells of `rest`, which it takes away. */
+    /**
+     * The number in the first cells of `rest`, which it takes away.
+     */
     template <IsFieldOfAFact Field>
     static auto Number(
       std::span<const FactCell>& rest
@@ -239,7 +255,9 @@ namespace architecture_guard
   class FactShelf
   {
   public:
-    /** The table of a kind, made when it is asked for first. */
+    /**
+     * The table of a kind, made when it is asked for first.
+     */
     template <class Fact>
     FactTable<Fact>& Table()
     {
@@ -274,7 +292,9 @@ namespace architecture_guard
     }
 
   private:
-    /** By the name of the kind, as a store finds it. Two structs with one name end the run, whichever is asked for. */
+    /**
+     * By the name of the kind, as a store finds it. Two structs with one name end the run, whichever is asked for.
+     */
     template <class Fact>
     FactTable<Fact>* Find() const
     {

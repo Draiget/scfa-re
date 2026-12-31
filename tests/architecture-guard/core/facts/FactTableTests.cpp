@@ -19,7 +19,9 @@ using namespace architecture_guard;
 
 namespace
 {
-  /** The cells come from a table of the same pool. */
+  /**
+   * The cells come from a table of the same pool.
+   */
   class SameNames final : public CountedNames
   {
     Name Named(
@@ -86,7 +88,9 @@ TEST(
 
 namespace
 {
-  /** A fact with a field of each kind of number, among them the widest. */
+  /**
+   * A fact with a field of each kind of number, among them the widest.
+   */
   struct NumbersFact
   {
     static constexpr std::string_view kKind = "numbers";
@@ -133,7 +137,9 @@ TEST(
 
 namespace
 {
-  /** Two kinds that somebody gave one name, as somebody does who copies a kind to begin another. */
+  /**
+   * Two kinds that somebody gave one name, as somebody does who copies a kind to begin another.
+   */
   struct FirstOfTwoFact
   {
     static constexpr std::string_view kKind = "one name";

@@ -12,7 +12,9 @@
 
 namespace architecture_guard::growth
 {
-  /** Follows the lines `check` and `explain` until they end, and returns the result of each check. */
+  /**
+   * Follows the lines `check` and `explain` until they end, and returns the result of each check.
+   */
   inline std::vector<Result> FollowRequests(
     std::istream& requests,
     ProjectCheck& check,

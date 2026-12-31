@@ -15,7 +15,9 @@ namespace architecture_guard
   public:
     explicit TextReport(std::ostream& out);
     void Tell(const Outcome& outcome, std::span<const Rule> rules) override;
-    /** Writes the rules as Markdown, the way their page shows them. */
+    /**
+     * Writes the rules as Markdown, the way their page shows them.
+     */
     void Explain(std::span<const Rule> rules) override;
 
   private:

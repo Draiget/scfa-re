@@ -12,7 +12,9 @@
 
 namespace architecture_guard
 {
-  /** Whether `c` is a space that does not end a line. */
+  /**
+   * Whether `c` is a space that does not end a line.
+   */
   bool IsSpace(char c);
 
   class JoinedLines
@@ -23,9 +25,13 @@ namespace architecture_guard
     JoinedLines& operator=(const JoinedLines&) = delete;
 
     std::string_view Text() const;
-    /** Moves on to `at`, which never lies before the last one, and returns its line. */
+    /**
+     * Moves on to `at`, which never lies before the last one, and returns its line.
+     */
     int LineAt(std::size_t at);
-    /** Whether a line was joined to the next between the signs of `from` to `end`. */
+    /**
+     * Whether a line was joined to the next between the signs of `from` to `end`.
+     */
     bool IsJoinedWithin(std::size_t from, std::size_t end) const;
 
   private:

@@ -25,7 +25,9 @@ namespace
 {
   const std::filesystem::path kProject = ARCHITECTURE_GUARD_PROJECT;
 
-  /** The text of a file, with the line ends of every system made alike. */
+  /**
+   * The text of a file, with the line ends of every system made alike.
+   */
   std::string TextOf(
     const std::filesystem::path& path
   )
@@ -44,7 +46,9 @@ namespace
     return TextOf(kProject / "docs/development/architecture-guard" / name);
   }
 
-  /** The text without the spaces before each line: a page and a source stand at different depths. */
+  /**
+   * The text without the spaces before each line: a page and a source stand at different depths.
+   */
   std::string WithoutIndent(
     const std::string& text
   )
@@ -58,7 +62,9 @@ namespace
     return all;
   }
 
-  /** What stands between the line that ends in "```" and `language`, and the next such mark. */
+  /**
+   * What stands between the line that ends in "```" and `language`, and the next such mark.
+   */
   std::vector<std::string> Blocks(
     const std::string& page,
     const std::string_view language
@@ -76,7 +82,9 @@ namespace
     return blocks;
   }
 
-  /** What stands in the line between one "`" and the next. */
+  /**
+   * What stands in the line between one "`" and the next.
+   */
   std::vector<std::string> Quoted(
     const std::string& line
   )
@@ -171,8 +179,7 @@ TEST(
   ShowAModuleOfTheGameThatKeepsToItsDeclaration
 )
 {
-  const auto page =
-    TextOf(kProject / "docs/development/architecture/hexagonal-architecture-with-data-oriented-design.md");
+  const auto page = TextOf(kProject / "docs/development/architecture-guard/EXAMPLE.md");
   const std::string root = "src/moho/render/motion-upload/";
   RunInMemory run;
   for (const auto& block : Blocks(page, "text")) {

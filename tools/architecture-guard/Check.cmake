@@ -44,5 +44,5 @@ execute_process(
   WORKING_DIRECTORY "${root}" RESULTS_VARIABLE statuses)
 if(NOT statuses STREQUAL "0;0")
   message(FATAL_ERROR "A module does not keep to its declaration, or was not judged (git and the check ended with "
-    "${statuses}). Why this holds: docs/rules/a-module-stays-within-its-declared-architecture.md and docs/rules/every-layer-and-module-is-fully-isolated.md")
+    "${statuses}). Why this holds: docs/rules/a-module-stays-within-its-declared-architecture.md")
 endif()

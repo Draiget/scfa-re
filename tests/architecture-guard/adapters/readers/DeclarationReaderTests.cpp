@@ -12,7 +12,9 @@ using namespace architecture_guard;
 
 namespace
 {
-  /** Each line that the reader keeps, as `number text`. */
+  /**
+   * Each line that the reader keeps, as `number text`.
+   */
   std::vector<std::string> LinesIn(
     const std::string_view text
   )

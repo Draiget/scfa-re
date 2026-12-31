@@ -12,7 +12,7 @@ One include in a wrong direction still compiles, and from then on the inner part
 2. Run `cmake -P` with [`tools/architecture-guard/Check.cmake`](../../tools/architecture-guard/Check.cmake). Each finding names its place, its cause and its cure.
 3. Something further outside is needed? The inner part owns a contract, and the outer one fulfils it.
 4. A permission is missing? Add it with the code that needs it, and say in the pull request why.
-5. A new module: [isolate its borders](every-layer-and-module-is-fully-isolated.md) and [bring its declaration under the check](../development/architecture-guard/README.md#how-a-module-joins).
+5. A new module: [bring its declaration under the check](../development/architecture-guard/README.md#how-a-module-joins).
 
 ## Example
 

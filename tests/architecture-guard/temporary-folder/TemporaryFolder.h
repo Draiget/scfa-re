@@ -15,7 +15,9 @@
 
 namespace architecture_guard
 {
-  /** What the tests of one program may write by `TemporaryFolder::Write` in all. */
+  /**
+   * What the tests of one program may write by `TemporaryFolder::Write` in all.
+   */
   constexpr std::size_t kMostBytesOfAllTests = 4096;
 
   class TemporaryFolder
@@ -41,7 +43,9 @@ namespace architecture_guard
       return path_;
     }
 
-    /** @param name From the folder, in UTF-8. */
+    /**
+     * @param name From the folder, in UTF-8.
+     */
     std::filesystem::path Write(
       const std::string_view name,
       const std::string_view text

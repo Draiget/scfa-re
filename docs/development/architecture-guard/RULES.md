@@ -4,7 +4,7 @@ What a file `architecture.module` can say, and everything that is refused, with 
 
 In the texts, `{subject}` and `{object}` stand for what a finding names.
 
-For a worked declaration, see [the batch example](../architecture/hexagonal-architecture-with-data-oriented-design.md#example-one-batch-of-unit-motion-for-rendering).
+For a worked declaration, see [one batch of unit motion](EXAMPLE.md).
 
 ## Words
 

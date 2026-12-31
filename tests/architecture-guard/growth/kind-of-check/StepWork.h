@@ -16,7 +16,9 @@
 
 namespace architecture_guard::growth
 {
-  /** A step whose work somebody counted. */
+  /**
+   * A step whose work somebody counted.
+   */
   struct WorkFact
   {
     static constexpr std::string_view kKind = "work";
@@ -40,7 +42,9 @@ namespace architecture_guard::growth
     return number;
   }
 
-  /** Reads files that end in `.counts` and have a line for each step: `sort 12`. */
+  /**
+   * Reads files that end in `.counts` and have a line for each step: `sort 12`.
+   */
   class CountsReader final : public LanguageReader
   {
   public:

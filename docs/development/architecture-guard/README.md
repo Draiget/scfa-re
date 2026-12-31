@@ -19,7 +19,7 @@ cmake -P tools/architecture-guard/Check.cmake
 | put your own code behind a border | [How a module joins](#how-a-module-joins) |
 | look up a word or a refusal | [The rules and the words](RULES.md) |
 | add a rule, a language or an output | [How it grows](GROWTH.md) |
-| decide where a border belongs | [Hexagonal architecture with data-oriented design](../architecture/hexagonal-architecture-with-data-oriented-design.md) |
+| see a whole declaration with its files | [One batch of unit motion](EXAMPLE.md) |
 | know what it does not see | [Known holes](#known-holes) |
 
 ## See it on the game
@@ -184,6 +184,7 @@ A run goes through its facts in this order:
 | A comment that names what the layer avoids | Nothing: the program does not depend on it | Comments may explain what the code must not know |
 | Files of C++ that lie directly in the folder of a module | A module that has some cannot declare itself: they belong to no part and are refused | Move them into a part first |
 | A header of the system with the same name as a file of the module | The include is refused, and no permission helps | Give the file of the module another name |
+| That `extern "C"` inside a `namespace` gives a function one name for the whole program: `namespace n { extern "C" int f(); }` is kept as `f`, its definition `namespace n { int f() { ... } }` as `n::f` | The header is refused as a declaration by hand, though the module defines the function itself | Write `extern "C"` at the definition too, or declare the function outside the `namespace` |
 | `__declspec(allocate(...))` and `__attribute__((section(...)))` | Data of two parts meet in one section of the program, and nobody declared it | Reading the change |
 | Files of a language without a reader, such as `.hlsl`, `.lua` or the `CMakeLists.txt` of a part | They are refused inside a part. Outside the parts `file` names them, and what they depend on is not judged | Reading the change |
 

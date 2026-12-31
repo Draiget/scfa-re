@@ -14,7 +14,9 @@
 
 namespace architecture_guard
 {
-  /** Takes down facts of one file. */
+  /**
+   * Takes down facts of one file.
+   */
   class OutsideReach
   {
   public:
@@ -22,13 +24,19 @@ namespace architecture_guard
 
     void Code(std::span<const Token> code);
     void Macro(const MacroHead& head, std::span<const Token> body);
-    /** @param text What stands behind the word `pragma`. */
+    /**
+     * @param text What stands behind the word `pragma`.
+     */
     void Pragma(std::string_view text, int line);
 
     void Reaches(std::string_view what, int line, bool named, bool function = false);
-    /** @param byBrackets See DefinitionFact. */
+    /**
+     * @param byBrackets See DefinitionFact.
+     */
     void Defines(std::string_view name, int line, bool byBrackets);
-    /** @param defined Else only named. */
+    /**
+     * @param defined Else only named.
+     */
     void Type(std::string_view name, int line, bool defined);
 
   private:

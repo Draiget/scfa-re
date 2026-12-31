@@ -16,7 +16,9 @@ namespace architecture_guard
   class DiskTree final : public SourceTree
   {
   public:
-    /** @param names From `root`, as `NamesFrom` returns them. */
+    /**
+     * @param names From `root`, as `NamesFrom` returns them.
+     */
     DiskTree(std::filesystem::path root, std::vector<std::string> names);
     std::vector<std::string> Names() override;
     FileSight Look(const std::string& path) override;

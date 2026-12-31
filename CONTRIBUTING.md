@@ -2,18 +2,6 @@
 
 Thanks for helping. This engine has one job above all others: play every game exactly like the retail `ForgedAlliance.exe`, so our players can share games and replays with retail players and with each other. Most review comments come back to that, so please read [Sim parity](#sim-parity-the-rule-that-decides-most-reviews) before you start.
 
-## How code is written here
-
-For new and changed code, you must follow the [project rules](docs/rules/) and the [principles](docs/development/principles/) and set up your AI agents and tools to follow them too. In each agent's own instruction file, name `docs/rules/` and `docs/development/principles/` as the folders it must read and follow. Give tools the [documentation index for agents and tools](docs/README.md#for-agents-and-tools).
-
-- Keep game decisions in a pure hexagonal core with its own ports and outside adapters. [Hexagonal architecture](docs/development/architecture/hexagonal-architecture-with-data-oriented-design.md)
-- Lay out the data by the fields each pass uses and cross boundaries in batches. [Data-oriented design](docs/development/principles/code-is-laid-out-by-its-data.md)
-- Design for the highest performance from the start and measure it in the released form. [The fastest right way](docs/development/principles/the-fastest-right-way-is-taken.md)
-- Write new programs in C++ and their builds in CMake. Use TypeScript where a browser runs it. [Language rule](docs/development/principles/every-program-is-written-in-cpp.md)
-- Isolate every layer and module. Declare and test the boundaries with the [architecture guard](docs/development/architecture-guard/README.md) and verify the edges it cannot see. [Full isolation](docs/rules/every-layer-and-module-is-fully-isolated.md)
-- **To change engine code,** start from [architecture comes before code](docs/development/principles/architecture-comes-before-code.md); its links lead to the design, the data layout and the isolation pages.
-- **To add a check,** start from [a rule is held by code](docs/development/principles/a-rule-is-held-by-code.md) and [a check is never weakened](docs/development/principles/a-check-is-never-weakened.md); [a test is seen failing before it counts](docs/rules/a-test-is-seen-failing-before-it-counts.md) says how its proof is shown.
-
 ## Before you start
 
 - For anything bigger than a small fix, open an issue first (or comment on one) and say what you plan to do. A short plan saves a rewrite.
@@ -65,7 +53,6 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [A command deletes for good](docs/rules/a-command-deletes-for-good.md)
 - [A command says what it does and guesses nothing](docs/rules/a-command-says-what-it-does-and-guesses-nothing.md)
 - [A document links what changes](docs/rules/a-document-links-what-changes.md)
-- [A module stays within its declared architecture](docs/rules/a-module-stays-within-its-declared-architecture.md): where a file goes, and what it may use.
 - [A program prints only what one acts on](docs/rules/a-program-prints-only-what-one-acts-on.md)
 - [A rule file is named by its rule](docs/rules/a-rule-file-is-named-by-its-rule.md)
 - [A rule is short, structured and linked](docs/rules/a-rule-is-short-structured-and-linked.md)
@@ -76,7 +63,6 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [Every command serves every system or says why](docs/rules/every-command-serves-every-system-or-says-why.md)
 - [Every default key is on a small keyboard](docs/rules/every-default-key-is-on-a-small-keyboard.md)
 - [Every gain stays and the cause is cured](docs/rules/every-gain-stays-and-the-cause-is-cured.md)
-- [Every layer and module is fully isolated](docs/rules/every-layer-and-module-is-fully-isolated.md)
 - **[Every platform difference has one owner and a mark](docs/rules/every-platform-difference-has-one-owner-and-a-mark.md)**: where a system, processor, compiler or library could change a result. [The list](docs/platforms/README.md).
 - [Every possible optimization is on by default](docs/rules/every-possible-optimization-is-on-by-default.md)
 - [Every program fails early, loudly and never stalls](docs/rules/every-program-fails-early-loudly-and-never-stalls.md)
@@ -88,33 +74,6 @@ One file in [`docs/rules`](docs/rules) for each, and **its name is the rule**, s
 - [Released games are built by the package command](docs/rules/released-games-are-built-by-the-package-command.md)
 - [The best design comes before a trade](docs/rules/the-best-design-comes-before-a-trade.md)
 - [Workflows take versions and settings from their source](docs/rules/workflows-take-versions-and-settings-from-their-source.md)
-
-### Principles
-
-One file in [`docs/development/principles`](docs/development/principles) for each, in the same form; the review asks for it until a check guards it. Inside: why, how, an example, what guards it, and the way to an exception.
-
-- [A check fails first and says what it left out](docs/development/principles/a-check-fails-first-and-says-what-it-left-out.md)
-- [A check is never weakened](docs/development/principles/a-check-is-never-weakened.md)
-- [A check runs only for what changed](docs/development/principles/a-check-runs-only-for-what-changed.md)
-- [A fault that can come back is refused by a check](docs/development/principles/a-fault-that-can-come-back-is-refused-by-a-check.md)
-- [A hole in a check is closed at once](docs/development/principles/a-hole-in-a-check-is-closed-at-once.md)
-- [A result for a program is data, never text](docs/development/principles/a-result-for-a-program-is-data-never-text.md)
-- [A rule is held by code](docs/development/principles/a-rule-is-held-by-code.md)
-- [An architecture guard reads words](docs/development/principles/an-architecture-guard-reads-words.md)
-- [An error names its one cause and links its full report](docs/development/principles/an-error-names-its-one-cause-and-links-its-full-report.md)
-- [Architecture comes before code](docs/development/principles/architecture-comes-before-code.md)
-- [Code is laid out by its data](docs/development/principles/code-is-laid-out-by-its-data.md)
-- [Every name is specific](docs/development/principles/every-name-is-specific.md)
-- [Every program is written in cpp](docs/development/principles/every-program-is-written-in-cpp.md)
-- [Every stage is as strict as it can be](docs/development/principles/every-stage-is-as-strict-as-it-can-be.md)
-- [Every system is checked alike](docs/development/principles/every-system-is-checked-alike.md)
-- [Everything is built with the pinned tools or not at all](docs/development/principles/everything-is-built-with-the-pinned-tools-or-not-at-all.md)
-- [Evidence tells causes apart](docs/development/principles/evidence-tells-causes-apart.md)
-- [Folders have many levels](docs/development/principles/folders-have-many-levels.md)
-- [Several threads change no result](docs/development/principles/several-threads-change-no-result.md)
-- [The fastest right way is taken](docs/development/principles/the-fastest-right-way-is-taken.md)
-- [What is known early is checked first](docs/development/principles/what-is-known-early-is-checked-first.md)
-- [What the project has is used before new code is written](docs/development/principles/what-the-project-has-is-used-before-new-code-is-written.md)
 
 ## What every pull request needs
 
@@ -149,9 +108,7 @@ The original game's behaviour is the reference: what players see, and what repla
 
 - Containers use the project's types (`fa::vector`, `fa::string`, `scfa::` containers). Struct layouts are free to change: a `static_assert` on a size or offset belongs only where a format depends on it (shader constant buffers, network packets, file headers).
 - Use named fields and real virtual calls, not pointer arithmetic or offsets (`*(int*)(p + 0x78)`).
-- New code follows [code is laid out by its data](docs/development/principles/code-is-laid-out-by-its-data.md).
 - No stub or placeholder functions.
-- A folder with a file `architecture.module` says in it which parts it has and what each may use, and [a check holds it to that](docs/rules/a-module-stays-within-its-declared-architecture.md).
 
 ## Code format
 
@@ -198,10 +155,6 @@ Keep `SCFA_UNREACHABLE`, which reports an error and carries on. For a point no i
 
 Platform code tests the macros in [src/platform/PlatformDefines.h](src/platform/PlatformDefines.h), never the compilers' own (`_WIN32`, `__linux__`, `__ANDROID__`, `__APPLE__`): `#if SCFA_PLATFORM_WINDOWS` and `#if SCFA_PLATFORM_POSIX`. Code that every POSIX system shares (the SDL window layer, `src/platform/posix/`, sockets, threads) tests `SCFA_PLATFORM_POSIX`, so the macOS port gets it too. `SCFA_PLATFORM_LINUX`, `SCFA_PLATFORM_MACOS` and `SCFA_PLATFORM_ANDROID` (Android, which is Linux to the other macros: what its C library, bionic, has or lacks) are only for something one system has, named in a comment on the same line: `#if SCFA_PLATFORM_LINUX // MSG_NOSIGNAL; macOS sets SO_NOSIGPIPE`. The `platform-macros` check fails a pull request that adds a line breaking this; run it before pushing with `cmake -P cmake/gates/Check.cmake platform-macros origin/master HEAD`.
 
-What documentation leaves open counts as different between platforms, even where they agree today; on disagreement start from the first differing value, not the first checksum.
-
-Comments say why (the invariant, the cause, what breaks), never what the next line does, history or task ids. Numbers carry units, conditions and source. One fact stands in one place, and long reasoning is linked in the page that owns it. A [mark of a platform difference](docs/rules/every-platform-difference-has-one-owner-and-a-mark.md) comes with its guard, its evidence and its entry in `docs/` in the same change, and is never weakened without new measurements that update code, page and guard together. A `speed` comment is prose, no mark that the checker sees.
-
 ## Writing tests
 
 Use **GoogleTest (GTest)** for all unit and integration tests. Do not roll custom or ad-hoc test harnesses (such as custom `Check` loops, hand-rolled `gFailures` counters, or manual `main()` runners).
@@ -229,13 +182,6 @@ Use **GoogleTest (GTest)** for all unit and integration tests. Do not roll custo
   ```
 - **Client fixes come with a test**: when a fix has logic that can run without a window or a GPU (coordinate conversion, a resize queue, a path or prefs rule), move that logic into a function or small class that a test can call without the window. The `Linux client` check builds the Linux client and every test program, and runs ctest, on each pull request that changes code or build files.
 - **Coverage**: `scfa test coverage` builds with llvm-cov counters ([cmake/settings/diagnose.cmake](cmake/settings/diagnose.cmake)), runs every test and writes a per-file and per-folder line coverage report of `src/` to `tmp/coverage/`.
-
-### When a check stops your change
-
-The check has found something in the change, or the check is wrong. Find out which before you touch either:
-
-- **The change is wrong:** the change is corrected. A check is never made weaker to become green: no line taken out, no exception added, no limit raised for the change at hand.
-- **The check is wrong:** it is corrected in a pull request of its own, which shows the case that it judged wrongly and that it still finds what it was made for. [A maintainer reads it](docs/rules/a-change-to-a-check-needs-a-maintainer.md).
 
 ### How to connect a check
 

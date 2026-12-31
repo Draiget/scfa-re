@@ -10,7 +10,9 @@ namespace
 {
   using Lines = std::vector<std::string>;
 
-  /** Two parts, one of which uses the other, and nothing to refuse. */
+  /**
+   * Two parts, one of which uses the other, and nothing to refuse.
+   */
   RunInMemory Pond()
   {
     RunInMemory run;

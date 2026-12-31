@@ -34,7 +34,9 @@ namespace architecture_guard
     bool operator==(const Hindrance&) const = default;
   };
 
-  /** Work, in counts: the same on every computer, whatever its speed. */
+  /**
+   * Work, in counts: the same on every computer, whatever its speed.
+   */
   struct Counts
   {
     std::size_t listed = 0;  ///< Files that the tree names.

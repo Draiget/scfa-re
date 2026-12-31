@@ -12,7 +12,9 @@
 
 namespace architecture_guard
 {
-  /** The name of the file that makes the folder it lies in a module. */
+  /**
+   * The name of the file that makes the folder it lies in a module.
+   */
   constexpr std::string_view kDeclarationFile = "architecture.module";
 
   struct DeclarationLine
@@ -27,6 +29,8 @@ namespace architecture_guard
    */
   Declaration DeclarationFrom(std::string_view file, std::span<const DeclarationLine> lines);
 
-  /** `line` without its comment and the spaces around it. */
+  /**
+   * `line` without its comment and the spaces around it.
+   */
   std::string_view WithoutComment(std::string_view line);
 } // namespace architecture_guard

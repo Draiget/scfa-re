@@ -75,7 +75,9 @@ namespace architecture_guard
       return token.Is(")") || token.Is("]");
     }
 
-    /** Behind the group of brackets that opens at `at`. */
+    /**
+     * Behind the group of brackets that opens at `at`.
+     */
     std::size_t BehindGroup(
       const Tokens tokens,
       std::size_t at
@@ -91,7 +93,9 @@ namespace architecture_guard
       return tokens.size();
     }
 
-    /** Behind the arguments of a template that open at `at`, or `at` when `<` compares there. */
+    /**
+     * Behind the arguments of a template that open at `at`, or `at` when `<` compares there.
+     */
     std::size_t BehindArguments(
       const Tokens tokens,
       const std::size_t at
@@ -116,7 +120,9 @@ namespace architecture_guard
       return at;
     }
 
-    /** `=` that gives a value, not one of `==`, `<=` or `operator=`. */
+    /**
+     * `=` that gives a value, not one of `==`, `<=` or `operator=`.
+     */
     bool GivesValue(
       const Tokens tokens,
       const std::size_t at
@@ -131,7 +137,9 @@ namespace architecture_guard
           (tokens[at - 1].Is("operator") || (std::ranges::contains(kBefore, tokens[at - 1].text) && touches(at - 1))));
     }
 
-    /** `SOME_API` in `class SOME_API X`. */
+    /**
+     * `SOME_API` in `class SOME_API X`.
+     */
     bool IsNameOfAMacro(
       const Token& token
     )
@@ -142,7 +150,9 @@ namespace architecture_guard
       });
     }
 
-    /** The tokens without what only decorates them: heads of templates and attributes. */
+    /**
+     * The tokens without what only decorates them: heads of templates and attributes.
+     */
     void Undecorate(
       const Tokens tokens,
       std::vector<Token>& plain
@@ -297,7 +307,9 @@ namespace architecture_guard
         }
       }
 
-      /** Takes down the type that a word like `class` at `at` defines or names. */
+      /**
+       * Takes down the type that a word like `class` at `at` defines or names.
+       */
       void TakeType(
         const Tokens code,
         const std::size_t at
@@ -349,7 +361,9 @@ namespace architecture_guard
         );
       }
 
-      /** @param declared Whether `class A;` stands there, which names a type of the place where it stands. */
+      /**
+       * @param declared Whether `class A;` stands there, which names a type of the place where it stands.
+       */
       void NameType(
         const Token& name,
         const bool defined,
@@ -430,7 +444,9 @@ namespace architecture_guard
         }
       }
 
-      /** Whether `struct X a` stands there, not `struct X` or `struct X final : Y`. */
+      /**
+       * Whether `struct X a` stands there, not `struct X` or `struct X final : Y`.
+       */
       bool HasNameBehindType(
         std::size_t at
       ) const
@@ -449,7 +465,9 @@ namespace architecture_guard
         return names > 1 && !std::ranges::any_of(plain_, IsNameOfAMacro);
       }
 
-      /** Takes a namespace whose name stands in `plain_`. */
+      /**
+       * Takes a namespace whose name stands in `plain_`.
+       */
       bool OpenNamespace()
       {
         auto at = plain_.size();
@@ -640,7 +658,9 @@ namespace architecture_guard
         }
       }
 
-      /** Whether the macro is told by each use what `name` is. */
+      /**
+       * Whether the macro is told by each use what `name` is.
+       */
       bool IsMadeOfParameters(
         const std::string_view name,
         const Tokens tokens
@@ -665,7 +685,9 @@ namespace architecture_guard
         return name.starts_with("::") ? std::string(name.substr(2)) : now_.path + std::string(name);
       }
 
-      /** Calls `tell` for each name that `tokens` declare, and once without a name when they declare none. */
+      /**
+       * Calls `tell` for each name that `tokens` declare, and once without a name when they declare none.
+       */
       static void FindDeclared(
         const Tokens tokens,
         const bool isType,
@@ -741,7 +763,9 @@ namespace architecture_guard
         declared.isOperator = token.Is("operator");
       }
 
-      /** What brackets behind a name or a type say of what is declared. */
+      /**
+       * What brackets behind a name or a type say of what is declared.
+       */
       static void TakeBrackets(
         const Tokens tokens,
         const std::size_t open,

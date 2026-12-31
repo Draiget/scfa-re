@@ -15,7 +15,9 @@ namespace architecture_guard
   {
     static constexpr std::string_view kKind = "hand-link";
 
-    /** The name with its namespaces, only the last one for what C sees. For a pragma its words, without space. */
+    /**
+     * The name with its namespaces, only the last one for what C sees. For a pragma its words, without space.
+     */
     Name what;
     int line;
     bool named = true; ///< Whether `what` tells it from every other one, so that a declaration can permit it.

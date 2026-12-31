@@ -21,7 +21,9 @@ namespace architecture_guard
                                              : text.substr(first, text.find_last_not_of(kSpaces) - first + 1);
     }
 
-    /** Where a duty of the owner named last belongs, or null when that owner has one already. */
+    /**
+     * Where a duty of the owner named last belongs, or null when that owner has one already.
+     */
     std::string* PlaceOfDuty(
       Declaration& declaration,
       const Owner owner,

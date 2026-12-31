@@ -23,7 +23,9 @@ namespace architecture_guard
      */
     FlatBuffersStore(StoredBytes& place, std::string program);
 
-    /** Looks whether each fact that is kept fits a table of `facts`; if one does not, the session gives none. */
+    /**
+     * Looks whether each fact that is kept fits a table of `facts`; if one does not, the session gives none.
+     */
     std::unique_ptr<FactSession> Open(NamePool& names, FactShelf& facts) override;
     void Keep(std::span<const KeptFile> files, const NamePool& names, const FactShelf& facts) override;
 

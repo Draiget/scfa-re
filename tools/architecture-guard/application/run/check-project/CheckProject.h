@@ -17,7 +17,9 @@
 
 namespace architecture_guard
 {
-  /** What a run works with. All of it outlives the run. */
+  /**
+   * What a run works with. All of it outlives the run.
+   */
   struct Workings
   {
     std::vector<Rule> rules;

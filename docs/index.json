@@ -122,15 +122,9 @@
     {"file": "development/DEVELOPING.md", "title": "From nothing to your first pull request, fast", "kind": "guide", "about": "From an empty machine to a first pull request, with the smallest command that proves each step."},
     {"file": "development/BUILDING.md", "title": "How to build right", "kind": "guide", "about": "Which build command to use, which settings may change and which may not."},
     {"file": "development/ARCHITECTURE.md", "title": "Architecture", "kind": "design", "about": "How the engine is put together, in diagrams, with links into the detail pages."},
-    {"file": "development/architecture/hexagonal-architecture-with-data-oriented-design.md", "title": "Hexagonal architecture with data-oriented design", "kind": "guide", "about": "How to design a module with isolated layers, batch its work and move existing code to that shape."},
-    {"file": "development/architecture/dividing-and-extending-hexagonal-modules.md", "title": "Dividing and extending hexagonal modules", "kind": "guide", "about": "How to give each duty a boundary, add a new implementation and test a module alone."},
-    {"file": "development/architecture/designing-and-proving-fast-passes.md", "title": "Designing and proving fast passes", "kind": "guide", "about": "How to count work before writing types, choose fast joins and prove simulation results."},
-    {"file": "development/architecture/joining-layers-without-lost-time.md", "title": "Joining layers without lost time", "kind": "design", "about": "How two layers meet so that they stay apart in the code and cost nothing in the run: core, ports, adapters, and the expected cost of each way to join them."},
-    {"file": "development/architecture/laying-out-data-for-the-processor.md", "title": "Laying out data for the processor", "kind": "design", "about": "How the core of a module is built from tables and passes over them, so that the processor works at its best while its borders stay pure."},
-    {"file": "development/architecture/reusing-what-the-project-has.md", "title": "Reusing what the project has", "kind": "design", "about": "What to do, in order, when something like what is needed is there already: search, use, cure, cut out shared code, or write anew last."},
-    {"file": "development/testing/how-a-test-or-probe-hides-a-fault.md", "title": "How a test or a probe hides a fault", "kind": "design", "about": "The patterns by which a test cannot fail or a probe stays in the code, what each hides, and what refuses it today: a check where one exists, the review where none does."},
     {"file": "development/architecture-guard/README.md", "title": "Architecture guard: draw the border once", "kind": "design", "about": "Say in one small file what a part of the engine may use, and every include that crosses the border is named before the game is compiled: a look at it, how to join, its speed and its limits."},
     {"file": "development/architecture-guard/RULES.md", "title": "The rules and the words of a declaration", "kind": "reference", "about": "Every word of a declaration, and every refusal with its cause and its cure."},
+    {"file": "development/architecture-guard/EXAMPLE.md", "title": "A worked declaration: one batch of unit motion", "kind": "reference", "about": "All files of a small module of the game, what each includes, and the declaration that they keep to."},
     {"file": "development/architecture-guard/GROWTH.md", "title": "How the checker grows", "kind": "design", "about": "How to add a rule, a language, a kind of check or an output to the checker, each with a whole small example."},
     {"file": "development/SCRIPTED_INPUT.md", "title": "Scripted input", "kind": "design", "about": "How to drive a client, detect a refused action and verify its effect."},
     {"file": "development/COMMANDS.md", "title": "The launch commands: decisions and reasons", "kind": "design", "about": "The launch commands: what was decided about each, why, and what a change needs."},
@@ -139,35 +133,6 @@
     {"file": "development/PR_REPLAY_CHECK.md", "title": "PR replay check", "kind": "guide", "about": "The replays to play before a pull request that can change the simulation, and how to read the result."},
     {"file": "development/RETAIL_REPLAY_PARITY.md", "title": "Retail replay parity", "kind": "report", "about": "How replays are checked bit for bit against the original game, and the latest results."},
     {"file": "development/X87_MATH.md", "title": "x87 math", "kind": "design", "about": "How the simulation gets an Intel x87 unit's exact results on every processor, and how that is proved."}
-   ]
-  },
-  {
-   "title": "Principles",
-   "folder": "development/principles",
-   "about": "The principles by which the game's code is written, one page for each, held by review until a check guards them.",
-   "pages": [
-    {"file": "development/principles/a-check-fails-first-and-says-what-it-left-out.md", "title": "A check fails first and says what it left out", "kind": "guide", "about": "A command that cannot do what it was asked stops before it downloads or builds, with a status that is not 0. One that did only a part names the rest in its last line."},
-    {"file": "development/principles/a-check-is-never-weakened.md", "title": "A check is never weakened", "kind": "guide", "about": "Checks only become stricter, finer and faster. None finds less than before, and going round one is strictly forbidden."},
-    {"file": "development/principles/a-check-runs-only-for-what-changed.md", "title": "A check runs only for what changed", "kind": "guide", "about": "A check or test runs again only when something that it depends on has changed. A full run is always there as an option, and is rare."},
-    {"file": "development/principles/a-fault-that-can-come-back-is-refused-by-a-check.md", "title": "A fault that can come back is refused by a check", "kind": "guide", "about": "A fault that a person or an AI could make again is not cured by its fix alone. The same change adds a check that refuses its whole class by itself, in every place and on every system."},
-    {"file": "development/principles/a-hole-in-a-check-is-closed-at-once.md", "title": "A hole in a check is closed at once", "kind": "guide", "about": "Whoever finds a way past a check, or a fault that no check sees, closes it in the same change, for its whole class."},
-    {"file": "development/principles/a-result-for-a-program-is-data-never-text.md", "title": "A result for a program is data, never text", "kind": "guide", "about": "What one program hands to another is fields with one final record. A message for people is made from the same fields, and no program reads it back."},
-    {"file": "development/principles/a-rule-is-held-by-code.md", "title": "A rule is held by code", "kind": "guide", "about": "A rule, a promise or an agreement exists only when something refuses its breach. A sentence in a document, a comment or somebody's memory holds nothing."},
-    {"file": "development/principles/an-architecture-guard-reads-words.md", "title": "An architecture guard reads words", "kind": "guide", "about": "A rule about code that reads the project's files works on the words that a tokenizer cuts them into, not on a regular expression."},
-    {"file": "development/principles/an-error-names-its-one-cause-and-links-its-full-report.md", "title": "An error names its one cause and links its full report", "kind": "guide", "about": "Every error of ours is short, structured and specific: the name of this one cause, what was found, what is needed, what to do. The full words of whatever failed are kept in a file, and the error links it."},
-    {"file": "development/principles/architecture-comes-before-code.md", "title": "Architecture comes before code", "kind": "guide", "about": "First the design, then the code. Every part is built as a core with ports and adapters (hexagonal architecture), with source boundaries and a measured join."},
-    {"file": "development/principles/code-is-laid-out-by-its-data.md", "title": "Code is laid out by its data", "kind": "guide", "about": "Use data-oriented programming by default. Start with the work, its inputs and the result. Choose how to store the data from how it is used."},
-    {"file": "development/principles/every-name-is-specific.md", "title": "Every name is specific", "kind": "guide", "about": "A name says exactly what the thing does, no more, and nobody can take it for its neighbour."},
-    {"file": "development/principles/every-program-is-written-in-cpp.md", "title": "Every program is written in cpp", "kind": "guide", "about": "Whatever is added to the project, engine, tool, check, test or script, is written in C++. What only tells the build what to do is CMake. What stands here in another language is a debt: it does not grow, and it moves to C++."},
-    {"file": "development/principles/every-stage-is-as-strict-as-it-can-be.md", "title": "Every stage is as strict as it can be", "kind": "guide", "about": "Whatever is doubtful stops, at every stage and in every form of a build: configure, compiler, linker, tests, scripts, documents, workflows. Nothing is only shown."},
-    {"file": "development/principles/every-system-is-checked-alike.md", "title": "Every system is checked alike", "kind": "guide", "about": "Whatever one system checks, every system checks: Windows x64 and x86, Linux, macOS and Android. A check that is missing on one of them is a fault, unless that system itself cannot do it and a row in the code says why."},
-    {"file": "development/principles/everything-is-built-with-the-pinned-tools-or-not-at-all.md", "title": "Everything is built with the pinned tools or not at all", "kind": "guide", "about": "Whatever we compile, except the small programs that run before the game is built, is built with tools inside the pinned range. One is missing or too old? The build stops before its first step."},
-    {"file": "development/principles/evidence-tells-causes-apart.md", "title": "Evidence tells causes apart", "kind": "guide", "about": "Establish the cause before the fix. Evidence counts only when it would differ were the claim false; what fits several causes proves none of them."},
-    {"file": "development/principles/folders-have-many-levels.md", "title": "Folders have many levels", "kind": "guide", "about": "Each level of folders answers one question, and there are as many levels as questions: three, four or more."},
-    {"file": "development/principles/several-threads-change-no-result.md", "title": "Several threads change no result", "kind": "guide", "about": "Work may run in several threads only where the result cannot depend on thread count or timing: every computer has other cores, each run another timing."},
-    {"file": "development/principles/the-fastest-right-way-is-taken.md", "title": "The fastest right way is taken", "kind": "guide", "about": "Speed is a purpose of this project, not a finish. Of all ways that keep the simulation equal for every player, the fastest one is taken: in the algorithm, the layout of the data, the code, the compiler's options, the build and the checks."},
-    {"file": "development/principles/what-is-known-early-is-checked-first.md", "title": "What is known early is checked first", "kind": "guide", "about": "A check stands at the earliest place where its input is known. One fault stops the work before anything heavy begins. This holds for the game, commands, builds, tests, scripts and workflows."},
-    {"file": "development/principles/what-the-project-has-is-used-before-new-code-is-written.md", "title": "What the project has is used before new code is written", "kind": "guide", "about": "Before the first line, search. What is there already is used, cured, widened or cut out into a module of its own that all share. New code is the last choice. Cutting out shared code is a duty."}
    ]
   },
   {
@@ -182,9 +147,9 @@
   {
    "title": "Project rules",
    "folder": "rules",
-   "about": "The rules of the project, one page for each, each links the check that guards it; `EachRuleHasItsGuard` holds the link, the review holds the truth.",
+   "about": "The rules the build, the commands and the checks follow, one page for each.",
    "pages": [
-    {"file": "rules/", "title": "rules/", "kind": "reference", "about": "The project's rules, one short page each."}
+    {"file": "rules/", "title": "rules/", "kind": "reference", "about": "The project's build and tooling rules, one short page each."}
    ]
   },
   {
@@ -199,18 +164,7 @@
     {"file": "measurements/NETWORK_COMPARISON.md", "title": "Four ways to connect: the same games, the same networks", "kind": "report", "about": "Whole 4-player games played four ways on the same simulated networks."},
     {"file": "measurements/SERVER_NETWORK_MEASUREMENTS.md", "title": "Client-server: network measurements", "kind": "report", "about": "The server design measured on its own: one real internet path and simulated links."},
     {"file": "measurements/CARRIED_PLAYERS_MEASUREMENTS.md", "title": "Carried players: lab measurements", "kind": "report", "about": "What a game gains when its slow PC doesn't simulate, measured in the lab."},
-    {"file": "measurements/VIRTUAL_GEOMETRY.md", "title": "Virtualized geometry: what was measured, what was kept", "kind": "report", "about": "Whether a Nanite-like system would help Forged Alliance: what was measured and what was kept."},
-    {"file": "measurements/code/layouts-of-data.md", "title": "Layouts of data", "kind": "report", "about": "What another order in memory brings to the same work: four layouts of 100,000 things, the loops of the engine that may ask for memory, and one pass at four processor levels."},
-    {"file": "measurements/game/how-often-the-game-throws.md", "title": "How often the game throws", "kind": "report", "about": "How many exceptions recorded games throw, and by what; no price of one throw is measured here."},
-    {"file": "measurements/game/what-made-the-game-slow.md", "title": "What made the game slow", "kind": "report", "about": "427 perf commits sorted by their messages into buckets, and what each measured row gave on its own workload."}
-   ]
-  },
-  {
-   "title": "Comparisons",
-   "folder": "comparisons",
-   "about": "Two ways to do the same work, side by side, with the one difference named and measured.",
-   "pages": [
-    {"file": "comparisons/research/data-oriented-vs-object-oriented-programming.md", "title": "Data-oriented vs object-oriented programming", "kind": "report", "about": "What the layout of data alone brings, counted in memory blocks and in generated code, while the result stays the same."}
+    {"file": "measurements/VIRTUAL_GEOMETRY.md", "title": "Virtualized geometry: what was measured, what was kept", "kind": "report", "about": "Whether a Nanite-like system would help Forged Alliance: what was measured and what was kept."}
    ]
   }
  ]

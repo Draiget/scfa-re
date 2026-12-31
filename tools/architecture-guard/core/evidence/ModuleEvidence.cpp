@@ -25,7 +25,9 @@ namespace architecture_guard
       return file != files.end() && file->path == path ? static_cast<std::size_t>(file - files.begin()) : kNone;
     }
 
-    /** Whether the last steps of `path` are `end`. Some systems find a file whatever the size of its letters. */
+    /**
+     * Whether the last steps of `path` are `end`. Some systems find a file whatever the size of its letters.
+     */
     bool EndsSo(
       const std::string_view path,
       const std::string_view end
@@ -35,7 +37,9 @@ namespace architecture_guard
         IsSameButForCase(path.substr(path.size() - end.size()), end);
     }
 
-    /** `path` without the steps in front that only lead through folders. */
+    /**
+     * `path` without the steps in front that only lead through folders.
+     */
     std::string_view LastSteps(
       std::string_view path
     )
@@ -93,7 +97,9 @@ namespace architecture_guard
       bool byBrackets;
     };
 
-    /** What the module's files define of all that they declare by hand, by its name. */
+    /**
+     * What the module's files define of all that they declare by hand, by its name.
+     */
     std::vector<Defined> DefinedOfTheDeclared(
       const ModuleEvidence& module
     )
@@ -130,7 +136,9 @@ namespace architecture_guard
       return all;
     }
 
-    /** The part that defines `what`: `from` itself, else one that it may use, else any other one, else kNone. */
+    /**
+     * The part that defines `what`: `from` itself, else one that it may use, else any other one, else kNone.
+     */
     std::size_t OwnerOf(
       const ModuleEvidence& module,
       const std::vector<Defined>& defined,

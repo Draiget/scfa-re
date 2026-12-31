@@ -24,7 +24,9 @@ namespace architecture_guard
      */
     virtual Outcome Check(const std::vector<std::string>& needed) = 0;
 
-    /** Reports every rule, with what it refuses and which words of a declaration it reads. */
+    /**
+     * Reports every rule, with what it refuses and which words of a declaration it reads.
+     */
     virtual void Explain() = 0;
   };
 } // namespace architecture_guard

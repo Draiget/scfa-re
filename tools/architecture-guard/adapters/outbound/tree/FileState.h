@@ -12,13 +12,19 @@
 
 namespace architecture_guard
 {
-  /** The steps in which Windows counts. Other systems count finer ones, which are rounded down. */
+  /**
+   * The steps in which Windows counts. Other systems count finer ones, which are rounded down.
+   */
   using FileTime = std::chrono::sys_time<std::chrono::duration<std::int64_t, std::ratio<1, 10'000'000>>>;
 
-  /** The coarsest clock that a file system in use has, that of FAT, goes in steps of two seconds. */
+  /**
+   * The coarsest clock that a file system in use has, that of FAT, goes in steps of two seconds.
+   */
   constexpr std::chrono::seconds kRest{2};
 
-  /** What the system tells of a plain file. */
+  /**
+   * What the system tells of a plain file.
+   */
   struct FileMarks
   {
     std::string place; ///< The disk and the number of the file on it.
@@ -27,7 +33,9 @@ namespace architecture_guard
     FileTime changed;      ///< Of any change. POSIX has no call that sets it; Windows has one, and FAT keeps none.
   };
 
-  /** Nothing for what is no plain file, and where the system does not tell all of it. */
+  /**
+   * Nothing for what is no plain file, and where the system does not tell all of it.
+   */
   std::optional<FileMarks> MarksOf(const std::filesystem::path& file);
 
   /**
@@ -36,6 +44,8 @@ namespace architecture_guard
    */
   std::string StateFrom(const FileMarks& marks, FileTime now);
 
-  /** The state of `file` as it is now, and empty when it has no marks. */
+  /**
+   * The state of `file` as it is now, and empty when it has no marks.
+   */
   std::string StateOfFile(const std::filesystem::path& file);
 } // namespace architecture_guard

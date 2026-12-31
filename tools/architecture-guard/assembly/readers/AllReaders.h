@@ -10,6 +10,8 @@
 
 namespace architecture_guard
 {
-  /** They live as long as the program. */
+  /**
+   * They live as long as the program.
+   */
   std::vector<const LanguageReader*> AllReaders();
 } // namespace architecture_guard

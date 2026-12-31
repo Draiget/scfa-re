@@ -21,17 +21,27 @@ namespace architecture_guard
   class SampleModule
   {
   public:
-    /** The module lies in the folder `sample`, its declaration in `sample/architecture.module`. */
+    /**
+     * The module lies in the folder `sample`, its declaration in `sample/architecture.module`.
+     */
     explicit SampleModule(std::string_view declaration);
 
-    /** Adds a file, from the module's root. The facts that follow are its facts. */
+    /**
+     * Adds a file, from the module's root. The facts that follow are its facts.
+     */
     SampleModule&& File(std::string_view path) &&;
-    /** Adds a file whose language no reader knows. */
+    /**
+     * Adds a file whose language no reader knows.
+     */
     SampleModule&& UnreadFile(std::string_view path) &&;
-    /** Adds a link in the file system. */
+    /**
+     * Adds a link in the file system.
+     */
     SampleModule&& Link(std::string_view path) &&;
 
-    /** Adds a fact of the file above. Texts among its cells become names. */
+    /**
+     * Adds a fact of the file above. Texts among its cells become names.
+     */
     template <class Fact, class... Cells>
     SampleModule&& With(
       const Cells&... cells
@@ -41,9 +51,13 @@ namespace architecture_guard
       return std::move(*this);
     }
 
-    /** A finding in the declaration, for the expected ones of a sample. */
+    /**
+     * A finding in the declaration, for the expected ones of a sample.
+     */
     static Finding Refused(int line, std::string_view refusal, std::string_view subject, std::string_view object);
-    /** A finding in the file `path`, from the module's root. */
+    /**
+     * A finding in the file `path`, from the module's root.
+     */
     static Finding RefusedIn(
       std::string_view path,
       int line,

@@ -27,7 +27,9 @@ namespace architecture_guard
   class TreeInMemory final : public SourceTree
   {
   public:
-    /** Writes a file. Its state changes with every writing, as on a disk. */
+    /**
+     * Writes a file. Its state changes with every writing, as on a disk.
+     */
     void Write(
       const std::string& path,
       std::string text
@@ -57,7 +59,9 @@ namespace architecture_guard
       files_.erase(path);
     }
 
-    /** The tree still names the file, as git does until the removal is staged. */
+    /**
+     * The tree still names the file, as git does until the removal is staged.
+     */
     void RemoveWithoutTelling(
       const std::string& path
     )
@@ -101,7 +105,9 @@ namespace architecture_guard
       return file.readable ? std::optional(file.text) : std::nullopt;
     }
 
-    /** The names of the modules that the tree declares, for a run that asks for all of them. */
+    /**
+     * The names of the modules that the tree declares, for a run that asks for all of them.
+     */
     std::vector<std::string> Modules() const
     {
       std::vector<std::string> modules;
@@ -132,7 +138,9 @@ namespace architecture_guard
     int writings_ = 0;
   };
 
-  /** The names of a store, kept for the pool of one check when a fact asks for them. */
+  /**
+   * The names of a store, kept for the pool of one check when a fact asks for them.
+   */
   class NamesOfAStore final : public CountedNames
   {
   public:
@@ -241,7 +249,9 @@ namespace architecture_guard
     std::map<std::string, Kept> kept_;
   };
 
-  /** Takes down how often it was called, and nothing else. */
+  /**
+   * Takes down how often it was called, and nothing else.
+   */
   class CountingReport final : public Report
   {
   public:
@@ -264,7 +274,9 @@ namespace architecture_guard
     int explained = 0;
   };
 
-  /** A run with the program's own rules and readers, unless others are given. */
+  /**
+   * A run with the program's own rules and readers, unless others are given.
+   */
   struct RunInMemory
   {
     TreeInMemory tree;
@@ -273,7 +285,9 @@ namespace architecture_guard
     std::vector<Rule> rules = AllRules();
     std::vector<const LanguageReader*> readers = AllReaders();
 
-    /** Asks for every module that is there. */
+    /**
+     * Asks for every module that is there.
+     */
     Outcome Check()
     {
       return Check(tree.Modules());
@@ -287,7 +301,9 @@ namespace architecture_guard
       return CheckProject({rules, readers, &tree, &store, &report}).Check(needed);
     }
 
-    /** The same without anything kept from an earlier run. */
+    /**
+     * The same without anything kept from an earlier run.
+     */
     Outcome CheckAnew()
     {
       return CheckAnew(tree.Modules());
@@ -302,7 +318,9 @@ namespace architecture_guard
     }
   };
 
-  /** The findings as `file:line refusal subject > object`, for a comparison that shows what differs. */
+  /**
+   * The findings as `file:line refusal subject > object`, for a comparison that shows what differs.
+   */
   inline std::vector<std::string> LinesOf(
     const Outcome& outcome
   )

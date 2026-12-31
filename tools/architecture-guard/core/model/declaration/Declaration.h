@@ -14,7 +14,9 @@ namespace architecture_guard
 {
   constexpr std::size_t kNone = static_cast<std::size_t>(-1);
 
-  /** Whom a line of the declaration is about: the module, or the layer or part that was named last above it. */
+  /**
+   * Whom a line of the declaration is about: the module, or the layer or part that was named last above it.
+   */
   enum class Owner : std::uint8_t
   {
     Module,
@@ -22,7 +24,9 @@ namespace architecture_guard
     Part
   };
 
-  /** A word that a declaration may say. Each rule brings those that it reads. */
+  /**
+   * A word that a declaration may say. Each rule brings those that it reads.
+   */
   struct Word
   {
     std::string_view word;
@@ -47,7 +51,9 @@ namespace architecture_guard
     std::string duty;
   };
 
-  /** One word with one value. A line with several values gives an entry for each, one without gives an empty value. */
+  /**
+   * One word with one value. A line with several values gives an entry for each, one without gives an empty value.
+   */
   struct Entry
   {
     std::string word;
@@ -68,15 +74,23 @@ namespace architecture_guard
     std::vector<Entry> entries;
   };
 
-  /** The number of the part in `folder`, or kNone. */
+  /**
+   * The number of the part in `folder`, or kNone.
+   */
   std::size_t PartIn(const Declaration& declaration, std::string_view folder);
 
-  /** Whether the declaration permits `value` by `word` to the part `part`: to itself, or to all parts of its layer. */
+  /**
+   * Whether the declaration permits `value` by `word` to the part `part`: to itself, or to all parts of its layer.
+   */
   bool Permits(const Declaration& declaration, std::size_t part, std::string_view word, std::string_view value);
 
-  /** Whether the declaration says `word` with `value` of the layer `layer`. */
+  /**
+   * Whether the declaration says `word` with `value` of the layer `layer`.
+   */
   bool SaysOfLayer(const Declaration& declaration, std::size_t layer, std::string_view word, std::string_view value);
 
-  /** `path`, which begins at the project's root, as the declaration writes it: from the module's root. */
+  /**
+   * `path`, which begins at the project's root, as the declaration writes it: from the module's root.
+   */
   std::string_view InModule(const Declaration& declaration, std::string_view path);
 } // namespace architecture_guard

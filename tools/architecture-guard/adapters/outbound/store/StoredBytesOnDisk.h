@@ -17,7 +17,9 @@ namespace architecture_guard
     explicit StoredBytesOnDisk(std::filesystem::path file);
 
     AlignedBytes Read(std::size_t most) override;
-    /** Writes beside the file and changes the two at once. When that fails, the old file stays. */
+    /**
+     * Writes beside the file and changes the two at once. When that fails, the old file stays.
+     */
     void Write(std::span<const std::uint8_t> bytes) override;
 
   private:

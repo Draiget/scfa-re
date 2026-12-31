@@ -4,7 +4,7 @@
 
 ## Why
 
-A pull request is tested with its own files, so it could [weaken](../development/principles/a-check-is-never-weakened.md) the check that judges it, and pass ([#871](https://github.com/Draiget/scfa-re/issues/871)).
+A pull request is tested with its own files, so it could weaken the check that judges it, and pass ([#871](https://github.com/Draiget/scfa-re/issues/871)).
 
 ## How
 

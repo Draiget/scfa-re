@@ -41,7 +41,9 @@ namespace
   const std::string kTime = "clock/inner/time/Time.h";
   const std::string kFace = "clock/outer/face/Face.cpp";
 
-  /** A small module that keeps to its declaration, in a project that has nothing of ours. */
+  /**
+   * A small module that keeps to its declaration, in a project that has nothing of ours.
+   */
   void WriteClock(
     TreeInMemory& tree,
     const std::string& declaredToo = {}
@@ -93,7 +95,9 @@ TEST(
 
 namespace
 {
-  /** Reads the counts of steps in the comments of code, `//draw 17`, which the program's own reader reads too. */
+  /**
+   * Reads the counts of steps in the comments of code, `//draw 17`, which the program's own reader reads too.
+   */
   class CountsInCode final : public LanguageReader
   {
   public:

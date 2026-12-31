@@ -20,7 +20,9 @@
 
 namespace architecture_guard
 {
-  /** One thing that a rule refuses. `{subject}` and `{object}` in the texts stand for those of a finding. */
+  /**
+   * One thing that a rule refuses. `{subject}` and `{object}` in the texts stand for those of a finding.
+   */
   struct Refusal
   {
     std::string_view code;
@@ -29,7 +31,9 @@ namespace architecture_guard
     std::string_view cure;
   };
 
-  /** Takes down what a rule looked at and what it refuses. */
+  /**
+   * Takes down what a rule looked at and what it refuses.
+   */
   class Verdict
   {
   public:
@@ -39,7 +43,9 @@ namespace architecture_guard
       : rule_(rule)
     {}
 
-    /** Counts one thing that the rule judged, refused or not. */
+    /**
+     * Counts one thing that the rule judged, refused or not.
+     */
     void Judged()
     {
       ++judged_;
@@ -74,7 +80,9 @@ namespace architecture_guard
     std::vector<Finding> findings_;
   };
 
-  /** A module made up for a rule, and exactly what the rule must say of it. */
+  /**
+   * A module made up for a rule, and exactly what the rule must say of it.
+   */
   struct Sample
   {
     /**
@@ -103,7 +111,9 @@ namespace architecture_guard
     std::span<const Refusal> refusals;
     std::span<const Word> words; ///< The words of the declaration that it reads.
     void (*judge)(const ModuleEvidence& module, Verdict& verdict);
-    /** At least one for each refusal, and one that is judged and passes. The program judges nothing without them. */
+    /**
+     * At least one for each refusal, and one that is judged and passes. The program judges nothing without them.
+     */
     std::vector<Sample> (*samples)();
   };
 } // namespace architecture_guard

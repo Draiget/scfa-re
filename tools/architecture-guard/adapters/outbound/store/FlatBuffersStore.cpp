@@ -30,7 +30,9 @@ namespace architecture_guard
       return {text.c_str(), text.size()};
     }
 
-    /** One number for all of `bytes`, each changed byte gives another. This is FNV-1a over 64 bits. */
+    /**
+     * One number for all of `bytes`, each changed byte gives another. This is FNV-1a over 64 bits.
+     */
     std::uint64_t DigestOf(
       const std::span<const std::uint8_t> bytes,
       const std::size_t own ///< Where the digest itself lies. Its bytes count as zeros.
@@ -44,7 +46,9 @@ namespace architecture_guard
       return digest;
     }
 
-    /** Where the digest lies in `buffer`, which holds kept facts. Null when it has none. */
+    /**
+     * Where the digest lies in `buffer`, which holds kept facts. Null when it has none.
+     */
     std::uint8_t* DigestIn(
       std::uint8_t* const buffer
     )
@@ -52,7 +56,9 @@ namespace architecture_guard
       return flatbuffers::GetMutableRoot<flatbuffers::Table>(buffer)->GetAddressOf(kept::KeptFacts::VT_DIGEST);
     }
 
-    /** Whether `bytes` are kept facts, whole and as `program` wrote them. */
+    /**
+     * Whether `bytes` are kept facts, whole and as `program` wrote them.
+     */
     bool IsWhole(
       const std::span<std::uint8_t> bytes,
       const std::string_view program
@@ -78,11 +84,15 @@ namespace architecture_guard
       return {rows.cells()->data(), rows.cells()->size()};
     }
 
-    /** Its names are for the pool of its check, each one referred to when the first fact asks for it. */
+    /**
+     * Its names are for the pool of its check, each one referred to when the first fact asks for it.
+     */
     class Session final : public FactSession, private CountedNames
     {
     public:
-      /** @param kept Null when nothing is kept. */
+      /**
+       * @param kept Null when nothing is kept.
+       */
       Session(
         const kept::KeptFacts* const kept,
         NamePool& names,
@@ -122,7 +132,9 @@ namespace architecture_guard
         return Name{static_cast<std::uint32_t>(known)};
       }
 
-      /** Leads each kept kind to its table. Without a table for one, or with a fact that does not fit, false. */
+      /**
+       * Leads each kept kind to its table. Without a table for one, or with a fact that does not fit, false.
+       */
       bool FitsOn(
         const FactShelf& facts
       )

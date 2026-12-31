@@ -49,7 +49,9 @@ namespace architecture_guard
     }
     static_assert(EachMemberCounts());
 
-    /** Whether a refusal before this one has its code. */
+    /**
+     * Whether a refusal before this one has its code.
+     */
     bool IsKnown(
       const std::span<const Rule> rules,
       const std::size_t rule,
@@ -63,7 +65,9 @@ namespace architecture_guard
       });
     }
 
-    /** Whether everything that `rules[at]` is called by is its own, and every text of it is there. */
+    /**
+     * Whether everything that `rules[at]` is called by is its own, and every text of it is there.
+     */
     void ProveTexts(
       const std::span<const Rule> rules,
       const std::size_t at,

@@ -16,9 +16,13 @@ namespace architecture_guard
   {
   public:
     virtual ~LanguageReader() = default;
-    /** Whether this reader finds facts in the file at `path`. Each reader that says so reads it. */
+    /**
+     * Whether this reader finds facts in the file at `path`. Each reader that says so reads it.
+     */
     virtual bool Reads(std::string_view path) const = 0;
-    /** Puts an empty table on the shelf for each kind of facts that the reader finds. */
+    /**
+     * Puts an empty table on the shelf for each kind of facts that the reader finds.
+     */
     virtual void Lay(FactShelf& facts) const = 0;
     virtual void Read(std::string_view text, FileId file, NamePool& names, FactShelf& facts) const = 0;
   };

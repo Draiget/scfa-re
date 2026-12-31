@@ -1,7 +1,5 @@
 # How the checker grows
 
-To extend a game module, see [Dividing and extending hexagonal modules](../architecture/dividing-and-extending-hexagonal-modules.md).
-
 Each direction in which the checker can grow has its place and a contract, and a new member joins there without a change of what is there. The members on this page are not made up for it: they are the code of [`tests/architecture-guard/growth`](../../../tests/architecture-guard/growth/), where a test adds each of them from outside; only the store stands beside them, in [`ProjectInMemory.h`](../../../tests/architecture-guard/project-in-memory/ProjectInMemory.h). A last test starts the checker with every choice out of six: the new rule, the new kind of check, the new source, the new output, the new way to start, and the store on the disk instead of the one in memory. What the checker is and how it works: [A module declares its architecture](README.md).
 
 | What is added | Its place | What it fulfils | Where it is named |
@@ -91,7 +89,9 @@ Steps:
 A check needs not be about structure. This one holds the steps of a part to a count of work, which is the same on every computer, as a time is not. It brings facts, a reader for the files that have them, and a rule with the word by which a part declares its limit.
 
 ```cpp
-/** A step whose work somebody counted. */
+/**
+ * A step whose work somebody counted.
+ */
 struct WorkFact
 {
   static constexpr std::string_view kKind = "work";
@@ -115,7 +115,9 @@ inline int NumberIn(
   return number;
 }
 
-/** Reads files that end in `.counts` and have a line for each step: `sort 12`. */
+/**
+ * Reads files that end in `.counts` and have a line for each step: `sort 12`.
+ */
 class CountsReader final : public LanguageReader
 {
 public:
@@ -233,7 +235,9 @@ The names, the texts and whether a file is still the same come through `SourceTr
 class ChangedTree final : public SourceTree
 {
 public:
-  /** @param change The new text of each file that is written, and nothing for one that is deleted. */
+  /**
+   * @param change The new text of each file that is written, and nothing for one that is deleted.
+   */
   ChangedTree(
     SourceTree& before,
     std::map<std::string, std::optional<std::string>> change
@@ -280,7 +284,9 @@ Only the changed files are read then, because the store answers for the others. 
 A store keeps the facts of files until the next run. The one of the tests keeps them in memory:
 
 ```cpp
-/** The names of a store, kept for the pool of one check when a fact asks for them. */
+/**
+ * The names of a store, kept for the pool of one check when a fact asks for them.
+ */
 class NamesOfAStore final : public CountedNames
 {
 public:
@@ -438,7 +444,9 @@ An output says "not judged" when it was so. A list without findings alone would 
 Whoever starts a check holds a `ProjectCheck` and asks it as often as it likes. This one follows lines from its input, as a program does that stays open beside an editor:
 
 ```cpp
-/** Follows the lines `check` and `explain` until they end, and returns the result of each check. */
+/**
+ * Follows the lines `check` and `explain` until they end, and returns the result of each check.
+ */
 inline std::vector<Result> FollowRequests(
   std::istream& requests,
   ProjectCheck& check,

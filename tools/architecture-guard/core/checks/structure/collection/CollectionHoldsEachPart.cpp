@@ -47,7 +47,9 @@ namespace architecture_guard
       return name.substr(0, name.find('.'));
     }
 
-    /** Whether a file of `collector` includes a header of `part` and says its name. */
+    /**
+     * Whether a file of `collector` includes a header of `part` and says its name.
+     */
     bool Holds(
       const ModuleEvidence& module,
       const std::size_t collector,

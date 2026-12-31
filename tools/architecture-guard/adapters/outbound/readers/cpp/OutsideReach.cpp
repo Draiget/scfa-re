@@ -45,7 +45,9 @@ namespace architecture_guard
       return word;
     }
 
-    /** The place of the bracket that closes the one at `open`, or the end. */
+    /**
+     * The place of the bracket that closes the one at `open`, or the end.
+     */
     std::size_t Closing(
       const std::span<const Token> code,
       const std::size_t open
@@ -69,7 +71,9 @@ namespace architecture_guard
       return text.size() < 2 ? std::string_view{} : text.substr(1, text.size() - 2);
     }
 
-    /** Whether the assembler at `at` has no instruction: it only tells the compiler not to move or guess a value. */
+    /**
+     * Whether the assembler at `at` has no instruction: it only tells the compiler not to move or guess a value.
+     */
     bool IsEmptyAssembler(
       const std::span<const Token> code,
       std::size_t at
