@@ -111,7 +111,7 @@ namespace
       static_cast<unsigned long long>(shadedAfter)
     );
     EXPECT_GT(drawn, before.size() / 20U);
-    EXPECT_LT(largest, 1.0F / 1024.0F);
+    EXPECT_LT(largest, kRampStep);
     // Which ones leave the faded particles out: ParticleRampTests.cpp has them by name.
     if (pass.vertexShader.ends_with("true)")) {
       EXPECT_LT(shadedAfter, shadedBefore * 9U / 10U);

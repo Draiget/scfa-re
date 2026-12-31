@@ -36,6 +36,13 @@ namespace particle_gpu
   constexpr int kTextureCount = 8;
   constexpr int kInstanceFloats = 23; // of a particle, as the engine sends it
 
+  /**
+   * How far two pictures may be apart when only one of them reads the ramps in the vertex shader. Direct3D gives the
+   * place between two texels in steps of 1/256, and the two may round to neighbouring steps: a whole particle's colour
+   * is then off by up to that much. WARP 1.0.12 does so (0.00105), the one of Windows 11 21H2 doesn't.
+   */
+  constexpr float kRampStep = 1.0F / 256.0F;
+
   struct Colour
   {
     float r, g, b, a;

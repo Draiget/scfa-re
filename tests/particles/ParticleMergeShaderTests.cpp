@@ -165,7 +165,7 @@ namespace
       static_cast<double>(largest)
     );
     EXPECT_GT(drawn, single.size() / 10U);
-    EXPECT_LT(largest, 1.0F / 1024.0F);
+    EXPECT_LT(largest, ramp ? kRampStep : 1.0F / 1024.0F);
   }
 
   /**
