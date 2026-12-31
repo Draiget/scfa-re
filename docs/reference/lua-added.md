@@ -140,7 +140,7 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | Function | What it does | Since |
 |---|---|---|
 | [`FafGameFiles_ApplyNow`](lua/FafGameFiles.md#fafgamefiles_applynow) | Puts the staged FAF game files into place and mounts them, no restart (no game running); then build the front end again (EngineStartFrontEndUI).<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.12.001 |
-| [`FafGameFiles_InstallMod`](lua/FafGameFiles.md#fafgamefiles_installmod) | Downloads and installs an add-on featured mod's latest files alongside the loaded FAF game files (FafGameFiles_State).<br><sub>Arguments: `mod: string` · Returns: `bool`, `string`</sub> | 2026.12.006 |
+| [`FafGameFiles_InstallMod`](lua/FafGameFiles.md#fafgamefiles_installmod) | Downloads and installs a featured mod's latest files alongside the loaded FAF game files (FafGameFiles_State).<br><sub>Arguments: `mod: string` · Returns: `bool`, `string`</sub> | 2026.12.006 |
 | [`FafGameFiles_Prepare`](lua/FafGameFiles.md#fafgamefiles_prepare) | Readies FAF's game files of that version (FafGameFiles_State).<br><sub>Arguments: `mod: string`, `version: number`, `modVersion: number` · Returns: `boolean`</sub> | 2026.11.016 |
 | [`FafGameFiles_ReplayVersion`](lua/FafGameFiles.md#fafgamefiles_replayversion) | A replay's featured mod and game version.<br><sub>Arguments: `path: string` · Returns: `info: table`, `why: string`</sub> | 2026.11.016 |
 | [`FafGameFiles_State`](lua/FafGameFiles.md#fafgamefiles_state) | The game files download: state, step, message, key, result (init file).<br><sub>Returns: `table`</sub> | 2026.11.016 |
@@ -439,3 +439,9 @@ The player's side: the screen, the launcher, the lobby, replays. UI mods call th
 | [`UserUnit:GetRegenRate`](lua/UserUnit.md#userunitgetregenrate) | The health the unit gets back each second; nil for an enemy's unit. Engine addition.<br><sub>Returns: `number`</sub> | 2026.12.006 |
 | [`UserUnit:IsCapturable`](lua/UserUnit.md#userunitiscapturable) | Whether the unit can be captured now. Engine addition.<br><sub>Returns: `boolean`</sub> | 2026.12.006 |
 | [`UserUnit:SetSelectionBracketPositionOverride`](lua/UserUnit.md#userunitsetselectionbracketpositionoverride) | Override selection bracket center position<br><sub>Arguments: `position: Vector`</sub> | 2026.11.016 |
+
+## Functions of the game that this engine changed (1)
+
+| Function | What changed | Since |
+|---|---|---|
+| [`GetSpecialFiles`](lua/globals-interface.md#getspecialfiles) | the table also has `info`: by profile, at each name's place in `files`, the record that `GetSpecialFileInfo` returns for that file. A window that shows dates needs no call for each file. | 2026.12.007 |

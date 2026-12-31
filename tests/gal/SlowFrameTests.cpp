@@ -14,7 +14,9 @@ namespace
   using scfa::gal::SlowFrameCause;
   using scfa::gal::SlowFrameParts;
 
-  // Frame 5 starts at 0, works 5 ms, presents and waits for frame 3, which the card runs after frame 2.
+  /**
+   * Frame 5 starts at 0, works 5 ms, presents and waits for frame 3, which the card runs after frame 2.
+   */
   struct Frames
   {
     FrameMoments before{.number = 2, .submitted = -40.0, .cardBegin = -16.0, .cardEnd = 0.0};

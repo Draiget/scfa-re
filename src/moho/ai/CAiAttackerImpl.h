@@ -56,8 +56,10 @@ namespace moho
   class CAiAttackerImpl : public IAiAttacker, public CScriptObject
   {
   public:
-    // Added in our engine implementation (sim_UnitParts, 64-bit): one made for a unit while its part scope is
-    // open sits in the block behind the unit (moho/core/PartSlab.h).
+    /**
+     * Added in our engine implementation (sim_UnitParts, 64-bit): one made for a unit while its part scope is
+     * open sits in the block behind the unit (moho/core/PartSlab.h).
+     */
     SCFA_PART_SLAB_ALLOCATED
     /**
      * Attacker targeting outcome recorded into `mReportingState` and
@@ -163,7 +165,9 @@ namespace moho
      */
     void Stop();
 
-    /** Added in our engine implementation: every weapon of the unit lets go of its target. */
+    /**
+     * Added in our engine implementation: every weapon of the unit lets go of its target.
+     */
     void DropWeaponTargets();
 
     /**
@@ -237,7 +241,9 @@ namespace moho
    */
   [[nodiscard]] CAiAttackerImpl* AI_CreateAttacker(Unit* unit);
 
-  // Underlying Lua function-definition publishers referenced by this thunk pack.
+  /**
+   * Underlying Lua function-definition publishers referenced by this thunk pack.
+   */
   CScrLuaInitForm* func_CAiAttackerImplGetUnit_LuaFuncDef();
   CScrLuaInitForm* func_CAiAttackerImplAttackerWeaponsBusy_LuaFuncDef();
   CScrLuaInitForm* func_CAiAttackerImplGetWeaponCount_LuaFuncDef();

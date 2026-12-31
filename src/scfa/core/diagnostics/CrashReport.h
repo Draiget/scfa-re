@@ -15,12 +15,18 @@ struct _EXCEPTION_POINTERS;
 namespace scfa::diag
 {
 
-  /** Fault context handed to crash-section writers. */
+  /**
+   * Fault context handed to crash-section writers.
+   */
   struct CrashSectionInfo
   {
-    /** SEH exception address, null on non-SEH fatal paths. */
+    /**
+     * SEH exception address, null on non-SEH fatal paths.
+     */
     const void* faultAddress = nullptr;
-    /** Access-violation target address (read/write), null otherwise. */
+    /**
+     * Access-violation target address (read/write), null otherwise.
+     */
     const void* accessTarget = nullptr;
   };
 
@@ -40,23 +46,35 @@ namespace scfa::diag
    */
   constexpr int kAfterModulesPriority = 500;
 
-  /** Registers one extra report section (max 8, priority order). */
+  /**
+   * Registers one extra report section (max 8, priority order).
+   */
   void AddCrashSection(const char* name, CrashSectionWriter writer, int priority = kAfterModulesPriority);
 
   struct CrashReportContext
   {
-    /** SEH exception being handled, or null for non-SEH fatal paths. */
+    /**
+     * SEH exception being handled, or null for non-SEH fatal paths.
+     */
     _EXCEPTION_POINTERS* exceptionInfo = nullptr;
-    /** Non-SEH cause: engine Die() message, "std::terminate", "pure virtual call"... */
+    /**
+     * Non-SEH cause: engine Die() message, "std::terminate", "pure virtual call"...
+     */
     const char* reason = nullptr;
   };
 
-  /** Added in our engine implementation: beside a report, the crash window's "Send report" was pressed. */
+  /**
+   * Added in our engine implementation: beside a report, the crash window's "Send report" was pressed.
+   */
   inline constexpr char kCrashSendMarker[] = ".send";
-  /** Added in our engine implementation: beside a report, it was sent (moho/sim/CrashUpload.h). */
+  /**
+   * Added in our engine implementation: beside a report, it was sent (moho/sim/CrashUpload.h).
+   */
   inline constexpr char kCrashSentMarker[] = ".sent";
 
-  /** Added in our engine implementation: what the crash window does about sending its report. */
+  /**
+   * Added in our engine implementation: what the crash window does about sending its report.
+   */
   enum class ECrashReportSending
   {
     Offer,     ///< a "Send report" button
@@ -64,7 +82,9 @@ namespace scfa::diag
     Never,     ///< nothing offered or sent
   };
 
-  /** Added in our engine implementation: set once at startup (moho::TELEMETRY_Startup), read by the crash window. */
+  /**
+   * Added in our engine implementation: set once at startup (moho::TELEMETRY_Startup), read by the crash window.
+   */
   inline ECrashReportSending sCrashReportSending = ECrashReportSending::Offer;
 
   /**
@@ -82,13 +102,19 @@ namespace scfa::diag
     return folder.empty() ? std::string_view("./") : folder;
   }
 
-  /** Report file path: `<exe dir>\scfa_crash_YYYYMMDD_HHMMSS.txt` (per crash). */
+  /**
+   * Report file path: `<exe dir>\scfa_crash_YYYYMMDD_HHMMSS.txt` (per crash).
+   */
   const char* CrashReportPath();
 
-  /** Stable copy of the newest report: `<exe dir>\scfa_crash_latest.txt`. */
+  /**
+   * Stable copy of the newest report: `<exe dir>\scfa_crash_latest.txt`.
+   */
   const char* CrashLatestReportPath();
 
-  /** Minidump path: this run's report stem with `.dmp` (mirrored to latest). */
+  /**
+   * Minidump path: this run's report stem with `.dmp` (mirrored to latest).
+   */
   const char* CrashDumpPath();
 
   /**
@@ -103,7 +129,9 @@ namespace scfa::diag
    */
   void WriteEnvironmentReport(std::FILE* sink);
 
-  /** Added in our engine implementation (issue #216): the report's loaded-module list on its own. */
+  /**
+   * Added in our engine implementation (issue #216): the report's loaded-module list on its own.
+   */
   void WriteModuleList(std::FILE* sink);
 
   /**
@@ -124,25 +152,34 @@ namespace scfa::diag
    */
   bool BeginFreezeReport(char* path, std::size_t bytes, int silentSeconds);
 
-  /** Added in our engine implementation. The first look names modules and offsets alone, and so waits for no lock that
-   * a frozen thread may hold for good; the second names the functions. */
+  /**
+   * Added in our engine implementation. The first look names modules and offsets alone, and so waits for no lock that
+   * a frozen thread may hold for good; the second names the functions.
+   */
   enum class FreezeLook
   {
     First,
     Second,
   };
 
-  /** Added in our engine implementation: adds each thread's stack and processor time, the window's thread first. */
+  /**
+   * Added in our engine implementation: adds each thread's stack and processor time, the window's thread first.
+   */
   void AddFreezeStacks(const char* path, unsigned long windowThread, FreezeLook look);
 
-  /** Added in our engine implementation: adds the loaded modules. Last, as it may wait for a lock of a frozen thread.
+  /**
+   * Added in our engine implementation: adds the loaded modules. Last, as it may wait for a lock of a frozen thread.
    */
   void AddFreezeModules(const char* path);
 
-  /** Added in our engine implementation: adds that the window responds again. */
+  /**
+   * Added in our engine implementation: adds that the window responds again.
+   */
   void EndFreezeReport(const char* path, int silentSeconds);
 
-  /** Added in our engine implementation, debugging aid (default off): a sim Lua script error was just logged. */
+  /**
+   * Added in our engine implementation, debugging aid (default off): a sim Lua script error was just logged.
+   */
   void NoteSimLuaError(const char* message);
 
   /**

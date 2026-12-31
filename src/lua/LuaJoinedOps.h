@@ -68,7 +68,9 @@ namespace lua::joined_ops
   };
   // clang-format on
 
-  /// The instruction as Lua's compiler wrote it.
+  /**
+   * The instruction as Lua's compiler wrote it.
+   */
   [[nodiscard]] constexpr Instruction Plain(
     const Instruction instruction
   ) noexcept
@@ -76,7 +78,9 @@ namespace lua::joined_ops
     return (instruction & ~0x3Fu) | kPlainOpcode[instruction & 0x3Fu];
   }
 
-  /// Joins what can be joined in a loaded function, or in it and all inside it; with the switch off, nothing.
+  /**
+   * Joins what can be joined in a loaded function, or in it and all inside it; with the switch off, nothing.
+   */
   void Join(Proto* proto) noexcept;
   void JoinAll(Proto* proto) noexcept;
 } // namespace lua::joined_ops

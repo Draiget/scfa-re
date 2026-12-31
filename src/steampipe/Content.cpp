@@ -21,11 +21,15 @@ namespace scfa::steam
 {
   namespace
   {
-    /** The parts of a manifest, each behind its mark and its length. */
+    /**
+     * The parts of a manifest, each behind its mark and its length.
+     */
     constexpr std::uint32_t kFilesMark = 0x71F617D0U;
     constexpr std::uint32_t kAboutMark = 0x1F4812BEU;
     constexpr std::uint32_t kEndMark = 0x32C415ABU;
-    /** The largest manifest unpacked; Forged Alliance's are about 200 KB. */
+    /**
+     * The largest manifest unpacked; Forged Alliance's are about 200 KB.
+     */
     constexpr std::uint64_t kMostManifest = 256ULL << 20;
     constexpr std::size_t kAesBlock = 16;
 
@@ -48,7 +52,9 @@ namespace scfa::steam
       return reinterpret_cast<const unsigned char*>(bytes.data());
     }
 
-    /** A manifest's file name: base64 of the encrypted name, which ends in a NUL. */
+    /**
+     * A manifest's file name: base64 of the encrypted name, which ends in a NUL.
+     */
     std::optional<std::string> OpenName(
       const std::string_view sealed,
       const DepotKey& key
@@ -153,7 +159,9 @@ namespace scfa::steam
       return file;
     }
 
-    /** Whether the chunks fill the file from its start to its end, each byte once. */
+    /**
+     * Whether the chunks fill the file from its start to its end, each byte once.
+     */
     bool ChunksFill(
       ManifestFile& file
     )
@@ -169,7 +177,8 @@ namespace scfa::steam
       return at == file.size;
     }
 
-    /** LZMA as Steam's "VZa" chunks hold it: a header of 7 bytes, the 5 of LZMA's properties, the data, 10 at the end.
+    /**
+     * LZMA as Steam's "VZa" chunks hold it: a header of 7 bytes, the 5 of LZMA's properties, the data, 10 at the end.
      */
     std::optional<std::string> OpenVzip(
       const std::string_view bytes,
@@ -207,7 +216,9 @@ namespace scfa::steam
       return good ? std::optional(std::move(out)) : std::nullopt;
     }
 
-    /** Zstandard as Steam's "VSZa" chunks hold it: a header of 8 bytes, the data, 15 at the end. */
+    /**
+     * Zstandard as Steam's "VSZa" chunks hold it: a header of 8 bytes, the data, 15 at the end.
+     */
     std::optional<std::string> OpenVzstd(
       const std::string_view bytes,
       const std::uint32_t size
@@ -287,7 +298,9 @@ namespace scfa::steam
     return plain;
   }
 
-  /** Whether Windows takes `part` for a device ("nul", "Aux.lua"), whatever folder it is in. */
+  /**
+   * Whether Windows takes `part` for a device ("nul", "Aux.lua"), whatever folder it is in.
+   */
   static bool IsDeviceName(
     const std::string_view part
   )

@@ -59,7 +59,9 @@ namespace platform
 #endif
   }
 
-  /// The form of one conversion of printf, "%" flags width [.precision] conversion, and what stands behind it.
+  /**
+   * The form of one conversion of printf, "%" flags width [.precision] conversion, and what stands behind it.
+   */
   struct SForm
   {
     bool leftAlign = false; // '-'
@@ -195,7 +197,9 @@ namespace platform
     return std::snprintf(out, capacity, form, text);
   }
 
-  /// snprintf(out, capacity, form, character) for one %c.
+  /**
+   * snprintf(out, capacity, form, character) for one %c.
+   */
   inline int WriteCharacter(
     char* const out,
     const std::size_t capacity,
@@ -242,7 +246,9 @@ namespace platform
     return std::snprintf(out, capacity, form, number);
   }
 
-  /// The text of one of the engine's own numbers: `form` holds one floating conversion and nothing else.
+  /**
+   * The text of one of the engine's own numbers: `form` holds one floating conversion and nothing else.
+   */
   [[nodiscard]] inline std::string NumberText(
     const char* const form,
     const float value
@@ -253,7 +259,9 @@ namespace platform
     return std::string(text, static_cast<std::size_t>(std::clamp(length, 0, static_cast<int>(sizeof(text)) - 1)));
   }
 
-  /// strtod(text, end), with Windows' NaN spellings and values: a number as a script holds it.
+  /**
+   * strtod(text, end), with Windows' NaN spellings and values: a number as a script holds it.
+   */
   inline double ReadNumber(
     const char* const text,
     char** const end = nullptr
@@ -315,7 +323,9 @@ namespace platform
     return std::strtod(text, end);
   }
 
-  /// atof(text) as the engine holds it.
+  /**
+   * atof(text) as the engine holds it.
+   */
   [[nodiscard]] inline float ReadFloat(
     const char* const text
   )
@@ -366,7 +376,9 @@ namespace platform
     return read != nullptr;
   }
 
-  /// strtol(text, end, base) with a long of 32 bits. errno is ERANGE for a number outside them, or stays.
+  /**
+   * strtol(text, end, base) with a long of 32 bits. errno is ERANGE for a number outside them, or stays.
+   */
   inline std::int32_t ReadInt(
     const char* const text,
     char** const end = nullptr,
@@ -384,7 +396,9 @@ namespace platform
     return static_cast<std::int32_t>(read);
   }
 
-  /// strtoul(text, end, base) with a long of 32 bits. errno is ERANGE for a number outside them, or stays.
+  /**
+   * strtoul(text, end, base) with a long of 32 bits. errno is ERANGE for a number outside them, or stays.
+   */
   inline std::uint32_t ReadUnsigned(
     const char* const text,
     char** const end = nullptr,

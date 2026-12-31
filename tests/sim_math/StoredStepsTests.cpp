@@ -18,7 +18,9 @@ namespace
 {
   using fa::X87Float;
 
-  /// `fstp dword` of a register's value.
+  /**
+   * `fstp dword` of a register's value.
+   */
   [[nodiscard]] std::uint32_t Bits(
     const X87Float value
   ) noexcept
@@ -33,9 +35,11 @@ namespace
     return std::bit_cast<std::uint32_t>(value);
   }
 
-  /// Lanes whose products and sums reach every edge: zeros, denormals, the smallest normal floats, pairs whose
-  /// product lies on either side of the smallest normal float, pairs whose product leaves the range, infinities and
-  /// NaNs.
+  /**
+   * Lanes whose products and sums reach every edge: zeros, denormals, the smallest normal floats, pairs whose
+   * product lies on either side of the smallest normal float, pairs whose product leaves the range, infinities and
+   * NaNs.
+   */
   [[nodiscard]] std::vector<float> Lanes()
   {
     constexpr float kMagnitudes[] = {
@@ -81,8 +85,10 @@ namespace
     float b;
   };
 
-  /// Two lanes of a product: any patterns, usual sizes, a zero, a lane of the edges, or a product within a few units
-  /// in the last place of the smallest normal float or of the largest float.
+  /**
+   * Two lanes of a product: any patterns, usual sizes, a zero, a lane of the edges, or a product within a few units
+   * in the last place of the smallest normal float or of the largest float.
+   */
   [[nodiscard]] LanePair RandomPair(
     std::uint64_t& state,
     const std::vector<float>& edges
@@ -169,7 +175,9 @@ TEST(
   EXPECT_NE(fa::MultiplyStored(0.0f, infinity), fa::MultiplyStored(0.0f, infinity));
 }
 
-// Each helper against the register's steps one by one, for every kind of lane.
+/**
+ * Each helper against the register's steps one by one, for every kind of lane.
+ */
 TEST(
   StoredSteps,
   AreTheRegisters

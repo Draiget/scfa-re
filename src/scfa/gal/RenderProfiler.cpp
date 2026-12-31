@@ -44,8 +44,10 @@ namespace scfa::gal
 
   namespace
   {
-    // Added in our engine implementation: the calling thread's processor time so far, exact per frame: cycles of the
-    // time-stamp counter on Windows (its own times move only once per scheduler tick), nanoseconds elsewhere
+    /**
+     * Added in our engine implementation: the calling thread's processor time so far, exact per frame: cycles of the
+     * time-stamp counter on Windows (its own times move only once per scheduler tick), nanoseconds elsewhere
+     */
     std::uint64_t ThreadWorkUnits() noexcept
     {
 #if SCFA_PLATFORM_WINDOWS
@@ -60,7 +62,9 @@ namespace scfa::gal
 #endif
     }
 
-    // what ThreadWorkUnits counts in, read now: the time-stamp counter on Windows, nanoseconds elsewhere
+    /**
+     * what ThreadWorkUnits counts in, read now: the time-stamp counter on Windows, nanoseconds elsewhere
+     */
     std::uint64_t WorkStamp() noexcept
     {
 #if SCFA_PLATFORM_WINDOWS

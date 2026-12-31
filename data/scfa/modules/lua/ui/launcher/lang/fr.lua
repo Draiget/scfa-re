@@ -44,6 +44,7 @@ Strings = {
     ['Usual battle'] = 'Bataille courante',
     ['Large battle'] = 'Grande bataille',
     ['Frames per second'] = 'Images par seconde',
+    ['Opens the performance panel, which shows what holds the game back.'] = 'Ouvre le panneau de performances, qui montre ce qui freine le jeu.',
     ['99 of 100 frames reach'] = '99 images sur 100 atteignent',
     ['Longest frame'] = 'Image la plus longue',
     ['%.0f ms'] = '%.0f ms',
@@ -1716,6 +1717,15 @@ Strings = {
     ['Ready (%s, %s). Scan the QR code with your phone.'] = 'Prêt (%s, %s). Scannez le QR code avec votre téléphone.',
     ['Scan the QR code with your phone camera to download the Android APK directly from this computer over Wi-Fi. Once downloaded, install it and press Transfer game files.'] = "Scannez le QR code avec la caméra du téléphone pour télécharger l'APK Android directement depuis cet ordinateur via Wi-Fi. Une fois installé, appuyez sur Transférer les fichiers.",
 
+    -- Presets of the lobby (presetwindow.lua, presetlist.lua)
+    ['Last game'] = 'Dernière partie',
+    ['Rename'] = 'Renommer',
+    ['Rename the preset'] = 'Renommer le préréglage',
+    ['Delete the preset "%s"?'] = 'Supprimer le préréglage « %s » ?',
+    ['Type a name for the preset.'] = 'Donnez un nom au préréglage.',
+    ['%s (not installed)'] = '%s (non installé)',
+    ['Setting'] = 'Réglage',
+
     -- Unit restrictions (room/restrict.lua, restrictglass.lua)
     ['Factories and engineers'] = 'Usines et ingénieurs',
     ['Defences and weapons'] = 'Défenses et armes',
@@ -3104,4 +3114,6 @@ Strings = {
     ['%s is on the way back.'] = '%s est en train de revenir.',
     ['%s didn\'t come back in time.'] = '%s n\'est pas revenu à temps.',
     ['The match goes on without them.'] = 'La partie continue sans ce joueur.',
+    ['%s: sign in to FAF so its game files can be downloaded.'] = '%s : connectez-vous à FAF pour télécharger ses fichiers de jeu.',
+    ['Downloads %s, then restarts to create it.'] = 'Télécharge %s puis redémarre pour créer la partie.',
 }

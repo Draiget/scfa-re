@@ -465,12 +465,16 @@ void luaI_addquotedbinary(
   *buffer->p++ = '"';
 }
 
-/// Longest `%`-directive this build will assemble, including the leading `%`
-/// and the trailing NUL: `scanformat`'s own bound.
+/**
+ * Longest `%`-directive this build will assemble, including the leading `%`
+ * and the trailing NUL: `scanformat`'s own bound.
+ */
 constexpr int kMaxFormatSpecifier = 20;
 
-/// Largest single formatted item `str_format_helper` will `sprintf`, taken from
-/// its 0x200-byte scratch buffer.
+/**
+ * Largest single formatted item `str_format_helper` will `sprintf`, taken from
+ * its 0x200-byte scratch buffer.
+ */
 constexpr int kMaxFormatItem = 512;
 
 const char* scanformat(
@@ -524,8 +528,10 @@ const char* scanformat(
   return cursor;
 }
 
-/// A number argument with the bits that the script holds, for its text and for its bytes (`%bf`, `%bF`)
-/// (https://github.com/Draiget/scfa-re/issues/978).
+/**
+ * A number argument with the bits that the script holds, for its text and for its bytes (`%bf`, `%bF`)
+ * (https://github.com/Draiget/scfa-re/issues/978).
+ */
 [[nodiscard]] static float ScriptNumber(
   lua_State* const state,
   const int argumentIndex

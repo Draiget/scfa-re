@@ -35,7 +35,9 @@ namespace moho
   extern float net_ResendPingMultiplier;
   extern int32_t net_ResendDelayBias;
 
-  // Additions made in our engine implementation (see NetConVars.cpp).
+  /**
+   * Additions made in our engine implementation (see NetConVars.cpp).
+   */
   extern int32_t net_CheckOrderStreams;
   extern int32_t net_DebugAlterOrdersTo;
   extern int32_t net_SocketRecvBuffer;
@@ -45,28 +47,44 @@ namespace moho
   extern int32_t net_LogTraffic;
   extern int32_t net_LogShownBeatMs;
   extern int32_t net_AdaptiveLagMax;
-  // 1: a beat is sent as soon as it is written, not net_SendDelay later (CMarshaller::AdvanceBeat). Live.
+  /**
+   * 1: a beat is sent as soon as it is written, not net_SendDelay later (CMarshaller::AdvanceBeat). Live.
+   */
   extern int32_t net_FlushBeats;
-  // 1: offer the game channel on native links (NetGameChannel.h); with a peer that offers it too, connections carry
-  // their stream on a net channel. Next link.
+  /**
+   * 1: offer the game channel on native links (NetGameChannel.h); with a peer that offers it too, connections carry
+   * their stream on a net channel. Next link.
+   */
   extern int32_t net_GameChannel;
-  // Game channel: how many times each new range goes again while it is unacked, the gap doubling. Next connection.
+  /**
+   * Game channel: how many times each new range goes again while it is unacked, the gap doubling. Next connection.
+   */
   extern int32_t net_GameChannelRepeats;
-  // Game channel: the first repeat's gap after the send (ms); each later one twice the gap before. Next connection.
+  /**
+   * Game channel: the first repeat's gap after the send (ms); each later one twice the gap before. Next connection.
+   */
   extern int32_t net_GameChannelRepeatMs;
-  // Game channel: above 0, repeats only for this long after the start and after each loss (ms); 0: always. Next
-  // connection.
+  /**
+   * Game channel: above 0, repeats only for this long after the start and after each loss (ms); 0: always. Next
+   * connection.
+   */
   extern int32_t net_GameChannelRepeatHoldMs;
-  // Game channel (issue #529): above 0, each connection logs its loss counters (CHANSTATS) this often (s); 0: never.
-  // Live.
+  /**
+   * Game channel (issue #529): above 0, each connection logs its loss counters (CHANSTATS) this often (s); 0: never.
+   * Live.
+   */
   extern int32_t net_GameChannelStatsSec;
-  // 1: the order delay (net_Lag) follows the round trip to the slowest peer (LagControl.h), between net_LagMin and
-  // net_LagMax; 0 (default): net_Lag as set. Live.
+  /**
+   * 1: the order delay (net_Lag) follows the round trip to the slowest peer (LagControl.h), between net_LagMin and
+   * net_LagMax; 0 (default): net_Lag as set. Live.
+   */
   extern int32_t net_LagAuto;
   extern int32_t net_LagMin;
   extern int32_t net_LagMax;
 
-  // Totals of every UDP connection in this process, for net_LogTraffic.
+  /**
+   * Totals of every UDP connection in this process, for net_LogTraffic.
+   */
   struct NetTrafficTotals
   {
     std::atomic<std::int64_t> packets{0};
@@ -78,7 +96,9 @@ namespace moho
     std::atomic<std::int64_t> pingMicrosSum{0};
   };
   extern NetTrafficTotals gNetTraffic;
-  // Set once native links exist; the headless builds have none. Logs what they have sent.
+  /**
+   * Set once native links exist; the headless builds have none. Logs what they have sent.
+   */
   extern void (*gNetLinkTrafficLog)(int beat);
   extern int32_t net_TestBurstBeat;
   extern int32_t net_TestBurstBytes;
@@ -95,8 +115,10 @@ namespace moho
   extern int32_t net_ServerFallbackSeconds;
   extern int32_t net_CarriedPlayers; // Added in our engine implementation (issue #722), off by default
   extern int32_t net_CarrySimSpeed;  // Added in our engine implementation (issue #722)
-  /// Added in our engine implementation (issue #722): this PC's measured speed for `net_CarrySimSpeed` 0, in its
-  /// unit; set by what measures it (the speed probe), null where nothing does. 0: not measured.
+  /**
+   * Added in our engine implementation (issue #722): this PC's measured speed for `net_CarrySimSpeed` 0, in its
+   * unit; set by what measures it (the speed probe), null where nothing does. 0: not measured.
+   */
   extern std::uint32_t (*net_CarryMeasuredSpeed)();
   extern int32_t net_CarryUploadKbps;     // Added in our engine implementation (issue #722)
   extern int32_t net_CarryPort;           // Added in our engine implementation (issue #722)
@@ -117,12 +139,18 @@ namespace moho
   extern float net_FastResendPings;
   extern int32_t net_FastAckDelay;
 
-  // Issue #237: net_FastRetransmit, or /fastretransmit on the command line.
+  /**
+   * Issue #237: net_FastRetransmit, or /fastretransmit on the command line.
+   */
   bool NET_FastRetransmitEnabled();
-  // How long a received packet waits for its acknowledgement, in ms: net_AckDelay, or
-  // net_FastAckDelay when that is less and net_FastRetransmit is on.
+  /**
+   * How long a received packet waits for its acknowledgement, in ms: net_AckDelay, or
+   * net_FastAckDelay when that is less and net_FastRetransmit is on.
+   */
   [[nodiscard]] int32_t NET_AckDelayMs();
-  // Counts early resends; logs the first and every 1000th.
+  /**
+   * Counts early resends; logs the first and every 1000th.
+   */
   void NET_CountFastRetransmits(int count);
 
   /**

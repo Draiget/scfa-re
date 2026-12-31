@@ -808,8 +808,10 @@ StkId LuaObject::PushStack(
   return PushRawLuaObjectToStack(&m_object, state);
 }
 
-// That one guards on the two objects sharing a `global_State` and nothing more, so this forwarder must not add a
-// stricter test: demanding the same *root* LuaState rejects pushes between the sim and UI roots.
+/**
+ * That one guards on the two objects sharing a `global_State` and nothing more, so this forwarder must not add a
+ * stricter test: demanding the same *root* LuaState rejects pushes between the sim and UI roots.
+ */
 StkId LuaObject::PushStack(
   LuaState* state
 ) const
@@ -1567,12 +1569,16 @@ LuaObject LuaObject::CreateTable(
   return out;
 }
 
-// Reopen the same unnamed namespace that houses LuaCall and the three frame
-// primitives so we can build a typed `table.method()` driver on top of them
-// without duplicating their layout.
+/**
+ * Reopen the same unnamed namespace that houses LuaCall and the three frame
+ * primitives so we can build a typed `table.method()` driver on top of them
+ * without duplicating their layout.
+ */
 namespace
 {
-  // Intent-first typed frame wrapper used by LuaObject::Insert / Remove / Sort.
+  /**
+   * Intent-first typed frame wrapper used by LuaObject::Insert / Remove / Sort.
+   */
   void RunLuaTableMethodCallFrame(
     LuaState* const activeState,
     LuaObject& methodFunction,
@@ -2087,7 +2093,9 @@ void LuaObject::Register(
 
 namespace
 {
-  // Wire tags of the SCR byte-stream format, written by LuaObject::ToByteStream.
+  /**
+   * Wire tags of the SCR byte-stream format, written by LuaObject::ToByteStream.
+   */
   constexpr int8_t kScrTagNumber = 0;
   constexpr int8_t kScrTagString = 1;
   constexpr int8_t kScrTagNil = 2;
@@ -2095,18 +2103,22 @@ namespace
   constexpr int8_t kScrTagTableBegin = 4;
   constexpr int8_t kScrTagTableEnd = 5;
 
-  // Deepest table nesting the decoder rebuilds. Each nested table is one
-  // recursion, and a 64 KB lobby message or sim callback holds 65535
-  // table-begin tags, enough to overflow any thread's stack. Nothing the
-  // engine or the game's Lua sends nests within an order of magnitude of it.
-  // Tables below this depth are skipped, not refused: FAF's lobby relays what
-  // a player sent a few levels deeper (a joiner's player options end up in
-  // the host's Launch message), so refusing would let one player's deep table
-  // stop everyone else's launch.
+  /**
+   * Deepest table nesting the decoder rebuilds. Each nested table is one
+   * recursion, and a 64 KB lobby message or sim callback holds 65535
+   * table-begin tags, enough to overflow any thread's stack. Nothing the
+   * engine or the game's Lua sends nests within an order of magnitude of it.
+   * Tables below this depth are skipped, not refused: FAF's lobby relays what
+   * a player sent a few levels deeper (a joiner's player options end up in
+   * the host's Launch message), so refusing would let one player's deep table
+   * stop everyone else's launch.
+   */
   constexpr int kScrMaxTableDepth = 256;
 
-  // The stream comes off the network (lobby data, sim callbacks, chat), so a malformed one is the sender's fault: it
-  // fails the decode like a short read (BinaryReader::PrematureEOF) does, and the caller drops it.
+  /**
+   * The stream comes off the network (lobby data, sim callbacks, chat), so a malformed one is the sender's fault: it
+   * fails the decode like a short read (BinaryReader::PrematureEOF) does, and the caller drops it.
+   */
   [[noreturn]] void ThrowMalformedScrStream(
     const char* const reason
   )
@@ -2117,7 +2129,9 @@ namespace
   bool ReadScrValue(LuaObject& out, LuaState* state, const scfa::BinaryReader* reader, int tablesLeft);
 } // namespace
 
-/** Deserializes one tagged Lua payload from a binary stream and recursively rebuilds nested table key/value pairs. */
+/**
+ * Deserializes one tagged Lua payload from a binary stream and recursively rebuilds nested table key/value pairs.
+ */
 void LuaObject::SCR_FromByteStream(
   LuaObject& out,
   LuaState* state,
@@ -2404,14 +2418,18 @@ int32_t LuaObject::GetInteger() const
 
 namespace
 {
-  // Deepest table nesting the encoder writes; past it an entry is left out.
-  // Each level is one recursion on the calling thread (the sim's for Sync),
-  // and a table that contains itself would otherwise recurse until the stack
-  // ran out. Well above anything real: remote data arrives capped at 256
-  // levels (kScrMaxTableDepth) and the sim adds a few on top.
+  /**
+   * Deepest table nesting the encoder writes; past it an entry is left out.
+   * Each level is one recursion on the calling thread (the sim's for Sync),
+   * and a table that contains itself would otherwise recurse until the stack
+   * ran out. Well above anything real: remote data arrives capped at 256
+   * levels (kScrMaxTableDepth) and the sim adds a few on top.
+   */
   constexpr std::size_t kScrMaxEncodeDepth = 1024;
 
-  // Values the SCR format carries inside a table.
+  /**
+   * Values the SCR format carries inside a table.
+   */
   [[nodiscard]] bool IsScrEncodable(
     const LuaObject& value
   ) noexcept

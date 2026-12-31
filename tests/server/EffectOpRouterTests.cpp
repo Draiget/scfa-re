@@ -50,7 +50,9 @@ namespace
     std::uint32_t floats; // count of values
   };
 
-  /** Two views (0 and 1) on one encoder and one set of routes, each with its entities and its reader. */
+  /**
+   * Two views (0 and 1) on one encoder and one set of routes, each with its entities and its reader.
+   */
   struct SGame
   {
     CEffectOpEncoder encoder;
@@ -63,15 +65,19 @@ namespace
     std::uint32_t watching = 0u;
     std::map<std::int32_t, std::uint32_t> blips; // another army's unit: the views that draw its blip
     std::map<std::int32_t, std::int32_t> blipOf; // and that blip's sim id (plan WP9.3)
-    // Plan WP9.3: with `translate`, each view's lane names entities by its client's ids (`clientIds`: sim id -> the
-    // view's id; an id not in it maps to itself).
+    /**
+     * Plan WP9.3: with `translate`, each view's lane names entities by its client's ids (`clientIds`: sim id -> the
+     * view's id; an id not in it maps to itself).
+     */
     bool translate = false;
     std::map<std::int32_t, std::int32_t> clientIds[2];
     bool fresh[2]{};
     Bytes lanes[2];
     Bytes movement[2];
 
-    /** Ends the beat; returns each view's ops as its client reads them. */
+    /**
+     * Ends the beat; returns each view's ops as its client reads them.
+     */
     std::array<std::vector<SOp>, 2> Beat(
       const bool ticked = true
     )

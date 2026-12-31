@@ -23,7 +23,9 @@ namespace scfa::online
   {
     constexpr int kFormat = 1;
 
-    /** A whole number with all its digits; a double can't hold every 64-bit id. */
+    /**
+     * A whole number with all its digits; a double can't hold every 64-bit id.
+     */
     JsonNode Whole(
       const std::int64_t value
     )
@@ -44,7 +46,9 @@ namespace scfa::online
       return std::strtoll(member->text.c_str(), nullptr, 10);
     }
 
-    /** The matches this game plays, each by its file (one in a game; several in the tests). */
+    /**
+     * The matches this game plays, each by its file (one in a game; several in the tests).
+     */
     struct HeldMatches
     {
       std::mutex lock;
@@ -57,7 +61,9 @@ namespace scfa::online
       return held;
     }
 
-    /** Whether another window of the game plays the file's match. The caller holds `held.lock`. */
+    /**
+     * Whether another window of the game plays the file's match. The caller holds `held.lock`.
+     */
     bool PlayedElsewhere(
       const HeldMatches& held,
       const std::filesystem::path& file

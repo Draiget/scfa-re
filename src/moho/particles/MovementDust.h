@@ -24,8 +24,10 @@ namespace moho
     std::vector<std::uint32_t> ReplacedIndices(const SParticleBuffer& batch);
     void Submit(CWorldParticles& world, const SParticleBuffer& batch, std::size_t first, std::size_t end);
 
-    // The simulation's units under the ids they are drawn by. `drawnAs(id)` gives -1 for one that isn't drawn: its
-    // particles are left alone.
+    /**
+     * The simulation's units under the ids they are drawn by. `drawnAs(id)` gives -1 for one that isn't drawn: its
+     * particles are left alone.
+     */
     void NameAsDrawn(
       auto& sources,
       auto&& drawnAs
@@ -44,7 +46,9 @@ namespace moho
       sources.erase(std::remove_if(sources.begin(), sources.end(), notDrawn), sources.end());
     }
 
-    // This is a candidate, never a reason on its own to hide a particle.
+    /**
+     * This is a candidate, never a reason on its own to hide a particle.
+     */
     constexpr int GroundGroup(
       std::string_view path
     ) noexcept

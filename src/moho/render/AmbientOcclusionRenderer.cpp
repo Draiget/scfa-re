@@ -76,8 +76,10 @@ namespace moho
   TConVar<float>
     gTConVar_ren_AoFadeEnd("ren_AoFadeEnd", "Camera distance where ambient occlusion is gone.", &ren_AoFadeEnd);
 
-  // Added in our engine implementation: occlusion blocks the sky's light, not the sun's, so it is applied to what is
-  // left of the light once the sun's share is taken out where the sun reaches (forests went black under GTAO and rays).
+  /**
+   * Added in our engine implementation: occlusion blocks the sky's light, not the sun's, so it is applied to what is
+   * left of the light once the sun's share is taken out where the sun reaches (forests went black under GTAO and rays).
+   */
   float ren_AoSunShare = 0.75f;
   TConVar<float> gTConVar_ren_AoSunShare(
     "ren_AoSunShare",
@@ -87,7 +89,9 @@ namespace moho
     &ren_AoSunShare
   );
 
-  // Added in our engine implementation: depth that jumps between needles reads as deep creases (forests went black).
+  /**
+   * Added in our engine implementation: depth that jumps between needles reads as deep creases (forests went black).
+   */
   float ren_AoFoliage = 0.75f;
   TConVar<float> gTConVar_ren_AoFoliage(
     "ren_AoFoliage",
@@ -109,10 +113,12 @@ namespace moho
     "Contact shadow ray length in world units.",
     &ren_AoContactLength
   );
-  // How far behind the visible surface a ray step may lie and still count as blocked. It was the ray length (1.5)
-  // until #484: a ray passing up to 1.5 units behind a thin leg, which isn't between the ground and the sun, then
-  // counted as blocked and drew a dark half-disc or lump beside the unit. It stays above one ray step (length / 8)
-  // so a solid wall can't be stepped over.
+  /**
+   * How far behind the visible surface a ray step may lie and still count as blocked. It was the ray length (1.5)
+   * until #484: a ray passing up to 1.5 units behind a thin leg, which isn't between the ground and the sun, then
+   * counted as blocked and drew a dark half-disc or lump beside the unit. It stays above one ray step (length / 8)
+   * so a solid wall can't be stepped over.
+   */
   float ren_AoContactThickness = 0.25f;
   TConVar<float> gTConVar_ren_AoContactThickness(
     "ren_AoContactThickness",
@@ -121,8 +127,10 @@ namespace moho
     &ren_AoContactThickness
   );
 
-  // Added in our engine implementation (ren_RayAo): ambient occlusion by rays against the ray-traced scene
-  // (RayScene.h).
+  /**
+   * Added in our engine implementation (ren_RayAo): ambient occlusion by rays against the ray-traced scene
+   * (RayScene.h).
+   */
   int ren_RayAo = 0;
   int ren_RayAoRays = 6;
   TConVar<int> gTConVar_ren_RayAo(
@@ -135,7 +143,9 @@ namespace moho
     &ren_RayAo
   );
   TConVar<int> gTConVar_ren_RayAoRays("ren_RayAoRays", "Rays per point for ren_RayAo (1-16).", &ren_RayAoRays);
-  // The point a ray leaves from is rebuilt from the depth buffer, whose error grows with camera distance.
+  /**
+   * The point a ray leaves from is rebuilt from the depth buffer, whose error grows with camera distance.
+   */
   float ren_RayAoLift = 0.006f;
   TConVar<float> gTConVar_ren_RayAoLift(
     "ren_RayAoLift",
@@ -200,7 +210,9 @@ namespace moho
     &ren_TerrainShadowBakeMs
   );
 
-  // Defined in moho/app/WxRuntimeTypes.cpp.
+  /**
+   * Defined in moho/app/WxRuntimeTypes.cpp.
+   */
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
   [[nodiscard]] int REN_GetGameTick();
 
@@ -238,13 +250,19 @@ namespace moho
     };
     static_assert(sizeof(AoConstants) == 752, "AoConstants matches the shader's cbuffer");
 
-    /** Terrain-shadow cells across the larger side of the map at most. */
+    /**
+     * Terrain-shadow cells across the larger side of the map at most.
+     */
     constexpr std::int32_t kTerrainShadowCells = 1024;
 
-    /** Frames a view's points are kept after its last one: a switch tried back and forth doesn't make them anew. */
+    /**
+     * Frames a view's points are kept after its last one: a switch tried back and forth doesn't make them anew.
+     */
     constexpr std::uint64_t kViewRestFrames = 240U;
 
-    /** What the points of the standard kernel are worked out with in this frame. */
+    /**
+     * What the points of the standard kernel are worked out with in this frame.
+     */
     [[nodiscard]] AoView ViewWith(
       const AoConstants& constants,
       const GeomCamera3& camera,
@@ -279,7 +297,9 @@ namespace moho
       return view;
     }
 
-    /** A pass that multiplies the frame with the occlusion; `source` has to outlive the description. */
+    /**
+     * A pass that multiplies the frame with the occlusion; `source` has to outlive the description.
+     */
     [[nodiscard]] scfa::gal::GpuProgramDesc CompositeDesc(
       const char* const name,
       const std::string& source,

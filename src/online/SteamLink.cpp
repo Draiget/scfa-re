@@ -68,7 +68,9 @@ namespace scfa::online
       return wide;
     }
 
-    /** A path as UTF-8 in a plain string, as SteamClientFiles keeps it (Wide reads it back). */
+    /**
+     * A path as UTF-8 in a plain string, as SteamClientFiles keeps it (Wide reads it back).
+     */
     std::string Utf8(
       const std::filesystem::path& path
     )
@@ -123,7 +125,9 @@ namespace scfa::online
       return number;
     }
 
-    /** False when the process is known to run under another account; one that can't be told counts as ours. */
+    /**
+     * False when the process is known to run under another account; one that can't be told counts as ours.
+     */
     bool RunsAsThisUser(
       const HANDLE process
     )

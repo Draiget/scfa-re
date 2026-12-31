@@ -73,7 +73,9 @@ namespace
       moho::tIsSimThread = false;
     }
 
-    /// A formation's memory and number, without the game its constructor needs.
+    /**
+     * A formation's memory and number, without the game its constructor needs.
+     */
     [[nodiscard]] static moho::CFormationInstance* NewFormation()
     {
       void* const memory = moho::CAiFormationInstance::operator new(sizeof(moho::CAiFormationInstance));
@@ -89,7 +91,9 @@ namespace
       );
     }
 
-    /// What `UpdateInfoCache` keeps of the unit's formation.
+    /**
+     * What `UpdateInfoCache` keeps of the unit's formation.
+     */
     static void Remember(
       moho::Unit& unit,
       moho::CFormationInstance* const formation
@@ -99,7 +103,9 @@ namespace
       unit.mInfoCache.mFormationNumber = SimBlockLane::NumberOf(formation);
     }
 
-    /// `from`'s cache as a keyframe holds it, loaded into `to`; the pointers are found afterwards, as in a load.
+    /**
+     * `from`'s cache as a keyframe holds it, loaded into `to`; the pointers are found afterwards, as in a load.
+     */
     static void SaveAndLoad(
       const moho::Unit& from,
       moho::Unit& to
@@ -125,7 +131,9 @@ namespace
       moho::gSimExactArchive.store(false);
     }
 
-    /// An 11-bone pose's array, freed on another thread as a worker or the client does, or on this one.
+    /**
+     * An 11-bone pose's array, freed on another thread as a worker or the client does, or on this one.
+     */
     static void MakeAndFreePoseArray(
       const bool onSimThread
     )
@@ -145,7 +153,9 @@ namespace
     std::unique_ptr<moho::Unit> mLater = scfa::tests::LoneUnit();
   };
 
-  /// An order's running task, which keeps the order's formation as the attack, patrol and formation move tasks do.
+  /**
+   * An order's running task, which keeps the order's formation as the attack, patrol and formation move tasks do.
+   */
   class FormationTask final : public moho::CCommandTask
   {
   public:
@@ -197,8 +207,10 @@ TEST_F(
   Free(next);
 }
 
-// When the game is saved, a new formation has the freed one's number, in other memory. The loaded unit counts as in the
-// same formation, as before, but must not follow it.
+/**
+ * When the game is saved, a new formation has the freed one's number, in other memory. The loaded unit counts as in the
+ * same formation, as before, but must not follow it.
+ */
 TEST_F(
   BlockLane,
   AUnitRemembersAFreedFormationThroughAKeyframe
@@ -239,7 +251,9 @@ TEST_F(
   Free(next);
 }
 
-// The pose takes the freed formation's place in the list. Where and by whom its memory is freed changes nothing.
+/**
+ * The pose takes the freed formation's place in the list. Where and by whom its memory is freed changes nothing.
+ */
 TEST_F(
   BlockLane,
   APoseFreedOnAnyThreadLeavesTheNextFormationNew
@@ -310,7 +324,9 @@ TEST_F(
   EXPECT_EQ(SimBlockLane::Take(), 6u);
 }
 
-// A load leaves numbers without storage, and empty lists free null: the running game has nothing for that.
+/**
+ * A load leaves numbers without storage, and empty lists free null: the running game has nothing for that.
+ */
 TEST_F(
   BlockLane,
   AnEmptyListGivesBackNoNumberAfterALoad
@@ -324,8 +340,10 @@ TEST_F(
   EXPECT_EQ(SimBlockLane::FreeNumbers(), (std::vector<SimBlockLane::Number>{7u, 8u}));
 }
 
-// A pool of ids gives numbers back and takes them when a set of its ring or of its free ids grows or goes. A save
-// changes none of that, and the loaded pool does it in the same steps with the same numbers.
+/**
+ * A pool of ids gives numbers back and takes them when a set of its ring or of its free ids grows or goes. A save
+ * changes none of that, and the loaded pool does it in the same steps with the same numbers.
+ */
 TEST_F(
   BlockLane,
   IdSetsKeepTheirRoomAndNumbersThroughASave
@@ -406,8 +424,10 @@ TEST_F(
   }
 }
 
-// The decals of a step take the same number in every player's game, whatever that player sees, and in a loaded game,
-// which sends its client every decal again.
+/**
+ * The decals of a step take the same number in every player's game, whatever that player sees, and in a loaded game,
+ * which sends its client every decal again.
+ */
 TEST_F(
   BlockLane,
   NewDecalsTakeTheSameNumbersForEveryPlayerAndAfterALoad
@@ -490,7 +510,9 @@ TEST_F(
   sim->mArmiesList = {};
 }
 
-// The tasks keep no reference to the formation: the unit's queue must end them before the order frees it.
+/**
+ * The tasks keep no reference to the formation: the unit's queue must end them before the order frees it.
+ */
 TEST_F(
   BlockLane,
   AnOrdersTasksEndBeforeItsFormationIsFreed
@@ -554,7 +576,9 @@ TEST_F(
   }
   mEarlier->BluePrint = nullptr;
 }
-// The unit ids of an order are no set of ids: their storage takes no number in the running game, nor in a loaded one.
+/**
+ * The unit ids of an order are no set of ids: their storage takes no number in the running game, nor in a loaded one.
+ */
 TEST_F(
   BlockLane,
   TheUnitsOfAnOrderHoldNoNumberAfterALoad
@@ -585,7 +609,9 @@ TEST_F(
 }
 #endif
 
-// A 32-bit player can load what a 64-bit one saved: both write the room and the number, and the words follow.
+/**
+ * A 32-bit player can load what a 64-bit one saved: both write the room and the number, and the words follow.
+ */
 TEST(
   IdSetArchive,
   HasTheSameBytesInEveryBuild

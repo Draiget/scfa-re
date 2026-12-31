@@ -36,7 +36,9 @@ namespace
     std::ofstream(file, std::ios::binary) << text;
   }
 
-  /** A scenario as a map has it, of `spots` start spots. */
+  /**
+   * A scenario as a map has it, of `spots` start spots.
+   */
   std::string Scenario(
     const std::string& folder,
     const std::string& type,
@@ -54,7 +56,9 @@ namespace
       "} } } } },\n}\n";
   }
 
-  /** The game's file system over a folder of the test: its data, and one map, which was there at the start. */
+  /**
+   * The game's file system over a folder of the test: its data, and one map, which was there at the start.
+   */
   class HostedMaps : public ::testing::Test
   {
   protected:
@@ -142,7 +146,9 @@ namespace
     EXPECT_EQ(mNews.size(), 1u);
   }
 
-  // Each mount keeps the file system before it for good, and the lobby's host may be another than this PC's player.
+  /**
+   * Each mount keeps the file system before it for good, and the lobby's host may be another than this PC's player.
+   */
   TEST_F(
     HostedMaps,
     AScenarioThatIsNotThereMountsNothing
@@ -191,7 +197,9 @@ namespace
     EXPECT_EQ(story.type, "campaign");
   }
 
-  /** A match of eight humans, uid 1001 in seat 1 to 1008 in seat 8, and the server's own observer entry. */
+  /**
+   * A match of eight humans, uid 1001 in seat 1 to 1008 in seat 8, and the server's own observer entry.
+   */
   LuaPlus::LuaObject Match(
     LuaPlus::LuaState& state
   )
@@ -220,7 +228,9 @@ namespace
     return config;
   }
 
-  /** "slot=uid" of each of the first eight slots somebody is in. */
+  /**
+   * "slot=uid" of each of the first eight slots somebody is in.
+   */
   std::string Slots(
     const LuaPlus::LuaObject& config
   )
@@ -235,7 +245,9 @@ namespace
     return text;
   }
 
-  /** The start spots of the players in slots 1 to 8, which a save of the game seats them by. */
+  /**
+   * The start spots of the players in slots 1 to 8, which a save of the game seats them by.
+   */
   std::vector<int> StartSpots(
     const LuaPlus::LuaObject& config
   )
@@ -250,8 +262,10 @@ namespace
     return spots;
   }
 
-  // The game starts without the host's launch (the lobby's time ran out): two players in seats 3 and 7 fit on a map of
-  // two start spots, and who isn't in has no army.
+  /**
+   * The game starts without the host's launch (the lobby's time ran out): two players in seats 3 and 7 fit on a map of
+   * two start spots, and who isn't in has no army.
+   */
   TEST(
     HostedSeats,
     PlayersTakeTheFirstSlotsOfAnotherMap
@@ -346,7 +360,9 @@ TEST(
   EXPECT_EQ(SpectatorDelaySeconds(match, std::nullopt), 1800.0);
 }
 
-// How long a player may be away in all: the match's rule, else the lobby option, else 5 minutes; off is FAF's delay.
+/**
+ * How long a player may be away in all: the match's rule, else the lobby option, else 5 minutes; off is FAF's delay.
+ */
 TEST(
   RejoinWait,
   TheRuleThenTheOptionThenFiveMinutes

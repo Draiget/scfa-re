@@ -30,7 +30,9 @@ namespace
 
   std::string gTrace; // what the running program did
 
-  /// The value for the trace: what differs from run to run, an address, is left out.
+  /**
+   * The value for the trace: what differs from run to run, an address, is left out.
+   */
   void Say(
     const LuaPlus::TObject& value
   )
@@ -55,7 +57,9 @@ namespace
     gTrace += ' ';
   }
 
-  /// `note(...)`: its arguments and the memory in use.
+  /**
+   * `note(...)`: its arguments and the memory in use.
+   */
   int Note(
     lua_State* const L
   )
@@ -67,7 +71,9 @@ namespace
     return 0;
   }
 
-  /// `stack(...)`: every value of the running thread's stack, registers that nothing reads any more among them.
+  /**
+   * `stack(...)`: every value of the running thread's stack, registers that nothing reads any more among them.
+   */
   int Stack(
     lua_State* const L
   )
@@ -81,7 +87,9 @@ namespace
     return 1;
   }
 
-  /// `collect()`: a whole collection now.
+  /**
+   * `collect()`: a whole collection now.
+   */
   int Collect(
     lua_State* const L
   )
@@ -90,7 +98,9 @@ namespace
     return 0;
   }
 
-  /// A random program: functions that read tables in every form that is joined, and in the ones around them.
+  /**
+   * A random program: functions that read tables in every form that is joined, and in the ones around them.
+   */
   class Writer
   {
   public:
@@ -112,8 +122,10 @@ namespace
     }
 
   private:
-    // What the functions work on. `odd` has methods that are called in the middle of a read, a sum and a comparison:
-    // one fails, one collects, one waits inside a coroutine, which is an error there.
+    /**
+     * What the functions work on. `odd` has methods that are called in the middle of a read, a sum and a comparison:
+     * one fails, one collects, one waits inside a coroutine, which is an error there.
+     */
     static constexpr const char* kStart = R"lua(
 function empty() end
 weak = setmetatable({}, { __mode = 'v' })
@@ -406,7 +418,9 @@ end
     std::string text_;
   };
 
-  /// How a program runs; it is loaded with the jump table on, as the game does.
+  /**
+   * How a program runs; it is loaded with the jump table on, as the game does.
+   */
   enum class Runner
   {
     Tail,
@@ -417,7 +431,9 @@ end
   class LuaJoinedOps : public ::testing::Test
   {
   protected:
-    /// What `source` did, in a state of its own; counts the joined opcodes of its code in `seen`.
+    /**
+     * What `source` did, in a state of its own; counts the joined opcodes of its code in `seen`.
+     */
     std::string TraceOf(
       const std::string& source,
       const bool on,
@@ -465,7 +481,9 @@ end
       }
     }
 
-    /// The first line that differs, with the ones before it.
+    /**
+     * The first line that differs, with the ones before it.
+     */
     static std::string Difference(
       const std::string& off,
       const std::string& on
@@ -527,8 +545,10 @@ end
     }
   }
 
-  // A compiled chunk from somewhere else may hold opcodes that Lua has no meaning for: they do nothing, as without the
-  // switch, and never run as joined ones.
+  /**
+   * A compiled chunk from somewhere else may hold opcodes that Lua has no meaning for: they do nothing, as without the
+   * switch, and never run as joined ones.
+   */
   TEST_F(
     LuaJoinedOps,
     ForeignOpcodesAreNotJoined

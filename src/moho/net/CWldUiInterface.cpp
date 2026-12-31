@@ -27,8 +27,10 @@
 #include "moho/sim/SimDriver.h"
 #include "moho/ui/UiRuntimeTypes.h"
 
-// Added in our engine implementation: helpers shared with the file these
-// functions came from.
+/**
+ * Added in our engine implementation: helpers shared with the file these
+ * functions came from.
+ */
 namespace
 {
   /**

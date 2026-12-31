@@ -18,7 +18,9 @@ const ACCEPTED = 'guards: accepted';
 const TRUSTED = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
 
 // Whole folders, so that a file which comes later is guarded without an edit here.
-/** @type {[RegExp, string][]} */
+/**
+ * @type {[RegExp, string][]}
+ */
 const GUARDS = [
   [/^\.github\//, 'a workflow or a script of one'],
   [/^(cmake|launch)\/|^CMake(Presets\.json|Lists\.txt)$|^scfa(\.cmd)?$/, 'how the engine is built, checked and released'],
@@ -36,7 +38,9 @@ const GUARDS = [
 const SHOWN_WHEN_NEW = /^tests\/architecture-guard\/|(^|\/)architecture\.module$/;
 
 const NEVER_SILENT = 'docs/rules/every-program-fails-early-loudly-and-never-stalls.md';
-/** @type {[RegExp, string, RegExp?][]} */
+/**
+ * @type {[RegExp, string, RegExp?][]}
+ */
 const SILENCERS = [
   [/continue-on-error:\s*true/, `goes on after a failure, against ${NEVER_SILENT}`],
   [/\|\|\s*(true|:)(\s|$)/, `hides a failure, against ${NEVER_SILENT}`],
@@ -76,7 +80,9 @@ const NARROWS = [
 const LISTS = /(^|\/)CMakeLists\.txt$/;
 const SOURCE = /^\s*"?[\w./${}+-]+\.(c|cc|cpp|cxx|m|mm|h|hpp|inl|inc|rc|manifest|asm|S)"?\s*\)?\s*$/;
 
-/** @typedef {ChangedFile & { patch: string }} ShownFile one whose changes GitHub shows */
+/**
+ * @typedef {ChangedFile & { patch: string }} ShownFile one whose changes GitHub shows
+ */
 
 /**
  * The lines of <file>, a list of what is built, that change more than its sources.
@@ -107,7 +113,9 @@ function balanced(lines) {
  * @param {ShownFile} file
  */
 function narrowed(file) {
-  /** @type {string[]} */
+  /**
+   * @type {string[]}
+   */
   const found = [];
   /**
    * @param {string} why
@@ -116,7 +124,9 @@ function narrowed(file) {
   const say = (why, line) => found.push(`${file.filename}: ${why}: ${(line ?? '').trim().slice(0, 120)}`);
   const lines = file.patch.split('\n');
   // The bracket that ends a list moves down when a name is added below.
-  /** @param {string} line */
+  /**
+   * @param {string} line
+   */
   const bare = (line) => line.slice(1).replace(/\)\s*$/, '').trim();
   const added = new Set(lines.filter((line) => line.startsWith('+')).map(bare));
   for (const line of lines) {
@@ -293,7 +303,9 @@ function decide({ association, labels, action, files }) {
   return { found, stops: found.length > 0 && !TRUSTED.has(association) && !accepted, dropLabel: action === 'synchronize' && labels.includes(ACCEPTED) };
 }
 
-/** @param {Run<PullRequestContext>} run */
+/**
+ * @param {Run<PullRequestContext>} run
+ */
 async function run({ github, context, core }) {
   const pull = context.payload.pull_request;
   const where = { owner: context.repo.owner, repo: context.repo.repo };
@@ -334,7 +346,9 @@ if (require.main === module) {
    * @param {{ association?: string, labels?: string[], action?: string }} more
    */
   const stranger = (files, more = {}) => decide({ association: 'CONTRIBUTOR', labels: [], action: 'opened', files, ...more }).stops;
-  /** @type {string[]} */
+  /**
+   * @type {string[]}
+   */
   const wrong = [];
   /**
    * @param {string} what
@@ -375,7 +389,9 @@ if (require.main === module) {
     expect(`${path} added`, stranger([from(path, 'added', 'x')]), false);
   }
   for (const path of ['cmake/settings/new.cmake', '.github/workflows/new.yml']) expect(`${path} added`, stranger([from(path, 'added', 'x')]), true);
-  /** @type {[string, string, boolean][]} */
+  /**
+   * @type {[string, string, boolean][]}
+   */
   const lines = [['tools/a/CMakeLists.txt', 'target_compile_options(a PRIVATE -w)', true], ['tools/a.sh', 'if [ -w "$folder" ]; then', false],
     ['tools/a.sh', 'grep -w main', false], ['tools/a/CMakeLists.txt', 'add_compile_options(/W0)', true], ['tools/a.yml', '    if: ${{ false }}', true], ['tools/a.yml', '    if: false', true]];
   for (const [path, line, should] of lines) {

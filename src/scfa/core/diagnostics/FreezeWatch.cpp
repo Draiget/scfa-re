@@ -52,7 +52,9 @@ namespace scfa::diag
       FreezeWatcher& operator=(const FreezeWatcher&) = delete;
 
     private:
-      /// False when the program ends meanwhile.
+      /**
+       * False when the program ends meanwhile.
+       */
       bool Wait(
         const std::chrono::seconds time
       )
@@ -128,7 +130,9 @@ namespace scfa::diag
       std::thread mThread;
     };
 
-    // The window's thread alone.
+    /**
+     * The window's thread alone.
+     */
     FreezeWatcher* gWatcher = nullptr;
     bool gStarted = false;
   } // namespace

@@ -89,12 +89,16 @@ namespace scfa::diag
   namespace
   {
 
-    // Report text handed to the dialog (owned by ShowCrashReportDialog's
-    // frame; the dialog only runs inside its DialogBoxIndirectParam call).
+    /**
+     * Report text handed to the dialog (owned by ShowCrashReportDialog's
+     * frame; the dialog only runs inside its DialogBoxIndirectParam call).
+     */
     wchar_t* sCrashDialogText = nullptr;
     char sCrashDialogReportPath[MAX_PATH * 2] = {};
 
-    // Control ids for the edit and the buttons.
+    /**
+     * Control ids for the edit and the buttons.
+     */
     constexpr int kCopyButtonId = 1065;
     constexpr int kOpenFolderButtonId = 1066;
     constexpr int kCloseButtonId = 1067;
@@ -102,11 +106,15 @@ namespace scfa::diag
     constexpr int kSendButtonId = 1069;
     constexpr int kButtonIds[] = {kSendButtonId, kCopyButtonId, kOpenFolderButtonId, kCloseButtonId};
     constexpr const wchar_t* kButtonLabels[] = {L"Send report", L"Copy report", L"Open report folder", L"Close"};
-    /// Above all, as the dialog is.
+    /**
+     * Above all, as the dialog is.
+     */
     constexpr UINT kMessageBoxStyle = MB_ICONERROR | MB_OK | MB_TOPMOST;
 
-    /// Added in our engine implementation: consent to send this run's report (not the "latest" copy the dialog shows),
-    /// as `<report>.send` beside it; the next start sends it (moho/sim/CrashUpload.h). No CRT heap while crashing.
+    /**
+     * Added in our engine implementation: consent to send this run's report (not the "latest" copy the dialog shows),
+     * as `<report>.send` beside it; the next start sends it (moho/sim/CrashUpload.h). No CRT heap while crashing.
+     */
     [[nodiscard]] bool MarkReportForSending()
     {
       const char* const report = CrashReportPath();
@@ -308,8 +316,10 @@ namespace scfa::diag
       return FALSE;
     }
 
-    // DLGTEMPLATE with zero children (children are created in WM_INITDIALOG). Fixed static buffer, DWORD-aligned
-    // (DLGTEMPLATE requirement), WORD-aligned field writes.
+    /**
+     * DLGTEMPLATE with zero children (children are created in WM_INITDIALOG). Fixed static buffer, DWORD-aligned
+     * (DLGTEMPLATE requirement), WORD-aligned field writes.
+     */
     const DLGTEMPLATE* BuildCrashDialogTemplate()
     {
       alignas(DWORD) static unsigned char templateBytes[512];

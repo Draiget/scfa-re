@@ -15,7 +15,9 @@ namespace scfa::steam
 {
   namespace
   {
-    /** The kinds of messages used (EMsg). */
+    /**
+     * The kinds of messages used (EMsg).
+     */
     enum Kind : std::uint32_t
     {
       kServiceAnswer = 147,
@@ -31,11 +33,15 @@ namespace scfa::steam
       kHello = 9805,
     };
 
-    /** The version of the protocol spoken here, which Steam asks for at the start. */
+    /**
+     * The version of the protocol spoken here, which Steam asks for at the start.
+     */
     constexpr std::uint64_t kProtocol = 65580;
     constexpr std::uint64_t kClientPackage = 1771;
     constexpr std::uint64_t kWindows10 = 16;
-    /** Steam ids of nobody in particular: a person whose number Steam fills in, and an anonymous user. */
+    /**
+     * Steam ids of nobody in particular: a person whose number Steam fills in, and an anonymous user.
+     */
     constexpr std::uint64_t kSomePerson = 1ULL << 56 | 1ULL << 52 | 1ULL << 32;
     constexpr std::uint64_t kAnonymous = 1ULL << 56 | 10ULL << 52;
     constexpr auto kPatience = std::chrono::seconds(25);
@@ -50,7 +56,9 @@ namespace scfa::steam
       return error == std::errc() && end == text.data() + text.size() ? value : 0;
     }
 
-    /** The float with these bits; one that is no number is the largest, as it can't be sorted. */
+    /**
+     * The float with these bits; one that is no number is the largest, as it can't be sorted.
+     */
     float FloatOf(
       const std::uint64_t bits
     )
@@ -64,7 +72,9 @@ namespace scfa::steam
       return value;
     }
 
-    /** The links of Steam's servers that take a WebSocket, the least busy first. */
+    /**
+     * The links of Steam's servers that take a WebSocket, the least busy first.
+     */
     std::expected<std::vector<std::string>, Failure> ListServers()
     {
       platform::http::Call call;

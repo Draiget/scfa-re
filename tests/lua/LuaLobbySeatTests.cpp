@@ -119,7 +119,9 @@ namespace
     EXPECT_EQ(Str("return table.concat(requests, ',')"), "occupy 2");
   }
 
-  // The room's own row of seat 2 and its map with three start positions, over a lobby where this player has seat 1.
+  /**
+   * The room's own row of seat 2 and its map with three start positions, over a lobby where this player has seat 1.
+   */
   class LuaRoomSeat : public scfa_lua_tests::LuaFixture
   {
   protected:
@@ -129,8 +131,16 @@ namespace
       std::ifstream in(path, std::ios::binary);
       ASSERT_TRUE(in.good()) << path;
       const std::string source{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+      // Which click of the mouse a press is: the launcher's own function, with the clock standing still.
+      std::ifstream widgetsFile(std::string(SCFA_LAUNCHER_LUA_DIR) + "/widgets.lua", std::ios::binary);
+      const std::string widgets{std::istreambuf_iterator<char>(widgetsFile), std::istreambuf_iterator<char>()};
+      const std::size_t from = widgets.find("local pressed = setmetatable");
+      const std::size_t to = widgets.find("\nend", from);
+      ASSERT_NE(to, std::string::npos);
+      Run("function GetSystemTimeSeconds() return 0 end " + widgets.substr(from, to + 4 - from));
       Run(
         R"(
+        realClicks = Clicks
         local prop = setmetatable({ Set = function() end }, { __call = function() return 100 end })
         function control()
           return setmetatable({ DisableHitTest = function() end }, { __index = function(_, key)
@@ -153,6 +163,7 @@ namespace
           end,
           Dropdown = function(_, items, _, opts) menu, menuOpts = items, opts end,
           Can = function() return false end, -- no Steam friend to invite
+          Clicks = realClicks,
         }, { __index = function() return control end })
         function import() return parts end
         waiting = {}
@@ -225,6 +236,21 @@ namespace
     EXPECT_TRUE(Bool("return menu == nil and said == nil"));
   }
 
+  /**
+   * A window's cross can lie over the row: the first click closes the window, and the row gets the second.
+   */
+  TEST_F(
+    LuaRoomSeat,
+    ASecondClickWhoseFirstWasOnAWindowTakesNoSeat
+  )
+  {
+    Run("Mouse(row, 'ButtonDClick') Later()");
+    EXPECT_EQ(Str("return Asked()"), "");
+    Run("room:WidenMapMarkers() Mouse(markers[3], 'ButtonDClick')");
+    EXPECT_EQ(Str("return FafClicks()"), "");
+    EXPECT_TRUE(Bool("return menu == nil and said == nil"));
+  }
+
   TEST_F(
     LuaRoomSeat,
     OneClickOnAnEmptyRowOpensItsMenuAndASlowSecondOneStillTakesTheSeat
@@ -277,8 +303,10 @@ namespace
     EXPECT_TRUE(Bool("return said ~= nil and menu == nil"));
   }
 
-  // FAF's own click takes the seat, for a host, a guest and an observer. It would take a second one for the start of a
-  // swap of the seat that the first one took.
+  /**
+   * FAF's own click takes the seat, for a host, a guest and an observer. It would take a second one for the start of a
+   * swap of the seat that the first one took.
+   */
   TEST_F(
     LuaRoomSeat,
     AClickOnAnEmptyStartPositionIsFafsAndADoubleClickIsOne
@@ -321,8 +349,10 @@ namespace
     EXPECT_TRUE(Bool("return said == nil"));
   }
 
-  // Marks 20 apart share the way between them; one that stands alone has all of it, more of it for a finger and on the
-  // large picture of a 4K screen.
+  /**
+   * Marks 20 apart share the way between them; one that stands alone has all of it, more of it for a finger and on the
+   * large picture of a 4K screen.
+   */
   TEST_F(
     LuaRoomSeat,
     AStartPositionIsHitAroundItsMarkAndNeverInTheNextOnesPlace

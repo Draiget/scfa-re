@@ -52,13 +52,17 @@ namespace moho
     &sim_SquadUnitSearch
   );
 
-  /** `this` arrives on the stack (`ret 4`). */
+  /**
+   * `this` arrives on the stack (`ret 4`).
+   */
   CSquad::CSquad()
     : mSim(nullptr)
     , mSquadClass(ESquadClass::Unassigned)
   {}
 
-  /** Initializes the squad's unit-set storage to its inline state, captures the squad-class tag and optional name. */
+  /**
+   * Initializes the squad's unit-set storage to its inline state, captures the squad-class tag and optional name.
+   */
   CSquad::CSquad(
     const ESquadClass squadClass,
     Sim* const sim,
@@ -294,7 +298,9 @@ namespace moho
     }
   }
 
-  /** Iterates this squad's unit-set, filters out dead/destroying/under-build units. */
+  /**
+   * Iterates this squad's unit-set, filters out dead/destroying/under-build units.
+   */
   void CSquad::AppendUnitsWithBP(
     const char* const blueprintId,
     const int maxCount,

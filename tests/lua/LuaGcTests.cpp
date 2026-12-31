@@ -39,8 +39,10 @@ namespace
     EXPECT_LT(afterCollect, withGarbage / 2) << withGarbage << " KB -> " << afterCollect << " KB";
   }
 
-  // 5.0 weak tables: a weak entry goes when its object is collected; strings, numbers and booleans
-  // are values, never weak.
+  /**
+   * 5.0 weak tables: a weak entry goes when its object is collected; strings, numbers and booleans
+   * are values, never weak.
+   */
   TEST_F(
     LuaGc,
     WeakTables
@@ -96,8 +98,10 @@ namespace
     EXPECT_TRUE(Bool("local count, threshold = gcinfo() return threshold >= count"));
   }
 
-  // When a collection starts follows from this count, so it is the same on every system. A 32-bit build allocates
-  // these very sizes (the assertions of LuaMemAccounting.h).
+  /**
+   * When a collection starts follows from this count, so it is the same on every system. A 32-bit build allocates
+   * these very sizes (the assertions of LuaMemAccounting.h).
+   */
   TEST_F(
     LuaGc,
     MemoryIsCountedInTheSizesOf32Bits

@@ -40,6 +40,7 @@ Strings = {
     ['Usual battle'] = 'Batalla habitual',
     ['Large battle'] = 'Batalla grande',
     ['Frames per second'] = 'Fotogramas por segundo',
+    ['Opens the performance panel, which shows what holds the game back.'] = 'Abre el panel de rendimiento, que muestra qué frena el juego.',
     ['99 of 100 frames reach'] = '99 de cada 100 fotogramas alcanzan',
     ['Longest frame'] = 'Fotograma más largo',
     ['%.0f ms'] = '%.0f ms',
@@ -1712,6 +1713,15 @@ Strings = {
     ['Ready (%s, %s). Scan the QR code with your phone.'] = 'Listo (%s, %s). Escanea el código QR con tu teléfono.',
     ['Scan the QR code with your phone camera to download the Android APK directly from this computer over Wi-Fi. Once downloaded, install it and press Transfer game files.'] = 'Escanea el código QR con la cámara de tu teléfono para descargar el APK de Android directamente desde este equipo por Wi-Fi. Una vez descargado, instálalo y pulsa Transferir archivos del juego.',
 
+    -- Presets of the lobby (presetwindow.lua, presetlist.lua)
+    ['Last game'] = 'Última partida',
+    ['Rename'] = 'Renombrar',
+    ['Rename the preset'] = 'Renombrar el preajuste',
+    ['Delete the preset "%s"?'] = '¿Eliminar el preajuste «%s»?',
+    ['Type a name for the preset.'] = 'Escriba un nombre para el preajuste.',
+    ['%s (not installed)'] = '%s (no instalado)',
+    ['Setting'] = 'Ajuste',
+
     -- Unit restrictions (room/restrict.lua, restrictglass.lua)
     ['Factories and engineers'] = 'Fábricas e ingenieros',
     ['Defences and weapons'] = 'Defensas y armas',
@@ -3100,4 +3110,6 @@ Strings = {
     ['%s is on the way back.'] = '%s está volviendo.',
     ['%s didn\'t come back in time.'] = '%s no ha vuelto a tiempo.',
     ['The match goes on without them.'] = 'La partida sigue sin este jugador.',
+    ['%s: sign in to FAF so its game files can be downloaded.'] = '%s: inicia sesión en FAF para descargar sus archivos de juego.',
+    ['Downloads %s, then restarts to create it.'] = 'Descarga %s y se reinicia para crearla.',
 }

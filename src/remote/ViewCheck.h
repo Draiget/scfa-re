@@ -20,7 +20,9 @@
 
 namespace scfa::remote
 {
-  /** A server checks what its players hold every this many beats: a damaged frame goes unnoticed under a second. */
+  /**
+   * A server checks what its players hold every this many beats: a damaged frame goes unnoticed under a second.
+   */
   inline constexpr std::uint32_t kCheckEveryBeats = 8;
   /**
    * A simulating player checks the players it carries this often: a player with two hosts learns within 0.2 s that they
@@ -33,7 +35,9 @@ namespace scfa::remote
    */
   inline constexpr std::size_t kMostRecordsCheckedOften = 8'000;
 
-  /** Whether a server that checks every `often` beats checks frames of `records` records together after `beat`. */
+  /**
+   * Whether a server that checks every `often` beats checks frames of `records` records together after `beat`.
+   */
   [[nodiscard]] constexpr bool ChecksBeat(
     const std::uint64_t beat,
     const std::uint32_t often,
@@ -43,7 +47,9 @@ namespace scfa::remote
     return beat % kCheckEveryBeats == 0u || (beat % often == 0u && records <= kMostRecordsCheckedOften);
   }
 
-  /** What a player holds after a beat's view: the hash of its own frame and of its team's (0 without one). */
+  /**
+   * What a player holds after a beat's view: the hash of its own frame and of its team's (0 without one).
+   */
   struct SFrameHashes
   {
     std::uint64_t own = 0;
@@ -58,7 +64,9 @@ namespace scfa::remote
     SFrameHashes held;
   };
 
-  /** A frame's hash: the sum of its records' (`wire::HashRecord`), so their order doesn't matter. */
+  /**
+   * A frame's hash: the sum of its records' (`wire::HashRecord`), so their order doesn't matter.
+   */
   [[nodiscard]] inline std::uint64_t HashOfFrame(
     const wire::SViewFrame& frame
   ) noexcept
@@ -70,7 +78,9 @@ namespace scfa::remote
     return hash;
   }
 
-  /** A whole `ViewCheck` message: its kind, the beat as a varint, then the two hashes. */
+  /**
+   * A whole `ViewCheck` message: its kind, the beat as a varint, then the two hashes.
+   */
   [[nodiscard]] inline std::vector<std::uint8_t> EncodeViewCheck(
     const SViewCheck& check
   )
@@ -86,7 +96,9 @@ namespace scfa::remote
     return message;
   }
 
-  /** Reads a whole `ViewCheck` message (its kind byte first); none when it isn't one or is cut short. */
+  /**
+   * Reads a whole `ViewCheck` message (its kind byte first); none when it isn't one or is cut short.
+   */
   [[nodiscard]] inline std::optional<SViewCheck> DecodeViewCheck(
     const std::span<const std::uint8_t> message
   )

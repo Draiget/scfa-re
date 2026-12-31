@@ -265,12 +265,16 @@ namespace scfa
    */
   unsigned int Hash(const std::string& dat, unsigned int salt);
 
-  /// Added in our engine implementation: `MD5Context::ProcessBlock` runs unrolled (true) or as
-  /// the table-driven loop. Same digest either way; the `sim_MD5Unrolled` console variable
-  /// (registered in Sim.cpp).
+  /**
+   * Added in our engine implementation: `MD5Context::ProcessBlock` runs unrolled (true) or as
+   * the table-driven loop. Same digest either way; the `sim_MD5Unrolled` console variable
+   * (registered in Sim.cpp).
+   */
   extern bool md5_UnrolledBlocks;
 
-  // MD5 works on 64-byte blocks; the last 8 bytes of the final block hold the message length.
+  /**
+   * MD5 works on 64-byte blocks; the last 8 bytes of the final block hold the message length.
+   */
   static_assert(sizeof(MD5Digest) == 16, "MD5Digest must be 16 bytes");
   static_assert(offsetof(MD5Block, size) == 56, "MD5Block.size must be at +56");
   static_assert(sizeof(MD5Block) == 64, "MD5Block must be 64 bytes");

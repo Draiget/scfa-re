@@ -14,8 +14,10 @@
 
 namespace moho
 {
-  /// Kinds of `LOBMSG_PeerFeatures` (first payload byte) for a game with carried players: a game's offer, the host's
-  /// plan, and after launch a link offer of one simulating PC's program for another's {int32 number, text}.
+  /**
+   * Kinds of `LOBMSG_PeerFeatures` (first payload byte) for a game with carried players: a game's offer, the host's
+   * plan, and after launch a link offer of one simulating PC's program for another's {int32 number, text}.
+   */
   inline constexpr std::uint8_t kLobbyCarryOffer = 6;
   inline constexpr std::uint8_t kLobbyCarryPlan = 7;
   inline constexpr std::uint8_t kLobbyCarrySignal = 8;
@@ -39,7 +41,9 @@ namespace moho
     bool operator==(const SCarryOffer&) const = default;
   };
 
-  /** One player of a lobby as the host's game knows it for the choice. */
+  /**
+   * One player of a lobby as the host's game knows it for the choice.
+   */
   struct SCarryLobbyPlayer
   {
     std::int32_t uid = 0;
@@ -49,7 +53,9 @@ namespace moho
     bool operator==(const SCarryLobbyPlayer&) const = default;
   };
 
-  /** A simulating player of a plan and the port its program serves at. */
+  /**
+   * A simulating player of a plan and the port its program serves at.
+   */
   struct SCarryPlanHost
   {
     std::int32_t uid = 0;
@@ -72,22 +78,32 @@ namespace moho
     std::map<std::int32_t, std::string> tokens; // each player's token for its seat, as far as this game is told
     bool tunnel = false; // issue #720: the PCs reach each other over the lobby's links, not at addresses of their own
 
-    /** Programs beside the games simulate it: the game is not a plain P2P one. */
+    /**
+     * Programs beside the games simulate it: the game is not a plain P2P one.
+     */
     [[nodiscard]] bool Active() const noexcept
     {
       return !simulating.empty();
     }
-    /** Some players are carried. */
+    /**
+     * Some players are carried.
+     */
     [[nodiscard]] bool Carries() const noexcept
     {
       return !carried.empty();
     }
     [[nodiscard]] bool Simulates(std::int32_t uid) const noexcept;
-    /** The simulating player that carries `uid`; `uid` itself for a simulating player; 0 for a player not in it. */
+    /**
+     * The simulating player that carries `uid`; `uid` itself for a simulating player; 0 for a player not in it.
+     */
     [[nodiscard]] std::int32_t HostOf(std::int32_t uid) const noexcept;
-    /** Another simulating player than `hostUid`, for a game to go on with when its host ends; 0: none. */
+    /**
+     * Another simulating player than `hostUid`, for a game to go on with when its host ends; 0: none.
+     */
     [[nodiscard]] std::int32_t SecondHostOf(std::int32_t uid) const noexcept;
-    /** The port `uid`'s program serves at; 0 for a player that doesn't simulate. */
+    /**
+     * The port `uid`'s program serves at; 0 for a player that doesn't simulate.
+     */
     [[nodiscard]] std::uint16_t PortOf(std::int32_t uid) const noexcept;
 
     bool operator==(const SCarryPlan&) const = default;
@@ -106,11 +122,15 @@ namespace moho
     std::string (*makeToken)()
   );
 
-  /** The players whose games keep a game that carries nobody from running in a program on every PC; none: it can. */
+  /**
+   * The players whose games keep a game that carries nobody from running in a program on every PC; none: it can.
+   */
   [[nodiscard]] std::vector<std::int32_t>
   WithoutOwnProgram(std::span<const SCarryLobbyPlayer> players, const SCarryRules& rules);
 
-  /// Issue #720: `net_CarrySimulateOwnExe` until it is set: 1 where games were played with such a PC simulating.
+  /**
+   * Issue #720: `net_CarrySimulateOwnExe` until it is set: 1 where games were played with such a PC simulating.
+   */
   inline constexpr std::int32_t kCarrySimulateOwnExeDefault = SCFA_PLATFORM_WINDOWS && sizeof(void*) == 8 ? 1 : 0;
   /**
    * Added in our engine implementation (issue #720): a game with a simulating program offers to simulate; when the
@@ -125,7 +145,9 @@ namespace moho
     return hasProgram && (!isOwnExe || setting != 0);
   }
 
-  /** The payload of an offer message (after the kind byte). */
+  /**
+   * The payload of an offer message (after the kind byte).
+   */
   [[nodiscard]] std::vector<char> WriteCarryOffer(const SCarryOffer& offer);
   [[nodiscard]] bool ReadCarryOffer(const char* payload, std::size_t size, SCarryOffer& out);
 
@@ -136,7 +158,9 @@ namespace moho
   [[nodiscard]] std::vector<char> WriteCarryPlan(const SCarryPlan& plan, std::int32_t forUid);
   [[nodiscard]] bool ReadCarryPlan(const char* payload, std::size_t size, SCarryPlan& out);
 
-  /** One line for the lobby's chat: who simulates and who is carried by whom, or why every PC simulates. */
+  /**
+   * One line for the lobby's chat: who simulates and who is carried by whom, or why every PC simulates.
+   */
   [[nodiscard]] std::string
   CarryPlanText(const SCarryPlan& plan, std::string (*nameOf)(std::int32_t uid, void* context), void* context);
 } // namespace moho

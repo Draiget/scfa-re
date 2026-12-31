@@ -13,7 +13,9 @@
 
 namespace moho
 {
-  // Rendering-only preference. A collector snapshots it once per view.
+  /**
+   * Rendering-only preference. A collector snapshots it once per view.
+   */
   extern int ren_SplatBudgetTier;
 
   struct SplatOutputBudget
@@ -117,8 +119,10 @@ namespace moho
     return true;
   }
 
-  // Added in our engine implementation (ren_SplatStack): a splat's box on the ground, the tick it starts to fade at,
-  // and whether it counts (a temporary splat that has not faded far).
+  /**
+   * Added in our engine implementation (ren_SplatStack): a splat's box on the ground, the tick it starts to fade at,
+   * and whether it counts (a temporary splat that has not faded far).
+   */
   struct SplatFootprint
   {
     float minX;

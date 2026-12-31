@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "3542228f6efe17a4177249f3ca3677c368360182",
+  "commit": "3b47579898732cea1de3fc7625e7e162c7c0b4f4",
   "areas": [
     {
       "name": "Speed",
@@ -574,6 +574,16 @@
           "commits": [
             "910320f05"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "In replays and as an observer, buildings no longer disappear or show parts of later upgrades after you switch to another player's view.",
+          "commits": [
+            "23d5a1cf8"
+          ],
+          "pulls": [
+            1437
+          ]
         }
       ]
     },
@@ -838,6 +848,20 @@
           "commits": [
             "fa7c8e3aa"
           ]
+        },
+        {
+          "type": "new",
+          "text": "The scoreboard of the Remastered look shows your FPS again; click it to open the performance panel.",
+          "commits": [
+            "155629637"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Load, replay, restriction, preset and profile windows opened from the new menus now match their look.",
+          "commits": [
+            "0bb337474"
+          ]
         }
       ]
     },
@@ -998,6 +1022,16 @@
           ],
           "pulls": [
             779
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Hosting or switching to FAF Beta or FAF Develop downloads its game files automatically before restarting.",
+          "commits": [
+            "a7d836408"
+          ],
+          "pulls": [
+            1417
           ]
         }
       ]
@@ -1180,6 +1214,41 @@
           "text": "Detailed water no longer glitters in the sun where a hill stands in the way.",
           "commits": [
             "8f920f7d8"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Movement Dust now follows individual feet on dry ground.",
+          "commits": [
+            "82b7a404f"
+          ],
+          "pulls": [
+            1408
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Ships that walk ashore leave smaller, longer-lasting dust trails.",
+          "commits": [
+            "82b7a404f"
+          ],
+          "pulls": [
+            1408
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Sound",
+      "entries": [
+        {
+          "type": "new",
+          "text": "The sounds of units and battle fade out when a game or replay ends, instead of playing on.",
+          "commits": [
+            "b0e5fcba2"
+          ],
+          "pulls": [
+            1444
           ]
         }
       ]
@@ -1581,6 +1650,16 @@
           "commits": [
             "dc0e22b89"
           ]
+        },
+        {
+          "type": "new",
+          "text": "On Android, the game tells the phone its frame rate limit while a match runs.",
+          "commits": [
+            "d0c17cac1"
+          ],
+          "pulls": [
+            1432
+          ]
         }
       ]
     },
@@ -1817,6 +1896,16 @@
           "pulls": [
             1388
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "Restarting the game preserves newer preferences reliably, retries brief file locks when saving, and prevents unsupported values from breaking Game.prefs.",
+          "commits": [
+            "fe8e943e6"
+          ],
+          "pulls": [
+            1419
+          ]
         }
       ]
     }
@@ -1877,6 +1966,9 @@
     "a811839dd",
     "1d4d2e1e8",
     "5971ef6fd",
-    "ae777b161"
+    "ae777b161",
+    "cab694df4",
+    "24f0deaba",
+    "4decd2d7b"
   ]
 }

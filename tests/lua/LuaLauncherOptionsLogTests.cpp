@@ -66,8 +66,10 @@ namespace
     EXPECT_EQ(Str("return logged[3]"), "LAUNCHER: options applied (0 changed)");
   }
 
-  // A button among the options opens something in the options window's place, so changes that wait for Apply come
-  // first.
+  /**
+   * A button among the options opens something in the options window's place, so changes that wait for Apply come
+   * first.
+   */
   TEST_F(
     LuaLauncherOptionsLog,
     AButtonWaitsForTheChangesToBeApplied
@@ -101,7 +103,9 @@ namespace
     EXPECT_EQ(Num("return window:Changed()"), 0);
   }
 
-  // The changelog and other players name an option in English, so a player with another language searches for that too.
+  /**
+   * The changelog and other players name an option in English, so a player with another language searches for that too.
+   */
   TEST_F(
     LuaLauncherOptionsLog,
     TheSearchFindsAnOptionByTheNameItShowsAndByItsEnglishOne

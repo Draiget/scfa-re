@@ -519,8 +519,10 @@ namespace
 
 namespace moho
 {
-  // Added in our engine implementation (dedicated-server plan WPL.4), declared in
-  // ID3DDeviceResources.h.
+  /**
+   * Added in our engine implementation (dedicated-server plan WPL.4), declared in
+   * ID3DDeviceResources.h.
+   */
   DeviceTextureLookupHook sDeviceTextureLookup = nullptr;
 
   scfa::RType* UnitWeapon::sType = nullptr;
@@ -1041,7 +1043,9 @@ namespace moho
     return 0;
   }
 
-  /** Applies one insta-hit's impact. If the beam struck a projectile, detonate it (Projectile::Impact). */
+  /**
+   * Applies one insta-hit's impact. If the beam struck a projectile, detonate it (Projectile::Impact).
+   */
   void ApplyInstaHitDamageAndTrackShot(
     CollisionBeamHelper& helper,
     UnitWeapon& weapon

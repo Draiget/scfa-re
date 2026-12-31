@@ -90,11 +90,14 @@ namespace moho
    */
   bool APP_BindDevice(CD3DDevice& device, scfa::gal::DeviceContext& context);
 
-  /** @brief Whether a mode of the game waits for the system to open or close a full-screen space (SC_PrimaryAdapter).
+  /**
+   * @brief Whether a mode of the game waits for the system to open or close a full-screen space (SC_PrimaryAdapter).
    */
   [[nodiscard]] bool APP_ModeWaits();
 
-  /** @brief Asks for the waiting mode again. It waits anew when the space is not settled yet. */
+  /**
+   * @brief Asks for the waiting mode again. It waits anew when the space is not settled yet.
+   */
   void APP_TakeUpWaitingMode();
 
   /**
@@ -104,7 +107,9 @@ namespace moho
    */
   void APP_LeaveModeWaiting(int tries, float milliseconds);
 
-  /** @brief Moves the game to the display that was chosen while a mode waited (SC_Display), once none waits. */
+  /**
+   * @brief Moves the game to the display that was chosen while a mode waited (SC_Display), once none waits.
+   */
   void APP_MoveDisplayIfDue();
 
   /**
@@ -127,7 +132,9 @@ namespace moho
    */
   void APP_WaitForFullscreenStart(bool refused);
 
-  /** @brief Whether the last APP_BindDevice failed. */
+  /**
+   * @brief Whether the last APP_BindDevice failed.
+   */
   [[nodiscard]] bool APP_DeviceUnbound();
 
   /**
@@ -199,8 +206,10 @@ public:
     [[nodiscard]]
     float Median() const;
 
-    /// Added in our engine implementation (`wld_FrameClock`): the mean of the
-    /// samples `Median` looks at.
+    /**
+     * Added in our engine implementation (`wld_FrameClock`): the mean of the
+     * samples `Median` looks at.
+     */
     [[nodiscard]] float Mean() const;
   };
 
@@ -253,18 +262,26 @@ public:
   bool AppDoSuppressWindowsKeys() const override;
 
 public:
-  // In FA complete-object layout. Constructor leaves this slot untouched.
+  /**
+   * In FA complete-object layout. Constructor leaves this slot untouched.
+   */
   std::uint32_t unknown40;
-  // (SPI_SETSCREENSAVEACTIVE value restored in Destroy).
+  /**
+   * (SPI_SETSCREENSAVEACTIVE value restored in Destroy).
+   */
   std::uint32_t usingScreensaver;
   std::uint8_t initialized;
   std::uint8_t isMinimized;
   std::uint8_t reserved4A[2];
   WSupComFrame* supcomFrame;
-  // The second head's frame, a WSupComFrame like the first
-  // (CreateAppFrame builds it through the same constructor).
+  /**
+   * The second head's frame, a WSupComFrame like the first
+   * (CreateAppFrame builds it through the same constructor).
+   */
   WSupComFrame* frame;
-  // First-frame timing gate
+  /**
+   * First-frame timing gate
+   */
   std::uint8_t firstFramePending;
   std::uint8_t reserved55[3];
   scfa::time::Timer curTime;

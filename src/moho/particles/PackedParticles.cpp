@@ -16,7 +16,9 @@ namespace moho
 {
   namespace
   {
-    /** What decides a particle's bucket, with a number for each different path of a texture. */
+    /**
+     * What decides a particle's bucket, with a number for each different path of a texture.
+     */
     struct LookKey
     {
       std::uint32_t texture = 0U;
@@ -43,7 +45,8 @@ namespace moho
       }
     };
 
-    /** The number of a texture's path; 0 is no texture. The object's own resource is the main thread's, not read here.
+    /**
+     * The number of a texture's path; 0 is no texture. The object's own resource is the main thread's, not read here.
      */
     class PathNumbers
     {
@@ -87,7 +90,9 @@ namespace moho
         (static_cast<std::uint32_t>(std::to_underlying(particle.mZMode)) << 1U) ^ (particle.mDragEnabled ? 1U : 0U);
     }
 
-    /** Whether the two are in one group for certain, without asking for their paths. */
+    /**
+     * Whether the two are in one group for certain, without asking for their paths.
+     */
     [[nodiscard]] bool LooksLike(
       const SWorldParticle& one,
       const SWorldParticle& two

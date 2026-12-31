@@ -181,6 +181,7 @@ Folder: [`measurements/`](measurements/). Numbers taken at a date, and experimen
 |---|---|---|
 | [Performance](measurements/PERFORMANCE.md) | `PERFORMANCE.md` | How fast the engine simulates and draws against the original game, and what each speed-up gave. <sub>report</sub> |
 | [Performance audit of the render stack](measurements/PERFORMANCE_AUDIT.md) | `PERFORMANCE_AUDIT.md` | What each render feature cost on three renderers, November 2026. <sub>report</sub> |
+| [Will this game slow down? The maths of the lobby's forecast](measurements/SIM_SPEED_FORECAST.md) | `SIM_SPEED_FORECAST.md` | The article behind the sim speed shown in the lobby, in English and Russian: the model, its tests and its limits. <sub>report</sub> |
 | [Simulation bottlenecks](measurements/RESEARCH_PERF_BOTTLENECKS.md) | `RESEARCH_PERF_BOTTLENECKS.md` | Where a simulation tick's time goes, and what the speed-up experiments found. <sub>report</sub> |
 | [Network: four ways to connect, a model of each, and bench measurements](measurements/NETWORK_MEASUREMENTS.md) | `NETWORK_MEASUREMENTS.md` | The four ways to connect players compared on simulated networks, with a model that predicts each figure. <sub>report</sub> |
 | [Four ways to connect: the same games, the same networks](measurements/NETWORK_COMPARISON.md) | `NETWORK_COMPARISON.md` | Whole 4-player games played four ways on the same simulated networks. <sub>report</sub> |

@@ -100,7 +100,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | `GetSimTicksPerSecond` | Returns: `number` |  |
 | `GetSpecialFileInfo` | Get information on a profile based file, nil if unable to find<br><sub>Arguments: `profileName: string`, `basename: string`, `type: string` · Returns: `table`</sub> |  |
 | `GetSpecialFilePath` | Given the base name of a special file, retuns the complete path<br><sub>Arguments: `profilename: string`, `filename: string`, `type: string` · Returns: `string`</sub> |  |
-| `GetSpecialFiles` | Returns a table of strings which are the names of files in special locations (currently SaveFile, Replay)<br><sub>Arguments: `type: string` · Returns: `{ extension: string, directory: string, files: table<string, string[]> }`</sub> |  |
+| [`GetSpecialFiles`](lua/globals-interface.md#getspecialfiles) | Returns a table of strings which are the names of files in special locations (currently SaveFile, Replay)<br><sub>Arguments: `type: string` · Returns: `{ extension: string, directory: string, files: table<string, string[]> }`</sub> |  |
 | `GetSpecialFolder` | Arguments: `type: string` · Returns: `string` |  |
 | [`GetSurfaceHeight`](lua/globals-interface.md#getsurfaceheight) | The height of the ground or of the water above it; nil outside a game. Engine addition.<br><sub>Arguments: `x: number`, `z: number` · Returns: `number`</sub> | 2026.12.006 |
 | `GetSystemTime` | Returns a formatted string displaying the System time<br><sub>Returns: `string`</sub> |  |
@@ -606,7 +606,7 @@ Interface: the player's side: the screen, the launcher, the lobby, replays. UI m
 | Function | Help | Added |
 |---|---|---|
 | [`FafGameFiles_ApplyNow`](lua/FafGameFiles.md#fafgamefiles_applynow) | Puts the staged FAF game files into place and mounts them, no restart (no game running); then build the front end again (EngineStartFrontEndUI).<br><sub>Returns: `ok: boolean`, `why: string`</sub> | 2026.12.001 |
-| [`FafGameFiles_InstallMod`](lua/FafGameFiles.md#fafgamefiles_installmod) | Downloads and installs an add-on featured mod's latest files alongside the loaded FAF game files (FafGameFiles_State).<br><sub>Arguments: `mod: string` · Returns: `bool`, `string`</sub> | 2026.12.006 |
+| [`FafGameFiles_InstallMod`](lua/FafGameFiles.md#fafgamefiles_installmod) | Downloads and installs a featured mod's latest files alongside the loaded FAF game files (FafGameFiles_State).<br><sub>Arguments: `mod: string` · Returns: `bool`, `string`</sub> | 2026.12.006 |
 | [`FafGameFiles_Prepare`](lua/FafGameFiles.md#fafgamefiles_prepare) | Readies FAF's game files of that version (FafGameFiles_State).<br><sub>Arguments: `mod: string`, `version: number`, `modVersion: number` · Returns: `boolean`</sub> | 2026.11.016 |
 | [`FafGameFiles_ReplayVersion`](lua/FafGameFiles.md#fafgamefiles_replayversion) | A replay's featured mod and game version.<br><sub>Arguments: `path: string` · Returns: `info: table`, `why: string`</sub> | 2026.11.016 |
 | [`FafGameFiles_State`](lua/FafGameFiles.md#fafgamefiles_state) | The game files download: state, step, message, key, result (init file).<br><sub>Returns: `table`</sub> | 2026.11.016 |

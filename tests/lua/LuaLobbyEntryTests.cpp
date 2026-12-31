@@ -26,7 +26,9 @@ namespace
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
   }
 
-  /** A file of the room as a table of the test's, for the imports there. */
+  /**
+   * A file of the room as a table of the test's, for the imports there.
+   */
   [[nodiscard]] std::string RoomModule(
     const std::string& table,
     const std::string& file
@@ -37,14 +39,18 @@ namespace
       ")\nLoad() end\n";
   }
 
-  /** roomscreen.lua and roomactions.lua as `roomScreen` and `roomActions`. */
+  /**
+   * roomscreen.lua and roomactions.lua as `roomScreen` and `roomActions`.
+   */
   [[nodiscard]] std::string RoomScreen()
   {
     return RoomModule("roomScreen", "roomscreen.lua") + RoomModule("roomActions", "roomactions.lua");
   }
 
-  // Rooms of roomview.lua whose update fails while `broken` is set. `stored` is the profile, `writes` counts what is
-  // written to it, `buttons` are the last room's by their text, `notes` its texts.
+  /**
+   * Rooms of roomview.lua whose update fails while `broken` is set. `stored` is the profile, `writes` counts what is
+   * written to it, `buttons` are the last room's by their text, `notes` its texts.
+   */
   constexpr const char* kRooms = R"LUA(
     function LOG() end
     function WARN() end
@@ -206,7 +212,9 @@ namespace
     )LUA");
   }
 
-  // Issue #1410: a failed update shows FAF's screen in its own room, says so there, and stores nothing.
+  /**
+   * Issue #1410: a failed update shows FAF's screen in its own room, says so there, and stores nothing.
+   */
   TEST_F(
     LuaLobbyEntry,
     AFailedUpdateIsForgottenWithItsRoom
@@ -236,8 +244,10 @@ namespace
     )LUA");
   }
 
-  // The same for a screen that can't even be built, at the start or when the window changes its size: the line and a
-  // way back that builds it once more.
+  /**
+   * The same for a screen that can't even be built, at the start or when the window changes its size: the line and a
+   * way back that builds it once more.
+   */
   TEST_F(
     LuaLobbyEntry,
     AScreenThatIsNotBuiltSaysSoToo
@@ -286,8 +296,10 @@ namespace
     )LUA");
   }
 
-  // A choice belongs to the kind of room it was made in, whichever comes first. What no click stored is no choice, the
-  // old key of every room included.
+  /**
+   * A choice belongs to the kind of room it was made in, whichever comes first. What no click stored is no choice, the
+   * old key of every room included.
+   */
   TEST_F(
     LuaLobbyEntry,
     AChoiceIsForItsKindOfRoom
@@ -316,8 +328,10 @@ namespace
     )LUA");
   }
 
-  // Issue #1411: going on with a saved game decides which game is played, so its button stands beside Launch game in
-  // every size of the window, and never behind More.
+  /**
+   * Issue #1411: going on with a saved game decides which game is played, so its button stands beside Launch game in
+   * every size of the window, and never behind More.
+   */
   TEST_F(
     LuaLobbyEntry,
     ContinuingASavedGameStandsWithTheMainActions
@@ -417,8 +431,10 @@ namespace
     )LUA");
   }
 
-  // Issue #1411: with a button more in the row, its labels stand inside their buttons in every language, also those
-  // that come later (Not ready, Take a slot).
+  /**
+   * Issue #1411: with a button more in the row, its labels stand inside their buttons in every language, also those
+   * that come later (Not ready, Take a slot).
+   */
   TEST_F(
     LuaLobbyEntry,
     TheLowerRowGivesEachLabelItsRoomInEveryLanguage

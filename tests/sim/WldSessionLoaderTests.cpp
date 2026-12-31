@@ -90,7 +90,9 @@ namespace
     EXPECT_FALSE(first->mUnloadRequested);
   }
 
-  // The game goes to another featured mod's files while it runs: a load that finished on the old ones is not taken.
+  /**
+   * The game goes to another featured mod's files while it runs: a load that finished on the old ones is not taken.
+   */
   TEST(
     WldSessionLoader,
     AScenarioOfOtherFilesIsForgotten
@@ -109,8 +111,10 @@ namespace
     EXPECT_EQ(loader.mScenarioHead.mNext, &loader.mScenarioHead); // nothing kept
   }
 
-  // The main thread asks for the load's state every frame while the worker changes it; once it says the load ended,
-  // what the worker loaded is the main thread's to read. Shows a fault only under the thread checker.
+  /**
+   * The main thread asks for the load's state every frame while the worker changes it; once it says the load ended,
+   * what the worker loaded is the main thread's to read. Shows a fault only under the thread checker.
+   */
   TEST(
     WldSessionLoader,
     WhatTheWorkerLoadedIsThereOnceTheScenarioCountsAsLoaded
@@ -143,7 +147,9 @@ namespace
     }
   }
 
-  // A script that never comes back: the program's end hears of it instead of waiting for the thread.
+  /**
+   * A script that never comes back: the program's end hears of it instead of waiting for the thread.
+   */
   TEST(
     WldSessionLoader,
     ALoadThatDoesntStopIsHeardOf
@@ -161,8 +167,10 @@ namespace
     loader.Finalize();
   }
 
-  // The system refuses the worker for a while: the loader asks again at each update, tells for how long it has been
-  // refused, and loads once it gets the thread.
+  /**
+   * The system refuses the worker for a while: the loader asks again at each update, tells for how long it has been
+   * refused, and loads once it gets the thread.
+   */
   TEST(
     WldSessionLoader,
     ARefusedWorkerIsAskedForAgain

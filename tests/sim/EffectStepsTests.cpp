@@ -23,7 +23,9 @@ namespace
 
   constexpr std::size_t kNone = CEffectSteps::kNoIndex;
 
-  /// The effects of the table in its order, without the empty records.
+  /**
+   * The effects of the table in its order, without the empty records.
+   */
   std::vector<const IEffect*> InOrder(
     CEffectSteps& steps
   )
@@ -120,7 +122,9 @@ namespace
     EXPECT_EQ(steps.IndexOf(&old), 1u);
   }
 
-  /// An address no entity is at: a step that reads it ends the test program.
+  /**
+   * An address no entity is at: a step that reads it ends the test program.
+   */
   moho::Entity* NoEntity(
     const std::uintptr_t place
   )
@@ -128,8 +132,10 @@ namespace
     return reinterpret_cast<moho::Entity*>(0x1000u + place * 16u);
   }
 
-  /// The record of an emitter that is on the entity at `target` and does not end by itself; the effect's own link is
-  /// empty, as it is once the entity is gone.
+  /**
+   * The record of an emitter that is on the entity at `target` and does not end by itself; the effect's own link is
+   * empty, as it is once the entity is gone.
+   */
   CEffectSteps::SStep& OnEntity(
     CEffectSteps& steps,
     IEffect& effect,

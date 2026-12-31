@@ -15,7 +15,9 @@
 
 namespace scfa::online
 {
-  /** What one control service has told so far. */
+  /**
+   * What one control service has told so far.
+   */
   struct ServerListing
   {
     bool known = false; ///< its whole list came on the connection that is open now
@@ -24,7 +26,9 @@ namespace scfa::online
     std::vector<PlayerGame> games;
   };
 
-  /** A match on our servers, for the player who fell out of it. */
+  /**
+   * A match on our servers, for the player who fell out of it.
+   */
   struct ServerReturn
   {
     enum class Stage
@@ -39,7 +43,9 @@ namespace scfa::online
     std::optional<ServerRoom> room; ///< the match in the list, when it is there
   };
 
-  /** The start of the key of a match on another player's PC; the rest is its id in the service's list of games. */
+  /**
+   * The start of the key of a match on another player's PC; the rest is its id in the service's list of games.
+   */
   inline constexpr const char* kPlayerGameKey = "player/";
 
   /**
@@ -61,6 +67,8 @@ namespace scfa::online
     std::optional<Clock::time_point> mMissingSince;
   };
 
-  /** Seconds the server still keeps the player's seat; -1 while it isn't counting or doesn't say. */
+  /**
+   * Seconds the server still keeps the player's seat; -1 while it isn't counting or doesn't say.
+   */
   [[nodiscard]] double SeatSecondsLeft(const ServerRoom& room, std::chrono::steady_clock::time_point now);
 } // namespace scfa::online

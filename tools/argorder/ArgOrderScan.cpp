@@ -112,7 +112,9 @@ namespace
     return out;
   }
 
-  /// `Class::name` of a function declaration.
+  /**
+   * `Class::name` of a function declaration.
+   */
   std::string QualifiedName(
     const CXCursor declaration
   )
@@ -128,8 +130,10 @@ namespace
     return name;
   }
 
-  /// Functions without side effects that are not const members (accessors on non-const
-  /// objects pick the non-const overload; math is pure).
+  /**
+   * Functions without side effects that are not const members (accessors on non-const
+   * objects pick the non-const overload; math is pure).
+   */
   bool IsPureName(
     const std::string& qualified,
     const std::string& plain

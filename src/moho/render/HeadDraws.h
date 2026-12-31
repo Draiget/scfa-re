@@ -67,7 +67,9 @@ namespace moho
     };
   }
 
-  /** PointsCover of quads that hold their corners as `mX[4]`, `mY[4]` and one `mZ` (MsdfUiQuad); ren_HdrBeginUi. */
+  /**
+   * PointsCover of quads that hold their corners as `mX[4]`, `mY[4]` and one `mZ` (MsdfUiQuad); ren_HdrBeginUi.
+   */
   template <class Quad>
   [[nodiscard]] ScreenRect QuadsCover(
     const float* const toClip,
@@ -94,7 +96,9 @@ namespace moho
     return rect;
   }
 
-  /** Counts the draws after the head's clear against those that said where they are. */
+  /**
+   * Counts the draws after the head's clear against those that said where they are.
+   */
   class HeadDraws
   {
   public:
@@ -104,7 +108,9 @@ namespace moho
       return sDraws;
     }
 
-    /** The head was cleared; `draws` is the frame's count of draws so far. */
+    /**
+     * The head was cleared; `draws` is the frame's count of draws so far.
+     */
     void Start(
       const std::uint32_t draws
     ) noexcept
@@ -114,7 +120,9 @@ namespace moho
       mWatching = true;
     }
 
-    /** Draws that come from here on are not asked for their place. */
+    /**
+     * Draws that come from here on are not asked for their place.
+     */
     void Stop() noexcept
     {
       mWatching = false;
@@ -125,7 +133,9 @@ namespace moho
       return mWatching;
     }
 
-    /** `drawn` draws that touch no pixel beside `rect`. */
+    /**
+     * `drawn` draws that touch no pixel beside `rect`.
+     */
     void Note(
       const std::uint32_t drawn,
       const ScreenRect& rect
@@ -137,7 +147,9 @@ namespace moho
       }
     }
 
-    /** What was drawn into since the clear, when all of the frame's `draws` said it: empty without any. */
+    /**
+     * What was drawn into since the clear, when all of the frame's `draws` said it: empty without any.
+     */
     [[nodiscard]] std::optional<ScreenRect> Part(
       const std::uint32_t draws
     ) const noexcept

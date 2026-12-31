@@ -35,7 +35,9 @@ namespace
   using scfa::headless::CKeyframeFile;
   using scfa::headless::SKeyframeLimits;
 
-  /** Bytes that do not get smaller when they are packed, the same in each run. */
+  /**
+   * Bytes that do not get smaller when they are packed, the same in each run.
+   */
   std::string Noise(
     const std::size_t size
   )
@@ -59,7 +61,9 @@ namespace
     return {std::istreambuf_iterator<char>(in), {}};
   }
 
-  /** What is in the packed bytes, or what is wrong with them after "error: ". */
+  /**
+   * What is in the packed bytes, or what is wrong with them after "error: ".
+   */
   std::string Unpacked(
     const std::string& packed
   )
@@ -74,7 +78,9 @@ namespace
   }
 
 #if !SCFA_PLATFORM_WINDOWS
-  /** While it lives, the system stops each file of this program at `bytes`. Windows has nothing like it. */
+  /**
+   * While it lives, the system stops each file of this program at `bytes`. Windows has nothing like it.
+   */
   class CFileLimit
   {
   public:
@@ -117,13 +123,17 @@ namespace
       fs::remove_all(mFolder, ignored);
     }
 
-    /** Whether the folder has neither the file nor a part of it. */
+    /**
+     * Whether the folder has neither the file nor a part of it.
+     */
     [[nodiscard]] bool NothingIsThere() const
     {
       return fs::is_empty(mFolder);
     }
 
-    /** Saves `bytes` in pieces, as an archive does, and does not look at what a write says. */
+    /**
+     * Saves `bytes` in pieces, as an archive does, and does not look at what a write says.
+     */
     [[nodiscard]] bool Save(
       const std::string& bytes,
       const SKeyframeLimits& limits,
@@ -163,8 +173,10 @@ namespace
     EXPECT_TRUE(NothingIsThere());
   }
 
-  // The viewer's hidden copy packs beside its sim. More bytes than the thread may be behind with, so that the writer
-  // has to wait for it too.
+  /**
+   * The viewer's hidden copy packs beside its sim. More bytes than the thread may be behind with, so that the writer
+   * has to wait for it too.
+   */
   TEST_F(
     KeyframeFile,
     PacksTheSameOnAThreadOfItsOwn
@@ -203,7 +215,9 @@ namespace
     EXPECT_TRUE(NothingIsThere());
   }
 
-  /** A header as a long game has it: what it holds of the sim's memory is most of its size. */
+  /**
+   * A header as a long game has it: what it holds of the sim's memory is most of its size.
+   */
   moho::SSimKeyframeHeader Header()
   {
     moho::SSimKeyframeHeader header{};
@@ -222,14 +236,22 @@ namespace
     return header;
   }
 
-  // SimKeyframeHeader.cpp's. A change of what follows the header takes the next one.
+  /**
+   * SimKeyframeHeader.cpp's. A change of what follows the header takes the next one.
+   */
   constexpr std::uint32_t kVersion = 10;
-  // Without what the archive now has for SimBlockLane's list.
+  /**
+   * Without what the archive now has for SimBlockLane's list.
+   */
   constexpr std::uint32_t kVersionWithoutLaneState = 9;
-  // It also has the bytes of the blocks behind the numbers.
+  /**
+   * It also has the bytes of the blocks behind the numbers.
+   */
   constexpr std::uint32_t kVersionWithBlocks = 8;
 
-  /** Its bytes in the order that saved games have, spelled out here, so that no change of the writer goes unseen. */
+  /**
+   * Its bytes in the order that saved games have, spelled out here, so that no change of the writer goes unseen.
+   */
   std::string Bytes(
     const moho::SSimKeyframeHeader& header,
     const std::uint32_t version = kVersion
@@ -261,8 +283,10 @@ namespace
     return bytes;
   }
 
-  // `test replays` keeps a point only when nothing else stands beside it, and the header's bytes count like all others.
-  // It once went through a file of its own, which no limit saw.
+  /**
+   * `test replays` keeps a point only when nothing else stands beside it, and the header's bytes count like all others.
+   * It once went through a file of its own, which no limit saw.
+   */
   TEST_F(
     KeyframeFile,
     TakesTheHeaderWithoutAFileBesideIt
@@ -293,7 +317,9 @@ namespace
     EXPECT_EQ(again.heldSizes, header.heldSizes);
   }
 
-  // What follows the header has other fields in another version, and would be read into the wrong ones.
+  /**
+   * What follows the header has other fields in another version, and would be read into the wrong ones.
+   */
   TEST_F(
     KeyframeFile,
     OfAnotherVersionIsRefused
@@ -321,7 +347,9 @@ namespace
     EXPECT_FALSE(isRead(kVersion + 1));
   }
 
-  // A game saved before the list held numbers has addresses there, which serve as numbers.
+  /**
+   * A game saved before the list held numbers has addresses there, which serve as numbers.
+   */
   TEST_F(
     KeyframeFile,
     KeepsTheListOfAnOlderVersion
@@ -458,8 +486,10 @@ namespace
     }
   }
 
-  // The disk is full, or the system stops the file: the write that fails may be the last one, whose result an archive's
-  // destructor drops.
+  /**
+   * The disk is full, or the system stops the file: the write that fails may be the last one, whose result an archive's
+   * destructor drops.
+   */
   TEST_F(
     KeyframeFile,
     IsNotThereAfterAWriteThatFailed

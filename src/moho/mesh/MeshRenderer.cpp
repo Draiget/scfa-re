@@ -17,15 +17,21 @@ namespace moho
 
   class IWldTerrainRes;
 
-  // Active render-time terrain resource accessor (defined in WxRuntimeTypes.cpp)
-  // — returns `sWldMap->mTerrainRes` or nullptr when no map/terrain.
+  /**
+   * Active render-time terrain resource accessor (defined in WxRuntimeTypes.cpp)
+   * — returns `sWldMap->mTerrainRes` or nullptr when no map/terrain.
+   */
   [[nodiscard]] IWldTerrainRes* REN_GetTerrainRes();
 
-  // Mesh-pass inclusion flags read by MeshRenderer::Batch.
+  /**
+   * Mesh-pass inclusion flags read by MeshRenderer::Batch.
+   */
   bool ren_MeshSkinned = true;
   bool ren_MeshStatic = true;
 
-  // Shadow depth bias read by MeshRenderer::ConfigureShader's shadow lane.
+  /**
+   * Shadow depth bias read by MeshRenderer::ConfigureShader's shadow lane.
+   */
   float ren_ShadowBias = 0.005f;
 
   ShadowCasterRegion gShadowCasterRegion{};
@@ -153,8 +159,10 @@ namespace moho
   {
     MeshRenderer* gMeshRendererInstance = nullptr;
 
-    /// Added in our engine implementation (water bodies): the level the next mirrored passes
-    /// reflect at, when set.
+    /**
+     * Added in our engine implementation (water bodies): the level the next mirrored passes
+     * reflect at, when set.
+     */
     bool sMirrorElevationSet = false;
     float sMirrorElevation = 0.0f;
   } // namespace
@@ -363,7 +371,9 @@ namespace moho
     return CreateMeshInstance(gameTick, color, scale, isStaticPose, mesh);
   }
 
-  /** Constructs the mesh-render shader-var set, registering every variable against the `"mesh"` effect file. */
+  /**
+   * Constructs the mesh-render shader-var set, registering every variable against the `"mesh"` effect file.
+   */
   MeshShaderVarSet::MeshShaderVarSet()
   {
     RegisterShaderVar("anisotropicTexture", &anisotropicTexture, "mesh");
@@ -1068,7 +1078,9 @@ namespace moho
 
   namespace
   {
-    // mesh.fx's depth technique of an ordinary mesh: the clip-space z as a colour, no alpha test
+    /**
+     * mesh.fx's depth technique of an ordinary mesh: the clip-space z as a colour, no alpha test
+     */
     constexpr const char* kPlainDepthTechnique = "Depth";
 
     /**
@@ -1475,7 +1487,9 @@ namespace moho
 
   namespace
   {
-    /// Under this many pixels across, a wreck past its blueprint's distance stays out of the ray-traced scene.
+    /**
+     * Under this many pixels across, a wreck past its blueprint's distance stays out of the ray-traced scene.
+     */
     constexpr float kFarWreckPixels = 16.0f;
 
     /**
@@ -1862,7 +1876,9 @@ namespace moho
     }
   } // namespace
 
-  /** Added in our engine implementation. */
+  /**
+   * Added in our engine implementation.
+   */
   void MeshRenderer::SetDistanceFog(
     const bool enabled,
     const scfa::gal::Matrix* const projection,

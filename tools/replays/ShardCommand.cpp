@@ -76,7 +76,9 @@ job and each game are.)";
       Option{"--probe-script", kWord, false, "with --load-trace: tools/simspeed/mkprobe.py"},
     };
 
-    /** Refuses options that don't go together. */
+    /**
+     * Refuses options that don't go together.
+     */
     void Compare(
       const Options& options
     )
@@ -125,7 +127,9 @@ job and each game are.)";
       throw Failure(std::format("the plan has no shard {}", number));
     }
 
-    /** Writes a line `<replay> <digest>` for every replay that can be played, and plays none. */
+    /**
+     * Writes a line `<replay> <digest>` for every replay that can be played, and plays none.
+     */
     void NamePoints(
       const std::vector<Shard::Item>& items,
       Preparer& preparer,

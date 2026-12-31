@@ -51,11 +51,15 @@ namespace moho
 
 namespace scfa::remote::client
 {
-  /** The client's mesh blueprint for each ordinal of the meshes table (null: not in its rules). */
+  /**
+   * The client's mesh blueprint for each ordinal of the meshes table (null: not in its rules).
+   */
   [[nodiscard]] std::vector<moho::RMeshBlueprint*>
   ResolveMeshes(moho::RRuleGameRules& rules, const wire::SContentTables& tables);
 
-  /** The client's blueprint for each ordinal of the blueprints table (null: not in its rules). */
+  /**
+   * The client's blueprint for each ordinal of the blueprints table (null: not in its rules).
+   */
   [[nodiscard]] std::vector<const moho::REntityBlueprint*>
   ResolveBlueprints(moho::RRuleGameRules& rules, const wire::SContentTables& tables);
 
@@ -110,7 +114,9 @@ namespace scfa::remote::client
     // screen would draw sliding across), and the longest.
     std::uint64_t largeSteps = 0;
     double largestStep = 0.0;
-    // Changes whose position the sim reached without a step of motion (`SEntityRecord::jumped`): shown at once.
+    /**
+     * Changes whose position the sim reached without a step of motion (`SEntityRecord::jumped`): shown at once.
+     */
     std::uint64_t jumps = 0;
     std::uint64_t unitJumps = 0;      // of them on units (a unit is rarely warped: few should be)
     double maxOrientationError = 0.0; // shown versus packet, degrees between the two rotations
@@ -139,7 +145,9 @@ namespace scfa::remote::client
      * frame and its team's, merged by `CViewFrameMerger`). `wireBytes` is what it took on the wire, for the counts.
      */
     bool ApplyFrame(wire::SViewFrame frame, std::size_t wireBytes, moho::SSyncData& packet);
-    /** The same, and `frame` is left holding the frame shown before, whose records the next one can be written over. */
+    /**
+     * The same, and `frame` is left holding the frame shown before, whose records the next one can be written over.
+     */
     bool SwapInFrame(wire::SViewFrame& frame, std::size_t wireBytes, moho::SSyncData& packet);
 
     ~CSyncRebuilder();
@@ -163,16 +171,24 @@ namespace scfa::remote::client
      * tables by name, `ContentNames`). Entities created from then on take them.
      */
     void SetContent(std::vector<const moho::REntityBlueprint*> blueprints, std::vector<moho::RMeshBlueprint*> meshes);
-    /** The blueprint id a frame's blueprint ordinal names, or "" when it names none. */
+    /**
+     * The blueprint id a frame's blueprint ordinal names, or "" when it names none.
+     */
     [[nodiscard]] const char* BlueprintName(std::uint32_t ordinal) const noexcept;
-    /** The mesh blueprint id a frame's mesh ordinal names, or "" when it names none. */
+    /**
+     * The mesh blueprint id a frame's mesh ordinal names, or "" when it names none.
+     */
     [[nodiscard]] const char* MeshName(std::uint32_t ordinal) const noexcept;
-    /** The last frame decoded: the baseline the next frame must name. */
+    /**
+     * The last frame decoded: the baseline the next frame must name.
+     */
     [[nodiscard]] const wire::SViewFrame* Baseline() const noexcept
     {
       return mHasShown ? &mShown : nullptr;
     }
-    /** Whether `id` is in the last frame shown (including orphaned and unmade records): O(1) lookup in `mHeld`. */
+    /**
+     * Whether `id` is in the last frame shown (including orphaned and unmade records): O(1) lookup in `mHeld`.
+     */
     [[nodiscard]] bool HasEntity(
       const std::uint32_t id
     ) const noexcept
@@ -203,8 +219,10 @@ namespace scfa::remote::client
       std::vector<wire::SPoseBone> poseBones; // the lane's values as this client holds them (differences add to them)
       const void* poseSkeleton = nullptr;
       bool poseMoving = false;
-      // Plan WP8.5: the animations it plays itself (each with its origin in this client's beats) and a byte per bone
-      // taken from them instead of `poseBones`.
+      /**
+       * Plan WP8.5: the animations it plays itself (each with its origin in this client's beats) and a byte per bone
+       * taken from them instead of `poseBones`.
+       */
       struct STrack
       {
         wire::SPoseTrack sent;
@@ -216,7 +234,9 @@ namespace scfa::remote::client
       bool posePlaying = false; // some bone covered: a new pose every beat
     };
 
-    /** Plan WP8.3: `held`'s poses for this beat from the lane's `bones` (null: none came), into `data`. */
+    /**
+     * Plan WP8.3: `held`'s poses for this beat from the lane's `bones` (null: none came), into `data`.
+     */
     void UpdatePoses(
       const wire::SEntityRecord& record,
       SHeldEntity& held,
@@ -224,22 +244,32 @@ namespace scfa::remote::client
       std::uint32_t beat,
       moho::SSTIUnitVariableData& data
     );
-    /** Plan WP8.5: a lane unit's playback into `held` (tracks, covered bones), at the frame's `beat`. */
+    /**
+     * Plan WP8.5: a lane unit's playback into `held` (tracks, covered bones), at the frame's `beat`.
+     */
     void TakePlayback(SHeldEntity& held, const wire::SUnitPose& bones, std::uint32_t beat, std::size_t boneCount);
-    /** Plan WP8.5: the animation the session name `name` names, bound to `skeleton` (kept for later beats). */
+    /**
+     * Plan WP8.5: the animation the session name `name` names, bound to `skeleton` (kept for later beats).
+     */
     [[nodiscard]] std::shared_ptr<const SAnimBinding> Binding(std::uint32_t name, const moho::CAniSkel& skeleton);
 
-    /** A frame's unit detail into a unit's data, with the client's own blueprints and names. */
+    /**
+     * A frame's unit detail into a unit's data, with the client's own blueprints and names.
+     */
     void UnpackUnitDetail(
       const wire::SUnitDetail& detail,
       moho::SSTIUnitVariableData& data,
       std::uint32_t fields = wire::kUnitFields
     );
 
-    /** Every field but the poses (checks against the packet). */
+    /**
+     * Every field but the poses (checks against the packet).
+     */
     [[nodiscard]] bool SameUnitData(const moho::SSTIUnitVariableData& a, const moho::SSTIUnitVariableData& b) const;
 
-    /** Writes a frame's unit stats into the client's tree of that unit. */
+    /**
+     * Writes a frame's unit stats into the client's tree of that unit.
+     */
     void ApplyUnitStats(const std::vector<wire::SUnitStat>& stats, moho::Stats<moho::StatItem>& tree);
 
     struct SMeshResource
@@ -248,7 +278,9 @@ namespace scfa::remote::client
       std::shared_ptr<moho::RScmResource> resource;
     };
 
-    /** The session tables the frames' sound and name ids refer to (WP7.2). */
+    /**
+     * The session tables the frames' sound and name ids refer to (WP7.2).
+     */
   public:
     void SetSessionTables(
       wire::CSessionTableReaders* session
@@ -274,7 +306,9 @@ namespace scfa::remote::client
     {
       mPoseLane = lane;
     }
-    /** The client's rules (the category universe of unit category sets). */
+    /**
+     * The client's rules (the category universe of unit category sets).
+     */
     void SetRules(
       moho::RRuleGameRules* rules
     ) noexcept
@@ -294,17 +328,23 @@ namespace scfa::remote::client
       std::shared_ptr<moho::CAniPose> pose; // a unit's, with `SetNoSim`
       bool isUnit = false;
       bool removed = false; // the last frame removed it (`orRemoved`)
-      // Plan WP8.5: the animations it plays itself and the bones it takes from them (a pose dump's breakdown).
+      /**
+       * Plan WP8.5: the animations it plays itself and the bones it takes from them (a pose dump's breakdown).
+       */
       std::uint32_t poseTracks = 0;
       std::uint32_t poseCoveredBones = 0;
       bool poseClockStill = false; // every track it plays steps 0 (its playback stands still)
-      // A unit's multipliers of its blueprint's speed, acceleration (and brake) and turn rate, as the sim scales its
-      // steering by them (a buff, an upgrade); 1 for anything else.
+      /**
+       * A unit's multipliers of its blueprint's speed, acceleration (and brake) and turn rate, as the sim scales its
+       * steering by them (a buff, an upgrade); 1 for anything else.
+       */
       float speedMult = 1.0f;
       float accelerationMult = 1.0f;
       float turnMult = 1.0f;
-      // The sim holds the unit where it is whatever it is ordered: immobile, stunned, or its orders blocked (a
-      // commander while it warps in).
+      /**
+       * The sim holds the unit where it is whatever it is ordered: immobile, stunned, or its orders blocked (a
+       * commander while it warps in).
+       */
       bool waits = false;
       bool idle = false; // a unit with no order in its queue
     };
@@ -326,7 +366,9 @@ namespace scfa::remote::client
       fa::vector<moho::SEntityVariableUpdateEntry>& moved,
       fa::vector<moho::SUnitVariableUpdateEntry>& out
     ) const;
-    /** Plan WP9.3: keep each frame's removed entities until the next frame (for `FindHeld`'s `orRemoved`). */
+    /**
+     * Plan WP9.3: keep each frame's removed entities until the next frame (for `FindHeld`'s `orRemoved`).
+     */
     void KeepRemoved(
       const bool keep
     ) noexcept
@@ -334,11 +376,15 @@ namespace scfa::remote::client
       mKeepRemoved = keep;
     }
 
-    /** The process's sound params for a session-table sound id (null when unknown); kept for later beats. */
+    /**
+     * The process's sound params for a session-table sound id (null when unknown); kept for later beats.
+     */
     [[nodiscard]] moho::CSndParams* ResolveSound(std::uint32_t id);
 
   private:
-    /** The frame shown's record of `id`, or null. */
+    /**
+     * The frame shown's record of `id`, or null.
+     */
     [[nodiscard]] const wire::SEntityRecord* ShownRecord(std::uint32_t id) const noexcept;
 
     struct SRemoved
@@ -355,13 +401,19 @@ namespace scfa::remote::client
       std::shared_ptr<moho::CD3DBatchTexture> texture;
     };
 
-    /** The client's own resource deposits from the session record, in place of the sim's. */
+    /**
+     * The client's own resource deposits from the session record, in place of the sim's.
+     */
     void ApplyDeposits(moho::SSyncData& packet);
-    /** The client's own height field and changed-terrain rectangles from the terrain edits. */
+    /**
+     * The client's own height field and changed-terrain rectangles from the terrain edits.
+     */
     void ApplyTerrain(moho::SSyncData& packet);
     [[nodiscard]] std::shared_ptr<moho::CD3DBatchTexture> ResolveUnderlay(std::uint32_t id);
 
-    /** Mesh blueprint and resource for a meshes-table ordinal, as `Entity::SetMesh` sets them. */
+    /**
+     * Mesh blueprint and resource for a meshes-table ordinal, as `Entity::SetMesh` sets them.
+     */
     void ResolveMesh(std::uint32_t ordinal, moho::SSTIEntityVariableData& data);
 
     [[nodiscard]] moho::VTransform ShownTransform(const wire::SEntityRecord& record, std::uint32_t beat) const;

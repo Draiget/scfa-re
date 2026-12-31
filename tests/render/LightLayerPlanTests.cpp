@@ -15,7 +15,9 @@ namespace
   using moho::LightLayerOwnerOf;
   using moho::LightLayerPass;
 
-  /** How often a view put each effect's light on the frame, and in how many full-size passes. */
+  /**
+   * How often a view put each effect's light on the frame, and in how many full-size passes.
+   */
   struct Drawn
   {
     int ambient = 0;
@@ -40,7 +42,9 @@ namespace
     bool hdr = true;  // the frame holds more than 1
   };
 
-  /** One view, with the calls and questions in the order of WRenViewport::RenderWorldView. */
+  /**
+   * One view, with the calls and questions in the order of WRenViewport::RenderWorldView.
+   */
   [[nodiscard]] Drawn DrawView(
     LightLayerPass& pass,
     const Effects& on
@@ -219,8 +223,10 @@ TEST(
   }
 }
 
-// Whatever set of effects is on, and also when the bounce call stays out: the clouds' shadows once, over all light, and
-// in the light layer's draw whenever that is the last one in a frame that can take them.
+/**
+ * Whatever set of effects is on, and also when the bounce call stays out: the clouds' shadows once, over all light, and
+ * in the light layer's draw whenever that is the last one in a frame that can take them.
+ */
 TEST(
   LightLayerPlan,
   CloudShadowsOnceAndOverAllLight

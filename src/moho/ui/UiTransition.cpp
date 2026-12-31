@@ -21,8 +21,10 @@ namespace moho
 {
   namespace
   {
-    // Controls whose transition runs, or ended away from rest (a control left half faded), and those placed elsewhere:
-    // drawing asks them.
+    /**
+     * Controls whose transition runs, or ended away from rest (a control left half faded), and those placed elsewhere:
+     * drawing asks them.
+     */
     std::vector<CMauiControl*> sAffected;
     int sPlaced = 0;     // how many controls have a placement
     double sClock = 0.0; // UI_AdvanceTransitions' seconds
@@ -38,7 +40,9 @@ namespace moho
         s.mScaleY == 1.0f && s.mPlacement.IsHome();
     }
 
-    // The mark of the draw pass last started (CMauiControl::mEffectMark); 0 is a control never marked.
+    /**
+     * The mark of the draw pass last started (CMauiControl::mEffectMark); 0 is a control never marked.
+     */
     std::uint32_t sMark = 0u;
 
     void MarkSubtree(
@@ -89,7 +93,9 @@ namespace moho
       s.mScaleY = std::max(Lerp(spec.mScaleY, 1.0f, e), 0.0f);
     }
 
-    /** Marks `control` and the descendants not hidden on their own as drawn while their hide transition runs. */
+    /**
+     * Marks `control` and the descendants not hidden on their own as drawn while their hide transition runs.
+     */
     void SetLeaving(
       CMauiControl* const root,
       const bool leaving
@@ -112,7 +118,9 @@ namespace moho
       }
     }
 
-    /** Resolves "from the current value" tracks of `spec` against where `s` is now. */
+    /**
+     * Resolves "from the current value" tracks of `spec` against where `s` is now.
+     */
     UiTransitionSpec FromCurrent(
       const UiTransitionSpec& spec,
       const UiTransitionState& s

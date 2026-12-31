@@ -27,7 +27,9 @@ namespace
 {
   namespace net = scfa::online::link;
 
-  /** How the server answers one connection. */
+  /**
+   * How the server answers one connection.
+   */
   struct Answer
   {
     enum class Kind
@@ -44,7 +46,9 @@ namespace
     int status = 200;
   };
 
-  /** Answers one connection after another as `answers` says (the last one for every connection past them). */
+  /**
+   * Answers one connection after another as `answers` says (the last one for every connection past them).
+   */
   class FileServer
   {
   public:
@@ -102,7 +106,9 @@ namespace
       return "http://127.0.0.1:" + std::to_string(mPort) + "/maps/test_map.v0001.zip";
     }
 
-    /** The Range header of each request, "" for one without. */
+    /**
+     * The Range header of each request, "" for one without.
+     */
     [[nodiscard]] std::vector<std::string> Ranges()
     {
       std::lock_guard<std::mutex> guard(mLock);
@@ -213,7 +219,9 @@ namespace
     out << bytes;
   }
 
-  /** A part file of its own for each test, with what the watch was told. */
+  /**
+   * A part file of its own for each test, with what the watch was told.
+   */
   struct Fixture
   {
     std::filesystem::path part;

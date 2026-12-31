@@ -10,7 +10,9 @@
 
 namespace
 {
-  // A shore along z: the ground rises from 0 at x = 0 to 40 at x = 80; the sea at 20 ends at x = 40.
+  /**
+   * A shore along z: the ground rises from 0 at x = 0 to 40 at x = 80; the sea at 20 ends at x = 40.
+   */
   bool Reaches(
     const float x,
     const float y,

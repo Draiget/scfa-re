@@ -64,8 +64,10 @@ namespace
     return destination;
   }
 
-  // Lazy reflected-type caches used by SSTIUnitVariableData::MemberDeserialize. EntId's distinct class RTTI is
-  // represented by EntIdValue while runtime id fields retain their integer aliases.
+  /**
+   * Lazy reflected-type caches used by SSTIUnitVariableData::MemberDeserialize. EntId's distinct class RTTI is
+   * represented by EntIdValue while runtime id fields retain their integer aliases.
+   */
   [[nodiscard]] scfa::RType* CachedEntIdType()
   {
     static scfa::RType* cached = nullptr;

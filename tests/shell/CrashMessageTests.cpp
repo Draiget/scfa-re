@@ -20,7 +20,9 @@ namespace
 {
   using namespace std::chrono_literals;
 
-  /// The crash message on `desktop`, once it is there; null if it doesn't come.
+  /**
+   * The crash message on `desktop`, once it is there; null if it doesn't come.
+   */
   [[nodiscard]] HWND FindMessage(
     const HDESK desktop
   )

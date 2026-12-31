@@ -13,14 +13,22 @@ namespace moho
   namespace
   {
 
-    /// `SCommandModeData::mModifiers` bit lanes.
+    /**
+     * `SCommandModeData::mModifiers` bit lanes.
+     */
     enum ECommandModeModifier : std::int32_t
     {
-      /// Append to the existing command queue instead of replacing it.
+      /**
+       * Append to the existing command queue instead of replacing it.
+       */
       COMMODMOD_Queue = 0x1,
-      /// Force the formation ("form") variant of the issued command.
+      /**
+       * Force the formation ("form") variant of the issued command.
+       */
       COMMODMOD_Formation = 0x2,
-      /// Turn a plain move order into an aggressive-move order.
+      /**
+       * Turn a plain move order into an aggressive-move order.
+       */
       COMMODMOD_AttackMove = 0x4,
     };
   } // namespace
@@ -28,14 +36,18 @@ namespace moho
 
 namespace moho
 {
-  // Address lanes:
-  // as process-global convar-backed toggles used by selection paths.
+  /**
+   * Address lanes:
+   * as process-global convar-backed toggles used by selection paths.
+   */
   bool ui_DebugAltClick = false;
   bool ui_AssistConstructionOrders = false;
   namespace
   {
 
-    /** Resolves the entity a command-mode drag snapshot is hovering. */
+    /**
+     * Resolves the entity a command-mode drag snapshot is hovering.
+     */
     [[nodiscard]] UserEntity* DecodeHoveredDragEntity(
       const MouseInfo& cursor
     ) noexcept
@@ -167,7 +179,9 @@ namespace moho
       return true;
     }
 
-    /** Companion to `CanRestartMoveCommandAsPatrol`, invoked only once that gate has confirmed the restart is safe. */
+    /**
+     * Companion to `CanRestartMoveCommandAsPatrol`, invoked only once that gate has confirmed the restart is safe.
+     */
     void RestartMoveCommandAsPatrol(
       WeakSet<UserEntity>& selection,
       UserCommandIssueHelper* const helper
@@ -374,7 +388,9 @@ namespace moho
       }
     }
 
-    /** Splits the live, mobile (`IUnit::IsMobile()`). */
+    /**
+     * Splits the live, mobile (`IUnit::IsMobile()`).
+     */
     void SplitSelectionForFerryCommand(
       WeakSet<UserEntity>& source,
       WeakSet<UserEntity>& airTransportSet,
@@ -697,10 +713,12 @@ namespace moho
     // through `ResolveCommandIssueHelperCommandType` -- see the no-hover arm
     // of `func_GetRightMouseButtonAction`.
 
-    /// Added in our engine implementation: one entity category named once for a whole selection
-    /// walk. `Contains` answers exactly what `UserEntity::IsInCategory(name)` answers, but
-    /// resolves the name only when the entity's resolver differs from the last one, instead of
-    /// building a string and looking the name up for every selected unit.
+    /**
+     * Added in our engine implementation: one entity category named once for a whole selection
+     * walk. `Contains` answers exactly what `UserEntity::IsInCategory(name)` answers, but
+     * resolves the name only when the entity's resolver differs from the last one, instead of
+     * building a string and looking the name up for every selected unit.
+     */
     class CNamedCategory
     {
     public:
@@ -1272,14 +1290,22 @@ namespace moho
   }
   namespace
   {
-    /// The `EntId` sentinel every ground-targeted command payload carries.
+    /**
+     * The `EntId` sentinel every ground-targeted command payload carries.
+     */
     constexpr std::uint32_t kGroundTargetEntityId = 0xF0000000u;
 
-    /// Cursor-banner lifetime shared by both banners this dispatcher raises.
+    /**
+     * Cursor-banner lifetime shared by both banners this dispatcher raises.
+     */
     constexpr float kCursorBannerSeconds = 3.0f;
-    /// ARGB red.
+    /**
+     * ARGB red.
+     */
     constexpr std::uint32_t kCoordinatedAttackBannerColor = 0xFFFF0000u;
-    /// ARGB green.
+    /**
+     * ARGB green.
+     */
     constexpr std::uint32_t kPatrolInitiatedBannerColor = 0xFF00FF00u;
 
     /**
@@ -1339,7 +1365,9 @@ namespace moho
       data.unk4C = formation.mDirectionScale;
     }
 
-    /// The drag formation has settled on a usable script and stopped ticking.
+    /**
+     * The drag formation has settled on a usable script and stopped ticking.
+     */
     [[nodiscard]] bool IsFormationSettled(
       const CFormation& formation
     ) noexcept
@@ -1347,7 +1375,9 @@ namespace moho
       return formation.mReady && formation.mTimeLeft == 0.0f;
     }
 
-    /// Issues `commandType` at the hovered entity for the whole selection.
+    /**
+     * Issues `commandType` at the hovered entity for the whole selection.
+     */
     void IssueOrderAtEntity(
       WeakSet<UserEntity>& selection,
       const EUnitCommandType commandType,
@@ -1360,7 +1390,9 @@ namespace moho
       ISSUE_Command(selection, commandData, clearQueue);
     }
 
-    /// Issues `commandType` at a world position for the whole selection.
+    /**
+     * Issues `commandType` at a world position for the whole selection.
+     */
     void IssueOrderAtGround(
       WeakSet<UserEntity>& selection,
       const EUnitCommandType commandType,
@@ -1577,7 +1609,9 @@ namespace moho
       return true;
     }
 
-    /** Splits the selection into rally-point holders and everything else. */
+    /**
+     * Splits the selection into rally-point holders and everything else.
+     */
     void IssueMoveOrderForDrag(
       CommandModeData& commandMode,
       CWldSession& session,
@@ -1644,7 +1678,9 @@ namespace moho
       }
     }
 
-    /** Guarding a hovered unit targets it directly. */
+    /**
+     * Guarding a hovered unit targets it directly.
+     */
     void IssueGuardOrderForDrag(
       CommandModeData& commandMode,
       CWldSession& session,
@@ -1738,7 +1774,9 @@ namespace moho
       }
     }
 
-    /** Splits the selection into rally-point holders and everybody else. */
+    /**
+     * Splits the selection into rally-point holders and everybody else.
+     */
     void IssuePatrolOrderForDrag(
       CommandModeData& commandMode,
       CWldSession& session,

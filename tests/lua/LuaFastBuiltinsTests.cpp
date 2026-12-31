@@ -24,7 +24,9 @@ namespace moho
 
 namespace
 {
-  // Every case is a function whose results, or error, go into the text; `dump` also shows a function's locals.
+  /**
+   * Every case is a function whose results, or error, go into the text; `dump` also shows a function's locals.
+   */
   constexpr const char* kScript = R"lua(
     local out = {}
     local function show(v)
@@ -162,8 +164,10 @@ namespace
     EXPECT_EQ(plain, With(true, true));
   }
 
-  // What a call leaves on the stack, stale slots above the top too: the collector reads those. Every case runs on a
-  // thread of its own that begins at a chosen distance from the stack's end, once with calls and once in place.
+  /**
+   * What a call leaves on the stack, stale slots above the top too: the collector reads those. Every case runs on a
+   * thread of its own that begins at a chosen distance from the stack's end, once with calls and once in place.
+   */
   constexpr const char* kStackCases = R"lua(
     local t = { 5, 6, k = 7 }
     local empty = {}
@@ -222,7 +226,9 @@ namespace
     bool operator==(const StackAfter&) const = default;
   };
 
-  /// The tag and the value of the slot that byte `at` belongs to.
+  /**
+   * The tag and the value of the slot that byte `at` belongs to.
+   */
   std::string At(
     const StackAfter& after,
     const std::size_t at
@@ -235,7 +241,9 @@ namespace
     return std::to_string(words[0]) + ":" + std::to_string(words[1]);
   }
 
-  /// Runs `function(argument)` with `room` free slots before the stack's end.
+  /**
+   * Runs `function(argument)` with `room` free slots before the stack's end.
+   */
   StackAfter RunNearTheEnd(
     lua_State* const L,
     const LuaPlus::TObject& function,

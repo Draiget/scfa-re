@@ -281,7 +281,9 @@ namespace moho
       ((pushedFlags & kIgnoreStructures) != 0u && (againstFlags & kIgnoreStructures) != 0u);
   }
 
-  /** See the header declaration. */
+  /**
+   * See the header declaration.
+   */
   bool UnitCanShoveAside(
     const Unit& mover,
     const Unit& obstacle
@@ -341,7 +343,9 @@ namespace moho
 
 namespace
 {
-  // Guard condition from Unit::ToggleScriptBit: state 14 == UNITSTATE_Attached.
+  /**
+   * Guard condition from Unit::ToggleScriptBit: state 14 == UNITSTATE_Attached.
+   */
   constexpr EUnitState kTransportScriptBitGuardState = UNITSTATE_Attached;
   constexpr std::uint32_t kCommandCapPause = 0x00020000u;  // RULEUCC_Pause
   constexpr std::uint32_t kToggleCapGeneric = 0x00000040u; // RULEUTC_GenericToggle
@@ -460,8 +464,10 @@ namespace
     return (static_cast<std::uint8_t>(value) & static_cast<std::uint8_t>(flag)) != 0u;
   }
 
-  // `VAxes3::vZ` is the scalar-first rotation matrix's row 0 (see `VAxes3::VAxes3`'s doc comment in
-  // `MathReflection.cpp` for the constructor fix this depends on).
+  /**
+   * `VAxes3::vZ` is the scalar-first rotation matrix's row 0 (see `VAxes3::VAxes3`'s doc comment in
+   * `MathReflection.cpp` for the constructor fix this depends on).
+   */
   [[nodiscard]] moho::math::Vector3f ForwardXZ(
     const Unit& unit
   ) noexcept
@@ -584,7 +590,9 @@ namespace
     }
   }
 
-  // `addss 0.5`, stored to float, then the inlined floor.
+  /**
+   * `addss 0.5`, stored to float, then the inlined floor.
+   */
   [[nodiscard]] std::int32_t RoundOccupyRectEdge(
     const float value
   ) noexcept

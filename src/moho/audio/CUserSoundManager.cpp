@@ -7,6 +7,7 @@
 #include <Windows.h>
 #include <objbase.h>
 
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 #include <cstddef>
@@ -56,7 +57,9 @@ namespace
   using LoopNode = moho::TDatListItem<moho::HSound, void>;
   using LoopList = moho::TDatList<moho::HSound, void>;
 
-  // XACTENGINE_E_INSTANCELIMITFAILTOPLAY: the cue's or its category's instance limit refused the play.
+  /**
+   * XACTENGINE_E_INSTANCELIMITFAILTOPLAY: the cue's or its category's instance limit refused the play.
+   */
   constexpr int kXactErrInstanceLimitFailToPlay = static_cast<int>(0x8AC70008u);
   constexpr int kCueStatePlaying = 16;
   constexpr int kCueStateStopped = 32;
@@ -65,8 +68,14 @@ namespace
   constexpr moho::ELayer kLayerSeabed = static_cast<moho::ELayer>(2);
   constexpr moho::ELayer kLayerSub = static_cast<moho::ELayer>(4);
   constexpr const char* kWorldCameraName = "WorldCamera";
+  /**
+   * Units, weapons, explosions, and ambience; not the interface, the music, or voices.
+   */
+  constexpr const char* kWorldCategory = "World";
 
-  // Above this listener metric no entity loop is started.
+  /**
+   * Above this listener metric no entity loop is started.
+   */
   constexpr float kEntityLoopListenerCutoff = 200.0f;
   constexpr const char* kAngleVariableName = "Angle";
   constexpr const char* kLuaExpectedArgsRangeWarning = "%s\n  accepts %d to %d arguments, but received %d";
@@ -85,6 +94,16 @@ namespace
   constexpr const char* kPlayVoiceHelpText = "PlayVoice(params,duck)";
   constexpr const char* kCueStateQueryFailedWarning = "SND: IXACTCUE::GetState did not succeed.";
   constexpr std::int32_t kCueStateStoppedBit = 0x02;
+
+  /**
+   * Whether the active session is over and its sounds are to fade out (snd_GameOverFade). A replay that seeks back is
+   * not over any more.
+   */
+  [[nodiscard]] bool GameOverFadeWanted()
+  {
+    const moho::CWldSession* const session = moho::WLD_GetActiveSession();
+    return moho::snd_GameOverFade > 0.0f && session != nullptr && session->IsGameOver != 0u;
+  }
 
   moho::CUserSoundManager* gUserSoundManager = nullptr;
   moho::StatItem* gEngineStatSoundLimitedLoop = nullptr;
@@ -292,9 +311,11 @@ namespace
     return LoopList::owner_from_member_node<moho::HSound, &moho::HSound::mSimLoopLink>(node);
   }
 
-  // Added in our engine implementation: the engine each script sound handle's cue plays on
-  // (CUserSoundManager::CreateScriptSound). Only the user thread, which plays and releases script
-  // sounds, uses it; never destroyed, as a manager may outlive static destruction.
+  /**
+   * Added in our engine implementation: the engine each script sound handle's cue plays on
+   * (CUserSoundManager::CreateScriptSound). Only the user thread, which plays and releases script
+   * sounds, uses it; never destroyed, as a manager may outlive static destruction.
+   */
   using PlaybackEngineMap = std::unordered_map<const moho::HSound*, std::weak_ptr<moho::AudioEngine>>;
 
   [[nodiscard]] PlaybackEngineMap& PlaybackEngines()
@@ -306,13 +327,17 @@ namespace
   struct ScriptSoundPlayback
   {
     std::shared_ptr<moho::AudioEngine> engine;
-    // The handle has a cue but its engine has none left: it was shut down (AudioSetLanguage)
-    // or is gone, and its cues went with it.
+    /**
+     * The handle has a cue but its engine has none left: it was shut down (AudioSetLanguage)
+     * or is gone, and its cues went with it.
+     */
     bool orphaned = false;
   };
 
-  // Added in our engine implementation: the engine to ask whether a script sound handle's cue has
-  // finished, the one it plays on.
+  /**
+   * Added in our engine implementation: the engine to ask whether a script sound handle's cue has
+   * finished, the one it plays on.
+   */
   [[nodiscard]] ScriptSoundPlayback ScriptSoundEngine(
     const moho::HSound& sound
   )
@@ -325,8 +350,10 @@ namespace
     return playback;
   }
 
-  // Added in our engine implementation: an orphaned handle's cue went with its engine, so it is neither stopped nor
-  // destroyed through FACT or XACT.
+  /**
+   * Added in our engine implementation: an orphaned handle's cue went with its engine, so it is neither stopped nor
+   * destroyed through FACT or XACT.
+   */
   void DestroyOrphanedCue(
     [[maybe_unused]] moho::IXACTCue* const cue
   )
@@ -581,6 +608,14 @@ namespace moho
     , mPlayingSeconds(0.0f)
   {}
 
+  float snd_GameOverFade = 2.0f;
+  TConVar<float> gTConVar_snd_GameOverFade(
+    "snd_GameOverFade",
+    "Seconds the world's sounds take to fade out once a game or replay is over (2, the default), or 0 to let them play "
+    "on, as in the original.",
+    &snd_GameOverFade
+  );
+
   /**
    * Initializes user-audio runtime containers, cue vars, and the primary
    * voice engine.
@@ -626,9 +661,11 @@ namespace moho
 
   namespace
   {
-    // Added in our engine implementation (snd_CreateEarly): the build USER_StartSoundEarly started,
-    // and the work queued for it. Never destroyed: a builder still joinable at exit would terminate
-    // the process.
+    /**
+     * Added in our engine implementation (snd_CreateEarly): the build USER_StartSoundEarly started,
+     * and the work queued for it. Never destroyed: a builder still joinable at exit would terminate
+     * the process.
+     */
     struct SEarlySound
     {
       std::mutex lock;
@@ -903,7 +940,9 @@ namespace moho
     StoreSoundCounter(gEngineStatSoundStartEntityLoop, 0);
     StoreSoundCounter(gEngineStatSoundStopEntityLoop, 0);
 
-    if (mWorldSoundsEnabled == 0u) {
+    // Added in our engine implementation: a beat after the game's end (a single step, another focus army) would start
+    // the loops near the camera again, and no later beat would stop them.
+    if (mWorldSoundsEnabled == 0u || GameOverFadeWanted()) {
       return;
     }
 
@@ -1348,6 +1387,7 @@ namespace moho
     if (mDuckMode != 0) {
       UpdateDuck(frameSeconds);
     }
+    UpdateGameOverFade(frameSeconds);
 
     // Each script sound handle whose cue has finished is signalled, so a Lua
     // `WaitFor` on it returns, and released.
@@ -1730,6 +1770,56 @@ namespace moho
     if (IsSndVarReady(mDuckVar)) {
       SND_SetGlobalFloat(mDuckVar.mState, 0.0f);
     }
+
+    // A seek stops all sounds and can reach the end again before the next frame, which then has to fade anew.
+    ResetGameOverFade();
+  }
+
+  void CUserSoundManager::UpdateGameOverFade(
+    const float seconds
+  )
+  {
+    if (!GameOverFadeWanted()) {
+      ResetGameOverFade();
+      return;
+    }
+    AudioEngine* const engine = mVoiceEngine.get();
+    if (engine == nullptr) {
+      return;
+    }
+
+    switch (mGameOverFade) {
+    case EGameOverFade::None:
+      mGameOverFade = EGameOverFade::Fading;
+      mGameOverFadeSeconds = 0.0f;
+      [[fallthrough]];
+    case EGameOverFade::Fading: {
+      mGameOverFadeSeconds += seconds;
+      const float scale = std::max(0.0f, 1.0f - (mGameOverFadeSeconds / snd_GameOverFade));
+      engine->ScaleVolume(kWorldCategory, scale); // each frame: the options menu or a new output sets the full volume
+      if (scale <= 0.0f) {
+        engine->StopAllSounds(kWorldCategory, true);
+        mGameOverFade = EGameOverFade::Stopped;
+      }
+      break;
+    }
+    case EGameOverFade::Stopped:
+      engine->ScaleVolume(kWorldCategory, 1.0f);
+      mGameOverFade = EGameOverFade::Done;
+      break;
+    case EGameOverFade::Done:
+      break;
+    }
+  }
+
+  void CUserSoundManager::ResetGameOverFade()
+  {
+    if (mGameOverFade == EGameOverFade::Fading || mGameOverFade == EGameOverFade::Stopped) {
+      if (AudioEngine* const engine = mVoiceEngine.get(); engine != nullptr) {
+        engine->ScaleVolume(kWorldCategory, 1.0f);
+      }
+    }
+    mGameOverFade = EGameOverFade::None;
   }
 
   /**

@@ -134,7 +134,9 @@ TEST(
 
 namespace
 {
-  /** Two PCs, each fast enough, whose games know a plan that carries nobody. */
+  /**
+   * Two PCs, each fast enough, whose games know a plan that carries nobody.
+   */
   std::vector<SCarryLobbyPlayer> TwoWithPrograms()
   {
     std::vector<SCarryLobbyPlayer> players{Player(11, 1400, 27351), Player(12, 1200, 27352)};
@@ -339,7 +341,9 @@ TEST(
   }
 }
 
-// Issue #720: a game is among those that simulate for others by its own exe only where that was played.
+/**
+ * Issue #720: a game is among those that simulate for others by its own exe only where that was played.
+ */
 TEST(
   CarryPlan,
   OwnExeIsOfferedOnlyWhereItWasPlayed
@@ -597,7 +601,9 @@ TEST(
   EXPECT_NE(text.find("MatchTokens = {['11']='aa',['13']='cc',}\n"), std::string::npos) << text;
 }
 
-// The only player of a skirmish lobby has the id 0, which a simulating program takes for nobody.
+/**
+ * The only player of a skirmish lobby has the id 0, which a simulating program takes for nobody.
+ */
 TEST(
   CarryMatch,
   ASkirmishsOnlyPlayerHasAnIdInItsMatchFile

@@ -149,15 +149,21 @@ namespace
     indexSheet->Unlock();
   }
 
-  /// Fixed-point scale of the 16-bit terrain height grid (1/128).
+  /**
+   * Fixed-point scale of the 16-bit terrain height grid (1/128).
+   */
   constexpr float kHeightWordScale = 0.0078125f;
 
-  /// Vertex colour of the dirty-terrain overlay quads (opaque white; the tint
-  /// comes from the batch texture). `mov ..., -1`.
+  /**
+   * Vertex colour of the dirty-terrain overlay quads (opaque white; the tint
+   * comes from the batch texture). `mov ..., -1`.
+   */
   constexpr std::uint32_t kDirtyRectVertexColor = 0xFFFFFFFFu;
 
-  /// Solid-colour batch texture the dirty-terrain overlay is drawn with:
-  /// half-transparent magenta (0x8000FFFF).
+  /**
+   * Solid-colour batch texture the dirty-terrain overlay is drawn with:
+   * half-transparent magenta (0x8000FFFF).
+   */
   constexpr std::uint32_t kDirtyRectOverlayColor = 0x8000FFFFu;
 
   /**
@@ -221,11 +227,13 @@ namespace moho
    */
   extern bool ren_ShowDirtyTerrain;
 
-  // The decal passes queue into `mDecalDrawCommands`
-  // (`FastVectorN<TerrainDecalDrawCommand, 500>`, 0x10 + 500 * 0x18 == 0x2EF0)
-  // and the splat pass copies each `CWldSplat`'s four vertices into
-  // `mSplatVertices` (`FastVectorN<CWldSplat::SplatVertex, 10000>`), as low
-  // fidelity does.
+  /**
+   * The decal passes queue into `mDecalDrawCommands`
+   * (`FastVectorN<TerrainDecalDrawCommand, 500>`, 0x10 + 500 * 0x18 == 0x2EF0)
+   * and the splat pass copies each `CWldSplat`'s four vertices into
+   * `mSplatVertices` (`FastVectorN<CWldSplat::SplatVertex, 10000>`), as low
+   * fidelity does.
+   */
   extern bool ren_Decals;
   extern bool ren_DecalOverDraw;
   extern bool ren_bicubicnormals;
@@ -233,8 +241,10 @@ namespace moho
   extern bool ren_ShowNormals;
   extern bool ren_GenerateMesh;
 
-  /// Added in our engine implementation: a frame whose only change is the decals keeps the
-  /// terrain mesh. Live.
+  /**
+   * Added in our engine implementation: a frame whose only change is the decals keeps the
+   * terrain mesh. Live.
+   */
   bool ren_TerrainDecalRefresh = true;
   TConVar<bool> gTConVar_ren_TerrainDecalRefresh(
     "ren_TerrainDecalRefresh",
@@ -326,7 +336,9 @@ namespace moho
    * cells, and lazily initializes shared terrain texture helpers.
    */
   bool ren_TerrainGpuBuffers = true;
-  // Added in our engine implementation: see TerrainNormalsBlocks.h.
+  /**
+   * Added in our engine implementation: see TerrainNormalsBlocks.h.
+   */
   int ren_WeatherSnowRateNormals = 1;
 
   namespace
@@ -346,7 +358,9 @@ namespace moho
       &ren_WeatherSnowRateNormals
     );
 
-    /** Which pixel of a block the ground's normals are worked out for (TerrainNormalsBlocks.h). */
+    /**
+     * Which pixel of a block the ground's normals are worked out for (TerrainNormalsBlocks.h).
+     */
     ShaderVar& NormalsPlace()
     {
       static ShaderVar sPlace;

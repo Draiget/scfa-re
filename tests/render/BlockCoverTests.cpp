@@ -24,7 +24,9 @@ namespace
   constexpr UINT kSide = 8U;
   constexpr UINT kRow = D3D12_TEXTURE_DATA_PITCH_ALIGNMENT;
 
-  // One root constant: which pixel of its block a colour is for, as snowblocks::Packed.
+  /**
+   * One root constant: which pixel of its block a colour is for, as snowblocks::Packed.
+   */
   constexpr char kShader[] = SCFA_SNOW_BLOCKS_HLSL R"hlsl(
 cbuffer Turn : register(b0) { float turn; };
 float4 VS(uint id : SV_VertexID) : SV_Position { return float4(id == 1 ? 3 : -1, id == 2 ? -3 : 1, 0, 1); }
@@ -35,7 +37,9 @@ float4 PS(float4 position : SV_Position, out uint covers : SV_Coverage) : SV_Tar
 }
 )hlsl";
 
-  /** The software device where it can shade blocks, else the first graphics card that can; null when none can. */
+  /**
+   * The software device where it can shade blocks, else the first graphics card that can; null when none can.
+   */
   [[nodiscard]] ComPtr<ID3D12Device> DeviceThatShadesInBlocks()
   {
     ComPtr<IDXGIFactory4> factory;

@@ -39,7 +39,9 @@ namespace moho
   public:
     [[nodiscard]] static Atmosphere& Get();
 
-    /** `ren_Atmosphere` is on, the renderer is Direct3D 12 or Vulkan with compute, and the programs built. */
+    /**
+     * `ren_Atmosphere` is on, the renderer is Direct3D 12 or Vulkan with compute, and the programs built.
+     */
     [[nodiscard]] bool IsActive();
 
     /**
@@ -50,7 +52,9 @@ namespace moho
     void Render(const GeomCamera3& camera, float focus, float farthest, int x, int y, int width, int height);
 
   private:
-    /** Bakes the sun heights for the map's heightfield and `sun` when either changed; false when it can't. */
+    /**
+     * Bakes the sun heights for the map's heightfield and `sun` when either changed; false when it can't.
+     */
     [[nodiscard]] bool PrepareSunHeights(const float sun[3]);
 
     scfa::gal::Device* mDevice = nullptr;
@@ -68,7 +72,9 @@ namespace moho
     std::shared_ptr<scfa::gal::GpuProgram> mLeanCompute; // ren_AtmosphereLean
     std::shared_ptr<scfa::gal::GpuProgram> mPackedLeanCompute;
     std::shared_ptr<scfa::gal::GpuProgram> mBounds;
-    // ren_AtmosphereVolume: the volume's programs and its two buffers (cells, then the summed cells).
+    /**
+     * ren_AtmosphereVolume: the volume's programs and its two buffers (cells, then the summed cells).
+     */
     std::shared_ptr<scfa::gal::GpuProgram> mFroxels;
     std::shared_ptr<scfa::gal::GpuProgram> mFroxelSum;
     std::shared_ptr<scfa::gal::GpuProgram> mFroxelApply;
@@ -95,7 +101,9 @@ namespace moho
     float mLowGround = 0.0f;   // the map's low ground: a fifth of its samples lie under it
     float mHeightRange = 0.0f; // highest sample less lowest
     bool mBaked = false;
-    // A change of the same field (a building's flattened ground, the map editor's brush) repacks it a slice a frame.
+    /**
+     * A change of the same field (a building's flattened ground, the map editor's brush) repacks it a slice a frame.
+     */
     std::vector<std::uint32_t> mPacked; // the heights as uploaded, two samples per element
     bool mRepacking = false;
     std::uint64_t mRepackRevision = 0U; // the revision the repack under way reads

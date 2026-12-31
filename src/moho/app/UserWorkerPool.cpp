@@ -33,12 +33,16 @@ namespace moho
     constexpr unsigned int kMaxUserWorkers = 32u;
     constexpr unsigned int kDefaultUserWorkers = 6u;
 
-    // Set on pool workers, and on the dispatcher while it runs chunks, so a nested dispatch runs
-    // serially instead of waiting on itself.
+    /**
+     * Set on pool workers, and on the dispatcher while it runs chunks, so a nested dispatch runs
+     * serially instead of waiting on itself.
+     */
     thread_local bool tInsideUserJob = false;
 
-    // Static initialisation runs on the main thread. (`THREAD_InitInvoke`, which would record it
-    // too, has no caller.)
+    /**
+     * Static initialisation runs on the main thread. (`THREAD_InitInvoke`, which would record it
+     * too, has no caller.)
+     */
     const DWORD sDispatcherThreadId = ::GetCurrentThreadId();
   } // namespace
 
@@ -93,7 +97,9 @@ namespace moho
     std::mutex errorMutex;
     std::exception_ptr firstError;
 
-    /// Makes this the current job and wakes the workers. Only while the job before it is done.
+    /**
+     * Makes this the current job and wakes the workers. Only while the job before it is done.
+     */
     void Open(
       const std::size_t count,
       const std::size_t grain,
@@ -119,7 +125,9 @@ namespace moho
       wake.notify_all();
     }
 
-    /// The dispatching thread's part: takes chunks as long as there are some, then waits for those others claimed.
+    /**
+     * The dispatching thread's part: takes chunks as long as there are some, then waits for those others claimed.
+     */
     void HelpAndWait()
     {
       RunChunks(job);
@@ -131,7 +139,9 @@ namespace moho
       }
     }
 
-    /// Runs chunks of `job` until none is left to claim.
+    /**
+     * Runs chunks of `job` until none is left to claim.
+     */
     void RunChunks(
       const SJob& job
     )
@@ -160,7 +170,9 @@ namespace moho
       }
     }
 
-    /// A worker's part of a side task. The task is the main thread's again once `mutex` is let go.
+    /**
+     * A worker's part of a side task. The task is the main thread's again once `mutex` is let go.
+     */
     void RunSide(
       const SSide& taken
     )
@@ -179,7 +191,9 @@ namespace moho
       done.notify_all();
     }
 
-    /// Takes up a changed `user_Workers`; the threads start with the first work that needs them.
+    /**
+     * Takes up a changed `user_Workers`; the threads start with the first work that needs them.
+     */
     void Configure()
     {
       const unsigned int wanted = ConfiguredWorkerCount();
@@ -229,7 +243,9 @@ namespace moho
       }
     }
 
-    /** Each worker is given its placement, for the reason given at CSimWorkerPool's Start; refused threads too. */
+    /**
+     * Each worker is given its placement, for the reason given at CSimWorkerPool's Start; refused threads too.
+     */
     void Start()
     {
       std::uint64_t startGeneration = 0;

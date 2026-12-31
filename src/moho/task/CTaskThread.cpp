@@ -306,9 +306,11 @@ namespace
     }
   }
 
-  // A full lap of -4 results means all remaining entities are waiting for attachment targets that cannot
-  // advance in this walk. Skip only complete laps, up to the first counter that would wrap. The normal walk
-  // then retires the waits in their original order, including ties and threads that retried more often.
+  /**
+   * A full lap of -4 results means all remaining entities are waiting for attachment targets that cannot
+   * advance in this walk. Skip only complete laps, up to the first counter that would wrap. The normal walk
+   * then retires the waits in their original order, including ties and threads that retried more often.
+   */
   void SkipBlockedLaps(
     TDatList<CTaskThread, void>& threads
   )
@@ -551,9 +553,11 @@ namespace moho
 
   namespace
   {
-    /// The pool, latched at the first thread: on, every thread of this size comes from it. UI stages create threads
-    /// on the main thread while the sim creates its own, so the pool takes a spin lock. Never freed: threads of
-    /// static stages die after every destructor order guarantee.
+    /**
+     * The pool, latched at the first thread: on, every thread of this size comes from it. UI stages create threads
+     * on the main thread while the sim creates its own, so the pool takes a spin lock. Never freed: threads of
+     * static stages die after every destructor order guarantee.
+     */
     struct STaskThreadPool
     {
       std::atomic_flag mLock = ATOMIC_FLAG_INIT;
@@ -653,8 +657,10 @@ namespace moho
 
 namespace
 {
-  /// The last threads visited. Each visit tells the one that far back who came behind it, and loads what the visited
-  /// one was told in the last walk. The lists hardly change between two walks.
+  /**
+   * The last threads visited. Each visit tells the one that far back who came behind it, and loads what the visited
+   * one was told in the last walk. The lists hardly change between two walks.
+   */
   struct WalkRing
   {
     std::array<CTaskThread*, 8> mThreads;
@@ -662,8 +668,10 @@ namespace
     std::size_t mNext;
   };
 
-  /// One running walk with its ring. The walks inside an outermost one share a second ring (task_WalkAheadNested), as
-  /// each of them is only a few threads long.
+  /**
+   * One running walk with its ring. The walks inside an outermost one share a second ring (task_WalkAheadNested), as
+   * each of them is only a few threads long.
+   */
   class WalkTrail
   {
   public:
@@ -736,7 +744,9 @@ namespace
       slot = thread;
     }
 
-    /// The running task of this thread's innermost walk reads these.
+    /**
+     * The running task of this thread's innermost walk reads these.
+     */
     static void Note(
       const std::span<const void* const> notes
     ) noexcept
@@ -765,7 +775,9 @@ namespace
       }
     }
 
-    /// A dying thread leaves every running walk's trail.
+    /**
+     * A dying thread leaves every running walk's trail.
+     */
     static void Forget(
       const CTaskThread* const thread
     ) noexcept
@@ -957,7 +969,9 @@ CTaskStage::~CTaskStage()
 #if SCFA_ARCH_64BIT // sim_TaskSleep
 namespace
 {
-  /// Min-heap order for CTaskStage::mRejoinNow: the smallest place on top.
+  /**
+   * Min-heap order for CTaskStage::mRejoinNow: the smallest place on top.
+   */
   struct LaterPlace
   {
     bool operator()(

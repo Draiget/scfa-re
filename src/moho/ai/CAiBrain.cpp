@@ -426,8 +426,10 @@ namespace moho
 
   namespace
   {
-    /// Added in our engine implementation: a brain's search around a point goes through the list of units, category
-    /// first, when its circle spans much of the map (LOUD's AI asks with a radius of 999999).
+    /**
+     * Added in our engine implementation: a brain's search around a point goes through the list of units, category
+     * first, when its circle spans much of the map (LOUD's AI asks with a radius of 999999).
+     */
     bool sim_AroundPointUnitList = true;
     TConVar<bool> gTConVar_sim_AroundPointUnitList(
       "sim_AroundPointUnitList",
@@ -443,7 +445,9 @@ namespace moho
       &sim_AroundPointUnitListCheck
     );
 
-    /// One brain's search: the tests a unit must pass besides its place.
+    /**
+     * One brain's search: the tests a unit must pass besides its place.
+     */
     struct SAroundPointSearch
     {
       CAiBrain* mBrain;
@@ -452,11 +456,15 @@ namespace moho
       float mRadius;
       EAlliance mAlliance;
 
-      /// Measured: passing a unit of another category on the list takes about 16 cycles, a cell with units in the grid
-      /// 130 to 500, a unit that can match 500 to 800.
+      /**
+       * Measured: passing a unit of another category on the list takes about 16 cycles, a cell with units in the grid
+       * 130 to 500, a unit that can match 500 to 800.
+       */
       static constexpr std::size_t kUnitsPerCell = 8u;
       static constexpr std::size_t kCellsPerCandidate = 4u;
-      /// Most searches are smaller than this, and the grid is as fast there.
+      /**
+       * Most searches are smaller than this, and the grid is as fast there.
+       */
       static constexpr float kSmallestListRadius = 100.0f;
       static constexpr std::size_t kSmallestMapPart = 16u;
 
@@ -465,7 +473,9 @@ namespace moho
         return static_cast<int>(mAlliance) == kAiBrainAllianceAnySentinel;
       }
 
-      /// The unit when it is alive, of a wanted army and known to the brain's army; null otherwise.
+      /**
+       * The unit when it is alive, of a wanted army and known to the brain's army; null otherwise.
+       */
       [[nodiscard]] Unit* Take(
         Entity* const entity
       ) const
@@ -484,7 +494,9 @@ namespace moho
         return unit;
       }
 
-      /// The grid's units, in no particular order.
+      /**
+       * The grid's units, in no particular order.
+       */
       template <class TTake>
       void ThroughGrid(
         TTake&& take
@@ -502,8 +514,10 @@ namespace moho
         }
       }
 
-      /// The same units through the list of all units, by id. False, and nothing taken, when the grid is the way: on
-      /// x86 always (COGRID_AroundPointCells).
+      /**
+       * The same units through the list of all units, by id. False, and nothing taken, when the grid is the way: on
+       * x86 always (COGRID_AroundPointCells).
+       */
       template <class TTake>
       [[nodiscard]] bool ThroughUnitList(
         TTake&& take
@@ -570,7 +584,9 @@ namespace moho
         return true;
       }
 
-      /// sim_AroundPointUnitListCheck: logs a difference between the two ways, and how many searches were compared.
+      /**
+       * sim_AroundPointUnitListCheck: logs a difference between the two ways, and how many searches were compared.
+       */
       void NoteCheck(
         const EntitySetTemplate<Unit>& listed,
         const std::size_t listedCount,
@@ -1824,8 +1840,10 @@ moho::math::Vector3f* moho::CAiBrain::CenterOfArmy(
   return outPosition;
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   preregister_BuildReserveMapTypeInfo_f3fc29,
   preregister_BuildReserveMapTypeInfo

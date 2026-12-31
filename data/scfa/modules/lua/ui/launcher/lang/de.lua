@@ -40,6 +40,7 @@ Strings = {
     ['Usual battle'] = 'Übliche Schlacht',
     ['Large battle'] = 'Große Schlacht',
     ['Frames per second'] = 'Bilder pro Sekunde',
+    ['Opens the performance panel, which shows what holds the game back.'] = 'Öffnet die Leistungsanzeige. Sie zeigt, was das Spiel bremst.',
     ['99 of 100 frames reach'] = '99 von 100 Bildern erreichen',
     ['Longest frame'] = 'Längstes Bild',
     ['%.0f ms'] = '%.0f ms',
@@ -1712,6 +1713,15 @@ Strings = {
     ['Ready (%s, %s). Scan the QR code with your phone.'] = 'Bereit (%s, %s). Scannen Sie den QR-Code mit Ihrem Handy.',
     ['Scan the QR code with your phone camera to download the Android APK directly from this computer over Wi-Fi. Once downloaded, install it and press Transfer game files.'] = 'Scannen Sie den QR-Code mit der Handykamera, um die Android-APK direkt per Wi-Fi von diesem Computer herunterzuladen. Installieren Sie sie danach und drücken Sie „Spieldateien übertragen“.',
 
+    -- Presets of the lobby (presetwindow.lua, presetlist.lua)
+    ['Last game'] = 'Letztes Spiel',
+    ['Rename'] = 'Umbenennen',
+    ['Rename the preset'] = 'Vorlage umbenennen',
+    ['Delete the preset "%s"?'] = 'Vorlage „%s“ löschen?',
+    ['Type a name for the preset.'] = 'Geben Sie der Vorlage einen Namen.',
+    ['%s (not installed)'] = '%s (nicht installiert)',
+    ['Setting'] = 'Einstellung',
+
     -- Unit restrictions (room/restrict.lua, restrictglass.lua)
     ['Factories and engineers'] = 'Fabriken und Ingenieure',
     ['Defences and weapons'] = 'Verteidigung und Waffen',
@@ -3100,4 +3110,6 @@ Strings = {
     ['%s is on the way back.'] = '%s ist auf dem Weg zurück.',
     ['%s didn\'t come back in time.'] = '%s ist nicht rechtzeitig zurückgekommen.',
     ['The match goes on without them.'] = 'Die Partie geht ohne diesen Spieler weiter.',
+    ['%s: sign in to FAF so its game files can be downloaded.'] = '%s: bei FAF anmelden, damit die Spieldateien heruntergeladen werden können.',
+    ['Downloads %s, then restarts to create it.'] = 'Lädt %s herunter und startet zum Erstellen neu.',
 }

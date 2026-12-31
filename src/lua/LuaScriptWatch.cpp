@@ -53,15 +53,23 @@ namespace lua::script_watch
     using Clock = std::chrono::steady_clock;
 
     constexpr auto kLook = std::chrono::milliseconds(50);
-    // A look that comes late (the PC slept, a debugger held the game) counts as no more than this.
+    /**
+     * A look that comes late (the PC slept, a debugger held the game) counts as no more than this.
+     */
     constexpr double kMostPerLook = 0.2;
-    // Time inside an engine function (reading files, building a texture) counts this much: it is work with an end.
+    /**
+     * Time inside an engine function (reading files, building a texture) counts this much: it is work with an end.
+     */
     constexpr double kEngineShare = 0.1;
-    // Building the interface compiles and runs every script once, on a slow PC for longer than any later call.
+    /**
+     * Building the interface compiles and runs every script once, on a slow PC for longer than any later call.
+     */
     constexpr auto kStartTime = std::chrono::seconds(60);
     constexpr double kStartFactor = 6.0;
-    // A script that is ended in every frame would hold each frame for the whole limit: every end within this time
-    // halves the next one's limit, down to the least.
+    /**
+     * A script that is ended in every frame would hold each frame for the whole limit: every end within this time
+     * halves the next one's limit, down to the least.
+     */
     constexpr auto kStrikeTime = std::chrono::seconds(60);
     constexpr double kLeastSeconds = 1.0;
     constexpr std::uint32_t kMostStrikes = 8;
@@ -92,13 +100,17 @@ namespace lua::script_watch
     std::atomic<bool> sInterfaceIsWatched{false};
     std::atomic<bool> sLoadingIsWatched{false};
 
-    /** This thread's, which has to be watched. */
+    /**
+     * This thread's, which has to be watched.
+     */
     [[nodiscard]] SWatched& ThisThread() noexcept
     {
       return static_cast<SWatched&>(*detail::tThread);
     }
 
-    // Under its mutex.
+    /**
+     * Under its mutex.
+     */
     void PointTables(
       SWatched& thread,
       const bool toStop
@@ -142,7 +154,9 @@ namespace lua::script_watch
       return std::max(halved, std::min(seconds, kLeastSeconds));
     }
 
-    /** Where the script is and who called it, one line each. */
+    /**
+     * Where the script is and who called it, one line each.
+     */
     [[nodiscard]] std::string Places(
       lua_State* const state
     )
@@ -166,11 +180,15 @@ namespace lua::script_watch
     }
   } // namespace
 
-  /** The thread that looks: it only adds up time and points the jump tables, and never touches a Lua state. */
+  /**
+   * The thread that looks: it only adds up time and points the jump tables, and never touches a Lua state.
+   */
   class Watcher
   {
   public:
-    /** Looks at the thread that makes it, whose record is `thread`. */
+    /**
+     * Looks at the thread that makes it, whose record is `thread`.
+     */
     explicit Watcher(
       SWatched& thread
     )

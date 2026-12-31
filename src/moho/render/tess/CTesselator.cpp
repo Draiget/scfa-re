@@ -25,16 +25,20 @@ namespace moho
   extern float ren_ShoreErrorCoeff;
   extern float ren_maxViewError;
 
-  // FAF: how much of the view error a terrain node near the water level may keep, as a factor (the shipped game only
-  // refines nodes that cross the water level, by ren_ShoreErrorCoeff = 0.4). Zoomed out, a coarse node of a canyon or
-  // of a shallow, broken shore can bridge over the water (or sink under it) by the error the view allows (about a unit
-  // at 1000 units), and the water mask then cuts a square, straight-edged hole in the sea.
+  /**
+   * FAF: how much of the view error a terrain node near the water level may keep, as a factor (the shipped game only
+   * refines nodes that cross the water level, by ren_ShoreErrorCoeff = 0.4). Zoomed out, a coarse node of a canyon or
+   * of a shallow, broken shore can bridge over the water (or sink under it) by the error the view allows (about a unit
+   * at 1000 units), and the water mask then cuts a square, straight-edged hole in the sea.
+   */
   float ren_ShoreTessCoeff = 0.1f;
-  // The vertex shader of the terrain flattens every submerged vertex to the water level, so a coarse triangle with one
-  // dry and two submerged vertices is a ramp that stays above the water over its whole width: the water mask then cuts
-  // a band as wide as the node out of the sea. The error test cannot see it (it measures the real height error, not the
-  // flattened one), so a node that crosses the water level is refined until it is only this share of its view depth
-  // wide (0.002: two or three pixels).
+  /**
+   * The vertex shader of the terrain flattens every submerged vertex to the water level, so a coarse triangle with one
+   * dry and two submerged vertices is a ramp that stays above the water over its whole width: the water mask then cuts
+   * a band as wide as the node out of the sea. The error test cannot see it (it measures the real height error, not the
+   * flattened one), so a node that crosses the water level is refined until it is only this share of its view depth
+   * wide (0.002: two or three pixels).
+   */
   float ren_ShoreTessCell = 0.002f;
   static TConVar<float> gTConVar_ren_ShoreTessCell(
     "ren_ShoreTessCell",
@@ -44,10 +48,12 @@ namespace moho
     "smaller costs triangles along shores.",
     &ren_ShoreTessCell
   );
-  // Added in our engine implementation: how fine the ground's mesh is. The mesh is as fine as the height error a
-  // node may show allows, and that error is a fixed share of the view's width at the node (ren_maxViewError). These
-  // two divide it: the first where the view is narrow (the camera close), the second where it is wide (zoomed out),
-  // blended between kTerrainDetailNear and kTerrainDetailFar. 2 halves the error (more triangles), 0.5 doubles it.
+  /**
+   * Added in our engine implementation: how fine the ground's mesh is. The mesh is as fine as the height error a
+   * node may show allows, and that error is a fixed share of the view's width at the node (ren_maxViewError). These
+   * two divide it: the first where the view is narrow (the camera close), the second where it is wide (zoomed out),
+   * blended between kTerrainDetailNear and kTerrainDetailFar. 2 halves the error (more triangles), 0.5 doubles it.
+   */
   float ren_TerrainNearDetail = 1.0f;
   float ren_TerrainFarDetail = 1.0f;
   static TConVar<float> gTConVar_ren_TerrainNearDetail(
@@ -72,7 +78,9 @@ namespace moho
     "in the water when zoomed out and costs triangles along broken shores.",
     &ren_ShoreTessCoeff
   );
-  // Added in our engine implementation: a decal takes the ground's triangles from its bounding box, in whole tiles.
+  /**
+   * Added in our engine implementation: a decal takes the ground's triangles from its bounding box, in whole tiles.
+   */
   bool ren_DecalTrim = true;
   static TConVar<bool> gTConVar_ren_DecalTrim(
     "ren_DecalTrim",
@@ -98,14 +106,18 @@ namespace moho
     constexpr std::size_t kRectLookupMask = 0x1FFu;
     constexpr std::size_t kRectLimit = 65000u;
 
-    /// ren_TerrainNearDetail holds up to the first view width (times the LOD scale, as mesh LOD cutoffs are measured),
-    /// ren_TerrainFarDetail from the second.
+    /**
+     * ren_TerrainNearDetail holds up to the first view width (times the LOD scale, as mesh LOD cutoffs are measured),
+     * ren_TerrainFarDetail from the second.
+     */
     constexpr float kTerrainDetailNear = 100.0f;
     constexpr float kTerrainDetailFar = 400.0f;
     constexpr float kTerrainDetailMin = 0.1f;
     constexpr float kTerrainDetailMax = 8.0f;
 
-    /// Added in our engine implementation (ren_GeometryDebug): one cell of the mesh, for the debug view's ground tint.
+    /**
+     * Added in our engine implementation (ren_GeometryDebug): one cell of the mesh, for the debug view's ground tint.
+     */
     void NoteDebugGroundCell(
       const CHeightField& field,
       const std::int32_t cellX,
@@ -142,15 +154,19 @@ namespace moho
       return detail < kTerrainDetailMin ? kTerrainDetailMin : 1.0f;
     }
 
-    /// Added in our engine implementation (water bodies): the map the last `Rebuild`
-    /// tessellated, for its bodies.
+    /**
+     * Added in our engine implementation (water bodies): the map the last `Rebuild`
+     * tessellated, for its bodies.
+     */
     const STIMap* sTesselatorMap = nullptr;
 
-    // Added in our engine implementation (shore tessellation vertex budget): active shore-refinement parameters held
-    // uniformly across one Rebuild pass (both terrain TesselateTile and skirt TesselateData) so CollectDataInRect
-    // neighbor queries always match TesselateTile without T-junction cracks. Only scfa-re's extra shore refinement
-    // relaxes, and only when the current pass actually triggered extra shore splits; stock shore settings
-    // (ren_ShoreTessCell <= 0, ren_ShoreTessCoeff >= 1) and dry/inland views run unmodified in one pass.
+    /**
+     * Added in our engine implementation (shore tessellation vertex budget): active shore-refinement parameters held
+     * uniformly across one Rebuild pass (both terrain TesselateTile and skirt TesselateData) so CollectDataInRect
+     * neighbor queries always match TesselateTile without T-junction cracks. Only scfa-re's extra shore refinement
+     * relaxes, and only when the current pass actually triggered extra shore splits; stock shore settings
+     * (ren_ShoreTessCell <= 0, ren_ShoreTessCoeff >= 1) and dry/inland views run unmodified in one pass.
+     */
     constexpr float kCoarseShoreTessCell = 0.008f;
 
     struct ActiveShoreTessState
@@ -468,11 +484,15 @@ namespace moho
       tesselator.AppendCollisionTriangleIndices(p11, p22, p12);
     }
 
-    // Tighter than AddRect's own 65000-entry cap: leaves headroom so a skirt
-    // pass never itself pushes the cache to the hard limit mid-tile.
+    /**
+     * Tighter than AddRect's own 65000-entry cap: leaves headroom so a skirt
+     * pass never itself pushes the cache to the hard limit mid-tile.
+     */
     constexpr std::uint32_t kSkirtRectCountLimit = 0xFDE8u;
 
-    /** Builds one "skirt" rect per index in `sourceIndices`: same (x, z) as the sampled rect-cache entry. */
+    /**
+     * Builds one "skirt" rect per index in `sourceIndices`: same (x, z) as the sampled rect-cache entry.
+     */
     void AppendSkirtSampleRects(
       CTesselator& tesselator,
       const scfa::core::FastVectorN<std::uint16_t, 25>& sourceIndices,
@@ -1562,7 +1582,9 @@ namespace moho
     }
   }
 
-  /** Rejected cells return -1 immediately. */
+  /**
+   * Rejected cells return -1 immediately.
+   */
   std::int32_t CTesselator::TesselateTile(
     const std::int32_t x,
     const std::int32_t z,

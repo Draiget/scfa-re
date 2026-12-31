@@ -30,7 +30,9 @@
 #include "scfa/core/containers/String.h"
 #include "platform/posix/Backtrace.h"
 
-// Declared in WinApp.h; the client's TUs set them (none on Linux).
+/**
+ * Declared in WinApp.h; the client's TUs set them (none on Linux).
+ */
 moho::OkBoxPresenterHook moho::sOkBoxPresenter = nullptr;
 moho::AppExitMainLoopHook moho::sAppExitMainLoop = nullptr;
 moho::AppPumpStepHook moho::sAppPumpStep = nullptr;

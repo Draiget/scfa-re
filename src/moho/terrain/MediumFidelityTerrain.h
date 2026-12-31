@@ -191,7 +191,9 @@ namespace moho
      */
     void CondDrawTerrainTechnique(const STerrainTechniqueDrawParams& params) override;
 
-    /** Primary vtable slot 14. Debug overlay pass (`ren_ShowDirtyTerrain`). */
+    /**
+     * Primary vtable slot 14. Debug overlay pass (`ren_ShowDirtyTerrain`).
+     */
     void DrawDirtyTerrain(CD3DPrimBatcher* primBatcher) override;
 
   private:
@@ -213,7 +215,9 @@ namespace moho
      */
     void DrawGlowingDecals(std::int32_t gameTick, float lod);
 
-    /** Draws the normal-mapped decal commands (`mType == 2`, stopping at the first `mType == 7` sentinel). */
+    /**
+     * Draws the normal-mapped decal commands (`mType == 2`, stopping at the first `mType == 7` sentinel).
+     */
     void DrawNormalMappedDecals(std::int32_t gameTick, float lod);
 
   public:

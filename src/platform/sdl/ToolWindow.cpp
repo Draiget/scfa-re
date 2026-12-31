@@ -34,8 +34,10 @@ namespace platform::tools
     std::vector<ToolWindow*> gToolWindows;
     bool gHookInstalled = false;
 
-    // A font with more than ImGui's built-in Latin glyphs, for log lines and Lua sources in other
-    // scripts: the first of the system's that exists. ImGui 1.92 makes glyphs as they are drawn.
+    /**
+     * A font with more than ImGui's built-in Latin glyphs, for log lines and Lua sources in other
+     * scripts: the first of the system's that exists. ImGui 1.92 makes glyphs as they are drawn.
+     */
     void AddSystemFont(
       ImGuiIO& io
     )
@@ -61,17 +63,25 @@ namespace platform::tools
       }
       (void)io.Fonts->AddFontDefault();
     }
-    // A frame at most this often while the window gets input, and for content changes alone.
+    /**
+     * A frame at most this often while the window gets input, and for content changes alone.
+     */
     constexpr Uint64 kInputFrameMs = 16u;
     constexpr Uint64 kContentFrameMs = 100u;
-    // How long after an event the window keeps the input rate: ImGui's tooltip delay (0.4 s by
-    // default) and hover states need frames with no event of their own.
+    /**
+     * How long after an event the window keeps the input rate: ImGui's tooltip delay (0.4 s by
+     * default) and hover states need frames with no event of their own.
+     */
     constexpr Uint64 kInputSettleMs = 1000u;
-    // ImGui applies a scroll request or a new layout one frame after the one that asked.
+    /**
+     * ImGui applies a scroll request or a new layout one frame after the one that asked.
+     */
     constexpr int kContentFrames = 2;
 
-    // Whether SDL minimizes this window as soon as another one takes the keyboard: full screen in a display mode of its
-    // own. Not on Wayland, and on X11 not under a Wayland desktop, where a mode is only made to look like one.
+    /**
+     * Whether SDL minimizes this window as soon as another one takes the keyboard: full screen in a display mode of its
+     * own. Not on Wayland, and on X11 not under a Wayland desktop, where a mode is only made to look like one.
+     */
     [[nodiscard]] bool MinimizesOnFocusLoss(
       SDL_Window* const window
     )
@@ -86,10 +96,12 @@ namespace platform::tools
       return driver != "wayland" && (driver != "x11" || SDL_getenv("WAYLAND_DISPLAY") == nullptr);
     }
 
-    // The SDL backend's capture choice for the current context, rebuilt from public state because it
-    // offers a setter and no getter: it captures only on the drivers it also marks
-    // PlatformHasViewports, EnabledAfterDrag on X11 and Enabled elsewhere. Read from this context's
-    // own IO, so each context gets its own choice back.
+    /**
+     * The SDL backend's capture choice for the current context, rebuilt from public state because it
+     * offers a setter and no getter: it captures only on the drivers it also marks
+     * PlatformHasViewports, EnabledAfterDrag on X11 and Enabled elsewhere. Read from this context's
+     * own IO, so each context gets its own choice back.
+     */
     [[nodiscard]] ImGui_ImplSDL3_MouseCaptureMode OriginalMouseCaptureMode()
     {
       if ((ImGui::GetIO().BackendFlags & ImGuiBackendFlags_PlatformHasViewports) == 0) {
@@ -181,8 +193,10 @@ namespace platform::tools
 
   namespace
   {
-    // A real release still belongs to the physical key. Only cancellation of a
-    // delivered script press needs to lift a sided key in addition to its mask.
+    /**
+     * A real release still belongs to the physical key. Only cancellation of a
+     * delivered script press needs to lift a sided key in addition to its mask.
+     */
     struct ToolModifier
     {
       SDL_Keycode key;
@@ -475,11 +489,13 @@ namespace platform::tools
     }
   }
 
-  // The window closes as the key comes up, not as it goes down. The keyboard then goes to the game, and SDL forgets the
-  // keys that are held when it does: a key still down would repeat there as one just pressed, open the window again,
-  // and so on for as long as it is held. For the same reason a key that repeats here, held since it opened the window,
-  // does not close it. Only Windows tells SDL's first event of such a key from a press (WindowSdlWindows.cpp);
-  // elsewhere one held for just one repeat does close it.
+  /**
+   * The window closes as the key comes up, not as it goes down. The keyboard then goes to the game, and SDL forgets the
+   * keys that are held when it does: a key still down would repeat there as one just pressed, open the window again,
+   * and so on for as long as it is held. For the same reason a key that repeats here, held since it opened the window,
+   * does not close it. Only Windows tells SDL's first event of such a key from a press (WindowSdlWindows.cpp);
+   * elsewhere one held for just one repeat does close it.
+   */
   bool ToolWindow::FollowClosingKey(
     const SDL_KeyboardEvent& key
   )

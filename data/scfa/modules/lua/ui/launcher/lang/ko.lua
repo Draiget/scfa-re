@@ -32,6 +32,7 @@ Strings = {
     ['Usual battle'] = '일반 전투',
     ['Large battle'] = '대규모 전투',
     ['Frames per second'] = '초당 프레임',
+    ['Opens the performance panel, which shows what holds the game back.'] = '게임 속도를 제한하는 원인을 보여 주는 성능 패널을 엽니다.',
     ['99 of 100 frames reach'] = '100프레임 중 99프레임이 도달',
     ['Longest frame'] = '가장 긴 프레임',
     ['%.0f ms'] = '%.0f ms',
@@ -1701,6 +1702,15 @@ Strings = {
     ['Ready (%s, %s). Scan the QR code with your phone.'] = '준비 완료 (%s, %s). 휴대폰으로 QR 코드를 스캔하세요.',
     ['Scan the QR code with your phone camera to download the Android APK directly from this computer over Wi-Fi. Once downloaded, install it and press Transfer game files.'] = "휴대폰 카메라로 QR 코드를 스캔해 Wi-Fi로 이 컴퓨터에서 Android APK를 직접 다운로드하세요. 설치 후 '게임 파일 전송'을 누르세요.",
 
+    -- Presets of the lobby (presetwindow.lua, presetlist.lua)
+    ['Last game'] = '마지막 게임',
+    ['Rename'] = '이름 바꾸기',
+    ['Rename the preset'] = '프리셋 이름 바꾸기',
+    ['Delete the preset "%s"?'] = '프리셋 "%s"을(를) 삭제할까요?',
+    ['Type a name for the preset.'] = '프리셋 이름을 입력하세요.',
+    ['%s (not installed)'] = '%s (설치되지 않음)',
+    ['Setting'] = '설정',
+
     -- Unit restrictions (room/restrict.lua, restrictglass.lua)
     ['Factories and engineers'] = '공장 및 엔지니어',
     ['Defences and weapons'] = '방어 및 무기',
@@ -3089,4 +3099,6 @@ Strings = {
     ['%s is on the way back.'] = '%s 님이 돌아오는 중입니다.',
     ['%s didn\'t come back in time.'] = '%s 님이 제시간에 돌아오지 못했습니다.',
     ['The match goes on without them.'] = '게임은 이 플레이어 없이 계속됩니다.',
+    ['%s: sign in to FAF so its game files can be downloaded.'] = '%s: 게임 파일을 다운로드하려면 FAF에 로그인하세요.',
+    ['Downloads %s, then restarts to create it.'] = '%s 파일을 다운로드한 뒤 다시 시작해 방을 만듭니다.',
 }

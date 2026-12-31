@@ -217,7 +217,9 @@ namespace
     );
   }
 
-  // A chat panel with room for three lines of 60 units, where every character is 2 wide. Lines() is what it shows.
+  /**
+   * A chat panel with room for three lines of 60 units, where every character is 2 wide. Lines() is what it shows.
+   */
   constexpr const char* kChat = R"(
     local Room
     for i = 1, 100 do
@@ -283,7 +285,9 @@ namespace
     EXPECT_EQ(Num("return room.unread"), 1.0);
   }
 
-  // The map's start positions: the one under the mouse lights its slot's row, and FAF's own handler still runs.
+  /**
+   * The map's start positions: the one under the mouse lights its slot's row, and FAF's own handler still runs.
+   */
   TEST_F(
     LuaLobbyRoom,
     AStartPositionUnderTheMouseLightsItsSlotsRow
@@ -429,7 +433,9 @@ namespace
     EXPECT_EQ(Str("return State()"), "20:1:0:true,true,true,false");
   }
 
-  // The rows' height and whether the panels take turns under tabs, for a window in units and its seats.
+  /**
+   * The rows' height and whether the panels take turns under tabs, for a window in units and its seats.
+   */
   TEST_F(
     LuaLobbyRoom,
     ASmallWindowOrManySeatsPutThePanelsUnderTabsBesideThePlayers
@@ -540,7 +546,9 @@ namespace
     )");
   }
 
-  // A room of three seats, those with a player in `players`.
+  /**
+   * A room of three seats, those with a player in `players`.
+   */
   constexpr const char* kThreeSeats = R"(
     local Room
     for i = 1, 100 do
@@ -562,8 +570,10 @@ namespace
     end
   )";
 
-  // The mouse, still on the map after the click that changed the seat, lights the new row before the rows are
-  // refreshed: https://github.com/Draiget/scfa-re/issues/967
+  /**
+   * The mouse, still on the map after the click that changed the seat, lights the new row before the rows are
+   * refreshed: https://github.com/Draiget/scfa-re/issues/967
+   */
   TEST_F(
     LuaLobbyRoom,
     AChangeOfSeatShowsThePlayerOnceWhenTheMouseLightsTheNewRowFirst
@@ -605,8 +615,10 @@ namespace
     )");
   }
 
-  // A skirmish's maps on a tablet (780 units high, the panel 173): the filters took the whole panel, and the list under
-  // them had no row.
+  /**
+   * A skirmish's maps on a tablet (780 units high, the panel 173): the filters took the whole panel, and the list under
+   * them had no row.
+   */
   TEST_F(
     LuaLobbyRoom,
     ALowMapsPanelHasItsListBesideTheFilters

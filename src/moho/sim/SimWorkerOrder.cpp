@@ -45,12 +45,16 @@ namespace moho
         std::uint64_t mShuffles = 0; // dispatches shuffled with the present value: the next one's seed
       };
 
-      // The sim's pool, the collectors' pool and tests may dispatch from different threads.
+      /**
+       * The sim's pool, the collectors' pool and tests may dispatch from different threads.
+       */
       std::mutex sLock;
       std::vector<SPhase> sPhases;
       int sValue = 0; // the value the phases count their shuffles for
 
-      /// The next number of a small generator of its own; the sim's random numbers are never drawn here.
+      /**
+       * The next number of a small generator of its own; the sim's random numbers are never drawn here.
+       */
       [[nodiscard]] std::uint64_t NextNumber(
         std::uint64_t& state
       ) noexcept

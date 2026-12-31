@@ -63,6 +63,7 @@
 #include "moho/sim/SimWorkerPool.h"
 #include "moho/sim/DesyncRecorder.h"
 #include "lua/LuaCallGate.h"
+#include "moho/sim/SyncWalkChunks.h"
 #include "moho/sim/UnitUpdateFill.h"
 #include "moho/ai/CAiSiloBuildImpl.h"
 #include "moho/ai/IAiTransport.h"
@@ -1049,7 +1050,9 @@ namespace
     return state->GetGlobal("__blueprints");
   }
 
-  /** This function previously only the by-name half; the by-ordinal `SetObject` call below completes it. */
+  /**
+   * This function previously only the by-name half; the by-ordinal `SetObject` call below completes it.
+   */
   void PublishLuaBlueprint(
     LuaPlus::LuaObject& luaBlueprint,
     void* const blueprintObject,

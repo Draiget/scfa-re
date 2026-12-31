@@ -16,7 +16,9 @@ namespace scfa::online
 {
   namespace
   {
-    /** No mod or map comes near this; a bigger archive is damaged or hostile. */
+    /**
+     * No mod or map comes near this; a bigger archive is damaged or hostile.
+     */
 
     std::uint32_t Get32(
       const std::string& data,

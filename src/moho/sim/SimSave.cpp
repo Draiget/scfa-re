@@ -452,7 +452,9 @@ void Sim::SerVars(
   archive->WriteString(&endOfVars);
 }
 
-/** Load counterpart of SerVars(WriteArchive*): restores console-variable overrides. */
+/**
+ * Load counterpart of SerVars(WriteArchive*): restores console-variable overrides.
+ */
 void Sim::SerVars(
   scfa::ReadArchive* const archive
 )

@@ -77,15 +77,21 @@ namespace moho
       &ren_MeshParallelRecords
     );
 
-    /// Wrap period the mesh shader's animated-time lane is reduced modulo;
-    /// shared with the frame/effect shader-time lanes in Mesh.cpp.
+    /**
+     * Wrap period the mesh shader's animated-time lane is reduced modulo;
+     * shared with the frame/effect shader-time lanes in Mesh.cpp.
+     */
     constexpr float kMeshShaderTimeWrapSeconds = 36000.0f;
 
-    /// Normalized dissolve is handed to the shader as a byte.
+    /**
+     * Normalized dissolve is handed to the shader as a byte.
+     */
     constexpr float kDissolveToByteScale = 255.0f;
 
-    /// Y a bone is parked at when the pose hides it or its remap index is out of
-    /// range; combined with a zero scale it collapses the bone's geometry.
+    /**
+     * Y a bone is parked at when the pose hides it or its remap index is out of
+     * range; combined with a zero scale it collapses the bone's geometry.
+     */
     constexpr float kHiddenBoneDepth = -1000.0f;
 
     /**
@@ -181,7 +187,9 @@ namespace moho
       }
     }
 
-    /// The fade of the pass that last chose `meshInstance`'s detail level, as its vertex record holds it.
+    /**
+     * The fade of the pass that last chose `meshInstance`'s detail level, as its vertex record holds it.
+     */
     [[nodiscard]] std::uint8_t DissolveByte(
       const MeshInstance& meshInstance
     )
@@ -239,12 +247,16 @@ namespace moho
       static constexpr std::uint32_t kWidth = 1024u;
       static constexpr std::uint32_t kBonesPerRow = kWidth / 2u;
       static constexpr std::uint32_t kIdentityBones = 256u;
-      /// A place travels as two bytes.
+      /**
+       * A place travels as two bytes.
+       */
       static constexpr std::uint32_t kMaxPlaces = 0x10000u;
       static constexpr std::uint32_t kMinRows = 8u;
       static constexpr std::uint32_t kNoBase = 0xFFFFFFFFu;
       static constexpr std::uint32_t kNoRecord = 0xFFFFFFFFu;
-      /// Uploads in a row a texture may be four times taller than its bones need before it is made again.
+      /**
+       * Uploads in a row a texture may be four times taller than its bones need before it is made again.
+       */
       static constexpr std::uint32_t kShrinkAfter = 240u;
 
       BonePaletteTexture()
@@ -253,7 +265,9 @@ namespace moho
         mTexels.assign(2u * kIdentityBones, SkinPaletteEntry{0.0f, 0.0f, 0.0f, 1.0f});
       }
 
-      /// Starts over when a new frame began since the last set of buckets.
+      /**
+       * Starts over when a new frame began since the last set of buckets.
+       */
       void BeginSet()
       {
         if (mFrame != MeshInstance::sFrameSerial || mUnit != meshbones::PlaceBones()) {
@@ -262,7 +276,9 @@ namespace moho
         }
       }
 
-      /// Keeps only the identity block: no instance's place or record holds any more.
+      /**
+       * Keeps only the identity block: no instance's place or record holds any more.
+       */
       void Restart()
       {
         mTexels.resize(2u * kIdentityBones);
@@ -276,7 +292,9 @@ namespace moho
         mDirty = true;
       }
 
-      /// The place of `meshInstance`'s bones when this frame wrote them for `batch`, else kNoBase.
+      /**
+       * The place of `meshInstance`'s bones when this frame wrote them for `batch`, else kNoBase.
+       */
       [[nodiscard]] std::uint32_t Find(
         const MeshInstance& meshInstance,
         const std::uint32_t batch
@@ -344,7 +362,9 @@ namespace moho
         return kept[0] == dissolve ? kept + 1 : nullptr;
       }
 
-      /// Whether this frame kept a record for `meshInstance` and `batch`, for any fade.
+      /**
+       * Whether this frame kept a record for `meshInstance` and `batch`, for any fade.
+       */
       [[nodiscard]] bool HasRecord(
         const MeshInstance& meshInstance,
         const std::uint32_t batch
@@ -353,8 +373,10 @@ namespace moho
         return Find(meshInstance, batch) != kNoBase && meshInstance.boneRecord != kNoRecord;
       }
 
-      /// Keeps the vertex record just formatted, with `dissolve`, for an instance whose bones this frame wrote for
-      /// `batch`.
+      /**
+       * Keeps the vertex record just formatted, with `dissolve`, for an instance whose bones this frame wrote for
+       * `batch`.
+       */
       void KeepRecord(
         MeshInstance& meshInstance,
         const std::uint32_t batch,
@@ -430,7 +452,9 @@ namespace moho
         }
       }
 
-      /// Writes what `Want` took places for, on the worker pool when it is worth a job.
+      /**
+       * Writes what `Want` took places for, on the worker pool when it is worth a job.
+       */
       void WritePending()
       {
         if (mPending.empty()) {
@@ -464,14 +488,18 @@ namespace moho
         mPending.clear();
       }
 
-      /// A later set of buckets found an instance's bones written.
+      /**
+       * A later set of buckets found an instance's bones written.
+       */
       void CountReuse() noexcept
       {
         ++mReused;
         geomdebug::NoteBoneReuse();
       }
 
-      /// Bones per place: a record's two bytes times this is its instance's first bone.
+      /**
+       * Bones per place: a record's two bytes times this is its instance's first bone.
+       */
       [[nodiscard]] std::uint32_t Unit() const noexcept
       {
         return mUnit;
@@ -577,7 +605,9 @@ namespace moho
         }
       }
 
-      /// What one instance lacks: the first of its bones to write, or kNoBase, and its record's place, or kNoRecord.
+      /**
+       * What one instance lacks: the first of its bones to write, or kNoBase, and its record's place, or kNoRecord.
+       */
       struct Pending
       {
         const HardwareMeshBatch* batch;
@@ -625,7 +655,9 @@ namespace moho
     public:
       static constexpr std::uint32_t kDefaultRecords = 0x4000u;
 
-      /// Copies `count` records of `stride` bytes in and returns the first one's index.
+      /**
+       * Copies `count` records of `stride` bytes in and returns the first one's index.
+       */
       [[nodiscard]] std::uint32_t Append(
         const void* const records,
         const std::uint32_t count,
@@ -675,7 +707,9 @@ namespace moho
         return mBuffer;
       }
 
-      /// Drops the buffer, a default-pool resource, ahead of a device reset or shutdown.
+      /**
+       * Drops the buffer, a default-pool resource, ahead of a device reset or shutdown.
+       */
       void Release() noexcept
       {
         mBuffer.reset();
@@ -707,7 +741,9 @@ namespace moho
       &ren_MeshPackedVertices
     );
 
-    /// The static vertex layout a mesh's values allow.
+    /**
+     * The static vertex layout a mesh's values allow.
+     */
     enum class PackedLayout
     {
       None,   ///< a direction is longer than one: `HardwareVertex`, 72 bytes
@@ -770,7 +806,9 @@ namespace moho
       return static_cast<std::uint16_t>(RoundHalfAway(value * 65535.0f));
     }
 
-    /// Every 256 meshes, how many vertices went in which format, for the memory this saves.
+    /**
+     * Every 256 meshes, how many vertices went in which format, for the memory this saves.
+     */
     void NotePackedVertices(
       const PackedLayout layout,
       const std::int32_t vertexCount
@@ -803,7 +841,9 @@ namespace moho
       }
     }
 
-    /// The ring buffer record FillBatch put the current draw's first instance at.
+    /**
+     * The ring buffer record FillBatch put the current draw's first instance at.
+     */
     std::uint32_t sDrawFirstInstanceRecord = 0u;
 
     /**
@@ -816,7 +856,9 @@ namespace moho
     scfa::gal::EffectTechnique* sOpenPassTechnique = nullptr;
   } // namespace
 
-  /** Destroys one `HardwareMeshBatch`: releases this batch's own GPU resources through `ReleaseGpuResources`. */
+  /**
+   * Destroys one `HardwareMeshBatch`: releases this batch's own GPU resources through `ReleaseGpuResources`.
+   */
   HardwareMeshBatch::~HardwareMeshBatch()
   {
     ReleaseGpuResources();
@@ -846,8 +888,10 @@ namespace moho
     }
   }
 
-  // Added in our engine implementation (ren_ModernProps): missiles, some units and effects draw with the shaders of
-  // trees and rocks. Their folder tells them apart.
+  /**
+   * Added in our engine implementation (ren_ModernProps): missiles, some units and effects draw with the shaders of
+   * trees and rocks. Their folder tells them apart.
+   */
   static bool DrawsLikePropButIsNone(
     const fa::string& annotation,
     const RScmResource& model
@@ -1079,7 +1123,9 @@ namespace moho
     device->SetBufferIndices(mIndexBuffer);
   }
 
-  /** Hardware-instanced draw of one packed slice. */
+  /**
+   * Hardware-instanced draw of one packed slice.
+   */
   void HardwareMeshBatch::DrawBatch(
     const std::int32_t packedCount
   )
@@ -1216,7 +1262,9 @@ namespace moho
       &ren_MeshPaletteUsedOnly
     );
 
-    /// Hands the first bones of the two constant palettes, those of `instances` instances, to the mesh effect.
+    /**
+     * Hands the first bones of the two constant palettes, those of `instances` instances, to the mesh effect.
+     */
     void SendBonePalettes(
       const std::int32_t instances,
       const std::int32_t boneCount

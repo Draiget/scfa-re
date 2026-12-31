@@ -719,7 +719,9 @@ bool CAiPathFinder::ShouldSearchRect(
   return SearchWantsRect(rect);
 }
 
-/** Added in our engine implementation (flow-field pathing, FlowField.h). */
+/**
+ * Added in our engine implementation (flow-field pathing, FlowField.h).
+ */
 bool CAiPathFinder::GetFlowFieldKey(
   SFlowFieldKey& outKey
 ) const
@@ -1019,8 +1021,10 @@ HPathCell CAiPathFinder::LastPathCell(
   };
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   preregister_RBroadcasterRType_NavPath_d4632f,
   preregister_RBroadcasterRType_NavPath

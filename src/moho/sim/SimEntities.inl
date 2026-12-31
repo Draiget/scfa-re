@@ -435,7 +435,9 @@ void Sim::ProcessInfoPair(
   }
 }
 
-/** Cheat-gated: calls the global Lua function `functionName` with `args` and restores the stack top. */
+/**
+ * Cheat-gated: calls the global Lua function `functionName` with `args` and restores the stack top.
+ */
 void Sim::ExecuteLuaInSim(
   const char* const functionName,
   const LuaPlus::LuaObject& args
@@ -1035,5 +1037,7 @@ namespace
 {
   constexpr std::uint64_t kInt64SignBitMask = 0x8000000000000000ull;
   constexpr std::uint64_t kInt64MagnitudeMask = 0x7FFFFFFFFFFFFFFFull;
-  // Fild of the sign-bit-only qword, then fchs: +2^63.
+  /**
+   * Fild of the sign-bit-only qword, then fchs: +2^63.
+   */
   constexpr double kSignedInt64HighBitContribution = 9223372036854775808.0;

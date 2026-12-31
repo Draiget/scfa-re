@@ -95,7 +95,9 @@ namespace scfa::headless
       return value.IsNil() ? "nil" : "<other>";
     }
 
-    /** As `Canonical`, but in the tables' own iteration order (what the serialiser writes). */
+    /**
+     * As `Canonical`, but in the tables' own iteration order (what the serialiser writes).
+     */
     [[nodiscard]] std::string Ordered(
       const LuaPlus::LuaObject& value,
       const int depth = 0
@@ -123,7 +125,9 @@ namespace scfa::headless
       fa::string name;
     };
 
-    /** The lobby's game config and participants, read back from a recorded launch. */
+    /**
+     * The lobby's game config and participants, read back from a recorded launch.
+     */
     struct SRebuiltConfig
     {
       LuaPlus::LuaObject dat;

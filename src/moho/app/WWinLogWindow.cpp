@@ -67,8 +67,10 @@ namespace
   constexpr std::int32_t kLogWindowDefaultWidth = 640;
   constexpr std::int32_t kLogWindowDefaultHeight = 480;
 
-  // The colour each category's lines are written in; the replayed context lines use the Info colour. Info was black on
-  // the rich edit's white; the window is dark now, so Info is light grey.
+  /**
+   * The colour each category's lines are written in; the replayed context lines use the Info colour. Info was black on
+   * the rich edit's white; the window is dark now, so Info is light grey.
+   */
   [[nodiscard]] ImVec4 TextColourForCategory(
     const std::uint32_t category,
     const bool lightTheme

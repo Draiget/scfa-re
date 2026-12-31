@@ -40,12 +40,18 @@ uint CoverOfBlock(uint2 place)
 
 namespace moho::snowblocks
 {
-  /** The anti-aliasing keeps at least this share of its history, or the blocks would show. */
+  /**
+   * The anti-aliasing keeps at least this share of its history, or the blocks would show.
+   */
   inline constexpr float kLeastHistory = 0.5f;
-  /** Sub-pixel offsets of a world drawn at the view's size (JitterPlaces). */
+  /**
+   * Sub-pixel offsets of a world drawn at the view's size (JitterPlaces).
+   */
   inline constexpr std::uint32_t kOffsets = 8U;
 
-  /** A pixel's place in its block, 0 or 1 across and down. */
+  /**
+   * A pixel's place in its block, 0 or 1 across and down.
+   */
   struct Place
   {
     std::uint32_t x;
@@ -64,7 +70,9 @@ namespace moho::snowblocks
     return kTurns[(frame + frame / kOffsets) & 3U];
   }
 
-  /** How far the pixel at `place` lies from the middle of its block, as a share of the block's side. */
+  /**
+   * How far the pixel at `place` lies from the middle of its block, as a share of the block's side.
+   */
   [[nodiscard]] constexpr float FromMiddle(
     const std::uint32_t place
   ) noexcept
@@ -72,7 +80,9 @@ namespace moho::snowblocks
     return place != 0U ? 0.25f : -0.25f;
   }
 
-  /** `place` as the anti-aliasing's shader reads it; 0 there means no blocks. */
+  /**
+   * `place` as the anti-aliasing's shader reads it; 0 there means no blocks.
+   */
   [[nodiscard]] constexpr float Packed(
     const Place place
   ) noexcept
@@ -80,7 +90,9 @@ namespace moho::snowblocks
     return static_cast<float>(1U + place.x + 2U * place.y);
   }
 
-  /** The snow may be drawn in blocks: `setting` is ren_WeatherSnowRate, `history` what the anti-aliasing keeps. */
+  /**
+   * The snow may be drawn in blocks: `setting` is ren_WeatherSnowRate, `history` what the anti-aliasing keeps.
+   */
   [[nodiscard]] constexpr bool Wanted(
     const int setting,
     const bool viewSize,

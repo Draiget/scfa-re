@@ -38,8 +38,10 @@ namespace
     }
   };
 
-  // `t[k] = nil` leaves the key in its slot until the next collection, and setting it again before that reuses the
-  // slot. The saved game did not run the collection that ends a restore.
+  /**
+   * `t[k] = nil` leaves the key in its slot until the next collection, and setting it again before that reuses the
+   * slot. The saved game did not run the collection that ends a restore.
+   */
   TEST_F(
     LuaKeyframe,
     RestoreCollectionKeepsTheSlotsOfRemovedKeys
@@ -71,7 +73,9 @@ namespace
     EXPECT_EQ(Str(orderAfterSettingThemAgain), expected);
   }
 
-  // The keys are kept for that one collection only: the next one frees them, as in the saved game.
+  /**
+   * The keys are kept for that one collection only: the next one frees them, as in the saved game.
+   */
   TEST_F(
     LuaKeyframe,
     RemovedKeysGoAtTheNextCollection
@@ -84,8 +88,10 @@ namespace
     EXPECT_LT(lua_getgccount(L()), kept - 500);
   }
 
-  // GetPlatoonUnits' table stays with the platoon after a change makes it out of date, and with it the Lua objects of
-  // units that have died: they leave the weak tables that name them only once the platoon lets go of the table.
+  /**
+   * GetPlatoonUnits' table stays with the platoon after a change makes it out of date, and with it the Lua objects of
+   * units that have died: they leave the weak tables that name them only once the platoon lets go of the table.
+   */
   TEST_F(
     LuaKeyframe,
     PlatoonKeepsItsOutdatedUnitTable
@@ -123,8 +129,10 @@ namespace
     EXPECT_EQ(restoredWithoutTable.mLuaUnitList.m_state, nullptr);
   }
 
-  /// Saves a waiting coroutine with a function that uses its local, loads both, drops the coroutine and collects.
-  /// Returns what the function then finds in the local.
+  /**
+   * Saves a waiting coroutine with a function that uses its local, loads both, drops the coroutine and collects.
+   * Returns what the function then finds in the local.
+   */
   std::string LocalOfADroppedCoroutineAfterALoad()
   {
     std::string found;
@@ -180,8 +188,10 @@ namespace
     return found;
   }
 
-  // A function keeps the local of a coroutine that was loaded waiting and is dropped before the next collection, as it
-  // does in the saved game.
+  /**
+   * A function keeps the local of a coroutine that was loaded waiting and is dropped before the next collection, as it
+   * does in the saved game.
+   */
   TEST_F(
     LuaKeyframe,
     ALoadedCoroutinesLocalStaysForTheFunctionThatUsesIt
@@ -204,8 +214,10 @@ namespace
     moho::lua_GcCheck = check;
   }
 
-  /// Saves a coroutine that waits in the middle of joined instructions, loads it with `loader` and lets it end. Returns
-  /// the save's bytes.
+  /**
+   * Saves a coroutine that waits in the middle of joined instructions, loads it with `loader` and lets it end. Returns
+   * the save's bytes.
+   */
   std::string SavedAndLoaded(
     const bool saver,
     const bool loader
@@ -274,8 +286,10 @@ namespace
     return bytes;
   }
 
-  // Instructions that run as one (lua_JoinedOps) are saved as Lua's compiler wrote them, so a save is the same with and
-  // without them, and a function loaded with either goes on the same.
+  /**
+   * Instructions that run as one (lua_JoinedOps) are saved as Lua's compiler wrote them, so a save is the same with and
+   * without them, and a function loaded with either goes on the same.
+   */
   TEST_F(
     LuaKeyframe,
     JoinedInstructionsAreSavedAsLuaWroteThem

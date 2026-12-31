@@ -466,7 +466,9 @@ int moho::cfunc_UnitForceAltFootprint(
   return 0;
 }
 
-/** Reads `(meleeUnit, target)`, computes the target footprint-origin cell. */
+/**
+ * Reads `(meleeUnit, target)`, computes the target footprint-origin cell.
+ */
 int moho::cfunc_UnitMeleeWarpAdjacentToTargetL(
   LuaPlus::LuaState* const state
 )

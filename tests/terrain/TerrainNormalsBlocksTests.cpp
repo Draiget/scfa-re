@@ -51,7 +51,9 @@ float4 TerrainPS( VS_OUTPUT inV ) : COLOR
     return tex2D(LowerAlbedoSampler, inV.mTexWT);
 }
 )";
-  // a layer behind its mask, as the patch of the layers that show leaves it
+  /**
+   * a layer behind its mask, as the patch of the layers that show leaves it
+   */
   const std::string kLayer =
     "    float4 a = 0; [branch] if (ScfaStratumShown(mask.x)) a = tex2D( Layer, inV.mTexWT );\n";
   const std::string kTessellated = R"(

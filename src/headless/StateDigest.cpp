@@ -24,7 +24,9 @@ namespace scfa::headless
 {
   namespace
   {
-    /** 64-bit FNV-1a over the fields added, in order. */
+    /**
+     * 64-bit FNV-1a over the fields added, in order.
+     */
     class CStateDigest
     {
     public:
@@ -79,7 +81,9 @@ namespace scfa::headless
       digest.Add(transform.pos_.z);
     }
 
-    // `LuaObject::ToByteStream`'s tags.
+    /**
+     * `LuaObject::ToByteStream`'s tags.
+     */
     constexpr std::uint8_t kTagNumber = 0;
     constexpr std::uint8_t kTagString = 1;
     constexpr std::uint8_t kTagNil = 2;
@@ -87,7 +91,9 @@ namespace scfa::headless
     constexpr std::uint8_t kTagTableBegin = 4;
     constexpr std::uint8_t kTagTableEnd = 5;
 
-    /** As deep as `LuaObject::ToByteStream` writes tables (kScrMaxEncodeDepth), and one more. */
+    /**
+     * As deep as `LuaObject::ToByteStream` writes tables (kScrMaxEncodeDepth), and one more.
+     */
     constexpr unsigned kMaxTableDepth = 1025;
 
     [[nodiscard]] bool IsHexDigit(
@@ -171,7 +177,9 @@ namespace scfa::headless
       return out;
     }
 
-    /** One `ToByteStream` value at a time, as DigestSyncValue counts it. */
+    /**
+     * One `ToByteStream` value at a time, as DigestSyncValue counts it.
+     */
     class CSyncValueWalk
     {
     public:
@@ -181,7 +189,9 @@ namespace scfa::headless
         : mBytes(bytes)
       {}
 
-      /** The digest of the value at the current position, which moves past it; false if it isn't one. */
+      /**
+       * The digest of the value at the current position, which moves past it; false if it isn't one.
+       */
       [[nodiscard]] bool Value(
         std::uint64_t& out,
         const unsigned depth

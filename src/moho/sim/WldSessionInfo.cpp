@@ -25,7 +25,9 @@ namespace moho
 {
   namespace
   {
-    // scfa::SetThreadName's "the thread calling me" id.
+    /**
+     * scfa::SetThreadName's "the thread calling me" id.
+     */
     constexpr unsigned int kCurrentThreadId = 0xFFFFFFFFu;
 
     struct ScopedLoadControlLock
@@ -114,8 +116,10 @@ namespace moho
 
   namespace
   {
-    /// Added in our engine implementation: the first and the last of the refusals of the map reader's thread that
-    /// follow one another. The loader asks in every frame, so a longer pause means that it stopped asking.
+    /**
+     * Added in our engine implementation: the first and the last of the refusals of the map reader's thread that
+     * follow one another. The loader asks in every frame, so a longer pause means that it stopped asking.
+     */
     struct SMapReaderRefusals
     {
       // GUARDED(platform):
@@ -130,7 +134,9 @@ namespace moho
         return first && Clock::now() - last < kLongestPause;
       }
     };
-    // The sim-speed probe has a loader of its own on its thread.
+    /**
+     * The sim-speed probe has a loader of its own on its thread.
+     */
     thread_local SMapReaderRefusals sMapReaderRefusals;
   } // namespace
 

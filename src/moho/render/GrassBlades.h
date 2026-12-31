@@ -21,7 +21,9 @@ namespace moho
   inline constexpr std::array<std::uint16_t, kGrassBladeVertices>
     kGrassBladeCorners{0U, 1U, 2U, 2U, 1U, 5U, 2U, 5U, 8U, 8U, 5U, 11U, 8U, 11U, 14U};
 
-  /** The indices of one tuft. */
+  /**
+   * The indices of one tuft.
+   */
   [[nodiscard]] constexpr std::array<std::uint16_t, kGrassBlades * kGrassBladeVertices> GrassTuftIndices() noexcept
   {
     std::array<std::uint16_t, kGrassBlades * kGrassBladeVertices> indices{};

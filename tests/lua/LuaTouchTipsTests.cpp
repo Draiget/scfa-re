@@ -91,7 +91,9 @@ namespace
       );
     }
 
-    /// What the engine heard as the tooltip `key` of `control`, Lua values, came.
+    /**
+     * What the engine heard as the tooltip `key` of `control`, Lua values, came.
+     */
     std::string Said(
       const std::string& key,
       const std::string& control = "{}"
@@ -116,8 +118,10 @@ TEST_F(
   EXPECT_EQ(Said("'stop'"), "nothing");
 }
 
-// The options' delay (tooltip_delay) is one of FAF's: until it is over the tooltip is there and nothing of it is drawn,
-// so a finger reads nothing yet.
+/**
+ * The options' delay (tooltip_delay) is one of FAF's: until it is over the tooltip is there and nothing of it is drawn,
+ * so a finger reads nothing yet.
+ */
 TEST_F(
   LuaTouchTips,
   ATooltipShowsFromTheFirstFrameThatDrawsIt
@@ -161,7 +165,9 @@ TEST_F(
   EXPECT_EQ(Said("{text = '<LOC uiunitmanager_20>Activate Favorite Mods', body = ''}"), "a tip, right clicks");
 }
 
-// Its tooltips are the units' descriptions, which are no keys: what the button holds says it.
+/**
+ * Its tooltips are the units' descriptions, which are no keys: what the button holds says it.
+ */
 TEST_F(
   LuaTouchTips,
   TheConstructionPanelsUnitsHaveARightClickOfTheirOwn
@@ -186,7 +192,9 @@ TEST_F(
   EXPECT_EQ(Said("'stop'", "{Data = 5}"), "a tip");
 }
 
-// A mod's controls are in no list: what their handler of a click reads says it, wherever the control has it.
+/**
+ * A mod's controls are in no list: what their handler of a click reads says it, wherever the control has it.
+ */
 TEST_F(
   LuaTouchTips,
   AModsControlKeepsTheRightClickItsHandlerReads
@@ -230,7 +238,9 @@ TEST_F(
   }
 }
 
-// They make their tooltip without the function the others go through.
+/**
+ * They make their tooltip without the function the others go through.
+ */
 TEST_F(
   LuaTouchTips,
   AnAvatarHasItsTooltipsKeyItself
@@ -252,8 +262,10 @@ TEST_F(
   EXPECT_EQ(Num("return widthSeen"), 320);
 }
 
-// A tooltip hangs in what it is of, so it goes with a panel that the player put elsewhere (hud/places.lua): FAF laid it
-// out for the panel's old place, and it is brought back into the window.
+/**
+ * A tooltip hangs in what it is of, so it goes with a panel that the player put elsewhere (hud/places.lua): FAF laid it
+ * out for the panel's old place, and it is brought back into the window.
+ */
 TEST_F(
   LuaTouchTips,
   ATooltipOfAMovedPanelStaysInTheWindow
@@ -289,7 +301,9 @@ TEST_F(
 }
 
 #if SCFA_PLATFORM_WINDOWS
-// A UI whose controls went without a word leaves no tip behind, which every rest in the next one would only read.
+/**
+ * A UI whose controls went without a word leaves no tip behind, which every rest in the next one would only read.
+ */
 TEST_F(
   LuaTouchTips,
   ANewUiStartsWithoutATip

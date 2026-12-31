@@ -51,7 +51,9 @@ namespace
     };
   }
 
-  // The raw heights of hills up to 60 units high, two to a word.
+  /**
+   * The raw heights of hills up to 60 units high, two to a word.
+   */
   [[nodiscard]] std::vector<std::uint32_t> Hills()
   {
     std::vector<std::uint32_t> words((static_cast<std::size_t>(kSamples) * kSamples + 1U) / 2U, 0U);
@@ -99,7 +101,9 @@ namespace
     lights.insert(lights.end(), {x, y, z, radius, 1.0f, 1.0f, 1.0f, 0.0f, x, y, z, 0.0f});
   }
 
-  // Whether a light of the data gives a cell at (x, y, z) anything (not: a cell at the very edge of its reach).
+  /**
+   * Whether a light of the data gives a cell at (x, y, z) anything (not: a cell at the very edge of its reach).
+   */
   [[nodiscard]] bool Reaches(
     const float* const a,
     const float x,
@@ -127,7 +131,9 @@ namespace
     return in;
   }
 
-  // A camera over (x, z) that looks `pitch` radians below the horizon, along z when `yaw` is 0.
+  /**
+   * A camera over (x, z) that looks `pitch` radians below the horizon, along z when `yaw` is 0.
+   */
   [[nodiscard]] FieldView Camera(
     const float x,
     const float y,
@@ -520,7 +526,9 @@ namespace
     }
   }
 
-  // The sizes of the field by quality level: 48 tiles a side is no power of two.
+  /**
+   * The sizes of the field by quality level: 48 tiles a side is no power of two.
+   */
   constexpr std::uint32_t kSizes[] = {256U, 384U, 512U};
 
   TEST(

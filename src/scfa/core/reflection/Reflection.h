@@ -260,7 +260,9 @@ namespace LuaPlus
 
 namespace scfa
 {
-  /** Byte offset of the `Base` subobject inside `Derived`; defined below. */
+  /**
+   * Byte offset of the `Base` subobject inside `Derived`; defined below.
+   */
   template <class Derived, class Base>
   [[nodiscard]] int BaseSubobjectOffset() noexcept;
 
@@ -377,7 +379,6 @@ namespace scfa
     virtual ~RObject() noexcept;
   };
 
-  // template<class T>
   class RRef
   {
   public:
@@ -1483,9 +1484,11 @@ namespace scfa
     const char* mName;
     RType* mType;
     int mOffset;
-    /// Access flags: the reference editor lets a field be edited when
-    /// `(mFlags & 3) == 3`. Blueprint ids and source paths are registered as 1,
-    /// tunables as 3.
+    /**
+     * Access flags: the reference editor lets a field be edited when
+     * `(mFlags & 3) == 3`. Blueprint ids and source paths are registered as 1,
+     * tunables as 3.
+     */
     int mFlags;
     const char* mDesc;
 
@@ -1497,13 +1500,15 @@ namespace scfa
   class RType : public RObject
   {
   public:
-    // The two construct hooks are what let a type decide how its instances come
-    // into being across an archive, instead of being default-built and then
-    // filled in field by field. `CSndParams` is the clearest case: its save hook
-    // writes an `SParamKey` and clears the write-members flag, and its load hook
-    // reads that key back and returns the *shared* descriptor from
-    // `FindOrCreateSndParamsByKey`, so both sides of a sync stream keep pointing
-    // at one registered descriptor per (cue, bank, cutoff, rpc) tuple.
+    /**
+     * The two construct hooks are what let a type decide how its instances come
+     * into being across an archive, instead of being default-built and then
+     * filled in field by field. `CSndParams` is the clearest case: its save hook
+     * writes an `SParamKey` and clears the write-members flag, and its load hook
+     * reads that key back and returns the *shared* descriptor from
+     * `FindOrCreateSndParamsByKey`, so both sides of a sync stream keep pointing
+     * at one registered descriptor per (cue, bank, cutoff, rpc) tuple.
+     */
     using save_construct_args_func_t =
       void (*)(WriteArchive* archive, void* object, int version, RRef* ownerRef, SerSaveConstructArgsResult* result);
     using save_func_t = void (*)(WriteArchive*, void*, int, RRef*);
@@ -1822,7 +1827,9 @@ namespace scfa
       type->serSaveFunc_ = mSaveCallback;
     }
 
-    /** Reflection load callback that forwards archive-load flow into `T::MemberDeserialize`. */
+    /**
+     * Reflection load callback that forwards archive-load flow into `T::MemberDeserialize`.
+     */
     static void Deserialize(
       ReadArchive* const archive,
       void* const objectPtr,
@@ -2880,7 +2887,9 @@ namespace scfa
      */
     void SetCount(void* obj, int count) const override;
 
-    /** Records the element byte-size (16 = sizeof(std::vector<SimArmy*>)), version 1. */
+    /**
+     * Records the element byte-size (16 = sizeof(std::vector<SimArmy*>)), version 1.
+     */
     void Init() override;
 
   protected:
@@ -3030,8 +3039,10 @@ namespace scfa
     *outValue = std::static_pointer_cast<T>(tracked.sharedPtr);
     return this;
   }
-  // Declared ahead of its definition below: WritePointer names it with explicit template arguments, so it has to be
-  // visible where WritePointer is defined, not only where it is instantiated.
+  /**
+   * Declared ahead of its definition below: WritePointer names it with explicit template arguments, so it has to be
+   * visible where WritePointer is defined, not only where it is instantiated.
+   */
   template <class T>
   [[nodiscard]] RRef MakeRRef(T* value);
 
@@ -3167,7 +3178,9 @@ namespace scfa
     return static_cast<TObject*>(upcast.mObj);
   }
 
-  /** The object a reflection reference to `object` points at. */
+  /**
+   * The object a reflection reference to `object` points at.
+   */
   template <class TObject>
   [[nodiscard]] void* CompleteObject(
     TObject* const object,

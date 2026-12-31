@@ -48,8 +48,10 @@ namespace scfa::compile
   using Words = std::vector<std::string>;
   using Take = std::function<void(std::string_view)>;
 
-  /** Which file a name leads to, and what tells that it was written since: its times are the system's, down to the
-   * change of anything about it, which no program sets back. All zero: there is none. */
+  /**
+   * Which file a name leads to, and what tells that it was written since: its times are the system's, down to the
+   * change of anything about it, which no program sets back. All zero: there is none.
+   */
   struct FileState
   {
     std::pair<std::uint64_t, std::array<std::uint64_t, 2>> file{};
@@ -58,7 +60,9 @@ namespace scfa::compile
     bool operator==(const FileState&) const = default;
   };
 
-  /** What the rules need of the system: ScfaCompile.cpp has the real one, the tests one in memory. */
+  /**
+   * What the rules need of the system: ScfaCompile.cpp has the real one, the tests one in memory.
+   */
   class System
   {
   public:
@@ -67,36 +71,58 @@ namespace scfa::compile
     System& operator=(const System&) = delete;
     virtual ~System() = default;
 
-    /** Whether the compiler is clang-cl and paths are those of Windows. */
+    /**
+     * Whether the compiler is clang-cl and paths are those of Windows.
+     */
     [[nodiscard]] virtual bool IsWindows() const = 0;
     virtual FileState StateOf(const std::string& path) = 0;
-    /** The same of a folder: its times move when it is renamed, and when a file in it comes or goes. */
+    /**
+     * The same of a folder: its times move when it is renamed, and when a file in it comes or goes.
+     */
     virtual FileState FolderStateOf(const std::string& path) = 0;
-    /** A variable of the environment, "" when there is none. */
+    /**
+     * A variable of the environment, "" when there is none.
+     */
     virtual std::string Variable(const std::string& name) = 0;
     virtual void SetVariable(const std::string& name, const std::string& value) = 0;
-    /** The bytes of a file, "" when there is none. */
+    /**
+     * The bytes of a file, "" when there is none.
+     */
     virtual std::string Load(const std::string& path) = 0;
-    /** The files *.cfg in <folder>, by whole paths and in their order. */
+    /**
+     * The files *.cfg in <folder>, by whole paths and in their order.
+     */
     virtual Words ConfigurationsIn(const std::string& folder) = 0;
-    /** Waits until no other process has <path> and keeps it until this one ends. */
+    /**
+     * Waits until no other process has <path> and keeps it until this one ends.
+     */
     virtual bool Lock(const std::string& path) = 0;
     virtual bool Save(const std::string& path, const std::string& bytes) = 0;
     virtual bool Print(bool errors, const std::string& text) = 0;
-    /** The digest of all that <feed> hands on, or "". */
+    /**
+     * The digest of all that <feed> hands on, or "".
+     */
     virtual std::string DigestOf(const std::function<void(const Take&)>& feed) = 0;
-    /** Runs a program and hands on what it prints, with its messages when <messages>, or else without. Each of these
-     * returns the status of the program, which is not 0 when it did not start. */
+    /**
+     * Runs a program and hands on what it prints, with its messages when <messages>, or else without. Each of these
+     * returns the status of the program, which is not 0 when it did not start.
+     */
     virtual int Run(const Words& command, bool messages, const Take& take) = 0;
-    /** Runs a program that prints for itself. */
+    /**
+     * Runs a program that prints for itself.
+     */
     virtual int Run(const Words& command) = 0;
-    /** This program, by its whole path. */
+    /**
+     * This program, by its whole path.
+     */
     virtual std::string OwnPath() = 0;
   };
 
   // ---- The text ----
 
-  /** What one reading of the files gave. */
+  /**
+   * What one reading of the files gave.
+   */
   struct Text
   {
     int status = 1;
@@ -112,8 +138,10 @@ namespace scfa::compile
       letter == '_';
   }
 
-  /** Whether <line> has what the text does not show: a file that the compiler reads for #embed, or for .incbin and
-   * .include of the assembler, or the time of the compile. A source with such a line is compiled every time. */
+  /**
+   * Whether <line> has what the text does not show: a file that the compiler reads for #embed, or for .incbin and
+   * .include of the assembler, or the time of the compile. A source with such a line is compiled every time.
+   */
   inline bool HidesSomething(
     std::string_view line
   )
@@ -144,8 +172,10 @@ namespace scfa::compile
     return false;
   }
 
-  /** <text> with the literals that stand beside each other joined, as the compiler joins them: ".in" "cbin" is a word
-   * that HidesSomething has to find. */
+  /**
+   * <text> with the literals that stand beside each other joined, as the compiler joins them: ".in" "cbin" is a word
+   * that HidesSomething has to find.
+   */
   inline std::string JoinLiterals(
     std::string_view text
   )
@@ -165,7 +195,9 @@ namespace scfa::compile
     return joined;
   }
 
-  /** Whether a line of a text hides something, also in literals that go on in the next line. */
+  /**
+   * Whether a line of a text hides something, also in literals that go on in the next line.
+   */
   class LineReader
   {
   public:
@@ -193,7 +225,9 @@ namespace scfa::compile
     std::string mOpen; ///< the end of the lines before, when a literal ended there
   };
 
-  /** The file that a line like `# 12 "a.h" 1` or `#line 12 "a.h"` names, or "". */
+  /**
+   * The file that a line like `# 12 "a.h" 1` or `#line 12 "a.h"` names, or "".
+   */
   inline std::string NamedFile(
     std::string_view line
   )
@@ -221,8 +255,10 @@ namespace scfa::compile
     return text.size() >= 32 && text.find_first_not_of("0123456789abcdef") == std::string::npos;
   }
 
-  /** What the text does not say of a file of <bytes>: clang gives every line the end of the main file's lines, and the
-   * object holds a digest of the file as it is on the drive. Almost always one letter, else all of it. */
+  /**
+   * What the text does not say of a file of <bytes>: clang gives every line the end of the main file's lines, and the
+   * object holds a digest of the file as it is on the drive. Almost always one letter, else all of it.
+   */
   inline std::string LineEnds(
     const std::string& bytes
   )
@@ -240,8 +276,10 @@ namespace scfa::compile
     return both == returns && both == std::ranges::count(bytes, '\n') ? ends + 'r' : bytes;
   }
 
-  /** A digest of the configuration files of clang, which add options that no command shows; "" without one. Nothing
-   * when one leads to another file, whose bytes nobody would count (https://github.com/Draiget/scfa-re/issues/1030). */
+  /**
+   * A digest of the configuration files of clang, which add options that no command shows; "" without one. Nothing
+   * when one leads to another file, whose bytes nobody would count (https://github.com/Draiget/scfa-re/issues/1030).
+   */
   inline std::optional<std::string> Configured(
     System& system
   )
@@ -271,11 +309,13 @@ namespace scfa::compile
     return IsDigest(digest) ? std::optional(digest) : std::nullopt;
   }
 
-  /** Runs <command>, which prints the text of a source with all that it includes. The digest is of the text, of the
+  /**
+   * Runs <command>, which prints the text of a source with all that it includes. The digest is of the text, of the
    * ends of the lines in its files, of the configuration files, of every word of <command> and of every word of
    * <given>, the command of the build: ccache leaves out the definitions, as it expects them to show in the text, and
    * here they do not; it gives some options to the compiler alone; and what stands behind --ccache-skip has to count as
-   * well. */
+   * well.
+   */
   inline Text ReadText(
     System& system,
     const Words& given,
@@ -325,7 +365,9 @@ namespace scfa::compile
 
   // ---- In the place of the preprocessor and of the compiler ----
 
-  /** What one of the three steps of a compile leaves for the next, in the file <object>.text. */
+  /**
+   * What one of the three steps of a compile leaves for the next, in the file <object>.text.
+   */
   struct Note
   {
     std::string digest; ///< "" until the files were read
@@ -350,7 +392,9 @@ namespace scfa::compile
     return system.Save(system.Variable("SCFA_COMPILE_TEXT"), bytes);
   }
 
-  /** Nothing when the file is not whole. */
+  /**
+   * Nothing when the file is not whole.
+   */
   inline std::optional<Note> LoadNote(
     System& system
   )
@@ -387,8 +431,10 @@ namespace scfa::compile
     return note;
   }
 
-  /** The file that <command> has the compiler write its list of all files to: "" when it asks for none, and nothing
-   * when it asks in another way than CMake does, so that nobody here knows for certain which list there will be. */
+  /**
+   * The file that <command> has the compiler write its list of all files to: "" when it asks for none, and nothing
+   * when it asks in another way than CMake does, so that nobody here knows for certain which list there will be.
+   */
   inline std::optional<std::string> ListOf(
     const Words& command,
     bool windows
@@ -420,7 +466,8 @@ namespace scfa::compile
     return certain ? file : std::nullopt;
   }
 
-  /** <command> with a list of its files, also when the build has them shown: that leaves out what __has_include found.
+  /**
+   * <command> with a list of its files, also when the build has them shown: that leaves out what __has_include found.
    */
   inline Words WithList(
     System& system,
@@ -435,7 +482,9 @@ namespace scfa::compile
     return command;
   }
 
-  /** Takes an earlier list away, so that the one that is there after <command> is its own. */
+  /**
+   * Takes an earlier list away, so that the one that is there after <command> is its own.
+   */
   inline bool EmptyList(
     System& system,
     const Words& command
@@ -445,7 +494,9 @@ namespace scfa::compile
     return list && system.Save(*list, "");
   }
 
-  /** <path> as clang writes it into a list. In the text it has the strokes of the options and of the source. */
+  /**
+   * <path> as clang writes it into a list. In the text it has the strokes of the options and of the source.
+   */
   inline std::string AsListed(
     const System& system,
     std::string path
@@ -457,9 +508,11 @@ namespace scfa::compile
     return path;
   }
 
-  /** The files in the list that <command> made the compiler write for <source>, each once. Nothing when there is no
+  /**
+   * The files in the list that <command> made the compiler write for <source>, each once. Nothing when there is no
    * list or not the whole one: Ninja would build with what is left of it. <buildFolder> gets the build folder's name
-   * when files stand there from the drive on. */
+   * when files stand there from the drive on.
+   */
   inline std::optional<std::set<std::string>> Listed(
     System& system,
     const Words& command,
@@ -516,7 +569,9 @@ namespace scfa::compile
 
   // ---- The precompiled header of clang-cl ----
 
-  /** Whether <word> is the option <name> of clang-cl, which takes either sign before it. */
+  /**
+   * Whether <word> is the option <name> of clang-cl, which takes either sign before it.
+   */
   inline bool IsClOption(
     std::string_view word,
     std::string_view name
@@ -525,7 +580,9 @@ namespace scfa::compile
     return (word.starts_with('-') || word.starts_with('/')) && word.substr(1).starts_with(name);
   }
 
-  /** What stands behind the option <name> of clang-cl in <command>, or "". */
+  /**
+   * What stands behind the option <name> of clang-cl in <command>, or "".
+   */
   inline std::string ValueOf(
     const Words& command,
     std::string_view name
@@ -537,8 +594,10 @@ namespace scfa::compile
     return word == command.end() ? "" : word->substr(1 + name.size());
   }
 
-  /** What <file>.text says of a precompiled header, so that a source that is compiled with it can come from the cache:
-   * the text of the source has all that is in the header, and this proves that the header was made of the same. */
+  /**
+   * What <file>.text says of a precompiled header, so that a source that is compiled with it can come from the cache:
+   * the text of the source has all that is in the header, and this proves that the header was made of the same.
+   */
   struct Header
   {
     std::string digest; ///< of the text that it was made of, and of the command
@@ -566,7 +625,9 @@ namespace scfa::compile
     return system.Save(file + ".text", bytes + std::to_string(header.list.size()));
   }
 
-  /** Nothing when there is none or not the whole one. */
+  /**
+   * Nothing when there is none or not the whole one.
+   */
   inline std::optional<Header> LoadHeader(
     System& system,
     const std::string& file
@@ -591,8 +652,10 @@ namespace scfa::compile
     };
   }
 
-  /** <command>, whose object names the files of the precompiled header from the checkout on, as all others: clang takes
-   * their names from the header, where they begin at the drive. The option names a folder, so it counts nowhere. */
+  /**
+   * <command>, whose object names the files of the precompiled header from the checkout on, as all others: clang takes
+   * their names from the header, where they begin at the drive. The option names a folder, so it counts nowhere.
+   */
   inline Words WithoutFolder(
     System& system,
     Words command,
@@ -607,7 +670,9 @@ namespace scfa::compile
     return command;
   }
 
-  /** <state> as a word, "" when it cannot be told. */
+  /**
+   * <state> as a word, "" when it cannot be told.
+   */
   inline std::string AsWord(
     const FileState& state
   )
@@ -622,8 +687,10 @@ namespace scfa::compile
     return word;
   }
 
-  /** A digest of <files> as they are on the drive, or "". Their times would not do: a header lives for days, and one
-   * that a program writes through a view of it in memory keeps its times. */
+  /**
+   * A digest of <files> as they are on the drive, or "". Their times would not do: a header lives for days, and one
+   * that a program writes through a view of it in memory keeps its times.
+   */
   inline std::string BytesOf(
     System& system,
     const Words& files
@@ -639,7 +706,9 @@ namespace scfa::compile
     return IsDigest(digest) ? digest : "";
   }
 
-  /** Takes the lines of /showIncludes out of <messages>. */
+  /**
+   * Takes the lines of /showIncludes out of <messages>.
+   */
   inline std::string TakeShown(
     std::string& messages
   )
@@ -656,8 +725,10 @@ namespace scfa::compile
     return shown;
   }
 
-  /** Prints the digest in the place of the text, which so reaches no file: ccache writes what this prints into its
-   * cache and reads it there, also when it then finds the object, and the text of an average source has 15 MB. */
+  /**
+   * Prints the digest in the place of the text, which so reaches no file: ccache writes what this prints into its
+   * cache and reads it there, also when it then finds the object, and the text of an average source has 15 MB.
+   */
   inline int Read(
     System& system,
     Words command
@@ -699,14 +770,16 @@ namespace scfa::compile
     return Save(system, *note) && system.Print(false, text.digest + "\n") ? 0 : 1;
   }
 
-  /** The folders on the way from the checkout or the build folder to <names>, each with its state. A name leads there
+  /**
+   * The folders on the way from the checkout or the build folder to <names>, each with its state. A name leads there
    * also by its whole path or in a roundabout way, so the two are known by their number and not by their name. Nothing
    * when a look fails: then nobody can say where a name leads.
    *
    * The source of a precompiled header stands in the folder of the object or in one above it. These change all the
    * time: this compile writes there, and Ninja makes the folders of the next ones. The file that Launch keeps open
    * beside the object holds them in their place, as Windows renames no folder with an open file in it or below it. So
-   * the number of these is enough. */
+   * the number of these is enough.
+   */
   inline std::optional<std::map<std::string, FileState>> FoldersOf(
     System& system,
     const Words& names
@@ -773,7 +846,9 @@ namespace scfa::compile
     return inside;
   }
 
-  /** What tells that a file or a folder on the way to one was written since. */
+  /**
+   * What tells that a file or a folder on the way to one was written since.
+   */
   struct States
   {
     std::map<std::string, FileState> files;
@@ -782,9 +857,11 @@ namespace scfa::compile
     bool operator==(const States&) const = default;
   };
 
-  /** Those of <opened> and of the folders on the way to <listed>: a folder that was swapped for another one and put
+  /**
+   * Those of <opened> and of the folders on the way to <listed>: a folder that was swapped for another one and put
    * back brings its files back as they were, and only its own times have moved. Nothing when nobody can tell: some
-   * volumes have no number for a file, and without its state one of <listed> may have been another one for a moment. */
+   * volumes have no number for a file, and without its state one of <listed> may have been another one for a moment.
+   */
   inline std::optional<States> StatesOf(
     System& system,
     const Words& listed,
@@ -886,7 +963,9 @@ namespace scfa::compile
 
   // ---- The launcher ----
 
-  /** Whether <path> begins with <folder>. On Windows a name has no case, and either slash. */
+  /**
+   * Whether <path> begins with <folder>. On Windows a name has no case, and either slash.
+   */
   inline bool IsIn(
     std::string_view path,
     std::string_view folder,
@@ -904,18 +983,22 @@ namespace scfa::compile
       (path.size() == folder.size() || plain(path[folder.size()]) == plain('/'));
   }
 
-  /** The folder of the checkout as the build names it, and as the compiler is to see it. */
+  /**
+   * The folder of the checkout as the build names it, and as the compiler is to see it.
+   */
   struct Folders
   {
     std::string checkout;
     std::string checkoutFromBuild;
   };
 
-  /** <word> with a path in the checkout given from the build folder on, where the compiler runs. clang-cl hashes the
+  /**
+   * <word> with a path in the checkout given from the build folder on, where the compiler runs. clang-cl hashes the
    * path of a source into names, and a path of an option names the object; so both are the same in every checkout.
    * A file of the build folder is named through the checkout too: the linker, which writes whole paths for the
    * debugger, puts one folder before all of them. Only where the compiler opens the path: a definition has another
-   * meaning then. */
+   * meaning then.
+   */
   inline std::string Relative(
     const std::string& word,
     const Folders& folders,
@@ -958,7 +1041,9 @@ namespace scfa::compile
     return word;
   }
 
-  /** What ccache gets for <command>, or nothing when this is no compile for the cache. */
+  /**
+   * What ccache gets for <command>, or nothing when this is no compile for the cache.
+   */
   inline std::optional<Words> ForTheCache(
     System& system,
     const Words& command
@@ -1050,9 +1135,11 @@ namespace scfa::compile
     return "";
   }
 
-  /** Makes the precompiled header <file> with <command>. When all its files were the same before and after, and gave
+  /**
+   * Makes the precompiled header <file> with <command>. When all its files were the same before and after, and gave
    * the same text, that is noted for the sources that are compiled with it; else they are compiled without the cache.
-   * The header itself is never kept: it is large, and every one of the same text gives the same objects. */
+   * The header itself is never kept: it is large, and every one of the same text gives the same objects.
+   */
   inline int MakeHeader(
     System& system,
     const Words& command,
@@ -1199,8 +1286,10 @@ namespace scfa::compile
     return system.Run(known ? WithoutFolder(system, command, *known) : command);
   }
 
-  /** The words of a command line as a program of Windows takes them:
-   * https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments */
+  /**
+   * The words of a command line as a program of Windows takes them:
+   * https://learn.microsoft.com/cpp/c-language/parsing-c-command-line-arguments
+   */
   inline Words WordsOf(
     std::string_view line
   )

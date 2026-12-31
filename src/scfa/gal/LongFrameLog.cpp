@@ -21,7 +21,9 @@ namespace scfa::gal
       return std::chrono::duration<double, std::milli>(duration).count();
     }
 
-    /** The frame thread's clock. Parts are entered on other threads too (a worker reads one); those don't count. */
+    /**
+     * The frame thread's clock. Parts are entered on other threads too (a worker reads one); those don't count.
+     */
     struct FrameClock
     {
       FramePartTimes parts{};

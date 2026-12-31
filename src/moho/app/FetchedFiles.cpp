@@ -19,10 +19,14 @@
 
 namespace
 {
-  /** In a folder of the cache: how many files Install left there (Whole). */
+  /**
+   * In a folder of the cache: how many files Install left there (Whole).
+   */
   constexpr const char* kWholeFile = ".whole";
 
-  /** The files in `folder` and below, without that one. */
+  /**
+   * The files in `folder` and below, without that one.
+   */
   std::size_t CountFiles(
     const std::filesystem::path& folder
   )
@@ -37,7 +41,9 @@ namespace
     return files;
   }
 
-  /** Whether FAF's init file mounts the file at `path` of a map or mod somewhere else than in its folder. */
+  /**
+   * Whether FAF's init file mounts the file at `path` of a map or mod somewhere else than in its folder.
+   */
   bool MountedElsewhere(
     std::string path
   )
@@ -53,7 +59,9 @@ namespace
     return false;
   }
 
-  /** `<Documents>/<another name>/<Company>/<Product>`: the folders beside `product`'s that are the game's too. */
+  /**
+   * `<Documents>/<another name>/<Company>/<Product>`: the folders beside `product`'s that are the game's too.
+   */
   std::vector<std::filesystem::path> OtherNames(
     const std::filesystem::path& product
   )
@@ -73,7 +81,9 @@ namespace
     return found;
   }
 
-  /** The files in `folder` and below. */
+  /**
+   * The files in `folder` and below.
+   */
   std::vector<std::filesystem::path> FilesBelow(
     const std::filesystem::path& folder
   )
@@ -89,7 +99,9 @@ namespace
     return files;
   }
 
-  /** Takes `folder` away if nothing but empty folders is in it. */
+  /**
+   * Takes `folder` away if nothing but empty folders is in it.
+   */
   void RemoveEmpty(
     const std::filesystem::path& folder
   )
@@ -105,7 +117,9 @@ namespace
     std::filesystem::remove(folder, error); // refuses one that isn't empty
   }
 
-  /** Whether `a` and `b` are one file's copies: as long, and written at the same time. */
+  /**
+   * Whether `a` and `b` are one file's copies: as long, and written at the same time.
+   */
   bool SameFile(
     const std::filesystem::path& a,
     const std::filesystem::path& b

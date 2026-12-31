@@ -60,7 +60,9 @@
                          "xmm6",                                                                                       \
                          "xmm7")
 
-/// The results of `SCFA_X87` without their parentheses.
+/**
+ * The results of `SCFA_X87` without their parentheses.
+ */
 #define SCFA_X87_LIST(...) __VA_ARGS__
 
 #endif

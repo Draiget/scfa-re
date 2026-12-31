@@ -45,7 +45,9 @@ namespace moho
     return {cornerX + 0.5f * (sizeX * c - sizeZ * s), cornerZ + 0.5f * (sizeX * s + sizeZ * c)};
   }
 
-  /** What a scorch leaves: the radius of its crater, and of burnt ground with no crater round that (0: none). */
+  /**
+   * What a scorch leaves: the radius of its crater, and of burnt ground with no crater round that (0: none).
+   */
   struct HitMarkSize
   {
     float crater;
@@ -71,10 +73,14 @@ namespace moho
     return {std::min(kPlain + 0.3f * (burnt - kPlain), kLargest), 0.5f * across / kSootReach};
   }
 
-  /** No snow lies anywhere at a smaller amount than this (WeatherSnowCover in WeatherSnow.h). */
+  /**
+   * No snow lies anywhere at a smaller amount than this (WeatherSnowCover in WeatherSnow.h).
+   */
   inline constexpr float kHitMarkSnowLies = 0.25f;
 
-  /** Whether a mark last hit at the snow amount `snowAt` lies on the snow, and not on the ground under it. */
+  /**
+   * Whether a mark last hit at the snow amount `snowAt` lies on the snow, and not on the ground under it.
+   */
   [[nodiscard]] inline bool HitMarkOnSnow(
     const float snowAt
   )
@@ -99,7 +105,9 @@ namespace moho
     return (1.0f - buried) * (1.0f - 0.85f * snow * std::clamp((calmTicks - 300.0f) / 600.0f, 0.0f, 1.0f));
   }
 
-  /** How coarsely a layer of marks is shaded. */
+  /**
+   * How coarsely a layer of marks is shaded.
+   */
   enum class HitMarkShading : std::uint8_t
   {
     EveryPixel,
@@ -137,7 +145,9 @@ namespace moho
   class HitMarks
   {
   public:
-    /** Which marks a pass draws: on the ground, before the snow covers it, or those made on snow that lay already. */
+    /**
+     * Which marks a pass draws: on the ground, before the snow covers it, or those made on snow that lay already.
+     */
     enum class Layer
     {
       Ground,
@@ -148,10 +158,14 @@ namespace moho
 
     [[nodiscard]] bool IsActive();
 
-    /** Whether `Render` takes the bound colour target itself for the ground's colour (`ren_HitMarksLean`). */
+    /**
+     * Whether `Render` takes the bound colour target itself for the ground's colour (`ren_HitMarksLean`).
+     */
     [[nodiscard]] static bool ReadsFrame();
 
-    /** Whether the grass sees the marks on the ground among the decals and keeps off them (`ren_HitMarksGrass`). */
+    /**
+     * Whether the grass sees the marks on the ground among the decals and keeps off them (`ren_HitMarksGrass`).
+     */
     [[nodiscard]] bool ClearsGrass() const;
 
     /**
@@ -160,7 +174,9 @@ namespace moho
      */
     bool Add(const SDecalInfo& decal);
 
-    /** Picks the layer's marks the view shows; false when there is none, and nothing needs to be copied or drawn. */
+    /**
+     * Picks the layer's marks the view shows; false when there is none, and nothing needs to be copied or drawn.
+     */
     [[nodiscard]] bool Collect(Layer layer, const GeomCamera3& camera, const STIMap& map, int width, int height);
 
     /**
@@ -195,7 +211,9 @@ namespace moho
       bool live = false;
     };
 
-    /** Which marks' ground overlaps (HitMarkOverlaps), by place in mRecords, and which mark each place held then. */
+    /**
+     * Which marks' ground overlaps (HitMarkOverlaps), by place in mRecords, and which mark each place held then.
+     */
     struct Lists
     {
       std::vector<std::uint32_t> born;
@@ -203,7 +221,9 @@ namespace moho
       std::vector<std::uint32_t> listed;
     };
 
-    /** A way the shaders are built (HitMarkShaders), made when it is first drawn with. */
+    /**
+     * A way the shaders are built (HitMarkShaders), made when it is first drawn with.
+     */
     struct Programs
     {
       std::shared_ptr<scfa::gal::GpuProgram> draw;
@@ -211,18 +231,26 @@ namespace moho
       bool tried = false;
     };
 
-    /** Picks the shaders by `ren_HitMarksLean` and what the device can do, the plain ones if those don't build. */
+    /**
+     * Picks the shaders by `ren_HitMarksLean` and what the device can do, the plain ones if those don't build.
+     */
     [[nodiscard]] bool ChoosePrograms();
 
-    /** Whether one way's programs are there; the first call for it makes them. */
+    /**
+     * Whether one way's programs are there; the first call for it makes them.
+     */
     [[nodiscard]] bool Build(HitMarkShaders shaders);
 
-    /** Drops the marks whose time is over, those of another game, and those a rewound replay hasn't made yet. */
+    /**
+     * Drops the marks whose time is over, those of another game, and those a rewound replay hasn't made yet.
+     */
     void Tidy();
 
     void Remove(std::size_t index);
 
-    /** Keeps one more mark; with all places taken the crater longest unhit makes room. */
+    /**
+     * Keeps one more mark; with all places taken the crater longest unhit makes room.
+     */
     void Keep(const Record& made);
 
     scfa::gal::Device* mDevice = nullptr;

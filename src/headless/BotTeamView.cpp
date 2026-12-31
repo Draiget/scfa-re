@@ -29,7 +29,9 @@ namespace scfa::headless
     constexpr std::uint32_t kPropKind = 2u; // top 4 bits of a prop's id
     constexpr int kStartBeats = 10;         // the map's own props, and those its script adds as the game starts
 
-    /** A Lua position's x and z; false for anything else. */
+    /**
+     * A Lua position's x and z; false for anything else.
+     */
     [[nodiscard]] bool ReadPlace(
       const LuaPlus::LuaObject& place,
       SBotPlace& out
@@ -58,7 +60,9 @@ namespace scfa::headless
       AppendFloat(out, place.z);
     }
 
-    /** Adds `,"key":<open>items<close>` when there are items, and empties them. */
+    /**
+     * Adds `,"key":<open>items<close>` when there are items, and empties them.
+     */
     void TakeList(
       std::string& line,
       const char* const key,
@@ -177,7 +181,9 @@ namespace scfa::headless
     (void)packet.mStream->VirtSeek(scfa::Stream::ModeReceive, scfa::Stream::OriginBegin, 0);
   }
 
-  // {entity id: {mass, position} | false}: what the script's reclaim labels are made of.
+  /**
+   * {entity id: {mass, position} | false}: what the script's reclaim labels are made of.
+   */
   void CBotTeamView::TakeProps(
     const LuaPlus::LuaObject& reclaim,
     const int beat

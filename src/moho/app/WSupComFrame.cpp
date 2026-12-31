@@ -18,8 +18,10 @@
 
 namespace
 {
-  // Another mode comes with several messages, and one display's moves the next: full screen follows once they stop for
-  // kDisplaySettleMs (WSupComFrame::FollowDisplay).
+  /**
+   * Another mode comes with several messages, and one display's moves the next: full screen follows once they stop for
+   * kDisplaySettleMs (WSupComFrame::FollowDisplay).
+   */
   constexpr float kDisplaySettleMs = 300.0f;
   constexpr int kDisplayRetries = 10; // a device that doesn't take the size is asked again so often
   bool sDisplayPending = false;
@@ -27,9 +29,11 @@ namespace
   scfa::time::Timer sDisplayTimer;
 
 #if SCFA_PLATFORM_POSIX
-  // A tiling window manager or a drag sends a size change every frame; the device follows once
-  // they stop for kResizeSettleMs (WSupComFrame::ApplyPendingResize). A bind the device refuses is
-  // tried again kResizeRetries times, then left until the next size change.
+  /**
+   * A tiling window manager or a drag sends a size change every frame; the device follows once
+   * they stop for kResizeSettleMs (WSupComFrame::ApplyPendingResize). A bind the device refuses is
+   * tried again kResizeRetries times, then left until the next size change.
+   */
   constexpr float kResizeSettleMs = 150.0f;
   constexpr int kResizeRetries = 10;
   bool sResizePending = false;
@@ -38,7 +42,9 @@ namespace
   bool sFrameTookFullscreen = false; // since the game's mode became full screen (FollowNow)
 #endif
 
-  // The system-menu items CScApp's AppendLuaDebuggerSystemMenu adds.
+  /**
+   * The system-menu items CScApp's AppendLuaDebuggerSystemMenu adds.
+   */
   constexpr int kSupComFrameSysCommandToggleLogDialog = 1;
   constexpr int kSupComFrameSysCommandLuaDebugger = 2;
 
@@ -151,15 +157,19 @@ namespace
     return platform::window::kFollowsSystemFullscreen && !moho::gAppWindowed;
   }
 
-  /** @brief Whether the system shows the main window full screen, whoever asked for it; false without one. */
+  /**
+   * @brief Whether the system shows the main window full screen, whoever asked for it; false without one.
+   */
   [[nodiscard]] bool FrameIsFullscreen()
   {
     const auto* const frame = static_cast<const ShellTopLevelWindow*>(moho::sMainWindow);
     return frame != nullptr && platform::window::IsFullscreen(frame->GetPlatformWindow());
   }
 
-  // True while the device's head 0 is a window (not full screen) the frame's size should follow. Head::mWindowed is the
-  // full-screen flag (CScApp::CreateAppFrame picks the full-screen frame style when it is set).
+  /**
+   * True while the device's head 0 is a window (not full screen) the frame's size should follow. Head::mWindowed is the
+   * full-screen flag (CScApp::CreateAppFrame picks the full-screen frame style when it is set).
+   */
   [[nodiscard]] bool DeviceFollowsFrame()
   {
     if (moho::sDeviceLock || moho::ren_Viewport == nullptr || !scfa::gal::Device::IsReady()) {
@@ -177,7 +187,9 @@ namespace
   }
 
 #if SCFA_PLATFORM_POSIX
-  /** @brief FollowFrame for the frame and the device as they are now; Window without a device or with two heads. */
+  /**
+   * @brief FollowFrame for the frame and the device as they are now; Window without a device or with two heads.
+   */
   [[nodiscard]] moho::FrameFollow FollowNow()
   {
     if (!FollowsSystemFullscreen() || moho::ren_Viewport == nullptr || !scfa::gal::Device::IsReady()) {
@@ -196,7 +208,9 @@ namespace
   }
 #endif
 
-  // The device's head 0 size, or -1 when there is no device.
+  /**
+   * The device's head 0 size, or -1 when there is no device.
+   */
   void DeviceHeadSize(
     int& width,
     int& height
@@ -232,7 +246,9 @@ WSupComFrame::WSupComFrame(
   SetIcon(ShellIcon(SHELL_T("IDI_WIN_FAICON"), SHELL_BITMAP_TYPE_ICO_RESOURCE));
 }
 
-// The deleting destructor is the compiler's.
+/**
+ * The deleting destructor is the compiler's.
+ */
 BEGIN_EVENT_TABLE(
   WSupComFrame,
   ShellFrame
@@ -253,7 +269,9 @@ END_EVENT_TABLE()
 
 namespace
 {
-  /** Whether the battle behind the launcher loads (data/scfa/modules/lua/ui/launcher/battle.lua): nobody plays it. */
+  /**
+   * Whether the battle behind the launcher loads (data/scfa/modules/lua/ui/launcher/battle.lua): nobody plays it.
+   */
   [[nodiscard]] bool MenuBattleLoads()
   {
     LuaPlus::LuaState* const state = moho::USER_GetLuaState();
@@ -272,7 +290,9 @@ namespace
     return false;
   }
 
-  /** Whether a match or a replay runs or loads. The battle behind the launcher is neither. */
+  /**
+   * Whether a match or a replay runs or loads. The battle behind the launcher is neither.
+   */
   [[nodiscard]] bool InMatch()
   {
     const moho::CWldSession* const session = moho::WLD_GetActiveSession();

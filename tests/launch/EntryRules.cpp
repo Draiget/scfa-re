@@ -23,7 +23,9 @@ namespace
 
   // ---- The root ----
 
-  /** All that the root holds, and why it cannot be elsewhere. */
+  /**
+   * All that the root holds, and why it cannot be elsewhere.
+   */
   const std::map<std::string, std::string> kRoot{
     {".clang-format", "clang-format looks for it from the source upwards"},
     {".clang-tidy", "clang-tidy looks for it from the source upwards"},
@@ -47,7 +49,9 @@ namespace
     {kCmd, "the command, for cmd and PowerShell"},
   };
 
-  /** The names of all that git tracks, without a text: a file in the root may be of any kind. */
+  /**
+   * The names of all that git tracks, without a text: a file in the root may be of any kind.
+   */
   const Texts& Tracked()
   {
     static const Texts names = [] {
@@ -121,7 +125,9 @@ namespace
 
   // ---- The two files ----
 
-  /** Lines of the two files that do more than to find CMake and to hand on what was typed. */
+  /**
+   * Lines of the two files that do more than to find CMake and to hand on what was typed.
+   */
   Breaches LogicInTheStarters(
     const Texts& texts
   )
@@ -332,7 +338,9 @@ namespace
 
   constexpr const char* kScripts = "docs/development/SCRIPTS.md";
 
-  /** Its ending says it, or a first line that names the program to start it with. */
+  /**
+   * Its ending says it, or a first line that names the program to start it with.
+   */
   bool IsAScript(
     const std::string& file,
     const std::string& text
@@ -343,7 +351,9 @@ namespace
     return std::regex_match(file, script) || (text.starts_with("#!") && !std::regex_match(file, other));
   }
 
-  /** Scripts that no row of the page names, and paths of the page without a script. */
+  /**
+   * Scripts that no row of the page names, and paths of the page without a script.
+   */
   Breaches ScriptsWithoutARow(
     const Texts& texts
   )
@@ -451,7 +461,9 @@ namespace
     });
   }
 
-  /** Texts that name the command where it is not, or a file to double-click that is not there. */
+  /**
+   * Texts that name the command where it is not, or a file to double-click that is not there.
+   */
   Breaches PlacesThatAreNotThere(
     const Texts& texts
   )
@@ -552,7 +564,9 @@ namespace
 
   // ---- Calls ----
 
-  /** Scripts, workflows and guides that call the command by its path with a word that it does not know. */
+  /**
+   * Scripts, workflows and guides that call the command by its path with a word that it does not know.
+   */
   Breaches CallsOfNoCommand(
     const Texts& texts
   )
@@ -666,7 +680,9 @@ namespace
 
   // ---- The workflows ----
 
-  /** Workflows that miss a change of the command, and what the one that types it has lost. */
+  /**
+   * Workflows that miss a change of the command, and what the one that types it has lost.
+   */
   Breaches WorkflowsThatMissTheCommand(
     const Texts& texts
   )

@@ -387,31 +387,43 @@ namespace
   constexpr std::uint32_t kCartographicTextureUsageStatic = 1U;
   constexpr std::uint32_t kCartographicTextureMipLevels = 1U;
 
-  // GAL surface-format tokens as written into TextureContext::format_.
+  /**
+   * GAL surface-format tokens as written into TextureContext::format_.
+   */
   constexpr std::uint32_t kCartographicElevationTextureFormat = 14U;
   constexpr std::uint32_t kCartographicHypsometricTextureFormat = 2U;
   constexpr std::uint32_t kCartographicTopographicTextureFormat = 5U;
 
-  // Both lookup ramps are one row of 256 texels indexed by normalized height.
+  /**
+   * Both lookup ramps are one row of 256 texels indexed by normalized height.
+   */
   constexpr std::int32_t kCartographicRampTexelCount = 256;
 
-  // The elevation map is a two-channel 16-bit surface; only the first channel
-  // carries the packed height, so consecutive texels are two words apart.
+  /**
+   * The elevation map is a two-channel 16-bit surface; only the first channel
+   * carries the packed height, so consecutive texels are two words apart.
+   */
   constexpr std::ptrdiff_t kCartographicElevationTexelWordStride = 2;
 
-  // InitializeTerrainTextures clamps the requested contour count into [1, 100].
+  /**
+   * InitializeTerrainTextures clamps the requested contour count into [1, 100].
+   */
   constexpr std::int32_t kCartographicMinTopographicBands = 1;
   constexpr std::int32_t kCartographicMaxTopographicBands = 100;
 
   constexpr float kCartographicHeightWordScale = 1.0f / 128.0f;
   constexpr float kCartographicHeightWordsPerUnit = 128.0f;
 
-  // Sentinel written into the elevation lanes when the map has no water.
+  /**
+   * Sentinel written into the elevation lanes when the map has no water.
+   */
   constexpr float kCartographicNoWaterElevation = -10000.0f;
 
   constexpr float kCartographicInverseRampRange = 1.0f / 255.0f;
 
-  // Topographic contour shading maps a band ceiling onto [16, 255].
+  /**
+   * Topographic contour shading maps a band ceiling onto [16, 255].
+   */
   constexpr float kCartographicContourShadeScale = 239.0f;
   constexpr float kCartographicContourShadeBias = 16.0f;
   constexpr std::int32_t kCartographicContourShadeMinimum = 16;
@@ -524,12 +536,16 @@ namespace
   // ---------------------------------------------------------------------
   // Render-arm constants.
 
-  // Opaque black, the colour `RenderTerrainStage0` clears the offscreen
-  // cartographic frame to.
+  /**
+   * Opaque black, the colour `RenderTerrainStage0` clears the offscreen
+   * cartographic frame to.
+   */
   constexpr std::uint32_t kCartographicFrameClearColor = 0xFF000000u;
 
-  // Opaque white, the colour `Cartographic::Render` clears the head to just
-  // before the UI pass.
+  /**
+   * Opaque white, the colour `Cartographic::Render` clears the head to just
+   * before the UI pass.
+   */
   constexpr std::uint32_t kCartographicHeadClearColor = 0xFFFFFFFFu;
 
   constexpr float kCartographicClearDepth = 1.0f;
@@ -537,21 +553,29 @@ namespace
 
   constexpr float kCartographicHalfTexel = 0.5f;
 
-  // Top-left corner of the composite quad in screen space, byte-verified
-  // 0xBF000000.
+  /**
+   * Top-left corner of the composite quad in screen space, byte-verified
+   * 0xBF000000.
+   */
   constexpr float kCartographicScreenQuadOrigin = -0.5f;
 
-  // The `1.0f` the composite quad uses for `z`, `rhw` and the far texture
-  // coordinates. Held, byte-verified 0x3F800000.
+  /**
+   * The `1.0f` the composite quad uses for `z`, `rhw` and the far texture
+   * coordinates. Held, byte-verified 0x3F800000.
+   */
   constexpr float kCartographicScreenQuadUnit = 1.0f;
 
   constexpr float kCartographicScreenQuadZero = 0.0f;
 
-  // Four `(x, y, z, rhw, u, v)` corners, 24 bytes each.
+  /**
+   * Four `(x, y, z, rhw, u, v)` corners, 24 bytes each.
+   */
   constexpr std::size_t kCartographicFrameVertexFloatCount = 24U;
   constexpr std::uint32_t kCartographicFrameVertexByteSize = 96U;
 
-  // Head viewport depth range used by both `SetViewport` payloads.
+  /**
+   * Head viewport depth range used by both `SetViewport` payloads.
+   */
   constexpr float kCartographicViewportMinDepth = 0.0f;
   constexpr float kCartographicViewportMaxDepth = 1.0f;
 
@@ -886,7 +910,9 @@ namespace moho
     }
   }
 
-  /** Deserializes one batch payload from `reader` at the given map version. The wire format is:. */
+  /**
+   * Deserializes one batch payload from `reader` at the given map version. The wire format is:.
+   */
   void CartographicDecalBatch::Read(
     const std::uint32_t version,
     scfa::BinaryReader& reader
@@ -1268,8 +1294,10 @@ namespace moho
 
   namespace
   {
-    /// Added in our engine implementation: `WaterBodiesGeneration` of the map the textures
-    /// were last built for.
+    /**
+     * Added in our engine implementation: `WaterBodiesGeneration` of the map the textures
+     * were last built for.
+     */
     std::uint32_t sCartographicWaterBodies = 0;
   } // namespace
 
@@ -1614,7 +1642,9 @@ namespace moho
     technique->EndTechnique();
   }
 
-  /// FAF FA-Binary-Patches #158 (Minimap performance improvements): `ren_MinimapRanges`, FAF's own name.
+  /**
+   * FAF FA-Binary-Patches #158 (Minimap performance improvements): `ren_MinimapRanges`, FAF's own name.
+   */
   bool ren_MinimapRanges = true;
   TConVar<bool> gTConVar_ren_MinimapRanges(
     "ren_MinimapRanges",
@@ -1623,7 +1653,9 @@ namespace moho
     &ren_MinimapRanges
   );
 
-  /// FAF FA-Binary-Patches #158 switch: 1 brings back the debug overlays drawn into the minimap.
+  /**
+   * FAF FA-Binary-Patches #158 switch: 1 brings back the debug overlays drawn into the minimap.
+   */
   bool ren_MinimapDebugOverlays = false;
   TConVar<bool> gTConVar_ren_MinimapDebugOverlays(
     "ren_MinimapDebugOverlays",
@@ -1633,7 +1665,9 @@ namespace moho
     &ren_MinimapDebugOverlays
   );
 
-  /// Added in our engine implementation: how often the minimap is drawn anew.
+  /**
+   * Added in our engine implementation: how often the minimap is drawn anew.
+   */
   int ren_MinimapFps = 60;
   TConVar<int> gTConVar_ren_MinimapFps(
     "ren_MinimapFps",
@@ -1646,7 +1680,9 @@ namespace moho
 
   namespace
   {
-    /// Added in our engine implementation (`ren_MinimapFps`): the minimap's last drawn picture on one head.
+    /**
+     * Added in our engine implementation (`ren_MinimapFps`): the minimap's last drawn picture on one head.
+     */
     struct MinimapKeep
     {
       ID3DDeviceResources::RenderTargetHandle picture;
@@ -1660,7 +1696,9 @@ namespace moho
     };
     std::array<MinimapKeep, 4> sMinimapKeep;
 
-    /// The view's rectangle on the head, or false when it is not wholly on it or too small to be worth keeping.
+    /**
+     * The view's rectangle on the head, or false when it is not wholly on it or too small to be worth keeping.
+     */
     [[nodiscard]] bool MinimapPlace(
       const D3DVIEWPORT9& viewport,
       const scfa::gal::Head& head,
@@ -1683,7 +1721,9 @@ namespace moho
       return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom;
     }
 
-    /// Releases the kept pictures with the rest of the minimap's device objects.
+    /**
+     * Releases the kept pictures with the rest of the minimap's device objects.
+     */
     void DropMinimapKeeps()
     {
       for (MinimapKeep& keep : sMinimapKeep) {

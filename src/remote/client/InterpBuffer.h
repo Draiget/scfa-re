@@ -49,7 +49,9 @@ namespace scfa::remote::client
     Synthesized, // made up by the client
   };
 
-  /** What the driver stamps on a packet: which beat's data it holds and where on the display it stands. */
+  /**
+   * What the driver stamps on a packet: which beat's data it holds and where on the display it stands.
+   */
   struct SBeatStamp
   {
     EBeatKind kind = EBeatKind::Real;
@@ -113,11 +115,17 @@ namespace scfa::remote::client
   class CInterpBuffer
   {
   public:
-    /** Views whose lateness sizes the depth: 20 s of game at speed 0. */
+    /**
+     * Views whose lateness sizes the depth: 20 s of game at speed 0.
+     */
     static constexpr std::size_t kWindow = 200;
-    /** Views needed before the depth adapts. */
+    /**
+     * Views needed before the depth adapts.
+     */
     static constexpr std::size_t kWarmup = 20;
-    /** A shorter target waits this long before the depth goes down a beat. */
+    /**
+     * A shorter target waits this long before the depth goes down a beat.
+     */
     static constexpr double kShrinkSeconds = 10.0;
     /**
      * With two beats or more to give back, each goes after this long: the whole window of views says the depth is
@@ -134,14 +142,18 @@ namespace scfa::remote::client
      * resend after a lost datagram comes within a round trip or two, well inside it.
      */
     static constexpr double kOutageSeconds = 0.6;
-    /** After an outage, views that come less than this many beats after the one before are its burst. */
+    /**
+     * After an outage, views that come less than this many beats after the one before are its burst.
+     */
     static constexpr double kBurstGapBeats = 0.5;
     /**
      * A view found after the link had gone unread for more than this many beats (a busy game thread, with no thread
      * reading the link) has no arrival time to measure: it and the views that come with it don't size the depth.
      */
     static constexpr double kReadGapBeats = 0.5;
-    /** `Skew` per beat of depth off the target (`wld_SkewRateAdjustBase` 1.03: 3 % faster or slower per beat). */
+    /**
+     * `Skew` per beat of depth off the target (`wld_SkewRateAdjustBase` 1.03: 3 % faster or slower per beat).
+     */
     static constexpr double kSkewPerBeat = 1.0;
     /**
      * Issue #717: after a long frame the session's own clock makes up for it over its next ten frames (their mean
@@ -150,16 +162,26 @@ namespace scfa::remote::client
      */
     static constexpr double kRepayBeats = 1.0;
     static constexpr double kRepaySeconds = 1.0;
-    /** The most `Skew` either way: past `wld_SkewRateAdjustMax`'s 15 % the session clamps it anyway. */
+    /**
+     * The most `Skew` either way: past `wld_SkewRateAdjustMax`'s 15 % the session clamps it anyway.
+     */
     static constexpr double kMaxSkew = 5.0;
-    /** Gaps between views that measure the server's pace: 3 s of game at speed 0. */
+    /**
+     * Gaps between views that measure the server's pace: 3 s of game at speed 0.
+     */
     static constexpr std::size_t kPaceWindow = 30;
-    /** Gaps needed before the pace steers the display. */
+    /**
+     * Gaps needed before the pace steers the display.
+     */
     static constexpr std::size_t kPaceWarmup = 10;
-    /** A pace outside these is held to them (a server at half speed; one a quarter fast while it catches up). */
+    /**
+     * A pace outside these is held to them (a server at half speed; one a quarter fast while it catches up).
+     */
     static constexpr double kLeastPace = 0.5;
     static constexpr double kMostPace = 1.25;
-    /** The longest the session is made to wait for the depth: at the game's start, and while the game stands. */
+    /**
+     * The longest the session is made to wait for the depth: at the game's start, and while the game stands.
+     */
     static constexpr double kMostHoldSeconds = 1.0;
 
     void Configure(const SInterpConfig& config) noexcept;
@@ -167,7 +189,9 @@ namespace scfa::remote::client
     {
       return mConfig;
     }
-    /** The beat's length in seconds at the server's sim rate (0.1 at speed 0). */
+    /**
+     * The beat's length in seconds at the server's sim rate (0.1 at speed 0).
+     */
     void SetBeatSeconds(double seconds) noexcept;
 
     /**
@@ -189,20 +213,28 @@ namespace scfa::remote::client
      * depth, which starts from its least again.
      */
     void OnLoaded() noexcept;
-    /** The session took a packet with this stamp. */
+    /**
+     * The session took a packet with this stamp.
+     */
     void OnTaken(const SBeatStamp& stamp, double now) noexcept;
 
-    /** `ISTIDriver::GetSimSpeed` for `WLD_GetSimRate`'s skew: positive slows the display, negative hurries it. */
+    /**
+     * `ISTIDriver::GetSimSpeed` for `WLD_GetSimRate`'s skew: positive slows the display, negative hurries it.
+     */
     [[nodiscard]] double Skew(double now) const noexcept;
     /**
      * The server's beats a second against the game speed's own, over the last views (1 until enough have come, and
      * with the buffer off). The session's display runs at this times the game speed (`SessionDisplayPace`).
      */
     [[nodiscard]] double ServerPace() const noexcept;
-    /** The depth the buffer steers to, in beats (0 when off). */
+    /**
+     * The depth the buffer steers to, in beats (0 when off).
+     */
     [[nodiscard]] std::int32_t TargetDepth() const noexcept;
-    /** Beats between the newest view and what the display shows now (fractional; negative while it shows made-up
-     * beats). */
+    /**
+     * Beats between the newest view and what the display shows now (fractional; negative while it shows made-up
+     * beats).
+     */
     [[nodiscard]] double Depth(double now) const noexcept;
     [[nodiscard]] const SInterpStats& Stats() const noexcept
     {
@@ -232,7 +264,9 @@ namespace scfa::remote::client
     {
       return mShownTick >= 0 && tick + mTarget > mLastRealBeat && now - mShownAt < kMostHoldSeconds;
     }
-    /** The newest real beat (-1 before the first view). */
+    /**
+     * The newest real beat (-1 before the first view).
+     */
     [[nodiscard]] std::int32_t LastRealBeat() const noexcept
     {
       return mLastRealBeat;
@@ -258,7 +292,9 @@ namespace scfa::remote::client
     double mStallStart = 0.0;
     double mShorterSince = -1.0;  // since when a shorter target would do (-1: not)
     bool mInOutageBurst = false;  // the views coming now are an outage's burst, or a gap's in reading the link
-    /** A view's way here: its arrival minus the server's stamp, and the stretch between two silences it came in. */
+    /**
+     * A view's way here: its arrival minus the server's stamp, and the stretch between two silences it came in.
+     */
     struct STransit
     {
       double seconds = 0.0;
@@ -266,7 +302,9 @@ namespace scfa::remote::client
     };
     std::deque<STransit> mTransits; // the window's views
     std::uint32_t mStretch = 0;     // one more after each silence: the views may be another host's from there on
-    /** One gap between two views: the beats it holds and the seconds of the server's clock it took. */
+    /**
+     * One gap between two views: the beats it holds and the seconds of the server's clock it took.
+     */
     struct SPaceGap
     {
       double beats = 0.0;

@@ -65,7 +65,9 @@ namespace
     }
   };
 
-  /// A unit with its path finder; every path it gets goes into the log.
+  /**
+   * A unit with its path finder; every path it gets goes into the log.
+   */
   class Walker final : public moho::Listener<const moho::SNavPath&>
   {
   public:
@@ -124,7 +126,9 @@ namespace
       mFinder->QueueSearch();
     }
 
-    /// `GoTo` without the last searches' rectangles, which are part of what a record stands for.
+    /**
+     * `GoTo` without the last searches' rectangles, which are part of what a record stands for.
+     */
     void GoToAfresh(
       const moho::SOCellPos goal
     )
@@ -154,14 +158,18 @@ namespace
     std::vector<std::string>& mLog;
   };
 
-  /// A goal no earlier test asked for: the records outlive a world, and the next one may stand at the same address.
+  /**
+   * A goal no earlier test asked for: the records outlive a world, and the next one may stand at the same address.
+   */
   [[nodiscard]] std::int16_t NewGoal()
   {
     static int goals = 0;
     return static_cast<std::int16_t>(88 + goals++ % 32);
   }
 
-  /// Three armies with path queues on one map.
+  /**
+   * Three armies with path queues on one map.
+   */
   class World
   {
   public:
@@ -239,7 +247,9 @@ namespace
       }
     }
 
-    /// One armies phase: `act` runs between the passes and the armies' turns; `budgets` below 0 keep an army away.
+    /**
+     * One armies phase: `act` runs between the passes and the armies' turns; `budgets` below 0 keep an army away.
+     */
     void Step(
       const std::function<void()>& act = {},
       const std::vector<int>& budgets = {kBudget, kBudget, kBudget},
@@ -280,7 +290,9 @@ namespace
     std::vector<std::unique_ptr<moho::CArmyImpl>> mArmies;
   };
 
-  /// The parameter: whether finished searches are recorded and handed over to later ones (sim_PathReplay).
+  /**
+   * The parameter: whether finished searches are recorded and handed over to later ones (sim_PathReplay).
+   */
   class PathQueuePass : public ::testing::TestWithParam<bool>
   {
   protected:
@@ -302,8 +314,10 @@ namespace
       moho::sim_PathReplayCheck = false;
     }
 
-    /// Plays `play` without anything run ahead or recorded, then with passes; the logs must be the same. What the
-    /// passes did.
+    /**
+     * Plays `play` without anything run ahead or recorded, then with passes; the logs must be the same. What the
+     * passes did.
+     */
     static moho::SPathPassCounts ExpectSame(
       const std::function<void(World&)>& play
     )
@@ -337,7 +351,9 @@ namespace
     return info.param ? "Kept" : "Off";
   });
 
-  /// A map with walls, five units an army; each unit with nothing to do gets a goal now and then.
+  /**
+   * A map with walls, five units an army; each unit with nothing to do gets a goal now and then.
+   */
   struct Crowd
   {
     explicit Crowd(
@@ -366,7 +382,9 @@ namespace
       return from + static_cast<int>(mRandom() % static_cast<unsigned>(to - from));
     }
 
-    /// A goal; with mGoals set, one of so many, or no search would ever repeat another.
+    /**
+     * A goal; with mGoals set, one of so many, or no search would ever repeat another.
+     */
     [[nodiscard]] moho::SOCellPos Cell()
     {
       if (mGoals > 0) {
@@ -420,8 +438,10 @@ TEST_P(
   EXPECT_GT(counts.mBuilt, 50u);
 }
 
-// Another unit's state, written by the engine with no script call and no unit moved: a search that went around the unit
-// must not be handed over once the unit no longer counts, nor one that went through it once it does.
+/**
+ * Another unit's state, written by the engine with no script call and no unit moved: a search that went around the unit
+ * must not be handed over once the unit no longer counts, nor one that went through it once it does.
+ */
 TEST_P(
   PathQueuePass,
   ANeighboursStateChangesBeforeTheTurn
@@ -459,7 +479,9 @@ TEST_P(
   }
 }
 
-// The same in a crowd, where searches also stop in the middle.
+/**
+ * The same in a crowd, where searches also stop in the middle.
+ */
 TEST_P(
   PathQueuePass,
   TheStatesInACrowdChangeBeforeTheTurns
@@ -481,7 +503,9 @@ TEST_P(
   EXPECT_GT(counts.mTaken, 50u);
 }
 
-// Ground that is built on, or freed, while the passes run or after them.
+/**
+ * Ground that is built on, or freed, while the passes run or after them.
+ */
 TEST_P(
   PathQueuePass,
   BuildingsGoUpWhileAPassRuns
@@ -510,7 +534,9 @@ TEST_P(
   }
 }
 
-// A finder that is destroyed, sent elsewhere, or sent there again, between its search and the turn.
+/**
+ * A finder that is destroyed, sent elsewhere, or sent there again, between its search and the turn.
+ */
 TEST_P(
   PathQueuePass,
   AFinderIsDestroyedOrQueuedAgainBeforeTheTurn
@@ -552,7 +578,9 @@ TEST_P(
   }
 }
 
-// An army that doesn't come to its queue leaves it as it was, also in the middle of a search.
+/**
+ * An army that doesn't come to its queue leaves it as it was, also in the middle of a search.
+ */
 TEST_P(
   PathQueuePass,
   AnArmyThatDoesNotComeFindsItsQueueAsItWas
@@ -573,7 +601,9 @@ TEST_P(
   EXPECT_GT(counts.mTaken, 50u);
 }
 
-// A turn with less to spend than the pass had, or with more.
+/**
+ * A turn with less to spend than the pass had, or with more.
+ */
 TEST_P(
   PathQueuePass,
   ATurnWithAnotherBudgetThanThePass
@@ -594,8 +624,10 @@ TEST_P(
   EXPECT_GT(counts.mTaken, 50u);
 }
 
-// Two units cross the same ground to rebuild in one pass: the first search rebuilds the cluster for both, and the
-// record of each has to know it. With a wall in it later, neither old path may be handed over.
+/**
+ * Two units cross the same ground to rebuild in one pass: the first search rebuilds the cluster for both, and the
+ * record of each has to know it. With a wall in it later, neither old path may be handed over.
+ */
 TEST_P(
   PathQueuePass,
   TwoSearchesOfAPassReadTheSameNewCluster
@@ -645,9 +677,11 @@ TEST_P(
   EXPECT_GT(paths[0].size(), 100u) << "the closed gap has to matter: " << paths[0];
 }
 
-// Units of two armies ask for the same path. The ground changes after the passes; the first army's search runs again on
-// its turn and is recorded, and that record serves the second army. The next search of that army's pass read the old
-// ground out of what the first one had rebuilt, and must not be handed over.
+/**
+ * Units of two armies ask for the same path. The ground changes after the passes; the first army's search runs again on
+ * its turn and is recorded, and that record serves the second army. The next search of that army's pass read the old
+ * ground out of what the first one had rebuilt, and must not be handed over.
+ */
 TEST_P(
   PathQueuePass,
   ARecordServesTheFirstSearchOfAPass
@@ -688,8 +722,10 @@ TEST_P(
   EXPECT_GE(counts.mClusters, 1u);
 }
 
-// Records are kept and replaced on one army's turn while the passes of the others still run, on ground
-// that changes all the time. Every record is also compared with the search it stands for.
+/**
+ * Records are kept and replaced on one army's turn while the passes of the others still run, on ground
+ * that changes all the time. Every record is also compared with the search it stands for.
+ */
 TEST_P(
   PathQueuePass,
   RecordsAreReplacedWhilePassesRun
@@ -705,7 +741,7 @@ TEST_P(
         world.Step([&] {
           crowd.Orders();
         }, {kBudget, kBudget, kBudget}, step % 2 == 0); // every other step the turns meet running passes
-        for (int i = 0; i < 2; ++i) { // between the steps: the passes begin on ground to rebuild
+        for (int i = 0; i < 2; ++i) {                   // between the steps: the passes begin on ground to rebuild
           const int x = crowd.Pick(4, kMapCells - 10);
           const int z = crowd.Pick(4, kMapCells - 10);
           world.Wall({x, z, x + 2, z + 2}, crowd.Pick(0, 2) != 0);

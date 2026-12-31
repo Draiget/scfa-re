@@ -12,22 +12,34 @@ namespace moho
    * registrations in `RangeRendererStartupRegistrations.cpp`.
    */
 
-  /** Draw range rings for the current selection. */
+  /**
+   * Draw range rings for the current selection.
+   */
   extern bool range_RenderSelected;
 
-  /** Draw range rings for the hovered/highlighted unit. */
+  /**
+   * Draw range rings for the hovered/highlighted unit.
+   */
   extern bool range_RenderHighlighted;
 
-  /** Draw range rings for the pending build placement. */
+  /**
+   * Draw range rings for the pending build placement.
+   */
   extern bool range_RenderBuild;
 
-  /** Fill ring interiors instead of drawing outlines only. */
+  /**
+   * Fill ring interiors instead of drawing outlines only.
+   */
   extern bool range_Fill;
 
-  /** Inner ring thickness coefficient (default 1/1024). */
+  /**
+   * Inner ring thickness coefficient (default 1/1024).
+   */
   extern float range_InnerThicknessCoeff;
 
-  /** Outer ring thickness coefficient (default 1/1024). */
+  /**
+   * Outer ring thickness coefficient (default 1/1024).
+   */
   extern float range_OuterThicknessCoeff;
 
   /**
@@ -88,8 +100,10 @@ namespace moho
    */
   extern bool range_ViewCull;
 
-  /** Merge allied Radar, Sonar, Omni, and CounterIntel range rings into active overlays (0=off, 1=buildings,
-   * 2=all). */
+  /**
+   * Merge allied Radar, Sonar, Omni, and CounterIntel range rings into active overlays (0=off, 1=buildings,
+   * 2=all).
+   */
   extern int range_RenderAlliedIntel;
 
   extern bool ren_Ranges;

@@ -63,16 +63,20 @@
 
 namespace
 {
-  // Exit codes: 0 every recorded checksum matched and the replay reached its end; 1 at least
-  // one mismatch; 2 the replay did not reach its end in time; 3 a crash or fatal error;
-  // 4 bad arguments, or the replay could not be loaded or needs sim fixes this build doesn't have.
+  /**
+   * Exit codes: 0 every recorded checksum matched and the replay reached its end; 1 at least
+   * one mismatch; 2 the replay did not reach its end in time; 3 a crash or fatal error;
+   * 4 bad arguments, or the replay could not be loaded or needs sim fixes this build doesn't have.
+   */
   constexpr int kExitMatched = 0;
   constexpr int kExitMismatch = 1;
   constexpr int kExitIncomplete = 2;
   constexpr int kExitCrash = 3;
   constexpr int kExitBadInput = 4;
 
-  /// `sim_ChecksumPeriod` of the players' games, the period the recorded checksums were taken at.
+  /**
+   * `sim_ChecksumPeriod` of the players' games, the period the recorded checksums were taken at.
+   */
   constexpr int kRecordedChecksumPeriod = 50;
 
   std::string gLabel = "headless";
@@ -125,7 +129,9 @@ namespace
     EndProcess(kExitCrash);
   }
 #else
-  /// The POSIX counterpart of the crash filter: a fatal signal is reported as a crash.
+  /**
+   * The POSIX counterpart of the crash filter: a fatal signal is reported as a crash.
+   */
   void ReplayCrashSignal(
     const int signalNumber,
     siginfo_t* const info,
@@ -145,7 +151,9 @@ namespace
   }
 #endif
 
-  /** The common services every engine app sets up (`IWinApp::AppInitCommonServices`). */
+  /**
+   * The common services every engine app sets up (`IWinApp::AppInitCommonServices`).
+   */
   class ReplayApp final : public moho::IWinApp
   {
   public:
@@ -161,7 +169,9 @@ namespace
     void Destroy() override {}
   };
 
-  /** This program's command line, for the readers it shares with a live player in the game's own process. */
+  /**
+   * This program's command line, for the readers it shares with a live player in the game's own process.
+   */
   [[nodiscard]] scfa::headless::ArgReader CommandLineArgs()
   {
     return [](const char* const name, const std::size_t count, std::vector<std::string>* const values) {
@@ -196,7 +206,9 @@ namespace
     return scfa::headless::ReadNumberOption(CommandLineArgs(), name, value, bad);
   }
 
-  /** A path as UTF-8 text, with the letters that the system's code page doesn't have. */
+  /**
+   * A path as UTF-8 text, with the letters that the system's code page doesn't have.
+   */
   [[nodiscard]] bool ReadPathOption(
     const char* const name,
     std::string& value
@@ -406,7 +418,9 @@ namespace
     );
   }
 
-  /** `/con name=value;name2=value2`, as `InitializeSessionFromCommandLine` runs it. */
+  /**
+   * `/con name=value;name2=value2`, as `InitializeSessionFromCommandLine` runs it.
+   */
   void RunStartupConsoleCommands()
   {
     fa::vector<fa::string> args;

@@ -22,7 +22,9 @@ namespace moho
     std::uint32_t uploadKbps = 0; // 0: not measured
   };
 
-  /** Added in our engine implementation (issue #722): the limits the choice works with. */
+  /**
+   * Added in our engine implementation (issue #722): the limits the choice works with.
+   */
   struct SCarryRules
   {
     bool enabled = true;                      // the lobby host's switch
@@ -30,7 +32,9 @@ namespace moho
     // What one carried player's views take from its host's upload: the busiest 10 seconds of an 8-player server game
     // (docs/measurements/SERVER_NETWORK_MEASUREMENTS.md, "Connection a player needs").
     std::uint32_t kbpsPerCarried = 1700;
-    // The share of its upload a host gives to the players it carries: with 70 % a 10 Mbit/s upload carries four.
+    /**
+     * The share of its upload a host gives to the players it carries: with 70 % a 10 Mbit/s upload carries four.
+     */
     std::uint32_t uploadSharePercent = 70;
     std::uint32_t unmeasuredUploadKbps = 0; // what a host that announced no upload is taken to have
     std::size_t minSimulating = 2;          // so a simulating player leaving doesn't end the game
@@ -40,7 +44,9 @@ namespace moho
     bool ownPrograms = false; // a game that carries nobody: each PC simulates in a program beside its window
   };
 
-  /** Added in our engine implementation (issue #722): why the choice came out as it did, for the lobby to show. */
+  /**
+   * Added in our engine implementation (issue #722): why the choice came out as it did, for the lobby to show.
+   */
   enum class ECarryReason : std::uint8_t
   {
     Split,              // some players simulate and carry the others
@@ -54,7 +60,9 @@ namespace moho
     OwnPrograms,        // nobody is carried: every PC simulates, in a program of its own (net_OwnPrograms)
   };
 
-  /** One carried player and the simulating player whose game sends its orders and builds its view. */
+  /**
+   * One carried player and the simulating player whose game sends its orders and builds its view.
+   */
   struct SCarryAssignment
   {
     std::int32_t uid = 0;
@@ -84,6 +92,8 @@ namespace moho
    */
   [[nodiscard]] SCarryChoice ChooseCarryPlan(std::span<const SCarryPlayer> players, const SCarryRules& rules);
 
-  /** The reason as the lobby shows it. */
+  /**
+   * The reason as the lobby shows it.
+   */
   [[nodiscard]] const char* CarryReasonText(ECarryReason reason) noexcept;
 } // namespace moho

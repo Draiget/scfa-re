@@ -17,7 +17,9 @@ namespace
   class LuaEmptyMethod : public scfa_lua_tests::LuaFixture
   {
   protected:
-    /// `code` makes the global `object`; whether its method `name` does nothing.
+    /**
+     * `code` makes the global `object`; whether its method `name` does nothing.
+     */
     [[nodiscard]] bool DoesNothing(
       const std::string& code,
       const char* const name = "Method"

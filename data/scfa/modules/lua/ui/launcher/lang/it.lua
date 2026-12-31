@@ -40,6 +40,7 @@ Strings = {
     ['Usual battle'] = 'Battaglia normale',
     ['Large battle'] = 'Battaglia grande',
     ['Frames per second'] = 'Fotogrammi al secondo',
+    ['Opens the performance panel, which shows what holds the game back.'] = 'Apre il pannello delle prestazioni, che mostra cosa rallenta il gioco.',
     ['99 of 100 frames reach'] = '99 fotogrammi su 100 raggiungono',
     ['Longest frame'] = 'Fotogramma più lungo',
     ['%.0f ms'] = '%.0f ms',
@@ -1712,6 +1713,15 @@ Strings = {
     ['Ready (%s, %s). Scan the QR code with your phone.'] = 'Pronto (%s, %s). Scansiona il codice QR con il telefono.',
     ['Scan the QR code with your phone camera to download the Android APK directly from this computer over Wi-Fi. Once downloaded, install it and press Transfer game files.'] = "Scansiona il codice QR con la fotocamera del telefono per scaricare l'APK Android direttamente da questo computer tramite Wi-Fi. Dopo il download, installalo e premi Trasferisci file di gioco.",
 
+    -- Presets of the lobby (presetwindow.lua, presetlist.lua)
+    ['Last game'] = 'Ultima partita',
+    ['Rename'] = 'Rinomina',
+    ['Rename the preset'] = 'Rinomina il preset',
+    ['Delete the preset "%s"?'] = 'Eliminare il preset "%s"?',
+    ['Type a name for the preset.'] = 'Scrivi un nome per il preset.',
+    ['%s (not installed)'] = '%s (non installato)',
+    ['Setting'] = 'Impostazione',
+
     -- Unit restrictions (room/restrict.lua, restrictglass.lua)
     ['Factories and engineers'] = 'Fabbriche e ingegneri',
     ['Defences and weapons'] = 'Difese e armi',
@@ -3100,4 +3110,6 @@ Strings = {
     ['%s is on the way back.'] = '%s sta tornando.',
     ['%s didn\'t come back in time.'] = '%s non è tornato in tempo.',
     ['The match goes on without them.'] = 'La partita continua senza questo giocatore.',
+    ['%s: sign in to FAF so its game files can be downloaded.'] = '%s: accedi a FAF per scaricare i file di gioco.',
+    ['Downloads %s, then restarts to create it.'] = 'Scarica %s e si riavvia per crearla.',
 }

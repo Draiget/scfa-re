@@ -7,7 +7,9 @@
 
 namespace scfa::editor
 {
-  /** The debugger's marks in the gutter: breakpoints (red dots), the line paused at, and a click on a line's number. */
+  /**
+   * The debugger's marks in the gutter: breakpoints (red dots), the line paused at, and a click on a line's number.
+   */
   struct EdCodeMarks
   {
     std::vector<int> breakpoints; // 1-based lines
@@ -24,6 +26,8 @@ namespace scfa::editor
    */
   bool LuaCodeInput(const char* id, std::string& text, int errorLine, float height, EdCodeMarks* marks = nullptr);
 
-  /** Scrolls the code input to a line at its next draw (a Check's error line). */
+  /**
+   * Scrolls the code input to a line at its next draw (a Check's error line).
+   */
   void LuaCodeScrollTo(int line);
 } // namespace scfa::editor

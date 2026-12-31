@@ -102,7 +102,9 @@ namespace moho
       bool skipDynamicLimits
     ) noexcept;
 
-    /// Added in our engine implementation (sim_UnitTicksAhead): the directions, the distance and the turn rates only.
+    /**
+     * Added in our engine implementation (sim_UnitTicksAhead): the directions, the distance and the turn rates only.
+     */
     SteeringParams(
       const RUnitBlueprintPhysics& physics,
       float turnMult,
@@ -139,7 +141,9 @@ namespace moho
     const moho::math::Vector3f& destination
   ) noexcept;
 
-  /// Added in our engine implementation (sim_UnitTicksAhead): the same from values, for a ground unit's step.
+  /**
+   * Added in our engine implementation (sim_UnitTicksAhead): the same from values, for a ground unit's step.
+   */
   [[nodiscard]]
   SteeringParams BuildSteeringParamsFromTransform(
     const RUnitBlueprintPhysics& physics,
@@ -171,8 +175,10 @@ namespace moho
 
   struct SCollisionInfo
   {
-    // The unit on collision course. It was an `SCollisionLink` look-alike read
-    // through a `WeakPtr<IUnit>` cast.
+    /**
+     * The unit on collision course. It was an `SCollisionLink` look-alike read
+     * through a `WeakPtr<IUnit>` cast.
+     */
     WeakPtr<Unit> mUnit;
     moho::math::Vector3f mPos;
     ECollisionType mCollisionType;

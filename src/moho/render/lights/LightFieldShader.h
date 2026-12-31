@@ -6,9 +6,11 @@
 
 #include "moho/render/lights/LightFieldHistory.h"
 
-// The HLSL of the light field (LightField.cpp), in pieces that two passes are joined from: FieldCS works out every cell
-// of the window, FieldTilesCS (ren_LightFieldLean) the tiles of a work list (LightFieldPlan.h). What a light and a
-// shadow add to a cell is the same text in both. Tests compile it on their own.
+/**
+ * The HLSL of the light field (LightField.cpp), in pieces that two passes are joined from: FieldCS works out every cell
+ * of the window, FieldTilesCS (ren_LightFieldLean) the tiles of a work list (LightFieldPlan.h). What a light and a
+ * shadow add to a cell is the same text in both. Tests compile it on their own.
+ */
 namespace moho::lights
 {
   inline constexpr char kFieldConstantsSource[] = R"HLSL(
@@ -209,7 +211,9 @@ float TerrainVis(float3 p, float3 d, float len)
 
 )HLSL";
 
-  // FieldCS up to the list of the lights over its tile.
+  /**
+   * FieldCS up to the list of the lights over its tile.
+   */
   inline constexpr char kFieldLightsSource[] = R"HLSL([numthreads(8, 8, 1)]
 void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : SV_GroupIndex)
 {
@@ -282,7 +286,9 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
         }
 )HLSL";
 
-  // Both passes: the lights of the list, and which of them the shadow rays go to.
+  /**
+   * Both passes: the lights of the list, and which of them the shadow rays go to.
+   */
   inline constexpr char kFieldLightSumSource[] = R"HLSL(        GroupMemoryBarrierWithGroupSync();
         uint count = sCount;
         for (uint k = 0; k < count; ++k)
@@ -368,7 +374,9 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
         }
 )HLSL";
 
-  // FieldCS: the list of the casters near its tile.
+  /**
+   * FieldCS: the list of the casters near its tile.
+   */
   inline constexpr char kFieldCastersSource[] = R"HLSL(        uint casters = (uint)gMisc.y;
         for (uint cb = 0; cb < casters; cb += CHUNK)
         {
@@ -395,7 +403,9 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
             }
 )HLSL";
 
-  // Both passes: how much of the light gets past them.
+  /**
+   * Both passes: how much of the light gets past them.
+   */
   inline constexpr char kFieldShadowSource[] = R"HLSL(            GroupMemoryBarrierWithGroupSync();
             uint ccount = sCount;
             for (uint k = 0; k < ccount; ++k)
@@ -467,7 +477,9 @@ void FieldCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint index : 
 
 )HLSL";
 
-  // The whole field into the atlas.
+  /**
+   * The whole field into the atlas.
+   */
   inline constexpr char kFieldCopySource[] = R"HLSL(StructuredBuffer<float4> FieldIn : register(t0);
 
 float4 FieldVS(uint id : SV_VertexID) : SV_Position
@@ -498,7 +510,9 @@ RWStructuredBuffer<uint> Vis : register(u1);      // as VisPrev, but each cell k
 
 )HLSL";
 
-  // FieldTilesCS, one group for each item of the work list.
+  /**
+   * FieldTilesCS, one group for each item of the work list.
+   */
   inline constexpr char kFieldTilesLightsSource[] =
     R"HLSL(// Here gHist.xy is the place in Vis, in cells, of the window's first cell.
 [numthreads(8, 8, 1)]
@@ -644,7 +658,9 @@ void FieldTilesCS(uint3 gid : SV_GroupID, uint3 tid : SV_GroupThreadID, uint ind
 }
 )HLSL";
 
-  // The tiles of the work list into the atlas.
+  /**
+   * The tiles of the work list into the atlas.
+   */
   inline constexpr char kFieldTilesCopySource[] = R"HLSL(StructuredBuffer<float4> FieldIn : register(t0);
 StructuredBuffer<uint> CopyWork : register(t1);
 
@@ -676,7 +692,9 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
 }
 )HLSL";
 
-  /** FieldCS and its copy (FieldVS, FieldCopyPS); `levels`: for a map with water bodies. */
+  /**
+   * FieldCS and its copy (FieldVS, FieldCopyPS); `levels`: for a map with water bodies.
+   */
   [[nodiscard]] inline std::string FieldSource(
     const bool levels
   )
@@ -686,7 +704,9 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
       kFieldCastersSource + kFieldShadowSource + kFieldStoreSource + kFieldCopySource;
   }
 
-  /** FieldTilesCS; `items`: the word of the work list its first item is in (kFieldWorkItems). */
+  /**
+   * FieldTilesCS; `items`: the word of the work list its first item is in (kFieldWorkItems).
+   */
   [[nodiscard]] inline std::string FieldTilesSource(
     const bool levels,
     const unsigned items
@@ -698,7 +718,9 @@ float4 FieldCopyPS(float4 position : SV_Position) : SV_Target
       kFieldShadowSource + kFieldTilesStoreSource;
   }
 
-  /** Its copy (FieldTilesVS, FieldCopyPS). */
+  /**
+   * Its copy (FieldTilesVS, FieldCopyPS).
+   */
   [[nodiscard]] inline std::string FieldTilesCopySource(
     const unsigned items
   )

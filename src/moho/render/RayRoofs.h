@@ -21,21 +21,27 @@
 
 namespace moho
 {
-  /** One level of one of the two maps, as the shader takes it. */
+  /**
+   * One level of one of the two maps, as the shader takes it.
+   */
   struct RayRoofGrid
   {
     float place[4]{}; // x and z of the first cell's corner, cells a world unit, the first cell's element
     float size[4]{};  // cells across and down, parts a world unit of a ray needs, 1 when the map can be trusted
   };
 
-  /** The ground's and the meshes' level for one kernel. */
+  /**
+   * The ground's and the meshes' level for one kernel.
+   */
   struct RayRoofGrids
   {
     RayRoofGrid ground;
     RayRoofGrid meshes;
   };
 
-  /** Where a mesh piece's vertices lie, in its own space. */
+  /**
+   * Where a mesh piece's vertices lie, in its own space.
+   */
   struct RayPieceBounds
   {
     float low[3]{};
@@ -45,18 +51,28 @@ namespace moho
   class RayRoofs
   {
   public:
-    /** The most cells of the meshes' first level each way; wider cells cover a larger scene. */
+    /**
+     * The most cells of the meshes' first level each way; wider cells cover a larger scene.
+     */
     static constexpr int kMeshCells = 256;
-    /** The most cells of the ground's first level each way: the traced ground has no more, unless a switch asks. */
+    /**
+     * The most cells of the ground's first level each way: the traced ground has no more, unless a switch asks.
+     */
     static constexpr int kGroundCells = 1280;
 
-    /** A new traced ground of `across` x `down` squares, `side` world units wide. Nothing is known of it yet. */
+    /**
+     * A new traced ground of `across` x `down` squares, `side` world units wide. Nothing is known of it yet.
+     */
     void StartGround(int across, int down, float side);
 
-    /** The squares of one tile: `corners` holds the raw heights of its (across + 1) x (down + 1) corners, by rows. */
+    /**
+     * The squares of one tile: `corners` holds the raw heights of its (across + 1) x (down + 1) corners, by rows.
+     */
     void SetGround(int firstX, int firstZ, int across, int down, const std::uint16_t* corners);
 
-    /** The scene has no ground this frame, or has the one of StartGround. */
+    /**
+     * The scene has no ground this frame, or has the one of StartGround.
+     */
     void TraceGround(
       const bool traced
     ) noexcept
@@ -64,25 +80,37 @@ namespace moho
       mGroundTraced = traced;
     }
 
-    /** Starts the frame's meshes over. */
+    /**
+     * Starts the frame's meshes over.
+     */
     void ClearMeshes() noexcept;
 
-    /** A mesh piece with `bounds`, placed by the row-major 3x4 `transform`. */
+    /**
+     * A mesh piece with `bounds`, placed by the row-major 3x4 `transform`.
+     */
     void AddMesh(const float (&transform)[3][4], const RayPieceBounds& bounds);
 
-    /** Lays the frame's meshes out in cells, the first level `narrowest` wide (a half or 1) or more. */
+    /**
+     * Lays the frame's meshes out in cells, the first level `narrowest` wide (a half or 1) or more.
+     */
     void FinishMeshes(float narrowest = 1.0f);
 
-    /** Elements of the buffer: the meshes' room, then the ground's. */
+    /**
+     * Elements of the buffer: the meshes' room, then the ground's.
+     */
     [[nodiscard]] std::uint32_t Capacity() const noexcept;
 
-    /** The elements the meshes fill, from the buffer's start on. */
+    /**
+     * The elements the meshes fill, from the buffer's start on.
+     */
     [[nodiscard]] const std::vector<std::uint16_t>& Meshes() const noexcept
     {
       return mMeshes.halves;
     }
 
-    /** A run of the buffer's elements to write anew. */
+    /**
+     * A run of the buffer's elements to write anew.
+     */
     struct Run
     {
       std::uint32_t first = 0U;
@@ -90,13 +118,19 @@ namespace moho
       const std::uint16_t* data = nullptr;
     };
 
-    /** The ground's elements that changed since the last call, or all of them. One run a level. */
+    /**
+     * The ground's elements that changed since the last call, or all of them. One run a level.
+     */
     [[nodiscard]] std::array<Run, 2> TakeGround(bool all);
 
-    /** The maps for rays up to `reach` world units long. */
+    /**
+     * The maps for rays up to `reach` world units long.
+     */
     [[nodiscard]] RayRoofGrids For(float reach) const noexcept;
 
-    /** Those with cells half as wide, for rays that For's don't rule out; marked unknown where there are none. */
+    /**
+     * Those with cells half as wide, for rays that For's don't rule out; marked unknown where there are none.
+     */
     [[nodiscard]] RayRoofGrids Closer(float reach) const noexcept;
 
   private:
@@ -117,11 +151,17 @@ namespace moho
       float corner[2]{};
       float side = 1.0f;
 
-      /** Sizes the levels for `across` x `down` squares of `side`, each holding `height`. */
+      /**
+       * Sizes the levels for `across` x `down` squares of `side`, each holding `height`.
+       */
       void Shape(int across, int down, std::uint16_t height);
-      /** The wider levels and the shader's cells of the first level's rows `from` to `to`. */
+      /**
+       * The wider levels and the shader's cells of the first level's rows `from` to `to`.
+       */
       void Refresh(int from, int to);
-      /** The level for rays up to `reach` long, or the one below it (`closer`). */
+      /**
+       * The level for rays up to `reach` long, or the one below it (`closer`).
+       */
       [[nodiscard]] RayRoofGrid Grid(float reach, std::uint32_t firstElement, bool closer) const noexcept;
     };
     struct Box

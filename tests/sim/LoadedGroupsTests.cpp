@@ -17,7 +17,9 @@
 
 namespace
 {
-  /** A session of this launch with no rules and no ground. */
+  /**
+   * A session of this launch with no rules and no ground.
+   */
   [[nodiscard]] std::unique_ptr<moho::CWldSession> StartSession(
     const std::shared_ptr<moho::LaunchInfoBase>& launch
   )

@@ -19,13 +19,19 @@ namespace LuaPlus
  */
 namespace lua
 {
-  /// The heap with such a sweep, null for none. Its own thread sets and clears it.
+  /**
+   * The heap with such a sweep, null for none. Its own thread sets and clears it.
+   */
   extern std::atomic<const global_State*> gSweepAfterOf;
 
-  /// `FinishSweepAfter` for the heap that has one. Without the memory for it, the dead wait for the next collection.
+  /**
+   * `FinishSweepAfter` for the heap that has one. Without the memory for it, the dead wait for the next collection.
+   */
   void FinishTheSweepAfter() noexcept;
 
-  /// On the thread that runs `globalState`: from here on its lists and counts are those a sweep in the step leaves.
+  /**
+   * On the thread that runs `globalState`: from here on its lists and counts are those a sweep in the step leaves.
+   */
   inline void FinishSweepAfter(
     const global_State* const globalState
   ) noexcept
@@ -35,6 +41,8 @@ namespace lua
     }
   }
 
-  /// A step of the sim that runs `state`, if there is one, ends.
+  /**
+   * A step of the sim that runs `state`, if there is one, ends.
+   */
   void SimStepEnded(const LuaPlus::LuaState* state) noexcept;
 } // namespace lua

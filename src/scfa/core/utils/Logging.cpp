@@ -233,9 +233,11 @@ namespace
     }
 
     std::recursive_mutex mLock{};
-    // A list, which is an O(1) unlink here. As a vector, each eviction shifted
-    // every retained entry - on every log line, since `EnableLogHistory(100)`
-    // runs at startup.
+    /**
+     * A list, which is an O(1) unlink here. As a vector, each eviction shifted
+     * every retained entry - on every log line, since `EnableLogHistory(100)`
+     * runs at startup.
+     */
     fa::list<Entry> mEntries{};
     std::int32_t mMaxMessages = 0;
     std::int32_t mMessageCount = 0;
@@ -1160,8 +1162,10 @@ fa::string scfa::g_LogScopePadding{};
 namespace
 {
 
-  /// Rebuilds `scfa::g_LogScopePadding` to `width` space characters, using the
-  /// owning-copy lane so the embedded SSO limit of `fa::string` is not a cap.
+  /**
+   * Rebuilds `scfa::g_LogScopePadding` to `width` space characters, using the
+   * owning-copy lane so the embedded SSO limit of `fa::string` is not a cap.
+   */
   void RefreshLogScopePadding(
     const unsigned int width
   )

@@ -6,7 +6,9 @@
 
 namespace moho
 {
-  // Bloom-pass engine globals consumed by CBloomRenderer::DoBloom.
+  /**
+   * Bloom-pass engine globals consumed by CBloomRenderer::DoBloom.
+   */
   extern int ren_BloomBlurCount;
   extern ShaderVar shaderVarFrameGlowCopyAdd;
 } // namespace moho
@@ -109,7 +111,9 @@ void moho::CBloomRenderer::RenderToBackBuffer(
   frame.Render(static_cast<int>(head.mWidth), static_cast<int>(head.mHeight));
 }
 
-/** `amount` is the glow-copy bias. An earlier revision read those two slots as one and hard-wired GlowCopyAdd = 1.0. */
+/**
+ * `amount` is the glow-copy bias. An earlier revision read those two slots as one and hard-wired GlowCopyAdd = 1.0.
+ */
 void moho::CBloomRenderer::DoBloom(
   const float amount,
   const float room,

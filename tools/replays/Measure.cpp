@@ -22,7 +22,9 @@ namespace scfa::replays
     constexpr std::size_t kCollection = 70; ///< the sim collects all of Lua's garbage every so many beats
     // headless logs each collection with SCFA_LUAGC_TIMING=1.
     constexpr const char* kCollected = "[LUAGC-T] n=%d nblocks=%d mark=%f sweep=%f final=%f ";
-    // And what it left for a later step of the sim (lua_GcSweepAfter).
+    /**
+     * And what it left for a later step of the sim (lua_GcSweepAfter).
+     */
     constexpr const char* kCollectedLater = "[LUAGC-A] n=%d steps=%d sim=%f ";
 
     double SumOf(
@@ -109,7 +111,9 @@ namespace scfa::replays
       Set(out, "quarter_mean_ms", online::JsonArray(std::move(quarters)));
     }
 
-    /** The words of a line as numbers, from the second on. Those from <real> on are written with a point. */
+    /**
+     * The words of a line as numbers, from the second on. Those from <real> on are written with a point.
+     */
     JsonNode Numbers(
       const Words& words,
       std::size_t count,

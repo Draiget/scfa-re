@@ -25,8 +25,10 @@ namespace scfa::gal::d3d12
 {
   namespace
   {
-    // A block is handed to the draw thread once it holds this much, so the replay runs alongside the recording
-    // instead of after it: about forty draws.
+    /**
+     * A block is handed to the draw thread once it holds this much, so the replay runs alongside the recording
+     * instead of after it: about forty draws.
+     */
     constexpr std::size_t kPublishBytes = 8U * 1024U;
     constexpr std::size_t kBlockBytes = 64U * 1024U;
     constexpr std::size_t kFreeBlocks = 16U;
@@ -80,7 +82,9 @@ namespace scfa::gal::d3d12
       std::uint32_t payloadBytes; // rounded up to 8
     };
 
-    /** The image says how coarse a tile shades, with `pairs` 2x2 at most; without one every pixel is shaded. */
+    /**
+     * The image says how coarse a tile shades, with `pairs` 2x2 at most; without one every pixel is shaded.
+     */
     void ApplyShadingRateImage(
       ID3D12GraphicsCommandList5* const list,
       ID3D12Resource* const image,
@@ -100,7 +104,9 @@ namespace scfa::gal::d3d12
       list->RSSetShadingRateImage(image);
     }
 
-    // The records. A record with a count is followed by that many elements.
+    /**
+     * The records. A record with a count is followed by that many elements.
+     */
     struct ResetRecord
     {
       ID3D12CommandAllocator* allocator;
@@ -288,7 +294,9 @@ namespace scfa::gal::d3d12
       return static_cast<double>(ticks) * perTick;
     }
 
-    /** SCFA_D3D12_LIST_TIME: times one direct call. */
+    /**
+     * SCFA_D3D12_LIST_TIME: times one direct call.
+     */
     class TimedCall
     {
     public:
@@ -638,7 +646,9 @@ namespace scfa::gal::d3d12
 
   namespace
   {
-    /** Writes `record` as the payload at `payload`, and `count` elements of `elements` behind it. */
+    /**
+     * Writes `record` as the payload at `payload`, and `count` elements of `elements` behind it.
+     */
     template <class Record, class Element>
     void Store(
       std::uint8_t* const payload,

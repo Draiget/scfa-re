@@ -19,8 +19,10 @@ lua::gc_log::Log& lua::gc_log::Current() noexcept
   return tLog;
 }
 
-/// A call of its own: inlined, its branches would cost its callers their counts in the stored profile, which are found
-/// by a function's shape.
+/**
+ * A call of its own: inlined, its branches would cost its callers their counts in the stored profile, which are found
+ * by a function's shape.
+ */
 [[gnu::noinline]] void lua::gc_log::Note(
   const global_State* const g,
   const EKind kind,

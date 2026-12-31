@@ -23,7 +23,9 @@ namespace scfa::editor
     std::string base;
     std::string name;
     std::string description;
-    /** It has an icon of its own in the project (`icons/units/<id>_icon.dds`): the hook names it (Display.IconName). */
+    /**
+     * It has an icon of its own in the project (`icons/units/<id>_icon.dds`): the hook names it (Display.IconName).
+     */
     bool icon = false;
     /**
      * It has a script of its own (`units/<id>/<id>_script.lua`, a class built on the base unit's): the hook sets the
@@ -31,7 +33,9 @@ namespace scfa::editor
      * written once and then the modder's.
      */
     bool script = false;
-    /** Its model is the project's `units/<id>/<id>_lod0.scm` (made from an OBJ): the hook points every LOD at it. */
+    /**
+     * Its model is the project's `units/<id>/<id>_lod0.scm` (made from an OBJ): the hook points every LOD at it.
+     */
     bool model = false;
     bool operator==(const ModDerived&) const = default;
   };
@@ -54,9 +58,13 @@ namespace scfa::editor
     std::string author;
     std::string description;
     int version = 1;
-    /** unit id -> key -> value (a derived unit's id too) */
+    /**
+     * unit id -> key -> value (a derived unit's id too)
+     */
     std::map<std::string, std::map<std::string, double>> edits;
-    /** derived unit id -> what it is made from */
+    /**
+     * derived unit id -> what it is made from
+     */
     std::map<std::string, ModDerived> derived;
     std::set<std::string> files;
 
@@ -66,13 +74,18 @@ namespace scfa::editor
     }
   };
 
-  /** The first line of the files the new unit wizard writes (EdUnitWizard): Studio's mark, so its projects read alike.
+  /**
+   * The first line of the files the new unit wizard writes (EdUnitWizard): Studio's mark, so its projects read alike.
    */
   extern const char* const kUnitWizardMark;
-  /** Whether `units/<id>/<id>_unit.bp` of the project folder is a unit of the new unit wizard (its own blueprint). */
+  /**
+   * Whether `units/<id>/<id>_unit.bp` of the project folder is a unit of the new unit wizard (its own blueprint).
+   */
   [[nodiscard]] bool ModWizardUnit(const std::filesystem::path& folder, const std::string& id);
 
-  /** What a project's undo step holds: its changes and its derived units. */
+  /**
+   * What a project's undo step holds: its changes and its derived units.
+   */
   struct ModChanges
   {
     std::map<std::string, std::map<std::string, double>> edits;
@@ -94,19 +107,31 @@ namespace scfa::editor
     p.derived = c.derived;
   }
 
-  /** The first line of every file the project writes; a file without it is never overwritten. */
+  /**
+   * The first line of every file the project writes; a file without it is never overwritten.
+   */
   extern const char* const kModProjectMark;
 
-  /** A project name: letters, digits, spaces, _ and - (it is the folder's name too). */
+  /**
+   * A project name: letters, digits, spaces, _ and - (it is the folder's name too).
+   */
   [[nodiscard]] bool ModProjectNameOk(const std::string& name);
-  /** A unit id: lower case letters and digits, starting with a letter. */
+  /**
+   * A unit id: lower case letters and digits, starting with a letter.
+   */
   [[nodiscard]] bool ModUnitIdOk(const std::string& id);
-  /** A new uid (a random UUID in mod_info's usual form). */
+  /**
+   * A new uid (a random UUID in mod_info's usual form).
+   */
   [[nodiscard]] std::string NewModUid();
 
-  /** Sets a change (a value back at the game's `base` removes it); false when nothing changed. */
+  /**
+   * Sets a change (a value back at the game's `base` removes it); false when nothing changed.
+   */
   bool SetModEdit(ModProject& project, const std::string& id, const std::string& key, double value, double base);
-  /** The weapon label and field of a `Weapon:<Label>.<Field>` key; false for any other key. */
+  /**
+   * The weapon label and field of a `Weapon:<Label>.<Field>` key; false for any other key.
+   */
   [[nodiscard]] bool ModWeaponKey(const std::string& key, std::string& label, std::string& field);
 
   /**
@@ -121,15 +146,23 @@ namespace scfa::editor
     const std::string& description,
     const std::function<bool(const std::string&)>& gameHas
   );
-  /** The unit whose blueprint a unit's fields and weapons come from: a derived unit's base, else itself. */
+  /**
+   * The unit whose blueprint a unit's fields and weapons come from: a derived unit's base, else itself.
+   */
   [[nodiscard]] std::string ModSourceUnit(const ModProject& project, const std::string& id);
 
-  /** The game's `mod_info.lua` of the project. */
+  /**
+   * The game's `mod_info.lua` of the project.
+   */
   [[nodiscard]] std::string ModInfoText(const ModProject& project);
-  /** The uid of a `mod_info.lua` text (empty when it has none). */
+  /**
+   * The uid of a `mod_info.lua` text (empty when it has none).
+   */
   [[nodiscard]] std::string ModInfoUid(const std::string& text);
 
-  /** A unit's weapon place in its `Weapon` list by label (1-based; 0 when it has no such weapon). */
+  /**
+   * A unit's weapon place in its `Weapon` list by label (1-based; 0 when it has no such weapon).
+   */
   using ModWeaponIndex = std::function<int(const std::string& id, const std::string& label)>;
   /**
    * Projectile changes (Studio's fxedit.lua) sit in `edits` under the projectile's blueprint id,
@@ -163,18 +196,26 @@ namespace scfa::editor
    * `<mod>/icons/units/<IconName>_icon.dds` (UIUtil.UIFile with checkMods, the "Unit Icons" case).
    */
   [[nodiscard]] std::string ModUnitIconFile(const std::string& id);
-  /** A derived unit's own script: its file in the project and its first text (a class on the base unit's). */
+  /**
+   * A derived unit's own script: its file in the project and its first text (a class on the base unit's).
+   */
   [[nodiscard]] std::string ModUnitScriptFile(const std::string& id);
-  /** A derived unit's own model in the project. */
+  /**
+   * A derived unit's own model in the project.
+   */
   [[nodiscard]] std::string ModUnitModelFile(const std::string& id);
   [[nodiscard]] std::string ModUnitScriptText(const std::string& id, const std::string& base);
-  /** Where the hook goes in the project's folder. */
+  /**
+   * Where the hook goes in the project's folder.
+   */
   extern const char* const kModHookFile;
 
   [[nodiscard]] std::string SaveModProject(const ModProject& project);
   [[nodiscard]] std::expected<ModProject, std::string> LoadModProject(const std::string& text);
 
-  /** Whether a text compiles as Lua (the editor's Lua; empty: it does). */
+  /**
+   * Whether a text compiles as Lua (the editor's Lua; empty: it does).
+   */
   using ModLuaCheck = std::function<std::string(const std::string& text, const std::string& name)>;
 
   struct ModWriteReport
@@ -209,7 +250,9 @@ namespace scfa::editor
     const std::string& relative,
     const std::string& bytes
   );
-  /** What the checks know about the game and the disk. */
+  /**
+   * What the checks know about the game and the disk.
+   */
   struct ModCheckFacts
   {
     std::function<bool(const std::string&)> gameHas;     // the game has this unit
@@ -241,9 +284,13 @@ namespace scfa::editor
   };
   [[nodiscard]] ModRelease PlanModRelease(const ModProject& project, const std::vector<std::string>& files);
 
-  /** Reads a project folder: editor_project.json, else its .bak (`fromBackup`); the uid from mod_info.lua. */
+  /**
+   * Reads a project folder: editor_project.json, else its .bak (`fromBackup`); the uid from mod_info.lua.
+   */
   [[nodiscard]] std::expected<ModProject, std::string>
   OpenModProject(const std::filesystem::path& folder, bool* fromBackup = nullptr);
-  /** The projects in a mods folder (folders with an editor_project.json), sorted. */
+  /**
+   * The projects in a mods folder (folders with an editor_project.json), sorted.
+   */
   [[nodiscard]] std::vector<std::string> ModProjectsIn(const std::filesystem::path& mods);
 } // namespace scfa::editor

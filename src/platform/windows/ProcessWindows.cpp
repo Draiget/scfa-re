@@ -52,7 +52,9 @@ namespace platform::process
       return out;
     }
 
-    /** One argument as CommandLineToArgvW reads it back (platform/CommandLineQuote.h). */
+    /**
+     * One argument as CommandLineToArgvW reads it back (platform/CommandLineQuote.h).
+     */
     void AppendQuoted(
       std::wstring& line,
       const std::wstring& argument

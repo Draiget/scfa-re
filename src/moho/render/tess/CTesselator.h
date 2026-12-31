@@ -15,8 +15,10 @@ namespace moho
 {
   class IWldTerrainRes;
 
-  // Soft vertex budget for CTesselator shore tessellation so skirt and decals retain headroom below kRectLimit
-  // (65000).
+  /**
+   * Soft vertex budget for CTesselator shore tessellation so skirt and decals retain headroom below kRectLimit
+   * (65000).
+   */
   inline constexpr std::int32_t kTerrainShoreVertexBudget = 58000;
 
   /**
@@ -287,7 +289,9 @@ namespace moho
      */
     void AppendCollisionTriangleIndices(std::uint16_t i0, std::uint16_t i1, std::uint16_t i2);
 
-    /** Recursive quadtree tile step. */
+    /**
+     * Recursive quadtree tile step.
+     */
     [[nodiscard]] std::int32_t
     TesselateTile(std::int32_t x, std::int32_t z, std::int32_t tier, std::uint32_t* activePlaneMask);
 
@@ -318,17 +322,25 @@ namespace moho
     std::uint32_t mWorkFlags;
     CGeomSolid3 mGeomSolid;
     std::uint32_t mActivePlaneMask;
-    /** Added in our engine implementation (ren_ShadowGround): the ground outside the view that shades it is kept. */
+    /**
+     * Added in our engine implementation (ren_ShadowGround): the ground outside the view that shades it is kept.
+     */
     ShadowCasterRegion mShadowGround;
-    /** Added in our engine implementation: ShadowGroundCasts() at the last Rebuild. */
+    /**
+     * Added in our engine implementation: ShadowGroundCasts() at the last Rebuild.
+     */
     bool mShadowGroundCasts = false;
-    /** Added in our engine implementation: the two detail switches at the last Rebuild, and as its passes use them. */
+    /**
+     * Added in our engine implementation: the two detail switches at the last Rebuild, and as its passes use them.
+     */
     float mBuiltNearDetail = 1.0f;
     float mBuiltFarDetail = 1.0f;
     float mActiveNearDetail = 1.0f;
     float mActiveFarDetail = 1.0f;
-    /** Added in our engine implementation (ren_GeometryDebug): the view was on at the last Rebuild, which then kept
-     * the mesh's cells for its ground tint. */
+    /**
+     * Added in our engine implementation (ren_GeometryDebug): the view was on at the last Rebuild, which then kept
+     * the mesh's cells for its ground tint.
+     */
     bool mBuiltForDebugView = false;
     std::uint32_t mCornerSelectionMask;
     float mWaterElevation;

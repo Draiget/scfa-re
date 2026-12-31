@@ -35,7 +35,9 @@ namespace moho
    */
   void SERVERROOM_End();
 
-  /** Added in our engine implementation: the server has launched the session's game here; the map may still load. */
+  /**
+   * Added in our engine implementation: the server has launched the session's game here; the map may still load.
+   */
   [[nodiscard]] bool SERVERROOM_Launched();
 
   /**

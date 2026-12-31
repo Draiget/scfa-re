@@ -164,7 +164,9 @@ TEST(
 
 namespace
 {
-  /** Saves one blip's recon record and loads it back, in exact (multiplayer save) or retail mode. */
+  /**
+   * Saves one blip's recon record and loads it back, in exact (multiplayer save) or retail mode.
+   */
   moho::SPerArmyReconInfo RoundTripReconInfo(
     const moho::SPerArmyReconInfo& saved,
     const bool exact
@@ -219,9 +221,11 @@ TEST(
   EXPECT_EQ(retail.mFractionComplete, 0.5f);
 }
 
-// A record with nothing to publish still holds what the blip last showed; retail saves only
-// its flags, a multiplayer save keeps the rest, so the restored blip shows the same health
-// (issue #578).
+/**
+ * A record with nothing to publish still holds what the blip last showed; retail saves only
+ * its flags, a multiplayer save keeps the rest, so the restored blip shows the same health
+ * (issue #578).
+ */
 TEST(
   Existing_ReconScrollPacket,
   ExactArchiveKeepsAFlushedBlipsValues
@@ -245,9 +249,11 @@ TEST(
   EXPECT_EQ(retail.mFractionComplete, 0.0f);
 }
 
-// A jammer's fake blip stays fake through a save and load (a replay rewind, a rejoin); the blip
-// keeps these fields in another order than the type they are saved as. The bytes after it are
-// what the blip holds next, and must come back as they were.
+/**
+ * A jammer's fake blip stays fake through a save and load (a replay rewind, a rejoin); the blip
+ * keeps these fields in another order than the type they are saved as. The bytes after it are
+ * what the blip holds next, and must come back as they were.
+ */
 TEST(
   Existing_ReconScrollPacket,
   SaveAndLoadKeepAFakeBlipsConstantData
@@ -295,8 +301,10 @@ TEST(
 }
 
 #if SCFA_ARCH_64BIT
-// A blip keeps its records inside itself on 64 bits, in a vector on 32: both give the same records in the same order
-// and let go of the meshes at the same moment, below and above the count that fits.
+/**
+ * A blip keeps its records inside itself on 64 bits, in a vector on 32: both give the same records in the same order
+ * and let go of the meshes at the same moment, below and above the count that fits.
+ */
 TEST(
   ReconRecords,
   HoldTheRecordsOfTheVector

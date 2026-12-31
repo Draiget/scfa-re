@@ -20,10 +20,14 @@ namespace scfa::online
     constexpr std::string_view kSeatKeyStart = "seat_";
     constexpr std::string_view kSeatKeyEnd = ".key";
     constexpr int kUsualWait = 300;
-    /// The other games notice an absence a little later than it began. The way back stays open that much longer.
+    /**
+     * The other games notice an absence a little later than it began. The way back stays open that much longer.
+     */
     constexpr std::int64_t kWaitSlack = 15;
 
-    /** 300: "5 minutes", 60: "minute", 90: "90 seconds". */
+    /**
+     * 300: "5 minutes", 60: "minute", 90: "90 seconds".
+     */
     std::string WaitText(
       const int seconds
     )
@@ -34,7 +38,9 @@ namespace scfa::online
       return seconds == 60 ? "minute" : std::to_string(seconds / 60) + " minutes";
     }
 
-    /** The seconds away at `now`, all absences together; the clock may have been set back since. */
+    /**
+     * The seconds away at `now`, all absences together; the clock may have been set back since.
+     */
     std::int64_t AwaySeconds(
       const RunningMatch& match,
       const std::int64_t now
@@ -53,7 +59,9 @@ namespace scfa::online
       return !text.empty() && error == std::errc{} && end == text.data() + text.size();
     }
 
-    /** How many values follow the switch `arg` that a returning game doesn't take over; -1 for any other. */
+    /**
+     * How many values follow the switch `arg` that a returning game doesn't take over; -1 for any other.
+     */
     int DroppedValues(
       const std::string& arg
     )

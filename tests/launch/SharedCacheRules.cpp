@@ -549,7 +549,9 @@ namespace
     ExpectEachIsFound(kElsewhere, kDependencies);
   }
 
-  /** Only the functions of ScfaCache.cmake change what is in the shared folder. */
+  /**
+   * Only the functions of ScfaCache.cmake change what is in the shared folder.
+   */
   Breaches WritesFromOutside(
     const Texts& texts
   )
@@ -618,7 +620,9 @@ namespace
     }
   }
 
-  /** Whether a command takes the lock of an entry: scfa_cache_try_lock does so without waiting for whoever has it. */
+  /**
+   * Whether a command takes the lock of an entry: scfa_cache_try_lock does so without waiting for whoever has it.
+   */
   bool TakesTheLock(
     const Command& command
   )
@@ -626,7 +630,9 @@ namespace
     return command.name == "scfa_cache_lock" || command.name == "scfa_cache_try_lock";
   }
 
-  /** Whoever makes, copies or deletes an entry has its lock, has only that one, and gives it back. */
+  /**
+   * Whoever makes, copies or deletes an entry has its lock, has only that one, and gives it back.
+   */
   Breaches WorkWithoutTheLock(
     const Texts& texts
   )
@@ -713,7 +719,9 @@ namespace
     return breaches;
   }
 
-  /** The lines that leave a function between scfa_cache_lock and scfa_cache_unlock. */
+  /**
+   * The lines that leave a function between scfa_cache_lock and scfa_cache_unlock.
+   */
   Breaches ReturnsWithALock(
     const Texts& texts
   )
@@ -789,7 +797,9 @@ namespace
     );
   }
 
-  /** The name of an entry has a digest of all that decides its content. */
+  /**
+   * The name of an entry has a digest of all that decides its content.
+   */
   Breaches EntriesWithoutADigest(
     const Texts& texts
   )
@@ -830,7 +840,9 @@ namespace
     ExpectFound(EntriesWithoutADigest, planted, kOnce, "built/dxc-${version}");
   }
 
-  /** Who takes an entry notes it, or `clean unused` deletes it under the checkout that needs it. */
+  /**
+   * Who takes an entry notes it, or `clean unused` deletes it under the checkout that needs it.
+   */
   Breaches EntriesThatNobodyNotes(
     const Texts& texts
   )
@@ -883,7 +895,9 @@ namespace
     );
   }
 
-  /** Each address of a download has a SHA-256 beside it, and each library in its row. */
+  /**
+   * Each address of a download has a SHA-256 beside it, and each library in its row.
+   */
   Breaches DownloadsWithoutADigest(
     const Texts& texts
   )
@@ -976,7 +990,9 @@ namespace
     );
   }
 
-  /** Git leaves the patches as they are: the digest of an unpacked download counts them byte for byte. */
+  /**
+   * Git leaves the patches as they are: the digest of an unpacked download counts them byte for byte.
+   */
   Breaches PatchesThatGitChanges(
     const Texts& texts
   )
@@ -1013,7 +1029,9 @@ namespace
     );
   }
 
-  /** Git leaves out each folder that the configure makes for a download (cmake/ScfaDependencies.cmake). */
+  /**
+   * Git leaves out each folder that the configure makes for a download (cmake/ScfaDependencies.cmake).
+   */
   Breaches DownloadsThatGitShows(
     const Texts& texts
   )
@@ -1099,7 +1117,9 @@ namespace
     return calls;
   }
 
-  /** The words with all that the file puts into the variables they name. */
+  /**
+   * The words with all that the file puts into the variables they name.
+   */
   std::set<std::string> Expanded(
     const Commands& commands,
     const std::vector<std::string>& words

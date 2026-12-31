@@ -227,8 +227,10 @@ void Unit::SetFireState(
   MarkNeedsSyncGameData();
 }
 
-// Phase-1 pre-registration: run these descriptor registrations ahead of
-// every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+/**
+ * Phase-1 pre-registration: run these descriptor registrations ahead of
+ * every consumer that calls scfa::LookupRType. See StaticInitPhase.h.
+ */
 SCFA_PREREGISTER_INIT(
   preregister_UnitWeaponInfoTypeInfo_d3b904,
   moho::preregister_UnitWeaponInfoTypeInfo

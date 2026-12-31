@@ -47,8 +47,10 @@ namespace scfa::steam
       return stop != nullptr && stop->load();
     }
 
-    /** The room a file takes on the disk. Windows gives a file all of it with its size, the others only what was
-     * written. */
+    /**
+     * The room a file takes on the disk. Windows gives a file all of it with its size, the others only what was
+     * written.
+     */
     std::uint64_t RoomTaken(
       const std::filesystem::path& path
     )
@@ -68,7 +70,9 @@ namespace scfa::steam
       return {Problem::kStopped, "stopped"};
     }
 
-    /** One answer of a content server; its HTTP status in `status`, 0 without one. */
+    /**
+     * One answer of a content server; its HTTP status in `status`, 0 without one.
+     */
     std::expected<std::string, std::string> Get(
       platform::http::Stream& stream,
       const std::string& url,
@@ -145,11 +149,15 @@ namespace scfa::steam
       );
     }
 
-    /** A file being written, open from its first new part to its last unless too many are. */
+    /**
+     * A file being written, open from its first new part to its last unless too many are.
+     */
     class Target
     {
     public:
-      /// How many stay open between two parts: a program may have only 512 on Windows, and often 1024 on Linux.
+      /**
+       * How many stay open between two parts: a program may have only 512 on Windows, and often 1024 on Linux.
+       */
       static constexpr int kMostOpen = 100;
 
       void Prepare(
@@ -197,7 +205,9 @@ namespace scfa::steam
       std::uint64_t offset = 0;
     };
 
-    /** A part to download, and every place in the game's files that holds its bytes. */
+    /**
+     * A part to download, and every place in the game's files that holds its bytes.
+     */
     struct Part
     {
       std::size_t depot = 0;
@@ -263,7 +273,9 @@ namespace scfa::steam
         return mFolder / moho::PathFromUtf8(mPlan.files[file].file.path);
       }
 
-      /** The game's folders, and what the files in them take of the disk. */
+      /**
+       * The game's folders, and what the files in them take of the disk.
+       */
       [[nodiscard]] std::expected<void, Failure> MakeFolders()
       {
         std::error_code error;
@@ -279,7 +291,9 @@ namespace scfa::steam
         return {};
       }
 
-      /** Whether the disk has room for what isn't there yet. */
+      /**
+       * Whether the disk has room for what isn't there yet.
+       */
       [[nodiscard]] std::expected<void, Failure> CheckRoom() const
       {
         std::error_code error;
@@ -299,7 +313,9 @@ namespace scfa::steam
         return {};
       }
 
-      /** Finds the parts of a file that are missing or wrong. */
+      /**
+       * Finds the parts of a file that are missing or wrong.
+       */
       void CheckFile(
         const std::size_t index
       )
@@ -335,7 +351,9 @@ namespace scfa::steam
         mTargets[index].Prepare(path, missing.size());
       }
 
-      /** Gives a file its size, a new one too. */
+      /**
+       * Gives a file its size, a new one too.
+       */
       void MakeFile(
         const std::size_t index
       )
@@ -355,7 +373,9 @@ namespace scfa::steam
         }
       }
 
-      /** Parts with the same bytes come once, whichever files they are in. */
+      /**
+       * Parts with the same bytes come once, whichever files they are in.
+       */
       void CollectParts()
       {
         std::map<std::tuple<std::size_t, Sha1, std::uint32_t>, std::size_t> known;
@@ -414,7 +434,9 @@ namespace scfa::steam
         Fail({Problem::kNetwork, why});
       }
 
-      /** The server with the fewest failures; among equals each worker has its own, so all are used. */
+      /**
+       * The server with the fewest failures; among equals each worker has its own, so all are used.
+       */
       [[nodiscard]] std::size_t PickServer(
         const unsigned worker
       ) const
@@ -430,7 +452,9 @@ namespace scfa::steam
         return best;
       }
 
-      /** Runs `job` for each number below `count` on the workers; the first failure, or a stop, ends them all. */
+      /**
+       * Runs `job` for each number below `count` on the workers; the first failure, or a stop, ends them all.
+       */
       template <typename Job>
       [[nodiscard]] std::expected<void, Failure> OnWorkers(
         const std::size_t count,

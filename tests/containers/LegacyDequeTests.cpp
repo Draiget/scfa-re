@@ -21,7 +21,9 @@ namespace
 {
   using scfa_container_tests::Tracked;
 
-  /** 16 bytes: the deque keeps one element per block. */
+  /**
+   * 16 bytes: the deque keeps one element per block.
+   */
   struct Wide
   {
     double value;

@@ -57,8 +57,10 @@ namespace
     return depth;
   }
 
-  // A terrain effect whose vertex shaders make their shadow coordinates another way keeps the filter and gets no
-  // stored sun term: the engine's matrix would take such coordinates to another point.
+  /**
+   * A terrain effect whose vertex shaders make their shadow coordinates another way keeps the filter and gets no
+   * stored sun term: the engine's matrix would take such coordinates to another point.
+   */
   void TestGroundSunNeedsKnownCoordinates(
     const std::string& stock
   )
@@ -89,8 +91,10 @@ namespace
     CHECK(HandlesEffect("mesh") && HandlesEffect("terrain") && !HandlesEffect("water2"));
   }
 
-  // The lookup of the patched text: through the effect layer's tile helpers (Direct3D 12, Vulkan) or on the map
-  // directly (Direct3D 11).
+  /**
+   * The lookup of the patched text: through the effect layer's tile helpers (Direct3D 12, Vulkan) or on the map
+   * directly (Direct3D 11).
+   */
   void CheckLookupForm(
     const std::string& text,
     const bool tileAware,

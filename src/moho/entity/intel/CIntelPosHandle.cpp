@@ -18,8 +18,10 @@
 
 namespace moho
 {
-  /// Added in our engine implementation: a same-radius move within the same raster cell only stores
-  /// the position. Live.
+  /**
+   * Added in our engine implementation: a same-radius move within the same raster cell only stores
+   * the position. Live.
+   */
   bool sim_IntelSameCellMove = true;
   TConVar<bool> gTConVar_sim_IntelSameCellMove(
     "sim_IntelSameCellMove",

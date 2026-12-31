@@ -168,7 +168,9 @@ namespace moho
       return {};
     }
 
-    /// Added in our engine implementation: whether `RunScript(name)` would change nothing (`LUA_MethodDoesNothing`).
+    /**
+     * Added in our engine implementation: whether `RunScript(name)` would change nothing (`LUA_MethodDoesNothing`).
+     */
     [[nodiscard]] bool ScriptDoesNothing(
       const char* const name
     ) const

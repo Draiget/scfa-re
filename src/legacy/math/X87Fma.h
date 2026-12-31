@@ -10,8 +10,10 @@
 
 namespace fa::x87::fma
 {
-  /// Whether this processor and its system run the routines below: FMA3 and AVX, with the registers saved by the
-  /// system.
+  /**
+   * Whether this processor and its system run the routines below: FMA3 and AVX, with the registers saved by the
+   * system.
+   */
   [[nodiscard]] bool Usable() noexcept;
 
   struct SineCosine
@@ -20,8 +22,10 @@ namespace fa::x87::fma
     float cosine;
   };
 
-  /// @name As the routines of the same names in legacy/math/X87Soft.h, bit for bit.
-  /// @{
+  /**
+   * @name As the routines of the same names in legacy/math/X87Soft.h, bit for bit.
+   * @{
+   */
   [[nodiscard]] float Sinf(float x) noexcept;
   [[nodiscard]] float Cosf(float x) noexcept;
   [[nodiscard]] SineCosine SinCosf(float x) noexcept;
@@ -50,8 +54,12 @@ namespace fa::x87::fma
   [[nodiscard]] float IntrinsicLnQuotient(float x, double base) noexcept;
   [[nodiscard]] float ScaledLnQuotient(float numerator, float denominator, float scale) noexcept;
   [[nodiscard]] float CosTimesCos(float firstArg, float secondArg) noexcept;
-  /// @}
+  /**
+   * @}
+   */
 
-  /// fmod(x, y) as x87::SmallRemainder gives it where the fused multiply-add is one instruction; false for the rest.
+  /**
+   * fmod(x, y) as x87::SmallRemainder gives it where the fused multiply-add is one instruction; false for the rest.
+   */
   [[nodiscard]] bool SmallRemainder(double x, double y, double& remainder) noexcept;
 } // namespace fa::x87::fma

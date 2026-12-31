@@ -25,7 +25,9 @@ namespace
     return all;
   }
 
-  /** The room a text takes, in letters: one of Chinese or Korean is as wide as two. */
+  /**
+   * The room a text takes, in letters: one of Chinese or Korean is as wide as two.
+   */
   std::size_t WidthOf(
     const std::string& text
   )
@@ -66,7 +68,9 @@ namespace
     }
   }
 
-  // A text the code asks for without a row in the table would stay English in every language.
+  /**
+   * A text the code asks for without a row in the table would stay English in every language.
+   */
   TEST(
     PerformanceWords,
     EachTextOfTheRowsIsInTheTable
@@ -95,7 +99,9 @@ namespace
     EXPECT_GT(asked, 80U) << "the search found hardly any text: it no longer fits the code";
   }
 
-  // The first column is as wide as the widest label, and the panel may take a quarter of the screen's width.
+  /**
+   * The first column is as wide as the widest label, and the panel may take a quarter of the screen's width.
+   */
   TEST(
     PerformanceWords,
     NoLanguageMakesTheColumnsWider

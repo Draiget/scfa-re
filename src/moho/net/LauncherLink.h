@@ -339,20 +339,27 @@ namespace moho
     static void Deliver(const InProcessSink& sink, const char* name, std::initializer_list<const SNetCommandArg*> args);
 
   private:
-    /** Added in our engine implementation: connects to the GPGNet socket, then queues each command read from it. */
+    /**
+     * Added in our engine implementation: connects to the GPGNet socket, then queues each command read from it.
+     */
     void SocketThread(u_long address, u_short port);
 
-    /** Added in our engine implementation: writes one command to the GPGNet socket, whole, under its own lock. */
+    /**
+     * Added in our engine implementation: writes one command to the GPGNet socket, whole, under its own lock.
+     */
     void WriteToSocket(const char* name, const fa::vector<SNetCommandArg>& args);
 
-    // boost::shared_ptr<CLauncherLink> mSelf;
     fa::mutex mLock;
     DWORD mConnectionState{0};
     fa::deque<SNetCommand> mCommands;
     HANDLE mQueueEvent{nullptr};
-    /** Changed in our engine implementation: the in-game launcher in this process, or the GPGNet socket's writer. */
+    /**
+     * Changed in our engine implementation: the in-game launcher in this process, or the GPGNet socket's writer.
+     */
     InProcessSink mToLauncher;
-    /** Added in our engine implementation (legacy launch): the GPGNet socket, its reader thread and write lock. */
+    /**
+     * Added in our engine implementation (legacy launch): the GPGNet socket, its reader thread and write lock.
+     */
     INetTCPSocket* mSocket{nullptr};
     std::thread mSocketThread;
     std::mutex mSocketWriteLock;

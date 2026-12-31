@@ -554,13 +554,15 @@ namespace
       ReadBytes(static_cast<char*>(outValue), sizeof(float));
     }
 
-    // `scfa::CreateBinaryReadArchive` allocates 0x44 and sets three members in
-    // this order: the shared owner's `px` and `pn.pi_`, then
-    // a plain duplicate of the same handle. Every read slot
-    // dereferences that duplicate rather than the smart pointer --
-    // `BinaryReadArchive::ReadBytes` is `fread(..., this->str)`, and its
-    // `feof`/`ferror` retries use it too. Keeping it is what makes this class
-    // 0x44 rather than 0x40.
+    /**
+     * `scfa::CreateBinaryReadArchive` allocates 0x44 and sets three members in
+     * this order: the shared owner's `px` and `pn.pi_`, then
+     * a plain duplicate of the same handle. Every read slot
+     * dereferences that duplicate rather than the smart pointer --
+     * `BinaryReadArchive::ReadBytes` is `fread(..., this->str)`, and its
+     * `feof`/`ferror` retries use it too. Keeping it is what makes this class
+     * 0x44 rather than 0x40.
+     */
     std::shared_ptr<std::FILE> mFile;
     std::FILE* mCachedFile = nullptr;
   };
@@ -568,7 +570,9 @@ namespace
   class TextReadArchive : public scfa::ReadArchive
   {
   public:
-    /** Runs `scfa::ReadArchive` base construction, installs the `TextReadArchive` vtable. */
+    /**
+     * Runs `scfa::ReadArchive` base construction, installs the `TextReadArchive` vtable.
+     */
     explicit TextReadArchive(
       const std::shared_ptr<std::istream>& stream
     )
@@ -841,12 +845,14 @@ namespace
       }
     }
 
-    // The ctor fills three lanes in declaration order: the shared owner's `px`
-    // and `pn.pi_`, then a plain duplicate of the same handle. Every read slot
-    // dereferences that duplicate rather than the
-    // smart pointer -- exactly as the sibling `BinaryReadArchive` caches its
-    // `std::FILE*`. Keeping it is what makes this class 0x44 rather than 0x40,
-    // which is the size `CreateTextReadArchive` allocates.
+    /**
+     * The ctor fills three lanes in declaration order: the shared owner's `px`
+     * and `pn.pi_`, then a plain duplicate of the same handle. Every read slot
+     * dereferences that duplicate rather than the
+     * smart pointer -- exactly as the sibling `BinaryReadArchive` caches its
+     * `std::FILE*`. Keeping it is what makes this class 0x44 rather than 0x40,
+     * which is the size `CreateTextReadArchive` allocates.
+     */
     std::shared_ptr<std::istream> mStream;
     std::istream* mCachedStream = nullptr;
   };

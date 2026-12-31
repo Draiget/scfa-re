@@ -91,8 +91,10 @@ namespace scfa::core
      * destructible `T` hides an element-count cookie in front of the block.
      */
 #if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
-    /// `moho::SimBlockLane`'s account of `unsigned int` storage. Null where no
-    /// sim is linked.
+    /**
+     * `moho::SimBlockLane`'s account of `unsigned int` storage. Null where no
+     * sim is linked.
+     */
     inline void (*gUIntStorageAllocated)(const void*, std::size_t) = nullptr;
     inline void (*gUIntStorageFreed)(const void*) = nullptr;
 #endif
@@ -174,7 +176,9 @@ namespace scfa::core
   class FastVector
   {
   protected:
-    // Element size in bytes; for void treat as 1 to allow math in bytes.
+    /**
+     * Element size in bytes; for void treat as 1 to allow math in bytes.
+     */
     static constexpr size_t elem_ = std::is_void_v<T> ? 1 : sizeof(T);
 
     static size_t index_of(
@@ -282,7 +286,9 @@ namespace scfa::core
       return start_;
     }
 
-    /** Random access operators (no bounds checks). */
+    /**
+     * Random access operators (no bounds checks).
+     */
     T& operator[](
       const size_t idx
     ) noexcept
@@ -296,7 +302,9 @@ namespace scfa::core
       return *ptr_at(const_cast<T*>(start_), idx);
     }
 
-    /** Front/back (UB if empty; mirrors std::vector behavior without checks). */
+    /**
+     * Front/back (UB if empty; mirrors std::vector behavior without checks).
+     */
     T& Front() noexcept
     {
       return *start_;
@@ -314,38 +322,52 @@ namespace scfa::core
       return *(end_ - 1);
     }
 
-    /** begin iterator */
+    /**
+     * begin iterator
+     */
     iterator begin() noexcept
     {
       return start_;
     }
-    /** end iterator */
+    /**
+     * end iterator
+     */
     iterator end() noexcept
     {
       return end_;
     }
-    /** const begin iterator */
+    /**
+     * const begin iterator
+     */
     const_iterator begin() const noexcept
     {
       return start_;
     }
-    /** const end iterator */
+    /**
+     * const end iterator
+     */
     const_iterator end() const noexcept
     {
       return end_;
     }
-    /** cbegin iterator */
+    /**
+     * cbegin iterator
+     */
     const_iterator cbegin() const noexcept
     {
       return start_;
     }
-    /** cend iterator */
+    /**
+     * cend iterator
+     */
     const_iterator cend() const noexcept
     {
       return end_;
     }
 
-    /** reverse iterators */
+    /**
+     * reverse iterators
+     */
     reverse_iterator rbegin() noexcept
     {
       return reverse_iterator(end_);
@@ -371,7 +393,9 @@ namespace scfa::core
       return const_reverse_iterator(start_);
     }
 
-    // STL-compatible aliases used by runtime code.
+    /**
+     * STL-compatible aliases used by runtime code.
+     */
     [[nodiscard]] size_type size() const noexcept
     {
       return Size();
@@ -535,7 +559,9 @@ namespace scfa::core
       return first;
     }
 
-    /** Destroys every element; keeps the storage. */
+    /**
+     * Destroys every element; keeps the storage.
+     */
     void Clear() noexcept
     {
       detail::DestroyRange(start_, end_);
@@ -689,7 +715,9 @@ namespace scfa::core
       ResetInline_();
     }
 
-    /// A heap block `ReleaseHeapStorage` handed over: the block and the end of its live elements.
+    /**
+     * A heap block `ReleaseHeapStorage` handed over: the block and the end of its live elements.
+     */
     struct ReleasedBlock
     {
       T* begin = nullptr;
@@ -712,7 +740,9 @@ namespace scfa::core
       return released;
     }
 
-    /// Destroys the elements of a block `ReleaseHeapStorage` handed over and frees it.
+    /**
+     * Destroys the elements of a block `ReleaseHeapStorage` handed over and frees it.
+     */
     static void FreeReleasedBlock(
       const ReleasedBlock& released
     ) noexcept
@@ -1044,10 +1074,14 @@ namespace scfa::core
   {
     using Base = FastVectorInline<T>;
 
-    // Element size in bytes (void is not a valid element, but keep generic math)
+    /**
+     * Element size in bytes (void is not a valid element, but keep generic math)
+     */
     static constexpr size_t ElemSize = std::is_void_v<T> ? 1 : sizeof(T);
 
-    // Compute index of pointer p relative to base in elements
+    /**
+     * Compute index of pointer p relative to base in elements
+     */
     static size_t index_of(
       const T* base,
       const T* p
@@ -1056,7 +1090,9 @@ namespace scfa::core
       return static_cast<size_t>(p - base);
     }
 
-    // Get pointer at element index from base
+    /**
+     * Get pointer at element index from base
+     */
     static T* ptr_at(
       T* base,
       size_t idx
@@ -1214,7 +1250,9 @@ namespace scfa::core
       return *this;
     }
 
-    /** Ensure capacity is at least newSize elements. */
+    /**
+     * Ensure capacity is at least newSize elements.
+     */
     void Grow(
       size_t newSize
     )
@@ -1502,7 +1540,9 @@ namespace scfa::core
       return this;
     }
 
-    // Reset to inline storage and copy from a plain FastVector view
+    /**
+     * Reset to inline storage and copy from a plain FastVector view
+     */
     void ResetFrom(
       const FastVector<T>& src
     )
@@ -1511,7 +1551,9 @@ namespace scfa::core
       CopyFromRaw_(src.start_, static_cast<size_t>(src.end_ - src.start_));
     }
 
-    // Reset to inline storage and copy from another FastVectorN
+    /**
+     * Reset to inline storage and copy from another FastVectorN
+     */
     void ResetFrom(
       const FastVectorN<T, N>& src
     )
@@ -1749,7 +1791,9 @@ namespace scfa::core
       this->capacity_ = p + count;
     }
 
-    /** Reallocate to exactly newCap elements; preserve contents. */
+    /**
+     * Reallocate to exactly newCap elements; preserve contents.
+     */
     void GrowToCapacity(
       size_t newCap
     )
@@ -2106,7 +2150,9 @@ namespace scfa::core
 
 namespace scfa
 {
-  // Binary symbols use scfa::fastvector / scfa::fastvector_n.
+  /**
+   * Binary symbols use scfa::fastvector / scfa::fastvector_n.
+   */
   template <class T>
   using fastvector = core::FastVector<T>;
 

@@ -11,12 +11,14 @@
 
 #include "scfa/gal/backends/common/RenderScale.h"
 
-// Added in our engine implementation: a render resolution that follows the frame rate. The world is already drawn at
-// a share of the view and rebuilt to full size by the temporal resolve (RenderScale.h, `ren_RenderScale`); here that
-// share is chosen frame by frame so the card keeps a frame rate the player asked for. The share goes down only when
-// the frame is late and the frame thread spent part of it waiting for the card, so a frame the processor made late
-// never costs sharpness, and it goes back up as soon as the card has time to spare. A smaller share that does not
-// shorten the frame (a display's refresh paces it) is taken back.
+/**
+ * Added in our engine implementation: a render resolution that follows the frame rate. The world is already drawn at
+ * a share of the view and rebuilt to full size by the temporal resolve (RenderScale.h, `ren_RenderScale`); here that
+ * share is chosen frame by frame so the card keeps a frame rate the player asked for. The share goes down only when
+ * the frame is late and the frame thread spent part of it waiting for the card, so a frame the processor made late
+ * never costs sharpness, and it goes back up as soon as the card has time to spare. A smaller share that does not
+ * shorten the frame (a display's refresh paces it) is taken back.
+ */
 namespace scfa::gal
 {
   /**
@@ -51,7 +53,9 @@ namespace scfa::gal
     ++gFramePacing.frame;
   }
 
-  /** The frame rate Adaptive holds: the player's own, 0 for none, but no more than the frame rate limit (0: none). */
+  /**
+   * The frame rate Adaptive holds: the player's own, 0 for none, but no more than the frame rate limit (0: none).
+   */
   [[nodiscard]] inline float DynamicResolutionTargetFps(
     const float own,
     const float limitFps
@@ -63,7 +67,9 @@ namespace scfa::gal
     return limitFps > 0.0f ? std::min(own, limitFps) : own;
   }
 
-  /** The fewest pixels Adaptive draws by itself: 960x540, half of each side of Full HD. */
+  /**
+   * The fewest pixels Adaptive draws by itself: 960x540, half of each side of Full HD.
+   */
   inline constexpr float kFewestAdaptivePixels = 960.0f * 540.0f;
 
   /**
@@ -121,30 +127,44 @@ namespace scfa::gal
     static constexpr std::uint32_t kFirstProbe = 120U; ///< frames at rest before a larger share is tried
     static constexpr std::uint32_t kIdleRaise = 30U;   ///< the same while the card is not the limit
     static constexpr float kRaise = 1.03f;             ///< what is tried then
-    /// The same after StartAt, as long as no frame was late: a display's refresh hides that the share is too small.
+    /**
+     * The same after StartAt, as long as no frame was late: a display's refresh hides that the share is too small.
+     */
     static constexpr float kStartRaise = 1.05f;
     static constexpr std::uint32_t kLongestBackoff = 16U; ///< a try that did not fit doubles the rest, up to this
     static constexpr float kLate = 1.02f;                 ///< a frame this many targets long is late
     static constexpr std::uint32_t kLateFrames = 5U;      ///< late frames in a row before the share goes down
     static constexpr float kSpare = 0.88f;                ///< under this many targets the card has time to spare
-    /// The same for the steady pace of the last kRecentFrames: uneven frames around a display's refresh are not late.
+    /**
+     * The same for the steady pace of the last kRecentFrames: uneven frames around a display's refresh are not late.
+     */
     static constexpr float kSteadyLate = 1.03f;
-    /// Frames for which the steady pace is that late before the share goes down, whatever each of them is: where every
-    /// third frame is a short one, there never are kLateFrames in a row. A display's refresh is not late for so long.
+    /**
+     * Frames for which the steady pace is that late before the share goes down, whatever each of them is: where every
+     * third frame is a short one, there never are kLateFrames in a row. A display's refresh is not late for so long.
+     */
     static constexpr std::uint32_t kSteadyLateFrames = 8U;
-    /// A smaller share must shorten the frame by this much of the pixels it cut, or it is taken back; a larger one
-    /// tried after that may lengthen it by no more than this much of the pixels it added. Near the pace asked for, a
-    /// card whose work hardly follows the pixels gains 0.3 of them, and a frame that a display paces nothing.
+    /**
+     * A smaller share must shorten the frame by this much of the pixels it cut, or it is taken back; a larger one
+     * tried after that may lengthen it by no more than this much of the pixels it added. Near the pace asked for, a
+     * card whose work hardly follows the pixels gains 0.3 of them, and a frame that a display paces nothing.
+     */
     static constexpr float kGainShare = 0.1f;
     static constexpr float kSmallestCut =
       0.95f; ///< a smaller share is at most this much of the last one: a cut that shows
-    /// The largest ceiling: a world drawn twice as wide and high as the view (RenderScale.h, kLargestRenderShare).
+    /**
+     * The largest ceiling: a world drawn twice as wide and high as the view (RenderScale.h, kLargestRenderShare).
+     */
     static constexpr float kLargestShare = 2.0f;
-    /// Frames whose typical one stands for the pace before a change, and the last of the hold that stand for it after.
+    /**
+     * Frames whose typical one stands for the pace before a change, and the last of the hold that stand for it after.
+     */
     static constexpr std::uint32_t kRecentFrames = 16U;
     static constexpr std::uint32_t kJudgedFrames = 5U;
-    /// Where those few frames differ by more than kEven of the frame time, a change is judged this many frames later,
-    /// by all kRecentFrames.
+    /**
+     * Where those few frames differ by more than kEven of the frame time, a change is judged this many frames later,
+     * by all kRecentFrames.
+     */
     static constexpr std::uint32_t kMoreFrames = 10U;
     static constexpr float kEven = 0.01f;
 
@@ -286,25 +306,33 @@ namespace scfa::gal
       return mShare;
     }
 
-    /** The share the last Frame returned. */
+    /**
+     * The share the last Frame returned.
+     */
     [[nodiscard]] float Share() const noexcept
     {
       return mShare;
     }
 
-    /** The smoothed frame time the last decision used, ms. */
+    /**
+     * The smoothed frame time the last decision used, ms.
+     */
     [[nodiscard]] float SmoothedFrameMs() const noexcept
     {
       return mFrameMs;
     }
 
-    /** The pace of the last frames, ms: a single long one does not change it. */
+    /**
+     * The pace of the last frames, ms: a single long one does not change it.
+     */
     [[nodiscard]] float SteadyFrameMs() const noexcept
     {
       return SteadyRecent();
     }
 
-    /** How the card did with the last frames, as of the last one that was judged. */
+    /**
+     * How the card did with the last frames, as of the last one that was judged.
+     */
     enum class Card : std::uint8_t
     {
       Late, // it held the frames up, over the time they have
@@ -316,7 +344,8 @@ namespace scfa::gal
       return mCard;
     }
 
-    /** After Reset: the next Frame starts at this share, where the ceiling and the floor allow it. 0: at the ceiling.
+    /**
+     * After Reset: the next Frame starts at this share, where the ceiling and the floor allow it. 0: at the ceiling.
      */
     void StartAt(
       const float share
@@ -325,7 +354,9 @@ namespace scfa::gal
       mStart = share;
     }
 
-    /** Forgets what was measured: the next Frame starts at the ceiling. */
+    /**
+     * Forgets what was measured: the next Frame starts at the ceiling.
+     */
     void Reset() noexcept
     {
       mRunning = false;
@@ -357,8 +388,10 @@ namespace scfa::gal
       Larger,  // a larger share tried while smaller ones gain nothing
     };
 
-    // The middle one of the last `count` frame times: a stall, and the short frames that catch up after it, stay
-    // out of it.
+    /**
+     * The middle one of the last `count` frame times: a stall, and the short frames that catch up after it, stay
+     * out of it.
+     */
     [[nodiscard]] float TypicalRecent(
       const std::uint32_t count
     ) const noexcept
@@ -375,8 +408,10 @@ namespace scfa::gal
       return sorted[have / 2U];
     }
 
-    // The mean of the last kRecentFrames without the three shortest and the three longest: half as uneven as the middle
-    // one, and what a display's early and late frames come to is its refresh.
+    /**
+     * The mean of the last kRecentFrames without the three shortest and the three longest: half as uneven as the middle
+     * one, and what a display's early and late frames come to is its refresh.
+     */
     [[nodiscard]] float SteadyRecent() const noexcept
     {
       constexpr std::uint32_t kLeftOut = 3U;
@@ -393,8 +428,10 @@ namespace scfa::gal
       return sum / static_cast<float>(kRecentFrames - 2U * kLeftOut);
     }
 
-    // The pace that a change is measured against. The mean still holds the frames of before a sudden load: once each of
-    // the last few is longer than it, they are the pace, or the gain of the smaller share would look like none.
+    /**
+     * The pace that a change is measured against. The mean still holds the frames of before a sudden load: once each of
+     * the last few is longer than it, they are the pace, or the gain of the smaller share would look like none.
+     */
     [[nodiscard]] float PaceOfNow(
       const float steadyMs
     ) const noexcept
@@ -406,7 +443,9 @@ namespace scfa::gal
       return shortest > steadyMs ? TypicalRecent(kJudgedFrames) : steadyMs;
     }
 
-    // How far the judged frames lie apart, without the shortest and the longest.
+    /**
+     * How far the judged frames lie apart, without the shortest and the longest.
+     */
     [[nodiscard]] float SpreadOfJudged() const noexcept
     {
       float sorted[kJudgedFrames];
@@ -461,17 +500,23 @@ namespace scfa::gal
   class LargerWorld
   {
   public:
-    /// A tenth more pixels: less is not seen. Under a ceiling that allows less than twice that, half the way to it.
+    /**
+     * A tenth more pixels: less is not seen. Under a ceiling that allows less than twice that, half the way to it.
+     */
     static constexpr float kWorthShare = 1.05f;
     static constexpr float kGiveUpMs = 5000.0f;           ///< at that share or below for this long: not worth it
     static constexpr float kTryMs = 10000.0f;             ///< the view's size held for this long: tried again
     static constexpr float kKeptMs = 10000.0f;            ///< above that share for this long: the try succeeded
     static constexpr std::uint32_t kLongestBackoff = 32U; ///< a try that failed doubles the wait, up to this
     static constexpr float kLongestFrameMs = 100.0f;      ///< a stall counts as this much time
-    /// A late frame takes this many times its length off the time held: a hitch now and then does not start it anew.
+    /**
+     * A late frame takes this many times its length off the time held: a hitch now and then does not start it anew.
+     */
     static constexpr float kLateCosts = 4.0f;
 
-    /** `worthIt`: what is assumed at first. */
+    /**
+     * `worthIt`: what is assumed at first.
+     */
     explicit LargerWorld(
       const bool worthIt = true
     ) noexcept
@@ -479,7 +524,9 @@ namespace scfa::gal
       , mWorthIt(worthIt)
     {}
 
-    /** One presented frame of `frameMs`, after which the world is drawn at `share`, at most `ceiling`. */
+    /**
+     * One presented frame of `frameMs`, after which the world is drawn at `share`, at most `ceiling`.
+     */
     void Frame(
       const float share,
       const float ceiling,
@@ -519,14 +566,18 @@ namespace scfa::gal
       return mWorthIt;
     }
 
-    /** The view's size from the next frame on, whatever the times above say. */
+    /**
+     * The view's size from the next frame on, whatever the times above say.
+     */
     void GiveUp() noexcept
     {
       mWorthIt = false;
       mHeldMs = 0.0f;
     }
 
-    /** Another setting, or no frame rate to hold: what was learned is forgotten. */
+    /**
+     * Another setting, or no frame rate to hold: what was learned is forgotten.
+     */
     void Reset() noexcept
     {
       *this = LargerWorld{mStartsWorthIt};
@@ -558,7 +609,9 @@ namespace scfa::gal
       float highest = 1.0f;   ///< the largest one the player allows
     };
 
-    /** One presented frame, as DynamicResolution::Frame. */
+    /**
+     * One presented frame, as DynamicResolution::Frame.
+     */
     [[nodiscard]] float Frame(
       const Settings& settings,
       const float frameMs,
@@ -596,7 +649,9 @@ namespace scfa::gal
       return share;
     }
 
-    /** Whether the next frame may draw the world larger than the view. */
+    /**
+     * Whether the next frame may draw the world larger than the view.
+     */
     [[nodiscard]] bool Larger() const noexcept
     {
       return mLarger.WorthIt();
@@ -607,7 +662,9 @@ namespace scfa::gal
       return mController.Share();
     }
 
-    /** After Reset: the next Frame starts at this share, the view's size at most. 0: at the ceiling. */
+    /**
+     * After Reset: the next Frame starts at this share, the view's size at most. 0: at the ceiling.
+     */
     void StartAt(
       const float share
     ) noexcept
@@ -615,7 +672,9 @@ namespace scfa::gal
       mController.StartAt(std::min(share, 1.0f));
     }
 
-    /** Forgets what was measured: the next Frame starts at the ceiling, and at the view's size at most. */
+    /**
+     * Forgets what was measured: the next Frame starts at the ceiling, and at the view's size at most.
+     */
     void Reset() noexcept
     {
       mController.Reset();
@@ -623,7 +682,9 @@ namespace scfa::gal
     }
 
   private:
-    /// A larger world with frames this many targets long goes at once. Nearer to it, it shrinks step by step.
+    /**
+     * A larger world with frames this many targets long goes at once. Nearer to it, it shrinks step by step.
+     */
     static constexpr float kFarFromIt = 1.25f;
 
     DynamicResolution mController;
@@ -644,7 +705,9 @@ namespace scfa::gal
     static constexpr float kLongestFrameMs = 100.0f;
     static constexpr float kClimbed = 1.04f; ///< this many times the given share at the end: it was too small
 
-    /** A game began, `given` the share it starts at, 0 for the ceiling. */
+    /**
+     * A game began, `given` the share it starts at, 0 for the ceiling.
+     */
     void Begin(
       const float given
     ) noexcept
@@ -654,7 +717,9 @@ namespace scfa::gal
       mGiven = given;
     }
 
-    /** No start any more: nothing is learned from the frames that follow. */
+    /**
+     * No start any more: nothing is learned from the frames that follow.
+     */
     void Stop() noexcept
     {
       mLearns = false;

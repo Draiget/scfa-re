@@ -43,6 +43,7 @@ Strings = {
     ['Usual battle'] = 'Běžná bitva',
     ['Large battle'] = 'Velká bitva',
     ['Frames per second'] = 'Snímky za sekundu',
+    ['Opens the performance panel, which shows what holds the game back.'] = 'Otevře panel výkonu, který ukazuje, co hru brzdí.',
     ['99 of 100 frames reach'] = '99 ze 100 snímků dosáhne',
     ['Longest frame'] = 'Nejdelší snímek',
     ['%.0f ms'] = '%.0f ms',
@@ -1716,6 +1717,15 @@ Strings = {
     ['Ready (%s, %s). Scan the QR code with your phone.'] = 'Připraveno (%s, %s). Naskenujte QR kód telefonem.',
     ['Scan the QR code with your phone camera to download the Android APK directly from this computer over Wi-Fi. Once downloaded, install it and press Transfer game files.'] = 'Naskenujte QR kód fotoaparátem telefonu a stáhněte si APK pro Android přímo z tohoto počítače přes Wi-Fi. Po stažení ho nainstalujte a stiskněte Přenést soubory hry.',
 
+    -- Presets of the lobby (presetwindow.lua, presetlist.lua)
+    ['Last game'] = 'Poslední hra',
+    ['Rename'] = 'Přejmenovat',
+    ['Rename the preset'] = 'Přejmenovat předvolbu',
+    ['Delete the preset "%s"?'] = 'Smazat předvolbu „%s“?',
+    ['Type a name for the preset.'] = 'Zadejte název předvolby.',
+    ['%s (not installed)'] = '%s (není nainstalováno)',
+    ['Setting'] = 'Nastavení',
+
     -- Unit restrictions (room/restrict.lua, restrictglass.lua)
     ['Factories and engineers'] = 'Továrny a inženýři',
     ['Defences and weapons'] = 'Obrana a zbraně',
@@ -3104,4 +3114,6 @@ Strings = {
     ['%s is on the way back.'] = '%s se vrací.',
     ['%s didn\'t come back in time.'] = '%s: návrat se nestihl včas.',
     ['The match goes on without them.'] = 'Hra pokračuje bez tohoto hráče.',
+    ['%s: sign in to FAF so its game files can be downloaded.'] = '%s: přihlas se k FAF, aby bylo možné stáhnout herní soubory.',
+    ['Downloads %s, then restarts to create it.'] = 'Stáhne %s a restartuje se pro vytvoření hry.',
 }

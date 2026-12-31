@@ -62,7 +62,9 @@ std::string scfa::headless::PROBE_CpuModel()
 
 namespace
 {
-  /** A field of the curve text: its separators replaced, so a CPU name can't split it. */
+  /**
+   * A field of the curve text: its separators replaced, so a CPU name can't split it.
+   */
   [[nodiscard]] std::string CurveField(
     std::string text
   )
@@ -92,8 +94,10 @@ namespace
     }
   }
 
-  /** A number of the curve text within [low, high]; nan, inf and anything out of range are refused, as other players
-   * send this text. */
+  /**
+   * A number of the curve text within [low, high]; nan, inf and anything out of range are refused, as other players
+   * send this text.
+   */
   [[nodiscard]] bool ToNumber(
     const std::string& text,
     double& out,
@@ -109,14 +113,18 @@ namespace
     return end != nullptr && *end == '\0' && std::isfinite(out) && out >= low && out <= high;
   }
 
-  // Limits of a curve the parser accepts: the probe writes 6 steps of at most 8,000 units.
+  /**
+   * Limits of a curve the parser accepts: the probe writes 6 steps of at most 8,000 units.
+   */
   constexpr std::size_t kMaxCurveText = 4096;
   constexpr std::size_t kMaxCurveSteps = 32;
   constexpr double kMaxStepUnits = 1.0e6;
   constexpr double kMaxStepMs = 1.0e5;
 
-  // FAF's score for each ms of the regular beat at 5,000 units. On three PCs it was between 3.3 (a Core i9 desktop) and
-  // 7.5 (a Xeon Gold server), so 5 was about 1.5 times off at most (tools/simspeed/README.md).
+  /**
+   * FAF's score for each ms of the regular beat at 5,000 units. On three PCs it was between 3.3 (a Core i9 desktop) and
+   * 7.5 (a Xeon Gold server), so 5 was about 1.5 times off at most (tools/simspeed/README.md).
+   */
   constexpr double kFafScoreUnits = 5000.0;
   constexpr double kFafScorePerMs = 5.0;
 } // namespace

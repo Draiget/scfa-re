@@ -33,7 +33,9 @@ namespace
     return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
   }
 
-  /** One text given to a lookup, with where it stands. */
+  /**
+   * One text given to a lookup, with where it stands.
+   */
   struct Use
   {
     std::string text;
@@ -137,7 +139,9 @@ namespace
       }
     }
 
-    /** The string literal at mAt, its escapes read; mAt past it. */
+    /**
+     * The string literal at mAt, its escapes read; mAt past it.
+     */
     std::string ReadString()
     {
       std::string text;
@@ -165,7 +169,9 @@ namespace
       return mAt < mSource.size() && (mSource[mAt] == '\'' || mSource[mAt] == '"' || StartsWith("[["));
     }
 
-    /** The string at mAt, with the pieces joined to it: a use when it is a <LOC scfa_...> string with a text. */
+    /**
+     * The string at mAt, with the pieces joined to it: a use when it is a <LOC scfa_...> string with a text.
+     */
     void LocString(
       std::vector<Use>& uses
     )
@@ -195,7 +201,9 @@ namespace
       }
     }
 
-    /** Literal pieces joined by `..`, ending at `,` or `)`; nothing when the argument isn't a literal. */
+    /**
+     * Literal pieces joined by `..`, ending at `,` or `)`; nothing when the argument isn't a literal.
+     */
     std::optional<std::string> Literal(
       std::vector<std::string>& problems,
       const std::string& call
@@ -231,7 +239,9 @@ namespace
       }
     }
 
-    /** Skips one argument (to its `,` or the call's `)`), strings and nested brackets included. */
+    /**
+     * Skips one argument (to its `,` or the call's `)`), strings and nested brackets included.
+     */
     void SkipArgument()
     {
       int depth = 0;
@@ -305,7 +315,9 @@ namespace
     std::size_t mAt = 0;
   };
 
-  /** The % specifiers of a format, in order ("%d", "%s", "%.1f"); "%%" is none. */
+  /**
+   * The % specifiers of a format, in order ("%d", "%s", "%.1f"); "%%" is none.
+   */
   std::vector<std::string> Specifiers(
     const std::string& text
   )
@@ -332,7 +344,9 @@ namespace
     return found;
   }
 
-  /** `text` with Theme.Clicks's touch spelling: click becomes tap. */
+  /**
+   * `text` with Theme.Clicks's touch spelling: click becomes tap.
+   */
   std::string Taps(
     std::string text
   )
@@ -345,13 +359,17 @@ namespace
     return text;
   }
 
-  /** The engine's source folder. */
+  /**
+   * The engine's source folder.
+   */
   fs::path SourceDir()
   {
     return fs::path(SCFA_HOOK_LUA_DIR).parent_path().parent_path().parent_path() / "src";
   }
 
-  /** The string literals of a C++ source, those that follow each other joined. */
+  /**
+   * The string literals of a C++ source, those that follow each other joined.
+   */
   std::vector<std::string> Literals(
     const std::string& source
   )
@@ -367,7 +385,9 @@ namespace
     return found;
   }
 
-  /** The choices of the options, ours (options.lua) and the renderer's (Feature::states), that are words. */
+  /**
+   * The choices of the options, ours (options.lua) and the renderer's (Feature::states), that are words.
+   */
   void OptionChoices(
     std::vector<Use>& uses
   )
@@ -617,7 +637,9 @@ namespace
     }
   }
 
-  /** What the launcher's functions answer with in OnlineLauncher.cpp, "x" for every part that isn't written there. */
+  /**
+   * What the launcher's functions answer with in OnlineLauncher.cpp, "x" for every part that isn't written there.
+   */
   std::vector<std::string> LauncherReasons(
     const std::string& source
   )

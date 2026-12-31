@@ -31,7 +31,9 @@ namespace platform::process
       return what + " (error " + std::to_string(::GetLastError()) + ")";
     }
 
-    // An event is set or not and goes with its program, so a crashed game can ask without waiting for an answer.
+    /**
+     * An event is set or not and goes with its program, so a crashed game can ask without waiting for an answer.
+     */
     [[nodiscard]] std::wstring EndsWithWatchedName(
       const unsigned long id
     )

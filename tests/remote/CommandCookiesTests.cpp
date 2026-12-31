@@ -59,7 +59,9 @@ namespace
     EXPECT_EQ(cookies.Taken(0), 3);
   }
 
-  // Issue #721: orders the old host answered and the new one didn't have go again, and are answered a second time.
+  /**
+   * Issue #721: orders the old host answered and the new one didn't have go again, and are answered a second time.
+   */
   TEST(
     CommandCookies,
     ASecondAnswerStandsForNoLaterCommand

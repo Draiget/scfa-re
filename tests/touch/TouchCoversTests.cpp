@@ -53,7 +53,9 @@ namespace
   }
 } // namespace
 
-/// The covers given, as their numbers.
+/**
+ * The covers given, as their numbers.
+ */
 #define EXPECT_GIVEN(...) EXPECT_EQ(Describe(Given()), Describe(std::vector<int>{__VA_ARGS__}))
 
 TEST_F(

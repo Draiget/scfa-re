@@ -187,7 +187,9 @@ namespace fa
       return tree_.count_unique(k);
     }
 
-    /** C++20 membership test: the same node walk as `find(k) != end()`. */
+    /**
+     * C++20 membership test: the same node walk as `find(k) != end()`.
+     */
     [[nodiscard]] bool contains(
       const key_type& k
     ) const
@@ -236,7 +238,9 @@ namespace fa
       return {const_iterator(range.first), const_iterator(range.second)};
     }
 
-    /** Reference to the mapped value; asserts when the key is missing. */
+    /**
+     * Reference to the mapped value; asserts when the key is missing.
+     */
     [[nodiscard]] mapped_type& at(
       const key_type& k
     )
@@ -254,7 +258,9 @@ namespace fa
       return static_cast<const node_type*>(n)->value.second;
     }
 
-    /** Mapped value pointer, or nullptr when the key is absent. */
+    /**
+     * Mapped value pointer, or nullptr when the key is absent.
+     */
     [[nodiscard]] mapped_type* try_get(
       const key_type& k
     ) noexcept
@@ -272,7 +278,9 @@ namespace fa
 
     // ---- modifiers --------------------------------------------------------
 
-    /** Destroys every node and restores the empty header links. */
+    /**
+     * Destroys every node and restores the empty header links.
+     */
     void clear() noexcept
     {
       tree_.clear();
@@ -290,7 +298,9 @@ namespace fa
       return {iterator(result.first), result.second};
     }
 
-    /** Hinted unique insert; a useless hint costs one extra comparison. */
+    /**
+     * Hinted unique insert; a useless hint costs one extra comparison.
+     */
     iterator insert(
       const_iterator hint,
       const value_type& v
@@ -329,7 +339,9 @@ namespace fa
       }
     }
 
-    /** Unlinks the node under `pos`, frees it and returns a cursor on the following element. */
+    /**
+     * Unlinks the node under `pos`, frees it and returns a cursor on the following element.
+     */
     iterator erase(
       const_iterator pos
     )
@@ -344,7 +356,9 @@ namespace fa
       return tree_.erase_unique(k);
     }
 
-    /** Erases `[first, last)` and returns a cursor on the first survivor. */
+    /**
+     * Erases `[first, last)` and returns a cursor on the first survivor.
+     */
     iterator erase(
       const_iterator first,
       const_iterator last
@@ -521,7 +535,9 @@ namespace fa
       return tree_.count(k);
     }
 
-    /** C++20 membership test: the same node walk as `find(k) != end()`. */
+    /**
+     * C++20 membership test: the same node walk as `find(k) != end()`.
+     */
     [[nodiscard]] bool contains(
       const key_type& k
     ) const
@@ -561,14 +577,18 @@ namespace fa
       return {iterator(range.first), iterator(range.second)};
     }
 
-    /** Always inserts; equal keys keep insertion order. See `rb_tree::insert_equal`. */
+    /**
+     * Always inserts; equal keys keep insertion order. See `rb_tree::insert_equal`.
+     */
     iterator insert(
       const value_type& v
     )
     {
       return iterator(tree_.insert_equal(v));
     }
-    /** Hinted insert: an equal key may go on either side of the hint (`rb_tree::insert_hint_equal`). */
+    /**
+     * Hinted insert: an equal key may go on either side of the hint (`rb_tree::insert_hint_equal`).
+     */
     iterator insert(
       const_iterator hint,
       const value_type& v

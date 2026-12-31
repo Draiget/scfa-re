@@ -822,7 +822,9 @@ namespace moho
   }
 
 #if SCFA_ARCH_64BIT
-  /** Added in our engine implementation (sim_PoseSteadySkip). */
+  /**
+   * Added in our engine implementation (sim_PoseSteadySkip).
+   */
   bool CAniActor::IsSteadyPoseStep(
     const VTransform& worldTransform
   ) const
@@ -926,7 +928,9 @@ namespace moho
 #if SCFA_ARCH_64BIT
   namespace
   {
-    /// sim_PoseSleep: a thread waiting on a manipulator changes whether its step is steady (it signals waiters).
+    /**
+     * sim_PoseSleep: a thread waiting on a manipulator changes whether its step is steady (it signals waiters).
+     */
     void WakeOnManipulatorWait(
       CTaskEvent* const event
     )

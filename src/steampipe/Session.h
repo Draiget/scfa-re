@@ -23,7 +23,9 @@
 
 namespace scfa::steam
 {
-  /** One part of a game, as Steam's information about the game lists it. */
+  /**
+   * One part of a game, as Steam's information about the game lists it.
+   */
   struct Depot
   {
     std::uint32_t id = 0;
@@ -32,7 +34,9 @@ namespace scfa::steam
     std::string language;   ///< Steam's name of the language it is for ("german"); empty: for all
   };
 
-  /** The depots of `appInfo`, an app's KeyValues, that hold its own files for Windows. */
+  /**
+   * The depots of `appInfo`, an app's KeyValues, that hold its own files for Windows.
+   */
   [[nodiscard]] std::vector<Depot> DepotsOf(const KeyValues& appInfo);
 
   class Session
@@ -48,16 +52,24 @@ namespace scfa::steam
      * Steam lists; tests give their own.
      */
     [[nodiscard]] std::expected<void, Failure> Connect(std::vector<std::string> servers = {});
-    /** Signs the connection in; without an account, as nobody, who gets what is free. */
+    /**
+     * Signs the connection in; without an account, as nobody, who gets what is free.
+     */
     [[nodiscard]] std::expected<void, Failure> LogOn(const Account* account);
 
     [[nodiscard]] std::expected<std::vector<Depot>, Failure> Depots(std::uint32_t app);
-    /** A depot's key; Problem::kNotOwned when the account doesn't own the game. */
+    /**
+     * A depot's key; Problem::kNotOwned when the account doesn't own the game.
+     */
     [[nodiscard]] std::expected<DepotKey, Failure> KeyOf(std::uint32_t app, std::uint32_t depot);
-    /** The code that lets the content servers send a manifest, for a few minutes. */
+    /**
+     * The code that lets the content servers send a manifest, for a few minutes.
+     */
     [[nodiscard]] std::expected<std::uint64_t, Failure>
     ManifestCode(std::uint32_t app, std::uint32_t depot, std::uint64_t manifest);
-    /** Links of the content servers near the player ("https://host"), the best first. */
+    /**
+     * Links of the content servers near the player ("https://host"), the best first.
+     */
     [[nodiscard]] std::expected<std::vector<std::string>, Failure> ContentServers(std::uint32_t app);
 
     /**
@@ -76,7 +88,9 @@ namespace scfa::steam
     [[nodiscard]] std::expected<void, Failure>
     Send(std::uint32_t kind, std::string body, std::uint64_t job = 0, const std::string& method = {});
     [[nodiscard]] std::expected<Packet, Failure> Wait(const Wanted& wanted, const std::string& doing);
-    /** Sends a request and waits for its answer. */
+    /**
+     * Sends a request and waits for its answer.
+     */
     [[nodiscard]] std::expected<Packet, Failure> Call(
       std::uint32_t kind,
       std::uint32_t answerKind,

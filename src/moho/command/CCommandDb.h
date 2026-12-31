@@ -37,7 +37,9 @@ namespace moho
   class CCommandDB
   {
   public:
-    /** Initializes one command DB with its owning Sim and container/id-pool lanes. */
+    /**
+     * Initializes one command DB with its owning Sim and container/id-pool lanes.
+     */
     explicit CCommandDB(Sim* sim);
 
     /**
@@ -98,9 +100,10 @@ namespace moho
 
     /**
      * Publishes per-command sync event deltas into `syncData`, swaps pending released command-id lanes into the
-     * outgoing packet, then advances id-pool recycle state for the next beat.
+     * outgoing packet, then advances id-pool recycle state for the next beat. Without `withRecords`
+     * (`sim_SkipUnreadSync`) finished commands are still deleted, but none is described in the packet.
      */
-    void PublishSyncData(SSyncData* syncData, bool forceRefresh);
+    void PublishSyncData(SSyncData* syncData, bool forceRefresh, bool withRecords = true);
 
     /**
      * Retires one command id: drops its entry from `commands`, returns a sim-sourced low id to the recycle ring's tail

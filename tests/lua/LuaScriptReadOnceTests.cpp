@@ -42,7 +42,9 @@ namespace
   class ScriptReadOnce : public ::testing::Test
   {
   protected:
-    /** A batch writes its compiled scripts to the cache folder, which is fixed on first use: not the player's here. */
+    /**
+     * A batch writes its compiled scripts to the cache folder, which is fixed on first use: not the player's here.
+     */
     static void SetUpTestSuite()
     {
       const std::string cache = (std::filesystem::path(::testing::TempDir()) / "scfa_script_read_once_cache").string();
@@ -86,7 +88,9 @@ namespace
       std::ofstream(mRoot / "scripts" / name, std::ios::binary) << text;
     }
 
-    /** What DiskFindFiles does with its answer. */
+    /**
+     * What DiskFindFiles does with its answer.
+     */
     static void ListAndPrecompile()
     {
       fa::vector<fa::string> listed;
@@ -94,7 +98,9 @@ namespace
       moho::SCR_PrecompileScripts(listed);
     }
 
-    /** How often a file was mapped since the test began. */
+    /**
+     * How often a file was mapped since the test began.
+     */
     [[nodiscard]] int Maps() const
     {
       moho::DISK_SetAccessTrace(mTrace); // writes out what is buffered
@@ -106,7 +112,9 @@ namespace
       return maps;
     }
 
-    /** The text of a script, once a helper has it; empty after ten seconds without. */
+    /**
+     * The text of a script, once a helper has it; empty after ten seconds without.
+     */
     [[nodiscard]] static std::string WaitForText(
       const char* const mountedPath
     )

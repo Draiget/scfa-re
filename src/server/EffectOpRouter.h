@@ -54,7 +54,9 @@ namespace scfa::server
   public:
     static constexpr std::size_t kMaxKept = 1uz << 16;
 
-    /** One op kept of a live effect: its bytes in `SLive::bytes`. */
+    /**
+     * One op kept of a live effect: its bytes in `SLive::bytes`.
+     */
     struct SPart
     {
       std::uint32_t offset = 0;
@@ -84,9 +86,13 @@ namespace scfa::server
       std::atomic<std::uint32_t> everSent{0}; // views it ever went to
     };
 
-    /** Views (bits) that see a world point now. */
+    /**
+     * Views (bits) that see a world point now.
+     */
     using SeePoint = std::function<std::uint32_t(const std::array<float, 3>& position)>;
-    /** Per view (by army index): the sim id of the blip it draws an entity through, -1 for none. */
+    /**
+     * Per view (by army index): the sim id of the blip it draws an entity through, -1 for none.
+     */
     using SBlips = std::array<std::int32_t, 32>;
     /**
      * Views (bits) whose client draws the entity with this sim id now other than as its own record: another army's
@@ -114,7 +120,9 @@ namespace scfa::server
       const auto found = mLive.find(id);
       return found != mLive.end() ? &found->second : nullptr;
     }
-    /** `visit(SLive&)` for each live effect (ended ones too). Any thread between `TakeBeat`s. */
+    /**
+     * `visit(SLive&)` for each live effect (ended ones too). Any thread between `TakeBeat`s.
+     */
     template <class Visit>
     void ForEachLive(
       Visit&& visit
@@ -125,7 +133,9 @@ namespace scfa::server
       }
     }
 
-    /** `visit(id, const SLive&)` for each live effect (ended ones too). */
+    /**
+     * `visit(id, const SLive&)` for each live effect (ended ones too).
+     */
     template <class Visit>
     void ForEachLiveId(
       Visit&& visit
@@ -144,17 +154,23 @@ namespace scfa::server
     {
       return mKept;
     }
-    /** Bytes of creates and setters kept now. */
+    /**
+     * Bytes of creates and setters kept now.
+     */
     [[nodiscard]] std::uint64_t KeptBytes() const noexcept
     {
       return mKeptBytes;
     }
-    /** Effects ended, summed over the views of `TakeBeat`, that never reached that view. */
+    /**
+     * Effects ended, summed over the views of `TakeBeat`, that never reached that view.
+     */
     [[nodiscard]] std::uint64_t Dropped() const noexcept
     {
       return mDropped;
     }
-    /** Creates past `kMaxKept`. */
+    /**
+     * Creates past `kMaxKept`.
+     */
     [[nodiscard]] std::uint64_t NotKept() const noexcept
     {
       return mNotKept;
@@ -164,7 +180,8 @@ namespace scfa::server
      * none. Only for entities a live effect is on; any thread between `TakeBeat`s.
      */
     [[nodiscard]] std::int32_t BlipShownTo(std::int32_t entity, std::size_t view) const noexcept;
-    /** Plan WP9.3: live effects (not ended) whose bit `view` has in `sent`: those its client holds, as routing has it.
+    /**
+     * Plan WP9.3: live effects (not ended) whose bit `view` has in `sent`: those its client holds, as routing has it.
      */
     [[nodiscard]] std::size_t HeldBy(std::size_t view) const noexcept;
 
@@ -177,8 +194,10 @@ namespace scfa::server
       SBlips blips{};
     };
 
-    // By id, in id order: a view is sent the effects it gains in this order, and two machines must send the same
-    // bytes (issue #718). A hash map walks in an order that differs between standard libraries.
+    /**
+     * By id, in id order: a view is sent the effects it gains in this order, and two machines must send the same
+     * bytes (issue #718). A hash map walks in an order that differs between standard libraries.
+     */
     std::map<std::uint32_t, SLive> mLive;
     std::vector<std::uint32_t> mEnding;                   // ended this beat; they leave at the next `TakeBeat`
     std::vector<std::uint32_t> mPositioned;               // live positioned effects not yet seen by every view
@@ -189,11 +208,14 @@ namespace scfa::server
     std::uint64_t mNotKept = 0;
   };
 
-  /** Plan WP9.2: one view's end of the routes: its name table and what it was sent. One per view, used by its job. */
+  /**
+   * Plan WP9.2: one view's end of the routes: its name table and what it was sent. One per view, used by its job.
+   */
   class CEffectViewRoute
   {
   public:
-    /** Whether the view's client holds the entity with this (sim) id this beat, or (`orLeft`) held it until this beat.
+    /**
+     * Whether the view's client holds the entity with this (sim) id this beat, or (`orLeft`) held it until this beat.
      */
     using Holds = std::function<bool(std::int32_t entity, bool orLeft)>;
     /**
@@ -217,17 +239,23 @@ namespace scfa::server
       std::vector<std::uint8_t>* movement = nullptr
     );
 
-    /** The live effects the view's client was ever sent, by the encoder's id: the id it knows each by. */
+    /**
+     * The live effects the view's client was ever sent, by the encoder's id: the id it knows each by.
+     */
     [[nodiscard]] const std::unordered_map<std::uint32_t, std::uint32_t>& ClientEffects() const noexcept
     {
       return mClientEffects;
     }
-    /** Those of the beat last written that ended in it, by its client's ids. */
+    /**
+     * Those of the beat last written that ended in it, by its client's ids.
+     */
     [[nodiscard]] const std::vector<std::uint32_t>& ClientEnded() const noexcept
     {
       return mClientEnded;
     }
-    /** Ops left out because their bytes didn't parse (must stay 0). */
+    /**
+     * Ops left out because their bytes didn't parse (must stay 0).
+     */
     [[nodiscard]] std::uint64_t Unreadable() const noexcept
     {
       return mUnreadable;
@@ -237,32 +265,44 @@ namespace scfa::server
     {
       return mNames;
     }
-    /** Ops sent, wholes' ops included. */
+    /**
+     * Ops sent, wholes' ops included.
+     */
     [[nodiscard]] std::uint64_t OpsSent() const noexcept
     {
       return mOpsSent;
     }
-    /** Creates this view didn't get at their own beat. */
+    /**
+     * Creates this view didn't get at their own beat.
+     */
     [[nodiscard]] std::uint64_t Held() const noexcept
     {
       return mHeld;
     }
-    /** Live effects sent whole later (a held create, an entity back in sight, a whole view). */
+    /**
+     * Live effects sent whole later (a held create, an entity back in sight, a whole view).
+     */
     [[nodiscard]] std::uint64_t Released() const noexcept
     {
       return mReleased;
     }
-    /** Effects whose entity left the view, so its client dropped them. */
+    /**
+     * Effects whose entity left the view, so its client dropped them.
+     */
     [[nodiscard]] std::uint64_t Withdrawn() const noexcept
     {
       return mWithdrawn;
     }
-    /** Lights it got. */
+    /**
+     * Lights it got.
+     */
     [[nodiscard]] std::uint64_t Lights() const noexcept
     {
       return mLights;
     }
-    /** Plan WP9.3: entity fields sent as the client's ids, and those of them it held under no id (sent as -1). */
+    /**
+     * Plan WP9.3: entity fields sent as the client's ids, and those of them it held under no id (sent as -1).
+     */
     [[nodiscard]] std::uint64_t Translated() const noexcept
     {
       return mTranslated;

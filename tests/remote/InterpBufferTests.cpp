@@ -41,7 +41,9 @@ namespace
   constexpr double kBeat = 0.1;
   constexpr double kTransit = 0.04; // the quickest a view crosses the link
 
-  /** A small deterministic generator, the same numbers on every platform. */
+  /**
+   * A small deterministic generator, the same numbers on every platform.
+   */
   class CNoise
   {
   public:
@@ -50,7 +52,9 @@ namespace
     )
       : mState(seed != 0u ? seed : 1u)
     {}
-    /** In [0, 1). */
+    /**
+     * In [0, 1).
+     */
     double Next()
     {
       mState ^= mState << 13u;
@@ -195,7 +199,9 @@ namespace
     EXPECT_NEAR(buffer.Stats().longestStall, 0.05, 1e-9); // from the refused tick to the real beat 5
   }
 
-  /** A view through the buffer and the game's tick, as the driver takes it. */
+  /**
+   * A view through the buffer and the game's tick, as the driver takes it.
+   */
   CGameTick::SStamp View(
     CInterpBuffer& buffer,
     CGameTick& game,
@@ -618,7 +624,9 @@ namespace
     EXPECT_NEAR(buffer.ServerPace(), 0.8, 0.005);
   }
 
-  /** What the depth did around a cut (`PlayCut`). */
+  /**
+   * What the depth did around a cut (`PlayCut`).
+   */
   struct SCutRun
   {
     std::int32_t before = 0;  // the depth when the views stopped
@@ -959,9 +967,11 @@ namespace
     EXPECT_EQ(mostLoaded, 1);
   }
 
-  // The views held before the first beat size nothing, and the load's are forgotten. A link whose views come up to 0.4
-  // s late still gets the depth it needs, which is the one of a display that saw them all: four seconds after the load
-  // at the latest, and for good.
+  /**
+   * The views held before the first beat size nothing, and the load's are forgotten. A link whose views come up to 0.4
+   * s late still gets the depth it needs, which is the one of a display that saw them all: four seconds after the load
+   * at the latest, and for good.
+   */
   TEST(
     InterpBuffer,
     ASlowLinkHasItsDepthSoonAfterTheLoad
@@ -1037,7 +1047,9 @@ namespace
 
   // ---- a busy game thread, and the game's start (issue #717) -------------------------------------------------------
 
-  /** Every 5 s a frame of `seconds`: a game thread that gets to several beats' views at once. */
+  /**
+   * Every 5 s a frame of `seconds`: a game thread that gets to several beats' views at once.
+   */
   std::vector<SLongFrame> FrameEvery(
     const double seconds,
     const int count

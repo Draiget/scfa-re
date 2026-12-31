@@ -18,7 +18,9 @@
 
 namespace scfa::gal::effects
 {
-  /** What a job is for; the workers take the first kind that has one. */
+  /**
+   * What a job is for; the workers take the first kind that has one.
+   */
   enum class ShaderTurn : std::uint8_t
   {
     CacheRead, // reads an effect's compiled shaders from their files
@@ -26,7 +28,9 @@ namespace scfa::gal::effects
     Rest,      // compiles one nothing has asked for yet
   };
 
-  /** The workers' jobs: by turn, and within it in the order they came. Their lock guards it. */
+  /**
+   * The workers' jobs: by turn, and within it in the order they came. Their lock guards it.
+   */
   class ShaderJobQueue
   {
   public:
@@ -45,7 +49,9 @@ namespace scfa::gal::effects
       return std::ranges::all_of(mJobs, IsEmpty);
     }
 
-    /** The next job. The queue isn't empty. */
+    /**
+     * The next job. The queue isn't empty.
+     */
     [[nodiscard]] Job Pop()
     {
       std::deque<Job>& jobs = *std::ranges::find_if_not(mJobs, IsEmpty);
@@ -55,7 +61,9 @@ namespace scfa::gal::effects
     }
 
   private:
-    // A lambda, as the standard library's member functions may not have their address taken.
+    /**
+     * A lambda, as the standard library's member functions may not have their address taken.
+     */
     static constexpr auto IsEmpty = [](const std::deque<Job>& jobs) noexcept {
       return jobs.empty();
     };
@@ -96,7 +104,9 @@ namespace scfa::gal::effects
   class ShaderPreparationGuard
   {
   public:
-    /** `entry` is marked preparing already; `mutex` guards it and `prepared` tells of its end. */
+    /**
+     * `entry` is marked preparing already; `mutex` guards it and `prepared` tells of its end.
+     */
     ShaderPreparationGuard(
       std::mutex& mutex,
       std::condition_variable& prepared,
@@ -124,7 +134,9 @@ namespace scfa::gal::effects
       mPrepared.notify_all();
     }
 
-    /** The preparation came to a regular end, which clears the mark itself. */
+    /**
+     * The preparation came to a regular end, which clears the mark itself.
+     */
     void Dismiss() noexcept
     {
       mDismissed = true;

@@ -15,7 +15,9 @@
 
 namespace
 {
-  /** A folder of this test, with letters that no single code page has. */
+  /**
+   * A folder of this test, with letters that no single code page has.
+   */
   class PlatformOpenFile : public ::testing::Test
   {
   protected:

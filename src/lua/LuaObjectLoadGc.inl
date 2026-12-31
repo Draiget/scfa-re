@@ -79,9 +79,11 @@ void LuaLoadProtoLineInfo(
   return byteValue;
 }
 
-// The recursive nested-proto loader has external linkage (defined in the
-// LuaPlus block below so LuaParser.cpp's luaU_undump can call it). Re-expose
-// it here so the constant/child-proto reader can recurse by simple name.
+/**
+ * The recursive nested-proto loader has external linkage (defined in the
+ * LuaPlus block below so LuaParser.cpp's luaU_undump can call it). Re-expose
+ * it here so the constant/child-proto reader can recurse by simple name.
+ */
 using LuaPlus::LuaLoadProtoObject;
 
 /**
@@ -308,8 +310,10 @@ extern "C" void reallymarkobject(
   }
 }
 
-/// Fixed in our engine implementation, see `ForgetDeadRemovedKeys`: the nodes this thread's
-/// serial traversals found with a removed collectable key.
+/**
+ * Fixed in our engine implementation, see `ForgetDeadRemovedKeys`: the nodes this thread's
+ * serial traversals found with a removed collectable key.
+ */
 static thread_local std::vector<Node*> tRemovedKeyNodes;
 
 /**

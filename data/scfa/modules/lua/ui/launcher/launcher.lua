@@ -268,6 +268,7 @@ local HoverCard = GameCards.HoverCard
 
 -- The shared pieces (widgets.lua).
 local Widgets = import('/scfa/modules/lua/ui/launcher/widgets.lua')
+local WindowLook = import('/scfa/modules/lua/ui/windowlook.lua')
 local UI = import('/scfa/modules/lua/ui/core/ui.lua')
 local LocalScenario = Widgets.LocalScenario
 local MapTitle = Widgets.MapTitle
@@ -851,9 +852,12 @@ local function GameGrid(parent, launcher)
                             end
                         end
                     elseif (event.Type == 'ButtonPress' or event.Type == 'ButtonDClick') and event.Modifiers.Left then
-                        Theme.ClickSound()
-                        launcher:SelectGame(item.key)
-                        if event.Type == 'ButtonDClick' then
+                        local clicks = Widgets.Clicks(event, grid, item.key)
+                        if clicks then
+                            Theme.ClickSound()
+                            launcher:SelectGame(item.key)
+                        end
+                        if clicks == 2 then
                             launcher:JoinSelected()
                         end
                         return true
@@ -2228,13 +2232,22 @@ local function OpenHostDialog(launcher, opts)
     -- choices; why a greyed one can't be picked in a tip by it.
     local function ModNote(hovered)
         if hovered and not hovered.enabled then
-            tip:Say(ModName(hovered.id) .. ': ' .. EngineSays(hovered.why) .. '.', C.warn, hovered)
+            if GameCards.ModInstallStatus and GameCards.ModInstallStatus(hovered.id, status) == 'sign_in' then
+                tip:Say(T("%s: sign in to FAF so its game files can be downloaded.", ModName(hovered.id)), C.warn, hovered)
+            else
+                tip:Say(ModName(hovered.id) .. ': ' .. EngineSays(hovered.why) .. '.', C.warn, hovered)
+            end
             return
         end
         tip:Quiet()
         local mod = (where == 'faf' or where == 'steam') and chosenMod or kServerMod
-        if mod ~= status.loadedMod and not SwitchMod.Possible(mod) then
-            Theme.SetText(modNote, T("The game starts again on %s's files, then creates it.", ModName(mod)))
+        if string.lower(mod or '') ~= string.lower(status.loadedMod or '') and not SwitchMod.Possible(mod) then
+            local ready = ModFiles(mod, status)
+            if not ready and GameCards.CanInstallMod and GameCards.CanInstallMod(mod, status) then
+                Theme.SetText(modNote, T("Downloads %s, then restarts to create it.", ModName(mod)))
+            else
+                Theme.SetText(modNote, T("The game starts again on %s's files, then creates it.", ModName(mod)))
+            end
             Theme.SetColor(modNote, C.accent)
         else
             Theme.SetText(modNote, '')
@@ -2983,9 +2996,10 @@ function Launcher:HostRequest(request)
     if Battle.Leave('HostRequest', { request }) then
         return true
     end
-    -- FAF's newer game files staged (updates.lua): they go into place first, without a restart, and the front end
-    -- built on them hosts the request. Not possible now (a file in use): no game on the old files.
-    if self.updates then
+    local status = FafOnline_Status()
+    local switchesToOther = request.mod and request.mod ~= '' and string.lower(request.mod) ~= string.lower(status.loadedMod or '')
+    -- Switching to another mod with a restart: its own files are checked after the restart (Resume).
+    if self.updates and not (switchesToOther and not SwitchMod.Possible(string.lower(request.mod))) then
         local go, why = self.updates:BeforeMatch({ method = 'HostRequest', args = { request } })
         if not go then
             return false, why
@@ -2993,14 +3007,13 @@ function Launcher:HostRequest(request)
             return true
         end
     end
-    local status = FafOnline_Status()
     -- Another featured mod's files: the game goes to them first.
-    if request.mod and request.mod ~= '' and request.mod ~= status.loadedMod then
+    if switchesToOther then
         local action = { kind = 'host' }
         for key, value in request do
             action[key] = value
         end
-        return self:RestartOn((request.mod and request.mod ~= '') and request.mod or status.loadedMod, action)
+        return self:RestartOn(string.lower(request.mod), action)
     end
     local ok, why = FafOnline_Host(request)
     if not ok then
@@ -3314,7 +3327,7 @@ function Launcher:ApplyGameFiles(after)
     return false
 end
 
---- Downloads an add-on featured mod's missing game files (FafGameFiles_InstallMod), tracks progress in
+--- Downloads a featured mod's missing game files (FafGameFiles_InstallMod), tracks progress in
 --- `self.modInstall`, clears the cached ModFiles entry when ready, and retries RestartOn with `installed = true`.
 function Launcher:InstallModAndRestart(mod, action)
     if self.modInstall then
@@ -3429,21 +3442,14 @@ function Launcher:RestartOn(mod, action, installed)
     if rawget(_G, 'FafOnline_FeaturedModFiles') then
         local files, missing = FafOnline_FeaturedModFiles(mod)
         if not files then
-            local addon
-            if GameCards.IsAddonMod then
-                addon = GameCards.IsAddonMod(mod)
-            else
-                addon = mod ~= '' and mod ~= 'faf' and mod ~= 'fafbeta' and mod ~= 'fafdevelop'
-            end
-            if not installed and rawget(_G, 'FafGameFiles_InstallMod') and addon and GameCards.CanReachMod(mod) then
-                local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
-                if (status.loadedMod or '') ~= '' then
-                    if status.signIn ~= 'signedin' then
-                        return false, T("Can't switch to %s: sign in to FAF first so its game files can be downloaded.",
-                            ModName(mod))
-                    end
-                    return self:InstallModAndRestart(mod, action)
-                end
+            local modId = type(mod) == 'string' and string.lower(mod) or ''
+            local status = rawget(_G, 'FafOnline_Status') and FafOnline_Status() or {}
+            local installState = not installed and GameCards.ModInstallStatus and GameCards.ModInstallStatus(modId, status)
+            if installState == 'sign_in' then
+                return false, T("Can't switch to %s: sign in to FAF first so its game files can be downloaded.",
+                    ModName(modId))
+            elseif installState == 'ready' then
+                return self:InstallModAndRestart(modId, action)
             end
             return false, T("Can't switch to %s: %s", ModName(mod), tostring(missing))
         end
@@ -3475,14 +3481,12 @@ function Launcher:RestartOn(mod, action, installed)
     if first then
         return false, first
     end
+    -- It saves the preferences before the next game starts, and this one saves none after that.
     local ok, why = FafOnline_RestartOn(mod, action)
     if not ok then
         return false, T("Can't switch to %s: %s", ModName(mod), EngineSays(why))
     end
     LOG('LAUNCHER: starting again on ' .. mod .. ' to ' .. tostring(action.kind))
-    if rawget(_G, 'SavePreferences') then
-        SavePreferences()
-    end
     -- In the next frame: the dialog or page that asked still goes on and repaints its controls.
     ForkThread(function()
         self:StopSounds()
@@ -4120,8 +4124,9 @@ function Launcher:JoinGame(game, asObserver, password)
 end
 
 
---- Hides the launcher while one of FAF's screens is open over it; `back` shows it again.
-function Launcher:OpenScreen(name, open, stopMusic)
+--- Hides the launcher while one of FAF's screens is open over it (overPage: a window, with the page behind it); `back`
+--- shows it again.
+function Launcher:OpenScreen(name, open, stopMusic, overPage)
     -- A screen's builder doesn't outlive the battle: the front end's launcher opens on this page, one click from it.
     if Battle.Leave('ShowPage', { self.page }) then
         return
@@ -4130,7 +4135,10 @@ function Launcher:OpenScreen(name, open, stopMusic)
     if stopMusic then
         self:StopSounds()
     end
-    self.body:Hide()
+    if not overPage then
+        self.body:Hide()
+    end
+    -- the menus are not built again under a screen, which would go with them
     import('/scfa/modules/lua/ui/uiscale.lua').SetMainMenuVisible(false)
     local host = Group(self.root, 'launcher screen ' .. name)
     LayoutHelpers.FillParent(host, self.root)
@@ -4291,14 +4299,14 @@ function Launcher:LeaveMissionFiles(what, map)
     return ok
 end
 
---- The missions saved in battle (FAF's load dialog, in the updated look our window).
+--- The missions saved in battle (FAF's load dialog, in the menus' look).
 function Launcher:LoadMission()
     if Battle.Leave('LoadMission', {}) or self:LeaveMissionFiles('LoadMission') then
         return
     end
     self:OpenScreen(Mark('Campaign'), function(host, back)
-        import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog(host, back, 'CampaignSave')
-    end)
+        WindowLook.Open('saves', import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog, host, back, 'CampaignSave')
+    end, false, true)
 end
 
 --- The skirmishes saved in battle, without a new room first: the window that the room's Load save opens.
@@ -4307,8 +4315,8 @@ function Launcher:LoadSkirmish()
         return
     end
     self:OpenScreen(Mark('Skirmish'), function(host, back)
-        import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog(host, back)
-    end)
+        WindowLook.Open('saves', import('/lua/ui/dialogs/saveload.lua').CreateLoadDialog, host, back)
+    end, false, true)
 end
 
 --- The game's own tutorial, as its campaign screen starts it.
@@ -4525,7 +4533,7 @@ function Launcher:Lan()
         return
     end
     self:OpenScreen('Multiplayer LAN', function(host, back)
-        import('/lua/ui/lobby/gameselect.lua').CreateUI(host, back)
+        WindowLook.Open('lan', import('/lua/ui/lobby/gameselect.lua').CreateUI, host, back)
     end)
 end
 
@@ -4538,8 +4546,8 @@ function Launcher:Replays()
     end
     ConExecute('rep_PlayAnyVersion true')
     self:OpenScreen('Replays', function(host, back)
-        import('/lua/ui/dialogs/replay.lua').CreateDialog(host, true, back)
-    end)
+        WindowLook.Open('replays', import('/lua/ui/dialogs/replay.lua').CreateDialog, host, true, back)
+    end, false, true)
 end
 
 --- The engine's name for the FAF server played on and the way to it (servers.lua).
@@ -4699,10 +4707,10 @@ function Launcher:ProfileMenu(anchor)
             end
         elseif item.key == 'manage' then
             launcher:OpenScreen('Profiles', function(host, back)
-                import('/lua/ui/dialogs/profile.lua').CreateDialog(function()
+                WindowLook.Open('profiles', import('/lua/ui/dialogs/profile.lua').CreateDialog, function()
                     ForkThread(back)
                 end, host)
-            end)
+            end, false, true)
         elseif item.key ~= current then
             UseProfile(item.key)
             launcher:Refresh()
@@ -5197,7 +5205,7 @@ function Launcher:Mods()
         -- manager takes it: editable, no other players, no callback, so Save stores the choice itself
         -- (SetSelectedMods). Back here once its popup is gone, a tick later, as its Close destroys it after
         -- OnClosed.
-        local dialog = import('/lua/ui/lobby/modsmanager.lua').CreateDialog(host, true, {}, nil)
+        local dialog = WindowLook.Open('mods', import('/lua/ui/lobby/modsmanager.lua').CreateDialog, host, true, {}, nil)
         if dialog then
             local onDestroy = dialog.OnDestroy
             dialog.OnDestroy = function(self)
@@ -5219,7 +5227,7 @@ function Launcher:Options()
     local UiScale = import('/scfa/modules/lua/ui/uiscale.lua')
     self:OpenScreen('Options', function(host, back)
         UiScale.SetOptionsFromMainMenu(true)
-        import('/lua/ui/dialogs/options.lua').CreateDialog(host, function()
+        WindowLook.Open('options', import('/lua/ui/dialogs/options.lua').CreateDialog, host, function()
             UiScale.SetOptionsFromMainMenu(false)
             back()
         end)
@@ -8831,6 +8839,7 @@ function TestWalk()
                 for _, row in current.coopView.games.rows do
                     if row.item and row.item.title == 'a map FAF has no mission for' then
                         Step('co-op: double-click on ' .. row.item.title)
+                        row:HandleEvent({ Type = 'ButtonPress', Modifiers = { Left = true } })
                         row:HandleEvent({ Type = 'ButtonDClick', Modifiers = { Left = true } })
                         return
                     end

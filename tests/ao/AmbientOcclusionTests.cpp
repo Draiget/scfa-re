@@ -53,7 +53,9 @@ namespace
   int gWidth = 192;
   int gHeight = 128;
 
-  // A perspective projection as the game builds it (Direct3D row-vector form).
+  /**
+   * A perspective projection as the game builds it (Direct3D row-vector form).
+   */
   AmbientOcclusionParams MakeParams(
     const int level
   )
@@ -74,7 +76,9 @@ namespace
     return params;
   }
 
-  // The game's projection: an infinite far plane (depth 1 at infinity) and a near plane of 6.271.
+  /**
+   * The game's projection: an infinite far plane (depth 1 at infinity) and a near plane of 6.271.
+   */
   AmbientOcclusionParams MakeGameParams(
     const int level
   )
@@ -236,7 +240,9 @@ namespace
     return u >= v ? h00 + u * (h10 - h00) + v * (h11 - h10) : h00 + v * (h01 - h00) + u * (h11 - h01);
   }
 
-  // Camera 40 up at the origin looking along +z, pitched down 0.9 radians; the ray's view-space z is its parameter.
+  /**
+   * Camera 40 up at the origin looking along +z, pitched down 0.9 radians; the ray's view-space z is its parameter.
+   */
   Frame BuildTerrainFrame(
     const AmbientOcclusionParams& params,
     const bool faceted
@@ -458,7 +464,9 @@ namespace
       (void)height;
     }
 
-    // Runs the three passes over `frame` and returns the occlusion factor (1 = open) per back buffer pixel.
+    /**
+     * Runs the three passes over `frame` and returns the occlusion factor (1 = open) per back buffer pixel.
+     */
     std::vector<float> Run(
       const AmbientOcclusionParams& params,
       const Frame& frame
@@ -818,8 +826,10 @@ namespace
     }
   }
 
-  // Open ground at three view angles: a plane stays unoccluded. Taps rounded to a texel leave their slice plane and
-  // read as geometry that rises above the surface.
+  /**
+   * Open ground at three view angles: a plane stays unoccluded. Taps rounded to a texel leave their slice plane and
+   * read as geometry that rises above the surface.
+   */
   void TestOpenGround(
     Runner& runner
   )
@@ -851,8 +861,10 @@ namespace
     gHeight = 128;
   }
 
-  // Hills whose slopes lie open to the sky are not darkened, wherever in the picture they are: the search's directions
-  // stand evenly around the line of sight.
+  /**
+   * Hills whose slopes lie open to the sky are not darkened, wherever in the picture they are: the search's directions
+   * stand evenly around the line of sight.
+   */
   void TestOpenSlopes(
     Runner& runner
   )
@@ -881,8 +893,10 @@ namespace
     gHeight = 128;
   }
 
-  // Open ground up to the view's very edge, with the view in the picture's corner and starting at an odd pixel. What
-  // lies outside of the view is as near as can be, so a read of it would darken the edge.
+  /**
+   * Open ground up to the view's very edge, with the view in the picture's corner and starting at an odd pixel. What
+   * lies outside of the view is as near as can be, so a read of it would darken the edge.
+   */
   void TestViewEdge(
     Runner& runner
   )
@@ -940,8 +954,10 @@ namespace
     gHeight = 128;
   }
 
-  // The ground's outermost pixels where their only neighbour in the view is no part of it: the sky, or a wall that
-  // stands farther away or nearer. Such a neighbour says nothing about how the ground lies.
+  /**
+   * The ground's outermost pixels where their only neighbour in the view is no part of it: the sky, or a wall that
+   * stands farther away or nearer. Such a neighbour says nothing about how the ground lies.
+   */
   void TestViewEdgeBesideOthers(
     Runner& runner
   )
@@ -985,7 +1001,9 @@ namespace
     gHeight = 128;
   }
 
-  // Coarse terrain: hills drawn as a mesh of two triangles per world unit against the same hills with no mesh.
+  /**
+   * Coarse terrain: hills drawn as a mesh of two triangles per world unit against the same hills with no mesh.
+   */
   void TestTerrainFacets(
     Runner& runner
   )
@@ -1058,7 +1076,9 @@ namespace
     gWidth = 192;
     gHeight = 128;
   }
-  /** The taps' depth comes from one gather; four separate reads of the same texels give the same picture. */
+  /**
+   * The taps' depth comes from one gather; four separate reads of the same texels give the same picture.
+   */
   void TestDepthTaps(
     Runner& runner
   )

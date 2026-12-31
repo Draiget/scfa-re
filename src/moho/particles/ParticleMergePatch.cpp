@@ -9,8 +9,10 @@
 
 #include "scfa/gal/effects/EffectText.h"
 
-// Added in our engine implementation (`ren_ParticleMerge`): the shaders and techniques of ParticleMerge.h, written from
-// the effect's own.
+/**
+ * Added in our engine implementation (`ren_ParticleMerge`): the shaders and techniques of ParticleMerge.h, written from
+ * the effect's own.
+ */
 namespace moho::particlemerge
 {
   namespace
@@ -102,7 +104,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
 }
 )HLSL";
 
-    /** A function definition of the effect. */
+    /**
+     * A function definition of the effect.
+     */
     struct Function
     {
       std::string returns;
@@ -126,7 +130,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       std::size_t pixelCall = 0U; // where the pixel shader goes
     };
 
-    /** The identifier that ends at `end` in `from`. */
+    /**
+     * The identifier that ends at `end` in `from`.
+     */
     [[nodiscard]] std::string_view WordBefore(
       const std::string_view from,
       std::size_t end
@@ -142,7 +148,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       return from.substr(begin, end - begin);
     }
 
-    /** `WorldVS( false , true )` in the squeezed text behind `<stage> = compile <profile>`. */
+    /**
+     * `WorldVS( false , true )` in the squeezed text behind `<stage> = compile <profile>`.
+     */
     [[nodiscard]] ShaderCall FindShaderCall(
       const std::string_view pass,
       const std::string_view stage
@@ -171,7 +179,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       return call;
     }
 
-    /** `body` with `tex2D( <sampler> , <coordinates> )` replaced by `with`, whatever its spacing. */
+    /**
+     * `body` with `tex2D( <sampler> , <coordinates> )` replaced by `with`, whatever its spacing.
+     */
     [[nodiscard]] std::string ReplaceLookup(
       std::string body,
       const std::string_view sampler,
@@ -213,7 +223,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
     private:
       void ReadItems();
       [[nodiscard]] const Function* Find(std::string_view name) const;
-      /** Whether the vertex shaders read the ramps and take a third argument for it (ParticleRamp.h). */
+      /**
+       * Whether the vertex shaders read the ramps and take a third argument for it (ParticleRamp.h).
+       */
       [[nodiscard]] bool Fades() const
       {
         return text::ContainsIdentifier(mPlain, "ScfaRampAt");
@@ -283,7 +295,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       return found != mFunctions.end() ? &*found : nullptr;
     }
 
-    /** Whether both vertex shaders take what ScfaMergedVS hands them, and nothing else reads the drag flag. */
+    /**
+     * Whether both vertex shaders take what ScfaMergedVS hands them, and nothing else reads the drag flag.
+     */
     bool Writer::VertexShadersKnown() const
     {
       constexpr std::string_view kKinds[] = {
@@ -358,7 +372,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       });
     }
 
-    /** Copies pixel shader `name` and those it calls with the particle, on the texels ScfaMergedPS read for it. */
+    /**
+     * Copies pixel shader `name` and those it calls with the particle, on the texels ScfaMergedPS read for it.
+     */
     bool Writer::CopyPixelShader(
       const std::string& name
     )
@@ -400,7 +416,9 @@ SCFA_MERGED_OUTPUT ScfaMergedVS(
       return true;
     }
 
-    /** Finds the technique's family, by its pass without the shaders, and makes one if it is the first of its kind. */
+    /**
+     * Finds the technique's family, by its pass without the shaders, and makes one if it is the first of its kind.
+     */
     void Writer::AddTechnique(
       const text::Item& technique
     )

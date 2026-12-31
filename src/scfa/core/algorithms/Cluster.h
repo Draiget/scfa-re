@@ -49,8 +49,10 @@ namespace scfa::HaStar
   class ClusterMap;
   struct OccupationData;
 
-  /// Added in our engine implementation (`sim_PathBackgroundAhead`): one lowest-level cluster the background work will
-  /// rebuild, with its occupancy read ahead.
+  /**
+   * Added in our engine implementation (`sim_PathBackgroundAhead`): one lowest-level cluster the background work will
+   * rebuild, with its occupancy read ahead.
+   */
   struct SPlannedCluster
   {
     ClusterMap* mMap = nullptr;
@@ -60,8 +62,10 @@ namespace scfa::HaStar
 
   struct SPrebuiltCluster;
 
-  /// Added in our engine implementation (`sim_PathBackgroundAhead`): the planned clusters and their occupancy, in the
-  /// order the rebuild asks for them. Set on the sim thread only around `BackgroundWork`; null otherwise.
+  /**
+   * Added in our engine implementation (`sim_PathBackgroundAhead`): the planned clusters and their occupancy, in the
+   * order the rebuild asks for them. Set on the sim thread only around `BackgroundWork`; null otherwise.
+   */
   struct SPlannedOccupancy
   {
     const SPlannedCluster* mClusters = nullptr;
@@ -85,7 +89,9 @@ namespace scfa::HaStar
      */
     ICache();
 
-    /** Drops the cache entry that owns `key` once its last `Cluster` handle released. */
+    /**
+     * Drops the cache entry that owns `key` once its last `Cluster` handle released.
+     */
     virtual void Evict(const void* key) = 0;
   };
 
@@ -177,7 +183,9 @@ namespace scfa::HaStar
       std::uint8_t mNodeCount;
       Node mNodes[1]; // flexible tail
 
-      /** The triangular edge table that follows `Node[mNodeCount]` in the same block. */
+      /**
+       * The triangular edge table that follows `Node[mNodeCount]` in the same block.
+       */
       [[nodiscard]] Edge* Edges() noexcept
       {
         return reinterpret_cast<Edge*>(mNodes + mNodeCount);
@@ -233,10 +241,14 @@ namespace scfa::HaStar
      */
     [[nodiscard]] static float NodeOctileDistance(const Data& data, std::uint32_t lhs, std::uint32_t rhs);
 
-    /** Replaces the cluster's shared payload. When the current payload has a different node count or is aliased. */
+    /**
+     * Replaces the cluster's shared payload. When the current payload has a different node count or is aliased.
+     */
     void SetData(const Node* nodes, const Edge* edges, unsigned int nodeCount);
 
-    /** Total-orders two cluster handles for the subcluster cache. Handles sharing the same payload compare equal. */
+    /**
+     * Total-orders two cluster handles for the subcluster cache. Handles sharing the same payload compare equal.
+     */
     [[nodiscard]] int cmp(const Cluster& other) const;
   };
 
@@ -246,8 +258,10 @@ namespace scfa::HaStar
     std::int32_t mLevel;
   };
 
-  /// Added in our engine implementation (`sim_PathBackgroundAhead`): what `ClusterBuild(OccupationData)` computes
-  /// before it allocates the cluster, worked out ahead on a sim worker.
+  /**
+   * Added in our engine implementation (`sim_PathBackgroundAhead`): what `ClusterBuild(OccupationData)` computes
+   * before it allocates the cluster, worked out ahead on a sim worker.
+   */
   struct SPrebuiltCluster
   {
     bool mReady = false; // false: the cache held the cluster when it was planned, nothing computed
@@ -255,11 +269,15 @@ namespace scfa::HaStar
     std::vector<Cluster::Edge> mEdges;
   };
 
-  /// What `WorkOnCluster` takes from the budget for each cluster it rebuilds.
+  /**
+   * What `WorkOnCluster` takes from the budget for each cluster it rebuilds.
+   */
   inline constexpr int kClusterCharge = 10;
 
-  /// Added in our engine implementation (`sim_PathAheadDirtyClusters`): one cluster that needed a rebuild, built by a
-  /// search running ahead for itself alone.
+  /**
+   * Added in our engine implementation (`sim_PathAheadDirtyClusters`): one cluster that needed a rebuild, built by a
+   * search running ahead for itself alone.
+   */
   struct SPrivateCluster
   {
     int mX = 0;
@@ -302,15 +320,23 @@ namespace scfa::HaStar
     std::vector<std::uint32_t> mUsed;             // of mBuilt: what each search needs of the ones before it
     std::vector<std::uint32_t>* mReads = nullptr; // clean clusters read by a rebuild (level << 24 | index)
 
-    /// The next search starts.
+    /**
+     * The next search starts.
+     */
     void Begin(ClusterMap& map, std::vector<std::uint32_t>& reads);
     [[nodiscard]] const SPrivateCluster* Find(int level, int x, int y) const noexcept;
-    /// `WorkOnCluster` for a search running ahead: true when the cluster can be read, from the map or from here.
+    /**
+     * `WorkOnCluster` for a search running ahead: true when the cluster can be read, from the map or from here.
+     */
     [[nodiscard]] bool Work(int x, int y, int level, int& budget);
     [[nodiscard]] bool Holds(std::size_t from, std::size_t to) const;
-    /// Whether the map has the earlier searches' clusters that a search needs, from `from` to `to` of mUsed.
+    /**
+     * Whether the map has the earlier searches' clusters that a search needs, from `from` to `to` of mUsed.
+     */
     [[nodiscard]] bool UsedAreThere(std::size_t from, std::size_t to) const;
-    /// Rebuilds what the search asked for from `from` to `to` in the map; the budget it takes.
+    /**
+     * Rebuilds what the search asked for from `from` to `to` in the map; the budget it takes.
+     */
     int Install(std::size_t from, std::size_t to, std::size_t builtFrom, std::size_t builtTo, bool check) const;
 
   private:
@@ -318,7 +344,9 @@ namespace scfa::HaStar
     [[nodiscard]] SPrivateCluster& Add(int x, int y, int level);
     [[nodiscard]] SPrivateCluster* FindOwn(int level, int x, int y) noexcept;
     void NoteUse(SPrivateCluster& built);
-    /// Whether the map's clean cluster holds what `built` holds.
+    /**
+     * Whether the map's clean cluster holds what `built` holds.
+     */
     [[nodiscard]] bool SameInMap(const SPrivateCluster& built) const noexcept;
     [[nodiscard]] std::uint32_t Key(int level, int x, int y) const noexcept;
 
@@ -327,7 +355,9 @@ namespace scfa::HaStar
     std::size_t mSearchFrom = 0;                               // mCount as the current one began
   };
 
-  /// The job's private clusters while a search runs ahead with them, else null: it stops at a cluster to rebuild.
+  /**
+   * The job's private clusters while a search runs ahead with them, else null: it stops at a cluster to rebuild.
+   */
   extern thread_local SPrivateClusters* tPrivateClusters;
 
   /**
@@ -397,19 +427,27 @@ namespace scfa::HaStar
      */
     [[nodiscard]] Cluster FetchCluster(const SubclusterData& subclusterData);
 
-    /// Added in our engine implementation (`sim_PathBackgroundAhead`): `FetchCluster`, building a missing cluster from
-    /// `prebuilt` (the nodes and edges `ClusterBuild` would compute) when it holds them.
+    /**
+     * Added in our engine implementation (`sim_PathBackgroundAhead`): `FetchCluster`, building a missing cluster from
+     * `prebuilt` (the nodes and edges `ClusterBuild` would compute) when it holds them.
+     */
     [[nodiscard]] Cluster FetchCluster(const OccupationData& occupationData, const SPrebuiltCluster* prebuilt);
 
-    /// Added in our engine implementation (`sim_PathAheadDirtyClusters`): the same for a higher level.
+    /**
+     * Added in our engine implementation (`sim_PathAheadDirtyClusters`): the same for a higher level.
+     */
     [[nodiscard]] Cluster FetchCluster(const SubclusterData& subclusterData, const SPrebuiltCluster* prebuilt);
 
-    /// Added in our engine implementation (`sim_PathBackgroundAhead`): whether a cluster for `occupationData` is
-    /// cached. Reads only, so threads may ask together while nobody fetches.
+    /**
+     * Added in our engine implementation (`sim_PathBackgroundAhead`): whether a cluster for `occupationData` is
+     * cached. Reads only, so threads may ask together while nobody fetches.
+     */
     [[nodiscard]] bool HasCluster(const OccupationData& occupationData) const;
 
-    /// Added in our engine implementation (`sim_PathAheadDirtyClusters`): the cached cluster's data, or null. Reads
-    /// only, as above; the data lasts until something is fetched or released.
+    /**
+     * Added in our engine implementation (`sim_PathAheadDirtyClusters`): the cached cluster's data, or null. Reads
+     * only, as above; the data lasts until something is fetched or released.
+     */
     [[nodiscard]] const Cluster::Data* Peek(const OccupationData& occupationData) const;
     [[nodiscard]] const Cluster::Data* Peek(const SubclusterData& subclusterData) const;
   };
@@ -426,15 +464,21 @@ namespace scfa::HaStar
    */
   [[nodiscard]] Cluster ClusterBuild(const OccupationData& occupationData);
 
-  /// Added in our engine implementation (`sim_PathBackgroundAhead`): `ClusterBuild(OccupationData)`'s computation
-  /// without the allocation, which touches the shared empty payload's count and so stays on the sim thread.
+  /**
+   * Added in our engine implementation (`sim_PathBackgroundAhead`): `ClusterBuild(OccupationData)`'s computation
+   * without the allocation, which touches the shared empty payload's count and so stays on the sim thread.
+   */
   void ClusterBuildParts(const OccupationData& occupationData, SPrebuiltCluster& out);
 
-  /// Added in our engine implementation (`sim_PathAheadDirtyClusters`): the same for a higher level.
+  /**
+   * Added in our engine implementation (`sim_PathAheadDirtyClusters`): the same for a higher level.
+   */
   void ClusterBuildParts(const SubclusterData& subclusterData, SPrebuiltCluster& out);
 
-  /// Added in our engine implementation (`sim_PathBackgroundAhead`): `ClusterBuild(OccupationData)`'s allocation from
-  /// the computed nodes and edges.
+  /**
+   * Added in our engine implementation (`sim_PathBackgroundAhead`): `ClusterBuild(OccupationData)`'s allocation from
+   * the computed nodes and edges.
+   */
   [[nodiscard]] Cluster
   ClusterFromParts(const Cluster::Node* nodes, const Cluster::Edge* edges, unsigned int nodeCount);
 
@@ -533,8 +577,10 @@ namespace scfa::HaStar
      */
     void PlanBackgroundWork(int& budget, std::vector<SPlannedCluster>& out);
 
-    /// Added in our engine implementation (`sim_PathBackgroundAhead`): reads the occupancy of a planned cluster and,
-    /// when the cache lacks its cluster, computes the cluster's nodes and edges without building it.
+    /**
+     * Added in our engine implementation (`sim_PathBackgroundAhead`): reads the occupancy of a planned cluster and,
+     * when the cache lacks its cluster, computes the cluster's nodes and edges without building it.
+     */
     void ReadPlannedOccupancy(const SPlannedCluster& planned, OccupationData& outData, SPrebuiltCluster& outBuild);
 
     /**
@@ -570,24 +616,34 @@ namespace scfa::HaStar
     std::vector<std::uint32_t> mLevels[4]; // [level][x + z * width], as `Subcluster::mArray`
   };
 
-  /// Added in our engine implementation (`sim_PathReplay`): counts the
-  /// `ClusterMap::DirtyRect` calls.
+  /**
+   * Added in our engine implementation (`sim_PathReplay`): counts the
+   * `ClusterMap::DirtyRect` calls.
+   */
   extern std::uint32_t gClusterDirtySerial;
 
-  /// Added in our engine implementation (`sim_PathReplay`): changes whenever a cluster map is
-  /// made, freed or loaded.
+  /**
+   * Added in our engine implementation (`sim_PathReplay`): changes whenever a cluster map is
+   * made, freed or loaded.
+   */
   extern std::uint32_t gClusterMapEpoch;
 
-  /// Added in our engine implementation (`sim_PathReplay`): called as a cluster map goes, before its clusters are
-  /// released (null: none).
+  /**
+   * Added in our engine implementation (`sim_PathReplay`): called as a cluster map goes, before its clusters are
+   * released (null: none).
+   */
   extern void (*gClusterMapGoneHook)();
 
-  /// Added in our engine implementation (`sim_PathReplay`): `map`'s stamps, made
-  /// (all 0) on first use.
+  /**
+   * Added in our engine implementation (`sim_PathReplay`): `map`'s stamps, made
+   * (all 0) on first use.
+   */
   [[nodiscard]] const ClusterDirtyStamps& ClusterDirtyStampsFor(const ClusterMap& map);
 
-  /// Added in our engine implementation (`sim_PathReplay`): whether cluster `(x, z)` of `level` needs no rebuild
-  /// (`WorkOnCluster`'s test).
+  /**
+   * Added in our engine implementation (`sim_PathReplay`): whether cluster `(x, z)` of `level` needs no rebuild
+   * (`WorkOnCluster`'s test).
+   */
   [[nodiscard]] bool ClusterIsClean(const ClusterMap& map, int level, int x, int z) noexcept;
 
   // Added in our engine implementation: the helpers the path search calls on every edge are defined here,
@@ -692,7 +748,9 @@ namespace scfa::HaStar
     return scfa::HaStar::ClusterRect(worldX, worldZ, level, mWidth, mHeight);
   }
 
-  /** Inverts `QuantizeEdgeCost`. The 32 entries are `exp(q / 6)` for q in 0..31, copied bit for bit from the table. */
+  /**
+   * Inverts `QuantizeEdgeCost`. The 32 entries are `exp(q / 6)` for q in 0..31, copied bit for bit from the table.
+   */
   inline float Cluster::DequantizeEdgeCost(
     const int bucket,
     const float distance

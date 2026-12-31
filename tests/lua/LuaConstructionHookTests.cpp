@@ -97,7 +97,9 @@ namespace
     EXPECT_EQ(Str("return tostring(warned)"), "nil");
   }
 
-  // Griff Enhanced: the taps on an icon go through its building's techs, so the icon has to stay under the finger.
+  /**
+   * Griff Enhanced: the taps on an icon go through its building's techs, so the icon has to stay under the finger.
+   */
   TEST_F(
     LuaConstructionHook,
     AnIconsFurtherTapsFindItWhereItWas
@@ -112,7 +114,9 @@ namespace
     EXPECT_EQ(Str("return tostring(warned)"), "nil");
   }
 
-  // A later FAF may rename what the taps use of its build keys' cycle.
+  /**
+   * A later FAF may rename what the taps use of its build keys' cycle.
+   */
   TEST_F(
     LuaConstructionHook,
     AFailedTapStillDraftsTheIconsBuilding

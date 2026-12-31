@@ -32,8 +32,10 @@ namespace moho
   int res_PrefetcherActivityDelay = 3; // seconds
   int res_AfterPrefetchDelay = 250;    // milliseconds
   bool res_SpewLoadSpam = false;
-  // Added in our engine implementation. A 32-bit process has too little address space to keep
-  // files nobody uses.
+  /**
+   * Added in our engine implementation. A 32-bit process has too little address space to keep
+   * files nobody uses.
+   */
   int res_KeepSeconds = sizeof(void*) == 8 ? 120 : 0;
 } // namespace moho
 
@@ -60,7 +62,9 @@ namespace
     std::chrono::steady_clock::time_point used;
   };
 
-  /** Never freed: the list is emptied by RES_DropKept, before what the resources need goes. */
+  /**
+   * Never freed: the list is emptied by RES_DropKept, before what the resources need goes.
+   */
   struct KeptResources
   {
     std::mutex lock;

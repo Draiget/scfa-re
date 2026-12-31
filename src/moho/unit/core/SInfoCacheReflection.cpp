@@ -32,7 +32,9 @@ namespace
   using TypeInfo = moho::SInfoCacheTypeInfo;
 
 #if SCFA_ARCH_64BIT // order/threads-and-memory#memory-that-comes-back
-  /// In a keyframe, with the number of a unit's formation: that formation was freed, so the unit points to none.
+  /**
+   * In a keyframe, with the number of a unit's formation: that formation was freed, so the unit points to none.
+   */
   constexpr std::uint64_t kFormationGone = std::uint64_t{1} << 63u;
 #endif
 

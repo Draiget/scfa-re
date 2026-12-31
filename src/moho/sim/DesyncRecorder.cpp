@@ -93,29 +93,41 @@ namespace moho
 
   namespace
   {
-    /// The dump is taken on the mismatched beat + kDumpBeatsAfterMismatch, the same beat on every
-    /// client, so their state snapshots line up; and at least kBeatsAfterDesync beats after the
-    /// mismatch was seen, so the dump shows the difference spreading.
+    /**
+     * The dump is taken on the mismatched beat + kDumpBeatsAfterMismatch, the same beat on every
+     * client, so their state snapshots line up; and at least kBeatsAfterDesync beats after the
+     * mismatch was seen, so the dump shows the difference spreading.
+     */
     constexpr int kDumpBeatsAfterMismatch = 30;
     constexpr int kBeatsAfterDesync = 10;
 
-    /// The ring reaches back to the last agreed beat: one checksum period (50) before the
-    /// mismatched beat, up to 128 beats of report delay (`VerifyChecksum`'s window) and the 10
-    /// beats after it. Fewer would drop the oldest beats, the ones where the difference begins.
+    /**
+     * The ring reaches back to the last agreed beat: one checksum period (50) before the
+     * mismatched beat, up to 128 beats of report delay (`VerifyChecksum`'s window) and the 10
+     * beats after it. Fewer would drop the oldest beats, the ones where the difference begins.
+     */
     constexpr std::size_t kMaxBeats = 192u;
 
-    /// `VerifyChecksum` accepts a report up to 128 beats old; older checks are let go.
+    /**
+     * `VerifyChecksum` accepts a report up to 128 beats old; older checks are let go.
+     */
     constexpr int kChecksumWindowBeats = 128;
 
-    /// A source silent for this many checksum periods no longer holds back "everyone agreed"
-    /// (a player who left, an observer that sends nothing).
+    /**
+     * A source silent for this many checksum periods no longer holds back "everyone agreed"
+     * (a player who left, an observer that sends nothing).
+     */
     constexpr int kQuietPeriods = 3;
 
-    /// Text waiting for the recorder thread beyond this is dropped, not queued without limit.
+    /**
+     * Text waiting for the recorder thread beyond this is dropped, not queued without limit.
+     */
     constexpr std::size_t kMaxPendingBytes = 64u * 1024u * 1024u;
 
-    /// Room a dump keeps under kDesyncDumpMaxBytes for beats.csv (under 18 KB for 193 beats), notes.txt
-    /// (kMaxNotesBytes) and the zip's end record.
+    /**
+     * Room a dump keeps under kDesyncDumpMaxBytes for beats.csv (under 18 KB for 193 beats), notes.txt
+     * (kMaxNotesBytes) and the zip's end record.
+     */
     constexpr std::size_t kDumpMarginBytes = 64u * 1024u;
     constexpr std::size_t kMaxNotesBytes = 32u * 1024u;
 
@@ -132,7 +144,9 @@ namespace moho
       bool mMismatch = false;
     };
 
-    // The user side's facts and the published dump path; any thread.
+    /**
+     * The user side's facts and the published dump path; any thread.
+     */
     std::mutex sSharedMutex;
     std::string sMapName;
     std::string sGameMods;
@@ -148,15 +162,19 @@ namespace moho
       return sIsMultiplayer && !sIsReplay;
     }
 
-    /// Whether `sim_DesyncRecorder` records this game's beats: -1 records live multiplayer games
-    /// only, so replays and single-player games pay nothing for it.
+    /**
+     * Whether `sim_DesyncRecorder` records this game's beats: -1 records live multiplayer games
+     * only, so replays and single-player games pay nothing for it.
+     */
     [[nodiscard]] bool RecorderApplies()
     {
       return sim_DesyncRecorder >= 0 ? sim_DesyncRecorder > 0 : LiveMultiplayer();
     }
 
-    /// Whether the hashed state of recent beats is kept for a dump (`sim_DesyncDump`): -1 in live
-    /// multiplayer games only.
+    /**
+     * Whether the hashed state of recent beats is kept for a dump (`sim_DesyncDump`): -1 in live
+     * multiplayer games only.
+     */
     [[nodiscard]] bool StateRingApplies()
     {
       return sim_DesyncDump >= 0 ? sim_DesyncDump > 0 : LiveMultiplayer();
@@ -177,7 +195,9 @@ namespace moho
         : std::string();
     }
 
-    /// Text a `FILE*` writer produces, through a temporary file the CRT deletes on close.
+    /**
+     * Text a `FILE*` writer produces, through a temporary file the CRT deletes on close.
+     */
     [[nodiscard]] std::string CaptureFileText(
       void (*writer)(std::FILE*)
     )
@@ -198,7 +218,9 @@ namespace moho
       return text;
     }
 
-    /// The FAF game id from `/savereplay gpgnet://host:port/<game id>/<player>.SCFAreplay`, or empty.
+    /**
+     * The FAF game id from `/savereplay gpgnet://host:port/<game id>/<player>.SCFAreplay`, or empty.
+     */
     [[nodiscard]] std::string FafGameIdFromCommandLine()
     {
       fa::vector<fa::string> args;
@@ -222,8 +244,10 @@ namespace moho
       return numeric ? id : std::string();
     }
 
-    /// Whether a dump and a telemetry record report this console variable: every `sim_` and `lua_` one, and every
-    /// engine switch docs/reference/SWITCHES.md lists, whatever its area (render, UI, net, memory...).
+    /**
+     * Whether a dump and a telemetry record report this console variable: every `sim_` and `lua_` one, and every
+     * engine switch docs/reference/SWITCHES.md lists, whatever its area (render, UI, net, memory...).
+     */
     [[nodiscard]] bool ReportedSwitch(
       const std::string& name
     )
@@ -244,8 +268,10 @@ namespace moho
       return name.starts_with("sim_") || name.starts_with("lua_") || sEngineSwitches.contains(name);
     }
 
-    /// `name=value` for every `ReportedSwitch`; text values only with `withText` (a text switch may
-    /// hold a path, and telemetry records carry none).
+    /**
+     * `name=value` for every `ReportedSwitch`; text values only with `withText` (a text switch may
+     * hold a path, and telemetry records carry none).
+     */
     [[nodiscard]] std::string ConsoleSwitches(
       const bool withText = true
     )
@@ -295,7 +321,9 @@ namespace moho
       return CSimWorkerPool::ParallelEnabled() ? CSimWorkerPool::Get().WorkerCount() : 0u;
     }
 
-    /// One beat of `StateTap` bytes in the memory ring (`sim_DesyncDump`).
+    /**
+     * One beat of `StateTap` bytes in the memory ring (`sim_DesyncDump`).
+     */
     struct SStateBeat
     {
       int mBeat = 0;
@@ -317,8 +345,10 @@ namespace moho
       );
     }
 
-    /// Recorder thread: one beat's `StateTap` records as sync-log-style text (the lines tools/cmd/desync-diff
-    /// compares), each float with its bits. `armies` maps an army index to its `"player" [army]` line.
+    /**
+     * Recorder thread: one beat's `StateTap` records as sync-log-style text (the lines tools/cmd/desync-diff
+     * compares), each float with its bits. `armies` maps an army index to its `"player" [army]` line.
+     */
     [[nodiscard]] std::string DescribeState(
       const SStateBeat& beat,
       const std::map<int, std::string>& armies
@@ -476,7 +506,9 @@ namespace moho
 
   struct CDesyncRecorder::Impl
   {
-    // Sim thread.
+    /**
+     * Sim thread.
+     */
     std::string mText;
     SFpuControlState mBeatFpu{};
     unsigned int mBeatWorkers = 0;
@@ -514,7 +546,9 @@ namespace moho
     bool mDumpWritten = false;
     std::unique_ptr<CDesyncDumpZip> mZip;
 
-    // Queue.
+    /**
+     * Queue.
+     */
     std::mutex mQueueMutex;
     std::condition_variable mQueueSignal;
     std::deque<std::function<void()>> mQueue;
@@ -555,7 +589,9 @@ namespace moho
       }
     }
 
-    /// Recorder thread: compresses one beat into the ring and trims it.
+    /**
+     * Recorder thread: compresses one beat into the ring and trims it.
+     */
     void StoreBeat(
       SDesyncDumpBeat record,
       const std::string& text,
@@ -582,7 +618,9 @@ namespace moho
       }
     }
 
-    /// Recorder thread: the kept hashed state becomes the dump's beat logs (`sim_DesyncDump`).
+    /**
+     * Recorder thread: the kept hashed state becomes the dump's beat logs (`sim_DesyncDump`).
+     */
     void StoreStates(
       const std::deque<SStateBeat>& states,
       const std::map<int, std::string>& armies
@@ -611,8 +649,10 @@ namespace moho
       return text;
     }
 
-    /// Recorder thread: leaves ring beats out until the dump fits FAF's upload limit with `textBytes`, its other files;
-    /// those after `mismatchBeat` go first, then the oldest (DESYNC_DumpBeatsToDrop).
+    /**
+     * Recorder thread: leaves ring beats out until the dump fits FAF's upload limit with `textBytes`, its other files;
+     * those after `mismatchBeat` go first, then the oldest (DESYNC_DumpBeatsToDrop).
+     */
     void DropBeatsOverLimit(
       const int mismatchBeat,
       const std::size_t textBytes
@@ -672,8 +712,10 @@ namespace moho
       scfa::Warnf("Desync recorder: %s", mNotes.back().c_str());
     }
 
-    /// Recorder thread: writes the zip. `notes.txt` goes last so a later note can rewrite it alone.
-    /// `upload`: the same files also go into `<dump>.tar.gz`, queued for telemetry_DumpEndpoint.
+    /**
+     * Recorder thread: writes the zip. `notes.txt` goes last so a later note can rewrite it alone.
+     * `upload`: the same files also go into `<dump>.tar.gz`, queued for telemetry_DumpEndpoint.
+     */
     void WriteDump(
       const std::string& path,
       SDesyncDumpTexts texts,
@@ -724,8 +766,10 @@ namespace moho
       mRingBytes = 0;
     }
 
-    /// Recorder thread: the zip's files again as `<dump>.tar.gz` (beats inflated back to text),
-    /// handed to the telemetry sender. Notes added after this stay in the zip only.
+    /**
+     * Recorder thread: the zip's files again as `<dump>.tar.gz` (beats inflated back to text),
+     * handed to the telemetry sender. Notes added after this stay in the zip only.
+     */
     void WriteUpload(
       const std::string& zipPath,
       const SDesyncDumpTexts& texts,
@@ -755,8 +799,10 @@ namespace moho
       TELEMETRY_SendFile(path);
     }
 
-    /// Recorder thread: one more note; once the zip exists, its notes entry is rewritten. Past kMaxNotesBytes one
-    /// last line says the rest went, so a game that stays desynced can't grow the zip past kDesyncDumpMaxBytes.
+    /**
+     * Recorder thread: one more note; once the zip exists, its notes entry is rewritten. Past kMaxNotesBytes one
+     * last line says the rest went, so a game that stays desynced can't grow the zip past kDesyncDumpMaxBytes.
+     */
     void AddNote(
       const std::string& line,
       const std::string& path
