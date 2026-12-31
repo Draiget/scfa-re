@@ -685,6 +685,47 @@ namespace
     EXPECT_THROW((void)BeatsOf(stream.substr(0, stream.size() - 1)), Failure);
   }
 
+  TEST_F(
+    ReplayTool,
+    ARecordingIsUnpackedForTheOriginalGame
+  )
+  {
+    const std::string stream = Stream();
+    EXPECT_EQ(StreamOf(Recording()), stream);
+    EXPECT_EQ(StreamOf(stream), stream);
+    EXPECT_THROW((void)StreamOf("{\"title\": \"no recording\"}\nxx"), Failure);
+
+    const std::string packed = TextOf(folder / "game.fafreplay");
+    const std::string out = TextOf(folder / "game.scfareplay");
+    Save(PathOf(packed), Recording());
+    EXPECT_EQ(UnpackCommand({"--replay", packed, "--out", out}), 0);
+    EXPECT_EQ(Load(PathOf(out)), stream);
+    EXPECT_EQ(
+      UnpackCommand(
+        {"--replay", packed, "--out", out, "--as-version", "3835", "--map-from", "A_Map", "--map-to", "B_Map"}
+      ),
+      0
+    );
+    const std::string changed = Load(PathOf(out));
+    EXPECT_EQ(changed.size(), stream.size());
+    EXPECT_EQ(ReadHead(changed).version, "Supreme Commander v1.50.3835");
+    EXPECT_EQ(ReadHead(changed).map, "b_map");
+    EXPECT_EQ(BeatsOf(changed), 1000);
+
+    // What would move the bytes behind it is refused, and leaves the file as it was.
+    const auto refused = [&](const Words& more) {
+      Words words = {"--replay", packed, "--out", out};
+      words.insert(words.end(), more.begin(), more.end());
+      EXPECT_THROW((void)UnpackCommand(words), Failure);
+      EXPECT_EQ(Load(PathOf(out)), changed);
+    };
+    refused({"--as-version", "384"});
+    refused({"--as-version", "38x1"});
+    refused({"--map-from", "A_Map", "--map-to", "LongerMap"});
+    refused({"--map-from", "C_Map", "--map-to", "B_Map"}); // it names no such map
+    refused({"--map-from", "A_Map"});
+  }
+
   // ---- Plans and reports ----
 
   /**

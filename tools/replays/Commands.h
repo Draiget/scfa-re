@@ -22,4 +22,5 @@ namespace scfa::replays
   int ChartsCommand(const Words& words);
   int CorpusCommand(const Words& words);
   int SyncRulesCommand(const Words& words);
+  int UnpackCommand(const Words& words);
 } // namespace scfa::replays

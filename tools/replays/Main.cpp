@@ -39,6 +39,7 @@ namespace
     Command{"charts", ChartsCommand, "draws the charts of a whole run for the README"},
     Command{"corpus", CorpusCommand, "lists the replays of a game version that may be played, by FAF's API"},
     Command{"sync-rules", SyncRulesCommand, "works out what a game server may tell which player"},
+    Command{"unpack", UnpackCommand, "unpacks a recording for the original game"},
   };
 
   void Explain()

@@ -250,6 +250,7 @@ set(_scfa_native
   ReplayTool.AProgramHasEndedWhenItIsStopped
   ReplayTool.AGameThatDiffersIsStoppedAndLeavesNothing
   ReplayTool.ARecordingIsReadAndCut
+  ReplayTool.ARecordingIsUnpackedForTheOriginalGame
   ReplayTool.ASeedDrawsTheReplaysThatItAlwaysDrew
   ReplayTool.ABinHoldsWhatItsJobHasTimeFor
   ReplayTool.AFailureThatIsExpectedDoesNotCount

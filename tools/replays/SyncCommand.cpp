@@ -4,10 +4,9 @@
 // Engine addition: https://github.com/Draiget/scfa-re/issues/940
 #include "Commands.h"
 #include "Options.h"
+#include "Recording.h"
 #include "SyncRules.h"
 #include "SyncWriters.h"
-
-#include "online/FafReplay.h"
 
 #include <algorithm>
 #include <array>
@@ -76,19 +75,12 @@ namespace scfa::replays
       const fs::path& replay
     )
     {
-      std::string bytes = Load(replay);
-      if (bytes.starts_with('{')) {
-        auto unpacked = online::DecodeFafReplay(bytes);
-        if (!unpacked) {
-          throw Failure(std::format("{}: {}", TextOf(replay), unpacked.error()));
-        }
-        bytes = std::move(unpacked->stream);
+      try {
+        const std::string version = ReadHead(StreamOf(Load(replay))).version;
+        return static_cast<int>(WholeOf(std::string_view(version).substr(version.rfind('.') + 1)));
+      } catch (const Failure& why) {
+        throw Failure(std::format("{}: {}", TextOf(replay), why.what()));
       }
-      const auto summary = online::ReadGameReplaySummary(bytes);
-      if (!summary) {
-        throw Failure(std::format("{}: {}", TextOf(replay), summary.error()));
-      }
-      return static_cast<int>(WholeOf(std::string_view(summary->version).substr(summary->version.rfind('.') + 1)));
     }
 
     int ObserveCommand(

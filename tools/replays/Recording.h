@@ -18,6 +18,20 @@ namespace scfa::replays
   // A recorded game: the stream that the game itself writes (.scfareplay). The functions throw Failure for one that
   // can't be read.
 
+  /**
+   * The stream in the bytes of a recording: of FAF's packed file, or as the game wrote it.
+   */
+  [[nodiscard]] std::string StreamOf(std::string bytes);
+  /**
+   * The recording with another game version in its first line, `3841`: the original game loads only those of its own.
+   */
+  [[nodiscard]] std::string AsVersion(std::string stream, std::string_view version);
+  /**
+   * The recording with the map folder <to> wherever it names <from>. Both are of one length, as each text and table in
+   * it says its own.
+   */
+  [[nodiscard]] std::string OnMap(std::string stream, std::string_view from, std::string_view to);
+
   struct SimMod
   {
     std::string name;

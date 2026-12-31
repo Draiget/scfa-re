@@ -27,6 +27,7 @@ The first line takes half a minute once, and does nothing when no source of the 
 | `runner` | Plays thousands of recordings on a computer at home, day and night, with a live console: [tools/replay-parity](../replay-parity/README.md) | `Home`, `HomePool`, `HomeGame`, `HomeRunner`, `HomeScreen`, `HomeCommands`, `HomeSystem` |
 | `corpus login`, `export`, `build` | Lists the replays of a game version that may be played, by FAF's API, which wants a signed-in user | `Export`, `Api`, `Corpus` |
 | `sync-rules observe`, `generate`, `compare`, `writers`, `export`, `emit` | [Which player a game server may tell what](#what-a-server-may-tell-whom), worked out from recorded games | `SyncRules`, `SyncTable`, `SyncWriters`, `SyncCommand` |
+| `unpack` | Turns FAF's file of a recording into the one that the original game loads, on request with another version or map in it | `UnpackCommand`, `Recording` |
 
 A verdict is read from the log of `headless` in [`Course.cpp`](Course.cpp). The tests are in [`tests/launch/ReplayToolTests.cpp`](../../tests/launch/ReplayToolTests.cpp) and [`ReplayRunnerTests.cpp`](../../tests/launch/ReplayRunnerTests.cpp): they need no game, as a small program stands in for `headless`. Those of `sync-rules` are in [`SyncRulesTests.cpp`](../../tests/launch/SyncRulesTests.cpp).
 
