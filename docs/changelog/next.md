@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2026-12-31 · up to [`18e0006`](https://github.com/Draiget/scfa-re/commit/18e000615f449d812133ccc4c91e2ea839bec13a) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
+On master, in no release yet. Last change 2026-12-31 · up to [`3836cfd`](https://github.com/Draiget/scfa-re/commit/3836cfdc44d918f1c9a8ad7cb49df1745810f612) · changes since [2026.12.006](2026.12.006.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.006...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 71 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 63 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 108
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 71 &nbsp; <img src="badges/changed.svg" alt="Changed" height="18" align="absmiddle"> 1 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 69 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 108
 
 ## Speed
 
@@ -69,6 +69,12 @@ On master, in no release yet. Last change 2026-12-31 · up to [`18e0006`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> On newer graphics cards, snowy maps run faster at every picture size, not only at 4K. <a href="https://github.com/Draiget/scfa-re/commit/63fa0437e" title="Commit 63fa043"><img src="badges/commit.svg" alt="commit 63fa043" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Explosions and smoke are drawn with less work for the graphics card and the processor on 4K screens. <a href="https://github.com/Draiget/scfa-re/commit/0316b969d" title="Commit 0316b96"><img src="badges/commit.svg" alt="commit 0316b96" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Snowy battlefields full of craters run faster on newer graphics cards. <a href="https://github.com/Draiget/scfa-re/commit/3542228f6" title="Commit 3542228"><img src="badges/commit.svg" alt="commit 3542228" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Snow on units and buildings costs less graphics card time with DirectX 12 and looks the same. <a href="https://github.com/Draiget/scfa-re/commit/b808e0267" title="Commit b808e02"><img src="badges/commit.svg" alt="commit b808e02" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Trees near the camera take less work from the graphics card, most of all at 4K. <a href="https://github.com/Draiget/scfa-re/commit/345d98cf9" title="Commit 345d98c"><img src="badges/commit.svg" alt="commit 345d98c" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Buildings and units near the camera take less work from the graphics card. <a href="https://github.com/Draiget/scfa-re/commit/82a040908" title="Commit 82a0409"><img src="badges/commit.svg" alt="commit 82a0409" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> The ground hidden under large units and buildings takes less work from the graphics card. <a href="https://github.com/Draiget/scfa-re/commit/72cdf006b" title="Commit 72cdf00"><img src="badges/commit.svg" alt="commit 72cdf00" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Temporal anti-aliasing takes less work from the graphics card and looks the same. <a href="https://github.com/Draiget/scfa-re/commit/03898081d" title="Commit 0389808"><img src="badges/commit.svg" alt="commit 0389808" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Smoke, dust and glows take less work from the graphics card at 4K. <a href="https://github.com/Draiget/scfa-re/commit/3836cfdc4" title="Commit 3836cfd"><img src="badges/commit.svg" alt="commit 3836cfd" height="14" align="absmiddle"></a>
 
 ## Gameplay
 

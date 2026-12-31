@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2026-12-31",
   "previous": "2026.12.006",
-  "commit": "18e000615f449d812133ccc4c91e2ea839bec13a",
+  "commit": "3836cfdc44d918f1c9a8ad7cb49df1745810f612",
   "areas": [
     {
       "name": "Speed",
@@ -465,6 +465,48 @@
           "text": "Snowy battlefields full of craters run faster on newer graphics cards.",
           "commits": [
             "3542228f6"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Snow on units and buildings costs less graphics card time with DirectX 12 and looks the same.",
+          "commits": [
+            "b808e0267"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Trees near the camera take less work from the graphics card, most of all at 4K.",
+          "commits": [
+            "345d98cf9"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Buildings and units near the camera take less work from the graphics card.",
+          "commits": [
+            "82a040908"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "The ground hidden under large units and buildings takes less work from the graphics card.",
+          "commits": [
+            "72cdf006b"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Temporal anti-aliasing takes less work from the graphics card and looks the same.",
+          "commits": [
+            "03898081d"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Smoke, dust and glows take less work from the graphics card at 4K.",
+          "commits": [
+            "3836cfdc4"
           ]
         }
       ]
