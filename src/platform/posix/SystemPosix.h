@@ -86,8 +86,8 @@ namespace platform::posix
    * False with EAGAIN too when the assignment stayed unproven: the list of the threads or a set could not be
    * read, or the rounds ran out: the process has the new set, and a thread missing there may have kept its own.
    * The same call again is right then. A living thread that refused the set keeps its own error instead.
-   * Either way, once the new set is recorded, threads reached before the failure already have it, and a thread
-   * started later takes the recorded one.
+   * Either way, once the new set is recorded, the threads that were reached have it, and a thread started later
+   * takes the recorded one. One that refuses keeps no other from it.
    */
   [[nodiscard]] bool SetProcessCpuMask(std::uint64_t mask) noexcept;
 

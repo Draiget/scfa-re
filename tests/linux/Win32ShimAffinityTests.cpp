@@ -487,10 +487,10 @@ TEST(
   EXPECT_EQ(givings, (std::vector<std::pair<int, std::uint64_t>>{{1, kTarget}, {2, kTarget}, {3, kTarget}}));
 }
 
-/** Thread 1 lives and refuses the set: the loop ends with that error, before the others are given it. */
+/** Thread 1 lives and refuses the set: the others are given it all the same, and the loop ends with that error. */
 TEST(
   ThreadList,
-  ALiveThreadThatRefusesTheSetEndsTheLoopWithItsError
+  ALiveThreadThatRefusesTheSetEndsTheLoopAfterTheOthersHaveIt
 )
 {
   constexpr std::uint64_t kTarget = 0b1111;
@@ -521,7 +521,10 @@ TEST(
   EXPECT_EQ(outcome.error().error, EINVAL);
   EXPECT_TRUE(outcome.error().threadRefused);
   EXPECT_EQ(rounds, 1U);
-  EXPECT_EQ(givings, (std::vector<std::pair<int, std::uint64_t>>{{1, kTarget}}));
+  EXPECT_EQ(givings, (std::vector<std::pair<int, std::uint64_t>>{{1, kTarget}, {2, kTarget}, {3, kTarget}}));
+  EXPECT_EQ(have[1], kOld);
+  EXPECT_EQ(have[2], kTarget);
+  EXPECT_EQ(have[3], kTarget);
 }
 
 /** Thread 3 is gone between the list and the giving: ESRCH needs nothing, and the whole next list completes it. */

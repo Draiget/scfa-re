@@ -35,7 +35,6 @@
 #include "moho/core/FastCores.h"
 #endif
 #if SCFA_PLATFORM_POSIX
-
 #include "platform/posix/SystemPosix.h"
 #endif
 #include "platform/NumberText.h"

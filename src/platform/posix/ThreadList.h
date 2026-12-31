@@ -44,9 +44,9 @@ namespace platform::posix
    * errno the same way. A set a giving kept counts as unchanged only when it is `equal` to what the thread
    * had and `within` the target; a processor outside the target, put there from outside after the giving,
    * counts as a change. A thread gone between the list and the reading or the giving (`ESRCH`) needs
-   * nothing, but its round then cannot count toward the two. Any other failure ends the loop at once: a
-   * count, a list or a set that could not be read with its own error, a living thread's refusal with
-   * `threadRefused` set.
+   * nothing, but its round then cannot count toward the two. A count, a list or a set that could not be read
+   * ends the loop at once with its own error. A living thread's refusal ends it after its round, with
+   * `threadRefused` set, so the threads behind it in the list are given the set all the same.
    */
   template <class Id, class Set, class Count, class Read, class SetOfThread, class Give, class Equal, class Within>
   [[nodiscard]] std::expected<void, AssignmentError> GiveSetToAllThreads(
@@ -73,6 +73,7 @@ namespace platform::posix
       }
       bool gave = false;
       bool ended = false;
+      int refusal = 0; // the first one of this round
       for (const Id thread : *listed) {
         const auto has = setOfThread(thread);
         if (!has) {
@@ -91,7 +92,8 @@ namespace platform::posix
             ended = true;
             continue;
           }
-          return std::unexpected(AssignmentError{given.error(), true});
+          refusal = refusal == 0 ? given.error() : refusal;
+          continue;
         }
         const auto kept = setOfThread(thread); // read back what the system kept for this thread
         if (!kept) {
@@ -104,6 +106,9 @@ namespace platform::posix
         gave = gave || !equal(*kept, *has) || !within(*kept, target);
         // the system may keep less of the set for one thread, each time the same; a processor outside the
         // target was put there from outside after the giving
+      }
+      if (refusal != 0) {
+        return std::unexpected(AssignmentError{refusal, true});
       }
       if (gave || ended || listed->size() < *threads) {
         previous.clear();
