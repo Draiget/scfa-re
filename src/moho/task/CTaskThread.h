@@ -44,11 +44,12 @@ namespace moho
     /**
      * sim_TaskSleep: whether it left its stage's walk.
      */
-    bool mAsleep = false;            // out of the walk until a wake
-    bool mRejoin : 1 = false;        // woken, waiting to rejoin the walk at its place
-    bool mCheckAsleep : 1 = false;   // sim_TaskSleepCheck: it would be asleep (the walk still runs it)
-    bool mAheadHasNotes : 1 = false; // task_WalkAhead: the task ahead noted what it reads (mAheadNotes)
-    bool mSleepRequest = false;      // set by its task's run: every run until a wake would do nothing
+    bool mAsleep = false;             // out of the walk until a wake
+    bool mRejoin : 1 = false;         // woken, waiting to rejoin the walk at its place
+    bool mCheckAsleep : 1 = false;    // sim_TaskSleepCheck: it would be asleep (the walk still runs it)
+    bool mAheadHasNotes : 1 = false;  // task_WalkAhead: the task ahead noted what it reads (mAheadNotes)
+    bool mAheadAddsNotes : 1 = false; // task_WalkAheadUnits: as that one, but the lines around its task are read too
+    bool mSleepRequest = false;       // set by its task's run: every run until a wake would do nothing
     // sim_TaskSleep: its place in the walk (the main list is always in this order).
     std::uint64_t mOrderKey = 0;
     /**
@@ -259,10 +260,26 @@ namespace moho
     // Added in our engine implementation (sim_SubsetTimedWaits): the threads that left the walk while they wait frames.
     CTaskTimedSleepers mTimedSleepers;
     std::uint64_t mNextOrderKey = 1;
-    std::vector<CTaskThread*> mSleepers;   // asleep, any order
-    std::vector<CTaskThread*> mRejoinNow;  // woken behind the walk's place: rejoin this walk (min-heap by place)
+    std::vector<CTaskThread*> mSleepers; // asleep, any order
+    /**
+     * A woken thread and its place, so that ordering them does not read the threads.
+     */
+    struct SRejoin
+    {
+      std::uint64_t mOrderKey;
+      CTaskThread* mThread;
+    };
+    std::vector<SRejoin> mRejoinNow;       // woken behind the walk's place: rejoin this walk (min-heap by place)
     std::vector<CTaskThread*> mRejoinNext; // woken otherwise: rejoin the next walk
 
+    /**
+     * Whether the next walk would visit nobody: no thread in the list, none woken, no wait that may end.
+     */
+    [[nodiscard]] bool NextWalkIsQuiet() const noexcept;
+    /**
+     * Puts a thread among those that rejoin the running walk.
+     */
+    void RejoinNow(CTaskThread* thread);
     /**
      * Links a thread at the end of the main list with the next place.
      */
@@ -354,12 +371,19 @@ namespace moho
   extern bool sim_EntitySubsetsCheck;
   extern bool sim_SubsetTimedWaits;
   extern bool task_WalkAheadNested;
+  extern bool task_WalkAheadUnits;
+  extern bool task_QuietStages;
 
   /**
    * Added in our engine implementation (task_WalkAheadNested): the running task, a small object, tells its walk what
    * it reads, so that the walk of the next step asks for it a few threads before this one. Null notes are left out.
    */
   void TaskWalkNote(std::span<const void* const> notes) noexcept;
+  /**
+   * Added in our engine implementation (task_WalkAheadUnits): the same for a task inside a large object (a unit),
+   * besides the lines around the task, which the walk asks for anyway.
+   */
+  void TaskWalkNoteMore(std::span<const void* const> notes) noexcept;
 
   /**
    * Added in our engine implementation (sim_TaskSleep): a thread that left the walk comes back (a no-op for one

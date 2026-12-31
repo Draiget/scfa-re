@@ -204,7 +204,9 @@ namespace
       owners.back()->many = i % 3 == 0;
       for (int k = 0; k < 3; ++k) {
         const char name = static_cast<char>('!' + i * 3 + k);
-        tasks.push_back(new WaitingTask(owners.back()->own, runs, name, k == 0 ? 1 : 1 + (i * 7 + k * 5) % 23));
+        // In every fourth stage all tasks wait, so some of its walks visit nobody.
+        const int wait = k == 0 && i % 4 != 0 ? 1 : 2 + (i * 7 + k * 5) % 23;
+        tasks.push_back(new WaitingTask(owners.back()->own, runs, name, wait));
       }
     }
     for (int walk = 0; walk < 60; ++walk) {
@@ -375,18 +377,65 @@ TEST(
   std::string plain;
   for (const bool ahead : {false, true}) {
     for (const bool timed : {false, true}) {
-      moho::task_WalkAheadNested = ahead;
-      moho::sim_SubsetTimedWaits = timed;
-      const std::string runs = RunsOfSmallStages();
-      if (plain.empty()) {
-        plain = runs;
-        EXPECT_GT(plain.size(), 1000u);
+      for (const bool quiet : {false, true}) {
+        moho::task_WalkAheadNested = ahead;
+        moho::sim_SubsetTimedWaits = timed;
+        moho::task_QuietStages = quiet;
+        const std::string runs = RunsOfSmallStages();
+        if (plain.empty()) {
+          plain = runs;
+          EXPECT_GT(plain.size(), 1000u);
+        }
+        EXPECT_EQ(runs, plain) << "task_WalkAheadNested " << ahead << ", sim_SubsetTimedWaits " << timed
+                               << ", task_QuietStages " << quiet;
       }
-      EXPECT_EQ(runs, plain) << "task_WalkAheadNested " << ahead << ", sim_SubsetTimedWaits " << timed;
     }
   }
   moho::task_WalkAheadNested = true;
+  moho::task_QuietStages = true;
   moho::sim_SubsetTimedWaits = waits;
+}
+#endif
+
+#if SCFA_ARCH_64BIT
+/**
+ * A stage counts as quiet only while a walk of it would visit nobody: not with a thread in its list, one that was woken
+ * or one whose wait ends in that walk. The walks it leaves out still count as walks.
+ */
+TEST(
+  TaskStage,
+  AStageIsQuietOnlyWhenItsNextWalkVisitsNobody
+)
+{
+  moho::CTaskStage stage;
+  std::string runs;
+  EXPECT_TRUE(stage.NextWalkIsQuiet());
+  auto* const waiting = new WaitingTask(stage, runs, 'w', 4);
+  EXPECT_FALSE(stage.NextWalkIsQuiet());
+  stage.UserFrame(); // it runs, and waits three frames
+  std::string quiet;
+  for (int walk = 0; walk < 8; ++walk) {
+    quiet += stage.NextWalkIsQuiet() ? 'q' : '-';
+    stage.UserFrame();
+  }
+  EXPECT_EQ(quiet, "qq-qq-qq");
+  EXPECT_EQ(runs, "www");
+
+  waiting->mOwnerThread->SetPendingFrames(1); // a write to its wait brings it back
+  EXPECT_FALSE(stage.NextWalkIsQuiet());
+  stage.UserFrame();
+  EXPECT_EQ(runs, "wwww");
+  stage.UserFrame(); // looks once more for the end of the wait that was written over
+  EXPECT_TRUE(stage.NextWalkIsQuiet());
+  stage.Teardown();
+
+  SleepyTask sleeper(stage, runs, 's');
+  sleeper.idle = true;
+  stage.UserFrame();
+  EXPECT_TRUE(stage.NextWalkIsQuiet());
+  moho::TaskSleepWake(sleeper.mOwnerThread);
+  EXPECT_FALSE(stage.NextWalkIsQuiet());
+  stage.Teardown();
 }
 #endif
 

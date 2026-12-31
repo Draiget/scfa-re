@@ -502,10 +502,27 @@ namespace moho
     &task_WalkAheadNested
   );
 
+  bool task_WalkAheadUnits = true;
+  TConVar<bool> gTConVar_task_WalkAheadUnits(
+    "task_WalkAheadUnits",
+    "With task_WalkAhead: a unit's tick notes its motion, animation and resource lines, so the walk also asks for "
+    "those of the units a few places ahead (same order).",
+    &task_WalkAheadUnits
+  );
+
+  bool task_QuietStages = true;
+  TConVar<bool> gTConVar_task_QuietStages(
+    "task_QuietStages",
+    "The walk of a task stage in which every thread is asleep ends at once (each unit's attacker has a stage that is "
+    "walked every step), and the threads whose wait ends in a walk are asked for together (same order).",
+    &task_QuietStages
+  );
+
   bool sim_TaskSleep = true;
   TConVar<bool> gTConVar_sim_TaskSleep(
     "sim_TaskSleep",
-    "A task whose next runs would do nothing (an idle land navigator) leaves its stage's walk until something wakes "
+    "A task whose next runs would do nothing (a navigator without a goal) leaves its stage's walk until something "
+    "wakes "
     "it, and rejoins the walk at its own place (same order, same results).",
     &sim_TaskSleep
   );
@@ -627,7 +644,7 @@ namespace
       __builtin_prefetch(thread->mAheadThread);
       const char* const task = static_cast<const char*>(thread->mAheadTask);
       __builtin_prefetch(task);
-      if (thread->mAheadHasNotes) {
+      if (thread->mAheadHasNotes || thread->mAheadAddsNotes) {
         // The thread ahead likely holds notes too, in its second line.
         __builtin_prefetch(static_cast<const char*>(thread->mAheadThread) + 64);
         for (const void* const note : thread->mAheadNotes) {
@@ -636,6 +653,8 @@ namespace
           }
           __builtin_prefetch(note);
         }
+      }
+      if (thread->mAheadHasNotes) {
         __builtin_prefetch(task + 64); // a small task's end, when it crosses a line
       } else if (task_WalkAheadWide && task != nullptr) {
         // The lines around the task's: an entity's task sits in the entity's second or third line, so these hold its
@@ -662,16 +681,18 @@ namespace
           told->mAheadThread = thread;
           told->mAheadTask = thread->mTaskTop;
           told->mAheadHasNotes = false;
+          told->mAheadAddsNotes = false;
         }
       }
       slot = thread;
     }
 
     /**
-     * The running task of this thread's innermost walk reads these.
+     * The running task of this thread's innermost walk reads these. `more`: besides the lines around the task.
      */
     static void Note(
-      const std::span<const void* const> notes
+      const std::span<const void* const> notes,
+      const bool more
     ) noexcept
     {
       CTaskThread* const told = tInnermost != nullptr ? tInnermost->mRing->mTold : nullptr;
@@ -693,8 +714,11 @@ namespace
       if (count < CTaskThread::kNotes && told->mAheadNotes[count] != nullptr) {
         told->mAheadNotes[count] = nullptr;
       }
-      if (!told->mAheadHasNotes) {
-        told->mAheadHasNotes = true;
+      if (told->mAheadHasNotes == more) {
+        told->mAheadHasNotes = !more;
+      }
+      if (told->mAheadAddsNotes != more) {
+        told->mAheadAddsNotes = more;
       }
     }
 
@@ -755,7 +779,16 @@ void moho::TaskWalkNote(
   const std::span<const void* const> notes
 ) noexcept
 {
-  WalkTrail::Note(notes);
+  WalkTrail::Note(notes, false);
+}
+
+void moho::TaskWalkNoteMore(
+  const std::span<const void* const> notes
+) noexcept
+{
+  if (task_WalkAheadUnits) {
+    WalkTrail::Note(notes, true);
+  }
 }
 #endif
 
@@ -898,11 +931,11 @@ namespace
   struct LaterPlace
   {
     bool operator()(
-      const CTaskThread* const a,
-      const CTaskThread* const b
+      const CTaskStage::SRejoin& a,
+      const CTaskStage::SRejoin& b
     ) const noexcept
     {
-      return a->mOrderKey > b->mOrderKey;
+      return a.mOrderKey > b.mOrderKey;
     }
   };
 } // namespace
@@ -913,6 +946,19 @@ void CTaskStage::LinkLast(
 {
   thread->ListLinkBefore(&mThreads);
   thread->mOrderKey = mNextOrderKey++;
+}
+
+bool CTaskStage::NextWalkIsQuiet() const noexcept
+{
+  return mThreads.ListIsSingleton() && !mWoken && !mTimedSleepers.MayEnd(mWalkCount + 1u);
+}
+
+void CTaskStage::RejoinNow(
+  CTaskThread* const thread
+)
+{
+  mRejoinNow.push_back({thread->mOrderKey, thread});
+  std::push_heap(mRejoinNow.begin(), mRejoinNow.end(), LaterPlace{});
 }
 
 void CTaskStage::Wake(
@@ -938,8 +984,7 @@ void CTaskStage::Wake(
   thread->mRejoin = true;
   mWoken = true;
   if (mWalking && thread->mOrderKey > mWalkKey) {
-    mRejoinNow.push_back(thread); // the walk has not reached its place: it runs in this walk, as it would have
-    std::push_heap(mRejoinNow.begin(), mRejoinNow.end(), LaterPlace{});
+    RejoinNow(thread); // the walk has not reached its place: it runs in this walk, as it would have
   } else {
     mRejoinNext.push_back(thread); // its place is behind the walk (or no walk runs): the next walk
   }
@@ -964,12 +1009,10 @@ void CTaskStage::ForgetSleeper(
   }
   if (thread->mRejoin) {
     // A heap stays a heap when an element is replaced by a larger key and sifted; simpler: drop and rebuild.
-    for (std::vector<CTaskThread*>* const queue : {&mRejoinNow, &mRejoinNext}) {
-      const auto found = std::find(queue->begin(), queue->end(), thread);
-      if (found != queue->end()) {
-        queue->erase(found);
-      }
-    }
+    std::erase_if(mRejoinNow, [thread](const SRejoin& woken) {
+      return woken.mThread == thread;
+    });
+    std::erase(mRejoinNext, thread);
     std::make_heap(mRejoinNow.begin(), mRejoinNow.end(), LaterPlace{});
     thread->mRejoin = false;
   }
@@ -991,11 +1034,13 @@ void CTaskStage::FlushSleepers()
     thread->mSleepDue = 0u;
     thread->mAsleep = false;
   }
-  for (std::vector<CTaskThread*>* const queue : {&mRejoinNow, &mRejoinNext}) {
-    for (CTaskThread* const thread : *queue) {
-      thread->mRejoin = false;
-      back.push_back(thread);
-    }
+  for (const SRejoin& woken : mRejoinNow) {
+    woken.mThread->mRejoin = false;
+    back.push_back(woken.mThread);
+  }
+  for (CTaskThread* const thread : mRejoinNext) {
+    thread->mRejoin = false;
+    back.push_back(thread);
   }
   mSleepers.clear();
   mRejoinNow.clear();
@@ -1175,6 +1220,14 @@ void CTaskStage::Teardown()
  */
 void CTaskStage::UserFrame()
 {
+#if SCFA_ARCH_64BIT
+  // Added in our engine implementation (task_QuietStages): nobody to visit, and no sleeper that a switch wakes.
+  if (task_QuietStages && sim_TaskSleep && sim_EntitySubsets && sim_SubsetTimedWaits && NextWalkIsQuiet()) {
+    ++mWalkCount;
+    mWalkKey = 0;
+    return;
+  }
+#endif
   TDatList<CTaskThread, void> processed;
   auto* const stageSentinel = static_cast<TDatListItem<CTaskThread, void>*>(&mThreads);
   auto* const processedSentinel = static_cast<TDatListItem<CTaskThread, void>*>(&processed);
@@ -1192,8 +1245,7 @@ void CTaskStage::UserFrame()
   // Threads woken since the last walk rejoin at their places in this one.
   if (mWoken) {
     for (CTaskThread* const thread : mRejoinNext) {
-      mRejoinNow.push_back(thread);
-      std::push_heap(mRejoinNow.begin(), mRejoinNow.end(), LaterPlace{});
+      RejoinNow(thread);
     }
     mRejoinNext.clear();
     mWoken = !mRejoinNow.empty();
@@ -1204,13 +1256,21 @@ void CTaskStage::UserFrame()
     sEnded.clear();
     mTimedSleepers.TakeDue(mWalkCount, sEnded);
     mWoken = mWoken || !sEnded.empty();
+    if (task_QuietStages && sEnded.size() > 1u) {
+      for (const CTaskThread* const thread : sEnded) {
+        __builtin_prefetch(thread, 1);
+        __builtin_prefetch(reinterpret_cast<const char*>(thread) + 64, 1);
+      }
+    }
     for (CTaskThread* const thread : sEnded) {
+      if (task_QuietStages) {
+        __builtin_prefetch(thread->mTaskTop);
+      }
       thread->mPendingFrames = static_cast<int>(thread->mSleepDue - (mWalkCount - 1u)); // 1: this walk takes the last
       thread->mSleepDue = 0u;
       thread->mAsleep = false;
       thread->mRejoin = true;
-      mRejoinNow.push_back(thread);
-      std::push_heap(mRejoinNow.begin(), mRejoinNow.end(), LaterPlace{});
+      RejoinNow(thread);
     }
   }
   mWalking = true;
@@ -1223,10 +1283,10 @@ void CTaskStage::UserFrame()
     CTaskThread* thread = nullptr;
     if (
       mWoken && !mRejoinNow.empty() &&
-      (stageNode == stageSentinel || mRejoinNow.front()->mOrderKey < static_cast<CTaskThread*>(stageNode)->mOrderKey)
+      (stageNode == stageSentinel || mRejoinNow.front().mOrderKey < static_cast<CTaskThread*>(stageNode)->mOrderKey)
     ) {
       std::pop_heap(mRejoinNow.begin(), mRejoinNow.end(), LaterPlace{});
-      thread = mRejoinNow.back();
+      thread = mRejoinNow.back().mThread;
       mRejoinNow.pop_back();
       thread->mRejoin = false;
     } else if (stageNode != stageSentinel) {
@@ -1319,6 +1379,7 @@ void CTaskStage::UserFrame()
   }
 #if SCFA_ARCH_64BIT // sim_TaskSleep
   mWalking = false;
+  mWoken = !mRejoinNext.empty(); // the others have rejoined this walk
 #endif
 
   auto* const localHead = processed.mNext;

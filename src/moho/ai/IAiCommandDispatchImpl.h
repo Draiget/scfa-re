@@ -151,4 +151,12 @@ namespace moho
    * returns the `IAiCommandDispatch` base view.
    */
   [[nodiscard]] IAiCommandDispatch* AI_CreateCommandDispatch(Unit* unit);
+
+#if SCFA_ARCH_64BIT // sim_DispatchSleep
+  /**
+   * Added in our engine implementation (sim_DispatchSleep): the unit's queue holds a command, so the task that hands
+   * commands out runs again at its own place in its stage's walk.
+   */
+  void AI_WakeCommandDispatch(const Unit& unit) noexcept;
+#endif
 } // namespace moho
