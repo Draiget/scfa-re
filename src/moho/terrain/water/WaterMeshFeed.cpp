@@ -172,7 +172,7 @@ namespace moho::water
       bool alongZ = true;
       float lo = 0.f;
       float hi = 0.f;
-      float draught = 0.f; // how far the model reaches below its origin
+      float draught = 0.f; // how far the nearest detail's model reaches below its origin
       float half[32]{};
       float gap[32]{};
       BowSection end[2]{};
@@ -201,8 +201,6 @@ namespace moho::water
       const auto* ix = scm_file::GetIndices(mesh);
       if (!v || !ix)
         return result;
-      for (std::uint32_t i = 0; i < mesh.mVertexCount; ++i)
-        result.draught = std::max(result.draught, -v[i].mLocalPositionY);
       // On a near-circular model an outrigger can be wider than the ship is long.
       // In that case keep the usual forward axis rather than turning the waterline sideways.
       result.alongZ = foot.nz * foot.cellZ >= 0.8f * foot.nx * foot.cellX;
@@ -300,6 +298,28 @@ namespace moho::water
         result.gap[i] = cuts[i].Opening();
       }
       return result;
+    }
+
+    /**
+     * The coarser models of some land units reach far below the ground they stand on, so the draught is always the one
+     * of the nearest detail.
+     */
+    float DraughtOf(
+      const MeshInstance& instance,
+      const SScmFile& drawn
+    )
+    {
+      const SScmFile* file = &drawn;
+      if (instance.mesh && !instance.mesh->lods.empty()) {
+        const MeshLOD* const nearest = instance.mesh->lods.front();
+        if (nearest != nullptr && nearest->res && nearest->res->mFile)
+          file = nearest->res->mFile.get();
+      }
+      float draught = 0.f;
+      const auto* const v = scm_file::GetVertices(*file);
+      for (std::uint32_t i = 0; v != nullptr && i < file->mVertexCount; ++i)
+        draught = std::max(draught, -v[i].mLocalPositionY);
+      return draught;
     }
 
     struct FootEntry
@@ -502,6 +522,7 @@ namespace moho::water
       auto& entry = found->second;
       if (!entry.sliced) {
         entry.waterline = SliceWaterline(*file, entry.foot);
+        entry.waterline.draught = DraughtOf(instance, *file);
         entry.sliced = true;
       }
       const auto& shape = entry.waterline;
