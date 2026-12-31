@@ -4707,6 +4707,13 @@ namespace moho
     , mFootprint(other.mFootprint)
   {}
 
+  TConVar<bool> gTConVar_sim_PathMergeByIndex(
+    "sim_PathMergeByIndex",
+    "A path cluster of 4 by 4 smaller ones is worked out over numbered nodes with their costs laid out once; 0 "
+    "searches with a table of nodes (same path tables).",
+    &scfa::HaStar::gMergeByIndex
+  );
+
   /**
    * Builds one 9-lane HaStar occupation mask neighborhood for the supplied
    * world cell using footprint occupancy filtering.

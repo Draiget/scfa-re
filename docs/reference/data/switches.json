@@ -2895,6 +2895,18 @@
   },
   {
    "names": [
+    "sim_PathMergeByIndex"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "The path cluster made of 4 by 4 smaller ones is worked out over numbered nodes: the smaller clusters' edge costs are laid out once, and the search from each border node runs over plain arrays and ends when the nodes it is asked for are reached. Off: a search with a table of nodes for each border node. Same path tables"
+  },
+  {
+   "names": [
     "sim_ParallelPathCancel"
    ],
    "kind": "console variable",

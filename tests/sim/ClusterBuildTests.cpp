@@ -528,3 +528,47 @@ TEST(
   EXPECT_EQ(compared, 7u * 3u * 17u);
   EXPECT_GT(withNodes, compared / 2u);
 }
+
+/**
+ * Added in our engine implementation (sim_PathMergeByIndex): the clusters of levels 2 and 3 are the same bytes from
+ * the numbered nodes as from a search with a node table, on open, broken and mostly closed ground.
+ */
+TEST(
+  ClusterBuild,
+  SubclustersAreTheSameByIndex
+)
+{
+  unsigned seed = 500u;
+  std::size_t compared = 0;
+  std::size_t withEdges = 0;
+  for (const unsigned closedPerMille : {0u, 10u, 50u, 120u, 200u, 300u, 400u, 500u, 700u}) {
+    for (int round = 0; round < 6; ++round) {
+      const RandomGround ground(128, closedPerMille, ++seed);
+      std::vector<scfa::HaStar::Cluster> level1;
+      for (int z = 0; z < 16; ++z) {
+        for (int x = 0; x < 16; ++x) {
+          level1.push_back(scfa::HaStar::ClusterBuild(ground.Window(x, z)));
+        }
+      }
+
+      std::vector<scfa::HaStar::Cluster> built[2];
+      for (const bool byIndex : {false, true}) {
+        scfa::HaStar::gMergeByIndex = byIndex;
+        std::vector<scfa::HaStar::Cluster>& into = built[byIndex ? 1 : 0];
+        into = BuildParents(level1, 16, 1);
+        const std::vector<scfa::HaStar::Cluster> above = BuildParents(into, 4, 2);
+        into.insert(into.end(), above.begin(), above.end());
+      }
+      scfa::HaStar::gMergeByIndex = true;
+
+      for (std::size_t index = 0; index < built[0].size(); ++index) {
+        ASSERT_EQ(built[0][index].cmp(built[1][index]), 0)
+          << "closed " << closedPerMille << " round " << round << " cluster " << index;
+        ++compared;
+        withEdges += built[0][index].mData->mNodeCount > 1u ? 1u : 0u;
+      }
+    }
+  }
+  EXPECT_EQ(compared, 9u * 6u * 17u);
+  EXPECT_GT(withEdges, compared / 2u);
+}
