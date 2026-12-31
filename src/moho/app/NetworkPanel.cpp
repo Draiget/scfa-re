@@ -367,20 +367,19 @@ namespace moho
         std::snprintf(
           text,
           sizeof(text),
-          "  link: round trip %.0f ms (lowest %.0f), loss %.1f%%, reconnected %u times",
-          link->rttMs,
-          link->rttMinMs,
+          "  link: round trip %s, loss %.1f%%, reconnected %u times",
+          scfa::remote::RoundTripText(*link).c_str(),
           link->lossPercent,
           static_cast<unsigned>(link->reconnects)
         );
         b.Text(text, kDim);
-        if (link->queueing) {
+        if (link->queueMs) {
           b.NewLine();
           std::snprintf(
             text,
             sizeof(text),
             "  The round trip is %.0f ms over its lowest: a queue on the way, most often another download at home.",
-            link->queueMs
+            *link->queueMs
           );
           b.Text(text, kBad);
           b.NewLine();

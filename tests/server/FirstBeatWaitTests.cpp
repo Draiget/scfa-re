@@ -247,6 +247,27 @@ namespace
   }
 
   /**
+   * Issue #1478: the server's status said 100 ms, which its channel starts from, or 0 for a seat without a link.
+   */
+  TEST_F(
+    FirstBeatWait,
+    ASeatsPingIsUnknownUntilItsLinkAnswers
+  )
+  {
+    const std::optional<CServerNet::SSeatState> away = SeatWhen([](const CServerNet::SSeatState&) {
+      return true;
+    });
+    ASSERT_TRUE(away);
+    EXPECT_FALSE(away->pingMs) << "nobody took it yet";
+    ASSERT_NO_FATAL_FAILURE(Connect());
+    const std::optional<CServerNet::SSeatState> here = SeatWhen([](const CServerNet::SSeatState& state) {
+      return state.pingMs.has_value();
+    });
+    ASSERT_TRUE(here);
+    EXPECT_LT(*here->pingMs, 100u) << "this PC's own address answers faster than the guess";
+  }
+
+  /**
    * A PC that loads may come late, or hang so long that its link times out: only the wait's own limit ends that. The
    * game can begin before it has loaded, when the simulating player that waited for it went away.
    */

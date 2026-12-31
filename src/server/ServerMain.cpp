@@ -2098,11 +2098,11 @@ namespace
             (seat.returnSeconds
                ? ",\"return_seconds\":" + std::to_string(static_cast<std::int64_t>(*seat.returnSeconds))
                : std::string()) +
-            ",\"away\":" + flag(seat.away) + ",\"ping_ms\":" + std::to_string(seat.pingMs) +
+            ",\"away\":" + flag(seat.away) + ",\"ping_ms\":" + scfa::server::JsonWhole(seat.pingMs) +
             ",\"ready\":" + scfa::server::JsonString(seat.ready) + ",\"slot\":" + std::to_string(seat.lobbySlot) +
             ",\"country\":" + scfa::server::JsonString(seat.country) +
             ",\"address\":" + scfa::server::JsonString(seat.address) +
-            ",\"speed_limit\":" + (seat.speedLimit ? std::to_string(*seat.speedLimit) : std::string("null")) +
+            ",\"speed_limit\":" + scfa::server::JsonWhole(seat.speedLimit) +
             ",\"camera_updates\":" + std::to_string(seat.cameraUpdates) +
             ",\"backlog_kb\":" + std::to_string(seat.backlogBytes / 1024u) +
             ",\"behind_beats\":" + std::to_string(seat.behindBeats) +
@@ -3806,8 +3806,8 @@ namespace
                 std::snprintf(
                   text,
                   sizeof(text),
-                  "ping %u ms, %llu KB unconfirmed; datagrams to them %llu sent, %llu acked, %llu lost; %llu from them",
-                  static_cast<unsigned>(seat.pingMs),
+                  "ping %s, %llu KB unconfirmed; datagrams to them %llu sent, %llu acked, %llu lost; %llu from them",
+                  (seat.pingMs ? std::to_string(*seat.pingMs) + " ms" : std::string("not measured")).c_str(),
                   static_cast<unsigned long long>(seat.backlogBytes / 1024u),
                   static_cast<unsigned long long>(seat.datagramsSent),
                   static_cast<unsigned long long>(seat.datagramsAcked),

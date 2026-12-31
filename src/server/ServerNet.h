@@ -346,7 +346,7 @@ namespace scfa::server
       bool saysLoaded = false; // issue #720: its game said here that it has loaded (`loaded` also counts a recovery's)
       bool checksOnly = false; // issue #721: it plays from another host's views and takes only this host's checks
       bool away = false;       // quiet in the lobby
-      std::uint32_t pingMs = 0;
+      std::optional<std::uint32_t> pingMs; // none: not measured yet on its connection, or no connection
       /**
        * Plan WP17.2, WP17.8: the server's verdicts on what the player's game reported ("" until judged): content
        * "same", "differs" or "missing"; UI mods "allowed", "outside" or "missing"; and the UI mods it reported.

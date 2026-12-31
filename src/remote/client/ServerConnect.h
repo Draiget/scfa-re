@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "remote/ServerGameEnd.h"
+#include "remote/client/ServerLinkView.h"
 #include "remote/net/RoomSignals.h"
 #include "remote/net/UdpSocket.h"
 #include "remote/ViewCheck.h"
@@ -238,22 +239,6 @@ namespace scfa::remote
    */
   [[nodiscard]] std::uint32_t ServerSessionReconnects();
 
-  /**
-   * Issue #529: the link to the server as the network panel shows it.
-   */
-  struct SServerLinkView
-  {
-    double rttMs = 0.0;    // smoothed round trip
-    double rttMinMs = 0.0; // the lowest seen: the path with empty queues
-    double lossPercent = 0.0;
-    std::uint32_t reconnects = 0;
-    /**
-     * The round trip has stayed well over its lowest (100 ms for 5 s, until under 50 ms for 5 s): a queue on the way,
-     * most often the home router's buffer filled by another download or upload on the same line.
-     */
-    bool queueing = false;
-    double queueMs = 0.0; // the round trip over its lowest, now
-  };
   /**
    * The link's view, or none outside a connected server session.
    */

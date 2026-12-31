@@ -503,14 +503,7 @@ namespace scfa::remote
         if (!stats || mLink.State() != net::CClientLink::EState::Connected) {
           return std::nullopt;
         }
-        SServerLinkView view;
-        view.rttMs = static_cast<double>(stats->rttSmoothedUs) / 1000.0;
-        view.rttMinMs = static_cast<double>(stats->rttMinUs) / 1000.0;
-        view.lossPercent = stats->lossRecent * 100.0;
-        view.reconnects = mLink.Reconnects();
-        view.queueing = mQueueing;
-        view.queueMs = view.rttMs > view.rttMinMs ? view.rttMs - view.rttMinMs : 0.0;
-        return view;
+        return ViewOfServerLink(*stats, mLink.Reconnects(), mQueue);
       }
 
       static constexpr int kStallCheckMs = 100;
@@ -546,25 +539,18 @@ namespace scfa::remote
         }
         mNextQueueCheckUs = now + 1'000'000u;
         const std::optional<net::ChannelStats> stats = mLink.LiveChannelStats();
-        if (!stats || stats->rttMinUs == 0u || stats->rttSmoothedUs <= stats->rttMinUs) {
-          mQueueSeconds = 0;
+        const std::optional<net::SRoundTrip> measured = stats ? stats->RoundTrip() : std::nullopt;
+        if (!mQueue.Note(measured, mLink.Reconnects())) {
           return;
         }
-        const std::uint64_t queueUs = stats->rttSmoothedUs - stats->rttMinUs;
-        const bool over = mQueueing ? queueUs >= kQueueOffUs : queueUs >= kQueueOnUs;
-        mQueueSeconds = over == mQueueing ? 0 : mQueueSeconds + 1;
-        if (mQueueSeconds < kQueueSeconds) {
-          return;
-        }
-        mQueueing = !mQueueing;
-        mQueueSeconds = 0;
+        const double lowestMs = static_cast<double>(measured->lowestUs) / 1000.0;
         scfa::Logf(
-          mQueueing
+          mQueue.Queueing(mLink.Reconnects())
             ? "Server session: the round trip stays %.0f ms over its lowest (%.0f ms): a queue on the line, "
               "most often another download or upload filling the home router's buffer"
             : "Server session: the queue on the line is gone (the round trip is %.0f ms over its lowest, %.0f ms)",
-          static_cast<double>(queueUs) / 1000.0,
-          static_cast<double>(stats->rttMinUs) / 1000.0
+          std::max(0.0, static_cast<double>(measured->smoothedUs) / 1000.0 - lowestMs),
+          lowestMs
         );
       }
 
@@ -867,16 +853,8 @@ namespace scfa::remote
       std::size_t mForGameNext = 0;
       bool mConnectorLive = false;
       std::uint32_t mReconnectsSaid = 0;
-      /**
-       * Replayed over the lab's server games, 100 / 50 ms for 5 s marked the busy line (from 15 s, 294 of 308 s) and a
-       * 3-minute RTT episode, and no other player of any condition (the next highest, `worst`, peaked at 92 ms).
-       */
-      static constexpr std::uint64_t kQueueOnUs = 100'000;
-      static constexpr std::uint64_t kQueueOffUs = 50'000;
-      static constexpr int kQueueSeconds = 5;
       std::uint64_t mNextQueueCheckUs = 0;
-      int mQueueSeconds = 0;
-      bool mQueueing = false;
+      CQueueWatch mQueue;
       bool mLinkThread = false;
       bool mReconnecting = false;
       std::uint64_t mReconnectFromUs = 0;

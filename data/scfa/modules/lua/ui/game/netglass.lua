@@ -73,7 +73,13 @@ local function Kilo(n)
     return string.format('%.1fk', (n or 0) / 1000)
 end
 
+-- A client's ping, which is 0 until it is measured (GetSessionClients).
+function PingText(ms)
+    return (ms or 0) > 0 and string.format('%d ms', ms) or '–'
+end
+
 local function PingColor(ms)
+    if (ms or 0) <= 0 then return Argb(T.soft) end
     if ms < 200 then return 'ff7fe08a' end
     if ms < 400 then return 'ffffcf3a' end
     return 'ffff5a4a'
@@ -312,8 +318,8 @@ function Open(clients, onClose)
                 row.name:SetText(client.name or '')
                 row.name:SetColor(bad and 'ffff7a6a' or 'fff1f6f7')
                 if client.connected then
-                    row.ping:SetText(string.format('%d ms', client.ping or 0))
-                    row.ping:SetColor(PingColor(client.ping or 0))
+                    row.ping:SetText(PingText(client.ping))
+                    row.ping:SetColor(PingColor(client.ping))
                     if quiet > 3000 then
                         row.quiet:SetText(string.format('%d:%02d', math.floor(quiet / 60000), math.mod(math.floor(quiet / 1000), 60)))
                     else

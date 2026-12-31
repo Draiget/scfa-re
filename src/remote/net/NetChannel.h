@@ -225,6 +225,15 @@ namespace scfa::remote::net
     Closed,
   };
 
+  /**
+   * A path's round trip as its answers gave it.
+   */
+  struct SRoundTrip
+  {
+    std::uint64_t smoothedUs = 0;
+    std::uint64_t lowestUs = 0; // the path with empty queues
+  };
+
   struct ChannelStats
   {
     std::uint64_t datagramsSent = 0;
@@ -325,6 +334,14 @@ namespace scfa::remote::net
      */
     std::uint64_t rttBaseUs = 0;
     std::uint64_t rttSamples = 0;
+    /**
+     * What the owner may show: none before the first answer, as rttSmoothedUs is a guess until then
+     * (ChannelConfig::initialRttUs).
+     */
+    [[nodiscard]] std::optional<SRoundTrip> RoundTrip() const noexcept
+    {
+      return rttSamples != 0 ? std::optional(SRoundTrip{rttSmoothedUs, rttMinUs}) : std::nullopt;
+    }
     std::uint64_t rtoUs = 0;
     /**
      * Resend timeouts in a row now (each doubles the timeout, up to 6), and timeouts in all.

@@ -974,7 +974,9 @@ namespace scfa::server
         }
       }
       if (const remote::net::ChannelStats* const stats = mLinks.StatsOf(uid); stats != nullptr && !seat.gone) {
-        state.pingMs = static_cast<std::uint32_t>(stats->rttSmoothedUs / 1000u);
+        if (const std::optional<remote::net::SRoundTrip> measured = stats->RoundTrip()) {
+          state.pingMs = static_cast<std::uint32_t>(measured->smoothedUs / 1000u);
+        }
         state.datagramsSent = stats->datagramsSent;
         state.datagramsAcked = stats->datagramsAcked;
         state.datagramsLost = stats->datagramsLost;
@@ -1058,12 +1060,11 @@ namespace scfa::server
         : seat.name;
       entry.ownerId = uid;
       entry.sources = seat.sources;
-      // Milliseconds, whole: what changes by less isn't worth a message.
       if (seat.lost) {
         entry.quiet = QuietToldToOthersMs(nowUs - seat.lostAtUs);
       } else if (seat.joinedEver && !seat.gone) {
         if (const remote::net::ChannelStats* const stats = mLinks.StatsOf(uid); stats != nullptr) {
-          entry.ping = static_cast<float>(stats->rttSmoothedUs / 1000u);
+          entry.ping = remote::RosterPing(*stats);
         }
         entry.quiet = QuietToldToOthersMs(mLinks.SilentUs(uid, nowUs - mStartUs));
       }
@@ -1298,6 +1299,8 @@ namespace scfa::server
       if (stats == nullptr) {
         continue;
       }
+      const std::optional<remote::net::SRoundTrip> measured = stats->RoundTrip();
+      const remote::net::SRoundTrip roundTrip = measured.value_or(remote::net::SRoundTrip{});
       char line[768];
       std::snprintf(
         line,
@@ -1306,11 +1309,11 @@ namespace scfa::server
         "keepalive %llu) lost %llu (spurious %llu), reorder allowance %u datagrams "
         "%u/8 rtt (reset %llu times), timeouts %llu backoff %u, resent %llu copied %llu repeated %llu bytes, repeats "
         "stopped by their own loss %llu times (%llu of them back at once, the loss the link's own); congestion window "
-        "%.1f KB, base rtt %.1f ms, cut %llu times for a loss and %llu for the queue, %llu drains",
+        "%.1f KB, base rtt %.1f ms, cut %llu times for a loss and %llu for the queue, %llu drains%s",
         uid,
-        static_cast<double>(stats->rttSmoothedUs) / 1000.0,
-        static_cast<double>(stats->rttVarUs) / 1000.0,
-        static_cast<double>(stats->rttMinUs) / 1000.0,
+        static_cast<double>(roundTrip.smoothedUs) / 1000.0,
+        static_cast<double>(measured ? stats->rttVarUs : 0u) / 1000.0,
+        static_cast<double>(roundTrip.lowestUs) / 1000.0,
         static_cast<unsigned long long>(stats->datagramsSent),
         static_cast<unsigned long long>(stats->reliableDatagramsSent),
         static_cast<unsigned long long>(stats->unreliableOnlySent),
@@ -1332,7 +1335,8 @@ namespace scfa::server
         static_cast<double>(stats->rttBaseUs) / 1000.0,
         static_cast<unsigned long long>(stats->congestionCuts),
         static_cast<unsigned long long>(stats->congestionDelayCuts),
-        static_cast<unsigned long long>(stats->congestionDrains)
+        static_cast<unsigned long long>(stats->congestionDrains),
+        measured ? "" : "; no round trip measured yet"
       );
       Say(line);
     }

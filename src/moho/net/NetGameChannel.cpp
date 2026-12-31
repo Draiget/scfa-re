@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -225,10 +226,10 @@ namespace moho
     GameChannel* const gc = Find(this);
     rn::NetChannel& channel = gc->channel;
     const auto now = static_cast<std::uint64_t>(nowUs);
-    if (const rn::ChannelStats& stats = channel.Stats(); stats.rttSamples > 0) {
+    if (const std::optional<rn::SRoundTrip> measured = channel.Stats().RoundTrip()) {
       Table& t = Channels();
       std::scoped_lock lock(t.lock);
-      gc->roundTripUs = static_cast<std::int64_t>(stats.rttSmoothedUs);
+      gc->roundTripUs = static_cast<std::int64_t>(measured->smoothedUs);
     }
 
     // The stream: held, as DATA packets are, until it is flushed, net_SendDelay has passed or a packet's worth waits
@@ -314,14 +315,14 @@ namespace moho
           static_cast<unsigned long long>(stats.reorderResets),
           stats.reorderThreshold,
           stats.reorderTimeEighths,
-          static_cast<double>(stats.rttSmoothedUs) / 1000.0,
+          static_cast<double>(stats.RoundTrip().value_or(rn::SRoundTrip{}).smoothedUs) / 1000.0, // 0: not measured
           static_cast<double>(stats.rtoUs) / 1000.0
         );
       }
       gc->nextStatsUs = now + static_cast<std::uint64_t>(net_GameChannelStatsSec) * 1'000'000ull;
     }
-    if (stats.rttSamples > 0) {
-      mPingTime = static_cast<float>(stats.rttSmoothedUs) / 1000.0f;
+    if (const std::optional<rn::SRoundTrip> measured = stats.RoundTrip()) {
+      mPingTime = static_cast<float>(measured->smoothedUs) / 1000.0f;
     }
     mLastKeepAlive = nowUs;
 

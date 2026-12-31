@@ -509,7 +509,9 @@ namespace moho::perfpanel
       if (lanes.active) {
         ServerLink server;
         if (const std::optional<scfa::remote::SServerLinkView> link = scfa::remote::ServerSessionLinkView()) {
-          server.pingMs = link->rttMs;
+          if (link->roundTrip) {
+            server.pingMs = link->roundTrip->ms;
+          }
           server.lossPercent = link->lossPercent;
           server.reconnects = static_cast<unsigned>(link->reconnects);
         }
@@ -554,8 +556,8 @@ namespace moho::perfpanel
         for (const std::uint64_t bytes : lanes.total) {
           net.bytes += bytes;
         }
-        if (const std::optional<scfa::remote::SServerLinkView> link = scfa::remote::ServerSessionLinkView()) {
-          net.pingMs = static_cast<float>(std::max(0.0, static_cast<double>(link->rttMs)));
+        if (const auto link = scfa::remote::ServerSessionLinkView(); link && link->roundTrip) {
+          net.pingMs = static_cast<float>(link->roundTrip->ms);
         }
         return net;
       }
@@ -635,7 +637,9 @@ namespace moho::perfpanel
           .here = peer.mClient == sample.mLocalClient
         };
         if (!player.here) {
-          player.pingMs = static_cast<double>(peer.mPingMs);
+          if (peer.mPingMs > 0.0f) { // 0: nothing of theirs was timed yet
+            player.pingMs = static_cast<double>(peer.mPingMs);
+          }
           ReadPlayerLink(player, links.peers, peer.mUid);
           player.behind = std::max(0, peer.mBehind);
         }

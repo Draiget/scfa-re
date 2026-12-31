@@ -32,6 +32,7 @@ add_executable(scfa_launch_tests EXCLUDE_FROM_ALL
   "${CMAKE_CURRENT_LIST_DIR}/LogRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/OptimizeRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/PartRules.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/PingRules.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ProgramTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ReleaseCheckTests.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/ReleaseNotesTests.cpp"

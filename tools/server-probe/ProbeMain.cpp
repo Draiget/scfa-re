@@ -2245,6 +2245,7 @@ int main(
     if (options.rateEvery > 0.0 && elapsed >= rateNextAt) {
       const double span = elapsed - rateFromAt;
       const std::optional<scfa::remote::net::ChannelStats> channel = link.LiveChannelStats();
+      const bool measured = channel.has_value() && channel->RoundTrip().has_value();
       const std::uint64_t wireIn = channel.has_value() ? channel->bytesReceived : 0u;
       const std::uint64_t wireOut = channel.has_value() ? channel->bytesSent : 0u;
       const auto wireRate = [span](const std::uint64_t now, const std::uint64_t from) {
@@ -2262,10 +2263,10 @@ int main(
         span > 0.0 && views.views > 0 ? static_cast<double>(views.bytes - rateFromBytes) / 1024.0 / span : 0.0,
         wireRate(wireIn, rateFromWireIn),
         wireRate(wireOut, rateFromWireOut),
-        channel.has_value() ? static_cast<double>(channel->rttLatestUs) / 1000.0 : -1.0,
-        channel.has_value() ? static_cast<double>(channel->rttSmoothedUs) / 1000.0 : -1.0,
-        channel.has_value() ? static_cast<double>(channel->rttMinUs) / 1000.0 : -1.0,
-        channel.has_value() ? static_cast<double>(channel->rttVarUs) / 1000.0 : -1.0,
+        measured ? static_cast<double>(channel->rttLatestUs) / 1000.0 : -1.0,
+        measured ? static_cast<double>(channel->rttSmoothedUs) / 1000.0 : -1.0,
+        measured ? static_cast<double>(channel->rttMinUs) / 1000.0 : -1.0,
+        measured ? static_cast<double>(channel->rttVarUs) / 1000.0 : -1.0,
         channel.has_value() ? channel->lossRecent * 100.0 : -1.0,
         static_cast<unsigned long long>(channel.has_value() ? channel->datagramsReceived : 0u),
         static_cast<unsigned long long>(channel.has_value() ? channel->inboundMissing : 0u),

@@ -997,8 +997,8 @@ namespace scfa::netlink
       s.laneDuplicates = lane.redundantDuplicates;
       s.laneLost = lane.datagramsLost;
       s.laneUnauthenticated = lane.unauthenticatedDropped;
-      if (lane.rttSamples > 0) {
-        s.laneRttMs = static_cast<double>(lane.rttSmoothedUs) / 1000.0;
+      if (const auto measured = lane.RoundTrip()) {
+        s.laneRttMs = static_cast<double>(measured->smoothedUs) / 1000.0;
       }
     }
     s.laneEncrypted = s.onLane && mLaneKeyed;

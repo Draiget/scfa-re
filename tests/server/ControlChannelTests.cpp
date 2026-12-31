@@ -218,6 +218,10 @@ TEST(
     EXPECT_FALSE(scfa::server::ParseControlRequest(bad).has_value()) << bad;
   }
   EXPECT_EQ(scfa::server::JsonString("a\"b\\c\n\x01"), "\"a\\\"b\\\\c\\n\\u0001\"");
+  // A seat's ping (issue #1478): the first is one that isn't measured, the second a very short one.
+  EXPECT_EQ(scfa::server::JsonWhole(std::optional<std::uint32_t>()), "null");
+  EXPECT_EQ(scfa::server::JsonWhole(std::optional<std::uint32_t>(0u)), "0");
+  EXPECT_EQ(scfa::server::JsonWhole(std::optional<int>(-2)), "-2");
 }
 
 TEST(

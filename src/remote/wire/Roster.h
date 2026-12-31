@@ -22,13 +22,13 @@ namespace scfa::remote::wire
     static constexpr std::size_t kMaxNameBytes = 256;
     static constexpr std::size_t kMaxSources = 32;
 
-    std::uint8_t index = 0;              // the session's client index
-    std::string name;                    // nickname
-    std::int32_t ownerId = 0;            // the player's id
-    std::vector<std::uint8_t> sources;   // command sources the client may issue for, ascending
-    std::int32_t simRate = 0;            // the speed the client asks for
-    float ping = 0.0f;                   // as the server measures it, milliseconds
-    float quiet = 0.0f;                  // time since the client was last heard from
+    std::uint8_t index = 0;            // the session's client index
+    std::string name;                  // nickname
+    std::int32_t ownerId = 0;          // the player's id
+    std::vector<std::uint8_t> sources; // command sources the client may issue for, ascending
+    std::int32_t simRate = 0;          // the speed the client asks for
+    float ping = 0.0f;                 // as the server measures it, milliseconds; 0: not measured
+    float quiet = 0.0f;                // time since the client was last heard from
     // Seconds the oldest view the server sent this client and hasn't had confirmed has waited (a link that stalls
     // grows it by a second a second). Sent after every entry, where a client from before it stops reading.
     float behind = 0.0f;

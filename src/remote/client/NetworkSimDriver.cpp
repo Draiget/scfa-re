@@ -3077,13 +3077,12 @@ namespace scfa::remote::client
     if (const std::optional<SServerLinkView> link = ServerSessionLinkView()) {
       AddStatsLine(
         lines,
-        link->queueing ? kWarn : kPlain,
-        "server: ping %.0f ms (lowest %.0f), loss %.1f %%, %u reconnects%s",
-        link->rttMs,
-        link->rttMinMs,
+        link->queueMs ? kWarn : kPlain,
+        "server: ping %s, loss %.1f %%, %u reconnects%s",
+        RoundTripText(*link).c_str(),
         link->lossPercent,
         static_cast<unsigned>(link->reconnects),
-        link->queueing ? ", a queue on the line" : ""
+        link->queueMs ? ", a queue on the line" : ""
       );
     } else {
       AddStatsLine(lines, kBad, "server: no link");
@@ -3154,11 +3153,11 @@ namespace scfa::remote::client
       AddStatsLine(
         lines,
         severity(behind),
-        "%2d%s %-20.20s %5.0f %6.1f s %5.1f s%s",
+        "%2d%s %-20.20s %5s %6.1f s %5.1f s%s",
         static_cast<int>(entry.index),
         static_cast<int>(entry.index) == localIndex ? "*" : " ",
         entry.name.c_str(),
-        static_cast<double>(entry.ping),
+        RosterPingText(entry.ping).c_str(),
         static_cast<double>(entry.quiet) / 1000.0,
         behind,
         behind >= kBadSeconds ? " stalled?" : ""

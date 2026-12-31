@@ -53,6 +53,28 @@ namespace
     );
   }
 
+  /**
+   * Issue #1478: a client's ping is 0 until something of it was timed.
+   */
+  TEST_F(
+    LuaNetworkWindow,
+    APingThatIsNotMeasuredIsADash
+  )
+  {
+    Run("function import() return {} end");
+    Run(LuaFile(SCFA_GAME_UI_LUA_DIR "/netglass.lua"));
+    EXPECT_EQ(Str("return PingText(0)"), "\xE2\x80\x93");
+    EXPECT_EQ(Str("return PingText(nil)"), "\xE2\x80\x93");
+    EXPECT_EQ(Str("return PingText(100)"), "100 ms");
+    EXPECT_EQ(Str("return PingText(0.4)"), "0 ms");      // measured, between two PCs in one house
+    Run(LuaFile(SCFA_GAME_UI_LUA_DIR "/connglass.lua")); // the window for a player who doesn't answer
+    EXPECT_EQ(Num("return PingBars({ ping = 0 })"), 0.0);
+    EXPECT_EQ(Num("return PingBars({ ping = 0, ['local'] = true })"), 4.0);
+    EXPECT_EQ(Num("return PingBars({ ping = 40 })"), 4.0);
+    EXPECT_EQ(Num("return PingBars({ ping = 100 })"), 3.0);
+    EXPECT_EQ(Num("return PingBars({ ping = 400, ['local'] = true })"), 1.0);
+  }
+
   TEST_F(
     LuaNetworkWindow,
     ARenamedPlayersRowShowsTheirOwnLink

@@ -52,6 +52,16 @@ namespace scfa::server
    * `text` as a JSON string, quotes included.
    */
   [[nodiscard]] std::string JsonString(std::string_view text);
+  /**
+   * A whole number, or null for one that isn't known.
+   */
+  template <typename T>
+  [[nodiscard]] std::string JsonWhole(
+    const std::optional<T>& number
+  )
+  {
+    return number ? std::to_string(*number) : "null";
+  }
 
   /**
    * Plan WP15.6: how many control connections the server holds at once.
