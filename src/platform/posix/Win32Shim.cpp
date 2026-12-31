@@ -255,7 +255,7 @@ namespace
 
   /**
    * Windows' upper-case table, the one NTFS compares names by ($UpCase): every BMP letter from
-   * U+0080 whose upper case differs (tools/linux/ntfs_upcase_table.py).
+   * U+0080 whose upper case differs (tests/core/NtfsUpcaseWindowsTests.cpp compares it with Windows).
    */
   constexpr NtfsCasePair kNtfsUpcase[] = {
 #include "platform/posix/NtfsUpcaseTable.inc"

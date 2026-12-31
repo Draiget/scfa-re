@@ -52,12 +52,10 @@ ruff tests/lights/ingame/probe.py
 ruff tests/shadow/ingame/grid.py
 ruff tests/shadow/ingame/perf.py
 ruff tests/shadow/ingame/pick_frames.py
-ruff tools/argorder/scan.py
 ruff tools/code-compare/compare_objs.py
 ruff tools/editor/gen_lua_api.py
 ruff tools/editor/icon_font/make_icon_font.py
 ruff tools/editor/package_editor.py
-ruff tools/linux/ntfs_upcase_table.py
 ruff tools/netbench/fourway.py
 ruff tools/netbench/report.py
 ruff tools/netbench/run.py
@@ -120,11 +118,9 @@ ruff-format tests/lights/ingame/probe.py
 ruff-format tests/shadow/ingame/grid.py
 ruff-format tests/shadow/ingame/perf.py
 ruff-format tests/shadow/ingame/pick_frames.py
-ruff-format tools/argorder/scan.py
 ruff-format tools/code-compare/compare_objs.py
 ruff-format tools/editor/gen_lua_api.py
 ruff-format tools/editor/icon_font/make_icon_font.py
-ruff-format tools/linux/ntfs_upcase_table.py
 ruff-format tools/netbench/fourway.py
 ruff-format tools/netbench/report.py
 ruff-format tools/netbench/run.py
