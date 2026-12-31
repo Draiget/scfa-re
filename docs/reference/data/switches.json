@@ -4029,6 +4029,18 @@
   },
   {
    "names": [
+    "ui_EngineersFollowWaypoint"
+   ],
+   "kind": "console variable",
+   "area": "Interface",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "1: an engineer that has finished at the attack-move waypoint of its factory waits there, and goes along when the waypoint is dragged: the drag also sends one ordinary attack-move for all that wait. It waits until it gets any other order (a stop included) or the waypoint is gone. An engineer that ended farther from the waypoint than it looks for work (its blueprint's `AI.GuardScanRadius`) doesn't wait: another player of a shared army may have stopped it there. Engineers of a loaded game begin with their next arrival. 0 leaves them where they are, as retail does. Client-only: replays and games with other players stay in sync, and in a replay nothing is sent"
+  },
+  {
+   "names": [
     "ui_QueueOverDying"
    ],
    "kind": "console variable",

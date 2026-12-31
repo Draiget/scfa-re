@@ -505,6 +505,8 @@ set(SCFA_ENGINE_SOURCES
   moho/app/WRefEditDialog.cpp
   moho/sim/UserCommandIssue.cpp
   moho/ui/UserQueueReorder.cpp
+  moho/ui/UserWaypointFollowers.cpp
+  moho/ui/WaypointFollowers.cpp
   moho/ui/QueueReorderPlan.cpp
   moho/sim/PlannedFactoryProxy.cpp
   moho/render/CDebugCanvasRender.cpp

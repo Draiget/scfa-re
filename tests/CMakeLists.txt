@@ -946,6 +946,16 @@ set_target_properties(scfa_queue_reorder_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME queue_reorder COMMAND scfa_queue_reorder_tests)
 set_tests_properties(queue_reorder PROPERTIES LABELS "Sim")
 
+# Added in our engine implementation: which engineers go along when a factory's waypoint is dragged. No engine objects:
+# the core knows no session, no window and no simulation.
+add_executable(scfa_waypoint_followers_tests EXCLUDE_FROM_ALL ui/WaypointFollowersTests.cpp
+  ${CMAKE_SOURCE_DIR}/src/moho/ui/WaypointFollowers.cpp)
+target_include_directories(scfa_waypoint_followers_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_waypoint_followers_tests PRIVATE gtest_main)
+set_target_properties(scfa_waypoint_followers_tests PROPERTIES FOLDER "Tests/UI")
+add_test(NAME waypoint_followers COMMAND scfa_waypoint_followers_tests)
+set_tests_properties(waypoint_followers PROPERTIES LABELS "UI")
+
 # Added in our engine implementation: an attack-move of factories alone is their rally point, any other script order
 # goes to every unit.
 add_executable(scfa_script_order_route_tests EXCLUDE_FROM_ALL sim/ScriptOrderRouteTests.cpp)
