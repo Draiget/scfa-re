@@ -86,7 +86,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_ReconTickAheadCheck` | [`ReconTickAhead.h`](../../src/moho/ai/ReconTickAhead.h) 1 | [`ReconTickAheadTests.cpp`](../../tests/sim/ReconTickAheadTests.cpp) |
 | `sim_ReconTickAheadMin` | [`ReconTickAhead.h`](../../src/moho/ai/ReconTickAhead.h) 1 | [`ReconTickAheadTests.cpp`](../../tests/sim/ReconTickAheadTests.cpp) |
 | `sim_ReconUnitFlatWalk` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 3 | games only |
-| `sim_SkipUnreadSync` | [`SimSyncData.inl`](../../src/moho/sim/SimSyncData.inl) 1, [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 1 | [`SimBlockLaneTests.cpp`](../../tests/sim/SimBlockLaneTests.cpp), [`SyncWalkChunksTests.cpp`](../../tests/sim/SyncWalkChunksTests.cpp) |
+| `sim_SkipUnreadSync` | [`CDecalBuffer.cpp`](../../src/moho/render/CDecalBuffer.cpp) 1, [`SimSyncData.inl`](../../src/moho/sim/SimSyncData.inl) 1, [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 1 | [`SimBlockLaneTests.cpp`](../../tests/sim/SimBlockLaneTests.cpp), [`SyncWalkChunksTests.cpp`](../../tests/sim/SyncWalkChunksTests.cpp) |
 | `sim_SseIntRounding` | [`X87Math.cpp`](../../src/legacy/math/X87Math.cpp) 1, [`X87Math.h`](../../src/legacy/math/X87Math.h) 1 | [`SimKernelTests.cpp`](../../tests/sim_math/SimKernelTests.cpp) |
 | `sim_SteeringSleep` | [`CAiSteeringImpl.cpp`](../../src/moho/ai/CAiSteeringImpl.cpp) 1 | [`SteeringSleepTests.cpp`](../../tests/sim/SteeringSleepTests.cpp) |
 | `sim_SubsetTimedWaits` | [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 3, [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 2, [`CFireWeaponTask.cpp`](../../src/moho/unit/tasks/CFireWeaponTask.cpp) 1 | [`TaskStageTests.cpp`](../../tests/sim/TaskStageTests.cpp) |

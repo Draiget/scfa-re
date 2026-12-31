@@ -555,7 +555,7 @@ void CDecalBuffer::CleanupTick()
         return {shouldBeVisible, canGainBits};
       };
 
-#if SCFA_ARCH_64BIT
+#if SCFA_ARCH_64BIT                 // sim_SkipUnreadSync
       if (!TracksWhoSeesDecals()) { // only the number of new decals is the simulation's
         const auto walkOver = [&newDecals](CDecalHandle& handle) {
           newDecals += handle.mWalked ? 0u : 1u;
