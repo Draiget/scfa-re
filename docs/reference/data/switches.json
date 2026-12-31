@@ -2888,10 +2888,10 @@
    "kind": "console variable",
    "area": "Simulation",
    "section": "Switches",
-   "default": "1",
+   "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `sim_PathAheadAcrossTicks`: a unit that waits for its next path search (a countdown of up to 10 ticks before it asks, or a pause after a search that failed) has that search run on the sim workers before it asks: the step in which it will ask is worked out on a copy of its navigator when the armies start to tick, one tick early where possible. On the turn the search is taken when the unit asks for exactly this one and everything it read still holds, otherwise it runs as usual. Same paths, same tick"
+   "text": "With `sim_PathAheadAcrossTicks`: a unit that waits for its next path search (a countdown of up to 10 ticks before it asks, or a pause after a search that failed) has that search run on the sim workers before it asks: the step in which it will ask is worked out on a copy of its navigator when the armies start to tick, one tick early where possible. On the turn the search is taken when the unit asks for exactly this one and everything it read still holds, otherwise it runs as usual. Same paths, same tick. Off by default: a whole 12-player game showed no gain with this and `sim_PathAheadQueued` on (3 sim workers on four processor threads, and on two)"
   },
   {
    "names": [
@@ -2900,10 +2900,10 @@
    "kind": "console variable",
    "area": "Simulation",
    "section": "Switches",
-   "default": "1",
+   "default": "0",
    "startup": "`/con`",
    "applies": "live",
-   "text": "With `sim_PathAheadAcrossTicks`: a path search that is queued while the armies tick, and was not expected, is handed to the sim workers at once, so that it has begun when its queue's turn comes. Same paths, same tick"
+   "text": "With `sim_PathAheadAcrossTicks`: a path search that is queued while the armies tick, and was not expected, is handed to the sim workers at once, so that it has begun when its queue's turn comes. Same paths, same tick. Off by default: a whole 12-player game showed no gain with this and `sim_PathAheadExpected` on (3 sim workers on four processor threads, and on two)"
   },
   {
    "names": [

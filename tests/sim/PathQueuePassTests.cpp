@@ -543,7 +543,8 @@ namespace
 
   /**
    * The parameters: whether finished searches are recorded and handed over to later ones (sim_PathReplay), and whether
-   * a queue may wait for its search (sim_PathWorkLater; off is how the game ships).
+   * the switches that ship off are on: a queue may wait for its search (sim_PathWorkLater), and searches begin before
+   * they are asked for (sim_PathAheadExpected) or before their queue's turn (sim_PathAheadQueued).
    */
   class PathQueuePass : public ::testing::TestWithParam<std::tuple<bool, bool>>
   {
@@ -560,6 +561,8 @@ namespace
       }
       moho::sim_Workers = 2;
       moho::sim_PathWorkLater = std::get<1>(GetParam());
+      moho::sim_PathAheadExpected = std::get<1>(GetParam());
+      moho::sim_PathAheadQueued = std::get<1>(GetParam());
       ASSERT_TRUE(moho::CSimWorkerPool::ParallelEnabled());
       moho::CSimJobStream::Get().Warm();
     }
@@ -569,8 +572,8 @@ namespace
       moho::sim_ParallelPath = true;
       moho::sim_PathAheadAcrossTicks = true;
       moho::sim_PathAheadAcrossTicksCheck = false;
-      moho::sim_PathAheadExpected = true;
-      moho::sim_PathAheadQueued = true;
+      moho::sim_PathAheadExpected = false;
+      moho::sim_PathAheadQueued = false;
       moho::sim_PathWorkLater = false;
       moho::sim_PathWorkLaterCheck = false;
       moho::sim_PathReplay = true;
@@ -1111,6 +1114,7 @@ TEST_P(
   NavigatorsAskAsExpected
 )
 {
+  moho::sim_PathAheadExpected = true;
   for (const bool compared : {false, true}) {
     SCOPED_TRACE(compared ? "each search compared" : "searches handed over");
     moho::sim_PathAheadAcrossTicksCheck = compared;
@@ -1138,6 +1142,7 @@ TEST_P(
   WhatAnExpectedSearchReadChangesBeforeTheTurn
 )
 {
+  moho::sim_PathAheadExpected = true;
   for (const bool passesEndFirst : {false, true}) {
     SCOPED_TRACE(passesEndFirst ? "after the passes" : "while they run");
     const moho::SPathPassCounts counts = ExpectSame([&](World& world) {

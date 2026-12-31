@@ -2909,7 +2909,7 @@ namespace moho
     &sim_PathAheadDirtyClusters
   );
 
-  bool sim_PathAheadExpected = true;
+  bool sim_PathAheadExpected = false;
   TConVar<bool> gTConVar_sim_PathAheadExpected(
     "sim_PathAheadExpected",
     "With sim_PathAheadAcrossTicks: as the armies start to tick, the searches their navigators will ask for on this "
@@ -2918,7 +2918,7 @@ namespace moho
     &sim_PathAheadExpected
   );
 
-  bool sim_PathAheadQueued = true;
+  bool sim_PathAheadQueued = false;
   TConVar<bool> gTConVar_sim_PathAheadQueued(
     "sim_PathAheadQueued",
     "With sim_PathAheadAcrossTicks: a search queued while the armies tick runs ahead on a copy of its finder, rebuilds "
