@@ -45,7 +45,8 @@ target_include_directories(scfa_architecture_guard_tests PRIVATE "${CMAKE_CURREN
 target_link_libraries(scfa_architecture_guard_tests PRIVATE architecture_guard_parts_of_program gtest_main)
 target_compile_definitions(scfa_architecture_guard_tests PRIVATE
   ARCHITECTURE_GUARD_PROJECT="${root}"
-  ARCHITECTURE_GUARD_LINKS="${CMAKE_BINARY_DIR}/links.txt")
+  ARCHITECTURE_GUARD_LINKS="${CMAKE_BINARY_DIR}/links.txt"
+  ARCHITECTURE_GUARD_PLANTED_LINK="${CMAKE_BINARY_DIR}/planted-link.txt")
 add_dependencies(scfa_architecture_guard_tests architecture_guard_links architecture_guard_permitted_calls)
 
 # As cmake/ScfaTests.cmake has it for the other tests: a program without a case, or a filter that names none, fails.

@@ -5,10 +5,8 @@
 #pragma once
 
 #include "project-in-memory/ProjectInMemory.h"
+#include "project-on-disk/WatchedFiles.h"
 
-#include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <map>
 #include <set>
 #include <sstream>
@@ -24,14 +22,8 @@ namespace architecture_guard
   {
     static const auto files = [] {
       std::map<std::string, std::string> read;
-      const std::filesystem::path root = std::filesystem::path(ARCHITECTURE_GUARD_PROJECT) / kOwnRoot;
-      for (const auto& entry : std::filesystem::recursive_directory_iterator(root)) {
-        if (entry.is_regular_file()) {
-          std::ifstream file(entry.path(), std::ios::binary);
-          std::string text{std::istreambuf_iterator<char>(file), {}};
-          std::erase(text, '\r'); // a checkout on Windows ends its lines with it
-          read[kOwnRoot + entry.path().lexically_relative(root).generic_string()] = std::move(text);
-        }
+      for (const auto& path : WatchedFilesBelow(kOwnRoot)) {
+        read[path] = TextOfWatched(path);
       }
       return read;
     }();

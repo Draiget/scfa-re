@@ -6,14 +6,12 @@
 #include "adapters/outbound/report/TextReport.h"
 #include "assembly/rules/AllRules.h"
 #include "project-in-memory/ProjectInMemory.h"
+#include "project-on-disk/WatchedFiles.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
 #include <cstddef>
-#include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -23,27 +21,15 @@ using namespace architecture_guard;
 
 namespace
 {
-  const std::filesystem::path kProject = ARCHITECTURE_GUARD_PROJECT;
-
-  /**
-   * The text of a file, with the line ends of every system made alike.
-   */
-  std::string TextOf(
-    const std::filesystem::path& path
-  )
-  {
-    std::ifstream file(path, std::ios::binary);
-    std::string text{std::istreambuf_iterator<char>(file), {}};
-    std::erase(text, '\r');
-    EXPECT_FALSE(text.empty()) << path;
-    return text;
-  }
+  const std::string kPages = "docs/development/architecture-guard/";
 
   std::string Page(
-    const std::string_view name
+    const std::string& name
   )
   {
-    return TextOf(kProject / "docs/development/architecture-guard" / name);
+    const auto text = TextOfWatched(kPages + name);
+    EXPECT_FALSE(text.empty()) << name;
+    return text;
   }
 
   /**
@@ -126,11 +112,10 @@ TEST(
 )
 {
   std::string tested;
-  for (const auto* folder : {"growth", "project-in-memory"}) {
-    for (const auto& entry :
-         std::filesystem::recursive_directory_iterator(kProject / "tests/architecture-guard" / folder)) {
-      if (entry.path().extension() == ".h") {
-        tested += WithoutIndent(TextOf(entry.path()));
+  for (const auto* folder : {"tests/architecture-guard/growth", "tests/architecture-guard/project-in-memory"}) {
+    for (const auto& path : WatchedFilesBelow(folder)) {
+      if (path.ends_with(".h")) {
+        tested += WithoutIndent(TextOfWatched(path));
       }
     }
   }
@@ -179,7 +164,21 @@ TEST(
   ShowAModuleOfTheGameThatKeepsToItsDeclaration
 )
 {
-  const auto page = TextOf(kProject / "docs/development/architecture-guard/EXAMPLE.md");
+  // All files of the example. The table is compared with them, for the module would pass without some of them too.
+  const std::vector<std::string> files{
+    "architecture.module",
+    "core/records/MotionBatch.h",
+    "core/packing/PackMotion.h",
+    "core/packing/PackMotion.cpp",
+    "ports/upload/MotionUpload.h",
+    "application/upload/UploadMotion.h",
+    "application/upload/UploadMotion.cpp",
+    "adapters/vulkan/VulkanMotionUpload.h",
+    "adapters/vulkan/VulkanMotionUpload.cpp",
+    "assembly/renderer/RendererMotionUpload.cpp"
+  };
+  std::vector<std::string> shown;
+  const auto page = Page("EXAMPLE.md");
   const std::string root = "src/moho/render/motion-upload/";
   RunInMemory run;
   for (const auto& block : Blocks(page, "text")) {
@@ -191,7 +190,11 @@ TEST(
   std::istringstream lines(page.substr(std::min(page.find("`" + root + "`"), page.size())));
   for (std::string line; std::getline(lines, line) && !line.starts_with("```");) {
     const auto quoted = Quoted(line);
-    if (!line.starts_with("| `") || quoted.size() < 2) { // the declaration includes nothing
+    if (!line.starts_with("| `")) {
+      continue;
+    }
+    shown.push_back(quoted.front());
+    if (quoted.size() < 2) { // the declaration includes nothing
       continue;
     }
     std::string text;
@@ -200,5 +203,30 @@ TEST(
     }
     run.tree.Write(root + quoted.front(), text);
   }
+  EXPECT_EQ(shown, files);
+  EXPECT_EQ(run.tree.Names().size(), files.size());
   ExpectItKeepsToItsDeclaration(run, "motion-upload");
+}
+
+TEST(
+  ArchitectureGuardPages,
+  CallTheGuideByItsTitle
+)
+{
+  const auto guide = Page("README.md");
+  ASSERT_TRUE(guide.starts_with("# "));
+  const auto title = "[" + guide.substr(2, guide.find('\n') - 2) + "](README.md)";
+  std::size_t links = 0;
+  for (const auto& path : WatchedFilesBelow(kPages)) {
+    if (!path.ends_with(".md")) {
+      continue;
+    }
+    const auto page = Page(path.substr(kPages.size()));
+    for (auto at = page.find("](README.md)"); at != std::string::npos;
+         at = page.find("](README.md)", at + 1), ++links) {
+      const auto label = page.rfind('[', at);
+      EXPECT_TRUE(label != std::string::npos && page.substr(label).starts_with(title)) << path << " calls it otherwise";
+    }
+  }
+  EXPECT_GT(links, 0U);
 }

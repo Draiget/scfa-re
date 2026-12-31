@@ -11,8 +11,10 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <fstream>
 #include <iterator>
 #include <regex>
+#include <sstream>
 #include <tuple>
 
 using namespace architecture_guard;
@@ -47,6 +49,43 @@ namespace
       refusals.insert(finding.refusal);
     }
     return refusals;
+  }
+
+  using Links = std::set<std::pair<std::string, std::string>>;
+
+  /**
+   * The libraries that each part is linked with, from the rows of `file`: a part, then what the build gives its target.
+   */
+  Links LinksIn(
+    const char* const file
+  )
+  {
+    Links links;
+    std::ifstream rows(file);
+    for (std::string row; std::getline(rows, row);) {
+      std::istringstream words(row);
+      std::string part;
+      words >> part;
+      for (std::string library; words >> library;) {
+        if (library != "architecture_guard_language") { // the options of the compiler, for every part the same
+          links.emplace(part, library);
+        }
+      }
+    }
+    return links;
+  }
+
+  /**
+   * The library that the build makes of `part`.
+   */
+  std::string LibraryOf(
+    std::string part
+  )
+  {
+    std::ranges::replace_if(part, [](const char c) {
+      return c == '/' || c == '-';
+    }, '_');
+    return "links_" + part;
   }
 
   const std::regex kReaderWritten(R"(\b(?:class|struct)\s+(\w+)[^;{]*:[^;{]*\bLanguageReader\b)");
@@ -170,18 +209,15 @@ TEST(
 {
   auto run = OwnTree();
   const auto declared = PartsOf(run.tree.TextOf(kDeclared));
-  std::set<std::pair<std::string, std::string>> permitted;
+  Links permitted;
   for (const auto& [part, uses] : declared.uses) {
     for (const auto& used : uses) {
-      permitted.emplace(part, used);
+      permitted.emplace(part, LibraryOf(used));
     }
   }
-  std::set<std::pair<std::string, std::string>> linked;
-  std::ifstream links(ARCHITECTURE_GUARD_LINKS);
-  for (std::string part, used; links >> part >> used;) {
-    linked.emplace(part, used);
-  }
-  EXPECT_EQ(linked, permitted);
+  EXPECT_EQ(LinksIn(ARCHITECTURE_GUARD_LINKS), permitted);
+  // The innermost part may use none, so its row shows the planted link alone.
+  EXPECT_EQ(LinksIn(ARCHITECTURE_GUARD_PLANTED_LINK), (Links{{declared.parts.at(0), LibraryOf(declared.parts.at(1))}}));
 }
 
 TEST(

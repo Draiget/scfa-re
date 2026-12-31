@@ -1,6 +1,6 @@
 # A worked declaration: one batch of unit motion
 
-All files of a small module of the game, what each includes, and the declaration that they keep to. The module is an example, not a part of the engine: it packs the motion of units and hands it to the graphics card. A test makes these files from this page and checks them, so the example stays right.
+All files of a small example module, what each includes, and the declaration that they keep to. It is no part of the engine: it would pack the motion of units and hand it to the graphics card. A test makes these files from this page and checks them, so the example stays right.
 
 The root is `src/moho/render/motion-upload/`. Include paths inside the module start there.
 

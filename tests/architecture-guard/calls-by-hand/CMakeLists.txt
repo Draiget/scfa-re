@@ -44,6 +44,14 @@ function(calls_of target part)
   endif()
 endfunction()
 
+# row_of_links(<rows> <part> <target>)
+#
+# Adds to <rows> what <target>, which stands for <part>, is linked with: read from the target when the build is written,
+# so that a link which somebody adds anywhere, at any time, stands there too.
+function(row_of_links rows part target)
+  set(${rows} "${${rows}}${part} $<JOIN:$<TARGET_PROPERTY:${target},LINK_LIBRARIES>, >\n" PARENT_SCOPE)
+endfunction()
+
 add_custom_target(architecture_guard_permitted_calls)
 add_custom_target(architecture_guard_forbidden_calls)
 set(expected "")
@@ -52,9 +60,7 @@ foreach(part IN LISTS PARTS)
   string(MAKE_C_IDENTIFIER "${part}" name)
   calls_of(permitted_${name} "${part}" ${USES_${part}})
   add_dependencies(architecture_guard_permitted_calls permitted_${name})
-  foreach(used IN LISTS USES_${part})
-    string(APPEND links "${part} ${used}\n")
-  endforeach()
+  row_of_links(links "${part}" links_${name})
 
   set(others ${PARTS})
   list(REMOVE_ITEM others "${part}" ${USES_${part}})
@@ -66,8 +72,17 @@ foreach(part IN LISTS PARTS)
   string(APPEND expected "forbidden_${name} ${others}\n")
 endforeach()
 
-# What the build links each part with, for the test that compares it with what the program itself reads.
-file(CONFIGURE OUTPUT "${CMAKE_BINARY_DIR}/links.txt" CONTENT "${links}" @ONLY)
+# What the build links each part with, for the test that compares it with what the program itself reads. The planted row
+# is the innermost part's with a link to the next one, added when the row stands already.
+list(GET PARTS 0 inner)
+list(GET PARTS 1 outer)
+string(MAKE_C_IDENTIFIER "${outer}" outer)
+calls_of(planted_link "${inner}")
+set(planted "")
+row_of_links(planted "${inner}" planted_link)
+target_link_libraries(planted_link PRIVATE links_${outer})
+file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/links.txt" CONTENT "${links}")
+file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/planted-link.txt" CONTENT "${planted}")
 
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/expected.txt" CONTENT "${expected}" @ONLY)
 add_test(NAME architecture-guard-forbidden-calls

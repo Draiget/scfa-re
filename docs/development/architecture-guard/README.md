@@ -127,7 +127,7 @@ A run goes through its facts in this order:
 
 1. The rules judge their own samples. A rule that does not find exactly what a sample states makes the whole run "not judged".
 2. The files that git knows, and those that it would take in, come by their names. Each `architecture.module` among them is a module, and all files below its folder are the module's. Other files are not opened.
-3. Each file of a module is read once, and every reader that knows its language writes rows of facts from it: its includes, its words, what it defines and declares by hand. The facts of a file that has not changed since the last run come from `build/architecture-guard/facts` instead, a file in the format of [`KeptFacts.fbs`](../../../tools/architecture-guard/adapters/outbound/store/schema/KeptFacts.fbs) that is checked in full first.
+3. Each plain file of a module that a reader knows by its name is read once, and every such reader writes rows of facts from it: its includes, its words, what it defines and declares by hand. Any other file, such as a `CMakeLists.txt`, is judged by its name and place alone and never opened. The facts of a file that has not changed since the last run come from `build/architecture-guard/facts` instead, a file in the format of [`KeptFacts.fbs`](../../../tools/architecture-guard/adapters/outbound/store/schema/KeptFacts.fbs) that is checked in full first.
 4. The facts of a module are joined once with its declaration: which part each file lies in, and which file each include reaches.
 5. Each rule goes through these rows and writes its findings as records. The sentences are made from the records at the very end, by the report.
 
@@ -147,6 +147,8 @@ A run goes through its facts in this order:
 | The list of names is cut off | not judged | 2 |
 | A file is written while it is read | its facts are used once and not kept | that of the findings |
 | The kept facts are missing, not as they were written, or of another build of the checker | every file is read again | that of the findings |
+
+When several of these come together, "not judged" outweighs a refusal: the findings are told too, and the exit status is 2.
 
 [`CheckProjectTests.cpp`](../../../tests/architecture-guard/application/CheckProjectTests.cpp) and the tests of the adapters beside it bring about each of these.
 
@@ -183,6 +185,7 @@ A run goes through its facts in this order:
 | A file whose content changed and whose size, times and number in the file system did not | Kept facts would be used once more | A new checkout, as on GitHub, keeps none. Here: `cmake -E rm build/architecture-guard/facts` |
 | A comment that names what the layer avoids | Nothing: the program does not depend on it | Comments may explain what the code must not know |
 | Files of C++ that lie directly in the folder of a module | A module that has some cannot declare itself: they belong to no part and are refused | Move them into a part first |
+| A file outside the module whose path ends like an include of the module | A search path of the compiler that leads there first takes that file, and the check counts the module's own | Reading the change of a search path. Two files of the module that fit one include are refused |
 | A header of the system with the same name as a file of the module | The include is refused, and no permission helps | Give the file of the module another name |
 | That `extern "C"` inside a `namespace` gives a function one name for the whole program: `namespace n { extern "C" int f(); }` is kept as `f`, its definition `namespace n { int f() { ... } }` as `n::f` | The header is refused as a declaration by hand, though the module defines the function itself | Write `extern "C"` at the definition too, or declare and define the function outside the `namespace` |
 | `__declspec(allocate(...))` and `__attribute__((section(...)))` | Data of two parts meet in one section of the program, and nobody declared it | Reading the change |
@@ -202,11 +205,13 @@ The tests of the guard hold it to what it promises. It has a declaration like ev
 |---|---|
 | An include against a direction | [`OwnTreeTests.cpp`](../../../tests/architecture-guard/itself/OwnTreeTests.cpp) plants one for every ordered pair of parts, and compares what passes with the declaration |
 | A function of another part, declared by hand and called | the linker: each part is linked with only what it uses. [`calls-by-hand`](../../../tests/architecture-guard/calls-by-hand/) plants a call for every forbidden pair, and one for every permitted pair |
+| A link in the build that the declaration does not permit | `OwnTreeTests.cpp` compares the declaration with what CMake says each part is linked with, and sees a link that is planted there |
 | A word that a layer avoids | the check itself. The tests plant each of the words in each part |
 | A file outside the parts, a header or a permission too much | the check itself. The tests plant one of each |
 | A rule or a reader that is written and not started | the word `collects` in the declaration of `assembly`, for a part of its own. `OwnTreeTests.cpp` counts those in the code, for one more in a part that is there |
 | A file that is judged and not compiled, or a header that lives on what another one includes before it | [`CMakeLists.txt`](../../../tools/architecture-guard/CMakeLists.txt) compiles every source that the reader of C++ reads and each header alone. A source named for one system, `*Posix.cpp` or `*Windows.cpp`, is compiled there: the tests run on each. [`parts-in-the-build`](../../../tests/architecture-guard/parts-in-the-build/) plants a file of each ending |
 | A rule that overlooks something | its samples. [`ProofTests.cpp`](../../../tests/architecture-guard/core/rule/ProofTests.cpp) lets each rule overlook each of its refusals in turn, and the proof must fail |
+| A page or a file that the tests read, and whose change does not start them | [`WatchedFiles.h`](../../../tests/architecture-guard/project-on-disk/WatchedFiles.h): the tests read the project only through it, and it fails for a file that their workflow does not list |
 | The checker, its tests or a declaration is changed so that it lets more through | [`pr-guards.js`](../../../.github/scripts/pr-guards.js): the pull request waits for a maintainer |
 
 [One workflow](../../../.github/workflows/architecture-guard.yml) runs the check for every pull request. A merge waits for it only once a maintainer has made it a required check. [Another](../../../.github/workflows/architecture-guard-tests.yml) runs the tests on Linux, Windows and macOS when the checker changes. To run them here:
