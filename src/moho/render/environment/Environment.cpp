@@ -69,7 +69,7 @@ namespace moho
       "ren_WeatherChangeSeconds",
       "Weather and the map environment: seconds of real time for a storm to come out of a clear sky or to go, 25 the "
       "default; rain and snow take about 0.7 of it. Fog, haze and exposure that a map or a script asks for change over "
-      "the same time. Weather picked in the game comes in a third of it. 0 at once.",
+      "the same time. 0 at once.",
       &ren_WeatherChangeSeconds
     );
     TConVar<int> gTConVar_ren_MapEnvironment(
