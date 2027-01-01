@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "65795dde95ef3417acfb2637be3428429dc7849f",
+  "commit": "0d58032158dabd5144373489fa07c6b6020d2764",
   "areas": [
     {
       "name": "Speed",
@@ -89,6 +89,13 @@
           "text": "Battles in places where many trees have been knocked over run a little faster.",
           "commits": [
             "67ce71008"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles with many thousands of units run a little faster.",
+          "commits": [
+            "be4b13793"
           ]
         }
       ]
@@ -309,9 +316,6 @@
     "3e2970805",
     "bb8487fdd",
     "42db60206",
-    "8d73eb794",
-    "f103fa999",
-    "85e39cc93",
     "7865b6cab"
   ]
 }

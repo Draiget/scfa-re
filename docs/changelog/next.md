@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`65795dd`](https://github.com/Draiget/scfa-re/commit/65795dde95ef3417acfb2637be3428429dc7849f) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`0d58032`](https://github.com/Draiget/scfa-re/commit/0d58032158dabd5144373489fa07c6b6020d2764) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 5 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 13 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
 
 ## Speed
 
@@ -20,6 +20,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`65795dd`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Big battles with many ships and submarines run a little faster. <a href="https://github.com/Draiget/scfa-re/commit/2116930be" title="Commit 2116930"><img src="badges/commit.svg" alt="commit 2116930" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large battles run faster when many aircraft guard other units. <a href="https://github.com/Draiget/scfa-re/commit/d5b4fc388" title="Commit d5b4fc3"><img src="badges/commit.svg" alt="commit d5b4fc3" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Battles in places where many trees have been knocked over run a little faster. <a href="https://github.com/Draiget/scfa-re/commit/67ce71008" title="Commit 67ce710"><img src="badges/commit.svg" alt="commit 67ce710" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large battles with many thousands of units run a little faster. <a href="https://github.com/Draiget/scfa-re/commit/be4b13793" title="Commit be4b137"><img src="badges/commit.svg" alt="commit be4b137" height="14" align="absmiddle"></a>
 
 ## Interface
 
