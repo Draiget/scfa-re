@@ -1080,6 +1080,36 @@ namespace
     }
 
     /**
+     * The samples read from a fog volume with a light in it (ren_AtmosphereVolume).
+     */
+    [[nodiscard]] Buffer VolumeTerms() const
+    {
+      constexpr int kCells[3] = {24, 14, 12};
+      Bindings march = bindings;
+      float* const volume = &march.constants[56];
+      std::copy(kCells, kCells + 3, volume);
+      volume[3] = 1.0f; // lights
+      const float light[8] = {kEye[0] + 22.0f, kEye[1] - 20.0f, kEye[2] + 50.0f, 45.0f, 2.0f, 1.2f, 0.6f, 0.0f};
+      std::copy(light, light + 8, &march.constants[68]);
+      const std::size_t cells = static_cast<std::size_t>(kCells[0]) * kCells[1] * kCells[2];
+      const Buffer air = TheGpu().MakeBuffer(16U, cells);
+      const Buffer summed = TheGpu().MakeBuffer(16U, cells);
+      const Buffer terms = TheGpu().MakeBuffer(16U, static_cast<std::size_t>(march.constants[kRow]) * kDown * 2U);
+      march.reads[2] = sun.read.Get();
+      march.reads[3] = horizon.read.Get();
+      march.reads[6] = depthRead.Get();
+      march.writes[0] = air.write.Get();
+      TheGpu().Dispatch(moho::kAtmosphereShaderSource, "FroxelCS", march, kCells[0], kCells[1], kCells[2]);
+      march.reads[0] = air.read.Get();
+      march.writes[0] = summed.write.Get();
+      TheGpu().Dispatch(moho::kAtmosphereShaderSource, "FroxelIntegrateCS", march, kCells[0], kCells[1]);
+      march.reads[0] = summed.read.Get();
+      march.writes[0] = terms.write.Get();
+      TheGpu().Dispatch(moho::kAtmosphereShaderSource, "FroxelApplyCS", march, kAcross, kDown);
+      return terms;
+    }
+
+    /**
      * The highest and the lowest sun height of each tile (ren_AtmosphereSunTiles).
      */
     [[nodiscard]] Buffer Bounds() const
@@ -1156,6 +1186,40 @@ TEST(
       foggy += want[i].a > 0.05f ? 1 : 0;
     }
     EXPECT_GT(foggy, kWidth * kHeight / 4) << pixel;
+  }
+}
+
+/**
+ * ren_AtmosphereRowPad with ren_AtmosphereVolume: the volume's fog and the glow of a light in it stay the same.
+ */
+TEST(
+  FrameChainShaderTests,
+  VolumeFogRowsWithRoomAfterThemAreTheSameFog
+)
+{
+  ASSERT_NE(TheGpu().device, nullptr);
+  const FogScene full;
+  FogScene roomy;
+  roomy.bindings.constants[FogScene::kRow] += 5.0f;
+  const Buffer fullTerms = full.VolumeTerms();
+  const Buffer roomyTerms = roomy.VolumeTerms();
+  for (const char* const pixel : {"AtmosphereCompositePS", "AtmosphereGlowPS"}) {
+    const std::vector<Colour> want = full.Blended(fullTerms, pixel);
+    const std::vector<Colour> got = roomy.Blended(roomyTerms, pixel);
+    ASSERT_EQ(want.size(), got.size()) << pixel;
+    int drawn = 0;
+    float least = 1.0e9f;
+    float most = 0.0f;
+    for (std::size_t i = 0; i < want.size(); ++i) {
+      ASSERT_EQ(Difference(want[i], got[i]), 0.0f) << pixel << ", pixel " << i;
+      if (want[i].a > 0.05f) {
+        ++drawn;
+        least = std::min(least, want[i].r);
+        most = std::max(most, want[i].r);
+      }
+    }
+    EXPECT_GT(drawn, kWidth * kHeight / 20) << pixel;
+    EXPECT_GT(most - least, 0.02f) << pixel; // not one colour, in which a wrong row would not show
   }
 }
 
