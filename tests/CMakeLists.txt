@@ -387,6 +387,15 @@ set_target_properties(scfa_shield_ripple_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME shield_ripple_math COMMAND scfa_shield_ripple_tests)
 set_tests_properties(shield_ripple_math PROPERTIES LABELS "Render")
 
+# Added in our engine implementation (ren_UnitWet): how far up a unit out of the water is wet and for how long, its
+# drops and the damp ground under it. Header only.
+add_executable(scfa_unit_wet_tests EXCLUDE_FROM_ALL render/UnitWetMathTests.cpp)
+target_include_directories(scfa_unit_wet_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_unit_wet_tests PRIVATE gtest_main)
+set_target_properties(scfa_unit_wet_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME unit_wet_math COMMAND scfa_unit_wet_tests)
+set_tests_properties(unit_wet_math PROPERTIES LABELS "Render")
+
 # Added in our engine implementation (issue #553): the Visual preset's decisions (src/moho/render/VisualPreset.cpp):
 # weak graphics cards, the preset table and the preset a profile matches. No device, no Lua.
 add_executable(scfa_visual_preset_tests EXCLUDE_FROM_ALL render/VisualPresetTests.cpp

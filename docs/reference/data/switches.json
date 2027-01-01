@@ -7997,6 +7997,60 @@
   },
   {
    "names": [
+    "ren_UnitWet"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, and Options > Video > Wet units (on in the Ultra preset)",
+   "applies": "live",
+   "text": "On Direct3D 12 and Vulkan: a unit that comes out of the water (an amphibious tank on a beach, a submarine that surfaces) is wet up to the line the water reached on it: a little darker, deeper in colour, and with the gloss that rain has on units. The line is uneven and soft. The unit dries from the top down and in its hollows last, over `ren_UnitWetSeconds` of game time. In the first seconds water sheets down its sides, then runs in single streams, fewer and fewer. Drops and short strings of drops fall from its lower half to the ground or the sea, many at first and none ten seconds after the water left it; each ends in a small ring. The ground they fall on is damp for as long. A unit that only bobs on the water, hovers over it or never was in it shows nothing, and nor does one that the player doesn't see. While it rains (`ren_Weather`) units and ground have the rain's look instead, and only the drops are added. The pixels a wet unit covers are copied into a buffer and the unit is drawn once more as a box that reads them, all such units in one draw; at most 64 units in a view. A pause holds it, and a replay that goes back starts over. Drawn only, nothing in the sim. Profile scopes `UnitWet`, `UnitWetDrops`, `UnitWetFollow`",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_UnitWetSeconds"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "20",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_UnitWet`: how long a unit and the damp ground take to dry, in seconds of game time (1 to 300); the deepest hollows take a fifth longer",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_UnitWetDark",
+    "ren_UnitWetColour",
+    "ren_UnitWetGloss"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0.28, 0.45, 1.4",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_UnitWet`: how much darker wet paint is (0 to 0.8), how much deeper its colour is (0 to 2), and how strongly it mirrors the sky and the sun (0 to 4; 1 is the gloss that rain gives)",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
+    "ren_UnitWetDrops"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_UnitWet`: how many drops fall from a unit (0 none, to 4). The number also goes by the unit's size and gets smaller as a drop gets under a pixel; at most 320 a unit",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ren_GrassHeight",
     "ren_GrassDensity",
     "ren_GrassCell",

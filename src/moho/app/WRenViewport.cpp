@@ -41,6 +41,7 @@
 #include "moho/render/lights/PropsMaterialPatch.h"
 #include "moho/render/HitMarks.h"
 #include "moho/render/ShieldRipples.h"
+#include "moho/render/UnitWet.h"
 #include "moho/render/WreckGround.h"
 #include "moho/render/lights/WreckGlowPatch.h"
 #include "moho/mesh/MeshBoneEffectPatch.h"
@@ -2307,6 +2308,20 @@ void moho::WRenViewport::RenderWorldView(
       frame ? &*frame : nullptr
     );
   }
+  // Added in our engine implementation (ren_UnitWet): units that came out of the water, before the same. The water that
+  // falls from them comes after the water's surface, below.
+  const bool unitsWet = terrain != nullptr && !RenderAdditionsDisabled() && moho::UnitWet::Get().IsActive();
+  if (unitsWet) {
+    const scfa::gal::RenderProfileScope profileWet("UnitWet");
+    moho::ID3DRenderTarget::SurfaceHandle frame{};
+    std::shared_ptr<moho::ID3DRenderTarget> headTarget{};
+    if (moho::D3D_GetDevice()->GetWriterLock1(headTarget, mHead); headTarget) {
+      (void)headTarget->GetSurface(frame);
+    }
+    moho::UnitWet::Get().RenderHulls(
+      *mCam, *meshRenderer, frame ? &*frame : nullptr, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y
+    );
+  }
   // Added in our engine implementation (ren_Ao): ambient occlusion from the depth of terrain and
   // the opaque meshes, before effects and water draw over it.
   if (moho::AmbientOcclusionRenderer& occlusion = moho::AmbientOcclusionRenderer::Get(); occlusion.IsActive()) {
@@ -2545,6 +2560,10 @@ void moho::WRenViewport::RenderWorldView(
       mPrimBatcher.get()
     );
     weather.RenderLightning(*mCam, worldView->mView->CameraGetZoom(), mScreenSize.x, mScreenSize.y, mPrimBatcher.get());
+  }
+  if (unitsWet) {
+    const scfa::gal::RenderProfileScope profileDrops("UnitWetDrops");
+    moho::UnitWet::Get().RenderDrops();
   }
 
   // The playable-boundary pass and the UI selection pass, in that order,

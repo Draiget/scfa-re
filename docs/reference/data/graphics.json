@@ -1152,6 +1152,36 @@
      }
     },
     {
+     "key": "unit_wet",
+     "from": "registry",
+     "title": "Wet units",
+     "tip": "Direct3D 12 and Vulkan: units that come out of the water are wet and glossy until they dry, and water runs down their sides and drips from them.",
+     "console": "ren_UnitWet",
+     "states": [
+      {
+       "text": "On",
+       "key": "1"
+      },
+      {
+       "text": "Off",
+       "key": "0"
+      }
+     ],
+     "default": "0",
+     "renderers": [
+      "D3D12",
+      "Vulkan"
+     ],
+     "file": "src/moho/render/VisualPresetFeatures.cpp",
+     "help": "Direct3D 12 and Vulkan: units that come out of the water are wet and glossy up to where it reached. Water runs down their sides and drips from them, and they dry from the top down in about 20 seconds.",
+     "presets": {
+      "original": "0",
+      "balanced": "0",
+      "high": "1",
+      "enhanced": "0"
+     }
+    },
+    {
      "key": "hidden_units",
      "from": "registry",
      "title": "Units Behind Terrain",

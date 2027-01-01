@@ -525,6 +525,7 @@ namespace
       "wreck_glow",
       "hit_marks",
       "shield_ripples",
+      "unit_wet",
       "hidden_units",
       "shadow_filtering",
       "shadow_cascades",

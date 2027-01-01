@@ -2,7 +2,7 @@
 
 # Graphics features
 
-What this engine adds to the picture of the 2007 game, as the 56 rows it adds to Options > Video. Nearly every row turns one feature on or off or sets its level. All of it is drawing only: none changes what happens in a game, so players with different settings play together and replays stay the same.
+What this engine adds to the picture of the 2007 game, as the 57 rows it adds to Options > Video. Nearly every row turns one feature on or off or sets its level. All of it is drawing only: none changes what happens in a game, so players with different settings play together and replays stay the same.
 
 - **Graphics preset** sets every row at once: Low is the picture of the original game, Ultra turns every addition on. [What each preset sets](#what-each-preset-sets) is the table at the end.
 - A row exists only on the renderers that can draw it (Direct3D 11, Direct3D 12, Vulkan; Direct3D 9 keeps the original picture with a few additions). The default in **bold** is the one a new profile starts with on a strong graphics card; the engine sorts cards into four classes and a weaker one can start lower. Without a driver for the card the processor draws the picture, and the game starts lower still.
@@ -65,6 +65,7 @@ What this engine adds to the picture of the 2007 game, as the 56 rows it adds to
 | Glowing wrecks<br>`wreck_glow` | Fresh wrecks have melted metal that cools to dark in a few seconds, with burnt ground and torn pieces of metal round them.<br><sub>Choices: On, **Off** · Switch: `ren_WreckGlow` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
 | Craters and burnt ground<br>`hit_marks` | Direct3D 12 and Vulkan: weapon hits leave craters and burnt ground that stay for five minutes.<br><sub>Choices: On, **Off** · Switch: `ren_HitMarks` · On: Direct3D 12, Vulkan</sub> |
 | Shield waves<br>`shield_ripples` | Direct3D 11, 12 and Vulkan: a hit on a shield sends a wave over the dome. The waves of several hits add up and cancel like waves on water, and carry on into overlapping shields. Choose its look: electric arcs, a lightning ring, bolts from the hit, or a plain ring of light.<br><sub>Choices: Electric arcs, Lightning ring, Bolts from the hit, Ring of light, **Off** · Switch: `ren_ShieldRipples` · On: Direct3D 11, Direct3D 12, Vulkan</sub> |
+| Wet units<br>`unit_wet` | Direct3D 12 and Vulkan: units that come out of the water are wet and glossy up to where it reached. Water runs down their sides and drips from them, and they dry from the top down in about 20 seconds.<br><sub>Choices: On, **Off** · Switch: `ren_UnitWet` · On: Direct3D 12, Vulkan</sub> |
 | Units Behind Terrain<br>`hidden_units` | Shows units that stand behind a hill or a cliff through the ground. Outline draws their contour, Silhouette also darkens their shape. Only units you can already see are drawn, so it gives no information the strategic icons don't. Render only, never affects the game. Takes effect at once.<br><sub>Choices: Off, Outline, **Silhouette** · Switch: `ren_HiddenUnits` · On: Direct3D 11, Direct3D 12, Vulkan · More: [RENDERER_BACKENDS.md](../graphics/RENDERER_BACKENDS.md#units-behind-terrain)</sub> |
 
 ## Shadows
@@ -132,6 +133,7 @@ What this engine adds to the picture of the 2007 game, as the 56 rows it adds to
 | Glowing wrecks | Off | Off | Off | On |
 | Craters and burnt ground | Off | Off | Off | On |
 | Shield waves | Off | Off | Off | Electric arcs |
+| Wet units | Off | Off | Off | On |
 | Units Behind Terrain | Off | Silhouette | Silhouette | Silhouette |
 | Shadow Filtering | Off (original) | Low | Low | High (soft shadows) |
 | Sharper near shadows | Off | Off | On | On |

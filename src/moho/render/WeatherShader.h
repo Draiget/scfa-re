@@ -28,8 +28,10 @@
 // The scene depth is the depth target bound when the dispatch runs (`readBoundDepth`), at t6; on Vulkan binding 10.
 
 #include "moho/render/ExactNoise.h"
+#include "moho/render/SceneSlopeHlsl.h"
 #include "moho/render/SunShadowHlsl.h"
 #include "moho/render/WeatherSnowTone.h"
+#include "moho/render/WetHullHlsl.h"
 
 namespace moho
 {
@@ -84,18 +86,7 @@ static const float kPi = 3.14159265;
 Texture2D<float> SceneDepth : register(t6);
 // SurfaceCS: the frame so far, for the colour of the ground under the water.
 Texture2D<float4> SceneColour : register(t5);
-)hlsl" SCFA_MESH_SUN_SEEN_HLSL R"hlsl(
-
-float3 Hash3(uint n)
-{
-    uint3 v = uint3(n * 1664525u + 1013904223u, n * 22695477u + 1u, n * 1103515245u + 12345u);
-    v ^= v >> 16;
-    v *= 0x7feb352du;
-    v ^= v >> 15;
-    v *= 0x846ca68bu;
-    v ^= v >> 16;
-    return float3(v & 0xFFFFFFu) / 16777216.0;
-}
+)hlsl" SCFA_MESH_SUN_SEEN_HLSL SCFA_WET_HULL_HLSL R"hlsl(
 
 struct ParticleOut
 {
@@ -274,34 +265,11 @@ float4 FieldInfoAt(float2 xz)
     return float4(normalize(float3(v.x, y, v.y)), v.z);
 }
 
-
-// Where the pixel's surface lies. Precise, as is all that a slope is worked out from: the last bit decides whether an
-// upright face looks up or down, and the passes that need its slope must agree on it, however the driver rounds the
-// rest.
-float3 ScenePosition(int2 pixel, float depth)
+float SceneDepthAt(int2 pixel)
 {
-    precise const float2 local = (float2(pixel) + 0.5 - ViewRect.xy) / ViewRect.zw;
-    precise const float2 at = float2(local.x * 2.0 - 1.0, 1.0 - local.y * 2.0);
-    precise const float4 world = at.x * InverseViewProjection[0] + at.y * InverseViewProjection[1] +
-        depth * InverseViewProjection[2] + InverseViewProjection[3];
-    precise const float3 p = world.xyz / world.w + Eye.xyz;
-    return p;
+    return SceneDepth.Load(int3(pixel, 0));
 }
-
-float Noise2(float2 p)
-{
-    const float2 base = floor(p);
-    const float2 f = p - base;
-    const float2 w = f * f * (3.0 - 2.0 * f);
-    const int2 c = int2(base);
-    const float a = Hash3((uint)(c.x * 73856093) ^ (uint)(c.y * 19349663)).x;
-    const float b = Hash3((uint)((c.x + 1) * 73856093) ^ (uint)(c.y * 19349663)).x;
-    const float d = Hash3((uint)(c.x * 73856093) ^ (uint)((c.y + 1) * 19349663)).x;
-    const float e = Hash3((uint)((c.x + 1) * 73856093) ^ (uint)((c.y + 1) * 19349663)).x;
-    return lerp(lerp(a, b, w.x), lerp(d, e, w.x), w.y);
-}
-
-)hlsl" SCFA_EXACT_NOISE_HLSL R"hlsl(
+)hlsl" SCFA_SCENE_SLOPE_HLSL SCFA_EXACT_NOISE_HLSL R"hlsl(
 // The ground snow pass's gradient noise (WeatherSnow.h), so the drift here is the same at the same place.
 float SnowGradientNoise(float2 p)
 {
@@ -429,40 +397,6 @@ float3 WaterReflection(float3 n, float3 view)
     // the clouds take most of the sun, as they do on wet ground
     const float3 sun = SunColor.rgb * 2.5 * (1.0 - 0.6 * saturate(MapAmbience.w * 1.4));
     return sky * fresnel + sun * (bright / (1.0 + 6.0 * bright));
-}
-
-// The brightness of the overcast sky that wet surfaces mirror: the map's sky at its hour of the day.
-float OvercastSky()
-{
-    return dot(SkyTint.rgb * DayTint.rgb, float3(0.3, 0.59, 0.11));
-}
-
-// A water film on a hull (GGX, a water F0 of 0.02): the sky by Fresnel and the sun's highlight, broken by fine bumps
-// so it glistens instead of lying as one sheet. The bumps fade out where they would be smaller than a pixel.
-float3 WetHullLight(float3 p, float3 n, float3 view, float distance, float wet, float raining)
-{
-    const float roughness = lerp(0.6, 0.3, wet);
-    const float bumpReach = saturate((120.0 - distance) / 60.0);
-    const float2 bump = float2(Noise2(p.xz / 0.35) - 0.5, Noise2(p.xz / 0.35 + 13.0) - 0.5) * 0.4 * bumpReach;
-    const float3 nm = normalize(float3(n.x + bump.x, n.y, n.z + bump.y));
-    const float a2 = roughness * roughness * roughness * roughness;
-    const float3 h = normalize(Sun.xyz + view);
-    const float nl = saturate(dot(nm, Sun.xyz));
-    const float nv = max(dot(nm, view), 1.0e-3);
-    const float nh = saturate(dot(nm, h));
-    const float vh = saturate(dot(view, h));
-    const float d = a2 / (kPi * pow(nh * nh * (a2 - 1.0) + 1.0, 2.0));
-    const float k = roughness * roughness * 0.5;
-    const float g = (nl / (nl * (1.0 - k) + k)) * (nv / (nv * (1.0 - k) + k));
-    const float f = 0.02 + 0.98 * pow(1.0 - vh, 5.0);
-    // clouds hide most of the sun while it rains, and no hull, stone or cliff flashes white
-    const float3 sun = SunColor.rgb * 2.5 * (1.0 - 0.7 * saturate(raining * 1.4));
-    const float3 sunSpec = sun * min(d * g * f / max(4.0 * nv, 1.0e-3), 0.3);
-    // The mirror of the sky is capped and fades past 150 units. Under rain that sky is overcast grey.
-    const float far = saturate((260.0 - distance) / 110.0);
-    const float envF = min((0.02 + 0.98 * pow(1.0 - nv, 5.0)) * (1.0 - roughness), 0.2);
-    const float3 overcast = OvercastSky() * 0.7;
-    return (sunSpec * far + overcast * envF * lerp(0.1, 1.0, far)) * wet;
 }
 
 // How far a pixel's ground is lighter (above 0) or darker than the ground a fifth of a unit round it in the frame so
@@ -640,26 +574,6 @@ float FoliageAt(int2 pixel, float3 p, int2 last)
     const float side = min(BendTowards(pixel, int2(-1, 0), p, first, last), BendTowards(pixel, int2(1, 0), p, first, last));
     const float level = min(BendTowards(pixel, int2(0, -1), p, first, last), BendTowards(pixel, int2(0, 1), p, first, last));
     return saturate((bend - 0.15) / 0.25) * saturate((max(side, level) - 0.12) / 0.2);
-}
-
-// The slope the depth shows at a pixel, from the nearer of each pair of neighbours, turned to look up. At the view's
-// border the only neighbour counts: the missing one would give no slope at all.
-float3 DepthNormal(int2 pixel, float depth, float3 p, int2 low, int2 last)
-{
-    const int2 left = int2(max(pixel.x - 1, low.x), pixel.y);
-    const int2 right = int2(min(pixel.x + 1, last.x), pixel.y);
-    const int2 up = int2(pixel.x, max(pixel.y - 1, low.y));
-    const int2 down = int2(pixel.x, min(pixel.y + 1, last.y));
-    const float dl = SceneDepth.Load(int3(left, 0));
-    const float dr = SceneDepth.Load(int3(right, 0));
-    const float du = SceneDepth.Load(int3(up, 0));
-    const float dd = SceneDepth.Load(int3(down, 0));
-    const bool toRight = pixel.x < last.x && (pixel.x <= low.x || abs(dr - depth) < abs(dl - depth));
-    const bool toDown = pixel.y < last.y && (pixel.y <= low.y || abs(dd - depth) < abs(du - depth));
-    const float3 px = toRight ? ScenePosition(right, dr) - p : p - ScenePosition(left, dl);
-    const float3 py = toDown ? ScenePosition(down, dd) - p : p - ScenePosition(up, du);
-    precise const float3 n = normalize(cross(py, px));
-    return n.y < 0.0 ? -n : n;
 }
 
 // The slope of a unit, tree or rock averaged over about a third of a world unit round the pixel: snow rounds a corner,
@@ -879,16 +793,9 @@ void SurfaceLayers(uint2 id, const bool marked, out float4 layers, out float3 li
                 const float grey = OvercastSky();
                 const float side = (1.0 - ground) * saturate((0.8 - facing) / 0.3) * saturate((70.0 - distance) / 40.0);
                 [branch] if (side > 0.01) {
-                    // Columns across the face, some of them with a stream: each drop runs down at its own pace and
-                    // leaves a trail that thins out above it.
-                    const float2 level = float2(-n.z, n.x);
-                    const float along = dot(p.xz, level / max(length(level), 1.0e-3)) / 0.12;
-                    const float column = floor(along);
-                    const float3 r = Hash3((uint)(int)column * 2654435761u);
-                    const float wobble = (Noise2(float2(column * 7.3, p.y / 0.35)) - 0.5) * 0.5;
-                    const float thin = saturate(1.0 - abs(frac(along) - 0.5 - wobble) / 0.25);
-                    const float run = frac(p.y / (1.2 + r.y) + Fall.w * (0.5 + r.z * 0.7) + r.x * 7.0);
-                    const float stream = thin * pow(1.0 - run, 3.0) * step(1.0 - 0.6 * raining, r.x) * side;
+                    float pick;
+                    const float run = HullStream(p, n, Fall.w, pick);
+                    const float stream = run * step(1.0 - 0.6 * raining, pick) * side;
                     Layer(add, keep, 0.0, stream * 0.12);
                     spec += grey * stream * 0.22 * wet;
                 }

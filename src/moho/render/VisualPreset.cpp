@@ -60,6 +60,7 @@ namespace moho::render
       {"wreck_glow", "0", "0", "1"},
       {"hit_marks", "0", "0", "1"},
       {"shield_ripples", "0", "0", "1"},
+      {"unit_wet", "0", "0", "1"},
       {"ground_relief", "0", "0", "1"},
       // On wherever the player has not asked for the shipped picture: it shows what the ground hides and changes
       // nothing that was visible before.

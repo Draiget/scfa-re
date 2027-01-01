@@ -480,6 +480,16 @@ namespace moho
     return sWeather;
   }
 
+  Weather::HullLight Weather::LightOnHulls()
+  {
+    const MapLight light = ReadMapLight();
+    HullLight result{};
+    std::copy(light.sun, light.sun + 3, result.sun.begin());
+    std::copy(light.sunColor, light.sunColor + 3, result.sunColor.begin());
+    std::copy(light.sky, light.sky + 3, result.sky.begin());
+    return result;
+  }
+
   std::array<float, 3> Weather::SnowInShadow(
     const IWldTerrainRes& terrain
   )

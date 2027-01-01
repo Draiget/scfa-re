@@ -368,6 +368,20 @@ local texts = {
         ko = 'Direct3D 11, 12와 Vulkan: 보호막이 피격되면 파동이 돔 전체로 퍼집니다. 여러 번 맞으면 파동이 물결처럼 겹치고 상쇄되며, 겹쳐 있는 보호막으로도 이어집니다. 모양은 전기 방전, 번개 고리, 명중한 곳에서 뻗는 번개, 단순한 빛의 고리 중에서 고릅니다.',
         kk = 'Direct3D 11, 12 және Vulkan: қалқанға тиген соққы күмбез бойымен толқын жібереді. Бірнеше соққының толқындары судағыдай қосылып, бірін-бірі өшіреді және қабаттасқан қалқандарға өтеді. Түрін таңдаңыз: электр разрядтары, найзағай сақинасы, тиген жерден тараған найзағайлар немесе қарапайым жарық сақинасы.',
     },
+    unit_wet = {
+        us = 'Direct3D 12 and Vulkan: units that come out of the water are wet and glossy up to where it reached. Water runs down their sides and drips from them, and they dry from the top down in about 20 seconds.',
+        ru = 'Direct3D 12 и Vulkan: юниты, выходящие из воды, мокрые и блестят до той высоты, куда она доставала. Вода стекает по бортам и капает, и за 20 секунд они высыхают сверху вниз.',
+        de = 'Direct3D 12 und Vulkan: Einheiten, die aus dem Wasser kommen, sind nass und glänzen bis dorthin, wo es stand. Wasser läuft an ihren Seiten herunter und tropft ab; in etwa 20 Sekunden trocknen sie von oben nach unten.',
+        fr = "Direct3D 12 et Vulkan : les unités qui sortent de l'eau sont mouillées et brillantes jusqu'où elle montait. L'eau coule sur leurs flancs et goutte, et elles sèchent de haut en bas en 20 secondes environ.",
+        pl = 'Direct3D 12 i Vulkan: jednostki wychodzące z wody są mokre i błyszczą do miejsca, do którego sięgała. Woda spływa po ich bokach i kapie, a one schną od góry w około 20 sekund.',
+        es = 'Direct3D 12 y Vulkan: las unidades que salen del agua están mojadas y brillan hasta donde les llegaba. El agua corre por sus costados y gotea, y se secan de arriba abajo en unos 20 segundos.',
+        it = "Direct3D 12 e Vulkan: le unità che escono dall'acqua sono bagnate e lucide fin dove arrivava. L'acqua scorre lungo i fianchi e gocciola, e si asciugano dall'alto in basso in circa 20 secondi.",
+        cz = 'Direct3D 12 a Vulkan: jednotky, které vyjedou z vody, jsou mokré a lesklé až tam, kam sahala. Voda stéká po bocích a kape z nich a asi za 20 sekund oschnou odshora dolů.',
+        cn = 'Direct3D 12 和 Vulkan：从水中出来的单位，在水曾到达的高度以下是湿润发亮的。水沿侧面流下并滴落，约 20 秒内自上而下变干。',
+        tw = 'Direct3D 12 和 Vulkan：從水中出來的單位，在水曾到達的高度以下是濕潤發亮的。水沿側面流下並滴落，約 20 秒內自上而下變乾。',
+        ko = 'Direct3D 12와 Vulkan: 물에서 나온 유닛은 물이 닿았던 높이까지 젖어 반짝입니다. 물이 옆면을 타고 흘러 떨어지며, 약 20초 동안 위에서부터 마릅니다.',
+        kk = 'Direct3D 12 және Vulkan: судан шыққан бірліктер су жеткен жерге дейін дымқыл әрі жылтыр болады. Су бүйірлерімен ағып, тамшылайды, олар шамамен 20 секундта жоғарыдан төмен қарай кебеді.',
+    },
     hidden_units = {
         us = "Shows units that stand behind a hill or a cliff through the ground. Outline draws their contour, Silhouette also darkens their shape. Only units you can already see are drawn, so it gives no information the strategic icons don't. Render only, never affects the game. Takes effect at once.",
         ru = 'Показывает сквозь землю юниты, стоящие за холмом или скалой. «Контур» рисует их очертания, «Силуэт» ещё и затемняет фигуру. Рисуются только юниты, которых вы и так видите, поэтому это не даёт сведений сверх стратегических значков. Только отрисовка, на игру не влияет. Применяется сразу.',
@@ -2413,6 +2427,11 @@ local titles = {
         ru = 'Волны на щитах', de = 'Schildwellen', fr = 'Ondes de bouclier', pl = 'Fale na tarczach',
         es = 'Ondas en los escudos', it = 'Onde sugli scudi', cz = 'Vlny na štítech', cn = '护盾波纹', tw = '護盾波紋',
         ko = '보호막 물결', kk = 'Қалқан толқындары',
+    },
+    unit_wet = {
+        ru = 'Мокрые юниты', de = 'Nasse Einheiten', fr = 'Unités mouillées', pl = 'Mokre jednostki',
+        es = 'Unidades mojadas', it = 'Unità bagnate', cz = 'Mokré jednotky', cn = '湿润的单位', tw = '濕潤的單位',
+        ko = '젖은 유닛', kk = 'Дымқыл бірліктер',
     },
     hidden_units = {
         ru = 'Юниты за рельефом', de = 'Einheiten hinter Gelände', fr = 'Unités derrière le relief',

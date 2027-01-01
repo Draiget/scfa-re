@@ -84,6 +84,25 @@ namespace moho
     }
 
     /**
+     * How wet the rain made ground and units, 0 to 1.
+     */
+    [[nodiscard]] float Wetness() const noexcept
+    {
+      return mClock.Wetness();
+    }
+
+    /**
+     * The light that wet units are drawn in: towards the sun, its colour and the sky's, as display values.
+     */
+    struct HullLight
+    {
+      std::array<float, 3> sun{};
+      std::array<float, 3> sunColor{};
+      std::array<float, 3> sky{};
+    };
+    [[nodiscard]] static HullLight LightOnHulls();
+
+    /**
      * How much rain or snow is in the air now, 0 to 1, coming and going over a few seconds.
      */
     [[nodiscard]] float Falling() const noexcept

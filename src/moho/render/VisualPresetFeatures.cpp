@@ -377,6 +377,20 @@ namespace moho::render
       }
       {
         Feature feature;
+        feature.key = "unit_wet";
+        feature.title = "Wet units";
+        feature.tip = "Direct3D 12 and Vulkan: units that come out of the water are wet and glossy until they dry, and "
+                      "water runs down their sides and drips from them.";
+        feature.console = "ren_UnitWet";
+        feature.after = "shield_ripples";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
         feature.key = "ground_relief";
         feature.title = "Ground depth";
         feature.tip = "Direct3D 12 and Vulkan: real depth in sand, rock and dirt near the camera: ripples, cracks and "
