@@ -23,6 +23,7 @@
 #include "scfa/core/memory/MemoryRefusal.h"
 #include "scfa/core/utils/Logging.h"
 
+#include "platform/Net.h"
 #include "platform/PlatformDefines.h"
 
 #include <gtest/gtest.h>
@@ -268,6 +269,44 @@ TEST(
 }
 
 /**
+ * The step that every object with a socket goes through (platform::net::SocketOwner), with an object that is refused
+ * on every system: nothing else has to do without memory.
+ */
+TEST(
+  Sockets,
+  ASocketWhoseObjectIsRefusedIsClosed
+)
+{
+  struct Refused
+  {
+    explicit Refused(
+      platform::net::Socket
+    ) noexcept
+    {}
+    static void* operator new(
+      const std::size_t size
+    )
+    {
+      scfa::MemoryRefused::Throw(size);
+    }
+  };
+  ASSERT_TRUE(NET_Init());
+  const auto open = [] {
+    return platform::net::OpenSocket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+  };
+  platform::net::CloseSocket(open()); // what a first use opens for good is open then
+  const int before = OpenHandles();
+  const platform::net::Socket taken = open();
+  ASSERT_NE(taken, platform::net::kInvalidSocket);
+  EXPECT_GT(OpenHandles(), before);
+  const auto answer = scfa::AskForRefusable(scfa::RefusableRequest::PeerConnection, [&] {
+    return platform::net::SocketOwner(taken).GiveTo<Refused>();
+  });
+  EXPECT_FALSE(answer.has_value());
+  EXPECT_EQ(OpenHandles(), before) << "its socket is open";
+}
+
+/**
  * The socket was opened for an object that then had no memory: nobody else can close it.
  */
 TEST(
@@ -275,6 +314,9 @@ TEST(
   ARefusedObjectClosesItsSocket
 )
 {
+  if constexpr (SCFA_PLATFORM_WINDOWS && sizeof(void*) == 8) {
+    GTEST_SKIP() << "cannot work here: the system's sockets take from the heap that is empty, and fail first";
+  }
   ASSERT_TRUE(NET_Init());
   INetTCPServer* const server = NET_CreateTCPServer(kLoopback, 0);
   ASSERT_NE(server, nullptr);
@@ -333,7 +375,7 @@ TEST(
       GTEST_SKIP()
         << "cannot work here: a sanitizer needs memory of its own for each block, and macOS keeps to no limit";
     }
-    EXPECT_TRUE(refused) << one.name;
+    ASSERT_TRUE(refused) << one.name << ", and the next case waits for its connection";
     EXPECT_EQ(after, before) << one.name << " leaves its socket open";
   }
   delete server;
