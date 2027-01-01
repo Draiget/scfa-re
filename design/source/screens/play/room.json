@@ -1,0 +1,56 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Where a game is prepared: players, teams, map and rules. Skirmish, host and guest have the same room",
+  "name": "Room",
+  "kind": "screen",
+  "designed": true,
+  "from": "play",
+  "opened-by": "Skirmish in the strip",
+  "modes": {
+    "viewer": {
+      "says": "Who looks at the room",
+      "one-of": {
+        "host": "This player has opened the room and decides everything",
+        "guest": "This player decides only about the own place",
+        "observer": "This player only looks on",
+        "alone": "A skirmish against the computer"
+      }
+    },
+    "places": {
+      "says": "How many players the map has room for",
+      "one-of": {
+        "eight": "Four against four",
+        "two": "The smallest room",
+        "four": "Two against two",
+        "twelve": "Six against six",
+        "sixteen": "The largest room, its list has two columns"
+      }
+    },
+    "situation": {
+      "says": "How the room is at this moment",
+      "one-of": {
+        "filled": "Players and AIs have the places",
+        "empty": "Only the own place is taken",
+        "lost-connection": "The link to one of the players is gone"
+      }
+    }
+  },
+  "parts": [
+    "screens/scenes/room-page",
+    "widgets/bars/room-head",
+    "widgets/bars/room-foot",
+    "widgets/lists/player-list",
+    "widgets/maps/map-picture",
+    "components/data-display/map-info",
+    "components/actions/room-ways",
+    "widgets/conversation/chat-box",
+    "components/actions/preset-button",
+    "components/data-display/rule-row"
+  ],
+  "words": ["actions/launch", "actions/leave-room", "rules/game-options", "rules/mods", "rules/unit-restrictions"],
+  "missing": [
+    "More in the ways of the room does nothing yet",
+    "The map picture cannot be tried again after it fails to load"
+  ],
+  "leads-to": { "games": "Leave", "main-menu": "Main menu, the room stays open behind it" }
+}

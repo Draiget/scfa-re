@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PreviewsFile",
+  "$description": "The screens on which the design is looked at, by the kind of device",
+  "description": "the previews",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "$description", "television", "computer", "tablet", "phone"],
+  "properties": {
+    "$schema": { "description": "./schema/previews.schema.json", "const": "./schema/previews.schema.json" },
+    "$description": { "$ref": "common.schema.json#/$defs/prose" },
+    "television": { "$ref": "#/$defs/device" },
+    "computer": { "$ref": "#/$defs/device" },
+    "tablet": { "$ref": "#/$defs/device" },
+    "phone": { "$ref": "#/$defs/device" }
+  },
+  "$defs": {
+    "device": {
+      "description": "name, screens, from which size on they grow, and from how many inches on a screen is one",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "screens"],
+      "properties": {
+        "name": { "description": "what people call the device", "enum": ["TV", "PC", "Tablet", "Phone"] },
+        "growsFrom": {
+          "description": "units and says: from which size on a unit is more than a pixel",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["units", "says"],
+          "properties": {
+            "units": {
+              "description": "as many units as a larger screen has at least, across and down",
+              "$ref": "#/$defs/size"
+            },
+            "says": { "$ref": "common.schema.json#/$defs/prose" }
+          }
+        },
+        "startsAt": {
+          "description": "inches and says: from which diagonal on a screen of the same shape is such a device",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["inches", "says"],
+          "properties": {
+            "inches": { "description": "inches from corner to corner", "type": "number", "minimum": 3, "maximum": 200 },
+            "says": { "$ref": "common.schema.json#/$defs/prose" }
+          }
+        },
+        "screens": {
+          "description": "the screens by their names in the address of the preview",
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "$ref": "common.schema.json#/$defs/name" },
+          "additionalProperties": { "$ref": "#/$defs/screen" }
+        }
+      }
+    },
+    "screen": {
+      "description": "pixels, units, ratio and diagonal",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pixels", "units", "ratio", "diagonal"],
+      "properties": {
+        "pixels": { "description": "how many pixels it has across and down", "$ref": "#/$defs/size" },
+        "units": {
+          "description": "how many units a screen of the game has on it, across and down",
+          "$ref": "#/$defs/size"
+        },
+        "ratio": {
+          "description": "the ratio by which it is sold, such as 16:9",
+          "type": "string",
+          "pattern": "^[1-9][0-9]?:[1-9][0-9]?$"
+        },
+        "diagonal": {
+          "description": "inches from corner to corner: those of its maker, or the usual ones of a monitor and a television",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "note": {
+          "description": "the device, or what it is known for",
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "usual": { "description": "true for the one that is shown first of its device", "const": true }
+      }
+    },
+    "size": {
+      "description": "two numbers, across and down",
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": { "description": "a number above nothing", "type": "number", "exclusiveMinimum": 0 }
+    }
+  }
+}

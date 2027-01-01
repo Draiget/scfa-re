@@ -1,0 +1,297 @@
+/* The map of the screens on a whiteboard: no scrolling, the board fills all below the bar, and its layer is
+   Moved and magnified as one. Small nodes of one height, round right-angled lines, opening downwards. */
+@layer preview {
+  .preview-main:has(> .preview-map-page) {
+    overflow: hidden;
+    padding: 0;
+  }
+
+  .preview-main > .preview-map-page {
+    max-inline-size: none;
+    min-block-size: 0;
+    block-size: 100%;
+  }
+
+  .preview-groups.preview-map-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-medium);
+    box-sizing: border-box;
+    padding-block-start: var(--space-huge);
+    padding-block-end: var(--space-vast);
+    padding-inline: var(--space-vast);
+  }
+
+  .preview-map {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  .preview-map > .preview-map-filter {
+    grid-area: 1 / 1;
+    justify-self: start;
+  }
+
+  .preview-map-hint {
+    grid-area: 1 / 1;
+    justify-self: end;
+    align-self: center;
+    color: var(--text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  /* The board itself: no scrolling and no scroll bar, ever. The ground is dragged, so it takes the hand. */
+  .preview-map-board {
+    position: relative;
+    grid-area: 2 / 1;
+    min-block-size: 0;
+    overflow: hidden;
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-row);
+    background:
+      radial-gradient(circle, var(--line-soft) 1px, transparent 1px) 0 0 / var(--space-huge) var(--space-huge),
+      var(--surface-page);
+    touch-action: none;
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+
+    &:focus-visible {
+      outline: var(--stroke-strong) solid var(--lit-edge);
+      outline-offset: calc(-1 * var(--stroke-strong));
+    }
+  }
+
+  .preview-map-svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .preview-map-box {
+    overflow: visible;
+  }
+
+  .preview-map-edge {
+    fill: none;
+    stroke: var(--line-strong);
+    stroke-width: 1.5;
+
+    &.is-lit {
+      stroke: var(--lit-line);
+      stroke-width: 2.5;
+    }
+  }
+
+  .preview-map-controls {
+    position: absolute;
+    z-index: 2;
+    inset-inline-end: var(--space-large);
+    inset-block-end: var(--space-large);
+    display: flex;
+    gap: var(--space-small);
+  }
+
+  .preview-map-control {
+    inline-size: var(--control-small-height);
+    padding-inline: 0;
+    font-size: var(--font-size-strong);
+  }
+
+  .preview-map-control-wide {
+    padding-inline: var(--space-medium);
+  }
+
+  .preview-map-node {
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--corner-row);
+    background: var(--surface-panel);
+    color: var(--text-main);
+
+    &[data-kind="screen"] {
+      background: color-mix(in srgb, var(--lit-line) 14%, var(--surface-raised));
+    }
+
+    &[data-kind="section"] {
+      background: color-mix(in srgb, var(--text-main) 10%, var(--surface-panel));
+    }
+
+    &:hover {
+      border-color: var(--lit-line);
+    }
+
+    &.is-way {
+      border-color: var(--lit-line);
+    }
+
+    &.is-now {
+      outline: var(--stroke-strong) solid var(--lit-edge);
+      outline-offset: var(--stroke-line);
+    }
+
+    &.is-open {
+      z-index: 1;
+      border-color: var(--lit-line);
+      background: var(--surface-raised);
+    }
+  }
+
+  .preview-map-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-small);
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    padding-block: var(--space-tight);
+    padding-inline-start: var(--space-medium);
+    padding-inline-end: calc(var(--control-small-height) + var(--space-small));
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: var(--stroke-strong) solid var(--lit-edge);
+      outline-offset: calc(-1 * var(--stroke-strong));
+    }
+  }
+
+  .preview-map-words {
+    flex: 1;
+    min-inline-size: 0;
+
+    & > b,
+    & > small {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    & > b {
+      font-size: var(--font-size-note);
+      font-weight: var(--weight-bold);
+      line-height: 1.3;
+    }
+
+    & > small {
+      color: var(--text-muted);
+      font-size: var(--font-size-small);
+    }
+  }
+
+  .preview-main .preview-map-eye {
+    position: absolute;
+    inset-block: 1px;
+    inset-inline-end: 1px;
+    display: grid;
+    place-items: center;
+    inline-size: var(--control-small-height);
+    border-inline-start: var(--stroke-line) solid var(--line-soft);
+    color: inherit;
+    opacity: 0.65;
+
+    &:is(:hover, :focus-visible) {
+      color: var(--lit-edge);
+      opacity: 1;
+    }
+  }
+
+  .preview-map-eye-icon,
+  .preview-map-mark .preview-sign {
+    inline-size: var(--space-large);
+    block-size: var(--space-large);
+
+    & :is(path, circle) {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.4;
+    }
+  }
+
+  /* What opens over a screen, unfolded downwards from the closed node, over the screens below it. */
+  .preview-map-more {
+    position: absolute;
+    z-index: 1;
+    inset-inline: -1px;
+    inset-block-start: calc(100% - 1px);
+    display: grid;
+    grid-template-rows: 0fr;
+    visibility: hidden;
+    border: var(--stroke-line) solid transparent;
+    border-radius: 0 0 var(--corner-row) var(--corner-row);
+    background: var(--surface-raised);
+    transition:
+      grid-template-rows 0.22s cubic-bezier(0.3, 0.1, 0.15, 1),
+      border-color 0.15s,
+      visibility 0s 0.22s;
+  }
+
+  .preview-map-node.is-open > .preview-map-more {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    border-color: var(--lit-line);
+    box-shadow: 0 var(--space-large) var(--space-huge) var(--base-black);
+    transition-delay: 0s;
+  }
+
+  .preview-map-more-inner {
+    display: grid;
+    align-content: start;
+    gap: var(--space-small);
+    min-block-size: 0;
+    overflow: hidden;
+    padding: var(--space-medium);
+
+    & > p {
+      font-size: var(--font-size-small);
+    }
+
+    & > h4 {
+      margin: 0;
+      color: var(--lit-line);
+      font-size: var(--font-size-small);
+    }
+  }
+
+  .preview-map-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-tight);
+  }
+
+  .preview-main .preview-map-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-small);
+    min-block-size: calc(var(--control-small-height) - var(--space-small));
+    padding-inline: var(--space-medium);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: calc(var(--control-small-height) / 2);
+    color: var(--text-main);
+    font-size: var(--font-size-small);
+    white-space: nowrap;
+
+    &:is(:hover, :focus-visible) {
+      border-color: var(--lit-line);
+      text-decoration: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .preview-map-more {
+      transition: none;
+    }
+  }
+}

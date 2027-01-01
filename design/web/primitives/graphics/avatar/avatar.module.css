@@ -1,0 +1,31 @@
+/* Avatar: one square for the picture and for its stand-in, so that a name never moves for a picture that comes later. */
+@layer parts {
+  .frame {
+    display: grid;
+    flex: none;
+    inline-size: var(--avatar-size);
+    block-size: var(--avatar-size);
+    overflow: hidden;
+    border-radius: var(--corner-tag);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-field);
+    color: var(--text-subtle);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+  }
+
+  .picture {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .stand-in {
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}

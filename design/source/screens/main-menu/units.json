@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Every unit with its numbers, and two of them beside each other",
+  "name": "Units",
+  "kind": "screen",
+  "designed": false,
+  "from": "main-menu",
+  "opened-by": "Units in the bar"
+}

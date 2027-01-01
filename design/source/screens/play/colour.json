@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "The colours that are still free",
+  "name": "Colour",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "The number of a place",
+  "parts": ["widgets/dialogs/seat-panel"],
+  "missing": ["The room does not open the colour chooser yet"]
+}

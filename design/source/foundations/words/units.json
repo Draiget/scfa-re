@@ -1,0 +1,55 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words of a unit in its detail: its tech, and what it costs and has",
+  "tech-n": {
+    "english": "Tech {level}",
+    "where": "Over the tech level of a unit",
+    "most-letters": 12,
+    "placeholders": {
+      "level": {
+        "says": "The tech level of the unit",
+        "most-letters": 1
+      }
+    }
+  },
+  "experimental": {
+    "english": "Experimental",
+    "where": "Over a unit that is experimental, in its detail",
+    "most-letters": 12
+  },
+  "upgrade": {
+    "english": "Upgrade",
+    "where": "Over a commander upgrade, in its detail",
+    "most-letters": 8
+  },
+  "fact-mass": {
+    "english": "Mass",
+    "where": "Over how much mass a unit costs or has, in its detail",
+    "most-letters": 4
+  },
+  "fact-energy": {
+    "english": "Energy",
+    "where": "Over how much energy a unit costs or has, in its detail",
+    "most-letters": 6
+  },
+  "fact-health": {
+    "english": "Health",
+    "where": "Over how much health a unit has, in its detail",
+    "most-letters": 6
+  },
+  "fact-shield": {
+    "english": "Shield",
+    "where": "Over how strong a unit's shield is, in its detail",
+    "most-letters": 6
+  },
+  "fact-speed": {
+    "english": "Speed",
+    "where": "Over how fast a unit is, in its detail",
+    "most-letters": 5
+  },
+  "fact-range": {
+    "english": "Range",
+    "where": "Over how far a unit reaches, in its detail",
+    "most-letters": 5
+  }
+}

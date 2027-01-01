@@ -1,0 +1,58 @@
+/* ProgressBar: the rail is the frame, and the browser fills its own bar by the share that is done. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: block;
+    block-size: var(--size-slider-rail);
+    overflow: hidden;
+    background-color: var(--line-soft);
+  }
+
+  .bar {
+    display: block;
+    appearance: none;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 0;
+    background-color: transparent;
+  }
+
+  .bar::-webkit-progress-bar {
+    background-color: transparent;
+  }
+
+  /* Each browser has a name of its own for the filled share, and a rule with a name it does not know is left out whole. */
+  .bar::-webkit-progress-value {
+    background-color: var(--lit-line);
+  }
+
+  .bar::-moz-progress-bar {
+    background-color: var(--lit-line);
+  }
+
+  /* Shorter than the rail by the piece, so that its own whole length leads the piece just to the end. */
+  .run {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: calc(100% - var(--progress-bar-piece));
+    animation-name: progress-bar-run;
+    animation-duration: var(--beat-breath);
+    animation-timing-function: var(--curve-breath);
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+
+  .piece {
+    display: block;
+    inline-size: var(--progress-bar-piece);
+    block-size: 100%;
+    background-color: var(--lit-line);
+  }
+}
+
+@keyframes progress-bar-run {
+  to {
+    translate: 100%;
+  }
+}

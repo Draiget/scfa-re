@@ -1,0 +1,66 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "GameCard: a game as a tile, with its map, its tags and how many sit in it",
+  "where": "In the tiles of the custom games, beside the other games",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["components/status/game-tags", "primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The tile. It can be pressed everywhere on it",
+    "picture": "The picture of the map, in a place that keeps its height also before the picture has come",
+    "words": "The title, who hosts and the map, under the picture",
+    "title": "The name of the game, in one line",
+    "host": "Who hosts the room, and the map it plays on, in one line",
+    "tags": "The seats and the tags of the game",
+    "seats": "How many sit, of how many places"
+  },
+  "words": ["games/friend", "games/client-server", "games/password", "games/mods-count"],
+  "properties": {
+    "title": { "says": "The name of the game", "type": "text", "samples": ["samples/room-line"] },
+    "host": { "says": "Who hosts the room", "type": "text", "samples": ["samples/player"] },
+    "map-name": { "says": "The map that is played", "type": "text", "samples": ["samples/player"] },
+    "seated": { "says": "How many sit in the room", "type": "number", "samples": [4] },
+    "places": { "says": "How many places the room has", "type": "number", "samples": [8] },
+    "full": { "says": "All places are taken", "type": "flag", "default": false },
+    "locked": { "says": "The room asks for a password to come in", "type": "flag", "default": false },
+    "friend": { "says": "A friend of this player is inside", "type": "flag", "default": false },
+    "client-server": {
+      "says": "A server of this game runs the room, not the lobby",
+      "type": "flag",
+      "default": false
+    },
+    "featured": {
+      "says": "The featured game, where it is not the usual one",
+      "type": "text",
+      "optional": true,
+      "samples": ["games/faf-develop"]
+    },
+    "mod-name": {
+      "says": "The name of the one mod, where there is exactly one",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/computer"]
+    },
+    "mod-count": {
+      "says": "How many mods the room needs",
+      "type": "number",
+      "optional": true,
+      "samples": [2]
+    },
+    "lit": {
+      "says": "The game is the chosen one, or pointed at in the list",
+      "type": "flag",
+      "default": false
+    },
+    "still": { "says": "It only shows the game, and answers nothing", "type": "flag", "default": false }
+  },
+  "spoken-name": "title",
+  "events": {
+    "choose": "The player wants this game chosen, and shown at the right"
+  },
+  "rules": {
+    "keeps-its-place": {
+      "when": "The picture has not come yet, no tag stands on the tile, or many tags stand on it",
+      "holds": "The picture keeps its height, and the line of the seats and tags keeps one line, cut with dots where it does not fit"
+    }
+  }
+}

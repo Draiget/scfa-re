@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Narrows the maps by size, players and kind",
+  "name": "Filters of the maps",
+  "kind": "window",
+  "designed": true,
+  "from": "room-maps",
+  "opened-by": "Filters",
+  "parts": ["widgets/dialogs/map-filters"]
+}

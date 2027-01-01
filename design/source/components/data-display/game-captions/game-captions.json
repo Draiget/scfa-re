@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "GameCaptions: the names of the columns in the list of custom games, by which the list is sorted",
+  "where": "Over the lines of the custom games, on the same grid as the lines below them",
+  "anatomy": {
+    "frame": "One low line on the grid of the list",
+    "word": "The name of a column that can be sorted by, or stands empty where it cannot",
+    "arrow": "Outside the name, which way the list stands sorted by this column. Its place stands from the start, seen or not"
+  },
+  "words": ["menu-games/game", "menu-games/average", "menu-games/players", "menu-games/open-for"],
+  "made-of": ["primitives/graphics/icon", "primitives/interaction/pressable"],
+  "properties": {
+    "room": {
+      "says": "How much room a line has, the same as for the lines below",
+      "type": "choice",
+      "one-of": {
+        "wide": "All seven columns, with the tags of a game",
+        "middle": "Without the tags of a game",
+        "narrow": "Without the tags, the rating asked and the average too, so that a name can still be read"
+      },
+      "default": "wide"
+    }
+  },
+  "events": {
+    "sort": "The player wants the list sorted by this column. Whoever placed the captions hears which one it is"
+  },
+  "rules": {
+    "arrow-keeps-place": {
+      "when": "A column is not the one the list is sorted by",
+      "holds": "Its arrow is not seen, but its place stands, and no word moves when another column is chosen"
+    }
+  }
+}

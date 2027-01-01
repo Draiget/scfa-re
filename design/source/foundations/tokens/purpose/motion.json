@@ -1,0 +1,19 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "How a change runs over its time",
+  "curve-out": {
+    "$type": "cubicBezier",
+    "$value": [0.215, 0.61, 0.355, 1],
+    "$description": "Fast at first, then slowing down"
+  },
+  "curve-even": {
+    "$type": "cubicBezier",
+    "$value": [0, 0, 1, 1],
+    "$description": "As fast at its end as at its start, for what goes round without an end"
+  },
+  "curve-breath": {
+    "$type": "cubicBezier",
+    "$value": [0.42, 0, 0.58, 1],
+    "$description": "Slow at both ends"
+  }
+}

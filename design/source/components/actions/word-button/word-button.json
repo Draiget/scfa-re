@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "WordButton: an action in its words alone, without a frame",
+  "where": "At the end of a headline, for what is done with all that stands below it. An action that stands by itself is a Button",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The words, which can be pressed"
+  },
+  "properties": {
+    "label": {
+      "says": "The words that name the action",
+      "type": "text",
+      "samples": ["ban-sets/save-bans", "restrictions/allow-all"]
+    },
+    "kind": {
+      "says": "What the action does to what stands below",
+      "type": "choice",
+      "one-of": {
+        "plain": "It keeps or allows",
+        "ban": "It takes away"
+      },
+      "default": "plain"
+    },
+    "disabled": {
+      "says": "There is nothing to do it with",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "label",
+  "events": {
+    "activate": "The player wants the action"
+  }
+}

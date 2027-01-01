@@ -1,0 +1,289 @@
+{
+  "$description": "The ACU units of the game, as the preview keeps them, without their pictures",
+  "units": [
+    ["uel0001", "Armored Command Unit", "Armored Command Unit", 0, 0, 0, "amph", [2000, 5000000, 12000, 0, 2, 256]],
+    ["xsl0001", "Armored Command Unit", "Armored Command Unit", 3, 0, 0, "amph", [2000, 5000000, 11500, 0, 2, 256]],
+    ["url0001", "Armored Command Unit", "Armored Command Unit", 2, 0, 0, "amph", [2000, 5000000, 10000, 0, 2, 60]],
+    ["ual0001", "Armored Command Unit", "Armored Command Unit", 1, 0, 0, "amph", [2000, 5000000, 11000, 0, 2, 35]],
+    [
+      "AdvancedEngineering",
+      "Tech 2 Engineering Suite",
+      "Tech 2 Engineering Suite",
+      0,
+      0,
+      1,
+      "",
+      [800, 21000, 2000, 0, 0, 0]
+    ],
+    [
+      "AdvancedEngineering",
+      "Tech 2 Engineering Suite",
+      "Tech 2 Engineering Suite",
+      2,
+      0,
+      1,
+      "",
+      [800, 21000, 2000, 0, 0, 0]
+    ],
+    [
+      "AdvancedEngineering",
+      "Tech 2 Engineering Suite",
+      "Tech 2 Engineering Suite",
+      3,
+      0,
+      1,
+      "",
+      [800, 21000, 2000, 0, 0, 0]
+    ],
+    [
+      "AdvancedEngineering",
+      "Tech 2 Engineering Suite",
+      "Tech 2 Engineering Suite",
+      1,
+      0,
+      1,
+      "",
+      [800, 21000, 2000, 0, 0, 0]
+    ],
+    [
+      "AdvancedRegenAura",
+      "Advanced Restoration Field",
+      "Advanced Restoration Field",
+      3,
+      0,
+      1,
+      "",
+      [1800, 42000, 0, 0, 0, 0]
+    ],
+    [
+      "BlastAttack",
+      "Refracting Chronotron Amplifier",
+      "Refracting Chronotron Amplifier",
+      3,
+      0,
+      1,
+      "",
+      [5400, 270000, 0, 0, 0, 0]
+    ],
+    ["ChronoDampener", "Chrono Dampener", "Chrono Dampener", 1, 0, 1, "", [1750, 52500, 3000, 0, 0, 0]],
+    [
+      "CloakingGenerator",
+      "Personal Cloaking Generator",
+      "Personal Cloaking Generator",
+      2,
+      0,
+      1,
+      "",
+      [6000, 750000, 12000, 0, 0, 0]
+    ],
+    ["CoolingUpgrade", "Microwave Accelerator", "Microwave Accelerator", 2, 0, 1, "", [800, 24000, 0, 0, 0, 30]],
+    [
+      "CrysalisBeam",
+      "Enhanced Quantum Disruptor",
+      "Enhanced Quantum Disruptor",
+      1,
+      0,
+      1,
+      "",
+      [400, 12000, 0, 0, 0, 30]
+    ],
+    ["DamageStabilization", "Nano-Repair System", "Nano-Repair System", 0, 0, 1, "", [800, 24000, 1500, 0, 0, 0]],
+    ["DamageStabilization", "Nano-Repair System", "Nano-Repair System", 3, 0, 1, "", [1800, 56000, 2000, 0, 0, 0]],
+    [
+      "DamageStabilizationAdvanced",
+      "Enhanced Nano-Repair System",
+      "Enhanced Nano-Repair System",
+      3,
+      0,
+      1,
+      "",
+      [5800, 450000, 20000, 0, 0, 0]
+    ],
+    ["EnhancedSensors", "Enhanced Sensor System", "Enhanced Sensor System", 1, 0, 1, "", [350, 5000, 0, 0, 0, 0]],
+    [
+      "FAF_CrysalisBeamAdvanced",
+      "Advanced Quantum Disruptor",
+      "Advanced Quantum Disruptor",
+      1,
+      0,
+      1,
+      "",
+      [900, 31000, 0, 0, 0, 35]
+    ],
+    ["FAF_SelfRepairSystem", "Nano-Repair System", "Nano-Repair System", 2, 0, 1, "", [1500, 45000, 1500, 0, 0, 0]],
+    ["HeatSink", "Quantum Accelerator", "Quantum Accelerator", 1, 0, 1, "", [400, 12000, 0, 0, 0, 0]],
+    ["HeavyAntiMatterCannon", "Zephyr Amplifier", "Zephyr Amplifier", 0, 0, 1, "", [800, 24000, 0, 0, 0, 30]],
+    ["LeftPod", "C-D1 Shoulder Drone", "C-D1 Shoulder Drone", 0, 0, 1, "", [120, 2400, 0, 0, 0, 0]],
+    [
+      "MicrowaveLaserGenerator",
+      "Microwave Laser Generator",
+      "Microwave Laser Generator",
+      2,
+      0,
+      1,
+      "",
+      [4000, 500000, 0, 0, 0, 0]
+    ],
+    ["Missile", "Tactical Missile Launcher", "Tactical Missile Launcher", 3, 0, 1, "", [1500, 50000, 0, 0, 0, 0]],
+    ["NaniteTorpedoTube", "Nanite Torpedo Launcher", "Nanite Torpedo Launcher", 2, 0, 1, "", [1500, 37500, 0, 0, 0, 0]],
+    ["RateOfFire", "Chronotron Accelerator", "Chronotron Accelerator", 3, 0, 1, "", [800, 24000, 0, 0, 0, 30]],
+    ["RegenAura", "Restoration Field", "Restoration Field", 3, 0, 1, "", [700, 18000, 0, 0, 0, 0]],
+    [
+      "ResourceAllocation",
+      "Resource Allocation System",
+      "Resource Allocation System",
+      0,
+      0,
+      1,
+      "",
+      [5000, 175000, 0, 0, 0, 0]
+    ],
+    [
+      "ResourceAllocation",
+      "Resource Allocation System",
+      "Resource Allocation System",
+      2,
+      0,
+      1,
+      "",
+      [5000, 175000, 0, 0, 0, 0]
+    ],
+    [
+      "ResourceAllocation",
+      "Resource Allocation System",
+      "Resource Allocation System",
+      1,
+      0,
+      1,
+      "",
+      [5000, 175000, 0, 0, 0, 0]
+    ],
+    [
+      "ResourceAllocation",
+      "Resource Allocation System",
+      "Resource Allocation System",
+      3,
+      0,
+      1,
+      "",
+      [5000, 175000, 0, 0, 0, 0]
+    ],
+    [
+      "ResourceAllocationAdvanced",
+      "Advanced Resource Allocation System",
+      "Advanced Resource Allocation System",
+      3,
+      0,
+      1,
+      "",
+      [5000, 175000, 0, 0, 0, 0]
+    ],
+    [
+      "ResourceAllocationAdvanced",
+      "Advanced Resource Allocation System",
+      "Advanced Resource Allocation System",
+      1,
+      0,
+      1,
+      "",
+      [5000, 175000, 0, 0, 0, 0]
+    ],
+    ["RightPod", "C-D1 Shoulder Drone", "C-D1 Shoulder Drone", 0, 0, 1, "", [120, 2400, 0, 0, 0, 0]],
+    ["Shield", "Personal Shield Generator", "Personal Shield Generator", 0, 0, 1, "", [2300, 112500, 0, 19000, 0, 0]],
+    ["Shield", "Personal Shield Generator", "Personal Shield Generator", 1, 0, 1, "", [1300, 35000, 0, 8000, 0, 0]],
+    [
+      "ShieldGeneratorField",
+      "Shield Generator Field",
+      "Shield Generator Field",
+      0,
+      0,
+      1,
+      "",
+      [1400, 45000, 0, 5000, 0, 0]
+    ],
+    [
+      "ShieldHeavy",
+      "Heavy Personal Shield Generator",
+      "Heavy Personal Shield Generator",
+      1,
+      0,
+      1,
+      "",
+      [2300, 123750, 0, 25000, 0, 0]
+    ],
+    [
+      "StealthGenerator",
+      "Personal Stealth Generator",
+      "Personal Stealth Generator",
+      2,
+      0,
+      1,
+      "",
+      [650, 14000, 2000, 0, 0, 0]
+    ],
+    [
+      "T3Engineering",
+      "Tech 3 Engineering Suite",
+      "Tech 3 Engineering Suite",
+      0,
+      0,
+      1,
+      "",
+      [2400, 50000, 3000, 0, 0, 0]
+    ],
+    [
+      "T3Engineering",
+      "Tech 3 Engineering Suite",
+      "Tech 3 Engineering Suite",
+      2,
+      0,
+      1,
+      "",
+      [2400, 50000, 3500, 0, 0, 0]
+    ],
+    [
+      "T3Engineering",
+      "Tech 3 Engineering Suite",
+      "Tech 3 Engineering Suite",
+      3,
+      0,
+      1,
+      "",
+      [2400, 50000, 3500, 0, 0, 0]
+    ],
+    [
+      "T3Engineering",
+      "Tech 3 Engineering Suite",
+      "Tech 3 Engineering Suite",
+      1,
+      0,
+      1,
+      "",
+      [2400, 50000, 3000, 0, 0, 0]
+    ],
+    [
+      "TacticalMissile",
+      "Tactical Missile Launcher",
+      "Tactical Missile Launcher",
+      0,
+      0,
+      1,
+      "",
+      [1500, 50000, 0, 0, 0, 0]
+    ],
+    [
+      "TacticalNukeMissile",
+      "The 'Billy': Advanced Tactical Missile Launcher",
+      "The 'Billy': Advanced Tactical Missile Launcher",
+      0,
+      0,
+      1,
+      "",
+      [5400, 315000, 0, 0, 0, 0]
+    ],
+    ["Teleporter", "Personal Teleporter", "Personal Teleporter", 3, 0, 1, "", [15000, 1500000, 0, 0, 0, 0]],
+    ["Teleporter", "Personal Teleporter", "Personal Teleporter", 2, 0, 1, "", [15000, 1500000, 0, 0, 0, 0]],
+    ["Teleporter", "Personal Teleporter", "Personal Teleporter", 0, 0, 1, "", [15000, 1500000, 0, 0, 0, 0]],
+    ["Teleporter", "Personal Teleporter", "Personal Teleporter", 1, 0, 1, "", [15000, 1500000, 0, 0, 0, 0]]
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "RoomHead: the title of the room, who hosts it, its tags and the buttons of a preset",
+  "where": "At the top of the room before a game",
+  "anatomy": {
+    "frame": "The word for the room kind first, then its title and tags, and at the end the buttons of a preset",
+    "word": "Room or Skirmish, as the title of the page",
+    "about": "The title of the room, and under it who hosts it. Pressed, it tells more about the room",
+    "tags": "Password, friends only, and the rating range, each in its frame",
+    "tools": "Save, the preset in use, and the saved games. A guest has none of them"
+  },
+  "words": [
+    "room/room",
+    "room/skirmish",
+    "room/hosted-by",
+    "room/hosted-by-you",
+    "room/about",
+    "room/about-own",
+    "room/password",
+    "room/friends-only",
+    "actions/invite",
+    "actions/save",
+    "actions/load-game"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/actions/preset-button",
+    "components/status/tag",
+    "primitives/interaction/pressable",
+    "primitives/surfaces/head-line"
+  ],
+  "properties": {
+    "kind": {
+      "says": "Whether several players play, or one player alone on this computer",
+      "type": "choice",
+      "one-of": {
+        "room": "A multiplayer room, with a host and guests",
+        "skirmish": "A skirmish on this computer, with no host and no guests"
+      },
+      "default": "room"
+    },
+    "title": {
+      "says": "The title of the room. Without it a skirmish has no title to tell",
+      "type": "text",
+      "optional": true,
+      "samples": ["room/name", "host-samples/title"]
+    },
+    "host": {
+      "says": "Who hosts the room, another player. Without it the room is the player's own",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/player"]
+    },
+    "password": {
+      "says": "The room asks for a password to join",
+      "type": "flag",
+      "default": false
+    },
+    "friends": {
+      "says": "Only friends may join the room",
+      "type": "flag",
+      "default": false
+    },
+    "range": {
+      "says": "The rating range of the room, as a tag. Without it no range is shown",
+      "type": "text",
+      "optional": true,
+      "samples": ["room/range"]
+    },
+    "preset": {
+      "says": "The name of the preset in use. Without it no preset is in use",
+      "type": "text",
+      "optional": true,
+      "samples": ["presets/sample", "host-samples/preset"]
+    },
+    "changed": {
+      "says": "The setup in use differs from the preset in use, so it can be kept in it",
+      "type": "flag",
+      "default": false
+    },
+    "preset-open": {
+      "says": "The list of presets is open below its button",
+      "type": "flag",
+      "default": false
+    },
+    "room": {
+      "says": "How much room the head has",
+      "type": "choice",
+      "one-of": {
+        "wide": "The word, the title, the tags, and each button with its word",
+        "middle": "The title and each button with its word. Save is done in the list of presets",
+        "narrow": "The same without the saved games, which whoever places the head offers elsewhere, and Invite has no sign"
+      },
+      "default": "wide"
+    },
+    "still": {
+      "says": "The player is a guest. There is no Save, no preset and no saved game",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "title",
+  "events": {
+    "about": "The player wants to know more about this room",
+    "invite": "The player wants to invite a friend to this room",
+    "save": "The host wants to keep the changes in the preset in use",
+    "load": "The host wants to load a game that was kept",
+    "presets": "The player wants the list of presets, or wants it closed again"
+  },
+  "rules": {
+    "long-title": {
+      "when": "The title of the room is longer than the room for it",
+      "holds": "The title ends with three dots and its whole text is said to a screen reader, and no tag or button is covered"
+    },
+    "tags-keep-place": {
+      "when": "A password, friends only or a rating range is set after the room appeared",
+      "holds": "Its tag stands after the title, inside the place of the title, and no button moves"
+    },
+    "guest-has-no-tools": {
+      "when": "The player is a guest",
+      "holds": "The title has the room up to Invite, and nothing empty stands between them"
+    },
+    "preset-place": {
+      "when": "The name of the preset changes, or that it was changed is said",
+      "holds": "The preset keeps its width, and no button beside it moves"
+    },
+    "pieces-apart": {
+      "when": "The head is as narrow as its room says, with the longest words",
+      "holds": "No two of its pieces lie over each other"
+    }
+  }
+}

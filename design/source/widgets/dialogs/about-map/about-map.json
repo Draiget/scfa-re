@@ -1,0 +1,123 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "AboutMap: the map in use, large, with all that is known of it",
+  "where": "Over the room, from the name of the map, until it is closed",
+  "anatomy": {
+    "frame": "The window. Its width is the window width of the kit, whatever stands in it",
+    "picture": "The large picture of the map, given by whoever places the window",
+    "detail": "What is known of the map, beside the picture",
+    "about": "One sentence of what the map is, where the map has one",
+    "facts": "The places, deposits, version, kind, weather and missing players, one in each row",
+    "tick-row": "The tick of the deposits on the picture, with its words beside it",
+    "actions": "Change map and weather and time, for the host alone"
+  },
+  "words": [
+    "maps/places",
+    "maps/version",
+    "maps/newest",
+    "maps/kind",
+    "maps/official",
+    "maps/custom",
+    "maps/weather",
+    "maps/time-of-day",
+    "maps/each-own",
+    "maps/missing-at",
+    "maps/nobody",
+    "maps/show-finds",
+    "maps/weather-and-time",
+    "maps/size",
+    "maps/change",
+    "maps/about-setons-clutch",
+    "players/mass-deposits",
+    "players/hydrocarbon-deposits",
+    "menu-games/cancel"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/data-display/fact-row",
+    "components/overlays/window",
+    "components/selection/tick"
+  ],
+  "properties": {
+    "name": {
+      "says": "The name of the map in use",
+      "type": "text",
+      "samples": ["samples/game-map"]
+    },
+    "size": {
+      "says": "The side of the map, in kilometres",
+      "type": "number",
+      "samples": [20]
+    },
+    "places": {
+      "says": "How many places the map has",
+      "type": "number",
+      "samples": [8]
+    },
+    "mass": {
+      "says": "How many mass deposits the map has",
+      "type": "number",
+      "samples": [108]
+    },
+    "hydrocarbon": {
+      "says": "How many hydrocarbon deposits the map has. Without it the map has none",
+      "type": "number",
+      "optional": true,
+      "samples": [8]
+    },
+    "kind": {
+      "says": "Whether the map comes with the game or was made by players, in words",
+      "type": "text",
+      "samples": ["maps/official"]
+    },
+    "weather": {
+      "says": "The weather everyone sees in this game, in words",
+      "type": "text",
+      "samples": ["maps/each-own"]
+    },
+    "time-of-day": {
+      "says": "The light of the day everyone sees in this game, in words",
+      "type": "text",
+      "samples": ["maps/each-own"]
+    },
+    "about": {
+      "says": "One sentence of what the map is. Without it no sentence stands here",
+      "type": "text",
+      "optional": true,
+      "samples": ["maps/about-setons-clutch"]
+    },
+    "missing-at": {
+      "says": "The players who have not got this map on their computer, in words. Without it nobody is missing it",
+      "type": "text",
+      "optional": true,
+      "samples": ["maps/nobody"]
+    },
+    "finds": {
+      "says": "The mass and hydrocarbon deposits are shown on the picture",
+      "type": "flag",
+      "default": true
+    },
+    "still": {
+      "says": "The player is a guest and cannot change the map. Change map and weather and time are not shown",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "name",
+  "events": {
+    "close": "The player wants the window closed, and nothing taken from it",
+    "finds": "The player wants the deposits on the picture shown, or not shown",
+    "change": "The player wants another map in the room",
+    "weather": "The player wants the weather and the time of day of the game"
+  },
+  "rules": {
+    "one-window": {
+      "when": "The deposits are shown or hidden, or the sentence of the map is left out",
+      "holds": "The window keeps its size and its place. The picture keeps its place beside the facts"
+    },
+    "long-words": {
+      "when": "The name of the map or a value of the facts is longer than its place",
+      "holds": "It stays on one line, ends with three dots, and its whole text is its title"
+    }
+  }
+}

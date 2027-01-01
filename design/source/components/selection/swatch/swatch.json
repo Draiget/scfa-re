@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Swatch: one colour of a player, to choose",
+  "where": "Among the colours that a player can take, where a colour is chosen",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The colour itself, in the colour of the player"
+  },
+  "words": ["players/taken"],
+  "properties": {
+    "colour": {
+      "says": "The colour that can be chosen",
+      "type": "shared-choice",
+      "of": "player"
+    },
+    "label": {
+      "says": "What a screen reader says for it",
+      "type": "text",
+      "samples": ["players/colour-to-choose"]
+    },
+    "chosen": {
+      "says": "It is the colour now chosen",
+      "type": "flag",
+      "default": false
+    },
+    "size": {
+      "says": "How large it is",
+      "type": "choice",
+      "one-of": {
+        "usual": "As large as the other cells of a choice",
+        "small": "As high as a small button, where all colours stand beside other choices"
+      },
+      "default": "usual"
+    },
+    "disabled": {
+      "says": "Another player has this colour, so it cannot be chosen",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "label",
+  "events": {
+    "choose": "The player wants this colour"
+  }
+}

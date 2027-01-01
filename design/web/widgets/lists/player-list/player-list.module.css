@@ -1,0 +1,80 @@
+/* PlayerList: how the head and the halves stand. The lines and captions in them bring their own grid. */
+@layer parts {
+  /* The heading has the same least width with every count, so the buttons go under it by the width of the list alone. */
+  .head {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-small);
+  }
+
+  .head > header {
+    flex: 1;
+    min-inline-size: var(--player-list-title-width);
+    box-sizing: border-box;
+  }
+
+  /* Each of them in its frame: nobody takes them for names of columns. */
+  .tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-small);
+    padding-block: var(--space-small);
+  }
+
+  /* Where the height is scarce, the lines and the chat below them need it more. */
+  .close > header {
+    column-gap: var(--space-small);
+    padding-block: 0;
+    padding-inline-end: 0;
+  }
+
+  .close .tools {
+    column-gap: var(--space-tight);
+    padding-block: 0 var(--space-closest);
+  }
+
+  /* Every screen of a player has room for all lines. Only in a window lower than any of them are they scrolled to. */
+  .columns {
+    display: grid;
+    flex: 1;
+    grid-template-rows: minmax(0, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    column-gap: var(--space-medium);
+    min-block-size: 0;
+    overflow-y: auto;
+    border-block-start: var(--stroke-line) solid var(--line-soft);
+  }
+
+  .columns[data-lines-only] {
+    border-block-start: 0 none;
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  /* The lines share the height of the list, and none is lower than its controls need or higher than is good to read.
+     Neither limit looks at what stands in them: so no line moves when a player comes or goes. */
+  .rows {
+    display: grid;
+    flex: 1;
+    grid-auto-rows: minmax(var(--player-row-least-height), var(--player-row-most-height));
+    min-block-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rows > * {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    min-inline-size: 0;
+  }
+}

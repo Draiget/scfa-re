@@ -1,0 +1,49 @@
+/* ChoiceButton: the value in force at the start of its button, and the list laid over its neighbours. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    max-inline-size: 100%;
+  }
+
+  .button {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    box-sizing: border-box;
+    inline-size: var(--choice-list-button-width);
+    block-size: var(--control-height);
+    padding-inline: var(--space-page-line);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-raised);
+    box-shadow: var(--button-shadow);
+    color: var(--text-main);
+    font-family: var(--font-face);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    text-align: start;
+  }
+
+  .value {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .list {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-end: 0;
+    z-index: var(--layer-float);
+    min-inline-size: 100%;
+  }
+
+  .above {
+    inset-block: auto 100%;
+  }
+}

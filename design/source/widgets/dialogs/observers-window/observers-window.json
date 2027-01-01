@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "ObserversWindow: who only looks on in the room, and what can be done with each of them",
+  "where": "Over the room of a multiplayer game, from its Observers button, until it is closed",
+  "anatomy": {
+    "frame": "The window. Its height is its own, so an observer leaving moves nothing outside it",
+    "list": "The observers, in their order. It scrolls inside the window",
+    "entry": "One observer: a stand-in for the picture, the name with the rating under it, and the buttons that write to them or send them away",
+    "words": "The name over rating, ping and the score of the computer, each cut on one line with its whole text as its title",
+    "none": "In the list, that nobody observes"
+  },
+  "words": [
+    "players/observers",
+    "people/observers-sentence",
+    "people/rating-only",
+    "people/rating-full",
+    "people/you-suffix",
+    "people/message",
+    "people/nobody-observes",
+    "players/remove"
+  ],
+  "made-of": ["components/actions/button", "components/overlays/window", "primitives/graphics/avatar"],
+  "properties": {
+    "own": {
+      "says": "The room is this player's own, so an observer can be sent away",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "message": "The player wants to write to this observer alone",
+    "remove": "The player wants this observer sent out of the room",
+    "close": "The player wants the window closed, and nobody sent away"
+  },
+  "rules": {
+    "same-size": {
+      "when": "An observer is sent away, or comes to look on",
+      "holds": "The window keeps its size. Only the list changes inside it"
+    },
+    "long-words": {
+      "when": "The name of an observer is longer than its line",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "What other players have made for the game",
+  "name": "Vault",
+  "kind": "section",
+  "from": "main-menu",
+  "opened-by": "Vault in the bar"
+}

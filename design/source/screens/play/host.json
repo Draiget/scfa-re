@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Only what must be known before the room opens",
+  "name": "Host a game",
+  "kind": "window",
+  "designed": true,
+  "from": "games",
+  "opened-by": "Host game",
+  "parts": ["widgets/dialogs/host-window"],
+  "leads-to": { "room": "Open the room" }
+}

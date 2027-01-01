@@ -1,0 +1,77 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "GamesTools: the search, the kind, the filters, the sort and the view above the list of games, with how many are shown",
+  "where": "Above the list of custom games, and at its head",
+  "anatomy": {
+    "frame": "The tools over the showing row",
+    "tools": "The search, the kind, the filters, the sort, the view and the hosting of a game, in one row",
+    "seek": "The search, in a place of its own",
+    "kinds": "The kind of a game, beside the search",
+    "grow": "The room between the filters and the sort",
+    "showing": "How many games are shown, and the filters in force as chips",
+    "count": "How many of all the games are shown",
+    "chips": "One chip for each filter in force",
+    "chip": "One filter in force. Pressed, it is taken away",
+    "clear": "Takes every filter and the search away"
+  },
+  "words": [
+    "menu/search-games",
+    "menu/games-kind",
+    "menu/filters",
+    "menu/sort",
+    "menu/as-list",
+    "menu/as-tiles",
+    "menu/host-game",
+    "menu/clear-all",
+    "menu/games-shown"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/input/field",
+    "components/selection/segments",
+    "components/status/chip"
+  ],
+  "properties": {
+    "search": {
+      "says": "What is written in the search",
+      "type": "text",
+      "optional": true,
+      "samples": ["menu/search-games"]
+    },
+    "sort": {
+      "says": "What the games are sorted by, as its name stands on the button",
+      "type": "text",
+      "samples": ["menu/sort-players"]
+    },
+    "shown": {
+      "says": "How many games are shown",
+      "type": "number",
+      "samples": [3]
+    },
+    "total": {
+      "says": "How many games there are in all",
+      "type": "number",
+      "samples": [8]
+    }
+  },
+  "rules": {
+    "showing-stands": {
+      "when": "No filter is in force and the search is empty",
+      "holds": "The showing row still stands with its height and its number, so that the list below it never moves"
+    },
+    "long-words": {
+      "when": "The number of shown games or the words of a chip are longer than their place",
+      "holds": "They stay on one line and end with three dots, and the whole words stand in the title. Nothing stands over another thing"
+    }
+  },
+  "events": {
+    "search": "The player wrote in the search. Whoever placed the tools hears the new words and shows only the games that fit them",
+    "kind": "The player wants another kind of a game. Whoever placed the tools hears which one",
+    "filters": "The player wants the filters",
+    "sort": "The player wants to sort the games another way",
+    "view": "The player wants the games as a list or as tiles. Whoever placed the tools hears which one",
+    "host": "The player wants to host a game",
+    "unfilter": "The player wants one filter taken away. Whoever placed the tools hears which one",
+    "clear": "The player wants every filter and the search taken away"
+  }
+}

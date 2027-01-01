@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "ChatBox: the talk of the room in one box",
+  "where": "In the room, beside the rules",
+  "anatomy": {
+    "frame": "The panel of the room, with its title over the talk",
+    "title": "What the box is",
+    "log": "The lines somebody said, the newest last, in a box that scrolls",
+    "newest": "A button back to the newest lines, seen only while somebody reads above them",
+    "field": "The line at the foot of the box, where a player writes",
+    "send": "The button that sends what is written"
+  },
+  "words": ["players/newest-messages", "players/write-to-room", "players/send"],
+  "made-of": [
+    "components/actions/button",
+    "components/data-display/title",
+    "primitives/interaction/pressable",
+    "primitives/surfaces/panel"
+  ],
+  "properties": {
+    "label": {
+      "says": "What the box is, over its lines and for a screen reader",
+      "type": "text",
+      "samples": ["players/chat"]
+    }
+  },
+  "events": {
+    "say": "The player asks for the written line to be sent. Whoever placed the box sends it, and checks first whether it may be done",
+    "newest": "The player wants to be back at the newest lines"
+  },
+  "rules": {
+    "whole-lines": {
+      "when": "The box is of any height, and the newest or the oldest lines are in view",
+      "holds": "Each line is seen whole or not at all. What is left of the height lies above them"
+    },
+    "stays-at-newest": {
+      "when": "A line comes while the newest lines are in view",
+      "holds": "The newest line stands at the bottom, and the button back is not seen"
+    },
+    "reads-above": {
+      "when": "Somebody has scrolled up from the newest lines",
+      "holds": "The lines stay where they were read, and the button back to the newest is seen"
+    }
+  }
+}

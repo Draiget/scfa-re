@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Asks once before the game closes",
+  "name": "Exit the game?",
+  "kind": "window",
+  "designed": true,
+  "from": "main-menu",
+  "opened-by": "The power sign",
+  "parts": ["widgets/dialogs/quit-window"],
+  "missing": ["The menu shows only its name and does not open it yet"]
+}

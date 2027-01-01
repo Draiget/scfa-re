@@ -1,0 +1,171 @@
+{
+  "$description": "Presets of bans of the game, with the places of the units they ban",
+  "bans": [
+    [
+      "T1",
+      "No Tech 1 Units",
+      "Prevents all T1 units and structures, except factories",
+      "301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,367,368,369,370,371,372,373,374,375,195,196,197,198,199,200,201,202,203,204,205,206,439,440,441,442,443,444,445,446,447,448,449,450,451,452,453,454"
+    ],
+    [
+      "T2",
+      "No Tech 2 Units",
+      "Prevents all T2 units and structures, except factories",
+      "122,123,136,137,150,320,321,322,323,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,376,377,378,379,380,381,382,383,384,385,386,387,388,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,455,456,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472"
+    ],
+    [
+      "T3",
+      "No Tech 3 Units",
+      "Prevents all T3 units and structures, including factories",
+      "157,186,187,188,193,342,343,344,345,346,347,348,349,350,351,352,353,354,355,356,357,358,359,360,361,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,389,390,391,392,393,394,395,396,397,398,399,400,401,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,473,474,475,476,477,478,479,480,481,482,483,484,485,486,404,405,406,407"
+    ],
+    [
+      "T4",
+      "No Experimental Units",
+      "Prevents all T4 (experimental) units and structures",
+      "194,362,363,364,365,366,101,102,103,402,403,250,251,252,253,254,255,300"
+    ],
+    [
+      "HOVER",
+      "No Hover Units",
+      "Prevents all hover units, except engineers",
+      "303,306,318,328,330,331,335,336,340,355,356"
+    ],
+    [
+      "AMPHIBIOUS",
+      "No Amphibious Units",
+      "Prevents all amphibious units",
+      "119,120,152,154,155,189,191,329,343,350,352,362,363,364,365,366,379,255,404,405,406,407"
+    ],
+    [
+      "SUBS",
+      "No Submersible Units",
+      "Prevents all submersible units",
+      "372,373,374,375,377,385,386,396,397,398,399,402,403,461"
+    ],
+    [
+      "BOTS",
+      "No Bot Units",
+      "Prevents all Bot units",
+      "301,302,310,313,314,315,316,324,332,333,338,342,344,345,346,350,351,352,353,358,360,362,363,365,366"
+    ],
+    [
+      "AIR",
+      "No Air Units",
+      "Prevents all air units, air factories, and anti-air structures",
+      "109,110,111,112,128,129,130,131,142,143,144,145,162,163,164,165,178,179,180,181,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,451,452,453,454"
+    ],
+    [
+      "BASE",
+      "No Base Structures",
+      "Prevents base structures except factories and economy buildings",
+      "122,123,136,137,157,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,251,252,253,439,440,441,442,443,444,445,446,447,448,449,450,451,452,453,454,455,456,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472,473,474,475,476,477,478,479,480,481,482,483,484,485,486"
+    ],
+    [
+      "NAVAL",
+      "No Naval Units",
+      "Prevents all naval units naval factories, and anti-navy structures",
+      "113,114,115,116,132,133,134,135,146,147,148,149,166,167,168,169,182,183,184,185,367,368,369,370,371,372,373,374,375,376,377,378,379,380,381,382,383,384,385,386,387,388,389,390,391,392,393,394,395,396,397,398,399,400,401,402,403"
+    ],
+    [
+      "LAND",
+      "No Land Units",
+      "Prevents all land units and anti-land structures, except engineers and factories",
+      "301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319,320,321,322,323,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341,342,343,344,345,346,347,348,349,350,351,352,353,354,355,356,357,358,359,360,361,362,363,364,365,366,404,405,406,407"
+    ],
+    [
+      "T1_AIR_SPAM",
+      "No T1 Air Spam",
+      "Prevents spamming T1 air units, except T1 air scouts and transports",
+      "54,55,56,57,58,59,60,61,62"
+    ],
+    [
+      "T1_BASE_SPAM",
+      "No T1 Structures",
+      "Prevents building T1 structures except factories and economy buildings",
+      "195,196,197,198,199,200,201,202,203,204,205,206,439,440,441,442,443,444,445,446,447,448,449,450,451,452,453,454"
+    ],
+    ["T1_NAVY_SPAM", "No T1 Navy Spam", "Prevents spamming T1 naval units ", "367,368,369,370,371,372,373,374,375"],
+    [
+      "T1_LAND_SPAM",
+      "No T1 Land Spam",
+      "Prevents spamming T1 land units ",
+      "301,302,303,304,305,306,307,308,309,310,311,312,313,314,315,316,317,318,319"
+    ],
+    [
+      "T2_AIR_SPAM",
+      "No T2 Air Units",
+      "Prevents construction of T2 air units, except air scouts and transports",
+      "71,72,73,74,75,76,77,78,79,80,81,82,83"
+    ],
+    [
+      "T2_BASE_SPAM",
+      "No T2 Structures",
+      "Prevents building T2 structures except factories and economy buildings",
+      "122,123,136,137,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,455,456,457,458,459,460,461,462,463,464,465,466,467,468,469,470,471,472"
+    ],
+    [
+      "T2_NAVY_SPAM",
+      "No T2 Navy Units",
+      "Prevents construction of T2 naval units",
+      "376,377,378,379,380,381,382,383,384,385,386,387,388"
+    ],
+    [
+      "T2_LAND_SPAM",
+      "No T2 Land Units",
+      "Prevents construction of T2 land units, except engineers",
+      "320,321,322,323,324,325,326,327,328,329,330,331,332,333,334,335,336,337,338,339,340,341"
+    ],
+    [
+      "T3_AIR_SPAM",
+      "No T3 Air Units",
+      "Prevents construction of T3 air units, except air scouts and transports",
+      "88,89,90,91,92,93,94,95,96,97,98,99"
+    ],
+    [
+      "T3_BASE_SPAM",
+      "No T3 Structures",
+      "Prevents building T3 structures except factories and economy buildings",
+      "157,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,473,474,475,476,477,478,479,480,481,482,483,484,485,486"
+    ],
+    [
+      "T3_NAVY_SPAM",
+      "No T3 Navy Units",
+      "Prevents construction of T3 naval units",
+      "389,390,391,392,393,394,395,396,397,398,399,400,401"
+    ],
+    [
+      "T3_LAND_SPAM",
+      "No T3 Land Units",
+      "Prevents construction of T3 land units, except engineers and support commanders",
+      "342,343,344,345,346,347,348,349,350,351,352,353,354,355,356,357,358,359,360,361"
+    ],
+    ["SHIELD_AIR", "No Air Shields", "Prevents air units with shield generators", "100"],
+    [
+      "SHIELD_BASE",
+      "No Shield Structures",
+      "Prevents structures with shield generators",
+      "463,464,465,466,471,472,479,480,481,482,483"
+    ],
+    ["SHIELD_NAVY", "No Naval Shields", "Prevents naval units with shield generators", "388"],
+    [
+      "SHIELD_LAND",
+      "No Land Shields",
+      "Prevents land units with shield generators, except personal shields",
+      "340,341,355,364,37,431"
+    ],
+    ["STEALTH_AIR", "No Stealth Aircraft", "Prevents all air units that have personal stealth", "87,91,95,102"],
+    [
+      "STEALTH_BASE",
+      "No Stealth Field Structures",
+      "Prevents all structures that provide stealth field for nearby units or structures",
+      "467,468,469,470"
+    ],
+    [
+      "STEALTH_NAVY",
+      "No Stealth Field Boats",
+      "Prevents all naval units that provide stealth field for nearby units or structures",
+      "387"
+    ]
+  ]
+}

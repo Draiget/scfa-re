@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "The missions of the story, alone or together",
+  "name": "Campaign",
+  "kind": "screen",
+  "designed": false,
+  "from": "play",
+  "opened-by": "Campaign in the strip"
+}

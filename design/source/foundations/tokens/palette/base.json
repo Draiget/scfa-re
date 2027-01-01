@@ -1,0 +1,99 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "The base colours and shades that everything else is made from",
+  "base-black": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0, 0, 0] },
+    "$description": "Black"
+  },
+  "base-night": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.0196, 0.0353, 0.0431] },
+    "$description": "Almost black, a little blue"
+  },
+  "base-deep": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.0235, 0.0627, 0.0784] },
+    "$description": "Deep water"
+  },
+  "base-ink": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.0392, 0.0588, 0.0706] },
+    "$description": "Dark writing on a bright colour"
+  },
+  "base-steel": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.0471, 0.0706, 0.0784] },
+    "$description": "Dark steel"
+  },
+  "base-stone": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.5451, 0.6078, 0.6275] },
+    "$description": "Cold grey in the middle between black and white"
+  },
+  "base-haze": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.5608, 0.6275, 0.6471] },
+    "$description": "Cold grey, just bright enough to be read"
+  },
+  "base-mist": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.702, 0.7608, 0.7765] },
+    "$description": "Light cold grey"
+  },
+  "base-cloud": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.7882, 0.8471, 0.8627] },
+    "$description": "Lighter cold grey"
+  },
+  "base-frost": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.9137, 0.9451, 0.9529] },
+    "$description": "White with a breath of blue"
+  },
+  "base-white": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [1, 1, 1] },
+    "$description": "White"
+  },
+  "base-clear": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0, 0, 0], "alpha": 0 },
+    "$description": "No colour at all"
+  },
+  "base-shade": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0, 0, 0], "alpha": 0.67 },
+    "$description": "Black that lets a third through"
+  },
+  "shade-page": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.0275, 0.0431, 0.051] },
+    "$description": "The page behind everything"
+  },
+  "shade-panel": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.0275, 0.0431, 0.051] },
+    "$description": "A panel"
+  },
+  "shade-field": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.0157, 0.0275, 0.0314] },
+    "$description": "What is written in or chosen from"
+  },
+  "shade-raised": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.051, 0.0745, 0.0863] },
+    "$description": "What can be pressed"
+  },
+  "shade-float": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.0353, 0.0549, 0.0627] },
+    "$description": "What lies above the page"
+  },
+  "base-plate": {
+    "$type": "color",
+    "$value": { "colorSpace": "srgb", "components": [0.2353, 0.2667, 0.2824] },
+    "$description": "Bare metal with light on it, before it takes the tint of the faction"
+  }
+}

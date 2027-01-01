@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Puts the computer on every free place",
+  "name": "Fill with AI",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "Fill with AI",
+  "parts": ["widgets/dialogs/fill-window"]
+}

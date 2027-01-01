@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "NoticeItem: one line of the bell list, with a button where the notice offers something to do",
+  "where": "In the list of the bell, under the notices before it",
+  "anatomy": {
+    "frame": "The line. It keeps its height also without a second line or a button, so the lines below it do not move",
+    "words": "The title and the second line, under each other",
+    "title": "What the notice is about, in one line",
+    "text": "The second line, where the notice has one",
+    "action": "A small button at the end, where the notice offers something to do"
+  },
+  "made-of": ["components/actions/button"],
+  "properties": {
+    "title": { "says": "What the notice is about", "type": "text", "samples": ["samples/room-line"] },
+    "text": {
+      "says": "The second line of the notice, where it has one",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/chat-line"]
+    },
+    "action": {
+      "says": "The words of the button at the end, where the notice offers something to do. Without them no button stands there",
+      "type": "text",
+      "optional": true,
+      "samples": ["games/join"]
+    }
+  },
+  "spoken-name": "title",
+  "events": {
+    "activate": "The player wants what the notice offers"
+  },
+  "rules": {
+    "keeps-its-height": {
+      "when": "The notice has no second line, or no button",
+      "holds": "The line keeps its height, so the lines below it do not move"
+    }
+  }
+}

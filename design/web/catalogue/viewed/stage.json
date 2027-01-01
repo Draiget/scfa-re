@@ -1,0 +1,15 @@
+{
+  "$description": "Rooms below the bar before the screen of a viewer, and how many units the page of a screen has in each.",
+  "MONITOR": { "inches": 24, "size": [1920, 1080] },
+  "wide": { "across": 1500, "down": 900 },
+  "rooms": [
+    { "across": 1366, "down": 690, "size": [1366, 768], "device": "PC", "units": [1520, 768] },
+    { "across": 1920, "down": 950, "size": [1920, 1080], "device": "PC", "units": [1600, 792] },
+    { "across": 1000, "down": 610, "size": [1920, 1080], "device": "PC", "units": [1280, 781] },
+    { "across": 360, "down": 640, "size": [1920, 1080], "device": "PC", "units": [1280, 2276] },
+    { "across": 2560, "down": 1350, "size": [2560, 1440], "device": "PC", "units": [1600, 844] },
+    { "across": 3840, "down": 1100, "size": [3840, 1080], "device": "PC", "units": [3200, 917] },
+    { "across": 3840, "down": 1990, "size": [3840, 2160], "device": "TV", "units": [1389, 720] },
+    { "across": 1500, "down": 800, "size": [3840, 2160], "device": "TV", "units": [1350, 720] }
+  ]
+}

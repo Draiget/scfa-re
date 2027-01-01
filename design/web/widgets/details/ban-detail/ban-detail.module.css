@@ -1,0 +1,98 @@
+/* BanDetail: one height that every unit and kind fits in, so that nothing above it moves. Only the names of many bans on one
+   unit make it higher, and the list above it gives the room. */
+@layer parts {
+  .frame {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    row-gap: var(--space-small);
+    box-sizing: border-box;
+    min-block-size: var(--restrictions-page-detail);
+    padding: var(--space-page-line);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-panel);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--restrictions-page-detail-ground);
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-text);
+  }
+
+  .empty {
+    margin: 0;
+    font-weight: var(--weight-medium);
+  }
+
+  .title {
+    display: flex;
+    flex: none;
+    align-items: center;
+    column-gap: var(--space-medium);
+  }
+
+  .face {
+    display: block;
+    flex: none;
+    inline-size: var(--unit-picture-big);
+    block-size: var(--unit-picture-big);
+  }
+
+  .words {
+    min-inline-size: 0;
+  }
+
+  .name {
+    margin: 0;
+    font-size: var(--font-size-lead);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+  }
+
+  .more {
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+  }
+
+  .help {
+    margin: 0;
+  }
+
+  .strip {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--restrictions-page-fine);
+  }
+
+  .tags {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: var(--restrictions-page-near);
+  }
+
+  .facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--space-page-line);
+    row-gap: var(--space-tight);
+    margin: 0;
+  }
+
+  .caption {
+    color: var(--text-subtle);
+  }
+
+  .value {
+    margin: 0;
+  }
+
+  .means {
+    margin: 0;
+    margin-block-start: auto;
+    padding-block-start: var(--space-medium);
+    border-block-start: var(--stroke-line) solid var(--line-soft);
+    color: var(--text-muted);
+  }
+}

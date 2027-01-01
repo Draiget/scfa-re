@@ -1,0 +1,304 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "What is said of a room",
+  "room": {
+    "english": "Room",
+    "where": "The title of the head of a multiplayer room",
+    "most-letters": 12
+  },
+  "skirmish": {
+    "english": "Skirmish",
+    "where": "The title of the head of a skirmish",
+    "most-letters": 12
+  },
+  "name": {
+    "english": "Friday evening",
+    "where": "The title of a room, to show a part with",
+    "most-letters": 24
+  },
+  "hosted-by": {
+    "english": "hosted by {host}",
+    "where": "After the title of a room, who hosts it",
+    "most-letters": 30,
+    "placeholders": {
+      "host": {
+        "says": "The name of who hosts the room",
+        "most-letters": 16
+      }
+    }
+  },
+  "hosted-by-you": {
+    "english": "hosted by you",
+    "where": "After the title of a room that is the player's own",
+    "most-letters": 20
+  },
+  "about": {
+    "english": "About this room",
+    "where": "What the pointer resting on the title of a room says more, to a guest",
+    "most-letters": 24
+  },
+  "about-own": {
+    "english": "Title, rules and who may join",
+    "where": "What the pointer resting on the title of one's own room says more",
+    "most-letters": 40
+  },
+  "password": {
+    "english": "Password",
+    "where": "On the tag of a room that asks for a password",
+    "most-letters": 12
+  },
+  "friends-only": {
+    "english": "Friends only",
+    "where": "On the tag of a room that only friends may join",
+    "most-letters": 16
+  },
+  "range": {
+    "english": "1500+",
+    "where": "The rating range of a room, to show a part with",
+    "most-letters": 12
+  },
+  "waiting-for": {
+    "english": "Waiting for {name}",
+    "where": "In the foot of the room, while a player is not ready",
+    "most-letters": 28,
+    "placeholders": {
+      "name": {
+        "says": "The name of the player who is not ready",
+        "most-letters": 16
+      }
+    }
+  },
+  "not-ready-yet": {
+    "english": "You are not ready yet",
+    "where": "In the foot of the room, for the player who is not ready",
+    "most-letters": 24
+  },
+  "not-linked": {
+    "english": "{name} is not linked",
+    "where": "In the foot of the room, while the link to a player is gone",
+    "most-letters": 32,
+    "placeholders": {
+      "name": {
+        "says": "The name of the player who cannot be reached",
+        "most-letters": 16
+      }
+    }
+  },
+  "no-opponent": {
+    "english": "Add at least one opponent",
+    "where": "In the foot of the room, while nobody else has a place",
+    "most-letters": 32
+  },
+  "starts-the-game": {
+    "english": "{name} starts the game",
+    "where": "In the foot of the room of another player, when everybody is ready",
+    "most-letters": 32,
+    "placeholders": {
+      "name": {
+        "says": "The name of the player whose room it is",
+        "most-letters": 16
+      }
+    }
+  },
+  "this-room": {
+    "english": "This room",
+    "where": "Over the window of one's own room",
+    "most-letters": 12
+  },
+  "host": {
+    "english": "Host",
+    "where": "Over who hosts the room, in its facts",
+    "most-letters": 8
+  },
+  "who-may-join": {
+    "english": "Who may join",
+    "where": "Over who may join the room, in its facts",
+    "most-letters": 16
+  },
+  "played-as": {
+    "english": "Played as",
+    "where": "Over the game and mod the room is played as",
+    "most-letters": 12
+  },
+  "counts-for-rating": {
+    "english": "Counts for the rating",
+    "where": "Over whether the game counts for the rating",
+    "most-letters": 24
+  },
+  "none-written": {
+    "english": "None written",
+    "where": "On the rules of a room where the host wrote none",
+    "most-letters": 16
+  },
+  "yes": {
+    "english": "Yes",
+    "where": "Where a fact answers yes, in the facts of a room",
+    "most-letters": 6
+  },
+  "no": {
+    "english": "No",
+    "where": "Where a fact answers no, in the facts of a room",
+    "most-letters": 4
+  },
+  "rules-hint": {
+    "english": "In your own words",
+    "where": "In the field of the rules of a room",
+    "most-letters": 20
+  },
+  "range-hint": {
+    "english": "Any, or 800 to 1500",
+    "where": "In the field of the rating of a room",
+    "most-letters": 24
+  },
+  "background": {
+    "english": "Background",
+    "where": "Over what stands behind the room",
+    "most-letters": 12
+  },
+  "back-map": {
+    "english": "Map",
+    "where": "The map behind the room, among the backgrounds",
+    "most-letters": 6
+  },
+  "back-concept": {
+    "english": "Concept art",
+    "where": "Concept art behind the room, among the backgrounds",
+    "most-letters": 16
+  },
+  "back-screenshots": {
+    "english": "Screenshots",
+    "where": "Screenshots behind the room, among the backgrounds",
+    "most-letters": 16
+  },
+  "chat-text": {
+    "english": "Chat text",
+    "where": "Over the size of the chat text",
+    "most-letters": 12
+  },
+  "snowflakes": {
+    "english": "Snowflakes",
+    "where": "Over how many snowflakes fall",
+    "most-letters": 16
+  },
+  "names-colours": {
+    "english": "Names in the colours of the players",
+    "where": "On the tick of names in the colours of the players",
+    "most-letters": 40
+  },
+  "fill-screen": {
+    "english": "Background fills the screen",
+    "where": "On the tick of a background that fills the screen",
+    "most-letters": 32
+  },
+  "room-in-window": {
+    "english": "Room in a window",
+    "where": "On the tick of the room in a window",
+    "most-letters": 20
+  },
+  "classic-view": {
+    "english": "Classic view",
+    "where": "On the button of the classic view of the room",
+    "most-letters": 16
+  },
+  "what-new": {
+    "english": "What is new",
+    "where": "On the button of what is new in the game",
+    "most-letters": 16
+  },
+  "teams-title": {
+    "english": "Teams and places",
+    "where": "Over the window about the teams and the places of the room",
+    "most-letters": 20
+  },
+  "team-players": {
+    "english": "{count} players, rating {rating} on average",
+    "where": "For one team: how many players and their rating on average",
+    "most-letters": 48,
+    "placeholders": {
+      "count": {
+        "says": "How many players in the team",
+        "most-letters": 2
+      },
+      "rating": {
+        "says": "The rating of the team on average",
+        "most-letters": 4
+      }
+    }
+  },
+  "how-even": {
+    "english": "How even",
+    "where": "Over how even two teams are, in the teams window",
+    "most-letters": 12
+  },
+  "even-percent": {
+    "english": "{quality} %",
+    "where": "How even two teams are, in percent",
+    "most-letters": 14,
+    "placeholders": {
+      "quality": {
+        "says": "How even the two teams are, in percent",
+        "most-letters": 3
+      }
+    }
+  },
+  "only-two-teams": {
+    "english": "only for two teams",
+    "where": "For how even the teams are, while there are not two teams",
+    "most-letters": 24
+  },
+  "auto-title": {
+    "english": "Automatic teams",
+    "where": "Over how the teams are made automatically",
+    "most-letters": 20
+  },
+  "auto-off": {
+    "english": "Off",
+    "where": "For automatic teams, while they are off",
+    "most-letters": 6
+  },
+  "auto-top-bottom": {
+    "english": "Top vs Bottom",
+    "where": "For automatic teams made from the list of places",
+    "most-letters": 16
+  },
+  "auto-left-right": {
+    "english": "Left vs Right",
+    "where": "For automatic teams made from the sides of the map",
+    "most-letters": 16
+  },
+  "auto-odd-even": {
+    "english": "Odd vs Even",
+    "where": "For automatic teams made from the numbers of the places",
+    "most-letters": 14
+  },
+  "auto-manual": {
+    "english": "Manual Select",
+    "where": "For teams picked by hand, not automatically",
+    "most-letters": 16
+  },
+  "fill-teams": {
+    "english": "Teams to fill with AI",
+    "where": "Over how many teams the fill uses when it fills the open places",
+    "most-letters": 28
+  },
+  "balance": {
+    "english": "Balance by rating",
+    "where": "On the button that makes two teams even by rating",
+    "most-letters": 20
+  },
+  "open-all": {
+    "english": "Open all places",
+    "where": "On the button that opens every closed place again",
+    "most-letters": 20
+  },
+  "close-open": {
+    "english": "Close open places",
+    "where": "On the button that closes every open place",
+    "most-letters": 20
+  },
+  "remove-filled": {
+    "english": "Remove the filled AIs",
+    "where": "On the button that takes the AIs put in by filling out again",
+    "most-letters": 28
+  }
+}

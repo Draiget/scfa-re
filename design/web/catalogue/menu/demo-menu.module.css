@@ -1,0 +1,23 @@
+/* What the preview gives the menu: the battle behind it. */
+@layer page {
+  .battle,
+  .film {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  /* Over the still, and seen from its first picture on, so that nothing is empty before it. */
+  .film {
+    position: absolute;
+    inset: 0;
+    transition-property: opacity;
+    transition-duration: var(--time-rise);
+    transition-timing-function: var(--curve-out);
+  }
+
+  .film:not([data-plays]) {
+    opacity: 0;
+  }
+}

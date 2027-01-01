@@ -1,0 +1,352 @@
+{
+  "$schema": "../../schema/numbers.schema.json",
+  "$description": "What a number may be: its unit, least, most and step",
+  "kinds": {
+    "touch-target": {
+      "says": "The least height and width in which a control answers",
+      "for": ["least-reach"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 24,
+      "most": 64,
+      "step": 1,
+      "least-in": {
+        "input": {
+          "touch": 44
+        }
+      }
+    },
+    "text-size": {
+      "says": "The size of words",
+      "for": ["font-size-*"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 12,
+      "most": 40,
+      "step": 1
+    },
+    "text-line-height": {
+      "says": "The height of a line of words, where a box holds a whole number of them",
+      "for": ["text-line-*"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 14,
+      "most": 40,
+      "step": 0.1
+    },
+    "letter-space": {
+      "says": "The room between letters",
+      "for": ["button-main-letter-space", "home-console-letter-space", "head-line-letter-space"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 0.4,
+      "most": 3,
+      "step": 0.1
+    },
+    "edge-lamp": {
+      "says": "The width of a lamp at the edge of a card",
+      "for": ["rule-row-edge-width", "head-line-height"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 3,
+      "most": 10,
+      "step": 1
+    },
+    "card-emblem": {
+      "says": "The size of a faint sign in the corner of a card",
+      "for": ["rule-row-emblem-*"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 40,
+      "most": 120,
+      "step": 1
+    },
+    "text-weight": {
+      "says": "The weight of words",
+      "for": ["weight-*"],
+      "type": "fontWeight",
+      "least": 100,
+      "most": 900,
+      "step": 50
+    },
+    "text-line": {
+      "says": "The height of a line of words, as a multiple of their size",
+      "for": ["line-height-*", "place-diamond-corner-line"],
+      "type": "number",
+      "least": 1,
+      "most": 2,
+      "step": 0.05
+    },
+    "space": {
+      "says": "Room between and inside things",
+      "for": [
+        "space-*",
+        "tag-space-block",
+        "tag-space-inline",
+        "games-empty-inset-block",
+        "games-empty-inset-inline",
+        "home-console-gap",
+        "game-captions-gap",
+        "head-line-word-space"
+      ],
+      "type": "dimension",
+      "unit": "px",
+      "least": 2,
+      "most": 64,
+      "step": 1
+    },
+    "stroke": {
+      "says": "The width of a line",
+      "for": ["stroke-*", "swatch-offset"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 1,
+      "most": 4,
+      "step": 1
+    },
+    "corner": {
+      "says": "The size of a corner",
+      "for": ["corner-*", "armour-*", "mark-corner", "tick-corner", "flag-corner"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 0,
+      "most": 32,
+      "step": 1
+    },
+    "corner-form": {
+      "says": "The form of a corner: 0 is cut straight, 1 is round, below 0 it is cut inwards",
+      "for": ["corner-form", "armour-form"],
+      "type": "number",
+      "least": -10,
+      "most": 10,
+      "step": 1
+    },
+    "control": {
+      "says": "The drawn height of a control",
+      "for": [
+        "control-*",
+        "least-*",
+        "player-captions-height",
+        "rule-row-height",
+        "toast-height",
+        "player-row-most-height",
+        "games-tools-showing-height",
+        "form-row-note-height",
+        "game-detail-note-height",
+        "chip-height",
+        "choice-list-item-height",
+        "game-captions-height",
+        "game-captions-*",
+        "game-row-height",
+        "player-row-least-height",
+        "team-label-height",
+        "game-row-picture",
+        "presets-window-row-picture"
+      ],
+      "type": "dimension",
+      "unit": "px",
+      "least": 24,
+      "most": 96,
+      "step": 1
+    },
+    "column": {
+      "says": "The width of a column of words",
+      "for": [
+        "control-setting-name",
+        "room-page-talk-low",
+        "room-page-talk-high",
+        "place-mark-plate-width",
+        "player-list-title-width",
+        "room-foot-reminder-width",
+        "room-foot-launch-width",
+        "room-foot-launch-full-width",
+        "room-head-width-*",
+        "head-line-lamp-width"
+      ],
+      "type": "dimension",
+      "unit": "px",
+      "least": 80,
+      "most": 320,
+      "step": 1
+    },
+    "preset-button-width": {
+      "says": "The width of the button of the presets",
+      "for": ["preset-button-most-width"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 80,
+      "most": 400,
+      "step": 1
+    },
+    "panel": {
+      "says": "The width of a panel that floats over the page",
+      "for": ["seat-panel-width"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 240,
+      "most": 640,
+      "step": 1
+    },
+    "proportion": {
+      "says": "A proportion of a thing",
+      "for": ["map-picture-ratio"],
+      "type": "number",
+      "least": 1,
+      "most": 1,
+      "step": 1
+    },
+    "sign": {
+      "says": "The size of a sign or a mark",
+      "for": [
+        "icon-*",
+        "mark-*",
+        "tick-size",
+        "tick-pressed-size",
+        "avatar-size",
+        "button-count-width",
+        "flag-width",
+        "flag-height",
+        "player-row-flag-*",
+        "title-lamp-size",
+        "home-console-sign",
+        "dress-picker-sign-*",
+        "profile-chip-face"
+      ],
+      "type": "dimension",
+      "unit": "px",
+      "least": 12,
+      "most": 64,
+      "step": 1
+    },
+    "sign-stroke": {
+      "says": "The width of the lines of a sign, in a square of 24",
+      "for": ["icon-stroke-line"],
+      "type": "number",
+      "least": 1,
+      "most": 3,
+      "step": 0.1
+    },
+    "slider": {
+      "says": "The thickness of the pieces of a slider",
+      "for": ["size-slider-*"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 2,
+      "most": 32,
+      "step": 1
+    },
+    "share": {
+      "says": "A share of the height or the width of the screen",
+      "for": ["room-page-side", "room-page-side-flat", "room-page-map-form", "head-line-light-form"],
+      "type": "number",
+      "least": 0.1,
+      "most": 1,
+      "step": 0.005
+    },
+    "piece": {
+      "says": "The small pieces of which a sign is made, and the room between them",
+      "for": ["sim-speed-bar-*", "place-diamond-corner-space", "home-console-edge"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 2,
+      "most": 16,
+      "step": 1
+    },
+    "turn": {
+      "says": "A turn in degrees",
+      "for": ["turn-*", "game-captions-turn-arrow-up"],
+      "type": "number",
+      "unit": "deg",
+      "least": -180,
+      "most": 180,
+      "step": 1
+    },
+    "brightness": {
+      "says": "How bright a thing is, 1 as drawn",
+      "for": ["button-main-brightness-hover", "button-main-brightness-pressed", "ready-button-brightness-hover"],
+      "type": "number",
+      "least": 1,
+      "most": 2,
+      "step": 0.01
+    },
+    "strength": {
+      "says": "How much of a thing can be seen",
+      "for": [
+        "faded-*",
+        "player-row-tint",
+        "player-row-edge-tint",
+        "player-row-sign-shade",
+        "button-main-off-opacity",
+        "menu-foot-dress-rest",
+        "menu-foot-dress-shown",
+        "mode-line-next-shown",
+        "dress-picker-opacity-chosen",
+        "game-row-faded",
+        "window-bracket-shown",
+        "game-captions-arrow-shown"
+      ],
+      "type": "number",
+      "least": 0,
+      "most": 1,
+      "step": 0.05
+    },
+    "time": {
+      "says": "How long a change takes",
+      "for": ["time-*"],
+      "type": "duration",
+      "unit": "ms",
+      "least": 0,
+      "most": 600,
+      "step": 10
+    },
+    "beat": {
+      "says": "How long half of a change takes that runs again and again",
+      "for": ["beat-*"],
+      "type": "duration",
+      "unit": "ms",
+      "least": 0,
+      "most": 2000,
+      "step": 100
+    },
+    "layer": {
+      "says": "What lies above what",
+      "for": ["layer-*"],
+      "type": "number",
+      "least": 1,
+      "most": 9,
+      "step": 1
+    }
+  },
+  "inside": {
+    "colour": {
+      "says": "Red, green and blue of a colour, and how much of it can be seen",
+      "least": 0,
+      "most": 1,
+      "step": 0.0001
+    },
+    "share": {
+      "says": "A share that is mixed in or left visible",
+      "least": 0.01,
+      "most": 0.99,
+      "step": 0.01
+    },
+    "shadow": {
+      "says": "The place and width of a shadow, in px",
+      "least": -32,
+      "most": 64,
+      "step": 1
+    },
+    "blur": {
+      "says": "The softness of a shadow, in px",
+      "least": 0,
+      "most": 64,
+      "step": 1
+    },
+    "curve": {
+      "says": "The points that bend a curve",
+      "least": -1,
+      "most": 2,
+      "step": 0.005
+    }
+  }
+}

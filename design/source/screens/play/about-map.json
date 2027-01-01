@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Size, places and author of the map",
+  "name": "About the map",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "The name of the map",
+  "parts": ["widgets/dialogs/about-map"]
+}

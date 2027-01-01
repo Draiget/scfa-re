@@ -1,0 +1,130 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Pressable: what every control that is pressed has in common, whatever it looks like",
+  "where": "Below the buttons, the cells of a line and the marks on the map. It is never shown alone",
+  "anatomy": {
+    "frame": "All of it can be pressed, also by a finger where it is drawn smaller than a finger needs",
+    "veil": "Lies over the ground and below the words, and shows the state"
+  },
+  "properties": {
+    "label": {
+      "says": "What happens on a press, for a screen reader",
+      "type": "text",
+      "samples": ["actions/launch"]
+    },
+    "tip": {
+      "says": "What more there is to know, shown while the pointer rests on it",
+      "type": "text",
+      "optional": true,
+      "samples": ["actions/launch"]
+    },
+    "lit": {
+      "says": "It stands out: proposed, in force, or pointed at in another place of the screen",
+      "type": "flag",
+      "default": false
+    },
+    "still": {
+      "says": "It only shows what it holds, to a player who has nothing to change there. It looks as ever, and answers nothing",
+      "type": "flag",
+      "default": false
+    },
+    "disabled": {
+      "says": "It cannot be pressed now",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "label",
+  "rules": {
+    "enter-alone": {
+      "when": "Another key goes up while Enter is down",
+      "holds": "It stays pressed"
+    }
+  },
+  "events": {
+    "activate": "The player pressed it. Whoever placed it does what it is for, and checks first whether that may be done"
+  },
+  "states": {
+    "instead": ["disabled", "pressed", "hover"],
+    "together": ["lit", "focus"],
+    "says": {
+      "disabled": "It is faint and answers nothing",
+      "pressed": "It lights up while the finger, the mouse button or the key is down",
+      "lit": "It glows, in the light of the faction",
+      "hover": "It gets lighter, so that the player sees what a click would press",
+      "focus": "A bright ring stands around what a key would press, also under the mouse"
+    }
+  },
+  "input": {
+    "click": {
+      "input": "mouse",
+      "does": ["press", "release"],
+      "emits": ["activate"]
+    },
+    "click-taken-back": {
+      "input": "mouse",
+      "does": ["press", "move-away", "release"],
+      "emits": []
+    },
+    "click-disabled": {
+      "input": "mouse",
+      "given": {
+        "disabled": true
+      },
+      "does": ["press", "release"],
+      "emits": []
+    },
+    "tap": {
+      "input": "finger",
+      "does": ["press", "release"],
+      "emits": ["activate"]
+    },
+    "tap-taken-back": {
+      "input": "finger",
+      "does": ["press", "move-away", "release"],
+      "emits": []
+    },
+    "tap-disabled": {
+      "input": "finger",
+      "given": {
+        "disabled": true
+      },
+      "does": ["press", "release"],
+      "emits": []
+    },
+    "enter": {
+      "input": "keyboard",
+      "does": ["focus", "press-enter", "release-enter"],
+      "emits": ["activate"]
+    },
+    "enter-kept-down": {
+      "input": "keyboard",
+      "does": ["focus", "press-enter", "repeat-enter", "repeat-enter", "release-enter"],
+      "emits": ["activate"]
+    },
+    "space": {
+      "input": "keyboard",
+      "does": ["focus", "press-space", "release-space"],
+      "emits": ["activate"]
+    },
+    "space-taken-back": {
+      "input": "keyboard",
+      "does": ["focus", "press-space", "move-focus-away", "release-space"],
+      "emits": []
+    },
+    "keys-disabled": {
+      "input": "keyboard",
+      "given": {
+        "disabled": true
+      },
+      "does": ["focus", "press-enter", "release-enter", "press-space", "release-space"],
+      "emits": []
+    },
+    "wheel": {
+      "input": "wheel",
+      "does": ["turn-wheel"],
+      "emits": [],
+      "passes-on": true
+    }
+  }
+}

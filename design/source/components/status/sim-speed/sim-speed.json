@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "SimSpeed: how fast the computer of a player computes the game that is set up now",
+  "where": "In the line of a player and in the panel about him",
+  "anatomy": {
+    "frame": "The bars and the word",
+    "bars": "Four, higher to the right. The more of them are lit, the faster",
+    "word": "Says the same, so that nobody has to tell colours apart"
+  },
+  "words": [
+    "speeds/unknown",
+    "speeds/slow",
+    "speeds/dips",
+    "speeds/good",
+    "speeds/fast",
+    "speeds/testing",
+    "speeds/carried"
+  ],
+  "properties": {
+    "speed": {
+      "says": "How fast it is",
+      "type": "choice",
+      "one-of": {
+        "unknown": "Not measured yet",
+        "slow": "Everybody waits for this computer",
+        "dips": "It falls behind at times",
+        "good": "It keeps up",
+        "fast": "It has speed to spare",
+        "testing": "It is measured now",
+        "carried": "The game does not wait for it"
+      },
+      "default": "unknown"
+    },
+    "words": {
+      "says": "Whether the word is seen. A screen reader says it always",
+      "type": "choice",
+      "one-of": {
+        "shown": "Beside the bars",
+        "spoken": "The bars stand alone, where the room is narrow"
+      },
+      "default": "shown"
+    }
+  }
+}

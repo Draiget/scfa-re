@@ -1,0 +1,292 @@
+/* MenuBar: one height on every page, and places that never grow or shrink. */
+@layer parts {
+  .frame {
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    block-size: var(--menu-bar-height);
+    padding-inline: var(--menu-bar-side);
+    border-block-end: var(--stroke-line) solid var(--line-strong);
+    background-color: var(--menu-bar-ground);
+    color: var(--text-main);
+    font-family: var(--font-face);
+  }
+
+  .home {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-medium);
+    margin-inline-end: var(--menu-bar-sign-margin);
+    padding-inline: var(--space-small);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+  }
+
+  .home::before {
+    background-color: var(--ground-none);
+  }
+
+  .emblem {
+    display: grid;
+    flex: none;
+    inline-size: var(--menu-bar-sign-size);
+    block-size: var(--menu-bar-sign-size);
+  }
+
+  /* A place of its own, so that a longer version moves nothing after it. */
+  .words {
+    display: grid;
+    inline-size: var(--menu-bar-words-width);
+    min-inline-size: 0;
+  }
+
+  .game {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: var(--font-size-lead);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .version {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-subtle);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tabs {
+    display: flex;
+    flex: auto;
+    align-self: stretch;
+    min-inline-size: 0;
+  }
+
+  .tab {
+    flex: auto;
+    min-inline-size: 0;
+    gap: var(--space-small);
+    padding-inline: var(--menu-bar-tab-space);
+    border-block-end: var(--menu-bar-tab-marker) solid var(--ground-none);
+    color: var(--text-muted);
+    font-family: var(--font-face);
+    font-size: var(--font-size-strong);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    transition-property: color, border-color, background-color;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  .tab::before {
+    background-color: var(--ground-none);
+  }
+
+  .tab-sign {
+    flex: none;
+    inline-size: var(--icon-medium);
+    block-size: var(--icon-medium);
+  }
+
+  .tab-label {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Beside the veil that Pressable lays over a lit control. */
+  .chosen {
+    border-block-end-color: var(--lit-line);
+    background-image: linear-gradient(var(--ground-none), var(--menu-bar-chosen-ground));
+    box-shadow: var(--menu-bar-tab-marker-shadow);
+    color: var(--lit-edge);
+  }
+
+  @media (hover: hover) {
+    .tab:enabled:hover:not(.chosen) {
+      color: var(--text-main);
+    }
+  }
+
+  .back-slot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    inline-size: var(--menu-bar-back-width);
+  }
+
+  .grow {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .asides {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-tight);
+  }
+
+  /* As wide with three figures as with one, so that a new notice moves nothing. */
+  .bell {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    inline-size: var(--menu-bar-bell-width);
+  }
+
+  .more {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+  }
+
+  .badge {
+    position: absolute;
+    inset-block-start: var(--stroke-line);
+    inset-inline-end: var(--stroke-line);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: var(--menu-bar-badge-height);
+    block-size: var(--menu-bar-badge-height);
+    padding-inline: var(--space-tight);
+    border-radius: var(--menu-bar-badge-corner);
+    background-color: var(--menu-bar-badge-ground);
+    color: var(--menu-bar-badge-text);
+    font-family: var(--font-face);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-bold);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-height-single);
+    pointer-events: none;
+  }
+
+  .profile {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-small);
+    block-size: var(--menu-bar-profile-height);
+    margin-inline-start: var(--space-tight);
+    padding-inline: var(--space-small);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+  }
+
+  .profile::before {
+    background-color: var(--ground-none);
+  }
+
+  .face {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--menu-bar-face-size);
+    block-size: var(--menu-bar-face-size);
+    border: var(--stroke-line) solid var(--lit-line);
+    border-radius: var(--corner-tag);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--selected-ground);
+    color: var(--lit-edge);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-bold);
+  }
+
+  .profile-words {
+    display: grid;
+    inline-size: var(--menu-bar-profile-words);
+    min-inline-size: 0;
+  }
+
+  .profile-name {
+    min-inline-size: 0;
+    overflow: hidden;
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .profile-note {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-subtle);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chevron {
+    flex: none;
+    inline-size: var(--icon-small);
+    block-size: var(--icon-small);
+    color: var(--text-subtle);
+  }
+
+  .frame:is(
+      [data-width="broad"],
+      [data-width="middle"],
+      [data-width="narrow"],
+      [data-width="folded"],
+      [data-width="least"]
+    )
+    .tab-sign,
+  .frame:is([data-width="middle"], [data-width="narrow"], [data-width="folded"], [data-width="least"])
+    :is(.profile-words, .chevron) {
+    display: none;
+  }
+
+  .frame:is([data-width="narrow"], [data-width="folded"], [data-width="least"]) .words {
+    display: none;
+  }
+
+  .frame:is([data-width="narrow"], [data-width="folded"], [data-width="least"]) {
+    padding-inline: var(--space-medium);
+  }
+
+  /* A window narrower than all of it together has it in two rows, the sections in the first. */
+  .frame[data-width="least"] {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    block-size: auto;
+    min-block-size: var(--menu-bar-height);
+  }
+
+  .frame[data-width="least"] .tab {
+    min-block-size: var(--control-height);
+  }
+
+  .frame:is([data-width="narrow"], [data-width="folded"], [data-width="least"]) .home {
+    margin-inline-end: 0;
+  }
+
+  .frame:is([data-width="narrow"], [data-width="folded"]) .tab {
+    padding-inline: var(--space-small);
+  }
+
+  .frame[data-width="least"] .tab {
+    padding-inline: var(--space-tight);
+    font-size: var(--font-size-small);
+  }
+}

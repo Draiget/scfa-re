@@ -1,0 +1,204 @@
+{
+  "$schema": "../../schema/numbers.schema.json",
+  "$description": "What a number may be: the blocks, columns and lights of the room before a game",
+  "kinds": {
+    "drawing": {
+      "says": "How large a drawing is drawn, as a part of its own size",
+      "for": [
+        "map-picture-corner-size",
+        "player-row-sign-scale",
+        "room-page-motif-scale",
+        "plating-motif-scale",
+        "unit-mark-scale"
+      ],
+      "type": "number",
+      "least": 0.25,
+      "most": 4,
+      "step": 0.05
+    },
+    "hair": {
+      "says": "The width of the lines of a pattern that is drawn larger",
+      "for": ["room-page-motif-stroke", "plating-motif-stroke"],
+      "type": "number",
+      "least": 0.2,
+      "most": 2,
+      "step": 0.1
+    },
+    "plating": {
+      "says": "The pieces of the armour of a plate: its brackets, slashes and scale, and how far its sign goes beyond the edge",
+      "for": [
+        "plating-corner",
+        "plating-emblem-beyond",
+        "plating-gauge-room",
+        "plating-gauge-width",
+        "plating-hatch-height",
+        "plating-beam-height",
+        "plating-hatch-start",
+        "plating-hatch-width",
+        "plating-inset",
+        "plating-mark-height"
+      ],
+      "type": "dimension",
+      "unit": "px",
+      "least": -160,
+      "most": 160,
+      "step": 1
+    },
+    "round": {
+      "says": "How long a round takes of what moves by itself on a plate, too slowly to call the eye",
+      "for": ["round-*"],
+      "type": "duration",
+      "unit": "ms",
+      "least": 0,
+      "most": 20000,
+      "step": 1000
+    },
+    "short-reach": {
+      "says": "How far a short light or a row of slashes reaches",
+      "for": ["player-row-edge-reach", "head-line-stripes-width"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 20,
+      "most": 120,
+      "step": 1
+    },
+    "blocks-width": {
+      "says": "The width of the blocks beside the map",
+      "for": ["room-page-set-least"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 400,
+      "most": 800,
+      "step": 1
+    },
+    "map-column": {
+      "says": "The width of a piece of the line below the map",
+      "for": ["map-info-*"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 80,
+      "most": 400,
+      "step": 1
+    },
+    "block": {
+      "says": "The height of a block of a screen",
+      "for": ["room-page-talk", "room-page-part-least"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 120,
+      "most": 480,
+      "step": 1
+    },
+    "map-start": {
+      "says": "The size of the number of a place that is drawn in thousandths of its map",
+      "for": ["map-start-number"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 1,
+      "most": 88,
+      "step": 1
+    },
+    "map-start-edge": {
+      "says": "The width of the edge of the sign of a place that is drawn in thousandths of its map",
+      "for": ["map-start-line"],
+      "type": "number",
+      "least": 1,
+      "most": 12,
+      "step": 1
+    },
+    "map-sign": {
+      "says": "The size of the sign of a deposit on a map that is only looked at",
+      "for": ["map-picture-small-mass", "map-picture-small-hydrocarbon"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 6,
+      "most": 24,
+      "step": 1
+    },
+    "ring": {
+      "says": "How far a frame reaches over the edge of what it frames",
+      "for": ["map-picture-reach"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 0,
+      "most": 16,
+      "step": 1
+    },
+    "reach": {
+      "says": "How far a light reaches along a line",
+      "for": ["player-row-fade-reach", "room-page-emblem-size", "plating-emblem-size"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 200,
+      "most": 1200,
+      "step": 10
+    },
+    "list-column": {
+      "says": "The width of a narrow column in the list of players",
+      "for": ["sim-speed-word", "team-label-width", "player-columns-*", "seat-panel-label-width"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 24,
+      "most": 120,
+      "step": 1
+    },
+    "growth": {
+      "says": "How much a thing grows while it is pointed at, 1 as drawn",
+      "for": ["place-mark-grown"],
+      "type": "number",
+      "least": 1,
+      "most": 1.3,
+      "step": 0.01
+    },
+    "unit": {
+      "says": "The picture of a unit, its mark and the sign of a faction before a word",
+      "for": ["unit-picture-*", "unit-mark-size", "unit-mark-inset", "segments-sign"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 3,
+      "most": 64,
+      "step": 1
+    },
+    "page-of-bans": {
+      "says": "Sizes in the page of the unit restrictions and its lists",
+      "for": ["restrictions-page-*"],
+      "type": "dimension",
+      "unit": "px",
+      "least": 3,
+      "most": 452,
+      "step": 1
+    }
+  },
+  "inside": {
+    "colour": {
+      "says": "Red, green and blue of a colour, and how much of it can be seen",
+      "least": 0,
+      "most": 1,
+      "step": 0.0001
+    },
+    "share": {
+      "says": "A share that is mixed in or left visible",
+      "least": 0.01,
+      "most": 0.99,
+      "step": 0.01
+    },
+    "shadow": {
+      "says": "The place and width of a shadow, in px",
+      "least": -32,
+      "most": 64,
+      "step": 1
+    },
+    "blur": {
+      "says": "The softness of a shadow, in px",
+      "least": 0,
+      "most": 64,
+      "step": 1
+    },
+    "curve": {
+      "says": "The points that bend a curve",
+      "least": -1,
+      "most": 2,
+      "step": 0.005
+    }
+  }
+}

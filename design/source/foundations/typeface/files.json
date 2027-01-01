@@ -1,0 +1,34 @@
+{
+  "$schema": "../../schema/fonts.schema.json",
+  "$description": "The typeface files, where each came from and what it is for",
+  "family": "Exo 2",
+  "version": "2.0-182060cd38adf3cde0d22add3f8009d30bd48cde",
+  "origin": "exo2-182060cd.tar.gz in the dependency cache, sha256 d0204b85ea9d93f2cc382b79c9074dfe2d45091e74d893b3d8053a23dd2f63a5",
+  "licence": "SIL Open Font License 1.1, in OFL.txt beside the files",
+  "files": [
+    {
+      "name": "Exo2-SemiBold.ttf",
+      "digest": "20a233e8c4b109c1203d9de6b126afff8b383eff0ccbc2bcfd7f5fde48b917f7",
+      "role": "The running words",
+      "weight": 600
+    },
+    {
+      "name": "Exo2-SemiBoldItalic.ttf",
+      "digest": "c7b90c521361924b374a58bb380952f8e07ea12f44344c7c890fbf365f6630bf",
+      "role": "The running words, leaning",
+      "weight": 600,
+      "style": "italic"
+    },
+    {
+      "name": "Exo2-Bold.ttf",
+      "digest": "0bae8c900d1c84abfb5264c6867ec2113fd0507680861f79b206093ebe0ce374",
+      "role": "Names and titles",
+      "weight": 700
+    },
+    {
+      "name": "OFL.txt",
+      "digest": "cecc43de8bf5449d88fb03a6d33b0b569df304545d3b57760863e833a6434d45",
+      "role": "The licence"
+    }
+  ]
+}

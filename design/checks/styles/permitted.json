@@ -1,0 +1,328 @@
+{
+  "$description": "Which tokens, words and functions each property of CSS may take",
+  "everywhere": ["inherit"],
+  "media": ["(hover: hover)", "(forced-colors: active)"],
+  "supports": ["(position-area: block-end)"],
+  "atRules": ["keyframes", "layer", "media", "supports"],
+  "keyframes": ["from", "to"],
+  "groups": [
+    {
+      "properties": [
+        "color",
+        "background-color",
+        "border-color",
+        "border-block-color",
+        "border-inline-color",
+        "border-block-start-color",
+        "border-block-end-color",
+        "border-inline-start-color",
+        "border-inline-end-color",
+        "outline-color",
+        "caret-color",
+        "accent-color",
+        "fill",
+        "stroke"
+      ],
+      "tokens": ["color"],
+      "words": ["currentColor", "transparent", "none"]
+    },
+    {
+      "properties": ["background-image"],
+      "tokens": ["color"],
+      "words": ["none"],
+      "functions": ["linear-gradient"]
+    },
+    {
+      "properties": ["box-shadow", "text-shadow"],
+      "tokens": ["shadow"],
+      "words": ["none"]
+    },
+    {
+      "properties": ["font-family"],
+      "tokens": ["fontFamily"]
+    },
+    {
+      "properties": ["font-weight"],
+      "tokens": ["fontWeight"]
+    },
+    {
+      "properties": ["font-size", "letter-spacing"],
+      "tokens": ["dimension"]
+    },
+    {
+      "properties": ["line-height", "opacity", "z-index", "stroke-width", "aspect-ratio", "scale", "rotate"],
+      "tokens": ["number"],
+      "words": ["0", "none", "auto"]
+    },
+    {
+      "properties": ["filter"],
+      "tokens": ["number"],
+      "words": ["none"],
+      "functions": ["brightness"]
+    },
+    {
+      "properties": ["corner-shape"],
+      "tokens": ["number"],
+      "functions": ["superellipse"]
+    },
+    {
+      "properties": [
+        "padding",
+        "padding-block",
+        "padding-inline",
+        "padding-block-start",
+        "padding-block-end",
+        "padding-inline-start",
+        "padding-inline-end",
+        "margin",
+        "margin-block",
+        "margin-inline",
+        "margin-block-start",
+        "margin-block-end",
+        "margin-inline-start",
+        "margin-inline-end",
+        "gap",
+        "row-gap",
+        "column-gap",
+        "inset",
+        "inset-block",
+        "inset-inline",
+        "inset-block-start",
+        "inset-block-end",
+        "inset-inline-start",
+        "inset-inline-end",
+        "border-width",
+        "outline-width",
+        "outline-offset",
+        "border-radius",
+        "translate"
+      ],
+      "tokens": ["dimension"],
+      "words": ["0", "auto", "100%", "none", "50%"],
+      "functions": ["calc"]
+    },
+    {
+      "properties": [
+        "inline-size",
+        "block-size",
+        "min-inline-size",
+        "min-block-size",
+        "max-inline-size",
+        "max-block-size",
+        "flex-basis"
+      ],
+      "tokens": ["dimension"],
+      "words": ["0", "auto", "100%", "none", "min-content", "max-content", "fit-content"],
+      "functions": ["calc"]
+    },
+    {
+      "properties": [
+        "border",
+        "border-block",
+        "border-inline",
+        "border-block-start",
+        "border-block-end",
+        "border-inline-start",
+        "border-inline-end",
+        "outline"
+      ],
+      "tokens": ["dimension", "color"],
+      "words": ["0", "none", "solid", "dashed", "transparent"]
+    },
+    {
+      "properties": ["border-style", "outline-style"],
+      "words": ["none", "solid", "dashed"]
+    },
+    {
+      "properties": ["transition-duration", "transition-delay", "animation-duration", "animation-delay"],
+      "tokens": ["duration"]
+    },
+    {
+      "properties": ["transition-timing-function", "animation-timing-function"],
+      "tokens": ["cubicBezier"]
+    },
+    {
+      "properties": ["transition-property"],
+      "words": [
+        "none",
+        "background-color",
+        "background-image",
+        "border-color",
+        "box-shadow",
+        "color",
+        "filter",
+        "opacity",
+        "translate"
+      ]
+    },
+    {
+      "properties": ["animation-name"],
+      "names": true
+    },
+    {
+      "properties": ["animation-iteration-count"],
+      "words": ["infinite"]
+    },
+    {
+      "properties": ["animation-direction"],
+      "words": ["alternate"]
+    },
+    {
+      "properties": ["animation-fill-mode"],
+      "words": ["none", "both", "backwards", "forwards"]
+    },
+    {
+      "properties": ["display"],
+      "words": ["none", "block", "inline-block", "flex", "inline-flex", "grid", "inline-grid", "contents"]
+    },
+    {
+      "properties": ["position"],
+      "words": ["static", "relative", "absolute", "fixed", "sticky"]
+    },
+    {
+      "properties": [
+        "align-items",
+        "align-self",
+        "align-content",
+        "justify-items",
+        "justify-self",
+        "justify-content",
+        "place-items",
+        "place-content"
+      ],
+      "words": ["start", "center", "end", "stretch", "space-between", "baseline", "normal", "flex-start", "flex-end"]
+    },
+    {
+      "properties": ["anchor-name", "position-anchor"],
+      "words": ["--pressed"]
+    },
+    {
+      "properties": ["position-area"],
+      "words": ["block-end", "span-all", "span-inline-end"]
+    },
+    {
+      "properties": ["position-try-fallbacks"],
+      "words": ["flip-block", "flip-inline"]
+    },
+    {
+      "properties": ["flex-direction"],
+      "words": ["row", "column"]
+    },
+    {
+      "properties": ["flex-wrap"],
+      "words": ["wrap", "nowrap"]
+    },
+    {
+      "properties": ["flex"],
+      "words": ["none", "auto", "1"]
+    },
+    {
+      "properties": ["grid-template-columns", "grid-template-rows", "grid-auto-rows", "grid-auto-columns"],
+      "tokens": ["dimension"],
+      "words": ["0", "none", "auto", "1fr", "min-content", "max-content", "auto-fill", "auto-fit"],
+      "functions": ["minmax", "repeat"]
+    },
+    {
+      "properties": ["grid-area", "grid-column", "grid-row"],
+      "words": ["1", "-1"]
+    },
+    {
+      "properties": ["grid-auto-flow"],
+      "words": ["row", "column"]
+    },
+    {
+      "properties": ["overflow", "overflow-x", "overflow-y"],
+      "words": ["visible", "hidden", "clip", "auto"]
+    },
+    {
+      "properties": ["overflow-wrap"],
+      "words": ["normal", "anywhere"]
+    },
+    {
+      "properties": ["text-overflow"],
+      "words": ["ellipsis", "clip"]
+    },
+    {
+      "properties": ["white-space"],
+      "words": ["normal", "nowrap", "pre-line"]
+    },
+    {
+      "properties": ["text-align"],
+      "words": ["start", "center", "end"]
+    },
+    {
+      "properties": ["text-decoration-line"],
+      "words": ["none", "underline", "line-through"]
+    },
+    {
+      "properties": ["text-transform"],
+      "words": ["none", "uppercase"]
+    },
+    {
+      "properties": ["font-variant-numeric"],
+      "words": ["tabular-nums", "normal"]
+    },
+    {
+      "properties": ["font-style"],
+      "words": ["normal", "italic"]
+    },
+    {
+      "properties": ["cursor"],
+      "words": ["default", "pointer", "text", "grab"]
+    },
+    {
+      "properties": ["pointer-events"],
+      "words": ["none", "auto"]
+    },
+    {
+      "properties": ["touch-action"],
+      "words": ["none", "pan-x", "pan-y"]
+    },
+    {
+      "properties": ["user-select"],
+      "words": ["none", "text"]
+    },
+    {
+      "properties": ["appearance"],
+      "words": ["none"]
+    },
+    {
+      "properties": ["box-sizing"],
+      "words": ["border-box"]
+    },
+    {
+      "properties": ["visibility"],
+      "words": ["visible", "hidden"]
+    },
+    {
+      "properties": ["object-fit"],
+      "words": ["cover", "contain"]
+    },
+    {
+      "properties": ["list-style"],
+      "words": ["none"]
+    },
+    {
+      "properties": ["stroke-linecap", "stroke-linejoin"],
+      "words": ["round"]
+    },
+    {
+      "properties": ["color-scheme"],
+      "words": ["dark"]
+    },
+    {
+      "properties": ["content"],
+      "words": ["none", "\"\""]
+    },
+    {
+      "properties": ["transform-origin"],
+      "words": ["0", "center"]
+    },
+    {
+      "properties": ["clip-path"],
+      "tokens": ["dimension"],
+      "words": ["0", "50%", "100%"],
+      "functions": ["inset"]
+    }
+  ]
+}

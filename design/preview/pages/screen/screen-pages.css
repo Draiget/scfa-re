@@ -1,0 +1,161 @@
+/* The page of a screen: the panel beside one that is shown, and the page of one that is not there yet. */
+@layer preview {
+  .preview-stage-head {
+    display: grid;
+    flex: none;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: var(--space-medium);
+    min-inline-size: 0;
+
+    & > .preview-trail {
+      justify-self: end;
+    }
+
+    @media (width < 110rem) {
+      & li:not(:last-child) {
+        display: none;
+      }
+
+      & li + li::before {
+        content: none;
+      }
+    }
+  }
+
+  .preview-about {
+    grid-area: about;
+    display: grid;
+    align-content: start;
+    gap: var(--space-huge);
+    overflow: auto;
+    box-sizing: border-box;
+    inline-size: 24rem;
+    max-inline-size: 100vw;
+    padding: var(--space-huge);
+    border-inline-start: var(--stroke-line) solid var(--line-strong);
+    background: var(--surface-panel);
+
+    & .preview-lead {
+      font-size: var(--font-size-strong);
+    }
+
+    & .preview-tools {
+      flex-wrap: wrap;
+      overflow: visible;
+    }
+
+    & .preview-links {
+      grid-template-columns: 6rem minmax(0, 1fr);
+    }
+
+    & a {
+      color: var(--lit-edge);
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .preview-about-size {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-small);
+
+    & > output {
+      flex: 1 0 100%;
+      color: var(--text-muted);
+    }
+  }
+
+  .preview-mode {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    & > legend {
+      padding: 0;
+      padding-block-end: var(--space-tight);
+      color: var(--text-muted);
+    }
+
+    & > label {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: var(--space-small);
+      margin-inline: calc(-1 * var(--space-small));
+      padding-block: var(--space-tight);
+      padding-inline: var(--space-small);
+      border-radius: var(--corner-row);
+      cursor: pointer;
+
+      &:hover {
+        background: var(--hover-ground);
+      }
+
+      &:has(:checked) {
+        background: var(--selected-ground);
+      }
+
+      & > input {
+        margin: 0;
+        align-self: center;
+      }
+
+      & > b {
+        font-weight: var(--weight-medium);
+      }
+
+      & > span {
+        grid-column: 2;
+        color: var(--text-subtle);
+      }
+    }
+  }
+
+  .preview-stub-page {
+    & > .preview-head {
+      margin-block-end: var(--space-large);
+    }
+
+    & > .preview-stub .preview-state {
+      font-size: var(--font-size-head);
+    }
+  }
+
+  /* With room enough what it has to be stands beside its frame, so that both are seen at once. */
+  @container page (width >= 56rem) {
+    .preview-stub-page {
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      column-gap: var(--space-vast);
+      align-items: start;
+
+      & > .preview-head {
+        grid-column: 1 / -1;
+      }
+
+      & > .preview-stub {
+        grid-row: 2 / span 9;
+      }
+
+      & > .preview-section {
+        grid-column: 2;
+
+        &:nth-of-type(1) {
+          margin-block-start: 0;
+        }
+      }
+    }
+  }
+
+  /* The panel about the screen names them too. */
+  @container bar (width < 92rem) {
+    .preview-part-ways {
+      display: none;
+    }
+  }
+}

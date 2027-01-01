@@ -63,6 +63,8 @@ jobs:
       - run: node .github/scripts/playtest-labels.js
       # Which changes wait for the form of the game that people get, and the issue about master's builds of it.
       - run: node .github/scripts/shipped-form.js
+      # Changes inside and outside of design/: the job `design` has to run for the first alone.
+      - run: cmake -DPROVE=ON -P .github/scripts/design.cmake
 
   # Their program alone, in the container of the Linux client: some of them ask the compiler and the shell of a build.
   rules:
@@ -86,3 +88,33 @@ jobs:
       - run: cmake --preset linux-clang-x64-release-plain
       - run: cmake --build --preset linux-clang-x64-release-plain --target scfa_launch_tests
       - run: ctest --test-dir build/linux-clang-x64-release-plain --output-on-failure --no-tests=error -j 4 -R "^launch_"
+
+  # The checks, the build and the tests of design/, as its README names them, on each system that a contributor may have:
+  # the paths, the line ends and the browser differ there. The browser is the Chrome that the runners bring. A change
+  # that leaves design/ alone passes at once (.github/scripts/design.cmake).
+  design:
+    if: github.repository == 'Draiget/scfa-re' || github.event_name == 'workflow_dispatch'
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-26.04, xcode-27, windows-2025]
+    runs-on: ${{ matrix.system }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      # Empty for a run by hand, which then runs all.
+      BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: tools
+        uses: $/.github/actions/tools
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.tools.outputs.node }}
+      - run: cmake -DSTEP=install "-DBASE=$BASE" -P .github/scripts/design.cmake
+      - run: cmake -DSTEP=check "-DBASE=$BASE" -P .github/scripts/design.cmake
+      - run: cmake -DSTEP=build "-DBASE=$BASE" -P .github/scripts/design.cmake
+      - run: cmake -DSTEP=test "-DBASE=$BASE" -P .github/scripts/design.cmake

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Which faction plays on a place, or one by lot",
+  "name": "Faction",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "The sign of a faction",
+  "parts": ["widgets/dialogs/seat-panel"],
+  "missing": ["The room does not open the faction chooser yet"]
+}

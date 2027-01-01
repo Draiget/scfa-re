@@ -1,0 +1,66 @@
+/* The states of the screens. What is not done is the brightest thing on a page, the same in cards, list and map. */
+@layer preview {
+  .preview-state,
+  .preview-stub {
+    --state: var(--text-muted);
+
+    &[data-state="Done"] {
+      --state: var(--state-good);
+    }
+
+    &[data-state="Not done"] {
+      --state: var(--signal-warn);
+    }
+  }
+
+  .preview-state {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-small);
+    color: var(--state);
+    font-weight: var(--weight-medium);
+    white-space: nowrap;
+
+    &::before {
+      content: "";
+      box-sizing: border-box;
+      inline-size: var(--space-small);
+      block-size: var(--space-small);
+      border: var(--stroke-strong) solid var(--state);
+      border-radius: var(--corner-tag);
+      background: var(--state);
+    }
+
+    /* Only the mark is seen; the word stays for a screen reader. */
+    &[data-short] {
+      font-size: 0;
+      gap: 0;
+    }
+  }
+
+  .preview-stub {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    aspect-ratio: 16 / 9;
+    border: var(--stroke-line) dashed var(--line-strong);
+    border-radius: var(--corner-row);
+
+    &[data-state="Not done"] {
+      border: var(--stroke-strong) dashed var(--state);
+      background: repeating-linear-gradient(
+        135deg,
+        color-mix(in oklab, var(--state) 30%, transparent) 0 var(--space-small),
+        color-mix(in oklab, var(--state) 8%, transparent) var(--space-small) var(--space-large)
+      );
+    }
+
+    & > .preview-state {
+      padding-block: var(--space-tight);
+      padding-inline: var(--space-medium);
+      border-radius: var(--corner-row);
+      background: var(--surface-page);
+      font-size: var(--font-size-strong);
+    }
+  }
+}

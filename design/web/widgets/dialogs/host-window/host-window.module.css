@@ -1,0 +1,156 @@
+/* HostWindow: the form and the map keep their columns, whichever fields stand in the form. */
+@layer parts {
+  .body {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) var(--host-window-map-width);
+    min-block-size: 0;
+    min-inline-size: 0;
+  }
+
+  .form {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-large);
+    min-block-size: 0;
+    min-inline-size: 0;
+    overflow-y: auto;
+    padding-inline-end: var(--space-medium);
+  }
+
+  .where {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-small);
+    min-inline-size: 0;
+  }
+
+  /* Two lines are kept from the start, so that a longer sentence moves nothing below it. */
+  .note {
+    box-sizing: border-box;
+    min-block-size: calc(var(--control-height) + var(--space-tight));
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-text);
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: var(--host-window-label-width) minmax(0, 1fr);
+    align-items: center;
+    row-gap: var(--space-medium);
+    column-gap: var(--space-large);
+    min-inline-size: 0;
+  }
+
+  .label {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .two-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--space-small);
+    min-inline-size: 0;
+  }
+
+  .cell {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-small);
+    min-inline-size: 0;
+  }
+
+  .enforce-words {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .map {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+    min-inline-size: 0;
+    overflow: hidden;
+    padding-inline-start: var(--space-small);
+  }
+
+  /* One column, which the body of the window scrolls. */
+  .body[data-room="narrow"] {
+    display: block;
+    flex: none;
+  }
+
+  .body[data-room="narrow"] > .form {
+    overflow: visible;
+    padding-inline-end: 0;
+  }
+
+  .body[data-room="narrow"] .fields {
+    grid-template-columns: max-content minmax(0, 1fr);
+    column-gap: var(--space-medium);
+  }
+
+  .body[data-room="narrow"] .enforce-words {
+    white-space: normal;
+  }
+
+  .body[data-room="narrow"] > .map {
+    max-inline-size: var(--host-window-map-width);
+    margin-block-start: var(--space-large);
+    padding-inline-start: 0;
+  }
+
+  .map-row {
+    display: flex;
+    flex: none;
+    align-items: center;
+    column-gap: var(--space-medium);
+    margin-block-start: var(--space-medium);
+    min-inline-size: 0;
+  }
+
+  .map-words {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .map-name,
+  .map-note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .map-name {
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+  }
+
+  .map-note {
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+  }
+}

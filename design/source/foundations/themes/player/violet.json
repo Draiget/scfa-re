@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../schema/players.schema.json",
+  "$description": "The colours of the violet player",
+  "player-fill": {
+    "$type": "color",
+    "$value": "{paint-violet}"
+  },
+  "player-ink": {
+    "$type": "color",
+    "$value": "{base-black}"
+  },
+  "player-sign": {
+    "$type": "color",
+    "$value": "{base-white}"
+  }
+}

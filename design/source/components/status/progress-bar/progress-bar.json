@@ -1,0 +1,31 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "ProgressBar: how much of some work is done, or that it goes on where nobody can tell how much",
+  "where": "In a window that gets the missing files, and in one that links with the others",
+  "anatomy": {
+    "frame": "The rail, as wide as its place",
+    "bar": "The bar as the browser has it, filled from the start",
+    "run": "The way of the piece, where nobody can tell how much is done",
+    "piece": "A piece that goes to and fro, for work that goes on"
+  },
+  "properties": {
+    "label": {
+      "says": "What is going on, for a player who hears the window",
+      "type": "text",
+      "samples": ["menu-games/linking"]
+    },
+    "percent": {
+      "says": "How much is done. Without it the work goes on, and nobody can tell how far",
+      "type": "number",
+      "optional": true,
+      "samples": [40]
+    }
+  },
+  "spoken-name": "label",
+  "rules": {
+    "true-to-the-number": {
+      "when": "The percent changes",
+      "holds": "The bar is filled by just that share, and nothing around it moves"
+    }
+  }
+}

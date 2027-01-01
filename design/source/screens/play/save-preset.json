@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Gives the preset a name",
+  "name": "Save a preset",
+  "kind": "window",
+  "designed": true,
+  "from": "presets",
+  "opened-by": "Save",
+  "parts": ["widgets/dialogs/save-preset"]
+}

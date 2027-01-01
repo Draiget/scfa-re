@@ -1,0 +1,13 @@
+/* RoomWays: one line of buttons that never gives way. */
+@layer parts {
+  .frame {
+    display: flex;
+    flex: none;
+    align-items: center;
+    column-gap: var(--space-small);
+  }
+
+  .frame:is([data-room="middle"], [data-room="narrow"]) {
+    column-gap: var(--space-tight);
+  }
+}

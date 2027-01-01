@@ -1,0 +1,80 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "MenuFoot: the line at the bottom of the menu",
+  "where": "At the bottom of every page of the main menu, under the battle",
+  "anatomy": {
+    "frame": "The line. It has one height on every page",
+    "link": "The link to the server, with the state of the link in words. Pressed, it chooses another server",
+    "dot": "Before the words of the link, in the colour of its state",
+    "online": "How many players are online, while the link stands, in a place that stands even where no number is given",
+    "dress": "The look of the menu, one sign for each faction",
+    "watch": "Watch the battle, in a place that stands even where the button is not shown"
+  },
+  "words": [
+    "menu/link-connected",
+    "menu/link-connecting",
+    "menu/link-failed",
+    "menu/not-signed-in",
+    "menu/players-online",
+    "menu/look-of-menu",
+    "menu/look",
+    "menu/watch-battle"
+  ],
+  "made-of": ["components/actions/button", "primitives/graphics/faction-sign", "primitives/interaction/pressable"],
+  "properties": {
+    "link": {
+      "says": "How the link to the server stands",
+      "type": "choice",
+      "one-of": {
+        "connected": "The link stands",
+        "connecting": "The link is being made",
+        "signed-out": "The player is not signed in",
+        "failed": "The server does not answer"
+      },
+      "default": "connected"
+    },
+    "server": {
+      "says": "The server the player is linked to, by its name",
+      "type": "text",
+      "samples": ["menu/server-name"]
+    },
+    "online": {
+      "says": "How many players are online. Without it no number stands in the line",
+      "type": "number",
+      "optional": true,
+      "samples": [1284]
+    },
+    "dress": {
+      "says": "The look the menu carries now",
+      "type": "shared-choice",
+      "of": "faction"
+    },
+    "watching": {
+      "says": "The battle behind the menu can be watched from here",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "rules": {
+    "same-places": {
+      "when": "The line is shown on any page of the menu",
+      "holds": "How many players are online, the look of the menu and the place of the battle to watch stand in the same places, shown or not"
+    },
+    "long-words": {
+      "when": "The name of the server or how many players are online is longer than its place",
+      "holds": "It stays on one line and ends with three dots, and the whole words stand in the title. Nothing stands over another thing"
+    }
+  },
+  "events": {
+    "server": "The player wants another server",
+    "dress": "The player wants another look of the menu. Whoever placed the line hears which faction",
+    "watch": "The player wants to watch the battle behind the menu"
+  },
+  "states": {
+    "instead": ["hover"],
+    "together": [],
+    "says": {
+      "hover": "A look of the menu that is not chosen is seen whole, so that the player sees what a click would press"
+    }
+  }
+}

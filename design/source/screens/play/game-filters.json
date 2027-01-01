@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Narrows the list of games while it stays in sight",
+  "name": "Filters",
+  "kind": "window",
+  "designed": true,
+  "from": "games",
+  "opened-by": "Filters",
+  "parts": ["widgets/bars/filter-panel"]
+}

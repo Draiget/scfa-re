@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PageFile",
+  "$description": "A page of the interface: what it is for, where it is reached from, and what can be different on it. The name of its file is its name in the other pages and in the address of the preview",
+  "description": "a page",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "$description", "name", "kind"],
+  "properties": {
+    "$schema": {
+      "description": "../../schema/page.schema.json",
+      "const": "../../schema/page.schema.json"
+    },
+    "$description": {
+      "$ref": "common.schema.json#/$defs/prose"
+    },
+    "name": {
+      "description": "what people call it, 2 to 32 letters",
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 32
+    },
+    "kind": {
+      "description": "screen: it takes the whole screen; window: it lies over its page; section: it only gathers pages",
+      "enum": ["screen", "window", "section"]
+    },
+    "designed": {
+      "description": "whether its look is decided; a screen and a window say it, and a section has no look of its own",
+      "type": "boolean"
+    },
+    "from": {
+      "description": "the page from which it is reached; every page but the first one has it",
+      "$ref": "common.schema.json#/$defs/name"
+    },
+    "opened-by": {
+      "description": "what the player presses there",
+      "$ref": "common.schema.json#/$defs/prose"
+    },
+    "modes": {
+      "description": "what can be different on it while it stays the same page",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/name"
+      },
+      "additionalProperties": {
+        "description": "says and one-of",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["says", "one-of"],
+        "properties": {
+          "says": {
+            "$ref": "common.schema.json#/$defs/prose"
+          },
+          "one-of": {
+            "description": "two choices or more, each with a sentence; the first one is shown when nobody chose",
+            "type": "object",
+            "minProperties": 2,
+            "propertyNames": {
+              "$ref": "common.schema.json#/$defs/name"
+            },
+            "additionalProperties": {
+              "$ref": "common.schema.json#/$defs/prose"
+            }
+          }
+        }
+      }
+    },
+    "parts": {
+      "description": "the parts of which it is made, such as widgets/lists/player-list",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z-]+/[a-z-]+/[a-z][a-z0-9-]*$"
+      }
+    },
+    "words": {
+      "description": "the words that it says itself, beside its parts: names of texts",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
+      }
+    },
+    "missing": {
+      "description": "what is not there yet and no other file shows: one plain sentence for each thing, such as a window that no demo opens",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/prose"
+      }
+    },
+    "leads-to": {
+      "description": "pages elsewhere in the tree that it opens, and what the player presses for each",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "$ref": "common.schema.json#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "common.schema.json#/$defs/prose"
+      }
+    }
+  }
+}

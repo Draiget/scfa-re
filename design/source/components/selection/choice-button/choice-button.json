@@ -1,0 +1,35 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "ChoiceButton: a button that shows the value in force, and opens the list of the others",
+  "where": "In a row of settings, where the values are too many or too long to stand beside each other",
+  "anatomy": {
+    "frame": "The place of the button, which the list does not change",
+    "button": "The value in force, at the start of one width for all such buttons",
+    "list": "The values, laid over what stands under or above the button, wherever there is more room"
+  },
+  "made-of": ["components/selection/choice-list", "primitives/interaction/pressable"],
+  "properties": {
+    "label": {
+      "says": "What the values are values of, for a screen reader",
+      "type": "text",
+      "samples": ["players/title"]
+    }
+  },
+  "events": {
+    "choose": "The player wants this value in force. Whoever placed the button hears which one it is"
+  },
+  "rules": {
+    "nothing-moves": {
+      "when": "The list opens or closes",
+      "holds": "It lies over its neighbours, and none of them moves"
+    },
+    "closes-itself": {
+      "when": "A value is chosen, Escape is pressed or the keys go elsewhere",
+      "holds": "The list closes, and only the list: a page or window around it stays"
+    },
+    "long-words": {
+      "when": "The value is longer than the button",
+      "holds": "It stays on one line, ends with three dots, and its whole text is its title"
+    }
+  }
+}

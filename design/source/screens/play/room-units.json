@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Which units and upgrades may not be built in this game",
+  "name": "Unit restrictions",
+  "kind": "screen",
+  "designed": true,
+  "from": "room",
+  "opened-by": "Unit restrictions",
+  "parts": ["screens/scenes/restrictions-page"]
+}

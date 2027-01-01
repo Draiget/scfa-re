@@ -1,0 +1,12 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "The same window of maps as in the room",
+  "name": "Choose a map",
+  "kind": "window",
+  "designed": true,
+  "from": "host",
+  "opened-by": "Change map",
+  "parts": ["widgets/dialogs/change-map"],
+  "missing": ["In the host window the map only changes to the next one, the window of maps does not open yet"],
+  "leads-to": { "host": "Take this map" }
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "../../../schema/players.schema.json",
+  "$description": "The colours of the lime player",
+  "player-fill": {
+    "$type": "color",
+    "$value": "{paint-lime}"
+  },
+  "player-ink": {
+    "$type": "color",
+    "$value": "{base-ink}"
+  },
+  "player-sign": {
+    "$type": "color",
+    "$value": "{base-ink}"
+  }
+}

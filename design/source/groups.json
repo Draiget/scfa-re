@@ -1,0 +1,234 @@
+{
+  "$schema": "schema/groups.schema.json",
+  "$description": "The levels of the structure and the groups in each, in their order",
+  "levels": [
+    {
+      "id": "foundations",
+      "name": "Foundations",
+      "says": "Values everything else is made from, drawing nothing",
+      "question": "Is it a value, drawing nothing?",
+      "built-of": [],
+      "groups": [
+        {
+          "id": "tokens",
+          "name": "Tokens",
+          "common": "Values that draw nothing: colours, sizes, shapes, times",
+          "add-when": "Add a value taken by others",
+          "instead": "Changed by a choice: Themes. Drawings as data: Icons"
+        },
+        {
+          "id": "themes",
+          "name": "Themes",
+          "common": "Values a choice changes: faction, space, input, motion",
+          "add-when": "Add one picked by a choice answer",
+          "instead": "Always the same: Tokens"
+        },
+        {
+          "id": "icons",
+          "name": "Icons",
+          "common": "Drawings as data: paths in a square",
+          "add-when": "Add paths shown from Graphics",
+          "instead": "The showing element: Graphics"
+        },
+        {
+          "id": "typeface",
+          "name": "Typeface",
+          "common": "Face, weights and line heights of words",
+          "add-when": "Add one saying how words look",
+          "instead": "The words: Words. Other sizes: Tokens"
+        },
+        {
+          "id": "words",
+          "name": "Words",
+          "common": "Texts of the interface, with where they stand",
+          "add-when": "Add a text with the room it has",
+          "instead": "How words look: Typeface"
+        },
+        {
+          "id": "limits",
+          "name": "Limits",
+          "common": "Bounds: least, most, step. Colour contrasts",
+          "add-when": "Add a bound every taking keeps",
+          "instead": "The value itself: Tokens or Themes"
+        }
+      ]
+    },
+    {
+      "id": "primitives",
+      "name": "Primitives",
+      "says": "Smallest elements: draw or answer a press, alone tell nothing",
+      "question": "Draws or answers a press, yet alone tells nothing and does no job?",
+      "built-of": ["foundations"],
+      "groups": [
+        {
+          "id": "graphics",
+          "name": "Graphics",
+          "common": "Drawings whose sign the placer chooses",
+          "add-when": "Add one whose meaning stands beside it",
+          "instead": "Telling one fact alone: Components"
+        },
+        {
+          "id": "surfaces",
+          "name": "Surfaces",
+          "common": "Plates holding other elements, showing nothing own",
+          "add-when": "Add one giving only room or a ground",
+          "instead": "Also saying or doing: Components"
+        },
+        {
+          "id": "interaction",
+          "name": "Interaction",
+          "common": "Answers a press, shows nothing own",
+          "add-when": "Add one only taking and passing the press",
+          "instead": "Also doing or telling: Components"
+        },
+        {
+          "id": "grids",
+          "name": "Layout",
+          "common": "Grids and columns placing other elements",
+          "add-when": "Add one only placing what it is given",
+          "instead": "With own content: Components or Widgets"
+        }
+      ]
+    },
+    {
+      "id": "components",
+      "name": "Components",
+      "says": "Elements doing one job or telling one fact, inside larger",
+      "question": "Does one job or tell one fact, inside something larger?",
+      "built-of": ["foundations", "primitives", "components"],
+      "groups": [
+        {
+          "id": "actions",
+          "name": "Actions",
+          "common": "Elements asking for one action, in words",
+          "add-when": "Add one whose press asks one action",
+          "instead": "Only the press: Interaction. Choosing: Selection"
+        },
+        {
+          "id": "selection",
+          "name": "Selection",
+          "common": "Choosing one value, or on/off, from standing values",
+          "add-when": "Add one picking from values at hand",
+          "instead": "Typed text: Input. Pages: Navigation"
+        },
+        {
+          "id": "navigation",
+          "name": "Navigation",
+          "common": "Showing the page now standing, moving to another",
+          "add-when": "Add one only changing the shown page",
+          "instead": "Choosing inside: Selection. A section: Widgets"
+        },
+        {
+          "id": "input",
+          "name": "Input",
+          "common": "Where the player writes words or a number",
+          "add-when": "Add one whose result is typed text",
+          "instead": "Picking standing values: Selection"
+        },
+        {
+          "id": "status",
+          "name": "Status",
+          "common": "Small elements showing how something stands",
+          "add-when": "Add one showing a state inside a line",
+          "instead": "A passing notice: Feedback. A row: Data display"
+        },
+        {
+          "id": "feedback",
+          "name": "Feedback",
+          "common": "Short notices, appearing then going",
+          "add-when": "Add one telling something just happened",
+          "instead": "A standing state: Status. A section: Widgets"
+        },
+        {
+          "id": "data-display",
+          "name": "Data display",
+          "common": "Showing one thing completely, line or row or mark",
+          "add-when": "Add one showing only that one thing",
+          "instead": "A small state: Status. Many in a section: Widgets"
+        },
+        {
+          "id": "overlays",
+          "name": "Overlays",
+          "common": "Frames lying over the page until closed",
+          "add-when": "Add one holding what it is given, over a part of the page or all",
+          "instead": "A dialog with its own content: Dialogs. A passing word: Feedback"
+        }
+      ]
+    },
+    {
+      "id": "widgets",
+      "name": "Widgets",
+      "says": "Sections of a screen",
+      "question": "A section, of use alone?",
+      "built-of": ["foundations", "primitives", "components"],
+      "groups": [
+        {
+          "id": "lists",
+          "name": "Lists",
+          "common": "Rows of one kind",
+          "add-when": "Add one gathering rows",
+          "instead": "A row: Data display"
+        },
+        {
+          "id": "conversation",
+          "name": "Conversation",
+          "common": "Talk in lines",
+          "add-when": "Add one with own state",
+          "instead": "A line: Data display"
+        },
+        {
+          "id": "bars",
+          "name": "Bars",
+          "common": "At an edge",
+          "add-when": "Add one at an edge",
+          "instead": "Buttons: Actions"
+        },
+        {
+          "id": "dialogs",
+          "name": "Dialogs",
+          "common": "Over a screen",
+          "add-when": "Add one over a screen",
+          "instead": "A row inside: Data display"
+        },
+        {
+          "id": "maps",
+          "name": "Maps",
+          "common": "A map",
+          "add-when": "Add one with marks",
+          "instead": "A mark: Data display"
+        },
+        {
+          "id": "details",
+          "name": "Details",
+          "common": "Chosen beside its list",
+          "add-when": "Add one showing a thing",
+          "instead": "A fact: Data display"
+        }
+      ]
+    },
+    {
+      "id": "layouts",
+      "name": "Layouts",
+      "says": "Places for widgets, serving several screens, holding no content",
+      "question": "Sets places for widgets, serves several screens, holds no content?",
+      "built-of": ["foundations", "primitives", "components", "widgets"],
+      "groups": []
+    },
+    {
+      "id": "screens",
+      "name": "Screens",
+      "says": "Whole screens filling the window, setting sections in place",
+      "question": "Fills the window and sets the sections?",
+      "built-of": ["foundations", "primitives", "components", "widgets", "layouts"],
+      "groups": [
+        {
+          "id": "scenes",
+          "name": "Scenes",
+          "common": "Whole screens as elements, filling the window",
+          "add-when": "Add one shown whole, setting the sections",
+          "instead": "A section inside: Widgets. A shared frame: Layouts"
+        }
+      ]
+    }
+  ]
+}

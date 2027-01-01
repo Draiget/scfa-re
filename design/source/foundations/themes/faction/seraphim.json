@@ -1,0 +1,111 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "The light and the armour of the Seraphim",
+  "light-core": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [1, 0.9725, 0.8549]
+    }
+  },
+  "light-glow": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.9333, 0.749, 0.2275]
+    }
+  },
+  "light-dim": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.6588, 0.5608, 0.2902]
+    }
+  },
+  "light-tint": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.6039, 0.4157, 0.0627]
+    }
+  },
+  "light-call": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.498, 0.8627, 1]
+    }
+  },
+  "light-call-ink": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.0157, 0.1255, 0.1686]
+    }
+  },
+  "faction-sign": {
+    "$type": "color",
+    "$value": "{sign-seraphim}"
+  },
+  "armour-panel": {
+    "$type": "dimension",
+    "$value": {
+      "value": 12,
+      "unit": "px"
+    }
+  },
+  "armour-button": {
+    "$type": "dimension",
+    "$value": {
+      "value": 14,
+      "unit": "px"
+    }
+  },
+  "armour-button-cross": {
+    "$type": "dimension",
+    "$value": {
+      "value": 3,
+      "unit": "px"
+    }
+  },
+  "armour-field": {
+    "$type": "dimension",
+    "$value": {
+      "value": 8,
+      "unit": "px"
+    }
+  },
+  "armour-row": {
+    "$type": "dimension",
+    "$value": {
+      "value": 6,
+      "unit": "px"
+    }
+  },
+  "armour-pop": {
+    "$type": "dimension",
+    "$value": {
+      "value": 16,
+      "unit": "px"
+    }
+  },
+  "armour-form": {
+    "$type": "number",
+    "$value": 1
+  },
+  "shade-unit": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.9098, 0.6824, 0.1804]
+    }
+  },
+  "light-unit": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.9333, 0.749, 0.2275],
+      "alpha": 0.5
+    }
+  }
+}

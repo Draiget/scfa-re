@@ -1,0 +1,42 @@
+/* A screen over all the room. The box around the page has as many page pixels as the page has units in this room, and the page
+   is then drawn as large as the room. */
+@layer preview {
+  .preview-room[data-filled] {
+    place-content: start;
+    padding: 0;
+  }
+
+  /* The width of the room is handed down as the size of the writing, as below it the units of a container are those of the
+     box. Nothing is written here. */
+  .preview-filled {
+    position: relative;
+    inline-size: max-content;
+    font-size: 100cqi;
+
+    & > svg {
+      display: block;
+    }
+  }
+
+  .preview-filled-units {
+    position: absolute;
+    inset: 0;
+
+    /* Where the writing is larger than the browser's own, as on a television, the page is drawn larger than its units: the
+       room cuts it, never the box of its units. */
+    & > .preview-glass {
+      overflow: visible;
+
+      /* The ring belongs to the frame of a device, and a screen over all the room has none. */
+      &::after {
+        content: none;
+      }
+    }
+
+    & .preview-page {
+      inline-size: 100%;
+      block-size: 100%;
+      transform: scale(tan(atan2(1em, 100cqi)));
+    }
+  }
+}

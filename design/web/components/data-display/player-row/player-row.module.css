@@ -1,0 +1,283 @@
+/* PlayerRow: one frame for every kind of line. Who has the place changes colours and light here, never a size or a place. */
+@layer parts {
+  .frame {
+    position: relative;
+    box-sizing: border-box;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: minmax(0, 1fr);
+    block-size: 100%;
+    border-block-end: var(--stroke-line) solid var(--player-row-line);
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    transition-property: background-color, box-shadow;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  /* The colour of a player fades along his line, strongest at its left edge, so that words further along stay readable.
+     A light runs downwards: the box stands below the line, as wide as the highest line, and is turned into it. */
+  .taken::before {
+    pointer-events: none;
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    inline-size: var(--player-row-most-height);
+    block-size: var(--player-row-fade-reach);
+    background-image: linear-gradient(
+      var(--player-row-fade-from),
+      var(--player-row-fade-middle),
+      var(--player-row-fade-far),
+      var(--ground-none)
+    );
+    content: "";
+    opacity: var(--player-row-tint);
+    rotate: var(--turn-upright);
+    transform-origin: 0 0;
+  }
+
+  /* Below the mark of the place, where no word stands, his colour is stronger. */
+  .taken::after {
+    pointer-events: none;
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    inline-size: var(--player-row-most-height);
+    block-size: var(--player-row-edge-reach);
+    background-image: linear-gradient(var(--player-fill), var(--ground-none));
+    content: "";
+    opacity: var(--player-row-edge-tint);
+    rotate: var(--turn-upright);
+    transform-origin: 0 0;
+  }
+
+  .frame[data-holder="own"] {
+    background-color: var(--player-row-own-ground);
+    box-shadow: var(--player-row-own-light);
+  }
+
+  .frame[data-lit] {
+    box-shadow: var(--player-row-ring);
+  }
+
+  /* A line that stands alone is as high as the buttons in it ask for, also one that has none. */
+  .frame > * {
+    min-block-size: var(--player-row-least-height);
+  }
+
+  /* A finger needs more height than that: every line has it, whether a button stands in it or not. */
+  .frame > * > * {
+    min-block-size: var(--least-small);
+  }
+
+  .cell {
+    block-size: 100%;
+  }
+
+  .sign {
+    display: inline-grid;
+    inline-size: var(--icon-large);
+    block-size: var(--icon-large);
+    scale: var(--player-row-sign-scale);
+  }
+
+  /* A sign is seen on every colour of a player. */
+  .sign::before {
+    grid-area: 1 / 1;
+    align-self: center;
+    justify-self: center;
+    inline-size: var(--space-medium);
+    block-size: var(--space-medium);
+    border-radius: var(--corner-tag);
+    background-color: var(--metal-gap);
+    box-shadow: var(--player-row-sign-dark);
+    content: "";
+    opacity: var(--player-row-sign-shade);
+  }
+
+  .sign > * {
+    grid-area: 1 / 1;
+  }
+
+  /* All of a line above the tint. */
+  .rating,
+  .ping {
+    position: relative;
+  }
+
+  .rating {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    inline-size: 100%;
+    font-weight: var(--weight-bold);
+  }
+
+  .frame[data-holder="computer"] .rating {
+    color: var(--text-subtle);
+    font-weight: var(--weight-medium);
+  }
+
+  .ping {
+    color: var(--text-muted);
+  }
+
+  .frame[data-link="slow"] .ping {
+    color: var(--state-warn);
+  }
+
+  .frame[data-link="linking"] .ping {
+    color: var(--text-main);
+  }
+
+  .frame[data-link="lost"] .ping {
+    color: var(--state-warn);
+    font-weight: var(--weight-bold);
+  }
+
+  /* A relay is felt in the game, whatever the ping: amber, as a slow direct link is. */
+  .frame[data-relay] .ping {
+    color: var(--state-warn);
+  }
+
+  /* One line as high as the button: what does not fit beside the name goes into the next one, which nobody sees. */
+  .words {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    column-gap: var(--space-small);
+    min-inline-size: 0;
+    block-size: 100%;
+    overflow: hidden;
+  }
+
+  .words > * {
+    display: block;
+    align-content: center;
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    block-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* The name and what belongs to it. */
+  .who {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-small);
+    min-inline-size: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: hidden;
+  }
+
+  /* The place of his picture, kept where he has none: so every name begins in one line. */
+  .face {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--avatar-size);
+    block-size: var(--avatar-size);
+  }
+
+  /* What nobody has: stripes over the whole line, under its words. */
+  .hatch {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    color: var(--player-row-hatch);
+  }
+
+  .flagplace {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--player-row-flag-width);
+    block-size: var(--player-row-flag-height);
+  }
+
+  .friend {
+    display: inline-grid;
+    flex: none;
+    color: var(--state-good);
+  }
+
+  .clan {
+    flex: none;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-subtle);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-medium);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .name {
+    font-weight: var(--weight-bold);
+  }
+
+  .bonus {
+    color: var(--state-good);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-medium);
+  }
+
+  .note {
+    margin-inline-start: auto;
+  }
+
+  .note,
+  .hint {
+    color: var(--text-muted);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-medium);
+  }
+
+  .state {
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+  }
+
+  /* A place that just changed is lit once, where it stands: the wash goes out and the line is as it was. */
+  .frame .shine {
+    position: absolute;
+    inset: 0;
+    min-block-size: 0;
+    background-color: var(--lit-line);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .frame[data-changed] .shine {
+    animation-name: player-row-light;
+    animation-duration: var(--time-row-light);
+    animation-timing-function: var(--curve-out);
+    animation-fill-mode: both;
+  }
+
+  /* Pressed anywhere on the line: its veil and its reach lie over all of it, below the two buttons of the host. */
+  .frame .take {
+    position: static;
+  }
+
+  .frame .take::after {
+    inset: 0;
+    inline-size: auto;
+    block-size: auto;
+  }
+}
+
+@keyframes player-row-light {
+  from {
+    opacity: var(--player-row-tint);
+  }
+
+  to {
+    opacity: 0;
+  }
+}

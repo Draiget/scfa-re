@@ -1,0 +1,70 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words on the button of the presets",
+  "title": {
+    "english": "Presets",
+    "where": "The button of the presets when no preset is in use",
+    "most-letters": 12
+  },
+  "in-use": {
+    "english": "Preset",
+    "where": "Over the name of the preset in use, on its button",
+    "most-letters": 12
+  },
+  "in-use-named": {
+    "english": "Preset in use: {name}",
+    "where": "What the button of the preset in use is, for the pointer resting on it and for a screen reader",
+    "most-letters": 40,
+    "placeholders": {
+      "name": {
+        "says": "The name of the preset",
+        "most-letters": 24
+      }
+    }
+  },
+  "changed": {
+    "english": "changed",
+    "where": "Beside the word for the preset, over the name of one that was changed since it was kept",
+    "most-letters": 12
+  },
+  "about": {
+    "english": "Presets: the map, players, options and mods in one",
+    "where": "What the pointer resting on the button of the presets says more",
+    "most-letters": 54
+  },
+  "sample": {
+    "english": "4v4 against M28",
+    "where": "A preset, to show the part with",
+    "most-letters": 16
+  },
+  "save-as-new": {
+    "english": "Save as new",
+    "where": "On the button that keeps the present setup under a new name",
+    "most-letters": 12
+  },
+  "by-itself": {
+    "english": "by itself",
+    "where": "Behind the name of a preset that the game kept by itself",
+    "most-letters": 9
+  },
+  "duplicate": {
+    "english": "Duplicate the chosen one",
+    "where": "On the button that keeps a copy of the preset in use, beside its sign",
+    "most-letters": 24
+  },
+  "preset-line": {
+    "english": "{places} places, {mods}",
+    "where": "In the line of a preset, under its map: how many places it has and its mods",
+    "most-letters": 40,
+    "placeholders": {
+      "places": {
+        "says": "How many places the preset's map has",
+        "most-letters": 2
+      },
+      "mods": {
+        "says": "The mods in the preset, or that it has none",
+        "most-letters": 30
+      }
+    }
+  }
+}

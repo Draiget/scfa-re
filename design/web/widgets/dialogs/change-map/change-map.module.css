@@ -1,0 +1,7 @@
+/* ChangeMap: the search has all the width that the filters beside it leave. */
+@layer parts {
+  .search {
+    flex: 1;
+    min-inline-size: 0;
+  }
+}

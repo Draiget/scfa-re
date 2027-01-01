@@ -1,0 +1,70 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "RoomPage: the room in which a game is prepared, over the whole screen",
+  "where": "The screen of a skirmish and of a multiplayer room, for the host, a guest and who only looks on",
+  "anatomy": {
+    "frame": "The whole screen",
+    "ground": "Behind all blocks: light from above, and where the faction is known its armour and its sign",
+    "side": "At the left, over the whole height: the map, and below it the ways out and what is said of the map",
+    "set": "Beside the map, from top to bottom: the head, the players, the chat, the rules and the foot",
+    "bar": "On a flat screen only, over its whole width: the ways out, the preset, the three parts to choose from, and the foot"
+  },
+  "words": ["players/title", "rules/title", "players/chat"],
+  "made-of": ["components/navigation/tabs"],
+  "properties": {
+    "faction": {
+      "says": "The faction of the player at this computer, whose armour the ground shows. Without it the ground is plain",
+      "type": "shared-choice",
+      "of": "faction",
+      "optional": true
+    },
+    "form": {
+      "says": "The form of the screen, by which the blocks are laid out",
+      "type": "choice",
+      "one-of": {
+        "wide": "A large screen, much wider than high",
+        "small": "A laptop, a tablet or a television: the same blocks, closer together",
+        "square": "Hardly wider than high: the rules stand below the map",
+        "flat": "A phone: the map stays, and beside it stands one part at a time",
+        "tall": "A narrow window, higher than wide: the map stands above, and below it one part at a time"
+      },
+      "default": "wide"
+    },
+    "part": {
+      "says": "Which part a flat or a tall screen shows by the map, and without a chat the players in its stead. The other screens show them all",
+      "type": "choice",
+      "one-of": {
+        "players": "Who plays",
+        "rules": "What is set for the whole game",
+        "chat": "The talk of the room"
+      },
+      "default": "players"
+    },
+    "talk": {
+      "says": "How many lines the chat has room for beside the map of a square screen",
+      "type": "choice",
+      "one-of": {
+        "low": "Six: a common message stands in one line",
+        "high": "Seven, where the chat is so narrow that a long message takes two"
+      },
+      "default": "low"
+    }
+  },
+  "rules": {
+    "fills-the-screen": {
+      "when": "The room is shown on a screen of any form",
+      "holds": "It is as large as the screen, nothing reaches past its edge, and no block covers another"
+    },
+    "nothing-moves": {
+      "when": "A player, a message, a picture or a value comes or goes",
+      "holds": "Every block keeps its place and its size. A list or a talk that is longer than its block scrolls in it"
+    },
+    "map-is-square": {
+      "when": "The screen has any form",
+      "holds": "The map is as wide as it is high"
+    }
+  },
+  "events": {
+    "part": "The player wants to see another part on a flat screen"
+  }
+}

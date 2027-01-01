@@ -1,0 +1,139 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  // Every rule of every category is an error. A rule is off only for a reason that stands beside it.
+  "plugins": [
+    "eslint",
+    "typescript",
+    "unicorn",
+    "oxc",
+    "react",
+    "jsx-a11y",
+    "import",
+    "promise",
+    "node",
+    "vitest",
+    "jsdoc",
+    "react-perf"
+  ],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "pedantic": "error",
+    "perf": "error",
+    "style": "error",
+    "restriction": "error",
+    "nursery": "error"
+  },
+  "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
+  "env": { "es2024": true },
+  "jsPlugins": [{ "name": "scfa", "specifier": "./no-inline-style.config.ts" }],
+  "rules": {
+    // Two rules exclude each other; the second one of each pair stays on.
+    "import/no-named-export": "off", // import/no-default-export
+    "import/prefer-default-export": "off", // import/no-default-export
+    "oxc/no-async-await": "off", // promise/prefer-await-to-then
+    "oxc/no-optional-chaining": "off", // typescript/prefer-optional-chain
+    "oxc/no-rest-spread-properties": "off", // eslint/prefer-object-spread
+    "eslint/no-ternary": "off", // unicorn/prefer-ternary
+    "eslint/no-undefined": "off", // unicorn/no-null
+    "node/no-top-level-await": "off", // unicorn/prefer-top-level-await
+    // The one limit of a file is its characters (checks/files/file-size.ts); lines say nothing about its length.
+    "eslint/max-lines": "off",
+    "eslint/max-lines-per-function": "off",
+    "vitest/no-importing-vitest-globals": "off", // vitest/prefer-importing-vitest-globals
+    "vitest/prefer-describe-function-title": "off", // vitest/valid-title
+    // The project has no time as a limit for anything that is built or run.
+    "vitest/require-test-timeout": "off",
+    // The compiler knows every name already, with those of the page and of the types.
+    "eslint/no-undef": "off",
+    // The types say what goes in and what comes out; a comment says why, never what the line beside it says.
+    "jsdoc/require-param": "off",
+    "jsdoc/require-returns": "off",
+    // It counts copies; the data here is readonly, so that a changed one is a copy.
+    "oxc/no-map-spread": "off",
+    // The compiler takes JSX to Preact by itself, and refuses it where it cannot.
+    "react/react-in-jsx-scope": "off",
+    // Only for tests (below): a program has to begin somewhere.
+    "vitest/require-hook": "off",
+
+    // Rules that ask how.
+    "typescript/return-await": ["error", "always"],
+    "eslint/id-length": ["error", { "exceptions": ["_", "x", "y"] }],
+    "import/no-unassigned-import": ["error", { "allow": ["**/*.css"] }],
+    "import/max-dependencies": ["error", { "max": 10, "ignoreTypeImports": true }],
+    "react/function-component-definition": ["error", { "namedComponents": "arrow-function" }],
+    "react/jsx-filename-extension": ["error", { "extensions": [".tsx"] }],
+    // How something looks stands in its style sheet alone, made of the tokens.
+    "scfa/no-inline-style": "error",
+    "react/forbid-dom-props": ["error", { "forbid": ["style"] }],
+    "react/forbid-component-props": ["error", { "forbid": ["style"] }],
+    "react/forbid-elements": ["error", { "forbid": ["style"] }],
+    "eslint/no-restricted-properties": [
+      "error",
+      { "property": "style" },
+      { "property": "cssText" },
+      { "property": "adoptedStyleSheets" }
+    ],
+    // Preact takes "class"; the compiler knows every other attribute.
+    "react/no-unknown-property": ["error", { "ignore": ["class"] }],
+    "eslint/one-var": ["error", "never"],
+    "eslint/sort-imports": ["error", { "ignoreDeclarationSort": true }],
+    "eslint/no-duplicate-imports": ["error", { "allowSeparateTypeImports": true }],
+    "import/consistent-type-specifier-style": ["error", "prefer-top-level"],
+    "eslint/no-magic-numbers": ["error", { "ignore": [-1, 0, 1, 2], "ignoreArrayIndexes": true, "enforceConst": true }],
+    "eslint/max-statements": ["error", { "max": 20 }],
+    "typescript/prefer-readonly-parameter-types": [
+      "error",
+      {
+        "ignoreInferredTypes": true,
+        "treatMethodsAsReadonly": true,
+        // Types of other packages, which nobody here can make readonly.
+        "allow": [
+          {
+            "from": "package",
+            "package": "css-tree",
+            "name": [
+              "AttributeSelector",
+              "PseudoClassSelector",
+              "CssNode",
+              "List",
+              "Declaration",
+              "FunctionNode",
+              "WalkContext"
+            ]
+          },
+          { "from": "file", "name": ["Value"], "path": "checks/source/text.ts" },
+          { "from": "lib", "name": ["Document", "Element", "HTMLButtonElement", "HTMLElement", "RegExp"] },
+          {
+            "from": "package",
+            "package": "@humanwhocodes/momoa",
+            "name": ["ArrayNode", "DocumentNode", "MemberNode", "ObjectNode", "ValueNode"]
+          },
+          { "from": "package", "package": "ajv", "name": ["ErrorObject"] },
+          { "from": "package", "package": "preact", "name": ["VNode"] },
+          { "from": "package", "package": "@terrazzo/token-types", "name": ["TokenNormalized"] },
+          { "from": "package", "package": "@terrazzo/token-tools", "name": ["TransformCSSValueOptions"] },
+          {
+            "from": "package",
+            "package": "@terrazzo/parser",
+            "name": ["Resolver", "ResolverModifierNormalized", "InputSourceWithDocument", "InputSource"]
+          }
+        ]
+      }
+    ],
+    "vitest/prefer-expect-assertions": ["error", { "onlyFunctionsWithAsyncKeyword": true }]
+  },
+  "overrides": [
+    {
+      // FNV-1a is defined by an exclusive or.
+      "files": ["checks/generate/game/checksum.ts"],
+      "rules": { "eslint/no-bitwise": "off" }
+    },
+    { "files": ["**/*.test.ts", "**/*.test.tsx"], "rules": { "vitest/require-hook": "error" } },
+    {
+      // The tool that reads these files wants a default export.
+      "files": ["**/*.config.ts"],
+      "rules": { "import/no-default-export": "off" }
+    }
+  ]
+}

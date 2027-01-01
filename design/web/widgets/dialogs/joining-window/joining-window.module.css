@@ -1,0 +1,10 @@
+/* JoiningWindow: as high as every step of joining, while the linking bar stands under the sentence. */
+@layer parts {
+  .frame {
+    block-size: var(--window-join-height);
+  }
+
+  .track {
+    margin-block-start: var(--space-tight);
+  }
+}

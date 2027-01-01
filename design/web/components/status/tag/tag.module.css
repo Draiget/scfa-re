@@ -1,0 +1,21 @@
+/* Tag: a small word in a frame. It warns in amber, and is calm otherwise. */
+@layer parts {
+  .frame {
+    display: inline-flex;
+    align-items: center;
+    padding-block: var(--tag-space-block);
+    padding-inline: var(--tag-space-inline);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--corner-tag);
+    corner-shape: superellipse(var(--corner-form));
+    color: var(--text-muted);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-single);
+    white-space: nowrap;
+  }
+
+  .frame[data-warn] {
+    border-color: var(--state-warn-line);
+    color: var(--state-warn);
+  }
+}

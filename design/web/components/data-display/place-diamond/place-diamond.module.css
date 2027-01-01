@@ -1,0 +1,90 @@
+/* PlaceDiamond: a square that stands on its corner, and in it what says whose place it is. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: inline-grid;
+    flex: none;
+    align-items: center;
+    justify-items: center;
+    inline-size: var(--icon-large);
+    block-size: var(--icon-large);
+    color: var(--player-ink);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-bold);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-height-single);
+  }
+
+  .frame > * {
+    position: relative;
+    grid-area: 1 / 1;
+  }
+
+  .frame::before {
+    position: absolute;
+    align-self: center;
+    justify-self: center;
+    box-sizing: border-box;
+    inline-size: var(--icon-medium);
+    block-size: var(--icon-medium);
+    border: var(--stroke-strong) solid var(--place-line);
+    border-radius: var(--mark-corner);
+    background-color: var(--player-fill);
+    content: "";
+    rotate: var(--turn-diamond);
+  }
+
+  .sign {
+    display: grid;
+    inline-size: var(--mark-sign);
+    block-size: var(--mark-sign);
+    color: var(--player-sign);
+  }
+
+  /* The sign of a faction stands for the number. */
+  .frame[data-shows="faction"] {
+    font-weight: var(--weight-medium);
+  }
+
+  .frame[data-size="map"] {
+    inline-size: var(--mark-cell);
+    block-size: var(--mark-cell);
+    font-size: var(--font-size-body);
+  }
+
+  .frame[data-size="map"]::before {
+    inline-size: var(--mark-diamond);
+    block-size: var(--mark-diamond);
+    box-shadow: var(--place-diamond-ring);
+  }
+
+  .frame[data-kind="open"] {
+    color: var(--text-muted);
+  }
+
+  .frame[data-kind="open"]::before {
+    border: var(--stroke-line) dashed var(--place-open-line);
+    background-color: var(--place-open-ground);
+    box-shadow: none;
+  }
+
+  .frame[data-kind="closed"] {
+    color: var(--text-muted);
+  }
+
+  .frame[data-kind="closed"]::before {
+    border: var(--stroke-line) solid var(--place-shut-line);
+    background-color: var(--place-shut-ground);
+  }
+
+  /* The lock has the middle, and the number the corner. */
+  .frame[data-kind="closed"] .number {
+    align-self: end;
+    justify-self: end;
+    padding-inline: var(--place-diamond-corner-space);
+    border-radius: var(--mark-corner);
+    background-color: var(--place-shut-ground);
+    font-size: var(--font-size-small);
+    line-height: var(--place-diamond-corner-line);
+  }
+}

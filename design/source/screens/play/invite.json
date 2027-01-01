@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Asks friends into the room",
+  "name": "Invite",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "Invite",
+  "parts": ["widgets/dialogs/invite-window"],
+  "missing": ["Copying the invitation does nothing yet"]
+}

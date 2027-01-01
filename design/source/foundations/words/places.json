@@ -1,0 +1,43 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "What is said of a place, in its panel",
+  "faction": {
+    "english": "Faction",
+    "where": "Of the factions in the panel, for a screen reader of a place",
+    "most-letters": 10
+  },
+  "colour": { "english": "Colour", "where": "Over the colours in the panel of a place", "most-letters": 10 },
+  "ai": { "english": "AI", "where": "Of the AIs in the panel of a place, for a screen reader", "most-letters": 4 },
+  "move-to": {
+    "english": "Move to",
+    "where": "Before the places to move a player to, in the panel of his place",
+    "most-letters": 12
+  },
+  "take": {
+    "english": "Take",
+    "where": "On the button that takes an open place, in its panel under the words Open place",
+    "most-letters": 10
+  },
+  "open": { "english": "Open place", "where": "Title of the panel of a place that nobody has", "most-letters": 16 },
+  "closed": {
+    "english": "Closed place",
+    "where": "Title of the panel of a place that nobody can take",
+    "most-letters": 16
+  },
+  "closed-mex": {
+    "english": "Closed, spawn mex",
+    "where": "Title of the panel of a closed place whose mass points stay",
+    "most-letters": 20
+  },
+  "close": { "english": "Close", "where": "On the button that closes an open place in its panel", "most-letters": 12 },
+  "close-mex": {
+    "english": "Close, spawn mex",
+    "where": "On the button that closes an open place and keeps its mass points",
+    "most-letters": 20
+  },
+  "open-again": {
+    "english": "Open the place",
+    "where": "On the button that opens a closed place in its panel",
+    "most-letters": 16
+  }
+}

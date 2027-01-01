@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "TeamLabel: the team of a player, in words on a plate of metal",
+  "where": "At the end of the line of a player. In words, so that its number is not taken for the one of a place",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The plate. Where nothing can be chosen it is flat"
+  },
+  "properties": {
+    "label": {
+      "says": "The team",
+      "type": "text",
+      "samples": ["players/no-team"]
+    },
+    "short": {
+      "says": "The same in a letter or two, seen in the place of the word where a line has no room for it",
+      "type": "text",
+      "optional": true,
+      "samples": ["players/no-team-short"]
+    },
+    "lit": {
+      "says": "The list of teams is open beside it",
+      "type": "flag",
+      "default": false
+    },
+    "still": {
+      "says": "This player cannot change the team here",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "label",
+  "events": {
+    "choose": "The player wants the list of teams, or wants it closed again"
+  }
+}

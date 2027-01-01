@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "How well the computers of the players reach each other",
+  "name": "Links between players",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "The link of a player",
+  "parts": ["widgets/dialogs/player-links-window"]
+}

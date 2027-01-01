@@ -1,0 +1,165 @@
+/* ModeLine: a line of the home console. It stands still under the pointer, so that nothing jumps. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-medium);
+    min-block-size: var(--mode-line-height);
+    padding-block: var(--space-tight);
+    padding-inline: var(--mode-line-side);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-inline-start: var(--mode-line-edge) solid var(--line-strong);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    background-image: linear-gradient(var(--mode-line-ground-top), var(--mode-line-ground));
+    color: var(--text-main);
+    font-family: var(--font-face);
+    line-height: var(--line-height-single);
+    text-align: start;
+    transition-property: border-color, color;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+    animation-name: mode-line-come;
+    animation-duration: var(--time-rise);
+    animation-timing-function: var(--curve-out);
+    animation-fill-mode: both;
+  }
+
+  /* A line comes in once, after the lines before it. */
+  .frame[data-order="second"] {
+    animation-delay: var(--time-menu-second);
+  }
+
+  .frame[data-order="third"] {
+    animation-delay: var(--time-menu-third);
+  }
+
+  .frame[data-order="fourth"] {
+    animation-delay: var(--time-menu-fourth);
+  }
+
+  .frame[data-order="fifth"] {
+    animation-delay: var(--time-menu-fifth);
+  }
+
+  .frame[data-order="sixth"] {
+    animation-delay: var(--time-menu-sixth);
+  }
+
+  .frame[data-order="seventh"] {
+    animation-delay: var(--time-menu-seventh);
+  }
+
+  .frame[data-order="eighth"] {
+    animation-delay: var(--time-menu-eighth);
+  }
+
+  .frame::before {
+    background-color: var(--ground-none);
+  }
+
+  .frame[data-main] {
+    border-color: var(--lit-line);
+    border-inline-start-color: var(--lit-line);
+    background-image: linear-gradient(var(--mode-line-ground-main-top), var(--mode-line-ground-main));
+    box-shadow: var(--mode-line-main-shadow);
+  }
+
+  /* Slashes at the end of the main way, under its words. */
+  .hatch {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: var(--mode-line-hatch-width);
+    block-size: 100%;
+    color: var(--mode-line-hatch);
+  }
+
+  .sign {
+    flex: none;
+    inline-size: var(--icon-medium);
+    block-size: var(--icon-medium);
+    color: var(--lit-line);
+  }
+
+  .words {
+    position: relative;
+    display: grid;
+    flex: auto;
+    min-inline-size: 0;
+  }
+
+  .name {
+    min-inline-size: 0;
+    overflow: hidden;
+    font-size: var(--font-size-head);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .note {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .next {
+    flex: none;
+    inline-size: var(--icon-medium);
+    block-size: var(--icon-medium);
+    color: var(--text-subtle);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  @media (hover: hover) {
+    .frame:enabled:hover {
+      border-color: var(--lit-line);
+      border-inline-start-color: var(--lit-line);
+      background-image: linear-gradient(var(--mode-line-hover-top), var(--mode-line-hover-ground));
+      box-shadow: var(--mode-line-hover-shadow);
+    }
+
+    .frame:enabled:hover .next {
+      opacity: var(--mode-line-next-shown);
+    }
+  }
+
+  .frame:focus-visible {
+    border-color: var(--lit-line);
+    border-inline-start-color: var(--lit-line);
+    background-image: linear-gradient(var(--mode-line-hover-top), var(--mode-line-hover-ground));
+    box-shadow: var(--mode-line-hover-shadow);
+  }
+
+  .frame:focus-visible .next {
+    opacity: var(--mode-line-next-shown);
+  }
+
+  .frame:enabled:is(:active, [data-pressed]) {
+    border-color: var(--lit-edge);
+    border-inline-start-color: var(--lit-edge);
+  }
+
+  .frame[data-main]:focus-visible,
+  .frame[data-main]:enabled:hover {
+    background-image: linear-gradient(var(--mode-line-ground-main-top), var(--mode-line-ground-main));
+    box-shadow: var(--mode-line-main-shadow);
+  }
+}
+
+@keyframes mode-line-come {
+  from {
+    opacity: 0;
+  }
+}

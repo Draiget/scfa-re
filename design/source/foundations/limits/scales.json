@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schema/scales.schema.json",
+  "$description": "Which values have to rise, from the least to the greatest",
+  "scales": [
+    [
+      "font-size-small",
+      "font-size-note",
+      "font-size-body",
+      "font-size-strong",
+      "font-size-lead",
+      "font-size-head",
+      "font-size-title"
+    ],
+    ["weight-medium", "weight-bold"],
+    ["line-height-single", "line-height-text"],
+    ["space-tight", "space-small", "space-medium", "space-large", "space-huge", "space-vast"],
+    ["stroke-line", "stroke-strong"],
+    ["control-small-height", "control-height", "control-row"],
+    ["icon-small", "icon-medium", "icon-large"],
+    ["mark-diamond", "mark-cell"],
+    ["button-main-brightness-hover", "button-main-brightness-pressed"],
+    ["faded-taken", "faded-control"],
+    ["layer-lifted", "layer-float", "layer-toast"],
+    ["button-small-height", "button-height"],
+    ["button-small-text-size", "button-text-size", "button-main-text-size"],
+    ["button-small-sign-size", "button-sign-size"],
+    ["button-small-space", "button-space", "button-wide-space"]
+  ]
+}

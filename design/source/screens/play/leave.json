@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Asks once before the room is left",
+  "name": "Leave the room?",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "Leave",
+  "parts": ["widgets/dialogs/leave"],
+  "leads-to": { "games": "Leave" }
+}

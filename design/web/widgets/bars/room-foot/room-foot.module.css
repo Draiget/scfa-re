@@ -1,0 +1,89 @@
+/* RoomFoot: one bar. Why takes what is left, so that no button moves when its words change, and the reminder keeps its
+   place empty while nothing stands in it. */
+@layer parts {
+  .frame {
+    display: flex;
+    align-items: center;
+    gap: var(--space-medium);
+    min-inline-size: 0;
+  }
+
+  .reminder {
+    display: flex;
+    flex: none;
+    align-items: center;
+    min-inline-size: var(--room-foot-reminder-width);
+    min-block-size: var(--control-height);
+  }
+
+  .frame:is([data-room="middle"], [data-room="narrow"]) .reminder {
+    display: none;
+  }
+
+  .why {
+    display: flex;
+    flex: 1;
+    justify-content: flex-end;
+    min-inline-size: 0;
+  }
+
+  .words {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--state-warn);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .ready {
+    display: flex;
+    flex: none;
+  }
+
+  .frame[data-mode="skirmish"] .ready {
+    display: none;
+  }
+
+  /* As wide in each language and while it is closed. */
+  .launch {
+    display: grid;
+    flex: none;
+    inline-size: var(--room-foot-launch-full-width);
+  }
+
+  /* Launch says it itself, and is as wide with it as without it. */
+  .frame[data-room="narrow"] .launch {
+    inline-size: var(--room-foot-launch-width);
+  }
+
+  /* So its words stand only for a guest, who has no Launch that could say it. */
+  .frame[data-room="narrow"] {
+    justify-content: flex-end;
+  }
+
+  .frame[data-room="narrow"]:not([data-role="guest"]) .why {
+    display: none;
+  }
+
+  .frame[data-role="guest"] .launch {
+    display: none;
+  }
+
+  /* When nothing stands against starting, Launch breathes until it is pressed. Only its light moves: no size, no place. */
+  .launch button:enabled {
+    animation-name: launch-breath;
+    animation-duration: var(--beat-breath);
+    animation-timing-function: var(--curve-breath);
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+  }
+}
+
+@keyframes launch-breath {
+  to {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Icon: a drawing of a thing or an action, in the colour of the words around it",
+  "where": "Beside words that it helps to find. Alone it says nothing, so whoever places it alone gives it words",
+  "anatomy": {
+    "frame": "The drawing"
+  },
+  "properties": {
+    "sign": {
+      "says": "What is drawn",
+      "type": "sign",
+      "set": "action"
+    },
+    "size": {
+      "says": "Beside which words it stands",
+      "type": "choice",
+      "one-of": {
+        "small": "Small words",
+        "medium": "Running text and buttons",
+        "large": "It stands alone"
+      },
+      "default": "medium"
+    }
+  }
+}

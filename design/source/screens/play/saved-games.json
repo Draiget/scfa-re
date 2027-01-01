@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "The games that the player has saved on this computer",
+  "name": "Load skirmish",
+  "kind": "screen",
+  "designed": false,
+  "from": "play",
+  "opened-by": "Load skirmish in the strip"
+}

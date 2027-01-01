@@ -1,0 +1,106 @@
+/* GameRow: one frame for every game. What differs between games changes colours and words here, never a size or a place. */
+@layer parts {
+  .frame {
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: var(--game-row-height);
+    border: var(--stroke-line) solid transparent;
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    text-align: start;
+    transition-property: background-color, border-color, opacity;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  .cell {
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+
+  .picture {
+    display: grid;
+    box-sizing: border-box;
+    justify-self: center;
+    inline-size: var(--game-row-picture);
+    block-size: var(--game-row-picture);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-tag);
+  }
+
+  .picture > * {
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .name {
+    display: grid;
+    align-content: center;
+  }
+
+  .title,
+  .note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .title {
+    color: var(--text-main);
+    font-size: var(--font-size-strong);
+    font-weight: var(--weight-bold);
+  }
+
+  .note {
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-medium);
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    column-gap: var(--space-tight);
+  }
+
+  .rating,
+  .mean,
+  .players,
+  .age {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: end;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .age {
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+  }
+
+  .players b {
+    color: var(--text-main);
+    font-size: var(--font-size-lead);
+  }
+
+  .frame[data-lit] {
+    border-color: var(--lit-line);
+  }
+
+  .frame[data-outside] .rating {
+    color: var(--state-bad);
+  }
+
+  /* A full game that is not chosen is dimmed in what stands in it, never in its place. */
+  .frame[data-full]:not([data-lit]) .cell {
+    opacity: var(--game-row-faded);
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "Sizes for a full screen",
+  "font-size-small": { "$type": "dimension", "$value": { "value": 13, "unit": "px" }, "$description": "A tag" },
+  "font-size-note": {
+    "$type": "dimension",
+    "$value": { "value": 14, "unit": "px" },
+    "$description": "A note beside something"
+  },
+  "font-size-body": {
+    "$type": "dimension",
+    "$value": { "value": 16, "unit": "px" },
+    "$description": "Running text and controls"
+  },
+  "text-line-body": {
+    "$type": "dimension",
+    "$value": { "value": 22.4, "unit": "px" },
+    "$description": "The height of a line of running text: its size times line-height-text"
+  },
+  "font-size-strong": {
+    "$type": "dimension",
+    "$value": { "value": 17, "unit": "px" },
+    "$description": "The name in a line"
+  },
+  "font-size-lead": {
+    "$type": "dimension",
+    "$value": { "value": 20, "unit": "px" },
+    "$description": "The button that matters most"
+  },
+  "font-size-head": {
+    "$type": "dimension",
+    "$value": { "value": 23, "unit": "px" },
+    "$description": "The title of a panel"
+  },
+  "font-size-title": {
+    "$type": "dimension",
+    "$value": { "value": 32, "unit": "px" },
+    "$description": "The title of a page"
+  },
+  "control-height": {
+    "$type": "dimension",
+    "$value": { "value": 40, "unit": "px" },
+    "$description": "Height of every button, field and tab of a row"
+  },
+  "control-small-height": {
+    "$type": "dimension",
+    "$value": { "value": 34, "unit": "px" },
+    "$description": "Height of a small button"
+  },
+  "control-row": {
+    "$type": "dimension",
+    "$value": { "value": 42, "unit": "px" },
+    "$description": "Least height of a line in a list. It is higher where the list has room"
+  },
+  "control-tick": { "$type": "dimension", "$value": { "value": 26, "unit": "px" }, "$description": "Side of a tick" },
+  "control-cell": {
+    "$type": "dimension",
+    "$value": { "value": 44, "unit": "px" },
+    "$description": "Side of a cell in a choice of colours, factions or teams"
+  },
+  "control-picture": {
+    "$type": "dimension",
+    "$value": { "value": 56, "unit": "px" },
+    "$description": "Side of a small picture"
+  },
+  "control-setting-name": {
+    "$type": "dimension",
+    "$value": { "value": 150, "unit": "px" },
+    "$description": "Width of the names of settings"
+  },
+  "icon-small": {
+    "$type": "dimension",
+    "$value": { "value": 16, "unit": "px" },
+    "$description": "A sign in a line of small text"
+  },
+  "icon-medium": {
+    "$type": "dimension",
+    "$value": { "value": 21, "unit": "px" },
+    "$description": "A sign in a button"
+  },
+  "icon-large": {
+    "$type": "dimension",
+    "$value": { "value": 30, "unit": "px" },
+    "$description": "A sign that stands alone"
+  },
+  "mark-cell": {
+    "$type": "dimension",
+    "$value": { "value": 42, "unit": "px" },
+    "$description": "Side of the field that the diamond of a place needs with its corners"
+  },
+  "mark-diamond": {
+    "$type": "dimension",
+    "$value": { "value": 28, "unit": "px" },
+    "$description": "Side of the diamond of a place"
+  },
+  "mark-sign": {
+    "$type": "dimension",
+    "$value": { "value": 21, "unit": "px" },
+    "$description": "The sign of a faction in the mark of a place"
+  },
+  "home-console-sign": {
+    "$type": "dimension",
+    "$value": { "value": 54, "unit": "px" },
+    "$description": "Side of the sign of the faction in the head of the console"
+  },
+  "mode-line-height": {
+    "$type": "dimension",
+    "$value": { "value": 54, "unit": "px" },
+    "$description": "The least height of a way to play on the console"
+  },
+  "room-foot-launch-full-width": {
+    "$type": "dimension",
+    "$value": { "value": 218, "unit": "px" },
+    "$description": "Launch in the bar of the room, with its stripes at both ends"
+  },
+  "seat-panel-width": {
+    "$type": "dimension",
+    "$value": { "value": 416, "unit": "px" },
+    "$description": "The panel of a place: all teams in one row after their caption, and two AI names beside each other"
+  },
+  "room-head-width-preset-middle": {
+    "$type": "dimension",
+    "$value": { "value": 196, "unit": "px" },
+    "$description": "The place of the preset where the head has no room for its word: the longest usual name is whole"
+  },
+  "player-captions-height": {
+    "$type": "dimension",
+    "$value": { "value": 28, "unit": "px" },
+    "$description": "The height of the captions over the lines of the players"
+  },
+  "player-row-least-height": {
+    "$type": "dimension",
+    "$value": { "value": 42, "unit": "px" },
+    "$description": "The least height of the line of a player. It is higher where the list has room"
+  },
+  "team-label-height": {
+    "$type": "dimension",
+    "$value": { "value": 40, "unit": "px" },
+    "$description": "The height of the plate with the team of a player"
+  },
+  "map-picture-corner-size": {
+    "$type": "number",
+    "$value": 1,
+    "$description": "How large the plates at the corners of a map are drawn"
+  }
+}

@@ -1,0 +1,62 @@
+/* AboutRoom: the fields of the host in one column of names, the facts of a guest in rows that line up. */
+@layer parts {
+  .form {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-large);
+    min-inline-size: 0;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: var(--control-setting-name) minmax(0, 1fr);
+    align-items: center;
+    row-gap: var(--space-medium);
+    column-gap: var(--space-large);
+    min-inline-size: 0;
+  }
+
+  .label {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cell {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-small);
+    min-inline-size: 0;
+  }
+
+  .words {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .played-as {
+    margin: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .facts {
+    display: grid;
+    row-gap: var(--space-medium);
+    min-inline-size: 0;
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Tick: a box that says yes or no",
+  "where": "Whether a player is ready, and in settings that are on or off. What it says counts at once",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The box. Empty it says no, with a hook in it yes"
+  },
+  "properties": {
+    "label": {
+      "says": "What it says yes or no to",
+      "type": "text",
+      "samples": ["players/ready"]
+    },
+    "on": {
+      "says": "It says yes",
+      "type": "flag",
+      "default": false
+    },
+    "asked": {
+      "says": "Somebody waits for the player to say yes",
+      "type": "flag",
+      "default": false
+    },
+    "look": {
+      "says": "On what ground it stands",
+      "type": "choice",
+      "one-of": {
+        "line": "In a line of a list",
+        "dark": "In a dark button, heavy and in the colour of its words",
+        "lit": "In a button that is lit, heavy and in the colour of its words"
+      },
+      "default": "line"
+    },
+    "still": {
+      "says": "It shows what another player said, and answers nothing",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "label",
+  "events": {
+    "toggle": "The player wants the other answer"
+  }
+}

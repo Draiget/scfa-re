@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "What has changed in the game, version by version",
+  "name": "Changelog",
+  "kind": "screen",
+  "designed": false,
+  "from": "main-menu",
+  "opened-by": "The book"
+}

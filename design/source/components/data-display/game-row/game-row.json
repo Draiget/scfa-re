@@ -1,0 +1,131 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "GameRow: one custom game in the list, with who hosts it and who is already in",
+  "where": "In the list of custom games, one below the other in the order the captions give",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": [
+    "components/data-display/game-captions",
+    "components/status/game-tags",
+    "primitives/interaction/pressable"
+  ],
+  "anatomy": {
+    "frame": "The line. It has the same edges and height whoever hosts the game, and is chosen as a whole",
+    "picture": "The small picture of the map, which keeps its place where a game has none to show yet",
+    "name": "The title of the game over who hosts it and on which map",
+    "tags": "What else the game is: a friend in it, the mods it needs. A lock stands alone before them where the game has a password",
+    "rating": "The rating the game asks of its players, or that it asks none",
+    "mean": "The average rating of who is in, or a dash where nobody has one",
+    "players": "How many are in, of how many the map holds",
+    "age": "How long the game stands open"
+  },
+  "words": ["games/friend", "games/client-server", "games/password", "games/mods-count"],
+  "properties": {
+    "title": {
+      "says": "The name the host gave the game",
+      "type": "text",
+      "samples": ["samples/game-title"]
+    },
+    "host": {
+      "says": "Who hosts the game",
+      "type": "text",
+      "samples": ["samples/player"]
+    },
+    "map": {
+      "says": "The map the game is played on",
+      "type": "text",
+      "samples": ["samples/game-map"]
+    },
+    "rating": {
+      "says": "The rating the game asks, in the words of whoever placed it",
+      "type": "text",
+      "samples": ["players/rating"]
+    },
+    "mean": {
+      "says": "The average rating of who is in, as words",
+      "type": "text",
+      "samples": ["players/rating"]
+    },
+    "seated": {
+      "says": "How many places somebody has",
+      "type": "number",
+      "samples": [1, 12]
+    },
+    "maximum": {
+      "says": "How many places the map holds",
+      "type": "number",
+      "samples": [2, 16]
+    },
+    "age": {
+      "says": "How long the game stands open, in the words of whoever placed it",
+      "type": "text",
+      "samples": ["samples/game-age"]
+    },
+    "room": {
+      "says": "How much room the line has",
+      "type": "shared-choice",
+      "of": "components/data-display/game-captions/room"
+    },
+    "locked": {
+      "says": "The game has a password. A lock stands alone before its tags",
+      "type": "flag",
+      "default": false
+    },
+    "friend": {
+      "says": "A friend of this player is inside",
+      "type": "flag",
+      "default": false
+    },
+    "client-server": {
+      "says": "A server of this game runs the room, not the lobby",
+      "type": "flag",
+      "default": false
+    },
+    "featured": {
+      "says": "The featured game, where it is not the usual one",
+      "type": "text",
+      "optional": true,
+      "samples": ["games/faf-develop"]
+    },
+    "mod-name": {
+      "says": "The name of the one mod, where there is exactly one",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/computer"]
+    },
+    "mod-count": {
+      "says": "How many mods the room needs",
+      "type": "number",
+      "optional": true,
+      "samples": [2]
+    },
+    "outside": {
+      "says": "The rating of the player at this computer is outside what the game asks",
+      "type": "flag",
+      "default": false
+    },
+    "chosen": {
+      "says": "This is the game whose players are shown beside the list",
+      "type": "flag",
+      "default": false
+    },
+    "full": {
+      "says": "Every place is taken. What stands in the line is dimmed, unless it is chosen",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "title",
+  "events": {
+    "choose": "The player wants this game shown, and in time joined"
+  },
+  "rules": {
+    "never-moved": {
+      "when": "A cell is empty, or holds more than it has room for",
+      "holds": "Every other cell stays where the grid puts it, and the height of the line does not change"
+    },
+    "long-words": {
+      "when": "The title or the host line is longer than the room for it",
+      "holds": "It stays on one line and ends with three dots. Nothing stands over the border, and the whole text is the title"
+    }
+  }
+}

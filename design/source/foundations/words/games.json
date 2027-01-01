@@ -1,0 +1,116 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words in the list and tiles of the games, and of the bell",
+  "friend": {
+    "english": "Friend",
+    "where": "On the tag of a game a friend of this player plays in",
+    "most-letters": 12
+  },
+  "client-server": {
+    "english": "Client-server",
+    "where": "On the tag of a game whose server runs the room",
+    "most-letters": 20
+  },
+  "password": {
+    "english": "Password",
+    "where": "On the lock of a game that asks for a password",
+    "most-letters": 12
+  },
+  "mods-count": {
+    "english": "{count} mods",
+    "where": "On the tag of a game, how many mods it needs",
+    "most-letters": 12,
+    "placeholders": { "count": { "says": "How many mods the room needs", "most-letters": 3 } }
+  },
+  "faf-develop": {
+    "english": "FAF Develop",
+    "where": "On the tag of the featured game, where it is not the usual one",
+    "most-letters": 20
+  },
+  "join": {
+    "english": "Join",
+    "where": "On the button of a notice that invites the player into a game",
+    "most-letters": 12
+  },
+  "host-open": {
+    "english": "Host {host}, open for {age}",
+    "where": "Under the name of the chosen game, who hosts it and how long it waits",
+    "most-letters": 28,
+    "placeholders": {
+      "host": { "says": "Who hosts the room", "most-letters": 16 },
+      "age": { "says": "How long the room waits already", "most-letters": 12 }
+    }
+  },
+  "mod": {
+    "english": "Mod",
+    "where": "Over the featured game in the facts of the chosen game",
+    "most-letters": 12
+  },
+  "how-even": {
+    "english": "How even",
+    "where": "Over how even the two teams are in the facts of the chosen game",
+    "most-letters": 12
+  },
+  "observers": {
+    "english": "Observers",
+    "where": "Over how many look on only in the facts of the chosen game",
+    "most-letters": 16
+  },
+  "mods": {
+    "english": "Mods",
+    "where": "Over the mods of the room in the facts of the chosen game",
+    "most-letters": 12
+  },
+  "none": {
+    "english": "None",
+    "where": "Where no observers or no mods stand in the facts of the chosen game",
+    "most-letters": 12
+  },
+  "even-percent": {
+    "english": "{percent} %",
+    "where": "How even the two teams are in the facts of the chosen game",
+    "most-letters": 12,
+    "placeholders": { "percent": { "says": "How even the two teams are", "most-letters": 3 } }
+  },
+  "open-for-minutes": {
+    "english": "4 min",
+    "where": "How long the room waits already",
+    "most-letters": 12
+  },
+  "map-info": {
+    "english": "20 x 20 km, 8 places",
+    "where": "How large the map is and how many places it has",
+    "most-letters": 28
+  },
+  "private-note": {
+    "english": "Private: Join asks for the password.",
+    "where": "What joining asks for first, under the facts of the chosen game",
+    "most-letters": 40
+  },
+  "fa-forever": {
+    "english": "FA Forever",
+    "where": "The featured game that is played",
+    "most-letters": 20
+  },
+  "any-rating": {
+    "english": "Any",
+    "where": "Where any rating fits the room",
+    "most-letters": 12
+  },
+  "title": {
+    "english": "Game",
+    "where": "The caption of a field in the form that opens a room",
+    "most-letters": 20
+  },
+  "where-on-pc": {
+    "english": "Not on this computer",
+    "where": "Under a field, where the map is missing on this computer",
+    "most-letters": 24
+  },
+  "full": { "english": "Full", "where": "On the button of a full game in its detail", "most-letters": 12 },
+  "enter-password": {
+    "english": "Password",
+    "where": "On the button of a game that asks for a password",
+    "most-letters": 12
+  }
+}

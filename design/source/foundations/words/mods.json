@@ -1,0 +1,80 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Words of the mods of a room",
+  "mods-switched-on": {
+    "english": "{count} switched on",
+    "where": "Under the title of the mods, how many are switched on",
+    "most-letters": 19,
+    "placeholders": {
+      "count": {
+        "says": "How many mods are switched on",
+        "most-letters": 2
+      }
+    }
+  },
+  "switch-on": {
+    "english": "Switch on",
+    "where": "On the button that switches the mod that is shown on",
+    "most-letters": 9
+  },
+  "switch-off": {
+    "english": "Switch off",
+    "where": "On the button that switches the mod that is shown off",
+    "most-letters": 10
+  },
+  "switch-all-off": {
+    "english": "Switch all off",
+    "where": "On the button that switches every mod off at once",
+    "most-letters": 15
+  },
+  "no-mods-kind": {
+    "english": "No mod of this kind",
+    "where": "In place of the list of mods, when none is of the chosen kind",
+    "most-letters": 19
+  },
+  "everybody-needs": {
+    "english": "Everybody needs it",
+    "where": "Over whether everybody needs a mod, in its detail",
+    "most-letters": 20
+  },
+  "yes": {
+    "english": "yes",
+    "where": "For whether everybody needs a mod: yes",
+    "most-letters": 3
+  },
+  "no": {
+    "english": "no",
+    "where": "For whether everybody needs a mod: no",
+    "most-letters": 2
+  },
+  "mod-bad": {
+    "english": "Known to cause faults with this version: it stays off.",
+    "where": "In the detail of a mod that is known to cause faults",
+    "most-letters": 54
+  },
+  "kind": {
+    "english": "Kind",
+    "where": "Over what kind a mod is",
+    "most-letters": 4
+  },
+  "filter-on": {
+    "english": "Switched on",
+    "where": "Among the kinds of mods to show: those switched on",
+    "most-letters": 11
+  },
+  "kind-game": {
+    "english": "Game",
+    "where": "Among the kinds of mods to show: game mods",
+    "most-letters": 10
+  },
+  "kind-interface": {
+    "english": "Interface",
+    "where": "Among the kinds of mods to show: interface mods",
+    "most-letters": 12
+  },
+  "kind-ai": {
+    "english": "AI",
+    "where": "Among the kinds of mods to show: AI mods",
+    "most-letters": 2
+  }
+}

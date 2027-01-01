@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Links this computer with those in the room, it can be stopped",
+  "name": "Linking",
+  "kind": "window",
+  "designed": true,
+  "from": "games",
+  "opened-by": "Join",
+  "parts": ["widgets/dialogs/joining-window"],
+  "leads-to": { "room": "By itself, as soon as the links stand" }
+}

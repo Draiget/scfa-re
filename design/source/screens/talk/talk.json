@@ -1,0 +1,8 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Talking with other players",
+  "name": "Chat",
+  "kind": "section",
+  "from": "main-menu",
+  "opened-by": "Chat in the bar"
+}

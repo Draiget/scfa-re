@@ -1,0 +1,45 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "BellList: the notices behind the bell, in the order they came",
+  "where": "In a window over the menu, from the bell of the top bar",
+  "anatomy": {
+    "frame": "The window over the page, of the width of a question, whatever stands in it",
+    "list": "The notices, one under another, in a column that scrolls where the window ends",
+    "item": "One notice: its words, and where it offers something, the button for it",
+    "words": "The name of the notice over what it says, in a place that never grows sideways",
+    "name": "What the notice is about",
+    "text": "What the notice says",
+    "action": "The small button of what the notice offers, where it offers something"
+  },
+  "words": [
+    "menu/notifications",
+    "samples/notice-action",
+    "samples/notice-name",
+    "samples/notice-text",
+    "samples/notice-action-2",
+    "samples/notice-name-2",
+    "samples/notice-text-2"
+  ],
+  "made-of": ["components/actions/button", "components/overlays/window"],
+  "properties": {
+    "leaving": {
+      "says": "The window is closing now",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "close": "The player wants the list closed",
+    "action": "The player wants what a notice offers. Whoever placed the list hears which notice it is"
+  },
+  "rules": {
+    "same-window": {
+      "when": "A notice comes or goes, or its action stands there or not",
+      "holds": "The window keeps its width and its place, and no word of another notice moves sideways"
+    },
+    "long-words": {
+      "when": "The name or the text of a notice is longer than their place",
+      "holds": "Each stays on one line, ends with three dots, and its whole text is its title"
+    }
+  }
+}

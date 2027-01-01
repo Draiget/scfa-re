@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Values",
+  "$description": "The form of a value of each type",
+  "$defs": {
+    "number": {
+      "description": "a number without quotes",
+      "type": "number"
+    },
+    "color": {
+      "description": "red, green and blue from 0 to 1, and alpha where it is not whole",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["colorSpace", "components"],
+      "properties": {
+        "colorSpace": {
+          "description": "srgb",
+          "const": "srgb"
+        },
+        "components": {
+          "description": "three numbers",
+          "type": "array",
+          "minItems": 3,
+          "maxItems": 3,
+          "items": {
+            "$ref": "#/$defs/number"
+          }
+        },
+        "alpha": {
+          "$ref": "#/$defs/number"
+        }
+      }
+    },
+    "duration": {
+      "description": "a number with its unit ms",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "unit"],
+      "properties": {
+        "value": {
+          "$ref": "#/$defs/number"
+        },
+        "unit": {
+          "description": "ms",
+          "const": "ms"
+        }
+      }
+    },
+    "fontFamily": {
+      "description": "names of typefaces, the first that is there is taken",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "description": "a typeface that the kit brings or that every system has",
+        "enum": ["Exo 2", "Arial", "sans-serif"]
+      }
+    },
+    "cubicBezier": {
+      "description": "four numbers, the first and the third from 0 to 1",
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 4,
+      "prefixItems": [
+        {
+          "description": "a number from 0 to 1",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "$ref": "#/$defs/number"
+        },
+        {
+          "description": "a number from 0 to 1",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "$ref": "#/$defs/number"
+        }
+      ]
+    },
+    "shadow": {
+      "description": "a list of shadows, the first lies on top",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "description": "a shadow",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["color", "offsetX", "offsetY", "blur", "spread"],
+        "properties": {
+          "color": {
+            "if": {
+              "type": "string"
+            },
+            "then": {
+              "$ref": "common.schema.json#/$defs/reference"
+            },
+            "else": {
+              "$ref": "#/$defs/color"
+            }
+          },
+          "offsetX": {
+            "$ref": "common.schema.json#/$defs/pixels"
+          },
+          "offsetY": {
+            "$ref": "common.schema.json#/$defs/pixels"
+          },
+          "blur": {
+            "$ref": "common.schema.json#/$defs/pixels"
+          },
+          "spread": {
+            "$ref": "common.schema.json#/$defs/pixels"
+          },
+          "inset": {
+            "description": "true for a shadow inside",
+            "const": true
+          }
+        }
+      }
+    }
+  }
+}

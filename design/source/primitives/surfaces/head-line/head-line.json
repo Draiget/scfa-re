@@ -1,0 +1,17 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "HeadLine: the light under the head of a page, with a lamp and slashes where it begins",
+  "where": "Under the head of the room, and of each page that lies over the room",
+  "anatomy": {
+    "frame": "The light along the lower edge of the head, which fades towards its end, and the lamp at its beginning",
+    "line": "That light, cut off where the head ends",
+    "stripes": "The slashes after the lamp"
+  },
+  "properties": {},
+  "rules": {
+    "never-in-the-way": {
+      "when": "The pointer or a finger presses the line",
+      "holds": "The press goes to what lies beneath it, as if the line were not there"
+    }
+  }
+}

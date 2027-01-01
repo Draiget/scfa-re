@@ -1,0 +1,37 @@
+/* Toast: a short notice that rises over the page. Its button, where it has one, takes the change back. */
+@layer parts {
+  .frame {
+    position: relative;
+    z-index: var(--layer-toast);
+    display: inline-flex;
+    align-items: center;
+    column-gap: var(--space-medium);
+    min-block-size: var(--toast-height);
+    padding-block: var(--space-small);
+    padding-inline: var(--space-large);
+    border: var(--stroke-line) solid var(--lit-line);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-float);
+    box-shadow: var(--shadow-float);
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    white-space: nowrap;
+    animation-name: toast-rise;
+    animation-duration: var(--time-rise);
+    animation-timing-function: var(--curve-out);
+    animation-fill-mode: both;
+  }
+
+  .frame[data-undo] {
+    padding-inline-end: var(--space-small);
+  }
+}
+
+@keyframes toast-rise {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-large);
+  }
+}

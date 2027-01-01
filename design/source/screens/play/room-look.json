@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "The classic view of the room, and what lies behind it",
+  "name": "View and background",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "The gear",
+  "parts": ["widgets/dialogs/room-look"],
+  "missing": ["The classic look button does nothing yet"]
+}

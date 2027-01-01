@@ -1,0 +1,23 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Avatar: the picture of a player, or a quiet stand-in where there is none",
+  "where": "Before the name of a player in his line",
+  "anatomy": {
+    "frame": "The square that holds its place whoever has it",
+    "picture": "The picture of the player, cut to fill the square",
+    "stand-in": "The first letter of the name, quiet, where there is no picture"
+  },
+  "properties": {
+    "name": {
+      "says": "Whose picture it is, for the stand-in where there is none",
+      "type": "text",
+      "samples": ["samples/player"]
+    },
+    "picture": {
+      "says": "The picture of the player, where the room knows one",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/avatar-picture"]
+    }
+  }
+}

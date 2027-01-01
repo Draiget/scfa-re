@@ -1,0 +1,106 @@
+/* MapInfo: each piece has its column, whatever its words are. What does not fit ends with three dots and covers nothing. */
+@layer parts {
+  .frame {
+    display: grid;
+    grid-template-columns:
+      minmax(var(--map-info-about-least), 1fr)
+      minmax(var(--map-info-spawn-least), var(--map-info-spawn-most)) max-content;
+    align-items: center;
+    column-gap: var(--space-small);
+    min-inline-size: 0;
+  }
+
+  .frame[data-room="middle"] {
+    grid-template-columns:
+      minmax(var(--map-info-about-least-small), 1fr)
+      minmax(var(--map-info-spawn-least), var(--map-info-spawn-most)) max-content;
+  }
+
+  .frame[data-room="narrow"] {
+    grid-template-columns: minmax(0, 1fr) var(--map-info-spawn-least) auto;
+  }
+
+  .frame[data-room="bare"] {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  /* A guest changes nothing of the map, so what is known of it has the whole line. */
+  .frame[data-still] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .about {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-small);
+    min-inline-size: 0;
+    min-block-size: var(--button-height);
+    padding-inline: var(--space-small);
+    border: var(--stroke-line) solid var(--button-quiet-line);
+    border-radius: var(--corner-button);
+    corner-shape: superellipse(var(--corner-form));
+    color: var(--button-quiet-text);
+  }
+
+  .sign {
+    flex: none;
+    inline-size: var(--button-sign-size);
+  }
+
+  .facts {
+    display: grid;
+    flex: 1;
+    row-gap: var(--space-tight);
+    min-inline-size: 0;
+  }
+
+  .name {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: var(--font-size-head);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-large);
+    min-inline-size: 0;
+    font-size: var(--font-size-note);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-height-single);
+  }
+
+  .size {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .deposits {
+    display: flex;
+    flex: none;
+    column-gap: var(--space-large);
+  }
+
+  .frame:is([data-room="middle"], [data-room="narrow"], [data-room="bare"]) .deposits {
+    display: none;
+  }
+
+  .frame:is([data-room="narrow"], [data-room="bare"]) .line {
+    font-size: var(--font-size-small);
+  }
+
+  .frame:is([data-room="narrow"], [data-room="bare"]) .name {
+    font-size: var(--font-size-body);
+  }
+
+  .frame:is([data-room="narrow"], [data-room="bare"]) .facts {
+    row-gap: 0;
+  }
+}

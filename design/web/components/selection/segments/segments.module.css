@@ -1,0 +1,44 @@
+/* Segments: short values beside each other. The chosen one is lit. */
+@layer parts {
+  .frame {
+    /* A fieldset, without the frame a fieldset is drawn with. */
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-inline-size: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--segments-gap);
+  }
+
+  .option {
+    block-size: var(--segments-height);
+    padding-inline: var(--segments-space);
+    /* A border at rest too, so that the border of the chosen one does not move the row. */
+    border: var(--stroke-line) solid var(--ground-none);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--ground-none);
+    color: var(--segments-text);
+    font-family: var(--font-face);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+    white-space: nowrap;
+    transition-property: background-color, border-color, color;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  .sign {
+    display: block;
+    inline-size: var(--segments-sign);
+    block-size: var(--segments-sign);
+  }
+
+  /* Beside the veil that Pressable lays over a lit control. */
+  .chosen {
+    border-color: var(--segments-line-chosen);
+    color: var(--segments-text-chosen);
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "DressPicker: the look of the menu, by the signs of the factions",
+  "where": "In the foot line of the menu, and over the page where the look is chosen with its name",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["components/selection/tick", "primitives/graphics/faction-sign", "primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The group of the signs, in one line or in two columns, never wider than its kind",
+    "options": "The looks beside each other, each pressed as a whole",
+    "option": "One look, by the sign of its faction. The look in force is lit, and keeps its place unlit",
+    "sign": "The sign of the faction",
+    "name": "The name of the faction, where the look is chosen over the page",
+    "own": "In a window: whether the room takes the look of the player's own faction"
+  },
+  "properties": {
+    "dress": {
+      "says": "The faction whose look the menu carries now",
+      "type": "shared-choice",
+      "of": "faction"
+    },
+    "kind": {
+      "says": "Where the picker stands",
+      "type": "choice",
+      "one-of": {
+        "line": "In the foot line of the menu: the signs alone, in a row",
+        "grid": "Over the page: each sign with the name of its faction, in two columns"
+      },
+      "default": "line"
+    },
+    "own": {
+      "says": "In the room, the look is the one of the player's own faction",
+      "type": "flag",
+      "default": false
+    },
+    "label": {
+      "says": "What the picker is called, for a screen reader",
+      "type": "text",
+      "optional": true,
+      "samples": ["players/title"]
+    }
+  },
+  "spoken-name": "label",
+  "events": {
+    "dress": "The player wants this look for the menu. Whoever placed the picker hears which faction it is",
+    "own": "The player wants the room in the look of his own faction, or in the look that stands now"
+  },
+  "rules": {
+    "same-place": {
+      "when": "Another look is chosen, or the pointer passes over a sign",
+      "holds": "No sign moves: the chosen one is lit in its own place, with the same border as the others"
+    },
+    "words-only-in-grid": {
+      "when": "The picker stands in the foot line",
+      "holds": "Only the signs are seen. Their names still name the buttons, and stand in their title"
+    }
+  },
+  "words": ["menu/look-of-menu", "menu/look", "menu-games/look-in-room"]
+}

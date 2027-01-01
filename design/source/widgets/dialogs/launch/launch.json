@@ -1,0 +1,41 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Launch: counts down when everybody is ready, and Cancel stops the start",
+  "where": "Over the room, from its Launch button, until the count ends or the player cancels",
+  "anatomy": {
+    "frame": "The window, as wide as a question. Its title counts, and its one button stops the count"
+  },
+  "words": ["launch/starts-in", "launch/launch-sentence", "menu-games/cancel"],
+  "made-of": ["components/overlays/window"],
+  "properties": {
+    "seconds": {
+      "says": "How many seconds are left before the game starts",
+      "type": "number",
+      "samples": [3, 2, 1]
+    },
+    "players": {
+      "says": "How many players the game has",
+      "type": "number",
+      "samples": [8]
+    },
+    "map": {
+      "says": "The name of the map in the room",
+      "type": "text",
+      "samples": ["samples/map"]
+    }
+  },
+  "spoken-name": "map",
+  "events": {
+    "close": "The player wants the start stopped, and the room kept as it stands"
+  },
+  "rules": {
+    "one-size": {
+      "when": "The count goes down by one each second",
+      "holds": "The window keeps its size and its place. Only the number in its title changes, so that nothing moves"
+    },
+    "long-words": {
+      "when": "The name of the map is longer than the sentence",
+      "holds": "The sentence stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

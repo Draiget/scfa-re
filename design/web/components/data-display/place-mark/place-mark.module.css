@@ -1,0 +1,80 @@
+/* PlaceMark: the diamond on its place, and the plate with the words below it. */
+@layer parts {
+  .frame {
+    display: inline-grid;
+    align-items: center;
+    justify-items: center;
+  }
+
+  /* The diamond and the plate light up, not the square around them. */
+  .frame::before {
+    background-color: var(--ground-none);
+  }
+
+  .diamond {
+    display: grid;
+  }
+
+  .frame .plate {
+    position: absolute;
+    inset-block-start: 100%;
+    justify-self: center;
+    display: grid;
+    justify-items: center;
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: var(--place-mark-plate-width);
+    padding-block: var(--space-tight);
+    padding-inline: var(--space-small);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-tag);
+    background-color: var(--place-mark-ground);
+    color: var(--text-main);
+    line-height: var(--line-height-single);
+  }
+
+  .frame[data-lit] .plate {
+    border-color: var(--lit-line);
+  }
+
+  .frame[data-words="spoken"]:not([data-lit], [data-pressed], :active) .plate {
+    display: none;
+  }
+
+  .name {
+    max-inline-size: 100%;
+    overflow: hidden;
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .team {
+    color: var(--text-muted);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-medium);
+  }
+
+  @media (hover: hover) {
+    .frame[data-words="spoken"]:hover .plate {
+      display: grid;
+    }
+
+    .frame:enabled:hover .diamond {
+      scale: var(--place-mark-grown);
+    }
+  }
+
+  .frame[data-lit] .diamond {
+    scale: var(--place-mark-grown);
+  }
+
+  .frame:enabled:is(:active, [data-pressed]) .plate {
+    border-color: var(--lit-edge);
+  }
+
+  .frame:enabled:is(:active, [data-pressed]) .diamond {
+    scale: none;
+  }
+}

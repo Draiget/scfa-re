@@ -1,0 +1,20 @@
+{
+  "$description": "Windows around a picked size, the pixels of these sizes, and what hands do over it.",
+  "windows": {
+    "small": { "across": 1100, "down": 700 },
+    "usual": { "across": 1700, "down": 900 },
+    "large": { "across": 2560, "down": 1440 }
+  },
+  "sizes": [
+    { "id": "uhd", "pixels": [3840, 2160] },
+    { "id": "laptop", "pixels": [1366, 768] },
+    { "id": "pixel10", "pixels": [2424, 1080] }
+  ],
+  "ratios": [1, 2],
+  "point": { "across": 400, "down": 300 },
+  "hand": { "across": -60, "down": -40 },
+  "far": 99999,
+  "turned": 240,
+  "apart": [100, 150],
+  "told": { "at": { "across": 400, "down": 300 }, "by": 2, "moved": { "across": 0, "down": 0 } }
+}

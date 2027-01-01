@@ -1,0 +1,38 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "PlayerCaptions: the names of the columns in the list of players",
+  "where": "Over the first line of the list, and over each half of a list in two halves",
+  "anatomy": {
+    "frame": "One low line on the grid of the list",
+    "captions": "Each stands where the values below it begin or end",
+    "sign": "Says that the sim speed is measured again on a press, and is not drawn in a middle room"
+  },
+  "words": [
+    "players/rating",
+    "players/name",
+    "players/ready",
+    "players/ping",
+    "players/sim-speed",
+    "players/team-caption",
+    "lines/rating-caption",
+    "lines/ping-caption",
+    "lines/measure"
+  ],
+  "made-of": ["primitives/graphics/icon", "primitives/grids/player-columns", "primitives/interaction/pressable"],
+  "properties": {
+    "room": {
+      "says": "How much room a line has, the same as for the lines below",
+      "type": "shared-choice",
+      "of": "primitives/grids/player-columns/room"
+    },
+    "measuring": {
+      "says": "The sim speed is measured now, and cannot be asked for again",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "links": "The player wants to see who is linked with whom",
+    "measure": "The player wants the speed of this computer measured again"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Profile, server and signing out",
+  "name": "Your account",
+  "kind": "window",
+  "designed": true,
+  "from": "main-menu",
+  "opened-by": "Your name",
+  "missing": ["No part draws it yet, and the menu shows only its name"]
+}

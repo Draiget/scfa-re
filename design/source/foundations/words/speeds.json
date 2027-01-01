@@ -1,0 +1,162 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "How fast a computer computes the game, one word for each answer",
+  "unknown": {
+    "english": "Unknown",
+    "where": "Beside the bars",
+    "most-letters": 10
+  },
+  "slow": {
+    "english": "Slow",
+    "where": "Beside the bars",
+    "most-letters": 10
+  },
+  "dips": {
+    "english": "Dips",
+    "where": "Beside the bars",
+    "most-letters": 10
+  },
+  "good": {
+    "english": "Good",
+    "where": "Beside the bars",
+    "most-letters": 10
+  },
+  "fast": {
+    "english": "Fast",
+    "where": "Beside the bars",
+    "most-letters": 10
+  },
+  "testing": {
+    "english": "Testing",
+    "where": "Beside the bars",
+    "most-letters": 10
+  },
+  "carried": {
+    "english": "Carried",
+    "where": "Beside the bars",
+    "most-letters": 10
+  },
+  "sim-measuring": {
+    "english": "...",
+    "where": "For the sim speed of this player while this computer is measured again",
+    "most-letters": 3
+  },
+  "sim-line": {
+    "english": "{speed}, usually {usual}, slowest {slowest}",
+    "where": "For the sim speed of a player: the word, usually and at the slowest",
+    "most-letters": 52,
+    "placeholders": {
+      "speed": {
+        "says": "The word for how fast the computer is",
+        "most-letters": 10
+      },
+      "usual": {
+        "says": "Usually, signed against normal speed",
+        "most-letters": 2
+      },
+      "slowest": {
+        "says": "At its slowest, signed against normal speed",
+        "most-letters": 2
+      }
+    }
+  },
+  "cpu-caption": {
+    "english": "FAF CPU score",
+    "where": "Over the FAF CPU score of a player, in the window about them",
+    "most-letters": 16
+  },
+  "measure-again": {
+    "english": "Measure this PC again",
+    "where": "On the button that measures this computer again",
+    "most-letters": 28
+  },
+  "sim-title": {
+    "english": "Sim speed of {name}",
+    "where": "Over the window that says how fast the computer of this player computes",
+    "most-letters": 28,
+    "placeholders": {
+      "name": {
+        "says": "The name of the player",
+        "most-letters": 16
+      }
+    }
+  },
+  "measuring-step": {
+    "english": "Measuring this PC, step {step} of 5. The room stays usable.",
+    "where": "In the sim speed window while this computer is being measured again",
+    "most-letters": 64,
+    "placeholders": {
+      "step": {
+        "says": "The step of the measuring, from 1 to 5",
+        "most-letters": 1
+      }
+    }
+  },
+  "falls-behind": {
+    "english": "Falls behind in {slow} of {tests} test games like this one",
+    "where": "Beside the bars, when this computer falls behind in some test games",
+    "most-letters": 64,
+    "placeholders": {
+      "slow": {
+        "says": "In how many test games it falls behind",
+        "most-letters": 2
+      },
+      "tests": {
+        "says": "How many test games were looked at",
+        "most-letters": 2
+      }
+    }
+  },
+  "keeps-up": {
+    "english": "Keeps up in all {tests} test games like this one",
+    "where": "Beside the bars, when this computer keeps up in every test game",
+    "most-letters": 52,
+    "placeholders": {
+      "tests": {
+        "says": "How many test games were looked at",
+        "most-letters": 2
+      }
+    }
+  },
+  "sim-about": {
+    "english": "How fast this PC simulates the game that is set up now. +0 is normal speed. Above it there is speed to spare, below it everybody waits. Usually {usual}, at its slowest {slowest}.",
+    "where": "Under the bars in the sim speed window: what the numbers mean",
+    "most-letters": 190,
+    "placeholders": {
+      "usual": {
+        "says": "Usually, signed against normal speed",
+        "most-letters": 2
+      },
+      "slowest": {
+        "says": "At its slowest, signed against normal speed",
+        "most-letters": 2
+      }
+    }
+  },
+  "slowest-line": {
+    "english": "The game runs as fast as its slowest player: {name}, {speed}.",
+    "where": "In the sim speed window, when there is more than one human player",
+    "most-letters": 72,
+    "placeholders": {
+      "name": {
+        "says": "The name of the slowest player",
+        "most-letters": 16
+      },
+      "speed": {
+        "says": "The word for how fast that computer is",
+        "most-letters": 10
+      }
+    }
+  },
+  "cpu-note": {
+    "english": "FAF CPU score: {cpu}. 0 is the fastest, 450 the slowest; it does not know this map or its size.",
+    "where": "Under the sim speed window, about the FAF CPU score",
+    "most-letters": 104,
+    "placeholders": {
+      "cpu": {
+        "says": "The FAF CPU score of the player",
+        "most-letters": 3
+      }
+    }
+  }
+}

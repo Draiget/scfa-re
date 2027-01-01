@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "The game finds opponents of the same strength",
+  "name": "Matchmaking",
+  "kind": "screen",
+  "designed": false,
+  "from": "play",
+  "opened-by": "Matchmaking in the strip"
+}

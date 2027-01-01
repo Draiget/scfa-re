@@ -1,0 +1,102 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "RestrictionsPage: what may not be built in a game, over the whole screen",
+  "where": "Opened by the unit restrictions among the rules of the room",
+  "made-of": [
+    "components/actions/button",
+    "components/overlays/full-page",
+    "widgets/details/ban-detail",
+    "widgets/lists/ban-kinds",
+    "widgets/lists/ban-tally",
+    "widgets/lists/ban-units"
+  ],
+  "anatomy": {
+    "frame": "All that stands between the head and the foot",
+    "columns": "The kinds, the units, and on a large screen what is banned",
+    "sum": "What is banned, and below it the detail of what is pointed at",
+    "cap": "The name of what is banned, with its number",
+    "grow": "The room before the number",
+    "count": "How many units of all are banned",
+    "answers": "Allow everything, how many choices ban how many units, and Apply",
+    "says": "How many choices ban how many units",
+    "notice": "A short notice, above the foot"
+  },
+  "words": [
+    "rules/unit-restrictions",
+    "restrictions/all-allowed-note",
+    "restrictions/banned-summary",
+    "restrictions/banned-now",
+    "restrictions/count-of",
+    "restrictions/allow-everything",
+    "restrictions/all-is-allowed",
+    "restrictions/choice-bans-one",
+    "restrictions/choice-bans-many",
+    "restrictions/what-is-banned",
+    "restrictions/all-units",
+    "actions/apply",
+    "restrictions/preset-bans-it",
+    "restrictions/some-stay",
+    "ban-sets/set-saved",
+    "ban-sets/set-deleted"
+  ],
+  "properties": {
+    "faction": {
+      "says": "The own faction, whose units stand for the kinds",
+      "type": "shared-choice",
+      "of": "faction"
+    },
+    "form": {
+      "says": "The form of the screen, by which the columns are laid out",
+      "type": "choice",
+      "one-of": {
+        "wide": "A large screen: three columns, the kinds with pictures",
+        "middle": "A smaller screen: three narrower columns",
+        "small": "A laptop, a tablet or a television: a button shows what is banned in the place of the units",
+        "flat": "A phone: the head and the foot share one line",
+        "tall": "A phone held upright: the kinds stand above the units"
+      },
+      "default": "wide"
+    },
+    "listed": {
+      "says": "What is banned stands in the place of the units. A screen with a column for it shows both",
+      "type": "flag",
+      "default": false
+    },
+    "naming": {
+      "says": "It asks for the name of a new set of bans, over the sets",
+      "type": "flag",
+      "default": false
+    },
+    "leaving": {
+      "says": "It is closing now, and goes back to the room",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "rules": {
+    "fills-the-screen": {
+      "when": "The page is shown on a screen of any form",
+      "holds": "It is as large as the screen, and nothing reaches past its edge"
+    },
+    "nothing-moves": {
+      "when": "A unit is banned or allowed, or pointed at",
+      "holds": "Every column keeps its place and its size"
+    }
+  },
+  "events": {
+    "close": "The player leaves the page, and the room stays as it was",
+    "apply": "The player keeps the choices and goes back to the room",
+    "allow": "The player takes every ban back",
+    "list": "The player wants to see what is banned, or the units again",
+    "ban": "The player bans a kind or a faction, or allows it again",
+    "unit": "The player bans one unit, or allows it again",
+    "group": "The player bans the units of a kind that are shown, or allows them again",
+    "ready": "The player chooses a set of the game, or takes it back",
+    "set": "The player chooses a set of his own, or takes it back",
+    "keep": "The player keeps what is banned under a name",
+    "drop": "The player deletes a set of his own",
+    "name": "The player wants to keep what is banned, and is asked for a name",
+    "unname": "The player keeps nothing after all",
+    "filter": "The player narrows or widens what of the units is shown"
+  }
+}

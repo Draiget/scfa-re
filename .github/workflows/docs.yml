@@ -14,6 +14,7 @@ on:
       - "README.md" # their links are checked with those of docs/
       - "CONTRIBUTING.md"
       - "tools/docs/**"
+      - "design/**" # the website shows the design preview, at design/
       - ".github/actions/**"
       - "cmake/ScfaTools.cmake" # the Python of our action comes from it, through cmake/settings/tools.cmake
       - "cmake/settings/tools.cmake"
@@ -85,6 +86,18 @@ jobs:
         run: |
           python tools/docs/build.py site --out tmp/docs-site
           echo "publish=$PUBLISH" >> "$GITHUB_OUTPUT"
+      # Every screen and part of design/, to open in the browser: the same build that `npm run build` makes, with the
+      # address that it has on the website.
+      - id: tools
+        uses: $/.github/actions/tools
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ steps.tools.outputs.node }}
+      - name: The design preview, a part of the website
+        working-directory: design
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm run build -- --base "/${GITHUB_REPOSITORY#*/}/design/" --outDir "$GITHUB_WORKSPACE/tmp/docs-site/design" --emptyOutDir
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docs-site

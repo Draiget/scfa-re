@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "RoomWays: the ways out of the room",
+  "where": "Below the map in the room, and at the beginning of the bar on a phone",
+  "anatomy": {
+    "frame": "Leave first, then the quiet ways beside it"
+  },
+  "words": ["actions/leave", "actions/home", "actions/look", "actions/more"],
+  "made-of": ["components/actions/button"],
+  "properties": {
+    "room": {
+      "says": "How much room the ways have",
+      "type": "choice",
+      "one-of": {
+        "wide": "Every way in words",
+        "middle": "Leave, and one button that opens all the others",
+        "narrow": "As middle, and Leave has no sign beside its word"
+      },
+      "default": "wide"
+    }
+  },
+  "events": {
+    "leave": "The player wants to leave the room",
+    "home": "The player wants the main menu, and the room stays open",
+    "look": "The player wants the look of the room, its version, and what is new",
+    "more": "The player wants the ways that have no button here"
+  }
+}

@@ -1,0 +1,303 @@
+/* The viewer's shell: the bar at the top, and below it the tools, the list at the left, the page, and the panel at the
+   right. Each of them scrolls by itself, so the bar never moves. It is plain, so that nobody takes it for the design that
+   it shows. Its colours and sizes are the shared tokens, which the host page brings. */
+@layer preview {
+  :root {
+    color-scheme: dark;
+
+    @supports (scrollbar-color: auto) {
+      scrollbar-color: var(--line-strong) transparent;
+    }
+  }
+
+  /* What is scrolled over the edge of a screen leads to no other page. */
+  :root:has(.preview-main[data-stage]) {
+    @supports (overscroll-behavior: none) {
+      overscroll-behavior: none;
+    }
+  }
+
+  body {
+    margin: 0;
+    background: var(--surface-page);
+    font-family: var(--font-face);
+  }
+
+  .preview {
+    --preview-side: 17rem;
+    --preview-to-do: color-mix(in srgb, var(--paint-yellow), var(--signal-warn));
+    --preview-top: 3rem;
+    --preview-zoom: 1;
+
+    display: grid;
+    grid-template:
+      "top top top" calc(var(--preview-top) * var(--preview-zoom))
+      "bar bar bar" auto
+      "side main about" minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+    block-size: 100dvh;
+    color: var(--text-main);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-text);
+
+    & :is(h1, h2, h3, p, ul, dl, dd, figure) {
+      margin: 0;
+    }
+
+    & ul {
+      padding: 0;
+      list-style: none;
+    }
+  }
+
+  /* In view on every page, and nothing lies over it. */
+  .preview-top {
+    z-index: 5;
+    grid-area: top;
+    display: flex;
+    align-items: center;
+    gap: var(--space-large);
+    min-inline-size: 0;
+    padding-inline: var(--space-large);
+    border-block-end: var(--stroke-line) solid var(--line-strong);
+    background: var(--surface-panel);
+  }
+
+  .preview-areas {
+    display: flex;
+    flex: 1;
+    align-self: stretch;
+  }
+
+  .preview-area {
+    display: grid;
+    align-items: center;
+    padding-inline: var(--space-medium);
+    border-block: var(--stroke-strong) solid transparent;
+    color: var(--text-subtle);
+    text-decoration: none;
+    white-space: nowrap;
+
+    &:hover {
+      background: var(--hover-ground);
+      color: var(--text-main);
+    }
+
+    &[aria-current] {
+      border-block-end-color: var(--lit-line);
+      color: var(--text-main);
+    }
+  }
+
+  .preview-side {
+    grid-area: side;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    box-sizing: border-box;
+    inline-size: var(--preview-side);
+    min-block-size: 0;
+    border-inline-end: var(--stroke-line) solid var(--line-soft);
+    background: var(--surface-panel);
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .preview-title {
+    flex: none;
+    color: inherit;
+    font-size: var(--font-size-strong);
+    font-weight: var(--weight-bold);
+    text-decoration: none;
+  }
+
+  .preview-bar {
+    grid-area: bar;
+    container: bar / inline-size;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-medium);
+    min-block-size: calc(var(--control-small-height) + 2 * var(--space-small));
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding-block: var(--space-small);
+    padding-inline: var(--space-large);
+    border-block-end: var(--stroke-line) solid var(--line-soft);
+    background: var(--surface-panel);
+  }
+
+  .preview-main {
+    grid-area: main;
+    container: page / inline-size;
+    overflow: auto;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding-block: var(--space-huge) calc(2 * var(--space-vast));
+    padding-inline: var(--space-vast);
+
+    & > * {
+      max-inline-size: 116rem;
+    }
+
+    &[data-stage] {
+      overflow: hidden;
+      touch-action: pan-x pan-y;
+      padding: 0;
+
+      & > * {
+        max-inline-size: none;
+      }
+    }
+  }
+
+  /* On the whole screen of the viewer a screen has all the room but that of its tools, among which is the way back. Every
+     other page keeps its ways. */
+  .preview[data-place="whole"]:has(.preview-main[data-stage]) {
+    grid-template-rows: 0 auto minmax(0, 1fr);
+
+    & > :is(.preview-top, .preview-side) {
+      display: none;
+    }
+  }
+
+  /* A television and a large screen are looked at from further away: the tool grows with them, the shown screen does not. */
+  @media (width >= 160rem) {
+    .preview {
+      --preview-zoom: 1.35;
+    }
+  }
+
+  @media (width >= 210rem) {
+    .preview {
+      --preview-zoom: 2;
+    }
+  }
+
+  :is(.preview-top, .preview-bar, .preview-side, .preview-about, .preview-main:not([data-stage])) {
+    zoom: var(--preview-zoom);
+  }
+
+  /* One look of everything in the viewer that is pressed or written in; never of a part that is shown. */
+  .preview-list-button,
+  .preview-quiet,
+  .preview-answer,
+  .preview-field,
+  .preview-find,
+  .preview-choice select,
+  .preview-tool > select {
+    box-sizing: border-box;
+    min-block-size: var(--control-small-height);
+    padding-block: 0;
+    padding-inline: var(--space-small);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--corner-row);
+    background: var(--surface-field);
+    color: inherit;
+    font: inherit;
+  }
+
+  .preview-list-button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-small);
+    white-space: nowrap;
+  }
+
+  .preview-list-button,
+  .preview-quiet,
+  .preview-answer {
+    flex: none;
+    cursor: pointer;
+
+    &:is(:hover, [aria-expanded="true"], [aria-pressed="true"]) {
+      background: var(--surface-raised);
+    }
+
+    &[data-sign] {
+      display: grid;
+      place-items: center;
+      inline-size: var(--control-small-height);
+      padding: 0;
+    }
+
+    &:is(:disabled, [aria-disabled="true"]) {
+      color: var(--text-muted);
+      cursor: default;
+      opacity: 0.6;
+    }
+  }
+
+  .preview :is(a, input, select, .preview-gather, .preview-answer, .preview-quiet, .preview-list-button):focus-visible {
+    outline: var(--stroke-strong) solid var(--lit-edge);
+    outline-offset: var(--stroke-line);
+  }
+
+  /* So narrow that list and panel would take the room of the page: they lie over it while they are asked for. */
+  @media (width < 60rem), (height < 34rem) {
+    .preview {
+      --preview-top: 5.5rem;
+
+      grid-template:
+        "top" var(--preview-top)
+        "bar" auto
+        "main" minmax(0, 1fr) / minmax(0, 1fr);
+    }
+
+    /* The areas have a row of their own. */
+    .preview-top {
+      flex-wrap: wrap;
+      align-content: stretch;
+      row-gap: 0;
+    }
+
+    .preview-title {
+      flex: 1 0 auto;
+    }
+
+    .preview-areas {
+      flex: 1 0 100%;
+      order: 1;
+      overflow: auto hidden;
+      margin-inline: calc(-1 * var(--space-medium));
+    }
+
+    /* A screen has more of it: the list leads to the areas, and the panel has the tools. */
+    .preview:has(.preview-main[data-stage]) {
+      --preview-top: 3rem;
+
+      & .preview-areas {
+        display: none;
+      }
+    }
+
+    .preview-area {
+      flex: 1 0 auto;
+      justify-items: center;
+      padding-inline: var(--space-small);
+    }
+
+    .preview-side,
+    .preview-about {
+      z-index: 2;
+      grid-area: main;
+      box-shadow: 0 0 var(--space-vast) var(--base-black);
+    }
+
+    .preview-side {
+      justify-self: start;
+    }
+
+    .preview-about {
+      justify-self: end;
+    }
+
+    .preview-bar {
+      padding-inline: var(--space-medium);
+    }
+
+    .preview-main:not([data-stage]) {
+      padding: var(--space-large);
+    }
+  }
+}

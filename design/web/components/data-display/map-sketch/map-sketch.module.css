@@ -1,0 +1,80 @@
+/* MapSketch: a square as wide as its place. The marks lie over the picture and are cut at its edge. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: var(--map-picture-ratio);
+    overflow: hidden;
+    background-color: var(--map-picture-ground);
+  }
+
+  .picture {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .marks {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    pointer-events: none;
+  }
+
+  .mark {
+    overflow: visible;
+  }
+
+  /* The middle of a sign stands on its point. */
+  .point {
+    display: grid;
+    place-content: center;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /* On a dark disc, a sign is read on light sand as on deep water. */
+  .mass,
+  .hydrocarbon {
+    inline-size: var(--map-picture-small-mass);
+    block-size: var(--map-picture-small-mass);
+    border-radius: 100%;
+    background-color: var(--map-picture-sign-ground);
+    color: var(--map-picture-mass-sign);
+  }
+
+  .hydrocarbon {
+    inline-size: var(--map-picture-small-hydrocarbon);
+    block-size: var(--map-picture-small-hydrocarbon);
+    color: var(--map-picture-hydrocarbon-sign);
+  }
+
+  .frame[data-size="large"] .mass {
+    inline-size: var(--icon-small);
+    block-size: var(--icon-small);
+  }
+
+  .frame[data-size="large"] .hydrocarbon {
+    inline-size: var(--icon-medium);
+    block-size: var(--icon-medium);
+  }
+
+  .diamond {
+    fill: var(--map-picture-sign-ground);
+    stroke: var(--lit-edge);
+    stroke-width: var(--map-start-line);
+  }
+
+  .number {
+    display: grid;
+    place-content: center;
+    inline-size: 100%;
+    block-size: 100%;
+    font-size: var(--map-start-number);
+    color: var(--lit-edge);
+    font-weight: var(--weight-bold);
+  }
+}

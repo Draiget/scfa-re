@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Mods to find, get and remove",
+  "name": "Mod vault",
+  "kind": "screen",
+  "designed": false,
+  "from": "vault",
+  "opened-by": "Mods in the strip"
+}

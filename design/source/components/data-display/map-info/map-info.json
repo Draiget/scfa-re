@@ -1,0 +1,97 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "MapInfo: the name of a map, what it holds, and the buttons of the map",
+  "where": "In the room before a game, under the picture of the map",
+  "anatomy": {
+    "frame": "What is known of the map at the start, the buttons of the host at the end",
+    "about": "One control with a sign, the name of the map and what it holds. Pressed, it tells all that is known of the map",
+    "name": "The name of the map",
+    "facts": "Under the name: the size of the map, its places and its deposits",
+    "tools": "Spawn with its value, and Change map"
+  },
+  "words": ["maps/size", "maps/about", "maps/spawn", "maps/change"],
+  "made-of": ["components/actions/button", "components/status/count", "primitives/interaction/pressable"],
+  "properties": {
+    "name": {
+      "says": "The name of the map",
+      "type": "text",
+      "samples": ["samples/map", "samples/long-map"]
+    },
+    "size": {
+      "says": "The side of the map, in kilometres",
+      "type": "number",
+      "samples": [10, 20]
+    },
+    "places": {
+      "says": "How many places the map has",
+      "type": "number",
+      "samples": [8, 16]
+    },
+    "mass": {
+      "says": "How many mass deposits the map has",
+      "type": "number",
+      "samples": [12, 24]
+    },
+    "hydrocarbon": {
+      "says": "How many hydrocarbon deposits the map has. Without it the map has none",
+      "type": "number",
+      "optional": true,
+      "samples": [4]
+    },
+    "spawn": {
+      "says": "Where the players begin on this map, in the words of the setting",
+      "type": "text",
+      "samples": [
+        "spawns/fixed",
+        "spawns/autobalance",
+        "spawns/random",
+        "spawns/optimal",
+        "spawns/flexible",
+        "spawns/random-revealed",
+        "spawns/optimal-revealed",
+        "spawns/mirrored-revealed",
+        "spawns/flexible-revealed"
+      ]
+    },
+    "room": {
+      "says": "How much room the line has",
+      "type": "choice",
+      "one-of": {
+        "wide": "All facts of the map, and the words of each button",
+        "middle": "A smaller name, its size and places, and the words of each button",
+        "narrow": "A still smaller name, and Change map has no sign beside its words",
+        "bare": "As narrow, and without Spawn, which whoever places the line offers elsewhere"
+      },
+      "default": "wide"
+    },
+    "still": {
+      "says": "The player is a guest and cannot change the map. The buttons are not there",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "name",
+  "events": {
+    "about": "The player wants to know more about this map",
+    "spawn": "The player wants to change where players begin",
+    "change": "The player wants another map"
+  },
+  "rules": {
+    "name-gives-way": {
+      "when": "The name of the map is longer than the room for it",
+      "holds": "It ends with three dots, its whole text is in the title and for a screen reader, and the buttons beside it keep their room"
+    },
+    "spawn-keeps-place": {
+      "when": "Spawn has another value, the longest too",
+      "holds": "Its button keeps its place and its width, and nothing beside it moves. A value that is too long ends with three dots, and the whole stands in the title"
+    },
+    "guest-reads": {
+      "when": "The player is a guest",
+      "holds": "The name and the facts have the whole line and open what is known of the map, as for the host. No button and no empty place stands beside them"
+    },
+    "narrow-room": {
+      "when": "The room is narrow or bare",
+      "holds": "The name is smaller, and every button that stands there has its words. Nothing covers anything else"
+    }
+  }
+}

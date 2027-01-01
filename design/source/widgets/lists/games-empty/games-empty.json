@@ -1,0 +1,33 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "GamesEmpty: what stands when no game fits, in the place of the list",
+  "where": "In the place of the list of custom games, while no game fits the search and filters",
+  "anatomy": {
+    "frame": "The place of the list, with its words in its middle",
+    "text": "That no game fits, in one line",
+    "action": "Shows every game again"
+  },
+  "words": ["menu/no-game-fits", "menu/show-all-games"],
+  "made-of": ["components/actions/button"],
+  "properties": {
+    "text": {
+      "says": "That no game fits. Without it the part says it itself",
+      "type": "text",
+      "optional": true,
+      "samples": ["menu/no-game-fits"]
+    }
+  },
+  "rules": {
+    "in-place-of-the-list": {
+      "when": "No game fits",
+      "holds": "It stands in the place of the list and keeps the room of the list, so that nothing below or beside it moves"
+    },
+    "long-words": {
+      "when": "Its words are longer than their place",
+      "holds": "They stay on one line and end with three dots, and the whole words stand in the title. Nothing stands over another thing"
+    }
+  },
+  "events": {
+    "all": "The player wants every game shown again. Whoever placed it takes the search and filters away"
+  }
+}

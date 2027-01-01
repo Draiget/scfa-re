@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Draws one of the maps that the filters leave",
+  "name": "A random map",
+  "kind": "window",
+  "designed": true,
+  "from": "room-maps",
+  "opened-by": "Random",
+  "parts": ["widgets/dialogs/change-map"],
+  "leads-to": { "room": "By itself, with the map that was drawn" }
+}

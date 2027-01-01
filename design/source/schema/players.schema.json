@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PlayersFile",
+  "$description": "The file with the colours of the players",
+  "type": "object",
+  "required": ["$schema", "$description", "player-fill", "player-ink", "player-sign"],
+  "properties": {
+    "$schema": {
+      "description": "../../../schema/players.schema.json",
+      "const": "../../../schema/players.schema.json"
+    },
+    "$description": {
+      "$ref": "common.schema.json#/$defs/prose"
+    },
+    "player-fill": {
+      "$ref": "tokens.schema.json#/$defs/token"
+    },
+    "player-ink": {
+      "$ref": "tokens.schema.json#/$defs/token"
+    },
+    "player-sign": { "$ref": "tokens.schema.json#/$defs/token" }
+  },
+  "propertyNames": {
+    "anyOf": [
+      {
+        "enum": ["$schema", "$description"]
+      },
+      {
+        "$ref": "common.schema.json#/$defs/name"
+      }
+    ]
+  },
+  "additionalProperties": false
+}

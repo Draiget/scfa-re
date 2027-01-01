@@ -1,0 +1,65 @@
+/* ProfileChip: one height and one place for the words on every page, signed in or not. */
+@layer parts {
+  .frame {
+    display: inline-flex;
+    align-items: center;
+    column-gap: var(--space-small);
+    box-sizing: border-box;
+    block-size: var(--profile-chip-height);
+    padding-inline: var(--space-small);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    white-space: nowrap;
+  }
+
+  .face {
+    display: grid;
+    flex: none;
+    align-items: center;
+    justify-items: center;
+    inline-size: var(--profile-chip-face);
+    block-size: var(--profile-chip-face);
+    border: var(--stroke-line) solid var(--profile-chip-face-line);
+    border-radius: var(--corner-tag);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--profile-chip-face-ground);
+    color: var(--profile-chip-face-text);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+  }
+
+  /* A place of its own, so that a longer name or rating moves nothing after the chip. */
+  .words {
+    display: grid;
+    flex: none;
+    inline-size: var(--profile-chip-words-width);
+    min-inline-size: 0;
+  }
+
+  .name,
+  .note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .name {
+    font-weight: var(--weight-bold);
+  }
+
+  .note {
+    color: var(--text-subtle);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-medium);
+  }
+
+  .chevron {
+    flex: none;
+    inline-size: var(--icon-small);
+    block-size: var(--icon-small);
+    color: var(--text-subtle);
+  }
+}

@@ -1,0 +1,18 @@
+/* The line that narrows the page of all screens. It stays in view while the page is scrolled. */
+@layer preview {
+  .preview-narrow {
+    position: sticky;
+    z-index: 1;
+    inset-block-start: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-small) var(--space-large);
+    padding-block: var(--space-medium);
+    background: var(--surface-page);
+
+    & > .preview-find {
+      flex: 0 1 20rem;
+      inline-size: auto;
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "@scfa-design/checks",
+  "private": true,
+  "version": "0.1.0",
+  "description": "What keeps the design in its form: the tokens, the linters' settings and the rules of the parts",
+  "type": "module",
+  "imports": {
+    "#checks/*": "./*"
+  }
+}

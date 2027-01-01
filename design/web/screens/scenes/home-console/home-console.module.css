@@ -1,0 +1,114 @@
+/* HomeConsole: as wide as its place in front of the battle, and as high as what stands in it. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    align-self: start;
+    inline-size: 100%;
+    max-block-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    gap: var(--space-huge);
+    padding-block: var(--space-huge);
+    padding-inline: var(--space-large) var(--space-vast);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-inline-start: var(--home-console-edge) solid var(--lit-line);
+    border-radius: var(--corner-panel);
+    corner-shape: superellipse(var(--corner-form));
+    background-image: linear-gradient(var(--home-console-ground-top), var(--home-console-ground));
+    box-shadow: var(--shadow-float);
+    color: var(--text-main);
+    font-family: var(--font-face);
+  }
+
+  .head {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-large);
+    min-inline-size: 0;
+    padding-block-end: var(--space-large);
+    border-block-end: var(--stroke-line) solid var(--line-strong);
+  }
+
+  /* The line under the head is lit where it begins. */
+  .head::after {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline-start: 0;
+    inline-size: var(--home-console-lamp);
+    block-size: var(--plating-mark-height);
+    background-color: var(--lit-line);
+    box-shadow: var(--plating-mark-light);
+    content: "";
+  }
+
+  .sign {
+    display: grid;
+    flex: none;
+    inline-size: var(--home-console-sign);
+    block-size: var(--home-console-sign);
+  }
+
+  /* A place of its own, so that a longer name moves nothing after it. */
+  .words {
+    display: grid;
+    flex: auto;
+    min-inline-size: 0;
+  }
+
+  .game {
+    min-inline-size: 0;
+    overflow: hidden;
+    font-size: var(--font-size-title);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--home-console-letter-space);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .commander {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--home-console-commander);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .modes {
+    position: relative;
+    display: grid;
+    grid-auto-rows: minmax(var(--mode-line-height), var(--home-console-line-most));
+    align-content: center;
+    flex: 1;
+    min-block-size: 0;
+    min-inline-size: 0;
+    gap: var(--home-console-gap);
+  }
+
+  .mode {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  /* On a phone or in a narrow window the ways to play take the whole screen, and the page needs no frame around them. */
+  .frame:is([data-form="flat"], [data-form="narrow"]) {
+    align-self: stretch;
+    padding: 0;
+    border: 0;
+    background-image: none;
+    box-shadow: none;
+  }
+
+  .frame[data-form="flat"] .modes {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}

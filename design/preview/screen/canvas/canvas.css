@@ -1,0 +1,48 @@
+/* The canvas under the picture of a screen. Nothing here ever scrolls: what has no room is cut off at the edge, and the
+   picture is moved instead. */
+@layer preview {
+  .preview-room {
+    --edge: var(--space-medium);
+
+    display: grid;
+    place-content: end;
+    overflow: clip;
+    padding: var(--space-large);
+    block-size: 100%;
+    box-sizing: border-box;
+    container-type: size;
+    touch-action: none;
+
+    @supports (user-select: none) {
+      user-select: none;
+    }
+
+    &[data-movable] {
+      cursor: grab;
+
+      &:active {
+        cursor: grabbing;
+      }
+    }
+  }
+
+  /* It ends at the lower right corner of the canvas, so its size says where it begins. */
+  .preview-placed {
+    position: relative;
+
+    & > svg {
+      display: block;
+    }
+
+    & > .preview-device {
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: 0;
+    }
+  }
+
+  /* While the picture is taken hold of, its page hears nothing of it. */
+  .preview-room[data-held] .preview-page {
+    pointer-events: none;
+  }
+}

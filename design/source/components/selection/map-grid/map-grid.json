@@ -1,0 +1,26 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "MapGrid: the maps to choose from, each by its picture",
+  "where": "On the page of the maps, and over the map of the room",
+  "anatomy": {
+    "frame": "The tiles, as many in a row as the width has room for. It scrolls inside itself",
+    "empty": "Where no map fits: that none does, and the button that shows all again"
+  },
+  "words": ["maps/no-map-fits", "maps/show-all"],
+  "made-of": ["components/actions/button", "components/data-display/map-card", "components/data-display/map-sketch"],
+  "properties": {
+    "cards": {
+      "says": "How wide a tile is at least",
+      "type": "choice",
+      "one-of": {
+        "small": "On one side of the screen",
+        "large": "On a page of its own"
+      },
+      "default": "large"
+    }
+  },
+  "events": {
+    "choose": "The player wants one of the maps",
+    "show-all": "No map fits, and the player wants all of them shown again"
+  }
+}

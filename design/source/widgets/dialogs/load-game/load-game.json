@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "LoadGame: goes on with a kept game in this room, in place of the present setup",
+  "where": "Over the room, from its Saved games button, until a game is loaded or the page is closed",
+  "anatomy": {
+    "frame": "The page, as large as the screen. Its body holds the list and the detail side by side, each in its panel",
+    "tools": "What stands over the list: that the newest are first, and that loading takes the place of the present setup",
+    "list": "The kept games, newest first, in a panel that scrolls inside the page",
+    "save": "One kept game: the picture of its map, its name, its map and players, when it was saved and how long it was played, and whether an older version wrote it or the game kept it by itself",
+    "detail": "The kept game that is shown: its picture, its name, what it holds, the warning where an older version wrote it, and the buttons that load or delete it",
+    "picture": "The picture of the map of the game that is shown, standing in its line and in the detail"
+  },
+  "words": [
+    "load-game/title",
+    "load-game/saved-count",
+    "load-game/load-note",
+    "load-game/no-saves",
+    "load-game/old-save",
+    "load-game/older-version",
+    "load-game/played-line",
+    "load-game/delete",
+    "load-game/load-it",
+    "load-game/played",
+    "load-game/saved-on",
+    "load-game/size",
+    "menu-games/map",
+    "menu-games/players",
+    "presets/by-itself"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/overlays/full-page",
+    "components/status/tag",
+    "primitives/interaction/pressable"
+  ],
+  "properties": {
+    "form": {
+      "says": "The form of the screen, by which the list and the detail are laid out",
+      "type": "choice",
+      "one-of": {
+        "wide": "A screen with room beside the detail for the whole list",
+        "flat": "A phone sideways, or a window as low: the list and the detail share the width, and the detail stands without its picture",
+        "tall": "A narrow window, higher than wide: the list and the detail share the width, and the detail stands without its picture"
+      },
+      "default": "wide"
+    }
+  },
+  "events": {
+    "choose": "The player wants another kept game shown. Whoever placed the page hears which one it is",
+    "load": "The player wants to go on with the kept game that is shown, in place of the present setup",
+    "remove": "The player wants the kept game that is shown thrown away",
+    "close": "The player wants to go on with the present setup"
+  },
+  "rules": {
+    "one-size": {
+      "when": "Another kept game is shown, or one is thrown away, or it was written by an older version",
+      "holds": "The page keeps its size, the list keeps its panel and the detail keeps its place. The warning stands in its place from the start, empty or full, so that nothing moves"
+    },
+    "long-words": {
+      "when": "The name of a kept game, with its map and its players, is longer than its line",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  },
+  "states": {
+    "instead": [],
+    "together": ["lit"],
+    "says": {
+      "lit": "What stands out: the line or head that is in force now"
+    }
+  }
+}

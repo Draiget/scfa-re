@@ -1,0 +1,53 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "Times for players whose system asks for less motion",
+  "time-quick": {
+    "$type": "duration",
+    "$value": {
+      "value": 0,
+      "unit": "ms"
+    }
+  },
+  "time-rise": {
+    "$type": "duration",
+    "$value": {
+      "value": 0,
+      "unit": "ms"
+    }
+  },
+  "time-window-open": {
+    "$type": "duration",
+    "$value": {
+      "value": 0,
+      "unit": "ms"
+    }
+  },
+  "time-window-leave": {
+    "$type": "duration",
+    "$value": {
+      "value": 0,
+      "unit": "ms"
+    }
+  },
+  "time-list-open": {
+    "$type": "duration",
+    "$value": {
+      "value": 0,
+      "unit": "ms"
+    }
+  },
+  "time-page-open": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "time-page-leave": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "beat-breath": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "round-wander": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "round-beam": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "time-map-sweep": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "time-row-light": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "time-menu-second": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "time-menu-third": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "time-menu-fourth": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "time-menu-fifth": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "time-menu-sixth": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "time-menu-seventh": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } },
+  "time-menu-eighth": { "$type": "duration", "$value": { "value": 0, "unit": "ms" } }
+}

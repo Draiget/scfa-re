@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "All options of the game",
+  "name": "Rules",
+  "kind": "screen",
+  "designed": true,
+  "from": "room",
+  "opened-by": "Game options",
+  "parts": ["widgets/dialogs/rules"]
+}

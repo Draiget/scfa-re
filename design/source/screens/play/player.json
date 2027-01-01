@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Message, friend and profile of a player",
+  "name": "A player",
+  "kind": "window",
+  "designed": true,
+  "from": "games",
+  "opened-by": "A name in the chosen game",
+  "parts": ["widgets/dialogs/player-window"],
+  "leads-to": { "profile": "Player profile" }
+}

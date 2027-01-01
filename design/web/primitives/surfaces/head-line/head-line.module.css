@@ -1,0 +1,51 @@
+/* HeadLine: it lies along the lower edge of the head, outside of it, and takes none of its height. */
+@layer parts {
+  .frame {
+    position: absolute;
+    inset-block-start: 100%;
+    inset-inline: 0;
+    block-size: var(--head-line-height);
+    pointer-events: none;
+  }
+
+  .line {
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    block-size: var(--stroke-line);
+    overflow: hidden;
+  }
+
+  /* A light that runs along the line: the box stands below its beginning and is turned into it, as long as the line itself. */
+  .line::before {
+    position: absolute;
+    inset-block-start: var(--stroke-line);
+    inset-inline-start: 0;
+    inline-size: 100%;
+    aspect-ratio: var(--head-line-light-form);
+    background-image: linear-gradient(var(--head-line-light), var(--ground-none));
+    content: "";
+    rotate: var(--turn-upright);
+    transform-origin: 0 0;
+  }
+
+  .frame::after {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: var(--head-line-lamp-width);
+    block-size: var(--head-line-height);
+    background-color: var(--lit-line);
+    box-shadow: var(--head-line-lamp-light);
+    content: "";
+  }
+
+  .stripes {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: calc(var(--head-line-lamp-width) + var(--space-small));
+    inline-size: var(--head-line-stripes-width);
+    block-size: var(--head-line-height);
+    color: var(--lit-line-thin);
+  }
+}

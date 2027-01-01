@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Tag: a small word in a frame",
+  "where": "Beside words that it explains, such as who hosts the room or which mods it needs",
+  "anatomy": {
+    "frame": "The frame around the word"
+  },
+  "properties": {
+    "label": {
+      "says": "The word in the frame",
+      "type": "text",
+      "samples": ["players/ready"]
+    },
+    "warn": {
+      "says": "It warns: older, changed or not usual",
+      "type": "flag",
+      "default": false
+    }
+  }
+}

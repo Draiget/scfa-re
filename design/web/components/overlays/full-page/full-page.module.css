@@ -1,0 +1,158 @@
+/* FullPage: as large as the screen, whatever stands in it. It grows from the lower corner on the side of what opened it, and
+   goes back there. */
+@layer parts {
+  .frame {
+    position: absolute;
+    inset: 0;
+    z-index: var(--layer-float);
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    overflow: hidden;
+    outline: none;
+    background-color: var(--surface-panel);
+    background-image: linear-gradient(var(--page-light), var(--ground-none), var(--ground-none), var(--ground-none));
+    color: var(--text-main);
+    font-family: var(--font-face);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    padding-block: var(--inset-top) var(--inset-bottom);
+    padding-inline: var(--inset-left) var(--inset-right);
+    animation-name: page-open-end;
+    animation-duration: var(--time-page-open);
+    animation-timing-function: var(--curve-out);
+    animation-fill-mode: both;
+  }
+
+  .starting {
+    animation-name: page-open-start;
+  }
+
+  .frame[data-leaving] {
+    pointer-events: none;
+    animation-name: page-leave-end;
+    animation-duration: var(--time-page-leave);
+  }
+
+  .starting[data-leaving] {
+    animation-name: page-leave-start;
+  }
+
+  /* The line under it begins nearer to the edge than its first button. */
+  .head {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    column-gap: var(--space-small);
+    min-block-size: calc(var(--control-height) + var(--space-page-line) + var(--space-page-line));
+    min-inline-size: 0;
+    margin-inline: var(--space-page-line) var(--space-page-edge);
+    padding-inline-start: calc(var(--space-page-edge) - var(--space-page-line));
+  }
+
+  .title,
+  .note {
+    min-inline-size: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* What does not fit is cut off at its edge, so the edge lies outside of its light: the title is as high as the head. */
+  .title {
+    margin-inline: calc(var(--head-line-word-space) - var(--space-huge));
+    flex: none;
+    max-inline-size: calc(100% - var(--control-row) - var(--space-small));
+    padding-block: var(--space-page-line);
+    padding-inline: var(--space-huge);
+    font-size: var(--font-size-title);
+    font-weight: var(--weight-bold);
+    letter-spacing: var(--head-line-letter-space);
+    text-shadow: var(--head-line-word-light);
+  }
+
+  .note {
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--weight-medium);
+  }
+
+  .tools {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-small);
+    min-inline-size: 0;
+    padding-block: var(--space-medium);
+    padding-inline: var(--space-large);
+  }
+
+  /* One cell with all the height that is left: what stands in it scrolls inside itself. */
+  .body {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    min-block-size: 0;
+    min-inline-size: 0;
+  }
+
+  .foot {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-small);
+    padding-block: calc(var(--space-small) + var(--stroke-strong));
+    padding-inline: var(--space-large);
+    border-block-start: var(--stroke-line) solid var(--line-soft);
+  }
+}
+
+@keyframes page-open-end {
+  from {
+    clip-path: inset(100% 0 0 50%);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes page-open-start {
+  from {
+    clip-path: inset(100% 50% 0 0);
+  }
+
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes page-leave-end {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+
+  to {
+    visibility: hidden;
+    clip-path: inset(100% 0 0 50%);
+  }
+}
+
+@keyframes page-leave-start {
+  from {
+    clip-path: inset(0 0 0 0);
+  }
+
+  to {
+    visibility: hidden;
+    clip-path: inset(100% 50% 0 0);
+  }
+}

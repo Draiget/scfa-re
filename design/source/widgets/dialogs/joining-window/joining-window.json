@@ -1,0 +1,47 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "JoiningWindow: linking this computer with the host and the others, or the room that filled before it",
+  "where": "Over the list of games, as the last step of joining: after the password where there was one and the missing files where there were any",
+  "anatomy": {
+    "frame": "The window. It is as wide as a question and as high as every step of joining, so that coming here from the step before moves nothing",
+    "track": "The bar of the linking, while it links"
+  },
+  "words": [
+    "menu-games/joining-game",
+    "menu-games/linking",
+    "menu-games/full-title",
+    "menu-games/full-sentence",
+    "menu-games/stop",
+    "menu-games/back",
+    "players/observe"
+  ],
+  "made-of": ["components/actions/button", "components/overlays/window", "components/status/progress-bar"],
+  "properties": {
+    "game": {
+      "says": "The name the host gave the game",
+      "type": "text",
+      "samples": ["samples/game-title"]
+    },
+    "full": {
+      "says": "Somebody else took the last open place. Joining can only end in looking on, or in going back",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "game",
+  "events": {
+    "stop": "The player wants the linking stopped",
+    "back": "The player wants to go back without joining",
+    "observe": "The player joins as one who only looks on"
+  },
+  "rules": {
+    "same-size": {
+      "when": "The room fills while this computer links, and the window changes what it says",
+      "holds": "The window keeps its size. Only the words and the buttons change, so that nothing moves"
+    },
+    "long-words": {
+      "when": "The name of the game is longer than the title line, or than the sentence",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

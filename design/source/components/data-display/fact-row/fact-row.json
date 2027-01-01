@@ -1,0 +1,20 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "FactRow: one fact of a game, a caption and its value",
+  "where": "Under the players of the chosen game, and in a window that lists what joining needs",
+  "anatomy": {
+    "frame": "The row",
+    "caption": "What the fact is about",
+    "value": "What it is"
+  },
+  "properties": {
+    "caption": { "says": "What the fact is about", "type": "text", "samples": ["players/rating"] },
+    "value": { "says": "What it is", "type": "text", "samples": ["samples/player"] }
+  },
+  "rules": {
+    "same-caption": {
+      "when": "Fact rows stand under each other",
+      "holds": "All captions end on one line, and all values begin on one line"
+    }
+  }
+}

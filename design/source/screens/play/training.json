@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Lessons for whoever is new to the game",
+  "name": "Training",
+  "kind": "screen",
+  "designed": false,
+  "from": "play",
+  "opened-by": "Training in the strip"
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Leave: asks once before the room is left, and says what leaving does to the room",
+  "where": "Over the room, from its Leave button",
+  "anatomy": {
+    "frame": "The window, as wide as a question. It asks, and its buttons answer"
+  },
+  "words": ["leave/leave-title", "leave/leave-hosts", "leave/leave-stays", "leave/stay", "actions/leave"],
+  "made-of": ["components/actions/button", "components/overlays/window"],
+  "properties": {
+    "hosts": {
+      "says": "This player hosts the room. Leaving closes it for the others as well",
+      "type": "flag",
+      "default": false
+    },
+    "others": {
+      "says": "How many other players are in the room, while this player hosts it",
+      "type": "number",
+      "samples": [3]
+    }
+  },
+  "events": {
+    "leave": "The player wants the room left",
+    "close": "The player wants to stay in the room"
+  },
+  "rules": {
+    "long-words": {
+      "when": "The sentence under the question is longer than the window",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

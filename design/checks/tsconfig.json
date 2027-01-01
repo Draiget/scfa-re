@@ -1,0 +1,9 @@
+{
+  "$description": "TypeScript for the checks, which run in Node",
+  "extends": "./settings/typescript.json",
+  "compilerOptions": {
+    "lib": ["ESNext"],
+    "types": ["node"]
+  },
+  "include": ["."]
+}

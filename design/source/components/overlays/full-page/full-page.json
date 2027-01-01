@@ -1,0 +1,40 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "FullPage: a page as large as the screen, over the room, with the way back and its title in its head",
+  "where": "Over the room, from the row or the button that opens it, until the player goes back",
+  "anatomy": {
+    "frame": "The page. It covers the whole screen, and the room stays as it is beneath it",
+    "head": "The way back, the title and the note, with the line of the heads of the pages under them",
+    "title": "What the page is about, in large letters",
+    "note": "What is said beside the title, in small letters",
+    "tools": "What narrows or changes the content: one row, which breaks into more where it has no room",
+    "body": "The content, which has all the height that the others leave, and scrolls inside itself",
+    "foot": "What answers the page, at its lower edge"
+  },
+  "words": ["actions/back"],
+  "made-of": ["components/actions/button", "primitives/surfaces/head-line"],
+  "properties": {
+    "title": { "says": "What the page is about", "type": "text", "samples": ["rules/game-options"] },
+    "note": {
+      "says": "What is said beside the title. Left out where there is nothing to say",
+      "type": "text",
+      "optional": true,
+      "samples": ["rules/host-sets"]
+    },
+    "leaving": { "says": "It is closing now, and goes back to what opened it", "type": "flag", "default": false }
+  },
+  "spoken-name": "title",
+  "events": {
+    "close": "The player wants to go back to the room"
+  },
+  "rules": {
+    "whole-screen": {
+      "when": "It is open, whatever stands in it",
+      "holds": "It is as large as the screen, and the room under it neither moves nor takes a press"
+    },
+    "two-ways-back": {
+      "when": "Back or Escape is pressed",
+      "holds": "Both ask for the same, and the keys go back to what opened it"
+    }
+  }
+}

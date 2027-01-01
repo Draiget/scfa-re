@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "FormRow: one field of the window that opens a room, with its caption and its explanation",
+  "where": "In the form of the host window, one field under the other",
+  "anatomy": {
+    "frame": "The row of the form",
+    "row": "The caption and the field beside each other",
+    "caption": "What belongs in the field",
+    "field": "What is written, chosen or ticked, from whoever places the row",
+    "note": "The explanation under the field. Its place stands also where there is no explanation"
+  },
+  "properties": {
+    "caption": { "says": "What belongs in the field", "type": "text", "samples": ["games/title"] },
+    "explanation": {
+      "says": "Words under the field that say what it means",
+      "type": "text",
+      "optional": true,
+      "samples": ["games/where-on-pc"]
+    }
+  },
+  "rules": {
+    "keeps-its-place": {
+      "when": "The field has no explanation, or the explanation grows or shrinks",
+      "holds": "The place of the explanation keeps its height, so the fields below it do not move"
+    }
+  }
+}

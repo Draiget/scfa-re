@@ -1,0 +1,6 @@
+/* KickWindow: a question over the page, as wide as a question. */
+@layer parts {
+  .frame {
+    max-inline-size: 100%;
+  }
+}

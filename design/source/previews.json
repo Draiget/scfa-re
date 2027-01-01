@@ -1,0 +1,90 @@
+{
+  "$schema": "./schema/previews.schema.json",
+  "$description": "The screens on which the design is looked at, by device, from the squarest to the widest and then by their pixels. Units are what a screen of the game counts in",
+  "television": {
+    "name": "TV",
+    "startsAt": {
+      "inches": 40,
+      "says": "Monitors of this shape have up to 32 inches, and up to 38 where a browser reckons them. A television with 4K is reckoned as 46, and is looked at from a sofa"
+    },
+    "screens": {
+      "tv": { "pixels": [1920, 1080], "units": [1280, 720], "ratio": "16:9", "diagonal": 55, "usual": true },
+      "tv4": { "pixels": [3840, 2160], "units": [1280, 720], "ratio": "16:9", "diagonal": 55, "note": "4K" }
+    }
+  },
+  "computer": {
+    "name": "PC",
+    "growsFrom": {
+      "units": [1280, 900],
+      "says": "One unit is one pixel. On a screen with more pixels than these both ways it grows with the screen, as writing for a small monitor cannot be read on a large one"
+    },
+    "screens": {
+      "sxga": { "pixels": [1280, 1024], "units": [1280, 1024], "ratio": "5:4", "diagonal": 19 },
+      "uxga": { "pixels": [1600, 1200], "units": [1280, 960], "ratio": "4:3", "diagonal": 20 },
+      "laptop": { "pixels": [1366, 768], "units": [1366, 768], "ratio": "16:9", "diagonal": 15.6 },
+      "fhd": { "pixels": [1920, 1080], "units": [1600, 900], "ratio": "16:9", "diagonal": 24, "usual": true },
+      "qhd": { "pixels": [2560, 1440], "units": [1600, 900], "ratio": "16:9", "diagonal": 27 },
+      "uhd": { "pixels": [3840, 2160], "units": [1600, 900], "ratio": "16:9", "diagonal": 27, "note": "4K" },
+      "uwfhd": { "pixels": [2560, 1080], "units": [2133.333, 900], "ratio": "21:9", "diagonal": 29 },
+      "uwqhd": { "pixels": [3440, 1440], "units": [2150, 900], "ratio": "21:9", "diagonal": 34 },
+      "dfhd": { "pixels": [3840, 1080], "units": [3200, 900], "ratio": "32:9", "diagonal": 49 },
+      "dqhd": { "pixels": [5120, 1440], "units": [3200, 900], "ratio": "32:9", "diagonal": 49 }
+    }
+  },
+  "tablet": {
+    "name": "Tablet",
+    "screens": {
+      "ipad": { "pixels": [2048, 1536], "units": [1024, 768], "ratio": "4:3", "diagonal": 9.7, "note": "iPad" },
+      "tab-a9-plus": {
+        "pixels": [1920, 1200],
+        "units": [1280, 800],
+        "ratio": "16:10",
+        "diagonal": 11,
+        "note": "Galaxy Tab A9+"
+      },
+      "tab-s11": {
+        "pixels": [2560, 1600],
+        "units": [1204.706, 752.941],
+        "ratio": "16:10",
+        "diagonal": 11,
+        "note": "Galaxy Tab S11",
+        "usual": true
+      },
+      "tab-s11-ultra": {
+        "pixels": [2960, 1848],
+        "units": [1691.429, 1056],
+        "ratio": "16:10",
+        "diagonal": 14.6,
+        "note": "Galaxy Tab S11 Ultra"
+      },
+      "tab-a11": {
+        "pixels": [1340, 800],
+        "units": [1006.573, 600.939],
+        "ratio": "5:3",
+        "diagonal": 8.7,
+        "note": "Galaxy Tab A11, the smallest"
+      }
+    }
+  },
+  "phone": {
+    "name": "Phone",
+    "screens": {
+      "fold7": {
+        "pixels": [2184, 1968],
+        "units": [832, 749.714],
+        "ratio": "10:9",
+        "diagonal": 8,
+        "note": "Galaxy Z Fold7, unfolded"
+      },
+      "small": { "pixels": [1280, 720], "units": [640, 360], "ratio": "16:9", "diagonal": 5, "note": "the smallest" },
+      "pixel10": {
+        "pixels": [2424, 1080],
+        "units": [924, 412],
+        "ratio": "20:9",
+        "diagonal": 6.3,
+        "note": "Pixel 10",
+        "usual": true
+      }
+    }
+  }
+}

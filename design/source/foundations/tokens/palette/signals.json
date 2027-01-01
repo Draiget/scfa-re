@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "The colours that say good, warn or bad",
+  "signal-good": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.5608, 0.8784, 0.4157]
+    },
+    "$description": "Green of what is well"
+  },
+  "signal-warn": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [1, 0.7529, 0.2902]
+    },
+    "$description": "Amber of what needs a look"
+  },
+  "signal-bad": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [1, 0.3529, 0.2902]
+    },
+    "$description": "Wrong, or something is taken away"
+  }
+}

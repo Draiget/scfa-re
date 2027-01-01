@@ -1,0 +1,83 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "RoomLook: how the room stands behind the game for this player alone, its background and its text",
+  "where": "Over the room, from the gear, until it is closed. It changes nothing for the others",
+  "anatomy": {
+    "frame": "The window. Its width is the window width of the kit, whatever stands in it",
+    "background": "What stands behind the room, one choice under another",
+    "slider-row": "A caption, a rail that is dragged, and the value beside it",
+    "tick-row": "One tick with its words beside it"
+  },
+  "words": [
+    "actions/look",
+    "actions/close",
+    "room/background",
+    "room/back-map",
+    "room/back-concept",
+    "room/back-screenshots",
+    "room/chat-text",
+    "room/snowflakes",
+    "room/names-colours",
+    "room/fill-screen",
+    "room/room-in-window",
+    "room/classic-view",
+    "room/what-new",
+    "places/faction",
+    "games/none",
+    "menu/version"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/overlays/window",
+    "components/selection/choice-list",
+    "components/selection/tick"
+  ],
+  "properties": {
+    "text-size": {
+      "says": "The size of the chat text, in the units of the game",
+      "type": "number",
+      "samples": [15]
+    },
+    "snow": {
+      "says": "How many snowflakes fall, in hundredths of the most",
+      "type": "number",
+      "samples": [40]
+    },
+    "names": {
+      "says": "Names stand in the colours of the players",
+      "type": "flag",
+      "default": true
+    },
+    "stretch": {
+      "says": "The background fills the screen",
+      "type": "flag",
+      "default": true
+    },
+    "window": {
+      "says": "The room stands in a window",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "close": "The player wants the window closed, and the look kept as it stands",
+    "back": "The player wants this behind the room",
+    "chat-text": "The player wants this size of the chat text",
+    "snowflakes": "The player wants this many snowflakes",
+    "names": "The player wants names in the colours of the players, or taken back",
+    "stretch": "The player wants the background filling the screen, or taken back",
+    "window": "The player wants the room in a window, or taken back",
+    "classic": "The player wants the classic view of the room",
+    "news": "The player wants what is new in the game"
+  },
+  "rules": {
+    "one-window": {
+      "when": "A background, a size or a tick is chosen",
+      "holds": "The window keeps its size and its place. Every rail keeps the size it had"
+    },
+    "long-words": {
+      "when": "The words of a tick or a choice are longer than their line",
+      "holds": "They stay on one line, ends with three dots, and their whole text is their title"
+    }
+  }
+}

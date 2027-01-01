@@ -1,0 +1,8 @@
+/* FillWindow: as high as its AIs, which scroll where the screen is too low for them. */
+@layer parts {
+  .list {
+    flex: 1;
+    min-block-size: 0;
+    overflow-y: auto;
+  }
+}

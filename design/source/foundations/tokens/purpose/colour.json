@@ -1,0 +1,367 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "Colours by what they are for",
+  "text-main": {
+    "$type": "color",
+    "$value": "{base-frost}",
+    "$description": "Writing that is read first"
+  },
+  "text-muted": {
+    "$type": "color",
+    "$value": "{base-mist}",
+    "$description": "Writing that explains"
+  },
+  "text-subtle": {
+    "$type": "color",
+    "$value": "{base-haze}",
+    "$description": "Writing that is read last"
+  },
+  "state-good": {
+    "$type": "color",
+    "$value": "{signal-good}",
+    "$description": "Ready, saved, connected"
+  },
+  "state-bad": {
+    "$type": "color",
+    "$value": "{signal-bad}",
+    "$description": "Wrong, lost, not possible"
+  },
+  "state-call": {
+    "$type": "color",
+    "$value": "{light-call}",
+    "$description": "The room waits for this player to do it"
+  },
+  "state-call-ink": {
+    "$type": "color",
+    "$value": "{light-call-ink}",
+    "$description": "Writing on a ground of that colour"
+  },
+  "state-warn": {
+    "$type": "color",
+    "$value": "{signal-warn}",
+    "$description": "Changed, late, not usual"
+  },
+  "state-warn-line": {
+    "$type": "color",
+    "$value": "{signal-warn}",
+    "$description": "Border of what is changed, late or not usual",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.5
+      }
+    }
+  },
+  "selected-ground": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "Laid over what is chosen",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.2
+      }
+    }
+  },
+  "lit-line": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "Border of what is under the pointer"
+  },
+  "lit-line-thin": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "A lit line between two things, quieter than a border",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.6
+      }
+    }
+  },
+  "lit-edge": {
+    "$type": "color",
+    "$value": "{light-core}",
+    "$description": "Border of what is chosen or pressed"
+  },
+  "place-line": {
+    "$type": "color",
+    "$value": "{base-white}",
+    "$description": "Border of the sign of a place that a player has"
+  },
+  "place-open-ground": {
+    "$type": "color",
+    "$value": "{base-deep}",
+    "$description": "Ground of a place that is free",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.65
+      }
+    }
+  },
+  "place-open-line": {
+    "$type": "color",
+    "$value": "{base-cloud}",
+    "$description": "Border of a place that is free"
+  },
+  "place-shut-ground": {
+    "$type": "color",
+    "$value": "{base-night}",
+    "$description": "Ground of a place that is closed"
+  },
+  "place-shut-line": {
+    "$type": "color",
+    "$value": "{base-stone}",
+    "$description": "Border of a place that is closed"
+  },
+  "swatch-line": {
+    "$type": "color",
+    "$value": "{base-black}",
+    "$description": "Border of a colour that can be chosen",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.5
+      }
+    }
+  },
+  "swatch-hover": {
+    "$type": "color",
+    "$value": "{base-white}",
+    "$description": "The same border under the pointer",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.67
+      }
+    }
+  },
+  "swatch-chosen": {
+    "$type": "color",
+    "$value": "{base-white}",
+    "$description": "Border of the colour that is chosen"
+  },
+  "ground-none": {
+    "$type": "color",
+    "$value": "{base-clear}",
+    "$description": "No ground and no border"
+  },
+  "surface-page": {
+    "$type": "color",
+    "$value": "{shade-page}",
+    "$description": "The page behind everything",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "mix": {
+          "with": "{light-tint}",
+          "share": 0.13
+        }
+      }
+    }
+  },
+  "surface-panel": {
+    "$type": "color",
+    "$value": "{shade-panel}",
+    "$description": "A panel",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "mix": {
+          "with": "{light-tint}",
+          "share": 0.13
+        }
+      }
+    }
+  },
+  "surface-field": {
+    "$type": "color",
+    "$value": "{shade-field}",
+    "$description": "What is written in or chosen from",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "mix": {
+          "with": "{light-tint}",
+          "share": 0.09
+        }
+      }
+    }
+  },
+  "surface-raised": {
+    "$type": "color",
+    "$value": "{shade-raised}",
+    "$description": "What can be pressed",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "mix": {
+          "with": "{light-tint}",
+          "share": 0.24
+        }
+      }
+    }
+  },
+  "surface-float": {
+    "$type": "color",
+    "$value": "{shade-float}",
+    "$description": "What lies above the page",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "mix": {
+          "with": "{light-tint}",
+          "share": 0.17
+        }
+      }
+    }
+  },
+  "line-soft": {
+    "$type": "color",
+    "$value": "{light-dim}",
+    "$description": "A border at rest",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.2
+      }
+    }
+  },
+  "line-strong": {
+    "$type": "color",
+    "$value": "{light-dim}",
+    "$description": "A border that has to be seen at rest",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.62
+      }
+    }
+  },
+  "hover-ground": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "Laid over a ground under the pointer",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.16
+      }
+    }
+  },
+  "tone-black": {
+    "$type": "color",
+    "$value": "{base-black}",
+    "$description": "Black, for lines and signs"
+  },
+  "tone-deep": {
+    "$type": "color",
+    "$value": "{base-deep}",
+    "$description": "The deep colour"
+  },
+  "tone-night": {
+    "$type": "color",
+    "$value": "{base-night}",
+    "$description": "The night colour"
+  },
+  "tone-shade": {
+    "$type": "color",
+    "$value": "{base-shade}",
+    "$description": "The shade colour"
+  },
+  "tone-steel": {
+    "$type": "color",
+    "$value": "{base-steel}",
+    "$description": "The steel colour"
+  },
+  "tone-white": {
+    "$type": "color",
+    "$value": "{base-white}",
+    "$description": "White, for writing and signs"
+  },
+  "flag-sea": {
+    "$type": "color",
+    "$value": "{paint-flag-sea}",
+    "$description": "The sea paint of a flag"
+  },
+  "flag-sun": {
+    "$type": "color",
+    "$value": "{paint-flag-sun}",
+    "$description": "The sun paint of a flag"
+  },
+  "flag-coal": {
+    "$type": "color",
+    "$value": "{paint-flag-coal}",
+    "$description": "The coal paint of a flag"
+  },
+  "flag-crimson": {
+    "$type": "color",
+    "$value": "{paint-flag-crimson}",
+    "$description": "The crimson paint of a flag"
+  },
+  "flag-wine": {
+    "$type": "color",
+    "$value": "{paint-flag-wine}",
+    "$description": "The wine paint of a flag"
+  },
+  "flag-royal": {
+    "$type": "color",
+    "$value": "{paint-flag-royal}",
+    "$description": "The royal paint of a flag"
+  },
+  "mass-green": {
+    "$type": "color",
+    "$value": "{paint-lime}",
+    "$description": "The green of the mass deposits"
+  },
+  "page-light": {
+    "$type": "color",
+    "$value": "{light-glow}",
+    "$description": "The light that falls from above on a page over the room",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.05
+      }
+    }
+  },
+  "bad-word": {
+    "$type": "color",
+    "$value": "{signal-bad}",
+    "$description": "A word that takes something away",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "mix": {
+          "with": "{base-white}",
+          "share": 0.3
+        }
+      }
+    }
+  },
+  "bad-line-covered": {
+    "$type": "color",
+    "$value": "{signal-bad}",
+    "$description": "The border of what another choice bans",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.75
+      }
+    }
+  },
+  "bad-line": {
+    "$type": "color",
+    "$value": "{signal-bad}",
+    "$description": "The border of a ban",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.6
+      }
+    }
+  },
+  "bad-ground-on": {
+    "$type": "color",
+    "$value": "{signal-bad}",
+    "$description": "The ground of a ban that is chosen",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.42
+      }
+    }
+  },
+  "bad-ground": {
+    "$type": "color",
+    "$value": "{signal-bad}",
+    "$description": "The ground of a ban that can be taken back",
+    "$extensions": {
+      "io.github.draiget.scfa-re": {
+        "opacity": 0.2
+      }
+    }
+  }
+}

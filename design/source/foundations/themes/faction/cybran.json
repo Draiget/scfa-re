@@ -1,0 +1,111 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "The light and the armour of the Cybran",
+  "light-core": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [1, 0.7255, 0.6745]
+    }
+  },
+  "light-glow": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [1, 0.2902, 0.2275]
+    }
+  },
+  "light-dim": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.8314, 0.2706, 0.2]
+    }
+  },
+  "light-tint": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.6392, 0.0902, 0.0471]
+    }
+  },
+  "light-call": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [1, 0.7529, 0.2902]
+    }
+  },
+  "light-call-ink": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.1137, 0.0745, 0]
+    }
+  },
+  "faction-sign": {
+    "$type": "color",
+    "$value": "{sign-cybran}"
+  },
+  "armour-panel": {
+    "$type": "dimension",
+    "$value": {
+      "value": 14,
+      "unit": "px"
+    }
+  },
+  "armour-button": {
+    "$type": "dimension",
+    "$value": {
+      "value": 14,
+      "unit": "px"
+    }
+  },
+  "armour-button-cross": {
+    "$type": "dimension",
+    "$value": {
+      "value": 2,
+      "unit": "px"
+    }
+  },
+  "armour-field": {
+    "$type": "dimension",
+    "$value": {
+      "value": 8,
+      "unit": "px"
+    }
+  },
+  "armour-row": {
+    "$type": "dimension",
+    "$value": {
+      "value": 7,
+      "unit": "px"
+    }
+  },
+  "armour-pop": {
+    "$type": "dimension",
+    "$value": {
+      "value": 18,
+      "unit": "px"
+    }
+  },
+  "armour-form": {
+    "$type": "number",
+    "$value": 0
+  },
+  "shade-unit": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [0.9098, 0.251, 0.1843]
+    }
+  },
+  "light-unit": {
+    "$type": "color",
+    "$value": {
+      "colorSpace": "srgb",
+      "components": [1, 0.2902, 0.2275],
+      "alpha": 0.5
+    }
+  }
+}

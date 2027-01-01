@@ -1,0 +1,71 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Mods: every mod by kind, what the shown one does, and switching each on and off",
+  "where": "Over the whole room, from its Mods row, until the player goes back",
+  "anatomy": {
+    "frame": "The page, as large as the screen. Its tools hold the kinds to show and switching every mod off at once, and its body holds the list and the detail beside it",
+    "tools": "The kinds to show, and the button that switches every mod off at once",
+    "list": "The mods that the kind shows, in a panel that scrolls inside the page",
+    "mod": "One mod: a sign with its first letter, its name and what it does, and the tick that switches it on and off",
+    "detail": "The mod that is shown: its name, what it does, what kind it is, how large it is, whether everybody needs it, the warning where it is known to cause faults, and the button that switches it on or off"
+  },
+  "words": [
+    "rules/mods",
+    "mods/mods-switched-on",
+    "mods/filter-on",
+    "mods/kind-game",
+    "mods/kind-interface",
+    "mods/kind-ai",
+    "menu-games/kind-all",
+    "mods/switch-all-off",
+    "mods/no-mods-kind",
+    "mods/kind",
+    "load-game/size",
+    "mods/everybody-needs",
+    "mods/yes",
+    "mods/no",
+    "mods/mod-bad",
+    "mods/switch-on",
+    "mods/switch-off"
+  ],
+  "made-of": [
+    "components/actions/button",
+    "components/overlays/full-page",
+    "components/selection/segments",
+    "components/selection/tick",
+    "primitives/interaction/pressable",
+    "primitives/surfaces/panel"
+  ],
+  "properties": {
+    "leaving": { "says": "It is closing now, and goes back to what opened it", "type": "flag", "default": false },
+    "still": {
+      "says": "The room is another player's, so switching every mod off at once is the host's, and one by one stays",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "choose": "The player wants another mod shown. Whoever placed the page hears which one it is",
+    "toggle": "The player wants the mod that was pressed switched the other way. Whoever placed the page hears which one it is",
+    "kind": "The player wants only mods of another kind shown, or those switched on. Whoever placed the page hears which kind it is",
+    "all-off": "The player wants every mod switched off at once",
+    "close": "The player wants to go back to the room, with the mods as they stand"
+  },
+  "rules": {
+    "one-size": {
+      "when": "A mod is switched on or off, every mod is switched off, or another kind is shown",
+      "holds": "The page keeps its size, the list keeps its column and the detail keeps its place. The warning stands in its place from the start, empty or full, so that nothing moves"
+    },
+    "long-words": {
+      "when": "The name of a mod or what it does is longer than its line",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  },
+  "states": {
+    "instead": [],
+    "together": ["lit"],
+    "says": {
+      "lit": "What stands out: the line or head that is in force now"
+    }
+  }
+}

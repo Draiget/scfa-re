@@ -1,0 +1,21 @@
+/* MapView: takes the hand on the map, so that the page under it is never magnified. */
+@layer parts {
+  /* At the whole map one finger scrolls what lies around it; two fingers still magnify the map, never the page. */
+  .frame {
+    display: block;
+    touch-action: pan-x pan-y;
+    transition-property: none;
+    transition-duration: var(--map-view-glide);
+  }
+
+  /* Magnified, one finger moves the map itself, so the page stays where it is. */
+  .frame.zoomed {
+    touch-action: none;
+  }
+
+  .frame:focus-visible {
+    /* Not seen, but where a player's own colours take the shadow away the system paints it. */
+    outline: var(--stroke-strong) solid transparent;
+    box-shadow: var(--shadow-focus);
+  }
+}

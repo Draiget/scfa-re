@@ -1,0 +1,210 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "Names as the game's players have them, to show the parts with",
+  "player": { "english": "Commander", "where": "The name of a player", "most-letters": 16 },
+  "long-player": { "english": "WidestCommander1", "where": "The longest name of a player", "most-letters": 16 },
+  "computer": { "english": "AIx: M28 Adaptive", "where": "The name of an AI", "most-letters": 24 },
+  "chat-line": {
+    "english": "ready in a minute",
+    "where": "What a player says in the chat, to show a line with",
+    "most-letters": 40
+  },
+  "room-line": {
+    "english": "SergiusDu opened the room",
+    "where": "What the room itself says in the chat, to show a line with",
+    "most-letters": 40
+  },
+  "search-map": {
+    "english": "Search for a map",
+    "where": "Hint and name of a field that searches for a map",
+    "most-letters": 24
+  },
+  "map": { "english": "Sentry Point", "where": "The name of a map, to show a part with", "most-letters": 24 },
+  "long-map": {
+    "english": "The Longest Map Name Ever Made",
+    "where": "The longest name of a map, to show a part with",
+    "most-letters": 32
+  },
+  "clan": { "english": "SCFA", "where": "The clan of a player, to show a line with", "most-letters": 4 },
+  "avatar-picture": {
+    "english": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' fill='%238ed3de'/></svg>",
+    "where": "The picture of a player, to show him with",
+    "most-letters": 132
+  },
+  "game-title": {
+    "english": "Friday evening",
+    "where": "The title of a game, to show a part with",
+    "most-letters": 24
+  },
+  "game-map": { "english": "Seton's Clutch", "where": "The map of a game, to show a part with", "most-letters": 24 },
+  "game-age": { "english": "4 min", "where": "How long a game stands open, to show a part with", "most-letters": 12 },
+  "campaign": { "english": "Campaign", "where": "A way to play, to show the home console with", "most-letters": 16 },
+  "campaign-note": {
+    "english": "Missions, alone or together",
+    "where": "What the campaign way does, to show the home console with",
+    "most-letters": 32
+  },
+  "changelog": { "english": "Changelog", "where": "An aside of the bar, to show it with", "most-letters": 16 },
+  "everyone": { "english": "Everyone", "where": "Who sees a room, to show the host window with", "most-letters": 16 },
+  "friends-only": {
+    "english": "Friends only",
+    "where": "Who sees a room, to show the host window with",
+    "most-letters": 16
+  },
+  "lan": { "english": "LAN", "where": "A way to play, to show the home console with", "most-letters": 8 },
+  "lan-note": {
+    "english": "Games in this network",
+    "where": "What the LAN way does, to show the home console with",
+    "most-letters": 32
+  },
+  "leaderboards": { "english": "Leaderboards", "where": "A section of the bar, to show it with", "most-letters": 16 },
+  "load-skirmish": {
+    "english": "Load skirmish",
+    "where": "A way to play, to show the home console with",
+    "most-letters": 16
+  },
+  "match-note": {
+    "english": "Against players of your strength",
+    "where": "What matchmaking does, to show the home console with",
+    "most-letters": 40
+  },
+  "matchmaking": {
+    "english": "Matchmaking",
+    "where": "A way to play, to show the home console with",
+    "most-letters": 16
+  },
+  "mod-faf-beta": {
+    "english": "FAF Beta",
+    "where": "A featured mod, to show the host window with",
+    "most-letters": 16
+  },
+  "mod-faf-develop": {
+    "english": "FAF Develop",
+    "where": "A featured mod, to show the host window with",
+    "most-letters": 16
+  },
+  "mod-nomads": { "english": "Nomads", "where": "A featured mod, to show the host window with", "most-letters": 16 },
+  "news-join": {
+    "english": "Join",
+    "where": "What a piece of news offers, to show the aside with",
+    "most-letters": 16
+  },
+  "news-sample-game": {
+    "english": "Friday evening",
+    "where": "The game a piece of news was in, to show the aside with",
+    "most-letters": 24
+  },
+  "news-sample-long": {
+    "english": "SergiusDu invites you to Friday evening, on Seton's Clutch",
+    "where": "The longest title of a piece of news, to show the aside with",
+    "most-letters": 64
+  },
+  "news-sample-text": {
+    "english": "Friday evening, Seton's Clutch",
+    "where": "The text of a piece of news, to show the aside with",
+    "most-letters": 40
+  },
+  "news-sample-text-2": {
+    "english": "2026.12, installed with the next start",
+    "where": "The text of a piece of news, to show the aside with",
+    "most-letters": 48
+  },
+  "news-sample-title": {
+    "english": "SergiusDu invites you",
+    "where": "The title of a piece of news, to show the aside with",
+    "most-letters": 32
+  },
+  "news-sample-title-2": {
+    "english": "A new version is ready",
+    "where": "The title of a piece of news, to show the aside with",
+    "most-letters": 32
+  },
+  "play": { "english": "Play", "where": "A section of the bar, to show it with", "most-letters": 8 },
+  "region-america": { "english": "America", "where": "A region, to show the host window with", "most-letters": 16 },
+  "region-asia": { "english": "Asia", "where": "A region, to show the host window with", "most-letters": 16 },
+  "region-europe": { "english": "Europe", "where": "A region, to show the host window with", "most-letters": 16 },
+  "region-nearest": { "english": "Nearest", "where": "A region, to show the host window with", "most-letters": 16 },
+  "replays": { "english": "Replays", "where": "A section of the bar, to show it with", "most-letters": 16 },
+  "report-bug": { "english": "Report a bug", "where": "An aside of the bar, to show it with", "most-letters": 16 },
+  "saved-games-note": {
+    "english": "3 saved games",
+    "where": "What loading a skirmish does, to show the home console with",
+    "most-letters": 24
+  },
+  "settings": { "english": "Settings", "where": "An aside of the bar, to show it with", "most-letters": 16 },
+  "skirmish": { "english": "Skirmish", "where": "A way to play, to show the home console with", "most-letters": 16 },
+  "skirmish-note": {
+    "english": "Against AI, without a connection",
+    "where": "What the skirmish way does, to show the home console with",
+    "most-letters": 40
+  },
+  "training": { "english": "Training", "where": "A way to play, to show the home console with", "most-letters": 16 },
+  "training-note": {
+    "english": "Lessons of FA Forever",
+    "where": "What training does, to show the home console with",
+    "most-letters": 32
+  },
+  "units": { "english": "Units", "where": "A section of the bar, to show it with", "most-letters": 16 },
+  "vault": { "english": "Vault", "where": "A section of the bar, to show it with", "most-letters": 16 },
+  "where-client-server": {
+    "english": "Client-server",
+    "where": "Where a room runs, to show the host window with",
+    "most-letters": 24
+  },
+  "where-client-server-note": {
+    "english": "A server of this game runs it: nobody waits for the slowest link.",
+    "where": "What a place means, to show the host window with",
+    "most-letters": 72
+  },
+  "where-faf": {
+    "english": "FA Forever",
+    "where": "Where a room runs and a featured mod, to show the host window with",
+    "most-letters": 24
+  },
+  "where-faf-note": {
+    "english": "Hosted on FAF: players on FAF's own client see it and can join.",
+    "where": "What a place means, to show the host window with",
+    "most-letters": 72
+  },
+  "where-faf-steam": {
+    "english": "FAF over Steam",
+    "where": "Where a room runs, to show the host window with",
+    "most-letters": 24
+  },
+  "where-my-pc": {
+    "english": "On my PC",
+    "where": "Where a room runs, to show the host window with",
+    "most-letters": 24
+  },
+  "where-room": { "english": "Room", "where": "Where a room runs, to show the host window with", "most-letters": 24 },
+  "notice-name": {
+    "english": "SergiusDu invites you",
+    "where": "The title of a notice, to show the bell list with",
+    "most-letters": 32
+  },
+  "notice-text": {
+    "english": "Friday evening, Seton's Clutch",
+    "where": "The text of a notice, to show the bell list with",
+    "most-letters": 40
+  },
+  "notice-action": {
+    "english": "Join",
+    "where": "What a notice offers, to show the bell list with",
+    "most-letters": 16
+  },
+  "notice-name-2": {
+    "english": "A new version is ready",
+    "where": "The title of a notice, to show the bell list with",
+    "most-letters": 32
+  },
+  "notice-text-2": {
+    "english": "2026.12, installed with the next start",
+    "where": "The text of a notice, to show the bell list with",
+    "most-letters": 48
+  },
+  "notice-action-2": {
+    "english": "What is new",
+    "where": "What a notice offers, to show the bell list with",
+    "most-letters": 16
+  }
+}

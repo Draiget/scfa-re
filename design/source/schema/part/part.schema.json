@@ -1,0 +1,116 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PartFile",
+  "$description": "An element of the screens: what it promises to the player and to whoever draws it. Its path gives its layer and its name",
+  "description": "a part",
+  "type": "object",
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "not": {
+        "required": ["built-on", "input"]
+      },
+      "description": "built-on or input, never both: a part that is built on another takes the cases of input of that part and declares none of its own"
+    }
+  ],
+  "required": ["$schema", "$description", "where", "anatomy", "properties"],
+  "properties": {
+    "$schema": {
+      "description": "../../../schema/part/part.schema.json",
+      "const": "../../../schema/part/part.schema.json"
+    },
+    "$description": {
+      "$ref": "../common.schema.json#/$defs/prose"
+    },
+    "where": {
+      "$ref": "../common.schema.json#/$defs/prose"
+    },
+    "anatomy": {
+      "description": "the pieces, with the frame around all others",
+      "type": "object",
+      "required": ["frame"],
+      "propertyNames": {
+        "$ref": "../common.schema.json#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "../common.schema.json#/$defs/prose"
+      }
+    },
+    "properties": {
+      "description": "what somebody outside decides",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "../common.schema.json#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "properties.schema.json"
+      }
+    },
+    "words": {
+      "description": "the words that the part says by itself: names of texts",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
+      }
+    },
+    "spoken-name": {
+      "description": "the property of the type text that a screen reader says",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "events": {
+      "description": "what somebody outside is told",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "../common.schema.json#/$defs/name"
+      },
+      "additionalProperties": {
+        "$ref": "../common.schema.json#/$defs/prose"
+      }
+    },
+    "built-on": {
+      "description": "the part that takes the input for this one, such as primitives/interaction/pressable. Its states and cases of input hold here too",
+      "type": "string",
+      "pattern": "^[a-z-]+/[a-z-]+/[a-z][a-z0-9-]*$"
+    },
+    "made-of": {
+      "description": "the parts this one is made of, as the paths of their files, such as primitives/interaction/pressable. The drawing is checked against this list",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z-]+/[a-z-]+/[a-z][a-z0-9-]*$"
+      }
+    },
+    "states": {
+      "$ref": "states.schema.json"
+    },
+    "input": {
+      "$ref": "input.schema.json"
+    },
+    "rules": {
+      "description": "a name, and what holds beside the cases of input",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "../common.schema.json#/$defs/name"
+      },
+      "additionalProperties": {
+        "description": "when and holds",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["when", "holds"],
+        "properties": {
+          "when": {
+            "$ref": "../common.schema.json#/$defs/prose"
+          },
+          "holds": {
+            "$ref": "../common.schema.json#/$defs/prose"
+          }
+        }
+      }
+    }
+  }
+}

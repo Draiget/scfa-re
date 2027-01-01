@@ -1,0 +1,266 @@
+/* Button: how each kind and size looks, and each state. Every value is a token; those that change with the kind, the size
+   or the state are the button's own, in source/components/actions/button/tokens.json, where the game finds them too. */
+@layer parts {
+  .frame {
+    max-inline-size: 100%;
+    block-size: var(--button-height);
+    min-block-size: var(--button-least-height);
+    padding-block: 0;
+    padding-inline: var(--button-space);
+    border: var(--stroke-line) solid var(--button-line);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--button-ground);
+    background-image: linear-gradient(var(--metal-top), var(--button-ground));
+    box-shadow: var(--button-shadow);
+    color: var(--button-text);
+    font-family: var(--font-face);
+    font-size: var(--button-text-size);
+    font-weight: var(--button-text-weight);
+    line-height: var(--line-height-single);
+    transition-property: color, border-color, box-shadow, filter, opacity;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  /* Its height is the button's, and what does not fit into its first line is cut: so words fold away below the sign. */
+  :is(.content, .noted) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    column-gap: var(--button-gap);
+    min-inline-size: 0;
+    block-size: 100%;
+    overflow: hidden;
+  }
+
+  .sign {
+    flex: none;
+    inline-size: var(--button-sign-size);
+    block-size: 100%;
+  }
+
+  .words {
+    display: grid;
+    grid-template-columns: minmax(0, auto);
+    min-inline-size: 0;
+  }
+
+  .label,
+  .note {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .note {
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-medium);
+  }
+
+  /* A number of its own: two digits have their room from the start. */
+  .count {
+    display: inline-block;
+    min-inline-size: var(--button-count-width);
+    color: var(--button-count-text);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+
+  /* Sizes */
+  .frame[data-size="small"] {
+    block-size: var(--button-small-height);
+    min-block-size: var(--button-small-least-height);
+    padding-inline: var(--button-small-space);
+    font-size: var(--button-small-text-size);
+  }
+
+  .frame[data-size="small"][data-words="spoken"] {
+    inline-size: var(--button-small-height);
+    min-inline-size: var(--button-small-least-height);
+  }
+
+  .frame[data-size="small"] .sign {
+    inline-size: var(--button-small-sign-size);
+  }
+
+  .frame[data-size="wide"] {
+    padding-inline: var(--button-wide-space);
+  }
+
+  /* As wide, and as high as the small ones. */
+  .frame[data-size="small-wide"] {
+    block-size: var(--button-small-height);
+    min-block-size: var(--button-small-least-height);
+    font-size: var(--button-small-text-size);
+  }
+
+  /* Words */
+  .frame[data-words="spoken"] {
+    inline-size: var(--button-height);
+    min-inline-size: var(--button-least-height);
+    padding-inline: 0;
+  }
+
+  /* Kinds */
+  .frame[data-kind="main"] {
+    border-color: var(--button-main-line);
+    background-image: linear-gradient(var(--button-main-ground-top), var(--button-main-ground-bottom));
+    color: var(--button-main-text);
+    font-weight: var(--button-main-text-weight);
+    box-shadow: var(--button-main-shadow);
+    text-shadow: var(--shadow-writing);
+  }
+
+  .frame[data-kind="main"] .label {
+    letter-spacing: var(--button-main-letter-space);
+    text-transform: uppercase;
+  }
+
+  /* The one thing that the screen waits for. Its words weigh the same, so that it keeps its width when it was done. */
+  .frame[data-asked] {
+    border-color: var(--button-asked-ground-bottom);
+    background-image: linear-gradient(var(--button-asked-ground-top), var(--button-asked-ground-bottom));
+    color: var(--button-asked-text);
+    box-shadow: var(--button-asked-shadow);
+  }
+
+  .frame[data-kind="main"][data-size="wide"] {
+    padding-inline: calc(var(--button-main-stripes-width) + var(--space-small));
+    overflow: hidden;
+    font-size: var(--button-main-text-size);
+  }
+
+  .frame[data-kind="main"][data-size="small-wide"] {
+    padding-inline: calc(var(--button-main-stripes-width) + var(--space-huge));
+    overflow: hidden;
+  }
+
+  :is(.before, .after) {
+    position: absolute;
+    inset-block: 0;
+    inline-size: var(--button-main-stripes-width);
+    block-size: 100%;
+    color: var(--button-main-stripes);
+  }
+
+  .before {
+    inset-inline-start: 0;
+  }
+
+  .after {
+    inset-inline-end: 0;
+  }
+
+  .frame[data-kind="quiet"] {
+    border-color: var(--button-quiet-line);
+    background-color: var(--button-quiet-ground);
+    background-image: none;
+    box-shadow: none;
+    color: var(--button-quiet-text);
+  }
+
+  /* A sign alone is known as a control by itself. */
+  .frame[data-kind="quiet"][data-words="spoken"] {
+    border-color: var(--ground-none);
+  }
+
+  /* A value below the words: both begin at the start, so that no value moves them. */
+  .frame[data-kind="quiet"] .noted {
+    justify-content: start;
+  }
+
+  .frame[data-kind="leave"] {
+    border-color: var(--button-leave-line);
+    background-image: none;
+    box-shadow: none;
+    color: var(--button-leave-text);
+  }
+
+  .frame[data-kind="leave"]::before {
+    background-color: var(--button-leave-veil);
+  }
+
+  .frame[data-kind="clear"] {
+    border-color: var(--bad-line);
+    background-color: var(--ground-none);
+    background-image: none;
+    box-shadow: none;
+    font-weight: var(--weight-bold);
+  }
+
+  /* States, beside what every pressed control shows */
+  .frame::before {
+    background-color: var(--ground-none);
+  }
+
+  .frame[data-lit] {
+    border-color: var(--lit-line);
+    background-image: linear-gradient(var(--lamp-top), var(--lamp-bottom));
+    color: var(--lit-edge);
+    box-shadow: var(--button-lit-shadow);
+  }
+
+  .frame[data-kind="main"]:disabled {
+    border-color: var(--button-line);
+    background-image: none;
+    box-shadow: none;
+    color: var(--text-subtle);
+    opacity: var(--button-main-off-opacity);
+  }
+
+  .frame[data-kind="main"]:disabled :is(.before, .after) {
+    color: var(--button-main-stripes-off);
+  }
+
+  @media (hover: hover) {
+    .frame:enabled:hover {
+      border-color: var(--button-line-hover);
+    }
+
+    .frame:enabled:hover::before {
+      background-color: var(--button-veil-hover);
+    }
+
+    .frame[data-kind="main"]:enabled:hover {
+      filter: brightness(var(--button-main-brightness-hover));
+    }
+
+    .frame[data-kind="main"]:enabled:hover::before {
+      background-color: var(--ground-none);
+    }
+
+    .frame[data-kind="leave"]:enabled:hover {
+      border-color: var(--button-leave-line-hover);
+    }
+
+    .frame[data-kind="leave"]:enabled:hover::before {
+      background-color: var(--button-leave-veil-hover);
+    }
+  }
+
+  .frame:enabled:is(:active, [data-pressed]) {
+    border-color: var(--button-line-pressed);
+  }
+
+  .frame:enabled:is(:active, [data-pressed])::before {
+    background-color: var(--button-veil-pressed);
+  }
+
+  .frame[data-kind="main"]:enabled:is(:active, [data-pressed]) {
+    filter: brightness(var(--button-main-brightness-pressed));
+  }
+
+  .frame[data-kind="main"]:enabled:is(:active, [data-pressed])::before {
+    background-color: var(--ground-none);
+  }
+
+  .frame[data-kind="leave"]:enabled:is(:active, [data-pressed]) {
+    border-color: var(--button-leave-line-pressed);
+  }
+
+  .frame[data-kind="leave"]:enabled:is(:active, [data-pressed])::before {
+    background-color: var(--button-leave-veil-pressed);
+  }
+}

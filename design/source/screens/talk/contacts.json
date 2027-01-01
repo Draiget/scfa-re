@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Friends, and players who are not to be heard",
+  "name": "Contacts",
+  "kind": "screen",
+  "designed": false,
+  "from": "talk",
+  "opened-by": "Contacts in the strip"
+}

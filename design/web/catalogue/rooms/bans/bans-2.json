@@ -1,0 +1,161 @@
+{
+  "$description": "Presets of bans of the game, with the places of the units they ban",
+  "bans": [
+    [
+      "STEALTH_LAND",
+      "No Mobile Stealth",
+      "Prevents all mobile land units that have personal stealth or provide stealth field for nearby units or structures",
+      "301,339,365,11,39,409,434"
+    ],
+    ["INTEL_AIR", "No Intel Aircrafts", "Prevents all air units that provide intelligence", "50,51,52,53,84,85,86,87"],
+    [
+      "INTEL_BASE",
+      "No Basic-Intel Structures",
+      "Prevents all structures that provide basic intelligence such as radar, sonar, and omni",
+      "439,440,441,442,443,444,445,446,455,456,457,458,459,460,461,462,473,474,475,476,484,485,486"
+    ],
+    [
+      "INTEL_SONAR",
+      "No Naval Intel",
+      "Prevents naval units and structures that provide intelligence",
+      "443,444,445,446,459,460,461,462,484,485,486"
+    ],
+    [
+      "INTEL_OPTICS",
+      "No Super-Intel Structures",
+      "Prevents all structures that provide super intelligence such as large vision over battlefield, e.g. Aeon Eye of Rhianne and Cybran Soothsayer",
+      "477,478"
+    ],
+    [
+      "SNIPES_AIR",
+      "No Air Snipes",
+      "Prevents air units capable of sniping ACU from a long range or in a few flybys",
+      "313,314,315,71,73,74,75,76,77,78,79,80,81,82,83,92,93,94,95,96,97,98,99,101,102,103"
+    ],
+    ["SNIPES_BOTS", "No Sniper Bots", "Prevents land units capable of sniping ACU from a long range", "351,353,366"],
+    [
+      "SNIPES_LAND",
+      "No Mobile Bombs",
+      "Prevents land units capable of sniping ACU from by detonating bombs in close range",
+      "338"
+    ],
+    [
+      "ANTIAIR_FIGHTERS",
+      "No Anti-Air Fighters",
+      "Prevents air units with anti-air weapons: interceptors and air fighters",
+      "54,55,56,57,71,72,73,74,88,89,90,91"
+    ],
+    [
+      "ANTIAIR_BASE",
+      "No Anti-Air Structures",
+      "Prevents structures with anti-air weapons",
+      "199,200,201,202,211,212,213,214,235,236,237,238"
+    ],
+    [
+      "ANTIAIR_NAVY",
+      "No Anti-Air Navy",
+      "Prevents naval units with anti-air weapons:  cruisers and aircraft carriers",
+      "367,381,382,383,384,393,394,395,397"
+    ],
+    [
+      "ANTIAIR_LAND",
+      "No Anti-Air Land Units",
+      "Prevents land units with anti-air weapons",
+      "309,310,311,312,334,335,336,337,358,359,360,361,418"
+    ],
+    ["TORPEDO_AIR", "No Torpedo Bombers", "Prevents air units with torpedo weapons", "79,80,81,82,99"],
+    [
+      "TORPEDO_BASE",
+      "No Torpedo Structures",
+      "Prevents structures with torpedo weapons",
+      "203,204,205,206,215,216,217,218,244,245"
+    ],
+    [
+      "TORPEDO_BOATS",
+      "No Torpedo Boats",
+      "Prevents naval units with torpedo weapons",
+      "372,373,374,375,376,377,378,379,380,385,386,397,398,401,402,403"
+    ],
+    ["TORPEDO_LAND", "No Torpedo Land Units", "Prevents land units with torpedo weapons", "329,343,350,25"],
+    [
+      "DIRECTFIRE_AIR",
+      "No Direct-Fire Bombers",
+      "Prevents air bombers with direct-fire weapons",
+      "58,59,60,61,71,73,74,83,92,93,94,95,103"
+    ],
+    [
+      "DIRECTFIRE_BASE",
+      "No Point Defenses",
+      "Prevents all structures with direct-fire weapons",
+      "195,196,197,198,219,220,221,222,243"
+    ],
+    [
+      "DIRECTFIRE_NAVY",
+      "No Direct-Fire Navy",
+      "Prevents naval units with direct-fire weapons",
+      "368,369,370,371,372,373,374,377,378,379,380,382,383,384,389,390,391,392,401,402"
+    ],
+    [
+      "DIRECTFIRE_LAND",
+      "No Direct-Fire Land",
+      "Prevents land units with direct-fire weapons",
+      "301,303,304,313,314,315,316,317,318,319,324,325,326,327,328,329,330,331,332,333,338,342,343,344,345,350,351,352,353,356,362,363,365,366,404,405,406,407"
+    ],
+    [
+      "DIRECTFIRE_GUNSHIPS",
+      "No Direct-Fire Gunships",
+      "Prevents air gunships with direct-fire weapons",
+      "62,75,76,77,78,96,97,98,102"
+    ],
+    [
+      "DIRECTFIRE_BOTS",
+      "No Direct-Fire Bots",
+      "Prevents bots with direct-fire weapons",
+      "301,313,314,315,316,324,332,333,338,342,344,345,350,351,352,353,362,363,365,366"
+    ],
+    [
+      "TMLDEF",
+      "No Tactical Missile Defense",
+      "Prevents all structures that provide tactical missile defense (TMD) ability",
+      "227,228,229,230"
+    ],
+    [
+      "TMLBASE",
+      "No Tactical Missile Launchers",
+      "Prevents all structures that provide tactical missile launch (TML) ability ",
+      "207,208,209,210"
+    ],
+    [
+      "TMLNAVAL",
+      "No Tactical Missile Ships",
+      "Prevents all naval ships that provide tactical missile launch (TML) ability ",
+      "381,384,393,396,398,399,400"
+    ],
+    [
+      "TMLMOBILE",
+      "No Tactical Mobile Launchers",
+      "Prevents all mobile land units that provide tactical missile launch (TML) ability ",
+      "320,321,322,323,354,357"
+    ],
+    [
+      "NUKET3DEF",
+      "No T3 Nuke Defense",
+      "Prevents T3 structures with strategic missile defense (SMD) ",
+      "246,247,248,249"
+    ],
+    [
+      "NUKET3ML",
+      "No T3 Nuke Launchers",
+      "Prevents T3 structures with strategic missile launchers (SML)",
+      "239,240,241,242"
+    ],
+    [
+      "NUKENAVAL",
+      "No Nuke Naval Launchers",
+      "Prevents T3 naval ships with strategic missile launchers (nuke subs)",
+      "389,396,398,399"
+    ],
+    ["NUKET4ML", "No T4 Nuke Launchers", "Prevents T4 structures with strategic missile launchers (SML)", "253"],
+    ["T2ARTY", "No Tech 2 Artillery", "Prevents T2 artillery structures", "223,224,225,226"]
+  ]
+}

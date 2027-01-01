@@ -1,0 +1,54 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/npm/oxlint/configuration_schema.json",
+  "extends": ["./checks/settings/oxlint.jsonc"],
+  "ignorePatterns": ["generated/**", "dist/**", "node_modules/**"],
+  "overrides": [
+    {
+      // These programs run in Node on the contributor's computer, never in the page.
+      "files": ["checks/**"],
+      "env": { "node": true },
+      "rules": { "import/no-nodejs-modules": "off" }
+    },
+    {
+      // The parts know nobody who shows them: neither the catalogue nor the preview. The catalogue itself shows them.
+      "files": [
+        "web/components/**",
+        "web/foundations/**",
+        "web/layouts/**",
+        "web/primitives/**",
+        "web/screens/**",
+        "web/widgets/**"
+      ],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["#catalogue/**", "@scfa-design/preview", "@scfa-design/preview/**"],
+                "message": "The kit stands alone."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // Design Preview shows any design, so it knows none.
+      "files": ["preview/**"],
+      "rules": {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["#parts/**", "#catalogue/**", "@scfa-design/kit", "@scfa-design/kit/**"],
+                "message": "The viewer knows no design."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

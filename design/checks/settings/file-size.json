@@ -1,0 +1,5 @@
+{
+  "$description": "How long a file of the design may be, in Unicode characters",
+  "why": "docs/development/design-preview/decisions.md#a-file-has-one-topic-and-a-limit-of-characters",
+  "characters": 9000
+}

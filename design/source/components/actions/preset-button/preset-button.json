@@ -1,0 +1,37 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "PresetButton: the preset in use, or the way to the list of presets",
+  "where": "In the head of the room, beside its title",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The whole button. It can be pressed everywhere on it",
+    "sign": "A star for a preset in use, a plus without one",
+    "note": "That this is a preset, over its name",
+    "name": "The name of the preset in use, or the word for the presets",
+    "changed": "That the preset in use was changed since it was kept"
+  },
+  "words": ["presets/title", "presets/in-use", "presets/in-use-named", "presets/changed", "presets/about"],
+  "properties": {
+    "name": {
+      "says": "The name of the preset in use. Without it no preset is in use",
+      "type": "text",
+      "optional": true,
+      "samples": ["presets/sample"]
+    },
+    "changed": {
+      "says": "The preset in use was changed since it was kept, said beside its name",
+      "type": "flag",
+      "default": false
+    },
+    "lit": {
+      "says": "The list of presets is open below it",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "name",
+  "events": {
+    "choose": "The player wants the list of presets, or wants it closed again"
+  }
+}

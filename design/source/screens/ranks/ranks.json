@@ -1,0 +1,8 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Who plays how well, and the contests",
+  "name": "Leaderboards",
+  "kind": "section",
+  "from": "main-menu",
+  "opened-by": "Leaderboards in the bar"
+}

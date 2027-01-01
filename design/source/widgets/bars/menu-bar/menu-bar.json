@@ -1,0 +1,127 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "MenuBar: the bar at the top of the menu, the same on every page",
+  "where": "At the top of every page of the main menu, over the battle",
+  "anatomy": {
+    "frame": "The bar. It has one height on every page",
+    "home": "The sign of the game with its name and its version. Pressed, it leads to the main menu",
+    "sign": "The sign of the faction whose look the menu carries",
+    "words": "The name of the game over its version, in a place that never grows or shrinks",
+    "tabs": "The sections of the menu beside each other. The section that is shown is lit",
+    "tab": "One section, with its sign and its name",
+    "asides": "The seldom needed actions at the end of the bar",
+    "bell": "The button of the notices, with its number while something is new",
+    "back": "The way back to the room, in a place that stands even where the button is not shown",
+    "profile": "The player at this computer, with the first letter of the name, the name and how strong the player is",
+    "leave": "Exit the game, asked once by whoever placed the bar"
+  },
+  "words": [
+    "menu/game-name",
+    "menu/version",
+    "menu/main-menu",
+    "menu/notifications",
+    "menu/new-notifications",
+    "actions/more",
+    "menu/rating",
+    "menu/not-signed-in",
+    "menu/account",
+    "menu/exit-game",
+    "menu/back-to-room",
+    "samples/play",
+    "samples/leaderboards",
+    "samples/replays",
+    "samples/vault",
+    "samples/units",
+    "samples/changelog",
+    "samples/report-bug",
+    "samples/settings"
+  ],
+  "made-of": ["components/actions/button", "primitives/graphics/faction-sign", "primitives/interaction/pressable"],
+  "properties": {
+    "faction": {
+      "says": "The faction whose look the menu carries, and whose sign stands in the bar",
+      "type": "shared-choice",
+      "of": "faction"
+    },
+    "version": {
+      "says": "The version of the game, as it stands under its name",
+      "type": "text",
+      "samples": ["menu/version"]
+    },
+    "name": {
+      "says": "The name of the player at this computer",
+      "type": "text",
+      "samples": ["samples/player", "samples/long-player"]
+    },
+    "rating": {
+      "says": "How strong the player is, apart from whether the player is signed in",
+      "type": "number",
+      "optional": true,
+      "samples": [1240]
+    },
+    "signed": {
+      "says": "The player is signed in. Without a rating and signed in, no note stands yet",
+      "type": "flag",
+      "default": false
+    },
+    "notices": {
+      "says": "How many notices are new. Without it, or at none, the bell carries no number",
+      "type": "number",
+      "optional": true,
+      "samples": [3, 120]
+    },
+    "room": {
+      "says": "A room stands open behind the menu, and the bar offers the way back to it",
+      "type": "flag",
+      "default": false
+    },
+    "width": {
+      "says": "How much room the bar has. Each choice after the first says what stands down too",
+      "type": "choice",
+      "one-of": {
+        "wide": "Everything stands in the bar",
+        "broad": "The signs of the sections stand down",
+        "middle": "The words and the sign after them of the player stand down too",
+        "narrow": "The words of the game stand down too",
+        "folded": "The seldom needed actions and the way out of the game stand behind one button",
+        "least": "The notices stand behind that button as well, which carries their number, and the sections are smaller"
+      },
+      "default": "wide"
+    }
+  },
+  "rules": {
+    "same-bar": {
+      "when": "The bar is shown on any page of the menu",
+      "holds": "The sign, the name of the game and its version stand in it, in the same places and with the same height"
+    },
+    "long-words": {
+      "when": "The words of a section or of the player are longer than their place",
+      "holds": "They stay on one line and end with three dots, and the whole words stand in the title. Nothing stands over another thing"
+    },
+    "less-room": {
+      "when": "The bar stands in any width but the wide one",
+      "holds": "The signs of the sections and the words of the player stand down, then the words of the game, and last the actions go behind one button. Nothing is cut, and what stands has its words"
+    },
+    "signed-in-apart": {
+      "when": "The player is signed in and no rating stands yet",
+      "holds": "No note stands under the name, in the place that is kept for it, and the bar does not say that the player is not signed in"
+    }
+  },
+  "events": {
+    "home": "The player wants the main menu",
+    "section": "The player wants a section of the menu. Whoever placed the bar hears which one and shows the page last used there",
+    "bell": "The player wants the notices",
+    "aside": "The player wants one of the seldom needed actions. Whoever placed the bar hears which one",
+    "account": "The player wants the account, with its menu",
+    "back": "The player wants to go back to the room that stands open",
+    "quit": "The player wants to exit the game",
+    "more": "The player wants the actions that have no button of their own in this width"
+  },
+  "states": {
+    "instead": ["hover"],
+    "together": [],
+    "says": {
+      "hover": "A section that is not shown gets lighter, so that the player sees what a click would press"
+    }
+  }
+}

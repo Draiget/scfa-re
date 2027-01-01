@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Chip: a filter in force, with the sign that takes it away",
+  "where": "In the showing row over a list, one chip for each filter that is in force",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The whole chip. It can be pressed everywhere on it, not on the words alone",
+    "label": "The name of the filter that is in force",
+    "sign": "The cross that takes the filter away, after its words"
+  },
+  "properties": {
+    "label": {
+      "says": "The name of the filter in force",
+      "type": "text",
+      "samples": ["samples/player"]
+    }
+  },
+  "spoken-name": "label",
+  "events": {
+    "remove": "The player wants this filter taken out of force"
+  },
+  "rules": {
+    "long-words": {
+      "when": "The words are longer than the room for them",
+      "holds": "They stay on one line and end with three dots. Nothing stands over the border, and the whole text is the title"
+    }
+  }
+}

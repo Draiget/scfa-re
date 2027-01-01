@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "MapCard: a map as a tile, chosen by its picture",
+  "where": "Wherever a map is chosen, beside the other maps",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The tile. It can be pressed everywhere on it",
+    "picture": "The picture of the map, in a square that keeps its size also before the picture has come",
+    "name": "The name of the map, in one line",
+    "facts": "How large the map is and how many places it has, in one line under the name"
+  },
+  "words": ["maps/size"],
+  "properties": {
+    "name": { "says": "The name of the map", "type": "text", "samples": ["samples/map", "samples/long-map"] },
+    "size": { "says": "The side of the map in kilometres", "type": "number", "samples": [20] },
+    "places": { "says": "How many places the map has", "type": "number", "samples": [8, 16] },
+    "chosen": { "says": "It is the map in use", "type": "flag", "default": false }
+  },
+  "spoken-name": "name",
+  "events": { "choose": "The player wants this map" },
+  "rules": {
+    "keeps-its-place": {
+      "when": "The picture has not come yet, or the name is longer than the tile",
+      "holds": "The tile keeps its size. The name stays in one line and ends with three dots"
+    }
+  }
+}

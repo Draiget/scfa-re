@@ -1,0 +1,29 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "What a narrow window changes against a small one, each with its reason",
+  "mark-cell": {
+    "$type": "dimension",
+    "$value": { "value": 28, "unit": "px" },
+    "$description": "The map is small, and its marks must not cover each other"
+  },
+  "mark-diamond": {
+    "$type": "dimension",
+    "$value": { "value": 19, "unit": "px" },
+    "$description": "The map is small, and its marks must not cover each other"
+  },
+  "mark-sign": {
+    "$type": "dimension",
+    "$value": { "value": 14, "unit": "px" },
+    "$description": "The map is small, and its marks must not cover each other"
+  },
+  "team-label-height": {
+    "$type": "dimension",
+    "$value": { "value": 34, "unit": "px" },
+    "$description": "A finger needs the whole line"
+  },
+  "map-picture-corner-size": {
+    "$type": "number",
+    "$value": 0.8,
+    "$description": "The map is small, and the plates are smaller with it"
+  }
+}

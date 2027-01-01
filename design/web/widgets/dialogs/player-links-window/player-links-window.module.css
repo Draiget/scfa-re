@@ -1,0 +1,59 @@
+/* PlayerLinksWindow: one height while a link is being made. */
+@layer parts {
+  .frame {
+    block-size: var(--window-links-height);
+  }
+
+  .list {
+    display: grid;
+    flex: 1;
+    align-content: start;
+    min-block-size: 0;
+    overflow-y: auto;
+    row-gap: var(--space-small);
+  }
+
+  .entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    min-inline-size: 0;
+    column-gap: var(--space-medium);
+    padding-block: var(--space-small);
+    padding-inline: var(--space-medium);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-panel);
+  }
+
+  .words {
+    display: grid;
+    min-inline-size: 0;
+    row-gap: var(--space-tight);
+  }
+
+  .name,
+  .note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .name {
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+  }
+
+  .note {
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-text);
+  }
+
+  .bad {
+    color: var(--state-bad);
+  }
+}

@@ -1,0 +1,248 @@
+/* Window: one size for each kind, whatever stands in it. Its brackets run from the middle to the edges while it opens,
+   And back while it closes; with no motion their time is nothing and they are never seen. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: var(--window-question-width);
+    max-inline-size: 100%;
+    max-block-size: 100%;
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--corner-pop);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-float);
+    box-shadow: var(--shadow-float);
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    animation-name: window-open;
+    animation-duration: var(--time-window-open);
+    animation-timing-function: var(--curve-out);
+    animation-fill-mode: both;
+  }
+
+  .frame[data-leaving] {
+    animation-name: window-leave;
+    animation-duration: var(--time-window-leave);
+  }
+
+  .frame[data-kind="window"] {
+    inline-size: var(--window-window-width);
+    block-size: var(--window-window-height);
+  }
+
+  .frame[data-kind="beside"] {
+    inline-size: var(--window-beside-width);
+  }
+
+  .start,
+  .end {
+    position: absolute;
+    z-index: var(--layer-lifted);
+    inset-block: 0;
+    inline-size: var(--window-bracket-width);
+    block-size: auto;
+    pointer-events: none;
+    animation-duration: var(--time-window-open);
+    animation-timing-function: var(--curve-out);
+    animation-fill-mode: both;
+  }
+
+  .start {
+    inset-inline-start: 0;
+    border-inline-start: var(--stroke-line) solid var(--lit-line);
+    animation-name: window-open-start;
+  }
+
+  .end {
+    inset-inline-end: 0;
+    border-inline-end: var(--stroke-line) solid var(--lit-line);
+    animation-name: window-open-end;
+  }
+
+  .start::before,
+  .start::after,
+  .end::before,
+  .end::after {
+    position: absolute;
+    inline-size: var(--window-bracket-tick);
+    block-size: var(--stroke-line);
+    background-color: var(--lit-line);
+    content: "";
+  }
+
+  .start::before,
+  .start::after {
+    inset-inline-start: 0;
+  }
+
+  .end::before,
+  .end::after {
+    inset-inline-end: 0;
+  }
+
+  .start::before,
+  .end::before {
+    inset-block-start: 0;
+  }
+
+  .start::after,
+  .end::after {
+    inset-block-end: 0;
+  }
+
+  .frame[data-leaving] .start {
+    animation-name: window-leave-start;
+    animation-duration: var(--time-window-leave);
+  }
+
+  .frame[data-leaving] .end {
+    animation-name: window-leave-end;
+    animation-duration: var(--time-window-leave);
+  }
+
+  /* Over the plating. */
+  .frame > header,
+  .sentence,
+  .body,
+  .foot {
+    position: relative;
+  }
+
+  /* The head stands clear of the brackets and the slashes. */
+  .frame > header {
+    padding-block-start: var(--space-large);
+    padding-inline: var(--space-huge) var(--space-large);
+  }
+
+  .frame > header > h2 {
+    font-size: var(--font-size-title);
+  }
+
+  .frame[data-kind="beside"] > header {
+    padding-block-start: var(--space-small);
+    padding-inline: var(--space-medium) var(--space-small);
+  }
+
+  .frame[data-kind="beside"] > header > h2 {
+    font-size: var(--font-size-head);
+  }
+
+  .sentence {
+    flex: none;
+    margin: 0;
+    padding-inline: var(--space-huge) var(--space-vast);
+    overflow: hidden;
+    color: var(--text-muted);
+    line-height: var(--line-height-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-block-size: 0;
+    overflow-y: auto;
+    padding-block-start: var(--space-medium);
+    padding-block-end: var(--space-large);
+    padding-inline: var(--space-huge) var(--space-vast);
+  }
+
+  .frame[data-kind="beside"] > :is(.sentence, .body, .foot) {
+    padding-inline: var(--space-medium);
+  }
+
+  .frame[data-kind="beside"] > .body {
+    padding-block: 0 var(--space-medium);
+  }
+
+  .foot {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    row-gap: var(--space-small);
+    column-gap: var(--space-small);
+    padding-block: var(--space-medium);
+    padding-inline: var(--space-huge) var(--space-vast);
+    border-block-start: var(--stroke-line) solid var(--line-soft);
+  }
+
+  /* It keeps the buttons at the end, and gives way to them. */
+  .note {
+    min-inline-size: 0;
+    margin-inline-end: auto;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-text);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@keyframes window-open {
+  from {
+    clip-path: inset(0 50% 0 50%);
+  }
+}
+
+@keyframes window-leave {
+  to {
+    clip-path: inset(0 50% 0 50%);
+    opacity: 0;
+  }
+}
+
+@keyframes window-open-start {
+  from {
+    inset-inline-start: 50%;
+    opacity: var(--window-bracket-shown);
+  }
+
+  to {
+    inset-inline-start: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes window-open-end {
+  from {
+    inset-inline-end: 50%;
+    opacity: var(--window-bracket-shown);
+  }
+
+  to {
+    inset-inline-end: 0;
+    opacity: 0;
+  }
+}
+
+@keyframes window-leave-start {
+  from {
+    inset-inline-start: 0;
+    opacity: var(--window-bracket-shown);
+  }
+
+  to {
+    inset-inline-start: 50%;
+    opacity: 0;
+  }
+}
+
+@keyframes window-leave-end {
+  from {
+    inset-inline-end: 0;
+    opacity: var(--window-bracket-shown);
+  }
+
+  to {
+    inset-inline-end: 50%;
+    opacity: 0;
+  }
+}

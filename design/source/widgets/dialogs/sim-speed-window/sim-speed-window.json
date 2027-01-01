@@ -1,0 +1,98 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "SimSpeedWindow: how fast the computer of a player computes the game that is set up now, and measuring this one again",
+  "where": "Over the room of a multiplayer game, over the sim speed of a player, until it is closed",
+  "anatomy": {
+    "frame": "The window, as high as its words",
+    "card": "The bars with their word, how often this computer falls behind, and what the numbers mean",
+    "measuring": "Over the card, while this computer is measured: the step it stands at. The card keeps its room unseen, and the room of the players stays usable",
+    "note": "Under the card, the FAF CPU score and what it does not know"
+  },
+  "words": [
+    "speeds/sim-title",
+    "speeds/measuring-step",
+    "speeds/falls-behind",
+    "speeds/keeps-up",
+    "speeds/sim-about",
+    "speeds/slowest-line",
+    "speeds/cpu-note",
+    "speeds/measure-again"
+  ],
+  "made-of": ["components/actions/button", "components/overlays/window", "components/status/sim-speed"],
+  "properties": {
+    "name": {
+      "says": "The name of the player whose computer is measured",
+      "type": "text",
+      "samples": ["samples/player"]
+    },
+    "speed": {
+      "says": "How fast this computer computes the game",
+      "type": "shared-choice",
+      "of": "components/status/sim-speed/speed"
+    },
+    "usual": {
+      "says": "Usually, signed against normal speed",
+      "type": "number",
+      "samples": [8]
+    },
+    "slowest": {
+      "says": "At its slowest, signed against normal speed",
+      "type": "number",
+      "samples": [5]
+    },
+    "falls": {
+      "says": "In how many of the test games like this one this computer falls behind",
+      "type": "number",
+      "samples": [0, 1]
+    },
+    "tests": {
+      "says": "How many test games like this one were looked at",
+      "type": "number",
+      "samples": [12]
+    },
+    "cpu": { "says": "The FAF CPU score of this player", "type": "number", "samples": [96] },
+    "mine": {
+      "says": "This computer is the player's own, so it can be measured again here",
+      "type": "flag",
+      "default": false
+    },
+    "measuring": {
+      "says": "This computer is being measured again now",
+      "type": "flag",
+      "default": false
+    },
+    "step": {
+      "says": "The step of the measuring, from 1 to 5. Stands while measuring",
+      "type": "number",
+      "optional": true,
+      "samples": [1]
+    },
+    "slowest-name": {
+      "says": "The slowest human player of the room. Without it there is no line about the slowest",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/player"]
+    },
+    "slowest-speed": {
+      "says": "How fast the computer of the slowest player computes",
+      "type": "shared-choice",
+      "of": "components/status/sim-speed/speed",
+      "optional": true
+    }
+  },
+  "spoken-name": "name",
+  "events": {
+    "measure": "The player wants this computer measured again",
+    "close": "The player wants the window closed, and no measuring started"
+  },
+  "rules": {
+    "same-size": {
+      "when": "This computer is measured again, and the step of the measuring stands over the card",
+      "holds": "The window keeps its size. The card keeps its room unseen"
+    },
+    "long-words": {
+      "when": "The name of a player is longer than its line",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

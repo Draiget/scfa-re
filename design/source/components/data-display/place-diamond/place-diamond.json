@@ -1,0 +1,58 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "PlaceDiamond: a place of the map, in the colour of the player who has it",
+  "where": "At the start of a player's line and on the map, so that both are seen to be one",
+  "anatomy": {
+    "frame": "The room of the mark",
+    "diamond": "In the colour of the player, with a white edge that stands out from every map",
+    "inside": "The number, the sign of the faction or a lock"
+  },
+  "made-of": ["primitives/graphics/faction-sign", "primitives/graphics/icon"],
+  "properties": {
+    "place": {
+      "says": "The number of the place, from 1",
+      "type": "number",
+      "samples": [1, 12]
+    },
+    "kind": {
+      "says": "Whether somebody has it",
+      "type": "choice",
+      "one-of": {
+        "taken": "A player or an AI",
+        "open": "Nobody yet. Only the edge is drawn",
+        "closed": "Nobody can take it. A lock hangs on the number"
+      },
+      "default": "taken"
+    },
+    "colour": {
+      "says": "The colour of the player who has it",
+      "type": "shared-choice",
+      "of": "player",
+      "optional": true
+    },
+    "shows": {
+      "says": "What stands in a taken place",
+      "type": "choice",
+      "one-of": {
+        "number": "The number, where a faction stands beside it",
+        "faction": "The sign of the faction, on the map"
+      },
+      "default": "number"
+    },
+    "faction": {
+      "says": "The faction of who has it. Without it the game draws one by lot",
+      "type": "shared-choice",
+      "of": "faction",
+      "optional": true
+    },
+    "size": {
+      "says": "Where it stands",
+      "type": "choice",
+      "one-of": {
+        "line": "In the line of a player",
+        "map": "On the map, larger and with a dark ring"
+      },
+      "default": "line"
+    }
+  }
+}

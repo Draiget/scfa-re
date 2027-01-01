@@ -1,0 +1,86 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "UnitTile: a unit by its picture, on the ground of its faction, and whether it is banned",
+  "where": "Wherever a unit is chosen or shown by its picture: the unit restrictions, in the lists and in the detail",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The square. It can be pressed everywhere on it, where it answers",
+    "stand": "Gives the ground the colour of the faction",
+    "ground": "What the unit stands on",
+    "plain": "The plain of a land unit",
+    "wave": "A wave of the sea",
+    "dark": "The water between two waves",
+    "near": "The light of the sky",
+    "far": "The end of the light of the sky",
+    "picture": "The picture of the unit",
+    "letters": "The first letters of the name, where there is no picture",
+    "mark": "The round mark of a ban",
+    "bar": "The bar across the mark",
+    "waves": "The water, with a wave in every few lines"
+  },
+  "properties": {
+    "name": {
+      "says": "What the unit is. Its first letters stand where there is no picture",
+      "type": "text",
+      "samples": ["unit-samples/unit-name", "unit-samples/unit-name-2"]
+    },
+    "label": {
+      "says": "What a press does, where that is more than to choose the unit. The name then comes when the pointer rests on it",
+      "type": "text",
+      "optional": true,
+      "samples": ["restrictions/allow-unit-again", "unit-samples/unit-name"]
+    },
+    "faction": {
+      "says": "The faction whose colour the ground has",
+      "type": "shared-choice",
+      "of": "faction"
+    },
+    "ground": {
+      "says": "What the unit stands on",
+      "type": "choice",
+      "one-of": {
+        "land": "A plain",
+        "air": "A bright sky",
+        "sea": "Waves",
+        "amphibious": "Half a plain, half waves",
+        "upgrade": "Nothing: an upgrade of a commander"
+      },
+      "default": "land"
+    },
+    "picture": {
+      "says": "The address of the picture",
+      "type": "text",
+      "optional": true,
+      "samples": ["unit-samples/unit-name"]
+    },
+    "ban": {
+      "says": "Whether the unit is banned, and by what",
+      "type": "choice",
+      "one-of": {
+        "none": "It is allowed",
+        "preset": "A preset bans it, with others",
+        "alone": "It is banned by itself"
+      },
+      "default": "none"
+    },
+    "size": {
+      "says": "How large the tile is in its place",
+      "type": "choice",
+      "one-of": {
+        "large": "In the list on a wide screen",
+        "middle": "In the list on a common screen, and under a finger",
+        "small": "In the list on a narrow page",
+        "line": "In a line beside words",
+        "strip": "Among the units that a ban takes away. The mark has no room",
+        "face": "Before the name of a kind",
+        "big": "Beside the name of the unit in the detail"
+      },
+      "default": "middle"
+    }
+  },
+  "spoken-name": "name",
+  "events": {
+    "press": "The player chooses the unit"
+  }
+}

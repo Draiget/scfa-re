@@ -1,0 +1,90 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "BanKinds: every kind of units that can be banned, and the sets of bans that are chosen with one press",
+  "where": "At the left of the unit restrictions",
+  "made-of": [
+    "components/actions/button",
+    "components/actions/word-button",
+    "components/data-display/unit-tile",
+    "components/input/field",
+    "primitives/interaction/pressable"
+  ],
+  "anatomy": {
+    "frame": "The column",
+    "sets": "The sets of the game, and below them those of this player. They do not scroll",
+    "cap": "The name of what stands below",
+    "grow": "The room before an action of a headline",
+    "choices": "Sets beside each other",
+    "set": "One set. It is lit while all of it is banned",
+    "own": "A set of this player, with the sign that deletes it",
+    "trash": "Deletes the set",
+    "sign": "The drawing of a bin",
+    "none": "Says that this player has no sets yet",
+    "naming": "Asks for the name of a new set, over the sets",
+    "note": "What a set keeps",
+    "taken": "Says that a set of this name is there already. Its room is always kept",
+    "answers": "The two answers",
+    "list": "All kinds. They scroll",
+    "group": "Kinds that belong together",
+    "row": "What a ban is about, and of which kinds",
+    "face": "The unit that stands for the row: the costliest, of the own faction where it has one",
+    "name": "What a ban is about",
+    "kinds": "The kinds of the row beside each other",
+    "kind": "One kind. In the warning colour while it is banned",
+    "covered": "A kind whose units other choices ban already, with a dashed border"
+  },
+  "words": [
+    "ban-sets/ready-sets",
+    "ban-sets/your-sets",
+    "ban-sets/save-bans",
+    "ban-sets/no-sets-yet",
+    "ban-sets/delete-set",
+    "ban-sets/save-as-set",
+    "ban-sets/save-as-set-note",
+    "ban-sets/set-name-hint",
+    "ban-sets/set-own-name",
+    "save-preset/name-taken-save",
+    "menu-games/cancel",
+    "actions/save"
+  ],
+  "properties": {
+    "faction": {
+      "says": "The own faction, whose units stand for the kinds",
+      "type": "shared-choice",
+      "of": "faction"
+    },
+    "room": {
+      "says": "How much room the column has",
+      "type": "choice",
+      "one-of": {
+        "wide": "Each row begins with the picture of a unit",
+        "narrow": "A row begins with its name",
+        "flat": "The name stands above its kinds, and the kinds are as high as a finger needs"
+      },
+      "default": "wide"
+    },
+    "naming": {
+      "says": "It asks for the name of a new set, over the sets",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "ban": "The player bans a kind, or allows it again",
+    "ready": "The player chooses a set of the game, or takes it back",
+    "set": "The player chooses a set of his own, or takes it back",
+    "keep": "The player keeps what is banned under a name",
+    "drop": "The player deletes a set of his own",
+    "name": "The player wants to keep what is banned, and is asked for a name",
+    "unname": "The player keeps nothing after all"
+  },
+  "states": {
+    "instead": [],
+    "together": ["lit", "hover", "focus"],
+    "says": {
+      "lit": "A kind that is banned, in the warning colour, and a set of which all is banned",
+      "hover": "The border is lit, and the bin is whole",
+      "focus": "The same as under the pointer"
+    }
+  }
+}

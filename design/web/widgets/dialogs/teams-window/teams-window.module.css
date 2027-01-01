@@ -1,0 +1,60 @@
+/* TeamsWindow: one height while the teams are balanced. */
+@layer parts {
+  .frame {
+    block-size: var(--window-teams-height);
+  }
+
+  .facts {
+    display: grid;
+    flex: none;
+    row-gap: var(--space-small);
+  }
+
+  .controls {
+    display: grid;
+    flex: 1;
+    align-content: start;
+    min-block-size: 0;
+    overflow-y: auto;
+    row-gap: var(--space-medium);
+    margin-block-start: var(--space-medium);
+  }
+
+  .heading {
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .fill-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-large);
+    row-gap: var(--space-small);
+  }
+
+  .fill-words {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-small);
+  }
+
+  .actions > * {
+    flex: auto;
+  }
+}

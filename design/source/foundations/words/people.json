@@ -1,0 +1,155 @@
+{
+  "$schema": "../../schema/texts.schema.json",
+  "$description": "The people of a room and what can be done with them: inviting, watching, linking, kicking",
+  "invite-search": {
+    "english": "Search for a friend",
+    "where": "In the field that narrows the friends who can be invited",
+    "most-letters": 24
+  },
+  "invite-none": {
+    "english": "No friend has this name",
+    "where": "In the list of friends, when the search fits none of them",
+    "most-letters": 30
+  },
+  "invited": {
+    "english": "Invited",
+    "where": "On the button of a friend who was already invited into the room",
+    "most-letters": 10
+  },
+  "offline": {
+    "english": "offline",
+    "where": "On the mark of a friend who is not here and cannot be invited",
+    "most-letters": 10
+  },
+  "copy-address": {
+    "english": "Copy the address of the room",
+    "where": "On the button that copies how to reach the room",
+    "most-letters": 36
+  },
+  "observers-sentence": {
+    "english": "They see the whole game and command nothing.",
+    "where": "Under the title of the observers of a room",
+    "most-letters": 60
+  },
+  "rating-only": {
+    "english": "Rating {rating}",
+    "where": "Under the name of the player who only looks on and is this player",
+    "most-letters": 16,
+    "placeholders": {
+      "rating": {
+        "says": "How strong the observer is rated",
+        "most-letters": 4
+      }
+    }
+  },
+  "rating-full": {
+    "english": "Rating {rating}, {ping} ms, FAF CPU score {cpu}",
+    "where": "Under the name of an observer: rating, ping and the score of the computer",
+    "most-letters": 52,
+    "placeholders": {
+      "rating": {
+        "says": "How strong the observer is rated",
+        "most-letters": 4
+      },
+      "ping": {
+        "says": "How long a message to the observer takes",
+        "most-letters": 4
+      },
+      "cpu": {
+        "says": "The FAF CPU score of the observer",
+        "most-letters": 3
+      }
+    }
+  },
+  "you-suffix": {
+    "english": "(you)",
+    "where": "After the name of this player among the observers",
+    "most-letters": 6
+  },
+  "message": {
+    "english": "Message",
+    "where": "On the button that writes to one observer alone",
+    "most-letters": 10
+  },
+  "nobody-observes": {
+    "english": "Nobody observes",
+    "where": "In the list of observers, when nobody only looks on",
+    "most-letters": 20
+  },
+  "links-title": {
+    "english": "Links",
+    "where": "Over the window that says how this computer reaches the other players",
+    "most-letters": 8
+  },
+  "link-direct": {
+    "english": "direct",
+    "where": "For a player linked without a relay",
+    "most-letters": 10
+  },
+  "link-relay": {
+    "english": "through a relay",
+    "where": "For a player linked through a relay",
+    "most-letters": 20
+  },
+  "link-steam": {
+    "english": "over Steam",
+    "where": "For a player linked over Steam",
+    "most-letters": 14
+  },
+  "link-joining": {
+    "english": "linking",
+    "where": "For a player whose link is being made",
+    "most-letters": 10
+  },
+  "link-failed": {
+    "english": "not linked",
+    "where": "For a player whose link is gone",
+    "most-letters": 14
+  },
+  "link-ms": {
+    "english": "{link}, {ping} ms",
+    "where": "For a linked player: how, and how long a message takes",
+    "most-letters": 24,
+    "placeholders": {
+      "link": {
+        "says": "How the player is linked",
+        "most-letters": 16
+      },
+      "ping": {
+        "says": "How long a message takes",
+        "most-letters": 4
+      }
+    }
+  },
+  "relink": {
+    "english": "Link again",
+    "where": "On the button that links this player again",
+    "most-letters": 14
+  },
+  "links-note": {
+    "english": "Linked directly is the fastest. A relay helps where a router refuses.",
+    "where": "Beside the buttons at the foot of the links window",
+    "most-letters": 80
+  },
+  "kick-title": {
+    "english": "Remove {name}?",
+    "where": "Over the question that removes a player from the room",
+    "most-letters": 24,
+    "placeholders": {
+      "name": {
+        "says": "The name of the player who is removed",
+        "most-letters": 16
+      }
+    }
+  },
+  "kick-sentence": {
+    "english": "The place opens for somebody else. The player may come back with an invitation.",
+    "where": "Under the question that removes a player from the room",
+    "most-letters": 88
+  },
+  "reason-hint": {
+    "english": "Reason, the player reads it",
+    "where": "In the field for why this player is removed, which the player reads",
+    "most-letters": 36
+  }
+}

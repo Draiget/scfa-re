@@ -1,0 +1,57 @@
+/* The frame of a device around a whole screen: so large that all of it fits in the room, or as large as it is given. */
+@layer preview {
+  /* The frame lies around the glass, in the padding of the room. */
+  .preview-device {
+    --drawn: min(tan(atan2(100cqi, var(--screen-across) * 1px)), tan(atan2(100cqb, var(--screen-down) * 1px)));
+
+    position: relative;
+    box-sizing: content-box;
+    inline-size: calc(var(--screen-across) * var(--drawn) * 1px);
+    block-size: calc(var(--screen-down) * var(--drawn) * 1px);
+    margin: calc(-1 * var(--edge));
+    border: var(--edge) solid var(--surface-raised);
+    border-radius: var(--edge);
+
+    &:is([data-device="Phone"], [data-device="Tablet"]) {
+      --round: var(--edge);
+
+      border-radius: calc(2 * var(--edge));
+    }
+
+    /* The empty picture in it has the size. */
+    &[data-sized] {
+      inline-size: max-content;
+      block-size: max-content;
+    }
+
+    & > svg {
+      display: block;
+    }
+  }
+
+  .preview-glass {
+    position: absolute;
+    inset: 0;
+    overflow: clip;
+    container-type: size;
+
+    /* The round corners lie on the page. It is not cut by them, as a browser then may send its clicks to the frame around it. */
+    &::after {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--round, 0);
+      box-shadow: 0 0 0 var(--edge) var(--surface-raised);
+      pointer-events: none;
+      content: "";
+    }
+  }
+
+  .preview-page {
+    display: block;
+    inline-size: calc(var(--screen-across) * 1px);
+    block-size: calc(var(--screen-down) * 1px);
+    border: 0;
+    transform: scale(tan(atan2(100cqi, var(--screen-across) * 1px)));
+    transform-origin: 0 0;
+  }
+}

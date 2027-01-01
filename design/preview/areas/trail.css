@@ -1,0 +1,72 @@
+/* The line that says where a page lies, at the beginning of the second bar. */
+@layer preview {
+  .preview-trail {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-tight) var(--space-large);
+    color: var(--text-muted);
+
+    &:not([data-head]) {
+      flex: 1;
+    }
+
+    & ol {
+      display: flex;
+      flex-wrap: wrap;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    & li + li::before {
+      content: "/";
+      padding-inline: var(--space-small);
+      color: var(--text-muted);
+    }
+
+    /* Too long a name ends with its sign; what leads to the page goes first. */
+    &[data-head] {
+      grid-template-columns: minmax(0, auto);
+      flex: 0 0 auto;
+      max-inline-size: 12rem;
+      min-inline-size: 0;
+
+      & ol {
+        flex-wrap: nowrap;
+        min-inline-size: 0;
+        white-space: nowrap;
+      }
+
+      & li:last-child {
+        display: flex;
+        min-inline-size: 0;
+      }
+
+      & h1 {
+        overflow: hidden;
+        outline: none;
+        color: var(--text-main);
+        font-size: inherit;
+        font-weight: var(--weight-bold);
+        text-overflow: ellipsis;
+      }
+    }
+  }
+
+  .preview-neighbours {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-tight) var(--space-large);
+    color: var(--text-muted);
+  }
+
+  :is(.preview-trail, .preview-neighbours) a {
+    color: inherit;
+
+    &:hover {
+      color: var(--text-main);
+    }
+  }
+}

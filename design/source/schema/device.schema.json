@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "DeviceFile",
+  "$description": "A device that is sold, as its maker describes it. Each number names its source, and one that was not found says so",
+  "description": "a device",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "$description", "kind", "level", "pixels", "density", "units", "corner", "camera", "zones"],
+  "properties": {
+    "$schema": {
+      "description": "../schema/device.schema.json",
+      "const": "../schema/device.schema.json"
+    },
+    "$description": {
+      "$ref": "common.schema.json#/$defs/prose"
+    },
+    "kind": {
+      "enum": ["computer", "laptop", "tablet", "phone"]
+    },
+    "level": {
+      "enum": ["low", "medium", "high"]
+    },
+    "pixels": {
+      "description": "long and short, in pixels of the screen",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["long", "short"],
+      "properties": {
+        "long": {
+          "description": "pixels",
+          "$ref": "#/$defs/number"
+        },
+        "short": {
+          "description": "pixels",
+          "$ref": "#/$defs/number"
+        }
+      }
+    },
+    "density": {
+      "description": "dots-per-inch on Android, scale elsewhere",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "dots-per-inch": {
+          "description": "dots of the system for an inch, 160 for a scale of 1",
+          "$ref": "#/$defs/number"
+        },
+        "scale": {
+          "description": "pixels for one unit",
+          "$ref": "#/$defs/number"
+        }
+      }
+    },
+    "units": {
+      "description": "long and short, in units of the design",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["long", "short"],
+      "properties": {
+        "long": {
+          "description": "units",
+          "$ref": "#/$defs/number"
+        },
+        "short": {
+          "description": "units",
+          "$ref": "#/$defs/number"
+        }
+      }
+    },
+    "corner": {
+      "description": "the radius of the corners, in units",
+      "$ref": "#/$defs/number"
+    },
+    "camera": {
+      "description": "none, or form, side, across, down, width and height",
+      "oneOf": [
+        {
+          "const": "none",
+          "description": "none"
+        },
+        {
+          "description": "form, side, across, down, width and height",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["form", "side", "across", "down", "width", "height"],
+          "properties": {
+            "form": {
+              "enum": ["hole", "notch", "island"]
+            },
+            "side": {
+              "enum": ["left", "right", "top"],
+              "description": "the side in the way in which the game is played"
+            },
+            "across": {
+              "description": "from the nearest edge to the middle, in units",
+              "$ref": "#/$defs/number"
+            },
+            "down": {
+              "description": "from the top to the middle, in units",
+              "$ref": "#/$defs/number"
+            },
+            "width": {
+              "description": "units",
+              "$ref": "#/$defs/number"
+            },
+            "height": {
+              "description": "units",
+              "$ref": "#/$defs/number"
+            }
+          }
+        }
+      ]
+    },
+    "zones": {
+      "description": "a zone that the system takes, and its insets",
+      "type": "object",
+      "propertyNames": {
+        "enum": ["cutout", "status-bar", "gestures", "three-buttons", "home-line"]
+      },
+      "additionalProperties": {
+        "description": "left, right, top and bottom",
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["left", "right", "top", "bottom"],
+        "properties": {
+          "left": {
+            "description": "units",
+            "$ref": "#/$defs/number"
+          },
+          "right": {
+            "description": "units",
+            "$ref": "#/$defs/number"
+          },
+          "top": {
+            "description": "units",
+            "$ref": "#/$defs/number"
+          },
+          "bottom": {
+            "description": "units",
+            "$ref": "#/$defs/number"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "number": {
+      "description": "value and source, or not-found",
+      "type": "object",
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "required": ["value", "source"],
+          "properties": {
+            "value": {
+              "description": "a number that is not below 0",
+              "type": "number",
+              "minimum": 0
+            },
+            "source": {
+              "description": "the address of the page where the number stands, or the sum that gives it",
+              "type": "string",
+              "minLength": 8
+            }
+          }
+        },
+        {
+          "additionalProperties": false,
+          "required": ["not-found"],
+          "properties": {
+            "not-found": {
+              "description": "where it was looked for",
+              "type": "string",
+              "minLength": 8
+            }
+          }
+        }
+      ]
+    }
+  }
+}

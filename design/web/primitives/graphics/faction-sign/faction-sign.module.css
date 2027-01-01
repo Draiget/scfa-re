@@ -1,0 +1,29 @@
+/* FactionSign: fills the place that it is given, in the colour of its faction or in the ink around it. */
+@layer parts {
+  .frame {
+    display: grid;
+    align-items: center;
+    justify-items: center;
+    inline-size: 100%;
+    block-size: 100%;
+    color: var(--faction-sign);
+  }
+
+  .sign {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .piece {
+    color: var(--faction-sign);
+    fill: currentColor;
+  }
+
+  .frame[data-kind="ink"] {
+    color: inherit;
+  }
+
+  .frame[data-kind="ink"] .piece {
+    color: inherit;
+  }
+}

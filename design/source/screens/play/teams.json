@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "How the teams are made",
+  "name": "Teams",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "The line of the teams",
+  "parts": ["widgets/dialogs/teams-window"],
+  "missing": ["No button in the room opens it yet"]
+}

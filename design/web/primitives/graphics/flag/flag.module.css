@@ -1,0 +1,49 @@
+/* Flag: three stripes in the colours of a country, as high as each other. */
+@layer parts {
+  .frame {
+    display: grid;
+    flex: none;
+    grid-template-rows: 1fr 1fr 1fr;
+    inline-size: var(--flag-width);
+    block-size: var(--flag-height);
+    overflow: hidden;
+    border-radius: var(--flag-corner);
+    box-shadow: var(--flag-ring);
+  }
+
+  .first {
+    background-color: var(--flag-se-first);
+  }
+
+  .middle {
+    background-color: var(--flag-se-middle);
+  }
+
+  .last {
+    background-color: var(--flag-se-last);
+  }
+
+  .frame[data-land="de"] .first {
+    background-color: var(--flag-de-first);
+  }
+
+  .frame[data-land="de"] .middle {
+    background-color: var(--flag-de-middle);
+  }
+
+  .frame[data-land="de"] .last {
+    background-color: var(--flag-de-last);
+  }
+
+  .frame[data-land="nl"] .first {
+    background-color: var(--flag-nl-first);
+  }
+
+  .frame[data-land="nl"] .middle {
+    background-color: var(--flag-nl-middle);
+  }
+
+  .frame[data-land="nl"] .last {
+    background-color: var(--flag-nl-last);
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Count: how many deposits of mass or hydrocarbon a map has",
+  "where": "Beside the name of a map, under it",
+  "anatomy": {
+    "frame": "The sign, the number and the word in one line",
+    "sign": "The sign of the deposit",
+    "number": "How many there are",
+    "word": "What is counted, in words"
+  },
+  "words": ["players/mass", "players/hydrocarbon", "players/mass-deposits", "players/hydrocarbon-deposits"],
+  "properties": {
+    "kind": {
+      "says": "What is counted",
+      "type": "choice",
+      "one-of": {
+        "mass": "Mass deposits",
+        "hydrocarbon": "Hydrocarbon deposits"
+      },
+      "default": "mass"
+    },
+    "count": {
+      "says": "How many deposits there are",
+      "type": "number",
+      "samples": [12, 24]
+    }
+  }
+}

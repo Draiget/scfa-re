@@ -1,0 +1,253 @@
+/* BanKinds: the sets stand still above, and the kinds scroll below them. */
+@layer parts {
+  .frame {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--restrictions-page-fine);
+    min-inline-size: 0;
+    min-block-size: 0;
+    color: var(--text-main);
+    font-size: var(--font-size-small);
+  }
+
+  .sets {
+    position: relative;
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    row-gap: var(--restrictions-page-fine);
+  }
+
+  .cap {
+    display: flex;
+    align-items: center;
+    margin: 0;
+    color: var(--lit-line);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+  }
+
+  .grow {
+    flex: 1;
+  }
+
+  .choices {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--stroke-line);
+    min-block-size: var(--restrictions-page-set);
+  }
+
+  .set {
+    block-size: var(--restrictions-page-set);
+    padding-block: 0;
+    padding-inline: var(--space-small);
+    border: var(--stroke-line) solid var(--ground-none);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--ground-none);
+    color: var(--text-muted);
+    font-family: var(--font-face);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+    white-space: nowrap;
+  }
+
+  .set[data-lit] {
+    border-color: var(--lit-line);
+    color: var(--lit-edge);
+  }
+
+  .own {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .trash {
+    padding: var(--space-tight);
+    border: 0;
+    background-color: var(--ground-none);
+    color: var(--text-muted);
+    opacity: var(--faded-control);
+  }
+
+  .trash:focus-visible {
+    opacity: var(--faded-none);
+  }
+
+  .sign {
+    display: block;
+    inline-size: var(--icon-small);
+    block-size: var(--icon-small);
+  }
+
+  .none {
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+  }
+
+  /* Over the sets and the first kinds, which keep their places below it. */
+  .naming {
+    position: absolute;
+    z-index: var(--layer-lifted);
+    inset-block-start: 0;
+    inset-inline: 0;
+    margin: 0;
+    padding: var(--space-medium);
+    border: var(--stroke-line) solid var(--line-strong);
+    border-radius: var(--corner-panel);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-float);
+  }
+
+  .asked {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-small);
+    margin: 0;
+  }
+
+  .note {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-text);
+  }
+
+  .taken {
+    min-block-size: var(--space-huge);
+    color: var(--state-warn);
+    font-size: var(--font-size-small);
+    line-height: var(--line-height-single);
+  }
+
+  .answers {
+    display: flex;
+    justify-content: flex-end;
+    column-gap: var(--space-small);
+  }
+
+  .list {
+    flex: 1;
+    min-block-size: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding-inline-end: var(--restrictions-page-near);
+  }
+
+  .group {
+    margin-block-end: var(--restrictions-page-row);
+  }
+
+  .group .cap {
+    line-height: var(--line-height-text);
+    margin-block-end: var(--stroke-line);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: var(--unit-picture-face) var(--restrictions-page-name) minmax(0, 1fr);
+    align-items: center;
+    gap: var(--restrictions-page-near);
+    padding-block: var(--stroke-strong);
+    border-block-start: var(--stroke-line) solid var(--restrictions-page-line);
+  }
+
+  .face {
+    display: block;
+    inline-size: var(--unit-picture-face);
+    block-size: var(--unit-picture-face);
+  }
+
+  .name {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+  }
+
+  .kinds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-tight);
+  }
+
+  .kind {
+    block-size: var(--restrictions-page-kind);
+    min-inline-size: var(--restrictions-page-finger);
+    padding-block: 0;
+    padding-inline: var(--restrictions-page-near);
+    border: var(--stroke-line) solid var(--restrictions-page-border);
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--restrictions-page-ground);
+    color: var(--text-main);
+    font-family: var(--font-face);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+    white-space: nowrap;
+    transition-property: background-color, border-color;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  .kind:focus-visible {
+    border-color: var(--lit-line);
+  }
+
+  @media (hover: hover) {
+    .kind:hover {
+      border-color: var(--lit-line);
+      background-color: var(--hover-ground);
+    }
+
+    .trash:hover {
+      opacity: var(--faded-none);
+    }
+  }
+
+  .covered {
+    border: var(--stroke-line) dashed var(--bad-line-covered);
+  }
+
+  .kind[data-lit] {
+    border-color: var(--state-bad);
+    background-color: var(--bad-ground-on);
+    color: var(--tone-white);
+  }
+
+  .kind[data-lit]::before {
+    background-color: var(--ground-none);
+  }
+
+  .frame:is([data-room="narrow"], [data-room="flat"]) .face {
+    display: none;
+  }
+
+  .frame[data-room="narrow"] .row {
+    grid-template-columns: var(--restrictions-page-name-small) minmax(0, 1fr);
+  }
+
+  .frame[data-room="narrow"] .kind {
+    min-inline-size: var(--restrictions-page-least-small);
+    padding-inline: var(--restrictions-page-slim);
+  }
+
+  /* Under a finger the name stands above its kinds, and the kinds are higher. */
+  .frame[data-room="flat"] .row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--stroke-strong);
+    padding-block: var(--space-tight);
+  }
+
+  .frame[data-room="flat"] .kind {
+    block-size: var(--restrictions-page-finger);
+    min-inline-size: var(--unit-picture-small);
+    padding-inline: var(--restrictions-page-slim);
+  }
+}

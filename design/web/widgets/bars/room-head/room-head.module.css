@@ -1,0 +1,123 @@
+/* RoomHead: the title has the room that the buttons leave, and never less than its usual words need. Under it lies
+   the line of the heads of the pages. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-small);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding-block-end: var(--space-small);
+    border-block-end: var(--stroke-line) solid var(--line-soft);
+  }
+
+  .word {
+    flex: none;
+    margin: 0;
+    color: var(--text-main);
+    font-size: var(--font-size-title);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    text-shadow: var(--head-line-word-light);
+    white-space: nowrap;
+  }
+
+  .title {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    column-gap: var(--space-small);
+    min-inline-size: 0;
+  }
+
+  .about {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    column-gap: var(--space-small);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    block-size: var(--control-height);
+    min-block-size: var(--least-control);
+    padding-inline: var(--space-small);
+    border: var(--stroke-line) solid var(--button-quiet-line);
+    border-radius: var(--corner-button);
+    corner-shape: superellipse(var(--corner-form));
+    color: var(--button-quiet-text);
+    line-height: var(--line-height-single);
+  }
+
+  .words {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .name,
+  .host {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .name {
+    color: var(--text-main);
+    font-size: var(--font-size-strong);
+    font-weight: var(--weight-bold);
+  }
+
+  .host {
+    color: var(--text-muted);
+    font-size: var(--font-size-small);
+  }
+
+  .sign {
+    flex: none;
+    inline-size: var(--button-sign-size);
+  }
+
+  .tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    column-gap: var(--space-small);
+  }
+
+  .save,
+  .preset {
+    display: flex;
+  }
+
+  /* Nothing to keep: its place stays, so that the preset beside it does not move. */
+  .frame:not([data-changed]) .save {
+    visibility: hidden;
+  }
+
+  .preset {
+    inline-size: var(--room-head-width-preset);
+  }
+
+  .frame:is([data-room="middle"], [data-room="narrow"]) {
+    padding-block-end: var(--space-close);
+  }
+
+  .frame[data-room="narrow"] .about {
+    column-gap: var(--space-tight);
+  }
+
+  .frame:is([data-room="middle"], [data-room="narrow"]) .preset {
+    inline-size: var(--room-head-width-preset-middle);
+  }
+
+  .frame[data-kind="skirmish"] .title {
+    visibility: hidden;
+  }
+
+  /* The title says what it is, so the word for a room gives way to it. A skirmish has only the word. */
+  .frame:not([data-kind="skirmish"]):is([data-room="middle"], [data-room="narrow"]) .word,
+  .frame:is([data-room="middle"], [data-room="narrow"]) .save {
+    display: none;
+  }
+}

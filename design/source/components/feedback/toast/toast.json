@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Toast: a short notice, with a button where the notice undoes something",
+  "where": "Above the page, for a short time after something changed",
+  "anatomy": {
+    "frame": "The plate of the notice",
+    "text": "The notice in words",
+    "action": "The button that takes the change back, where there is one"
+  },
+  "words": ["actions/undo"],
+  "made-of": ["components/actions/button"],
+  "properties": {
+    "text": {
+      "says": "The notice",
+      "type": "text",
+      "samples": ["players/no-team"]
+    },
+    "undo": {
+      "says": "Beside the notice stands a button that takes the change back",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "undo": "The player wants the change taken back"
+  }
+}

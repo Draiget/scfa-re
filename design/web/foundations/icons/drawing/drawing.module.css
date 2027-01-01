@@ -1,0 +1,14 @@
+/* How the paths of a drawing are drawn: filled ones and lines, both in the colour of the words beside it. */
+@layer parts {
+  .area {
+    fill: currentColor;
+  }
+
+  .line {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: var(--icon-stroke-line);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}

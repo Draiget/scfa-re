@@ -1,0 +1,85 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "RoomFoot: why the game cannot start yet, and the ways in and out of the room",
+  "where": "At the foot of the room: Leave and the other ways out on the left, Ready and Launch on the right",
+  "anatomy": {
+    "frame": "The bar. Its buttons stand on one line, however much room the window has",
+    "reminder": "In its kept place, before why: what reminds the player whose faction is not chosen yet. Whoever places the foot gives it. Without it the place stays empty and nothing moves",
+    "why": "Why the game cannot start yet, at the end of its one line, before Ready. Empty it leaves its room, so that nothing moves when it is filled",
+    "ready": "Says that this player is ready, or takes it back. Left of Launch, and in a guest's room the button that matters most",
+    "launch": "Starts the game. It cannot be pressed while why stands, and a guest does not have it"
+  },
+  "words": ["players/ready", "actions/launch", "actions/launch-game"],
+  "made-of": ["components/actions/button", "components/actions/ready-button"],
+  "properties": {
+    "mode": {
+      "says": "Whether the room is played with other players, or against the computer alone",
+      "type": "choice",
+      "one-of": {
+        "multiplayer": "With other players: Ready stands beside Launch",
+        "skirmish": "Against the computer alone: there is no Ready"
+      },
+      "default": "multiplayer"
+    },
+    "role": {
+      "says": "Whose room it is for this player",
+      "type": "choice",
+      "one-of": {
+        "own": "His own room, or a skirmish against the computer: Launch is his",
+        "guest": "The room of another player: Launch is not his, and Ready is the button that matters most"
+      },
+      "default": "own"
+    },
+    "room": {
+      "says": "How much room the foot has in the window",
+      "type": "choice",
+      "one-of": {
+        "wide": "Room for the reminder before why",
+        "middle": "No reminder, and why keeps its one line",
+        "narrow": "Launch has fewer words, and why stands in it as its second line"
+      },
+      "default": "wide"
+    },
+    "why": {
+      "says": "Why the game cannot start yet, or who starts it. Without it the player at this computer can start it",
+      "type": "text",
+      "optional": true,
+      "samples": [
+        "room/waiting-for",
+        "room/not-ready-yet",
+        "room/not-linked",
+        "room/no-opponent",
+        "room/starts-the-game"
+      ]
+    },
+    "ready": {
+      "says": "The player at this computer has said that the game can begin",
+      "type": "flag",
+      "default": false
+    },
+    "observing": {
+      "says": "The player at this computer only looks on, so Ready answers nothing",
+      "type": "flag",
+      "default": false
+    },
+    "undecided": {
+      "says": "The faction of this player is not chosen yet, so the reminder stands in its place",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "rules": {
+    "keeps-its-place": {
+      "when": "Why is filled or emptied, Ready is said or taken back, or the reminder appears or goes",
+      "holds": "Every button keeps its place and size. Why stands on one line. A long why ends with three dots, and resting on it says all of it"
+    },
+    "launch-waits": {
+      "when": "Why stands in the foot",
+      "holds": "Launch cannot be pressed"
+    }
+  },
+  "events": {
+    "ready": "The player says that he is ready, or takes it back",
+    "launch": "The player wants the game to begin. Whoever placed the foot checks first whether it may begin"
+  }
+}

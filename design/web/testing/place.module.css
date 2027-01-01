@@ -1,0 +1,36 @@
+/* Where a test shows a part: in one row, as in a bar of the game. */
+@layer testing {
+  .row {
+    display: flex;
+  }
+
+  /* No higher than the window, so that what is longer has to scroll. */
+  .window {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* A line that is not like the others, each in one way. A test of lines has to see every one of them.
+     Each says only what no part says itself, as the order of the two layers is not given. */
+  .pushed-in {
+    margin-inline-start: var(--space-tight);
+  }
+
+  .cut-corners {
+    border-radius: var(--corner-button) var(--corner-button-cross);
+  }
+
+  .thick-line {
+    border: var(--stroke-strong) solid transparent;
+  }
+
+  .taller {
+    min-block-size: calc(var(--control-row) + var(--space-tight));
+  }
+
+  .moved-columns > * {
+    margin-inline-start: var(--space-small);
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TextsFile",
+  "$description": "Words for the player",
+  "type": "object",
+  "required": ["$schema", "$description"],
+  "properties": {
+    "$schema": { "description": "../../schema/texts.schema.json", "const": "../../schema/texts.schema.json" },
+    "$description": { "$ref": "common.schema.json#/$defs/prose" }
+  },
+  "propertyNames": { "anyOf": [{ "enum": ["$schema", "$description"] }, { "$ref": "common.schema.json#/$defs/name" }] },
+  "additionalProperties": {
+    "description": "english, where and most-letters",
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["english", "where", "most-letters"],
+    "properties": {
+      "english": {
+        "description": "the words, with a placeholder in braces",
+        "type": "string",
+        "minLength": 1,
+        "pattern": "^\\S(.*\\S)?$"
+      },
+      "where": { "$ref": "common.schema.json#/$defs/prose" },
+      "most-letters": { "$ref": "#/$defs/letters" },
+      "placeholders": {
+        "description": "a name and the most letters that take its place",
+        "type": "object",
+        "minProperties": 1,
+        "propertyNames": { "$ref": "common.schema.json#/$defs/name" },
+        "additionalProperties": {
+          "description": "says and most-letters",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["says", "most-letters"],
+          "properties": {
+            "says": { "$ref": "common.schema.json#/$defs/prose" },
+            "most-letters": { "$ref": "#/$defs/letters" }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "letters": { "description": "a whole number from 1 to 400", "type": "integer", "minimum": 1, "maximum": 400 }
+  }
+}

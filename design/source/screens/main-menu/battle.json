@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "The menu fades out and leaves the battle behind it",
+  "name": "The battle alone",
+  "kind": "screen",
+  "designed": true,
+  "from": "main-menu",
+  "opened-by": "Watch the battle",
+  "missing": ["It has no screen of its own yet"],
+  "leads-to": { "main-menu": "A click or Esc" }
+}

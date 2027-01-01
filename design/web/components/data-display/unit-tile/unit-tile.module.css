@@ -1,0 +1,171 @@
+/* UnitTile: a square whose size its place gives. The ground alone has the colour of the faction; the border keeps the
+   light of the page. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: block;
+    flex: none;
+    box-sizing: border-box;
+    inline-size: var(--unit-picture-middle);
+    block-size: var(--unit-picture-middle);
+    padding: 0;
+    overflow: hidden;
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--ground-none);
+    transition-property: border-color, box-shadow;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  .frame[data-size="large"] {
+    inline-size: var(--unit-picture-large);
+    block-size: var(--unit-picture-large);
+  }
+
+  .frame[data-size="small"] {
+    inline-size: var(--unit-picture-small);
+    block-size: var(--unit-picture-small);
+  }
+
+  .frame[data-size="line"] {
+    inline-size: var(--unit-picture-line);
+    block-size: var(--unit-picture-line);
+  }
+
+  .frame[data-size="strip"] {
+    inline-size: var(--unit-picture-strip);
+    block-size: var(--unit-picture-strip);
+  }
+
+  .frame[data-size="face"] {
+    inline-size: var(--unit-picture-face);
+    block-size: var(--unit-picture-face);
+  }
+
+  .frame[data-size="big"] {
+    inline-size: var(--unit-picture-big);
+    block-size: var(--unit-picture-big);
+  }
+
+  .stand,
+  .ground,
+  .letters,
+  .picture {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .ground {
+    background-image: linear-gradient(var(--unit-dark), var(--unit-dusk));
+  }
+
+  /* The sky covers all of it. */
+  .ground[data-ground="air"] {
+    background-image: none;
+  }
+
+  /* Where the water begins: at the edge for the sea, in the middle beside a plain. */
+  .ground[data-ground="sea"] .waves {
+    translate: 0;
+  }
+
+  .ground[data-ground="amphibious"] .waves {
+    translate: 50%;
+  }
+
+  .ground[data-ground="upgrade"] {
+    background-image: none;
+    background-color: var(--unit-dark);
+  }
+
+  .plain {
+    fill: var(--unit-plain);
+  }
+
+  .wave {
+    fill: var(--unit-wave);
+  }
+
+  .dark {
+    fill: var(--unit-dark);
+  }
+
+  /* The light of the sky, where it is brightest and where it ends. */
+  .near {
+    color: var(--unit-wave);
+  }
+
+  .far {
+    color: var(--unit-dark);
+  }
+
+  .letters {
+    display: grid;
+    place-content: center;
+    color: var(--lit-edge);
+    font-size: var(--font-size-small);
+    font-weight: var(--weight-bold);
+  }
+
+  .frame[data-size="big"] .letters {
+    font-size: var(--font-size-head);
+  }
+
+  .frame[data-ban="preset"] {
+    border-color: var(--bad-line-covered);
+  }
+
+  .frame[data-ban="alone"] {
+    border-color: var(--state-bad);
+    box-shadow: var(--unit-shut);
+  }
+
+  .frame:is([data-ban="preset"], [data-ban="alone"]) :is(.letters, .picture) {
+    opacity: var(--faded-picture);
+  }
+
+  .frame:enabled:focus-visible {
+    border-color: var(--lit-line);
+    box-shadow: var(--unit-light);
+  }
+
+  @media (hover: hover) {
+    .frame:enabled:hover {
+      border-color: var(--lit-line);
+      box-shadow: var(--unit-light);
+    }
+  }
+
+  .mark {
+    position: absolute;
+    inset-block-end: var(--unit-mark-inset);
+    inset-inline-end: var(--unit-mark-inset);
+    box-sizing: border-box;
+    inline-size: var(--unit-mark-size);
+    block-size: var(--unit-mark-size);
+    overflow: hidden;
+    border: var(--stroke-strong) solid var(--state-bad);
+    border-radius: 50%;
+    background-color: var(--unit-mark-ground);
+    color: var(--unit-mark-bar);
+  }
+
+  .frame[data-ban="preset"] .mark {
+    opacity: var(--faded-mark);
+    scale: var(--unit-mark-scale);
+  }
+
+  .frame[data-size="strip"] .mark {
+    display: none;
+  }
+
+  .bar {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+}

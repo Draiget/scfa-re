@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "States",
+  "$description": "The states of a part, and which one is seen when two hold at once",
+  "description": "instead, together and says",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["instead", "together", "says"],
+  "properties": {
+    "instead": {
+      "description": "states of which one alone is seen, the first of them that holds",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/state" }
+    },
+    "together": {
+      "description": "states that are seen beside any other",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/state" }
+    },
+    "says": {
+      "description": "a state and what the player sees",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/state" },
+      "additionalProperties": { "$ref": "../common.schema.json#/$defs/prose" }
+    }
+  },
+  "$defs": { "state": { "enum": ["disabled", "pressed", "hover", "focus", "lit"] } }
+}

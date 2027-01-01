@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "What takes place soon, and when",
+  "name": "Events",
+  "kind": "screen",
+  "designed": false,
+  "from": "news",
+  "opened-by": "Events in the strip"
+}

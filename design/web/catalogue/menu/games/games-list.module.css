@@ -1,0 +1,24 @@
+/* The list of games scrolls under its tools, which stay where they are. */
+@layer page {
+  .frame {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    min-block-size: 0;
+    overflow: hidden auto;
+  }
+
+  /* Where the tools leave less than two lines of it, all of it scrolls together. */
+  .games {
+    flex: 1;
+    min-block-size: calc(var(--game-row-height) + var(--game-row-height));
+    overflow: hidden auto;
+  }
+
+  .games[data-view="tiles"] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--game-card-width), 1fr));
+    align-content: start;
+    gap: var(--space-medium);
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Maps to find, get and remove",
+  "name": "Map vault",
+  "kind": "screen",
+  "designed": false,
+  "from": "vault",
+  "opened-by": "Maps in the strip"
+}

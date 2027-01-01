@@ -1,0 +1,75 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "Window: a question or a window over the page, with its buttons at the foot",
+  "where": "Over the page, until it is closed: a question with one sentence, and the larger windows of the menu and the room",
+  "anatomy": {
+    "frame": "The plate. Its width is the kind's, whatever stands in it, so that nothing moves while the content changes",
+    "start": "A bracket at the start edge, which runs from the middle to its edge while the window opens",
+    "end": "A bracket at the end edge, which runs from the middle to its edge while the window opens",
+    "title": "The first line, which says what the window asks or holds",
+    "sentence": "One sentence under the title, where the game has something to say before the content",
+    "body": "What the window holds. It scrolls where the window has a height of its own",
+    "foot": "The buttons that answer the window, at the foot, and first the one that closes it",
+    "note": "What is said beside the buttons, at the start of the foot"
+  },
+  "words": ["actions/close"],
+  "made-of": ["components/actions/button", "components/data-display/title", "primitives/surfaces/plating"],
+  "properties": {
+    "title": {
+      "says": "What the window asks or holds",
+      "type": "text",
+      "samples": ["players/title"]
+    },
+    "sentence": {
+      "says": "One sentence under the title. Left out where there is nothing to say",
+      "type": "text",
+      "optional": true,
+      "samples": ["samples/chat-line"]
+    },
+    "kind": {
+      "says": "How much room the window has",
+      "type": "choice",
+      "one-of": {
+        "beside": "Small, beside what was pressed: as high as its content, with little space around it",
+        "question": "As wide as a question of the game, and as high as its content",
+        "window": "Large, with a height of its own for a form or a list"
+      },
+      "default": "question"
+    },
+    "cancel": {
+      "says": "The words of the first button of the foot, which closes the window and takes nothing. Left out where the window asks nothing",
+      "type": "text",
+      "optional": true,
+      "samples": ["menu-games/cancel"]
+    },
+    "note": {
+      "says": "What is said beside the buttons, at the start of the foot. Left out where there is nothing to say",
+      "type": "text",
+      "optional": true,
+      "samples": ["menu-games/host-foot-note"]
+    },
+    "leaving": {
+      "says": "It is closing now, and goes in the brackets again",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "spoken-name": "title",
+  "events": {
+    "close": "The player wants the window closed, and nothing taken from it"
+  },
+  "rules": {
+    "one-way-out": {
+      "when": "The cross of the title, Escape or the first button of the foot is pressed",
+      "holds": "Each of them asks for the same. The cross is always there, and Escape closes only the window that lies on top"
+    },
+    "one-size": {
+      "when": "The content changes, or the sentence is left out",
+      "holds": "The width stays the kind's, and the foot stays at the foot"
+    },
+    "brackets": {
+      "when": "The window opens or closes",
+      "holds": "Two brackets run apart from the middle exactly along the edges, or back again. With less motion they are not seen at all"
+    }
+  }
+}

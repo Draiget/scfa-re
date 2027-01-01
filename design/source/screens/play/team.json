@@ -1,0 +1,11 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "To which team a place belongs",
+  "name": "Team",
+  "kind": "window",
+  "designed": true,
+  "from": "room",
+  "opened-by": "The team of a place",
+  "parts": ["widgets/dialogs/seat-panel"],
+  "missing": ["The room does not open the team chooser yet"]
+}

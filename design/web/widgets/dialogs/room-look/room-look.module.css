@@ -1,0 +1,69 @@
+/* RoomLook: the background, the two rails and the ticks, each keeping its place. */
+@layer parts {
+  .body {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-large);
+    min-inline-size: 0;
+  }
+
+  .group {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-small);
+    min-inline-size: 0;
+  }
+
+  .caption {
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-medium);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .slider-row {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-medium);
+    min-inline-size: 0;
+  }
+
+  .slider {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: var(--control-height);
+    cursor: pointer;
+  }
+
+  .value {
+    min-inline-size: var(--control-cell);
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-height-single);
+    text-align: end;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cell {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-small);
+    min-inline-size: 0;
+  }
+
+  .words {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

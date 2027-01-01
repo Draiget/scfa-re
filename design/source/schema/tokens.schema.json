@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TokenFile",
+  "$description": "A file with values, in the format of the Design Tokens Community Group",
+  "type": "object",
+  "required": ["$schema", "$description"],
+  "properties": {
+    "$schema": {
+      "description": "a path from this file to the tokens schema",
+      "pattern": "^(\\.\\./)+schema/tokens\\.schema\\.json$",
+      "type": "string"
+    },
+    "$description": {
+      "$ref": "common.schema.json#/$defs/prose"
+    }
+  },
+  "additionalProperties": {
+    "$ref": "#/$defs/token"
+  },
+  "propertyNames": {
+    "anyOf": [
+      {
+        "enum": ["$schema", "$description"]
+      },
+      {
+        "$ref": "common.schema.json#/$defs/name"
+      }
+    ]
+  },
+  "$defs": {
+    "token": {
+      "description": "a token with $type and $value",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["$type", "$value"],
+      "properties": {
+        "$type": {
+          "enum": ["color", "dimension", "duration", "number", "fontWeight", "fontFamily", "cubicBezier", "shadow"]
+        },
+        "$value": true,
+        "$description": {
+          "$ref": "common.schema.json#/$defs/prose"
+        },
+        "$extensions": {
+          "$ref": "extension.schema.json"
+        }
+      },
+      "if": {
+        "properties": {
+          "$value": {
+            "type": "string"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "$value": {
+            "$ref": "#/$defs/reference-or-value"
+          }
+        }
+      },
+      "else": {
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "color"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "$value": {
+                  "$ref": "values.schema.json#/$defs/color"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "dimension"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "$value": {
+                  "$ref": "common.schema.json#/$defs/pixels"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "duration"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "$value": {
+                  "$ref": "values.schema.json#/$defs/duration"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "enum": ["number", "fontWeight"]
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "$value": {
+                  "$ref": "values.schema.json#/$defs/number"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "fontFamily"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "$value": {
+                  "$ref": "values.schema.json#/$defs/fontFamily"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "cubicBezier"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "$value": {
+                  "$ref": "values.schema.json#/$defs/cubicBezier"
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "shadow"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "$value": {
+                  "$ref": "values.schema.json#/$defs/shadow"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "reference-or-value": {
+      "description": "a value without quotes, or the name of a token in braces",
+      "type": "string",
+      "pattern": "^\\{[a-z][a-z0-9]*(-[a-z0-9]+)*\\}$"
+    }
+  }
+}

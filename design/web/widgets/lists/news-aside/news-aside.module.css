@@ -1,0 +1,67 @@
+/* NewsAside: one width at the side of the page. The panel ground comes from Panel. */
+@layer parts {
+  .frame {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: var(--news-aside-width);
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: 0;
+    background-color: var(--news-aside-ground);
+    color: var(--text-main);
+    font-family: var(--font-face);
+  }
+
+  .list {
+    display: grid;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  .item {
+    display: grid;
+    justify-items: start;
+    min-inline-size: 0;
+    gap: var(--space-tight);
+    padding-block: var(--space-medium);
+    padding-inline: var(--space-large);
+    border-block-start: var(--stroke-line) solid var(--line-soft);
+  }
+
+  .title {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    overflow: hidden;
+    font-size: var(--font-size-strong);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .text {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .game {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--lit-edge);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

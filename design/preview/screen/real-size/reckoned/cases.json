@@ -1,0 +1,74 @@
+{
+  "$description": "The cases of the real size whose answers were worked out by hand or measured on a screen",
+  "phone": {
+    "across": 924,
+    "choices": {},
+    "diagonal": 6.3,
+    "down": 412,
+    "id": "pixel10",
+    "name": "2424 x 1080, Pixel 10",
+    "pixels": [2424, 1080],
+    "ratio": "20:9",
+    "usual": true
+  },
+  "phone-on-50-inches": { "across": 507.01, "down": 226.07, "pixels-for-an-inch": 421.2 },
+  "scales": [
+    { "page-pixels": 2424, "ratio": 1, "told": "100%" },
+    { "page-pixels": 1616, "ratio": 1.5, "told": "100%" },
+    { "page-pixels": 1212, "ratio": 2, "told": "100%" },
+    { "page-pixels": 606, "ratio": 2, "told": "50%" },
+    { "page-pixels": 4848, "ratio": 1, "told": "200%" },
+    { "page-pixels": 0, "ratio": 1, "told": "" }
+  ],
+  "picked": [
+    { "ratio": 1, "scale": 1 },
+    { "ratio": 2, "scale": 1 },
+    { "ratio": 1.5, "scale": 1 },
+    { "ratio": 2, "scale": 0.25 },
+    { "ratio": 1, "scale": 8 }
+  ],
+  "card-on-50-inches": 296.96,
+  "square": { "across": 1000, "down": 1000, "inches-across": 10, "pixels-for-an-inch": 100 },
+  "one-pixel-less": { "across": 999, "down": 1000 },
+  "television": {
+    "across": 1280,
+    "down": 720,
+    "inches": 55,
+    "room": { "across": 1000, "down": 500 },
+    "viewer": { "inches": 27, "isSure": true, "ratio": 2, "size": { "across": 1920, "down": 1080 } },
+    "says": "Real size, in part: a 55-inch TV is 122 x 68 cm, and here is room for 31.1 x 15.6 cm. Drag it, or hold Space over it and drag."
+  },
+  "names": [
+    { "inches": 8, "begins": "An 8-inch phone" },
+    { "inches": 8.7, "begins": "An 8.7-inch phone" },
+    { "inches": 11, "begins": "An 11-inch phone" },
+    { "inches": 18.5, "begins": "An 18.5-inch phone" },
+    { "inches": 110, "begins": "A 110-inch phone" },
+    { "inches": 55, "begins": "A 55-inch phone" }
+  ],
+  "diagonals": [
+    { "written": "3", "inches": 3 },
+    { "written": "6.3", "inches": 6.3 },
+    { "written": " 27 ", "inches": 27 },
+    { "written": "200", "inches": 200 }
+  ],
+  "zooms": [
+    { "when": "none", "widths": { "inner": 1500, "outer": 1500, "ratio": 1 }, "percent": 100 },
+    {
+      "when": "none, with the edges of a window",
+      "widths": { "inner": 1484, "outer": 1500, "ratio": 1.25 },
+      "percent": 100
+    },
+    { "when": "110% on a fine screen", "widths": { "inner": 1364, "outer": 1500, "ratio": 2.2 }, "percent": 110 },
+    { "when": "67%", "widths": { "inner": 2239, "outer": 1500, "ratio": 1.3333 }, "percent": 66.6667 },
+    {
+      "when": "125%, and the system draws everything larger",
+      "widths": { "inner": 1200, "outer": 1500, "ratio": 1.875 },
+      "percent": 125
+    }
+  ],
+  "unsure": [
+    { "when": "beside a column of tabs", "widths": { "inner": 1260, "outer": 1500, "ratio": 2 } },
+    { "when": "when the window has no size", "widths": { "inner": 0, "outer": 0, "ratio": 1 } }
+  ]
+}

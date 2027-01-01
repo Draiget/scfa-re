@@ -1,0 +1,57 @@
+/* The first page: a short head, the pictures large below it, and the other ways in one quiet row. */
+@layer preview {
+  .preview-start {
+    display: grid;
+    gap: var(--space-huge);
+    margin-inline: auto;
+
+    & > ul {
+      display: grid;
+      gap: var(--space-large);
+    }
+
+    & .preview-page-card > a:hover {
+      box-shadow: inset 0 0 0 var(--stroke-strong) var(--lit-line);
+    }
+  }
+
+  .preview-start-head {
+    & > h1 {
+      outline: none;
+      font-size: calc(2 * var(--font-size-title));
+      font-weight: var(--weight-bold);
+      line-height: 1.2;
+    }
+
+    & > p {
+      color: var(--text-subtle);
+      font-size: var(--font-size-lead);
+    }
+  }
+
+  .preview-start .preview-start-large {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+
+    & .preview-card-words {
+      padding: var(--space-large);
+
+      & > b {
+        font-size: var(--font-size-title);
+      }
+    }
+  }
+
+  /* The map itself, small and still, fitted to its card as the board fits it on the map page. */
+  .preview-start-map {
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+
+    & > .preview-map {
+      block-size: 100%;
+    }
+  }
+
+  .preview-start .preview-start-ways {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  }
+}

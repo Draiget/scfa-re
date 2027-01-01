@@ -1,0 +1,9 @@
+{
+  "$schema": "../../../schema/tokens.schema.json",
+  "$description": "The least sizes for a finger, which hits less exactly than a mouse",
+  "least-control": { "$type": "dimension", "$value": { "value": 44, "unit": "px" } },
+  "least-small": { "$type": "dimension", "$value": { "value": 38, "unit": "px" } },
+  "least-reach": { "$type": "dimension", "$value": { "value": 44, "unit": "px" } },
+  "space-close": { "$type": "dimension", "$value": { "value": 5, "unit": "px" } },
+  "space-closest": { "$type": "dimension", "$value": { "value": 2, "unit": "px" } }
+}

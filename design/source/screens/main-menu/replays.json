@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Games that were played, to be watched again",
+  "name": "Replays",
+  "kind": "screen",
+  "designed": false,
+  "from": "main-menu",
+  "opened-by": "Replays in the bar"
+}

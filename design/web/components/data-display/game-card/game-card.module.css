@@ -1,0 +1,91 @@
+/* GameCard: a tile with its picture on top. The picture keeps its height, and a full tile stands dimmed. */
+@layer parts {
+  .frame {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    max-inline-size: var(--game-card-width);
+    min-inline-size: 0;
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-row);
+    corner-shape: superellipse(var(--corner-form));
+    background-color: var(--surface-panel);
+    color: var(--text-main);
+    transition-property: border-color, opacity;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  .frame[data-full]:not([data-lit]) {
+    opacity: var(--faded-control);
+  }
+
+  .picture {
+    display: block;
+    aspect-ratio: var(--game-card-picture-ratio);
+    overflow: hidden;
+    border-block-end: var(--stroke-line) solid var(--line-soft);
+    background-color: var(--surface-field);
+  }
+
+  .picture > * {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+
+  .words {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    padding: var(--space-medium);
+    row-gap: var(--space-tight);
+  }
+
+  .title {
+    overflow: hidden;
+    font-size: var(--font-size-strong);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .host {
+    overflow: hidden;
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-single);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .tags {
+    display: inline-flex;
+    align-items: center;
+    min-inline-size: 0;
+    overflow: hidden;
+    column-gap: var(--space-tight);
+  }
+
+  .seats {
+    flex: none;
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--line-height-single);
+    white-space: nowrap;
+  }
+
+  @media (hover: hover) {
+    .frame:enabled:hover {
+      border-color: var(--lit-line);
+    }
+  }
+
+  .frame:enabled:is(:active, [data-pressed]) {
+    border-color: var(--lit-edge);
+  }
+}

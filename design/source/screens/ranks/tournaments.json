@@ -1,0 +1,9 @@
+{
+  "$schema": "../../schema/page.schema.json",
+  "$description": "Contests that are announced, running or over",
+  "name": "Tournaments",
+  "kind": "screen",
+  "designed": false,
+  "from": "ranks",
+  "opened-by": "Tournaments in the strip"
+}

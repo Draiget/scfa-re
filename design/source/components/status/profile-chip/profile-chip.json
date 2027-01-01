@@ -1,0 +1,43 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "ProfileChip: the player at this computer, at the right of the top bar",
+  "where": "At the right of the top bar of the menu, before the way out of the game",
+  "built-on": "primitives/interaction/pressable",
+  "made-of": ["primitives/interaction/pressable"],
+  "anatomy": {
+    "frame": "The whole chip, pressed as one, of the height of the bar on every page",
+    "face": "The first letter of the name, in a square that keeps its place",
+    "words": "The name over the note, in a place that never grows or shrinks",
+    "name": "The name of the player",
+    "note": "How strong the player is, or that he is not signed in",
+    "chevron": "A chevron that says the account opens from here"
+  },
+  "words": ["menu/rating", "menu/not-signed-in", "menu/account"],
+  "properties": {
+    "name": {
+      "says": "The name of the player at this computer",
+      "type": "text",
+      "samples": ["samples/player", "samples/long-player"]
+    },
+    "rating": {
+      "says": "How strong the player is. Without it the chip says that the player is not signed in",
+      "type": "number",
+      "optional": true,
+      "samples": [1240]
+    }
+  },
+  "spoken-name": "name",
+  "events": {
+    "account": "The player wants the account, with its menu"
+  },
+  "rules": {
+    "same-place": {
+      "when": "The name changes, or the player signs in or out, or the rating has more figures",
+      "holds": "The height, the face and the place of the words stay, and nothing after the chip moves"
+    },
+    "long-words": {
+      "when": "The name or the note is longer than their place",
+      "holds": "Each stays on one line, ends with three dots, and its whole text is its title. Nothing stands over another thing"
+    }
+  }
+}

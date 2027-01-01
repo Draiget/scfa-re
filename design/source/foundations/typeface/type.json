@@ -1,0 +1,13 @@
+{
+  "$schema": "../../schema/tokens.schema.json",
+  "$description": "Typeface, weight and height of a line of words",
+  "font-face": {
+    "$type": "fontFamily",
+    "$value": ["Exo 2", "Arial", "sans-serif"],
+    "$description": "The typeface of the game"
+  },
+  "weight-medium": { "$type": "fontWeight", "$value": 600, "$description": "Running text and controls" },
+  "weight-bold": { "$type": "fontWeight", "$value": 700, "$description": "Names and titles" },
+  "line-height-single": { "$type": "number", "$value": 1.2, "$description": "One line" },
+  "line-height-text": { "$type": "number", "$value": 1.4, "$description": "Several lines" }
+}

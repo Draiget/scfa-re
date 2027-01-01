@@ -1,0 +1,129 @@
+/* What every page has: its head, its sections under quiet heads, rows of links, lists and tables. */
+@layer preview {
+  .preview-head {
+    max-inline-size: 48rem;
+    margin-block-end: var(--space-huge);
+    color: var(--text-subtle);
+
+    & h1 {
+      outline: none;
+      color: var(--text-main);
+      font-size: var(--font-size-title);
+      font-weight: var(--weight-bold);
+      line-height: var(--line-height-single);
+    }
+
+    & .preview-lead {
+      margin-block: var(--space-small) var(--space-tight);
+      color: var(--text-main);
+      font-size: var(--font-size-strong);
+    }
+  }
+
+  .preview-section {
+    margin-block-start: var(--space-vast);
+
+    & > h2 {
+      margin-block-end: var(--space-medium);
+      padding-block-end: var(--space-small);
+      border-block-end: var(--stroke-line) solid var(--line-soft);
+      font-size: var(--font-size-head);
+      font-weight: var(--weight-bold);
+      line-height: var(--line-height-single);
+    }
+
+    & h3 {
+      margin-block-end: var(--space-small);
+      font-size: var(--font-size-note);
+      font-weight: var(--weight-bold);
+    }
+
+    & small {
+      margin-inline-start: var(--space-small);
+      color: var(--text-muted);
+      font-size: inherit;
+      font-weight: var(--weight-medium);
+    }
+  }
+
+  .preview-case {
+    margin-block-end: var(--space-huge);
+  }
+
+  .preview-main a {
+    color: var(--lit-edge);
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .preview-links {
+    display: grid;
+    grid-template-columns: 8rem minmax(0, 1fr);
+    gap: var(--space-medium);
+    padding-block: var(--space-tight);
+
+    & > span {
+      color: var(--text-muted);
+    }
+
+    & > ul {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-tight) var(--space-large);
+    }
+  }
+
+  .preview-nothing {
+    display: flex;
+    gap: var(--space-medium);
+    color: var(--text-subtle);
+  }
+
+  .preview-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+
+    & :is(th, td) {
+      padding-block: var(--space-small) var(--space-small);
+      padding-inline: 0 var(--space-large);
+      border-block-end: var(--stroke-line) solid var(--line-soft);
+      font-weight: inherit;
+      text-align: start;
+      vertical-align: baseline;
+    }
+
+    & thead th {
+      color: var(--text-muted);
+      font-size: var(--font-size-small);
+    }
+
+    & tbody th {
+      font-weight: var(--weight-bold);
+      white-space: nowrap;
+    }
+
+    & .preview-values {
+      max-inline-size: 26rem;
+      color: var(--text-subtle);
+    }
+  }
+
+  .preview-meanings > div {
+    display: grid;
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: var(--space-medium);
+    padding-block: var(--space-tight);
+
+    & dt {
+      overflow-wrap: anywhere;
+      font-weight: var(--weight-bold);
+    }
+
+    & dd {
+      color: var(--text-subtle);
+    }
+  }
+}

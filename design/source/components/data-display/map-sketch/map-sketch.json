@@ -1,0 +1,28 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "MapSketch: a map drawn small, with its deposits and where its players begin. Nothing on it can be pressed",
+  "where": "In the tile of a map, and wherever a map is shown that nobody plays on yet",
+  "anatomy": {
+    "frame": "The square of the map. It fills the width it is given",
+    "picture": "The picture of the map",
+    "finds": "The signs of the mass and hydrocarbon deposits, where they lie",
+    "starts": "The numbers of the places, each in the middle of its point"
+  },
+  "properties": {
+    "size": {
+      "says": "How large it stands",
+      "type": "choice",
+      "one-of": {
+        "tile": "In the tile of a map. The signs are as small as they can still be told apart",
+        "large": "On a page of its own"
+      },
+      "default": "tile"
+    }
+  },
+  "rules": {
+    "marks-on-points": {
+      "when": "It is drawn in any size",
+      "holds": "Each sign and each number stands in the middle of its point of the picture, and the numbers grow with the picture"
+    }
+  }
+}

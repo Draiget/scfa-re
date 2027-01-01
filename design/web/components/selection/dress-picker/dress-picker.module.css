@@ -1,0 +1,125 @@
+/* DressPicker: the signs keep their places in both kinds. The look in force is underlined in the line, and bordered over the page. */
+@layer parts {
+  .frame {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--space-small);
+    min-inline-size: 0;
+    color: var(--text-main);
+    font-size: var(--font-size-body);
+    line-height: var(--line-height-single);
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .options {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-tight);
+    min-inline-size: 0;
+  }
+
+  .option {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--dress-picker-line-width);
+    block-size: var(--dress-picker-line-height);
+    padding: 0;
+    border: 0;
+    border-block-end: var(--stroke-strong) solid var(--ground-none);
+    border-radius: var(--corner-tag);
+    corner-shape: superellipse(var(--corner-form));
+    opacity: var(--dress-picker-faded);
+  }
+
+  /* The underline is the mark here, not a veil over the sign. */
+  .option::before {
+    background-color: var(--ground-none);
+  }
+
+  .sign {
+    display: grid;
+    flex: none;
+    inline-size: var(--dress-picker-sign-line);
+    block-size: var(--dress-picker-sign-line);
+  }
+
+  .chosen {
+    border-block-end-color: var(--lit-line);
+    opacity: var(--dress-picker-opacity-chosen);
+  }
+
+  @media (hover: hover) {
+    .option:enabled:hover {
+      opacity: var(--dress-picker-opacity-chosen);
+    }
+  }
+
+  .name {
+    min-inline-size: 0;
+    overflow: hidden;
+    font-size: var(--font-size-strong);
+    font-weight: var(--weight-bold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .own {
+    display: flex;
+    align-items: center;
+    column-gap: var(--space-small);
+    min-inline-size: 0;
+  }
+
+  .own-words {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Over the page each look is a plate of its own: the sign with its name, two to a row. */
+  .frame[data-kind="grid"] .options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+  }
+
+  .frame[data-kind="grid"] .option {
+    justify-content: flex-start;
+    column-gap: var(--space-medium);
+    inline-size: 100%;
+    block-size: auto;
+    min-block-size: var(--control-height);
+    padding-block: var(--space-medium);
+    padding-inline: var(--space-medium);
+    border: var(--stroke-line) solid var(--line-soft);
+    border-radius: var(--corner-panel);
+    background-color: var(--surface-raised);
+    opacity: var(--dress-picker-opacity-chosen);
+  }
+
+  /* A plate has no underline: pressed, it answers with the veil of every plate. */
+  .frame[data-kind="grid"] .option:enabled:is(:active, [data-pressed])::before {
+    background-color: var(--selected-ground);
+  }
+
+  .frame[data-kind="grid"] .sign {
+    inline-size: var(--dress-picker-sign-grid);
+    block-size: var(--dress-picker-sign-grid);
+  }
+
+  .frame[data-kind="grid"] .chosen {
+    border-color: var(--lit-line);
+    box-shadow: var(--shadow-shine);
+  }
+
+  @media (hover: hover) {
+    .frame[data-kind="grid"] .option:enabled:hover {
+      border-color: var(--lit-line);
+    }
+  }
+}

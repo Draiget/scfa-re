@@ -1,0 +1,147 @@
+/* MenuFoot: one height on every page. The end of the line stands still, shown or not. */
+@layer parts {
+  .frame {
+    display: flex;
+    align-items: center;
+    gap: var(--menu-foot-gap);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    block-size: var(--menu-foot-height);
+    padding-inline: var(--menu-foot-side);
+    border-block-start: var(--stroke-line) solid var(--line-soft);
+    background-color: var(--menu-foot-ground);
+    color: var(--text-subtle);
+    font-family: var(--font-face);
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-single);
+  }
+
+  .link {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-start;
+    gap: var(--space-small);
+    inline-size: var(--menu-foot-link-width);
+    min-inline-size: 0;
+    padding-inline: var(--space-tight);
+    border-radius: var(--corner-button) var(--corner-button-cross);
+    corner-shape: superellipse(var(--corner-form));
+    color: inherit;
+    font-size: var(--font-size-note);
+    line-height: var(--line-height-single);
+    text-align: start;
+  }
+
+  .link::before {
+    background-color: var(--ground-none);
+  }
+
+  .dot {
+    flex: none;
+    inline-size: var(--menu-foot-dot-size);
+    block-size: var(--menu-foot-dot-size);
+    border-radius: 100%;
+    background-color: var(--state-good);
+  }
+
+  .link[data-link="connecting"] .dot {
+    background-color: var(--state-warn);
+  }
+
+  .link[data-link="signed-out"] .dot {
+    background-color: var(--text-subtle);
+  }
+
+  .link[data-link="failed"] .dot {
+    background-color: var(--state-bad);
+  }
+
+  /* A place of its own, so that a longer name of a server moves nothing after it. */
+  .link-words {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* A place of its own, so that the look of the menu never moves for a longer number. */
+  .online {
+    flex: none;
+    inline-size: var(--menu-foot-online-width);
+    min-inline-size: 0;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .grow {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  .dress {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-tight);
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .dress-button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--menu-foot-dress-width);
+    block-size: var(--menu-foot-dress-height);
+    border-block-end: var(--stroke-strong) solid var(--ground-none);
+    border-radius: var(--corner-tag);
+    corner-shape: superellipse(var(--corner-form));
+    opacity: var(--menu-foot-dress-rest);
+    transition-property: opacity;
+    transition-duration: var(--time-quick);
+    transition-timing-function: var(--curve-out);
+  }
+
+  @media (hover: hover) {
+    .dress-button:enabled:hover {
+      opacity: var(--menu-foot-dress-shown);
+    }
+  }
+
+  .dress-button::before {
+    background-color: var(--ground-none);
+  }
+
+  .dress-sign {
+    display: grid;
+    inline-size: var(--menu-foot-dress-sign);
+    block-size: var(--menu-foot-dress-sign);
+  }
+
+  /* Beside the veil that Pressable lays over a lit control. */
+  .chosen {
+    border-block-end-color: var(--lit-line);
+    opacity: var(--menu-foot-dress-shown);
+  }
+
+  .watch-slot {
+    block-size: 100%;
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    inline-size: var(--menu-foot-watch-width);
+  }
+
+  /* The line is lower than a button is on a large screen or under a finger, which reaches it from further away than it is
+     drawn. */
+  .frame > .watch-slot > * {
+    min-block-size: 0;
+    max-block-size: 100%;
+  }
+}

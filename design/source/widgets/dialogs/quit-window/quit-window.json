@@ -1,0 +1,27 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "QuitWindow: asks once before the game closes",
+  "where": "Over every page of the menu, from its Exit button",
+  "anatomy": {
+    "frame": "The window, as wide as a question. It asks, and its buttons answer"
+  },
+  "words": ["menu-games/exit-question", "menu-games/you-leave-room", "menu-games/cancel", "menu-games/exit"],
+  "made-of": ["components/actions/button", "components/overlays/window"],
+  "properties": {
+    "in-room": {
+      "says": "A room behind the menu is open. Leaving the game leaves it as well",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "quit": "The player wants the game closed",
+    "close": "The player wants to stay in the game"
+  },
+  "rules": {
+    "long-words": {
+      "when": "The sentence under the question is longer than the window",
+      "holds": "It stays on one line and ends with three dots, and its whole text is the title of the line"
+    }
+  }
+}

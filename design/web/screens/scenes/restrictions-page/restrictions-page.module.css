@@ -1,0 +1,109 @@
+/* RestrictionsPage: the columns between the head and the foot of the page scroll each by itself. */
+@layer parts {
+  .frame {
+    position: relative;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: var(--restrictions-page-kinds-wide) minmax(0, 1fr) var(--restrictions-page-kinds-middle);
+    column-gap: var(--restrictions-page-gap);
+    min-block-size: 0;
+    padding-block-start: var(--restrictions-page-block);
+    padding-inline: var(--space-page-edge);
+  }
+
+  .frame[data-form="middle"] .columns {
+    grid-template-columns: var(--restrictions-page-kinds-middle) minmax(0, 1fr) var(--restrictions-page-sum-middle);
+  }
+
+  .frame[data-form="small"] .columns {
+    grid-template-columns: var(--restrictions-page-kinds-small) minmax(0, 1fr);
+  }
+
+  .sum {
+    display: flex;
+    flex-direction: column;
+    row-gap: var(--restrictions-page-block);
+    min-inline-size: 0;
+    min-block-size: 0;
+    padding-block-end: var(--space-medium);
+  }
+
+  .cap {
+    display: flex;
+    flex: none;
+    align-items: center;
+    margin: 0;
+    margin-block-end: var(--restrictions-page-row);
+    font-size: var(--font-size-body);
+    font-weight: var(--weight-bold);
+    line-height: var(--line-height-text);
+  }
+
+  .grow {
+    flex: 1;
+  }
+
+  .count {
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-bold);
+  }
+
+  .answers {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    column-gap: var(--space-medium);
+    min-inline-size: 0;
+  }
+
+  .says {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--text-subtle);
+    font-size: var(--font-size-note);
+    font-weight: var(--weight-bold);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .notice {
+    position: absolute;
+    z-index: var(--layer-toast);
+    inset-block-end: var(--restrictions-page-notice);
+    inset-inline: 0;
+    display: grid;
+    justify-items: center;
+    pointer-events: none;
+  }
+
+  .notice > * {
+    pointer-events: auto;
+  }
+
+  .frame:is([data-form="flat"], [data-form="tall"]) .columns {
+    column-gap: var(--restrictions-page-block);
+    padding-block-start: var(--space-tight);
+    padding-inline: var(--space-page-line);
+  }
+
+  .frame[data-form="flat"] .columns {
+    grid-template-columns: var(--restrictions-page-kinds-flat) minmax(0, 1fr);
+  }
+
+  /* Held upright: the same columns below each other, each half as high. */
+  .frame[data-form="tall"] .columns {
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--restrictions-page-block);
+  }
+}

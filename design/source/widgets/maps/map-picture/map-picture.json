@@ -1,0 +1,65 @@
+{
+  "$schema": "../../../schema/part/part.schema.json",
+  "$description": "MapPicture: the picture of the map, with what lies on it",
+  "where": "In the room, beside the list of players, and wherever a map is chosen",
+  "anatomy": {
+    "frame": "The square of the map. It keeps its size, whatever comes later",
+    "picture": "The picture of the map, given by whoever places it",
+    "finds": "The signs of the mass and hydrocarbon deposits, where they lie",
+    "starts": "The marks of the places, each in the middle of its point",
+    "fail": "Over the square, where the picture did not come: the name of the map where it is given, the words and the button that asks again",
+    "whole": "The button that brings the whole map back, in the corner whose place is kept from the start"
+  },
+  "words": ["maps/missing", "actions/try-again", "actions/whole-map"],
+  "made-of": [
+    "components/data-display/map-sketch",
+    "components/actions/button",
+    "components/data-display/place-mark",
+    "primitives/graphics/icon"
+  ],
+  "properties": {
+    "state": {
+      "says": "Whether the picture came",
+      "type": "choice",
+      "one-of": {
+        "shown": "The picture came",
+        "missing": "The picture did not come"
+      },
+      "default": "shown"
+    },
+    "words": {
+      "says": "Whether the names are seen on the map. With more than 8 places each comes only when it is pointed at",
+      "type": "shared-choice",
+      "of": "components/data-display/place-mark/words",
+      "optional": true
+    },
+    "zoomed": {
+      "says": "The picture is magnified, so that the whole map can be brought back",
+      "type": "flag",
+      "default": false
+    }
+  },
+  "events": {
+    "choose": "The player wants to change something about a place, or wants its panel closed again",
+    "retry": "The player wants the picture of the map again",
+    "whole": "The player wants to see the whole map again"
+  },
+  "rules": {
+    "keeps-its-place": {
+      "when": "The picture has not come yet, or comes later, or the whole map is brought back",
+      "holds": "The square keeps its size and its place. What comes later is drawn over it, and nothing beside it moves"
+    },
+    "names-apart": {
+      "when": "The map has more than 8 places, or whoever places it says that it is small",
+      "holds": "A name is seen only for the place that is pointed at or lit, so that no name covers another"
+    },
+    "marks-on-points": {
+      "when": "The picture is shown, in a room of any size",
+      "holds": "Each sign of a deposit and each mark stands in the middle of its point of the picture"
+    },
+    "did-not-come": {
+      "when": "The picture cannot be loaded",
+      "holds": "The missing ground is shown at once, with the name of the map where it is given, and no waiting for a picture that will not come. Asking again tries the picture anew"
+    }
+  }
+}
