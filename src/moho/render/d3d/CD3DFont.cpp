@@ -932,7 +932,7 @@ namespace moho
       const char* const text
     )
     {
-      const float units = UI_PixelsPerUnit();
+      const float units = UI_WindowPixelsPerUnit(); // as it is drawn, also where a click is placed outside the frame
       if (units == 1.0f || font.IsModFont()) {
         return nullptr;
       }

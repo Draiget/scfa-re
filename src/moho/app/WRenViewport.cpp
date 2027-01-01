@@ -28,6 +28,7 @@
 #include "moho/render/SkySim.h"
 #include "moho/render/Weather.h"
 #include "moho/render/environment/Environment.h"
+#include "moho/render/InterfaceInWindow.h"
 #include "moho/render/UiBackdrop.h"
 #include "moho/render/WideBloomRenderer.h"
 #include "moho/particles/ParticleLowRes.h"
@@ -363,6 +364,11 @@ namespace moho
 
   void REN_MaybeDumpFrame(ID3DRenderTarget* renderTarget);
 } // namespace moho
+
+namespace
+{
+  constexpr int kViewportHeadTargetFormat = 2;
+} // namespace
 
 /**
  * When frame dumping is armed (`dump_frameRate != 0`), decrements the positive countdown, copies the current screen
@@ -928,9 +934,17 @@ void moho::WRenViewport::RenderUI(
     }
   }
 
+  // Added in our engine implementation (issue #1113): the picture is finished; what follows is drawn on the window.
+  const InterfaceInWindow inWindow(mHead);
+  if (inWindow.Active()) {
+    primBatcher->Flush();
+    device->SetRenderTarget2(mHead, false, 0, 1.0f, 0);
+  }
+
   // Reset the viewport to the full-screen extent, origin (0,0).
-  moho::math::Vector2i viewportOrigin{0, 0};
-  D3D_GetDevice()->SetViewport(&viewportOrigin, &mFullScreen, 0.0f, 1.0f);
+  moho::math::Vector2i viewportOrigin = inWindow.Corner();
+  moho::math::Vector2i viewportSize = inWindow.Active() ? inWindow.Size() : mFullScreen;
+  D3D_GetDevice()->SetViewport(&viewportOrigin, &viewportSize, 0.0f, 1.0f);
   device->SetColorWriteState(true, false);
 
   // Draw the UI head when the UI is enabled.
@@ -949,6 +963,17 @@ void moho::WRenViewport::RenderUI(
   // Editor render hook.
   if (ed_EnableHook) {
     ED_Render();
+  }
+
+  // Conditionally dump the just-rendered frame to a numbered screenshot file. A no-op unless frame dumping has been
+  // armed via `dump_frameRate`. With the picture fitted into the window, it is the window that the player sees.
+  if (mHead == 0 && dump_frameRate != 0) {
+    std::shared_ptr<CD3DRenderTarget> shown = mPrimaryTargetLocks[0];
+    if (inWindow.Active()) {
+      const math::Vector2i whole = inWindow.Window();
+      device->GetResources()->CreateRenderTarget(shown, whole.x, whole.y, kViewportHeadTargetFormat);
+    }
+    REN_MaybeDumpFrame(shown.get());
   }
 }
 namespace
@@ -1185,7 +1210,6 @@ namespace
   constexpr const char* kViewportDebugFontFace = "Courier New";
   constexpr int kViewportDynamicSheetExtent = 256;
   constexpr int kViewportDynamicSheetFormat = 2;
-  constexpr int kViewportHeadTargetFormat = 2;
   constexpr int kViewportHeadDepthStencilFormat = 3;
 } // namespace
 
@@ -2941,10 +2965,6 @@ void moho::WRenViewport::Render(
 
   // Close the scene opened before the thumbnail pass.
   device->EndScene();
-
-  // Conditionally dump the just-rendered frame to a numbered screenshot file.
-  // It is a no-op unless frame dumping has been armed via `dump_frameRate`.
-  moho::REN_MaybeDumpFrame(mPrimaryTargetLocks[0].get());
 }
 
 /**

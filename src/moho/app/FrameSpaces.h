@@ -5,6 +5,11 @@
 #include "platform/Window.h"
 #include "scfa/view/ScreenSpaces.h"
 
+namespace scfa::gal
+{
+  class Head;
+} // namespace scfa::gal
+
 namespace moho
 {
   /**
@@ -20,6 +25,12 @@ namespace moho
    * @brief Makes them: as a frame starts, and when the device was bound to other sizes in it (APP_BindDevice).
    */
   void APP_MakeScreenSpaces();
+
+  /**
+   * Issue #1113: the device is about to be made anew for `head`. What is laid out while that happens then has the size
+   * that it keeps.
+   */
+  void APP_ExpectPicture(const scfa::gal::Head& head);
 
   /**
    * @brief Turns a mouse event of the main window from the window's pixels into the picture's.

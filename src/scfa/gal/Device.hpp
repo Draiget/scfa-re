@@ -546,6 +546,18 @@ namespace scfa::gal
      * the order `DeviceContext::mAdapter` counts them. Empty here.
      */
     virtual void GetAdapterNames(std::vector<std::string>& outNames) const;
+    /**
+     * Issue #1113: fits the picture of a head that has one of its own (Head::mFitted) into the window's image now, and
+     * not at Present, so that what comes after is drawn in the window's own pixels. Returns that image, which is good
+     * until Present; null for a head that draws into it anyway.
+     */
+    [[nodiscard]] virtual std::shared_ptr<RenderTarget> FitHead(
+      const std::uint32_t head
+    )
+    {
+      static_cast<void>(head);
+      return nullptr;
+    }
 
   protected:
     OutputContext outputContext_{}; // the bound targets (`ClearTarget` / `GetContext`)

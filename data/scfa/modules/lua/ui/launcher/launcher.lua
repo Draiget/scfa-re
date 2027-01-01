@@ -199,6 +199,7 @@ end
 local function UseProfile(index)
     SetPreference('profile.current', index)
     SavePreferences()
+    import('/scfa/modules/lua/ui/uiscale.lua').OnProfileUsed()
     LOG('LAUNCHER: profile ' .. tostring(Profiles()[index] and Profiles()[index].Name) .. ' in use')
     if current then
         current:SetMusic(MusicWanted()) -- each profile has its own options

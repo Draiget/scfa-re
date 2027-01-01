@@ -2463,8 +2463,14 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
   )
   {
     CD3DDevice* const d3d = D3D_GetDevice();
-    const int width = d3d->GetHeadWidth(static_cast<unsigned int>(mLayerHead));
-    const int height = d3d->GetHeadHeight(static_cast<unsigned int>(mLayerHead));
+    moho::math::Vector2i viewPos{};
+    moho::math::Vector2i viewSize{};
+    float minZ = 0.0f;
+    float maxZ = 1.0f;
+    d3d->GetView(&viewPos, &viewSize, &minZ, &maxZ);
+    // The view ends past the head's size where the interface stands between the bars of a window (InterfaceInWindow).
+    const int width = std::max(d3d->GetHeadWidth(static_cast<unsigned int>(mLayerHead)), viewPos.x + viewSize.x);
+    const int height = std::max(d3d->GetHeadHeight(static_cast<unsigned int>(mLayerHead)), viewPos.y + viewSize.y);
     if (width <= 0 || height <= 0) {
       return false;
     }
@@ -2503,11 +2509,6 @@ float4 LayerPS(float4 position : SV_Position) : SV_Target
     }
 
     // the tiles the quads reach on the screen, from their corners through the composite and the viewport
-    moho::math::Vector2i viewPos{};
-    moho::math::Vector2i viewSize{};
-    float minZ = 0.0f;
-    float maxZ = 1.0f;
-    d3d->GetView(&viewPos, &viewSize, &minZ, &maxZ);
     const int tilesX = (width + 63) / 64;
     const int tilesY = (height + 63) / 64;
     static std::vector<std::uint8_t> sCovered; // the UI draws on one thread

@@ -95,8 +95,8 @@ end
 HudWidth = 860
 HudHeight = 410
 
---- How many pixels the engine draws a unit of the interface with (ScfaUi_InterfaceSize, issue #1113): given `pixels`,
---- it does so from here on. Nil where the sizes are multiplied here: with the engine's `ui_EngineUnits` off, and on a
+--- How many pixels of the window the engine draws a unit of the interface with (ScfaUi_InterfaceSize, issue #1113),
+--- whatever the resolution of the picture is: given `pixels`, it does so from here on. Nil where the sizes are multiplied here: with the engine's `ui_EngineUnits` off, and on a
 --- touch screen, whose wheel and gestures count in pixels.
 local function EngineSize(pixels)
     local size = not onTouch and rawget(_G, 'ScfaUi_InterfaceSize')
@@ -122,6 +122,16 @@ end
 --- How many pixels a unit of the interface has: 1 where the sizes are multiplied here.
 function PixelsPerUnit()
     return EngineSize() or 1
+end
+
+--- As PixelsPerUnit, in pixels of the picture, for what the engine draws into it: the signs and lines on the map.
+function PicturePixelsPerUnit()
+    local size = not onTouch and rawget(_G, 'ScfaUi_InterfaceSize')
+    if not size then
+        return 1
+    end
+    local pixels, _, picture = size()
+    return picture or pixels or 1
 end
 
 --- The size of the first head's root frame in pixels, or nil before the UI layer exists.
@@ -290,12 +300,24 @@ function Seed()
     end
 end
 
+-- Whether a profile's sizes count in the display's pixels: true, or its saved resolution as long as it was not seen
+-- enlarged.
+local kOwnPixels = 'scfa_interface_own_pixels'
+
+-- What the player chooses now is in them, and a smaller resolution enlarges it no more (OnPictureFitted).
+local function CountInOwnPixels()
+    if EngineSize() and Prefs.GetFromCurrentProfile(kOwnPixels) ~= true then
+        Prefs.SetToCurrentProfile(kOwnPixels, true)
+    end
+end
+
 --- Seeds a freshly created profile for the current display: overrides desktop option defaults (100 %) that
 --- Prefs.CreateProfile's GetCurrent() may have written, so phones and HiDPI displays keep their scale.
 function SeedNewProfile()
     if not Prefs.GetCurrentProfile() then
         return
     end
+    CountInOwnPixels()
     SetOption('ui_scale_auto', true)
     local display = DisplayScale()
     if display then
@@ -630,7 +652,11 @@ end
 -- using the launcher's return path if a background battle owns the screen.
 local menuPending = false
 function OnMenuChosen(key, value, startup)
-    if startup or not inMenu or menuPending then
+    if startup then
+        return
+    end
+    CountInOwnPixels()
+    if not inMenu or menuPending then
         return
     end
     menuPending = true
@@ -714,6 +740,7 @@ end
 function OnChosen(scale)
     ForkThread(function()
         WaitSeconds(0)
+        CountInOwnPixels()
         if FollowsDisplay() then
             local display = DisplayScale()
             if display and MatchScale(display) ~= scale then
@@ -754,6 +781,72 @@ end
 --- `ui_EngineUnits` was switched: the same size, by the other of the two.
 function OnEngineUnitsChanged()
     Apply(GameScale())
+end
+
+-- The places of FAF's windows in the profile (/lua/maui/window.lua) count in pixels too, each under a name of its own.
+local function MoveWindows(enlargement)
+    for name, place in Prefs.GetCurrentProfile() do
+        if type(place) == 'table' and tonumber(place.left) and tonumber(place.top) and tonumber(place.right)
+            and tonumber(place.bottom) then
+            for _, edge in {'left', 'top', 'right', 'bottom'} do
+                place[edge] = math.floor(place[edge] * enlargement + 0.5)
+            end
+            Prefs.SetToCurrentProfile(name, place)
+        end
+    end
+end
+
+-- The picture as it was told last: its width, its height and how many times as large the window shows it.
+local fitted
+
+--- The picture is `width` x `height` now, and the window shows it `enlargement` times as large. Before issue #1113 that
+--- enlarged the interface too: a size that the player chose at such a resolution is made so much larger, once, and the
+--- windows go where they were. A size that follows the display goes on doing so.
+function OnPictureFitted(width, height, enlargement)
+    fitted = { width, height, enlargement }
+    local seen = Prefs.GetFromCurrentProfile(kOwnPixels)
+    if seen == true or not Prefs.GetCurrentProfile() or not EngineSize() then
+        return
+    end
+    local options = Options()
+    local saved = type(options.primary_adapter) == 'string' and options.primary_adapter or ''
+    local _, _, savedWidth, savedHeight = string.find(saved, '^(%d+),(%d+)')
+    local next = true
+    -- FAF writes 1024,768,60 into each new profile: the display's own resolution.
+    if savedWidth and saved ~= '1024,768,60' and (not seen or seen == saved) then
+        if tonumber(savedWidth) ~= width or tonumber(savedHeight) ~= height or enlargement == 1 then
+            next = saved -- still to be seen, if the display is another one some day
+        elseif enlargement > 1 then
+            if not FollowsDisplay() then
+                SetOption('ui_scale', Nearest((tonumber(options.ui_scale) or 1) * enlargement))
+                SetOption('ui_scale_auto', false)
+            end
+            local menu, text = tonumber(options.menu_scale), tonumber(options.menu_text_scale) or 0
+            if menu then
+                SetOption('menu_scale', Nearest(menu * enlargement))
+            end
+            if text > 0 then
+                SetOption('menu_text_scale', Nearest(text * enlargement))
+            end
+            MoveWindows(enlargement)
+        end
+    end
+    if next == seen then
+        return
+    end
+    Prefs.SetToCurrentProfile(kOwnPixels, next)
+    local save = rawget(_G, 'SavePreferences')
+    if save then
+        save()
+    end
+    Apply(GameScale())
+end
+
+--- Another profile is in use: its sizes were perhaps chosen before issue #1113 too.
+function OnProfileUsed()
+    if fitted then
+        OnPictureFitted(unpack(fitted))
+    end
 end
 
 --- The display scale changed (the window went to another display, or the system's scale changed).

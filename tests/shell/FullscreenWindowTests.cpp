@@ -29,6 +29,7 @@
 #include <iterator>
 #include <memory>
 #include <new>
+#include <optional>
 #include <string>
 #include <system_error>
 #include <vector>
@@ -40,6 +41,7 @@
 #include "moho/render/WRenViewport.h"
 #include "moho/render/d3d/CD3DDevice.h"
 #include "moho/ui/UiDisplayScale.h"
+#include "moho/ui/UiPlacement.h"
 #include "moho/ui/UiRuntimeTypes.h"
 #include "platform/EnvNames.h"
 #include "platform/Window.h"
@@ -952,10 +954,24 @@ TEST_F(
   AskFor({5120, 2880});
   ExpectHead({5120, 2880}, true);
   const float displayScale = platform::window::DisplayScale(mFrame->GetPlatformWindow());
+  EXPECT_FLOAT_EQ(moho::UI_GetDisplayScale(), displayScale) << "the interface is the window's, not the picture's";
+  EXPECT_FLOAT_EQ(moho::UI_PictureEnlargement(), 0.75f);
+  moho::UI_SetPixelsPerUnit(1.5f);
+  EXPECT_FLOAT_EQ(moho::UI_WindowPixelsPerUnit(), 1.5f);
+  EXPECT_FLOAT_EQ(moho::UI_PixelsPerUnit(), 2.0f);
+  moho::CON_Execute("ren_InterfaceInWindow 0");
+  moho::APP_MakeScreenSpaces(); // as each frame starts
   EXPECT_FLOAT_EQ(moho::UI_GetDisplayScale(), displayScale / 0.75f) << "the interface shrinks with the picture";
+  EXPECT_FLOAT_EQ(moho::UI_PixelsPerUnit(), 1.5f);
+  moho::CON_Execute("ren_InterfaceInWindow 1");
+  moho::APP_MakeScreenSpaces();
+  EXPECT_FLOAT_EQ(moho::UI_PixelsPerUnit(), 2.0f);
   AskFor({});
   ExpectHead({kDesktopWidth, kDesktopHeight}, false);
   EXPECT_FLOAT_EQ(moho::UI_GetDisplayScale(), displayScale);
+  EXPECT_FLOAT_EQ(moho::UI_PixelsPerUnit(), 1.5f) << "as large on the screen at any resolution";
+  moho::UI_SetPixelsPerUnit(std::nullopt);
+  EXPECT_FLOAT_EQ(moho::UI_PixelsPerUnit(), 1.0f);
   EXPECT_EQ(gDisplay.switches, 0);
 
   moho::CON_Execute("wnd_SwitchDisplayMode 1");

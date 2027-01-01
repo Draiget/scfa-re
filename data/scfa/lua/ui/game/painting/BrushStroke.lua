@@ -4,7 +4,7 @@
 do
     BrushStroke.GetBrushWidth = function(self)
         local scale = import('/lua/maui/layouthelpers.lua').GetPixelScaleFactor() *
-            import('/scfa/modules/lua/ui/uiscale.lua').PixelsPerUnit()
+            import('/scfa/modules/lua/ui/uiscale.lua').PicturePixelsPerUnit()
         return math.clamp(0.5 * (1 + scale) - 1, 0, 1)
     end
 end

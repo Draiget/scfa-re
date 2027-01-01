@@ -1090,6 +1090,7 @@ function Build(launcher, page)
             if entry and entry.kind == 'profile' then
                 SetPreference('profile.current', entry.index)
                 SavePreferences()
+                import('/scfa/modules/lua/ui/uiscale.lua').OnProfileUsed()
                 LOG('LAUNCHER: profile ' .. entry.title .. ' in use')
                 view:Load()
                 view:Refresh()

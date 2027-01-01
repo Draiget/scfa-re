@@ -717,10 +717,24 @@ void moho::CUIManager::OnResize(
 }
 
 void moho::CUIManager::SetPixelsPerUnit(
-  const float pixels
+  const std::optional<float> pixels
 )
 {
   UI_SetPixelsPerUnit(pixels);
+  FitFramesToHeads();
+}
+
+void moho::CUIManager::SetPictureEnlargement(
+  const float enlargement
+)
+{
+  UI_SetPictureEnlargement(enlargement);
+  FitFramesToHeads();
+}
+
+void moho::CUIManager::FitFramesToHeads()
+{
+  const float pixels = UI_PixelsPerUnit();
   CD3DDevice* const device = D3D_GetDevice();
   for (std::size_t head = 0; device != nullptr && head < mFrames.Size(); ++head) {
     if (const std::shared_ptr<CMauiFrame>& frame = mFrames[head]; frame) {
@@ -857,7 +871,9 @@ void moho::CUIManager::GetControlAtCursor(
   // The out-parameters are written only on a hit; the callers initialise
   // them (DebugMouseOverControl does).
   for (std::size_t head = 0; head < mInputWindows.Size(); ++head) {
-    const auto [x, y] = MouseInPicture(*mInputWindows[head]);
+    const auto [pictureX, pictureY] = MouseInPicture(*mInputWindows[head]);
+    const int x = static_cast<int>(static_cast<float>(pictureX) * UI_PicturePixelAsDrawn());
+    const int y = static_cast<int>(static_cast<float>(pictureY) * UI_PicturePixelAsDrawn());
     const int width = D3D_GetDevice()->GetHeadWidth(static_cast<unsigned int>(head));
     const int height = D3D_GetDevice()->GetHeadHeight(static_cast<unsigned int>(head));
 

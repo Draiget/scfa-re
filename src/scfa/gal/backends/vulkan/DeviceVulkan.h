@@ -142,6 +142,7 @@ namespace scfa::gal
     void BeginScene() override;
     void EndScene() override;
     void Present() override;
+    std::shared_ptr<RenderTarget> FitHead(std::uint32_t head) override;
     void SetCursor(const CursorContext* context) override;
     void InitCursor() override;
     int ShowCursor(bool show) override;
@@ -423,6 +424,10 @@ namespace scfa::gal
      * Whether a head is drawn into an image of its own (SwapChain::scaled), for the way the device is set now.
      */
     [[nodiscard]] bool DrawsIntoImageOfItsOwn(std::size_t headIndex) const;
+    /**
+     * The swap chain's images of a fitted head, as a target; null while it has none to show.
+     */
+    [[nodiscard]] std::shared_ptr<RenderTarget> WindowImages(std::size_t headIndex);
     /**
      * Whether mFit draws the head's image into the swap chain's, which has another size: no copy then.
      */

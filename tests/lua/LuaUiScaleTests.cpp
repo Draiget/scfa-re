@@ -25,6 +25,7 @@ namespace
         function SessionIsActive() return active end
         function GetNumRootFrames() return 0 end
         function LOG() end
+        others = {} -- what a profile has beside its options
         threads = {}
         function ForkThread(callback) table.insert(threads, callback) end
         function WaitSeconds() end
@@ -37,9 +38,14 @@ namespace
         function import(path)
           if path == '/lua/user/prefs.lua' then
             return {
-              GetCurrentProfile = function() return profile end,
-              GetFromCurrentProfile = function() return profile and options end,
-              SetToCurrentProfile = function(key, value) options = value end,
+              GetCurrentProfile = function() return profile and others end,
+              GetFromCurrentProfile = function(key)
+                if key == 'options' then return profile and options end
+                return others[key]
+              end,
+              SetToCurrentProfile = function(key, value)
+                if key == 'options' then options = value else others[key] = value end
+              end,
             }
           elseif path == '/scfa/modules/lua/ui/launcher/battle.lua' then
             return {
@@ -1060,7 +1066,7 @@ namespace
       math.clamp = math.clamp or function(value, low, high) return math.max(low, math.min(high, value)) end
       function import(path)
         return path == '/lua/maui/layouthelpers.lua' and { GetPixelScaleFactor = function() return factor end }
-          or { PixelsPerUnit = function() return unit end }
+          or { PicturePixelsPerUnit = function() return unit end }
       end
     )");
     Run(HookTextOf("/ui/game/painting/BrushStroke.lua"));
@@ -1083,7 +1089,7 @@ namespace
       factor, unit, files = 1, 1, {}
       function import(path)
         return path == '/lua/maui/layouthelpers.lua' and { GetPixelScaleFactor = function() return factor end }
-          or { PixelsPerUnit = function() return unit end }
+          or { PicturePixelsPerUnit = function() return unit end }
       end
       function DiskGetFileInfo(path) return files[path] end
       for _, side in {'l', 'm', 'r'} do
@@ -1164,6 +1170,78 @@ namespace
     Start();
     EXPECT_EQ(Num("return layout"), 1.5);
     EXPECT_EQ(Num("return size"), 1);
+  }
+
+  /**
+   * An older build enlarged the interface with the picture. What a player chose at a saved smaller resolution then is
+   * as large in the display's pixels, once; a size that follows the display stays the display's.
+   */
+  TEST_F(
+    LuaUiScale,
+    ASizeChosenAtASmallerResolutionKeepsWhatItCameTo
+  )
+  {
+    Run(kEngineUnits);
+    const auto start = [this](const char* const saved) {
+      Run("others = {} " + std::string(saved));
+      Start();
+    };
+    start(
+      "options = { ui_scale = 0.8, menu_scale = 1, menu_text_scale = 0.9, ui_scale_auto = false, "
+      "primary_adapter = '1920,1080,60' }"
+    );
+    Run("OnPictureFitted(1280, 720, 1)"); // the window before it is full screen
+    EXPECT_FLOAT_EQ(static_cast<float>(Num("return options.ui_scale")), 0.8f);
+    Run("others.chat_window = { left = 100, top = 50, right = 400, bottom = 250.5, width = 300 }");
+    Run("OnPictureFitted(1920, 1080, 2)");
+    EXPECT_EQ(Num("return options.ui_scale"), 1.5); // 1.6, by the steps there are
+    EXPECT_EQ(Num("return others.chat_window.left"), 200) << "a window stays where it was on the screen";
+    EXPECT_EQ(Num("return others.chat_window.top"), 100);
+    EXPECT_EQ(Num("return others.chat_window.right"), 800);
+    EXPECT_EQ(Num("return others.chat_window.bottom"), 501);
+    EXPECT_EQ(Num("return others.chat_window.width"), 300) << "counts in units";
+    EXPECT_EQ(Num("return options.menu_scale"), 2);
+    EXPECT_EQ(Num("return options.menu_text_scale"), 1.75);
+    EXPECT_EQ(Num("return size"), 2) << "the menus at once";
+    Run("options.ui_scale = 1 OnPictureFitted(1280, 720, 1) OnPictureFitted(1920, 1080, 2)");
+    EXPECT_EQ(Num("return options.ui_scale"), 1) << "once";
+    EXPECT_FALSE(Bool("return options.ui_scale_auto"));
+    EXPECT_EQ(Num("return others.chat_window.left"), 200);
+
+    // Another profile of an older build is taken into use meanwhile.
+    Run("others = {} options = { ui_scale = 1, ui_scale_auto = false, primary_adapter = '1920,1080,60' }");
+    Run("OnProfileUsed()");
+    EXPECT_EQ(Num("return options.ui_scale"), 2);
+
+    // A new profile, and a size that is chosen before any smaller resolution was seen, count in the display's pixels.
+    for (const char* const first :
+         {"SeedNewProfile()", "OnChosen(1) threads[table.getn(threads)]()", "OnMenuChosen('menu_scale', 1)"}) {
+      start("options = { ui_scale = 1, menu_scale = 1, primary_adapter = '1920,1080,60' }");
+      Run(first);
+      Run("options.ui_scale, options.ui_scale_auto = 1, false OnPictureFitted(1920, 1080, 2)");
+      EXPECT_EQ(Num("return options.ui_scale"), 1) << first;
+    }
+
+    // Follows the display: its own scale, whatever the resolution is.
+    start("options = { ui_scale = 1, ui_scale_auto = true, primary_adapter = '1920,1080,60' }");
+    Run("OnPictureFitted(1920, 1080, 2) OnPictureFitted(1280, 720, 3)");
+    EXPECT_EQ(Num("return options.ui_scale"), 1);
+
+    // A resolution that is chosen later enlarges nothing, also where the display's own or FAF's first one was saved.
+    for (const char* const first : {"3840,2160,60", "1024,768,60", "windowed"}) {
+      start("options = { ui_scale = 1.25, ui_scale_auto = false }");
+      Run("options.primary_adapter = '" + std::string(first) + "' OnPictureFitted(3840, 2160, 1)");
+      Run("options.primary_adapter = '1920,1080,60' OnPictureFitted(1920, 1080, 2)");
+      EXPECT_EQ(Num("return options.ui_scale"), 1.25) << first;
+      Run("options.primary_adapter = '1024,768,60' OnPictureFitted(1024, 768, 2.8)");
+      EXPECT_EQ(Num("return options.ui_scale"), 1.25) << first;
+    }
+
+    // Nothing to keep where Lua multiplies: there the picture still enlarges the interface.
+    start("options = { ui_scale = 1.25, ui_scale_auto = false, primary_adapter = '1920,1080,60' }");
+    Run("function ScfaUi_InterfaceSize() return nil end OnPictureFitted(1920, 1080, 2)");
+    EXPECT_EQ(Num("return options.ui_scale"), 1.25);
+    EXPECT_TRUE(Bool("return others.scfa_interface_own_pixels == nil"));
   }
 
   /**

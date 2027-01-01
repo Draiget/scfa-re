@@ -129,7 +129,9 @@ namespace
     const int units
   )
   {
-    return std::clamp(static_cast<int>(std::lround(static_cast<float>(units) * moho::UI_PixelsPerUnit())), 1, 4096);
+    return std::clamp(
+      static_cast<int>(std::lround(static_cast<float>(units) * moho::UI_WindowPixelsPerUnit())), 1, 4096
+    );
   }
 
   /**
@@ -145,7 +147,7 @@ namespace
     const auto& draw
   )
   {
-    const float pixels = moho::UI_PixelsPerUnit();
+    const float pixels = moho::UI_WindowPixelsPerUnit();
     if (pixels != 1.0f) {
       request += "@" + std::to_string(pixels);
     }
@@ -594,7 +596,7 @@ namespace
       layers.push_back(std::move(layer));
     }
     // Where the texels are read, they are as many as the picture covers on the screen.
-    const float pixels = moho::UI_PixelsPerUnit();
+    const float pixels = moho::UI_WindowPixelsPerUnit();
     if (pixels != 1.0f) {
       request += "@" + std::to_string(pixels);
       if (layoutWidth == 0) { // inside the texture's border, as without a layout size

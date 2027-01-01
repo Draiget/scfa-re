@@ -4310,6 +4310,34 @@ namespace scfa::gal
     });
   }
 
+  std::shared_ptr<RenderTarget> DeviceVulkan::WindowImages(
+    const std::size_t headIndex
+  )
+  {
+    SwapChain& swapChain = mSwapChains[headIndex];
+    if (!swapChain.hasImage || !IsFitted(headIndex)) {
+      return nullptr;
+    }
+    if (swapChain.windowImages == nullptr) {
+      swapChain.windowImages = std::make_shared<RenderTargetVulkan>(
+        SwapChainBuffers(swapChain), DXGI_FORMAT_B8G8R8A8_UNORM, static_cast<int>(headIndex)
+      );
+    }
+    return swapChain.windowImages;
+  }
+
+  std::shared_ptr<RenderTarget> DeviceVulkan::FitHead(
+    const std::uint32_t head
+  )
+  {
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    const std::shared_ptr<RenderTarget> window = head < mHeadOutputContexts.size() ? WindowImages(head) : nullptr;
+    if (window != nullptr) {
+      mFit.DrawEarly(*this, head, *mHeadOutputContexts[head].surface, window);
+    }
+    return window;
+  }
+
   void DeviceVulkan::Present()
   {
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
@@ -4328,16 +4356,9 @@ namespace scfa::gal
         start >= 0L && static_cast<long>(mFrameNumber) >= start && static_cast<long>(mFrameNumber) < start + frames;
     }
     for (std::size_t index = 0U; index < mHeadOutputContexts.size(); ++index) {
-      SwapChain& swapChain = mSwapChains[index];
-      if (!swapChain.hasImage || !IsFitted(index)) {
-        continue;
+      if (const std::shared_ptr<RenderTarget> window = WindowImages(index); window != nullptr) {
+        mFit.DrawLast(*this, index, *mHeadOutputContexts[index].surface, window);
       }
-      if (swapChain.windowImages == nullptr) {
-        swapChain.windowImages = std::make_shared<RenderTargetVulkan>(
-          SwapChainBuffers(swapChain), DXGI_FORMAT_B8G8R8A8_UNORM, static_cast<int>(index)
-        );
-      }
-      mFit.Draw(*this, *mHeadOutputContexts[index].surface, swapChain.windowImages);
     }
     DumpBackBufferIfDue();
     LogMemoryIfDue();

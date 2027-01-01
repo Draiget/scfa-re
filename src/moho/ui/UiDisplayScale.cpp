@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <exception>
+#include <optional>
 
 #include "scfa/core/utils/Logging.h"
 #include "lua/LuaObject.h"
@@ -12,6 +13,7 @@
 #include "moho/lua/CScrLuaInitForm.h"
 #include "moho/lua/CScrLuaObjectFactory.h"
 #include "moho/console/CConCommand.h"
+#include "moho/render/InterfaceInWindow.h"
 #include "moho/ui/CUIManager.h"
 #include "moho/ui/UiPlacement.h"
 #include "platform/Window.h"
@@ -35,6 +37,7 @@ namespace
    * The scale the UI's Lua was last given (GetDisplayScale or OnDisplayScaleChanged); 0 before.
    */
   float sReportedScale = 0.0f;
+  scfa::view::Extent sReportedPicture{};
 
   /**
    * The `ui_EngineUnits` that the interface was last laid out with.
@@ -71,8 +74,8 @@ namespace
 
   /**
    * The scale of the display the main window is on; before that window exists (the menus' Lua
-   * starts early), the primary display's. The interface is a part of the picture, so a picture that is enlarged itself
-   * (issue #879) leaves less of it to do.
+   * starts early), the primary display's. Where the interface is a part of the picture (ren_InterfaceInWindow,
+   * ui_EngineUnits), one that is enlarged itself leaves less of it to do.
    */
   [[nodiscard]] float CurrentDisplayScale()
   {
@@ -80,7 +83,9 @@ namespace
     if (moho::sMainWindow != nullptr) {
       window = platform::window::FromNativeHandle(reinterpret_cast<void*>(moho::sMainWindow->GetHandle()));
     }
-    return moho::APP_ScreenSpaces().ScaleInPicture(platform::window::DisplayScale(window));
+    const float scale = platform::window::DisplayScale(window);
+    return moho::ui_EngineUnits && moho::REN_DrawsInterfaceInWindow() ? scale
+                                                                      : moho::APP_ScreenSpaces().ScaleInPicture(scale);
   }
 } // namespace
 
@@ -104,6 +109,11 @@ void moho::UI_NoteDisplayScale(
     sLaidOutInUnits = ui_EngineUnits;
     CallUiMain(state, "OnEngineUnitsChanged");
   }
+  // A resolution that the player saved while it enlarged the interface too: Lua keeps what it came to (uiscale.lua).
+  if (const scfa::view::Extent picture = APP_ScreenSpaces().Picture(); picture != sReportedPicture) {
+    sReportedPicture = picture;
+    CallUiMain(state, "OnPictureFitted", picture.width, picture.height, static_cast<double>(UI_PictureEnlargement()));
+  }
   if (std::fabs(scale - sReportedScale) < 0.001f) {
     return;
   }
@@ -123,8 +133,8 @@ int moho::UI_InterfaceSizeForLua(
   if (lua_gettop(L) > 1) {
     luaL_error(L, "ScfaUi_InterfaceSize([pixels]) takes a number or nothing");
   }
-  const auto set = [](const float pixels) {
-    if (pixels == UI_PixelsPerUnit()) {
+  const auto set = [](const std::optional<float> pixels) {
+    if (UI_HasPixelsPerUnit() == pixels.has_value() && (!pixels || *pixels == UI_WindowPixelsPerUnit())) {
       return;
     }
     if (g_UIManager != nullptr) {
@@ -135,9 +145,9 @@ int moho::UI_InterfaceSizeForLua(
   };
   if (!ui_EngineUnits) {
     if (lua_gettop(L) == 1) {
-      set(1.0f); // switched off while it was another: Lua multiplies from here on
+      set(std::nullopt); // switched off while there was one: Lua multiplies from here on
     }
-    if (UI_PixelsPerUnit() == 1.0f) {
+    if (!UI_HasPixelsPerUnit()) {
       lua_pushnil(L);
       return 1;
     }
@@ -149,7 +159,8 @@ int moho::UI_InterfaceSizeForLua(
     }
     set(pixels);
   }
-  lua_pushnumber(L, UI_PixelsPerUnit());
+  lua_pushnumber(L, UI_WindowPixelsPerUnit());
   lua_pushboolean(L, ui_EngineUnits ? 1 : 0);
-  return 2;
+  lua_pushnumber(L, UI_PixelsPerUnit());
+  return 3;
 }

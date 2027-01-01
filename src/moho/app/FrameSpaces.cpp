@@ -9,6 +9,9 @@
 #include <Windows.h>
 
 #include "moho/app/AppRuntimeTypes.h"
+#include "moho/render/InterfaceInWindow.h"
+#include "moho/ui/CUIManager.h"
+#include "moho/ui/UiPlacement.h"
 #include "platform/shell/gdicmn.h"
 #include "platform/shell/window.h"
 #include "scfa/core/utils/Logging.h"
@@ -31,16 +34,12 @@ namespace
   std::uint32_t sPressedOnBar = 0;
 
   /**
-   * The spaces of head 0 as the device and the window are now; no value while the window has no area (minimized).
+   * The spaces of a head as its window is now; no value while the window has no area (minimized).
    */
-  [[nodiscard]] std::optional<ScreenSpaces> SpacesNow()
+  [[nodiscard]] std::optional<ScreenSpaces> SpacesOf(
+    const scfa::gal::Head& head
+  )
   {
-    const scfa::gal::DeviceContext* const context =
-      scfa::gal::Device::IsReady() ? scfa::gal::Device::GetInstance()->GetDeviceContext() : nullptr;
-    if (context == nullptr || context->GetHeadCount() < 1) {
-      return ScreenSpaces{};
-    }
-    const scfa::gal::Head& head = context->GetHead(0);
     const Extent picture{static_cast<int>(head.mWidth), static_cast<int>(head.mHeight)};
     if (!head.mFitted) {
       return ScreenSpaces(picture, picture);
@@ -51,6 +50,34 @@ namespace
       return std::nullopt;
     }
     return ScreenSpaces({static_cast<int>(client.right), static_cast<int>(client.bottom)}, picture);
+  }
+
+  /**
+   * Those of head 0 as the device is now.
+   */
+  [[nodiscard]] std::optional<ScreenSpaces> SpacesNow()
+  {
+    const scfa::gal::DeviceContext* const context =
+      scfa::gal::Device::IsReady() ? scfa::gal::Device::GetInstance()->GetDeviceContext() : nullptr;
+    return context == nullptr || context->GetHeadCount() < 1 ? ScreenSpaces{} : SpacesOf(context->GetHead(0));
+  }
+
+  /**
+   * The interface keeps its size on the screen, whatever the picture in `spaces` is enlarged by.
+   */
+  void EnlargeInterfaceFor(
+    const ScreenSpaces& spaces
+  )
+  {
+    const float enlargement = moho::REN_DrawsInterfaceInWindow() ? spaces.Enlargement() : 1.0f;
+    if (enlargement == moho::UI_PictureEnlargement()) {
+      return;
+    }
+    if (moho::g_UIManager != nullptr) {
+      moho::g_UIManager->SetPictureEnlargement(enlargement);
+    } else {
+      moho::UI_SetPictureEnlargement(enlargement);
+    }
   }
 
   [[nodiscard]] std::uint32_t DownBit(
@@ -96,9 +123,19 @@ namespace moho
     return sSpaces;
   }
 
+  void APP_ExpectPicture(
+    const scfa::gal::Head& head
+  )
+  {
+    if (const std::optional<ScreenSpaces> spaces = SpacesOf(head); spaces) {
+      EnlargeInterfaceFor(*spaces);
+    }
+  }
+
   void APP_MakeScreenSpaces()
   {
     const std::optional<ScreenSpaces> now = SpacesNow();
+    EnlargeInterfaceFor(now ? *now : sSpaces);
     if (!now || *now == sSpaces) {
       return;
     }

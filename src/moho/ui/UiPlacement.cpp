@@ -4,6 +4,7 @@
 
 #include "moho/ui/UiPlacement.h"
 
+#include <optional>
 #include <utility>
 
 #include "moho/ui/UiRuntimeTypes.h"
@@ -13,9 +14,11 @@ namespace moho
 {
   namespace
   {
-    UiPlacement sHandling; // of the control that handles an event now
-    UiPlacement sDragged;  // of the one whose drag runs
-    float sPixelsPerUnit = 1.0f;
+    UiPlacement sHandling;               // of the control that handles an event now
+    UiPlacement sDragged;                // of the one whose drag runs
+    std::optional<float> sPixelsPerUnit; // of the window; none: a unit is a pixel of the picture
+    float sEnlargement = 1.0f;           // of the picture in the window
+    bool sCountsInWindow = false;
 
     [[nodiscard]] SMauiEventData InLayout(
       SMauiEventData event,
@@ -31,14 +34,51 @@ namespace moho
 
   float UI_PixelsPerUnit() noexcept
   {
-    return sPixelsPerUnit;
+    if (sCountsInWindow) {
+      return UI_WindowPixelsPerUnit();
+    }
+    return sPixelsPerUnit ? *sPixelsPerUnit / sEnlargement : 1.0f;
+  }
+
+  float UI_WindowPixelsPerUnit() noexcept
+  {
+    return sPixelsPerUnit.value_or(sEnlargement);
+  }
+
+  void UI_SetPictureEnlargement(
+    const float enlargement
+  ) noexcept
+  {
+    sEnlargement = enlargement;
+  }
+
+  void UI_CountInWindow(
+    const bool inWindow
+  ) noexcept
+  {
+    sCountsInWindow = inWindow;
+  }
+
+  float UI_PicturePixelAsDrawn() noexcept
+  {
+    return sCountsInWindow ? sEnlargement : 1.0f;
   }
 
   void UI_SetPixelsPerUnit(
-    const float pixels
+    const std::optional<float> pixels
   ) noexcept
   {
     sPixelsPerUnit = pixels;
+  }
+
+  bool UI_HasPixelsPerUnit() noexcept
+  {
+    return sPixelsPerUnit.has_value();
+  }
+
+  float UI_PictureEnlargement() noexcept
+  {
+    return sEnlargement;
   }
 
   UiPlacement UI_PlacementOf(
@@ -48,7 +88,7 @@ namespace moho
     if (control == nullptr) {
       return UiPlacement{};
     }
-    return UI_PlacementInUnits(control).Under(UiPlacement{sPixelsPerUnit, 0.0f, 0.0f});
+    return UI_PlacementInUnits(control).Under(UiPlacement{UI_PixelsPerUnit(), 0.0f, 0.0f});
   }
 
   UiPlacement UI_PlacementInUnits(
@@ -74,7 +114,8 @@ namespace moho
   )
   {
     if (!UI_HasPlacements()) {
-      return control->HitTest(x / sPixelsPerUnit, y / sPixelsPerUnit);
+      const float pixels = UI_PixelsPerUnit();
+      return control->HitTest(x / pixels, y / pixels);
     }
     const math::Vector2f at = UI_PlacementOf(control).ToLayout(x, y);
     return control->HitTest(at.x, at.y);

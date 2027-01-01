@@ -3414,6 +3414,18 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     WriteBmp(path, image);
   }
 
+  std::shared_ptr<RenderTarget> DeviceD3D12::FitHead(
+    const std::uint32_t head
+  )
+  {
+    const std::lock_guard<std::recursive_mutex> lock(mMutex);
+    if (head >= mWindowImages.size() || mWindowImages[head] == nullptr) {
+      return nullptr;
+    }
+    mFit.DrawEarly(*this, head, *mHeadOutputContexts[head].surface, mWindowImages[head]);
+    return mWindowImages[head];
+  }
+
   void DeviceD3D12::Present()
   {
     const std::lock_guard<std::recursive_mutex> lock(mMutex);
@@ -3529,7 +3541,7 @@ float4 SolidPS(float4 position : SV_Position) : SV_Target0 { return float4(1, 0,
     }
     for (std::size_t headIndex = 0U; headIndex < mWindowImages.size(); ++headIndex) {
       if (mWindowImages[headIndex] != nullptr) {
-        mFit.Draw(*this, *mHeadOutputContexts[headIndex].surface, mWindowImages[headIndex]);
+        mFit.DrawLast(*this, headIndex, *mHeadOutputContexts[headIndex].surface, mWindowImages[headIndex]);
       }
     }
     DumpBackBufferIfDue();

@@ -4173,6 +4173,19 @@
   },
   {
    "names": [
+    "ren_InterfaceInWindow"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "In full screen at a resolution other than the display's: 1 draws the interface after the picture was fitted into the window, in the display's own pixels, so its text and lines are sharp at any resolution and Interface size does not depend on the resolution. 0 draws it into the picture, which then enlarges it too. Nothing to do where the picture is as large as the window. Costs the graphics card 0.37 ms a frame (GTX 1060, Direct3D 12, a paused match, a picture of 1920x1073 in a window of 3840x2147, switched four times in one match: 5.87 against 5.51 ms)",
+   "group": "Renderer and graphics card"
+  },
+  {
+   "names": [
     "ui_GraphBars"
    ],
    "kind": "console variable",

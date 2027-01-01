@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include <memory>
+#include <optional>
 #include "scfa/core/containers/FastVector.h"
 #include "moho/ui/IUIManager.h"
 
@@ -56,10 +57,15 @@ namespace moho
     void OnResize(int frameIdx, int width, int height) override;
 
     /**
-     * Added in our engine implementation (issue #1113): a unit of the interface is so many pixels of the picture
-     * from here on. Each root frame is as large in units as its picture; a layout that reads it follows.
+     * Added in our engine implementation (issue #1113): UI_SetPixelsPerUnit, and each root frame is as large in units
+     * as its picture; a layout that reads it follows.
      */
-    void SetPixelsPerUnit(float pixels);
+    void SetPixelsPerUnit(std::optional<float> pixels);
+    /**
+     * The same for a picture that is enlarged to its window by another factor (UI_SetPictureEnlargement).
+     */
+    void SetPictureEnlargement(float enlargement);
+    void FitFramesToHeads();
 
     void SetUIControlsAlpha(float alpha) override;
 

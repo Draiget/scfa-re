@@ -1074,6 +1074,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/DeviceClass.cpp
   moho/render/VisualPreset.cpp
   moho/render/VisualPresetFeatures.cpp
+  moho/render/InterfaceInWindow.cpp
   moho/render/RenderScale.cpp
   moho/render/BoundaryRenderer.cpp
   moho/render/FxaaRenderer.cpp

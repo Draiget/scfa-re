@@ -147,6 +147,7 @@ namespace scfa::gal
     void BeginScene() override;
     void EndScene() override;
     void Present() override;
+    std::shared_ptr<RenderTarget> FitHead(std::uint32_t head) override;
     bool EndFrame(bool paced) override;
     void WaitForDisplay() override;
     /**

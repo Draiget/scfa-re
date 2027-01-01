@@ -2664,9 +2664,13 @@ void moho::CUIWorldView::DoRender(
   // Any other pass draws the selection dragger this view posted, if it is still
   // alive: `ISelectionDragger::Render`.
   if (ISelectionDragger* const selectionDragger = mSelectionDragger.GetObjectPtr(); selectionDragger != nullptr) {
-    // Changed in our engine implementation: a drag's points are pixels, and the interface around it is in units.
+    // Changed in our engine implementation: a drag's points are the picture's pixels, and the interface around it is in
+    // units.
     const VMatrix4 units = primBatcher->mViewMatrix;
-    primBatcher->SetViewMatrix(VMatrix4::Identity());
+    VMatrix4 pixels = VMatrix4::Identity();
+    pixels.r[0].x = UI_PicturePixelAsDrawn();
+    pixels.r[1].y = UI_PicturePixelAsDrawn();
+    primBatcher->SetViewMatrix(pixels);
     selectionDragger->Render(primBatcher);
     primBatcher->SetViewMatrix(units);
   }

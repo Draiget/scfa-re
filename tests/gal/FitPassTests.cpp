@@ -624,6 +624,64 @@ TEST_P(
   }
 }
 
+/**
+ * The interface at a low resolution: what is drawn after the picture was fitted has the window's own pixels.
+ */
+TEST_P(
+  FitPass,
+  WhatIsDrawnAfterAnEarlyFitHasTheWindowsPixels
+)
+{
+  constexpr Extent kPicture{240, 180};
+  constexpr Extent kWindow{480, 270}; // the picture in 360x270 of it, between two bars
+  if (!Start(kPicture, kWindow)) {
+    GTEST_SKIP() << "no device: " << mWhy;
+  }
+  // Several frames, as a swap chain has several images, and one between them with nothing drawn late.
+  for (const bool late : {true, true, false, true, false, false, true}) {
+    DrawTextLikeStrokes();
+    Image expected = FitInto(mDrawn, kWindow, Filter::CatmullRom);
+    if (late) {
+      const std::shared_ptr<scfa::gal::RenderTarget> window = mDevice->FitHead(0U);
+      ASSERT_NE(window, nullptr);
+      EXPECT_EQ(static_cast<int>(window->GetContext()->width_), kWindow.width);
+      EXPECT_EQ(static_cast<int>(window->GetContext()->height_), kWindow.height);
+      EXPECT_EQ(HeadSize(), kPicture); // the 3D view's target stays as it was
+      const scfa::gal::OutputContext output(window, nullptr);
+      mDevice->ClearTarget(&output);
+      D3DVIEWPORT9 line{};
+      line.X = 101;
+      line.Y = 7;
+      line.Width = 1;
+      line.Height = 200;
+      line.MaxZ = 1.0f;
+      mDevice->SetViewport(&line);
+      mDevice->Clear(true, false, false, 0xFF2040FFU, 1.0f, 0);
+      for (int y = 7; y < 207; ++y) {
+        expected.At(101, y) = {255.0, 64.0, 32.0};
+      }
+    }
+    const Image shown = Shown();
+    ASSERT_EQ(shown.size, kWindow);
+    EXPECT_LE(WorstDifference(shown, expected), kRounding);
+    mDevice->ClearTarget(mDevice->GetHeadOutputContext(0U));
+  }
+}
+
+/**
+ * A head whose picture is the window's image has nothing to fit.
+ */
+TEST_P(
+  FitPass,
+  AHeadInItsOwnSizeHasNoEarlyFit
+)
+{
+  if (!Start({480, 270}, {480, 270}, false)) {
+    GTEST_SKIP() << "no device: " << mWhy;
+  }
+  EXPECT_EQ(mDevice->FitHead(0U), nullptr);
+}
+
 TEST_P(
   FitPass,
   APictureOfTheWindowsSizeIsCopiedExactly

@@ -127,8 +127,8 @@ namespace moho
   {
     (void)deltaSeconds;
 
-    // Changed in our engine implementation (UiPlacement.h): the size in pixels, so that it is sharp on the screen.
-    const float scale = UI_PlacementOf(this).mScale;
+    // Changed in our engine implementation (UiPlacement.h): the size in the window's pixels, so that it is sharp there.
+    const float scale = UI_PlacementInUnits(this).mScale * UI_WindowPixelsPerUnit();
     const int width = static_cast<int>(Layout(kLayoutWidth) * scale);
     const int height = static_cast<int>(Layout(kLayoutHeight) * scale);
     const auto newThumbnailSheet = [width, height] {

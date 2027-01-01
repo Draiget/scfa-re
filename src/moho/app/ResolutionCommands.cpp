@@ -737,6 +737,7 @@ namespace moho
     scfa::gal::DeviceContext& context
   )
   {
+    APP_ExpectPicture(context.GetHead(0)); // its interface is laid out while the device is bound
     device.Clear();
     const bool bound = device.InitContext(&context);
     RECT client{};

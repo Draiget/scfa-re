@@ -16,6 +16,8 @@
 // the picture, and events, GetMouseScreenPos and the world view's functions count in them. The engine's own code for
 // the 3D view (camera, selection, orders, drags) counts in pixels.
 
+#include <optional>
+
 #include "moho/math/Vector2f.h"
 
 namespace moho
@@ -62,15 +64,40 @@ namespace moho
   };
 
   /**
-   * Pixels of the picture to a unit of the interface; 1 unless UI_SetPixelsPerUnit said otherwise.
+   * Pixels of the picture to a unit of the interface; 1 unless UI_SetPixelsPerUnit said otherwise. While the interface
+   * is drawn in the window's pixels (InterfaceInWindow), those.
    */
   [[nodiscard]] float UI_PixelsPerUnit() noexcept;
 
   /**
-   * Says so for all that is drawn and asked from here on. The root frames keep their size in units:
+   * Pixels of the window to a unit of the interface, for what is drawn at its size on the screen ahead of the frame.
+   */
+  [[nodiscard]] float UI_WindowPixelsPerUnit() noexcept;
+
+  /**
+   * How many of the window's pixels one of the picture's is wide, where the interface is drawn in them; else 1.
+   */
+  void UI_SetPictureEnlargement(float enlargement) noexcept;
+  [[nodiscard]] float UI_PictureEnlargement() noexcept;
+
+  /**
+   * While `inWindow`, UI_PixelsPerUnit counts the window's pixels too (InterfaceInWindow).
+   */
+  void UI_CountInWindow(bool inWindow) noexcept;
+
+  /**
+   * How many of the pixels that the interface is drawn in now one of the picture's is wide, for what is known in those:
+   * the mouse and the corners of a drag. 1 outside the frame.
+   */
+  [[nodiscard]] float UI_PicturePixelAsDrawn() noexcept;
+
+  /**
+   * A unit is so many of the window's pixels for all that is drawn and asked from here on, whatever the picture's
+   * resolution is; without a value, one of the picture's, as in the original. The root frames keep their size in units:
    * CUIManager::SetPixelsPerUnit gives them the new one.
    */
-  void UI_SetPixelsPerUnit(float pixels) noexcept;
+  void UI_SetPixelsPerUnit(std::optional<float> pixels) noexcept;
+  [[nodiscard]] bool UI_HasPixelsPerUnit() noexcept;
 
   /**
    * Whether any control has one: all else here costs next to nothing until then.
