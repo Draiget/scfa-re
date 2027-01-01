@@ -505,6 +505,7 @@ namespace
         const scfa::BitArray2D& bits = mGrid->mOccupation;
         return std::vector<std::int32_t>(bits.ptr, bits.ptr + bits.size);
       };
+      mGrid->OccupyRect(unit->mReservedOgridRect);
       const std::vector<std::int32_t> start = reserved();
       for (int search = 0; search < 60; ++search) {
         if (Pick(0, 20) == 0) {
@@ -512,8 +513,10 @@ namespace
         }
         const int flags = Pick(0, 3) == 0 ? Pick(1, 5) : 0;
         const bool wholeMap = Pick(0, 2) != 0;
-        const float atX = static_cast<float>(Pick(-8, 2 * kCells + 8)) * 0.5f;
-        const float atZ = static_cast<float>(Pick(-8, 2 * kCells + 8)) * 0.5f;
+        // Often where the unit stands, whose reserved cells don't count for itself.
+        const bool whereItIs = Pick(0, 4) == 0;
+        const float atX = static_cast<float>(whereItIs ? 2 * ownX + Pick(0, 8) : Pick(-8, 2 * kCells + 8)) * 0.5f;
+        const float atZ = static_cast<float>(whereItIs ? 2 * ownZ + Pick(0, 8) : Pick(-8, 2 * kCells + 8)) * 0.5f;
         const scfa::Rect2f skirt =
           Pick(0, 2) == 0 ? scfa::Rect2f{} : scfa::Rect2f{atX - 2.0f, atZ - 2.0f, atX + 2.0f, atZ + 2.0f};
         // Without the table, then with it; each also leaves the reserved cells in the same state.
@@ -544,6 +547,222 @@ namespace
     unit->BluePrint = nullptr;
     mSim->mRules = nullptr;
     mSim->mOGrid = nullptr;
+  }
+
+  /**
+   * A land unit on even ground that is closed by structures wherever `Open` wasn't called, for its searches of a place.
+   */
+  struct PlaceSearch : RowsAsCells
+  {
+    PlaceSearch()
+    {
+      moho::CHeightField& field = *mMap.mHeightField;
+      std::fill_n(field.data, field.width * field.height, std::uint16_t{2560});
+      std::fill_n(mMap.mTerrainType.data, mMap.mTerrainType.width * mMap.mTerrainType.height, std::uint8_t{1});
+      mSim->mRules = &mRules;
+      mSim->mOGrid = mGrid.get();
+      mUnit->SimulationRef = mSim;
+      mUnit->BluePrint = &mBlueprint;
+      mUnit->mVarDat.mLayerMask = moho::LAYER_Land;
+      mBlueprint.mFootprint.mOccupancyCaps = moho::EOccupancyCaps::OC_LAND;
+      mBlueprint.mFootprint.mMaxSlope = 0.5f;
+    }
+
+    ~PlaceSearch() override
+    {
+      moho::gMoveSearchCells.mOn = true;
+      mUnit->mReservedOgridRect = scfa::Rect2i{};
+      mUnit->SimulationRef = nullptr;
+      mUnit->BluePrint = nullptr;
+      mSim->mRules = nullptr;
+      mSim->mOGrid = nullptr;
+    }
+
+    /**
+     * Closes the map and forgets every tile, for a unit of `side` cells.
+     */
+    void Close(
+      const int side
+    )
+    {
+      mSide = side;
+      mBlueprint.mFootprint.mSizeX = mBlueprint.mFootprint.mSizeZ = static_cast<std::uint8_t>(side);
+      mGrid->terrainOccupation.FillRect(0, 0, kCells, kCells, true);
+      mGrid->mOccupation.FillRect(0, 0, kCells, kCells, false);
+      mUnit->mReservedOgridRect = scfa::Rect2i{};
+      mGrid->mFootprintFits.ForgetAll();
+    }
+
+    /**
+     * Room for the unit on one cell only.
+     */
+    void Open(
+      const int x,
+      const int z
+    )
+    {
+      mGrid->terrainOccupation.FillRect(x, z, mSide, mSide, false);
+      mGrid->mFootprintFits.ForgetAll();
+    }
+
+    /**
+     * Whether the table knows that there is no place up to `reach` cells from the cell.
+     */
+    [[nodiscard]] bool KnowsNone(
+      const int x,
+      const int z,
+      const int reach
+    )
+    {
+      moho::CFootprintFits::CAsker asker(mGrid->mFootprintFits, *mGrid, mBlueprint.mFootprint, moho::EFitsAs::Walker);
+      return asker.NoneIn(scfa::Rect2i{x - reach, z - reach, x + reach + 1, z + reach + 1});
+    }
+
+    /**
+     * Works out all tiles of the map and those around it.
+     */
+    void KnowAll()
+    {
+      moho::CFootprintFits::CAsker asker(mGrid->mFootprintFits, *mGrid, mBlueprint.mFootprint, moho::EFitsAs::Walker);
+      for (int z = -64; z < kCells + 64; z += 32) {
+        for (int x = -64; x < kCells + 64; x += 32) {
+          for (int ask = 0; ask < 8; ++ask) { // a tile is worked out for the eighth look that asks
+            moho::CFootprintFits::CAsker look(
+              mGrid->mFootprintFits, *mGrid, mBlueprint.mFootprint, moho::EFitsAs::Walker
+            );
+            static_cast<void>(look.Ask(x, z));
+          }
+          ASSERT_NE(asker.Ask(x, z), -1) << "tile at " << x << "," << z;
+        }
+      }
+    }
+
+    /**
+     * Searches from the cell. The cell of the place, or -1000,-1000 without one.
+     */
+    [[nodiscard]] std::array<int, 2> Search(
+      const int x,
+      const int z,
+      const int step
+    )
+    {
+      const float half = static_cast<float>(mSide) * 0.5f;
+      moho::math::Vector3f place{static_cast<float>(x) + half, 0.0f, static_cast<float>(z) + half};
+      scfa::Rect2f noSkirt{};
+      if (!mUnit->PrepareMove(step, &place, &noSkirt, true)) {
+        return kNowhere;
+      }
+      return {static_cast<int>(place.x - half), static_cast<int>(place.z - half)};
+    }
+
+    [[nodiscard]] std::vector<std::int32_t> Reserved() const
+    {
+      const scfa::BitArray2D& bits = mGrid->mOccupation;
+      return std::vector<std::int32_t>(bits.ptr, bits.ptr + bits.size);
+    }
+
+    static constexpr std::array<int, 2> kNowhere{-1000, -1000};
+    scfa::tests::NoRules mRules;
+    moho::RUnitBlueprint mBlueprint{nullptr, moho::RResId{}};
+    std::unique_ptr<moho::Unit> mUnit = scfa::tests::LoneUnit();
+    int mSide = 1;
+  };
+
+  TEST_F(
+    PlaceSearch,
+    ThePlaceOnTheLastRingIsFound
+  )
+  {
+    // The place is in a tile that the 15th ring reaches first, and all tiles are known: a table that is asked about 14
+    // rings says that there is none.
+    constexpr int kRings = 15;
+    for (const int side : {1, 2, 3}) {
+      for (const int flags : {1, 2, 3, 0}) {
+        const int step = flags != 0 ? flags : 2 * side;
+        for (const int ahead : {1, -1}) {
+          for (const int across : {-kRings, -4, 0, kRings}) {
+            for (const bool alongX : {true, false}) {
+              const std::array<int, 2> place{ahead > 0 ? 32 : 31, 32};
+              const std::array<int, 2> from{place[0] - ahead * kRings * step, place[1] - across * step};
+              const std::array<int, 2> beyond{from[0] - ahead * step, from[1]};
+              const auto cell = [&](const std::array<int, 2>& at) {
+                return alongX ? at : std::array<int, 2>{at[1], at[0]};
+              };
+              const auto [x, z] = cell(from);
+              const auto [farX, farZ] = cell(beyond);
+              SCOPED_TRACE(::testing::Message() << "side " << side << " step " << flags << " from " << x << "," << z);
+              Close(side);
+              Open(cell(place)[0], cell(place)[1]);
+              ASSERT_NO_FATAL_FAILURE(KnowAll());
+              ASSERT_TRUE(KnowsNone(x, z, (kRings - 1) * step));
+              ASSERT_FALSE(KnowsNone(x, z, kRings * step));
+              for (const bool withTable : {false, true}) {
+                moho::gMoveSearchCells.mOn = withTable;
+                EXPECT_EQ(Search(x, z, flags), cell(place)) << "with the table: " << withTable;
+                EXPECT_EQ(Search(farX, farZ, flags), kNowhere) << "with the table: " << withTable;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  TEST_F(
+    PlaceSearch,
+    TheOwnReservedCellsAreFreeAndComeBack
+  )
+  {
+    constexpr int kX = 20;
+    constexpr int kZ = 40;
+    for (const int side : {1, 2, 4}) {
+      for (const bool known : {false, true}) {
+        for (const bool withTable : {false, true}) {
+          SCOPED_TRACE(
+            ::testing::Message() << "side " << side << " known " << known << " with the table " << withTable
+          );
+          moho::gMoveSearchCells.mOn = withTable;
+          const std::array<int, 2> place{kX, kZ};
+          const auto expect = [&](const int x, const int z, const std::array<int, 2>& found, const char* const what) {
+            const std::vector<std::int32_t> before = Reserved();
+            EXPECT_EQ(Search(x, z, 1), found) << what;
+            EXPECT_EQ(Reserved(), before) << what;
+          };
+
+          // The one place there is, reserved by the unit itself.
+          Close(side);
+          Open(kX, kZ);
+          if (known) {
+            ASSERT_NO_FATAL_FAILURE(KnowAll());
+          }
+          mUnit->mReservedOgridRect = scfa::Rect2i{kX, kZ, kX + side, kZ + side};
+          mGrid->OccupyRect(mUnit->mReservedOgridRect);
+          ASSERT_TRUE(mGrid->IsRectOccupied(mUnit->mReservedOgridRect));
+          expect(kX, kZ, place, "it stands there");
+          expect(kX + 9, kZ - 5, place, "nine rings away");
+          expect(kX + 15, kZ, place, "on the last ring");
+          expect(kX + 16, kZ, kNowhere, "out of reach");
+
+          // Another unit holds a part of it, a cell the own reservation doesn't cover.
+          const scfa::Rect2i other{kX, kZ, kX + 1, kZ + 1};
+          mGrid->VacateRect(mUnit->mReservedOgridRect);
+          mUnit->mReservedOgridRect = scfa::Rect2i{kX + 1, kZ, kX + 1 + side, kZ + side};
+          mGrid->OccupyRect(mUnit->mReservedOgridRect);
+          mGrid->OccupyRect(other);
+          expect(kX, kZ, kNowhere, "it stands there, another holds a cell");
+          expect(kX + 9, kZ - 5, kNowhere, "nine rings away, another holds a cell");
+
+          // No place at all: with known tiles the search ends before its first ring.
+          mGrid->terrainOccupation.FillRect(0, 0, kCells, kCells, true);
+          mGrid->mFootprintFits.ForgetAll();
+          if (known) {
+            ASSERT_NO_FATAL_FAILURE(KnowAll());
+          }
+          ASSERT_EQ(KnowsNone(kX, kZ, 15), known);
+          expect(kX, kZ, kNowhere, "no place");
+        }
+      }
+    }
   }
 
   TEST_F(
@@ -663,6 +882,62 @@ namespace
     EXPECT_EQ(cellsThatFit(), everywhere);
     mMap.SetTerrainTypeRect(scfa::Rect2i{-9, -9, 200, 200}, 7);
     EXPECT_EQ(cellsThatFit(), 0);
+  }
+
+  TEST_F(
+    FitsInTiles,
+    AChangeNobodyToldIsSeenAfterOneThatWas
+  )
+  {
+    // The change that is told comes second and far from the other: the table must not take it for the only one.
+    moho::CHeightField& field = *mMap.mHeightField;
+    moho::CFootprintFits& table = mGrid->mFootprintFits;
+    moho::SFootprint footprint{};
+    footprint.mSizeX = footprint.mSizeZ = 3u;
+    footprint.mOccupancyCaps = moho::EOccupancyCaps::OC_LAND;
+    footprint.mMaxSlope = 0.5f;
+    const auto closedCells = [&] {
+      int closed = 0;
+      for (int z = 0; z < kCells; ++z) {
+        std::uint64_t row = 0u;
+        EXPECT_TRUE(table.Read(*mGrid, footprint, 0, z, kCells, 1u, &row, false));
+        for (int x = 0; x < kCells; ++x) {
+          const bool fits = ((row >> x) & 1u) != 0u;
+          EXPECT_EQ(fits, FitsOn(footprint, x, z)) << "at " << x << "," << z;
+          closed += fits ? 0 : 1;
+        }
+      }
+      return closed;
+    };
+    mMap.mBlocking[7] = 1u;
+    std::fill_n(field.data, field.width * field.height, std::uint16_t{2560});
+    table.ForgetAll();
+    const int atTheEdge = closedCells();
+
+    const auto raise = [&](const int at, const bool told) {
+      const std::uint64_t before = moho::HeightFieldRevision(&field);
+      const scfa::Rect2i corners{at, at, at + 4, at + 4};
+      const float elevation = 29.0f;
+      field.SetElevationRect(corners, &elevation);
+      if (told) {
+        table.ForgetHeights(field, before, corners);
+      }
+    };
+    raise(10, false);
+    raise(50, true);
+    const int afterHeights = closedCells();
+    EXPECT_GT(afterHeights, atTheEdge);
+
+    const auto block = [&](const int x, const bool told) {
+      const std::uint32_t before = mMap.mTerrainTypeRevision;
+      mMap.SetTerrainType(static_cast<std::uint32_t>(x), 30u, 7u);
+      if (told) {
+        table.ForgetTypes(mMap, before, scfa::Rect2i{x, 30, x + 1, 31});
+      }
+    };
+    block(10, false);
+    block(50, true);
+    EXPECT_GT(closedCells(), afterHeights);
   }
 
   TEST_F(
