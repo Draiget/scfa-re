@@ -68,6 +68,7 @@ Strings = {
     ['Profile'] = '配置',
     ['Options'] = '选项',
     ['Search all options'] = '搜索全部选项',
+    ['Reset'] = '重置',
     ['Apply'] = '应用',
     ['Revert'] = '还原',
     ["Without Remastered UI look the game's own pings are shown (Options > Interface)."] = '未开启重制版界面外观时，将显示游戏原版信号标记（选项 > 界面）。',

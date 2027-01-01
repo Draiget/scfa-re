@@ -818,7 +818,7 @@ function Build(panel, dialog, onPlace)
         -- Reset, Ok, Cancel, Apply.
         local bw = math.min(189, (W - 66 - 42) / 4)
         local b0 = cx0 - (bw * 4 + 42) / 2
-        local labels = { 'Reset', 'Ok', 'Cancel', 'Apply' }
+        local labels = { Lang.T('Reset'), Lang.T('OK'), Lang.T('Cancel'), Lang.T('Apply') }
         local actions = {
             function() view:Defaults() end,
             function()
@@ -830,7 +830,7 @@ function Build(panel, dialog, onPlace)
         }
         for i, label in labels do
             local index = i
-            canvas.Button(layer, b0 + (i - 1) * (bw + 14), H - 82, bw, 50, LOC(label), 19, function() actions[index]() end)
+            canvas.Button(layer, b0 + (i - 1) * (bw + 14), H - 82, bw, 50, label, 19, function() actions[index]() end)
         end
         -- The grip in the lower right corner.
         Picture(layer, W - 50, H - 50, 46, 46, 7, 'grip', function()

@@ -68,6 +68,7 @@ Strings = {
     ['Profile'] = '프로필',
     ['Options'] = '옵션',
     ['Search all options'] = '모든 옵션 검색',
+    ['Reset'] = '초기화',
     ['Apply'] = '적용',
     ['Revert'] = '되돌리기',
     ["Without Remastered UI look the game's own pings are shown (Options > Interface)."] = '리마스터 UI 외관이 꺼져 있으면 게임 기본 핑이 표시됩니다(옵션 > 인터페이스).',

@@ -76,6 +76,7 @@ Strings = {
     ['Profile'] = 'Profilo',
     ['Options'] = 'Opzioni',
     ['Search all options'] = 'Cerca tra tutte le opzioni',
+    ['Reset'] = 'Ripristina',
     ['Apply'] = 'Applica',
     ['Revert'] = 'Annulla modifiche',
     ["Without Remastered UI look the game's own pings are shown (Options > Interface)."] = "Senza l'aspetto UI rimasterizzato vengono mostrati i ping originali del gioco (Opzioni > Interfaccia).",

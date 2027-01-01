@@ -82,6 +82,7 @@ Strings = {
     ['Profile'] = 'Profil',
     ['Options'] = 'Opcje',
     ['Search all options'] = 'Szukaj we wszystkich opcjach',
+    ['Reset'] = 'Przywróć',
     ['Apply'] = 'Zastosuj',
     ['Revert'] = 'Cofnij',
     ["Without Remastered UI look the game's own pings are shown (Options > Interface)."] = 'Bez odświeżonego wyglądu interfejsu wyświetlane są oryginalne znaczniki gry (Opcje > Interfejs).',

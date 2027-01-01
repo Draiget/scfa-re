@@ -87,6 +87,7 @@ Strings = {
     ['Profile'] = 'Профиль',
     ['Options'] = 'Настройки',
     ['Search all options'] = 'Поиск по всем настройкам',
+    ['Reset'] = 'Сбросить',
     ['Apply'] = 'Применить',
     ['Revert'] = 'Отменить',
     ["Without Remastered UI look the game's own pings are shown (Options > Interface)."] =

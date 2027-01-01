@@ -68,6 +68,7 @@ Strings = {
     ['Profile'] = '設定檔',
     ['Options'] = '選項',
     ['Search all options'] = '搜尋所有選項',
+    ['Reset'] = '重設',
     ['Apply'] = '套用',
     ['Revert'] = '還原',
     ["Without Remastered UI look the game's own pings are shown (Options > Interface)."] = '未開啟重製版 UI 外觀時，將顯示遊戲原本的標記（選項 > 介面）。',

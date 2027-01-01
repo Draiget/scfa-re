@@ -79,6 +79,7 @@ Strings = {
     ['Profile'] = 'Profil',
     ['Options'] = 'Nastavení',
     ['Search all options'] = 'Hledat ve všech nastaveních',
+    ['Reset'] = 'Obnovit',
     ['Apply'] = 'Použít',
     ['Revert'] = 'Vrátit změny',
     ["Without Remastered UI look the game's own pings are shown (Options > Interface)."] = 'Bez přepracovaného vzhledu UI se zobrazují původní značky hry (Nastavení > Rozhraní).',
