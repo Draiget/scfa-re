@@ -46,6 +46,11 @@ namespace moho
     [[nodiscard]] static SunDisc& Get();
 
     /**
+     * How far the clouds open round the disc, 0 to 1 (ren_SunDiscGap).
+     */
+    [[nodiscard]] static float CloudGap() noexcept;
+
+    /**
      * Places the disc for the view that is about to draw its sky into the bound targets, at (`x`, `y`).
      */
     void BeginView(const GeomCamera3& camera, const IWldTerrainRes& terrain, int x, int y, int width, int height);

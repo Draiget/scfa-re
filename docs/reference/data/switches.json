@@ -7788,6 +7788,19 @@
   },
   {
    "names": [
+    "ren_SunDiscGap"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_SunDisc` with `ren_SkySim` and `ren_Clouds`: how far the clouds open round the disc, so it is seen on a cloudy sky: 0 they may cover it, 1 clear sky round it and whole clouds 14 degrees from it. Rain, snow and storms open them as little as they show the disc",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
     "ren_Clouds"
    ],
    "kind": "console variable",
@@ -8311,7 +8324,7 @@
    "default": "25",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_Weather` and the map environment: seconds of real time for a storm to come out of a clear sky or to go; rain and snow take about 0.7 of it. The parts come one after the other: thick air and dimmer light, drops, more drops, the storm, and go in the order storm, drops, light, air. Fog, haze and exposure that a map or a script asks for glide over the same time. Weather picked in the game comes in a third of it. 0: all at once, as before",
+   "text": "`ren_Weather` and the map environment: seconds of real time for a storm to come out of a clear sky or to go; rain and snow take about 0.7 of it. The parts come one after the other: thick air and dimmer light, drops, more drops, the storm, and go in the order storm, drops, light, air. Fog, haze and exposure that a map or a script asks for glide over the same time. Weather picked in the game takes as long, and the ground then gets wet or white, or half dry again, in 0.8 of it. 0: all at once, as before",
    "group": "Sky, fog and weather"
   },
   {

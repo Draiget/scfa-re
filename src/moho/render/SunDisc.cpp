@@ -51,6 +51,12 @@ namespace moho
       "ren_SunDisc: how strong the corona and the halo round the disc are, 0 (none) to 2 (1 the default)",
       &ren_SunDiscGlow
     );
+    float ren_SunDiscGap = 1.0f;
+    TConVar<float> gTConVar_ren_SunDiscGap(
+      "ren_SunDiscGap",
+      "ren_SunDisc: how far the computed sky's clouds open round the disc, 0 (they may cover it) to 1 (1 the default)",
+      &ren_SunDiscGap
+    );
 
     /**
      * Less of the room to white than this can't be seen on an 8-bit screen.
@@ -62,6 +68,11 @@ namespace moho
   {
     static SunDisc sSun;
     return sSun;
+  }
+
+  float SunDisc::CloudGap() noexcept
+  {
+    return std::clamp(ren_SunDiscGap, 0.0f, 1.0f);
   }
 
   bool SunDisc::IsActive()

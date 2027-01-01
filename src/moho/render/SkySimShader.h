@@ -45,7 +45,7 @@ cbuffer SkySimConstants : register(b0)
     float4 Eye;                      // the camera's world position, then unused
     float4 Disc;     // where the sun's disc is drawn (ren_SunDisc: lower than the sun stands), how much of it shows
     float4 DiscLook; // what to add to a direction's height for the air the disc's light came through; 0 the plain disc,
-                     // 1 ren_SunDisc's sun, 2 its moon; unused, unused
+                     // 1 ren_SunDisc's sun, 2 its moon; how far the clouds open round it (0..1); unused
 };
 
 RWStructuredBuffer<float4> Out0 : register(u0);
@@ -470,6 +470,9 @@ bool CloudIsNone(float most, float height)
     return most * CloudProfile(height) * 1.0001 <= 1.0 - saturate(Output.w);
 }
 
+// How much thinner the clouds are along the ray being marched, for the opening round the sun.
+static float gOpening = 0.0;
+
 // Cloud density per km at a point; the detail erodes only where the shape has density.
 float CloudDensity(float3 p, bool detail)
 {
@@ -482,7 +485,7 @@ float CloudDensity(float3 p, bool detail)
             return 0.0;
         }
     }
-    float shape = saturate(CloudShape(p));
+    float shape = saturate(CloudShape(p) - gOpening);
     if (detail) {
         if (shape > 0.0) {
             const float4 fine = NoiseAt(mul(kTurn, p + CloudWind() * 1.6) / 3.0);
@@ -509,6 +512,9 @@ float4 MarchClouds(float3 dir, float3 sun, float3 sunLight, float3 ambient, floa
         return float4(0.0, 0.0, 0.0, 1.0);
     }
     const float tExit = min((Clouds.w - kCameraHeight) / dir.y, min(tEnter + 15.0, reach));
+    // ren_SunDiscGap: the clouds wear thin towards the disc, whole again 14 degrees from it.
+    const float fromDisc = length(dir - normalize(Disc.xyz));
+    gOpening = 1.3 * DiscLook.z * (1.0 - smoothstep(0.05, 0.25, fromDisc));
     const int steps = clamp((int)Clouds.x, 4, 64);
     const float dt = (tExit - tEnter) / steps;
     // A 4x4 ordered offset per pixel: even steps show as stripes along the layer, random ones as grain.

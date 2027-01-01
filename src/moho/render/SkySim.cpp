@@ -549,6 +549,7 @@ namespace moho
       constants.sun[3] = placed->radius;
       constants.discLook[0] = placed->slope;
       constants.discLook[1] = placed->moon ? 2.0f : 1.0f;
+      constants.discLook[2] = SunDisc::CloudGap() * placed->shown;
     }
     // A world unit is about 20 m (a 5 km map is 256 units across).
     constants.world[0] = camera.inverseView.r[3].x * kKilometresPerUnit;
@@ -789,7 +790,8 @@ namespace moho
     }
     const float longest = std::min(15.0f, kFarthest - enter);
     const float through = std::exp(-CloudAlong(last.world[0], last.world[1], direction.data(), 8, longest, last));
-    return 1.0f + (through - 1.0f) * std::exp(-enter / 35.0f);
+    // the disc is what this is asked for, and the clouds open round it (ren_SunDiscGap)
+    return 1.0f + (through - 1.0f) * std::exp(-enter / 35.0f) * (1.0f - std::min(1.3f * last.discLook[2], 1.0f));
   }
 
   void SkySim::PrepareCloudShadows(

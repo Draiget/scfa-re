@@ -182,8 +182,7 @@ namespace moho
       look[3] = std::clamp(ren_WeatherPuddles, 0.0f, 3.0f);
     }
 
-    constexpr float kPickedChange = 1.0f / 3.0f; // a pick in the game comes in this part of ren_WeatherChangeSeconds
-    constexpr float kPickedRamp = 0.5f; // and the ground takes at most this part of that, once rain or snow falls
+    constexpr float kPickedRamp = 0.8f; // after a pick the ground takes at most this part of ren_WeatherChangeSeconds
 
     /**
      * The kind to draw now: the player's own choice, or the map environment's for "from the map" and "changing".
@@ -696,22 +695,16 @@ namespace moho
     const float slow = std::max(environment.WeatherRamp(ren_Weather, ren_WeatherRampSeconds), 0.0f);
     // A game that starts, or goes on at another moment, is in the middle of its weather.
     const float change = environment.AtOnce() ? 0.0f : std::max(ren_WeatherChangeSeconds, 0.0f);
-    // what the player picks in the game shows soon, and doesn't leave its snow or its wet ground for minutes
-    const float picked = change * kPickedChange;
     mClock.Advance(
       now,
       session != nullptr && session->IsStanding(),
       kind,
-      mPicked ? picked : change,
-      mPicked ? std::min(slow, picked * kPickedRamp) : slow
+      change,
+      mPicked ? std::min(slow, change * kPickedRamp) : slow // what a player picks leaves no snow lying for minutes
     );
     // How much falls changes as slowly. Weather that goes keeps its amount, and what comes out of clear air its own.
     if (kind != WeatherClock::kNone) {
-      mAmount.To(
-        environment.WeatherAmount(ren_Weather),
-        mClock.Step(),
-        mClock.Falling() > 0.0f ? (mPicked ? picked : change) : 0.0f
-      );
+      mAmount.To(environment.WeatherAmount(ren_Weather), mClock.Step(), mClock.Falling() > 0.0f ? change : 0.0f);
     }
     mLightning.Advance(mClock.Step(), environment.GameSeconds());
   }
