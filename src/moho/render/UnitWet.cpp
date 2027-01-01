@@ -43,28 +43,28 @@ namespace moho
       "ren_UnitWet: how long a unit takes to dry, in seconds of game time, 1 to 300 (20 the default)",
       &ren_UnitWetSeconds
     );
-    float ren_UnitWetDark = 0.28f;
+    float ren_UnitWetDark = 0.42f;
     TConVar<float> gTConVar_ren_UnitWetDark(
       "ren_UnitWetDark",
-      "ren_UnitWet: how much darker wet paint is, 0 to 0.8 (0.28 the default)",
+      "ren_UnitWet: how much darker wet paint is, 0 to 0.8 (0.42 the default)",
       &ren_UnitWetDark
     );
-    float ren_UnitWetColour = 0.45f;
+    float ren_UnitWetColour = 0.8f;
     TConVar<float> gTConVar_ren_UnitWetColour(
       "ren_UnitWetColour",
-      "ren_UnitWet: how much deeper the colour of wet paint is, 0 to 2 (0.45 the default)",
+      "ren_UnitWet: how much deeper the colour of wet paint is, 0 to 2 (0.8 the default)",
       &ren_UnitWetColour
     );
-    float ren_UnitWetGloss = 1.4f;
+    float ren_UnitWetGloss = 2.6f;
     TConVar<float> gTConVar_ren_UnitWetGloss(
       "ren_UnitWetGloss",
-      "ren_UnitWet: how strongly wet paint mirrors the sky and the sun, 0 to 4; 1 as in rain (1.4 the default)",
+      "ren_UnitWet: how strongly wet paint mirrors the sky and the sun, 0 to 4; 1 as in rain (2.6 the default)",
       &ren_UnitWetGloss
     );
-    float ren_UnitWetDrops = 1.0f;
+    float ren_UnitWetDrops = 2.0f;
     TConVar<float> gTConVar_ren_UnitWetDrops(
       "ren_UnitWetDrops",
-      "ren_UnitWet: how many drops fall from a unit, 0 (none) to 4 (1 the default)",
+      "ren_UnitWet: how many drops fall from a unit, 0 (none) to 4 (2 the default)",
       &ren_UnitWetDrops
     );
 

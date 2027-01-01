@@ -59,9 +59,16 @@ namespace moho::lights
   static TConVar<float> gTConVar_ren_DynLightsRelative(
     "ren_DynLightsRelative",
     "Dynamic Lights on the ground: how much brighter than its lit colour a light may make the ground, 0.8 by default "
-    "(up to 1.8 times as bright; dark ground in shadow counts as dim grey), 0.1 to 4; the water the same. Keeps a "
+    "(up to 1.8 times as bright; dark ground in shadow counts as dim grey), 0.1 to 4. Keeps a "
     "light in step with the scene's brightness and the exposure instead of glowing toward white.",
     &ren_DynLightsRelative
+  );
+  static float ren_DynLightsWater = 0.4f;
+  static TConVar<float> gTConVar_ren_DynLightsWater(
+    "ren_DynLightsWater",
+    "Dynamic Lights on water: the part of what ren_DynLightsRelative allows on the ground that a light may add to the "
+    "colour of water, 0.4 by default, 0 to 1. Water scatters little light back; what its waves mirror is not changed.",
+    &ren_DynLightsWater
   );
   static float ren_DynLightsBright = 0.7f;
   static TConVar<float> gTConVar_ren_DynLightsBright(
@@ -455,7 +462,9 @@ namespace moho::lights
       RelativeLimit(),
     };
     (void)SetVec(GetState().terrain.ground, ground);
-    const float water[4] = {ground[3], BrightFalloff(hdrCurve), ground[2], 0.5f};
+    const float water[4] = {
+      ground[3] * std::clamp(ren_DynLightsWater, 0.0f, 1.0f), BrightFalloff(hdrCurve), ground[2], 0.5f
+    };
     (void)SetVec(GetState().water.waterOver, water);
     const float units = ren_DynLightsUnits > 0.0f ? std::clamp(ren_DynLightsUnits, 0.2f, 4.0f) : 0.0f;
     const float mesh[4] = {0.8f * units, 0.3f * units, 0.0f, 0.0f};
