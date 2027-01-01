@@ -185,7 +185,7 @@ namespace
         } else if (toB) {
           resultsAtB.push_back(b.Receive(datagram.data(), datagram.size(), now));
         } else {
-          a.Receive(datagram.data(), datagram.size(), now);
+          (void)a.Receive(datagram.data(), datagram.size(), now); // the acks show what it took
         }
       }
       std::vector<Bytes> out;

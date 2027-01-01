@@ -884,18 +884,18 @@ namespace
     const PairResult r = RunPair(o, o, 1000, [](Link& a, Link& b) {
       return a.GetStats().laneEncrypted && b.GetStats().laneEncrypted;
     });
-    std::println(
-      "  encrypted lane: offerer got {}, answerer {}; unauthenticated dropped {} / {}",
-      r.atA.size(),
-      r.atB.size(),
-      static_cast<unsigned long long>(r.a.laneUnauthenticated),
-      static_cast<unsigned long long>(r.b.laneUnauthenticated)
-    );
+    std::println("  encrypted lane: offerer got {}, answerer {}", r.atA.size(), r.atB.size());
     Check(r.ready && r.a.laneEncrypted && r.b.laneEncrypted, "both links seal the lane");
     Check(
       Distinct(r.atA) == 1000 && Distinct(r.atB) == 1000 && r.corrupt == 0, "every game datagram arrives unaltered"
     );
-    Check(r.a.laneUnauthenticated == 0 && r.b.laneUnauthenticated == 0, "no lane datagram refused");
+    std::println("    offerer: {}", r.a.laneReceived.Text());
+    std::println("    answerer: {}", r.b.laneReceived.Text());
+    Check(
+      r.a.laneReceived[scfa::remote::net::DatagramFate::Unauthenticated] == 0 &&
+        r.b.laneReceived[scfa::remote::net::DatagramFate::Unauthenticated] == 0,
+      "no lane datagram refused"
+    );
 
     LinkOptions plain = o;
     plain.encrypt = false; // the ufrag an older build sends: fnl+c+<token>

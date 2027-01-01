@@ -28,6 +28,7 @@
 #include "netlink/SidePath.h"
 #include "netlink/Signal.h"
 #include "netlink/ThreadPlacer.h"
+#include "remote/net/DatagramCounts.h"
 
 #include <atomic>
 #include <chrono>
@@ -253,7 +254,7 @@ namespace scfa::netlink
     bool laneEncrypted = false;            // issue #289: the lane is on and sealed
     bool gameChannel = false;              // net_GameChannel: both ends offered it (the lane stays off)
     bool gameChannelEncrypted = false;     // and the channel has keys
-    std::uint64_t laneUnauthenticated = 0; // lane datagrams dropped: not sealed with the agreed key
+    remote::net::DatagramCounts laneReceived; // issue #805: lane datagrams from the peer, taken or why not
     double laneRttMs = -1;                 // issue #322: the lane's smoothed RTT, both ends; -1 before a sample
     PathChoice choice;                     // issue #322: the path the player picked
     bool onSteam = false;                  // the game's datagrams go over Steam
@@ -373,7 +374,7 @@ namespace scfa::netlink
     bool SendSteam(const void* data, std::size_t size);
     bool GateIceGame(); // false: the game's datagrams don't come in over ICE for now
     void SetStateLocked(Pending& out, LinkState state);
-    void DestroyAgentLocked();
+    void DestroyAgentLocked(Pending& out);
     std::uint32_t AttemptsInLastTwoMinutesLocked(Clock::time_point now) const;
     bool AllowedLocked(CandidateType type, Clock::time_point now) const;
     bool UsableRemoteLocked(const Candidate& c, Clock::time_point now) const;
@@ -453,6 +454,7 @@ namespace scfa::netlink
     std::atomic<bool> mLaneReset{false}; // a new connection: the next use starts a new lane
     mutable std::mutex mLaneMutex;
     std::unique_ptr<remote::net::NetChannel> mLane;
+    remote::net::DatagramCounts mLaneReceived; // this lane's, under mLaneMutex
     /**
      * Issue #289. mKeyPair: this attempt's, under mMutex. mLaneKeys: what the
      * next lane is sealed with, under mLaneMutex; set before the connection

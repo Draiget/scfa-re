@@ -9,18 +9,20 @@
 #include "SNetPacket.h"
 #include "scfa/core/utils/Logging.h"
 #include "remote/net/DatagramCipher.h"
+#include "remote/net/DatagramCounts.h"
 #include "remote/net/NetChannel.h"
 
 #include <algorithm>
-#include <array>
 #include <chrono>
 #include <cstdint>
-#include <cstdio>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
 #include <string>
+#include <tuple>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace moho
@@ -59,9 +61,15 @@ namespace moho
       std::uint64_t datagramsSent = 0;
       std::uint32_t loggedBackoff = 0; // net_DebugLevel >= 2: the last resend backoff logged
       std::uint64_t nextStatsUs = 0;   // net_GameChannelStatsSec: when the next CHANSTATS line is due
-      // Issue #805: each datagram from the peer by what the channel made of it (rn::ReceiveResult). The channel's own
-      // counts leave out what it turned away once closed.
-      std::array<std::uint64_t, 6> received{};
+    };
+
+    /**
+     * Issue #805: what became of each game channel datagram from the peer, the ones before the channel started as well.
+     */
+    struct Record
+    {
+      rn::DatagramCounts received;
+      std::unique_ptr<GameChannel> channel;
     };
 
     /**
@@ -71,7 +79,12 @@ namespace moho
     struct Table
     {
       std::mutex lock;
-      std::unordered_map<const CNetUDPConnection*, std::unique_ptr<GameChannel>> channels;
+      std::unordered_map<const CNetUDPConnection*, Record> records;
+      /**
+       * Datagrams from an address with no connection, until it gets one. Only peers with a transport have such
+       * addresses.
+       */
+      std::map<std::tuple<const CNetUDPConnector*, std::uint32_t, std::uint16_t>, std::uint64_t> strays;
     };
 
     Table& Channels()
@@ -80,14 +93,51 @@ namespace moho
       return *table;
     }
 
-    GameChannel* Find(
+    Record* FindRecord(
       const CNetUDPConnection* connection
     )
     {
       Table& t = Channels();
       std::scoped_lock lock(t.lock);
-      const auto it = t.channels.find(connection);
-      return it == t.channels.end() ? nullptr : it->second.get();
+      const auto it = t.records.find(connection);
+      return it == t.records.end() ? nullptr : &it->second;
+    }
+
+    GameChannel* Find(
+      const CNetUDPConnection* connection
+    )
+    {
+      Record* const record = FindRecord(connection);
+      return record == nullptr ? nullptr : record->channel.get();
+    }
+
+    /**
+     * The connection's record, new with what came from its address before. Table::lock is held.
+     */
+    Record& RecordLocked(
+      Table& t,
+      CNetUDPConnection* const connection
+    )
+    {
+      const auto [it, isNew] = t.records.try_emplace(connection);
+      if (isNew) {
+        const auto stray =
+          t.strays.find(std::tuple(connection->mConnector, connection->GetAddr(), connection->GetPort()));
+        if (stray != t.strays.end()) {
+          it->second.received.Count(rn::DatagramFate::NoConnection, stray->second);
+          t.strays.erase(stray);
+        }
+      }
+      return it->second;
+    }
+
+    void CountNotReady(
+      CNetUDPConnection* const connection
+    )
+    {
+      Table& t = Channels();
+      const std::scoped_lock lock(t.lock);
+      RecordLocked(t, connection).received.Count(rn::DatagramFate::WrongState);
     }
 
     rn::ChannelConfig GameChannelConfig()
@@ -119,7 +169,42 @@ namespace moho
   {
     Table& t = Channels();
     std::scoped_lock lock(t.lock);
-    t.channels.erase(connection);
+    t.records.erase(connection);
+  }
+
+  void NET_CountStrayGameDatagram(
+    const CNetUDPConnector* const connector,
+    const std::uint32_t addr,
+    const std::uint16_t port
+  )
+  {
+    Table& t = Channels();
+    const std::scoped_lock lock(t.lock);
+    ++t.strays[std::tuple(connector, addr, port)];
+  }
+
+  void NET_ForgetStrayGameDatagrams(
+    const CNetUDPConnector* const connector
+  )
+  {
+    std::vector<std::pair<std::string, std::uint64_t>> left;
+    {
+      Table& t = Channels();
+      const std::scoped_lock lock(t.lock);
+      for (auto it = t.strays.lower_bound(std::tuple(connector, 0u, std::uint16_t{0}));
+           it != t.strays.end() && std::get<0>(it->first) == connector;) {
+        const fa::string host = NET_GetDottedOctetFromUInt32(std::get<1>(it->first));
+        left.emplace_back(std::string(host.c_str()) + ':' + std::to_string(std::get<2>(it->first)), it->second);
+        it = t.strays.erase(it);
+      }
+    }
+    for (const auto& [address, datagrams] : left) {
+      scfa::Logf(
+        "NET: %llu game channel datagrams came from %s while it had no connection",
+        static_cast<unsigned long long>(datagrams),
+        address.c_str()
+      );
+    }
   }
 
   double NET_GameChannelRoundTripMs(
@@ -129,9 +214,10 @@ namespace moho
   {
     Table& t = Channels();
     std::scoped_lock lock(t.lock);
-    for (const auto& [connection, channel] : t.channels) {
+    for (const auto& [connection, record] : t.records) {
       (void)connection;
-      if (channel->addr == addr && channel->port == port && channel->roundTripUs >= 0) {
+      const GameChannel* const channel = record.channel.get();
+      if (channel != nullptr && channel->addr == addr && channel->port == port && channel->roundTripUs >= 0) {
         return static_cast<double>(channel->roundTripUs) / 1000.0;
       }
     }
@@ -143,16 +229,16 @@ namespace moho
     return Find(this) != nullptr;
   }
 
-  std::string CNetUDPConnection::GameChannelReceiveSummary() const
+  std::string CNetUDPConnection::GameChannelReceiveSummary()
   {
-    const GameChannel* const gc = Find(this);
-    if (gc == nullptr) {
+    const Record* const record = FindRecord(this);
+    if (record == nullptr) {
       return {};
     }
-    const auto& n = gc->received;
-    const auto at = [&n](const rn::ReceiveResult r) {
-      return static_cast<unsigned long long>(n[static_cast<std::size_t>(r)]);
-    };
+    const GameChannel* const gc = record->channel.get();
+    if (gc == nullptr) {
+      return record->received.Text() + "; the channel never started";
+    }
     const char* state = "connecting";
     switch (gc->channel.State()) {
     case rn::ChannelState::Connecting:
@@ -167,24 +253,26 @@ namespace moho
       state = "closed: the peer broke the protocol";
       break;
     }
-    char text[320];
-    std::snprintf(
-      text,
-      sizeof(text),
-      "%llu datagrams from the peer: %llu taken; turned away: %llu duplicate, %llu too old, %llu malformed, %llu "
-      "unauthenticated, %llu after the channel closed; channel %s, %llu datagrams sent",
-      at(rn::ReceiveResult::Accepted) + at(rn::ReceiveResult::Duplicate) + at(rn::ReceiveResult::TooOld) +
-        at(rn::ReceiveResult::Malformed) + at(rn::ReceiveResult::Unauthenticated) + at(rn::ReceiveResult::Closed),
-      at(rn::ReceiveResult::Accepted),
-      at(rn::ReceiveResult::Duplicate),
-      at(rn::ReceiveResult::TooOld),
-      at(rn::ReceiveResult::Malformed),
-      at(rn::ReceiveResult::Unauthenticated),
-      at(rn::ReceiveResult::Closed),
-      state,
-      static_cast<unsigned long long>(gc->datagramsSent)
-    );
-    return text;
+    return record->received.Text() + "; channel " + state + ", " + std::to_string(gc->datagramsSent) +
+      " datagrams sent, " + std::to_string(gc->channel.ReliableUnacked()) + " bytes not acknowledged, " +
+      std::to_string(mPendingOutputData.GetLength()) + " bytes not sent yet";
+  }
+
+  std::string CNetUDPConnection::StreamLeftSummary()
+  {
+    std::uint64_t sent = 0;
+    if (const GameChannel* const gc = Find(this); gc != nullptr) {
+      sent = gc->channel.ReliableUnacked();
+    } else {
+      for (const SNetPacket* const packet : mUnAckedPayloads.owners()) {
+        sent += packet->header.mPayloadLength;
+      }
+    }
+    const unsigned int waiting = mPendingOutputData.GetLength();
+    if (sent == 0 && waiting == 0) {
+      return {};
+    }
+    return std::to_string(sent) + " bytes not acknowledged, " + std::to_string(waiting) + " bytes not sent yet";
   }
 
   bool CNetUDPConnection::StartGameChannel()
@@ -211,7 +299,7 @@ namespace moho
     {
       Table& t = Channels();
       std::scoped_lock lock(t.lock);
-      t.channels[this] = std::move(channel);
+      RecordLocked(t, this).channel = std::move(channel);
     }
     scfa::Logf(
       "NET: %s carries its stream on the game channel (%s)", ToString().c_str(), keyed ? "encrypted" : "not encrypted"
@@ -353,6 +441,7 @@ namespace moho
   {
     // The peer finished its handshake first and went to the channel: its datagrams complete ours, as its ACK would.
     if (Find(this) == nullptr && (mState != kNetStateAnswering || !StartGameChannel())) {
+      CountNotReady(this);
       return;
     }
     if (mState == kNetStateAnswering) {
@@ -361,18 +450,14 @@ namespace moho
       mState = kNetStateEstablishing;
     }
     if (mState != kNetStateEstablishing) {
+      CountNotReady(this);
       return;
     }
-    GameChannel* const gc = Find(this);
-    if (gc == nullptr) {
-      return;
-    }
+    Record* const record = FindRecord(this);
+    GameChannel* const gc = record->channel.get();
     const std::int64_t nowUs = mConnector->GetTime();
     const rn::ReceiveResult result = gc->channel.Receive(data, size, static_cast<std::uint64_t>(nowUs));
-    const auto reason = static_cast<std::size_t>(result);
-    if (reason < gc->received.size()) {
-      ++gc->received[reason];
-    }
+    record->received.Count(rn::FateOf(result));
     if (result != rn::ReceiveResult::Accepted) {
       return;
     }

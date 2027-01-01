@@ -392,7 +392,7 @@ namespace scfa::remote::net
      */
     [[nodiscard]] std::size_t MaxUnreliableSize() const noexcept;
 
-    ReceiveResult Receive(const void* data, std::size_t size, std::uint64_t nowUs);
+    [[nodiscard]] ReceiveResult Receive(const void* data, std::size_t size, std::uint64_t nowUs);
     /**
      * Appends the datagrams to send now to `out`.
      */

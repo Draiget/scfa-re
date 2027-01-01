@@ -980,11 +980,13 @@ namespace scfa::netlink
   LinkStats Link::GetStats() const
   {
     remote::net::ChannelStats lane;
+    remote::net::DatagramCounts laneReceived;
     bool haveLane = false;
     {
       std::lock_guard laneLock(mLaneMutex);
       if (mLane) {
         lane = mLane->Stats();
+        laneReceived = mLaneReceived;
         haveLane = true;
       }
     }
@@ -996,7 +998,7 @@ namespace scfa::netlink
       s.laneUnacked = lane.redundantUnacked;
       s.laneDuplicates = lane.redundantDuplicates;
       s.laneLost = lane.datagramsLost;
-      s.laneUnauthenticated = lane.unauthenticatedDropped;
+      s.laneReceived = laneReceived;
       if (const auto measured = lane.RoundTrip()) {
         s.laneRttMs = static_cast<double>(measured->smoothedUs) / 1000.0;
       }
@@ -1094,7 +1096,9 @@ namespace scfa::netlink
     }
   }
 
-  void Link::DestroyAgentLocked()
+  void Link::DestroyAgentLocked(
+    Pending& out
+  )
   {
     mLaneActive = false;
     juice_agent* agent = nullptr;
@@ -1112,7 +1116,14 @@ namespace scfa::netlink
     // next connection's lane before its keys are known (#289).
     {
       std::lock_guard laneLock(mLaneMutex);
-      mLaneReset = true;
+      if (!mLaneReset.exchange(true) && mLane) {
+        // Issue #805: once per lane, after its last datagram.
+        Log(
+          out,
+          "redundant lane ends: " + mLaneReceived.Text() + "; " + std::to_string(mLane->Stats().redundantUnacked) +
+            " whose copies ran out before an acknowledgement"
+        );
+      }
       if (mLaneKeys) {
         remote::net::WipeKey(mLaneKeys->send);
         remote::net::WipeKey(mLaneKeys->receive);
@@ -1197,7 +1208,7 @@ namespace scfa::netlink
     if (mClosed || (mState != LinkState::New && mState != LinkState::Disconnected)) {
       return;
     }
-    DestroyAgentLocked();
+    DestroyAgentLocked(out);
     mPeerMode = PathChoice::Mode::Auto;
     if (remote != nullptr && !remote->fafPath.empty()) {
       NotePeerPathLocked(out, remote->fafPath); // before any candidate is filtered
@@ -1500,7 +1511,7 @@ namespace scfa::netlink
     SetStateLocked(out, LinkState::Disconnected);
     DropWebRtcLocked(out);
     mWebRtcGaveUp = false; // the next connection may try again
-    DestroyAgentLocked();
+    DestroyAgentLocked(out);
     mGatherDeadline.reset();
     mAwaitDeadline.reset();
     mCheckDeadline.reset();
@@ -1850,6 +1861,7 @@ namespace scfa::netlink
       config.timeoutUs = 24ull * 3600 * 1000 * 1000;
       config.keepaliveIntervalUs = 1'000'000;
       mLane = std::make_unique<remote::net::NetChannel>(config);
+      mLaneReceived = {};
       // Issue #289: sealed from its first datagram, with this connection's keys.
       if (mLaneKeys) {
         (void)mLane->SetKeys(*mLaneKeys);
@@ -1873,7 +1885,7 @@ namespace scfa::netlink
       std::lock_guard laneLock(mLaneMutex);
       remote::net::NetChannel& lane = LaneLocked();
       const auto now = static_cast<std::uint64_t>(SteadyMicros());
-      lane.Receive(data, size, now);
+      mLaneReceived.Count(remote::net::FateOf(lane.Receive(data, size, now)));
       std::vector<std::uint8_t> m;
       while (lane.TakeUnreliable(m)) {
         messages.push_back(std::move(m));
@@ -2026,26 +2038,30 @@ namespace scfa::netlink
       DropSteamLocked(steam);
     }
     Run(steam); // outside the lock: it waits for a callback that may want it
-    std::lock_guard lock(mMutex);
-    mConnected = false;
-    mLaneActive = false;
+    Pending ended;
     {
-      std::lock_guard laneLock(mLaneMutex);
-      if (mSteamChannelKeys) {
-        remote::net::WipeKey(mSteamChannelKeys->send);
-        remote::net::WipeKey(mSteamChannelKeys->receive);
-        mSteamChannelKeys.reset();
-      }
-    }
-    if (mRtc) {
+      std::lock_guard lock(mMutex);
+      mConnected = false;
+      mLaneActive = false;
       {
-        std::lock_guard lock(mLaneRtcMutex);
-        mLaneRtc.reset();
+        std::lock_guard laneLock(mLaneMutex);
+        if (mSteamChannelKeys) {
+          remote::net::WipeKey(mSteamChannelKeys->send);
+          remote::net::WipeKey(mSteamChannelKeys->receive);
+          mSteamChannelKeys.reset();
+        }
       }
-      mRtc->Close();
-      mRtc.reset();
+      if (mRtc) {
+        {
+          std::lock_guard lock(mLaneRtcMutex);
+          mLaneRtc.reset();
+        }
+        mRtc->Close();
+        mRtc.reset();
+      }
+      DestroyAgentLocked(ended);
     }
-    DestroyAgentLocked();
+    Run(ended);
   }
 
   void Link::Internals::OnState(

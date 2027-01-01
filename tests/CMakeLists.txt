@@ -110,6 +110,14 @@ set_target_properties(scfa_game_channel_tests PROPERTIES FOLDER "Tests/Net")
 add_test(NAME net_game_channel COMMAND scfa_game_channel_tests)
 set_tests_properties(net_game_channel PROPERTIES LABELS "Net")
 
+# A join of a lobby over two peer links, each way a game's datagrams can take (issue #805); Linux and macOS run the same
+# file (cmake/ScfaPosix.cmake).
+add_executable(scfa_lobby_join_tests EXCLUDE_FROM_ALL net/LobbyJoinTests.cpp)
+target_link_libraries(scfa_lobby_join_tests PRIVATE scfa_engine gtest_main)
+set_target_properties(scfa_lobby_join_tests PROPERTIES FOLDER "Tests/Net")
+add_test(NAME net_lobby_join COMMAND scfa_lobby_join_tests)
+set_tests_properties(net_lobby_join PROPERTIES LABELS "Net")
+
 # Network measurements (docs/measurements/NETWORK_MEASUREMENTS.md): beat delivery between N players over an impaired in-process
 # network, per carrier and console variables; one JSON object per run for tools/netbench. Not a test.
 add_executable(scfa_netbench EXCLUDE_FROM_ALL net/NetBench.cpp)
@@ -1141,6 +1149,7 @@ set(_scfa_existing_test_targets
   scfa_peer_transport_tests
   scfa_fast_retransmit_tests
   scfa_game_channel_tests
+  scfa_lobby_join_tests
   scfa_netlink_tests
   scfa_profiler_tests
   scfa_effect_scan_tests

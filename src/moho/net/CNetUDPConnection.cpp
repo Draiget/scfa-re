@@ -439,6 +439,8 @@ CNetUDPConnection::~CNetUDPConnection()
   // the connection's own timeout, so the channel's counts go to the log when it ends too.
   if (const std::string channel = GameChannelReceiveSummary(); !channel.empty()) {
     scfa::Logf("NET: %s game channel ends: %s", ToString().c_str(), channel.c_str());
+  } else if (const std::string left = StreamLeftSummary(); !left.empty()) {
+    scfa::Logf("NET: %s ends with %s", ToString().c_str(), left.c_str());
   }
   NET_ForgetGameChannel(this); // Added in our engine implementation (net_GameChannel)
   {
@@ -1302,6 +1304,8 @@ int CNetUDPConnection::SendData()
       // coming or came and were turned away, whatever net_DebugLevel is.
       if (const std::string channel = GameChannelReceiveSummary(); !channel.empty()) {
         scfa::Logf("NET: %s timed out on the game channel: %s", ToString().c_str(), channel.c_str());
+      } else if (const std::string left = StreamLeftSummary(); !left.empty()) {
+        scfa::Logf("NET: %s timed out with %s", ToString().c_str(), left.c_str());
       }
       mState = kNetStateTimedOut;
     } else if (InGameChannel()) {

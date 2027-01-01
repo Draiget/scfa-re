@@ -2,6 +2,7 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 #include "CNetUDPConnector.h"
 
+#include "moho/net/NetGameChannel.h"
 #include "moho/net/NetPeerTransport.h"
 #include "remote/net/Datagram.h"
 #include "scfa/core/profiling/Profiler.h"
@@ -79,6 +80,7 @@ CNetUDPConnector::~CNetUDPConnector()
   // Added in our engine implementation (issue #232): before anything else, so
   // no transport delivers into a connector being destroyed.
   NET_ForgetPeerTransports(this);
+  NET_ForgetStrayGameDatagrams(this); // Added in our engine implementation (issue #805)
 
   while (mPacketList.mNext != &mPacketList) {
     delete static_cast<SNetPacket*>(mPacketList.mNext);
@@ -492,14 +494,19 @@ void CNetUDPConnector::ReceiveData()
       // Added in our engine implementation (net_GameChannel): a game channel datagram goes to its connection
       // whole, not through a shipped packet's 512 bytes.
       if (!d.bytes.empty() && d.bytes[0] == scfa::remote::net::kDatagramTag) {
+        CNetUDPConnection* target = nullptr; // one that is over counts it, if there is no other
         for (auto* connection : mConnections.owners()) {
-          if (
-            connection->GetAddr() == d.addrHost && connection->GetPort() == d.portHost &&
-            connection->IsBeforeErroredState()
-          ) {
-            connection->ProcessGameChannelDatagram(d.bytes.data(), d.bytes.size());
-            break;
+          if (connection->GetAddr() == d.addrHost && connection->GetPort() == d.portHost) {
+            target = connection;
+            if (connection->IsBeforeErroredState()) {
+              break;
+            }
           }
+        }
+        if (target != nullptr) {
+          target->ProcessGameChannelDatagram(d.bytes.data(), d.bytes.size());
+        } else {
+          NET_CountStrayGameDatagram(this, d.addrHost, d.portHost);
         }
         continue;
       }

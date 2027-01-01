@@ -539,6 +539,10 @@ if(TARGET scfa_netlink)
     add_test(NAME netlink_${_scfa_alone} COMMAND scfa_netlink_tests --gtest_filter=*.${_scfa_alone})
     set_tests_properties(netlink_${_scfa_alone} PROPERTIES FAIL_REGULAR_EXPRESSION "SKIPPED;Running 0 tests")
   endforeach()
+  # A join of a lobby over two links, each way a game's datagrams can take (issue #805), as Windows runs it.
+  add_executable(scfa_lobby_join_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/net/LobbyJoinTests.cpp")
+  target_link_libraries(scfa_lobby_join_tests PRIVATE scfa_sim scfa_netlink gtest_main)
+  add_test(NAME net_lobby_join COMMAND scfa_lobby_join_tests)
 endif()
 
 # --- server (plan WP1.1) --------------------------------------------------------------------

@@ -191,10 +191,16 @@ namespace moho
      */
     void ProcessGameChannelDatagram(const std::uint8_t* data, std::size_t size);
     /**
-     * Issue #805: what the game channel took from the peer and what it turned away, by reason, and its state; empty
-     * when the connection isn't on the channel. Caller holds the connector lock, or is the connection's destructor.
+     * Issue #805: what the game channel took from the peer and what it turned away, by reason, its state and what of
+     * the stream the peer has not acknowledged; empty when the peer never used the channel. Caller holds the connector
+     * lock, or is the connection's destructor.
      */
-    [[nodiscard]] std::string GameChannelReceiveSummary() const;
+    [[nodiscard]] std::string GameChannelReceiveSummary();
+    /**
+     * Issue #805: how much of the stream the peer has not acknowledged and how much was never sent, on shipped packets
+     * or the game channel; empty when nothing is left. Caller as above.
+     */
+    [[nodiscard]] std::string StreamLeftSummary();
 
   private:
     /**
