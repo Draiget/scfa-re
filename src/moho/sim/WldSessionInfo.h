@@ -8,6 +8,7 @@
 
 #include <memory>
 #include <optional>
+#include <string>
 #include "scfa/core/utils/Sync.h"
 #include "legacy/containers/String.h"
 #include "moho/containers/TDatList.h"
@@ -26,6 +27,16 @@ namespace moho
   class LaunchInfoBase;
   class RRuleGameRules;
   struct SWldScenarioInfo;
+
+  /**
+   * Added in our engine implementation: the replay a launch opens in the viewer. It goes with its launch: whoever drops
+   * the launch drops it too, and the timeline takes it when the session before it ends (`REPLAY_StartNext`).
+   */
+  struct SReplayView
+  {
+    std::string path;
+    std::int32_t beats = 0;
+  };
 
   /**
    * Address evidence:
@@ -48,6 +59,11 @@ namespace moho
      * `SCFA_BeginSession` reads it. In the session, so no other replay set up meanwhile can change it (issue #1480).
      */
     std::optional<int> mReplayGameVersion;
+
+    /**
+     * Added in our engine implementation: set for a replay that the viewer plays (`REPLAY_SetupViewerSession`).
+     */
+    std::optional<SReplayView> mReplayView;
 
     /**
      * Releases owned client-manager bootstrap object, then tears down launch

@@ -7,7 +7,8 @@
  * last one was recorded somewhere else or not at all. The tests of moho/misc/ReplaySource.h hold what it does; these
  * rules hold that the game asks it: the script's function names no file, every match that loads forgets the one before
  * it where its recording opens, and that counts from where a session takes the simulation (issue #1477): a load given
- * up once became the last match.
+ * up once became the last match. The last rule is about a replay that is watched (issue #1485): one that never loaded
+ * once stayed behind in the viewer. tests/sim/ReplayLaunchTests.cpp holds what the viewer does with its launch.
  */
 
 #include "Rules.h"
@@ -82,6 +83,51 @@ namespace
            "Let its CMatchStart go with the driver: into sEarlySim, and from there to the session"}
         );
       }
+    }
+    return breaches;
+  }
+
+  Breaches AReplayGivenUpIsNotHandedOn(
+    const Texts& texts
+  )
+  {
+    constexpr const char* kWhy = "a replay that never loaded resets the next saved match's first beat";
+    Breaches breaches;
+    const std::string& session = texts.at(kSession);
+    static const std::regex kDropped(
+      R"(WLD_TeardownAndStartFrontEnd\(\)\s*\{[^{}]*abandoned\(gPendingWldSessionInfo\.release\(\)\);\s+WLD_Teardown\(\);)"
+    );
+    if (!std::regex_search(session, kDropped)) {
+      breaches.push_back(
+        {kSession,
+         1,
+         "the way to the menu ends the session while the launch still waits",
+         kWhy,
+         "Take the launch out of gPendingWldSessionInfo before WLD_Teardown"}
+      );
+    }
+    static const std::regex kHandedOn(R"(void WLD_Teardown\(\)\s*\{[\s\S]*?\n  \})");
+    std::smatch teardown;
+    if (
+      !std::regex_search(session, teardown, kHandedOn) || !teardown.str().contains("REPLAY_StartNext(NextReplay());")
+    ) {
+      breaches.push_back(
+        {kSession,
+         1,
+         "a session ends without a word to the viewer",
+         kWhy,
+         "Call REPLAY_StartNext(NextReplay()) in WLD_Teardown"}
+      );
+    }
+    static const std::regex kForgotten(R"(delete driver;[^{}]*\{\s*loader->ForgetScenarios\(\);)");
+    if (!std::regex_search(session, kForgotten)) {
+      breaches.push_back(
+        {kSession,
+         1,
+         "a load given up after its simulation started is handed out again",
+         "its rules may have no blueprints any more, so the next game or replay of that map starts without them",
+         "Call ForgetScenarios where DropEarlySim deletes the driver"}
+      );
     }
     return breaches;
   }
@@ -168,5 +214,39 @@ namespace
         AMatchIsTheLastOneOnceASessionTakesIt, Planted(Engine(), kSession, move, ""), kSession, "started early"
       );
     }
+  }
+
+  TEST(
+    ReplaySaveRules,
+    AReplayGivenUpIsNotHandedOn
+  )
+  {
+    const Breaches breaches = AReplayGivenUpIsNotHandedOn(Engine());
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+  }
+
+  TEST(
+    ReplaySaveRules,
+    AReplayGivenUpIsNotHandedOn_FindsEachMistake
+  )
+  {
+    ExpectFound(
+      AReplayGivenUpIsNotHandedOn,
+      Planted(Engine(), kSession, "abandoned(gPendingWldSessionInfo.release());", "abandoned;"),
+      kSession,
+      "still waits"
+    );
+    ExpectFound(
+      AReplayGivenUpIsNotHandedOn,
+      Planted(Engine(), kSession, "REPLAY_StartNext(NextReplay()); // Added", "// Added"),
+      kSession,
+      "without a word"
+    );
+    ExpectFound(
+      AReplayGivenUpIsNotHandedOn,
+      Planted(Engine(), kSession, "loader->ForgetScenarios();", ""),
+      kSession,
+      "handed out again"
+    );
   }
 } // namespace

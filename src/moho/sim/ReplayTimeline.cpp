@@ -177,7 +177,6 @@ namespace moho
     Clock::time_point sLastProgress{};
     std::int32_t sLastProgressTick = 0;
 
-    bool sLaunchPending = false;
     bool sRestartWanted = false;
     bool sRestarting = false;
     std::shared_ptr<std::FILE> sRestoreFile;
@@ -1223,19 +1222,7 @@ namespace moho
       return sessionInfo;
     }
 
-    ForgetKeyframes();
-    RemoveLeftoverKeyframes();
-    scfa::Logf("Replay timeline: keyframes go in %s", DISK_PathText(KeyframeRoot()).c_str());
-    EndSeek();
-    sReplayPath = path;
-    sTotalBeats = beats;
-    sLaunchPending = true;
-    sPrepareStartDue = true;
-    sRestartWanted = false;
-    sRestarting = false;
-    sStartMap.reset();
-    sDeferredTarget = -1;
-    gRuleKeepScriptBlueprints = true;
+    sessionInfo->mReplayView = SReplayView{.path = path, .beats = beats};
     return sessionInfo;
   }
 
@@ -1434,25 +1421,29 @@ namespace moho
     }
   }
 
-  void REPLAY_OnTeardown()
+  void REPLAY_StartNext(
+    const SReplayView* const next
+  )
   {
-    // The teardown before this replay's session starts, not the end of the replay.
-    if (sLaunchPending) {
-      return;
-    }
     ForgetKeyframes();
     RemoveLeftoverKeyframes();
     EndSeek();
-    sReplayPath.clear();
-    sTotalBeats = 0;
+    sReplayPath = next != nullptr ? next->path : std::string();
+    sTotalBeats = next != nullptr ? next->beats : 0;
+    sPrepareStartDue = next != nullptr;
     sRestartWanted = false;
     sRestarting = false;
     sHeldTick = -1;
     sDeferredTarget = -1;
     sRestoreFile.reset();
     sStartMap.reset();
-    gRuleKeepScriptBlueprints = false;
+    if (gRuleKeepScriptBlueprints != (next != nullptr)) { // the thread that loads the next rules may read it already
+      gRuleKeepScriptBlueprints = next != nullptr;
+    }
     gSimBeatOrigin.store(0); // a later session in this process starts from its own
+    if (next != nullptr) {
+      scfa::Logf("Replay timeline: keyframes go in %s", DISK_PathText(KeyframeRoot()).c_str());
+    }
   }
 
   void REPLAY_NoteHeldTick(
@@ -1528,7 +1519,6 @@ namespace moho
     SWldSessionInfo& sessionInfo
   )
   {
-    sLaunchPending = false;
     // Not the viewer: a rejoining player's restore has just set the beat origin.
     if (sReplayPath.empty()) {
       return;

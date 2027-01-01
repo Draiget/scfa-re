@@ -17,6 +17,7 @@ namespace moho
   class CWldSession;
   class ISTIDriver;
   class STIMap;
+  struct SReplayView;
   struct SWldSessionInfo;
 
   /**
@@ -36,7 +37,8 @@ namespace moho
   inline std::atomic<bool> gReplayFastForward{false};
 
   /**
-   * `VCR_SetupReplaySession` for a viewer: remembers the file and its length, for the bar and for restarts.
+   * `VCR_SetupReplaySession` for a viewer: the launch has the file and its length (`mReplayView`), for the bar and for
+   * restarts.
    */
   [[nodiscard]] fa::auto_ptr<SWldSessionInfo> REPLAY_SetupViewerSession(
     const char* path,
@@ -111,9 +113,10 @@ namespace moho
   void REPLAY_AfterFastForwardFrame(const CWldSession& session, std::int32_t beatsApplied);
 
   /**
-   * The end of the replay: removes its keyframes. The teardown before its session starts changes nothing.
+   * The session ends, and with it the replay it showed. `next` is the replay that loads now, or null: the menu, or a
+   * game, which has a beat origin of its own.
    */
-  void REPLAY_OnTeardown();
+  void REPLAY_StartNext(const SReplayView* next);
 
   /**
    * True when a seek wants a new sim behind the session.

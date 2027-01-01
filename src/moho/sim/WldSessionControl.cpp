@@ -302,6 +302,15 @@ namespace moho
      */
     fa::auto_ptr<SWldSessionInfo> gPendingWldSessionInfo;
 
+    /**
+     * Added in our engine implementation (replay timeline): the replay that loads next, or null.
+     */
+    [[nodiscard]] const SReplayView* NextReplay()
+    {
+      const SWldSessionInfo* const next = gPendingWldSessionInfo.get();
+      return next != nullptr && next->mReplayView.has_value() ? &*next->mReplayView : nullptr;
+    }
+
     [[nodiscard]] std::intptr_t DispatchSessionListenerAttachAndReturnLastResult(
       WldTeardownCallbackVector* const callbacks
     )
@@ -455,7 +464,9 @@ namespace moho
     }
 
     /**
-     * Shuts down and deletes a driver started early that no session took (a load given up).
+     * Shuts down and deletes a driver started early that no session took (a load given up). The loader forgets what it
+     * loaded for it: its rules may have freed their Lua copy of the blueprints already, as the sim and the session had
+     * theirs, and the next launch of the same map would start its sim without any.
      */
     void DropEarlySim()
     {
@@ -467,6 +478,9 @@ namespace moho
           (void)fa::auto_ptr<SSyncData>(syncData);
         }
         delete driver;
+        if (CWldSessionLoaderImpl* const loader = GetWldSessionLoader(); loader != nullptr) {
+          loader->ForgetScenarios();
+        }
       }
       sEarlySim = SEarlySimStart{};
     }
@@ -1377,10 +1391,11 @@ namespace moho
    */
   [[nodiscard]] bool WLD_TeardownAndStartFrontEnd()
   {
-    WLD_Teardown();
     // Added in our engine implementation: a game left while it loaded still has its launch, and with it the connections
-    // to the other players, who would wait for this one.
-    gPendingWldSessionInfo.reset();
+    // to the other players, who would wait for this one. Nothing loads next, so the teardown doesn't see it.
+    fa::auto_ptr<SWldSessionInfo> abandoned(gPendingWldSessionInfo.release());
+    WLD_Teardown();
+    abandoned.reset();
     return UI_StartFrontEnd();
   }
 
@@ -1492,8 +1507,8 @@ namespace moho
     if (gActiveWldSession != nullptr) {
       UI_GameClosing(gActiveWldSession->mState);
     }
-    DropEarlySim();      // Added in our engine implementation (wld_StartSimEarly): a load given up before its session
-    REPLAY_OnTeardown(); // Added in our engine implementation (replay timeline)
+    DropEarlySim(); // Added in our engine implementation (wld_StartSimEarly): a load given up before its session
+    REPLAY_StartNext(NextReplay()); // Added in our engine implementation (replay timeline)
     sReplaySimSwap = EReplaySimSwap::None;
     for (SSyncData* const held : sReplayHeldBeats) {
       delete held;
@@ -1593,6 +1608,7 @@ namespace moho
     if (loader == nullptr || pendingSession == nullptr || pendingSession->mLaunchInfo.get() == nullptr) {
       return;
     }
+    REPLAY_StartNext(NextReplay()); // how the rules load depends on it; the teardown before the session says the same
     (void)loader->CreateScenarioInfo(
       pendingSession->mMapName.raw_data_unsafe(), &pendingSession->mLaunchInfo.get()->mGameMods
     );
