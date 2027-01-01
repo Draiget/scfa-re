@@ -1563,6 +1563,18 @@
   },
   {
    "names": [
+    "sim_TargetGatherSlots"
+   ],
+   "kind": "console variable",
+   "area": "Simulation",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "64-bit, with `sim_ParallelTargetGather`: a unit that searches for targets keeps the place of its note for the next search, so the sim workers also look the noted units up, and the search takes its gather from that place without a table. Same gathers"
+  },
+  {
+   "names": [
     "sim_MotionPrepass"
    ],
    "kind": "console variable",

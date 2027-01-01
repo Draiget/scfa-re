@@ -1099,6 +1099,13 @@ set_target_properties(scfa_sync_walk_chunks_tests PROPERTIES FOLDER "Tests/Sim")
 add_test(NAME sync_walk_chunks COMMAND scfa_sync_walk_chunks_tests)
 set_tests_properties(sync_walk_chunks PROPERTIES TIMEOUT 30 LABELS "Sim")
 
+# What the sim workers gather for the units that are about to search for targets (sim_TargetGatherSlots).
+add_executable(scfa_target_gathers_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/TargetGathersTests.cpp")
+target_link_libraries(scfa_target_gathers_tests PRIVATE scfa_sim gtest_main)
+set_target_properties(scfa_target_gathers_tests PROPERTIES FOLDER "Tests/Sim")
+add_test(NAME target_gathers COMMAND scfa_target_gathers_tests)
+set_tests_properties(target_gathers PROPERTIES TIMEOUT 30 LABELS "Sim")
+
 # A scenario whose map didn't load is loaded again on the next request.
 add_executable(scfa_wld_session_loader_tests EXCLUDE_FROM_ALL "${PROJECT_SOURCE_DIR}/tests/sim/WldSessionLoaderTests.cpp"
   "${PROJECT_SOURCE_DIR}/tests/sim/MapFileLimitsTests.cpp"

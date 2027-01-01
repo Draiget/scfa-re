@@ -1489,6 +1489,14 @@ namespace moho
      * storage window and leaves the lane empty for range updates.
      */
     std::int32_t mBlipLastUpdateTick;
+#if SCFA_ARCH_64BIT // sim_TargetGatherSlots
+    /**
+     * Added in our engine implementation (sim_TargetGatherSlots): the step for which the unit last noted a search for
+     * targets, and its place among that step's notes. Not saved: a loaded unit's next search gathers by itself.
+     */
+    std::uint32_t mGatherTick = 0u;
+    std::uint32_t mGatherSlot = 0u;
+#endif
     /**
      * Returned by Unit::GetReconBlipList.
      */

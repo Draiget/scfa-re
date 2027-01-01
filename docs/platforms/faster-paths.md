@@ -10,7 +10,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 
 <!-- Below: made by tools/docs/platforms.py from the marks in the code. Change a mark and run `render`, don't edit. -->
 
-113 switches, 56 of them named by a test.
+115 switches, 58 of them named by a test.
 
 | Switch | Files, with the number of branches | Tests |
 |---|---|---|
@@ -66,6 +66,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_ParallelPose` | [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 1 | games only |
 | `sim_ParallelPoseBinaryLane` | [`CAniActor.cpp`](../../src/moho/animation/CAniActor.cpp) 1, [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 2 | games only |
 | `sim_ParallelPoseQuietAim` | [`PoseJobs.cpp`](../../src/moho/animation/PoseJobs.cpp) 1 | games only |
+| `sim_ParallelTargetGather` | [`TargetGathers.cpp`](../../src/moho/unit/core/TargetGathers.cpp) 1 | [`TargetGathersTests.cpp`](../../tests/sim/TargetGathersTests.cpp) |
 | `sim_PathAheadDirtyClusters` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 4 | [`PathPassAheadTests.cpp`](../../tests/sim/PathPassAheadTests.cpp) |
 | `sim_PathAheadExpected` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 1 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
 | `sim_PathReplay` | [`PathTables.cpp`](../../src/moho/path/PathTables.cpp) 16 | [`PathQueuePassTests.cpp`](../../tests/sim/PathQueuePassTests.cpp) |
@@ -104,6 +105,7 @@ The 32-bit build has the layout of the original game's objects, so it has none o
 | `sim_SyncUnitDeltaCheck` | [`CAiReconDBImpl.cpp`](../../src/moho/ai/CAiReconDBImpl.cpp) 1, [`SimSyncData.inl`](../../src/moho/sim/SimSyncData.inl) 1, [`UnitUpdateFill.cpp`](../../src/moho/sim/UnitUpdateFill.cpp) 1 | [`SyncWalkChunksTests.cpp`](../../tests/sim/SyncWalkChunksTests.cpp) |
 | `sim_SyncWalkCheck` | [`SimSyncData.inl`](../../src/moho/sim/SimSyncData.inl) 1 | [`SyncWalkChunksTests.cpp`](../../tests/sim/SyncWalkChunksTests.cpp) |
 | `sim_SyncWalkChunks` | [`SimTick.cpp`](../../src/moho/sim/SimTick.cpp) 3, [`SyncWalkChunks.cpp`](../../src/moho/sim/SyncWalkChunks.cpp) 1, [`SyncWalkChunks.h`](../../src/moho/sim/SyncWalkChunks.h) 1, [`UnitEconomy.inl`](../../src/moho/unit/core/UnitEconomy.inl) 1 | [`SyncWalkChunksTests.cpp`](../../tests/sim/SyncWalkChunksTests.cpp) |
+| `sim_TargetGatherSlots` | [`TargetGathers.cpp`](../../src/moho/unit/core/TargetGathers.cpp) 5, [`Unit.h`](../../src/moho/unit/core/Unit.h) 1 | [`TargetGathersTests.cpp`](../../tests/sim/TargetGathersTests.cpp) |
 | `sim_TargetSkipAllyCells` | [`TargetGathers.cpp`](../../src/moho/unit/core/TargetGathers.cpp) 1, [`UnitState.inl`](../../src/moho/unit/core/UnitState.inl) 2 | games only |
 | `sim_TargetSkipAllyCellsCheck` | [`UnitState.inl`](../../src/moho/unit/core/UnitState.inl) 3 | games only |
 | `sim_TaskSleep` | [`CAiNavigatorAir.cpp`](../../src/moho/ai/CAiNavigatorAir.cpp) 4, [`CAiNavigatorLand.cpp`](../../src/moho/ai/CAiNavigatorLand.cpp) 2, [`CAiSteeringImpl.cpp`](../../src/moho/ai/CAiSteeringImpl.cpp) 1, [`IAiCommandDispatchImpl.cpp`](../../src/moho/ai/IAiCommandDispatchImpl.cpp) 1, [`Entity.cpp`](../../src/moho/entity/Entity.cpp) 1, [`MotorFallDown.cpp`](../../src/moho/entity/MotorFallDown.cpp) 1, [`CTask.cpp`](../../src/moho/task/CTask.cpp) 2, [`CTaskThread.cpp`](../../src/moho/task/CTaskThread.cpp) 17, [`CTaskThread.h`](../../src/moho/task/CTaskThread.h) 5, [`CFireWeaponTask.cpp`](../../src/moho/unit/tasks/CFireWeaponTask.cpp) 1 | [`TaskStageTests.cpp`](../../tests/sim/TaskStageTests.cpp) |
