@@ -396,6 +396,15 @@ set_target_properties(scfa_unit_wet_tests PROPERTIES FOLDER "Tests/Render")
 add_test(NAME unit_wet_math COMMAND scfa_unit_wet_tests)
 set_tests_properties(unit_wet_math PROPERTIES LABELS "Render")
 
+# Added in our engine implementation (ren_SunDisc): where in the sky the sun is drawn, its look by height, hour and
+# weather, and whether the view sees it. Header only.
+add_executable(scfa_sun_disc_tests EXCLUDE_FROM_ALL render/SunDiscMathTests.cpp)
+target_include_directories(scfa_sun_disc_tests PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(scfa_sun_disc_tests PRIVATE gtest_main)
+set_target_properties(scfa_sun_disc_tests PROPERTIES FOLDER "Tests/Render")
+add_test(NAME sun_disc_math COMMAND scfa_sun_disc_tests)
+set_tests_properties(sun_disc_math PROPERTIES LABELS "Render")
+
 # Added in our engine implementation (issue #553): the Visual preset's decisions (src/moho/render/VisualPreset.cpp):
 # weak graphics cards, the preset table and the preset a profile matches. No device, no Lua.
 add_executable(scfa_visual_preset_tests EXCLUDE_FROM_ALL render/VisualPresetTests.cpp

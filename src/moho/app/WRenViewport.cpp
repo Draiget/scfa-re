@@ -27,6 +27,7 @@
 #include "moho/render/RenderScale.h"
 #include "moho/render/SmaaRenderer.h"
 #include "moho/render/SkySim.h"
+#include "moho/render/SunDisc.h"
 #include "moho/render/Weather.h"
 #include "moho/render/environment/Environment.h"
 #include "moho/render/InterfaceInWindow.h"
@@ -2546,6 +2547,10 @@ void moho::WRenViewport::RenderWorldView(
       mScreenSize.y
     );
   }
+  // Added in our engine implementation (ren_SunDisc): the glow round the sun, where the sky is left open.
+  if (terrain != nullptr) {
+    moho::SunDisc::Get().RenderGlow();
+  }
   // Added in our engine implementation (ren_Weather): the rain on the water, then the falling rain or snow
   // and the lightning, in front of the fog.
   if (weatherActive) {
@@ -3030,10 +3035,20 @@ void moho::WRenViewport::RenderSkyDome()
   // Added in our engine implementation (ren_SkySim): the computed sky takes the gradient's place; the map's sky
   // decals and then the clouds (ren_Clouds) draw over it.
   const float skySeconds = (static_cast<float>(gameTick) + simDeltaSeconds) * 0.1f; // ticks are 0.1 s
+  // Added in our engine implementation (ren_SunDisc): where the sun is drawn; the computed sky draws its disc, the
+  // dome gets it under the map's decals and cloud layers. Its glow comes after the fog.
+  moho::SunDisc& sunDisc = moho::SunDisc::Get();
+  if (RenderAdditionsDisabled()) {
+    sunDisc.Leave();
+  } else {
+    sunDisc.BeginView(cam, *moho::REN_GetTerrainRes(), mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y);
+  }
   if (!moho::SkySim::Get().Render(cam, skyDome, skySeconds, mScreenPos.x, mScreenPos.y, mScreenSize.x, mScreenSize.y)) {
     skyDome.RenderAtmosphere(cam);
+    sunDisc.RenderDisc();
   } else {
     if (moho::SkySim::Get().IsHidden()) {
+      sunDisc.Leave();
       return; // the ground covers it all
     }
     if (moho::ren_SkySimDecals != 0) {

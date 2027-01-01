@@ -1188,6 +1188,7 @@ _scfa_linux_portable_test(scfa_long_frame_tests long_frame tests/gal/LongFrameTe
 _scfa_linux_portable_test(scfa_append_capped_tests append_capped tests/render/AppendCappedTests.cpp)
 _scfa_linux_portable_test(scfa_shield_ripple_tests shield_ripple_math tests/render/ShieldRippleMathTests.cpp)
 _scfa_linux_portable_test(scfa_unit_wet_tests unit_wet_math tests/render/UnitWetMathTests.cpp)
+_scfa_linux_portable_test(scfa_sun_disc_tests sun_disc_math tests/render/SunDiscMathTests.cpp)
 # Bright effects over lit ground (ren_HdrEffectCover): the text patches of particle.fx, mesh.fx and frame.fx.
 _scfa_linux_portable_test(scfa_effect_cover_tests effect_cover_patch tests/render/EffectCoverPatchTests.cpp
   src/moho/render/EffectCoverPatch.cpp src/moho/particles/ParticleEffectPatch.cpp)

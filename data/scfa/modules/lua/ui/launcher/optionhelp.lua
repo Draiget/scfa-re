@@ -382,6 +382,20 @@ local texts = {
         ko = 'Direct3D 12와 Vulkan: 물에서 나온 유닛은 물이 닿았던 높이까지 젖어 반짝입니다. 물이 옆면을 타고 흘러 떨어지며, 약 20초 동안 위에서부터 마릅니다.',
         kk = 'Direct3D 12 және Vulkan: судан шыққан бірліктер су жеткен жерге дейін дымқыл әрі жылтыр болады. Су бүйірлерімен ағып, тамшылайды, олар шамамен 20 секундта жоғарыдан төмен қарай кебеді.',
     },
+    sun_disc = {
+        us = 'Direct3D 12 and Vulkan: the sun stands in the sky with a glow round it, and the moon by night. It is drawn low over the horizon, in its true direction, because the camera cannot look up to where most maps have it. Land and clouds hide it, and rain or a storm takes it away.',
+        ru = 'Direct3D 12 и Vulkan: в небе стоит солнце с сиянием вокруг, а ночью луна. Оно рисуется низко над горизонтом, в верном направлении: туда, где оно на большинстве карт, камера не поднимается. Земля и облака закрывают его, а в дождь и грозу его не видно.',
+        de = 'Direct3D 12 und Vulkan: Am Himmel steht die Sonne mit einem Lichtschein, nachts der Mond. Sie wird tief über dem Horizont gezeichnet, in ihrer echten Richtung, weil die Kamera nicht so hoch blicken kann, wie sie auf den meisten Karten steht. Gelände und Wolken verdecken sie, Regen und Gewitter nehmen sie weg.',
+        fr = "Direct3D 12 et Vulkan : le soleil brille dans le ciel, entouré d'un halo, et la lune la nuit. Il est dessiné bas sur l'horizon, dans sa vraie direction, car la caméra ne peut pas regarder aussi haut que sa place sur la plupart des cartes. Le relief et les nuages le cachent, la pluie et l'orage le font disparaître.",
+        pl = 'Direct3D 12 i Vulkan: na niebie świeci słońce z poświatą, a nocą księżyc. Jest rysowane nisko nad horyzontem, we właściwym kierunku, bo kamera nie sięga tam, gdzie stoi na większości map. Zasłaniają je teren i chmury, a w deszczu i burzy znika.',
+        es = 'Direct3D 12 y Vulkan: el sol está en el cielo con un resplandor a su alrededor, y de noche la luna. Se dibuja bajo sobre el horizonte, en su dirección real, porque la cámara no puede mirar tan alto como está en la mayoría de los mapas. El terreno y las nubes lo tapan, y la lluvia o la tormenta lo ocultan.',
+        it = "Direct3D 12 e Vulkan: il sole sta in cielo con un alone intorno, e di notte la luna. È disegnato basso sull'orizzonte, nella sua vera direzione, perché la telecamera non può guardare in alto fin dove si trova in gran parte delle mappe. Terreno e nuvole lo coprono, pioggia e temporale lo nascondono.",
+        cz = 'Direct3D 12 a Vulkan: na obloze stojí slunce se září kolem sebe a v noci měsíc. Kreslí se nízko nad obzorem, ve svém skutečném směru, protože kamera nevidí tak vysoko, kde na většině map je. Zakrývá ho terén a mraky a za deště nebo bouře zmizí.',
+        cn = 'Direct3D 12 和 Vulkan：天空中有带光晕的太阳，夜晚则是月亮。太阳按真实方位画在地平线上方不高处，因为镜头无法抬到大多数地图上太阳所在的高度。地形和云会遮住它，下雨或雷暴时看不见。',
+        tw = 'Direct3D 12 和 Vulkan：天空中有帶光暈的太陽，夜晚則是月亮。太陽按真實方位畫在地平線上方不高處，因為鏡頭無法抬到大多數地圖上太陽所在的高度。地形和雲會遮住它，下雨或雷暴時看不見。',
+        ko = 'Direct3D 12와 Vulkan: 하늘에 빛무리를 두른 해가 뜨고, 밤에는 달이 뜹니다. 대부분의 맵에서 해가 있는 높이까지 카메라를 들 수 없으므로, 실제 방향 그대로 지평선 가까이에 그립니다. 지형과 구름이 가리고, 비나 폭풍이 오면 사라집니다.',
+        kk = 'Direct3D 12 және Vulkan: аспанда айналасы жарқыраған күн, түнде ай тұрады. Ол өз бағытында, көкжиектен сәл жоғары салынады, өйткені камера көп картадағы күннің биіктігіне дейін көтерілмейді. Оны жер бедері мен бұлттар жасырады, жаңбыр мен дауылда көрінбейді.',
+    },
     hidden_units = {
         us = "Shows units that stand behind a hill or a cliff through the ground. Outline draws their contour, Silhouette also darkens their shape. Only units you can already see are drawn, so it gives no information the strategic icons don't. Render only, never affects the game. Takes effect at once.",
         ru = 'Показывает сквозь землю юниты, стоящие за холмом или скалой. «Контур» рисует их очертания, «Силуэт» ещё и затемняет фигуру. Рисуются только юниты, которых вы и так видите, поэтому это не даёт сведений сверх стратегических значков. Только отрисовка, на игру не влияет. Применяется сразу.',
@@ -2432,6 +2446,11 @@ local titles = {
         ru = 'Мокрые юниты', de = 'Nasse Einheiten', fr = 'Unités mouillées', pl = 'Mokre jednostki',
         es = 'Unidades mojadas', it = 'Unità bagnate', cz = 'Mokré jednotky', cn = '湿润的单位', tw = '濕潤的單位',
         ko = '젖은 유닛', kk = 'Дымқыл бірліктер',
+    },
+    sun_disc = {
+        ru = 'Солнце в небе', de = 'Sonne am Himmel', fr = 'Soleil dans le ciel', pl = 'Słońce na niebie',
+        es = 'Sol en el cielo', it = 'Sole nel cielo', cz = 'Slunce na obloze', cn = '天空中的太阳', tw = '天空中的太陽',
+        ko = '하늘의 해', kk = 'Аспандағы күн',
     },
     hidden_units = {
         ru = 'Юниты за рельефом', de = 'Einheiten hinter Gelände', fr = 'Unités derrière le relief',

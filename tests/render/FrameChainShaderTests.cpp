@@ -646,6 +646,8 @@ namespace
       Append(c, {2.0f, 1.0f, 60.0f, 0.0f});
       Append(c, {1.0f, 0.9f, 0.8f, 0.0f});
       c.resize(c.size() + 16U + 4U + 36U + 4U, 0.0f);
+      Append(c, {0.35f, 0.25f, 0.9f, 1.0f}); // the plain disc, where the sun stands
+      Append(c, {0.0f, 0.0f, 0.0f, 0.0f});
 
       const auto table = [](const std::size_t size, const std::uint32_t seed, const float low) {
         std::vector<Colour> values(size);

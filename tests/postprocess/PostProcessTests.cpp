@@ -41,6 +41,7 @@
 #include "moho/render/HitMarks.h"
 #include "moho/render/HitMarksShader.h"
 #include "moho/render/ShieldRipplesShader.h"
+#include "moho/render/SunDiscShader.h"
 #include "moho/render/UnitWetShader.h"
 #include "moho/render/WreckGroundShader.h"
 #include "moho/render/PostShader.h"
@@ -761,6 +762,11 @@ TEST(
     {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "CloudShadowPS", "ps_5_0"},
     {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "SkyPS", "ps_5_0"},
     {moho::kSkySimShaderSource, sizeof(moho::kSkySimShaderSource) - 1U, "HorizonCS", "cs_5_0"},
+    {moho::kSunDiscShaderSource, sizeof(moho::kSunDiscShaderSource) - 1U, "DiscVS", "vs_5_0"},
+    {moho::kSunDiscShaderSource, sizeof(moho::kSunDiscShaderSource) - 1U, "DiscPS", "ps_5_0"},
+    {moho::kSunDiscShaderSource, sizeof(moho::kSunDiscShaderSource) - 1U, "SunShareCS", "cs_5_0"},
+    {moho::kSunDiscShaderSource, sizeof(moho::kSunDiscShaderSource) - 1U, "HaloVS", "vs_5_0"},
+    {moho::kSunDiscShaderSource, sizeof(moho::kSunDiscShaderSource) - 1U, "HaloPS", "ps_5_0"},
     {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "AtmosphereCS", "cs_5_0"},
     {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "SunBoundsCS", "cs_5_0"},
     {moho::kAtmosphereShaderSource, sizeof(moho::kAtmosphereShaderSource) - 1U, "AtmospherePackedTilesCS", "cs_5_0"},

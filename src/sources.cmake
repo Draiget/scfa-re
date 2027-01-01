@@ -1091,6 +1091,7 @@ set(SCFA_ENGINE_SOURCES
   moho/render/GroundSlope.cpp
   moho/render/SmaaRenderer.cpp
   moho/render/SkySim.cpp
+  moho/render/SunDisc.cpp
   moho/render/EnvPrefilter.cpp
   moho/render/Weather.cpp
   moho/render/environment/Environment.cpp

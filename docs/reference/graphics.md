@@ -2,7 +2,7 @@
 
 # Graphics features
 
-What this engine adds to the picture of the 2007 game, as the 57 rows it adds to Options > Video. Nearly every row turns one feature on or off or sets its level. All of it is drawing only: none changes what happens in a game, so players with different settings play together and replays stay the same.
+What this engine adds to the picture of the 2007 game, as the 58 rows it adds to Options > Video. Nearly every row turns one feature on or off or sets its level. All of it is drawing only: none changes what happens in a game, so players with different settings play together and replays stay the same.
 
 - **Graphics preset** sets every row at once: Low is the picture of the original game, Ultra turns every addition on. [What each preset sets](#what-each-preset-sets) is the table at the end.
 - A row exists only on the renderers that can draw it (Direct3D 11, Direct3D 12, Vulkan; Direct3D 9 keeps the original picture with a few additions). The default in **bold** is the one a new profile starts with on a strong graphics card; the engine sorts cards into four classes and a weaker one can start lower. Without a driver for the card the processor draws the picture, and the game starts lower still.
@@ -96,6 +96,7 @@ What this engine adds to the picture of the 2007 game, as the 57 rows it adds to
 | Option | What it does |
 |---|---|
 | Sky<br>`sky_sim` | Direct3D 12 and Vulkan: a sky lit by the map's sun, in the map's own colours, with or without clouds. Clouds show only above the horizon, never over the battlefield.<br><sub>Choices: With clouds, Clear sky, **Classic** · Switch: `ren_Clouds`, `ren_SkySim`</sub> |
+| Sun in the sky<br>`sun_disc` | Direct3D 12 and Vulkan: the sun stands in the sky with a glow round it, and the moon by night. It is drawn low over the horizon, in its true direction, because the camera cannot look up to where most maps have it. Land and clouds hide it, and rain or a storm takes it away.<br><sub>Choices: On, **Off** · Switch: `ren_SunDisc` · On: Direct3D 12, Vulkan</sub> |
 | Grass<br>`grass_tufts` | Direct3D 12 and Vulkan: tufts of grass on grassy ground when the camera is close, coloured from the ground and stirring in the wind; farther off, the grassy ground is shaded as a meadow of lush and dry patches, so grass reads from high up. None on decals, cliffs, water or under units.<br><sub>Choices: On, **Off** · Switch: `ren_Grass` · On: Direct3D 12, Vulkan</sub> |
 | Weather<br>`weather` | Direct3D 9, 12 and Vulkan: rain, snow or a storm on any map, seen only by you. Wet ground and snow build up over a minute. Fades out when zoomed far out so units stay easy to see. "From the map" shows the weather set by the author of the map; "Changing" lets rain come and go by itself.<br><sub>Choices: Rain, Snow, Storm, From the map, Changing, **Off** · Switch: `ren_Weather`</sub> |
 | Day and night<br>`day_night` | The sun rises, sets and leaves a moonlit night during the game. From the map: only on maps whose author set a day. Always: on every map. Seen only by you; it never affects the game, and every player and replay sees the same hour.<br><sub>Choices: Always, From the map, **Off** · Switch: `ren_DayNight` · On: Direct3D 9, Direct3D 11, Direct3D 12, Vulkan</sub> |
@@ -146,6 +147,7 @@ What this engine adds to the picture of the 2007 game, as the 57 rows it adds to
 | Simulated foam | On | On | On | On |
 | Ship wakes | On | On | On | On |
 | Sky | Classic | Classic | Classic | With clouds |
+| Sun in the sky | Off | Off | Off | On |
 | Grass | Off | Off | Off | On |
 | Post-process anti-aliasing | Off | FXAA | FXAA | Off |
 | Temporal anti-aliasing | Off | Off | Off | On |

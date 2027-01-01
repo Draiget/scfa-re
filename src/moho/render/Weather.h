@@ -114,6 +114,18 @@ namespace moho
     }
 
     /**
+     * How dark the clouds of rain or a storm are now, 0 to 1, and how much of a storm there is.
+     */
+    [[nodiscard]] float Gloom() const noexcept
+    {
+      return mClock.Gloom();
+    }
+    [[nodiscard]] float Storm() const noexcept
+    {
+      return mClock.Storm();
+    }
+
+    /**
      * The factor the sun's shadow puts on the frame's colour of lying snow, per colour. The snow has its own light, so
      * it is not the ground's (GroundLightInShadow).
      */

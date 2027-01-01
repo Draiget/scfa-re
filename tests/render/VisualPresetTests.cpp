@@ -255,6 +255,9 @@ namespace
     EXPECT_STREQ(PresetStateKey("unit_wet", VisualPreset::High), "1");
     EXPECT_STREQ(PresetStateKey("unit_wet", VisualPreset::Balanced), "0");
     EXPECT_STREQ(PresetStateKey("unit_wet", VisualPreset::Original), "0");
+    EXPECT_STREQ(PresetStateKey("sun_disc", VisualPreset::High), "1");
+    EXPECT_STREQ(PresetStateKey("sun_disc", VisualPreset::Balanced), "0");
+    EXPECT_STREQ(PresetStateKey("sun_disc", VisualPreset::Original), "0");
     EXPECT_STREQ(PresetStateKey("ground_relief", VisualPreset::High), "1");
     EXPECT_STREQ(PresetStateKey("ground_relief", VisualPreset::Balanced), "0");
     // shown wherever the shipped picture was not asked for

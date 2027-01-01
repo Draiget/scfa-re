@@ -536,6 +536,7 @@ namespace
       "water_detail",
       "water_caustics",
       "sky_sim",
+      "sun_disc",
       "grass_tufts",
       "weather",
       "day_night",

@@ -137,6 +137,10 @@ Each switch with the first sentence of its row. The whole row, with its measurem
 | `ren_HdrUiCut` | `ren_HdrUiExact`: 1 the marked pixels are cut to 1 in place, with a blend that keeps the lower of two colours, without a copy of the frame and without touching the other pixels, and an interface pass that drew nothing ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_HdrUiExact` | With `ren_Hdr` and curve 1 or 2: the range-ring pass and the boundary and selection-bracket pass each copy the float frame first and then mark the pixels they changed<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
 | `ren_HdrUiRect` | `ren_HdrUiCut` on Direct3D 12 and Vulkan: 1 what is done around an interface pass in the world (the copy before it, the marks and the cut after it) keeps to the rectangle of the view that the pass can cover, worked out ...<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_SunDisc` | On Direct3D 12 and Vulkan: a sun in the sky, with a darker rim, a tight corona and a wide, weak halo round it, warmer and wider the lower the map's sun stands, in the map's sun colour<br><sub>Default: 0 · At start: `/con`, and Options > Video > Sun in the sky (on in the Ultra preset) · Applies: live</sub> |
+| `ren_SunDiscGlow` | `ren_SunDisc`: how strong the corona and the halo are, 0 none to 2<br><sub>Default: 1 · At start: `/con` · Applies: live</sub> |
+| `ren_SunDiscLow` | `ren_SunDisc`: the disc is drawn no higher than this many degrees over the horizon, in its true compass direction<br><sub>Default: 8 · At start: `/con` · Applies: live</sub> |
+| `ren_SunDiscSize` | `ren_SunDisc`: the sun's disc in degrees across (0.3 to 6), in place of `ren_SkySimSunSize`<br><sub>Default: 1.5 · At start: `/con` · Applies: live</sub> |
 | `ren_SunTestElevation`<br>`ren_SunTestAzimuth` | Test aid: the sun's height in degrees above the horizon and its compass heading, in place of the map's sun (0 elevation: the map's own)<br><sub>Default: 0 / 0 · At start: `/con` · Applies: live</sub> |
 
 ## Ambient occlusion

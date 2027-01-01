@@ -1681,6 +1681,36 @@
      }
     },
     {
+     "key": "sun_disc",
+     "from": "registry",
+     "title": "Sun in the sky",
+     "tip": "Direct3D 12 and Vulkan: the sun stands in the sky with a glow round it, low enough for the camera to see it, and the moon by night. Land, clouds and bad weather hide it.",
+     "console": "ren_SunDisc",
+     "states": [
+      {
+       "text": "On",
+       "key": "1"
+      },
+      {
+       "text": "Off",
+       "key": "0"
+      }
+     ],
+     "default": "0",
+     "renderers": [
+      "D3D12",
+      "Vulkan"
+     ],
+     "file": "src/moho/render/VisualPresetFeatures.cpp",
+     "help": "Direct3D 12 and Vulkan: the sun stands in the sky with a glow round it, and the moon by night. It is drawn low over the horizon, in its true direction, because the camera cannot look up to where most maps have it. Land and clouds hide it, and rain or a storm takes it away.",
+     "presets": {
+      "original": "0",
+      "balanced": "0",
+      "high": "1",
+      "enhanced": "0"
+     }
+    },
+    {
      "key": "grass_tufts",
      "from": "registry",
      "title": "Grass",

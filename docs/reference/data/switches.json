@@ -7705,8 +7705,60 @@
    "default": "1",
    "startup": "`/con`",
    "applies": "live",
-   "text": "`ren_SkySim`: the sun's disc, 1 about two degrees across, 0 none, up to 4",
+   "text": "`ren_SkySim`: the sun's disc, 1 about two degrees across, 0 none, up to 4; `ren_SunDisc` draws its own size",
    "group": "Sky, fog and weather"
+  },
+  {
+   "names": [
+    "ren_SunDisc"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "0",
+   "startup": "`/con`, and Options > Video > Sun in the sky (on in the Ultra preset)",
+   "applies": "live",
+   "text": "On Direct3D 12 and Vulkan: a sun in the sky, with a darker rim, a tight corona and a wide, weak halo round it, warmer and wider the lower the map's sun stands, in the map's sun colour. By night the moon stands in its place, smaller and cool, without a glow of note. The disc is fixed to the world and drawn no higher than `ren_SunDiscLow`. Land, units, the map's sky decals and the clouds in front of it hide it, and the glow fades with the share of the disc that the frame's depth leaves open and with the clouds in front. The glow is drawn on the open sky alone and only fills the room between the sky and white, so land in front keeps its colours and the sky round the sun doesn't clip. Weather takes it away as it comes: a pale disc in snow, a pale smear in rain, nothing in a storm. The computed sky (`ren_SkySim`) draws this disc in place of its own, the classic dome gets the same one. Only the sky is drawn so: light, shadows and glints on water come from where the map has its sun. Nothing is drawn while the glow is outside the view, as in every view from above",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_SunDiscLow"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "8",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_SunDisc`: the disc is drawn no higher than this many degrees over the horizon, in its true compass direction; a higher sun stays higher than a lower one, and one at the horizon stays there. On a 16:9 screen the camera sees up to 14 degrees over the horizon near the ground and 12 far out, and the sun of half the maps stands 34 degrees high or more. 0: where the light comes from; up to 45",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_SunDiscSize"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1.5",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_SunDisc`: the sun's disc in degrees across (0.3 to 6), in place of `ren_SkySimSunSize`; the moon's is 0.7 of it",
+   "group": "Light, HDR and colour"
+  },
+  {
+   "names": [
+    "ren_SunDiscGlow"
+   ],
+   "kind": "console variable",
+   "area": "Graphics",
+   "section": "Switches",
+   "default": "1",
+   "startup": "`/con`",
+   "applies": "live",
+   "text": "`ren_SunDisc`: how strong the corona and the halo are, 0 none to 2",
+   "group": "Light, HDR and colour"
   },
   {
    "names": [

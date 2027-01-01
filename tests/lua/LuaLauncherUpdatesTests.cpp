@@ -1690,7 +1690,7 @@ namespace
       Bool("return MigrateSavedDefaults(later) == true and later.wreck_glow == 1 and later.ground_relief == 1")
     );
     EXPECT_TRUE(Bool("return later.grass_tufts == 0 and later.hit_marks == 1 and later.shield_ripples == 1"));
-    EXPECT_TRUE(Bool("return later.unit_wet == 1"));
+    EXPECT_TRUE(Bool("return later.unit_wet == 1 and later.sun_disc == 1"));
     Run("low = { scfa_visual_preset = 'original', wreck_glow = 0 }");
     EXPECT_TRUE(Bool("return MigrateSavedDefaults(low) == true and low.wreck_glow == 0 and low.ground_relief == nil"));
     // Units Behind Terrain is on by default and off in Original: a profile on Original gets it off once, a profile on

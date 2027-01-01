@@ -391,6 +391,20 @@ namespace moho::render
       }
       {
         Feature feature;
+        feature.key = "sun_disc";
+        feature.title = "Sun in the sky";
+        feature.tip = "Direct3D 12 and Vulkan: the sun stands in the sky with a glow round it, low enough for the "
+                      "camera to see it, and the moon by night. Land, clouds and bad weather hide it.";
+        feature.console = "ren_SunDisc";
+        feature.after = "atmosphere";
+        feature.numericKeys = true;
+        feature.states = {{"<LOC _On>", "1", "1"}, {"<LOC _Off>", "0", "0"}};
+        feature.defaultLevel = 1;
+        SupportOn(feature, false, false, true, true, "needs Direct3D 12 or Vulkan");
+        RegisterFeature(feature);
+      }
+      {
+        Feature feature;
         feature.key = "ground_relief";
         feature.title = "Ground depth";
         feature.tip = "Direct3D 12 and Vulkan: real depth in sand, rock and dirt near the camera: ripples, cracks and "
