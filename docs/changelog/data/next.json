@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "6e3881e07b3ca029e1ba5a97ad881495b13b3eef",
+  "commit": "ff5a4fe289ba00ce458d0805be0cbc553a6cb76b",
   "areas": [
     {
       "name": "Speed",
@@ -68,6 +68,27 @@
           "text": "Dynamic lights cost the graphics card less while nothing near them changes.",
           "commits": [
             "d4bad1605"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Big battles with many ships and submarines run a little faster.",
+          "commits": [
+            "2116930be"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Large battles run faster when many aircraft guard other units.",
+          "commits": [
+            "d5b4fc388"
+          ]
+        },
+        {
+          "type": "faster",
+          "text": "Battles in places where many trees have been knocked over run a little faster.",
+          "commits": [
+            "67ce71008"
           ]
         }
       ]

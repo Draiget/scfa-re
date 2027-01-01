@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`6e3881e`](https://github.com/Draiget/scfa-re/commit/6e3881e07b3ca029e1ba5a97ad881495b13b3eef) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`ff5a4fe`](https://github.com/Draiget/scfa-re/commit/ff5a4fe289ba00ce458d0805be0cbc553a6cb76b) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 9 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 12 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 18
 
 ## Speed
 
@@ -17,6 +17,9 @@ On master, in no release yet. Last change 2027-01-01 · up to [`6e3881e`](https:
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Fog and haze take less work from the graphics card at 4K. <a href="https://github.com/Draiget/scfa-re/commit/9755ee9bf" title="Commit 9755ee9"><img src="badges/commit.svg" alt="commit 9755ee9" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> With Direct3D 12, the game draws faster, with the same picture. <a href="https://github.com/Draiget/scfa-re/commit/c14ff78fa" title="Commit c14ff78"><img src="badges/commit.svg" alt="commit c14ff78" height="14" align="absmiddle"></a>
 - <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Dynamic lights cost the graphics card less while nothing near them changes. <a href="https://github.com/Draiget/scfa-re/commit/d4bad1605" title="Commit d4bad16"><img src="badges/commit.svg" alt="commit d4bad16" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Big battles with many ships and submarines run a little faster. <a href="https://github.com/Draiget/scfa-re/commit/2116930be" title="Commit 2116930"><img src="badges/commit.svg" alt="commit 2116930" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Large battles run faster when many aircraft guard other units. <a href="https://github.com/Draiget/scfa-re/commit/d5b4fc388" title="Commit d5b4fc3"><img src="badges/commit.svg" alt="commit d5b4fc3" height="14" align="absmiddle"></a>
+- <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> Battles in places where many trees have been knocked over run a little faster. <a href="https://github.com/Draiget/scfa-re/commit/67ce71008" title="Commit 67ce710"><img src="badges/commit.svg" alt="commit 67ce710" height="14" align="absmiddle"></a>
 
 ## Interface
 
