@@ -1112,12 +1112,24 @@
      "key": "shield_ripples",
      "from": "registry",
      "title": "Shield waves",
-     "tip": "Direct3D 11, 12 and Vulkan: a hit on a shield sends a wave over the dome. The waves of several hits add up and cancel like waves on water, and carry on into overlapping shields.",
+     "tip": "Direct3D 11, 12 and Vulkan: a hit on a shield sends a wave over the dome. The waves of several hits add up and carry on into overlapping shields. Electric arcs, a lightning ring, bolts from the hit or a ring of light.",
      "console": "ren_ShieldRipples",
      "states": [
       {
-       "text": "On",
+       "text": "Electric arcs",
        "key": "1"
+      },
+      {
+       "text": "Lightning ring",
+       "key": "2"
+      },
+      {
+       "text": "Bolts from the hit",
+       "key": "3"
+      },
+      {
+       "text": "Ring of light",
+       "key": "4"
       },
       {
        "text": "Off",
@@ -1131,7 +1143,7 @@
       "Vulkan"
      ],
      "file": "src/moho/render/VisualPresetFeatures.cpp",
-     "help": "Direct3D 11, 12 and Vulkan: a hit on a shield sends a wave over the dome. The waves of several hits add up and cancel like waves on water, and carry on into overlapping shields.",
+     "help": "Direct3D 11, 12 and Vulkan: a hit on a shield sends a wave over the dome. The waves of several hits add up and cancel like waves on water, and carry on into overlapping shields. Choose its look: electric arcs, a lightning ring, bolts from the hit, or a plain ring of light.",
      "presets": {
       "original": "0",
       "balanced": "0",

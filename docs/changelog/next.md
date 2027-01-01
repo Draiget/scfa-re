@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`133d0b4`](https://github.com/Draiget/scfa-re/commit/133d0b46d337340d3b360fbd536723e68f681ca2) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`beaab2c`](https://github.com/Draiget/scfa-re/commit/beaab2c1f71a1caae65604e0a879a6a2a899f9cb) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 7 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 21
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 10 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 25
 
 ## Speed
 
@@ -30,9 +30,14 @@ On master, in no release yet. Last change 2027-01-01 · up to [`133d0b4`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Interface size enlarges everything, also mods and old windows that stayed small before <a href="https://github.com/Draiget/scfa-re/commit/897d559e3" title="Commit 897d559"><img src="badges/commit.svg" alt="commit 897d559" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> At a resolution below your display's, text and panels of the interface stay sharp and keep their size. <a href="https://github.com/Draiget/scfa-re/commit/65795dde9" title="Commit 65795dd"><img src="badges/commit.svg" alt="commit 65795dd" height="14" align="absmiddle"></a>
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> "Interface size follows the display" shows the size it comes to on your display, such as "On (150%)". <a href="https://github.com/Draiget/scfa-re/commit/910f8d24a" title="Commit 910f8d2"><img src="badges/commit.svg" alt="commit 910f8d2" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> The lobby now has a clear button for the weather and the time of day on the map's card. <a href="https://github.com/Draiget/scfa-re/commit/96085ce78" title="Commit 96085ce"><img src="badges/commit.svg" alt="commit 96085ce" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> A new button beside the ping buttons hides or changes the weather and sets the time of day during a game, only for you. <a href="https://github.com/Draiget/scfa-re/commit/9e1286738" title="Commit 9e12867"><img src="badges/commit.svg" alt="commit 9e12867" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The launcher's music plays on through the background battle, Skirmish and the lobbies, dialogs match the chosen theme, and closing a lobby returns to the launcher. [#1421](https://github.com/Draiget/scfa-re/pull/1421) <a href="https://github.com/Draiget/scfa-re/commit/7934a3281" title="Commit 7934a32"><img src="badges/commit.svg" alt="commit 7934a32" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Loss, resends and Reconnect are always those of the right player, also when the lobby had to change a name. <a href="https://github.com/Draiget/scfa-re/commit/81fa900d9" title="Commit 81fa900"><img src="badges/commit.svg" alt="commit 81fa900" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The battle behind the menu no longer shows chat lines of its computer players. <a href="https://github.com/Draiget/scfa-re/commit/c94e39dcb" title="Commit c94e39d"><img src="badges/commit.svg" alt="commit c94e39d" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The options window in a game no longer darkens the battle, and option descriptions are no longer cut off in a small window. <a href="https://github.com/Draiget/scfa-re/commit/1fecb5778" title="Commit 1fecb57"><img src="badges/commit.svg" alt="commit 1fecb57" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Your commander is selected at the start of a game again. <a href="https://github.com/Draiget/scfa-re/commit/e19dbb15d" title="Commit e19dbb1"><img src="badges/commit.svg" alt="commit e19dbb1" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The Reset, OK, Cancel and Apply buttons of the options window in a game are translated. <a href="https://github.com/Draiget/scfa-re/commit/beaab2c1f" title="Commit beaab2c"><img src="badges/commit.svg" alt="commit beaab2c" height="14" align="absmiddle"></a>
 
 ## Launcher
 
@@ -54,7 +59,9 @@ On master, in no release yet. Last change 2027-01-01 · up to [`133d0b4`](https:
 ## Graphics
 
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> With temporal anti-aliasing, AMD's FSR 3.1 can sharpen a smaller 3D resolution: console, ren_Upscaler 1. <a href="https://github.com/Draiget/scfa-re/commit/994447579" title="Commit 9944475"><img src="badges/commit.svg" alt="commit 9944475" height="14" align="absmiddle"></a>
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Hits on shields now send electric discharges over them in the faction's colour, and Options > Video > Shield waves offers four looks. <a href="https://github.com/Draiget/scfa-re/commit/b4aaabbe6" title="Commit b4aaabb"><img src="badges/commit.svg" alt="commit b4aaabb" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With two monitors on Vulkan, the second picture no longer freezes after changes of the resolution. <a href="https://github.com/Draiget/scfa-re/commit/4e480955e" title="Commit 4e48095"><img src="badges/commit.svg" alt="commit 4e48095" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> No more white zones on low ground when it rains or snows and the map is zoomed out. <a href="https://github.com/Draiget/scfa-re/commit/0308e5988" title="Commit 0308e59"><img src="badges/commit.svg" alt="commit 0308e59" height="14" align="absmiddle"></a>
 
 ## Network
 

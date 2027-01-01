@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "133d0b46d337340d3b360fbd536723e68f681ca2",
+  "commit": "beaab2c1f71a1caae65604e0a879a6a2a899f9cb",
   "areas": [
     {
       "name": "Speed",
@@ -168,6 +168,41 @@
           "commits": [
             "910f8d24a"
           ]
+        },
+        {
+          "type": "new",
+          "text": "The lobby now has a clear button for the weather and the time of day on the map's card.",
+          "commits": [
+            "96085ce78"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The options window in a game no longer darkens the battle, and option descriptions are no longer cut off in a small window.",
+          "commits": [
+            "1fecb5778"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Your commander is selected at the start of a game again.",
+          "commits": [
+            "e19dbb15d"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "A new button beside the ping buttons hides or changes the weather and sets the time of day during a game, only for you.",
+          "commits": [
+            "9e1286738"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The Reset, OK, Cancel and Apply buttons of the options window in a game are translated.",
+          "commits": [
+            "beaab2c1f"
+          ]
         }
       ]
     },
@@ -276,6 +311,20 @@
           "text": "With temporal anti-aliasing, AMD's FSR 3.1 can sharpen a smaller 3D resolution: console, ren_Upscaler 1.",
           "commits": [
             "994447579"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "No more white zones on low ground when it rains or snows and the map is zoomed out.",
+          "commits": [
+            "0308e5988"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Hits on shields now send electric discharges over them in the faction's colour, and Options > Video > Shield waves offers four looks.",
+          "commits": [
+            "b4aaabbe6"
           ]
         }
       ]
