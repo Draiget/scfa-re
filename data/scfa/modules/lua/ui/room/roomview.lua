@@ -1406,23 +1406,39 @@ function LobbyView:BuildMap(parent)
     self.mapAgain.Top:Set(function() return self.mapSizeText.Bottom() + Scale(12) end)
     self.mapPlayers = Line(12, C.muted, false, self.mapSizeText, 2)
     -- The game's weather and time of day (lobbyweather.lua) for everyone to read; a click opens the page to pick them.
-    self.mapWeather = Line(12, C.text, false, self.mapPlayers, 4)
-    self.mapWeatherOver = Theme.HitArea(self.mapWeather, function(_, event)
-        if event.Type == 'MouseEnter' or event.Type == 'MouseExit' then
-            view.mapWeather.over = event.Type == 'MouseEnter'
-            view:PaintWeather()
-        elseif event.Type == 'ButtonPress' and event.Modifiers.Left then
-            Theme.ClickSound()
-            LobbyWeather.Open(view)
-            return true
-        end
-        return false
+    self.mapWeather = Theme.Button(card, ' ', function() LobbyWeather.Open(view) end, 'secondary',
+        { icon = 'weather', height = 26, size = self.low and 10 or 11 })
+    -- Under the lines about the map; in the row of the caption, where the spawn chips need that room; and in a narrow
+    -- column's card beside Change map.
+    local inHead, column = not (stacked or self.low or self.tight), left
+    local function Half()
+        return math.floor((card.Width() - 2 * Scale(inset) - Scale(8)) / 2)
+    end
+    local function room()
+        return inHead and card.Width() - Scale(110) or self.tight and Half() or right() - column()
+    end
+    Theme.Clip(self.mapWeather.text)
+    self.mapWeather.text.Width:Set(function()
+        local button = self.mapWeather
+        return math.max(0, math.min(button.text.TextAdvance(), room() - button.icon.Width() - Scale(40)))
     end)
-    self.mapVersion = Line(12, C.subtle, false, self.mapWeather, 4)
+    if inHead then
+        self.mapWeather.Left:Set(function() return right() - self.mapWeather.Width() end)
+        self.mapWeather.Top:Set(function() return card.Top() + Scale(6) end)
+    elseif self.tight then
+        self.mapWeather.Left:Set(function() return card.Left() + Scale(inset) + Half() + Scale(8) end)
+        self.mapWeather.Width:Set(Half)
+        self.mapWeather.Height:Set(function() return self.changeMap.Height() end)
+        self.mapWeather.Top:Set(function() return self.changeMap.Top() end)
+    else
+        self.mapWeather.Left:Set(left)
+        self.mapWeather.Top:Set(function() return self.mapPlayers.Bottom() + Scale(6) end)
+    end
+    self.mapVersion = Line(12, C.subtle, false, (inHead or self.tight) and self.mapPlayers or self.mapWeather, 6)
     self.mapDescription = {}
     local above = self.mapVersion
     -- As many lines of it as the host's button leaves room for on a low window's small card.
-    for i = 1, self.low and math.max(0, math.min(3, math.floor((size - (self.api.IsHost() and 38 or 0) - 103) / 14))) or 3 do
+    for i = 1, self.low and math.max(0, math.min(3, math.floor((size - (self.api.IsHost() and 38 or 0) - 119) / 14))) or 3 do
         local line = Line(11, C.subtle, false, above, i == 1 and 8 or 1)
         self.mapDescription[i] = line
         above = line
@@ -1433,7 +1449,7 @@ function LobbyView:BuildMap(parent)
     self.changeMap.Left:Set(left)
     if self.tight then
         self.changeMap.Left:Set(function() return card.Left() + Scale(inset) end)
-        self.changeMap.Width:Set(function() return card.Width() - 2 * Scale(inset) end)
+        self.changeMap.Width:Set(Half)
     end
     if stacked or self.tight then
         -- under the spawn chips, which come after the description
@@ -1534,16 +1550,14 @@ local function DescriptionLines(text, width, count)
     return lines
 end
 
---- The line of the game's weather and time of day on the map's card: marked for the host and while one is set, lit under the
---- mouse, as it opens the page.
+--- The button for the game's weather and time of day on the map's card says what is set; it opens the page.
 function LobbyView:PaintWeather()
     local options = self.api.GameInfo().GameOptions
-    local line, host = self.mapWeather, self.api.IsHost()
+    local button, host = self.mapWeather, self.api.IsHost()
     if host and self.api.TellWithoutWeather then
         self.api.TellWithoutWeather()
     end
-    Theme.SetText(line, LobbyWeather.Short(options, host))
-    Theme.SetColor(line, line.over and C.text or (host or LobbyWeather.Choice(options).set) and C.accent or C.muted)
+    Theme.SetText(button.text, LobbyWeather.Short(options, host))
 end
 
 --- The sim-speed tip over a slot's column (simspeed.lua Describe), the whole game's after a player's.
@@ -1745,7 +1759,6 @@ function LobbyView:RefreshMap()
     end
     Theme.SetVisible(self.mapAgain, note and not coming)
     Theme.SetVisible(self.mapWeather, not (note and not coming)) -- the button's place
-    Theme.SetVisible(self.mapWeatherOver, not (note and not coming))
     -- A line made while another side is open would draw over it: the note waits for this one.
     if self.mapNote.text ~= (note or '') and not self.preview:IsHidden() then
         self.mapNote:SetText(note or '')

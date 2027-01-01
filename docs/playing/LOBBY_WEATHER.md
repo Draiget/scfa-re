@@ -4,7 +4,7 @@ The host of a lobby can pick the weather and the time of day that everyone in th
 
 ## Picking it
 
-In the lobby, click **Set weather and time** next to the map's picture; once something is picked, that line says what ("Thunderstorm, night"). The page has one row of choices for the weather and one for the time of day, and says in a sentence what the game will look like. Everyone can open it; only the host's clicks count. The same four choices are in the list of game options.
+In the lobby, click the button **Set weather and time** on the map's card; once something is picked, the button says what ("Thunderstorm, night"). The page has one row of choices for the weather and one for the time of day, and says in a sentence what the game will look like. Everyone can open it; only the host's clicks count. The same four choices are in the list of game options.
 
 | Weather | What everyone sees |
 |---|---|
