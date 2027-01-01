@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "0d58032158dabd5144373489fa07c6b6020d2764",
+  "commit": "910f8d24a06fed7dc569a4577001e0ac0eb1275b",
   "areas": [
     {
       "name": "Speed",
@@ -139,6 +139,13 @@
           "text": "At a resolution below your display's, text and panels of the interface stay sharp and keep their size.",
           "commits": [
             "65795dde9"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "\"Interface size follows the display\" shows the size it comes to on your display, such as \"On (150%)\".",
+          "commits": [
+            "910f8d24a"
           ]
         }
       ]
@@ -316,6 +323,9 @@
     "3e2970805",
     "bb8487fdd",
     "42db60206",
-    "7865b6cab"
+    "7865b6cab",
+    "8d73eb794",
+    "f103fa999",
+    "85e39cc93"
   ]
 }
