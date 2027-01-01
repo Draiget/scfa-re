@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`a7039d5`](https://github.com/Draiget/scfa-re/commit/a7039d5b74a0fce8ab55f9579e806f1b552636a6) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`c94e39d`](https://github.com/Draiget/scfa-re/commit/c94e39dcb39cf58122ffab153caafdf687cbd86b) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 10
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 11
 
 ## Speed
 
@@ -19,6 +19,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`a7039d5`](https:
 
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The launcher's music plays on through the background battle, Skirmish and the lobbies, dialogs match the chosen theme, and closing a lobby returns to the launcher. [#1421](https://github.com/Draiget/scfa-re/pull/1421) <a href="https://github.com/Draiget/scfa-re/commit/7934a3281" title="Commit 7934a32"><img src="badges/commit.svg" alt="commit 7934a32" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Loss, resends and Reconnect are always those of the right player, also when the lobby had to change a name. <a href="https://github.com/Draiget/scfa-re/commit/81fa900d9" title="Commit 81fa900"><img src="badges/commit.svg" alt="commit 81fa900" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The battle behind the menu no longer shows chat lines of its computer players. <a href="https://github.com/Draiget/scfa-re/commit/c94e39dcb" title="Commit c94e39d"><img src="badges/commit.svg" alt="commit c94e39d" height="14" align="absmiddle"></a>
 
 ## Launcher
 

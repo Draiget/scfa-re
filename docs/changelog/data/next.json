@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "a7039d5b74a0fce8ab55f9579e806f1b552636a6",
+  "commit": "c94e39dcb39cf58122ffab153caafdf687cbd86b",
   "areas": [
     {
       "name": "Speed",
@@ -69,6 +69,13 @@
           "text": "Loss, resends and Reconnect are always those of the right player, also when the lobby had to change a name.",
           "commits": [
             "81fa900d9"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "The battle behind the menu no longer shows chat lines of its computer players.",
+          "commits": [
+            "c94e39dcb"
           ]
         }
       ]
@@ -194,6 +201,9 @@
     "50facc321",
     "6b81dcb5b",
     "b953218bd",
-    "3e2970805"
+    "3e2970805",
+    "8d73eb794",
+    "f103fa999",
+    "85e39cc93"
   ]
 }
