@@ -41,7 +41,8 @@ script's fog and exposure.
 | Options > Video > Host's weather and time | `ren_LobbyEnvironment` | `1` On (default): what the lobby's host picked for everyone is shown. `0` Off: this player's own options, whatever the host picked. |
 | console only | `ren_Lightning` | `1` (default): a storm has lightning. `0`: heavy rain alone. |
 | console only | `ren_MapEnvironment` | `1` (default) takes the map's fog and exposure where the player has the fog (`ren_Atmosphere`) and HDR (`ren_Hdr`) on; `0` ignores them. |
-| console only | `ren_DayNightHour` | Holds the hour at a value from 0 to 24, for screenshots and for testing a map; `-1` (default) lets it run. |
+| The weather button beside the map's buttons in a game, or the console | `ren_DayNightHour` | Holds the hour at a value from 0 to 24; `-1` (default) lets it run. |
+| The same button, or the console | `ren_WeatherHold` | Holds the weather whatever the options, the map and the host say: `0` none, `1` rain, `2` snow, `3` storm; `-1` (default) leaves it to them. |
 | console only | `ren_DayNightMinutes` | Minutes of game time a whole day takes, overriding the map's; `0` (default) keeps the map's, or 30. |
 
 ## The environment file

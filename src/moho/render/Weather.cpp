@@ -183,6 +183,7 @@ namespace moho
     constexpr int kRain = WeatherClock::kRain;
     constexpr int kSnow = WeatherClock::kSnow;
     constexpr int kStorm = WeatherClock::kStorm;
+    constexpr float kPickedRamp = 4.0f; // at most so many seconds for the ground to follow a pick in the game
 
     /**
      * The kind to draw now: the player's own choice, or the map environment's for "from the map" and "changing".
@@ -646,8 +647,18 @@ namespace moho
   {
     const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     const CWldSession* const session = WLD_GetActiveSession();
-    const float ramp = std::max(Environment::Get().WeatherRamp(ren_Weather, ren_WeatherRampSeconds), 0.0f);
-    mClock.Advance(now, session != nullptr && session->IsStanding(), ActiveKind(), ramp);
+    const int kind = ActiveKind();
+    if (ren_WeatherHold != mHold) {
+      mHold = ren_WeatherHold;
+      mPicked = true;
+    } else if (kind != mKind) {
+      mPicked = false;
+    }
+    mKind = kind;
+    const float slow = std::max(Environment::Get().WeatherRamp(ren_Weather, ren_WeatherRampSeconds), 0.0f);
+    // what the player picks in the game shows soon, and doesn't leave its snow or its wet ground for minutes
+    const float ramp = mPicked ? std::min(slow, kPickedRamp) : slow;
+    mClock.Advance(now, session != nullptr && session->IsStanding(), kind, ramp);
     mLightning.Advance(mClock.Step(), Environment::Get().GameSeconds());
   }
 

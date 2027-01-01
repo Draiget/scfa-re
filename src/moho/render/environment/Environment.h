@@ -24,6 +24,7 @@ namespace moho
 
   extern int ren_DayNight;
   extern float ren_DayNightHour;
+  extern int ren_WeatherHold;
   extern float ren_DayNightMinutes;
   extern float ren_DayNightStep;
   extern int ren_MapEnvironment;

@@ -220,6 +220,9 @@ namespace moho
     std::int32_t mFieldHeight = 1;
 
     WeatherClock mClock;
+    int mHold = -1;       // ren_WeatherHold as last seen
+    int mKind = 0;        // the weather as last seen
+    bool mPicked = false; // that weather came or went by a pick in the game
     Lightning mLightning;
   };
 } // namespace moho

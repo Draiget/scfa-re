@@ -25,6 +25,7 @@ namespace moho
   float ren_DayNightHour = -1.0f;
   float ren_DayNightMinutes = 0.0f;
   float ren_DayNightStep = 0.25f;
+  int ren_WeatherHold = -1;
   int ren_MapEnvironment = 1;
   int ren_LobbyEnvironment = 1;
 
@@ -55,6 +56,12 @@ namespace moho
       "the fog's shafts and the hills' shadows are worked out again for each new direction; its colour changes "
       "every frame.",
       &ren_DayNightStep
+    );
+    TConVar<int> gTConVar_ren_WeatherHold(
+      "ren_WeatherHold",
+      "Weather: holds it at 0 none, 1 rain, 2 snow or 3 storm, whatever ren_Weather, the map or the lobby's host say; "
+      "-1 (the default) leaves it to them.",
+      &ren_WeatherHold
     );
     TConVar<int> gTConVar_ren_MapEnvironment(
       "ren_MapEnvironment",
@@ -527,6 +534,9 @@ namespace moho
     const int own
   ) const noexcept
   {
+    if (ren_WeatherHold >= 0) {
+      return std::min(ren_WeatherHold, kWeatherFromMap - 1);
+    }
     if (mHostWeather == environment::LobbyWeather::Fixed || mHostWeather == environment::LobbyWeather::Changing) {
       return static_cast<int>(mHostNow.kind);
     }
@@ -558,6 +568,9 @@ namespace moho
     const int own
   ) const noexcept
   {
+    if (ren_WeatherHold >= 0) {
+      return 1.0f;
+    }
     if (mHostWeather == environment::LobbyWeather::Fixed || mHostWeather == environment::LobbyWeather::Changing) {
       return mHostNow.amount;
     }

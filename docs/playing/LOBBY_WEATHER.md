@@ -31,6 +31,10 @@ Weather needs Direct3D 9, Direct3D 12 or Vulkan. On Direct3D 11 the time of day 
 
 A strike lights the land in one soft rise and fall, and two strikes are at least 0.7 seconds apart. The console command `ren_Lightning 0` turns the lightning off and keeps the rain.
 
+## Changing it during the game
+
+With the updated visuals on (Options > Interface), a button with a cloud and a sun stands right of the four ping buttons beside the map. A left click opens a small window that picks the weather and the hour, 0:00 to 24:00; the window can be moved and stays open while you play. A right click hides the weather at once, or shows it again (rain, where the game has none). Only you see what you pick, it wins over the options, the map and the host, and the next game starts without it. **Auto** in the window gives the choice back. On Direct3D 11 the window sets only the hour.
+
 ## Players without it
 
 A player on FAF's own engine, or on an older version of this one, plays along and sees the map as always. Nobody is turned away and the game can start. The page lists these players for the host, and the chat names them when the host picks something.

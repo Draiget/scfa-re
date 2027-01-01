@@ -148,6 +148,7 @@ add_executable(scfa_lua_tests EXCLUDE_FROM_ALL
   LuaLobbyWeatherTests.cpp
   LuaMarkerPlateTests.cpp
   LuaSignsTests.cpp
+  LuaSkyWindowTests.cpp
   LuaChromeTests.cpp
   LuaLobbyLanFilesTests.cpp
   LuaLanModTests.cpp
