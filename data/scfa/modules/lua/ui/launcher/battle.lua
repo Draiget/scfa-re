@@ -412,6 +412,12 @@ end
 --- In the battle, or while it loads: keeps launcher:<method>(unpack(args)) for the front end's launcher and ends the
 --- battle (true then); otherwise false, and the caller goes on. While it ends already, the newer action is kept.
 function Leave(method, args)
+    -- The player's last choice counts: a game that waits for a check of the game files is not started after it. A
+    -- window over the page (OpenScreen) is no such choice.
+    local launcher = import('/scfa/modules/lua/ui/launcher/launcher.lua').Current()
+    if method ~= 'ShowPage' and launcher and launcher.updates then
+        launcher.updates:DropWaiting()
+    end
     local phase = Phase()
     if phase == 'idle' then
         return false

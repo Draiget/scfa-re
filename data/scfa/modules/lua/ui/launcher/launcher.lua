@@ -2989,6 +2989,18 @@ function Launcher:OpenHostDialog(opts)
     end
 end
 
+-- Front-end data, for the launcher that may follow this one: when FAF was asked to host or join a game, until it answers.
+local kAskedFafKey = 'scfa_asked_faf'
+-- FAF answers within a second or two. One that never answers keeps the background battle away no longer than this.
+local kFafAnswerSeconds = 30
+-- How long the line that says why a game didn't start stands before the background battle may start.
+local kReadSeconds = 10
+
+local function AskedFaf()
+    local ok, at = pcall(GetFrontEndData, kAskedFafKey)
+    return ok and type(at) == 'number' and at or nil
+end
+
 --- Hosts `request` on FAF. On another featured mod than the loaded one, the game goes to its files first and hosts it
 --- there (RestartOn keeps the request for it).
 function Launcher:HostRequest(request)
@@ -3027,7 +3039,7 @@ function Launcher:HostRequest(request)
         return false, T('FAF refused: %s', EngineSays(why))
     end
     self.lastError = false
-    self.askedFaf = true
+    SetFrontEndData(kAskedFafKey, GetSystemTimeSeconds())
     return true
 end
 
@@ -3047,13 +3059,13 @@ local kFafReasons = {
 --- FAF answers a request to host or join with the game's start, or says why not: that is shown as any other refusal
 --- (status.refusal). The engine forgets the last refusal with each request.
 function Launcher:TakeFafAnswer(status)
-    if not self.askedFaf then
+    if not AskedFaf() then
         return
     end
     if status.match ~= 'idle' or status.lobby ~= 'signedin' then
-        self.askedFaf = false
+        SetFrontEndData(kAskedFafKey, false)
     elseif (status.refusal or '') ~= '' then
-        self.askedFaf = false
+        SetFrontEndData(kAskedFafKey, false)
         local reason = kFafReasons[status.refusal]
         self.lastError = T('FAF refused: %s', reason and T(reason) or EngineSays(status.refusal))
         JoinObserve.Clear()
@@ -3777,7 +3789,7 @@ function Launcher:Resume(status)
         end
         if ok == 'go' then
             ok, why = FafOnline_Host(resume)
-            self.askedFaf = ok and true or false
+            SetFrontEndData(kAskedFafKey, ok and GetSystemTimeSeconds() or false)
         end
         self.resumed = 'host ' .. tostring(ok)
         resumedThisStart = self.resumed
@@ -3932,7 +3944,7 @@ function Launcher:Join(game, password, modsAsked)
     end
     if ok then
         self.lastError = false
-        self.askedFaf = game.source ~= 'server'
+        SetFrontEndData(kAskedFafKey, game.source ~= 'server' and GetSystemTimeSeconds() or false)
         LOG('LAUNCHER: joining game ' .. game.uid .. (JoinObserve.Pending() and ' as an observer' or ''))
     else
         JoinObserve.Clear()
@@ -4249,10 +4261,37 @@ function Launcher:GetReplay(work)
     end)
 end
 
+--- Whether a game the player chose goes on by itself in a moment: FAF's or the room server's answer is on its way, or
+--- the game files are checked or put into place for it. The status says nothing of these (its match is 'idle').
+function Launcher:GameComing()
+    local asked = AskedFaf()
+    if asked and GetSystemTimeSeconds() - asked < kFafAnswerSeconds then
+        return true
+    end
+    local room = rawget(_G, 'FafOnline_Room') and FafOnline_Room()
+    if room and not room.id and room.busy then
+        return true
+    end
+    return self.updates and self.updates:HoldsAction() or false
+end
+
+--- Whether the menus say why a game didn't start (the page's error line, a notice of the game files) and the player has
+--- had no time to read it yet. The battle builds the menus again, without either.
+function Launcher:SaysWhy()
+    if self.lastError ~= self.errorSeen then
+        self.errorSeen, self.errorSeenAt = self.lastError, GetSystemTimeSeconds()
+    end
+    if self.lastError and GetSystemTimeSeconds() - self.errorSeenAt < kReadSeconds then
+        return true
+    end
+    return self.notify and self.notify:Shows('update') or false
+end
+
 --- The background battle again after an action that ended it, once what that opened or fetches is over.
 function Launcher:BattleOnceFree()
     ForkThread(function()
-        while current == self and (self:Busy() or next(self.replaysComing or {}) or Battle.MatchUnderway()) do
+        while current == self and (self:Busy() or self:GameComing() or self:SaysWhy() or next(self.replaysComing or {}) or
+            Battle.MatchUnderway()) do
             WaitSeconds(0.25)
         end
         if current == self then
@@ -4287,7 +4326,13 @@ function Launcher:MaybeStartBattle()
             end
         end
         launcher.battleStartScheduled = false
-        if current == launcher and not launcher.screen and Battle.MayStart() then
+        if current ~= launcher or launcher.screen or not Battle.MayStart() then
+            return
+        end
+        -- A battle builds the menus again: a game chosen since this start was planned goes first.
+        if launcher:GameComing() or launcher:SaysWhy() then
+            launcher:BattleOnceFree()
+        else
             Battle.Start()
         end
     end)

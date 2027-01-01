@@ -422,6 +422,7 @@ namespace
         function RunForked() local list = forked forked = {} for _, fn in list do fn() end end
         busy = false
         function launcher:Busy() return busy end
+        function launcher:GameComing() return coming == true or updates:HoldsAction() end
         restarts = {}
         function launcher:RestartOn(mod, action) table.insert(restarts, mod .. ' ' .. action.kind) return true end
         updates = Create(launcher)
@@ -471,8 +472,11 @@ namespace
     Run("Staged() busy = true updates:PollGameFiles()");
     Run("busy = false status.match = 'preparing' updates:PollGameFiles()");
     Run("status.match = nil queues.state = 'searching' updates:PollGameFiles()");
+    // FAF's answer to a host or join is on its way.
+    Run("queues.state, coming = 'idle', true updates:PollGameFiles()");
     // Options changed and not applied yet.
     Run(R"(
+      coming = false
       queues.state, changed = 'idle', 1
       launcher.page = 'options'
       launcher.optionsView = { pending = {}, Changed = function() return changed end }
@@ -691,6 +695,12 @@ namespace
     EXPECT_EQ(Num("return rebuilds"), 1.0);
     EXPECT_EQ(Str("return frontEnd.scfa_gamefiles_applied.after.method"), "HostRequest");
     EXPECT_FALSE(Bool("return hosted ~= nil"));
+    // The menus that are about to go poll once more: the host stays for the next ones.
+    Run("updates:PollGameFiles() RunForked()");
+    EXPECT_FALSE(Bool("return hosted ~= nil"));
+    Run("updates = Create(launcher) updates:PollGameFiles() RunForked()");
+    Run("files = { state = 'ready', result = 'current 3842' } updates:PollGameFiles() RunForked()");
+    EXPECT_EQ(Str("return hosted"), "n");
   }
 
   /**
@@ -708,6 +718,66 @@ namespace
     // The next host checks again.
     Run("launcher:HostRequest({ title = 'g' })");
     EXPECT_EQ(Num("return checks"), 2.0);
+  }
+
+  /**
+   * The menus are built again while a check runs for a host: the battle behind them starts or shows, or the window's
+   * scale changes. The host goes on from the new ones, whatever became of the check in between.
+   */
+  TEST_F(
+    LuaLauncherMatchCheck,
+    AHostOutlivesTheMenusItWasAskedFrom
+  )
+  {
+    for (const char* const between :
+         {"",
+          "files = { state = 'ready', result = 'current 3841' }",
+          "FafGameFiles_Update = function() return false, 'no init file' end files = { state = 'idle' }"}) {
+      SCOPED_TRACE(between);
+      Run(
+        "local update = FafGameFiles_Update hosted, now, frontEnd, files = nil, 0, {}, { state = 'idle' }"
+        " updates = Create(launcher) launcher:HostRequest({ title = 'k' }) updates:PollGameFiles()"
+        " assert(updates:HoldsAction() and not hosted) " +
+        std::string(between) +
+        " now = 20 updates = Create(launcher) assert(updates:HoldsAction()) updates:PollGameFiles()"
+        " files = { state = 'ready', result = 'current 3841' } updates:PollGameFiles() RunForked()"
+        " FafGameFiles_Update = update"
+      );
+      EXPECT_EQ(Str("return hosted"), "k");
+      EXPECT_FALSE(Bool("return updates:HoldsAction()"));
+      // Once: the next menus have nothing left to do.
+      EXPECT_FALSE(Bool("updates = Create(launcher) return updates:HoldsAction()"));
+    }
+  }
+
+  TEST_F(
+    LuaLauncherMatchCheck,
+    AHostTheNextMenusFindAnUpdateForGoesInWithIt
+  )
+  {
+    Run("launcher:HostRequest({ title = 'u' }) files = { state = 'ready', result = 'staged 3842' }");
+    Run("updates = Create(launcher) updates:PollGameFiles() updates:PollGameFiles()");
+    EXPECT_EQ(Num("return applies"), 1.0);
+    EXPECT_EQ(Str("return frontEnd.scfa_gamefiles_applied.after.method"), "HostRequest");
+    EXPECT_TRUE(Bool("return updates:HoldsAction()")); // the menus are about to be built on the new files
+  }
+
+  /**
+   * One that waited before a game of the player's own is none they still want.
+   */
+  TEST_F(
+    LuaLauncherMatchCheck,
+    AHostFromLongAgoIsDropped
+  )
+  {
+    Run("launcher:HostRequest({ title = 'o' }) now = 61 updates = Create(launcher)");
+    EXPECT_FALSE(Bool("return updates:HoldsAction()"));
+    // Nor one of a player who signed out meanwhile, or who chose something else.
+    Run("launcher:HostRequest({ title = 'o' }) status.signIn = 'signedout' updates = Create(launcher)");
+    Run("updates:PollGameFiles()");
+    EXPECT_FALSE(Bool("return updates:HoldsAction()"));
+    Run("status.signIn = 'signedin' launcher:HostRequest({ title = 'o' }) updates:DropWaiting()");
+    EXPECT_FALSE(Bool("updates = Create(launcher) return updates:HoldsAction()"));
   }
 
   /**
@@ -875,6 +945,8 @@ namespace
             return { GetOption = function(key) return options[key] end }
           elseif path == '/lua/UserMusic.lua' then
             return music
+          elseif path == '/scfa/modules/lua/ui/launcher/launcher.lua' then
+            return { Current = function() end }
           end
           return {}
         end

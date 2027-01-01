@@ -25,6 +25,7 @@ namespace
         data = {}
         function GetFrontEndData(key) return data[key] end
         function SetFrontEndData(key, value) data[key] = value end
+        function GetSystemTimeSeconds() return 0 end
         function SessionIsActive() return session ~= nil end
         function SessionGetScenarioInfo() return { Options = { ScfaMenuBattle = session == 'menu' } } end
         exits, calls = 0, 0
@@ -112,6 +113,9 @@ namespace
           end } end
           if path == '/scfa/modules/lua/ui/launcher/joinobserve.lua' then
             return { Uid = noop, Clear = noop, Pending = function() return false end }
+          end
+          if path == '/scfa/modules/lua/ui/launcher/launcher.lua' then
+            return { Current = function() return Current and Current() end }
           end
           if path == '/scfa/modules/lua/ui/launcher/roombox.lua' then
             return { Now = function() return roomServer end, Follow = noop }
@@ -549,7 +553,7 @@ namespace
       function After()
         session, said = nil, nil
         NewLauncher({ page = 'coop', root = { Destroy = noop }, StopSounds = noop,
-          updates = { ApplyGameFiles = function() return false, 'lua.nx2 is in use' end },
+          updates = { ApplyGameFiles = function() return false, 'lua.nx2 is in use' end, DropWaiting = noop },
           notify = { Add = function(self, kind, title, text) said = text end } }):ResumeAfterBattle(battle.TakePending(Launcher))
       end
       refusal = 'a search for a match is running'
@@ -1275,6 +1279,123 @@ namespace
     )");
   }
 
+  /**
+   * A host or join is on its way while the status still says 'idle': FAF hasn't answered yet, or the game files are
+   * checked first. A battle that started then built the menus again and the game was lost.
+   */
+  TEST_F(
+    LuaLauncherAfterBattle,
+    TheBattleWaitsForTheGameThePlayerChose
+  )
+  {
+    Run(R"(
+      function GetSystemTimeSeconds() return clock end
+      refusal = ''
+      function FafOnline_Status() return { loadedMod = 'faf', match = match, lobby = 'signedin', refusal = refusal } end
+      function FafOnline_Host() return true end
+      function FafOnline_Join() return true end
+      Launcher.AskForMods = noop
+      for _, choice in { 'HostRequest', 'Join' } do
+        battle.Leave, leaves = function() return false end, battle.Leave
+        local function Ask()
+          battle.FrontEnd()
+          threads, starts, data = {}, 0, {}
+          CreateUI()
+          local launcher = Current()
+          launcher.updates, launcher.resume = nil, nil
+          launcher[choice](launcher, { title = 'a game', uid = 7, featuredMod = 'faf' })
+          return launcher
+        end
+        -- FAF answers late, by a refusal; the start planned before the request gives way too.
+        local launcher = Ask()
+        Wait(10)
+        assert(starts == 0, choice)
+        refusal = 'bad_password'
+        launcher:TakeFafAnswer(FafOnline_Status())
+        Wait(9) -- the player reads why
+        assert(starts == 0 and launcher.lastError, choice)
+        Wait(2)
+        assert(starts == 1, choice)
+        -- It never answers.
+        refusal = ''
+        Ask()
+        Wait(29)
+        assert(starts == 0, choice)
+        Wait(2)
+        assert(starts == 1, choice)
+        -- The files are checked first.
+        launcher = Ask()
+        local held = true
+        SetFrontEndData('scfa_asked_faf', false)
+        launcher.updates = { HoldsAction = function() return held end }
+        Wait(60)
+        assert(starts == 0, choice)
+        held = false
+        Wait(1)
+        assert(starts == 1, choice)
+        -- The menus are built again (the window's scale) before FAF refuses: the next ones wait, and say so.
+        Ask()
+        CreateUI()
+        launcher = Current()
+        launcher.updates = nil
+        Wait(10)
+        assert(starts == 0, choice)
+        refusal = 'bad_password'
+        launcher:TakeFafAnswer(FafOnline_Status())
+        assert(launcher.lastError, choice)
+        Wait(11)
+        assert(starts == 1, choice)
+        refusal = ''
+        -- A notice says that the files could not be checked.
+        launcher = Ask()
+        SetFrontEndData('scfa_asked_faf', false)
+        local shown = true
+        launcher.notify = { Shows = function(_, kind) return shown and kind == 'update' end }
+        Wait(20)
+        assert(starts == 0, choice)
+        shown = false
+        Wait(1)
+        assert(starts == 1, choice)
+        battle.Leave = leaves
+      end
+    )");
+  }
+
+  TEST_F(
+    LuaLauncherAfterBattle,
+    TheBattleWaitsForTheRoomServer
+  )
+  {
+    Run(R"(
+      room = { busy = true }
+      function FafOnline_Room() return room end
+      function Launcher:MakeRoom() end
+      Choose('running', 'MakeRoom')
+      Wait(20)
+      assert(starts == 0)
+      room = { busy = false, refusal = 'full' }
+      Wait(1)
+      assert(starts == 1)
+    )");
+  }
+
+  /**
+   * A game that still waits for its files gives way to what the player does next, not to a window over the page.
+   */
+  TEST_F(
+    LuaLauncherAfterBattle,
+    WhatThePlayerDoesNextDropsAWaitingGame
+  )
+  {
+    Run(R"(
+      dropped = 0
+      CreateUI()
+      Current().updates = { DropWaiting = function() dropped = dropped + 1 end, HoldsAction = noop }
+      assert(not battle.Leave('ShowPage', {}) and dropped == 0)
+      assert(not battle.Leave('Skirmish', {}) and dropped == 1)
+    )");
+  }
+
   TEST_F(
     LuaLauncherAfterBattle,
     TheLastChoiceCountsAndOneThatIsNoneIsDropped
@@ -1560,7 +1681,7 @@ namespace
       function FafGameFiles_State() return { state = 'ready', key = 'mod-coop' } end
       function FafOnline_SwitchTo() switches = switches + 1 return true end
       launcher = NewLauncher({ page = 'coop', root = { Destroy = noop }, StopSounds = noop, Refresh = noop,
-        updates = { SafeToRebuild = function() return safe end } })
+        updates = { SafeToRebuild = function() return safe end, DropWaiting = noop } })
       SetCurrent(launcher)
       ok = launcher:RestartOn('coop', { kind = 'coopsolo' })
       hasFiles = false

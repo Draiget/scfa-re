@@ -117,6 +117,8 @@ namespace
     LoadLauncherLang();
     Run(R"LUA(
       function LOG() end
+      function GetSystemTimeSeconds() return 0 end
+      function SetFrontEndData() end
       function FafOnline_Status() return { loadedMod = 'faf' } end
       function FafOnline_Join() sent = true return accepted, 'refused' end
       function FafOnline_JoinServer() return true end
