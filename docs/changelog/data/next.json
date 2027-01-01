@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "051b21d680aa1e86951b1ce57b328bc993aa5b10",
+  "commit": "a316fc23fe76354e7eccc8f6b7d2c6f8a8b323b0",
   "areas": [
     {
       "name": "Speed",
@@ -169,6 +169,13 @@
           "text": "The ping to a game server is shown as unknown until it is measured, not as 100 ms.",
           "commits": [
             "ba9e311dc"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "When a player can't join a room, the game's log now says which network messages were lost and why.",
+          "commits": [
+            "ed4c05c60"
           ]
         }
       ]

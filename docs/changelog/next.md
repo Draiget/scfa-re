@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-01 · up to [`051b21d`](https://github.com/Draiget/scfa-re/commit/051b21d680aa1e86951b1ce57b328bc993aa5b10) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
+On master, in no release yet. Last change 2027-01-01 · up to [`a316fc2`](https://github.com/Draiget/scfa-re/commit/a316fc23fe76354e7eccc8f6b7d2c6f8a8b323b0) · changes since [2026.12.007](2026.12.007.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2026.12.007...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 12
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 3 &nbsp; <img src="badges/faster.svg" alt="Faster" height="18" align="absmiddle"> 6 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 13
 
 ## Speed
 
@@ -42,6 +42,7 @@ On master, in no release yet. Last change 2027-01-01 · up to [`051b21d`](https:
 - <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> A room's lobby can run on one server and its game on another; the game moves you there by itself. <a href="https://github.com/Draiget/scfa-re/commit/f41bba00b" title="Commit f41bba0"><img src="badges/commit.svg" alt="commit f41bba0" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The game sends less needless data, most of all to players of the original game, as packets aren't sent again too soon. <a href="https://github.com/Draiget/scfa-re/commit/8386d101b" title="Commit 8386d10"><img src="badges/commit.svg" alt="commit 8386d10" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> The ping to a game server is shown as unknown until it is measured, not as 100 ms. <a href="https://github.com/Draiget/scfa-re/commit/ba9e311dc" title="Commit ba9e311"><img src="badges/commit.svg" alt="commit ba9e311" height="14" align="absmiddle"></a>
+- <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> When a player can't join a room, the game's log now says which network messages were lost and why. <a href="https://github.com/Draiget/scfa-re/commit/ed4c05c60" title="Commit ed4c05c"><img src="badges/commit.svg" alt="commit ed4c05c" height="14" align="absmiddle"></a>
 
 ## Lua API and mods
 
