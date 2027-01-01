@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-01",
   "previous": "2026.12.007",
-  "commit": "ea83fedb3b5e46d39e9bff370bbee64a63a090d4",
+  "commit": "897d559e36c7ef2ca2a7d835630b9830899d9c88",
   "areas": [
     {
       "name": "Speed",
@@ -118,6 +118,13 @@
           "text": "The battle behind the menu no longer shows chat lines of its computer players.",
           "commits": [
             "c94e39dcb"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Interface size enlarges everything, also mods and old windows that stayed small before",
+          "commits": [
+            "897d559e3"
           ]
         }
       ]
@@ -262,7 +269,7 @@
       "entries": [
         {
           "type": "new",
-          "text": "**2 new Lua functions** for mods and interface scripts: `ScfaAudio_KeepLauncherMusicOnExit`, `ScfaAudio_SetLauncherMusic`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
+          "text": "**3 new Lua functions** for mods and interface scripts: `ScfaAudio_KeepLauncherMusicOnExit`, `ScfaAudio_SetLauncherMusic`, `ScfaUi_InterfaceSize`. [What each one does](https://github.com/Draiget/scfa-re/blob/master/docs/reference/lua-added.md).",
           "made": "lua"
         }
       ]
