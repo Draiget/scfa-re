@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <memory>
@@ -13,8 +14,12 @@
 #include <utility>
 #include <vector>
 
+#include "moho/ai/CAiBrain.h"
+#include "moho/ai/CAiReconDBImpl.h"
 #include "moho/collision/CColPrimitiveBase.h"
 #include "moho/entity/Entity.h"
+#include "moho/entity/EntityCategoryReflection.h"
+#include "moho/entity/EntityDb.h"
 #include "moho/resource/blueprints/RUnitBlueprint.h"
 #include "moho/sim/CArmyImpl.h"
 #include "moho/sim/COGrid.h"
@@ -22,12 +27,15 @@
 #include "moho/sim/STIMap.h"
 #include "moho/unit/tasks/PatrolSearch.h"
 #include "platform/PlatformDefines.h"
+#include "scfa/core/containers/ReadArchive.h"
+#include "scfa/core/containers/WriteArchive.h"
 #include "../sim/LoneUnit.h"
 
 namespace moho
 {
   extern bool sim_GatherOccupiedCells; // COGrid.cpp
   extern bool sim_GatherProjectileCells;
+  extern bool sim_PatrolUnitBlocks;
 }
 
 #if defined(SCFA_OCCUPATION_DELETE_TRACE)
@@ -1463,6 +1471,384 @@ namespace
       const std::uint32_t place = static_cast<const moho::CollisionShapeBase&>(*unit).Place();
       ASSERT_TRUE(place < 800u || place == moho::CUnitCells::kNoPlace) << "after " << i << " units that came and went";
     }
+    moho::sim_GridUnitCellsCheck = false;
+  }
+
+  /**
+   * What an exact save writes of the grid.
+   */
+  std::string SavedOrder(
+    const moho::EntityOccupationManager& manager,
+    const moho::EntityDB& entities
+  )
+  {
+    const std::shared_ptr<std::FILE> file(std::tmpfile(), &std::fclose);
+    const std::unique_ptr<scfa::WriteArchive> archive(scfa::CreateBinaryWriteArchive(file));
+    manager.SaveBucketOrder(archive.get(), entities);
+    archive->Close();
+    std::string bytes(static_cast<std::size_t>(std::ftell(file.get())), '\0');
+    std::rewind(file.get());
+    bytes.resize(std::fread(bytes.data(), 1u, bytes.size(), file.get()));
+    return bytes;
+  }
+
+  void LoadOrder(
+    moho::EntityOccupationManager& manager,
+    const moho::EntityDB& entities,
+    const std::string& bytes
+  )
+  {
+    const std::shared_ptr<std::FILE> file(std::tmpfile(), &std::fclose);
+    (void)std::fwrite(bytes.data(), 1u, bytes.size(), file.get());
+    std::rewind(file.get());
+    const std::unique_ptr<scfa::ReadArchive> archive(scfa::CreateBinaryReadArchive(file));
+    manager.LoadBucketOrder(archive.get(), entities);
+  }
+
+  /**
+   * sim_GridUnitCells on and off in two grids with the same units, which move: an exact save of both is the same, byte
+   * for byte, and each loaded into a third finds the same units in the same order. A map whose count of cells is no
+   * power of two keeps its lists, before a load and after it.
+   */
+  void CheckCellsBesideLists(
+    const std::uint32_t worldX,
+    const std::uint32_t worldZ,
+    const bool regular
+  )
+  {
+    constexpr int kUnits = 400;
+    std::vector<std::unique_ptr<moho::CArmyImpl>> armies;
+    for (int index = 0; index < 5; ++index) {
+      armies.push_back(std::make_unique<moho::CArmyImpl>());
+      armies.back()->mConstDat.mArmyIndex = index;
+    }
+    struct Side
+    {
+      std::unique_ptr<moho::EntityOccupationManager> manager;
+      std::vector<GridShapePtr> units;
+      moho::EntityDB entities;
+
+      ~Side()
+      {
+        entities.mAllUnits.clear();
+      }
+    };
+    const auto make = [&](Side& side, const bool cells) {
+      moho::sim_GridUnitCells = cells;
+      side.manager = std::make_unique<moho::EntityOccupationManager>(worldX, worldZ);
+      for (int id = 0; id < kUnits; ++id) {
+        side.units.push_back(MakeGridShape(*side.manager, moho::ENTITYTYPE_Unit));
+        moho::Entity& unit = *side.units.back();
+        unit.id_ = id;
+        unit.ArmyRef = armies[static_cast<std::size_t>(id) % armies.size()].get();
+        side.entities.mAllUnits[static_cast<std::uint32_t>(id)] = &unit;
+      }
+    };
+    Side cells;
+    Side lists;
+    make(cells, true);
+    make(lists, false);
+    ASSERT_EQ(cells.manager->mUnitCells.IsOn(), regular);
+    ASSERT_EQ(cells.manager->mUnitListsOn, !regular);
+    ASSERT_FALSE(lists.manager->mUnitCells.IsOn());
+
+    std::mt19937 random(worldX * 1000u + worldZ);
+    const auto pick = [&random](const int low, const int high) {
+      return low + static_cast<int>(random() % static_cast<std::uint32_t>(high - low + 1));
+    };
+    const auto change = [&pick](std::initializer_list<Side*> sides) {
+      for (int move = 0; move < 300; ++move) {
+        const auto index = static_cast<std::size_t>(pick(0, kUnits - 1));
+        const float radius = static_cast<float>(pick(1, 9));
+        const moho::math::Vector3f to{static_cast<float>(pick(0, 400)), 0.0f, static_cast<float>(pick(0, 330))};
+        for (Side* const side : sides) {
+          moho::Entity& unit = *side->units[index];
+          unit.SetCollisionSphereShape({0.0f, 0.0f, 0.0f}, radius);
+          moho::VTransform place = unit.mVarDat.mCurTransform;
+          place.pos_ = to;
+          unit.SetPendingTransform(place, 0.0f);
+          unit.AdvanceCoords();
+        }
+      }
+    };
+    const auto compare = [&pick](const Side& a, const Side& b) {
+      int units = 0;
+      for (int query = 0; query < 200; ++query) {
+        moho::CollisionDBRect rect{};
+        rect.mStartX = static_cast<std::uint16_t>(pick(0, a.manager->mWidth - 1));
+        rect.mStartZ = static_cast<std::uint16_t>(pick(0, a.manager->mHeight - 1));
+        rect.mWidth = static_cast<std::uint16_t>(pick(1, 20));
+        rect.mHeight = static_cast<std::uint16_t>(pick(1, 20));
+        std::vector<int> ids[2];
+        for (const Side* const side : {&a, &b}) {
+          scfa::core::FastVectorN<moho::CollisionShapeBase*, 20> gathered;
+          (void)side->manager->GatherUnmarkedUnitsInRect(gathered, rect, moho::ENTITYTYPE_Unit, 2u);
+          for (moho::CollisionShapeBase* const shape : gathered) {
+            const moho::Entity& unit = *moho::CollisionShape<moho::Entity>::OwnerOf(shape);
+            if (unit.ArmyRef->mConstDat.mArmyIndex != 1) { // a gather of lists leaves out whole cells only
+              ids[side == &a ? 0 : 1].push_back(static_cast<int>(unit.id_));
+            }
+          }
+        }
+        ASSERT_EQ(ids[0], ids[1]) << "query " << query;
+        units += static_cast<int>(ids[0].size());
+      }
+      EXPECT_GT(units, 500);
+    };
+
+    for (int round = 0; round < 10; ++round) {
+      change({&cells, &lists});
+      moho::sim_GridUnitCells = true;
+      moho::sim_GridUnitCellsCheck = round % 2 != 0; // both kept in every other round
+      cells.manager->SettleUnitCells();
+      ASSERT_EQ(cells.manager->mUnitCells.IsOn(), regular);
+      compare(cells, lists);
+      const std::string saved = SavedOrder(*cells.manager, cells.entities);
+      ASSERT_GT(saved.size(), 10000u);
+      ASSERT_EQ(saved, SavedOrder(*lists.manager, lists.entities));
+
+      Side loaded;
+      moho::sim_GridUnitCellsCheck = false;
+      make(loaded, true);
+      change({&loaded}); // a load links its units in an order of its own
+      LoadOrder(*loaded.manager, loaded.entities, saved);
+      ASSERT_EQ(loaded.manager->mUnitCells.IsOn(), regular);
+      ASSERT_EQ(loaded.manager->mUnitListsOn, !regular);
+      ASSERT_EQ(SavedOrder(*loaded.manager, loaded.entities), saved);
+      for (int id = 0; id < kUnits; ++id) { // the save has the cells; the units bring their places along
+        moho::Entity& unit = *loaded.units[static_cast<std::size_t>(id)];
+        unit.mAABox = cells.units[static_cast<std::size_t>(id)]->mAABox;
+      }
+      loaded.manager->RefreshUnits();
+      moho::sim_GridUnitCellsCheck = true; // compares the bounds too, which a gather doesn't read
+      loaded.manager->SettleUnitCells();
+      const std::uint64_t wrongBefore = moho::EntityOccupationManager::UnitCellMismatches();
+      compare(loaded, lists);
+      EXPECT_EQ(moho::EntityOccupationManager::UnitCellMismatches(), wrongBefore);
+    }
+    moho::sim_GridUnitCells = true;
+    moho::sim_GridUnitCellsCheck = false;
+  }
+
+  TEST(
+    OccupationManagerGather,
+    UnitCellsAreSavedAsTheListsAre
+  )
+  {
+    CheckCellsBesideLists(256u, 128u, true);
+    CheckCellsBesideLists(256u, 256u, true);
+  }
+
+  TEST(
+    OccupationManagerGather,
+    OddMapsKeepTheirLists
+  )
+  {
+    CheckCellsBesideLists(384u, 256u, false);
+    CheckCellsBesideLists(256u, 320u, false);
+  }
+
+  /**
+   * A brain's units around a point with sim_GridUnitCells, which refuses by army and blueprint before it reads a unit,
+   * are those without: for each alliance, units of armies that became friends or enemies, of no blueprint or one past
+   * the cells' numbers, dead ones and ones the brain's army doesn't know among them.
+   */
+  TEST(
+    OccupationManagerGather,
+    ABrainFindsTheSameUnitsWithUnitCells
+  )
+  {
+    struct KnowsSome final : moho::CAiReconDBImpl
+    {
+      moho::ReconBlip* ReconGetBlip(
+        moho::Unit* const unit
+      ) const override
+      {
+        return unit->id_ % 5 != 0 ? reinterpret_cast<moho::ReconBlip*>(unit) : nullptr;
+      }
+    };
+    scfa::tests::SimStorage storage;
+    auto* const sim = reinterpret_cast<moho::Sim*>(storage.bytes);
+    const auto map = std::make_unique<moho::STIMap>(256u, 256u);
+    sim->mMapData = map.get();
+    new (&sim->mArmiesList) decltype(sim->mArmiesList)();
+    moho::sim_GridUnitCells = true;
+    moho::sim_GridUnitCellsCheck = false;
+    moho::COGrid grid(sim);
+    sim->mOGrid = &grid;
+    moho::EntityOccupationManager& manager = grid.mEntityOccupationManager;
+    KnowsSome known;
+    std::vector<std::unique_ptr<moho::CArmyImpl>> armies;
+    for (int index = 0; index < 66; ++index) { // the cells have bits for 63
+      armies.push_back(std::make_unique<moho::CArmyImpl>());
+      armies.back()->mConstDat.mArmyIndex = index;
+      sim->mArmiesList.push_back(armies.back().get());
+    }
+    moho::CArmyImpl& own = *armies[2];
+    own.AiReconDb = &known;
+    const std::unique_ptr<moho::CArmyImpl, void (*)(moho::CArmyImpl*)> notOwned(&own, [](moho::CArmyImpl* const army) {
+      army->AiReconDb = nullptr; // also when the test ends early
+    });
+    alignas(moho::CAiBrain) std::byte brainStorage[sizeof(moho::CAiBrain)]{};
+    auto* const brain = reinterpret_cast<moho::CAiBrain*>(brainStorage);
+    brain->mArmy = &own;
+    brain->mSim = sim;
+
+    std::mt19937 random(8811u);
+    const auto pick = [&random](const int low, const int high) {
+      return low + static_cast<int>(random() % static_cast<std::uint32_t>(high - low + 1));
+    };
+    std::vector<std::unique_ptr<moho::RUnitBlueprint>> blueprints;
+    for (const int ordinal : {0, 1, 2, 3, 65535, 65536 + 1}) {
+      blueprints.push_back(std::make_unique<moho::RUnitBlueprint>(nullptr, moho::RResId{}));
+      blueprints.back()->mBlueprintOrdinal = ordinal;
+    }
+    std::vector<std::unique_ptr<moho::Unit>> units;
+    for (int id = 0; id < 600; ++id) {
+      units.push_back(scfa::tests::LoneUnit());
+      moho::Unit& unit = *units.back();
+      unit.id_ = id;
+      const int army = pick(0, 11);
+      unit.ArmyRef = armies[static_cast<std::size_t>(army < 8 ? army : 54 + army)].get();
+      unit.BluePrint = id % 50 == 0 ? nullptr : blueprints[random() % blueprints.size()].get();
+      unit.mVarDat.mIsDead = id % 17 == 0 ? 1u : 0u;
+      unit.mSpatialGrid = &manager;
+      unit.mBucketFlags = moho::ENTITYTYPE_Unit;
+      unit.SetCollisionSphereShape({0.0f, 0.0f, 0.0f}, static_cast<float>(pick(1, 4)));
+      moho::VTransform place = unit.mVarDat.mCurTransform;
+      place.pos_ = {static_cast<float>(pick(0, 255)), 0.0f, static_cast<float>(pick(0, 255))};
+      unit.SetPendingTransform(place, 0.0f);
+      unit.AdvanceCoords();
+    }
+
+    int found = 0;
+    for (int round = 0; round < 600; ++round) {
+      if (round % 20 == 0) { // alliances change in a game
+        own.mVarDat.mAllies = {};
+        own.mVarDat.mEnemies = {};
+        own.mVarDat.mNeutrals = {};
+        for (unsigned int index = 0; index < armies.size(); ++index) {
+          auto& set = index == 2u || pick(0, 2) == 0 ? own.mVarDat.mAllies
+            : pick(0, 1) == 0                        ? own.mVarDat.mEnemies
+                                                     : own.mVarDat.mNeutrals;
+          (void)set.Add(index);
+        }
+      }
+      moho::EntityCategorySet category{};
+      for (const auto& blueprint : blueprints) {
+        if (pick(0, 1) == 0) {
+          (void)category.mBits.Add(static_cast<unsigned int>(blueprint->mBlueprintOrdinal));
+        }
+      }
+      const moho::math::Vector3f center{static_cast<float>(pick(-9, 264)), 0.0f, static_cast<float>(pick(-9, 264))};
+      const auto radius = static_cast<float>(pick(1, 99));
+      const moho::EAlliance alliances[] = {
+        moho::ALLIANCE_Ally, moho::ALLIANCE_Enemy, moho::ALLIANCE_Neutral, static_cast<moho::EAlliance>(-1)
+      };
+      for (const moho::EAlliance alliance : alliances) {
+        std::vector<const void*> results[2];
+        for (const bool cells : {false, true}) {
+          moho::sim_GridUnitCells = cells;
+          manager.SettleUnitCells();
+          ASSERT_EQ(manager.mUnitCells.IsOn(), cells);
+          moho::EntitySetTemplate<moho::Unit> set;
+          (void)moho::CollectUnitsAroundPointFiltered(brain, &set, &category, center, radius, alliance);
+          for (const auto& unit : set.mVec) {
+            results[cells].push_back(reinterpret_cast<const void*>(unit));
+          }
+          ASSERT_EQ(
+            moho::CountUnitsAroundPointFiltered(brain, &category, center, radius, alliance),
+            static_cast<int>(set.mVec.size())
+          );
+        }
+        found += static_cast<int>(results[0].size());
+        ASSERT_EQ(results[0], results[1]) << "round " << round << ", alliance " << static_cast<int>(alliance);
+      }
+    }
+    EXPECT_GT(found, 10000);
+  }
+
+  /**
+   * sim_GridUnitCellsCheck sees a difference between cells and lists in each kind of search: over a rectangle, along a
+   * line, and in the blocks of a patrol's search.
+   */
+  TEST(
+    OccupationManagerGather,
+    TheCheckOfUnitCellsSeesEverySearch
+  )
+  {
+    scfa::tests::SimStorage storage;
+    auto* const sim = reinterpret_cast<moho::Sim*>(storage.bytes);
+    const auto map = std::make_unique<moho::STIMap>(256u, 256u);
+    sim->mMapData = map.get();
+    moho::sim_GridUnitCells = true;
+    moho::sim_GridUnitCellsCheck = true;
+    moho::COGrid grid(sim);
+    moho::EntityOccupationManager& manager = grid.mEntityOccupationManager;
+    std::vector<GridShapePtr> units;
+    for (int i = 0; i < 2; ++i) { // both in the same one cell
+      units.push_back(MakeGridShape(manager, moho::ENTITYTYPE_Unit));
+      units.back()->SetCollisionSphereShape({0.0f, 0.0f, 0.0f}, 0.5f);
+      moho::VTransform place = units.back()->mVarDat.mCurTransform;
+      place.pos_ = {42.0f, 0.0f, 42.0f};
+      units.back()->SetPendingTransform(place, 0.0f);
+      units.back()->AdvanceCoords();
+    }
+    const int cell = 10 + (10 << manager.mGridWidthShift);
+    const auto wrongIn = [&](const auto& search) {
+      const std::uint64_t before = moho::EntityOccupationManager::UnitCellMismatches();
+      search();
+      return moho::EntityOccupationManager::UnitCellMismatches() - before;
+    };
+    const auto rectangle = [&] {
+      scfa::core::FastVectorN<moho::CollisionShapeBase*, 20> found;
+      moho::CollisionDBRect rect{};
+      rect.mWidth = rect.mHeight = 20u;
+      (void)manager.GatherUnmarkedUnitsInRect(found, rect, moho::ENTITYTYPE_Unit);
+    };
+    const auto around = [&] {
+      scfa::core::FastVectorN<moho::CollisionResult, 10> found;
+      moho::EntitiesAroundPoint(found, 20.0f, grid, moho::ENTITYTYPE_Unit, {42.0f, 0.0f, 42.0f});
+    };
+    const auto line = [&] {
+      scfa::core::FastVectorN<moho::EntityLineCollision, 10> found;
+      grid.GetEntityCollisionsInLine(found, {30.0f, 0.0f, 42.0f}, {60.0f, 0.0f, 42.0f});
+    };
+    const auto blocks = [&] {
+      moho::sim_PatrolUnitBlocks = true;
+      (void)manager.BeginUnitBlocks();
+      ASSERT_TRUE(manager.BeginUnitBlocks());
+      const auto blocksInRow = static_cast<std::uint32_t>((manager.mWidth + 7) / 8);
+      manager.FillUnitBlock(1u + blocksInRow, [](const moho::Entity&) {
+        return true;
+      });
+    };
+    for (const bool changed : {false, true, false}) {
+      moho::EntityCollisionCellNode* const first = manager.mUnitBuckets[cell];
+      ASSERT_TRUE(first != nullptr && first->next != nullptr);
+      if (changed) {
+        std::swap(first->owner, first->next->owner);
+      }
+      EXPECT_EQ(wrongIn(rectangle) != 0u, changed);
+      EXPECT_EQ(wrongIn(around) != 0u, changed);
+      EXPECT_EQ(wrongIn(line) != 0u, changed);
+      EXPECT_EQ(wrongIn(blocks) != 0u, changed);
+      if (changed) {
+        std::swap(first->owner, first->next->owner);
+      }
+      std::uint64_t& bits = manager.mUnitArmyBits[static_cast<std::size_t>(cell)]; // a search may pass over the cell
+      if (changed) {
+        bits ^= 1u;
+        EXPECT_NE(wrongIn(rectangle), 0u);
+        EXPECT_NE(wrongIn(line), 0u);
+        bits ^= 1u;
+        std::uint64_t& occupied = manager.mOccupiedBits[0][static_cast<std::size_t>(cell) >> 6u];
+        occupied ^= std::uint64_t{1} << (cell & 63);
+        EXPECT_NE(wrongIn(rectangle), 0u);
+        occupied ^= std::uint64_t{1} << (cell & 63);
+      }
+    }
+    units.clear();
     moho::sim_GridUnitCellsCheck = false;
   }
 

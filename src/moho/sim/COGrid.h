@@ -365,9 +365,18 @@ namespace moho
     }
 
     /**
-     * `sim_GridUnitCellsCheck`: the units of `rect` and what is kept of them against the lists and the units.
+     * `sim_GridUnitCellsCheck`: the units of `rect` and what is kept of them against the lists and the units; and of
+     * one cell, for a walk that isn't over a rectangle.
      */
     void CheckUnitCells(const CollisionDBRect& rect) const;
+    void CheckUnitCell(int bucketIndex) const;
+    [[nodiscard]] bool UnitCellAsListed(int bucketIndex) const noexcept;
+
+    /**
+     * Counts one comparison, and logs a GRIDCELLS mismatch with `what` differs when they aren't the same.
+     */
+    static void NoteUnitCells(bool same, const char* what, const CollisionDBRect& rect);
+    [[nodiscard]] static std::uint64_t UnitCellMismatches() noexcept;
 
     /**
      * Added in our engine implementation, 64-bit (`sim_PatrolCandidates`): for each block of 8 x 8 cells, the

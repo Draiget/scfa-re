@@ -4,6 +4,8 @@
 #include "moho/console/CConCommand.h"
 #include "moho/sim/FafGameVersion.h"
 
+#include <vector>
+
 namespace moho
 {
   class CUnitCommand;
@@ -522,28 +524,69 @@ namespace moho
 #if SCFA_ARCH_64BIT
         const EntityOccupationManager& grid = mBrain->mSim->mOGrid->mEntityOccupationManager;
         if (mCategory != nullptr && grid.mUnitCells.IsOn()) { // sim_GridUnitCells: reads only the units that can match
-          const float radiusSquared = mRadius * mRadius;
-          const auto test = [&](const CUnitCells::SUnit& found, const CUnitCells::SPlace& place) {
-            if (found.mKind != CUnitCells::kKindUnknown && !mCategory->mBits.Contains(found.mKind)) {
-              return;
-            }
-            Entity* const entity = CollisionShape<Entity>::OwnerOf(place.mShape);
-            const float deltaX = entity->mVarDat.mCurTransform.pos_.x - mCenter.x;
-            const float deltaZ = entity->mVarDat.mCurTransform.pos_.z - mCenter.z;
-            if (
-              !(radiusSquared > (deltaX * deltaX) + (deltaZ * deltaZ)) ||
-              !EntityCategory::HasBlueprint(entity->BluePrint, mCategory)
-            ) {
-              return;
-            }
-            if (Unit* const unit = Take(entity); unit != nullptr) {
-              take(unit);
-            }
-          };
-          (void)grid.ForEachUnitInRect(COGRID_AroundPointRect(mCenter, mRadius), ~WantedArmies(), test);
+          if (sim_GridUnitCellsCheck) {
+            CheckUnitCells();
+          }
+          ThroughUnitCells(take);
           return;
         }
 #endif
+        ThroughGather(take);
+      }
+
+#if SCFA_ARCH_64BIT // sim_GridUnitCells
+      template <class TTake>
+      void ThroughUnitCells(
+        TTake&& take
+      ) const
+      {
+        const EntityOccupationManager& grid = mBrain->mSim->mOGrid->mEntityOccupationManager;
+        const float radiusSquared = mRadius * mRadius;
+        const auto test = [&](const CUnitCells::SUnit& found, const CUnitCells::SPlace& place) {
+          if (found.mKind != CUnitCells::kKindUnknown && !mCategory->mBits.Contains(found.mKind)) {
+            return;
+          }
+          Entity* const entity = CollisionShape<Entity>::OwnerOf(place.mShape);
+          const float deltaX = entity->mVarDat.mCurTransform.pos_.x - mCenter.x;
+          const float deltaZ = entity->mVarDat.mCurTransform.pos_.z - mCenter.z;
+          if (
+            !(radiusSquared > (deltaX * deltaX) + (deltaZ * deltaZ)) ||
+            !EntityCategory::HasBlueprint(entity->BluePrint, mCategory)
+          ) {
+            return;
+          }
+          if (Unit* const unit = Take(entity); unit != nullptr) {
+            take(unit);
+          }
+        };
+        (void)grid.ForEachUnitInRect(COGRID_AroundPointRect(mCenter, mRadius), ~WantedArmies(), test);
+      }
+
+      /**
+       * sim_GridUnitCellsCheck: the units against the gather of all armies and blueprints, where each unit itself says
+       * whether it is wanted.
+       */
+      void CheckUnitCells() const
+      {
+        std::vector<const Unit*> kept;
+        std::vector<const Unit*> gathered;
+        ThroughUnitCells([&kept](const Unit* const unit) {
+          kept.push_back(unit);
+        });
+        ThroughGather([&gathered](const Unit* const unit) {
+          gathered.push_back(unit);
+        });
+        EntityOccupationManager::NoteUnitCells(
+          kept == gathered, "a brain's units around a point", COGRID_AroundPointRect(mCenter, mRadius)
+        );
+      }
+#endif
+
+      template <class TTake>
+      void ThroughGather(
+        TTake&& take
+      ) const
+      {
         scfa::core::FastVectorN<CollisionResult, 10> gatheredEntities{};
         EntitiesAroundPoint(gatheredEntities, mRadius, *mBrain->mSim->mOGrid, ENTITYTYPE_Unit, mCenter);
         for (const CollisionResult& hit : gatheredEntities) {

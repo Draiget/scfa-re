@@ -322,6 +322,9 @@ namespace
 
 #if SCFA_ARCH_64BIT
       if (manager.mUnitCells.IsOn()) { // sim_GridUnitCells
+        if (moho::sim_GridUnitCellsCheck) {
+          manager.CheckUnitCell(bucketIndex);
+        }
         manager.ForEachUnitShape(bucketIndex, [&](moho::CollisionShapeBase* const shape) {
           if (ClaimGatherShape(shape, useSharedMarks)) {
             outSpans.PushBack(shape);
@@ -934,18 +937,26 @@ namespace moho
     std::atomic<std::uint64_t> gGridCellsChecked{0u};
     std::atomic<std::uint64_t> gGridCellsWrong{0u};
 
-    void NoteGridCells(
-      const char* const what,
-      const CollisionDBRect& rect
-    )
-    {
-      if (gGridCellsWrong.fetch_add(1u, std::memory_order_relaxed) < 20u) {
-        scfa::Logf(
-          "GRIDCELLS mismatch: %s, cells %u %u and %u x %u", what, rect.mStartX, rect.mStartZ, rect.mWidth, rect.mHeight
-        );
-      }
-    }
   } // namespace
+
+  void EntityOccupationManager::NoteUnitCells(
+    const bool same,
+    const char* const what,
+    const CollisionDBRect& rect
+  )
+  {
+    gGridCellsChecked.fetch_add(1u, std::memory_order_relaxed);
+    if (!same && gGridCellsWrong.fetch_add(1u, std::memory_order_relaxed) < 20u) {
+      scfa::Logf(
+        "GRIDCELLS mismatch: %s, cells %u %u and %u x %u", what, rect.mStartX, rect.mStartZ, rect.mWidth, rect.mHeight
+      );
+    }
+  }
+
+  std::uint64_t EntityOccupationManager::UnitCellMismatches() noexcept
+  {
+    return gGridCellsWrong.load(std::memory_order_relaxed);
+  }
 
   CUnitCells::SUnit EntityOccupationManager::UnitInCell(
     CUnitCells::SUnit unit,
@@ -1049,6 +1060,45 @@ namespace moho
     RebuildUnitArmyBits();
   }
 
+  bool EntityOccupationManager::UnitCellAsListed(
+    const int bucketIndex
+  ) const noexcept
+  {
+    const EntityCollisionCellNode* node = mUnitBuckets[bucketIndex];
+    std::uint64_t armies = 0u;
+    bool same = true;
+    mUnitCells.Visit(bucketIndex, [&](const CUnitCells::SUnit& unit) {
+      const CUnitCells::SPlace& place = mUnitCells.PlaceOf(unit);
+      const Entity& entity = *CollisionShape<Entity>::OwnerOf(place.mShape);
+      const std::uint32_t kind =
+        entity.BluePrint != nullptr ? static_cast<std::uint32_t>(entity.BluePrint->mBlueprintOrdinal) : ~0u;
+      armies |= std::uint64_t{1} << unit.mArmy;
+      same = same && node != nullptr && node->owner == place.mShape &&
+        std::memcmp(&place.mBounds, &entity.mAABox, sizeof(place.mBounds)) == 0 &&
+        std::uint64_t{1} << unit.mArmy == UnitArmyBit(place.mShape) &&
+        unit.mKind == std::min<std::uint32_t>(kind, CUnitCells::kKindUnknown);
+      node = node != nullptr ? node->next : nullptr;
+    });
+    // The searches pass over a cell by these bits without a look at its units.
+    const auto bit = static_cast<std::uint32_t>(bucketIndex);
+    const bool occupied = ((mOccupiedBits[0][bit >> 6u] >> (bit & 63u)) & 1u) != 0u;
+    return same && node == nullptr && occupied == (armies != 0u) && mUnitArmyBits[bit] == armies;
+  }
+
+  void EntityOccupationManager::CheckUnitCell(
+    const int bucketIndex
+  ) const
+  {
+    if (!mUnitListsOn || !mUnitCells.IsOn()) {
+      return; // the switch came on in this step
+    }
+    CollisionDBRect cell{};
+    cell.mStartX = static_cast<std::uint16_t>(bucketIndex & (mWidth - 1));
+    cell.mStartZ = static_cast<std::uint16_t>(bucketIndex >> mGridWidthShift);
+    cell.mWidth = cell.mHeight = 1u;
+    NoteUnitCells(UnitCellAsListed(bucketIndex), "the units of one cell", cell);
+  }
+
   void EntityOccupationManager::CheckUnitCells(
     const CollisionDBRect& rect
   ) const
@@ -1066,6 +1116,7 @@ namespace moho
     for (int z = rect.mStartZ; z < endZ; ++z) {
       for (int x = rect.mStartX; x < endX; ++x) {
         const int bucket = x + (z << mGridWidthShift);
+        same = same && UnitCellAsListed(bucket);
         for (const EntityCollisionCellNode* node = mUnitBuckets[bucket]; node != nullptr; node = node->next) {
           if (tGatherVisits.Insert(node->owner)) {
             listed.push_back(node->owner);
@@ -1075,21 +1126,15 @@ namespace moho
           (x == rect.mStartX ? CUnitCells::kFirstColumn : 0u) | (z == rect.mStartZ ? CUnitCells::kFirstRow : 0u)
         );
         mUnitCells.VisitNew(bucket, edge, wrapped, [&](const CUnitCells::SUnit& unit) {
-          const CUnitCells::SPlace& place = mUnitCells.PlaceOf(unit);
-          const Entity& entity = *CollisionShape<Entity>::OwnerOf(place.mShape);
-          const std::uint32_t kind =
-            entity.BluePrint != nullptr ? static_cast<std::uint32_t>(entity.BluePrint->mBlueprintOrdinal) : ~0u;
-          same = same && std::memcmp(&place.mBounds, &entity.mAABox, sizeof(place.mBounds)) == 0 &&
-            std::uint64_t{1} << unit.mArmy == UnitArmyBit(place.mShape) &&
-            unit.mKind == std::min<std::uint32_t>(kind, CUnitCells::kKindUnknown);
-          kept.push_back(place.mShape);
+          kept.push_back(mUnitCells.PlaceOf(unit).mShape);
         });
       }
     }
-    gGridCellsChecked.fetch_add(1u, std::memory_order_relaxed);
-    if (!same || listed != kept) {
-      NoteGridCells(same ? "other units or another order" : "another box, army or blueprint", rect);
-    }
+    NoteUnitCells(
+      same && listed == kept,
+      same ? "other units or another order" : "a cell with other units, or another box, army or blueprint",
+      rect
+    );
   }
 #endif
 
@@ -2119,6 +2164,9 @@ namespace moho
       const int rowStart = startX + (z << mGridWidthShift);
       for (std::uint32_t cells = CellBits(mOccupiedBits[0], rowStart, countX); cells != 0u; cells &= cells - 1u) {
         const int cell = rowStart + std::countr_zero(cells);
+        if (sim_GridUnitCellsCheck) {
+          CheckUnitCell(cell);
+        }
         ForEachUnitShape(cell, [&](CollisionShapeBase* const shape) {
           std::uint32_t first = 0u;
           if (
@@ -2737,7 +2785,7 @@ namespace moho
             return;
           }
           if (apart) {
-            NoteGridCells("a unit apart from a sphere touches it", rect);
+            EntityOccupationManager::NoteUnitCells(false, "a unit apart from a sphere touches it", rect);
           }
         }
         result.sourceEntity = candidate;
