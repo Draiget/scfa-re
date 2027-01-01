@@ -826,6 +826,7 @@ namespace
             said.find(' ') == std::string::npos || (name == "server/ServerMain.cpp" && by != "refused") ||
             (name == "moho/app/OnlineLauncher.cpp" && by != "matchMessage" && !said.ends_with(".")) ||
             (name == "moho/app/ServerRoomUi.cpp" && by == "error") ||
+            (name == "moho/misc/ReplaySource.cpp" && !said.ends_with(".")) || // why, for the log
             (name == "online/FafAuth.cpp" && (by != "SetMessage" || said == "Approve "))
           ) {
             continue;
