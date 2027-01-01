@@ -46,13 +46,14 @@ namespace moho::groundmarks
     // Keep the FA tread pattern or print grain in the alpha plane. A dark
     // impression and a thin lighter lip stay legible on snow and basalt.
     // Build both into the same BC3 tile once, never read the screen back.
-    template <int Height, typename Mask>
+    template <int Height, int Width = kResolution, typename Mask>
     Texture Relief(
       Mask sample,
-      bool wheel = false
+      bool wheel = false,
+      const FootTile* fracture = nullptr
     )
     {
-      constexpr int w = kResolution;
+      constexpr int w = Width;
       std::array<std::uint8_t, w * Height> blocks{};
       for (int z = 0; z < Height; z += 4) {
         for (int x = 0; x < w; x += 4) {
@@ -67,10 +68,20 @@ namespace moho::groundmarks
           std::uint32_t colours = 0;
           for (int i = 0; i < 16; ++i) {
             const int u = x + i % 4, v = z + i / 4;
-            const int depth = sample(u, v);
-            constexpr int offset = Height == kResolution ? 2 : 1;
+            int depth = sample(u, v);
+            constexpr int offset = Width == FootTile::side ? 3 : Height == Width ? 2 : 1;
             int lip = u >= offset && v >= offset ? std::max(0, sample(u - offset, v - offset) - depth) : 0;
-            if constexpr (Height != kResolution) {
+            if constexpr (Width == FootTile::side) {
+              // A thin fault is darker than the broken soil on one side of it.
+              // A second full-strength sole rim here would read as a white star.
+              const int cut = fracture->cracks[v][u];
+              if (cut > 0)
+                lip = 0;
+              else if (!depth && u >= 2 && v >= 2 && u < Width - 1 && v < Height - 1)
+                lip = std::max(lip, fracture->cracks[v - 2][u - 2] / 2);
+              depth = std::max(depth, cut);
+            }
+            if constexpr (Height != Width) {
               // A narrow raised edge remains readable when the tread pattern
               // is smaller than a screen pixel on dark ground.
               if (u >= 27 && u < (wheel ? 31 : 30))
@@ -94,17 +105,25 @@ namespace moho::groundmarks
 
     Texture Footprint(
       const Texture& source,
-      const Sole& sole,
-      bool fractured
+      const Contact& pad,
+      float diameter
     )
     {
       if (!source || source->mWidth != 64 || source->mHeight != 64)
         return {};
-      return Relief<32>([&](int u, int v) -> int {
-        if (!sole[v][u] || u == 0 || v == 0 || u == 31 || v == 31)
+      if (diameter > 0) {
+        // Keep the fine cracks separate from CommanderPrint's sole grain.
+        const auto tile = FracturedSole(pad, diameter);
+        return Relief<FootTile::side, FootTile::side>([&](int u, int v) -> int {
+          if (tile.sole[v][u])
+            return 168 + source->GetAlphaAt(u, v) / 3;
           return 0;
-        const int grain = source->GetAlphaAt(u + 16, v + 16);
-        return fractured ? 148 + grain * 2 / 5 : 84 + grain * 2 / 3;
+        }, false, &tile);
+      }
+      return Relief<32>([&](int u, int v) -> int {
+        if (!pad.sole[v][u] || u == 0 || v == 0 || u == 31 || v == 31)
+          return 0;
+        return 84 + source->GetAlphaAt(u + 16, v + 16) * 2 / 3;
       });
     }
 
@@ -145,34 +164,27 @@ namespace moho::groundmarks
       unsigned view = 0;
     };
 
-    // The render loop typically draws the same tick several times. Keep
-    // one complete batch only while the camera is still. Never keep a
-    // pointer into the terrain renderer's output or the atlas across views.
+    // A batch belongs to one tick. The GPU transforms its world positions
+    // with the current camera. Only the clipping, fade and width tests below
+    // can make those positions or their colours change between two draws.
     struct Batch
     {
       std::vector<CWldSplat::SplatVertex> vertices;
       std::vector<std::pair<Brush*, scfa::Rect2f>> textures;
-      std::array<float, 31> previous{};
+      MarkView view;
+      float smallestPixel = 0;
 
-      bool SameView(
+      static MarkView Describe(
         const GeomCamera3& camera
       )
       {
-        // Exactly the inputs used by distance, pixel width and sphere culling.
-        const auto& planes = camera.solid2.planes_;
-        if (planes.Size() != 6)
-          return false;
         const auto& p = camera.tranform.pos_;
         const auto& r = camera.viewport.r[2];
-        std::array<float, 31> key{p.x, p.y, p.z, r.x, r.y, r.z, r.w};
-        std::size_t i = 7;
-        for (const auto& plane : planes) {
-          key[i++] = plane.Normal.x;
-          key[i++] = plane.Normal.y;
-          key[i++] = plane.Normal.z;
-          key[i++] = plane.Constant;
-        }
-        return std::exchange(previous, key) == key;
+        MarkView key{{p.x, p.y, p.z}, {r.x, r.y, r.z, r.w}};
+        std::size_t i = 0;
+        for (const auto& plane : camera.solid2.planes_)
+          key.planes[i++] = {plane.Normal.x, plane.Normal.y, plane.Normal.z, -plane.Constant};
+        return key;
       }
 
       bool SameAtlas(
@@ -477,8 +489,7 @@ namespace moho::groundmarks
           forward = bone->mBoneTransform.orient_.Rotate(forward);
           if (!print)
             print = CD3DBatchTexture::FromFile("/env/common/splats/CommanderPrint_albedo.dds", 0);
-          const auto sole = diameter > 0 ? FracturedSole(contact, diameter) : contact.sole;
-          auto shape = Footprint(print, sole, diameter > 0);
+          auto shape = Footprint(print, contact, diameter);
           if (!shape)
             continue;
           brush =
@@ -869,14 +880,22 @@ namespace moho::groundmarks
       return;
     auto& batch = h.batch;
     const auto start = output.Size();
-    bool capture = h.marks.size() >= 256 && batch.SameView(camera);
-    if (
-      capture && !batch.vertices.empty() && (start + batch.vertices.size()) / 4 <= budget.available &&
-      batch.SameAtlas(*atlas)
-    ) {
-      output.InsertAt(output.end(), batch.vertices.data(), batch.vertices.data() + batch.vertices.size());
-      return;
+    bool capture = h.marks.size() >= 256 && camera.solid2.planes_.Size() == 6;
+    if (capture) {
+      const auto view = Batch::Describe(camera);
+      if (
+        !batch.vertices.empty() && (start + batch.vertices.size()) / 4 <= budget.available &&
+        batch.view.Covers(view, batch.smallestPixel) && batch.SameAtlas(*atlas)
+      ) {
+        output.InsertAt(output.end(), batch.vertices.data(), batch.vertices.data() + batch.vertices.size());
+        return;
+      }
+      batch.view = view;
     }
+    // The border must never displace a visible mark at a low budget.
+    const bool pan = capture && start / 4 + h.marks.size() <= budget.limit;
+    const float border = pan ? MarkView::border : 0.f;
+    batch.smallestPixel = pan ? 1.f : 0.f;
     batch.vertices.clear();
     batch.textures.clear();
     ++h.view;
@@ -891,12 +910,18 @@ namespace moho::groundmarks
       const auto diff = camera.tranform.pos_ - p;
       const float distance = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
       const float farDistance = ViewRange(mark.reach);
-      if (distance >= farDistance * farDistance)
+      if (distance >= (farDistance + border) * (farDistance + border))
         continue;
       moho::math::Sphere3f sphere{};
       sphere.Center = p;
-      sphere.Radius = mark.reach * (mark.brush->fractured ? 3.f : 2.5f);
+      sphere.Radius = mark.reach * (mark.brush->fractured ? 3.f : 2.5f) + border;
       if (!camera.solid2.Intersects(sphere))
+        continue;
+      // Fade starts at sqrt(2/3) of the radius. Leave room for the
+      // whole pan, including a mark just beyond the distance cutoff.
+      if (distance > .64f * farDistance * farDistance)
+        batch.smallestPixel = 0;
+      if (distance >= farDistance * farDistance)
         continue;
       if (output.Size() / 4 >= budget.available && !TryGrowSplatOutput(output, budget)) {
         capture = false;
@@ -917,6 +942,7 @@ namespace moho::groundmarks
       const float fade = std::min(1.f, 3.f * (1 - distance / (farDistance * farDistance)));
       const float alpha = Opacity(age, mark.life) * fade * (brush.kind == Kind::Wheel ? .97f : .90f);
       const float pixel = p.x * row.x + p.y * row.y + p.z * row.z + row.w;
+      batch.smallestPixel = std::min(batch.smallestPixel, pixel);
       const float extra = (DisplayScale(brush.kind, mark.width, pixel, brush.fractured) - 1.f) * .5f;
       const int opposite = brush.kind == Kind::Foot ? 2 : 1;
       const float endV = r.z0 + (r.z1 - r.z0) * mark.filled;

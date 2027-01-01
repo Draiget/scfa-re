@@ -108,7 +108,7 @@ namespace moho::groundmarks
     const bool foot = kind == Kind::Foot;
     // Cracks share a tile with the sole, which occupies only its centre.
     if (foot && fractured)
-      return std::clamp(18.f * pixel / width, 1.f, 3.2f);
+      return std::clamp(20.f * pixel / width, 1.f, 3.2f);
     const float pixels = foot ? 10.f : 8.f;
     const float limit = foot ? 2.4f : kind == Kind::Wheel ? 2.f : 1.75f;
     return std::clamp(pixels * pixel / width, 1.f, limit);
@@ -171,8 +171,8 @@ namespace moho::groundmarks
     float area = 0;
   };
 
-  // A small peg can carry a very large walker. Keep its measured contact
-  // for lifetime and landing, but show the ground breaking around it.
+  /** A support has to be small in both area and extent relative to the
+   * displayed body. A long thin shoe or a hollow sole keeps its own shape. */
   inline float FractureDiameter(
     const Contact& pad,
     float span
@@ -180,92 +180,150 @@ namespace moho::groundmarks
   {
     if (pad.kind != Kind::Foot || !(pad.area > 0 && span > 0 && pad.width > 0 && pad.length > 0))
       return 0;
-    if (pad.area > .003f * span * span || std::max(pad.width, pad.length) > .16f * span)
+    if (pad.area > .003f * span * span || std::max(pad.width, pad.length) > .10f * span)
       return 0;
     return .24f * span;
   }
 
-  // Rasterise once per fitted foot. A single tile carries both the sole
-  // and the thin, forked cracks. Keep a transparent border for the atlas.
-  inline Sole FracturedSole(
+  struct FootTile
+  {
+    static constexpr int side = 64;
+    std::array<std::bitset<side>, side> sole{};
+    std::array<std::array<std::uint8_t, side>, side> cracks{};
+  };
+
+  /** A single cached tile. Retain the footprint as its own layer so that a
+   * fissure never fills the space between toes or picks up the sole's rim. */
+  inline FootTile FracturedSole(
     const Contact& pad,
     float diameter
   )
   {
-    constexpr int n = kResolution;
-    Sole mask{};
+    constexpr int n = FootTile::side;
+    FootTile tile{};
     if (!(diameter > 0 && pad.width > 0 && pad.length > 0))
-      return mask;
+      return tile;
     const float scale = std::clamp(
-      .26f * diameter / std::min(pad.width, pad.length),
+      .32f * diameter / std::min(pad.width, pad.length),
       1.f,
-      std::max(1.f, .48f * diameter / std::max(pad.width, pad.length))
+      std::max(1.f, .50f * diameter / std::max(pad.width, pad.length))
     );
     const auto texel = [&](int i, float length) {
-      return std::clamp(static_cast<int>(n * .5f + (i + .5f - n * .5f) * length * scale / diameter), 1, n - 2);
+      return std::clamp(
+        static_cast<int>(n * .5f + (i + .5f - kResolution * .5f) * (n * length * scale / (diameter * kResolution))),
+        1,
+        n - 2
+      );
     };
-    int cx = 0, cz = 0, closest = n * n;
-    for (int z = 0; z < n; ++z) {
-      for (int x = 0; x < n; ++x) {
-        if (!pad.sole[z][x])
-          continue;
-        const int u = texel(x, pad.width), v = texel(z, pad.length);
-        mask[v].set(u);
-        // The centre of a split toe can be air. Start on a real sole pixel.
-        const int dx = u - n / 2, dz = v - n / 2, d = dx * dx + dz * dz;
-        if (d < closest) {
-          closest = d;
-          cx = u;
-          cz = v;
-        }
-      }
-    }
-    if (closest == n * n)
-      return mask;
-    auto line = [&](int x, int z, int u, int v) {
-      const int steps = std::max(std::abs(u - x), std::abs(v - z));
-      for (int j = 1; j <= steps; ++j) {
-        const int a = x + (u - x) * j / steps, b = z + (v - z) * j / steps;
-        if (a > 0 && a < n - 1 && b > 0 && b < n - 1)
-          mask[b].set(a);
-      }
-    };
-    // Local, repeatable variation. No call to the game's random stream.
+    for (int z = 0; z < kResolution; ++z)
+      for (int x = 0; x < kResolution; ++x)
+        if (pad.sole[z][x])
+          tile.sole[texel(z, pad.length)].set(texel(x, pad.width));
+
+    // A small number of uneven, tapering faults. Choose a different
+    // silhouette point for each, then walk outwards from that edge.
     unsigned seed = 17u + 31u * static_cast<unsigned>(pad.bone);
     auto next = [&]() {
       seed = seed * 1664525u + 1013904223u;
-      return seed >> 16;
+      return (seed >> 16) * (1.f / 65536.f);
     };
-    constexpr int tips[12][2] = {
-      {14, 0},
-      {12, 7},
-      {7, 12},
-      {0, 14},
-      {-7, 12},
-      {-12, 7},
-      {-14, 0},
-      {-12, -7},
-      {-7, -12},
-      {0, -14},
-      {7, -12},
-      {12, -7}
-    };
-    const unsigned start = next() % 12;
-    for (unsigned j = 0; j < 5; ++j) {
-      const auto& tip = tips[(start + j * 12 / 5 + next() % 2) % 12];
-      const int length = 10 + static_cast<int>(next() % 5);
-      const int dx = tip[0] * length / 14, dz = tip[1] * length / 14;
-      const int bend = next() % 2 ? 1 : -1;
-      const int x = cx + dx / 2 - bend * dz / 6, z = cz + dz / 2 + bend * dx / 6;
-      const int u = cx + 3 * dx / 4, v = cz + 3 * dz / 4;
-      line(cx, cz, x, z);
-      line(x, z, u, v);
-      line(u, v, cx + dx + bend * dz / 8, cz + dz - bend * dx / 8);
-      if (j % 2 == 0)
-        line(x, z, x + dx / 4 - bend * dz / 3, z + dz / 4 + bend * dx / 3);
+    float angle = next() * 6.2831853f;
+    for (int i = 0; i < 3; ++i) {
+      angle += 1.92f + .68f * (next() - .5f);
+      const float dx = std::cos(angle), dz = std::sin(angle);
+      float x = 0, z = 0, edge = -1e6f;
+      for (int v = 0; v < n; ++v)
+        for (int u = 0; u < n; ++u) {
+          if (!tile.sole[v][u])
+            continue;
+          const float distance = dx * u + dz * v;
+          if (distance > edge) {
+            edge = distance;
+            x = static_cast<float>(u);
+            z = static_cast<float>(v);
+          }
+        }
+      if (edge == -1e6f)
+        return tile;
+      const float run = (i == 0 ? 14.f : 8.f) + next() * 6.f;
+      const float bend = next() < .5f ? 1.f : -1.f;
+      float along = 0;
+      for (int j = 0; j < 5; ++j) {
+        const float step = j == 4 ? run - along : run * (.14f + next() * .09f);
+        const float turn = bend * (j % 2 ? -1.f : 1.f) * (.22f + .65f * next());
+        const float a = dx - dz * turn, b = dz + dx * turn;
+        const int samples = static_cast<int>(std::ceil(step * 2.f));
+        for (int k = 1; k <= samples; ++k) {
+          const float t = k * step / samples;
+          const float u = x + a * t, v = z + b * t;
+          const float remaining = 1.f - (along + t) / run;
+          const float radius = .83f + .94f * remaining;
+          for (int yy = static_cast<int>(v) - 1; yy <= static_cast<int>(v) + 2; ++yy)
+            for (int xx = static_cast<int>(u) - 1; xx <= static_cast<int>(u) + 2; ++xx) {
+              if (xx < 2 || yy < 2 || xx >= n - 2 || yy >= n - 2 || tile.sole[yy][xx] || dx * xx + dz * yy <= edge)
+                continue;
+              const float distance = std::sqrt((xx - u) * (xx - u) + (yy - v) * (yy - v));
+              const float cover = std::clamp(radius - distance, 0.f, 1.f);
+              auto& depth = tile.cracks[yy][xx];
+              depth = std::max(depth, static_cast<std::uint8_t>(cover * (126.f + remaining * 119.f)));
+            }
+        }
+        x += a * step;
+        z += b * step;
+        along += step;
+      }
     }
-    return mask;
+    return tile;
   }
+
+  /** Reuse a batch of world positions during a short pan. Bounds are from
+   * the view that built it, never from the last view that drew it. */
+  struct MarkView
+  {
+    using Row = std::array<float, 4>;
+    std::array<float, 3> eye{};
+    Row pixel{};
+    std::array<Row, 6> planes{};
+    static constexpr float border = .5f;
+
+    bool operator==(const MarkView&) const = default;
+
+    bool Covers(
+      const MarkView& other,
+      float smallestPixel
+    ) const
+    {
+      if (*this == other)
+        return true;
+      if (!(smallestPixel > 0))
+        return false;
+      float move = 0;
+      for (int i = 0; i < 3; ++i) {
+        const float d = eye[i] - other.eye[i];
+        move += d * d;
+      }
+      if (!(move <= border * border))
+        return false;
+
+      // For a point eye + v within draw range, bound the change of each
+      // dot product by its change at the eye plus the variation over v.
+      const auto change = [&](const Row& a, const Row& b) {
+        float atEye = a[3] - b[3], slope = 0;
+        for (int i = 0; i < 3; ++i) {
+          atEye += eye[i] * (a[i] - b[i]);
+          slope += std::abs(a[i] - b[i]);
+        }
+        return std::abs(atEye) + 201.f * slope;
+      };
+      // Even the 20-pixel width floor changes by at most 0.1 pixel.
+      if (!(change(pixel, other.pixel) <= smallestPixel * .005f))
+        return false;
+      for (std::size_t i = 0; i < planes.size(); ++i)
+        if (!(change(planes[i], other.planes[i]) <= border))
+          return false;
+      return true;
+    }
+  };
 
   /** World units in, game ticks out. A wider stance alone does not make a heavier print. */
   inline int Lifetime(

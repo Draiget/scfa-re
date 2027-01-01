@@ -437,28 +437,120 @@ namespace moho::groundmarks
 
     TEST(
       GroundMarks,
-      CracksKeepTheContactAndAnEmptyAtlasBorder
+      SmallFeetAreRelativeToTheChassisAndDoNotDependOnZoom
     )
     {
-      Contact pad{Kind::Foot, 7, 0, 0, 0, .015f, .025f, .0003f};
-      const float diameter = FractureDiameter(pad, 1.f);
-      EXPECT_EQ(FracturedSole(pad, diameter), Sole{});
-      pad.sole[16].set(16);
-      const auto mask = FracturedSole(pad, diameter);
-      EXPECT_TRUE(mask[16][16]);
-      EXPECT_TRUE(mask.front().none());
-      EXPECT_TRUE(mask.back().none());
-      int distant = 0;
-      for (int z = 0; z < kResolution; ++z) {
-        EXPECT_FALSE(mask[z][0] || mask[z][kResolution - 1]);
-        for (int x = 0; x < kResolution; ++x)
-          if (mask[z][x] && std::max(std::abs(x - 16), std::abs(z - 16)) >= 8)
-            ++distant;
+      for (float s : {.25f, 1.f, 8.f, 48.f}) {
+        Contact f{Kind::Foot, 7, 0, 0, 0, .03f * s, .05f * s, .0015f * s * s};
+        EXPECT_FLOAT_EQ(.24f * s, FractureDiameter(f, s));
+        f.length = .11f * s;
+        EXPECT_FLOAT_EQ(0, FractureDiameter(f, s));
+        f.length = .08f * s;
+        f.width = .07f * s;
+        f.area = .004f * s * s;
+        EXPECT_FLOAT_EQ(0, FractureDiameter(f, s));
+        f.kind = Kind::Track;
+        f.area = .001f * s * s;
+        EXPECT_FLOAT_EQ(0, FractureDiameter(f, s));
       }
-      EXPECT_GT(distant, 5);
-      EXPECT_EQ(mask, FracturedSole(pad, diameter));
+    }
+
+    TEST(
+      GroundMarks,
+      SmallContactThresholdsIncludeBothLimits
+    )
+    {
+      Contact f{Kind::Foot, 4, 0, 0, 0, .04f, .10f, .003f};
+      EXPECT_FLOAT_EQ(.24f, FractureDiameter(f, 1.f));
+      f.area = .00301f;
+      EXPECT_EQ(0, FractureDiameter(f, 1.f));
+      f.area = .002f;
+      f.length = .10001f;
+      EXPECT_EQ(0, FractureDiameter(f, 1.f));
+    }
+
+    TEST(
+      GroundMarks,
+      CracksStayOutsideTheSoleAndItsToeGap
+    )
+    {
+      Contact pad{Kind::Foot, 7, 0, 0, 0, .04f, .04f, .0012f};
+      const float diameter = FractureDiameter(pad, 1.f);
+      const auto empty = FracturedSole(pad, diameter);
+      for (const auto& row : empty.cracks)
+        EXPECT_EQ(std::ranges::max(row), 0);
+      for (auto& row : pad.sole)
+        for (int i = 0; i < kResolution; ++i)
+          if (i < 11 || i >= 21)
+            row.set(i);
+      const auto tile = FracturedSole(pad, diameter);
+      const int n = FootTile::side;
+      int contact = 0, cuts = 0, edge = 0, light = 0;
+      for (int z = 0; z < n; ++z)
+        for (int x = 0; x < n; ++x) {
+          if (tile.sole[z][x])
+            ++contact;
+          const int depth = tile.cracks[z][x];
+          if (!depth)
+            continue;
+          ++cuts;
+          if (depth < 80)
+            ++light;
+          ASSERT_TRUE(x > 0 && x < n - 1 && z > 0 && z < n - 1);
+          EXPECT_FALSE(tile.sole[z][x]);
+          EXPECT_FALSE(x >= 22 && x <= 41 && z >= 22 && z <= 41);
+          if (tile.sole[z][x - 1] || tile.sole[z][x + 1] || tile.sole[z - 1][x] || tile.sole[z + 1][x])
+            ++edge;
+        }
+      EXPECT_FALSE(tile.sole[32][32]);
+      EXPECT_GT(contact, 170);
+      EXPECT_GT(edge, 1);
+      EXPECT_GT(cuts, 20);
+      EXPECT_LT(cuts, contact);
+      EXPECT_GT(light, 5);
+      EXPECT_EQ(tile.cracks, FracturedSole(pad, diameter).cracks);
       ++pad.bone;
-      EXPECT_NE(mask, FracturedSole(pad, diameter));
+      const auto other = FracturedSole(pad, diameter);
+      EXPECT_EQ(tile.sole, other.sole);
+      EXPECT_NE(tile.cracks, other.cracks);
+    }
+
+    TEST(
+      GroundMarks,
+      SmallPanIsMeasuredFromTheBatchView
+    )
+    {
+      MarkView base{};
+      base.eye = {300, 60, 250};
+      base.pixel = {0, -.001f, .0001f, .23f};
+      auto pan = base;
+      EXPECT_TRUE(base.Covers(pan, 0));
+      pan.eye[0] += .25f;
+      pan.planes[2][3] += .25f;
+      EXPECT_TRUE(base.Covers(pan, .035f));
+      EXPECT_FALSE(base.Covers(pan, 0));
+      pan.eye[0] += .35f;
+      EXPECT_FALSE(base.Covers(pan, .035f));
+    }
+
+    TEST(
+      GroundMarks,
+      AZoomOrAClippingPlaneCanInvalidateTheSameEye
+    )
+    {
+      const MarkView base{};
+      MarkView pan{};
+      pan.planes[0][3] = MarkView::border + .01f;
+      EXPECT_FALSE(base.Covers(pan, .025f));
+      pan = base;
+      pan.planes[5][1] = .003f;
+      EXPECT_FALSE(base.Covers(pan, .025f));
+      pan = base;
+      pan.pixel[3] += .0001f;
+      EXPECT_TRUE(base.Covers(pan, .025f));
+      EXPECT_FALSE(base.Covers(pan, .01f));
+      pan.pixel[0] = .00001f;
+      EXPECT_FALSE(base.Covers(pan, .025f));
     }
 
     TEST(
