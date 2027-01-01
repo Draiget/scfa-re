@@ -593,14 +593,17 @@ namespace platform::posix
     return environ;
   }
 
-  void ExitWithParent(
+  std::error_code ExitWithParent(
     const int parent
   ) noexcept
   {
-    (void)::prctl(PR_SET_PDEATHSIG, SIGKILL);
+    if (::prctl(PR_SET_PDEATHSIG, SIGKILL) != 0) {
+      return {errno, std::generic_category()};
+    }
     if (::getppid() != parent) {
       ::_exit(0); // the parent ended before the signal was armed
     }
+    return {};
   }
 #elif SCFA_PLATFORM_MACOS // Mach threads and VM regions, dyld, the malloc zone, BSD mount table
   namespace
@@ -865,26 +868,49 @@ namespace platform::posix
     return *::_NSGetEnviron();
   }
 
-  void ExitWithParent(
+  std::error_code ExitWithParent(
     const int parent
   ) noexcept
   {
+    return ExitWithParent(
+      parent,
+      [](pthread_t* const thread, const pthread_attr_t* const how, void* (*const run)(void*), void* const with) {
+      return ::pthread_create(thread, how, run, with);
+    }
+    );
+  }
+
+  std::error_code ExitWithParent(
+    const int parent,
+    int (*const startThread)(pthread_t*, const pthread_attr_t*, void* (*)(void*), void*)
+  ) noexcept
+  {
     const int queue = ::kqueue();
+    if (queue < 0) {
+      return {errno, std::generic_category()};
+    }
     struct kevent watch{};
     EV_SET(&watch, static_cast<uintptr_t>(parent), EVFILT_PROC, EV_ADD | EV_ONESHOT, NOTE_EXIT, 0, nullptr);
+    int refused = ::kevent(queue, &watch, 1, nullptr, 0, nullptr) == 0 ? 0 : errno;
     // ESRCH: the parent is gone already. Checked after arming, so an exit between the two isn't missed.
-    if (queue < 0 || ::kevent(queue, &watch, 1, nullptr, 0, nullptr) != 0 || ::getppid() != parent) {
+    if (refused == ESRCH || ::getppid() != parent) {
       ::_exit(0);
     }
     pthread_t watcher{};
-    if (::pthread_create(&watcher, nullptr, [](void* const context) -> void* {
-      struct kevent fired{};
-      while (::kevent(static_cast<int>(reinterpret_cast<std::intptr_t>(context)), nullptr, 0, &fired, 1, nullptr) < 0) {
-      }
-      ::_exit(0);
-    }, reinterpret_cast<void*>(static_cast<std::intptr_t>(queue))) == 0) {
-      (void)::pthread_detach(watcher);
+    if (refused == 0) {
+      refused = startThread(&watcher, nullptr, [](void* const context) -> void* {
+        struct kevent fired{};
+        while (::kevent(static_cast<int>(reinterpret_cast<std::intptr_t>(context)), nullptr, 0, &fired, 1, nullptr) <
+               0) {}
+        ::_exit(0);
+      }, reinterpret_cast<void*>(static_cast<std::intptr_t>(queue)));
     }
+    if (refused != 0) {
+      (void)::close(queue);
+      return {refused, std::generic_category()};
+    }
+    (void)::pthread_detach(watcher);
+    return {};
   }
 
   std::string MoveToSystemTrash(

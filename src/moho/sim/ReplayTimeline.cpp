@@ -69,6 +69,9 @@
 #include "platform/posix/SystemPosix.h"
 #endif
 #include "platform/NumberText.h"
+#if SCFA_PLATFORM_WINDOWS // system/threads-and-programs#another-program
+#include "platform/windows/OwnedProcess.h"
+#endif
 
 namespace moho
 {
@@ -673,8 +676,7 @@ namespace moho
     // The Linux client (issue #255): the hidden process's id; PR_SET_PDEATHSIG ends it with the game.
     pid_t sPreparePid = 0;
 #else
-    HANDLE sPrepareJob = nullptr;
-    HANDLE sPrepareProcess = nullptr;
+    platform::process::OwnedProcess sPrepareProcess;
 #endif
     /**
      * Killed, and its end not yet heard of: a slow disk can hold up even that, so nobody waits for it. Later beats ask
@@ -710,18 +712,13 @@ namespace moho
       }
       return false;
 #else
-      if (sPrepareProcess == nullptr) {
+      if (sPrepareProcess.Process() == nullptr) {
         return false;
       }
-      if (::WaitForSingleObject(sPrepareProcess, 0u) == WAIT_TIMEOUT) {
+      if (::WaitForSingleObject(sPrepareProcess.Process(), 0u) == WAIT_TIMEOUT) {
         return !sPrepareStopped;
       }
-      ::CloseHandle(sPrepareProcess);
-      sPrepareProcess = nullptr;
-      if (sPrepareJob != nullptr) {
-        ::CloseHandle(sPrepareJob);
-        sPrepareJob = nullptr;
-      }
+      sPrepareProcess = {};
       sPrepareStopped = false;
       return false;
 #endif
@@ -739,7 +736,7 @@ namespace moho
 #if !SCFA_PLATFORM_WINDOWS // system/threads-and-programs#another-program
         (void)::kill(sPreparePid, SIGKILL);
 #else
-        ::TerminateProcess(sPrepareProcess, 0u);
+        sPrepareProcess.End(0u);
 #endif
         sPrepareStopped = true;
       }
@@ -792,7 +789,7 @@ namespace moho
       const auto ascii = [](const char* const text) {
         return std::wstring(text, text + std::strlen(text));
       };
-      const std::wstring command = L"\"" + self.wstring() +
+      std::wstring command = L"\"" + self.wstring() +
         L"\" /replaykeyframes --keep-client-data --label prepare --replay \"" +
         scfa::STR_PathTextToWide(sReplayPath.c_str()) + L"\" /init \"" + init.wstring() +
         L"\" /nobugreport /nosound /log \"" + (directory / "prepare.log").wstring() + L"\" --keyframe-every " +
@@ -857,40 +854,20 @@ namespace moho
       }
       sPreparePid = *child;
 #else
-      STARTUPINFOW startup{};
-      startup.cb = sizeof(startup);
-      PROCESS_INFORMATION process{};
-      std::wstring mutableCommand = command;
-      const std::wstring folder = self.parent_path().wstring();
-      if (!::CreateProcessW(
-            nullptr,
-            mutableCommand.data(),
-            nullptr,
-            nullptr,
-            FALSE,
-            CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS | CREATE_SUSPENDED,
-            nullptr,
-            folder.c_str(),
-            &startup,
-            &process
-          )) {
+      platform::process::SOwnedStart how;
+      how.line = std::move(command);
+      how.folder = self.parent_path().wstring();
+      how.priority = BELOW_NORMAL_PRIORITY_CLASS;
+      auto started = platform::process::OwnedProcess::Start(std::move(how));
+      if (!started) {
         scfa::Warnf(
-          "Replay timeline: no keyframes prepared ahead: can't start %s (%lu)",
+          "Replay timeline: no keyframes prepared ahead: can't start %s (%s)",
           DISK_PathText(self).c_str(),
-          ::GetLastError()
+          started.error().c_str()
         );
         return;
       }
-      sPrepareJob = ::CreateJobObjectA(nullptr, nullptr);
-      if (sPrepareJob != nullptr) {
-        JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
-        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-        ::SetInformationJobObject(sPrepareJob, JobObjectExtendedLimitInformation, &limits, sizeof(limits));
-        ::AssignProcessToJobObject(sPrepareJob, process.hProcess);
-      }
-      ::ResumeThread(process.hThread);
-      ::CloseHandle(process.hThread);
-      sPrepareProcess = process.hProcess;
+      sPrepareProcess = std::move(*started);
 #endif
       {
         const std::lock_guard<std::mutex> lock(sCompressLock);

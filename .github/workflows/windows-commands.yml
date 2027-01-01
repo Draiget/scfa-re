@@ -29,6 +29,7 @@ on:
       - "src/online/FafReplay.*"
       - "src/online/Json.*"
       - "src/platform/Process.h"
+      - "src/platform/windows/OwnedProcess.h"
       - "src/platform/windows/ProcessWindows.cpp"
       - "src/scfa/core/algorithms/SHA256.*"
       - "src/scfa/core/algorithms/MD5.*"

@@ -592,7 +592,10 @@ int HEADLESS_Main(
   // on Windows the game's job object does that. Added in our engine implementation (issue #720): so does the
   // simulating program of a game with carried players (online/SimulatingProgram.cpp).
   if (int parent = 0; ReadIntOption("--keyframe-parent", parent, bad) || ReadIntOption("--live-parent", parent, bad)) {
-    platform::posix::ExitWithParent(parent);
+    if (const std::error_code refused = platform::posix::ExitWithParent(parent)) {
+      std::println(stderr, "[{}] the system can't end it with the game that started it: {}", gLabel, refused.message());
+      return kExitBadInput;
+    }
   }
 #endif
   (void)ReadPathOption("--resume-from", options.resumeFrom);

@@ -4838,7 +4838,10 @@ int main(
 #if SCFA_PLATFORM_POSIX // Windows: the game's job object does it (Process.h, Child)
   // Issue #977: the game that started this server ends it with itself, also when it crashes.
   if (std::string parent; ReadOption("--parent", parent)) {
-    platform::posix::ExitWithParent(std::atoi(parent.c_str()));
+    if (const std::error_code refused = platform::posix::ExitWithParent(std::atoi(parent.c_str()))) {
+      std::println("The system can't end this server with the game that started it: {}", refused.message());
+      return kExitBadInput;
+    }
   }
 #endif
 

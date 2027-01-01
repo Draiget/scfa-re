@@ -664,7 +664,7 @@ namespace
     {"src/platform/posix/NetPosix.cpp", "std::thread(", Work::Network, "signals readiness only, no packets"},
     {"src/platform/posix/ProcessPosix.cpp", "std::thread(", Work::Loader, "nobody waits for it"},
     {"src/platform/posix/SystemPosix.cpp",
-     "if(::pthread_create(",
+     "return::pthread_create(",
      Work::Loader,
      "watcher blocks in kevent; no placement call"},
     {"src/platform/windows/HttpWindows.cpp", "std::thread(", Work::Network, "says goodbye on a connection that ends"},

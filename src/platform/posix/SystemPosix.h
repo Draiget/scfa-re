@@ -17,9 +17,13 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <system_error>
 #include <vector>
 
 #include <sys/types.h>
+#if SCFA_PLATFORM_MACOS // the thread that waits for the parent's end
+#include <pthread.h>
+#endif
 
 namespace platform::posix
 {
@@ -324,9 +328,18 @@ namespace platform::posix
 
   /**
    * Ends this process, without cleanup, once the process `parent` has exited, and at once when it already has or is not
-   * this process's parent.
+   * this process's parent. An error when the system won't tell of that end: then this process must not go on, or it
+   * runs unseen once its parent is gone.
    */
-  void ExitWithParent(int parent) noexcept;
+  [[nodiscard]] std::error_code ExitWithParent(int parent) noexcept;
+
+#if SCFA_PLATFORM_MACOS // kqueue and a thread of its own; Linux has one call for it
+  /**
+   * The same with `startThread` in place of ::pthread_create, for a test where the system has no thread to give.
+   */
+  [[nodiscard]] std::error_code
+  ExitWithParent(int parent, int (*startThread)(pthread_t*, const pthread_attr_t*, void* (*)(void*), void*)) noexcept;
+#endif
 } // namespace platform::posix
 
 #endif

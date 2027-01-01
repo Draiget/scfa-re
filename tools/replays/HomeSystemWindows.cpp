@@ -135,10 +135,17 @@ namespace scfa::replays
         job_ = ::CreateJobObjectW(nullptr, nullptr);
         JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
         limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-        (void)::SetInformationJobObject(job_, JobObjectExtendedLimitInformation, &limits, sizeof(limits));
-        (void)::AssignProcessToJobObject(job_, process_);
-        (void)::ResumeThread(info.hThread);
+        const bool runs = job_ != nullptr &&
+          ::SetInformationJobObject(job_, JobObjectExtendedLimitInformation, &limits, sizeof(limits)) != FALSE &&
+          ::AssignProcessToJobObject(job_, process_) != FALSE && ::ResumeThread(info.hThread) != static_cast<DWORD>(-1);
+        const DWORD refused = ::GetLastError();
         ::CloseHandle(info.hThread);
+        if (!runs) { // a game that wouldn't end with this tool: it hasn't run yet
+          Stop();
+          ::CloseHandle(job_);
+          ::CloseHandle(process_);
+          throw Failure(std::format("{} can't be ended with this tool (error {})", TextOf(program), refused));
+        }
       }
 
       ~GameWithWindow() override
